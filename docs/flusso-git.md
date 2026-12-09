@@ -1,0 +1,93 @@
+# Flusso git
+
+Regole per chiunque lavori sulla repo, persone o agenti. Valgono per ogni PR.
+
+## Branch
+
+- `main` è protetto: si cambia solo con una PR, con la CI verde, e solo con squash merge. Il branch si cancella dopo il merge.
+- Un branch per lavoro, nominato così:
+
+| Prefisso | Uso                                     | Esempio                    |
+| -------- | --------------------------------------- | -------------------------- |
+| `feat/`  | nuova funzionalità                      | `feat/prenotazione-slot`   |
+| `fix/`   | correzione di un difetto                | `fix/login-codice-scaduto` |
+| `docs/`  | solo documenti, specifiche, piani       | `docs/spec-tappa-1`        |
+| `chore/` | configurazione, dipendenze, CI, pulizia | `chore/ci-cache`           |
+
+Nomi in minuscolo, parole separate da trattini, in italiano. Mai il prefisso `claude/`: la CI lo rifiuta.
+
+## Commit
+
+Formato [Conventional Commits](https://www.conventionalcommits.org/it/v1.0.0/): `tipo(ambito facoltativo): descrizione`.
+
+- Tipi: `feat`, `fix`, `docs`, `chore`, `refactor`, `test`, `perf`, `ci`, `build`, `style`.
+- Descrizione in italiano, al presente, minuscola, senza punto finale: `feat(prenotazioni): blocca gli slot sovrapposti`.
+- Il titolo della PR segue lo stesso formato, perché con lo squash diventa il commit su `main`.
+
+## Identità e attribuzione
+
+- Autore e committer: `grecomatteo` con l'email noreply di GitHub (`47497176+grecomatteo@users.noreply.github.com`).
+- Nessuna attribuzione a strumenti di IA: niente trailer `Co-Authored-By` o `*-Session`, niente nomi di assistenti o dei loro produttori, niente link ai loro siti, niente frasi tipo "Generated with". Vale per commit, titoli e descrizioni delle PR, commenti nel codice e nomi dei branch.
+- Unica eccezione (decisione F0-05): la riga che l'integrazione GitHub degli agenti aggiunge da sola in fondo alla descrizione delle PR. Non arriva su `main`, perché il messaggio del commit di squash si scrive senza descrizione.
+- Il controllo è automatico in due punti: l'hook `commit-msg` (`scripts/check-attribution.js commit-msg`) e il job di CI **Nessuna attribuzione**, che rilegge commit, autori, titolo, descrizione e nome del branch.
+
+## Prima di ogni push
+
+```bash
+npm run verify
+```
+
+Esegue in ordine: controllo formato (Prettier), lint (ESLint, zero warning), typecheck (TypeScript), test (Jest), build (export Expo per iOS, Android e web). Se fallisce, non si fa push.
+
+Al commit gira già l'hook `pre-commit`: formatta e controlla i file toccati, poi typecheck e test.
+
+## Pull request
+
+- Una PR per lavoro. Deve restare rivedibile: indicativamente meno di ~500 righe scritte a mano (esclusi lockfile, file generati e skill di terzi copiate nella repo). Se è più grande, si divide in PR in sequenza.
+- Mai refactor e funzionalità nuove nella stessa PR.
+- Descrizione: cosa cambia, perché, come è stato provato.
+- Revisione prima del merge (skill `pr-review-toolkit:review-pr` o `superpowers:requesting-code-review`).
+
+## CI
+
+Due controlli sono obbligatori per la protezione di `main`:
+
+- **CI ok** (`.github/workflows/ci.yml`): passa solo se tutti i job necessari sono passati e almeno una tra CI completa e CI leggera è stata eseguita.
+- **Nessuna attribuzione** (`.github/workflows/attribution.yml`): riparte anche quando si modificano titolo o descrizione della PR.
+
+| Job                           | Quando gira                                   |
+| ----------------------------- | --------------------------------------------- |
+| Cosa è cambiato               | sempre                                        |
+| Nessuna attribuzione          | su ogni PR                                    |
+| Verify                        | se la PR tocca codice o configurazione        |
+| Controllo leggero (documenti) | se la PR tocca solo documenti, design o skill |
+| Configurazione Renovate       | se la PR cambia `renovate.json`               |
+
+La CI leggera vale quando ogni file cambiato è in `docs/` (Markdown o immagini), in `design/` (documenti, immagini, file di design), in `.claude/skills/` o è un `.md` nella radice. Qualsiasi altro file, compresi `assets/` (entrano nel build dell'app) e `.github/`, fa partire la CI completa. La regola è in `scripts/ci-changes.js`, con i suoi test.
+
+## Coda di merge
+
+Più thread lavorano in parallelo, quindi i merge passano uno alla volta:
+
+1. Con la CI verde e la revisione fatta, il thread chiede il turno al coordinatore.
+2. Al suo turno aggiorna il branch con `main` (`git fetch origin main && git merge origin/main`), rilancia `npm run verify` e aspetta la CI verde.
+3. Fa lo squash merge e avvisa il coordinatore.
+
+## Dipendenze (Renovate)
+
+Renovate apre le PR di aggiornamento il lunedì mattina, dopo almeno 3 giorni dall'uscita di ogni versione:
+
+| Gruppo                                | Merge                           |
+| ------------------------------------- | ------------------------------- |
+| devDependencies minori e patch        | automatico con la CI verde      |
+| patch di produzione                   | automatico con la CI verde      |
+| minori di produzione                  | dopo revisione                  |
+| azioni GitHub (digest, patch, minori) | automatico con la CI verde      |
+| aggiornamenti maggiori                | dopo revisione, una PR ciascuno |
+| SDK Expo (patch)                      | dopo revisione                  |
+
+I pacchetti legati all'SDK Expo (expo, react, react-native e simili) non ricevono aggiornamenti minori o maggiori da Renovate: si aggiornano solo insieme all'SDK, con la skill `expo-upgrade`, in una PR dedicata. Gli avvisi di sicurezza arrivano subito.
+
+## Comandi vietati agli agenti
+
+L'hook `.claude/hooks/block-dangerous-git.js` blocca: push forzati, con `--mirror` o `--delete`, o diretti su `main`; `reset --hard`; `clean -f`; cancellazione forzata dei branch; `checkout .`, `restore .`, `checkout -f`, `switch -f`; ogni modo di saltare gli hook (`--no-verify`, `commit -n`, `HUSKY=0`, `core.hooksPath`); riscritture della storia e `update-ref -d`. La protezione di `main` su GitHub resta comunque il blocco definitivo. Se serve davvero uno di questi comandi, lo decide una persona.
