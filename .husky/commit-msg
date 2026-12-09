@@ -1,0 +1,1 @@
+node scripts/check-attribution.js commit-msg "$1"

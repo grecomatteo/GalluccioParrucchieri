@@ -1,0 +1,82 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    "helpers:pinGitHubActionDigests",
+    ":semanticCommits",
+    ":maintainLockFilesMonthly"
+  ],
+  "timezone": "Europe/Rome",
+  "schedule": ["before 7am on monday"],
+  "labels": ["dipendenze"],
+  "minimumReleaseAge": "3 days",
+  "internalChecksFilter": "strict",
+  "prConcurrentLimit": 5,
+  "rangeStrategy": "auto",
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "schedule": ["at any time"],
+    "minimumReleaseAge": null
+  },
+  "packageRules": [
+    {
+      "description": "Aggiornamenti minori e patch raggruppati in una sola PR",
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "dipendenze minori e patch",
+      "groupSlug": "minori-patch"
+    },
+    {
+      "description": "Automerge per patch e devDependencies non maggiori, solo con CI verde",
+      "matchUpdateTypes": ["patch"],
+      "automerge": true
+    },
+    {
+      "description": "Automerge per devDependencies non maggiori, solo con CI verde",
+      "matchDepTypes": ["devDependencies"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "automerge": true
+    },
+    {
+      "description": "Azioni GitHub: digest fissati, automerge con CI verde",
+      "matchManagers": ["github-actions"],
+      "groupName": "azioni GitHub",
+      "automerge": true
+    },
+    {
+      "description": "Pacchetti legati all'SDK Expo: si aggiornano solo insieme all'SDK (skill expo-upgrade), mai uno alla volta",
+      "matchPackageNames": [
+        "expo",
+        "expo-*",
+        "@expo/*",
+        "jest-expo",
+        "eslint-config-expo",
+        "react",
+        "react-dom",
+        "react-native",
+        "react-native-*",
+        "@types/react",
+        "typescript"
+      ],
+      "matchUpdateTypes": ["major", "minor"],
+      "enabled": false
+    },
+    {
+      "description": "Patch dell'SDK Expo raggruppate a parte, senza automerge",
+      "matchPackageNames": [
+        "expo",
+        "expo-*",
+        "@expo/*",
+        "jest-expo",
+        "eslint-config-expo",
+        "react",
+        "react-dom",
+        "react-native",
+        "react-native-*"
+      ],
+      "matchUpdateTypes": ["patch"],
+      "groupName": "SDK Expo (patch)",
+      "groupSlug": "expo-sdk-patch",
+      "automerge": false
+    }
+  ]
+}
