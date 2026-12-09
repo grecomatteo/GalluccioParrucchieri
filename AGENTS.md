@@ -11,6 +11,7 @@ App di prenotazione per il salone Galluccio Parrucchieri: un solo progetto Expo 
 - **UI**: solo token e componenti del design system ([`DESIGN.md`](DESIGN.md)); skeleton durante i caricamenti.
 - **Glossario**: usa i termini di [`CONTEXT.md`](CONTEXT.md). Le decisioni architetturali sono in [`docs/adr/`](docs/adr/), i punti aperti in [`docs/decisioni-aperte.md`](docs/decisioni-aperte.md) (modifica solo le voci del tuo thread).
 - **Test**: TDD dove ha senso; i test stanno in `src/__tests__/` o accanto al modulo, mai dentro `src/app/` (ogni file lì diventa una schermata).
+- **Skill di terzi** in `.claude/skills/`, versioni bloccate: leggi [`docs/skill.md`](docs/skill.md), i suoi adattamenti valgono più del testo delle skill (mai `@latest`, Supabase è self-hosted).
 - **Segreti**: mai nel codice né in variabili `EXPO_PUBLIC_`. La chiave segreta di Supabase non entra mai nell'app.
 
 ## Expo
