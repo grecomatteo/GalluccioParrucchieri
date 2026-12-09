@@ -74,13 +74,13 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** Fase 0. L'agente non può cambiare le impostazioni della repo su GitHub.
 - **Opzioni:** Matteo importa il ruleset `.github/rulesets/main.json` e imposta solo squash merge con cancellazione dei branch (passi nel README, sezione "Configurazione di GitHub").
-- **Stato:** In corso, in attesa di Matteo.
+- **Stato:** Deciso: ruleset "Protezione main" attivo dal 9/12/2026 (PR obbligatoria, solo squash, CI ok e Nessuna attribuzione obbligatori, branch aggiornato, niente push forzati né cancellazioni); cancellazione automatica dei branch attiva.
 
 ### F0-02 · Installazione di Renovate
 
 - **Origine:** Fase 0. Renovate funziona solo con la sua app GitHub installata sulla repo.
 - **Opzioni:** app Mend Renovate (gratuita) limitata a questa repo.
-- **Stato:** In corso, in attesa di Matteo.
+- **Stato:** Deciso: app installata il 9/12/2026, Dependency Dashboard aperta (issue #3).
 
 ### F0-03 · Vulnerabilità moderate nelle dipendenze di sviluppo
 
