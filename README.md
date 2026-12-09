@@ -30,7 +30,7 @@ Requisiti, Android, iOS da Windows e problemi noti: [sviluppo locale](docs/guida
 src/app/            schermate (Expo Router: ogni file è una rotta)
 src/__tests__/      test
 assets/             immagini usate dall'app (icone, splash)
-design/             prototipi e branding
+design/             token del design system, logo, schermate di riferimento
 docs/guida/         guida al progetto (da tenere sempre aggiornata)
 docs/adr/           decisioni architetturali
 docs/spec/          specifiche per tappa
