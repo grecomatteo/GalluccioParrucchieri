@@ -9,9 +9,15 @@
     }
   },
   "rules": [
-    { "type": "deletion" },
-    { "type": "non_fast_forward" },
-    { "type": "required_linear_history" },
+    {
+      "type": "deletion"
+    },
+    {
+      "type": "non_fast_forward"
+    },
+    {
+      "type": "required_linear_history"
+    },
     {
       "type": "pull_request",
       "parameters": {
@@ -28,7 +34,16 @@
       "parameters": {
         "strict_required_status_checks_policy": true,
         "do_not_enforce_on_create": false,
-        "required_status_checks": [{ "context": "CI ok", "integration_id": 15368 }]
+        "required_status_checks": [
+          {
+            "context": "CI ok",
+            "integration_id": 15368
+          },
+          {
+            "context": "Nessuna attribuzione",
+            "integration_id": 15368
+          }
+        ]
       }
     }
   ],

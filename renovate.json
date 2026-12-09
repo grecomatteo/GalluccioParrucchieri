@@ -20,30 +20,39 @@
   },
   "packageRules": [
     {
-      "description": "Aggiornamenti minori e patch raggruppati in una sola PR",
-      "matchUpdateTypes": ["minor", "patch"],
-      "groupName": "dipendenze minori e patch",
-      "groupSlug": "minori-patch"
-    },
-    {
-      "description": "Automerge per patch e devDependencies non maggiori, solo con CI verde",
-      "matchUpdateTypes": ["patch"],
-      "automerge": true
-    },
-    {
-      "description": "Automerge per devDependencies non maggiori, solo con CI verde",
+      "description": "devDependencies: minori e patch in una PR, automerge con CI verde",
       "matchDepTypes": ["devDependencies"],
       "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "devDependencies minori e patch",
+      "groupSlug": "dev-minori-patch",
       "automerge": true
     },
     {
-      "description": "Azioni GitHub: digest fissati, automerge con CI verde",
+      "description": "Dipendenze di produzione: patch in una PR, automerge con CI verde",
+      "matchDepTypes": ["dependencies"],
+      "matchUpdateTypes": ["patch"],
+      "groupName": "patch di produzione",
+      "groupSlug": "prod-patch",
+      "automerge": true
+    },
+    {
+      "description": "Dipendenze di produzione: minori in una PR, merge dopo revisione",
+      "matchDepTypes": ["dependencies"],
+      "matchUpdateTypes": ["minor"],
+      "groupName": "minori di produzione",
+      "groupSlug": "prod-minori",
+      "automerge": false
+    },
+    {
+      "description": "Azioni GitHub: digest, patch e minori con automerge; le maggiori dopo revisione",
       "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["digest", "patch", "minor"],
       "groupName": "azioni GitHub",
+      "groupSlug": "azioni-github",
       "automerge": true
     },
     {
-      "description": "Pacchetti legati all'SDK Expo: si aggiornano solo insieme all'SDK (skill expo-upgrade), mai uno alla volta",
+      "description": "Pacchetti dell'SDK Expo: maggiori e minori solo insieme all'SDK (skill expo-upgrade), mai uno alla volta",
       "matchPackageNames": [
         "expo",
         "expo-*",
@@ -61,7 +70,7 @@
       "enabled": false
     },
     {
-      "description": "Patch dell'SDK Expo raggruppate a parte, senza automerge",
+      "description": "Patch dell'SDK Expo raggruppate a parte, merge dopo revisione",
       "matchPackageNames": [
         "expo",
         "expo-*",

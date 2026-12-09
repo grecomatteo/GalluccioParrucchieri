@@ -10,34 +10,59 @@
 const { execFileSync } = require('node:child_process');
 const { readFileSync } = require('node:fs');
 
-// Riferimenti legittimi a file e cartelle dello strumento (es. .claude/skills, CLAUDE.md).
-const ALLOWED_TOKENS = [/(^|[\s(`'"])\.claude\/[^\s)`'"]*/gi, /\bCLAUDE\.md\b/gi];
+// Riferimenti legittimi a file e cartelle dello strumento (es. .claude/skills, CLAUDE.md),
+// purché il resto del percorso non contenga a sua volta un nome vietato.
+const ALLOWED_PATH = /(^|[\s(`'"])\.claude((?:\/[\w.-]+)*\/?)/gi;
+const ALLOWED_FILE = /\bCLAUDE\.md\b/gi;
 
 const RULES = [
   { label: 'Co-Authored-By', pattern: /co-authored-by\s*:/i },
-  { label: 'Claude-Session', pattern: /claude-session/i },
+  { label: 'trailer *-Session', pattern: /^[\w-]+-session\s*:/im },
   { label: 'claude.ai / claude.com', pattern: /claude\.(ai|com)/i },
-  { label: 'Generated with', pattern: /generated\s+(with|by)\s/i },
+  { label: 'Generated with', pattern: /generated\s+(with|by)\b/i },
   { label: 'Anthropic', pattern: /anthropic/i },
-  { label: 'Claude', pattern: /\bclaude\b/i },
+  { label: 'Claude', pattern: /claude/i },
+  { label: 'OpenAI', pattern: /openai/i },
+  { label: 'ChatGPT', pattern: /chatgpt/i },
+  { label: 'Copilot', pattern: /copilot/i },
+  { label: 'Gemini', pattern: /\bgemini\b/i },
+  { label: 'Codex', pattern: /\bcodex\b/i },
+  { label: 'Cursor', pattern: /(made|written|built)\s+(with|by|in)\s+cursor\b|cursor\.(com|sh)/i },
 ];
 
+// Toglie caratteri invisibili e uniforma le varianti Unicode, per non farsi aggirare.
+function normalize(text) {
+  return String(text)
+    .normalize('NFKC')
+    .replace(/[\u200b-\u200f\u2060-\u2064\ufeff\u00ad]/g, '');
+}
+
+function stripAllowed(line) {
+  return line
+    .replace(ALLOWED_PATH, (match, prefix, rest) => (/claude/i.test(rest) ? match : prefix))
+    .replace(ALLOWED_FILE, '');
+}
+
 function findAttributionProblems(text) {
-  const lines = String(text)
-    .split(/\r?\n/)
-    .filter((line) => !line.startsWith('#'));
   const problems = [];
-  lines.forEach((line, index) => {
-    let cleaned = line;
-    for (const token of ALLOWED_TOKENS) cleaned = cleaned.replace(token, '$1');
-    for (const rule of RULES) {
-      if (rule.pattern.test(cleaned)) {
-        problems.push(`riga ${index + 1}: contiene "${rule.label}" -> ${line.trim()}`);
-        break;
-      }
-    }
-  });
+  normalize(text)
+    .split(/\r?\n/)
+    .forEach((line, index) => {
+      const cleaned = stripAllowed(line);
+      const rule = RULES.find((r) => r.pattern.test(cleaned));
+      if (rule) problems.push(`riga ${index + 1}: contiene "${rule.label}" -> ${line.trim()}`);
+    });
   return problems;
+}
+
+// Messaggio di commit come lo salva git: senza commenti e senza il diff di `git commit -v`.
+function commitMessageBody(raw) {
+  const lines = String(raw).split(/\r?\n/);
+  const scissors = lines.findIndex((line) => /^# -+ >8 -+$/.test(line));
+  return (scissors === -1 ? lines : lines.slice(0, scissors))
+    .filter((line) => !line.startsWith('#'))
+    .join('\n')
+    .trimEnd();
 }
 
 function findBranchProblems(branch) {
@@ -80,7 +105,8 @@ function checkCi(env) {
 function main(argv, env) {
   const [mode, file] = argv;
   let problems;
-  if (mode === 'commit-msg' && file) problems = findAttributionProblems(readFileSync(file, 'utf8'));
+  if (mode === 'commit-msg' && file)
+    problems = findAttributionProblems(commitMessageBody(readFileSync(file, 'utf8')));
   else if (mode === 'ci') problems = checkCi(env);
   else {
     console.error('Uso: check-attribution.js commit-msg <file> | ci');
@@ -94,4 +120,4 @@ function main(argv, env) {
 
 if (require.main === module) process.exit(main(process.argv.slice(2), process.env));
 
-module.exports = { findAttributionProblems, findBranchProblems };
+module.exports = { findAttributionProblems, findBranchProblems, commitMessageBody };

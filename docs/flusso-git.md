@@ -49,7 +49,10 @@ Al commit gira già l'hook `pre-commit`: formatta e controlla i file toccati, po
 
 ## CI
 
-Il workflow `.github/workflows/ci.yml` ha un solo controllo obbligatorio per la protezione di `main`: **CI ok**. Passa solo se tutti i job necessari sono passati.
+Due controlli sono obbligatori per la protezione di `main`:
+
+- **CI ok** (`.github/workflows/ci.yml`): passa solo se tutti i job necessari sono passati e almeno una tra CI completa e CI leggera è stata eseguita.
+- **Nessuna attribuzione** (`.github/workflows/attribution.yml`): riparte anche quando si modificano titolo o descrizione della PR.
 
 | Job                           | Quando gira                                   |
 | ----------------------------- | --------------------------------------------- |
@@ -59,7 +62,7 @@ Il workflow `.github/workflows/ci.yml` ha un solo controllo obbligatorio per la 
 | Controllo leggero (documenti) | se la PR tocca solo documenti, design o skill |
 | Configurazione Renovate       | se la PR cambia `renovate.json`               |
 
-La CI leggera vale quando ogni file cambiato è in `docs/` (Markdown o immagini), in `design/`, in `.claude/skills/` o è un `.md` nella radice. Qualsiasi altro file, compresi `assets/` (entrano nel build dell'app) e `.github/`, fa partire la CI completa. La regola è in `scripts/ci-changes.js`, con i suoi test.
+La CI leggera vale quando ogni file cambiato è in `docs/` (Markdown o immagini), in `design/` (documenti, immagini, file di design), in `.claude/skills/` o è un `.md` nella radice. Qualsiasi altro file, compresi `assets/` (entrano nel build dell'app) e `.github/`, fa partire la CI completa. La regola è in `scripts/ci-changes.js`, con i suoi test.
 
 ## Coda di merge
 
@@ -71,8 +74,19 @@ Più thread lavorano in parallelo, quindi i merge passano uno alla volta:
 
 ## Dipendenze (Renovate)
 
-Renovate apre le PR di aggiornamento il lunedì mattina, dopo almeno 3 giorni dall'uscita di ogni versione. Patch e devDependencies minori vanno in automerge con la CI verde. I pacchetti legati all'SDK Expo si aggiornano solo insieme all'SDK, con la skill `expo-upgrade`, in una PR dedicata. Gli avvisi di sicurezza arrivano subito.
+Renovate apre le PR di aggiornamento il lunedì mattina, dopo almeno 3 giorni dall'uscita di ogni versione:
+
+| Gruppo                                | Merge                           |
+| ------------------------------------- | ------------------------------- |
+| devDependencies minori e patch        | automatico con la CI verde      |
+| patch di produzione                   | automatico con la CI verde      |
+| minori di produzione                  | dopo revisione                  |
+| azioni GitHub (digest, patch, minori) | automatico con la CI verde      |
+| aggiornamenti maggiori                | dopo revisione, una PR ciascuno |
+| SDK Expo (patch)                      | dopo revisione                  |
+
+I pacchetti legati all'SDK Expo (expo, react, react-native e simili) non ricevono aggiornamenti minori o maggiori da Renovate: si aggiornano solo insieme all'SDK, con la skill `expo-upgrade`, in una PR dedicata. Gli avvisi di sicurezza arrivano subito.
 
 ## Comandi vietati agli agenti
 
-L'hook `.claude/hooks/block-dangerous-git.js` blocca: push forzati o diretti su `main`, `reset --hard`, `clean -f`, `branch -D`, `checkout .` / `restore .`, `--no-verify` e riscritture della storia. Se serve davvero uno di questi comandi, lo decide una persona.
+L'hook `.claude/hooks/block-dangerous-git.js` blocca: push forzati, con `--mirror` o `--delete`, o diretti su `main`; `reset --hard`; `clean -f`; cancellazione forzata dei branch; `checkout .`, `restore .`, `checkout -f`, `switch -f`; ogni modo di saltare gli hook (`--no-verify`, `commit -n`, `HUSKY=0`, `core.hooksPath`); riscritture della storia e `update-ref -d`. La protezione di `main` su GitHub resta comunque il blocco definitivo. Se serve davvero uno di questi comandi, lo decide una persona.

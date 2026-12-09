@@ -4,7 +4,7 @@ describe('needsFullCi', () => {
   it.each([
     [['docs/flusso-git.md']],
     [['docs/spec/tappa-1.md', 'README.md']],
-    [['design/logo.svg', 'design/home.png']],
+    [['design/logo.svg', 'design/home.png', 'design/app.pen']],
     [['DESIGN.md', 'CONTEXT.md']],
     [['.claude/skills/expo/SKILL.md', '.claude/skills/expo/references/router.md']],
   ])('CI leggera per %j', (files) => {
@@ -20,6 +20,8 @@ describe('needsFullCi', () => {
     [['.claude/hooks/block-dangerous-git.js']],
     [['.claude/settings.json']],
     [['docs/esempio.ts']],
+    [['design/prototipo.ts']],
+    [['design/script.js']],
   ])('CI completa per %j', (files) => {
     expect(needsFullCi(files)).toBe(true);
   });
