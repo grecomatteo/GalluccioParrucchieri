@@ -45,7 +45,8 @@ Al commit gira già l'hook `pre-commit`: formatta e controlla i file toccati, po
 
 - Una PR per lavoro. Deve restare rivedibile: indicativamente meno di ~500 righe scritte a mano (esclusi lockfile, file generati e skill di terzi copiate nella repo). Se è più grande, si divide in PR in sequenza.
 - Mai refactor e funzionalità nuove nella stessa PR.
-- Descrizione: cosa cambia, perché, come è stato provato.
+- Descrizione: cosa cambia, perché, come è stato provato. Il modello è in `.github/pull_request_template.md`.
+- **Documentazione nella stessa PR**: se la PR cambia un comportamento, un comando, una configurazione o una regola, aggiorna la pagina che lo descrive ([`guida/`](guida/), README, ADR, `CONTEXT.md`, `DESIGN.md`, decisioni aperte). Una PR con documentazione non aggiornata non è pronta. Le regole di scrittura sono in [`guida/README.md`](guida/README.md).
 - Revisione prima del merge (skill `pr-review-toolkit:review-pr` o `superpowers:requesting-code-review`).
 
 ## CI

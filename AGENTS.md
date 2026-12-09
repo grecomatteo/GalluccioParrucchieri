@@ -6,6 +6,7 @@ App di prenotazione per il salone Galluccio Parrucchieri: un solo progetto Expo 
 
 - **Flusso git**: leggi [`docs/flusso-git.md`](docs/flusso-git.md) prima di creare branch, commit o PR. Branch `feat/`, `fix/`, `docs/`, `chore/`; Conventional Commits; solo squash merge.
 - **Nessuna attribuzione a strumenti di IA** in commit, trailer, autore, titoli e descrizioni delle PR, commenti nel codice, nomi dei branch. L'hook `commit-msg` e la CI lo controllano.
+- **Documentazione sempre aggiornata**: la guida in [`docs/guida/`](docs/guida/) spiega il progetto senza dover leggere il codice. Leggila prima di lavorare; ogni PR aggiorna nella stessa PR le pagine toccate dal cambiamento (guida, README, ADR, `CONTEXT.md`, `DESIGN.md`, decisioni aperte), o ne crea di nuove.
 - **Prima di ogni push**: `npm run verify` (formato, lint, typecheck, test, build).
 - **Dati di dominio** (barbieri, servizi, durate, prezzi, orari) mai cablati nel codice: arrivano dal database e sono modificabili dal gestionale.
 - **UI**: solo token e componenti del design system ([`DESIGN.md`](DESIGN.md)); skeleton durante i caricamenti.
