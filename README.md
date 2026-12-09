@@ -2,7 +2,9 @@
 
 App di prenotazione del salone Galluccio Parrucchieri, per iOS, Android e web, con gestionale per il proprietario, carta fedeltà e notifiche.
 
-**Stato:** Fase 0 completata (repo, CI, regole di lavoro). Nessuna funzionalità ancora: la prossima fase è brainstorming e specifica.
+**Stato:** Fase 0 completata (repo, CI, regole di lavoro, skill per agenti). Nessuna funzionalità ancora: la prossima fase è brainstorming e specifica.
+
+Per capire come funziona tutto senza leggere il codice: [guida al progetto](docs/guida/README.md).
 
 ## Stack
 
@@ -12,27 +14,15 @@ App di prenotazione del salone Galluccio Parrucchieri, per iOS, Android e web, c
 
 Il perché della scelta è in [`docs/adr/0001-stack-expo-supabase-self-hosted.md`](docs/adr/0001-stack-expo-supabase-self-hosted.md).
 
-## Avvio in locale
-
-Requisiti: Node.js 24 (vedi `.nvmrc`; va bene anche 22.13 o successivo) e npm.
+## Avvio rapido
 
 ```bash
-npm ci            # installa le dipendenze esatte del lockfile
-npm run web       # apre l'app nel browser
-npm run android   # emulatore Android o telefono con Expo Go
-npm run ios       # solo su Mac; da Windows si usa un iPhone reale o il simulatore in cloud di Expo
+npm ci          # dipendenze esatte del lockfile e hook git
+npm run web     # app nel browser
+npm run verify  # formato, lint, tipi, test e build: prima di ogni push
 ```
 
-## Comandi
-
-| Comando             | Cosa fa                                                                |
-| ------------------- | ---------------------------------------------------------------------- |
-| `npm run verify`    | formato, lint, typecheck, test e build: da lanciare prima di ogni push |
-| `npm run lint`      | ESLint, zero warning ammessi                                           |
-| `npm run typecheck` | TypeScript in modalità strict                                          |
-| `npm test`          | test con Jest e React Native Testing Library                           |
-| `npm run build`     | export Expo per iOS, Android e web in `dist/`                          |
-| `npm run format`    | formatta tutto con Prettier                                            |
+Requisiti, Android, iOS da Windows e problemi noti: [sviluppo locale](docs/guida/sviluppo-locale.md).
 
 ## Struttura
 
@@ -41,6 +31,7 @@ src/app/            schermate (Expo Router: ogni file è una rotta)
 src/__tests__/      test
 assets/             immagini usate dall'app (icone, splash)
 design/             prototipi e branding
+docs/guida/         guida al progetto (da tenere sempre aggiornata)
 docs/adr/           decisioni architetturali
 docs/spec/          specifiche per tappa
 docs/piano/         piani di implementazione per tappa

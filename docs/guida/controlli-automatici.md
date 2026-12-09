@@ -1,0 +1,41 @@
+# Controlli automatici
+
+Cosa viene controllato, quando e da cosa, così non serve leggere script e workflow per capirlo. Le regole di lavoro che questi controlli fanno rispettare sono in [`../flusso-git.md`](../flusso-git.md).
+
+## A ogni commit (sul computer)
+
+Gli hook git sono gestiti da Husky e si attivano con `npm ci`.
+
+| Hook         | Cosa fa                                                                                     | File                                                 |
+| ------------ | ------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `pre-commit` | formatta e controlla con ESLint i file toccati (lint-staged), poi typecheck e test completi | `.husky/pre-commit`, `lint-staged` in `package.json` |
+| `commit-msg` | rifiuta il messaggio se contiene attribuzioni a strumenti di IA                             | `.husky/commit-msg` → `scripts/check-attribution.js` |
+
+## A ogni PR (su GitHub)
+
+| Controllo                      | Cosa fa                                                                                                          | Obbligatorio  |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------- | ------------- |
+| **CI ok**                      | riassume la CI: passa solo se i job necessari sono passati e almeno uno tra Verify e Controllo leggero ha girato | sì            |
+| Cosa è cambiato                | decide tra CI completa e leggera (`scripts/ci-changes.js`)                                                       | tramite CI ok |
+| Verify                         | `npm audit` (nessuna vulnerabilità alta in produzione), `expo-doctor`, `npm run verify`                          | tramite CI ok |
+| Controllo leggero              | solo formato, per PR di soli documenti, design o skill                                                           | tramite CI ok |
+| Configurazione Renovate valida | valida `renovate.json` quando cambia                                                                             | tramite CI ok |
+| **Nessuna attribuzione**       | controlla commit, autori, titolo, descrizione e nome del branch; riparte se si modifica la PR                    | sì            |
+
+Il ruleset di `main` (`.github/rulesets/main.json`, attivo su GitHub) richiede questi due controlli, una PR, il branch aggiornato con `main` e solo squash merge; vieta push forzati e cancellazione di `main`.
+
+### Il controllo attribuzioni
+
+`scripts/check-attribution.js` cerca, senza distinguere maiuscole e dopo aver tolto caratteri invisibili: trailer `Co-Authored-By` e `*-Session`, nomi di assistenti e dei loro produttori, link ai loro siti, frasi "Generated with/by". Ammessi i riferimenti ai file dello strumento (`.claude/…`, `CLAUDE.md`). Unica eccezione: la riga che l'integrazione GitHub degli agenti aggiunge da sola in fondo alle descrizioni delle PR (decisione F0-05); non arriva su `main` perché il messaggio di squash si scrive a mano.
+
+### CI completa o leggera
+
+Leggera solo se ogni file cambiato è: Markdown o immagine in `docs/`, documento, immagine o file di design in `design/`, file in `.claude/skills/`, oppure un `.md` nella radice. Uno spostamento conta come cancellazione più aggiunta, quindi spostare codice in `docs/` fa partire la CI completa.
+
+## Per gli agenti
+
+`.claude/hooks/block-dangerous-git.js` gira prima di ogni comando di shell di un agente e blocca i comandi git distruttivi o che saltano i controlli (elenco in [`../flusso-git.md`](../flusso-git.md)). È una rete di sicurezza: il blocco definitivo resta il ruleset su GitHub.
+
+## Dipendenze
+
+Renovate (app GitHub installata sulla repo) apre le PR di aggiornamento il lunedì mattina e tiene la "Dependency Dashboard" (issue #3). Gruppi e regole di automerge sono in [`../flusso-git.md`](../flusso-git.md).

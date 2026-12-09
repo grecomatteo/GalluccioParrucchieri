@@ -1,0 +1,30 @@
+# Guida al progetto
+
+Questa guida spiega come funziona Galluccio Parrucchieri senza dover leggere il codice. È scritta per chi riprende il lavoro: una persona nuova, Matteo tra sei mesi, o un agente in un thread nuovo.
+
+## Da dove partire
+
+| Se vuoi…                                        | Leggi                                                                     |
+| ----------------------------------------------- | ------------------------------------------------------------------------- |
+| capire cos'è l'app e con cosa è fatta           | [`../../README.md`](../../README.md), poi [architettura](architettura.md) |
+| avviare il progetto sul tuo computer            | [sviluppo locale](sviluppo-locale.md)                                     |
+| capire cosa controllano hook, CI e Renovate     | [controlli automatici](controlli-automatici.md)                           |
+| sapere come si lavora con branch, PR e merge    | [`../flusso-git.md`](../flusso-git.md)                                    |
+| conoscere le parole del dominio                 | [`../../CONTEXT.md`](../../CONTEXT.md)                                    |
+| sapere perché una scelta è stata fatta          | [`../adr/`](../adr/)                                                      |
+| sapere cosa resta da decidere                   | [`../decisioni-aperte.md`](../decisioni-aperte.md)                        |
+| sapere cosa fa ogni tappa e come è pianificata  | [`../spec/`](../spec/) e [`../piano/`](../piano/)                         |
+| usare le skill per agenti installate nella repo | [`../skill.md`](../skill.md)                                              |
+| regole visive dell'app                          | [`../../DESIGN.md`](../../DESIGN.md)                                      |
+
+## Le funzionalità
+
+Una pagina per area dell'app, aggiunta quando l'area viene costruita: cosa fa per l'utente, regole di dominio, dove sta il codice, tabelle e permessi coinvolti, come si prova. Per ora nessuna: l'app è ancora uno scheletro.
+
+## Come si tiene aggiornata
+
+- Ogni PR che cambia un comportamento, un comando, una configurazione o una regola aggiorna nella stessa PR la pagina che lo descrive. Se la pagina non c'è, la crea.
+- Si scrive per chi non ha il codice davanti: cosa succede e perché, con i nomi dei file solo come riferimento.
+- Niente duplicati: ogni informazione sta in un posto solo e gli altri ci rimandano.
+- Una pagina che descrive qualcosa che non esiste più si corregge o si cancella, non si lascia.
+- Alla fine di ogni tappa la revisione finale controlla che guida, README e codice dicano la stessa cosa.
