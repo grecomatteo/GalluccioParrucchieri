@@ -23,11 +23,20 @@ Un misuratore dentro la prova conta i fotogrammi sul thread dell'interfaccia (`u
 
 \* Con il processore rallentato 4 volte compare un solo fotogramma da 33–50 ms quando l'animazione parte mentre la pagina sta ancora finendo di caricare; partendo dopo il caricamento, zero. Da qui una regola per l'apertura vera: l'orologio parte dopo il primo fotogramma disegnato, e i lavori pesanti dell'avvio (lettura dei dati, analisi delle risposte) non si fanno nei primi fotogrammi dell'animazione.
 
-\*\* L'emulatore di GitHub Actions disegna tutto con il processore (SwiftShader): `dumpsys gfxinfo` dà il 99% di fotogrammi in ritardo con la GPU emulata a 5 secondi per fotogramma al 50° percentile. I numeri della serie di confronto sono nel [risultato della prova](#esito-delle-misure-di-confronto). Non dice nulla di un telefono vero, quindi non è un filtro: la conferma su Android viene da un telefono.
+\*\* L'emulatore di GitHub Actions disegna tutto con il processore (SwiftShader): `dumpsys gfxinfo` dà il 99% di fotogrammi in ritardo con la GPU emulata a 5 secondi per fotogramma al 50° percentile. I numeri sono nella sezione seguente. Non dice nulla di un telefono vero, quindi non è un filtro: la conferma su Android viene da un telefono.
 
 ## Esito delle misure di confronto
 
-Le due misure di confronto (quadrato e logo fermo) servono a distinguere il limite del dispositivo da quello del logo. Esito in `docs/decisioni-aperte.md`, voce T1-03, aggiornato appena la build con le misure di confronto è stata provata.
+Sull'emulatore (due avvii della serie, build di rilascio `prova-fluidita-5`):
+
+| Misura                                 | Fotogrammi al secondo | Peggiore     |
+| -------------------------------------- | --------------------- | ------------ |
+| Quadrato che si muove (base)           | 8,7 – 10,3            | 517 – 583 ms |
+| Logo intero che si sposta, senza cambi | 10,5 – 10,7           | 283 – 350 ms |
+| Apertura completa                      | 6,2 – 9,3             | 267 – 667 ms |
+| Apertura breve                         | 8,0 – 10,6            | 133 – 317 ms |
+
+Anche un quadrato da solo va a 9–10 fotogrammi al secondo: il limite è l'emulatore senza GPU, non il logo, e l'apertura costa quanto la base. La misura che conta resta quella su un telefono vero.
 
 ## Opzioni considerate
 
