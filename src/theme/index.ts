@@ -59,6 +59,7 @@ const movimento = {
 };
 
 const { nota: _notaLogo, ...logo } = token.logo;
+const { nota: _notaOpacita, ...opacita } = token.opacita;
 const { larga: cartaLarga, ...cartaSenzaLarga } = token['carta-fedelta'];
 
 export const tema = {
@@ -69,6 +70,7 @@ export const tema = {
   misura: mappaChiavi(token.misura, (valore) => valore),
   movimento,
   ombra: { sospeso: [ombraCss(token.ombra.sospeso)] },
+  opacita: mappaChiavi(opacita, (valore) => valore),
   logo: mappaChiavi(logo, (valore) => valore),
   cartaFedelta: { ...mappaChiavi(cartaSenzaLarga, (valore) => valore), larga: cartaLarga },
   larghezza: {

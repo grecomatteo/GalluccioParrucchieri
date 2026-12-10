@@ -126,7 +126,7 @@ export function BarraAlta<Chiave extends string>({
                     borderRadius: tema.raggio.pillola,
                     backgroundColor:
                       eAttiva || stato.hovered ? tema.colori.superficie : 'transparent',
-                    opacity: stato.pressed ? opacitaVocePremuta : 1,
+                    opacity: stato.pressed ? tema.opacita.premuto : 1,
                   })}
                 >
                   {(stato: StatoPressione) => {
@@ -155,5 +155,3 @@ export function BarraAlta<Chiave extends string>({
     </View>
   );
 }
-
-const opacitaVocePremuta = 0.6;

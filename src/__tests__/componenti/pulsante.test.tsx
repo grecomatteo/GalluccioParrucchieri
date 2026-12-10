@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
-import { Pulsante, opacitaDisattivato } from '@/components/pulsante';
+import { Pulsante } from '@/components/pulsante';
 import { tema } from '@/theme';
 
 function stileDi(nome: string) {
@@ -75,7 +75,7 @@ describe('Pulsante', () => {
     const { pulsante, stile } = stileDi('Conferma');
     await fireEvent.press(pulsante);
     expect(tocco).not.toHaveBeenCalled();
-    expect(stile.opacity).toBe(opacitaDisattivato);
+    expect(stile.opacity).toBe(tema.opacita.disattivato);
     expect(pulsante).toBeDisabled();
   });
 
