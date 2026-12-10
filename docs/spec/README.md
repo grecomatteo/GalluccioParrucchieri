@@ -1,9 +1,11 @@
 # Specifiche
 
-Una specifica per tappa, scritta dopo brainstorming e stress test (skill `superpowers:brainstorming`, `mattpocock-skills:grill-with-docs`, `mattpocock-skills:to-spec`).
+Si parte da [`requisiti-prodotto.md`](requisiti-prodotto.md): è la specifica generale dell'app, uscita dalla Fase 1 con Matteo e Luigi. Dice cosa fa l'app per il cliente e per il salone, chi può fare cosa, i criteri di accettazione, cosa manca rispetto al codice di oggi e in quali tappe conviene costruirla.
+
+Da lì nasce una specifica per tappa, scritta dopo brainstorming e stress test (skill `superpowers:brainstorming`, `mattpocock-skills:grill-with-docs`, `mattpocock-skills:to-spec`). La specifica di tappa entra nel dettaglio e non ripete i requisiti generali: li cita. Se una tappa cambia un requisito, si corregge nella stessa PR anche `requisiti-prodotto.md`.
 
 Nome dei file: `tappa-<n>-<argomento>.md`, ad esempio `tappa-1-fondamenta.md`.
 
 Ogni specifica dice: obiettivo, utenti coinvolti, cosa è dentro e cosa è fuori, flussi, regole di dominio, criteri di accettazione. Ciò che resta da decidere va in [`../decisioni-aperte.md`](../decisioni-aperte.md).
 
-Nessuna specifica ancora: si parte con la Fase 1.
+Per ora c'è solo la specifica generale: le specifiche di tappa arrivano una alla volta, prima del piano della tappa.
