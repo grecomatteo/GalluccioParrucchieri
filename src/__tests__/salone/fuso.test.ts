@@ -1,4 +1,10 @@
-import { dataPerEsteso, formattaOra, partiNelFuso, siglaGiorno } from '@/lib/salone';
+import {
+  dataPerEsteso,
+  formattaOra,
+  partiNelFuso,
+  settimanaOrari,
+  siglaGiorno,
+} from '@/lib/salone';
 
 describe('date nel fuso del salone', () => {
   it('usa il fuso del salone, non quello del telefono', () => {
@@ -32,6 +38,21 @@ describe('date nel fuso del salone', () => {
     expect(partiNelFuso(new Date('2026-10-25T00:30:00Z'), 'Europe/Rome').ore).toBe(2);
     expect(partiNelFuso(new Date('2026-10-25T01:30:00Z'), 'Europe/Rome').ore).toBe(2);
     expect(partiNelFuso(new Date('2026-10-25T01:30:00Z'), 'Europe/Rome').giornoSettimana).toBe(7);
+  });
+
+  it('"oggi" negli orari cambia alla mezzanotte del salone, anche nei giorni del cambio d\'ora', () => {
+    const oggi = (iso: string) => {
+      const giorno = partiNelFuso(new Date(iso), 'Europe/Rome').giornoSettimana;
+      return settimanaOrari([], giorno).find((g) => g.oggi)?.nome;
+    };
+    // Domenica 29 marzo (ora legale da quella notte): mezzanotte a Roma è alle 22:00 UTC.
+    expect(oggi('2026-03-29T21:59:59Z')).toBe('Domenica');
+    expect(oggi('2026-03-29T22:00:00Z')).toBe('Lunedì');
+    // Domenica 25 ottobre (si torna all'ora solare): mezzanotte a Roma è alle 23:00 UTC.
+    expect(oggi('2026-10-25T22:59:59Z')).toBe('Domenica');
+    expect(oggi('2026-10-25T23:00:00Z')).toBe('Lunedì');
+    // Capodanno: il giorno della settimana si calcola dalla data, anche tra due anni.
+    expect(oggi('2026-12-31T23:00:00Z')).toBe('Venerdì');
   });
 
   it('rifiuta un fuso sconosciuto invece di mostrare un orario sbagliato', () => {
