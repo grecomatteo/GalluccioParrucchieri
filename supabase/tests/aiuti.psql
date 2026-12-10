@@ -47,4 +47,28 @@ begin
 end;
 $$;
 
+-- Toglie i dati di prova del seed locale, così ogni test parte da un salone vuoto.
+create function tests.svuota_salone()
+returns void
+language sql
+as $$
+  delete from public.appuntamenti;
+  delete from public.chiusure;
+  delete from public.orari_settimanali;
+  delete from public.barbieri_servizi;
+  delete from public.barbieri;
+  delete from public.servizi;
+$$;
+
+-- Torna amministratore (utente postgres, senza account): niente RLS, nessun auth.uid().
+create function tests.come_amministratore()
+returns void
+language plpgsql
+as $$
+begin
+  perform set_config('role', 'none', true);
+  perform set_config('request.jwt.claims', '', true);
+end;
+$$;
+
 grant execute on all functions in schema tests to anon, authenticated;

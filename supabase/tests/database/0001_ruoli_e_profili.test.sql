@@ -45,7 +45,7 @@ select results_eq(
 select tests.come_anonimo();
 select throws_ok('select * from public.profili', '42501', null, 'il visitatore non legge i profili');
 select throws_ok('select * from public.ruoli_utente', '42501', null, 'il visitatore non legge i ruoli');
-reset role;
+select tests.come_amministratore();
 
 -- Cliente
 select tests.come(:'anna');
@@ -55,14 +55,14 @@ select is_empty('select * from public.ruoli_utente', 'il cliente non ha ruoli e 
 select lives_ok(
   $$update public.profili set telefono = '+39 333 1234567', consenso_promozioni = false$$,
   'il cliente modifica il proprio profilo');
-reset role;
+select tests.come_amministratore();
 select results_eq(
   format('select telefono, consenso_promozioni from public.profili where id = %L', :'anna'),
   $$values ('+39 333 1234567', false)$$,
   'la modifica del cliente è salvata');
 select tests.come(:'anna');
 update public.profili set nome = 'Hacker' where id = :'bruno';
-reset role;
+select tests.come_amministratore();
 select is((select nome from public.profili where id = :'bruno'), 'Bruno',
   'il cliente non modifica il profilo di un altro');
 select tests.come(:'anna');
@@ -84,7 +84,7 @@ select throws_ok(
 select throws_ok(
   $$update public.profili set data_nascita = current_date + 1$$, '23514', null,
   'la data di nascita non può essere nel futuro');
-reset role;
+select tests.come_amministratore();
 
 -- Proprietario
 select tests.come(:'luigi');
@@ -96,7 +96,7 @@ select lives_ok(
 select throws_ok(
   format('update public.profili set consenso_promozioni = true where id = %L', :'bruno'), '42501', null,
   'il proprietario non cambia il consenso alle promozioni di un cliente');
-reset role;
+select tests.come_amministratore();
 select is((select cognome from public.profili where id = :'bruno'), 'Bianchi',
   'la correzione del proprietario è salvata');
 select is((select consenso_promozioni from public.profili where id = :'bruno'), false,

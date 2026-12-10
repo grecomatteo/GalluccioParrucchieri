@@ -4,7 +4,7 @@ Come è fatto il sistema e dove sta ogni cosa. Le ragioni delle scelte sono negl
 
 ## Stato attuale
 
-Un progetto Expo con una schermata segnaposto e le fondamenta del backend: Supabase in Docker in locale, con le prime tabelle (ruoli dello staff, profili), i loro permessi e i test. Login e funzionalità arrivano nelle prossime PR; ogni tappa aggiorna questa pagina. Il backend è descritto in [backend](backend.md).
+Un progetto Expo con una schermata segnaposto e le fondamenta del backend: Supabase in Docker in locale, con le tabelle di ruoli, profili, salone (barbieri, servizi, orari, chiusure) e appuntamenti, i loro permessi e i test. Login e funzionalità arrivano nelle prossime PR; ogni tappa aggiorna questa pagina. Il backend è descritto in [backend](backend.md).
 
 ## Visione d'insieme
 
