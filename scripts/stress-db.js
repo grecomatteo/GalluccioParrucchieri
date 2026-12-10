@@ -5,7 +5,8 @@
 // alla volta dentro una transazione; qui si provano le corse tra transazioni diverse.
 //
 // Uso: npm run db:stress (serve lo stack locale avviato con lo Storage: npm run db:avvia).
-// Gli scenari dei contatti e delle foto del salone sono in scripts/stress-salone.js.
+// Gli scenari dei contatti e delle foto del salone sono in scripts/stress-salone.js, quelli
+// dell'elenco degli account eliminati in scripts/stress-eliminati.js.
 // Lavora solo su dati suoi (barbieri "Stress …", utenti @stress.test) e li cancella alla fine.
 // Opzioni: STRESS_GIRI (operazioni per sessione, default 300), STRESS_SESSIONI (default 8),
 // DB_CONTAINER (default supabase_db_<project_id>).
@@ -17,6 +18,7 @@ const { readFileSync } = require('node:fs');
 const path = require('node:path');
 const { scaricoDeiDati } = require('./stress-scarico');
 const { contattiConcorrenti, fotoInParallelo } = require('./stress-salone');
+const { eliminazioniInParallelo } = require('./stress-eliminati');
 
 const GIRI = Number(process.env.STRESS_GIRI ?? 300);
 const SESSIONI = Number(process.env.STRESS_SESSIONI ?? 8);
@@ -103,12 +105,16 @@ function verifica(condizione, descrizione, dettaglio = '') {
 // ---------------------------------------------------------------------------------------------
 // Preparazione: utenti, barbieri, servizi, orari e chiusure solo per questa prova.
 
-function pulisci() {
+function pulisci(dati) {
+  // Gli account di prova eliminati finiscono nell'elenco degli eliminati (trigger della 0016):
+  // a fine giro si tolgono anche da lì.
+  const nostri = dati ? [...dati.clienti, dati.proprietario].map(q).join(',') : '';
   query(`
 delete from public.appuntamenti where barbiere_id in (select id from public.barbieri where nome like 'Stress %');
 delete from public.barbieri where nome like 'Stress %';
 delete from public.servizi where nome like 'Stress %';
-delete from auth.users where email like '%@stress.test';`);
+delete from auth.users where email like '%@stress.test';
+${nostri ? `delete from private.account_eliminati where id in (${nostri});` : ''}`);
 }
 
 function prepara(clienti) {
@@ -415,6 +421,8 @@ where a.creato_da = a.cliente_id and (not b.attivo or not s.attivo
   or not exists (select 1 from public.barbieri_servizi bs where bs.barbiere_id = b.id and bs.servizio_id = s.id))`,
     'data di disdetta presente solo e sempre sugli annullati': `
 select count(*) from public.appuntamenti where (stato = 'annullato') <> (annullato_il is not null)`,
+    "nessun account nell'elenco degli eliminati esiste ancora": `
+select count(*) from private.account_eliminati e join auth.users u on u.id = e.id`,
     'nessun appuntamento futuro attivo senza cliente né nome': `
 select count(*) from public.appuntamenti where cliente_id is null and nome_cliente is null and stato = 'prenotato' and lower(periodo) > now()`,
   };
@@ -477,10 +485,11 @@ async function main() {
     await contattiConcorrenti(aiuti);
     await fotoInParallelo(aiuti);
     await scaricoDeiDati(aiuti);
+    await eliminazioniInParallelo(aiuti);
     invarianti();
     prestazioni(dati);
   } finally {
-    pulisci();
+    pulisci(dati);
   }
   console.log(problemi ? `\n${problemi} controlli falliti` : '\nTutti i controlli sono passati');
   process.exit(problemi ? 1 : 0);

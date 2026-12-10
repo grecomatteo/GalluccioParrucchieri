@@ -1,13 +1,25 @@
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 
+import { DatiProvider } from '@/lib/dati';
 import { SessioneProvider } from '@/lib/sessione';
+import { tema } from '@/theme';
 import { useFontPronti } from '@/theme/caricamento-font';
 
 // La schermata di avvio di sistema resta finché i font non sono pronti (sul sito si scaricano;
 // su iPhone e Android sono già dentro l'app). L'apertura animata (tappa 1, PR 15) prenderà il suo posto.
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+
+// Intestazione delle pagine fuori dal menu (informativa, termini) nei colori del tema.
+const intestazioneScura = {
+  headerStyle: { backgroundColor: tema.colori.sfondo },
+  headerTintColor: tema.colori.testo,
+  headerShadowVisible: false,
+  contentStyle: { backgroundColor: tema.colori.sfondo },
+} as const;
 
 export default function RootLayout() {
   const fontPronti = useFontPronti();
@@ -18,11 +30,27 @@ export default function RootLayout() {
 
   if (!fontPronti) return null;
 
+  // Gesti (pannello dal basso) e tastiera (moduli) chiedono un fornitore unico alla radice.
   return (
-    <SessioneProvider>
-      <Stack>
-        <Stack.Screen name="(sviluppo)" options={{ headerShown: false }} />
-      </Stack>
-    </SessioneProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <KeyboardProvider>
+        <SessioneProvider>
+          <DatiProvider>
+            <Stack>
+              <Stack.Screen name="(cliente)" options={{ headerShown: false }} />
+              <Stack.Screen
+                name="informativa"
+                options={{ ...intestazioneScura, title: 'Informativa privacy', headerTitle: '' }}
+              />
+              <Stack.Screen
+                name="termini"
+                options={{ ...intestazioneScura, title: 'Termini', headerTitle: '' }}
+              />
+              <Stack.Screen name="(sviluppo)" options={{ headerShown: false }} />
+            </Stack>
+          </DatiProvider>
+        </SessioneProvider>
+      </KeyboardProvider>
+    </GestureHandlerRootView>
   );
 }

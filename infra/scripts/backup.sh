@@ -1,6 +1,7 @@
 #!/bin/sh
 # Copia dei dati del backend: dati di auth, storage, public e private (formato che si
-# ripristina, vedi ripristina.sh), schema per riferimento e file di Storage (foto e video).
+# ripristina, vedi ripristina.sh), elenco degli account eliminati, schema per riferimento e
+# file di Storage (foto e video).
 # Il dump automatico della VPS (pg_dumpall) da solo NON basta: su un Supabase nuovo non
 # si ripristina (prova del 10/12/2026 in docs/guida/produzione.md).
 # Uso: sudo sh infra/scripts/backup.sh [cartella]   (predefinita /srv/backups/galluccio)
@@ -31,6 +32,12 @@ for s in $NOSTRI; do schemi="$schemi --schema=$s"; done
 $COMPOSE exec -T db pg_dump -U supabase_admin -h localhost -d postgres --data-only $schemi \
   --exclude-table=auth.schema_migrations --exclude-table=storage.migrations > "$DEST/dati.sql"
 $COMPOSE exec -T db pg_dump -U supabase_admin -h localhost -d postgres --schema-only > "$DEST/schema.sql"
+# Elenco degli account eliminati (solo id e data, VPS-05): lo usa ripristina.sh per non far
+# tornare, ripristinando un backup più vecchio, chi nel frattempo ha eliminato l'account.
+# Si salva dopo il dump, così copre anche chi si è eliminato mentre il dump girava.
+$COMPOSE exec -T db psql -U supabase_admin -h localhost -d postgres -v ON_ERROR_STOP=1 -X -q -c \
+  "\\copy (select id, eliminato_il from private.account_eliminati order by eliminato_il, id) to stdout with (format csv)" \
+  > "$DEST/account_eliminati.csv"
 for f in dati schema; do
   tail -n 5 "$DEST/$f.sql" | grep -q 'PostgreSQL database dump complete' || fallisci "$f.sql incompleto"
   gzip "$DEST/$f.sql"
