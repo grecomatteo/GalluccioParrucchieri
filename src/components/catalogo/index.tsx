@@ -8,8 +8,11 @@ import { Avatar, AvatarSkeleton } from '@/components/avatar';
 import { AvvisoInLinea } from '@/components/avviso';
 import { BarraMenu, type VoceMenu } from '@/components/barra-menu';
 import { CardEvidenziata, CardEvidenziataSkeleton } from '@/components/card-evidenziata';
+import { Casella } from '@/components/casella';
 import { Icona, icone, type NomeIcona } from '@/components/icona';
+import { Interruttore } from '@/components/interruttore';
 import { Logo } from '@/components/logo';
+import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
 import { RigaDiElenco } from '@/components/riga';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
@@ -42,6 +45,9 @@ export function Catalogo() {
   const nulla = () => undefined;
   const [voceAttiva, setVoceAttiva] = useState<(typeof vociMenu)[number]['chiave']>('home');
   const [barbiere, setBarbiere] = useState('Luigi');
+  const [pannelloAperto, setPannelloAperto] = useState(false);
+  const [privacy, setPrivacy] = useState(false);
+  const [promemoria, setPromemoria] = useState(true);
   return (
     <ScrollView
       style={{ backgroundColor: tema.colori.sfondo }}
@@ -156,6 +162,48 @@ export function Catalogo() {
 
       <Sezione nome="Barra del menu">
         <BarraMenu voci={vociMenu} attiva={voceAttiva} onSeleziona={setVoceAttiva} />
+      </Sezione>
+
+      <Sezione nome="Controlli">
+        <Casella
+          etichetta="Ho letto l'informativa sulla privacy"
+          selezionata={privacy}
+          onCambia={setPrivacy}
+        />
+        <Casella etichetta="Casella disattivata" selezionata onCambia={nulla} disattivata />
+        <Interruttore
+          etichetta="Promemoria"
+          descrizione="Il giorno prima dell'appuntamento"
+          acceso={promemoria}
+          onCambia={setPromemoria}
+        />
+        <Interruttore
+          etichetta="Interruttore disattivato"
+          acceso={false}
+          onCambia={nulla}
+          disattivato
+        />
+      </Sezione>
+
+      <Sezione nome="Pannello dal basso">
+        <Pulsante
+          titolo="Apri il pannello"
+          variante="secondario"
+          onPress={() => setPannelloAperto(true)}
+        />
+        <PannelloDalBasso
+          visibile={pannelloAperto}
+          onChiudi={() => setPannelloAperto(false)}
+          titolo="Spostare l'appuntamento?"
+        >
+          <Testo stile="secondario">Giovedì alle 17:30 con Luigi.</Testo>
+          <Pulsante titolo="Scegli un altro orario" onPress={() => setPannelloAperto(false)} />
+          <Pulsante
+            titolo="Lascia com'è"
+            variante="secondario"
+            onPress={() => setPannelloAperto(false)}
+          />
+        </PannelloDalBasso>
       </Sezione>
 
       <Sezione nome="Logo">

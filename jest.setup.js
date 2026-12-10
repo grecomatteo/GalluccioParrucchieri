@@ -1,0 +1,13 @@
+/* global jest */
+// Impostazioni comuni dei test (vedi docs/guida/design-system.md, "Test dei componenti").
+require('react-native-gesture-handler/jestSetup');
+
+// Gli stili animati di Reanimated si aggiornano nei test (con i timer finti di Jest).
+require('react-native-reanimated').setUpTests();
+
+// Gesture Handler, appena carica Reanimated, chiede a Worklets il motore dell'interfaccia: nei test
+// non c'è e la richiesta fallirebbe a test finito. Lì non serve, quindi si restituisce un segnaposto.
+jest.mock('react-native-worklets', () => ({
+  ...jest.requireActual('react-native-worklets'),
+  getUIRuntimeHolder: () => ({}),
+}));

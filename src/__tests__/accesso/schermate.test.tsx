@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import Codice from '@/app/accesso/codice';
 import PasswordDimenticata from '@/app/accesso/password';
 import Registrazione from '@/app/accesso/registrazione';
-import Profilo from '@/app/profilo';
+import Profilo from '@/app/(cliente)/profilo';
 import {
   cambiaPassword,
   eliminaAccount,
@@ -31,9 +31,21 @@ jest.mock('@/lib/sessione', () => ({
     configurato: true,
   }),
 }));
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
+);
 jest.mock('expo-router', () => ({
-  router: { push: jest.fn(), replace: jest.fn() },
+  router: {
+    push: jest.fn(),
+    replace: jest.fn(),
+    navigate: jest.fn(),
+    dismissAll: jest.fn(),
+    canDismiss: () => true,
+  },
   Redirect: () => null,
+  useIsFocused: () => true,
+  useRouter: () => jest.requireMock('expo-router').router,
 }));
 
 describe('Registrazione (segnaposto)', () => {

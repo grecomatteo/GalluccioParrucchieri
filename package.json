@@ -7,6 +7,7 @@
     "@expo-google-fonts/saira-semi-condensed": "^0.4.2",
     "@expo/ui": "~58.1.1",
     "@supabase/supabase-js": "^2.120.0",
+    "@tanstack/react-query": "^5.108.7",
     "expo": "~58.1.2",
     "expo-apple-authentication": "~58.0.3",
     "expo-constants": "~58.0.16",
@@ -97,6 +98,9 @@
       "/node_modules/(?!(.pnpm|react-native|@react-native|@react-native-community|expo|@expo|@expo-google-fonts|react-navigation|@react-navigation|@sentry/react-native|native-base|standard-navigation|phosphor-react-native))",
       "/node_modules/react-native-reanimated/plugin/",
       "/node_modules/@react-native/babel-preset/"
+    ],
+    "setupFiles": [
+      "<rootDir>/jest.setup.js"
     ]
   },
   "lint-staged": {

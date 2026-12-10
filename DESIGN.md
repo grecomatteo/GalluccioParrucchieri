@@ -44,8 +44,6 @@ Il logo ha la misura che avrebbe su un telefono vero, non quella che riempie lo 
 
 Le altre schermate del cliente non ripetono il logo: lo si vede all'apertura, in Home e sulla carta.
 
-**Icona dell'app e favicon** (decisione T1-04): il logo completo, oro, su `sfondo-profondo`, con attorno lo spazio libero di un quarto della sua altezza. Nell'icona adattiva di Android il logo sta tutto nel cerchio centrale (66 dp su 108), così nessuna forma scelta dal telefono lo taglia; l'icona monocroma (Android 13+) ha la stessa sagoma in bianco e il sistema la colora. Le immagini in `assets/images/` si rigenerano con `npm run icone`, mai a mano.
-
 ## Icone
 
 - Interfaccia: **Phosphor** (licenza MIT), nell'app con `phosphor-react-native`. Peso `regular` di base, `bold` dentro i pulsanti piccoli, `fill` per la voce attiva del menu e per le icone grandi senza scritta.
@@ -152,6 +150,7 @@ Ogni componente esiste una volta sola e legge i token. Stati da prevedere per tu
 | Primo posto libero     | Card con filo oro, icona lampo, pulsante "Prendilo"                                                                                                                                                    | Un tocco porta alla conferma                                                                                                                  |
 | Avatar                 | Cerchio con foto o iniziali; selezionato con anello oro                                                                                                                                                | Barbieri, clienti                                                                                                                             |
 | Campo                  | Alto 52, raggio 14, etichetta sopra, contorno `bordo-forte`                                                                                                                                            | Errore: testo rosso sotto, mai solo il bordo                                                                                                  |
+| Casella                | Quadrato 24 con filo `bordo-forte`; spuntata: fondo oro e spunta `su-oro`                                                                                                                              | Consensi e scelte sì/no; tutta la riga si tocca                                                                                               |
 | Interruttore           | Acceso in oro                                                                                                                                                                                          |                                                                                                                                               |
 | Barra del menu         | Pillola galleggiante in basso, raggio 28, 4 voci con icona e nome; la voce attiva ha l'icona piena                                                                                                     | Cliente: Home, Prenota, Carta, Profilo, sempre in basso. Gestionale: Agenda, Clienti, Avvisi, Salone; su schermo largo diventa barra laterale |
 | Barra di riepilogo     | Galleggiante in basso: riepilogo a sinistra, pulsante principale a destra                                                                                                                              | Passi della prenotazione                                                                                                                      |
@@ -177,7 +176,7 @@ Una sola app e le stesse schermate per telefono, tablet e sito: cambia quante co
 | Media, 600 – 899 | Telefono girato, tablet piccolo     | Nessuna barra fissa     | Colonne dei barbieri, intestazione ridotta      |
 | Larga, ≥ 900     | iPad in orizzontale, computer, sito | Barra laterale          | Barra laterale con mini calendario, più colonne |
 
-Le schermate del cliente restano a una colonna centrata anche su schermo largo, con larghezza massima di lettura, e la barra del menu in basso a ogni larghezza: la colonna "Navigazione" vale per il gestionale (proposta T1-05).
+Le schermate del cliente restano a una colonna centrata anche su schermo largo, larga al massimo 560 punti (token `larghezza.colonna-cliente`), e la barra del menu in basso a ogni larghezza, larga quanto la colonna: la colonna "Navigazione" vale per il gestionale (proposta T1-05).
 
 ## Testi
 
@@ -251,5 +250,5 @@ Terza versione delle anteprime, approvata da Matteo il 10/12/2026. Nomi, prezzi,
 ## Ancora da fare
 
 - Conferma di Matteo sui tempi del logo all'apertura e sul movimento della carta (decisione F1-17).
-- Componenti reali: tappa 1. Ci sono il tema (`src/theme/`) e i primi componenti (testo, titolo, icona, logo, pulsante, skeleton, avviso, riga di elenco, card evidenziata, tessera, avatar, barra del menu, in `src/components/`, visibili nel catalogo in sviluppo); gli altri arrivano nelle prossime PR.
+- Componenti reali: tappa 1. Ci sono il tema (`src/theme/`) e i primi componenti (testo, titolo, icona, logo, pulsante, skeleton, avviso, riga di elenco, card evidenziata, tessera, avatar, barra del menu, pannello dal basso, casella, interruttore, in `src/components/`, visibili nel catalogo in sviluppo); gli altri arrivano nelle prossime PR.
 - Le foto vere di barbieri, tagli e prodotti sostituiscono i segnaposto (decisione F1-10).

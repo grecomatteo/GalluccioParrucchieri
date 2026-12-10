@@ -73,6 +73,7 @@ export const tema = {
     compattaFinoA: token.larghezza.compatta['fino-a'],
     mediaDa: token.larghezza.media.da,
     largaDa: token.larghezza.larga.da,
+    colonnaCliente: token.larghezza['colonna-cliente'].massima,
   },
 } as const;
 
