@@ -319,3 +319,31 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 - **Origine:** revisione della migrazione 0014 (scarico dei dati). Auth scrive una voce in `auth.audit_log_entries` a ogni accesso e a ogni rinnovo del token, con l'indirizzo IP, e la tabella non ha un indice sull'utente: lo scarico dei dati la legge tutta (con 200.000 voci resta sotto i 200 ms) e ogni voce è un dato personale conservato.
 - **Opzioni:** tenere tutto · pulizia periodica delle voci più vecchie di 90 giorni (minimizzazione dei dati, GDPR) · spegnere il registro in Postgres e affidarsi ai log dei container.
 - **Stato:** Deciso (10/12/2026): pulizia delle voci più vecchie di 90 giorni, ogni notte, con `infra/scripts/pulizia-registro.sh` e un timer di systemd sulla VPS ([produzione](guida/produzione.md#pulizia-del-registro-degli-accessi)). Tenere tutto non rispetta la limitazione della conservazione; spegnere il registro in Postgres toglierebbe allo scarico e alle indagini su un abuso l'unica traccia degli accessi. I 90 giorni vanno nell'informativa privacy (ST-09). Rinumerata da T1-09, sigla usata anche per i marchi di Google e Meta. Se un giorno si accende la verifica in due passaggi, lo scarico va esteso a `auth.mfa_factors`.
+
+## Sito web su schermo largo (10/12/2026)
+
+Domanda di Matteo: come si vede la piattaforma sul sito, su computer e tablet. Proposta in [`DESIGN.md`](../DESIGN.md#sito-web-e-schermi-larghi), riferimenti `design/riferimenti/sito-*.jpg` e pagina "Sito web" della tela del design.
+
+### SW-01 · Menu del cliente su computer
+
+- **Origine:** il menu del cliente restava in basso, in una colonna larga 560, anche su computer (proposta di T1-05, PR della navigazione): sul sito ai lati restava il vuoto e la pagina sembrava un telefono dentro il browser.
+- **Opzioni:** barra in alto da 900 punti (logo e le stesse quattro voci), menu in basso sotto i 900 · barra laterale come il gestionale · menu in basso a ogni larghezza (T1-05).
+- **Stato:** In corso. Proposta: la prima, scelta consigliata nella scheda a Matteo. Le schermate del cliente usano due colonne dove servono (Home, prenotazione, carta) e una colonna di lettura di 640 dove si legge o si compila. Se Matteo la sceglie, sostituisce la proposta di T1-05 (la voce resta del thread della navigazione).
+
+### SW-02 · Pagina pubblica del salone
+
+- **Origine:** sul sito nessuna pagina presentava il salone a chi lo cerca su Google o apre un link condiviso.
+- **Opzioni:** la Home senza account fa da pagina pubblica (stessa rotta `/`, pagina statica, titolo, descrizione, anteprima per i social e dati strutturati `HairSalon` dal database) · sito vetrina separato con animazioni allo scroll (GSAP) e l'app su un altro indirizzo · nessuna pagina pubblica.
+- **Stato:** In corso. Proposta: la prima, scelta consigliata nella scheda a Matteo. Un solo codice e gli stessi dati; GSAP non serve (lavora sul DOM e porterebbe una seconda libreria di animazioni accanto a Reanimated). Le pagine personali (prenota, carta, profilo, gestionale) non si indicizzano.
+
+### SW-03 · Carta fedeltà sul sito
+
+- **Origine:** la carta 3D è "solo in app" (istruzioni del progetto); sul sito la voce Carta c'è comunque.
+- **Opzioni:** carta ferma che si gira con un clic, come con "riduci movimento", QR del premio anche sul sito · sul sito solo l'elenco dei timbri e l'invito a scaricare l'app.
+- **Stato:** In corso. Proposta: la prima, scelta consigliata nella scheda a Matteo. Il QR resta valido una volta sola e per 2 minuti anche sul sito, quindi uno screenshot non serve.
+
+### SW-04 · Cookie, servizi esterni e piè di pagina del sito
+
+- **Origine:** regola 13 (GDPR e store) applicata al sito.
+- **Opzioni:** nessun banner, solo memoria tecnica e nessun servizio di terzi caricato dalla pagina · banner dei cookie con statistiche o servizi di terzi.
+- **Stato:** In corso. Proposta: la prima. Il sito salva solo sessione, scheda a cui tornare dopo l'accesso e apertura già vista: strumenti tecnici senza consenso (linee guida del Garante sui cookie, 10/06/2021). Font serviti dal nostro sito, niente mappa di Google incorporata (T1-01), Instagram solo come collegamento. **Per l'informativa (ST-09):** sezione "Cookie e memoria del browser" con questi tre dati, dove stanno (memoria locale e di sessione del browser), quanto durano (la sessione fino all'uscita o alla scadenza del token; la scheda solo per la scheda del browser aperta; l'apertura vista finché non si cancellano i dati del sito) e che Google e Apple ricevono dati solo quando il cliente tocca il loro pulsante. Nel piè di pagina: informativa, termini, cookie, ragione sociale e partita IVA del salone (art. 35 DPR 633/1972): partita IVA da chiedere a Luigi insieme ai dati di F1-10.
