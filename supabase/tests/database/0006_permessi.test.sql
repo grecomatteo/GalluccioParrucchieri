@@ -5,13 +5,13 @@
 begin;
 \ir ../aiuti.psql
 
-select plan(22);
+select plan(26);
 
 select tables_are('public', array[
   'appuntamenti', 'barbieri', 'barbieri_servizi', 'chiusure', 'impostazioni_salone',
   'orari_settimanali', 'profili', 'ruoli_utente', 'servizi'
 ], 'le tabelle esposte dall''API sono solo queste');
-select functions_are('public', array['annulla_appuntamento', 'elimina_account'],
+select functions_are('public', array['annulla_appuntamento', 'elimina_account', 'esporta_miei_dati'],
   'le funzioni esposte dall''API sono solo queste');
 
 -- Visitatore: legge solo i dati pubblici del salone.
@@ -26,6 +26,7 @@ select table_privs_are('public', 'profili', 'anon', array[]::text[]);
 select table_privs_are('public', 'ruoli_utente', 'anon', array[]::text[]);
 select function_privs_are('public', 'annulla_appuntamento', array['uuid'], 'anon', array[]::text[]);
 select function_privs_are('public', 'elimina_account', array[]::text[], 'anon', array[]::text[]);
+select function_privs_are('public', 'esporta_miei_dati', array[]::text[], 'anon', array[]::text[]);
 
 -- Utente collegato: i grant di tabella (le policy decidono le righe, i grant di colonna i campi).
 select table_privs_are('public', 'impostazioni_salone', 'authenticated', array['SELECT']);
@@ -37,6 +38,23 @@ select table_privs_are('public', 'barbieri', 'authenticated', array['SELECT', 'D
 select table_privs_are('public', 'appuntamenti', 'authenticated', array['SELECT', 'DELETE']);
 select table_privs_are('public', 'profili', 'authenticated', array['SELECT']);
 select table_privs_are('public', 'ruoli_utente', 'authenticated', array['SELECT']);
+select function_privs_are('public', 'esporta_miei_dati', array[]::text[], 'authenticated', array['EXECUTE']);
+
+-- Colonne che l'utente collegato può aggiornare dove l'update è concesso colonna per colonna
+-- (le policy restringono poi al proprietario o al titolare della riga).
+select results_eq($$
+  select string_agg(column_name::text, ', ' order by column_name::text)::text collate "C"
+  from information_schema.column_privileges
+  where table_schema = 'public' and table_name = 'impostazioni_salone'
+    and grantee = 'authenticated' and privilege_type = 'UPDATE'$$,
+  $$values ('citta, fuso_orario, giorni_prenotabili, indirizzo, instagram, latitudine, longitudine, ore_limite_modifica, passo_minuti, telefono, whatsapp' collate "C")$$,
+  'impostazioni_salone: colonne aggiornabili (regole e contatti)');
+select results_eq($$
+  select count(*)::int from information_schema.column_privileges
+  where table_schema = 'public' and table_name = 'impostazioni_salone'
+    and grantee = 'anon' and privilege_type <> 'SELECT'$$,
+  $$values (0)$$,
+  'impostazioni_salone: il visitatore non scrive nessuna colonna');
 
 select * from finish();
 rollback;

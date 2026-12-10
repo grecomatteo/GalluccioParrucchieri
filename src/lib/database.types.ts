@@ -13,7 +13,6 @@ export type Database = {
           creato_il: string;
           id: string;
           nome_cliente: string | null;
-          note: string;
           periodo: unknown;
           prezzo_centesimi: number;
           servizio_id: string;
@@ -30,7 +29,6 @@ export type Database = {
           creato_il?: string;
           id?: string;
           nome_cliente?: string | null;
-          note?: string;
           periodo: unknown;
           prezzo_centesimi: number;
           servizio_id: string;
@@ -46,7 +44,6 @@ export type Database = {
           creato_il?: string;
           id?: string;
           nome_cliente?: string | null;
-          note?: string;
           periodo?: unknown;
           prezzo_centesimi?: number;
           servizio_id?: string;
@@ -175,28 +172,49 @@ export type Database = {
       impostazioni_salone: {
         Row: {
           aggiornato_il: string;
+          citta: string | null;
           fuso_orario: string;
           giorni_prenotabili: number;
           id: boolean;
+          indirizzo: string | null;
+          instagram: string | null;
+          latitudine: number | null;
+          longitudine: number | null;
           ore_limite_modifica: number | null;
           passo_minuti: number;
+          telefono: string | null;
+          whatsapp: string | null;
         };
         ComputedFields: never;
         Insert: {
           aggiornato_il?: string;
+          citta?: string | null;
           fuso_orario?: string;
           giorni_prenotabili?: number;
           id?: boolean;
+          indirizzo?: string | null;
+          instagram?: string | null;
+          latitudine?: number | null;
+          longitudine?: number | null;
           ore_limite_modifica?: number | null;
           passo_minuti?: number;
+          telefono?: string | null;
+          whatsapp?: string | null;
         };
         Update: {
           aggiornato_il?: string;
+          citta?: string | null;
           fuso_orario?: string;
           giorni_prenotabili?: number;
           id?: boolean;
+          indirizzo?: string | null;
+          instagram?: string | null;
+          latitudine?: number | null;
+          longitudine?: number | null;
           ore_limite_modifica?: number | null;
           passo_minuti?: number;
+          telefono?: string | null;
+          whatsapp?: string | null;
         };
         Relationships: [];
       };
@@ -330,6 +348,7 @@ export type Database = {
     Functions: {
       annulla_appuntamento: { Args: { appuntamento_id: string }; Returns: undefined };
       elimina_account: { Args: Record<PropertyKey, never>; Returns: undefined };
+      esporta_miei_dati: { Args: Record<PropertyKey, never>; Returns: Json };
     };
     Enums: {
       ruolo_staff: 'proprietario' | 'barbiere';
