@@ -1,6 +1,6 @@
 # Galluccio Parrucchieri
 
-App con cui i clienti del salone prenotano un appuntamento con un barbiere, e con cui il proprietario gestisce calendario, servizi e fedeltà. Glossario iniziale, da affinare nel brainstorming (Fase 1).
+App con cui i clienti del salone prenotano un appuntamento con un barbiere, e con cui il proprietario e i barbieri gestiscono calendario, servizi e fedeltà. Glossario, aggiornato con i requisiti della Fase 1 (10/12/2026).
 
 ## Persone
 
@@ -8,12 +8,16 @@ App con cui i clienti del salone prenotano un appuntamento con un barbiere, e co
 Persona registrata nell'app che prenota appuntamenti e accumula punti fedeltà.
 _Avoid_: utente, account
 
+**Cliente senza app**:
+Persona a cui il salone segna un appuntamento con solo nome e cognome (telefono facoltativo); non riceve avvisi e può essere collegata al suo account se poi si registra.
+_Avoid_: ospite, anonimo
+
 **Proprietario**:
-Chi gestisce il salone dal gestionale: calendario, barbieri, servizi, orari e punti.
+Chi gestisce il salone dal gestionale: calendario, barbieri, servizi, orari, avvisi e punti. È l'unico che cambia le impostazioni.
 _Avoid_: admin, titolare
 
 **Barbiere**:
-Chi esegue i servizi; ogni appuntamento è assegnato a un solo barbiere.
+Chi esegue i servizi; ogni appuntamento è assegnato a un solo barbiere. Ha un proprio accesso al gestionale e vede tutti gli appuntamenti.
 _Avoid_: parrucchiere, operatore, staff
 
 **Profilo**:
@@ -35,8 +39,8 @@ Un servizio prenotato da un cliente con un barbiere, in un giorno e un orario.
 _Avoid_: prenotazione, booking, slot
 
 **Chiusura**:
-Un periodo in cui un barbiere o tutto il salone non lavora (ferie, malattia, chiusura straordinaria).
-_Avoid_: assenza, ferie (come nome generico)
+Un periodo in cui un barbiere o tutto il salone non lavora (ferie, malattia, chiusura straordinaria). Nel gestionale la chiusura di un solo barbiere si mostra con la parola "assenza"; nel codice e nel database resta chiusura.
+_Avoid_: ferie (come nome generico)
 
 **Orario settimanale**:
 Le fasce di lavoro di un barbiere (o del salone) per ogni giorno della settimana; due fasce nello stesso giorno lasciano una pausa.
@@ -49,19 +53,35 @@ _Avoid_: ricorrenza, abbonamento
 ## Fedeltà
 
 **Carta fedeltà**:
-La carta del cliente nell'app, che mostra i punti accumulati.
+La carta del cliente nell'app, che mostra i punti accumulati: un punto (timbro) per ogni appuntamento svolto.
 _Avoid_: tessera, card
 
+**Premio**:
+Ciò che il cliente ottiene a carta piena, riscattato in salone con un QR; oggi uno sconto su un prodotto, impostabile dal gestionale.
+_Avoid_: sconto (come nome generico), bonus
+
 **Conferma di fine giornata**:
-L'operazione con cui il proprietario conferma gli appuntamenti svolti nel giorno e assegna i punti.
+L'operazione con cui il salone conferma gli appuntamenti svolti in un giorno, segna chi non è venuto e assegna i punti; si può fare anche nei giorni seguenti.
 _Avoid_: chiusura cassa
 
 ## Salone
 
 **Gestionale**:
-La parte dell'app visibile solo al proprietario.
+La parte dell'app visibile solo al proprietario e ai barbieri.
 _Avoid_: backoffice, pannello admin, dashboard
 
 **Vetrina**:
 Elenco dei prodotti in vendita in salone, con prezzi; nessun acquisto in app.
 _Avoid_: shop, negozio, e-commerce
+
+**Lavori**:
+Le foto e i video dei tagli fatti in salone, mostrati in Home e nella pagina "I nostri lavori".
+_Avoid_: tagli (come nome della sezione), lookbook, galleria
+
+**Avviso**:
+Messaggio che il salone manda ai clienti, per notifica o email. Gli avvisi sull'appuntamento arrivano sempre; auguri e sconti solo a chi ha dato il consenso.
+_Avoid_: push, campagna, newsletter
+
+**Numeri del salone**:
+I conteggi del gestionale (appuntamenti, clienti nuovi, non venuti), senza importi.
+_Avoid_: incassi, statistiche di vendita, dashboard

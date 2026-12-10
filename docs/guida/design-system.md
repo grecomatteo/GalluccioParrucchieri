@@ -21,17 +21,20 @@ La regola che tiene insieme il tutto: **le schermate importano componenti, i com
 
 ## Cosa c'è in `tokens.json`
 
-| Gruppo      | Contenuto                                                                                               |
-| ----------- | ------------------------------------------------------------------------------------------------------- |
-| `colore`    | Sfondi, superfici, bordi, testi, oro, colori su fondo oro e su fondo chiaro, pericolo, velo             |
-| `font`      | Le due famiglie: titoli (Saira Semi Condensed 900, maiuscolo) e testo (Barlow, pesi 500, 600, 700, 800) |
-| `testo`     | Gli stili di testo con misura, peso e interlinea: dai titoli grandi all'etichetta                       |
-| `spazio`    | La scala degli spazi e il margine laterale delle schermate                                              |
-| `raggio`    | I raggi degli angoli, per tipo di elemento                                                              |
-| `misura`    | Altezze di pulsanti e campi, area toccabile minima, barra del menu                                      |
-| `larghezza` | Le tre fasce di schermo (compatta, media, larga) su cui si adattano le schermate                        |
-| `movimento` | Durate e curva delle animazioni                                                                         |
-| `ombra`     | Le poche ombre ammesse                                                                                  |
+| Gruppo          | Contenuto                                                                                               |
+| --------------- | ------------------------------------------------------------------------------------------------------- |
+| `colore`        | Sfondi, superfici, bordi, testi, oro, colori su fondo oro e su fondo chiaro, pericolo, velo             |
+| `font`          | Le due famiglie: titoli (Saira Semi Condensed 900, maiuscolo) e testo (Barlow, pesi 500, 600, 700, 800) |
+| `testo`         | Gli stili di testo con misura, peso e interlinea: dai titoli grandi all'etichetta                       |
+| `spazio`        | La scala degli spazi e il margine laterale delle schermate                                              |
+| `raggio`        | I raggi degli angoli, per tipo di elemento                                                              |
+| `misura`        | Altezze di pulsanti e campi, area toccabile minima, barra del menu, misure delle icone                  |
+| `icone`         | La famiglia di icone (Phosphor), i pesi e la regola per i marchi                                        |
+| `logo`          | Quale file usare e la misura del logo in ogni punto dell'app                                            |
+| `carta-fedelta` | Misure della carta fedeltà e dei timbri                                                                 |
+| `larghezza`     | Le tre fasce di schermo (compatta, media, larga) su cui si adattano le schermate                        |
+| `movimento`     | Durate e curva delle animazioni; tempi del logo all'apertura e molle della carta fedeltà                |
+| `ombra`         | Le poche ombre ammesse                                                                                  |
 
 Ogni voce ha il valore e, dove serve, una riga che dice a cosa serve. I nomi sono in italiano e dicono il ruolo (`testo-secondario`, `su-oro`), non l'aspetto: così un valore può cambiare senza rinominare nulla.
 
@@ -75,8 +78,9 @@ Girare il telefono o affiancare due app su iPad cambia fascia e la schermata si 
 
 ## Logo e riferimenti
 
-- [`design/logo/`](../../design/logo/): il logo in tutte le varianti fornite. Si usa sempre intero, mai ritagliato o ridisegnato.
-- [`design/riferimenti/`](../../design/riferimenti/): le anteprime approvate il 9/12/2026. Sono il termine di confronto per chi costruisce una schermata. I dati che mostrano (nomi, prezzi, orari, foto) sono segnaposto: quelli veri arrivano dal database.
+- [`design/logo/`](../../design/logo/): il logo in tutte le varianti fornite. Si usa sempre intero, mai ritagliato o ridisegnato, alle misure del gruppo `logo` dei token: sono le misure viste su un telefono vero.
+- [`design/prototipi/movimento/`](../../design/prototipi/movimento/): il logo animato all'apertura e la carta fedeltà che segue il dito, da aprire nel browser. Chi costruisce queste due animazioni copia da qui tempi e molle, riportati anche nei token (`movimento.apertura`, `movimento.carta`).
+- [`design/riferimenti/`](../../design/riferimenti/): le anteprime approvate il 10/12/2026 (terza versione). Sono il termine di confronto per chi costruisce una schermata. I dati che mostrano (nomi, prezzi, orari, foto) sono segnaposto: quelli veri arrivano dal database.
 
 ## Controlli
 
@@ -86,5 +90,4 @@ Girare il telefono o affiancare due app su iPad cambia fascia e la schermata si 
 ## Cosa manca
 
 - Il tema e i componenti nel codice (tappa 1).
-- Il tono definitivo dell'oro (decisione F1-02 in [`../decisioni-aperte.md`](../decisioni-aperte.md)).
-- L'animazione del logo e la carta fedeltà in 3D (ST-01, ST-02).
+- La conferma di Matteo sul movimento del logo e della carta (decisione F1-17 in [`../decisioni-aperte.md`](../decisioni-aperte.md)); la tecnica con cui costruirli nell'app si sceglie nel piano (ST-01, ST-02).
