@@ -46,6 +46,14 @@ _Avoid_: prenotazione, booking, slot
 Un periodo in cui un barbiere o tutto il salone non lavora (ferie, malattia, chiusura straordinaria). Nel gestionale la chiusura di un solo barbiere si mostra con la parola "assenza"; nel codice e nel database resta chiusura.
 _Avoid_: ferie (come nome generico)
 
+**Orario libero**:
+Un inizio in cui un barbiere può fare un servizio per il cliente che lo chiede: dentro una sua fascia, sul passo, dopo il preavviso, entro i giorni prenotabili, senza chiusure né altri appuntamenti suoi o del barbiere. Lo calcola sempre il server, che lo restituisce come barbiere e inizio, senza dati degli altri.
+_Avoid_: slot, disponibilità, buco
+
+**Preavviso**:
+Quanti minuti prima dell'inizio un cliente può ancora prenotare (impostabile dal salone).
+_Avoid_: anticipo minimo
+
 **Orario settimanale**:
 Le fasce di lavoro di un barbiere (o del salone) per ogni giorno della settimana; due fasce nello stesso giorno lasciano una pausa.
 _Avoid_: turno, disponibilità

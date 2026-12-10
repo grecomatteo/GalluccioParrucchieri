@@ -358,7 +358,7 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** specifica della tappa 2. Oggi un cliente può prenotare un orario che inizia fra cinque minuti, e il barbiere non lo vede finché non arriva l'agenda (tappa 3).
 - **Opzioni:** nessun preavviso · un numero di minuti impostabile (`impostazioni_salone.minuti_preavviso`).
-- **Stato:** In corso. Proposta: 30 minuti, impostabile dal gestionale. Il valore lo conferma Luigi.
+- **Stato:** In corso. Proposta: 30 minuti, impostabile dal gestionale. Il valore lo conferma Luigi. Fatto nel database (migrazione 0020): colonna `minuti_preavviso` (0–10080, di partenza 30), hint `troppo_presto`; per cambiarla basta un `update` del proprietario.
 
 ### T2-06 · Limite contro gli abusi
 
@@ -388,7 +388,7 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** specifica della tappa 2.
 - **Opzioni:** anche i visitatori senza account · solo chi ha un account.
-- **Stato:** In corso. Proposta: solo con un account, come vuole il flusso dei requisiti (Prenota porta all'accesso). Così l'occupazione dei barbieri non si legge in massa senza un account.
+- **Stato:** In corso. Proposta: solo con un account, come vuole il flusso dei requisiti (Prenota porta all'accesso). Così l'occupazione dei barbieri non si legge in massa senza un account. Fatto nel database (migrazione 0020): `orari_liberi` e `primi_posti_liberi` eseguibili solo da `authenticated`, provato nella fotografia dei permessi.
 
 ### T2-11 · Email dei messaggi di servizio
 
