@@ -328,19 +328,19 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** specifica della tappa 2. Ogni notifica passa comunque da Apple (APNs) su iPhone e da Google (FCM) su Android; la domanda è se mettere in mezzo anche il servizio di Expo.
 - **Opzioni:** Expo Push Service (un solo token per iPhone e Android, già integrato con `expo-notifications` ed EAS, un responsabile del trattamento in più, con sede negli Stati Uniti) · FCM e APNs chiamati direttamente dal postino (un responsabile in meno, ma due integrazioni da scrivere e mantenere e le chiavi di Apple e Google sul nostro server).
-- **Stato:** Aperto, decide Matteo. Proposta: Expo Push Service, con testi minimi (niente cognome, prezzo o telefono) e contratto e trasferimento riportati nell'informativa (ST-09). Il postino isola il servizio in un modulo, così si può passare a FCM e APNs diretti senza toccare app e database.
+- **Stato:** Aperto, decide Matteo. Proposta: Expo Push Service, con testi minimi (niente cognome, prezzo o telefono) e contratto e trasferimento riportati nell'informativa (ST-09). Il postino isola il servizio in un modulo, così si può passare a FCM e APNs diretti senza toccare app e database. Con Expo va acceso "Enhanced Security for Push Notifications": senza, chiunque conosca un token push può mandare notifiche a quel telefono (revisione del piano, R-08).
 
 ### T2-02 · Chi spedisce notifiche ed email
 
 - **Origine:** specifica della tappa 2. Supabase gira ridotto, senza Edge Functions (ADR 0003).
 - **Opzioni:** un piccolo servizio "postino" nel compose che legge una coda nel database · Edge Functions accese · `pg_net` e `pg_cron` che chiamano il servizio push da Postgres.
-- **Stato:** In corso. Proposta: il postino, con un ruolo Postgres che può solo quattro funzioni. La coda nasce nella stessa transazione dell'appuntamento, i segreti restano fuori da Postgres, si prova con un servizio push finto. Motivi in un ADR con la PR della coda.
+- **Stato:** In corso. Proposta: il postino, con un ruolo Postgres che può solo le sue funzioni (lotti, esiti, ricevute push, token non validi, pulizia). La coda nasce nella stessa transazione dell'appuntamento, i segreti restano fuori da Postgres, si prova con un servizio push finto. Motivi in un ADR con la PR della coda.
 
 ### T2-03 · Notifiche sul sito
 
 - **Origine:** specifica della tappa 2. `expo-notifications` non supporta il web push.
 - **Opzioni:** niente push sul sito, messaggi di servizio per email · web push con un service worker e chiavi VAPID.
-- **Stato:** In corso. Proposta: la prima. Chi usa solo il sito riceve conferme, spostamenti e disdette per email; i promemoria arrivano solo sull'app, e la schermata delle notifiche lo dice.
+- **Stato:** In corso. Proposta: la prima. Chi usa solo il sito riceve conferme, spostamenti e disdette per email (T2-11); i promemoria arrivano solo sull'app, e la schermata delle notifiche lo dice.
 
 ### T2-04 · Spostare cambiando barbiere
 
@@ -358,7 +358,7 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** specifica della tappa 2, sicurezza. Un cliente (o un account rubato) che prenota e disdice in continuazione occupa orari e consuma la quota di email.
 - **Opzioni:** nessun limite · un numero massimo di prenotazioni, spostamenti e disdette in 24 ore, impostabile.
-- **Stato:** In corso. Proposta: 10 in 24 ore, impostabile (`max_modifiche_giornaliere`); oltre, un messaggio invita a chiamare il salone.
+- **Stato:** In corso. Proposta: 10 in 24 ore, impostabile (`max_modifiche_giornaliere`); oltre, prenotazioni e spostamenti si fermano e un messaggio invita a chiamare il salone. La disdetta conta ma non si blocca mai: fermarla terrebbe occupato un orario che il cliente vuole liberare (revisione del piano, R-07). Il conto si fa sugli appuntamenti creati o disdetti dal cliente nelle ultime 24 ore, senza tabelle nuove.
 
 ### T2-07 · Ore dei promemoria
 
@@ -370,16 +370,22 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** specifica della tappa 2, GDPR (minimizzazione e limitazione della conservazione).
 - **Opzioni:** quanto tenere i messaggi spediti e i token dei dispositivi.
-- **Stato:** In corso. Proposta: messaggi spediti, falliti o annullati cancellati dopo 30 giorni (servono per capire un mancato arrivo); token cancellato all'uscita, all'eliminazione dell'account, quando il servizio push lo dichiara non valido o dopo 180 giorni senza uso. **Per l'informativa (ST-09):** token del dispositivo (fino a 180 giorni senza uso), preferenze dei promemoria, registro dei messaggi (30 giorni); destinatari: servizio push (T2-01), Apple, Google, Sweego. Scheda "Sicurezza dei dati" di Google Play: identificativi del dispositivo.
+- **Stato:** In corso. Proposta: messaggi spediti, falliti o annullati cancellati dopo 30 giorni (servono per capire un mancato arrivo); token cancellato all'uscita, all'eliminazione dell'account, quando il servizio push lo dichiara non valido o dopo 180 giorni senza uso; al massimo 10 dispositivi per account. L'indirizzo email non entra nella coda: il postino lo legge al momento dell'invio. **Per l'informativa (ST-09):** token del dispositivo (fino a 180 giorni senza uso), preferenze dei promemoria, registro dei messaggi (30 giorni); destinatari: servizio push (T2-01), Apple, Google, Sweego. Scheda "Sicurezza dei dati" di Google Play: identificativi del dispositivo.
 
 ### T2-09 · Aggiungi al calendario
 
 - **Origine:** specifica della tappa 2.
 - **Opzioni:** modulo di sistema pre-compilato con permesso di sola aggiunta · scrittura diretta nel calendario con il permesso completo · file `.ics` ovunque.
-- **Stato:** In corso. Proposta: modulo di sistema (`addEventWithForm` di `expo-calendar` 58, permesso "solo aggiunta" su iOS 17+, l'app non legge mai il calendario) su telefono, file `.ics` sul sito. Nessun nome del cliente nell'evento.
+- **Stato:** In corso. Proposta: modulo di sistema (`addEventWithForm` di `expo-calendar` 58, permesso "solo aggiunta" su iOS 17+, nessun permesso su Android secondo la documentazione dell'SDK 58, l'app non legge mai il calendario) su telefono, file `.ics` sul sito, dove `expo-calendar` non esiste. Nessun nome del cliente nell'evento.
 
 ### T2-10 · Chi vede gli orari liberi
 
 - **Origine:** specifica della tappa 2.
 - **Opzioni:** anche i visitatori senza account · solo chi ha un account.
 - **Stato:** In corso. Proposta: solo con un account, come vuole il flusso dei requisiti (Prenota porta all'accesso). Così l'occupazione dei barbieri non si legge in massa senza un account.
+
+### T2-11 · Email dei messaggi di servizio
+
+- **Origine:** revisione critica del piano della tappa 2 (R-09). I requisiti dicono che gli avvisi sull'appuntamento partono "per email se ha spento le notifiche del telefono"; la prima versione della specifica le mandava sempre. Il piano gratuito di Sweego ha 100 email al giorno, codici di accesso compresi (VPS-02).
+- **Opzioni:** email solo a chi non ha un dispositivo attivo (o usa solo il sito) per le azioni del cliente, sempre per gli avvisi del salone · email sempre, oltre alla notifica (con 40–50 prenotazioni al giorno serve il piano a pagamento, circa 10 €/mese).
+- **Stato:** Aperto, decide Matteo (scheda nel thread della revisione). Proposta: la prima, allineata ai requisiti: il cliente ha appena visto l'esito nell'app e le email restano poche. L'app toglie il token quando trova il permesso spento, così il server sa a chi scrivere. La specifica è scritta con la proposta; se si sceglie la seconda, cambia solo la regola nel postino (PR 4b).

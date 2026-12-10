@@ -11,7 +11,7 @@ Per ogni task il piano indica: area del codice toccata (schermate, moduli, tabel
 | Tappa | Piano                                         | Stato                                                         |
 | ----- | --------------------------------------------- | ------------------------------------------------------------- |
 | 1     | [Fondamenta e aspetto](tappa-1-fondamenta.md) | Proposta, 10/12, corretta dopo la revisione critica del piano |
-| 2     | [Prenotazione](tappa-2-prenotazione.md)       | Proposta, 10/12, da revisionare prima di partire              |
+| 2     | [Prenotazione](tappa-2-prenotazione.md)       | Proposta, 10/12, corretta dopo la revisione critica del piano |
 
 ## Mappa delle tappe
 
