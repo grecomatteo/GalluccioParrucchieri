@@ -5,7 +5,15 @@ name: Prova di fluidità
 on:
   push:
     branches: [chore/prova-fluidita-apertura]
-    paths: ['src/**', 'app.json', 'package.json', 'package-lock.json', '.github/prova-apk']
+    paths:
+      [
+        'src/**',
+        'app.json',
+        'package.json',
+        'package-lock.json',
+        '.github/prova-apk',
+        '.github/workflows/prova-fluidita.yml',
+      ]
   workflow_dispatch:
     inputs:
       apk:
@@ -89,8 +97,13 @@ jobs:
           set -x
           mkdir -p risultati && touch emulatore.log
           SDK="$ANDROID_HOME/cmdline-tools/latest/bin"
-          yes | "$SDK/sdkmanager" --install "emulator" "platform-tools" "system-images;android-34;google_apis;x86_64" > /dev/null
-          echo no | "$SDK/avdmanager" create avd -n prova -k "system-images;android-34;google_apis;x86_64" -d pixel_6
+          sudo chown -R "$USER" "$ANDROID_HOME"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          (yes || true) | "$SDK/sdkmanager" --install "emulator" "platform-tools" "system-images;android-34;google_apis;x86_64" | tail -5
+          ls "$ANDROID_HOME/system-images/android-34/google_apis/x86_64" | head
+          echo no | "$SDK/avdmanager" create avd -n prova -k "system-images;android-34;google_apis;x86_64" -d pixel_6 --force
+          "$ANDROID_HOME/emulator/emulator" -list-avds
           "$ANDROID_HOME/emulator/emulator" -avd prova -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -accel on -gpu swiftshader_indirect -cores 2 -memory 3072 > emulatore.log 2>&1 &
           ADB="$ANDROID_HOME/platform-tools/adb"
           ls -la /dev/kvm
