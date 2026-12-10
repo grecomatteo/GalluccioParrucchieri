@@ -113,6 +113,8 @@ jobs:
         run: npm run db:test
       - name: Controlli di sicurezza e prestazioni
         run: npm run db:controlli
+      - name: Prova di robustezza (sessioni in parallelo, dati casuali, invarianti)
+        run: npm run db:stress
       - name: Tipi TypeScript del database aggiornati
         run: |
           npm run db:tipi

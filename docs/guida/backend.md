@@ -117,7 +117,7 @@ Barbieri e servizi disattivati spariscono dall'app ma restano nel database (stor
 | `chiuso`                   | durante una chiusura del barbiere o del salone                                                                                                |
 | `gia_prenotato`            | il cliente ha già un appuntamento futuro per lo stesso servizio                                                                               |
 
-Fine, prezzo, stato e cliente li scrive il trigger, qualunque cosa mandi l'app. Il proprietario (e il server, cioè chi non passa dall'API con un account) può inserire appuntamenti senza questi controlli, per esempio fuori orario o per chi non ha l'app; i vincoli sulle sovrapposizioni valgono comunque. Un token di accesso senza utente non è mai trattato come il salone: viene respinto.
+Fine, prezzo, stato e cliente li scrive il trigger, qualunque cosa mandi l'app. Il proprietario (e il server, cioè chi non passa dall'API con un account) può inserire appuntamenti senza questi controlli, per esempio fuori orario o per chi non ha l'app; i vincoli sulle sovrapposizioni valgono comunque. Un token di accesso senza utente non è mai trattato come il salone: viene respinto. Ogni appuntamento ha inizio e fine finiti e dura al massimo 12 ore (vincolo `periodo_ragionevole`, anche per il proprietario): per assenze lunghe si usano le chiusure.
 
 **Come disdice il cliente.** Con la funzione `annulla_appuntamento(appuntamento_id)` (via API: `rpc`). Funziona solo sui propri appuntamenti ancora `prenotato` e futuri, e solo fino a `ore_limite_modifica` ore prima; oltre, l'hint è `oltre_limite` e l'app mostra i pulsanti per chiamare o scrivere al salone. Un orario disdetto torna subito libero. Spostare un appuntamento, per il cliente, arriverà con la tappa della prenotazione.
 
@@ -147,6 +147,7 @@ Serve **Docker Desktop** acceso (vedi [sviluppo locale](sviluppo-locale.md)).
 | `npm run db:reset`              | **cancella i dati locali** e ricostruisce il database dalle migrazioni  |
 | `npm run db:test`               | esegue i test pgTAP                                                     |
 | `npm run db:controlli`          | controlli di sicurezza e prestazioni di Supabase; fallisce sugli avvisi |
+| `npm run db:stress`             | prova di robustezza: sessioni in parallelo, dati casuali, invarianti    |
 | `npm run db:migrazione -- nome` | crea un nuovo file di migrazione vuoto con il timestamp giusto          |
 
 Con lo stack avviato: Studio (pannello) su <http://127.0.0.1:54323>, API su <http://127.0.0.1:54321>, Postgres su `127.0.0.1:54322` (utente e password `postgres`), email di prova (casella locale che raccoglie tutte le email inviate) su <http://127.0.0.1:54324>. Sono valori solo locali: in produzione nessuno di questi è pubblico.
@@ -157,7 +158,7 @@ Con lo stack avviato: Studio (pannello) su <http://127.0.0.1:54323>, API su <htt
 2. `npm run db:migrazione -- 0012_nome_breve` crea `supabase/migrations/<timestamp>_0012_nome_breve.sql`. Non creare né rinominare i file a mano.
 3. Scrivi l'SQL. Ogni tabella nuova in `public`: `enable row level security`, `revoke all … from anon, authenticated`, poi solo i `grant` e le policy che servono, con un commento sul perché.
 4. Applica con `npm run db:applica` (solo le migrazioni nuove) o ricostruisci da zero con `npm run db:reset`.
-5. Scrivi i test in `supabase/tests/database/` (un caso per ogni ruolo: chi può e chi non può) e lancia `npm run db:test` e `npm run db:controlli`. Se aggiungi una tabella, una funzione in `public` o un grant, aggiorna anche `0006_permessi.test.sql`: è la fotografia dei permessi dell'API e fallisce apposta finché non la aggiorni.
+5. Scrivi i test in `supabase/tests/database/` (un caso per ogni ruolo: chi può e chi non può) e lancia `npm run db:test`, `npm run db:controlli` e `npm run db:stress`. Prova anche i casi rari (confini, valori assurdi, ora legale, cancellazioni a cascata) in `0007_casi_limite.test.sql`, e se la regola può subire corse tra sessioni aggiungi uno scenario e un'invariante alla prova di robustezza. Se aggiungi una tabella, una funzione in `public` o un grant, aggiorna anche `0006_permessi.test.sql`: è la fotografia dei permessi dell'API e fallisce apposta finché non la aggiorni.
 6. Aggiorna questa pagina.
 
 Una migrazione già unita su `main` non si modifica più: si corregge con una migrazione nuova.
@@ -166,11 +167,11 @@ Una migrazione già unita su `main` non si modifica più: si corregge con una mi
 
 Il nome del file è `<timestamp>_<numero>_<nome>.sql`. Il numero a quattro cifre lo assegna il coordinatore, così thread in parallelo non si sovrappongono.
 
-| Blocco    | Thread                     | Usati                                                                                                |
-| --------- | -------------------------- | ---------------------------------------------------------------------------------------------------- |
-| 0001–0009 | Fondamenta del backend     | 0001 ruoli dello staff, 0002 profili, 0003 salone, 0004 appuntamenti, 0005 eliminazione dell'account |
-| 0010–0011 | Revisione delle fondamenta | 0010 correzioni di prenotazioni e consenso, 0011 account dei barbieri nello schema `private`         |
-| 0012–     | libero                     |                                                                                                      |
+| Blocco    | Thread                     | Usati                                                                                                         |
+| --------- | -------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| 0001–0009 | Fondamenta del backend     | 0001 ruoli dello staff, 0002 profili, 0003 salone, 0004 appuntamenti, 0005 eliminazione dell'account          |
+| 0010–0012 | Revisione delle fondamenta | 0010 correzioni di prenotazioni e consenso, 0011 account dei barbieri nello schema `private`, 0012 robustezza |
+| 0013–     | libero                     |                                                                                                               |
 
 ### Come sono fatti i test
 
@@ -179,6 +180,24 @@ Ogni file di test apre una transazione, toglie i dati di prova del seed (`tests.
 - `tests.crea_utente(email, metadati)`: crea un account come farebbe Auth (e quindi il profilo);
 - `tests.assegna_ruolo(utente, ruolo)` e `tests.collega_barbiere(barbiere, utente)`;
 - `tests.come(utente)` / `tests.come_anonimo()`: da quel punto le query girano con i permessi di quell'utente; `tests.come_amministratore()` torna all'amministratore.
+
+I file di test: `0001`–`0004` una per area (ruoli e profili, salone, appuntamenti, eliminazione dell'account), `0005` le correzioni della revisione, `0006` la fotografia dei permessi dell'API, `0007` i casi rari (pause e confini delle fasce, confini delle chiusure, chiusure di tutto il salone, cambio dell'ora legale, periodi vuoti o infiniti, disdette impossibili, cancellazioni a cascata, impostazioni assurde, metadati strani alla registrazione).
+
+### Prova di robustezza
+
+I test pgTAP girano dentro una transazione sola, quindi non vedono le corse tra clienti diversi. Per quelle c'è `npm run db:stress` (`scripts/stress-db.js`): apre tante sessioni vere in parallelo sul database locale, con i permessi di clienti e proprietario, e poi controlla che le regole non siano mai state violate. Lavora solo su dati suoi (barbieri "Stress …", utenti `@stress.test`) e li cancella alla fine. Gira anche in CI.
+
+| Scenario                          | Cosa deve succedere                                                                                                                                            |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 40 clienti sullo stesso orario    | uno solo lo prende, gli altri ricevono `23P01`                                                                                                                 |
+| stesso cliente da 20 sessioni     | un solo appuntamento per servizio; mai due poltrone nello stesso momento                                                                                       |
+| 10 disdette simultanee            | ne passa una                                                                                                                                                   |
+| eliminazione durante prenotazioni | nessun appuntamento futuro resta senza cliente                                                                                                                 |
+| operazioni casuali                | 8 sessioni × 300 tra prenotazioni (anche con orari e dati sbagliati), disdette e inserimenti del salone: solo i rifiuti previsti                               |
+| invarianti finali                 | nessuna sovrapposizione per barbiere o cliente, prezzo e durata dal servizio, orari sul passo e dentro le fasce, mai nelle chiusure, date di disdetta coerenti |
+| prestazioni                       | con 20.000 appuntamenti di storico le query frequenti restano sotto i 100 ms                                                                                   |
+
+Si regola con `STRESS_SESSIONI` e `STRESS_GIRI` (per esempio `STRESS_GIRI=2000 npm run db:stress` per una prova lunga).
 
 ## Produzione
 

@@ -13,15 +13,15 @@ Gli hook git sono gestiti da Husky e si attivano con `npm ci`.
 
 ## A ogni PR (su GitHub)
 
-| Controllo                      | Cosa fa                                                                                                                                         | Obbligatorio  |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| **CI ok**                      | riassume la CI: passa solo se i job necessari sono passati e almeno uno tra Verify e Controllo leggero ha girato                                | sì            |
-| Cosa è cambiato                | decide tra CI completa e leggera (`scripts/ci-changes.js`)                                                                                      | tramite CI ok |
-| Verify                         | `npm audit` (nessuna vulnerabilità alta in produzione), `expo-doctor`, `npm run verify`                                                         | tramite CI ok |
-| Database                       | avvia Postgres, applica tutte le migrazioni da zero, esegue i test pgTAP (`npm run db:test`) e i controlli di Supabase (`npm run db:controlli`) | tramite CI ok |
-| Controllo leggero              | solo formato, per PR di soli documenti, design o skill                                                                                          | tramite CI ok |
-| Configurazione Renovate valida | valida `renovate.json` quando cambia                                                                                                            | tramite CI ok |
-| **Nessuna attribuzione**       | controlla commit, autori, titolo, descrizione e nome del branch; riparte se si modifica la PR                                                   | sì            |
+| Controllo                      | Cosa fa                                                                                                                                                                                      | Obbligatorio  |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| **CI ok**                      | riassume la CI: passa solo se i job necessari sono passati e almeno uno tra Verify e Controllo leggero ha girato                                                                             | sì            |
+| Cosa è cambiato                | decide tra CI completa e leggera (`scripts/ci-changes.js`)                                                                                                                                   | tramite CI ok |
+| Verify                         | `npm audit` (nessuna vulnerabilità alta in produzione), `expo-doctor`, `npm run verify`                                                                                                      | tramite CI ok |
+| Database                       | avvia Postgres, applica tutte le migrazioni da zero, esegue i test pgTAP (`npm run db:test`) i controlli di Supabase (`npm run db:controlli`) e la prova di robustezza (`npm run db:stress`) | tramite CI ok |
+| Controllo leggero              | solo formato, per PR di soli documenti, design o skill                                                                                                                                       | tramite CI ok |
+| Configurazione Renovate valida | valida `renovate.json` quando cambia                                                                                                                                                         | tramite CI ok |
+| **Nessuna attribuzione**       | controlla commit, autori, titolo, descrizione e nome del branch; riparte se si modifica la PR                                                                                                | sì            |
 
 Il ruleset di `main` (`.github/rulesets/main.json`, attivo su GitHub) richiede questi due controlli, una PR, il branch aggiornato con `main` e solo squash merge; vieta push forzati e cancellazione di `main`.
 
