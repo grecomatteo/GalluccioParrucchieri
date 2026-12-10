@@ -25,8 +25,17 @@ describe('PulsanteAccesso', () => {
     },
   );
 
-  it('il fondo dei marchi è bianco puro, come chiedono Apple e Google', () => {
+  it('marchi: fondo bianco puro e filo grigio, come chiede Google', async () => {
     expect(tema.colori.fondoMarchi).toBe('#FFFFFF');
+    expect(tema.colori.bordoMarchi).toBe('#747775');
+    await render(
+      <PulsanteAccesso etichetta="Continua con Google" fondo="marchi" onPress={() => {}}>
+        {busta}
+      </PulsanteAccesso>,
+    );
+    expect(
+      StyleSheet.flatten(screen.getByRole('button', { name: 'Continua con Google' }).props.style),
+    ).toMatchObject({ borderWidth: 1, borderColor: tema.colori.bordoMarchi });
   });
 
   it("in caricamento: non risponde, mostra l'attesa e lo dice", async () => {

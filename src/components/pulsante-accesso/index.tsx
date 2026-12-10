@@ -1,6 +1,6 @@
 // Pulsante di accesso: quadrato con il solo marchio (Apple, Google) o la busta dell'email.
 // Tutti della stessa misura, come chiedono Apple e Google. I marchi sono quelli ufficiali e
-// arrivano da `assets/marchi/` come figli; il nome per lo screen reader è obbligatorio.
+// arrivano da `assets/marchi/` come figli (`<Marchio nome="apple" />`); il nome per lo screen reader è obbligatorio.
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 
@@ -45,6 +45,10 @@ export function PulsanteAccesso({
           height: tema.misura.pulsanteAccesso,
           borderRadius: tema.raggio.riga,
           backgroundColor: colore,
+          // Google chiede il filo grigio intorno al pulsante bianco; Apple lo ammette.
+          borderWidth: fondo === 'marchi' ? 1 : 0,
+          borderColor: tema.colori.bordoMarchi,
+          overflow: 'hidden',
           alignItems: 'center',
           justifyContent: 'center',
         },

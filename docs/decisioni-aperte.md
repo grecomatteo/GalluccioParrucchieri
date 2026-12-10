@@ -317,8 +317,8 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 ### T1-09 · Marchi ufficiali di Apple, Google, WhatsApp e Instagram
 
 - **Origine:** PR dei campi e dei pulsanti di accesso (tappa 1). `DESIGN.md` chiede il segno originale di ogni marchio, mai un'icona che gli somiglia, con fonte e regole d'uso in `assets/marchi/README.md`.
-- **Opzioni:** scaricare i file dalle pagine ufficiali (Apple Design Resources, Google Identity branding, risorse del marchio di Meta per WhatsApp e Instagram) · farli caricare a Matteo.
-- **Stato:** Aperto. Il pulsante di accesso è pronto e riceve il marchio come figlio; dalla rete di questa sessione le pagine di Google e Meta non si raggiungono. Serve aprire l'accesso a `developers.google.com` e alle pagine del marchio di Meta, oppure che Matteo carichi i file scaricati da lì. Le icone di Phosphor che somigliano ai marchi non si usano al loro posto.
+- **Opzioni:** scaricare i file dalle pagine ufficiali · farli caricare a Matteo.
+- **Stato:** Deciso (10/12/2026): scaricati dalle pagine ufficiali, dopo che Matteo ha aperto la rete a quei siti. In `assets/marchi/` ci sono i PNG usati dall'app e gli SVG originali, con fonte e regole nel README. Due scelte vengono dalle regole dei proprietari: il pulsante di Google ha il filo grigio `#747775` (token `bordo-marchi`) e i glifi di WhatsApp e Instagram restano bianchi, non nel crema `testo` (vietato cambiarne il colore). `DESIGN.md` è aggiornato di conseguenza.
 
 ### T1-10 · Pulizia del registro degli accessi
 

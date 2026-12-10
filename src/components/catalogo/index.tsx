@@ -13,6 +13,7 @@ import { CardEvidenziata, CardEvidenziataSkeleton } from '@/components/card-evid
 import { Casella } from '@/components/casella';
 import { Icona, icone, type NomeIcona } from '@/components/icona';
 import { Interruttore } from '@/components/interruttore';
+import { Marchio } from '@/components/marchio';
 import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
 import { PulsanteAccesso } from '@/components/pulsante-accesso';
@@ -105,6 +106,12 @@ export function Catalogo() {
       <Sezione nome="Tessere">
         <View style={{ flexDirection: 'row', gap: tema.spazio.s }}>
           <TesseraIcona
+            marchio="whatsapp"
+            etichetta="Scrivi al salone su WhatsApp"
+            onPress={nulla}
+            style={{ flex: 1 }}
+          />
+          <TesseraIcona
             icona="telefono"
             etichetta="Chiama il salone"
             onPress={nulla}
@@ -117,14 +124,8 @@ export function Catalogo() {
             style={{ flex: 1 }}
           />
           <TesseraIcona
-            icona="indicazioni"
-            etichetta="Indicazioni"
-            onPress={nulla}
-            style={{ flex: 1 }}
-          />
-          <TesseraIcona
-            icona="email"
-            etichetta="Scrivi un'email"
+            marchio="instagram"
+            etichetta="Apri Instagram del salone"
             onPress={nulla}
             style={{ flex: 1 }}
           />
@@ -199,16 +200,21 @@ export function Catalogo() {
 
       <Sezione nome="Accesso">
         <View style={{ flexDirection: 'row', gap: tema.spazio.s }}>
+          <PulsanteAccesso etichetta="Continua con Apple" fondo="marchi" onPress={nulla}>
+            <Marchio nome="apple" />
+          </PulsanteAccesso>
+          <PulsanteAccesso etichetta="Continua con Google" fondo="marchi" onPress={nulla}>
+            <Marchio nome="google" />
+          </PulsanteAccesso>
           <PulsanteAccesso etichetta="Continua con l'email" fondo="oro" onPress={nulla}>
             <Icona nome="email" misura="tessera" colore="suOro" decorativa />
           </PulsanteAccesso>
-          <PulsanteAccesso etichetta="Attendi" fondo="oro" onPress={nulla} inCaricamento>
-            <Icona nome="email" misura="tessera" colore="suOro" decorativa />
+        </View>
+        <View style={{ flexDirection: 'row', gap: tema.spazio.s }}>
+          <PulsanteAccesso etichetta="Attendi" fondo="marchi" onPress={nulla} inCaricamento>
+            <Marchio nome="google" />
           </PulsanteAccesso>
         </View>
-        <Testo stile="secondario">
-          Apple e Google si aggiungono con i loro marchi ufficiali, mai disegnati a mano.
-        </Testo>
       </Sezione>
 
       <Sezione nome="Controlli">

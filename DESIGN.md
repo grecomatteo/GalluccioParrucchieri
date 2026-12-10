@@ -47,7 +47,7 @@ Le altre schermate del cliente non ripetono il logo: lo si vede all'apertura, in
 ## Icone
 
 - Interfaccia: **Phosphor** (licenza MIT), nell'app con `phosphor-react-native`. Peso `regular` di base, `bold` dentro i pulsanti piccoli, `fill` per la voce attiva del menu e per le icone grandi senza scritta.
-- Marchi (Apple, Google, WhatsApp, Instagram): il segno originale del marchio, mai un'icona che gli somiglia. Apple è nera su bianco o bianca su nero, con l'artwork ufficiale; la "G" di Google resta nei suoi quattro colori su fondo bianco; WhatsApp e Instagram sono a un colore, in `testo`.
+- Marchi (Apple, Google, WhatsApp, Instagram): il segno originale del marchio, mai un'icona che gli somiglia. Apple è nera su bianco o bianca su nero, con l'artwork ufficiale; la "G" di Google resta nei suoi quattro colori su fondo bianco; WhatsApp e Instagram sono il glifo ufficiale bianco: le loro regole vietano di cambiarne il colore, quindi niente `testo`. File, fonti e regole in [`assets/marchi/`](assets/marchi/README.md).
 - Un'icona senza scritta è ammessa solo se il segno è universale (telefono, mappa, WhatsApp, Instagram, chiudi, indietro). Ha sempre un nome per lo screen reader e un'area toccabile di almeno 44 × 44.
 - Misure: 22 nelle righe, 26 nel menu, 30 nelle tessere a sola icona.
 
@@ -55,19 +55,20 @@ Le altre schermate del cliente non ripetono il logo: lo si vede all'apertura, in
 
 Tema unico scuro. Valori e uso in `design/tokens.json`, gruppo `colore`.
 
-| Token              | Valore    | Contrasto sul fondo | Uso                                             |
-| ------------------ | --------- | ------------------- | ----------------------------------------------- |
-| `sfondo`           | `#0E0E0E` |                     | Fondo delle schermate                           |
-| `superficie`       | `#1A1A1A` |                     | Card, righe, campi, barra del menu              |
-| `superficie-alta`  | `#242424` |                     | Avatar, tessere, blocchi del calendario         |
-| `bordo`            | `#2B2B2B` | 1,4:1 (decorativo)  | Filo di card e separatori                       |
-| `bordo-forte`      | `#6B6964` | 3,5:1               | Contorno di campi, radio, caselle               |
-| `testo`            | `#F4F1EA` | 17,1:1              | Testo principale; fondo del selezionato         |
-| `testo-secondario` | `#A8A6A0` | 7,9:1               | Descrizioni, etichette                          |
-| `testo-tenue`      | `#85837D` | 5,1:1               | Segnaposto, menu non attivo, ore del calendario |
-| `oro`              | `#EBB526` | 10,3:1              | Azione principale e stato "adesso"              |
-| `pericolo`         | `#FF7A6B` | 7,6:1               | Disdire, eliminare, non venuto                  |
-| `fondo-marchi`     | `#FFFFFF` | 19,3:1              | Solo dietro i marchi di Apple e Google          |
+| Token              | Valore    | Contrasto sul fondo | Uso                                              |
+| ------------------ | --------- | ------------------- | ------------------------------------------------ |
+| `sfondo`           | `#0E0E0E` |                     | Fondo delle schermate                            |
+| `superficie`       | `#1A1A1A` |                     | Card, righe, campi, barra del menu               |
+| `superficie-alta`  | `#242424` |                     | Avatar, tessere, blocchi del calendario          |
+| `bordo`            | `#2B2B2B` | 1,4:1 (decorativo)  | Filo di card e separatori                        |
+| `bordo-forte`      | `#6B6964` | 3,5:1               | Contorno di campi, radio, caselle                |
+| `testo`            | `#F4F1EA` | 17,1:1              | Testo principale; fondo del selezionato          |
+| `testo-secondario` | `#A8A6A0` | 7,9:1               | Descrizioni, etichette                           |
+| `testo-tenue`      | `#85837D` | 5,1:1               | Segnaposto, menu non attivo, ore del calendario  |
+| `oro`              | `#EBB526` | 10,3:1              | Azione principale e stato "adesso"               |
+| `pericolo`         | `#FF7A6B` | 7,6:1               | Disdire, eliminare, non venuto                   |
+| `fondo-marchi`     | `#FFFFFF` | 19,3:1              | Solo dietro i marchi di Apple e Google           |
+| `bordo-marchi`     | `#747775` | 4,3:1               | Filo dei pulsanti con i marchi di Apple e Google |
 
 Regole:
 
@@ -251,6 +252,5 @@ Terza versione delle anteprime, approvata da Matteo il 10/12/2026. Nomi, prezzi,
 ## Ancora da fare
 
 - Conferma di Matteo sui tempi del logo all'apertura e sul movimento della carta (decisione F1-17).
-- I marchi ufficiali di Apple, Google, WhatsApp e Instagram (decisione T1-09).
 - Componenti reali: tappa 1. Ci sono il tema (`src/theme/`) e i primi componenti (testo, titolo, icona, pulsante, skeleton, avviso, riga di elenco, card evidenziata, tessera, avatar, barra del menu, pannello dal basso, casella, interruttore, campo, campo del codice, pulsante di accesso, in `src/components/`, visibili nel catalogo in sviluppo); gli altri arrivano nelle prossime PR.
 - Le foto vere di barbieri, tagli e prodotti sostituiscono i segnaposto (decisione F1-10).
