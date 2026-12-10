@@ -8,6 +8,7 @@ select plan(33);
 -- Preparazione: Marco lavora tutti i giorni 8–20 e fa taglio, barba e colore; Paolo solo barba.
 select tests.crea_utente('anna@example.com', '{"nome": "Anna"}') as anna \gset
 select tests.crea_utente('bruno@example.com', '{"nome": "Bruno"}') as bruno \gset
+select tests.crea_utente('carla@example.com', '{"nome": "Carla"}') as carla \gset
 select tests.crea_utente('luigi@example.com') as luigi \gset
 select tests.crea_utente('marco@example.com') as marco_utente \gset
 select tests.assegna_ruolo(:'luigi', 'proprietario');
@@ -115,7 +116,8 @@ select lives_ok(format('select public.annulla_appuntamento(%L)', :'appuntamento_
 select tests.come_amministratore();
 select results_eq(format('select stato::text, annullato_il is not null from public.appuntamenti where id = %L', :'appuntamento_anna'),
   $$values ('annullato', true)$$, 'la disdetta è registrata con la sua data');
-select tests.come(:'bruno');
+-- Carla, perché Bruno alle 10:15 è già da Paolo e lo stesso cliente non sta su due poltrone.
+select tests.come(:'carla');
 select lives_ok(
   format($$insert into public.appuntamenti (barbiere_id, servizio_id, periodo) values (%L, %L, tstzrange(%L, null, '[)'))$$,
     :'marco', :'taglio', :'dopodomani_10'),
@@ -135,7 +137,7 @@ select tests.come(:'marco_utente');
 select is((select count(*)::int from public.appuntamenti where barbiere_id <> :'marco'), 0,
   'il barbiere non vede gli appuntamenti degli altri barbieri');
 select is((select count(*)::int from public.appuntamenti), 3, 'il barbiere vede i propri appuntamenti');
-select results_eq(format('select nome from public.profili where id <> %L order by nome', :'marco_utente'), $$values ('Anna'), ('Bruno')$$,
+select results_eq(format('select nome from public.profili where id <> %L order by nome', :'marco_utente'), $$values ('Anna'), ('Carla')$$,
   'il barbiere vede i profili dei propri clienti');
 update public.appuntamenti set stato = 'svolto';
 select tests.come_amministratore();
@@ -178,7 +180,7 @@ select throws_ok(
   '23P01', null, 'anche il proprietario non può sovrapporre due appuntamenti dello stesso barbiere');
 select lives_ok(
   format($$update public.appuntamenti set periodo = tstzrange(%L::timestamptz + interval '1 hour', %L::timestamptz + interval '90 minutes') where cliente_id = %L and servizio_id = %L$$,
-    :'dopodomani_10', :'dopodomani_10', :'bruno', :'taglio'),
+    :'dopodomani_10', :'dopodomani_10', :'carla', :'taglio'),
   'il proprietario sposta un appuntamento');
 select lives_ok(
   format($$update public.appuntamenti set stato = 'mancato' where id = %L$$, :'appuntamento_vicino'),

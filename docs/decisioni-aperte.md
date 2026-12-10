@@ -184,7 +184,7 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** fondamenta del backend, dai requisiti.
 - **Opzioni:** valori modificabili dal gestionale nella tabella `impostazioni_salone`.
-- **Stato:** In corso. Usati per ora i valori proposti: limite per disdire 3 ore (F1-04, risponde Luigi), orari ogni 15 minuti, prenotazioni fino a 60 giorni avanti, un solo appuntamento futuro per servizio per cliente. Si cambiano senza aggiornare l'app. Premio della carta (F1-05) e mancate presentazioni (F1-06) entrano con la tappa della fedeltà; oggi lo stato `mancato` esiste già.
+- **Stato:** In corso. Usati per ora i valori proposti: limite per disdire 3 ore (F1-04, risponde Luigi), orari ogni 15 minuti, prenotazioni fino a 60 giorni avanti, un solo appuntamento futuro per servizio per cliente, mai due appuntamenti sovrapposti dello stesso cliente (regola fissa nel database, dalla revisione delle fondamenta). Si cambiano senza aggiornare l'app. Premio della carta (F1-05) e mancate presentazioni (F1-06) entrano con la tappa della fedeltà; oggi lo stato `mancato` esiste già.
 
 ### BE-04 · Credenziali di Google e Apple, revoca del token Apple
 

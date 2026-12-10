@@ -27,7 +27,7 @@ La CLI di Supabase è una dipendenza di sviluppo con versione bloccata (`supabas
 | ---------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Visitatore       | nessun account (ruolo Postgres `anon`)                                        | legge solo i dati pubblici del salone (barbieri e servizi attivi, orari, impostazioni)                                                              |
 | **Cliente**      | ha un account e nessuna riga in `ruoli_utente`                                | il proprio profilo, i propri appuntamenti (prenota e disdice), i dati pubblici del salone                                                           |
-| **Proprietario** | riga `proprietario` in `ruoli_utente`                                         | legge e modifica tutto: profili (tranne il consenso), dati del salone, appuntamenti                                                                 |
+| **Proprietario** | riga `proprietario` in `ruoli_utente`                                         | legge e modifica tutto: profili (il consenso solo per revocarlo), dati del salone, appuntamenti                                                     |
 | **Barbiere**     | riga `barbiere` in `ruoli_utente` e account collegato in `barbieri.utente_id` | vede i propri appuntamenti, i profili dei propri clienti, le proprie assenze e le chiusure del salone; non modifica niente (decisione aperta F1-07) |
 
 Un barbiere ha accesso ai propri dati solo se ha **tutte e tre** le cose: il ruolo `barbiere`, l'account collegato in `barbieri.utente_id` e la scheda `attivo`. Togliendo il ruolo o disattivandolo, perde subito l'accesso. Vede l'intera riga del profilo dei clienti con un appuntamento non annullato con lui (anche data di nascita e consenso): se servirà restringerla, si passerà a una vista con meno colonne (F1-07).
@@ -57,11 +57,13 @@ Un profilo per account, creato da solo alla registrazione da un trigger su `auth
 
 Con la registrazione via email l'app passa nome, cognome, data di nascita e consenso nei metadati dell'account; il trigger li copia nel profilo. Valori non validi non bloccano la registrazione: una data impossibile o nel futuro lascia il campo vuoto, un nome o cognome oltre 80 caratteri viene tagliato.
 
-| Chi          | Legge              | Modifica                                                                           |
-| ------------ | ------------------ | ---------------------------------------------------------------------------------- |
-| Visitatore   | niente             | niente                                                                             |
-| Cliente      | il proprio profilo | il proprio: nome, cognome, data di nascita, telefono, consenso                     |
-| Proprietario | tutti              | tutti, stessi campi tranne il consenso alle promozioni, che cambia solo il cliente |
+| Chi          | Legge              | Modifica                                                                     |
+| ------------ | ------------------ | ---------------------------------------------------------------------------- |
+| Visitatore   | niente             | niente                                                                       |
+| Cliente      | il proprio profilo | il proprio: nome, cognome, data di nascita, telefono, consenso               |
+| Proprietario | tutti              | tutti, stessi campi; il consenso alle promozioni può solo toglierlo (revoca) |
+
+Il consenso alle promozioni lo **dà** solo il cliente, dall'app. La **revoca** invece la può registrare anche il salone (proprietario, o il server per una richiesta arrivata via email): il GDPR vuole che revocare sia sempre facile. Ogni cambio aggiorna `consenso_promozioni_il`.
 
 Nessuno crea o cancella profili dall'API: nascono con l'account e spariscono con lui.
 
@@ -91,21 +93,21 @@ Barbieri e servizi disattivati spariscono dall'app ma restano nel database (stor
 | `prezzo_centesimi`                 | il prezzo al momento della prenotazione: se il listino cambia, l'appuntamento resta com'era |
 | `stato`                            | `prenotato`, `annullato`, `svolto`, `mancato`                                               |
 
-**Niente doppi appuntamenti.** Il vincolo `niente_sovrapposizioni` impedisce nel database due appuntamenti non annullati dello stesso barbiere che si sovrappongono. Se due clienti prendono lo stesso orario nello stesso momento, il primo passa e il secondo riceve l'errore Postgres `23P01`: l'app gli mostra che l'orario è appena stato preso. Vale anche per il proprietario.
+**Niente doppi appuntamenti.** Il vincolo `niente_sovrapposizioni` impedisce nel database due appuntamenti non annullati dello stesso barbiere che si sovrappongono. Se due clienti prendono lo stesso orario nello stesso momento, il primo passa e il secondo riceve l'errore Postgres `23P01`: l'app gli mostra che l'orario è appena stato preso. Vale anche per il proprietario. Un secondo vincolo, `niente_sovrapposizioni_cliente`, impedisce allo **stesso cliente** due appuntamenti sovrapposti anche con barbieri diversi (stesso errore `23P01`); non vale per gli appuntamenti senza account (`cliente_id` vuoto).
 
 **Come prenota il cliente.** L'app fa un insert con barbiere, servizio e solo l'inizio (`periodo = [inizio,)`). Un trigger (`private.prepara_appuntamento`) decide tutto il resto e controlla le regole; se una non va, l'errore ha codice `P0001`, un messaggio in italiano e nell'hint un codice stabile che l'app traduce:
 
-| Hint                       | Quando                                                                                                                 |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `servizio_non_disponibile` | servizio o barbiere disattivato, o il barbiere non fa quel servizio                                                    |
-| `nel_passato`              | l'inizio è già passato                                                                                                 |
-| `troppo_avanti`            | oltre i giorni prenotabili                                                                                             |
-| `orario_non_valido`        | manca l'inizio o non cade sul passo, contato dall'inizio della fascia (apertura 9:00 e passo 15: 9:00, 9:15… mai 9:07) |
-| `fuori_orario`             | fuori dalle fasce del barbiere, anche solo per la fine                                                                 |
-| `chiuso`                   | durante una chiusura del barbiere o del salone                                                                         |
-| `gia_prenotato`            | il cliente ha già un appuntamento futuro per lo stesso servizio                                                        |
+| Hint                       | Quando                                                                                                                                        |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `servizio_non_disponibile` | servizio o barbiere disattivato, o il barbiere non fa quel servizio                                                                           |
+| `nel_passato`              | l'inizio è già passato                                                                                                                        |
+| `troppo_avanti`            | oltre i giorni prenotabili                                                                                                                    |
+| `orario_non_valido`        | manca l'inizio, ha secondi o frazioni, o non cade sul passo contato dall'inizio della fascia (apertura 9:00 e passo 15: 9:00, 9:15… mai 9:07) |
+| `fuori_orario`             | fuori dalle fasce del barbiere, anche solo per la fine                                                                                        |
+| `chiuso`                   | durante una chiusura del barbiere o del salone                                                                                                |
+| `gia_prenotato`            | il cliente ha già un appuntamento futuro per lo stesso servizio                                                                               |
 
-Fine, prezzo, stato e cliente li scrive il trigger, qualunque cosa mandi l'app. Il proprietario (e il server) può inserire appuntamenti senza questi controlli, per esempio fuori orario o per chi non ha l'app; il vincolo sulle sovrapposizioni vale comunque.
+Fine, prezzo, stato e cliente li scrive il trigger, qualunque cosa mandi l'app. Il proprietario (e il server, cioè chi non passa dall'API con un account) può inserire appuntamenti senza questi controlli, per esempio fuori orario o per chi non ha l'app; i vincoli sulle sovrapposizioni valgono comunque. Un token di accesso senza utente non è mai trattato come il salone: viene respinto.
 
 **Come disdice il cliente.** Con la funzione `annulla_appuntamento(appuntamento_id)` (via API: `rpc`). Funziona solo sui propri appuntamenti ancora `prenotato` e futuri, e solo fino a `ore_limite_modifica` ore prima; oltre, l'hint è `oltre_limite` e l'app mostra i pulsanti per chiamare o scrivere al salone. Un orario disdetto torna subito libero. Spostare un appuntamento, per il cliente, arriverà con la tappa della prenotazione.
 
@@ -145,7 +147,7 @@ Con lo stack avviato: Studio (pannello) su <http://127.0.0.1:54323>, API su <htt
 2. `npm run db:migrazione -- 0012_nome_breve` crea `supabase/migrations/<timestamp>_0012_nome_breve.sql`. Non creare né rinominare i file a mano.
 3. Scrivi l'SQL. Ogni tabella nuova in `public`: `enable row level security`, `revoke all … from anon, authenticated`, poi solo i `grant` e le policy che servono, con un commento sul perché.
 4. Applica con `npm run db:applica` (solo le migrazioni nuove) o ricostruisci da zero con `npm run db:reset`.
-5. Scrivi i test in `supabase/tests/database/` (un caso per ogni ruolo: chi può e chi non può) e lancia `npm run db:test` e `npm run db:controlli`.
+5. Scrivi i test in `supabase/tests/database/` (un caso per ogni ruolo: chi può e chi non può) e lancia `npm run db:test` e `npm run db:controlli`. Se aggiungi una tabella, una funzione in `public` o un grant, aggiorna anche `0006_permessi.test.sql`: è la fotografia dei permessi dell'API e fallisce apposta finché non la aggiorni.
 6. Aggiorna questa pagina.
 
 Una migrazione già unita su `main` non si modifica più: si corregge con una migrazione nuova.
@@ -154,10 +156,11 @@ Una migrazione già unita su `main` non si modifica più: si corregge con una mi
 
 Il nome del file è `<timestamp>_<numero>_<nome>.sql`. Il numero a quattro cifre lo assegna il coordinatore, così thread in parallelo non si sovrappongono.
 
-| Blocco    | Thread                 | Usati                                                                                                |
-| --------- | ---------------------- | ---------------------------------------------------------------------------------------------------- |
-| 0001–0009 | Fondamenta del backend | 0001 ruoli dello staff, 0002 profili, 0003 salone, 0004 appuntamenti, 0005 eliminazione dell'account |
-| 0010–     | libero                 |                                                                                                      |
+| Blocco    | Thread                     | Usati                                                                                                |
+| --------- | -------------------------- | ---------------------------------------------------------------------------------------------------- |
+| 0001–0009 | Fondamenta del backend     | 0001 ruoli dello staff, 0002 profili, 0003 salone, 0004 appuntamenti, 0005 eliminazione dell'account |
+| 0010–0011 | Revisione delle fondamenta | 0010 correzioni di prenotazioni e consenso                                                           |
+| 0012–     | libero                     |                                                                                                      |
 
 ### Come sono fatti i test
 
