@@ -270,7 +270,7 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** controllo GDPR della produzione (regola di Matteo del 10/12/2026). Se si ripristina un backup, tornano anche gli account che i clienti hanno eliminato dopo quel backup: il loro diritto alla cancellazione (art. 17) verrebbe annullato senza che nessuno se ne accorga.
 - **Opzioni:** elenco minimo degli id eliminati (solo id e data, nello schema `private`, conservato quanto i backup), che `ripristina.sh` usa per cancellarli di nuovo · procedura a mano: dopo un ripristino si chiede a chi ha eliminato l'account di recente · nessuna misura.
-- **Stato:** Deciso (10/12/2026), da fare: la prima. La seconda dipende dalla memoria di qualcuno, la terza non rispetta il GDPR. Serve una migrazione (numero dal coordinatore) e il passo in `ripristina.sh`, prima di aprire ai clienti. Non blocca la tappa 1.
+- **Stato:** Deciso (10/12/2026) e fatto: la prima. La seconda dipende dalla memoria di qualcuno, la terza non rispetta il GDPR. Migrazione 0016 (`private.account_eliminati`, riempita da un trigger su `auth.users`), `account_eliminati.csv` in ogni backup, nuova eliminazione in `ripristina.sh` nella stessa transazione del caricamento ([backend](guida/backend.md#account-eliminati-privateaccount_eliminati-migrazione-0016), [produzione](guida/produzione.md#backup-e-ripristino)). L'elenco si tiene 90 giorni, almeno quanto la copia di backup più vecchia. Limite: se la macchina va persa, le eliminazioni dopo l'ultimo backup si perdono con gli altri dati di quel periodo e si rifanno a mano. L'elenco va citato nell'informativa (ST-09): id e data dell'eliminazione, per 90 giorni, per rispettare la cancellazione anche dopo un ripristino.
 
 ### T1-01 · Mappa in fondo alla Home
 
