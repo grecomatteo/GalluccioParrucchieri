@@ -108,8 +108,11 @@ async function equivalenza({ dati, query, q, verifica }) {
   for (let n = 0; n < EQUIVALENZE; n += 1) {
     const fuso = caso(FUSI);
     const passo = caso([5, 10, 15, 15, 20, 30, 60]);
-    const preavviso = caso([0, 30, 30, 45, 600, 1500]);
     const giorniPrenotabili = caso([1, 2, 7, 60, 60, 365]);
+    // Il preavviso è sempre minore dei giorni prenotabili (vincolo preavviso_entro_giorni_prenotabili).
+    const preavviso = caso(
+      [0, 30, 30, 45, 600, 1439, 1500].filter((m) => m < giorniPrenotabili * 1440),
+    );
     // Il giorno da provare: oggi, domani, uno a caso, oppure un giorno del cambio dell'ora.
     const cambi = query(`
 select d::date from generate_series((now() at time zone ${q(fuso)})::date, (now() at time zone ${q(fuso)})::date + 364, interval '1 day') d
