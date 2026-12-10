@@ -142,7 +142,7 @@ export function Catalogo() {
               onPress={() => setBarbiere(nome)}
               accessibilityRole="button"
               accessibilityLabel={nome}
-              accessibilityState={{ selected: nome === barbiere }}
+              aria-selected={nome === barbiere}
               style={{ alignItems: 'center', gap: tema.spazio.xxs }}
             >
               <Avatar nome={nome} selezionato={nome === barbiere} decorativo />

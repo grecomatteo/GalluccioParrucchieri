@@ -45,6 +45,12 @@ const regoleDesign = {
       selector: `Property[key.name=/${DURATE}/] > Literal[raw=/^[0-9.]+$/][raw!='0']`,
       message: messaggio('Durata scritta a mano'),
     },
+    {
+      // react-native-web non traduce accessibilityState: sul sito lo stato andrebbe perso.
+      selector: 'JSXAttribute[name.name="accessibilityState"]',
+      message:
+        'accessibilityState non arriva al sito: usa aria-checked, aria-selected, aria-busy, aria-disabled o aria-expanded (vedi src/components/accessibilita/).',
+    },
   ],
   'no-restricted-imports': [
     'error',
