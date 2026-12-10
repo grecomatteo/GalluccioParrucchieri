@@ -1,7 +1,7 @@
 // Scelta del modo di accesso: Apple, Google, email (segnaposto, grafica in arrivo).
 // È anche la pagina a cui tornano Google e Apple: se la sessione c'è già, si va al profilo.
 import * as AppleAuthentication from 'expo-apple-authentication';
-import { Redirect, router } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
@@ -11,8 +11,13 @@ import { useSessione } from '@/lib/sessione';
 
 export default function Accesso() {
   const { sessione, caricamento, configurato } = useSessione();
+  // Sul web, se Google o Apple non completano l'accesso, tornano qui con ?error=… nell'indirizzo:
+  // si mostra un messaggio generico, mai il testo tecnico del provider.
+  const { error: erroreRitorno } = useLocalSearchParams<{ error?: string }>();
   const [appleNativo, setAppleNativo] = useState(false);
-  const [errore, setErrore] = useState<string | null>(null);
+  const [errore, setErrore] = useState<string | null>(
+    erroreRitorno ? 'Accesso non completato. Riprova o scegli un altro modo.' : null,
+  );
   const [inCorso, setInCorso] = useState(false);
 
   useEffect(() => {

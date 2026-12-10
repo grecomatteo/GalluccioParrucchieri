@@ -4,6 +4,7 @@ import { useState } from 'react';
 
 import { Avviso, Campo, Interruttore, Pulsante, Schermata } from '@/components/segnaposto';
 import { registrati } from '@/lib/accesso/azioni';
+import { ricordaEmail } from '@/lib/accesso/email-in-attesa';
 import {
   validaRegistrazione,
   type CampoRegistrazione,
@@ -40,7 +41,8 @@ export default function Registrazione() {
     const risposta = await registrati(esito.dati);
     setInCorso(false);
     if (!risposta.ok) return setErrore(risposta.messaggio);
-    router.push({ pathname: '/accesso/codice', params: { email: esito.dati.email } });
+    ricordaEmail(esito.dati.email);
+    router.push('/accesso/codice');
   }
 
   return (

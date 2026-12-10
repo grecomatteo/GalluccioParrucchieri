@@ -26,10 +26,13 @@ export function SessioneProvider({ children }: { children: ReactNode }) {
     if (!configurato) return;
     // Sul web, creare il client legge anche il ritorno da Google/Apple nell'indirizzo.
     const sb = supabase();
-    void sb.auth.getSession().then(({ data }) => {
-      setSessione(data.session);
-      setCaricamento(false);
-    });
+    // Se la lettura fallisce (archivio locale illeggibile) si parte come non collegati,
+    // mai con la sagoma di caricamento per sempre.
+    void sb.auth
+      .getSession()
+      .then(({ data }) => setSessione(data.session))
+      .catch(() => setSessione(null))
+      .finally(() => setCaricamento(false));
     const { data } = sb.auth.onAuthStateChange((_evento, nuova) => setSessione(nuova));
     return () => data.subscription.unsubscribe();
   }, [configurato]);

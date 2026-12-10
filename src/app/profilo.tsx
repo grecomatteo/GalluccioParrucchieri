@@ -3,7 +3,7 @@ import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 
 import { Avviso, Pulsante, Sagoma, Schermata } from '@/components/segnaposto';
-import { eliminaAccount, esci } from '@/lib/accesso/azioni';
+import { eliminaAccount, esci, type Esito } from '@/lib/accesso/azioni';
 import { useSessione } from '@/lib/sessione';
 
 export default function Profilo() {
@@ -15,9 +15,10 @@ export default function Profilo() {
   if (caricamento) return <Sagoma />;
   if (!sessione) return <Redirect href="/accesso" />;
 
-  async function elimina() {
+  async function esegui(azione: () => Promise<Esito>) {
+    setAvviso(null);
     setInCorso(true);
-    const esito = await eliminaAccount();
+    const esito = await azione();
     setInCorso(false);
     if (!esito.ok) return setAvviso(esito.messaggio);
     router.replace('/');
@@ -26,11 +27,15 @@ export default function Profilo() {
   return (
     <Schermata titolo="Profilo">
       <Avviso testo={`Sei collegato come ${sessione.user.email ?? 'utente'}.`} />
-      <Pulsante testo="Esci" onPress={() => void esci()} />
+      <Pulsante testo="Esci" onPress={() => esegui(esci)} disabilitato={inCorso} />
       {conferma ? (
         <>
           <Avviso testo="Il tuo account e i tuoi dati verranno cancellati e gli appuntamenti futuri annullati. Non si può tornare indietro." />
-          <Pulsante testo="Sì, elimina il mio account" onPress={elimina} disabilitato={inCorso} />
+          <Pulsante
+            testo="Sì, elimina il mio account"
+            onPress={() => esegui(eliminaAccount)}
+            disabilitato={inCorso}
+          />
           <Pulsante testo="Annulla" onPress={() => setConferma(false)} />
         </>
       ) : (

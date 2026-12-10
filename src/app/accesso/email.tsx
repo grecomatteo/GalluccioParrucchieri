@@ -3,7 +3,8 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 
 import { Avviso, Campo, Pulsante, Schermata } from '@/components/segnaposto';
-import { accedi } from '@/lib/accesso/azioni';
+import { accedi, reinviaCodice } from '@/lib/accesso/azioni';
+import { ricordaEmail } from '@/lib/accesso/email-in-attesa';
 import { messaggioErrore } from '@/lib/accesso/errori';
 
 export default function AccessoEmail() {
@@ -16,12 +17,17 @@ export default function AccessoEmail() {
     setErrore(null);
     setInCorso(true);
     const esito = await accedi(email, password);
-    setInCorso(false);
     if (esito.ok) return router.replace('/profilo');
-    // Email non ancora confermata: si va a inserire il codice.
+    // Email non ancora confermata: il codice della registrazione può essere scaduto,
+    // quindi se ne manda uno nuovo e si va a inserirlo.
     if (esito.messaggio === messaggioErrore({ code: 'email_not_confirmed' })) {
-      return router.push({ pathname: '/accesso/codice', params: { email } });
+      const invio = await reinviaCodice(email);
+      setInCorso(false);
+      if (!invio.ok) return setErrore(invio.messaggio);
+      ricordaEmail(email);
+      return router.push('/accesso/codice');
     }
+    setInCorso(false);
     setErrore(esito.messaggio);
   }
 

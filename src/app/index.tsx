@@ -1,24 +1,18 @@
-import { Link } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+// Pagina iniziale provvisoria: porta all'accesso o al profilo finché non arriva la home vera.
+import { router } from 'expo-router';
 
+import { Pulsante, Schermata } from '@/components/segnaposto';
 import { useSessione } from '@/lib/sessione';
 
 export default function Index() {
   const { sessione } = useSessione();
 
   return (
-    <View style={styles.container}>
-      <Text accessibilityRole="header">Galluccio Parrucchieri</Text>
-      <Link href={sessione ? '/profilo' : '/accesso'}>{sessione ? 'Profilo' : 'Accedi'}</Link>
-    </View>
+    <Schermata titolo="Galluccio Parrucchieri">
+      <Pulsante
+        testo={sessione ? 'Profilo' : 'Accedi'}
+        onPress={() => router.push(sessione ? '/profilo' : '/accesso')}
+      />
+    </Schermata>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 16,
-  },
-});

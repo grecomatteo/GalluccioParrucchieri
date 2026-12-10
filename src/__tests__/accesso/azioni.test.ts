@@ -4,7 +4,7 @@ import {
   accediConAppleIos,
   confermaEmail,
   eliminaAccount,
-  impostaNuovaPassword,
+  verificaCodiceRecupero,
   registrati,
 } from '@/lib/accesso/azioni';
 import type { ClientSupabase } from '@/lib/supabase';
@@ -119,13 +119,18 @@ describe('codici via email', () => {
     });
   });
 
-  it('cambia la password solo se il codice di recupero è valido', async () => {
+  it('controlla il codice per la nuova password con il tipo "recovery"', async () => {
     const { sb, auth } = clientFinto();
     auth.verifyOtp.mockResolvedValueOnce({ error: { code: 'otp_expired' } } as never);
 
-    const esito = await impostaNuovaPassword('anna@example.com', '000000', 'nuova2026', sb);
+    const esito = await verificaCodiceRecupero(' Anna@Example.com ', ' 000000 ', sb);
 
     expect(esito.ok).toBe(false);
+    expect(auth.verifyOtp).toHaveBeenCalledWith({
+      email: 'anna@example.com',
+      token: '000000',
+      type: 'recovery',
+    });
     expect(auth.updateUser).not.toHaveBeenCalled();
   });
 });

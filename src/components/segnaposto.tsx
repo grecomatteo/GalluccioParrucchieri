@@ -51,10 +51,22 @@ export function Interruttore({
 }) {
   return (
     <View style={stili.campo}>
-      <View style={stili.riga}>
-        <Switch accessibilityLabel={etichetta} value={valore} onValueChange={onCambia} />
+      {/* Tutta la riga è toccabile (almeno 44 punti) e viene letta una volta sola come interruttore. */}
+      <Pressable
+        accessibilityRole="switch"
+        accessibilityLabel={etichetta}
+        accessibilityState={{ checked: valore }}
+        onPress={() => onCambia(!valore)}
+        style={stili.riga}
+      >
+        <Switch
+          value={valore}
+          onValueChange={onCambia}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        />
         <Text style={stili.testoRiga}>{etichetta}</Text>
-      </View>
+      </Pressable>
       {errore ? <Text accessibilityRole="alert">{errore}</Text> : null}
     </View>
   );
@@ -102,7 +114,7 @@ const stili = StyleSheet.create({
   titolo: { fontSize: 24, fontWeight: 'bold' },
   campo: { gap: 4 },
   input: { borderWidth: 1, padding: 12, minHeight: 44 },
-  riga: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  riga: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
   testoRiga: { flexShrink: 1 },
   pulsante: {
     borderWidth: 1,
