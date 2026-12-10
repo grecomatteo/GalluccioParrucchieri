@@ -77,10 +77,15 @@ export function PannelloDalBasso({
     });
 
   const stileVelo = useAnimatedStyle(() => ({ opacity: aperto.get() }));
+  // Finché non si conosce l'altezza il pannello resta invisibile: con altezza 0 lo spostamento
+  // sarebbe 0 e per qualche fotogramma comparirebbe già al suo posto, prima di salire dal basso.
   const stilePannello = useAnimatedStyle(() =>
     riduciMovimento
       ? { opacity: aperto.get() }
-      : { transform: [{ translateY: (1 - aperto.get()) * altezza.get() + trascinato.get() }] },
+      : {
+          opacity: altezza.get() > 0 ? 1 : 0,
+          transform: [{ translateY: (1 - aperto.get()) * altezza.get() + trascinato.get() }],
+        },
   );
 
   return (
