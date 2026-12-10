@@ -204,7 +204,7 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** Fase 1. Dà una forma a ST-01 e ST-02, che restano aperte per la scelta della tecnica.
 - **Opzioni:** carta fedeltà: oro pieno · nera lucida · biglietto timbrato. Movimento: prototipo in `design/prototipi/movimento/`.
-- **Stato:** In corso. Deciso da Matteo (10/12/2026) l'aspetto della carta: oro pieno. Il prototipo del logo all'apertura e della carta che segue il dito è in prova da Matteo. Indicazione per il piano: entrambe le animazioni si reggono su trasformazioni 2D e 3D semplici di elementi vettoriali, quindi non richiedono un motore 3D; la tecnica si sceglie nel piano con la documentazione di Expo alla mano.
+- **Stato:** Deciso da Matteo (10/12/2026). Carta: oro pieno, movimento approvato ("mi piace tantissimo"). Apertura: animazione approvata, a patto che attorno al logo non si veda nessun riquadro e che il riflesso resti dentro le forme del logo; come caricamento ha scelto le forbici che tagliano il tratteggio, scartando il palo del barbiere e il solo logo che pulsa. I tempi si possono ancora ritoccare quando l'animazione gira su un telefono vero. Indicazione per il piano: entrambe le animazioni si reggono su trasformazioni 2D e 3D semplici di elementi vettoriali, quindi non richiedono un motore 3D; la tecnica si sceglie nel piano con la documentazione di Expo alla mano.
 
 ---
 

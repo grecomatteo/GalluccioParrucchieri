@@ -190,11 +190,11 @@ Le schermate del cliente restano a una colonna centrata anche su schermo largo, 
 
 Durate 150 ms (risposta a un tocco), 250 ms (passaggio tra stati), 400 ms (ingresso di una schermata o di un pannello), con curva `cubic-bezier(0.2, 0, 0, 1)`. Con "riduci movimento" attivo restano solo le dissolvenze.
 
-Due animazioni hanno una regia propria. Il prototipo da cui copiare tempi e curve è in [`design/prototipi/movimento/`](design/prototipi/movimento/) (si apre `index.html` nel browser); Matteo lo sta provando e i tempi si confermano con lui (decisione F1-17).
+Due animazioni hanno una regia propria. Il prototipo da cui copiare tempi e curve è in [`design/prototipi/movimento/`](design/prototipi/movimento/) (si apre `index.html` nel browser). Matteo l'ha provato il 10/12/2026: carta approvata, apertura approvata con il caricamento a forbici (decisione F1-17).
 
 ### Logo all'apertura
 
-Copre il caricamento e finisce con il logo già al suo posto in Home. Fondo `sfondo-profondo`.
+Copre il caricamento e finisce con il logo già al suo posto in Home. Fondo `sfondo-profondo`. Il logo è vettoriale e senza fondo: attorno non deve esserci nessun riquadro, neanche dello stesso colore.
 
 | Momento (ms) | Cosa succede                                                                               |
 | ------------ | ------------------------------------------------------------------------------------------ |
@@ -203,9 +203,12 @@ Copre il caricamento e finisce con il logo già al suo posto in Home. Fondo `sfo
 | 660 – 980    | La riga sotto le forbici si allarga dal centro                                             |
 | 760 – 1480   | Il nome sale lettera per lettera, una ogni 21 ms                                           |
 | 1360 – 1760  | Compaiono "L.G. Hair Style" e la decorazione in basso                                      |
-| 1720 – 2300  | Un riflesso chiaro attraversa il logo                                                      |
+| 280 – 2360   | Sotto il logo, le forbici tagliano il tratteggio (vedi "Caricamento")                      |
+| 1720 – 2300  | Un riflesso chiaro scorre dentro l'oro del logo                                            |
 | 2360 – 2880  | Il logo sale e si rimpicciolisce fino alla misura dell'intestazione; sotto compare la Home |
 
+- **Riflesso.** È il colore del logo che si schiarisce lungo una fascia inclinata di 20° e larga circa un terzo del logo, da `oro` a `#FFF4CC` e ritorno. Non è un elemento chiaro messo sopra il logo e ritagliato: fuori dalle forme del logo non deve poter comparire nulla.
+- **Caricamento.** A circa 52 pt sotto il logo, una linea tratteggiata larga 140 e alta 2 (grigio `#4A4A4A`, tratti da 6 con 5 di vuoto). L'icona delle forbici (Phosphor `scissors`, 22 pt, `oro`) la percorre da sinistra a destra oscillando di pochi gradi, e dietro di lei il tratteggio diventa una linea piena `oro`. Nell'app segue l'avanzamento vero dell'avvio (font, sessione, primi dati); se non è misurabile, le forbici ripartono da capo. Non compare nella versione breve.
 - Versione completa (circa 3 secondi) alla prima apertura dopo l'installazione o un aggiornamento. Versione breve (dissolvenza, riflesso, salita: poco più di 1 secondo) nelle aperture successive.
 - Se i dati non sono pronti quando l'animazione finisce, sotto il logo si vedono gli skeleton della Home, non una seconda attesa sul logo.
 - Con "riduci movimento": logo fermo e dissolvenza verso la Home.
