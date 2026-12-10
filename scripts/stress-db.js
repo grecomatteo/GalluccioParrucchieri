@@ -8,7 +8,7 @@
 // Gli scenari dei contatti e delle foto del salone sono in scripts/stress-salone.js, quelli
 // dell'elenco degli account eliminati in scripts/stress-eliminati.js, quelli degli orari liberi
 // in scripts/stress-prenotazione.js, quelli dello spostamento in scripts/stress-spostamento.js, quelli dei telefoni per le notifiche
-// in scripts/stress-dispositivi.js, quelli della coda delle notifiche in scripts/stress-notifiche.js.
+// in scripts/stress-dispositivi.js, quelli della coda delle notifiche in scripts/stress-notifiche.js, quelli della registrazione con Auth vero in scripts/stress-registrazione.js.
 // Lavora solo su dati suoi (barbieri "Stress …", utenti @stress.test) e li cancella alla fine.
 // Opzioni: STRESS_GIRI (operazioni per sessione, default 300), STRESS_SESSIONI (default 8),
 // DB_CONTAINER (default supabase_db_<project_id>).
@@ -25,6 +25,7 @@ const { equivalenza, orariSottoCarico, prestazioniOrari } = require('./stress-pr
 const { spostamentiInParallelo } = require('./stress-spostamento');
 const { dispositiviInParallelo } = require('./stress-dispositivi');
 const { codaInParallelo } = require('./stress-notifiche');
+const { registrazioneConAuth } = require('./stress-registrazione');
 
 const GIRI = Number(process.env.STRESS_GIRI ?? 300);
 const SESSIONI = Number(process.env.STRESS_SESSIONI ?? 8);
@@ -545,6 +546,7 @@ async function main() {
     await spostamentiInParallelo(aiuti);
     await dispositiviInParallelo(aiuti);
     await codaInParallelo(aiuti);
+    await registrazioneConAuth(aiuti);
     invarianti();
     prestazioni(dati);
     prestazioniOrari(aiuti);

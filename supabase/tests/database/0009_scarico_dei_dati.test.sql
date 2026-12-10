@@ -123,8 +123,8 @@ select results_eq(
   $$select j #>> '{profilo,nome}', j #>> '{profilo,cognome}', j #>> '{profilo,data_nascita}', j #>> '{account,email}' from scarico_anna$$,
   $$values ('Anna', 'Rossi', '1990-05-04', 'anna@example.com')$$,
   'profilo ed email del cliente');
-select is((select j #>> '{account,dati_di_registrazione,cognome}' from scarico_anna), 'Rossi',
-  'i dati mandati alla registrazione ci sono');
+select is((select j #>> '{account,dati_di_registrazione,cognome}' from scarico_anna), null,
+  'i dati mandati alla registrazione stanno solo nel profilo, non più nell''account (0024, T1-18)');
 select results_eq(
   $$select m ->> 'modo', m ->> 'email' from scarico_anna, jsonb_array_elements(j -> 'modi_di_accesso') m order by 1$$,
   $$values ('email', 'anna@example.com'), ('google', 'anna.rossi@gmail.com')$$,
