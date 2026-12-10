@@ -1,0 +1,145 @@
+// Pannello dal basso: conferme e dettagli rapidi. Sale dal basso con il velo dietro; si chiude con il
+// velo, trascinandolo giù, con il tasto indietro di Android o con il gesto "indietro" di VoiceOver.
+// Con "riduci movimento" non scorre: compare e scompare in dissolvenza.
+import { useEffect, useState, type ReactNode } from 'react';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { scheduleOnRN } from 'react-native-worklets';
+
+import { Titolo } from '@/components/testo';
+import { tema } from '@/theme';
+
+/** Si chiude se trascinato oltre un terzo della sua altezza, o con un colpo deciso verso il basso. */
+export const sogliaChiusura = 1 / 3;
+export const velocitaChiusura = 800;
+/** Misure della maniglia: un segno, non un controllo. */
+const maniglia = { larghezza: 36, altezza: 4 };
+const curva = Easing.bezier(...tema.movimento.curva);
+
+export type PropsPannello = {
+  visibile: boolean;
+  onChiudi: () => void;
+  titolo?: string;
+  /** Nome del velo per lo screen reader, che lo usa per chiudere. */
+  etichettaChiudi?: string;
+  children: ReactNode;
+};
+
+export function PannelloDalBasso({
+  visibile,
+  onChiudi,
+  titolo,
+  etichettaChiudi = 'Chiudi',
+  children,
+}: PropsPannello) {
+  const riduciMovimento = useReducedMotion();
+  const margini = useSafeAreaInsets();
+  // Resta montato anche durante l'animazione di chiusura; si smonta quando è finita.
+  const [montato, setMontato] = useState(visibile);
+  if (visibile && !montato) setMontato(true);
+  const aperto = useSharedValue(0);
+  const trascinato = useSharedValue(0);
+  const altezza = useSharedValue(0);
+
+  useEffect(() => {
+    if (visibile) {
+      trascinato.set(0);
+      aperto.set(withTiming(1, { duration: tema.movimento.normale, easing: curva }));
+    } else {
+      aperto.set(
+        withTiming(0, { duration: tema.movimento.rapido, easing: curva }, (finito) => {
+          if (finito) scheduleOnRN(setMontato, false);
+        }),
+      );
+    }
+  }, [visibile, aperto, trascinato]);
+
+  const trascina = Gesture.Pan()
+    .enabled(!riduciMovimento)
+    .onUpdate((evento) => {
+      trascinato.set(Math.max(0, evento.translationY));
+    })
+    .onEnd((evento) => {
+      const lontano = evento.translationY > altezza.get() * sogliaChiusura;
+      if (lontano || evento.velocityY > velocitaChiusura) {
+        scheduleOnRN(onChiudi);
+      } else {
+        trascinato.set(withTiming(0, { duration: tema.movimento.rapido, easing: curva }));
+      }
+    });
+
+  const stileVelo = useAnimatedStyle(() => ({ opacity: aperto.get() }));
+  const stilePannello = useAnimatedStyle(() =>
+    riduciMovimento
+      ? { opacity: aperto.get() }
+      : { transform: [{ translateY: (1 - aperto.get()) * altezza.get() + trascinato.get() }] },
+  );
+
+  return (
+    <Modal
+      visible={montato}
+      transparent
+      animationType="none"
+      statusBarTranslucent
+      navigationBarTranslucent
+      onRequestClose={onChiudi}
+    >
+      <GestureHandlerRootView style={{ flex: 1, justifyContent: 'flex-end' }}>
+        <Animated.View style={[StyleSheet.absoluteFill, stileVelo]}>
+          <Pressable
+            testID="pannello-velo"
+            onPress={onChiudi}
+            accessibilityRole="button"
+            accessibilityLabel={etichettaChiudi}
+            style={{ flex: 1, backgroundColor: tema.colori.velo }}
+          />
+        </Animated.View>
+        <GestureDetector gesture={trascina}>
+          <Animated.View
+            testID="pannello"
+            accessibilityViewIsModal
+            onAccessibilityEscape={onChiudi}
+            onLayout={(evento) => {
+              altezza.set(evento.nativeEvent.layout.height);
+            }}
+            style={[
+              {
+                backgroundColor: tema.colori.superficie,
+                borderTopLeftRadius: tema.raggio.pannello,
+                borderTopRightRadius: tema.raggio.pannello,
+                paddingHorizontal: tema.spazio.margineSchermata,
+                paddingTop: tema.spazio.s,
+                paddingBottom: margini.bottom + tema.spazio.l,
+                gap: tema.spazio.m,
+              },
+              stilePannello,
+            ]}
+          >
+            <View
+              aria-hidden
+              importantForAccessibility="no-hide-descendants"
+              accessibilityElementsHidden
+              style={{
+                alignSelf: 'center',
+                width: maniglia.larghezza,
+                height: maniglia.altezza,
+                borderRadius: tema.raggio.pillola,
+                backgroundColor: tema.colori.bordoForte,
+              }}
+            />
+            {titolo ? <Titolo livello="s">{titolo}</Titolo> : null}
+            {children}
+          </Animated.View>
+        </GestureDetector>
+      </GestureHandlerRootView>
+    </Modal>
+  );
+}
