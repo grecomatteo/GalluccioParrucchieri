@@ -330,6 +330,7 @@ export type Database = {
     Functions: {
       annulla_appuntamento: { Args: { appuntamento_id: string }; Returns: undefined };
       elimina_account: { Args: Record<PropertyKey, never>; Returns: undefined };
+      esporta_miei_dati: { Args: Record<PropertyKey, never>; Returns: Json };
     };
     Enums: {
       ruolo_staff: 'proprietario' | 'barbiere';

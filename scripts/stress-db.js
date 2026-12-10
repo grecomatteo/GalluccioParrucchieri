@@ -14,6 +14,7 @@ const { spawn, spawnSync } = require('node:child_process');
 const { randomUUID } = require('node:crypto');
 const { readFileSync } = require('node:fs');
 const path = require('node:path');
+const { scaricoDeiDati } = require('./stress-scarico');
 
 const GIRI = Number(process.env.STRESS_GIRI ?? 300);
 const SESSIONI = Number(process.env.STRESS_SESSIONI ?? 8);
@@ -470,6 +471,7 @@ async function main() {
     await disdettaDoppia(dati);
     await eliminaMentrePrenota(dati);
     await fuzzConcorrente(dati);
+    await scaricoDeiDati({ dati, psql, query, come, q, verifica, conta });
     invarianti();
     prestazioni(dati);
   } finally {
