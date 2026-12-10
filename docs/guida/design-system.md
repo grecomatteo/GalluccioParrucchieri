@@ -177,6 +177,10 @@ Girare il telefono o affiancare due app su iPad cambia fascia e la schermata si 
 
 Il sito è la stessa app: su schermo largo il cliente ha la barra in alto, il contenuto sta in una griglia di 12 colonne larga al massimo 1200 e le pagine da leggere o compilare in una colonna di 640. Col mouse si aggiunge lo stato "sotto il mouse" (solo dove c'è un mouse) e con la tastiera l'anello del fuoco. La Home senza account è anche la pagina pubblica del salone per Google. Regole, token nuovi, cookie e informativa in `DESIGN.md`, sezione "Sito web e schermi larghi"; le decisioni sono SW-01 – SW-04 in [`../decisioni-aperte.md`](../decisioni-aperte.md). Per rivedere le schermate nel browser si usa la skill `web-design-guidelines` ([skill](../skill.md)).
 
+La pagina HTML di base del sito è `src/app/+html.tsx`: lingua italiana (`lang="it"`), tema scuro del browser (`color-scheme`, `theme-color`), anello del fuoco da tastiera (2 in `testo`, staccato di 3, solo su `:focus-visible`, mai oro), selezione in oro e barre di scorrimento sottili. Legge i token direttamente (`@/theme/token`), non `@/theme`. Deve mettere nella pagina `headNodes` e `bodyNodes` di `useServerDocumentContext()` (Expo Router, SDK 58): sono gli script, gli stili di react-native-web e i font; senza, il sito esportato resta HTML fermo e senza font. Un test (`src/__tests__/sito/`) lo controlla.
+
+Il navigatore usa `temaNavigazione` (`src/theme/navigazione.ts`), con fondo, card, testo, bordo e oro presi dai token e il font del testo: senza, i contenitori delle schermate di React Navigation partirebbero chiari.
+
 ## Logo e riferimenti
 
 - [`design/logo/`](../../design/logo/): il logo in tutte le varianti fornite. Si usa sempre intero, mai ritagliato o ridisegnato, alle misure del gruppo `logo` dei token: sono le misure viste su un telefono vero.
