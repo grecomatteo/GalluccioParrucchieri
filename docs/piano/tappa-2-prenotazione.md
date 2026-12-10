@@ -78,7 +78,7 @@ Per ognuna: titolo della PR (diventa il commit su `main`), area, dipendenze, cos
 - **Area:** database. **Dipende da:** niente. **Decisioni:** T2-05, T2-10.
 - `private.orario_prenotabile(...)` con le regole di oggi più ora legale (orari locali inesistenti e doppi esclusi) e preavviso; `private.prepara_appuntamento` riscritto per usarla, con gli stessi codici d'errore più `troppo_presto` (i test di oggi devono passare senza cambi). Colonna `minuti_preavviso` nel grant per colonna.
 - `public.orari_liberi(...)` e `public.primi_posti_liberi(...)` (`security definer`, `stable`, solo `authenticated`), con parametri controllati e `ignora` solo del chiamante.
-- Test pgTAP: elenco della specifica ("Orari liberi" nei test), con un file nuovo `0010_orari_liberi.test.sql`; `0006_permessi.test.sql` aggiornato.
+- Test pgTAP: elenco della specifica ("Orari liberi" nei test), con un file nuovo `0011_orari_liberi.test.sql`; `0006_permessi.test.sql` aggiornato.
 - Stress: scenario di **equivalenza** con il trigger (impostazioni casuali, settimane del cambio dell'ora, clienti senza appuntamenti per quel servizio), letture e prenotazioni in parallelo, prestazioni di "Chiunque" sotto i 150 ms con 20.000 appuntamenti e di `primi_posti_liberi` senza posti sotto i 300 ms. Se una funzione per ogni orario candidato non sta nei tempi, `orari_liberi` in SQL a insiemi, con l'equivalenza come garanzia. Nuovo file `scripts/stress-prenotazione.js`.
 - `npm run db:tipi`.
 - Documentazione: `docs/guida/backend.md` (funzioni, regola sull'ora legale, `troppo_presto`, numeri delle migrazioni con il blocco 0020–0029), `CONTEXT.md` (voce "Orario libero"), decisioni T2-05 e T2-10.
@@ -88,7 +88,7 @@ Per ognuna: titolo della PR (diventa il commit su `main`), area, dipendenze, cos
 
 - **Area:** database. **Dipende da:** 1. **Decisioni:** T2-04, T2-06.
 - Colonne `motivo_annullamento` e `sostituisce_id` (fuori dal grant di `insert`); `annulla_appuntamento` scrive il motivo e blocca per primo il profilo; `elimina_account` scrive `account_eliminato`; `sposta_appuntamento(...)` atomica, con lo stesso ordine dei lock di `elimina_account`; `miei_appuntamenti()`; limite anti abuso con `max_modifiche_giornaliere` (disdetta mai bloccata, conto sulle righe esistenti sotto il lock per cliente).
-- Test pgTAP (`0011_spostamento.test.sql`): casi della specifica; `esporta_miei_dati` include le colonne nuove dove sono dati della persona (motivo dell'annullamento).
+- Test pgTAP (`0012_spostamento.test.sql`): casi della specifica; `esporta_miei_dati` include le colonne nuove dove sono dati della persona (motivo dell'annullamento).
 - Stress: spostamenti in parallelo (stesso appuntamento da 20 sessioni, spostamento contro disdetta, verso un orario conteso, spostamenti e disdette durante l'eliminazione dell'account senza mai `40P01`, scambio di orari tra due clienti, prenotazioni parallele al confine del limite); invariante "mai due appuntamenti attivi collegati da `sostituisce_id`".
 - Documentazione: `docs/guida/backend.md` (spostare, motivo, ordine dei lock, limite), `CONTEXT.md` (voce "Spostamento", distinta da disdetta e nuova prenotazione).
 
@@ -96,7 +96,7 @@ Per ognuna: titolo della PR (diventa il commit su `main`), area, dipendenze, cos
 
 - **Area:** database. **Dipende da:** 2. **Decisioni:** T2-07, T2-08.
 - `dispositivi_notifiche` con RLS (il cliente vede e toglie i propri, nessun `insert` diretto); `registra_dispositivo(...)` `security definer` con il passaggio del token tra account e il tetto di 10 per account; preferenze dei promemoria su `profili` (grant per colonna); ore dei promemoria su `impostazioni_salone`; `esporta_miei_dati` versione 2 (dispositivi senza token, preferenze).
-- Test pgTAP (`0012_dispositivi.test.sql`): ruoli, token di un altro account, undicesimo dispositivo, token malformato, cascata all'eliminazione, scarico versione 2.
+- Test pgTAP (`0013_dispositivi.test.sql`): ruoli, token di un altro account, undicesimo dispositivo, token malformato, cascata all'eliminazione, scarico versione 2.
 - Documentazione: `docs/guida/backend.md` (dispositivi), `docs/guida/accesso.md` (scarico versione 2), decisioni con i dati per l'informativa.
 
 ### 3b · `feat(backend): aggiunge la coda delle notifiche` (migrazione 0023)
@@ -104,7 +104,7 @@ Per ognuna: titolo della PR (diventa il commit su `main`), area, dipendenze, cos
 - **Area:** database. **Dipende da:** 3a. **Decisioni:** T2-02, T2-07, T2-08.
 - `private.coda_notifiche` e trigger su `appuntamenti` con le regole della tabella "Quali cambiamenti producono quali messaggi" della specifica; promemoria calcolati dalla data locale; ricevute push; funzioni del postino (prendi un lotto, segna inviata con i ticket, segna fallita, prendi e chiudi le ricevute, togli un token, pulisci) e ruolo `postino` (`nologin` nella migrazione; login e password dallo script dei segreti, mai nella migrazione; mai concesso ad `authenticator`); `NOTIFY` a ogni riga nuova; `esporta_miei_dati` con i messaggi degli ultimi 30 giorni; `private.pulisci_notifiche()` (messaggi a 30 giorni, token a 180 giorni senza uso).
 - Nuovo ADR `docs/adr/0005-notifiche-coda-e-postino.md` (perché la coda nel database e un servizio a parte invece di Edge Functions o `pg_net`: Supabase ridotto senza Edge Functions, ADR 0003; transazione unica con l'appuntamento; segreti fuori da Postgres). Il numero 0004 è tenuto dalla tappa 1 per le animazioni: se è ancora libero, si usa il primo libero.
-- Test pgTAP (`0013_coda_notifiche.test.sql`): ogni riga della tabella dei messaggi, spostamento con un messaggio solo, ora passata, promemoria nella settimana del cambio dell'ora, nessuna riga per chi non ha account o per appuntamenti già iniziati, cascata, permessi del ruolo `postino`.
+- Test pgTAP (`0014_coda_notifiche.test.sql`): ogni riga della tabella dei messaggi, spostamento con un messaggio solo, ora passata, promemoria nella settimana del cambio dell'ora, nessuna riga per chi non ha account o per appuntamenti già iniziati, cascata, permessi del ruolo `postino`.
 - Stress: invarianti della coda dopo operazioni casuali; due chiamate a "prendi un lotto" in parallelo non restituiscono mai la stessa riga; presa del lotto sotto i 50 ms con 100.000 righe.
 - Documentazione: `docs/guida/backend.md` (sezione "Notifiche"), `CONTEXT.md` ("Promemoria", "Messaggio di servizio"), decisioni con i dati per l'informativa.
 
