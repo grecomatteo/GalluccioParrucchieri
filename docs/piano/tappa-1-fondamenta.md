@@ -106,11 +106,12 @@ Per ognuna: titolo della PR (diventa il commit su `main`), area, dipendenze, cos
 
 - **Area:** componenti. **Dipende da:** 3.
 - Riga di elenco, Card evidenziata (con skeleton), Tessera a sola icona, Avatar (foto con `expo-image`, iniziali, skeleton), Pannello dal basso (gesto e velo, "riduci movimento"), Barra del menu (pillola galleggiante, voce attiva piena, nomi delle voci).
-- Test e screenshot come nella 3. Se supera il limite, il Pannello dal basso passa alla 5.
+- Test e screenshot come nella 3. Se supera il limite, il Pannello dal basso passa alla 5. **Esito:** passato alla 5 (la 4 era già oltre le 800 righe con i test).
 
 ### 5 · `feat(componenti): aggiunge campi, codice, caselle e pulsanti di accesso`
 
 - **Area:** componenti, `assets/marchi/`. **Dipende da:** 4.
+- Pannello dal basso (gesto e velo, "riduci movimento"), spostato dalla 4.
 - Campo (errore in testo, password con mostra/nascondi, "Invio" passa al campo dopo), Campo del codice a 6 cifre (incolla, `oneTimeCode`/`one-time-code`), Casella, Interruttore, Pulsante di accesso.
 - `npx expo install react-native-keyboard-controller`: il pulsante principale non finisce mai sotto la tastiera (ricetta di `expo-animation`).
 - Marchi ufficiali di Apple, Google, WhatsApp e Instagram in `assets/marchi/`, con fonte e regole d'uso in un `README.md` della cartella.
