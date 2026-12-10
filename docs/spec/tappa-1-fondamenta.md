@@ -186,7 +186,7 @@ Schermate 18 e 21 di `design/riferimenti/cliente-carta-profilo.jpg`, senza la pa
 - **Auguri e sconti**: interruttore del consenso (F1-12), con una riga che dice cosa si riceve. Acceso dal cliente, aggiorna `consenso_promozioni` e la data. Spento, il salone non manda auguri né sconti; gli avvisi sugli appuntamenti arrivano comunque (lo dice la riga sotto).
 - **Il salone**: indirizzo, telefono, WhatsApp, Instagram, orari, dallo stesso dato della Home (`src/lib/salone/`, stessa cache).
 - **Informativa privacy** e **Termini**: le pagine pubbliche `/informativa` e `/termini`, con un testo provvisorio dichiarato come tale, finché ST-09 non dà i testi veri (tappa 6). Le stesse pagine si aprono dalla registrazione e dal benvenuto.
-- **Scarica i miei dati**: produce un file JSON con tutti i dati personali dell'account (vedi "Migrazione 0014"), generato dal database. Su telefono il file si scrive nella cache, si apre il pannello di condivisione del sistema e il file si cancella subito dopo; sul sito si scarica il file e l'URL temporaneo si libera. Il contenuto non finisce mai nei log.
+- **Scarica i miei dati**: produce un file JSON con tutti i dati personali dell'account (vedi "Migrazione 0014"), generato dal database. Su telefono il file si scrive nella cache, si apre il pannello di condivisione del sistema e il file si cancella subito dopo su iPhone, al prossimo scarico o alla prossima apertura dell'app su Android (che legge il file dopo; revisione di Home e profilo, A1); sul sito si scarica il file e l'URL temporaneo si libera. Il contenuto non finisce mai nei log.
 - **Esci** ed **Elimina account**: come oggi, con la conferma in un pannello dal basso ("Sì, elimina il mio account" / "No, lo tengo") e il testo che dice cosa si perde.
 
 ## Backend

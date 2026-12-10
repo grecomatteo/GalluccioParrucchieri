@@ -36,6 +36,9 @@ export function supabase(): ClientSupabase {
   if (!url || !chiave) throw new BackendNonConfigurato();
 
   const nuovo = createClient<Database>(url, chiave, {
+    // I nuovi tentativi li fa già TanStack Query (src/lib/dati/): con anche quelli di PostgREST,
+    // senza rete la sezione mostrerebbe "Riprova" dopo quasi mezzo minuto invece di pochi secondi.
+    db: { retry: false },
     auth: {
       storage: archivioSessione(),
       autoRefreshToken: true,

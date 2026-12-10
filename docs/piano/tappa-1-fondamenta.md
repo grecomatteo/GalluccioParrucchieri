@@ -188,7 +188,7 @@ Per ognuna: titolo della PR (diventa il commit su `main`), area, dipendenze, cos
 ### 14 · `feat(profilo): scarica i dati personali in un file`
 
 - **Area:** profilo. **Dipende da:** 7, 13.
-- "Scarica i miei dati": `npx expo install expo-sharing expo-file-system`; su telefono file nella cache, pannello di condivisione, file cancellato subito dopo; sul sito download e URL del Blob liberato; mai nei log.
+- "Scarica i miei dati": `npx expo install expo-sharing expo-file-system`; su telefono file nella cache, pannello di condivisione, file cancellato subito dopo su iPhone e al prossimo scarico o apertura su Android; sul sito download e URL del Blob liberato; mai nei log.
 - Test: scarico riuscito, fallito, senza rete; file cancellato.
 - Documentazione: `docs/guida/accesso.md` (scarico dei dati).
 
@@ -212,6 +212,7 @@ Per ognuna: titolo della PR (diventa il commit su `main`), area, dipendenze, cos
 - `eas.json` (profili `development` e `preview`), `android.package` e `ios.bundleIdentifier` legati al dominio `.it` (non si cambiano dopo la pubblicazione), variabili `EXPO_PUBLIC_` della build di prova.
 - Sito di prova: il tunnel oggi lascia passare solo l'API; la parte di `infra/` che serve il sito statico si concorda con il thread della VPS (stesso tunnel o servizio statico a parte).
 - Guida di prova passo-passo in `docs/guida/prova-tappa-1.md`: come installare (T1-02), account di prova, cosa toccare, cosa deve succedere, come segnalare un problema. Verifica su iPhone con una build per il simulatore iOS di EAS finché non c'è TestFlight.
+- Nella guida di prova, controllo di "Scarica i miei dati" su un Android vero: condividere il file con Gmail (allegato non vuoto) e salvarlo su Drive; riaprire l'app e verificare che il file in cache non ci sia più (revisione di Home e profilo, A1).
 - Screenshot delle schermate principali in `docs/guida/immagini/tappa-1/` e allegati a Matteo. README aggiornato; decisioni della tappa chiuse o passate alla tappa 2; handoff in `/mnt/project-files/handoff/tappa-1/`.
 
 ## Cosa serve da fuori
