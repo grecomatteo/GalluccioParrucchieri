@@ -386,7 +386,7 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** Matteo (11/12/2026) non vuole la scritta "facoltativa" sotto la data di nascita, chiede se si può renderla obbligatoria e vuole che gli auguri siano una sorpresa, senza citarli nella registrazione.
 - **Opzioni:** data facoltativa senza scritte e consenso "Voglio ricevere offerte e sorprese dal salone, via email o notifica." · data obbligatoria per controllare i 14 anni (schermata in più dopo Google e Apple, rischio App Store 5.1.1) · data obbligatoria e basta (non conforme: GDPR art. 5 minimizzazione, App Store 5.1.1). La spunta del consenso non si può togliere: email e notifiche promozionali vogliono il consenso prima (art. 130 Codice privacy, App Store 4.5.4). Niente "personalizzate" nel testo: farebbe pensare alla profilazione, che vuole un consenso a parte.
-- **Stato:** In corso: scelta chiesta a Matteo. La PR 54 ha la prima opzione, consigliata. L'informativa dice comunque che la data serve agli auguri (art. 13 GDPR). Da allineare nel profilo (PR 51): nome dell'interruttore "Auguri e sconti", aiuto della data in `/profilo/dati` e card del compleanno.
+- **Stato:** Deciso da Matteo (11/12/2026): la prima, nella PR 54. Data facoltativa senza scritte e con l'icona del calendario (la torta svelava la sorpresa), consenso "Voglio ricevere offerte e sorprese dal salone, via email o notifica.". L'informativa dice comunque che la data serve agli auguri (art. 13 GDPR). Da allineare nel profilo (PR 51, thread della Home): nome dell'interruttore "Auguri e sconti", aiuto della data in `/profilo/dati`, icona della torta e card del compleanno.
 
 ## Tappa 2 (prenotazione)
 
