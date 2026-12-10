@@ -8,4 +8,9 @@ Nome dei file: `tappa-<n>-<argomento>.md`, ad esempio `tappa-1-fondamenta.md`.
 
 Ogni specifica dice: obiettivo, utenti coinvolti, cosa è dentro e cosa è fuori, flussi, regole di dominio, criteri di accettazione. Ciò che resta da decidere va in [`../decisioni-aperte.md`](../decisioni-aperte.md).
 
-Per ora c'è solo la specifica generale: le specifiche di tappa arrivano una alla volta, prima del piano della tappa.
+Le specifiche di tappa arrivano una alla volta, prima del piano della tappa.
+
+| Tappa | Specifica                                                    | Stato           |
+| ----- | ------------------------------------------------------------ | --------------- |
+| 1     | [Fondamenta e aspetto](tappa-1-fondamenta.md)                | Proposta, 10/12 |
+| 2 – 6 | Da scrivere: la mappa è in [`../piano/`](../piano/README.md) | Da fare         |
