@@ -27,7 +27,10 @@ const intero = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
 const hhmm = (minuti) =>
   `${String(Math.floor(minuti / 60)).padStart(2, '0')}:${String(minuti % 60).padStart(2, '0')}`;
 
-/** Da 0 a 3 fasce che non si sovrappongono in un giorno, a volte fino a mezzanotte o con minuti storti. */
+/**
+ * Da 0 a 3 fasce che non si sovrappongono in un giorno, a volte fino a mezzanotte, con minuti
+ * storti o attaccate (una finisce dove comincia la successiva: un servizio non le scavalca).
+ */
 function fasceCasuali(notte) {
   if (notte) return [[0, 360]];
   const n = caso([0, 1, 2, 2, 2, 3]);
@@ -39,7 +42,10 @@ function fasceCasuali(notte) {
   for (let i = 0; i < ordinati.length; i += 2) {
     if (ordinati[i + 1] > ordinati[i]) fasce.push([ordinati[i], Math.min(1440, ordinati[i + 1])]);
   }
-  return fasce;
+  for (let i = 1; i < fasce.length; i++) {
+    if (Math.random() < 0.3) fasce[i][0] = fasce[i - 1][1];
+  }
+  return fasce.filter(([da, a]) => a > da);
 }
 
 const FUNZIONE_EQUIVALENZA = `
@@ -183,7 +189,9 @@ async function orariSottoCarico({ dati, psql, query, come, q, verifica }) {
   const barbiere = dati.barbieri[0];
   const servizio = dati.servizi[1];
   const giorno = query(
-    `select current_date + 20 + (7 + 3 - extract(isodow from current_date + 20)::int) % 7`,
+    // Il giorno è contato nel fuso del salone, come fa orari_liberi (non nella data UTC).
+    `select oggi + 20 + (7 + 3 - extract(isodow from oggi + 20)::int) % 7
+     from (select (now() at time zone fuso_orario)::date as oggi from public.impostazioni_salone) x`,
   )[0];
   const via = new Date(Date.now() + 3000).toISOString();
   const clienti = dati.clienti.slice(0, 30);
@@ -292,14 +300,32 @@ ${Array.from({ length: 5 }, () => `select * from public.primi_posti_liberi(${q(d
 select round(extract(epoch from (clock_timestamp() - :'t0'::timestamptz)) * 1000 / 5, 2);
 rollback;`).at(-1),
   );
+  // Ancora peggio: giorni prenotabili al massimo (365) e salone chiuso per tutto l'anno. Qui conta
+  // che finisca entro lo statement_timeout di 3 s e che resti sotto il secondo.
+  const anno = Number(
+    query(`
+begin;
+update public.impostazioni_salone set giorni_prenotabili = 365;
+insert into public.chiusure (barbiere_id, periodo) values (null, tstzrange(now(), now() + interval '367 days'));
+select set_config('request.jwt.claims', ${claims}, true), set_config('role', 'authenticated', true) \\g /dev/null
+select clock_timestamp() as t0 \\gset
+${Array.from({ length: 3 }, () => `select * from public.primi_posti_liberi(${q(dati.servizi[1])}) \\g /dev/null`).join('\n')}
+select round(extract(epoch from (clock_timestamp() - :'t0'::timestamptz)) * 1000 / 3, 2);
+rollback;`).at(-1),
+  );
   console.log(
-    `     orari liberi con "Chiunque" (${quanti.replace('|', ' orari, ')} barbieri, 14 giorni): ${chiunque} ms; primi posti liberi: ${primi} ms; senza nessun posto: ${peggiore} ms`,
+    `     orari liberi con "Chiunque" (${quanti.replace('|', ' orari, ')} barbieri, 14 giorni): ${chiunque} ms; primi posti liberi: ${primi} ms; senza nessun posto: ${peggiore} ms (60 giorni), ${anno} ms (365 giorni)`,
   );
   verifica(chiunque < 150, '"Chiunque" per 14 giorni sotto i 150 ms', `${chiunque} ms`);
   verifica(
     peggiore < 300,
     'primi_posti_liberi senza nessun posto libero sotto i 300 ms',
     `${peggiore} ms`,
+  );
+  verifica(
+    anno < 1000,
+    'primi_posti_liberi senza posti in 365 giorni prenotabili sotto il secondo',
+    `${anno} ms`,
   );
 }
 

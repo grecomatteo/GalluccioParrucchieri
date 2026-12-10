@@ -8,7 +8,7 @@ set local timezone = 'Europe/Rome';
 \ir ../aiuti.psql
 select tests.svuota_salone();
 
-select plan(70);
+select plan(73);
 
 select tests.crea_utente('anna@example.com') as anna \gset
 select tests.crea_utente('bruno@example.com') as bruno \gset
@@ -37,12 +37,13 @@ from unnest(array[:'marco', :'paolo', :'spento']::uuid[]) b, generate_series(1, 
 insert into public.orari_settimanali (barbiere_id, giorno_settimana, inizio, fine)
 values (:'marco', 7, '01:00', '04:00');
 -- Gino, tutti i giorni, fasce strane: il passo non divide la fascia (9–10:10), una fascia di un
--- solo passo (11–11:30), una più corta del taglio (12–12:20), una che arriva a mezzanotte.
+-- solo passo (11–11:30), una più corta del taglio (12–12:20) seguita subito da un'altra (12:20–12:50),
+-- una che arriva a mezzanotte (24:00).
 insert into public.orari_settimanali (barbiere_id, giorno_settimana, inizio, fine)
 select :'gino', g, f.i, f.f
 from generate_series(1, 7) g,
      (values (time '09:00', time '10:10'), (time '11:00', time '11:30'), (time '12:00', time '12:20'),
-             (time '23:00', time '24:00')) f (i, f);
+             (time '12:20', time '12:50'), (time '23:00', time '24:00')) f (i, f);
 
 -- Un giorno di riferimento: il primo lunedì fra almeno tre giorni (così i tre giorni usati non
 -- cadono di domenica, quando Marco lavora anche di notte). Poi le prossime due domeniche del cambio
@@ -51,14 +52,29 @@ create temp table rif as
 select current_date + 3 + (8 - extract(isodow from current_date + 3)::int) % 7 as giorno;
 grant select on rif to authenticated;
 select giorno from rif \gset
-select min(d) as legale from (
-  select make_date(y, 3, 31) - (extract(isodow from make_date(y, 3, 31))::int % 7) as d
-  from generate_series(extract(year from current_date)::int, extract(year from current_date)::int + 1) y) x
-where d > current_date + 1 \gset
-select min(d) as solare from (
-  select make_date(y, 10, 31) - (extract(isodow from make_date(y, 10, 31))::int % 7) as d
-  from generate_series(extract(year from current_date)::int, extract(year from current_date)::int + 1) y) x
-where d > current_date + 1 \gset
+-- Per l'ora legale servono un giorno del passaggio all'ora legale e uno del ritorno all'ora solare
+-- entro 300 giorni (dentro i 365 prenotabili per tutta la giornata, a qualunque ora giri il
+-- test): Roma (fine marzo, fine ottobre) o, se il suo è troppo lontano, Sydney, che ha le
+-- stagioni al contrario (inizio ottobre, inizio aprile). In tutti e due l'ora che manca o si
+-- ripete è quella dalle 2 alle 3, di domenica.
+create temp table cambi_ora as
+select tipo, fuso, giorno
+from (
+  select distinct on (tipo) tipo, fuso, giorno
+  from (
+    select z.preferenza, z.fuso, g as giorno,
+           case when dopo > prima then 'legale' else 'solare' end as tipo, prima, dopo
+    from (values (1, 'Europe/Rome'), (2, 'Australia/Sydney')) z (preferenza, fuso),
+         generate_series(0, 298) n, lateral (select current_date + 2 + n as g) gg,
+         lateral (select g::timestamp - (g::timestamp at time zone z.fuso at time zone 'UTC') as prima,
+                         (g + 1)::timestamp - ((g + 1)::timestamp at time zone z.fuso at time zone 'UTC') as dopo) o
+    where prima <> dopo
+  ) x
+  order by tipo, preferenza, giorno
+) y;
+select fuso as fuso_legale, giorno as legale from cambi_ora where tipo = 'legale' \gset
+select fuso as fuso_solare, giorno as solare from cambi_ora where tipo = 'solare' \gset
+
 
 create function pg_temp.alle(ore text, giorni int default 0) returns timestamptz language sql as
   $$ select ((giorno + giorni)::timestamp + ore::time) at time zone 'Europe/Rome' from rif $$;
@@ -67,7 +83,8 @@ create function pg_temp.prenota(barbiere uuid, servizio uuid, inizio timestamptz
 $$;
 -- Gli orari liberi di un giorno come ore locali del salone, per confrontarli facilmente.
 create function pg_temp.ore(servizio uuid, barbiere uuid, giorno date) returns text language sql as $$
-  select coalesce(string_agg(to_char(inizio at time zone 'Europe/Rome', 'HH24:MI'), ' ' order by inizio), '')
+  select coalesce(string_agg(to_char(inizio at time zone (select fuso_orario from public.impostazioni_salone), 'HH24:MI'),
+                             ' ' order by inizio), '')
   from public.orari_liberi(servizio, barbiere, giorno, 1);
 $$;
 -- L'hint di un errore (throws_ok controlla codice e messaggio, non l'hint).
@@ -91,10 +108,11 @@ declare
   t timestamptz;
   mostrato boolean;
   accettato boolean;
+  fuso text := (select fuso_orario from public.impostazioni_salone);
 begin
   for b in select bs.barbiere_id from public.barbieri_servizi bs where bs.servizio_id = servizio loop
-    for t in select generate_series((dal::timestamp at time zone 'Europe/Rome'),
-                                    ((dal + giorni)::timestamp at time zone 'Europe/Rome') - interval '1 minute',
+    for t in select generate_series((dal::timestamp at time zone fuso),
+                                    ((dal + giorni)::timestamp at time zone fuso) - interval '1 minute',
                                     interval '5 minutes') loop
       mostrato := exists (select 1 from public.orari_liberi(servizio, null, dal, giorni) o
                           where o.barbiere_id = b and o.inizio = t);
@@ -147,16 +165,20 @@ select tests.come_amministratore();
 -- ---------------------------------------------------------------------------------------------
 -- Fasce strane, passo, mezzanotte.
 select tests.come(:'anna');
-select is(pg_temp.ore(:'taglio', :'gino', :'giorno'), '09:00 09:15 09:30 11:00 23:00 23:15',
-  'passo che non divide la fascia, fascia di un solo passo, fascia più corta del servizio, mezzanotte');
+select is(pg_temp.ore(:'taglio', :'gino', :'giorno'), '09:00 09:15 09:30 11:00 12:20 23:00 23:15 23:30',
+  'passo che non divide la fascia, fascia di un solo passo, fascia più corta del servizio, fasce attaccate, mezzanotte');
 select is(pg_temp.ore(:'barba', :'gino', :'giorno'),
-  '09:00 09:15 09:30 09:45 11:00 11:15 12:00 23:00 23:15 23:30',
-  'con la barba: l''ultimo orario prima di mezzanotte (23:45) non c''è, finirebbe il giorno dopo');
-select throws_ok(format('select pg_temp.prenota(%L, %L, %L)', :'gino', :'barba', pg_temp.alle('23:45')),
-  'P0001', 'Il barbiere non lavora in questo orario', 'e il trigger lo rifiuta');
+  '09:00 09:15 09:30 09:45 11:00 11:15 12:00 12:20 12:35 23:00 23:15 23:30 23:45',
+  'con la barba: anche l''ultimo quarto d''ora prima di mezzanotte (fine fascia 24:00)');
+select lives_ok(format('select pg_temp.prenota(%L, %L, %L)', :'gino', :'barba', pg_temp.alle('23:45')),
+  'e il trigger accetta le 23:45 (finisce a mezzanotte)');
+select throws_ok(format('select pg_temp.prenota(%L, %L, %L)', :'gino', :'taglio', pg_temp.alle('12:00')),
+  'P0001', 'Il barbiere non lavora in questo orario',
+  'un servizio non scavalca due fasce attaccate (12:00–12:20 e 12:20–12:50)');
 select throws_ok(format('select pg_temp.prenota(%L, %L, %L)', :'gino', :'taglio', pg_temp.alle('09:45')),
   'P0001', 'Il barbiere non lavora in questo orario', 'il taglio delle 9:45 sforerebbe la fascia delle 10:10');
 select tests.come_amministratore();
+delete from public.appuntamenti where cliente_id = :'anna';
 
 -- ---------------------------------------------------------------------------------------------
 -- Chiusure, appuntamenti degli altri, appuntamenti del cliente stesso.
@@ -279,6 +301,8 @@ update public.impostazioni_salone set minuti_preavviso = 0;
 select tests.come(:'eva');
 select ok((select min(inizio) from public.orari_liberi(:'barba', null, null, 2)) > now(),
   'preavviso 0: mai un orario già iniziato');
+select is_empty(format($$select * from pg_temp.equivalenza(%L, %L, 1)$$, :'barba', current_date),
+  'preavviso 0: oggi orari liberi e trigger coincidono, anche nei minuti appena passati e appena futuri');
 select tests.come_amministratore();
 update public.impostazioni_salone set minuti_preavviso = 2000;
 select tests.come(:'eva');
@@ -303,37 +327,44 @@ select ok((select max(inizio) from public.orari_liberi(:'barba', null, current_d
   'giorni prenotabili 60: orari fino all''ultimo istante prenotabile, non oltre');
 select is((select count(*)::int from public.orari_liberi(:'barba', null, current_date + 62, 14)), 0,
   'oltre i giorni prenotabili: nessun orario, nessun errore');
+select is_empty(format($$select * from pg_temp.equivalenza(%L, %L, 1)$$, :'barba', current_date + 60),
+  'nell''ultimo giorno prenotabile orari liberi e trigger coincidono, anche al confine');
 select tests.come_amministratore();
 
 -- ---------------------------------------------------------------------------------------------
 -- Ora legale (R-11): le ore locali che non esistono o esistono due volte non si generano e il
 -- trigger le rifiuta. Marco la domenica lavora anche dalle 1 alle 4.
-update public.impostazioni_salone set giorni_prenotabili = 365;
+update public.impostazioni_salone set giorni_prenotabili = 365, fuso_orario = :'fuso_legale';
 select tests.come(:'eva');
 select is(pg_temp.ore(:'barba', :'marco', :'legale') like '01:00 01:15 01:30 01:45 03:00 03:15 03:30 03:45 09:00%', true,
-  'passaggio all''ora legale: dalle 2 alle 3 non esiste, nessun orario');
-select is(pg_temp.ore(:'barba', :'marco', :'solare') like '01:00 01:15 01:30 01:45 03:00 03:15 03:30 03:45 09:00%', true,
-  'ritorno all''ora solare: dalle 2 alle 3 c''è due volte, nessun orario');
-select throws_ok(format('select pg_temp.prenota(%L, %L, %L)', :'marco', :'barba',
-                        (:'solare'::date::text || ' 02:30:00+02')::timestamptz),
-  'P0001', 'Orario non previsto', 'la prima delle due 2:30 è rifiutata');
-select throws_ok(format('select pg_temp.prenota(%L, %L, %L)', :'marco', :'barba',
-                        (:'solare'::date::text || ' 02:30:00+01')::timestamptz),
-  'P0001', 'Orario non previsto', 'anche la seconda');
+  format('passaggio all''ora legale (%s): dalle 2 alle 3 non esiste, nessun orario', :'fuso_legale'));
 select lives_ok(format('select pg_temp.prenota(%L, %L, %L)', :'marco', :'barba',
-                       (:'legale'::date::text || ' 01:45:00+01')::timestamptz),
+                       (:'legale'::date + time '01:45') at time zone :'fuso_legale'),
   'le 1:45 del giorno dell''ora legale si prenotano (finiscono alle 3:00)');
-select is((select upper(periodo) at time zone 'Europe/Rome' from public.appuntamenti
+select is((select upper(periodo) at time zone :'fuso_legale' from public.appuntamenti
            where cliente_id = :'eva' and stato = 'prenotato'),
-  (:'legale'::date::text || ' 03:00:00')::timestamp, 'e durano 15 minuti veri: finiscono alle 3:00 locali');
+  :'legale'::date + time '03:00', 'e durano 15 minuti veri: finiscono alle 3:00 locali');
 select tests.come_amministratore();
 delete from public.appuntamenti where cliente_id = :'eva';
 select tests.come(:'eva');
 select is_empty(format($$select * from pg_temp.equivalenza(%L, %L, 1)$$, :'barba', :'legale'),
   'equivalenza con il trigger nel giorno del passaggio all''ora legale');
+select tests.come_amministratore();
+update public.impostazioni_salone set fuso_orario = :'fuso_solare';
+select tests.come(:'eva');
+select is(pg_temp.ore(:'barba', :'marco', :'solare') like '01:00 01:15 01:30 01:45 03:00 03:15 03:30 03:45 09:00%', true,
+  format('ritorno all''ora solare (%s): dalle 2 alle 3 c''è due volte, nessun orario', :'fuso_solare'));
+-- Le 2:30 locali esistono due volte: la seconda è (2:30 come ora solare), la prima un'ora prima.
+select throws_ok(format('select pg_temp.prenota(%L, %L, %L)', :'marco', :'barba',
+                        ((:'solare'::date + time '02:30') at time zone :'fuso_solare') - interval '1 hour'),
+  'P0001', 'Orario non previsto', 'la prima delle due 2:30 è rifiutata');
+select throws_ok(format('select pg_temp.prenota(%L, %L, %L)', :'marco', :'barba',
+                        (:'solare'::date + time '02:30') at time zone :'fuso_solare'),
+  'P0001', 'Orario non previsto', 'anche la seconda');
 select is_empty(format($$select * from pg_temp.equivalenza(%L, %L, 1)$$, :'barba', :'solare'),
   'equivalenza con il trigger nel giorno del ritorno all''ora solare');
 select tests.come_amministratore();
+update public.impostazioni_salone set fuso_orario = 'Europe/Rome';
 
 -- ---------------------------------------------------------------------------------------------
 -- Equivalenza in giorni qualunque: con chiusure, appuntamenti degli altri e del cliente stesso
@@ -351,7 +382,8 @@ select tests.come_amministratore();
 -- Fuso del salone diverso da quello della sessione e del database.
 update public.impostazioni_salone set fuso_orario = 'Asia/Kolkata';
 set local timezone = 'Pacific/Honolulu';
-select (now() at time zone 'Asia/Kolkata')::date + 10 as tra_dieci \gset
+-- Un giovedì (giorno di riferimento + 3): mai sulla chiusura del salone del giorno dopo il riferimento.
+select :'giorno'::date + 3 as tra_dieci \gset
 select tests.come(:'bruno');
 select is((select min((inizio at time zone 'Asia/Kolkata')::time)
            from public.orari_liberi(:'barba', :'paolo', :'tra_dieci', 1)),

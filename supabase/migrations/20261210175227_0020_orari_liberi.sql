@@ -7,8 +7,9 @@
 -- trigger delle prenotazioni. Gli orari liberi si calcolano a insiemi
 -- (private.orari_liberi_periodo), perché una funzione chiamata per ogni orario candidato non sta
 -- nei tempi (con "Chiunque" sono migliaia di candidati): le due parti condividono gli aiuti per
--- l'ora legale e per i limiti, e la prova di robustezza controlla su migliaia di casi casuali che
--- un orario mostrato sia sempre accettato e uno non mostrato sempre rifiutato (equivalenza).
+-- l'ora legale e per i limiti, e i test pgTAP e la prova di robustezza (decine di casi casuali,
+-- decine di migliaia di orari provati) controllano che un orario mostrato sia sempre accettato e
+-- uno non mostrato sempre rifiutato (equivalenza).
 --
 -- Novità sulle regole:
 -- - preavviso minimo (T2-05): impostazioni_salone.minuti_preavviso, hint nuovo troppo_presto;
@@ -26,7 +27,19 @@ alter table public.impostazioni_salone
 comment on column public.impostazioni_salone.minuti_preavviso is
   'Quanti minuti prima dell''inizio si può ancora prenotare (T2-05, proposta 30). 0 = fino all''ultimo.';
 
+-- Un preavviso lungo quanto tutti i giorni prenotabili non lascerebbe mai un orario libero.
+alter table public.impostazioni_salone
+  add constraint preavviso_entro_giorni_prenotabili
+    check (minuti_preavviso < giorni_prenotabili * 1440);
+
 grant update (minuti_preavviso) on table public.impostazioni_salone to authenticated;
+
+-- Le fasce iniziano e finiscono al minuto esatto: con i secondi il controllo del passo
+-- arrotondava (09:00:00.4 → passo giusto alle 09:15) mentre gli orari liberi non mostravano niente.
+alter table public.orari_settimanali
+  add constraint fasce_al_minuto check (
+    extract(second from inizio) = 0 and extract(second from fine) = 0
+  );
 
 -- Vero se l'ora locale esiste ed esiste una volta sola nel fuso indicato. Falso per le ore saltate
 -- (passaggio all'ora legale) e per quelle ripetute (ritorno all'ora solare). Per le ore ripetute
@@ -113,14 +126,16 @@ begin
 
   -- La fascia oraria del barbiere che contiene tutto l'appuntamento (le fasce dello stesso
   -- barbiere non si sovrappongono, quindi al massimo una).
+  -- La fine si confronta come data e ora, così una fascia "fino alle 24:00" vale fino all'ultimo
+  -- minuto (un appuntamento che finisce alle 24:00 è dentro).
   select o.inizio into inizio_fascia
   from public.orari_settimanali o
   where o.barbiere_id = p_barbiere
     and o.giorno_settimana = extract(isodow from inizio_locale)
     and o.inizio <= inizio_locale::time
-    and o.fine >= fine_locale::time;
+    and fine_locale <= inizio_locale::date + o.fine;
 
-  if inizio_fascia is null or fine_locale::date <> inizio_locale::date then
+  if inizio_fascia is null then
     return 'fuori_orario';
   end if;
 
@@ -147,7 +162,8 @@ $$;
 
 -- Prepara e controlla un nuovo appuntamento (sostituisce la versione della 0010).
 -- Stessi codici e messaggi di prima, più troppo_presto; le regole sull'orario sono in
--- private.orario_prenotabile. Nuovo: un lock per barbiere contro gli stalli (vedi sotto).
+-- private.orario_prenotabile. Nuovo: i lock del cliente e del barbiere si prendono prima di
+-- scrivere, contro gli stalli (vedi sotto).
 create or replace function private.prepara_appuntamento()
 returns trigger
 language plpgsql
@@ -159,6 +175,7 @@ declare
   utente uuid := (select auth.uid());
   inizio timestamptz := lower(new.periodo);
   codice text;
+  salone boolean;
 begin
   select * into s from public.servizi where id = new.servizio_id;
 
@@ -180,33 +197,38 @@ begin
     new.periodo := tstzrange(inizio, inizio + make_interval(mins => s.durata_minuti), '[)');
   end if;
 
-  -- Una prenotazione alla volta per barbiere (trovato dalla prova di robustezza): due inserimenti
-  -- simultanei che si sovrappongono in parte controllano il vincolo di esclusione aspettandosi a
-  -- vicenda, e Postgres ne annullava uno con 40P01 (stallo) invece di 23P01. Con il lock il
-  -- secondo aspetta che il primo finisca e poi riceve 23P01 come deve. Vale anche per il salone.
-  -- Ordine dei lock sempre: barbiere, poi cliente (più sotto), mai il contrario.
-  perform pg_advisory_xact_lock(hashtextextended('barbiere:' || new.barbiere_id::text, 0));
-
   -- Il salone (proprietario, o chi agisce lato server senza passare dall'API come utente)
   -- inserisce liberamente: niente controlli di orario, così può gestire eccezioni.
   -- I vincoli sulle sovrapposizioni valgono comunque.
-  if coalesce((select auth.jwt() ->> 'role'), '') <> 'authenticated'
-     or (select private.e_proprietario()) then
-    -- Anche per il cliente a cui il salone dà l'appuntamento, contro le sue prenotazioni in corso.
-    if new.cliente_id is not null then
-      perform pg_advisory_xact_lock(hashtextextended(new.cliente_id::text, 0));
+  salone := coalesce((select auth.jwt() ->> 'role'), '') <> 'authenticated'
+            or (select private.e_proprietario());
+  if not salone then
+    if utente is null then
+      raise exception 'Accesso richiesto' using errcode = '42501';
     end if;
+    new.cliente_id := utente;
+  end if;
+
+  -- Lock prima di scrivere (trovato dalla prova di robustezza): due inserimenti simultanei che si
+  -- sovrappongono in parte controllavano il vincolo di esclusione aspettandosi a vicenda, e
+  -- Postgres ne annullava uno con 40P01 (stallo) invece di 23P01. Con i lock il secondo aspetta
+  -- che il primo finisca e poi riceve 23P01 come deve. Vale anche per il salone.
+  -- Regola per ogni funzione che scrive appuntamenti: prima le righe di profili da bloccare
+  -- (elimina_account, e dalla 0021 sposta e annulla), poi i lock del cliente, poi quelli dei
+  -- barbieri in ordine di id, e solo dopo si scrivono le righe. I lock sono rientranti.
+  if new.cliente_id is not null then
+    perform pg_advisory_xact_lock(hashtextextended(new.cliente_id::text, 0));
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('barbiere:' || new.barbiere_id::text, 0));
+
+  if salone then
     return new;
   end if;
 
   -- Da qui: prenotazione del cliente dall'app.
-  if utente is null then
-    raise exception 'Accesso richiesto' using errcode = '42501';
-  end if;
   if inizio is null then
     perform private.rifiuta('orario_non_valido', 'Manca l''orario');
   end if;
-  new.cliente_id := utente;
   new.nome_cliente := null;
   new.telefono_cliente := null;
   new.stato := 'prenotato';
@@ -228,8 +250,7 @@ begin
 
   -- Un solo appuntamento futuro per servizio (proposta dei requisiti): evita i doppioni.
   -- È una regola sul cliente, non sull'orario: orari_liberi non la applica (R-02).
-  -- Il lock serializza le prenotazioni dello stesso cliente.
-  perform pg_advisory_xact_lock(hashtextextended(new.cliente_id::text, 0));
+  -- Il lock del cliente, preso sopra, serializza le prenotazioni dello stesso cliente.
   if exists (
     select 1
     from public.appuntamenti a
@@ -311,35 +332,59 @@ as $$
   istanti as (
     select c.*, c.locale at time zone imp.fuso as t, srv.durata
     from candidati c, imp, srv
+  ),
+  -- Quello che occupa il periodo richiesto, letto una volta sola e unito per barbiere in un
+  -- multirange (appuntamenti, chiusure del barbiere, chiusure del salone, appuntamenti del
+  -- cliente): il controllo per ogni orario diventa un confronto in memoria e il piano non dipende
+  -- dalle stime dell'ottimizzatore. La finestra copre con margine tutti gli orari candidati.
+  finestra as (
+    select tstzrange((p_dal - 1)::timestamp at time zone imp.fuso,
+                     (p_al + 2)::timestamp at time zone imp.fuso, '[)') as r
+    from imp
+  ),
+  occupati as (
+    select a.barbiere_id, range_agg(a.periodo) as m
+    from public.appuntamenti a, finestra f
+    where a.barbiere_id in (select brb.id from brb)
+      and a.stato <> 'annullato'
+      and a.periodo && f.r
+      and a.id is distinct from p_ignora
+    group by a.barbiere_id
+  ),
+  chiusi as (
+    select c.barbiere_id, range_agg(c.periodo) as m
+    from public.chiusure c, finestra f
+    where (c.barbiere_id is null or c.barbiere_id in (select brb.id from brb))
+      and c.periodo && f.r
+    group by c.barbiere_id
+  ),
+  del_cliente as (
+    select range_agg(a.periodo) as m
+    from public.appuntamenti a, finestra f
+    where a.cliente_id = p_cliente
+      and a.stato <> 'annullato'
+      and a.periodo && f.r
+      and a.id is distinct from p_ignora
   )
   select x.barbiere_id, x.t
-  from istanti x, imp
+  from istanti x
+  cross join imp
+  cross join del_cliente dc
+  left join occupati ob on ob.barbiere_id = x.barbiere_id
+  left join chiusi cb on cb.barbiere_id = x.barbiere_id
+  left join chiusi cs on cs.barbiere_id is null
+  cross join lateral (select tstzrange(x.t, x.t + x.durata, '[)') as r) q
   where x.t > now()
     and x.t >= imp.primo
     and x.t <= imp.ultimo
     and x.t = date_trunc('minute', x.t)
-    and ((x.t + x.durata) at time zone imp.fuso)::date = x.giorno
-    and ((x.t + x.durata) at time zone imp.fuso)::time <= x.fine_fascia
+    and x.locale::date = x.giorno
+    and ((x.t + x.durata) at time zone imp.fuso) <= x.giorno + x.fine_fascia
     and (x.stabile or private.ora_locale_valida(x.locale, imp.fuso))
-    and not exists (
-      select 1 from public.chiusure c
-      where (c.barbiere_id is null or c.barbiere_id = x.barbiere_id)
-        and c.periodo && tstzrange(x.t, x.t + x.durata, '[)')
-    )
-    and not exists (
-      select 1 from public.appuntamenti a
-      where a.barbiere_id = x.barbiere_id
-        and a.stato <> 'annullato'
-        and a.periodo && tstzrange(x.t, x.t + x.durata, '[)')
-        and a.id is distinct from p_ignora
-    )
-    and not exists (
-      select 1 from public.appuntamenti a
-      where a.cliente_id = p_cliente
-        and a.stato <> 'annullato'
-        and a.periodo && tstzrange(x.t, x.t + x.durata, '[)')
-        and a.id is distinct from p_ignora
-    )
+    and not coalesce(ob.m && q.r, false)
+    and not coalesce(cb.m && q.r, false)
+    and not coalesce(cs.m && q.r, false)
+    and not coalesce(dc.m && q.r, false)
   order by x.t, x.ordine, x.barbiere_id;
 $$;
 
@@ -397,6 +442,7 @@ stable
 security definer
 set search_path = ''
 set jit = off
+set statement_timeout = '3s'
 as $$
 declare
   fuso text;
@@ -434,6 +480,7 @@ stable
 security definer
 set search_path = ''
 set jit = off
+set statement_timeout = '3s'
 as $$
 declare
   imp public.impostazioni_salone;
@@ -450,10 +497,18 @@ begin
   ultimo := (private.limite_prenotazioni(imp.fuso_orario, imp.giorni_prenotabili)
              at time zone imp.fuso_orario)::date;
 
+  -- Si cercano solo i barbieri che hanno almeno una fascia lunga quanto il servizio: per gli
+  -- altri nessun giorno può avere un posto, e la ricerca durerebbe tutti i giorni prenotabili.
   select count(*) into da_trovare
   from public.barbieri b
   join public.barbieri_servizi bs on bs.barbiere_id = b.id and bs.servizio_id = servizio
-  where b.attivo and (primi_posti_liberi.barbiere is null or b.id = primi_posti_liberi.barbiere);
+  join public.servizi s on s.id = bs.servizio_id
+  where b.attivo and (primi_posti_liberi.barbiere is null or b.id = primi_posti_liberi.barbiere)
+    and exists (
+      select 1 from public.orari_settimanali o
+      where o.barbiere_id = b.id
+        and o.fine - o.inizio >= make_interval(mins => s.durata_minuti)
+    );
 
   while giorno <= ultimo and cardinality(trovati) < da_trovare loop
     for r in
@@ -482,11 +537,12 @@ comment on function public.primi_posti_liberi(uuid, uuid, uuid) is
 
 -- Permessi: le funzioni private non le chiama nessuno da fuori; le pubbliche solo chi ha un
 -- account (T2-10: gli orari non si leggono in massa senza account).
-revoke all on function private.ora_locale_valida(timestamp, text) from public;
-revoke all on function private.limite_prenotazioni(text, integer) from public;
-revoke all on function private.orario_prenotabile(uuid, uuid, timestamptz) from public;
-revoke all on function private.orari_liberi_periodo(uuid, uuid, date, date, uuid, uuid, uuid[]) from public;
-revoke all on function private.controlla_richiesta_orari(uuid, uuid, uuid) from public;
+revoke all on function private.ora_locale_valida(timestamp, text) from public, anon, authenticated;
+revoke all on function private.limite_prenotazioni(text, integer) from public, anon, authenticated;
+revoke all on function private.orario_prenotabile(uuid, uuid, timestamptz) from public, anon, authenticated;
+revoke all on function private.orari_liberi_periodo(uuid, uuid, date, date, uuid, uuid, uuid[])
+  from public, anon, authenticated;
+revoke all on function private.controlla_richiesta_orari(uuid, uuid, uuid) from public, anon, authenticated;
 revoke all on function public.orari_liberi(uuid, uuid, date, integer, uuid) from public, anon;
 revoke all on function public.primi_posti_liberi(uuid, uuid, uuid) from public, anon;
 grant execute on function public.orari_liberi(uuid, uuid, date, integer, uuid) to authenticated;
