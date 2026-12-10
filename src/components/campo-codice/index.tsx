@@ -66,9 +66,8 @@ export function CampoCodice({
                         ? 'pericolo'
                         : corrente
                           ? 'oro'
-                          : cifre[indice]
-                            ? 'bordoForte'
-                            : 'bordo'
+                          : // Anche vuota la casella si vede: bordo-forte, 3:1 come ogni controllo.
+                            'bordoForte'
                     ],
                   backgroundColor: tema.colori.superficie,
                   alignItems: 'center',
@@ -115,8 +114,6 @@ export function CampoCodice({
               color: 'transparent',
               backgroundColor: 'transparent',
               opacity: opacitaCampoNascosto,
-              outlineColor: tema.colori.oro,
-              outlineOffset: 2,
             },
           ]}
         />

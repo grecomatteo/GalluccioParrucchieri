@@ -51,6 +51,13 @@ describe('PannelloDalBasso', () => {
     expect(pannello.props.accessibilityViewIsModal).toBe(true);
   });
 
+  it('prima di conoscere la sua altezza è invisibile, così non compare già al suo posto', async () => {
+    await render(<Pannello visibile />);
+    // Con altezza 0 lo spostamento sarebbe 0: senza opacità 0 si vedrebbe per qualche fotogramma
+    // prima di salire. La salita vera è provata nel browser (handoff/tappa-1/REVISIONE-design-system.md).
+    expect(screen.getByTestId('pannello')).toHaveStyle({ opacity: 0 });
+  });
+
   it('chiuso: non mostra niente', async () => {
     await render(<Pannello visibile={false} />);
     expect(screen.queryByText('Contenuto')).toBeNull();
