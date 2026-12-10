@@ -1,0 +1,70 @@
+// Configurazione di Expo. I colori di splash, sfondo e barre di sistema vengono da design/tokens.json:
+// anche la parte nativa ha una sola fonte. I font sono inclusi nell'app con il plugin expo-font
+// (gli stessi file e pesi di src/theme/font.ts; un test controlla che le due liste coincidano).
+import type { ExpoConfig } from 'expo/config';
+
+import token from './design/tokens.json';
+
+export const fileDeiFont = [
+  'node_modules/@expo-google-fonts/saira-semi-condensed/900Black/SairaSemiCondensed_900Black.ttf',
+  'node_modules/@expo-google-fonts/barlow/500Medium/Barlow_500Medium.ttf',
+  'node_modules/@expo-google-fonts/barlow/600SemiBold/Barlow_600SemiBold.ttf',
+  'node_modules/@expo-google-fonts/barlow/700Bold/Barlow_700Bold.ttf',
+  'node_modules/@expo-google-fonts/barlow/800ExtraBold/Barlow_800ExtraBold.ttf',
+];
+
+const sfondo = token.colore.sfondo.valore;
+const sfondoProfondo = token.colore['sfondo-profondo'].valore;
+
+const config: ExpoConfig = {
+  name: 'Galluccio Parrucchieri',
+  slug: 'galluccio-parrucchieri',
+  version: '1.0.0',
+  orientation: 'portrait',
+  icon: './assets/images/icon.png',
+  scheme: 'galluccioparrucchieri',
+  // Tema unico scuro: l'app ignora il tema chiaro del sistema.
+  userInterfaceStyle: 'dark',
+  // Fondo della finestra nativa (expo-system-ui): niente lampi bianchi tra le schermate.
+  backgroundColor: sfondo,
+  ios: {
+    icon: './assets/expo.icon',
+  },
+  android: {
+    adaptiveIcon: {
+      backgroundColor: '#E6F4FE', // provvisorio: l'icona dell'app arriva con la PR del logo (T1-04)
+      foregroundImage: './assets/images/android-icon-foreground.png',
+      backgroundImage: './assets/images/android-icon-background.png',
+      monochromeImage: './assets/images/android-icon-monochrome.png',
+    },
+    predictiveBackGestureEnabled: false,
+    allowBackup: false,
+  },
+  web: {
+    output: 'static',
+    favicon: './assets/images/favicon.png',
+    backgroundColor: sfondoProfondo,
+  },
+  plugins: [
+    'expo-router',
+    [
+      'expo-splash-screen',
+      {
+        // Solo il colore: da Android 12 il sistema mostra comunque un'icona al centro,
+        // quindi l'immagine è trasparente. Il logo animato arriva con l'apertura (PR 15).
+        backgroundColor: sfondoProfondo,
+        image: './assets/images/splash-trasparente.png',
+        imageWidth: 200,
+      },
+    ],
+    ['expo-status-bar', { style: 'light' }],
+    ['expo-font', { fonts: fileDeiFont }],
+    'expo-sqlite',
+  ],
+  experiments: {
+    typedRoutes: true,
+    reactCompiler: true,
+  },
+};
+
+export default config;
