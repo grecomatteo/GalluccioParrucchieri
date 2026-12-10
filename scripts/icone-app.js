@@ -3,14 +3,16 @@
  * Genera icona dell'app, icona adattiva Android e favicon dal logo (decisione T1-04:
  * logo completo su nero, dentro la zona sicura dell'icona adattiva).
  * Colori da design/tokens.json, disegno da design/logo/galluccio-oro-piatto.svg.
- * Uso, dalla radice della repo: npm run icone (serve Playwright con Chromium installato).
+ * Uso: npm run icone. Playwright non è tra le dipendenze (serve solo qui):
+ *   npm i --no-save playwright@1.63.0 && npx playwright install chromium
  */
 'use strict';
 
 const fs = require('node:fs');
 const path = require('node:path');
 
-const radice = process.cwd();
+// La radice della repo è la cartella sopra quella dello script, da qualunque cartella lo si lanci.
+const radice = path.resolve(path.dirname(process.argv[1]), '..');
 const token = JSON.parse(fs.readFileSync(path.join(radice, 'design/tokens.json'), 'utf8'));
 const svg = fs
   .readFileSync(path.join(radice, 'design/logo/galluccio-oro-piatto.svg'), 'utf8')
@@ -55,7 +57,9 @@ async function principale() {
   try {
     ({ chromium } = require('playwright'));
   } catch {
-    console.error('Serve Playwright con Chromium installato (npx playwright install chromium).');
+    console.error(
+      'Serve Playwright: npm i --no-save playwright@1.63.0 && npx playwright install chromium',
+    );
     process.exit(1);
   }
   const browser = await chromium.launch();

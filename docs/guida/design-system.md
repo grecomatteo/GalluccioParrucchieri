@@ -99,7 +99,7 @@ In sviluppo l'indirizzo `/catalogo` (sul sito `http://localhost:8081/catalogo`; 
 
 `src/components/logo/logo-dati.ts` non si scrive a mano: `npm run logo` lo rigenera da `design/logo/galluccio-oro-piatto.svg`. Per ognuno dei sei gruppi del disegno (`elementi-1` decorazione superiore, `elementi-2` le 21 lettere del nome, `elementi-3` i punti laterali, `elementi-4` la decorazione inferiore, `elementi-5` le tre forbici, `elementi-6` "L.G. Hair Style") tiene i tracciati e il riquadro di ognuno, da cui l'apertura animata calcola i perni delle rotazioni (React Native SVG non ha `transform-box`). Un test rilancia lo script in modalità controllo: se qualcuno cambia il file SVG senza rigenerare, la CI fallisce.
 
-L'icona dell'app, l'icona adattiva e monocroma di Android e la favicon si rigenerano con `npm run icone` (serve Playwright con Chromium, che disegna il logo dal file SVG con i colori dei token). Le regole sono in `DESIGN.md`, sezione "Logo".
+L'icona dell'app, l'icona adattiva e monocroma di Android e la favicon si rigenerano con `npm run icone`: Chromium, guidato da Playwright, disegna il logo dal file SVG con i colori dei token. Playwright non è tra le dipendenze del progetto; si installa al momento con `npm i --no-save playwright@1.63.0 && npx playwright install chromium`. Le regole sono in `DESIGN.md`, sezione "Logo".
 
 ### Aggiungere un'icona
 

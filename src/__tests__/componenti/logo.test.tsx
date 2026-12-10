@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { join } from 'node:path';
 
 import { render, screen } from '@testing-library/react-native';
 import { processColor } from 'react-native';
@@ -16,7 +17,13 @@ import { tema } from '@/theme';
 describe('dati del logo', () => {
   it('sono allineati al file SVG di design/logo/', () => {
     expect(() =>
-      execFileSync('node', ['scripts/logo-svg.js', '--controlla'], { stdio: 'pipe' }),
+      execFileSync(
+        'node',
+        [join(__dirname, '..', '..', '..', 'scripts', 'logo-svg.js'), '--controlla'],
+        {
+          stdio: 'pipe',
+        },
+      ),
     ).not.toThrow();
   });
 

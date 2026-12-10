@@ -66,7 +66,7 @@ export function Logo({ posto, variante = 'oro', decorativo = false, style, testI
       accessible={!decorativo}
       accessibilityRole={decorativo ? undefined : 'image'}
       accessibilityLabel={decorativo ? undefined : 'Galluccio Parrucchieri'}
-      aria-hidden={decorativo}
+      aria-hidden={decorativo || undefined}
       importantForAccessibility={decorativo ? 'no-hide-descendants' : 'yes'}
       accessibilityElementsHidden={decorativo}
     >

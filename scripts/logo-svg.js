@@ -3,14 +3,15 @@
  * Genera i dati del logo per l'app da design/logo/galluccio-oro-piatto.svg.
  * Per ogni gruppo (elementi-1…6) tiene i tracciati e il loro riquadro
  * (React Native SVG non ha transform-box: i perni si calcolano qui).
- * Uso, dalla radice della repo: npm run logo (scrive) · node scripts/logo-svg.js --controlla
+ * Uso: npm run logo (scrive) · node scripts/logo-svg.js --controlla
  */
 'use strict';
 
 const fs = require('node:fs');
 const path = require('node:path');
 
-const radice = process.cwd();
+// La radice della repo è la cartella sopra quella dello script, da qualunque cartella lo si lanci.
+const radice = path.resolve(path.dirname(process.argv[1]), '..');
 const sorgente = path.join(radice, 'design/logo/galluccio-oro-piatto.svg');
 const destinazione = path.join(radice, 'src/components/logo/logo-dati.ts');
 
