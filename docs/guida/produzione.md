@@ -42,7 +42,7 @@ Consumi misurati il 10/12/2026 con le nostre migrazioni: circa 0,5 GiB a riposo,
 - `mem_limit` e `cpus` su ogni servizio, e tutti dentro il budget comune (`cgroup_parent`);
 - immagini fissate a una versione, niente `latest`, niente `container_name` (i nomi sono `galluccio-<servizio>-1`, così due installazioni non si scontrano);
 - niente `privileged`, `network_mode: host` o socket di Docker; `no-new-privileges` ovunque; `cap_drop: ALL` dove l'immagine lo permette (tutti tranne Postgres, Envoy e Studio);
-- database e servizi interni solo sulla rete `interna` (`internal: true`, nessuna uscita); escono solo Auth (SMTP, Google, Apple) e cloudflared;
+- database e servizi interni solo sulla rete `interna` (`internal: true`, nessuna uscita); escono solo Auth (SMTP, Google, Apple), cloudflared e Studio quando è acceso;
 - le regole del tunnel lasciano passare solo `/auth/v1/`, `/rest/v1/`, `/storage/v1/`, `/realtime/v1/`.
 
 ## Ingresso: Cloudflare Tunnel
@@ -51,7 +51,7 @@ Sulla VPS non si apre nessuna porta: il container `cloudflared` apre un tunnel *
 
 **Il gateway non basta da solo.** Envoy, oltre all'API, instrada anche Studio (`/`), postgres-meta (`/pg/`, che esegue SQL qualsiasi) e `/mcp`, protetti solo da utente e password. Per questo le regole del tunnel (`infra/cloudflared/config.yml`) fanno passare solo i percorsi dell'API, e Studio e meta restano spenti. Le regole bloccano anche:
 
-- i percorsi con `..` o `%2e` (Envoy li normalizza: `/rest/v1/../../pg/` diventerebbe `/pg/`);
+- i percorsi che Envoy riscrive prima di instradare: `..`, `/./`, `//`, barre rovesciate e le forme codificate (`%2e`, `%2f`, `%5c`). Senza questa regola `/rest/v1/../../pg/` diventerebbe `/pg/` e `/auth/v1//admin/users` diventerebbe `/auth/v1/admin/users`;
 - `/auth/v1/admin` (gestione degli utenti con la chiave segreta: solo dall'interno);
 - `/realtime/v1/api` (gestione dei tenant di Realtime).
 
@@ -65,9 +65,9 @@ docker run --rm -v "$PWD/infra/cloudflared/config.yml:/c.yml:ro" cloudflare/clou
 ### Impostazioni sul pannello di Cloudflare (una volta per dominio)
 
 1. **Dominio** `.it` del salone (VPS-04): registrato presso un registrar italiano o europeo (Cloudflare Registrar non vende i `.it`), con i DNS spostati su Cloudflare e DNSSEC attivo.
-2. **Tunnel**: Zero Trust → Reti → Tunnel → crea un tunnel con configurazione **locale** (non dal pannello: le regole stanno nella repo). Il file delle credenziali va in `/etc/galluccio/secrets/cloudflared.json` (root, 600), l'UUID in `CLOUDFLARED_TUNNEL_ID`. DNS: `api` come CNAME verso `<UUID>.cfargotunnel.com`, nuvola arancione.
+2. **Tunnel**: Zero Trust → Reti → Tunnel → crea un tunnel con configurazione **locale** (non dal pannello: le regole stanno nella repo). Il file delle credenziali va in `/etc/galluccio/secrets/cloudflared.json`, di proprietà dell'utente del container (`sudo chown 65532:65532` e `chmod 400`): Compose lo monta con i permessi dell'host e cloudflared non gira come root, quindi con root 600 il tunnel non parte. L'UUID va in `CLOUDFLARED_TUNNEL_ID`. DNS: `api` come CNAME verso `<UUID>.cfargotunnel.com`, nuvola arancione.
 3. **Cache**: regola "Bypass cache" per `api.<dominio>` tranne `/storage/v1/object/public/*` e `/storage/v1/render/image/public/*`. Storage serve anche i file **privati** con `cache-control: max-age=3600` (il valore predefinito degli upload di supabase-js) e Cloudflare mette in cache per estensione (`.jpg`, `.mp4`): senza la regola una foto privata potrebbe finire nella cache. Le foto pubbliche della vetrina invece conviene tenerle in cache.
-4. **Limite dei login** (la regola di rate limit gratuita della zona): per IP sui percorsi `/auth/v1/token`, `/auth/v1/verify`, `/auth/v1/otp`, `/auth/v1/recover`, `/auth/v1/signup`. Proposta: 20 richieste al minuto per IP, blocco 1 minuto. Copre la parte "limiti sul proxy" della revisione R-01.
+4. **Limite dei login** (la regola di rate limit gratuita della zona): per IP sui percorsi `/auth/v1/token`, `/auth/v1/verify`, `/auth/v1/otp`, `/auth/v1/recover`, `/auth/v1/signup`. Sul piano gratuito periodo e blocco sono fissi a 10 secondi: proposta 5 richieste ogni 10 secondi per IP. Copre la parte "limiti sul proxy" della revisione R-01.
 5. **Limiti di Cloudflare da sapere**: al massimo 100 MB per richiesta (gli upload grandi usano TUS a pezzi da 6 MB) e circa 100 secondi per una risposta (errore 524).
 
 ### L'indirizzo vero del cliente
@@ -81,7 +81,7 @@ Ogni intervento sulla VPS lo approva Matteo, con backup e rollback scritti prima
 1. **Budget di risorse** (una volta): `sudo cp infra/systemd/galluccio.slice /etc/systemd/system/ && sudo systemctl daemon-reload`. Docker deve usare il driver cgroup di systemd (predefinito su Ubuntu 24.04). Rollback: togliere il file e `CGROUP_PARENT` vuoto.
 2. **Codice**: la repo in `/opt/apps/galluccio/`, su un tag di release (`git checkout <tag>`).
 3. **Segreti**: `sudo sh infra/scripts/genera-segreti.sh` crea `/etc/galluccio/secrets/supabase.env` (cartella root 700, file 600) con chiavi nuove; poi si completano a mano indirizzi, `CLOUDFLARED_TUNNEL_ID` e SMTP. Una copia va nel gestore di password di Matteo, e la cartella entra nel backup cifrato della macchina.
-4. **Credenziali del tunnel** in `/etc/galluccio/secrets/cloudflared.json`.
+4. **Credenziali del tunnel** in `/etc/galluccio/secrets/cloudflared.json` (`chown 65532:65532`, `chmod 400`, vedi sopra).
 5. **Avvio**: `sudo sh infra/scripts/compose.sh up -d`, poi `sudo sh infra/scripts/compose.sh ps` finché tutti sono `healthy`. Le immagini sono tutte disponibili per arm64.
 6. **Migrazioni**: `sudo sh infra/scripts/migrazioni.sh --prova` (elenca), poi senza `--prova`. Mai `supabase/seed.sql`.
 7. **Primo proprietario**: dopo che si è registrato dall'app, la riga in `ruoli_utente` (SQL in [backend](backend.md)), da Studio o con `compose.sh exec db psql`.
@@ -126,8 +126,8 @@ Studio self-hosted non ha ruoli: chi lo apre è amministratore del database. Per
 
 **Il dump automatico della VPS da solo non basta.** Su mgvps uno script fa `pg_dumpall` di ogni Postgres prima del backup cifrato. Provato il 10/12/2026: il dump si crea, ma ripristinato su un Supabase nuovo dà 77 errori e **0 utenti recuperati**, perché lo schema di Auth di un'installazione nuova non coincide con quello salvato. Lo teniamo come rete in più, ma il backup che conta è il nostro:
 
-- `sudo sh infra/scripts/backup.sh` scrive in `/srv/backups/galluccio/<data>/`: `dati.sql.gz` (solo dati di `auth`, `storage`, `public`), `schema.sql.gz` (per riferimento) e `storage.tar.gz` (foto e video, che nel database non ci sono). Tiene 14 giorni di copie locali; da lì le porta fuori il backup cifrato della macchina. Va lanciato prima del backup della macchina (ogni 6 ore su mgvps) e prima di ogni aggiornamento.
-- **Ripristino**, su un backend **nuovo** (volumi vuoti): `compose.sh up -d`, `migrazioni.sh`, poi `ripristina.sh /srv/backups/galluccio/<data>`. Lo script si rifiuta se trova già degli utenti. Provato il 10/12/2026: utenti, profili, foto e login tornano come prima.
+- `sudo sh infra/scripts/backup.sh` scrive in `/srv/backups/galluccio/<data>/`: `dati.sql.gz` (solo dati di `auth`, `storage`, `public` e `private`, dove sta il collegamento tra barbieri e account), `schema.sql.gz` (per riferimento) e `storage.tar.gz` (foto e video, che nel database non ci sono). Lo script si ferma con un errore se un dump è incompleto o se una migrazione ha messo tabelle in uno schema nuovo non coperto (si aggiunge in `backup.sh` e `ripristina.sh`). Tiene 14 giorni di copie locali, cancellando solo le proprie cartelle e solo dopo un backup riuscito; da lì le porta fuori il backup cifrato della macchina. Va lanciato prima del backup della macchina (ogni 6 ore su mgvps) e prima di ogni aggiornamento.
+- **Ripristino**, su un backend **nuovo** (volumi vuoti): `compose.sh up -d`, `migrazioni.sh`, poi `ripristina.sh /srv/backups/galluccio/<data>`. Lo script si rifiuta se trova già degli utenti o se il backup è rovinato o incompleto. Provato il 10/12/2026: utenti, profili, collegamenti dei barbieri, foto e login tornano come prima.
 - Il ripristino si prova davvero a ogni tappa, su una cartella temporanea o una macchina di prova.
 - Dove vanno le copie fuori dalla VPS: VPS-03 (proposta: storage S3 in UE con contratto GDPR).
 - I dump di Postgres 17.6 contengono righe `\restrict`: si ripristinano solo con un `psql` almeno 17.6 (quello dentro il container va bene).

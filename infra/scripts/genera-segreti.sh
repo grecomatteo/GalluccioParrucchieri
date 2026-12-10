@@ -19,8 +19,8 @@ cp "$INFRA/.env.example" "$TMP/.env"
 for var in POSTGRES_PASSWORD JWT_SECRET ANON_KEY SERVICE_ROLE_KEY DASHBOARD_PASSWORD JWT_KEYS JWT_JWKS SUPABASE_PUBLISHABLE_KEY SUPABASE_SECRET_KEY; do
   grep -q "^${var}=..*" "$TMP/.env" || { echo "Generazione non riuscita: manca $var" >&2; exit 1; }
 done
-mkdir -p "$(dirname "$DEST")"
-chmod 700 "$(dirname "$DEST")"
+# Una cartella nuova nasce 700; una che esiste già non si tocca (potrebbe essere di sistema).
+[ -d "$(dirname "$DEST")" ] || mkdir -m 700 -p "$(dirname "$DEST")"
 cp "$TMP/.env" "$DEST"
 chmod 600 "$DEST"
 echo "Segreti scritti in $DEST. Completa indirizzi, tunnel e SMTP, poi salvane una copia nel gestore di password."

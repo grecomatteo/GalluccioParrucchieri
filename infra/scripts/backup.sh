@@ -1,6 +1,6 @@
 #!/bin/sh
-# Copia dei dati del backend: dati di auth, storage e public (formato che si ripristina,
-# vedi ripristina.sh), schema per riferimento e file di Storage (foto e video).
+# Copia dei dati del backend: dati di auth, storage, public e private (formato che si
+# ripristina, vedi ripristina.sh), schema per riferimento e file di Storage (foto e video).
 # Il dump automatico della VPS (pg_dumpall) da solo NON basta: su un Supabase nuovo non
 # si ripristina (prova del 10/12/2026 in docs/guida/produzione.md).
 # Uso: sudo sh infra/scripts/backup.sh [cartella]   (predefinita /srv/backups/galluccio)
@@ -9,16 +9,35 @@ INFRA="$(cd "$(dirname "$0")/.." && pwd)"
 COMPOSE="sh $INFRA/scripts/compose.sh"
 BASE="${1:-/srv/backups/galluccio}"
 DEST="$BASE/$(date -u +%Y%m%dT%H%M%SZ)"
+# Schemi con dati nostri. Se una migrazione crea tabelle in uno schema nuovo, il backup si
+# ferma finché lo schema non viene aggiunto qui (e in ripristina.sh).
+NOSTRI="auth storage public private"
+INTERNI="extensions graphql graphql_public realtime _realtime supabase_functions vault pgsodium pgsodium_masks net cron supabase_migrations pgbouncer information_schema pg_catalog pg_toast"
+fallisci() { echo "Backup NON riuscito: $1" >&2; exit 1; }
+sql_lista() { printf "'%s'," $1 | sed 's/,$//'; }
+
+scoperti="$($COMPOSE exec -T db psql -U supabase_admin -h localhost -d postgres -At -c \
+  "select string_agg(distinct schemaname, ' ') from pg_tables
+   where schemaname not in ($(sql_lista "$NOSTRI $INTERNI"))")"
+[ -z "$scoperti" ] || fallisci "schemi con tabelle non coperti dal backup: $scoperti"
+
 umask 077
 mkdir -p "$DEST"
-$COMPOSE exec -T db pg_dump -U supabase_admin -h localhost -d postgres --data-only \
-  --schema=auth --schema=storage --schema=public \
-  --exclude-table=auth.schema_migrations --exclude-table=storage.migrations \
-  | gzip > "$DEST/dati.sql.gz"
-$COMPOSE exec -T db pg_dump -U supabase_admin -h localhost -d postgres --schema-only \
-  | gzip > "$DEST/schema.sql.gz"
+schemi=""
+for s in $NOSTRI; do schemi="$schemi --schema=$s"; done
+# Niente pipe: con /bin/sh l'esito di "a | b" è quello di b, e un dump interrotto
+# sembrerebbe riuscito. I file si comprimono solo dopo il controllo.
+# shellcheck disable=SC2086
+$COMPOSE exec -T db pg_dump -U supabase_admin -h localhost -d postgres --data-only $schemi \
+  --exclude-table=auth.schema_migrations --exclude-table=storage.migrations > "$DEST/dati.sql"
+$COMPOSE exec -T db pg_dump -U supabase_admin -h localhost -d postgres --schema-only > "$DEST/schema.sql"
+for f in dati schema; do
+  tail -n 5 "$DEST/$f.sql" | grep -q 'PostgreSQL database dump complete' || fallisci "$f.sql incompleto"
+  gzip "$DEST/$f.sql"
+done
 $COMPOSE exec -T storage tar -C /var/lib/storage -czf - . > "$DEST/storage.tar.gz"
-gzip -t "$DEST/dati.sql.gz" "$DEST/schema.sql.gz" "$DEST/storage.tar.gz"
-# Le copie locali servono solo a passare dal backup cifrato della macchina: ne teniamo 14 giorni.
-find "$BASE" -mindepth 1 -maxdepth 1 -type d -mtime +14 -exec rm -rf {} +
+gzip -t "$DEST/storage.tar.gz"
+# Le copie locali servono solo a passare dal backup cifrato della macchina: ne teniamo 14
+# giorni. Si cancellano solo cartelle create da questo script, e solo dopo un backup riuscito.
+find "$BASE" -mindepth 1 -maxdepth 1 -type d -name '[0-9]*T[0-9]*Z' -mtime +14 -exec rm -rf {} +
 echo "Backup in $DEST"

@@ -53,6 +53,24 @@ describe('compose di produzione', () => {
     }
   });
 
+  test('cap_drop ALL su tutti tranne Postgres, gateway e Studio', () => {
+    const senza = servizi.filter(([, s]) => !(s.cap_drop ?? []).includes('ALL'));
+    expect(senza.map(([nome]) => nome).sort()).toEqual(['api-gw', 'db', 'studio']);
+  });
+
+  test('escono verso internet solo Auth, cloudflared e Studio (a richiesta)', () => {
+    const esterne = Object.entries(compose.networks)
+      .filter(([, rete]) => !rete?.internal)
+      .map(([nome]) => nome);
+    const escono = servizi
+      .filter(([, s]) => {
+        const reti = Array.isArray(s.networks) ? s.networks : Object.keys(s.networks);
+        return reti.some((r) => esterne.includes(r));
+      })
+      .map(([nome]) => nome);
+    expect(escono.sort()).toEqual(['auth', 'cloudflared', 'studio']);
+  });
+
   test('Auth usa l indirizzo vero del cliente per i limiti', () => {
     expect(compose.services.auth.environment.GOTRUE_RATE_LIMIT_HEADER).toBe('CF-Connecting-IP');
   });
@@ -89,6 +107,12 @@ describe('regole del tunnel', () => {
     '/rest/v1/../../pg/query',
     '/rest/v1/%2e%2e/pg/query',
     '/rest/v1/%2E%2E/pg/query',
+    '/auth/v1//admin/users',
+    '/auth/v1/./admin/users',
+    '/auth/v1/%2fadmin/users',
+    '/realtime/v1//api/tenants',
+    '/rest/v1/\\..\\pg',
+    '/rest/v1/.',
   ])('bloccato: %s', (percorso) => {
     expect(servizio(percorso)).not.toBe(api);
   });
