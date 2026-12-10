@@ -46,6 +46,7 @@ describe('regole del design system', () => {
     ['const a = { delay: 100 };', 'Durata scritta a mano'],
     ['const a = { opacity: 0.4 };', 'Opacità scritta a mano'],
     ['const a = { opacity: .85 };', 'Opacità scritta a mano'],
+    ['const a = { opacity: premuto ? 0.6 : 1 };', 'Opacità scritta a mano'],
     [
       'const a = <View accessibilityState={{ checked: true }} />;',
       'accessibilityState non arriva al sito',

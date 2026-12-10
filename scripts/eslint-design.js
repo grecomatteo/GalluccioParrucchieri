@@ -47,7 +47,7 @@ const regoleDesign = {
     },
     {
       // 0 e 1 (nascosto, visibile) restano ammessi; le vie di mezzo sono gli stati di tema.opacita.
-      selector: `Property[key.name='opacity'] > Literal[raw=/^0?\\.[0-9]+$/]`,
+      selector: `Property[key.name='opacity'] Literal[raw=/^0?\\.[0-9]+$/]`,
       message: messaggio('Opacità scritta a mano'),
     },
     {

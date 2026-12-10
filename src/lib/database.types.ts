@@ -180,6 +180,7 @@ export type Database = {
           instagram: string | null;
           latitudine: number | null;
           longitudine: number | null;
+          minuti_preavviso: number;
           ore_limite_modifica: number | null;
           passo_minuti: number;
           telefono: string | null;
@@ -196,6 +197,7 @@ export type Database = {
           instagram?: string | null;
           latitudine?: number | null;
           longitudine?: number | null;
+          minuti_preavviso?: number;
           ore_limite_modifica?: number | null;
           passo_minuti?: number;
           telefono?: string | null;
@@ -211,6 +213,7 @@ export type Database = {
           instagram?: string | null;
           latitudine?: number | null;
           longitudine?: number | null;
+          minuti_preavviso?: number;
           ore_limite_modifica?: number | null;
           passo_minuti?: number;
           telefono?: string | null;
@@ -349,6 +352,26 @@ export type Database = {
       annulla_appuntamento: { Args: { appuntamento_id: string }; Returns: undefined };
       elimina_account: { Args: Record<PropertyKey, never>; Returns: undefined };
       esporta_miei_dati: { Args: Record<PropertyKey, never>; Returns: Json };
+      orari_liberi: {
+        Args: {
+          barbiere?: string;
+          dal?: string;
+          giorni?: number;
+          ignora?: string;
+          servizio: string;
+        };
+        Returns: {
+          barbiere_id: string;
+          inizio: string;
+        }[];
+      };
+      primi_posti_liberi: {
+        Args: { barbiere?: string; ignora?: string; servizio: string };
+        Returns: {
+          barbiere_id: string;
+          inizio: string;
+        }[];
+      };
     };
     Enums: {
       ruolo_staff: 'proprietario' | 'barbiere';

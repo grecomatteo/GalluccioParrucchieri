@@ -5,13 +5,14 @@
 begin;
 \ir ../aiuti.psql
 
-select plan(26);
+select plan(31);
 
 select tables_are('public', array[
   'appuntamenti', 'barbieri', 'barbieri_servizi', 'chiusure', 'impostazioni_salone',
   'orari_settimanali', 'profili', 'ruoli_utente', 'servizi'
 ], 'le tabelle esposte dall''API sono solo queste');
-select functions_are('public', array['annulla_appuntamento', 'elimina_account', 'esporta_miei_dati'],
+select functions_are('public', array['annulla_appuntamento', 'elimina_account', 'esporta_miei_dati',
+  'orari_liberi', 'primi_posti_liberi'],
   'le funzioni esposte dall''API sono solo queste');
 
 -- Visitatore: legge solo i dati pubblici del salone.
@@ -27,6 +28,9 @@ select table_privs_are('public', 'ruoli_utente', 'anon', array[]::text[]);
 select function_privs_are('public', 'annulla_appuntamento', array['uuid'], 'anon', array[]::text[]);
 select function_privs_are('public', 'elimina_account', array[]::text[], 'anon', array[]::text[]);
 select function_privs_are('public', 'esporta_miei_dati', array[]::text[], 'anon', array[]::text[]);
+-- Orari liberi solo con un account (T2-10).
+select function_privs_are('public', 'orari_liberi', array['uuid', 'uuid', 'date', 'integer', 'uuid'], 'anon', array[]::text[]);
+select function_privs_are('public', 'primi_posti_liberi', array['uuid', 'uuid', 'uuid'], 'anon', array[]::text[]);
 
 -- Utente collegato: i grant di tabella (le policy decidono le righe, i grant di colonna i campi).
 select table_privs_are('public', 'impostazioni_salone', 'authenticated', array['SELECT']);
@@ -39,6 +43,23 @@ select table_privs_are('public', 'appuntamenti', 'authenticated', array['SELECT'
 select table_privs_are('public', 'profili', 'authenticated', array['SELECT']);
 select table_privs_are('public', 'ruoli_utente', 'authenticated', array['SELECT']);
 select function_privs_are('public', 'esporta_miei_dati', array[]::text[], 'authenticated', array['EXECUTE']);
+select function_privs_are('public', 'orari_liberi', array['uuid', 'uuid', 'date', 'integer', 'uuid'], 'authenticated', array['EXECUTE']);
+select function_privs_are('public', 'primi_posti_liberi', array['uuid', 'uuid', 'uuid'], 'authenticated', array['EXECUTE']);
+-- Le funzioni interne degli orari liberi (migrazione 0020) non si chiamano da fuori: solo
+-- tramite orari_liberi, primi_posti_liberi e il trigger, che girano come proprietario.
+select is_empty($$
+  select r.rolname || ' ' || p.proname
+  from pg_proc p
+  join pg_namespace n on n.oid = p.pronamespace
+  cross join (values ('anon'), ('authenticated'), ('public')) r (rolname)
+  where n.nspname = 'private'
+    and p.proname in ('ora_locale_valida', 'limite_prenotazioni', 'orario_prenotabile',
+                      'orari_liberi_periodo', 'controlla_richiesta_orari')
+    and (case when r.rolname = 'public'
+              then exists (select 1 from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+                           where a.grantee = 0 and a.privilege_type = 'EXECUTE')
+              else has_function_privilege(r.rolname, p.oid, 'EXECUTE') end)$$,
+  'le funzioni interne degli orari liberi non sono eseguibili da anon, authenticated o public');
 
 -- Colonne che l'utente collegato può aggiornare dove l'update è concesso colonna per colonna
 -- (le policy restringono poi al proprietario o al titolare della riga).
@@ -47,8 +68,8 @@ select results_eq($$
   from information_schema.column_privileges
   where table_schema = 'public' and table_name = 'impostazioni_salone'
     and grantee = 'authenticated' and privilege_type = 'UPDATE'$$,
-  $$values ('citta, fuso_orario, giorni_prenotabili, indirizzo, instagram, latitudine, longitudine, ore_limite_modifica, passo_minuti, telefono, whatsapp' collate "C")$$,
-  'impostazioni_salone: colonne aggiornabili (regole e contatti)');
+  $$values ('citta, fuso_orario, giorni_prenotabili, indirizzo, instagram, latitudine, longitudine, minuti_preavviso, ore_limite_modifica, passo_minuti, telefono, whatsapp' collate "C")$$,
+  'impostazioni_salone: colonne aggiornabili (regole, preavviso e contatti)');
 select results_eq($$
   select count(*)::int from information_schema.column_privileges
   where table_schema = 'public' and table_name = 'impostazioni_salone'
