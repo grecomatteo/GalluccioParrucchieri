@@ -29,7 +29,8 @@ const regoleDesign = {
       message: messaggio('Colore scritto a mano'),
     },
     {
-      selector: 'Property[key.name=/^(fontFamily|fontSize|lineHeight|fontWeight|letterSpacing)$/]',
+      selector:
+        'ObjectExpression > Property[key.name=/^(fontFamily|fontSize|lineHeight|fontWeight|letterSpacing)$/]',
       message: messaggio('Font, misura o interlinea del testo scritti a mano (usa propsTesto)'),
     },
     {
