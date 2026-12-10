@@ -1,5 +1,5 @@
 // Regole di lint del design system: fuori da src/theme/ niente valori visivi scritti a mano.
-// Colori, font, misure del testo, spazi, raggi e durate arrivano dal tema (`import { tema } from '@/theme'`).
+// Colori, font, misure del testo, spazi, raggi, durate e opacità arrivano dal tema (`import { tema } from '@/theme'`).
 // Un'eccezione vera si scrive riga per riga, con il motivo dopo "--":
 //   // eslint-disable-next-line no-restricted-syntax -- l'SVG del marchio Google ha i suoi quattro colori
 // Il test scripts/__tests__/eslint-design.test.js prova ogni regola su file di esempio.
@@ -44,6 +44,11 @@ const regoleDesign = {
     {
       selector: `Property[key.name=/${DURATE}/] > Literal[raw=/^[0-9.]+$/][raw!='0']`,
       message: messaggio('Durata scritta a mano'),
+    },
+    {
+      // 0 e 1 (nascosto, visibile) restano ammessi; le vie di mezzo sono gli stati di tema.opacita.
+      selector: `Property[key.name='opacity'] > Literal[raw=/^0?\\.[0-9]+$/]`,
+      message: messaggio('Opacità scritta a mano'),
     },
     {
       // react-native-web non traduce accessibilityState: sul sito lo stato andrebbe perso.

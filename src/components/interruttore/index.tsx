@@ -51,7 +51,7 @@ export function Interruttore({
           minHeight: tema.misura.areaToccabileMinima,
           paddingVertical: tema.spazio.xs,
         },
-        disattivato && { opacity: opacitaDisattivato },
+        disattivato && { opacity: tema.opacita.disattivato },
         style,
       ]}
     >
@@ -78,8 +78,6 @@ export function Interruttore({
     </Pressable>
   );
 }
-
-const opacitaDisattivato = 0.4;
 
 /** Sul sito il pallino acceso ha un suo colore (di base verde acqua): lo si tiene chiaro come altrove. */
 const propsSoloSito = { activeThumbColor: tema.colori.testo } as object;
