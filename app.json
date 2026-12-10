@@ -8,7 +8,8 @@
     "scheme": "galluccioparrucchieri",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/expo.icon",
+      "bundleIdentifier": "it.galluccioparrucchieri.provafluidita"
     },
     "android": {
       "adaptiveIcon": {
@@ -18,7 +19,8 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "allowBackup": false
+      "allowBackup": false,
+      "package": "it.galluccioparrucchieri.provafluidita"
     },
     "web": {
       "output": "static",

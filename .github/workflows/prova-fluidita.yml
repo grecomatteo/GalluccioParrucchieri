@@ -1,0 +1,78 @@
+# Branch di prova (non si unisce): build Android di rilascio della prova di fluidità
+# dell'apertura e misura su un emulatore. L'APK resta in una pre-release per il telefono vero.
+name: Prova di fluidità
+
+on:
+  push:
+    branches: [chore/prova-fluidita-apertura]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    name: Build e misura Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci
+      - name: Java 17
+        run: echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+      - name: Prebuild Android
+        run: npx expo prebuild -p android --no-install
+      - name: Build di rilascio
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64,arm64-v8a
+      - name: Copia APK
+        run: cp android/app/build/outputs/apk/release/app-release.apk prova-fluidita.apk && ls -la prova-fluidita.apk
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Emulatore e misura
+        run: |
+          set -x
+          SDK="$ANDROID_HOME/cmdline-tools/latest/bin"
+          yes | "$SDK/sdkmanager" --install "emulator" "platform-tools" "system-images;android-34;google_apis;x86_64" > /dev/null
+          echo no | "$SDK/avdmanager" create avd -n prova -k "system-images;android-34;google_apis;x86_64" -d pixel_6
+          "$ANDROID_HOME/emulator/emulator" -avd prova -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -cores 2 -memory 3072 > emulatore.log 2>&1 &
+          ADB="$ANDROID_HOME/platform-tools/adb"
+          "$ADB" wait-for-device
+          until [ "$("$ADB" shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; do sleep 3; done
+          sleep 20
+          mkdir -p risultati
+          for giro in 1 2; do
+            "$ADB" install -r prova-fluidita.apk
+            "$ADB" logcat -c
+            "$ADB" shell dumpsys gfxinfo it.galluccioparrucchieri.provafluidita reset > /dev/null || true
+            "$ADB" shell am start -W -n it.galluccioparrucchieri.provafluidita/.MainActivity
+            for i in $(seq 1 60); do
+              "$ADB" logcat -d -s ReactNativeJS:V | grep -q MISURA_APERTURA_FINE && break
+              sleep 2
+            done
+            "$ADB" logcat -d -s ReactNativeJS:V | grep MISURA_APERTURA | tee "risultati/misure-$giro.txt"
+            "$ADB" shell dumpsys gfxinfo it.galluccioparrucchieri.provafluidita > "risultati/gfxinfo-$giro.txt"
+            grep -E "Total frames|Janky|percentile|Number" "risultati/gfxinfo-$giro.txt" || true
+            "$ADB" exec-out screencap -p > "risultati/schermo-$giro.png"
+            "$ADB" shell am force-stop it.galluccioparrucchieri.provafluidita
+            sleep 5
+          done
+      - name: Pre-release con APK e risultati
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="prova-fluidita-${GITHUB_RUN_NUMBER}"
+          tar czf risultati.tgz risultati emulatore.log || true
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "Prova di fluidità dell'apertura ${GITHUB_RUN_NUMBER}" \
+            --notes "Branch di prova, non per gli utenti. APK di rilascio (firma di sviluppo) da installare su un Android per la misura sul telefono vero." \
+            prova-fluidita.apk risultati.tgz risultati/*.png || true

@@ -1,18 +1,13 @@
-// Pagina iniziale provvisoria: porta all'accesso o al profilo finché non arriva la home vera.
-import { router } from 'expo-router';
+// Branch di prova: l'app apre direttamente la prova di fluidità dell'apertura.
+import { Stack } from 'expo-router';
 
-import { Pulsante, Schermata } from '@/components/segnaposto';
-import { useSessione } from '@/lib/sessione';
+import { ProvaApertura } from '@/components/apertura/prova-apertura';
 
 export default function Index() {
-  const { sessione } = useSessione();
-
   return (
-    <Schermata titolo="Galluccio Parrucchieri">
-      <Pulsante
-        testo={sessione ? 'Profilo' : 'Accedi'}
-        onPress={() => router.push(sessione ? '/profilo' : '/accesso')}
-      />
-    </Schermata>
+    <>
+      <Stack.Screen options={{ headerShown: false }} />
+      <ProvaApertura />
+    </>
   );
 }
