@@ -12,7 +12,8 @@
     "port": 54321,
     // Schemas to expose in your API. Tables, views and stored procedures in this schema will get API
     // endpoints. `public` and `graphql_public` schemas are included by default.
-    "schemas": ["public", "graphql_public"],
+    // Galluccio: solo `public`; pg_graphql non è installato e GraphQL non si usa (revisione, I-07).
+    "schemas": ["public"],
     // Extra schemas to add to the search_path of every request.
     "extra_search_path": ["public", "extensions"],
     // The maximum number of rows returned from a view, table, or stored procedure. Limits payload size
@@ -271,11 +272,13 @@
       // they signed in with a one-time password, magic link, or recovery link.
       // "require_current_password": true,
       // Controls the minimum amount of time that must pass before sending another signup confirmation or password reset email.
-      "max_frequency": "1s",
+      // Galluccio: un codice al massimo ogni 60 secondi per indirizzo (revisione, R-01).
+      "max_frequency": "60s",
       // Number of characters used in the email OTP.
       "otp_length": 6,
       // Number of seconds before the email OTP expires (defaults to 1 hour).
-      "otp_expiry": 1800,
+      // Galluccio: 10 minuti, per ridurre la finestra in cui si può tentare di indovinarlo (R-01).
+      "otp_expiry": 600,
 
       // Use a production-ready SMTP server
       // "smtp": {
@@ -297,6 +300,29 @@
         "recovery": {
           "subject": "Codice per scegliere una nuova password",
           "content_path": "./supabase/templates/recupero-password.html",
+        },
+        "email_change": {
+          "subject": "Codice per cambiare email",
+          "content_path": "./supabase/templates/cambio-email.html",
+        },
+        "reauthentication": {
+          "subject": "Codice per confermare che sei tu",
+          "content_path": "./supabase/templates/riautenticazione.html",
+        },
+      },
+
+      // Galluccio: avvisi di sicurezza, così il cliente si accorge se qualcun altro cambia password
+      // o email del suo account.
+      "notification": {
+        "password_changed": {
+          "enabled": true,
+          "subject": "La tua password è stata cambiata",
+          "content_path": "./supabase/templates/avviso-password-cambiata.html",
+        },
+        "email_changed": {
+          "enabled": true,
+          "subject": "L'email del tuo account è stata cambiata",
+          "content_path": "./supabase/templates/avviso-email-cambiata.html",
         },
       },
 
