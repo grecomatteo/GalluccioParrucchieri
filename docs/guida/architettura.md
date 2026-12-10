@@ -34,6 +34,7 @@ Postgres + Auth + Storage + funzioni server  (rete privata, mai esposti)
 | `src/theme/`      | tema del design system, letto da `design/tokens.json` ([design system](design-system.md#il-tema-nel-codice))                                                                                                                                                                                         |
 | `src/__tests__/`  | test dell'app; gli aiuti condivisi dai test (per esempio il client Supabase finto) stanno in `src/aiuti-test/`, perché Jest prende ogni file di `src/__tests__/` per un test                                                                                                                         |
 | `assets/`         | immagini incluse nell'app (icone, splash) e, in `assets/marchi/`, i marchi ufficiali di terzi con fonti e regole                                                                                                                                                                                     |
+| `public/`         | file che il sito pubblica così come sono (oggi l'anteprima per i social della pagina pubblica, [Home](home.md#pagina-pubblica-sul-sito-sw-02))                                                                                                                                                       |
 | `design/`         | prototipi e branding                                                                                                                                                                                                                                                                                 |
 | `supabase/`       | backend: configurazione locale, migrazioni SQL, test dei permessi ([backend](backend.md))                                                                                                                                                                                                            |
 | `infra/`          | backend di produzione: compose, regole del tunnel, script di migrazioni, backup e ripristino ([messa in produzione](produzione.md))                                                                                                                                                                  |
@@ -54,7 +55,7 @@ Ogni file di `src/app/` è una pagina (Expo Router); sul sito ogni rotta diventa
 ```
 _layout.tsx               pila principale; monta sessione e livello dati
 (cliente)/_layout.tsx     schede del cliente con la Barra del menu: Home · Prenota · Carta · Profilo
-  index.tsx               Home (/), aperta a tutti; provvisoria fino alla PR 12
+  index.tsx               Home (/), aperta a tutti ([Home](home.md)); è anche la pagina pubblica del sito
   prenota.tsx, carta.tsx  "Arriva con la prossima versione"; richiedono l'accesso
   profilo/                profilo (/profilo), pila per le sue sottopagine; richiede l'accesso
 accesso/…                 benvenuto, email, registrazione, codice, password

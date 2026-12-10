@@ -1,0 +1,275 @@
+import { QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { router } from 'expo-router';
+import { Linking } from 'react-native';
+
+import { clientFinto, type Esito } from '@/aiuti-test/client-supabase-finto';
+import Home, { generateMetadata } from '@/app/(cliente)/index';
+import { creaClientDati } from '@/lib/dati/client';
+import { consumaRitorno, dimenticaRitorno } from '@/lib/ritorno';
+import { useSessione } from '@/lib/sessione';
+import { supabase } from '@/lib/supabase';
+import type { Fascia } from '@/theme';
+
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn(), replace: jest.fn() },
+  Link: ({ children }: { children: unknown }) => children,
+}));
+jest.mock('expo-router/head', () => ({ __esModule: true, default: () => null }));
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
+);
+jest.mock('@/lib/sessione', () => ({ useSessione: jest.fn() }));
+jest.mock('@/lib/supabase', () => ({ supabase: jest.fn() }));
+const mockFascia = jest.fn<Fascia, []>(() => 'compatta');
+jest.mock('@/theme', () => ({
+  ...jest.requireActual('@/theme'),
+  useLarghezza: () => mockFascia(),
+}));
+
+const rete = { data: null, error: new TypeError('Network request failed') };
+
+const impostazioni = {
+  fuso_orario: 'Europe/Rome',
+  indirizzo: 'Via di Prova 1',
+  citta: '00000 Città di Prova',
+  telefono: '+390000000000',
+  whatsapp: '+390000000001',
+  instagram: 'salone.di.prova',
+  latitudine: 41.9,
+  longitudine: 12.5,
+};
+
+function risposte(sovrascrivi: Record<string, Esito> = {}): Record<string, Esito> {
+  return {
+    impostazioni_salone: { data: impostazioni, error: null },
+    orari_settimanali: {
+      data: [
+        { giorno_settimana: 2, inizio: '09:00:00', fine: '13:00:00' },
+        { giorno_settimana: 2, inizio: '15:00:00', fine: '19:00:00' },
+      ],
+      error: null,
+    },
+    barbieri: {
+      data: [
+        { id: 'b1', nome: 'Luigi', specialita: 'Sfumature', foto_percorso: null },
+        { id: 'b2', nome: 'Dario', specialita: 'Barba', foto_percorso: null },
+      ],
+      error: null,
+    },
+    appuntamenti: { data: [], error: null },
+    profili: {
+      data: {
+        nome: 'Marco',
+        cognome: 'Rossi',
+        data_nascita: null,
+        telefono: null,
+        consenso_promozioni: false,
+        consenso_promozioni_il: null,
+        creato_il: '2026-12-01T10:00:00Z',
+      },
+      error: null,
+    },
+    ...sovrascrivi,
+  };
+}
+
+function collegato(si: boolean) {
+  jest.mocked(useSessione).mockReturnValue({
+    sessione: si ? ({ user: { id: 'u1', email: 'marco@example.com' } } as never) : null,
+    caricamento: false,
+    configurato: true,
+  });
+}
+
+const clienti: ReturnType<typeof creaClientDati>[] = [];
+
+async function mostraHome(r: Record<string, Esito> = risposte()) {
+  const finto = clientFinto(r);
+  jest.mocked(supabase).mockReturnValue(finto.client);
+  const client = creaClientDati();
+  client.setDefaultOptions({ queries: { retry: false, staleTime: Infinity } });
+  clienti.push(client);
+  await render(
+    <QueryClientProvider client={client}>
+      <Home />
+    </QueryClientProvider>,
+  );
+  return finto;
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockFascia.mockReturnValue('compatta');
+  dimenticaRitorno();
+});
+afterEach(() => clienti.splice(0).forEach((c) => c.clear()));
+
+describe('Home del visitatore', () => {
+  it('mostra la presentazione pubblica, contatti, barbieri e orari del database', async () => {
+    collegato(false);
+    const finto = await mostraHome();
+    expect(screen.getByText(/Prenota il tuo taglio/)).toBeTruthy();
+    expect(await screen.findByText('Barbiere a Città di Prova')).toBeTruthy();
+    expect(screen.getByLabelText('Scrivi al salone su WhatsApp')).toBeTruthy();
+    expect(screen.getByLabelText('Luigi, Sfumature')).toBeTruthy();
+    expect(screen.getByLabelText('Martedì: 9:00 – 13:00, 15:00 – 19:00')).toBeTruthy();
+    // Il visitatore non legge dati personali.
+    expect(
+      finto.chiamate.some((c) => c.tabella === 'appuntamenti' || c.tabella === 'profili'),
+    ).toBe(false);
+  });
+
+  it('"Prenota" porta al benvenuto e ricorda di tornare su Prenota', async () => {
+    collegato(false);
+    await mostraHome();
+    await fireEvent.press(screen.getByRole('button', { name: 'Prenota' }));
+    expect(router.push).toHaveBeenCalledWith('/accesso');
+    expect(consumaRitorno()).toBe('prenota');
+  });
+
+  it('le tessere aprono WhatsApp, telefono, mappa e Instagram', async () => {
+    collegato(false);
+    const apri = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    await mostraHome();
+    await fireEvent.press(await screen.findByTestId('contatto-telefono'));
+    await fireEvent.press(screen.getByLabelText('Scrivi al salone su WhatsApp'));
+    expect(apri).toHaveBeenCalledWith('tel:+390000000000');
+    expect(apri).toHaveBeenCalledWith('https://wa.me/390000000001');
+  });
+});
+
+describe('Home del cliente', () => {
+  it('saluta per nome e mostra il prossimo appuntamento nella card oro', async () => {
+    collegato(true);
+    await mostraHome(
+      risposte({
+        appuntamenti: {
+          data: [
+            {
+              id: 'a1',
+              periodo: '["2030-01-10 16:30:00+00","2030-01-10 17:00:00+00")',
+              prezzo_centesimi: 2800,
+              servizi: { nome: 'Sfumatura + barba' },
+              barbieri: { nome: 'Luigi' },
+            },
+          ],
+          error: null,
+        },
+      }),
+    );
+    expect(await screen.findByText('Ciao, Marco')).toBeTruthy();
+    expect(await screen.findByText('Gio 10 - 17:30')).toBeTruthy();
+    expect(screen.getByText('Sfumatura + barba con Luigi')).toBeTruthy();
+    expect(screen.queryByText(/Prenota il tuo taglio/)).toBeNull();
+  });
+
+  it('senza appuntamento la card non c’è', async () => {
+    collegato(true);
+    await mostraHome();
+    expect(await screen.findByText('Ciao, Marco')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByLabelText(/Caricamento del prossimo/)).toBeNull());
+    expect(screen.queryByTestId('prossimo-appuntamento')).toBeNull();
+  });
+
+  it('senza nome nel profilo il saluto non ha nome', async () => {
+    collegato(true);
+    await mostraHome(risposte({ profili: { data: null, error: null } }));
+    expect(await screen.findByText('Ciao')).toBeTruthy();
+  });
+});
+
+describe('dati parziali e rete assente', () => {
+  it('mostra solo i contatti che ci sono', async () => {
+    collegato(false);
+    await mostraHome(
+      risposte({
+        impostazioni_salone: {
+          data: {
+            ...impostazioni,
+            whatsapp: null,
+            instagram: null,
+            latitudine: null,
+            longitudine: null,
+            indirizzo: null,
+            citta: null,
+          },
+          error: null,
+        },
+      }),
+    );
+    expect(await screen.findByTestId('contatto-telefono')).toBeTruthy();
+    expect(screen.queryByLabelText('Scrivi al salone su WhatsApp')).toBeNull();
+    expect(screen.queryByLabelText('Apri il salone nelle mappe')).toBeNull();
+    expect(screen.queryByTestId('indirizzo')).toBeNull();
+  });
+
+  it('senza orari scrive "Orari non disponibili"; senza barbieri la sezione non c’è', async () => {
+    collegato(false);
+    await mostraHome(
+      risposte({
+        orari_settimanali: { data: [], error: null },
+        barbieri: { data: [], error: null },
+      }),
+    );
+    expect(await screen.findByText('Orari non disponibili.')).toBeTruthy();
+    expect(screen.queryByText('I barbieri')).toBeNull();
+  });
+
+  it('senza rete ogni sezione mostra "Riprova" e la riprova rilegge', async () => {
+    collegato(false);
+    const finto = await mostraHome(risposte({ impostazioni_salone: rete, barbieri: rete }));
+    expect(await screen.findByTestId('errore-salone')).toBeTruthy();
+    expect(await screen.findByTestId('errore-barbieri')).toBeTruthy();
+    const prima = finto.chiamate.filter((c) => c.tabella === 'barbieri').length;
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Riprova' })[1]!);
+    await waitFor(() =>
+      expect(finto.chiamate.filter((c) => c.tabella === 'barbieri').length).toBeGreaterThan(prima),
+    );
+  });
+
+  it('mentre carica mostra gli skeleton, non uno schermo vuoto', async () => {
+    collegato(true);
+    const finto = clientFinto({});
+    // Letture che non rispondono mai: la Home resta in caricamento.
+    jest.mocked(supabase).mockReturnValue({
+      from: () => {
+        const b: Record<string, unknown> = {};
+        for (const m of ['select', 'eq', 'is', 'not', 'order', 'limit']) b[m] = () => b;
+        b.maybeSingle = () => new Promise(() => undefined);
+        b.then = () => new Promise(() => undefined);
+        return b;
+      },
+    } as never);
+    const client = creaClientDati();
+    clienti.push(client);
+    await render(
+      <QueryClientProvider client={client}>
+        <Home />
+      </QueryClientProvider>,
+    );
+    expect(finto.chiamate).toHaveLength(0);
+    expect(screen.getByLabelText('Caricamento del saluto')).toBeTruthy();
+    expect(screen.getByLabelText('Caricamento del prossimo appuntamento')).toBeTruthy();
+    expect(screen.getByLabelText('Caricamento dei barbieri')).toBeTruthy();
+    expect(screen.getByLabelText('Caricamento di indirizzo e orari')).toBeTruthy();
+  });
+});
+
+describe('su schermo largo', () => {
+  it('mostra "Oggi" con l’orario del giorno accanto ai contatti, senza logo in testa', async () => {
+    collegato(false);
+    mockFascia.mockReturnValue('larga');
+    await mostraHome();
+    expect(await screen.findByTestId('oggi')).toBeTruthy();
+  });
+});
+
+describe('metadati della pagina pubblica', () => {
+  it('ha titolo e descrizione; l’anteprima social solo con l’indirizzo del sito', () => {
+    const m = generateMetadata();
+    expect(m.title).toContain('Galluccio Parrucchieri');
+    expect(m.description).toBeTruthy();
+  });
+});

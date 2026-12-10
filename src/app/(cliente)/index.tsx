@@ -1,14 +1,144 @@
-// Home provvisoria: il nome del salone finché non arriva la Home vera (tappa 1, PR 12).
-// Su schermo largo il nome è già nella barra in alto, al posto dell'intestazione della Home.
-import { Titolo } from '@/components/testo';
+// Home: aperta a tutti. Il cliente collegato vede il saluto e il prossimo appuntamento; il
+// visitatore la presentazione pubblica del salone (SW-02). Ogni sezione ha il suo skeleton e il
+// suo errore con "Riprova"; trascinando in giù si ricarica tutto (docs/guida/home.md).
+import { useState } from 'react';
+import { Platform, View } from 'react-native';
+
+import { Barbieri, BarbieriSkeleton } from '@/components/home/barbieri';
+import { ContattiRapidi, ContattiRapidiSkeleton } from '@/components/home/contatti-rapidi';
+import { DatiStrutturati } from '@/components/home/dati-strutturati';
+import { DoveSiamo, DoveSiamoSkeleton, Oggi } from '@/components/home/dove-siamo';
+import { Piede } from '@/components/home/piede';
+import { ProssimoAppuntamento } from '@/components/home/prossimo-appuntamento';
+import { PresentazionePubblica, SalutoCliente } from '@/components/home/saluto';
+import { ErroreSezione, Sezione } from '@/components/home/sezione';
+import { Logo } from '@/components/logo';
 import { ColonnaCliente } from '@/lib/navigazione/colonna-cliente';
 import { useMenuInAlto } from '@/lib/navigazione/menu-cliente';
+import { useProfilo } from '@/lib/profilo';
+import {
+  metadatiHome,
+  nomeSalone,
+  useBarbieri,
+  useProssimoAppuntamento,
+  useSalone,
+} from '@/lib/salone';
+import { useSessione } from '@/lib/sessione';
+import { tema, useLarghezza } from '@/theme';
+
+export function generateMetadata() {
+  return metadatiHome();
+}
 
 export default function Home() {
+  const { sessione, caricamento } = useSessione();
   const inAlto = useMenuInAlto();
+  const larga = useLarghezza() === 'larga';
+  const salone = useSalone();
+  const barbieri = useBarbieri();
+  const appuntamento = useProssimoAppuntamento();
+  const profilo = useProfilo();
+  const [aggiornando, setAggiornando] = useState(false);
+
+  // Sul sito l'HTML statico (quello che legge Google) è la pagina pubblica: la sessione salvata si
+  // conosce solo dopo. Sull'app, mentre la si legge, c'è lo skeleton del saluto.
+  const visitatore = !sessione && (!caricamento || Platform.OS === 'web');
+
+  async function aggiorna() {
+    setAggiornando(true);
+    await Promise.allSettled([
+      salone.refetch(),
+      barbieri.refetch(),
+      ...(sessione ? [appuntamento.refetch(), profilo.refetch()] : []),
+    ]);
+    setAggiornando(false);
+  }
+
+  const inCima = visitatore ? (
+    <PresentazionePubblica citta={salone.data?.contatti.citta} />
+  ) : (
+    <View style={{ gap: tema.spazio.dentroUnGruppo }}>
+      <SalutoCliente
+        nome={
+          !sessione
+            ? undefined
+            : profilo.isError
+              ? null
+              : profilo.data === undefined
+                ? undefined
+                : (profilo.data?.nome ?? null)
+        }
+        fuso={salone.isError ? null : salone.data?.fuso}
+      />
+      {sessione ? (
+        <ProssimoAppuntamento
+          appuntamento={appuntamento.data}
+          fuso={salone.data?.fuso}
+          // Senza i dati del salone non si sa il fuso: l'ora sarebbe quella del telefono.
+          errore={appuntamento.isError || (salone.isError && Boolean(appuntamento.data))}
+          onRiprova={() => {
+            void appuntamento.refetch();
+            if (salone.isError) void salone.refetch();
+          }}
+        />
+      ) : null}
+    </View>
+  );
+
+  const contatti = salone.isError ? (
+    <ErroreSezione onRiprova={() => void salone.refetch()} testID="errore-salone" />
+  ) : salone.data ? (
+    <ContattiRapidi contatti={salone.data.contatti} />
+  ) : (
+    <ContattiRapidiSkeleton />
+  );
+
   return (
-    <ColonnaCliente centrata>
-      {inAlto ? null : <Titolo livello="m">Galluccio Parrucchieri</Titolo>}
+    <ColonnaCliente
+      aggiorna={{ inCorso: aggiornando, onAggiorna: () => void aggiorna() }}
+      testID="home"
+    >
+      <DatiStrutturati salone={salone.data} />
+      {inAlto ? null : (
+        <View style={{ alignItems: 'center' }}>
+          <Logo posto="intestazioneHome" />
+        </View>
+      )}
+
+      {larga ? (
+        <View style={{ flexDirection: 'row', gap: tema.spazio.xxl, alignItems: 'flex-end' }}>
+          <View style={{ flex: 7 }}>{inCima}</View>
+          <View style={{ flex: 5, gap: tema.spazio.s }}>
+            {contatti}
+            {salone.data ? <Oggi salone={salone.data} /> : null}
+          </View>
+        </View>
+      ) : (
+        <>
+          {inCima}
+          {contatti}
+        </>
+      )}
+
+      {barbieri.isError ? (
+        <Sezione titolo="I barbieri">
+          <ErroreSezione onRiprova={() => void barbieri.refetch()} testID="errore-barbieri" />
+        </Sezione>
+      ) : !barbieri.data ? (
+        <BarbieriSkeleton />
+      ) : barbieri.data.length > 0 ? (
+        <Sezione titolo="I barbieri">
+          <Barbieri barbieri={barbieri.data} />
+        </Sezione>
+      ) : null}
+
+      {salone.isError ? null : salone.data ? (
+        <DoveSiamo salone={salone.data} />
+      ) : (
+        <DoveSiamoSkeleton />
+      )}
+
+      <Piede contatti={salone.data?.contatti} nomeSalone={nomeSalone} />
     </ColonnaCliente>
   );
 }

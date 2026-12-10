@@ -4,7 +4,7 @@
 // `larghezza.colonna-media`. Schermo largo: `larghezza.contenuto`, o `larghezza.lettura` per le
 // pagine da leggere o compilare.
 import type { ReactNode } from 'react';
-import { ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
+import { RefreshControl, ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { tema, useLarghezza, type Fascia } from '@/theme';
@@ -20,6 +20,9 @@ type Props = {
   /** Contenuto al centro dello schermo (schermate brevi, come "Arriva con la prossima versione"). */
   centrata?: boolean;
   style?: StyleProp<ViewStyle>;
+  /** Trascinando in giù si ricarica (Home): `inCorso` mostra la rotella di sistema in oro. */
+  aggiorna?: { inCorso: boolean; onAggiorna: () => void };
+  testID?: string;
 };
 
 /** Larghezza massima della colonna per fascia e tipo; `undefined` vuol dire tutta la larghezza. */
@@ -29,7 +32,14 @@ export function larghezzaColonna(fascia: Fascia, tipo: TipoColonna): number | un
   return fascia === 'media' ? tema.larghezza.colonnaMedia : tema.larghezza.contenuto;
 }
 
-export function ColonnaCliente({ children, tipo = 'contenuto', centrata = false, style }: Props) {
+export function ColonnaCliente({
+  children,
+  tipo = 'contenuto',
+  centrata = false,
+  style,
+  aggiorna,
+  testID,
+}: Props) {
   const { top } = useSafeAreaInsets();
   const spazioSotto = useSpazioSottoIlMenu();
   const fascia = useLarghezza();
@@ -37,6 +47,18 @@ export function ColonnaCliente({ children, tipo = 'contenuto', centrata = false,
 
   return (
     <ScrollView
+      testID={testID}
+      refreshControl={
+        aggiorna ? (
+          <RefreshControl
+            refreshing={aggiorna.inCorso}
+            onRefresh={aggiorna.onAggiorna}
+            tintColor={tema.colori.oro}
+            colors={[tema.colori.suOro]}
+            progressBackgroundColor={tema.colori.oro}
+          />
+        ) : undefined
+      }
       style={{ flex: 1, backgroundColor: tema.colori.sfondo }}
       contentContainerStyle={{
         flexGrow: 1,
