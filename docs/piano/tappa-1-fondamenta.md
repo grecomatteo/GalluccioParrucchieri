@@ -158,7 +158,7 @@ Per ognuna: titolo della PR (diventa il commit su `main`), area, dipendenze, cos
 | Serve                                                   | Per                                    | Chi                                                      |
 | ------------------------------------------------------- | -------------------------------------- | -------------------------------------------------------- |
 | Backend di prova online (installazione su mgvps, BE-01) | prova di Matteo (13)                   | sì di Matteo all'installazione                           |
-| Fornitore email scelto (VPS-02)                         | codice di registrazione nella prova    | Matteo, scheda già aperta                                |
+| Fornitore email (VPS-02): Sweego                        | codice di registrazione nella prova    | deciso; servono dominio verificato e credenziali SMTP    |
 | Account Expo per le build EAS (T1-02)                   | build Android di prova                 | Matteo, se non esiste già                                |
 | Account Apple e Google (ST-07, BE-04)                   | accesso con Apple e Google, TestFlight | non blocca la tappa: i pulsanti compaiono quando ci sono |
 
