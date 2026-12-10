@@ -154,10 +154,10 @@ Una migrazione già unita su `main` non si modifica più: si corregge con una mi
 
 Il nome del file è `<timestamp>_<numero>_<nome>.sql`. Il numero a quattro cifre lo assegna il coordinatore, così thread in parallelo non si sovrappongono.
 
-| Blocco    | Thread                 | Usati                                                                |
-| --------- | ---------------------- | -------------------------------------------------------------------- |
-| 0001–0009 | Fondamenta del backend | 0001 ruoli dello staff, 0002 profili, 0003 salone, 0004 appuntamenti |
-| 0010–     | libero                 |                                                                      |
+| Blocco    | Thread                 | Usati                                                                                                |
+| --------- | ---------------------- | ---------------------------------------------------------------------------------------------------- |
+| 0001–0009 | Fondamenta del backend | 0001 ruoli dello staff, 0002 profili, 0003 salone, 0004 appuntamenti, 0005 eliminazione dell'account |
+| 0010–     | libero                 |                                                                                                      |
 
 ### Come sono fatti i test
 

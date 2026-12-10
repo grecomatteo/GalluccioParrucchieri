@@ -1,0 +1,58 @@
+// Il client Supabase dell'app. Si crea al primo uso, non all'import: così l'app (e la build
+// statica del sito) parte anche senza backend configurato.
+// Indirizzo e chiave pubblicabile arrivano da EXPO_PUBLIC_SUPABASE_URL e
+// EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY (vedi .env.example). Mai la chiave segreta nell'app.
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { AppState, Platform } from 'react-native';
+
+import { archivioSessione } from './archivio-sessione';
+import type { Database } from './database.types';
+
+export type ClientSupabase = SupabaseClient<Database>;
+
+export class BackendNonConfigurato extends Error {
+  constructor() {
+    super(
+      'Backend non configurato: mancano EXPO_PUBLIC_SUPABASE_URL o EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY',
+    );
+    this.name = 'BackendNonConfigurato';
+  }
+}
+
+let client: ClientSupabase | null = null;
+
+export function backendConfigurato(): boolean {
+  return Boolean(
+    process.env.EXPO_PUBLIC_SUPABASE_URL && process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+  );
+}
+
+export function supabase(): ClientSupabase {
+  if (client) return client;
+
+  const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
+  const chiave = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !chiave) throw new BackendNonConfigurato();
+
+  const nuovo = createClient<Database>(url, chiave, {
+    auth: {
+      storage: archivioSessione(),
+      autoRefreshToken: true,
+      persistSession: true,
+      // Sul web il ritorno da Google/Apple arriva nell'indirizzo della pagina; in app no.
+      detectSessionInUrl: Platform.OS === 'web',
+      flowType: 'pkce',
+    },
+  });
+
+  // In app il rinnovo del token gira solo quando l'app è in primo piano.
+  if (Platform.OS !== 'web') {
+    AppState.addEventListener('change', (stato) => {
+      if (stato === 'active') void nuovo.auth.startAutoRefresh();
+      else void nuovo.auth.stopAutoRefresh();
+    });
+  }
+
+  client = nuovo;
+  return nuovo;
+}
