@@ -64,10 +64,11 @@ Due controlli sono obbligatori per la protezione di `main`:
 | Nessuna attribuzione          | su ogni PR                                    |
 | Verify                        | se la PR tocca codice o configurazione        |
 | Database                      | se la PR tocca codice o configurazione        |
+| Aspetto (detector unslop)     | se la PR tocca codice o configurazione        |
 | Controllo leggero (documenti) | se la PR tocca solo documenti, design o skill |
 | Configurazione Renovate       | se la PR cambia `renovate.json`               |
 
-La CI leggera vale quando ogni file cambiato è in `docs/` (Markdown o immagini), in `design/` (documenti, immagini, file di design), in `.claude/skills/` o è un `.md` nella radice. Qualsiasi altro file, compresi `assets/` (entrano nel build dell'app) e `.github/`, fa partire la CI completa. La regola è in `scripts/ci-changes.js`, con i suoi test.
+La CI leggera vale quando ogni file cambiato è in `docs/` (Markdown o immagini), in `design/` (documenti, immagini, file di design; non `design/tokens.json` né `design/logo/`, che l'app legge), in `.claude/skills/` o è un `.md` nella radice. Qualsiasi altro file, compresi `assets/` (entrano nel build dell'app) e `.github/`, fa partire la CI completa. La regola è in `scripts/ci-changes.js`, con i suoi test.
 
 ## Coda di merge
 

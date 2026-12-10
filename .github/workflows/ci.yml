@@ -120,10 +120,41 @@ jobs:
           npm run db:tipi
           git diff --exit-code src/lib/database.types.ts
 
+  aspetto:
+    name: Aspetto (detector unslop-anything)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      # Il detector è quello della skill in .claude/skills (versione bloccata in docs/skill.md):
+      # usa solo fs e path di Node, senza rete e senza dipendenze. Blocca dai segnali "noticeable" in su;
+      # quelli "minor" compaiono nel log e nel file SARIF ma non fermano la PR.
+      - name: Cerca i segni di interfaccia generica o "fatta dall'IA"
+        run: node .claude/skills/unslop-anything/scripts/detect.js --fail-on noticeable src/
+      - name: Risultati in formato SARIF
+        if: always()
+        run: node .claude/skills/unslop-anything/scripts/detect.js --fail-on critical --sarif unslop.sarif src/
+      # La repo è privata e senza GitHub Advanced Security: il SARIF non va nella scheda Security,
+      # resta come allegato dell'esecuzione (Actions → riepilogo → Artifacts).
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: unslop-sarif
+          path: unslop.sarif
+          retention-days: 14
+          if-no-files-found: ignore
+
   ci-ok:
     name: CI ok
     if: always()
-    needs: [changes, renovate-config, light, verify, database]
+    needs: [changes, renovate-config, light, verify, database, aspetto]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:

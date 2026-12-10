@@ -9,19 +9,30 @@ Gli hook git sono gestiti da Husky e si attivano con `npm ci`.
 | Hook         | Cosa fa                                                                                     | File                                                 |
 | ------------ | ------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
 | `pre-commit` | formatta e controlla con ESLint i file toccati (lint-staged), poi typecheck e test completi | `.husky/pre-commit`, `lint-staged` in `package.json` |
-| `commit-msg` | rifiuta il messaggio se contiene attribuzioni a strumenti di IA                             | `.husky/commit-msg` → `scripts/check-attribution.js` |
+
+### Il lint del design system
+
+ESLint (`scripts/eslint-design.js`, inclusa in `eslint.config.js`) vieta in `src/`, fuori dal tema e dai test: colori scritti a mano (`#…`, `rgb(…)`, `hsl(…)`), `fontFamily`, `fontSize`, `fontWeight`, `lineHeight`, `letterSpacing`, numeri diversi da 0 per spazi (`margin…`, `padding…`, `gap`), raggi (`border…Radius`) e durate (`duration`, `delay`), e l'import di `phosphor-react-native` fuori dal componente `Icona`. Il valore giusto arriva dal tema ([design system](design-system.md#il-tema-nel-codice)). Un'eccezione vera si scrive sulla riga, con il motivo dopo `--`:
+
+```tsx
+// eslint-disable-next-line no-restricted-syntax -- colori ufficiali del marchio Google
+```
+
+Un test (`scripts/__tests__/eslint-design.test.js`) prova ogni regola su esempi e controlla che ogni `eslint-disable` in `src/` abbia il motivo. Escluso per intero solo `src/components/segnaposto.tsx`, che sparisce con le schermate vere della tappa 1.
+| `commit-msg` | rifiuta il messaggio se contiene attribuzioni a strumenti di IA | `.husky/commit-msg` → `scripts/check-attribution.js` |
 
 ## A ogni PR (su GitHub)
 
-| Controllo                      | Cosa fa                                                                                                                                                                                      | Obbligatorio  |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| **CI ok**                      | riassume la CI: passa solo se i job necessari sono passati e almeno uno tra Verify e Controllo leggero ha girato                                                                             | sì            |
-| Cosa è cambiato                | decide tra CI completa e leggera (`scripts/ci-changes.js`)                                                                                                                                   | tramite CI ok |
-| Verify                         | `npm audit` (nessuna vulnerabilità alta in produzione), `expo-doctor`, `npm run verify`                                                                                                      | tramite CI ok |
-| Database                       | avvia Postgres, applica tutte le migrazioni da zero, esegue i test pgTAP (`npm run db:test`) i controlli di Supabase (`npm run db:controlli`) e la prova di robustezza (`npm run db:stress`) | tramite CI ok |
-| Controllo leggero              | solo formato, per PR di soli documenti, design o skill                                                                                                                                       | tramite CI ok |
-| Configurazione Renovate valida | valida `renovate.json` quando cambia                                                                                                                                                         | tramite CI ok |
-| **Nessuna attribuzione**       | controlla commit, autori, titolo, descrizione e nome del branch; riparte se si modifica la PR                                                                                                | sì            |
+| Controllo                      | Cosa fa                                                                                                                                                                                                                                                                  | Obbligatorio  |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------- |
+| **CI ok**                      | riassume la CI: passa solo se i job necessari sono passati e almeno uno tra Verify e Controllo leggero ha girato                                                                                                                                                         | sì            |
+| Cosa è cambiato                | decide tra CI completa e leggera (`scripts/ci-changes.js`)                                                                                                                                                                                                               | tramite CI ok |
+| Verify                         | `npm audit` (nessuna vulnerabilità alta in produzione), `expo-doctor`, `npm run verify`                                                                                                                                                                                  | tramite CI ok |
+| Database                       | avvia Postgres, applica tutte le migrazioni da zero, esegue i test pgTAP (`npm run db:test`) i controlli di Supabase (`npm run db:controlli`) e la prova di robustezza (`npm run db:stress`)                                                                             | tramite CI ok |
+| Aspetto                        | detector di `unslop-anything` (versione della skill in `.claude/skills/`) su `src/`: blocca i segnali di interfaccia generica o "fatta dall'IA" di livello `noticeable` o più; i `minor` compaiono nel log. Il risultato in SARIF resta tra gli allegati dell'esecuzione | tramite CI ok |
+| Controllo leggero              | solo formato, per PR di soli documenti, design o skill                                                                                                                                                                                                                   | tramite CI ok |
+| Configurazione Renovate valida | valida `renovate.json` quando cambia                                                                                                                                                                                                                                     | tramite CI ok |
+| **Nessuna attribuzione**       | controlla commit, autori, titolo, descrizione e nome del branch; riparte se si modifica la PR                                                                                                                                                                            | sì            |
 
 Il ruleset di `main` (`.github/rulesets/main.json`, attivo su GitHub) richiede questi due controlli, una PR, il branch aggiornato con `main` e solo squash merge; vieta push forzati e cancellazione di `main`.
 
@@ -31,7 +42,7 @@ Il ruleset di `main` (`.github/rulesets/main.json`, attivo su GitHub) richiede q
 
 ### CI completa o leggera
 
-Leggera solo se ogni file cambiato è: Markdown o immagine in `docs/`, documento, immagine o file di design in `design/`, file in `.claude/skills/`, oppure un `.md` nella radice. Uno spostamento conta come cancellazione più aggiunta, quindi spostare codice in `docs/` fa partire la CI completa.
+Leggera solo se ogni file cambiato è: Markdown o immagine in `docs/`, documento, immagine o file di design in `design/` (tranne `design/tokens.json` e `design/logo/`, che entrano nell'app e fanno partire la CI completa), file in `.claude/skills/`, oppure un `.md` nella radice. Uno spostamento conta come cancellazione più aggiunta, quindi spostare codice in `docs/` fa partire la CI completa.
 
 ## Per gli agenti
 

@@ -115,7 +115,9 @@ Girare il telefono o affiancare due app su iPad cambia fascia e la schermata si 
 ## Controlli
 
 - I test in `src/__tests__/tema/` confrontano il tema con `tokens.json` (ogni colore presente e valido, stili di testo, spazi, movimento, ombre), **ricalcolano i contrasti** della tabella dei colori di `DESIGN.md` e controllano i minimi WCAG sulle coppie usate, provano le conversioni e i font su ogni piattaforma, e che `app.config.ts` prenda i colori dai token. Cambiare un colore senza aggiornare la tabella di `DESIGN.md` fa fallire i test.
-- Il lint che vieta colori e misure scritti a mano fuori da `src/theme/` arriva con la PR dei controlli; fino ad allora la revisione lo fa a occhio.
+- Il lint vieta colori, font, misure del testo, spazi, raggi e durate scritti a mano fuori da `src/theme/`, e l'import diretto delle icone ([controlli automatici](controlli-automatici.md#il-lint-del-design-system)).
+- Un cambio a `design/tokens.json` o a `design/logo/` fa partire la CI completa, con questi test.
+- In CI il detector di `unslop-anything` cerca i segni di interfaccia generica (job Aspetto).
 
 ## Cosa manca
 

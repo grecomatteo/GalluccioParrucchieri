@@ -4,7 +4,8 @@ describe('needsFullCi', () => {
   it.each([
     [['docs/flusso-git.md']],
     [['docs/spec/tappa-1.md', 'README.md']],
-    [['design/logo.svg', 'design/home.png', 'design/app.pen']],
+    [['design/riferimenti/home.jpg', 'design/home.png', 'design/app.pen']],
+    [['design/README.md', 'design/riferimenti/mappa-dei-font.jpg']],
     [['DESIGN.md', 'CONTEXT.md']],
     [['.claude/skills/expo/SKILL.md', '.claude/skills/expo/references/router.md']],
   ])('CI leggera per %j', (files) => {
@@ -22,6 +23,9 @@ describe('needsFullCi', () => {
     [['docs/esempio.ts']],
     [['design/prototipo.ts']],
     [['design/script.js']],
+    [['design/tokens.json']],
+    [['design/logo/galluccio-oro-piatto.svg']],
+    [['docs/guida/design-system.md', 'design/tokens.json']],
   ])('CI completa per %j', (files) => {
     expect(needsFullCi(files)).toBe(true);
   });
