@@ -126,7 +126,7 @@ Il cambio arriva agli utenti con un normale aggiornamento dell'app.
 - Scala degli spazi: 4, 8, 12, 16, 20, 24, 32, 40, 48, 64. Margine laterale delle schermate: 20.
 - Stretto dentro un gruppo (8 – 12), largo tra gruppi (24 – 32). Sopra un titolo di sezione c'è più spazio che sotto.
 - Raggi: 8 i blocchi del calendario, 14 campi, orari e pulsanti piccoli, 18 righe e pulsanti, 24 le card grandi, 28 barra del menu e pannelli. Un elemento dentro un altro ha il raggio più piccolo del contenitore.
-- Area toccabile minima 44 × 44. Pulsante principale alto 54, secondario 48, campo 52.
+- Area toccabile minima 44 × 44. Pulsante principale alto 54, secondario 48, campo 52, avatar 60.
 - L'azione principale sta in basso, dove arriva il pollice.
 - Ombre solo per ciò che galleggia sopra la pagina (barra del menu, barra di riepilogo, pulsante "+"). Le card non hanno ombra: si staccano per colore.
 
@@ -249,5 +249,5 @@ Terza versione delle anteprime, approvata da Matteo il 10/12/2026. Nomi, prezzi,
 ## Ancora da fare
 
 - Conferma di Matteo sui tempi del logo all'apertura e sul movimento della carta (decisione F1-17).
-- Componenti reali: tappa 1. Ci sono il tema (`src/theme/`) e i primi componenti (testo, titolo, icona, pulsante, skeleton, avviso, in `src/components/`, visibili nel catalogo in sviluppo); gli altri arrivano nelle prossime PR.
+- Componenti reali: tappa 1. Ci sono il tema (`src/theme/`) e i primi componenti (testo, titolo, icona, pulsante, skeleton, avviso, riga di elenco, card evidenziata, tessera, avatar, barra del menu, in `src/components/`, visibili nel catalogo in sviluppo); gli altri arrivano nelle prossime PR.
 - Le foto vere di barbieri, tagli e prodotti sostituiscono i segnaposto (decisione F1-10).
