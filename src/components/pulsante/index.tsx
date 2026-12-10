@@ -81,7 +81,8 @@ export function Pulsante({
       disabled={fermo}
       accessibilityRole="button"
       accessibilityLabel={etichetta ?? titolo}
-      accessibilityState={{ disabled: fermo, busy: inCaricamento }}
+      aria-disabled={fermo}
+      aria-busy={inCaricamento}
       style={({ pressed }) => [
         {
           minHeight: a.altezza,

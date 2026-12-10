@@ -1,6 +1,7 @@
 // Testo, Titolo ed Etichetta: gli unici modi di scrivere nell'app. Stile e colore vengono dal tema.
 import { Platform, Text, type TextProps } from 'react-native';
 
+import { ariaSito } from '@/components/accessibilita';
 import { propsTesto, tema, type NomeColore, type NomeStile } from '@/theme';
 
 export type PropsTesto = TextProps & {
@@ -46,7 +47,8 @@ export type PropsTitolo = Omit<PropsTesto, 'stile' | 'children'> & {
 
 /**
  * Titolo con il punto (o il punto interrogativo) finale in oro, come in "Cosa facciamo?".
- * Lo screen reader lo legge come intestazione e per intero.
+ * Lo screen reader lo legge come intestazione e per intero. Sul sito i titoli di schermata
+ * (`xl`, `l`, `m`) sono intestazioni di primo livello, quelli di sezione (`s`) di secondo.
  */
 export function Titolo({ livello = 'm', children, colore, style, ...props }: PropsTitolo) {
   const stile = stiliTitolo[livello];
@@ -55,6 +57,7 @@ export function Titolo({ livello = 'm', children, colore, style, ...props }: Pro
   return (
     <Testo
       accessibilityRole="header"
+      {...ariaSito({ 'aria-level': livello === 's' ? 2 : 1 })}
       {...props}
       stile={stile}
       colore={colore}

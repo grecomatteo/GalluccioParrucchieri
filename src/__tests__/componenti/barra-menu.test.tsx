@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 
 import { BarraMenu, scalaMassimaNomeVoce, type VoceMenu } from '@/components/barra-menu';
 import { Icona } from '@/components/icona';
@@ -23,7 +23,15 @@ describe('BarraMenu', () => {
     expect(screen.getAllByRole('tab')).toHaveLength(4);
     expect(screen.getByRole('tab', { name: 'Carta' })).toBeSelected();
     expect(screen.getByRole('tab', { name: 'Home' })).not.toBeSelected();
+    // VoiceOver dice già "scheda, 1 di 4": niente suggerimento che lo ripeta.
+    expect(screen.getByRole('tab', { name: 'Home' }).props.accessibilityHint).toBeUndefined();
+  });
+
+  it('su Android la posizione arriva come suggerimento, perché TalkBack non la dice', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    await render(<BarraMenu voci={voci} attiva="carta" onSeleziona={() => {}} />);
     expect(screen.getByRole('tab', { name: 'Home' }).props.accessibilityHint).toBe('1 di 4');
+    jest.restoreAllMocks();
   });
 
   it("la voce attiva ha l'icona piena e il nome chiaro, le altre no", async () => {

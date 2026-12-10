@@ -76,7 +76,7 @@ describe('Pulsante', () => {
     await fireEvent.press(pulsante);
     expect(tocco).not.toHaveBeenCalled();
     expect(stile.opacity).toBe(opacitaDisattivato);
-    expect(pulsante.props.accessibilityState).toMatchObject({ disabled: true });
+    expect(pulsante).toBeDisabled();
   });
 
   it("in caricamento: non risponde, mostra l'attesa, tiene la misura e lo dice allo screen reader", async () => {
@@ -85,7 +85,8 @@ describe('Pulsante', () => {
     const { pulsante } = stileDi('Salva');
     await fireEvent.press(pulsante);
     expect(tocco).not.toHaveBeenCalled();
-    expect(pulsante.props.accessibilityState).toMatchObject({ busy: true, disabled: true });
+    expect(pulsante).toBeBusy();
+    expect(pulsante).toBeDisabled();
     expect(screen.getByTestId('pulsante-in-caricamento')).toBeOnTheScreen();
     // La scritta resta (invisibile) e tiene la larghezza del pulsante.
     expect(screen.getByText('Salva')).toBeOnTheScreen();

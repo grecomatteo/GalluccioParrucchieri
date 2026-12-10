@@ -18,8 +18,8 @@ export type DatiRegistrazione = {
   cognome: string;
   email: string;
   password: string;
-  /** AAAA-MM-GG, come la salva il database. */
-  dataNascita: string;
+  /** AAAA-MM-GG, come la salva il database; null se il cliente non l'ha scritta (non è obbligatoria). */
+  dataNascita: string | null;
   consensoPromozioni: boolean;
 };
 
@@ -33,8 +33,23 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DATA = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;
 const LUNGHEZZA_MASSIMA_NOME = 80;
 
-/** Converte GG/MM/AAAA in AAAA-MM-GG; null se la data non esiste, è futura o prima del 1900. */
-export function leggiData(testo: string, oggi: Date = new Date()): string | null {
+/** Il giorno di calendario (AAAA-MM-GG) di un istante, nel fuso dato o in quello del telefono. */
+function giornoDi(istante: Date, fuso?: string): string {
+  // en-CA scrive le date come AAAA-MM-GG.
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: fuso,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(istante);
+}
+
+/**
+ * Converte GG/MM/AAAA in AAAA-MM-GG; null se la data non esiste, è dopo oggi o prima del 1900.
+ * "Oggi" è il giorno di calendario del telefono (o del fuso dato), non quello di UTC: a mezzanotte e
+ * mezza in Italia è già il giorno dopo.
+ */
+export function leggiData(testo: string, oggi: Date = new Date(), fuso?: string): string | null {
   const parti = DATA.exec(testo.trim());
   if (!parti) return null;
   const [giorno, mese, anno] = [Number(parti[1]), Number(parti[2]), Number(parti[3])];
@@ -43,8 +58,22 @@ export function leggiData(testo: string, oggi: Date = new Date()): string | null
     data.getUTCFullYear() === anno &&
     data.getUTCMonth() === mese - 1 &&
     data.getUTCDate() === giorno;
-  if (!esiste || anno < 1900 || data.getTime() > oggi.getTime()) return null;
-  return `${anno}-${String(mese).padStart(2, '0')}-${String(giorno).padStart(2, '0')}`;
+  if (!esiste || anno < 1900) return null;
+  const iso = `${anno}-${String(mese).padStart(2, '0')}-${String(giorno).padStart(2, '0')}`;
+  // Le date AAAA-MM-GG si confrontano anche come testo.
+  return iso > giornoDi(oggi, fuso) ? null : iso;
+}
+
+/**
+ * Mette le barre di GG/MM/AAAA mentre il cliente scrive solo cifre. Una barra scritta in fondo
+ * resta (così cancellare la cifra dopo una barra non la fa saltare via e ricomparire).
+ */
+export function formattaData(testo: string): string {
+  const cifre = testo.replace(/\D/g, '').slice(0, 8);
+  const parti = [cifre.slice(0, 2), cifre.slice(2, 4), cifre.slice(4)].filter(Boolean);
+  const data = parti.join('/');
+  const barraInFondo = testo.endsWith('/') && (cifre.length === 2 || cifre.length === 4);
+  return barraInFondo ? `${data}/` : data;
 }
 
 /** Messaggio per una password che il server rifiuterebbe, null se va bene. */
@@ -71,7 +100,8 @@ export function validaRegistrazione(
   grezzi: DatiRegistrazioneGrezzi,
   oggi: Date = new Date(),
 ): EsitoRegistrazione {
-  const dataNascita = leggiData(grezzi.dataNascita, oggi);
+  const dataScritta = grezzi.dataNascita.trim() !== '';
+  const dataNascita = dataScritta ? leggiData(grezzi.dataNascita, oggi) : null;
   const errori: Partial<Record<CampoRegistrazione, string>> = {};
 
   const nome = validaNome(grezzi.nome, 'nome');
@@ -82,12 +112,15 @@ export function validaRegistrazione(
   if (email) errori.email = email;
   const password = validaPassword(grezzi.password);
   if (password) errori.password = password;
-  if (!dataNascita) errori.dataNascita = 'Scrivi la data di nascita come GG/MM/AAAA.';
+  if (dataScritta && !dataNascita) {
+    errori.dataNascita = 'Scrivi la data come GG/MM/AAAA, oppure lasciala vuota.';
+  }
   if (!grezzi.accettaTermini) {
-    errori.accettaTermini = "Per registrarti devi accettare l'informativa privacy e i termini.";
+    errori.accettaTermini =
+      "Per registrarti conferma di aver letto l'informativa e accetta i termini.";
   }
 
-  if (Object.keys(errori).length > 0 || !dataNascita) return { dati: null, errori };
+  if (Object.keys(errori).length > 0) return { dati: null, errori };
 
   return {
     dati: {
