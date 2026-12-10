@@ -11,11 +11,13 @@ permissions:
   contents: write
 
 jobs:
-  android:
-    name: Build e misura Android
+  build:
+    name: Build Android di rilascio
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 60
     steps:
+      - name: Spazio su disco
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost && df -h /
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -30,8 +32,28 @@ jobs:
       - name: Build di rilascio
         working-directory: android
         run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64,arm64-v8a
-      - name: Copia APK
-        run: cp android/app/build/outputs/apk/release/app-release.apk prova-fluidita.apk && ls -la prova-fluidita.apk
+      - name: Pre-release con l'APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk prova-fluidita.apk
+          gh release create "prova-fluidita-${GITHUB_RUN_NUMBER}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "Prova di fluidità dell'apertura ${GITHUB_RUN_NUMBER}" \
+            --notes "Branch di prova, non per gli utenti. APK di rilascio (firma di sviluppo) da installare su un Android per la misura sul telefono vero." \
+            prova-fluidita.apk
+
+  misura:
+    name: Misura su emulatore Android
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Spazio su disco
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost && df -h /
+      - name: Scarica l'APK
+        run: gh release download "prova-fluidita-${GITHUB_RUN_NUMBER}" --repo "$GITHUB_REPOSITORY" --pattern prova-fluidita.apk
       - name: KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -40,6 +62,7 @@ jobs:
       - name: Emulatore e misura
         run: |
           set -x
+          mkdir -p risultati && touch emulatore.log
           SDK="$ANDROID_HOME/cmdline-tools/latest/bin"
           yes | "$SDK/sdkmanager" --install "emulator" "platform-tools" "system-images;android-34;google_apis;x86_64" > /dev/null
           echo no | "$SDK/avdmanager" create avd -n prova -k "system-images;android-34;google_apis;x86_64" -d pixel_6
@@ -65,14 +88,9 @@ jobs:
             "$ADB" shell am force-stop it.galluccioparrucchieri.provafluidita
             sleep 5
           done
-      - name: Pre-release con APK e risultati
+      - name: Risultati nella pre-release
         if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="prova-fluidita-${GITHUB_RUN_NUMBER}"
-          tar czf risultati.tgz risultati emulatore.log || true
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title "Prova di fluidità dell'apertura ${GITHUB_RUN_NUMBER}" \
-            --notes "Branch di prova, non per gli utenti. APK di rilascio (firma di sviluppo) da installare su un Android per la misura sul telefono vero." \
-            prova-fluidita.apk risultati.tgz risultati/*.png || true
+          cp emulatore.log risultati/ || true
+          tar czf risultati.tgz risultati
+          gh release upload "prova-fluidita-${GITHUB_RUN_NUMBER}" --repo "$GITHUB_REPOSITORY" --clobber risultati.tgz $(ls risultati/*.png 2>/dev/null)
