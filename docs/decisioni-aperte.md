@@ -328,7 +328,7 @@ Domanda di Matteo: come si vede la piattaforma sul sito, su computer e tablet. P
 
 - **Origine:** il menu del cliente restava in basso, in una colonna larga 560, anche su computer (proposta di T1-05, PR della navigazione): sul sito ai lati restava il vuoto e la pagina sembrava un telefono dentro il browser.
 - **Opzioni:** barra in alto da 900 punti (logo e le stesse quattro voci), menu in basso sotto i 900 · barra laterale come il gestionale · menu in basso a ogni larghezza (T1-05).
-- **Stato:** In corso. Proposta: la prima, scelta consigliata nella scheda a Matteo. Le schermate del cliente usano due colonne dove servono (Home, prenotazione, carta) e una colonna di lettura di 640 dove si legge o si compila. Se Matteo la sceglie, sostituisce la proposta di T1-05 (la voce resta del thread della navigazione).
+- **Stato:** Deciso (10/12/2026): la prima. Matteo ha lasciato la scelta a noi chiedendo la soluzione che si usa per un sito fatto bene: su computer il menu in alto è ciò che chi visita un sito si aspetta, la barra laterale serve a chi lavora (il gestionale) e il menu in basso è un gesto del pollice, che col mouse non c'è. Le schermate del cliente usano due colonne dove servono (Home, prenotazione, carta) e una colonna di lettura di 640 dove si legge o si compila. Se Matteo la sceglie, sostituisce la proposta di T1-05 (la voce resta del thread della navigazione).
 
 ### SW-02 · Pagina pubblica del salone
 
@@ -340,7 +340,7 @@ Domanda di Matteo: come si vede la piattaforma sul sito, su computer e tablet. P
 
 - **Origine:** la carta 3D è "solo in app" (istruzioni del progetto); sul sito la voce Carta c'è comunque.
 - **Opzioni:** carta ferma che si gira con un clic, come con "riduci movimento", QR del premio anche sul sito · sul sito solo l'elenco dei timbri e l'invito a scaricare l'app.
-- **Stato:** In corso. Proposta: la prima, scelta consigliata nella scheda a Matteo. Il QR resta valido una volta sola e per 2 minuti anche sul sito, quindi uno screenshot non serve.
+- **Stato:** Deciso da Matteo (10/12/2026): carta presente anche sul sito e viva come nell'app. Col mouse si inclina verso il puntatore e il riflesso lo segue; quando il mouse esce torna dritta con la molla; un clic (o Invio, o spazio) la gira. Sul telefono nel browser segue il dito come nell'app. Con "riduci movimento" resta ferma e si gira con una dissolvenza. Il QR resta valido una volta sola e per 2 minuti anche sul sito, quindi uno screenshot non serve.
 
 ### SW-04 · Cookie, servizi esterni e piè di pagina del sito
 

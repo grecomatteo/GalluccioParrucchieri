@@ -2,7 +2,7 @@
 
 Fonte unica delle regole visive dell'app e del sito di Galluccio Parrucchieri. I valori esatti sono in [`design/tokens.json`](design/tokens.json); le schermate di riferimento approvate da Matteo sono in [`design/riferimenti/`](design/riferimenti/); il logo è in [`design/logo/`](design/logo/).
 
-Stato: direzione visiva, font, colori, icone, menu e componenti approvati da Matteo sulla terza versione delle anteprime (10/12/2026). Il tema nel codice (`src/theme/`) nasce nella tappa 1 e riprende questi valori uno a uno. Il sito su computer e tablet ([Sito web e schermi larghi](#sito-web-e-schermi-larghi)) è una proposta del 10/12/2026, decisioni SW-01 – SW-04.
+Stato: direzione visiva, font, colori, icone, menu e componenti approvati da Matteo sulla terza versione delle anteprime (10/12/2026). Il tema nel codice (`src/theme/`) nasce nella tappa 1 e riprende questi valori uno a uno. Il sito su computer e tablet ([Sito web e schermi larghi](#sito-web-e-schermi-larghi)) è deciso dal 10/12/2026 (SW-01 – SW-03); cookie e piè di pagina (SW-04) sono ancora una proposta.
 
 ## Regole che valgono sempre
 
@@ -205,7 +205,7 @@ Il sito è la stessa app esportata da Expo per il browser (ADR 0001): stesse rot
 | Home senza account     | È la pagina pubblica: al posto del saluto il titolo "Prenota il tuo taglio." con "Prenota" e i contatti, a destra la foto del salone; in fondo "Dove siamo" con indirizzo grande e orari                   |
 | Prenota                | Gli stessi tre passi. A sinistra (8 colonne) le scelte del passo; a destra (4) il riepilogo laterale, fermo mentre si scorre, con il pulsante principale                                                   |
 | Accesso                | Metà sinistra: foto del salone. Metà destra: logo, titolo e i tre pulsanti di accesso, come sul telefono                                                                                                   |
-| Carta                  | A sinistra la carta, larga fino a 420; a destra lo storico dei tagli con "Riprenota"                                                                                                                       |
+| Carta                  | A sinistra la carta, larga fino a 420, che si inclina seguendo il mouse; a destra lo storico dei tagli con "Riprenota"                                                                                     |
 | Profilo e impostazioni | Colonna di lettura (640) centrata                                                                                                                                                                          |
 | Lavori, vetrina        | Griglia a 4 colonne (3 nella fascia media)                                                                                                                                                                 |
 | Pannello dal basso     | Su schermo largo diventa una finestra centrata larga 480, raggio 28, con lo stesso velo dietro; si chiude con Esc e con un clic sul velo                                                                   |
@@ -306,7 +306,7 @@ Copre il caricamento e finisce con il logo già al suo posto in Home. Fondo `sfo
 - **Si gira con un tocco.** Sul retro, nero con filo oro: quanti tagli mancano al premio oppure, a carta piena, il premio e il QR con il tempo che resta.
 - **Timbro.** Un nuovo timbro entra ruotato e "batte" sulla carta, che ha un piccolo contraccolpo.
 - Con "riduci movimento": nessuna inclinazione né molla, la carta si gira con una dissolvenza.
-- Sul sito (SW-03): la carta è quella di "riduci movimento", ferma, e si gira con un clic, con Invio o con lo spazio. Il QR del premio c'è anche sul sito, con le stesse regole.
+- **Sul sito (SW-03).** Col mouse la carta segue il puntatore: mentre ci passa sopra si inclina verso di lui con gli stessi limiti del dito (15° e 13°), il riflesso e l'ombra si spostano allo stesso modo, e quando il mouse esce torna dritta con la stessa molla. Un clic, Invio o lo spazio la girano. Sul browser del telefono segue il dito come nell'app. Il QR del premio c'è anche sul sito, con le stesse regole.
 
 ## Accessibilità
 
@@ -319,20 +319,20 @@ Copre il caricamento e finisce con il logo già al suo posto in Home. Fondo `sfo
 
 Terza versione delle anteprime, approvata da Matteo il 10/12/2026. Nomi, prezzi, orari e foto sono segnaposto. I numeri sotto ogni schermata sono quelli usati nelle conversazioni con Matteo.
 
-| File in `design/riferimenti/`             | Cosa mostra                                                                                                                                                                                   |
-| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cliente-accesso.jpg`                     | Apertura, benvenuto con le tre icone di accesso, registrazione, codice, permesso notifiche                                                                                                    |
-| `cliente-home.jpg`                        | Home, pagina intera con mappa in fondo, "I nostri lavori", vetrina                                                                                                                            |
-| `cliente-prenotazione.jpg`                | I tre passi della prenotazione, con solo orari liberi                                                                                                                                         |
-| `cliente-appuntamenti-notifiche.jpg`      | Elenco e dettaglio degli appuntamenti, disdetta, notifiche in arrivo, scelta delle notifiche                                                                                                  |
-| `cliente-carta-profilo.jpg`               | Carta fedeltà oro, carta piena con QR, lettura del QR in salone, profilo                                                                                                                      |
-| `proprietario-calendario-ipad.jpg`        | Calendario su schermo largo: giorno per barbiere, settimana                                                                                                                                   |
-| `proprietario-calendario-telefono.jpg`    | Lo stesso calendario su telefono, in verticale e girato                                                                                                                                       |
-| `proprietario-appuntamenti-avvisi.jpg`    | Nuovo appuntamento (cliente suggerito o solo nome), appuntamento fisso, clienti, avvisi, servizi                                                                                              |
-| `proprietario-chiusure-fine-giornata.jpg` | Chiusura di uno o più giorni con avviso ai clienti, conferma di fine giornata anche a ritroso                                                                                                 |
-| `proprietario-salone-foto-numeri.jpg`     | Impostazioni del salone, foto e video dei lavori, prodotto in vetrina, numeri del salone                                                                                                      |
-| `mappa-dei-font.jpg`                      | Quale font e quale peso sta dove (dalla seconda versione: vale per i font, non per logo e icone)                                                                                              |
-| `sito-*.jpg`                              | Sito su computer e tablet (proposta del 10/12/2026, decisioni SW-01 – SW-04): prima e dopo, Home, pagina pubblica, prenotazione, accesso, carta, profilo, tablet, gestionale, stati col mouse |
+| File in `design/riferimenti/`             | Cosa mostra                                                                                                                                                                      |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cliente-accesso.jpg`                     | Apertura, benvenuto con le tre icone di accesso, registrazione, codice, permesso notifiche                                                                                       |
+| `cliente-home.jpg`                        | Home, pagina intera con mappa in fondo, "I nostri lavori", vetrina                                                                                                               |
+| `cliente-prenotazione.jpg`                | I tre passi della prenotazione, con solo orari liberi                                                                                                                            |
+| `cliente-appuntamenti-notifiche.jpg`      | Elenco e dettaglio degli appuntamenti, disdetta, notifiche in arrivo, scelta delle notifiche                                                                                     |
+| `cliente-carta-profilo.jpg`               | Carta fedeltà oro, carta piena con QR, lettura del QR in salone, profilo                                                                                                         |
+| `proprietario-calendario-ipad.jpg`        | Calendario su schermo largo: giorno per barbiere, settimana                                                                                                                      |
+| `proprietario-calendario-telefono.jpg`    | Lo stesso calendario su telefono, in verticale e girato                                                                                                                          |
+| `proprietario-appuntamenti-avvisi.jpg`    | Nuovo appuntamento (cliente suggerito o solo nome), appuntamento fisso, clienti, avvisi, servizi                                                                                 |
+| `proprietario-chiusure-fine-giornata.jpg` | Chiusura di uno o più giorni con avviso ai clienti, conferma di fine giornata anche a ritroso                                                                                    |
+| `proprietario-salone-foto-numeri.jpg`     | Impostazioni del salone, foto e video dei lavori, prodotto in vetrina, numeri del salone                                                                                         |
+| `mappa-dei-font.jpg`                      | Quale font e quale peso sta dove (dalla seconda versione: vale per i font, non per logo e icone)                                                                                 |
+| `sito-*.jpg`                              | Sito su computer e tablet (10/12/2026, decisioni SW-01 – SW-04): prima e dopo, Home, pagina pubblica, prenotazione, accesso, carta, profilo, tablet, gestionale, stati col mouse |
 
 ## Ancora da fare
 
