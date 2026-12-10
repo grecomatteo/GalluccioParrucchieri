@@ -1,0 +1,4 @@
+{
+  "ignoreRules": [],
+  "ignorePaths": ["src/components/catalogo"]
+}

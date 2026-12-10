@@ -83,7 +83,7 @@ Ogni intervento sulla VPS lo approva Matteo, con backup e rollback scritti prima
 3. **Segreti**: `sudo sh infra/scripts/genera-segreti.sh` crea `/etc/galluccio/secrets/supabase.env` (cartella root 700, file 600) con chiavi nuove; poi si completano a mano indirizzi, `CLOUDFLARED_TUNNEL_ID` e SMTP. Una copia va nel gestore di password di Matteo, e la cartella entra nel backup cifrato della macchina.
 4. **Credenziali del tunnel** in `/etc/galluccio/secrets/cloudflared.json` (`chown 65532:65532`, `chmod 400`, vedi sopra).
 5. **Avvio**: `sudo sh infra/scripts/compose.sh up -d`, poi `sudo sh infra/scripts/compose.sh ps` finché tutti sono `healthy`. Le immagini sono tutte disponibili per arm64.
-6. **Migrazioni**: `sudo sh infra/scripts/migrazioni.sh --prova` (elenca), poi senza `--prova`. Mai `supabase/seed.sql`.
+6. **Migrazioni**: `sudo sh infra/scripts/migrazioni.sh --prova` (elenca), poi senza `--prova`. Mai `supabase/seed.sql`. Sempre con lo stack avviato e `healthy`: dalla 0013 le migrazioni creano il bucket delle foto, e la tabella `storage.buckets` la prepara il servizio Storage al primo avvio.
 7. **Primo proprietario**: dopo che si è registrato dall'app, la riga in `ruoli_utente` (SQL in [backend](backend.md)), da Studio o con `compose.sh exec db psql`.
 8. **Prove a mano**: registrazione, email in italiano con il codice "valido 10 minuti", recupero password, prenotazione; `https://api.<dominio>/pg/query` e `https://api.<dominio>/` devono rispondere 404.
 
