@@ -181,6 +181,8 @@ Una sola app e le stesse schermate per telefono, tablet e sito: cambia quante co
 
 La fascia dipende dalla larghezza della finestra, non dal dispositivo: un iPad in verticale (834) è "media", lo stesso iPad girato (1194) è "larga", un computer con la finestra stretta torna "compatta". Le regole di dettaglio per lo schermo largo sono nella sezione che segue.
 
+Oggi l'app costruita tiene le schermate del cliente in una colonna centrata larga al massimo 560 punti (token `larghezza.colonna-cliente`) con la barra del menu in basso a ogni larghezza (T1-05). La decisione SW-01 cambia solo la fascia larga: lì arrivano la barra in alto e la griglia descritta sotto, con la PR che costruisce il sito; nella fascia media il menu resta in basso, largo 560.
+
 ## Sito web e schermi larghi
 
 Il sito è la stessa app esportata da Expo per il browser (ADR 0001): stesse rotte, stessi componenti, stessi flussi. Questa sezione dice come si usa lo spazio in più e cosa cambia con mouse e tastiera. Riferimenti: `design/riferimenti/sito-*.jpg` e la pagina "Sito web" della tela del design. Decisioni: SW-01 – SW-04 in [`docs/decisioni-aperte.md`](docs/decisioni-aperte.md).
