@@ -191,15 +191,16 @@ export default function Benvenuto() {
               <Testo stile="pulsante">Dai prima un&apos;occhiata</Testo>
             </Pressable>
 
-            {/* Con Google e Apple non c'è la casella della registrazione: si accetta continuando. */}
+            {/* Con Google e Apple non c'è la casella della registrazione: si accetta continuando.
+                L'informativa non si "accetta" (GDPR, art. 13): si dichiara di averla letta. */}
             <Testo stile="secondario" style={{ textAlign: 'center' }}>
-              Continuando accetti l&apos;
-              <Link href="/informativa" style={stileCollegamento}>
-                informativa
-              </Link>{' '}
-              e i{' '}
+              Continuando accetti i{' '}
               <Link href="/termini" style={stileCollegamento}>
                 termini
+              </Link>{' '}
+              e confermi di aver letto l&apos;
+              <Link href="/informativa" style={stileCollegamento}>
+                informativa
               </Link>
               .
             </Testo>

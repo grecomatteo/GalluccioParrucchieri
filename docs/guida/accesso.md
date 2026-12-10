@@ -52,7 +52,7 @@ Il flusso con Google e Apple (fuori da iOS) usa PKCE: il provider rimanda all'ap
 - **Apple**: su iPhone usa il foglio di sistema quando c'è (`accediConAppleIos`), altrove e sul sito il flusso web del provider.
 - Durante un accesso con Google o Apple il pulsante toccato gira e gli altri sono fermi, così non partono due accessi. Un accesso annullato dal cliente non mostra errori; uno non riuscito mostra il messaggio di `errori.ts`.
 - **"Dai prima un'occhiata"** porta alla Home senza account e dimentica la scheda protetta toccata prima.
-- **Informativa e termini.** Sotto i pulsanti: "Continuando accetti l'informativa e i termini", con i collegamenti a `/informativa` e `/termini` (pagine pubbliche). Con Google e Apple non c'è la casella della registrazione; con l'email la casella resta nella registrazione. Data e versione dell'accettazione si salveranno quando arrivano i testi veri (ST-09, tappa 6).
+- **Informativa e termini.** Sotto i pulsanti: "Continuando accetti i termini e confermi di aver letto l'informativa", con i collegamenti a `/informativa` e `/termini` (pagine pubbliche). L'informativa non si accetta: si legge (art. 13 GDPR); il consenso vero, per auguri e sconti, è una casella a parte nella registrazione. Con Google e Apple non c'è la casella della registrazione; con l'email la casella resta nella registrazione. Data e versione dell'accettazione si salveranno quando arrivano i testi veri (ST-09, tappa 6).
 
 ## Ritorno dopo l'accesso
 
