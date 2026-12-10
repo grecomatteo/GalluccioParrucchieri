@@ -12,7 +12,7 @@ La tappa 1 lavora su design system, logo, navigazione, accesso, Home e profilo (
 | ----------------------------------- | ------------ | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | Database della prenotazione         | 1, 2, 3a, 3b | Solo `supabase/`, `scripts/stress-*.js`, `src/lib/database.types.ts` e la pagina `docs/guida/backend.md` | Il thread della VPS usa la 0016: chi arriva secondo aggiorna il branch con `main` e riallinea `0006_permessi.test.sql` e la tabella dei numeri |
 | Postino, senza la parte di `infra/` | 4a, 4b       | Cartella nuova `servizi/postino/` con i suoi test; parte dopo la 3b                                      | La parte del compose (4c) si fa d'accordo con il thread della VPS, dopo che ha chiuso le sue PR su `infra/`                                    |
-| Decisioni T2-01 e T2-11             | —            | Sono scelte di Matteo, non codice                                                                        | T2-01 serve prima della 4a, T2-11 prima della 4b                                                                                               |
+| Decisione T2-01 (T2-11 decisa)      | —            | È una scelta di Matteo, non codice                                                                       | T2-01 serve prima della 4a                                                                                                                     |
 
 Tutto il resto (schermate e librerie dell'app) aspetta i pezzi della tappa 1 da cui dipende, indicati in ogni scheda. Se la tappa 1 è ancora aperta quando una PR dell'app è pronta a partire, la PR parte lo stesso purché le sue dipendenze siano unite: le aree della tabella sotto non si sovrappongono a quelle della tappa 1, tranne dove è scritto.
 
@@ -51,7 +51,7 @@ File condivisi, sempre in questo ordine (chi viene dopo aggiorna il branch con `
 ```
 Corsia A (database)    1 Orari liberi ─▶ 2 Spostare ─▶ 3a Dispositivi ─▶ 3b Coda        (subito)
 Corsia B (postino)                                                      └▶ 4a Push ─▶ 4b Email ─▶ 4c Compose
-                                                                           (4a dopo 3b e T2-01; 4b dopo T2-11; 4c dopo la VPS)
+                                                                           (4a dopo 3b e T2-01; 4c dopo la VPS)
 Corsia C (app)         5 Dati (dopo 1, 2 e PR 8 della tappa 1) ─▶ 6 Passi 1 e 2 ─▶ 7 Conferma e calendario
                        8 Elenco e disdetta (dopo 2, 5) ─▶ 9 Sposta e riprenota (dopo 7, 8)
                        10 Notifiche nell'app (dopo 3a e PR 10 della tappa 1) ─▶ 11 Profilo e Home (dopo 7, 9, PR 12 e 13 della tappa 1)
@@ -120,8 +120,8 @@ Per ognuna: titolo della PR (diventa il commit su `main`), area, dipendenze, cos
 
 ### 4b · `feat(postino): spedisce le email di servizio`
 
-- **Area:** postino. **Dipende da:** 4a, T2-11 decisa.
-- Client SMTP (Sweego), testi delle email in `testi.ts`, HTML minimo con il logo, allegato `.ics` nelle email di conferma e spostamento; regola di T2-11 (email solo a chi non ha un dispositivo attivo, oppure sempre); indirizzo letto da `auth.users` al momento dell'invio; errori salvati troncati e senza indirizzi.
+- **Area:** postino. **Dipende da:** 4a.
+- Client SMTP (Sweego), testi delle email in `testi.ts`, HTML minimo con il logo, allegato `.ics` nelle email di conferma e spostamento; regola di T2-11 (email solo a chi non ha un dispositivo attivo; gli avvisi del salone sempre); indirizzo letto da `auth.users` al momento dell'invio; errori salvati troncati e senza indirizzi.
 - Test: SMTP finto, email rifiutata, cliente senza dispositivi e con dispositivi, `.ics` valido.
 - Documentazione: `docs/guida/notifiche.md` (parte email).
 
@@ -200,7 +200,6 @@ Per ognuna: titolo della PR (diventa il commit su `main`), area, dipendenze, cos
 | Serve                                                                 | Per                                        | Chi                                                              |
 | --------------------------------------------------------------------- | ------------------------------------------ | ---------------------------------------------------------------- |
 | Scelta del servizio push (T2-01)                                      | postino (4a), app (10)                     | Matteo                                                           |
-| Scelta sulle email dei messaggi di servizio (T2-11)                   | postino (4b)                               | Matteo                                                           |
 | "Enhanced Security for Push Notifications" e token d'accesso Expo     | postino (4a), prova (13)                   | nel progetto Expo (T1-02); creazione guidata                     |
 | Account Expo e progetto EAS (T1-02)                                   | token push con `projectId`, build di prova | Matteo, se non esiste già                                        |
 | Progetto Firebase per le notifiche Android (FCM)                      | push su Android, anche con Expo            | account Google del salone o di Matteo (ST-07); creazione guidata |

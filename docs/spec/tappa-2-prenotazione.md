@@ -147,7 +147,7 @@ Nessuna delle due entra nel grant di `insert` del cliente: le scrivono solo le f
 | Promemoria del giorno prima | alle 18:00 del giorno prima (impostabile, T2-07)              | notifica                                     | sì, dal profilo |
 | Promemoria di un'ora prima  | 60 minuti prima (impostabile, T2-07)                          | notifica                                     | sì, dal profilo |
 
-Email "se non ha dispositivi attivi" è la proposta di T2-11, allineata ai requisiti ("per email se ha spento le notifiche del telefono"): il cliente ha appena visto l'esito nell'app, e le email restano poche (Sweego gratuito: 100 al giorno, codici di accesso compresi). Si decide al momento dell'invio, non alla creazione della riga: il postino guarda se il cliente ha almeno un dispositivo registrato. Se Matteo sceglie "sempre", cambia solo questa regola nel postino. Gli avvisi decisi dal salone arrivano sempre in tutti e due i modi, perché il cliente non li aspetta (R-09).
+Email "se non ha dispositivi attivi" è la scelta di Matteo per T2-11 (10/12/2026), allineata ai requisiti ("per email se ha spento le notifiche del telefono"): il cliente ha appena visto l'esito nell'app, e le email restano poche (Sweego gratuito: 100 al giorno, codici di accesso compresi). Si decide al momento dell'invio, non alla creazione della riga: il postino guarda se il cliente ha almeno un dispositivo registrato. Gli avvisi decisi dal salone arrivano sempre in tutti e due i modi, perché il cliente non li aspetta (R-09).
 
 **Quali cambiamenti producono quali messaggi** (trigger della coda, R-05). Nessun messaggio per appuntamenti senza cliente con account o già iniziati (il salone che registra a posteriori).
 
@@ -299,4 +299,4 @@ Scritte in [`../decisioni-aperte.md`](../decisioni-aperte.md), sezione "Tappa 2"
 - **T2-08** conservazione: messaggi spediti 30 giorni, token fino a 180 giorni senza uso.
 - **T2-09** aggiungi al calendario: modulo di sistema con permesso di sola aggiunta, file `.ics` sul sito.
 - **T2-10** orari liberi solo con un account.
-- **T2-11** email dei messaggi di servizio: solo a chi non ha un dispositivo attivo, o sempre (scelta di Matteo).
+- **T2-11** email dei messaggi di servizio: solo a chi non ha un dispositivo attivo (deciso da Matteo).
