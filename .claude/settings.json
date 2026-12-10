@@ -1,4 +1,36 @@
 {
+  "permissions": {
+    "allow": [
+      "Bash(gh api -X PUT repos/grecomatteo/galluccioparrucchieri/pulls/*/merge -f merge_method=squash*)",
+      "Bash(gh api -X GET repos/grecomatteo/galluccioparrucchieri/*)",
+      "Bash(gh api repos/grecomatteo/galluccioparrucchieri/pulls/*/ccr/review_threads*)",
+      "Bash(gh api -X DELETE repos/grecomatteo/galluccioparrucchieri/git/refs/heads/feat/*)",
+      "Bash(gh api -X DELETE repos/grecomatteo/galluccioparrucchieri/git/refs/heads/fix/*)",
+      "Bash(gh api -X DELETE repos/grecomatteo/galluccioparrucchieri/git/refs/heads/docs/*)",
+      "Bash(gh api -X DELETE repos/grecomatteo/galluccioparrucchieri/git/refs/heads/chore/*)",
+      "Bash(git fetch origin*)",
+      "Bash(git push -u origin feat/*)",
+      "Bash(git push -u origin fix/*)",
+      "Bash(git push -u origin docs/*)",
+      "Bash(git push -u origin chore/*)",
+      "Bash(npm run verify*)",
+      "Bash(npm run format*)",
+      "Bash(npm run lint*)",
+      "Bash(npm run typecheck*)",
+      "Bash(npm run test*)",
+      "Bash(npm run build*)",
+      "Bash(npm run db:test*)",
+      "Bash(npm run db:controlli*)",
+      "Bash(npm run db:stress*)"
+    ],
+    "deny": [
+      "Bash(gh api -X PUT repos/grecomatteo/galluccioparrucchieri/pulls/*/merge -f merge_method=merge*)",
+      "Bash(gh api -X PUT repos/grecomatteo/galluccioparrucchieri/pulls/*/merge -f merge_method=rebase*)",
+      "Bash(git push * main*)",
+      "Bash(git push * HEAD:main*)",
+      "Bash(gh api -X DELETE repos/grecomatteo/galluccioparrucchieri/git/refs/heads/main*)"
+    ]
+  },
   "hooks": {
     "PreToolUse": [
       {
