@@ -1,12 +1,13 @@
 // Sul sito react-native-web scrive nell'HTML solo gli attributi aria-*: qui si prova che i
 // componenti li danno quando girano nel browser (Platform.OS = 'web').
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Platform } from 'react-native';
 
 import { ariaSito } from '@/components/accessibilita';
 import { BarraAlta } from '@/components/barra-alta';
 import { BarraMenu } from '@/components/barra-menu';
 import { Campo } from '@/components/campo';
+import { Casella } from '@/components/casella';
 import { CampoCodice } from '@/components/campo-codice';
 import { Interruttore } from '@/components/interruttore';
 import { Titolo } from '@/components/testo';
@@ -45,6 +46,37 @@ describe('sul sito', () => {
     // L'unico interruttore per lo screen reader è la levetta.
     expect(screen.getAllByRole('switch')).toEqual([levetta]);
     expect(screen.getByTestId('riga').props.tabIndex).toBe(-1);
+  });
+
+  it('casella: si spunta con la barra spaziatrice e dice il suo errore', async () => {
+    const cambia = jest.fn();
+    const evitaScorrimento = jest.fn();
+    await render(
+      <Casella
+        etichetta="Accetto i termini"
+        selezionata={false}
+        onCambia={cambia}
+        idErrore="err-1"
+      />,
+    );
+    const casella = screen.getByRole('checkbox', { name: 'Accetto i termini' });
+    expect(casella.props['aria-invalid']).toBe(true);
+    expect(casella.props['aria-describedby']).toBe('err-1');
+
+    await fireEvent(casella, 'keyDown', { key: ' ', preventDefault: evitaScorrimento });
+    expect(cambia).toHaveBeenCalledWith(true);
+    expect(evitaScorrimento).toHaveBeenCalled();
+    // Gli altri tasti non la toccano (Invio la gestisce già react-native-web come un clic).
+    await fireEvent(casella, 'keyDown', { key: 'a' });
+    expect(cambia).toHaveBeenCalledTimes(1);
+  });
+
+  it('casella disattivata: la barra spaziatrice non la cambia', async () => {
+    const cambia = jest.fn();
+    await render(<Casella etichetta="X" selezionata={false} onCambia={cambia} disattivata />);
+    await fireEvent(screen.getByRole('checkbox'), 'keyDown', { key: ' ' });
+    expect(cambia).not.toHaveBeenCalled();
+    expect(screen.getByRole('checkbox').props['aria-invalid']).toBe(false);
   });
 
   it('il menu è fatto di collegamenti, con la pagina aperta segnata', async () => {

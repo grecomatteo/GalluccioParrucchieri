@@ -6,7 +6,7 @@ import { PaginaLegale, SezioneLegale } from '@/lib/navigazione/pagina-legale';
 
 export default function Informativa() {
   return (
-    <PaginaLegale titolo="Informativa privacy.">
+    <PaginaLegale titoloScheda="Informativa privacy" titolo="Informativa privacy.">
       <SezioneLegale
         titolo="Chi tratta i dati"
         paragrafi={[
@@ -16,7 +16,7 @@ export default function Informativa() {
       <SezioneLegale
         titolo="Quali dati"
         paragrafi={[
-          'Per il tuo account: nome, cognome, email e, se la indichi, la data di nascita. Se entri con Google o Apple, il nome e l’email che ci passano loro.',
+          'Per il tuo account: nome, cognome, email e, se la indichi, la data di nascita. La data di nascita non è obbligatoria e serve solo per farti gli auguri. Se entri con Google o Apple, il nome e l’email che ci passano loro.',
           'Per gli appuntamenti: servizio, barbiere, giorno, ora e stato.',
           'Per la sicurezza: un registro degli accessi al tuo account, tenuto per 90 giorni.',
         ]}
@@ -26,6 +26,12 @@ export default function Informativa() {
         paragrafi={[
           'Per gestire il tuo account e i tuoi appuntamenti. Auguri e sconti solo se lo scegli tu, e potrai cambiare idea quando vuoi dal profilo.',
           'Base giuridica, tempi di conservazione e fornitori che ci aiutano (accesso con Google e Apple, invio delle email) saranno indicati nel testo definitivo.',
+        ]}
+      />
+      <SezioneLegale
+        titolo="Età minima"
+        paragrafi={[
+          'Per creare un account e scegliere di ricevere auguri e sconti devi avere almeno 14 anni, l’età da cui in Italia si può acconsentire da soli ai servizi online.',
         ]}
       />
       <SezioneLegale

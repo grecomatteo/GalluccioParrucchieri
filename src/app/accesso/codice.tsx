@@ -10,6 +10,7 @@ import { CampoCodice, cifreCodice } from '@/components/campo-codice';
 import { SchermataModulo } from '@/components/modulo';
 import { Pulsante } from '@/components/pulsante';
 import { Testata } from '@/components/testata';
+import { TitoloPagina } from '@/components/titolo-pagina';
 import { Testo, Titolo } from '@/components/testo';
 import { confermaEmail, reinviaCodice } from '@/lib/accesso/azioni';
 import { durataCodiceMinuti, useAttesa } from '@/lib/accesso/attesa';
@@ -33,6 +34,7 @@ export default function Codice() {
     return (
       <>
         <Stack.Screen options={{ headerShown: false, title: 'Conferma email' }} />
+        <TitoloPagina titolo="Conferma email" />
         <SchermataModulo
           piede={
             <Pulsante titolo="Vai all'accesso" onPress={() => router.replace('/accesso/email')} />
@@ -75,6 +77,7 @@ export default function Codice() {
   return (
     <>
       <Stack.Screen options={{ headerShown: false, title: 'Conferma email' }} />
+      <TitoloPagina titolo="Conferma email" />
       <SchermataModulo
         piede={
           <Pulsante

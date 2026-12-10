@@ -9,10 +9,10 @@ import { Campo, type RiferimentoCampo } from '@/components/campo';
 import { SchermataModulo } from '@/components/modulo';
 import { Pulsante } from '@/components/pulsante';
 import { Testata } from '@/components/testata';
+import { TitoloPagina } from '@/components/titolo-pagina';
 import { Titolo } from '@/components/testo';
 import { accedi, reinviaCodice } from '@/lib/accesso/azioni';
 import { ricordaEmail } from '@/lib/accesso/email-in-attesa';
-import { messaggioErrore } from '@/lib/accesso/errori';
 import { tornaIndietro } from '@/lib/navigazione/indietro';
 import { vaiDopoAccesso } from '@/lib/ritorno';
 
@@ -31,7 +31,7 @@ export default function AccessoEmail() {
     if (esito.ok) return vaiDopoAccesso();
     // Email non ancora confermata: il codice della registrazione può essere scaduto,
     // quindi se ne manda uno nuovo e si va a inserirlo.
-    if (esito.messaggio === messaggioErrore({ code: 'email_not_confirmed' })) {
+    if (esito.codice === 'email_not_confirmed') {
       const invio = await reinviaCodice(email);
       setInCorso(false);
       if (!invio.ok) return setErrore(invio.messaggio);
@@ -45,6 +45,7 @@ export default function AccessoEmail() {
   return (
     <>
       <Stack.Screen options={{ headerShown: false, title: 'Accedi con l’email' }} />
+      <TitoloPagina titolo="Accedi con l’email" />
       <SchermataModulo
         piede={
           <>

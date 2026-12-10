@@ -16,6 +16,7 @@ import { Marchio } from '@/components/marchio';
 import { PulsanteAccesso } from '@/components/pulsante-accesso';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Etichetta, Testo, Titolo } from '@/components/testo';
+import { TitoloPagina } from '@/components/titolo-pagina';
 import { accediConAppleIos, accediConProvider, type Esito } from '@/lib/accesso/azioni';
 import { useProvider } from '@/lib/accesso/provider';
 import { dimenticaRitorno, vaiDopoAccesso } from '@/lib/ritorno';
@@ -91,6 +92,7 @@ export default function Benvenuto() {
   return (
     <>
       <Stack.Screen options={{ headerShown: false, title: 'Accedi' }} />
+      <TitoloPagina titolo="Accedi" />
       <ScrollView
         style={{ flex: 1, backgroundColor: tema.colori.sfondo }}
         contentContainerStyle={{
@@ -175,7 +177,11 @@ export default function Benvenuto() {
                 {errore ? <AvvisoInLinea>{errore}</AvvisoInLinea> : null}
               </>
             ) : (
-              <AvvisoInLinea>Backend non configurato: vedi .env.example.</AvvisoInLinea>
+              <AvvisoInLinea>
+                {__DEV__
+                  ? 'Backend non configurato: vedi .env.example.'
+                  : 'L’accesso non è disponibile in questo momento. Riprova più tardi.'}
+              </AvvisoInLinea>
             )}
 
             <AzioneTesto titolo="Dai prima un'occhiata" onPress={daiUnOcchiata} />

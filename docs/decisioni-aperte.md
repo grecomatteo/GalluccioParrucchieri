@@ -340,6 +340,18 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 - **Opzioni:** account da 14 anni, scritto nei termini e nell'informativa, senza controlli in app (consigliata: la data resta facoltativa e non si raccolgono dati in più) · come la prima, e in più se la data scritta dice meno di 14 anni la registrazione si ferma con un messaggio · nessun limite.
 - **Stato:** Deciso (10/12/2026, Matteo): la prima, account da 14 anni scritto nei termini e nell'informativa, nessun controllo in app. **Per l'informativa e i termini (ST-09):** età minima per l'account e per il consenso a auguri e sconti; che la data di nascita è facoltativa e serve solo agli auguri.
 
+### T1-17 · Email già registrata nella registrazione
+
+- **Origine:** revisione critica di navigazione e accesso (`handoff/tappa-1/REVISIONE-accesso.md`). Alla registrazione con un'email già iscritta l'app dice "Questa email è già registrata"; il recupero password invece non rivela se un'email ha un account.
+- **Opzioni:** lasciare il messaggio chiaro · far finta di aver mandato il codice anche per un'email già iscritta.
+- **Stato:** Deciso (10/12/2026, revisione): la prima. Auth con la conferma via email risponde a `signUp` con un utente senza identità quando l'email esiste già, quindi chiunque chiami l'API lo scopre comunque: nasconderlo solo nell'app lascerebbe il cliente ad aspettare un codice che non arriva, senza proteggere nessuno. I limiti per indirizzo (Cloudflare e Auth, [produzione](guida/produzione.md)) frenano chi prova molte email.
+
+### T1-18 · Dati della registrazione rimasti nei metadati dell'account
+
+- **Origine:** revisione critica di navigazione e accesso. La registrazione passa nome, cognome, data di nascita e consenso nei metadati dell'account; il trigger li copia nel profilo, ma la copia in `auth.users.raw_user_meta_data` resta per sempre. Se il cliente poi cambia o cancella la data di nascita, o toglie il consenso, la copia vecchia resta (GDPR art. 5: esattezza e minimizzazione) e viaggia anche dentro ogni token di accesso (`user_metadata`). Oggi esce già nello scarico dei dati (`dati_di_registrazione`).
+- **Opzioni:** svuotare i metadati della registrazione appena copiati nel profilo (migrazione, con prova su Auth vero che una nuova registrazione con la stessa email non confermata e la conferma non li riportino) · lasciarli e dirlo nell'informativa.
+- **Stato:** In corso. Proposta: la prima, nel thread del database con un numero di migrazione dal coordinatore e test pgTAP; da fare prima dell'uscita sugli store.
+
 ## Tappa 2 (prenotazione)
 
 ### T2-01 · Servizio di invio delle notifiche push

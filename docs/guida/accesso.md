@@ -17,7 +17,7 @@ Come entra il cliente nell'app, come si configurano Google e Apple, come si elim
 
 Con Google e Apple il profilo prende nome e cognome dal provider; la data di nascita non arriva, quindi l'app la chiede dopo (schermata da fare con la grafica).
 
-Password: almeno 8 caratteri, con lettere e numeri. La regola è nel server (`supabase/config.jsonc`) e ripetuta in app solo per dare l'errore subito.
+Password: almeno 8 caratteri, con lettere e numeri. La regola è nel server (`supabase/config.jsonc`) e ripetuta in app solo per dare l'errore subito. Al massimo 72 byte (limite di bcrypt in Auth): l'app conta i byte UTF-8, quindi una lettera accentata vale 2 e un'emoji 4.
 
 ## Dove sta il codice
 
@@ -54,7 +54,7 @@ Il flusso con Google e Apple (fuori da iOS) usa PKCE: il provider rimanda all'ap
 - **Apple**: su iPhone usa il foglio di sistema quando c'è (`accediConAppleIos`), altrove e sul sito il flusso web del provider.
 - Durante un accesso con Google o Apple il pulsante toccato gira e gli altri sono fermi, così non partono due accessi. Un accesso annullato dal cliente non mostra errori; uno non riuscito mostra il messaggio di `errori.ts`.
 - **"Dai prima un'occhiata"** porta alla Home senza account e dimentica la scheda protetta toccata prima.
-- **Informativa e termini.** Sotto i pulsanti: "Continuando accetti i termini e confermi di aver letto l'informativa", con i collegamenti a `/informativa` e `/termini` (pagine pubbliche). L'informativa non si accetta: si legge (art. 13 GDPR); il consenso vero, per auguri e sconti, è una casella a parte nella registrazione. Con Google e Apple non c'è la casella della registrazione; con l'email la casella resta nella registrazione. Data e versione dell'accettazione si salveranno quando arrivano i testi veri (ST-09, tappa 6).
+- **Informativa e termini.** Sotto i pulsanti: "Continuando accetti i termini e confermi di aver letto l'informativa", con i collegamenti a `/informativa` e `/termini` (pagine pubbliche). L'informativa non si accetta: si legge (art. 13 GDPR); il consenso vero, per auguri e sconti, è una casella a parte nella registrazione. Con Google e Apple non c'è la casella della registrazione; con l'email la casella resta nella registrazione. Data e versione dell'accettazione si salveranno quando arrivano i testi veri (ST-09, tappa 6). I testi provvisori di `/termini` e `/informativa` dicono già l'età minima di 14 anni per l'account e per il consenso ad auguri e sconti, e che la data di nascita è facoltativa e serve solo agli auguri (T1-11): l'app non controlla l'età.
 
 ## Schermate
 
@@ -65,7 +65,9 @@ Schermate 3 e 4 di `design/riferimenti/cliente-accesso.jpg`, tutte con `Schermat
 - **Codice** (`/accesso/codice`): "Controlla la mail.", l'email a cui è partito e la durata (10 minuti), sei caselle (`CampoCodice`: incolla e suggerimento del codice dalla tastiera). A sei cifre conferma da solo; un codice sbagliato mostra il messaggio sotto le caselle. "Non è arrivato?" con il conto alla rovescia: "Invia di nuovo" si accende dopo 60 secondi, come il limite del server, e il conto riparte solo se il nuovo invio è riuscito. Il conto segue l'orologio, quindi un'app rimasta in sfondo ritrova il tempo passato. Se la pagina è stata ricaricata e l'email non c'è più, chiede di ripartire dall'accesso.
 - **Password dimenticata** (`/accesso/password`): prima l'email ("Mandami il codice"), poi codice e nuova password nella stessa schermata, con "Invia di nuovo" come sopra e "Usa un'altra email". Il messaggio dice "Se … è registrata, è arrivato un codice": l'app non rivela se un'email ha un account.
 
-I testi d'errore restano quelli di `errori.ts`.
+I testi d'errore restano quelli di `errori.ts`. Le azioni restituiscono anche il `codice` dell'errore di Auth, così la schermata decide cosa fare (per esempio `email_not_confirmed` porta al codice) senza confrontare frasi. Ogni schermata dichiara il titolo della scheda del browser con `TitoloPagina` ("Nuovo account · Galluccio Parrucchieri"). Se il backend non è configurato, il benvenuto lo dice in chiaro solo in sviluppo; in una build pubblicata il cliente legge "L'accesso non è disponibile in questo momento".
+
+**Registrazione già fatta con la stessa email.** L'app dice "Questa email è già registrata: accedi o recupera la password" (decisione T1-17): l'API di Auth lo rivela comunque a chiunque la chiami (risposta con un utente senza identità), quindi nasconderlo solo nell'app peggiorerebbe l'uso senza proteggere nessuno. Il recupero password invece non lo rivela.
 
 ## Ritorno dopo l'accesso
 

@@ -32,6 +32,8 @@ export type EsitoRegistrazione =
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DATA = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;
 const LUNGHEZZA_MASSIMA_NOME = 80;
+/** Limite di bcrypt, usato da Auth per le password. */
+export const massimoBytePassword = 72;
 
 /** Il giorno di calendario (AAAA-MM-GG) di un istante, nel fuso dato o in quello del telefono. */
 function giornoDi(istante: Date, fuso?: string): string {
@@ -76,9 +78,21 @@ export function formattaData(testo: string): string {
   return barraInFondo ? `${data}/` : data;
 }
 
+/** Quanti byte occupa il testo in UTF-8 (come lo conta Auth), carattere per carattere. */
+export function byteUtf8(testo: string): number {
+  let byte = 0;
+  for (const carattere of testo) {
+    const punto = carattere.codePointAt(0) ?? 0;
+    byte += punto < 0x80 ? 1 : punto < 0x800 ? 2 : punto < 0x10000 ? 3 : 4;
+  }
+  return byte;
+}
+
 /** Messaggio per una password che il server rifiuterebbe, null se va bene. */
 export function validaPassword(password: string): string | null {
   if (password.length < 8) return 'La password deve avere almeno 8 caratteri.';
+  // Auth (bcrypt) non accetta più di 72 byte: con lettere accentate o emoji sono meno di 72 caratteri.
+  if (byteUtf8(password) > massimoBytePassword) return 'La password è troppo lunga.';
   if (!/[a-zA-Z]/.test(password) || !/\d/.test(password)) {
     return 'La password deve contenere lettere e numeri.';
   }

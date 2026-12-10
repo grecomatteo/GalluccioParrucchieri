@@ -10,6 +10,7 @@ import { CampoCodice, cifreCodice } from '@/components/campo-codice';
 import { SchermataModulo } from '@/components/modulo';
 import { Pulsante } from '@/components/pulsante';
 import { Testata } from '@/components/testata';
+import { TitoloPagina } from '@/components/titolo-pagina';
 import { Testo, Titolo } from '@/components/testo';
 import { cambiaPassword, recuperaPassword, verificaCodiceRecupero } from '@/lib/accesso/azioni';
 import { durataCodiceMinuti, useAttesa } from '@/lib/accesso/attesa';
@@ -93,6 +94,7 @@ export default function PasswordDimenticata() {
   const testata = (
     <>
       <Stack.Screen options={{ headerShown: false, title: 'Password dimenticata' }} />
+      <TitoloPagina titolo="Password dimenticata" />
       <Testata
         etichetta="Password dimenticata"
         onIndietro={() => tornaIndietro('/accesso/email')}

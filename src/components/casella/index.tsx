@@ -1,6 +1,9 @@
 // Casella da spuntare: consensi e scelte sì/no dentro un modulo. Tutta la riga si tocca.
-import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
+// Sul sito si spunta anche con la barra spaziatrice, come una casella HTML (react-native-web la
+// dà solo ai pulsanti), e un errore collegato (`idErrore`) arriva al lettore di schermo.
+import { Platform, Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { ariaSito } from '@/components/accessibilita';
 import { Icona } from '@/components/icona';
 import { Testo } from '@/components/testo';
 import { tema } from '@/theme';
@@ -13,6 +16,8 @@ export type PropsCasella = {
   selezionata: boolean;
   onCambia: (selezionata: boolean) => void;
   disattivata?: boolean;
+  /** `nativeID` del messaggio d'errore della casella (per esempio "accetta i termini"), se c'è. */
+  idErrore?: string;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 };
@@ -22,6 +27,7 @@ export function Casella({
   selezionata,
   onCambia,
   disattivata = false,
+  idErrore,
   style,
   testID,
 }: PropsCasella) {
@@ -29,11 +35,22 @@ export function Casella({
     <Pressable
       testID={testID}
       onPress={() => onCambia(!selezionata)}
+      onKeyDown={
+        Platform.OS === 'web'
+          ? (evento: { key?: string; preventDefault?: () => void }) => {
+              if (evento.key !== ' ' || disattivata) return;
+              // Senza, la barra spaziatrice farebbe anche scorrere la pagina.
+              evento.preventDefault?.();
+              onCambia(!selezionata);
+            }
+          : undefined
+      }
       disabled={disattivata}
       accessibilityRole="checkbox"
       accessibilityLabel={etichetta}
       aria-checked={selezionata}
       aria-disabled={disattivata}
+      {...ariaSito({ 'aria-invalid': Boolean(idErrore), 'aria-describedby': idErrore })}
       style={[
         {
           flexDirection: 'row',

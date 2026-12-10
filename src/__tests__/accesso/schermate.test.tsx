@@ -103,6 +103,7 @@ describe('Accesso con email', () => {
     jest.mocked(accedi).mockResolvedValueOnce({
       ok: false,
       messaggio: messaggioErrore({ code: 'email_not_confirmed' }),
+      codice: 'email_not_confirmed',
     });
     await render(<AccessoEmail />);
 
