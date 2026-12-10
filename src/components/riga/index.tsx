@@ -87,7 +87,7 @@ export function RigaDiElenco({
       aria-disabled={inCorso}
       style={({ pressed }) => [
         stileRiga,
-        (pressed || inCorso) && { opacity: opacitaPremuto },
+        (pressed || inCorso) && { opacity: tema.opacita.premuto },
         style,
       ]}
     >
@@ -95,6 +95,3 @@ export function RigaDiElenco({
     </Pressable>
   );
 }
-
-/** Una riga premuta si attenua appena: il fondo resta quello della pagina. */
-export const opacitaPremuto = 0.6;

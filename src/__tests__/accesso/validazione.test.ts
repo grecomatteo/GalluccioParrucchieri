@@ -1,4 +1,9 @@
-import { leggiData, validaPassword, validaRegistrazione } from '@/lib/accesso/validazione';
+import {
+  formattaData,
+  leggiData,
+  validaPassword,
+  validaRegistrazione,
+} from '@/lib/accesso/validazione';
 
 const oggi = new Date('2026-12-10T12:00:00Z');
 
@@ -36,6 +41,63 @@ describe('validaPassword', () => {
   });
 });
 
+describe('leggiData, confini', () => {
+  it('accetta oggi e rifiuta domani, nel giorno di calendario italiano', () => {
+    // 10/12 alle 00:30 in Italia sono ancora le 23:30 del 9/12 in UTC.
+    const mezzanotteItaliana = new Date('2026-12-09T23:30:00Z');
+    expect(leggiData('10/12/2026', mezzanotteItaliana, 'Europe/Rome')).toBe('2026-12-10');
+    expect(leggiData('11/12/2026', mezzanotteItaliana, 'Europe/Rome')).toBeNull();
+  });
+
+  it('accetta il 29 febbraio solo negli anni bisestili', () => {
+    expect(leggiData('29/02/2000', oggi)).toBe('2000-02-29');
+    expect(leggiData('29/02/1900', oggi)).toBeNull();
+    expect(leggiData('29/02/2023', oggi)).toBeNull();
+  });
+
+  it('accetta il primo giorno ammesso dal database e niente prima', () => {
+    expect(leggiData('01/01/1900', oggi)).toBe('1900-01-01');
+    expect(leggiData('31/12/1899', oggi)).toBeNull();
+  });
+
+  it('rifiuta giorni e mesi zero, cifre in più e caratteri strani', () => {
+    for (const testo of [
+      '00/05/1990',
+      '12/00/1990',
+      '012/05/1990',
+      '12/05/01990',
+      '1٢/05/1990',
+      '12.05.1990',
+    ]) {
+      expect(leggiData(testo, oggi)).toBeNull();
+    }
+  });
+});
+
+describe('formattaData', () => {
+  it('mette le barre mentre si scrivono le cifre', () => {
+    expect(formattaData('1')).toBe('1');
+    expect(formattaData('12')).toBe('12');
+    expect(formattaData('120')).toBe('12/0');
+    expect(formattaData('1205')).toBe('12/05');
+    expect(formattaData('120519')).toBe('12/05/19');
+    expect(formattaData('12051990')).toBe('12/05/1990');
+  });
+
+  it('tiene solo le cifre e al massimo otto', () => {
+    expect(formattaData('12/05/1990')).toBe('12/05/1990');
+    expect(formattaData('12-05-1990')).toBe('12/05/1990');
+    expect(formattaData('120519901')).toBe('12/05/1990');
+    expect(formattaData('ab')).toBe('');
+  });
+
+  it('cancellando la barra non la rimette subito', () => {
+    // Da "12/0" si cancella lo 0: resta "12/", e un'altra cancellazione dà "12".
+    expect(formattaData('12/')).toBe('12/');
+    expect(formattaData('12/05/')).toBe('12/05/');
+  });
+});
+
 describe('validaRegistrazione', () => {
   it('restituisce i dati puliti quando è tutto giusto', () => {
     const esito = validaRegistrazione(valida, oggi);
@@ -70,6 +132,28 @@ describe('validaRegistrazione', () => {
       ['accettaTermini', 'cognome', 'dataNascita', 'email', 'nome', 'password'].sort(),
     );
     expect(esito.errori.accettaTermini).toMatch(/informativa/);
+  });
+
+  it('la data di nascita non è obbligatoria: vuota (o solo spazi) diventa null', () => {
+    for (const dataNascita of ['', '   ']) {
+      const esito = validaRegistrazione({ ...valida, dataNascita }, oggi);
+      expect(esito.errori).toEqual({});
+      expect(esito.dati?.dataNascita).toBeNull();
+    }
+  });
+
+  it('una data scritta ma sbagliata resta un errore', () => {
+    for (const dataNascita of ['12/05', '31/02/1990', '12/05/2030', 'ieri']) {
+      const esito = validaRegistrazione({ ...valida, dataNascita }, oggi);
+      expect(esito.dati).toBeNull();
+      expect(esito.errori.dataNascita).toBeDefined();
+    }
+  });
+
+  it('una data a metà scritta dalla tastiera con le barre in fondo è un errore, non vuota', () => {
+    expect(
+      validaRegistrazione({ ...valida, dataNascita: '12/' }, oggi).errori.dataNascita,
+    ).toBeDefined();
   });
 
   it('non rende obbligatorio il consenso alle promozioni', () => {

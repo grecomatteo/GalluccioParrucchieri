@@ -46,7 +46,7 @@ export function Campo({
   const coloreBordo = errore ? 'pericolo' : attivo ? 'testo' : 'bordoForte';
 
   return (
-    <View style={{ gap: tema.spazio.xs, opacity: disattivato ? opacitaDisattivato : 1 }}>
+    <View style={{ gap: tema.spazio.xs, opacity: disattivato ? tema.opacita.disattivato : 1 }}>
       <Testo stile="secondario" colore="testo" aria-hidden>
         {etichetta}
       </Testo>
@@ -136,7 +136,5 @@ export function Campo({
     </View>
   );
 }
-
-const opacitaDisattivato = 0.4;
 /** Spazio a sinistra del testo quando c'è l'icona: margine, icona e distacco. */
 const rientroConIcona = tema.spazio.m + tema.misura.icona + tema.spazio.xs;

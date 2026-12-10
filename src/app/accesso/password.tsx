@@ -1,97 +1,193 @@
-// Password dimenticata: codice via email, poi nuova password (segnaposto).
-import { useState } from 'react';
+// Password dimenticata: prima l'email, poi il codice arrivato per email e la nuova password.
+// Il codice vale una volta sola: dopo averlo verificato, un nuovo tentativo salva solo la password.
+import { Stack } from 'expo-router';
+import { useRef, useState } from 'react';
 
-import { Avviso, Campo, Pulsante, Schermata } from '@/components/segnaposto';
+import { AvvisoInLinea } from '@/components/avviso';
+import { AzioneTesto } from '@/components/azione-testo';
+import { Campo, type RiferimentoCampo } from '@/components/campo';
+import { CampoCodice, cifreCodice } from '@/components/campo-codice';
+import { SchermataModulo } from '@/components/modulo';
+import { Pulsante } from '@/components/pulsante';
+import { Testata } from '@/components/testata';
+import { Testo, Titolo } from '@/components/testo';
 import { cambiaPassword, recuperaPassword, verificaCodiceRecupero } from '@/lib/accesso/azioni';
-import { validaPassword } from '@/lib/accesso/validazione';
+import { durataCodiceMinuti, useAttesa } from '@/lib/accesso/attesa';
+import { RigaNuovoCodice } from '@/lib/accesso/riga-nuovo-codice';
+import { validaEmail, validaPassword } from '@/lib/accesso/validazione';
+import { tornaIndietro } from '@/lib/navigazione/indietro';
 import { vaiDopoAccesso } from '@/lib/ritorno';
 
 export default function PasswordDimenticata() {
   const [email, setEmail] = useState('');
   const [codiceInviato, setCodiceInviato] = useState(false);
   const [codice, setCodice] = useState('');
-  // Il codice vale una volta sola: dopo averlo verificato, un nuovo tentativo salva solo la password.
   const [codiceVerificato, setCodiceVerificato] = useState(false);
   const [password, setPassword] = useState('');
-  const [avviso, setAvviso] = useState<string | null>(null);
+  const [erroreEmail, setErroreEmail] = useState<string | null>(null);
+  const [erroreCodice, setErroreCodice] = useState<string | null>(null);
+  const [errorePassword, setErrorePassword] = useState<string | null>(null);
+  const [errore, setErrore] = useState<string | null>(null);
+  const [informazione, setInformazione] = useState<string | null>(null);
   const [inCorso, setInCorso] = useState(false);
+  const { rimasti, riparti } = useAttesa();
+  const campoPassword = useRef<RiferimentoCampo>(null);
+
+  function azzeraMessaggi() {
+    setErrore(null);
+    setInformazione(null);
+  }
 
   async function inviaCodice() {
-    setAvviso(null);
+    if (inCorso) return;
+    azzeraMessaggi();
+    const problema = validaEmail(email);
+    setErroreEmail(problema);
+    if (problema) return;
     setInCorso(true);
     const esito = await recuperaPassword(email);
     setInCorso(false);
-    if (!esito.ok) return setAvviso(esito.messaggio);
+    if (!esito.ok) return setErrore(esito.messaggio);
+    setCodice('');
+    riparti();
+    if (codiceInviato) {
+      setInformazione('Ti abbiamo mandato un codice nuovo. Quello di prima non vale più.');
+    }
     setCodiceInviato(true);
   }
 
   function cambiaEmail() {
-    setAvviso(null);
+    azzeraMessaggi();
+    setErroreCodice(null);
     setCodice('');
     setCodiceInviato(false);
   }
 
   async function salva() {
+    if (inCorso) return;
+    azzeraMessaggi();
+    const codiceMancante =
+      !codiceVerificato && codice.length !== cifreCodice
+        ? `Scrivi il codice di ${cifreCodice} cifre che ti abbiamo mandato.`
+        : null;
     const problema = validaPassword(password);
-    if (problema) return setAvviso(problema);
-    setAvviso(null);
+    setErroreCodice(codiceMancante);
+    setErrorePassword(problema);
+    if (codiceMancante) return;
+    if (problema) return campoPassword.current?.focus();
     setInCorso(true);
     if (!codiceVerificato) {
       const verifica = await verificaCodiceRecupero(email, codice);
       if (!verifica.ok) {
         setInCorso(false);
-        return setAvviso(verifica.messaggio);
+        return setErroreCodice(verifica.messaggio);
       }
       setCodiceVerificato(true);
     }
     const esito = await cambiaPassword(password);
     setInCorso(false);
-    if (!esito.ok) return setAvviso(esito.messaggio);
+    if (!esito.ok) return setErrore(esito.messaggio);
     vaiDopoAccesso();
   }
 
-  return (
-    <Schermata titolo="Nuova password">
-      <Campo
-        etichetta="Email"
-        value={email}
-        onChangeText={setEmail}
-        editable={!codiceInviato}
-        autoCapitalize="none"
-        autoComplete="email"
-        keyboardType="email-address"
+  const testata = (
+    <>
+      <Stack.Screen options={{ headerShown: false, title: 'Password dimenticata' }} />
+      <Testata
+        etichetta="Password dimenticata"
+        onIndietro={() => tornaIndietro('/accesso/email')}
       />
-      {codiceInviato ? (
+    </>
+  );
+  const messaggi = (
+    <>
+      {errore ? <AvvisoInLinea>{errore}</AvvisoInLinea> : null}
+      {informazione ? <AvvisoInLinea tipo="informazione">{informazione}</AvvisoInLinea> : null}
+    </>
+  );
+
+  if (!codiceInviato) {
+    return (
+      <SchermataModulo
+        piede={
+          <Pulsante titolo="Mandami il codice" onPress={inviaCodice} inCaricamento={inCorso} />
+        }
+      >
+        {testata}
+        <Titolo livello="l">Nessun problema.</Titolo>
+        <Testo stile="secondario">
+          Scrivi l&apos;email del tuo account: ti mandiamo un codice per scegliere una password
+          nuova.
+        </Testo>
+        <Campo
+          etichetta="Email"
+          icona="email"
+          value={email}
+          onChangeText={(testo) => {
+            setEmail(testo);
+            setErroreEmail(null);
+          }}
+          errore={erroreEmail}
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="email"
+          textContentType="emailAddress"
+          keyboardType="email-address"
+          returnKeyType="send"
+          onSubmitEditing={inviaCodice}
+        />
+        {messaggi}
+      </SchermataModulo>
+    );
+  }
+
+  return (
+    <SchermataModulo
+      piede={<Pulsante titolo="Salva la nuova password" onPress={salva} inCaricamento={inCorso} />}
+    >
+      {testata}
+      <Titolo livello="l">Nuova password.</Titolo>
+      {codiceVerificato ? null : (
         <>
-          {codiceVerificato ? null : (
-            <Campo
-              etichetta="Codice ricevuto per email"
-              value={codice}
-              onChangeText={setCodice}
-              keyboardType="number-pad"
-              autoComplete="one-time-code"
-              maxLength={6}
-            />
-          )}
-          <Campo
-            etichetta="Nuova password"
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-            autoComplete="new-password"
+          <Testo stile="secondario">
+            Se {email.trim()} è registrata, è arrivato un codice di {cifreCodice} cifre. Vale{' '}
+            {durataCodiceMinuti} minuti.
+          </Testo>
+          <CampoCodice
+            valore={codice}
+            onCambia={(valore) => {
+              setCodice(valore);
+              setErroreCodice(null);
+            }}
+            onCompleto={() => campoPassword.current?.focus()}
+            errore={erroreCodice}
+            disattivato={inCorso}
           />
-          <Avviso testo={avviso} />
-          <Pulsante testo="Salva la nuova password" onPress={salva} disabilitato={inCorso} />
-          {codiceVerificato ? null : (
-            <Pulsante testo="Usa un'altra email" onPress={cambiaEmail} disabilitato={inCorso} />
-          )}
-        </>
-      ) : (
-        <>
-          <Avviso testo={avviso} />
-          <Pulsante testo="Inviami il codice" onPress={inviaCodice} disabilitato={inCorso} />
+          <RigaNuovoCodice rimasti={rimasti} onInvia={inviaCodice} disattivata={inCorso} />
         </>
       )}
-    </Schermata>
+      <Campo
+        ref={campoPassword}
+        etichetta="Nuova password"
+        icona="lucchetto"
+        password
+        value={password}
+        onChangeText={(testo) => {
+          setPassword(testo);
+          setErrorePassword(null);
+        }}
+        errore={errorePassword}
+        aiuto="Almeno 8 caratteri, con lettere e numeri."
+        autoComplete="new-password"
+        textContentType="newPassword"
+        passwordRules="minlength: 8; required: lower; required: digit;"
+        returnKeyType="done"
+        onSubmitEditing={salva}
+      />
+      {codiceVerificato ? null : (
+        <AzioneTesto titolo="Usa un'altra email" onPress={cambiaEmail} disattivata={inCorso} />
+      )}
+      {messaggi}
+    </SchermataModulo>
   );
 }
