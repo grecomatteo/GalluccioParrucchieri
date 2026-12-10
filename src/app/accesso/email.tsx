@@ -6,6 +6,7 @@ import { Avviso, Campo, Pulsante, Schermata } from '@/components/segnaposto';
 import { accedi, reinviaCodice } from '@/lib/accesso/azioni';
 import { ricordaEmail } from '@/lib/accesso/email-in-attesa';
 import { messaggioErrore } from '@/lib/accesso/errori';
+import { vaiDopoAccesso } from '@/lib/ritorno';
 
 export default function AccessoEmail() {
   const [email, setEmail] = useState('');
@@ -17,7 +18,7 @@ export default function AccessoEmail() {
     setErrore(null);
     setInCorso(true);
     const esito = await accedi(email, password);
-    if (esito.ok) return router.replace('/profilo');
+    if (esito.ok) return vaiDopoAccesso();
     // Email non ancora confermata: il codice della registrazione può essere scaduto,
     // quindi se ne manda uno nuovo e si va a inserirlo.
     if (esito.messaggio === messaggioErrore({ code: 'email_not_confirmed' })) {

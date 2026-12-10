@@ -147,7 +147,7 @@ $$;
 
 -- Prepara e controlla un nuovo appuntamento (sostituisce la versione della 0010).
 -- Stessi codici e messaggi di prima, più troppo_presto; le regole sull'orario sono in
--- private.orario_prenotabile.
+-- private.orario_prenotabile. Nuovo: un lock per barbiere contro gli stalli (vedi sotto).
 create or replace function private.prepara_appuntamento()
 returns trigger
 language plpgsql
@@ -180,11 +180,22 @@ begin
     new.periodo := tstzrange(inizio, inizio + make_interval(mins => s.durata_minuti), '[)');
   end if;
 
+  -- Una prenotazione alla volta per barbiere (trovato dalla prova di robustezza): due inserimenti
+  -- simultanei che si sovrappongono in parte controllano il vincolo di esclusione aspettandosi a
+  -- vicenda, e Postgres ne annullava uno con 40P01 (stallo) invece di 23P01. Con il lock il
+  -- secondo aspetta che il primo finisca e poi riceve 23P01 come deve. Vale anche per il salone.
+  -- Ordine dei lock sempre: barbiere, poi cliente (più sotto), mai il contrario.
+  perform pg_advisory_xact_lock(hashtextextended('barbiere:' || new.barbiere_id::text, 0));
+
   -- Il salone (proprietario, o chi agisce lato server senza passare dall'API come utente)
   -- inserisce liberamente: niente controlli di orario, così può gestire eccezioni.
   -- I vincoli sulle sovrapposizioni valgono comunque.
   if coalesce((select auth.jwt() ->> 'role'), '') <> 'authenticated'
      or (select private.e_proprietario()) then
+    -- Anche per il cliente a cui il salone dà l'appuntamento, contro le sue prenotazioni in corso.
+    if new.cliente_id is not null then
+      perform pg_advisory_xact_lock(hashtextextended(new.cliente_id::text, 0));
+    end if;
     return new;
   end if;
 

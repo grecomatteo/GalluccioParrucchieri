@@ -3,6 +3,8 @@
 -- l'equivalenza con il trigger: un orario mostrato si prenota, uno non mostrato no.
 -- L'equivalenza su impostazioni casuali e sotto carico è in npm run db:stress.
 begin;
+-- current_date nel fuso del salone: verso mezzanotte la data UTC è ancora quella di ieri.
+set local timezone = 'Europe/Rome';
 \ir ../aiuti.psql
 select tests.svuota_salone();
 
@@ -349,14 +351,15 @@ select tests.come_amministratore();
 -- Fuso del salone diverso da quello della sessione e del database.
 update public.impostazioni_salone set fuso_orario = 'Asia/Kolkata';
 set local timezone = 'Pacific/Honolulu';
+select (now() at time zone 'Asia/Kolkata')::date + 10 as tra_dieci \gset
 select tests.come(:'bruno');
 select is((select min((inizio at time zone 'Asia/Kolkata')::time)
-           from public.orari_liberi(:'barba', :'paolo', current_date + 10, 1)),
+           from public.orari_liberi(:'barba', :'paolo', :'tra_dieci', 1)),
   time '09:00', 'gli orari seguono il fuso del salone (+5:30), non quello della sessione');
-select is((select count(*)::int from public.orari_liberi(:'barba', :'paolo', current_date + 10, 1)), 32,
+select is((select count(*)::int from public.orari_liberi(:'barba', :'paolo', :'tra_dieci', 1)), 32,
   'e sono tutti quelli delle due fasce');
 select tests.come_amministratore();
-set local timezone = 'UTC';
+set local timezone = 'Europe/Rome';
 update public.impostazioni_salone set fuso_orario = 'Europe/Rome';
 
 -- ---------------------------------------------------------------------------------------------

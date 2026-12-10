@@ -106,13 +106,13 @@ async function equivalenza({ dati, query, q, verifica }) {
     const giorniPrenotabili = caso([1, 2, 7, 60, 60, 365]);
     // Il giorno da provare: oggi, domani, uno a caso, oppure un giorno del cambio dell'ora.
     const cambi = query(`
-select d::date from generate_series(current_date, current_date + 364, interval '1 day') d
+select d::date from generate_series((now() at time zone ${q(fuso)})::date, (now() at time zone ${q(fuso)})::date + 364, interval '1 day') d
 where ((d at time zone ${q(fuso)}) - (d at time zone 'UTC'))
    <> (((d + interval '1 day') at time zone ${q(fuso)}) - ((d + interval '1 day') at time zone 'UTC'))`);
     const sceltaCambio = cambi.length > 0 && Math.random() < 0.4;
     const giorno = sceltaCambio
       ? caso(cambi)
-      : query(`select current_date + ${caso([0, 1, intero(0, 70)])}`)[0];
+      : query(`select (now() at time zone ${q(fuso)})::date + ${caso([0, 1, intero(0, 70)])}`)[0];
     if (sceltaCambio) giorniDelCambio += 1;
     const isodow = Number(query(`select extract(isodow from ${q(giorno)}::date)`)[0]);
     const cliente = dati.clienti[intero(0, 39)];

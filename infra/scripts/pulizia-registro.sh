@@ -1,18 +1,30 @@
 #!/bin/sh
-# Cancella dal registro degli accessi di Auth (auth.audit_log_entries) le voci più vecchie di
-# PULIZIA_GIORNI giorni (predefinito 90): ogni voce contiene IP ed email, e il GDPR chiede di
-# non tenerle più del necessario. Lo lancia ogni notte galluccio-pulizia.timer.
+# Pulizia notturna dei dati che il backend non deve tenere oltre il necessario (GDPR). La lancia
+# ogni notte galluccio-pulizia.timer.
+# - Registro degli accessi di Auth (auth.audit_log_entries): via le voci più vecchie di
+#   PULIZIA_GIORNI giorni (predefinito 90, minimo 30). Ogni voce contiene IP ed email.
+# - Elenco degli account eliminati (private.account_eliminati, VPS-05): via le righe più vecchie di
+#   ELIMINATI_GIORNI giorni (predefinito 90, minimo 14). Deve restare almeno quanto la copia di
+#   backup più vecchia, ovunque sia: serve a non far tornare gli account con un ripristino.
 # Uso: sudo sh infra/scripts/pulizia-registro.sh
 set -eu
 GIORNI="${PULIZIA_GIORNI:-90}"
-case "$GIORNI" in
-  '' | *[!0-9]*) echo "PULIZIA_GIORNI deve essere un numero intero di giorni: '$GIORNI'" >&2; exit 1 ;;
-esac
-[ "$GIORNI" -ge 30 ] || { echo "PULIZIA_GIORNI sotto 30 non è ammesso: servono per indagare su un abuso" >&2; exit 1; }
+ELIMINATI="${ELIMINATI_GIORNI:-90}"
+controlla() { # nome valore minimo motivo
+  case "$2" in
+    '' | *[!0-9]*) echo "$1 deve essere un numero intero di giorni: '$2'" >&2; exit 1 ;;
+  esac
+  [ "$2" -ge "$3" ] || { echo "$1 sotto $3 non è ammesso: $4" >&2; exit 1; }
+}
+controlla PULIZIA_GIORNI "$GIORNI" 30 "servono per indagare su un abuso"
+controlla ELIMINATI_GIORNI "$ELIMINATI" 14 "le copie locali dei backup durano 14 giorni"
 INFRA="$(cd "$(dirname "$0")/.." && pwd)"
-cancellate="$(sh "$INFRA/scripts/compose.sh" exec -T db psql -U postgres -h localhost -d postgres \
+esito="$(sh "$INFRA/scripts/compose.sh" exec -T db psql -U postgres -h localhost -d postgres \
   -v ON_ERROR_STOP=1 -X -q -At \
-  -c "with via as (delete from auth.audit_log_entries
-        where created_at < now() - make_interval(days => $GIORNI) returning 1)
-      select count(*) from via")"
-echo "Registro degli accessi: cancellate $cancellate voci più vecchie di $GIORNI giorni."
+  -c "with registro as (delete from auth.audit_log_entries
+        where created_at < now() - make_interval(days => $GIORNI) returning 1),
+      eliminati as (delete from private.account_eliminati
+        where eliminato_il < now() - make_interval(days => $ELIMINATI) returning 1)
+      select (select count(*) from registro) || ' ' || (select count(*) from eliminati)")"
+echo "Registro degli accessi: cancellate ${esito% *} voci più vecchie di $GIORNI giorni."
+echo "Account eliminati: tolte dall'elenco ${esito#* } righe più vecchie di $ELIMINATI giorni."
