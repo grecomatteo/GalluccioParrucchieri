@@ -16,8 +16,14 @@ import { cambiaPassword, recuperaPassword, verificaCodiceRecupero } from '@/lib/
 import { durataCodiceMinuti, useAttesa } from '@/lib/accesso/attesa';
 import { RigaNuovoCodice } from '@/lib/accesso/riga-nuovo-codice';
 import { validaEmail, validaPassword } from '@/lib/accesso/validazione';
+import { metadatiNascosti } from '@/lib/navigazione/metadati';
 import { tornaIndietro } from '@/lib/navigazione/indietro';
 import { vaiDopoAccesso } from '@/lib/ritorno';
+
+// Nell'HTML statico: titolo e niente motori di ricerca (src/lib/navigazione/metadati.ts).
+export function generateMetadata() {
+  return metadatiNascosti('Password dimenticata');
+}
 
 export default function PasswordDimenticata() {
   const [email, setEmail] = useState('');

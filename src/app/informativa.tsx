@@ -2,7 +2,12 @@
 // e ciò che arriva nella tappa 1; quello definitivo lo scrive il salone con chi lo assiste e
 // sostituisce questo prima di qualsiasi invio agli store. Questo testo non va usato come
 // informativa nella scheda degli store.
+import { metadatiPubblici } from '@/lib/navigazione/metadati';
 import { PaginaLegale, SezioneLegale } from '@/lib/navigazione/pagina-legale';
+
+export function generateMetadata() {
+  return metadatiPubblici('Informativa privacy');
+}
 
 export default function Informativa() {
   return (

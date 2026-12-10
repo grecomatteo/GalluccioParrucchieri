@@ -8,3 +8,8 @@ export type PropsTitoloPagina = {
 export function TitoloPagina(_props: PropsTitoloPagina) {
   return null;
 }
+
+/** Titolo di riserva, nel layout di base: vale per le pagine che non dichiarano il loro. */
+export function TitoloDelSito() {
+  return null;
+}

@@ -21,6 +21,7 @@ import {
   type CampoRegistrazione,
   type DatiRegistrazioneGrezzi,
 } from '@/lib/accesso/validazione';
+import { metadatiNascosti } from '@/lib/navigazione/metadati';
 import { tornaIndietro } from '@/lib/navigazione/indietro';
 import { tema } from '@/theme';
 
@@ -36,6 +37,11 @@ const vuota: DatiRegistrazioneGrezzi = {
 
 /** Campi di testo nell'ordine dello schermo: il primo con un errore riceve il fuoco. */
 const ordineCampi = ['nome', 'cognome', 'email', 'password', 'dataNascita'] as const;
+
+// Nell'HTML statico: titolo e niente motori di ricerca (src/lib/navigazione/metadati.ts).
+export function generateMetadata() {
+  return metadatiNascosti('Nuovo account');
+}
 
 export default function Registrazione() {
   const [dati, setDati] = useState(vuota);

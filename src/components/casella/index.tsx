@@ -37,10 +37,12 @@ export function Casella({
       onPress={() => onCambia(!selezionata)}
       onKeyDown={
         Platform.OS === 'web'
-          ? (evento: { key?: string; preventDefault?: () => void }) => {
+          ? (evento: { key?: string; repeat?: boolean; preventDefault?: () => void }) => {
               if (evento.key !== ' ' || disattivata) return;
               // Senza, la barra spaziatrice farebbe anche scorrere la pagina.
               evento.preventDefault?.();
+              // Tenendo premuto il tasto la casella cambia una volta sola, come quella HTML.
+              if (evento.repeat) return;
               onCambia(!selezionata);
             }
           : undefined

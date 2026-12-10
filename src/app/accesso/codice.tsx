@@ -16,8 +16,14 @@ import { confermaEmail, reinviaCodice } from '@/lib/accesso/azioni';
 import { durataCodiceMinuti, useAttesa } from '@/lib/accesso/attesa';
 import { emailRicordata } from '@/lib/accesso/email-in-attesa';
 import { RigaNuovoCodice } from '@/lib/accesso/riga-nuovo-codice';
+import { metadatiNascosti } from '@/lib/navigazione/metadati';
 import { tornaIndietro } from '@/lib/navigazione/indietro';
 import { vaiDopoAccesso } from '@/lib/ritorno';
+
+// Nell'HTML statico: titolo e niente motori di ricerca (src/lib/navigazione/metadati.ts).
+export function generateMetadata() {
+  return metadatiNascosti('Conferma email');
+}
 
 export default function Codice() {
   const [email] = useState(emailRicordata);

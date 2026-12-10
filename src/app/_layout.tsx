@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 
+import { TitoloDelSito } from '@/components/titolo-pagina';
 import { DatiProvider } from '@/lib/dati';
 import { SessioneProvider } from '@/lib/sessione';
 import { tema } from '@/theme';
@@ -39,6 +40,8 @@ export default function RootLayout() {
           <DatiProvider>
             {/* Colori del navigatore dai token: senza, i contenitori delle schermate sono chiari. */}
             <ThemeProvider value={temaNavigazione}>
+              {/* Titolo della scheda del browser per le pagine che non dichiarano il loro. */}
+              <TitoloDelSito />
               <Stack>
                 <Stack.Screen name="(cliente)" options={{ headerShown: false }} />
                 <Stack.Screen

@@ -1,5 +1,10 @@
 // Termini d'uso, pagina pubblica. Testo provvisorio (ST-09), sostituito da quello definitivo.
+import { metadatiPubblici } from '@/lib/navigazione/metadati';
 import { PaginaLegale, SezioneLegale } from '@/lib/navigazione/pagina-legale';
+
+export function generateMetadata() {
+  return metadatiPubblici('Termini d’uso');
+}
 
 export default function Termini() {
   return (

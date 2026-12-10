@@ -19,6 +19,7 @@ import { Etichetta, Testo, Titolo } from '@/components/testo';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import { accediConAppleIos, accediConProvider, type Esito } from '@/lib/accesso/azioni';
 import { useProvider } from '@/lib/accesso/provider';
+import { metadatiNascosti } from '@/lib/navigazione/metadati';
 import { dimenticaRitorno, vaiDopoAccesso } from '@/lib/ritorno';
 import { useSessione } from '@/lib/sessione';
 import { tema, useLarghezza } from '@/theme';
@@ -26,6 +27,11 @@ import { tema, useLarghezza } from '@/theme';
 type ModoInCorso = 'apple' | 'google' | null;
 
 const erroreDiRitorno = 'Accesso non completato. Riprova o scegli un altro modo.';
+
+// Nell'HTML statico: titolo e niente motori di ricerca (src/lib/navigazione/metadati.ts).
+export function generateMetadata() {
+  return metadatiNascosti('Accedi');
+}
 
 export default function Benvenuto() {
   const { sessione, caricamento, configurato } = useSessione();

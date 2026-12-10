@@ -13,8 +13,14 @@ import { TitoloPagina } from '@/components/titolo-pagina';
 import { Titolo } from '@/components/testo';
 import { accedi, reinviaCodice } from '@/lib/accesso/azioni';
 import { ricordaEmail } from '@/lib/accesso/email-in-attesa';
+import { metadatiNascosti } from '@/lib/navigazione/metadati';
 import { tornaIndietro } from '@/lib/navigazione/indietro';
 import { vaiDopoAccesso } from '@/lib/ritorno';
+
+// Nell'HTML statico: titolo e niente motori di ricerca (src/lib/navigazione/metadati.ts).
+export function generateMetadata() {
+  return metadatiNascosti('Accedi con l’email');
+}
 
 export default function AccessoEmail() {
   const [email, setEmail] = useState('');

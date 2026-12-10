@@ -68,6 +68,8 @@ describe('sul sito', () => {
     expect(evitaScorrimento).toHaveBeenCalled();
     // Gli altri tasti non la toccano (Invio la gestisce già react-native-web come un clic).
     await fireEvent(casella, 'keyDown', { key: 'a' });
+    // Tasto tenuto premuto: le ripetizioni non la cambiano di nuovo.
+    await fireEvent(casella, 'keyDown', { key: ' ', repeat: true, preventDefault: () => {} });
     expect(cambia).toHaveBeenCalledTimes(1);
   });
 
