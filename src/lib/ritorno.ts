@@ -77,11 +77,9 @@ export function consumaRitorno(): ChiaveRitorno | null {
  */
 export function vaiDopoAccesso(): void {
   const percorso = percorsoDopoAccesso(consumaRitorno());
-  if (router.canDismiss()) {
-    router.dismissAll();
-    router.navigate(percorso);
-  } else {
-    // Si è arrivati direttamente all'accesso (ritorno da Google o Apple sul sito): niente sotto.
-    router.replace(percorso);
-  }
+  // Si torna al primo elemento della pila, poi lo si sostituisce: se la pila partiva dal menu era
+  // la scheda di prima, se partiva dall'accesso (indirizzo diretto, ritorno da Google o Apple sul
+  // sito) era il benvenuto. In tutti e due i casi non resta nessuna schermata dell'accesso.
+  if (router.canDismiss()) router.dismissAll();
+  router.replace(percorso);
 }

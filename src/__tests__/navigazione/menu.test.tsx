@@ -9,7 +9,14 @@ import { MenuCliente } from '@/lib/navigazione/menu-cliente';
 import { consumaRitorno, dimenticaRitorno } from '@/lib/ritorno';
 import { useSessione } from '@/lib/sessione';
 
-jest.mock('expo-router', () => ({ router: { push: jest.fn(), replace: jest.fn() } }));
+const mockInVista = jest.fn(() => true);
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn(), replace: jest.fn() },
+  useCanGoBack: () => true,
+  useIsFocused: () => mockInVista(),
+  useRouter: () => jest.requireMock('expo-router').router,
+  Stack: { Screen: () => null },
+}));
 jest.mock(
   'react-native-safe-area-context',
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
@@ -41,6 +48,7 @@ async function mostraMenu(attiva: (typeof schede)[number]) {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockInVista.mockReturnValue(true);
   dimenticaRitorno();
 });
 
@@ -90,6 +98,16 @@ describe('menu del cliente', () => {
     expect(consumaRitorno()).toBe(chiave);
   });
 
+  it('mentre legge la sessione salvata cambia solo scheda', async () => {
+    collegato(false, true);
+    const navigateToTab = await mostraMenu('index');
+
+    await fireEvent.press(screen.getByRole('tab', { name: 'Carta' }));
+
+    expect(navigateToTab).toHaveBeenCalledWith('carta-chiave');
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
   it('senza accesso la Home resta aperta a tutti', async () => {
     collegato(false);
     const navigateToTab = await mostraMenu('carta');
@@ -136,6 +154,48 @@ describe('guardia delle schede', () => {
     expect(router.replace).toHaveBeenCalledWith('/');
     expect(router.replace).not.toHaveBeenCalledWith('/accesso');
     expect(consumaRitorno()).toBeNull();
+  });
+});
+
+describe('guardia delle schede rimaste montate', () => {
+  it('fuori vista non sposta nessuno quando l’account esce', async () => {
+    collegato(true);
+    mockInVista.mockReturnValue(false);
+    const vista = await render(<Carta />);
+
+    collegato(false);
+    await vista.rerender(<Carta />);
+
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it('tornata in vista dopo un’uscita avvenuta altrove porta al benvenuto, non allo skeleton', async () => {
+    collegato(true);
+    mockInVista.mockReturnValue(false);
+    const vista = await render(<Carta />);
+    collegato(false);
+    await vista.rerender(<Carta />);
+
+    mockInVista.mockReturnValue(true);
+    await vista.rerender(<Carta />);
+
+    expect(router.replace).toHaveBeenCalledWith('/accesso');
+    expect(consumaRitorno()).toBe('carta');
+  });
+
+  it('dopo un’uscita in vista, un nuovo arrivo senza accesso porta al benvenuto', async () => {
+    collegato(true);
+    const vista = await render(<Carta />);
+    collegato(false);
+    await vista.rerender(<Carta />);
+    expect(router.replace).toHaveBeenLastCalledWith('/');
+
+    mockInVista.mockReturnValue(false);
+    await vista.rerender(<Carta />);
+    mockInVista.mockReturnValue(true);
+    await vista.rerender(<Carta />);
+
+    expect(router.replace).toHaveBeenLastCalledWith('/accesso');
   });
 });
 

@@ -3,12 +3,12 @@
 // da cui si era partiti (src/lib/ritorno.ts) o alla Home.
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 
 import { Avviso, Pulsante, Sagoma, Schermata } from '@/components/segnaposto';
 import { accediConAppleIos, accediConProvider, type Esito } from '@/lib/accesso/azioni';
-import { vaiDopoAccesso } from '@/lib/ritorno';
+import { dimenticaRitorno, vaiDopoAccesso } from '@/lib/ritorno';
 import { useSessione } from '@/lib/sessione';
 
 export default function Accesso() {
@@ -24,10 +24,28 @@ export default function Accesso() {
 
   // Solo quando questa è la schermata in vista (ritorno da Google o Apple, o pagina aperta già
   // collegati): se l'accesso avviene da email o codice, ci pensa quella schermata.
+  // Una volta sola: Supabase manda più eventi per lo stesso accesso, e la scheda da ricordare
+  // si consuma alla prima chiamata.
   const inVista = useIsFocused();
+  const utente = sessione?.user.id;
+  const giaPartito = useRef(false);
   useEffect(() => {
-    if (sessione && inVista) vaiDopoAccesso();
-  }, [sessione, inVista]);
+    if (!utente || !inVista || giaPartito.current) return;
+    giaPartito.current = true;
+    vaiDopoAccesso();
+  }, [utente, inVista]);
+
+  // Chi chiude il benvenuto senza entrare non lascia una scheda da ricordare a un accesso futuro.
+  const collegato = useRef(false);
+  useEffect(() => {
+    collegato.current = Boolean(utente);
+  }, [utente]);
+  useEffect(
+    () => () => {
+      if (!collegato.current) dimenticaRitorno();
+    },
+    [],
+  );
 
   useEffect(() => {
     if (Platform.OS === 'ios') void AppleAuthentication.isAvailableAsync().then(setAppleNativo);

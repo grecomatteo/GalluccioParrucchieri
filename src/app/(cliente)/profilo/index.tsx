@@ -1,5 +1,4 @@
 // Profilo (segnaposto): chi è collegato, uscita ed eliminazione dell'account con conferma.
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -29,8 +28,8 @@ function ContenutoProfilo() {
     setInCorso(true);
     const esito = await azione();
     setInCorso(false);
-    if (!esito.ok) return setAvviso(esito.messaggio);
-    router.replace('/');
+    // Se riesce la sessione si chiude e la guardia della scheda porta alla Home.
+    if (!esito.ok) setAvviso(esito.messaggio);
   }
 
   return (

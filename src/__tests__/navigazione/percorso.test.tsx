@@ -5,10 +5,13 @@ import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-librar
 import { Pressable, Text } from 'react-native';
 
 import { MenuCliente } from '@/lib/navigazione/menu-cliente';
-import { ricordaRitorno, vaiDopoAccesso } from '@/lib/ritorno';
+import { RichiedeAccesso } from '@/lib/navigazione/richiede-accesso';
+import { dimenticaRitorno, ricordaRitorno, vaiDopoAccesso } from '@/lib/ritorno';
 import { useSessione } from '@/lib/sessione';
 
 jest.mock('@/lib/sessione', () => ({ useSessione: jest.fn() }));
+
+beforeEach(() => dimenticaRitorno());
 
 function collegato(si: boolean) {
   jest.mocked(useSessione).mockReturnValue({
@@ -48,7 +51,13 @@ const app = {
   ),
   '(cliente)/index': schermata('schermata Home'),
   '(cliente)/prenota': schermata('schermata Prenota'),
-  '(cliente)/carta': schermata('schermata Carta'),
+  '(cliente)/carta': function Carta() {
+    return (
+      <RichiedeAccesso scheda="carta" attesa={<Text>attesa</Text>}>
+        <Text>schermata Carta</Text>
+      </RichiedeAccesso>
+    );
+  },
   '(cliente)/profilo': schermata('schermata Profilo'),
   'accesso/index': schermata('schermata Benvenuto'),
   'accesso/email': Accedi,
@@ -90,4 +99,19 @@ it('senza scheda da ricordare, dopo l’accesso si arriva alla Home', async () =
   await fireEvent.press(await screen.findByRole('button', { name: 'Accedi' }));
 
   expect(screen).toHavePathname('/');
+});
+
+it('da un indirizzo diretto senza accesso: benvenuto, email, poi la scheda, senza accesso sotto', async () => {
+  collegato(false);
+  const vista = await renderRouter(app, { initialUrl: '/carta' });
+  expect(await screen.findByText('schermata Benvenuto')).toBeOnTheScreen();
+  expect(screen).toHavePathname('/accesso');
+
+  await act(() => router.push('/accesso/email'));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Accedi' }));
+
+  expect(screen).toHavePathname('/carta');
+  expect(await screen.findByText('schermata Carta')).toBeOnTheScreen();
+  const pila = vista.getRouterState()?.routes[0]?.state;
+  expect(pila?.routes.map((rotta) => rotta.name)).toEqual(['(cliente)']);
 });

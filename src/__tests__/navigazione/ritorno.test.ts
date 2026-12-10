@@ -154,8 +154,7 @@ describe('vaiDopoAccesso', () => {
     vaiDopoAccesso();
 
     expect(router.dismissAll).toHaveBeenCalled();
-    expect(router.navigate).toHaveBeenCalledWith('/profilo');
-    expect(replace).not.toHaveBeenCalled();
+    expect(replace).toHaveBeenCalledWith('/profilo');
   });
 
   it('se non c’è nulla da chiudere sostituisce la schermata', () => {
@@ -164,6 +163,7 @@ describe('vaiDopoAccesso', () => {
 
     vaiDopoAccesso();
 
+    expect(router.dismissAll).not.toHaveBeenCalled();
     expect(replace).toHaveBeenCalledWith('/profilo');
   });
 

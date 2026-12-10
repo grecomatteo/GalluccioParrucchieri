@@ -35,12 +35,13 @@ function distanzaDalBordo(margineDiSistema: number): number {
 }
 
 export function MenuCliente({ state, navigateToTab }: BottomTabBarProps) {
-  const { sessione } = useSessione();
+  const { sessione, caricamento } = useSessione();
   const { bottom } = useSafeAreaInsets();
   const attiva = (state.routes[state.index]?.name ?? 'index') as SchedaCliente;
 
   function seleziona(scheda: SchedaCliente) {
-    if (richiedeAccesso(scheda) && !sessione) {
+    // Mentre la sessione salvata si sta leggendo si cambia solo scheda: decide la guardia.
+    if (richiedeAccesso(scheda) && !sessione && !caricamento) {
       ricordaRitorno(scheda);
       router.push('/accesso');
       return;

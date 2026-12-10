@@ -1,6 +1,6 @@
-import { focusManager } from '@tanstack/react-query';
-import { render } from '@testing-library/react-native';
-import { AppState, Platform } from 'react-native';
+import { focusManager, useQuery } from '@tanstack/react-query';
+import { render, screen } from '@testing-library/react-native';
+import { AppState, Platform, Text } from 'react-native';
 
 import { creaClientDati, DatiProvider, durataFreschezza } from '@/lib/dati';
 import { collegaPrimoPiano } from '@/lib/dati/client';
@@ -97,6 +97,42 @@ describe('cache e account', () => {
     await vista.rerender(<DatiProvider client={client}>{null}</DatiProvider>);
 
     expect(client.getQueryData(['profilo'])).toBeUndefined();
+  });
+
+  it('chi entra da visitatore tiene i dati pubblici già letti', async () => {
+    const { client, vista } = await conDatiDi(null);
+
+    sessioneDi('anna');
+    await vista.rerender(<DatiProvider client={client}>{null}</DatiProvider>);
+
+    expect(client.getQueryData(['profilo'])).toEqual({ nome: 'Anna' });
+  });
+
+  it('una schermata montata non mostra più i dati dell’account uscito', async () => {
+    sessioneDi('anna');
+    const client = creaClientDati();
+    clienti.push(client);
+    client.setQueryData(['profilo', 'anna'], 'Ciao Anna');
+    function Saluto() {
+      const { data } = useQuery({
+        queryKey: ['profilo', 'anna'],
+        queryFn: () => new Promise<string>(() => undefined),
+      });
+      return <Text>{data ?? 'in caricamento'}</Text>;
+    }
+    const albero = () => (
+      <DatiProvider client={client}>
+        <Saluto />
+      </DatiProvider>
+    );
+    const vista = await render(albero());
+    expect(screen.getByText('Ciao Anna')).toBeOnTheScreen();
+
+    sessioneDi(null);
+    await vista.rerender(albero());
+
+    expect(await screen.findByText('in caricamento')).toBeOnTheScreen();
+    expect(screen.queryByText('Ciao Anna')).toBeNull();
   });
 
   it('tiene la cache se l’account resta lo stesso', async () => {

@@ -22,8 +22,12 @@ export function DatiProvider({ children, client = clientDati }: Props) {
 }
 
 /**
- * Quando esce un account o ne entra un altro, la cache si svuota: i dati personali di chi era
- * collegato prima non restano in memoria e non compaiono, nemmeno per un attimo, al successivo.
+ * Quando un account esce o al suo posto ne entra un altro, i suoi dati lasciano la cache: le letture
+ * non in uso si tolgono, quelle in uso tornano allo stato iniziale (le schermate montate mostrano
+ * lo skeleton, non i dati di prima) e si rileggono. In più, ogni dato personale ha l'id
+ * dell'account nella chiave (`['profilo', idUtente]`), così un account non legge mai la voce di un
+ * altro nemmeno nell'attimo prima di questo effetto. Chi entra da visitatore tiene i dati pubblici
+ * già letti (orari, contatti).
  */
 function SvuotaAlCambioDiAccount({ client }: { client: QueryClient }) {
   const { sessione, caricamento } = useSessione();
@@ -32,8 +36,11 @@ function SvuotaAlCambioDiAccount({ client }: { client: QueryClient }) {
 
   useEffect(() => {
     if (caricamento) return;
-    if (precedente.current !== undefined && precedente.current !== utente) client.clear();
+    const prima = precedente.current;
     precedente.current = utente;
+    if (!prima || prima === utente) return;
+    client.removeQueries({ type: 'inactive' });
+    void client.resetQueries();
   }, [caricamento, client, utente]);
 
   return null;

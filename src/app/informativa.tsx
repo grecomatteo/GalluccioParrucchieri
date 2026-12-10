@@ -1,5 +1,7 @@
-// Informativa privacy, pagina pubblica. Testo provvisorio (ST-09): riassume solo ciò che l'app
-// fa davvero oggi; quello definitivo lo scrive il salone con chi lo assiste.
+// Informativa privacy, pagina pubblica. Testo provvisorio (ST-09): riassume ciò che l'app fa oggi
+// e ciò che arriva nella tappa 1; quello definitivo lo scrive il salone con chi lo assiste e
+// sostituisce questo prima di qualsiasi invio agli store. Questo testo non va usato come
+// informativa nella scheda degli store.
 import { PaginaLegale } from '@/lib/navigazione/pagina-legale';
 
 const sezioni = [
@@ -20,17 +22,18 @@ const sezioni = [
   {
     titolo: 'Perché',
     paragrafi: [
-      'Per gestire il tuo account e i tuoi appuntamenti. Auguri e sconti solo se lo scegli tu: puoi cambiare idea quando vuoi dal profilo.',
+      'Per gestire il tuo account e i tuoi appuntamenti. Auguri e sconti solo se lo scegli tu, e potrai cambiare idea quando vuoi dal profilo.',
+      'Base giuridica, tempi di conservazione e fornitori che ci aiutano (accesso con Google e Apple, invio delle email) saranno indicati nel testo definitivo.',
     ],
   },
   {
     titolo: 'Dove',
-    paragrafi: ['I dati stanno su un server del salone nell’Unione Europea.'],
+    paragrafi: ['I dati sono conservati su un server nell’Unione Europea.'],
   },
   {
     titolo: 'I tuoi diritti',
     paragrafi: [
-      'Puoi vedere e correggere i tuoi dati, scaricarli in un file e cancellare l’account dal profilo. Per ogni altra richiesta puoi scrivere al salone; puoi anche rivolgerti al Garante per la protezione dei dati personali.',
+      'Puoi cancellare l’account dal profilo. Dal profilo potrai anche vedere e correggere i tuoi dati e scaricarli in un file. Hai anche diritto di limitare il trattamento o di opporti, e di revocare il consenso ad auguri e sconti. Per ogni richiesta puoi scrivere al salone; puoi anche rivolgerti al Garante per la protezione dei dati personali.',
     ],
   },
 ] as const;

@@ -44,6 +44,8 @@ jest.mock('expo-router', () => ({
     canDismiss: () => true,
   },
   Redirect: () => null,
+  useIsFocused: () => true,
+  useRouter: () => jest.requireMock('expo-router').router,
 }));
 
 describe('Registrazione (segnaposto)', () => {

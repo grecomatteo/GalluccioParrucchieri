@@ -46,8 +46,8 @@ Chi tocca Prenota, Carta o Profilo senza essere entrato arriva al benvenuto; dop
 
 - Si ricorda una **chiave da un elenco chiuso** (`prenota`, `carta`, `profilo`), mai un percorso: un indirizzo salvato e poi riusato potrebbe diventare un reindirizzamento verso un altro sito. Qualsiasi altro valore (vuoto, sconosciuto, `/profilo`, `https://…`, `//host`) è ignorato e porta alla Home.
 - Sul telefono la chiave sta in memoria; sul sito in `sessionStorage`, perché Google e Apple ricaricano la pagina. `sessionStorage` vale per la sola scheda del browser e si svuota quando la si chiude. Se il browser lo blocca, dopo Google o Apple si arriva alla Home.
-- La chiave vale per un solo ritorno: si cancella appena letta.
-- Tutte le schermate che concludono un accesso (email, codice, nuova password, ritorno da Google e Apple) chiamano `vaiDopoAccesso()`. Chiude tutte le schermate dell'accesso, così "indietro" non riporta al modulo, e apre la scheda. Il benvenuto lo chiama solo quando è la schermata in vista: se l'accesso avviene da email o codice, ci pensa quella schermata.
+- La chiave vale per un solo ritorno: si cancella appena letta, e anche quando si chiude il benvenuto senza entrare (così un accesso più tardi, partito da un'altra strada, non finisce su una scheda vecchia).
+- Tutte le schermate che concludono un accesso (email, codice, nuova password, ritorno da Google e Apple) chiamano `vaiDopoAccesso()`. Torna al primo elemento della pila e lo sostituisce con la scheda: non resta nessuna schermata dell'accesso, così "indietro" non riporta al modulo, sia che si fosse partiti dal menu sia da un indirizzo diretto. Il benvenuto lo chiama una volta sola e solo quando è la schermata in vista: Supabase manda più eventi per lo stesso accesso, e se l'accesso avviene da email o codice ci pensa quella schermata.
 
 ## Configurazione
 

@@ -1,6 +1,6 @@
 // Guardia delle schede che chiedono l'accesso (Prenota, Carta, Profilo). Serve a chi ci arriva da
-// un indirizzo o da un collegamento: dal menu, chi non è entrato va già al benvenuto.
-import { router } from 'expo-router';
+// un indirizzo, da un collegamento o con "indietro": dal menu, chi non è entrato va già al benvenuto.
+import { useIsFocused, useRouter } from 'expo-router';
 import { useEffect, useRef, type ReactNode } from 'react';
 
 import { ricordaRitorno, type ChiaveRitorno } from '@/lib/ritorno';
@@ -15,24 +15,35 @@ type Props = {
 
 export function RichiedeAccesso({ scheda, attesa, children }: Props) {
   const { sessione, caricamento } = useSessione();
-  const fuori = !caricamento && !sessione;
-  // Chi era dentro ed esce (uscita, account eliminato, sessione scaduta) torna alla Home:
-  // non ha chiesto di entrare, quindi niente benvenuto e niente ritorno da ricordare.
+  const utente = sessione?.user.id;
+  // Le schede restano montate dopo la prima visita: il controllo si rifà ogni volta che la scheda
+  // torna in vista, non solo quando cambia la sessione.
+  const inVista = useIsFocused();
+  // Il router del contesto, non quello importato: aperta da un indirizzo, la scheda si disegna
+  // prima che il router importato sia pronto a navigare.
+  const router = useRouter();
+  // Vero se l'account è uscito mentre questa scheda era in vista (uscita, account eliminato,
+  // sessione scaduta): si torna alla Home, senza benvenuto e senza ritorno da ricordare.
   const eraDentro = useRef(false);
 
   useEffect(() => {
-    if (sessione) eraDentro.current = true;
-  }, [sessione]);
-
-  useEffect(() => {
-    if (!fuori) return;
+    if (caricamento) return;
+    if (utente) {
+      eraDentro.current = true;
+      return;
+    }
+    if (!inVista) {
+      eraDentro.current = false;
+      return;
+    }
     if (eraDentro.current) {
+      eraDentro.current = false;
       router.replace('/');
       return;
     }
     ricordaRitorno(scheda);
     router.replace('/accesso');
-  }, [fuori, scheda]);
+  }, [caricamento, router, utente, inVista, scheda]);
 
   if (sessione) return children;
   return attesa;
