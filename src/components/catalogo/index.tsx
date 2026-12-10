@@ -1,13 +1,18 @@
 // Catalogo dei componenti del design system, ognuno in ogni stato. Serve per gli screenshot da
 // mostrare a Matteo e per la revisione; si apre solo in sviluppo (/catalogo).
-import type { ReactNode } from 'react';
-import { ScrollView, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Avatar, AvatarSkeleton } from '@/components/avatar';
 import { AvvisoInLinea } from '@/components/avviso';
+import { BarraMenu, type VoceMenu } from '@/components/barra-menu';
+import { CardEvidenziata, CardEvidenziataSkeleton } from '@/components/card-evidenziata';
 import { Icona, icone, type NomeIcona } from '@/components/icona';
 import { Pulsante } from '@/components/pulsante';
+import { RigaDiElenco } from '@/components/riga';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
+import { TesseraIcona } from '@/components/tessera';
 import { Etichetta, Testo, Titolo } from '@/components/testo';
 import { tema, type NomeStile } from '@/theme';
 
@@ -20,11 +25,22 @@ function Sezione({ nome, children }: { nome: string; children: ReactNode }) {
   );
 }
 
+// Dati di esempio del catalogo: nell'app nomi e orari arrivano dal database.
+const vociMenu: VoceMenu<'home' | 'prenota' | 'carta' | 'profilo'>[] = [
+  { chiave: 'home', nome: 'Home', icona: 'home' },
+  { chiave: 'prenota', nome: 'Prenota', icona: 'prenota' },
+  { chiave: 'carta', nome: 'Carta', icona: 'carta' },
+  { chiave: 'profilo', nome: 'Profilo', icona: 'profilo' },
+];
+const barbieri = ['Luigi', 'Dario', 'Kevin', 'Teo'];
+
 const stili: NomeStile[] = ['numero', 'riga', 'pulsante', 'corpo', 'secondario', 'etichetta'];
 
 export function Catalogo() {
   const margini = useSafeAreaInsets();
   const nulla = () => undefined;
+  const [voceAttiva, setVoceAttiva] = useState<(typeof vociMenu)[number]['chiave']>('home');
+  const [barbiere, setBarbiere] = useState('Luigi');
   return (
     <ScrollView
       style={{ backgroundColor: tema.colori.sfondo }}
@@ -61,6 +77,84 @@ export function Catalogo() {
         <Pulsante titolo="Indicazioni" icona="indicazioni" variante="secondario" onPress={nulla} />
         <Pulsante titolo="Esci" variante="secondario" onPress={nulla} disattivato />
         <Pulsante titolo="Elimina account" variante="pericolo" onPress={nulla} />
+      </Sezione>
+
+      <Sezione nome="Card evidenziata">
+        <CardEvidenziata
+          etichetta="Prossimo appuntamento"
+          titolo="Gio · 17:30"
+          sottotitolo="Sfumatura e barba con Luigi"
+          numeroDiSfondo="28€"
+        >
+          <Pulsante titolo="Aggiungi al calendario" variante="secondario" onPress={nulla} />
+        </CardEvidenziata>
+      </Sezione>
+
+      <Sezione nome="Tessere">
+        <View style={{ flexDirection: 'row', gap: tema.spazio.s }}>
+          <TesseraIcona
+            icona="telefono"
+            etichetta="Chiama il salone"
+            onPress={nulla}
+            style={{ flex: 1 }}
+          />
+          <TesseraIcona
+            icona="mappa"
+            etichetta="Apri la mappa"
+            onPress={nulla}
+            style={{ flex: 1 }}
+          />
+          <TesseraIcona
+            icona="indicazioni"
+            etichetta="Indicazioni"
+            onPress={nulla}
+            style={{ flex: 1 }}
+          />
+          <TesseraIcona
+            icona="email"
+            etichetta="Scrivi un'email"
+            onPress={nulla}
+            style={{ flex: 1 }}
+          />
+        </View>
+      </Sezione>
+
+      <Sezione nome="Avatar">
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          {barbieri.map((nome) => (
+            <Pressable
+              key={nome}
+              onPress={() => setBarbiere(nome)}
+              accessibilityRole="button"
+              accessibilityLabel={nome}
+              accessibilityState={{ selected: nome === barbiere }}
+              style={{ alignItems: 'center', gap: tema.spazio.xxs }}
+            >
+              <Avatar nome={nome} selezionato={nome === barbiere} decorativo />
+              <Testo stile="riga">{nome}</Testo>
+            </Pressable>
+          ))}
+        </View>
+      </Sezione>
+
+      <Sezione nome="Righe">
+        <View>
+          <RigaDiElenco
+            titolo="Marco Rossi"
+            sottotitolo="Ultimo taglio 2 settimane fa"
+            valore="12"
+          />
+          <RigaDiElenco
+            titolo="Notifiche"
+            sottotitolo="Promemoria il giorno prima"
+            onPress={nulla}
+          />
+          <RigaDiElenco titolo="Privacy" onPress={nulla} separatore={false} />
+        </View>
+      </Sezione>
+
+      <Sezione nome="Barra del menu">
+        <BarraMenu voci={vociMenu} attiva={voceAttiva} onSeleziona={setVoceAttiva} />
       </Sezione>
 
       <Sezione nome="Icone">
@@ -100,6 +194,12 @@ export function Catalogo() {
           <Skeleton larghezza="60%" altezza={tema.testo.riga.stile.fontSize ?? 0} />
           <Skeleton larghezza="40%" altezza={tema.testo.secondario.stile.fontSize ?? 0} />
         </GruppoSkeleton>
+        <CardEvidenziataSkeleton />
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          {barbieri.map((nome) => (
+            <AvatarSkeleton key={nome} />
+          ))}
+        </View>
       </Sezione>
     </ScrollView>
   );
