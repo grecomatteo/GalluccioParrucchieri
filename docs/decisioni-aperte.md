@@ -334,6 +334,12 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 ---
 
+### T1-11 · Età minima per creare un account
+
+- **Origine:** schermate dell'accesso (PR 10 del piano della tappa 1). La data di nascita non è obbligatoria, quindi oggi l'app non sa l'età di chi si registra. In Italia un minore può dare da solo il consenso ai servizi online da 14 anni (art. 2-quinquies del Codice privacy, che applica l'art. 8 del GDPR); sotto, serve un genitore. Conta per il consenso ad auguri e sconti; prenotare un taglio è un servizio richiesto, non un consenso.
+- **Opzioni:** account da 14 anni, scritto nei termini e nell'informativa, senza controlli in app (consigliata: la data resta facoltativa e non si raccolgono dati in più) · come la prima, e in più se la data scritta dice meno di 14 anni la registrazione si ferma con un messaggio · nessun limite.
+- **Stato:** Aperto. Proposta: la prima. **Per l'informativa e i termini (ST-09):** età minima per l'account e per il consenso a auguri e sconti; che la data di nascita è facoltativa e serve solo agli auguri.
+
 ## Tappa 2 (prenotazione)
 
 ### T2-01 · Servizio di invio delle notifiche push
