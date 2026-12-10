@@ -172,7 +172,7 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** fondamenta del backend, richiesta di Matteo (10/12/2026): tutto dockerizzato, come gli altri servizi già sulla VPS.
 - **Opzioni:** reverse proxy, rete Docker, organizzazione dei compose, porte, firewall, Tailscale/Funnel, segreti, backup, monitoraggio, SMTP e deploy da allineare a quelli esistenti. Domande in `/mnt/project-files/vps/domande-per-la-chat-vps.md` (cartella condivisa del progetto).
-- **Stato:** In corso. Matteo passa le domande alla chat della VPS; con le risposte si scrive il compose di produzione. Nessuna installazione prima.
+- **Stato:** In corso. Matteo passa le domande alla chat della VPS di prova; con le risposte si scrive il compose. Quella VPS serve ai test: la produzione andrà su un'altra VPS (vedi ST-05), quindi il compose resta portabile e ogni ambiente ha i suoi segreti. Le risposte si verificano prima di usarle. Nessuna installazione prima.
 
 ### BE-02 · Dove stanno i ruoli dello staff
 
