@@ -111,7 +111,7 @@ Per ognuna: titolo della PR (diventa il commit su `main`), area, dipendenze, cos
 ### 5 · `feat(componenti): aggiunge campi, codice, caselle e pulsanti di accesso`
 
 - **Area:** componenti, `assets/marchi/`. **Dipende da:** 4.
-- Pannello dal basso (gesto e velo, "riduci movimento"), spostato dalla 4.
+- Pannello dal basso (gesto e velo, "riduci movimento"), spostato dalla 4. **Esito:** la 5 è divisa in due PR: prima pannello, casella e interruttore; poi campi, campo del codice, pulsanti di accesso, tastiera e marchi.
 - Campo (errore in testo, password con mostra/nascondi, "Invio" passa al campo dopo), Campo del codice a 6 cifre (incolla, `oneTimeCode`/`one-time-code`), Casella, Interruttore, Pulsante di accesso.
 - `npx expo install react-native-keyboard-controller`: il pulsante principale non finisce mai sotto la tastiera (ricetta di `expo-animation`).
 - Marchi ufficiali di Apple, Google, WhatsApp e Instagram in `assets/marchi/`, con fonte e regole d'uso in un `README.md` della cartella.

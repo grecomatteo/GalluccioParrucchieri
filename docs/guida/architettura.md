@@ -42,6 +42,7 @@ Postgres + Auth + Storage + funzioni server  (rete privata, mai esposti)
 | `.claude/skills/` | skill di terzi con versione bloccata ([`../skill.md`](../skill.md))                                                                                                                                                   |
 | `.github/`        | workflow di CI e ruleset di `main`                                                                                                                                                                                    |
 | `docs/`           | guida, ADR, specifiche, piani, decisioni aperte                                                                                                                                                                       |
+| `jest.setup.js`   | impostazioni comuni dei test (Gesture Handler, Reanimated) ([design system](design-system.md#test-dei-componenti))                                                                                                    |
 | `app.config.ts`   | configurazione Expo (nome, icone, plugin, font inclusi), con i colori presi da `design/tokens.json`                                                                                                                   |
 
 Le cartelle per componenti, design system e accesso ai dati nascono con la tappa che le usa, e vengono aggiunte qui.
