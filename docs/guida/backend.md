@@ -23,20 +23,30 @@ La CLI di Supabase è una dipendenza di sviluppo con versione bloccata (`supabas
 
 ## Chi è chi: ruoli
 
-| Ruolo            | Come si riconosce                                                             | Cosa può fare (oggi)                                                                                                                                |
-| ---------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Visitatore       | nessun account (ruolo Postgres `anon`)                                        | legge solo i dati pubblici del salone (barbieri e servizi attivi, orari, impostazioni)                                                              |
-| **Cliente**      | ha un account e nessuna riga in `ruoli_utente`                                | il proprio profilo, i propri appuntamenti (prenota e disdice), i dati pubblici del salone                                                           |
-| **Proprietario** | riga `proprietario` in `ruoli_utente`                                         | legge e modifica tutto: profili (il consenso solo per revocarlo), dati del salone, appuntamenti                                                     |
-| **Barbiere**     | riga `barbiere` in `ruoli_utente` e account collegato in `barbieri.utente_id` | vede i propri appuntamenti, i profili dei propri clienti, le proprie assenze e le chiusure del salone; non modifica niente (decisione aperta F1-07) |
+| Ruolo            | Come si riconosce                                                                   | Cosa può fare (oggi)                                                                                                                                |
+| ---------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Visitatore       | nessun account (ruolo Postgres `anon`)                                              | legge solo i dati pubblici del salone (barbieri e servizi attivi, orari, impostazioni)                                                              |
+| **Cliente**      | ha un account e nessuna riga in `ruoli_utente`                                      | il proprio profilo, i propri appuntamenti (prenota e disdice), i dati pubblici del salone                                                           |
+| **Proprietario** | riga `proprietario` in `ruoli_utente`                                               | legge e modifica tutto: profili (il consenso solo per revocarlo), dati del salone, appuntamenti                                                     |
+| **Barbiere**     | riga `barbiere` in `ruoli_utente` e account collegato in `private.account_barbieri` | vede i propri appuntamenti, i profili dei propri clienti, le proprie assenze e le chiusure del salone; non modifica niente (decisione aperta F1-07) |
 
-Un barbiere ha accesso ai propri dati solo se ha **tutte e tre** le cose: il ruolo `barbiere`, l'account collegato in `barbieri.utente_id` e la scheda `attivo`. Togliendo il ruolo o disattivandolo, perde subito l'accesso. Vede l'intera riga del profilo dei clienti con un appuntamento non annullato con lui (anche data di nascita e consenso): se servirà restringerla, si passerà a una vista con meno colonne (F1-07).
+Un barbiere ha accesso ai propri dati solo se ha **tutte e tre** le cose: il ruolo `barbiere`, l'account collegato in `private.account_barbieri` e la scheda `attivo`. Togliendo il ruolo o disattivandolo, perde subito l'accesso. Vede l'intera riga del profilo dei clienti con un appuntamento non annullato con lui (anche data di nascita e consenso): se servirà restringerla, si passerà a una vista con meno colonne (F1-07).
 
 I ruoli si assegnano solo dal server (SQL con l'utente `postgres` o la chiave segreta), mai dall'app: nessuna policy permette di scrivere in `ruoli_utente`. Il primo proprietario si assegna così, dopo che si è registrato:
 
 ```sql
 insert into public.ruoli_utente (utente_id, ruolo)
 select id, 'proprietario' from auth.users where email = 'email-del-proprietario@example.com';
+```
+
+Un barbiere che entra nell'app (F1-07) ha il ruolo `barbiere` e il suo account collegato alla sua scheda in `private.account_barbieri`, una tabella che l'API non espone e che nessun ruolo dell'app legge (la usa solo `private.barbiere_corrente()`):
+
+```sql
+insert into public.ruoli_utente (utente_id, ruolo)
+select id, 'barbiere' from auth.users where email = 'email-del-barbiere@example.com';
+insert into private.account_barbieri (barbiere_id, utente_id)
+select b.id, u.id from public.barbieri b, auth.users u
+where b.nome = 'Nome del barbiere' and u.email = 'email-del-barbiere@example.com';
 ```
 
 Le policy controllano il ruolo con funzioni nello schema `private` (non esposto dall'API): `private.ha_ruolo(ruolo)` e `private.e_proprietario()`. I ruoli **non** si leggono mai dai metadati dell'utente, che il cliente può modificare.
@@ -74,7 +84,7 @@ Sono i dati di dominio: nel codice non c'è nessun valore vero, si inseriscono e
 | Tabella               | Cosa contiene                                                                                                                                                                    |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `impostazioni_salone` | una sola riga: fuso orario, passo degli orari (ogni 15 minuti), giorni prenotabili in anticipo (60), ore limite per disdire (3, F1-04)                                           |
-| `barbieri`            | nome, specialità, foto (percorso nello Storage), ordine, attivo; `utente_id` collega l'account del barbiere e non è esposto dall'API                                             |
+| `barbieri`            | nome, specialità, foto (percorso nello Storage), ordine, attivo; tutta leggibile dall'API (si può usare `select *`)                                                              |
 | `servizi`             | nome, descrizione, durata in minuti, prezzo in centesimi, ordine, attivo                                                                                                         |
 | `barbieri_servizi`    | quali barbieri fanno quali servizi                                                                                                                                               |
 | `orari_settimanali`   | fasce orarie per giorno (1 = lunedì): più fasce nello stesso giorno = pausa; senza barbiere = orario del salone per la Home. Le fasce dello stesso barbiere non si sovrappongono |
@@ -159,7 +169,7 @@ Il nome del file è `<timestamp>_<numero>_<nome>.sql`. Il numero a quattro cifre
 | Blocco    | Thread                     | Usati                                                                                                |
 | --------- | -------------------------- | ---------------------------------------------------------------------------------------------------- |
 | 0001–0009 | Fondamenta del backend     | 0001 ruoli dello staff, 0002 profili, 0003 salone, 0004 appuntamenti, 0005 eliminazione dell'account |
-| 0010–0011 | Revisione delle fondamenta | 0010 correzioni di prenotazioni e consenso                                                           |
+| 0010–0011 | Revisione delle fondamenta | 0010 correzioni di prenotazioni e consenso, 0011 account dei barbieri nello schema `private`         |
 | 0012–     | libero                     |                                                                                                      |
 
 ### Come sono fatti i test
@@ -167,7 +177,7 @@ Il nome del file è `<timestamp>_<numero>_<nome>.sql`. Il numero a quattro cifre
 Ogni file di test apre una transazione, toglie i dati di prova del seed (`tests.svuota_salone()`), include `supabase/tests/aiuti.psql`, crea gli utenti che servono e chiude con `rollback`: il database resta pulito. Gli aiuti principali:
 
 - `tests.crea_utente(email, metadati)`: crea un account come farebbe Auth (e quindi il profilo);
-- `tests.assegna_ruolo(utente, ruolo)`;
+- `tests.assegna_ruolo(utente, ruolo)` e `tests.collega_barbiere(barbiere, utente)`;
 - `tests.come(utente)` / `tests.come_anonimo()`: da quel punto le query girano con i permessi di quell'utente; `tests.come_amministratore()` torna all'amministratore.
 
 ## Produzione
