@@ -107,8 +107,10 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - name: Avvia Postgres locale e applica le migrazioni
-        run: node scripts/supabase.js db start
+      # Postgres più API e Storage (con la trasformazione delle immagini): la prova di robustezza
+      # carica le foto del salone via HTTP, perché tipo e misura dei file li controlla lo Storage.
+      - name: Avvia Supabase locale (database, API, Storage) e applica le migrazioni
+        run: node scripts/supabase.js start -x studio,edge-runtime,logflare,vector,realtime,supavisor,mailpit
       - name: Test pgTAP (permessi riga per riga e vincoli)
         run: npm run db:test
       - name: Controlli di sicurezza e prestazioni

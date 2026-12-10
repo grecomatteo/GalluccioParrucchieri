@@ -63,7 +63,7 @@ In `supabase/config.jsonc`, sezione `auth`:
 
 In locale le email non partono davvero: si leggono nella casella di prova su <http://127.0.0.1:54324>. In produzione serve un servizio SMTP con il dominio del salone (ST-06), e gli stessi valori vanno ripetuti nelle variabili del server: vedi [messa in produzione](produzione.md).
 
-Su Android l'app esclude i propri dati dal backup di Google (`android.allowBackup: false` in `app.json`): la sessione salvata sul telefono non finisce in un backup e non si ripristina su un altro dispositivo. L'app non ha altri dati locali da salvare.
+Su Android l'app esclude i propri dati dal backup di Google (`android.allowBackup: false` in `app.config.ts`): la sessione salvata sul telefono non finisce in un backup e non si ripristina su un altro dispositivo. L'app non ha altri dati locali da salvare.
 
 ### Accendere Google
 
@@ -75,7 +75,7 @@ Su Android l'app esclude i propri dati dal backup di Google (`android.allowBacku
 
 1. Serve l'Apple Developer Program (ST-07). Crea l'App ID con "Sign in with Apple", un **Services ID** per il web e Android, e una chiave `.p8`.
 2. `SUPABASE_AUTH_EXTERNAL_APPLE_CLIENT_ID`: gli id separati da virgola, **prima il Services ID**, poi il bundle iOS e, per provare in Expo Go, `host.exp.Exponent`. `SUPABASE_AUTH_EXTERNAL_APPLE_SECRET`: il segreto generato dalla chiave `.p8`, che **scade ogni 6 mesi** e va rigenerato (promemoria da mettere in calendario).
-3. In `app.json` serve `ios.usesAppleSignIn: true` (si aggiunge con il bundle identifier, prima della prima build iOS). Il pulsante nativo funziona solo su un iPhone vero, non nel simulatore.
+3. In `app.config.ts` serve `ios.usesAppleSignIn: true` (si aggiunge con il bundle identifier, prima della prima build iOS). Il pulsante nativo funziona solo su un iPhone vero, non nel simulatore.
 4. **Email nascosta.** Il cliente può far vedere al salone un indirizzo `@privaterelay.appleid.com` al posto del suo. Apple inoltra le email a quell'indirizzo solo da mittenti registrati: in Apple Developer, Certificates, Identifiers & Profiles → Services → **Sign in with Apple for Email Communication**, si registrano il dominio del salone e l'indirizzo mittente (`SMTP_ADMIN_EMAIL`, oggi su Sweego, vedi [produzione](produzione.md#email-sweego)). Il dominio deve avere lo SPF valido. Senza questo passo il cliente non riceve il recupero password né gli avvisi.
 
 ## Come si prova

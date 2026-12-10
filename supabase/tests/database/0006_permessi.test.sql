@@ -5,7 +5,7 @@
 begin;
 \ir ../aiuti.psql
 
-select plan(24);
+select plan(26);
 
 select tables_are('public', array[
   'appuntamenti', 'barbieri', 'barbieri_servizi', 'chiusure', 'impostazioni_salone',
@@ -39,6 +39,22 @@ select table_privs_are('public', 'appuntamenti', 'authenticated', array['SELECT'
 select table_privs_are('public', 'profili', 'authenticated', array['SELECT']);
 select table_privs_are('public', 'ruoli_utente', 'authenticated', array['SELECT']);
 select function_privs_are('public', 'esporta_miei_dati', array[]::text[], 'authenticated', array['EXECUTE']);
+
+-- Colonne che l'utente collegato può aggiornare dove l'update è concesso colonna per colonna
+-- (le policy restringono poi al proprietario o al titolare della riga).
+select results_eq($$
+  select string_agg(column_name::text, ', ' order by column_name::text)::text collate "C"
+  from information_schema.column_privileges
+  where table_schema = 'public' and table_name = 'impostazioni_salone'
+    and grantee = 'authenticated' and privilege_type = 'UPDATE'$$,
+  $$values ('citta, fuso_orario, giorni_prenotabili, indirizzo, instagram, latitudine, longitudine, ore_limite_modifica, passo_minuti, telefono, whatsapp' collate "C")$$,
+  'impostazioni_salone: colonne aggiornabili (regole e contatti)');
+select results_eq($$
+  select count(*)::int from information_schema.column_privileges
+  where table_schema = 'public' and table_name = 'impostazioni_salone'
+    and grantee = 'anon' and privilege_type <> 'SELECT'$$,
+  $$values (0)$$,
+  'impostazioni_salone: il visitatore non scrive nessuna colonna');
 
 select * from finish();
 rollback;

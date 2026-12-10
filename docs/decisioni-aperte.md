@@ -288,7 +288,7 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** revisione del piano della tappa 1. Icona, icona adattiva Android, splash e favicon sono ancora quelli predefiniti di Expo; la build di prova di Matteo li mostrerebbe. `DESIGN.md` vuole sempre il logo completo, che a 48 pixel non si legge.
 - **Opzioni:** forbici oro su nero, eccezione alla regola del logo completo solo per icona e favicon · logo completo ridotto su nero · decidere nella tappa 6 e tenere l'icona di Expo fino ad allora.
-- **Stato:** Aperto. Proposta: forbici oro su nero, con anteprima prima/dopo nella PR del logo (PR 6). Chiesto a Matteo con una scheda il 10/12/2026.
+- **Stato:** Deciso da Matteo (10/12/2026): logo completo su nero, come vuole la regola di `DESIGN.md`; nessuna eccezione. Lo fa la PR del logo (PR 6), con anteprima prima/dopo. Il logo sta dentro la zona sicura dell'icona adattiva di Android (il cerchio centrale, circa due terzi del lato), così nessun telefono lo taglia; stessa regola per la favicon del sito.
 
 ### T1-05 · Menu del cliente su schermo medio e largo
 
@@ -302,7 +302,19 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 - **Opzioni:** solo profilo e appuntamenti · tutti i dati personali (email, data dell'account, modi di accesso, profilo, consenso, appuntamenti con le note del salone).
 - **Stato:** Deciso (10/12/2026): la seconda, perché la prima non rispetta il GDPR. Scarico per ogni account, solo dei propri dati; esclusi `creato_da` e i dati di altre persone. Il 10/12/2026 Matteo ha deciso di togliere del tutto le note sugli appuntamenti (migrazione 0015): non ci sono più né nel database né nello scarico. Scritto in `docs/spec/tappa-1-fondamenta.md`, "Migrazione 0014". Fatto nel database con la migrazione 0014 (`esporta_miei_dati()`, formato in `docs/guida/backend.md`): oltre alla lista sopra ci sono anche i dati arrivati da Google o Apple, le sessioni aperte (dispositivo e indirizzo IP), il registro degli accessi, i ruoli nel salone e, per un barbiere, la sua scheda: sono tutti dati personali che il backend tiene.
 
-### T1-07 · Pulizia del registro degli accessi
+### T1-07 · Interlinea e testo grande nel tema
+
+- **Origine:** PR del tema (tappa 1). Specifica e piano chiedevano un tema che calcolasse l'interlinea dalla scala del testo di sistema, temendo righe sovrapposte con il testo ingrandito.
+- **Opzioni:** interlinea moltiplicata dal tema per la scala corrente · interlinea in punti fissa, lasciata scalare a React Native.
+- **Stato:** Deciso (10/12/2026): la seconda. Nel codice di React Native 0.88 l'interlinea è convertita come la misura del testo (in "sp" su Android, con lo stesso moltiplicatore su iPhone) e rispetta lo stesso tetto `maxFontSizeMultiplier`: moltiplicarla nel tema la farebbe crescere due volte. Il tema dà quindi stili fissi (`tema.testo`, `propsTesto()`), con il tetto al 130% solo sui titoli grandi (`scala-massima` nei token). Resta da provare su un telefono vero, con i componenti (PR 3), che i titoli con interlinea sotto 1 non taglino gli accenti delle maiuscole su Android.
+
+### T1-08 · Icone Phosphor nell'app
+
+- **Origine:** piano della tappa 1, PR del tema: verificare `phosphor-react-native` prima di adottarlo.
+- **Opzioni:** `phosphor-react-native` con import per singola icona · set locale di SVG Phosphor generato da uno script.
+- **Stato:** Deciso (10/12/2026): `phosphor-react-native` 3.0.6. È solo JavaScript sopra `react-native-svg` (niente codice nativo, quindi nessun problema con la New Architecture), dichiara come peer `react: *` e funziona sul sito tramite `react-native-svg`. Le singole icone si importano da `phosphor-react-native/src/icons/<Nome>`, un percorso che il pacchetto espone apposta; i loro sorgenti non passano il typecheck della repo, quindi `tsconfig.json` punta quei percorsi ai tipi già compilati del pacchetto. Misura del pacchetto del sito prima e dopo le icone nella PR 3.
+
+### T1-09 · Pulizia del registro degli accessi
 
 - **Origine:** revisione della migrazione 0014 (scarico dei dati). Auth scrive una voce in `auth.audit_log_entries` a ogni accesso e a ogni rinnovo del token, con l'indirizzo IP, e la tabella non ha un indice sull'utente: lo scarico dei dati la legge tutta (con 200.000 voci resta sotto i 200 ms) e ogni voce è un dato personale conservato.
 - **Opzioni:** tenere tutto · pulizia periodica delle voci più vecchie di 90 giorni (minimizzazione dei dati, GDPR) · spegnere il registro in Postgres e affidarsi ai log dei container.

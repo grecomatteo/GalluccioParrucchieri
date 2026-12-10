@@ -79,7 +79,7 @@ Per ognuna: titolo della PR (diventa il commit su `main`), area, dipendenze, cos
 
 - **Area:** tema. **Dipende da:** niente. **Migrazione:** no.
 - `npx expo install react-native-svg phosphor-react-native @expo-google-fonts/barlow @expo-google-fonts/saira-semi-condensed` (prima verificare `phosphor-react-native` con React 19, New Architecture e sito; se non va, set locale di SVG Phosphor generato da uno script e decisione in `decisioni-aperte.md`).
-- `src/theme/`: legge `design/tokens.json` e lo espone tipizzato (`colori`, `testo`, `spazio`, `raggio`, `misura`, `movimento`, `logo`, `larghezza`, `ombra`); converte ciò che React Native non capisce (`em` in punti, `cubic-bezier` in `Easing.bezier`, ombra CSS); risolve i nomi dei font per piattaforma; `useLarghezza()` per le tre fasce; `useStileTesto()` che calcola l'interlinea dalla scala del testo corrente, con tetto solo per i titoli grandi.
+- `src/theme/`: legge `design/tokens.json` e lo espone tipizzato (`colori`, `testo`, `spazio`, `raggio`, `misura`, `movimento`, `logo`, `larghezza`, `ombra`); converte ciò che React Native non capisce (`em` in punti, `cubic-bezier` in `Easing.bezier`, ombra CSS); risolve i nomi dei font per piattaforma; `useLarghezza()` per le tre fasce; `propsTesto()` con lo stile e il tetto alla crescita del testo solo per i titoli grandi (l'interlinea la fa crescere React Native: decisione T1-07).
 - Font dentro l'app con il plugin `expo-font` (iOS e Android, nomi con i pesi), `useFonts` sul sito.
 - `app.json` diventa `app.config.ts`, che prende i colori da `design/tokens.json`: `userInterfaceStyle: "dark"`, splash `sfondo-profondo` con immagine trasparente (da Android 12 il sistema mostra comunque un'icona), barra di sistema Android. In `_layout.tsx`: splash tenuta fino ai font sul sito e in app.
 - Test: allineamento tema ↔ token (ogni voce usata esiste, colori validi, contrasti della tabella di `DESIGN.md` ricalcolati e ≥ ai minimi), interlinea con scala 1, 1,3 e 2, conversioni.
@@ -122,7 +122,7 @@ Per ognuna: titolo della PR (diventa il commit su `main`), area, dipendenze, cos
 - **Prova di fluidità (subito, su un branch di prova che non si unisce):** versione minima dell'apertura con le parti più pesanti (forbici con il loro perno, lettere una a una, riflesso nel riempimento), in build di rilascio. Soglia: almeno 55 fotogrammi al secondo di media e nessuno oltre 32 ms. Primo filtro sull'emulatore Android di EAS e sul sito con CPU rallentata 4 volte (Playwright); conferma su un telefono vero con la build di prova: un misuratore visibile solo nelle build di prova mostra i numeri, Matteo apre l'app e ne manda lo screenshot. Esito e numeri in `docs/adr/0004-animazioni-dell-apertura.md`; sotto soglia si passa a Skia sui telefoni e la 15 si adegua.
 - Componente `Logo` generato da `design/logo/galluccio-oro-piatto.svg` con uno script ripetibile (`scripts/logo-svg.js`), diviso nei gruppi del prototipo (gruppi `elementi-1…6`, lettere del nome una per una); lo script calcola i punti di rotazione (React Native SVG non ha `transform-box`). Varianti oro, nero, bianco e misure dai token. Un test controlla che il file generato sia allineato all'SVG.
 - Sul sito, se l'animazione dei gradienti con `useAnimatedProps` non regge, ripiego in `.web.tsx` con Web Animations come il prototipo.
-- Icona dell'app, icona adattiva Android, favicon e immagine trasparente della splash, secondo T1-04, con anteprima prima/dopo.
+- Icona dell'app, icona adattiva Android, favicon e immagine trasparente della splash: logo completo su nero (T1-04, deciso), dentro la zona sicura dell'icona adattiva, con anteprima prima/dopo.
 - Test: il logo si disegna in ogni variante, ha il nome per lo screen reader, nessun colore fuori dal tema.
 
 ### 7 · `feat(backend): aggiunge contatti, foto del salone e scarico dei dati` (migrazioni 0013 e 0014)
@@ -217,7 +217,6 @@ Per ognuna: titolo della PR (diventa il commit su `main`), area, dipendenze, cos
 
 | Serve                                                   | Per                                          | Chi                                                           |
 | ------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------- |
-| Scelta dell'icona dell'app (T1-04)                      | PR 6                                         | Matteo, scheda aperta                                         |
 | Backend di prova online (installazione su mgvps, BE-01) | prova di Matteo (17)                         | sì di Matteo all'installazione                                |
 | Fornitore email (VPS-02)                                | codice di registrazione nella prova          | deciso: Sweego; servono dominio verificato e credenziali SMTP |
 | Nome del dominio `.it` (VPS-04)                         | identificativi dell'app e sito di prova (17) | Matteo                                                        |
@@ -233,7 +232,7 @@ Fino a quando il backend di prova non è online, ogni PR si prova in locale (Sup
 | Il logo animato in SVG scatta sui telefoni economici          | Prova di fluidità subito, con soglia numerica e conferma su telefono vero; ripiego su Skia sui telefoni (ADR) |
 | Gradiente del riflesso non animabile allo stesso modo ovunque | Si prova nella prova di fluidità; ripiego `.web.tsx` sul sito                                                 |
 | `phosphor-react-native` non compatibile o troppo pesante      | Verifica nella PR 1, import per singola icona; alternativa: set locale di SVG Phosphor                        |
-| Testo grande che si taglia, accenti dei titoli tagliati       | Interlinea calcolata dalla scala del testo, test con scala 1,3 e 2 e con "È"                                  |
+| Testo grande che si taglia, accenti dei titoli tagliati       | Interlinea che cresce con il testo (T1-07), test con scala 1,3 e 2 e con "È"                                  |
 | Font diversi tra iOS, Android e sito spostano gli a capo      | Screenshot sulle tre piattaforme in ogni PR con UI                                                            |
 | Splash di Android 12+ con l'icona al centro                   | Immagine trasparente nella PR 1, verificata in build                                                          |
 | Storage non provabile con il solo Postgres della CI           | Verifica come primo passo della PR 7; limiti del bucket provati via API                                       |

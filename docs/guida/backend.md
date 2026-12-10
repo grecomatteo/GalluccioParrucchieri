@@ -83,14 +83,47 @@ Sono i dati di dominio: nel codice non c'è nessun valore vero, si inseriscono e
 
 | Tabella               | Cosa contiene                                                                                                                                                                    |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `impostazioni_salone` | una sola riga: fuso orario, passo degli orari (ogni 15 minuti), giorni prenotabili in anticipo (60), ore limite per disdire (3, F1-04)                                           |
-| `barbieri`            | nome, specialità, foto (percorso nello Storage), ordine, attivo; tutta leggibile dall'API (si può usare `select *`)                                                              |
+| `impostazioni_salone` | una sola riga: fuso orario, passo degli orari (ogni 15 minuti), giorni prenotabili in anticipo (60), ore limite per disdire (3, F1-04) e i contatti del salone (vedi sotto)      |
+| `barbieri`            | nome, specialità, foto (`foto_percorso`, percorso nel bucket `salone-pubblico`), ordine, attivo; tutta leggibile dall'API (si può usare `select *`)                              |
 | `servizi`             | nome, descrizione, durata in minuti, prezzo in centesimi, ordine, attivo                                                                                                         |
 | `barbieri_servizi`    | quali barbieri fanno quali servizi                                                                                                                                               |
 | `orari_settimanali`   | fasce orarie per giorno (1 = lunedì): più fasce nello stesso giorno = pausa; senza barbiere = orario del salone per la Home. Le fasce dello stesso barbiere non si sovrappongono |
 | `chiusure`            | ferie, malattie, chiusure straordinarie: un periodo, per un barbiere o (senza barbiere) per tutto il salone, con un motivo                                                       |
 
 Barbieri e servizi disattivati spariscono dall'app ma restano nel database (storico degli appuntamenti). Tutti, anche senza account, leggono i dati attivi; le chiusure le vede solo lo staff, perché il motivo può essere personale. Solo il proprietario scrive.
+
+#### Contatti del salone (migrazione 0013)
+
+Colonne di `impostazioni_salone`, tutte facoltative: un contatto che manca non compare nell'app. Le legge chiunque (sono pubblici per natura), le modifica solo il proprietario. L'`update` su questa tabella è concesso **colonna per colonna**: una colonna nuova va aggiunta al `grant`, altrimenti nemmeno il proprietario la può cambiare (la fotografia dei permessi, `0006_permessi.test.sql`, elenca le colonne aggiornabili).
+
+| Colonna                     | Formato richiesto dal database                                                                                          | Uso nell'app                      |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| `indirizzo`                 | una riga (niente a capo, tabulazioni o caratteri invisibili), fino a 200 caratteri                                      | card indirizzo, "Indicazioni"     |
+| `citta`                     | una riga, fino a 80 caratteri (con il CAP se serve)                                                                     | card indirizzo                    |
+| `telefono`, `whatsapp`      | formato internazionale senza spazi: `+`, prefisso del paese (mai 0), da 8 a 15 cifre in tutto (`+390212345678`)         | `tel:` e `https://wa.me/<numero>` |
+| `instagram`                 | nome utente senza `@`: lettere, cifre, `.` e `_`, fino a 30; il punto non può stare all'inizio, alla fine o due di fila | `https://instagram.com/<nome>`    |
+| `latitudine`, `longitudine` | nei limiti (±90, ±180), **insieme o nessuna delle due**; NaN e infinito rifiutati                                       | indicazioni stradali più precise  |
+
+Un trigger toglie gli spazi ai bordi dei testi (anche lo spazio non separabile) e tratta il testo vuoto come contatto assente (`null`), così l'app non deve distinguere tra `''` e `null`. Un valore fuori formato riceve l'errore Postgres `23514` (vincolo di controllo), anche dal proprietario.
+
+#### Foto dei barbieri (Storage, migrazione 0013)
+
+Le foto stanno nel bucket di Storage **`salone-pubblico`**, cartella `barbieri/`; nel database c'è solo il percorso (`barbieri.foto_percorso`, per esempio `barbieri/3f2a9c.webp`).
+
+| Regola                                                                    | Chi la fa rispettare                                                                                                           |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Chiunque legge una foto conoscendone il percorso                          | bucket pubblico: `/storage/v1/object/public/salone-pubblico/…`                                                                 |
+| Nessun visitatore o cliente elenca i file del bucket                      | nessuna policy `select` per loro su `storage.objects` (il bucket pubblico basta per leggere)                                   |
+| Solo il proprietario carica e cancella, solo in `barbieri/`               | policy su `storage.objects` (provate in pgTAP)                                                                                 |
+| Nome semplice ed estensione `.jpg`, `.jpeg`, `.png` o `.webp` (minuscola) | policy di caricamento e controllo `foto_percorso_valido` su `barbieri` (stessa espressione: niente `..`, niente sottocartelle) |
+| Solo JPEG, PNG e WebP, al massimo 5 MB                                    | il **servizio Storage** al caricamento (limiti del bucket), non Postgres: provato via HTTP in `db:stress`                      |
+| Una foto non si sovrascrive né si rinomina                                | nessuna policy `update`: anche un caricamento con `x-upsert` è rifiutato                                                       |
+
+**Ogni foto nuova ha un nome nuovo** (per esempio un identificativo casuale): Cloudflare tiene in cache i percorsi pubblici e non li svuota da solo, quindi riusare un nome mostrerebbe a lungo la foto vecchia. Il file vecchio si cancella dopo aver aggiornato `foto_percorso` (lo farà il gestionale, tappa 3; oggi a mano): una foto ancora indicata da un barbiere non si può cancellare (policy di cancellazione), così l'app non resta con un'immagine rotta. Lo Storage si fida del tipo dichiarato dal caricamento (`content-type`): chi carica è solo il proprietario, e l'app mostra le foto attraverso la trasformazione delle immagini, che non apre un file che non è un'immagine.
+
+L'app chiede le foto **in misura ridotta** con `/storage/v1/render/image/public/salone-pubblico/<percorso>?width=…&height=…`: la trasformazione (imgproxy) toglie anche i metadati EXIF. È accesa in produzione (`infra/compose.yml`) e in locale (`supabase/config.jsonc`, `image_transformation`).
+
+Il bucket lo crea la **migrazione**, così è uguale in locale, in CI e in produzione. In locale `supabase/config.jsonc` lo dichiara di nuovo solo per caricare le foto di prova del seed (`supabase/foto-di-prova/barbieri/`); limiti e tipi devono restare uguali alla migrazione, e la prova di robustezza lo controlla. La tabella `storage.buckets` la crea il servizio Storage: la CLI la prepara già con `db start`, in produzione le migrazioni si lanciano con lo stack avviato (se manca, la 0013 si ferma con un errore chiaro).
 
 ### `appuntamenti`
 
@@ -152,7 +185,7 @@ Il GDPR (articoli 15 e 20, decisione T1-06) dà a ogni persona il diritto di ric
 
 Elenchi sempre presenti (vuoti, mai `null`). Mai nel file: `creato_da` degli appuntamenti, password cifrate e token, appuntamenti di altri (anche quelli che un barbiere ha in agenda o che il proprietario ha creato), appuntamenti rimasti senza account. Gli appuntamenti non hanno note: il salone non tiene annotazioni sui clienti (decisione di Matteo, migrazione 0015).
 
-Il registro degli accessi di Auth (`auth.audit_log_entries`) non ha un indice sull'utente e non se ne può aggiungere uno (la tabella è di Auth): lo scarico lo legge tutto. Con 200.000 voci lo scarico resta sotto i 200 ms (prova di robustezza); quando il registro crescerà oltre, servirà una pulizia periodica delle voci vecchie (decisione aperta T1-07).
+Il registro degli accessi di Auth (`auth.audit_log_entries`) non ha un indice sull'utente e non se ne può aggiungere uno (la tabella è di Auth): lo scarico lo legge tutto. Con 200.000 voci lo scarico resta sotto i 200 ms (prova di robustezza); quando il registro crescerà oltre, servirà una pulizia periodica delle voci vecchie (decisione aperta T1-09).
 
 ### `ruoli_utente`
 
@@ -206,11 +239,13 @@ Ogni file di test apre una transazione, toglie i dati di prova del seed (`tests.
 - `tests.assegna_ruolo(utente, ruolo)` e `tests.collega_barbiere(barbiere, utente)`;
 - `tests.come(utente)` / `tests.come_anonimo()`: da quel punto le query girano con i permessi di quell'utente; `tests.come_amministratore()` torna all'amministratore.
 
-I file di test: `0001`–`0004` una per area (ruoli e profili, salone, appuntamenti, eliminazione dell'account), `0005` le correzioni della revisione, `0006` la fotografia dei permessi dell'API, `0007` i casi rari (pause e confini delle fasce, confini delle chiusure, chiusure di tutto il salone, cambio dell'ora legale, periodi vuoti o infiniti, disdette impossibili, cancellazioni a cascata, impostazioni assurde, metadati strani alla registrazione), `0009` lo scarico dei dati (ogni ruolo riceve solo i propri, formato stabile, date nel fuso del salone con ora legale e solare, nome e telefono con caratteri strani, nessun dato di altri, errori senza account).
+I file di test: `0001`–`0004` una per area (ruoli e profili, salone, appuntamenti, eliminazione dell'account), `0005` le correzioni della revisione, `0006` la fotografia dei permessi dell'API, `0007` i casi rari (pause e confini delle fasce, confini delle chiusure, chiusure di tutto il salone, cambio dell'ora legale, periodi vuoti o infiniti, disdette impossibili, cancellazioni a cascata, impostazioni assurde, metadati strani alla registrazione), `0008` contatti e foto del salone (formati e confini, numeri senza prefisso o con emoji, coordinate a metà o fuori scala, Instagram con caratteri vietati, percorsi fuori cartella o con `..`, policy di Storage per ogni ruolo), `0009` lo scarico dei dati (ogni ruolo riceve solo i propri, formato stabile, date nel fuso del salone con ora legale e solare, nome e telefono con caratteri strani, nessun dato di altri, errori senza account).
+
+Le policy di Storage si provano in pgTAP scrivendo direttamente in `storage.objects` come l'utente: per le cancellazioni serve `set_config('storage.allow_delete_query', 'true', true)`, che è ciò che fa il servizio Storage (un trigger di Storage rifiuta ogni altro delete diretto).
 
 ### Prova di robustezza
 
-I test pgTAP girano dentro una transazione sola, quindi non vedono le corse tra clienti diversi. Per quelle c'è `npm run db:stress` (`scripts/stress-db.js`, con gli scenari dello scarico dei dati in `scripts/stress-scarico.js`): apre tante sessioni vere in parallelo sul database locale, con i permessi di clienti e proprietario, e poi controlla che le regole non siano mai state violate. Lavora solo su dati suoi (barbieri "Stress …", utenti `@stress.test`) e li cancella alla fine. Gira anche in CI.
+I test pgTAP girano dentro una transazione sola, quindi non vedono le corse tra clienti diversi. Per quelle c'è `npm run db:stress` (`scripts/stress-db.js`, con gli scenari del salone in `scripts/stress-salone.js` e dello scarico dei dati in `scripts/stress-scarico.js`): apre tante sessioni vere in parallelo sul database locale, con i permessi di clienti e proprietario, e poi controlla che le regole non siano mai state violate. Le foto passano dal servizio Storage vero (HTTP, con token firmati con il segreto **locale**), quindi serve lo stack avviato con lo Storage (`npm run db:avvia`; in CI il job Database avvia database, API e Storage). Lavora solo su dati suoi (barbieri "Stress …", utenti `@stress.test`, file `barbieri/stress-…`) e li cancella alla fine. Gira anche in CI.
 
 | Scenario                          | Cosa deve succedere                                                                                                                                                                                                    |
 | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -220,6 +255,9 @@ I test pgTAP girano dentro una transazione sola, quindi non vedono le corse tra 
 | eliminazione durante prenotazioni | nessun appuntamento futuro resta senza cliente                                                                                                                                                                         |
 | operazioni casuali                | 8 sessioni × 300 tra prenotazioni (anche con orari e dati sbagliati), disdette e inserimenti del salone: solo i rifiuti previsti                                                                                       |
 | invarianti finali                 | nessuna sovrapposizione per barbiere o cliente, prezzo e durata dal servizio, orari sul passo e dentro le fasce, mai nelle chiusure, date di disdetta coerenti                                                         |
+| contatti del salone               | 8 sessioni del proprietario con valori validi e non validi e 4 clienti insieme: solo rifiuti dei controlli, nessun valore dei clienti, coordinate sempre insieme                                                       |
+| foto, via HTTP allo Storage       | 10 caricamenti dello stesso file: uno passa, 9 ricevono 409; niente sovrascrittura; cancellazioni e caricamenti mescolati: database e file sempre coerenti                                                             |
+| limiti del bucket, via HTTP       | testo, SVG, GIF rifiutati (415), oltre 5 MB rifiutato (413), 5 MB esatti accettati; fuori da `barbieri/`, clienti e visitatori rifiutati (403); misura ridotta                                                         |
 | scarico dei dati                  | con 1.000 appuntamenti e 200.000 voci nel registro degli accessi sotto i 200 ms; 30 clienti insieme ricevono ognuno solo i propri dati; durante l'eliminazione dell'account o il file solo suo o "Account non trovato" |
 | prestazioni                       | con 20.000 appuntamenti di storico le query frequenti restano sotto i 100 ms                                                                                                                                           |
 
