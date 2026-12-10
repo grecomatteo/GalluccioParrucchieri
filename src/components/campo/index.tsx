@@ -50,8 +50,8 @@ export function Campo({
       <Testo stile="secondario" colore="testo" aria-hidden>
         {etichetta}
       </Testo>
-      {/* Il campo stesso porta bordo e fondo: sul sito l'anello di focus del browser gira intorno
-          a tutto il campo, in oro. Icona e pulsante della password stanno sopra, ai lati. */}
+      {/* Il campo stesso porta bordo e fondo: sul sito l'anello del fuoco da tastiera (src/app/+html.tsx)
+          gira intorno a tutto il campo. Icona e pulsante della password stanno sopra, ai lati. */}
       <View style={{ justifyContent: 'center' }}>
         <TextInput
           ref={ref}
@@ -90,8 +90,6 @@ export function Campo({
               borderWidth: 1,
               borderColor: tema.colori[coloreBordo],
               backgroundColor: tema.colori.superficie,
-              outlineColor: tema.colori.oro,
-              outlineOffset: 2,
             },
           ]}
         />
