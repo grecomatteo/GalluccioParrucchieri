@@ -13,6 +13,7 @@ import { CardEvidenziata, CardEvidenziataSkeleton } from '@/components/card-evid
 import { Casella } from '@/components/casella';
 import { Icona, icone, type NomeIcona } from '@/components/icona';
 import { Interruttore } from '@/components/interruttore';
+import { Logo } from '@/components/logo';
 import { Marchio } from '@/components/marchio';
 import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
@@ -257,6 +258,21 @@ export function Catalogo() {
             onPress={() => setPannelloAperto(false)}
           />
         </PannelloDalBasso>
+      </Sezione>
+
+      <Sezione nome="Logo">
+        <Logo posto="benvenuto" />
+        <Logo posto="intestazioneHome" />
+        <View
+          style={{
+            backgroundColor: tema.colori.oro,
+            padding: tema.spazio.m,
+            borderRadius: tema.raggio.card,
+          }}
+        >
+          <Logo posto="cartaFedelta" variante="nero" />
+        </View>
+        <Logo posto="fondoHome" variante="bianco" />
       </Sezione>
 
       <Sezione nome="Icone">
