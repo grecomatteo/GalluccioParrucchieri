@@ -66,6 +66,5 @@ set raw_user_meta_data = raw_user_meta_data - array['nome', 'cognome', 'data_nas
 where jsonb_typeof(raw_user_meta_data) = 'object'
   and raw_user_meta_data ?| array['nome', 'cognome', 'data_nascita', 'consenso_promozioni'];
 
-revoke all on function array['nome', 'cognome', 'data_nascita', 'consenso_promozioni'] from public, anon, authenticated;
 revoke all on function private.togli_metadati_registrazione() from public, anon, authenticated;
 revoke all on function private.svuota_metadati_registrazione() from public, anon, authenticated;
