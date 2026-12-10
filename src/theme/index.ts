@@ -8,6 +8,12 @@ import { token } from './token';
 
 const colori = mappaChiavi(token.colore, (voce) => voce.valore);
 
+function passo(indice: number): number {
+  const valore = token.spazio.scala[indice];
+  if (valore === undefined) throw new Error(`Manca il passo ${indice} nella scala degli spazi`);
+  return valore;
+}
+
 const spazio = {
   scala: token.spazio.scala,
   ...mappaChiavi(
@@ -20,13 +26,13 @@ const spazio = {
     (valore) => valore,
   ),
   // Passi della scala con un nome, per non scrivere numeri nei componenti.
-  xxs: token.spazio.scala[0],
-  xs: token.spazio.scala[1],
-  s: token.spazio.scala[2],
-  m: token.spazio.scala[3],
-  l: token.spazio.scala[4],
-  xl: token.spazio.scala[5],
-  xxl: token.spazio.scala[6],
+  xxs: passo(0),
+  xs: passo(1),
+  s: passo(2),
+  m: passo(3),
+  l: passo(4),
+  xl: passo(5),
+  xxl: passo(6),
 } as const;
 
 const { apertura, carta, curva, nota: _notaMovimento, ...durate } = token.movimento;

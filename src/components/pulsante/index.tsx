@@ -1,0 +1,125 @@
+// Pulsante: principale (oro, uno per schermata), secondario, di pericolo (sempre con una conferma).
+// Altezza minima e non fissa: con il testo grande il pulsante cresce invece di tagliare la scritta.
+import { ActivityIndicator, Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
+
+import { Icona, type NomeIcona } from '@/components/icona';
+import { Testo } from '@/components/testo';
+import { tema, type NomeColore } from '@/theme';
+
+export type VariantePulsante = 'principale' | 'secondario' | 'pericolo';
+
+const aspetto: Record<
+  VariantePulsante,
+  {
+    fondo: NomeColore | 'trasparente';
+    premuto: NomeColore;
+    bordo?: NomeColore;
+    testo: NomeColore;
+    altezza: number;
+  }
+> = {
+  principale: {
+    fondo: 'oro',
+    premuto: 'oro',
+    testo: 'suOro',
+    altezza: tema.misura.pulsantePrincipale,
+  },
+  secondario: {
+    fondo: 'superficie',
+    premuto: 'superficieAlta',
+    bordo: 'bordo',
+    testo: 'testo',
+    altezza: tema.misura.pulsanteSecondario,
+  },
+  pericolo: {
+    fondo: 'trasparente',
+    premuto: 'pericoloSfondo',
+    bordo: 'pericolo',
+    testo: 'pericolo',
+    altezza: tema.misura.pulsanteSecondario,
+  },
+};
+
+/** Opacità di un pulsante disattivato o di quello principale mentre lo si preme. */
+export const opacitaDisattivato = 0.4;
+export const opacitaPremutoPrincipale = 0.85;
+
+export type PropsPulsante = {
+  titolo: string;
+  onPress: () => void;
+  variante?: VariantePulsante;
+  icona?: NomeIcona;
+  disattivato?: boolean;
+  /** Mostra l'attesa al posto della scritta e non risponde ai tocchi; la misura non cambia. */
+  inCaricamento?: boolean;
+  /** Nome per lo screen reader se diverso dalla scritta (per esempio "Elimina l'account di Marco"). */
+  etichetta?: string;
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
+};
+
+export function Pulsante({
+  titolo,
+  onPress,
+  variante = 'principale',
+  icona,
+  disattivato = false,
+  inCaricamento = false,
+  etichetta,
+  style,
+  testID,
+}: PropsPulsante) {
+  const a = aspetto[variante];
+  const fermo = disattivato || inCaricamento;
+  const coloreFondo = (nome: NomeColore | 'trasparente') =>
+    nome === 'trasparente' ? 'transparent' : tema.colori[nome];
+
+  return (
+    <Pressable
+      testID={testID}
+      onPress={onPress}
+      disabled={fermo}
+      accessibilityRole="button"
+      accessibilityLabel={etichetta ?? titolo}
+      accessibilityState={{ disabled: fermo, busy: inCaricamento }}
+      style={({ pressed }) => [
+        {
+          minHeight: a.altezza,
+          minWidth: tema.misura.areaToccabileMinima,
+          paddingHorizontal: tema.spazio.l,
+          paddingVertical: tema.spazio.s,
+          borderRadius: tema.raggio.riga,
+          borderWidth: a.bordo ? 1 : 0,
+          borderColor: a.bordo ? tema.colori[a.bordo] : undefined,
+          backgroundColor: coloreFondo(pressed && !fermo ? a.premuto : a.fondo),
+          alignItems: 'center',
+          justifyContent: 'center',
+        },
+        pressed && !fermo && variante === 'principale' && { opacity: opacitaPremutoPrincipale },
+        disattivato && { opacity: opacitaDisattivato },
+        style,
+      ]}
+    >
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: tema.spazio.xs,
+          opacity: inCaricamento ? 0 : 1,
+        }}
+      >
+        {icona ? <Icona nome={icona} peso="bold" colore={a.testo} decorativa /> : null}
+        <Testo stile="pulsante" colore={a.testo} style={{ textAlign: 'center', flexShrink: 1 }}>
+          {titolo}
+        </Testo>
+      </View>
+      {inCaricamento ? (
+        <ActivityIndicator
+          testID="pulsante-in-caricamento"
+          color={tema.colori[a.testo]}
+          style={{ position: 'absolute' }}
+        />
+      ) : null}
+    </Pressable>
+  );
+}
