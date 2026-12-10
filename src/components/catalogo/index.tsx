@@ -7,12 +7,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar, AvatarSkeleton } from '@/components/avatar';
 import { AvvisoInLinea } from '@/components/avviso';
 import { BarraMenu, type VoceMenu } from '@/components/barra-menu';
+import { Campo } from '@/components/campo';
+import { CampoCodice } from '@/components/campo-codice';
 import { CardEvidenziata, CardEvidenziataSkeleton } from '@/components/card-evidenziata';
 import { Casella } from '@/components/casella';
 import { Icona, icone, type NomeIcona } from '@/components/icona';
 import { Interruttore } from '@/components/interruttore';
 import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
+import { PulsanteAccesso } from '@/components/pulsante-accesso';
 import { RigaDiElenco } from '@/components/riga';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { TesseraIcona } from '@/components/tessera';
@@ -47,6 +50,9 @@ export function Catalogo() {
   const [pannelloAperto, setPannelloAperto] = useState(false);
   const [privacy, setPrivacy] = useState(false);
   const [promemoria, setPromemoria] = useState(true);
+  const [email, setEmail] = useState('marco.rossi@email.it');
+  const [parola, setParola] = useState('');
+  const [codice, setCodice] = useState('482');
   return (
     <ScrollView
       style={{ backgroundColor: tema.colori.sfondo }}
@@ -161,6 +167,48 @@ export function Catalogo() {
 
       <Sezione nome="Barra del menu">
         <BarraMenu voci={vociMenu} attiva={voceAttiva} onSeleziona={setVoceAttiva} />
+      </Sezione>
+
+      <Sezione nome="Campi">
+        <Campo
+          etichetta="Email"
+          icona="email"
+          value={email}
+          onChangeText={setEmail}
+          keyboardType="email-address"
+          autoComplete="email"
+          autoCapitalize="none"
+        />
+        <Campo
+          etichetta="Password"
+          icona="lucchetto"
+          password
+          value={parola}
+          onChangeText={setParola}
+          aiuto="Almeno 8 caratteri."
+          autoComplete="new-password"
+        />
+        <Campo etichetta="Nome" value="" errore="Scrivi il tuo nome." />
+        <Campo etichetta="Campo disattivato" value="Non si cambia" disattivato />
+      </Sezione>
+
+      <Sezione nome="Codice">
+        <CampoCodice valore={codice} onCambia={setCodice} />
+        <CampoCodice valore="111111" onCambia={nulla} errore="Il codice non è giusto." />
+      </Sezione>
+
+      <Sezione nome="Accesso">
+        <View style={{ flexDirection: 'row', gap: tema.spazio.s }}>
+          <PulsanteAccesso etichetta="Continua con l'email" fondo="oro" onPress={nulla}>
+            <Icona nome="email" misura="tessera" colore="suOro" decorativa />
+          </PulsanteAccesso>
+          <PulsanteAccesso etichetta="Attendi" fondo="oro" onPress={nulla} inCaricamento>
+            <Icona nome="email" misura="tessera" colore="suOro" decorativa />
+          </PulsanteAccesso>
+        </View>
+        <Testo stile="secondario">
+          Apple e Google si aggiungono con i loro marchi ufficiali, mai disegnati a mano.
+        </Testo>
       </Sezione>
 
       <Sezione nome="Controlli">

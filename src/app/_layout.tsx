@@ -1,6 +1,8 @@
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 
 import { SessioneProvider } from '@/lib/sessione';
 import { useFontPronti } from '@/theme/caricamento-font';
@@ -18,11 +20,16 @@ export default function RootLayout() {
 
   if (!fontPronti) return null;
 
+  // Gesti (pannello dal basso) e tastiera (moduli) chiedono un fornitore unico alla radice.
   return (
-    <SessioneProvider>
-      <Stack>
-        <Stack.Screen name="(sviluppo)" options={{ headerShown: false }} />
-      </Stack>
-    </SessioneProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <KeyboardProvider>
+        <SessioneProvider>
+          <Stack>
+            <Stack.Screen name="(sviluppo)" options={{ headerShown: false }} />
+          </Stack>
+        </SessioneProvider>
+      </KeyboardProvider>
+    </GestureHandlerRootView>
   );
 }

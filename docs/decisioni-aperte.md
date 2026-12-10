@@ -313,3 +313,9 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 - **Origine:** piano della tappa 1, PR del tema: verificare `phosphor-react-native` prima di adottarlo.
 - **Opzioni:** `phosphor-react-native` con import per singola icona · set locale di SVG Phosphor generato da uno script.
 - **Stato:** Deciso (10/12/2026): `phosphor-react-native` 3.0.6. È solo JavaScript sopra `react-native-svg` (niente codice nativo, quindi nessun problema con la New Architecture), dichiara come peer `react: *` e funziona sul sito tramite `react-native-svg`. Le singole icone si importano da `phosphor-react-native/src/icons/<Nome>`, un percorso che il pacchetto espone apposta; i loro sorgenti non passano il typecheck della repo, quindi `tsconfig.json` punta quei percorsi ai tipi già compilati del pacchetto. Misura del pacchetto del sito prima e dopo le icone nella PR 3.
+
+### T1-09 · Marchi ufficiali di Apple, Google, WhatsApp e Instagram
+
+- **Origine:** PR dei campi e dei pulsanti di accesso (tappa 1). `DESIGN.md` chiede il segno originale di ogni marchio, mai un'icona che gli somiglia, con fonte e regole d'uso in `assets/marchi/README.md`.
+- **Opzioni:** scaricare i file dalle pagine ufficiali (Apple Design Resources, Google Identity branding, risorse del marchio di Meta per WhatsApp e Instagram) · farli caricare a Matteo.
+- **Stato:** Aperto. Il pulsante di accesso è pronto e riceve il marchio come figlio; dalla rete di questa sessione le pagine di Google e Meta non si raggiungono. Serve aprire l'accesso a `developers.google.com` e alle pagine del marchio di Meta, oppure che Matteo carichi i file scaricati da lì. Le icone di Phosphor che somigliano ai marchi non si usano al loro posto.

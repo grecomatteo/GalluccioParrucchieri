@@ -67,6 +67,7 @@ Tema unico scuro. Valori e uso in `design/tokens.json`, gruppo `colore`.
 | `testo-tenue`      | `#85837D` | 5,1:1               | Segnaposto, menu non attivo, ore del calendario |
 | `oro`              | `#EBB526` | 10,3:1              | Azione principale e stato "adesso"              |
 | `pericolo`         | `#FF7A6B` | 7,6:1               | Disdire, eliminare, non venuto                  |
+| `fondo-marchi`     | `#FFFFFF` | 19,3:1              | Solo dietro i marchi di Apple e Google          |
 
 Regole:
 
@@ -250,5 +251,6 @@ Terza versione delle anteprime, approvata da Matteo il 10/12/2026. Nomi, prezzi,
 ## Ancora da fare
 
 - Conferma di Matteo sui tempi del logo all'apertura e sul movimento della carta (decisione F1-17).
-- Componenti reali: tappa 1. Ci sono il tema (`src/theme/`) e i primi componenti (testo, titolo, icona, pulsante, skeleton, avviso, riga di elenco, card evidenziata, tessera, avatar, barra del menu, pannello dal basso, casella, interruttore, in `src/components/`, visibili nel catalogo in sviluppo); gli altri arrivano nelle prossime PR.
+- I marchi ufficiali di Apple, Google, WhatsApp e Instagram (decisione T1-09).
+- Componenti reali: tappa 1. Ci sono il tema (`src/theme/`) e i primi componenti (testo, titolo, icona, pulsante, skeleton, avviso, riga di elenco, card evidenziata, tessera, avatar, barra del menu, pannello dal basso, casella, interruttore, campo, campo del codice, pulsante di accesso, in `src/components/`, visibili nel catalogo in sviluppo); gli altri arrivano nelle prossime PR.
 - Le foto vere di barbieri, tagli e prodotti sostituiscono i segnaposto (decisione F1-10).
