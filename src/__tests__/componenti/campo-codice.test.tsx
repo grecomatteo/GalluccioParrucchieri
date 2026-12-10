@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import { CampoCodice, cifreCodice, soloCifre } from '@/components/campo-codice';
 import { tema } from '@/theme';
+import { contrasto } from '@/theme/conversioni';
 
 describe('soloCifre', () => {
   it.each([
@@ -63,6 +64,18 @@ describe('CampoCodice', () => {
     await fireEvent.changeText(campo, '482914');
     expect(completo).toHaveBeenLastCalledWith('482914');
     expect(completo).toHaveBeenCalledTimes(2);
+  });
+
+  it('anche le caselle vuote si vedono: filo bordo-forte, almeno 3:1 sul fondo del campo', async () => {
+    await render(<CampoCodice valore="48" onCambia={() => {}} />);
+    for (const indice of [0, 1, 2, 5]) {
+      expect(
+        screen.getByTestId(`codice-casella-${indice}`, { includeHiddenElements: true }),
+      ).toHaveStyle({
+        borderColor: tema.colori.bordoForte,
+      });
+    }
+    expect(contrasto(tema.colori.bordoForte, tema.colori.superficie)).toBeGreaterThanOrEqual(3);
   });
 
   it('la casella dove si scrive è in oro mentre il campo è attivo', async () => {

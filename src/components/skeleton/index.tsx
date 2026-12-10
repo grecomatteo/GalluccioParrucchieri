@@ -89,7 +89,7 @@ export function GruppoSkeleton({
       accessible
       accessibilityLabel={etichetta}
       accessibilityRole="progressbar"
-      accessibilityState={{ busy: true }}
+      aria-busy
       style={style}
     >
       {children}

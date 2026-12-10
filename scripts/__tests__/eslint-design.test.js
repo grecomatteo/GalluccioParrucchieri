@@ -45,6 +45,10 @@ describe('regole del design system', () => {
     ['const a = { duration: 250 };', 'Durata scritta a mano'],
     ['const a = { delay: 100 };', 'Durata scritta a mano'],
     [
+      'const a = <View accessibilityState={{ checked: true }} />;',
+      'accessibilityState non arriva al sito',
+    ],
+    [
       "import { House } from 'phosphor-react-native';",
       'Le icone passano dal componente Icona (src/components/icona/)',
     ],
@@ -64,6 +68,7 @@ describe('regole del design system', () => {
     "const titolo = 'Cosa facciamo?';",
     "const id = '#ancora-della-pagina';",
     'const { fontSize, lineHeight } = stile;',
+    'const a = <View aria-checked aria-busy={false} />;',
   ])('lascia passare %s', async (codice) => {
     expect(await errori(codice)).toEqual([]);
   });
