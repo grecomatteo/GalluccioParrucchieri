@@ -74,9 +74,9 @@ select tests.come(:'nuova');
 create temp table scarico_nuova as select public.esporta_miei_dati() as j;
 select tests.come_amministratore();
 select is((select array_agg(k order by k) from scarico_nuova, jsonb_object_keys(j) k),
-  array['account', 'appuntamenti', 'dispositivi', 'fuso_orario', 'generato_il', 'modi_di_accesso', 'profilo',
+  array['account', 'appuntamenti', 'dispositivi', 'fuso_orario', 'generato_il', 'messaggi', 'modi_di_accesso', 'profilo',
         'registro_accessi', 'ruoli_nel_salone', 'scheda_barbiere', 'sessioni_aperte', 'versione'],
-  'le sezioni del file sono sempre queste (formato versione 2, migrazione 0022)');
+  'le sezioni del file sono sempre queste (formato versione 2, migrazioni 0022 e 0023)');
 select is((select j -> 'versione' from scarico_nuova), '2'::jsonb, 'il formato ha la versione 2');
 select is((select j #>> '{account,email}' from scarico_nuova), 'nuova@example.com', 'l''email è nel file');
 select is((select jsonb_array_length(j -> 'appuntamenti') + jsonb_array_length(j -> 'modi_di_accesso')
