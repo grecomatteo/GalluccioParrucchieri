@@ -7,6 +7,12 @@ import { eliminaAccount, esci, type Esito } from '@/lib/accesso/azioni';
 import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
 import { RichiedeAccesso } from '@/lib/navigazione/richiede-accesso';
 import { useSessione } from '@/lib/sessione';
+import { metadatiPrivati } from '@/lib/salone/sito';
+
+// Pagina personale: fuori dai motori di ricerca (DESIGN.md, "Pagina pubblica").
+export function generateMetadata() {
+  return metadatiPrivati;
+}
 
 export default function Profilo() {
   return (

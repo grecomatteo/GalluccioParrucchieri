@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Genera icona dell'app, icona adattiva Android e favicon dal logo (decisione T1-04:
+ * Genera icona dell'app, icona adattiva Android, favicon e anteprima per i social dal logo (decisione T1-04:
  * logo completo su nero, dentro la zona sicura dell'icona adattiva).
  * Colori da design/tokens.json, disegno da design/logo/galluccio-oro-piatto.svg.
  * Uso: npm run icone. Playwright non è tra le dipendenze (serve solo qui):
@@ -50,6 +50,16 @@ const icone = [
   },
   // Favicon: le schede del browser non ritagliano, vale solo lo spazio libero attorno al logo.
   { file: 'assets/images/favicon.png', lato: 196, fondo: NERO, colore: ORO, larghezza: 0.74 },
+  // Anteprima per i social della pagina pubblica (SW-02): 1200 × 630 con il logo su `sfondo`.
+  // Sta in public/, che il sito pubblica così com'è all'indirizzo /anteprima-social.png.
+  {
+    file: 'public/anteprima-social.png',
+    lato: 1200,
+    altezza: 630,
+    fondo: token.colore.sfondo.valore,
+    colore: ORO,
+    larghezza: 0.36,
+  },
 ];
 
 async function principale() {
@@ -64,18 +74,19 @@ async function principale() {
   }
   const browser = await chromium.launch();
   for (const icona of icone) {
-    const pagina = await browser.newPage({ viewport: { width: icona.lato, height: icona.lato } });
+    const altezza = icona.altezza ?? icona.lato;
+    const pagina = await browser.newPage({ viewport: { width: icona.lato, height: altezza } });
     const larghezza = Math.round(icona.lato * icona.larghezza);
     const disegno = svg.replace(/fill="#[0-9A-Fa-f]{6}"/, `fill="${icona.colore}"`);
     await pagina.setContent(
-      `<!DOCTYPE html><html><body style="margin:0;width:${icona.lato}px;height:${icona.lato}px;display:flex;align-items:center;justify-content:center;background:${icona.fondo ?? 'transparent'}"><div style="width:${larghezza}px;line-height:0">${disegno.replace('<svg ', '<svg style="width:100%;height:auto" ')}</div></body></html>`,
+      `<!DOCTYPE html><html><body style="margin:0;width:${icona.lato}px;height:${altezza}px;display:flex;align-items:center;justify-content:center;background:${icona.fondo ?? 'transparent'}"><div style="width:${larghezza}px;line-height:0">${disegno.replace('<svg ', '<svg style="width:100%;height:auto" ')}</div></body></html>`,
     );
     await pagina.screenshot({
       path: path.join(radice, icona.file),
       omitBackground: icona.fondo === null,
     });
     await pagina.close();
-    console.log(`Scritto ${icona.file} (${icona.lato} px, logo largo ${larghezza})`);
+    console.log(`Scritto ${icona.file} (${icona.lato} × ${altezza} px, logo largo ${larghezza})`);
   }
   await browser.close();
 }

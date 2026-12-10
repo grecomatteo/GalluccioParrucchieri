@@ -340,6 +340,18 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 - **Opzioni:** account da 14 anni, scritto nei termini e nell'informativa, senza controlli in app (consigliata: la data resta facoltativa e non si raccolgono dati in più) · come la prima, e in più se la data scritta dice meno di 14 anni la registrazione si ferma con un messaggio · nessun limite.
 - **Stato:** Deciso (10/12/2026, Matteo): la prima, account da 14 anni scritto nei termini e nell'informativa, nessun controllo in app. **Per l'informativa e i termini (ST-09):** età minima per l'account e per il consenso a auguri e sconti; che la data di nascita è facoltativa e serve solo agli auguri.
 
+### T1-12 · Home del visitatore sul telefono
+
+- **Origine:** PR della Home. La specifica della tappa 1 dice "visitatore: saluto senza nome"; la decisione SW-02 fa della Home senza account la pagina pubblica ("Prenota il tuo taglio." con "Prenota"). Il sito è la stessa rotta e l'HTML statico che leggono Google e le anteprime dei link si genera alla larghezza del telefono.
+- **Opzioni:** presentazione pubblica a ogni larghezza (stessa pagina che vede Google, un invito a prenotare anche sul telefono) · "Ciao" senza nome sul telefono e presentazione pubblica solo su schermo largo.
+- **Stato:** In corso. Proposta: la prima, con anteprima prima e dopo per Matteo (regola 5).
+
+### T1-13 · Indirizzo del sito per anteprima social e canonico
+
+- **Origine:** PR della Home (SW-02). Open Graph vuole l'indirizzo assoluto dell'immagine 1200 × 630.
+- **Opzioni:** variabile di build `EXPO_PUBLIC_SITO_URL` (solo `https`), impostata quando c'è il dominio · indirizzo scritto nel codice.
+- **Stato:** Deciso (la prima): senza variabile la pagina ha titolo e descrizione ma niente immagine né indirizzo canonico. Si imposta con il dominio (VPS-04), nella PR della build di prova (17).
+
 ## Tappa 2 (prenotazione)
 
 ### T2-01 · Servizio di invio delle notifiche push

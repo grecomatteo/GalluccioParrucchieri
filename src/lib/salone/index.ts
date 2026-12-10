@@ -14,6 +14,7 @@ export * from './foto';
 export * from './fuso';
 export * from './lettura';
 export * from './orari';
+export * from './sito';
 
 /**
  * Chiavi della cache. I dati pubblici del salone non hanno l'account nella chiave; il prossimo
