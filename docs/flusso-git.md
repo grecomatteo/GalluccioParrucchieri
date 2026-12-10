@@ -39,6 +39,8 @@ npm run verify
 
 Esegue in ordine: controllo formato (Prettier), lint (ESLint, zero warning), typecheck (TypeScript), test (Jest), build (export Expo per iOS, Android e web). Se fallisce, non si fa push.
 
+Se la PR tocca `supabase/`, con il backend locale avviato lancia anche `npm run db:test` e `npm run db:controlli` (in CI li esegue il job Database).
+
 Al commit gira già l'hook `pre-commit`: formatta e controlla i file toccati, poi typecheck e test.
 
 ## Pull request
@@ -61,6 +63,7 @@ Due controlli sono obbligatori per la protezione di `main`:
 | Cosa è cambiato               | sempre                                        |
 | Nessuna attribuzione          | su ogni PR                                    |
 | Verify                        | se la PR tocca codice o configurazione        |
+| Database                      | se la PR tocca codice o configurazione        |
 | Controllo leggero (documenti) | se la PR tocca solo documenti, design o skill |
 | Configurazione Renovate       | se la PR cambia `renovate.json`               |
 

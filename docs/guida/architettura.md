@@ -4,7 +4,7 @@ Come è fatto il sistema e dove sta ogni cosa. Le ragioni delle scelte sono negl
 
 ## Stato attuale
 
-Solo lo scheletro: un progetto Expo con una schermata segnaposto. Backend, login e funzionalità arrivano nelle prossime tappe; ogni tappa aggiorna questa pagina.
+Un progetto Expo con una schermata segnaposto e le fondamenta del backend: Supabase in Docker in locale, con le prime tabelle (ruoli dello staff, profili), i loro permessi e i test. Login e funzionalità arrivano nelle prossime PR; ogni tappa aggiorna questa pagina. Il backend è descritto in [backend](backend.md).
 
 ## Visione d'insieme
 
@@ -25,17 +25,18 @@ Postgres + Auth + Storage + funzioni server  (rete privata, mai esposti)
 
 ## Struttura delle cartelle
 
-| Cartella / file   | Contenuto                                                             |
-| ----------------- | --------------------------------------------------------------------- |
-| `src/app/`        | schermate e layout (ogni file è una rotta; niente altro qui)          |
-| `src/__tests__/`  | test dell'app                                                         |
-| `assets/`         | immagini incluse nell'app (icone, splash)                             |
-| `design/`         | prototipi e branding                                                  |
-| `scripts/`        | controlli usati da hook e CI, con i loro test in `scripts/__tests__/` |
-| `.claude/hooks/`  | guardrail per gli agenti                                              |
-| `.claude/skills/` | skill di terzi con versione bloccata ([`../skill.md`](../skill.md))   |
-| `.github/`        | workflow di CI e ruleset di `main`                                    |
-| `docs/`           | guida, ADR, specifiche, piani, decisioni aperte                       |
-| `app.json`        | configurazione Expo (nome, icone, plugin)                             |
+| Cartella / file   | Contenuto                                                                                                  |
+| ----------------- | ---------------------------------------------------------------------------------------------------------- |
+| `src/app/`        | schermate e layout (ogni file è una rotta; niente altro qui)                                               |
+| `src/__tests__/`  | test dell'app                                                                                              |
+| `assets/`         | immagini incluse nell'app (icone, splash)                                                                  |
+| `design/`         | prototipi e branding                                                                                       |
+| `supabase/`       | backend: configurazione locale, migrazioni SQL, test dei permessi ([backend](backend.md))                  |
+| `scripts/`        | controlli usati da hook e CI (test in `scripts/__tests__/`) e `supabase.js`, che lancia la CLI di Supabase |
+| `.claude/hooks/`  | guardrail per gli agenti                                                                                   |
+| `.claude/skills/` | skill di terzi con versione bloccata ([`../skill.md`](../skill.md))                                        |
+| `.github/`        | workflow di CI e ruleset di `main`                                                                         |
+| `docs/`           | guida, ADR, specifiche, piani, decisioni aperte                                                            |
+| `app.json`        | configurazione Expo (nome, icone, plugin)                                                                  |
 
-Le cartelle per componenti, design system, accesso ai dati e backend (`supabase/`) nascono con la tappa che le usa, e vengono aggiunte qui.
+Le cartelle per componenti, design system e accesso ai dati nascono con la tappa che le usa, e vengono aggiunte qui.

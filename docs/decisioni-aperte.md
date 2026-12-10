@@ -163,3 +163,19 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 - **Origine:** Fase 1. Le anteprime usano segnaposto.
 - **Opzioni:** servono indirizzo, telefono, WhatsApp e profili social; orari, giorno di chiusura e pause; nomi, foto e specialità dei barbieri; servizi con durata e prezzo e chi li fa.
 - **Stato:** Aperto. Li fornisce Luigi; entrano nel database, non nel codice.
+
+---
+
+## Fondamenta del backend
+
+### BE-01 · Convenzioni Docker della VPS
+
+- **Origine:** fondamenta del backend, richiesta di Matteo (10/12/2026): tutto dockerizzato, come gli altri servizi già sulla VPS.
+- **Opzioni:** reverse proxy, rete Docker, organizzazione dei compose, porte, firewall, Tailscale/Funnel, segreti, backup, monitoraggio, SMTP e deploy da allineare a quelli esistenti. Domande in `/mnt/project-files/vps/domande-per-la-chat-vps.md` (cartella condivisa del progetto).
+- **Stato:** In corso. Matteo passa le domande alla chat della VPS; con le risposte si scrive il compose di produzione. Nessuna installazione prima.
+
+### BE-02 · Dove stanno i ruoli dello staff
+
+- **Origine:** fondamenta del backend.
+- **Opzioni:** tabella `ruoli_utente` letta dalle policy · claim nel token con un hook di Auth.
+- **Stato:** Deciso: tabella, con funzioni nello schema `private`. Motivi e via di passaggio all'hook in [ADR 0002](adr/0002-backend-in-docker-permessi-nel-database.md).
