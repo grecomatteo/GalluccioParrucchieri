@@ -3,7 +3,7 @@ begin;
 \ir ../aiuti.psql
 select tests.svuota_salone();
 
-select plan(19);
+select plan(20);
 
 select tests.crea_utente('anna@example.com') as anna \gset
 select tests.crea_utente('luigi@example.com') as luigi \gset
@@ -11,7 +11,8 @@ select tests.crea_utente('marco@example.com') as marco_utente \gset
 select tests.assegna_ruolo(:'luigi', 'proprietario');
 select tests.assegna_ruolo(:'marco_utente', 'barbiere');
 
-insert into public.barbieri (nome, utente_id) values ('Marco', :'marco_utente') returning id as marco \gset
+insert into public.barbieri (nome) values ('Marco') returning id as marco \gset
+select tests.collega_barbiere(:'marco', :'marco_utente');
 insert into public.barbieri (nome, attivo) values ('Ex barbiere', false);
 insert into public.servizi (nome, durata_minuti, prezzo_centesimi) values ('Taglio', 30, 1800) returning id as taglio \gset
 insert into public.servizi (nome, durata_minuti, prezzo_centesimi, attivo) values ('Vecchio', 30, 1000, false);
@@ -37,7 +38,8 @@ select results_eq('select nome from public.barbieri', $$values ('Marco')$$, 'il 
 select results_eq('select nome from public.servizi', $$values ('Taglio')$$, 'il visitatore vede solo i servizi attivi');
 select is((select count(*)::int from public.orari_settimanali), 2, 'il visitatore vede gli orari');
 select is((select count(*)::int from public.impostazioni_salone), 1, 'il visitatore vede le impostazioni');
-select throws_ok('select utente_id from public.barbieri', '42501', null, 'l''account del barbiere non è esposto');
+select lives_ok('select * from public.barbieri', 'il visitatore legge i barbieri con select *');
+select throws_ok('select * from private.account_barbieri', '42501', null, 'l''account del barbiere non è esposto');
 select throws_ok('select * from public.chiusure', '42501', null, 'il visitatore non vede le chiusure');
 select tests.come_amministratore();
 

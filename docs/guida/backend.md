@@ -23,20 +23,30 @@ La CLI di Supabase è una dipendenza di sviluppo con versione bloccata (`supabas
 
 ## Chi è chi: ruoli
 
-| Ruolo            | Come si riconosce                                                             | Cosa può fare (oggi)                                                                                                                                |
-| ---------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Visitatore       | nessun account (ruolo Postgres `anon`)                                        | legge solo i dati pubblici del salone (barbieri e servizi attivi, orari, impostazioni)                                                              |
-| **Cliente**      | ha un account e nessuna riga in `ruoli_utente`                                | il proprio profilo, i propri appuntamenti (prenota e disdice), i dati pubblici del salone                                                           |
-| **Proprietario** | riga `proprietario` in `ruoli_utente`                                         | legge e modifica tutto: profili (tranne il consenso), dati del salone, appuntamenti                                                                 |
-| **Barbiere**     | riga `barbiere` in `ruoli_utente` e account collegato in `barbieri.utente_id` | vede i propri appuntamenti, i profili dei propri clienti, le proprie assenze e le chiusure del salone; non modifica niente (decisione aperta F1-07) |
+| Ruolo            | Come si riconosce                                                                   | Cosa può fare (oggi)                                                                                                                                |
+| ---------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Visitatore       | nessun account (ruolo Postgres `anon`)                                              | legge solo i dati pubblici del salone (barbieri e servizi attivi, orari, impostazioni)                                                              |
+| **Cliente**      | ha un account e nessuna riga in `ruoli_utente`                                      | il proprio profilo, i propri appuntamenti (prenota e disdice), i dati pubblici del salone                                                           |
+| **Proprietario** | riga `proprietario` in `ruoli_utente`                                               | legge e modifica tutto: profili (il consenso solo per revocarlo), dati del salone, appuntamenti                                                     |
+| **Barbiere**     | riga `barbiere` in `ruoli_utente` e account collegato in `private.account_barbieri` | vede i propri appuntamenti, i profili dei propri clienti, le proprie assenze e le chiusure del salone; non modifica niente (decisione aperta F1-07) |
 
-Un barbiere ha accesso ai propri dati solo se ha **tutte e tre** le cose: il ruolo `barbiere`, l'account collegato in `barbieri.utente_id` e la scheda `attivo`. Togliendo il ruolo o disattivandolo, perde subito l'accesso. Vede l'intera riga del profilo dei clienti con un appuntamento non annullato con lui (anche data di nascita e consenso): se servirà restringerla, si passerà a una vista con meno colonne (F1-07).
+Un barbiere ha accesso ai propri dati solo se ha **tutte e tre** le cose: il ruolo `barbiere`, l'account collegato in `private.account_barbieri` e la scheda `attivo`. Togliendo il ruolo o disattivandolo, perde subito l'accesso. Vede l'intera riga del profilo dei clienti con un appuntamento non annullato con lui (anche data di nascita e consenso): se servirà restringerla, si passerà a una vista con meno colonne (F1-07).
 
 I ruoli si assegnano solo dal server (SQL con l'utente `postgres` o la chiave segreta), mai dall'app: nessuna policy permette di scrivere in `ruoli_utente`. Il primo proprietario si assegna così, dopo che si è registrato:
 
 ```sql
 insert into public.ruoli_utente (utente_id, ruolo)
 select id, 'proprietario' from auth.users where email = 'email-del-proprietario@example.com';
+```
+
+Un barbiere che entra nell'app (F1-07) ha il ruolo `barbiere` e il suo account collegato alla sua scheda in `private.account_barbieri`, una tabella che l'API non espone e che nessun ruolo dell'app legge (la usa solo `private.barbiere_corrente()`):
+
+```sql
+insert into public.ruoli_utente (utente_id, ruolo)
+select id, 'barbiere' from auth.users where email = 'email-del-barbiere@example.com';
+insert into private.account_barbieri (barbiere_id, utente_id)
+select b.id, u.id from public.barbieri b, auth.users u
+where b.nome = 'Nome del barbiere' and u.email = 'email-del-barbiere@example.com';
 ```
 
 Le policy controllano il ruolo con funzioni nello schema `private` (non esposto dall'API): `private.ha_ruolo(ruolo)` e `private.e_proprietario()`. I ruoli **non** si leggono mai dai metadati dell'utente, che il cliente può modificare.
@@ -57,11 +67,13 @@ Un profilo per account, creato da solo alla registrazione da un trigger su `auth
 
 Con la registrazione via email l'app passa nome, cognome, data di nascita e consenso nei metadati dell'account; il trigger li copia nel profilo. Valori non validi non bloccano la registrazione: una data impossibile o nel futuro lascia il campo vuoto, un nome o cognome oltre 80 caratteri viene tagliato.
 
-| Chi          | Legge              | Modifica                                                                           |
-| ------------ | ------------------ | ---------------------------------------------------------------------------------- |
-| Visitatore   | niente             | niente                                                                             |
-| Cliente      | il proprio profilo | il proprio: nome, cognome, data di nascita, telefono, consenso                     |
-| Proprietario | tutti              | tutti, stessi campi tranne il consenso alle promozioni, che cambia solo il cliente |
+| Chi          | Legge              | Modifica                                                                     |
+| ------------ | ------------------ | ---------------------------------------------------------------------------- |
+| Visitatore   | niente             | niente                                                                       |
+| Cliente      | il proprio profilo | il proprio: nome, cognome, data di nascita, telefono, consenso               |
+| Proprietario | tutti              | tutti, stessi campi; il consenso alle promozioni può solo toglierlo (revoca) |
+
+Il consenso alle promozioni lo **dà** solo il cliente, dall'app. La **revoca** invece la può registrare anche il salone (proprietario, o il server per una richiesta arrivata via email): il GDPR vuole che revocare sia sempre facile. Ogni cambio aggiorna `consenso_promozioni_il`.
 
 Nessuno crea o cancella profili dall'API: nascono con l'account e spariscono con lui.
 
@@ -72,7 +84,7 @@ Sono i dati di dominio: nel codice non c'è nessun valore vero, si inseriscono e
 | Tabella               | Cosa contiene                                                                                                                                                                    |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `impostazioni_salone` | una sola riga: fuso orario, passo degli orari (ogni 15 minuti), giorni prenotabili in anticipo (60), ore limite per disdire (3, F1-04)                                           |
-| `barbieri`            | nome, specialità, foto (percorso nello Storage), ordine, attivo; `utente_id` collega l'account del barbiere e non è esposto dall'API                                             |
+| `barbieri`            | nome, specialità, foto (percorso nello Storage), ordine, attivo; tutta leggibile dall'API (si può usare `select *`)                                                              |
 | `servizi`             | nome, descrizione, durata in minuti, prezzo in centesimi, ordine, attivo                                                                                                         |
 | `barbieri_servizi`    | quali barbieri fanno quali servizi                                                                                                                                               |
 | `orari_settimanali`   | fasce orarie per giorno (1 = lunedì): più fasce nello stesso giorno = pausa; senza barbiere = orario del salone per la Home. Le fasce dello stesso barbiere non si sovrappongono |
@@ -91,21 +103,21 @@ Barbieri e servizi disattivati spariscono dall'app ma restano nel database (stor
 | `prezzo_centesimi`                 | il prezzo al momento della prenotazione: se il listino cambia, l'appuntamento resta com'era |
 | `stato`                            | `prenotato`, `annullato`, `svolto`, `mancato`                                               |
 
-**Niente doppi appuntamenti.** Il vincolo `niente_sovrapposizioni` impedisce nel database due appuntamenti non annullati dello stesso barbiere che si sovrappongono. Se due clienti prendono lo stesso orario nello stesso momento, il primo passa e il secondo riceve l'errore Postgres `23P01`: l'app gli mostra che l'orario è appena stato preso. Vale anche per il proprietario.
+**Niente doppi appuntamenti.** Il vincolo `niente_sovrapposizioni` impedisce nel database due appuntamenti non annullati dello stesso barbiere che si sovrappongono. Se due clienti prendono lo stesso orario nello stesso momento, il primo passa e il secondo riceve l'errore Postgres `23P01`: l'app gli mostra che l'orario è appena stato preso. Vale anche per il proprietario. Un secondo vincolo, `niente_sovrapposizioni_cliente`, impedisce allo **stesso cliente** due appuntamenti sovrapposti anche con barbieri diversi (stesso errore `23P01`); non vale per gli appuntamenti senza account (`cliente_id` vuoto).
 
 **Come prenota il cliente.** L'app fa un insert con barbiere, servizio e solo l'inizio (`periodo = [inizio,)`). Un trigger (`private.prepara_appuntamento`) decide tutto il resto e controlla le regole; se una non va, l'errore ha codice `P0001`, un messaggio in italiano e nell'hint un codice stabile che l'app traduce:
 
-| Hint                       | Quando                                                                                                                 |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `servizio_non_disponibile` | servizio o barbiere disattivato, o il barbiere non fa quel servizio                                                    |
-| `nel_passato`              | l'inizio è già passato                                                                                                 |
-| `troppo_avanti`            | oltre i giorni prenotabili                                                                                             |
-| `orario_non_valido`        | manca l'inizio o non cade sul passo, contato dall'inizio della fascia (apertura 9:00 e passo 15: 9:00, 9:15… mai 9:07) |
-| `fuori_orario`             | fuori dalle fasce del barbiere, anche solo per la fine                                                                 |
-| `chiuso`                   | durante una chiusura del barbiere o del salone                                                                         |
-| `gia_prenotato`            | il cliente ha già un appuntamento futuro per lo stesso servizio                                                        |
+| Hint                       | Quando                                                                                                                                        |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `servizio_non_disponibile` | servizio o barbiere disattivato, o il barbiere non fa quel servizio                                                                           |
+| `nel_passato`              | l'inizio è già passato                                                                                                                        |
+| `troppo_avanti`            | oltre i giorni prenotabili                                                                                                                    |
+| `orario_non_valido`        | manca l'inizio, ha secondi o frazioni, o non cade sul passo contato dall'inizio della fascia (apertura 9:00 e passo 15: 9:00, 9:15… mai 9:07) |
+| `fuori_orario`             | fuori dalle fasce del barbiere, anche solo per la fine                                                                                        |
+| `chiuso`                   | durante una chiusura del barbiere o del salone                                                                                                |
+| `gia_prenotato`            | il cliente ha già un appuntamento futuro per lo stesso servizio                                                                               |
 
-Fine, prezzo, stato e cliente li scrive il trigger, qualunque cosa mandi l'app. Il proprietario (e il server) può inserire appuntamenti senza questi controlli, per esempio fuori orario o per chi non ha l'app; il vincolo sulle sovrapposizioni vale comunque.
+Fine, prezzo, stato e cliente li scrive il trigger, qualunque cosa mandi l'app. Il proprietario (e il server, cioè chi non passa dall'API con un account) può inserire appuntamenti senza questi controlli, per esempio fuori orario o per chi non ha l'app; i vincoli sulle sovrapposizioni valgono comunque. Un token di accesso senza utente non è mai trattato come il salone: viene respinto.
 
 **Come disdice il cliente.** Con la funzione `annulla_appuntamento(appuntamento_id)` (via API: `rpc`). Funziona solo sui propri appuntamenti ancora `prenotato` e futuri, e solo fino a `ore_limite_modifica` ore prima; oltre, l'hint è `oltre_limite` e l'app mostra i pulsanti per chiamare o scrivere al salone. Un orario disdetto torna subito libero. Spostare un appuntamento, per il cliente, arriverà con la tappa della prenotazione.
 
@@ -145,7 +157,7 @@ Con lo stack avviato: Studio (pannello) su <http://127.0.0.1:54323>, API su <htt
 2. `npm run db:migrazione -- 0012_nome_breve` crea `supabase/migrations/<timestamp>_0012_nome_breve.sql`. Non creare né rinominare i file a mano.
 3. Scrivi l'SQL. Ogni tabella nuova in `public`: `enable row level security`, `revoke all … from anon, authenticated`, poi solo i `grant` e le policy che servono, con un commento sul perché.
 4. Applica con `npm run db:applica` (solo le migrazioni nuove) o ricostruisci da zero con `npm run db:reset`.
-5. Scrivi i test in `supabase/tests/database/` (un caso per ogni ruolo: chi può e chi non può) e lancia `npm run db:test` e `npm run db:controlli`.
+5. Scrivi i test in `supabase/tests/database/` (un caso per ogni ruolo: chi può e chi non può) e lancia `npm run db:test` e `npm run db:controlli`. Se aggiungi una tabella, una funzione in `public` o un grant, aggiorna anche `0006_permessi.test.sql`: è la fotografia dei permessi dell'API e fallisce apposta finché non la aggiorni.
 6. Aggiorna questa pagina.
 
 Una migrazione già unita su `main` non si modifica più: si corregge con una migrazione nuova.
@@ -154,17 +166,18 @@ Una migrazione già unita su `main` non si modifica più: si corregge con una mi
 
 Il nome del file è `<timestamp>_<numero>_<nome>.sql`. Il numero a quattro cifre lo assegna il coordinatore, così thread in parallelo non si sovrappongono.
 
-| Blocco    | Thread                 | Usati                                                                                                |
-| --------- | ---------------------- | ---------------------------------------------------------------------------------------------------- |
-| 0001–0009 | Fondamenta del backend | 0001 ruoli dello staff, 0002 profili, 0003 salone, 0004 appuntamenti, 0005 eliminazione dell'account |
-| 0010–     | libero                 |                                                                                                      |
+| Blocco    | Thread                     | Usati                                                                                                |
+| --------- | -------------------------- | ---------------------------------------------------------------------------------------------------- |
+| 0001–0009 | Fondamenta del backend     | 0001 ruoli dello staff, 0002 profili, 0003 salone, 0004 appuntamenti, 0005 eliminazione dell'account |
+| 0010–0011 | Revisione delle fondamenta | 0010 correzioni di prenotazioni e consenso, 0011 account dei barbieri nello schema `private`         |
+| 0012–     | libero                     |                                                                                                      |
 
 ### Come sono fatti i test
 
 Ogni file di test apre una transazione, toglie i dati di prova del seed (`tests.svuota_salone()`), include `supabase/tests/aiuti.psql`, crea gli utenti che servono e chiude con `rollback`: il database resta pulito. Gli aiuti principali:
 
 - `tests.crea_utente(email, metadati)`: crea un account come farebbe Auth (e quindi il profilo);
-- `tests.assegna_ruolo(utente, ruolo)`;
+- `tests.assegna_ruolo(utente, ruolo)` e `tests.collega_barbiere(barbiere, utente)`;
 - `tests.come(utente)` / `tests.come_anonimo()`: da quel punto le query girano con i permessi di quell'utente; `tests.come_amministratore()` torna all'amministratore.
 
 ## Produzione

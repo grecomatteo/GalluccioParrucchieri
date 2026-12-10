@@ -95,7 +95,7 @@ select lives_ok(
   'il proprietario corregge il profilo di un cliente');
 select throws_ok(
   format('update public.profili set consenso_promozioni = true where id = %L', :'bruno'), '42501', null,
-  'il proprietario non cambia il consenso alle promozioni di un cliente');
+  'il proprietario non dà il consenso alle promozioni al posto del cliente');
 select tests.come_amministratore();
 select is((select cognome from public.profili where id = :'bruno'), 'Bianchi',
   'la correzione del proprietario è salvata');
