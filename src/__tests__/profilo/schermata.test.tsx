@@ -14,6 +14,12 @@ import { supabase } from '@/lib/supabase';
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => true) },
   useIsFocused: () => true,
+  useCanGoBack: jest.fn(() => true),
+  // Le opzioni dell'intestazione: qui si disegna solo la freccia, per poterla toccare.
+  Stack: {
+    Screen: ({ options }: { options?: { headerLeft?: () => unknown } }) =>
+      options?.headerLeft ? options.headerLeft() : null,
+  },
   useRouter: () => jest.requireMock('expo-router').router,
   Link: ({ children }: { children: unknown }) => children,
 }));
@@ -237,5 +243,18 @@ describe('dati personali', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Salva' }));
     expect(await screen.findByRole('alert')).toBeTruthy();
     expect(router.back).not.toHaveBeenCalled();
+  });
+
+  it('aperta da un indirizzo, senza nulla dietro, ha la freccia verso il profilo', async () => {
+    const { useCanGoBack } = jest.requireMock('expo-router');
+    (useCanGoBack as jest.Mock).mockReturnValueOnce(false);
+    await mostra(<DatiPersonali />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Torna al profilo' }));
+    expect(router.replace).toHaveBeenCalledWith('/profilo');
+  });
+
+  it('con la pagina in cronologia lascia la freccia del sistema', async () => {
+    await mostra(<DatiPersonali />);
+    expect(screen.queryByRole('button', { name: 'Torna al profilo' })).toBeNull();
   });
 });

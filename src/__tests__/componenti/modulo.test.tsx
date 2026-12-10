@@ -37,4 +37,15 @@ describe('SchermataModulo', () => {
     );
     expect(screen.queryByTestId('modulo-piede')).toBeNull();
   });
+
+  it('con il menu sotto, il pulsante sta sopra il menu', async () => {
+    await render(
+      <SafeAreaProvider initialMetrics={metriche}>
+        <SchermataModulo spazioInFondo={120} piede={<Pulsante titolo="Salva" onPress={() => {}} />}>
+          <Testo>Campi</Testo>
+        </SchermataModulo>
+      </SafeAreaProvider>,
+    );
+    expect(screen.getByTestId('modulo-piede')).toHaveStyle({ paddingBottom: 120 + tema.spazio.s });
+  });
 });

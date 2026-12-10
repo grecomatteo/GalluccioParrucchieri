@@ -1,17 +1,19 @@
 // I dati personali del cliente: nome, cognome, data di nascita, telefono. Si salvano con un
 // pulsante, con gli stessi controlli della registrazione; l'email non si cambia da qui.
 import { useQueryClient } from '@tanstack/react-query';
-import { router } from 'expo-router';
+import { router, Stack, useCanGoBack } from 'expo-router';
 import { useRef, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
 import { Campo, type RiferimentoCampo } from '@/components/campo';
 import { ErroreSezione } from '@/components/home/sezione';
-import { SchermataModulo } from '@/components/modulo';
+import { Icona } from '@/components/icona';
+import { SchermataModulo, type PropsModulo } from '@/components/modulo';
 import { Pulsante } from '@/components/pulsante';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Testo, Titolo } from '@/components/testo';
+import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
 import { RichiedeAccesso } from '@/lib/navigazione/richiede-accesso';
 import { chiaviProfilo, useProfilo, type Profilo } from '@/lib/profilo';
 import { salvaDatiPersonali } from '@/lib/profilo/azioni';
@@ -31,10 +33,34 @@ export function generateMetadata() {
 }
 
 export default function DatiPersonaliPagina() {
+  // Aperta da un indirizzo (sul sito, o ricaricando la pagina) non ha nulla dietro: la freccia
+  // porta al profilo.
+  const senzaIndietro = !useCanGoBack();
   return (
-    <RichiedeAccesso scheda="profilo" attesa={<ModuloSkeleton />}>
-      <Contenuto />
-    </RichiedeAccesso>
+    <>
+      {senzaIndietro ? <Stack.Screen options={{ headerLeft: () => <VersoIlProfilo /> }} /> : null}
+      <RichiedeAccesso scheda="profilo" attesa={<ModuloSkeleton />}>
+        <Contenuto />
+      </RichiedeAccesso>
+    </>
+  );
+}
+
+function VersoIlProfilo() {
+  return (
+    <Pressable
+      onPress={() => router.replace('/profilo')}
+      accessibilityRole="button"
+      accessibilityLabel="Torna al profilo"
+      hitSlop={tema.spazio.s}
+      style={{
+        minWidth: tema.misura.areaToccabileMinima,
+        minHeight: tema.misura.areaToccabileMinima,
+        justifyContent: 'center',
+      }}
+    >
+      <Icona nome="indietro" colore="testo" decorativa />
+    </Pressable>
   );
 }
 
@@ -42,9 +68,9 @@ function Contenuto() {
   const profilo = useProfilo();
   if (profilo.isError) {
     return (
-      <SchermataModulo>
+      <ModuloSopraIlMenu>
         <ErroreSezione onRiprova={() => void profilo.refetch()} />
-      </SchermataModulo>
+      </ModuloSopraIlMenu>
     );
   }
   if (profilo.data === undefined) return <ModuloSkeleton />;
@@ -111,7 +137,7 @@ function Modulo({ iniziale }: { iniziale: Profilo | null }) {
   }
 
   return (
-    <SchermataModulo
+    <ModuloSopraIlMenu
       piede={
         <View style={{ width: '100%', maxWidth: tema.larghezza.lettura, alignSelf: 'center' }}>
           <Pulsante titolo="Salva" onPress={() => void salva()} inCaricamento={inCorso} />
@@ -185,13 +211,13 @@ function Modulo({ iniziale }: { iniziale: Profilo | null }) {
         </View>
         {avviso ? <AvvisoInLinea>{avviso}</AvvisoInLinea> : null}
       </View>
-    </SchermataModulo>
+    </ModuloSopraIlMenu>
   );
 }
 
 function ModuloSkeleton() {
   return (
-    <SchermataModulo>
+    <ModuloSopraIlMenu>
       <GruppoSkeleton etichetta="Caricamento dei tuoi dati">
         <View style={{ gap: tema.spazio.m }}>
           <Skeleton larghezza="50%" altezza={tema.spazio.xl} />
@@ -200,6 +226,11 @@ function ModuloSkeleton() {
           ))}
         </View>
       </GruppoSkeleton>
-    </SchermataModulo>
+    </ModuloSopraIlMenu>
   );
+}
+
+/** Il menu del cliente resta visibile sotto il modulo: il pulsante Salva sta sopra di lui. */
+function ModuloSopraIlMenu(props: Omit<PropsModulo, 'spazioInFondo'>) {
+  return <SchermataModulo {...props} spazioInFondo={useSpazioSottoIlMenu()} />;
 }

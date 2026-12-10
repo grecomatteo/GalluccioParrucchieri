@@ -12,10 +12,16 @@ export type PropsModulo = {
   children: ReactNode;
   /** Il pulsante principale (ed eventuali azioni secondarie sotto). */
   piede?: ReactNode;
+  /**
+   * Spazio in fondo occupato da altro (il menu del cliente, che galleggia sopra la pagina), al
+   * posto del solo margine di sistema. Con la tastiera aperta il menu è coperto e non conta.
+   */
+  spazioInFondo?: number;
 };
 
-export function SchermataModulo({ children, piede }: PropsModulo) {
+export function SchermataModulo({ children, piede, spazioInFondo }: PropsModulo) {
   const margini = useSafeAreaInsets();
+  const inFondo = spazioInFondo ?? margini.bottom;
   return (
     <View style={{ flex: 1, backgroundColor: tema.colori.sfondo }}>
       <KeyboardAwareScrollView
@@ -24,20 +30,20 @@ export function SchermataModulo({ children, piede }: PropsModulo) {
         contentContainerStyle={{
           paddingHorizontal: tema.spazio.margineSchermata,
           paddingTop: margini.top + tema.spazio.l,
-          paddingBottom: tema.spazio.xl,
+          paddingBottom: tema.spazio.xl + (piede ? 0 : (spazioInFondo ?? 0)),
           gap: tema.spazio.m,
         }}
       >
         {children}
       </KeyboardAwareScrollView>
       {piede ? (
-        <KeyboardStickyView offset={{ closed: 0, opened: margini.bottom - tema.spazio.s }}>
+        <KeyboardStickyView offset={{ closed: 0, opened: inFondo - tema.spazio.s }}>
           <View
             testID="modulo-piede"
             style={{
               paddingHorizontal: tema.spazio.margineSchermata,
               paddingTop: tema.spazio.s,
-              paddingBottom: margini.bottom + tema.spazio.s,
+              paddingBottom: inFondo + tema.spazio.s,
               gap: tema.spazio.xs,
               backgroundColor: tema.colori.sfondo,
             }}
