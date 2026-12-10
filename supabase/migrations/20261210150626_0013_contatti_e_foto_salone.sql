@@ -17,12 +17,16 @@ alter table public.impostazioni_salone
   add column instagram text,
   add column latitudine double precision,
   add column longitudine double precision,
-  -- Una riga di testo leggibile: niente a capo, tabulazioni o altri caratteri di controllo.
+  -- Una riga di testo leggibile: niente a capo, tabulazioni o altri caratteri di controllo, né
+  -- caratteri invisibili (spazi di larghezza zero, separatori di riga Unicode, inversioni della
+  -- direzione del testo).
   add constraint indirizzo_valido check (
-    char_length(indirizzo) between 1 and 200 and indirizzo !~ '[[:cntrl:]]'
+    char_length(indirizzo) between 1 and 200
+    and indirizzo !~ '[[:cntrl:]­​-‏ -‮⁠-⁩﻿]'
   ),
   add constraint citta_valida check (
-    char_length(citta) between 1 and 80 and citta !~ '[[:cntrl:]]'
+    char_length(citta) between 1 and 80
+    and citta !~ '[[:cntrl:]­​-‏ -‮⁠-⁩﻿]'
   ),
   -- Formato internazionale E.164: "+", prefisso del paese (mai 0), da 8 a 15 cifre in tutto,
   -- niente spazi. Così wa.me e tel: funzionano senza ritocchi nell'app.
@@ -50,7 +54,7 @@ comment on column public.impostazioni_salone.instagram is
 comment on column public.impostazioni_salone.latitudine is
   'Posizione per le indicazioni stradali; insieme a longitudine, o nessuna delle due.';
 
--- I testi arrivano dal gestionale: spazi ai bordi tolti e testo vuoto trattato come "manca",
+-- I testi arrivano dal gestionale: spazi ai bordi tolti (anche quello non separabile) e testo vuoto trattato come "manca",
 -- così l'app non deve distinguere tra '' e null. Resta il controllo del fuso orario di 0003.
 create or replace function private.controlla_impostazioni()
 returns trigger
@@ -61,11 +65,11 @@ begin
   if not exists (select 1 from pg_catalog.pg_timezone_names where name = new.fuso_orario) then
     raise exception 'Fuso orario sconosciuto: %', new.fuso_orario using errcode = 'check_violation';
   end if;
-  new.indirizzo := nullif(btrim(new.indirizzo), '');
-  new.citta := nullif(btrim(new.citta), '');
-  new.telefono := nullif(btrim(new.telefono), '');
-  new.whatsapp := nullif(btrim(new.whatsapp), '');
-  new.instagram := nullif(btrim(new.instagram), '');
+  new.indirizzo := nullif(btrim(new.indirizzo, ' ' || chr(160)), '');
+  new.citta := nullif(btrim(new.citta, ' ' || chr(160)), '');
+  new.telefono := nullif(btrim(new.telefono, ' ' || chr(160)), '');
+  new.whatsapp := nullif(btrim(new.whatsapp, ' ' || chr(160)), '');
+  new.instagram := nullif(btrim(new.instagram, ' ' || chr(160)), '');
   new.aggiornato_il := now();
   return new;
 end;
@@ -125,7 +129,7 @@ revoke all on function private.percorso_foto_barbiere_valido(text) from public;
 grant execute on function private.percorso_foto_barbiere_valido(text) to authenticated;
 
 -- Solo il proprietario carica e cancella, solo nella cartella barbieri/ e solo con un nome e
--- un'estensione ammessi. Nessuna policy update: un file non si sovrascrive (upsert rifiutato),
+-- un'estensione ammessi; mai una foto ancora in uso. Nessuna policy update: un file non si sovrascrive (upsert rifiutato),
 -- ogni foto nuova ha un nome nuovo. La select del proprietario serve al servizio Storage per
 -- caricare e cancellare (insert e delete con returning) e al gestionale per elencare le foto.
 create policy "salone-pubblico: il proprietario vede le foto"
@@ -146,4 +150,6 @@ using (
   bucket_id = 'salone-pubblico'
   and (select private.e_proprietario())
   and name like 'barbieri/%'
+  -- Una foto ancora indicata da un barbiere non si cancella: prima si cambia foto_percorso.
+  and not exists (select 1 from public.barbieri b where b.foto_percorso = name)
 );

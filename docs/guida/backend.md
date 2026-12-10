@@ -98,13 +98,13 @@ Colonne di `impostazioni_salone`, tutte facoltative: un contatto che manca non c
 
 | Colonna                     | Formato richiesto dal database                                                                                          | Uso nell'app                      |
 | --------------------------- | ----------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
-| `indirizzo`                 | una riga (niente a capo o tabulazioni), fino a 200 caratteri                                                            | card indirizzo, "Indicazioni"     |
+| `indirizzo`                 | una riga (niente a capo, tabulazioni o caratteri invisibili), fino a 200 caratteri                                      | card indirizzo, "Indicazioni"     |
 | `citta`                     | una riga, fino a 80 caratteri (con il CAP se serve)                                                                     | card indirizzo                    |
 | `telefono`, `whatsapp`      | formato internazionale senza spazi: `+`, prefisso del paese (mai 0), da 8 a 15 cifre in tutto (`+390212345678`)         | `tel:` e `https://wa.me/<numero>` |
 | `instagram`                 | nome utente senza `@`: lettere, cifre, `.` e `_`, fino a 30; il punto non può stare all'inizio, alla fine o due di fila | `https://instagram.com/<nome>`    |
 | `latitudine`, `longitudine` | nei limiti (±90, ±180), **insieme o nessuna delle due**; NaN e infinito rifiutati                                       | indicazioni stradali più precise  |
 
-Un trigger toglie gli spazi ai bordi dei testi e tratta il testo vuoto come contatto assente (`null`), così l'app non deve distinguere tra `''` e `null`. Un valore fuori formato riceve l'errore Postgres `23514` (vincolo di controllo), anche dal proprietario.
+Un trigger toglie gli spazi ai bordi dei testi (anche lo spazio non separabile) e tratta il testo vuoto come contatto assente (`null`), così l'app non deve distinguere tra `''` e `null`. Un valore fuori formato riceve l'errore Postgres `23514` (vincolo di controllo), anche dal proprietario.
 
 #### Foto dei barbieri (Storage, migrazione 0013)
 
@@ -119,7 +119,7 @@ Le foto stanno nel bucket di Storage **`salone-pubblico`**, cartella `barbieri/`
 | Solo JPEG, PNG e WebP, al massimo 5 MB                                    | il **servizio Storage** al caricamento (limiti del bucket), non Postgres: provato via HTTP in `db:stress`                      |
 | Una foto non si sovrascrive né si rinomina                                | nessuna policy `update`: anche un caricamento con `x-upsert` è rifiutato                                                       |
 
-**Ogni foto nuova ha un nome nuovo** (per esempio un identificativo casuale): Cloudflare tiene in cache i percorsi pubblici e non li svuota da solo, quindi riusare un nome mostrerebbe a lungo la foto vecchia. Il file vecchio si cancella dopo aver aggiornato `foto_percorso` (lo farà il gestionale, tappa 3; oggi a mano). Lo Storage si fida del tipo dichiarato dal caricamento (`content-type`): chi carica è solo il proprietario, e l'app mostra le foto attraverso la trasformazione delle immagini, che non apre un file che non è un'immagine.
+**Ogni foto nuova ha un nome nuovo** (per esempio un identificativo casuale): Cloudflare tiene in cache i percorsi pubblici e non li svuota da solo, quindi riusare un nome mostrerebbe a lungo la foto vecchia. Il file vecchio si cancella dopo aver aggiornato `foto_percorso` (lo farà il gestionale, tappa 3; oggi a mano): una foto ancora indicata da un barbiere non si può cancellare (policy di cancellazione), così l'app non resta con un'immagine rotta. Lo Storage si fida del tipo dichiarato dal caricamento (`content-type`): chi carica è solo il proprietario, e l'app mostra le foto attraverso la trasformazione delle immagini, che non apre un file che non è un'immagine.
 
 L'app chiede le foto **in misura ridotta** con `/storage/v1/render/image/public/salone-pubblico/<percorso>?width=…&height=…`: la trasformazione (imgproxy) toglie anche i metadati EXIF. È accesa in produzione (`infra/compose.yml`) e in locale (`supabase/config.jsonc`, `image_transformation`).
 

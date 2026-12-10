@@ -5,7 +5,7 @@ begin;
 \ir ../aiuti.psql
 select tests.svuota_salone();
 
-select plan(75);
+select plan(80);
 
 select tests.crea_utente('anna@example.com') as anna \gset
 select tests.crea_utente('luigi@example.com') as luigi \gset
@@ -86,14 +86,20 @@ select throws_ok($$update public.impostazioni_salone set indirizzo = 'Via Roma 1
   'un indirizzo su due righe è rifiutato');
 select throws_ok($$update public.impostazioni_salone set citta = 'Roma' || chr(9)$$, '23514', null,
   'una tabulazione nella città è rifiutata');
+select throws_ok($$update public.impostazioni_salone set indirizzo = 'Via Roma' || chr(8232) || '1'$$, '23514', null,
+  'un separatore di riga Unicode nell''indirizzo è rifiutato');
+select throws_ok($$update public.impostazioni_salone set indirizzo = 'Via' || chr(8203) || 'Roma'$$, '23514', null,
+  'uno spazio di larghezza zero nell''indirizzo è rifiutato');
+select throws_ok($$update public.impostazioni_salone set citta = 'Roma' || chr(8238) || 'amoR'$$, '23514', null,
+  'un''inversione della direzione del testo nella città è rifiutata');
 
 -- Spazi ai bordi tolti, testo vuoto = contatto assente.
-update public.impostazioni_salone set indirizzo = '  Via Roma 1  ', citta = '   ', telefono = '',
+update public.impostazioni_salone set indirizzo = '  Via Roma 1  ', citta = chr(160) || ' ' || chr(160), telefono = '',
   whatsapp = ' +393331234567 ', instagram = '';
 select results_eq(
   'select indirizzo, citta, telefono, whatsapp, instagram from public.impostazioni_salone',
   $$values ('Via Roma 1'::text, null::text, null::text, '+393331234567'::text, null::text)$$,
-  'gli spazi ai bordi si tolgono e i contatti vuoti diventano assenti');
+  'gli spazi ai bordi (anche non separabili) si tolgono e i contatti vuoti diventano assenti');
 
 select lives_ok($$update public.impostazioni_salone set latitudine = 41.902782, longitudine = 12.496366$$,
   'coordinate valide sono accettate');
@@ -209,9 +215,11 @@ select throws_ok($$insert into storage.objects (bucket_id, name) values ('altro-
   '42501', null, 'il proprietario non carica in un altro bucket');
 update storage.objects set name = 'barbieri/rinominata.webp' where name = 'barbieri/nuova.webp';
 select is((select count(*)::int from storage.objects where bucket_id = 'salone-pubblico' and name = 'barbieri/nuova.webp'), 1,
-  'il proprietario vede le foto del bucket, e non può sovrascriverle né rinominarle (nessuna policy update)');
+  'il proprietario vede le foto del bucket e non può rinominarle (nessuna policy update; la sovrascrittura via API è provata in db:stress)');
 insert into storage.objects (bucket_id, name) values ('salone-pubblico', 'barbieri/da-cancellare.webp');
+insert into storage.objects (bucket_id, name) values ('salone-pubblico', 'barbieri/in-uso.webp');
 select tests.come_amministratore();
+update public.barbieri set foto_percorso = 'barbieri/in-uso.webp' where id = :'marco';
 -- File messo dal server fuori dalla cartella barbieri/: il proprietario non lo tocca dall'app.
 insert into storage.objects (bucket_id, name) values ('salone-pubblico', 'altro/server.webp');
 
@@ -229,12 +237,18 @@ select is((select count(*)::int from storage.objects where bucket_id = 'salone-p
 select tests.come(:'marco_utente');
 select throws_ok($$insert into storage.objects (bucket_id, name) values ('salone-pubblico', 'barbieri/marco.webp')$$,
   '42501', null, 'il barbiere non carica la propria foto (la gestisce il proprietario)');
+delete from storage.objects where bucket_id = 'salone-pubblico';
 select tests.come_amministratore();
+select is((select count(*)::int from storage.objects where bucket_id = 'salone-pubblico' and name = 'barbieri/da-cancellare.webp'), 1,
+  'il barbiere non cancella foto');
 
 -- Cancellazione: il proprietario solo in barbieri/.
 select tests.come(:'luigi');
-delete from storage.objects where bucket_id = 'salone-pubblico' and name in ('barbieri/da-cancellare.webp', 'altro/server.webp');
+delete from storage.objects where bucket_id = 'salone-pubblico'
+  and name in ('barbieri/da-cancellare.webp', 'altro/server.webp', 'barbieri/in-uso.webp');
 select tests.come_amministratore();
+select is((select count(*)::int from storage.objects where name = 'barbieri/in-uso.webp'), 1,
+  'il proprietario non cancella una foto ancora indicata da un barbiere');
 select results_eq($$select name from storage.objects where bucket_id = 'salone-pubblico' and name in ('barbieri/da-cancellare.webp', 'altro/server.webp')$$,
   $$values ('altro/server.webp'::text)$$,
   'il proprietario cancella una foto in barbieri/, non i file fuori da quella cartella');
