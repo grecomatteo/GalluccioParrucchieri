@@ -1,11 +1,19 @@
-// Accesso con email e password (segnaposto).
-import { router } from 'expo-router';
-import { useState } from 'react';
+// Accesso con email e password. Con l'email non ancora confermata manda un codice nuovo e passa
+// alla schermata del codice.
+import { router, Stack } from 'expo-router';
+import { useRef, useState } from 'react';
 
-import { Avviso, Campo, Pulsante, Schermata } from '@/components/segnaposto';
+import { AvvisoInLinea } from '@/components/avviso';
+import { AzioneTesto } from '@/components/azione-testo';
+import { Campo, type RiferimentoCampo } from '@/components/campo';
+import { SchermataModulo } from '@/components/modulo';
+import { Pulsante } from '@/components/pulsante';
+import { Testata } from '@/components/testata';
+import { Titolo } from '@/components/testo';
 import { accedi, reinviaCodice } from '@/lib/accesso/azioni';
 import { ricordaEmail } from '@/lib/accesso/email-in-attesa';
 import { messaggioErrore } from '@/lib/accesso/errori';
+import { tornaIndietro } from '@/lib/navigazione/indietro';
 import { vaiDopoAccesso } from '@/lib/ritorno';
 
 export default function AccessoEmail() {
@@ -13,8 +21,10 @@ export default function AccessoEmail() {
   const [password, setPassword] = useState('');
   const [errore, setErrore] = useState<string | null>(null);
   const [inCorso, setInCorso] = useState(false);
+  const campoPassword = useRef<RiferimentoCampo>(null);
 
   async function invia() {
+    if (inCorso) return;
     setErrore(null);
     setInCorso(true);
     const esito = await accedi(email, password);
@@ -33,29 +43,57 @@ export default function AccessoEmail() {
   }
 
   return (
-    <Schermata titolo="Accedi con l'email">
-      <Campo
-        etichetta="Email"
-        value={email}
-        onChangeText={setEmail}
-        autoCapitalize="none"
-        autoComplete="email"
-        keyboardType="email-address"
-      />
-      <Campo
-        etichetta="Password"
-        value={password}
-        onChangeText={setPassword}
-        secureTextEntry
-        autoComplete="current-password"
-      />
-      <Avviso testo={errore} />
-      <Pulsante testo="Accedi" onPress={invia} disabilitato={inCorso} />
-      <Pulsante
-        testo="Non hai un account? Registrati"
-        onPress={() => router.push('/accesso/registrazione')}
-      />
-      <Pulsante testo="Password dimenticata" onPress={() => router.push('/accesso/password')} />
-    </Schermata>
+    <>
+      <Stack.Screen options={{ headerShown: false, title: 'Accedi con l’email' }} />
+      <SchermataModulo
+        piede={
+          <>
+            <Pulsante titolo="Accedi" onPress={invia} inCaricamento={inCorso} />
+            <Pulsante
+              titolo="Crea un account"
+              variante="secondario"
+              onPress={() => router.push('/accesso/registrazione')}
+              disattivato={inCorso}
+            />
+          </>
+        }
+      >
+        <Testata etichetta="Accedi" onIndietro={() => tornaIndietro('/accesso')} />
+        <Titolo livello="l">Rieccoti.</Titolo>
+        <Campo
+          etichetta="Email"
+          icona="email"
+          value={email}
+          onChangeText={setEmail}
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="email"
+          textContentType="emailAddress"
+          keyboardType="email-address"
+          returnKeyType="next"
+          onSubmitEditing={() => campoPassword.current?.focus()}
+          submitBehavior="submit"
+        />
+        <Campo
+          ref={campoPassword}
+          etichetta="Password"
+          icona="lucchetto"
+          password
+          value={password}
+          onChangeText={setPassword}
+          autoComplete="current-password"
+          textContentType="password"
+          returnKeyType="go"
+          onSubmitEditing={invia}
+        />
+        <AzioneTesto
+          titolo="Password dimenticata?"
+          onPress={() => router.push('/accesso/password')}
+          disattivata={inCorso}
+          style={{ alignSelf: 'flex-end' }}
+        />
+        {errore ? <AvvisoInLinea>{errore}</AvvisoInLinea> : null}
+      </SchermataModulo>
+    </>
   );
 }
