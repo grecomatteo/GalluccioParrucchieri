@@ -478,6 +478,7 @@ select is_empty($$
   select n.nspname || '.' || c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
   where c.relkind in ('r', 'v', 'm', 'p', 'f')
     and n.nspname not in ('pg_catalog', 'information_schema', 'extensions', 'tests')
+    and n.nspname !~ '^pg_(temp|toast)'
     and has_schema_privilege('postino', n.oid, 'USAGE')
     and (has_table_privilege('postino', c.oid, 'SELECT') or has_table_privilege('postino', c.oid, 'INSERT')
          or has_table_privilege('postino', c.oid, 'UPDATE') or has_table_privilege('postino', c.oid, 'DELETE'))$$,
