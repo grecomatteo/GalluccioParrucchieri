@@ -16,6 +16,8 @@ export type PropsRiga = {
   pericolo?: boolean;
   /** Se c'è, la riga si tocca e mostra la freccia. */
   onPress?: () => void;
+  /** Azione in corso: la riga non si tocca e lo screen reader la dice occupata. */
+  inCorso?: boolean;
   /** Separatore sotto la riga; l'ultima di un elenco non lo ha. */
   separatore?: boolean;
   /** Nome per lo screen reader se quello composto da titolo, sottotitolo e valore non basta. */
@@ -31,6 +33,7 @@ export function RigaDiElenco({
   icona,
   pericolo = false,
   onPress,
+  inCorso = false,
   separatore = true,
   etichetta,
   style,
@@ -77,9 +80,16 @@ export function RigaDiElenco({
     <Pressable
       testID={testID}
       onPress={onPress}
+      disabled={inCorso}
       accessibilityRole="button"
       accessibilityLabel={nome}
-      style={({ pressed }) => [stileRiga, pressed && { opacity: tema.opacita.premuto }, style]}
+      aria-busy={inCorso}
+      aria-disabled={inCorso}
+      style={({ pressed }) => [
+        stileRiga,
+        (pressed || inCorso) && { opacity: tema.opacita.premuto },
+        style,
+      ]}
     >
       {contenuto}
     </Pressable>

@@ -5,6 +5,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 
 import { DatiProvider } from '@/lib/dati';
+import { svuotaScarichi } from '@/lib/profilo/consegna';
 import { SessioneProvider } from '@/lib/sessione';
 import { tema } from '@/theme';
 import { useFontPronti } from '@/theme/caricamento-font';
@@ -24,6 +25,11 @@ const intestazioneScura = {
 
 export default function RootLayout() {
   const fontPronti = useFontPronti();
+
+  // Il file dell'ultimo "Scarica i miei dati" (Android) non resta oltre la prossima apertura.
+  useEffect(() => {
+    svuotaScarichi();
+  }, []);
 
   useEffect(() => {
     if (fontPronti) void SplashScreen.hideAsync().catch(() => undefined);
