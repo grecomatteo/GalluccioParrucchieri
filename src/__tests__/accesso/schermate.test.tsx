@@ -3,11 +3,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import Codice from '@/app/accesso/codice';
 import PasswordDimenticata from '@/app/accesso/password';
 import Registrazione from '@/app/accesso/registrazione';
-import Profilo from '@/app/(cliente)/profilo';
 import {
   cambiaPassword,
-  eliminaAccount,
-  esci,
   recuperaPassword,
   registrati,
   verificaCodiceRecupero,
@@ -16,8 +13,6 @@ import { emailRicordata, ricordaEmail } from '@/lib/accesso/email-in-attesa';
 
 jest.mock('@/lib/accesso/azioni', () => ({
   registrati: jest.fn(async () => ({ ok: true })),
-  eliminaAccount: jest.fn(async () => ({ ok: true })),
-  esci: jest.fn(async () => ({ ok: true })),
   recuperaPassword: jest.fn(async () => ({ ok: true })),
   verificaCodiceRecupero: jest.fn(async () => ({ ok: true })),
   cambiaPassword: jest.fn(async () => ({ ok: true })),
@@ -125,28 +120,5 @@ describe('Password dimenticata (segnaposto)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Salva la nuova password' }));
     await waitFor(() => expect(cambiaPassword).toHaveBeenCalledTimes(2));
     expect(verificaCodiceRecupero).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('Profilo (segnaposto)', () => {
-  it("chiede una conferma prima di eliminare l'account", async () => {
-    await render(<Profilo />);
-
-    await fireEvent.press(screen.getByRole('button', { name: 'Elimina account' }));
-    expect(eliminaAccount).not.toHaveBeenCalled();
-
-    await fireEvent.press(screen.getByRole('button', { name: 'Sì, elimina il mio account' }));
-    await waitFor(() => expect(eliminaAccount).toHaveBeenCalledTimes(1));
-  });
-
-  it("dice al cliente se l'uscita non riesce", async () => {
-    jest
-      .mocked(esci)
-      .mockResolvedValueOnce({ ok: false, messaggio: 'Controlla la connessione e riprova.' });
-    await render(<Profilo />);
-
-    await fireEvent.press(screen.getByRole('button', { name: 'Esci' }));
-
-    expect(await screen.findByText('Controlla la connessione e riprova.')).toBeOnTheScreen();
   });
 });

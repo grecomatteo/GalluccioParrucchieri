@@ -75,14 +75,16 @@ export function DoveSiamo({ salone }: { salone: DatiSalone }) {
       >
         {bloccoIndirizzo}
         <View style={{ flex: larga ? 1 : undefined, alignSelf: 'stretch' }}>
-          <Orari settimana={settimanaDelSalone(salone)} />
+          <Orari salone={salone} />
         </View>
       </View>
     </View>
   );
 }
 
-function Orari({ settimana }: { settimana: GiornoOrario[] }) {
+/** L'orario della settimana nel fuso del salone, con oggi in chiaro (Home e profilo). */
+export function Orari({ salone }: { salone: DatiSalone }) {
+  const settimana = settimanaDelSalone(salone);
   if (senzaOrari(settimana)) {
     return (
       <Testo colore="testoSecondario" testID="orari-non-disponibili">

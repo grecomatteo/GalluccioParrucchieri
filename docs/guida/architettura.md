@@ -57,7 +57,7 @@ _layout.tsx               pila principale; monta sessione e livello dati
 (cliente)/_layout.tsx     schede del cliente con la Barra del menu: Home · Prenota · Carta · Profilo
   index.tsx               Home (/), aperta a tutti ([Home](home.md)); è anche la pagina pubblica del sito
   prenota.tsx, carta.tsx  "Arriva con la prossima versione"; richiedono l'accesso
-  profilo/                profilo (/profilo), pila per le sue sottopagine; richiede l'accesso
+  profilo/                profilo (/profilo) e dati personali (/profilo/dati); richiede l'accesso
 accesso/…                 benvenuto, email, registrazione, codice, password
 informativa.tsx           /informativa, pubblica
 termini.tsx               /termini, pubblica
