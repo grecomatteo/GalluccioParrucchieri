@@ -86,7 +86,6 @@ export type Database = {
           nome: string;
           ordine: number;
           specialita: string;
-          utente_id: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -97,7 +96,6 @@ export type Database = {
           nome: string;
           ordine?: number;
           specialita?: string;
-          utente_id?: string | null;
         };
         Update: {
           attivo?: boolean;
@@ -107,7 +105,6 @@ export type Database = {
           nome?: string;
           ordine?: number;
           specialita?: string;
-          utente_id?: string | null;
         };
         Relationships: [];
       };

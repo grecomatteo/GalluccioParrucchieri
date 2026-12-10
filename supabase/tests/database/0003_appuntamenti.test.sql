@@ -14,7 +14,8 @@ select tests.crea_utente('marco@example.com') as marco_utente \gset
 select tests.assegna_ruolo(:'luigi', 'proprietario');
 select tests.assegna_ruolo(:'marco_utente', 'barbiere');
 
-insert into public.barbieri (nome, utente_id) values ('Marco', :'marco_utente') returning id as marco \gset
+insert into public.barbieri (nome) values ('Marco') returning id as marco \gset
+select tests.collega_barbiere(:'marco', :'marco_utente');
 insert into public.barbieri (nome) values ('Paolo') returning id as paolo \gset
 insert into public.servizi (nome, durata_minuti, prezzo_centesimi) values ('Taglio', 30, 1800) returning id as taglio \gset
 insert into public.servizi (nome, durata_minuti, prezzo_centesimi) values ('Barba', 15, 1000) returning id as barba \gset

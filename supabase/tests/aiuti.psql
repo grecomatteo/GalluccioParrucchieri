@@ -24,6 +24,14 @@ as $$
   insert into public.ruoli_utente (utente_id, ruolo) values (utente, ruolo);
 $$;
 
+-- Collega l'account di un barbiere alla sua scheda (come farà il server).
+create function tests.collega_barbiere(barbiere uuid, utente uuid)
+returns void
+language sql
+as $$
+  insert into private.account_barbieri (barbiere_id, utente_id) values (barbiere, utente);
+$$;
+
 -- Da qui in poi le query girano come l'utente indicato, con le sue policy RLS.
 create function tests.come(utente uuid)
 returns void
