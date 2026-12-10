@@ -176,7 +176,7 @@ Una sola app e le stesse schermate per telefono, tablet e sito: cambia quante co
 | Media, 600 – 899 | Telefono girato, tablet piccolo     | Nessuna barra fissa     | Colonne dei barbieri, intestazione ridotta      |
 | Larga, ≥ 900     | iPad in orizzontale, computer, sito | Barra laterale          | Barra laterale con mini calendario, più colonne |
 
-Le schermate del cliente restano a una colonna centrata anche su schermo largo, con larghezza massima di lettura, e la barra del menu in basso a ogni larghezza: la colonna "Navigazione" vale per il gestionale (proposta T1-05).
+Le schermate del cliente restano a una colonna centrata anche su schermo largo, larga al massimo 560 punti (token `larghezza.colonna-cliente`), e la barra del menu in basso a ogni larghezza, larga quanto la colonna: la colonna "Navigazione" vale per il gestionale (proposta T1-05).
 
 ## Testi
 
