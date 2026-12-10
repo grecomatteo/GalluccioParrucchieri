@@ -40,10 +40,6 @@ const aspetto: Record<
   },
 };
 
-/** Opacità di un pulsante disattivato o di quello principale mentre lo si preme. */
-export const opacitaDisattivato = 0.4;
-export const opacitaPremutoPrincipale = 0.85;
-
 export type PropsPulsante = {
   titolo: string;
   onPress: () => void;
@@ -81,7 +77,8 @@ export function Pulsante({
       disabled={fermo}
       accessibilityRole="button"
       accessibilityLabel={etichetta ?? titolo}
-      accessibilityState={{ disabled: fermo, busy: inCaricamento }}
+      aria-disabled={fermo}
+      aria-busy={inCaricamento}
       style={({ pressed }) => [
         {
           minHeight: a.altezza,
@@ -95,8 +92,8 @@ export function Pulsante({
           alignItems: 'center',
           justifyContent: 'center',
         },
-        pressed && !fermo && variante === 'principale' && { opacity: opacitaPremutoPrincipale },
-        disattivato && { opacity: opacitaDisattivato },
+        pressed && !fermo && variante === 'principale' && { opacity: tema.opacita.premutoPieno },
+        disattivato && { opacity: tema.opacita.disattivato },
         style,
       ]}
     >

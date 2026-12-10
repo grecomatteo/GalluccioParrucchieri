@@ -4,6 +4,7 @@ import { StyleSheet } from 'react-native';
 import { Casella } from '@/components/casella';
 import { Interruttore } from '@/components/interruttore';
 import { tema } from '@/theme';
+import { contrasto } from '@/theme/conversioni';
 
 describe('Casella', () => {
   it('spenta: quadrato vuoto con il filo; lo screen reader la legge non selezionata', async () => {
@@ -61,6 +62,13 @@ describe('Interruttore', () => {
     const riga = screen.getByRole('switch', { name: 'Promemoria, Il giorno prima' });
     expect(riga).toBeChecked();
     expect(screen.getAllByRole('switch')).toHaveLength(1);
+  });
+
+  it('spento, il binario si vede: bordo-forte, almeno 3:1 sul fondo', async () => {
+    await render(<Interruttore etichetta="Promemoria" acceso={false} onCambia={() => {}} />);
+    const levetta = screen.getByTestId('interruttore-levetta', { includeHiddenElements: true });
+    expect(levetta.props.tintColor ?? levetta.props.trackColor?.false).toBe(tema.colori.bordoForte);
+    expect(contrasto(tema.colori.bordoForte, tema.colori.sfondo)).toBeGreaterThanOrEqual(3);
   });
 
   it('acceso in oro', async () => {

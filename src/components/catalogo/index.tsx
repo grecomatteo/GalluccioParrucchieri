@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar, AvatarSkeleton } from '@/components/avatar';
 import { AvvisoInLinea } from '@/components/avviso';
+import { AzioneTesto } from '@/components/azione-testo';
 import { BarraAlta } from '@/components/barra-alta';
 import { BarraMenu, type VoceMenu } from '@/components/barra-menu';
 import { Campo } from '@/components/campo';
@@ -21,6 +22,7 @@ import { Pulsante } from '@/components/pulsante';
 import { PulsanteAccesso } from '@/components/pulsante-accesso';
 import { RigaDiElenco } from '@/components/riga';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
+import { Testata } from '@/components/testata';
 import { TesseraIcona } from '@/components/tessera';
 import { Etichetta, Testo, Titolo } from '@/components/testo';
 import { tema, type NomeStile } from '@/theme';
@@ -142,7 +144,7 @@ export function Catalogo() {
               onPress={() => setBarbiere(nome)}
               accessibilityRole="button"
               accessibilityLabel={nome}
-              accessibilityState={{ selected: nome === barbiere }}
+              aria-selected={nome === barbiere}
               style={{ alignItems: 'center', gap: tema.spazio.xxs }}
             >
               <Avatar nome={nome} selezionato={nome === barbiere} decorativo />
@@ -181,6 +183,12 @@ export function Catalogo() {
           etichettaMarchio="Galluccio Parrucchieri, vai alla Home"
           onMarchio={nulla}
         />
+      </Sezione>
+
+      <Sezione nome="Testata e azioni scritte">
+        <Testata etichetta="Nuovo account" onIndietro={nulla} />
+        <AzioneTesto titolo="Password dimenticata?" onPress={nulla} />
+        <AzioneTesto titolo="Invia di nuovo" colore="oro" onPress={nulla} />
       </Sezione>
 
       <Sezione nome="Campi">

@@ -5,10 +5,11 @@
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { Link, Stack, useIsFocused, useLocalSearchParams, router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, View } from 'react-native';
+import { Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AvvisoInLinea } from '@/components/avviso';
+import { AzioneTesto } from '@/components/azione-testo';
 import { Icona } from '@/components/icona';
 import { Logo } from '@/components/logo';
 import { Marchio } from '@/components/marchio';
@@ -177,19 +178,7 @@ export default function Benvenuto() {
               <AvvisoInLinea>Backend non configurato: vedi .env.example.</AvvisoInLinea>
             )}
 
-            <Pressable
-              onPress={daiUnOcchiata}
-              accessibilityRole="button"
-              hitSlop={tema.spazio.s}
-              style={({ pressed }) => ({
-                minHeight: tema.misura.areaToccabileMinima,
-                justifyContent: 'center',
-                paddingHorizontal: tema.spazio.m,
-                opacity: pressed ? 0.6 : 1,
-              })}
-            >
-              <Testo stile="pulsante">Dai prima un&apos;occhiata</Testo>
-            </Pressable>
+            <AzioneTesto titolo="Dai prima un'occhiata" onPress={daiUnOcchiata} />
 
             {/* Con Google e Apple non c'è la casella della registrazione: si accetta continuando.
                 L'informativa non si "accetta" (GDPR, art. 13): si dichiara di averla letta. */}

@@ -3,12 +3,10 @@
 import type { ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { ariaSito } from '@/components/accessibilita';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Etichetta, Testo } from '@/components/testo';
 import { tema } from '@/theme';
-
-/** Il numero di sfondo si vede appena: è un segno grafico, non un'informazione. */
-export const opacitaNumeroDiSfondo = 0.1;
 
 export type PropsCardEvidenziata = {
   etichetta: string;
@@ -58,14 +56,20 @@ export function CardEvidenziata({
             position: 'absolute',
             top: -tema.spazio.xs,
             right: -tema.spazio.l,
-            opacity: opacitaNumeroDiSfondo,
+            opacity: tema.opacita.numeroDiSfondo,
           }}
         >
           {numeroDiSfondo}
         </Testo>
       ) : null}
       <Etichetta colore="suOro">{etichetta}</Etichetta>
-      <Testo stile="titoloM" colore="suOro" accessibilityRole="header">
+      <Testo
+        stile="titoloM"
+        colore="suOro"
+        accessibilityRole="header"
+        // Dentro una schermata che ha già il suo titolo: sul sito è un'intestazione di secondo livello.
+        {...ariaSito({ 'aria-level': 2 })}
+      >
         {titolo}
       </Testo>
       {sottotitolo ? (

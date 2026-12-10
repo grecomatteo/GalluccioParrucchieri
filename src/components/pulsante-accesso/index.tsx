@@ -38,7 +38,8 @@ export function PulsanteAccesso({
       disabled={fermo}
       accessibilityRole="button"
       accessibilityLabel={etichetta}
-      accessibilityState={{ disabled: fermo, busy: inCaricamento }}
+      aria-disabled={fermo}
+      aria-busy={inCaricamento}
       style={({ pressed }) => [
         {
           width: tema.misura.pulsanteAccesso,
@@ -52,8 +53,8 @@ export function PulsanteAccesso({
           alignItems: 'center',
           justifyContent: 'center',
         },
-        pressed && !fermo && { opacity: opacitaPremuto },
-        disattivato && { opacity: opacitaDisattivato },
+        pressed && !fermo && { opacity: tema.opacita.premutoPieno },
+        disattivato && { opacity: tema.opacita.disattivato },
         style,
       ]}
     >
@@ -68,6 +69,3 @@ export function PulsanteAccesso({
     </Pressable>
   );
 }
-
-const opacitaPremuto = 0.85;
-const opacitaDisattivato = 0.4;
