@@ -195,7 +195,14 @@ function ContenutoProfilo() {
         ) : null}
         {avvisoConsenso ? <AvvisoInLinea>{avvisoConsenso}</AvvisoInLinea> : null}
         {dati ? (
-          <Link href="/informativa" style={{ alignSelf: 'flex-start' }}>
+          <Link
+            href="/informativa"
+            style={{
+              alignSelf: 'flex-start',
+              minHeight: tema.misura.areaToccabileMinima,
+              justifyContent: 'center',
+            }}
+          >
             <Testo stile="secondario" colore="oro">
               Come usiamo i tuoi dati
             </Testo>
