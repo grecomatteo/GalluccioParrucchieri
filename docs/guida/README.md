@@ -24,7 +24,12 @@ Questa guida spiega come funziona Galluccio Parrucchieri senza dover leggere il 
 
 ## Le funzionalità
 
-Una pagina per area dell'app, aggiunta quando l'area viene costruita: cosa fa per l'utente, regole di dominio, dove sta il codice, tabelle e permessi coinvolti, come si prova. Per ora nessuna: l'app è ancora uno scheletro.
+Una pagina per area dell'app, aggiunta quando l'area viene costruita: cosa fa per l'utente, regole di dominio, dove sta il codice, tabelle e permessi coinvolti, come si prova.
+
+| Area                                                                            | Pagina                |
+| ------------------------------------------------------------------------------- | --------------------- |
+| Accesso, ritorno dopo l'accesso, eliminazione dell'account                      | [accesso](accesso.md) |
+| Home: dati del salone (contatti, orari, barbieri, foto) e prossimo appuntamento | [Home](home.md)       |
 
 ## Come si tiene aggiornata
 

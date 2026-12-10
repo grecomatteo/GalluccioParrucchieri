@@ -1,0 +1,56 @@
+// Il profilo dell'account collegato (`profili`), condiviso tra il saluto della Home e il profilo.
+// La chiave ha l'id dell'account: un account non legge mai la voce di un altro.
+import { useQuery } from '@tanstack/react-query';
+
+import { useSessione } from '@/lib/sessione';
+import { supabase, type ClientSupabase } from '@/lib/supabase';
+
+export type Profilo = {
+  nome: string;
+  cognome: string;
+  /** AAAA-MM-GG. */
+  dataNascita: string | null;
+  telefono: string | null;
+  consensoPromozioni: boolean;
+  consensoPromozioniIl: string | null;
+  creatoIl: string;
+};
+
+export const chiaviProfilo = {
+  profilo: (idUtente: string) => ['profilo', idUtente] as const,
+};
+
+/** null se l'account non ha un profilo (per esempio uno dello staff creato a mano). */
+export async function leggiProfilo(
+  client: ClientSupabase,
+  idUtente: string,
+): Promise<Profilo | null> {
+  const { data, error } = await client
+    .from('profili')
+    .select(
+      'nome, cognome, data_nascita, telefono, consenso_promozioni, consenso_promozioni_il, creato_il',
+    )
+    .eq('id', idUtente)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  return {
+    nome: data.nome.trim(),
+    cognome: data.cognome.trim(),
+    dataNascita: data.data_nascita,
+    telefono: data.telefono,
+    consensoPromozioni: data.consenso_promozioni,
+    consensoPromozioniIl: data.consenso_promozioni_il,
+    creatoIl: data.creato_il,
+  };
+}
+
+export function useProfilo() {
+  const { sessione } = useSessione();
+  const idUtente = sessione?.user.id ?? null;
+  return useQuery({
+    queryKey: chiaviProfilo.profilo(idUtente ?? ''),
+    queryFn: () => leggiProfilo(supabase(), idUtente as string),
+    enabled: idUtente !== null,
+  });
+}
