@@ -1,7 +1,8 @@
 // Traduce gli errori di Supabase (Auth, database) in frasi per il cliente.
 // Mai dettagli tecnici a schermo: quelli restano nei log.
 
-type ErroreLike = { code?: unknown; hint?: unknown; message?: unknown } | null | undefined;
+type ErroreLike =
+  { code?: unknown; hint?: unknown; message?: unknown; name?: unknown } | null | undefined;
 
 const GENERICO = 'Qualcosa non ha funzionato. Riprova tra poco.';
 
@@ -42,8 +43,16 @@ export function messaggioErrore(errore: unknown): string {
   if (codice === '23P01') return 'Questo orario è appena stato preso. Scegline un altro.';
   if (codice === 'P0001' && hint && PRENOTAZIONE[hint]) return PRENOTAZIONE[hint];
   if (codice && AUTH[codice]) return AUTH[codice];
-  if (errore instanceof Error && /network|fetch/i.test(errore.message)) {
-    return 'Connessione assente o lenta. Controlla la rete e riprova.';
-  }
+  if (problemaDiRete(e)) return 'Connessione assente o lenta. Controlla la rete e riprova.';
   return GENERICO;
+}
+
+/**
+ * Rete assente, server che non risponde o tempo massimo superato (src/lib/tempo-massimo.ts).
+ * Auth li segnala come AuthRetryableFetchError; il database come oggetto semplice (non un Error)
+ * con il messaggio "TypeError: Network request failed" o "TempoScaduto: …".
+ */
+function problemaDiRete(e: ErroreLike): boolean {
+  if (e?.name === 'AuthRetryableFetchError' || e?.name === 'TempoScaduto') return true;
+  return typeof e?.message === 'string' && /network|fetch|TempoScaduto/i.test(e.message);
 }

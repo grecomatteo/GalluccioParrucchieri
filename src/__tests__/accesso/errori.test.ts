@@ -26,3 +26,28 @@ describe('messaggioErrore', () => {
     expect(messaggioErrore(undefined)).toBe('Qualcosa non ha funzionato. Riprova tra poco.');
   });
 });
+
+describe('problemi di rete', () => {
+  it('riconosce la rete assente da Auth, dal database e dal tempo massimo', () => {
+    const rete = /Connessione assente o lenta/;
+    // Auth: errore della libreria, anche con il server che risponde 502 da Cloudflare.
+    expect(messaggioErrore({ name: 'AuthRetryableFetchError', message: 'HTTP 502' })).toMatch(rete);
+    // Database: oggetto semplice, non un Error.
+    expect(messaggioErrore({ code: '', message: 'TypeError: Network request failed' })).toMatch(
+      rete,
+    );
+    expect(
+      messaggioErrore({
+        code: '',
+        message: 'TempoScaduto: Tempo massimo della richiesta superato',
+      }),
+    ).toMatch(rete);
+    expect(messaggioErrore(new TypeError('Failed to fetch'))).toMatch(rete);
+  });
+
+  it('non scambia per rete un errore del server con un codice noto', () => {
+    expect(messaggioErrore({ code: 'invalid_credentials', message: 'fetch' })).toMatch(
+      /Email o password/,
+    );
+  });
+});

@@ -7,6 +7,7 @@ import { AppState, Platform } from 'react-native';
 
 import { archivioSessione } from './archivio-sessione';
 import type { Database } from './database.types';
+import { fetchConTempoMassimo } from './tempo-massimo';
 
 export type ClientSupabase = SupabaseClient<Database>;
 
@@ -43,6 +44,9 @@ export function supabase(): ClientSupabase {
       detectSessionInUrl: Platform.OS === 'web',
       flowType: 'pkce',
     },
+    // Senza un tempo massimo una richiesta a un server che non risponde lascerebbe il pulsante
+    // "Accedi" in caricamento per minuti (src/lib/tempo-massimo.ts).
+    global: { fetch: fetchConTempoMassimo() },
   });
 
   // In app il rinnovo del token gira solo quando l'app è in primo piano.
