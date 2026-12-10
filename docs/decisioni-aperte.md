@@ -114,7 +114,7 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** Fase 1. L'oro del logo (`#C59732`) sullo schermo risulta spento.
 - **Opzioni:** `#DDAA2B` · `#EBB526` · `#F7C32E`.
-- **Stato:** In corso. `#EBB526` è il valore proposto e usato nelle anteprime, non contestato; diventa definitivo quando Matteo lo conferma sulle prime schermate reali.
+- **Stato:** Deciso (10/12/2026): `#EBB526`, approvato da Matteo sulla terza versione delle anteprime. Anche il logo nell'app usa questo oro. Scritto in `DESIGN.md`, sezioni "Colori" e "Logo".
 
 ### F1-03 · Acconto alla prenotazione
 
@@ -126,13 +126,13 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** Fase 1, requisiti. Riprende la parte sulla disdetta di ST-08.
 - **Opzioni:** un numero di ore prima dell'appuntamento, impostabile dal gestionale. Proposta: 3 ore; oltre il limite l'app mostra i pulsanti per chiamare o scrivere al salone.
-- **Stato:** Aperto. Risponde Luigi.
+- **Stato:** Deciso da Matteo (10/12/2026): 3 ore, modificabile dal gestionale (`impostazioni_salone`). Il valore definitivo si rivede più avanti senza toccare l'app.
 
 ### F1-05 · Premio della carta fedeltà
 
 - **Origine:** Fase 1, requisiti. Riprende la parte sullo sconto di ST-08.
-- **Opzioni:** quale premio e dopo quanti tagli, impostabili dal gestionale. Proposta: 20% di sconto sul taglio successivo dopo 10 tagli.
-- **Stato:** Aperto. Risponde Luigi.
+- **Opzioni:** quale premio e dopo quanti tagli, impostabili dal gestionale.
+- **Stato:** Deciso da Matteo (10/12/2026): dopo 10 tagli, 20% di sconto su un prodotto del salone, non sul taglio. Numero di tagli, percentuale e testo del premio restano impostabili dal gestionale.
 
 ### F1-06 · Mancate presentazioni ripetute
 
@@ -143,8 +143,8 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 ### F1-07 · Accesso dei barbieri al gestionale
 
 - **Origine:** Fase 1, requisiti.
-- **Opzioni:** solo il proprietario · il proprietario vede e cambia tutto, ogni barbiere vede il proprio calendario.
-- **Stato:** Aperto. Risponde Luigi. Proposta: la seconda.
+- **Opzioni:** solo il proprietario · il proprietario vede e cambia tutto, ogni barbiere vede il proprio calendario · tutti vedono tutti gli appuntamenti.
+- **Stato:** Deciso da Matteo (10/12/2026): Luigi e ogni barbiere hanno un proprio accesso e vedono tutti gli appuntamenti. Proposta non contestata per il resto: i barbieri inseriscono, spostano e annullano appuntamenti e confermano la fine giornata; solo il proprietario cambia servizi, prezzi, orari, chiusure, avvisi, foto, vetrina e accessi. Oggi nel database il barbiere legge solo i propri appuntamenti: va allineato (specifica, sezione "Chi può fare cosa").
 
 ### F1-08 · Sincronizzazione con i calendari del telefono
 
@@ -155,14 +155,56 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 ### F1-09 · Incassi e statistiche nel gestionale
 
 - **Origine:** Fase 1, requisiti.
-- **Opzioni:** nella prima versione · in una tappa successiva.
-- **Stato:** Aperto. Proposta: fuori dalla prima versione; decide Matteo.
+- **Opzioni:** incassi e statistiche · solo statistiche · niente.
+- **Stato:** Deciso da Matteo (10/12/2026): niente incassi. Restano i "numeri del salone" senza importi: appuntamenti, clienti nuovi, non venuti, carte completate, per giorno, per barbiere e per servizio.
 
 ### F1-10 · Dati veri del salone
 
 - **Origine:** Fase 1. Le anteprime usano segnaposto.
 - **Opzioni:** servono indirizzo, telefono, WhatsApp e profili social; orari, giorno di chiusura e pause; nomi, foto e specialità dei barbieri; servizi con durata e prezzo e chi li fa.
-- **Stato:** Aperto. Li fornisce Luigi; entrano nel database, non nel codice.
+- **Stato:** Aperto. Matteo li fornisce più avanti, prima della pubblicazione (10/12/2026); entrano nel database dal gestionale, non nel codice.
+
+### F1-11 · Voci del menu del cliente
+
+- **Origine:** Fase 1, terza versione delle anteprime. "Tagli" nel menu si confondeva con "farsi tagliare i capelli" e il profilo era raggiungibile da due punti.
+- **Opzioni:** Home, Prenota, Carta, Profilo, con la sola campanella in alto · Home, Prenota, Appuntamenti, Carta, con il profilo in alto a destra.
+- **Stato:** Deciso (10/12/2026): la prima. La galleria si chiama "I nostri lavori" e si apre dalla Home; gli appuntamenti si aprono dalla card in Home e dal Profilo. Scritto in `DESIGN.md`, componente "Barra del menu".
+
+### F1-12 · Consenso a auguri e sconti
+
+- **Origine:** Fase 1. Matteo voleva auguri e sconti non disattivabili, con casella obbligatoria in registrazione. Riprende ST-09.
+- **Opzioni:** consenso obbligatorio e non revocabile · consenso facoltativo e revocabile.
+- **Stato:** Deciso (10/12/2026): la seconda, perché la prima non è ammessa. La regola 4.5.4 di App Store vieta le notifiche promozionali senza un sì esplicito e senza un modo per disattivarle; il GDPR vieta di legare il consenso promozionale alla registrazione. In pratica: gli avvisi sull'appuntamento (conferma, spostamento o annullamento da parte del salone) arrivano sempre, anche per email, e non si spengono; i promemoria si possono spegnere; auguri e sconti hanno una casella facoltativa in registrazione, non preselezionata, e un solo interruttore nel profilo.
+
+### F1-13 · Chiusura di uno o più giorni con avviso ai clienti
+
+- **Origine:** Fase 1, richiesta di Matteo (10/12/2026): se un barbiere si ammala, chiudere i giorni e avvisare chi aveva prenotato.
+- **Opzioni:** annullare gli appuntamenti e avvisare i clienti con l'invito a riprenotare · proporre un altro barbiere · solo elenco dei clienti da chiamare.
+- **Stato:** In corso. Entra nella specifica con la prima opzione come predefinita e la seconda a scelta, volta per volta; resta l'elenco di chi non ha riprenotato. La preferenza la dice Luigi.
+
+### F1-14 · Conferma di fine giornata: chi e fino a quando
+
+- **Origine:** Fase 1, richiesta di Matteo (10/12/2026): poter confermare anche dopo qualche giorno.
+- **Opzioni:** quanti giorni a ritroso · chi riceve il promemoria.
+- **Stato:** In corso. Proposta in specifica: si conferma fino a 7 giorni dopo (valore impostabile); il promemoria arriva al proprietario, e ogni barbiere può confermare i propri appuntamenti. Il limite lo conferma Luigi.
+
+### F1-15 · Foto e video dei lavori caricati dal telefono
+
+- **Origine:** Fase 1, richiesta di Matteo (10/12/2026): aggiungere foto, video e prodotti in vetrina direttamente dall'app.
+- **Opzioni:** solo foto · foto e video brevi; con o senza registrazione del permesso del cliente ritratto.
+- **Stato:** In corso. Proposta in specifica: foto e video fino a 30 secondi, scattati o scelti dalla galleria; al caricamento si segna che il cliente è d'accordo a comparire (lo chiede il GDPR). Durata dei video e abitudini del salone le dice Luigi.
+
+### F1-16 · Appuntamento per chi non ha l'app
+
+- **Origine:** Fase 1, richiesta di Matteo (10/12/2026), pensando ai clienti anziani.
+- **Opzioni:** due modalità separate · un solo campo che suggerisce i clienti e accetta un nome nuovo.
+- **Stato:** Deciso da Matteo (10/12/2026): un solo campo. Mentre si scrive escono i clienti registrati; se non c'è, si usa il nome scritto (nome e cognome, telefono facoltativo). Proposta non contestata: se poi quella persona si registra, il salone la collega al suo account dalla scheda cliente e lei ritrova i suoi tagli.
+
+### F1-17 · Movimento del logo e della carta fedeltà
+
+- **Origine:** Fase 1. Dà una forma a ST-01 e ST-02, che restano aperte per la scelta della tecnica.
+- **Opzioni:** carta fedeltà: oro pieno · nera lucida · biglietto timbrato. Movimento: prototipo in `design/prototipi/movimento/`.
+- **Stato:** In corso. Deciso da Matteo (10/12/2026) l'aspetto della carta: oro pieno. Il prototipo del logo all'apertura e della carta che segue il dito è in prova da Matteo. Indicazione per il piano: entrambe le animazioni si reggono su trasformazioni 2D e 3D semplici di elementi vettoriali, quindi non richiedono un motore 3D; la tecnica si sceglie nel piano con la documentazione di Expo alla mano.
 
 ---
 
