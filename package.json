@@ -66,6 +66,7 @@
     "db:reset": "node scripts/supabase.js db reset",
     "db:applica": "node scripts/supabase.js migration up",
     "db:test": "node scripts/supabase.js test db",
+    "db:stress": "node scripts/stress-db.js",
     "db:controlli": "node scripts/supabase.js issues --fail-on warning",
     "db:migrazione": "node scripts/supabase.js migration new",
     "db:tipi": "node scripts/supabase.js gen types --lang typescript --schema public > src/lib/database.types.ts && prettier --write src/lib/database.types.ts",

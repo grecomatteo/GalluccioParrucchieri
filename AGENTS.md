@@ -13,7 +13,8 @@ App di prenotazione per il salone Galluccio Parrucchieri: un solo progetto Expo 
 - **Glossario**: usa i termini di [`CONTEXT.md`](CONTEXT.md). Le decisioni architetturali sono in [`docs/adr/`](docs/adr/), i punti aperti in [`docs/decisioni-aperte.md`](docs/decisioni-aperte.md) (modifica solo le voci del tuo thread).
 - **Test**: TDD dove ha senso; i test stanno in `src/__tests__/` o accanto al modulo, mai dentro `src/app/` (ogni file lì diventa una schermata).
 - **Skill di terzi** in `.claude/skills/`, versioni bloccate: leggi [`docs/skill.md`](docs/skill.md), i suoi adattamenti valgono più del testo delle skill (mai `@latest`, Supabase è self-hosted).
-- **Database**: schema solo in migrazioni (`npm run db:migrazione -- NNNN_nome`, numero dal coordinatore), RLS su ogni tabella con test pgTAP; leggi [`docs/guida/backend.md`](docs/guida/backend.md). Se tocchi `supabase/`, prima del push anche `npm run db:test` e `npm run db:controlli`.
+- **Database**: schema solo in migrazioni (`npm run db:migrazione -- NNNN_nome`, numero dal coordinatore), RLS su ogni tabella con test pgTAP; leggi [`docs/guida/backend.md`](docs/guida/backend.md). Se tocchi `supabase/`, prima del push anche `npm run db:test`, `npm run db:controlli` e `npm run db:stress`.
+- **Robustezza del database (regola di Matteo)**: ogni regola nuova si prova anche nei casi rari e strani (confini, valori assurdi, ora legale, cancellazioni, dati mancanti) e sotto carico con sessioni in parallelo. I casi rari vanno nei test pgTAP, le corse tra sessioni e le invarianti in `scripts/stress-db.js`. Revisione sempre critica; se hai un dubbio vero, chiedi.
 - **Segreti**: mai nel codice né in variabili `EXPO_PUBLIC_`. La chiave segreta di Supabase non entra mai nell'app.
 
 ## Expo
