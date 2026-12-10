@@ -64,9 +64,10 @@ export function Interruttore({
         value={acceso}
         onValueChange={onCambia}
         disabled={disattivato}
-        trackColor={{ false: tema.colori.superficieAlta, true: tema.colori.oro }}
+        // Spento, il binario è bordo-forte (3:1 sul fondo): con superficie-alta quasi non si vedeva.
+        trackColor={{ false: tema.colori.bordoForte, true: tema.colori.oro }}
         thumbColor={tema.colori.testo}
-        ios_backgroundColor={tema.colori.superficieAlta}
+        ios_backgroundColor={tema.colori.bordoForte}
         {...(sulSito
           ? { ...propsSoloSito, accessibilityLabel: nome }
           : {
