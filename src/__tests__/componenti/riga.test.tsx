@@ -1,0 +1,57 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+
+import { RigaDiElenco } from '@/components/riga';
+import { tema } from '@/theme';
+
+describe('RigaDiElenco', () => {
+  it('nome, riga sotto e valore a cifre fisse, letti insieme dallo screen reader', async () => {
+    await render(<RigaDiElenco titolo="Marco Rossi" sottotitolo="12 tagli" valore="17:30" />);
+    expect(screen.getByLabelText('Marco Rossi, 12 tagli, 17:30')).toBeTruthy();
+    expect(screen.getByText('Marco Rossi')).toHaveStyle(tema.testo.riga.stile);
+    expect(screen.getByText('12 tagli')).toHaveStyle({ color: tema.colori.testoSecondario });
+    expect(screen.getByText('17:30')).toHaveStyle({ fontVariant: ['tabular-nums'] });
+  });
+
+  it('senza azione non è un pulsante e non ha la freccia', async () => {
+    await render(<RigaDiElenco titolo="Privacy" />);
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByTestId('icona-avanti', { includeHiddenElements: true })).toBeNull();
+  });
+
+  it('con azione: pulsante con freccia decorativa, area toccabile di almeno 44', async () => {
+    const tocco = jest.fn();
+    await render(<RigaDiElenco titolo="Notifiche" onPress={tocco} />);
+    const riga = screen.getByRole('button', { name: 'Notifiche' });
+    expect(StyleSheet.flatten(riga.props.style).minHeight).toBeGreaterThanOrEqual(
+      tema.misura.areaToccabileMinima,
+    );
+    expect(screen.getByTestId('icona-avanti', { includeHiddenElements: true })).toBeTruthy();
+    await fireEvent.press(riga);
+    expect(tocco).toHaveBeenCalledTimes(1);
+  });
+
+  it('separatore sotto, tranne se si chiede di toglierlo (ultima riga)', async () => {
+    await render(
+      <>
+        <RigaDiElenco testID="prima" titolo="Uno" />
+        <RigaDiElenco testID="ultima" titolo="Due" separatore={false} />
+      </>,
+    );
+    expect(screen.getByTestId('prima')).toHaveStyle({
+      borderBottomWidth: 1,
+      borderBottomColor: tema.colori.bordo,
+    });
+    expect(screen.getByTestId('ultima')).toHaveStyle({ borderBottomWidth: 0 });
+  });
+
+  it('il nome per lo screen reader si può dare per intero', async () => {
+    await render(<RigaDiElenco titolo="Luigi" valore="8" etichetta="Luigi, 8 appuntamenti oggi" />);
+    expect(screen.getByLabelText('Luigi, 8 appuntamenti oggi')).toBeTruthy();
+  });
+
+  it('con il testo grande il nome va a capo invece di tagliarsi', async () => {
+    await render(<RigaDiElenco titolo="Un nome molto lungo che non sta in una riga" />);
+    expect(screen.getByText(/Un nome molto lungo/).props.numberOfLines).toBeUndefined();
+  });
+});

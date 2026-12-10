@@ -55,7 +55,7 @@ describe('Pulsante', () => {
   it('premuto: risponde al tocco', async () => {
     const tocco = jest.fn();
     await render(<Pulsante titolo="Conferma" onPress={tocco} />);
-    fireEvent.press(screen.getByRole('button', { name: 'Conferma' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Conferma' }));
     expect(tocco).toHaveBeenCalledTimes(1);
   });
 
@@ -73,7 +73,7 @@ describe('Pulsante', () => {
     const tocco = jest.fn();
     await render(<Pulsante titolo="Conferma" onPress={tocco} disattivato />);
     const { pulsante, stile } = stileDi('Conferma');
-    fireEvent.press(pulsante);
+    await fireEvent.press(pulsante);
     expect(tocco).not.toHaveBeenCalled();
     expect(stile.opacity).toBe(opacitaDisattivato);
     expect(pulsante.props.accessibilityState).toMatchObject({ disabled: true });
@@ -83,7 +83,7 @@ describe('Pulsante', () => {
     const tocco = jest.fn();
     await render(<Pulsante titolo="Salva" onPress={tocco} inCaricamento />);
     const { pulsante } = stileDi('Salva');
-    fireEvent.press(pulsante);
+    await fireEvent.press(pulsante);
     expect(tocco).not.toHaveBeenCalled();
     expect(pulsante.props.accessibilityState).toMatchObject({ busy: true, disabled: true });
     expect(screen.getByTestId('pulsante-in-caricamento')).toBeOnTheScreen();
