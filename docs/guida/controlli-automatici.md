@@ -12,7 +12,7 @@ Gli hook git sono gestiti da Husky e si attivano con `npm ci`.
 
 ### Il lint del design system
 
-ESLint (`scripts/eslint-design.js`, inclusa in `eslint.config.js`) vieta in `src/`, fuori dal tema e dai test: colori scritti a mano (`#…`, `rgb(…)`, `hsl(…)`), `fontFamily`, `fontSize`, `fontWeight`, `lineHeight`, `letterSpacing`, numeri diversi da 0 per spazi (`margin…`, `padding…`, `gap`), raggi (`border…Radius`) e durate (`duration`, `delay`), e l'import di `phosphor-react-native` fuori dal componente `Icona`. Il valore giusto arriva dal tema ([design system](design-system.md#il-tema-nel-codice)). Un'eccezione vera si scrive sulla riga, con il motivo dopo `--`:
+ESLint (`scripts/eslint-design.js`, inclusa in `eslint.config.js`) vieta in `src/`, fuori dal tema e dai test: colori scritti a mano (`#…`, `rgb(…)`, `hsl(…)`), `fontFamily`, `fontSize`, `fontWeight`, `lineHeight`, `letterSpacing`, numeri diversi da 0 per spazi (`margin…`, `padding…`, `gap`), raggi (`border…Radius`) e durate (`duration`, `delay`), opacità tra 0 e 1 (`opacity: 0.4`: gli stati stanno in `tema.opacita`), `accessibilityState` (non arriva al sito) e l'import di `phosphor-react-native` fuori dal componente `Icona`. Il valore giusto arriva dal tema ([design system](design-system.md#il-tema-nel-codice)). Un'eccezione vera si scrive sulla riga, con il motivo dopo `--`:
 
 ```tsx
 // eslint-disable-next-line no-restricted-syntax -- colori ufficiali del marchio Google
