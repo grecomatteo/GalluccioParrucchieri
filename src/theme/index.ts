@@ -22,6 +22,8 @@ const spazio = {
       'margine-schermata': token.spazio['margine-schermata'],
       'dentro-un-gruppo': token.spazio['dentro-un-gruppo'],
       'tra-gruppi': token.spazio['tra-gruppi'],
+      'tra-sezioni-larga': token.spazio['tra-sezioni-larga'],
+      'tra-sezioni-pubblica': token.spazio['tra-sezioni-pubblica'],
       'sopra-un-titolo-di-sezione': token.spazio['sopra-un-titolo-di-sezione'],
     },
     (valore) => valore,

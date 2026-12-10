@@ -334,13 +334,13 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 ---
 
-### T1-11 · Home del visitatore sul telefono
+### T1-12 · Home del visitatore sul telefono
 
 - **Origine:** PR della Home. La specifica della tappa 1 dice "visitatore: saluto senza nome"; la decisione SW-02 fa della Home senza account la pagina pubblica ("Prenota il tuo taglio." con "Prenota"). Il sito è la stessa rotta e l'HTML statico che leggono Google e le anteprime dei link si genera alla larghezza del telefono.
 - **Opzioni:** presentazione pubblica a ogni larghezza (stessa pagina che vede Google, un invito a prenotare anche sul telefono) · "Ciao" senza nome sul telefono e presentazione pubblica solo su schermo largo.
 - **Stato:** In corso. Proposta: la prima, con anteprima prima e dopo per Matteo (regola 5).
 
-### T1-12 · Indirizzo del sito per anteprima social e canonico
+### T1-13 · Indirizzo del sito per anteprima social e canonico
 
 - **Origine:** PR della Home (SW-02). Open Graph vuole l'indirizzo assoluto dell'immagine 1200 × 630.
 - **Opzioni:** variabile di build `EXPO_PUBLIC_SITO_URL` (solo `https`), impostata quando c'è il dominio · indirizzo scritto nel codice.

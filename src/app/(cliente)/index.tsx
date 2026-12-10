@@ -96,6 +96,7 @@ export default function Home() {
   return (
     <ColonnaCliente
       aggiorna={{ inCorso: aggiornando, onAggiorna: () => void aggiorna() }}
+      sezioni={visitatore ? 'pubblica' : 'cliente'}
       testID="home"
     >
       <DatiStrutturati salone={salone.data} />

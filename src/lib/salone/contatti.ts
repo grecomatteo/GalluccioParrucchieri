@@ -86,3 +86,15 @@ export function collegamentiContatti(contatti: Contatti, piattaforma: Piattaform
   }
   return collegamenti;
 }
+
+/**
+ * Il numero come si legge, con gli spazi: "+39 333 123 4567" per i cellulari italiani,
+ * "+39 0612345678" per i fissi (la lunghezza del prefisso varia), il resto così com'è.
+ * Solo per la vista: i collegamenti `tel:` usano il numero senza spazi.
+ */
+export function telefonoLeggibile(numero: string): string {
+  const italiano = /^\+39(3\d{2})(\d{3})(\d{3,5})$/.exec(numero);
+  if (italiano) return `+39 ${italiano[1]} ${italiano[2]} ${italiano[3]}`;
+  if (numero.startsWith('+39')) return `+39 ${numero.slice(3)}`;
+  return numero;
+}

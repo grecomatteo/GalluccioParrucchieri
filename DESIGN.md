@@ -200,7 +200,7 @@ Il sito è la stessa app esportata da Expo per il browser (ADR 0001): stesse rot
 ### Griglia
 
 - Contenuto largo al massimo **1200** (token `larghezza.contenuto`), centrato, con margini laterali di **32**. Oltre i 1264 di finestra cresce solo il fondo ai lati.
-- Dentro, una griglia di 12 colonne con spazio 32 tra le colonne. Le sezioni sono separate da 72 (cliente) o 96 (pagina pubblica).
+- Dentro, una griglia di 12 colonne con spazio 32 tra le colonne. Le sezioni sono separate da 72 (cliente) o 96 (pagina pubblica). Token `spazio.tra-sezioni-larga` e `spazio.tra-sezioni-pubblica`, usati da `ColonnaCliente` con `sezioni`; sotto i 900 punti resta `tra-gruppi` (24).
 - Dove si legge o si compila (profilo, impostazioni, informativa, accesso con email, notifiche) la colonna resta stretta: al massimo **640** (`larghezza.lettura`), centrata. Una riga di elenco larga 1200 si legge male.
 - Fascia media: niente barra in alto, il menu resta in basso largo 560 e centrato; il contenuto sta in una colonna di al massimo 720 con le griglie a 2 o 3 colonne.
 
