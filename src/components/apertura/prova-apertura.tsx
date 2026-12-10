@@ -44,7 +44,11 @@ const USCITA = 2360;
 const DURATA_USCITA = 520;
 const USCITA_BREVE = 640;
 const FINE = USCITA + DURATA_USCITA + 560;
-const SERIE = [false, false, false, true, true];
+// controllo: un quadrato che si muove (base dell'apparecchio); fermo: logo intero che si sposta
+// senza cambiare i tracciati (costo del solo disegno); completa e breve: l'apertura vera.
+type Tipo = 'controllo' | 'fermo' | 'completa' | 'breve';
+const SERIE: Tipo[] = ['controllo', 'fermo', 'completa', 'completa', 'breve', 'breve'];
+const MODI = { completa: 0, breve: 0, controllo: 1, fermo: 2 } as const;
 
 const eStandard = Easing.bezier(0.2, 0.8, 0.2, 1).factory();
 const eOut = Easing.bezier(0, 0, 0.58, 1).factory();
@@ -354,6 +358,8 @@ export function ProvaApertura() {
   const peggiore = useSharedValue(0);
   const oltre = useSharedValue(0);
   const quando = useSharedValue(0);
+  const modo = useSharedValue(0);
+  const c = useSharedValue(0);
   const [misure, setMisure] = useState<(Misura & { tipo: string })[]>([]);
 
   const LARGHEZZA_LOGO = 230;
@@ -378,22 +384,30 @@ export function ProvaApertura() {
     'worklet';
     if (finito.get()) return;
     const dt = info.timeSincePreviousFrame;
-    if (dt != null && t.get() > 0) {
+    const orologio = modo.get() === 0 ? t.get() : c.get();
+    if (dt != null && orologio > 0) {
       somma.set(somma.get() + dt);
       conta.set(conta.get() + 1);
       if (dt > peggiore.get()) {
         peggiore.set(dt);
-        quando.set(t.get());
+        quando.set(orologio);
       }
       if (dt > 32) oltre.set(oltre.get() + 1);
     }
-    const fine = breve.get() ? USCITA_BREVE + DURATA_USCITA : FINE;
-    if (t.get() >= fine) {
+    const fine = modo.get() === 0 && breve.get() ? USCITA_BREVE + DURATA_USCITA : FINE;
+    if (orologio >= fine) {
       finito.set(1);
       const n = conta.get();
       const media = n ? somma.get() / n : 0;
       scheduleOnRN(finisci, {
-        tipo: breve.get() ? 'breve' : 'completa',
+        tipo:
+          modo.get() === 1
+            ? 'controllo'
+            : modo.get() === 2
+              ? 'fermo'
+              : breve.get()
+                ? 'breve'
+                : 'completa',
         fotogrammi: n,
         media,
         peggiore: peggiore.get(),
@@ -404,10 +418,14 @@ export function ProvaApertura() {
     }
   });
 
-  const parti = (corta: boolean) => {
+  const parti = (tipo: Tipo) => {
     if (WEB) (globalThis as { __misuraApertura?: Misura | null }).__misuraApertura = null;
     cancelAnimation(t);
-    t.set(0);
+    cancelAnimation(c);
+    const corta = tipo === 'breve';
+    modo.set(MODI[tipo]);
+    t.set(tipo === 'fermo' ? 2300 : 0);
+    c.set(0);
     breve.set(corta ? 1 : 0);
     somma.set(0);
     conta.set(0);
@@ -416,7 +434,9 @@ export function ProvaApertura() {
     quando.set(0);
     finito.set(0);
     const durata = (corta ? USCITA_BREVE + DURATA_USCITA : FINE) + 10;
-    t.set(withTiming(durata, { duration: durata, easing: Easing.linear }));
+    const corsa = withTiming(durata, { duration: durata, easing: Easing.linear });
+    if (MODI[tipo] === 0) t.set(corsa);
+    else c.set(corsa);
   };
 
   const avviaSerie = () => {
@@ -440,17 +460,26 @@ export function ProvaApertura() {
   const logo = useAnimatedStyle(() => {
     const inizio = breve.get() ? USCITA_BREVE : USCITA;
     const p = eUscita(avanzamento(t.get(), inizio, DURATA_USCITA));
+    const onda = modo.get() === 2 ? Math.sin(c.get() / 160) * 24 : 0;
     const dissolvenza = breve.get() ? eOut(avanzamento(t.get(), 0, 192)) : 1;
     const s = 1 + (scalaFinale - 1) * p;
     return {
       opacity: dissolvenza,
-      transform: [{ translateY: yIniziale + (yFinale - yIniziale) * p }, { scale: s }],
+      transform: [{ translateY: yIniziale + (yFinale - yIniziale) * p + onda }, { scale: s }],
     };
   });
   const velo = useAnimatedStyle(() => {
     const inizio = (breve.get() ? USCITA_BREVE : USCITA) + 64;
     return { opacity: 1 - eOut(avanzamento(t.get(), inizio, 448)) };
   });
+  const quadrato = useAnimatedStyle(() => ({
+    opacity: modo.get() === 1 ? 1 : 0,
+    transform: [
+      { translateY: yIniziale },
+      { translateX: Math.sin(c.get() / 160) * 100 },
+      { rotate: `${c.get() / 8}deg` },
+    ],
+  }));
   const caricamento = useAnimatedStyle(() => ({
     transform: [{ translateY: yIniziale + altezzaLogo + 52 }],
   }));
@@ -484,7 +513,7 @@ export function ProvaApertura() {
             style={stili.pulsante}
             onPress={() => {
               setSerieAttiva(false);
-              parti(false);
+              parti('completa');
             }}
             accessibilityRole="button"
           >
@@ -494,7 +523,7 @@ export function ProvaApertura() {
             style={stili.pulsante}
             onPress={() => {
               setSerieAttiva(false);
-              parti(true);
+              parti('breve');
             }}
             accessibilityRole="button"
           >
@@ -503,6 +532,7 @@ export function ProvaApertura() {
         </View>
       </View>
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, stili.velo, velo]} />
+      <Animated.View pointerEvents="none" style={[stili.quadrato, quadrato]} />
       <Animated.View pointerEvents="none" style={[stili.caricamento, caricamento]}>
         <Caricamento t={t} breve={breve} />
       </Animated.View>
@@ -549,6 +579,15 @@ const stili = StyleSheet.create({
   },
   testoPulsante: { color: '#0E0E0E', fontWeight: '800', fontSize: 15 },
   velo: { backgroundColor: FONDO },
+  quadrato: {
+    position: 'absolute',
+    top: 0,
+    alignSelf: 'center',
+    width: 80,
+    height: 80,
+    borderRadius: 16,
+    backgroundColor: ORO,
+  },
   logo: { position: 'absolute', top: 0, alignSelf: 'center' },
   caricamento: { position: 'absolute', top: 0, left: 0, right: 0, alignItems: 'center' },
   taglio: { width: LARGHEZZA_TAGLIO, height: 24 },
