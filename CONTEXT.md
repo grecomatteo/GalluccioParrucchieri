@@ -54,6 +54,10 @@ _Avoid_: slot, disponibilità, buco
 Quanti minuti prima dell'inizio un cliente può ancora prenotare (impostabile dal salone).
 _Avoid_: anticipo minimo
 
+**Dispositivo**:
+Un telefono dove il cliente ha permesso le notifiche, registrato con il suo token push. Identifica il telefono, non la persona: se sullo stesso telefono entra un altro account, il dispositivo passa a lui.
+_Avoid_: device, token (come nome della cosa)
+
 **Spostamento**:
 Il cliente cambia orario (e se vuole barbiere) a un suo appuntamento, per lo stesso servizio: il vecchio si annulla con motivo "spostato" e il nuovo lo sostituisce, in un colpo solo. Non è una disdetta seguita da una nuova prenotazione: se il nuovo orario non va, il vecchio resta.
 _Avoid_: modifica, riprogrammazione

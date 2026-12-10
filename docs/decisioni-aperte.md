@@ -412,13 +412,13 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** requisiti ("orari dei promemoria impostabili dal salone") e schermata 18.
 - **Opzioni:** quando arriva il promemoria del giorno prima e quanto prima arriva l'ultimo.
-- **Stato:** In corso. Proposta: alle 18:00 del giorno prima e 60 minuti prima, impostabili in `impostazioni_salone`. Un promemoria la cui ora è già passata non si crea; uno in ritardo di oltre 30 minuti non si manda.
+- **Stato:** In corso. Proposta: alle 18:00 del giorno prima e 60 minuti prima, impostabili in `impostazioni_salone`. Un promemoria la cui ora è già passata non si crea; uno in ritardo di oltre 30 minuti non si manda. Fatto nel database (migrazione 0022): `ora_promemoria_giorno_prima` (18:00, al minuto) e `minuti_promemoria_prima` (60, da 15 a 720) in `impostazioni_salone`; preferenze del cliente `promemoria_giorno_prima` e `promemoria_ora_prima` sul profilo, accese di partenza.
 
 ### T2-08 · Conservazione dei dati delle notifiche
 
 - **Origine:** specifica della tappa 2, GDPR (minimizzazione e limitazione della conservazione).
 - **Opzioni:** quanto tenere i messaggi spediti e i token dei dispositivi.
-- **Stato:** In corso. Proposta: messaggi spediti, falliti o annullati cancellati dopo 30 giorni (servono per capire un mancato arrivo); token cancellato all'uscita, all'eliminazione dell'account, quando il servizio push lo dichiara non valido o dopo 180 giorni senza uso; al massimo 10 dispositivi per account. L'indirizzo email non entra nella coda: il postino lo legge al momento dell'invio. **Per l'informativa (ST-09):** token del dispositivo (fino a 180 giorni senza uso), preferenze dei promemoria, registro dei messaggi (30 giorni); destinatari: servizio push (T2-01), Apple, Google, Sweego. Scheda "Sicurezza dei dati" di Google Play: identificativi del dispositivo.
+- **Stato:** In corso. Proposta: messaggi spediti, falliti o annullati cancellati dopo 30 giorni (servono per capire un mancato arrivo); token cancellato all'uscita, all'eliminazione dell'account, quando il servizio push lo dichiara non valido o dopo 180 giorni senza uso; al massimo 10 dispositivi per account. L'indirizzo email non entra nella coda: il postino lo legge al momento dell'invio. **Per l'informativa (ST-09):** token del dispositivo (fino a 180 giorni senza uso), preferenze dei promemoria, registro dei messaggi (30 giorni); destinatari: servizio push (T2-01), Apple, Google, Sweego. Scheda "Sicurezza dei dati" di Google Play: identificativi del dispositivo. Fatto nel database (migrazione 0022): tabella `dispositivi_notifiche` (token, piattaforma, registrazione, ultimo uso), tetto di 10, cascata all'eliminazione dell'account, token fuori dallo scarico dei dati (che riporta piattaforma e date); la pulizia a 180 giorni arriva con la coda (0023).
 
 ### T2-09 · Aggiungi al calendario
 
