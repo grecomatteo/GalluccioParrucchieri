@@ -4,7 +4,8 @@
 // controlla che le regole non siano mai state violate (invarianti). I test pgTAP provano un caso
 // alla volta dentro una transazione; qui si provano le corse tra transazioni diverse.
 //
-// Uso: npm run db:stress (serve lo stack locale avviato: npm run db:avvia o db start).
+// Uso: npm run db:stress (serve lo stack locale avviato con lo Storage: npm run db:avvia).
+// Gli scenari dei contatti e delle foto del salone sono in scripts/stress-salone.js.
 // Lavora solo su dati suoi (barbieri "Stress …", utenti @stress.test) e li cancella alla fine.
 // Opzioni: STRESS_GIRI (operazioni per sessione, default 300), STRESS_SESSIONI (default 8),
 // DB_CONTAINER (default supabase_db_<project_id>).
@@ -14,6 +15,7 @@ const { spawn, spawnSync } = require('node:child_process');
 const { randomUUID } = require('node:crypto');
 const { readFileSync } = require('node:fs');
 const path = require('node:path');
+const { contattiConcorrenti, fotoInParallelo } = require('./stress-salone');
 
 const GIRI = Number(process.env.STRESS_GIRI ?? 300);
 const SESSIONI = Number(process.env.STRESS_SESSIONI ?? 8);
@@ -470,6 +472,9 @@ async function main() {
     await disdettaDoppia(dati);
     await eliminaMentrePrenota(dati);
     await fuzzConcorrente(dati);
+    const aiuti = { dati, psql, query, come, q, verifica, conta };
+    await contattiConcorrenti(aiuti);
+    await fotoInParallelo(aiuti);
     invarianti();
     prestazioni(dati);
   } finally {
