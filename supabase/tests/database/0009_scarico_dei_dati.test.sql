@@ -4,7 +4,7 @@ begin;
 \ir ../aiuti.psql
 select tests.svuota_salone();
 
-select plan(35);
+select plan(36);
 
 select tests.crea_utente('anna@example.com', '{"nome": "Anna", "cognome": "Rossi", "data_nascita": "1990-05-04"}') as anna \gset
 select tests.crea_utente('bruno@example.com', '{"nome": "Bruno"}') as bruno \gset
@@ -20,20 +20,21 @@ select tests.collega_barbiere(:'marco', :'marco_utente');
 insert into public.servizi (nome, durata_minuti, prezzo_centesimi) values ('Taglio', 30, 1800) returning id as taglio \gset
 insert into public.servizi (nome, durata_minuti, prezzo_centesimi, attivo) values ('Vecchio servizio', 30, 1000, false) returning id as vecchio \gset
 
--- Anna: un appuntamento passato con barbiere e servizio poi disattivati, uno futuro con note
--- (anche con caratteri strani), uno annullato. Creati dal salone (creato_da = Luigi).
-insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo, prezzo_centesimi, stato, note, creato_da)
+-- Anna: un appuntamento passato con barbiere e servizio poi disattivati, uno futuro con nome e
+-- telefono scritti dal salone (anche con caratteri strani), uno annullato. Creati dal salone
+-- (creato_da = Luigi).
+insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo, prezzo_centesimi, stato, nome_cliente, telefono_cliente, creato_da)
 values
-  (:'anna', :'ex', :'vecchio', tstzrange('2026-07-01 10:00+02', '2026-07-01 10:30+02'), 1000, 'svolto', '', :'luigi'),
+  (:'anna', :'ex', :'vecchio', tstzrange('2026-07-01 10:00+02', '2026-07-01 10:30+02'), 1000, 'svolto', null, null, :'luigi'),
   (:'anna', :'marco', :'taglio', tstzrange('2027-01-15 10:00+01', '2027-01-15 10:30+01'), 1800, 'prenotato',
-   'Preferisce "forbici", non macchinetta 💈 \ niente gel', :'luigi');
+   'Anna "la forbice" D''Angelo 💈 \ zia', '+39 333 1234567', :'luigi');
 insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo, prezzo_centesimi, creato_da)
 values (:'anna', :'marco', :'taglio', tstzrange('2027-02-01 11:00+01', '2027-02-01 11:30+01'), 1800, :'luigi')
 returning id as annullato \gset
 update public.appuntamenti set stato = 'annullato' where id = :'annullato';
 -- Bruno e un cliente senza app: mai nei dati di Anna.
-insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo, prezzo_centesimi, note)
-values (:'bruno', :'marco', :'taglio', tstzrange('2027-01-16 10:00+01', '2027-01-16 10:30+01'), 1800, 'Nota di Bruno');
+insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo, prezzo_centesimi, nome_cliente)
+values (:'bruno', :'marco', :'taglio', tstzrange('2027-01-16 10:00+01', '2027-01-16 10:30+01'), 1800, 'Bruno al telefono');
 insert into public.appuntamenti (nome_cliente, telefono_cliente, barbiere_id, servizio_id, periodo, prezzo_centesimi)
 values ('Cliente al banco', '+39 333 0000000', :'marco', :'taglio', tstzrange('2027-01-17 10:00+01', '2027-01-17 10:30+01'), 1800);
 
@@ -100,9 +101,12 @@ select results_eq(
   $$select a ->> 'servizio', a ->> 'barbiere', a ->> 'stato' from scarico_anna, jsonb_array_elements(j -> 'appuntamenti') a$$,
   $$values ('Vecchio servizio', 'Ex barbiere', 'svolto'), ('Taglio', 'Marco', 'prenotato'), ('Taglio', 'Marco', 'annullato')$$,
   'appuntamenti in ordine di data, con barbiere e servizio anche se disattivati');
-select is((select j #>> '{appuntamenti,1,note}' from scarico_anna),
-  'Preferisce "forbici", non macchinetta 💈 \ niente gel',
-  'le note del salone sono nel file, con virgolette, emoji e barre intatte');
+select results_eq(
+  $$select j #>> '{appuntamenti,1,nome_scritto_dal_salone}', j #>> '{appuntamenti,1,telefono_scritto_dal_salone}' from scarico_anna$$,
+  $$values ('Anna "la forbice" D''Angelo 💈 \ zia', '+39 333 1234567')$$,
+  'nome e telefono scritti dal salone sono nel file, con virgolette, emoji e barre intatte');
+select ok((select not (j -> 'appuntamenti' -> 0 ? 'note') from scarico_anna),
+  'nessuna nota negli appuntamenti (il salone non le tiene)');
 select is((select j #>> '{appuntamenti,1,inizio}' from scarico_anna), '2027-01-15T10:00:00+01:00',
   'le date sono nel fuso del salone, con lo scostamento (ora solare)');
 select is((select j #>> '{appuntamenti,0,inizio}' from scarico_anna), '2026-07-01T10:00:00+02:00',
@@ -158,7 +162,7 @@ select results_eq(
   'il barbiere riceve la sua scheda e il suo ruolo');
 select is((select jsonb_array_length(j -> 'appuntamenti') from scarico_marco), 0,
   'il barbiere non riceve gli appuntamenti dei suoi clienti');
-select ok((select j::text !~ 'Anna|Bruno|Cliente al banco|forbici' from scarico_marco),
+select ok((select j::text !~ 'Anna|Bruno|Cliente al banco|forbice' from scarico_marco),
   'nessun dato dei clienti nel file del barbiere');
 
 select tests.come(:'luigi');
@@ -168,7 +172,7 @@ select is((select j -> 'ruoli_nel_salone' from scarico_luigi), '["proprietario"]
   'il proprietario riceve il suo ruolo');
 select is((select jsonb_array_length(j -> 'appuntamenti') from scarico_luigi), 0,
   'il proprietario non riceve gli appuntamenti che ha creato per altri');
-select ok((select j::text !~ 'Anna|Bruno|Cliente al banco|forbici' from scarico_luigi),
+select ok((select j::text !~ 'Anna|Bruno|Cliente al banco|forbice' from scarico_luigi),
   'nessun dato dei clienti nel file del proprietario');
 
 -- Una persona che è cliente e barbiere insieme riceve entrambe le parti.

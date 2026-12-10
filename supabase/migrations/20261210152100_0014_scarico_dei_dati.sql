@@ -40,6 +40,9 @@ begin
       'email', u.email,
       'email_confermata_il', u.email_confirmed_at,
       'telefono', u.phone,
+      -- Cambi di email o telefono chiesti e non ancora confermati.
+      'nuova_email_da_confermare', nullif(u.email_change, ''),
+      'nuovo_telefono_da_confermare', nullif(u.phone_change, ''),
       'creato_il', u.created_at,
       'ultimo_accesso_il', u.last_sign_in_at,
       -- Quello che l'app ha mandato alla registrazione (nome, cognome, data di nascita,
@@ -109,7 +112,7 @@ begin
       where ab.utente_id = u.id
     ),
     -- Gli appuntamenti in cui la persona è il cliente, con i nomi di barbiere e servizio anche
-    -- se disattivati. Nome, telefono e note sono scritti dal salone: sono dati sulla persona.
+    -- se disattivati. Nome e telefono scritti dal salone sono dati sulla persona.
     'appuntamenti', coalesce((
       select jsonb_agg(jsonb_build_object(
           'servizio', s.nome,
@@ -121,7 +124,6 @@ begin
           'annullato_il', ap.annullato_il,
           'nome_scritto_dal_salone', ap.nome_cliente,
           'telefono_scritto_dal_salone', ap.telefono_cliente,
-          'note', ap.note,
           'creato_il', ap.creato_il,
           'aggiornato_il', ap.aggiornato_il
         ) order by lower(ap.periodo))

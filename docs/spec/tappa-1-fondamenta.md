@@ -207,7 +207,7 @@ Schermate 18 e 21 di `design/riferimenti/cliente-carta-profilo.jpg`, senza la pa
   - `versione` del formato e data di generazione;
   - account: email, data di creazione, modi di accesso collegati (email, Google, Apple), da `auth.users` e dalle identità;
   - profilo: nome, cognome, data di nascita, telefono, consenso a auguri e sconti con la sua data;
-  - appuntamenti propri: servizio, barbiere, inizio e fine, stato, prezzo, data di annullamento, nome e telefono scritti dal salone, **note** (scritte dal salone, sono dati sulla persona: il salone va avvisato che il cliente le può leggere).
+  - appuntamenti propri: servizio, barbiere, inizio e fine, stato, prezzo, data di annullamento, nome e telefono scritti dal salone. Le note sugli appuntamenti non esistono più (decisione di Matteo del 10/12/2026, migrazione 0015).
 - Esclusi: `creato_da` e ogni dato di altre persone.
 - `security definer` con `search_path` vuoto, lettura filtrata per `auth.uid()`: serve perché deve leggere `auth.users` e i nomi di barbieri e servizi disattivati, che la RLS nasconde al cliente. Un utente senza account o un token senza utente riceve un errore. Esecuzione concessa solo ad `authenticated`, tolta a `anon` e `public` (fotografia dei permessi aggiornata).
 - Test pgTAP: ogni ruolo vede solo i propri dati; un profilo appena creato restituisce un JSON valido con elenchi vuoti; appuntamenti di altri e del cliente senza app mai inclusi; barbiere o servizio disattivati compaiono col nome.

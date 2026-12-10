@@ -13,7 +13,6 @@ export type Database = {
           creato_il: string;
           id: string;
           nome_cliente: string | null;
-          note: string;
           periodo: unknown;
           prezzo_centesimi: number;
           servizio_id: string;
@@ -30,7 +29,6 @@ export type Database = {
           creato_il?: string;
           id?: string;
           nome_cliente?: string | null;
-          note?: string;
           periodo: unknown;
           prezzo_centesimi: number;
           servizio_id: string;
@@ -46,7 +44,6 @@ export type Database = {
           creato_il?: string;
           id?: string;
           nome_cliente?: string | null;
-          note?: string;
           periodo?: unknown;
           prezzo_centesimi?: number;
           servizio_id?: string;
