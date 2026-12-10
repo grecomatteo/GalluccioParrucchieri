@@ -54,6 +54,18 @@ _Avoid_: slot, disponibilità, buco
 Quanti minuti prima dell'inizio un cliente può ancora prenotare (impostabile dal salone).
 _Avoid_: anticipo minimo
 
+**Spostamento**:
+Il cliente cambia orario (e se vuole barbiere) a un suo appuntamento, per lo stesso servizio: il vecchio si annulla con motivo "spostato" e il nuovo lo sostituisce, in un colpo solo. Non è una disdetta seguita da una nuova prenotazione: se il nuovo orario non va, il vecchio resta.
+_Avoid_: modifica, riprogrammazione
+
+**Disdetta**:
+Il cliente annulla da sé un suo appuntamento, entro il limite di ore. Un annullamento deciso dal salone non è una disdetta (motivo "salone").
+_Avoid_: cancellazione
+
+**Limite contro gli abusi**:
+Quante prenotazioni, spostamenti e disdette un cliente può fare in 24 ore (impostabile dal salone); oltre, prenotare e spostare si fermano, disdire mai.
+_Avoid_: rate limit
+
 **Orario settimanale**:
 Le fasce di lavoro di un barbiere (o del salone) per ogni giorno della settimana; due fasce nello stesso giorno lasciano una pausa.
 _Avoid_: turno, disponibilità
