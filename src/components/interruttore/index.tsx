@@ -1,6 +1,9 @@
-// Interruttore con la sua scritta: acceso in oro. Tutta la riga si tocca e lo screen reader la legge
-// come un interruttore solo ("Promemoria, interruttore, attivo").
-import { Pressable, Switch, View, type StyleProp, type ViewStyle } from 'react-native';
+// Interruttore con la sua scritta: acceso in oro. Tutta la riga si tocca.
+// Su iPhone e Android la riga è l'interruttore per lo screen reader ("Promemoria, interruttore,
+// attivo") e la levetta è nascosta. Sul sito il controllo è la levetta stessa (un <input> con il
+// nome completo, che si commuta con la barra spaziatrice); la riga resta cliccabile col mouse ma
+// non prende il focus, così Tab si ferma una volta sola.
+import { Platform, Pressable, Switch, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Testo } from '@/components/testo';
 import { tema } from '@/theme';
@@ -24,14 +27,22 @@ export function Interruttore({
   style,
   testID,
 }: PropsInterruttore) {
+  const nome = descrizione ? `${etichetta}, ${descrizione}` : etichetta;
+  const sulSito = Platform.OS === 'web';
+
   return (
     <Pressable
       testID={testID}
       onPress={() => onCambia(!acceso)}
       disabled={disattivato}
-      accessibilityRole="switch"
-      accessibilityLabel={descrizione ? `${etichetta}, ${descrizione}` : etichetta}
-      accessibilityState={{ checked: acceso, disabled: disattivato }}
+      {...(sulSito
+        ? { accessible: false, tabIndex: -1 as const }
+        : {
+            accessibilityRole: 'switch' as const,
+            accessibilityLabel: nome,
+            'aria-checked': acceso,
+            'aria-disabled': disattivato,
+          })}
       style={[
         {
           flexDirection: 'row',
@@ -40,7 +51,7 @@ export function Interruttore({
           minHeight: tema.misura.areaToccabileMinima,
           paddingVertical: tema.spazio.xs,
         },
-        disattivato && { opacity: opacitaDisattivato },
+        disattivato && { opacity: tema.opacita.disattivato },
         style,
       ]}
     >
@@ -53,19 +64,21 @@ export function Interruttore({
         value={acceso}
         onValueChange={onCambia}
         disabled={disattivato}
-        trackColor={{ false: tema.colori.superficieAlta, true: tema.colori.oro }}
+        // Spento, il binario è bordo-forte (3:1 sul fondo): con superficie-alta quasi non si vedeva.
+        trackColor={{ false: tema.colori.bordoForte, true: tema.colori.oro }}
         thumbColor={tema.colori.testo}
-        ios_backgroundColor={tema.colori.superficieAlta}
-        {...propsSoloSito}
-        accessible={false}
-        importantForAccessibility="no-hide-descendants"
-        accessibilityElementsHidden
+        ios_backgroundColor={tema.colori.bordoForte}
+        {...(sulSito
+          ? { ...propsSoloSito, accessibilityLabel: nome }
+          : {
+              accessible: false,
+              importantForAccessibility: 'no-hide-descendants' as const,
+              accessibilityElementsHidden: true,
+            })}
       />
     </Pressable>
   );
 }
-
-const opacitaDisattivato = 0.4;
 
 /** Sul sito il pallino acceso ha un suo colore (di base verde acqua): lo si tiene chiaro come altrove. */
 const propsSoloSito = { activeThumbColor: tema.colori.testo } as object;

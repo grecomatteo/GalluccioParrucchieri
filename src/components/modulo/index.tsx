@@ -22,6 +22,10 @@ export function SchermataModulo({ children, piede }: PropsModulo) {
         bottomOffset={tema.misura.pulsantePrincipale + tema.spazio.xl}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
+          // Sul sito e sul tablet il modulo resta una colonna da leggere, centrata (DESIGN.md).
+          width: '100%',
+          maxWidth: tema.larghezza.lettura,
+          alignSelf: 'center',
           paddingHorizontal: tema.spazio.margineSchermata,
           paddingTop: margini.top + tema.spazio.l,
           paddingBottom: tema.spazio.xl,
@@ -35,6 +39,9 @@ export function SchermataModulo({ children, piede }: PropsModulo) {
           <View
             testID="modulo-piede"
             style={{
+              width: '100%',
+              maxWidth: tema.larghezza.lettura,
+              alignSelf: 'center',
               paddingHorizontal: tema.spazio.margineSchermata,
               paddingTop: tema.spazio.s,
               paddingBottom: margini.bottom + tema.spazio.s,

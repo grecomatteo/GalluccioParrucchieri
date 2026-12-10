@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
-import { Pulsante, opacitaDisattivato } from '@/components/pulsante';
+import { Pulsante } from '@/components/pulsante';
 import { tema } from '@/theme';
 
 function stileDi(nome: string) {
@@ -75,8 +75,8 @@ describe('Pulsante', () => {
     const { pulsante, stile } = stileDi('Conferma');
     await fireEvent.press(pulsante);
     expect(tocco).not.toHaveBeenCalled();
-    expect(stile.opacity).toBe(opacitaDisattivato);
-    expect(pulsante.props.accessibilityState).toMatchObject({ disabled: true });
+    expect(stile.opacity).toBe(tema.opacita.disattivato);
+    expect(pulsante).toBeDisabled();
   });
 
   it("in caricamento: non risponde, mostra l'attesa, tiene la misura e lo dice allo screen reader", async () => {
@@ -85,7 +85,8 @@ describe('Pulsante', () => {
     const { pulsante } = stileDi('Salva');
     await fireEvent.press(pulsante);
     expect(tocco).not.toHaveBeenCalled();
-    expect(pulsante.props.accessibilityState).toMatchObject({ busy: true, disabled: true });
+    expect(pulsante).toBeBusy();
+    expect(pulsante).toBeDisabled();
     expect(screen.getByTestId('pulsante-in-caricamento')).toBeOnTheScreen();
     // La scritta resta (invisibile) e tiene la larghezza del pulsante.
     expect(screen.getByText('Salva')).toBeOnTheScreen();

@@ -153,7 +153,7 @@ describe('stili di testo', () => {
   });
 });
 
-describe('spazi, raggi, misure, movimento, ombre', () => {
+describe('spazi, raggi, misure, movimento, ombre, opacità', () => {
   it('riprende i valori dei token', () => {
     expect(tema.spazio.margineSchermata).toBe(token.spazio['margine-schermata']);
     expect(tema.spazio.scala).toEqual(token.spazio.scala);
@@ -186,6 +186,21 @@ describe('spazi, raggi, misure, movimento, ombre', () => {
     expect(tema.movimento.apertura.curvaUscita).toEqual([0.65, 0, 0.2, 1]);
     expect(tema.movimento.apertura.durataCompleta).toBe(2880);
     expect(tema.movimento.carta.mollaRilascio).toEqual({ rigidita: 170, smorzamento: 13 });
+  });
+
+  it('riprende le opacità degli stati, tutte tra 0 e 1', () => {
+    expect(tema.opacita).toEqual({
+      disattivato: token.opacita.disattivato,
+      premuto: token.opacita.premuto,
+      premutoPieno: token.opacita['premuto-pieno'],
+      numeroDiSfondo: token.opacita['numero-di-sfondo'],
+    });
+    for (const valore of Object.values(tema.opacita)) {
+      expect(valore).toBeGreaterThan(0);
+      expect(valore).toBeLessThan(1);
+    }
+    // Un pulsante pieno premuto si attenua meno di una riga: perderebbe contrasto.
+    expect(tema.opacita.premutoPieno).toBeGreaterThan(tema.opacita.premuto);
   });
 
   it("converte l'ombra del sospeso", () => {
