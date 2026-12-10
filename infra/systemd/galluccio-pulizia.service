@@ -1,0 +1,9 @@
+# Pulizia notturna del registro degli accessi di Auth (vedi docs/guida/produzione.md).
+[Unit]
+Description=Galluccio: pulizia del registro degli accessi di Auth
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh /opt/apps/galluccio/infra/scripts/pulizia-registro.sh
