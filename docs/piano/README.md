@@ -8,9 +8,9 @@ Per ogni task il piano indica: area del codice toccata (schermate, moduli, tabel
 
 ## Piani scritti
 
-| Tappa | Piano                                         | Stato           |
-| ----- | --------------------------------------------- | --------------- |
-| 1     | [Fondamenta e aspetto](tappa-1-fondamenta.md) | Proposta, 10/12 |
+| Tappa | Piano                                         | Stato                                                         |
+| ----- | --------------------------------------------- | ------------------------------------------------------------- |
+| 1     | [Fondamenta e aspetto](tappa-1-fondamenta.md) | Proposta, 10/12, corretta dopo la revisione critica del piano |
 
 ## Mappa delle tappe
 
@@ -30,6 +30,6 @@ Le tappe vengono dalla [proposta dei requisiti](../spec/requisiti-prodotto.md#pr
 | Premio della carta: 20% su un prodotto, impostabile                                | F1-05  | 4     | Impostazioni della carta, QR firmato dal server, valido 2 minuti e una volta sola                                                                    |
 | Consenso foto e video facoltativo per chi compare nei lavori                       | F1-15  | 5     | Campo del consenso obbligatorio per pubblicare un lavoro con un cliente riconoscibile, rimozione su richiesta                                        |
 | Numeri del salone senza incassi                                                    | F1-09  | 5     | Funzioni di conteggio per periodo, barbiere e servizio, senza importi, solo per il proprietario                                                      |
-| Fornitore email                                                                    | VPS-02 | 1 o 2 | Configurazione SMTP in `infra/`; nessuna migrazione                                                                                                  |
+| Fornitore email: Sweego                                                            | VPS-02 | 1     | Configurazione SMTP in `infra/`; nessuna migrazione                                                                                                  |
 
 In più, rispetto alla proposta dei requisiti: le schermate del gestionale per servizi, barbieri, orari e contatti entrano nella tappa 3 con l'agenda, perché fino ad allora i dati del salone si inseriscono dal database. La schermata che spiega le notifiche entra nella tappa 2 con le notifiche push.

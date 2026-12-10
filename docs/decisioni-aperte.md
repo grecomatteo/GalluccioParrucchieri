@@ -274,12 +274,30 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 ### T1-02 · Come Matteo prova la tappa
 
-- **Origine:** piano della tappa 1, PR 13. Ogni tappa è una versione da provare sul telefono.
+- **Origine:** piano della tappa 1, PR 17 (era la 13 prima della revisione del piano). Ogni tappa è una versione da provare sul telefono.
 - **Opzioni:** build Android installabile con EAS (profilo `preview`, nessun account store) e sito di prova · Expo Go con il computer di Matteo acceso · TestFlight (serve l'account Apple, ST-07).
-- **Stato:** In corso. Proposta: build Android con EAS e sito di prova, entrambi collegati al backend di prova su mgvps; iPhone con TestFlight appena c'è l'account Apple. Servono il sì di Matteo all'installazione del backend di prova e il fornitore email (VPS-02) per ricevere il codice di registrazione.
+- **Stato:** In corso. Proposta: build Android con EAS e sito di prova, entrambi collegati al backend di prova su mgvps; iPhone con TestFlight appena c'è l'account Apple, e intanto i simulatori iOS di EAS (non serve l'account Apple). Expo Go non basta più (font inclusi, moduli nativi): durante lo sviluppo si usano build di sviluppo. Servono il sì di Matteo all'installazione del backend di prova, il fornitore email (VPS-02) con il dominio verificato per ricevere il codice di registrazione e il nome del dominio `.it` (VPS-04), da cui nascono gli identificativi dell'app (`android.package`, `ios.bundleIdentifier`), che dopo la pubblicazione non si cambiano più. Il sito di prova non ha ancora dove girare: il tunnel lascia passare solo l'API; la PR 17 lo prepara d'accordo con il thread della VPS.
 
 ### T1-03 · Tecnica dell'apertura animata
 
 - **Origine:** piano della tappa 1. Riprende ST-01 (che resta aperta finché questa non si chiude) e anticipa ST-02.
 - **Opzioni:** logo vettoriale con `react-native-svg` animato da Reanimated · Skia · Rive o Lottie.
-- **Stato:** In corso. Proposta: `react-native-svg` e Reanimated (già installato), con il riflesso come gradiente dentro il riempimento del logo. La PR 4 misura la fluidità su un Android economico e sul sito e scrive l'esito in un ADR; sotto i 60 fps si passa a Skia sui telefoni. La carta fedeltà (tappa 4) userà Reanimated e Gesture Handler con trasformazioni 3D, decisione da confermare nella sua specifica.
+- **Stato:** In corso. Proposta: `react-native-svg` e Reanimated (già installato), con il riflesso come gradiente dentro il riempimento del logo. La prova di fluidità parte subito, su un branch di prova, prima di tutto ciò che anima (PR 6 del piano corretto): build di rilascio, almeno 55 fotogrammi al secondo di media e nessuno oltre 32 ms; filtro sull'emulatore Android di EAS e sul sito con CPU rallentata 4 volte, conferma su un telefono vero con la build di prova (misuratore visibile solo lì: Matteo manda lo screenshot dei numeri). Esito in un ADR; sotto soglia Skia sui telefoni, mentre sul sito resta SVG (Skia lì pesa alcuni MB), con ripiego `.web.tsx` su Web Animations se il gradiente animato non regge. La carta fedeltà (tappa 4) userà Reanimated e Gesture Handler con trasformazioni 3D, decisione da confermare nella sua specifica.
+
+### T1-04 · Icona dell'app
+
+- **Origine:** revisione del piano della tappa 1. Icona, icona adattiva Android, splash e favicon sono ancora quelli predefiniti di Expo; la build di prova di Matteo li mostrerebbe. `DESIGN.md` vuole sempre il logo completo, che a 48 pixel non si legge.
+- **Opzioni:** forbici oro su nero, eccezione alla regola del logo completo solo per icona e favicon · logo completo ridotto su nero · decidere nella tappa 6 e tenere l'icona di Expo fino ad allora.
+- **Stato:** Aperto. Proposta: forbici oro su nero, con anteprima prima/dopo nella PR del logo (PR 6). Chiesto a Matteo con una scheda il 10/12/2026.
+
+### T1-05 · Menu del cliente su schermo medio e largo
+
+- **Origine:** revisione del piano della tappa 1. `DESIGN.md` diceva "nessuna barra fissa" sullo schermo medio e "barra laterale" su quello largo; la specifica della tappa 1 tiene il cliente a una colonna centrata.
+- **Opzioni:** barra del menu del cliente in basso a ogni larghezza, barra laterale solo per il gestionale · barra laterale anche per il cliente su schermo largo.
+- **Stato:** In corso. Proposta: la prima (le schermate del cliente restano a una colonna; il menu non cambia posto girando il telefono). Scritta in `DESIGN.md`; Matteo la vede con un prima e dopo nella PR della navigazione (PR 8) prima del merge.
+
+### T1-06 · Contenuto dello scarico dei dati
+
+- **Origine:** revisione del piano della tappa 1. La specifica dava profilo, consenso e appuntamenti; il diritto di accesso e la portabilità (GDPR, articoli 15 e 20) riguardano tutti i dati personali dell'account.
+- **Opzioni:** solo profilo e appuntamenti · tutti i dati personali (email, data dell'account, modi di accesso, profilo, consenso, appuntamenti con le note del salone).
+- **Stato:** Deciso (10/12/2026): la seconda, perché la prima non rispetta il GDPR. Scarico per ogni account, solo dei propri dati; esclusi `creato_da` e i dati di altre persone. Conseguenza da dire al salone: le note sugli appuntamenti le può leggere il cliente. Scritto in `docs/spec/tappa-1-fondamenta.md`, "Migrazione 0014".
