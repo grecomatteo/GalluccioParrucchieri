@@ -135,7 +135,7 @@ informativa, termini      pagine pubbliche, aperte anche senza account
 - Il cambio di scheda non ha animazioni (DESIGN.md, `expo-animation`). Le altre schermate usano le transizioni di sistema.
 - **Ritorno dopo l'accesso**: chi tocca Prenota, Carta o Profilo senza essere entrato arriva al benvenuto (le voci del menu restano visibili); dopo l'accesso o la registrazione torna alla scheda toccata (criterio 1 dei requisiti). Si salva una **chiave da un elenco chiuso** (`prenota`, `carta`, `profilo`), mai un percorso, così non può diventare un reindirizzamento verso un altro sito; una chiave sconosciuta porta alla Home. La chiave sta in memoria sul telefono e in `sessionStorage` sul sito, perché Google e Apple ricaricano la pagina. Un solo `vaiDopoAccesso()` sostituisce i ritorni a `/profilo` scritti oggi nelle schermate di accesso.
 - "Dai prima un'occhiata" sul benvenuto porta alla Home senza account.
-- Su schermo medio e largo le schermate del cliente restano a una colonna centrata, con la barra del menu in basso; la barra laterale è solo del gestionale (tappa 3). È la proposta T1-05: Matteo la vede con un prima e dopo nella PR della navigazione.
+- Su schermo medio e largo le schermate del cliente restano a una colonna centrata, con la barra del menu in basso; la barra laterale è solo del gestionale (tappa 3). Era la proposta T1-05, poi sostituita da SW-01: da 900 punti il menu del cliente è una barra in alto (`DESIGN.md`, "Sito web e schermi larghi").
 
 ### Dati
 
@@ -253,5 +253,5 @@ Scritte in [`../decisioni-aperte.md`](../decisioni-aperte.md), sezione "Tappa 1"
 - **T1-02** come Matteo prova la tappa: build Android installabile e sito di prova, iPhone con TestFlight quando c'è l'account Apple.
 - **T1-03** tecnica dell'apertura animata: `react-native-svg` e Reanimated, con prova di fluidità (riprende ST-01).
 - **T1-04** icona dell'app: logo completo su nero (deciso da Matteo).
-- **T1-05** menu del cliente su schermo medio e largo: barra in basso a ogni larghezza.
+- **T1-05** menu del cliente su schermo medio e largo: sostituita da SW-01 (barra in alto da 900 punti).
 - **T1-06** contenuto dello scarico dei dati: tutti i dati personali dell'account, note comprese.

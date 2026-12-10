@@ -21,7 +21,13 @@ export type VarianteLogo = keyof typeof variantiLogo;
 
 /** Dove compare il logo: la misura viene da `tema.logo`, mai scritta nella schermata. */
 export type PostoLogo =
-  'apertura' | 'benvenuto' | 'intestazioneHome' | 'fondoHome' | 'cartaFedelta' | 'barraLaterale';
+  | 'apertura'
+  | 'benvenuto'
+  | 'intestazioneHome'
+  | 'fondoHome'
+  | 'cartaFedelta'
+  | 'barraLaterale'
+  | 'barraAlta';
 
 const RAPPORTO = datiLogo.altezza / datiLogo.larghezza;
 

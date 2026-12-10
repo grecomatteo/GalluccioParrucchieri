@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar, AvatarSkeleton } from '@/components/avatar';
 import { AvvisoInLinea } from '@/components/avviso';
+import { BarraAlta } from '@/components/barra-alta';
 import { BarraMenu, type VoceMenu } from '@/components/barra-menu';
 import { Campo } from '@/components/campo';
 import { CampoCodice } from '@/components/campo-codice';
@@ -169,6 +170,17 @@ export function Catalogo() {
 
       <Sezione nome="Barra del menu">
         <BarraMenu voci={vociMenu} attiva={voceAttiva} onSeleziona={setVoceAttiva} />
+      </Sezione>
+
+      <Sezione nome="Barra in alto (schermo largo)">
+        <BarraAlta
+          voci={vociMenu}
+          attiva={voceAttiva}
+          onSeleziona={setVoceAttiva}
+          marchio={<Logo posto="barraAlta" decorativo />}
+          etichettaMarchio="Galluccio Parrucchieri, vai alla Home"
+          onMarchio={nulla}
+        />
       </Sezione>
 
       <Sezione nome="Campi">

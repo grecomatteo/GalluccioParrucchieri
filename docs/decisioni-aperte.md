@@ -300,7 +300,7 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** revisione del piano della tappa 1. `DESIGN.md` diceva "nessuna barra fissa" sullo schermo medio e "barra laterale" su quello largo; la specifica della tappa 1 tiene il cliente a una colonna centrata.
 - **Opzioni:** barra del menu del cliente in basso a ogni larghezza, barra laterale solo per il gestionale · barra laterale anche per il cliente su schermo largo.
-- **Stato:** In corso. Proposta: la prima (le schermate del cliente restano a una colonna; il menu non cambia posto girando il telefono). Scritta in `DESIGN.md`; Matteo la vede con un prima e dopo nella PR della navigazione (PR 8) prima del merge. Costruita nella PR 8: barra in basso, larga quanto la colonna (560 punti al massimo, token `larghezza.colonna-cliente`); anteprime su telefono, tablet e computer mandate a Matteo. Il 10/12 Matteo ha chiesto come si vedrà l'app sul sito da computer: c'è un thread di design apposta, che può cambiare la parte su schermo largo (oggi tutta in `MenuCliente` e `ColonnaCliente`).
+- **Stato:** Annullato (10/12/2026): sostituita da SW-01. Era stata costruita nella PR 8 (barra in basso a ogni larghezza, larga al massimo 560); dopo la domanda di Matteo su come si vede il sito da computer, SW-01 ha deciso la barra in alto da 900 punti. Fatto nella PR della barra in alto: sotto i 900 la barra resta in basso (token `larghezza.menu-in-basso`).
 
 ### T1-06 · Contenuto dello scarico dei dati
 

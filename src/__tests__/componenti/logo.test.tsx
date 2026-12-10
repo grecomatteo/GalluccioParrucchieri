@@ -60,6 +60,7 @@ describe('misuraLogo', () => {
     ['benvenuto', 200, (200 * 632) / 960],
     ['fondoHome', 150, (150 * 632) / 960],
     ['intestazioneHome', (64 * 960) / 632, 64],
+    ['barraAlta', (56 * 960) / 632, 56],
   ])('%s: %d × %d, nelle proporzioni del disegno', (posto, larghezza, altezza) => {
     const misura = misuraLogo(posto);
     expect(misura.larghezza).toBeCloseTo(larghezza, 5);
