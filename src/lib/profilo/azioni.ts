@@ -1,4 +1,4 @@
-// Azioni del profilo: salvare i dati personali, cambiare il consenso a auguri e sconti, uscire.
+// Azioni del profilo: salvare i dati personali, cambiare il consenso a offerte e sorprese, uscire.
 // Ricevono il client, così i test usano un client finto. Gli errori diventano frasi per il
 // cliente con lo stesso traduttore dell'accesso; i dettagli tecnici non vanno a schermo.
 import type { Esito } from '@/lib/accesso/azioni';

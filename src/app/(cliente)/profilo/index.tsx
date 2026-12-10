@@ -1,5 +1,5 @@
-// Profilo del cliente: chi è, la data di nascita se manca, i suoi dati, il consenso a auguri e
-// sconti, il salone, scarico dei dati, informativa e termini, uscita ed eliminazione dell'account
+// Profilo del cliente: chi è, la data di nascita se manca, i suoi dati, il consenso a offerte e
+// sorprese, il salone, scarico dei dati, informativa e termini, uscita ed eliminazione dell'account
 // (docs/guida/accesso.md, "Profilo").
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, router } from 'expo-router';
@@ -142,8 +142,8 @@ function ContenutoProfilo() {
   }
 
   const dati = profilo.data;
-  // La data di nascita serve solo agli auguri: si chiede solo a chi li ha accesi (GDPR,
-  // minimizzazione). Chi li accende dopo vede la card in quel momento.
+  // La data di nascita serve solo agli auguri, che fanno parte di offerte e sorprese: si chiede
+  // solo a chi le ha accese (GDPR, minimizzazione). Chi le accende dopo vede la card in quel momento.
   const mostraCompleanno = dati && dati.consensoPromozioni && !dati.dataNascita && nonOra === false;
   // Il timestamp del database ha i microsecondi, che `new Date()` su Hermes non legge sempre.
   const anno = dati ? (leggiIstante(dati.creatoIl)?.getFullYear() ?? null) : null;
@@ -186,8 +186,8 @@ function ContenutoProfilo() {
         {dati ? (
           <Interruttore
             testID="consenso"
-            etichetta="Auguri e sconti"
-            descrizione="Un messaggio per il tuo compleanno e quando c'è uno sconto, con una notifica o un'email. Gli avvisi sugli appuntamenti arrivano comunque."
+            etichetta="Offerte e sorprese"
+            descrizione="Dal salone, via email o notifica. Gli avvisi sugli appuntamenti arrivano comunque."
             acceso={dati.consensoPromozioni}
             onCambia={(acceso) => void cambia(acceso)}
             disattivato={consensoInCorso}

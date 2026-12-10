@@ -42,7 +42,7 @@ describe('salvataggio dei dati personali', () => {
   });
 });
 
-describe('consenso a auguri e sconti', () => {
+describe('consenso a offerte e sorprese', () => {
   it('cambia solo il consenso e restituisce il valore e la data scritti dal database', async () => {
     const { client, chiamate } = clientFinto({
       profili: {
