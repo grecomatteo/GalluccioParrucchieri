@@ -37,6 +37,8 @@ Leggera solo se ogni file cambiato è: Markdown o immagine in `docs/`, documento
 
 `.claude/hooks/block-dangerous-git.js` gira prima di ogni comando di shell di un agente e blocca i comandi git distruttivi o che saltano i controlli (elenco in [`../flusso-git.md`](../flusso-git.md)). È una rete di sicurezza: il blocco definitivo resta il ruleset su GitHub.
 
+Nello stesso file, `.claude/settings.json` elenca i comandi che gli agenti lanciano senza chiedere conferma (squash merge, letture dall'API GitHub, push sui branch di lavoro, controlli npm) e quelli sempre vietati; la tabella è in [`../flusso-git.md`](../flusso-git.md#permessi-degli-agenti).
+
 ## Dipendenze
 
 Renovate (app GitHub installata sulla repo) apre le PR di aggiornamento il lunedì mattina e tiene la "Dependency Dashboard" (issue #3). Gruppi e regole di automerge sono in [`../flusso-git.md`](../flusso-git.md).

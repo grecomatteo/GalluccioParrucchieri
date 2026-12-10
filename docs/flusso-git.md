@@ -77,6 +77,26 @@ Più thread lavorano in parallelo, quindi i merge passano uno alla volta:
 2. Al suo turno aggiorna il branch con `main` (`git fetch origin main && git merge origin/main`), rilancia `npm run verify` e aspetta la CI verde.
 3. Fa lo squash merge e avvisa il coordinatore.
 
+Lo squash merge lo fa l'agente stesso, senza chiedere ogni volta il via: è un'approvazione esplicita e permanente di Matteo (10/12/2026). Il comando è sempre questo:
+
+```bash
+gh api -X PUT repos/grecomatteo/galluccioparrucchieri/pulls/<numero>/merge -f merge_method=squash -f commit_title="<titolo della PR> (#<numero>)"
+```
+
+## Permessi degli agenti
+
+`.claude/settings.json` dice agli agenti quali comandi possono lanciare senza chiedere conferma (`permissions.allow`) e quali mai (`permissions.deny`). Le regole sono strette di proposito: valgono solo per questa repo e solo per le operazioni ordinarie del flusso.
+
+| Permesso                                                                                                             | Perché                                     |
+| -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| squash merge di una PR (`gh api -X PUT .../pulls/*/merge -f merge_method=squash`)                                    | merge in autonomia, sempre in squash       |
+| letture dall'API GitHub (`gh api -X GET repos/grecomatteo/galluccioparrucchieri/...`) e thread di revisione delle PR | controllare CI, revisioni e stato delle PR |
+| `git fetch origin`                                                                                                   | aggiornarsi con `main`                     |
+| `git push -u origin` su `feat/`, `fix/`, `docs/`, `chore/`                                                           | pubblicare il proprio branch di lavoro     |
+| `npm run verify`, `format`, `lint`, `typecheck`, `test`, `build`, `db:test`, `db:controlli`, `db:stress`             | controlli prima del push                   |
+
+Vietati sempre: merge con `merge_method=merge` o `rebase` e push verso `main`. Restano in piedi anche l'hook dei comandi vietati (sezione sotto) e la protezione di `main` su GitHub, che accetta solo squash merge con la CI verde. Per aggiungere un permesso serve una PR che aggiorni anche questa tabella.
+
 ## Dipendenze (Renovate)
 
 Renovate apre le PR di aggiornamento il lunedì mattina, dopo almeno 3 giorni dall'uscita di ogni versione:
