@@ -3,10 +3,12 @@
 // alto (SW-01), sotto galleggia in basso sopra il contenuto.
 import { Tabs } from 'expo-router/js-tabs';
 
+import { usePrecaricaProvider } from '@/lib/accesso/provider';
 import { MenuCliente, useMenuInAlto } from '@/lib/navigazione/menu-cliente';
 
 export default function LayoutCliente() {
   const inAlto = useMenuInAlto();
+  usePrecaricaProvider();
   return (
     <Tabs
       tabBar={(props) => <MenuCliente {...props} />}

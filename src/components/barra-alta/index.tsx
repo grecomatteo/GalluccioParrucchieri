@@ -2,9 +2,12 @@
 // che porta alla Home, a destra le stesse quattro voci della Barra del menu e un'azione (per
 // esempio "Accedi"). Come la Barra del menu non sa nulla della navigazione: riceve le voci e dice
 // quale è stata toccata. Resta ferma in cima mentre la pagina scorre.
+// Per lo screen reader le voci sono schede su iPad e collegamenti con aria-current sul sito, come
+// nella Barra del menu.
 import type { ReactNode } from 'react';
-import { Pressable, View, type PressableStateCallbackType } from 'react-native';
+import { Platform, Pressable, View, type PressableStateCallbackType } from 'react-native';
 
+import { ariaSito } from '@/components/accessibilita';
 import type { VoceMenu } from '@/components/barra-menu';
 import { Icona } from '@/components/icona';
 import { Testo } from '@/components/testo';
@@ -38,6 +41,7 @@ export function BarraAlta<Chiave extends string>({
   azione,
   margini = { top: 0, left: 0, right: 0 },
 }: PropsBarraAlta<Chiave>) {
+  const sulSito = Platform.OS === 'web';
   return (
     <View
       testID="barra-alta"
@@ -89,7 +93,7 @@ export function BarraAlta<Chiave extends string>({
         >
           <View
             testID="barra-alta-voci"
-            accessibilityRole="tablist"
+            accessibilityRole={sulSito ? undefined : 'tablist'}
             style={{
               flexDirection: 'row',
               alignItems: 'center',
@@ -105,10 +109,14 @@ export function BarraAlta<Chiave extends string>({
                   key={voce.chiave}
                   testID={`barra-alta-${voce.chiave}`}
                   onPress={() => onSeleziona(voce.chiave)}
-                  accessibilityRole="tab"
+                  accessibilityRole={sulSito ? 'link' : 'tab'}
                   accessibilityLabel={voce.nome}
-                  accessibilityHint={`${indice + 1} di ${voci.length}`}
-                  accessibilityState={{ selected: eAttiva }}
+                  // VoiceOver e il sito dicono già la posizione; TalkBack no.
+                  accessibilityHint={
+                    Platform.OS === 'android' ? `${indice + 1} di ${voci.length}` : undefined
+                  }
+                  aria-selected={sulSito ? undefined : eAttiva}
+                  {...ariaSito({ 'aria-current': eAttiva ? 'page' : undefined })}
                   style={(stato: StatoPressione) => ({
                     flexDirection: 'row',
                     alignItems: 'center',
