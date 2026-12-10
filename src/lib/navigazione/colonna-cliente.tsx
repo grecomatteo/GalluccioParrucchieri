@@ -1,24 +1,39 @@
 // Contenitore delle schermate del cliente: fondo del tema, margini di sistema in alto, una colonna
-// centrata che su schermo medio e largo non supera la larghezza di lettura (T1-05), e spazio in
-// fondo perché il menu non copra l'ultima riga.
+// centrata che si allarga con la finestra (DESIGN.md, "Griglia"), e spazio in fondo perché il menu
+// non copra l'ultima riga. Telefono: tutta la larghezza. Fascia media: al massimo
+// `larghezza.colonna-media`. Schermo largo: `larghezza.contenuto`, o `larghezza.lettura` per le
+// pagine da leggere o compilare.
 import type { ReactNode } from 'react';
 import { ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { tema } from '@/theme';
+import { tema, useLarghezza, type Fascia } from '@/theme';
 
 import { useSpazioSottoIlMenu } from './menu-cliente';
 
+export type TipoColonna = 'contenuto' | 'lettura';
+
 type Props = {
   children: ReactNode;
+  /** `lettura` per profilo, impostazioni e testi lunghi: resta stretta anche su schermo largo. */
+  tipo?: TipoColonna;
   /** Contenuto al centro dello schermo (schermate brevi, come "Arriva con la prossima versione"). */
   centrata?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
-export function ColonnaCliente({ children, centrata = false, style }: Props) {
+/** Larghezza massima della colonna per fascia e tipo; `undefined` vuol dire tutta la larghezza. */
+export function larghezzaColonna(fascia: Fascia, tipo: TipoColonna): number | undefined {
+  if (fascia === 'compatta') return undefined;
+  if (tipo === 'lettura') return Math.min(tema.larghezza.lettura, tema.larghezza.colonnaMedia);
+  return fascia === 'media' ? tema.larghezza.colonnaMedia : tema.larghezza.contenuto;
+}
+
+export function ColonnaCliente({ children, tipo = 'contenuto', centrata = false, style }: Props) {
   const { top } = useSafeAreaInsets();
   const spazioSotto = useSpazioSottoIlMenu();
+  const fascia = useLarghezza();
+  const larga = fascia === 'larga';
 
   return (
     <ScrollView
@@ -26,16 +41,17 @@ export function ColonnaCliente({ children, centrata = false, style }: Props) {
       contentContainerStyle={{
         flexGrow: 1,
         alignItems: 'center',
-        paddingTop: top + tema.spazio.m,
+        // Su schermo largo sopra c'è la barra in alto, che ha già i margini di sistema.
+        paddingTop: larga ? tema.spazio.xxl : top + tema.spazio.m,
         paddingBottom: spazioSotto,
-        paddingHorizontal: tema.spazio.margineSchermata,
+        paddingHorizontal: larga ? tema.spazio.xxl : tema.spazio.margineSchermata,
       }}
     >
       <View
         style={[
           {
             width: '100%',
-            maxWidth: tema.larghezza.colonnaCliente,
+            maxWidth: larghezzaColonna(fascia, tipo),
             gap: tema.spazio.traGruppi,
           },
           centrata && { flex: 1, justifyContent: 'center' },

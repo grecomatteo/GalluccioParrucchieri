@@ -1,15 +1,19 @@
-// Menu del cliente: la Barra del menu del design system collegata alle schede di (cliente).
-// Prenota, Carta e Profilo chiedono l'accesso: le voci restano visibili e, per chi non è entrato,
-// portano al benvenuto ricordando da dove si veniva (src/lib/ritorno.ts).
+// Menu del cliente collegato alle schede di (cliente). Sotto i 900 punti è la Barra del menu in
+// basso, larga al massimo `larghezza.menu-in-basso`; da 900 punti è la Barra in alto con il marchio
+// (decisione SW-01). Prenota, Carta e Profilo chiedono l'accesso: le voci restano visibili e, per
+// chi non è entrato, portano al benvenuto ricordando da dove si veniva (src/lib/ritorno.ts).
 import { router } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BarraAlta } from '@/components/barra-alta';
 import { BarraMenu, type VoceMenu } from '@/components/barra-menu';
+import { Pulsante } from '@/components/pulsante';
+import { Testo } from '@/components/testo';
 import { ricordaRitorno, type ChiaveRitorno } from '@/lib/ritorno';
 import { useSessione } from '@/lib/sessione';
-import { tema } from '@/theme';
+import { tema, useLarghezza } from '@/theme';
 
 export type SchedaCliente = 'index' | ChiaveRitorno;
 
@@ -24,9 +28,16 @@ function richiedeAccesso(scheda: SchedaCliente): scheda is ChiaveRitorno {
   return scheda !== 'index';
 }
 
+/** Vero da 900 punti in su: il menu sta in alto e non copre il fondo della pagina. */
+export function useMenuInAlto(): boolean {
+  return useLarghezza() === 'larga';
+}
+
 /** Spazio da lasciare in fondo alle schermate del cliente perché il menu non copra il contenuto. */
 export function useSpazioSottoIlMenu(): number {
   const { bottom } = useSafeAreaInsets();
+  const inAlto = useMenuInAlto();
+  if (inAlto) return bottom + tema.spazio.xxl;
   return tema.misura.barraMenu + distanzaDalBordo(bottom) + tema.spazio.m;
 }
 
@@ -37,6 +48,7 @@ function distanzaDalBordo(margineDiSistema: number): number {
 export function MenuCliente({ state, navigateToTab }: BottomTabBarProps) {
   const { sessione, caricamento } = useSessione();
   const { bottom } = useSafeAreaInsets();
+  const inAlto = useMenuInAlto();
   const attiva = (state.routes[state.index]?.name ?? 'index') as SchedaCliente;
 
   function seleziona(scheda: SchedaCliente) {
@@ -48,6 +60,28 @@ export function MenuCliente({ state, navigateToTab }: BottomTabBarProps) {
     }
     const rotta = state.routes.find((voce) => voce.name === scheda);
     if (rotta && scheda !== attiva) navigateToTab(rotta.key);
+  }
+
+  if (inAlto) {
+    return (
+      <BarraAlta
+        voci={vociMenuCliente}
+        attiva={attiva}
+        onSeleziona={seleziona}
+        onMarchio={() => seleziona('index')}
+        // Il logo vettoriale arriva con la PR del logo: fino ad allora il nome del salone.
+        marchio={<Testo stile="titoloS">Galluccio Parrucchieri</Testo>}
+        azione={
+          sessione || caricamento ? null : (
+            <Pulsante
+              titolo="Accedi"
+              variante="secondario"
+              onPress={() => router.push('/accesso')}
+            />
+          )
+        }
+      />
+    );
   }
 
   return (
@@ -66,8 +100,7 @@ export function MenuCliente({ state, navigateToTab }: BottomTabBarProps) {
         voci={vociMenuCliente}
         attiva={attiva}
         onSeleziona={seleziona}
-        // Su schermo medio e largo la barra resta in basso, larga quanto la colonna (T1-05).
-        style={{ width: '100%', maxWidth: tema.larghezza.colonnaCliente }}
+        style={{ width: '100%', maxWidth: tema.larghezza.menuInBasso }}
       />
     </View>
   );

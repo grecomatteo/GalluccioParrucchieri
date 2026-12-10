@@ -181,7 +181,7 @@ Una sola app e le stesse schermate per telefono, tablet e sito: cambia quante co
 
 La fascia dipende dalla larghezza della finestra, non dal dispositivo: un iPad in verticale (834) è "media", lo stesso iPad girato (1194) è "larga", un computer con la finestra stretta torna "compatta". Le regole di dettaglio per lo schermo largo sono nella sezione che segue.
 
-Oggi l'app costruita tiene le schermate del cliente in una colonna centrata larga al massimo 560 punti (token `larghezza.colonna-cliente`) con la barra del menu in basso a ogni larghezza (T1-05). La decisione SW-01 cambia solo la fascia larga: lì arrivano la barra in alto e la griglia descritta sotto, con la PR che costruisce il sito; nella fascia media il menu resta in basso, largo 560.
+Nel codice: sotto i 900 punti il menu del cliente è la barra in basso, larga al massimo 560 (`larghezza.menu-in-basso`); da 900 è la barra in alto (componente `BarraAlta`). Le schermate del cliente usano una colonna larga quanto lo schermo sul telefono, al massimo 720 nella fascia media (`larghezza.colonna-media`) e 1200 su schermo largo, oppure 640 per le pagine da leggere (decisione SW-01, che ha sostituito T1-05).
 
 ## Sito web e schermi larghi
 
@@ -254,7 +254,7 @@ La Home senza account è anche la pagina che trova Google e che si vede quando q
 
 ### Token nuovi
 
-Entrano in `design/tokens.json` e nel tema con la PR che costruisce la barra in alto, insieme ai test del tema (oggi i test confrontano tema e token uno a uno).
+Sono in `design/tokens.json` e nel tema (`tema.colori.oroAcceso`, `tema.larghezza.contenuto`, `lettura`, `tema.logo.barraAlta`, `tema.misura.barraAlta`, `finestra`, `tema.cartaFedelta.larga`), con i loro test. In più `larghezza.colonna-media` (720) per la colonna della fascia media e `larghezza.menu-in-basso` (560) per la barra in basso.
 
 | Token                 | Valore                         | Uso                                                 |
 | --------------------- | ------------------------------ | --------------------------------------------------- |

@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar, AvatarSkeleton } from '@/components/avatar';
 import { AvvisoInLinea } from '@/components/avviso';
+import { BarraAlta } from '@/components/barra-alta';
 import { BarraMenu, type VoceMenu } from '@/components/barra-menu';
 import { CardEvidenziata, CardEvidenziataSkeleton } from '@/components/card-evidenziata';
 import { Casella } from '@/components/casella';
@@ -161,6 +162,16 @@ export function Catalogo() {
 
       <Sezione nome="Barra del menu">
         <BarraMenu voci={vociMenu} attiva={voceAttiva} onSeleziona={setVoceAttiva} />
+      </Sezione>
+
+      <Sezione nome="Barra in alto (schermo largo)">
+        <BarraAlta
+          voci={vociMenu}
+          attiva={voceAttiva}
+          onSeleziona={setVoceAttiva}
+          marchio={<Testo stile="titoloS">Galluccio</Testo>}
+          onMarchio={nulla}
+        />
       </Sezione>
 
       <Sezione nome="Controlli">
