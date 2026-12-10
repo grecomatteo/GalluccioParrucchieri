@@ -270,7 +270,7 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** controllo GDPR della produzione (regola di Matteo del 10/12/2026). Se si ripristina un backup, tornano anche gli account che i clienti hanno eliminato dopo quel backup: il loro diritto alla cancellazione (art. 17) verrebbe annullato senza che nessuno se ne accorga.
 - **Opzioni:** elenco minimo degli id eliminati (solo id e data, nello schema `private`, conservato quanto i backup), che `ripristina.sh` usa per cancellarli di nuovo · procedura a mano: dopo un ripristino si chiede a chi ha eliminato l'account di recente · nessuna misura.
-- **Stato:** Deciso (10/12/2026), da fare: la prima. La seconda dipende dalla memoria di qualcuno, la terza non rispetta il GDPR. Serve una migrazione (numero dal coordinatore) e il passo in `ripristina.sh`, prima di aprire ai clienti. Non blocca la tappa 1.
+- **Stato:** Deciso (10/12/2026) e fatto: la prima. La seconda dipende dalla memoria di qualcuno, la terza non rispetta il GDPR. Migrazione 0016 (`private.account_eliminati`, riempita da un trigger su `auth.users`), `account_eliminati.csv` in ogni backup, nuova eliminazione in `ripristina.sh` nella stessa transazione del caricamento ([backend](guida/backend.md#account-eliminati-privateaccount_eliminati-migrazione-0016), [produzione](guida/produzione.md#backup-e-ripristino)). L'elenco si tiene 90 giorni, almeno quanto la copia di backup più vecchia. Limite: se la macchina va persa, le eliminazioni dopo l'ultimo backup si perdono con gli altri dati di quel periodo e si rifanno a mano. L'elenco va citato nell'informativa (ST-09): id e data dell'eliminazione, per 90 giorni, per rispettare la cancellazione anche dopo un ripristino.
 
 ### T1-01 · Mappa in fondo alla Home
 
@@ -320,6 +320,12 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 - **Opzioni:** `phosphor-react-native` con import per singola icona · set locale di SVG Phosphor generato da uno script.
 - **Stato:** Deciso (10/12/2026): `phosphor-react-native` 3.0.6. È solo JavaScript sopra `react-native-svg` (niente codice nativo, quindi nessun problema con la New Architecture), dichiara come peer `react: *` e funziona sul sito tramite `react-native-svg`. Le singole icone si importano da `phosphor-react-native/src/icons/<Nome>`, un percorso che il pacchetto espone apposta; i loro sorgenti passano il typecheck grazie a una piccola dichiarazione in `src/types/phosphor.d.ts` (aggiunge `className` alle props di `react-native-svg`; puntare i percorsi ai tipi compilati rompeva i test). Le 19 icone usate pesano circa 59 KB sul sito, senza il resto del set ([misura](guida/design-system.md#peso-sul-sito)).
 
+### T1-09 · Marchi ufficiali di Apple, Google, WhatsApp e Instagram
+
+- **Origine:** PR dei campi e dei pulsanti di accesso (tappa 1). `DESIGN.md` chiede il segno originale di ogni marchio, mai un'icona che gli somiglia, con fonte e regole d'uso in `assets/marchi/README.md`.
+- **Opzioni:** scaricare i file dalle pagine ufficiali · farli caricare a Matteo.
+- **Stato:** Deciso (10/12/2026): scaricati dalle pagine ufficiali, dopo che Matteo ha aperto la rete a quei siti. In `assets/marchi/` ci sono i PNG usati dall'app e gli SVG originali, con fonte e regole nel README. Due scelte vengono dalle regole dei proprietari: il pulsante di Google ha il filo grigio `#747775` (token `bordo-marchi`) e i glifi di WhatsApp e Instagram restano bianchi, non nel crema `testo` (vietato cambiarne il colore). `DESIGN.md` è aggiornato di conseguenza.
+
 ### T1-10 · Pulizia del registro degli accessi
 
 - **Origine:** revisione della migrazione 0014 (scarico dei dati). Auth scrive una voce in `auth.audit_log_entries` a ogni accesso e a ogni rinnovo del token, con l'indirizzo IP, e la tabella non ha un indice sull'utente: lo scarico dei dati la legge tutta (con 200.000 voci resta sotto i 200 ms) e ogni voce è un dato personale conservato.
@@ -334,7 +340,7 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** specifica della tappa 2. Ogni notifica passa comunque da Apple (APNs) su iPhone e da Google (FCM) su Android; la domanda è se mettere in mezzo anche il servizio di Expo.
 - **Opzioni:** Expo Push Service (un solo token per iPhone e Android, già integrato con `expo-notifications` ed EAS, un responsabile del trattamento in più, con sede negli Stati Uniti) · FCM e APNs chiamati direttamente dal postino (un responsabile in meno, ma due integrazioni da scrivere e mantenere e le chiavi di Apple e Google sul nostro server).
-- **Stato:** Aperto, decide Matteo. Proposta: Expo Push Service, con testi minimi (niente cognome, prezzo o telefono) e contratto e trasferimento riportati nell'informativa (ST-09). Il postino isola il servizio in un modulo, così si può passare a FCM e APNs diretti senza toccare app e database. Con Expo va acceso "Enhanced Security for Push Notifications": senza, chiunque conosca un token push può mandare notifiche a quel telefono (revisione del piano, R-08).
+- **Stato:** Deciso da Matteo (10/12/2026): **Expo Push Service**. Le notifiche non portano dati delicati (promemoria, conferme, auguri, chiusure): testi minimi, senza cognome, prezzo o telefono. "Enhanced Security for Push Notifications" acceso, così serve il token d'accesso di Expo per spedire (revisione del piano, R-08). Il postino isola il servizio in un modulo: passare a FCM e APNs diretti non tocca app e database. **Per l'informativa (ST-09):** destinatari delle notifiche Expo (650 Industries, Stati Uniti: contratto di trattamento e clausole contrattuali standard da riportare), Apple (APNs) e Google (FCM); dati trasmessi: token del dispositivo e testo della notifica.
 
 ### T2-02 · Chi spedisce notifiche ed email
 
@@ -395,3 +401,31 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 - **Origine:** revisione critica del piano della tappa 2 (R-09). I requisiti dicono che gli avvisi sull'appuntamento partono "per email se ha spento le notifiche del telefono"; la prima versione della specifica le mandava sempre. Il piano gratuito di Sweego ha 100 email al giorno, codici di accesso compresi (VPS-02).
 - **Opzioni:** email solo a chi non ha un dispositivo attivo (o usa solo il sito) per le azioni del cliente, sempre per gli avvisi del salone · email sempre, oltre alla notifica (con 40–50 prenotazioni al giorno serve il piano a pagamento, circa 10 €/mese).
 - **Stato:** Deciso da Matteo (10/12/2026): la prima. Conferma, spostamento e disdetta fatti dal cliente arrivano per email solo a chi non ha un dispositivo attivo (permesso spento, nessun telefono registrato o solo sito); gli avvisi decisi dal salone arrivano sempre per notifica ed email. L'app toglie il token quando trova il permesso spento, così il server sa a chi scrivere. Regola nel postino (PR 4b).
+
+## Sito web su schermo largo (10/12/2026)
+
+Domanda di Matteo: come si vede la piattaforma sul sito, su computer e tablet. Proposta in [`DESIGN.md`](../DESIGN.md#sito-web-e-schermi-larghi), riferimenti `design/riferimenti/sito-*.jpg` e pagina "Sito web" della tela del design.
+
+### SW-01 · Menu del cliente su computer
+
+- **Origine:** il menu del cliente restava in basso, in una colonna larga 560, anche su computer (proposta di T1-05, PR della navigazione): sul sito ai lati restava il vuoto e la pagina sembrava un telefono dentro il browser.
+- **Opzioni:** barra in alto da 900 punti (logo e le stesse quattro voci), menu in basso sotto i 900 · barra laterale come il gestionale · menu in basso a ogni larghezza (T1-05).
+- **Stato:** Deciso (10/12/2026): la prima. Matteo ha lasciato la scelta a noi chiedendo la soluzione che si usa per un sito fatto bene: su computer il menu in alto è ciò che chi visita un sito si aspetta, la barra laterale serve a chi lavora (il gestionale) e il menu in basso è un gesto del pollice, che col mouse non c'è. Le schermate del cliente usano due colonne dove servono (Home, prenotazione, carta) e una colonna di lettura di 640 dove si legge o si compila. Sostituisce la proposta di T1-05 (la voce resta del thread della navigazione).
+
+### SW-02 · Pagina pubblica del salone
+
+- **Origine:** sul sito nessuna pagina presentava il salone a chi lo cerca su Google o apre un link condiviso.
+- **Opzioni:** la Home senza account fa da pagina pubblica (stessa rotta `/`, pagina statica, titolo, descrizione, anteprima per i social e dati strutturati `HairSalon` dal database) · sito vetrina separato con animazioni allo scroll (GSAP) e l'app su un altro indirizzo · nessuna pagina pubblica.
+- **Stato:** Deciso da Matteo (10/12/2026): la prima. Un solo codice e gli stessi dati; GSAP non serve (lavora sul DOM e porterebbe una seconda libreria di animazioni accanto a Reanimated). Le pagine personali (prenota, carta, profilo, gestionale) non si indicizzano.
+
+### SW-03 · Carta fedeltà sul sito
+
+- **Origine:** la carta 3D è "solo in app" (istruzioni del progetto); sul sito la voce Carta c'è comunque.
+- **Opzioni:** carta ferma che si gira con un clic, come con "riduci movimento", QR del premio anche sul sito · sul sito solo l'elenco dei timbri e l'invito a scaricare l'app.
+- **Stato:** Deciso da Matteo (10/12/2026): carta presente anche sul sito e viva come nell'app. Col mouse si inclina verso il puntatore e il riflesso lo segue; quando il mouse esce torna dritta con la molla; un clic (o Invio, o spazio) la gira. Sul telefono nel browser segue il dito come nell'app. Con "riduci movimento" resta ferma e si gira con una dissolvenza. Il QR resta valido una volta sola e per 2 minuti anche sul sito, quindi uno screenshot non serve.
+
+### SW-04 · Cookie, servizi esterni e piè di pagina del sito
+
+- **Origine:** regola 13 (GDPR e store) applicata al sito.
+- **Opzioni:** nessun banner, solo memoria tecnica e nessun servizio di terzi caricato dalla pagina · banner dei cookie con statistiche o servizi di terzi.
+- **Stato:** In corso. Proposta: la prima. Il sito salva solo sessione, scheda a cui tornare dopo l'accesso e apertura già vista: strumenti tecnici senza consenso (linee guida del Garante sui cookie, 10/06/2021). Font serviti dal nostro sito, niente mappa di Google incorporata (T1-01), Instagram solo come collegamento. **Per l'informativa (ST-09):** sezione "Cookie e memoria del browser" con questi tre dati, dove stanno (memoria locale e di sessione del browser), quanto durano (la sessione fino all'uscita o alla scadenza del token; la scheda solo per la scheda del browser aperta; l'apertura vista finché non si cancellano i dati del sito) e che Google e Apple ricevono dati solo quando il cliente tocca il loro pulsante. Nel piè di pagina: informativa, termini, cookie, ragione sociale e partita IVA del salone (art. 35 DPR 633/1972): partita IVA da chiedere a Luigi insieme ai dati di F1-10.
