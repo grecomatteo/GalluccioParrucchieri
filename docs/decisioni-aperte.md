@@ -261,3 +261,25 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 - **Origine:** revisione delle risposte della VPS: serve per API, sito, email, login con Apple e link dell'app. Riprende la parte sul dominio di ST-06.
 - **Opzioni:** un `.it` del salone · un sottodominio di un dominio di Matteo.
 - **Stato:** Deciso da Matteo (10/12/2026): un `.it` del salone, usato anche come mittente delle email. Si registra presso un registrar italiano o europeo (Cloudflare non vende i `.it`) con i DNS su Cloudflare. Nome esatto e intestazione (ST-07) da definire.
+
+---
+
+## Tappa 1 (fondamenta e aspetto)
+
+### T1-01 · Mappa in fondo alla Home
+
+- **Origine:** specifica della tappa 1. Una mappa disegnata nell'app chiede un servizio di mappe (Apple Maps su iPhone, Google Maps su Android con una chiave, altro sul sito), e oggi l'indirizzo è un segnaposto (F1-10).
+- **Opzioni:** card con indirizzo e pulsante "Indicazioni" che apre l'app delle mappe · mappa disegnata subito con `expo-maps` · immagine statica della mappa.
+- **Stato:** In corso. Nella tappa 1 la card con indirizzo e "Indicazioni"; la mappa disegnata si sceglie nella tappa 6, quando arriva l'indirizzo vero. È un cambio visibile rispetto alla schermata 7: prima del merge della Home, Matteo vede il prima e dopo (regola 5).
+
+### T1-02 · Come Matteo prova la tappa
+
+- **Origine:** piano della tappa 1, PR 13. Ogni tappa è una versione da provare sul telefono.
+- **Opzioni:** build Android installabile con EAS (profilo `preview`, nessun account store) e sito di prova · Expo Go con il computer di Matteo acceso · TestFlight (serve l'account Apple, ST-07).
+- **Stato:** In corso. Proposta: build Android con EAS e sito di prova, entrambi collegati al backend di prova su mgvps; iPhone con TestFlight appena c'è l'account Apple. Servono il sì di Matteo all'installazione del backend di prova e il fornitore email (VPS-02) per ricevere il codice di registrazione.
+
+### T1-03 · Tecnica dell'apertura animata
+
+- **Origine:** piano della tappa 1. Riprende ST-01 (che resta aperta finché questa non si chiude) e anticipa ST-02.
+- **Opzioni:** logo vettoriale con `react-native-svg` animato da Reanimated · Skia · Rive o Lottie.
+- **Stato:** In corso. Proposta: `react-native-svg` e Reanimated (già installato), con il riflesso come gradiente dentro il riempimento del logo. La PR 4 misura la fluidità su un Android economico e sul sito e scrive l'esito in un ADR; sotto i 60 fps si passa a Skia sui telefoni. La carta fedeltà (tappa 4) userà Reanimated e Gesture Handler con trasformazioni 3D, decisione da confermare nella sua specifica.
