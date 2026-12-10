@@ -408,11 +408,7 @@ export type Database = {
         }[];
       };
       sposta_appuntamento: {
-        Args: {
-          appuntamento_id: string;
-          nuovo_barbiere?: string;
-          nuovo_inizio: string;
-        };
+        Args: { appuntamento_id: string; nuovo_barbiere?: string; nuovo_inizio: string };
         Returns: string;
       };
     };
