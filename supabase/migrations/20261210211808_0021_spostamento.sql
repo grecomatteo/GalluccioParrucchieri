@@ -15,9 +15,16 @@ create type public.motivo_annullamento as enum
 alter table public.appuntamenti
   add column motivo_annullamento public.motivo_annullamento,
   add column sostituisce_id uuid references public.appuntamenti (id) on delete set null,
-  add constraint motivo_solo_se_annullato
-    check (motivo_annullamento is null or stato = 'annullato'),
   add constraint non_sostituisce_se_stesso check (sostituisce_id <> id);
+
+-- Gli annullati di prima della 0021 non hanno motivo: li ha annullati il salone o il cliente, non
+-- si sa più; "salone" è il valore neutro. Da qui ogni annullato ha un motivo e solo gli annullati.
+update public.appuntamenti set motivo_annullamento = 'salone'
+where stato = 'annullato' and motivo_annullamento is null;
+
+alter table public.appuntamenti
+  add constraint motivo_se_e_solo_se_annullato
+    check ((stato = 'annullato') = (motivo_annullamento is not null));
 
 -- Ogni appuntamento ne sostituisce al massimo uno e da uno nasce al massimo un sostituto.
 create unique index appuntamenti_sostituisce_idx on public.appuntamenti (sostituisce_id)
@@ -32,13 +39,16 @@ alter table public.impostazioni_salone
     check (max_modifiche_giornaliere between 1 and 100);
 grant update (max_modifiche_giornaliere) on table public.impostazioni_salone to authenticated;
 
--- Per contare in fretta le disdette recenti del cliente.
+-- Per contare in fretta le prenotazioni e le disdette recenti del cliente.
+create index appuntamenti_creato_da_il_idx on public.appuntamenti (creato_da, creato_il);
 create index appuntamenti_cliente_annullato_idx on public.appuntamenti (cliente_id, annullato_il)
   where annullato_il is not null;
 
 -- ---------------------------------------------------------------------------------------------
 -- Aggiornamenti: il motivo segue lo stato. Un annullamento senza motivo (il proprietario dal
--- gestionale) diventa "salone"; un appuntamento che torna attivo perde il motivo.
+-- gestionale) diventa "salone"; un appuntamento che torna attivo perde il motivo. Uno spostato
+-- non torna attivo: il suo sostituto esiste già (due appuntamenti attivi collegati), quindi il
+-- salone riattiva o modifica il sostituto, oppure crea un appuntamento nuovo.
 create or replace function private.appuntamento_prima_di_aggiornare()
 returns trigger
 language plpgsql
@@ -50,6 +60,12 @@ begin
     new.annullato_il := now();
     new.motivo_annullamento := coalesce(new.motivo_annullamento, 'salone');
   elsif new.stato <> 'annullato' then
+    if old.motivo_annullamento = 'spostato' then
+      -- raise diretto: il trigger gira con i permessi di chi aggiorna, che non esegue
+      -- private.rifiuta.
+      raise exception 'Questo appuntamento è stato spostato: modifica quello nuovo'
+        using errcode = 'P0001', hint = 'spostato_non_riattivabile';
+    end if;
     new.annullato_il := null;
     new.motivo_annullamento := null;
   end if;
@@ -112,7 +128,8 @@ begin
   new.creato_il := now();
   new.aggiornato_il := now();
   new.annullato_il := null;
-  new.motivo_annullamento := null;
+  -- Il salone può inserire un appuntamento già annullato (per lo storico): motivo "salone".
+  new.motivo_annullamento := case when new.stato = 'annullato' then 'salone'::public.motivo_annullamento end;
   if new.prezzo_centesimi is null then
     new.prezzo_centesimi := s.prezzo_centesimi;
   end if;
@@ -156,6 +173,7 @@ begin
   new.nome_cliente := null;
   new.telefono_cliente := null;
   new.stato := 'prenotato';
+  new.motivo_annullamento := null;
   new.prezzo_centesimi := s.prezzo_centesimi;
   new.periodo := tstzrange(inizio, inizio + make_interval(mins => s.durata_minuti), '[)');
 
@@ -276,8 +294,10 @@ declare
   utente uuid := (select auth.uid());
   a public.appuntamenti;
   barbiere uuid;
+  barbiere_letto uuid;
   b uuid;
   nuovo uuid;
+  vincolo text;
 begin
   if utente is null then
     raise exception 'Accesso richiesto' using errcode = '42501';
@@ -288,22 +308,26 @@ begin
   perform pg_advisory_xact_lock(hashtextextended(utente::text, 0));
 
   -- 2. I barbieri coinvolti (il vecchio e il nuovo) in ordine di id, prima di toccare righe.
-  -- Il barbiere di un appuntamento non cambia mai sotto il lock del cliente da parte del
-  -- cliente; se il salone lo cambiasse nel frattempo, la riga riletta sotto si controlla di nuovo.
   select * into a from public.appuntamenti where id = appuntamento_id and cliente_id = utente;
   if a.id is null then
     perform private.rifiuta('non_trovato', 'Appuntamento non trovato');
   end if;
+  barbiere_letto := a.barbiere_id;
   barbiere := coalesce(nuovo_barbiere, a.barbiere_id);
   for b in select distinct x from unnest(array[a.barbiere_id, barbiere]) x order by x loop
     perform pg_advisory_xact_lock(hashtextextended('barbiere:' || b::text, 0));
   end loop;
 
-  -- 3. Solo ora la riga, bloccata, e i controlli sulla sua versione attuale.
+  -- 3. Solo ora la riga, bloccata, e i controlli sulla sua versione attuale. Se nel frattempo il
+  -- salone ha cambiato barbiere all'appuntamento, i lock presi non sono più quelli giusti: meglio
+  -- fermarsi e far riprovare (l'app rilegge l'appuntamento) che spostare sul barbiere sbagliato.
   select * into a from public.appuntamenti
   where id = appuntamento_id and cliente_id = utente
   for update;
   perform private.controlla_modificabile(a, 'spostare');
+  if a.barbiere_id is distinct from barbiere_letto then
+    perform private.rifiuta('appuntamento_cambiato', 'L''appuntamento è appena cambiato: riprova');
+  end if;
   if nuovo_inizio is null then
     perform private.rifiuta('orario_non_valido', 'Manca l''orario');
   end if;
@@ -317,9 +341,20 @@ begin
   set stato = 'annullato', motivo_annullamento = 'spostato'
   where id = a.id;
 
-  insert into public.appuntamenti (barbiere_id, servizio_id, periodo, sostituisce_id)
-  values (barbiere, a.servizio_id, tstzrange(nuovo_inizio, null, '[)'), a.id)
-  returning id into nuovo;
+  -- cliente_id esplicito: per il cliente il trigger lo scrive comunque; per il proprietario che
+  -- sposta un suo appuntamento (il trigger lo tratta come salone, senza controlli di orario)
+  -- il nuovo resta suo e non diventa un appuntamento senza cliente.
+  begin
+    insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo, sostituisce_id)
+    values (utente, barbiere, a.servizio_id, tstzrange(nuovo_inizio, null, '[)'), a.id)
+    returning id into nuovo;
+  exception when exclusion_violation then
+    -- Lo stesso 23P01 con il nome del vincolo (l'app li distingue così, R-01) ma senza il
+    -- dettaglio di Postgres, che conterrebbe inizio e fine dell'appuntamento di un altro.
+    get stacked diagnostics vincolo = constraint_name;
+    raise exception 'conflicting key value violates exclusion constraint "%"', vincolo
+      using errcode = '23P01', constraint = vincolo;
+  end;
 
   return nuovo;
 end;
@@ -370,7 +405,7 @@ begin
   from public.appuntamenti a
   join public.servizi s on s.id = a.servizio_id
   join public.barbieri b on b.id = a.barbiere_id
-  cross join public.impostazioni_salone i
+  left join public.impostazioni_salone i on true
   where a.cliente_id = utente
   order by lower(a.periodo) desc, a.id;
 end;
@@ -400,8 +435,10 @@ begin
     and stato = 'prenotato'
     and lower(periodo) > now();
 
+  -- Nome e telefono scritti dal salone e i collegamenti tra spostamenti: dopo l'eliminazione gli
+  -- appuntamenti restano solo come storico anonimo del salone, non ricollegabili tra loro.
   update public.appuntamenti
-  set nome_cliente = null, telefono_cliente = null
+  set nome_cliente = null, telefono_cliente = null, sostituisce_id = null
   where cliente_id = utente;
 
   -- Il registro degli accessi di Auth non è collegato all'account e conserva l'email: si pulisce.

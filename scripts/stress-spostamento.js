@@ -197,7 +197,10 @@ where cliente_id is null and nome_cliente is null and stato = 'prenotato' and lo
     `orfani ${orfani}`,
   );
 
-  // 5. Due clienti si scambiano l'orario nello stesso istante, 5 volte.
+  // 5. Due clienti si scambiano l'orario nello stesso istante, 5 volte. Ognuno vuole l'orario
+  // ancora occupato dall'altro: tutti e due ricevono 23P01 e tengono il proprio (lo scambio non
+  // si fa in un colpo solo), senza stalli.
+  let scambiStrani = 0;
   for (let giro = 0; giro < 5; giro += 1) {
     const [x, y] = [clienti[26 + (giro % 2) * 2], clienti[27 + (giro % 2) * 2]];
     query(`update public.appuntamenti set stato = 'annullato'
@@ -214,7 +217,17 @@ where cliente_id in (${q(x)}, ${q(y)}) and stato = 'prenotato';`);
         psql(alVia(q, via) + come(y, sposta(y, ay, t1))),
       ]),
     );
+    const tenuti = Number(
+      query(`select count(*) from public.appuntamenti
+where id in (${q(ax)}, ${q(ay)}) and stato = 'prenotato'`)[0],
+    );
+    if (tenuti !== 2) scambiStrani += 1;
   }
+  verifica(
+    scambiStrani === 0,
+    "due clienti si scambiano l'orario insieme: ognuno tiene il suo",
+    `giri diversi ${scambiStrani}`,
+  );
 
   // 6. Al confine del limite contro gli abusi: limite 3, dieci prenotazioni insieme su quattro
   // servizi diversi (la regola "uno per servizio" da sola ne lascerebbe passare quattro).
@@ -257,7 +270,7 @@ values (${q(dati.barbieri[i % 3])}, ${q(dati.servizi[i % 4])}, tstzrange(${q(ist
   const stalli = errori.filter((e) => /deadlock|40P01/.test(e));
   const inattesi = errori.filter(
     (e) =>
-      !/violates exclusion constraint|non si può più (spostare|disdire)|Appuntamento non trovato|troppe modifiche|Hai già un appuntamento|Accesso richiesto|Account non trovato|is not present in table "profili"|violates foreign key/.test(
+      !/violates exclusion constraint|non si può più (spostare|disdire)|appena cambiato|Appuntamento non trovato|troppe modifiche|Hai già un appuntamento|Accesso richiesto|Account non trovato|is not present in table "profili"|violates foreign key/.test(
         e,
       ),
   );

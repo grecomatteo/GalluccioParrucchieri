@@ -96,7 +96,7 @@ Rotte in `src/app/appuntamenti/` (sopra il menu, con il pulsante indietro): elen
 
 Funzione `sposta_appuntamento(appuntamento, nuovo_inizio, nuovo_barbiere)`, `security definer`, in una sola transazione:
 
-1. blocca il profilo del cliente (`for key share`) e poi l'appuntamento (`for update`), e controlla che sia del cliente, `prenotato`, futuro ed entro il limite, e che il limite anti abuso (T2-06) lo permetta;
+1. blocca il profilo del cliente (`for key share`) e poi l'appuntamento (`for update`), e controlla che sia del cliente, `prenotato`, futuro ed entro il limite (il limite anti abuso, T2-06, lo controlla il trigger quando inserisce il nuovo: con il rollback il risultato è lo stesso);
 2. lo annulla con motivo `spostato`;
 3. inserisce il nuovo appuntamento come farebbe il cliente (stesse regole, stesso trigger), con `sostituisce_id` che punta al vecchio;
 4. se l'inserimento fallisce per qualunque motivo, la transazione torna indietro e il vecchio appuntamento resta com'era.

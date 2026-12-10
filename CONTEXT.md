@@ -59,7 +59,7 @@ Il cliente cambia orario (e se vuole barbiere) a un suo appuntamento, per lo ste
 _Avoid_: modifica, riprogrammazione
 
 **Disdetta**:
-Il cliente annulla da sé un suo appuntamento, entro il limite di ore. Un annullamento deciso dal salone non è una disdetta (motivo "salone").
+Il cliente annulla da sé un suo appuntamento, entro il limite di ore. Un annullamento deciso dal salone non è una disdetta (motivo "salone"), e nemmeno quello che avviene eliminando l'account (motivo "account_eliminato").
 _Avoid_: cancellazione
 
 **Limite contro gli abusi**:

@@ -7,7 +7,7 @@ set local timezone = 'Europe/Rome';
 \ir ../aiuti.psql
 select tests.svuota_salone();
 
-select plan(53);
+select plan(67);
 
 select tests.crea_utente('anna@example.com') as anna \gset
 select tests.crea_utente('bruno@example.com') as bruno \gset
@@ -44,6 +44,17 @@ create function pg_temp.alle(ore text, giorni int default 0) returns timestamptz
 create function pg_temp.prenota(barbiere uuid, servizio uuid, inizio timestamptz) returns uuid language sql as $$
   insert into public.appuntamenti (barbiere_id, servizio_id, periodo)
   values (barbiere, servizio, tstzrange(inizio, null, '[)')) returning id;
+$$;
+-- Il dettaglio di un errore (vuoto se non c'è).
+create function pg_temp.dettaglio_di(sql text) returns text language plpgsql as $$
+declare d text;
+begin
+  execute sql;
+  return 'nessun errore';
+exception when others then
+  get stacked diagnostics d = pg_exception_detail;
+  return coalesce(d, '');
+end;
 $$;
 create function pg_temp.hint_di(sql text) returns text language plpgsql as $$
 declare h text;
@@ -110,17 +121,28 @@ select throws_ok(format('select public.sposta_appuntamento(%L, %L)', gen_random_
 select throws_ok(format('select public.sposta_appuntamento(%L, %L)', :'primo', pg_temp.alle('16:00')),
   'P0001', 'Questo appuntamento non si può più spostare', 'un appuntamento già annullato nemmeno');
 select throws_ok(format('select public.sposta_appuntamento(%L, %L, %L)', :'quarto', pg_temp.alle('15:15'), :'marco'),
-  '23P01', null, 'verso un orario preso da un altro: 23P01 (niente_sovrapposizioni)');
+  '23P01', 'conflicting key value violates exclusion constraint "niente_sovrapposizioni"',
+  'verso un orario preso da un altro: 23P01 con il vincolo del barbiere');
+select is((select pg_temp.dettaglio_di(format('select public.sposta_appuntamento(%L, %L, %L)', :'quarto', pg_temp.alle('15:15'), :'marco'))),
+  '', 'senza il dettaglio di Postgres, che mostrerebbe l''appuntamento dell''altro cliente');
 select throws_ok(format('select public.sposta_appuntamento(%L, %L)', :'quarto', pg_temp.alle('13:30')),
   'P0001', 'Il barbiere non lavora in questo orario', 'fuori dalle fasce');
 select is(pg_temp.hint_di(format('select public.sposta_appuntamento(%L, %L, %L)', :'quarto', pg_temp.alle('16:00'), :'gino')),
   'servizio_non_disponibile', 'verso un barbiere che non fa il servizio');
 select is(pg_temp.hint_di(format('select public.sposta_appuntamento(%L, %L)', :'quarto', pg_temp.alle('16:07'))),
   'orario_non_valido', 'fuori dal passo');
--- Fra dieci minuti: dentro il preavviso (o fuori dalle fasce, a seconda dell'ora del test).
-select ok(pg_temp.hint_di(format('select public.sposta_appuntamento(%L, %L)', :'quarto', now() + interval '10 minutes'))
-          in ('troppo_presto', 'orario_non_valido', 'fuori_orario', 'chiuso'),
-  'troppo vicino: rifiutato');
+select is(pg_temp.hint_di(format('select public.sposta_appuntamento(%L, %L)', :'quarto', pg_temp.alle('16:00') + interval '30 seconds')),
+  'orario_non_valido', 'con i secondi');
+select is(pg_temp.hint_di(format('select public.sposta_appuntamento(%L, %L, %L)', :'quarto', pg_temp.alle('16:00'), gen_random_uuid())),
+  'servizio_non_disponibile', 'verso un barbiere che non esiste');
+select tests.come_amministratore();
+update public.impostazioni_salone set minuti_preavviso = 10080;
+select tests.come(:'anna');
+select is(pg_temp.hint_di(format('select public.sposta_appuntamento(%L, %L)', :'quarto', pg_temp.alle('16:00'))),
+  'troppo_presto', 'dentro il preavviso (qui di 7 giorni)');
+select tests.come_amministratore();
+update public.impostazioni_salone set minuti_preavviso = 30;
+select tests.come(:'anna');
 select is(pg_temp.hint_di(format('select public.sposta_appuntamento(%L, %L)', :'quarto', pg_temp.alle('11:15'))),
   'stesso_orario', 'stesso orario e stesso barbiere: niente da spostare');
 select is(pg_temp.hint_di(format('select public.sposta_appuntamento(%L, null)', :'quarto')),
@@ -134,7 +156,8 @@ select is((select count(*)::int from public.appuntamenti where sostituisce_id = 
 -- Con un altro appuntamento della cliente a quell'ora: 23P01 sul vincolo del cliente.
 select pg_temp.prenota(:'marco', :'barba', pg_temp.alle('16:30')) as barba_anna \gset
 select throws_ok(format('select public.sposta_appuntamento(%L, %L)', :'quarto', pg_temp.alle('16:30')),
-  '23P01', null, 'sovrapposto a un altro suo appuntamento: 23P01 (niente_sovrapposizioni_cliente)');
+  '23P01', 'conflicting key value violates exclusion constraint "niente_sovrapposizioni_cliente"',
+  'sovrapposto a un altro suo appuntamento: 23P01 con il vincolo del cliente');
 select tests.come_amministratore();
 
 -- Servizio disattivato nel frattempo: non si sposta (si disdice e basta).
@@ -144,6 +167,14 @@ select is(pg_temp.hint_di(format('select public.sposta_appuntamento(%L, %L)', :'
   'servizio_non_disponibile', 'con il servizio disattivato lo spostamento è rifiutato');
 select tests.come_amministratore();
 update public.servizi set attivo = true where id = :'barba';
+
+-- Barbiere disattivato nel frattempo, senza sceglierne un altro: rifiutato; con un altro sì.
+update public.barbieri set attivo = false where id = :'paolo';
+select tests.come(:'anna');
+select is(pg_temp.hint_di(format('select public.sposta_appuntamento(%L, %L)', :'quarto', pg_temp.alle('17:00'))),
+  'servizio_non_disponibile', 'con il barbiere disattivato e senza sceglierne un altro');
+select tests.come_amministratore();
+update public.barbieri set attivo = true where id = :'paolo';
 
 -- Oltre il limite di 3 ore (appuntamento messo dal salone fra un'ora): né spostare né disdire.
 insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo)
@@ -155,6 +186,15 @@ select is(pg_temp.hint_di(format('select public.sposta_appuntamento(%L, %L)', :'
 select is(pg_temp.hint_di(format('select public.annulla_appuntamento(%L)', :'vicino')),
   'oltre_limite', 'e non si disdice');
 select tests.come_amministratore();
+-- Senza limite di ore (vuoto) si sposta fino all'ultimo.
+update public.impostazioni_salone set ore_limite_modifica = null;
+select tests.come(:'ugo');
+select lives_ok(format('select public.sposta_appuntamento(%L, %L)', :'vicino', pg_temp.alle('10:00')),
+  'senza limite di ore lo stesso appuntamento si sposta');
+select is((select modificabile_fino from public.miei_appuntamenti() where stato = 'prenotato'), pg_temp.alle('10:00'),
+  'e modificabile_fino è l''inizio');
+select tests.come_amministratore();
+update public.impostazioni_salone set ore_limite_modifica = 3;
 
 -- ---------------------------------------------------------------------------------------------
 -- Colonne scritte solo dalle funzioni (R-19).
@@ -193,6 +233,33 @@ update public.appuntamenti set stato = 'prenotato' where id = :'di_bruno';
 select tests.come_amministratore();
 select is((select motivo_annullamento from public.appuntamenti where id = :'di_bruno'), null,
   'un appuntamento che torna attivo perde il motivo');
+select tests.come(:'luigi');
+select throws_ok(format('update public.appuntamenti set stato = %L where id = %L', 'prenotato', :'primo'),
+  'P0001', 'Questo appuntamento è stato spostato: modifica quello nuovo',
+  'uno spostato non torna attivo: il suo sostituto esiste già');
+select throws_ok(format('update public.appuntamenti set stato = %L where id = %L', 'svolto', :'primo'),
+  'P0001', 'Questo appuntamento è stato spostato: modifica quello nuovo', 'né svolto');
+insert into public.appuntamenti (nome_cliente, barbiere_id, servizio_id, periodo, stato)
+values ('Storico', :'gino', :'barba', tstzrange(pg_temp.alle('9:00', 3), null), 'annullato')
+returning id as storico \gset
+select tests.come_amministratore();
+select is((select motivo_annullamento::text from public.appuntamenti where id = :'storico'), 'salone',
+  'il salone inserisce un appuntamento già annullato: motivo salone');
+select throws_ok(format('update public.appuntamenti set motivo_annullamento = null where id = %L', :'storico'),
+  '23514', null, 'un annullato ha sempre un motivo');
+
+-- Il proprietario che sposta un suo appuntamento: il nuovo resta suo (non senza cliente).
+insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo)
+values (:'luigi', :'gino', :'barba', tstzrange(pg_temp.alle('10:00', 3), null)) returning id as di_luigi \gset
+select tests.come(:'luigi');
+select public.sposta_appuntamento(:'di_luigi', pg_temp.alle('10:15', 3)) as di_luigi_nuovo \gset
+select tests.come_amministratore();
+select is((select cliente_id from public.appuntamenti where id = :'di_luigi_nuovo'), :'luigi'::uuid,
+  'il proprietario sposta un suo appuntamento: il nuovo resta suo');
+select tests.come(:'luigi');
+select is((select count(*)::int from public.miei_appuntamenti()), 2,
+  'e il proprietario in miei_appuntamenti vede solo i suoi, non quelli del salone');
+select tests.come_amministratore();
 
 -- ---------------------------------------------------------------------------------------------
 -- Limite contro gli abusi (T2-06): 3 modifiche in 24 ore.
@@ -216,6 +283,21 @@ select is(private.modifiche_recenti(:'eva'), 4, 'contate: due prenotazioni e due
 -- Uno spostamento conta una volta sola (il nuovo appuntamento), non due.
 select is(private.modifiche_recenti(:'anna'), 6,
   'anna: due prenotazioni, tre spostamenti e una disdetta');
+-- Confini delle 24 ore, con il limite a 1: una prenotazione di 24 ore fa esatte non conta più,
+-- una di 24 ore meno un secondo sì.
+update public.impostazioni_salone set max_modifiche_giornaliere = 1;
+update public.appuntamenti set creato_il = now() - interval '24 hours' where cliente_id = :'eva';
+update public.appuntamenti set annullato_il = now() - interval '24 hours' where cliente_id = :'eva' and stato = 'annullato';
+select tests.come(:'eva');
+select lives_ok(format('select pg_temp.prenota(%L, %L, %L)', :'marco', :'colore', pg_temp.alle('15:00', 1)),
+  'limite 1: quello che è successo 24 ore fa esatte non conta più');
+select tests.come_amministratore();
+update public.appuntamenti set creato_il = now() - interval '24 hours' + interval '1 second'
+where cliente_id = :'eva' and servizio_id = :'colore';
+select tests.come(:'eva');
+select is(pg_temp.hint_di(format('select pg_temp.prenota(%L, %L, %L)', :'marco', :'taglio', pg_temp.alle('17:00', 1))),
+  'troppe_modifiche', 'limite 1: una prenotazione di 24 ore meno un secondo fa conta ancora');
+select tests.come_amministratore();
 update public.impostazioni_salone set max_modifiche_giornaliere = 10;
 
 -- ---------------------------------------------------------------------------------------------
@@ -235,8 +317,9 @@ select is((select modificabile_fino from public.miei_appuntamenti() where id = :
   'un annullato non è modificabile');
 select is((select motivo_annullamento::text || ' ' || sostituisce_id::text from public.miei_appuntamenti() where id = :'secondo'),
   'spostato ' || :'primo', 'con il motivo e l''appuntamento sostituito, per lo storico');
-select is((select string_agg(id::text, ',' order by inizio desc, id) from public.miei_appuntamenti()),
-  (select string_agg(id::text, ',') from public.miei_appuntamenti()), 'dal più recente al più vecchio');
+select results_eq('select id from public.miei_appuntamenti()',
+  format('select id from public.appuntamenti where cliente_id = %L order by lower(periodo) desc, id', :'anna'),
+  'dal più recente al più vecchio');
 select tests.come_amministratore();
 update public.barbieri set attivo = true where id = :'paolo';
 
