@@ -12,7 +12,7 @@ Un progetto Expo con le fondamenta del backend (Supabase in Docker in locale, co
 App iOS / Android / sito web  (un solo progetto Expo, TypeScript)
         │  HTTPS
         ▼
-API Supabase dietro reverse proxy  (VPS in UE)
+Cloudflare (HTTPS, cache, limiti) ─ tunnel ─▶ API Supabase  (VPS in UE, nessuna porta aperta)
         │
         ▼
 Postgres + Auth + Storage + funzioni server  (rete privata, mai esposti)
@@ -25,20 +25,21 @@ Postgres + Auth + Storage + funzioni server  (rete privata, mai esposti)
 
 ## Struttura delle cartelle
 
-| Cartella / file   | Contenuto                                                                                                  |
-| ----------------- | ---------------------------------------------------------------------------------------------------------- |
-| `src/app/`        | schermate e layout (ogni file è una rotta; niente altro qui)                                               |
-| `src/lib/`        | codice non visivo: client Supabase, tipi del database, logica di accesso ([accesso](accesso.md))           |
-| `src/components/` | componenti riusabili; per ora solo `segnaposto.tsx`, sostituito dal design system nella tappa 1            |
-| `src/__tests__/`  | test dell'app                                                                                              |
-| `assets/`         | immagini incluse nell'app (icone, splash)                                                                  |
-| `design/`         | prototipi e branding                                                                                       |
-| `supabase/`       | backend: configurazione locale, migrazioni SQL, test dei permessi ([backend](backend.md))                  |
-| `scripts/`        | controlli usati da hook e CI (test in `scripts/__tests__/`) e `supabase.js`, che lancia la CLI di Supabase |
-| `.claude/hooks/`  | guardrail per gli agenti                                                                                   |
-| `.claude/skills/` | skill di terzi con versione bloccata ([`../skill.md`](../skill.md))                                        |
-| `.github/`        | workflow di CI e ruleset di `main`                                                                         |
-| `docs/`           | guida, ADR, specifiche, piani, decisioni aperte                                                            |
-| `app.json`        | configurazione Expo (nome, icone, plugin)                                                                  |
+| Cartella / file   | Contenuto                                                                                                                           |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `src/app/`        | schermate e layout (ogni file è una rotta; niente altro qui)                                                                        |
+| `src/lib/`        | codice non visivo: client Supabase, tipi del database, logica di accesso ([accesso](accesso.md))                                    |
+| `src/components/` | componenti riusabili; per ora solo `segnaposto.tsx`, sostituito dal design system nella tappa 1                                     |
+| `src/__tests__/`  | test dell'app                                                                                                                       |
+| `assets/`         | immagini incluse nell'app (icone, splash)                                                                                           |
+| `design/`         | prototipi e branding                                                                                                                |
+| `supabase/`       | backend: configurazione locale, migrazioni SQL, test dei permessi ([backend](backend.md))                                           |
+| `infra/`          | backend di produzione: compose, regole del tunnel, script di migrazioni, backup e ripristino ([messa in produzione](produzione.md)) |
+| `scripts/`        | controlli usati da hook e CI (test in `scripts/__tests__/`) e `supabase.js`, che lancia la CLI di Supabase                          |
+| `.claude/hooks/`  | guardrail per gli agenti                                                                                                            |
+| `.claude/skills/` | skill di terzi con versione bloccata ([`../skill.md`](../skill.md))                                                                 |
+| `.github/`        | workflow di CI e ruleset di `main`                                                                                                  |
+| `docs/`           | guida, ADR, specifiche, piani, decisioni aperte                                                                                     |
+| `app.json`        | configurazione Expo (nome, icone, plugin)                                                                                           |
 
 Le cartelle per componenti, design system e accesso ai dati nascono con la tappa che le usa, e vengono aggiunte qui.

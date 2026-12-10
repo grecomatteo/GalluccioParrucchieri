@@ -86,6 +86,22 @@
       "groupName": "SDK Expo (patch)",
       "groupSlug": "expo-sdk-patch",
       "automerge": false
+    },
+    {
+      "description": "Backend di produzione (infra/compose.yml): le immagini di Supabase si aggiornano insieme, dopo revisione e confronto con la release ufficiale (docs/guida/produzione.md)",
+      "matchManagers": ["docker-compose"],
+      "matchFileNames": ["infra/compose.yml"],
+      "matchPackageNames": ["supabase/**", "postgrest/**", "envoyproxy/**", "ghcr.io/imgproxy/**"],
+      "groupName": "stack Supabase",
+      "groupSlug": "stack-supabase",
+      "automerge": false
+    },
+    {
+      "description": "cloudflared del backend di produzione: PR separata, merge dopo revisione",
+      "matchManagers": ["docker-compose"],
+      "matchFileNames": ["infra/compose.yml"],
+      "matchPackageNames": ["cloudflare/cloudflared"],
+      "automerge": false
     }
   ]
 }

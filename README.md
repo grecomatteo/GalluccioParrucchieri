@@ -9,7 +9,7 @@ Per capire come funziona tutto senza leggere il codice: [guida al progetto](docs
 ## Stack
 
 - **App e sito:** [Expo](https://expo.dev) SDK 58 con Expo Router e TypeScript, un solo progetto per iOS, Android e web.
-- **Backend:** Supabase self-hosted su VPS in UE (Postgres, Auth, API, Storage), tutto in Docker. In locale si avvia con `npm run db:avvia` ([backend](docs/guida/backend.md)).
+- **Backend:** Supabase self-hosted su VPS in UE (Postgres, Auth, API, Storage), tutto in Docker. In locale si avvia con `npm run db:avvia` ([backend](docs/guida/backend.md)); in produzione con il compose di `infra/`, dietro Cloudflare Tunnel ([messa in produzione](docs/guida/produzione.md)).
 - **Build e store:** EAS di Expo.
 
 Il perché della scelta è in [`docs/adr/0001-stack-expo-supabase-self-hosted.md`](docs/adr/0001-stack-expo-supabase-self-hosted.md).

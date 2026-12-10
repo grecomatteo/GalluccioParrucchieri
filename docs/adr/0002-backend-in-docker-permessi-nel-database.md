@@ -5,7 +5,7 @@ data: 2026-12-10
 
 # Backend tutto in Docker, schema in migrazioni, permessi nel database
 
-La VPS di Matteo ospita già altri servizi in Docker, e il backend deve convivere con loro senza installare niente direttamente sul sistema. Abbiamo scelto di far girare **Supabase interamente in Docker** in ogni ambiente: in locale con la **CLI di Supabase** (che avvia gli stessi container del self-hosting), in produzione con il compose ufficiale self-hosted, adattato alle convenzioni della VPS (rete, reverse proxy, segreti, backup) che raccogliamo prima dell'installazione.
+La VPS di Matteo ospita già altri servizi in Docker, e il backend deve convivere con loro senza installare niente direttamente sul sistema. Abbiamo scelto di far girare **Supabase interamente in Docker** in ogni ambiente: in locale con la **CLI di Supabase** (che avvia gli stessi container del self-hosting), in produzione con il compose ufficiale self-hosted, adattato alle convenzioni della VPS (rete, ingresso, segreti, backup) che raccogliamo prima dell'installazione; l'adattamento è in [ADR 0003](0003-ingresso-con-tunnel-e-supabase-ridotto.md).
 
 Lo schema vive in **migrazioni SQL numerate** nella repo e i permessi sono **policy RLS nel database**, provate da **test pgTAP** in CI. I ruoli dello staff (proprietario, barbiere) stanno in una tabella (`ruoli_utente`) letta da funzioni `security definer` in uno schema non esposto (`private`); chi non ha ruoli è un cliente.
 
