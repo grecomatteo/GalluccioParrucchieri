@@ -5,14 +5,14 @@
 begin;
 \ir ../aiuti.psql
 
-select plan(36);
+select plan(40);
 
 select tables_are('public', array[
-  'appuntamenti', 'barbieri', 'barbieri_servizi', 'chiusure', 'impostazioni_salone',
+  'appuntamenti', 'barbieri', 'barbieri_servizi', 'chiusure', 'dispositivi_notifiche', 'impostazioni_salone',
   'orari_settimanali', 'profili', 'ruoli_utente', 'servizi'
 ], 'le tabelle esposte dall''API sono solo queste');
 select functions_are('public', array['annulla_appuntamento', 'elimina_account', 'esporta_miei_dati',
-  'miei_appuntamenti', 'orari_liberi', 'primi_posti_liberi', 'sposta_appuntamento'],
+  'miei_appuntamenti', 'orari_liberi', 'primi_posti_liberi', 'registra_dispositivo', 'sposta_appuntamento'],
   'le funzioni esposte dall''API sono solo queste');
 
 -- Visitatore: legge solo i dati pubblici del salone.
@@ -24,6 +24,8 @@ select table_privs_are('public', 'barbieri', 'anon', array['SELECT']);
 select table_privs_are('public', 'chiusure', 'anon', array[]::text[]);
 select table_privs_are('public', 'appuntamenti', 'anon', array[]::text[]);
 select table_privs_are('public', 'profili', 'anon', array[]::text[]);
+select table_privs_are('public', 'dispositivi_notifiche', 'anon', array[]::text[]);
+select function_privs_are('public', 'registra_dispositivo', array['text', 'piattaforma_dispositivo'], 'anon', array[]::text[]);
 select table_privs_are('public', 'ruoli_utente', 'anon', array[]::text[]);
 select function_privs_are('public', 'annulla_appuntamento', array['uuid'], 'anon', array[]::text[]);
 select function_privs_are('public', 'elimina_account', array[]::text[], 'anon', array[]::text[]);
@@ -43,6 +45,9 @@ select table_privs_are('public', 'chiusure', 'authenticated', array['SELECT', 'I
 select table_privs_are('public', 'barbieri', 'authenticated', array['SELECT', 'DELETE']);
 select table_privs_are('public', 'appuntamenti', 'authenticated', array['SELECT', 'DELETE']);
 select table_privs_are('public', 'profili', 'authenticated', array['SELECT']);
+-- Dispositivi: si leggono e si tolgono i propri, si registrano solo con registra_dispositivo.
+select table_privs_are('public', 'dispositivi_notifiche', 'authenticated', array['SELECT', 'DELETE']);
+select function_privs_are('public', 'registra_dispositivo', array['text', 'piattaforma_dispositivo'], 'authenticated', array['EXECUTE']);
 select table_privs_are('public', 'ruoli_utente', 'authenticated', array['SELECT']);
 select function_privs_are('public', 'esporta_miei_dati', array[]::text[], 'authenticated', array['EXECUTE']);
 select function_privs_are('public', 'orari_liberi', array['uuid', 'uuid', 'date', 'integer', 'uuid'], 'authenticated', array['EXECUTE']);
@@ -80,8 +85,8 @@ select results_eq($$
   from information_schema.column_privileges
   where table_schema = 'public' and table_name = 'impostazioni_salone'
     and grantee = 'authenticated' and privilege_type = 'UPDATE'$$,
-  $$values ('citta, fuso_orario, giorni_prenotabili, indirizzo, instagram, latitudine, longitudine, max_modifiche_giornaliere, minuti_preavviso, ore_limite_modifica, passo_minuti, telefono, whatsapp' collate "C")$$,
-  'impostazioni_salone: colonne aggiornabili (regole, preavviso, limite e contatti)');
+  $$values ('citta, fuso_orario, giorni_prenotabili, indirizzo, instagram, latitudine, longitudine, max_modifiche_giornaliere, minuti_preavviso, minuti_promemoria_prima, ora_promemoria_giorno_prima, ore_limite_modifica, passo_minuti, telefono, whatsapp' collate "C")$$,
+  'impostazioni_salone: colonne aggiornabili (regole, preavviso, limite, promemoria e contatti)');
 select results_eq($$
   select count(*)::int from information_schema.column_privileges
   where table_schema = 'public' and table_name = 'impostazioni_salone'

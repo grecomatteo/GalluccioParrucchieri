@@ -7,7 +7,8 @@
 // Uso: npm run db:stress (serve lo stack locale avviato con lo Storage: npm run db:avvia).
 // Gli scenari dei contatti e delle foto del salone sono in scripts/stress-salone.js, quelli
 // dell'elenco degli account eliminati in scripts/stress-eliminati.js, quelli degli orari liberi
-// in scripts/stress-prenotazione.js, quelli dello spostamento in scripts/stress-spostamento.js.
+// in scripts/stress-prenotazione.js, quelli dello spostamento in scripts/stress-spostamento.js, quelli dei telefoni per le notifiche
+// in scripts/stress-dispositivi.js.
 // Lavora solo su dati suoi (barbieri "Stress …", utenti @stress.test) e li cancella alla fine.
 // Opzioni: STRESS_GIRI (operazioni per sessione, default 300), STRESS_SESSIONI (default 8),
 // DB_CONTAINER (default supabase_db_<project_id>).
@@ -22,6 +23,7 @@ const { contattiConcorrenti, fotoInParallelo } = require('./stress-salone');
 const { eliminazioniInParallelo } = require('./stress-eliminati');
 const { equivalenza, orariSottoCarico, prestazioniOrari } = require('./stress-prenotazione');
 const { spostamentiInParallelo } = require('./stress-spostamento');
+const { dispositiviInParallelo } = require('./stress-dispositivi');
 
 const GIRI = Number(process.env.STRESS_GIRI ?? 300);
 const SESSIONI = Number(process.env.STRESS_SESSIONI ?? 8);
@@ -497,7 +499,7 @@ async function main() {
   console.log(
     `Prova di robustezza del database (${CONTAINER}), ${SESSIONI} sessioni × ${GIRI} operazioni\n`,
   );
-  const dati = prepara(101);
+  const dati = prepara(104);
   // Il limite contro gli abusi (T2-06) fermerebbe i clienti che prenotano centinaia di volte
   // nelle prove: si alza al massimo e si rimette com'era alla fine. Lo scenario del limite lo
   // riabbassa da sé.
@@ -517,6 +519,7 @@ async function main() {
     await equivalenza(aiuti);
     await orariSottoCarico(aiuti);
     await spostamentiInParallelo(aiuti);
+    await dispositiviInParallelo(aiuti);
     invarianti();
     prestazioni(dati);
     prestazioniOrari(aiuti);
