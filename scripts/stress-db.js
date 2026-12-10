@@ -6,7 +6,8 @@
 //
 // Uso: npm run db:stress (serve lo stack locale avviato con lo Storage: npm run db:avvia).
 // Gli scenari dei contatti e delle foto del salone sono in scripts/stress-salone.js, quelli
-// dell'elenco degli account eliminati in scripts/stress-eliminati.js.
+// dell'elenco degli account eliminati in scripts/stress-eliminati.js, quelli degli orari liberi
+// in scripts/stress-prenotazione.js.
 // Lavora solo su dati suoi (barbieri "Stress …", utenti @stress.test) e li cancella alla fine.
 // Opzioni: STRESS_GIRI (operazioni per sessione, default 300), STRESS_SESSIONI (default 8),
 // DB_CONTAINER (default supabase_db_<project_id>).
@@ -19,6 +20,7 @@ const path = require('node:path');
 const { scaricoDeiDati } = require('./stress-scarico');
 const { contattiConcorrenti, fotoInParallelo } = require('./stress-salone');
 const { eliminazioniInParallelo } = require('./stress-eliminati');
+const { equivalenza, orariSottoCarico, prestazioniOrari } = require('./stress-prenotazione');
 
 const GIRI = Number(process.env.STRESS_GIRI ?? 300);
 const SESSIONI = Number(process.env.STRESS_SESSIONI ?? 8);
@@ -199,6 +201,12 @@ async function garaStessoOrario(dati) {
     )[0],
   );
   const rifiuti = esiti.filter((e) => /niente_sovrapposizioni/.test(e.err)).length;
+  const stalli = esiti.filter((e) => /deadlock/.test(e.err)).length;
+  verifica(
+    stalli === 0,
+    '40 clienti sullo stesso orario: nessuno stallo (40P01)',
+    `stalli ${stalli}`,
+  );
   verifica(
     presi === 1,
     '40 clienti sullo stesso orario nello stesso istante: uno solo lo prende',
@@ -368,7 +376,7 @@ async function fuzzConcorrente(dati) {
     console.log(`       ${n}\t${motivo}`);
   const inattesi = Object.keys(errori).filter(
     (m) =>
-      !/violates exclusion constraint|L'orario è già passato|Non si può ancora prenotare|Il barbiere non lavora|Orario non previsto|chiuso in questo orario|non fa questo servizio|Servizio inesistente|Hai già un appuntamento|non si può più disdire|Manca troppo poco/.test(
+      !/violates exclusion constraint|L'orario è già passato|Non si può ancora prenotare|Il barbiere non lavora|Orario non previsto|chiuso in questo orario|non fa questo servizio|Servizio inesistente|troppo vicino|Hai già un appuntamento|non si può più disdire|Manca troppo poco/.test(
         m,
       ),
   );
@@ -419,6 +427,13 @@ select count(*) from public.appuntamenti a
 join public.barbieri b on b.id = a.barbiere_id join public.servizi s on s.id = a.servizio_id
 where a.creato_da = a.cliente_id and (not b.attivo or not s.attivo
   or not exists (select 1 from public.barbieri_servizi bs where bs.barbiere_id = b.id and bs.servizio_id = s.id))`,
+    'prenotazioni dei clienti: mai dentro il preavviso': `
+select count(*) from public.appuntamenti a, public.impostazioni_salone imp
+where a.creato_da = a.cliente_id and lower(a.periodo) < a.creato_il + make_interval(mins => imp.minuti_preavviso)`,
+    "prenotazioni dei clienti: mai su un'ora locale saltata o ripetuta dal cambio dell'ora": `
+select count(*) from public.appuntamenti a, public.impostazioni_salone imp
+where a.creato_da = a.cliente_id
+  and not private.ora_locale_valida(lower(a.periodo) at time zone imp.fuso_orario, imp.fuso_orario)`,
     'data di disdetta presente solo e sempre sugli annullati': `
 select count(*) from public.appuntamenti where (stato = 'annullato') <> (annullato_il is not null)`,
     "nessun account nell'elenco degli eliminati esiste ancora": `
@@ -486,8 +501,11 @@ async function main() {
     await fotoInParallelo(aiuti);
     await scaricoDeiDati(aiuti);
     await eliminazioniInParallelo(aiuti);
+    await equivalenza(aiuti);
+    await orariSottoCarico(aiuti);
     invarianti();
     prestazioni(dati);
+    prestazioniOrari(aiuti);
   } finally {
     pulisci(dati);
   }
