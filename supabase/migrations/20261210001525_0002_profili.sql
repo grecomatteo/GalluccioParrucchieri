@@ -88,6 +88,12 @@ as $$
 begin
   new.aggiornato_il := now();
   if new.consenso_promozioni is distinct from old.consenso_promozioni then
+    -- Il consenso lo dà o lo toglie solo il cliente: neanche il proprietario può cambiarlo,
+    -- altrimenti la data registrata non proverebbe più niente.
+    if old.id is distinct from (select auth.uid()) then
+      raise exception 'Il consenso alle promozioni lo cambia solo il cliente'
+        using errcode = 'insufficient_privilege';
+    end if;
     new.consenso_promozioni_il := now();
   end if;
   if new.data_nascita is not null and new.data_nascita > current_date then

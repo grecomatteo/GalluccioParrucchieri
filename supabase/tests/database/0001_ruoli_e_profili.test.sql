@@ -2,7 +2,7 @@
 begin;
 \ir ../aiuti.psql
 
-select plan(20);
+select plan(24);
 
 -- Preparazione: due clienti e un proprietario.
 select tests.crea_utente('anna@example.com',
@@ -28,6 +28,11 @@ select results_eq(
   format('select nome, cognome from public.profili where id = %L', :'giulia'),
   $$values ('Giulia', 'Verdi')$$,
   'con Google o Apple nome e cognome arrivano dal provider'
+);
+select tests.crea_utente('lungo@example.com', jsonb_build_object('nome', repeat('a', 100))) as lungo \gset
+select is(
+  (select char_length(nome) from public.profili where id = :'lungo'), 80,
+  'un nome troppo lungo viene tagliato a 80 caratteri, senza bloccare la registrazione'
 );
 select tests.crea_utente('strano@example.com', '{"data_nascita": "2999-99-99", "consenso_promozioni": "si"}') as strano \gset
 select results_eq(
@@ -83,12 +88,19 @@ reset role;
 
 -- Proprietario
 select tests.come(:'luigi');
-select is((select count(*)::int from public.profili), 5, 'il proprietario vede tutti i profili');
+select is((select count(*)::int from public.profili), 6, 'il proprietario vede tutti i profili');
 select is((select count(*)::int from public.ruoli_utente), 1, 'il proprietario vede i ruoli');
 select lives_ok(
   format('update public.profili set cognome = ''Bianchi'' where id = %L', :'bruno'),
   'il proprietario corregge il profilo di un cliente');
+select throws_ok(
+  format('update public.profili set consenso_promozioni = true where id = %L', :'bruno'), '42501', null,
+  'il proprietario non cambia il consenso alle promozioni di un cliente');
 reset role;
+select is((select cognome from public.profili where id = :'bruno'), 'Bianchi',
+  'la correzione del proprietario è salvata');
+select is((select consenso_promozioni from public.profili where id = :'bruno'), false,
+  'il consenso del cliente resta com''era');
 
 select * from finish();
 rollback;

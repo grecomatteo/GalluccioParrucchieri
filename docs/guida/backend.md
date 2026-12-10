@@ -53,13 +53,13 @@ Un profilo per account, creato da solo alla registrazione da un trigger su `auth
 | `telefono`            | facoltativo                                                                                 |
 | `consenso_promozioni` | consenso ad auguri e sconti, mai obbligatorio; `consenso_promozioni_il` ne registra la data |
 
-Con la registrazione via email l'app passa nome, cognome, data di nascita e consenso nei metadati dell'account; il trigger li copia nel profilo. Valori non validi (data impossibile, testo troppo lungo) non bloccano la registrazione: il campo resta vuoto.
+Con la registrazione via email l'app passa nome, cognome, data di nascita e consenso nei metadati dell'account; il trigger li copia nel profilo. Valori non validi non bloccano la registrazione: una data impossibile o nel futuro lascia il campo vuoto, un nome o cognome oltre 80 caratteri viene tagliato.
 
-| Chi          | Legge              | Modifica                                                       |
-| ------------ | ------------------ | -------------------------------------------------------------- |
-| Visitatore   | niente             | niente                                                         |
-| Cliente      | il proprio profilo | il proprio: nome, cognome, data di nascita, telefono, consenso |
-| Proprietario | tutti              | tutti (stessi campi)                                           |
+| Chi          | Legge              | Modifica                                                                           |
+| ------------ | ------------------ | ---------------------------------------------------------------------------------- |
+| Visitatore   | niente             | niente                                                                             |
+| Cliente      | il proprio profilo | il proprio: nome, cognome, data di nascita, telefono, consenso                     |
+| Proprietario | tutti              | tutti, stessi campi tranne il consenso alle promozioni, che cambia solo il cliente |
 
 Nessuno crea o cancella profili dall'API: nascono con l'account e spariscono con lui.
 
