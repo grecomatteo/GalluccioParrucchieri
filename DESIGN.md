@@ -319,6 +319,8 @@ Copre il caricamento e finisce con il logo già al suo posto in Home. Fondo `sfo
 
 - I contrasti della tabella dei colori sono misurati: testo normale almeno 4,5:1, testo grande ed elementi grafici almeno 3:1.
 - Ogni controllo ha un nome leggibile dallo screen reader; le icone decorative sono nascoste.
+- Ogni controllo dice anche il suo stato (spuntato, acceso, selezionato, in attesa, disattivato) su iPhone, Android e sito; l'errore di un campo resta collegato al campo.
+- Sul sito i titoli di schermata sono intestazioni di primo livello e quelli di sezione di secondo; i menu sono navigazioni fatte di collegamenti, con la pagina aperta segnata.
 - Il testo segue la dimensione scelta nel sistema senza tetto: i layout reggono fino al 130% senza tagliare testo e al 200% restano leggibili e usabili (WCAG 1.4.4). Solo i titoli grandi hanno un tetto. Pulsanti, campi e righe hanno un'altezza minima, mai fissa.
 - Sul sito il fuoco da tastiera è sempre visibile (vedi [Mouse e tastiera](#mouse-e-tastiera)) e ogni schermata si usa tutta con la sola tastiera.
 
@@ -346,5 +348,5 @@ Terza versione delle anteprime, approvata da Matteo il 10/12/2026. Nomi, prezzi,
 - Conferma di Matteo sui tempi del logo all'apertura e sul movimento della carta (decisione F1-17).
 - Componenti reali: tappa 1. Ci sono il tema (`src/theme/`) e i primi componenti (testo, titolo, icona, logo, pulsante, skeleton, avviso, riga di elenco, card evidenziata, tessera, avatar, barra del menu, barra in alto, pannello dal basso, casella, interruttore, campo, campo del codice, pulsante di accesso, in `src/components/`, visibili nel catalogo in sviluppo); gli altri arrivano nelle prossime PR.
 - Le foto vere di barbieri, tagli e prodotti sostituiscono i segnaposto (decisione F1-10).
-- Sito su schermo largo: barra in alto e token nuovi sono nel codice (SW-01); riepilogo laterale e disposizioni delle schermate arrivano con le PR delle schermate (SW-01 – SW-04). Ancora da fare per il sito: anello del fuoco da tastiera su `:focus-visible` e cambio in 150 ms col mouse, collegamento "Vai al contenuto", marchio e voci della barra come collegamenti veri (`href`, apribili in un'altra scheda e seguiti da Google).
+- Sito su schermo largo: barra in alto e token nuovi sono nel codice (SW-01); riepilogo laterale e disposizioni delle schermate arrivano con le PR delle schermate (SW-01 – SW-04). Ancora da fare per il sito: anello del fuoco da tastiera su `:focus-visible` e cambio in 150 ms col mouse, collegamento "Vai al contenuto", marchio e voci della barra come collegamenti veri (`href`, apribili in un'altra scheda e seguiti da Google; per lo screen reader sono già collegamenti con `aria-current` sulla pagina aperta).
 - Prima immagine del sito su computer: la pagina statica è generata senza finestra, quindi `useLarghezza()` risponde `compatta` fino al montaggio e la pagina passa dal disegno del telefono a quello largo appena parte il JavaScript (un salto visibile, che conta per Google). La correzione è scegliere la fascia con una media query CSS già nell'HTML statico; si fa con la pagina pubblica (SW-02).

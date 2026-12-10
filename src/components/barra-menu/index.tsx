@@ -1,8 +1,11 @@
 // Barra del menu: pillola galleggiante in basso con quattro voci, icona e nome.
 // La voce attiva ha l'icona piena e il nome chiaro. Non sa nulla della navigazione: riceve le voci
 // e dice quale è stata toccata, così la usano sia il menu del cliente sia quello del gestionale.
-import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
+// Per lo screen reader: su iPhone e Android è una barra di schede (come quella di sistema); sul
+// sito è una navigazione fatta di collegamenti, con la pagina aperta segnata da aria-current.
+import { Platform, Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { ariaSito } from '@/components/accessibilita';
 import { Icona, type NomeIcona } from '@/components/icona';
 import { Testo } from '@/components/testo';
 import { tema } from '@/theme';
@@ -26,10 +29,12 @@ export function BarraMenu<Chiave extends string>({
   onSeleziona,
   style,
 }: PropsBarraMenu<Chiave>) {
+  const sulSito = Platform.OS === 'web';
   return (
     <View
       testID="barra-menu"
-      accessibilityRole="tablist"
+      accessibilityRole={sulSito ? undefined : 'tablist'}
+      role={sulSito ? 'navigation' : undefined}
       style={[
         {
           flexDirection: 'row',
@@ -51,13 +56,19 @@ export function BarraMenu<Chiave extends string>({
             key={voce.chiave}
             testID={`menu-${voce.chiave}`}
             onPress={() => onSeleziona(voce.chiave)}
-            accessibilityRole="tab"
+            accessibilityRole={sulSito ? 'link' : 'tab'}
             accessibilityLabel={voce.nome}
-            accessibilityHint={`${indice + 1} di ${voci.length}`}
-            accessibilityState={{ selected: eAttiva }}
+            // VoiceOver e il sito dicono già la posizione; TalkBack no.
+            accessibilityHint={
+              Platform.OS === 'android' ? `${indice + 1} di ${voci.length}` : undefined
+            }
+            aria-selected={sulSito ? undefined : eAttiva}
+            {...ariaSito({ 'aria-current': eAttiva ? 'page' : undefined })}
             style={({ pressed }) => ({
               flex: 1,
               minHeight: tema.misura.areaToccabileMinima,
+              // Sul sito l'anello del fuoco segue questo raggio, dentro la pillola.
+              borderRadius: tema.raggio.riga,
               alignItems: 'center',
               justifyContent: 'center',
               gap: tema.spazio.xxs,

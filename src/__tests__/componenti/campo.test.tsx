@@ -62,7 +62,7 @@ describe('Campo', () => {
     await render(<Campo etichetta="Email" disattivato value="a@b.it" />);
     const campo = screen.getByLabelText('Email');
     expect(campo.props.editable).toBe(false);
-    expect(campo.props.accessibilityState).toMatchObject({ disabled: true });
+    expect(campo).toBeDisabled();
   });
 
   it('"Invio" porta al campo dopo', async () => {
