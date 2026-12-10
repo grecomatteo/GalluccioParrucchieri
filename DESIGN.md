@@ -28,7 +28,7 @@ Tre cose rendono riconoscibile l'app e non vanno diluite:
 - Si usa sempre il **logo completo**: forbici, scritta "Galluccio Parrucchieri" e "L.G. Hair Style". Mai solo le forbici, mai ritagliato.
 - Nell'app e sul sito si usa la versione **oro pieno** (`galluccio-oro-piatto.svg`) ricolorata nell'oro dell'interfaccia (`#EBB526`): alle misure di un telefono resta nitida, mentre la texture si impasta. La versione con texture (`galluccio-oro-texture.png`) è per superfici grandi, come la stampa o un'immagine di copertina.
 - Sopra l'oro e sopra i fondi chiari si usa `galluccio-nero.svg`. In contesti a un colore (stampa, icone di sistema) `galluccio-bianco.svg` o `galluccio-nero.svg`.
-- Attorno al logo resta libero almeno un quarto della sua altezza. Non si deforma e non gli si mette un'ombra. L'unico cambio di colore ammesso è quello tra oro, nero e bianco.
+- Attorno al logo resta libero almeno un quarto della sua altezza. Non si deforma e non gli si mette un'ombra. L'unico cambio di colore ammesso è quello tra oro, nero e bianco. Nell'app il bianco del logo è il bianco caldo di `testo` (`#F4F1EA`), come il resto delle scritte.
 
 Il logo ha la misura che avrebbe su un telefono vero, non quella che riempie lo spazio. Misure in punti su uno schermo largo 390 (token `logo`):
 
@@ -66,8 +66,8 @@ Tema unico scuro. Valori e uso in `design/tokens.json`, gruppo `colore`.
 | `bordo`            | `#2B2B2B` | 1,4:1 (decorativo)  | Filo di card e separatori                        |
 | `bordo-forte`      | `#6B6964` | 3,5:1               | Contorno di campi, radio, caselle                |
 | `testo`            | `#F4F1EA` | 17,1:1              | Testo principale; fondo del selezionato          |
-| `testo-secondario` | `#A8A6A0` | 7,9:1               | Descrizioni, etichette                           |
-| `testo-tenue`      | `#85837D` | 5,1:1               | Segnaposto, menu non attivo, ore del calendario  |
+| `testo-secondario` | `#A8A6A0` | 7,9:1               | Descrizioni, etichette, menu non attivo          |
+| `testo-tenue`      | `#85837D` | 5,1:1               | Segnaposto, ore del calendario                   |
 | `oro`              | `#EBB526` | 10,3:1              | Azione principale e stato "adesso"               |
 | `pericolo`         | `#FF7A6B` | 7,6:1               | Disdire, eliminare, non venuto                   |
 | `fondo-marchi`     | `#FFFFFF` | 19,3:1              | Solo dietro i marchi di Apple e Google           |
@@ -137,7 +137,7 @@ Il cambio arriva agli utenti con un normale aggiornamento dell'app.
 
 ## Componenti
 
-Ogni componente esiste una volta sola e legge i token. Stati da prevedere per tutti i controlli: normale, premuto, selezionato, disabilitato, in caricamento, errore.
+Ogni componente esiste una volta sola e legge i token. Stati da prevedere per tutti i controlli: normale, premuto, selezionato, disabilitato, in caricamento, errore. Premuto e disabilitato attenuano il controllo con le opacità dei token (`opacita`): disabilitato 0,4; premuto 0,6 per righe e voci del menu; 0,85 per i pulsanti con fondo pieno, che schiariti di più perderebbero contrasto.
 
 | Componente             | Aspetto                                                                                                                                                                                                | Note                                                                                                                                                      |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -200,7 +200,7 @@ Il sito è la stessa app esportata da Expo per il browser (ADR 0001): stesse rot
 ### Griglia
 
 - Contenuto largo al massimo **1200** (token `larghezza.contenuto`), centrato, con margini laterali di **32**. Oltre i 1264 di finestra cresce solo il fondo ai lati.
-- Dentro, una griglia di 12 colonne con spazio 32 tra le colonne. Le sezioni sono separate da 72 (cliente) o 96 (pagina pubblica).
+- Dentro, una griglia di 12 colonne con spazio 32 tra le colonne. Le sezioni sono separate da 72 (cliente) o 96 (pagina pubblica). Token `spazio.tra-sezioni-larga` e `spazio.tra-sezioni-pubblica`, usati da `ColonnaCliente` con `sezioni`; sotto i 900 punti resta `tra-gruppi` (24).
 - Dove si legge o si compila (profilo, impostazioni, informativa, accesso con email, notifiche) la colonna resta stretta: al massimo **640** (`larghezza.lettura`), centrata. Una riga di elenco larga 1200 si legge male.
 - Fascia media: niente barra in alto, il menu resta in basso largo 560 e centrato; il contenuto sta in una colonna di al massimo 720 con le griglie a 2 o 3 colonne.
 
@@ -345,7 +345,6 @@ Terza versione delle anteprime, approvata da Matteo il 10/12/2026. Nomi, prezzi,
 
 ## Ancora da fare
 
-- Conferma di Matteo sui tempi del logo all'apertura e sul movimento della carta (decisione F1-17).
 - Componenti reali: tappa 1. Ci sono il tema (`src/theme/`) e i primi componenti (testo, titolo, icona, logo, pulsante, skeleton, avviso, riga di elenco, card evidenziata, tessera, avatar, barra del menu, barra in alto, pannello dal basso, casella, interruttore, campo, campo del codice, pulsante di accesso, testata, azione scritta, in `src/components/`, visibili nel catalogo in sviluppo); gli altri arrivano nelle prossime PR.
 - Le foto vere di barbieri, tagli e prodotti sostituiscono i segnaposto (decisione F1-10).
 - Sito su schermo largo: barra in alto e token nuovi sono nel codice (SW-01); riepilogo laterale e disposizioni delle schermate arrivano con le PR delle schermate (SW-01 – SW-04). L'anello del fuoco da tastiera su `:focus-visible` c'è (`src/app/+html.tsx`, token `misura.anello-fuoco` e `misura.distacco-anello-fuoco`). Ancora da fare per il sito: cambio in 150 ms col mouse, collegamento "Vai al contenuto", marchio e voci della barra come collegamenti veri (`href`, apribili in un'altra scheda e seguiti da Google; per lo screen reader sono già collegamenti con `aria-current` sulla pagina aperta).

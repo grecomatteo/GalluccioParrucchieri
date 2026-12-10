@@ -340,6 +340,36 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 - **Opzioni:** account da 14 anni, scritto nei termini e nell'informativa, senza controlli in app (consigliata: la data resta facoltativa e non si raccolgono dati in più) · come la prima, e in più se la data scritta dice meno di 14 anni la registrazione si ferma con un messaggio · nessun limite.
 - **Stato:** Deciso (10/12/2026, Matteo): la prima, account da 14 anni scritto nei termini e nell'informativa, nessun controllo in app. **Per l'informativa e i termini (ST-09):** età minima per l'account e per il consenso a auguri e sconti; che la data di nascita è facoltativa e serve solo agli auguri.
 
+### T1-12 · Home del visitatore sul telefono
+
+- **Origine:** PR della Home. La specifica della tappa 1 dice "visitatore: saluto senza nome"; la decisione SW-02 fa della Home senza account la pagina pubblica ("Prenota il tuo taglio." con "Prenota"). Il sito è la stessa rotta e l'HTML statico che leggono Google e le anteprime dei link si genera alla larghezza del telefono.
+- **Opzioni:** presentazione pubblica a ogni larghezza (stessa pagina che vede Google, un invito a prenotare anche sul telefono) · "Ciao" senza nome sul telefono e presentazione pubblica solo su schermo largo.
+- **Stato:** In corso. Proposta: la prima, con anteprima prima e dopo per Matteo (regola 5).
+
+### T1-13 · Indirizzo del sito per anteprima social e canonico
+
+- **Origine:** PR della Home (SW-02). Open Graph vuole l'indirizzo assoluto dell'immagine 1200 × 630.
+- **Opzioni:** variabile di build `EXPO_PUBLIC_SITO_URL` (solo `https`), impostata quando c'è il dominio · indirizzo scritto nel codice.
+- **Stato:** Deciso (la prima): senza variabile la pagina ha titolo e descrizione ma niente immagine né indirizzo canonico. Si imposta con il dominio (VPS-04), nella PR della build di prova (17).
+
+### T1-14 · Data di nascita, auguri e minori
+
+- **Origine:** revisione critica di Home e profilo (M5). La data di nascita serve solo agli auguri di compleanno, che partono solo con il consenso "Auguri e sconti" (F1-12). Chiederla a chi ha gli auguri spenti vuol dire chiedere un dato senza uno scopo (GDPR, art. 5, minimizzazione). Il consenso al marketing va dato sapendo con quale mezzo arrivano i messaggi.
+- **Opzioni:** card del compleanno solo con il consenso acceso · card a tutti, con il testo "serve solo per gli auguri, se li accendi".
+- **Stato:** Deciso (10/12/2026): la prima. La riga del consenso dice il canale ("con una notifica o un'email", come i requisiti) e porta all'informativa; l'aiuto del campo dice "Serve solo per gli auguri, se li hai accesi nel profilo". **Per la tappa degli auguri:** escludere dagli auguri e dagli sconti i profili con una data di nascita sotto i 14 anni (età minima, art. 2-quinquies Codice privacy): l'app non chiede l'età, ma un dato noto non si ignora. La stessa frase sul canale va nella registrazione e nell'informativa (ST-09).
+
+### T1-15 · Cancellazione dell'account senza app (Google Play)
+
+- **Origine:** revisione critica di Home e profilo (compliance). Google Play chiede, oltre all'eliminazione in app, un indirizzo web da cui chiedere la cancellazione dell'account senza reinstallare l'app.
+- **Opzioni:** il profilo del sito (`/profilo`, accesso ed "Elimina l'account") · una pagina con un modulo che scrive al salone.
+- **Stato:** Deciso (10/12/2026): la prima, è la stessa funzione dell'app. L'indirizzo definitivo (dominio, VPS-04) va nella scheda di Google Play (Sicurezza dei dati) e nell'informativa. **Per l'informativa (ST-09):** dopo "Scarica i miei dati" il file può restare nella cache del telefono fino al prossimo scarico o alla prossima apertura dell'app; le foto dei barbieri sono pubbliche e serve il consenso scritto di ognuno alla pubblicazione.
+
+### T1-16 · Registro degli errori dell'app
+
+- **Origine:** revisione critica di Home e profilo (B5). Oggi un errore nell'app (lettura fallita, salvataggio rifiutato) diventa una frase per il cliente e non lascia traccia: i guasti non si vedono.
+- **Opzioni:** nessun registro · registro locale solo in sviluppo · servizio di raccolta degli errori (per esempio Sentry o EAS Insights), con solo nome e codice dell'errore, mai dati personali né contenuti.
+- **Stato:** In corso. Proposta: la terza, scelta con la messa in produzione (tappa della build di prova). Un servizio di raccolta è un responsabile del trattamento in più da riportare nell'informativa (ST-09) e nella scheda degli store.
+
 ### T1-17 · Email già registrata nella registrazione
 
 - **Origine:** revisione critica di navigazione e accesso (`handoff/tappa-1/REVISIONE-accesso.md`). Alla registrazione con un'email già iscritta l'app dice "Questa email è già registrata"; il recupero password invece non rivela se un'email ha un account.
@@ -376,19 +406,19 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** specifica della tappa 2. I requisiti dicono "un nuovo orario per lo stesso servizio".
 - **Opzioni:** stesso barbiere · barbiere libero di cambiare, servizio no.
-- **Stato:** In corso. Proposta: la seconda: allo spostamento si torna al passo 2, dove il barbiere si sceglie comunque. Per cambiare servizio si disdice e si prenota.
+- **Stato:** In corso. Proposta: la seconda: allo spostamento si torna al passo 2, dove il barbiere si sceglie comunque. Per cambiare servizio si disdice e si prenota. Fatto nel database (migrazione 0021): `sposta_appuntamento(appuntamento, nuovo_inizio, nuovo_barbiere)`, servizio fisso.
 
 ### T2-05 · Preavviso minimo per prenotare
 
 - **Origine:** specifica della tappa 2. Oggi un cliente può prenotare un orario che inizia fra cinque minuti, e il barbiere non lo vede finché non arriva l'agenda (tappa 3).
 - **Opzioni:** nessun preavviso · un numero di minuti impostabile (`impostazioni_salone.minuti_preavviso`).
-- **Stato:** In corso. Proposta: 30 minuti, impostabile dal gestionale. Il valore lo conferma Luigi.
+- **Stato:** In corso. Proposta: 30 minuti, impostabile dal gestionale. Il valore lo conferma Luigi. Fatto nel database (migrazione 0020): colonna `minuti_preavviso` (0–10080, di partenza 30), hint `troppo_presto`; per cambiarla basta un `update` del proprietario.
 
 ### T2-06 · Limite contro gli abusi
 
 - **Origine:** specifica della tappa 2, sicurezza. Un cliente (o un account rubato) che prenota e disdice in continuazione occupa orari e consuma la quota di email.
 - **Opzioni:** nessun limite · un numero massimo di prenotazioni, spostamenti e disdette in 24 ore, impostabile.
-- **Stato:** In corso. Proposta: 10 in 24 ore, impostabile (`max_modifiche_giornaliere`); oltre, prenotazioni e spostamenti si fermano e un messaggio invita a chiamare il salone. La disdetta conta ma non si blocca mai: fermarla terrebbe occupato un orario che il cliente vuole liberare (revisione del piano, R-07). Il conto si fa sugli appuntamenti creati o disdetti dal cliente nelle ultime 24 ore, senza tabelle nuove.
+- **Stato:** In corso. Proposta: 10 in 24 ore, impostabile (`max_modifiche_giornaliere`); oltre, prenotazioni e spostamenti si fermano e un messaggio invita a chiamare il salone. La disdetta conta ma non si blocca mai: fermarla terrebbe occupato un orario che il cliente vuole liberare (revisione del piano, R-07). Il conto si fa sugli appuntamenti creati o disdetti dal cliente nelle ultime 24 ore, senza tabelle nuove. Fatto nel database (migrazione 0021): colonna `max_modifiche_giornaliere` (1–100, di partenza 10), hint `troppe_modifiche`. Per l'informativa privacy: il conto usa solo le date di creazione e disdetta degli appuntamenti che già si conservano, nessun dato nuovo; il motivo dell'annullamento (disdetta, spostamento, salone, account eliminato) è un dato nuovo sull'appuntamento, si conserva con l'appuntamento ed entra nello scarico dei dati.
 
 ### T2-07 · Ore dei promemoria
 
@@ -412,7 +442,7 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** specifica della tappa 2.
 - **Opzioni:** anche i visitatori senza account · solo chi ha un account.
-- **Stato:** In corso. Proposta: solo con un account, come vuole il flusso dei requisiti (Prenota porta all'accesso). Così l'occupazione dei barbieri non si legge in massa senza un account.
+- **Stato:** In corso. Proposta: solo con un account, come vuole il flusso dei requisiti (Prenota porta all'accesso). Così l'occupazione dei barbieri non si legge in massa senza un account. Fatto nel database (migrazione 0020): `orari_liberi` e `primi_posti_liberi` eseguibili solo da `authenticated`, provato nella fotografia dei permessi.
 
 ### T2-11 · Email dei messaggi di servizio
 

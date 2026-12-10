@@ -41,7 +41,7 @@ export function AzioneTesto({
           justifyContent: 'center',
           alignSelf: 'center',
           paddingHorizontal: tema.spazio.s,
-          opacity: disattivata ? 0.4 : pressed ? 0.6 : 1,
+          opacity: disattivata ? tema.opacita.disattivato : pressed ? tema.opacita.premuto : 1,
         },
         style,
       ]}

@@ -22,6 +22,8 @@ const spazio = {
       'margine-schermata': token.spazio['margine-schermata'],
       'dentro-un-gruppo': token.spazio['dentro-un-gruppo'],
       'tra-gruppi': token.spazio['tra-gruppi'],
+      'tra-sezioni-larga': token.spazio['tra-sezioni-larga'],
+      'tra-sezioni-pubblica': token.spazio['tra-sezioni-pubblica'],
       'sopra-un-titolo-di-sezione': token.spazio['sopra-un-titolo-di-sezione'],
     },
     (valore) => valore,
@@ -59,6 +61,7 @@ const movimento = {
 };
 
 const { nota: _notaLogo, ...logo } = token.logo;
+const { nota: _notaOpacita, ...opacita } = token.opacita;
 const { larga: cartaLarga, ...cartaSenzaLarga } = token['carta-fedelta'];
 
 export const tema = {
@@ -69,6 +72,7 @@ export const tema = {
   misura: mappaChiavi(token.misura, (valore) => valore),
   movimento,
   ombra: { sospeso: [ombraCss(token.ombra.sospeso)] },
+  opacita: mappaChiavi(opacita, (valore) => valore),
   logo: mappaChiavi(logo, (valore) => valore),
   cartaFedelta: { ...mappaChiavi(cartaSenzaLarga, (valore) => valore), larga: cartaLarga },
   larghezza: {

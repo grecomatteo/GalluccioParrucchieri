@@ -1,7 +1,7 @@
 // Riga di elenco: nome, una riga sotto, a destra un numero o la freccia. Clienti, storico, impostazioni.
 import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { Icona } from '@/components/icona';
+import { Icona, type NomeIcona } from '@/components/icona';
 import { Testo } from '@/components/testo';
 import { tema } from '@/theme';
 
@@ -10,6 +10,10 @@ export type PropsRiga = {
   sottotitolo?: string;
   /** Numero o breve valore a destra, a cifre fisse (orario, conteggio). */
   valore?: string;
+  /** Icona a sinistra, decorativa: il nome lo dicono titolo e sottotitolo. */
+  icona?: NomeIcona;
+  /** Riga di pericolo (per esempio "Elimina account"): titolo e icona in rosso. */
+  pericolo?: boolean;
   /** Se c'è, la riga si tocca e mostra la freccia. */
   onPress?: () => void;
   /** Separatore sotto la riga; l'ultima di un elenco non lo ha. */
@@ -24,6 +28,8 @@ export function RigaDiElenco({
   titolo,
   sottotitolo,
   valore,
+  icona,
+  pericolo = false,
   onPress,
   separatore = true,
   etichetta,
@@ -33,8 +39,13 @@ export function RigaDiElenco({
   const nome = etichetta ?? [titolo, sottotitolo, valore].filter(Boolean).join(', ');
   const contenuto = (
     <>
+      {icona ? (
+        <Icona nome={icona} colore={pericolo ? 'pericolo' : 'testoSecondario'} decorativa />
+      ) : null}
       <View style={{ flex: 1, gap: tema.spazio.xxs }}>
-        <Testo stile="riga">{titolo}</Testo>
+        <Testo stile="riga" colore={pericolo ? 'pericolo' : undefined}>
+          {titolo}
+        </Testo>
         {sottotitolo ? <Testo stile="secondario">{sottotitolo}</Testo> : null}
       </View>
       {valore ? (
@@ -68,12 +79,9 @@ export function RigaDiElenco({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={nome}
-      style={({ pressed }) => [stileRiga, pressed && { opacity: opacitaPremuto }, style]}
+      style={({ pressed }) => [stileRiga, pressed && { opacity: tema.opacita.premuto }, style]}
     >
       {contenuto}
     </Pressable>
   );
 }
-
-/** Una riga premuta si attenua appena: il fondo resta quello della pagina. */
-export const opacitaPremuto = 0.6;

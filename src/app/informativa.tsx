@@ -29,7 +29,7 @@ export default function Informativa() {
       <SezioneLegale
         titolo="Perché"
         paragrafi={[
-          'Per gestire il tuo account e i tuoi appuntamenti. Auguri e sconti solo se lo scegli tu, e potrai cambiare idea quando vuoi dal profilo.',
+          'Per gestire il tuo account e i tuoi appuntamenti. Auguri e sconti, con una notifica o un’email, solo se lo scegli tu, e puoi cambiare idea quando vuoi dal profilo.',
           'Base giuridica, tempi di conservazione e fornitori che ci aiutano (accesso con Google e Apple, invio delle email) saranno indicati nel testo definitivo.',
         ]}
       />

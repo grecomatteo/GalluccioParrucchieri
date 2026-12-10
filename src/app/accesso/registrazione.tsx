@@ -166,6 +166,7 @@ export default function Registrazione() {
           etichetta="Data di nascita"
           icona="compleanno"
           placeholder="GG/MM/AAAA"
+          aiuto="Facoltativa. Serve solo per gli auguri, se li scegli qui sotto."
           value={dati.dataNascita}
           onChangeText={(testo) => cambia('dataNascita')(formattaData(testo))}
           errore={errori.dataNascita}
@@ -199,7 +200,7 @@ export default function Registrazione() {
         </View>
         {/* Consenso facoltativo e separato, mai spuntato in partenza (decisione F1-12). */}
         <Casella
-          etichetta="Voglio auguri e sconti dal salone. Pochi messaggi, sul telefono e per email."
+          etichetta="Voglio auguri e sconti dal salone, con una notifica o un'email. Pochi messaggi."
           selezionata={dati.consensoPromozioni}
           onCambia={cambia('consensoPromozioni')}
         />
