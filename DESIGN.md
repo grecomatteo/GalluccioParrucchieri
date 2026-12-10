@@ -206,16 +206,16 @@ Il sito è la stessa app esportata da Expo per il browser (ADR 0001): stesse rot
 
 ### Schermata per schermata (cliente, schermo largo)
 
-| Schermata              | Disposizione                                                                                                                                                                                               |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Home                   | In alto due colonne: a sinistra data, saluto e card del prossimo appuntamento (7 colonne), a destra i contatti rapidi e "Oggi aperto" con "Indicazioni" (5). Sotto, barbieri, lavori e vetrina a 4 colonne |
-| Home senza account     | È la pagina pubblica: al posto del saluto il titolo "Prenota il tuo taglio." con "Prenota" e i contatti, a destra la foto del salone; in fondo "Dove siamo" con indirizzo grande e orari                   |
-| Prenota                | Gli stessi tre passi. A sinistra (8 colonne) le scelte del passo; a destra (4) il riepilogo laterale, fermo mentre si scorre, con il pulsante principale                                                   |
-| Accesso                | Metà sinistra: foto del salone. Metà destra: logo, titolo e i tre pulsanti di accesso, come sul telefono                                                                                                   |
-| Carta                  | A sinistra la carta, larga fino a 420, che si inclina seguendo il mouse; a destra lo storico dei tagli con "Riprenota"                                                                                     |
-| Profilo e impostazioni | Colonna di lettura (640) centrata                                                                                                                                                                          |
-| Lavori, vetrina        | Griglia a 4 colonne (3 nella fascia media)                                                                                                                                                                 |
-| Pannello dal basso     | Su schermo largo diventa una finestra centrata larga 480, raggio 28, con lo stesso velo dietro; si chiude con Esc e con un clic sul velo                                                                   |
+| Schermata              | Disposizione                                                                                                                                                                                                  |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Home                   | In alto due colonne: a sinistra data, saluto e card del prossimo appuntamento (7 colonne), a destra i contatti rapidi e "Oggi aperto" con "Indicazioni" (5). Sotto, barbieri, lavori e vetrina a 4 colonne    |
+| Home senza account     | È la pagina pubblica: al posto del saluto il titolo "Prenota il tuo taglio." con "Prenota" e i contatti, a destra la foto del salone; in fondo "Dove siamo" con indirizzo grande e orari                      |
+| Prenota                | Gli stessi tre passi. A sinistra (8 colonne) le scelte del passo; a destra (4) il riepilogo laterale, fermo mentre si scorre, con il pulsante principale                                                      |
+| Accesso                | Metà sinistra: foto del salone. Metà destra: logo, titolo e i tre pulsanti di accesso, come sul telefono. Nel codice, finché non ci sono le foto vere (F1-10), il benvenuto è la sola colonna centrata di 480 |
+| Carta                  | A sinistra la carta, larga fino a 420, che si inclina seguendo il mouse; a destra lo storico dei tagli con "Riprenota"                                                                                        |
+| Profilo e impostazioni | Colonna di lettura (640) centrata                                                                                                                                                                             |
+| Lavori, vetrina        | Griglia a 4 colonne (3 nella fascia media)                                                                                                                                                                    |
+| Pannello dal basso     | Su schermo largo diventa una finestra centrata larga 480, raggio 28, con lo stesso velo dietro; si chiude con Esc e con un clic sul velo                                                                      |
 
 Il gestionale resta come nelle schermate per iPad (barra laterale e calendario a colonne). In più, su schermo largo, le schermate fatte di un elenco e di un dettaglio (clienti, avvisi, servizi) li mostrano affiancati: elenco a sinistra largo 380, dettaglio a destra; la riga aperta è selezionata chiara.
 
