@@ -58,3 +58,16 @@ describe('fetch con tempo massimo', () => {
     expect(jest.getTimerCount()).toBe(0);
   });
 });
+
+describe('fetch con tempo massimo e Request', () => {
+  it('segue il segnale di una Request passata come indirizzo', async () => {
+    const esterno = new AbortController();
+    const richiesta = fetchAppesa();
+    const promessa = fetchConTempoMassimo(
+      20,
+      richiesta,
+    )(new Request('https://x.it/rest/v1/profili', { signal: esterno.signal }));
+    esterno.abort();
+    await expect(promessa).rejects.toMatchObject({ name: 'AbortError' });
+  });
+});

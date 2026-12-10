@@ -62,6 +62,14 @@ export function creaArchivioCifrato({
     return chiave;
   }
 
+  /** Chiave nuova al posto di una che non si usa più (rovinata nel portachiavi). */
+  async function rinnovaChiave(): Promise<string> {
+    const nuova = await cifratore.nuovaChiave();
+    await cassaforte.scrivi(nomeChiaveSessione, nuova);
+    chiave = Promise.resolve(nuova);
+    return nuova;
+  }
+
   return {
     async getItem(nome) {
       const valore = deposito.getItem(nome);
@@ -74,13 +82,23 @@ export function creaArchivioCifrato({
         return await cifratore.decifra(valore.slice(prefissoCifrato.length), chiaveLetta, nome);
       } catch {
         // Valore in chiaro, di un altro dispositivo (backup ripristinato) o alterato: non si usa e si
-        // toglie. Il cliente risulta non collegato e rientra.
-        deposito.removeItem(nome);
+        // toglie. Il cliente risulta non collegato e rientra. Si toglie solo se è ancora quello letto:
+        // nel frattempo Supabase può averne scritto uno nuovo e valido.
+        if (deposito.getItem(nome) === valore) deposito.removeItem(nome);
         return null;
       }
     },
     async setItem(nome, valore) {
-      const cifrato = await cifratore.cifra(valore, await chiaveSessione(), nome);
+      let cifrato: string;
+      try {
+        cifrato = await cifratore.cifra(valore, await chiaveSessione(), nome);
+      } catch (errore) {
+        // Portachiavi che non risponde: l'errore risale a Supabase, si riprova al prossimo salvataggio.
+        // Chiave letta ma inutilizzabile (rovinata): se ne crea una nuova e si riprova una volta.
+        const chiaveLetta = await chiaveSessione().catch(() => null);
+        if (chiaveLetta === null) throw errore;
+        cifrato = await cifratore.cifra(valore, await rinnovaChiave(), nome);
+      }
       deposito.setItem(nome, prefissoCifrato + cifrato);
     },
     async removeItem(nome) {

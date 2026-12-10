@@ -143,3 +143,59 @@ describe('UTF-8', () => {
     expect(() => daUtf8(Uint8Array.from([0xff, 0xfe]))).toThrow();
   });
 });
+
+describe('archivio cifrato, casi rari', () => {
+  it('non cancella un valore nuovo scritto mentre si decifrava quello vecchio', async () => {
+    const d = deposito();
+    d.setItem('sb-auth-token-code-verifier', 'in chiaro, da scartare');
+    let scriviNelFrattempo: () => void = () => {};
+    const c = cassaforte('chiave-x');
+    const archivio = creaArchivioCifrato({
+      cassaforte: {
+        ...c,
+        leggi: async (nome) => {
+          scriviNelFrattempo();
+          return c.leggi(nome);
+        },
+      },
+      deposito: d,
+      cifratore,
+    });
+    scriviNelFrattempo = () => d.setItem('sb-auth-token-code-verifier', 'c1:nuovo');
+    expect(await archivio.getItem('sb-auth-token-code-verifier')).toBeNull();
+    expect(d.dati.get('sb-auth-token-code-verifier')).toBe('c1:nuovo');
+  });
+
+  it('con una chiave rovinata nel portachiavi ne crea una nuova e salva', async () => {
+    const d = deposito();
+    const c = cassaforte('rovinata');
+    const archivio = creaArchivioCifrato({
+      cassaforte: c,
+      deposito: d,
+      cifratore: {
+        ...cifratore,
+        cifra: async (testo, chiave, nome) => {
+          if (chiave === 'rovinata') throw new Error('Chiave non valida');
+          return cifratore.cifra(testo, chiave, nome);
+        },
+      },
+    });
+    await archivio.setItem('sb-auth-token', sessione);
+    expect(c.scritture).toBe(1);
+    expect(await archivio.getItem('sb-auth-token')).toBe(sessione);
+  });
+
+  it('con il portachiavi che non risponde il salvataggio fallisce senza scrivere niente', async () => {
+    const d = deposito();
+    const archivio = creaArchivioCifrato({
+      cassaforte: {
+        leggi: async () => Promise.reject(new Error('bloccato')),
+        scrivi: async () => {},
+      },
+      deposito: d,
+      cifratore,
+    });
+    await expect(archivio.setItem('sb-auth-token', sessione)).rejects.toThrow('bloccato');
+    expect(d.dati.size).toBe(0);
+  });
+});

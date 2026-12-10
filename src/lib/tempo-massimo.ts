@@ -2,7 +2,8 @@
 // risponde (rete del telefono appesa, VPS ferma) un accesso resterebbe in caricamento per minuti.
 // Dopo il tempo massimo la richiesta si interrompe e il cliente legge "Connessione assente o lenta"
 // (src/lib/accesso/errori.ts). Gli invii di foto (Storage) e il tempo reale non hanno il limite:
-// un caricamento lento ma in corso non va interrotto.
+// un caricamento lento ma in corso non va interrotto. Il limite copre l'attesa della risposta (fino
+// alle intestazioni), non la lettura del corpo: le risposte di Auth e del database sono piccole.
 
 /** Secondi oltre i quali una richiesta ad Auth o al database si abbandona. */
 export const secondiTempoMassimo = 20;
@@ -33,7 +34,11 @@ export function fetchConTempoMassimo(
 
     const interruttore = new AbortController();
     // Chi chiama può già interrompere la richiesta: si rispetta anche il suo segnale.
-    const esterno = opzioni?.signal;
+    const esterno =
+      opzioni?.signal ??
+      (typeof Request !== 'undefined' && indirizzo instanceof Request
+        ? indirizzo.signal
+        : undefined);
     const segui = () => interruttore.abort(esterno?.reason);
     if (esterno?.aborted) segui();
     else esterno?.addEventListener('abort', segui, { once: true });
