@@ -83,25 +83,31 @@ export function accedi(
   return prova(() => sb.auth.signInWithPassword({ email: email.trim().toLowerCase(), password }));
 }
 
-/** Invia un codice per scegliere una nuova password (da passare a impostaNuovaPassword). */
+/** Invia un codice per scegliere una nuova password (da passare a verificaCodiceRecupero). */
 export function recuperaPassword(email: string, sb: ClientSupabase = supabase()): Promise<Esito> {
   return prova(() => sb.auth.resetPasswordForEmail(email.trim().toLowerCase()));
 }
 
-export async function impostaNuovaPassword(
+/**
+ * Controlla il codice per la nuova password: se è giusto, il cliente è già dentro e può passare a
+ * cambiaPassword. Le due azioni sono separate perché un codice vale una volta sola: se il salvataggio
+ * della password fallisce, si riprova solo cambiaPassword.
+ */
+export function verificaCodiceRecupero(
   email: string,
   codice: string,
-  password: string,
   sb: ClientSupabase = supabase(),
 ): Promise<Esito> {
-  const verifica = await prova(() =>
+  return prova(() =>
     sb.auth.verifyOtp({
       email: email.trim().toLowerCase(),
       token: codice.trim(),
       type: 'recovery',
     }),
   );
-  if (!verifica.ok) return verifica;
+}
+
+export function cambiaPassword(password: string, sb: ClientSupabase = supabase()): Promise<Esito> {
   return prova(() => sb.auth.updateUser({ password }));
 }
 

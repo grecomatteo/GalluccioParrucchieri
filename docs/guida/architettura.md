@@ -4,7 +4,7 @@ Come è fatto il sistema e dove sta ogni cosa. Le ragioni delle scelte sono negl
 
 ## Stato attuale
 
-Un progetto Expo con una schermata segnaposto e le fondamenta del backend: Supabase in Docker in locale, con le tabelle di ruoli, profili, salone (barbieri, servizi, orari, chiusure) e appuntamenti, i loro permessi e i test. Login e funzionalità arrivano nelle prossime PR; ogni tappa aggiorna questa pagina. Il backend è descritto in [backend](backend.md).
+Un progetto Expo con le fondamenta del backend (Supabase in Docker in locale, con tabelle di ruoli, profili, salone e appuntamenti, permessi e test) e il login con schermate segnaposto. La grafica arriva con il design system; ogni tappa aggiorna questa pagina. Backend in [backend](backend.md), login in [accesso](accesso.md).
 
 ## Visione d'insieme
 
@@ -29,6 +29,7 @@ Postgres + Auth + Storage + funzioni server  (rete privata, mai esposti)
 | ----------------- | ---------------------------------------------------------------------------------------------------------- |
 | `src/app/`        | schermate e layout (ogni file è una rotta; niente altro qui)                                               |
 | `src/lib/`        | codice non visivo: client Supabase, tipi del database, logica di accesso ([accesso](accesso.md))           |
+| `src/components/` | componenti riusabili; per ora solo `segnaposto.tsx`, sostituito dal design system nella tappa 1            |
 | `src/__tests__/`  | test dell'app                                                                                              |
 | `assets/`         | immagini incluse nell'app (icone, splash)                                                                  |
 | `design/`         | prototipi e branding                                                                                       |
