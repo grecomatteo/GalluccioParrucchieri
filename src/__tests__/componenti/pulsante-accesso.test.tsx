@@ -46,7 +46,8 @@ describe('PulsanteAccesso', () => {
       </PulsanteAccesso>,
     );
     const pulsante = screen.getByRole('button', { name: 'Continua con Apple' });
-    expect(pulsante.props.accessibilityState).toMatchObject({ busy: true, disabled: true });
+    expect(pulsante).toBeBusy();
+    expect(pulsante).toBeDisabled();
     expect(screen.getByTestId('pulsante-accesso-in-caricamento')).toBeTruthy();
     await fireEvent.press(pulsante);
     expect(tocco).not.toHaveBeenCalled();

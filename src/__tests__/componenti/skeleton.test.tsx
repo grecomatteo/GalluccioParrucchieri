@@ -66,6 +66,6 @@ describe('Skeleton', () => {
       </GruppoSkeleton>,
     );
     const gruppo = screen.getByLabelText('Carico i barbieri');
-    expect(gruppo.props.accessibilityState).toEqual({ busy: true });
+    expect(gruppo).toBeBusy();
   });
 });

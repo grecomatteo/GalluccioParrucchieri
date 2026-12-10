@@ -47,7 +47,7 @@ export function Avatar({
       accessible={!decorativo}
       accessibilityLabel={decorativo ? undefined : nome}
       accessibilityRole={decorativo ? undefined : 'image'}
-      accessibilityState={decorativo ? undefined : { selected: selezionato }}
+      aria-selected={decorativo ? undefined : selezionato}
       aria-hidden={decorativo || undefined}
       importantForAccessibility={decorativo ? 'no-hide-descendants' : 'yes'}
       accessibilityElementsHidden={decorativo}
