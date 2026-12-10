@@ -360,11 +360,17 @@ export type Database = {
           ignora?: string;
           servizio: string;
         };
-        Returns: { barbiere_id: string; inizio: string }[];
+        Returns: {
+          barbiere_id: string;
+          inizio: string;
+        }[];
       };
       primi_posti_liberi: {
         Args: { barbiere?: string; ignora?: string; servizio: string };
-        Returns: { barbiere_id: string; inizio: string }[];
+        Returns: {
+          barbiere_id: string;
+          inizio: string;
+        }[];
       };
     };
     Enums: {
