@@ -21,20 +21,20 @@ La regola che tiene insieme il tutto: **le schermate importano componenti, i com
 
 ## Cosa c'è in `tokens.json`
 
-| Gruppo          | Contenuto                                                                                               |
-| --------------- | ------------------------------------------------------------------------------------------------------- |
-| `colore`        | Sfondi, superfici, bordi, testi, oro, colori su fondo oro e su fondo chiaro, pericolo, velo             |
-| `font`          | Le due famiglie: titoli (Saira Semi Condensed 900, maiuscolo) e testo (Barlow, pesi 500, 600, 700, 800) |
-| `testo`         | Gli stili di testo con misura, peso e interlinea: dai titoli grandi all'etichetta                       |
-| `spazio`        | La scala degli spazi e il margine laterale delle schermate                                              |
-| `raggio`        | I raggi degli angoli, per tipo di elemento                                                              |
-| `misura`        | Altezze di pulsanti e campi, area toccabile minima, barra del menu, misure delle icone                  |
-| `icone`         | La famiglia di icone (Phosphor), i pesi e la regola per i marchi                                        |
-| `logo`          | Quale file usare e la misura del logo in ogni punto dell'app                                            |
-| `carta-fedelta` | Misure della carta fedeltà e dei timbri                                                                 |
-| `larghezza`     | Le tre fasce di schermo (compatta, media, larga) su cui si adattano le schermate                        |
-| `movimento`     | Durate e curva delle animazioni; tempi del logo all'apertura e molle della carta fedeltà                |
-| `ombra`         | Le poche ombre ammesse                                                                                  |
+| Gruppo          | Contenuto                                                                                                                                             |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `colore`        | Sfondi, superfici, bordi, testi, oro, colori su fondo oro e su fondo chiaro, pericolo, velo                                                           |
+| `font`          | Le due famiglie: titoli (Saira Semi Condensed 900, maiuscolo) e testo (Barlow, pesi 500, 600, 700, 800)                                               |
+| `testo`         | Gli stili di testo con misura, peso e interlinea: dai titoli grandi all'etichetta                                                                     |
+| `spazio`        | La scala degli spazi e il margine laterale delle schermate                                                                                            |
+| `raggio`        | I raggi degli angoli, per tipo di elemento                                                                                                            |
+| `misura`        | Altezze di pulsanti e campi, area toccabile minima, barra del menu, misure delle icone                                                                |
+| `icone`         | La famiglia di icone (Phosphor), i pesi e la regola per i marchi                                                                                      |
+| `logo`          | Quale file usare e la misura del logo in ogni punto dell'app                                                                                          |
+| `carta-fedelta` | Misure della carta fedeltà e dei timbri                                                                                                               |
+| `larghezza`     | Le tre fasce di schermo (compatta, media, larga) su cui si adattano le schermate, e la larghezza massima della colonna del cliente (`colonnaCliente`) |
+| `movimento`     | Durate e curva delle animazioni; tempi del logo all'apertura e molle della carta fedeltà                                                              |
+| `ombra`         | Le poche ombre ammesse                                                                                                                                |
 
 Ogni voce ha il valore e, dove serve, una riga che dice a cosa serve. I nomi sono in italiano e dicono il ruolo (`testo-secondario`, `su-oro`), non l'aspetto: così un valore può cambiare senza rinominare nulla.
 
@@ -157,13 +157,17 @@ Un pezzo di interfaccia entra tra i componenti condivisi quando compare in almen
 
 Non esistono una versione per telefono e una per iPad: ogni schermata è una sola e si dispone in base alla larghezza disponibile, secondo le tre fasce in `larghezza`. Il caso guida è il calendario del gestionale:
 
-| Fascia   | Larghezza  | Calendario del gestionale                                                    |
-| -------- | ---------- | ---------------------------------------------------------------------------- |
-| Compatta | fino a 599 | Un barbiere alla volta, con il selettore in alto                             |
-| Media    | 600 – 899  | Colonne affiancate per barbiere, senza pannello laterale                     |
-| Larga    | da 900     | Pannello a sinistra (mese e barbieri) e colonne affiancate per ogni barbiere |
+| Fascia   | Larghezza  | Menu del cliente | Calendario del gestionale                                                    |
+| -------- | ---------- | ---------------- | ---------------------------------------------------------------------------- |
+| Compatta | fino a 599 | In basso         | Un barbiere alla volta, con il selettore in alto                             |
+| Media    | 600 – 899  | In basso         | Colonne affiancate per barbiere, senza pannello laterale                     |
+| Larga    | da 900     | Barra in alto    | Pannello a sinistra (mese e barbieri) e colonne affiancate per ogni barbiere |
 
 Girare il telefono o affiancare due app su iPad cambia fascia e la schermata si ridispone da sola. La tabella completa è in `DESIGN.md`, sezione "Schermate che si adattano".
+
+### Sito su computer
+
+Il sito è la stessa app: su schermo largo il cliente ha la barra in alto, il contenuto sta in una griglia di 12 colonne larga al massimo 1200 e le pagine da leggere o compilare in una colonna di 640. Col mouse si aggiunge lo stato "sotto il mouse" (solo dove c'è un mouse) e con la tastiera l'anello del fuoco. La Home senza account è anche la pagina pubblica del salone per Google. Regole, token nuovi, cookie e informativa in `DESIGN.md`, sezione "Sito web e schermi larghi"; le decisioni sono SW-01 – SW-04 in [`../decisioni-aperte.md`](../decisioni-aperte.md). Per rivedere le schermate nel browser si usa la skill `web-design-guidelines` ([skill](../skill.md)).
 
 ## Logo e riferimenti
 

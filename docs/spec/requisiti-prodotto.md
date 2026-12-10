@@ -280,7 +280,7 @@ Stato al 10/12/2026 (vedi [`../guida/backend.md`](../guida/backend.md) e [`../gu
 Da trasformare in piani in [`../piano/`](../piano/). Ogni tappa è una versione che Matteo può provare.
 
 1. **Fondamenta e aspetto.** Tema e componenti del design system, apertura con il logo, accesso con le schermate vere, Home con dati reali, profilo. Specifica: [`tappa-1-fondamenta.md`](tappa-1-fondamenta.md).
-2. **Prenotazione.** Orari liberi, i tre passi, appuntamenti del cliente, spostare e disdire, notifiche push con la schermata che le spiega, promemoria.
+2. **Prenotazione.** Orari liberi, i tre passi, appuntamenti del cliente, spostare e disdire, notifiche push con la schermata che le spiega, promemoria. Specifica: [`tappa-2-prenotazione.md`](tappa-2-prenotazione.md).
 3. **Agenda del salone.** Calendario adattivo, nuovo appuntamento (anche senza app), appuntamento fisso, chiusure con avviso, permessi dei barbieri, schermate del salone per servizi, barbieri, orari e contatti.
 4. **Fedeltà.** Conferma di fine giornata, carta animata, premio e QR, scheda cliente.
 5. **Avvisi e contenuti.** Avvisi pronti e personalizzati, lavori e vetrina dal telefono, numeri del salone, calendari collegati.

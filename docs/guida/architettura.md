@@ -4,7 +4,7 @@ Come è fatto il sistema e dove sta ogni cosa. Le ragioni delle scelte sono negl
 
 ## Stato attuale
 
-Un progetto Expo con le fondamenta del backend (Supabase in Docker in locale, con tabelle di ruoli, profili, salone e appuntamenti, permessi e test) e il login con schermate segnaposto. La grafica arriva con il design system; ogni tappa aggiorna questa pagina. Backend in [backend](backend.md), login in [accesso](accesso.md).
+Un progetto Expo con le fondamenta del backend (Supabase in Docker in locale, con tabelle di ruoli, profili, salone e appuntamenti, permessi e test), il design system nel codice, il menu del cliente e il login con schermate segnaposto (sostituite nella tappa 1). Ogni tappa aggiorna questa pagina. Backend in [backend](backend.md), login in [accesso](accesso.md).
 
 ## Visione d'insieme
 
@@ -25,24 +25,84 @@ Postgres + Auth + Storage + funzioni server  (rete privata, mai esposti)
 
 ## Struttura delle cartelle
 
-| Cartella / file   | Contenuto                                                                                                                                                                                                |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/app/`        | schermate e layout (ogni file è una rotta; niente altro qui); `(sviluppo)/` contiene le rotte che esistono solo in sviluppo, come il catalogo                                                            |
-| `src/lib/`        | codice non visivo: client Supabase, tipi del database, logica di accesso ([accesso](accesso.md))                                                                                                         |
-| `src/components/` | componenti del design system, uno per cartella, e il catalogo ([design system](design-system.md#i-componenti-nel-codice)); `segnaposto.tsx` resta finché le schermate della tappa 1 non lo sostituiscono |
-| `src/types/`      | dichiarazioni di tipo per librerie esterne (es. `className` per le icone Phosphor)                                                                                                                       |
-| `src/theme/`      | tema del design system, letto da `design/tokens.json` ([design system](design-system.md#il-tema-nel-codice))                                                                                             |
-| `src/__tests__/`  | test dell'app                                                                                                                                                                                            |
-| `assets/`         | immagini incluse nell'app (icone, splash) e, in `assets/marchi/`, i marchi ufficiali di terzi con fonti e regole                                                                                         |
-| `design/`         | prototipi e branding                                                                                                                                                                                     |
-| `supabase/`       | backend: configurazione locale, migrazioni SQL, test dei permessi ([backend](backend.md))                                                                                                                |
-| `infra/`          | backend di produzione: compose, regole del tunnel, script di migrazioni, backup e ripristino ([messa in produzione](produzione.md))                                                                      |
-| `scripts/`        | controlli usati da hook e CI (test in `scripts/__tests__/`) e `supabase.js`, che lancia la CLI di Supabase                                                                                               |
-| `.claude/hooks/`  | guardrail per gli agenti                                                                                                                                                                                 |
-| `.claude/skills/` | skill di terzi con versione bloccata ([`../skill.md`](../skill.md))                                                                                                                                      |
-| `.github/`        | workflow di CI e ruleset di `main`                                                                                                                                                                       |
-| `docs/`           | guida, ADR, specifiche, piani, decisioni aperte                                                                                                                                                          |
-| `jest.setup.js`   | impostazioni comuni dei test (Gesture Handler, Reanimated) ([design system](design-system.md#test-dei-componenti))                                                                                       |
-| `app.config.ts`   | configurazione Expo (nome, icone, plugin, font inclusi), con i colori presi da `design/tokens.json`                                                                                                      |
+<<<<<<< HEAD
+
+| Cartella / file   | Contenuto                                                                                                                                                                                                             |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/app/`        | schermate e layout (ogni file è una rotta; niente altro qui); `(sviluppo)/` contiene le rotte che esistono solo in sviluppo, come il catalogo                                                                         |
+| `src/lib/`        | codice non visivo: client Supabase, tipi del database, logica di accesso ([accesso](accesso.md))                                                                                                                      |
+| `src/components/` | componenti del design system, uno per cartella, e il catalogo ([design system](design-system.md#i-componenti-nel-codice)); `segnaposto.tsx` resta finché le schermate della tappa 1 non lo sostituiscono              |
+| `src/types/`      | dichiarazioni di tipo per librerie esterne (es. `className` per le icone Phosphor)                                                                                                                                    |
+| `src/theme/`      | tema del design system, letto da `design/tokens.json` ([design system](design-system.md#il-tema-nel-codice))                                                                                                          |
+| `src/__tests__/`  | test dell'app                                                                                                                                                                                                         |
+| `assets/`         | immagini incluse nell'app (icone, splash) e, in `assets/marchi/`, i marchi ufficiali di terzi con fonti e regole                                                                                                      |
+| `design/`         | prototipi e branding                                                                                                                                                                                                  |
+| `supabase/`       | backend: configurazione locale, migrazioni SQL, test dei permessi ([backend](backend.md))                                                                                                                             |
+| `infra/`          | backend di produzione: compose, regole del tunnel, script di migrazioni, backup e ripristino ([messa in produzione](produzione.md))                                                                                   |
+| `scripts/`        | controlli usati da hook e CI (test in `scripts/__tests__/`) e `supabase.js`, che lancia la CLI di Supabase                                                                                                            |
+| `.claude/hooks/`  | guardrail per gli agenti                                                                                                                                                                                              |
+| `.claude/skills/` | skill di terzi con versione bloccata ([`../skill.md`](../skill.md))                                                                                                                                                   |
+| `.github/`        | workflow di CI e ruleset di `main`                                                                                                                                                                                    |
+| `docs/`           | guida, ADR, specifiche, piani, decisioni aperte                                                                                                                                                                       |
+| `jest.setup.js`   | impostazioni comuni dei test (Gesture Handler, Reanimated) ([design system](design-system.md#test-dei-componenti))                                                                                                    |
+| `app.config.ts`   | configurazione Expo (nome, icone, plugin, font inclusi), con i colori presi da `design/tokens.json`                                                                                                                   |
+| =======           |
+| Cartella / file   | Contenuto                                                                                                                                                                                                             |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/app/`        | schermate e layout (ogni file è una rotta; niente altro qui); `(sviluppo)/` contiene le rotte che esistono solo in sviluppo, come il catalogo                                                                         |
+| `src/lib/`        | codice non visivo: client Supabase, tipi del database, logica di accesso ([accesso](accesso.md)), ritorno dopo l'accesso (`ritorno.ts`), livello dati (`dati/`), pezzi della navigazione del cliente (`navigazione/`) |
+| `src/components/` | componenti del design system, uno per cartella, e il catalogo ([design system](design-system.md#i-componenti-nel-codice)); `segnaposto.tsx` resta finché le schermate della tappa 1 non lo sostituiscono              |
+| `src/types/`      | dichiarazioni di tipo per librerie esterne (es. `className` per le icone Phosphor)                                                                                                                                    |
+| `src/theme/`      | tema del design system, letto da `design/tokens.json` ([design system](design-system.md#il-tema-nel-codice))                                                                                                          |
+| `src/__tests__/`  | test dell'app                                                                                                                                                                                                         |
+| `assets/`         | immagini incluse nell'app (icone, splash)                                                                                                                                                                             |
+| `design/`         | prototipi e branding                                                                                                                                                                                                  |
+| `supabase/`       | backend: configurazione locale, migrazioni SQL, test dei permessi ([backend](backend.md))                                                                                                                             |
+| `infra/`          | backend di produzione: compose, regole del tunnel, script di migrazioni, backup e ripristino ([messa in produzione](produzione.md))                                                                                   |
+| `scripts/`        | controlli usati da hook e CI (test in `scripts/__tests__/`) e `supabase.js`, che lancia la CLI di Supabase                                                                                                            |
+| `.claude/hooks/`  | guardrail per gli agenti                                                                                                                                                                                              |
+| `.claude/skills/` | skill di terzi con versione bloccata ([`../skill.md`](../skill.md))                                                                                                                                                   |
+| `.github/`        | workflow di CI e ruleset di `main`                                                                                                                                                                                    |
+| `docs/`           | guida, ADR, specifiche, piani, decisioni aperte                                                                                                                                                                       |
+| `jest.setup.js`   | impostazioni comuni dei test (Gesture Handler, Reanimated) ([design system](design-system.md#test-dei-componenti))                                                                                                    |
+| `app.config.ts`   | configurazione Expo (nome, icone, plugin, font inclusi), con i colori presi da `design/tokens.json`                                                                                                                   |
+
+> > > > > > > origin/main
 
 Le cartelle per componenti, design system e accesso ai dati nascono con la tappa che le usa, e vengono aggiunte qui.
+
+## Rotte
+
+Ogni file di `src/app/` è una pagina (Expo Router); sul sito ogni rotta diventa un indirizzo.
+
+```
+_layout.tsx               pila principale; monta sessione e livello dati
+(cliente)/_layout.tsx     schede del cliente con la Barra del menu: Home · Prenota · Carta · Profilo
+  index.tsx               Home (/), aperta a tutti; provvisoria fino alla PR 12
+  prenota.tsx, carta.tsx  "Arriva con la prossima versione"; richiedono l'accesso
+  profilo/                profilo (/profilo), pila per le sue sottopagine; richiede l'accesso
+accesso/…                 benvenuto, email, registrazione, codice, password
+informativa.tsx           /informativa, pubblica
+termini.tsx               /termini, pubblica
+(sviluppo)/catalogo.tsx   catalogo dei componenti, solo in sviluppo
+```
+
+- **Menu del cliente** (`src/lib/navigazione/menu-cliente.tsx`): le schede usano `Tabs` di `expo-router/js-tabs` con la `BarraMenu` del design system al posto della barra di sistema, senza animazione al cambio di scheda. La barra galleggia in basso a ogni larghezza; su schermo medio e largo è larga quanto la colonna del cliente (token `larghezza.colonna-cliente`, decisione T1-05). L'aspetto su computer è ancora in discussione (thread di design del sito): la parte larga sta tutta in `MenuCliente` e `ColonnaCliente`, così si cambia in un punto solo. Le schermate del cliente usano `ColonnaCliente`, che lascia in fondo lo spazio del menu (`useSpazioSottoIlMenu()`).
+- **Schede che chiedono l'accesso**: Prenota, Carta e Profilo restano visibili. Dal menu, chi non è entrato va al benvenuto; chi arriva da un indirizzo (per esempio `/carta` sul sito) o con "indietro" passa dalla guardia `RichiedeAccesso`, che mostra lo skeleton mentre legge la sessione salvata e poi lo manda al benvenuto. La guardia ricontrolla ogni volta che la scheda torna in vista, perché le schede restano montate. Chi esce mentre è su una di queste schede torna alla Home. Il ritorno dopo l'accesso è spiegato in [accesso](accesso.md#ritorno-dopo-laccesso).
+- **Informativa e termini** sono alla radice, fuori dal menu e senza guardia: la registrazione li apre prima che l'account esista, e sul sito sono l'indirizzo web dell'informativa chiesto da App Store e Google Play. Oggi il testo è provvisorio e lo dice in cima (ST-09): non va usato come informativa nella scheda degli store. Aperte da un collegamento sono l'unica pagina della pila: al posto di "indietro" c'è un pulsante verso la Home.
+- Dal SDK 58 un navigatore a schede mostra solo le schermate dichiarate nel suo `_layout.tsx`: una scheda nuova va aggiunta anche lì.
+
+## Livello dati
+
+Le schermate leggono i dati con TanStack Query (`@tanstack/react-query`), con un solo client in `src/lib/dati/`, montato da `DatiProvider` in `src/app/_layout.tsx`.
+
+| Regola                                                                                                                                                                                                                                            | Dove                                           |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| Un dato letto resta fresco 5 minuti: cambiando schermata non si rilegge                                                                                                                                                                           | `durataFreschezza` in `src/lib/dati/client.ts` |
+| Due nuovi tentativi, poi la sezione mostra l'errore con "Riprova"                                                                                                                                                                                 | `retry: 2`                                     |
+| Al ritorno in primo piano si rileggono i dati più vecchi di 5 minuti: sul telefono con `AppState`, sul sito con la visibilità della pagina                                                                                                        | `collegaPrimoPiano()`                          |
+| Quando un account esce o al suo posto ne entra un altro, le letture non in uso si tolgono e quelle in uso tornano allo stato iniziale (le schermate mostrano lo skeleton) e si rileggono. Chi entra da visitatore tiene i dati pubblici già letti | `DatiProvider`                                 |
+
+Regola per chi aggiunge una lettura: **ogni dato personale ha l'id dell'account nella chiave** (`['profilo', idUtente]`), così un account non legge mai la voce di un altro, nemmeno nell'attimo prima che la cache si svuoti. I dati pubblici del salone non ce l'hanno.
+
+Ogni gruppo di dati (salone, profilo) avrà le sue funzioni di lettura nella sua cartella (`src/lib/salone/`, `src/lib/profilo/`) e userà questo client; la cache è condivisa, così Home e profilo leggono i dati del salone una volta sola.

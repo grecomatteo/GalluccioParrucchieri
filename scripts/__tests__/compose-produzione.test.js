@@ -125,9 +125,14 @@ describe('regole del tunnel', () => {
 describe('pulizia del registro degli accessi', () => {
   const { spawnSync } = require('node:child_process');
   const script = path.join(infra, 'scripts/pulizia-registro.sh');
-  const lancia = (giorni) =>
+  const lancia = (giorni, eliminati = '90') =>
     spawnSync('sh', [script], {
-      env: { PATH: process.env.PATH, PULIZIA_GIORNI: giorni, GALLUCCIO_ENV: '/non/esiste' },
+      env: {
+        PATH: process.env.PATH,
+        PULIZIA_GIORNI: giorni,
+        ELIMINATI_GIORNI: eliminati,
+        GALLUCCIO_ENV: '/non/esiste',
+      },
       encoding: 'utf8',
     });
   const unita = (file) => fs.readFileSync(path.join(infra, 'systemd', file), 'utf8');
@@ -138,6 +143,15 @@ describe('pulizia del registro degli accessi', () => {
       const esito = lancia(giorni);
       expect(esito.status).not.toBe(0);
       expect(esito.stderr).toMatch(/PULIZIA_GIORNI/);
+    },
+  );
+
+  test.each(['abc', '13', '-1', '0'])(
+    "rifiuta ELIMINATI_GIORNI=%p: l'elenco deve durare almeno quanto i backup locali",
+    (eliminati) => {
+      const esito = lancia('90', eliminati);
+      expect(esito.status).not.toBe(0);
+      expect(esito.stderr).toMatch(/ELIMINATI_GIORNI/);
     },
   );
 

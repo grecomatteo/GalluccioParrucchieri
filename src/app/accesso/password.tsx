@@ -1,10 +1,10 @@
 // Password dimenticata: codice via email, poi nuova password (segnaposto).
-import { router } from 'expo-router';
 import { useState } from 'react';
 
 import { Avviso, Campo, Pulsante, Schermata } from '@/components/segnaposto';
 import { cambiaPassword, recuperaPassword, verificaCodiceRecupero } from '@/lib/accesso/azioni';
 import { validaPassword } from '@/lib/accesso/validazione';
+import { vaiDopoAccesso } from '@/lib/ritorno';
 
 export default function PasswordDimenticata() {
   const [email, setEmail] = useState('');
@@ -47,7 +47,7 @@ export default function PasswordDimenticata() {
     const esito = await cambiaPassword(password);
     setInCorso(false);
     if (!esito.ok) return setAvviso(esito.messaggio);
-    router.replace('/profilo');
+    vaiDopoAccesso();
   }
 
   return (

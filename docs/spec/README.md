@@ -13,4 +13,5 @@ Le specifiche di tappa arrivano una alla volta, prima del piano della tappa.
 | Tappa | Specifica                                                    | Stato           |
 | ----- | ------------------------------------------------------------ | --------------- |
 | 1     | [Fondamenta e aspetto](tappa-1-fondamenta.md)                | Proposta, 10/12 |
-| 2 – 6 | Da scrivere: la mappa è in [`../piano/`](../piano/README.md) | Da fare         |
+| 2     | [Prenotazione](tappa-2-prenotazione.md)                      | Proposta, 10/12 |
+| 3 – 6 | Da scrivere: la mappa è in [`../piano/`](../piano/README.md) | Da fare         |
