@@ -44,6 +44,8 @@ Il logo ha la misura che avrebbe su un telefono vero, non quella che riempie lo 
 
 Le altre schermate del cliente non ripetono il logo: lo si vede all'apertura, in Home e sulla carta.
 
+**Icona dell'app e favicon** (decisione T1-04): il logo completo, oro, su `sfondo-profondo`, con attorno lo spazio libero di un quarto della sua altezza. Nell'icona adattiva di Android il logo sta tutto nel cerchio centrale (66 dp su 108), così nessuna forma scelta dal telefono lo taglia; l'icona monocroma (Android 13+) ha la stessa sagoma in bianco e il sistema la colora. Le immagini in `assets/images/` si rigenerano con `npm run icone`, mai a mano.
+
 ## Icone
 
 - Interfaccia: **Phosphor** (licenza MIT), nell'app con `phosphor-react-native`. Peso `regular` di base, `bold` dentro i pulsanti piccoli, `fill` per la voce attiva del menu e per le icone grandi senza scritta.
@@ -249,5 +251,5 @@ Terza versione delle anteprime, approvata da Matteo il 10/12/2026. Nomi, prezzi,
 ## Ancora da fare
 
 - Conferma di Matteo sui tempi del logo all'apertura e sul movimento della carta (decisione F1-17).
-- Componenti reali: tappa 1. Ci sono il tema (`src/theme/`) e i primi componenti (testo, titolo, icona, pulsante, skeleton, avviso, riga di elenco, card evidenziata, tessera, avatar, barra del menu, in `src/components/`, visibili nel catalogo in sviluppo); gli altri arrivano nelle prossime PR.
+- Componenti reali: tappa 1. Ci sono il tema (`src/theme/`) e i primi componenti (testo, titolo, icona, logo, pulsante, skeleton, avviso, riga di elenco, card evidenziata, tessera, avatar, barra del menu, in `src/components/`, visibili nel catalogo in sviluppo); gli altri arrivano nelle prossime PR.
 - Le foto vere di barbieri, tagli e prodotti sostituiscono i segnaposto (decisione F1-10).

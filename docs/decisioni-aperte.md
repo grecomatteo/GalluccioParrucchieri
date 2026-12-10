@@ -294,7 +294,7 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** revisione del piano della tappa 1. Icona, icona adattiva Android, splash e favicon sono ancora quelli predefiniti di Expo; la build di prova di Matteo li mostrerebbe. `DESIGN.md` vuole sempre il logo completo, che a 48 pixel non si legge.
 - **Opzioni:** forbici oro su nero, eccezione alla regola del logo completo solo per icona e favicon · logo completo ridotto su nero · decidere nella tappa 6 e tenere l'icona di Expo fino ad allora.
-- **Stato:** Deciso da Matteo (10/12/2026): logo completo su nero, come vuole la regola di `DESIGN.md`; nessuna eccezione. Lo fa la PR del logo (PR 6), con anteprima prima/dopo. Il logo sta dentro la zona sicura dell'icona adattiva di Android (il cerchio centrale, circa due terzi del lato), così nessun telefono lo taglia; stessa regola per la favicon del sito.
+- **Stato:** Deciso da Matteo (10/12/2026): logo completo su nero, come vuole la regola di `DESIGN.md`; nessuna eccezione. Lo fa la PR del logo (PR 6), con anteprima prima/dopo. Il logo sta dentro la zona sicura dell'icona adattiva di Android (il cerchio centrale, circa due terzi del lato), così nessun telefono lo taglia. Fatto nella PR 6: icona di iPhone, icona adattiva e monocroma di Android e favicon generate dal file SVG con `npm run icone`; nell'icona di iPhone e nella favicon, che il sistema non ritaglia in forme diverse, il logo è più grande ma tiene lo spazio libero di un quarto della sua altezza chiesto da `DESIGN.md`.
 
 ### T1-05 · Menu del cliente su schermo medio e largo
 

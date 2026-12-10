@@ -9,6 +9,7 @@ import { AvvisoInLinea } from '@/components/avviso';
 import { BarraMenu, type VoceMenu } from '@/components/barra-menu';
 import { CardEvidenziata, CardEvidenziataSkeleton } from '@/components/card-evidenziata';
 import { Icona, icone, type NomeIcona } from '@/components/icona';
+import { Logo } from '@/components/logo';
 import { Pulsante } from '@/components/pulsante';
 import { RigaDiElenco } from '@/components/riga';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
@@ -155,6 +156,21 @@ export function Catalogo() {
 
       <Sezione nome="Barra del menu">
         <BarraMenu voci={vociMenu} attiva={voceAttiva} onSeleziona={setVoceAttiva} />
+      </Sezione>
+
+      <Sezione nome="Logo">
+        <Logo posto="benvenuto" />
+        <Logo posto="intestazioneHome" />
+        <View
+          style={{
+            backgroundColor: tema.colori.oro,
+            padding: tema.spazio.m,
+            borderRadius: tema.raggio.card,
+          }}
+        >
+          <Logo posto="cartaFedelta" variante="nero" />
+        </View>
+        <Logo posto="fondoHome" variante="bianco" />
       </Sezione>
 
       <Sezione nome="Icone">

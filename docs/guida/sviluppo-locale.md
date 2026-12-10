@@ -32,6 +32,8 @@ Per collegare l'app al backend locale copia `.env.example` in `.env.local` e com
 | `npm run verify`   | prima di ogni push: formato, lint, tipi, test, build                                       |
 | `npm test`         | solo i test                                                                                |
 | `npm run format`   | sistemare la formattazione di tutti i file                                                 |
+| `npm run logo`     | dopo un cambio a `design/logo/`: rigenera i tracciati del logo per l'app                   |
+| `npm run icone`    | rigenera icona dell'app, icone di Android e favicon dal logo (serve Playwright)            |
 | `npm run db:avvia` | avviare il backend locale in Docker (prima volta: alcuni minuti per scaricare le immagini) |
 | `npm run db:test`  | test del database e dei permessi (backend avviato)                                         |
 
