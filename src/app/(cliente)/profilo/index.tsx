@@ -2,8 +2,8 @@
 // sconti, il salone, informativa e termini, uscita ed eliminazione dell'account
 // (docs/guida/accesso.md, "Profilo").
 import { useQueryClient } from '@tanstack/react-query';
-import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { Link, router } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { Avatar, AvatarSkeleton } from '@/components/avatar';
@@ -21,9 +21,14 @@ import { eliminaAccount, type Esito } from '@/lib/accesso/azioni';
 import { ColonnaCliente } from '@/lib/navigazione/colonna-cliente';
 import { RichiedeAccesso } from '@/lib/navigazione/richiede-accesso';
 import { chiaviProfilo, useProfilo, type Profilo as DatiProfilo } from '@/lib/profilo';
+import {
+  chiudiAvvisoHome,
+  mostraAvvisoHome,
+  testoAccountEliminato,
+} from '@/lib/profilo/avviso-home';
 import { cambiaConsenso, esciDalDispositivo } from '@/lib/profilo/azioni';
-import { nonOraRicordato, ricordaNonOra } from '@/lib/profilo/memoria';
-import { useSalone } from '@/lib/salone';
+import { dimenticaNonOra, nonOraRicordato, ricordaNonOra } from '@/lib/profilo/memoria';
+import { leggiIstante, useSalone } from '@/lib/salone';
 import { metadatiPrivati } from '@/lib/salone/sito';
 import { useSessione } from '@/lib/sessione';
 import { supabase } from '@/lib/supabase';
@@ -71,30 +76,61 @@ function ContenutoProfilo() {
     };
   }, [idUtente]);
 
+  // Blocchi contro il doppio tocco: lo stato di React arriva al render dopo, un ref subito.
+  const consensoOccupato = useRef(false);
+  const azioneOccupata = useRef(false);
+
   async function cambia(acceso: boolean) {
+    if (consensoOccupato.current) return;
+    consensoOccupato.current = true;
     setAvvisoConsenso(null);
     setConsensoInCorso(true);
     const esito = await cambiaConsenso(supabase(), idUtente, acceso);
-    if (esito.ok) await client.invalidateQueries({ queryKey: chiaviProfilo.profilo(idUtente) });
-    else setAvvisoConsenso(esito.messaggio);
+    if (esito.ok) {
+      // Il valore salvato dal database, subito: l'interruttore è giusto anche se la rilettura
+      // del profilo dopo non riesce.
+      client.setQueryData<DatiProfilo | null>(chiaviProfilo.profilo(idUtente), (vecchio) =>
+        vecchio
+          ? {
+              ...vecchio,
+              consensoPromozioni: esito.consensoPromozioni,
+              consensoPromozioniIl: esito.consensoPromozioniIl,
+            }
+          : vecchio,
+      );
+      void client.invalidateQueries({ queryKey: chiaviProfilo.profilo(idUtente) });
+    } else setAvvisoConsenso(esito.messaggio);
     setConsensoInCorso(false);
+    consensoOccupato.current = false;
   }
 
   async function esegui(azione: 'esci' | 'elimina', fai: () => Promise<Esito>) {
+    if (azioneOccupata.current) return;
+    azioneOccupata.current = true;
     setAvviso(null);
     setInCorso(azione);
+    // L'avviso per la Home va messo prima: appena l'account non c'è più la sessione si chiude e
+    // la guardia della scheda porta alla Home, forse prima che l'eliminazione risponda qui.
+    if (azione === 'elimina') mostraAvvisoHome(testoAccountEliminato);
     const esito = await fai();
     setInCorso(null);
+    azioneOccupata.current = false;
     // Se riesce la sessione si chiude e la guardia della scheda porta alla Home.
-    if (!esito.ok) {
-      setConferma(false);
-      setAvviso(esito.messaggio);
+    if (esito.ok) {
+      if (azione === 'elimina') void dimenticaNonOra(idUtente);
+      return;
     }
+    if (azione === 'elimina') chiudiAvvisoHome();
+    setConferma(false);
+    setAvviso(esito.messaggio);
   }
 
   const dati = profilo.data;
-  const mostraCompleanno = dati && !dati.dataNascita && nonOra === false;
-  const anno = dati ? new Date(dati.creatoIl).getFullYear() : null;
+  // La data di nascita serve solo agli auguri: si chiede solo a chi li ha accesi (GDPR,
+  // minimizzazione). Chi li accende dopo vede la card in quel momento.
+  const mostraCompleanno = dati && dati.consensoPromozioni && !dati.dataNascita && nonOra === false;
+  // Il timestamp del database ha i microsecondi, che `new Date()` su Hermes non legge sempre.
+  const anno = dati ? (leggiIstante(dati.creatoIl)?.getFullYear() ?? null) : null;
 
   return (
     <ColonnaCliente tipo="lettura" testID="profilo">
@@ -135,13 +171,20 @@ function ContenutoProfilo() {
           <Interruttore
             testID="consenso"
             etichetta="Auguri e sconti"
-            descrizione="Un messaggio per il tuo compleanno e quando c'è uno sconto. Gli avvisi sugli appuntamenti arrivano comunque."
+            descrizione="Un messaggio per il tuo compleanno e quando c'è uno sconto, con una notifica o un'email. Gli avvisi sugli appuntamenti arrivano comunque."
             acceso={dati.consensoPromozioni}
             onCambia={(acceso) => void cambia(acceso)}
             disattivato={consensoInCorso}
           />
         ) : null}
         {avvisoConsenso ? <AvvisoInLinea>{avvisoConsenso}</AvvisoInLinea> : null}
+        {dati ? (
+          <Link href="/informativa" style={{ alignSelf: 'flex-start' }}>
+            <Testo stile="secondario" colore="oro">
+              Come usiamo i tuoi dati
+            </Testo>
+          </Link>
+        ) : null}
       </View>
 
       <Sezione titolo="Il salone">
@@ -179,6 +222,7 @@ function ContenutoProfilo() {
       <View style={{ gap: tema.spazio.m, alignItems: 'flex-start' }}>
         <RigaDiElenco
           titolo="Esci"
+          sottotitolo={inCorso === 'esci' ? 'Esco…' : undefined}
           icona="esci"
           onPress={() => void esegui('esci', () => esciDalDispositivo(supabase()))}
           separatore={false}

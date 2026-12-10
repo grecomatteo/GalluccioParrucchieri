@@ -1,5 +1,5 @@
 // Card in cima al profilo quando manca la data di nascita (accesso con Google o Apple, o lasciata
-// vuota alla registrazione): la chiede una volta, spiegando a cosa serve. "Non ora" la nasconde
+// vuota alla registrazione) e gli auguri sono accesi: la chiede una volta, spiegando a cosa serve. "Non ora" la nasconde
 // per sempre su questo dispositivo; la data resta modificabile dai dati personali.
 import { View } from 'react-native';
 
@@ -34,7 +34,8 @@ export function CardCompleanno({
             Quando è il tuo compleanno?
           </Testo>
           <Testo stile="secondario">
-            Ci serve per farti gli auguri. Puoi cambiarla quando vuoi dai tuoi dati.
+            Così il giorno del tuo compleanno ti arrivano gli auguri. Puoi cambiarla quando vuoi dai
+            tuoi dati.
           </Testo>
         </View>
       </View>

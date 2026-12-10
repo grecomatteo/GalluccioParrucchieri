@@ -1,8 +1,8 @@
 // I dati personali del cliente: nome, cognome, data di nascita, telefono. Si salvano con un
 // pulsante, con gli stessi controlli della registrazione; l'email non si cambia da qui.
 import { useQueryClient } from '@tanstack/react-query';
-import { router, Stack, useCanGoBack } from 'expo-router';
-import { useRef, useState } from 'react';
+import { router, Stack, useCanGoBack, useIsFocused } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
@@ -96,6 +96,16 @@ function Modulo({ iniziale }: { iniziale: Profilo | null }) {
   const [errori, setErrori] = useState<Partial<Record<CampoDatiPersonali, string>>>({});
   const [avviso, setAvviso] = useState<string | null>(null);
   const [inCorso, setInCorso] = useState(false);
+  // Il pulsante si blocca da solo, "Fatto" sulla tastiera no: senza questo blocco due invii
+  // farebbero due salvataggi e due "indietro", e il secondo chiuderebbe anche il profilo.
+  const salvataggio = useRef(false);
+  // Si torna indietro solo se la pagina è ancora quella in vista: chi è già tornato a mano
+  // durante il salvataggio non deve perdere un'altra schermata.
+  const aFuoco = useIsFocused();
+  const aFuocoOra = useRef(aFuoco);
+  useEffect(() => {
+    aFuocoOra.current = aFuoco;
+  }, [aFuoco]);
   const refNome = useRef<RiferimentoCampo>(null);
   const refCognome = useRef<RiferimentoCampo>(null);
   const refData = useRef<RiferimentoCampo>(null);
@@ -107,6 +117,7 @@ function Modulo({ iniziale }: { iniziale: Profilo | null }) {
   }
 
   async function salva() {
+    if (salvataggio.current) return;
     setAvviso(null);
     const esito = validaDatiPersonali(valori);
     if (!esito.dati) {
@@ -123,15 +134,19 @@ function Modulo({ iniziale }: { iniziale: Profilo | null }) {
       return;
     }
     setErrori({});
+    salvataggio.current = true;
     setInCorso(true);
     const salvato = await salvaDatiPersonali(supabase(), idUtente, esito.dati);
     if (!salvato.ok) {
+      salvataggio.current = false;
       setInCorso(false);
       setAvviso(salvato.messaggio);
       return;
     }
     await client.invalidateQueries({ queryKey: chiaviProfilo.profilo(idUtente) });
+    salvataggio.current = false;
     setInCorso(false);
+    if (!aFuocoOra.current) return;
     if (router.canGoBack()) router.back();
     else router.replace('/profilo');
   }
@@ -182,7 +197,7 @@ function Modulo({ iniziale }: { iniziale: Profilo | null }) {
           value={valori.dataNascita}
           onChangeText={(v) => cambia('dataNascita', v)}
           errore={errori.dataNascita}
-          aiuto="GG/MM/AAAA. Ci serve per farti gli auguri."
+          aiuto="GG/MM/AAAA. Serve solo per gli auguri, se li hai accesi nel profilo."
           placeholder="GG/MM/AAAA"
           keyboardType="numbers-and-punctuation"
           autoComplete="birthdate-full"
