@@ -122,7 +122,7 @@ Per ognuna: titolo della PR (diventa il commit su `main`), area, dipendenze, cos
 - **Prova di fluidità (subito, su un branch di prova che non si unisce):** versione minima dell'apertura con le parti più pesanti (forbici con il loro perno, lettere una a una, riflesso nel riempimento), in build di rilascio. Soglia: almeno 55 fotogrammi al secondo di media e nessuno oltre 32 ms. Primo filtro sull'emulatore Android di EAS e sul sito con CPU rallentata 4 volte (Playwright); conferma su un telefono vero con la build di prova: un misuratore visibile solo nelle build di prova mostra i numeri, Matteo apre l'app e ne manda lo screenshot. Esito e numeri in `docs/adr/0004-animazioni-dell-apertura.md`; sotto soglia si passa a Skia sui telefoni e la 15 si adegua.
 - Componente `Logo` generato da `design/logo/galluccio-oro-piatto.svg` con uno script ripetibile (`scripts/logo-svg.js`), diviso nei gruppi del prototipo (gruppi `elementi-1…6`, lettere del nome una per una); lo script calcola i punti di rotazione (React Native SVG non ha `transform-box`). Varianti oro, nero, bianco e misure dai token. Un test controlla che il file generato sia allineato all'SVG.
 - Sul sito, se l'animazione dei gradienti con `useAnimatedProps` non regge, ripiego in `.web.tsx` con Web Animations come il prototipo.
-- Icona dell'app, icona adattiva Android, favicon e immagine trasparente della splash, secondo T1-04, con anteprima prima/dopo.
+- Icona dell'app, icona adattiva Android, favicon e immagine trasparente della splash: logo completo su nero (T1-04, deciso), dentro la zona sicura dell'icona adattiva, con anteprima prima/dopo.
 - Test: il logo si disegna in ogni variante, ha il nome per lo screen reader, nessun colore fuori dal tema.
 
 ### 7 · `feat(backend): aggiunge contatti, foto del salone e scarico dei dati` (migrazioni 0013 e 0014)
@@ -217,7 +217,6 @@ Per ognuna: titolo della PR (diventa il commit su `main`), area, dipendenze, cos
 
 | Serve                                                   | Per                                          | Chi                                                           |
 | ------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------- |
-| Scelta dell'icona dell'app (T1-04)                      | PR 6                                         | Matteo, scheda aperta                                         |
 | Backend di prova online (installazione su mgvps, BE-01) | prova di Matteo (17)                         | sì di Matteo all'installazione                                |
 | Fornitore email (VPS-02)                                | codice di registrazione nella prova          | deciso: Sweego; servono dominio verificato e credenziali SMTP |
 | Nome del dominio `.it` (VPS-04)                         | identificativi dell'app e sito di prova (17) | Matteo                                                        |
