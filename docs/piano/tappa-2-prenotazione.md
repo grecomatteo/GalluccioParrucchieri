@@ -1,0 +1,209 @@
+# Piano della tappa 2: prenotazione
+
+Come si costruisce la [specifica della tappa 2](../spec/tappa-2-prenotazione.md): tredici PR rivedibili (meno di ~500 righe scritte a mano ciascuna) in tre corsie, più la revisione critica e la chiusura. Le regole di lavoro sono quelle di [`../flusso-git.md`](../flusso-git.md) e di [`../../AGENTS.md`](../../AGENTS.md).
+
+Stato: proposta del 10/12/2026, scritta mentre la tappa 1 è in corso; da revisionare criticamente prima di partire (regola 10). Migrazioni riservate alla tappa: blocco **0020–0029** (0020, 0021, 0022 previste qui; il resto per le correzioni della revisione, su richiesta al coordinatore). La 0016 è del thread della VPS.
+
+## Cosa può partire subito, in parallelo alla tappa 1
+
+La tappa 1 lavora su design system, logo, navigazione, accesso, Home e profilo (`src/`, `assets/`, `app.config.ts`) e, nel thread della VPS, su `infra/`. La sua corsia del database (PR 7) è già unita. Tre pezzi della tappa 2 non toccano quelle aree e possono partire ora:
+
+| Pezzo                               | PR      | Perché non dà fastidio                                                                                   | Unica attenzione                                                                                                                               |
+| ----------------------------------- | ------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Database della prenotazione         | 1, 2, 3 | Solo `supabase/`, `scripts/stress-*.js`, `src/lib/database.types.ts` e la pagina `docs/guida/backend.md` | Il thread della VPS usa la 0016: chi arriva secondo aggiorna il branch con `main` e riallinea `0006_permessi.test.sql` e la tabella dei numeri |
+| Postino, senza la parte di `infra/` | 4a      | Cartella nuova `servizi/postino/` con i suoi test; parte dopo la 3                                       | La parte del compose (4b) si fa d'accordo con il thread della VPS, dopo che ha chiuso le sue PR su `infra/`                                    |
+| Decisione sul servizio push (T2-01) | —       | È una scelta di Matteo, non codice                                                                       | Serve prima della 4a                                                                                                                           |
+
+Tutto il resto (schermate e librerie dell'app) aspetta i pezzi della tappa 1 da cui dipende, indicati in ogni scheda. Se la tappa 1 è ancora aperta quando una PR dell'app è pronta a partire, la PR parte lo stesso purché le sue dipendenze siano unite: le aree della tabella sotto non si sovrappongono a quelle della tappa 1, tranne dove è scritto.
+
+## Mappa delle aree
+
+Due PR possono andare in parallelo solo se non toccano la stessa area.
+
+| Area                 | Cartelle e file                                                                                                    |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Database             | `supabase/`, `scripts/stress-db.js` e `scripts/stress-*.js`, `src/lib/database.types.ts`                           |
+| Postino              | `servizi/postino/` (codice, test, `Dockerfile`), job di CI del postino in `.github/workflows/ci.yml`               |
+| Infra del postino    | `infra/compose.yml` (servizio `postino`), `infra/scripts/` (segreti, pulizia notturna), `docs/guida/produzione.md` |
+| Dati di prenotazione | `src/lib/prenotazione/`, `src/lib/appuntamenti/`                                                                   |
+| Prenota              | `src/app/(cliente)/prenota/` (al posto di `prenota.tsx` della tappa 1), `src/components/prenotazione/`             |
+| Appuntamenti         | `src/app/appuntamenti/`, `src/components/appuntamenti/`                                                            |
+| Calendario           | `src/lib/calendario/`                                                                                              |
+| Notifiche (app)      | `src/lib/notifiche/`, `src/app/notifiche.tsx` (la schermata che spiega)                                            |
+| Profilo e Home       | `src/app/(cliente)/profilo/notifiche.tsx`, la card del prossimo appuntamento in `src/components/home/`             |
+| Prova e rilascio     | `docs/guida/prova-tappa-2.md`, `eas.json` (credenziali push)                                                       |
+
+File condivisi, sempre in questo ordine (chi viene dopo aggiorna il branch con `main` prima di toccarli):
+
+| File                                             | PR che lo toccano, in ordine                                                                                         |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `app.config.ts`                                  | tappa 1 (1, 6, 15, 17) → 7 (plugin `expo-calendar`) → 10 (plugin `expo-notifications`, canali)                       |
+| `package.json`, `package-lock.json`              | 7, 10 (e 4a solo nel suo `servizi/postino/package.json`); il lockfile si rigenera con `npx expo install`, mai a mano |
+| `src/lib/database.types.ts`                      | 1 → 2 → 3 (generato con `npm run db:tipi`)                                                                           |
+| `supabase/tests/database/0006_permessi.test.sql` | 0016 della VPS (se tocca i permessi) → 1 → 2 → 3                                                                     |
+| `src/lib/ritorno.ts` (`vaiDopoAccesso`)          | tappa 1 (8) → 10 (passa dalla schermata delle notifiche dopo il primo accesso)                                       |
+| `.github/workflows/ci.yml`                       | tappa 1 (2) → 4a (job del postino)                                                                                   |
+
+## Corsie e ordine
+
+```
+Corsia A (database)    1 Orari liberi ─▶ 2 Spostare ─▶ 3 Coda delle notifiche          (subito)
+Corsia B (postino)                                     └▶ 4a Postino ─▶ 4b Compose      (4a dopo 3 e T2-01; 4b dopo la VPS)
+Corsia C (app)         5 Dati (dopo 1 e PR 8 della tappa 1) ─▶ 6 Passi 1 e 2 ─▶ 7 Conferma e calendario
+                       8 Elenco e disdetta (dopo 2, 5) ─▶ 9 Sposta e riprenota (dopo 6)
+                       10 Notifiche nell'app (dopo 3 e PR 10 della tappa 1) ─▶ 11 Profilo e Home (dopo 7, 9, PR 12 e 13 della tappa 1)
+                                                        ▼
+                       12 Revisione critica ─▶ correzioni ─▶ 13 Prova e chiusura
+```
+
+Thread consigliati, al più quattro attivi insieme contando quelli della tappa 1:
+
+| Thread                   | PR              | Quando parte                                              |
+| ------------------------ | --------------- | --------------------------------------------------------- |
+| Database della tappa 2   | 1 → 2 → 3       | subito                                                    |
+| Postino                  | 4a → 4b         | dopo la 3 e la scelta T2-01; la 4b dopo le PR della VPS   |
+| Prenotazione nell'app    | 5 → 6 → 7       | dopo la PR 8 della tappa 1 (livello dati) e la 1          |
+| Appuntamenti e notifiche | 8 → 9 → 10 → 11 | dopo la 5; la 10 aspetta la PR 10 della tappa 1 (accesso) |
+
+## Le PR
+
+Per ognuna: titolo della PR (diventa il commit su `main`), area, dipendenze, cosa contiene, come si prova. Tutte aggiornano nella stessa PR la documentazione che toccano; le PR con UI allegano gli screenshot principali (regola 6) e, se cambiano qualcosa rispetto alle schermate approvate, un prima e dopo per Matteo (regola 5). Ogni PR del database lancia `db:test`, `db:controlli` e `db:stress` prima del push.
+
+### 1 · `feat(backend): calcola gli orari liberi` (migrazione 0020)
+
+- **Area:** database. **Dipende da:** niente. **Decisioni:** T2-05, T2-10.
+- `private.orario_prenotabile(...)` con le regole di oggi più ora legale e preavviso; `private.prepara_appuntamento` riscritto per usarla, con gli stessi codici d'errore (i test di oggi devono passare senza cambi). Colonna `minuti_preavviso` nel grant per colonna.
+- `public.orari_liberi(...)` (`security definer`, `stable`, solo `authenticated`), con parametri controllati.
+- Test pgTAP: elenco della specifica ("Orari liberi" nei test), con un file nuovo `0010_orari_liberi.test.sql`; `0006_permessi.test.sql` aggiornato.
+- Stress: scenario di **equivalenza** con il trigger (impostazioni casuali, settimane del cambio dell'ora), letture e prenotazioni in parallelo, prestazioni di "Chiunque" sotto i 150 ms con 20.000 appuntamenti. Nuovo file `scripts/stress-prenotazione.js`.
+- `npm run db:tipi`.
+- Documentazione: `docs/guida/backend.md` (funzione, regola sull'ora legale, numeri delle migrazioni con il blocco 0020–0029), decisioni T2-05 e T2-10.
+- Se supera il limite: la parte di stress passa a una PR `test(backend)` subito dopo, prima della 2.
+
+### 2 · `feat(backend): sposta gli appuntamenti e li elenca per il cliente` (migrazione 0021)
+
+- **Area:** database. **Dipende da:** 1. **Decisioni:** T2-04, T2-06.
+- Colonne `motivo_annullamento` e `sostituisce_id`; `annulla_appuntamento` scrive il motivo; `sposta_appuntamento(...)` atomica; `miei_appuntamenti()`; limite anti abuso con `max_modifiche_giornaliere`.
+- Test pgTAP (`0011_spostamento.test.sql`): casi della specifica; `esporta_miei_dati` include le colonne nuove dove sono dati della persona (motivo dell'annullamento).
+- Stress: spostamenti in parallelo (stesso appuntamento da 20 sessioni, spostamento contro disdetta, verso un orario conteso, durante l'eliminazione dell'account, scambio di orari tra due clienti); invariante "mai due appuntamenti attivi collegati da `sostituisce_id`".
+- Documentazione: `docs/guida/backend.md` (spostare, motivo, limite), `CONTEXT.md` (voce "Spostamento" se serve distinguerlo da disdetta e nuova prenotazione).
+
+### 3 · `feat(backend): aggiunge la coda delle notifiche e i dispositivi` (migrazione 0022)
+
+- **Area:** database. **Dipende da:** 2. **Decisioni:** T2-02, T2-07, T2-08.
+- `dispositivi_notifiche` con RLS; preferenze su `profili` (grant per colonna); ore dei promemoria su `impostazioni_salone`; `private.coda_notifiche` e trigger su `appuntamenti`; quattro funzioni del postino e ruolo `postino` (password dalla variabile d'ambiente in locale, dal file dei segreti in produzione; mai nella migrazione); `NOTIFY` a ogni riga nuova; `esporta_miei_dati` versione 2; pulizia a 30 giorni dentro la funzione della pulizia notturna.
+- Nuovo ADR `docs/adr/0005-notifiche-coda-e-postino.md` (perché la coda nel database e un servizio a parte invece di Edge Functions o `pg_net`: Supabase ridotto senza Edge Functions, ADR 0003; transazione unica con l'appuntamento; segreti fuori da Postgres). Il numero 0004 è tenuto dalla tappa 1 per le animazioni: se è ancora libero, si usa il primo libero.
+- Test pgTAP (`0012_notifiche.test.sql`): ruoli su dispositivi (anche token rubato a un altro: il nuovo account lo prende, il vecchio non riceve più), coda per ogni evento, preferenze, ora passata, cascata, permessi del ruolo `postino`.
+- Stress: invarianti della coda dopo operazioni casuali; due chiamate a "prendi un lotto" in parallelo non restituiscono mai la stessa riga; presa del lotto sotto i 50 ms con 100.000 righe.
+- Documentazione: `docs/guida/backend.md` (sezione "Notifiche"), `docs/guida/accesso.md` (scarico versione 2), decisioni con i dati per l'informativa.
+
+### 4a · `feat(postino): spedisce notifiche ed email dalla coda`
+
+- **Area:** postino. **Dipende da:** 3, T2-01 decisa.
+- Servizio Node in TypeScript in `servizi/postino/` con dipendenze minime e bloccate (`pg`, client SMTP, nessun SDK superfluo; se T2-01 è Expo, chiamate HTTP dirette all'API di Expo con il suo token d'accesso). `LISTEN` e giro ogni 30 secondi, lotti con `skip locked`, tentativi 1/5/15 minuti, ricevute dopo 15 minuti, token non validi cancellati, promemoria in ritardo di oltre 30 minuti scartati, ricontrollo dell'appuntamento prima di spedire, chiusura pulita su `SIGTERM`.
+- Testi delle notifiche e delle email in un solo file (`servizi/postino/src/testi.ts`), riletti con la checklist anti "aspetto IA" (no-ai-slop, humanizer); allegato `.ics` nelle email di conferma e spostamento.
+- Test: servizio push e SMTP finti (contano le richieste), database locale vero per l'integrazione; casi: ricevuta `DeviceNotRegistered`, errore 429 o 5xx con nuovo tentativo, email rifiutata, appuntamento annullato tra la presa e l'invio, due postini insieme, ora legale nei testi ("domani alle 17:30").
+- Job di CI che lancia i test del postino con il database locale.
+- Documentazione: nuova pagina `docs/guida/notifiche.md` (flusso completo: evento → coda → postino → telefono/email; come provarlo in locale), indice della guida.
+
+### 4b · `chore(produzione): aggiunge il postino al compose`
+
+- **Area:** infra del postino. **Dipende da:** 4a e dalle PR aperte del thread della VPS su `infra/`.
+- Servizio `postino` in `infra/compose.yml` (immagine costruita dal `Dockerfile`, utente non root, file system in sola lettura, limiti di memoria dentro lo slice, nessuna porta, solo rete interna verso `db` e uscita verso il servizio push e Sweego); segreti in `/etc/galluccio/secrets/`; controllo di salute; log senza dati personali (id dell'appuntamento sì, email e token no).
+- Documentazione: `docs/guida/produzione.md` (installazione, segreti, cosa guardare se le notifiche non arrivano).
+
+### 5 · `feat(prenotazione): legge gli orari liberi e gli appuntamenti del cliente`
+
+- **Area:** dati di prenotazione. **Dipende da:** 1, 2 (per `miei_appuntamenti`), PR 8 della tappa 1 (TanStack Query).
+- `src/lib/prenotazione/`: servizi attivi, barbieri per servizio, `orari_liberi` con raggruppamento per giorno e in mattina/pomeriggio nel fuso del salone, primo posto libero, "Chiunque" con il primo barbiere libero e il tentativo sul successivo, prenota, `errori.ts` (hint → testo). `src/lib/appuntamenti/`: `miei_appuntamenti`, annulla, sposta, invalidazione delle cache (Home compresa).
+- Test con client finto: fuso del telefono diverso dal salone (`TZ`), giorno del cambio dell'ora, mezzanotte, nessun orario, rete assente, `23P01` e ogni hint, hint sconosciuto.
+- Documentazione: nuova pagina `docs/guida/prenotazione.md` (dati e regole lato app).
+
+### 6 · `feat(prenotazione): aggiunge i passi del servizio e dell'orario`
+
+- **Area:** Prenota. **Dipende da:** 5, PR 5 della tappa 1 (componenti).
+- Passo 1 e passo 2 (barbiere, "Chiunque", primo posto libero, giorni, orari, barra di riepilogo), con skeleton, stato vuoto, "Questo orario è appena stato preso", aggiornamento ogni 60 secondi e al ritorno in primo piano, parametri della rotta controllati. Toglie la schermata provvisoria di Prenota della tappa 1.
+- Componenti nuovi solo se il design system non li ha (striscia dei giorni, pulsante dell'orario, indicatore dei passi): in `src/components/prenotazione/` se servono solo qui, altrimenti nel design system con la sua guida.
+- Test RNTL: scelta, "Chiunque", orario perso, parametri sbagliati, screen reader sugli orari, testo al 200%.
+- Screenshot dei due passi accanto alle schermate 10–12.
+
+### 7 · `feat(prenotazione): conferma la prenotazione e la aggiunge al calendario`
+
+- **Area:** Prenota, calendario, `app.config.ts`. **Dipende da:** 6. **Decisione:** T2-09.
+- Passo 3 (conferma oro, schermata 13), avviso "dentro il limite", "Indicazioni", "Fine" con la Home aggiornata.
+- `npx expo install expo-calendar`; plugin con `writeOnlyAccess` e testo italiano; `src/lib/calendario/` con `addEventWithForm` su telefono e `.ics` sul sito (generato e liberato come lo scarico dei dati); verifica di cosa chiede Android, scritta nella PR.
+- Test: evento corretto (fuso, durata, indirizzo, niente nome del cliente), `.ics` valido (testo fisso confrontato), permesso negato.
+- Screenshot della conferma; video breve dell'aggiunta al calendario su Android.
+
+### 8 · `feat(appuntamenti): mostra gli appuntamenti del cliente e permette di disdirli`
+
+- **Area:** appuntamenti. **Dipende da:** 2, 5.
+- Elenco con Prossimi e Passati, dettaglio, disdetta nel pannello dal basso, contatti oltre il limite, stato vuoto, skeleton. Collegamento "I tuoi appuntamenti" nel profilo solo come voce (una riga, d'accordo con il thread del profilo se è ancora aperto).
+- Test RNTL: prima e dopo il limite, appuntamento con barbiere disattivato, disdetta rifiutata dal server, senza rete.
+- Screenshot accanto alle schermate 14–16.
+
+### 9 · `feat(appuntamenti): sposta e riprenota un appuntamento`
+
+- **Area:** appuntamenti, Prenota. **Dipende da:** 6, 8. **Decisione:** T2-04.
+- "Sposta" dal dettaglio al passo 2 con la riga "Stai spostando"; conferma con `sposta_appuntamento`; "Riprenota" dai passati, con i ripieghi se barbiere o servizio non ci sono più.
+- Test: spostamento riuscito, orario perso a metà (il vecchio resta), oltre il limite, cambio di barbiere, riprenota con barbiere disattivato.
+
+### 10 · `feat(notifiche): spiega le notifiche, chiede il permesso e registra il telefono`
+
+- **Area:** notifiche (app), `app.config.ts`, `src/lib/ritorno.ts`. **Dipende da:** 3, PR 8 e 10 della tappa 1. **Decisioni:** T2-01, T2-03.
+- `npx expo install expo-notifications expo-device`; plugin e canali Android; `projectId` di EAS dalla configurazione (T1-02). Schermata che spiega (una volta per installazione), richiesta del sistema solo da "Attiva", registrazione del token all'avvio, rimozione all'uscita prima di chiudere la sessione, tocco sulla notifica con tipi da un elenco chiuso, notifica in primo piano non mostrata se l'app ha appena detto l'esito. Sul sito nessuna di queste parti (moduli `.web.ts` vuoti).
+- Test: primo accesso con e senza permesso, "Non ora", uscita (token tolto anche senza rete: ritenta al prossimo avvio con la sessione nuova o lo lascia scadere lato server), tipo sconosciuto nella notifica, `appuntamento_id` non del cliente.
+- Prova vera su Android con la build di sviluppo: notifica di conferma ricevuta e toccata (video allegato).
+- Documentazione: `docs/guida/notifiche.md` (parte app), `docs/guida/accesso.md` (passaggio dopo il primo accesso).
+
+### 11 · `feat(profilo): sceglie i promemoria e completa la card in home`
+
+- **Area:** profilo e Home. **Dipende da:** 7, 9, 10, PR 12 e 13 della tappa 1.
+- Schermata "Notifiche" del profilo (schermata 18): due interruttori dei promemoria, "Avvisi sul tuo appuntamento: Sempre" con l'email, stato del permesso di sistema con il collegamento alle impostazioni, nota per il sito. "Auguri e sconti" resta quello della tappa 1 (spostato qui se la schermata lo prevede, senza cambiarne il comportamento).
+- Card del prossimo appuntamento in Home con "Aggiungi al calendario" e "Sposta" (prima/dopo rispetto alla tappa 1).
+- Test: interruttori salvati nel database, permesso negato, sito.
+- Screenshot del profilo notifiche e della card.
+
+### 12 · Revisione critica della tappa (regola 10)
+
+- Thread separato su `claude-opus-5-5`, effort alto, prima della prova di Matteo. Attenzione particolare a: equivalenza tra orari liberi e trigger, `security definer` delle funzioni nuove, atomicità dello spostamento, coda e postino (doppi invii, messaggi persi, segreti, log), contenuto delle notifiche sullo schermo bloccato, GDPR (dati nuovi, conservazione, responsabili, scarico versione 2) e regole degli store sui permessi. Skill: `pr-review-toolkit:review-pr`, `superpowers:requesting-code-review`, trailofbits (insecure-defaults, differential-review, supply-chain-risk-auditor su `expo-notifications`, `expo-calendar` e le dipendenze del postino, static-analysis), `design:accessibility-review`, unslop-anything, no-ai-slop sui testi.
+- Report in `/mnt/project-files/handoff/tappa-2/REVISIONE-finale.md`; correzioni con PR normali (migrazioni 0023 e seguenti).
+
+### 13 · `chore(prova): prepara la prova della tappa 2 e la chiude`
+
+- **Area:** prova e rilascio. **Dipende da:** 12 e correzioni; da fuori, vedi sotto.
+- Credenziali push in EAS (FCM per Android; APNs quando c'è l'account Apple), build di prova Android e sito di prova aggiornati, postino acceso sul backend di prova.
+- Guida di prova passo-passo in `docs/guida/prova-tappa-2.md`: due telefoni sullo stesso orario, spostare con l'orario conteso, promemoria con un appuntamento fra un'ora e cinque minuti (ore dei promemoria accorciate solo sul backend di prova), uscita e niente più notifiche, email con le notifiche negate.
+- Screenshot delle schermate principali in `docs/guida/immagini/tappa-2/` e allegati a Matteo. README aggiornato; decisioni della tappa chiuse o passate alla tappa 3; handoff in `/mnt/project-files/handoff/tappa-2/`.
+
+## Cosa serve da fuori
+
+| Serve                                                               | Per                                        | Chi                                                              |
+| ------------------------------------------------------------------- | ------------------------------------------ | ---------------------------------------------------------------- |
+| Scelta del servizio push (T2-01)                                    | postino (4a), app (10)                     | Matteo                                                           |
+| Account Expo e progetto EAS (T1-02)                                 | token push con `projectId`, build di prova | Matteo, se non esiste già                                        |
+| Progetto Firebase per le notifiche Android (FCM)                    | push su Android, anche con Expo            | account Google del salone o di Matteo (ST-07); creazione guidata |
+| Account Apple (ST-07) e chiave APNs                                 | push su iPhone, TestFlight                 | non blocca la tappa: iPhone si prova sul simulatore senza push   |
+| Dominio `.it` (VPS-04) e credenziali Sweego (VPS-02)                | email di servizio                          | già decisi; servono attivi per la prova                          |
+| Backend di prova online (BE-01)                                     | prova di Matteo                            | come nella tappa 1                                               |
+| Conferma di Luigi su preavviso (T2-05) e ore dei promemoria (T2-07) | valori di partenza                         | Luigi, quando può; nel frattempo valgono le proposte             |
+
+## Rischi
+
+| Rischio                                                                       | Cosa si fa                                                                                                         |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Orari liberi e trigger che divergono (un orario mostrato e poi rifiutato)     | Una sola funzione privata per le regole; scenario di equivalenza nello stress                                      |
+| Ora legale: orari inesistenti o doppi, promemoria all'ora sbagliata           | Regola unica nel database, test sulle due domeniche del cambio, testi del postino provati con `TZ` diversi         |
+| Doppio invio o messaggi persi                                                 | Coda nella stessa transazione dell'appuntamento, `skip locked`, test con due postini, ricontrollo prima di spedire |
+| Notifiche che non arrivano su Android (FCM non configurato)                   | Prova vera nella PR 10 con una build di sviluppo; guida per la configurazione in `docs/guida/notifiche.md`         |
+| Quota email di Sweego (100 al giorno nel piano gratuito)                      | Promemoria solo push; limite anti abuso (T2-06); contatore delle email nella guida di produzione e avviso a 80     |
+| Il postino fermo senza che nessuno se ne accorga                              | Controllo di salute nel compose e riga della coda più vecchia in attesa nel controllo della VPS                    |
+| `expo-calendar` 58 diverso dalla versione nota (API nuova `addEventWithForm`) | Documentazione versionata letta nella PR 7; verifica su Android e simulatore iOS                                   |
+| PR del database oltre le ~500 righe                                           | Confine di divisione nella scheda (stress in una PR `test(backend)` a parte)                                       |
+| Conflitti con la tappa 1 su `app.config.ts`, lockfile, `ritorno.ts`           | Sequenze nella tabella dei file condivisi; lockfile rigenerato, mai a mano                                         |
+
+## Da ricordare per la tappa 3
+
+- Notifiche ai barbieri (nuova prenotazione, disdetta): la coda le sa già fare per tipo e destinatario; serve solo il tipo nuovo e la preferenza del barbiere.
+- Annullamento dal salone e chiusure: `motivo_annullamento` ha già `salone`; la tappa 3 aggiunge `chiusura` e l'avviso con "Riprenota".
+- Spostamento dal gestionale: passa da un update del proprietario, e i trigger della coda mandano già il messaggio di spostamento; va provato nella tappa 3.

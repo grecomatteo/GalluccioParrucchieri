@@ -11,10 +11,11 @@ Per ogni task il piano indica: area del codice toccata (schermate, moduli, tabel
 | Tappa | Piano                                         | Stato                                                         |
 | ----- | --------------------------------------------- | ------------------------------------------------------------- |
 | 1     | [Fondamenta e aspetto](tappa-1-fondamenta.md) | Proposta, 10/12, corretta dopo la revisione critica del piano |
+| 2     | [Prenotazione](tappa-2-prenotazione.md)       | Proposta, 10/12, da revisionare prima di partire              |
 
 ## Mappa delle tappe
 
-Le tappe vengono dalla [proposta dei requisiti](../spec/requisiti-prodotto.md#proposta-di-tappe). Ogni tappa ha la sua specifica e il suo piano, scritti quando la precedente sta per finire. Questa tabella dice dove entrano le decisioni di Matteo del 10/12/2026 che cambiano il backend di oggi, così nessuna si perde.
+Le tappe vengono dalla [proposta dei requisiti](../spec/requisiti-prodotto.md#proposta-di-tappe). Ogni tappa ha la sua specifica e il suo piano, scritti quando la precedente sta per finire; quella della tappa 2 è stata scritta prima, per far partire in parallelo le parti che non toccano le aree della tappa 1 (database e postino). Questa tabella dice dove entrano le decisioni di Matteo del 10/12/2026 che cambiano il backend di oggi, così nessuna si perde.
 
 | Decisione di Matteo (10/12/2026)                                                   | Codice | Tappa | Cosa cambia nel backend                                                                                                                              |
 | ---------------------------------------------------------------------------------- | ------ | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |

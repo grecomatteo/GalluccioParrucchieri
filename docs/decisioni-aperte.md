@@ -319,3 +319,67 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 - **Origine:** revisione della migrazione 0014 (scarico dei dati). Auth scrive una voce in `auth.audit_log_entries` a ogni accesso e a ogni rinnovo del token, con l'indirizzo IP, e la tabella non ha un indice sull'utente: lo scarico dei dati la legge tutta (con 200.000 voci resta sotto i 200 ms) e ogni voce è un dato personale conservato.
 - **Opzioni:** tenere tutto · pulizia periodica delle voci più vecchie di 90 giorni (minimizzazione dei dati, GDPR) · spegnere il registro in Postgres e affidarsi ai log dei container.
 - **Stato:** Deciso (10/12/2026): pulizia delle voci più vecchie di 90 giorni, ogni notte, con `infra/scripts/pulizia-registro.sh` e un timer di systemd sulla VPS ([produzione](guida/produzione.md#pulizia-del-registro-degli-accessi)). Tenere tutto non rispetta la limitazione della conservazione; spegnere il registro in Postgres toglierebbe allo scarico e alle indagini su un abuso l'unica traccia degli accessi. I 90 giorni vanno nell'informativa privacy (ST-09). Rinumerata da T1-09, sigla usata anche per i marchi di Google e Meta. Se un giorno si accende la verifica in due passaggi, lo scarico va esteso a `auth.mfa_factors`.
+
+---
+
+## Tappa 2 (prenotazione)
+
+### T2-01 · Servizio di invio delle notifiche push
+
+- **Origine:** specifica della tappa 2. Ogni notifica passa comunque da Apple (APNs) su iPhone e da Google (FCM) su Android; la domanda è se mettere in mezzo anche il servizio di Expo.
+- **Opzioni:** Expo Push Service (un solo token per iPhone e Android, già integrato con `expo-notifications` ed EAS, un responsabile del trattamento in più, con sede negli Stati Uniti) · FCM e APNs chiamati direttamente dal postino (un responsabile in meno, ma due integrazioni da scrivere e mantenere e le chiavi di Apple e Google sul nostro server).
+- **Stato:** Aperto, decide Matteo. Proposta: Expo Push Service, con testi minimi (niente cognome, prezzo o telefono) e contratto e trasferimento riportati nell'informativa (ST-09). Il postino isola il servizio in un modulo, così si può passare a FCM e APNs diretti senza toccare app e database.
+
+### T2-02 · Chi spedisce notifiche ed email
+
+- **Origine:** specifica della tappa 2. Supabase gira ridotto, senza Edge Functions (ADR 0003).
+- **Opzioni:** un piccolo servizio "postino" nel compose che legge una coda nel database · Edge Functions accese · `pg_net` e `pg_cron` che chiamano il servizio push da Postgres.
+- **Stato:** In corso. Proposta: il postino, con un ruolo Postgres che può solo quattro funzioni. La coda nasce nella stessa transazione dell'appuntamento, i segreti restano fuori da Postgres, si prova con un servizio push finto. Motivi in un ADR con la PR della coda.
+
+### T2-03 · Notifiche sul sito
+
+- **Origine:** specifica della tappa 2. `expo-notifications` non supporta il web push.
+- **Opzioni:** niente push sul sito, messaggi di servizio per email · web push con un service worker e chiavi VAPID.
+- **Stato:** In corso. Proposta: la prima. Chi usa solo il sito riceve conferme, spostamenti e disdette per email; i promemoria arrivano solo sull'app, e la schermata delle notifiche lo dice.
+
+### T2-04 · Spostare cambiando barbiere
+
+- **Origine:** specifica della tappa 2. I requisiti dicono "un nuovo orario per lo stesso servizio".
+- **Opzioni:** stesso barbiere · barbiere libero di cambiare, servizio no.
+- **Stato:** In corso. Proposta: la seconda: allo spostamento si torna al passo 2, dove il barbiere si sceglie comunque. Per cambiare servizio si disdice e si prenota.
+
+### T2-05 · Preavviso minimo per prenotare
+
+- **Origine:** specifica della tappa 2. Oggi un cliente può prenotare un orario che inizia fra cinque minuti, e il barbiere non lo vede finché non arriva l'agenda (tappa 3).
+- **Opzioni:** nessun preavviso · un numero di minuti impostabile (`impostazioni_salone.minuti_preavviso`).
+- **Stato:** In corso. Proposta: 30 minuti, impostabile dal gestionale. Il valore lo conferma Luigi.
+
+### T2-06 · Limite contro gli abusi
+
+- **Origine:** specifica della tappa 2, sicurezza. Un cliente (o un account rubato) che prenota e disdice in continuazione occupa orari e consuma la quota di email.
+- **Opzioni:** nessun limite · un numero massimo di prenotazioni, spostamenti e disdette in 24 ore, impostabile.
+- **Stato:** In corso. Proposta: 10 in 24 ore, impostabile (`max_modifiche_giornaliere`); oltre, un messaggio invita a chiamare il salone.
+
+### T2-07 · Ore dei promemoria
+
+- **Origine:** requisiti ("orari dei promemoria impostabili dal salone") e schermata 18.
+- **Opzioni:** quando arriva il promemoria del giorno prima e quanto prima arriva l'ultimo.
+- **Stato:** In corso. Proposta: alle 18:00 del giorno prima e 60 minuti prima, impostabili in `impostazioni_salone`. Un promemoria la cui ora è già passata non si crea; uno in ritardo di oltre 30 minuti non si manda.
+
+### T2-08 · Conservazione dei dati delle notifiche
+
+- **Origine:** specifica della tappa 2, GDPR (minimizzazione e limitazione della conservazione).
+- **Opzioni:** quanto tenere i messaggi spediti e i token dei dispositivi.
+- **Stato:** In corso. Proposta: messaggi spediti, falliti o annullati cancellati dopo 30 giorni (servono per capire un mancato arrivo); token cancellato all'uscita, all'eliminazione dell'account, quando il servizio push lo dichiara non valido o dopo 180 giorni senza uso. **Per l'informativa (ST-09):** token del dispositivo (fino a 180 giorni senza uso), preferenze dei promemoria, registro dei messaggi (30 giorni); destinatari: servizio push (T2-01), Apple, Google, Sweego. Scheda "Sicurezza dei dati" di Google Play: identificativi del dispositivo.
+
+### T2-09 · Aggiungi al calendario
+
+- **Origine:** specifica della tappa 2.
+- **Opzioni:** modulo di sistema pre-compilato con permesso di sola aggiunta · scrittura diretta nel calendario con il permesso completo · file `.ics` ovunque.
+- **Stato:** In corso. Proposta: modulo di sistema (`addEventWithForm` di `expo-calendar` 58, permesso "solo aggiunta" su iOS 17+, l'app non legge mai il calendario) su telefono, file `.ics` sul sito. Nessun nome del cliente nell'evento.
+
+### T2-10 · Chi vede gli orari liberi
+
+- **Origine:** specifica della tappa 2.
+- **Opzioni:** anche i visitatori senza account · solo chi ha un account.
+- **Stato:** In corso. Proposta: solo con un account, come vuole il flusso dei requisiti (Prenota porta all'accesso). Così l'occupazione dei barbieri non si legge in massa senza un account.
