@@ -106,9 +106,10 @@ export function CampoCodice({
             StyleSheet.absoluteFill,
             {
               color: 'transparent',
+              backgroundColor: 'transparent',
               opacity: opacitaCampoNascosto,
-              outlineWidth: 0,
-              outlineStyle: 'solid',
+              outlineColor: tema.colori.oro,
+              outlineOffset: 2,
             },
           ]}
         />

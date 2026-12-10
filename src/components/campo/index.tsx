@@ -46,24 +46,12 @@ export function Campo({
       <Testo stile="secondario" colore="testo" aria-hidden>
         {etichetta}
       </Testo>
-      <View
-        testID="campo-contorno"
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: tema.spazio.xs,
-          minHeight: tema.misura.campo,
-          paddingLeft: tema.spazio.m,
-          paddingRight: password ? 0 : tema.spazio.m,
-          borderRadius: tema.raggio.controllo,
-          borderWidth: 1,
-          borderColor: tema.colori[coloreBordo],
-          backgroundColor: tema.colori.superficie,
-        }}
-      >
-        {icona ? <Icona nome={icona} colore="testoSecondario" decorativa /> : null}
+      {/* Il campo stesso porta bordo e fondo: sul sito l'anello di focus del browser gira intorno
+          a tutto il campo, in oro. Icona e pulsante della password stanno sopra, ai lati. */}
+      <View style={{ justifyContent: 'center' }}>
         <TextInput
           ref={ref}
+          testID="campo-contorno"
           accessibilityLabel={etichetta}
           accessibilityHint={sotto ?? undefined}
           accessibilityState={{ disabled: disattivato }}
@@ -84,22 +72,34 @@ export function Campo({
           {...props}
           style={[
             propsTesto('corpo').style,
-            // Sul sito niente contorno del browser: il campo attivo lo mostra già il suo bordo.
             {
-              flex: 1,
               color: tema.colori.testo,
+              minHeight: tema.misura.campo,
               paddingVertical: tema.spazio.s,
-              outlineWidth: 0,
-              outlineStyle: 'solid',
+              paddingLeft: icona ? rientroConIcona : tema.spazio.m,
+              paddingRight: password ? tema.misura.areaToccabileMinima : tema.spazio.m,
+              borderRadius: tema.raggio.controllo,
+              borderWidth: 1,
+              borderColor: tema.colori[coloreBordo],
+              backgroundColor: tema.colori.superficie,
+              outlineColor: tema.colori.oro,
+              outlineOffset: 2,
             },
           ]}
         />
+        {icona ? (
+          <View pointerEvents="none" style={{ position: 'absolute', left: tema.spazio.m }}>
+            <Icona nome={icona} colore="testoSecondario" decorativa />
+          </View>
+        ) : null}
         {password ? (
           <Pressable
             onPress={() => setMostra((prima) => !prima)}
             accessibilityRole="button"
             accessibilityLabel={mostra ? 'Nascondi la password' : 'Mostra la password'}
             style={{
+              position: 'absolute',
+              right: 0,
               minWidth: tema.misura.areaToccabileMinima,
               minHeight: tema.misura.areaToccabileMinima,
               alignItems: 'center',
@@ -130,3 +130,5 @@ export function Campo({
 }
 
 const opacitaDisattivato = 0.4;
+/** Spazio a sinistra del testo quando c'è l'icona: margine, icona e distacco. */
+const rientroConIcona = tema.spazio.m + tema.misura.icona + tema.spazio.xs;
