@@ -288,7 +288,7 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** revisione del piano della tappa 1. Icona, icona adattiva Android, splash e favicon sono ancora quelli predefiniti di Expo; la build di prova di Matteo li mostrerebbe. `DESIGN.md` vuole sempre il logo completo, che a 48 pixel non si legge.
 - **Opzioni:** forbici oro su nero, eccezione alla regola del logo completo solo per icona e favicon · logo completo ridotto su nero · decidere nella tappa 6 e tenere l'icona di Expo fino ad allora.
-- **Stato:** Aperto. Proposta: forbici oro su nero, con anteprima prima/dopo nella PR del logo (PR 6). Chiesto a Matteo con una scheda il 10/12/2026.
+- **Stato:** Deciso da Matteo (10/12/2026): logo completo su nero, come vuole la regola di `DESIGN.md`; nessuna eccezione. Lo fa la PR del logo (PR 6), con anteprima prima/dopo. Il logo sta dentro la zona sicura dell'icona adattiva di Android (il cerchio centrale, circa due terzi del lato), così nessun telefono lo taglia; stessa regola per la favicon del sito.
 
 ### T1-05 · Menu del cliente su schermo medio e largo
 

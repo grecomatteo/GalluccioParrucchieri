@@ -252,6 +252,6 @@ Scritte in [`../decisioni-aperte.md`](../decisioni-aperte.md), sezione "Tappa 1"
 - **T1-01** mappa in Home: card indirizzo ora, mappa disegnata con l'indirizzo vero (tappa 6).
 - **T1-02** come Matteo prova la tappa: build Android installabile e sito di prova, iPhone con TestFlight quando c'è l'account Apple.
 - **T1-03** tecnica dell'apertura animata: `react-native-svg` e Reanimated, con prova di fluidità (riprende ST-01).
-- **T1-04** icona dell'app: proposta forbici oro su nero, scelta di Matteo.
+- **T1-04** icona dell'app: logo completo su nero (deciso da Matteo).
 - **T1-05** menu del cliente su schermo medio e largo: barra in basso a ogni larghezza.
 - **T1-06** contenuto dello scarico dei dati: tutti i dati personali dell'account, note comprese.
