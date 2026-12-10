@@ -395,3 +395,31 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 - **Origine:** revisione critica del piano della tappa 2 (R-09). I requisiti dicono che gli avvisi sull'appuntamento partono "per email se ha spento le notifiche del telefono"; la prima versione della specifica le mandava sempre. Il piano gratuito di Sweego ha 100 email al giorno, codici di accesso compresi (VPS-02).
 - **Opzioni:** email solo a chi non ha un dispositivo attivo (o usa solo il sito) per le azioni del cliente, sempre per gli avvisi del salone · email sempre, oltre alla notifica (con 40–50 prenotazioni al giorno serve il piano a pagamento, circa 10 €/mese).
 - **Stato:** Deciso da Matteo (10/12/2026): la prima. Conferma, spostamento e disdetta fatti dal cliente arrivano per email solo a chi non ha un dispositivo attivo (permesso spento, nessun telefono registrato o solo sito); gli avvisi decisi dal salone arrivano sempre per notifica ed email. L'app toglie il token quando trova il permesso spento, così il server sa a chi scrivere. Regola nel postino (PR 4b).
+
+## Sito web su schermo largo (10/12/2026)
+
+Domanda di Matteo: come si vede la piattaforma sul sito, su computer e tablet. Proposta in [`DESIGN.md`](../DESIGN.md#sito-web-e-schermi-larghi), riferimenti `design/riferimenti/sito-*.jpg` e pagina "Sito web" della tela del design.
+
+### SW-01 · Menu del cliente su computer
+
+- **Origine:** il menu del cliente restava in basso, in una colonna larga 560, anche su computer (proposta di T1-05, PR della navigazione): sul sito ai lati restava il vuoto e la pagina sembrava un telefono dentro il browser.
+- **Opzioni:** barra in alto da 900 punti (logo e le stesse quattro voci), menu in basso sotto i 900 · barra laterale come il gestionale · menu in basso a ogni larghezza (T1-05).
+- **Stato:** Deciso (10/12/2026): la prima. Matteo ha lasciato la scelta a noi chiedendo la soluzione che si usa per un sito fatto bene: su computer il menu in alto è ciò che chi visita un sito si aspetta, la barra laterale serve a chi lavora (il gestionale) e il menu in basso è un gesto del pollice, che col mouse non c'è. Le schermate del cliente usano due colonne dove servono (Home, prenotazione, carta) e una colonna di lettura di 640 dove si legge o si compila. Sostituisce la proposta di T1-05 (la voce resta del thread della navigazione).
+
+### SW-02 · Pagina pubblica del salone
+
+- **Origine:** sul sito nessuna pagina presentava il salone a chi lo cerca su Google o apre un link condiviso.
+- **Opzioni:** la Home senza account fa da pagina pubblica (stessa rotta `/`, pagina statica, titolo, descrizione, anteprima per i social e dati strutturati `HairSalon` dal database) · sito vetrina separato con animazioni allo scroll (GSAP) e l'app su un altro indirizzo · nessuna pagina pubblica.
+- **Stato:** Deciso da Matteo (10/12/2026): la prima. Un solo codice e gli stessi dati; GSAP non serve (lavora sul DOM e porterebbe una seconda libreria di animazioni accanto a Reanimated). Le pagine personali (prenota, carta, profilo, gestionale) non si indicizzano.
+
+### SW-03 · Carta fedeltà sul sito
+
+- **Origine:** la carta 3D è "solo in app" (istruzioni del progetto); sul sito la voce Carta c'è comunque.
+- **Opzioni:** carta ferma che si gira con un clic, come con "riduci movimento", QR del premio anche sul sito · sul sito solo l'elenco dei timbri e l'invito a scaricare l'app.
+- **Stato:** Deciso da Matteo (10/12/2026): carta presente anche sul sito e viva come nell'app. Col mouse si inclina verso il puntatore e il riflesso lo segue; quando il mouse esce torna dritta con la molla; un clic (o Invio, o spazio) la gira. Sul telefono nel browser segue il dito come nell'app. Con "riduci movimento" resta ferma e si gira con una dissolvenza. Il QR resta valido una volta sola e per 2 minuti anche sul sito, quindi uno screenshot non serve.
+
+### SW-04 · Cookie, servizi esterni e piè di pagina del sito
+
+- **Origine:** regola 13 (GDPR e store) applicata al sito.
+- **Opzioni:** nessun banner, solo memoria tecnica e nessun servizio di terzi caricato dalla pagina · banner dei cookie con statistiche o servizi di terzi.
+- **Stato:** In corso. Proposta: la prima. Il sito salva solo sessione, scheda a cui tornare dopo l'accesso e apertura già vista: strumenti tecnici senza consenso (linee guida del Garante sui cookie, 10/06/2021). Font serviti dal nostro sito, niente mappa di Google incorporata (T1-01), Instagram solo come collegamento. **Per l'informativa (ST-09):** sezione "Cookie e memoria del browser" con questi tre dati, dove stanno (memoria locale e di sessione del browser), quanto durano (la sessione fino all'uscita o alla scadenza del token; la scheda solo per la scheda del browser aperta; l'apertura vista finché non si cancellano i dati del sito) e che Google e Apple ricevono dati solo quando il cliente tocca il loro pulsante. Nel piè di pagina: informativa, termini, cookie, ragione sociale e partita IVA del salone (art. 35 DPR 633/1972): partita IVA da chiedere a Luigi insieme ai dati di F1-10.

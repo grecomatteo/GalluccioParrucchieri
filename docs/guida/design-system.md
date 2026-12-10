@@ -148,13 +148,17 @@ Un pezzo di interfaccia entra tra i componenti condivisi quando compare in almen
 
 Non esistono una versione per telefono e una per iPad: ogni schermata è una sola e si dispone in base alla larghezza disponibile, secondo le tre fasce in `larghezza`. Il caso guida è il calendario del gestionale:
 
-| Fascia   | Larghezza  | Calendario del gestionale                                                    |
-| -------- | ---------- | ---------------------------------------------------------------------------- |
-| Compatta | fino a 599 | Un barbiere alla volta, con il selettore in alto                             |
-| Media    | 600 – 899  | Colonne affiancate per barbiere, senza pannello laterale                     |
-| Larga    | da 900     | Pannello a sinistra (mese e barbieri) e colonne affiancate per ogni barbiere |
+| Fascia   | Larghezza  | Menu del cliente | Calendario del gestionale                                                    |
+| -------- | ---------- | ---------------- | ---------------------------------------------------------------------------- |
+| Compatta | fino a 599 | In basso         | Un barbiere alla volta, con il selettore in alto                             |
+| Media    | 600 – 899  | In basso         | Colonne affiancate per barbiere, senza pannello laterale                     |
+| Larga    | da 900     | Barra in alto    | Pannello a sinistra (mese e barbieri) e colonne affiancate per ogni barbiere |
 
 Girare il telefono o affiancare due app su iPad cambia fascia e la schermata si ridispone da sola. La tabella completa è in `DESIGN.md`, sezione "Schermate che si adattano".
+
+### Sito su computer
+
+Il sito è la stessa app: su schermo largo il cliente ha la barra in alto, il contenuto sta in una griglia di 12 colonne larga al massimo 1200 e le pagine da leggere o compilare in una colonna di 640. Col mouse si aggiunge lo stato "sotto il mouse" (solo dove c'è un mouse) e con la tastiera l'anello del fuoco. La Home senza account è anche la pagina pubblica del salone per Google. Regole, token nuovi, cookie e informativa in `DESIGN.md`, sezione "Sito web e schermi larghi"; le decisioni sono SW-01 – SW-04 in [`../decisioni-aperte.md`](../decisioni-aperte.md). Per rivedere le schermate nel browser si usa la skill `web-design-guidelines` ([skill](../skill.md)).
 
 ## Logo e riferimenti
 
