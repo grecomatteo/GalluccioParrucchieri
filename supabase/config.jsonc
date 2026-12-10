@@ -136,25 +136,28 @@
     // The maximum file size allowed (e.g. "5MB", "500KB").
     "file_size_limit": "50MiB",
 
-    // Uncomment to configure local storage buckets
-    // "buckets": {
-    //   "images": {
-    //     "public": false,
-    //     "file_size_limit": "50MiB",
-    //     "allowed_mime_types": ["image/png", "image/jpeg"],
-    //     "objects_path": "./images"
-    //   }
-    // },
+    // Galluccio: il bucket lo crea la migrazione 0013 (vale anche in produzione). Qui c'è solo
+    // per caricare in locale le foto di prova del seed (barbieri/prova-*.webp): pubblico, limiti e
+    // tipi devono restare uguali alla migrazione (la prova di robustezza lo controlla).
+    "buckets": {
+      "salone-pubblico": {
+        "public": true,
+        "file_size_limit": "5MiB",
+        "allowed_mime_types": ["image/jpeg", "image/png", "image/webp"],
+        "objects_path": "./foto-di-prova",
+      },
+    },
 
     // Allow connections via S3 compatible clients
     "s3_protocol": {
       "enabled": true,
     },
 
-    // Image transformation API is available to Supabase Pro plan.
-    // "image_transformation": {
-    //   "enabled": true
-    // },
+    // Misure ridotte delle foto (/storage/v1/render/image/), come in produzione (imgproxy nel
+    // compose di infra/): l'app chiede le foto dei barbieri già rimpicciolite e senza EXIF.
+    "image_transformation": {
+      "enabled": true,
+    },
 
     // Store analytical data in S3 for running ETL jobs over Iceberg Catalog
     // This feature is only available on the hosted platform.

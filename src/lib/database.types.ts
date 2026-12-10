@@ -175,28 +175,49 @@ export type Database = {
       impostazioni_salone: {
         Row: {
           aggiornato_il: string;
+          citta: string | null;
           fuso_orario: string;
           giorni_prenotabili: number;
           id: boolean;
+          indirizzo: string | null;
+          instagram: string | null;
+          latitudine: number | null;
+          longitudine: number | null;
           ore_limite_modifica: number | null;
           passo_minuti: number;
+          telefono: string | null;
+          whatsapp: string | null;
         };
         ComputedFields: never;
         Insert: {
           aggiornato_il?: string;
+          citta?: string | null;
           fuso_orario?: string;
           giorni_prenotabili?: number;
           id?: boolean;
+          indirizzo?: string | null;
+          instagram?: string | null;
+          latitudine?: number | null;
+          longitudine?: number | null;
           ore_limite_modifica?: number | null;
           passo_minuti?: number;
+          telefono?: string | null;
+          whatsapp?: string | null;
         };
         Update: {
           aggiornato_il?: string;
+          citta?: string | null;
           fuso_orario?: string;
           giorni_prenotabili?: number;
           id?: boolean;
+          indirizzo?: string | null;
+          instagram?: string | null;
+          latitudine?: number | null;
+          longitudine?: number | null;
           ore_limite_modifica?: number | null;
           passo_minuti?: number;
+          telefono?: string | null;
+          whatsapp?: string | null;
         };
         Relationships: [];
       };
