@@ -1,5 +1,5 @@
 // Profilo del cliente: chi è, la data di nascita se manca, i suoi dati, il consenso a auguri e
-// sconti, il salone, informativa e termini, uscita ed eliminazione dell'account
+// sconti, il salone, scarico dei dati, informativa e termini, uscita ed eliminazione dell'account
 // (docs/guida/accesso.md, "Profilo").
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
@@ -23,6 +23,7 @@ import { RichiedeAccesso } from '@/lib/navigazione/richiede-accesso';
 import { chiaviProfilo, useProfilo, type Profilo as DatiProfilo } from '@/lib/profilo';
 import { cambiaConsenso, esciDalDispositivo } from '@/lib/profilo/azioni';
 import { nonOraRicordato, ricordaNonOra } from '@/lib/profilo/memoria';
+import { scaricaMieiDati } from '@/lib/profilo/scarica';
 import { useSalone } from '@/lib/salone';
 import { metadatiPrivati } from '@/lib/salone/sito';
 import { useSessione } from '@/lib/sessione';
@@ -62,6 +63,8 @@ function ContenutoProfilo() {
   const [conferma, setConferma] = useState(false);
   const [inCorso, setInCorso] = useState<'esci' | 'elimina' | null>(null);
   const [avviso, setAvviso] = useState<string | null>(null);
+  const [scarico, setScarico] = useState<'in-corso' | null>(null);
+  const [avvisoScarico, setAvvisoScarico] = useState<string | null>(null);
 
   useEffect(() => {
     let attivo = true;
@@ -78,6 +81,15 @@ function ContenutoProfilo() {
     if (esito.ok) await client.invalidateQueries({ queryKey: chiaviProfilo.profilo(idUtente) });
     else setAvvisoConsenso(esito.messaggio);
     setConsensoInCorso(false);
+  }
+
+  async function scarica() {
+    if (scarico === 'in-corso') return;
+    setAvvisoScarico(null);
+    setScarico('in-corso');
+    const esito = await scaricaMieiDati(supabase());
+    setScarico(null);
+    if (!esito.ok) setAvvisoScarico(esito.messaggio);
   }
 
   async function esegui(azione: 'esci' | 'elimina', fai: () => Promise<Esito>) {
@@ -162,6 +174,18 @@ function ContenutoProfilo() {
 
       <Sezione titolo="Privacy e dati">
         <View>
+          <RigaDiElenco
+            titolo="Scarica i miei dati"
+            sottotitolo={
+              scarico === 'in-corso'
+                ? 'Preparo il file…'
+                : 'Un file con tutto ciò che sappiamo di te'
+            }
+            icona="scarica"
+            onPress={() => void scarica()}
+            testID="scarica-dati"
+          />
+          {avvisoScarico ? <AvvisoInLinea>{avvisoScarico}</AvvisoInLinea> : null}
           <RigaDiElenco
             titolo="Informativa privacy"
             icona="documento"

@@ -1,14 +1,15 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import { clientFinto, type Esito } from '@/aiuti-test/client-supabase-finto';
 import DatiPersonali from '@/app/(cliente)/profilo/dati';
 import Profilo, { nomeCompleto } from '@/app/(cliente)/profilo/index';
-import { eliminaAccount } from '@/lib/accesso/azioni';
+import { eliminaAccount, type Esito as EsitoAzione } from '@/lib/accesso/azioni';
 import { creaClientDati } from '@/lib/dati/client';
 import { esciDalDispositivo } from '@/lib/profilo/azioni';
 import { nonOraRicordato, ricordaNonOra } from '@/lib/profilo/memoria';
+import { scaricaMieiDati } from '@/lib/profilo/scarica';
 import { supabase } from '@/lib/supabase';
 
 jest.mock('expo-router', () => ({
@@ -43,6 +44,9 @@ jest.mock('@/lib/accesso/azioni', () => ({ eliminaAccount: jest.fn(async () => (
 jest.mock('@/lib/profilo/azioni', () => ({
   ...jest.requireActual('@/lib/profilo/azioni'),
   esciDalDispositivo: jest.fn(async () => ({ ok: true })),
+}));
+jest.mock('@/lib/profilo/scarica', () => ({
+  scaricaMieiDati: jest.fn(async () => ({ ok: true })),
 }));
 
 const profilo = {
@@ -188,6 +192,33 @@ describe('profilo', () => {
     await mostra(<Profilo />);
     await fireEvent.press(await screen.findByRole('button', { name: 'Esci' }));
     expect(esciDalDispositivo).toHaveBeenCalled();
+  });
+
+  it('scarica i miei dati: un tocco solo anche se si insiste', async () => {
+    let finisci: (e: EsitoAzione) => void = () => {};
+    (scaricaMieiDati as jest.Mock).mockImplementationOnce(
+      () => new Promise<EsitoAzione>((r) => (finisci = r)),
+    );
+    await mostra(<Profilo />);
+    const riga = await screen.findByTestId('scarica-dati');
+    await fireEvent.press(riga);
+    expect(await screen.findByText('Preparo il file…')).toBeTruthy();
+    await fireEvent.press(riga);
+    expect(scaricaMieiDati).toHaveBeenCalledTimes(1);
+    await act(async () => finisci({ ok: true }));
+    expect(screen.getByText('Un file con tutto ciò che sappiamo di te')).toBeTruthy();
+  });
+
+  it('se lo scarico non riesce lo dice sotto la riga', async () => {
+    (scaricaMieiDati as jest.Mock).mockResolvedValueOnce({
+      ok: false,
+      messaggio: 'Non riesco a preparare il file. Riprova tra poco.',
+    });
+    await mostra(<Profilo />);
+    await fireEvent.press(await screen.findByTestId('scarica-dati'));
+    expect(
+      await screen.findByText('Non riesco a preparare il file. Riprova tra poco.'),
+    ).toBeTruthy();
   });
 
   it('senza nome mostra l’email nell’intestazione', () => {
