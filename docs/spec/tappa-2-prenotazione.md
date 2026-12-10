@@ -96,14 +96,14 @@ Rotte in `src/app/appuntamenti/` (sopra il menu, con il pulsante indietro): elen
 
 Funzione `sposta_appuntamento(appuntamento, nuovo_inizio, nuovo_barbiere)`, `security definer`, in una sola transazione:
 
-1. blocca il profilo del cliente (`for key share`) e poi l'appuntamento (`for update`), e controlla che sia del cliente, `prenotato`, futuro ed entro il limite, e che il limite anti abuso (T2-06) lo permetta;
+1. blocca il profilo del cliente (`for key share`) e poi l'appuntamento (`for update`), e controlla che sia del cliente, `prenotato`, futuro ed entro il limite (il limite anti abuso, T2-06, lo controlla il trigger quando inserisce il nuovo: con il rollback il risultato è lo stesso);
 2. lo annulla con motivo `spostato`;
 3. inserisce il nuovo appuntamento come farebbe il cliente (stesse regole, stesso trigger), con `sostituisce_id` che punta al vecchio;
 4. se l'inserimento fallisce per qualunque motivo, la transazione torna indietro e il vecchio appuntamento resta com'era.
 
 Così il vecchio orario si libera solo se il nuovo è confermato, e il nuovo può anche sovrapporsi al vecchio (spostare di un quarto d'ora): i vincoli di esclusione ignorano gli appuntamenti annullati, anche dentro la stessa transazione. La regola "un solo appuntamento futuro per servizio" non scatta, per lo stesso motivo. Il prezzo del nuovo è quello del listino al momento dello spostamento, come per una prenotazione nuova (requisiti: "il prezzo del momento della prenotazione"); se è cambiato, la conferma lo dice esplicitamente ("Il prezzo ora è 24 €", R-22).
 
-**Ordine dei lock.** `elimina_account` blocca prima il profilo e poi gli appuntamenti (`0012_robustezza.sql`). Ogni funzione del cliente che tocca appuntamenti (`sposta_appuntamento`, `annulla_appuntamento`) blocca per primo il proprio profilo, nello stesso ordine: altrimenti lo spostamento (che inserendo legge il profilo per la chiave esterna) e l'eliminazione si aspettano a vicenda e Postgres ne annulla una con `40P01` (R-06). Lo stress con spostamenti e disdette durante l'eliminazione non deve vedere mai `40P01`.
+**Ordine dei lock.** `elimina_account` blocca prima il profilo e poi gli appuntamenti (`0012_robustezza.sql`). Ogni funzione del cliente che tocca appuntamenti (`sposta_appuntamento`, `annulla_appuntamento`) blocca per primo il proprio profilo, nello stesso ordine: altrimenti lo spostamento (che inserendo legge il profilo per la chiave esterna) e l'eliminazione si aspettano a vicenda e Postgres ne annulla una con `40P01` (R-06). Lo stress con spostamenti e disdette durante l'eliminazione non deve vedere mai `40P01`. Dalla 0020 l'ordine completo, per ogni funzione che scrive appuntamenti, è: righe di `profili`, lock del cliente, lock dei barbieri in ordine di id, poi lettura `for update` e scrittura delle righe (revisione della PR 1; vedi `docs/guida/backend.md`).
 
 ### Colonne nuove su `appuntamenti`
 

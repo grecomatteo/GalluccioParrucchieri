@@ -12,10 +12,12 @@ export type Database = {
           creato_da: string | null;
           creato_il: string;
           id: string;
+          motivo_annullamento: Database['public']['Enums']['motivo_annullamento'] | null;
           nome_cliente: string | null;
           periodo: unknown;
           prezzo_centesimi: number;
           servizio_id: string;
+          sostituisce_id: string | null;
           stato: Database['public']['Enums']['stato_appuntamento'];
           telefono_cliente: string | null;
         };
@@ -28,10 +30,12 @@ export type Database = {
           creato_da?: string | null;
           creato_il?: string;
           id?: string;
+          motivo_annullamento?: Database['public']['Enums']['motivo_annullamento'] | null;
           nome_cliente?: string | null;
           periodo: unknown;
           prezzo_centesimi: number;
           servizio_id: string;
+          sostituisce_id?: string | null;
           stato?: Database['public']['Enums']['stato_appuntamento'];
           telefono_cliente?: string | null;
         };
@@ -43,10 +47,12 @@ export type Database = {
           creato_da?: string | null;
           creato_il?: string;
           id?: string;
+          motivo_annullamento?: Database['public']['Enums']['motivo_annullamento'] | null;
           nome_cliente?: string | null;
           periodo?: unknown;
           prezzo_centesimi?: number;
           servizio_id?: string;
+          sostituisce_id?: string | null;
           stato?: Database['public']['Enums']['stato_appuntamento'];
           telefono_cliente?: string | null;
         };
@@ -70,6 +76,13 @@ export type Database = {
             columns: ['servizio_id'];
             isOneToOne: false;
             referencedRelation: 'servizi';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'appuntamenti_sostituisce_id_fkey';
+            columns: ['sostituisce_id'];
+            isOneToOne: false;
+            referencedRelation: 'appuntamenti';
             referencedColumns: ['id'];
           },
         ];
@@ -180,6 +193,7 @@ export type Database = {
           instagram: string | null;
           latitudine: number | null;
           longitudine: number | null;
+          max_modifiche_giornaliere: number;
           minuti_preavviso: number;
           ore_limite_modifica: number | null;
           passo_minuti: number;
@@ -197,6 +211,7 @@ export type Database = {
           instagram?: string | null;
           latitudine?: number | null;
           longitudine?: number | null;
+          max_modifiche_giornaliere?: number;
           minuti_preavviso?: number;
           ore_limite_modifica?: number | null;
           passo_minuti?: number;
@@ -213,6 +228,7 @@ export type Database = {
           instagram?: string | null;
           latitudine?: number | null;
           longitudine?: number | null;
+          max_modifiche_giornaliere?: number;
           minuti_preavviso?: number;
           ore_limite_modifica?: number | null;
           passo_minuti?: number;
@@ -352,6 +368,25 @@ export type Database = {
       annulla_appuntamento: { Args: { appuntamento_id: string }; Returns: undefined };
       elimina_account: { Args: Record<PropertyKey, never>; Returns: undefined };
       esporta_miei_dati: { Args: Record<PropertyKey, never>; Returns: Json };
+      miei_appuntamenti: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          barbiere_attivo: boolean;
+          barbiere_id: string;
+          barbiere_nome: string;
+          fine: string;
+          id: string;
+          inizio: string;
+          modificabile_fino: string;
+          motivo_annullamento: Database['public']['Enums']['motivo_annullamento'];
+          prezzo_centesimi: number;
+          servizio_attivo: boolean;
+          servizio_id: string;
+          servizio_nome: string;
+          sostituisce_id: string;
+          stato: Database['public']['Enums']['stato_appuntamento'];
+        }[];
+      };
       orari_liberi: {
         Args: {
           barbiere?: string;
@@ -372,8 +407,13 @@ export type Database = {
           inizio: string;
         }[];
       };
+      sposta_appuntamento: {
+        Args: { appuntamento_id: string; nuovo_barbiere?: string; nuovo_inizio: string };
+        Returns: string;
+      };
     };
     Enums: {
+      motivo_annullamento: 'disdetta_cliente' | 'spostato' | 'salone' | 'account_eliminato';
       ruolo_staff: 'proprietario' | 'barbiere';
       stato_appuntamento: 'prenotato' | 'annullato' | 'svolto' | 'mancato';
     };
@@ -487,6 +527,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      motivo_annullamento: ['disdetta_cliente', 'spostato', 'salone', 'account_eliminato'],
       ruolo_staff: ['proprietario', 'barbiere'],
       stato_appuntamento: ['prenotato', 'annullato', 'svolto', 'mancato'],
     },
