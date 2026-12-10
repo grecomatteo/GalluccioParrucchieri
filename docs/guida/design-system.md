@@ -21,20 +21,20 @@ La regola che tiene insieme il tutto: **le schermate importano componenti, i com
 
 ## Cosa c'è in `tokens.json`
 
-| Gruppo          | Contenuto                                                                                               |
-| --------------- | ------------------------------------------------------------------------------------------------------- |
-| `colore`        | Sfondi, superfici, bordi, testi, oro, colori su fondo oro e su fondo chiaro, pericolo, velo             |
-| `font`          | Le due famiglie: titoli (Saira Semi Condensed 900, maiuscolo) e testo (Barlow, pesi 500, 600, 700, 800) |
-| `testo`         | Gli stili di testo con misura, peso e interlinea: dai titoli grandi all'etichetta                       |
-| `spazio`        | La scala degli spazi e il margine laterale delle schermate                                              |
-| `raggio`        | I raggi degli angoli, per tipo di elemento                                                              |
-| `misura`        | Altezze di pulsanti e campi, area toccabile minima, barra del menu, misure delle icone                  |
-| `icone`         | La famiglia di icone (Phosphor), i pesi e la regola per i marchi                                        |
-| `logo`          | Quale file usare e la misura del logo in ogni punto dell'app                                            |
-| `carta-fedelta` | Misure della carta fedeltà e dei timbri                                                                 |
-| `larghezza`     | Le tre fasce di schermo (compatta, media, larga) su cui si adattano le schermate                        |
-| `movimento`     | Durate e curva delle animazioni; tempi del logo all'apertura e molle della carta fedeltà                |
-| `ombra`         | Le poche ombre ammesse                                                                                  |
+| Gruppo          | Contenuto                                                                                                                                             |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `colore`        | Sfondi, superfici, bordi, testi, oro, colori su fondo oro e su fondo chiaro, pericolo, velo                                                           |
+| `font`          | Le due famiglie: titoli (Saira Semi Condensed 900, maiuscolo) e testo (Barlow, pesi 500, 600, 700, 800)                                               |
+| `testo`         | Gli stili di testo con misura, peso e interlinea: dai titoli grandi all'etichetta                                                                     |
+| `spazio`        | La scala degli spazi e il margine laterale delle schermate                                                                                            |
+| `raggio`        | I raggi degli angoli, per tipo di elemento                                                                                                            |
+| `misura`        | Altezze di pulsanti e campi, area toccabile minima, barra del menu, misure delle icone                                                                |
+| `icone`         | La famiglia di icone (Phosphor), i pesi e la regola per i marchi                                                                                      |
+| `logo`          | Quale file usare e la misura del logo in ogni punto dell'app                                                                                          |
+| `carta-fedelta` | Misure della carta fedeltà e dei timbri                                                                                                               |
+| `larghezza`     | Le tre fasce di schermo (compatta, media, larga) su cui si adattano le schermate, e la larghezza massima della colonna del cliente (`colonnaCliente`) |
+| `movimento`     | Durate e curva delle animazioni; tempi del logo all'apertura e molle della carta fedeltà                                                              |
+| `ombra`         | Le poche ombre ammesse                                                                                                                                |
 
 Ogni voce ha il valore e, dove serve, una riga che dice a cosa serve. I nomi sono in italiano e dicono il ruolo (`testo-secondario`, `su-oro`), non l'aspetto: così un valore può cambiare senza rinominare nulla.
 

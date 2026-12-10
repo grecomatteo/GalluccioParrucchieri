@@ -1,0 +1,93 @@
+// Prova il ritorno con il router vero: dal menu al benvenuto, accesso, e ritorno alla scheda.
+import { Tabs } from 'expo-router/js-tabs';
+import { router, Stack } from 'expo-router';
+import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { Pressable, Text } from 'react-native';
+
+import { MenuCliente } from '@/lib/navigazione/menu-cliente';
+import { ricordaRitorno, vaiDopoAccesso } from '@/lib/ritorno';
+import { useSessione } from '@/lib/sessione';
+
+jest.mock('@/lib/sessione', () => ({ useSessione: jest.fn() }));
+
+function collegato(si: boolean) {
+  jest.mocked(useSessione).mockReturnValue({
+    sessione: si ? ({ user: { id: 'anna' } } as never) : null,
+    caricamento: false,
+    configurato: true,
+  });
+}
+
+const schermata = (nome: string) =>
+  function Schermata() {
+    return <Text>{nome}</Text>;
+  };
+
+function Accedi() {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => {
+        collegato(true);
+        vaiDopoAccesso();
+      }}
+    >
+      <Text>Accedi</Text>
+    </Pressable>
+  );
+}
+
+const app = {
+  _layout: () => <Stack screenOptions={{ headerShown: false }} />,
+  '(cliente)/_layout': () => (
+    <Tabs tabBar={(props) => <MenuCliente {...props} />}>
+      {['index', 'prenota', 'carta', 'profilo'].map((nome) => (
+        <Tabs.Screen key={nome} name={nome} />
+      ))}
+    </Tabs>
+  ),
+  '(cliente)/index': schermata('schermata Home'),
+  '(cliente)/prenota': schermata('schermata Prenota'),
+  '(cliente)/carta': schermata('schermata Carta'),
+  '(cliente)/profilo': schermata('schermata Profilo'),
+  'accesso/index': schermata('schermata Benvenuto'),
+  'accesso/email': Accedi,
+};
+
+it('dal menu al benvenuto, poi accesso e ritorno alla scheda toccata', async () => {
+  collegato(false);
+  const vista = await renderRouter(app, { initialUrl: '/' });
+
+  await fireEvent.press(await screen.findByRole('tab', { name: 'Carta' }));
+  expect(screen).toHavePathname('/accesso');
+
+  await act(() => router.push('/accesso/email'));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Accedi' }));
+
+  expect(screen).toHavePathname('/carta');
+  expect(await screen.findByText('schermata Carta')).toBeOnTheScreen();
+  // Le schermate dell'accesso non restano sotto: "indietro" non riporta al modulo di accesso.
+  const pila = vista.getRouterState()?.routes[0]?.state;
+  expect(pila?.routes.map((rotta) => rotta.name)).toEqual(['(cliente)']);
+});
+
+it("arrivati direttamente all'accesso (ritorno da Google o Apple sul sito) si torna alla scheda", async () => {
+  collegato(false);
+  ricordaRitorno('profilo');
+  const vista = await renderRouter(app, { initialUrl: '/accesso/email' });
+
+  await fireEvent.press(await screen.findByRole('button', { name: 'Accedi' }));
+
+  expect(screen).toHavePathname('/profilo');
+  const pila = vista.getRouterState()?.routes[0]?.state;
+  expect(pila?.routes.map((rotta) => rotta.name)).toEqual(['(cliente)']);
+});
+
+it('senza scheda da ricordare, dopo l’accesso si arriva alla Home', async () => {
+  collegato(false);
+  await renderRouter(app, { initialUrl: '/accesso/email' });
+
+  await fireEvent.press(await screen.findByRole('button', { name: 'Accedi' }));
+
+  expect(screen).toHavePathname('/');
+});

@@ -1,12 +1,14 @@
 // Scelta del modo di accesso: Apple, Google, email (segnaposto, grafica in arrivo).
-// È anche la pagina a cui tornano Google e Apple: se la sessione c'è già, si va al profilo.
+// È anche la pagina a cui tornano Google e Apple: se la sessione c'è già, si torna alla scheda
+// da cui si era partiti (src/lib/ritorno.ts) o alla Home.
 import * as AppleAuthentication from 'expo-apple-authentication';
-import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
 import { Avviso, Pulsante, Sagoma, Schermata } from '@/components/segnaposto';
 import { accediConAppleIos, accediConProvider, type Esito } from '@/lib/accesso/azioni';
+import { vaiDopoAccesso } from '@/lib/ritorno';
 import { useSessione } from '@/lib/sessione';
 
 export default function Accesso() {
@@ -20,12 +22,18 @@ export default function Accesso() {
   );
   const [inCorso, setInCorso] = useState(false);
 
+  // Solo quando questa è la schermata in vista (ritorno da Google o Apple, o pagina aperta già
+  // collegati): se l'accesso avviene da email o codice, ci pensa quella schermata.
+  const inVista = useIsFocused();
+  useEffect(() => {
+    if (sessione && inVista) vaiDopoAccesso();
+  }, [sessione, inVista]);
+
   useEffect(() => {
     if (Platform.OS === 'ios') void AppleAuthentication.isAvailableAsync().then(setAppleNativo);
   }, []);
 
-  if (caricamento) return <Sagoma />;
-  if (sessione) return <Redirect href="/profilo" />;
+  if (caricamento || sessione) return <Sagoma />;
   if (!configurato) {
     return (
       <Schermata titolo="Accedi">

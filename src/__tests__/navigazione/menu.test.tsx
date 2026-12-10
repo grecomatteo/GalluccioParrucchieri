@@ -1,0 +1,154 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { router } from 'expo-router';
+import type { BottomTabBarProps } from 'expo-router/js-tabs';
+
+import Carta from '@/app/(cliente)/carta';
+import Informativa from '@/app/informativa';
+import Termini from '@/app/termini';
+import { MenuCliente } from '@/lib/navigazione/menu-cliente';
+import { consumaRitorno, dimenticaRitorno } from '@/lib/ritorno';
+import { useSessione } from '@/lib/sessione';
+
+jest.mock('expo-router', () => ({ router: { push: jest.fn(), replace: jest.fn() } }));
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
+);
+jest.mock('@/lib/sessione', () => ({ useSessione: jest.fn() }));
+
+function collegato(si: boolean, caricamento = false) {
+  jest.mocked(useSessione).mockReturnValue({
+    sessione: si ? ({ user: { id: 'anna', email: 'anna@example.com' } } as never) : null,
+    caricamento,
+    configurato: true,
+  });
+}
+
+const schede = ['index', 'prenota', 'carta', 'profilo'] as const;
+
+async function mostraMenu(attiva: (typeof schede)[number]) {
+  const navigateToTab = jest.fn();
+  const props = {
+    state: {
+      index: schede.indexOf(attiva),
+      routes: schede.map((name) => ({ name, key: `${name}-chiave` })),
+    },
+    navigateToTab,
+  } as unknown as BottomTabBarProps;
+  await render(<MenuCliente {...props} />);
+  return navigateToTab;
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  dimenticaRitorno();
+});
+
+describe('menu del cliente', () => {
+  it('ha le quattro voci con il nome e segna quella attiva', async () => {
+    collegato(true);
+    await mostraMenu('carta');
+
+    for (const nome of ['Home', 'Prenota', 'Carta', 'Profilo']) {
+      expect(screen.getByRole('tab', { name: nome })).toBeOnTheScreen();
+    }
+    expect(screen.getByRole('tab', { name: 'Carta' })).toBeSelected();
+    expect(screen.getByRole('tab', { name: 'Home' })).not.toBeSelected();
+  });
+
+  it('da collegati cambia scheda', async () => {
+    collegato(true);
+    const navigateToTab = await mostraMenu('index');
+
+    await fireEvent.press(screen.getByRole('tab', { name: 'Profilo' }));
+
+    expect(navigateToTab).toHaveBeenCalledWith('profilo-chiave');
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it('non fa nulla toccando la scheda già attiva', async () => {
+    collegato(true);
+    const navigateToTab = await mostraMenu('prenota');
+
+    await fireEvent.press(screen.getByRole('tab', { name: 'Prenota' }));
+
+    expect(navigateToTab).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['Prenota', 'prenota'],
+    ['Carta', 'carta'],
+    ['Profilo', 'profilo'],
+  ])('senza accesso, %s porta al benvenuto e ricorda la scheda', async (nome, chiave) => {
+    collegato(false);
+    const navigateToTab = await mostraMenu('index');
+
+    await fireEvent.press(screen.getByRole('tab', { name: nome }));
+
+    expect(router.push).toHaveBeenCalledWith('/accesso');
+    expect(navigateToTab).not.toHaveBeenCalled();
+    expect(consumaRitorno()).toBe(chiave);
+  });
+
+  it('senza accesso la Home resta aperta a tutti', async () => {
+    collegato(false);
+    const navigateToTab = await mostraMenu('carta');
+
+    await fireEvent.press(screen.getByRole('tab', { name: 'Home' }));
+
+    expect(navigateToTab).toHaveBeenCalledWith('index-chiave');
+    expect(router.push).not.toHaveBeenCalled();
+  });
+});
+
+describe('guardia delle schede', () => {
+  it('mostra la scheda a chi è collegato', async () => {
+    collegato(true);
+    await render(<Carta />);
+
+    expect(screen.getByText(/carta fedeltà/)).toBeOnTheScreen();
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it('mentre legge la sessione mostra lo skeleton e non sposta nessuno', async () => {
+    collegato(false, true);
+    await render(<Carta />);
+
+    expect(screen.getByTestId('attesa-scheda')).toBeOnTheScreen();
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it('chi arriva da un indirizzo senza accesso va al benvenuto, con il ritorno', async () => {
+    collegato(false);
+    await render(<Carta />);
+
+    expect(router.replace).toHaveBeenCalledWith('/accesso');
+    expect(consumaRitorno()).toBe('carta');
+  });
+
+  it('chi esce mentre è sulla scheda torna alla Home, senza ritorno', async () => {
+    collegato(true);
+    const vista = await render(<Carta />);
+
+    collegato(false);
+    await vista.rerender(<Carta />);
+
+    expect(router.replace).toHaveBeenCalledWith('/');
+    expect(router.replace).not.toHaveBeenCalledWith('/accesso');
+    expect(consumaRitorno()).toBeNull();
+  });
+});
+
+describe('pagine legali', () => {
+  it.each([
+    ['informativa', Informativa, 'Informativa privacy'],
+    ['termini', Termini, "Termini d'uso"],
+  ])('%s si legge senza account e dice che il testo è provvisorio', async (_n, Pagina, titolo) => {
+    collegato(false);
+    await render(<Pagina />);
+
+    expect(screen.getByRole('header', { name: `${titolo}.` })).toBeOnTheScreen();
+    expect(screen.getByText(/Testo provvisorio/)).toBeOnTheScreen();
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+});
