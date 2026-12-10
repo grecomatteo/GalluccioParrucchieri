@@ -15,6 +15,7 @@ const { spawn, spawnSync } = require('node:child_process');
 const { randomUUID } = require('node:crypto');
 const { readFileSync } = require('node:fs');
 const path = require('node:path');
+const { scaricoDeiDati } = require('./stress-scarico');
 const { contattiConcorrenti, fotoInParallelo } = require('./stress-salone');
 
 const GIRI = Number(process.env.STRESS_GIRI ?? 300);
@@ -475,6 +476,7 @@ async function main() {
     const aiuti = { dati, psql, query, come, q, verifica, conta };
     await contattiConcorrenti(aiuti);
     await fotoInParallelo(aiuti);
+    await scaricoDeiDati(aiuti);
     invarianti();
     prestazioni(dati);
   } finally {
