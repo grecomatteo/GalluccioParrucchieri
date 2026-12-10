@@ -1,9 +1,10 @@
 // Campo di testo con l'etichetta sopra. L'errore è un testo rosso sotto, mai il solo bordo.
 // Per la password c'è il pulsante mostra/nascondi. Per passare al campo dopo con "Invio":
 // `returnKeyType="next"` e `onSubmitEditing={() => campoDopo.current?.focus()}`.
-import { useState, type ComponentRef, type Ref } from 'react';
+import { useId, useState, type ComponentRef, type Ref } from 'react';
 import { Pressable, TextInput, View, type TextInputProps } from 'react-native';
 
+import { ariaSito } from '@/components/accessibilita';
 import { Icona, type NomeIcona } from '@/components/icona';
 import { Testo } from '@/components/testo';
 import { propsTesto, tema } from '@/theme';
@@ -39,6 +40,9 @@ export function Campo({
   const [attivo, setAttivo] = useState(false);
   const [mostra, setMostra] = useState(false);
   const sotto = errore ?? aiuto;
+  // Il testo sotto il campo (errore o aiuto) è la sua descrizione: su iPhone e Android come
+  // suggerimento, sul sito collegato con aria-describedby, così si risente tornando sul campo.
+  const idSotto = useId();
   const coloreBordo = errore ? 'pericolo' : attivo ? 'testo' : 'bordoForte';
 
   return (
@@ -54,7 +58,11 @@ export function Campo({
           testID="campo-contorno"
           accessibilityLabel={etichetta}
           accessibilityHint={sotto ?? undefined}
-          accessibilityState={{ disabled: disattivato }}
+          aria-disabled={disattivato}
+          {...ariaSito({
+            'aria-invalid': Boolean(errore),
+            'aria-describedby': sotto ? idSotto : undefined,
+          })}
           editable={!disattivato}
           secureTextEntry={password && !mostra}
           placeholderTextColor={tema.colori.testoTenue}
@@ -114,16 +122,18 @@ export function Campo({
         <View
           accessible
           accessibilityRole="alert"
-          accessibilityLiveRegion="polite"
+          accessibilityLiveRegion="assertive"
           style={{ flexDirection: 'row', gap: tema.spazio.xs, alignItems: 'center' }}
         >
           <Icona nome="errore" colore="pericolo" decorativa />
-          <Testo stile="secondario" colore="pericolo" style={{ flex: 1 }}>
+          <Testo nativeID={idSotto} stile="secondario" colore="pericolo" style={{ flex: 1 }}>
             {errore}
           </Testo>
         </View>
       ) : aiuto ? (
-        <Testo stile="secondario">{aiuto}</Testo>
+        <Testo nativeID={idSotto} stile="secondario">
+          {aiuto}
+        </Testo>
       ) : null}
     </View>
   );

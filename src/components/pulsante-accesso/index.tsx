@@ -38,7 +38,8 @@ export function PulsanteAccesso({
       disabled={fermo}
       accessibilityRole="button"
       accessibilityLabel={etichetta}
-      accessibilityState={{ disabled: fermo, busy: inCaricamento }}
+      aria-disabled={fermo}
+      aria-busy={inCaricamento}
       style={({ pressed }) => [
         {
           width: tema.misura.pulsanteAccesso,

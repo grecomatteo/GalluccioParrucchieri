@@ -34,7 +34,7 @@ export function AzioneTesto({
       disabled={disattivata}
       accessibilityRole="button"
       accessibilityLabel={etichetta ?? titolo}
-      accessibilityState={{ disabled: disattivata }}
+      aria-disabled={disattivata}
       style={({ pressed }) => [
         {
           minHeight: tema.misura.areaToccabileMinima,

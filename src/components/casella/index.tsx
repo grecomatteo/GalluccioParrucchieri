@@ -32,7 +32,8 @@ export function Casella({
       disabled={disattivata}
       accessibilityRole="checkbox"
       accessibilityLabel={etichetta}
-      accessibilityState={{ checked: selezionata, disabled: disattivata }}
+      aria-checked={selezionata}
+      aria-disabled={disattivata}
       style={[
         {
           flexDirection: 'row',
