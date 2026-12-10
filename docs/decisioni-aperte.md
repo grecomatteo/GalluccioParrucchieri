@@ -266,6 +266,12 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 ## Tappa 1 (fondamenta e aspetto)
 
+### VPS-05 · Account eliminati e ripristino dei backup
+
+- **Origine:** controllo GDPR della produzione (regola di Matteo del 10/12/2026). Se si ripristina un backup, tornano anche gli account che i clienti hanno eliminato dopo quel backup: il loro diritto alla cancellazione (art. 17) verrebbe annullato senza che nessuno se ne accorga.
+- **Opzioni:** elenco minimo degli id eliminati (solo id e data, nello schema `private`, conservato quanto i backup), che `ripristina.sh` usa per cancellarli di nuovo · procedura a mano: dopo un ripristino si chiede a chi ha eliminato l'account di recente · nessuna misura.
+- **Stato:** Deciso (10/12/2026), da fare: la prima. La seconda dipende dalla memoria di qualcuno, la terza non rispetta il GDPR. Serve una migrazione (numero dal coordinatore) e il passo in `ripristina.sh`, prima di aprire ai clienti. Non blocca la tappa 1.
+
 ### T1-01 · Mappa in fondo alla Home
 
 - **Origine:** specifica della tappa 1. Una mappa disegnata nell'app chiede un servizio di mappe (Apple Maps su iPhone, Google Maps su Android con una chiave, altro sul sito), e oggi l'indirizzo è un segnaposto (F1-10).
