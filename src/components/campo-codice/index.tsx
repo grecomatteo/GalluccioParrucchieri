@@ -114,8 +114,6 @@ export function CampoCodice({
               color: 'transparent',
               backgroundColor: 'transparent',
               opacity: opacitaCampoNascosto,
-              outlineColor: tema.colori.oro,
-              outlineOffset: 2,
             },
           ]}
         />
