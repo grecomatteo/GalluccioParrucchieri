@@ -48,6 +48,7 @@ async function mostraMenu(attiva: (typeof schede)[number]) {
       routes: schede.map((name) => ({ name, key: `${name}-chiave` })),
     },
     navigateToTab,
+    insets: { top: 0, bottom: 0, left: 0, right: 0 },
   } as unknown as BottomTabBarProps;
   await render(<MenuCliente {...props} />);
   return navigateToTab;

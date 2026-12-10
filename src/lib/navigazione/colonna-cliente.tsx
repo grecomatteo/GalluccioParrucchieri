@@ -25,7 +25,7 @@ type Props = {
 /** Larghezza massima della colonna per fascia e tipo; `undefined` vuol dire tutta la larghezza. */
 export function larghezzaColonna(fascia: Fascia, tipo: TipoColonna): number | undefined {
   if (fascia === 'compatta') return undefined;
-  if (tipo === 'lettura') return Math.min(tema.larghezza.lettura, tema.larghezza.colonnaMedia);
+  if (tipo === 'lettura') return tema.larghezza.lettura;
   return fascia === 'media' ? tema.larghezza.colonnaMedia : tema.larghezza.contenuto;
 }
 
@@ -41,7 +41,7 @@ export function ColonnaCliente({ children, tipo = 'contenuto', centrata = false,
       contentContainerStyle={{
         flexGrow: 1,
         alignItems: 'center',
-        // Su schermo largo sopra c'è la barra in alto, che ha già i margini di sistema.
+        // Su schermo largo sopra c'è la barra in alto, che tiene conto dei margini di sistema.
         paddingTop: larga ? tema.spazio.xxl : top + tema.spazio.m,
         paddingBottom: spazioSotto,
         paddingHorizontal: larga ? tema.spazio.xxl : tema.spazio.margineSchermata,

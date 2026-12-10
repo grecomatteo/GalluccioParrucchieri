@@ -28,7 +28,7 @@ La regola che tiene insieme il tutto: **le schermate importano componenti, i com
 | `testo`         | Gli stili di testo con misura, peso e interlinea: dai titoli grandi all'etichetta                                                                                                                                              |
 | `spazio`        | La scala degli spazi e il margine laterale delle schermate                                                                                                                                                                     |
 | `raggio`        | I raggi degli angoli, per tipo di elemento                                                                                                                                                                                     |
-| `misura`        | Altezze di pulsanti e campi, area toccabile minima, barra del menu, misure delle icone                                                                                                                                         |
+| `misura`        | Altezze di pulsanti e campi, area toccabile minima, barra del menu e barra in alto, finestra che sostituisce il pannello dal basso su schermo largo, misure delle icone                                                        |
 | `icone`         | La famiglia di icone (Phosphor), i pesi e la regola per i marchi                                                                                                                                                               |
 | `logo`          | Quale file usare e la misura del logo in ogni punto dell'app                                                                                                                                                                   |
 | `carta-fedelta` | Misure della carta fedeltà e dei timbri                                                                                                                                                                                        |
@@ -66,7 +66,7 @@ Regole del tema:
 - **Ombre**: `tema.ombra.sospeso` va dato a `boxShadow`, che React Native capisce su iPhone, Android e sito.
 - **Font**: nessun componente nomina un font. Su iPhone il font si chiama con il nome PostScript (`Barlow-Medium`), su Android e sul sito con il nome del file (`Barlow_500Medium`). Non si passa mai `fontWeight`: ogni peso è un file a sé, e un peso in più farebbe disegnare un grassetto finto.
 - **Testo grande**: misura e interlinea sono in punti e React Native le fa crescere da solo, insieme, con la dimensione del testo scelta nel sistema. Il tema non le moltiplica per la scala (crescerebbero due volte, decisione T1-07). Solo `titoloXl`, `titoloL` e `titoloM` hanno un tetto (130%, `scala-massima` nei token): per questo un `<Text>` prende lo stile con `propsTesto(nome)`, che aggiunge `maxFontSizeMultiplier` dove serve.
-- **Larghezza**: `useLarghezza()` dice in che fascia è la finestra (`compatta`, `media`, `larga`) e si aggiorna quando si gira il telefono.
+- **Larghezza**: `useLarghezza()` dice in che fascia è la finestra (`compatta`, `media`, `larga`) e si aggiorna quando si gira il telefono o si allarga la finestra. Sul sito risponde `compatta` fino al montaggio, come l'HTML statico generato senza finestra: così React non trova differenze quando riprende la pagina (vedi "Ancora da fare" in `DESIGN.md` per il salto della prima immagine).
 
 ## I componenti nel codice
 

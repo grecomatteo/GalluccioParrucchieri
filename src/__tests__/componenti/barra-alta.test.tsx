@@ -27,6 +27,7 @@ async function mostra(props: Partial<Parameters<typeof BarraAlta>[0]> = {}) {
       attiva="home"
       onSeleziona={seleziona}
       marchio={<Text>Galluccio</Text>}
+      etichettaMarchio="Galluccio, vai alla Home"
       onMarchio={marchio}
       {...props}
     />,
@@ -70,6 +71,30 @@ describe('BarraAlta', () => {
     });
 
     expect(screen.getByRole('button', { name: 'Accedi' })).toBeOnTheScreen();
+  });
+
+  it("l'azione sta fuori dal gruppo delle schede", async () => {
+    await mostra({
+      azione: (
+        <Pressable accessibilityRole="button" testID="azione">
+          <Text>Accedi</Text>
+        </Pressable>
+      ),
+    });
+
+    const schede = screen.getByTestId('barra-alta-voci');
+    expect(schede).toHaveProp('accessibilityRole', 'tablist');
+    expect(schede).not.toContainElement(screen.getByTestId('azione'));
+  });
+
+  it('lascia spazio ai margini di sistema', async () => {
+    await mostra({ margini: { top: 24, left: 10, right: 12 } });
+
+    expect(screen.getByTestId('barra-alta')).toHaveStyle({
+      paddingTop: 24,
+      paddingLeft: 10 + tema.spazio.xxl,
+      paddingRight: 12 + tema.spazio.xxl,
+    });
   });
 
   it('è alta almeno quanto il token e ogni voce ha l’area toccabile minima', async () => {

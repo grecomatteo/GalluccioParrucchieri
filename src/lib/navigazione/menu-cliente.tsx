@@ -45,7 +45,7 @@ function distanzaDalBordo(margineDiSistema: number): number {
   return Math.max(margineDiSistema, tema.spazio.m);
 }
 
-export function MenuCliente({ state, navigateToTab }: BottomTabBarProps) {
+export function MenuCliente({ state, navigateToTab, insets }: BottomTabBarProps) {
   const { sessione, caricamento } = useSessione();
   const { bottom } = useSafeAreaInsets();
   const inAlto = useMenuInAlto();
@@ -69,6 +69,8 @@ export function MenuCliente({ state, navigateToTab }: BottomTabBarProps) {
         attiva={attiva}
         onSeleziona={seleziona}
         onMarchio={() => seleziona('index')}
+        etichettaMarchio="Galluccio Parrucchieri, vai alla Home"
+        margini={insets}
         // Il logo vettoriale arriva con la PR del logo: fino ad allora il nome del salone.
         marchio={<Testo stile="titoloS">Galluccio Parrucchieri</Testo>}
         azione={

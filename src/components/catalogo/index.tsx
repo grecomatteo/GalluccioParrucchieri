@@ -170,6 +170,7 @@ export function Catalogo() {
           attiva={voceAttiva}
           onSeleziona={setVoceAttiva}
           marchio={<Testo stile="titoloS">Galluccio</Testo>}
+          etichettaMarchio="Galluccio, vai alla Home"
           onMarchio={nulla}
         />
       </Sezione>

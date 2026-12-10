@@ -16,7 +16,11 @@ export type PropsBarraAlta<Chiave extends string> = {
   onSeleziona: (chiave: Chiave) => void;
   /** Il logo, o un suo sostituto: toccandolo si torna alla Home. */
   marchio: ReactNode;
+  /** Nome del marchio per lo screen reader, per esempio "Galluccio Parrucchieri, vai alla Home". */
+  etichettaMarchio: string;
   onMarchio: () => void;
+  /** Margini di sistema (notch, barra di stato), da quelle del navigatore. */
+  margini?: { top: number; left: number; right: number };
   /** Dopo le voci, a destra: "Accedi" per chi non è entrato. */
   azione?: ReactNode;
 };
@@ -29,12 +33,16 @@ export function BarraAlta<Chiave extends string>({
   attiva,
   onSeleziona,
   marchio,
+  etichettaMarchio,
   onMarchio,
   azione,
+  margini = { top: 0, left: 0, right: 0 },
 }: PropsBarraAlta<Chiave>) {
   return (
     <View
       testID="barra-alta"
+      // Sul sito diventa un <nav>: chi usa lo screen reader salta subito al menu.
+      role="navigation"
       style={{
         minHeight: tema.misura.barraAlta,
         backgroundColor: tema.colori.sfondo,
@@ -42,7 +50,9 @@ export function BarraAlta<Chiave extends string>({
         borderBottomColor: tema.colori.bordo,
         alignItems: 'center',
         justifyContent: 'center',
-        paddingHorizontal: tema.spazio.xxl,
+        paddingTop: margini.top,
+        paddingLeft: margini.left + tema.spazio.xxl,
+        paddingRight: margini.right + tema.spazio.xxl,
       }}
     >
       <View
@@ -58,60 +68,79 @@ export function BarraAlta<Chiave extends string>({
         <Pressable
           onPress={onMarchio}
           accessibilityRole="link"
-          accessibilityLabel="Galluccio Parrucchieri, vai alla Home"
+          accessibilityLabel={etichettaMarchio}
           style={{
             minHeight: tema.misura.areaToccabileMinima,
             justifyContent: 'center',
+            flexShrink: 1,
           }}
         >
           {marchio}
         </Pressable>
         <View
-          accessibilityRole="tablist"
-          style={{ flexDirection: 'row', alignItems: 'center', gap: tema.spazio.xs }}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: tema.spazio.s,
+            flexShrink: 1,
+            flexWrap: 'wrap',
+            justifyContent: 'flex-end',
+          }}
         >
-          {voci.map((voce, indice) => {
-            const eAttiva = voce.chiave === attiva;
-            return (
-              <Pressable
-                key={voce.chiave}
-                testID={`barra-alta-${voce.chiave}`}
-                onPress={() => onSeleziona(voce.chiave)}
-                accessibilityRole="tab"
-                accessibilityLabel={voce.nome}
-                accessibilityHint={`${indice + 1} di ${voci.length}`}
-                accessibilityState={{ selected: eAttiva }}
-                style={(stato: StatoPressione) => ({
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: tema.spazio.xs,
-                  minHeight: tema.misura.areaToccabileMinima,
-                  paddingHorizontal: tema.spazio.m,
-                  borderRadius: tema.raggio.pillola,
-                  backgroundColor:
-                    eAttiva || stato.hovered ? tema.colori.superficie : 'transparent',
-                  opacity: stato.pressed ? opacitaVocePremuta : 1,
-                })}
-              >
-                {(stato: StatoPressione) => {
-                  const chiara = eAttiva || stato.hovered === true;
-                  return (
-                    <>
-                      <Icona
-                        nome={voce.icona}
-                        peso={eAttiva ? 'fill' : 'regular'}
-                        colore={chiara ? 'testo' : 'testoSecondario'}
-                        decorativa
-                      />
-                      <Testo stile="secondario" colore={chiara ? 'testo' : 'testoSecondario'}>
-                        {voce.nome}
-                      </Testo>
-                    </>
-                  );
-                }}
-              </Pressable>
-            );
-          })}
+          <View
+            testID="barra-alta-voci"
+            accessibilityRole="tablist"
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: tema.spazio.xs,
+              flexWrap: 'wrap',
+              justifyContent: 'flex-end',
+            }}
+          >
+            {voci.map((voce, indice) => {
+              const eAttiva = voce.chiave === attiva;
+              return (
+                <Pressable
+                  key={voce.chiave}
+                  testID={`barra-alta-${voce.chiave}`}
+                  onPress={() => onSeleziona(voce.chiave)}
+                  accessibilityRole="tab"
+                  accessibilityLabel={voce.nome}
+                  accessibilityHint={`${indice + 1} di ${voci.length}`}
+                  accessibilityState={{ selected: eAttiva }}
+                  style={(stato: StatoPressione) => ({
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: tema.spazio.xs,
+                    minHeight: tema.misura.areaToccabileMinima,
+                    paddingHorizontal: tema.spazio.m,
+                    borderRadius: tema.raggio.pillola,
+                    backgroundColor:
+                      eAttiva || stato.hovered ? tema.colori.superficie : 'transparent',
+                    opacity: stato.pressed ? opacitaVocePremuta : 1,
+                  })}
+                >
+                  {(stato: StatoPressione) => {
+                    const chiara = eAttiva || stato.hovered === true;
+                    return (
+                      <>
+                        <Icona
+                          nome={voce.icona}
+                          peso={eAttiva ? 'fill' : 'regular'}
+                          colore={chiara ? 'testo' : 'testoSecondario'}
+                          decorativa
+                        />
+                        <Testo stile="secondario" colore={chiara ? 'testo' : 'testoSecondario'}>
+                          {voce.nome}
+                        </Testo>
+                      </>
+                    );
+                  }}
+                </Pressable>
+              );
+            })}
+          </View>
           {azione}
         </View>
       </View>

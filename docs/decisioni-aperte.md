@@ -300,7 +300,7 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** revisione del piano della tappa 1. `DESIGN.md` diceva "nessuna barra fissa" sullo schermo medio e "barra laterale" su quello largo; la specifica della tappa 1 tiene il cliente a una colonna centrata.
 - **Opzioni:** barra del menu del cliente in basso a ogni larghezza, barra laterale solo per il gestionale · barra laterale anche per il cliente su schermo largo.
-- **Stato:** Sostituita da SW-01 (10/12/2026). Era stata costruita nella PR 8 (barra in basso a ogni larghezza, larga al massimo 560); dopo la domanda di Matteo su come si vede il sito da computer, SW-01 ha deciso la barra in alto da 900 punti. Fatto nella PR della barra in alto: sotto i 900 la barra resta in basso (token `larghezza.menu-in-basso`).
+- **Stato:** Annullato (10/12/2026): sostituita da SW-01. Era stata costruita nella PR 8 (barra in basso a ogni larghezza, larga al massimo 560); dopo la domanda di Matteo su come si vede il sito da computer, SW-01 ha deciso la barra in alto da 900 punti. Fatto nella PR della barra in alto: sotto i 900 la barra resta in basso (token `larghezza.menu-in-basso`).
 
 ### T1-06 · Contenuto dello scarico dei dati
 
