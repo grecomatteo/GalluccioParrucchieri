@@ -55,11 +55,15 @@ a:focus-visible, button:focus-visible, input:focus-visible, .card:focus-visible 
 /* Telefono dell'apertura: disegnato a 390 x 844 e rimpicciolito in proporzione */
 .phone { width: min(360px, calc(100vw - 40px)); aspect-ratio: 390 / 844; border-radius: 44px; overflow: hidden; position: relative; background: #000; border: 1px solid #333; box-shadow: 0 30px 70px rgba(0,0,0,0.6); }
 .phone-in { position: absolute; left: 0; top: 0; width: 390px; height: 844px; transform-origin: 0 0; transform: scale(var(--s, 0.923)); }
-.phone-in > img { position: absolute; inset: 0; width: 390px; height: 844px; display: block; }
-.logo-cover { position: absolute; left: 138px; top: 52px; width: 114px; height: 76px; background: #0E0E0E; }
+.home-wrap { position: absolute; inset: 0; }
+.home-wrap img { position: absolute; inset: 0; width: 390px; height: 844px; display: block; }
 .splash { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
-.bar { position: absolute; left: 135px; top: 518px; width: 120px; height: 3px; border-radius: 2px; background: var(--line); overflow: hidden; opacity: 0; }
-.bar i { display: block; width: 100%; height: 100%; background: var(--gold); transform-origin: 0 50%; }
+.loader { position: absolute; left: 0; right: 0; top: 496px; height: 60px; display: flex; align-items: center; justify-content: center; opacity: 0; }
+.cut { position: relative; width: 140px; height: 24px; }
+.cut b { position: absolute; left: 0; right: 0; top: 11px; height: 2px; background: repeating-linear-gradient(90deg, #4A4A4A 0 6px, rgba(0,0,0,0) 6px 11px); }
+.cut i { position: absolute; left: 0; right: 0; top: 11px; height: 2px; background: var(--gold); transform-origin: 0 50%; transform: scaleX(0); }
+.cut span { position: absolute; left: -4px; top: 1px; width: 22px; height: 22px; }
+.cut span svg { display: block; width: 22px; height: 22px; fill: var(--gold); }
 .logo-box { position: absolute; left: 0; top: 0; width: 230px; transform-origin: 0 0; transform: translate(146.39px, 58px) scale(0.42262); }
 .logo-box svg { display: block; width: 100%; height: auto; overflow: visible; }
 #elementi-5 path:nth-child(1), #elementi-2 path, #elementi-3 path, #elementi-1 path, #elementi-4 path { transform-box: fill-box; transform-origin: 50% 50%; }
@@ -125,11 +129,10 @@ a:focus-visible, button:focus-visible, input:focus-visible, .card:focus-visible 
     <div class="stage">
       <div class="phone" id="phone">
         <div class="phone-in">
-          <img id="home" src="home.jpg" alt="La Home dell'app: saluto, prossimo appuntamento, contatti, barbieri e lavori">
-          <div class="logo-cover"></div>
+          <div class="home-wrap" id="home"><img src="home.jpg" alt="La Home dell'app: saluto, prossimo appuntamento, contatti, barbieri e lavori"></div>
           <div class="splash" id="splash"></div>
-          <div class="bar" id="bar" aria-hidden="true"><i id="barFill"></i></div>
-          <div class="logo-box" id="logoBox"><svg id="logoSvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 632" role="img" aria-label="Galluccio Parrucchieri, L.G. Hair Style"><defs><linearGradient id="gl" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#FFF6D6" stop-opacity="0"/><stop offset="0.5" stop-color="#FFF6D6" stop-opacity="0.95"/><stop offset="1" stop-color="#FFF6D6" stop-opacity="0"/></linearGradient><mask id="lm" maskUnits="userSpaceOnUse" x="0" y="0" width="960" height="632"><use href="#logo" fill="#fff"/></mask></defs><g fill="#EBB526" fill-rule="nonzero"><g id="logo">
+          <i id="clock" hidden></i><div class="loader" id="loader" aria-hidden="true"><div class="cut"><b></b><i id="cutFill"></i><span id="cutSc"></span></div></div>
+          <div class="logo-box" id="logoBox"><svg id="logoSvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 632" role="img" aria-label="Galluccio Parrucchieri, L.G. Hair Style"><defs><linearGradient id="oro" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="300" y2="0" gradientTransform="translate(1280 0) skewX(-20)"><stop offset="0" stop-color="#EBB526"/><stop offset="0.5" stop-color="#FFF4CC"/><stop offset="1" stop-color="#EBB526"/></linearGradient></defs><g fill="url(#oro) #EBB526" fill-rule="nonzero"><g id="logo">
     <g id="elementi-1" aria-label="Decorazione superiore">
       <path d="M156.3345 329.0391 C210.1325 326.6791 263.9305 325.4431 317.7295 324.6041 C344.6275 324.0791 371.5275 323.9621 398.4265 323.6531 L479.1245 323.3381 L559.8215 323.6381 L600.1695 324.0411 L620.3445 324.2541 L640.5185 324.5881 C694.3175 325.4241 748.1155 326.6641 801.9145 329.0391 C748.1155 331.4141 694.3175 332.6551 640.5185 333.4901 L620.3445 333.8241 L600.1695 334.0371 L559.8215 334.4401 L479.1245 334.7401 L398.4265 334.4251 C371.5275 334.1161 344.6275 333.9991 317.7295 333.4741 C263.9305 332.6351 210.1325 331.3991 156.3345 329.0391 Z"/>
     </g>
@@ -186,7 +189,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, .card:focus-visible 
       <path d="M650.4863 517.4512 C651.0533 517.7272 651.3383 518.0822 651.3383 518.5132 C651.3383 519.9302 650.2803 521.6812 648.1663 523.7662 C646.0503 525.8512 644.2753 526.8932 642.8403 526.8932 C641.2073 526.8932 640.3913 525.7142 640.3913 523.3522 C640.3913 521.9172 640.4793 520.4522 640.6563 518.9562 L640.9813 516.3312 L643.2563 495.7952 C643.9653 489.5402 646.1123 484.3172 649.7023 480.1282 C653.2913 475.9372 657.4263 473.8432 662.1073 473.8432 C663.2483 473.8432 664.2123 473.9422 664.9993 474.1382 L660.8143 478.4162 C659.8903 478.1012 658.8103 477.9442 657.5723 477.9442 C654.6263 477.9442 652.4203 478.9812 650.9573 481.0552 C649.4943 483.1292 648.4863 486.6422 647.9373 491.5972 L645.1993 516.3052 C644.9823 518.2122 644.8743 519.5792 644.8743 520.4042 C644.8743 522.1742 645.1783 523.0582 645.7863 523.0582 C646.5103 523.0582 647.3623 522.4762 648.3403 521.3112 C649.3203 520.1472 650.0353 518.8612 650.4863 517.4512 Z"/>
       <path d="M658.9502 512.377 C659.5202 512.574 660.0422 512.673 660.5132 512.673 C662.9532 512.673 665.0872 511.925 666.9162 510.43 C668.7452 508.936 669.6602 507.185 669.6602 505.178 C669.6602 502.877 668.4902 501.726 666.1492 501.726 C664.4572 501.726 662.9292 502.733 661.5612 504.75 C660.1942 506.767 659.3242 509.309 658.9502 512.377 Z M672.5522 516.743 C673.0442 517.078 673.2902 517.472 673.2902 517.924 C673.2902 518.534 672.6592 519.576 671.4012 521.052 C668.0382 524.946 664.7132 526.894 661.4282 526.894 C659.4222 526.894 657.7692 526.097 656.4712 524.503 C655.1732 522.91 654.5242 520.875 654.5242 518.397 C654.5242 513.912 656.2212 509.373 659.6142 504.779 C663.0082 500.187 666.3662 497.89 669.6902 497.89 C672.0902 497.89 673.2902 499.178 673.2902 501.755 C673.2902 504.648 671.8882 507.469 669.0862 510.223 C666.2822 512.978 662.8642 514.896 658.8322 515.977 C659.2252 520.698 661.0942 523.059 664.4372 523.059 C667.7432 523.059 670.4472 520.954 672.5522 516.743 Z"/>
     </g>
-  </g></g><g mask="url(#lm)"><rect id="glint" x="-300" y="-40" width="230" height="720" fill="url(#gl)" style="transform: skewX(-20deg)"/></g></svg></div>
+  </g></g></svg></div>
         </div>
       </div>
     </div>
@@ -196,7 +199,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, .card:focus-visible 
       <ol>
         <li>Le forbici si aprono a ventaglio.</li>
         <li>Il nome sale lettera dopo lettera.</li>
-        <li>Un riflesso attraversa il logo.</li>
+        <li>Un riflesso scorre dentro l'oro del logo.</li>
+        <li>Sotto, le forbici tagliano il tratteggio finché l'app carica.</li>
         <li>Il logo sale in alto e sotto compare la Home.</li>
       </ol>
       <div class="controls">
@@ -286,16 +290,44 @@ a:focus-visible, button:focus-visible, input:focus-visible, .card:focus-visible 
     a.playbackRate = rate();
     anims.push(a);
   }
+  function L(el, frames, start, dur, iterations, direction) {
+    if (!el || !el.animate) { return; }
+    var a = el.animate(frames, { delay: start * K, duration: dur * K, easing: 'linear', fill: 'both', iterations: iterations, direction: direction || 'normal' });
+    a.playbackRate = rate();
+    anims.push(a);
+  }
+  /* Il riflesso non è un elemento sopra il logo: è il colore stesso del logo che cambia. Fuori dalle sue forme non può esistere. */
+  var sheenAnim = null, sheenRaf = 0;
+  function sheenAt(p) { $('oro').setAttribute('gradientTransform', 'translate(' + (-320 + 1600 * p).toFixed(1) + ' 0) skewX(-20)'); }
+  function sheenTick() {
+    var p = 1;
+    if (sheenAnim && sheenAnim.playState !== 'idle') {
+      var t = sheenAnim.effect.getComputedTiming().progress;
+      p = t == null ? 1 : t;
+    }
+    sheenAt(p);
+    sheenRaf = p < 1 ? requestAnimationFrame(sheenTick) : 0;
+  }
+  function sheen(start, dur) {
+    var a = $('clock').animate([{ opacity: 0 }, { opacity: 0 }], { delay: start * K, duration: dur * K, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both' });
+    a.playbackRate = rate();
+    anims.push(a);
+    sheenAnim = a;
+    cancelAnimationFrame(sheenRaf);
+    sheenRaf = requestAnimationFrame(sheenTick);
+  }
   function playIntro(short) {
     anims.forEach(function (a) { a.cancel(); });
     anims = [];
+    sheenAnim = null;
+    sheenAt(1);
     if (reduce) { return; }
     var q = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
     var exit;
     if (short) {
       exit = 800;
       A($('logoSvg'), [{ opacity: 0 }, { opacity: 1 }], 0, 240, 'ease-out');
-      A($('glint'), [{ transform: 'translateX(0px) skewX(-20deg)' }, { transform: 'translateX(1500px) skewX(-20deg)' }], 180, 620, 'cubic-bezier(.4,0,.2,1)');
+      sheen(180, 620);
     } else {
       exit = 2950;
       var sc = q('#elementi-5 path');
@@ -307,9 +339,12 @@ a:focus-visible, button:focus-visible, input:focus-visible, .card:focus-visible 
       q('#elementi-3 path').forEach(function (p, i) { A(p, [{ transform: 'scale(0)' }, { transform: 'scale(1.5)', offset: 0.6 }, { transform: 'scale(1)' }], 1500 + i * 60, 320, 'ease-out'); });
       A($('elementi-6'), [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], 1700, 400);
       q('#elementi-4 path').forEach(function (p) { A(p, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], 1800, 400); });
-      A($('glint'), [{ transform: 'translateX(0px) skewX(-20deg)' }, { transform: 'translateX(1500px) skewX(-20deg)' }], 2150, 720, 'cubic-bezier(.4,0,.2,1)');
-      A($('bar'), [{ opacity: 0 }, { opacity: 1, offset: 0.1 }, { opacity: 1, offset: 0.92 }, { opacity: 0 }], 350, exit - 350, 'linear');
-      A($('barFill'), [{ transform: 'scaleX(0)' }, { transform: 'scaleX(0.35)', offset: 0.3 }, { transform: 'scaleX(0.6)', offset: 0.65 }, { transform: 'scaleX(1)' }], 350, exit - 500, 'ease-in-out');
+      sheen(2150, 720);
+      var steps = [0, 0.35, 0.6, 1], offs = [0, 0.3, 0.65, 1];
+      A($('loader'), [{ opacity: 0 }, { opacity: 1, offset: 0.1 }, { opacity: 1, offset: 0.9 }, { opacity: 0 }], 350, exit - 350, 'linear');
+      A($('cutFill'), steps.map(function (v, i) { return { transform: 'scaleX(' + v + ')', offset: offs[i] }; }), 350, exit - 500, 'ease-in-out');
+      A($('cutSc'), steps.map(function (v, i) { return { transform: 'translateX(' + (v * 140) + 'px)', offset: offs[i] }; }), 350, exit - 500, 'ease-in-out');
+      L($('cutSc').firstChild, [{ transform: 'rotate(-9deg)' }, { transform: 'rotate(7deg)' }], 350, 170, Infinity, 'alternate');
     }
     A($('logoBox'), [{ transform: 'translate(80px, 323px) scale(1)' }, { transform: 'translate(146.39px, 58px) scale(0.42262)' }], exit, 650, 'cubic-bezier(.65,0,.2,1)');
     A($('splash'), [{ opacity: 1 }, { opacity: 0 }], exit + 80, 560, 'ease-out');
@@ -459,6 +494,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, .card:focus-visible 
 
   renderCard(-1);
   paint();
+  $('cutSc').innerHTML = SCISSORS;
   showView();
   if (document.fonts && document.fonts.ready) { document.fonts.ready.then(fit); }
 })();

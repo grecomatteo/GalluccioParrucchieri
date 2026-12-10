@@ -61,7 +61,7 @@ Deciso da Matteo: barbieri e proprietario vedono tutti gli appuntamenti (F1-07).
 
 ### Apertura e accesso (schermate 1 – 5)
 
-- All'apertura il logo si anima e copre il caricamento; poi sale al suo posto nell'intestazione della Home (regia in `DESIGN.md`, sezione "Movimento"; decisione F1-17).
+- All'apertura il logo si anima e copre il caricamento, con le forbici che tagliano un tratteggio sotto il logo finché l'app carica; poi sale al suo posto nell'intestazione della Home (regia in `DESIGN.md`, sezione "Movimento"; decisione F1-17).
 - Senza account si entra con "Dai prima un'occhiata": Home, lavori, vetrina e contatti sono visibili. Prenotare o aprire la carta porta all'accesso.
 - Si entra con tre pulsanti a icona della stessa misura: Apple, Google, email. Niente Facebook.
 - Registrazione con email: nome, cognome, email, password, data di nascita, e conferma con un codice a 6 cifre arrivato per email.
@@ -296,5 +296,4 @@ Da trasformare in piani in [`../piano/`](../piano/). Ogni tappa è una versione 
 | F1-13        | Chiusura: annullare o proporre un altro barbiere | Si sceglie ogni volta; predefinito annulla e avvisa |
 | F1-14        | Fine giornata: limite a ritroso                  | 7 giorni                                            |
 | F1-15        | Foto e video: durata e permesso                  | 30 secondi, permesso segnato al caricamento         |
-| F1-17        | Tempi del logo e movimento della carta           | Quelli del prototipo                                |
 | ST-01, ST-02 | Tecnica per costruire le due animazioni          | Si sceglie nel piano                                |
