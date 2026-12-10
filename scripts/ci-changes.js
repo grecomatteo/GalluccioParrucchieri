@@ -16,9 +16,17 @@ const LIGHT_PATTERNS = [
   /^[^/]+\.md$/,
 ];
 
+// File di design/ che entrano nell'app: i token li legge il tema, dal logo si genera il componente.
+const APP_DESIGN_PATTERNS = [/^design\/tokens\.json$/, /^design\/logo\//];
+
+function isLight(file) {
+  if (APP_DESIGN_PATTERNS.some((pattern) => pattern.test(file))) return false;
+  return LIGHT_PATTERNS.some((pattern) => pattern.test(file));
+}
+
 function needsFullCi(files) {
   if (files.length === 0) return true;
-  return files.some((file) => !LIGHT_PATTERNS.some((pattern) => pattern.test(file)));
+  return files.some((file) => !isLight(file));
 }
 
 function main([base, head]) {
