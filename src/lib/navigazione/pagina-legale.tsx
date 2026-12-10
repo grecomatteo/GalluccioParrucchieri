@@ -39,7 +39,7 @@ export function PaginaLegale({ titolo, children }: Props) {
         <View
           style={{
             width: '100%',
-            maxWidth: tema.larghezza.colonnaCliente,
+            maxWidth: tema.larghezza.lettura,
             gap: tema.spazio.traGruppi,
           }}
         >

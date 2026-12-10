@@ -67,6 +67,8 @@ export function BarraMenu<Chiave extends string>({
             style={({ pressed }) => ({
               flex: 1,
               minHeight: tema.misura.areaToccabileMinima,
+              // Sul sito l'anello del fuoco segue questo raggio, dentro la pillola.
+              borderRadius: tema.raggio.riga,
               alignItems: 'center',
               justifyContent: 'center',
               gap: tema.spazio.xxs,

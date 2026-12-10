@@ -16,7 +16,7 @@ type Props = {
 
 export function ProssimaVersione({ scheda, descrizione }: Props) {
   return (
-    <ColonnaCliente centrata>
+    <ColonnaCliente tipo="lettura" centrata>
       <View style={{ gap: tema.spazio.dentroUnGruppo }}>
         <Etichetta>{scheda}</Etichetta>
         <Titolo livello="m">Ci stiamo lavorando.</Titolo>
@@ -31,7 +31,7 @@ export function ProssimaVersione({ scheda, descrizione }: Props) {
 /** Sagoma della stessa schermata, mentre si legge la sessione salvata. */
 export function AttesaProssimaVersione() {
   return (
-    <ColonnaCliente centrata>
+    <ColonnaCliente tipo="lettura" centrata>
       <View style={{ gap: tema.spazio.dentroUnGruppo }} testID="attesa-scheda">
         <Skeleton larghezza="30%" altezza={tema.spazio.s} />
         <Skeleton larghezza="70%" altezza={tema.spazio.xxl} />

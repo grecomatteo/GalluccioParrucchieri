@@ -4,6 +4,7 @@ import { render, screen } from '@testing-library/react-native';
 import { Platform } from 'react-native';
 
 import { ariaSito } from '@/components/accessibilita';
+import { BarraAlta } from '@/components/barra-alta';
 import { BarraMenu } from '@/components/barra-menu';
 import { Campo } from '@/components/campo';
 import { CampoCodice } from '@/components/campo-codice';
@@ -52,6 +53,22 @@ describe('sul sito', () => {
     expect(screen.getByRole('link', { name: 'Prenota' }).props['aria-current']).toBe('page');
     expect(screen.getByRole('link', { name: 'Home' }).props['aria-current']).toBeUndefined();
     expect(screen.getByTestId('barra-menu').props.role).toBe('navigation');
+  });
+
+  it('anche la barra in alto è fatta di collegamenti, con la pagina aperta segnata', async () => {
+    await render(
+      <BarraAlta
+        voci={voci}
+        attiva="home"
+        onSeleziona={() => {}}
+        marchio={null}
+        etichettaMarchio="Galluccio Parrucchieri, vai alla Home"
+        onMarchio={() => {}}
+      />,
+    );
+    expect(screen.queryAllByRole('tab')).toHaveLength(0);
+    expect(screen.getByRole('link', { name: 'Home' }).props['aria-current']).toBe('page');
+    expect(screen.getByRole('link', { name: 'Prenota' }).props['aria-current']).toBeUndefined();
   });
 
   it('i titoli hanno il livello: 1 per la schermata, 2 per le sezioni', async () => {

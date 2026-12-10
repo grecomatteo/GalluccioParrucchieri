@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar, AvatarSkeleton } from '@/components/avatar';
 import { AvvisoInLinea } from '@/components/avviso';
+import { BarraAlta } from '@/components/barra-alta';
 import { BarraMenu, type VoceMenu } from '@/components/barra-menu';
 import { Campo } from '@/components/campo';
 import { CampoCodice } from '@/components/campo-codice';
@@ -13,6 +14,7 @@ import { CardEvidenziata, CardEvidenziataSkeleton } from '@/components/card-evid
 import { Casella } from '@/components/casella';
 import { Icona, icone, type NomeIcona } from '@/components/icona';
 import { Interruttore } from '@/components/interruttore';
+import { Logo } from '@/components/logo';
 import { Marchio } from '@/components/marchio';
 import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
@@ -170,6 +172,17 @@ export function Catalogo() {
         <BarraMenu voci={vociMenu} attiva={voceAttiva} onSeleziona={setVoceAttiva} />
       </Sezione>
 
+      <Sezione nome="Barra in alto (schermo largo)">
+        <BarraAlta
+          voci={vociMenu}
+          attiva={voceAttiva}
+          onSeleziona={setVoceAttiva}
+          marchio={<Logo posto="barraAlta" decorativo />}
+          etichettaMarchio="Galluccio Parrucchieri, vai alla Home"
+          onMarchio={nulla}
+        />
+      </Sezione>
+
       <Sezione nome="Campi">
         <Campo
           etichetta="Email"
@@ -257,6 +270,21 @@ export function Catalogo() {
             onPress={() => setPannelloAperto(false)}
           />
         </PannelloDalBasso>
+      </Sezione>
+
+      <Sezione nome="Logo">
+        <Logo posto="benvenuto" />
+        <Logo posto="intestazioneHome" />
+        <View
+          style={{
+            backgroundColor: tema.colori.oro,
+            padding: tema.spazio.m,
+            borderRadius: tema.raggio.card,
+          }}
+        >
+          <Logo posto="cartaFedelta" variante="nero" />
+        </View>
+        <Logo posto="fondoHome" variante="bianco" />
       </Sezione>
 
       <Sezione nome="Icone">

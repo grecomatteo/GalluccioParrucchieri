@@ -1,14 +1,20 @@
 // Schede del cliente con la Barra del menu: Home, Prenota, Carta, Profilo.
-// Il cambio di scheda non ha animazioni (DESIGN.md, "Movimento").
+// Il cambio di scheda non ha animazioni (DESIGN.md, "Movimento"). Da 900 punti il menu sta in
+// alto (SW-01), sotto galleggia in basso sopra il contenuto.
 import { Tabs } from 'expo-router/js-tabs';
 
-import { MenuCliente } from '@/lib/navigazione/menu-cliente';
+import { MenuCliente, useMenuInAlto } from '@/lib/navigazione/menu-cliente';
 
 export default function LayoutCliente() {
+  const inAlto = useMenuInAlto();
   return (
     <Tabs
       tabBar={(props) => <MenuCliente {...props} />}
-      screenOptions={{ headerShown: false, animation: 'none' }}
+      screenOptions={{
+        headerShown: false,
+        animation: 'none',
+        tabBarPosition: inAlto ? 'top' : 'bottom',
+      }}
     >
       <Tabs.Screen name="index" options={{ title: 'Home' }} />
       <Tabs.Screen name="prenota" options={{ title: 'Prenota' }} />

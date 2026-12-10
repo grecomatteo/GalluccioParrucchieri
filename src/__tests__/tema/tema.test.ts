@@ -195,6 +195,38 @@ describe('spazi, raggi, misure, movimento, ombre', () => {
   });
 });
 
+describe('schermi larghi (SW-01)', () => {
+  it('riprende i token nuovi del sito', () => {
+    expect(tema.colori.oroAcceso).toBe(token.colore['oro-acceso'].valore);
+    expect(tema.larghezza.contenuto).toBe(1200);
+    expect(tema.larghezza.lettura).toBe(640);
+    expect(tema.larghezza.colonnaMedia).toBe(720);
+    expect(tema.larghezza.menuInBasso).toBe(560);
+    expect(tema.logo.barraAlta).toEqual({ altezza: 56 });
+    expect(tema.misura.barraAlta).toBe(84);
+    expect(tema.misura.finestra).toBe(480);
+    expect(tema.cartaFedelta.larga).toEqual({ larghezza: 420, altezza: 283 });
+  });
+
+  it('la lettura sta dentro il contenuto, la colonna media dentro la fascia media', () => {
+    expect(tema.larghezza.lettura).toBeLessThan(tema.larghezza.contenuto);
+    expect(tema.larghezza.colonnaMedia).toBeLessThan(tema.larghezza.largaDa);
+    expect(tema.larghezza.menuInBasso).toBeLessThan(tema.larghezza.mediaDa);
+  });
+
+  it('il testo su-oro si legge anche sull’oro acceso', () => {
+    expect(contrasto(tema.colori.suOro, tema.colori.oroAcceso)).toBeGreaterThanOrEqual(11.9);
+  });
+
+  it('la carta larga ha le stesse proporzioni della carta', () => {
+    const { larghezza, altezza } = token['carta-fedelta'];
+    expect(tema.cartaFedelta.larga.larghezza / tema.cartaFedelta.larga.altezza).toBeCloseTo(
+      larghezza / altezza,
+      2,
+    );
+  });
+});
+
 describe('fasce di larghezza', () => {
   it.each([
     [320, 'compatta'],

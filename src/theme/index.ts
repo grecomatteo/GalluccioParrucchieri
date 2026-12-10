@@ -1,6 +1,7 @@
 // Unico punto di ingresso del design system nel codice: `import { tema } from '@/theme'`.
 // Riprende design/tokens.json (mai copiato a mano) e lo espone con nomi in camelCase.
-import { useWindowDimensions } from 'react-native';
+import { useSyncExternalStore } from 'react';
+import { Platform, useWindowDimensions } from 'react-native';
 
 import { curvaBezier, mappaChiavi, ombraCss } from './conversioni';
 import { testo, type NomeStile } from './testo';
@@ -58,6 +59,7 @@ const movimento = {
 };
 
 const { nota: _notaLogo, ...logo } = token.logo;
+const { larga: cartaLarga, ...cartaSenzaLarga } = token['carta-fedelta'];
 
 export const tema = {
   colori,
@@ -68,12 +70,15 @@ export const tema = {
   movimento,
   ombra: { sospeso: [ombraCss(token.ombra.sospeso)] },
   logo: mappaChiavi(logo, (valore) => valore),
-  cartaFedelta: mappaChiavi(token['carta-fedelta'], (valore) => valore),
+  cartaFedelta: { ...mappaChiavi(cartaSenzaLarga, (valore) => valore), larga: cartaLarga },
   larghezza: {
     compattaFinoA: token.larghezza.compatta['fino-a'],
     mediaDa: token.larghezza.media.da,
     largaDa: token.larghezza.larga.da,
-    colonnaCliente: token.larghezza['colonna-cliente'].massima,
+    menuInBasso: token.larghezza['menu-in-basso'].massima,
+    colonnaMedia: token.larghezza['colonna-media'].massima,
+    contenuto: token.larghezza.contenuto.massima,
+    lettura: token.larghezza.lettura.massima,
   },
 } as const;
 
@@ -90,10 +95,20 @@ export function fasciaDiLarghezza(larghezza: number): Fascia {
   return 'compatta';
 }
 
-/** Fascia della finestra corrente; cambia da sola quando si gira il telefono. */
+/**
+ * Fascia della finestra corrente; cambia da sola quando si gira il telefono o si allarga la
+ * finestra. Sul sito la pagina statica è generata senza finestra: fino al montaggio si risponde
+ * `compatta`, come nell'HTML, così React non trova differenze quando la riprende (errore 418).
+ */
 export function useLarghezza(): Fascia {
-  return fasciaDiLarghezza(useWindowDimensions().width);
+  const { width } = useWindowDimensions();
+  // Durante la ripresa dell'HTML React usa il terzo argomento (falso), poi ridisegna con il vero.
+  const montata = useSyncExternalStore(nessunaIscrizione, sempreVero, () => Platform.OS !== 'web');
+  return montata ? fasciaDiLarghezza(width) : 'compatta';
 }
+
+const nessunaIscrizione = () => () => undefined;
+const sempreVero = () => true;
 
 /**
  * Proprietà da dare a un `<Text>` per uno stile del tema: lo stile e, solo per i titoli
