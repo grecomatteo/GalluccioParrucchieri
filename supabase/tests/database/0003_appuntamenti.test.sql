@@ -1,8 +1,9 @@
 -- Appuntamenti: niente sovrapposizioni, controlli della prenotazione, disdetta e permessi.
 begin;
 \ir ../aiuti.psql
+select tests.svuota_salone();
 
-select plan(29);
+select plan(33);
 
 -- Preparazione: Marco lavora tutti i giorni 8–20 e fa taglio, barba e colore; Paolo solo barba.
 select tests.crea_utente('anna@example.com', '{"nome": "Anna"}') as anna \gset
@@ -141,9 +142,32 @@ select tests.come_amministratore();
 select is((select count(*)::int from public.appuntamenti where stato = 'svolto'), 0,
   'il barbiere non modifica gli appuntamenti (per ora solo il proprietario)');
 
+-- Senza ruolo o disattivato, il barbiere perde l'accesso.
+delete from public.ruoli_utente where utente_id = :'marco_utente';
+select tests.come(:'marco_utente');
+select is((select count(*)::int from public.appuntamenti), 0, 'senza il ruolo di barbiere non vede gli appuntamenti');
+select is((select count(*)::int from public.profili where id <> :'marco_utente'), 0, 'senza il ruolo di barbiere non vede i clienti');
+select tests.come_amministratore();
+select tests.assegna_ruolo(:'marco_utente', 'barbiere');
+update public.barbieri set attivo = false where id = :'marco';
+select tests.come(:'marco_utente');
+select is((select count(*)::int from public.appuntamenti), 0, 'un barbiere disattivato non vede gli appuntamenti');
+select tests.come_amministratore();
+update public.barbieri set attivo = true where id = :'marco';
+
+-- Il passo parte dall'inizio della fascia: con passo 40 e apertura alle 8:00 si prenota alle 8:40.
+update public.impostazioni_salone set passo_minuti = 40;
+select tests.come(:'anna');
+select lives_ok(
+  format($$insert into public.appuntamenti (barbiere_id, servizio_id, periodo) values (%L, %L, tstzrange(%L::timestamptz - interval '80 minutes', null, '[)'))$$,
+    :'marco', :'barba', :'dopodomani_10'),
+  'gli orari seguono il passo a partire dall''apertura della fascia');
+select tests.come_amministratore();
+update public.impostazioni_salone set passo_minuti = 15;
+
 -- Proprietario
 select tests.come(:'luigi');
-select is((select count(*)::int from public.appuntamenti), 4, 'il proprietario vede tutti gli appuntamenti');
+select is((select count(*)::int from public.appuntamenti), 5, 'il proprietario vede tutti gli appuntamenti');
 select lives_ok(
   format($$insert into public.appuntamenti (nome_cliente, telefono_cliente, barbiere_id, servizio_id, periodo)
            values ('Signor Rossi', '+39 333 0000000', %L, %L, tstzrange(%L, null, '[)'))$$, :'paolo', :'colore', :'dopodomani_21'),

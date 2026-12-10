@@ -72,10 +72,14 @@ declare
   fine timestamptz;
   inizio_locale timestamp;
   fine_locale timestamp;
+  inizio_fascia time;
 begin
   select * into s from public.servizi where id = new.servizio_id;
   select * into imp from public.impostazioni_salone;
 
+  if imp.id is null then
+    raise exception 'Impostazioni del salone mancanti' using errcode = 'P0001';
+  end if;
   if s.id is null then
     perform private.rifiuta('servizio_non_disponibile', 'Servizio inesistente');
   end if;
@@ -128,20 +132,21 @@ begin
   inizio_locale := inizio at time zone imp.fuso_orario;
   fine_locale := fine at time zone imp.fuso_orario;
 
-  if (extract(epoch from inizio_locale::time)::integer / 60) % imp.passo_minuti <> 0
-     or extract(second from inizio_locale) <> 0 then
-    perform private.rifiuta('orario_non_valido', 'Orario non previsto');
+  -- La fascia oraria del barbiere che contiene tutto l'appuntamento.
+  select o.inizio into inizio_fascia
+  from public.orari_settimanali o
+  where o.barbiere_id = new.barbiere_id
+    and o.giorno_settimana = extract(isodow from inizio_locale)
+    and o.inizio <= inizio_locale::time
+    and o.fine >= fine_locale::time;
+
+  if inizio_fascia is null or fine_locale::date <> inizio_locale::date then
+    perform private.rifiuta('fuori_orario', 'Il barbiere non lavora in questo orario');
   end if;
 
-  if fine_locale::date <> inizio_locale::date or not exists (
-    select 1
-    from public.orari_settimanali o
-    where o.barbiere_id = new.barbiere_id
-      and o.giorno_settimana = extract(isodow from inizio_locale)
-      and o.inizio <= inizio_locale::time
-      and o.fine >= fine_locale::time
-  ) then
-    perform private.rifiuta('fuori_orario', 'Il barbiere non lavora in questo orario');
+  -- Gli orari partono dall'inizio della fascia, ogni passo_minuti (es. 9:00, 9:15, 9:30).
+  if (extract(epoch from (inizio_locale::time - inizio_fascia))::integer % (imp.passo_minuti * 60)) <> 0 then
+    perform private.rifiuta('orario_non_valido', 'Orario non previsto');
   end if;
 
   if exists (
@@ -269,7 +274,7 @@ create policy "appuntamenti: il proprietario cancella"
 on public.appuntamenti for delete to authenticated
 using ((select private.e_proprietario()));
 
--- Il barbiere vede anche nome e contatti dei clienti che hanno un appuntamento con lui.
+-- Il barbiere vede anche il profilo dei clienti che hanno un appuntamento (non annullato) con lui.
 -- Una sola policy di lettura sui profili (più policy permissive rallentano ogni query).
 drop policy "profili: il cliente vede il proprio, il proprietario tutti" on public.profili;
 create policy "profili: il cliente il proprio, il barbiere i suoi clienti, il proprietario tutti"
@@ -281,5 +286,6 @@ using (
     select 1 from public.appuntamenti a
     where a.cliente_id = profili.id
       and a.barbiere_id = (select private.barbiere_corrente())
+      and a.stato <> 'annullato'
   )
 );

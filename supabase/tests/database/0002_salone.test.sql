@@ -1,6 +1,7 @@
 -- Dati del salone: chi legge e chi modifica impostazioni, barbieri, servizi, orari e chiusure.
 begin;
 \ir ../aiuti.psql
+select tests.svuota_salone();
 
 select plan(19);
 
@@ -8,6 +9,7 @@ select tests.crea_utente('anna@example.com') as anna \gset
 select tests.crea_utente('luigi@example.com') as luigi \gset
 select tests.crea_utente('marco@example.com') as marco_utente \gset
 select tests.assegna_ruolo(:'luigi', 'proprietario');
+select tests.assegna_ruolo(:'marco_utente', 'barbiere');
 
 insert into public.barbieri (nome, utente_id) values ('Marco', :'marco_utente') returning id as marco \gset
 insert into public.barbieri (nome, attivo) values ('Ex barbiere', false);

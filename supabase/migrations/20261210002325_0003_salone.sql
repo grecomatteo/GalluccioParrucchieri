@@ -121,7 +121,8 @@ create table public.chiusure (
 create index chiusure_periodo_idx on public.chiusure using gist (periodo);
 create index chiusure_barbiere_idx on public.chiusure (barbiere_id);
 
--- Il barbiere collegato all'account corrente, se c'è.
+-- Il barbiere collegato all'account corrente, se c'è: serve sia il collegamento in barbieri,
+-- sia il ruolo "barbiere", sia che sia attivo. Togliendo il ruolo o disattivandolo, perde l'accesso.
 create function private.barbiere_corrente()
 returns uuid
 language sql
@@ -129,7 +130,11 @@ stable
 security definer
 set search_path = ''
 as $$
-  select b.id from public.barbieri b where b.utente_id = (select auth.uid());
+  select b.id
+  from public.barbieri b
+  where b.utente_id = (select auth.uid())
+    and b.attivo
+    and private.ha_ruolo('barbiere');
 $$;
 
 revoke all on function private.barbiere_corrente() from public;
