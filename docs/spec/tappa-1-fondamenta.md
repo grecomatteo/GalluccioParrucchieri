@@ -63,7 +63,7 @@ Fuori, e dove va:
 - Saira Semi Condensed 900 per i titoli, Barlow 500, 600, 700, 800 per il testo, dai pacchetti `@expo-google-fonts/*` (licenza OFL).
 - Su iPhone e Android i font sono **dentro l'app** (plugin `expo-font`), così non c'è un attimo con il font di sistema. Sul sito si caricano con `useFonts`, e l'apertura copre il caricamento. Expo Go non ha i font inclusi né alcuni moduli nativi della tappa (`react-native-keyboard-controller`): dalla tappa 1 l'app si prova con una build di sviluppo.
 - I nomi dei font cambiano tra le piattaforme: li risolve il tema, nessun componente li conosce.
-- Il testo segue la dimensione di sistema **senza tetto** (WCAG 1.4.4 chiede fino al 200%); solo i titoli grandi hanno un tetto (`maxFontSizeMultiplier` dal tema). In React Native l'interlinea è un numero in punti: il tema la calcola dalla scala del testo corrente, altrimenti le righe si sovrappongono quando il testo cresce. Pulsanti, campi e righe hanno un'altezza minima, mai fissa.
+- Il testo segue la dimensione di sistema **senza tetto** (WCAG 1.4.4 chiede fino al 200%); solo i titoli grandi hanno un tetto (`maxFontSizeMultiplier` dal tema). In React Native l'interlinea è un numero in punti che cresce insieme al testo, con lo stesso tetto: il tema la dà fissa e non la moltiplica per la scala, che la farebbe crescere due volte (decisione T1-07). Pulsanti, campi e righe hanno un'altezza minima, mai fissa.
 - I titoli con interlinea sotto 1 rischiano di tagliare gli accenti delle maiuscole su Android: test con "È" e "À". Il maiuscolo si ottiene con `textTransform`, mai scrivendo il testo in maiuscolo (lo screen reader lo leggerebbe lettera per lettera).
 
 ### Icone

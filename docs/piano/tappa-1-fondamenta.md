@@ -79,7 +79,7 @@ Per ognuna: titolo della PR (diventa il commit su `main`), area, dipendenze, cos
 
 - **Area:** tema. **Dipende da:** niente. **Migrazione:** no.
 - `npx expo install react-native-svg phosphor-react-native @expo-google-fonts/barlow @expo-google-fonts/saira-semi-condensed` (prima verificare `phosphor-react-native` con React 19, New Architecture e sito; se non va, set locale di SVG Phosphor generato da uno script e decisione in `decisioni-aperte.md`).
-- `src/theme/`: legge `design/tokens.json` e lo espone tipizzato (`colori`, `testo`, `spazio`, `raggio`, `misura`, `movimento`, `logo`, `larghezza`, `ombra`); converte ciò che React Native non capisce (`em` in punti, `cubic-bezier` in `Easing.bezier`, ombra CSS); risolve i nomi dei font per piattaforma; `useLarghezza()` per le tre fasce; `useStileTesto()` che calcola l'interlinea dalla scala del testo corrente, con tetto solo per i titoli grandi.
+- `src/theme/`: legge `design/tokens.json` e lo espone tipizzato (`colori`, `testo`, `spazio`, `raggio`, `misura`, `movimento`, `logo`, `larghezza`, `ombra`); converte ciò che React Native non capisce (`em` in punti, `cubic-bezier` in `Easing.bezier`, ombra CSS); risolve i nomi dei font per piattaforma; `useLarghezza()` per le tre fasce; `propsTesto()` con lo stile e il tetto alla crescita del testo solo per i titoli grandi (l'interlinea la fa crescere React Native: decisione T1-07).
 - Font dentro l'app con il plugin `expo-font` (iOS e Android, nomi con i pesi), `useFonts` sul sito.
 - `app.json` diventa `app.config.ts`, che prende i colori da `design/tokens.json`: `userInterfaceStyle: "dark"`, splash `sfondo-profondo` con immagine trasparente (da Android 12 il sistema mostra comunque un'icona), barra di sistema Android. In `_layout.tsx`: splash tenuta fino ai font sul sito e in app.
 - Test: allineamento tema ↔ token (ogni voce usata esiste, colori validi, contrasti della tabella di `DESIGN.md` ricalcolati e ≥ ai minimi), interlinea con scala 1, 1,3 e 2, conversioni.
@@ -233,7 +233,7 @@ Fino a quando il backend di prova non è online, ogni PR si prova in locale (Sup
 | Il logo animato in SVG scatta sui telefoni economici          | Prova di fluidità subito, con soglia numerica e conferma su telefono vero; ripiego su Skia sui telefoni (ADR) |
 | Gradiente del riflesso non animabile allo stesso modo ovunque | Si prova nella prova di fluidità; ripiego `.web.tsx` sul sito                                                 |
 | `phosphor-react-native` non compatibile o troppo pesante      | Verifica nella PR 1, import per singola icona; alternativa: set locale di SVG Phosphor                        |
-| Testo grande che si taglia, accenti dei titoli tagliati       | Interlinea calcolata dalla scala del testo, test con scala 1,3 e 2 e con "È"                                  |
+| Testo grande che si taglia, accenti dei titoli tagliati       | Interlinea che cresce con il testo (T1-07), test con scala 1,3 e 2 e con "È"                                  |
 | Font diversi tra iOS, Android e sito spostano gli a capo      | Screenshot sulle tre piattaforme in ogni PR con UI                                                            |
 | Splash di Android 12+ con l'icona al centro                   | Immagine trasparente nella PR 1, verificata in build                                                          |
 | Storage non provabile con il solo Postgres della CI           | Verifica come primo passo della PR 7; limiti del bucket provati via API                                       |

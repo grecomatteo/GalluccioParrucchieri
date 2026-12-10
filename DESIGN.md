@@ -249,5 +249,5 @@ Terza versione delle anteprime, approvata da Matteo il 10/12/2026. Nomi, prezzi,
 ## Ancora da fare
 
 - Conferma di Matteo sui tempi del logo all'apertura e sul movimento della carta (decisione F1-17).
-- Tema nel codice e componenti reali: tappa 1.
+- Componenti reali: tappa 1 (il tema nel codice c'è: `src/theme/`).
 - Le foto vere di barbieri, tagli e prodotti sostituiscono i segnaposto (decisione F1-10).
