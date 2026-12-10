@@ -20,18 +20,21 @@ Password: almeno 8 caratteri, con lettere e numeri. La regola è nel server (`su
 
 ## Dove sta il codice
 
-| File                             | Cosa fa                                                                                         |
-| -------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `src/lib/supabase.ts`            | crea il client Supabase al primo uso; senza variabili d'ambiente l'app parte lo stesso          |
-| `src/lib/archivio-sessione*.ts`  | dove si salva la sessione: SQLite locale (expo-sqlite) su iOS e Android, localStorage sul web   |
-| `src/lib/database.types.ts`      | tipi TypeScript generati dal database (`npm run db:tipi`); la CI controlla che siano aggiornati |
-| `src/lib/accesso/validazione.ts` | controlli dei moduli (email, password, data GG/MM/AAAA, consenso)                               |
-| `src/lib/accesso/errori.ts`      | traduce gli errori del server in frasi per il cliente, senza dettagli tecnici                   |
-| `src/lib/accesso/azioni.ts`      | le azioni della tabella sopra; ognuna restituisce `{ ok: true }` o `{ ok: false, messaggio }`   |
-| `supabase/templates/`            | testo delle email (codice di conferma, codice per la nuova password)                            |
-| `supabase/migrations/*_0005_*`   | funzione `elimina_account()`                                                                    |
+| File                                      | Cosa fa                                                                                                                                       |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/lib/supabase.ts`                     | crea il client Supabase al primo uso; senza variabili d'ambiente l'app parte lo stesso                                                        |
+| `src/lib/archivio-sessione*.ts`           | dove si salva la sessione: SQLite locale (expo-sqlite) su iOS e Android, localStorage sul web                                                 |
+| `src/lib/database.types.ts`               | tipi TypeScript generati dal database (`npm run db:tipi`); la CI controlla che siano aggiornati                                               |
+| `src/lib/accesso/validazione.ts`          | controlli dei moduli (email, password, data GG/MM/AAAA, consenso)                                                                             |
+| `src/lib/accesso/errori.ts`               | traduce gli errori del server in frasi per il cliente, senza dettagli tecnici                                                                 |
+| `src/lib/accesso/azioni.ts`               | le azioni della tabella sopra; ognuna restituisce `{ ok: true }` o `{ ok: false, messaggio }`                                                 |
+| `src/lib/sessione.tsx`                    | `SessioneProvider` e `useSessione()`: chi è collegato, condiviso con tutte le schermate                                                       |
+| `src/app/accesso/`, `src/app/profilo.tsx` | schermate **segnaposto** (scelta del modo di accesso, email, registrazione, codice, password dimenticata, profilo con uscita ed eliminazione) |
+| `src/components/segnaposto.tsx`           | componenti minimi senza grafica, da sostituire con quelli del design system                                                                   |
+| `supabase/templates/`                     | testo delle email (codice di conferma, codice per la nuova password)                                                                          |
+| `supabase/migrations/*_0005_*`            | funzione `elimina_account()`                                                                                                                  |
 
-Il flusso con Google e Apple (fuori da iOS) usa PKCE: il provider rimanda all'app con un codice monouso (`galluccioparrucchieri://accesso?code=…`), che l'app scambia con la sessione. La schermata che riceve il ritorno (`src/app/accesso`) arriva con le schermate segnaposto. Con Apple su iOS l'app manda ad Apple l'impronta SHA-256 di un valore casuale (nonce) e a Supabase il valore in chiaro, così un token rubato non si può riusare.
+Il flusso con Google e Apple (fuori da iOS) usa PKCE: il provider rimanda all'app con un codice monouso (`galluccioparrucchieri://accesso?code=…`), che l'app scambia con la sessione. La schermata che riceve il ritorno è `src/app/accesso/index.tsx`: sul web la sessione si legge dall'indirizzo, poi si passa al profilo. Con Apple su iOS l'app manda ad Apple l'impronta SHA-256 di un valore casuale (nonce) e a Supabase il valore in chiaro, così un token rubato non si può riusare.
 
 ## Configurazione
 

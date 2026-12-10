@@ -1,5 +1,11 @@
 import { Stack } from 'expo-router';
 
+import { SessioneProvider } from '@/lib/sessione';
+
 export default function RootLayout() {
-  return <Stack />;
+  return (
+    <SessioneProvider>
+      <Stack />
+    </SessioneProvider>
+  );
 }
