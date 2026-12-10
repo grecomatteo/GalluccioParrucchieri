@@ -47,4 +47,15 @@ begin
 end;
 $$;
 
+-- Torna amministratore (utente postgres, senza account): niente RLS, nessun auth.uid().
+create function tests.come_amministratore()
+returns void
+language plpgsql
+as $$
+begin
+  perform set_config('role', 'none', true);
+  perform set_config('request.jwt.claims', '', true);
+end;
+$$;
+
 grant execute on all functions in schema tests to anon, authenticated;

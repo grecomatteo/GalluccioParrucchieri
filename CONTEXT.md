@@ -34,6 +34,14 @@ _Avoid_: trattamento, prodotto
 Un servizio prenotato da un cliente con un barbiere, in un giorno e un orario.
 _Avoid_: prenotazione, booking, slot
 
+**Chiusura**:
+Un periodo in cui un barbiere o tutto il salone non lavora (ferie, malattia, chiusura straordinaria).
+_Avoid_: assenza, ferie (come nome generico)
+
+**Orario settimanale**:
+Le fasce di lavoro di un barbiere (o del salone) per ogni giorno della settimana; due fasce nello stesso giorno lasciano una pausa.
+_Avoid_: turno, disponibilità
+
 **Appuntamento fisso**:
 Appuntamento che si ripete a cadenza regolare per lo stesso cliente, impostato dal proprietario.
 _Avoid_: ricorrenza, abbonamento
