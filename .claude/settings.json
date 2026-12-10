@@ -4,6 +4,10 @@
       "Bash(gh api -X PUT repos/grecomatteo/galluccioparrucchieri/pulls/*/merge -f merge_method=squash*)",
       "Bash(gh api -X GET repos/grecomatteo/galluccioparrucchieri/*)",
       "Bash(gh api repos/grecomatteo/galluccioparrucchieri/pulls/*/ccr/review_threads*)",
+      "Bash(gh api -X DELETE repos/grecomatteo/galluccioparrucchieri/git/refs/heads/feat/*)",
+      "Bash(gh api -X DELETE repos/grecomatteo/galluccioparrucchieri/git/refs/heads/fix/*)",
+      "Bash(gh api -X DELETE repos/grecomatteo/galluccioparrucchieri/git/refs/heads/docs/*)",
+      "Bash(gh api -X DELETE repos/grecomatteo/galluccioparrucchieri/git/refs/heads/chore/*)",
       "Bash(git fetch origin*)",
       "Bash(git push -u origin feat/*)",
       "Bash(git push -u origin fix/*)",
@@ -23,7 +27,8 @@
       "Bash(gh api -X PUT repos/grecomatteo/galluccioparrucchieri/pulls/*/merge -f merge_method=merge*)",
       "Bash(gh api -X PUT repos/grecomatteo/galluccioparrucchieri/pulls/*/merge -f merge_method=rebase*)",
       "Bash(git push * main*)",
-      "Bash(git push * HEAD:main*)"
+      "Bash(git push * HEAD:main*)",
+      "Bash(gh api -X DELETE repos/grecomatteo/galluccioparrucchieri/git/refs/heads/main*)"
     ]
   },
   "hooks": {

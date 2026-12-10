@@ -87,15 +87,16 @@ gh api -X PUT repos/grecomatteo/galluccioparrucchieri/pulls/<numero>/merge -f me
 
 `.claude/settings.json` dice agli agenti quali comandi possono lanciare senza chiedere conferma (`permissions.allow`) e quali mai (`permissions.deny`). Le regole sono strette di proposito: valgono solo per questa repo e solo per le operazioni ordinarie del flusso.
 
-| Permesso                                                                                                             | Perché                                     |
-| -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| squash merge di una PR (`gh api -X PUT .../pulls/*/merge -f merge_method=squash`)                                    | merge in autonomia, sempre in squash       |
-| letture dall'API GitHub (`gh api -X GET repos/grecomatteo/galluccioparrucchieri/...`) e thread di revisione delle PR | controllare CI, revisioni e stato delle PR |
-| `git fetch origin`                                                                                                   | aggiornarsi con `main`                     |
-| `git push -u origin` su `feat/`, `fix/`, `docs/`, `chore/`                                                           | pubblicare il proprio branch di lavoro     |
-| `npm run verify`, `format`, `lint`, `typecheck`, `test`, `build`, `db:test`, `db:controlli`, `db:stress`             | controlli prima del push                   |
+| Permesso                                                                                                                      | Perché                                     |
+| ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| squash merge di una PR (`gh api -X PUT .../pulls/*/merge -f merge_method=squash`)                                             | merge in autonomia, sempre in squash       |
+| letture dall'API GitHub (`gh api -X GET repos/grecomatteo/galluccioparrucchieri/...`) e thread di revisione delle PR          | controllare CI, revisioni e stato delle PR |
+| cancellazione dei branch remoti `feat/`, `fix/`, `docs/`, `chore/` già uniti (`gh api -X DELETE .../git/refs/heads/<branch>`) | pulizia dopo lo squash merge               |
+| `git fetch origin`                                                                                                            | aggiornarsi con `main`                     |
+| `git push -u origin` su `feat/`, `fix/`, `docs/`, `chore/`                                                                    | pubblicare il proprio branch di lavoro     |
+| `npm run verify`, `format`, `lint`, `typecheck`, `test`, `build`, `db:test`, `db:controlli`, `db:stress`                      | controlli prima del push                   |
 
-Vietati sempre: merge con `merge_method=merge` o `rebase` e push verso `main`. Restano in piedi anche l'hook dei comandi vietati (sezione sotto) e la protezione di `main` su GitHub, che accetta solo squash merge con la CI verde. Per aggiungere un permesso serve una PR che aggiorni anche questa tabella.
+Vietati sempre: merge con `merge_method=merge` o `rebase`, push verso `main` e cancellazione di `main`. Un branch si cancella solo dopo che la sua PR è unita. Restano in piedi anche l'hook dei comandi vietati (sezione sotto) e la protezione di `main` su GitHub, che accetta solo squash merge con la CI verde. Per aggiungere un permesso serve una PR che aggiorni anche questa tabella.
 
 ## Dipendenze (Renovate)
 
