@@ -317,6 +317,8 @@ Copre il caricamento e finisce con il logo già al suo posto in Home. Fondo `sfo
 
 - I contrasti della tabella dei colori sono misurati: testo normale almeno 4,5:1, testo grande ed elementi grafici almeno 3:1.
 - Ogni controllo ha un nome leggibile dallo screen reader; le icone decorative sono nascoste.
+- Ogni controllo dice anche il suo stato (spuntato, acceso, selezionato, in attesa, disattivato) su iPhone, Android e sito; l'errore di un campo resta collegato al campo.
+- Sul sito i titoli di schermata sono intestazioni di primo livello e quelli di sezione di secondo; i menu sono navigazioni fatte di collegamenti, con la pagina aperta segnata.
 - Il testo segue la dimensione scelta nel sistema senza tetto: i layout reggono fino al 130% senza tagliare testo e al 200% restano leggibili e usabili (WCAG 1.4.4). Solo i titoli grandi hanno un tetto. Pulsanti, campi e righe hanno un'altezza minima, mai fissa.
 - Sul sito il fuoco da tastiera è sempre visibile (vedi [Mouse e tastiera](#mouse-e-tastiera)) e ogni schermata si usa tutta con la sola tastiera.
 

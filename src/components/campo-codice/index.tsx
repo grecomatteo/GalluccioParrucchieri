@@ -1,9 +1,10 @@
 // Campo del codice a 6 cifre ricevuto via email. È un solo campo di testo, trasparente, sopra sei
 // caselle disegnate: così funzionano incolla, il suggerimento del codice della tastiera
 // (`oneTimeCode` su iPhone, `one-time-code` su Android e sito) e la cancellazione.
-import { useState, type ComponentRef, type Ref } from 'react';
+import { useId, useState, type ComponentRef, type Ref } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
+import { ariaSito } from '@/components/accessibilita';
 import { Icona } from '@/components/icona';
 import { Testo } from '@/components/testo';
 import { tema } from '@/theme';
@@ -37,6 +38,7 @@ export function CampoCodice({
 }: PropsCampoCodice) {
   const [attivo, setAttivo] = useState(false);
   const cifre = soloCifre(valore);
+  const idErrore = useId();
 
   return (
     <View style={{ gap: tema.spazio.s }}>
@@ -85,6 +87,10 @@ export function CampoCodice({
           testID="campo-codice"
           accessibilityLabel={etichetta}
           accessibilityHint={errore ?? undefined}
+          {...ariaSito({
+            'aria-invalid': Boolean(errore),
+            'aria-describedby': errore ? idErrore : undefined,
+          })}
           value={cifre}
           onChangeText={(testo) => {
             const nuovo = soloCifre(testo);
@@ -92,6 +98,7 @@ export function CampoCodice({
             if (nuovo.length === cifreCodice && nuovo !== cifre) onCompleto?.(nuovo);
           }}
           editable={!disattivato}
+          aria-disabled={disattivato}
           keyboardType="number-pad"
           inputMode="numeric"
           textContentType="oneTimeCode"
@@ -118,11 +125,11 @@ export function CampoCodice({
         <View
           accessible
           accessibilityRole="alert"
-          accessibilityLiveRegion="polite"
+          accessibilityLiveRegion="assertive"
           style={{ flexDirection: 'row', gap: tema.spazio.xs, alignItems: 'center' }}
         >
           <Icona nome="errore" colore="pericolo" decorativa />
-          <Testo stile="secondario" colore="pericolo" style={{ flex: 1 }}>
+          <Testo nativeID={idErrore} stile="secondario" colore="pericolo" style={{ flex: 1 }}>
             {errore}
           </Testo>
         </View>
