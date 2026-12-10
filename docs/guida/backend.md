@@ -30,6 +30,8 @@ La CLI di Supabase è una dipendenza di sviluppo con versione bloccata (`supabas
 | **Proprietario** | riga `proprietario` in `ruoli_utente`                                         | legge e modifica tutto: profili (tranne il consenso), dati del salone, appuntamenti                                                                 |
 | **Barbiere**     | riga `barbiere` in `ruoli_utente` e account collegato in `barbieri.utente_id` | vede i propri appuntamenti, i profili dei propri clienti, le proprie assenze e le chiusure del salone; non modifica niente (decisione aperta F1-07) |
 
+Un barbiere ha accesso ai propri dati solo se ha **tutte e tre** le cose: il ruolo `barbiere`, l'account collegato in `barbieri.utente_id` e la scheda `attivo`. Togliendo il ruolo o disattivandolo, perde subito l'accesso. Vede l'intera riga del profilo dei clienti con un appuntamento non annullato con lui (anche data di nascita e consenso): se servirà restringerla, si passerà a una vista con meno colonne (F1-07).
+
 I ruoli si assegnano solo dal server (SQL con l'utente `postgres` o la chiave segreta), mai dall'app: nessuna policy permette di scrivere in `ruoli_utente`. Il primo proprietario si assegna così, dopo che si è registrato:
 
 ```sql
@@ -93,15 +95,15 @@ Barbieri e servizi disattivati spariscono dall'app ma restano nel database (stor
 
 **Come prenota il cliente.** L'app fa un insert con barbiere, servizio e solo l'inizio (`periodo = [inizio,)`). Un trigger (`private.prepara_appuntamento`) decide tutto il resto e controlla le regole; se una non va, l'errore ha codice `P0001`, un messaggio in italiano e nell'hint un codice stabile che l'app traduce:
 
-| Hint                       | Quando                                                                  |
-| -------------------------- | ----------------------------------------------------------------------- |
-| `servizio_non_disponibile` | servizio o barbiere disattivato, o il barbiere non fa quel servizio     |
-| `nel_passato`              | l'inizio è già passato                                                  |
-| `troppo_avanti`            | oltre i giorni prenotabili                                              |
-| `orario_non_valido`        | manca l'inizio o non cade sul passo del salone (es. 10:07 con passo 15) |
-| `fuori_orario`             | fuori dalle fasce del barbiere, anche solo per la fine                  |
-| `chiuso`                   | durante una chiusura del barbiere o del salone                          |
-| `gia_prenotato`            | il cliente ha già un appuntamento futuro per lo stesso servizio         |
+| Hint                       | Quando                                                                                                                 |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `servizio_non_disponibile` | servizio o barbiere disattivato, o il barbiere non fa quel servizio                                                    |
+| `nel_passato`              | l'inizio è già passato                                                                                                 |
+| `troppo_avanti`            | oltre i giorni prenotabili                                                                                             |
+| `orario_non_valido`        | manca l'inizio o non cade sul passo, contato dall'inizio della fascia (apertura 9:00 e passo 15: 9:00, 9:15… mai 9:07) |
+| `fuori_orario`             | fuori dalle fasce del barbiere, anche solo per la fine                                                                 |
+| `chiuso`                   | durante una chiusura del barbiere o del salone                                                                         |
+| `gia_prenotato`            | il cliente ha già un appuntamento futuro per lo stesso servizio                                                        |
 
 Fine, prezzo, stato e cliente li scrive il trigger, qualunque cosa mandi l'app. Il proprietario (e il server) può inserire appuntamenti senza questi controlli, per esempio fuori orario o per chi non ha l'app; il vincolo sulle sovrapposizioni vale comunque.
 
@@ -159,7 +161,7 @@ Il nome del file è `<timestamp>_<numero>_<nome>.sql`. Il numero a quattro cifre
 
 ### Come sono fatti i test
 
-Ogni file di test apre una transazione, include `supabase/tests/aiuti.psql`, crea gli utenti che servono e chiude con `rollback`: il database resta pulito. Gli aiuti principali:
+Ogni file di test apre una transazione, toglie i dati di prova del seed (`tests.svuota_salone()`), include `supabase/tests/aiuti.psql`, crea gli utenti che servono e chiude con `rollback`: il database resta pulito. Gli aiuti principali:
 
 - `tests.crea_utente(email, metadati)`: crea un account come farebbe Auth (e quindi il profilo);
 - `tests.assegna_ruolo(utente, ruolo)`;
