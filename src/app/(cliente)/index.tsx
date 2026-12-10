@@ -1,9 +1,10 @@
 // Home: aperta a tutti. Il cliente collegato vede il saluto e il prossimo appuntamento; il
 // visitatore la presentazione pubblica del salone (SW-02). Ogni sezione ha il suo skeleton e il
 // suo errore con "Riprova"; trascinando in giù si ricarica tutto (docs/guida/home.md).
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
 
+import { AvvisoInLinea } from '@/components/avviso';
 import { Barbieri, BarbieriSkeleton } from '@/components/home/barbieri';
 import { ContattiRapidi, ContattiRapidiSkeleton } from '@/components/home/contatti-rapidi';
 import { DatiStrutturati } from '@/components/home/dati-strutturati';
@@ -16,6 +17,7 @@ import { Logo } from '@/components/logo';
 import { ColonnaCliente } from '@/lib/navigazione/colonna-cliente';
 import { useMenuInAlto } from '@/lib/navigazione/menu-cliente';
 import { useProfilo } from '@/lib/profilo';
+import { chiudiAvvisoHome, useAvvisoHome } from '@/lib/profilo/avviso-home';
 import {
   metadatiHome,
   nomeSalone,
@@ -32,6 +34,11 @@ export function generateMetadata() {
 
 export default function Home() {
   const { sessione, caricamento } = useSessione();
+  // "Account eliminato" dopo l'eliminazione dal profilo; con un nuovo accesso non serve più.
+  const avvisoHome = useAvvisoHome();
+  useEffect(() => {
+    if (sessione) chiudiAvvisoHome();
+  }, [sessione]);
   const inAlto = useMenuInAlto();
   const larga = useLarghezza() === 'larga';
   const salone = useSalone();
@@ -100,6 +107,7 @@ export default function Home() {
       testID="home"
     >
       <DatiStrutturati salone={salone.data} />
+      {avvisoHome ? <AvvisoInLinea tipo="informazione">{avvisoHome}</AvvisoInLinea> : null}
       {inAlto ? null : (
         <View style={{ alignItems: 'center' }}>
           <Logo posto="intestazioneHome" />

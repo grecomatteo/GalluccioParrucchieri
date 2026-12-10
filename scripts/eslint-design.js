@@ -77,9 +77,7 @@ module.exports = {
   configurazioneDesign: [
     {
       files: ['src/**/*.{js,jsx,ts,tsx}'],
-      // segnaposto.tsx: schermate provvisorie senza grafica, tolte dalle PR 10 e 13 della tappa 1.
       ignores: [
-        'src/components/segnaposto.tsx',
         'src/theme/**',
         'src/**/__tests__/**',
         'src/**/*.test.{ts,tsx}',

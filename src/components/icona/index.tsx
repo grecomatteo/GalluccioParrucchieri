@@ -2,15 +2,18 @@
 // pacchetto intero porterebbe nell'app e nel sito tutte le 1.500 icone in tutti i pesi.
 // Per aggiungerne una: import qui sotto e una voce in `icone`, con un nome che dice il ruolo.
 import { BellIcon } from 'phosphor-react-native/src/icons/Bell';
-import { CalendarPlusIcon } from 'phosphor-react-native/src/icons/CalendarPlus';
 import { CakeIcon } from 'phosphor-react-native/src/icons/Cake';
+import { CalendarPlusIcon } from 'phosphor-react-native/src/icons/CalendarPlus';
 import { CardsIcon } from 'phosphor-react-native/src/icons/Cards';
 import { CaretLeftIcon } from 'phosphor-react-native/src/icons/CaretLeft';
 import { CaretRightIcon } from 'phosphor-react-native/src/icons/CaretRight';
 import { CheckIcon } from 'phosphor-react-native/src/icons/Check';
+import { ClockIcon } from 'phosphor-react-native/src/icons/Clock';
+import { DownloadSimpleIcon } from 'phosphor-react-native/src/icons/DownloadSimple';
 import { EnvelopeSimpleIcon } from 'phosphor-react-native/src/icons/EnvelopeSimple';
 import { EyeIcon } from 'phosphor-react-native/src/icons/Eye';
 import { EyeSlashIcon } from 'phosphor-react-native/src/icons/EyeSlash';
+import { FileTextIcon } from 'phosphor-react-native/src/icons/FileText';
 import { HouseIcon } from 'phosphor-react-native/src/icons/House';
 import { ImageIcon } from 'phosphor-react-native/src/icons/Image';
 import { InfoIcon } from 'phosphor-react-native/src/icons/Info';
@@ -19,6 +22,8 @@ import { MapPinIcon } from 'phosphor-react-native/src/icons/MapPin';
 import { NavigationArrowIcon } from 'phosphor-react-native/src/icons/NavigationArrow';
 import { PhoneIcon } from 'phosphor-react-native/src/icons/Phone';
 import { ScissorsIcon } from 'phosphor-react-native/src/icons/Scissors';
+import { SignOutIcon } from 'phosphor-react-native/src/icons/SignOut';
+import { TrashIcon } from 'phosphor-react-native/src/icons/Trash';
 import { UserIcon } from 'phosphor-react-native/src/icons/User';
 import { WarningCircleIcon } from 'phosphor-react-native/src/icons/WarningCircle';
 import { XIcon } from 'phosphor-react-native/src/icons/X';
@@ -48,6 +53,11 @@ export const icone = {
   immagine: ImageIcon,
   lucchetto: LockSimpleIcon,
   compleanno: CakeIcon,
+  scarica: DownloadSimpleIcon,
+  documento: FileTextIcon,
+  esci: SignOutIcon,
+  elimina: TrashIcon,
+  orario: ClockIcon,
 } as const;
 
 export type NomeIcona = keyof typeof icone;

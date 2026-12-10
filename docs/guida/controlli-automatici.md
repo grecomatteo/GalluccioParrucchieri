@@ -18,7 +18,7 @@ ESLint (`scripts/eslint-design.js`, inclusa in `eslint.config.js`) vieta in `src
 // eslint-disable-next-line no-restricted-syntax -- colori ufficiali del marchio Google
 ```
 
-Un test (`scripts/__tests__/eslint-design.test.js`) prova ogni regola su esempi e controlla che ogni `eslint-disable` in `src/` abbia il motivo. Escluso per intero solo `src/components/segnaposto.tsx`, che sparisce con le schermate vere della tappa 1.
+Un test (`scripts/__tests__/eslint-design.test.js`) prova ogni regola su esempi e controlla che ogni `eslint-disable` in `src/` abbia il motivo.
 | `commit-msg` | rifiuta il messaggio se contiene attribuzioni a strumenti di IA | `.husky/commit-msg` → `scripts/check-attribution.js` |
 
 ## A ogni PR (su GitHub)

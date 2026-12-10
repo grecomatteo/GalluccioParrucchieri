@@ -28,7 +28,7 @@ Una pagina per area dell'app, aggiunta quando l'area viene costruita: cosa fa pe
 
 | Area                                                                            | Pagina                |
 | ------------------------------------------------------------------------------- | --------------------- |
-| Accesso, ritorno dopo l'accesso, eliminazione dell'account                      | [accesso](accesso.md) |
+| Accesso, ritorno dopo l'accesso, profilo, eliminazione dell'account             | [accesso](accesso.md) |
 | Home: dati del salone (contatti, orari, barbieri, foto) e prossimo appuntamento | [Home](home.md)       |
 
 ## Come si tiene aggiornata

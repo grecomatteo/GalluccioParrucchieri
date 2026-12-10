@@ -29,7 +29,7 @@ Postgres + Auth + Storage + funzioni server  (rete privata, mai esposti)
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/app/`        | schermate e layout (ogni file è una rotta; niente altro qui); `(sviluppo)/` contiene le rotte che esistono solo in sviluppo, come il catalogo                                                                                                                                                        |
 | `src/lib/`        | codice non visivo: client Supabase, tipi del database, logica di accesso ([accesso](accesso.md)), ritorno dopo l'accesso (`ritorno.ts`), livello dati (`dati/`), pezzi della navigazione del cliente (`navigazione/`), dati del salone (`salone/`) e del profilo (`profilo/`) ([Home](home.md#dati)) |
-| `src/components/` | componenti del design system, uno per cartella, e il catalogo ([design system](design-system.md#i-componenti-nel-codice)); `segnaposto.tsx` resta finché le schermate della tappa 1 non lo sostituiscono                                                                                             |
+| `src/components/` | componenti del design system, uno per cartella, e il catalogo ([design system](design-system.md#i-componenti-nel-codice))                                                                                                                                                                            |
 | `src/types/`      | dichiarazioni di tipo per librerie esterne (es. `className` per le icone Phosphor)                                                                                                                                                                                                                   |
 | `src/theme/`      | tema del design system, letto da `design/tokens.json` ([design system](design-system.md#il-tema-nel-codice))                                                                                                                                                                                         |
 | `src/__tests__/`  | test dell'app; gli aiuti condivisi dai test (per esempio il client Supabase finto) stanno in `src/aiuti-test/`, perché Jest prende ogni file di `src/__tests__/` per un test                                                                                                                         |
@@ -57,7 +57,7 @@ _layout.tsx               pila principale; monta sessione e livello dati
 (cliente)/_layout.tsx     schede del cliente con la Barra del menu: Home · Prenota · Carta · Profilo
   index.tsx               Home (/), aperta a tutti ([Home](home.md)); è anche la pagina pubblica del sito
   prenota.tsx, carta.tsx  "Arriva con la prossima versione"; richiedono l'accesso
-  profilo/                profilo (/profilo), pila per le sue sottopagine; richiede l'accesso
+  profilo/                profilo (/profilo) e dati personali (/profilo/dati); richiede l'accesso
 accesso/…                 benvenuto, email, registrazione, codice, password
 informativa.tsx           /informativa, pubblica
 termini.tsx               /termini, pubblica

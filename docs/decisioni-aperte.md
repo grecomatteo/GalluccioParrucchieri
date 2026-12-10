@@ -352,6 +352,24 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 - **Opzioni:** variabile di build `EXPO_PUBLIC_SITO_URL` (solo `https`), impostata quando c'è il dominio · indirizzo scritto nel codice.
 - **Stato:** Deciso (la prima): senza variabile la pagina ha titolo e descrizione ma niente immagine né indirizzo canonico. Si imposta con il dominio (VPS-04), nella PR della build di prova (17).
 
+### T1-14 · Data di nascita, auguri e minori
+
+- **Origine:** revisione critica di Home e profilo (M5). La data di nascita serve solo agli auguri di compleanno, che partono solo con il consenso "Auguri e sconti" (F1-12). Chiederla a chi ha gli auguri spenti vuol dire chiedere un dato senza uno scopo (GDPR, art. 5, minimizzazione). Il consenso al marketing va dato sapendo con quale mezzo arrivano i messaggi.
+- **Opzioni:** card del compleanno solo con il consenso acceso · card a tutti, con il testo "serve solo per gli auguri, se li accendi".
+- **Stato:** Deciso (10/12/2026): la prima. La riga del consenso dice il canale ("con una notifica o un'email", come i requisiti) e porta all'informativa; l'aiuto del campo dice "Serve solo per gli auguri, se li hai accesi nel profilo". **Per la tappa degli auguri:** escludere dagli auguri e dagli sconti i profili con una data di nascita sotto i 14 anni (età minima, art. 2-quinquies Codice privacy): l'app non chiede l'età, ma un dato noto non si ignora. La stessa frase sul canale va nella registrazione e nell'informativa (ST-09).
+
+### T1-15 · Cancellazione dell'account senza app (Google Play)
+
+- **Origine:** revisione critica di Home e profilo (compliance). Google Play chiede, oltre all'eliminazione in app, un indirizzo web da cui chiedere la cancellazione dell'account senza reinstallare l'app.
+- **Opzioni:** il profilo del sito (`/profilo`, accesso ed "Elimina l'account") · una pagina con un modulo che scrive al salone.
+- **Stato:** Deciso (10/12/2026): la prima, è la stessa funzione dell'app. L'indirizzo definitivo (dominio, VPS-04) va nella scheda di Google Play (Sicurezza dei dati) e nell'informativa. **Per l'informativa (ST-09):** dopo "Scarica i miei dati" il file può restare nella cache del telefono fino al prossimo scarico o alla prossima apertura dell'app; le foto dei barbieri sono pubbliche e serve il consenso scritto di ognuno alla pubblicazione.
+
+### T1-16 · Registro degli errori dell'app
+
+- **Origine:** revisione critica di Home e profilo (B5). Oggi un errore nell'app (lettura fallita, salvataggio rifiutato) diventa una frase per il cliente e non lascia traccia: i guasti non si vedono.
+- **Opzioni:** nessun registro · registro locale solo in sviluppo · servizio di raccolta degli errori (per esempio Sentry o EAS Insights), con solo nome e codice dell'errore, mai dati personali né contenuti.
+- **Stato:** In corso. Proposta: la terza, scelta con la messa in produzione (tappa della build di prova). Un servizio di raccolta è un responsabile del trattamento in più da riportare nell'informativa (ST-09) e nella scheda degli store.
+
 ## Tappa 2 (prenotazione)
 
 ### T2-01 · Servizio di invio delle notifiche push
