@@ -30,12 +30,12 @@ async function prova(azione: () => PromiseLike<{ error: unknown }>): Promise<Esi
 }
 
 /** Crea l'account; il server invia un'email con il codice a 6 cifre da passare a confermaEmail. */
-export function registrati(
+export async function registrati(
   dati: DatiRegistrazione,
   sb: ClientSupabase = supabase(),
 ): Promise<Esito> {
-  return prova(() =>
-    sb.auth.signUp({
+  try {
+    const { data, error } = await sb.auth.signUp({
       email: dati.email,
       password: dati.password,
       // Il trigger del database copia questi valori nel profilo (vedi docs/guida/backend.md).
@@ -47,8 +47,17 @@ export function registrati(
           consenso_promozioni: dati.consensoPromozioni,
         },
       },
-    }),
-  );
+    });
+    if (error) return fallito(error);
+    // Con la conferma via email attiva, per un'email già registrata il server risponde "ok" senza
+    // inviare niente (per non rivelare chi è iscritto): lo si riconosce dall'utente senza identità.
+    if (data.user && data.user.identities?.length === 0) {
+      return fallito({ code: 'user_already_exists' });
+    }
+    return OK;
+  } catch (errore) {
+    return fallito(errore);
+  }
 }
 
 /** Conferma l'email con il codice ricevuto: se va bene, il cliente è già dentro. */
@@ -57,11 +66,13 @@ export function confermaEmail(
   codice: string,
   sb: ClientSupabase = supabase(),
 ): Promise<Esito> {
-  return prova(() => sb.auth.verifyOtp({ email, token: codice.trim(), type: 'email' }));
+  return prova(() =>
+    sb.auth.verifyOtp({ email: email.trim().toLowerCase(), token: codice.trim(), type: 'email' }),
+  );
 }
 
 export function reinviaCodice(email: string, sb: ClientSupabase = supabase()): Promise<Esito> {
-  return prova(() => sb.auth.resend({ type: 'signup', email }));
+  return prova(() => sb.auth.resend({ type: 'signup', email: email.trim().toLowerCase() }));
 }
 
 export function accedi(

@@ -12,7 +12,7 @@ Come entra il cliente nell'app, come si configurano Google e Apple, come si elim
 | Accedere con Google   | pagina di Google nel browser di sistema, poi ritorno nell'app.                                                                                                                                                        |
 | Accedere con Apple    | su iPhone la finestra nativa di Apple; su Android e sul sito la pagina di Apple come per Google. Obbligatorio su iOS perché c'è Google.                                                                               |
 | Uscire                | chiude la sessione sul dispositivo.                                                                                                                                                                                   |
-| Eliminare l'account   | dal profilo, con conferma. Cancella account e profilo, annulla gli appuntamenti futuri; quelli passati restano al salone senza nome. Lo staff non si elimina dall'app.                                                |
+| Eliminare l'account   | dal profilo, con conferma. Cancella account, profilo e registro degli accessi, annulla gli appuntamenti futuri; quelli passati restano al salone senza nome. Lo staff non si elimina dall'app.                        |
 
 Con Google e Apple il profilo prende nome e cognome dal provider; la data di nascita non arriva, quindi l'app la chiede dopo (schermata da fare con la grafica).
 
@@ -31,7 +31,7 @@ Password: almeno 8 caratteri, con lettere e numeri. La regola è nel server (`su
 | `supabase/templates/`            | testo delle email (codice di conferma, codice per la nuova password)                            |
 | `supabase/migrations/*_0005_*`   | funzione `elimina_account()`                                                                    |
 
-Il flusso con Google e Apple (fuori da iOS) usa PKCE: il provider rimanda all'app con un codice monouso (`galluccioparrucchieri://accesso?code=…`), che l'app scambia con la sessione. Con Apple su iOS l'app manda ad Apple l'impronta SHA-256 di un valore casuale (nonce) e a Supabase il valore in chiaro, così un token rubato non si può riusare.
+Il flusso con Google e Apple (fuori da iOS) usa PKCE: il provider rimanda all'app con un codice monouso (`galluccioparrucchieri://accesso?code=…`), che l'app scambia con la sessione. La schermata che riceve il ritorno (`src/app/accesso`) arriva con le schermate segnaposto. Con Apple su iOS l'app manda ad Apple l'impronta SHA-256 di un valore casuale (nonce) e a Supabase il valore in chiaro, così un token rubato non si può riusare.
 
 ## Configurazione
 

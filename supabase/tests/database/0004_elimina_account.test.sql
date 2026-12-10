@@ -3,7 +3,7 @@ begin;
 \ir ../aiuti.psql
 select tests.svuota_salone();
 
-select plan(9);
+select plan(10);
 
 select tests.crea_utente('anna@example.com', '{"nome": "Anna"}') as anna \gset
 select tests.crea_utente('bruno@example.com', '{"nome": "Bruno"}') as bruno \gset
@@ -18,6 +18,10 @@ insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo, 
 values (:'anna', :'marco', :'taglio', tstzrange(now() - interval '7 days', now() - interval '7 days' + interval '30 minutes'), 'svolto', 'Preferisce la sfumatura alta'),
        (:'anna', :'marco', :'taglio', tstzrange(now() + interval '2 days', now() + interval '2 days' + interval '30 minutes'), 'prenotato', ''),
        (:'bruno', :'marco', :'taglio', tstzrange(now() + interval '3 days', now() + interval '3 days' + interval '30 minutes'), 'prenotato', '');
+
+insert into auth.audit_log_entries (instance_id, id, payload, created_at)
+values ('00000000-0000-0000-0000-000000000000', gen_random_uuid(),
+        jsonb_build_object('actor_id', :'anna', 'actor_username', 'anna@example.com'), now());
 
 select tests.come_anonimo();
 select throws_ok('select public.elimina_account()', '42501', null, 'il visitatore non elimina niente');
@@ -34,6 +38,8 @@ select tests.come_amministratore();
 
 select is((select count(*)::int from auth.users where id = :'anna'), 0, 'l''account non esiste più');
 select is((select count(*)::int from public.profili where id = :'anna'), 0, 'il profilo non esiste più');
+select is((select count(*)::int from auth.audit_log_entries where payload ->> 'actor_id' = :'anna'), 0,
+  'il registro degli accessi non conserva più l''email');
 select results_eq(
   'select stato::text, cliente_id, note from public.appuntamenti where cliente_id is null order by lower(periodo)',
   $$values ('svolto', null::uuid, ''), ('annullato', null::uuid, '')$$,

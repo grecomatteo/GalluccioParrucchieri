@@ -22,7 +22,7 @@ jest.mock('expo-crypto', () => ({
 function clientFinto() {
   const update = jest.fn(() => ({ eq: jest.fn(async () => ({ error: null })) }));
   const auth = {
-    signUp: jest.fn(async () => ({ error: null })),
+    signUp: jest.fn(async () => ({ data: { user: { identities: [{}] } }, error: null })),
     verifyOtp: jest.fn(async () => ({ error: null })),
     updateUser: jest.fn(async () => ({ error: null })),
     signOut: jest.fn(async () => ({ error: null })),
@@ -87,11 +87,30 @@ describe('registrati', () => {
   });
 });
 
+it("riconosce un'email già registrata anche quando il server risponde ok", async () => {
+  const { sb, auth } = clientFinto();
+  auth.signUp.mockResolvedValueOnce({ data: { user: { identities: [] } }, error: null } as never);
+
+  const esito = await registrati(
+    {
+      nome: 'Anna',
+      cognome: 'Rossi',
+      email: 'anna@example.com',
+      password: 'forbici2026',
+      dataNascita: '1990-05-12',
+      consensoPromozioni: false,
+    },
+    sb,
+  );
+
+  expect(esito).toEqual({ ok: false, messaggio: expect.stringMatching(/già registrata/) });
+});
+
 describe('codici via email', () => {
   it('conferma la registrazione con il codice a 6 cifre', async () => {
     const { sb, auth } = clientFinto();
 
-    await confermaEmail('anna@example.com', ' 123456 ', sb);
+    await confermaEmail(' Anna@Example.com ', ' 123456 ', sb);
 
     expect(auth.verifyOtp).toHaveBeenCalledWith({
       email: 'anna@example.com',

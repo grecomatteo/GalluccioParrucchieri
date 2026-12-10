@@ -33,6 +33,9 @@ begin
   set nome_cliente = null, telefono_cliente = null, note = ''
   where cliente_id = utente;
 
+  -- Il registro degli accessi di Auth non è collegato all'account e conserva l'email: si pulisce.
+  delete from auth.audit_log_entries where payload ->> 'actor_id' = utente::text;
+
   -- Cancella l'account: a cascata sessioni, identità (Google, Apple) e profilo;
   -- negli appuntamenti cliente_id diventa vuoto.
   delete from auth.users where id = utente;
