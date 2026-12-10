@@ -180,13 +180,19 @@ describe('useProvider', () => {
   }
 
   it('in lettura finché il server non risponde, poi i provider accesi', async () => {
-    global.fetch = jest
-      .fn()
-      .mockResolvedValue(risposta({ external: { apple: true, google: true } }));
+    // La risposta arriva solo quando lo decide il test: con una promessa già risolta
+    // la lettura poteva finire prima del primo controllo (test instabile in CI).
+    let rispondi: (valore: Response) => void = () => {};
+    global.fetch = jest.fn().mockReturnValue(
+      new Promise<Response>((risolvi) => {
+        rispondi = risolvi;
+      }),
+    );
 
     const { result } = await usa();
 
     expect(result.current.inLettura).toBe(true);
+    rispondi(risposta({ external: { apple: true, google: true } }));
     await waitFor(() => expect(result.current.inLettura).toBe(false));
     expect(result.current.provider).toEqual({ apple: true, google: true });
   });

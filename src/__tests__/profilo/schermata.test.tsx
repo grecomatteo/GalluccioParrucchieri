@@ -429,8 +429,9 @@ describe('dati personali', () => {
       await waitFor(() =>
         expect(finto.chiamate.filter((c) => c.metodo === 'update')).toHaveLength(1),
       );
-      // Lascia finire il salvataggio (rilettura compresa) prima di controllare.
-      await act(async () => new Promise((r) => setTimeout(r, 50)));
+      // Aspetta la fine vera del salvataggio (rilettura compresa), non un tempo fisso:
+      // il pulsante torna libero solo dopo il controllo della pagina a fuoco.
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Salva' })).not.toBeBusy());
       expect(router.back).not.toHaveBeenCalled();
       expect(router.replace).not.toHaveBeenCalled();
     } finally {
