@@ -1,0 +1,104 @@
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import type { ReactElement } from 'react';
+import * as Reanimated from 'react-native-reanimated';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { PannelloDalBasso } from '@/components/pannello';
+import { Testo } from '@/components/testo';
+import { tema } from '@/theme';
+
+jest.mock('react-native-reanimated', () => {
+  const vero = jest.requireActual('react-native-reanimated');
+  return {
+    ...vero,
+    __esModule: true,
+    default: vero.default,
+    useReducedMotion: jest.fn(() => false),
+  };
+});
+const riduciMovimento = jest.mocked(Reanimated.useReducedMotion);
+
+const metriche = {
+  frame: { x: 0, y: 0, width: 390, height: 844 },
+  insets: { top: 47, left: 0, right: 0, bottom: 34 },
+};
+const conMargini = (figlio: ReactElement) => (
+  <SafeAreaProvider initialMetrics={metriche}>{figlio}</SafeAreaProvider>
+);
+
+function Pannello({ visibile, onChiudi = () => {} }: { visibile: boolean; onChiudi?: () => void }) {
+  return conMargini(
+    <PannelloDalBasso visibile={visibile} onChiudi={onChiudi} titolo="Spostare?">
+      <Testo>Contenuto</Testo>
+    </PannelloDalBasso>,
+  );
+}
+
+describe('PannelloDalBasso', () => {
+  beforeEach(() => riduciMovimento.mockReturnValue(false));
+
+  it('aperto: titolo, contenuto, raggio in alto e margine sopra la barra di sistema', async () => {
+    await render(<Pannello visibile />);
+    expect(screen.getByRole('header', { name: 'Spostare?' })).toBeTruthy();
+    expect(screen.getByText('Contenuto')).toBeTruthy();
+    const pannello = screen.getByTestId('pannello');
+    expect(pannello).toHaveStyle({
+      borderTopLeftRadius: tema.raggio.pannello,
+      borderTopRightRadius: tema.raggio.pannello,
+      backgroundColor: tema.colori.superficie,
+      paddingBottom: metriche.insets.bottom + tema.spazio.l,
+    });
+    expect(pannello.props.accessibilityViewIsModal).toBe(true);
+  });
+
+  it('chiuso: non mostra niente', async () => {
+    await render(<Pannello visibile={false} />);
+    expect(screen.queryByText('Contenuto')).toBeNull();
+  });
+
+  it('il velo è scuro e lo chiude; ha un nome per lo screen reader', async () => {
+    const chiudi = jest.fn();
+    await render(<Pannello visibile onChiudi={chiudi} />);
+    // Nei test il velo resta all'opacità di partenza (0): l'animazione di Reanimated non aggiorna
+    // le props che legge Testing Library, quindi si cerca anche tra gli elementi nascosti.
+    const velo = screen.getByRole('button', { name: 'Chiudi', includeHiddenElements: true });
+    expect(velo).toHaveStyle({ backgroundColor: tema.colori.velo });
+    await fireEvent.press(velo);
+    expect(chiudi).toHaveBeenCalledTimes(1);
+  });
+
+  it('si chiude con il gesto "indietro" di VoiceOver', async () => {
+    const chiudi = jest.fn();
+    await render(<Pannello visibile onChiudi={chiudi} />);
+    await fireEvent(screen.getByTestId('pannello'), 'accessibilityEscape');
+    expect(chiudi).toHaveBeenCalledTimes(1);
+  });
+
+  it("resta montato durante l'animazione di chiusura, poi sparisce", async () => {
+    jest.useFakeTimers();
+    try {
+      const { rerender } = await render(<Pannello visibile />);
+      await rerender(<Pannello visibile={false} />);
+      expect(screen.getByText('Contenuto')).toBeTruthy();
+      await act(async () => {
+        jest.advanceTimersByTime(tema.movimento.rapido * 4);
+      });
+      expect(screen.queryByText('Contenuto')).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('riaperto subito dopo la chiusura torna visibile', async () => {
+    const { rerender } = await render(<Pannello visibile={false} />);
+    await rerender(<Pannello visibile />);
+    expect(screen.getByText('Contenuto')).toBeTruthy();
+  });
+
+  it('con "riduci movimento" non scorre: compare in dissolvenza', async () => {
+    riduciMovimento.mockReturnValue(true);
+    await render(<Pannello visibile />);
+    const stile = screen.getByTestId('pannello').props.style;
+    expect(JSON.stringify(stile)).not.toContain('translateY');
+  });
+});
