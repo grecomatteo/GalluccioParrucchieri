@@ -1,0 +1,11 @@
+# Lancia galluccio-pulizia.service ogni notte; se la macchina era spenta, appena riparte.
+[Unit]
+Description=Galluccio: pulizia notturna del registro degli accessi
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+RandomizedDelaySec=15m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -121,3 +121,41 @@ describe('regole del tunnel', () => {
     expect(ingress.at(-1)).toEqual({ service: 'http_status:404' });
   });
 });
+
+describe('pulizia del registro degli accessi', () => {
+  const { spawnSync } = require('node:child_process');
+  const script = path.join(infra, 'scripts/pulizia-registro.sh');
+  const lancia = (giorni) =>
+    spawnSync('sh', [script], {
+      env: { PATH: process.env.PATH, PULIZIA_GIORNI: giorni, GALLUCCIO_ENV: '/non/esiste' },
+      encoding: 'utf8',
+    });
+  const unita = (file) => fs.readFileSync(path.join(infra, 'systemd', file), 'utf8');
+
+  test.each(['abc', '90; drop table x', '-1', '7', '29'])(
+    'rifiuta PULIZIA_GIORNI=%p prima di toccare il database',
+    (giorni) => {
+      const esito = lancia(giorni);
+      expect(esito.status).not.toBe(0);
+      expect(esito.stderr).toMatch(/PULIZIA_GIORNI/);
+    },
+  );
+
+  test('con un valore valido arriva al database (qui manca il file dei segreti)', () => {
+    const esito = lancia('90');
+    expect(esito.status).not.toBe(0);
+    expect(esito.stderr).toMatch(/File dei segreti non leggibile/);
+  });
+
+  test('il servizio lancia lo script della repo installata in /opt/apps/galluccio', () => {
+    expect(unita('galluccio-pulizia.service')).toMatch(
+      /^ExecStart=\/bin\/sh \/opt\/apps\/galluccio\/infra\/scripts\/pulizia-registro\.sh$/m,
+    );
+  });
+
+  test('il timer gira ogni notte e recupera le notti perse', () => {
+    const timer = unita('galluccio-pulizia.timer');
+    expect(timer).toMatch(/^OnCalendar=\*-\*-\* 03:30:00$/m);
+    expect(timer).toMatch(/^Persistent=true$/m);
+  });
+});

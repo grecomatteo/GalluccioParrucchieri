@@ -108,8 +108,8 @@ select throws_ok(format($$insert into public.appuntamenti (barbiere_id, servizio
   'P0001', 'Manca l''orario', 'un periodo mancante è rifiutato');
 select throws_ok(format($$insert into public.appuntamenti (barbiere_id, servizio_id, periodo) values (%L, %L, tstzrange(%L, null, '[)'))$$, gen_random_uuid(), :'barba', pg_temp.alle('10:00')),
   'P0001', 'Questo barbiere non fa questo servizio', 'un barbiere inesistente è rifiutato');
-select throws_ok(format($$insert into public.appuntamenti (barbiere_id, servizio_id, periodo, note) values (%L, %L, tstzrange(%L, null, '[)'), repeat('x', 501))$$, :'marco', :'barba', pg_temp.alle('10:00')),
-  '23514', null, 'una nota troppo lunga è rifiutata');
+select throws_ok(format($$insert into public.appuntamenti (barbiere_id, servizio_id, periodo, note) values (%L, %L, tstzrange(%L, null, '[)'), 'x')$$, :'marco', :'barba', pg_temp.alle('10:00')),
+  '42703', null, 'gli appuntamenti non hanno più note (migrazione 0015)');
 select throws_ok(format($$insert into public.appuntamenti (id, barbiere_id, servizio_id, periodo) values (gen_random_uuid(), %L, %L, tstzrange(%L, null, '[)'))$$, :'marco', :'barba', pg_temp.alle('10:00')),
   '42501', null, 'il cliente non sceglie l''id dell''appuntamento');
 select tests.come_amministratore();

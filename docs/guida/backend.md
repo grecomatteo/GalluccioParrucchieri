@@ -163,6 +163,30 @@ Fine, prezzo, stato e cliente li scrive il trigger, qualunque cosa mandi l'app. 
 
 Gli orari liberi da mostrare al cliente (che non vede gli appuntamenti degli altri) arriveranno con la tappa della prenotazione, con una funzione che restituisce solo gli orari e nessun dato personale.
 
+### Scarico dei dati personali (`esporta_miei_dati`, migrazione 0014)
+
+Il GDPR (articoli 15 e 20, decisione T1-06) dà a ogni persona il diritto di ricevere **tutti** i dati personali che il salone tiene su di lei, in un formato leggibile da una macchina. La funzione `esporta_miei_dati()` (via API: `rpc`, solo `POST`) restituisce un JSON con i dati dell'account collegato e solo quelli. La possono chiamare tutti gli account (clienti, barbieri, proprietario); il visitatore no. Un token senza utente o di un account che non c'è più (eliminato anche un attimo prima) riceve l'errore `42501`.
+
+È `security definer` perché deve leggere `auth.users`, identità, sessioni e i nomi di barbieri e servizi disattivati, che la RLS nasconde al cliente; ogni parte è filtrata su `auth.uid()` ed è letta in una sola istruzione, quindi tutte le parti fotografano lo stesso istante anche se l'account si sta eliminando in parallelo.
+
+| Chiave del file    | Contenuto                                                                                                                                                                                      |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `versione`         | `1`: se il formato cambia, si alza e l'app lo sa                                                                                                                                               |
+| `generato_il`      | quando è stato prodotto                                                                                                                                                                        |
+| `fuso_orario`      | il fuso del salone: tutte le date del file sono in quel fuso, con lo scostamento (`2027-01-15T10:00:00+01:00`)                                                                                 |
+| `account`          | email, quando è stata confermata, telefono di Auth, cambi di email o telefono in attesa di conferma, data di creazione, ultimo accesso, dati mandati alla registrazione o dati da Google/Apple |
+| `modi_di_accesso`  | per ognuno (email, Google, Apple): email, quando è stato collegato, ultimo accesso, dati ricevuti dal fornitore                                                                                |
+| `sessioni_aperte`  | dispositivi con una sessione: apertura, ultimo uso, dispositivo (user agent), indirizzo IP                                                                                                     |
+| `registro_accessi` | eventi di Auth della persona (accessi, uscite, codici): quando, cosa, indirizzo IP                                                                                                             |
+| `profilo`          | nome, cognome, data di nascita, telefono, consenso ad auguri e sconti con la sua data                                                                                                          |
+| `ruoli_nel_salone` | `proprietario` o `barbiere`, se ci sono                                                                                                                                                        |
+| `scheda_barbiere`  | per un barbiere: nome, specialità, foto, attivo, quando è stata collegata all'account                                                                                                          |
+| `appuntamenti`     | quelli in cui è il cliente, in ordine di data: servizio e barbiere (anche disattivati), inizio, fine, stato, prezzo, annullamento, nome e telefono scritti dal salone                          |
+
+Elenchi sempre presenti (vuoti, mai `null`). Mai nel file: `creato_da` degli appuntamenti, password cifrate e token, appuntamenti di altri (anche quelli che un barbiere ha in agenda o che il proprietario ha creato), appuntamenti rimasti senza account. Gli appuntamenti non hanno note: il salone non tiene annotazioni sui clienti (decisione di Matteo, migrazione 0015).
+
+Il registro degli accessi di Auth (`auth.audit_log_entries`) non ha un indice sull'utente e non se ne può aggiungere uno (la tabella è di Auth): lo scarico lo legge tutto. Con 200.000 voci lo scarico resta sotto i 200 ms (prova di robustezza); in produzione il registro non cresce oltre 90 giorni, perché ogni notte se ne cancellano le voci più vecchie ([pulizia del registro](produzione.md#pulizia-del-registro-degli-accessi), decisione T1-10).
+
 ### `ruoli_utente`
 
 `utente_id` + `ruolo` (`proprietario` o `barbiere`). Ognuno legge i propri ruoli, il proprietario tutti; nessuno scrive dall'API.
@@ -204,7 +228,7 @@ Il nome del file è `<timestamp>_<numero>_<nome>.sql`. Il numero a quattro cifre
 | --------- | -------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | 0001–0009 | Fondamenta del backend     | 0001 ruoli dello staff, 0002 profili, 0003 salone, 0004 appuntamenti, 0005 eliminazione dell'account          |
 | 0010–0012 | Revisione delle fondamenta | 0010 correzioni di prenotazioni e consenso, 0011 account dei barbieri nello schema `private`, 0012 robustezza |
-| 0013–0019 | Tappa 1                    | 0013 contatti e foto del salone, 0014 scarico dei dati (assegnata, non ancora scritta)                        |
+| 0013–0019 | Tappa 1                    | 0013 contatti e foto del salone, 0014 scarico dei dati personali, 0015 niente note sugli appuntamenti         |
 | 0020–     | libero                     |                                                                                                               |
 
 ### Come sono fatti i test
@@ -215,26 +239,27 @@ Ogni file di test apre una transazione, toglie i dati di prova del seed (`tests.
 - `tests.assegna_ruolo(utente, ruolo)` e `tests.collega_barbiere(barbiere, utente)`;
 - `tests.come(utente)` / `tests.come_anonimo()`: da quel punto le query girano con i permessi di quell'utente; `tests.come_amministratore()` torna all'amministratore.
 
-I file di test: `0001`–`0004` una per area (ruoli e profili, salone, appuntamenti, eliminazione dell'account), `0005` le correzioni della revisione, `0006` la fotografia dei permessi dell'API, `0007` i casi rari (pause e confini delle fasce, confini delle chiusure, chiusure di tutto il salone, cambio dell'ora legale, periodi vuoti o infiniti, disdette impossibili, cancellazioni a cascata, impostazioni assurde, metadati strani alla registrazione), `0008` contatti e foto del salone (formati e confini, numeri senza prefisso o con emoji, coordinate a metà o fuori scala, Instagram con caratteri vietati, percorsi fuori cartella o con `..`, policy di Storage per ogni ruolo).
+I file di test: `0001`–`0004` una per area (ruoli e profili, salone, appuntamenti, eliminazione dell'account), `0005` le correzioni della revisione, `0006` la fotografia dei permessi dell'API, `0007` i casi rari (pause e confini delle fasce, confini delle chiusure, chiusure di tutto il salone, cambio dell'ora legale, periodi vuoti o infiniti, disdette impossibili, cancellazioni a cascata, impostazioni assurde, metadati strani alla registrazione), `0008` contatti e foto del salone (formati e confini, numeri senza prefisso o con emoji, coordinate a metà o fuori scala, Instagram con caratteri vietati, percorsi fuori cartella o con `..`, policy di Storage per ogni ruolo), `0009` lo scarico dei dati (ogni ruolo riceve solo i propri, formato stabile, date nel fuso del salone con ora legale e solare, nome e telefono con caratteri strani, nessun dato di altri, errori senza account).
 
 Le policy di Storage si provano in pgTAP scrivendo direttamente in `storage.objects` come l'utente: per le cancellazioni serve `set_config('storage.allow_delete_query', 'true', true)`, che è ciò che fa il servizio Storage (un trigger di Storage rifiuta ogni altro delete diretto).
 
 ### Prova di robustezza
 
-I test pgTAP girano dentro una transazione sola, quindi non vedono le corse tra clienti diversi. Per quelle c'è `npm run db:stress` (`scripts/stress-db.js`, con gli scenari del salone in `scripts/stress-salone.js`): apre tante sessioni vere in parallelo sul database locale, con i permessi di clienti e proprietario, e poi controlla che le regole non siano mai state violate. Le foto passano dal servizio Storage vero (HTTP, con token firmati con il segreto **locale**), quindi serve lo stack avviato con lo Storage (`npm run db:avvia`; in CI il job Database avvia database, API e Storage). Lavora solo su dati suoi (barbieri "Stress …", utenti `@stress.test`, file `barbieri/stress-…`) e li cancella alla fine. Gira anche in CI.
+I test pgTAP girano dentro una transazione sola, quindi non vedono le corse tra clienti diversi. Per quelle c'è `npm run db:stress` (`scripts/stress-db.js`, con gli scenari del salone in `scripts/stress-salone.js` e dello scarico dei dati in `scripts/stress-scarico.js`): apre tante sessioni vere in parallelo sul database locale, con i permessi di clienti e proprietario, e poi controlla che le regole non siano mai state violate. Le foto passano dal servizio Storage vero (HTTP, con token firmati con il segreto **locale**), quindi serve lo stack avviato con lo Storage (`npm run db:avvia`; in CI il job Database avvia database, API e Storage). Lavora solo su dati suoi (barbieri "Stress …", utenti `@stress.test`, file `barbieri/stress-…`) e li cancella alla fine. Gira anche in CI.
 
-| Scenario                          | Cosa deve succedere                                                                                                                                              |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 40 clienti sullo stesso orario    | uno solo lo prende, gli altri ricevono `23P01`                                                                                                                   |
-| stesso cliente da 20 sessioni     | un solo appuntamento per servizio; mai due poltrone nello stesso momento                                                                                         |
-| 10 disdette simultanee            | ne passa una                                                                                                                                                     |
-| eliminazione durante prenotazioni | nessun appuntamento futuro resta senza cliente                                                                                                                   |
-| operazioni casuali                | 8 sessioni × 300 tra prenotazioni (anche con orari e dati sbagliati), disdette e inserimenti del salone: solo i rifiuti previsti                                 |
-| invarianti finali                 | nessuna sovrapposizione per barbiere o cliente, prezzo e durata dal servizio, orari sul passo e dentro le fasce, mai nelle chiusure, date di disdetta coerenti   |
-| contatti del salone               | 8 sessioni del proprietario con valori validi e non validi e 4 clienti insieme: solo rifiuti dei controlli, nessun valore dei clienti, coordinate sempre insieme |
-| foto, via HTTP allo Storage       | 10 caricamenti dello stesso file: uno passa, 9 ricevono 409; niente sovrascrittura; cancellazioni e caricamenti mescolati: database e file sempre coerenti       |
-| limiti del bucket, via HTTP       | testo, SVG, GIF rifiutati (415), oltre 5 MB rifiutato (413), 5 MB esatti accettati; fuori da `barbieri/`, clienti e visitatori rifiutati (403); misura ridotta   |
-| prestazioni                       | con 20.000 appuntamenti di storico le query frequenti restano sotto i 100 ms                                                                                     |
+| Scenario                          | Cosa deve succedere                                                                                                                                                                                                    |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 40 clienti sullo stesso orario    | uno solo lo prende, gli altri ricevono `23P01`                                                                                                                                                                         |
+| stesso cliente da 20 sessioni     | un solo appuntamento per servizio; mai due poltrone nello stesso momento                                                                                                                                               |
+| 10 disdette simultanee            | ne passa una                                                                                                                                                                                                           |
+| eliminazione durante prenotazioni | nessun appuntamento futuro resta senza cliente                                                                                                                                                                         |
+| operazioni casuali                | 8 sessioni × 300 tra prenotazioni (anche con orari e dati sbagliati), disdette e inserimenti del salone: solo i rifiuti previsti                                                                                       |
+| invarianti finali                 | nessuna sovrapposizione per barbiere o cliente, prezzo e durata dal servizio, orari sul passo e dentro le fasce, mai nelle chiusure, date di disdetta coerenti                                                         |
+| contatti del salone               | 8 sessioni del proprietario con valori validi e non validi e 4 clienti insieme: solo rifiuti dei controlli, nessun valore dei clienti, coordinate sempre insieme                                                       |
+| foto, via HTTP allo Storage       | 10 caricamenti dello stesso file: uno passa, 9 ricevono 409; niente sovrascrittura; cancellazioni e caricamenti mescolati: database e file sempre coerenti                                                             |
+| limiti del bucket, via HTTP       | testo, SVG, GIF rifiutati (415), oltre 5 MB rifiutato (413), 5 MB esatti accettati; fuori da `barbieri/`, clienti e visitatori rifiutati (403); misura ridotta                                                         |
+| scarico dei dati                  | con 1.000 appuntamenti e 200.000 voci nel registro degli accessi sotto i 200 ms; 30 clienti insieme ricevono ognuno solo i propri dati; durante l'eliminazione dell'account o il file solo suo o "Account non trovato" |
+| prestazioni                       | con 20.000 appuntamenti di storico le query frequenti restano sotto i 100 ms                                                                                                                                           |
 
 Si regola con `STRESS_SESSIONI` e `STRESS_GIRI` (per esempio `STRESS_GIRI=2000 npm run db:stress` per una prova lunga).
 

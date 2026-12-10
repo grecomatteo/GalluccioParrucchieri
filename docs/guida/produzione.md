@@ -17,18 +17,20 @@ VPS  ┌─ galluccio (un progetto Compose, budget comune: 1 core, 2,5 GiB) ─�
 
 Tutto sta in `infra/`:
 
-| Percorso                          | Cosa contiene                                                                                                                                           |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `infra/compose.yml`               | i servizi, con limiti, reti e regole di sicurezza (spiegate in testa al file)                                                                           |
-| `infra/.env.example`              | l'elenco delle variabili, senza segreti                                                                                                                 |
-| `infra/cloudflared/config.yml`    | le regole del tunnel: quali percorsi arrivano al gateway                                                                                                |
-| `infra/systemd/galluccio.slice`   | il budget di risorse comune a tutti i container                                                                                                         |
-| `infra/scripts/compose.sh`        | lancia `docker compose` con il file dei segreti giusto; tutti i comandi passano da qui                                                                  |
-| `infra/scripts/genera-segreti.sh` | crea il file dei segreti con chiavi nuove                                                                                                               |
-| `infra/scripts/migrazioni.sh`     | applica le migrazioni nuove di `supabase/migrations/` (mai il seed)                                                                                     |
-| `infra/scripts/backup.sh`         | copia di dati, schema e file di Storage                                                                                                                 |
-| `infra/scripts/ripristina.sh`     | ripristino su un backend nuovo                                                                                                                          |
-| `infra/supabase/`                 | file ufficiali di Supabase self-hosted **v0.8.6**, copiati senza modifiche (gateway, script SQL di avvio, generazione delle chiavi), licenza Apache 2.0 |
+| Percorso                                          | Cosa contiene                                                                                                                                           |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `infra/compose.yml`                               | i servizi, con limiti, reti e regole di sicurezza (spiegate in testa al file)                                                                           |
+| `infra/.env.example`                              | l'elenco delle variabili, senza segreti                                                                                                                 |
+| `infra/cloudflared/config.yml`                    | le regole del tunnel: quali percorsi arrivano al gateway                                                                                                |
+| `infra/systemd/galluccio.slice`                   | il budget di risorse comune a tutti i container                                                                                                         |
+| `infra/scripts/compose.sh`                        | lancia `docker compose` con il file dei segreti giusto; tutti i comandi passano da qui                                                                  |
+| `infra/scripts/genera-segreti.sh`                 | crea il file dei segreti con chiavi nuove                                                                                                               |
+| `infra/scripts/migrazioni.sh`                     | applica le migrazioni nuove di `supabase/migrations/` (mai il seed)                                                                                     |
+| `infra/scripts/backup.sh`                         | copia di dati, schema e file di Storage                                                                                                                 |
+| `infra/scripts/ripristina.sh`                     | ripristino su un backend nuovo                                                                                                                          |
+| `infra/scripts/pulizia-registro.sh`               | cancella dal registro degli accessi di Auth le voci più vecchie di 90 giorni                                                                            |
+| `infra/systemd/galluccio-pulizia.{service,timer}` | lanciano la pulizia ogni notte alle 3:30                                                                                                                |
+| `infra/supabase/`                                 | file ufficiali di Supabase self-hosted **v0.8.6**, copiati senza modifiche (gateway, script SQL di avvio, generazione delle chiavi), licenza Apache 2.0 |
 
 Rispetto al compose ufficiale mancano apposta: **Supavisor** (usiamo solo PostgREST, non servono connessioni dirette al database), **Vector e Logflare** (i log restano quelli di Docker, con rotazione), **Edge Functions** (si aggiungono con la prima funzione server: revoca del token Apple, BE-04, o notifiche). Studio e postgres-meta stanno nel profilo `pannello`, spenti di default.
 
@@ -43,7 +45,8 @@ Consumi misurati il 10/12/2026 con le nostre migrazioni: circa 0,5 GiB a riposo,
 - immagini fissate a una versione, niente `latest`, niente `container_name` (i nomi sono `galluccio-<servizio>-1`, così due installazioni non si scontrano);
 - niente `privileged`, `network_mode: host` o socket di Docker; `no-new-privileges` ovunque; `cap_drop: ALL` dove l'immagine lo permette (tutti tranne Postgres, Envoy e Studio);
 - database e servizi interni solo sulla rete `interna` (`internal: true`, nessuna uscita); escono solo Auth (SMTP, Google, Apple), cloudflared e Studio quando è acceso;
-- le regole del tunnel lasciano passare solo `/auth/v1/`, `/rest/v1/`, `/storage/v1/`, `/realtime/v1/`.
+- le regole del tunnel lasciano passare solo `/auth/v1/`, `/rest/v1/`, `/storage/v1/`, `/realtime/v1/`;
+- la pulizia del registro rifiuta un numero di giorni non intero o sotto 30, e il timer gira ogni notte recuperando le notti perse.
 
 ## Ingresso: Cloudflare Tunnel
 
@@ -85,7 +88,8 @@ Ogni intervento sulla VPS lo approva Matteo, con backup e rollback scritti prima
 5. **Avvio**: `sudo sh infra/scripts/compose.sh up -d`, poi `sudo sh infra/scripts/compose.sh ps` finché tutti sono `healthy`. Le immagini sono tutte disponibili per arm64.
 6. **Migrazioni**: `sudo sh infra/scripts/migrazioni.sh --prova` (elenca), poi senza `--prova`. Mai `supabase/seed.sql`. Sempre con lo stack avviato e `healthy`: dalla 0013 le migrazioni creano il bucket delle foto, e la tabella `storage.buckets` la prepara il servizio Storage al primo avvio.
 7. **Primo proprietario**: dopo che si è registrato dall'app, la riga in `ruoli_utente` (SQL in [backend](backend.md)), da Studio o con `compose.sh exec db psql`.
-8. **Prove a mano**: registrazione, email in italiano con il codice "valido 10 minuti", recupero password, prenotazione; `https://api.<dominio>/pg/query` e `https://api.<dominio>/` devono rispondere 404.
+8. **Pulizia notturna del registro** (una volta): `sudo cp infra/systemd/galluccio-pulizia.service infra/systemd/galluccio-pulizia.timer /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now galluccio-pulizia.timer`. Prova subito con `sudo systemctl start galluccio-pulizia.service && journalctl -u galluccio-pulizia -n 5`. Rollback: `systemctl disable --now galluccio-pulizia.timer` e togliere i due file.
+9. **Prove a mano**: registrazione, email in italiano con il codice "valido 10 minuti", recupero password, prenotazione; `https://api.<dominio>/pg/query` e `https://api.<dominio>/` devono rispondere 404.
 
 ### Studio (pannello di amministrazione)
 
@@ -143,6 +147,15 @@ Le email di Auth (codice di registrazione, recupero password, avvisi) partono da
 - Dove vanno le copie fuori dalla VPS: VPS-03 (proposta: storage S3 in UE con contratto GDPR).
 - I dump di Postgres 17.6 contengono righe `\restrict`: si ripristinano solo con un `psql` almeno 17.6 (quello dentro il container va bene).
 
+### Pulizia del registro degli accessi
+
+Auth scrive una voce in `auth.audit_log_entries` a ogni accesso, uscita e rinnovo del token, con indirizzo IP ed email, e non la cancella mai. Ogni notte alle 3:30 `pulizia-registro.sh` cancella le voci **più vecchie di 90 giorni** (decisione T1-10): bastano per capire un abuso o un accesso strano, e il GDPR chiede di non tenere i dati personali più del necessario. Le copie di backup le tengono al massimo altri 14 giorni in locale, più quanto dura la copia fuori dalla VPS (VPS-03). I 90 giorni vanno scritti nell'informativa privacy (ST-09).
+
+- Il numero di giorni si cambia con `PULIZIA_GIORNI` (per esempio in un `systemctl edit galluccio-pulizia.service`, riga `Environment=PULIZIA_GIORNI=120`); sotto 30 lo script si rifiuta.
+- Le sessioni scadute, i token di rinnovo revocati e i flussi di accesso vecchi li pulisce Auth da solo; il registro invece cresce senza limite.
+- Quando un cliente elimina l'account, le sue voci si cancellano subito con il resto (`elimina_account`).
+- Il registro resta in Postgres (non si spegne con `GOTRUE_AUDIT_LOG_DISABLE_POSTGRES`): serve allo scarico dei dati del cliente e a indagare su un abuso, cosa che i log dei container, che ruotano ogni 30 MB, non permettono.
+
 ## Aggiornamenti
 
 - **Immagini**: Renovate apre una PR quando esce una versione nuova (gruppo "stack Supabase", sempre con revisione). Prima di unirla si confronta `infra/supabase/` con la release ufficiale corrispondente di Supabase self-hosted (cambi a gateway, SQL di avvio, variabili) e si legge il loro CHANGELOG.
@@ -156,7 +169,7 @@ Le email di Auth (codice di registrazione, recupero password, avvisi) partono da
 3. **Impostazioni di Cloudflare** fatte: cache e limite dei login (sopra).
 4. **Secondo fattore per lo staff.** L'account del proprietario vede i dati di tutti i clienti: prima di andare online si accende il TOTP (`auth.mfa.totp` in locale, `GOTRUE_MFA_TOTP_ENROLL_ENABLED` e `GOTRUE_MFA_TOTP_VERIFY_ENABLED` nel compose, oggi spenti in entrambi) e il gestionale lo chiede ai ruoli dello staff.
 5. **Migrazioni senza seed.**
-6. **Pulizia dei registri.** `auth.audit_log_entries` conserva IP ed email senza scadenza: va svuotato periodicamente (per esempio oltre 90 giorni) per la limitazione della conservazione del GDPR. I log dei container ruotano da soli (10 MB × 3 per servizio).
+6. **Pulizia dei registri** attiva: `systemctl list-timers galluccio-pulizia.timer` mostra la prossima notte (sopra). I log dei container ruotano da soli (10 MB × 3 per servizio).
 7. **Backup** provato con un ripristino, con la stessa conservazione scritta nell'informativa privacy (ST-09). Cloudflare vede il traffico in chiaro (fa da terminazione HTTPS): va nell'elenco dei responsabili del trattamento dell'informativa.
 8. **Email**: dominio verificato su Sweego, mittente registrato presso Apple per l'email nascosta, testi in italiano collegati e provati (anche verso un indirizzo `@privaterelay.appleid.com`).
 9. **Controlli automatici sul database vero**: i lint di Studio senza avvisi, come `npm run db:controlli` in CI.
