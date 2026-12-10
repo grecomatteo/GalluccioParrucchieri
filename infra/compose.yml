@@ -1,0 +1,385 @@
+# Backend di produzione: Supabase ridotto + Cloudflare Tunnel.
+# Guida: docs/guida/produzione.md. Perché è fatto così: /mnt/project-files/vps/revisione-risposte-vps.md
+# e la decisione BE-01 in docs/decisioni-aperte.md.
+#
+# Si avvia sempre con lo script, che passa il file dei segreti:
+#   sh infra/scripts/compose.sh up -d
+#
+# Regole (controllate da scripts/__tests__/compose-produzione.test.js):
+# - nessuna porta pubblicata, tranne Studio su 127.0.0.1 nel profilo "pannello";
+# - mem_limit e cpus su ogni servizio, e tutti dentro il budget del progetto (CGROUP_PARENT);
+# - immagini fissate a una versione, nessun container_name (nomi galluccio-<servizio>-1);
+# - database e servizi interni solo sulla rete "interna" (internal: true).
+#
+# Rispetto al compose ufficiale (self-hosted v0.8.6, file copiati in infra/supabase/):
+# niente Supavisor (usiamo solo PostgREST), niente Vector/Logflare, niente Edge Functions
+# (si aggiungono con la prima funzione server), Studio e postgres-meta spenti di default.
+
+name: galluccio
+
+x-comune: &comune
+  restart: unless-stopped
+  security_opt: ['no-new-privileges:true']
+  cgroup_parent: ${CGROUP_PARENT:-}
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: '3' }
+
+services:
+  db:
+    <<: *comune
+    image: supabase/postgres:17.6.1.136
+    mem_limit: 768m
+    cpus: 1.0
+    networks: [interna]
+    volumes:
+      - ./supabase/db/realtime.sql:/docker-entrypoint-initdb.d/migrations/99-realtime.sql:ro
+      - ./supabase/db/webhooks.sql:/docker-entrypoint-initdb.d/init-scripts/98-webhooks.sql:ro
+      - ./supabase/db/roles.sql:/docker-entrypoint-initdb.d/init-scripts/99-roles.sql:ro
+      - ./supabase/db/jwt.sql:/docker-entrypoint-initdb.d/init-scripts/99-jwt.sql:ro
+      - db-dati:/var/lib/postgresql/data
+      - db-config:/etc/postgresql-custom
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'postgres', '-h', 'localhost']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    environment:
+      POSTGRES_HOST: /var/run/postgresql
+      PGPORT: 5432
+      POSTGRES_PORT: 5432
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: postgres
+      POSTGRES_DB: postgres
+      JWT_EXP: ${JWT_EXPIRY:-3600}
+    command:
+      [
+        'postgres',
+        '-c',
+        'config_file=/etc/postgresql/postgresql.conf',
+        '-c',
+        'log_min_messages=fatal',
+      ]
+
+  auth:
+    <<: *comune
+    image: supabase/gotrue:v2.199.0
+    mem_limit: 128m
+    cpus: 0.5
+    cap_drop: [ALL]
+    # "uscita": Auth deve raggiungere il server SMTP e, quando si accendono, Google e Apple.
+    networks: [interna, uscita]
+    depends_on: { db: { condition: service_healthy } }
+    healthcheck:
+      test: ['CMD', 'wget', '--no-verbose', '--tries=1', '--spider', 'http://localhost:9999/health']
+      interval: 5s
+      timeout: 5s
+      retries: 3
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      API_EXTERNAL_URL: ${API_EXTERNAL_URL}
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${POSTGRES_PASSWORD}@db:5432/postgres
+      GOTRUE_DB_MAX_POOL_SIZE: 10
+      GOTRUE_DB_MAX_IDLE_POOL_SIZE: 10
+      GOTRUE_SITE_URL: ${SITE_URL}
+      GOTRUE_URI_ALLOW_LIST: ${ADDITIONAL_REDIRECT_URLS}
+      GOTRUE_DISABLE_SIGNUP: 'false'
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_EXP: ${JWT_EXPIRY:-3600}
+      GOTRUE_JWT_SECRET: ${JWT_SECRET}
+      GOTRUE_JWT_KEYS: ${JWT_KEYS}
+      GOTRUE_JWT_ISSUER: ${API_EXTERNAL_URL}
+      # Dietro Cloudflare Tunnel e il gateway tutte le richieste arrivano dallo stesso indirizzo:
+      # senza questa riga i limiti "per IP" di Auth diventerebbero un limite unico per tutti.
+      # L'intestazione la scrive Cloudflare e chi passa dal tunnel non può falsificarla.
+      GOTRUE_RATE_LIMIT_HEADER: CF-Connecting-IP
+      # Valori uguali a supabase/config.jsonc: tabella in docs/guida/produzione.md.
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: 'true'
+      GOTRUE_EXTERNAL_PHONE_ENABLED: 'false'
+      GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED: 'false'
+      GOTRUE_MAILER_AUTOCONFIRM: 'false'
+      GOTRUE_MAILER_OTP_LENGTH: 6
+      GOTRUE_MAILER_OTP_EXP: 600
+      GOTRUE_SMTP_MAX_FREQUENCY: 60s
+      GOTRUE_PASSWORD_MIN_LENGTH: 8
+      GOTRUE_PASSWORD_REQUIRED_CHARACTERS: 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ:0123456789'
+      GOTRUE_SECURITY_UPDATE_PASSWORD_REQUIRE_REAUTHENTICATION: 'true'
+      GOTRUE_MAILER_SECURE_EMAIL_CHANGE_ENABLED: 'true'
+      GOTRUE_SECURITY_REFRESH_TOKEN_ROTATION_ENABLED: 'true'
+      GOTRUE_SECURITY_REFRESH_TOKEN_REUSE_INTERVAL: 10
+      GOTRUE_MAILER_NOTIFICATIONS_PASSWORD_CHANGED_ENABLED: 'true'
+      GOTRUE_MAILER_NOTIFICATIONS_EMAIL_CHANGED_ENABLED: 'true'
+      GOTRUE_RATE_LIMIT_EMAIL_SENT: ${RATE_LIMIT_EMAIL_SENT:-100}
+      GOTRUE_RATE_LIMIT_VERIFY: 30
+      GOTRUE_SMTP_ADMIN_EMAIL: ${SMTP_ADMIN_EMAIL}
+      GOTRUE_SMTP_HOST: ${SMTP_HOST}
+      GOTRUE_SMTP_PORT: ${SMTP_PORT:-587}
+      GOTRUE_SMTP_USER: ${SMTP_USER}
+      GOTRUE_SMTP_PASS: ${SMTP_PASS}
+      GOTRUE_SMTP_SENDER_NAME: ${SMTP_SENDER_NAME:-Galluccio Parrucchieri}
+
+  rest:
+    <<: *comune
+    image: postgrest/postgrest:v14.18
+    mem_limit: 128m
+    cpus: 0.5
+    cap_drop: [ALL]
+    networks: [interna]
+    depends_on: { db: { condition: service_healthy } }
+    healthcheck:
+      test: ['CMD', 'postgrest', '--ready']
+      interval: 5s
+      timeout: 5s
+      retries: 3
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${POSTGRES_PASSWORD}@db:5432/postgres
+      # Solo `public`, come api.schemas in supabase/config.jsonc (revisione, I-07).
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_MAX_ROWS: 1000
+      PGRST_DB_EXTRA_SEARCH_PATH: public,extensions
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_ADMIN_SERVER_PORT: 3001
+      PGRST_ADMIN_SERVER_HOST: localhost
+      PGRST_JWT_SECRET: ${JWT_JWKS}
+      PGRST_APP_SETTINGS_JWT_EXP: ${JWT_EXPIRY:-3600}
+    command: ['postgrest']
+
+  realtime:
+    <<: *comune
+    image: supabase/realtime:v2.177.1
+    mem_limit: 384m
+    cpus: 0.5
+    cap_drop: [ALL]
+    networks:
+      interna:
+        # Realtime ricava il tenant dal primo pezzo del nome: il gateway lo chiama così.
+        aliases: [realtime-dev.supabase-realtime]
+    depends_on: { db: { condition: service_healthy } }
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'curl -sSfL --head -o /dev/null -H "Authorization: Bearer $${ANON_KEY}" http://localhost:4000/api/tenants/realtime-dev/health'
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    environment:
+      ANON_KEY: ${ANON_KEY}
+      PORT: 4000
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: supabase_admin
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_NAME: postgres
+      DB_AFTER_CONNECT_QUERY: 'SET search_path TO _realtime'
+      DB_ENC_KEY: ${REALTIME_DB_ENC_KEY}
+      API_JWT_SECRET: ${JWT_SECRET}
+      API_JWT_JWKS: ${JWT_JWKS}
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE}
+      METRICS_JWT_SECRET: ${JWT_SECRET}
+      RELEASE_COOKIE: ''
+      ERL_AFLAGS: -proto_dist inet_tcp
+      GEN_RPC_SOCKET_IP: 127.0.0.1
+      CLUSTER_STRATEGIES: ''
+      RLIMIT_NOFILE: '10000'
+      APP_NAME: realtime
+      SEED_SELF_HOST: 'true'
+      RUN_JANITOR: 'true'
+      DISABLE_HEALTHCHECK_LOGGING: 'true'
+    volumes:
+      - ./supabase/realtime/docker-entrypoint.sh:/docker-entrypoint.sh:ro
+    entrypoint: ['/bin/sh', '/docker-entrypoint.sh']
+    command: ['/app/bin/server']
+
+  storage:
+    <<: *comune
+    image: supabase/storage-api:v1.98.7
+    mem_limit: 256m
+    cpus: 0.5
+    cap_drop: [ALL]
+    networks: [interna]
+    depends_on:
+      db: { condition: service_healthy }
+      imgproxy: { condition: service_started }
+    healthcheck:
+      test: ['CMD', 'wget', '--no-verbose', '--tries=1', '--spider', 'http://localhost:5000/status']
+      interval: 5s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    environment:
+      ANON_KEY: ${ANON_KEY}
+      SERVICE_KEY: ${SERVICE_ROLE_KEY}
+      AUTH_JWT_SECRET: ${JWT_SECRET}
+      JWT_JWKS: ${JWT_JWKS}
+      DATABASE_URL: postgres://supabase_storage_admin:${POSTGRES_PASSWORD}@db:5432/postgres
+      STORAGE_PUBLIC_URL: ${SUPABASE_PUBLIC_URL}
+      REQUEST_ALLOW_X_FORWARDED_PATH: 'true'
+      # 50 MiB come supabase/config.jsonc; i file più grandi passano dagli upload a pezzi (TUS).
+      FILE_SIZE_LIMIT: 52428800
+      UPLOAD_SIGNED_URL_EXPIRATION_TIME: 7200
+      STORAGE_BACKEND: file
+      GLOBAL_S3_BUCKET: stub
+      FILE_STORAGE_BACKEND_PATH: /var/lib/storage
+      TENANT_ID: stub
+      REGION: local
+      ENABLE_IMAGE_TRANSFORMATION: 'true'
+      IMGPROXY_URL: http://imgproxy:5001
+    volumes:
+      - storage-file:/var/lib/storage
+
+  imgproxy:
+    <<: *comune
+    image: ghcr.io/imgproxy/imgproxy:v4.0.25
+    mem_limit: 384m
+    cpus: 0.5
+    cap_drop: [ALL]
+    networks: [interna]
+    volumes:
+      - storage-file:/var/lib/storage:ro
+    healthcheck:
+      test: ['CMD', 'imgproxy', 'health']
+      interval: 5s
+      timeout: 5s
+      retries: 3
+    environment:
+      IMGPROXY_BIND: ':5001'
+      IMGPROXY_LOCAL_FILESYSTEM_ROOT: /
+      IMGPROXY_USE_ETAG: 'false'
+      IMGPROXY_AUTO_WEBP: 'true'
+      IMGPROXY_JPEG_PROGRESSIVE: 'true'
+      IMGPROXY_FORMAT_QUALITY: jpeg=80,avif=62,webp=80
+      IMGPROXY_MAX_SRC_RESOLUTION: 16.8
+      IMGPROXY_MAX_SRC_FILE_SIZE: 52428800
+      IMGPROXY_MAX_ANIMATION_FRAMES: 150
+
+  api-gw:
+    <<: *comune
+    image: envoyproxy/envoy:v1.39.6
+    mem_limit: 128m
+    cpus: 0.5
+    networks:
+      interna:
+        aliases: [envoy, kong]
+    dns_opt: [ndots:1]
+    dns_search: .
+    healthcheck:
+      test: ['CMD-SHELL', "timeout 1 bash -c '</dev/tcp/127.0.0.1/8000'"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    volumes:
+      - ./supabase/api/envoy/envoy.yaml:/etc/envoy/envoy.yaml:ro
+      - ./supabase/api/envoy/cds.yaml:/etc/envoy/cds.yaml:ro
+      - ./supabase/api/envoy/lds.template.yaml:/etc/envoy/lds.template.yaml:ro
+      - ./supabase/api/envoy/docker-entrypoint.sh:/docker-entrypoint.sh:ro
+    environment:
+      ANON_KEY: ${ANON_KEY}
+      SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY}
+      SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY}
+      SUPABASE_SECRET_KEY: ${SUPABASE_SECRET_KEY}
+      ANON_KEY_ASYMMETRIC: ${ANON_KEY_ASYMMETRIC}
+      SERVICE_ROLE_KEY_ASYMMETRIC: ${SERVICE_ROLE_KEY_ASYMMETRIC}
+      SUPABASE_PUBLIC_URL: ${SUPABASE_PUBLIC_URL}
+      DASHBOARD_USERNAME: ${DASHBOARD_USERNAME:-supabase}
+      DASHBOARD_PASSWORD: ${DASHBOARD_PASSWORD}
+    entrypoint: ['/bin/sh', '/docker-entrypoint.sh']
+
+  # Unico ingresso da internet. Le regole in cloudflared/config.yml lasciano passare solo i
+  # percorsi dell'API: Studio, postgres-meta e le API di amministrazione restano fuori.
+  cloudflared:
+    <<: *comune
+    image: cloudflare/cloudflared:2026.12.0
+    mem_limit: 128m
+    cpus: 0.25
+    cap_drop: [ALL]
+    networks: [interna, uscita]
+    depends_on: { api-gw: { condition: service_healthy } }
+    secrets: [cloudflared_credenziali]
+    volumes:
+      - ./cloudflared/config.yml:/etc/cloudflared/config.yml:ro
+    command:
+      - tunnel
+      - --no-autoupdate
+      - --config
+      - /etc/cloudflared/config.yml
+      - run
+      - --credentials-file
+      - /run/secrets/cloudflared_credenziali
+      - ${CLOUDFLARED_TUNNEL_ID}
+
+  # --- Profilo "pannello": spento di default, si accende solo quando serve -----------------
+  #   sh infra/scripts/compose.sh --profile pannello up -d studio
+  # Studio ascolta solo su 127.0.0.1 della VPS: lo si apre da Tailscale (tailscale serve) o
+  # con un tunnel SSH, mai da internet. Dopo l'uso: ... --profile pannello stop studio meta
+  meta:
+    <<: *comune
+    image: supabase/postgres-meta:v0.100.1
+    profiles: [pannello]
+    init: true
+    mem_limit: 192m
+    cpus: 0.5
+    cap_drop: [ALL]
+    networks: [interna]
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      PG_META_PORT: 8080
+      PG_META_DB_HOST: db
+      PG_META_DB_PORT: 5432
+      PG_META_DB_NAME: postgres
+      PG_META_DB_USER: postgres
+      PG_META_DB_PASSWORD: ${POSTGRES_PASSWORD}
+      CRYPTO_KEY: ${PG_META_CRYPTO_KEY}
+
+  studio:
+    <<: *comune
+    image: supabase/studio:2026.11.30-sha-2135b29
+    profiles: [pannello]
+    init: true
+    mem_limit: 512m
+    cpus: 0.5
+    networks: [interna, pannello]
+    ports: ['127.0.0.1:${STUDIO_PORTA:-54323}:3000']
+    depends_on: { meta: { condition: service_started } }
+    environment:
+      HOSTNAME: '0.0.0.0'
+      STUDIO_PG_META_URL: http://meta:8080
+      POSTGRES_PORT: 5432
+      POSTGRES_HOST: db
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_USER_READ_WRITE: postgres
+      PG_META_CRYPTO_KEY: ${PG_META_CRYPTO_KEY}
+      PGRST_DB_SCHEMAS: public
+      DEFAULT_ORGANIZATION_NAME: Galluccio Parrucchieri
+      DEFAULT_PROJECT_NAME: Produzione
+      SUPABASE_URL: http://api-gw:8000
+      SUPABASE_PUBLIC_URL: ${SUPABASE_PUBLIC_URL}
+      SUPABASE_ANON_KEY: ${ANON_KEY}
+      SUPABASE_SERVICE_KEY: ${SERVICE_ROLE_KEY}
+      AUTH_JWT_SECRET: ${JWT_SECRET}
+      SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY}
+      SUPABASE_SECRET_KEY: ${SUPABASE_SECRET_KEY}
+      ENABLED_FEATURES_LOGS_ALL: 'false'
+
+secrets:
+  cloudflared_credenziali:
+    file: ${SEGRETI_DIR:-/etc/galluccio/secrets}/cloudflared.json
+
+networks:
+  # Database e servizi interni: nessuna uscita verso internet.
+  interna: { internal: true }
+  # Solo per chi deve uscire: Auth (SMTP, Google, Apple) e cloudflared (tunnel).
+  uscita: {}
+  # Solo per pubblicare Studio su 127.0.0.1.
+  pannello: {}
+
+volumes:
+  db-dati:
+  db-config:
+  storage-file:

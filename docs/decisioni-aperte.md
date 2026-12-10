@@ -214,7 +214,7 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** fondamenta del backend, richiesta di Matteo (10/12/2026): tutto dockerizzato, come gli altri servizi già sulla VPS.
 - **Opzioni:** reverse proxy, rete Docker, organizzazione dei compose, porte, firewall, Tailscale/Funnel, segreti, backup, monitoraggio, SMTP e deploy da allineare a quelli esistenti. Domande in `/mnt/project-files/vps/domande-per-la-chat-vps.md` (cartella condivisa del progetto).
-- **Stato:** In corso. Matteo passa le domande alla chat della VPS di prova; con le risposte si scrive il compose. Quella VPS serve ai test: la produzione andrà su un'altra VPS (vedi ST-05), quindi il compose resta portabile e ogni ambiente ha i suoi segreti. Le risposte si verificano prima di usarle. Nessuna installazione prima.
+- **Stato:** Deciso (10/12/2026): risposte della VPS ricevute e riviste in modo critico (report in `/mnt/project-files/vps/revisione-risposte-vps.md`). Ingresso solo da Cloudflare Tunnel con regole per percorso, nessuna porta, Supabase ridotto dentro un budget di 1 core e 2,5 GiB, segreti in `/etc/galluccio/secrets/`, backup e ripristino propri: [ADR 0003](adr/0003-ingresso-con-tunnel-e-supabase-ridotto.md) e [messa in produzione](guida/produzione.md). Il compose (`infra/`) è portabile: vale per la VPS di prova e per quella di produzione (VPS-01). Installazione sulla VPS ancora da fare, con il sì di Matteo.
 
 ### BE-02 · Dove stanno i ruoli dello staff
 
@@ -233,3 +233,31 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 - **Origine:** fondamenta del backend, login.
 - **Opzioni:** il codice per Google e Apple è pronto ma spento; servono gli account sviluppatore (intestazione: ST-07), le credenziali e il bundle identifier dell'app. Con Apple, all'eliminazione dell'account va revocato il token presso Apple con una funzione server.
 - **Stato:** Aperto. Passi in [`guida/accesso.md`](guida/accesso.md). Si chiude quando gli account esistono; la revoca del token Apple entra nella stessa PR che accende Apple.
+
+---
+
+## Revisione della VPS (10/12/2026)
+
+### VPS-01 · Dove va la produzione
+
+- **Origine:** revisione delle risposte della VPS. mgvps (Oracle, piano gratuito, arm64, Francoforte) ospita già Feedway e iduefratelli in produzione, e Oracle può riprendersi le istanze gratuite poco usate. Riprende ST-05.
+- **Opzioni:** mgvps solo per le prove e produzione su una VPS separata (proposta: Hetzner CAX11 arm64, 2 vCPU e 4 GB, circa 6,49 €/mese, ingrandibile) · tutto su mgvps · Supabase Cloud a Francoforte (circa 25 $/mese).
+- **Stato:** Aperto. Decide Matteo più avanti; il compose funziona uguale ovunque. Le misure dicono che bastano 1,2 GiB al picco, quindi la raccomandazione di 8 GB e 4 core di ST-05 non serve più.
+
+### VPS-02 · Fornitore delle email
+
+- **Origine:** revisione delle risposte della VPS: non c'è un SMTP condiviso, la porta 25 è chiusa e la 587 aperta. Riprende ST-06.
+- **Opzioni:** Brevo (300 al giorno gratis; da verificare se aggiunge il suo logo alle email) · Sweego (100 al giorno gratis, 10 €/mese per 20.000, già usato da Feedway) · Mailjet (200 al giorno, 6.000 al mese, con logo). Confronto nel report della revisione.
+- **Stato:** In corso. Matteo vuole il fornitore che concede più invii, con mittente sul `.it` del salone. Con la scelta si collegano anche i testi italiani delle email in produzione. I promemoria degli appuntamenti si pensano come notifiche push, così le email restano poche.
+
+### VPS-03 · Dove vanno backup e foto
+
+- **Origine:** revisione delle risposte della VPS: il backup di mgvps va su Google Drive (15 GB condivisi, nessuna garanzia UE, nessun contratto GDPR con un account personale).
+- **Opzioni:** storage S3 in UE (proposta: Hetzner Object Storage, circa 6,49 €/mese con 1 TB) · Google Drive attuale.
+- **Stato:** Aperto. Si decide insieme a VPS-01. Il nostro backup (`infra/scripts/backup.sh`) è già pronto e provato; cambia solo dove viene copiato.
+
+### VPS-04 · Dominio
+
+- **Origine:** revisione delle risposte della VPS: serve per API, sito, email, login con Apple e link dell'app. Riprende la parte sul dominio di ST-06.
+- **Opzioni:** un `.it` del salone · un sottodominio di un dominio di Matteo.
+- **Stato:** Deciso da Matteo (10/12/2026): un `.it` del salone, usato anche come mittente delle email. Si registra presso un registrar italiano o europeo (Cloudflare non vende i `.it`) con i DNS su Cloudflare. Nome esatto e intestazione (ST-07) da definire.

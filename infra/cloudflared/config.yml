@@ -1,0 +1,22 @@
+# Regole del Cloudflare Tunnel (configurazione locale, versionata nella repo).
+# Nessun hostname: decide il DNS su Cloudflare quali nomi arrivano a questo tunnel
+# (api.<dominio>). Le regole si leggono dall'alto e vince la prima che corrisponde.
+# Prova senza rete: cloudflared tunnel --config infra/cloudflared/config.yml ingress rule <url>
+# (passi in docs/guida/produzione.md, sezione "Ingresso").
+ingress:
+  # Percorsi che il gateway riscrive prima di instradare (normalize_path, merge_slashes):
+  # '..', '/./', '//', barre rovesciate e le loro forme codificate. Senza questa regola
+  # /auth/v1//admin diventerebbe /auth/v1/admin e /rest/v1/../../pg/ diventerebbe /pg/.
+  - path: (\.\.|%2[eE]|//|/\./|/\.$|\\|%5[cC]|%2[fF])
+    service: http_status:400
+  # API di amministrazione di Auth: solo dall'interno, mai da internet, anche con la chiave segreta.
+  - path: ^/auth/v1/admin
+    service: http_status:404
+  # API di gestione dei tenant di Realtime: non servono ai client.
+  - path: ^/realtime/v1/api
+    service: http_status:404
+  # L'API usata dall'app. Tutto il resto del gateway (Studio, postgres-meta su /pg/, /mcp,
+  # GraphQL) non passa.
+  - path: ^/(auth|rest|storage|realtime)/v1/
+    service: http://api-gw:8000
+  - service: http_status:404

@@ -1,0 +1,12 @@
+# Budget di risorse dell'intero progetto sulla VPS: tutti i container di galluccio
+# girano qui dentro (CGROUP_PARENT=galluccio.slice nel file dei segreti), così insieme
+# non superano mai 1 core e 2,5 GiB, qualunque cosa succeda, e gli altri servizi
+# della macchina restano protetti. Installazione: docs/guida/produzione.md.
+[Unit]
+Description=Budget di risorse di Galluccio Parrucchieri (Supabase)
+Before=slices.target
+
+[Slice]
+CPUQuota=100%
+MemoryHigh=2304M
+MemoryMax=2560M

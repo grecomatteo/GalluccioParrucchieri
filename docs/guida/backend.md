@@ -4,7 +4,7 @@ Come è fatto il backend, dove sta ogni pezzo e come si lavora sul database. Il 
 
 ## In breve
 
-- Il backend è **Supabase**: Postgres, login (Auth), API REST generata dal database, file (Storage), Realtime e funzioni server. Gira **tutto in Docker**: in locale con la CLI di Supabase, in produzione sulla VPS di Matteo accanto agli altri servizi (installazione non ancora fatta, vedi BE-01 in [decisioni aperte](../decisioni-aperte.md)).
+- Il backend è **Supabase**: Postgres, login (Auth), API REST generata dal database, file (Storage), Realtime e funzioni server. Gira **tutto in Docker**: in locale con la CLI di Supabase, in produzione con il compose di `infra/` su una VPS, dietro Cloudflare Tunnel (installazione non ancora fatta: [messa in produzione](produzione.md)).
 - Lo schema del database è scritto in **migrazioni SQL numerate** in `supabase/migrations/`. Il database si ricostruisce sempre da zero applicandole in ordine: nessuna modifica fatta a mano sopra.
 - **I permessi stanno nel database** (Row Level Security, RLS): ogni tabella esposta all'API dice riga per riga chi può leggere e scrivere. L'app non può scavalcarli, anche se qualcuno ne modifica il codice.
 - Ogni regola di permesso ha **test automatici** (pgTAP) in `supabase/tests/database/`, che girano in CI a ogni PR.
@@ -201,4 +201,4 @@ Si regola con `STRESS_SESSIONI` e `STRESS_GIRI` (per esempio `STRESS_GIRI=2000 n
 
 ## Produzione
 
-Ancora da installare. Sarà lo stesso Supabase in Docker (compose ufficiale self-hosted), con le convenzioni della VPS che ospita già altri servizi: reverse proxy, rete Docker, segreti, backup, Tailscale. Le domande sono state passate alla chat che gestisce la VPS (BE-01). Solo l'API sarà raggiungibile da internet, in HTTPS; database e Studio solo da rete privata. Prima di aprire ai clienti si segue la [checklist di messa in produzione](produzione.md): le impostazioni di Auth di `supabase/config.jsonc` valgono solo in locale e vanno ripetute nelle variabili del server.
+Il backend di produzione è in `infra/`: Supabase ridotto in Docker (stesse immagini del self-hosting ufficiale), raggiungibile da internet solo attraverso Cloudflare Tunnel e solo sui percorsi dell'API; database e Studio mai pubblici. Le migrazioni si applicano con `infra/scripts/migrazioni.sh` (registrate nella stessa tabella della CLI, mai il seed); backup e ripristino hanno script propri, provati. Installazione, impostazioni di Auth da ripetere nel compose, backup e aggiornamenti: [messa in produzione](produzione.md).
