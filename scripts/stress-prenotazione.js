@@ -196,6 +196,16 @@ async function orariSottoCarico({ dati, psql, query, come, q, verifica }) {
     `select oggi + 20 + (7 + 3 - extract(isodow from oggi + 20)::int) % 7
      from (select (now() at time zone fuso_orario)::date as oggi from public.impostazioni_salone) x`,
   )[0];
+  // Le prove precedenti possono aver già messo appuntamenti in quel giorno: si contano solo quelli nuovi.
+  const contaDelGiorno = () =>
+    Number(
+      query(
+        `select count(*) from public.appuntamenti a, public.impostazioni_salone i
+where a.barbiere_id = ${q(barbiere)} and a.stato = 'prenotato'
+  and (lower(a.periodo) at time zone i.fuso_orario)::date = ${q(giorno)}`,
+      )[0],
+    );
+  const primaDelTest = contaDelGiorno();
   const via = new Date(Date.now() + 3000).toISOString();
   const clienti = dati.clienti.slice(0, 30);
   const esiti = await Promise.all(
@@ -214,12 +224,7 @@ order by random() limit 1;`,
   );
   const errori = esiti.map((e) => e.err).filter((e) => /ERROR/.test(e));
   const altri = errori.filter((e) => !/niente_sovrapposizioni|Hai già un appuntamento/.test(e));
-  const presi = Number(
-    query(
-      `select count(*) from public.appuntamenti where barbiere_id = ${q(barbiere)} and stato = 'prenotato'
-and (lower(periodo) at time zone 'Europe/Rome')::date = ${q(giorno)}`,
-    )[0],
-  );
+  const presi = contaDelGiorno() - primaDelTest;
   for (const e of [...new Set(altri.map((a) => a.trim().split('\n')[0]))].slice(0, 3))
     console.log(`       ${e}`);
   verifica(
