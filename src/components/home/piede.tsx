@@ -5,7 +5,12 @@ import { Platform, View } from 'react-native';
 
 import { Logo } from '@/components/logo';
 import { Testo } from '@/components/testo';
-import { collegamentiContatti, indirizzoCompleto, type Contatti } from '@/lib/salone';
+import {
+  collegamentiContatti,
+  indirizzoCompleto,
+  telefonoLeggibile,
+  type Contatti,
+} from '@/lib/salone';
 import { tema } from '@/theme';
 
 import { apriCollegamento } from './apri';
@@ -42,7 +47,7 @@ export function Piede({
           {indirizzo ? <Testo colore="testoSecondario">{indirizzo}</Testo> : null}
           {contatti?.telefono ? (
             <Testo colore="testoSecondario" cifreFisse>
-              {contatti.telefono}
+              {telefonoLeggibile(contatti.telefono)}
             </Testo>
           ) : null}
         </View>

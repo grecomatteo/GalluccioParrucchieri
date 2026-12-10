@@ -7,6 +7,7 @@ import { AppState, Platform } from 'react-native';
 
 import { archivioSessione } from './archivio-sessione';
 import type { Database } from './database.types';
+import { conTempoMassimo } from './rete';
 
 export type ClientSupabase = SupabaseClient<Database>;
 
@@ -38,6 +39,8 @@ export function supabase(): ClientSupabase {
     // I nuovi tentativi li fa già TanStack Query (src/lib/dati/): con anche quelli di PostgREST,
     // senza rete la sezione mostrerebbe "Riprova" dopo quasi mezzo minuto invece di pochi secondi.
     db: { retry: false },
+    // Ogni richiesta (dati, accesso, archivio) ha un tempo massimo: vedi rete.ts.
+    global: { fetch: conTempoMassimo() },
     auth: {
       storage: archivioSessione(),
       autoRefreshToken: true,

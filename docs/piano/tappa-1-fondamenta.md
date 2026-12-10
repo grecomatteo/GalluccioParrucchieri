@@ -188,7 +188,7 @@ Per ognuna: titolo della PR (diventa il commit su `main`), area, dipendenze, cos
 ### 14 · `feat(profilo): scarica i dati personali in un file`
 
 - **Area:** profilo. **Dipende da:** 7, 13.
-- "Scarica i miei dati": `npx expo install expo-sharing expo-file-system`; su telefono file nella cache, pannello di condivisione, file cancellato subito dopo; sul sito download e URL del Blob liberato; mai nei log.
+- "Scarica i miei dati": `npx expo install expo-sharing expo-file-system`; su telefono file nella cache, pannello di condivisione, file cancellato subito dopo su iPhone e al prossimo scarico o apertura su Android; sul sito download e URL del Blob liberato; mai nei log.
 - Test: scarico riuscito, fallito, senza rete; file cancellato.
 - Documentazione: `docs/guida/accesso.md` (scarico dei dati).
 

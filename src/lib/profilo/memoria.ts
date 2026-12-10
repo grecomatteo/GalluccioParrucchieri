@@ -20,3 +20,12 @@ export async function ricordaNonOra(idUtente: string): Promise<void> {
     // Se il salvataggio non riesce la card ricompare alla prossima apertura: niente di grave.
   }
 }
+
+/** Dopo l'eliminazione dell'account: sul dispositivo non resta nulla legato al suo id. */
+export async function dimenticaNonOra(idUtente: string): Promise<void> {
+  try {
+    await Storage.removeItem(chiave(idUtente));
+  } catch {
+    // niente di grave: è solo il segno che la card era stata chiusa
+  }
+}

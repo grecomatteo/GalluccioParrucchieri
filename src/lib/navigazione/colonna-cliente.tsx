@@ -22,8 +22,19 @@ type Props = {
   style?: StyleProp<ViewStyle>;
   /** Trascinando in giù si ricarica (Home): `inCorso` mostra la rotella di sistema in oro. */
   aggiorna?: { inCorso: boolean; onAggiorna: () => void };
+  /**
+   * Pagine fatte di sezioni (Home): su schermo largo le sezioni si separano di più, 72 per il
+   * cliente e 96 sulla pagina pubblica (DESIGN.md, "Griglia"). Sotto i 900 punti resta 24.
+   */
+  sezioni?: 'cliente' | 'pubblica';
   testID?: string;
 };
+
+/** Spazio tra i figli della colonna. */
+export function spazioTraSezioni(larga: boolean, sezioni?: 'cliente' | 'pubblica'): number {
+  if (!larga || !sezioni) return tema.spazio.traGruppi;
+  return sezioni === 'pubblica' ? tema.spazio.traSezioniPubblica : tema.spazio.traSezioniLarga;
+}
 
 /** Larghezza massima della colonna per fascia e tipo; `undefined` vuol dire tutta la larghezza. */
 export function larghezzaColonna(fascia: Fascia, tipo: TipoColonna): number | undefined {
@@ -38,6 +49,7 @@ export function ColonnaCliente({
   centrata = false,
   style,
   aggiorna,
+  sezioni,
   testID,
 }: Props) {
   const { top } = useSafeAreaInsets();
@@ -74,7 +86,7 @@ export function ColonnaCliente({
           {
             width: '100%',
             maxWidth: larghezzaColonna(fascia, tipo),
-            gap: tema.spazio.traGruppi,
+            gap: spazioTraSezioni(larga, sezioni),
           },
           centrata && { flex: 1, justifyContent: 'center' },
           style,

@@ -25,3 +25,11 @@ export async function ricordaNonOra(idUtente: string): Promise<void> {
     // vedi sopra
   }
 }
+
+export async function dimenticaNonOra(idUtente: string): Promise<void> {
+  try {
+    archivio()?.removeItem(chiave(idUtente));
+  } catch {
+    // vedi sopra
+  }
+}

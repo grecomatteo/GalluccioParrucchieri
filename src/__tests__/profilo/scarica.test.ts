@@ -1,34 +1,45 @@
 import { File } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 
-import { consegnaFile } from '@/lib/profilo/consegna';
+import { consegnaFile, svuotaScarichi } from '@/lib/profilo/consegna';
 import { attesaRevoca, consegnaFile as consegnaSito } from '@/lib/profilo/consegna.web';
 import { nomeFileDati, scaricaMieiDati } from '@/lib/profilo/scarica';
 import type { ClientSupabase } from '@/lib/supabase';
 
-// Un file finto in memoria: ricorda cosa è stato scritto e se è stato cancellato.
-const fileScritti: { nome: string; testo: string; esiste: boolean }[] = [];
+// File e cartella finti in memoria: ricordano cosa è stato scritto e cosa esiste ancora.
+const mockDisco = { cartella: false, file: new Map<string, string>() };
 jest.mock('expo-file-system', () => ({
   Paths: { cache: 'cache' },
-  File: jest.fn().mockImplementation((_cartella: string, nome: string) => {
-    const voce = { nome, testo: '', esiste: false };
-    fileScritti.push(voce);
-    return {
-      uri: `file:///cache/${nome}`,
-      get exists() {
-        return voce.esiste;
-      },
-      create: () => {
-        voce.esiste = true;
-      },
-      write: async (testo: string) => {
-        voce.testo = testo;
-      },
-      delete: () => {
-        voce.esiste = false;
-      },
-    };
-  }),
+  Directory: jest.fn().mockImplementation(() => ({
+    get exists() {
+      return mockDisco.cartella;
+    },
+    create: () => {
+      mockDisco.cartella = true;
+    },
+    delete: () => {
+      mockDisco.cartella = false;
+      mockDisco.file.clear();
+    },
+  })),
+  File: jest.fn().mockImplementation((_cartella: unknown, nome: string) => ({
+    uri: `file:///cache/scarico-dati/${nome}`,
+    create: () => {
+      if (!mockDisco.cartella) throw new Error('cartella assente');
+      mockDisco.file.set(nome, '');
+    },
+    write: async (testo: string) => {
+      mockDisco.file.set(nome, testo);
+    },
+  })),
+}));
+let mockPiattaforma = 'ios';
+jest.mock('react-native', () => ({
+  Platform: {
+    get OS() {
+      return mockPiattaforma;
+    },
+  },
 }));
 jest.mock('expo-sharing', () => ({
   isAvailableAsync: jest.fn(async () => true),
@@ -42,7 +53,9 @@ function clientCon(rpc: () => Promise<{ data: unknown; error: unknown }>) {
 }
 
 beforeEach(() => {
-  fileScritti.length = 0;
+  mockDisco.cartella = false;
+  mockDisco.file.clear();
+  mockPiattaforma = 'ios';
   jest.clearAllMocks();
 });
 
@@ -130,27 +143,52 @@ describe('scaricaMieiDati', () => {
 });
 
 describe('consegna sul telefono', () => {
-  it('scrive il file nella cache, apre la condivisione e lo cancella subito dopo', async () => {
+  it('su iPhone scrive il file, apre la condivisione e lo cancella subito dopo', async () => {
+    let scrittoAlMomento = '';
+    (Sharing.shareAsync as jest.Mock).mockImplementationOnce(async () => {
+      scrittoAlMomento = mockDisco.file.get('dati.json') ?? '';
+    });
     await consegnaFile('dati.json', '{"a":1}');
-    expect(File).toHaveBeenCalledWith('cache', 'dati.json');
-    expect(Sharing.shareAsync).toHaveBeenCalledWith('file:///cache/dati.json', {
+    expect(Sharing.shareAsync).toHaveBeenCalledWith('file:///cache/scarico-dati/dati.json', {
       mimeType: 'application/json',
       UTI: 'public.json',
       dialogTitle: 'I tuoi dati',
     });
-    expect(fileScritti[0]).toEqual({ nome: 'dati.json', testo: '{"a":1}', esiste: false });
+    expect(scrittoAlMomento).toBe('{"a":1}');
+    expect(mockDisco.cartella).toBe(false);
+    expect(mockDisco.file.size).toBe(0);
   });
 
-  it('cancella il file anche se la condivisione non riesce', async () => {
+  it('su Android il file resta finché l’altra app non l’ha letto', async () => {
+    mockPiattaforma = 'android';
+    await consegnaFile('dati.json', '{"a":1}');
+    expect(mockDisco.file.get('dati.json')).toBe('{"a":1}');
+  });
+
+  it('su Android il file della volta prima si toglie al nuovo scarico e all’apertura', async () => {
+    mockPiattaforma = 'android';
+    await consegnaFile('vecchio.json', '{}');
+    await consegnaFile('nuovo.json', '{}');
+    expect([...mockDisco.file.keys()]).toEqual(['nuovo.json']);
+    svuotaScarichi();
+    expect(mockDisco.file.size).toBe(0);
+  });
+
+  it('cancella il file anche se la condivisione non riesce, anche su Android', async () => {
+    mockPiattaforma = 'android';
     (Sharing.shareAsync as jest.Mock).mockRejectedValueOnce(new Error('annullata'));
     await expect(consegnaFile('dati.json', '{}')).rejects.toThrow();
-    expect(fileScritti[0]?.esiste).toBe(false);
+    expect(mockDisco.file.size).toBe(0);
   });
 
   it('senza condivisione sul dispositivo non scrive nessun file', async () => {
     (Sharing.isAvailableAsync as jest.Mock).mockResolvedValueOnce(false);
     await expect(consegnaFile('dati.json', '{}')).rejects.toThrow();
-    expect(fileScritti).toHaveLength(0);
+    expect(File).not.toHaveBeenCalled();
+  });
+
+  it('svuotare senza nulla da togliere non dà errori', () => {
+    expect(() => svuotaScarichi()).not.toThrow();
   });
 });
 

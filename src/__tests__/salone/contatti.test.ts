@@ -2,6 +2,7 @@ import {
   collegamentiContatti,
   daRigaContatti,
   indirizzoCompleto,
+  telefonoLeggibile,
   type RigaContatti,
 } from '@/lib/salone';
 
@@ -88,5 +89,16 @@ describe('contatti del salone', () => {
       indirizzo: null,
       citta: 'Roma',
     });
+  });
+});
+
+describe('telefonoLeggibile', () => {
+  it.each([
+    ['+393331234567', '+39 333 123 4567'],
+    ['+39333123456', '+39 333 123 456'],
+    ['+390612345678', '+39 0612345678'],
+    ['+41791234567', '+41791234567'],
+  ])('%s → %s', (numero, atteso) => {
+    expect(telefonoLeggibile(numero)).toBe(atteso);
   });
 });

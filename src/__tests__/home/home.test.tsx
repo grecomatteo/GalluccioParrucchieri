@@ -161,7 +161,7 @@ describe('Home del cliente', () => {
     );
     expect(await screen.findByText('Ciao, Marco')).toBeTruthy();
     expect(await screen.findByText('Gio 10 - 17:30')).toBeTruthy();
-    expect(screen.getByText('Sfumatura + barba con Luigi')).toBeTruthy();
+    expect(screen.getByText('Sfumatura + barba con Luigi · 28€')).toBeTruthy();
     expect(screen.queryByText(/Prenota il tuo taglio/)).toBeNull();
   });
 

@@ -11,22 +11,18 @@ function esito(error: unknown): Esito {
   return error ? { ok: false, messaggio: messaggioErrore(error) } : { ok: true };
 }
 
-async function senzaEccezioni(azione: () => PromiseLike<{ error: unknown }>): Promise<Esito> {
-  try {
-    const { error } = await azione();
-    return esito(error);
-  } catch (errore) {
-    return esito(errore ?? new Error('errore'));
-  }
-}
+/** Quando l'aggiornamento non tocca nessuna riga: profilo assente o account eliminato altrove. */
+export const profiloNonTrovato =
+  'Non trovo il tuo profilo. Esci, rientra e riprova; se succede ancora, scrivi al salone.';
 
-export function salvaDatiPersonali(
+export async function salvaDatiPersonali(
   client: ClientSupabase,
   idUtente: string,
   dati: DatiPersonali,
 ): Promise<Esito> {
-  return senzaEccezioni(() =>
-    client
+  try {
+    // Senza `select` PostgREST risponde "ok" anche se non ha aggiornato nessuna riga.
+    const { data, error } = await client
       .from('profili')
       .update({
         nome: dati.nome,
@@ -34,37 +30,91 @@ export function salvaDatiPersonali(
         data_nascita: dati.dataNascita,
         telefono: dati.telefono,
       })
-      .eq('id', idUtente),
-  );
+      .eq('id', idUtente)
+      .select('id');
+    if (error) return esito(error);
+    if (!data || data.length === 0) return { ok: false, messaggio: profiloNonTrovato };
+    return { ok: true };
+  } catch (errore) {
+    return esito(errore ?? new Error('errore'));
+  }
 }
 
-/** La data del consenso la scrive il database (trigger della migrazione 0002), non l'app. */
-export function cambiaConsenso(
+export type EsitoConsenso =
+  | { ok: true; consensoPromozioni: boolean; consensoPromozioniIl: string | null }
+  | { ok: false; messaggio: string };
+
+/**
+ * La data del consenso la scrive il database (trigger della migrazione 0002), non l'app: si
+ * restituisce la riga salvata, così la schermata mostra il valore vero anche se la rilettura
+ * del profilo dopo non riesce.
+ */
+export async function cambiaConsenso(
   client: ClientSupabase,
   idUtente: string,
   acceso: boolean,
-): Promise<Esito> {
-  return senzaEccezioni(() =>
-    client.from('profili').update({ consenso_promozioni: acceso }).eq('id', idUtente),
-  );
+): Promise<EsitoConsenso> {
+  try {
+    const { data, error } = await client
+      .from('profili')
+      .update({ consenso_promozioni: acceso })
+      .eq('id', idUtente)
+      .select('consenso_promozioni, consenso_promozioni_il');
+    if (error) return { ok: false, messaggio: messaggioErrore(error) };
+    const riga = data?.[0];
+    if (!riga) return { ok: false, messaggio: profiloNonTrovato };
+    return {
+      ok: true,
+      consensoPromozioni: riga.consenso_promozioni,
+      consensoPromozioniIl: riga.consenso_promozioni_il,
+    };
+  } catch (errore) {
+    return { ok: false, messaggio: messaggioErrore(errore ?? new Error('errore')) };
+  }
+}
+
+/** Quanto si aspetta il server per chiudere tutte le sessioni, prima di uscire solo da qui. */
+export const attesaUscitaGlobale = 5000;
+
+function scadenza(ms: number): { promessa: Promise<null>; ferma: () => void } {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const promessa = new Promise<null>((risolvi) => {
+    timer = setTimeout(() => risolvi(null), ms);
+  });
+  return { promessa, ferma: () => clearTimeout(timer) };
 }
 
 /**
- * Esce. Prima chiede al server di chiudere tutte le sessioni dell'account; se il server non
- * risponde (senza rete) la sessione si toglie comunque da questo dispositivo: uscire deve sempre
- * funzionare. In quel caso il token di rinnovo resta valido sul server fino alla sua scadenza.
+ * Esce. Prima chiede al server di chiudere tutte le sessioni dell'account, aspettando al massimo
+ * qualche secondo; se il server non risponde (senza rete o rete lenta) la sessione si toglie
+ * comunque da questo dispositivo: uscire deve sempre funzionare. In quel caso il token di rinnovo
+ * resta valido sul server fino alla sua scadenza.
+ * Con supabase-js un errore di rete non è un'eccezione ma un `{ error }`, anche dopo aver tolto
+ * la sessione: per questo l'esito si decide guardando se sul dispositivo resta una sessione.
  */
-export async function esciDalDispositivo(client: ClientSupabase): Promise<Esito> {
+export async function esciDalDispositivo(
+  client: ClientSupabase,
+  attesa: number = attesaUscitaGlobale,
+): Promise<Esito> {
+  const limite = scadenza(attesa);
   try {
-    const { error } = await client.auth.signOut();
-    if (!error) return { ok: true };
+    const globale = await Promise.race([client.auth.signOut(), limite.promessa]);
+    if (globale && !globale.error) return { ok: true };
   } catch {
     // si prova solo sul dispositivo
+  } finally {
+    limite.ferma();
   }
   try {
-    const { error } = await client.auth.signOut({ scope: 'local' });
-    return esito(error);
-  } catch (errore) {
-    return esito(errore);
+    await client.auth.signOut({ scope: 'local' });
+  } catch {
+    // si controlla sotto se la sessione è andata via lo stesso
   }
+  try {
+    const { data } = await client.auth.getSession();
+    if (!data.session) return { ok: true };
+  } catch {
+    // sessione illeggibile: meglio dirlo che fingere di essere usciti
+  }
+  return { ok: false, messaggio: 'Non riesco a uscire. Riprova tra poco.' };
 }

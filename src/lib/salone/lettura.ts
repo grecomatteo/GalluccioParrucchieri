@@ -86,9 +86,16 @@ export async function leggiProssimoAppuntamento(
     .order('periodo')
     .limit(righeAppuntamenti);
   if (error) throw error;
-  for (const riga of data ?? []) {
+  const righe = data ?? [];
+  let leggibili = 0;
+  for (const riga of righe) {
     const appuntamento = daRigaAppuntamento(riga);
-    if (appuntamento && appuntamento.fine > adesso) return appuntamento;
+    if (!appuntamento) continue;
+    leggibili += 1;
+    if (appuntamento.fine > adesso) return appuntamento;
   }
+  // Righe che arrivano ma nessuna si legge: è un guasto (schema cambiato, dati rovinati), non
+  // "nessun appuntamento". La card mostra l'errore invece di sparire in silenzio.
+  if (righe.length > 0 && leggibili === 0) throw new Error('appuntamenti illeggibili');
   return null;
 }
