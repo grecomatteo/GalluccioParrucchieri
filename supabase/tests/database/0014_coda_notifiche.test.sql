@@ -8,7 +8,7 @@ set local timezone = 'Europe/Rome';
 \ir ../aiuti.psql
 select tests.svuota_salone();
 
-select plan(102);
+select plan(110);
 
 select tests.crea_utente('anna@example.com') as anna \gset
 select tests.crea_utente('bruno@example.com') as bruno \gset
@@ -277,45 +277,48 @@ select is((select count(*)::int from private.coda_notifiche where stato = 'in_in
 select is_empty('select * from private.prendi_lotto(100)', 'un secondo lotto non riprende le stesse righe');
 
 -- Inviata, con le ricevute.
-select is(private.segna_inviata((select id from lotto1 where appuntamento_id = :'k1'),
+select is(private.segna_inviata((select id from lotto1 where appuntamento_id = :'k1'), gen_random_uuid()), false,
+  'con un''altra presa non si chiude (un postino lento non chiude la presa di un altro)');
+select is(private.segna_inviata((select id from lotto1 where appuntamento_id = :'k1'), (select presa from lotto1 where appuntamento_id = :'k1'),
   jsonb_build_array(jsonb_build_object('dispositivo_id', :'tel_anna'::uuid, 'ticket', 'aaaa-1111'),
                     jsonb_build_object('dispositivo_id', gen_random_uuid(), 'ticket', 'bbbb-2222'),
                     jsonb_build_object('dispositivo_id', :'tel_anna'::uuid, 'ticket', 'non valido!'))),
   true, 'segna inviata');
 select is((select array_agg(ticket) from private.ricevute_push), array['aaaa-1111'],
   'tiene solo i ticket validi di telefoni esistenti');
-select is(private.segna_inviata((select id from lotto1 where appuntamento_id = :'k1')), false,
+select is(private.segna_inviata((select id from lotto1 where appuntamento_id = :'k1'), (select presa from lotto1 where appuntamento_id = :'k1')), false,
   'segnare due volte non fa nulla');
-select throws_ok(format('select private.segna_inviata(%s, %L)', (select id from lotto1 where appuntamento_id = :'k2'), '{"a":1}'),
+select throws_ok(format('select private.segna_inviata(%s, %L, %L)', (select id from lotto1 where appuntamento_id = :'k2'),
+                         (select presa from lotto1 where appuntamento_id = :'k2'), '{"a":1}'),
   '22023', null, 'ricevute che non sono un array: errore');
 
 -- Fallita: tentativi dopo 1, 5, 15 minuti, poi fallita.
-create function pg_temp.riprendi(app uuid) returns bigint language sql as $$
+create function pg_temp.riprendi_e_fallisci(app uuid, errore text) returns private.stato_notifica language sql as $$
   update private.coda_notifiche set invia_dopo = now() where appuntamento_id = app and tipo = 'confermata';
-  select id from private.prendi_lotto(100) where appuntamento_id = app;
+  select private.segna_fallita(l.id, l.presa, errore) from private.prendi_lotto(100) l where l.appuntamento_id = app;
 $$;
-select is(private.segna_fallita((select id from lotto1 where appuntamento_id = :'k2'),
+select is(private.segna_fallita((select id from lotto1 where appuntamento_id = :'k2'), (select presa from lotto1 where appuntamento_id = :'k2'),
   'Errore 503 per bruno@example.com con ExponentPushToken[telefono-di-anna]'), 'in_attesa'::private.stato_notifica,
   'primo errore temporaneo: si riprova');
 select is((select invia_dopo from private.coda_notifiche where appuntamento_id = :'k2' and tipo = 'confermata'),
   now() + interval '1 minute', 'fra un minuto');
 select is((select errore from private.coda_notifiche where appuntamento_id = :'k2' and tipo = 'confermata'),
   'Errore 503 per [email] con [token]', 'l''errore salvato non ha email né token');
-select private.segna_fallita(pg_temp.riprendi(:'k2'), 'errore 2');
+select pg_temp.riprendi_e_fallisci(:'k2', 'errore 2');
 select is((select invia_dopo from private.coda_notifiche where appuntamento_id = :'k2' and tipo = 'confermata'),
   now() + interval '5 minutes', 'secondo errore: fra 5 minuti');
-select private.segna_fallita(pg_temp.riprendi(:'k2'), 'errore 3');
+select pg_temp.riprendi_e_fallisci(:'k2', 'errore 3');
 select is((select invia_dopo from private.coda_notifiche where appuntamento_id = :'k2' and tipo = 'confermata'),
   now() + interval '15 minutes', 'terzo errore: fra 15 minuti');
-select is(private.segna_fallita(pg_temp.riprendi(:'k2'), repeat('x', 1000)), 'fallita'::private.stato_notifica,
+select is(pg_temp.riprendi_e_fallisci(:'k2', repeat('x', 1000)), 'fallita'::private.stato_notifica,
   'quarto errore: fallita');
 select is((select char_length(errore) from private.coda_notifiche where appuntamento_id = :'k2' and tipo = 'confermata'),
   300, 'errore accorciato a 300 caratteri');
-select is(private.segna_fallita((select id from lotto1 where appuntamento_id = :'k2'), 'ancora'), null,
+select is(private.segna_fallita((select id from lotto1 where appuntamento_id = :'k2'), (select presa from lotto1 where appuntamento_id = :'k2'), 'ancora'), null,
   'una riga non in invio non si tocca');
 -- Errore definitivo: fallita subito.
 select pg_temp.dal_salone(:'bruno', pg_temp.alle('11:00', 11)) as k4 \gset
-select is(private.segna_fallita((select id from private.prendi_lotto(100) where appuntamento_id = :'k4'), 'indirizzo rifiutato', false),
+select is((select private.segna_fallita(l.id, l.presa, 'indirizzo rifiutato', false) from private.prendi_lotto(100) l where l.appuntamento_id = :'k4'),
   'fallita'::private.stato_notifica, 'senza riprova: fallita subito');
 
 -- Postino caduto a metà: la riga torna in attesa dopo 10 minuti, al quarto giro è fallita.
@@ -331,6 +334,33 @@ select is_empty('select * from private.prendi_lotto(100)', 'al quarto giro non s
 select is((select stato || ' ' || errore from private.coda_notifiche where id = :n5), 'fallita presa scaduta',
   'ed è fallita');
 
+-- Un promemoria preso dal postino mentre il salone sposta l'appuntamento: il vecchio si ferma, il
+-- nuovo nasce, e né la consegna né la presa scaduta trovano doppioni (revisione critica).
+delete from private.coda_notifiche;
+select pg_temp.dal_salone(:'anna', pg_temp.alle('10:00', 13)) as w1 \gset
+update private.coda_notifiche set invia_dopo = now() - interval '1 minute' where appuntamento_id = :'w1' and tipo = 'promemoria_ora_prima';
+delete from private.coda_notifiche where appuntamento_id = :'w1' and tipo = 'confermata';
+create temp table lotto3 as select * from private.prendi_lotto(100);
+select is((select tipo::text from lotto3), 'promemoria_ora_prima', 'il postino prende il promemoria');
+update public.appuntamenti set periodo = tstzrange(pg_temp.alle('11:00', 13), pg_temp.alle('11:30', 13)) where id = :'w1';
+select is((select stato || ' ' || errore from private.coda_notifiche where id = (select id from lotto3)), 'annullata appuntamento cambiato',
+  'spostato mentre era in invio: il promemoria vecchio si ferma');
+select is(private.segna_inviata((select id from lotto3), (select presa from lotto3)), false,
+  'e il postino lo sa quando prova a chiuderlo');
+select is((select canale::text from private.coda_notifiche where appuntamento_id = :'w1' and tipo = 'spostata'), 'push_e_email',
+  'lo spostamento deciso dal salone arriva sul telefono e per email');
+select is((select count(*)::int from private.coda_notifiche
+           where appuntamento_id = :'w1' and tipo = 'promemoria_ora_prima' and stato = 'in_attesa'), 1,
+  'il promemoria nuovo è in attesa, uno solo');
+update private.coda_notifiche set invia_dopo = now() - interval '1 minute'
+where appuntamento_id = :'w1' and tipo = 'promemoria_ora_prima' and stato = 'in_attesa';
+create temp table lotto4 as select * from private.prendi_lotto(100);
+update private.coda_notifiche set preso_il = now() - interval '11 minutes' where id = (select id from lotto4 where tipo = 'promemoria_ora_prima');
+select lives_ok('select * from private.prendi_lotto(100)', 'presa scaduta che torna in attesa: nessun doppione, la coda non si blocca');
+select throws_ok(format($$insert into private.coda_notifiche (destinatario_id, tipo, canale, appuntamento_id, periodo_previsto, invia_dopo)
+                          values (%L, 'promemoria_ora_prima', 'push', %L, '[2030-01-01,2030-01-02)', now() + interval '1 day')$$, :'anna', :'w1'),
+  '23505', null, 'un promemoria in invio e uno in attesa dello stesso tipo: rifiutato');
+
 -- Scarti dei promemoria.
 delete from private.coda_notifiche;
 select pg_temp.dal_salone(:'anna', pg_temp.alle('10:00', 12)) as m1 \gset
@@ -341,18 +371,30 @@ delete from private.coda_notifiche where tipo = 'confermata';
 -- m1: preferenza spenta; m2: in ritardo di 31 minuti; m3: l'appuntamento è cambiato (riga
 -- vecchia); m4: Bruno non ha telefoni (i promemoria non vanno per email).
 update public.profili set promemoria_ora_prima = false where id = :'anna';
-update private.coda_notifiche set invia_dopo = now() - interval '29 minutes' where appuntamento_id = :'m1';
-update private.coda_notifiche set invia_dopo = now() - interval '31 minutes'
+update private.coda_notifiche set invia_dopo = now() - interval '29 minutes', previsto_il = now() - interval '29 minutes'
+where appuntamento_id = :'m1';
+update private.coda_notifiche set invia_dopo = now() - interval '31 minutes', previsto_il = now() - interval '31 minutes'
 where appuntamento_id = :'m2' and tipo = 'promemoria_giorno_prima';
 update private.coda_notifiche set invia_dopo = now() - interval '1 minute',
        periodo_previsto = tstzrange(lower(periodo_previsto) - interval '1 hour', upper(periodo_previsto) - interval '1 hour')
 where appuntamento_id = :'m3' and tipo = 'promemoria_giorno_prima';
 update private.coda_notifiche set invia_dopo = now() - interval '1 minute' where appuntamento_id = :'m4';
+-- m5: ritentato da poco, ma la sua ora prevista era 31 minuti fa; m6: l'appuntamento è già
+-- iniziato (riga scritta a mano: il trigger non la creerebbe).
+select pg_temp.dal_salone(:'anna', pg_temp.alle('15:00', 12)) as m5 \gset
+delete from private.coda_notifiche where appuntamento_id = :'m5' and tipo <> 'promemoria_giorno_prima';
+update private.coda_notifiche set invia_dopo = now() - interval '1 minute', previsto_il = now() - interval '31 minutes'
+where appuntamento_id = :'m5';
+select pg_temp.dal_salone(:'anna', now() - interval '5 minutes', :'paolo') as m6 \gset
+insert into private.coda_notifiche (destinatario_id, tipo, canale, appuntamento_id, periodo_previsto, invia_dopo, previsto_il)
+select :'anna', 'promemoria_giorno_prima', 'push', id, periodo, now() - interval '1 minute', now() - interval '1 minute'
+from public.appuntamenti where id = :'m6';
 create temp table lotto2 as select * from private.prendi_lotto(100);
 select is((select array_agg(appuntamento_id::text || ' ' || tipo order by appuntamento_id, tipo) from lotto2),
   array[:'m1' || ' promemoria_giorno_prima'], 'nel lotto solo il promemoria ancora valido');
 select is((select array_agg(c.errore order by c.errore) from private.coda_notifiche c where c.stato = 'annullata'),
-  array['appuntamento cambiato', 'nessun modo di recapito', 'nessun modo di recapito', 'promemoria in ritardo', 'promemoria spento'],
+  array['appuntamento cambiato', 'nessun modo di recapito', 'nessun modo di recapito',
+        'promemoria in ritardo', 'promemoria in ritardo', 'promemoria in ritardo', 'promemoria spento'],
   'gli altri scartati, ognuno con il suo motivo');
 update public.profili set promemoria_ora_prima = true where id = :'anna';
 
@@ -411,11 +453,12 @@ select is((select array_agg(stato::text order by stato) from private.coda_notifi
 
 -- ---------------------------------------------------------------------------------------------
 -- Scarico dei dati: i messaggi degli ultimi 30 giorni, senza errori.
-update private.coda_notifiche set creato_il = now() - interval '31 days' where stato = 'in_attesa';
+update private.coda_notifiche set creato_il = now() - interval '45 days' where stato = 'in_attesa';
 select tests.come(:'anna');
 create temp table scarico as select public.esporta_miei_dati() as j;
 select tests.come_amministratore();
-select is((select jsonb_array_length(j -> 'messaggi') from scarico), 1, 'lo scarico ha i messaggi degli ultimi 30 giorni');
+select is((select jsonb_array_length(j -> 'messaggi') from scarico), 2,
+  'lo scarico ha tutti i messaggi conservati, anche un promemoria in attesa creato 45 giorni fa');
 select is((select array_agg(k order by k) from scarico, jsonb_object_keys(j -> 'messaggi' -> 0) k),
   array['canale', 'chiuso_il', 'creato_il', 'previsto_il', 'stato', 'tipo'], 'tipo, canale, stato e date; niente errori');
 
@@ -443,7 +486,7 @@ select is((select array_agg(p.proname::text order by p.proname)
            from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname = 'private' and p.proname in ('prendi_lotto', 'segna_inviata', 'segna_fallita',
              'ricevute_da_controllare', 'chiudi_ricevuta', 'togli_token', 'pulisci_notifiche', 'accoda_notifiche',
-             'crea_promemoria', 'togli_promemoria', 'pulisci_errore')
+             'crea_promemoria', 'togli_promemoria', 'pulisci_errore', 'togli_coda_del_profilo')
              and (has_function_privilege('anon', p.oid, 'EXECUTE') or has_function_privilege('authenticated', p.oid, 'EXECUTE')
                   or exists (select 1 from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
                              where a.grantee = 0 and a.privilege_type = 'EXECUTE'))),

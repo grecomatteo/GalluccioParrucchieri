@@ -28,8 +28,12 @@ create type private.stato_notifica as enum ('in_attesa', 'in_invio', 'inviata', 
 -- La coda.
 create table private.coda_notifiche (
   id bigint generated always as identity primary key,
-  -- Il profilo: l'eliminazione dell'account cancella la coda in cascata.
-  destinatario_id uuid not null references public.profili (id) on delete cascade,
+  -- Il profilo del cliente. Senza chiave esterna di proposito (revisione critica): la chiave
+  -- esterna bloccherebbe il profilo (for key share) dentro il trigger, dopo la riga
+  -- dell'appuntamento, cioè nell'ordine opposto a elimina_account (profilo, poi appuntamenti), e
+  -- un salone che annulla mentre il cliente elimina l'account andrebbe in stallo. La coda del
+  -- profilo la cancella il trigger private.togli_coda_del_profilo, dentro l'eliminazione.
+  destinatario_id uuid not null,
   tipo private.tipo_notifica not null,
   canale private.canale_notifica not null,
   appuntamento_id uuid not null references public.appuntamenti (id) on delete cascade,
@@ -38,16 +42,22 @@ create table private.coda_notifiche (
   -- se l'appuntamento nel frattempo è cambiato.
   periodo_previsto tstzrange not null,
   invia_dopo timestamptz not null default now(),
+  -- L'ora a cui il messaggio doveva partire la prima volta: i tentativi spostano invia_dopo, il
+  -- ritardo di un promemoria si misura da qui.
+  previsto_il timestamptz not null default now(),
   stato private.stato_notifica not null default 'in_attesa',
   -- Prese (contate anche quelle scadute) e invii falliti: oltre 4 la riga è fallita.
   tentativi smallint not null default 0 check (tentativi between 0 and 10),
   preso_il timestamptz,
+  -- Identifica la presa: segna_inviata e segna_fallita lo vogliono, così un postino lento non
+  -- chiude la presa di un altro.
+  presa uuid,
   chiuso_il timestamptz,
   -- Motivo dell'ultimo errore o dello scarto, senza indirizzi email né token (li toglie
   -- private.pulisci_errore).
   errore text check (char_length(errore) <= 300),
   creato_il timestamptz not null default now(),
-  constraint preso_se_in_invio check ((stato = 'in_invio') = (preso_il is not null)),
+  constraint preso_se_in_invio check ((stato = 'in_invio') = (preso_il is not null and presa is not null)),
   constraint chiuso_se_finito check ((stato in ('inviata', 'fallita', 'annullata')) = (chiuso_il is not null)),
   constraint promemoria_solo_push check (
     (tipo in ('promemoria_giorno_prima', 'promemoria_ora_prima')) = (canale = 'push'))
@@ -60,9 +70,10 @@ comment on table private.coda_notifiche is
 create index coda_notifiche_da_inviare_idx on private.coda_notifiche (invia_dopo, id) where stato = 'in_attesa';
 -- Righe rimaste in invio (postino caduto a metà).
 create index coda_notifiche_in_invio_idx on private.coda_notifiche (preso_il) where stato = 'in_invio';
--- Un solo promemoria in attesa per tipo e appuntamento (invariante, anche sotto carico).
+-- Un solo promemoria vivo (in attesa o in invio) per tipo e appuntamento (invariante, anche sotto
+-- carico). Comprende in_invio: una riga presa che torna in attesa non trova mai un doppione.
 create unique index coda_notifiche_un_promemoria_idx on private.coda_notifiche (appuntamento_id, tipo)
-  where stato = 'in_attesa' and tipo in ('promemoria_giorno_prima', 'promemoria_ora_prima');
+  where stato in ('in_attesa', 'in_invio') and tipo in ('promemoria_giorno_prima', 'promemoria_ora_prima');
 -- Cascate e pulizia.
 create index coda_notifiche_appuntamento_idx on private.coda_notifiche (appuntamento_id);
 create index coda_notifiche_destinatario_idx on private.coda_notifiche (destinatario_id, creato_il);
@@ -94,18 +105,18 @@ revoke all on table private.ricevute_push from public, anon, authenticated;
 -- ---------------------------------------------------------------------------------------------
 -- Il trigger: quali cambiamenti producono quali messaggi (tabella della specifica, R-05).
 
--- Toglie i promemoria in attesa di un appuntamento. Quelli già presi dal postino non si fermano
--- più, ma il postino ha ricontrollato l'appuntamento un attimo prima di prenderli.
+-- Toglie i promemoria vivi di un appuntamento, anche quelli già presi dal postino: se è in
+-- tempo non lo manda (segna_inviata risponde false), altrimenti è già partito con l'appuntamento
+-- ricontrollato un attimo prima. Chiamata solo dal trigger, che gira già come proprietario.
 create function private.togli_promemoria(appuntamento uuid, motivo text)
 returns void
 language sql
-security definer
 set search_path = ''
 as $$
   update private.coda_notifiche
-  set stato = 'annullata', chiuso_il = now(), errore = motivo
+  set stato = 'annullata', preso_il = null, presa = null, chiuso_il = now(), errore = motivo
   where appuntamento_id = appuntamento
-    and stato = 'in_attesa'
+    and stato in ('in_attesa', 'in_invio')
     and tipo in ('promemoria_giorno_prima', 'promemoria_ora_prima');
 $$;
 
@@ -116,7 +127,6 @@ $$;
 create function private.crea_promemoria(a public.appuntamenti)
 returns void
 language plpgsql
-security definer
 set search_path = ''
 as $$
 declare
@@ -131,12 +141,12 @@ begin
   ora_prima := inizio - make_interval(mins => imp.minuti_promemoria_prima);
 
   if giorno_prima > now() and giorno_prima < inizio then
-    insert into private.coda_notifiche (destinatario_id, tipo, canale, appuntamento_id, periodo_previsto, invia_dopo)
-    values (a.cliente_id, 'promemoria_giorno_prima', 'push', a.id, a.periodo, giorno_prima);
+    insert into private.coda_notifiche (destinatario_id, tipo, canale, appuntamento_id, periodo_previsto, invia_dopo, previsto_il)
+    values (a.cliente_id, 'promemoria_giorno_prima', 'push', a.id, a.periodo, giorno_prima, giorno_prima);
   end if;
   if ora_prima > now() then
-    insert into private.coda_notifiche (destinatario_id, tipo, canale, appuntamento_id, periodo_previsto, invia_dopo)
-    values (a.cliente_id, 'promemoria_ora_prima', 'push', a.id, a.periodo, ora_prima);
+    insert into private.coda_notifiche (destinatario_id, tipo, canale, appuntamento_id, periodo_previsto, invia_dopo, previsto_il)
+    values (a.cliente_id, 'promemoria_ora_prima', 'push', a.id, a.periodo, ora_prima, ora_prima);
   end if;
 end;
 $$;
@@ -173,19 +183,28 @@ begin
     tipo := case when new.sostituisce_id is not null then 'spostata' else 'confermata' end;
     promemoria := true;
   elsif old.stato = 'prenotato' and new.stato = 'annullato' then
-    case new.motivo_annullamento
-      when 'disdetta_cliente' then tipo := 'disdetta';
-      when 'salone' then tipo := 'annullata_dal_salone'; canale := 'push_e_email';
+    case
+      when new.motivo_annullamento = 'disdetta_cliente' then
+        tipo := 'disdetta';
       -- spostato: il messaggio lo manda il nuovo appuntamento; account_eliminato: nessuno.
-      else return null;
+      when new.motivo_annullamento in ('spostato', 'account_eliminato') then
+        return null;
+      else
+        -- salone, e ogni motivo futuro (chiusura, tappa 3): il cliente non se lo aspetta, quindi
+        -- avviso sul telefono e per email (R-09, T2-11). Un motivo nuovo dimenticato qui avvisa
+        -- comunque il cliente invece di tacere.
+        tipo := 'annullata_dal_salone';
+        canale := 'push_e_email';
     end case;
   elsif new.stato = 'prenotato' then
     if old.stato <> 'prenotato' or new.cliente_id is distinct from old.cliente_id then
       -- Riattivato dal salone, o passato a un altro cliente: per lui è una prenotazione nuova.
       tipo := 'confermata';
     else
-      -- Cambio di orario o di barbiere dal salone (tappa 3).
+      -- Cambio di orario o di barbiere deciso dal salone (tappa 3): come ogni avviso del salone,
+      -- sul telefono e per email (T2-11, R-09).
       tipo := 'spostata';
+      canale := 'push_e_email';
     end if;
     promemoria := true;
   else
@@ -219,6 +238,25 @@ when (old.stato is distinct from new.stato
       or old.cliente_id is distinct from new.cliente_id)
 execute function private.accoda_notifiche();
 
+-- La coda di un profilo cancellato (eliminazione dell'account) sparisce con lui, nella stessa
+-- transazione e dopo che elimina_account ha già bloccato il profilo.
+create function private.togli_coda_del_profilo()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  delete from private.coda_notifiche where destinatario_id = old.id;
+  return null;
+end;
+$$;
+
+create trigger togli_coda_del_profilo
+after delete on public.profili
+for each row
+execute function private.togli_coda_del_profilo();
+
 -- ---------------------------------------------------------------------------------------------
 -- Il ruolo del postino: senza login nella migrazione (login e password li dà lo script dei
 -- segreti sulla VPS), mai concesso ad authenticator, solo le sue funzioni (R-12).
@@ -245,16 +283,20 @@ as $$
     300);
 $$;
 
--- Prende fino a "quanti" messaggi da spedire, li segna in invio e restituisce quello che serve
--- a scriverli. Due postini insieme non prendono mai la stessa riga (skip locked). Prima riprende
--- le righe rimaste in invio da oltre 10 minuti (postino caduto a metà: possono arrivare due volte,
--- meglio di mai). Scarta, segnandoli annullati con il motivo, i promemoria non più validi
--- (appuntamento cambiato, preferenza spenta, in ritardo di oltre 30 minuti) e i messaggi senza
+-- Prende fino a "quanti" messaggi da spedire, li segna in invio con un identificativo di presa e
+-- restituisce quello che serve a scriverli. Due postini insieme non prendono mai la stessa riga
+-- (skip locked). Prima riprende le righe rimaste in invio da oltre 10 minuti (postino caduto a
+-- metà: possono arrivare due volte, meglio di mai), contando il tentativo. Scarta, segnandoli
+-- annullati con il motivo, i promemoria non più validi (appuntamento cambiato, preferenza spenta,
+-- in ritardo di oltre 30 minuti sull'ora prevista, appuntamento già iniziato) e i messaggi senza
 -- nessun modo di arrivare. Il canale si decide qui: push se il cliente ha telefoni registrati,
 -- email se non ne ha (o sempre, per gli avvisi del salone).
+-- Scarti e risultato sono due istruzioni: un telefono tolto proprio in mezzo può lasciare una
+-- riga senza telefoni né email; il postino la chiude con segna_fallita(..., riprova => false).
 create function private.prendi_lotto(quanti integer default 100)
 returns table (
   id bigint,
+  presa uuid,
   tipo private.tipo_notifica,
   appuntamento_id uuid,
   inizio timestamptz,
@@ -271,6 +313,7 @@ security definer
 set search_path = ''
 as $$
 declare
+  questa_presa uuid := gen_random_uuid();
   presi bigint[];
 begin
   quanti := least(greatest(coalesce(quanti, 100), 1), 500);
@@ -279,6 +322,7 @@ begin
   set stato = case when c.tentativi + 1 >= 4 then 'fallita'::private.stato_notifica else 'in_attesa' end,
       tentativi = c.tentativi + 1,
       preso_il = null,
+      presa = null,
       chiuso_il = case when c.tentativi + 1 >= 4 then now() end,
       errore = 'presa scaduta'
   where c.id in (
@@ -295,7 +339,7 @@ begin
     for update skip locked
   ), aggiornati as (
     update private.coda_notifiche c
-    set stato = 'in_invio', preso_il = now()
+    set stato = 'in_invio', preso_il = now(), presa = questa_presa
     from scelti
     where c.id = scelti.id
     returning c.id
@@ -306,12 +350,12 @@ begin
     return;
   end if;
 
-  -- Scarti, con lo stesso istante per tutto il lotto.
   update private.coda_notifiche c
-  set stato = 'annullata', preso_il = null, chiuso_il = now(), errore = v.scarto
+  set stato = 'annullata', preso_il = null, presa = null, chiuso_il = now(), errore = v.scarto
   from (
     select c2.id,
       case
+        when p.id is null then 'destinatario assente'
         when c2.tipo in ('promemoria_giorno_prima', 'promemoria_ora_prima')
              and (a.stato is distinct from 'prenotato' or a.periodo is distinct from c2.periodo_previsto
                   or a.cliente_id is distinct from c2.destinatario_id)
@@ -319,14 +363,14 @@ begin
         when c2.tipo = 'promemoria_giorno_prima' and not p.promemoria_giorno_prima then 'promemoria spento'
         when c2.tipo = 'promemoria_ora_prima' and not p.promemoria_ora_prima then 'promemoria spento'
         when c2.tipo in ('promemoria_giorno_prima', 'promemoria_ora_prima')
-             and now() > c2.invia_dopo + interval '30 minutes'
+             and (now() > c2.previsto_il + interval '30 minutes' or now() >= lower(c2.periodo_previsto))
           then 'promemoria in ritardo'
         when not exists (select 1 from public.dispositivi_notifiche d where d.utente_id = c2.destinatario_id)
              and (c2.canale = 'push' or nullif(u.email, '') is null)
           then 'nessun modo di recapito'
       end as scarto
     from private.coda_notifiche c2
-    join public.profili p on p.id = c2.destinatario_id
+    left join public.profili p on p.id = c2.destinatario_id
     left join public.appuntamenti a on a.id = c2.appuntamento_id
     left join auth.users u on u.id = c2.destinatario_id
     where c2.id = any (presi)
@@ -334,9 +378,9 @@ begin
   where c.id = v.id and v.scarto is not null;
 
   return query
-  select c.id, c.tipo, c.appuntamento_id, lower(c.periodo_previsto), upper(c.periodo_previsto),
+  select c.id, c.presa, c.tipo, c.appuntamento_id, lower(c.periodo_previsto), upper(c.periodo_previsto),
          s.nome, b.nome, imp.fuso_orario, c.tentativi,
-         case when c.canale = 'push_e_email' or d.lista is not null then coalesce(d.lista, '[]'::jsonb) else '[]'::jsonb end,
+         coalesce(d.lista, '[]'::jsonb),
          case when c.canale = 'push_e_email' or (c.canale = 'push_o_email' and d.lista is null)
               then nullif(u.email, '') end
   from private.coda_notifiche c
@@ -350,37 +394,52 @@ begin
     from public.dispositivi_notifiche dn
     where dn.utente_id = c.destinatario_id
   ) d on true
-  where c.id = any (presi) and c.stato = 'in_invio'
+  where c.id = any (presi) and c.stato = 'in_invio' and c.presa = questa_presa
   order by c.invia_dopo, c.id;
 end;
 $$;
 
 -- Segna spedito un messaggio preso, con i ticket del servizio push (uno per telefono, da
--- controllare più tardi): [{"dispositivo_id": "...", "ticket": "..."}]. I ticket di telefoni
--- tolti nel frattempo si ignorano. Restituisce false se la riga non era più in invio.
-create function private.segna_inviata(notifica_id bigint, ricevute jsonb default '[]'::jsonb)
+-- controllare più tardi): [{"dispositivo_id": "...", "ticket": "..."}]. Restituisce false se la
+-- riga non è più in invio con questa presa (presa scaduta e ripresa da un altro postino, o
+-- promemoria tolto perché l'appuntamento è cambiato). Blocca prima i telefoni e poi la riga della
+-- coda, come l'eliminazione dell'account (telefoni e poi coda): niente stalli, e i ticket di
+-- telefoni tolti nel frattempo si ignorano invece di far fallire la chiamata.
+create function private.segna_inviata(notifica_id bigint, presa uuid, ricevute jsonb default '[]'::jsonb)
 returns boolean
 language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  bloccati uuid[];
 begin
   if ricevute is null or jsonb_typeof(ricevute) <> 'array' then
     raise exception 'Ricevute non valide: serve un array' using errcode = '22023';
   end if;
 
-  update private.coda_notifiche
-  set stato = 'inviata', preso_il = null, chiuso_il = now(), errore = null
-  where id = segna_inviata.notifica_id and stato = 'in_invio';
+  select coalesce(array_agg(d.id), '{}') into bloccati
+  from (
+    select dn.id from public.dispositivi_notifiche dn
+    where dn.id in (
+      select r.dispositivo_id from jsonb_to_recordset(ricevute) as r (dispositivo_id uuid, ticket text)
+    )
+    order by dn.id
+    for key share
+  ) d;
+
+  update private.coda_notifiche c
+  set stato = 'inviata', preso_il = null, presa = null, chiuso_il = now(), errore = null
+  where c.id = segna_inviata.notifica_id and c.stato = 'in_invio' and c.presa = segna_inviata.presa;
   if not found then
     return false;
   end if;
 
   insert into private.ricevute_push (ticket, notifica_id, dispositivo_id)
-  select r.ticket, segna_inviata.notifica_id, d.id
+  select r.ticket, segna_inviata.notifica_id, r.dispositivo_id
   from jsonb_to_recordset(ricevute) as r (dispositivo_id uuid, ticket text)
-  join public.dispositivi_notifiche d on d.id = r.dispositivo_id
-  where r.ticket ~ '^[A-Za-z0-9-]{1,100}$'
+  where r.dispositivo_id = any (bloccati)
+    and r.ticket ~ '^[A-Za-z0-9-]{1,100}$'
   on conflict (ticket) do nothing;
   return true;
 end;
@@ -388,8 +447,8 @@ $$;
 
 -- Segna fallito un tentativo. Con riprova (errori temporanei: 429, 5xx, rete) la riga torna in
 -- attesa dopo 1, 5 e 15 minuti; al quarto tentativo, o senza riprova, è fallita.
--- Restituisce il nuovo stato (null se la riga non era in invio).
-create function private.segna_fallita(notifica_id bigint, errore text, riprova boolean default true)
+-- Restituisce il nuovo stato (null se la riga non è più in invio con questa presa).
+create function private.segna_fallita(notifica_id bigint, presa uuid, errore text, riprova boolean default true)
 returns private.stato_notifica
 language plpgsql
 security definer
@@ -406,9 +465,10 @@ begin
                         then now() + make_interval(mins => (array[1, 5, 15])[c.tentativi + 1])
                         else c.invia_dopo end,
       preso_il = null,
+      presa = null,
       chiuso_il = case when coalesce(riprova, false) and c.tentativi + 1 < 4 then null else now() end,
       errore = private.pulisci_errore(segna_fallita.errore)
-  where c.id = notifica_id and c.stato = 'in_invio'
+  where c.id = segna_fallita.notifica_id and c.stato = 'in_invio' and c.presa = segna_fallita.presa
   returning c.stato into nuovo;
   return nuovo;
 end;
@@ -482,6 +542,9 @@ begin
   get diagnostics messaggi = row_count;
   delete from public.dispositivi_notifiche where ultimo_uso < now() - interval '180 days';
   get diagnostics dispositivi = row_count;
+  -- Per sicurezza: righe di un destinatario che non c'è più (il trigger sul profilo le toglie già).
+  delete from private.coda_notifiche c
+  where not exists (select 1 from public.profili p where p.id = c.destinatario_id);
   return jsonb_build_object('messaggi', messaggi, 'ricevute', ricevute, 'dispositivi', dispositivi);
 end;
 $$;
@@ -490,25 +553,26 @@ $$;
 revoke all on function private.togli_promemoria(uuid, text) from public, anon, authenticated;
 revoke all on function private.crea_promemoria(public.appuntamenti) from public, anon, authenticated;
 revoke all on function private.accoda_notifiche() from public, anon, authenticated;
+revoke all on function private.togli_coda_del_profilo() from public, anon, authenticated;
 revoke all on function private.pulisci_errore(text) from public, anon, authenticated;
 revoke all on function private.prendi_lotto(integer) from public, anon, authenticated;
-revoke all on function private.segna_inviata(bigint, jsonb) from public, anon, authenticated;
-revoke all on function private.segna_fallita(bigint, text, boolean) from public, anon, authenticated;
+revoke all on function private.segna_inviata(bigint, uuid, jsonb) from public, anon, authenticated;
+revoke all on function private.segna_fallita(bigint, uuid, text, boolean) from public, anon, authenticated;
 revoke all on function private.ricevute_da_controllare(integer) from public, anon, authenticated;
 revoke all on function private.chiudi_ricevuta(text, boolean) from public, anon, authenticated;
 revoke all on function private.togli_token(text) from public, anon, authenticated;
 revoke all on function private.pulisci_notifiche() from public, anon, authenticated;
 
 grant execute on function private.prendi_lotto(integer) to postino;
-grant execute on function private.segna_inviata(bigint, jsonb) to postino;
-grant execute on function private.segna_fallita(bigint, text, boolean) to postino;
+grant execute on function private.segna_inviata(bigint, uuid, jsonb) to postino;
+grant execute on function private.segna_fallita(bigint, uuid, text, boolean) to postino;
 grant execute on function private.ricevute_da_controllare(integer) to postino;
 grant execute on function private.chiudi_ricevuta(text, boolean) to postino;
 grant execute on function private.togli_token(text) to postino;
 grant execute on function private.pulisci_notifiche() to postino;
 
 -- ---------------------------------------------------------------------------------------------
--- Scarico dei dati (sostituisce quello della 0022): aggiunge i messaggi degli ultimi 30 giorni.
+-- Scarico dei dati (sostituisce quello della 0022): aggiunge i messaggi conservati.
 -- Resta la versione 2: la 0022 e la 0023 escono insieme con la tappa 2.
 create or replace function public.esporta_miei_dati()
 returns jsonb
@@ -610,20 +674,20 @@ begin
       from public.dispositivi_notifiche d
       where d.utente_id = u.id
     ), '[]'::jsonb),
-    -- I messaggi degli ultimi 30 giorni (poi si cancellano, T2-08): tipo, canale, stato e quando.
-    -- Niente testo dell'errore, che riguarda il servizio e non la persona.
+    -- Tutti i messaggi conservati (i chiusi si cancellano dopo 30 giorni, T2-08), anche i
+    -- promemoria in attesa: tipo, canale, stato e quando. Niente testo dell'errore, che riguarda
+    -- il servizio e non la persona.
     'messaggi', coalesce((
       select jsonb_agg(jsonb_build_object(
           'tipo', q.tipo,
           'canale', q.canale,
           'stato', q.stato,
-          'previsto_il', q.invia_dopo,
+          'previsto_il', q.previsto_il,
           'chiuso_il', q.chiuso_il,
           'creato_il', q.creato_il
         ) order by q.creato_il, q.id)
       from private.coda_notifiche q
       where q.destinatario_id = u.id
-        and q.creato_il > now() - interval '30 days'
     ), '[]'::jsonb),
     'ruoli_nel_salone', coalesce((
       select jsonb_agg(r.ruolo order by r.ruolo)

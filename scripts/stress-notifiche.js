@@ -5,6 +5,8 @@
 // - Quattro postini prendono lotti in parallelo da migliaia di messaggi: ognuno preso una volta
 //   sola, nessuno dimenticato.
 // - Segna inviata e segna fallita in parallelo sullo stesso messaggio: vince uno solo.
+// - Il postino chiude messaggi con le ricevute mentre i destinatari eliminano l'account, e il
+//   proprietario annulla appuntamenti mentre i clienti eliminano l'account: nessuno stallo.
 // - Prestazioni: presa di un lotto di 100 con 100.000 righe in coda (< 50 ms), miei_appuntamenti
 //   con 1.000 appuntamenti (< 50 ms).
 // Le invarianti della coda dopo il carico casuale degli altri scenari sono in invarianti().
@@ -13,8 +15,9 @@
 const alVia = (q, istante) =>
   `select pg_sleep(greatest(0, extract(epoch from (${q(istante)}::timestamptz - clock_timestamp())))) \\g /dev/null\n`;
 
-async function codaInParallelo({ dati, psql, query, q, verifica }) {
+async function codaInParallelo({ dati, psql, query, come, q, verifica }) {
   const [primo, secondo] = dati.clienti.slice(104, 106);
+  const eliminabili = dati.clienti.slice(106, 118);
   const [a, , , , spento] = dati.barbieri;
   const [, s30] = dati.servizi;
   // Un appuntamento del salone per il primo cliente, a cui appendere i messaggi finti.
@@ -60,19 +63,21 @@ select id from private.prendi_lotto(37);
 
   // 2. Lo stesso messaggio segnato inviato e fallito insieme, 20 volte: vince uno solo, e una
   //    riga chiusa resta chiusa.
-  const ids = query(
-    `select id from private.coda_notifiche where appuntamento_id = ${q(app)} and stato = 'in_invio' order by id limit 20`,
-  );
+  const prese = query(
+    `select id || '|' || presa from private.coda_notifiche where appuntamento_id = ${q(app)} and stato = 'in_invio' order by id limit 20`,
+  ).map((r) => r.split('|'));
   const via2 = new Date(Date.now() + 1200).toISOString();
   const gare = await Promise.all(
-    ids.flatMap((id) => [
-      psql(alVia(q, via2) + `select private.segna_inviata(${id});`, ['-tA']),
-      psql(alVia(q, via2) + `select private.segna_fallita(${id}, 'gara', true);`, ['-tA']),
+    prese.flatMap(([id, presa]) => [
+      psql(alVia(q, via2) + `select private.segna_inviata(${id}, ${q(presa)});`, ['-tA']),
+      psql(alVia(q, via2) + `select private.segna_fallita(${id}, ${q(presa)}, 'gara', true);`, [
+        '-tA',
+      ]),
     ]),
   );
   const erroriGara = gare.flatMap((e) => e.err.split('\n').filter((r) => /ERROR/.test(r)));
   let vincitoriSbagliati = 0;
-  for (let i = 0; i < ids.length; i += 1) {
+  for (let i = 0; i < prese.length; i += 1) {
     const inviata = gare[2 * i].out.trim() === 't';
     const fallita = gare[2 * i + 1].out.trim() !== '';
     if (inviata === fallita) vincitoriSbagliati += 1;
@@ -83,7 +88,72 @@ select id from private.prendi_lotto(37);
     `gare sbagliate ${vincitoriSbagliati}, errori ${erroriGara.length}`,
   );
 
-  // 3. Prestazioni con 100.000 righe in coda: quasi tutte chiuse, molte in attesa nel futuro,
+  // 3. Eliminazioni dell'account contro il postino e contro il proprietario. Ogni cliente ha due
+  //    telefoni e tre appuntamenti futuri (conferme in coda); in parallelo: il postino prende e
+  //    chiude i loro messaggi con le ricevute, il proprietario annulla i loro appuntamenti, loro
+  //    eliminano l'account. L'ordine dei lock deve reggere: mai 40P01.
+  const [, b, c] = dati.barbieri;
+  const [s15] = dati.servizi;
+  query(
+    eliminabili
+      .map(
+        (cl, i) => `insert into public.dispositivi_notifiche (utente_id, token, piattaforma)
+values (${q(cl)}, 'ExponentPushToken[stress-coda-${i}-a1b2c3]', 'ios'), (${q(cl)}, 'ExponentPushToken[stress-coda-${i}-d4e5f6]', 'android');
+insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo)
+select ${q(cl)}, bb, ${q(s15)}, tstzrange(current_date + 91 + make_interval(hours => 8 + 4 * k::int, mins => ${i} * 15), null, '[)')
+from unnest(array[${q(a)}, ${q(b)}, ${q(c)}]::uuid[]) with ordinality x (bb, k);`,
+      )
+      .join('\n'),
+  );
+  // Come il postino vero: la presa in una transazione, poi ogni messaggio chiuso nella sua.
+  const postinoChiude = `drop table if exists lotto;
+create temp table lotto as select * from private.prendi_lotto(5);
+select format('select private.segna_inviata(%s, %L, %L)', l.id, l.presa,
+  (select coalesce(jsonb_agg(jsonb_build_object('dispositivo_id', e ->> 'dispositivo_id', 'ticket', gen_random_uuid())), '[]')
+   from jsonb_array_elements(l.dispositivi) e))
+from lotto l \\gexec
+`.repeat(15);
+  const via3 = new Date(Date.now() + 1500).toISOString();
+  const corse = await Promise.all([
+    ...Array.from({ length: 3 }, () => psql(alVia(q, via3) + postinoChiude)),
+    ...eliminabili.map((cl) =>
+      psql(
+        alVia(q, via3) +
+          come(
+            dati.proprietario,
+            `update public.appuntamenti set stato = 'annullato' where cliente_id = ${q(cl)} and stato = 'prenotato';`,
+          ),
+      ),
+    ),
+    ...eliminabili.map((cl) =>
+      psql(
+        alVia(q, via3) +
+          come(
+            cl,
+            `select pg_sleep(random() * 0.02) \\g /dev/null\nselect public.elimina_account() \\g /dev/null`,
+          ),
+      ),
+    ),
+  ]);
+  const erroriCorse = corse.flatMap((e) => e.err.split('\n').filter((r) => /ERROR/.test(r)));
+  const stalli = erroriCorse.filter((e) => /deadlock|40P01/.test(e));
+  const inattesi = erroriCorse.filter((e) => !/Account non trovato|Accesso richiesto/.test(e));
+  for (const e of [...new Set(inattesi.map((r) => r.trim()))].slice(0, 5))
+    console.log(`       ${e}`);
+  const orfane = Number(
+    query(`select count(*) from private.coda_notifiche c
+where not exists (select 1 from public.profili p where p.id = c.destinatario_id)`)[0],
+  );
+  const rimastiAccount = Number(
+    query(`select count(*) from auth.users where id in (${eliminabili.map(q).join(',')})`)[0],
+  );
+  verifica(
+    stalli.length === 0 && inattesi.length === 0 && orfane === 0 && rimastiAccount === 0,
+    "postino, proprietario ed eliminazione dell'account insieme: nessuno stallo, nessun messaggio orfano",
+    `stalli ${stalli.length}, inattesi ${inattesi.length}, orfane ${orfane}, account rimasti ${rimastiAccount}`,
+  );
+
+  // 4. Prestazioni con 100.000 righe in coda: quasi tutte chiuse, molte in attesa nel futuro,
   //    100 da mandare. Ogni misura in una transazione annullata, così le righe restano.
   query(`delete from private.coda_notifiche where appuntamento_id = ${q(app)};
 insert into private.coda_notifiche (destinatario_id, tipo, canale, appuntamento_id, periodo_previsto, invia_dopo, stato, chiuso_il)
@@ -113,7 +183,7 @@ rollback;`);
   query(`delete from private.coda_notifiche where appuntamento_id = ${q(app)};
 delete from public.appuntamenti where id = ${q(app)};`);
 
-  // 4. miei_appuntamenti con 1.000 appuntamenti del cliente (storico di anni), sul barbiere
+  // 5. miei_appuntamenti con 1.000 appuntamenti del cliente (storico di anni), sul barbiere
   //    disattivato e di notte per non incrociare lo storico degli altri scenari.
   query(`insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo, stato)
 select ${q(secondo)}, ${q(spento)}, ${q(s30)},
