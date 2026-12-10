@@ -8,16 +8,17 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AvvisoInLinea } from '@/components/avviso';
 import { Icona } from '@/components/icona';
 import { Testo, Titolo } from '@/components/testo';
-import { tema } from '@/theme';
+import type { ReactNode } from 'react';
 
-export type SezioneLegale = { titolo: string; paragrafi: readonly string[] };
+import { tema } from '@/theme';
 
 type Props = {
   titolo: string;
-  sezioni: readonly SezioneLegale[];
+  /** Le sezioni della pagina, una `SezioneLegale` dopo l'altra. */
+  children: ReactNode;
 };
 
-export function PaginaLegale({ titolo, sezioni }: Props) {
+export function PaginaLegale({ titolo, children }: Props) {
   const { bottom } = useSafeAreaInsets();
   // Aperta da un collegamento (per esempio dalla scheda dello store) è l'unica pagina della pila:
   // al posto di "indietro" c'è un pulsante verso la Home.
@@ -48,17 +49,20 @@ export function PaginaLegale({ titolo, sezioni }: Props) {
               "Testo provvisorio, in preparazione. La versione definitiva sarà pubblicata qui prima dell'uscita dell'app sugli store."
             }
           </AvvisoInLinea>
-          {sezioni.map((sezione) => (
-            <View key={sezione.titolo} style={{ gap: tema.spazio.dentroUnGruppo }}>
-              <Titolo livello="s">{sezione.titolo}</Titolo>
-              {sezione.paragrafi.map((paragrafo) => (
-                <Testo key={paragrafo}>{paragrafo}</Testo>
-              ))}
-            </View>
-          ))}
+          {children}
         </View>
       </ScrollView>
     </>
+  );
+}
+
+/** Un titolo di sezione con i suoi paragrafi. */
+export function SezioneLegale({ titolo, paragrafi }: { titolo: string; paragrafi: string[] }) {
+  return (
+    <View style={{ gap: tema.spazio.dentroUnGruppo }}>
+      <Titolo livello="s">{titolo}</Titolo>
+      <Testo>{paragrafi.join('\n\n')}</Testo>
+    </View>
   );
 }
 

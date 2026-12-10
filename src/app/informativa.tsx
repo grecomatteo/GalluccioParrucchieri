@@ -2,42 +2,42 @@
 // e ciò che arriva nella tappa 1; quello definitivo lo scrive il salone con chi lo assiste e
 // sostituisce questo prima di qualsiasi invio agli store. Questo testo non va usato come
 // informativa nella scheda degli store.
-import { PaginaLegale } from '@/lib/navigazione/pagina-legale';
-
-const sezioni = [
-  {
-    titolo: 'Chi tratta i dati',
-    paragrafi: [
-      'Il titolare del trattamento è il salone Galluccio Parrucchieri. I dati completi del titolare e i contatti per la privacy saranno indicati nel testo definitivo.',
-    ],
-  },
-  {
-    titolo: 'Quali dati',
-    paragrafi: [
-      'Per il tuo account: nome, cognome, email e, se la indichi, la data di nascita. Se entri con Google o Apple, il nome e l’email che ci passano loro.',
-      'Per gli appuntamenti: servizio, barbiere, giorno, ora e stato.',
-      'Per la sicurezza: un registro degli accessi al tuo account, tenuto per 90 giorni.',
-    ],
-  },
-  {
-    titolo: 'Perché',
-    paragrafi: [
-      'Per gestire il tuo account e i tuoi appuntamenti. Auguri e sconti solo se lo scegli tu, e potrai cambiare idea quando vuoi dal profilo.',
-      'Base giuridica, tempi di conservazione e fornitori che ci aiutano (accesso con Google e Apple, invio delle email) saranno indicati nel testo definitivo.',
-    ],
-  },
-  {
-    titolo: 'Dove',
-    paragrafi: ['I dati sono conservati su un server nell’Unione Europea.'],
-  },
-  {
-    titolo: 'I tuoi diritti',
-    paragrafi: [
-      'Puoi cancellare l’account dal profilo. Dal profilo potrai anche vedere e correggere i tuoi dati e scaricarli in un file. Hai anche diritto di limitare il trattamento o di opporti, e di revocare il consenso ad auguri e sconti. Per ogni richiesta puoi scrivere al salone; puoi anche rivolgerti al Garante per la protezione dei dati personali.',
-    ],
-  },
-] as const;
+import { PaginaLegale, SezioneLegale } from '@/lib/navigazione/pagina-legale';
 
 export default function Informativa() {
-  return <PaginaLegale titolo="Informativa privacy." sezioni={sezioni} />;
+  return (
+    <PaginaLegale titolo="Informativa privacy.">
+      <SezioneLegale
+        titolo="Chi tratta i dati"
+        paragrafi={[
+          'Il titolare del trattamento è il salone Galluccio Parrucchieri. I dati completi del titolare e i contatti per la privacy saranno indicati nel testo definitivo.',
+        ]}
+      />
+      <SezioneLegale
+        titolo="Quali dati"
+        paragrafi={[
+          'Per il tuo account: nome, cognome, email e, se la indichi, la data di nascita. Se entri con Google o Apple, il nome e l’email che ci passano loro.',
+          'Per gli appuntamenti: servizio, barbiere, giorno, ora e stato.',
+          'Per la sicurezza: un registro degli accessi al tuo account, tenuto per 90 giorni.',
+        ]}
+      />
+      <SezioneLegale
+        titolo="Perché"
+        paragrafi={[
+          'Per gestire il tuo account e i tuoi appuntamenti. Auguri e sconti solo se lo scegli tu, e potrai cambiare idea quando vuoi dal profilo.',
+          'Base giuridica, tempi di conservazione e fornitori che ci aiutano (accesso con Google e Apple, invio delle email) saranno indicati nel testo definitivo.',
+        ]}
+      />
+      <SezioneLegale
+        titolo="Dove"
+        paragrafi={['I dati sono conservati su un server nell’Unione Europea.']}
+      />
+      <SezioneLegale
+        titolo="I tuoi diritti"
+        paragrafi={[
+          'Puoi cancellare l’account dal profilo. Dal profilo potrai anche vedere e correggere i tuoi dati e scaricarli in un file. Hai anche diritto di limitare il trattamento o di opporti, e di revocare il consenso ad auguri e sconti. Per ogni richiesta puoi scrivere al salone; puoi anche rivolgerti al Garante per la protezione dei dati personali.',
+        ]}
+      />
+    </PaginaLegale>
+  );
 }
