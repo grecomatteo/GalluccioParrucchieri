@@ -1,5 +1,5 @@
 // Registrazione con email: nome, cognome, email, password, data di nascita (non obbligatoria),
-// informativa e termini, consenso facoltativo per auguri e sconti. Poi il codice arrivato per email.
+// informativa e termini, consenso facoltativo per offerte e sorprese. Poi il codice arrivato per email.
 // Gli errori stanno sotto ogni campo; il pulsante resta attivo e al tocco porta al primo errore.
 import { Link, router, Stack } from 'expo-router';
 import { useId, useRef, useState } from 'react';
@@ -164,9 +164,8 @@ export default function Registrazione() {
         <Campo
           ref={rifData}
           etichetta="Data di nascita"
-          icona="compleanno"
+          icona="data"
           placeholder="GG/MM/AAAA"
-          aiuto="Facoltativa. Serve solo per gli auguri, se li scegli qui sotto."
           value={dati.dataNascita}
           onChangeText={(testo) => cambia('dataNascita')(formattaData(testo))}
           errore={errori.dataNascita}
@@ -200,7 +199,7 @@ export default function Registrazione() {
         </View>
         {/* Consenso facoltativo e separato, mai spuntato in partenza (decisione F1-12). */}
         <Casella
-          etichetta="Voglio auguri e sconti dal salone, con una notifica o un'email. Pochi messaggi."
+          etichetta="Voglio ricevere offerte e sorprese dal salone, via email o notifica."
           selezionata={dati.consensoPromozioni}
           onCambia={cambia('consensoPromozioni')}
         />

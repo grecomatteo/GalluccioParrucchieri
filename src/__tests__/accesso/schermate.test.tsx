@@ -190,9 +190,9 @@ describe('Registrazione', () => {
     expect(screen.getByLabelText('Data di nascita')).toHaveProp('value', '12/05/1990');
   });
 
-  it('auguri e sconti partono non spuntati e si possono scegliere', async () => {
+  it('offerte e sorprese partono non spuntate e si possono scegliere', async () => {
     await render(<Registrazione />);
-    const promozioni = screen.getByRole('checkbox', { name: /auguri e sconti/ });
+    const promozioni = screen.getByRole('checkbox', { name: /offerte e sorprese/ });
 
     expect(promozioni).not.toBeChecked();
     await fireEvent.press(promozioni);

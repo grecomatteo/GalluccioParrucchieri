@@ -382,6 +382,12 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 - **Opzioni:** svuotare i metadati della registrazione appena copiati nel profilo (migrazione, con prova su Auth vero che una nuova registrazione con la stessa email non confermata e la conferma non li riportino) · lasciarli e dirlo nell'informativa.
 - **Stato:** In corso. Proposta: la prima, nel thread del database con un numero di migrazione dal coordinatore e test pgTAP; da fare prima dell'uscita sugli store.
 
+### T1-19 · Data di nascita e testo del consenso nella registrazione
+
+- **Origine:** Matteo (11/12/2026) non vuole la scritta "facoltativa" sotto la data di nascita, chiede se si può renderla obbligatoria e vuole che gli auguri siano una sorpresa, senza citarli nella registrazione.
+- **Opzioni:** data facoltativa senza scritte e consenso "Voglio ricevere offerte e sorprese dal salone, via email o notifica." · data obbligatoria per controllare i 14 anni (schermata in più dopo Google e Apple, rischio App Store 5.1.1) · data obbligatoria e basta (non conforme: GDPR art. 5 minimizzazione, App Store 5.1.1). La spunta del consenso non si può togliere: email e notifiche promozionali vogliono il consenso prima (art. 130 Codice privacy, App Store 4.5.4). Niente "personalizzate" nel testo: farebbe pensare alla profilazione, che vuole un consenso a parte.
+- **Stato:** In corso: scelta chiesta a Matteo. La PR 54 ha la prima opzione, consigliata. L'informativa dice comunque che la data serve agli auguri (art. 13 GDPR). Da allineare nel profilo (PR 51): nome dell'interruttore "Auguri e sconti", aiuto della data in `/profilo/dati` e card del compleanno.
+
 ## Tappa 2 (prenotazione)
 
 ### T2-01 · Servizio di invio delle notifiche push

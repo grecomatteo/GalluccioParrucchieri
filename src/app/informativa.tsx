@@ -21,7 +21,7 @@ export default function Informativa() {
       <SezioneLegale
         titolo="Quali dati"
         paragrafi={[
-          'Per il tuo account: nome, cognome, email e, se la indichi, la data di nascita. La data di nascita non è obbligatoria e serve solo per farti gli auguri. Se entri con Google o Apple, il nome e l’email che ci passano loro.',
+          'Per il tuo account: nome, cognome, email e, se la indichi, la data di nascita, che non è obbligatoria. Se entri con Google o Apple, il nome e l’email che ci passano loro.',
           'Per gli appuntamenti: servizio, barbiere, giorno, ora e stato.',
           'Per la sicurezza: un registro degli accessi al tuo account, tenuto per 90 giorni.',
         ]}
@@ -29,14 +29,14 @@ export default function Informativa() {
       <SezioneLegale
         titolo="Perché"
         paragrafi={[
-          'Per gestire il tuo account e i tuoi appuntamenti. Auguri e sconti, con una notifica o un’email, solo se lo scegli tu, e puoi cambiare idea quando vuoi dal profilo.',
+          'Per gestire il tuo account e i tuoi appuntamenti. Offerte e sorprese dal salone, via email o notifica, solo se lo scegli tu: tra queste gli auguri nel giorno del tuo compleanno, se ci hai dato la data di nascita, che serve solo a questo. Puoi cambiare idea quando vuoi dal profilo.',
           'Base giuridica, tempi di conservazione e fornitori che ci aiutano (accesso con Google e Apple, invio delle email) saranno indicati nel testo definitivo.',
         ]}
       />
       <SezioneLegale
         titolo="Età minima"
         paragrafi={[
-          'Per creare un account e scegliere di ricevere auguri e sconti devi avere almeno 14 anni, l’età da cui in Italia si può acconsentire da soli ai servizi online.',
+          'Per creare un account e scegliere di ricevere offerte e sorprese devi avere almeno 14 anni, l’età da cui in Italia si può acconsentire da soli ai servizi online.',
         ]}
       />
       <SezioneLegale
@@ -46,7 +46,7 @@ export default function Informativa() {
       <SezioneLegale
         titolo="I tuoi diritti"
         paragrafi={[
-          'Puoi cancellare l’account dal profilo. Dal profilo potrai anche vedere e correggere i tuoi dati e scaricarli in un file. Hai anche diritto di limitare il trattamento o di opporti, e di revocare il consenso ad auguri e sconti. Per ogni richiesta puoi scrivere al salone; puoi anche rivolgerti al Garante per la protezione dei dati personali.',
+          'Puoi cancellare l’account dal profilo. Dal profilo potrai anche vedere e correggere i tuoi dati e scaricarli in un file. Hai anche diritto di limitare il trattamento o di opporti, e di revocare il consenso a offerte e sorprese. Per ogni richiesta puoi scrivere al salone; puoi anche rivolgerti al Garante per la protezione dei dati personali.',
         ]}
       />
     </PaginaLegale>
