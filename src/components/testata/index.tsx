@@ -28,7 +28,7 @@ export function Testata({ etichetta, onIndietro }: PropsTestata) {
           marginLeft: -tema.spazio.s,
           alignItems: 'center',
           justifyContent: 'center',
-          opacity: pressed ? 0.6 : 1,
+          opacity: pressed ? tema.opacita.premuto : 1,
         })}
       >
         <Icona nome="indietro" misura="riga" decorativa />

@@ -41,7 +41,7 @@ export function Casella({
           gap: tema.spazio.s,
           minHeight: tema.misura.areaToccabileMinima,
         },
-        disattivata && { opacity: opacitaDisattivata },
+        disattivata && { opacity: tema.opacita.disattivato },
         style,
       ]}
     >
@@ -64,5 +64,3 @@ export function Casella({
     </Pressable>
   );
 }
-
-const opacitaDisattivata = 0.4;
