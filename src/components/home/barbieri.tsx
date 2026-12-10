@@ -1,5 +1,5 @@
 // I barbieri attivi, in ordine. Sul telefono una fila di avatar che scorre di lato; da tablet in
-// su una griglia di foto (3 colonne nella fascia media, 4 su schermo largo: DESIGN.md, "Griglia").
+// su una griglia di foto a 4 colonne: i barbieri sono pochi e una fila incompleta si legge male.
 import { Image } from 'expo-image';
 import { useState } from 'react';
 import { PixelRatio, ScrollView, View } from 'react-native';
@@ -11,7 +11,7 @@ import { urlFoto, type Barbiere } from '@/lib/salone';
 import { tema, useLarghezza } from '@/theme';
 
 /** Colonne della griglia per fascia; sul telefono non c'è griglia ma la fila di avatar. */
-export const colonneBarbieri = { media: 3, larga: 4 } as const;
+export const colonneBarbieri = { media: 4, larga: 4 } as const;
 
 function pixel(punti: number): number {
   return Math.round(punti * PixelRatio.get());
