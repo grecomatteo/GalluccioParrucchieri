@@ -334,7 +334,7 @@ Domanda di Matteo: come si vede la piattaforma sul sito, su computer e tablet. P
 
 - **Origine:** sul sito nessuna pagina presentava il salone a chi lo cerca su Google o apre un link condiviso.
 - **Opzioni:** la Home senza account fa da pagina pubblica (stessa rotta `/`, pagina statica, titolo, descrizione, anteprima per i social e dati strutturati `HairSalon` dal database) · sito vetrina separato con animazioni allo scroll (GSAP) e l'app su un altro indirizzo · nessuna pagina pubblica.
-- **Stato:** In corso. Proposta: la prima, scelta consigliata nella scheda a Matteo. Un solo codice e gli stessi dati; GSAP non serve (lavora sul DOM e porterebbe una seconda libreria di animazioni accanto a Reanimated). Le pagine personali (prenota, carta, profilo, gestionale) non si indicizzano.
+- **Stato:** Deciso da Matteo (10/12/2026): la prima. Un solo codice e gli stessi dati; GSAP non serve (lavora sul DOM e porterebbe una seconda libreria di animazioni accanto a Reanimated). Le pagine personali (prenota, carta, profilo, gestionale) non si indicizzano.
 
 ### SW-03 · Carta fedeltà sul sito
 
