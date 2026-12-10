@@ -20,7 +20,9 @@ export default function RootLayout() {
 
   return (
     <SessioneProvider>
-      <Stack />
+      <Stack>
+        <Stack.Screen name="(sviluppo)" options={{ headerShown: false }} />
+      </Stack>
     </SessioneProvider>
   );
 }

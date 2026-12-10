@@ -1,0 +1,79 @@
+// Testo, Titolo ed Etichetta: gli unici modi di scrivere nell'app. Stile e colore vengono dal tema.
+import { Platform, Text, type TextProps } from 'react-native';
+
+import { propsTesto, tema, type NomeColore, type NomeStile } from '@/theme';
+
+export type PropsTesto = TextProps & {
+  stile?: NomeStile;
+  colore?: NomeColore;
+  /** Cifre tutte della stessa larghezza: orari, prezzi e contatori restano in colonna. */
+  cifreFisse?: boolean;
+};
+
+const coloreDiBase: Partial<Record<NomeStile, NomeColore>> = {
+  secondario: 'testoSecondario',
+  etichetta: 'testoSecondario',
+};
+
+export function Testo({ stile = 'corpo', colore, cifreFisse, style, ...props }: PropsTesto) {
+  const { style: stileTesto, maxFontSizeMultiplier } = propsTesto(stile);
+  return (
+    <Text
+      maxFontSizeMultiplier={maxFontSizeMultiplier}
+      {...props}
+      style={[
+        stileTesto,
+        { color: tema.colori[colore ?? coloreDiBase[stile] ?? 'testo'] },
+        cifreFisse && { fontVariant: ['tabular-nums'] },
+        style,
+      ]}
+    />
+  );
+}
+
+/** Scritta piccola in maiuscolo sopra un titolo o un gruppo. Una per gruppo. */
+export function Etichetta(props: Omit<PropsTesto, 'stile'>) {
+  return <Testo {...props} stile="etichetta" />;
+}
+
+const stiliTitolo = { xl: 'titoloXl', l: 'titoloL', m: 'titoloM', s: 'titoloS' } as const;
+
+export type PropsTitolo = Omit<PropsTesto, 'stile' | 'children'> & {
+  livello?: keyof typeof stiliTitolo;
+  /** Il testo come si legge, non in maiuscolo: il maiuscolo lo fa lo stile. */
+  children: string;
+};
+
+/**
+ * Titolo con il punto (o il punto interrogativo) finale in oro, come in "Cosa facciamo?".
+ * Lo screen reader lo legge come intestazione e per intero.
+ */
+export function Titolo({ livello = 'm', children, colore, style, ...props }: PropsTitolo) {
+  const stile = stiliTitolo[livello];
+  const finale = /[.?!]$/.test(children) ? children.slice(-1) : '';
+  const corpo = finale ? children.slice(0, -1) : children;
+  return (
+    <Testo
+      accessibilityRole="header"
+      {...props}
+      stile={stile}
+      colore={colore}
+      style={[spazioPerGliAccenti(stile), style]}
+    >
+      {corpo}
+      {finale ? <Text style={{ color: tema.colori.oro }}>{finale}</Text> : null}
+    </Testo>
+  );
+}
+
+/**
+ * Su Android un'interlinea più bassa della misura taglia la parte alta delle lettere accentate
+ * maiuscole ("È"): si dà al testo lo spazio che manca sopra e lo si toglie fuori, così
+ * l'ingombro resta quello voluto.
+ */
+function spazioPerGliAccenti(stile: NomeStile) {
+  if (Platform.OS !== 'android') return undefined;
+  const { fontSize = 0, lineHeight } = tema.testo[stile].stile;
+  const mancante = lineHeight === undefined ? 0 : Math.ceil(fontSize - lineHeight);
+  return mancante > 0 ? { paddingTop: mancante, marginTop: -mancante } : undefined;
+}

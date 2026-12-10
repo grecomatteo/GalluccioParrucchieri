@@ -4,10 +4,7 @@
     "strict": true,
     "paths": {
       "@/*": ["./src/*"],
-      "@/assets/*": ["./assets/*"],
-      "phosphor-react-native/src/icons/*": [
-        "./node_modules/phosphor-react-native/lib/typescript/icons/*"
-      ]
+      "@/assets/*": ["./assets/*"]
     },
     "types": ["jest", "node"],
     "noUncheckedIndexedAccess": true,
