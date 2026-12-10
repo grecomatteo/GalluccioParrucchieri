@@ -68,6 +68,46 @@ Regole del tema:
 - **Testo grande**: misura e interlinea sono in punti e React Native le fa crescere da solo, insieme, con la dimensione del testo scelta nel sistema. Il tema non le moltiplica per la scala (crescerebbero due volte, decisione T1-07). Solo `titoloXl`, `titoloL` e `titoloM` hanno un tetto (130%, `scala-massima` nei token): per questo un `<Text>` prende lo stile con `propsTesto(nome)`, che aggiunge `maxFontSizeMultiplier` dove serve.
 - **Larghezza**: `useLarghezza()` dice in che fascia è la finestra (`compatta`, `media`, `larga`) e si aggiorna quando si gira il telefono.
 
+## I componenti nel codice
+
+Ogni componente sta in `src/components/<nome>/index.tsx`, legge solo il tema e si importa con `@/components/<nome>`. Le schermate non scrivono mai uno stile di testo, un colore o un'icona a mano: usano questi pezzi.
+
+| Componente                   | Dove        | Cosa fa                                                                                                                                                                                                                                                   |
+| ---------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Testo`                      | `testo/`    | Un `<Text>` con uno stile dei token (`stile`, di base `corpo`), un colore dei token (`colore`; `secondario` ed `etichetta` partono da `testoSecondario`) e `cifreFisse` per orari e prezzi in colonna                                                     |
+| `Etichetta`                  | `testo/`    | Il maiuscoletto spaziato sopra un titolo o un gruppo                                                                                                                                                                                                      |
+| `Titolo`                     | `testo/`    | `livello` `xl`, `l`, `m`, `s`; il punto (o `?`, `!`) finale si colora d'oro da solo; lo screen reader lo annuncia come intestazione. Su Android aggiunge in alto lo spazio per gli accenti delle maiuscole (È), che l'interlinea stretta taglierebbe      |
+| `Icona`                      | `icona/`    | Solo le icone Phosphor elencate in `icone`, per ruolo (`home`, `forbici`, `avanti`…), in tre misure (`riga`, `menu`, `tessera`) e tre pesi. O ha un'`etichetta` per lo screen reader o è dichiarata `decorativa`: TypeScript non accetta una via di mezzo |
+| `Pulsante`                   | `pulsante/` | Varianti `principale`, `secondario`, `pericolo`; stati premuto, `disattivato`, `inCaricamento` (la scritta resta, invisibile, così il pulsante non cambia misura). Altezza minima dai token, mai fissa: con il testo grande cresce                        |
+| `Skeleton`, `GruppoSkeleton` | `skeleton/` | Sagome che pulsano piano (Reanimated); con "riduci movimento" restano ferme. Il gruppo è l'unico elemento letto dallo screen reader ("Caricamento"), le sagome sono nascoste                                                                              |
+| `AvvisoInLinea`              | `avviso/`   | Messaggio di errore o informazione dentro la schermata. Lo screen reader lo legge appena compare (errore subito, informazione quando ha finito di parlare)                                                                                                |
+
+### Il catalogo
+
+In sviluppo l'indirizzo `/catalogo` (sul sito `http://localhost:8081/catalogo`; sul telefono con il link `exp://<indirizzo>:8081/--/catalogo`, con Expo Go) mostra tutti i componenti in tutti gli stati: è il posto dove guardarli dopo un cambio ai token. La rotta sta nel gruppo `src/app/(sviluppo)/`, che fuori dallo sviluppo (`__DEV__` falso) rimanda alla Home: nelle build per gli store e sul sito pubblicato il catalogo non si apre.
+
+### Aggiungere un'icona
+
+1. Si cerca l'icona su [phosphoricons.com](https://phosphoricons.com) (o con la skill Better Icons): mai disegnarne una.
+2. In `src/components/icona/index.tsx` si importa dal suo file (`phosphor-react-native/src/icons/<Nome>`) e si aggiunge una voce in `icone`, con un nome che dice il ruolo e non la forma (`indicazioni`, non `freccia`).
+3. Il lint vieta l'import di Phosphor fuori da `src/components/icona/`: importare il pacchetto intero porterebbe nel sito tutte le icone in tutti i pesi.
+
+### Test dei componenti
+
+I test stanno in `src/__tests__/componenti/` e usano React Native Testing Library. Due impostazioni di Jest in `package.json` servono ai componenti: `resolver` di Reanimated (fa girare le animazioni nei test senza il motore nativo) e `phosphor-react-native` tra i pacchetti da trasformare (è pubblicato come sorgente TypeScript). Le sagome dello skeleton sono nascoste allo screen reader, quindi nei test si cercano con `includeHiddenElements: true`.
+
+### Peso sul sito
+
+Misurato con `npx expo export --platform web` (dicembre 2026). Il codice dei componenti è piccolo (circa 20 KB); quello che pesa sono le librerie che portano con sé:
+
+| Parte                 | Peso (minificato) | Nota                                                                                                            |
+| --------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------- |
+| Reanimated e worklets | circa 710 KB      | Usato dallo skeleton e poi da apertura, carta e pannelli (decisione T1-03). Metro non scarta le parti non usate |
+| `react-native-svg`    | circa 55 KB       | Disegna le icone, e poi il logo                                                                                 |
+| Icone Phosphor (19)   | circa 59 KB       | Solo quelle importate, non tutto il set                                                                         |
+
+Oggi questo peso è tutto nel pezzo del catalogo, che si scarica solo aprendolo (862 KB, 180 KB compressi); il pezzo iniziale del sito non è cambiato (1,13 MB). Quando una schermata vera userà lo skeleton, Reanimated passerà nel codice comune: è un costo previsto, da tenere d'occhio con la stessa misura.
+
 ## Come si cambia qualcosa
 
 ### Un colore, uno spazio, un raggio
@@ -90,9 +130,11 @@ Il cambio arriva agli utenti con un normale aggiornamento dell'app.
 
 Un pezzo di interfaccia entra tra i componenti condivisi quando compare in almeno due schermate, ha un nome chiaro ("riga del servizio", "blocco del calendario") e si descrive con poche varianti. Fino ad allora resta nella schermata che lo usa. Quando entra:
 
-1. si aggiunge alla tabella dei componenti in `DESIGN.md`, con varianti e stati (normale, premuto, disattivato, in caricamento);
-2. usa solo valori del tema;
-3. ha il suo skeleton se mostra dati che arrivano dalla rete.
+1. si aggiunge alla tabella dei componenti in `DESIGN.md`, con varianti e stati (normale, premuto, disattivato, in caricamento), e alla tabella "I componenti nel codice" qui sopra;
+2. nasce in `src/components/<nome>/index.tsx` e usa solo valori del tema (il lint lo controlla);
+3. ha i suoi test in `src/__tests__/componenti/`, anche per quello che sente lo screen reader;
+4. compare nel catalogo (`src/components/catalogo/`) in tutti i suoi stati;
+5. ha il suo skeleton se mostra dati che arrivano dalla rete.
 
 ## Schermate che si adattano
 
@@ -114,6 +156,7 @@ Girare il telefono o affiancare due app su iPad cambia fascia e la schermata si 
 
 ## Controlli
 
+- I test in `src/__tests__/componenti/` provano varianti, stati e accessibilità di ogni componente.
 - I test in `src/__tests__/tema/` confrontano il tema con `tokens.json` (ogni colore presente e valido, stili di testo, spazi, movimento, ombre), **ricalcolano i contrasti** della tabella dei colori di `DESIGN.md` e controllano i minimi WCAG sulle coppie usate, provano le conversioni e i font su ogni piattaforma, e che `app.config.ts` prenda i colori dai token. Cambiare un colore senza aggiornare la tabella di `DESIGN.md` fa fallire i test.
 - Il lint vieta colori, font, misure del testo, spazi, raggi e durate scritti a mano fuori da `src/theme/`, e l'import diretto delle icone ([controlli automatici](controlli-automatici.md#il-lint-del-design-system)).
 - Un cambio a `design/tokens.json` o a `design/logo/` fa partire la CI completa, con questi test.
@@ -121,5 +164,5 @@ Girare il telefono o affiancare due app su iPad cambia fascia e la schermata si 
 
 ## Cosa manca
 
-- I componenti nel codice (tappa 1).
+- Gli altri componenti della tappa 1: righe, card, tessere, avatar, pannello dal basso, barra del menu, campi e pulsanti di accesso.
 - La conferma di Matteo sul movimento del logo e della carta (decisione F1-17 in [`../decisioni-aperte.md`](../decisioni-aperte.md)); la tecnica con cui costruirli nell'app si sceglie nel piano (ST-01, ST-02).

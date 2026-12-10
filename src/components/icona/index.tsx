@@ -1,0 +1,96 @@
+// Icone Phosphor, solo quelle usate dall'app. Ogni icona si importa dal suo file: l'import dal
+// pacchetto intero porterebbe nell'app e nel sito tutte le 1.500 icone in tutti i pesi.
+// Per aggiungerne una: import qui sotto e una voce in `icone`, con un nome che dice il ruolo.
+import { BellIcon } from 'phosphor-react-native/src/icons/Bell';
+import { CalendarPlusIcon } from 'phosphor-react-native/src/icons/CalendarPlus';
+import { CardsIcon } from 'phosphor-react-native/src/icons/Cards';
+import { CaretLeftIcon } from 'phosphor-react-native/src/icons/CaretLeft';
+import { CaretRightIcon } from 'phosphor-react-native/src/icons/CaretRight';
+import { CheckIcon } from 'phosphor-react-native/src/icons/Check';
+import { EnvelopeSimpleIcon } from 'phosphor-react-native/src/icons/EnvelopeSimple';
+import { EyeIcon } from 'phosphor-react-native/src/icons/Eye';
+import { EyeSlashIcon } from 'phosphor-react-native/src/icons/EyeSlash';
+import { HouseIcon } from 'phosphor-react-native/src/icons/House';
+import { ImageIcon } from 'phosphor-react-native/src/icons/Image';
+import { InfoIcon } from 'phosphor-react-native/src/icons/Info';
+import { MapPinIcon } from 'phosphor-react-native/src/icons/MapPin';
+import { NavigationArrowIcon } from 'phosphor-react-native/src/icons/NavigationArrow';
+import { PhoneIcon } from 'phosphor-react-native/src/icons/Phone';
+import { ScissorsIcon } from 'phosphor-react-native/src/icons/Scissors';
+import { UserIcon } from 'phosphor-react-native/src/icons/User';
+import { WarningCircleIcon } from 'phosphor-react-native/src/icons/WarningCircle';
+import { XIcon } from 'phosphor-react-native/src/icons/X';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
+
+import { tema, type NomeColore } from '@/theme';
+
+export const icone = {
+  home: HouseIcon,
+  prenota: CalendarPlusIcon,
+  carta: CardsIcon,
+  profilo: UserIcon,
+  campanella: BellIcon,
+  telefono: PhoneIcon,
+  mappa: MapPinIcon,
+  indicazioni: NavigationArrowIcon,
+  forbici: ScissorsIcon,
+  email: EnvelopeSimpleIcon,
+  avanti: CaretRightIcon,
+  indietro: CaretLeftIcon,
+  chiudi: XIcon,
+  mostra: EyeIcon,
+  nascondi: EyeSlashIcon,
+  spunta: CheckIcon,
+  errore: WarningCircleIcon,
+  informazione: InfoIcon,
+  immagine: ImageIcon,
+} as const;
+
+export type NomeIcona = keyof typeof icone;
+
+const misure = {
+  riga: tema.misura.icona,
+  menu: tema.misura.iconaMenu,
+  tessera: tema.misura.iconaTessera,
+} as const;
+
+type Base = {
+  nome: NomeIcona;
+  /** `regular` di base, `bold` nei pulsanti piccoli, `fill` per la voce attiva e le icone grandi. */
+  peso?: 'regular' | 'bold' | 'fill';
+  misura?: keyof typeof misure;
+  colore?: NomeColore;
+  style?: StyleProp<ViewStyle>;
+};
+
+/**
+ * Un'icona senza scritta accanto ha sempre un nome per lo screen reader (`etichetta`).
+ * Se accanto c'è già la scritta, è decorativa e lo screen reader la salta.
+ */
+export type PropsIcona = Base & ({ etichetta: string } | { decorativa: true });
+
+export function Icona({
+  nome,
+  peso = 'regular',
+  misura = 'riga',
+  colore = 'testo',
+  style,
+  ...resto
+}: PropsIcona) {
+  const Disegno = icone[nome];
+  const etichetta = 'etichetta' in resto ? resto.etichetta : undefined;
+  return (
+    <View
+      style={style}
+      accessible={etichetta !== undefined}
+      accessibilityRole={etichetta !== undefined ? 'image' : undefined}
+      accessibilityLabel={etichetta}
+      aria-hidden={etichetta === undefined}
+      importantForAccessibility={etichetta === undefined ? 'no-hide-descendants' : 'yes'}
+      accessibilityElementsHidden={etichetta === undefined}
+      testID={`icona-${nome}`}
+    >
+      <Disegno size={misure[misura]} weight={peso} color={tema.colori[colore]} />
+    </View>
+  );
+}
