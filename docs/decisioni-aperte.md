@@ -376,7 +376,7 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** specifica della tappa 2. I requisiti dicono "un nuovo orario per lo stesso servizio".
 - **Opzioni:** stesso barbiere · barbiere libero di cambiare, servizio no.
-- **Stato:** In corso. Proposta: la seconda: allo spostamento si torna al passo 2, dove il barbiere si sceglie comunque. Per cambiare servizio si disdice e si prenota.
+- **Stato:** In corso. Proposta: la seconda: allo spostamento si torna al passo 2, dove il barbiere si sceglie comunque. Per cambiare servizio si disdice e si prenota. Fatto nel database (migrazione 0021): `sposta_appuntamento(appuntamento, nuovo_inizio, nuovo_barbiere)`, servizio fisso.
 
 ### T2-05 · Preavviso minimo per prenotare
 
@@ -388,7 +388,7 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** specifica della tappa 2, sicurezza. Un cliente (o un account rubato) che prenota e disdice in continuazione occupa orari e consuma la quota di email.
 - **Opzioni:** nessun limite · un numero massimo di prenotazioni, spostamenti e disdette in 24 ore, impostabile.
-- **Stato:** In corso. Proposta: 10 in 24 ore, impostabile (`max_modifiche_giornaliere`); oltre, prenotazioni e spostamenti si fermano e un messaggio invita a chiamare il salone. La disdetta conta ma non si blocca mai: fermarla terrebbe occupato un orario che il cliente vuole liberare (revisione del piano, R-07). Il conto si fa sugli appuntamenti creati o disdetti dal cliente nelle ultime 24 ore, senza tabelle nuove.
+- **Stato:** In corso. Proposta: 10 in 24 ore, impostabile (`max_modifiche_giornaliere`); oltre, prenotazioni e spostamenti si fermano e un messaggio invita a chiamare il salone. La disdetta conta ma non si blocca mai: fermarla terrebbe occupato un orario che il cliente vuole liberare (revisione del piano, R-07). Il conto si fa sugli appuntamenti creati o disdetti dal cliente nelle ultime 24 ore, senza tabelle nuove. Fatto nel database (migrazione 0021): colonna `max_modifiche_giornaliere` (1–100, di partenza 10), hint `troppe_modifiche`. Per l'informativa privacy: il conto usa solo le date di creazione e disdetta degli appuntamenti che già si conservano, nessun dato nuovo; il motivo dell'annullamento (disdetta, spostamento, salone, account eliminato) è un dato nuovo sull'appuntamento, si conserva con l'appuntamento ed entra nello scarico dei dati.
 
 ### T2-07 · Ore dei promemoria
 
