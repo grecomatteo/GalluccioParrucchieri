@@ -6,13 +6,12 @@ Stato: proposta del 10/12/2026, scritta mentre la tappa 1 è in corso, corretta 
 
 ## Cosa può partire subito, in parallelo alla tappa 1
 
-La tappa 1 lavora su design system, logo, navigazione, accesso, Home e profilo (`src/`, `assets/`, `app.config.ts`) e, nel thread della VPS, su `infra/`. La sua corsia del database (PR 7) è già unita. Tre pezzi della tappa 2 non toccano quelle aree e possono partire ora:
+La tappa 1 lavora su design system, logo, navigazione, accesso, Home e profilo (`src/`, `assets/`, `app.config.ts`) e, nel thread della VPS, su `infra/`. La sua corsia del database (PR 7) è già unita. Due pezzi della tappa 2 non toccano quelle aree e possono partire ora:
 
 | Pezzo                               | PR           | Perché non dà fastidio                                                                                   | Unica attenzione                                                                                                                               |
 | ----------------------------------- | ------------ | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | Database della prenotazione         | 1, 2, 3a, 3b | Solo `supabase/`, `scripts/stress-*.js`, `src/lib/database.types.ts` e la pagina `docs/guida/backend.md` | Il thread della VPS usa la 0016: chi arriva secondo aggiorna il branch con `main` e riallinea `0006_permessi.test.sql` e la tabella dei numeri |
 | Postino, senza la parte di `infra/` | 4a, 4b       | Cartella nuova `servizi/postino/` con i suoi test; parte dopo la 3b                                      | La parte del compose (4c) si fa d'accordo con il thread della VPS, dopo che ha chiuso le sue PR su `infra/`                                    |
-| Decisione T2-01 (T2-11 decisa)      | —            | È una scelta di Matteo, non codice                                                                       | T2-01 serve prima della 4a                                                                                                                     |
 
 Tutto il resto (schermate e librerie dell'app) aspetta i pezzi della tappa 1 da cui dipende, indicati in ogni scheda. Se la tappa 1 è ancora aperta quando una PR dell'app è pronta a partire, la PR parte lo stesso purché le sue dipendenze siano unite: le aree della tabella sotto non si sovrappongono a quelle della tappa 1, tranne dove è scritto.
 
@@ -51,7 +50,7 @@ File condivisi, sempre in questo ordine (chi viene dopo aggiorna il branch con `
 ```
 Corsia A (database)    1 Orari liberi ─▶ 2 Spostare ─▶ 3a Dispositivi ─▶ 3b Coda        (subito)
 Corsia B (postino)                                                      └▶ 4a Push ─▶ 4b Email ─▶ 4c Compose
-                                                                           (4a dopo 3b e T2-01; 4c dopo la VPS)
+                                                                           (4a dopo 3b; 4c dopo la VPS)
 Corsia C (app)         5 Dati (dopo 1, 2 e PR 8 della tappa 1) ─▶ 6 Passi 1 e 2 ─▶ 7 Conferma e calendario
                        8 Elenco e disdetta (dopo 2, 5) ─▶ 9 Sposta e riprenota (dopo 7, 8)
                        10 Notifiche nell'app (dopo 3a e PR 10 della tappa 1) ─▶ 11 Profilo e Home (dopo 7, 9, PR 12 e 13 della tappa 1)
@@ -64,7 +63,7 @@ Thread consigliati, al più quattro attivi insieme contando quelli della tappa 1
 | Thread                   | PR              | Quando parte                                                                   |
 | ------------------------ | --------------- | ------------------------------------------------------------------------------ |
 | Database della tappa 2   | 1 → 2 → 3a → 3b | subito                                                                         |
-| Postino                  | 4a → 4b → 4c    | dopo la 3b e la scelta T2-01; la 4c dopo le PR della VPS                       |
+| Postino                  | 4a → 4b → 4c    | dopo la 3b; la 4c dopo le PR della VPS                                         |
 | Prenotazione nell'app    | 5 → 6 → 7       | dopo la PR 8 della tappa 1 (livello dati), la 1 e la 2                         |
 | Appuntamenti e notifiche | 8 → 9 → 10 → 11 | dopo la 5; la 9 dopo la 7; la 10 dopo la 3a e la PR 10 della tappa 1 (accesso) |
 
@@ -111,8 +110,8 @@ Per ognuna: titolo della PR (diventa il commit su `main`), area, dipendenze, cos
 
 ### 4a · `feat(postino): spedisce le notifiche push dalla coda`
 
-- **Area:** postino. **Dipende da:** 3b, T2-01 decisa.
-- Servizio Node in TypeScript in `servizi/postino/` con `package.json`, lockfile e immagine Docker propri, dipendenze minime e bloccate (`pg`, nessun SDK superfluo; se T2-01 è Expo, chiamate HTTP dirette all'API di Expo con il token d'accesso obbligatorio). `servizi/` escluso da `tsconfig.json`, Jest ed ESLint della radice, con i suoi controlli lanciati da `npm run verify`. Collegamento diretto a Postgres (non da un pooler a transazioni), `LISTEN` e giro ogni 30 secondi, lotti con `skip locked`, tentativi 1/5/15 minuti su `429` e `5xx`, al massimo 100 messaggi per richiesta, ricevute dopo 15 minuti ed entro 24 ore, token non validi cancellati, promemoria in ritardo di oltre 30 minuti scartati, preferenze e appuntamento ricontrollati prima di spedire, chiusura pulita su `SIGTERM`, log senza email, token o testi.
+- **Area:** postino. **Dipende da:** 3b. **Decisione:** T2-01 (Expo Push Service).
+- Servizio Node in TypeScript in `servizi/postino/` con `package.json`, lockfile e immagine Docker propri, dipendenze minime e bloccate (`pg`, nessun SDK superfluo; chiamate HTTP dirette all'API di Expo con il token d'accesso obbligatorio). `servizi/` escluso da `tsconfig.json`, Jest ed ESLint della radice, con i suoi controlli lanciati da `npm run verify`. Collegamento diretto a Postgres (non da un pooler a transazioni), `LISTEN` e giro ogni 30 secondi, lotti con `skip locked`, tentativi 1/5/15 minuti su `429` e `5xx`, al massimo 100 messaggi per richiesta, ricevute dopo 15 minuti ed entro 24 ore, token non validi cancellati, promemoria in ritardo di oltre 30 minuti scartati, preferenze e appuntamento ricontrollati prima di spedire, chiusura pulita su `SIGTERM`, log senza email, token o testi.
 - Testi delle notifiche in `servizi/postino/src/testi.ts`, riletti con la checklist anti "aspetto IA" (no-ai-slop, humanizer).
 - Test: servizio push finto (conta le richieste), database locale vero per l'integrazione; casi: ricevuta `DeviceNotRegistered`, `429` o `5xx` con nuovo tentativo, appuntamento annullato tra la presa e l'invio, preferenza spenta dopo la creazione, due postini insieme, ora legale nei testi ("domani alle 17:30").
 - Job di CI che lancia i test del postino con il database locale.
@@ -199,7 +198,6 @@ Per ognuna: titolo della PR (diventa il commit su `main`), area, dipendenze, cos
 
 | Serve                                                                 | Per                                        | Chi                                                              |
 | --------------------------------------------------------------------- | ------------------------------------------ | ---------------------------------------------------------------- |
-| Scelta del servizio push (T2-01)                                      | postino (4a), app (10)                     | Matteo                                                           |
 | "Enhanced Security for Push Notifications" e token d'accesso Expo     | postino (4a), prova (13)                   | nel progetto Expo (T1-02); creazione guidata                     |
 | Account Expo e progetto EAS (T1-02)                                   | token push con `projectId`, build di prova | Matteo, se non esiste già                                        |
 | Progetto Firebase per le notifiche Android (FCM)                      | push su Android, anche con Expo            | account Google del salone o di Matteo (ST-07); creazione guidata |
