@@ -14,10 +14,10 @@ insert into public.barbieri (nome) values ('Marco') returning id as marco \gset
 insert into public.servizi (nome, durata_minuti, prezzo_centesimi) values ('Taglio', 30, 1800) returning id as taglio \gset
 
 -- Inseriti dal salone (amministratore): uno passato, uno futuro di Anna, uno di Bruno.
-insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo, stato, note)
-values (:'anna', :'marco', :'taglio', tstzrange(now() - interval '7 days', now() - interval '7 days' + interval '30 minutes'), 'svolto', 'Preferisce la sfumatura alta'),
-       (:'anna', :'marco', :'taglio', tstzrange(now() + interval '2 days', now() + interval '2 days' + interval '30 minutes'), 'prenotato', ''),
-       (:'bruno', :'marco', :'taglio', tstzrange(now() + interval '3 days', now() + interval '3 days' + interval '30 minutes'), 'prenotato', '');
+insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo, stato, telefono_cliente)
+values (:'anna', :'marco', :'taglio', tstzrange(now() - interval '7 days', now() - interval '7 days' + interval '30 minutes'), 'svolto', '+39 333 1234567'),
+       (:'anna', :'marco', :'taglio', tstzrange(now() + interval '2 days', now() + interval '2 days' + interval '30 minutes'), 'prenotato', null),
+       (:'bruno', :'marco', :'taglio', tstzrange(now() + interval '3 days', now() + interval '3 days' + interval '30 minutes'), 'prenotato', null);
 
 insert into auth.audit_log_entries (instance_id, id, payload, created_at)
 values ('00000000-0000-0000-0000-000000000000', gen_random_uuid(),
@@ -41,9 +41,9 @@ select is((select count(*)::int from public.profili where id = :'anna'), 0, 'il 
 select is((select count(*)::int from auth.audit_log_entries where payload ->> 'actor_id' = :'anna'), 0,
   'il registro degli accessi non conserva più l''email');
 select results_eq(
-  'select stato::text, cliente_id, note from public.appuntamenti where cliente_id is null order by lower(periodo)',
-  $$values ('svolto', null::uuid, ''), ('annullato', null::uuid, '')$$,
-  'gli appuntamenti restano anonimi: il futuro annullato, il passato senza note personali');
+  'select stato::text, cliente_id, telefono_cliente from public.appuntamenti where cliente_id is null order by lower(periodo)',
+  $$values ('svolto', null::uuid, null::text), ('annullato', null::uuid, null::text)$$,
+  'gli appuntamenti restano anonimi: il futuro annullato, il passato senza dati personali');
 select is((select count(*)::int from public.appuntamenti where cliente_id = :'bruno' and stato = 'prenotato'), 1,
   'gli appuntamenti degli altri clienti non cambiano');
 select is((select count(*)::int from auth.users where id = :'bruno'), 1, 'gli altri account non cambiano');
