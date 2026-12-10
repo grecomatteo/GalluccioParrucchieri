@@ -16,6 +16,14 @@ _Avoid_: admin, titolare
 Chi esegue i servizi; ogni appuntamento è assegnato a un solo barbiere.
 _Avoid_: parrucchiere, operatore, staff
 
+**Profilo**:
+I dati personali di un account (nome, cognome, data di nascita, telefono, consenso alle promozioni), creati alla registrazione.
+_Avoid_: anagrafica, utente
+
+**Ruolo**:
+Proprietario o barbiere, assegnato solo dal server; chi non ha un ruolo è un cliente.
+_Avoid_: permesso, livello
+
 ## Prenotazioni
 
 **Servizio**:

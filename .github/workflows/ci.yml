@@ -92,10 +92,32 @@ jobs:
         run: npx --yes expo-doctor@1.21.9
       - run: npm run verify
 
+  database:
+    name: Database (migrazioni, RLS, controlli)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Avvia Postgres locale e applica le migrazioni
+        run: node scripts/supabase.js db start
+      - name: Test pgTAP (permessi riga per riga e vincoli)
+        run: npm run db:test
+      - name: Controlli di sicurezza e prestazioni
+        run: npm run db:controlli
+
   ci-ok:
     name: CI ok
     if: always()
-    needs: [changes, renovate-config, light, verify]
+    needs: [changes, renovate-config, light, verify, database]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:

@@ -6,6 +6,7 @@ Come avviare e provare il progetto sul proprio computer. Il computer di sviluppo
 
 - **Node.js 24** (il file `.nvmrc` lo indica; vanno bene anche 22.13 o successivi). Su Windows si installa da [nodejs.org](https://nodejs.org) o con `nvm-windows`.
 - **Git**, configurato con l'identità del progetto (vedi [`../flusso-git.md`](../flusso-git.md)).
+- **Docker Desktop**, solo per lavorare sul backend (database, login, permessi). Su Windows con WSL 2 attivo. L'app da sola si avvia anche senza.
 - Per Android: Android Studio con un emulatore, oppure un telefono con l'app Expo Go.
 - Per iOS: da Windows non c'è il simulatore. Si usa un iPhone reale o il simulatore in cloud di Expo (skill `eas-simulator`).
 
@@ -22,18 +23,23 @@ npm run web     # apre l'app nel browser
 
 ## Comandi di tutti i giorni
 
-| Comando           | Quando                                                 |
-| ----------------- | ------------------------------------------------------ |
-| `npm run web`     | provare l'app nel browser                              |
-| `npm run android` | provarla su emulatore o telefono Android (con Expo Go) |
-| `npm run verify`  | prima di ogni push: formato, lint, tipi, test, build   |
-| `npm test`        | solo i test                                            |
-| `npm run format`  | sistemare la formattazione di tutti i file             |
+| Comando            | Quando                                                                                     |
+| ------------------ | ------------------------------------------------------------------------------------------ |
+| `npm run web`      | provare l'app nel browser                                                                  |
+| `npm run android`  | provarla su emulatore o telefono Android (con Expo Go)                                     |
+| `npm run verify`   | prima di ogni push: formato, lint, tipi, test, build                                       |
+| `npm test`         | solo i test                                                                                |
+| `npm run format`   | sistemare la formattazione di tutti i file                                                 |
+| `npm run db:avvia` | avviare il backend locale in Docker (prima volta: alcuni minuti per scaricare le immagini) |
+| `npm run db:test`  | test del database e dei permessi (backend avviato)                                         |
+
+Tutti i comandi del backend sono in [backend](backend.md).
 
 Per aggiungere un pacchetto si usa sempre `npx expo install <pacchetto>`, che sceglie la versione compatibile con l'SDK Expo.
 
 ## Problemi noti
 
 - **`Forbidden` o errori di rete con i comandi Expo** in ambienti con rete limitata (per esempio i container cloud degli agenti): i comandi provano a contattare `api.expo.dev`. Lanciali con `EXPO_OFFLINE=1`, per esempio `EXPO_OFFLINE=1 npm run verify`.
+- **`npm run db:avvia` dice che Docker non risponde**: avvia Docker Desktop e aspetta che sia pronto. Se le porte 54321–54324 sono occupate, `npm run db:ferma` ferma un'istanza rimasta accesa.
 - **Il commit viene rifiutato**: l'hook ha trovato un problema di formato, lint, tipi, test o un'attribuzione vietata nel messaggio. Il messaggio in console dice quale; correggi e ripeti il commit. Gli hook non si saltano.
 - **`npm audit` segnala vulnerabilità moderate**: sono negli strumenti di sviluppo di Expo e Jest, non nell'app. Vedi la voce F0-03 in [`../decisioni-aperte.md`](../decisioni-aperte.md).

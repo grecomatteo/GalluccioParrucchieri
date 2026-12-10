@@ -2,14 +2,14 @@
 
 App di prenotazione del salone Galluccio Parrucchieri, per iOS, Android e web, con gestionale per il proprietario, carta fedeltà e notifiche.
 
-**Stato:** Fase 0 completata (repo, CI, regole di lavoro, skill per agenti). Nessuna funzionalità ancora: la prossima fase è brainstorming e specifica.
+**Stato:** Fase 0 completata (repo, CI, regole di lavoro, skill per agenti). Fase 1 in corso: requisiti e design in revisione, fondamenta del backend in costruzione.
 
 Per capire come funziona tutto senza leggere il codice: [guida al progetto](docs/guida/README.md).
 
 ## Stack
 
 - **App e sito:** [Expo](https://expo.dev) SDK 58 con Expo Router e TypeScript, un solo progetto per iOS, Android e web.
-- **Backend:** Supabase self-hosted su VPS in UE (Postgres, Auth, API, Storage).
+- **Backend:** Supabase self-hosted su VPS in UE (Postgres, Auth, API, Storage), tutto in Docker. In locale si avvia con `npm run db:avvia` ([backend](docs/guida/backend.md)).
 - **Build e store:** EAS di Expo.
 
 Il perché della scelta è in [`docs/adr/0001-stack-expo-supabase-self-hosted.md`](docs/adr/0001-stack-expo-supabase-self-hosted.md).
@@ -39,7 +39,8 @@ docs/flusso-git.md  regole di branch, commit, PR, CI e merge
 docs/decisioni-aperte.md  punti ancora da decidere
 CONTEXT.md          glossario del dominio
 DESIGN.md           design system
-scripts/            controlli usati da hook e CI
+supabase/           backend: migrazioni SQL, test dei permessi, configurazione locale
+scripts/            controlli usati da hook e CI, wrapper della CLI di Supabase
 ```
 
 ## Come si lavora

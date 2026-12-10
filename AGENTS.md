@@ -13,6 +13,7 @@ App di prenotazione per il salone Galluccio Parrucchieri: un solo progetto Expo 
 - **Glossario**: usa i termini di [`CONTEXT.md`](CONTEXT.md). Le decisioni architetturali sono in [`docs/adr/`](docs/adr/), i punti aperti in [`docs/decisioni-aperte.md`](docs/decisioni-aperte.md) (modifica solo le voci del tuo thread).
 - **Test**: TDD dove ha senso; i test stanno in `src/__tests__/` o accanto al modulo, mai dentro `src/app/` (ogni file lì diventa una schermata).
 - **Skill di terzi** in `.claude/skills/`, versioni bloccate: leggi [`docs/skill.md`](docs/skill.md), i suoi adattamenti valgono più del testo delle skill (mai `@latest`, Supabase è self-hosted).
+- **Database**: schema solo in migrazioni (`npm run db:migrazione -- NNNN_nome`, numero dal coordinatore), RLS su ogni tabella con test pgTAP; leggi [`docs/guida/backend.md`](docs/guida/backend.md). Se tocchi `supabase/`, prima del push anche `npm run db:test` e `npm run db:controlli`.
 - **Segreti**: mai nel codice né in variabili `EXPO_PUBLIC_`. La chiave segreta di Supabase non entra mai nell'app.
 
 ## Expo
