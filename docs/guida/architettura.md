@@ -30,6 +30,7 @@ Postgres + Auth + Storage + funzioni server  (rete privata, mai esposti)
 | `src/app/`        | schermate e layout (ogni file è una rotta; niente altro qui)                                                                        |
 | `src/lib/`        | codice non visivo: client Supabase, tipi del database, logica di accesso ([accesso](accesso.md))                                    |
 | `src/components/` | componenti riusabili; per ora solo `segnaposto.tsx`, sostituito dal design system nella tappa 1                                     |
+| `src/theme/`      | tema del design system, letto da `design/tokens.json` ([design system](design-system.md#il-tema-nel-codice))                        |
 | `src/__tests__/`  | test dell'app                                                                                                                       |
 | `assets/`         | immagini incluse nell'app (icone, splash)                                                                                           |
 | `design/`         | prototipi e branding                                                                                                                |
@@ -40,6 +41,6 @@ Postgres + Auth + Storage + funzioni server  (rete privata, mai esposti)
 | `.claude/skills/` | skill di terzi con versione bloccata ([`../skill.md`](../skill.md))                                                                 |
 | `.github/`        | workflow di CI e ruleset di `main`                                                                                                  |
 | `docs/`           | guida, ADR, specifiche, piani, decisioni aperte                                                                                     |
-| `app.json`        | configurazione Expo (nome, icone, plugin)                                                                                           |
+| `app.config.ts`   | configurazione Expo (nome, icone, plugin, font inclusi), con i colori presi da `design/tokens.json`                                 |
 
 Le cartelle per componenti, design system e accesso ai dati nascono con la tappa che le usa, e vengono aggiunte qui.
