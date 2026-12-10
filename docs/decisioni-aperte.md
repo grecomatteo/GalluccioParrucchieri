@@ -334,6 +334,12 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 ---
 
+### T1-11 · Età minima per creare un account
+
+- **Origine:** schermate dell'accesso (PR 10 del piano della tappa 1). La data di nascita non è obbligatoria, quindi oggi l'app non sa l'età di chi si registra. In Italia un minore può dare da solo il consenso ai servizi online da 14 anni (art. 2-quinquies del Codice privacy, che applica l'art. 8 del GDPR); sotto, serve un genitore. Conta per il consenso ad auguri e sconti; prenotare un taglio è un servizio richiesto, non un consenso.
+- **Opzioni:** account da 14 anni, scritto nei termini e nell'informativa, senza controlli in app (consigliata: la data resta facoltativa e non si raccolgono dati in più) · come la prima, e in più se la data scritta dice meno di 14 anni la registrazione si ferma con un messaggio · nessun limite.
+- **Stato:** Deciso (10/12/2026, Matteo): la prima, account da 14 anni scritto nei termini e nell'informativa, nessun controllo in app. **Per l'informativa e i termini (ST-09):** età minima per l'account e per il consenso a auguri e sconti; che la data di nascita è facoltativa e serve solo agli auguri.
+
 ### T1-12 · Home del visitatore sul telefono
 
 - **Origine:** PR della Home. La specifica della tappa 1 dice "visitatore: saluto senza nome"; la decisione SW-02 fa della Home senza account la pagina pubblica ("Prenota il tuo taglio." con "Prenota"). Il sito è la stessa rotta e l'HTML statico che leggono Google e le anteprime dei link si genera alla larghezza del telefono.
@@ -388,19 +394,19 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** specifica della tappa 2. I requisiti dicono "un nuovo orario per lo stesso servizio".
 - **Opzioni:** stesso barbiere · barbiere libero di cambiare, servizio no.
-- **Stato:** In corso. Proposta: la seconda: allo spostamento si torna al passo 2, dove il barbiere si sceglie comunque. Per cambiare servizio si disdice e si prenota.
+- **Stato:** In corso. Proposta: la seconda: allo spostamento si torna al passo 2, dove il barbiere si sceglie comunque. Per cambiare servizio si disdice e si prenota. Fatto nel database (migrazione 0021): `sposta_appuntamento(appuntamento, nuovo_inizio, nuovo_barbiere)`, servizio fisso.
 
 ### T2-05 · Preavviso minimo per prenotare
 
 - **Origine:** specifica della tappa 2. Oggi un cliente può prenotare un orario che inizia fra cinque minuti, e il barbiere non lo vede finché non arriva l'agenda (tappa 3).
 - **Opzioni:** nessun preavviso · un numero di minuti impostabile (`impostazioni_salone.minuti_preavviso`).
-- **Stato:** In corso. Proposta: 30 minuti, impostabile dal gestionale. Il valore lo conferma Luigi.
+- **Stato:** In corso. Proposta: 30 minuti, impostabile dal gestionale. Il valore lo conferma Luigi. Fatto nel database (migrazione 0020): colonna `minuti_preavviso` (0–10080, di partenza 30), hint `troppo_presto`; per cambiarla basta un `update` del proprietario.
 
 ### T2-06 · Limite contro gli abusi
 
 - **Origine:** specifica della tappa 2, sicurezza. Un cliente (o un account rubato) che prenota e disdice in continuazione occupa orari e consuma la quota di email.
 - **Opzioni:** nessun limite · un numero massimo di prenotazioni, spostamenti e disdette in 24 ore, impostabile.
-- **Stato:** In corso. Proposta: 10 in 24 ore, impostabile (`max_modifiche_giornaliere`); oltre, prenotazioni e spostamenti si fermano e un messaggio invita a chiamare il salone. La disdetta conta ma non si blocca mai: fermarla terrebbe occupato un orario che il cliente vuole liberare (revisione del piano, R-07). Il conto si fa sugli appuntamenti creati o disdetti dal cliente nelle ultime 24 ore, senza tabelle nuove.
+- **Stato:** In corso. Proposta: 10 in 24 ore, impostabile (`max_modifiche_giornaliere`); oltre, prenotazioni e spostamenti si fermano e un messaggio invita a chiamare il salone. La disdetta conta ma non si blocca mai: fermarla terrebbe occupato un orario che il cliente vuole liberare (revisione del piano, R-07). Il conto si fa sugli appuntamenti creati o disdetti dal cliente nelle ultime 24 ore, senza tabelle nuove. Fatto nel database (migrazione 0021): colonna `max_modifiche_giornaliere` (1–100, di partenza 10), hint `troppe_modifiche`. Per l'informativa privacy: il conto usa solo le date di creazione e disdetta degli appuntamenti che già si conservano, nessun dato nuovo; il motivo dell'annullamento (disdetta, spostamento, salone, account eliminato) è un dato nuovo sull'appuntamento, si conserva con l'appuntamento ed entra nello scarico dei dati.
 
 ### T2-07 · Ore dei promemoria
 
@@ -424,7 +430,7 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** specifica della tappa 2.
 - **Opzioni:** anche i visitatori senza account · solo chi ha un account.
-- **Stato:** In corso. Proposta: solo con un account, come vuole il flusso dei requisiti (Prenota porta all'accesso). Così l'occupazione dei barbieri non si legge in massa senza un account.
+- **Stato:** In corso. Proposta: solo con un account, come vuole il flusso dei requisiti (Prenota porta all'accesso). Così l'occupazione dei barbieri non si legge in massa senza un account. Fatto nel database (migrazione 0020): `orari_liberi` e `primi_posti_liberi` eseguibili solo da `authenticated`, provato nella fotografia dei permessi.
 
 ### T2-11 · Email dei messaggi di servizio
 

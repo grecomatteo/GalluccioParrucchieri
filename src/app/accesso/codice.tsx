@@ -1,65 +1,112 @@
-// Inserimento del codice a 6 cifre arrivato per email (segnaposto).
-// L'email arriva in memoria (email-in-attesa.ts), non nell'indirizzo della pagina.
-import { router } from 'expo-router';
+// Codice a 6 cifre arrivato per email dopo la registrazione (o un accesso con l'email non ancora
+// confermata). L'email arriva in memoria (email-in-attesa.ts), non nell'indirizzo della pagina.
+// Incolla e completamento automatico dal sistema li gestisce CampoCodice; a sei cifre si conferma
+// da solo. "Invia di nuovo" si accende dopo 60 secondi, come il limite del server.
+import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 
-import { Avviso, Campo, Pulsante, Schermata } from '@/components/segnaposto';
-import { confermaEmail, reinviaCodice, type Esito } from '@/lib/accesso/azioni';
+import { AvvisoInLinea } from '@/components/avviso';
+import { CampoCodice, cifreCodice } from '@/components/campo-codice';
+import { SchermataModulo } from '@/components/modulo';
+import { Pulsante } from '@/components/pulsante';
+import { Testata } from '@/components/testata';
+import { Testo, Titolo } from '@/components/testo';
+import { confermaEmail, reinviaCodice } from '@/lib/accesso/azioni';
+import { durataCodiceMinuti, useAttesa } from '@/lib/accesso/attesa';
 import { emailRicordata } from '@/lib/accesso/email-in-attesa';
+import { RigaNuovoCodice } from '@/lib/accesso/riga-nuovo-codice';
+import { tornaIndietro } from '@/lib/navigazione/indietro';
 import { vaiDopoAccesso } from '@/lib/ritorno';
 
 export default function Codice() {
   const [email] = useState(emailRicordata);
   const [codice, setCodice] = useState('');
-  const [avviso, setAvviso] = useState<string | null>(null);
+  const [errore, setErrore] = useState<string | null>(null);
+  const [informazione, setInformazione] = useState<string | null>(null);
   const [inCorso, setInCorso] = useState(false);
+  const { rimasti, riparti } = useAttesa();
+
+  const indietro = () => tornaIndietro('/accesso/email');
 
   if (!email) {
     // Pagina ricaricata o aperta da un link: l'email non c'è più, si riparte dall'accesso.
     return (
-      <Schermata titolo="Inserisci il codice">
-        <Avviso testo="Non sappiamo a quale email è arrivato il codice. Accedi di nuovo con la tua email e password." />
-        <Pulsante testo="Vai all'accesso" onPress={() => router.replace('/accesso/email')} />
-      </Schermata>
+      <>
+        <Stack.Screen options={{ headerShown: false, title: 'Conferma email' }} />
+        <SchermataModulo
+          piede={
+            <Pulsante titolo="Vai all'accesso" onPress={() => router.replace('/accesso/email')} />
+          }
+        >
+          <Testata etichetta="Conferma email" onIndietro={indietro} />
+          <Titolo livello="l">Ricominciamo.</Titolo>
+          <Testo stile="secondario">
+            Non sappiamo più a quale email è arrivato il codice. Accedi con email e password: se
+            serve, te ne mandiamo uno nuovo.
+          </Testo>
+        </SchermataModulo>
+      </>
     );
   }
 
-  async function esegui(azione: () => Promise<Esito>, seRiesce: () => void) {
-    setAvviso(null);
+  async function conferma(valore = codice) {
+    if (inCorso || valore.length !== cifreCodice) return;
+    setErrore(null);
+    setInformazione(null);
     setInCorso(true);
-    const esito = await azione();
+    const esito = await confermaEmail(email!, valore);
     setInCorso(false);
-    if (esito.ok) return seRiesce();
-    setAvviso(esito.messaggio);
+    if (esito.ok) return vaiDopoAccesso();
+    setErrore(esito.messaggio);
+  }
+
+  async function inviaDiNuovo() {
+    setErrore(null);
+    setInformazione(null);
+    setInCorso(true);
+    const esito = await reinviaCodice(email!);
+    setInCorso(false);
+    if (!esito.ok) return setErrore(esito.messaggio);
+    setCodice('');
+    riparti();
+    setInformazione('Ti abbiamo mandato un codice nuovo. Quello di prima non vale più.');
   }
 
   return (
-    <Schermata titolo="Inserisci il codice">
-      <Avviso testo={`Abbiamo inviato un codice a 6 cifre a ${email}.`} />
-      <Campo
-        etichetta="Codice"
-        value={codice}
-        onChangeText={setCodice}
-        keyboardType="number-pad"
-        autoComplete="one-time-code"
-        maxLength={6}
-      />
-      <Avviso testo={avviso} />
-      <Pulsante
-        testo="Conferma"
-        onPress={() => esegui(() => confermaEmail(email, codice), vaiDopoAccesso)}
-        disabilitato={inCorso || codice.trim().length !== 6}
-      />
-      <Pulsante
-        testo="Invia un nuovo codice"
-        onPress={() =>
-          esegui(
-            () => reinviaCodice(email),
-            () => setAvviso('Ti abbiamo inviato un nuovo codice.'),
-          )
+    <>
+      <Stack.Screen options={{ headerShown: false, title: 'Conferma email' }} />
+      <SchermataModulo
+        piede={
+          <Pulsante
+            titolo="Conferma"
+            onPress={() => conferma()}
+            inCaricamento={inCorso}
+            disattivato={codice.length !== cifreCodice}
+          />
         }
-        disabilitato={inCorso}
-      />
-    </Schermata>
+      >
+        <Testata etichetta="Conferma email" onIndietro={indietro} />
+        <Titolo livello="l">Controlla la mail.</Titolo>
+        <Testo stile="secondario">
+          Abbiamo mandato un codice di {cifreCodice} cifre a{' '}
+          <Testo stile="secondario" colore="testo">
+            {email}
+          </Testo>
+          . Vale {durataCodiceMinuti} minuti.
+        </Testo>
+        <CampoCodice
+          valore={codice}
+          onCambia={(valore) => {
+            setCodice(valore);
+            if (errore) setErrore(null);
+          }}
+          onCompleto={(valore) => void conferma(valore)}
+          errore={errore}
+          disattivato={inCorso}
+        />
+        <RigaNuovoCodice rimasti={rimasti} onInvia={inviaDiNuovo} disattivata={inCorso} />
+        {informazione ? <AvvisoInLinea tipo="informazione">{informazione}</AvvisoInLinea> : null}
+      </SchermataModulo>
+    </>
   );
 }

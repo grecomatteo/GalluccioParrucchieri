@@ -73,7 +73,7 @@ export function BarraMenu<Chiave extends string>({
               justifyContent: 'center',
               gap: tema.spazio.xxs,
               paddingVertical: tema.spazio.xs,
-              opacity: pressed ? opacitaVocePremuta : 1,
+              opacity: pressed ? tema.opacita.premuto : 1,
             })}
           >
             <Icona
@@ -97,8 +97,6 @@ export function BarraMenu<Chiave extends string>({
     </View>
   );
 }
-
-const opacitaVocePremuta = 0.6;
 
 /**
  * Il nome della voce cresce fino al 150%: oltre non starebbe in un quarto di schermo. Chi usa testi

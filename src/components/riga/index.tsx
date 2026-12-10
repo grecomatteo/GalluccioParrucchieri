@@ -79,12 +79,9 @@ export function RigaDiElenco({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={nome}
-      style={({ pressed }) => [stileRiga, pressed && { opacity: opacitaPremuto }, style]}
+      style={({ pressed }) => [stileRiga, pressed && { opacity: tema.opacita.premuto }, style]}
     >
       {contenuto}
     </Pressable>
   );
 }
-
-/** Una riga premuta si attenua appena: il fondo resta quello della pagina. */
-export const opacitaPremuto = 0.6;

@@ -1,17 +1,28 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import Codice from '@/app/accesso/codice';
+import AccessoEmail from '@/app/accesso/email';
 import PasswordDimenticata from '@/app/accesso/password';
 import Registrazione from '@/app/accesso/registrazione';
 import {
+  accedi,
   cambiaPassword,
+  confermaEmail,
   recuperaPassword,
   registrati,
+  reinviaCodice,
   verificaCodiceRecupero,
 } from '@/lib/accesso/azioni';
+import { messaggioErrore } from '@/lib/accesso/errori';
+import { vaiDopoAccesso } from '@/lib/ritorno';
 import { emailRicordata, ricordaEmail } from '@/lib/accesso/email-in-attesa';
 
+jest.mock('@/lib/ritorno', () => ({
+  ...jest.requireActual('@/lib/ritorno'),
+  vaiDopoAccesso: jest.fn(),
+}));
 jest.mock('@/lib/accesso/azioni', () => ({
+  accedi: jest.fn(async () => ({ ok: true })),
   registrati: jest.fn(async () => ({ ok: true })),
   recuperaPassword: jest.fn(async () => ({ ok: true })),
   verificaCodiceRecupero: jest.fn(async () => ({ ok: true })),
@@ -37,71 +48,287 @@ jest.mock('expo-router', () => ({
     navigate: jest.fn(),
     dismissAll: jest.fn(),
     canDismiss: () => true,
+    canGoBack: () => true,
+    back: jest.fn(),
+  },
+  Stack: { Screen: () => null },
+  Link: ({ children }: { children: string }) => {
+    const { Text: MockText } = jest.requireActual('react-native');
+    return <MockText accessibilityRole="link">{children}</MockText>;
   },
   Redirect: () => null,
   useIsFocused: () => true,
   useRouter: () => jest.requireMock('expo-router').router,
 }));
 
-describe('Registrazione (segnaposto)', () => {
-  it('mostra gli errori dei campi e non chiama il server', async () => {
-    await render(<Registrazione />);
+const { router } = jest.requireMock('expo-router');
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Registrati' }));
+beforeEach(() => jest.clearAllMocks());
+afterEach(() => jest.useRealTimers());
 
-    expect(await screen.findByText('Scrivi il tuo nome.')).toBeOnTheScreen();
-    expect(screen.getByText(/accettare l'informativa/)).toBeOnTheScreen();
-    expect(registrati).not.toHaveBeenCalled();
+async function compila(etichetta: string, testo: string) {
+  await fireEvent.changeText(screen.getByLabelText(etichetta), testo);
+}
+
+describe('Accesso con email', () => {
+  it('entra e torna alla scheda da cui si era partiti', async () => {
+    await render(<AccessoEmail />);
+
+    await compila('Email', 'anna@example.com');
+    await compila('Password', 'forbici2026');
+    await fireEvent.press(screen.getByRole('button', { name: 'Accedi' }));
+
+    await waitFor(() => expect(vaiDopoAccesso).toHaveBeenCalledTimes(1));
+    expect(accedi).toHaveBeenCalledWith('anna@example.com', 'forbici2026');
   });
 
-  it('invia i dati puliti quando il modulo è completo', async () => {
+  it('con credenziali sbagliate mostra il messaggio e resta qui', async () => {
+    jest
+      .mocked(accedi)
+      .mockResolvedValueOnce({ ok: false, messaggio: 'Email o password non corrette.' });
+    await render(<AccessoEmail />);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Accedi' }));
+
+    expect(await screen.findByText('Email o password non corrette.')).toBeOnTheScreen();
+    expect(vaiDopoAccesso).not.toHaveBeenCalled();
+  });
+
+  it('con l’email non confermata manda un codice nuovo e va a inserirlo', async () => {
+    jest.mocked(accedi).mockResolvedValueOnce({
+      ok: false,
+      messaggio: messaggioErrore({ code: 'email_not_confirmed' }),
+    });
+    await render(<AccessoEmail />);
+
+    await compila('Email', 'anna@example.com');
+    await fireEvent.press(screen.getByRole('button', { name: 'Accedi' }));
+
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/accesso/codice'));
+    expect(reinviaCodice).toHaveBeenCalledWith('anna@example.com');
+    expect(emailRicordata()).toBe('anna@example.com');
+  });
+
+  it('porta alla registrazione e alla password dimenticata', async () => {
+    await render(<AccessoEmail />);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Crea un account' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Password dimenticata?' }));
+
+    expect(router.push).toHaveBeenCalledWith('/accesso/registrazione');
+    expect(router.push).toHaveBeenCalledWith('/accesso/password');
+  });
+
+  it('"Indietro" torna alla schermata di prima', async () => {
+    await render(<AccessoEmail />);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Indietro' }));
+
+    expect(router.back).toHaveBeenCalled();
+  });
+});
+
+describe('Registrazione', () => {
+  it('mostra gli errori sotto i campi, non chiama il server e il pulsante resta attivo', async () => {
     await render(<Registrazione />);
 
-    await fireEvent.changeText(screen.getByLabelText('Nome'), 'Anna');
-    await fireEvent.changeText(screen.getByLabelText('Cognome'), 'Rossi');
-    await fireEvent.changeText(screen.getByLabelText('Email'), 'Anna@Example.com');
-    await fireEvent.changeText(screen.getByLabelText('Password'), 'forbici2026');
-    await fireEvent.changeText(screen.getByLabelText('Data di nascita (GG/MM/AAAA)'), '12/05/1990');
+    await fireEvent.press(screen.getByRole('button', { name: 'Crea account' }));
+
+    expect(await screen.findByText('Scrivi il tuo nome.')).toBeOnTheScreen();
+    expect(screen.getByText(/letto l'informativa e accetta i termini/)).toBeOnTheScreen();
+    // La data vuota non è un errore.
+    expect(screen.queryByText(/GG\/MM\/AAAA, oppure/)).toBeNull();
+    expect(registrati).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Crea account' })).toBeEnabled();
+  });
+
+  it('l’errore di un campo sparisce appena lo si corregge', async () => {
+    await render(<Registrazione />);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Crea account' }));
+    expect(await screen.findByText('Scrivi il tuo nome.')).toBeOnTheScreen();
+    await compila('Nome', 'Anna');
+
+    expect(screen.queryByText('Scrivi il tuo nome.')).toBeNull();
+    expect(screen.getByText('Scrivi il tuo cognome.')).toBeOnTheScreen();
+  });
+
+  it('invia i dati puliti; la data di nascita si può lasciare vuota', async () => {
+    await render(<Registrazione />);
+
+    await compila('Nome', 'Anna');
+    await compila('Cognome', 'Rossi');
+    await compila('Email', 'Anna@Example.com');
+    await compila('Password', 'forbici2026');
     await fireEvent.press(
-      screen.getByRole('switch', { name: "Ho letto e accetto l'informativa privacy e i termini" }),
+      screen.getByRole('checkbox', {
+        name: "Ho letto l'informativa sulla privacy e accetto i termini.",
+      }),
     );
-    await fireEvent.press(screen.getByRole('button', { name: 'Registrati' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Crea account' }));
 
     await waitFor(() =>
       expect(registrati).toHaveBeenCalledWith(
         expect.objectContaining({
           email: 'anna@example.com',
-          dataNascita: '1990-05-12',
+          dataNascita: null,
           consensoPromozioni: false,
         }),
       ),
     );
     // L'email passa alla schermata del codice in memoria, non nell'indirizzo.
     expect(emailRicordata()).toBe('anna@example.com');
+    expect(router.push).toHaveBeenCalledWith('/accesso/codice');
+  });
+
+  it('la data si scrive con le sole cifre, le barre le mette il campo', async () => {
+    await render(<Registrazione />);
+
+    await compila('Data di nascita', '12051990');
+
+    expect(screen.getByLabelText('Data di nascita')).toHaveProp('value', '12/05/1990');
+  });
+
+  it('auguri e sconti partono non spuntati e si possono scegliere', async () => {
+    await render(<Registrazione />);
+    const promozioni = screen.getByRole('checkbox', { name: /auguri e sconti/ });
+
+    expect(promozioni).not.toBeChecked();
+    await fireEvent.press(promozioni);
+    expect(promozioni).toBeChecked();
+  });
+
+  it('informativa e termini si aprono dalla registrazione', async () => {
+    await render(<Registrazione />);
+
+    expect(screen.getByRole('link', { name: 'informativa' })).toBeOnTheScreen();
+    expect(screen.getByRole('link', { name: 'termini' })).toBeOnTheScreen();
+  });
+
+  it('se il server rifiuta mostra il messaggio e non va al codice', async () => {
+    jest.mocked(registrati).mockResolvedValueOnce({
+      ok: false,
+      messaggio: 'Questa email è già registrata: accedi o recupera la password.',
+    });
+    await render(<Registrazione />);
+
+    await compila('Nome', 'Anna');
+    await compila('Cognome', 'Rossi');
+    await compila('Email', 'anna@example.com');
+    await compila('Password', 'forbici2026');
+    await fireEvent.press(screen.getByRole('checkbox', { name: /accetto i termini/ }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Crea account' }));
+
+    expect(await screen.findByText(/già registrata/)).toBeOnTheScreen();
+    expect(router.push).not.toHaveBeenCalled();
   });
 });
 
-describe('Codice (segnaposto)', () => {
+describe('Codice', () => {
   it("senza l'email in memoria chiede di ripartire dall'accesso", async () => {
     ricordaEmail('');
     await render(<Codice />);
 
-    expect(screen.getByRole('button', { name: "Vai all'accesso" })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: "Vai all'accesso" }));
+    expect(router.replace).toHaveBeenCalledWith('/accesso/email');
+  });
+
+  it('a sei cifre conferma da solo e poi torna alla scheda', async () => {
+    ricordaEmail('anna@example.com');
+    await render(<Codice />);
+
+    await fireEvent.changeText(screen.getByLabelText('Codice di 6 cifre'), '123456');
+
+    await waitFor(() => expect(vaiDopoAccesso).toHaveBeenCalledTimes(1));
+    expect(confermaEmail).toHaveBeenCalledWith('anna@example.com', '123456');
+  });
+
+  it('un codice sbagliato mostra il messaggio sotto le caselle', async () => {
+    ricordaEmail('anna@example.com');
+    jest.mocked(confermaEmail).mockResolvedValueOnce({
+      ok: false,
+      messaggio: 'Il codice è scaduto o non è corretto. Chiedine uno nuovo.',
+    });
+    await render(<Codice />);
+
+    await fireEvent.changeText(screen.getByLabelText('Codice di 6 cifre'), '000000');
+
+    expect(await screen.findByText(/scaduto o non è corretto/)).toBeOnTheScreen();
+    expect(vaiDopoAccesso).not.toHaveBeenCalled();
+  });
+
+  it('"Invia di nuovo" si accende dopo 60 secondi e poi riparte da capo', async () => {
+    jest.useFakeTimers();
+    ricordaEmail('anna@example.com');
+    await render(<Codice />);
+
+    expect(screen.getByText('Invia di nuovo tra 1:00')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Invia di nuovo il codice' })).toBeNull();
+    await act(() => jest.advanceTimersByTime(59_000));
+    expect(screen.getByText('Invia di nuovo tra 0:01')).toBeOnTheScreen();
+    await act(() => jest.advanceTimersByTime(1_000));
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Invia di nuovo il codice' }));
+
+    expect(reinviaCodice).toHaveBeenCalledWith('anna@example.com');
+    expect(await screen.findByText(/codice nuovo/)).toBeOnTheScreen();
+    expect(screen.getByText('Invia di nuovo tra 1:00')).toBeOnTheScreen();
+  });
+
+  it('se il nuovo invio non riesce, il conto non riparte', async () => {
+    jest.useFakeTimers();
+    ricordaEmail('anna@example.com');
+    jest.mocked(reinviaCodice).mockResolvedValueOnce({
+      ok: false,
+      messaggio: 'Aspetta qualche minuto prima di chiedere un altro codice.',
+    });
+    await render(<Codice />);
+    await act(() => jest.advanceTimersByTime(60_000));
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Invia di nuovo il codice' }));
+
+    expect(await screen.findByText(/Aspetta qualche minuto/)).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Invia di nuovo il codice' })).toBeOnTheScreen();
   });
 });
 
-describe('Password dimenticata (segnaposto)', () => {
-  beforeEach(() => jest.clearAllMocks());
-
-  it("blocca l'email dopo l'invio del codice", async () => {
+describe('Password dimenticata', () => {
+  it("con un'email non valida non chiama il server", async () => {
     await render(<PasswordDimenticata />);
 
-    await fireEvent.changeText(screen.getByLabelText('Email'), 'anna@example.com');
-    await fireEvent.press(screen.getByRole('button', { name: 'Inviami il codice' }));
+    await compila('Email', 'anna@');
+    await fireEvent.press(screen.getByRole('button', { name: 'Mandami il codice' }));
 
-    expect(await screen.findByLabelText('Codice ricevuto per email')).toBeOnTheScreen();
+    expect(await screen.findByText('Scrivi un indirizzo email valido.')).toBeOnTheScreen();
+    expect(recuperaPassword).not.toHaveBeenCalled();
+  });
+
+  it("dopo l'invio chiede codice e nuova password; si può cambiare email", async () => {
+    await render(<PasswordDimenticata />);
+
+    await compila('Email', 'anna@example.com');
+    await fireEvent.press(screen.getByRole('button', { name: 'Mandami il codice' }));
+
+    expect(await screen.findByLabelText('Codice di 6 cifre')).toBeOnTheScreen();
     expect(recuperaPassword).toHaveBeenCalledTimes(1);
-    expect(screen.getByLabelText('Email')).toHaveProp('editable', false);
+    expect(screen.queryByLabelText('Email')).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: "Usa un'altra email" }));
+    expect(screen.getByLabelText('Email')).toBeOnTheScreen();
+  });
+
+  it('senza codice o con una password debole non chiama il server', async () => {
+    await render(<PasswordDimenticata />);
+    await compila('Email', 'anna@example.com');
+    await fireEvent.press(screen.getByRole('button', { name: 'Mandami il codice' }));
+    await screen.findByLabelText('Codice di 6 cifre');
+
+    await compila('Nuova password', 'abc');
+    await fireEvent.press(screen.getByRole('button', { name: 'Salva la nuova password' }));
+
+    expect(await screen.findByText(/codice di 6 cifre che ti abbiamo mandato/)).toBeOnTheScreen();
+    expect(screen.getByText('La password deve avere almeno 8 caratteri.')).toBeOnTheScreen();
+    expect(verificaCodiceRecupero).not.toHaveBeenCalled();
   });
 
   it('se il salvataggio fallisce, riprova senza riusare il codice', async () => {
@@ -110,15 +337,35 @@ describe('Password dimenticata (segnaposto)', () => {
       .mockResolvedValueOnce({ ok: false, messaggio: 'Riprova tra poco.' });
     await render(<PasswordDimenticata />);
 
-    await fireEvent.changeText(screen.getByLabelText('Email'), 'anna@example.com');
-    await fireEvent.press(screen.getByRole('button', { name: 'Inviami il codice' }));
-    await fireEvent.changeText(await screen.findByLabelText('Codice ricevuto per email'), '123456');
-    await fireEvent.changeText(screen.getByLabelText('Nuova password'), 'nuova2026');
+    await compila('Email', 'anna@example.com');
+    await fireEvent.press(screen.getByRole('button', { name: 'Mandami il codice' }));
+    await fireEvent.changeText(await screen.findByLabelText('Codice di 6 cifre'), '123456');
+    await compila('Nuova password', 'nuova2026');
     await fireEvent.press(screen.getByRole('button', { name: 'Salva la nuova password' }));
     expect(await screen.findByText('Riprova tra poco.')).toBeOnTheScreen();
+    // Il codice è già usato: sparisce, resta solo la password.
+    expect(screen.queryByLabelText('Codice di 6 cifre')).toBeNull();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Salva la nuova password' }));
     await waitFor(() => expect(cambiaPassword).toHaveBeenCalledTimes(2));
     expect(verificaCodiceRecupero).toHaveBeenCalledTimes(1);
+    expect(vaiDopoAccesso).toHaveBeenCalledTimes(1);
+  });
+
+  it('un codice sbagliato resta sotto le caselle e non salva la password', async () => {
+    jest.mocked(verificaCodiceRecupero).mockResolvedValueOnce({
+      ok: false,
+      messaggio: 'Il codice è scaduto o non è corretto. Chiedine uno nuovo.',
+    });
+    await render(<PasswordDimenticata />);
+
+    await compila('Email', 'anna@example.com');
+    await fireEvent.press(screen.getByRole('button', { name: 'Mandami il codice' }));
+    await fireEvent.changeText(await screen.findByLabelText('Codice di 6 cifre'), '000000');
+    await compila('Nuova password', 'nuova2026');
+    await fireEvent.press(screen.getByRole('button', { name: 'Salva la nuova password' }));
+
+    expect(await screen.findByText(/scaduto o non è corretto/)).toBeOnTheScreen();
+    expect(cambiaPassword).not.toHaveBeenCalled();
   });
 });

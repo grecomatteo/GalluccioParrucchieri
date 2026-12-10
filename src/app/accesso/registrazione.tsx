@@ -1,17 +1,29 @@
-// Registrazione con email (segnaposto): poi si inserisce il codice arrivato per email.
-import { router } from 'expo-router';
-import { useState } from 'react';
+// Registrazione con email: nome, cognome, email, password, data di nascita (non obbligatoria),
+// informativa e termini, consenso facoltativo per auguri e sconti. Poi il codice arrivato per email.
+// Gli errori stanno sotto ogni campo; il pulsante resta attivo e al tocco porta al primo errore.
+import { Link, router, Stack } from 'expo-router';
+import { useRef, useState } from 'react';
+import { View } from 'react-native';
 
-import { Avviso, Campo, Interruttore, Pulsante, Schermata } from '@/components/segnaposto';
+import { AvvisoInLinea } from '@/components/avviso';
+import { Campo, type RiferimentoCampo } from '@/components/campo';
+import { Casella, latoCasella } from '@/components/casella';
+import { SchermataModulo } from '@/components/modulo';
+import { Pulsante } from '@/components/pulsante';
+import { Testata } from '@/components/testata';
+import { Testo, Titolo } from '@/components/testo';
 import { registrati } from '@/lib/accesso/azioni';
 import { ricordaEmail } from '@/lib/accesso/email-in-attesa';
 import {
+  formattaData,
   validaRegistrazione,
   type CampoRegistrazione,
   type DatiRegistrazioneGrezzi,
 } from '@/lib/accesso/validazione';
+import { tornaIndietro } from '@/lib/navigazione/indietro';
+import { tema } from '@/theme';
 
-const VUOTA: DatiRegistrazioneGrezzi = {
+const vuota: DatiRegistrazioneGrezzi = {
   nome: '',
   cognome: '',
   email: '',
@@ -21,22 +33,45 @@ const VUOTA: DatiRegistrazioneGrezzi = {
   consensoPromozioni: false,
 };
 
+/** Campi di testo nell'ordine dello schermo: il primo con un errore riceve il fuoco. */
+const ordineCampi = ['nome', 'cognome', 'email', 'password', 'dataNascita'] as const;
+
 export default function Registrazione() {
-  const [dati, setDati] = useState(VUOTA);
+  const [dati, setDati] = useState(vuota);
   const [errori, setErrori] = useState<Partial<Record<CampoRegistrazione, string>>>({});
   const [errore, setErrore] = useState<string | null>(null);
   const [inCorso, setInCorso] = useState(false);
+  const rifNome = useRef<RiferimentoCampo>(null);
+  const rifCognome = useRef<RiferimentoCampo>(null);
+  const rifEmail = useRef<RiferimentoCampo>(null);
+  const rifPassword = useRef<RiferimentoCampo>(null);
+  const rifData = useRef<RiferimentoCampo>(null);
 
-  const cambia =
-    <K extends CampoRegistrazione>(campo: K) =>
-    (valore: DatiRegistrazioneGrezzi[K]) =>
+  function cambia<K extends CampoRegistrazione>(campo: K) {
+    return (valore: DatiRegistrazioneGrezzi[K]) => {
       setDati((prima) => ({ ...prima, [campo]: valore }));
+      // L'errore di un campo sparisce appena lo si corregge, non al prossimo invio.
+      setErrori((prima) => (prima[campo] ? { ...prima, [campo]: undefined } : prima));
+    };
+  }
 
   async function invia() {
+    if (inCorso) return;
     setErrore(null);
     const esito = validaRegistrazione(dati);
     setErrori(esito.errori);
-    if (!esito.dati) return;
+    if (!esito.dati) {
+      const primo = ordineCampi.find((campo) => esito.errori[campo]);
+      const campi = {
+        nome: rifNome,
+        cognome: rifCognome,
+        email: rifEmail,
+        password: rifPassword,
+        dataNascita: rifData,
+      };
+      if (primo) campi[primo].current?.focus();
+      return;
+    }
     setInCorso(true);
     const risposta = await registrati(esito.dati);
     setInCorso(false);
@@ -46,58 +81,120 @@ export default function Registrazione() {
   }
 
   return (
-    <Schermata titolo="Registrati">
-      <Campo
-        etichetta="Nome"
-        value={dati.nome}
-        onChangeText={cambia('nome')}
-        errore={errori.nome}
-        autoComplete="given-name"
-      />
-      <Campo
-        etichetta="Cognome"
-        value={dati.cognome}
-        onChangeText={cambia('cognome')}
-        errore={errori.cognome}
-        autoComplete="family-name"
-      />
-      <Campo
-        etichetta="Email"
-        value={dati.email}
-        onChangeText={cambia('email')}
-        errore={errori.email}
-        autoCapitalize="none"
-        autoComplete="email"
-        keyboardType="email-address"
-      />
-      <Campo
-        etichetta="Password"
-        value={dati.password}
-        onChangeText={cambia('password')}
-        errore={errori.password}
-        secureTextEntry
-        autoComplete="new-password"
-      />
-      <Campo
-        etichetta="Data di nascita (GG/MM/AAAA)"
-        value={dati.dataNascita}
-        onChangeText={cambia('dataNascita')}
-        errore={errori.dataNascita}
-        keyboardType="numbers-and-punctuation"
-      />
-      <Interruttore
-        etichetta="Ho letto e accetto l'informativa privacy e i termini"
-        valore={dati.accettaTermini}
-        onCambia={cambia('accettaTermini')}
-        errore={errori.accettaTermini}
-      />
-      <Interruttore
-        etichetta="Voglio ricevere auguri e sconti (facoltativo)"
-        valore={dati.consensoPromozioni}
-        onCambia={cambia('consensoPromozioni')}
-      />
-      <Avviso testo={errore} />
-      <Pulsante testo="Registrati" onPress={invia} disabilitato={inCorso} />
-    </Schermata>
+    <>
+      <Stack.Screen options={{ headerShown: false, title: 'Nuovo account' }} />
+      <SchermataModulo
+        piede={<Pulsante titolo="Crea account" onPress={invia} inCaricamento={inCorso} />}
+      >
+        <Testata etichetta="Nuovo account" onIndietro={() => tornaIndietro('/accesso/email')} />
+        <Titolo livello="l">Piacere.</Titolo>
+        <View style={{ flexDirection: 'row', gap: tema.spazio.s }}>
+          <View style={{ flex: 1 }}>
+            <Campo
+              ref={rifNome}
+              etichetta="Nome"
+              value={dati.nome}
+              onChangeText={cambia('nome')}
+              errore={errori.nome}
+              autoComplete="given-name"
+              textContentType="givenName"
+              autoCapitalize="words"
+              returnKeyType="next"
+              onSubmitEditing={() => rifCognome.current?.focus()}
+              submitBehavior="submit"
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Campo
+              ref={rifCognome}
+              etichetta="Cognome"
+              value={dati.cognome}
+              onChangeText={cambia('cognome')}
+              errore={errori.cognome}
+              autoComplete="family-name"
+              textContentType="familyName"
+              autoCapitalize="words"
+              returnKeyType="next"
+              onSubmitEditing={() => rifEmail.current?.focus()}
+              submitBehavior="submit"
+            />
+          </View>
+        </View>
+        <Campo
+          ref={rifEmail}
+          etichetta="Email"
+          icona="email"
+          value={dati.email}
+          onChangeText={cambia('email')}
+          errore={errori.email}
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="email"
+          textContentType="emailAddress"
+          keyboardType="email-address"
+          returnKeyType="next"
+          onSubmitEditing={() => rifPassword.current?.focus()}
+          submitBehavior="submit"
+        />
+        <Campo
+          ref={rifPassword}
+          etichetta="Password"
+          icona="lucchetto"
+          password
+          value={dati.password}
+          onChangeText={cambia('password')}
+          errore={errori.password}
+          aiuto="Almeno 8 caratteri, con lettere e numeri."
+          autoComplete="new-password"
+          textContentType="newPassword"
+          passwordRules="minlength: 8; required: lower; required: digit;"
+          returnKeyType="next"
+          onSubmitEditing={() => rifData.current?.focus()}
+          submitBehavior="submit"
+        />
+        <Campo
+          ref={rifData}
+          etichetta="Data di nascita"
+          icona="compleanno"
+          placeholder="GG/MM/AAAA"
+          value={dati.dataNascita}
+          onChangeText={(testo) => cambia('dataNascita')(formattaData(testo))}
+          errore={errori.dataNascita}
+          autoComplete="birthdate-full"
+          keyboardType="number-pad"
+          maxLength={10}
+          returnKeyType="done"
+        />
+        <View style={{ gap: tema.spazio.xs }}>
+          <Casella
+            etichetta="Ho letto l'informativa sulla privacy e accetto i termini."
+            selezionata={dati.accettaTermini}
+            onCambia={cambia('accettaTermini')}
+          />
+          {/* I testi si aprono da qui prima di spuntare (pagine pubbliche). */}
+          <Testo stile="secondario" style={{ paddingLeft: latoCasella + tema.spazio.s }}>
+            Leggi l&apos;
+            <Link href="/informativa" style={stileCollegamento}>
+              informativa
+            </Link>{' '}
+            e i{' '}
+            <Link href="/termini" style={stileCollegamento}>
+              termini
+            </Link>
+            .
+          </Testo>
+          {errori.accettaTermini ? <AvvisoInLinea>{errori.accettaTermini}</AvvisoInLinea> : null}
+        </View>
+        {/* Consenso facoltativo e separato, mai spuntato in partenza (decisione F1-12). */}
+        <Casella
+          etichetta="Voglio auguri e sconti dal salone. Pochi messaggi, sul telefono e per email."
+          selezionata={dati.consensoPromozioni}
+          onCambia={cambia('consensoPromozioni')}
+        />
+        {errore ? <AvvisoInLinea>{errore}</AvvisoInLinea> : null}
+      </SchermataModulo>
+    </>
   );
 }
+
+const stileCollegamento = { color: tema.colori.testo, textDecorationLine: 'underline' } as const;
