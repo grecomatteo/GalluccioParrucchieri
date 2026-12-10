@@ -3,6 +3,7 @@
 // Per aggiungerne una: import qui sotto e una voce in `icone`, con un nome che dice il ruolo.
 import { BellIcon } from 'phosphor-react-native/src/icons/Bell';
 import { CalendarPlusIcon } from 'phosphor-react-native/src/icons/CalendarPlus';
+import { CakeIcon } from 'phosphor-react-native/src/icons/Cake';
 import { CardsIcon } from 'phosphor-react-native/src/icons/Cards';
 import { CaretLeftIcon } from 'phosphor-react-native/src/icons/CaretLeft';
 import { CaretRightIcon } from 'phosphor-react-native/src/icons/CaretRight';
@@ -13,6 +14,7 @@ import { EyeSlashIcon } from 'phosphor-react-native/src/icons/EyeSlash';
 import { HouseIcon } from 'phosphor-react-native/src/icons/House';
 import { ImageIcon } from 'phosphor-react-native/src/icons/Image';
 import { InfoIcon } from 'phosphor-react-native/src/icons/Info';
+import { LockSimpleIcon } from 'phosphor-react-native/src/icons/LockSimple';
 import { MapPinIcon } from 'phosphor-react-native/src/icons/MapPin';
 import { NavigationArrowIcon } from 'phosphor-react-native/src/icons/NavigationArrow';
 import { PhoneIcon } from 'phosphor-react-native/src/icons/Phone';
@@ -44,6 +46,8 @@ export const icone = {
   errore: WarningCircleIcon,
   informazione: InfoIcon,
   immagine: ImageIcon,
+  lucchetto: LockSimpleIcon,
+  compleanno: CakeIcon,
 } as const;
 
 export type NomeIcona = keyof typeof icone;

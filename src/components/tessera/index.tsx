@@ -1,12 +1,15 @@
-// Tessera a sola icona: quadrato con un'icona piena, per i contatti rapidi della Home.
+// Tessera a sola icona: quadrato con un'icona piena o un marchio (WhatsApp, Instagram), per i
+// contatti rapidi della Home.
 // Non ha scritta, quindi il nome per lo screen reader è obbligatorio.
 import { Pressable, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Icona, type NomeIcona } from '@/components/icona';
+import { Marchio } from '@/components/marchio';
 import { tema } from '@/theme';
 
-export type PropsTessera = {
-  icona: NomeIcona;
+export type PropsTessera = (
+  { icona: NomeIcona; marchio?: never } | { marchio: 'whatsapp' | 'instagram'; icona?: never }
+) & {
   /** Cosa succede toccandola, detto per intero: "Chiama il salone", "Apri le indicazioni". */
   etichetta: string;
   onPress: () => void;
@@ -14,7 +17,7 @@ export type PropsTessera = {
   testID?: string;
 };
 
-export function TesseraIcona({ icona, etichetta, onPress, style, testID }: PropsTessera) {
+export function TesseraIcona({ icona, marchio, etichetta, onPress, style, testID }: PropsTessera) {
   return (
     <Pressable
       testID={testID}
@@ -33,7 +36,11 @@ export function TesseraIcona({ icona, etichetta, onPress, style, testID }: Props
         style,
       ]}
     >
-      <Icona nome={icona} misura="tessera" peso="fill" decorativa />
+      {marchio ? (
+        <Marchio nome={marchio} />
+      ) : icona ? (
+        <Icona nome={icona} misura="tessera" peso="fill" decorativa />
+      ) : null}
     </Pressable>
   );
 }

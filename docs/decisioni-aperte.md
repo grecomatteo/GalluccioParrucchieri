@@ -320,6 +320,12 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 - **Opzioni:** `phosphor-react-native` con import per singola icona · set locale di SVG Phosphor generato da uno script.
 - **Stato:** Deciso (10/12/2026): `phosphor-react-native` 3.0.6. È solo JavaScript sopra `react-native-svg` (niente codice nativo, quindi nessun problema con la New Architecture), dichiara come peer `react: *` e funziona sul sito tramite `react-native-svg`. Le singole icone si importano da `phosphor-react-native/src/icons/<Nome>`, un percorso che il pacchetto espone apposta; i loro sorgenti passano il typecheck grazie a una piccola dichiarazione in `src/types/phosphor.d.ts` (aggiunge `className` alle props di `react-native-svg`; puntare i percorsi ai tipi compilati rompeva i test). Le 19 icone usate pesano circa 59 KB sul sito, senza il resto del set ([misura](guida/design-system.md#peso-sul-sito)).
 
+### T1-09 · Marchi ufficiali di Apple, Google, WhatsApp e Instagram
+
+- **Origine:** PR dei campi e dei pulsanti di accesso (tappa 1). `DESIGN.md` chiede il segno originale di ogni marchio, mai un'icona che gli somiglia, con fonte e regole d'uso in `assets/marchi/README.md`.
+- **Opzioni:** scaricare i file dalle pagine ufficiali · farli caricare a Matteo.
+- **Stato:** Deciso (10/12/2026): scaricati dalle pagine ufficiali, dopo che Matteo ha aperto la rete a quei siti. In `assets/marchi/` ci sono i PNG usati dall'app e gli SVG originali, con fonte e regole nel README. Due scelte vengono dalle regole dei proprietari: il pulsante di Google ha il filo grigio `#747775` (token `bordo-marchi`) e i glifi di WhatsApp e Instagram restano bianchi, non nel crema `testo` (vietato cambiarne il colore). `DESIGN.md` è aggiornato di conseguenza.
+
 ### T1-10 · Pulizia del registro degli accessi
 
 - **Origine:** revisione della migrazione 0014 (scarico dei dati). Auth scrive una voce in `auth.audit_log_entries` a ogni accesso e a ogni rinnovo del token, con l'indirizzo IP, e la tabella non ha un indice sull'utente: lo scarico dei dati la legge tutta (con 200.000 voci resta sotto i 200 ms) e ogni voce è un dato personale conservato.
