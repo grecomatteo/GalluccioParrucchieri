@@ -185,7 +185,7 @@ Il GDPR (articoli 15 e 20, decisione T1-06) dà a ogni persona il diritto di ric
 
 Elenchi sempre presenti (vuoti, mai `null`). Mai nel file: `creato_da` degli appuntamenti, password cifrate e token, appuntamenti di altri (anche quelli che un barbiere ha in agenda o che il proprietario ha creato), appuntamenti rimasti senza account. Gli appuntamenti non hanno note: il salone non tiene annotazioni sui clienti (decisione di Matteo, migrazione 0015).
 
-Il registro degli accessi di Auth (`auth.audit_log_entries`) non ha un indice sull'utente e non se ne può aggiungere uno (la tabella è di Auth): lo scarico lo legge tutto. Con 200.000 voci lo scarico resta sotto i 200 ms (prova di robustezza); quando il registro crescerà oltre, servirà una pulizia periodica delle voci vecchie (decisione aperta T1-09).
+Il registro degli accessi di Auth (`auth.audit_log_entries`) non ha un indice sull'utente e non se ne può aggiungere uno (la tabella è di Auth): lo scarico lo legge tutto. Con 200.000 voci lo scarico resta sotto i 200 ms (prova di robustezza); in produzione il registro non cresce oltre 90 giorni, perché ogni notte se ne cancellano le voci più vecchie ([pulizia del registro](produzione.md#pulizia-del-registro-degli-accessi), decisione T1-10).
 
 ### `ruoli_utente`
 
