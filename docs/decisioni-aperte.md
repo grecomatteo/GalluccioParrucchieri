@@ -247,8 +247,8 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 ### VPS-02 · Fornitore delle email
 
 - **Origine:** revisione delle risposte della VPS: non c'è un SMTP condiviso, la porta 25 è chiusa e la 587 aperta. Riprende ST-06.
-- **Opzioni:** Brevo (300 al giorno gratis; da verificare se aggiunge il suo logo alle email) · Sweego (100 al giorno gratis, 10 €/mese per 20.000, già usato da Feedway) · Mailjet (200 al giorno, 6.000 al mese, con logo). Confronto nel report della revisione.
-- **Stato:** In corso. Matteo vuole il fornitore che concede più invii, con mittente sul `.it` del salone. Con la scelta si collegano anche i testi italiani delle email in produzione. I promemoria degli appuntamenti si pensano come notifiche push, così le email restano poche.
+- **Opzioni:** Brevo (300 al giorno gratis, ma con "Sent with Brevo" in ogni email) · Sweego (100 al giorno gratis senza logo, 10 €/mese per 20.000, già usato da Feedway, dati in Francia) · Mailjet (200 al giorno, con logo) · Amazon SES (a consumo, fuori UE come società). Confronto nel report della revisione.
+- **Stato:** Deciso da Matteo (10/12/2026): **Sweego**, mittente sul `.it` del salone (VPS-04). Piano gratuito con 20 email di Auth all'ora; se all'apertura non bastano, un mese di piano a pagamento. Chi entra con Google o Apple non riceve email di conferma. Impostazioni in [produzione](guida/produzione.md#email-sweego). Restano da fare, quando c'è il dominio: record DNS, credenziali, registrazione del mittente presso Apple e testi italiani collegati. I promemoria degli appuntamenti si pensano come notifiche push, così le email restano poche.
 
 ### VPS-03 · Dove vanno backup e foto
 

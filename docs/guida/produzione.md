@@ -117,10 +117,21 @@ Studio self-hosted non ha ruoli: chi lo apre è amministratore del database. Per
 | Indirizzi di ritorno                              | `auth.site_url`, `auth.additional_redirect_urls`                     | `GOTRUE_SITE_URL`, `GOTRUE_URI_ALLOW_LIST` (da `SITE_URL`, `ADDITIONAL_REDIRECT_URLS`)                         | solo `galluccioparrucchieri://**` e il dominio del sito: **mai** `exp://**` né `localhost`    |
 | Testi delle email in italiano                     | `auth.email.template.*`, `auth.email.notification.*`                 | `GOTRUE_MAILER_TEMPLATES_<TIPO>` (un **indirizzo** da cui scaricare il file) e `GOTRUE_MAILER_SUBJECTS_<TIPO>` | **da fare** con il fornitore email (VPS-02): i file di `supabase/templates/` serviti dal sito |
 | Avvisi di password ed email cambiate              | `auth.email.notification.password_changed`, `email_changed`          | `GOTRUE_MAILER_NOTIFICATIONS_PASSWORD_CHANGED_ENABLED`, `GOTRUE_MAILER_NOTIFICATIONS_EMAIL_CHANGED_ENABLED`    | `true`                                                                                        |
-| Invii di email all'ora (per tutto il servizio)    | `auth.rate_limit.email_sent` (in locale 2)                           | `GOTRUE_RATE_LIMIT_EMAIL_SENT` (da `RATE_LIMIT_EMAIL_SENT`)                                                    | da tarare sul piano del fornitore (VPS-02), indicativamente 100                               |
+| Invii di email all'ora (per tutto il servizio)    | `auth.rate_limit.email_sent` (in locale 2)                           | `GOTRUE_RATE_LIMIT_EMAIL_SENT` (da `RATE_LIMIT_EMAIL_SENT`)                                                    | `20` con il piano gratuito di Sweego (100 al giorno), `100` con quello a pagamento            |
 | Verifiche del codice per IP ogni 5 minuti         | `auth.rate_limit.token_verifications`                                | `GOTRUE_RATE_LIMIT_VERIFY`                                                                                     | `30`, per indirizzo vero grazie a `GOTRUE_RATE_LIMIT_HEADER`                                  |
 
 `<TIPO>` è `CONFIRMATION`, `RECOVERY`, `EMAIL_CHANGE`, `REAUTHENTICATION` per i codici e `PASSWORD_CHANGED_NOTIFICATION`, `EMAIL_CHANGED_NOTIFICATION` per gli avvisi. Finché i testi non sono collegati, Auth manda i suoi in inglese: si collegano prima di aprire ai clienti.
+
+### Email: Sweego
+
+Le email di Auth (codice di registrazione, recupero password, avvisi) partono da **Sweego** (VPS-02), fornitore francese con dati in Francia, dal `.it` del salone. Chi entra con Google o Apple non riceve il codice di conferma, quindi ogni accesso social è un'email in meno.
+
+- **Piano**: gratuito, 100 email al giorno, senza logo di Sweego nelle email. Se all'apertura le registrazioni superano la quota, si passa per un mese al piano da 10 € (20.000 al mese) e si alza `RATE_LIMIT_EMAIL_SENT` a 100.
+- **Dominio**: nel pannello di Sweego si aggiunge il dominio del salone e si mettono nel DNS i record che Sweego mostra (SPF, DKIM, DMARC). Finché il dominio non è verificato, le email non partono.
+- **Credenziali**: nel pannello, sezione Credentials, si creano utente e password SMTP legati al dominio; vanno in `SMTP_USER` e `SMTP_PASS` del file dei segreti, mai altrove. La password si vede una volta sola: copia subito nel gestore di password di Matteo.
+- **Server**: `smtp.sweego.io`, porta 587 con STARTTLS (la 25 è chiusa sulla VPS). L'host è quello indicato dalle integrazioni pubbliche di Sweego: si ricontrolla nel pannello quando si creano le credenziali.
+- **Mittente**: `SMTP_ADMIN_EMAIL`, per esempio `noreply@<dominio>.it`, con nome "Galluccio Parrucchieri".
+- **Clienti Apple con email nascosta**: chi entra con Apple può scegliere "Nascondi la mia email"; le email verso `@privaterelay.appleid.com` arrivano solo se il dominio e l'indirizzo mittente sono registrati presso Apple (passo in [accesso](accesso.md#accendere-apple)).
 
 ## Backup e ripristino
 
@@ -147,7 +158,7 @@ Studio self-hosted non ha ruoli: chi lo apre è amministratore del database. Per
 5. **Migrazioni senza seed.**
 6. **Pulizia dei registri.** `auth.audit_log_entries` conserva IP ed email senza scadenza: va svuotato periodicamente (per esempio oltre 90 giorni) per la limitazione della conservazione del GDPR. I log dei container ruotano da soli (10 MB × 3 per servizio).
 7. **Backup** provato con un ripristino, con la stessa conservazione scritta nell'informativa privacy (ST-09). Cloudflare vede il traffico in chiaro (fa da terminazione HTTPS): va nell'elenco dei responsabili del trattamento dell'informativa.
-8. **Testi delle email** in italiano collegati e provati.
+8. **Email**: dominio verificato su Sweego, mittente registrato presso Apple per l'email nascosta, testi in italiano collegati e provati (anche verso un indirizzo `@privaterelay.appleid.com`).
 9. **Controlli automatici sul database vero**: i lint di Studio senza avvisi, come `npm run db:controlli` in CI.
 
 ## Come si aggiorna questa pagina
