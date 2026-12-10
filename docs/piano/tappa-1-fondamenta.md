@@ -1,175 +1,247 @@
 # Piano della tappa 1: fondamenta e aspetto
 
-Come si costruisce la [specifica della tappa 1](../spec/tappa-1-fondamenta.md): undici PR rivedibili (meno di ~500 righe scritte a mano ciascuna), in quattro corsie che possono andare in parallelo, più la revisione critica e la prova guidata. Le regole di lavoro sono quelle di [`../flusso-git.md`](../flusso-git.md) e di [`../../AGENTS.md`](../../AGENTS.md).
+Come si costruisce la [specifica della tappa 1](../spec/tappa-1-fondamenta.md): diciassette PR rivedibili (meno di ~500 righe scritte a mano ciascuna) in quattro corsie, più la revisione critica. Le regole di lavoro sono quelle di [`../flusso-git.md`](../flusso-git.md) e di [`../../AGENTS.md`](../../AGENTS.md).
 
-Stato: proposta del 10/12/2026. Migrazioni riservate alla tappa: blocco **0013–0019** (0013 e 0014 assegnate, il resto su richiesta al coordinatore).
+Stato: proposta del 10/12/2026, corretta lo stesso giorno dopo la revisione critica del piano (report in `/mnt/project-files/handoff/tappa-1/REVISIONE-piano.md`, cartella condivisa del progetto). Migrazioni riservate alla tappa: blocco **0013–0019** (0013 e 0014 assegnate, il resto su richiesta al coordinatore).
+
+## Come sono divise le PR
+
+Le PR piccole della stessa area, che vanno comunque in sequenza nello stesso thread, sono accorpate (database, navigazione, controlli, chiusura); quelle che supererebbero le ~500 righe sono divise (componenti, accesso, Home, profilo). Se una PR in corso supera il limite, si divide al confine indicato nella sua scheda; se due PR consecutive restano molto sotto, si possono unire, senza mai mescolare refactor e funzionalità.
 
 ## Mappa delle aree
 
 Due PR possono andare in parallelo solo se non toccano la stessa area.
 
-| Area            | Cartelle e file                                                                      |
-| --------------- | ------------------------------------------------------------------------------------ |
-| Tema            | `src/theme/`, `design/tokens.json`, `app.json` (font, splash, tema), `eslint.config` |
-| Componenti      | `src/components/` (tranne `logo/` e `apertura/`), `assets/marchi/`                   |
-| Logo e apertura | `src/components/logo/`, `src/components/apertura/`, `src/lib/avvio/`                 |
-| Navigazione     | `src/app/_layout.tsx`, `src/app/(cliente)/_layout.tsx`, `src/lib/ritorno.ts`         |
-| Accesso         | `src/app/accesso/`, `src/lib/accesso/`                                               |
-| Home            | `src/app/(cliente)/index.tsx`, `src/lib/salone/`                                     |
-| Profilo         | `src/app/(cliente)/profilo/`, `src/lib/profilo/`                                     |
-| Database        | `supabase/`, `scripts/stress-db.js`, `src/lib/database.types.ts`                     |
-| CI              | `scripts/ci-changes.js`, `.github/`                                                  |
+| Area             | Cartelle e file                                                                                                                                                                          |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Skill            | `.claude/skills/`, `docs/skill.md`                                                                                                                                                       |
+| Tema             | `src/theme/`, `design/tokens.json`, `app.config.ts` (al posto di `app.json`)                                                                                                             |
+| Controlli        | `eslint.config.js`, `scripts/ci-changes.js`, `.github/`                                                                                                                                  |
+| Componenti       | `src/components/` (tranne `logo/` e `apertura/`), `src/app/(sviluppo)/`, `assets/marchi/`                                                                                                |
+| Logo e apertura  | `src/components/logo/`, `src/components/apertura/`, `src/lib/avvio/`, `scripts/logo-svg.js`, `design/logo/`, icona dell'app in `assets/`                                                 |
+| Navigazione      | `src/app/(cliente)/_layout.tsx`, `src/app/(cliente)/prenota.tsx`, `src/app/(cliente)/carta.tsx`, `src/app/informativa.tsx`, `src/app/termini.tsx`, `src/lib/ritorno.ts`, `src/lib/dati/` |
+| Accesso          | `src/app/accesso/`, `src/lib/accesso/`                                                                                                                                                   |
+| Dati del salone  | `src/lib/salone/`                                                                                                                                                                        |
+| Home             | `src/app/(cliente)/index.tsx`, `src/components/home/`                                                                                                                                    |
+| Profilo          | `src/app/(cliente)/profilo/`, `src/lib/profilo/`                                                                                                                                         |
+| Database         | `supabase/`, `scripts/stress-db.js`, `src/lib/database.types.ts`                                                                                                                         |
+| Prova e rilascio | `eas.json`, `infra/` (solo la parte del sito, d'accordo con il thread della VPS), `docs/guida/prova-tappa-1.md`                                                                          |
 
-`src/lib/database.types.ts` è generato: lo cambia solo la PR del database e chi viene dopo aggiorna il branch con `main`.
+File condivisi da più PR, sempre in questo ordine (chi viene dopo aggiorna il branch con `main` prima di toccarli):
+
+| File                                | PR che lo toccano, in ordine                                                                                                     |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `src/app/_layout.tsx`               | 1 (font sul sito, splash tenuta) → 8 (gruppo del cliente, livello dati) → 15 (apertura)                                          |
+| `app.config.ts`                     | 1 (lo crea da `app.json`) → 6 (icona dell'app) → 15 (splash) → 17 (identificativi)                                               |
+| `package.json`, `package-lock.json` | 1, 5, 6, 8, 14: il lockfile non si corregge a mano; dopo l'aggiornamento con `main` si rilancia `npx expo install` e si committa |
+| `src/lib/database.types.ts`         | solo 7 (generato con `npm run db:tipi`)                                                                                          |
+| `src/__tests__/accesso/`            | 8 (rotta del profilo spostata) → 9 → 10 → 13                                                                                     |
 
 ## Corsie e ordine
 
 ```
-Corsia A (design system)   1 Tema ──▶ 2 Componenti base ──▶ 3 Componenti composti ─┐
-Corsia B (logo)                 └──▶ 4 Logo + prova di fluidità ──▶ 5 Apertura ─────┤
-Corsia C (database)        6 Migrazione 0013 ──▶ 7 Migrazione 0014 ──────────────────┤
-                                                                                     ▼
-Corsia D (schermate)       8 Navigazione ──▶ 9 Accesso │ 10 Home │ 11 Profilo   (in parallelo)
-                                                                                     ▼
-                           12 Revisione critica ──▶ correzioni ──▶ 13 Prova guidata e chiusura
+Corsia A (design system)  1 Tema ─▶ 2 Controlli ─▶ 3 Base ─▶ 4 Contenuto e menu ─▶ 5 Moduli
+Corsia B (logo)           prova di fluidità (subito) ─▶ 6 Logo (dopo 1) ·········▶ 15 Apertura (dopo 12)
+Corsia C (backend)        0 Skill ─▶ 7 Database ─▶ 11 Dati del salone (dopo 8) ─▶ 14 Scarico dei dati (dopo 13)
+Corsia D (schermate)      8 Navigazione (dopo 4) ─▶ 9 Accesso 1 (dopo 5) ─▶ 10 Accesso 2
+                          12 Home (dopo 4, 6, 11)      13 Profilo (dopo 5, 8, 11)
+                                                        ▼
+                          16 Revisione critica ─▶ correzioni ─▶ 17 Build e sito di prova, chiusura
 ```
 
-- **Subito in parallelo**: PR 1 (corsia A) e PR 6 (corsia C). Sono aree diverse.
-- **Dopo la PR 1**: PR 2 e PR 4 in parallelo (componenti e logo sono cartelle diverse; la PR 4 usa solo il tema).
-- **Dopo la PR 3**: PR 8. **Dopo la PR 8**: 9, 10 e 11 in parallelo, ognuna nella sua area. La 10 aspetta anche la 6 e la 4; la 11 anche la 7.
-- **PR 5** (apertura) dopo la 4 e la 8, perché si aggancia al layout principale; può andare in parallelo con 9, 10, 11 ma tocca `_layout.tsx`: si unisce prima di loro o dopo, mai in contemporanea con la 8.
+- **Subito in parallelo**: PR 1 (corsia A), PR 0 e poi 7 (corsia C), la prova di fluidità su un branch di prova (corsia B). Sono aree diverse.
+- **La prova di fluidità viene prima di tutto ciò che anima**: è il rischio più grande della tappa. Non ha bisogno del tema (colori presi a mano su un branch che non si unisce); il suo esito decide la tecnica di 6 e 15.
+- **Dopo la 4**: la 8 (navigazione) in parallelo alla 5 (moduli): aree diverse.
+- **Dopo la 8**: 9 e 10 in sequenza nell'area Accesso; 11 (dati) nel thread del backend; 12 e 13 appena hanno le loro dipendenze, in thread separati.
+- **La 15 (apertura)** viene dopo la Home (12), perché finisce sul logo dell'intestazione della Home e aspetta i suoi primi dati.
 
-Thread consigliati: uno per corsia A (PR 1 → 2 → 3 → 8), uno per la corsia B (4 → 5), uno per la corsia C (6 → 7), poi tre thread per 9, 10, 11. Al più quattro thread attivi insieme.
+Thread consigliati, al più quattro attivi insieme:
+
+| Thread                | PR                | Note                                                           |
+| --------------------- | ----------------- | -------------------------------------------------------------- |
+| Design system         | 1 → 2 → 3 → 4 → 5 |                                                                |
+| Logo e apertura       | prova → 6 → 15    | tra 6 e 15 si ferma: la 15 aspetta la 12                       |
+| Backend e dati        | 0 → 7 → 11 → 14   | la 11 aspetta la 8, la 14 la 13                                |
+| Navigazione e accesso | 8 → 9 → 10        | parte dopo la 4                                                |
+| Home, poi profilo     | 12 → 13           | parte quando chiude il thread del design system o dell'accesso |
 
 ## Le PR
 
-Per ognuna: titolo della PR (diventa il commit su `main`), area, dipendenze, cosa contiene, come si prova. Tutte aggiornano nella stessa PR la documentazione che toccano; le PR con UI allegano gli screenshot principali (regola 6) e, se cambiano qualcosa rispetto alle anteprime approvate, un prima e dopo per Matteo (regola 5).
+Per ognuna: titolo della PR (diventa il commit su `main`), area, dipendenze, cosa contiene, come si prova. Tutte aggiornano nella stessa PR la documentazione che toccano; le PR con UI allegano gli screenshot principali (regola 6) e, se cambiano qualcosa rispetto alle anteprime approvate, un prima e dopo per Matteo (regola 5). Le schermate si provano con una build di sviluppo, non con Expo Go (font inclusi e moduli nativi, vedi la specifica).
+
+### 0 · `chore(skill): aggiunge le skill di design, testi e react native della tappa 1`
+
+- **Area:** skill. **Dipende da:** niente. **CI:** leggera.
+- Skill indicate dalle istruzioni del progetto per le prime schermate, ognuna riletta (SKILL.md e script) e bloccata su un commit: draftbit/mobile-taste-skill, Impeccable, emilkowalski animate-expo, jakubkrehel make-interface-feel-better, Better Icons (better-auth), erkamyaman/unslop-anything, LottieFiles/motion-design-skill (senza Creator MCP), app-designer (senza la parte SwiftUI), callstackincubator/agent-skills (react-native-best-practices, react-native-testing, agent-device), petergyang no-ai-slop, blader humanizer (come checklist sui testi italiani). Dettagli in `/mnt/project-files/ricerca/skill-consigliate.md`.
+- Documentazione: `docs/skill.md` (tabella, adattamenti: niente `@latest`, niente servizi esterni, Supabase self-hosted).
 
 ### 1 · `feat(tema): porta i token del design system nel codice`
 
-- **Area:** tema, CI. **Dipende da:** niente. **Migrazione:** no.
-- `npx expo install react-native-svg phosphor-react-native @expo-google-fonts/barlow @expo-google-fonts/saira-semi-condensed` (verificare `phosphor-react-native` sulla compatibilità con React 19 e la New Architecture prima di installarlo; se non va, decisione in `decisioni-aperte.md`).
-- `src/theme/`: legge `design/tokens.json` e lo espone tipizzato (`colori`, `testo`, `spazio`, `raggio`, `misura`, `movimento`, `logo`, `larghezza`, `ombra`); risolve i nomi dei font per piattaforma; `useLarghezza()` per le tre fasce.
-- Font dentro l'app con il plugin `expo-font` (iOS e Android), `useFonts` sul sito.
-- `app.json`: `userInterfaceStyle: "dark"`, splash con il solo colore `sfondo-profondo` e senza immagine, colore della barra di sistema Android.
-- Test: allineamento tema ↔ token (ogni voce usata esiste, colori validi, contrasti della tabella di `DESIGN.md` ricalcolati e ≥ ai minimi).
-- Lint: regola che vieta colori, `fontFamily` e `fontSize` scritti a mano fuori da `src/theme/` (con test della regola su file di esempio).
-- `scripts/ci-changes.js`: `design/tokens.json` fa partire la CI completa (con test).
-- Documentazione: `docs/guida/design-system.md` (livello "Tema": scritto; sezione "Controlli" aggiornata), `docs/guida/architettura.md` (cartella `src/theme/`), `DESIGN.md` ("Ancora da fare").
+- **Area:** tema. **Dipende da:** niente. **Migrazione:** no.
+- `npx expo install react-native-svg phosphor-react-native @expo-google-fonts/barlow @expo-google-fonts/saira-semi-condensed` (prima verificare `phosphor-react-native` con React 19, New Architecture e sito; se non va, set locale di SVG Phosphor generato da uno script e decisione in `decisioni-aperte.md`).
+- `src/theme/`: legge `design/tokens.json` e lo espone tipizzato (`colori`, `testo`, `spazio`, `raggio`, `misura`, `movimento`, `logo`, `larghezza`, `ombra`); converte ciò che React Native non capisce (`em` in punti, `cubic-bezier` in `Easing.bezier`, ombra CSS); risolve i nomi dei font per piattaforma; `useLarghezza()` per le tre fasce; `useStileTesto()` che calcola l'interlinea dalla scala del testo corrente, con tetto solo per i titoli grandi.
+- Font dentro l'app con il plugin `expo-font` (iOS e Android, nomi con i pesi), `useFonts` sul sito.
+- `app.json` diventa `app.config.ts`, che prende i colori da `design/tokens.json`: `userInterfaceStyle: "dark"`, splash `sfondo-profondo` con immagine trasparente (da Android 12 il sistema mostra comunque un'icona), barra di sistema Android. In `_layout.tsx`: splash tenuta fino ai font sul sito e in app.
+- Test: allineamento tema ↔ token (ogni voce usata esiste, colori validi, contrasti della tabella di `DESIGN.md` ricalcolati e ≥ ai minimi), interlinea con scala 1, 1,3 e 2, conversioni.
+- Documentazione: `docs/guida/design-system.md` (livello "Tema"), `docs/guida/architettura.md` (cartella `src/theme/`, `app.config.ts`), `DESIGN.md` ("Ancora da fare").
 
-### 2 · `feat(componenti): aggiunge i componenti di base del design system`
+### 2 · `chore(controlli): vieta i valori scritti a mano e controlla l'aspetto in ci`
 
-- **Area:** componenti. **Dipende da:** 1.
-- Testo, Titolo (punto finale in oro), Etichetta, Icona (Phosphor con nomi ammessi e nome per lo screen reader), Pulsante (principale, secondario, pericolo; premuto, disabilitato, in caricamento), Pillola, Skeleton (pulsazione con Reanimated, ferma con "riduci movimento"), Avviso in linea.
-- Rotta di sviluppo `/catalogo` che mostra ogni componente in ogni stato, esclusa dalle build di produzione.
-- Test RNTL per ogni stato, nome per lo screen reader, area toccabile ≥ 44.
-- Screenshot del catalogo (sito, con Playwright) allegati alla PR.
-- Documentazione: `docs/guida/design-system.md` (elenco dei componenti nel codice e come se ne aggiunge uno).
+- **Area:** controlli. **Dipende da:** 1.
+- Lint: vieta colori (`#…`, `rgb(…)`), `fontFamily`, `fontSize`, `lineHeight` e numeri letterali per spazi, raggi e durate fuori da `src/theme/`; vieta l'import da `phosphor-react-native` fuori dal componente `Icona`. Eccezioni commentate riga per riga. Test della regola su file di esempio.
+- `scripts/ci-changes.js`: `design/tokens.json` e `design/logo/` fanno partire la CI completa (con test).
+- Detector di unslop-anything (versione bloccata) in CI, con risultati SARIF; quali regole bloccano lo dice la PR.
+- Documentazione: `docs/guida/controlli-automatici.md`, `docs/flusso-git.md` (CI leggera), `docs/guida/design-system.md` ("Controlli").
 
-### 3 · `feat(componenti): aggiunge campi, pannello, menu e card del design system`
+### 3 · `feat(componenti): aggiunge i componenti di base del design system`
 
-- **Area:** componenti, `assets/marchi/`. **Dipende da:** 2.
-- Campo (con errore in testo, password con mostra/nascondi), Campo del codice a 6 cifre, Casella, Interruttore, Riga di elenco, Card evidenziata (con skeleton), Tessera a sola icona, Avatar (foto con `expo-image`, iniziali, skeleton), Pannello dal basso (gesto e velo, "riduci movimento"), Barra del menu (pillola galleggiante, voce attiva piena), Pulsante di accesso.
-- Marchi ufficiali di Apple, Google, WhatsApp e Instagram in `assets/marchi/`, con fonte e regole d'uso annotate in un `README.md` della cartella.
-- Il componente `segnaposto.tsx` resta finché le PR 9 e 11 non lo tolgono.
-- Test e screenshot come nella PR 2.
+- **Area:** componenti. **Dipende da:** 2.
+- Testo, Titolo (punto finale in oro, maiuscolo con `textTransform`), Etichetta, Icona (singole icone Phosphor importate per percorso, nomi ammessi, nome per lo screen reader obbligatorio senza scritta), Pulsante (principale, secondario, pericolo; premuto, disabilitato, in caricamento; altezza minima, non fissa), Skeleton (pulsazione con Reanimated, ferma con "riduci movimento"), Avviso in linea (letto dallo screen reader quando compare).
+- Catalogo in `src/app/(sviluppo)/catalogo.tsx`, protetto con `__DEV__` (nelle build di produzione e nell'export del sito non si apre), con test della protezione.
+- Test RNTL per ogni stato, nome per lo screen reader, area toccabile ≥ 44, testo a scala 2 senza tagli.
+- Screenshot del catalogo sul sito (Playwright) allegati; misura del pacchetto del sito prima e dopo le icone.
+- Documentazione: `docs/guida/design-system.md` (componenti nel codice, come se ne aggiunge uno).
 
-### 4 · `feat(logo): aggiunge il logo vettoriale e la prova di fluidità dell'apertura`
+### 4 · `feat(componenti): aggiunge card, righe, avatar, pannello e menu`
 
-- **Area:** logo e apertura. **Dipende da:** 1. **Decisione:** T1-03.
-- Componente `Logo` da `design/logo/galluccio-oro-piatto.svg`, diviso nei gruppi animabili del prototipo (forbice centrale, forbici laterali, riga, lettere del nome, "L.G. Hair Style", decorazione), con varianti oro, nero, bianco e misure dai token. La conversione da SVG a componente è uno script ripetibile (`scripts/logo-svg.js`), non un file modificato a mano.
-- Prova di fluidità: una versione minima dell'apertura (forbici, lettere e riflesso) misurata in build di rilascio su un Android economico (Expo simulatore di EAS o dispositivo) e sul sito. Esito e numeri in `docs/adr/0004-animazioni-con-svg-e-reanimated.md`: con 60 fps si chiude T1-03; altrimenti l'ADR sceglie Skia per i telefoni e la PR 5 si adegua.
+- **Area:** componenti. **Dipende da:** 3.
+- Riga di elenco, Card evidenziata (con skeleton), Tessera a sola icona, Avatar (foto con `expo-image`, iniziali, skeleton), Pannello dal basso (gesto e velo, "riduci movimento"), Barra del menu (pillola galleggiante, voce attiva piena, nomi delle voci).
+- Test e screenshot come nella 3. Se supera il limite, il Pannello dal basso passa alla 5.
+
+### 5 · `feat(componenti): aggiunge campi, codice, caselle e pulsanti di accesso`
+
+- **Area:** componenti, `assets/marchi/`. **Dipende da:** 4.
+- Campo (errore in testo, password con mostra/nascondi, "Invio" passa al campo dopo), Campo del codice a 6 cifre (incolla, `oneTimeCode`/`one-time-code`), Casella, Interruttore, Pulsante di accesso.
+- `npx expo install react-native-keyboard-controller`: il pulsante principale non finisce mai sotto la tastiera (ricetta di `expo-animation`).
+- Marchi ufficiali di Apple, Google, WhatsApp e Instagram in `assets/marchi/`, con fonte e regole d'uso in un `README.md` della cartella.
+- Test e screenshot come nella 3. `segnaposto.tsx` resta finché 10 e 13 non lo tolgono.
+
+### 6 · `feat(logo): aggiunge il logo vettoriale e l'icona dell'app`
+
+- **Area:** logo e apertura. **Dipende da:** 1 e dall'esito della prova di fluidità. **Decisioni:** T1-03, T1-04.
+- **Prova di fluidità (subito, su un branch di prova che non si unisce):** versione minima dell'apertura con le parti più pesanti (forbici con il loro perno, lettere una a una, riflesso nel riempimento), in build di rilascio. Soglia: almeno 55 fotogrammi al secondo di media e nessuno oltre 32 ms. Primo filtro sull'emulatore Android di EAS e sul sito con CPU rallentata 4 volte (Playwright); conferma su un telefono vero con la build di prova: un misuratore visibile solo nelle build di prova mostra i numeri, Matteo apre l'app e ne manda lo screenshot. Esito e numeri in `docs/adr/0004-animazioni-dell-apertura.md`; sotto soglia si passa a Skia sui telefoni e la 15 si adegua.
+- Componente `Logo` generato da `design/logo/galluccio-oro-piatto.svg` con uno script ripetibile (`scripts/logo-svg.js`), diviso nei gruppi del prototipo (gruppi `elementi-1…6`, lettere del nome una per una); lo script calcola i punti di rotazione (React Native SVG non ha `transform-box`). Varianti oro, nero, bianco e misure dai token. Un test controlla che il file generato sia allineato all'SVG.
+- Sul sito, se l'animazione dei gradienti con `useAnimatedProps` non regge, ripiego in `.web.tsx` con Web Animations come il prototipo.
+- Icona dell'app, icona adattiva Android, favicon e immagine trasparente della splash, secondo T1-04, con anteprima prima/dopo.
 - Test: il logo si disegna in ogni variante, ha il nome per lo screen reader, nessun colore fuori dal tema.
 
-### 5 · `feat(apertura): anima il logo all'avvio con le forbici che tagliano`
+### 7 · `feat(backend): aggiunge contatti, foto del salone e scarico dei dati` (migrazioni 0013 e 0014)
 
-- **Area:** logo e apertura, `src/app/_layout.tsx`. **Dipende da:** 4, 8.
-- Regia completa e breve dai token `movimento.apertura`; riflesso come gradiente dentro il riempimento; caricamento a forbici legato all'avanzamento vero (`src/lib/avvio/`: font, sessione, primi dati della Home, con un tempo massimo); uscita verso la posizione del logo nell'intestazione della Home.
-- Splash di sistema tenuta fino al primo fotogramma dell'animazione (`expo-splash-screen`), poi nascosta.
-- Ultima versione vista salvata nel salvataggio locale (`expo-sqlite/kv-store` su telefono, `localStorage` sul sito) per scegliere completa o breve.
-- "Riduci movimento": logo fermo e dissolvenza. Collegamenti in ingresso rispettati dopo l'apertura.
-- Test: scelta completa o breve, avanzamento, tempo massimo, riduci movimento (logica pura, con i tempi finti di Jest). Video dell'apertura sul sito allegato alla PR.
-- Documentazione: `DESIGN.md` ("Movimento": come è costruita), guida del design system.
-
-### 6 · `feat(salone): aggiunge contatti del salone e foto dei barbieri` (migrazione 0013)
-
-- **Area:** database. **Dipende da:** niente.
-- `npm run db:migrazione -- 0013_contatti_e_foto_salone`: colonne dei contatti in `impostazioni_salone` con i controlli della specifica; bucket `salone-pubblico` con le policy di Storage (lettura pubblica, scrittura del solo proprietario, tipi e misura).
-- Test pgTAP per ruolo e casi limite (specifica, "Migrazione 0013"); `0006_permessi.test.sql` aggiornato; seed con contatti e una foto di prova; scenario nella prova di robustezza (proprietario che cambia i contatti mentre 20 visitatori li leggono: nessun errore, mai un dato a metà).
+- **Area:** database. **Dipende da:** niente. Accorpa le vecchie PR 6 e 7; se supera il limite si divide alla 0014.
+- **Primo passo, verifica:** che una migrazione che crea un bucket (`insert into storage.buckets` con limiti e tipi) passi sia in CI (oggi il job avvia solo Postgres) sia con `infra/scripts/migrazioni.sh`. Se il solo Postgres non basta, il job del database avvia anche lo Storage.
+- `0013_contatti_e_foto_salone`: colonne dei contatti in `impostazioni_salone`, aggiunte al grant di `update` per colonna; controlli della specifica (telefono, WhatsApp, Instagram, coordinate insieme o nessuna, lunghezze); formato di `barbieri.foto_percorso`; bucket `salone-pubblico` con policy di scrittura e cancellazione solo del proprietario nella cartella `barbieri/` e con le estensioni ammesse, nessuna policy di lettura per i visitatori; trasformazione delle immagini accesa in `supabase/config.jsonc`; foto di prova nel seed.
+- `0014_scarico_dei_dati`: `esporta_miei_dati()` come da specifica (ogni account, solo i suoi dati, email e modi di accesso compresi).
+- Test pgTAP per ruolo e casi limite (specifica, "Migrazioni"); `0006_permessi.test.sql` aggiornato; prova di robustezza: aggiornamenti concorrenti dei contatti con valori validi e non validi, caricamento e cancellazione in parallelo della stessa foto, limiti del bucket provati via API (tipo e misura), scarico con 1.000 appuntamenti sotto i 200 ms, scarico in parallelo all'eliminazione dell'account.
 - `npm run db:tipi`.
-- Documentazione: `docs/guida/backend.md` (tabella, Storage, numeri delle migrazioni).
-
-### 7 · `feat(profilo): aggiunge lo scarico dei dati personali` (migrazione 0014, parte server)
-
-- **Area:** database. **Dipende da:** 6 (stessa area, in sequenza).
-- `esporta_miei_dati()` come da specifica, con test per ruolo, profilo vuoto, appuntamenti di altri non inclusi, misura dei tempi con 1.000 appuntamenti, scenario di robustezza con eliminazione dell'account in parallelo.
-- Documentazione: `docs/guida/backend.md`, `docs/guida/accesso.md` (dati del cliente).
+- Documentazione: `docs/guida/backend.md` (colonne, Storage, funzione, numeri delle migrazioni), `docs/guida/accesso.md` (dati del cliente).
 
 ### 8 · `feat(navigazione): aggiunge il menu del cliente e il ritorno dopo l'accesso`
 
-- **Area:** navigazione. **Dipende da:** 3.
-- Gruppo di rotte `(cliente)` con la Barra del menu (Home, Prenota, Carta, Profilo), nessuna animazione tra le schede; Prenota e Carta con lo stato "Arriva con la prossima versione".
-- Guardia di accesso per Prenota, Carta, Profilo; punto di ritorno in memoria (`src/lib/ritorno.ts`), solo rotte interne; dopo l'accesso si torna lì.
-- Sposta la rotta del profilo dentro `(cliente)` lasciando il segnaposto attuale finché la PR 11 non lo sostituisce.
-- Test: guardia, ritorno, rifiuto di rotte esterne, voce attiva del menu.
-- Documentazione: `docs/guida/architettura.md` (struttura delle rotte).
+- **Area:** navigazione, più i quattro punti di ritorno in `src/app/accesso/`. **Dipende da:** 4. **Decisione:** T1-05.
+- Gruppo `(cliente)` con la Barra del menu (Home, Prenota, Carta, Profilo), senza animazioni tra le schede; Prenota e Carta con "Arriva con la prossima versione". Toglie `src/app/index.tsx` e il suo test (stessa rotta `/` della nuova Home); sposta il profilo segnaposto in `(cliente)/profilo/` e aggiorna i test che lo importano.
+- Guardia per Prenota, Carta, Profilo (le voci restano visibili: chi non è entrato arriva al benvenuto). Ritorno con una chiave da un elenco chiuso (`prenota`, `carta`, `profilo`), mai un percorso: in memoria su telefono, `sessionStorage` sul sito (Google e Apple ricaricano la pagina). Un solo `vaiDopoAccesso()` sostituisce i quattro `router.replace('/profilo')` di `src/app/accesso/`.
+- Pagine pubbliche `/informativa` e `/termini` con testo provvisorio dichiarato come tale.
+- Livello dati: `@tanstack/react-query` con il client in `src/lib/dati/` (dati freschi per 5 minuti, nuova lettura al ritorno in primo piano con `AppState`), provider in `_layout.tsx`.
+- Test: guardia, ritorno (chiavi sconosciute, percorsi esterni, `//host`, valori vuoti, ricarica della pagina sul sito), voce attiva del menu, pagine legali raggiungibili senza accesso.
+- Anteprima prima/dopo del menu su schermo medio e largo (T1-05).
+- Documentazione: `docs/guida/architettura.md` (rotte, livello dati), `docs/guida/accesso.md` (ritorno).
 
-### 9 · `feat(accesso): sostituisce i segnaposto con le schermate di accesso`
+### 9 · `feat(accesso): aggiunge il benvenuto con i modi di accesso`
 
-- **Area:** accesso. **Dipende da:** 8.
-- Benvenuto, accesso con email, registrazione, codice, password dimenticata, come da specifica; provider letti da `/auth/v1/settings` (`src/lib/accesso/provider.ts`, con test: nessun provider, solo Google su iOS, tutti).
-- Pagine di informativa e termini con testo provvisorio (usate anche dal profilo).
-- Toglie le schermate segnaposto dell'accesso; i test di `src/__tests__/accesso/schermate.test.tsx` passano sulle schermate nuove.
-- Screenshot delle cinque schermate su telefono e sito, accanto ai riferimenti approvati.
+- **Area:** accesso. **Dipende da:** 5, 8.
+- Benvenuto con logo, tre pulsanti della stessa misura, "Dai prima un'occhiata", "Continuando accetti informativa e termini" con i collegamenti; ritorno di Google e Apple (sito e app) e messaggio d'errore generico come oggi.
+- Provider da `/auth/v1/settings` (`src/lib/accesso/provider.ts`) con tempo massimo, fuori dal percorso critico dell'avvio; senza risposta solo l'email. Test: nessun provider, solo Google su iOS (non mostrato), tutti, rete assente, risposta lenta.
+- Screenshot su telefono e sito accanto ai riferimenti approvati.
+
+### 10 · `feat(accesso): sostituisce i segnaposto di email, registrazione, codice e password`
+
+- **Area:** accesso. **Dipende da:** 9.
+- Accesso con email, registrazione (data di nascita facoltativa: oggi `validazione.ts` la pretende, va corretta con test), codice con "Invia di nuovo" dopo 60 secondi, password dimenticata, come da specifica. Testi d'errore riletti con la checklist anti "aspetto IA".
+- I test di `src/__tests__/accesso/schermate.test.tsx` passano sulle schermate nuove; nessuna schermata usa più `segnaposto.tsx`.
+- Screenshot delle quattro schermate.
 - Documentazione: `docs/guida/accesso.md` (schermate, provider, codice).
 
-### 10 · `feat(home): mostra la home con i dati del salone`
+### 11 · `feat(salone): legge i dati del salone per home e profilo`
 
-- **Area:** Home. **Dipende da:** 8, 6, 4 (logo nell'intestazione).
-- `src/lib/salone/`: lettura di contatti, orari del salone, barbieri attivi con foto, prossimo appuntamento del cliente; formattazione degli orari nel fuso del salone (test con date vicino al cambio dell'ora legale e a mezzanotte).
-- Home con le sezioni della specifica, skeleton per ognuna, errore per sezione con "Riprova", trascina per ricaricare, nuova lettura al ritorno dopo 5 minuti.
-- Collegamenti dei contatti rapidi (WhatsApp, telefono, mappe per piattaforma, Instagram) con prova del ripiego sul sito.
-- Test RNTL con client finto: visitatore, cliente con e senza appuntamento, contatti parziali, rete assente.
-- Screenshot di Home da visitatore e da cliente, con skeleton.
-- Documentazione: nuova pagina `docs/guida/home.md` e indice della guida.
+- **Area:** dati del salone. **Dipende da:** 7, 8.
+- `src/lib/salone/`: contatti, orari del salone, barbieri attivi con foto in misura ridotta (`/storage/v1/render/image/`), prossimo appuntamento del cliente (fino alla sua fine, con ripiego se barbiere o servizio non sono più visibili); orari nel fuso del salone; collegamenti dei contatti solo `https` e `tel:`.
+- Test con client finto: contatti parziali, rete assente, nomi mancanti; orari con `TZ` diverso dal fuso del salone, mezzanotte e cambio dell'ora.
+- Documentazione: nuova pagina `docs/guida/home.md` (dati) e indice della guida.
 
-### 11 · `feat(profilo): sostituisce il segnaposto con il profilo completo`
+### 12 · `feat(home): mostra la home con i dati del salone`
 
-- **Area:** profilo. **Dipende da:** 8, 7, 9 (pagine di informativa e termini).
-- Dati personali modificabili, card della data di nascita mancante, interruttore del consenso, contatti del salone, informativa e termini, "Scarica i miei dati" (`expo-sharing` su telefono, download sul sito), esci ed elimina account nel pannello dal basso.
-- Toglie `src/components/segnaposto.tsx` se non lo usa più nessuno.
-- Test: salvataggio con errori, consenso acceso e spento (data aggiornata), scarico riuscito e fallito, conferma dell'eliminazione.
+- **Area:** Home. **Dipende da:** 4, 6, 11. **Decisione:** T1-01.
+- Sezioni della specifica, skeleton per ognuna, errore per sezione con "Riprova", trascina per ricaricare, card indirizzo con "Indicazioni"; niente "aperto ora".
+- Test RNTL: visitatore, cliente con e senza appuntamento, contatti parziali, rete assente.
+- Screenshot di Home da visitatore e da cliente, con skeleton; prima/dopo della card indirizzo al posto della mappa (T1-01).
+- Documentazione: `docs/guida/home.md` (schermata).
+
+### 13 · `feat(profilo): sostituisce il segnaposto con il profilo`
+
+- **Area:** profilo. **Dipende da:** 5, 8, 11.
+- Intestazione, dati personali modificabili, card della data di nascita mancante, interruttore del consenso, il salone, collegamenti a informativa e termini, esci ed elimina account nel pannello dal basso. Toglie `src/components/segnaposto.tsx`.
+- Test: salvataggio con errori, consenso acceso e spento (data aggiornata), "Non ora" ricordato, conferma dell'eliminazione, uscita senza rete.
 - Screenshot del profilo.
-- Documentazione: `docs/guida/accesso.md` (profilo), `docs/spec/requisiti-prodotto.md` se cambia qualcosa.
+- Documentazione: `docs/guida/accesso.md` (profilo).
 
-### 12 · Revisione critica della tappa (regola 10)
+### 14 · `feat(profilo): scarica i dati personali in un file`
 
-- Thread separato su `claude-opus-5-5`, effort alto. Rivede codice, test, sicurezza (con particolare attenzione a 0013 e 0014, Storage, scarico dei dati, ritorno dopo l'accesso), accessibilità, prestazioni, documentazione. Skill: `pr-review-toolkit:review-pr`, `superpowers:requesting-code-review`, trailofbits (insecure-defaults, differential-review), `design:accessibility-review`, revisione anti "aspetto IA" dei testi.
+- **Area:** profilo. **Dipende da:** 7, 13.
+- "Scarica i miei dati": `npx expo install expo-sharing expo-file-system`; su telefono file nella cache, pannello di condivisione, file cancellato subito dopo; sul sito download e URL del Blob liberato; mai nei log.
+- Test: scarico riuscito, fallito, senza rete; file cancellato.
+- Documentazione: `docs/guida/accesso.md` (scarico dei dati).
+
+### 15 · `feat(apertura): anima il logo all'avvio con le forbici che tagliano`
+
+- **Area:** logo e apertura, `src/app/_layout.tsx`, `app.config.ts`. **Dipende da:** 6, 8, 12.
+- Regia dai token `movimento.apertura`; riflesso dentro il riempimento; caricamento legato all'avanzamento vero (`src/lib/avvio/`: font, sessione, primi dati della Home già in cache con TanStack Query, con un tempo massimo); uscita sul logo dell'intestazione della Home.
+- Splash tenuta fino al primo fotogramma, poi nascosta. Sul sito l'HTML statico mostra già il fondo `sfondo-profondo` (mai la Home per un attimo) e la scelta completa/breve si fa dopo il montaggio.
+- Ultima versione vista nel salvataggio locale (`expo-sqlite/kv-store`, `localStorage` sul sito). "Riduci movimento": logo fermo e dissolvenza. Collegamenti in ingresso rispettati dopo l'apertura.
+- Test: scelta completa o breve, avanzamento, tempo massimo, riduci movimento (logica pura, tempi finti di Jest). Video dell'apertura sul sito e misura dell'avvio (criterio delle prestazioni) allegati.
+- Documentazione: `DESIGN.md` ("Movimento": come è costruita), guida del design system.
+
+### 16 · Revisione critica della tappa (regola 10)
+
+- Thread separato su `claude-opus-5-5`, effort alto. Rivede codice, test, sicurezza (con particolare attenzione a 0013 e 0014, Storage, scarico dei dati, ritorno dopo l'accesso), accessibilità, prestazioni, documentazione. Skill: `pr-review-toolkit:review-pr`, `superpowers:requesting-code-review`, trailofbits (insecure-defaults, differential-review, supply-chain-risk-auditor sulle dipendenze nuove), `design:accessibility-review`, unslop-anything, no-ai-slop sui testi.
 - Report in `/mnt/project-files/handoff/tappa-1/REVISIONE-finale.md`; correzioni con PR normali.
 
-### 13 · `docs: chiude la tappa 1 con guida di prova e screenshot`
+### 17 · `chore(prova): prepara la build e il sito di prova e chiude la tappa 1`
 
-- Guida di prova passo-passo in `docs/guida/prova-tappa-1.md`: come installare (T1-02), account di prova, cosa toccare, cosa deve succedere, come segnalare un problema.
-- Screenshot delle schermate principali in `docs/guida/immagini/tappa-1/` e allegati a Matteo.
-- README aggiornato; decisioni della tappa chiuse o passate alla tappa 2; handoff in `/mnt/project-files/handoff/tappa-1/`.
+- **Area:** prova e rilascio. **Dipende da:** 16 e correzioni; da fuori, vedi sotto. Accorpa la vecchia PR 13 e la preparazione della build, che mancava.
+- `eas.json` (profili `development` e `preview`), `android.package` e `ios.bundleIdentifier` legati al dominio `.it` (non si cambiano dopo la pubblicazione), variabili `EXPO_PUBLIC_` della build di prova.
+- Sito di prova: il tunnel oggi lascia passare solo l'API; la parte di `infra/` che serve il sito statico si concorda con il thread della VPS (stesso tunnel o servizio statico a parte).
+- Guida di prova passo-passo in `docs/guida/prova-tappa-1.md`: come installare (T1-02), account di prova, cosa toccare, cosa deve succedere, come segnalare un problema. Verifica su iPhone con una build per il simulatore iOS di EAS finché non c'è TestFlight.
+- Screenshot delle schermate principali in `docs/guida/immagini/tappa-1/` e allegati a Matteo. README aggiornato; decisioni della tappa chiuse o passate alla tappa 2; handoff in `/mnt/project-files/handoff/tappa-1/`.
 
 ## Cosa serve da fuori
 
-| Serve                                                   | Per                                    | Chi                                                      |
-| ------------------------------------------------------- | -------------------------------------- | -------------------------------------------------------- |
-| Backend di prova online (installazione su mgvps, BE-01) | prova di Matteo (13)                   | sì di Matteo all'installazione                           |
-| Fornitore email scelto (VPS-02)                         | codice di registrazione nella prova    | Matteo, scheda già aperta                                |
-| Account Expo per le build EAS (T1-02)                   | build Android di prova                 | Matteo, se non esiste già                                |
-| Account Apple e Google (ST-07, BE-04)                   | accesso con Apple e Google, TestFlight | non blocca la tappa: i pulsanti compaiono quando ci sono |
+| Serve                                                   | Per                                          | Chi                                                           |
+| ------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------- |
+| Scelta dell'icona dell'app (T1-04)                      | PR 6                                         | Matteo, scheda aperta                                         |
+| Backend di prova online (installazione su mgvps, BE-01) | prova di Matteo (17)                         | sì di Matteo all'installazione                                |
+| Fornitore email (VPS-02)                                | codice di registrazione nella prova          | deciso: Sweego; servono dominio verificato e credenziali SMTP |
+| Nome del dominio `.it` (VPS-04)                         | identificativi dell'app e sito di prova (17) | Matteo                                                        |
+| Account Expo per le build EAS (T1-02)                   | prova di fluidità, build Android di prova    | Matteo, se non esiste già                                     |
+| Account Apple e Google (ST-07, BE-04)                   | accesso con Apple e Google, TestFlight       | non blocca la tappa: i pulsanti compaiono quando ci sono      |
 
-Fino a quando il backend di prova non è online, ogni PR si prova in locale (Supabase in Docker, sito con `npm run web`, Expo Go o build di sviluppo).
+Fino a quando il backend di prova non è online, ogni PR si prova in locale (Supabase in Docker, sito con `npm run web`, build di sviluppo).
 
 ## Rischi
 
-| Rischio                                                  | Cosa si fa                                                                        |
-| -------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Il logo animato in SVG scatta sui telefoni economici     | Prova di fluidità nella PR 4 prima di costruire l'apertura; ripiego su Skia (ADR) |
-| `phosphor-react-native` non compatibile con l'SDK 58     | Si verifica nella PR 1; alternativa: SVG di Phosphor in un set locale generato    |
-| Font diversi tra iOS, Android e sito spostano gli a capo | Screenshot sulle tre piattaforme in ogni PR con UI                                |
-| Animazioni diverse sul sito (Reanimated per il web)      | La PR 4 misura anche il sito; con "riduci movimento" il sito ha solo dissolvenze  |
-| Conflitti su `_layout.tsx` tra PR parallele              | Solo PR 5 e 8 lo toccano, in sequenza                                             |
+| Rischio                                                       | Cosa si fa                                                                                                    |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Il logo animato in SVG scatta sui telefoni economici          | Prova di fluidità subito, con soglia numerica e conferma su telefono vero; ripiego su Skia sui telefoni (ADR) |
+| Gradiente del riflesso non animabile allo stesso modo ovunque | Si prova nella prova di fluidità; ripiego `.web.tsx` sul sito                                                 |
+| `phosphor-react-native` non compatibile o troppo pesante      | Verifica nella PR 1, import per singola icona; alternativa: set locale di SVG Phosphor                        |
+| Testo grande che si taglia, accenti dei titoli tagliati       | Interlinea calcolata dalla scala del testo, test con scala 1,3 e 2 e con "È"                                  |
+| Font diversi tra iOS, Android e sito spostano gli a capo      | Screenshot sulle tre piattaforme in ogni PR con UI                                                            |
+| Splash di Android 12+ con l'icona al centro                   | Immagine trasparente nella PR 1, verificata in build                                                          |
+| Storage non provabile con il solo Postgres della CI           | Verifica come primo passo della PR 7; limiti del bucket provati via API                                       |
+| Formattazione degli orari diversa tra Node (test) e Hermes    | Test con `TZ` diversi e controllo sul simulatore                                                              |
+| Conflitti su file condivisi tra PR parallele                  | Sequenze nella mappa delle aree; lockfile rigenerato, mai corretto a mano                                     |
+| PR che superano le ~500 righe                                 | Confine di divisione indicato nelle schede                                                                    |
+
+## Da ricordare per la tappa 2
+
+- Funzione per gli appuntamenti del cliente con i nomi di barbiere e servizio anche se disattivati (oggi la RLS li nasconde: in Home c'è un ripiego).
+- Chiusure di tutto il salone visibili ai clienti (senza motivo), per gli orari liberi e per un eventuale "aperto ora".

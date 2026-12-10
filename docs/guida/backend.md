@@ -171,7 +171,8 @@ Il nome del file è `<timestamp>_<numero>_<nome>.sql`. Il numero a quattro cifre
 | --------- | -------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | 0001–0009 | Fondamenta del backend     | 0001 ruoli dello staff, 0002 profili, 0003 salone, 0004 appuntamenti, 0005 eliminazione dell'account          |
 | 0010–0012 | Revisione delle fondamenta | 0010 correzioni di prenotazioni e consenso, 0011 account dei barbieri nello schema `private`, 0012 robustezza |
-| 0013–     | libero                     |                                                                                                               |
+| 0013–0019 | Tappa 1                    | 0013 contatti e foto del salone, 0014 scarico dei dati (assegnate, non ancora scritte)                        |
+| 0020–     | libero                     |                                                                                                               |
 
 ### Come sono fatti i test
 

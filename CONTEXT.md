@@ -4,6 +4,10 @@ App con cui i clienti del salone prenotano un appuntamento con un barbiere, e co
 
 ## Persone
 
+**Visitatore**:
+Chi apre l'app senza account: vede Home, barbieri, contatti, lavori e vetrina; per prenotare o aprire la carta deve entrare.
+_Avoid_: ospite, utente anonimo
+
 **Cliente**:
 Persona registrata nell'app che prenota appuntamenti e accumula punti fedeltà.
 _Avoid_: utente, account
