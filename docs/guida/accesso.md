@@ -6,7 +6,7 @@ Come entra il cliente nell'app, come si configurano Google e Apple, come si elim
 
 | Azione                | Come funziona                                                                                                                                                                                                                                               |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Registrarsi con email | nome, cognome, email, password, data di nascita, accettazione di informativa e termini, consenso facoltativo alle promozioni. Arriva un'email con un codice a 6 cifre (vale 30 minuti); inserito il codice, è dentro.                                       |
+| Registrarsi con email | nome, cognome, email, password, data di nascita, accettazione di informativa e termini, consenso facoltativo alle promozioni. Arriva un'email con un codice a 6 cifre (vale 10 minuti); inserito il codice, è dentro.                                       |
 | Accedere con email    | email e password. Se non ha ancora confermato l'email, l'app manda un codice nuovo (quello della registrazione può essere scaduto) e apre la schermata del codice.                                                                                          |
 | Password dimenticata  | chiede un codice via email, poi lo inserisce insieme alla nuova password. Dopo l'invio l'email è bloccata ("Usa un'altra email" per cambiarla). Se il codice è giusto ma il salvataggio fallisce, si riprova solo il salvataggio: il codice vale una volta. |
 | Accedere con Google   | pagina di Google nel browser di sistema, poi ritorno nell'app.                                                                                                                                                                                              |
@@ -54,11 +54,14 @@ Solo la chiave **pubblicabile**: i permessi li fa il database. La chiave segreta
 
 In `supabase/config.jsonc`, sezione `auth`:
 
-- conferma dell'email obbligatoria, codice di 6 cifre valido 30 minuti, password di almeno 8 caratteri con lettere e numeri;
+- conferma dell'email obbligatoria, codice di 6 cifre valido 10 minuti e al massimo uno ogni 60 secondi, password di almeno 8 caratteri con lettere e numeri;
+- email in italiano (`supabase/templates/`): codice di conferma, codice per la nuova password, codice per cambiare email, codice per confermare che sei tu (chiesto dal cambio password), e due avvisi di sicurezza quando password o email cambiano;
 - indirizzi di ritorno ammessi: `galluccioparrucchieri://**` (app), `exp://**` (Expo Go), `http://localhost:8081/**` (sito in sviluppo). In produzione si aggiunge il dominio del sito;
 - Google e Apple spenti finché non ci sono le credenziali.
 
-In locale le email non partono davvero: si leggono nella casella di prova su <http://127.0.0.1:54324>. In produzione serve un servizio SMTP con il dominio del salone (ST-06).
+In locale le email non partono davvero: si leggono nella casella di prova su <http://127.0.0.1:54324>. In produzione serve un servizio SMTP con il dominio del salone (ST-06), e gli stessi valori vanno ripetuti nelle variabili del server: vedi [messa in produzione](produzione.md).
+
+Su Android l'app esclude i propri dati dal backup di Google (`android.allowBackup: false` in `app.json`): la sessione salvata sul telefono non finisce in un backup e non si ripristina su un altro dispositivo. L'app non ha altri dati locali da salvare.
 
 ### Accendere Google
 

@@ -201,4 +201,4 @@ Si regola con `STRESS_SESSIONI` e `STRESS_GIRI` (per esempio `STRESS_GIRI=2000 n
 
 ## Produzione
 
-Ancora da installare. Sarà lo stesso Supabase in Docker (compose ufficiale self-hosted), con le convenzioni della VPS che ospita già altri servizi: reverse proxy, rete Docker, segreti, backup, Tailscale. Le domande sono state passate alla chat che gestisce la VPS (BE-01). Solo l'API sarà raggiungibile da internet, in HTTPS; database e Studio solo da rete privata.
+Ancora da installare. Sarà lo stesso Supabase in Docker (compose ufficiale self-hosted), con le convenzioni della VPS che ospita già altri servizi: reverse proxy, rete Docker, segreti, backup, Tailscale. Le domande sono state passate alla chat che gestisce la VPS (BE-01). Solo l'API sarà raggiungibile da internet, in HTTPS; database e Studio solo da rete privata. Prima di aprire ai clienti si segue la [checklist di messa in produzione](produzione.md): le impostazioni di Auth di `supabase/config.jsonc` valgono solo in locale e vanno ripetute nelle variabili del server.
