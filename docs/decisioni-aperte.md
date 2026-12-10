@@ -185,3 +185,9 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 - **Origine:** fondamenta del backend, dai requisiti.
 - **Opzioni:** valori modificabili dal gestionale nella tabella `impostazioni_salone`.
 - **Stato:** In corso. Usati per ora i valori proposti: limite per disdire 3 ore (F1-04, risponde Luigi), orari ogni 15 minuti, prenotazioni fino a 60 giorni avanti, un solo appuntamento futuro per servizio per cliente. Si cambiano senza aggiornare l'app. Premio della carta (F1-05) e mancate presentazioni (F1-06) entrano con la tappa della fedeltà; oggi lo stato `mancato` esiste già.
+
+### BE-04 · Credenziali di Google e Apple, revoca del token Apple
+
+- **Origine:** fondamenta del backend, login.
+- **Opzioni:** il codice per Google e Apple è pronto ma spento; servono gli account sviluppatore (intestazione: ST-07), le credenziali e il bundle identifier dell'app. Con Apple, all'eliminazione dell'account va revocato il token presso Apple con una funzione server.
+- **Stato:** Aperto. Passi in [`guida/accesso.md`](guida/accesso.md). Si chiude quando gli account esistono; la revoca del token Apple entra nella stessa PR che accende Apple.

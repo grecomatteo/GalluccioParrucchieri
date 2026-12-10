@@ -21,6 +21,8 @@ npm run web     # apre l'app nel browser
 
 `npm ci` attiva da solo gli hook git (Husky): da quel momento ogni commit viene controllato.
 
+Per collegare l'app al backend locale copia `.env.example` in `.env.local` e compila i valori (vedi [accesso](accesso.md)). Senza, l'app parte lo stesso ma non può fare login.
+
 ## Comandi di tutti i giorni
 
 | Comando            | Quando                                                                                     |

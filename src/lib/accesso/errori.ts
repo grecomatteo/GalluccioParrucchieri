@@ -1,0 +1,49 @@
+// Traduce gli errori di Supabase (Auth, database) in frasi per il cliente.
+// Mai dettagli tecnici a schermo: quelli restano nei log.
+
+type ErroreLike = { code?: unknown; hint?: unknown; message?: unknown } | null | undefined;
+
+const GENERICO = 'Qualcosa non ha funzionato. Riprova tra poco.';
+
+const AUTH: Record<string, string> = {
+  invalid_credentials: 'Email o password non corrette.',
+  email_not_confirmed: 'Conferma prima la tua email con il codice che ti abbiamo inviato.',
+  user_already_exists: 'Questa email è già registrata: accedi o recupera la password.',
+  email_exists: 'Questa email è già registrata: accedi o recupera la password.',
+  weak_password: 'La password è troppo debole: almeno 8 caratteri, con lettere e numeri.',
+  otp_expired: 'Il codice è scaduto o non è corretto. Chiedine uno nuovo.',
+  over_email_send_rate_limit: 'Aspetta qualche minuto prima di chiedere un altro codice.',
+  over_request_rate_limit: 'Troppi tentativi. Aspetta qualche minuto e riprova.',
+  same_password: 'La nuova password deve essere diversa da quella di prima.',
+  signup_disabled: 'Le registrazioni sono chiuse in questo momento.',
+  user_banned: 'Questo account è sospeso. Contatta il salone.',
+};
+
+// Codici nell'hint degli errori P0001 (vedi docs/guida/backend.md).
+const PRENOTAZIONE: Record<string, string> = {
+  servizio_non_disponibile: 'Questo servizio non è disponibile con il barbiere scelto.',
+  nel_passato: "L'orario scelto è già passato.",
+  troppo_avanti: 'Non si può ancora prenotare così avanti.',
+  orario_non_valido: "L'orario scelto non è valido.",
+  fuori_orario: 'Il barbiere non lavora in questo orario.',
+  chiuso: 'Il salone è chiuso in questo orario.',
+  gia_prenotato: 'Hai già un appuntamento per questo servizio.',
+  non_trovato: 'Appuntamento non trovato.',
+  non_annullabile: 'Questo appuntamento non si può più disdire.',
+  oltre_limite: 'Manca troppo poco: chiama o scrivi al salone.',
+  account_staff: "Gli account dello staff si eliminano dal salone, non dall'app.",
+};
+
+export function messaggioErrore(errore: unknown): string {
+  const e = errore as ErroreLike;
+  const codice = typeof e?.code === 'string' ? e.code : undefined;
+  const hint = typeof e?.hint === 'string' ? e.hint : undefined;
+
+  if (codice === '23P01') return 'Questo orario è appena stato preso. Scegline un altro.';
+  if (codice === 'P0001' && hint && PRENOTAZIONE[hint]) return PRENOTAZIONE[hint];
+  if (codice && AUTH[codice]) return AUTH[codice];
+  if (errore instanceof Error && /network|fetch/i.test(errore.message)) {
+    return 'Connessione assente o lenta. Controlla la rete e riprova.';
+  }
+  return GENERICO;
+}

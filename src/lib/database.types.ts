@@ -1,0 +1,455 @@
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+
+export type Database = {
+  public: {
+    Tables: {
+      appuntamenti: {
+        Row: {
+          aggiornato_il: string;
+          annullato_il: string | null;
+          barbiere_id: string;
+          cliente_id: string | null;
+          creato_da: string | null;
+          creato_il: string;
+          id: string;
+          nome_cliente: string | null;
+          note: string;
+          periodo: unknown;
+          prezzo_centesimi: number;
+          servizio_id: string;
+          stato: Database['public']['Enums']['stato_appuntamento'];
+          telefono_cliente: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          aggiornato_il?: string;
+          annullato_il?: string | null;
+          barbiere_id: string;
+          cliente_id?: string | null;
+          creato_da?: string | null;
+          creato_il?: string;
+          id?: string;
+          nome_cliente?: string | null;
+          note?: string;
+          periodo: unknown;
+          prezzo_centesimi: number;
+          servizio_id: string;
+          stato?: Database['public']['Enums']['stato_appuntamento'];
+          telefono_cliente?: string | null;
+        };
+        Update: {
+          aggiornato_il?: string;
+          annullato_il?: string | null;
+          barbiere_id?: string;
+          cliente_id?: string | null;
+          creato_da?: string | null;
+          creato_il?: string;
+          id?: string;
+          nome_cliente?: string | null;
+          note?: string;
+          periodo?: unknown;
+          prezzo_centesimi?: number;
+          servizio_id?: string;
+          stato?: Database['public']['Enums']['stato_appuntamento'];
+          telefono_cliente?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'appuntamenti_barbiere_id_fkey';
+            columns: ['barbiere_id'];
+            isOneToOne: false;
+            referencedRelation: 'barbieri';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'appuntamenti_cliente_id_fkey';
+            columns: ['cliente_id'];
+            isOneToOne: false;
+            referencedRelation: 'profili';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'appuntamenti_servizio_id_fkey';
+            columns: ['servizio_id'];
+            isOneToOne: false;
+            referencedRelation: 'servizi';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      barbieri: {
+        Row: {
+          attivo: boolean;
+          creato_il: string;
+          foto_percorso: string | null;
+          id: string;
+          nome: string;
+          ordine: number;
+          specialita: string;
+          utente_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          attivo?: boolean;
+          creato_il?: string;
+          foto_percorso?: string | null;
+          id?: string;
+          nome: string;
+          ordine?: number;
+          specialita?: string;
+          utente_id?: string | null;
+        };
+        Update: {
+          attivo?: boolean;
+          creato_il?: string;
+          foto_percorso?: string | null;
+          id?: string;
+          nome?: string;
+          ordine?: number;
+          specialita?: string;
+          utente_id?: string | null;
+        };
+        Relationships: [];
+      };
+      barbieri_servizi: {
+        Row: {
+          barbiere_id: string;
+          servizio_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          barbiere_id: string;
+          servizio_id: string;
+        };
+        Update: {
+          barbiere_id?: string;
+          servizio_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'barbieri_servizi_barbiere_id_fkey';
+            columns: ['barbiere_id'];
+            isOneToOne: false;
+            referencedRelation: 'barbieri';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'barbieri_servizi_servizio_id_fkey';
+            columns: ['servizio_id'];
+            isOneToOne: false;
+            referencedRelation: 'servizi';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      chiusure: {
+        Row: {
+          barbiere_id: string | null;
+          creato_il: string;
+          id: string;
+          motivo: string;
+          periodo: unknown;
+        };
+        ComputedFields: never;
+        Insert: {
+          barbiere_id?: string | null;
+          creato_il?: string;
+          id?: string;
+          motivo?: string;
+          periodo: unknown;
+        };
+        Update: {
+          barbiere_id?: string | null;
+          creato_il?: string;
+          id?: string;
+          motivo?: string;
+          periodo?: unknown;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'chiusure_barbiere_id_fkey';
+            columns: ['barbiere_id'];
+            isOneToOne: false;
+            referencedRelation: 'barbieri';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      impostazioni_salone: {
+        Row: {
+          aggiornato_il: string;
+          fuso_orario: string;
+          giorni_prenotabili: number;
+          id: boolean;
+          ore_limite_modifica: number | null;
+          passo_minuti: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          aggiornato_il?: string;
+          fuso_orario?: string;
+          giorni_prenotabili?: number;
+          id?: boolean;
+          ore_limite_modifica?: number | null;
+          passo_minuti?: number;
+        };
+        Update: {
+          aggiornato_il?: string;
+          fuso_orario?: string;
+          giorni_prenotabili?: number;
+          id?: boolean;
+          ore_limite_modifica?: number | null;
+          passo_minuti?: number;
+        };
+        Relationships: [];
+      };
+      orari_settimanali: {
+        Row: {
+          barbiere_id: string | null;
+          fine: string;
+          giorno_settimana: number;
+          id: string;
+          inizio: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          barbiere_id?: string | null;
+          fine: string;
+          giorno_settimana: number;
+          id?: string;
+          inizio: string;
+        };
+        Update: {
+          barbiere_id?: string | null;
+          fine?: string;
+          giorno_settimana?: number;
+          id?: string;
+          inizio?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'orari_settimanali_barbiere_id_fkey';
+            columns: ['barbiere_id'];
+            isOneToOne: false;
+            referencedRelation: 'barbieri';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      profili: {
+        Row: {
+          aggiornato_il: string;
+          cognome: string;
+          consenso_promozioni: boolean;
+          consenso_promozioni_il: string | null;
+          creato_il: string;
+          data_nascita: string | null;
+          id: string;
+          nome: string;
+          telefono: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          aggiornato_il?: string;
+          cognome?: string;
+          consenso_promozioni?: boolean;
+          consenso_promozioni_il?: string | null;
+          creato_il?: string;
+          data_nascita?: string | null;
+          id: string;
+          nome?: string;
+          telefono?: string | null;
+        };
+        Update: {
+          aggiornato_il?: string;
+          cognome?: string;
+          consenso_promozioni?: boolean;
+          consenso_promozioni_il?: string | null;
+          creato_il?: string;
+          data_nascita?: string | null;
+          id?: string;
+          nome?: string;
+          telefono?: string | null;
+        };
+        Relationships: [];
+      };
+      ruoli_utente: {
+        Row: {
+          assegnato_il: string;
+          ruolo: Database['public']['Enums']['ruolo_staff'];
+          utente_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          assegnato_il?: string;
+          ruolo: Database['public']['Enums']['ruolo_staff'];
+          utente_id: string;
+        };
+        Update: {
+          assegnato_il?: string;
+          ruolo?: Database['public']['Enums']['ruolo_staff'];
+          utente_id?: string;
+        };
+        Relationships: [];
+      };
+      servizi: {
+        Row: {
+          attivo: boolean;
+          creato_il: string;
+          descrizione: string;
+          durata_minuti: number;
+          id: string;
+          nome: string;
+          ordine: number;
+          prezzo_centesimi: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          attivo?: boolean;
+          creato_il?: string;
+          descrizione?: string;
+          durata_minuti: number;
+          id?: string;
+          nome: string;
+          ordine?: number;
+          prezzo_centesimi: number;
+        };
+        Update: {
+          attivo?: boolean;
+          creato_il?: string;
+          descrizione?: string;
+          durata_minuti?: number;
+          id?: string;
+          nome?: string;
+          ordine?: number;
+          prezzo_centesimi?: number;
+        };
+        Relationships: [];
+      };
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      annulla_appuntamento: { Args: { appuntamento_id: string }; Returns: undefined };
+      elimina_account: { Args: Record<PropertyKey, never>; Returns: undefined };
+    };
+    Enums: {
+      ruolo_staff: 'proprietario' | 'barbiere';
+      stato_appuntamento: 'prenotato' | 'annullato' | 'svolto' | 'mancato';
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
+};
+
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>;
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, 'public'>];
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema['Tables'] & DefaultSchema['Views'])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])[TableName] extends {
+      Row: infer R;
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema['Tables'] & DefaultSchema['Views'])
+    ? (DefaultSchema['Tables'] & DefaultSchema['Views'])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R;
+      }
+      ? R
+      : never
+    : never;
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema['Tables'] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
+      Insert: infer I;
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema['Tables']
+    ? DefaultSchema['Tables'][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I;
+      }
+      ? I
+      : never
+    : never;
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema['Tables'] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
+      Update: infer U;
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema['Tables']
+    ? DefaultSchema['Tables'][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U;
+      }
+      ? U
+      : never
+    : never;
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    keyof DefaultSchema['Enums'] | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums']
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums'][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema['Enums']
+    ? DefaultSchema['Enums'][DefaultSchemaEnumNameOrOptions]
+    : never;
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    keyof DefaultSchema['CompositeTypes'] | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes']
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes'][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema['CompositeTypes']
+    ? DefaultSchema['CompositeTypes'][PublicCompositeTypeNameOrOptions]
+    : never;
+
+export const Constants = {
+  public: {
+    Enums: {
+      ruolo_staff: ['proprietario', 'barbiere'],
+      stato_appuntamento: ['prenotato', 'annullato', 'svolto', 'mancato'],
+    },
+  },
+} as const;

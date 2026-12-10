@@ -1,0 +1,79 @@
+# Accesso e account
+
+Come entra il cliente nell'app, come si configurano Google e Apple, come si elimina l'account. Le tabelle e i permessi sono in [backend](backend.md).
+
+## Cosa può fare il cliente
+
+| Azione                | Come funziona                                                                                                                                                                                                         |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Registrarsi con email | nome, cognome, email, password, data di nascita, accettazione di informativa e termini, consenso facoltativo alle promozioni. Arriva un'email con un codice a 6 cifre (vale 30 minuti); inserito il codice, è dentro. |
+| Accedere con email    | email e password. Se non ha ancora confermato l'email, l'app lo dice e può rimandare il codice.                                                                                                                       |
+| Password dimenticata  | chiede un codice via email, poi lo inserisce insieme alla nuova password.                                                                                                                                             |
+| Accedere con Google   | pagina di Google nel browser di sistema, poi ritorno nell'app.                                                                                                                                                        |
+| Accedere con Apple    | su iPhone la finestra nativa di Apple; su Android e sul sito la pagina di Apple come per Google. Obbligatorio su iOS perché c'è Google.                                                                               |
+| Uscire                | chiude la sessione sul dispositivo.                                                                                                                                                                                   |
+| Eliminare l'account   | dal profilo, con conferma. Cancella account e profilo, annulla gli appuntamenti futuri; quelli passati restano al salone senza nome. Lo staff non si elimina dall'app.                                                |
+
+Con Google e Apple il profilo prende nome e cognome dal provider; la data di nascita non arriva, quindi l'app la chiede dopo (schermata da fare con la grafica).
+
+Password: almeno 8 caratteri, con lettere e numeri. La regola è nel server (`supabase/config.jsonc`) e ripetuta in app solo per dare l'errore subito.
+
+## Dove sta il codice
+
+| File                             | Cosa fa                                                                                         |
+| -------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `src/lib/supabase.ts`            | crea il client Supabase al primo uso; senza variabili d'ambiente l'app parte lo stesso          |
+| `src/lib/archivio-sessione*.ts`  | dove si salva la sessione: SQLite locale (expo-sqlite) su iOS e Android, localStorage sul web   |
+| `src/lib/database.types.ts`      | tipi TypeScript generati dal database (`npm run db:tipi`); la CI controlla che siano aggiornati |
+| `src/lib/accesso/validazione.ts` | controlli dei moduli (email, password, data GG/MM/AAAA, consenso)                               |
+| `src/lib/accesso/errori.ts`      | traduce gli errori del server in frasi per il cliente, senza dettagli tecnici                   |
+| `src/lib/accesso/azioni.ts`      | le azioni della tabella sopra; ognuna restituisce `{ ok: true }` o `{ ok: false, messaggio }`   |
+| `supabase/templates/`            | testo delle email (codice di conferma, codice per la nuova password)                            |
+| `supabase/migrations/*_0005_*`   | funzione `elimina_account()`                                                                    |
+
+Il flusso con Google e Apple (fuori da iOS) usa PKCE: il provider rimanda all'app con un codice monouso (`galluccioparrucchieri://accesso?code=…`), che l'app scambia con la sessione. Con Apple su iOS l'app manda ad Apple l'impronta SHA-256 di un valore casuale (nonce) e a Supabase il valore in chiaro, così un token rubato non si può riusare.
+
+## Configurazione
+
+### App
+
+Copia `.env.example` in `.env.local` (non va in git):
+
+```bash
+EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321           # in locale; su un telefono usa l'IP del computer
+EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=...                   # da npm run db:stato
+```
+
+Solo la chiave **pubblicabile**: i permessi li fa il database. La chiave segreta non entra mai nell'app.
+
+### Server (Auth di Supabase)
+
+In `supabase/config.jsonc`, sezione `auth`:
+
+- conferma dell'email obbligatoria, codice di 6 cifre valido 30 minuti, password di almeno 8 caratteri con lettere e numeri;
+- indirizzi di ritorno ammessi: `galluccioparrucchieri://**` (app), `exp://**` (Expo Go), `http://localhost:8081/**` (sito in sviluppo). In produzione si aggiunge il dominio del sito;
+- Google e Apple spenti finché non ci sono le credenziali.
+
+In locale le email non partono davvero: si leggono nella casella di prova su <http://127.0.0.1:54324>. In produzione serve un servizio SMTP con il dominio del salone (ST-06).
+
+### Accendere Google
+
+1. Su Google Cloud Console (account del salone o di Matteo, ST-07) crea un progetto, la schermata di consenso OAuth e un **ID client OAuth di tipo "Applicazione web"**, con URI di reindirizzamento `<indirizzo API>/auth/v1/callback` (in locale `http://127.0.0.1:54321/auth/v1/callback`).
+2. Metti ID e segreto in `supabase/.env` (non va in git) come `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` e `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET`, e imposta `"enabled": true` sotto `auth.external.google`.
+3. `npm run db:ferma && npm run db:avvia`.
+
+### Accendere Apple
+
+1. Serve l'Apple Developer Program (ST-07). Crea l'App ID con "Sign in with Apple", un **Services ID** per il web e Android, e una chiave `.p8`.
+2. `SUPABASE_AUTH_EXTERNAL_APPLE_CLIENT_ID`: gli id separati da virgola, **prima il Services ID**, poi il bundle iOS e, per provare in Expo Go, `host.exp.Exponent`. `SUPABASE_AUTH_EXTERNAL_APPLE_SECRET`: il segreto generato dalla chiave `.p8`, che **scade ogni 6 mesi** e va rigenerato (promemoria da mettere in calendario).
+3. In `app.json` serve `ios.usesAppleSignIn: true` (si aggiunge con il bundle identifier, prima della prima build iOS). Il pulsante nativo funziona solo su un iPhone vero, non nel simulatore.
+
+## Come si prova
+
+- Test automatici: `npm test` (logica in app, con client finto) e `npm run db:test` (funzione `elimina_account` e permessi).
+- A mano, con `npm run db:avvia`, `.env.local` compilato e `npm run web`: registrazione → codice dalla casella di prova → accesso → profilo → elimina account. Le schermate sono segnaposto finché non arriva la grafica.
+
+## Limiti noti
+
+- Quando un cliente entrato con Apple elimina l'account, Apple chiede di revocare anche il suo token presso Apple. Serve una funzione server con la chiave `.p8`: si fa insieme alla configurazione di Apple (BE-04).
+- Un token di accesso già emesso resta valido fino alla sua scadenza (1 ora) anche dopo l'eliminazione dell'account, ma non trova più dati: profilo e appuntamenti non sono più collegati.

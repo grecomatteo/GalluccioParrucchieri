@@ -1,0 +1,47 @@
+-- Eliminazione dell'account da parte del cliente.
+begin;
+\ir ../aiuti.psql
+select tests.svuota_salone();
+
+select plan(9);
+
+select tests.crea_utente('anna@example.com', '{"nome": "Anna"}') as anna \gset
+select tests.crea_utente('bruno@example.com', '{"nome": "Bruno"}') as bruno \gset
+select tests.crea_utente('luigi@example.com') as luigi \gset
+select tests.assegna_ruolo(:'luigi', 'proprietario');
+
+insert into public.barbieri (nome) values ('Marco') returning id as marco \gset
+insert into public.servizi (nome, durata_minuti, prezzo_centesimi) values ('Taglio', 30, 1800) returning id as taglio \gset
+
+-- Inseriti dal salone (amministratore): uno passato, uno futuro di Anna, uno di Bruno.
+insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo, stato, note)
+values (:'anna', :'marco', :'taglio', tstzrange(now() - interval '7 days', now() - interval '7 days' + interval '30 minutes'), 'svolto', 'Preferisce la sfumatura alta'),
+       (:'anna', :'marco', :'taglio', tstzrange(now() + interval '2 days', now() + interval '2 days' + interval '30 minutes'), 'prenotato', ''),
+       (:'bruno', :'marco', :'taglio', tstzrange(now() + interval '3 days', now() + interval '3 days' + interval '30 minutes'), 'prenotato', '');
+
+select tests.come_anonimo();
+select throws_ok('select public.elimina_account()', '42501', null, 'il visitatore non elimina niente');
+select tests.come_amministratore();
+
+select tests.come(:'luigi');
+select throws_ok('select public.elimina_account()', 'P0001', 'Gli account dello staff si eliminano dal salone, non dall''app',
+  'il proprietario non si elimina dall''app');
+select tests.come_amministratore();
+
+select tests.come(:'anna');
+select lives_ok('select public.elimina_account()', 'il cliente elimina il proprio account');
+select tests.come_amministratore();
+
+select is((select count(*)::int from auth.users where id = :'anna'), 0, 'l''account non esiste più');
+select is((select count(*)::int from public.profili where id = :'anna'), 0, 'il profilo non esiste più');
+select results_eq(
+  'select stato::text, cliente_id, note from public.appuntamenti where cliente_id is null order by lower(periodo)',
+  $$values ('svolto', null::uuid, ''), ('annullato', null::uuid, '')$$,
+  'gli appuntamenti restano anonimi: il futuro annullato, il passato senza note personali');
+select is((select count(*)::int from public.appuntamenti where cliente_id = :'bruno' and stato = 'prenotato'), 1,
+  'gli appuntamenti degli altri clienti non cambiano');
+select is((select count(*)::int from auth.users where id = :'bruno'), 1, 'gli altri account non cambiano');
+select is((select count(*)::int from public.ruoli_utente), 1, 'i ruoli dello staff non cambiano');
+
+select * from finish();
+rollback;

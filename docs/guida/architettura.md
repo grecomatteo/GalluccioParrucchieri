@@ -28,6 +28,7 @@ Postgres + Auth + Storage + funzioni server  (rete privata, mai esposti)
 | Cartella / file   | Contenuto                                                                                                  |
 | ----------------- | ---------------------------------------------------------------------------------------------------------- |
 | `src/app/`        | schermate e layout (ogni file è una rotta; niente altro qui)                                               |
+| `src/lib/`        | codice non visivo: client Supabase, tipi del database, logica di accesso ([accesso](accesso.md))           |
 | `src/__tests__/`  | test dell'app                                                                                              |
 | `assets/`         | immagini incluse nell'app (icone, splash)                                                                  |
 | `design/`         | prototipi e branding                                                                                       |

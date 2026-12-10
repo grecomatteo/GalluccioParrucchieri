@@ -1,0 +1,175 @@
+// Le azioni di accesso dell'app: registrazione con codice via email, accesso, recupero password,
+// Google, Apple, uscita ed eliminazione dell'account. Ogni funzione restituisce un esito con un
+// messaggio già pronto per il cliente; il client si può passare per i test.
+import * as AppleAuthentication from 'expo-apple-authentication';
+import * as Crypto from 'expo-crypto';
+import * as Linking from 'expo-linking';
+import * as WebBrowser from 'expo-web-browser';
+import { Platform } from 'react-native';
+
+import { supabase, type ClientSupabase } from '../supabase';
+import { messaggioErrore } from './errori';
+import type { DatiRegistrazione } from './validazione';
+
+export type Esito = { ok: true } | { ok: false; annullato?: boolean; messaggio: string };
+
+const OK: Esito = { ok: true };
+const ANNULLATO: Esito = { ok: false, annullato: true, messaggio: '' };
+
+function fallito(errore: unknown): Esito {
+  return { ok: false, messaggio: messaggioErrore(errore) };
+}
+
+async function prova(azione: () => PromiseLike<{ error: unknown }>): Promise<Esito> {
+  try {
+    const { error } = await azione();
+    return error ? fallito(error) : OK;
+  } catch (errore) {
+    return fallito(errore);
+  }
+}
+
+/** Crea l'account; il server invia un'email con il codice a 6 cifre da passare a confermaEmail. */
+export function registrati(
+  dati: DatiRegistrazione,
+  sb: ClientSupabase = supabase(),
+): Promise<Esito> {
+  return prova(() =>
+    sb.auth.signUp({
+      email: dati.email,
+      password: dati.password,
+      // Il trigger del database copia questi valori nel profilo (vedi docs/guida/backend.md).
+      options: {
+        data: {
+          nome: dati.nome,
+          cognome: dati.cognome,
+          data_nascita: dati.dataNascita,
+          consenso_promozioni: dati.consensoPromozioni,
+        },
+      },
+    }),
+  );
+}
+
+/** Conferma l'email con il codice ricevuto: se va bene, il cliente è già dentro. */
+export function confermaEmail(
+  email: string,
+  codice: string,
+  sb: ClientSupabase = supabase(),
+): Promise<Esito> {
+  return prova(() => sb.auth.verifyOtp({ email, token: codice.trim(), type: 'email' }));
+}
+
+export function reinviaCodice(email: string, sb: ClientSupabase = supabase()): Promise<Esito> {
+  return prova(() => sb.auth.resend({ type: 'signup', email }));
+}
+
+export function accedi(
+  email: string,
+  password: string,
+  sb: ClientSupabase = supabase(),
+): Promise<Esito> {
+  return prova(() => sb.auth.signInWithPassword({ email: email.trim().toLowerCase(), password }));
+}
+
+/** Invia un codice per scegliere una nuova password (da passare a impostaNuovaPassword). */
+export function recuperaPassword(email: string, sb: ClientSupabase = supabase()): Promise<Esito> {
+  return prova(() => sb.auth.resetPasswordForEmail(email.trim().toLowerCase()));
+}
+
+export async function impostaNuovaPassword(
+  email: string,
+  codice: string,
+  password: string,
+  sb: ClientSupabase = supabase(),
+): Promise<Esito> {
+  const verifica = await prova(() =>
+    sb.auth.verifyOtp({
+      email: email.trim().toLowerCase(),
+      token: codice.trim(),
+      type: 'recovery',
+    }),
+  );
+  if (!verifica.ok) return verifica;
+  return prova(() => sb.auth.updateUser({ password }));
+}
+
+/**
+ * Accesso con Google, o con Apple fuori da iOS: pagina del provider nel browser di sistema,
+ * poi ritorno nell'app con un codice che si scambia per la sessione (PKCE).
+ * Sul web la pagina stessa va al provider e torna indietro.
+ */
+export async function accediConProvider(
+  provider: 'google' | 'apple',
+  sb: ClientSupabase = supabase(),
+): Promise<Esito> {
+  try {
+    const redirectTo = Linking.createURL('accesso');
+    const { data, error } = await sb.auth.signInWithOAuth({
+      provider,
+      options: { redirectTo, skipBrowserRedirect: Platform.OS !== 'web' },
+    });
+    if (error) return fallito(error);
+    if (Platform.OS === 'web') return OK;
+
+    const risultato = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
+    if (risultato.type !== 'success') return ANNULLATO;
+
+    const codice = new URL(risultato.url).searchParams.get('code');
+    if (!codice) return fallito(null);
+    return prova(() => sb.auth.exchangeCodeForSession(codice));
+  } catch (errore) {
+    return fallito(errore);
+  }
+}
+
+/** Accesso con Apple nativo su iOS (obbligatorio per l'App Store se c'è Google). */
+export async function accediConAppleIos(sb: ClientSupabase = supabase()): Promise<Esito> {
+  try {
+    // Apple riceve l'impronta del nonce, Supabase il nonce in chiaro e controlla che corrispondano.
+    const nonce = Crypto.randomUUID();
+    const impronta = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, nonce);
+    const credenziale = await AppleAuthentication.signInAsync({
+      requestedScopes: [
+        AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
+        AppleAuthentication.AppleAuthenticationScope.EMAIL,
+      ],
+      nonce: impronta,
+    });
+    if (!credenziale.identityToken) return fallito(null);
+
+    const { data, error } = await sb.auth.signInWithIdToken({
+      provider: 'apple',
+      token: credenziale.identityToken,
+      nonce,
+    });
+    if (error) return fallito(error);
+
+    // Apple dà il nome solo al primo accesso: lo salviamo nel profilo se c'è.
+    const nome = credenziale.fullName?.givenName?.trim();
+    const cognome = credenziale.fullName?.familyName?.trim();
+    if (data.user && (nome || cognome)) {
+      await sb
+        .from('profili')
+        .update({ ...(nome ? { nome } : {}), ...(cognome ? { cognome } : {}) })
+        .eq('id', data.user.id);
+    }
+    return OK;
+  } catch (errore) {
+    if ((errore as { code?: string })?.code === 'ERR_REQUEST_CANCELED') return ANNULLATO;
+    return fallito(errore);
+  }
+}
+
+export function esci(sb: ClientSupabase = supabase()): Promise<Esito> {
+  return prova(() => sb.auth.signOut());
+}
+
+/** Elimina l'account e i dati del cliente sul server, poi chiude la sessione sul dispositivo. */
+export async function eliminaAccount(sb: ClientSupabase = supabase()): Promise<Esito> {
+  const eliminato = await prova(() => sb.rpc('elimina_account'));
+  if (!eliminato.ok) return eliminato;
+  // L'account non esiste più: basta togliere la sessione da questo dispositivo.
+  await sb.auth.signOut({ scope: 'local' }).catch(() => undefined);
+  return OK;
+}
