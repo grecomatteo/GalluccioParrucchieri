@@ -270,7 +270,7 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** controllo GDPR della produzione (regola di Matteo del 10/12/2026). Se si ripristina un backup, tornano anche gli account che i clienti hanno eliminato dopo quel backup: il loro diritto alla cancellazione (art. 17) verrebbe annullato senza che nessuno se ne accorga.
 - **Opzioni:** elenco minimo degli id eliminati (solo id e data, nello schema `private`, conservato quanto i backup), che `ripristina.sh` usa per cancellarli di nuovo · procedura a mano: dopo un ripristino si chiede a chi ha eliminato l'account di recente · nessuna misura.
-- **Stato:** Deciso (10/12/2026), da fare: la prima. La seconda dipende dalla memoria di qualcuno, la terza non rispetta il GDPR. Serve una migrazione (numero dal coordinatore) e il passo in `ripristina.sh`, prima di aprire ai clienti. Non blocca la tappa 1.
+- **Stato:** Deciso (10/12/2026) e fatto: la prima. La seconda dipende dalla memoria di qualcuno, la terza non rispetta il GDPR. Migrazione 0016 (`private.account_eliminati`, riempita da un trigger su `auth.users`), `account_eliminati.csv` in ogni backup, nuova eliminazione in `ripristina.sh` nella stessa transazione del caricamento ([backend](guida/backend.md#account-eliminati-privateaccount_eliminati-migrazione-0016), [produzione](guida/produzione.md#backup-e-ripristino)). L'elenco si tiene 90 giorni, almeno quanto la copia di backup più vecchia. Limite: se la macchina va persa, le eliminazioni dopo l'ultimo backup si perdono con gli altri dati di quel periodo e si rifanno a mano. L'elenco va citato nell'informativa (ST-09): id e data dell'eliminazione, per 90 giorni, per rispettare la cancellazione anche dopo un ripristino.
 
 ### T1-01 · Mappa in fondo alla Home
 
@@ -288,13 +288,13 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** piano della tappa 1. Riprende ST-01 (che resta aperta finché questa non si chiude) e anticipa ST-02.
 - **Opzioni:** logo vettoriale con `react-native-svg` animato da Reanimated · Skia · Rive o Lottie.
-- **Stato:** In corso. Proposta: `react-native-svg` e Reanimated (già installato), con il riflesso come gradiente dentro il riempimento del logo. La prova di fluidità parte subito, su un branch di prova, prima di tutto ciò che anima (PR 6 del piano corretto): build di rilascio, almeno 55 fotogrammi al secondo di media e nessuno oltre 32 ms; filtro sull'emulatore Android di EAS e sul sito con CPU rallentata 4 volte, conferma su un telefono vero con la build di prova (misuratore visibile solo lì: Matteo manda lo screenshot dei numeri). Esito in un ADR; sotto soglia Skia sui telefoni, mentre sul sito resta SVG (Skia lì pesa alcuni MB), con ripiego `.web.tsx` su Web Animations se il gradiente animato non regge. La carta fedeltà (tappa 4) userà Reanimated e Gesture Handler con trasformazioni 3D, decisione da confermare nella sua specifica.
+- **Stato:** Deciso (10/12/2026, [ADR 0004](adr/0004-animazioni-dell-apertura.md)): `react-native-svg` e Reanimated, con il riflesso come sfumatura nel riempimento del logo. Prova di fluidità sul branch `chore/prova-fluidita-apertura`: sul sito 60 fotogrammi al secondo anche con il processore rallentato 4 volte (soglia: 55 di media, nessuno oltre 32 ms). L'emulatore Android di GitHub Actions disegna senza GPU e non è un metro valido. Resta aperta la **conferma su un telefono Android vero** con l'APK di prova (misuratore a schermo): sotto soglia, Skia sui telefoni e la PR dell'apertura si adegua. La carta fedeltà (tappa 4) userà Reanimated e Gesture Handler con trasformazioni 3D, decisione da confermare nella sua specifica.
 
 ### T1-04 · Icona dell'app
 
 - **Origine:** revisione del piano della tappa 1. Icona, icona adattiva Android, splash e favicon sono ancora quelli predefiniti di Expo; la build di prova di Matteo li mostrerebbe. `DESIGN.md` vuole sempre il logo completo, che a 48 pixel non si legge.
 - **Opzioni:** forbici oro su nero, eccezione alla regola del logo completo solo per icona e favicon · logo completo ridotto su nero · decidere nella tappa 6 e tenere l'icona di Expo fino ad allora.
-- **Stato:** Deciso da Matteo (10/12/2026): logo completo su nero, come vuole la regola di `DESIGN.md`; nessuna eccezione. Lo fa la PR del logo (PR 6), con anteprima prima/dopo. Il logo sta dentro la zona sicura dell'icona adattiva di Android (il cerchio centrale, circa due terzi del lato), così nessun telefono lo taglia; stessa regola per la favicon del sito.
+- **Stato:** Deciso da Matteo (10/12/2026): logo completo su nero, come vuole la regola di `DESIGN.md`; nessuna eccezione. Lo fa la PR del logo (PR 6), con anteprima prima/dopo. Il logo sta dentro la zona sicura dell'icona adattiva di Android (il cerchio centrale, circa due terzi del lato), così nessun telefono lo taglia. Fatto nella PR 6: icona di iPhone, icona adattiva e monocroma di Android e favicon generate dal file SVG con `npm run icone`; nell'icona di iPhone e nella favicon, che il sistema non ritaglia in forme diverse, il logo è più grande ma tiene lo spazio libero di un quarto della sua altezza chiesto da `DESIGN.md`.
 
 ### T1-05 · Menu del cliente su schermo medio e largo
 
@@ -320,6 +320,12 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 - **Opzioni:** `phosphor-react-native` con import per singola icona · set locale di SVG Phosphor generato da uno script.
 - **Stato:** Deciso (10/12/2026): `phosphor-react-native` 3.0.6. È solo JavaScript sopra `react-native-svg` (niente codice nativo, quindi nessun problema con la New Architecture), dichiara come peer `react: *` e funziona sul sito tramite `react-native-svg`. Le singole icone si importano da `phosphor-react-native/src/icons/<Nome>`, un percorso che il pacchetto espone apposta; i loro sorgenti passano il typecheck grazie a una piccola dichiarazione in `src/types/phosphor.d.ts` (aggiunge `className` alle props di `react-native-svg`; puntare i percorsi ai tipi compilati rompeva i test). Le 19 icone usate pesano circa 59 KB sul sito, senza il resto del set ([misura](guida/design-system.md#peso-sul-sito)).
 
+### T1-09 · Marchi ufficiali di Apple, Google, WhatsApp e Instagram
+
+- **Origine:** PR dei campi e dei pulsanti di accesso (tappa 1). `DESIGN.md` chiede il segno originale di ogni marchio, mai un'icona che gli somiglia, con fonte e regole d'uso in `assets/marchi/README.md`.
+- **Opzioni:** scaricare i file dalle pagine ufficiali · farli caricare a Matteo.
+- **Stato:** Deciso (10/12/2026): scaricati dalle pagine ufficiali, dopo che Matteo ha aperto la rete a quei siti. In `assets/marchi/` ci sono i PNG usati dall'app e gli SVG originali, con fonte e regole nel README. Due scelte vengono dalle regole dei proprietari: il pulsante di Google ha il filo grigio `#747775` (token `bordo-marchi`) e i glifi di WhatsApp e Instagram restano bianchi, non nel crema `testo` (vietato cambiarne il colore). `DESIGN.md` è aggiornato di conseguenza.
+
 ### T1-10 · Pulizia del registro degli accessi
 
 - **Origine:** revisione della migrazione 0014 (scarico dei dati). Auth scrive una voce in `auth.audit_log_entries` a ogni accesso e a ogni rinnovo del token, con l'indirizzo IP, e la tabella non ha un indice sull'utente: lo scarico dei dati la legge tutta (con 200.000 voci resta sotto i 200 ms) e ogni voce è un dato personale conservato.
@@ -334,7 +340,7 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** specifica della tappa 2. Ogni notifica passa comunque da Apple (APNs) su iPhone e da Google (FCM) su Android; la domanda è se mettere in mezzo anche il servizio di Expo.
 - **Opzioni:** Expo Push Service (un solo token per iPhone e Android, già integrato con `expo-notifications` ed EAS, un responsabile del trattamento in più, con sede negli Stati Uniti) · FCM e APNs chiamati direttamente dal postino (un responsabile in meno, ma due integrazioni da scrivere e mantenere e le chiavi di Apple e Google sul nostro server).
-- **Stato:** Aperto, decide Matteo. Proposta: Expo Push Service, con testi minimi (niente cognome, prezzo o telefono) e contratto e trasferimento riportati nell'informativa (ST-09). Il postino isola il servizio in un modulo, così si può passare a FCM e APNs diretti senza toccare app e database. Con Expo va acceso "Enhanced Security for Push Notifications": senza, chiunque conosca un token push può mandare notifiche a quel telefono (revisione del piano, R-08).
+- **Stato:** Deciso da Matteo (10/12/2026): **Expo Push Service**. Le notifiche non portano dati delicati (promemoria, conferme, auguri, chiusure): testi minimi, senza cognome, prezzo o telefono. "Enhanced Security for Push Notifications" acceso, così serve il token d'accesso di Expo per spedire (revisione del piano, R-08). Il postino isola il servizio in un modulo: passare a FCM e APNs diretti non tocca app e database. **Per l'informativa (ST-09):** destinatari delle notifiche Expo (650 Industries, Stati Uniti: contratto di trattamento e clausole contrattuali standard da riportare), Apple (APNs) e Google (FCM); dati trasmessi: token del dispositivo e testo della notifica.
 
 ### T2-02 · Chi spedisce notifiche ed email
 

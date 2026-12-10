@@ -249,7 +249,11 @@ describe('menu su schermo largo (SW-01)', () => {
     const navigateToTab = await mostraMenu('carta');
 
     expect(screen.queryByRole('button', { name: 'Accedi' })).toBeNull();
-    await fireEvent.press(screen.getByRole('link', { name: /vai alla Home/ }));
+    // Il logo è decorativo: il nome lo dice già il collegamento che lo contiene.
+    expect(screen.queryByRole('image', { name: 'Galluccio Parrucchieri' })).toBeNull();
+    await fireEvent.press(
+      screen.getByRole('link', { name: 'Galluccio Parrucchieri, vai alla Home' }),
+    );
     expect(navigateToTab).toHaveBeenCalledWith('index-chiave');
   });
 

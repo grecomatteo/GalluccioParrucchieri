@@ -9,8 +9,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BarraAlta } from '@/components/barra-alta';
 import { BarraMenu, type VoceMenu } from '@/components/barra-menu';
+import { Logo } from '@/components/logo';
 import { Pulsante } from '@/components/pulsante';
-import { Testo } from '@/components/testo';
 import { ricordaRitorno, type ChiaveRitorno } from '@/lib/ritorno';
 import { useSessione } from '@/lib/sessione';
 import { tema, useLarghezza } from '@/theme';
@@ -72,7 +72,7 @@ export function MenuCliente({ state, navigateToTab, insets }: BottomTabBarProps)
         etichettaMarchio="Galluccio Parrucchieri, vai alla Home"
         margini={insets}
         // Il logo vettoriale arriva con la PR del logo: fino ad allora il nome del salone.
-        marchio={<Testo stile="titoloS">Galluccio Parrucchieri</Testo>}
+        marchio={<Logo posto="barraAlta" decorativo />}
         azione={
           sessione || caricamento ? null : (
             <Pulsante

@@ -1,0 +1,40 @@
+import { render, screen } from '@testing-library/react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { SchermataModulo } from '@/components/modulo';
+import { Pulsante } from '@/components/pulsante';
+import { Testo } from '@/components/testo';
+import { tema } from '@/theme';
+
+const metriche = {
+  frame: { x: 0, y: 0, width: 390, height: 844 },
+  insets: { top: 47, left: 0, right: 0, bottom: 34 },
+};
+
+describe('SchermataModulo', () => {
+  it('contenuto e pulsante in basso, sopra la barra di sistema', async () => {
+    await render(
+      <SafeAreaProvider initialMetrics={metriche}>
+        <SchermataModulo piede={<Pulsante titolo="Crea account" onPress={() => {}} />}>
+          <Testo>Campi</Testo>
+        </SchermataModulo>
+      </SafeAreaProvider>,
+    );
+    expect(screen.getByText('Campi')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Crea account' })).toBeTruthy();
+    expect(screen.getByTestId('modulo-piede')).toHaveStyle({
+      paddingBottom: metriche.insets.bottom + tema.spazio.s,
+    });
+  });
+
+  it('senza piede non lascia spazio vuoto in basso', async () => {
+    await render(
+      <SafeAreaProvider initialMetrics={metriche}>
+        <SchermataModulo>
+          <Testo>Campi</Testo>
+        </SchermataModulo>
+      </SafeAreaProvider>,
+    );
+    expect(screen.queryByTestId('modulo-piede')).toBeNull();
+  });
+});
