@@ -164,6 +164,26 @@ Auth scrive una voce in `auth.audit_log_entries` a ogni accesso, uscita e rinnov
 - **Sulla VPS**, a mano: `backup.sh`, `git checkout <tag>`, `compose.sh pull`, `compose.sh up -d`, `migrazioni.sh`, prove a mano. Rollback: tag precedente e `up -d`; se il database è cambiato, ripristino del backup appena fatto.
 - **Mai** `docker compose down -v` o `docker system prune --volumes` sulla VPS: cancellano i dati.
 
+## GDPR e regole degli store
+
+Ogni scelta del backend si controlla contro il GDPR e le regole di App Store e Google Play (regola di Matteo). Qui c'è quello che riguarda la produzione; i testi dell'informativa e dei moduli degli store sono ST-09.
+
+**Fornitori che trattano dati dei clienti per conto del salone** (responsabili del trattamento, art. 28): ognuno va nell'informativa e con ognuno serve un accordo sul trattamento dei dati (DPA) firmato o accettato prima di aprire.
+
+| Fornitore                  | Cosa vede                                           | Dove                             | Accordo                                                                                                                                       |
+| -------------------------- | --------------------------------------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| VPS di produzione (VPS-01) | tutto il database e le foto                         | UE (Germania o Finlandia)        | DPA del fornitore (per Hetzner si firma dal pannello)                                                                                         |
+| Cloudflare                 | tutto il traffico in chiaro, perché termina l'HTTPS | rete mondiale, società negli USA | DPA incluso nei termini, con clausole contrattuali standard e Data Privacy Framework per il trasferimento fuori UE                            |
+| Sweego (email)             | indirizzo email, nome e testo delle email di Auth   | Francia                          | [DPA di Sweego](https://www.sweego.io/data-privacy-agreement-dpa) da firmare; l'elenco dei suoi sub-fornitori va controllato prima di firmare |
+| Copie dei backup (VPS-03)  | copia cifrata di database e foto                    | da scegliere in UE               | DPA del fornitore; con un Google Drive personale non c'è, per questo VPS-03 propone uno storage UE                                            |
+| Google e Apple (accesso)   | che il cliente entra nell'app del salone            | USA                              | non sono responsabili del salone: il cliente li sceglie e accetta i loro termini; l'informativa dice quali dati arrivano (nome, email)        |
+
+**Conservazione**, da scrivere uguale nell'informativa: registro degli accessi 90 giorni (sopra), copie di backup 14 giorni in locale più la durata della copia fuori dalla VPS, log dei container circa 30 MB a servizio. Quando un cliente elimina l'account, i suoi dati spariscono subito dal database; dai backup escono alla scadenza della copia. Un ripristino però riporterebbe in vita gli account eliminati dopo quel backup: oggi non c'è un elenco per cancellarli di nuovo. È deciso di aggiungerlo prima dell'apertura (VPS-05).
+
+**mgvps resta per le prove**: niente dati di clienti veri finché non c'è il DPA del fornitore e la decisione VPS-01.
+
+**Store**: l'eliminazione dell'account dall'app (App Store 5.1.1(v), Google Play) c'è già (`elimina_account`); con Apple serve anche la revoca del token (BE-04). L'accesso con Apple accanto a Google è obbligatorio su iOS. Le email verso i clienti che nascondono l'indirizzo con Apple richiedono la registrazione del mittente (sopra). Le schede "Privacy" di App Store e "Sicurezza dei dati" di Google Play devono elencare anche l'indirizzo IP, che Auth conserva nel registro degli accessi e nelle sessioni.
+
 ## Controlli prima di aprire ai clienti
 
 1. **Segreti nuovi** generati con `genera-segreti.sh`, mai quelli d'esempio; copia nel gestore di password.
@@ -172,9 +192,10 @@ Auth scrive una voce in `auth.audit_log_entries` a ogni accesso, uscita e rinnov
 4. **Secondo fattore per lo staff.** L'account del proprietario vede i dati di tutti i clienti: prima di andare online si accende il TOTP (`auth.mfa.totp` in locale, `GOTRUE_MFA_TOTP_ENROLL_ENABLED` e `GOTRUE_MFA_TOTP_VERIFY_ENABLED` nel compose, oggi spenti in entrambi) e il gestionale lo chiede ai ruoli dello staff.
 5. **Migrazioni senza seed.**
 6. **Pulizia dei registri** attiva: `systemctl list-timers galluccio-pulizia.timer` mostra la prossima notte (sopra). I log dei container ruotano da soli (10 MB × 3 per servizio).
-7. **Backup** provato con un ripristino, con la stessa conservazione scritta nell'informativa privacy (ST-09). Cloudflare vede il traffico in chiaro (fa da terminazione HTTPS): va nell'elenco dei responsabili del trattamento dell'informativa.
-8. **Email**: dominio verificato su Sweego, mittente registrato presso Apple per l'email nascosta, testi in italiano collegati e provati (anche verso un indirizzo `@privaterelay.appleid.com`).
-9. **Controlli automatici sul database vero**: i lint di Studio senza avvisi, come `npm run db:controlli` in CI.
+7. **Backup** provato con un ripristino, con la stessa conservazione scritta nell'informativa privacy (ST-09).
+8. **GDPR**: accordi sul trattamento dei dati firmati o accettati con tutti i fornitori della tabella [GDPR e regole degli store](#gdpr-e-regole-degli-store), e gli stessi fornitori elencati nell'informativa.
+9. **Email**: dominio verificato su Sweego, mittente registrato presso Apple per l'email nascosta, testi in italiano collegati e provati (anche verso un indirizzo `@privaterelay.appleid.com`).
+10. **Controlli automatici sul database vero**: i lint di Studio senza avvisi, come `npm run db:controlli` in CI.
 
 ## Come si aggiorna questa pagina
 
