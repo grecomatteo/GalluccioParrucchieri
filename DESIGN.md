@@ -45,6 +45,8 @@ Il logo ha la misura che avrebbe su un telefono vero, non quella che riempie lo 
 
 Sul telefono le altre schermate del cliente non ripetono il logo: lo si vede all'apertura, in Home e sulla carta. Su schermo largo il logo sta nella barra in alto di ogni schermata, al posto di quello in testa alla Home (vedi [Sito web e schermi larghi](#sito-web-e-schermi-larghi)).
 
+**Icona dell'app e favicon** (decisione T1-04): il logo completo, oro, su `sfondo-profondo`, con attorno lo spazio libero di un quarto della sua altezza. Nell'icona adattiva di Android il logo sta tutto nel cerchio centrale (66 dp su 108), così nessuna forma scelta dal telefono lo taglia; l'icona monocroma (Android 13+) ha la stessa sagoma in bianco e il sistema la colora. Le immagini in `assets/images/` si rigenerano con `npm run icone`, mai a mano.
+
 ## Icone
 
 - Interfaccia: **Phosphor** (licenza MIT), nell'app con `phosphor-react-native`. Peso `regular` di base, `bold` dentro i pulsanti piccoli, `fill` per la voce attiva del menu e per le icone grandi senza scritta.
