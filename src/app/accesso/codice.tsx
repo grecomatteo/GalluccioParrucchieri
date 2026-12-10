@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Avviso, Campo, Pulsante, Schermata } from '@/components/segnaposto';
 import { confermaEmail, reinviaCodice, type Esito } from '@/lib/accesso/azioni';
 import { emailRicordata } from '@/lib/accesso/email-in-attesa';
+import { vaiDopoAccesso } from '@/lib/ritorno';
 
 export default function Codice() {
   const [email] = useState(emailRicordata);
@@ -46,12 +47,7 @@ export default function Codice() {
       <Avviso testo={avviso} />
       <Pulsante
         testo="Conferma"
-        onPress={() =>
-          esegui(
-            () => confermaEmail(email, codice),
-            () => router.replace('/profilo'),
-          )
-        }
+        onPress={() => esegui(() => confermaEmail(email, codice), vaiDopoAccesso)}
         disabilitato={inCorso || codice.trim().length !== 6}
       />
       <Pulsante

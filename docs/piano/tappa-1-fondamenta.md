@@ -12,20 +12,20 @@ Le PR piccole della stessa area, che vanno comunque in sequenza nello stesso thr
 
 Due PR possono andare in parallelo solo se non toccano la stessa area.
 
-| Area             | Cartelle e file                                                                                                                                                                          |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Skill            | `.claude/skills/`, `docs/skill.md`                                                                                                                                                       |
-| Tema             | `src/theme/`, `design/tokens.json`, `app.config.ts` (al posto di `app.json`)                                                                                                             |
-| Controlli        | `eslint.config.js`, `scripts/ci-changes.js`, `.github/`                                                                                                                                  |
-| Componenti       | `src/components/` (tranne `logo/` e `apertura/`), `src/app/(sviluppo)/`, `assets/marchi/`                                                                                                |
-| Logo e apertura  | `src/components/logo/`, `src/components/apertura/`, `src/lib/avvio/`, `scripts/logo-svg.js`, `design/logo/`, icona dell'app in `assets/`                                                 |
-| Navigazione      | `src/app/(cliente)/_layout.tsx`, `src/app/(cliente)/prenota.tsx`, `src/app/(cliente)/carta.tsx`, `src/app/informativa.tsx`, `src/app/termini.tsx`, `src/lib/ritorno.ts`, `src/lib/dati/` |
-| Accesso          | `src/app/accesso/`, `src/lib/accesso/`                                                                                                                                                   |
-| Dati del salone  | `src/lib/salone/`                                                                                                                                                                        |
-| Home             | `src/app/(cliente)/index.tsx`, `src/components/home/`                                                                                                                                    |
-| Profilo          | `src/app/(cliente)/profilo/`, `src/lib/profilo/`                                                                                                                                         |
-| Database         | `supabase/`, `scripts/stress-db.js`, `src/lib/database.types.ts`                                                                                                                         |
-| Prova e rilascio | `eas.json`, `infra/` (solo la parte del sito, d'accordo con il thread della VPS), `docs/guida/prova-tappa-1.md`                                                                          |
+| Area             | Cartelle e file                                                                                                                                                                                                  |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Skill            | `.claude/skills/`, `docs/skill.md`                                                                                                                                                                               |
+| Tema             | `src/theme/`, `design/tokens.json`, `app.config.ts` (al posto di `app.json`)                                                                                                                                     |
+| Controlli        | `eslint.config.js`, `scripts/ci-changes.js`, `.github/`                                                                                                                                                          |
+| Componenti       | `src/components/` (tranne `logo/` e `apertura/`), `src/app/(sviluppo)/`, `assets/marchi/`                                                                                                                        |
+| Logo e apertura  | `src/components/logo/`, `src/components/apertura/`, `src/lib/avvio/`, `scripts/logo-svg.js`, `design/logo/`, icona dell'app in `assets/`                                                                         |
+| Navigazione      | `src/app/(cliente)/_layout.tsx`, `src/app/(cliente)/prenota.tsx`, `src/app/(cliente)/carta.tsx`, `src/app/informativa.tsx`, `src/app/termini.tsx`, `src/lib/ritorno.ts`, `src/lib/dati/`, `src/lib/navigazione/` |
+| Accesso          | `src/app/accesso/`, `src/lib/accesso/`                                                                                                                                                                           |
+| Dati del salone  | `src/lib/salone/`                                                                                                                                                                                                |
+| Home             | `src/app/(cliente)/index.tsx`, `src/components/home/`                                                                                                                                                            |
+| Profilo          | `src/app/(cliente)/profilo/`, `src/lib/profilo/`                                                                                                                                                                 |
+| Database         | `supabase/`, `scripts/stress-db.js`, `src/lib/database.types.ts`                                                                                                                                                 |
+| Prova e rilascio | `eas.json`, `infra/` (solo la parte del sito, d'accordo con il thread della VPS), `docs/guida/prova-tappa-1.md`                                                                                                  |
 
 File condivisi da più PR, sempre in questo ordine (chi viene dopo aggiorna il branch con `main` prima di toccarli):
 
@@ -111,7 +111,7 @@ Per ognuna: titolo della PR (diventa il commit su `main`), area, dipendenze, cos
 ### 5 · `feat(componenti): aggiunge campi, codice, caselle e pulsanti di accesso`
 
 - **Area:** componenti, `assets/marchi/`. **Dipende da:** 4.
-- Pannello dal basso (gesto e velo, "riduci movimento"), spostato dalla 4.
+- Pannello dal basso (gesto e velo, "riduci movimento"), spostato dalla 4. **Esito:** la 5 è divisa in due PR: prima pannello, casella e interruttore; poi campi, campo del codice, pulsanti di accesso, tastiera e marchi.
 - Campo (errore in testo, password con mostra/nascondi, "Invio" passa al campo dopo), Campo del codice a 6 cifre (incolla, `oneTimeCode`/`one-time-code`), Casella, Interruttore, Pulsante di accesso.
 - `npx expo install react-native-keyboard-controller`: il pulsante principale non finisce mai sotto la tastiera (ricetta di `expo-animation`).
 - Marchi ufficiali di Apple, Google, WhatsApp e Instagram in `assets/marchi/`, con fonte e regole d'uso in un `README.md` della cartella.

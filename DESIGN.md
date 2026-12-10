@@ -2,7 +2,7 @@
 
 Fonte unica delle regole visive dell'app e del sito di Galluccio Parrucchieri. I valori esatti sono in [`design/tokens.json`](design/tokens.json); le schermate di riferimento approvate da Matteo sono in [`design/riferimenti/`](design/riferimenti/); il logo è in [`design/logo/`](design/logo/).
 
-Stato: direzione visiva, font, colori, icone, menu e componenti approvati da Matteo sulla terza versione delle anteprime (10/12/2026). Il tema nel codice (`src/theme/`) nasce nella tappa 1 e riprende questi valori uno a uno.
+Stato: direzione visiva, font, colori, icone, menu e componenti approvati da Matteo sulla terza versione delle anteprime (10/12/2026). Il tema nel codice (`src/theme/`) nasce nella tappa 1 e riprende questi valori uno a uno. Il sito su computer e tablet ([Sito web e schermi larghi](#sito-web-e-schermi-larghi)) è deciso dal 10/12/2026 (SW-01 – SW-03); cookie e piè di pagina (SW-04) sono ancora una proposta.
 
 ## Regole che valgono sempre
 
@@ -40,9 +40,10 @@ Il logo ha la misura che avrebbe su un telefono vero, non quella che riempie lo 
 | Fondo della Home, sopra i contatti | largo 150   | Al centro                                   |
 | Carta fedeltà                      | largo 170   | In alto a sinistra, nero sull'oro           |
 | Barra laterale su schermo largo    | largo 150   | In alto                                     |
+| Barra in alto del sito (cliente)   | alto 56     | A sinistra, porta alla Home                 |
 | Gestionale su telefono             | nessun logo | L'intestazione dice "Gestionale" e il ruolo |
 
-Le altre schermate del cliente non ripetono il logo: lo si vede all'apertura, in Home e sulla carta.
+Sul telefono le altre schermate del cliente non ripetono il logo: lo si vede all'apertura, in Home e sulla carta. Su schermo largo il logo sta nella barra in alto di ogni schermata, al posto di quello in testa alla Home (vedi [Sito web e schermi larghi](#sito-web-e-schermi-larghi)).
 
 ## Icone
 
@@ -134,48 +135,136 @@ Il cambio arriva agli utenti con un normale aggiornamento dell'app.
 
 Ogni componente esiste una volta sola e legge i token. Stati da prevedere per tutti i controlli: normale, premuto, selezionato, disabilitato, in caricamento, errore.
 
-| Componente             | Aspetto                                                                                                                                                                                                | Note                                                                                                                                          |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Titolo di schermata    | `titolo-m` o `titolo-l`, con punto finale in oro                                                                                                                                                       | Uno per schermata                                                                                                                             |
-| Etichetta              | `etichetta` in `testo-secondario`                                                                                                                                                                      | Sopra il titolo o sopra un gruppo                                                                                                             |
-| Pulsante principale    | Fondo oro, testo `su-oro`, raggio 18, alto 54                                                                                                                                                          | Uno per schermata                                                                                                                             |
-| Pulsante secondario    | Fondo `superficie`, filo `bordo`, testo chiaro                                                                                                                                                         |                                                                                                                                               |
-| Pulsante di pericolo   | Trasparente, testo e filo rossi                                                                                                                                                                        | Sempre con conferma in un pannello                                                                                                            |
-| Pillola                | Alta 44, contorno; selezionata: fondo chiaro e testo nero                                                                                                                                              | Filtri, azioni brevi ("Sposta", "Riprenota")                                                                                                  |
-| Card evidenziata       | Fondo oro, raggio 24, numero grande in trasparenza in alto a destra, tagliato dal bordo                                                                                                                | Prossimo appuntamento. Una sola per schermata                                                                                                 |
-| Riga selezionabile     | Fondo `superficie`; selezionata: fondo chiaro, testo nero, spunta in oro                                                                                                                               | Servizi                                                                                                                                       |
-| Riga di elenco         | Nome `riga`, sotto `secondario`, a destra numero o azione, separatore `bordo`                                                                                                                          | Clienti, storico, impostazioni                                                                                                                |
-| Giorno                 | Tessera 56 – 62 di altezza: sigla del giorno e numero in `numero`; selezionato chiaro                                                                                                                  | Solo giorni prenotabili                                                                                                                       |
-| Orario                 | Tessera alta 48, raggio 14; selezionato in oro                                                                                                                                                         | Si mostrano **solo gli orari liberi**, divisi in mattina e pomeriggio                                                                         |
-| Primo posto libero     | Card con filo oro, icona lampo, pulsante "Prendilo"                                                                                                                                                    | Un tocco porta alla conferma                                                                                                                  |
-| Avatar                 | Cerchio con foto o iniziali; selezionato con anello oro                                                                                                                                                | Barbieri, clienti                                                                                                                             |
-| Campo                  | Alto 52, raggio 14, etichetta sopra, contorno `bordo-forte`                                                                                                                                            | Errore: testo rosso sotto, mai solo il bordo                                                                                                  |
-| Interruttore           | Acceso in oro                                                                                                                                                                                          |                                                                                                                                               |
-| Barra del menu         | Pillola galleggiante in basso, raggio 28, 4 voci con icona e nome; la voce attiva ha l'icona piena                                                                                                     | Cliente: Home, Prenota, Carta, Profilo, sempre in basso. Gestionale: Agenda, Clienti, Avvisi, Salone; su schermo largo diventa barra laterale |
-| Barra di riepilogo     | Galleggiante in basso: riepilogo a sinistra, pulsante principale a destra                                                                                                                              | Passi della prenotazione                                                                                                                      |
-| Pannello dal basso     | Raggio 28 in alto, maniglia, velo dietro                                                                                                                                                               | Conferme e dettaglio rapido                                                                                                                   |
-| Avanzamento a passi    | Tre trattini sotto l'intestazione, quelli fatti in oro                                                                                                                                                 | "Passo 2 di 3"                                                                                                                                |
-| Carta fedeltà          | Card oro 350 × 236, raggio 24: logo nero, nome e numero, 10 timbri (presi: cerchio nero con forbici oro; da prendere: tratteggiati; l'ultimo mostra il premio), numero dei tagli grande in trasparenza | Segue il dito e si gira: vedi [Movimento](#movimento). Nella sua schermata è l'unica card oro                                                 |
-| Pulsante di accesso    | Quadrato 76 con il solo marchio: Apple, Google, busta per l'email                                                                                                                                      | Tutti e tre della stessa misura, come chiedono Apple e Google                                                                                 |
-| Tessera a sola icona   | Quadrato 66 – 76, fondo `superficie`, icona piena da 30                                                                                                                                                | Contatti rapidi in Home: WhatsApp, telefono, mappa, Instagram                                                                                 |
-| Campo con suggerimenti | Campo di ricerca; sotto, le righe che corrispondono, con le lettere scritte in oro; in fondo la riga tratteggiata "usa questo nome"                                                                    | Nuovo appuntamento dal gestionale: cliente dell'app o solo nome e cognome                                                                     |
-| Tessera numero         | Numero in `titolo-m`, nome e confronto sotto; una sola in oro                                                                                                                                          | Numeri del salone. Mai importi in euro                                                                                                        |
-| Barra di confronto     | Nome, barra orizzontale, valore a cifre fisse; la più alta in oro                                                                                                                                      | Numeri per barbiere e per servizio                                                                                                            |
-| Blocco del calendario  | Raggio 8; passato attenuato, in corso in oro, futuro `superficie-alta`, fisso con icona                                                                                                                | Sotto i 38 pt di altezza una riga sola: ora, nome, servizio                                                                                   |
-| Segnaposto foto        | Riquadro scuro con icona immagine                                                                                                                                                                      | Solo finché manca la foto vera                                                                                                                |
-| Skeleton               | Sagome in `superficie` con la forma del contenuto                                                                                                                                                      | Al posto di ogni caricamento                                                                                                                  |
+| Componente             | Aspetto                                                                                                                                                                                                | Note                                                                                                                                                      |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Titolo di schermata    | `titolo-m` o `titolo-l`, con punto finale in oro                                                                                                                                                       | Uno per schermata                                                                                                                                         |
+| Etichetta              | `etichetta` in `testo-secondario`                                                                                                                                                                      | Sopra il titolo o sopra un gruppo                                                                                                                         |
+| Pulsante principale    | Fondo oro, testo `su-oro`, raggio 18, alto 54                                                                                                                                                          | Uno per schermata                                                                                                                                         |
+| Pulsante secondario    | Fondo `superficie`, filo `bordo`, testo chiaro                                                                                                                                                         |                                                                                                                                                           |
+| Pulsante di pericolo   | Trasparente, testo e filo rossi                                                                                                                                                                        | Sempre con conferma in un pannello                                                                                                                        |
+| Pillola                | Alta 44, contorno; selezionata: fondo chiaro e testo nero                                                                                                                                              | Filtri, azioni brevi ("Sposta", "Riprenota")                                                                                                              |
+| Card evidenziata       | Fondo oro, raggio 24, numero grande in trasparenza in alto a destra, tagliato dal bordo                                                                                                                | Prossimo appuntamento. Una sola per schermata                                                                                                             |
+| Riga selezionabile     | Fondo `superficie`; selezionata: fondo chiaro, testo nero, spunta in oro                                                                                                                               | Servizi                                                                                                                                                   |
+| Riga di elenco         | Nome `riga`, sotto `secondario`, a destra numero o azione, separatore `bordo`                                                                                                                          | Clienti, storico, impostazioni                                                                                                                            |
+| Giorno                 | Tessera 56 – 62 di altezza: sigla del giorno e numero in `numero`; selezionato chiaro                                                                                                                  | Solo giorni prenotabili                                                                                                                                   |
+| Orario                 | Tessera alta 48, raggio 14; selezionato in oro                                                                                                                                                         | Si mostrano **solo gli orari liberi**, divisi in mattina e pomeriggio                                                                                     |
+| Primo posto libero     | Card con filo oro, icona lampo, pulsante "Prendilo"                                                                                                                                                    | Un tocco porta alla conferma                                                                                                                              |
+| Avatar                 | Cerchio con foto o iniziali; selezionato con anello oro                                                                                                                                                | Barbieri, clienti                                                                                                                                         |
+| Campo                  | Alto 52, raggio 14, etichetta sopra, contorno `bordo-forte`                                                                                                                                            | Errore: testo rosso sotto, mai solo il bordo                                                                                                              |
+| Casella                | Quadrato 24 con filo `bordo-forte`; spuntata: fondo oro e spunta `su-oro`                                                                                                                              | Consensi e scelte sì/no; tutta la riga si tocca                                                                                                           |
+| Interruttore           | Acceso in oro                                                                                                                                                                                          |                                                                                                                                                           |
+| Barra del menu         | Pillola galleggiante in basso, raggio 28, 4 voci con icona e nome; la voce attiva ha l'icona piena                                                                                                     | Cliente: Home, Prenota, Carta, Profilo; da 900 punti diventa la barra in alto. Gestionale: Agenda, Clienti, Avvisi, Salone; da 900 diventa barra laterale |
+| Barra di riepilogo     | Galleggiante in basso: riepilogo a sinistra, pulsante principale a destra                                                                                                                              | Passi della prenotazione                                                                                                                                  |
+| Barra in alto          | Fondo `sfondo`, filo `bordo` sotto, alta 84; logo a sinistra, a destra le 4 voci (icona e nome) e la campanella o "Accedi"; voce attiva con fondo `superficie` e icona piena                           | Solo cliente, da 900 punti. Resta ferma in cima quando si scorre                                                                                          |
+| Riepilogo laterale     | Card `superficie`, raggio 28, a destra del contenuto: orario in `titolo-m`, righe servizio, barbiere, durata, prezzo, pulsante principale                                                              | Sostituisce la barra di riepilogo da 900 punti; resta fermo mentre si scorre                                                                              |
+| Pannello dal basso     | Raggio 28 in alto, maniglia, velo dietro                                                                                                                                                               | Conferme e dettaglio rapido                                                                                                                               |
+| Avanzamento a passi    | Tre trattini sotto l'intestazione, quelli fatti in oro                                                                                                                                                 | "Passo 2 di 3"                                                                                                                                            |
+| Carta fedeltà          | Card oro 350 × 236, raggio 24: logo nero, nome e numero, 10 timbri (presi: cerchio nero con forbici oro; da prendere: tratteggiati; l'ultimo mostra il premio), numero dei tagli grande in trasparenza | Segue il dito e si gira: vedi [Movimento](#movimento). Nella sua schermata è l'unica card oro                                                             |
+| Pulsante di accesso    | Quadrato 76 con il solo marchio: Apple, Google, busta per l'email                                                                                                                                      | Tutti e tre della stessa misura, come chiedono Apple e Google                                                                                             |
+| Tessera a sola icona   | Quadrato 66 – 76, fondo `superficie`, icona piena da 30                                                                                                                                                | Contatti rapidi in Home: WhatsApp, telefono, mappa, Instagram                                                                                             |
+| Campo con suggerimenti | Campo di ricerca; sotto, le righe che corrispondono, con le lettere scritte in oro; in fondo la riga tratteggiata "usa questo nome"                                                                    | Nuovo appuntamento dal gestionale: cliente dell'app o solo nome e cognome                                                                                 |
+| Tessera numero         | Numero in `titolo-m`, nome e confronto sotto; una sola in oro                                                                                                                                          | Numeri del salone. Mai importi in euro                                                                                                                    |
+| Barra di confronto     | Nome, barra orizzontale, valore a cifre fisse; la più alta in oro                                                                                                                                      | Numeri per barbiere e per servizio                                                                                                                        |
+| Blocco del calendario  | Raggio 8; passato attenuato, in corso in oro, futuro `superficie-alta`, fisso con icona                                                                                                                | Sotto i 38 pt di altezza una riga sola: ora, nome, servizio                                                                                               |
+| Segnaposto foto        | Riquadro scuro con icona immagine                                                                                                                                                                      | Solo finché manca la foto vera                                                                                                                            |
+| Skeleton               | Sagome in `superficie` con la forma del contenuto                                                                                                                                                      | Al posto di ogni caricamento                                                                                                                              |
 
 ## Schermate che si adattano
 
-Una sola app e le stesse schermate per telefono, tablet e sito: cambia quante cose entrano, non i componenti.
+Una sola app e le stesse schermate per telefono, tablet e sito: cambia quante cose entrano e dove sta il menu, non i componenti né i flussi.
 
-| Larghezza        | Dispositivo tipico                  | Navigazione             | Calendario del gestionale                       |
-| ---------------- | ----------------------------------- | ----------------------- | ----------------------------------------------- |
-| Compatta, < 600  | Telefono in verticale               | Barra del menu in basso | Un barbiere alla volta, oppure elenco           |
-| Media, 600 – 899 | Telefono girato, tablet piccolo     | Nessuna barra fissa     | Colonne dei barbieri, intestazione ridotta      |
-| Larga, ≥ 900     | iPad in orizzontale, computer, sito | Barra laterale          | Barra laterale con mini calendario, più colonne |
+| Larghezza        | Dispositivo tipico                   | Menu del cliente        | Menu del gestionale     | Calendario del gestionale                       |
+| ---------------- | ------------------------------------ | ----------------------- | ----------------------- | ----------------------------------------------- |
+| Compatta, < 600  | Telefono in verticale                | Barra del menu in basso | Barra del menu in basso | Un barbiere alla volta, oppure elenco           |
+| Media, 600 – 899 | Telefono girato, tablet in verticale | Barra del menu in basso | Barra del menu in basso | Colonne dei barbieri, intestazione ridotta      |
+| Larga, ≥ 900     | iPad in orizzontale, computer, sito  | Barra in alto           | Barra laterale          | Barra laterale con mini calendario, più colonne |
 
-Le schermate del cliente restano a una colonna centrata anche su schermo largo, con larghezza massima di lettura, e la barra del menu in basso a ogni larghezza: la colonna "Navigazione" vale per il gestionale (proposta T1-05).
+La fascia dipende dalla larghezza della finestra, non dal dispositivo: un iPad in verticale (834) è "media", lo stesso iPad girato (1194) è "larga", un computer con la finestra stretta torna "compatta". Le regole di dettaglio per lo schermo largo sono nella sezione che segue.
+
+Oggi l'app costruita tiene le schermate del cliente in una colonna centrata larga al massimo 560 punti (token `larghezza.colonna-cliente`) con la barra del menu in basso a ogni larghezza (T1-05). La decisione SW-01 cambia solo la fascia larga: lì arrivano la barra in alto e la griglia descritta sotto, con la PR che costruisce il sito; nella fascia media il menu resta in basso, largo 560.
+
+## Sito web e schermi larghi
+
+Il sito è la stessa app esportata da Expo per il browser (ADR 0001): stesse rotte, stessi componenti, stessi flussi. Questa sezione dice come si usa lo spazio in più e cosa cambia con mouse e tastiera. Riferimenti: `design/riferimenti/sito-*.jpg` e la pagina "Sito web" della tela del design. Decisioni: SW-01 – SW-04 in [`docs/decisioni-aperte.md`](docs/decisioni-aperte.md).
+
+### Cosa resta uguale
+
+- Colori, font, componenti, testi e ordine dei passi. Un cliente che usa prima l'app e poi il sito ritrova le stesse cose negli stessi posti, solo più larghe.
+- L'oro ha lo stesso unico ruolo; il selezionato resta chiaro con testo nero.
+- Un titolo grande per schermata, con il punto finale in oro.
+
+### Griglia
+
+- Contenuto largo al massimo **1200** (token `larghezza.contenuto`), centrato, con margini laterali di **32**. Oltre i 1264 di finestra cresce solo il fondo ai lati.
+- Dentro, una griglia di 12 colonne con spazio 32 tra le colonne. Le sezioni sono separate da 72 (cliente) o 96 (pagina pubblica).
+- Dove si legge o si compila (profilo, impostazioni, informativa, accesso con email, notifiche) la colonna resta stretta: al massimo **640** (`larghezza.lettura`), centrata. Una riga di elenco larga 1200 si legge male.
+- Fascia media: niente barra in alto, il menu resta in basso largo 560 e centrato; il contenuto sta in una colonna di al massimo 720 con le griglie a 2 o 3 colonne.
+
+### Schermata per schermata (cliente, schermo largo)
+
+| Schermata              | Disposizione                                                                                                                                                                                               |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Home                   | In alto due colonne: a sinistra data, saluto e card del prossimo appuntamento (7 colonne), a destra i contatti rapidi e "Oggi aperto" con "Indicazioni" (5). Sotto, barbieri, lavori e vetrina a 4 colonne |
+| Home senza account     | È la pagina pubblica: al posto del saluto il titolo "Prenota il tuo taglio." con "Prenota" e i contatti, a destra la foto del salone; in fondo "Dove siamo" con indirizzo grande e orari                   |
+| Prenota                | Gli stessi tre passi. A sinistra (8 colonne) le scelte del passo; a destra (4) il riepilogo laterale, fermo mentre si scorre, con il pulsante principale                                                   |
+| Accesso                | Metà sinistra: foto del salone. Metà destra: logo, titolo e i tre pulsanti di accesso, come sul telefono                                                                                                   |
+| Carta                  | A sinistra la carta, larga fino a 420, che si inclina seguendo il mouse; a destra lo storico dei tagli con "Riprenota"                                                                                     |
+| Profilo e impostazioni | Colonna di lettura (640) centrata                                                                                                                                                                          |
+| Lavori, vetrina        | Griglia a 4 colonne (3 nella fascia media)                                                                                                                                                                 |
+| Pannello dal basso     | Su schermo largo diventa una finestra centrata larga 480, raggio 28, con lo stesso velo dietro; si chiude con Esc e con un clic sul velo                                                                   |
+
+Il gestionale resta come nelle schermate per iPad (barra laterale e calendario a colonne). In più, su schermo largo, le schermate fatte di un elenco e di un dettaglio (clienti, avvisi, servizi) li mostrano affiancati: elenco a sinistra largo 380, dettaglio a destra; la riga aperta è selezionata chiara.
+
+### Mouse e tastiera
+
+Sul telefono esiste lo stato "premuto"; dove c'è un mouse si aggiunge lo stato **sotto il mouse**, solo per i dispositivi che lo hanno (`@media (hover: hover)`), così sul telefono non resta acceso dopo un tocco.
+
+| Elemento                                           | Sotto il mouse                                              |
+| -------------------------------------------------- | ----------------------------------------------------------- |
+| Pulsante principale                                | Fondo `oro-acceso`                                          |
+| Pulsante secondario, tessera, riga, orario, giorno | Fondo da `superficie` a `superficie-alta`                   |
+| Voce della barra in alto o laterale                | Fondo `superficie`, testo `testo`                           |
+| Collegamento                                       | Testo `testo`, sottolineato                                 |
+| Foto di lavori e prodotti                          | Il riquadro passa a `superficie-alta`; nessun ingrandimento |
+
+- **Fuoco da tastiera**: anello di 2 in `testo`, staccato di 3 dall'elemento, solo quando si arriva con la tastiera (`:focus-visible`). Mai togliere l'anello senza sostituirlo. L'anello non è oro: l'oro resta per l'azione.
+- Ogni schermata si usa tutta con Tab, Invio, spazio ed Esc; l'ordine segue la lettura. Un collegamento "Vai al contenuto" è il primo elemento della pagina.
+- Durata dei cambi 150 ms con la curva del design system; niente sollevamenti, ombre che crescono o ingrandimenti.
+- Il puntatore a manina compare su tutto ciò che si clicca, anche tessere e righe.
+- Il testo selezionato ha fondo `oro` e testo `su-oro`. Barre di scorrimento sottili: cursore `bordo-forte` su fondo `sfondo`. `color-scheme: dark` e `theme-color` `sfondo`, così campi, menu a tendina e barra del browser restano scuri.
+- Le immagini hanno larghezza e altezza dichiarate (niente salti mentre si caricano); quelle sotto il primo schermo si caricano quando servono.
+- I testi seguono lo zoom del browser fino al 200% senza tagli (WCAG 1.4.4), come la dimensione del testo sul telefono.
+
+### Pagina pubblica
+
+La Home senza account è anche la pagina che trova Google e che si vede quando qualcuno condivide il link del salone (decisione SW-02). Non è un secondo sito: è la stessa rotta `/`, generata come pagina statica (`web.output: "static"` in `app.config.ts`).
+
+- Titolo e descrizione della pagina, anteprima per i social (immagine 1200 × 630 con il logo su `sfondo`) e dati strutturati del salone (tipo `HairSalon`: nome, indirizzo, telefono, orari, prezzi indicativi) presi dal database, come ogni dato del salone. Le pagine personali (prenota, carta, profilo, gestionale) non vanno nei motori di ricerca.
+- Indirizzo, orari, barbieri e servizi sono testo vero, non immagini: li leggono Google e gli screen reader.
+- In fondo i badge ufficiali di App Store e Google Play, presi dai kit di Apple e Google senza modifiche, appena l'app è sugli store.
+- Sul browser del telefono si può aggiungere il banner nativo che propone l'app (Smart App Banner di Safari): niente finestre che coprono la pagina.
+
+### Privacy, cookie e store (regola 13)
+
+- **Nessun banner dei cookie**: il sito salva solo ciò che serve a funzionare (sessione dell'account, scheda a cui tornare dopo l'accesso, apertura già vista). Sono strumenti tecnici: per il Garante (linee guida sui cookie del 10/06/2021) non chiedono consenso, ma vanno descritti nell'informativa, in una sezione "Cookie e memoria del browser". Se un giorno si aggiunge una statistica o un servizio di terzi che traccia, prima serve il banner con "Rifiuta" e "Accetta" della stessa evidenza.
+- **Niente servizi esterni caricati dalla pagina**: i font si servono dal nostro sito (non da Google Fonts), la mappa resta la card con "Indicazioni" che apre l'app delle mappe (T1-01), Instagram è un collegamento, non un riquadro incorporato. Così nessun indirizzo IP dei visitatori parte verso terzi senza un clic.
+- Google e Apple per l'accesso si aprono solo quando il cliente tocca il loro pulsante.
+- Nel piè di pagina di ogni pagina pubblica: Informativa privacy, Termini, Cookie, ragione sociale e partita IVA del salone (obbligo per i siti di un'attività, art. 35 DPR 633/1972).
+- L'informativa del sito è la stessa pagina pubblica `/informativa` che gli store chiedono; vale per app e sito.
+
+### Token nuovi
+
+Entrano in `design/tokens.json` e nel tema con la PR che costruisce la barra in alto, insieme ai test del tema (oggi i test confrontano tema e token uno a uno).
+
+| Token                 | Valore                         | Uso                                                 |
+| --------------------- | ------------------------------ | --------------------------------------------------- |
+| `colore.oro-acceso`   | F2C649 (testo `su-oro` 11,9:1) | Pulsante principale sotto il mouse                  |
+| `larghezza.contenuto` | 1200                           | Larghezza massima del contenuto su schermo largo    |
+| `larghezza.lettura`   | 640                            | Colonna di profilo, impostazioni, testi lunghi      |
+| `logo.barra-alta`     | alto 56                        | Logo nella barra in alto                            |
+| `misura.barra-alta`   | 84                             | Altezza della barra in alto                         |
+| `carta-fedelta.larga` | 420 × 283                      | Carta su schermo largo, stesse proporzioni          |
+| `misura.finestra`     | 480                            | Pannello dal basso quando diventa finestra centrata |
 
 ## Testi
 
@@ -220,34 +309,37 @@ Copre il caricamento e finisce con il logo già al suo posto in Home. Fondo `sfo
 - **Si gira con un tocco.** Sul retro, nero con filo oro: quanti tagli mancano al premio oppure, a carta piena, il premio e il QR con il tempo che resta.
 - **Timbro.** Un nuovo timbro entra ruotato e "batte" sulla carta, che ha un piccolo contraccolpo.
 - Con "riduci movimento": nessuna inclinazione né molla, la carta si gira con una dissolvenza.
+- **Sul sito (SW-03).** Col mouse la carta segue il puntatore: mentre ci passa sopra si inclina verso di lui con gli stessi limiti del dito (15° e 13°), il riflesso e l'ombra si spostano allo stesso modo, e quando il mouse esce torna dritta con la stessa molla. Un clic, Invio o lo spazio la girano. Sul browser del telefono segue il dito come nell'app. Il QR del premio c'è anche sul sito, con le stesse regole.
 
 ## Accessibilità
 
 - I contrasti della tabella dei colori sono misurati: testo normale almeno 4,5:1, testo grande ed elementi grafici almeno 3:1.
 - Ogni controllo ha un nome leggibile dallo screen reader; le icone decorative sono nascoste.
 - Il testo segue la dimensione scelta nel sistema senza tetto: i layout reggono fino al 130% senza tagliare testo e al 200% restano leggibili e usabili (WCAG 1.4.4). Solo i titoli grandi hanno un tetto. Pulsanti, campi e righe hanno un'altezza minima, mai fissa.
-- Il fuoco da tastiera è visibile sul sito.
+- Sul sito il fuoco da tastiera è sempre visibile (vedi [Mouse e tastiera](#mouse-e-tastiera)) e ogni schermata si usa tutta con la sola tastiera.
 
 ## Schermate di riferimento
 
 Terza versione delle anteprime, approvata da Matteo il 10/12/2026. Nomi, prezzi, orari e foto sono segnaposto. I numeri sotto ogni schermata sono quelli usati nelle conversazioni con Matteo.
 
-| File in `design/riferimenti/`             | Cosa mostra                                                                                      |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `cliente-accesso.jpg`                     | Apertura, benvenuto con le tre icone di accesso, registrazione, codice, permesso notifiche       |
-| `cliente-home.jpg`                        | Home, pagina intera con mappa in fondo, "I nostri lavori", vetrina                               |
-| `cliente-prenotazione.jpg`                | I tre passi della prenotazione, con solo orari liberi                                            |
-| `cliente-appuntamenti-notifiche.jpg`      | Elenco e dettaglio degli appuntamenti, disdetta, notifiche in arrivo, scelta delle notifiche     |
-| `cliente-carta-profilo.jpg`               | Carta fedeltà oro, carta piena con QR, lettura del QR in salone, profilo                         |
-| `proprietario-calendario-ipad.jpg`        | Calendario su schermo largo: giorno per barbiere, settimana                                      |
-| `proprietario-calendario-telefono.jpg`    | Lo stesso calendario su telefono, in verticale e girato                                          |
-| `proprietario-appuntamenti-avvisi.jpg`    | Nuovo appuntamento (cliente suggerito o solo nome), appuntamento fisso, clienti, avvisi, servizi |
-| `proprietario-chiusure-fine-giornata.jpg` | Chiusura di uno o più giorni con avviso ai clienti, conferma di fine giornata anche a ritroso    |
-| `proprietario-salone-foto-numeri.jpg`     | Impostazioni del salone, foto e video dei lavori, prodotto in vetrina, numeri del salone         |
-| `mappa-dei-font.jpg`                      | Quale font e quale peso sta dove (dalla seconda versione: vale per i font, non per logo e icone) |
+| File in `design/riferimenti/`             | Cosa mostra                                                                                                                                                                      |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cliente-accesso.jpg`                     | Apertura, benvenuto con le tre icone di accesso, registrazione, codice, permesso notifiche                                                                                       |
+| `cliente-home.jpg`                        | Home, pagina intera con mappa in fondo, "I nostri lavori", vetrina                                                                                                               |
+| `cliente-prenotazione.jpg`                | I tre passi della prenotazione, con solo orari liberi                                                                                                                            |
+| `cliente-appuntamenti-notifiche.jpg`      | Elenco e dettaglio degli appuntamenti, disdetta, notifiche in arrivo, scelta delle notifiche                                                                                     |
+| `cliente-carta-profilo.jpg`               | Carta fedeltà oro, carta piena con QR, lettura del QR in salone, profilo                                                                                                         |
+| `proprietario-calendario-ipad.jpg`        | Calendario su schermo largo: giorno per barbiere, settimana                                                                                                                      |
+| `proprietario-calendario-telefono.jpg`    | Lo stesso calendario su telefono, in verticale e girato                                                                                                                          |
+| `proprietario-appuntamenti-avvisi.jpg`    | Nuovo appuntamento (cliente suggerito o solo nome), appuntamento fisso, clienti, avvisi, servizi                                                                                 |
+| `proprietario-chiusure-fine-giornata.jpg` | Chiusura di uno o più giorni con avviso ai clienti, conferma di fine giornata anche a ritroso                                                                                    |
+| `proprietario-salone-foto-numeri.jpg`     | Impostazioni del salone, foto e video dei lavori, prodotto in vetrina, numeri del salone                                                                                         |
+| `mappa-dei-font.jpg`                      | Quale font e quale peso sta dove (dalla seconda versione: vale per i font, non per logo e icone)                                                                                 |
+| `sito-*.jpg`                              | Sito su computer e tablet (10/12/2026, decisioni SW-01 – SW-04): prima e dopo, Home, pagina pubblica, prenotazione, accesso, carta, profilo, tablet, gestionale, stati col mouse |
 
 ## Ancora da fare
 
 - Conferma di Matteo sui tempi del logo all'apertura e sul movimento della carta (decisione F1-17).
-- Componenti reali: tappa 1. Ci sono il tema (`src/theme/`) e i primi componenti (testo, titolo, icona, pulsante, skeleton, avviso, riga di elenco, card evidenziata, tessera, avatar, barra del menu, in `src/components/`, visibili nel catalogo in sviluppo); gli altri arrivano nelle prossime PR.
+- Componenti reali: tappa 1. Ci sono il tema (`src/theme/`) e i primi componenti (testo, titolo, icona, pulsante, skeleton, avviso, riga di elenco, card evidenziata, tessera, avatar, barra del menu, pannello dal basso, casella, interruttore, in `src/components/`, visibili nel catalogo in sviluppo); gli altri arrivano nelle prossime PR.
 - Le foto vere di barbieri, tagli e prodotti sostituiscono i segnaposto (decisione F1-10).
+- Sito su schermo largo: barra in alto, riepilogo laterale, stati col mouse e token nuovi entrano con le PR delle schermate (decisioni SW-01 – SW-04).
