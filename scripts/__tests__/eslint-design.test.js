@@ -63,6 +63,7 @@ describe('regole del design system', () => {
     'const a = { flex: 1, opacity: 0.5, width: 44 };',
     "const titolo = 'Cosa facciamo?';",
     "const id = '#ancora-della-pagina';",
+    'const { fontSize, lineHeight } = stile;',
   ])('lascia passare %s', async (codice) => {
     expect(await errori(codice)).toEqual([]);
   });
