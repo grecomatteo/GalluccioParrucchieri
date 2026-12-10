@@ -82,4 +82,37 @@ describe('useProssimoAppuntamento', () => {
     await waitFor(() => expect(result.current.data).toBeNull());
     expect(letture).toBe(2);
   });
+
+  it('un appuntamento tra più di 24,8 giorni non fa rileggere subito', async () => {
+    // setTimeout oltre 2^31 - 1 ms scatterebbe subito e rileggerebbe in continuazione.
+    jest.useFakeTimers({ now: new Date('2026-12-10T10:00:00Z') });
+    sessioneDi('u1');
+    let letture = 0;
+    const finto = clientFinto({
+      appuntamenti: () => {
+        letture += 1;
+        return {
+          data: [
+            {
+              id: 'lontano',
+              periodo: '["2027-01-20 10:00:00+00","2027-01-20 10:30:00+00")',
+              prezzo_centesimi: 1800,
+              servizi: { nome: 'Taglio' },
+              barbieri: { nome: 'Luigi' },
+            },
+          ],
+          error: null,
+        };
+      },
+    });
+    jest.mocked(supabase).mockReturnValue(finto.client);
+    const { result } = await renderHook(() => useProssimoAppuntamento(), {
+      wrapper: contenitore(),
+    });
+    await waitFor(() => expect(result.current.data?.id).toBe('lontano'));
+    await act(async () => {
+      jest.advanceTimersByTime(60_000);
+    });
+    expect(letture).toBe(1);
+  });
 });

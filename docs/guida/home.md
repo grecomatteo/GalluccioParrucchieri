@@ -74,12 +74,12 @@ Funzioni (`src/lib/salone/index.ts`): `useSalone()`, `useBarbieri()`, `useProssi
 ### Prossimo appuntamento
 
 - La richiesta filtra per `cliente_id` dell'account (serve allo staff, a cui la RLS mostra anche gli appuntamenti altrui), stato `prenotato` e periodo non tutto prima di adesso (`not.sl`: la fine è esclusa, quindi alle 17:00 un appuntamento 16:30–17:00 è finito). Ne legge al massimo cinque in ordine di inizio e prende il primo leggibile.
-- `leggiPeriodo()` (`appuntamento.ts`) legge il `tstzrange` come lo scrive Postgres (`["2026-12-11 16:30:00+00","2026-12-11 17:00:00+00")`), anche con frazioni di secondo o fusi con i minuti; un periodo illeggibile si salta.
+- `leggiPeriodo()` (`appuntamento.ts`) legge il `tstzrange` come lo scrive Postgres (`["2026-12-11 16:30:00+00","2026-12-11 17:00:00+00")`), anche con frazioni di secondo o fusi con i minuti; un periodo illeggibile si salta. Se arrivano righe ma nessuna si legge, la lettura è un errore (la card mostra "Riprova"), non "nessun appuntamento".
 - La card resta finché l'appuntamento non è finito: quando finisce, `useProssimoAppuntamento()` rilegge da sola, anche con l'app aperta.
 - Se nel frattempo il barbiere o il servizio sono stati disattivati, la RLS li nasconde al cliente e il nome arriva vuoto: la card scrive "Il tuo appuntamento" al posto del servizio e toglie "con …", mai un vuoto. Una funzione che restituisca i nomi anche dei disattivati arriva nella tappa 2.
 
 ## Come si prova
 
 - Test della schermata: `src/__tests__/home/` (visitatore, cliente con e senza appuntamento, senza nome, contatti parziali, senza orari e senza barbieri, rete assente con "Riprova", skeleton, schermo largo, metadati, dati strutturati).
-- Test: `src/__tests__/salone/` (fuso con ora legale, mezzanotte e altri fusi; orari; contatti parziali e non validi; foto; periodo; letture con il client finto di `src/aiuti-test/`, compresi rete assente e righe illeggibili; rilettura alla fine dell'appuntamento).
+- Test: `src/__tests__/salone/` (fuso con ora legale, mezzanotte e altri fusi; orari; contatti parziali e non validi; foto; periodo; letture con il client finto di `src/aiuti-test/`, compresi rete assente e righe illeggibili; rilettura alla fine dell'appuntamento, e nessuna rilettura immediata per un appuntamento oltre i 24,8 giorni; "oggi" alla mezzanotte del salone nei giorni del cambio d'ora).
 - A mano, con il backend locale (`npm run db:reset` carica i dati di prova): cambiando in `impostazioni_salone` un contatto, o in `orari_settimanali` un orario senza barbiere, la Home lo mostra alla nuova apertura, al ritorno in primo piano dopo 5 minuti o trascinando in giù.
