@@ -146,6 +146,18 @@ describe('lettura del prossimo appuntamento', () => {
     });
     expect(await leggiProssimoAppuntamento(client, 'u1', adesso)).toBeNull();
   });
+  it('se nessuna riga si legge è un errore, non "nessun appuntamento"', async () => {
+    const { client } = clientFinto({
+      appuntamenti: {
+        data: [
+          { id: 'a', periodo: 'empty', prezzo_centesimi: 0, servizi: null, barbieri: null },
+          { id: 'b', periodo: null, prezzo_centesimi: 0, servizi: null, barbieri: null },
+        ],
+        error: null,
+      },
+    });
+    await expect(leggiProssimoAppuntamento(client, 'u1', adesso)).rejects.toThrow();
+  });
 });
 
 describe('lettura del profilo', () => {

@@ -27,13 +27,17 @@ export function ProssimoAppuntamento({ appuntamento, fuso, errore, onRiprova }: 
   } catch {
     return <ErroreSezione onRiprova={onRiprova} testID="errore-appuntamento" />;
   }
+  // Il prezzo grande in trasparenza è decorativo: scritto anche accanto al servizio, così si
+  // legge e lo screen reader lo dice.
+  const prezzo = prezzoBreve(appuntamento.prezzoCentesimi);
+  const cosa = cosaAppuntamento(appuntamento);
   return (
     <CardEvidenziata
       testID="prossimo-appuntamento"
       etichetta="Prossimo appuntamento"
       titolo={quando}
-      sottotitolo={cosaAppuntamento(appuntamento)}
-      numeroDiSfondo={prezzoBreve(appuntamento.prezzoCentesimi)}
+      sottotitolo={prezzo ? `${cosa} · ${prezzo}` : cosa}
+      numeroDiSfondo={prezzo}
     />
   );
 }
