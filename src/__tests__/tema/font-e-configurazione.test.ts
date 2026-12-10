@@ -50,10 +50,29 @@ describe('app.config.ts', () => {
     expect(existsSync(join(radice, splash[1].image))).toBe(true);
   });
 
-  it('non contiene colori scritti a mano tranne quelli provvisori dichiarati', () => {
+  it('non contiene colori scritti a mano', () => {
     const testo = JSON.stringify(config);
     const colori = testo.match(/#[0-9A-Fa-f]{6}/g) ?? [];
     const daiToken = new Set(Object.values(token.colore).map((voce) => voce.valore));
-    expect(colori.filter((c) => !daiToken.has(c))).toEqual(['#E6F4FE']);
+    expect(colori.filter((c) => !daiToken.has(c))).toEqual([]);
+  });
+});
+
+describe("icone dell'app", () => {
+  it('usano le immagini generate dal logo e il fondo dei token (T1-04)', () => {
+    expect(config.icon).toBe('./assets/images/icon.png');
+    expect(config.ios?.icon).toBeUndefined();
+    for (const immagine of [
+      config.icon,
+      config.android?.adaptiveIcon?.foregroundImage,
+      config.android?.adaptiveIcon?.monochromeImage,
+      config.web?.favicon,
+    ]) {
+      expect(existsSync(join(radice, String(immagine)))).toBe(true);
+    }
+    expect(config.android?.adaptiveIcon?.backgroundColor).toBe(
+      token.colore['sfondo-profondo'].valore,
+    );
+    expect(config.android?.adaptiveIcon?.backgroundImage).toBeUndefined();
   });
 });

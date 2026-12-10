@@ -1,0 +1,51 @@
+// Schermata con un modulo: i campi scorrono e restano visibili sopra la tastiera, il pulsante
+// principale sta in basso e sale con la tastiera, alla sua stessa velocità (ne segue la posizione
+// fotogramma per fotogramma con react-native-keyboard-controller).
+import type { ReactNode } from 'react';
+import { View } from 'react-native';
+import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { tema } from '@/theme';
+
+export type PropsModulo = {
+  children: ReactNode;
+  /** Il pulsante principale (ed eventuali azioni secondarie sotto). */
+  piede?: ReactNode;
+};
+
+export function SchermataModulo({ children, piede }: PropsModulo) {
+  const margini = useSafeAreaInsets();
+  return (
+    <View style={{ flex: 1, backgroundColor: tema.colori.sfondo }}>
+      <KeyboardAwareScrollView
+        bottomOffset={tema.misura.pulsantePrincipale + tema.spazio.xl}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{
+          paddingHorizontal: tema.spazio.margineSchermata,
+          paddingTop: margini.top + tema.spazio.l,
+          paddingBottom: tema.spazio.xl,
+          gap: tema.spazio.m,
+        }}
+      >
+        {children}
+      </KeyboardAwareScrollView>
+      {piede ? (
+        <KeyboardStickyView offset={{ closed: 0, opened: margini.bottom - tema.spazio.s }}>
+          <View
+            testID="modulo-piede"
+            style={{
+              paddingHorizontal: tema.spazio.margineSchermata,
+              paddingTop: tema.spazio.s,
+              paddingBottom: margini.bottom + tema.spazio.s,
+              gap: tema.spazio.xs,
+              backgroundColor: tema.colori.sfondo,
+            }}
+          >
+            {piede}
+          </View>
+        </KeyboardStickyView>
+      ) : null}
+    </View>
+  );
+}

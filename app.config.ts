@@ -21,20 +21,18 @@ const config: ExpoConfig = {
   slug: 'galluccio-parrucchieri',
   version: '1.0.0',
   orientation: 'portrait',
+  // Icona di iPhone e di base: logo completo su nero, senza trasparenza (T1-04, `npm run icone`).
   icon: './assets/images/icon.png',
   scheme: 'galluccioparrucchieri',
   // Tema unico scuro: l'app ignora il tema chiaro del sistema.
   userInterfaceStyle: 'dark',
   // Fondo della finestra nativa (expo-system-ui): niente lampi bianchi tra le schermate.
   backgroundColor: sfondo,
-  ios: {
-    icon: './assets/expo.icon',
-  },
   android: {
     adaptiveIcon: {
-      backgroundColor: '#E6F4FE', // provvisorio: l'icona dell'app arriva con la PR del logo (T1-04)
+      // Logo completo su nero (T1-04), dentro la zona sicura: immagini generate da `npm run icone`.
+      backgroundColor: sfondoProfondo,
       foregroundImage: './assets/images/android-icon-foreground.png',
-      backgroundImage: './assets/images/android-icon-background.png',
       monochromeImage: './assets/images/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,

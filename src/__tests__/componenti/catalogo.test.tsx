@@ -47,7 +47,7 @@ describe('pagine di sviluppo', () => {
     );
     expect(screen.getByRole('header', { name: 'Catalogo.' })).toBeOnTheScreen();
     expect(screen.getAllByRole('button').length).toBeGreaterThanOrEqual(6);
-    expect(screen.getByRole('alert')).toBeOnTheScreen();
+    expect(screen.getAllByRole('alert').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByLabelText('Carico il prossimo appuntamento')).toBeOnTheScreen();
   });
 });

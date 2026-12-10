@@ -6,13 +6,19 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar, AvatarSkeleton } from '@/components/avatar';
 import { AvvisoInLinea } from '@/components/avviso';
+import { BarraAlta } from '@/components/barra-alta';
 import { BarraMenu, type VoceMenu } from '@/components/barra-menu';
+import { Campo } from '@/components/campo';
+import { CampoCodice } from '@/components/campo-codice';
 import { CardEvidenziata, CardEvidenziataSkeleton } from '@/components/card-evidenziata';
 import { Casella } from '@/components/casella';
 import { Icona, icone, type NomeIcona } from '@/components/icona';
 import { Interruttore } from '@/components/interruttore';
+import { Logo } from '@/components/logo';
+import { Marchio } from '@/components/marchio';
 import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
+import { PulsanteAccesso } from '@/components/pulsante-accesso';
 import { RigaDiElenco } from '@/components/riga';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { TesseraIcona } from '@/components/tessera';
@@ -47,6 +53,9 @@ export function Catalogo() {
   const [pannelloAperto, setPannelloAperto] = useState(false);
   const [privacy, setPrivacy] = useState(false);
   const [promemoria, setPromemoria] = useState(true);
+  const [email, setEmail] = useState('marco.rossi@email.it');
+  const [parola, setParola] = useState('');
+  const [codice, setCodice] = useState('482');
   return (
     <ScrollView
       style={{ backgroundColor: tema.colori.sfondo }}
@@ -99,6 +108,12 @@ export function Catalogo() {
       <Sezione nome="Tessere">
         <View style={{ flexDirection: 'row', gap: tema.spazio.s }}>
           <TesseraIcona
+            marchio="whatsapp"
+            etichetta="Scrivi al salone su WhatsApp"
+            onPress={nulla}
+            style={{ flex: 1 }}
+          />
+          <TesseraIcona
             icona="telefono"
             etichetta="Chiama il salone"
             onPress={nulla}
@@ -111,14 +126,8 @@ export function Catalogo() {
             style={{ flex: 1 }}
           />
           <TesseraIcona
-            icona="indicazioni"
-            etichetta="Indicazioni"
-            onPress={nulla}
-            style={{ flex: 1 }}
-          />
-          <TesseraIcona
-            icona="email"
-            etichetta="Scrivi un'email"
+            marchio="instagram"
+            etichetta="Apri Instagram del salone"
             onPress={nulla}
             style={{ flex: 1 }}
           />
@@ -163,6 +172,64 @@ export function Catalogo() {
         <BarraMenu voci={vociMenu} attiva={voceAttiva} onSeleziona={setVoceAttiva} />
       </Sezione>
 
+      <Sezione nome="Barra in alto (schermo largo)">
+        <BarraAlta
+          voci={vociMenu}
+          attiva={voceAttiva}
+          onSeleziona={setVoceAttiva}
+          marchio={<Logo posto="barraAlta" decorativo />}
+          etichettaMarchio="Galluccio Parrucchieri, vai alla Home"
+          onMarchio={nulla}
+        />
+      </Sezione>
+
+      <Sezione nome="Campi">
+        <Campo
+          etichetta="Email"
+          icona="email"
+          value={email}
+          onChangeText={setEmail}
+          keyboardType="email-address"
+          autoComplete="email"
+          autoCapitalize="none"
+        />
+        <Campo
+          etichetta="Password"
+          icona="lucchetto"
+          password
+          value={parola}
+          onChangeText={setParola}
+          aiuto="Almeno 8 caratteri."
+          autoComplete="new-password"
+        />
+        <Campo etichetta="Nome" value="" errore="Scrivi il tuo nome." />
+        <Campo etichetta="Campo disattivato" value="Non si cambia" disattivato />
+      </Sezione>
+
+      <Sezione nome="Codice">
+        <CampoCodice valore={codice} onCambia={setCodice} />
+        <CampoCodice valore="111111" onCambia={nulla} errore="Il codice non è giusto." />
+      </Sezione>
+
+      <Sezione nome="Accesso">
+        <View style={{ flexDirection: 'row', gap: tema.spazio.s }}>
+          <PulsanteAccesso etichetta="Continua con Apple" fondo="marchi" onPress={nulla}>
+            <Marchio nome="apple" />
+          </PulsanteAccesso>
+          <PulsanteAccesso etichetta="Continua con Google" fondo="marchi" onPress={nulla}>
+            <Marchio nome="google" />
+          </PulsanteAccesso>
+          <PulsanteAccesso etichetta="Continua con l'email" fondo="oro" onPress={nulla}>
+            <Icona nome="email" misura="tessera" colore="suOro" decorativa />
+          </PulsanteAccesso>
+        </View>
+        <View style={{ flexDirection: 'row', gap: tema.spazio.s }}>
+          <PulsanteAccesso etichetta="Attendi" fondo="marchi" onPress={nulla} inCaricamento>
+            <Marchio nome="google" />
+          </PulsanteAccesso>
+        </View>
+      </Sezione>
+
       <Sezione nome="Controlli">
         <Casella
           etichetta="Ho letto l'informativa sulla privacy"
@@ -203,6 +270,21 @@ export function Catalogo() {
             onPress={() => setPannelloAperto(false)}
           />
         </PannelloDalBasso>
+      </Sezione>
+
+      <Sezione nome="Logo">
+        <Logo posto="benvenuto" />
+        <Logo posto="intestazioneHome" />
+        <View
+          style={{
+            backgroundColor: tema.colori.oro,
+            padding: tema.spazio.m,
+            borderRadius: tema.raggio.card,
+          }}
+        >
+          <Logo posto="cartaFedelta" variante="nero" />
+        </View>
+        <Logo posto="fondoHome" variante="bianco" />
       </Sezione>
 
       <Sezione nome="Icone">

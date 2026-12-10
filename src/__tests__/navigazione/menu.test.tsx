@@ -8,6 +8,8 @@ import Termini from '@/app/termini';
 import { MenuCliente } from '@/lib/navigazione/menu-cliente';
 import { consumaRitorno, dimenticaRitorno } from '@/lib/ritorno';
 import { useSessione } from '@/lib/sessione';
+import type { Fascia } from '@/theme';
+import { larghezzaColonna } from '@/lib/navigazione/colonna-cliente';
 
 const mockInVista = jest.fn(() => true);
 jest.mock('expo-router', () => ({
@@ -22,6 +24,11 @@ jest.mock(
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
 jest.mock('@/lib/sessione', () => ({ useSessione: jest.fn() }));
+const mockFascia = jest.fn<Fascia, []>(() => 'compatta');
+jest.mock('@/theme', () => ({
+  ...jest.requireActual('@/theme'),
+  useLarghezza: () => mockFascia(),
+}));
 
 function collegato(si: boolean, caricamento = false) {
   jest.mocked(useSessione).mockReturnValue({
@@ -41,6 +48,7 @@ async function mostraMenu(attiva: (typeof schede)[number]) {
       routes: schede.map((name) => ({ name, key: `${name}-chiave` })),
     },
     navigateToTab,
+    insets: { top: 0, bottom: 0, left: 0, right: 0 },
   } as unknown as BottomTabBarProps;
   await render(<MenuCliente {...props} />);
   return navigateToTab;
@@ -49,6 +57,7 @@ async function mostraMenu(attiva: (typeof schede)[number]) {
 beforeEach(() => {
   jest.clearAllMocks();
   mockInVista.mockReturnValue(true);
+  mockFascia.mockReturnValue('compatta');
   dimenticaRitorno();
 });
 
@@ -210,5 +219,73 @@ describe('pagine legali', () => {
     expect(screen.getByRole('header', { name: `${titolo}.` })).toBeOnTheScreen();
     expect(screen.getByText(/Testo provvisorio/)).toBeOnTheScreen();
     expect(router.replace).not.toHaveBeenCalled();
+  });
+});
+
+describe('menu su schermo largo (SW-01)', () => {
+  beforeEach(() => mockFascia.mockReturnValue('larga'));
+
+  it('da 900 punti è la barra in alto, con le stesse voci', async () => {
+    collegato(true);
+    await mostraMenu('prenota');
+
+    expect(screen.getByTestId('barra-alta')).toBeOnTheScreen();
+    expect(screen.queryByTestId('barra-menu')).toBeNull();
+    expect(screen.getByRole('tab', { name: 'Prenota' })).toBeSelected();
+  });
+
+  it('senza accesso mostra "Accedi", che porta al benvenuto senza scheda da ricordare', async () => {
+    collegato(false);
+    await mostraMenu('index');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Accedi' }));
+
+    expect(router.push).toHaveBeenCalledWith('/accesso');
+    expect(consumaRitorno()).toBeNull();
+  });
+
+  it('da collegati non mostra "Accedi"; il marchio porta alla Home', async () => {
+    collegato(true);
+    const navigateToTab = await mostraMenu('carta');
+
+    expect(screen.queryByRole('button', { name: 'Accedi' })).toBeNull();
+    // Il logo è decorativo: il nome lo dice già il collegamento che lo contiene.
+    expect(screen.queryByRole('image', { name: 'Galluccio Parrucchieri' })).toBeNull();
+    await fireEvent.press(
+      screen.getByRole('link', { name: 'Galluccio Parrucchieri, vai alla Home' }),
+    );
+    expect(navigateToTab).toHaveBeenCalledWith('index-chiave');
+  });
+
+  it('le voci protette chiedono l’accesso anche dalla barra in alto', async () => {
+    collegato(false);
+    await mostraMenu('index');
+
+    await fireEvent.press(screen.getByRole('tab', { name: 'Carta' }));
+
+    expect(router.push).toHaveBeenCalledWith('/accesso');
+    expect(consumaRitorno()).toBe('carta');
+  });
+
+  it('nella fascia media il menu resta in basso', async () => {
+    mockFascia.mockReturnValue('media');
+    collegato(true);
+    await mostraMenu('index');
+
+    expect(screen.getByTestId('barra-menu')).toBeOnTheScreen();
+    expect(screen.queryByTestId('barra-alta')).toBeNull();
+  });
+});
+
+describe('larghezza della colonna', () => {
+  it.each([
+    ['compatta', 'contenuto', undefined],
+    ['compatta', 'lettura', undefined],
+    ['media', 'contenuto', 720],
+    ['media', 'lettura', 640],
+    ['larga', 'contenuto', 1200],
+    ['larga', 'lettura', 640],
+  ] as const)('%s, %s: %s', (fascia, tipo, attesa) => {
+    expect(larghezzaColonna(fascia, tipo)).toBe(attesa);
   });
 });

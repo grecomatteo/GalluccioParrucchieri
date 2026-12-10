@@ -29,6 +29,7 @@
     "react-dom": "19.3.0",
     "react-native": "0.88.2",
     "react-native-gesture-handler": "~3.3.0",
+    "react-native-keyboard-controller": "1.22.7",
     "react-native-reanimated": "4.7.1",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.31.0",
@@ -77,7 +78,9 @@
     "db:controlli": "node scripts/supabase.js issues --fail-on warning",
     "db:migrazione": "node scripts/supabase.js migration new",
     "db:tipi": "node scripts/supabase.js gen types --lang typescript --schema public > src/lib/database.types.ts && prettier --write src/lib/database.types.ts",
-    "prepare": "husky"
+    "prepare": "husky",
+    "logo": "node scripts/logo-svg.js",
+    "icone": "node scripts/icone-app.js"
   },
   "private": true,
   "engines": {
