@@ -155,27 +155,52 @@ jobs:
 
   ci-ok:
     name: CI ok
-    # Gira anche se un job fallisce, ma non quando l'intera esecuzione è annullata
-    # (un push più recente sulla stessa PR la sostituisce): lì un "fallito" sarebbe
-    # solo un avviso falso. L'esecuzione nuova sul commit nuovo dà l'esito vero.
-    if: ${{ !cancelled() }}
+    # Gira sempre, anche quando l'esecuzione è annullata: un controllo obbligatorio "saltato"
+    # GitHub lo conta come superato, quindi con `!cancelled()` una CI annullata sull'ultimo
+    # commit avrebbe lasciato unire la PR senza controlli. Se l'annullamento viene da un push
+    # più recente (concurrency), il commit non è più l'ultimo: lì si esce in verde, senza avvisi
+    # falsi, e l'esecuzione nuova dà l'esito vero. Annullata sull'ultimo commit: rosso.
+    if: always()
     needs: [changes, renovate-config, light, verify, database, aspetto]
     runs-on: ubuntu-latest
     timeout-minutes: 2
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - name: Tutti i controlli necessari sono passati
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
           VERIFY: ${{ needs.verify.result }}
           LIGHT: ${{ needs.light.result }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          REF: ${{ github.ref_name }}
         run: |
           echo "Esiti: $RESULTS"
+          annullato=0
           for r in $RESULTS; do
             case "$r" in
               success|skipped) ;;
-              *) echo "Un controllo è fallito o è stato annullato"; exit 1 ;;
+              cancelled) annullato=1 ;;
+              *) echo "Un controllo è fallito"; exit 1 ;;
             esac
           done
+          if [ "$annullato" = 1 ]; then
+            if [ -n "$PR" ]; then
+              ultimo=$(gh api "repos/$REPO/pulls/$PR" --jq .head.sha)
+            else
+              ultimo=$(gh api "repos/$REPO/commits/$REF" --jq .sha)
+            fi
+            if [ -n "$ultimo" ] && [ "$ultimo" != "$SHA" ]; then
+              echo "Esecuzione sostituita da un push più recente ($ultimo): conta quella."
+              exit 0
+            fi
+            echo "Un controllo è stato annullato sull'ultimo commit: rilancia la CI."
+            exit 1
+          fi
           if [ "$VERIFY" != "success" ] && [ "$LIGHT" != "success" ]; then
             echo "Né la CI completa né quella leggera sono state eseguite"
             exit 1
