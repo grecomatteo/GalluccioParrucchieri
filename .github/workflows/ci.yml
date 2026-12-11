@@ -153,13 +153,42 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
+  schermate:
+    name: Schermate (leggibilità a più grandezze)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # Il browser della stessa versione di Playwright bloccata in package.json.
+      - name: Installa Chromium per Playwright
+        run: npx playwright install --with-deps chromium
+      # Sito esportato con un backend finto: niente database, niente segreti, nessuna rete esterna.
+      - name: Fotografa ogni schermata a sei grandezze e controlla che nulla esca dallo schermo
+        run: npm run schermate
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: schermate
+          path: schermate/
+          retention-days: 14
+          if-no-files-found: ignore
+
   ci-ok:
     name: CI ok
     # Gira anche se un job fallisce, ma non quando l'intera esecuzione è annullata
     # (un push più recente sulla stessa PR la sostituisce): lì un "fallito" sarebbe
     # solo un avviso falso. L'esecuzione nuova sul commit nuovo dà l'esito vero.
     if: ${{ !cancelled() }}
-    needs: [changes, renovate-config, light, verify, database, aspetto]
+    needs: [changes, renovate-config, light, verify, database, aspetto, schermate]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
