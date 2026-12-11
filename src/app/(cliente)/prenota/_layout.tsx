@@ -15,12 +15,12 @@ export default function LayoutPrenota() {
     >
       <Stack.Screen name="index" options={{ title: 'Prenota' }} />
       <Stack.Screen name="orario" options={{ title: 'Con chi, quando?' }} />
-      {/* Niente gesto indietro: la prenotazione è fatta, si esce con "Fine". */}
+      {/* Il gesto indietro di iPhone resta: il passo 2 è stato sostituito da questa schermata, quindi
+          porta al passo 1, mai a un orario già preso. */}
       <Stack.Screen
         name="confermato"
         options={{
           title: 'Prenotazione confermata',
-          gestureEnabled: false,
           contentStyle: { backgroundColor: tema.colori.oro },
         }}
       />
