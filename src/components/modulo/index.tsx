@@ -6,6 +6,7 @@ import { View } from 'react-native';
 import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useMargineInAlto } from '@/components/zona-sicura';
 import { tema } from '@/theme';
 
 export type PropsModulo = {
@@ -22,8 +23,10 @@ export type PropsModulo = {
 export function SchermataModulo({ children, piede, spazioInFondo }: PropsModulo) {
   const margini = useSafeAreaInsets();
   const inFondo = spazioInFondo ?? margini.bottom;
+  // I campi scorrono sotto il bordo della barra di stato, non sotto l'ora (src/components/zona-sicura).
+  const inAlto = useMargineInAlto();
   return (
-    <View style={{ flex: 1, backgroundColor: tema.colori.sfondo }}>
+    <View style={{ flex: 1, backgroundColor: tema.colori.sfondo, paddingTop: inAlto }}>
       <KeyboardAwareScrollView
         bottomOffset={tema.misura.pulsantePrincipale + tema.spazio.xl}
         keyboardShouldPersistTaps="handled"
@@ -33,7 +36,7 @@ export function SchermataModulo({ children, piede, spazioInFondo }: PropsModulo)
           maxWidth: tema.larghezza.lettura,
           alignSelf: 'center',
           paddingHorizontal: tema.spazio.margineSchermata,
-          paddingTop: margini.top + tema.spazio.l,
+          paddingTop: tema.spazio.l,
           paddingBottom: tema.spazio.xl + (piede ? 0 : (spazioInFondo ?? 0)),
           gap: tema.spazio.m,
         }}

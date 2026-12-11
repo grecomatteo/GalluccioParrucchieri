@@ -6,6 +6,10 @@ Cosa cambia in ogni versione dell'app, scritto per chi la usa e per chi la prova
 
 Prenotare, spostare e annullare un appuntamento dall'app, con promemoria e notifiche. Il database della prenotazione è già pronto; le schermate sono in costruzione.
 
+**Correzioni**
+
+- Sul telefono, scorrendo, i testi non passano più sotto l'ora e le icone della barra di stato, e sotto il menu in basso non spunta più un pezzo del logo del piè di pagina.
+
 ## 0.1.0 · Fondamenta e aspetto (11 dicembre 2026)
 
 La prima versione provabile: l'aspetto del salone, l'accesso e il profilo del cliente. Non si prenota ancora.

@@ -77,7 +77,7 @@ Regole:
 
 - **L'oro ha un solo ruolo**: l'azione principale della schermata e ciò che è attivo adesso (appuntamento in corso, timbro preso, interruttore acceso). Non si usa per decorare, per i titoli o per più pulsanti nella stessa vista.
 - Sopra l'oro il testo è `su-oro` (`#0E0E0E`, 10,3:1). Niente testo bianco sull'oro.
-- Niente sfumature su pulsanti e card. L'unica sfumatura ammessa è il velo che sfuma il contenuto sotto un pulsante fisso in basso.
+- Niente sfumature su pulsanti e card. L'unica sfumatura ammessa è il velo che sfuma il contenuto sotto ciò che galleggia in basso (la barra del menu, un pulsante fisso): vedi "Zone di sistema".
 - Il `bordo` è decorativo: un controllo che si riconosce solo dal contorno usa `bordo-forte`.
 - Il rosso `pericolo` compare solo su azioni distruttive e sul "non venuto". Mai per attirare l'attenzione.
 - Uno stato non si comunica mai con il solo colore: c'è sempre anche un testo o un'icona.
@@ -186,6 +186,15 @@ Una sola app e le stesse schermate per telefono, tablet e sito: cambia quante co
 | Larga, ≥ 900     | iPad in orizzontale, computer, sito  | Barra in alto           | Barra laterale          | Barra laterale con mini calendario, più colonne |
 
 La fascia dipende dalla larghezza della finestra, non dal dispositivo: un iPad in verticale (834) è "media", lo stesso iPad girato (1194) è "larga", un computer con la finestra stretta torna "compatta". Le regole di dettaglio per lo schermo largo sono nella sezione che segue.
+
+### Zone di sistema
+
+Sul telefono la barra di stato (ora, batteria) e la barra dei gesti o dei tasti di Android stanno sopra l'app, che disegna a tutto schermo. Due regole, controllate in CI dalla grandezza "android" di `npm run schermate`:
+
+- **In alto**: la zona che scorre comincia sotto la barra di stato. Il contenuto sparisce al suo bordo e non passa mai sotto l'ora. Dove la schermata ha l'intestazione del navigatore, è lei a occupare quella zona.
+- **In basso, sotto ciò che galleggia**: dietro la barra del menu c'è un velo, fondo `sfondo` pieno dal bordo dello schermo fino a metà della barra e sopra una sfumatura alta metà barra più 24 (`spazio.xl`). Tra la barra e il bordo, e ai suoi lati, non affiora mai mezzo contenuto (come il logo del piè di pagina, che sembrava un secondo logo). A fine pagina l'ultima riga si ferma dove comincia il velo. Sotto la sola barra dei gesti, senza niente che galleggi, il contenuto può passare: è il comportamento normale delle app a tutto schermo.
+
+Nel codice: `src/components/zona-sicura` (`useMargineInAlto`, `VeloInFondo`).
 
 Nel codice: sotto i 900 punti il menu del cliente è la barra in basso, larga al massimo 560 (`larghezza.menu-in-basso`); da 900 è la barra in alto (componente `BarraAlta`). Le schermate del cliente usano una colonna larga quanto lo schermo sul telefono, al massimo 720 nella fascia media (`larghezza.colonna-media`) e 1200 su schermo largo, oppure 640 per le pagine da leggere (decisione SW-01, che ha sostituito T1-05).
 
