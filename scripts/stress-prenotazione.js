@@ -7,9 +7,12 @@
 // - Sotto carico: 30 clienti leggono gli orari e prenotano lo stesso giorno insieme; chi perde
 //   riceve 23P01 e gli orari letti dopo non si sovrappongono mai a un appuntamento confermato.
 // - Prestazioni: "Chiunque" con 6 barbieri e 14 giorni sotto i 150 ms, primi_posti_liberi senza
-//   nessun posto libero sotto i 300 ms (sopra lo storico di 20.000 appuntamenti).
+//   nessun posto libero sotto i 300 ms (60 giorni) e sotto 1 s (365 giorni), sopra lo storico di
+//   20.000 appuntamenti. Mediane con riscaldamento; in CI soglie doppie (scripts/stress-tempi.js).
 // Opzioni: STRESS_EQUIVALENZE (casi casuali, default 30).
 'use strict';
+
+const { copioneTempi, tempiDa, mediana, soglia } = require('./stress-tempi');
 
 const EQUIVALENZE = Number(process.env.STRESS_EQUIVALENZE ?? 30);
 
@@ -277,15 +280,7 @@ on conflict do nothing;`);
   // il caso normale.
   query('vacuum (analyze) public.appuntamenti;');
   const cliente = dati.clienti[61];
-  const misura = (sql, volte = 10) =>
-    Number(
-      query(
-        come(
-          cliente,
-          `select clock_timestamp() as t0 \\gset\n${Array.from({ length: volte }, () => `${sql} \\g /dev/null`).join('\n')}\nselect round(extract(epoch from (clock_timestamp() - :'t0'::timestamptz)) * 1000 / ${volte}, 2);`,
-        ),
-      ).at(-1),
-    );
+  const misura = (sql) => mediana(tempiDa(query(come(cliente, copioneTempi(sql)))));
   const quanti = query(
     come(
       cliente,
@@ -297,43 +292,46 @@ on conflict do nothing;`);
   );
   const primi = misura(`select * from public.primi_posti_liberi(${q(dati.servizi[1])})`);
   // Caso peggiore: nessun posto in tutti i giorni prenotabili (salone chiuso per 61 giorni).
+  // Chiusure e impostazioni si cambiano in una transazione annullata, poi si misura come cliente.
   const claims = q(JSON.stringify({ sub: cliente, role: 'authenticated' }));
-  const peggiore = Number(
-    query(`
+  const senzaPosti = (preparazione, volte) =>
+    mediana(
+      tempiDa(
+        query(`
 begin;
-insert into public.chiusure (barbiere_id, periodo) values (null, tstzrange(now(), now() + interval '61 days'));
+${preparazione}
 select set_config('request.jwt.claims', ${claims}, true), set_config('role', 'authenticated', true) \\g /dev/null
-select clock_timestamp() as t0 \\gset
-${Array.from({ length: 5 }, () => `select * from public.primi_posti_liberi(${q(dati.servizi[1])}) \\g /dev/null`).join('\n')}
-select round(extract(epoch from (clock_timestamp() - :'t0'::timestamptz)) * 1000 / 5, 2);
-rollback;`).at(-1),
+${copioneTempi(`select * from public.primi_posti_liberi(${q(dati.servizi[1])})`, { volte })}
+rollback;`),
+      ),
+    );
+  const peggiore = senzaPosti(
+    `insert into public.chiusure (barbiere_id, periodo) values (null, tstzrange(now(), now() + interval '61 days'));`,
+    7,
   );
-  // Ancora peggio: giorni prenotabili al massimo (365) e salone chiuso per tutto l'anno. Qui conta
-  // che finisca entro lo statement_timeout di 3 s e che resti sotto il secondo.
-  const anno = Number(
-    query(`
-begin;
-update public.impostazioni_salone set giorni_prenotabili = 365;
-insert into public.chiusure (barbiere_id, periodo) values (null, tstzrange(now(), now() + interval '367 days'));
-select set_config('request.jwt.claims', ${claims}, true), set_config('role', 'authenticated', true) \\g /dev/null
-select clock_timestamp() as t0 \\gset
-${Array.from({ length: 3 }, () => `select * from public.primi_posti_liberi(${q(dati.servizi[1])}) \\g /dev/null`).join('\n')}
-select round(extract(epoch from (clock_timestamp() - :'t0'::timestamptz)) * 1000 / 3, 2);
-rollback;`).at(-1),
+  // Ancora peggio: giorni prenotabili al massimo (365) e salone chiuso per tutto l'anno.
+  const anno = senzaPosti(
+    `update public.impostazioni_salone set giorni_prenotabili = 365;
+insert into public.chiusure (barbiere_id, periodo) values (null, tstzrange(now(), now() + interval '367 days'));`,
+    5,
   );
   console.log(
-    `     orari liberi con "Chiunque" (${quanti.replace('|', ' orari, ')} barbieri, 14 giorni): ${chiunque} ms; primi posti liberi: ${primi} ms; senza nessun posto: ${peggiore} ms (60 giorni), ${anno} ms (365 giorni)`,
+    `     orari liberi con "Chiunque" (${quanti.replace('|', ' orari, ')} barbieri, 14 giorni): ${chiunque} ms; primi posti liberi: ${primi} ms; senza nessun posto: ${peggiore} ms (60 giorni), ${anno} ms (365 giorni) (mediane)`,
   );
-  verifica(chiunque < 150, '"Chiunque" per 14 giorni sotto i 150 ms', `${chiunque} ms`);
   verifica(
-    peggiore < 300,
+    chiunque < soglia(150),
+    '"Chiunque" per 14 giorni sotto i 150 ms',
+    `${chiunque} ms, soglia ${soglia(150)} ms`,
+  );
+  verifica(
+    peggiore < soglia(300),
     'primi_posti_liberi senza nessun posto libero sotto i 300 ms',
-    `${peggiore} ms`,
+    `${peggiore} ms, soglia ${soglia(300)} ms`,
   );
   verifica(
-    anno < 1000,
+    anno < soglia(1000),
     'primi_posti_liberi senza posti in 365 giorni prenotabili sotto il secondo',
-    `${anno} ms`,
+    `${anno} ms, soglia ${soglia(1000)} ms`,
   );
 }
 

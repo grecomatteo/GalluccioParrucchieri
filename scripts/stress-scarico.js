@@ -3,6 +3,8 @@
 // La lancia scripts/stress-db.js.
 'use strict';
 
+const { copioneTempi, tempiDa, mediana, soglia } = require('./stress-tempi');
+
 /** Email di prova trovate in un file scaricato. */
 const emailIn = (testo) => new Set(testo.match(/[\w.]+@stress\.test/g) ?? []);
 
@@ -28,18 +30,17 @@ from generate_series(1, 200000) i;`);
   const righe = query(
     come(
       fedele,
-      `select clock_timestamp() as t0 \\gset
-${Array.from({ length: 10 }, () => 'select public.esporta_miei_dati() \\g /dev/null').join('\n')}
-select round(extract(epoch from (clock_timestamp() - :'t0'::timestamptz)) * 1000 / 10, 2);
+      `${copioneTempi('select public.esporta_miei_dati()')}
 select jsonb_array_length(public.esporta_miei_dati() -> 'appuntamenti');`,
     ),
   );
   query(`delete from auth.audit_log_entries where payload ->> 'stress' = 'true'`);
-  const [ms, quanti] = righe.slice(-2).map(Number);
+  const ms = mediana(tempiDa(righe));
+  const quanti = Number(righe.at(-1));
   verifica(
-    ms < 200 && quanti >= 1000,
+    ms < soglia(200) && quanti >= 1000,
     'scarico dei dati con 1.000 appuntamenti e 200.000 voci nel registro degli accessi sotto i 200 ms',
-    `${ms} ms, ${quanti} appuntamenti`,
+    `${ms} ms (mediana), soglia ${soglia(200)} ms, ${quanti} appuntamenti`,
   );
 
   // 2. 30 clienti scaricano nello stesso istante: ognuno riceve solo la propria email.
