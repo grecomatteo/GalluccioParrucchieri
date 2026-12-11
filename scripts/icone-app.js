@@ -4,7 +4,7 @@
  * logo completo su nero, dentro la zona sicura dell'icona adattiva).
  * Colori da design/tokens.json, disegno da design/logo/galluccio-oro-piatto.svg.
  * Uso: npm run icone. Playwright non è tra le dipendenze (serve solo qui):
- *   npm i --no-save playwright@1.63.0 && npx playwright install chromium
+ *   npx playwright install chromium   (una volta: Playwright è tra le dipendenze di sviluppo)
  */
 'use strict';
 
@@ -67,9 +67,7 @@ async function principale() {
   try {
     ({ chromium } = require('playwright'));
   } catch {
-    console.error(
-      'Serve Playwright: npm i --no-save playwright@1.63.0 && npx playwright install chromium',
-    );
+    console.error('Manca Playwright: lancia npm ci, poi una volta npx playwright install chromium');
     process.exit(1);
   }
   const browser = await chromium.launch();

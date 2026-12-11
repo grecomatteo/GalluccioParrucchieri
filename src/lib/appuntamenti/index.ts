@@ -7,7 +7,7 @@ import { useSessione } from '@/lib/sessione';
 import { supabase } from '@/lib/supabase';
 
 import { annullaAppuntamento, spostaAppuntamento } from './azioni';
-import { leggiMieiAppuntamenti } from './lettura';
+import { leggiMieiAppuntamenti, type Appuntamento } from './lettura';
 
 export * from './azioni';
 export * from './lettura';
@@ -27,12 +27,30 @@ export function invalidaDopoModifica(client: QueryClient): Promise<void> {
 }
 
 /**
+ * Subito dopo una prenotazione riuscita: il nuovo appuntamento entra nella cache dei miei
+ * appuntamenti, costruito con i dati che la schermata già ha, e la cache resta da rileggere.
+ * Così la conferma lo mostra subito, anche se la rilettura è lenta o fallisce (la rete cade dopo
+ * la prenotazione); appena la rilettura riesce, valgono i dati del server. Se la cache non c'era,
+ * si lascia leggere al server l'elenco intero: un elenco con il solo nuovo sembrerebbe completo.
+ */
+export function ricordaAppenaPrenotato(client: QueryClient, idUtente: string, nuovo: Appuntamento) {
+  const chiave = chiaviAppuntamenti.miei(idUtente);
+  if (client.getQueryData(chiave) === undefined) return;
+  client.setQueryData<Appuntamento[]>(chiave, (vecchi) => [
+    ...(vecchi ?? []).filter((a) => a.id !== nuovo.id),
+    nuovo,
+  ]);
+  void client.invalidateQueries({ queryKey: chiave, refetchType: 'none' });
+}
+
+/**
  * Nuovi tentativi solo quando possono servire (rete, server occupato). Un rifiuto del database
- * (`P0001` con un codice, `42501` senza accesso) darebbe lo stesso esito: si mostra subito.
+ * (`P0001` con un codice, `42501` senza accesso, `PGRST301`/`PGRST303` token scaduto) darebbe lo
+ * stesso esito: si mostra subito.
  */
 export function riprovaSeServe(tentativi: number, errore: unknown): boolean {
   const codice = (errore as { code?: unknown } | null)?.code;
-  if (codice === 'P0001' || codice === '42501' || codice === '23P01') return false;
+  if (['P0001', '42501', '23P01', 'PGRST301', 'PGRST303'].includes(codice as string)) return false;
   return tentativi < 2;
 }
 

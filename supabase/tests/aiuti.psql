@@ -63,6 +63,7 @@ as $$
   delete from public.appuntamenti;
   delete from public.chiusure;
   delete from public.orari_settimanali;
+  delete from public.periodi_orario;
   delete from public.barbieri_servizi;
   delete from public.barbieri;
   delete from public.servizi;

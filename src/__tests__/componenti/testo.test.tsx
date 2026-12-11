@@ -64,6 +64,14 @@ describe('Titolo', () => {
     expect(screen.getByText('?')).toHaveStyle({ color: tema.colori.oro });
   });
 
+  it('sul fondo oro (colore suOro) anche il punto finale è scuro', async () => {
+    await render(<Titolo colore="suOro">Ci vediamo giovedì.</Titolo>);
+    expect(screen.getByRole('header', { name: 'Ci vediamo giovedì.' })).toHaveStyle({
+      color: tema.colori.suOro,
+    });
+    expect(screen.getByText('.')).toHaveStyle({ color: tema.colori.suOro });
+  });
+
   it('senza punto finale non aggiunge niente', async () => {
     await render(<Titolo livello="s">I barbieri</Titolo>);
     expect(screen.getByRole('header', { name: 'I barbieri' })).toBeOnTheScreen();

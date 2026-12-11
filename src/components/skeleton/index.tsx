@@ -23,7 +23,8 @@ export type PropsSkeleton = {
   altezza: DimensionValue;
   /** Raggio del contenuto che sostituisce, oppure `cerchio` per avatar e simili. */
   raggio?: keyof typeof tema.raggio | 'cerchio';
-  colore?: 'superficie' | 'superficieAlta';
+  /** `suOroSecondario` sulle schermate con il fondo oro (la conferma della prenotazione). */
+  colore?: 'superficie' | 'superficieAlta' | 'suOroSecondario';
   style?: StyleProp<ViewStyle>;
 };
 

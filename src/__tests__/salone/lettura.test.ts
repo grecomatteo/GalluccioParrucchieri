@@ -15,11 +15,11 @@ const impostazioni = {
 };
 
 describe('lettura del salone', () => {
-  it("legge contatti, fuso e solo l'orario del salone", async () => {
+  it("legge contatti, fuso e l'orario del salone dei prossimi giorni", async () => {
     const { client, chiamate } = clientFinto({
       impostazioni_salone: { data: impostazioni, error: null },
-      orari_settimanali: {
-        data: [{ giorno_settimana: 2, inizio: '09:00:00', fine: '13:00:00' }],
+      'rpc:orari_salone': {
+        data: [{ giorno: '2026-12-15', giorno_settimana: 2, inizio: '09:00:00', fine: '13:00:00' }],
         error: null,
       },
     });
@@ -29,11 +29,11 @@ describe('lettura del salone', () => {
       indirizzo: 'Via di Prova 1',
       telefono: '+390000000000',
     });
-    expect(salone.orari).toHaveLength(1);
+    expect(salone.orari).toEqual([{ giorno_settimana: 2, inizio: '09:00:00', fine: '13:00:00' }]);
     expect(chiamate).toContainEqual({
-      tabella: 'orari_settimanali',
-      metodo: 'is',
-      argomenti: ['barbiere_id', null],
+      tabella: 'rpc:orari_salone',
+      metodo: 'rpc',
+      argomenti: [undefined],
     });
   });
 
@@ -41,7 +41,7 @@ describe('lettura del salone', () => {
     const rete = new TypeError('Network request failed');
     const { client } = clientFinto({
       impostazioni_salone: { data: null, error: rete },
-      orari_settimanali: { data: [], error: null },
+      'rpc:orari_salone': { data: [], error: null },
     });
     await expect(leggiSalone(client)).rejects.toBe(rete);
   });
@@ -49,26 +49,32 @@ describe('lettura del salone', () => {
   it('senza la riga delle impostazioni è un errore, non un salone vuoto', async () => {
     const { client } = clientFinto({
       impostazioni_salone: { data: null, error: null },
-      orari_settimanali: { data: [], error: null },
+      'rpc:orari_salone': { data: [], error: null },
     });
     await expect(leggiSalone(client)).rejects.toThrow('Impostazioni del salone mancanti');
   });
 });
 
 describe('lettura dei barbieri', () => {
-  it('chiede solo gli attivi in ordine e scarta i nomi vuoti', async () => {
+  it('chiede solo gli attivi in ordine, senza specialità, e scarta i nomi vuoti', async () => {
     const { client, chiamate } = clientFinto({
       barbieri: {
         data: [
-          { id: '1', nome: ' Luigi ', specialita: 'Sfumature', foto_percorso: 'barbieri/a.webp' },
-          { id: '2', nome: '  ', specialita: '', foto_percorso: null },
+          { id: '1', nome: ' Luigi ', foto_percorso: 'barbieri/a.webp' },
+          { id: '2', nome: '  ', foto_percorso: null },
         ],
         error: null,
       },
     });
     expect(await leggiBarbieri(client)).toEqual([
-      { id: '1', nome: 'Luigi', specialita: 'Sfumature', fotoPercorso: 'barbieri/a.webp' },
+      { id: '1', nome: 'Luigi', fotoPercorso: 'barbieri/a.webp' },
     ]);
+    // Matteo (11/12/2026): le specialità dei barbieri non si mostrano, quindi non si leggono.
+    expect(chiamate).toContainEqual({
+      tabella: 'barbieri',
+      metodo: 'select',
+      argomenti: ['id, nome, foto_percorso'],
+    });
     expect(chiamate).toContainEqual({
       tabella: 'barbieri',
       metodo: 'eq',

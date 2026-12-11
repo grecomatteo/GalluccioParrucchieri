@@ -10,6 +10,7 @@
     "@tanstack/react-query": "^5.108.7",
     "expo": "~58.1.2",
     "expo-apple-authentication": "~58.0.3",
+    "expo-calendar": "~58.0.8",
     "expo-constants": "~58.0.16",
     "expo-crypto": "~58.0.9",
     "expo-device": "~58.0.5",
@@ -54,6 +55,7 @@
     "jest": "^30.5.2",
     "jest-expo": "~58.0.16",
     "lint-staged": "^17.7.0",
+    "playwright": "1.63.0",
     "prettier": "^3.10.2",
     "supabase": "3.5.0",
     "typescript": "~6.0.3",
@@ -84,7 +86,8 @@
     "prepare": "husky",
     "logo": "node scripts/logo-svg.js",
     "icone": "node scripts/icone-app.js",
-    "apertura": "node scripts/apertura-png.js"
+    "apertura": "node scripts/apertura-png.js",
+    "schermate": "node scripts/schermate.js"
   },
   "private": true,
   "engines": {
