@@ -29,7 +29,8 @@ Formato [Conventional Commits](https://www.conventionalcommits.org/it/v1.0.0/): 
 - Autore e committer: `grecomatteo` con l'email noreply di GitHub (`47497176+grecomatteo@users.noreply.github.com`).
 - Nessuna attribuzione a strumenti di IA: niente trailer `Co-Authored-By` o `*-Session`, niente nomi di assistenti o dei loro produttori, niente link ai loro siti, niente frasi tipo "Generated with". Vale per commit, titoli e descrizioni delle PR, commenti nel codice e nomi dei branch.
 - Unica eccezione (decisione F0-05): la riga che l'integrazione GitHub degli agenti aggiunge da sola in fondo alla descrizione delle PR. Non arriva su `main`, perché il messaggio del commit di squash si scrive senza descrizione.
-- Il controllo è automatico in due punti: l'hook `commit-msg` (`scripts/check-attribution.js commit-msg`) e il job di CI **Nessuna attribuzione**, che rilegge commit, autori, titolo, descrizione e nome del branch.
+- Il controllo è automatico in tre punti: l'hook `commit-msg` (`scripts/check-attribution.js commit-msg`), l'hook degli agenti `.claude/hooks/controlla-descrizione-pr.js`, che ferma un `gh api …/pulls` con titolo o descrizione non ammessi prima che la PR si apra, e il job di CI **Nessuna attribuzione**, che rilegge commit, autori, titolo, descrizione e nome del branch.
+- Il commento HTML `<!-- claude-projects-attribution … -->` che l'integrazione degli agenti chiede di mettere in cima alla descrizione non si mette: farebbe fallire la CI e partire un'email di CI fallita a Matteo.
 
 ## Prima di ogni push
 
@@ -42,6 +43,14 @@ Esegue in ordine: controllo formato (Prettier), lint (ESLint, zero warning), typ
 Se la PR tocca `supabase/`, con il backend locale avviato lancia anche `npm run db:test` e `npm run db:controlli` (in CI li esegue il job Database).
 
 Al commit gira già l'hook `pre-commit`: formatta e controlla i file toccati, poi typecheck e test.
+
+Al push gira l'hook `pre-push` (`scripts/controllo-push.js`), con la stessa regola della CI su cosa controllare:
+
+- formato di tutta la repo: se un file non è formattato lo sistema e ferma il push (resta da fare il commit);
+- `npm run verify` se il branch tocca codice o configurazione; non lo ripete se è appena passato sullo stesso commit con la cartella pulita;
+- se il branch tocca `supabase/` e il Supabase locale è acceso: `db:test`, `db:controlli`, `db:stress` e tipi del database aggiornati. Se è spento avvisa e lascia fare alla CI.
+
+L'hook non si salta (`--no-verify` è vietato agli agenti): serve a non far mai arrivare una CI rossa per un errore che si vede già sul computer.
 
 ## Pull request
 

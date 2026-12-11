@@ -119,6 +119,8 @@ export function BarbieriSkeleton() {
         style={{
           flexDirection: 'row',
           gap: fascia === 'compatta' ? tema.spazio.m : tema.spazio.xl,
+          // Come l'elenco vero, che su uno schermo stretto scorre di lato: le sagome non escono.
+          overflow: 'hidden',
         }}
       >
         {[0, 1, 2, 3].map((i) =>

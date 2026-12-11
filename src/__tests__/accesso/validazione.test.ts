@@ -1,4 +1,5 @@
 import {
+  erroreDataNascita,
   byteUtf8,
   formattaData,
   leggiData,
@@ -176,5 +177,41 @@ describe('validaRegistrazione', () => {
     expect(
       validaRegistrazione({ ...valida, consensoPromozioni: true }, oggi).dati?.consensoPromozioni,
     ).toBe(true);
+  });
+});
+
+describe('erroreDataNascita: dice cosa correggere', () => {
+  const oggi = new Date(2026, 11, 11, 12);
+  const formato = 'Scrivi la data come GG/MM/AAAA.';
+
+  it.each([
+    ['09/03/2001', null],
+    ['11/12/2026', null],
+    ['9-3-2001', formato],
+    ['', formato],
+    ['31/02/2000', 'Questa data non esiste: controlla giorno e mese.'],
+    ['29/02/2025', 'Questa data non esiste: controlla giorno e mese.'],
+    ['00/01/2000', 'Questa data non esiste: controlla giorno e mese.'],
+    ['12/12/2026', 'La data di nascita non può essere nel futuro.'],
+    ['01/01/2099', 'La data di nascita non può essere nel futuro.'],
+    ['31/12/1899', "Controlla l'anno di nascita."],
+  ])('%s → %s', (testo, atteso) => {
+    expect(erroreDataNascita(testo, formato, oggi)).toBe(atteso);
+  });
+
+  it('la registrazione usa la frase giusta per una data futura', () => {
+    const esito = validaRegistrazione(
+      {
+        nome: 'Anna',
+        cognome: 'Bianchi',
+        email: 'anna@esempio.it',
+        password: 'password1',
+        dataNascita: '01/01/2030',
+        accettaTermini: true,
+        consensoPromozioni: false,
+      },
+      oggi,
+    );
+    expect(esito.errori.dataNascita).toBe('La data di nascita non può essere nel futuro.');
   });
 });

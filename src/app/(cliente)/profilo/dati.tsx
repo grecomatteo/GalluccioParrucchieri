@@ -1,18 +1,18 @@
 // I dati personali del cliente: nome, cognome, data di nascita, telefono. Si salvano con un
 // pulsante, con gli stessi controlli della registrazione; l'email non si cambia da qui.
 import { useQueryClient } from '@tanstack/react-query';
-import { router, Stack, useCanGoBack, useIsFocused } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
 import { Campo, type RiferimentoCampo } from '@/components/campo';
 import { ErroreSezione } from '@/components/home/sezione';
-import { Icona } from '@/components/icona';
 import { SchermataModulo, type PropsModulo } from '@/components/modulo';
 import { Pulsante } from '@/components/pulsante';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Testo, Titolo } from '@/components/testo';
+import { TitoloPagina } from '@/components/titolo-pagina';
 import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
 import { RichiedeAccesso } from '@/lib/navigazione/richiede-accesso';
 import { chiaviProfilo, useProfilo, type Profilo } from '@/lib/profilo';
@@ -33,34 +33,15 @@ export function generateMetadata() {
 }
 
 export default function DatiPersonaliPagina() {
-  // Aperta da un indirizzo (sul sito, o ricaricando la pagina) non ha nulla dietro: la freccia
-  // porta al profilo.
-  const senzaIndietro = !useCanGoBack();
+  // Aperta da un indirizzo, sotto c'è comunque il profilo (`unstable_settings` del layout):
+  // la freccia dell'intestazione torna lì.
   return (
     <>
-      {senzaIndietro ? <Stack.Screen options={{ headerLeft: () => <VersoIlProfilo /> }} /> : null}
+      <TitoloPagina titolo="I tuoi dati" />
       <RichiedeAccesso scheda="profilo" attesa={<ModuloSkeleton />}>
         <Contenuto />
       </RichiedeAccesso>
     </>
-  );
-}
-
-function VersoIlProfilo() {
-  return (
-    <Pressable
-      onPress={() => router.replace('/profilo')}
-      accessibilityRole="button"
-      accessibilityLabel="Torna al profilo"
-      hitSlop={tema.spazio.s}
-      style={{
-        minWidth: tema.misura.areaToccabileMinima,
-        minHeight: tema.misura.areaToccabileMinima,
-        justifyContent: 'center',
-      }}
-    >
-      <Icona nome="indietro" colore="testo" decorativa />
-    </Pressable>
   );
 }
 
