@@ -2,7 +2,7 @@
 
 App di prenotazione del salone Galluccio Parrucchieri, per iOS, Android e web, con gestionale per il proprietario, carta fedeltà e notifiche.
 
-**Stato:** Fase 0 completata (repo, CI, regole di lavoro, skill per agenti). Fase 1 in corso: requisiti e design in revisione, fondamenta del backend in costruzione.
+**Stato:** versione **0.1.0** (tappa 1, fondamenta e aspetto) chiusa l'11/12/2026: design system, accesso con email e codice, Home del salone, profilo con dati, scarico e cancellazione dell'account. In corso la **0.2.0** (tappa 2, prenotazione). Cosa c'è in ogni versione: [`CHANGELOG.md`](CHANGELOG.md); tutte le versioni previste: [piano](docs/piano/README.md#versioni). Per provarla: [guida di prova](docs/guida/prova-tappa-1.md).
 
 Per capire come funziona tutto senza leggere il codice: [guida al progetto](docs/guida/README.md).
 
@@ -28,6 +28,9 @@ Requisiti, Android, iOS da Windows e problemi noti: [sviluppo locale](docs/guida
 
 ```
 src/app/            schermate (Expo Router: ogni file è una rotta)
+src/components/     componenti del design system e delle schermate
+src/lib/            logica senza interfaccia: accesso, dati del salone, profilo, prenotazione
+src/theme/          token del design system nel codice (colori, testo, spazi)
 src/__tests__/      test
 assets/             immagini usate dall'app (icone, splash)
 design/             token del design system, logo, schermate di riferimento
@@ -37,10 +40,12 @@ docs/spec/          specifiche per tappa
 docs/piano/         piani di implementazione per tappa
 docs/flusso-git.md  regole di branch, commit, PR, CI e merge
 docs/decisioni-aperte.md  punti ancora da decidere
+CHANGELOG.md        novità di ogni versione, in parole semplici
 CONTEXT.md          glossario del dominio
 DESIGN.md           design system
 supabase/           backend: migrazioni SQL, test dei permessi, configurazione locale
-scripts/            controlli usati da hook e CI, wrapper della CLI di Supabase
+infra/              backend di produzione: compose Docker, tunnel, backup e ripristino
+scripts/            controlli usati da hook e CI, prove di robustezza, wrapper della CLI di Supabase
 ```
 
 ## Come si lavora
