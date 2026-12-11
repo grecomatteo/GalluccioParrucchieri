@@ -19,3 +19,20 @@ export type AriaSito = {
 export function ariaSito(attributi: AriaSito): object {
   return Platform.OS === 'web' ? attributi : {};
 }
+
+type TastoSito = { key?: string; repeat?: boolean; preventDefault?: () => void };
+
+/**
+ * Sul sito react-native-web attiva con la barra spaziatrice solo i pulsanti: i controlli con un
+ * altro ruolo (`radio`, `checkbox`) la gestiscono qui. Senza `preventDefault` lo spazio farebbe
+ * anche scorrere la pagina; tenendolo premuto la scelta scatta una volta sola. Sul telefono niente.
+ */
+export function spazioSuSito(onScegli: () => void, disattivato = false) {
+  if (Platform.OS !== 'web') return undefined;
+  return (evento: TastoSito) => {
+    if (evento.key !== ' ' || disattivato) return;
+    evento.preventDefault?.();
+    if (evento.repeat) return;
+    onScegli();
+  };
+}

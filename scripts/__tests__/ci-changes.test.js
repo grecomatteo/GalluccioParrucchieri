@@ -1,4 +1,4 @@
-const { needsFullCi } = require('../ci-changes');
+const { needsFullCi, changesDependencies } = require('../ci-changes');
 
 describe('needsFullCi', () => {
   it.each([
@@ -33,4 +33,20 @@ describe('needsFullCi', () => {
   it('CI completa se non riesce a leggere i file cambiati', () => {
     expect(needsFullCi([])).toBe(true);
   });
+});
+
+describe('changesDependencies', () => {
+  it.each([[['package.json']], [['src/app/index.tsx', 'package-lock.json']]])(
+    'dipendenze cambiate in %j',
+    (files) => {
+      expect(changesDependencies(files)).toBe(true);
+    },
+  );
+
+  it.each([[[]], [['src/app/index.tsx']], [['scripts/package.json.md', 'docs/package.json']]])(
+    'dipendenze invariate in %j',
+    (files) => {
+      expect(changesDependencies(files)).toBe(false);
+    },
+  );
 });
