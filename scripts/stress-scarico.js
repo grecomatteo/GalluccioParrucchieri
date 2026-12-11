@@ -75,9 +75,12 @@ select jsonb_array_length(public.esporta_miei_dati() -> 'appuntamenti');`,
   for (let giro = 0; giro < 7; giro += 1) {
     const cliente = dati.clienti[63 + giro];
     const suaEmail = email.get(cliente);
+    // Alle 20 (ora UTC): fuori dalla griglia delle 9–13 dello storico di prestazioni(), che
+    // altrimenti, con la prova lanciata in quelle ore, si scontrava con questo appuntamento.
     query(`insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo, stato)
 values (${q(cliente)}, ${q(dati.barbieri[giro % 4])}, ${q(dati.servizi[0])},
-  tstzrange(now() - interval '${400 + giro} days', now() - interval '${400 + giro} days' + interval '15 minutes'), 'svolto')`);
+  tstzrange(date_trunc('day', now()) - interval '${400 + giro} days' + interval '20 hours',
+            date_trunc('day', now()) - interval '${400 + giro} days' + interval '20 hours 15 minutes'), 'svolto')`);
     const via2 = new Date(Date.now() + 1500).toISOString();
     const alVia2 = `select pg_sleep(greatest(0, extract(epoch from (${q(via2)}::timestamptz - clock_timestamp())))) \\g /dev/null\n`;
     const corsa = await Promise.all([
