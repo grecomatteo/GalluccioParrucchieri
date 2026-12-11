@@ -13,7 +13,10 @@ export type Servizio = {
 
 export type RegolePrenotazione = {
   fuso: string;
-  /** Quanti giorni avanti si prenota (oggi compreso, contati nel fuso del salone). */
+  /**
+   * Quanti giorni avanti si prenota: fino ad adesso più N giorni, alla stessa ora (il giorno
+   * `oggi + N` è prenotabile in parte), contati nel calendario del salone.
+   */
   giorniPrenotabili: number;
   /** Fino a quante ore prima si sposta o si disdice dall'app; null se non c'è limite. */
   oreLimiteModifica: number | null;

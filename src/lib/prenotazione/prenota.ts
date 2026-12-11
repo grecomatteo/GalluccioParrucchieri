@@ -1,5 +1,6 @@
 // La prenotazione: un insert con barbiere, servizio e solo l'inizio. Fine, prezzo, stato e cliente
 // li scrive il trigger del database, che controlla anche tutte le regole (docs/guida/backend.md).
+import type { TablesInsert } from '@/lib/database.types';
 import type { ClientSupabase } from '@/lib/supabase';
 
 import { orarioPresoDaAltri } from './errori';
@@ -7,18 +8,20 @@ import { orarioPresoDaAltri } from './errori';
 type Prenotazione = { servizio: string; barbiere: string; inizio: Date };
 
 export async function prenota(client: ClientSupabase, p: Prenotazione): Promise<string> {
+  const riga: Omit<TablesInsert<'appuntamenti'>, 'prezzo_centesimi'> = {
+    barbiere_id: p.barbiere,
+    servizio_id: p.servizio,
+    periodo: `[${p.inizio.toISOString()},)`,
+  };
   const { data, error } = await client
     .from('appuntamenti')
-    // Il prezzo lo mette il trigger dal listino, qualunque cosa mandi l'app: non si manda.
-    .insert({
-      barbiere_id: p.barbiere,
-      servizio_id: p.servizio,
-      periodo: `[${p.inizio.toISOString()},)`,
-    } as never)
+    // Il prezzo lo mette il trigger dal listino, qualunque cosa mandi l'app: non si manda. Nei
+    // tipi generati è obbligatorio perché la colonna non è vuota; il cast toglie solo quello.
+    .insert(riga as TablesInsert<'appuntamenti'>)
     .select('id')
     .single();
   if (error) throw error;
-  return (data as { id: string }).id;
+  return data.id;
 }
 
 /**

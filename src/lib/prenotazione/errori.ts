@@ -11,6 +11,7 @@ import { problemaDiRete } from '@/lib/accesso/errori';
  * - `contatti`: dall'app non si può, si chiama o si scrive al salone;
  * - `ricarica`: i dati sullo schermo sono vecchi (appuntamento cambiato o sparito);
  * - `scegli_di_nuovo`: il servizio o il barbiere non c'è più, si torna a scegliere;
+ * - `accesso`: la sessione non vale più, si torna all'accesso;
  * - `rete` e `generico`: messaggio con "Riprova".
  */
 export type AzioneErrore =
@@ -19,6 +20,7 @@ export type AzioneErrore =
   | 'contatti'
   | 'ricarica'
   | 'scegli_di_nuovo'
+  | 'accesso'
   | 'rete'
   | 'generico';
 
@@ -119,7 +121,8 @@ function vincolo(e: ErroreLike): string | undefined {
 /** true se è il 23P01 di un orario preso da un altro: con "Chiunque" si prova il barbiere dopo. */
 export function orarioPresoDaAltri(errore: unknown): boolean {
   const e = (errore ?? {}) as ErroreLike;
-  return e.code === '23P01' && vincolo(e) !== 'niente_sovrapposizioni_cliente';
+  // Solo il vincolo del barbiere: un 23P01 senza nome o di un vincolo nuovo non si indovina.
+  return e.code === '23P01' && vincolo(e) === 'niente_sovrapposizioni';
 }
 
 export function erroreDiPrenotazione(errore: unknown): ErrorePrenotazione {
@@ -133,7 +136,17 @@ export function erroreDiPrenotazione(errore: unknown): ErrorePrenotazione {
         codice: 'niente_sovrapposizioni_cliente',
       };
     }
-    return { ...ORARIO_PRESO, codice: 'niente_sovrapposizioni' };
+    if (vincolo(e) === 'niente_sovrapposizioni') {
+      return { ...ORARIO_PRESO, codice: 'niente_sovrapposizioni' };
+    }
+  }
+  if (e.code === '42501') {
+    return {
+      azione: 'accesso',
+      titolo: 'Devi accedere di nuovo',
+      testo: 'La sessione è scaduta. Accedi e riprova.',
+      codice: '42501',
+    };
   }
   if (e.code === 'P0001' && typeof e.hint === 'string') {
     const noto = PER_HINT[e.hint];

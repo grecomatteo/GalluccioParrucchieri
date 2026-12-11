@@ -20,7 +20,10 @@ export type Appuntamento = {
   prezzoCentesimi: number;
   servizio: { id: string; nome: string; attivo: boolean };
   barbiere: { id: string; nome: string; attivo: boolean };
-  /** Fino a quando si sposta o si disdice dall'app; null se non si può più (o non è prenotato). */
+  /**
+   * Fino a quando si sposta o si disdice dall'app (inizio meno il limite). C'è per ogni
+   * `prenotato`, anche già oltre il limite: per sapere se si può usare `modificabile()`.
+   */
   modificabileFino: Date | null;
 };
 
@@ -93,11 +96,14 @@ export function modificabile(a: Appuntamento, adesso: Date = new Date()): boolea
   return a.stato === 'prenotato' && a.modificabileFino !== null && adesso < a.modificabileFino;
 }
 
-/** Il servizio prenotato per un appuntamento futuro, per segnarlo al passo 1 ("Ne hai già uno"). */
+/**
+ * Per ogni servizio, il primo appuntamento prenotato non ancora finito (anche in corso), per
+ * segnarlo al passo 1 ("Ne hai già uno"): è la stessa regola di `gia_prenotato` nel trigger.
+ */
 export function prenotatiPerServizio(appuntamenti: Appuntamento[], adesso: Date = new Date()) {
   const perServizio = new Map<string, Appuntamento>();
   for (const a of dividiAppuntamenti(appuntamenti, adesso).prossimi) {
-    if (a.inizio > adesso && !perServizio.has(a.servizio.id)) perServizio.set(a.servizio.id, a);
+    if (!perServizio.has(a.servizio.id)) perServizio.set(a.servizio.id, a);
   }
   return perServizio;
 }

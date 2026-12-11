@@ -3,7 +3,9 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
 import { clientFinto } from '@/aiuti-test/client-supabase-finto';
+import { riprovaSeServe, useSposta } from '@/lib/appuntamenti';
 import { creaClientDati } from '@/lib/dati/client';
+import { azzeraOrologio, registraOraServer } from '@/lib/orologio';
 import {
   aggiungiGiorni,
   dataLocale,
@@ -64,10 +66,78 @@ describe('useOrariLiberi', () => {
     expect(result.current.hasNextPage).toBe(true);
     await act(() => result.current.fetchNextPage());
     const oggi = dataLocale(new Date(), regole.fuso);
-    expect(finto.chiamate[1]?.argomenti[0]).toMatchObject({ dal: aggiungiGiorni(oggi, 14) });
-    // Oggi + 20 giorni: un terzo blocco (oggi + 28) andrebbe oltre.
+    // Il secondo blocco si sovrappone di un giorno al primo: uno scarto d'orologio non perde giorni.
+    expect(finto.chiamate[1]?.argomenti[0]).toMatchObject({ dal: aggiungiGiorni(oggi, 13) });
+    // Oggi + 20 giorni: un terzo blocco (oggi + 26) andrebbe oltre.
     await waitFor(() => expect(result.current.hasNextPage).toBe(false));
     expect(orariDellePagine(result.current.data?.pages)).toHaveLength(2);
+  });
+
+  it('conta i giorni con l’ora del server, non con quella del telefono', async () => {
+    const tre = 3 * 24 * 3600 * 1000;
+    registraOraServer(new Date(Date.now() - tre).toUTCString());
+    try {
+      const finto = clientFinto({ 'rpc:orari_liberi': { data: [], error: null } });
+      jest.mocked(supabase).mockReturnValue(finto.client);
+      const { Contenitore } = contenitore();
+      const { result } = await renderHook(
+        () => useOrariLiberi({ servizio: 's1', barbiere: null }, regole),
+        { wrapper: Contenitore },
+      );
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      await act(() => result.current.fetchNextPage());
+      const oggiServer = dataLocale(new Date(Date.now() - tre), regole.fuso);
+      expect(finto.chiamate[1]?.argomenti[0]).toMatchObject({
+        dal: aggiungiGiorni(oggiServer, 13),
+      });
+    } finally {
+      azzeraOrologio();
+    }
+  });
+
+  it('un blocco rifiutato dal server chiude la lettura senza errore', async () => {
+    const finto = clientFinto({
+      'rpc:orari_liberi': (r) =>
+        r.valori?.dal
+          ? { data: null, error: { code: 'P0001', hint: 'parametri_non_validi' } }
+          : { data: [{ barbiere_id: 'b1', inizio: '2026-12-11T09:00:00Z' }], error: null },
+    });
+    jest.mocked(supabase).mockReturnValue(finto.client);
+    const { Contenitore } = contenitore();
+    const { result } = await renderHook(
+      () => useOrariLiberi({ servizio: 's1', barbiere: 'b1' }, regole),
+      { wrapper: Contenitore },
+    );
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    // Il risultato di fetchNextPage: l'hook non si ridisegna per proprietà mai lette prima.
+    const dopo = await act(() => result.current.fetchNextPage());
+    expect(dopo.hasNextPage).toBe(false);
+    expect(dopo.isError).toBe(false);
+    expect(orariDellePagine(dopo.data?.pages)).toHaveLength(1);
+  });
+
+  it('gli orari hanno l’account nella chiave: due account non condividono la voce', async () => {
+    const finto = clientFinto({ 'rpc:orari_liberi': { data: [], error: null } });
+    jest.mocked(supabase).mockReturnValue(finto.client);
+    const { client, Contenitore } = contenitore();
+    await renderHook(() => useOrariLiberi({ servizio: 's1', barbiere: null }, regole), {
+      wrapper: Contenitore,
+    });
+    await waitFor(() => expect(finto.chiamate).toHaveLength(1));
+    jest.mocked(useSessione).mockReturnValue({
+      sessione: { user: { id: 'u2' } } as never,
+      caricamento: false,
+      configurato: true,
+    });
+    await renderHook(() => useOrariLiberi({ servizio: 's1', barbiere: null }, regole), {
+      wrapper: Contenitore,
+    });
+    await waitFor(() => expect(finto.chiamate).toHaveLength(2));
+    const chiavi = client
+      .getQueryCache()
+      .getAll()
+      .map((q) => q.queryKey[2]);
+    expect(chiavi).toEqual(expect.arrayContaining(['u1', 'u2']));
   });
 
   it('senza regole o senza scelta non legge nulla', async () => {
@@ -100,5 +170,36 @@ describe('usePrenota', () => {
     expect(esito).toEqual({ id: 'a1', barbiere: 'b1' });
     expect(invalida).toHaveBeenCalledWith({ queryKey: ['appuntamenti'] });
     expect(invalida).toHaveBeenCalledWith({ queryKey: ['prenotazione'] });
+  });
+});
+
+describe('useSposta', () => {
+  it('toglie le letture che ignoravano il vecchio appuntamento e rilegge il resto', async () => {
+    const finto = clientFinto({
+      'rpc:sposta_appuntamento': { data: 'nuovo', error: null },
+      'rpc:orari_liberi': { data: [], error: null },
+    });
+    jest.mocked(supabase).mockReturnValue(finto.client);
+    const { client, Contenitore } = contenitore();
+    client.setQueryData(['prenotazione', 'orari', 'u1', 's1', 'b1', 'vecchio'], { pages: [] });
+    client.setQueryData(['prenotazione', 'orari', 'u1', 's1', 'b1', ''], { pages: [] });
+    const { result } = await renderHook(() => useSposta(), { wrapper: Contenitore });
+    await act(async () => {
+      await result.current.mutateAsync({ id: 'vecchio', inizio: new Date('2026-12-15T09:00:00Z') });
+    });
+    expect(
+      client.getQueryData(['prenotazione', 'orari', 'u1', 's1', 'b1', 'vecchio']),
+    ).toBeUndefined();
+    expect(client.getQueryData(['prenotazione', 'orari', 'u1', 's1', 'b1', ''])).toBeDefined();
+  });
+});
+
+describe('nuovi tentativi', () => {
+  it('solo per rete e server occupato, mai per un rifiuto del database', () => {
+    expect(riprovaSeServe(0, { message: 'TypeError: Network request failed' })).toBe(true);
+    expect(riprovaSeServe(2, { message: 'TypeError: Network request failed' })).toBe(false);
+    expect(riprovaSeServe(0, { code: 'P0001', hint: 'non_trovato' })).toBe(false);
+    expect(riprovaSeServe(0, { code: '42501' })).toBe(false);
+    expect(riprovaSeServe(0, null)).toBe(true);
   });
 });

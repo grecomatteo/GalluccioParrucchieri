@@ -72,6 +72,18 @@ describe('errori di prenotazione', () => {
     ).toBe('rete');
   });
 
+  it('un 23P01 senza nome del vincolo non si indovina: generico, e "Chiunque" si ferma', () => {
+    const e = { code: '23P01', message: 'conflicting key value violates exclusion constraint' };
+    expect(erroreDiPrenotazione(e).azione).toBe('generico');
+    expect(orarioPresoDaAltri(e)).toBe(false);
+  });
+
+  it('sessione scaduta (42501): si torna all’accesso', () => {
+    expect(erroreDiPrenotazione({ code: '42501', message: 'Accesso richiesto' }).azione).toBe(
+      'accesso',
+    );
+  });
+
   it('null o valori strani non fanno cadere l’app', () => {
     expect(erroreDiPrenotazione(null).azione).toBe('generico');
     expect(erroreDiPrenotazione('stringa').azione).toBe('generico');

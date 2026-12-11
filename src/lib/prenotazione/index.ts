@@ -4,7 +4,8 @@
 // chiave, come ogni dato personale (docs/guida/architettura.md, "Livello dati").
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { invalidaDopoModifica } from '@/lib/appuntamenti';
+import { invalidaDopoModifica, riprovaSeServe } from '@/lib/appuntamenti';
+import { adessoServer } from '@/lib/orologio';
 import { useSessione } from '@/lib/sessione';
 import { supabase } from '@/lib/supabase';
 
@@ -23,6 +24,9 @@ import {
   type OrarioLibero,
 } from './orari';
 import { prenota, prenotaConChiunque } from './prenota';
+
+/** Oltre queste pagine lette, l'aggiornamento ogni minuto si ferma (restano primo piano e cambi). */
+const pagineAggiornateOgniMinuto = 3;
 
 export * from './catalogo';
 export * from './errori';
@@ -76,12 +80,30 @@ export function useRegole() {
   return useQuery({ queryKey: chiaviPrenotazione.regole, queryFn: () => leggiRegole(supabase()) });
 }
 
-type Pagina = { dal: string; orari: OrarioLibero[] };
+type Pagina = {
+  /** Primo giorno del blocco nel calendario del salone (stimato con l'ora del server). */
+  dal: string;
+  orari: OrarioLibero[];
+  /** Il server ha rifiutato il blocco (oltre i giorni che accetta): non si va avanti. */
+  ultima?: boolean;
+};
+
+/** Oggi nel calendario del salone, con l'ora del server (src/lib/orologio.ts). */
+function oggiSalone(fuso: string): string {
+  return dataLocale(adessoServer(), fuso);
+}
 
 /**
  * Orari liberi a blocchi di 14 giorni: il primo da oggi, i successivi scorrendo la striscia dei
  * giorni (`fetchNextPage`), mai oltre i giorni prenotabili. `regole` serve a contare i giorni nel
  * fuso del salone; finché non c'è, non si legge.
+ *
+ * Il primo blocco non manda `dal`: il server usa il suo "oggi", giusto anche se il telefono ha
+ * l'ora sbagliata. I successivi contano i giorni con l'ora del server (`adessoServer`) e si
+ * sovrappongono di un giorno al blocco prima, così uno scarto residuo (sul sito, o prima della
+ * prima risposta) non fa mai sparire un giorno; i doppioni li toglie `orariDellePagine`. Un blocco
+ * che il server rifiuta (`parametri_non_validi`: data prima del suo oggi o troppo avanti) chiude
+ * la lettura invece di dare errore.
  */
 export function useOrariLiberi(
   scelta: Scelta | null,
@@ -97,24 +119,34 @@ export function useOrariLiberi(
     queryFn: async ({ pageParam }): Promise<Pagina> => {
       const s = scelta as Scelta;
       const r = regole as RegolePrenotazione;
-      // Il primo blocco parte da "oggi" del server; il telefono può avere l'ora sbagliata.
-      const dal = pageParam ?? dataLocale(new Date(), r.fuso);
-      const orari = await leggiOrariLiberi(supabase(), {
-        servizio: s.servizio,
-        barbiere: s.barbiere,
-        dal: pageParam,
-        ignora: s.ignora ?? null,
-      });
-      return { dal, orari };
+      const richiesta = { servizio: s.servizio, barbiere: s.barbiere, ignora: s.ignora ?? null };
+      if (pageParam === null) {
+        const orari = await leggiOrariLiberi(supabase(), { ...richiesta, dal: null });
+        return { dal: oggiSalone(r.fuso), orari };
+      }
+      try {
+        const orari = await leggiOrariLiberi(supabase(), { ...richiesta, dal: pageParam });
+        return { dal: pageParam, orari };
+      } catch (errore) {
+        if ((errore as { hint?: unknown } | null)?.hint === 'parametri_non_validi') {
+          return { dal: pageParam, orari: [], ultima: true };
+        }
+        throw errore;
+      }
     },
     getNextPageParam: (ultima) => {
+      if (ultima.ultima) return undefined;
       const r = regole as RegolePrenotazione;
-      const prossimo = aggiungiGiorni(ultima.dal, giorniPerBlocco);
-      const ultimoGiorno = aggiungiGiorni(dataLocale(new Date(), r.fuso), r.giorniPrenotabili);
+      const prossimo = aggiungiGiorni(ultima.dal, giorniPerBlocco - 1);
+      const ultimoGiorno = aggiungiGiorni(oggiSalone(r.fuso), r.giorniPrenotabili);
       return prossimo <= ultimoGiorno ? prossimo : undefined;
     },
-    refetchInterval: opzioni.aggiorna ? intervalloOrari : false,
+    refetchInterval: (query) =>
+      opzioni.aggiorna && (query.state.data?.pages.length ?? 0) <= pagineAggiornateOgniMinuto
+        ? intervalloOrari
+        : false,
     staleTime: intervalloOrari,
+    retry: riprovaSeServe,
   });
 }
 
@@ -134,6 +166,7 @@ export function usePrimiPostiLiberi(scelta: Scelta | null, opzioni: { aggiorna?:
     },
     refetchInterval: opzioni.aggiorna ? intervalloOrari : false,
     staleTime: intervalloOrari,
+    retry: riprovaSeServe,
   });
 }
 
@@ -171,6 +204,9 @@ export function usePrenota() {
       }
       return prenotaConChiunque(supabase(), r);
     },
-    onSettled: () => invalidaDopoModifica(client),
+    // Senza aspettare le riletture: la conferma non dipende da letture che non le servono.
+    onSettled: () => {
+      void invalidaDopoModifica(client);
+    },
   });
 }

@@ -121,7 +121,7 @@ describe('prossimi e passati', () => {
     expect(modificabile(app({ stato: 'annullato' }), new Date('2026-12-01T00:00:00Z'))).toBe(false);
   });
 
-  it('servizio già prenotato: il primo appuntamento futuro per servizio', () => {
+  it('servizio già prenotato: il primo non ancora finito, anche in corso (come il trigger)', () => {
     const mappa = prenotatiPerServizio(
       [
         app({
@@ -138,7 +138,8 @@ describe('prossimi e passati', () => {
       ],
       adesso,
     );
-    expect(mappa.get('s1')?.id).toBe('presto');
+    expect(mappa.get('s1')?.id).toBe('in-corso');
+    expect(prenotatiPerServizio([app({ stato: 'svolto' })], adesso).size).toBe(0);
   });
 });
 

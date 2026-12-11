@@ -26,6 +26,16 @@ export function invalidaDopoModifica(client: QueryClient): Promise<void> {
   ]).then(() => undefined);
 }
 
+/**
+ * Nuovi tentativi solo quando possono servire (rete, server occupato). Un rifiuto del database
+ * (`P0001` con un codice, `42501` senza accesso) darebbe lo stesso esito: si mostra subito.
+ */
+export function riprovaSeServe(tentativi: number, errore: unknown): boolean {
+  const codice = (errore as { code?: unknown } | null)?.code;
+  if (codice === 'P0001' || codice === '42501' || codice === '23P01') return false;
+  return tentativi < 2;
+}
+
 export function useMieiAppuntamenti() {
   const { sessione } = useSessione();
   const idUtente = sessione?.user.id ?? null;
@@ -33,15 +43,21 @@ export function useMieiAppuntamenti() {
     queryKey: chiaviAppuntamenti.miei(idUtente ?? ''),
     queryFn: () => leggiMieiAppuntamenti(supabase()),
     enabled: idUtente !== null,
+    retry: riprovaSeServe,
   });
 }
 
-/** Disdetta. Anche se il server rifiuta, si rilegge: il rifiuto dice che i dati erano vecchi. */
+/**
+ * Disdetta. Anche se il server rifiuta, si rilegge: il rifiuto dice che i dati erano vecchi. Le
+ * riletture partono senza essere aspettate: l'esito arriva alla schermata subito.
+ */
 export function useAnnulla() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => annullaAppuntamento(supabase(), id),
-    onSettled: () => invalidaDopoModifica(client),
+    onSettled: () => {
+      void invalidaDopoModifica(client);
+    },
   });
 }
 
@@ -50,6 +66,15 @@ export function useSposta() {
   return useMutation({
     mutationFn: (p: { id: string; inizio: Date; barbiere?: string | null }) =>
       spostaAppuntamento(supabase(), p),
-    onSettled: () => invalidaDopoModifica(client),
+    // Le letture degli orari fatte "ignorando" il vecchio appuntamento non valgono più: ora è
+    // annullato e il server le rifiuterebbe (`non_trovato`). Si tolgono prima di rileggere.
+    onSuccess: (_nuovo, p) => {
+      client.removeQueries({
+        predicate: (q) => q.queryKey[0] === 'prenotazione' && q.queryKey[5] === p.id,
+      });
+    },
+    onSettled: () => {
+      void invalidaDopoModifica(client);
+    },
   });
 }
