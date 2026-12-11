@@ -35,7 +35,7 @@ function FilaAvatar({ barbieri }: { barbieri: readonly Barbiere[] }) {
         <View
           key={b.id}
           accessible
-          accessibilityLabel={b.specialita ? `${b.nome}, ${b.specialita}` : b.nome}
+          accessibilityLabel={b.nome}
           style={{ alignItems: 'center', gap: tema.spazio.xxs, minWidth: tema.misura.avatar }}
         >
           <Avatar
@@ -46,11 +46,6 @@ function FilaAvatar({ barbieri }: { barbieri: readonly Barbiere[] }) {
           <Testo stile="riga" numberOfLines={1}>
             {b.nome}
           </Testo>
-          {b.specialita ? (
-            <Testo stile="secondario" numberOfLines={1}>
-              {b.specialita}
-            </Testo>
-          ) : null}
         </View>
       ))}
     </ScrollView>
@@ -78,9 +73,7 @@ function FotoBarbiere({ barbiere, lato }: { barbiere: Barbiere; lato: number }) 
   return (
     <View
       accessible
-      accessibilityLabel={
-        barbiere.specialita ? `${barbiere.nome}, ${barbiere.specialita}` : barbiere.nome
-      }
+      accessibilityLabel={barbiere.nome}
       style={{ width: lato, gap: tema.spazio.xs }}
     >
       <View
@@ -111,16 +104,9 @@ function FotoBarbiere({ barbiere, lato }: { barbiere: Barbiere; lato: number }) 
           </Testo>
         )}
       </View>
-      <View style={{ gap: tema.spazio.xxs }}>
-        <Testo stile="riga" numberOfLines={1}>
-          {barbiere.nome}
-        </Testo>
-        {barbiere.specialita ? (
-          <Testo stile="secondario" numberOfLines={1}>
-            {barbiere.specialita}
-          </Testo>
-        ) : null}
-      </View>
+      <Testo stile="riga" numberOfLines={1}>
+        {barbiere.nome}
+      </Testo>
     </View>
   );
 }
