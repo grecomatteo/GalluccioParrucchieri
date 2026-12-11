@@ -76,12 +76,12 @@ const orari = [2, 3, 4, 5, 6].map((giorno) => ({
 }));
 
 // I barbieri del salone (Matteo, 11/12/2026): nome e iniziale del cognome, senza specialità
-// (decisione T1-20). Il nome mostrato è quello scritto nel database.
+// (decisione T1-20: la colonna resta vuota). Il nome mostrato è quello scritto nel database.
 const barbieri = [
-  { id: 'b1', nome: 'Luigi G.', foto_percorso: null },
-  { id: 'b2', nome: 'Vincenzo V.', foto_percorso: null },
-  { id: 'b3', nome: 'Vincenzo I.', foto_percorso: null },
-  { id: 'b4', nome: 'Emanuele I.', foto_percorso: null },
+  { id: 'b1', nome: 'Luigi G.', specialita: '', foto_percorso: null },
+  { id: 'b2', nome: 'Vincenzo V.', specialita: '', foto_percorso: null },
+  { id: 'b3', nome: 'Vincenzo I.', specialita: '', foto_percorso: null },
+  { id: 'b4', nome: 'Emanuele I.', specialita: '', foto_percorso: null },
 ];
 
 const appuntamenti = [
