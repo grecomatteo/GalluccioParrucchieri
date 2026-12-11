@@ -5,6 +5,7 @@
 // Scelto un orario, la barra in basso lo riassume e "Conferma" prenota.
 // Tutte le date e le ore sono nel fuso del salone; gli orari si rileggono ogni minuto finché il
 // passo è in vista e al ritorno in primo piano (src/lib/dati/client.ts).
+import { useQueryClient } from '@tanstack/react-query';
 import { useIsFocused } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, FlatList, PixelRatio, ScrollView, View } from 'react-native';
@@ -23,10 +24,13 @@ import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { GiorniSkeleton, TesseraGiorno } from '@/components/tessera-giorno';
 import { OrariSkeleton, TesseraOrario } from '@/components/tessera-orario';
 import { Etichetta, Testo } from '@/components/testo';
+import { ricordaAppenaPrenotato } from '@/lib/appuntamenti';
 import { adessoServer } from '@/lib/orologio';
 import {
   dataLocale,
   erroreDiPrenotazione,
+  avvisoDentroIlLimite,
+  dentroIlLimite,
   etichettaGiorno,
   etichettaOrario,
   orariDellePagine,
@@ -48,6 +52,7 @@ import {
 } from '@/lib/prenotazione';
 import { urlFoto, useBarbieri, type Barbiere } from '@/lib/salone';
 import { formattaOra, nomeMese, partiNelFuso, siglaGiorno } from '@/lib/salone/fuso';
+import { useSessione } from '@/lib/sessione';
 import { tema } from '@/theme';
 
 import { PannelloErrore } from './pannello-errore';
@@ -96,6 +101,8 @@ export function PassoOrario({
   const barbieriSalone = useBarbieri();
   const regole = useRegole();
   const prenotazione = usePrenota();
+  const clientDati = useQueryClient();
+  const idUtente = useSessione().sessione?.user.id ?? null;
 
   const servizio = servizi.data?.find((s) => s.id === idServizio);
   const chiFa = barbieriServizi.data?.get(idServizio);
@@ -130,6 +137,7 @@ export function PassoOrario({
   const inviando = useRef(false);
 
   const fuso = regole.data?.fuso;
+  const oreLimite = regole.data?.oreLimiteModifica;
   const pronti = servizio !== undefined && chiFa !== undefined && !servizioNonValido;
   const richiesta = pronti ? { servizio: idServizio, barbiere } : null;
   const primi = usePrimiPostiLiberi(richiesta, { aggiorna: inVista });
@@ -206,8 +214,26 @@ export function PassoOrario({
     prenotazione.mutate(
       { servizio: idServizio, inizio: sceltaValida.inizio, barbieri: sceltaValida.barbieri },
       {
-        onSuccess: ({ id, barbiere: assegnato }) =>
-          onPrenotato({ id, barbiere: assegnato, inizio: sceltaValida.inizio }),
+        onSuccess: ({ id, barbiere: assegnato }) => {
+          // La conferma lo mostra subito, anche se la rilettura degli appuntamenti fallisce.
+          if (idUtente && servizio) {
+            const inizio = sceltaValida.inizio;
+            ricordaAppenaPrenotato(clientDati, idUtente, {
+              id,
+              inizio,
+              fine: new Date(inizio.getTime() + servizio.durataMinuti * 60_000),
+              stato: 'prenotato',
+              motivo: null,
+              spostato: false,
+              prezzoCentesimi: servizio.prezzoCentesimi,
+              servizio: { id: servizio.id, nome: servizio.nome, attivo: true },
+              barbiere: { id: assegnato, nome: nomi.get(assegnato) ?? 'Barbiere', attivo: true },
+              modificabileFino:
+                oreLimite == null ? null : new Date(inizio.getTime() - oreLimite * 3_600_000),
+            });
+          }
+          onPrenotato({ id, barbiere: assegnato, inizio: sceltaValida.inizio });
+        },
         // Dopo un successo il blocco resta: la schermata se ne va, e un tocco in più nel
         // frattempo non deve prenotare una seconda volta.
         onError: (e) => {
@@ -253,19 +279,28 @@ export function PassoOrario({
         <AvvisoInLinea tipo="informazione">{avviso}</AvvisoInLinea>
       </View>
     ) : sceltaValida && servizio && fuso ? (
-      <BarraRiepilogo
-        titolo={quandoBreve(sceltaValida.inizio, fuso)}
-        sottotitolo={[
-          servizio.nome,
-          nomeScelto || 'Chiunque',
-          // Spazio unificatore: "40 min" non va mai a capo a metà.
-          `${servizio.durataMinuti}\u00a0min`,
-        ].join(' · ')}
-        azione="Conferma"
-        onAzione={conferma}
-        inCaricamento={prenotazione.isPending}
-        testID="barra-riepilogo"
-      />
+      <View style={{ gap: tema.spazio.xs }}>
+        {oreLimite != null && dentroIlLimite(sceltaValida.inizio, oreLimite, adessoServer()) ? (
+          <View
+            style={{ borderRadius: tema.raggio.controllo, backgroundColor: tema.colori.superficie }}
+          >
+            <AvvisoInLinea tipo="informazione">{avvisoDentroIlLimite(oreLimite)}</AvvisoInLinea>
+          </View>
+        ) : null}
+        <BarraRiepilogo
+          titolo={quandoBreve(sceltaValida.inizio, fuso)}
+          sottotitolo={[
+            servizio.nome,
+            nomeScelto || 'Chiunque',
+            // Spazio unificatore: "40 min" non va mai a capo a metà.
+            `${servizio.durataMinuti}\u00a0min`,
+          ].join(' · ')}
+          azione="Conferma"
+          onAzione={conferma}
+          inCaricamento={prenotazione.isPending}
+          testID="barra-riepilogo"
+        />
+      </View>
     ) : null;
 
   const giorniPrenotabili = regole.data?.giorniPrenotabili;
