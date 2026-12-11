@@ -34,7 +34,7 @@ const aspetto: Record<
   },
   suOro: {
     fondo: 'suOro',
-    premuto: 'superficie',
+    premuto: 'superficieAlta',
     testo: 'testo',
     altezza: tema.misura.pulsantePrincipale,
   },

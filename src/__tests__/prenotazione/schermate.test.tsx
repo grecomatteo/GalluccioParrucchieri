@@ -26,7 +26,9 @@ jest.mock('expo-router', () => ({
   },
   useLocalSearchParams: jest.fn(() => ({})),
   useIsFocused: jest.fn(() => true),
-  useFocusEffect: jest.fn(),
+  // Come sul telefono: l'effetto parte quando la schermata è in vista.
+  useFocusEffect: (effetto: () => void | (() => void)) =>
+    jest.requireActual<typeof import('react')>('react').useEffect(effetto, [effetto]),
   useRouter: () => jest.requireMock('expo-router').router,
 }));
 jest.mock(
@@ -579,7 +581,7 @@ describe('passo 3: la conferma', () => {
     expect(await screen.findByLabelText('Disdici o sposta: fino a 5 ore prima')).toBeTruthy();
   });
 
-  it('già dentro il limite secondo il server: solo chiamando il salone', async () => {
+  it('già dentro il limite secondo il server: solo contattando il salone', async () => {
     parametri({ id: ID });
     const { Contenitore } = prepara({
       'rpc:miei_appuntamenti': {
@@ -588,7 +590,9 @@ describe('passo 3: la conferma', () => {
       },
     });
     await render(<Confermato />, { wrapper: Contenitore });
-    expect(await screen.findByLabelText('Disdici o sposta: solo chiamando il salone')).toBeTruthy();
+    expect(
+      await screen.findByLabelText('Disdici o sposta: solo contattando il salone'),
+    ).toBeTruthy();
   });
 
   it('aggiunge al calendario senza il nome del cliente, una volta sola con due tocchi', async () => {
@@ -630,7 +634,7 @@ describe('passo 3: la conferma', () => {
     });
     await render(<Confermato />, { wrapper: Contenitore });
     await fireEvent.press(await screen.findByRole('button', { name: 'Aggiungi al calendario' }));
-    expect(await screen.findByText(/consenti all’app di aggiungere eventi/)).toBeTruthy();
+    expect(await screen.findByText(/consenti all’app di usare il calendario/)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Apri Impostazioni' }));
     expect(apri).toHaveBeenCalled();
   });
@@ -645,7 +649,7 @@ describe('passo 3: la conferma', () => {
     const pulsante = await screen.findByRole('button', { name: 'Aggiungi al calendario' });
     await fireEvent.press(pulsante);
     expect(
-      await screen.findByText('Non riesco ad aprire il calendario. Riprova più tardi.'),
+      await screen.findByText('Non riesco ad aprire il calendario del telefono.'),
     ).toBeTruthy();
     await fireEvent.press(pulsante);
     await waitFor(() => expect(aggiungiAlCalendario).toHaveBeenCalledTimes(2));
@@ -713,5 +717,129 @@ describe('passo 3: la conferma', () => {
     const { Contenitore } = prepara();
     await render(<Confermato />, { wrapper: Contenitore });
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/prenota'));
+  });
+
+  it('al confine del limite (modificabile_fino adesso) si può ancora spostare, come sul server', async () => {
+    parametri({ id: ID });
+    const { Contenitore } = prepara({
+      'rpc:miei_appuntamenti': {
+        data: [{ ...prenotata, modificabile_fino: '2026-12-09T10:00:00+00:00' }],
+        error: null,
+      },
+    });
+    await render(<Confermato />, { wrapper: Contenitore });
+    expect(await screen.findByLabelText('Disdici o sposta: fino a 3 ore prima')).toBeTruthy();
+  });
+
+  it('oltre il limite offre di chiamare il salone', async () => {
+    const apri = jest.spyOn(ReactNative.Linking, 'openURL').mockResolvedValue(undefined);
+    parametri({ id: ID });
+    const { Contenitore } = prepara({
+      'rpc:miei_appuntamenti': {
+        data: [{ ...prenotata, modificabile_fino: '2026-12-09T09:00:00+00:00' }],
+        error: null,
+      },
+      impostazioni_salone: {
+        data: {
+          fuso_orario: 'Europe/Rome',
+          giorni_prenotabili: 60,
+          ore_limite_modifica: 3,
+          telefono: '+390984123456',
+        },
+        error: null,
+      },
+    });
+    await render(<Confermato />, { wrapper: Contenitore });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Chiama il salone' }));
+    expect(apri).toHaveBeenCalledWith('tel:+390984123456');
+  });
+
+  it('un appuntamento già finito non si conferma più', async () => {
+    parametri({ id: ID });
+    const { Contenitore } = prepara({
+      'rpc:miei_appuntamenti': {
+        data: [
+          { ...prenotata, inizio: '2026-12-08T09:00:00+00:00', fine: '2026-12-08T09:20:00+00:00' },
+        ],
+        error: null,
+      },
+    });
+    await render(<Confermato />, { wrapper: Contenitore });
+    expect(await screen.findByRole('header', { name: 'È già passato.' })).toBeTruthy();
+    expect(screen.queryByTestId('icona-spunta')).toBeNull();
+  });
+
+  it('con una cache vecchia senza il nuovo appuntamento aspetta la rilettura, mai "Non la trovo."', async () => {
+    parametri({ id: ID });
+    const { Contenitore, client } = prepara({
+      'rpc:miei_appuntamenti': { data: [prenotata], error: null },
+    });
+    client.setQueryData(['appuntamenti', 'miei', 'u1'], []);
+    await render(<Confermato />, { wrapper: Contenitore });
+    expect(screen.queryByRole('header', { name: 'Non la trovo.' })).toBeNull();
+    expect(await screen.findByRole('header', { name: 'Ci vediamo domani.' })).toBeTruthy();
+  });
+
+  it('"Fine" toccato due volte naviga una volta sola', async () => {
+    parametri({ id: ID });
+    const { Contenitore } = prepara({
+      'rpc:miei_appuntamenti': { data: [prenotata], error: null },
+    });
+    await render(<Confermato />, { wrapper: Contenitore });
+    const fine = await screen.findByRole('button', { name: 'Fine, torna alla Home' });
+    await fireEvent.press(fine);
+    await fireEvent.press(fine);
+    expect(router.navigate).toHaveBeenCalledTimes(1);
+  });
+
+  it('il tasto indietro di Android porta alla Home, non al passo 2', async () => {
+    const ascolta = jest.spyOn(ReactNative.BackHandler, 'addEventListener');
+    parametri({ id: ID });
+    const { Contenitore } = prepara({
+      'rpc:miei_appuntamenti': { data: [prenotata], error: null },
+    });
+    await render(<Confermato />, { wrapper: Contenitore });
+    await screen.findByRole('header', { name: 'Ci vediamo domani.' });
+    const chiamata = ascolta.mock.calls.find(([evento]) => evento === 'hardwareBackPress');
+    expect(chiamata).toBeDefined();
+    const gestore = chiamata?.[1] as () => boolean;
+    let gestito = false;
+    await act(async () => {
+      gestito = gestore();
+    });
+    expect(gestito).toBe(true);
+    expect(router.navigate).toHaveBeenCalledWith('/');
+  });
+
+  it('dopo "Conferma" nel passo 2 il nuovo appuntamento è subito nella cache, da rileggere', async () => {
+    parametri({ servizio: S_SFUMATURA, barbiere: LUIGI });
+    let prenotato = false;
+    const { Contenitore, client } = prepara({
+      appuntamenti: () => {
+        prenotato = true;
+        return { data: { id: ID }, error: null };
+      },
+      'rpc:miei_appuntamenti': () =>
+        prenotato
+          ? { data: null, error: { message: 'TypeError: Network request failed' } }
+          : { data: [], error: null },
+    });
+    // Il passo 1 ha già letto gli appuntamenti del cliente.
+    client.setQueryData(['appuntamenti', 'miei', 'u1'], []);
+    await render(<Orario />, { wrapper: Contenitore });
+    await fireEvent.press(
+      await screen.findByRole('radio', { name: 'Giovedì 10 dicembre, 17:30, libero' }),
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Conferma' }));
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith({
+        pathname: '/prenota/confermato',
+        params: { id: ID },
+      }),
+    );
+    const chiave = ['appuntamenti', 'miei', 'u1'];
+    const miei = client.getQueryData<{ id: string; prezzoCentesimi: number }[]>(chiave);
+    expect(miei?.map((a) => [a.id, a.prezzoCentesimi])).toEqual([[ID, 2200]]);
+    expect(client.getQueryState(chiave)?.isInvalidated).toBe(true);
   });
 });

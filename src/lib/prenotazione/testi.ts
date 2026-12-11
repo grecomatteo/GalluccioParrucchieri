@@ -90,7 +90,8 @@ export function avvisoDentroIlLimite(oreLimite: number): string {
 
 /**
  * Il titolo del passo 3: "Ci vediamo oggi.", "Ci vediamo domani.", "Ci vediamo giovedì." nella
- * settimana, "Ci vediamo il 24 dicembre." più avanti (un giorno della settimana sarebbe ambiguo).
+ * settimana, "Ci vediamo il 24 dicembre." (o "l'8 gennaio") più avanti: un giorno della settimana
+ * sarebbe ambiguo. Solo per appuntamenti futuri: quelli passati la schermata non li mostra.
  */
 export function titoloConferma(inizio: Date, fuso: string, adesso: Date): string {
   const p = partiNelFuso(inizio, fuso);
@@ -100,7 +101,9 @@ export function titoloConferma(inizio: Date, fuso: string, adesso: Date): string
   if (chiaveGiorno(p) <= aggiungiGiorni(oggi, 6)) {
     return `Ci vediamo ${nomeGiorno(p.giornoSettimana).toLowerCase()}.`;
   }
-  return `Ci vediamo il ${p.giorno} ${nomeMese(p.mese)}.`;
+  // "l'8", "l'11", "l'1": davanti a una vocale l'articolo si elide.
+  const articolo = [1, 8, 11].includes(p.giorno) ? 'l’' : 'il ';
+  return `Ci vediamo ${articolo}${p.giorno} ${nomeMese(p.mese)}.`;
 }
 
 /** "Sfumatura con Luigi G., giovedì 10 dicembre alle 17:30." sotto il titolo del passo 3. */

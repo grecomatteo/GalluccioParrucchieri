@@ -14,7 +14,9 @@ export async function aggiungiAlCalendario(
 ): Promise<EsitoCalendario> {
   let url: string | null = null;
   try {
-    url = URL.createObjectURL(new Blob([fileIcs(e, adesso)], { type: 'text/calendar' }));
+    url = URL.createObjectURL(
+      new Blob([fileIcs(e, adesso)], { type: 'text/calendar;charset=utf-8' }),
+    );
     const collegamento = document.createElement('a');
     collegamento.href = url;
     collegamento.download = nomeFileIcs(e, fuso);

@@ -64,15 +64,16 @@ const config: ExpoConfig = {
     [
       'expo-calendar',
       {
-        // iPhone: solo aggiunta (iOS 17+), l'app non legge mai il calendario (decisione T2-09).
+        // Da iOS 17 il modulo del calendario non chiede permessi (src/lib/calendario); il permesso
+        // "solo aggiunta" evita comunque nel progetto la chiave dell'accesso completo (T2-09).
         writeOnlyAccess: true,
         writeOnlyCalendarPermission:
           'Serve per aggiungere i tuoi appuntamenti al calendario. L’app non legge i tuoi eventi.',
-        // Prima di iOS 17 il sistema non ha la sola aggiunta e usa questo testo.
+        // Con iOS 16 il modulo vuole il permesso del calendario, chiesto al tocco con questo testo.
         calendarPermission:
           'Serve per aggiungere i tuoi appuntamenti al calendario. L’app non legge i tuoi eventi.',
         // Il plugin scrive comunque la chiave dei promemoria: l'app non li usa.
-        remindersPermission: 'L’app non usa i promemoria del sistema.',
+        remindersPermission: 'Questa app non accede ai tuoi promemoria.',
       },
     ],
   ],

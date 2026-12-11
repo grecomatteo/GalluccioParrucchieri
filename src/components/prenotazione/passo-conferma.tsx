@@ -3,9 +3,10 @@
 // e "Indicazioni per il salone". I dati arrivano dagli appuntamenti del cliente (`miei_appuntamenti`),
 // mai dai parametri della rotta: la schermata regge anche un ricaricamento del sito. Il limite per
 // spostare lo dà il server (`modificabile_fino`); le ore del limite servono solo per la frase.
+import { useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useRef, useState, type ReactNode } from 'react';
-import { Linking, Platform, ScrollView, View } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { AccessibilityInfo, Linking, Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AzioneTesto } from '@/components/azione-testo';
@@ -26,7 +27,7 @@ import {
   useRegole,
 } from '@/lib/prenotazione';
 import {
-  collegamentoMappa,
+  collegamentiContatti,
   indirizzoCompleto,
   nomeSalone,
   useSalone,
@@ -41,26 +42,49 @@ export type PropsPassoConferma = {
   onFine: () => void;
 };
 
-/** Cosa dire dopo "Aggiungi al calendario"; con "fatto" e "annullato" niente. */
-const esitoTesto: Partial<Record<EsitoCalendario, string>> = {
-  negato:
-    'Per aggiungerlo, consenti all’app di aggiungere eventi al calendario nelle Impostazioni.',
-  errore: 'Non riesco ad aprire il calendario. Riprova più tardi.',
-};
+/**
+ * Cosa dire dopo "Aggiungi al calendario". Sul telefono, con "fatto" e "annullato" niente: il
+ * cliente ha appena visto il modulo del sistema. Sul sito lo scarico non si vede sempre: si dice.
+ */
+function testoEsito(esito: EsitoCalendario): string | undefined {
+  const sito = Platform.OS === 'web';
+  switch (esito) {
+    case 'negato':
+      return 'Per aggiungerlo, consenti all’app di usare il calendario nelle Impostazioni.';
+    case 'errore':
+      return sito
+        ? 'Non riesco a scaricare il file del calendario.'
+        : 'Non riesco ad aprire il calendario del telefono.';
+    case 'fatto':
+      return sito
+        ? 'File scaricato: aprilo per aggiungere l’appuntamento al calendario.'
+        : undefined;
+    default:
+      return undefined;
+  }
+}
+
+/** Dopo un secondo il pulsante risponde di nuovo, anche se il modulo del sistema non ha risposto. */
+const bloccoCalendario = 1000;
 
 export function PassoConferma({ id, onFine }: PropsPassoConferma) {
   const miei = useMieiAppuntamenti();
   const regole = useRegole();
   const salone = useSalone();
-  const appuntamento = miei.data?.find((a) => a.id === id && a.stato === 'prenotato');
-  // Dopo la prenotazione la lista si rilegge: finché la lettura è in corso, l'appuntamento appena
-  // creato può non esserci ancora. Contatti e regole servono solo per righe secondarie: se non
-  // arrivano, quelle righe non si mostrano.
+  const trovato = miei.data?.find((a) => a.id === id && a.stato === 'prenotato');
+  // Un appuntamento già finito (la pagina riaperta giorni dopo) non è più da confermare.
+  const passato = trovato !== undefined && trovato.fine <= adessoServer();
+  const appuntamento = passato ? undefined : trovato;
+  // Dopo la prenotazione il passo 2 mette il nuovo appuntamento nella cache, e la lista si
+  // rilegge. Se non c'è, si aspetta una lettura fatta dopo l'apertura prima di dire "non c'è":
+  // la cache potrebbe essere vecchia. Contatti e regole servono per righe secondarie.
   const inAttesa =
-    (!appuntamento && (miei.isPending || miei.isFetching)) || regole.isPending || salone.isPending;
+    (!trovato && (!miei.isFetchedAfterMount || miei.isFetching)) ||
+    regole.isPending ||
+    salone.isPending;
 
   return (
-    <FondoOro onFine={onFine} spunta={inAttesa || appuntamento !== undefined}>
+    <FondoOro onFine={onFine} spunta={!inAttesa && appuntamento !== undefined}>
       {inAttesa ? (
         <ConfermaSkeleton />
       ) : appuntamento && regole.data ? (
@@ -72,7 +96,7 @@ export function PassoConferma({ id, onFine }: PropsPassoConferma) {
         />
       ) : (
         <NonTrovata
-          errore={miei.isError || regole.isError}
+          motivo={passato ? 'passato' : miei.isError || regole.isError ? 'errore' : 'non_trovata'}
           onFine={onFine}
           onRiprova={() => {
             void miei.refetch();
@@ -86,21 +110,23 @@ export function PassoConferma({ id, onFine }: PropsPassoConferma) {
 
 function FondoOro({
   onFine,
-  spunta = true,
+  spunta,
   children,
 }: {
   onFine: () => void;
-  /** La spunta dice "fatto": non c'è quando la prenotazione non si trova. */
-  spunta?: boolean;
+  /** La spunta dice "fatto": solo con la prenotazione davanti, mai durante il caricamento. */
+  spunta: boolean;
   children: ReactNode;
 }) {
   const { top, bottom } = useSafeAreaInsets();
   const inAlto = useMenuInAlto();
+  // Solo in vista: da 900 punti le schede restano montate e la barra tornerebbe scura altrove.
+  const inVista = useIsFocused();
   const larghezza = larghezzaColonna(useLarghezza(), 'lettura');
   return (
     <View testID="passo-conferma" style={{ flex: 1, backgroundColor: tema.colori.oro }}>
       {/* Ora e batteria scure sul fondo oro; tornano chiare quando la schermata se ne va. */}
-      <StatusBar style="dark" />
+      {inVista ? <StatusBar style="dark" /> : null}
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{
@@ -164,17 +190,33 @@ function Contenuto({
   salone: DatiSalone | null;
 }) {
   const [esito, setEsito] = useState<EsitoCalendario | null>(null);
-  const [aprendo, setAprendo] = useState(false);
   const inCorso = useRef(false);
-  const mappa = salone ? collegamentoMappa(salone.contatti, Platform.OS) : null;
-  // Già dentro il limite (prenotato poco prima): spostare o disdire si fa solo con il salone.
-  const bloccato = a.modificabileFino !== null && a.modificabileFino <= adessoServer();
+  const collegamenti = salone ? collegamentiContatti(salone.contatti, Platform.OS) : {};
+  // Già dentro il limite secondo il server (prenotato poco prima): come il server, dentro solo
+  // dopo `modificabile_fino`. Spostare o disdire si fa solo con il salone.
+  const bloccato = a.modificabileFino !== null && a.modificabileFino < adessoServer();
+  const contatto = collegamenti.telefono
+    ? { titolo: 'Chiama il salone', url: collegamenti.telefono }
+    : collegamenti.whatsapp
+      ? { titolo: 'Scrivi al salone su WhatsApp', url: collegamenti.whatsapp }
+      : null;
+  const avviso = esito ? testoEsito(esito) : undefined;
+
+  // iPhone non legge da solo una zona che cambia.
+  useEffect(() => {
+    if (avviso && Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(avviso);
+  }, [avviso]);
 
   async function alCalendario() {
-    // Due tocchi veloci aprirebbero due moduli (o scaricherebbero due file).
+    // Due tocchi veloci aprirebbero due moduli (o scaricherebbero due file). Il blocco dura al
+    // massimo un secondo: su iPhone il modulo chiuso trascinandolo giù può non rispondere mai, e
+    // il pulsante non deve restare fermo per sempre. Nessuna attesa sul pulsante per lo stesso
+    // motivo: il modulo del sistema è già il riscontro.
     if (inCorso.current) return;
     inCorso.current = true;
-    setAprendo(true);
+    const sblocca = setTimeout(() => {
+      inCorso.current = false;
+    }, bloccoCalendario);
     setEsito(null);
     const evento = eventoDaAppuntamento({
       id: a.id,
@@ -188,12 +230,10 @@ function Contenuto({
     try {
       setEsito(await aggiungiAlCalendario(evento, fuso));
     } finally {
+      clearTimeout(sblocca);
       inCorso.current = false;
-      setAprendo(false);
     }
   }
-
-  const avviso = esito ? esitoTesto[esito] : undefined;
 
   return (
     <>
@@ -218,17 +258,25 @@ function Contenuto({
         <RigaValore etichetta="Da pagare in salone" valore={prezzoEsteso(a.prezzoCentesimi)} />
         <RigaValore
           etichetta="Disdici o sposta"
-          valore={bloccato ? 'solo chiamando il salone' : limiteModifica(oreLimite)}
+          valore={bloccato ? 'solo contattando il salone' : limiteModifica(oreLimite)}
           ultima
         />
       </View>
+      {bloccato && contatto ? (
+        <AzioneTesto
+          titolo={contatto.titolo}
+          colore="suOro"
+          onPress={() => void Linking.openURL(contatto.url).catch(() => undefined)}
+          style={{ alignSelf: 'flex-start' }}
+          testID="conferma-contatto"
+        />
+      ) : null}
       <View style={{ flex: 1 }} />
       <View style={{ gap: tema.spazio.xs }}>
         <Pulsante
           titolo="Aggiungi al calendario"
           icona="data"
           variante="suOro"
-          inCaricamento={aprendo}
           onPress={() => void alCalendario()}
           testID="conferma-calendario"
         />
@@ -252,12 +300,12 @@ function Contenuto({
             onPress={() => void Linking.openSettings().catch(() => undefined)}
           />
         ) : null}
-        {mappa ? (
+        {collegamenti.mappa ? (
           <AzioneTesto
             titolo="Indicazioni per il salone →"
             etichetta="Indicazioni per il salone"
             colore="suOro"
-            onPress={() => void Linking.openURL(mappa).catch(() => undefined)}
+            onPress={() => void Linking.openURL(collegamenti.mappa ?? '').catch(() => undefined)}
             testID="conferma-indicazioni"
           />
         ) : null}
@@ -299,26 +347,38 @@ function RigaValore({
   );
 }
 
+const testiNonTrovata = {
+  errore: { titolo: 'Non si carica.', testo: 'Controlla la connessione e riprova.' },
+  non_trovata: {
+    titolo: 'Non la trovo.',
+    testo:
+      'Questa prenotazione non è tra i tuoi appuntamenti attivi. I tuoi appuntamenti sono nella Home.',
+  },
+  passato: {
+    titolo: 'È già passato.',
+    testo: 'Questo appuntamento è già finito. I prossimi sono nella Home.',
+  },
+} as const;
+
 function NonTrovata({
-  errore,
+  motivo,
   onRiprova,
   onFine,
 }: {
-  errore: boolean;
+  motivo: keyof typeof testiNonTrovata;
   onRiprova: () => void;
   onFine: () => void;
 }) {
+  const { titolo, testo } = testiNonTrovata[motivo];
   return (
     <View style={{ gap: tema.spazio.m }}>
       <Titolo livello="l" colore="suOro">
-        {errore ? 'Non si carica.' : 'Non la trovo.'}
+        {titolo}
       </Titolo>
       <Testo stile="riga" colore="suOro">
-        {errore
-          ? 'Controlla la connessione e riprova.'
-          : 'Questa prenotazione non è tra i tuoi appuntamenti attivi. I tuoi appuntamenti sono nella Home.'}
+        {testo}
       </Testo>
-      {errore ? (
+      {motivo === 'errore' ? (
         <Pulsante titolo="Riprova" variante="suOro" onPress={onRiprova} testID="conferma-riprova" />
       ) : (
         <Pulsante titolo="Vai alla Home" variante="suOro" onPress={onFine} />
@@ -350,7 +410,7 @@ function ConfermaSkeleton() {
 /** Mentre si legge la sessione salvata: il fondo oro con le sagome, mai una schermata vuota. */
 export function PassoConfermaSkeleton({ onFine }: Pick<PropsPassoConferma, 'onFine'>) {
   return (
-    <FondoOro onFine={onFine}>
+    <FondoOro onFine={onFine} spunta={false}>
       <ConfermaSkeleton />
     </FondoOro>
   );

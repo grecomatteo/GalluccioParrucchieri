@@ -1,5 +1,4 @@
-import * as Calendar from 'expo-calendar';
-import * as IntentLauncher from 'expo-intent-launcher';
+import * as Calendar from 'expo-calendar/legacy';
 
 import { aggiungiAlCalendario } from '@/lib/calendario';
 import {
@@ -11,20 +10,20 @@ import {
 import { aggiungiAlCalendario as aggiungiSulSito } from '@/lib/calendario/index.web';
 
 let mockPiattaforma = 'ios';
+let mockVersione: string | number = '17.4';
 jest.mock('react-native', () => ({
   Platform: {
     get OS() {
       return mockPiattaforma;
     },
+    get Version() {
+      return mockVersione;
+    },
   },
 }));
-const mockModulo = { addEventWithForm: jest.fn(async () => ({ action: 'saved', id: '1' })) };
-jest.mock('expo-calendar', () => ({
-  requestCalendarPermissions: jest.fn(async () => ({ granted: true })),
-  getDefaultCalendarSync: jest.fn(() => mockModulo),
-}));
-jest.mock('expo-intent-launcher', () => ({
-  startActivityAsync: jest.fn(async () => ({ resultCode: 0 })),
+jest.mock('expo-calendar/legacy', () => ({
+  requestCalendarPermissionsAsync: jest.fn(async () => ({ granted: true })),
+  createEventInCalendarAsync: jest.fn(async () => ({ action: 'saved', id: '1' })),
 }));
 
 const fuso = 'Europe/Rome';
@@ -41,6 +40,7 @@ const adesso = new Date('2026-12-09T10:00:00.123Z');
 
 beforeEach(() => {
   mockPiattaforma = 'ios';
+  mockVersione = '17.4';
   jest.clearAllMocks();
 });
 
@@ -86,6 +86,19 @@ describe('fileIcs', () => {
     expect(testo).toContain('SUMMARY:A\\\\B\\; C\\, D\\nE\\nF\r\n');
   });
 
+  it('un a capo isolato diventa \\n; gli altri caratteri di controllo si tolgono', () => {
+    const testo = fileIcs({ ...evento, titolo: 'A\rB\u0007C\tD' }, adesso);
+    expect(testo).toContain('SUMMARY:A\\nBC\tD\r\n');
+  });
+
+  it('una riga di 75 byte resta intera, una di 76 si piega', () => {
+    // "SUMMARY:" sono 8 byte.
+    const da75 = fileIcs({ ...evento, titolo: 'x'.repeat(67) }, adesso);
+    expect(da75).toContain(`SUMMARY:${'x'.repeat(67)}\r\n`);
+    const da76 = fileIcs({ ...evento, titolo: 'x'.repeat(68) }, adesso);
+    expect(da76).toContain(`SUMMARY:${'x'.repeat(67)}\r\n x\r\n`);
+  });
+
   it('senza indirizzo né note non scrive LOCATION e DESCRIPTION', () => {
     const testo = fileIcs({ ...evento, luogo: null, note: null }, adesso);
     expect(testo).not.toContain('LOCATION');
@@ -117,34 +130,50 @@ describe('nomeFileIcs', () => {
   });
 });
 
+const datiModulo = {
+  title: 'Taglio e barba da Galluccio Parrucchieri',
+  startDate: evento.inizio,
+  endDate: evento.fine,
+  location: 'Via Roma 12, Cosenza',
+  notes: 'Con Luigi G.',
+};
+
 describe('aggiungiAlCalendario su iPhone', () => {
-  it('chiede la sola aggiunta e apre il modulo compilato', async () => {
+  it('da iOS 17 apre il modulo compilato senza chiedere permessi', async () => {
     await expect(aggiungiAlCalendario(evento, fuso)).resolves.toBe('fatto');
-    expect(Calendar.requestCalendarPermissions).toHaveBeenCalledWith(true);
-    expect(mockModulo.addEventWithForm).toHaveBeenCalledWith({
-      title: 'Taglio e barba da Galluccio Parrucchieri',
-      startDate: evento.inizio,
-      endDate: evento.fine,
-      location: 'Via Roma 12, Cosenza',
-      notes: 'Con Luigi G.',
+    expect(Calendar.requestCalendarPermissionsAsync).not.toHaveBeenCalled();
+    expect(Calendar.createEventInCalendarAsync).toHaveBeenCalledWith(datiModulo, {
+      startNewActivityTask: false,
     });
   });
 
-  it('permesso negato: non apre il modulo', async () => {
-    jest.mocked(Calendar.requestCalendarPermissions).mockResolvedValueOnce({
-      granted: false,
-    } as never);
+  it('con iOS 16 chiede il permesso prima del modulo', async () => {
+    mockVersione = '16.7';
+    await expect(aggiungiAlCalendario(evento, fuso)).resolves.toBe('fatto');
+    expect(Calendar.requestCalendarPermissionsAsync).toHaveBeenCalled();
+    expect(Calendar.createEventInCalendarAsync).toHaveBeenCalled();
+  });
+
+  it('con iOS 16 e il permesso negato non apre il modulo', async () => {
+    mockVersione = '16.4';
+    jest
+      .mocked(Calendar.requestCalendarPermissionsAsync)
+      .mockResolvedValueOnce({ granted: false } as never);
     await expect(aggiungiAlCalendario(evento, fuso)).resolves.toBe('negato');
-    expect(mockModulo.addEventWithForm).not.toHaveBeenCalled();
+    expect(Calendar.createEventInCalendarAsync).not.toHaveBeenCalled();
   });
 
   it('modulo chiuso senza salvare: annullato', async () => {
-    mockModulo.addEventWithForm.mockResolvedValueOnce({ action: 'canceled' } as never);
+    jest
+      .mocked(Calendar.createEventInCalendarAsync)
+      .mockResolvedValueOnce({ action: 'canceled' } as never);
     await expect(aggiungiAlCalendario(evento, fuso)).resolves.toBe('annullato');
   });
 
-  it('errore del modulo nativo: errore, senza eccezioni', async () => {
-    mockModulo.addEventWithForm.mockRejectedValueOnce(new Error('nessun calendario'));
+  it('errore del modulo nativo (già aperto, Expo Go): errore, senza eccezioni', async () => {
+    jest
+      .mocked(Calendar.createEventInCalendarAsync)
+      .mockRejectedValueOnce(new Error('dialog in progress'));
     await expect(aggiungiAlCalendario(evento, fuso)).resolves.toBe('errore');
   });
 });
@@ -152,32 +181,23 @@ describe('aggiungiAlCalendario su iPhone', () => {
 describe('aggiungiAlCalendario su Android', () => {
   beforeEach(() => {
     mockPiattaforma = 'android';
+    mockVersione = 34;
   });
 
-  it("apre il modulo di sistema con l'intent, senza chiedere permessi", async () => {
+  it('apre il modulo di sistema senza chiedere permessi, senza indirizzo se manca', async () => {
     await expect(aggiungiAlCalendario(evento, fuso)).resolves.toBe('fatto');
-    expect(Calendar.requestCalendarPermissions).not.toHaveBeenCalled();
-    expect(IntentLauncher.startActivityAsync).toHaveBeenCalledWith('android.intent.action.INSERT', {
-      data: 'content://com.android.calendar/events',
-      extra: {
-        title: 'Taglio e barba da Galluccio Parrucchieri',
-        beginTime: evento.inizio.getTime(),
-        endTime: evento.fine.getTime(),
-        eventLocation: 'Via Roma 12, Cosenza',
-        description: 'Con Luigi G.',
-      },
+    expect(Calendar.requestCalendarPermissionsAsync).not.toHaveBeenCalled();
+    expect(Calendar.createEventInCalendarAsync).toHaveBeenCalledWith(datiModulo, {
+      startNewActivityTask: false,
     });
-  });
-
-  it('senza indirizzo non passa eventLocation', async () => {
     await aggiungiAlCalendario({ ...evento, luogo: null }, fuso);
-    const [, parametri] = jest.mocked(IntentLauncher.startActivityAsync).mock.calls[0]!;
-    expect(parametri?.extra).not.toHaveProperty('eventLocation');
+    const [dati] = jest.mocked(Calendar.createEventInCalendarAsync).mock.calls[1]!;
+    expect(dati).not.toHaveProperty('location');
   });
 
   it('nessuna app calendario: errore', async () => {
     jest
-      .mocked(IntentLauncher.startActivityAsync)
+      .mocked(Calendar.createEventInCalendarAsync)
       .mockRejectedValueOnce(new Error('No Activity found'));
     await expect(aggiungiAlCalendario(evento, fuso)).resolves.toBe('errore');
   });
@@ -208,7 +228,7 @@ describe('aggiungiAlCalendario sul sito', () => {
     const { collegamento } = documentoFinto();
     await expect(aggiungiSulSito(evento, fuso, adesso)).resolves.toBe('fatto');
     const [blob] = jest.mocked(URL.createObjectURL).mock.calls[0]! as [Blob];
-    expect(blob.type).toBe('text/calendar');
+    expect(blob.type).toBe('text/calendar;charset=utf-8');
     expect(collegamento.download).toBe('galluccio-2026-12-10.ics');
     expect(collegamento.href).toBe('blob:evento');
     expect(collegamento.click).toHaveBeenCalled();

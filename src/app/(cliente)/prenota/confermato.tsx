@@ -2,8 +2,8 @@
 // passo 2 sostituisce sé stesso con questa rotta, quindi "indietro" non riporta a un orario già
 // preso). "Fine" e il tasto indietro di Android portano alla Home; un id che non è un uuid porta
 // al passo 1.
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect } from 'react';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useEffect, useRef } from 'react';
 import { BackHandler } from 'react-native';
 
 import { PassoConferma, PassoConfermaSkeleton } from '@/components/prenotazione/passo-conferma';
@@ -16,30 +16,39 @@ export function generateMetadata() {
   return metadatiPrivati;
 }
 
-/** Alla Home; la pila di Prenota torna al passo 1, così chi rientra nella scheda riparte da capo. */
-function fine() {
-  if (router.canDismiss()) router.dismissAll();
-  else router.replace('/prenota');
-  router.navigate('/');
-}
-
 export default function Confermato() {
+  // Il router del contesto: aperta da un indirizzo, la schermata si disegna prima che il router
+  // importato sia pronto a navigare (come in RichiedeAccesso).
+  const router = useRouter();
   const parametri = useLocalSearchParams<{ id?: string | string[] }>();
   const letto = parametroId(parametri.id);
   const id = letto === chiunque ? null : letto;
 
+  // Alla Home; la pila di Prenota torna al passo 1, così chi rientra nella scheda riparte da
+  // capo. Un secondo tocco su "Fine" (o indietro due volte) non naviga di nuovo.
+  const uscita = useRef(false);
+  const fine = useCallback(() => {
+    if (uscita.current) return;
+    uscita.current = true;
+    if (router.canDismiss()) router.dismissAll();
+    else router.replace('/prenota');
+    router.navigate('/');
+  }, [router]);
+
   useEffect(() => {
     if (id === null) router.replace('/prenota');
-  }, [id]);
+  }, [id, router]);
 
   useFocusEffect(
     useCallback(() => {
+      // Tornando sulla schermata (sito, schede montate) "Fine" funziona di nuovo.
+      uscita.current = false;
       const iscrizione = BackHandler.addEventListener('hardwareBackPress', () => {
         fine();
         return true;
       });
       return () => iscrizione.remove();
-    }, []),
+    }, [fine]),
   );
 
   const attesa = <PassoConfermaSkeleton onFine={fine} />;

@@ -41,14 +41,20 @@ function istanteIcs(d: Date): string {
     .replace(/[-:]/g, '');
 }
 
-/** Testo di un campo: virgole, punti e virgola, barre e a capo vanno protetti (RFC 5545, 3.3.11). */
+/**
+ * Testo di un campo: barre, punti e virgola, virgole e a capo vanno protetti (RFC 5545, 3.3.11);
+ * gli altri caratteri di controllo non sono ammessi e si tolgono.
+ */
 function testoIcs(t: string): string {
   return t
     .replace(/\\/g, '\\\\')
     .replace(/;/g, '\\;')
     .replace(/,/g, '\\,')
-    .replace(/\r?\n/g, '\\n');
+    .replace(/\r\n|\r|\n/g, '\\n')
+    .replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, '');
 }
+
+const codifica = new TextEncoder();
 
 /**
  * Righe lunghe piegate a 75 byte, continuando con uno spazio (RFC 5545, 3.1). Si conta in byte
@@ -59,7 +65,8 @@ function piega(riga: string): string {
   let corrente = '';
   let byte = 0;
   for (const carattere of riga) {
-    const lunghezza = new TextEncoder().encode(carattere).length;
+    const lunghezza = codifica.encode(carattere).length;
+    // Dopo la prima riga lo spazio iniziale occupa un byte.
     const limite = pezzi.length === 0 ? 75 : 74;
     if (byte + lunghezza > limite) {
       pezzi.push(corrente);
@@ -104,5 +111,5 @@ export function nomeFileIcs(e: EventoCalendario, fuso: string): string {
   return `galluccio-${anno}-${String(mese).padStart(2, '0')}-${String(giorno).padStart(2, '0')}.ics`;
 }
 
-/** Come è andata: aggiunto (o modulo aperto), annullato, permesso negato, errore. */
+/** Come è andata: aggiunto (o modulo aperto, o file scaricato), annullato, permesso negato, errore. */
 export type EsitoCalendario = 'fatto' | 'annullato' | 'negato' | 'errore';

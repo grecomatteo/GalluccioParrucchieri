@@ -93,6 +93,21 @@ describe('testi della conferma', () => {
       'Ci vediamo il 16 dicembre.',
     );
   });
+  it("davanti a 1, 8 e 11 l'articolo si elide", () => {
+    expect(titoloConferma(new Date('2027-01-08T09:00:00Z'), ROMA, ora)).toBe(
+      'Ci vediamo l’8 gennaio.',
+    );
+    expect(titoloConferma(new Date('2027-01-11T09:00:00Z'), ROMA, ora)).toBe(
+      'Ci vediamo l’11 gennaio.',
+    );
+    expect(titoloConferma(new Date('2027-02-01T09:00:00Z'), ROMA, ora)).toBe(
+      'Ci vediamo l’1 febbraio.',
+    );
+    expect(titoloConferma(new Date('2027-01-18T09:00:00Z'), ROMA, ora)).toBe(
+      'Ci vediamo il 18 gennaio.',
+    );
+  });
+
   it('a mezzanotte conta il giorno del salone, non quello UTC', () => {
     // 23:30 UTC del 9 è già giovedì 10 a Roma.
     expect(titoloConferma(new Date('2026-12-09T23:30:00Z'), ROMA, ora)).toBe('Ci vediamo domani.');
