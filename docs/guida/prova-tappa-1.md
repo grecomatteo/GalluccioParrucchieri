@@ -25,7 +25,7 @@ npm run db:stato         # mostra l'indirizzo dell'API e la "Publishable key"
 
 Copia `.env.example` in un file nuovo chiamato `.env.local` e scrivi la chiave pubblicabile mostrata da `npm run db:stato` dopo `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=`. L'indirizzo `http://127.0.0.1:54321` va già bene per il computer.
 
-Il database parte con dati di prova (barbieri finti, indirizzo segnaposto): i dati veri del salone arrivano nella tappa 6.
+Il database sul computer parte con dati di prova dichiarati come tali ("Barbiere Uno", "Via di Prova 1"): servono solo a vedere le schermate piene. I dati veri del salone (Via Vanvitelli 2 a Mercato San Severino, martedì-sabato 8:30-20:30, i quattro barbieri) sono annotati in [decisioni aperte](../decisioni-aperte.md) (T1-21) e si caricano sul server vero dal gestionale.
 
 ## 2. Dove aprirla
 
@@ -50,7 +50,7 @@ Finita la prova, rimetti `127.0.0.1` in `.env.local` per il sito.
 
 ## Com'è fatta
 
-Le schermate principali su un telefono di 390 punti, con i dati di prova (giro di `npm run schermate`, che le rifà tutte a sei grandezze).
+Le schermate principali su un telefono di 390 punti, con i dati veri del salone (giro di `npm run schermate`, che le rifà tutte a sei grandezze).
 
 | Benvenuto                                    | Registrazione                                        | Codice                                 |
 | -------------------------------------------- | ---------------------------------------------------- | -------------------------------------- |
@@ -120,7 +120,7 @@ Le email (codici di conferma e di recupero) arrivano nella casella di prova: <ht
 - **Carta fedeltà**: segnaposto, arriva con la 0.4.0.
 - **Google e Apple**: i pulsanti compaiono quando il salone avrà gli account sviluppatore e il server li accende.
 - **Apertura animata con le forbici**: rimandata, aspetta la prova su un telefono Android vero.
-- **Dati veri del salone**: barbieri, indirizzo e orari sono di prova fino alla tappa 6.
+- **Dati veri del salone nel database**: sul computer restano quelli di prova; sul server vero si inseriscono quando sarà acceso. Servizi, durate e prezzi mancano ancora: servono per la 0.2.0.
 
 ## 5. Come segnalare un problema
 
