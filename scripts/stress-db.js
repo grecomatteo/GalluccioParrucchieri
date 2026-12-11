@@ -526,7 +526,7 @@ async function main() {
   console.log(
     `Prova di robustezza del database (${CONTAINER}), ${SESSIONI} sessioni × ${GIRI} operazioni\n`,
   );
-  const dati = prepara(124);
+  const dati = prepara(130);
   // Il limite contro gli abusi (T2-06) fermerebbe i clienti che prenotano centinaia di volte
   // nelle prove: si alza al massimo e si rimette com'era alla fine. Lo scenario del limite lo
   // riabbassa da sé.
