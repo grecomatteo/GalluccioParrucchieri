@@ -1,8 +1,8 @@
-import { act, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import * as SplashScreen from 'expo-splash-screen';
 import * as Reanimated from 'react-native-reanimated';
 
-import { Apertura } from '@/components/apertura';
+import { ATTESA_PEZZI, Apertura } from '@/components/apertura';
 import { inizioUscita, durataUscita } from '@/components/apertura/regia';
 import { Logo } from '@/components/logo';
 import * as avvio from '@/lib/avvio';
@@ -53,8 +53,9 @@ async function montaEParti() {
       <Apertura />
     </>,
   );
-  // Due fotogrammi prima di far partire l'orologio.
-  await avanza(40);
+  // Nei test le immagini dei pezzi non si caricano: l'orologio parte dopo l'attesa massima dei
+  // pezzi e un fotogramma.
+  await avanza(ATTESA_PEZZI + 40);
 }
 
 function aperturaPresente() {
@@ -123,6 +124,7 @@ describe('Apertura', () => {
   it("se la sessione arriva dopo l'animazione, esce appena arriva", async () => {
     passi.mockReturnValue({ font: true, sessione: false, dati: false });
     const { rerender } = await render(<Apertura />);
+    await avanza(ATTESA_PEZZI + 40);
     await avanza(inizioUscita.completa + 200);
     expect(aperturaPresente()).toBe(true);
     passi.mockReturnValue(pronti);
@@ -135,12 +137,24 @@ describe('Apertura', () => {
     const fotogramma = jest.spyOn(globalThis, 'requestAnimationFrame').mockImplementation(() => 0);
     await montaEParti();
     expect(SplashScreen.hideAsync).not.toHaveBeenCalled();
-    await avanza(attesaSicurezzaMs - 100);
+    await avanza(attesaSicurezzaMs - ATTESA_PEZZI - 140);
     expect(aperturaPresente()).toBe(true);
     await avanza(200);
     expect(aperturaPresente()).toBe(false);
     expect(SplashScreen.hideAsync).toHaveBeenCalled();
     expect(screen.getByTestId('arrivo')).not.toHaveStyle({ opacity: 0 });
     fotogramma.mockRestore();
+  });
+
+  it("parte appena le immagini dei pezzi sono pronte, senza aspettare l'attesa massima", async () => {
+    await render(<Apertura />);
+    const pezzi = screen.getAllByTestId('pezzo-apertura', { includeHiddenElements: true });
+    expect(pezzi.length).toBeGreaterThan(30);
+    await act(async () => {
+      pezzi.forEach((pezzo) => fireEvent(pezzo, 'load'));
+    });
+    await avanza(40 + inizioUscita.completa + durataUscita + 300);
+    // Finita prima che fossero passati ATTESA_PEZZI in più.
+    expect(aperturaPresente()).toBe(false);
   });
 });

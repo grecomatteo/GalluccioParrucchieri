@@ -1,3 +1,5 @@
+import { immaginiApertura } from '@/components/apertura/immagini';
+import { datiLogo } from '@/components/logo/logo-dati';
 import {
   attesaMassimaMs,
   avanzamentoAvvio,
@@ -79,5 +81,21 @@ describe('quando il logo lascia il posto alla Home', () => {
         trascorsoMs: attesaMassimaMs,
       }),
     ).toBe(true);
+  });
+});
+
+describe("immagini dell'apertura", () => {
+  it("ce n'è una per ogni tracciato dei gruppi 1–5 (se cambia il logo: npm run apertura)", () => {
+    for (const gruppo of [
+      'elementi-1',
+      'elementi-2',
+      'elementi-3',
+      'elementi-4',
+      'elementi-5',
+    ] as const) {
+      expect(immaginiApertura.gruppi[gruppo]).toHaveLength(datiLogo.gruppi[gruppo].length);
+    }
+    expect(immaginiApertura.sottotitolo).toBeDefined();
+    expect(immaginiApertura.riflesso).toBeDefined();
   });
 });

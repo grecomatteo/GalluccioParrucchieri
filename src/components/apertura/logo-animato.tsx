@@ -1,14 +1,14 @@
-// Il logo dell'apertura, a strati: ogni pezzo è un disegno SVG fermo, disegnato una volta sola, dentro
-// una View che si muove. Il telefono compone le View senza ridisegnare i tracciati: sull'emulatore
-// Android questa costruzione va al doppio dei fotogrammi di quella con i tracciati animati (ADR 0004).
-import { memo } from 'react';
+// Il logo dell'apertura, a strati: ogni pezzo è un disegno fermo (un'immagine già pronta sul
+// telefono, i tracciati SVG sul sito) dentro una View che si muove. Il telefono compone le View
+// senza ridisegnare nulla: sull'emulatore Android questa costruzione va al doppio dei fotogrammi di
+// quella con i tracciati animati (ADR 0004).
+import { useCallback, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
-import Svg, { G, Path } from 'react-native-svg';
 
 import { datiLogo } from '@/components/logo/logo-dati';
-import { tema } from '@/theme';
 
+import { Disegno } from './disegno';
 import {
   avanzamento,
   curve,
@@ -19,39 +19,6 @@ import {
   type Pezzo,
 } from './regia';
 
-/** Margine attorno a ogni pezzo, in unità del disegno: i bordi sfumati non si tagliano. */
-const MARGINE = 3;
-
-/** Disegno fermo di uno o più tracciati, nella loro scatola. */
-const Disegno = memo(function Disegno({
-  parti,
-  k,
-  colore,
-}: {
-  parti: readonly Parte[];
-  k: number;
-  colore: string;
-}) {
-  const x0 = Math.min(...parti.map((p) => p.riquadro.x)) - MARGINE;
-  const y0 = Math.min(...parti.map((p) => p.riquadro.y)) - MARGINE;
-  const x1 = Math.max(...parti.map((p) => p.riquadro.x + p.riquadro.larghezza)) + MARGINE;
-  const y1 = Math.max(...parti.map((p) => p.riquadro.y + p.riquadro.altezza)) + MARGINE;
-  return (
-    <Svg
-      width={(x1 - x0) * k}
-      height={(y1 - y0) * k}
-      viewBox={`${x0} ${y0} ${x1 - x0} ${y1 - y0}`}
-      style={{ position: 'absolute', left: x0 * k, top: y0 * k }}
-    >
-      <G fill={colore}>
-        {parti.map((parte, i) => (
-          <Path key={i} d={parte.d} />
-        ))}
-      </G>
-    </Svg>
-  );
-});
-
 /**
  * Un pezzo che si muove. La View è grande quanto il logo intero, così il perno si esprime in
  * unità del disegno; dentro, il disegno resta fermo.
@@ -61,12 +28,14 @@ function Strato({
   k,
   t,
   composto,
+  onPronto,
 }: {
   pezzo: Pezzo;
   k: number;
   t: SharedValue<number>;
   /** Nella versione breve e con "riduci movimento" il logo è già composto: nessun moto. */
   composto: boolean;
+  onPronto: () => void;
 }) {
   const { moto } = pezzo;
   const stile = useAnimatedStyle(() => moto(composto ? fineComposizione : t.get(), k));
@@ -78,7 +47,7 @@ function Strato({
         stile,
       ]}
     >
-      <Disegno parti={pezzo.parti} k={k} colore={tema.colori.oro} />
+      <Disegno parti={pezzo.parti} k={k} immagine={pezzo.immagine} onPronto={onPronto} />
     </Animated.View>
   );
 }
@@ -103,12 +72,14 @@ function Banda({
   k,
   larghezza,
   opacita,
+  onPronto,
 }: {
   t: SharedValue<number>;
   breve: boolean;
   k: number;
   larghezza: number;
   opacita: number;
+  onPronto: () => void;
 }) {
   const w = larghezza * k;
   const inizio = breve ? riflesso.inizioBreve : riflesso.inizioCompleta;
@@ -134,7 +105,7 @@ function Banda({
   return (
     <Animated.View style={[stili.banda, { width: w }, fuori]}>
       <Animated.View style={[stili.copia, { width: datiLogo.larghezza * k }, dentro]}>
-        <Disegno parti={TUTTO} k={k} colore={riflesso.colore} />
+        <Disegno parti={TUTTO} k={k} immagine="riflesso" onPronto={onPronto} />
       </Animated.View>
     </Animated.View>
   );
@@ -144,23 +115,49 @@ export function LogoAnimato({
   t,
   tipo,
   larghezza,
+  onPronto,
 }: {
   /** Orologio dell'apertura, in ms. */
   t: SharedValue<number>;
   tipo: 'completa' | 'breve' | 'ferma';
   larghezza: number;
+  /** Chiamata una volta, quando tutti i pezzi sono pronti da mostrare. */
+  onPronto: () => void;
 }) {
   const k = larghezza / datiLogo.larghezza;
+  const bande = tipo === 'ferma' ? [] : BANDE;
+  const totale = pezziApertura.length + bande.length;
+  const pronti = useRef(0);
+  const avvisato = useRef(false);
+  const segnaPronto = useCallback(() => {
+    pronti.current += 1;
+    if (!avvisato.current && pronti.current >= totale) {
+      avvisato.current = true;
+      onPronto();
+    }
+  }, [onPronto, totale]);
   return (
     <View style={{ width: larghezza, height: datiLogo.altezza * k }}>
       {pezziApertura.map((pezzo) => (
-        <Strato key={pezzo.chiave} pezzo={pezzo} k={k} t={t} composto={tipo !== 'completa'} />
+        <Strato
+          key={pezzo.chiave}
+          pezzo={pezzo}
+          k={k}
+          t={t}
+          composto={tipo !== 'completa'}
+          onPronto={segnaPronto}
+        />
       ))}
-      {tipo === 'ferma'
-        ? null
-        : BANDE.map((banda) => (
-            <Banda key={banda.larghezza} t={t} breve={tipo === 'breve'} k={k} {...banda} />
-          ))}
+      {bande.map((banda) => (
+        <Banda
+          key={banda.larghezza}
+          t={t}
+          breve={tipo === 'breve'}
+          k={k}
+          onPronto={segnaPronto}
+          {...banda}
+        />
+      ))}
     </View>
   );
 }
