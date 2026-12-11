@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, render, screen } from '@testing-library/react-native';
 import * as SplashScreen from 'expo-splash-screen';
 import * as Reanimated from 'react-native-reanimated';
 
@@ -6,7 +6,7 @@ import { Apertura } from '@/components/apertura';
 import { inizioUscita, durataUscita } from '@/components/apertura/regia';
 import { Logo } from '@/components/logo';
 import * as avvio from '@/lib/avvio';
-import { attesaMassimaMs, type PassiAvvio } from '@/lib/avvio/scelta';
+import { attesaMassimaMs, attesaSicurezzaMs, type PassiAvvio } from '@/lib/avvio/scelta';
 import * as memoria from '@/lib/avvio/memoria';
 
 jest.mock('react-native-reanimated', () => {
@@ -53,11 +53,6 @@ async function montaEParti() {
       <Apertura />
     </>,
   );
-  await act(async () => {
-    fireEvent(screen.getByTestId('apertura', { includeHiddenElements: true }), 'layout', {
-      nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 844 } },
-    });
-  });
   // Due fotogrammi prima di far partire l'orologio.
   await avanza(40);
 }
@@ -128,16 +123,24 @@ describe('Apertura', () => {
   it("se la sessione arriva dopo l'animazione, esce appena arriva", async () => {
     passi.mockReturnValue({ font: true, sessione: false, dati: false });
     const { rerender } = await render(<Apertura />);
-    await act(async () => {
-      fireEvent(screen.getByTestId('apertura', { includeHiddenElements: true }), 'layout', {
-        nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 844 } },
-      });
-    });
     await avanza(inizioUscita.completa + 200);
     expect(aperturaPresente()).toBe(true);
     passi.mockReturnValue(pronti);
     await rerender(<Apertura />);
     await avanza(durataUscita + 300);
     expect(aperturaPresente()).toBe(false);
+  });
+
+  it('se i fotogrammi non arrivano mai, la rete di sicurezza toglie schermata di sistema e apertura', async () => {
+    const fotogramma = jest.spyOn(globalThis, 'requestAnimationFrame').mockImplementation(() => 0);
+    await montaEParti();
+    expect(SplashScreen.hideAsync).not.toHaveBeenCalled();
+    await avanza(attesaSicurezzaMs - 100);
+    expect(aperturaPresente()).toBe(true);
+    await avanza(200);
+    expect(aperturaPresente()).toBe(false);
+    expect(SplashScreen.hideAsync).toHaveBeenCalled();
+    expect(screen.getByTestId('arrivo')).not.toHaveStyle({ opacity: 0 });
+    fotogramma.mockRestore();
   });
 });

@@ -17,11 +17,19 @@ export const inizioUscita = {
 } as const;
 export const durataUscita = apertura.uscita;
 
-/** Il riflesso nella versione breve parte quasi subito, dopo la dissolvenza d'ingresso. */
+/**
+ * Il riflesso nella versione breve parte quasi subito, dopo la dissolvenza d'ingresso, e finisce
+ * prima che il logo salga: un riflesso fermo a metà durante la salita si vedrebbe.
+ */
+const inizioRiflessoBreve = 144;
 export const riflesso = {
   inizioCompleta: apertura.riflesso.inizio as number,
-  inizioBreve: 144,
+  inizioBreve: inizioRiflessoBreve,
   durata: apertura.riflesso.durata as number,
+  durataBreve: Math.min(
+    apertura.riflesso.durata as number,
+    apertura.durataBreve - apertura.uscita - inizioRiflessoBreve,
+  ),
   inclinazione: apertura.riflesso.inclinazione as number,
   colore: apertura.riflesso.colore as string,
 };

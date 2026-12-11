@@ -13,6 +13,7 @@ import {
 import { StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
+  ReduceMotion,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -23,6 +24,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { misuraLogo } from '@/components/logo';
 import {
   attesaMassimaMs,
+  attesaSicurezzaMs,
   avanzamentoAvvio,
   impostaAperturaInCorso,
   leggiVersioneVista,
@@ -86,7 +88,6 @@ export function Apertura() {
   const [inUscita, setInUscita] = useState(false);
   const [animazioneFinita, setAnimazioneFinita] = useState(false);
   const [scaduta, setScaduta] = useState(false);
-  const partita = useRef(false);
   const uscitaPartita = useRef(false);
   const scatola = useRef<ComponentRef<typeof View>>(null);
 
@@ -104,28 +105,51 @@ export function Apertura() {
 
   const valore = avanzamentoAvvio(passi);
   useEffect(() => {
-    reale.set(withTiming(valore, { duration: tema.movimento.normale }));
+    reale.set(
+      withTiming(valore, { duration: tema.movimento.normale, reduceMotion: ReduceMotion.Never }),
+    );
   }, [reale, valore]);
 
   // Si parte dopo il primo fotogramma disegnato: prima si toglie la schermata di sistema, poi
   // l'orologio, così i lavori del primo fotogramma non cadono dentro l'animazione (ADR 0004).
-  function parti() {
-    if (partita.current || tipo === null) return;
-    partita.current = true;
-    requestAnimationFrame(() => {
+  // Sul sito `tipo` arriva solo dopo l'idratazione: si parte da lì.
+  useEffect(() => {
+    if (tipo === null) return;
+    let annullato = false;
+    let attesa: ReturnType<typeof setTimeout> | undefined;
+    const primo = requestAnimationFrame(() => {
       void SplashScreen.hideAsync().catch(() => undefined);
       requestAnimationFrame(() => {
+        if (annullato) return;
         ricordaVersioneVista(versioneAttuale());
         const fine = fineAnimazione[tipo];
         t.set(
-          withTiming(fine, { duration: fine, easing: Easing.linear }, (completata) => {
-            if (completata) scheduleOnRN(setAnimazioneFinita, true);
-          }),
+          withTiming(
+            fine,
+            { duration: fine, easing: Easing.linear, reduceMotion: ReduceMotion.Never },
+            () => scheduleOnRN(setAnimazioneFinita, true),
+          ),
         );
-        setTimeout(() => setScaduta(true), attesaMassimaMs);
+        attesa = setTimeout(() => setScaduta(true), attesaMassimaMs);
       });
     });
-  }
+    return () => {
+      annullato = true;
+      cancelAnimationFrame(primo);
+      clearTimeout(attesa);
+    };
+  }, [tipo, t]);
+
+  // Rete di sicurezza: qualunque cosa vada storta (un fotogramma che non arriva, un'animazione
+  // interrotta), dopo `attesaSicurezzaMs` la schermata di sistema e l'apertura si tolgono.
+  useEffect(() => {
+    const sicurezza = setTimeout(() => {
+      void SplashScreen.hideAsync().catch(() => undefined);
+      impostaAperturaInCorso(false);
+      setFinita(true);
+    }, attesaSicurezzaMs);
+    return () => clearTimeout(sicurezza);
+  }, []);
 
   const pronta = puoUscire({
     animazioneFinita,
@@ -154,9 +178,12 @@ export function Apertura() {
       );
       setInUscita(true);
       u.set(
-        withTiming(durataUscita, { duration: durataUscita, easing: Easing.linear }, (fatto) => {
-          if (fatto) scheduleOnRN(chiudi);
-        }),
+        withTiming(
+          durataUscita,
+          { duration: durataUscita, easing: Easing.linear, reduceMotion: ReduceMotion.Never },
+          // Anche se l'uscita viene interrotta, l'apertura si chiude e il logo d'arrivo ricompare.
+          () => scheduleOnRN(chiudi),
+        ),
       );
     })();
   }, [pronta, tipo, u, verso]);
@@ -206,7 +233,6 @@ export function Apertura() {
       aria-hidden
       importantForAccessibility="no-hide-descendants"
       accessibilityElementsHidden
-      onLayout={parti}
     >
       <Animated.View style={[StyleSheet.absoluteFill, stili.velo, velo]} />
       {tipo === null ? null : (

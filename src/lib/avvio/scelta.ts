@@ -38,6 +38,13 @@ export function avanzamentoAvvio(passi: PassiAvvio): number {
 export const attesaMassimaMs = 5000;
 
 /**
+ * Rete di sicurezza: oltre questo tempo dal montaggio l'apertura si toglie comunque, anche se
+ * qualcosa si è inceppato (sul sito vale anche senza JavaScript funzionante, con una regola CSS in
+ * src/app/+html.tsx). Più lungo della completa (2,9 s) più l'attesa massima.
+ */
+export const attesaSicurezzaMs = 10_000;
+
+/**
  * Il logo esce quando la sua animazione è finita e la Home può disegnarsi: font e sessione pronti.
  * I dati non trattengono il logo: se mancano, la Home mostra gli skeleton (mai una seconda attesa
  * sul logo). Dopo `attesaMassimaMs` si esce comunque.

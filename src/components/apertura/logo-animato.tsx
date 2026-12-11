@@ -112,16 +112,17 @@ function Banda({
 }) {
   const w = larghezza * k;
   const inizio = breve ? riflesso.inizioBreve : riflesso.inizioCompleta;
+  const durata = breve ? riflesso.durataBreve : riflesso.durata;
   const inclinazione = `${riflesso.inclinazione}deg`;
   // Il centro della banda va da -320 a 1280 unità del disegno, come la sfumatura del prototipo.
   const posizione = (tt: number) => {
     'worklet';
-    const p = curve.riflesso(avanzamento(tt, inizio, riflesso.durata));
+    const p = curve.riflesso(avanzamento(tt, inizio, durata));
     return (-320 + 1600 * p) * k - w / 2;
   };
   const fuori = useAnimatedStyle(() => {
     const tt = t.get();
-    const attiva = tt > inizio && tt < inizio + riflesso.durata;
+    const attiva = tt > inizio && tt < inizio + durata;
     return {
       opacity: attiva ? opacita : 0,
       transform: [{ translateX: posizione(tt) }, { skewX: `-${inclinazione}` }],

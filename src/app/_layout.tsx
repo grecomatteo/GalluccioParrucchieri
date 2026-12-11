@@ -1,12 +1,13 @@
 import { Stack, ThemeProvider, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 
 import { Apertura } from '@/components/apertura';
 import { ErroreApp } from '@/components/errore-app';
 import { TitoloDelSito } from '@/components/titolo-pagina';
+import { attesaMassimaMs } from '@/lib/avvio/scelta';
 import { DatiProvider } from '@/lib/dati';
 import { svuotaScarichi } from '@/lib/profilo/consegna';
 import { SessioneProvider } from '@/lib/sessione';
@@ -37,6 +38,14 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
 
 export default function RootLayout() {
   const fontPronti = useFontPronti();
+  // Sul sito, con una rete lentissima, dopo l'attesa massima dell'apertura le pagine si mostrano
+  // con i font di sistema, che poi si sostituiscono da soli: mai un'apertura che svanisce sul vuoto.
+  const [fontInRitardo, setFontInRitardo] = useState(false);
+  useEffect(() => {
+    if (fontPronti) return;
+    const attesa = setTimeout(() => setFontInRitardo(true), attesaMassimaMs);
+    return () => clearTimeout(attesa);
+  }, [fontPronti]);
 
   // Il file dell'ultimo "Scarica i miei dati" (Android) non resta oltre la prossima apertura.
   useEffect(() => {
@@ -53,8 +62,8 @@ export default function RootLayout() {
             <ThemeProvider value={temaNavigazione}>
               {/* Titolo della scheda del browser per le pagine che non dichiarano il loro. */}
               <TitoloDelSito />
-              {/* Sul sito i font si scaricano: finché mancano c'è solo l'apertura, che non ha testi. */}
-              {fontPronti ? (
+              {/* Sul sito i font si scaricano: finché mancano (al massimo l'attesa massima) c'è solo l'apertura, che non ha testi. */}
+              {fontPronti || fontInRitardo ? (
                 <Stack>
                   <Stack.Screen name="(cliente)" options={{ headerShown: false }} />
                   <Stack.Screen
