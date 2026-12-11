@@ -1,6 +1,7 @@
 // Fuori da src/__tests__/: Jest prenderebbe ogni file lì dentro per un test.
 // Client Supabase finto per i test delle letture: ogni tabella risponde con un esito scelto dal
 // test e registra i filtri chiamati, così si controlla anche come è fatta la richiesta.
+// Le funzioni del database (`rpc`) rispondono con la chiave `rpc:nome`.
 import type { ClientSupabase } from '@/lib/supabase';
 
 export type Esito = { data: unknown; error: unknown };
@@ -21,10 +22,23 @@ export function clientFinto(risposte: Record<string, Risposta>) {
         (...argomenti: unknown[]) => {
           chiamate.push({ tabella, metodo, argomenti });
           metodi.push(metodo);
-          if (metodo === 'update') valori = argomenti[0] as Record<string, unknown>;
+          if (metodo === 'update' || metodo === 'insert') {
+            valori = argomenti[0] as Record<string, unknown>;
+          }
           return costruttore;
         };
-      for (const metodo of ['select', 'eq', 'is', 'not', 'order', 'limit', 'update', 'filter']) {
+      for (const metodo of [
+        'select',
+        'eq',
+        'in',
+        'is',
+        'not',
+        'order',
+        'limit',
+        'update',
+        'insert',
+        'filter',
+      ]) {
         costruttore[metodo] = registra(metodo);
       }
       const esito = () => {
@@ -39,5 +53,18 @@ export function clientFinto(risposte: Record<string, Risposta>) {
       return costruttore;
     },
   };
-  return { client: client as unknown as ClientSupabase, chiamate };
+  const conRpc = {
+    ...client,
+    rpc(nome: string, argomenti?: Record<string, unknown>) {
+      chiamate.push({ tabella: `rpc:${nome}`, metodo: 'rpc', argomenti: [argomenti] });
+      const r = risposte[`rpc:${nome}`];
+      const esito: Esito = !r
+        ? { data: null, error: new Error(`funzione ${nome} non prevista`) }
+        : typeof r === 'function'
+          ? r({ metodi: ['rpc'], valori: argomenti })
+          : r;
+      return Promise.resolve(esito);
+    },
+  };
+  return { client: conRpc as unknown as ClientSupabase, chiamate };
 }
