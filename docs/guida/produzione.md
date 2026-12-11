@@ -161,7 +161,7 @@ Auth scrive una voce in `auth.audit_log_entries` a ogni accesso, uscita e rinnov
 ## Aggiornamenti
 
 - **Immagini**: Renovate apre una PR quando esce una versione nuova (gruppo "stack Supabase", sempre con revisione). Prima di unirla si confronta `infra/supabase/` con la release ufficiale corrispondente di Supabase self-hosted (cambi a gateway, SQL di avvio, variabili) e si legge il loro CHANGELOG.
-- **Sulla VPS**, a mano: `backup.sh`, `git checkout <tag>`, `compose.sh pull`, `compose.sh up -d`, `migrazioni.sh`, prove a mano. Rollback: tag precedente e `up -d`; se il database è cambiato, ripristino del backup appena fatto.
+- **Sulla VPS**, a mano: `backup.sh`, `git checkout <tag>`, `compose.sh pull`, `compose.sh up -d`, `migrazioni.sh`, prove a mano. Se applica almeno una migrazione, `migrazioni.sh` riavvia da solo il postino (quando c'è ed è acceso): le impostazioni di un ruolo, come i tempi massimi del postino della 0025, valgono solo per le connessioni aperte dopo. Il postino non ha stato, quindi il riavvio non perde messaggi (ADR 0005). Un servizio nuovo che si collega con un ruolo proprio va aggiunto all'elenco in `migrazioni.sh`. Rollback: tag precedente e `up -d`; se il database è cambiato, ripristino del backup appena fatto.
 - **Mai** `docker compose down -v` o `docker system prune --volumes` sulla VPS: cancellano i dati.
 
 ## GDPR e regole degli store
