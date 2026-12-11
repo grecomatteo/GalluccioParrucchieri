@@ -54,7 +54,7 @@ select function_privs_are('public', 'orari_liberi', array['uuid', 'uuid', 'date'
 select function_privs_are('public', 'primi_posti_liberi', array['uuid', 'uuid', 'uuid'], 'authenticated', array['EXECUTE']);
 select function_privs_are('public', 'sposta_appuntamento', array['uuid', 'timestamp with time zone', 'uuid'], 'authenticated', array['EXECUTE']);
 select function_privs_are('public', 'miei_appuntamenti', array[]::text[], 'authenticated', array['EXECUTE']);
--- Le funzioni interne (orari liberi 0020, spostamento 0021) non si chiamano da fuori: solo
+-- Le funzioni interne (orari liberi 0020, spostamento 0021, coda 0023) non si chiamano da fuori: solo
 -- tramite orari_liberi, primi_posti_liberi e il trigger, che girano come proprietario.
 -- Motivo dell'annullamento e appuntamento sostituito li scrivono solo funzioni e trigger (R-19).
 select is_empty($$
@@ -71,12 +71,15 @@ select is_empty($$
   where n.nspname = 'private'
     and p.proname in ('ora_locale_valida', 'limite_prenotazioni', 'orario_prenotabile',
                       'orari_liberi_periodo', 'controlla_richiesta_orari',
-                      'modifiche_recenti', 'controlla_modificabile', 'cancella_account')
+                      'modifiche_recenti', 'controlla_modificabile', 'cancella_account',
+                      'togli_promemoria', 'crea_promemoria', 'accoda_notifiche', 'pulisci_errore',
+                      'prendi_lotto', 'segna_inviata', 'segna_fallita', 'ricevute_da_controllare',
+                      'chiudi_ricevuta', 'togli_token', 'pulisci_notifiche')
     and (case when r.rolname = 'public'
               then exists (select 1 from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
                            where a.grantee = 0 and a.privilege_type = 'EXECUTE')
               else has_function_privilege(r.rolname, p.oid, 'EXECUTE') end)$$,
-  'le funzioni interne di orari liberi, spostamento ed eliminazione non sono eseguibili da anon, authenticated o public');
+  'le funzioni interne di orari liberi, spostamento, eliminazione e coda delle notifiche non sono eseguibili da anon, authenticated o public');
 
 -- Colonne che l'utente collegato può aggiornare dove l'update è concesso colonna per colonna
 -- (le policy restringono poi al proprietario o al titolare della riga).

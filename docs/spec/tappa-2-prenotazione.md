@@ -151,17 +151,18 @@ Email "se non ha dispositivi attivi" è la scelta di Matteo per T2-11 (10/12/202
 
 **Quali cambiamenti producono quali messaggi** (trigger della coda, R-05). Nessun messaggio per appuntamenti senza cliente con account o già iniziati (il salone che registra a posteriori).
 
-| Cambiamento su `appuntamenti`                                              | Messaggio                   | Promemoria                            |
-| -------------------------------------------------------------------------- | --------------------------- | ------------------------------------- |
-| inserimento senza `sostituisce_id`                                         | confermata                  | creati                                |
-| inserimento con `sostituisce_id` (spostamento del cliente)                 | spostato (uno solo)         | creati per il nuovo                   |
-| `prenotato` → `annullato` con motivo `spostato`                            | nessuno (lo manda il nuovo) | tolti                                 |
-| `prenotato` → `annullato` con motivo `disdetta_cliente`                    | disdetto                    | tolti                                 |
-| `prenotato` → `annullato` con motivo `salone` (o `chiusura` dalla tappa 3) | il salone ha annullato      | tolti                                 |
-| `prenotato` → `annullato` con motivo `account_eliminato`                   | nessuno                     | tolti (e la coda sparisce in cascata) |
-| cambio di `periodo` o `barbiere_id` su un `prenotato` (salone, tappa 3)    | spostato                    | tolti e ricreati                      |
-| `svolto` o `mancato`                                                       | nessuno                     | tolti                                 |
+| Cambiamento su `appuntamenti`                                              | Messaggio                    | Promemoria                            |
+| -------------------------------------------------------------------------- | ---------------------------- | ------------------------------------- |
+| inserimento senza `sostituisce_id`                                         | confermata                   | creati                                |
+| inserimento con `sostituisce_id` (spostamento del cliente)                 | spostato (uno solo)          | creati per il nuovo                   |
+| `prenotato` → `annullato` con motivo `spostato`                            | nessuno (lo manda il nuovo)  | tolti                                 |
+| `prenotato` → `annullato` con motivo `disdetta_cliente`                    | disdetto                     | tolti                                 |
+| `prenotato` → `annullato` con motivo `salone` (o `chiusura` dalla tappa 3) | il salone ha annullato       | tolti                                 |
+| `prenotato` → `annullato` con motivo `account_eliminato`                   | nessuno                      | tolti (e la coda sparisce in cascata) |
+| cambio di `periodo` o `barbiere_id` su un `prenotato` (salone, tappa 3)    | spostato (notifica ed email) | tolti e ricreati                      |
+| `svolto` o `mancato`                                                       | nessuno                      | tolti                                 |
 
+- Lo spostamento deciso dal salone è un avviso del salone: come l'annullamento, arriva sempre per notifica ed email (T2-11, R-09; revisione critica della 0023).
 - I promemoria si creano sempre per chi ha un account; la preferenza la guarda il postino al momento dell'invio, così riaccenderla vale anche per gli appuntamenti già presi.
 
 - Conferma, spostamento e disdetta arrivano anche sugli altri dispositivi del cliente e restano come ricevuta; sul telefono da cui il cliente ha appena agito, la notifica arrivata con l'app aperta non si mostra in primo piano (l'app ha già detto l'esito).
@@ -215,7 +216,7 @@ Migrazioni del blocco 0020–0029 (il resto resta di riserva per le correzioni d
 ### 0023 · Coda delle notifiche
 
 - `private.coda_notifiche` (destinatario collegato al profilo con cancellazione a cascata), trigger su `appuntamenti` con le regole della tabella "Quali cambiamenti producono quali messaggi", ricevute push, funzioni del postino nello schema `private`, ruolo `postino` (`nologin` nella migrazione; login e password li dà lo script dei segreti, mai la migrazione), `NOTIFY` a ogni riga nuova.
-- `esporta_miei_dati()` aggiunge i messaggi degli ultimi 30 giorni (tipo, canale, quando).
+- `esporta_miei_dati()` aggiunge i messaggi conservati (tipo, canale, stato, quando; i chiusi restano 30 giorni).
 - `private.pulisci_notifiche()`: messaggi dopo 30 giorni, token dopo 180 giorni senza uso.
 
 ### Test pgTAP
