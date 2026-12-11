@@ -123,6 +123,7 @@ function risposte(sovrascrivi: Record<string, Risposta> = {}) {
       error: null,
     },
     orari_settimanali: { data: [], error: null },
+    'rpc:orari_salone': { data: [], error: null },
     'rpc:miei_appuntamenti': { data: [], error: null },
     'rpc:orari_liberi': (r: { valori?: Record<string, unknown> }) => ({
       data: orari.filter((o) => !r.valori?.barbiere || o.barbiere_id === r.valori.barbiere),
