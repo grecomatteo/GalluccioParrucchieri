@@ -78,11 +78,81 @@ const orari = [2, 3, 4, 5, 6].map((giorno) => ({
 // I barbieri del salone (Matteo, 11/12/2026): nome e iniziale del cognome, senza specialità
 // (decisione T1-20: la colonna resta vuota). Il nome mostrato è quello scritto nel database.
 const barbieri = [
-  { id: 'b1', nome: 'Luigi G.', specialita: '', foto_percorso: null },
-  { id: 'b2', nome: 'Vincenzo V.', specialita: '', foto_percorso: null },
-  { id: 'b3', nome: 'Vincenzo I.', specialita: '', foto_percorso: null },
-  { id: 'b4', nome: 'Emanuele I.', specialita: '', foto_percorso: null },
+  {
+    id: 'b0000001-0000-4000-8000-000000000000',
+    nome: 'Luigi G.',
+    specialita: '',
+    foto_percorso: null,
+  },
+  {
+    id: 'b0000002-0000-4000-8000-000000000000',
+    nome: 'Vincenzo V.',
+    specialita: '',
+    foto_percorso: null,
+  },
+  {
+    id: 'b0000003-0000-4000-8000-000000000000',
+    nome: 'Vincenzo I.',
+    specialita: '',
+    foto_percorso: null,
+  },
+  {
+    id: 'b0000004-0000-4000-8000-000000000000',
+    nome: 'Emanuele I.',
+    specialita: '',
+    foto_percorso: null,
+  },
 ];
+
+// I servizi delle anteprime approvate (prezzi da confermare con il salone).
+const servizi = [
+  ['Taglio', 'Forbici o macchinetta, con shampoo', 30, 1800],
+  ['Sfumatura', 'Bassa, media o alta, rifinita a rasoio', 40, 2200],
+  ['Barba', 'Modellatura, panno caldo, olio', 20, 1200],
+  ['Sfumatura + barba', 'Il più richiesto', 60, 2800],
+].map(([nome, descrizione, durata, prezzo], i) => ({
+  id: `5000000${i + 1}-0000-4000-8000-000000000000`,
+  nome,
+  descrizione,
+  durata_minuti: durata,
+  prezzo_centesimi: prezzo,
+}));
+const barbieriServizi = servizi.flatMap((s) =>
+  barbieri.map((b) => ({ barbiere_id: b.id, servizio_id: s.id })),
+);
+// Orari liberi da domani (giovedì 10) a sabato 12, ora di Roma (UTC+1).
+const orariLiberi = [
+  ['2026-12-10T08:30:00Z', 0],
+  ['2026-12-10T10:00:00Z', 0],
+  ['2026-12-10T14:45:00Z', 1],
+  ['2026-12-10T16:30:00Z', 0],
+  ['2026-12-11T09:00:00Z', 2],
+  ['2026-12-12T15:00:00Z', 3],
+].map(([inizio, b]) => ({ barbiere_id: barbieri[b].id, inizio }));
+// Per "I tuoi appuntamenti" (miei_appuntamenti): un prossimo e qualche passato.
+const mieiAppuntamenti = [
+  ['a0000001', '2026-12-10T16:30:00Z', 60, 'prenotato', null, 3, 0],
+  ['a0000002', '2026-11-28T10:00:00Z', 40, 'svolto', null, 1, 0],
+  ['a0000003', '2026-11-14T11:00:00Z', 20, 'annullato', 'disdetta_cliente', 2, 1],
+].map(([id, inizio, minuti, stato, motivo, s, b]) => ({
+  id: `${id}-0000-4000-8000-000000000000`,
+  inizio,
+  fine: new Date(new Date(inizio).getTime() + minuti * 60_000).toISOString(),
+  stato,
+  motivo_annullamento: motivo,
+  sostituisce_id: null,
+  prezzo_centesimi: servizi[s].prezzo_centesimi,
+  servizio_id: servizi[s].id,
+  servizio_nome: servizi[s].nome,
+  servizio_attivo: true,
+  barbiere_id: barbieri[b].id,
+  barbiere_nome: barbieri[b].nome,
+  barbiere_attivo: true,
+  modificabile_fino:
+    stato === 'prenotato'
+      ? new Date(new Date(inizio).getTime() - 3 * 3_600_000).toISOString()
+      : null,
+}));
 
 const appuntamenti = [
   {
@@ -160,6 +230,18 @@ const schermate = [
   { nome: 'home-cliente-caricamento', percorso: '/', cliente: true, stato: 'attesa' },
   { nome: 'home-cliente-errore', percorso: '/', cliente: true, stato: 'errore' },
   { nome: 'prenota', percorso: '/prenota', cliente: true },
+  { nome: 'prenota-caricamento', percorso: '/prenota', cliente: true, stato: 'attesa' },
+  {
+    nome: 'prenota-orario',
+    percorso: `/prenota/orario?servizio=${servizi[1].id}&barbiere=chiunque`,
+    cliente: true,
+  },
+  {
+    nome: 'prenota-orario-errore',
+    percorso: `/prenota/orario?servizio=${servizi[1].id}&barbiere=chiunque`,
+    cliente: true,
+    stato: 'errore',
+  },
   { nome: 'carta', percorso: '/carta', cliente: true },
   { nome: 'profilo', percorso: '/profilo', cliente: true },
   { nome: 'profilo-caricamento', percorso: '/profilo', cliente: true, stato: 'attesa' },
@@ -287,6 +369,11 @@ async function backendFinto(contesto, stato) {
       barbieri,
       appuntamenti,
       profili: [profilo],
+      servizi,
+      barbieri_servizi: barbieriServizi,
+      'rpc/miei_appuntamenti': mieiAppuntamenti,
+      'rpc/orari_liberi': orariLiberi,
+      'rpc/primi_posti_liberi': orariLiberi.slice(0, 2),
     }[tabella];
     if (righe) return rispondiJson(route, unoSolo ? righe[0] : righe);
     return rispondiJson(route, []);
