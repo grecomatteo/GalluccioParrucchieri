@@ -27,6 +27,7 @@ import Svg, {
 } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { LogoAStrati } from '@/components/apertura/apertura-strati';
 import { datiLogo } from '@/components/logo/logo-dati';
 
 const ORO = '#EBB526';
@@ -44,11 +45,12 @@ const USCITA = 2360;
 const DURATA_USCITA = 520;
 const USCITA_BREVE = 640;
 const FINE = USCITA + DURATA_USCITA + 560;
-// controllo: un quadrato che si muove (base dell'apparecchio); fermo: logo intero che si sposta
-// senza cambiare i tracciati (costo del solo disegno); completa e breve: l'apertura vera.
-type Tipo = 'controllo' | 'fermo' | 'completa' | 'breve';
-const SERIE: Tipo[] = ['controllo', 'fermo', 'completa', 'completa', 'breve', 'breve'];
-const MODI = { completa: 0, breve: 0, controllo: 1, fermo: 2 } as const;
+// controllo: un quadrato che si muove (base dell'apparecchio); completa: l'apertura con i
+// tracciati SVG animati (prima versione); strati e stratiBreve: pezzi SVG fermi dentro View animate.
+type Tipo = 'controllo' | 'completa' | 'strati' | 'stratiBreve';
+const SERIE: Tipo[] = ['controllo', 'completa', 'strati', 'strati', 'stratiBreve', 'stratiBreve'];
+const NOMI: Tipo[] = ['controllo', 'completa', 'strati', 'stratiBreve'];
+const MODI = { completa: 0, strati: 0, stratiBreve: 0, controllo: 1 } as const;
 
 const eStandard = Easing.bezier(0.2, 0.8, 0.2, 1).factory();
 const eOut = Easing.bezier(0, 0, 0.58, 1).factory();
@@ -360,6 +362,8 @@ export function ProvaApertura() {
   const quando = useSharedValue(0);
   const modo = useSharedValue(0);
   const c = useSharedValue(0);
+  const indiceTipo = useSharedValue(0);
+  const [versioneManuale, setVersione] = useState<'svg' | 'strati'>('strati');
   const [misure, setMisure] = useState<(Misura & { tipo: string })[]>([]);
 
   const LARGHEZZA_LOGO = 230;
@@ -400,14 +404,7 @@ export function ProvaApertura() {
       const n = conta.get();
       const media = n ? somma.get() / n : 0;
       scheduleOnRN(finisci, {
-        tipo:
-          modo.get() === 1
-            ? 'controllo'
-            : modo.get() === 2
-              ? 'fermo'
-              : breve.get()
-                ? 'breve'
-                : 'completa',
+        tipo: NOMI[indiceTipo.get()] ?? '?',
         fotogrammi: n,
         media,
         peggiore: peggiore.get(),
@@ -422,9 +419,10 @@ export function ProvaApertura() {
     if (WEB) (globalThis as { __misuraApertura?: Misura | null }).__misuraApertura = null;
     cancelAnimation(t);
     cancelAnimation(c);
-    const corta = tipo === 'breve';
+    const corta = tipo === 'stratiBreve';
     modo.set(MODI[tipo]);
-    t.set(tipo === 'fermo' ? 2300 : 0);
+    indiceTipo.set(NOMI.indexOf(tipo));
+    t.set(0);
     c.set(0);
     breve.set(corta ? 1 : 0);
     somma.set(0);
@@ -457,15 +455,21 @@ export function ProvaApertura() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [serieAttiva, misure.length]);
 
+  const inSerie = serieAttiva && misure.length < SERIE.length;
+  const versione = inSerie
+    ? SERIE[misure.length]!.startsWith('strati')
+      ? 'strati'
+      : 'svg'
+    : versioneManuale;
+
   const logo = useAnimatedStyle(() => {
     const inizio = breve.get() ? USCITA_BREVE : USCITA;
     const p = eUscita(avanzamento(t.get(), inizio, DURATA_USCITA));
-    const onda = modo.get() === 2 ? Math.sin(c.get() / 160) * 24 : 0;
     const dissolvenza = breve.get() ? eOut(avanzamento(t.get(), 0, 192)) : 1;
     const s = 1 + (scalaFinale - 1) * p;
     return {
       opacity: dissolvenza,
-      transform: [{ translateY: yIniziale + (yFinale - yIniziale) * p + onda }, { scale: s }],
+      transform: [{ translateY: yIniziale + (yFinale - yIniziale) * p }, { scale: s }],
     };
   });
   const velo = useAnimatedStyle(() => {
@@ -513,17 +517,19 @@ export function ProvaApertura() {
             style={stili.pulsante}
             onPress={() => {
               setSerieAttiva(false);
-              parti('completa');
+              setVersione('strati');
+              parti('strati');
             }}
             accessibilityRole="button"
           >
-            <Text style={stili.testoPulsante}>Completa</Text>
+            <Text style={stili.testoPulsante}>Strati</Text>
           </Pressable>
           <Pressable
             style={stili.pulsante}
             onPress={() => {
               setSerieAttiva(false);
-              parti('breve');
+              setVersione('strati');
+              parti('stratiBreve');
             }}
             accessibilityRole="button"
           >
@@ -548,7 +554,11 @@ export function ProvaApertura() {
           logo,
         ]}
       >
-        <Logo t={t} breve={breve} larghezza={LARGHEZZA_LOGO} />
+        {versione === 'strati' ? (
+          <LogoAStrati t={t} breve={breve} larghezza={LARGHEZZA_LOGO} />
+        ) : (
+          <Logo t={t} breve={breve} larghezza={LARGHEZZA_LOGO} />
+        )}
       </Animated.View>
     </View>
   );
