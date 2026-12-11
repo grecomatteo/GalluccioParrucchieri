@@ -4,7 +4,8 @@
 // --no-renames: uno spostamento conta come cancellazione più aggiunta, così un file di codice
 // spostato in docs/ fa comunque partire la CI completa.
 // Uso in CI: node scripts/ci-changes.js <base-sha> <head-sha>
-//   stampa "code=true|false" e "renovate=true|false" (renovate.json modificato)
+//   stampa "code=true|false", "renovate=true|false" (renovate.json modificato) e
+//   "dipendenze=true|false" (package.json o package-lock.json modificati)
 'use strict';
 
 const { execFileSync } = require('node:child_process');
@@ -29,6 +30,12 @@ function needsFullCi(files) {
   return files.some((file) => !isLight(file));
 }
 
+// La PR cambia le dipendenze? Solo allora npm audit ed expo-doctor la fermano: un avviso di
+// sicurezza o una versione consigliata nuova, uscite dopo, non sono colpa di una PR che non le tocca.
+function changesDependencies(files) {
+  return files.some((file) => file === 'package.json' || file === 'package-lock.json');
+}
+
 function main([base, head]) {
   if (!base || !head) {
     console.error('Uso: ci-changes.js <base-sha> <head-sha>');
@@ -40,9 +47,10 @@ function main([base, head]) {
   const files = output.split('\n').filter(Boolean);
   console.log(`code=${needsFullCi(files)}`);
   console.log(`renovate=${files.includes('renovate.json')}`);
+  console.log(`dipendenze=${changesDependencies(files)}`);
   return 0;
 }
 
 if (require.main === module) process.exit(main(process.argv.slice(2)));
 
-module.exports = { needsFullCi };
+module.exports = { needsFullCi, changesDependencies };

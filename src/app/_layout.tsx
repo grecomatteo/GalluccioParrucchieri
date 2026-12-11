@@ -1,9 +1,10 @@
-import { Stack, ThemeProvider } from 'expo-router';
+import { Stack, ThemeProvider, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 
+import { ErroreApp } from '@/components/errore-app';
 import { TitoloDelSito } from '@/components/titolo-pagina';
 import { DatiProvider } from '@/lib/dati';
 import { svuotaScarichi } from '@/lib/profilo/consegna';
@@ -23,6 +24,11 @@ const intestazioneScura = {
   headerShadowVisible: false,
   contentStyle: { backgroundColor: tema.colori.sfondo },
 } as const;
+
+// Se una schermata si rompe, al posto della pagina vuota una schermata con "Riprova".
+export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+  return <ErroreApp retry={retry} />;
+}
 
 export default function RootLayout() {
   const fontPronti = useFontPronti();

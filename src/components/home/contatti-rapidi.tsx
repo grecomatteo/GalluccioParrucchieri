@@ -43,7 +43,9 @@ export function ContattiRapidi({ contatti }: { contatti: Contatti }) {
         const comune = {
           etichetta: t.etichetta,
           onPress: () => apriCollegamento(t.url),
-          style: { flex: 1 },
+          // Su uno schermo stretto le quattro tessere si stringono fino all'area toccabile minima,
+          // invece di uscire dallo schermo.
+          style: { flex: 1, minWidth: tema.misura.areaToccabileMinima },
           testID: `contatto-${t.chiave}`,
         };
         return 'marchio' in t && t.marchio ? (
@@ -60,7 +62,12 @@ export function ContattiRapidiSkeleton() {
   return (
     <View style={{ flexDirection: 'row', gap: tema.spazio.s }}>
       {[0, 1, 2, 3].map((i) => (
-        <Skeleton key={i} altezza={tema.misura.tesseraIcona} raggio="riga" style={{ flex: 1 }} />
+        <Skeleton
+          key={i}
+          altezza={tema.misura.tesseraIcona}
+          raggio="riga"
+          style={{ flex: 1, minWidth: tema.misura.areaToccabileMinima }}
+        />
       ))}
     </View>
   );

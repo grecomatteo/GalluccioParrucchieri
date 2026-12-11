@@ -19,7 +19,7 @@ const sfondoProfondo = token.colore['sfondo-profondo'].valore;
 const config: ExpoConfig = {
   name: 'Galluccio Parrucchieri',
   slug: 'galluccio-parrucchieri',
-  version: '1.0.0',
+  version: '0.1.0',
   orientation: 'portrait',
   // Icona di iPhone e di base: logo completo su nero, senza trasparenza (T1-04, `npm run icone`).
   icon: './assets/images/icon.png',
@@ -44,7 +44,8 @@ const config: ExpoConfig = {
     backgroundColor: sfondoProfondo,
   },
   plugins: [
-    'expo-router',
+    // Niente pagina /_sitemap con l'elenco di tutte le rotte nelle build e sul sito.
+    ['expo-router', { sitemap: false }],
     [
       'expo-splash-screen',
       {
