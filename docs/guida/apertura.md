@@ -35,10 +35,11 @@ Il logo d'arrivo è il `Logo` con `arrivoApertura`: quello dell'intestazione del
 
 ## Come è costruita (e perché è veloce)
 
-- **Pezzi fermi, contenitori che si muovono.** Ogni pezzo del logo (una lettera, una forbice, una riga, il sottotitolo) è un piccolo disegno SVG che si disegna una volta sola. A ogni fotogramma cambiano solo trasformazione e opacità della `Animated.View` che lo contiene, che il telefono compone senza ridisegnare i tracciati. Animare i tracciati SVG costringe React Native SVG a ridisegnare tutto il logo a ogni fotogramma: sull'emulatore Android andava a metà dei fotogrammi.
+- **Pezzi fermi, contenitori che si muovono.** Ogni pezzo del logo (una lettera, una forbice, una riga, il sottotitolo) si disegna una volta sola: sul telefono è un'immagine PNG già pronta, sul sito un piccolo disegno SVG. A ogni fotogramma cambiano solo trasformazione e opacità della `Animated.View` che lo contiene, che il telefono compone senza ridisegnare i tracciati. Animare i tracciati SVG costringe React Native SVG a ridisegnare tutto il logo a ogni fotogramma: sull'emulatore Android andava a metà dei fotogrammi.
 - **Un solo orologio** (`t`, in millisecondi) sul thread dell'interfaccia: ogni pezzo calcola il suo stato da lì. Un secondo orologio (`u`) conta l'uscita. React non si ridisegna durante l'animazione.
 - **Il riflesso** sono tre bande inclinate di 20°, di larghezza e chiarezza diverse, che insieme fanno la sfumatura. Ogni banda ritaglia (`overflow: hidden`) una copia del logo nel colore del riflesso, che scorre al contrario: la copia resta ferma rispetto al logo, quindi il chiaro compare solo dentro le sue forme.
-- **Partenza dopo il primo fotogramma.** Dopo il montaggio (sul sito dopo l'idratazione, quando si conosce la scelta) si aspetta un fotogramma, si toglie la schermata di sistema (`expo-splash-screen`, stesso fondo), e al fotogramma dopo parte l'orologio. Così il lavoro del primo disegno non cade dentro l'animazione.
+- **Immagini già pronte sul telefono.** Un disegno SVG su Android si rasterizza sul thread dell'interfaccia: con trenta pezzi più tre copie del logo per il riflesso, il primo fotogramma durava secondi e l'avvio era 1,1 s più lento di quello dell'app senza apertura (misura sull'emulatore, ADR 0004). Le immagini PNG si decodificano fuori dal thread dell'interfaccia. Le genera `npm run apertura` a densità 3 dal file del logo; un test controlla che ce ne sia una per ogni tracciato.
+- **Partenza.** Dopo il montaggio (sul sito dopo l'idratazione, quando si conosce la scelta), al primo fotogramma disegnato si toglie la schermata di sistema (`expo-splash-screen`, stesso fondo). L'orologio parte un fotogramma dopo che tutti i pezzi sono pronti (immagini decodificate), al più tardi dopo 800 ms (`ATTESA_PEZZI`): un pezzo che non si è ancora caricato non compare a metà animazione, e il lavoro del primo disegno non cade dentro l'animazione.
 - **"Riduci movimento" e i tempi.** Reanimated, con "riduci movimento" attivo, salta le animazioni di base: l'orologio e l'uscita dell'apertura dicono `ReduceMotion.Never`, perché nella versione ferma servono la sosta e la dissolvenza, che sono permesse.
 - **Uscita.** Si misurano il logo dell'apertura e quello d'arrivo nelle coordinate della finestra; il logo si sposta e si rimpicciolisce (origine in alto a sinistra) finché i due rettangoli coincidono, mentre il fondo svanisce. A fine uscita il logo d'arrivo ricompare nello stesso render in cui l'apertura si smonta: nessun salto.
 - **Sul sito** l'HTML statico contiene già il fondo dell'apertura, quindi non si vede mai la Home per un attimo; la scelta tra completa e breve arriva al montaggio, perché il server non conosce la memoria del browser. Senza JavaScript una regola dentro `<noscript>` (`src/app/+html.tsx`) toglie l'apertura e resta la pagina. Il logo d'arrivo nell'HTML statico è visibile (è coperto dal fondo) e si nasconde al primo render dopo l'idratazione.
@@ -46,7 +47,7 @@ Il logo d'arrivo è il `Logo` con `arrivoApertura`: quello dell'intestazione del
 
 ## Come si prova
 
-- Test: `src/__tests__/avvio/` (regole pure, logo d'arrivo, e il componente con i tempi finti di Jest: completa, breve, ferma, attesa della sessione, tempo massimo, rete di sicurezza).
+- Test: `src/__tests__/avvio/` (regole pure, logo d'arrivo, e il componente con i tempi finti di Jest: completa, breve, ferma, attesa della sessione, tempo massimo, rete di sicurezza, partenza appena le immagini sono pronte) e il controllo che ci sia un'immagine per ogni tracciato.
 - Sul sito: `npx expo start --web`; per rivedere la completa si cancella la chiave `galluccio.avvio.versione-vista` dal `localStorage`.
 - Fluidità: misura con Playwright e processore rallentato 4 volte (60 fotogrammi al secondo, nessuno oltre 32 ms, con la Home che si carica sotto) e sull'emulatore Android, vedi [ADR 0004](../adr/0004-animazioni-dell-apertura.md). Ogni PR che tocca l'apertura rifà la misura.
 
@@ -54,5 +55,5 @@ Il logo d'arrivo è il `Logo` con `arrivoApertura`: quello dell'intestazione del
 
 - **Tempi e colori principali**: `design/tokens.json`, `movimento.apertura` (durata completa e breve, uscita, ritardo tra le lettere, riflesso, caricamento).
 - **Il movimento di un pezzo**: `src/components/apertura/regia.ts`.
-- **Il logo**: `design/logo/` e `npm run logo`; i pezzi dell'apertura seguono da soli i gruppi del file.
+- **Il logo**: `design/logo/`, poi `npm run logo` e `npm run apertura`; i pezzi dell'apertura seguono i gruppi del file.
 - **Il tempo massimo d'attesa e la rete di sicurezza**: `attesaMassimaMs` e `attesaSicurezzaMs` in `src/lib/avvio/scelta.ts`.

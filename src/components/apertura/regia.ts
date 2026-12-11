@@ -70,9 +70,19 @@ type Gruppo = keyof typeof datiLogo.gruppi;
 /** Stile animato di un pezzo all'istante t (ms); `k` porta le unità del disegno in punti. */
 export type MotoPezzo = (t: number, k: number) => Record<string, unknown>;
 
+/** Quale immagine già pronta disegna il pezzo sul telefono (scripts/apertura-png.js). */
+export type ChiaveImmagine =
+  | {
+      gruppo: 'elementi-1' | 'elementi-2' | 'elementi-3' | 'elementi-4' | 'elementi-5';
+      indice: number;
+    }
+  | 'sottotitolo'
+  | 'riflesso';
+
 export type Pezzo = {
   chiave: string;
   parti: readonly Parte[];
+  immagine: ChiaveImmagine;
   /** Perno di rotazione e scala, in unità del disegno (960 × 632). */
   perno: readonly [number, number];
   moto: MotoPezzo;
@@ -93,6 +103,7 @@ function forbici(): Pezzo[] {
     {
       chiave: 'forbice-centrale',
       parti: [centrale!],
+      immagine: { gruppo: 'elementi-5', indice: 0 },
       perno: [r.x + r.larghezza / 2, r.y + r.altezza],
       // 0 – 370: sale e compare.
       moto: (t, k) => {
@@ -109,6 +120,7 @@ function forbici(): Pezzo[] {
       return {
         chiave: `forbice-laterale-${i}`,
         parti: [parte],
+        immagine: { gruppo: 'elementi-5', indice: i + 1 },
         // Il perno comune delle forbici, sul disegno.
         perno: [480, 286],
         // 220 – 800: si aprono a ventaglio con un piccolo rimbalzo.
@@ -130,10 +142,11 @@ function forbici(): Pezzo[] {
 }
 
 /** Righe che si allargano dal centro: quella sotto le forbici (660) e la decorazione in basso (1440). */
-function righe(gruppo: Gruppo, inizio: number): Pezzo[] {
+function righe(gruppo: 'elementi-1' | 'elementi-4', inizio: number): Pezzo[] {
   return parti(gruppo).map((parte, i) => ({
     chiave: `${gruppo}-${i}`,
     parti: [parte],
+    immagine: { gruppo, indice: i },
     perno: centro(parte.riquadro),
     moto: (t) => {
       'worklet';
@@ -150,6 +163,7 @@ function lettere(): Pezzo[] {
     return {
       chiave: `lettera-${i}`,
       parti: [parte],
+      immagine: { gruppo: 'elementi-2', indice: i },
       perno: centro(parte.riquadro),
       moto: (t, k) => {
         'worklet';
@@ -165,6 +179,7 @@ function puntini(): Pezzo[] {
   return parti('elementi-3').map((parte, i) => ({
     chiave: `puntino-${i}`,
     parti: [parte],
+    immagine: { gruppo: 'elementi-3', indice: i },
     perno: centro(parte.riquadro),
     moto: (t) => {
       'worklet';
@@ -184,6 +199,7 @@ function sottotitolo(): Pezzo {
   return {
     chiave: 'sottotitolo',
     parti: parti('elementi-6'),
+    immagine: 'sottotitolo',
     perno: [0, 0],
     moto: (t, k) => {
       'worklet';

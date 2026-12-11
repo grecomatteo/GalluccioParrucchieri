@@ -47,6 +47,8 @@ import { avanzamento, curve, dissolvenzaBreve, durataUscita, inizioUscita } from
 const { larghezza: LARGHEZZA, altezza: ALTEZZA } = misuraLogo('apertura');
 /** Con "riduci movimento" il logo fermo resta almeno questo tempo, poi la dissolvenza. */
 const SOSTA_FERMA = 600;
+/** Se le immagini dei pezzi tardano, l'orologio parte comunque dopo questo tempo. */
+export const ATTESA_PEZZI = 800;
 /** Senza logo d'arrivo: la prima parte dell'uscita è solo salita, poi il logo svanisce. */
 const QUOTA_SALITA = 0.3;
 const fineAnimazione: Record<TipoApertura, number> = {
@@ -88,6 +90,7 @@ export function Apertura() {
   const [inUscita, setInUscita] = useState(false);
   const [animazioneFinita, setAnimazioneFinita] = useState(false);
   const [scaduta, setScaduta] = useState(false);
+  const [pezziPronti, setPezziPronti] = useState(false);
   const uscitaPartita = useRef(false);
   const scatola = useRef<ComponentRef<typeof View>>(null);
 
@@ -110,35 +113,42 @@ export function Apertura() {
     );
   }, [reale, valore]);
 
-  // Si parte dopo il primo fotogramma disegnato: prima si toglie la schermata di sistema, poi
-  // l'orologio, così i lavori del primo fotogramma non cadono dentro l'animazione (ADR 0004).
-  // Sul sito `tipo` arriva solo dopo l'idratazione: si parte da lì.
+  // Al primo fotogramma disegnato si toglie la schermata di sistema (stesso fondo). L'orologio parte
+  // quando i pezzi del logo sono pronti da mostrare (sul telefono le immagini decodificate), al più
+  // tardi dopo `ATTESA_PEZZI`, e un fotogramma dopo: così i lavori del primo disegno non cadono
+  // dentro l'animazione (ADR 0004). Sul sito `tipo` arriva solo dopo l'idratazione: si parte da lì.
   useEffect(() => {
     if (tipo === null) return;
-    let annullato = false;
-    let attesa: ReturnType<typeof setTimeout> | undefined;
     const primo = requestAnimationFrame(() => {
       void SplashScreen.hideAsync().catch(() => undefined);
-      requestAnimationFrame(() => {
-        if (annullato) return;
-        ricordaVersioneVista(versioneAttuale());
-        const fine = fineAnimazione[tipo];
-        t.set(
-          withTiming(
-            fine,
-            { duration: fine, easing: Easing.linear, reduceMotion: ReduceMotion.Never },
-            () => scheduleOnRN(setAnimazioneFinita, true),
-          ),
-        );
-        attesa = setTimeout(() => setScaduta(true), attesaMassimaMs);
-      });
+    });
+    const tardi = setTimeout(() => setPezziPronti(true), ATTESA_PEZZI);
+    return () => {
+      cancelAnimationFrame(primo);
+      clearTimeout(tardi);
+    };
+  }, [tipo]);
+
+  useEffect(() => {
+    if (tipo === null || !pezziPronti) return;
+    let attesa: ReturnType<typeof setTimeout> | undefined;
+    const fotogramma = requestAnimationFrame(() => {
+      ricordaVersioneVista(versioneAttuale());
+      const fine = fineAnimazione[tipo];
+      t.set(
+        withTiming(
+          fine,
+          { duration: fine, easing: Easing.linear, reduceMotion: ReduceMotion.Never },
+          () => scheduleOnRN(setAnimazioneFinita, true),
+        ),
+      );
+      attesa = setTimeout(() => setScaduta(true), attesaMassimaMs);
     });
     return () => {
-      annullato = true;
-      cancelAnimationFrame(primo);
+      cancelAnimationFrame(fotogramma);
       clearTimeout(attesa);
     };
-  }, [tipo, t]);
+  }, [tipo, pezziPronti, t]);
 
   // Rete di sicurezza: qualunque cosa vada storta (un fotogramma che non arriva, un'animazione
   // interrotta), dopo `attesaSicurezzaMs` la schermata di sistema e l'apertura si tolgono.
@@ -241,7 +251,12 @@ export function Apertura() {
             ref={scatola}
             style={[{ width: LARGHEZZA, height: ALTEZZA, transformOrigin: 'top left' }, logo]}
           >
-            <LogoAnimato t={t} tipo={tipo} larghezza={LARGHEZZA} />
+            <LogoAnimato
+              t={t}
+              tipo={tipo}
+              larghezza={LARGHEZZA}
+              onPronto={() => setPezziPronti(true)}
+            />
           </Animated.View>
           <View style={stili.posto}>
             {tipo === 'completa' ? <Caricamento t={t} reale={reale} u={u} /> : null}

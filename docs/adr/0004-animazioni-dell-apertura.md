@@ -53,6 +53,10 @@ Emulatore ufficiale di Android Studio (Android 14, Pixel 6) sul PC di Matteo (Ry
 
 Al primo avvio, appena installata, tutto va più piano (base 56,5, strati 41,7 – 49,9). Anche la base sta sotto i 60: l'emulatore stesso perde fotogrammi, quindi conta il rapporto con la base. La costruzione a strati è quella dell'app; con l'apertura vera (Home che si carica sotto) il sito resta a 60 fotogrammi al secondo, nessuno oltre 32 ms, anche con il processore rallentato 4 volte.
 
+## Avvio dell'app vera (11/12/2026)
+
+Con l'app vera (Home, sessione, dati) sull'emulatore, a confronto con la stessa app senza apertura (4 avvii a freddo alternati ciascuna): con i pezzi disegnati in SVG l'avvio era 1,1 s più lento (4,0 s contro 2,9 s al primo fotogramma), con un primo fotogramma lungo fino a 3 s e 11 MB in più. React Native SVG su Android analizza i tracciati e li rasterizza sul thread dell'interfaccia, per ognuno degli oltre trenta disegni e per le tre copie del logo del riflesso. Per questo **sul telefono ogni pezzo è un'immagine PNG già pronta** (`npm run apertura`, densità 3), decodificata fuori dal thread dell'interfaccia; l'orologio parte quando le immagini sono pronte. Il sito tiene i tracciati SVG, che il browser disegna in fretta e senza trenta richieste in più.
+
 ## Opzioni considerate
 
 - **Skia (`@shopify/react-native-skia`)**: disegna su una tela, quindi non dipende dal numero di elementi animati. Scartato come scelta di partenza: sul sito pesa alcuni MB (CanvasKit) e porterebbe due implementazioni; resta il **ripiego sui telefoni** se la misura su un telefono vero scende sotto la soglia.
@@ -63,5 +67,6 @@ Al primo avvio, appena installata, tutto va più piano (base 56,5, strati 41,7 �
 
 - Il logo nell'app è un componente generato dal file SVG (`src/components/logo/`, `npm run logo`): un test fallisce se il file SVG cambia senza rigenerare.
 - Si animano solo trasformazioni e opacità di View: è la regola per ogni animazione futura con un disegno SVG (carta fedeltà compresa). Animare tracciati o sfumature SVG costa un ridisegno intero a ogni fotogramma.
+- Sul telefono molti disegni SVG montati insieme pesano sull'avvio: dove servono tanti pezzi fermi, immagini già pronte.
 - La conferma su un telefono Android vero, anche economico, resta aperta: se esce sotto la soglia, l'apertura passa a Skia sui telefoni e questo ADR si aggiorna.
 - La build Android di prova si costruisce su GitHub Actions (workflow del branch di prova), senza account Expo: serve solo a misurare, non è firmata per gli store.
