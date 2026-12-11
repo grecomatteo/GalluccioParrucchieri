@@ -55,7 +55,7 @@ Al commit gira già l'hook `pre-commit`: formatta e controlla i file toccati, po
 
 Due controlli sono obbligatori per la protezione di `main`:
 
-- **CI ok** (`.github/workflows/ci.yml`): passa solo se tutti i job necessari sono passati e almeno una tra CI completa e CI leggera è stata eseguita. Non gira quando l'esecuzione è annullata da un push più recente (niente avvisi falsi di CI fallita); per questo si unisce solo con CI ok passato, non saltato, sull'ultimo commit.
+- **CI ok** (`.github/workflows/ci.yml`): passa solo se tutti i job necessari sono passati e almeno una tra CI completa e CI leggera è stata eseguita. Gira sempre, anche quando l'esecuzione è annullata: GitHub conta un controllo obbligatorio saltato come superato, quindi un CI ok saltato lascerebbe unire una PR senza controlli. Se l'annullamento viene da un push più recente (il commit non è più l'ultimo della PR o di `main`) passa senza avvisi falsi e conta l'esecuzione nuova; se un job è annullato sull'ultimo commit fallisce e la CI va rilanciata.
 - **Nessuna attribuzione** (`.github/workflows/attribution.yml`): riparte anche quando si modificano titolo o descrizione della PR.
 
 | Job                           | Quando gira                                   |
