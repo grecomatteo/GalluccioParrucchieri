@@ -55,27 +55,33 @@ const grandezze = [
 const idCliente = '00000000-0000-4000-8000-000000000001';
 const emailCliente = 'marco.rossi@esempio.it';
 
+// Dati del salone dal profilo Instagram (indicati da Matteo l'11/12/2026). Servizi, prezzi e
+// pausa pranzo non sono ancora confermati: restano quelli delle anteprime approvate.
 const impostazioni = {
   fuso_orario: 'Europe/Rome',
-  indirizzo: 'Via Roma 12',
-  citta: 'Nocera Inferiore',
-  telefono: '+390811234567',
-  whatsapp: '+393331234567',
+  indirizzo: 'Via Vanvitelli 2',
+  citta: 'Mercato San Severino',
+  telefono: '+393338772310',
+  whatsapp: '+393338772310',
   instagram: 'galluccioparrucchieri',
-  latitudine: 40.746,
-  longitudine: 14.64,
+  latitudine: null,
+  longitudine: null,
 };
 
-const orari = [2, 3, 4, 5, 6].flatMap((giorno) => [
-  { giorno_settimana: giorno, inizio: '09:00:00', fine: '13:00:00' },
-  { giorno_settimana: giorno, inizio: '15:00:00', fine: '19:30:00' },
-]);
+// Da martedì a sabato, 8:30-20:30.
+const orari = [2, 3, 4, 5, 6].map((giorno) => ({
+  giorno_settimana: giorno,
+  inizio: '08:30:00',
+  fine: '20:30:00',
+}));
 
+// I barbieri del salone (Matteo, 11/12/2026): nome e iniziale del cognome, senza specialità
+// (decisione T1-20). Il nome mostrato è quello scritto nel database.
 const barbieri = [
-  { id: 'b1', nome: 'Luigi', specialita: 'Sfumature', foto_percorso: null },
-  { id: 'b2', nome: 'Dario', specialita: 'Forbici', foto_percorso: null },
-  { id: 'b3', nome: 'Kevin', specialita: 'Disegni', foto_percorso: null },
-  { id: 'b4', nome: 'Teo', specialita: 'Barba', foto_percorso: null },
+  { id: 'b1', nome: 'Luigi G.', foto_percorso: null },
+  { id: 'b2', nome: 'Vincenzo V.', foto_percorso: null },
+  { id: 'b3', nome: 'Vincenzo I.', foto_percorso: null },
+  { id: 'b4', nome: 'Emanuele I.', foto_percorso: null },
 ];
 
 const appuntamenti = [
@@ -84,7 +90,7 @@ const appuntamenti = [
     periodo: '["2026-12-10 16:30:00+00","2026-12-10 17:15:00+00")',
     prezzo_centesimi: 2800,
     servizi: { nome: 'Sfumatura + barba' },
-    barbieri: { nome: 'Luigi' },
+    barbieri: { nome: 'Luigi G.' },
   },
 ];
 
