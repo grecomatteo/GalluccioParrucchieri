@@ -1,12 +1,13 @@
-// Contenitore delle schermate del cliente: fondo del tema, margini di sistema in alto, una colonna
-// centrata che si allarga con la finestra (DESIGN.md, "Griglia"), e spazio in fondo perché il menu
+// Contenitore delle schermate del cliente: fondo del tema; la zona che scorre comincia sotto la
+// barra di stato, così il contenuto sparisce al suo bordo e non passa sotto l'ora
+// (src/components/zona-sicura); una colonna centrata che si allarga con la finestra (DESIGN.md, "Griglia"), e spazio in fondo perché il menu
 // non copra l'ultima riga. Telefono: tutta la larghezza. Fascia media: al massimo
 // `larghezza.colonna-media`. Schermo largo: `larghezza.contenuto`, o `larghezza.lettura` per le
 // pagine da leggere o compilare.
 import type { ReactNode } from 'react';
 import { RefreshControl, ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useMargineInAlto } from '@/components/zona-sicura';
 import { tema, useLarghezza, type Fascia } from '@/theme';
 
 import { useSpazioSottoIlMenu } from './menu-cliente';
@@ -52,48 +53,50 @@ export function ColonnaCliente({
   sezioni,
   testID,
 }: Props) {
-  const { top } = useSafeAreaInsets();
+  const top = useMargineInAlto();
   const spazioSotto = useSpazioSottoIlMenu();
   const fascia = useLarghezza();
   const larga = fascia === 'larga';
 
   return (
-    <ScrollView
-      testID={testID}
-      refreshControl={
-        aggiorna ? (
-          <RefreshControl
-            refreshing={aggiorna.inCorso}
-            onRefresh={aggiorna.onAggiorna}
-            tintColor={tema.colori.oro}
-            colors={[tema.colori.suOro]}
-            progressBackgroundColor={tema.colori.oro}
-          />
-        ) : undefined
-      }
-      style={{ flex: 1, backgroundColor: tema.colori.sfondo }}
-      contentContainerStyle={{
-        flexGrow: 1,
-        alignItems: 'center',
-        // Su schermo largo sopra c'è la barra in alto, che tiene conto dei margini di sistema.
-        paddingTop: larga ? tema.spazio.xxl : top + tema.spazio.m,
-        paddingBottom: spazioSotto,
-        paddingHorizontal: larga ? tema.spazio.xxl : tema.spazio.margineSchermata,
-      }}
-    >
-      <View
-        style={[
-          {
-            width: '100%',
-            maxWidth: larghezzaColonna(fascia, tipo),
-            gap: spazioTraSezioni(larga, sezioni),
-          },
-          centrata && { flex: 1, justifyContent: 'center' },
-          style,
-        ]}
+    // Su schermo largo sopra c'è la barra in alto, che tiene conto dei margini di sistema.
+    <View style={{ flex: 1, backgroundColor: tema.colori.sfondo, paddingTop: larga ? 0 : top }}>
+      <ScrollView
+        testID={testID}
+        refreshControl={
+          aggiorna ? (
+            <RefreshControl
+              refreshing={aggiorna.inCorso}
+              onRefresh={aggiorna.onAggiorna}
+              tintColor={tema.colori.oro}
+              colors={[tema.colori.suOro]}
+              progressBackgroundColor={tema.colori.oro}
+            />
+          ) : undefined
+        }
+        style={{ flex: 1, backgroundColor: tema.colori.sfondo }}
+        contentContainerStyle={{
+          flexGrow: 1,
+          alignItems: 'center',
+          paddingTop: larga ? tema.spazio.xxl : tema.spazio.m,
+          paddingBottom: spazioSotto,
+          paddingHorizontal: larga ? tema.spazio.xxl : tema.spazio.margineSchermata,
+        }}
       >
-        {children}
-      </View>
-    </ScrollView>
+        <View
+          style={[
+            {
+              width: '100%',
+              maxWidth: larghezzaColonna(fascia, tipo),
+              gap: spazioTraSezioni(larga, sezioni),
+            },
+            centrata && { flex: 1, justifyContent: 'center' },
+            style,
+          ]}
+        >
+          {children}
+        </View>
+      </ScrollView>
+    </View>
   );
 }

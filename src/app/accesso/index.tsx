@@ -99,115 +99,118 @@ export default function Benvenuto() {
     <>
       <Stack.Screen options={{ headerShown: false, title: 'Accedi' }} />
       <TitoloPagina titolo="Accedi" />
-      <ScrollView
-        style={{ flex: 1, backgroundColor: tema.colori.sfondo }}
-        contentContainerStyle={{
-          flexGrow: 1,
-          alignItems: 'center',
-          paddingTop: margini.top + tema.spazio.xxl,
-          paddingBottom: margini.bottom + tema.spazio.l,
-          paddingLeft: margini.left + tema.spazio.margineSchermata,
-          paddingRight: margini.right + tema.spazio.margineSchermata,
-        }}
-      >
-        <View
-          style={{
+      {/* La zona che scorre comincia sotto la barra di stato (src/components/zona-sicura). */}
+      <View style={{ flex: 1, backgroundColor: tema.colori.sfondo, paddingTop: margini.top }}>
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{
             flexGrow: 1,
-            width: '100%',
-            maxWidth: tema.misura.finestra,
-            justifyContent: centrato ? 'center' : 'space-between',
-            gap: tema.spazio.xxl,
+            alignItems: 'center',
+            paddingTop: tema.spazio.xxl,
+            paddingBottom: margini.bottom + tema.spazio.l,
+            paddingLeft: margini.left + tema.spazio.margineSchermata,
+            paddingRight: margini.right + tema.spazio.margineSchermata,
           }}
         >
-          <View style={{ alignItems: 'center' }}>
-            <Logo posto="benvenuto" />
-          </View>
+          <View
+            style={{
+              flexGrow: 1,
+              width: '100%',
+              maxWidth: tema.misura.finestra,
+              justifyContent: centrato ? 'center' : 'space-between',
+              gap: tema.spazio.xxl,
+            }}
+          >
+            <View style={{ alignItems: 'center' }}>
+              <Logo posto="benvenuto" />
+            </View>
 
-          <View style={{ gap: tema.spazio.s, alignItems: allineamento }}>
-            <Titolo livello="xl" style={centrato && { textAlign: 'center' }}>
-              {titolo}
-            </Titolo>
-            <Testo stile="secondario" style={centrato && { textAlign: 'center' }}>
-              Scegli il servizio, il barbiere e l&apos;orario. Niente telefonate.
-            </Testo>
-          </View>
+            <View style={{ gap: tema.spazio.s, alignItems: allineamento }}>
+              <Titolo livello="xl" style={centrato && { textAlign: 'center' }}>
+                {titolo}
+              </Titolo>
+              <Testo stile="secondario" style={centrato && { textAlign: 'center' }}>
+                Scegli il servizio, il barbiere e l&apos;orario. Niente telefonate.
+              </Testo>
+            </View>
 
-          <View style={{ alignItems: 'center', gap: tema.spazio.l }}>
-            {configurato ? (
-              <>
-                <Etichetta>Entra o registrati con</Etichetta>
-                {inAttesa ? (
-                  <PulsantiInAttesa />
-                ) : (
-                  <View
-                    testID="modi-di-accesso"
-                    style={{ flexDirection: 'row', gap: tema.spazio.s }}
-                  >
-                    {provider.apple ? (
-                      <PulsanteAccesso
-                        etichetta="Continua con Apple"
-                        fondo="marchi"
-                        inCaricamento={inCorso === 'apple'}
-                        disattivato={inCorso !== null && inCorso !== 'apple'}
-                        onPress={() =>
-                          esegui(
-                            'apple',
-                            appleNativo ? accediConAppleIos : () => accediConProvider('apple'),
-                          )
-                        }
-                      >
-                        <Marchio nome="apple" />
-                      </PulsanteAccesso>
-                    ) : null}
-                    {provider.google ? (
-                      <PulsanteAccesso
-                        etichetta="Continua con Google"
-                        fondo="marchi"
-                        inCaricamento={inCorso === 'google'}
-                        disattivato={inCorso !== null && inCorso !== 'google'}
-                        onPress={() => esegui('google', () => accediConProvider('google'))}
-                      >
-                        <Marchio nome="google" />
-                      </PulsanteAccesso>
-                    ) : null}
-                    <PulsanteAccesso
-                      etichetta="Continua con l'email"
-                      fondo="oro"
-                      disattivato={inCorso !== null}
-                      onPress={() => router.push('/accesso/email')}
+            <View style={{ alignItems: 'center', gap: tema.spazio.l }}>
+              {configurato ? (
+                <>
+                  <Etichetta>Entra o registrati con</Etichetta>
+                  {inAttesa ? (
+                    <PulsantiInAttesa />
+                  ) : (
+                    <View
+                      testID="modi-di-accesso"
+                      style={{ flexDirection: 'row', gap: tema.spazio.s }}
                     >
-                      <Icona nome="email" misura="tessera" colore="suOro" decorativa />
-                    </PulsanteAccesso>
-                  </View>
-                )}
-                {errore ? <AvvisoInLinea>{errore}</AvvisoInLinea> : null}
-              </>
-            ) : (
-              <AvvisoInLinea>
-                {__DEV__
-                  ? 'Backend non configurato: vedi .env.example.'
-                  : 'L’accesso non è disponibile in questo momento. Riprova più tardi.'}
-              </AvvisoInLinea>
-            )}
+                      {provider.apple ? (
+                        <PulsanteAccesso
+                          etichetta="Continua con Apple"
+                          fondo="marchi"
+                          inCaricamento={inCorso === 'apple'}
+                          disattivato={inCorso !== null && inCorso !== 'apple'}
+                          onPress={() =>
+                            esegui(
+                              'apple',
+                              appleNativo ? accediConAppleIos : () => accediConProvider('apple'),
+                            )
+                          }
+                        >
+                          <Marchio nome="apple" />
+                        </PulsanteAccesso>
+                      ) : null}
+                      {provider.google ? (
+                        <PulsanteAccesso
+                          etichetta="Continua con Google"
+                          fondo="marchi"
+                          inCaricamento={inCorso === 'google'}
+                          disattivato={inCorso !== null && inCorso !== 'google'}
+                          onPress={() => esegui('google', () => accediConProvider('google'))}
+                        >
+                          <Marchio nome="google" />
+                        </PulsanteAccesso>
+                      ) : null}
+                      <PulsanteAccesso
+                        etichetta="Continua con l'email"
+                        fondo="oro"
+                        disattivato={inCorso !== null}
+                        onPress={() => router.push('/accesso/email')}
+                      >
+                        <Icona nome="email" misura="tessera" colore="suOro" decorativa />
+                      </PulsanteAccesso>
+                    </View>
+                  )}
+                  {errore ? <AvvisoInLinea>{errore}</AvvisoInLinea> : null}
+                </>
+              ) : (
+                <AvvisoInLinea>
+                  {__DEV__
+                    ? 'Backend non configurato: vedi .env.example.'
+                    : 'L’accesso non è disponibile in questo momento. Riprova più tardi.'}
+                </AvvisoInLinea>
+              )}
 
-            <AzioneTesto titolo="Dai prima un'occhiata" onPress={daiUnOcchiata} />
+              <AzioneTesto titolo="Dai prima un'occhiata" onPress={daiUnOcchiata} />
 
-            {/* Con Google e Apple non c'è la casella della registrazione: si accetta continuando.
+              {/* Con Google e Apple non c'è la casella della registrazione: si accetta continuando.
                 L'informativa non si "accetta" (GDPR, art. 13): si dichiara di averla letta. */}
-            <Testo stile="secondario" style={{ textAlign: 'center' }}>
-              Continuando accetti i{' '}
-              <Link href="/termini" style={stileCollegamento}>
-                termini
-              </Link>{' '}
-              e confermi di aver letto l&apos;
-              <Link href="/informativa" style={stileCollegamento}>
-                informativa
-              </Link>
-              .
-            </Testo>
+              <Testo stile="secondario" style={{ textAlign: 'center' }}>
+                Continuando accetti i{' '}
+                <Link href="/termini" style={stileCollegamento}>
+                  termini
+                </Link>{' '}
+                e confermi di aver letto l&apos;
+                <Link href="/informativa" style={stileCollegamento}>
+                  informativa
+                </Link>
+                .
+              </Testo>
+            </View>
           </View>
-        </View>
-      </ScrollView>
+        </ScrollView>
+      </View>
     </>
   );
 }

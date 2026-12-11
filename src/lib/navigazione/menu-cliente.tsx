@@ -12,6 +12,7 @@ import { BarraAlta } from '@/components/barra-alta';
 import { BarraMenu, type VoceMenu } from '@/components/barra-menu';
 import { Logo } from '@/components/logo';
 import { Pulsante } from '@/components/pulsante';
+import { sfumaturaVelo, VeloInFondo } from '@/components/zona-sicura';
 import { ricordaRitorno, type ChiaveRitorno } from '@/lib/ritorno';
 import { useSessione } from '@/lib/sessione';
 import { tema, useLarghezza } from '@/theme';
@@ -34,12 +35,15 @@ export function useMenuInAlto(): boolean {
   return useLarghezza() === 'larga';
 }
 
-/** Spazio da lasciare in fondo alle schermate del cliente perché il menu non copra il contenuto. */
+/**
+ * Spazio da lasciare in fondo alle schermate del cliente perché il menu non copra il contenuto:
+ * a fine pagina l'ultima riga si ferma dove comincia il velo dietro il menu, mai dentro.
+ */
 export function useSpazioSottoIlMenu(): number {
   const { bottom } = useSafeAreaInsets();
   const inAlto = useMenuInAlto();
   if (inAlto) return bottom + tema.spazio.xxl;
-  return tema.misura.barraMenu + distanzaDalBordo(bottom) + tema.spazio.m;
+  return tema.misura.barraMenu + distanzaDalBordo(bottom) + sfumaturaVelo;
 }
 
 function distanzaDalBordo(margineDiSistema: number): number {
@@ -91,24 +95,29 @@ export function MenuCliente({ state, navigateToTab, insets }: BottomTabBarProps)
   // (DESIGN.md, schermate 10 – 12): si esce con la freccia della testata.
   if (attiva === 'prenota') return null;
 
+  // Il velo copre il contenuto tra il menu e il bordo, e ai suoi lati (src/components/zona-sicura).
+  const metaMenu = tema.misura.barraMenu / 2;
   return (
-    <View
-      pointerEvents="box-none"
-      style={{
-        position: 'absolute',
-        left: 0,
-        right: 0,
-        bottom: distanzaDalBordo(bottom),
-        alignItems: 'center',
-        paddingHorizontal: tema.spazio.margineSchermata,
-      }}
-    >
-      <BarraMenu
-        voci={vociMenuCliente}
-        attiva={attiva}
-        onSeleziona={seleziona}
-        style={{ width: '100%', maxWidth: tema.larghezza.menuInBasso }}
-      />
-    </View>
+    <>
+      <VeloInFondo pieno={distanzaDalBordo(bottom) + metaMenu} sfumato={metaMenu + sfumaturaVelo} />
+      <View
+        pointerEvents="box-none"
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          bottom: distanzaDalBordo(bottom),
+          alignItems: 'center',
+          paddingHorizontal: tema.spazio.margineSchermata,
+        }}
+      >
+        <BarraMenu
+          voci={vociMenuCliente}
+          attiva={attiva}
+          onSeleziona={seleziona}
+          style={{ width: '100%', maxWidth: tema.larghezza.menuInBasso }}
+        />
+      </View>
+    </>
   );
 }

@@ -2,7 +2,8 @@
 // Schermate e controllo di leggibilità del sito, ripetibili (npm run schermate).
 //
 // Esporta il sito con un backend finto, lo apre con Playwright a più grandezze (telefono piccolo,
-// telefono, telefono grande, tablet, computer, computer con lo zoom al 200%) e fotografa ogni
+// telefono, telefono grande, Android con le barre di sistema, tablet, computer, computer con lo
+// zoom al 200%) e fotografa ogni
 // schermata e ogni stato: visitatore e cliente, caricamento, errore, moduli con gli errori,
 // pannello dell'eliminazione. Le risposte del backend arrivano da dati di prova scritti qui sotto
 // (mai dal database vero): ogni giro dà le stesse immagini, anche in CI e senza Docker.
@@ -10,6 +11,9 @@
 // Su ogni schermata controlla anche:
 // - nessun elemento esce di lato dallo schermo (WCAG 1.4.10, riflusso) → errore;
 // - nessun errore della pagina (eccezioni non gestite) → errore;
+// - con le barre di sistema simulate (grandezza "android"), scorrendo la pagina dall'inizio alla
+//   fine: nessun contenuto che scorre visibile sotto la barra di stato, né sotto o ai lati della
+//   barra del menu che galleggia (DESIGN.md, "Zone di sistema") → errore;
 // - aree toccabili sotto i 44 punti (DESIGN.md) e testi tagliati con i puntini → avviso.
 // Il riepilogo va in console e in `schermate/rapporto.json`; con un errore il comando esce con 1.
 //
@@ -44,6 +48,16 @@ const grandezze = [
   { nome: 'telefono', larghezza: 390, altezza: 844, scala: 2, telefono: true },
   { nome: 'telefono-grande', larghezza: 430, altezza: 932, scala: 2, telefono: true },
   { nome: 'tablet', larghezza: 820, altezza: 1180, scala: 2, telefono: true },
+  // Un Pixel 6 con le barre di sistema: barra di stato in alto, barra dei gesti in basso. Il
+  // browser non le ha: le simula `simulaBarreDiSistema`, che dà all'app i loro margini.
+  {
+    nome: 'android',
+    larghezza: 412,
+    altezza: 915,
+    scala: 2,
+    telefono: true,
+    barre: { alto: 40, basso: 24 },
+  },
   { nome: 'computer', larghezza: 1440, altezza: 900, scala: 1, telefono: false },
   // Un computer da 1280 × 800 con lo zoom del browser al 200% (WCAG 1.4.4, testo ingrandito).
   { nome: 'zoom-200', larghezza: 640, altezza: 400, scala: 2, telefono: false },
@@ -74,6 +88,14 @@ const orari = [2, 3, 4, 5, 6].map((giorno) => ({
   inizio: '08:30:00',
   fine: '20:30:00',
 }));
+// Gli orari dei prossimi sette giorni, come li dà `orari_salone` (migrazione 0026, periodi di
+// orario): una riga per giorno aperto, con la data.
+const orariSalone = Array.from({ length: 7 }, (_, i) => {
+  const giorno = new Date(Date.UTC(2026, 11, 9 + i));
+  const giornoSettimana = giorno.getUTCDay();
+  const fascia = orari.find((o) => o.giorno_settimana === giornoSettimana);
+  return fascia && { giorno: giorno.toISOString().slice(0, 10), ...fascia };
+}).filter(Boolean);
 
 // I barbieri del salone (Matteo, 11/12/2026): nome e iniziale del cognome, senza specialità
 // (decisione T1-20: la colonna resta vuota). Il nome mostrato è quello scritto nel database.
@@ -365,12 +387,12 @@ async function backendFinto(contesto, stato) {
     const unoSolo = (richiesta.headers().accept ?? '').includes('vnd.pgrst.object');
     const righe = {
       impostazioni_salone: [impostazioni],
-      orari_settimanali: orari,
       barbieri,
       appuntamenti,
       profili: [profilo],
       servizi,
       barbieri_servizi: barbieriServizi,
+      'rpc/orari_salone': orariSalone,
       'rpc/miei_appuntamenti': mieiAppuntamenti,
       'rpc/orari_liberi': orariLiberi,
       'rpc/primi_posti_liberi': orariLiberi.slice(0, 2),
@@ -471,6 +493,100 @@ function controllaPagina(telefono) {
     if (riga || righe) tagliati.push(descrivi(el));
   }
   return { fuori, spezzate, piccole, tagliati };
+}
+
+// Margini di sistema finti. Sul sito Expo Router dà sempre margini zero (il suo
+// `WebSafeAreaProvider` non misura nulla): per la grandezza "android" il codice servito al browser
+// li sostituisce con le misure delle barre del telefono simulato, e la pagina si disegna senza
+// riprendere l'HTML statico, come nell'app. Se il punto da sostituire non si
+// trova più (Expo Router cambiato) la schermata fallisce: meglio che un controllo che non controlla.
+const marginiZeroNelCodice = 'Object.freeze({top:0,right:0,bottom:0,left:0})';
+async function simulaBarreDiSistema(contesto, { alto, basso }, errori) {
+  // Come sul telefono, l'app si disegna da zero invece di riprendere l'HTML statico, fatto con
+  // margini zero: React non correggerebbe gli stili già scritti nella pagina.
+  await contesto.addInitScript(() =>
+    Object.defineProperty(globalThis, '__EXPO_ROUTER_HYDRATE__', { get: () => false, set() {} }),
+  );
+  await contesto.route('**/_expo/static/js/web/entry-*.js', async (route) => {
+    const risposta = await route.fetch();
+    const codice = await risposta.text();
+    const volte = codice.split(marginiZeroNelCodice).length - 1;
+    if (volte !== 1) {
+      errori.push(
+        `barre di sistema non simulate: "${marginiZeroNelCodice}" trovato ${volte} volte`,
+      );
+    }
+    await route.fulfill({
+      response: risposta,
+      body: codice.replace(
+        marginiZeroNelCodice,
+        `Object.freeze({top:${alto},right:0,bottom:${basso},left:0})`,
+      ),
+    });
+  });
+}
+
+// Scorre ogni zona che scorre dall'inizio alla fine e a ogni passo guarda cosa si vede:
+// - a metà della barra di stato: lì il contenuto che scorre non deve mai passare (si sovrappone
+//   all'ora e alle icone di sistema);
+// - sotto e ai lati di ciò che galleggia in basso (la barra del menu): lì un pezzo di contenuto
+//   che affiora sembra un elemento fuori posto (il logo del piè di pagina sotto il menu).
+// Sotto la sola barra dei gesti di Android, senza niente che galleggi, il contenuto può passare:
+// è il comportamento normale delle app a tutto schermo.
+async function controllaZoneDiSistema({ alto }) {
+  const larghezza = document.documentElement.clientWidth;
+  const altezza = window.innerHeight;
+  const descrivi = (el) =>
+    (el.getAttribute?.('aria-label') || el.innerText || el.textContent || el.tagName)
+      .trim()
+      .slice(0, 40);
+  const contenuto = (el) =>
+    Boolean(el.closest('svg, img')) ||
+    [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.data.trim());
+  const zone = [...document.querySelectorAll('body *')].filter(
+    (el) =>
+      ['auto', 'scroll'].includes(getComputedStyle(el).overflowY) &&
+      (el.checkVisibility?.() ?? true) &&
+      el.clientHeight > 0,
+  );
+  const dentroUnaZona = (el) => zone.some((z) => z.contains(el));
+  // Ciò che galleggia in basso: posizionato sopra le zone che scorre, con qualcosa da toccare.
+  const galleggianti = [...document.querySelectorAll('body *')]
+    .filter((el) => ['absolute', 'fixed'].includes(getComputedStyle(el).position))
+    .filter((el) => !dentroUnaZona(el) && (el.checkVisibility?.() ?? true))
+    .filter((el) => el.querySelector('button, a, [role=button], [role=link], [role=tab]'))
+    .map((el) => el.getBoundingClientRect())
+    .filter((r) => r.height > 0 && r.height < altezza / 3 && r.bottom > altezza - 120);
+  // Punti da guardare: la riga a metà della barra di stato; per ogni elemento che galleggia, la
+  // riga tra il suo bordo basso e lo schermo e la riga a metà della sua altezza ai suoi lati.
+  const punti = [];
+  const riga = (y, nome, salta = () => false) => {
+    for (let x = 6; x < larghezza; x += 12) if (!salta(x)) punti.push({ x, y, nome });
+  };
+  if (alto > 0) riga(alto / 2, 'barra di stato');
+  for (const r of galleggianti) {
+    if (altezza - r.bottom >= 2) riga((r.bottom + altezza) / 2, 'barra del menu, sotto');
+    riga(r.top + r.height / 2, 'barra del menu, ai lati', (x) => x >= r.left && x <= r.right);
+  }
+  const sotto = new Set();
+  const fotogramma = () =>
+    new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  for (const zona of zone) {
+    const inizio = zona.scrollTop;
+    const fine = zona.scrollHeight - zona.clientHeight;
+    for (let pos = 0; ; pos = Math.min(pos + 120, fine)) {
+      zona.scrollTop = pos;
+      await fotogramma();
+      for (const { x, y, nome } of punti) {
+        const el = document.elementFromPoint(x, y);
+        if (el && zona.contains(el) && contenuto(el)) sotto.add(`${nome}: ${descrivi(el)}`);
+      }
+      if (pos >= fine) break;
+    }
+    zona.scrollTop = inizio;
+  }
+  await fotogramma();
+  return [...sotto];
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -596,6 +712,7 @@ async function main() {
     await pagina.clock.setFixedTime(adesso);
     const errori = [];
     pagina.on('pageerror', (e) => errori.push(e.message));
+    if (grandezza.barre) await simulaBarreDiSistema(contesto, grandezza.barre, errori);
 
     let fallita = null;
     try {
@@ -611,6 +728,9 @@ async function main() {
       fallita = e.message.split('\n')[0];
     }
     const controlli = await pagina.evaluate(controllaPagina, grandezza.telefono);
+    controlli.zoneDiSistema = grandezza.barre
+      ? await pagina.evaluate(controllaZoneDiSistema, grandezza.barre)
+      : [];
     // Le pagine scorrono dentro un contenitore, non nella finestra: per avere tutta la pagina
     // nell'immagine si allunga la finestra fino all'altezza del contenuto.
     const altezzaContenuto = await pagina.evaluate(() =>
@@ -664,10 +784,16 @@ async function main() {
     for (const e of voce.errori) righe.push(`  ERRORE della pagina: ${e}`);
     for (const f of voce.fuori) righe.push(`  ERRORE esce dallo schermo: ${f}`);
     for (const p of voce.spezzate) righe.push(`  ERRORE parola spezzata nel titolo: ${p}`);
+    for (const z of voce.zoneDiSistema)
+      righe.push(`  ERRORE contenuto che scorre visibile nella ${z}`);
     for (const p of voce.piccole) righe.push(`  avviso, area toccabile piccola: ${p}`);
     for (const t of voce.tagliati) righe.push(`  avviso, testo tagliato: ${t}`);
     problemi +=
-      (voce.fallita ? 1 : 0) + voce.errori.length + voce.fuori.length + voce.spezzate.length;
+      (voce.fallita ? 1 : 0) +
+      voce.errori.length +
+      voce.fuori.length +
+      voce.spezzate.length +
+      voce.zoneDiSistema.length;
     if (righe.length) console.log(`${voce.grandezza} · ${voce.schermata}\n${righe.join('\n')}`);
   }
   console.log(
