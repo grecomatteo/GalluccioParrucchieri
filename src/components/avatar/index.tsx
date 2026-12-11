@@ -12,9 +12,11 @@ import { iniziali } from './iniziali';
 
 export { iniziali };
 
-/** Spessore dell'anello di selezione e distacco tra anello e foto. */
-const anello = 2;
-const distacco = 3;
+/** Spessore dell'anello di selezione e distacco tra anello e foto (anche per "Chiunque"). */
+export const anelloAvatar = 2;
+export const distaccoAvatar = 3;
+const anello = anelloAvatar;
+const distacco = distaccoAvatar;
 
 export type PropsAvatar = {
   nome: string;
