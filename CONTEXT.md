@@ -54,6 +54,22 @@ _Avoid_: slot, disponibilità, buco
 Quanti minuti prima dell'inizio un cliente può ancora prenotare (impostabile dal salone).
 _Avoid_: anticipo minimo
 
+**Dispositivo**:
+Un telefono dove il cliente ha permesso le notifiche, registrato con il suo token push. Identifica il telefono, non la persona: se sullo stesso telefono entra un altro account, il dispositivo passa a lui.
+_Avoid_: device, token (come nome della cosa)
+
+**Messaggio di servizio**:
+Un avviso al cliente su un suo appuntamento: conferma, spostamento, disdetta, annullamento del salone, promemoria. Base giuridica: il contratto; non si spengono, tranne i promemoria. Niente promozioni.
+_Avoid_: notifica (quando si parla anche delle email), comunicazione
+
+**Promemoria**:
+Il messaggio di servizio che ricorda un appuntamento: il giorno prima a un'ora fissa e poco prima dell'inizio. Solo sul telefono; il cliente può spegnerlo dal profilo.
+_Avoid_: reminder, avviso
+
+**Postino**:
+Il servizio a parte che prende i messaggi dalla coda del database e li spedisce (notifiche push ed email). Ha un ruolo Postgres che può solo le sue funzioni.
+_Avoid_: worker, mailer
+
 **Spostamento**:
 Il cliente cambia orario (e se vuole barbiere) a un suo appuntamento, per lo stesso servizio: il vecchio si annulla con motivo "spostato" e il nuovo lo sostituisce, in un colpo solo. Non è una disdetta seguita da una nuova prenotazione: se il nuovo orario non va, il vecchio resta.
 _Avoid_: modifica, riprogrammazione

@@ -15,6 +15,7 @@ import { creaClientDati } from '@/lib/dati/client';
 import { esciDalDispositivo } from '@/lib/profilo/azioni';
 import { useAvvisoHome } from '@/lib/profilo/avviso-home';
 import { dimenticaNonOra, nonOraRicordato, ricordaNonOra } from '@/lib/profilo/memoria';
+import { scaricaMieiDati } from '@/lib/profilo/scarica';
 import { supabase } from '@/lib/supabase';
 
 jest.mock('expo-router', () => ({
@@ -50,6 +51,9 @@ jest.mock('@/lib/accesso/azioni', () => ({ eliminaAccount: jest.fn(async () => (
 jest.mock('@/lib/profilo/azioni', () => ({
   ...jest.requireActual('@/lib/profilo/azioni'),
   esciDalDispositivo: jest.fn(async () => ({ ok: true })),
+}));
+jest.mock('@/lib/profilo/scarica', () => ({
+  scaricaMieiDati: jest.fn(async () => ({ ok: true })),
 }));
 
 const profilo = {
@@ -309,6 +313,33 @@ describe('profilo', () => {
     expect(esciDalDispositivo).toHaveBeenCalled();
   });
 
+  it('scarica i miei dati: un tocco solo anche se si insiste', async () => {
+    let finisci: (e: EsitoAzione) => void = () => {};
+    (scaricaMieiDati as jest.Mock).mockImplementationOnce(
+      () => new Promise<EsitoAzione>((r) => (finisci = r)),
+    );
+    await mostra(<Profilo />);
+    const riga = await screen.findByTestId('scarica-dati');
+    await fireEvent.press(riga);
+    expect(await screen.findByText('Preparo il file…')).toBeTruthy();
+    await fireEvent.press(riga);
+    expect(scaricaMieiDati).toHaveBeenCalledTimes(1);
+    await act(async () => finisci({ ok: true }));
+    expect(screen.getByText('Un file con tutto ciò che sappiamo di te')).toBeTruthy();
+  });
+
+  it('se lo scarico non riesce lo dice sotto la riga', async () => {
+    (scaricaMieiDati as jest.Mock).mockResolvedValueOnce({
+      ok: false,
+      messaggio: 'Non riesco a preparare il file. Riprova tra poco.',
+    });
+    await mostra(<Profilo />);
+    await fireEvent.press(await screen.findByTestId('scarica-dati'));
+    expect(
+      await screen.findByText('Non riesco a preparare il file. Riprova tra poco.'),
+    ).toBeTruthy();
+  });
+
   it('senza nome mostra l’email nell’intestazione', () => {
     expect(nomeCompleto({ ...profilo, nome: '', cognome: '' } as never, 'a@b.it')).toBe('a@b.it');
   });
@@ -398,8 +429,9 @@ describe('dati personali', () => {
       await waitFor(() =>
         expect(finto.chiamate.filter((c) => c.metodo === 'update')).toHaveLength(1),
       );
-      // Lascia finire il salvataggio (rilettura compresa) prima di controllare.
-      await act(async () => new Promise((r) => setTimeout(r, 50)));
+      // Aspetta la fine vera del salvataggio (rilettura compresa), non un tempo fisso:
+      // il pulsante torna libero solo dopo il controllo della pagina a fuoco.
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Salva' })).not.toBeBusy());
       expect(router.back).not.toHaveBeenCalled();
       expect(router.replace).not.toHaveBeenCalled();
     } finally {

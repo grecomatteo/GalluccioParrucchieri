@@ -7,7 +7,8 @@
 // Uso: npm run db:stress (serve lo stack locale avviato con lo Storage: npm run db:avvia).
 // Gli scenari dei contatti e delle foto del salone sono in scripts/stress-salone.js, quelli
 // dell'elenco degli account eliminati in scripts/stress-eliminati.js, quelli degli orari liberi
-// in scripts/stress-prenotazione.js, quelli dello spostamento in scripts/stress-spostamento.js.
+// in scripts/stress-prenotazione.js, quelli dello spostamento in scripts/stress-spostamento.js, quelli dei telefoni per le notifiche
+// in scripts/stress-dispositivi.js, quelli della coda delle notifiche in scripts/stress-notifiche.js, quelli della registrazione con Auth vero in scripts/stress-registrazione.js.
 // Lavora solo su dati suoi (barbieri "Stress …", utenti @stress.test) e li cancella alla fine.
 // Opzioni: STRESS_GIRI (operazioni per sessione, default 300), STRESS_SESSIONI (default 8),
 // DB_CONTAINER (default supabase_db_<project_id>).
@@ -22,6 +23,9 @@ const { contattiConcorrenti, fotoInParallelo } = require('./stress-salone');
 const { eliminazioniInParallelo } = require('./stress-eliminati');
 const { equivalenza, orariSottoCarico, prestazioniOrari } = require('./stress-prenotazione');
 const { spostamentiInParallelo } = require('./stress-spostamento');
+const { dispositiviInParallelo } = require('./stress-dispositivi');
+const { codaInParallelo } = require('./stress-notifiche');
+const { registrazioneConAuth } = require('./stress-registrazione');
 
 const GIRI = Number(process.env.STRESS_GIRI ?? 300);
 const SESSIONI = Number(process.env.STRESS_SESSIONI ?? 8);
@@ -446,6 +450,29 @@ where a.creato_da = a.cliente_id
 select count(*) from public.appuntamenti where (stato = 'annullato') <> (annullato_il is not null)`,
     "nessun account nell'elenco degli eliminati esiste ancora": `
 select count(*) from private.account_eliminati e join auth.users u on u.id = e.id`,
+    'coda: al massimo un promemoria in attesa per tipo e appuntamento': `
+select count(*) from (select 1 from private.coda_notifiche where stato = 'in_attesa'
+  and tipo in ('promemoria_giorno_prima', 'promemoria_ora_prima') group by appuntamento_id, tipo having count(*) > 1) x`,
+    'coda: nessun promemoria in attesa per un appuntamento annullato, spostato, chiuso o cambiato': `
+select count(*) from private.coda_notifiche c join public.appuntamenti a on a.id = c.appuntamento_id
+where c.stato = 'in_attesa' and c.tipo in ('promemoria_giorno_prima', 'promemoria_ora_prima')
+  and (a.stato <> 'prenotato' or a.periodo <> c.periodo_previsto or a.cliente_id is distinct from c.destinatario_id)`,
+    'coda: ogni appuntamento futuro di un cliente con account ha la sua conferma (o il suo spostamento)': `
+select count(*) from public.appuntamenti a
+where a.cliente_id is not null and a.stato = 'prenotato' and lower(a.periodo) > a.creato_il
+  and not exists (select 1 from private.coda_notifiche c where c.appuntamento_id = a.id
+                  and c.destinatario_id = a.cliente_id and c.tipo in ('confermata', 'spostata'))`,
+    'coda: ogni disdetta del cliente ha il suo messaggio, mai per gli spostamenti': `
+select count(*) from public.appuntamenti a
+where a.cliente_id is not null and lower(a.periodo) > a.annullato_il
+  and ((a.motivo_annullamento = 'disdetta_cliente'
+        and not exists (select 1 from private.coda_notifiche c where c.appuntamento_id = a.id and c.tipo = 'disdetta'))
+    or (a.motivo_annullamento = 'spostato'
+        and exists (select 1 from private.coda_notifiche c where c.appuntamento_id = a.id
+                    and c.tipo in ('disdetta', 'annullata_dal_salone', 'spostata'))))`,
+    'coda: nessun messaggio per gli appuntamenti al banco, senza account': `
+select count(*) from private.coda_notifiche c join public.appuntamenti a on a.id = c.appuntamento_id
+where a.nome_cliente = 'Al banco'`,
     'nessun appuntamento futuro attivo senza cliente né nome': `
 select count(*) from public.appuntamenti where cliente_id is null and nome_cliente is null and stato = 'prenotato' and lower(periodo) > now()`,
   };
@@ -497,7 +524,7 @@ async function main() {
   console.log(
     `Prova di robustezza del database (${CONTAINER}), ${SESSIONI} sessioni × ${GIRI} operazioni\n`,
   );
-  const dati = prepara(101);
+  const dati = prepara(118);
   // Il limite contro gli abusi (T2-06) fermerebbe i clienti che prenotano centinaia di volte
   // nelle prove: si alza al massimo e si rimette com'era alla fine. Lo scenario del limite lo
   // riabbassa da sé.
@@ -517,6 +544,9 @@ async function main() {
     await equivalenza(aiuti);
     await orariSottoCarico(aiuti);
     await spostamentiInParallelo(aiuti);
+    await dispositiviInParallelo(aiuti);
+    await codaInParallelo(aiuti);
+    await registrazioneConAuth(aiuti);
     invarianti();
     prestazioni(dati);
     prestazioniOrari(aiuti);

@@ -5,14 +5,14 @@
 begin;
 \ir ../aiuti.psql
 
-select plan(36);
+select plan(40);
 
 select tables_are('public', array[
-  'appuntamenti', 'barbieri', 'barbieri_servizi', 'chiusure', 'impostazioni_salone',
+  'appuntamenti', 'barbieri', 'barbieri_servizi', 'chiusure', 'dispositivi_notifiche', 'impostazioni_salone',
   'orari_settimanali', 'profili', 'ruoli_utente', 'servizi'
 ], 'le tabelle esposte dall''API sono solo queste');
 select functions_are('public', array['annulla_appuntamento', 'elimina_account', 'esporta_miei_dati',
-  'miei_appuntamenti', 'orari_liberi', 'primi_posti_liberi', 'sposta_appuntamento'],
+  'miei_appuntamenti', 'orari_liberi', 'primi_posti_liberi', 'registra_dispositivo', 'sposta_appuntamento'],
   'le funzioni esposte dall''API sono solo queste');
 
 -- Visitatore: legge solo i dati pubblici del salone.
@@ -24,6 +24,8 @@ select table_privs_are('public', 'barbieri', 'anon', array['SELECT']);
 select table_privs_are('public', 'chiusure', 'anon', array[]::text[]);
 select table_privs_are('public', 'appuntamenti', 'anon', array[]::text[]);
 select table_privs_are('public', 'profili', 'anon', array[]::text[]);
+select table_privs_are('public', 'dispositivi_notifiche', 'anon', array[]::text[]);
+select function_privs_are('public', 'registra_dispositivo', array['text', 'piattaforma_dispositivo'], 'anon', array[]::text[]);
 select table_privs_are('public', 'ruoli_utente', 'anon', array[]::text[]);
 select function_privs_are('public', 'annulla_appuntamento', array['uuid'], 'anon', array[]::text[]);
 select function_privs_are('public', 'elimina_account', array[]::text[], 'anon', array[]::text[]);
@@ -43,13 +45,16 @@ select table_privs_are('public', 'chiusure', 'authenticated', array['SELECT', 'I
 select table_privs_are('public', 'barbieri', 'authenticated', array['SELECT', 'DELETE']);
 select table_privs_are('public', 'appuntamenti', 'authenticated', array['SELECT', 'DELETE']);
 select table_privs_are('public', 'profili', 'authenticated', array['SELECT']);
+-- Dispositivi: si leggono e si tolgono i propri, si registrano solo con registra_dispositivo.
+select table_privs_are('public', 'dispositivi_notifiche', 'authenticated', array['SELECT', 'DELETE']);
+select function_privs_are('public', 'registra_dispositivo', array['text', 'piattaforma_dispositivo'], 'authenticated', array['EXECUTE']);
 select table_privs_are('public', 'ruoli_utente', 'authenticated', array['SELECT']);
 select function_privs_are('public', 'esporta_miei_dati', array[]::text[], 'authenticated', array['EXECUTE']);
 select function_privs_are('public', 'orari_liberi', array['uuid', 'uuid', 'date', 'integer', 'uuid'], 'authenticated', array['EXECUTE']);
 select function_privs_are('public', 'primi_posti_liberi', array['uuid', 'uuid', 'uuid'], 'authenticated', array['EXECUTE']);
 select function_privs_are('public', 'sposta_appuntamento', array['uuid', 'timestamp with time zone', 'uuid'], 'authenticated', array['EXECUTE']);
 select function_privs_are('public', 'miei_appuntamenti', array[]::text[], 'authenticated', array['EXECUTE']);
--- Le funzioni interne (orari liberi 0020, spostamento 0021) non si chiamano da fuori: solo
+-- Le funzioni interne (orari liberi 0020, spostamento 0021, coda 0023) non si chiamano da fuori: solo
 -- tramite orari_liberi, primi_posti_liberi e il trigger, che girano come proprietario.
 -- Motivo dell'annullamento e appuntamento sostituito li scrivono solo funzioni e trigger (R-19).
 select is_empty($$
@@ -66,12 +71,15 @@ select is_empty($$
   where n.nspname = 'private'
     and p.proname in ('ora_locale_valida', 'limite_prenotazioni', 'orario_prenotabile',
                       'orari_liberi_periodo', 'controlla_richiesta_orari',
-                      'modifiche_recenti', 'controlla_modificabile', 'cancella_account')
+                      'modifiche_recenti', 'controlla_modificabile', 'cancella_account',
+                      'togli_promemoria', 'crea_promemoria', 'accoda_notifiche', 'pulisci_errore',
+                      'prendi_lotto', 'segna_inviata', 'segna_fallita', 'ricevute_da_controllare',
+                      'chiudi_ricevuta', 'togli_token', 'pulisci_notifiche')
     and (case when r.rolname = 'public'
               then exists (select 1 from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
                            where a.grantee = 0 and a.privilege_type = 'EXECUTE')
               else has_function_privilege(r.rolname, p.oid, 'EXECUTE') end)$$,
-  'le funzioni interne di orari liberi, spostamento ed eliminazione non sono eseguibili da anon, authenticated o public');
+  'le funzioni interne di orari liberi, spostamento, eliminazione e coda delle notifiche non sono eseguibili da anon, authenticated o public');
 
 -- Colonne che l'utente collegato può aggiornare dove l'update è concesso colonna per colonna
 -- (le policy restringono poi al proprietario o al titolare della riga).
@@ -80,8 +88,8 @@ select results_eq($$
   from information_schema.column_privileges
   where table_schema = 'public' and table_name = 'impostazioni_salone'
     and grantee = 'authenticated' and privilege_type = 'UPDATE'$$,
-  $$values ('citta, fuso_orario, giorni_prenotabili, indirizzo, instagram, latitudine, longitudine, max_modifiche_giornaliere, minuti_preavviso, ore_limite_modifica, passo_minuti, telefono, whatsapp' collate "C")$$,
-  'impostazioni_salone: colonne aggiornabili (regole, preavviso, limite e contatti)');
+  $$values ('citta, fuso_orario, giorni_prenotabili, indirizzo, instagram, latitudine, longitudine, max_modifiche_giornaliere, minuti_preavviso, minuti_promemoria_prima, ora_promemoria_giorno_prima, ore_limite_modifica, passo_minuti, telefono, whatsapp' collate "C")$$,
+  'impostazioni_salone: colonne aggiornabili (regole, preavviso, limite, promemoria e contatti)');
 select results_eq($$
   select count(*)::int from information_schema.column_privileges
   where table_schema = 'public' and table_name = 'impostazioni_salone'

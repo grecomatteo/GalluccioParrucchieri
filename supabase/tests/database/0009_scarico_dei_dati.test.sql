@@ -74,10 +74,10 @@ select tests.come(:'nuova');
 create temp table scarico_nuova as select public.esporta_miei_dati() as j;
 select tests.come_amministratore();
 select is((select array_agg(k order by k) from scarico_nuova, jsonb_object_keys(j) k),
-  array['account', 'appuntamenti', 'fuso_orario', 'generato_il', 'modi_di_accesso', 'profilo',
+  array['account', 'appuntamenti', 'dispositivi', 'fuso_orario', 'generato_il', 'messaggi', 'modi_di_accesso', 'profilo',
         'registro_accessi', 'ruoli_nel_salone', 'scheda_barbiere', 'sessioni_aperte', 'versione'],
-  'le sezioni del file sono sempre queste (formato versione 1)');
-select is((select j -> 'versione' from scarico_nuova), '1'::jsonb, 'il formato ha la versione 1');
+  'le sezioni del file sono sempre queste (formato versione 2, migrazioni 0022 e 0023)');
+select is((select j -> 'versione' from scarico_nuova), '2'::jsonb, 'il formato ha la versione 2');
 select is((select j #>> '{account,email}' from scarico_nuova), 'nuova@example.com', 'l''email è nel file');
 select is((select jsonb_array_length(j -> 'appuntamenti') + jsonb_array_length(j -> 'modi_di_accesso')
   + jsonb_array_length(j -> 'sessioni_aperte') + jsonb_array_length(j -> 'registro_accessi')
@@ -123,8 +123,8 @@ select results_eq(
   $$select j #>> '{profilo,nome}', j #>> '{profilo,cognome}', j #>> '{profilo,data_nascita}', j #>> '{account,email}' from scarico_anna$$,
   $$values ('Anna', 'Rossi', '1990-05-04', 'anna@example.com')$$,
   'profilo ed email del cliente');
-select is((select j #>> '{account,dati_di_registrazione,cognome}' from scarico_anna), 'Rossi',
-  'i dati mandati alla registrazione ci sono');
+select is((select j #>> '{account,dati_di_registrazione,cognome}' from scarico_anna), null,
+  'i dati mandati alla registrazione stanno solo nel profilo, non più nell''account (0024, T1-18)');
 select results_eq(
   $$select m ->> 'modo', m ->> 'email' from scarico_anna, jsonb_array_elements(j -> 'modi_di_accesso') m order by 1$$,
   $$values ('email', 'anna@example.com'), ('google', 'anna.rossi@gmail.com')$$,

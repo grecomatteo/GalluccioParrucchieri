@@ -182,6 +182,42 @@ export type Database = {
           },
         ];
       };
+      dispositivi_notifiche: {
+        Row: {
+          creato_il: string;
+          id: string;
+          piattaforma: Database['public']['Enums']['piattaforma_dispositivo'];
+          token: string;
+          ultimo_uso: string;
+          utente_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          creato_il?: string;
+          id?: string;
+          piattaforma: Database['public']['Enums']['piattaforma_dispositivo'];
+          token: string;
+          ultimo_uso?: string;
+          utente_id: string;
+        };
+        Update: {
+          creato_il?: string;
+          id?: string;
+          piattaforma?: Database['public']['Enums']['piattaforma_dispositivo'];
+          token?: string;
+          ultimo_uso?: string;
+          utente_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'dispositivi_notifiche_utente_id_fkey';
+            columns: ['utente_id'];
+            isOneToOne: false;
+            referencedRelation: 'profili';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       impostazioni_salone: {
         Row: {
           aggiornato_il: string;
@@ -195,6 +231,8 @@ export type Database = {
           longitudine: number | null;
           max_modifiche_giornaliere: number;
           minuti_preavviso: number;
+          minuti_promemoria_prima: number;
+          ora_promemoria_giorno_prima: string;
           ore_limite_modifica: number | null;
           passo_minuti: number;
           telefono: string | null;
@@ -213,6 +251,8 @@ export type Database = {
           longitudine?: number | null;
           max_modifiche_giornaliere?: number;
           minuti_preavviso?: number;
+          minuti_promemoria_prima?: number;
+          ora_promemoria_giorno_prima?: string;
           ore_limite_modifica?: number | null;
           passo_minuti?: number;
           telefono?: string | null;
@@ -230,6 +270,8 @@ export type Database = {
           longitudine?: number | null;
           max_modifiche_giornaliere?: number;
           minuti_preavviso?: number;
+          minuti_promemoria_prima?: number;
+          ora_promemoria_giorno_prima?: string;
           ore_limite_modifica?: number | null;
           passo_minuti?: number;
           telefono?: string | null;
@@ -280,6 +322,8 @@ export type Database = {
           data_nascita: string | null;
           id: string;
           nome: string;
+          promemoria_giorno_prima: boolean;
+          promemoria_ora_prima: boolean;
           telefono: string | null;
         };
         ComputedFields: never;
@@ -292,6 +336,8 @@ export type Database = {
           data_nascita?: string | null;
           id: string;
           nome?: string;
+          promemoria_giorno_prima?: boolean;
+          promemoria_ora_prima?: boolean;
           telefono?: string | null;
         };
         Update: {
@@ -303,6 +349,8 @@ export type Database = {
           data_nascita?: string | null;
           id?: string;
           nome?: string;
+          promemoria_giorno_prima?: boolean;
+          promemoria_ora_prima?: boolean;
           telefono?: string | null;
         };
         Relationships: [];
@@ -407,6 +455,13 @@ export type Database = {
           inizio: string;
         }[];
       };
+      registra_dispositivo: {
+        Args: {
+          piattaforma: Database['public']['Enums']['piattaforma_dispositivo'];
+          token: string;
+        };
+        Returns: undefined;
+      };
       sposta_appuntamento: {
         Args: { appuntamento_id: string; nuovo_barbiere?: string; nuovo_inizio: string };
         Returns: string;
@@ -414,6 +469,7 @@ export type Database = {
     };
     Enums: {
       motivo_annullamento: 'disdetta_cliente' | 'spostato' | 'salone' | 'account_eliminato';
+      piattaforma_dispositivo: 'ios' | 'android';
       ruolo_staff: 'proprietario' | 'barbiere';
       stato_appuntamento: 'prenotato' | 'annullato' | 'svolto' | 'mancato';
     };
@@ -528,6 +584,7 @@ export const Constants = {
   public: {
     Enums: {
       motivo_annullamento: ['disdetta_cliente', 'spostato', 'salone', 'account_eliminato'],
+      piattaforma_dispositivo: ['ios', 'android'],
       ruolo_staff: ['proprietario', 'barbiere'],
       stato_appuntamento: ['prenotato', 'annullato', 'svolto', 'mancato'],
     },
