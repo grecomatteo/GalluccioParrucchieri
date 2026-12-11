@@ -1,6 +1,7 @@
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import * as ReactNative from 'react-native';
+import * as ExpoRouter from 'expo-router';
 import { router, useLocalSearchParams } from 'expo-router';
 import type { ReactNode } from 'react';
 
@@ -11,6 +12,7 @@ import { aggiungiAlCalendario } from '@/lib/calendario';
 import { creaClientDati } from '@/lib/dati/client';
 import { consumaRitorno } from '@/lib/ritorno';
 import { supabase } from '@/lib/supabase';
+import { tema } from '@/theme';
 
 jest.mock('expo-router', () => ({
   router: {
@@ -29,6 +31,9 @@ jest.mock('expo-router', () => ({
   useFocusEffect: (effetto: () => void | (() => void)) =>
     jest.requireActual<typeof import('react')>('react').useEffect(effetto, [effetto]),
   useRouter: () => jest.requireMock('expo-router').router,
+  // I parametri di questa schermata (non di quella in vista).
+  navigazione: { setParams: jest.fn() },
+  useNavigation: () => jest.requireMock('expo-router').navigazione,
 }));
 jest.mock(
   'react-native-safe-area-context',
@@ -137,7 +142,12 @@ function prepara(sovrascrivi?: Record<string, Risposta>) {
   const finto = clientFinto(risposte(sovrascrivi));
   jest.mocked(supabase).mockReturnValue(finto.client);
   const client = creaClientDati();
-  client.setDefaultOptions({ queries: { retry: false }, mutations: { retry: false } });
+  // Le opzioni vere (freschezza di 5 minuti comprese), senza i nuovi tentativi.
+  const vere = client.getDefaultOptions();
+  client.setDefaultOptions({
+    queries: { ...vere.queries, retry: false },
+    mutations: { ...vere.mutations, retry: false },
+  });
   clientiAperti.push(client);
   function Contenitore({ children }: { children: ReactNode }) {
     return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
@@ -193,6 +203,23 @@ describe('elenco degli appuntamenti', () => {
       `appuntamento-${DISDETTO}`,
       `appuntamento-${DAL_SALONE}`,
     ]);
+  });
+
+  it('con il testo al 200% la tessera della data cresce invece di tagliare', async () => {
+    jest.spyOn(ReactNative, 'useWindowDimensions').mockReturnValue({
+      width: 390,
+      height: 844,
+      scale: 3,
+      fontScale: 2,
+    });
+    const { Contenitore } = prepara();
+    await render(<Appuntamenti />, { wrapper: Contenitore });
+    const tessera = (await screen.findAllByTestId('tessera-data'))[0]!;
+    expect(tessera).toHaveStyle({
+      minHeight: tema.misura.avatar,
+      minWidth: tema.misura.avatar,
+    });
+    expect(tessera.props.style.height).toBeUndefined();
   });
 
   it('senza appuntamenti mostra i testi vuoti in tutte e due le schede', async () => {
@@ -251,16 +278,28 @@ describe('elenco degli appuntamenti', () => {
     });
   });
 
-  it('dopo una disdetta mostra l’avviso e lo toglie dopo qualche secondo', async () => {
+  it('dopo una disdetta mostra l’avviso, toglie subito il parametro e l’avviso dopo 6 secondi', async () => {
     jest.useFakeTimers();
+    const navigazione = (ExpoRouter as unknown as { navigazione: { setParams: jest.Mock } })
+      .navigazione;
     parametri({ avviso: 'disdetto' });
     const { Contenitore } = prepara();
-    await render(<Appuntamenti />, { wrapper: Contenitore });
+    const { rerender } = await render(<Appuntamenti />, { wrapper: Contenitore });
+    expect(screen.getByText('Appuntamento disdetto.')).toBeTruthy();
+    // Il parametro si toglie da questa schermata, non da quella in vista.
+    expect(navigazione.setParams).toHaveBeenCalledWith({ avviso: undefined });
+    expect(router.setParams).not.toHaveBeenCalled();
+    parametri({});
+    await rerender(<Appuntamenti />);
     expect(screen.getByText('Appuntamento disdetto.')).toBeTruthy();
     await act(async () => {
       jest.advanceTimersByTime(6000);
     });
-    expect(router.setParams).toHaveBeenCalledWith({ avviso: undefined });
+    expect(screen.queryByText('Appuntamento disdetto.')).toBeNull();
+    // Una seconda disdetta la riaccende.
+    parametri({ avviso: 'disdetto' });
+    await rerender(<Appuntamenti />);
+    expect(screen.getByText('Appuntamento disdetto.')).toBeTruthy();
   });
 
   it('un avviso sconosciuto nell’indirizzo non mostra niente', async () => {
@@ -472,5 +511,169 @@ describe('dettaglio e disdetta', () => {
     });
     await render(<Appuntamento />, { wrapper: Contenitore });
     expect(await screen.findByRole('button', { name: 'Riprova' })).toBeTruthy();
+  });
+
+  it('con la cache fresca senza l’appuntamento la rilegge, mai skeleton per sempre', async () => {
+    parametri({ id: PROSSIMO });
+    const { Contenitore, client, chiamate } = prepara();
+    // Elenco letto un attimo fa, prima che l'appuntamento esistesse.
+    client.setQueryData(['appuntamenti', 'miei', 'u1'], []);
+    await render(<Appuntamento />, { wrapper: Contenitore });
+    expect(await screen.findByRole('header', { name: 'Gio · 17:30' })).toBeTruthy();
+    expect(chiamate.filter((c) => c.tabella === 'rpc:miei_appuntamenti')).toHaveLength(1);
+  });
+
+  it('con la cache vecchia e la rete giù mostra "Riprova", non "Non lo trovo."', async () => {
+    parametri({ id: PROSSIMO });
+    const { Contenitore, client } = prepara({
+      'rpc:miei_appuntamenti': { data: null, error: { code: 'P0001', message: 'giù' } },
+    });
+    client.setQueryData(['appuntamenti', 'miei', 'u1'], []);
+    await render(<Appuntamento />, { wrapper: Contenitore });
+    expect(await screen.findByRole('button', { name: 'Riprova' })).toBeTruthy();
+    expect(screen.queryByRole('header', { name: 'Non lo trovo.' })).toBeNull();
+  });
+
+  it('"Non lo trovo." porta ai tuoi appuntamenti', async () => {
+    jest.mocked(router.canGoBack).mockReturnValue(false);
+    parametri({ id: '99999999-9999-4999-8999-999999999999' });
+    const { Contenitore } = prepara();
+    await render(<Appuntamento />, { wrapper: Contenitore });
+    await fireEvent.press(await screen.findByRole('button', { name: 'I tuoi appuntamenti' }));
+    expect(router.replace).toHaveBeenCalledWith('/appuntamenti');
+  });
+
+  it('se la risposta della disdetta si perde ma il server l’ha fatta, è un successo', async () => {
+    parametri({ id: PROSSIMO });
+    let disdetto = false;
+    const { Contenitore } = prepara({
+      'rpc:miei_appuntamenti': () => ({
+        data: tutti.map((a) =>
+          a.id === PROSSIMO && disdetto
+            ? { ...a, stato: 'annullato', motivo_annullamento: 'disdetta_cliente' }
+            : a,
+        ),
+        error: null,
+      }),
+      'rpc:annulla_appuntamento': () => {
+        disdetto = true;
+        return { data: null, error: { message: 'Failed to fetch' } };
+      },
+    });
+    await render(<Appuntamento />, { wrapper: Contenitore });
+    await fireEvent.press(await screen.findByTestId('disdici'));
+    await fireEvent.press(screen.getByTestId('conferma-disdetta'));
+    await waitFor(() => expect(router.dismissTo).toHaveBeenCalledTimes(1));
+  });
+
+  it('dopo la disdetta la cache lo segna disdetto anche se la rilettura fallisce', async () => {
+    parametri({ id: PROSSIMO });
+    let letture = 0;
+    const { Contenitore, client } = prepara({
+      'rpc:miei_appuntamenti': () => {
+        letture += 1;
+        return letture === 1
+          ? { data: tutti, error: null }
+          : { data: null, error: { code: 'P0001', message: 'giù' } };
+      },
+    });
+    await render(<Appuntamento />, { wrapper: Contenitore });
+    await fireEvent.press(await screen.findByTestId('disdici'));
+    await fireEvent.press(screen.getByTestId('conferma-disdetta'));
+    await waitFor(() => expect(router.dismissTo).toHaveBeenCalledTimes(1));
+    const cache = client.getQueryData<{ id: string; stato: string; motivo: string }[]>([
+      'appuntamenti',
+      'miei',
+      'u1',
+    ]);
+    expect(cache?.find((a) => a.id === PROSSIMO)).toMatchObject({
+      stato: 'annullato',
+      motivo: 'disdetta_cliente',
+    });
+  });
+
+  it('un rifiuto "ricarica" mostra solo "Chiudi"', async () => {
+    parametri({ id: PROSSIMO });
+    const { Contenitore } = prepara({
+      'rpc:annulla_appuntamento': {
+        data: null,
+        error: { code: 'P0001', hint: 'non_trovato', message: 'x' },
+      },
+    });
+    await render(<Appuntamento />, { wrapper: Contenitore });
+    await fireEvent.press(await screen.findByTestId('disdici'));
+    await fireEvent.press(screen.getByTestId('conferma-disdetta'));
+    expect(await screen.findByRole('button', { name: 'Chiudi' })).toBeTruthy();
+    expect(screen.queryByTestId('conferma-disdetta')).toBeNull();
+  });
+
+  it('in corso: lo dice e non propone di chiamare né di disdire', async () => {
+    parametri({ id: PROSSIMO });
+    const { Contenitore } = prepara({
+      'rpc:miei_appuntamenti': {
+        data: [
+          app(PROSSIMO, {
+            inizio: '2026-12-09T09:45:00+00:00',
+            fine: '2026-12-09T10:25:00+00:00',
+            modificabile_fino: '2026-12-09T06:45:00+00:00',
+          }),
+        ],
+        error: null,
+      },
+    });
+    await render(<Appuntamento />, { wrapper: Contenitore });
+    expect(await screen.findByTestId('stato')).toHaveTextContent('In corso');
+    expect(screen.queryByTestId('disdici')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Chiama il salone' })).toBeNull();
+  });
+
+  it('oltre il limite e senza contatti dice di passare in salone', async () => {
+    parametri({ id: PROSSIMO });
+    const { Contenitore } = prepara({
+      impostazioni_salone: {
+        data: { fuso_orario: 'Europe/Rome', giorni_prenotabili: 60, ore_limite_modifica: 3 },
+        error: null,
+      },
+      'rpc:miei_appuntamenti': {
+        data: [app(PROSSIMO, { modificabile_fino: '2026-12-09T09:00:00+00:00' })],
+        error: null,
+      },
+    });
+    await render(<Appuntamento />, { wrapper: Contenitore });
+    expect(
+      await screen.findByText(
+        'Manca poco: da qui non si può più disdire. Per cambiarlo passa in salone.',
+      ),
+    ).toBeTruthy();
+  });
+
+  it('il vecchio appuntamento di uno spostamento si legge "Spostato"', async () => {
+    parametri({ id: SPOSTATO });
+    const { Contenitore } = prepara();
+    await render(<Appuntamento />, { wrapper: Contenitore });
+    expect(await screen.findByTestId('stato')).toHaveTextContent('Spostato');
+  });
+
+  it('un passato dell’anno scorso, con il barbiere e il servizio disattivati, si legge con l’anno', async () => {
+    parametri({ id: FATTO });
+    const { Contenitore } = prepara({
+      'rpc:miei_appuntamenti': {
+        data: [
+          app(FATTO, {
+            inizio: '2025-12-01T09:00:00+00:00',
+            fine: '2025-12-01T09:40:00+00:00',
+            stato: 'svolto',
+            modificabile_fino: null,
+            barbiere_attivo: false,
+            servizio_attivo: false,
+          }),
+        ],
+        error: null,
+      },
+    });
+    await render(<Appuntamento />, { wrapper: Contenitore });
+    expect(await screen.findByText('Lunedì 1 dicembre 2025')).toBeTruthy();
+    expect(screen.getByLabelText('Barbiere: Luigi')).toBeTruthy();
+    expect(screen.getByLabelText('Servizio: Sfumatura')).toBeTruthy();
   });
 });

@@ -3,7 +3,7 @@
 // calendario" e "Indicazioni". Entro il limite "Disdici" apre il pannello di conferma; oltre il
 // limite, al posto di "Disdici", i contatti del salone. Il server ricontrolla sempre: se rifiuta
 // (`oltre_limite`, per esempio con l'ora del telefono sbagliata) si mostrano i contatti.
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Linking, Platform, View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
@@ -15,6 +15,7 @@ import { SchermataTestata } from '@/components/schermata-testata';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Etichetta, Testo } from '@/components/testo';
 import {
+  comeContattare,
   durataTesto,
   fraseLimite,
   frasePostoLiberato,
@@ -24,6 +25,7 @@ import {
   statoTesto,
   useAnnulla,
   useMieiAppuntamenti,
+  useRileggiSeManca,
   type Appuntamento,
 } from '@/lib/appuntamenti';
 import { useAggiungiAlCalendario } from '@/lib/calendario/usa';
@@ -59,9 +61,11 @@ export function DettaglioAppuntamento({
   const salone = useSalone();
   const fuso = regole.data?.fuso;
   const trovato = miei.data?.find((a) => a.id === id);
-  // Una cache vecchia senza l'appuntamento non basta per dire "non c'è": si aspetta una lettura.
+  // Una cache senza l'appuntamento non basta per dire "non c'è": si rilegge una volta.
+  useRileggiSeManca(miei, trovato !== undefined);
   const inAttesa = (!trovato && (!miei.isFetchedAfterMount || miei.isFetching)) || !fuso;
-  const errore = (miei.isError && !miei.data) || (regole.isError && !regole.data);
+  // Senza l'appuntamento, una lettura fallita è un errore di rete, non "non c'è".
+  const errore = (miei.isError && (!miei.data || !trovato)) || (regole.isError && !regole.data);
 
   if (errore) {
     return (
@@ -79,9 +83,8 @@ export function DettaglioAppuntamento({
   if (!trovato) {
     return (
       <SchermataTestata etichetta={etichetta} onIndietro={onIndietro} titolo="Non lo trovo.">
-        <Testo colore="testoSecondario">
-          Questo appuntamento non è tra i tuoi. Torna all’elenco per vedere quelli che hai.
-        </Testo>
+        <Testo colore="testoSecondario">Questo appuntamento non è tra i tuoi, o non c’è più.</Testo>
+        <Pulsante titolo="I tuoi appuntamenti" variante="secondario" onPress={onIndietro} />
       </SchermataTestata>
     );
   }
@@ -120,11 +123,13 @@ function Contenuto({
   onAccesso: () => void;
 }) {
   const adesso = adessoServer();
+  useRidisegnaAl([a.modificabileFino, a.inizio, a.fine], adesso);
   const futuro = a.stato === 'prenotato' && a.fine > adesso;
+  const iniziato = a.inizio <= adesso;
   const siDisdice = modificabile(a, adesso);
   const limite = fraseLimite(a, fuso, adesso);
-  const stato = statoTesto(a);
-  const calendario = useAggiungiAlCalendario(fuso, contattiSalone);
+  const stato = statoTesto(a, adesso);
+  const calendario = useAggiungiAlCalendario(fuso, contattiSalone, { annuncia: false });
   const [conferma, setConferma] = useState(false);
   const [rifiuto, setRifiuto] = useState<ErrorePrenotazione | null>(null);
   const annulla = useAnnulla();
@@ -171,27 +176,28 @@ function Contenuto({
     </>
   );
 
-  const piede = !futuro ? null : siDisdice ? (
-    <Pulsante
-      titolo="Disdici"
-      variante="pericolo"
-      etichetta="Disdici l’appuntamento"
-      onPress={() => {
-        setRifiuto(null);
-        setConferma(true);
-      }}
-      testID="disdici"
-    />
-  ) : collegamenti.telefono || collegamenti.whatsapp ? (
-    <View style={{ gap: tema.spazio.xs }}>{contatti}</View>
-  ) : null;
+  const piede =
+    !futuro || iniziato ? null : siDisdice ? (
+      <Pulsante
+        titolo="Disdici"
+        variante="pericolo"
+        etichetta="Disdici l’appuntamento"
+        onPress={() => {
+          setRifiuto(null);
+          setConferma(true);
+        }}
+        testID="disdici"
+      />
+    ) : collegamenti.telefono || collegamenti.whatsapp ? (
+      <View style={{ gap: tema.spazio.xs }}>{contatti}</View>
+    ) : null;
 
   return (
     <SchermataTestata
       testID="dettaglio-appuntamento"
       etichetta={etichetta}
       onIndietro={onIndietro}
-      sopraIlTitolo={<Etichetta>{giornoEsteso(a.inizio, fuso)}</Etichetta>}
+      sopraIlTitolo={<Etichetta>{giornoEsteso(a.inizio, fuso, adesso)}</Etichetta>}
       titolo={giornoEOra(a.inizio, fuso)}
       piede={piede}
     >
@@ -203,7 +209,7 @@ function Contenuto({
         <Testo colore="testoSecondario">{limite}</Testo>
       ) : futuro ? (
         <Testo colore="testoSecondario">
-          Manca poco: da qui non si può più disdire. Per cambiarlo chiama o scrivi al salone.
+          {`Manca poco: da qui non si può più disdire. Per cambiarlo ${comeContattare(collegamenti)}.`}
         </Testo>
       ) : null}
       <CardValori
@@ -217,7 +223,7 @@ function Contenuto({
           },
         ]}
       />
-      {futuro ? (
+      {futuro && !iniziato ? (
         <View style={{ gap: tema.spazio.xs }}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: tema.spazio.xs }}>
             <Pulsante
@@ -225,7 +231,7 @@ function Contenuto({
               etichetta="Aggiungi al calendario"
               icona="data"
               variante="secondario"
-              style={{ flexGrow: 1, flexBasis: 0, minWidth: tema.spazio.xxl * 4 }}
+              style={{ flexGrow: 1, flexBasis: 0, minWidth: '40%' }}
               onPress={() =>
                 void calendario.aggiungi({
                   id: a.id,
@@ -242,7 +248,7 @@ function Contenuto({
                 etichetta="Indicazioni per il salone"
                 icona="indicazioni"
                 variante="secondario"
-                style={{ flexGrow: 1, flexBasis: 0, minWidth: tema.spazio.xxl * 4 }}
+                style={{ flexGrow: 1, flexBasis: 0, minWidth: '40%' }}
                 onPress={() => apri(collegamenti.mappa as string)}
               />
             ) : null}
@@ -298,10 +304,34 @@ export function DettaglioSkeleton({ onIndietro }: Pick<PropsDettaglioAppuntament
     <SchermataTestata etichetta={etichetta} onIndietro={onIndietro}>
       <GruppoSkeleton etichetta="Caricamento dell’appuntamento" style={{ gap: tema.spazio.s }}>
         <Skeleton altezza={tema.spazio.m} larghezza="40%" />
-        <Skeleton altezza={tema.testo.titoloL.stile.lineHeight ?? 60} larghezza="70%" />
+        <Skeleton
+          altezza={tema.testo.titoloL.stile.lineHeight ?? tema.spazio.xxl}
+          larghezza="70%"
+        />
         <Skeleton altezza={tema.spazio.l} larghezza="90%" />
       </GruppoSkeleton>
       <CardValoriSkeleton />
     </SchermataTestata>
   );
+}
+
+/**
+ * Ridisegna la schermata quando passa il prossimo di questi istanti (limite, inizio, fine): con la
+ * schermata aperta "Disdici" sparisce al limite e lo stato passa a "In corso" e "Concluso".
+ */
+function useRidisegnaAl(istanti: (Date | null)[], adesso: Date) {
+  const [, ridisegna] = useState(0);
+  const prossimo = istanti
+    .filter((d): d is Date => d !== null && d > adesso)
+    .reduce<number | null>(
+      (min, d) => (min === null ? d.getTime() : Math.min(min, d.getTime())),
+      null,
+    );
+  const attesa = prossimo === null ? null : prossimo - adesso.getTime();
+  useEffect(() => {
+    // setTimeout regge al massimo circa 24 giorni: oltre, non serve ridisegnare.
+    if (attesa === null || attesa > 2 ** 31 - 1) return;
+    const t = setTimeout(() => ridisegna((n) => n + 1), attesa + 50);
+    return () => clearTimeout(t);
+  }, [attesa]);
 }

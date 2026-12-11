@@ -13,6 +13,7 @@ import {
   tesseraData,
   type Appuntamento,
 } from '@/lib/appuntamenti';
+import { adessoServer } from '@/lib/orologio';
 import { tema } from '@/theme';
 
 export type PropsRigaAppuntamento = {
@@ -24,7 +25,8 @@ export type PropsRigaAppuntamento = {
 export function RigaAppuntamento({ appuntamento: a, fuso, onPress }: PropsRigaAppuntamento) {
   const { giorno, numero, mese } = tesseraData(a.inizio, fuso);
   const ora = soloOra(a.inizio, fuso);
-  const stato = statoTesto(a) ?? (a.spostato ? 'spostato' : null);
+  const adesso = adessoServer();
+  const stato = statoTesto(a, adesso) ?? (a.spostato ? 'Spostato' : null);
   const conChi = `con ${a.barbiere.nome}`;
   return (
     <Pressable
@@ -32,7 +34,7 @@ export function RigaAppuntamento({ appuntamento: a, fuso, onPress }: PropsRigaAp
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={[
-        `${giornoEsteso(a.inizio, fuso)}, ${ora}`,
+        `${giornoEsteso(a.inizio, fuso, adesso)}, ${ora}`,
         a.servizio.nome,
         conChi,
         stato,
@@ -47,13 +49,17 @@ export function RigaAppuntamento({ appuntamento: a, fuso, onPress }: PropsRigaAp
         borderRadius: tema.raggio.riga,
         borderWidth: 1,
         borderColor: tema.colori.bordo,
-        backgroundColor: pressed ? tema.colori.superficieAlta : tema.colori.superficie,
+        backgroundColor: tema.colori.superficie,
+        opacity: pressed ? tema.opacita.premuto : 1,
       })}
     >
       <View
+        testID="tessera-data"
         style={{
-          width: tema.misura.avatar,
-          height: tema.misura.avatar,
+          // Minimo e non fisso: con il testo grande la tessera cresce invece di tagliare.
+          minWidth: tema.misura.avatar,
+          minHeight: tema.misura.avatar,
+          paddingHorizontal: tema.spazio.xxs,
           borderRadius: tema.raggio.controllo,
           backgroundColor: tema.colori.superficieAlta,
           alignItems: 'center',
@@ -70,7 +76,7 @@ export function RigaAppuntamento({ appuntamento: a, fuso, onPress }: PropsRigaAp
         <Testo stile="secondario">
           {conChi}
           {stato ? (
-            <Testo stile="secondario" colore={a.stato === 'prenotato' ? 'oro' : 'testoSecondario'}>
+            <Testo stile="secondario" colore="testoSecondario">
               {` · ${stato}`}
             </Testo>
           ) : null}

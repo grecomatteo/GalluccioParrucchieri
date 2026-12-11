@@ -15,7 +15,7 @@ import { Icona } from '@/components/icona';
 import { Pulsante } from '@/components/pulsante';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Testo, Titolo } from '@/components/testo';
-import { useMieiAppuntamenti, type Appuntamento } from '@/lib/appuntamenti';
+import { useMieiAppuntamenti, useRileggiSeManca, type Appuntamento } from '@/lib/appuntamenti';
 import { useAggiungiAlCalendario } from '@/lib/calendario/usa';
 import { larghezzaColonna } from '@/lib/navigazione/colonna-cliente';
 import { useMenuInAlto } from '@/lib/navigazione/menu-cliente';
@@ -42,6 +42,7 @@ export function PassoConferma({ id, onFine }: PropsPassoConferma) {
   const regole = useRegole();
   const salone = useSalone();
   const trovato = miei.data?.find((a) => a.id === id && a.stato === 'prenotato');
+  useRileggiSeManca(miei, trovato !== undefined);
   // Un appuntamento già finito (la pagina riaperta giorni dopo) non è più da confermare.
   const passato = trovato !== undefined && trovato.fine <= adessoServer();
   const appuntamento = passato ? undefined : trovato;

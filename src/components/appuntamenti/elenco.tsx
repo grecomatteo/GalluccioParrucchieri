@@ -56,7 +56,9 @@ export function ElencoAppuntamenti({
   const salone = useSalone();
   const [vista, setVista] = useState<Vista>('prossimi');
   const fuso = regole.data?.fuso;
-  const calendario = useAggiungiAlCalendario(fuso, salone.data?.contatti ?? null);
+  const calendario = useAggiungiAlCalendario(fuso, salone.data?.contatti ?? null, {
+    annuncia: false,
+  });
 
   const errore = (miei.isError && !miei.data) || (regole.isError && !regole.data);
   const divisi = miei.data ? dividiAppuntamenti(miei.data, adessoServer()) : null;
@@ -64,7 +66,7 @@ export function ElencoAppuntamenti({
   return (
     <SchermataTestata
       testID="elenco-appuntamenti"
-      etichetta="Le tue prenotazioni"
+      etichetta="I tuoi appuntamenti"
       onIndietro={onIndietro}
       titolo="Appuntamenti"
       piede={<Pulsante titolo="Nuova prenotazione" icona="prenota" onPress={onNuova} />}
@@ -120,7 +122,7 @@ function Prossimi({
   if (!primo) {
     return (
       <Testo colore="testoSecondario" testID="nessun-prossimo">
-        Non hai appuntamenti in programma. Prenota quando vuoi: vedi solo gli orari liberi.
+        Non hai appuntamenti in programma.
       </Testo>
     );
   }
@@ -148,9 +150,7 @@ function Prossimi({
           />
         </CardEvidenziata>
         {avvisoCalendario ? (
-          <Testo stile="secondario" colore="testoSecondario" aria-live="polite">
-            {avvisoCalendario}
-          </Testo>
+          <AvvisoInLinea tipo="informazione">{avvisoCalendario}</AvvisoInLinea>
         ) : null}
       </View>
       {altri.length > 0 ? (
@@ -216,7 +216,7 @@ export function ElencoAppuntamentiSkeleton({
   onIndietro,
 }: Pick<PropsElencoAppuntamenti, 'onIndietro'>) {
   return (
-    <SchermataTestata etichetta="Le tue prenotazioni" onIndietro={onIndietro} titolo="Appuntamenti">
+    <SchermataTestata etichetta="I tuoi appuntamenti" onIndietro={onIndietro} titolo="Appuntamenti">
       <ElencoSkeleton />
     </SchermataTestata>
   );

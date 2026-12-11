@@ -18,9 +18,15 @@ export function giornoEOra(inizio: Date, fuso: string): string {
   return `${siglaGiorno(p.giornoSettimana)} · ${formattaOra(p.ore, p.minuti)}`;
 }
 
-/** "Giovedì 10 dicembre": sopra il titolo del dettaglio. */
-export function giornoEsteso(inizio: Date, fuso: string): string {
-  return dataPerEsteso(partiNelFuso(inizio, fuso));
+/**
+ * "Giovedì 10 dicembre": sopra il titolo del dettaglio e nell'etichetta delle righe. Con `adesso`,
+ * un giorno di un altro anno prende l'anno ("Giovedì 24 dicembre 2025").
+ */
+export function giornoEsteso(inizio: Date, fuso: string, adesso?: Date): string {
+  const p = partiNelFuso(inizio, fuso);
+  const testo = dataPerEsteso(p);
+  if (!adesso || partiNelFuso(adesso, fuso).anno === p.anno) return testo;
+  return `${testo} ${p.anno}`;
 }
 
 /** "17:30". */
@@ -81,11 +87,19 @@ export function durataTesto(a: Pick<Appuntamento, 'inizio' | 'fine'>): string {
 }
 
 /**
- * Come è andato, per i passati e per il dettaglio: null per un prenotato. "Spostato" si legge nei
- * prossimi, sulla riga del nuovo (lo storico non mostra il vecchio annullato).
+ * Come è andato, per i passati e per il dettaglio: null per un prenotato ancora da fare. Con
+ * `adesso`, un prenotato già iniziato è "In corso" e uno finito che il salone non ha ancora
+ * segnato è "Concluso". Il vecchio appuntamento di uno spostamento (che l'elenco non mostra, ma si
+ * può aprire da un vecchio collegamento) è "Spostato".
  */
-export function statoTesto(a: Pick<Appuntamento, 'stato' | 'motivo'>): string | null {
+export function statoTesto(
+  a: Pick<Appuntamento, 'stato' | 'motivo'> & Partial<Pick<Appuntamento, 'inizio' | 'fine'>>,
+  adesso?: Date,
+): string | null {
   switch (a.stato) {
+    case 'prenotato':
+      if (!adesso || !a.inizio || !a.fine || a.inizio > adesso) return null;
+      return a.fine > adesso ? 'In corso' : 'Concluso';
     case 'svolto':
       return 'Fatto';
     case 'mancato':
@@ -93,6 +107,7 @@ export function statoTesto(a: Pick<Appuntamento, 'stato' | 'motivo'>): string | 
     case 'annullato':
       if (a.motivo === 'disdetta_cliente') return 'Disdetto';
       if (a.motivo === 'salone') return 'Annullato dal salone';
+      if (a.motivo === 'spostato') return 'Spostato';
       return 'Annullato';
     default:
       return null;
@@ -106,4 +121,12 @@ export function frasePostoLiberato(a: Appuntamento, fuso: string, adesso: Date):
   // "con Luigi G." non prende un secondo punto.
   const punto = a.barbiere.nome.endsWith('.') ? '' : '.';
   return `Liberi il posto ${diQualeGiorno(a.inizio, fuso, adesso)} ${alle}${soloOra(a.inizio, fuso)} con ${a.barbiere.nome}${punto} Qualcun altro potrà prenderlo.`;
+}
+
+/** Che cosa può fare il cliente per cambiare l'appuntamento, secondo i contatti che il salone ha. */
+export function comeContattare(c: { telefono?: string; whatsapp?: string }): string {
+  if (c.telefono && c.whatsapp) return 'chiama o scrivi al salone';
+  if (c.telefono) return 'chiama il salone';
+  if (c.whatsapp) return 'scrivi al salone';
+  return 'passa in salone';
 }

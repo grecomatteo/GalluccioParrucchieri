@@ -40,16 +40,26 @@ type DatiEvento = {
   fine: Date;
 };
 
-/** `fuso` può mancare finché le regole del salone non arrivano: allora il tocco non fa nulla. */
-export function useAggiungiAlCalendario(fuso: string | undefined, contatti: Contatti | null) {
+/**
+ * `fuso` può mancare finché le regole del salone non arrivano: allora il tocco non fa nulla.
+ * `annuncia`: falso se la schermata mostra l'esito in un `AvvisoInLinea`, che si annuncia da solo
+ * (altrimenti VoiceOver lo leggerebbe due volte).
+ */
+export function useAggiungiAlCalendario(
+  fuso: string | undefined,
+  contatti: Contatti | null,
+  { annuncia = true }: { annuncia?: boolean } = {},
+) {
   const [esito, setEsito] = useState<EsitoCalendario | null>(null);
   const inCorso = useRef(false);
   const avviso = esito ? testoEsito(esito, Platform.OS) : undefined;
 
   // iPhone non legge da solo una zona che cambia.
   useEffect(() => {
-    if (avviso && Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(avviso);
-  }, [avviso]);
+    if (annuncia && avviso && Platform.OS === 'ios') {
+      AccessibilityInfo.announceForAccessibility(avviso);
+    }
+  }, [annuncia, avviso]);
 
   const aggiungi = useCallback(
     async (a: DatiEvento) => {

@@ -2,6 +2,7 @@
 // disdetta si invalida tutto ciò che parla di appuntamenti (elenco, card della Home) e gli orari
 // liberi: l'orario lasciato torna libero, quello preso sparisce.
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
 
 import { useSessione } from '@/lib/sessione';
 import { supabase } from '@/lib/supabase';
@@ -70,10 +71,45 @@ export function useMieiAppuntamenti() {
  * Disdetta. Anche se il server rifiuta, si rilegge: il rifiuto dice che i dati erano vecchi. Le
  * riletture partono senza essere aspettate: l'esito arriva alla schermata subito.
  */
+/** Errori dopo i quali la disdetta può essere arrivata al server anche se la risposta no. */
+function forseArrivata(errore: unknown): boolean {
+  const e = (errore ?? {}) as { code?: unknown; hint?: unknown };
+  if (['42501', 'PGRST301', 'PGRST303'].includes(e.code as string)) return false;
+  if (e.code === 'P0001') return e.hint === 'non_annullabile';
+  return true;
+}
+
+/**
+ * Disdice. Se la risposta si perde (rete) o il secondo tentativo trova l'appuntamento già
+ * annullato, si rilegge l'elenco: se risulta disdetto dal cliente, è un successo, come per la
+ * prenotazione (`prenotazioneRegistrata`). Dopo il successo la cache lo segna subito come
+ * disdetto, così l'elenco non lo mostra fra i prossimi neanche se la rilettura fallisce.
+ */
 export function useAnnulla() {
   const client = useQueryClient();
+  const { sessione } = useSessione();
+  const idUtente = sessione?.user.id ?? '';
   return useMutation({
-    mutationFn: (id: string) => annullaAppuntamento(supabase(), id),
+    mutationFn: async (id: string) => {
+      try {
+        await annullaAppuntamento(supabase(), id);
+      } catch (errore) {
+        if (!forseArrivata(errore)) throw errore;
+        const letti = await leggiMieiAppuntamenti(supabase()).catch(() => null);
+        const ora = letti?.find((a) => a.id === id);
+        if (ora?.stato === 'annullato' && ora.motivo === 'disdetta_cliente') return;
+        throw errore;
+      }
+    },
+    onSuccess: (_risposta, id) => {
+      client.setQueryData<Appuntamento[]>(chiaviAppuntamenti.miei(idUtente), (vecchi) =>
+        vecchi?.map((a) =>
+          a.id === id
+            ? { ...a, stato: 'annullato', motivo: 'disdetta_cliente', modificabileFino: null }
+            : a,
+        ),
+      );
+    },
     onSettled: () => {
       void invalidaDopoModifica(client);
     },
@@ -96,4 +132,20 @@ export function useSposta() {
       void invalidaDopoModifica(client);
     },
   });
+}
+
+/**
+ * Per le schermate che aprono un appuntamento per id (conferma, dettaglio): se la cache non lo
+ * contiene, la si rilegge una volta anche se è fresca. Può essere di prima che il salone lo creasse
+ * o che arrivasse la notifica che lo apre; senza, la schermata aspetterebbe per sempre.
+ */
+export function useRileggiSeManca(
+  miei: ReturnType<typeof useMieiAppuntamenti>,
+  trovato: boolean,
+): void {
+  const daRileggere = !trovato && miei.data !== undefined && !miei.isFetchedAfterMount;
+  const { refetch, isFetching } = miei;
+  useEffect(() => {
+    if (daRileggere && !isFetching) void refetch();
+  }, [daRileggere, isFetching, refetch]);
 }

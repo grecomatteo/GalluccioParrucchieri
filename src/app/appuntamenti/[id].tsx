@@ -5,10 +5,9 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect } from 'react';
 
 import { DettaglioAppuntamento, DettaglioSkeleton } from '@/components/appuntamenti/dettaglio';
-import { chiunque } from '@/components/prenotazione/passo-orario';
 import { tornaIndietro } from '@/lib/navigazione/indietro';
 import { RichiedeAccesso } from '@/lib/navigazione/richiede-accesso';
-import { parametroId } from '@/lib/prenotazione/parametri';
+import { parametroUuid } from '@/lib/prenotazione/parametri';
 import { ricordaRitorno } from '@/lib/ritorno';
 import { metadatiPrivati } from '@/lib/salone/sito';
 
@@ -19,8 +18,7 @@ export function generateMetadata() {
 export default function Appuntamento() {
   const router = useRouter();
   const parametri = useLocalSearchParams<{ id?: string | string[] }>();
-  const letto = parametroId(parametri.id);
-  const id = letto === chiunque ? null : letto;
+  const id = parametroUuid(parametri.id);
 
   useEffect(() => {
     if (id === null) router.replace('/appuntamenti');
