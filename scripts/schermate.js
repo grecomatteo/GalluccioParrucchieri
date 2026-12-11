@@ -73,6 +73,8 @@ const emailCliente = 'marco.rossi@esempio.it';
 // pausa pranzo non sono ancora confermati: restano quelli delle anteprime approvate.
 const impostazioni = {
   fuso_orario: 'Europe/Rome',
+  giorni_prenotabili: 60,
+  ore_limite_modifica: 3,
   indirizzo: 'Via Vanvitelli 2',
   citta: 'Mercato San Severino',
   telefono: '+393338772310',
@@ -263,6 +265,24 @@ const schermate = [
     percorso: `/prenota/orario?servizio=${servizi[1].id}&barbiere=chiunque`,
     cliente: true,
     stato: 'errore',
+  },
+  {
+    nome: 'prenota-conferma',
+    percorso: `/prenota/confermato?id=${mieiAppuntamenti[0].id}`,
+    cliente: true,
+  },
+  { nome: 'appuntamenti', percorso: '/appuntamenti', cliente: true },
+  { nome: 'appuntamenti-caricamento', percorso: '/appuntamenti', cliente: true, stato: 'attesa' },
+  { nome: 'appuntamenti-errore', percorso: '/appuntamenti', cliente: true, stato: 'errore' },
+  {
+    nome: 'appuntamento',
+    percorso: `/appuntamenti/${mieiAppuntamenti[0].id}`,
+    cliente: true,
+  },
+  {
+    nome: 'appuntamento-passato',
+    percorso: `/appuntamenti/${mieiAppuntamenti[1].id}`,
+    cliente: true,
   },
   { nome: 'carta', percorso: '/carta', cliente: true },
   { nome: 'profilo', percorso: '/profilo', cliente: true },
@@ -592,6 +612,21 @@ async function controllaZoneDiSistema({ alto }) {
 // ---------------------------------------------------------------------------------------------
 // Sito statico servito in locale (come lo servirà la VPS: /percorso → percorso.html)
 
+// Una rotta con un segmento variabile (`/appuntamenti/<id>`) è esportata una volta sola, come
+// `appuntamenti/[id].html`: il server deve dare quella pagina, non la 404, altrimenti React trova
+// sulla pagina l'HTML della 404 e la riprende male (errore #418). Lo fa anche `npx expo serve`.
+function rottaDinamica(cartella, percorso) {
+  const cartellaRotta = path.posix.dirname(percorso);
+  const dove = path.join(cartella, path.normalize(cartellaRotta));
+  if (!dove.startsWith(cartella) || !fs.existsSync(dove) || !fs.statSync(dove).isDirectory()) {
+    return [];
+  }
+  return fs
+    .readdirSync(dove)
+    .filter((nome) => /^\[[^\]]+\]\.html$/.test(nome))
+    .map((nome) => path.posix.join(cartellaRotta, nome));
+}
+
 function servi(cartella) {
   const tipi = {
     '.html': 'text/html; charset=utf-8',
@@ -609,6 +644,7 @@ function servi(cartella) {
       percorso,
       `${percorso}.html`,
       path.posix.join(percorso, 'index.html'),
+      ...rottaDinamica(cartella, percorso),
       '/+not-found.html',
     ];
     for (const candidato of candidati) {

@@ -1,0 +1,27 @@
+// Gli appuntamenti stanno sopra il menu, con la freccia per tornare indietro: elenco e dettaglio
+// sono una pila. Si aprono dal profilo ("I tuoi appuntamenti") e, dalla PR 11, dalla card in Home.
+// Da 900 punti hanno la Barra in alto come le schede (SW-01), con Profilo attivo.
+import { Stack } from 'expo-router';
+
+import { BarraAltaFuoriDalleSchede, useMenuInAlto } from '@/lib/navigazione/menu-cliente';
+import { tema } from '@/theme';
+
+// Aperto da un collegamento (notifica, indirizzo), sotto il dettaglio c'è sempre l'elenco: il tasto
+// indietro di Android e il gesto di iPhone non chiudono l'app.
+export const unstable_settings = { anchor: 'index' };
+
+export default function LayoutAppuntamenti() {
+  const inAlto = useMenuInAlto();
+  return (
+    <Stack
+      screenOptions={{
+        headerShown: inAlto,
+        header: () => <BarraAltaFuoriDalleSchede attiva="profilo" />,
+        contentStyle: { backgroundColor: tema.colori.sfondo },
+      }}
+    >
+      <Stack.Screen name="index" options={{ title: 'Appuntamenti' }} />
+      <Stack.Screen name="[id]" options={{ title: 'Appuntamento' }} />
+    </Stack>
+  );
+}

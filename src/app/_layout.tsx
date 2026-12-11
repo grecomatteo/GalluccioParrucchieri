@@ -56,6 +56,7 @@ export default function RootLayout() {
               <TitoloDelSito />
               <Stack>
                 <Stack.Screen name="(cliente)" options={{ headerShown: false }} />
+                <Stack.Screen name="appuntamenti" options={{ headerShown: false }} />
                 <Stack.Screen
                   name="informativa"
                   options={{ ...intestazioneScura, title: 'Informativa privacy', headerTitle: '' }}

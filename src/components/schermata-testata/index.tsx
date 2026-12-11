@@ -1,0 +1,102 @@
+// Schermata fuori dal menu con la testata: freccia per tornare indietro e l'etichetta al centro,
+// poi (se serve) qualcosa sotto la testata, il titolo grande e il contenuto che scorre. Il `piede`
+// (un pulsante o una barra) galleggia in basso e il contenuto lascia il suo spazio, così l'ultima
+// riga non resta mai coperta. La usano i passi della prenotazione e gli appuntamenti.
+import { useState, type ReactNode } from 'react';
+import { ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Testata } from '@/components/testata';
+import { Titolo } from '@/components/testo';
+import { useMargineInAlto } from '@/components/zona-sicura';
+import { larghezzaColonna } from '@/lib/navigazione/colonna-cliente';
+import { useMenuInAlto } from '@/lib/navigazione/menu-cliente';
+import { tema, useLarghezza } from '@/theme';
+
+export type PropsSchermataTestata = {
+  /** "Passo 1 di 3", "Le tue prenotazioni": il maiuscolo lo fa lo stile. */
+  etichetta: string;
+  onIndietro: () => void;
+  /** Sotto la testata, sopra il titolo (per esempio i trattini dei passi). */
+  sottoLaTestata?: ReactNode;
+  /** "Cosa facciamo?": il punto finale lo colora il `Titolo`. */
+  titolo?: string;
+  /** Sopra il titolo, in piccolo ("Giovedì 10 dicembre"). */
+  sopraIlTitolo?: ReactNode;
+  children: ReactNode;
+  piede?: ReactNode;
+  testID?: string;
+};
+
+export function SchermataTestata({
+  etichetta,
+  onIndietro,
+  sottoLaTestata,
+  titolo,
+  sopraIlTitolo,
+  children,
+  piede,
+  testID,
+}: PropsSchermataTestata) {
+  const { bottom } = useSafeAreaInsets();
+  const inAlto = useMenuInAlto();
+  // La zona che scorre comincia sotto la barra di stato (src/components/zona-sicura); da 900 punti
+  // sopra c'è la barra in alto.
+  const margineInAlto = useMargineInAlto();
+  const fascia = useLarghezza();
+  const [altezzaPiede, setAltezzaPiede] = useState(0);
+  const larghezza = larghezzaColonna(fascia, 'lettura');
+  const margine = Math.max(bottom, tema.spazio.m);
+
+  return (
+    <View
+      testID={testID}
+      style={{
+        flex: 1,
+        backgroundColor: tema.colori.sfondo,
+        paddingTop: inAlto ? 0 : margineInAlto,
+      }}
+    >
+      <ScrollView
+        style={{ flex: 1 }}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{
+          alignItems: 'center',
+          paddingTop: inAlto ? tema.spazio.xl : tema.spazio.xs,
+          paddingBottom: (piede ? altezzaPiede + tema.spazio.m : 0) + margine,
+          paddingHorizontal: tema.spazio.margineSchermata,
+        }}
+      >
+        <View style={{ width: '100%', maxWidth: larghezza, gap: tema.spazio.traGruppi }}>
+          <View style={{ gap: tema.spazio.s }}>
+            <Testata etichetta={etichetta} onIndietro={onIndietro} />
+            {sottoLaTestata}
+          </View>
+          {titolo || sopraIlTitolo ? (
+            <View style={{ gap: tema.spazio.xs }}>
+              {sopraIlTitolo}
+              {titolo ? <Titolo livello="l">{titolo}</Titolo> : null}
+            </View>
+          ) : null}
+          {children}
+        </View>
+      </ScrollView>
+      {piede ? (
+        <View
+          pointerEvents="box-none"
+          onLayout={(e) => setAltezzaPiede(e.nativeEvent.layout.height)}
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: margine,
+            alignItems: 'center',
+            paddingHorizontal: tema.spazio.margineSchermata,
+          }}
+        >
+          <View style={{ width: '100%', maxWidth: larghezza }}>{piede}</View>
+        </View>
+      ) : null}
+    </View>
+  );
+}
