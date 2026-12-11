@@ -86,6 +86,7 @@
     "prepare": "husky",
     "logo": "node scripts/logo-svg.js",
     "icone": "node scripts/icone-app.js",
+    "apertura": "node scripts/apertura-png.js",
     "schermate": "node scripts/schermate.js"
   },
   "private": true,
