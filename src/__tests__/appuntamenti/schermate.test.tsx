@@ -171,14 +171,35 @@ afterEach(() => {
 });
 
 describe('elenco degli appuntamenti', () => {
+  it('aperto da un collegamento, il tasto indietro di Android porta al profilo', async () => {
+    const ascolta = jest.spyOn(ReactNative.BackHandler, 'addEventListener');
+    jest.mocked(router.canGoBack).mockReturnValue(false);
+    const { Contenitore } = prepara();
+    await render(<Appuntamenti />, { wrapper: Contenitore });
+    await screen.findByTestId('primo-prossimo');
+    const gestore = ascolta.mock.calls.find(([e]) => e === 'hardwareBackPress')?.[1] as
+      (() => boolean) | undefined;
+    expect(gestore).toBeDefined();
+    let gestito = false;
+    await act(async () => {
+      gestito = gestore?.() ?? false;
+    });
+    expect(gestito).toBe(true);
+    expect(router.replace).toHaveBeenCalledWith('/profilo');
+    // Con una schermata sotto, decide il navigatore (torna a quella).
+    jest.mocked(router.canGoBack).mockReturnValue(true);
+    expect(gestore?.()).toBe(false);
+  });
+
   it('il primo prossimo è la card, gli altri sotto "Più avanti"', async () => {
     const { Contenitore } = prepara();
     await render(<Appuntamenti />, { wrapper: Contenitore });
     expect(screen.getByLabelText('Caricamento degli appuntamenti')).toBeTruthy();
     const card = await screen.findByTestId('primo-prossimo');
     expect(card).toBeTruthy();
-    expect(screen.getByText('Gio · 17:30')).toBeTruthy();
-    expect(screen.getByText('Sfumatura con Luigi')).toBeTruthy();
+    // Con il numero del giorno e il prezzo letto (quello grande in trasparenza è decorativo).
+    expect(screen.getByText('Gio 10 · 17:30')).toBeTruthy();
+    expect(screen.getByText(/^Sfumatura con Luigi · \d+(,\d{2})?€$/)).toBeTruthy();
     expect(screen.getByText('Più avanti')).toBeTruthy();
     expect(
       screen.getByRole('button', { name: 'Giovedì 24 dicembre, 10:00, Barba, con Luigi' }),
@@ -578,10 +599,15 @@ describe('dettaglio e disdetta', () => {
           : { data: null, error: { code: 'P0001', message: 'giù' } };
       },
     });
+    // La card della Home mostrava quello disdetto.
+    const prossimo = ['appuntamenti', 'prossimo', 'u1'];
+    client.setQueryData(prossimo, { id: PROSSIMO });
     await render(<Appuntamento />, { wrapper: Contenitore });
     await fireEvent.press(await screen.findByTestId('disdici'));
     await fireEvent.press(screen.getByTestId('conferma-disdetta'));
     await waitFor(() => expect(router.dismissTo).toHaveBeenCalledTimes(1));
+    // Ora mostra quello dopo, anche se la rilettura non riesce.
+    expect(client.getQueryData<{ id: string }>(prossimo)?.id).toBe(PIU_AVANTI);
     const cache = client.getQueryData<{ id: string; stato: string; motivo: string }[]>([
       'appuntamenti',
       'miei',
@@ -644,6 +670,23 @@ describe('dettaglio e disdetta', () => {
     expect(
       await screen.findByText(
         'Manca poco: da qui non si può più disdire. Per cambiarlo passa in salone.',
+      ),
+    ).toBeTruthy();
+  });
+
+  it('oltre il limite, se i contatti non si leggono, non dice "passa in salone"', async () => {
+    parametri({ id: PROSSIMO });
+    const { Contenitore } = prepara({
+      'rpc:orari_salone': { data: null, error: { code: 'P0001', message: 'giù' } },
+      'rpc:miei_appuntamenti': {
+        data: [app(PROSSIMO, { modificabile_fino: '2026-12-09T09:00:00+00:00' })],
+        error: null,
+      },
+    });
+    await render(<Appuntamento />, { wrapper: Contenitore });
+    expect(
+      await screen.findByText(
+        'Manca poco: da qui non si può più disdire. Per cambiarlo contatta il salone.',
       ),
     ).toBeTruthy();
   });

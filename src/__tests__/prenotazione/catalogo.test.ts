@@ -65,6 +65,8 @@ describe('catalogo della prenotazione', () => {
     expect(prezzoEsteso(2200)).toBe('22,00 €');
     expect(prezzoEsteso(2450)).toBe('24,50 €');
     expect(prezzoEsteso(5)).toBe('0,05 €');
+    expect(prezzoEsteso(-50)).toBe('-0,50 €');
+    expect(prezzoEsteso(-123456)).toBe('-1.234,56 €');
     expect(prezzoEsteso(150000)).toBe('1.500,00 €');
   });
 });

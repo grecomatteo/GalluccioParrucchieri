@@ -21,7 +21,7 @@ import { Segmenti } from '@/components/segmenti';
 import { Etichetta, Testo } from '@/components/testo';
 import {
   dividiAppuntamenti,
-  giornoEOra,
+  giornoNumeroEOra,
   useMieiAppuntamenti,
   type Appuntamento,
 } from '@/lib/appuntamenti';
@@ -126,15 +126,18 @@ function Prossimi({
       </Testo>
     );
   }
+  // Il prezzo grande in trasparenza è decorativo: scritto anche nel sottotitolo, come nella card
+  // della Home, così si legge e lo screen reader lo dice.
   const prezzo = prezzoBreve(primo.prezzoCentesimi);
+  const cosa = `${primo.servizio.nome} con ${primo.barbiere.nome}`;
   return (
     <View style={{ gap: tema.spazio.traGruppi }}>
       <View style={{ gap: tema.spazio.xs }}>
         <CardEvidenziata
           testID="primo-prossimo"
           etichetta="Prossimo appuntamento"
-          titolo={giornoEOra(primo.inizio, fuso)}
-          sottotitolo={`${primo.servizio.nome} con ${primo.barbiere.nome}`}
+          titolo={giornoNumeroEOra(primo.inizio, fuso)}
+          sottotitolo={prezzo ? `${cosa} · ${prezzo}` : cosa}
           numeroDiSfondo={prezzo}
         >
           <Pillola

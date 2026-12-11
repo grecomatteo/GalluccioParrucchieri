@@ -4,6 +4,8 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
+import { adessoServer } from '@/lib/orologio';
+import { chiaviSalone, type ProssimoAppuntamento } from '@/lib/salone';
 import { useSessione } from '@/lib/sessione';
 import { supabase } from '@/lib/supabase';
 
@@ -43,6 +45,32 @@ export function ricordaAppenaPrenotato(client: QueryClient, idUtente: string, nu
     nuovo,
   ]);
   void client.invalidateQueries({ queryKey: chiave, refetchType: 'none' });
+  ricordaProssimo(client, idUtente, nuovo);
+}
+
+/**
+ * Anche la card della Home ha la sua cache: se la rilettura non riesce (rete caduta subito dopo)
+ * deve mostrare il nuovo appuntamento, non il niente o uno che viene dopo. Senza cache la legge
+ * il server.
+ */
+function ricordaProssimo(client: QueryClient, idUtente: string, nuovo: Appuntamento) {
+  const chiave = chiaviSalone.prossimoAppuntamento(idUtente);
+  const ora = client.getQueryData<ProssimoAppuntamento | null>(chiave);
+  if (ora === undefined || (ora && ora.id !== nuovo.id && ora.inizio <= nuovo.inizio)) return;
+  client.setQueryData<ProssimoAppuntamento | null>(chiave, comeProssimo(nuovo));
+  void client.invalidateQueries({ queryKey: chiave, refetchType: 'none' });
+}
+
+/** Un appuntamento dell'elenco nella forma della card della Home. */
+function comeProssimo(a: Appuntamento): ProssimoAppuntamento {
+  return {
+    id: a.id,
+    inizio: a.inizio,
+    fine: a.fine,
+    servizio: a.servizio.nome,
+    barbiere: a.barbiere.nome,
+    prezzoCentesimi: a.prezzoCentesimi,
+  };
 }
 
 /**
@@ -109,6 +137,20 @@ export function useAnnulla() {
             : a,
         ),
       );
+      // La card della Home non deve mostrarlo ancora se la rilettura non riesce: passa al
+      // prossimo dopo, preso dall'elenco appena aggiornato (o a nessuno).
+      const prossimo = chiaviSalone.prossimoAppuntamento(idUtente);
+      if (client.getQueryData<ProssimoAppuntamento | null>(prossimo)?.id === id) {
+        const adesso = adessoServer().getTime();
+        const dopo = client
+          .getQueryData<Appuntamento[]>(chiaviAppuntamenti.miei(idUtente))
+          ?.filter((a) => a.stato === 'prenotato' && a.fine.getTime() > adesso)
+          .sort((x, y) => x.inizio.getTime() - y.inizio.getTime())[0];
+        client.setQueryData<ProssimoAppuntamento | null>(
+          prossimo,
+          dopo ? comeProssimo(dopo) : null,
+        );
+      }
     },
     onSettled: () => {
       void invalidaDopoModifica(client);
