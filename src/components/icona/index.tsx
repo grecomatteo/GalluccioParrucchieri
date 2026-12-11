@@ -2,7 +2,7 @@
 // pacchetto intero porterebbe nell'app e nel sito tutte le 1.500 icone in tutti i pesi.
 // Per aggiungerne una: import qui sotto e una voce in `icone`, con un nome che dice il ruolo.
 import { BellIcon } from 'phosphor-react-native/src/icons/Bell';
-import { CakeIcon } from 'phosphor-react-native/src/icons/Cake';
+import { CalendarBlankIcon } from 'phosphor-react-native/src/icons/CalendarBlank';
 import { CalendarPlusIcon } from 'phosphor-react-native/src/icons/CalendarPlus';
 import { CardsIcon } from 'phosphor-react-native/src/icons/Cards';
 import { CaretLeftIcon } from 'phosphor-react-native/src/icons/CaretLeft';
@@ -52,7 +52,7 @@ export const icone = {
   informazione: InfoIcon,
   immagine: ImageIcon,
   lucchetto: LockSimpleIcon,
-  compleanno: CakeIcon,
+  data: CalendarBlankIcon,
   scarica: DownloadSimpleIcon,
   documento: FileTextIcon,
   esci: SignOutIcon,

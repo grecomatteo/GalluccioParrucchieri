@@ -127,7 +127,7 @@ describe('profilo', () => {
     expect(screen.getByText('Orari non disponibili.')).toBeTruthy();
   });
 
-  it('con gli auguri accesi chiede la data di nascita se manca, e "Non ora" la nasconde', async () => {
+  it('con offerte e sorprese accese chiede la data di nascita se manca, e "Non ora" la nasconde', async () => {
     await mostra(
       <Profilo />,
       risposte({ profili: tabellaProfili({ ...profilo, consenso_promozioni: true }) }),
@@ -138,7 +138,7 @@ describe('profilo', () => {
     expect(ricordaNonOra).toHaveBeenCalledWith('u1');
   });
 
-  it('con gli auguri spenti non chiede la data: servirebbe solo agli auguri', async () => {
+  it('con offerte e sorprese spente non chiede la data: servirebbe solo agli auguri', async () => {
     await mostra(<Profilo />);
     expect(await screen.findByText('Marco Rossi')).toBeTruthy();
     expect(screen.queryByTestId('card-compleanno')).toBeNull();

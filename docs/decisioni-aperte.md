@@ -370,6 +370,24 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 - **Opzioni:** nessun registro · registro locale solo in sviluppo · servizio di raccolta degli errori (per esempio Sentry o EAS Insights), con solo nome e codice dell'errore, mai dati personali né contenuti.
 - **Stato:** In corso. Proposta: la terza, scelta con la messa in produzione (tappa della build di prova). Un servizio di raccolta è un responsabile del trattamento in più da riportare nell'informativa (ST-09) e nella scheda degli store.
 
+### T1-17 · Email già registrata nella registrazione
+
+- **Origine:** revisione critica di navigazione e accesso (`handoff/tappa-1/REVISIONE-accesso.md`). Alla registrazione con un'email già iscritta l'app dice "Questa email è già registrata"; il recupero password invece non rivela se un'email ha un account.
+- **Opzioni:** lasciare il messaggio chiaro · far finta di aver mandato il codice anche per un'email già iscritta.
+- **Stato:** Deciso (10/12/2026, revisione): la prima. Auth con la conferma via email risponde a `signUp` con un utente senza identità quando l'email esiste già, quindi chiunque chiami l'API lo scopre comunque: nasconderlo solo nell'app lascerebbe il cliente ad aspettare un codice che non arriva, senza proteggere nessuno. I limiti per indirizzo (Cloudflare e Auth, [produzione](guida/produzione.md)) frenano chi prova molte email.
+
+### T1-18 · Dati della registrazione rimasti nei metadati dell'account
+
+- **Origine:** revisione critica di navigazione e accesso. La registrazione passa nome, cognome, data di nascita e consenso nei metadati dell'account; il trigger li copia nel profilo, ma la copia in `auth.users.raw_user_meta_data` resta per sempre. Se il cliente poi cambia o cancella la data di nascita, o toglie il consenso, la copia vecchia resta (GDPR art. 5: esattezza e minimizzazione) e viaggia anche dentro ogni token di accesso (`user_metadata`). Oggi esce già nello scarico dei dati (`dati_di_registrazione`).
+- **Opzioni:** svuotare i metadati della registrazione appena copiati nel profilo (migrazione, con prova su Auth vero che una nuova registrazione con la stessa email non confermata e la conferma non li riportino) · lasciarli e dirlo nell'informativa.
+- **Stato:** Deciso e fatto: la prima, con la PR 58 (migrazione 0024, test pgTAP 0015 e prova di carico `scripts/stress-registrazione.js`).
+
+### T1-19 · Data di nascita e testo del consenso nella registrazione
+
+- **Origine:** Matteo (11/12/2026) non vuole la scritta "facoltativa" sotto la data di nascita, chiede se si può renderla obbligatoria e vuole che gli auguri siano una sorpresa, senza citarli nella registrazione.
+- **Opzioni:** data facoltativa senza scritte e consenso "Voglio ricevere offerte e sorprese dal salone, via email o notifica." · data obbligatoria per controllare i 14 anni (schermata in più dopo Google e Apple, rischio App Store 5.1.1) · data obbligatoria e basta (non conforme: GDPR art. 5 minimizzazione, App Store 5.1.1). La spunta del consenso non si può togliere: email e notifiche promozionali vogliono il consenso prima (art. 130 Codice privacy, App Store 4.5.4). Niente "personalizzate" nel testo: farebbe pensare alla profilazione, che vuole un consenso a parte.
+- **Stato:** Deciso da Matteo (11/12/2026): la prima, nella PR 54. Data facoltativa senza scritte e con l'icona del calendario (la torta svelava la sorpresa), consenso "Voglio ricevere offerte e sorprese dal salone, via email o notifica.". L'informativa dice comunque che la data serve agli auguri (art. 13 GDPR). Da allineare nel profilo (PR 51, thread della Home): nome dell'interruttore "Auguri e sconti", aiuto della data in `/profilo/dati`, icona della torta e card del compleanno.
+
 ## Tappa 2 (prenotazione)
 
 ### T2-01 · Servizio di invio delle notifiche push

@@ -1,8 +1,8 @@
 // Registrazione con email: nome, cognome, email, password, data di nascita (non obbligatoria),
-// informativa e termini, consenso facoltativo per auguri e sconti. Poi il codice arrivato per email.
+// informativa e termini, consenso facoltativo per offerte e sorprese. Poi il codice arrivato per email.
 // Gli errori stanno sotto ogni campo; il pulsante resta attivo e al tocco porta al primo errore.
 import { Link, router, Stack } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
@@ -11,6 +11,7 @@ import { Casella, latoCasella } from '@/components/casella';
 import { SchermataModulo } from '@/components/modulo';
 import { Pulsante } from '@/components/pulsante';
 import { Testata } from '@/components/testata';
+import { TitoloPagina } from '@/components/titolo-pagina';
 import { Testo, Titolo } from '@/components/testo';
 import { registrati } from '@/lib/accesso/azioni';
 import { ricordaEmail } from '@/lib/accesso/email-in-attesa';
@@ -20,6 +21,7 @@ import {
   type CampoRegistrazione,
   type DatiRegistrazioneGrezzi,
 } from '@/lib/accesso/validazione';
+import { metadatiNascosti } from '@/lib/navigazione/metadati';
 import { tornaIndietro } from '@/lib/navigazione/indietro';
 import { tema } from '@/theme';
 
@@ -36,6 +38,11 @@ const vuota: DatiRegistrazioneGrezzi = {
 /** Campi di testo nell'ordine dello schermo: il primo con un errore riceve il fuoco. */
 const ordineCampi = ['nome', 'cognome', 'email', 'password', 'dataNascita'] as const;
 
+// Nell'HTML statico: titolo e niente motori di ricerca (src/lib/navigazione/metadati.ts).
+export function generateMetadata() {
+  return metadatiNascosti('Nuovo account');
+}
+
 export default function Registrazione() {
   const [dati, setDati] = useState(vuota);
   const [errori, setErrori] = useState<Partial<Record<CampoRegistrazione, string>>>({});
@@ -46,6 +53,7 @@ export default function Registrazione() {
   const rifEmail = useRef<RiferimentoCampo>(null);
   const rifPassword = useRef<RiferimentoCampo>(null);
   const rifData = useRef<RiferimentoCampo>(null);
+  const idErroreTermini = useId();
 
   function cambia<K extends CampoRegistrazione>(campo: K) {
     return (valore: DatiRegistrazioneGrezzi[K]) => {
@@ -83,6 +91,7 @@ export default function Registrazione() {
   return (
     <>
       <Stack.Screen options={{ headerShown: false, title: 'Nuovo account' }} />
+      <TitoloPagina titolo="Nuovo account" />
       <SchermataModulo
         piede={<Pulsante titolo="Crea account" onPress={invia} inCaricamento={inCorso} />}
       >
@@ -155,7 +164,7 @@ export default function Registrazione() {
         <Campo
           ref={rifData}
           etichetta="Data di nascita"
-          icona="compleanno"
+          icona="data"
           placeholder="GG/MM/AAAA"
           value={dati.dataNascita}
           onChangeText={(testo) => cambia('dataNascita')(formattaData(testo))}
@@ -170,6 +179,7 @@ export default function Registrazione() {
             etichetta="Ho letto l'informativa sulla privacy e accetto i termini."
             selezionata={dati.accettaTermini}
             onCambia={cambia('accettaTermini')}
+            idErrore={errori.accettaTermini ? idErroreTermini : undefined}
           />
           {/* I testi si aprono da qui prima di spuntare (pagine pubbliche). */}
           <Testo stile="secondario" style={{ paddingLeft: latoCasella + tema.spazio.s }}>
@@ -183,11 +193,13 @@ export default function Registrazione() {
             </Link>
             .
           </Testo>
-          {errori.accettaTermini ? <AvvisoInLinea>{errori.accettaTermini}</AvvisoInLinea> : null}
+          {errori.accettaTermini ? (
+            <AvvisoInLinea nativeID={idErroreTermini}>{errori.accettaTermini}</AvvisoInLinea>
+          ) : null}
         </View>
         {/* Consenso facoltativo e separato, mai spuntato in partenza (decisione F1-12). */}
         <Casella
-          etichetta="Voglio auguri e sconti dal salone. Pochi messaggi, sul telefono e per email."
+          etichetta="Voglio ricevere offerte e sorprese dal salone, via email o notifica."
           selezionata={dati.consensoPromozioni}
           onCambia={cambia('consensoPromozioni')}
         />

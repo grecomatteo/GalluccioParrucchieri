@@ -119,7 +119,7 @@ Le foto e i video dei tagli fatti in salone, mostrati in Home e nella pagina "I 
 _Avoid_: tagli (come nome della sezione), lookbook, galleria
 
 **Avviso**:
-Messaggio che il salone manda ai clienti, per notifica o email. Gli avvisi sull'appuntamento arrivano sempre; auguri e sconti solo a chi ha dato il consenso.
+Messaggio che il salone manda ai clienti, per notifica o email. Gli avvisi sull'appuntamento arrivano sempre; offerte e sorprese (tra cui gli auguri di compleanno) solo a chi ha dato il consenso.
 _Avoid_: push, campagna, newsletter
 
 **Numeri del salone**:

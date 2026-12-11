@@ -16,8 +16,10 @@ import { Marchio } from '@/components/marchio';
 import { PulsanteAccesso } from '@/components/pulsante-accesso';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Etichetta, Testo, Titolo } from '@/components/testo';
+import { TitoloPagina } from '@/components/titolo-pagina';
 import { accediConAppleIos, accediConProvider, type Esito } from '@/lib/accesso/azioni';
 import { useProvider } from '@/lib/accesso/provider';
+import { metadatiNascosti } from '@/lib/navigazione/metadati';
 import { dimenticaRitorno, vaiDopoAccesso } from '@/lib/ritorno';
 import { useSessione } from '@/lib/sessione';
 import { tema, useLarghezza } from '@/theme';
@@ -25,6 +27,11 @@ import { tema, useLarghezza } from '@/theme';
 type ModoInCorso = 'apple' | 'google' | null;
 
 const erroreDiRitorno = 'Accesso non completato. Riprova o scegli un altro modo.';
+
+// Nell'HTML statico: titolo e niente motori di ricerca (src/lib/navigazione/metadati.ts).
+export function generateMetadata() {
+  return metadatiNascosti('Accedi');
+}
 
 export default function Benvenuto() {
   const { sessione, caricamento, configurato } = useSessione();
@@ -91,6 +98,7 @@ export default function Benvenuto() {
   return (
     <>
       <Stack.Screen options={{ headerShown: false, title: 'Accedi' }} />
+      <TitoloPagina titolo="Accedi" />
       <ScrollView
         style={{ flex: 1, backgroundColor: tema.colori.sfondo }}
         contentContainerStyle={{
@@ -175,7 +183,11 @@ export default function Benvenuto() {
                 {errore ? <AvvisoInLinea>{errore}</AvvisoInLinea> : null}
               </>
             ) : (
-              <AvvisoInLinea>Backend non configurato: vedi .env.example.</AvvisoInLinea>
+              <AvvisoInLinea>
+                {__DEV__
+                  ? 'Backend non configurato: vedi .env.example.'
+                  : 'L’accesso non è disponibile in questo momento. Riprova più tardi.'}
+              </AvvisoInLinea>
             )}
 
             <AzioneTesto titolo="Dai prima un'occhiata" onPress={daiUnOcchiata} />

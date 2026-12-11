@@ -59,14 +59,14 @@ Un profilo per account, creato da solo alla registrazione da un trigger su `auth
 
 **I dati della registrazione stanno solo nel profilo** (migrazione 0024, T1-18). Con email e password l'app manda nome, cognome, data di nascita e consenso ad Auth come metadati dell'account; il trigger li copia nel profilo e un secondo trigger li toglie subito dai metadati. Un trigger prima di ogni aggiornamento li toglie ancora se qualcuno li riscrive (Auth che salva i metadati che aveva in memoria, il cliente con `updateUser`, l'admin). Così una data di nascita corretta o un consenso tolto non sopravvivono in una copia vecchia, e i token di accesso (`user_metadata`) non li portano (GDPR art. 5, esattezza e minimizzazione). Restano le chiavi di Google e Apple (`given_name`, `full_name`, `picture`, ...): Auth le riscrive a ogni accesso con il fornitore. L'app non legge mai i metadati: il profilo è l'unica fonte.
 
-| Colonna                                           | Note                                                                                            |
-| ------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `id`                                              | lo stesso id dell'account; se l'account si cancella, il profilo sparisce                        |
-| `nome`, `cognome`                                 | dalla registrazione (email) o dal provider (Google, Apple: `given_name`, `family_name`)         |
-| `data_nascita`                                    | facoltativa nel database (Google e Apple non la danno): l'app la chiede dopo                    |
-| `telefono`                                        | facoltativo                                                                                     |
-| `consenso_promozioni`                             | consenso ad auguri e sconti, mai obbligatorio; `consenso_promozioni_il` ne registra la data     |
-| `promemoria_giorno_prima`, `promemoria_ora_prima` | i due promemoria dell'appuntamento, accesi di partenza; il cliente li spegne dal profilo (0022) |
+| Colonna                                           | Note                                                                                                               |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `id`                                              | lo stesso id dell'account; se l'account si cancella, il profilo sparisce                                           |
+| `nome`, `cognome`                                 | dalla registrazione (email) o dal provider (Google, Apple: `given_name`, `family_name`)                            |
+| `data_nascita`                                    | facoltativa nel database (Google e Apple non la danno): l'app la chiede dopo                                       |
+| `telefono`                                        | facoltativo                                                                                                        |
+| `consenso_promozioni`                             | consenso a offerte e sorprese (tra cui gli auguri), mai obbligatorio; `consenso_promozioni_il` ne registra la data |
+| `promemoria_giorno_prima`, `promemoria_ora_prima` | i due promemoria dell'appuntamento, accesi di partenza; il cliente li spegne dal profilo (0022)                    |
 
 Con la registrazione via email l'app passa nome, cognome, data di nascita e consenso nei metadati dell'account; il trigger li copia nel profilo. Valori non validi non bloccano la registrazione: una data impossibile o nel futuro lascia il campo vuoto, un nome o cognome oltre 80 caratteri viene tagliato.
 
@@ -221,7 +221,7 @@ Il GDPR (articoli 15 e 20, decisione T1-06) dà a ogni persona il diritto di ric
 | `modi_di_accesso`  | per ognuno (email, Google, Apple): email, quando è stato collegato, ultimo accesso, dati ricevuti dal fornitore                                                                                |
 | `sessioni_aperte`  | dispositivi con una sessione: apertura, ultimo uso, dispositivo (user agent), indirizzo IP                                                                                                     |
 | `registro_accessi` | eventi di Auth della persona (accessi, uscite, codici): quando, cosa, indirizzo IP                                                                                                             |
-| `profilo`          | nome, cognome, data di nascita, telefono, consenso ad auguri e sconti con la sua data, preferenze dei promemoria                                                                               |
+| `profilo`          | nome, cognome, data di nascita, telefono, consenso a offerte e sorprese con la sua data, preferenze dei promemoria                                                                             |
 | `dispositivi`      | i telefoni registrati per le notifiche: piattaforma, quando è stato registrato, ultimo uso (mai il token, versione 2)                                                                          |
 | `ruoli_nel_salone` | `proprietario` o `barbiere`, se ci sono                                                                                                                                                        |
 | `scheda_barbiere`  | per un barbiere: nome, specialità, foto, attivo, quando è stata collegata all'account                                                                                                          |

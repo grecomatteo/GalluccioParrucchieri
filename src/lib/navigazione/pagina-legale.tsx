@@ -8,17 +8,20 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AvvisoInLinea } from '@/components/avviso';
 import { Icona } from '@/components/icona';
 import { Testo, Titolo } from '@/components/testo';
+import { TitoloPagina } from '@/components/titolo-pagina';
 import type { ReactNode } from 'react';
 
 import { tema } from '@/theme';
 
 type Props = {
   titolo: string;
+  /** Nella scheda del browser, senza il punto finale del titolo. */
+  titoloScheda: string;
   /** Le sezioni della pagina, una `SezioneLegale` dopo l'altra. */
   children: ReactNode;
 };
 
-export function PaginaLegale({ titolo, children }: Props) {
+export function PaginaLegale({ titolo, titoloScheda, children }: Props) {
   const { bottom } = useSafeAreaInsets();
   // Aperta da un collegamento (per esempio dalla scheda dello store) è l'unica pagina della pila:
   // al posto di "indietro" c'è un pulsante verso la Home.
@@ -26,6 +29,7 @@ export function PaginaLegale({ titolo, children }: Props) {
 
   return (
     <>
+      <TitoloPagina titolo={titoloScheda} />
       {senzaIndietro ? <Stack.Screen options={{ headerLeft: () => <VersoLaHome /> }} /> : null}
       <ScrollView
         style={{ flex: 1, backgroundColor: tema.colori.sfondo }}

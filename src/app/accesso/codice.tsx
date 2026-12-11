@@ -10,13 +10,20 @@ import { CampoCodice, cifreCodice } from '@/components/campo-codice';
 import { SchermataModulo } from '@/components/modulo';
 import { Pulsante } from '@/components/pulsante';
 import { Testata } from '@/components/testata';
+import { TitoloPagina } from '@/components/titolo-pagina';
 import { Testo, Titolo } from '@/components/testo';
 import { confermaEmail, reinviaCodice } from '@/lib/accesso/azioni';
 import { durataCodiceMinuti, useAttesa } from '@/lib/accesso/attesa';
 import { emailRicordata } from '@/lib/accesso/email-in-attesa';
 import { RigaNuovoCodice } from '@/lib/accesso/riga-nuovo-codice';
+import { metadatiNascosti } from '@/lib/navigazione/metadati';
 import { tornaIndietro } from '@/lib/navigazione/indietro';
 import { vaiDopoAccesso } from '@/lib/ritorno';
+
+// Nell'HTML statico: titolo e niente motori di ricerca (src/lib/navigazione/metadati.ts).
+export function generateMetadata() {
+  return metadatiNascosti('Conferma email');
+}
 
 export default function Codice() {
   const [email] = useState(emailRicordata);
@@ -33,6 +40,7 @@ export default function Codice() {
     return (
       <>
         <Stack.Screen options={{ headerShown: false, title: 'Conferma email' }} />
+        <TitoloPagina titolo="Conferma email" />
         <SchermataModulo
           piede={
             <Pulsante titolo="Vai all'accesso" onPress={() => router.replace('/accesso/email')} />
@@ -75,6 +83,7 @@ export default function Codice() {
   return (
     <>
       <Stack.Screen options={{ headerShown: false, title: 'Conferma email' }} />
+      <TitoloPagina titolo="Conferma email" />
       <SchermataModulo
         piede={
           <Pulsante

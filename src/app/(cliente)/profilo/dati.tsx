@@ -193,11 +193,10 @@ function Modulo({ iniziale }: { iniziale: Profilo | null }) {
         <Campo
           ref={refData}
           etichetta="Data di nascita"
-          icona="compleanno"
+          icona="data"
           value={valori.dataNascita}
           onChangeText={(v) => cambia('dataNascita', v)}
           errore={errori.dataNascita}
-          aiuto="GG/MM/AAAA. Serve solo per gli auguri, se li hai accesi nel profilo."
           placeholder="GG/MM/AAAA"
           keyboardType="numbers-and-punctuation"
           autoComplete="birthdate-full"
