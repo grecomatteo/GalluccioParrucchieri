@@ -388,6 +388,18 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 - **Opzioni:** data facoltativa senza scritte e consenso "Voglio ricevere offerte e sorprese dal salone, via email o notifica." · data obbligatoria per controllare i 14 anni (schermata in più dopo Google e Apple, rischio App Store 5.1.1) · data obbligatoria e basta (non conforme: GDPR art. 5 minimizzazione, App Store 5.1.1). La spunta del consenso non si può togliere: email e notifiche promozionali vogliono il consenso prima (art. 130 Codice privacy, App Store 4.5.4). Niente "personalizzate" nel testo: farebbe pensare alla profilazione, che vuole un consenso a parte.
 - **Stato:** Deciso da Matteo (11/12/2026): la prima, nella PR 54. Data facoltativa senza scritte e con l'icona del calendario (la torta svelava la sorpresa), consenso "Voglio ricevere offerte e sorprese dal salone, via email o notifica.". L'informativa dice comunque che la data serve agli auguri (art. 13 GDPR). Da allineare nel profilo (PR 51, thread della Home): nome dell'interruttore "Auguri e sconti", aiuto della data in `/profilo/dati`, icona della torta e card del compleanno.
 
+### T1-20 · Specialità dei barbieri
+
+- **Origine:** revisione finale della tappa 1 (11/12/2026). La Home mostrava sotto ogni barbiere la sua specialità (colonna `barbieri.specialita`), come nelle anteprime.
+- **Opzioni:** mostrarla · non mostrarla.
+- **Stato:** Deciso da Matteo (11/12/2026): non si mostra. L'app non la legge più (Home, profilo, prenotazione); la colonna resta nel database, vuota, finché una migrazione non la toglie (numero dal coordinatore) e il gestionale della tappa 3 non la chiede.
+
+### T1-21 · Dati veri del salone ricevuti
+
+- **Origine:** Matteo (11/12/2026), dal profilo Instagram del salone, dopo che le schermate di prova mostravano un indirizzo inventato. Completa in parte F1-10.
+- **Dati:** titolare Luigi Galluccio; Via Vanvitelli 2, Mercato San Severino; da martedì a sabato 8:30-20:30; telefono +39 333 8772310; solo su prenotazione; Instagram `galluccioparrucchieri`.
+- **Stato:** In corso. Barbieri: Luigi Galluccio, Vincenzo Vignola, Vincenzo Iannone, Emanuele Iannone (come mostrare nome e cognome si decide dopo: due si chiamano Vincenzo). WhatsApp: stesso numero del telefono. Email del salone: non c'è. Mancano ancora servizi con durata e prezzo ed eventuale pausa pranzo. Entrano nel database (gestionale o script di avvio della produzione), mai nel codice; le schermate di prova (`npm run schermate`) usano già indirizzo, orari e telefono veri.
+
 ## Tappa 2 (prenotazione)
 
 ### T2-01 · Servizio di invio delle notifiche push
