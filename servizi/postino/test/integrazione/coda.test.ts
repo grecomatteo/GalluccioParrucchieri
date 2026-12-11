@@ -1,0 +1,375 @@
+// Il postino contro un database vero (migrazioni del progetto) e un servizio push finto.
+// Serve lo stack locale avviato (npm run db:avvia nella radice). Lavora su dati suoi (utenti
+// @postino.test, barbiere e servizio "Postino prova") e svuota la coda delle notifiche locale.
+// POSTINO_TEST_DB_URL cambia il database (predefinito: quello di `supabase start`).
+
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { after, before, beforeEach, test } from 'node:test';
+import pg from 'pg';
+import { creaCoda } from '../../src/coda.ts';
+import { creaServizioExpo } from '../../src/expo.ts';
+import { logMuto } from '../../src/log.ts';
+import { creaPostino } from '../../src/postino.ts';
+import { avviaServizioFinto, tuttoOk } from '../servizio-finto.ts';
+
+const URL_ADMIN =
+  process.env.POSTINO_TEST_DB_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+// Password del ruolo postino solo per questo database locale; in produzione la dà lo script dei segreti.
+const PASSWORD_LOCALE = 'postino-solo-in-locale';
+
+let admin: pg.Client;
+let pools: pg.Pool[] = [];
+let finto: Awaited<ReturnType<typeof avviaServizioFinto>>;
+let barbiere: string;
+let servizio: string;
+let ore = 0;
+
+const q = async <T extends pg.QueryResultRow = Record<string, unknown>>(
+  sql: string,
+  valori: unknown[] = [],
+) => (await admin.query<T>(sql, valori)).rows;
+
+function poolPostino() {
+  const u = new URL(URL_ADMIN);
+  const pool = new pg.Pool({
+    host: u.hostname,
+    port: Number(u.port || 5432),
+    database: u.pathname.slice(1) || 'postgres',
+    user: 'postino',
+    password: PASSWORD_LOCALE,
+    max: 2,
+  });
+  pools.push(pool);
+  return pool;
+}
+
+function postino(pool = poolPostino()) {
+  return creaPostino({
+    coda: creaCoda(pool),
+    push: creaServizioExpo(finto.url, 'token-di-prova'),
+    log: logMuto,
+  });
+}
+
+async function cliente(telefoni: number) {
+  const id = randomUUID();
+  await q(
+    `insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, raw_app_meta_data, created_at, updated_at)
+     values ($1, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', $2, '{"nome":"Prova"}', '{}', now(), now())`,
+    [id, `${id}@postino.test`],
+  );
+  const token: string[] = [];
+  for (let i = 0; i < telefoni; i += 1) {
+    const t = `ExponentPushToken[${id.replaceAll('-', '').slice(0, 20)}${i}]`;
+    await q(
+      `insert into public.dispositivi_notifiche (utente_id, token, piattaforma) values ($1, $2, 'ios')`,
+      [id, t],
+    );
+    token.push(t);
+  }
+  return { id, token };
+}
+
+/** Un appuntamento inserito dal salone tra qualche giorno, ognuno in un'ora diversa. */
+async function appuntamento(clienteId: string) {
+  ore += 1;
+  const [r] = await q<{ id: string }>(
+    `insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo)
+     values ($1, $2, $3, tstzrange(date_trunc('hour', now()) + interval '3 days' + make_interval(hours => $4), null, '[)'))
+     returning id`,
+    [clienteId, barbiere, servizio, ore],
+  );
+  return r!.id;
+}
+
+const righe = (appuntamentoId: string) =>
+  q<{
+    id: string;
+    tipo: string;
+    stato: string;
+    tentativi: number;
+    errore: string | null;
+    ritardo_s: number;
+  }>(
+    `select id, tipo::text, stato::text, tentativi, errore,
+            extract(epoch from invia_dopo - now())::integer as ritardo_s
+     from private.coda_notifiche where appuntamento_id = $1 order by id`,
+    [appuntamentoId],
+  );
+
+/** Rende pronto subito un messaggio della coda (come se fosse arrivata la sua ora). */
+const pronto = (appuntamentoId: string, tipo: string) =>
+  q(
+    `update private.coda_notifiche set invia_dopo = now(), previsto_il = now()
+     where appuntamento_id = $1 and tipo = $2::private.tipo_notifica and stato = 'in_attesa'`,
+    [appuntamentoId, tipo],
+  );
+
+before(async () => {
+  admin = new pg.Client({ connectionString: URL_ADMIN });
+  await admin.connect();
+  await q(`alter role postino login password '${PASSWORD_LOCALE}'`);
+  await q(`delete from auth.users where email like '%@postino.test'`);
+  await q(
+    `delete from public.appuntamenti where barbiere_id in (select id from public.barbieri where nome = 'Postino prova')`,
+  );
+  await q(`delete from public.barbieri where nome = 'Postino prova'`);
+  await q(`delete from public.servizi where nome = 'Postino prova'`);
+  [{ id: barbiere }] = (await q<{ id: string }>(
+    `insert into public.barbieri (nome) values ('Postino prova') returning id`,
+  )) as [{ id: string }];
+  [{ id: servizio }] = (await q<{ id: string }>(
+    `insert into public.servizi (nome, durata_minuti, prezzo_centesimi) values ('Postino prova', 30, 0) returning id`,
+  )) as [{ id: string }];
+  finto = await avviaServizioFinto();
+});
+
+beforeEach(async () => {
+  await q('delete from private.ricevute_push');
+  await q('delete from private.coda_notifiche');
+  finto.rispondi(tuttoOk);
+  finto.richieste.length = 0;
+});
+
+after(async () => {
+  await Promise.all(pools.map((p) => p.end()));
+  pools = [];
+  await q(`delete from auth.users where email like '%@postino.test'`);
+  await q(`delete from public.appuntamenti where barbiere_id = $1`, [barbiere]);
+  await q(`delete from public.barbieri where id = $1`, [barbiere]);
+  await q(`delete from public.servizi where id = $1`, [servizio]);
+  await q('alter role postino nologin password null');
+  await admin.end();
+  await finto.chiudi();
+});
+
+test('il ruolo postino non legge né scrive le tabelle, chiama solo le sue funzioni', async () => {
+  const pool = poolPostino();
+  for (const sql of [
+    'select * from private.coda_notifiche',
+    'select * from public.dispositivi_notifiche',
+    'select email from auth.users',
+    'select * from public.profili',
+    "update private.coda_notifiche set stato = 'inviata'",
+    'select private.togli_promemoria(gen_random_uuid(), $$x$$)',
+  ]) {
+    await assert.rejects(pool.query(sql), /permission denied/, sql);
+  }
+  const { rows } = await pool.query('select count(*)::int as n from private.prendi_lotto(1)');
+  assert.equal(rows[0].n, 0);
+});
+
+test('conferma: un messaggio per telefono, testo giusto, riga inviata con le ricevute', async () => {
+  const c = await cliente(2);
+  const app = await appuntamento(c.id);
+  assert.equal(await postino().giro(), 1);
+
+  const messaggi = finto.messaggi();
+  assert.deepEqual(messaggi.map((m) => m.to).sort(), [...c.token].sort());
+  assert.equal(messaggi[0]?.title, 'Prenotazione confermata');
+  assert.match(
+    messaggi[0]?.body ?? '',
+    /^Postino prova con Postino prova, \S+ \d+ \S+ all'?e? ?\d{1,2}:\d{2}\.$/,
+  );
+  assert.deepEqual(messaggi[0]?.data, { tipo: 'confermata', appuntamento_id: app });
+  assert.equal(finto.richieste[0]?.intestazioni.authorization, 'Bearer token-di-prova');
+
+  const stato = await righe(app);
+  assert.deepEqual(
+    stato.map((r) => [r.tipo, r.stato]),
+    [
+      ['confermata', 'inviata'],
+      ['promemoria_giorno_prima', 'in_attesa'],
+      ['promemoria_ora_prima', 'in_attesa'],
+    ],
+  );
+  const [{ n }] = (await q<{ n: number }>(
+    'select count(*)::int as n from private.ricevute_push',
+  )) as [{ n: number }];
+  assert.equal(n, 2);
+  // Un secondo giro non rimanda niente.
+  assert.equal(await postino().giro(), 0);
+  assert.equal(finto.messaggi().length, 2);
+});
+
+test("DeviceNotRegistered all'invio: telefono tolto, poi il messaggio passa all'email", async () => {
+  const c = await cliente(1);
+  const app = await appuntamento(c.id);
+  finto.rispondi(() => ({
+    stato: 200,
+    corpo: {
+      data: [
+        { status: 'error', message: 'not registered', details: { error: 'DeviceNotRegistered' } },
+      ],
+    },
+  }));
+  await postino().giro();
+  const [{ n }] = (await q<{ n: number }>(
+    'select count(*)::int as n from public.dispositivi_notifiche where utente_id = $1',
+    [c.id],
+  )) as [{ n: number }];
+  assert.equal(n, 0);
+  let [conferma] = await righe(app);
+  assert.equal(conferma?.stato, 'in_attesa');
+  assert.equal(conferma?.tentativi, 1);
+
+  // Al giro dopo il cliente non ha più telefoni: il database chiede l'email (T2-11), che in
+  // questa versione del postino non parte ancora.
+  await pronto(app, 'confermata');
+  await postino().giro();
+  [conferma] = await righe(app);
+  assert.equal(conferma?.stato, 'fallita');
+  assert.equal(conferma?.errore, 'email: email non ancora attiva');
+});
+
+test('429 e 5xx: si riprova dopo 1 e 5 minuti, poi parte', async () => {
+  const c = await cliente(1);
+  const app = await appuntamento(c.id);
+  finto.rispondi(() => ({
+    stato: 429,
+    corpo: { errors: [{ code: 'TOO_MANY_REQUESTS', message: 'piano' }] },
+  }));
+  await postino().giro();
+  let [r] = await righe(app);
+  assert.equal(r?.stato, 'in_attesa');
+  assert.equal(r?.tentativi, 1);
+  assert.ok(r && r.ritardo_s > 50 && r.ritardo_s <= 60, `ritardo ${r?.ritardo_s}`);
+
+  await pronto(app, 'confermata');
+  finto.rispondi(() => ({ stato: 503, corpo: {} }));
+  await postino().giro();
+  [r] = await righe(app);
+  assert.equal(r?.tentativi, 2);
+  assert.ok(r && r.ritardo_s > 290 && r.ritardo_s <= 300, `ritardo ${r?.ritardo_s}`);
+
+  await pronto(app, 'confermata');
+  finto.rispondi(tuttoOk);
+  await postino().giro();
+  [r] = await righe(app);
+  assert.equal(r?.stato, 'inviata');
+});
+
+test('ricevute dopo 15 minuti: DeviceNotRegistered toglie il telefono, le altre si chiudono', async () => {
+  const c = await cliente(2);
+  await appuntamento(c.id);
+  await postino().giro();
+  const ticket = await q<{ ticket: string; token: string }>(
+    `select r.ticket, d.token from private.ricevute_push r join public.dispositivi_notifiche d on d.id = r.dispositivo_id order by d.token`,
+  );
+  assert.equal(ticket.length, 2);
+  // Appena spedite non si controllano.
+  assert.equal(await postino().controllaRicevute(), 0);
+
+  await q(`update private.ricevute_push set creata_il = now() - interval '16 minutes'`);
+  finto.rispondi(() => ({
+    stato: 200,
+    corpo: {
+      data: {
+        [ticket[0]!.ticket]: { status: 'ok' },
+        [ticket[1]!.ticket]: { status: 'error', details: { error: 'DeviceNotRegistered' } },
+      },
+    },
+  }));
+  assert.equal(await postino().controllaRicevute(), 2);
+  assert.deepEqual(await q('select * from private.ricevute_push'), []);
+  const rimasti = await q<{ token: string }>(
+    'select token from public.dispositivi_notifiche where utente_id = $1',
+    [c.id],
+  );
+  assert.deepEqual(
+    rimasti.map((r) => r.token),
+    [ticket[0]!.token],
+  );
+});
+
+test('ricevute non ancora pronte restano da controllare', async () => {
+  const c = await cliente(1);
+  await appuntamento(c.id);
+  await postino().giro();
+  await q(`update private.ricevute_push set creata_il = now() - interval '16 minutes'`);
+  finto.rispondi(() => ({ stato: 200, corpo: { data: {} } }));
+  assert.equal(await postino().controllaRicevute(), 0);
+  const [{ n }] = (await q<{ n: number }>(
+    'select count(*)::int as n from private.ricevute_push',
+  )) as [{ n: number }];
+  assert.equal(n, 1);
+});
+
+test("appuntamento annullato tra la presa e l'invio: il promemoria non risulta inviato", async () => {
+  const c = await cliente(1);
+  const app = await appuntamento(c.id);
+  await postino().giro(); // la conferma
+  await pronto(app, 'promemoria_giorno_prima');
+  finto.rispondi(async (r) => {
+    // Il salone annulla mentre il postino sta spedendo.
+    await q(
+      `update public.appuntamenti set stato = 'annullato', motivo_annullamento = 'salone' where id = $1`,
+      [app],
+    );
+    return tuttoOk(r);
+  });
+  await postino().giro();
+  const stato = await righe(app);
+  const promemoria = stato.find((r) => r.tipo === 'promemoria_giorno_prima');
+  assert.equal(promemoria?.stato, 'annullata');
+  assert.equal(promemoria?.errore, 'appuntamento cambiato');
+  // L'avviso del salone è in coda e parte al giro dopo.
+  assert.equal(stato.find((r) => r.tipo === 'annullata_dal_salone')?.stato, 'in_attesa');
+  const [{ n }] = (await q<{ n: number }>(
+    `select count(*)::int as n from private.ricevute_push r join private.coda_notifiche c on c.id = r.notifica_id where c.tipo = 'promemoria_giorno_prima'`,
+  )) as [{ n: number }];
+  assert.equal(n, 0);
+  finto.rispondi(tuttoOk);
+  await postino().giro();
+  assert.equal(finto.messaggi().at(-1)?.title, "Il salone ha annullato l'appuntamento");
+});
+
+test('preferenza spenta dopo la creazione, o promemoria in ritardo: scartato senza spedire', async () => {
+  const c = await cliente(1);
+  const app = await appuntamento(c.id);
+  await postino().giro();
+  const prima = finto.messaggi().length;
+
+  await q('update public.profili set promemoria_ora_prima = false where id = $1', [c.id]);
+  await pronto(app, 'promemoria_ora_prima');
+  await q(
+    `update private.coda_notifiche set previsto_il = now() - interval '31 minutes'
+     where appuntamento_id = $1 and tipo = 'promemoria_giorno_prima'`,
+    [app],
+  );
+  await q(
+    `update private.coda_notifiche set invia_dopo = now() where appuntamento_id = $1 and tipo = 'promemoria_giorno_prima'`,
+    [app],
+  );
+  await postino().giro();
+  assert.equal(finto.messaggi().length, prima);
+  const stato = await righe(app);
+  assert.equal(stato.find((r) => r.tipo === 'promemoria_ora_prima')?.errore, 'promemoria spento');
+  assert.equal(
+    stato.find((r) => r.tipo === 'promemoria_giorno_prima')?.errore,
+    'promemoria in ritardo',
+  );
+});
+
+test('due postini insieme: ogni messaggio spedito una volta sola', async () => {
+  const appuntamenti: string[] = [];
+  for (let i = 0; i < 60; i += 1) appuntamenti.push(await appuntamento((await cliente(1)).id));
+  finto.rispondi(async (r) => {
+    await new Promise((ok) => setTimeout(ok, 5)); // un servizio push lento allarga la finestra
+    return tuttoOk(r);
+  });
+  const [a, b] = [postino(), postino()];
+  const presi = await Promise.all([a.giro(), b.giro(), a.giro(), b.giro()]);
+  assert.equal(
+    presi.reduce((s, n) => s + n, 0),
+    60,
+  );
+  const spediti = finto.messaggi().map((m) => m.data.appuntamento_id);
+  assert.equal(spediti.length, 60);
+  assert.deepEqual(new Set(spediti), new Set(appuntamenti));
+  const [{ n }] = (await q<{ n: number }>(
+    `select count(*)::int as n from private.coda_notifiche where tipo = 'confermata' and stato <> 'inviata'`,
+  )) as [{ n: number }];
+  assert.equal(n, 0);
+});

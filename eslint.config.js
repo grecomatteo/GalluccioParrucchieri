@@ -19,6 +19,6 @@ module.exports = defineConfig([
     languageOptions: { globals: globals.jest },
   },
   {
-    ignores: ['dist/*', '.expo/*', 'coverage/*', '.claude/skills/*', '.agents/*'],
+    ignores: ['dist/*', '.expo/*', 'coverage/*', '.claude/skills/*', '.agents/*', 'servizi/*'],
   },
 ]);
