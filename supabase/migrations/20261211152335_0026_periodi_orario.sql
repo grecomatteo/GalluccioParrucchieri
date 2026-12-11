@@ -487,9 +487,9 @@ comment on function public.orari_salone(date, integer) is
 
 -- Gli appuntamenti prenotati, da adesso a N giorni, che non stanno più dentro l'orario del loro
 -- barbiere (cambiato dopo la prenotazione, o inseriti dal salone fuori orario): li mostra il
--- gestionale, che decide se spostarli, annullarli o tenerli. dal_salone: senza cliente con account
--- (al banco, o dal server) o inserito da qualcun altro (revisione, B1) (scelta di Matteo, 11/12/2026). Le
--- chiusure hanno il loro flusso (F1-13) e qui non contano. Solo lo staff (F1-07).
+-- gestionale, che decide se spostarli, annullarli o tenerli (scelta di Matteo, 11/12/2026).
+-- dal_salone: senza cliente con account (al banco, o dal server) o inserito da qualcun altro
+-- (revisione, B1). Le chiusure hanno il loro flusso (F1-13) e qui non contano. Solo lo staff (F1-07).
 create function public.appuntamenti_fuori_orario(giorni integer default 60)
 returns table (appuntamento_id uuid, barbiere_id uuid, inizio timestamptz, fine timestamptz,
                dal_salone boolean)
