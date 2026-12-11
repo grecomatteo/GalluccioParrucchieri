@@ -380,7 +380,7 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** revisione critica di navigazione e accesso. La registrazione passa nome, cognome, data di nascita e consenso nei metadati dell'account; il trigger li copia nel profilo, ma la copia in `auth.users.raw_user_meta_data` resta per sempre. Se il cliente poi cambia o cancella la data di nascita, o toglie il consenso, la copia vecchia resta (GDPR art. 5: esattezza e minimizzazione) e viaggia anche dentro ogni token di accesso (`user_metadata`). Oggi esce già nello scarico dei dati (`dati_di_registrazione`).
 - **Opzioni:** svuotare i metadati della registrazione appena copiati nel profilo (migrazione, con prova su Auth vero che una nuova registrazione con la stessa email non confermata e la conferma non li riportino) · lasciarli e dirlo nell'informativa.
-- **Stato:** In corso. Proposta: la prima, nel thread del database con un numero di migrazione dal coordinatore e test pgTAP; da fare prima dell'uscita sugli store.
+- **Stato:** Deciso e fatto: la prima, con la PR 58 (migrazione 0024, test pgTAP 0015 e prova di carico `scripts/stress-registrazione.js`).
 
 ### T1-19 · Data di nascita e testo del consenso nella registrazione
 
