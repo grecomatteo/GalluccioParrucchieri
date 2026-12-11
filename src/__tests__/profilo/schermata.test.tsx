@@ -125,6 +125,8 @@ describe('profilo', () => {
     expect(screen.getByText('Cliente dal 2026')).toBeTruthy();
     expect(await screen.findByText('Via di Prova 1')).toBeTruthy();
     expect(screen.getByText('Orari non disponibili.')).toBeTruthy();
+    // Il numero si legge come nel piede della Home, con lo spazio dopo il prefisso.
+    expect(screen.getByText('+39 0000000000')).toBeTruthy();
   });
 
   it('con offerte e sorprese accese chiede la data di nascita se manca, e "Non ora" la nasconde', async () => {
