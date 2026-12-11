@@ -23,6 +23,7 @@ const { scaricoDeiDati } = require('./stress-scarico');
 const { contattiConcorrenti, fotoInParallelo } = require('./stress-salone');
 const { eliminazioniInParallelo } = require('./stress-eliminati');
 const { equivalenza, orariSottoCarico, prestazioniOrari } = require('./stress-prenotazione');
+const { copioneTempi, tempiDa, mediana, soglia } = require('./stress-tempi');
 const { spostamentiInParallelo } = require('./stress-spostamento');
 const { dispositiviInParallelo } = require('./stress-dispositivi');
 const { codaInParallelo } = require('./stress-notifiche');
@@ -496,12 +497,7 @@ select (array[${dati.clienti.slice(0, 40).map(q).join(',')}]::uuid[])[1 + (i % 4
 from (select i, date_trunc('day', now()) - interval '700 days' + (i / 32) * interval '1 day'
              + interval '9 hours' + ((i % 32) / 4) * interval '30 minutes' as t
       from generate_series(0, 19999) i) x;`);
-  const misura = (utente, sql, volte = 20) => {
-    const righe = query(
-      `${come(utente, `select clock_timestamp() as t0 \\gset\n${Array.from({ length: volte }, () => `${sql} \\g /dev/null`).join('\n')}\nselect round(extract(epoch from (clock_timestamp() - :'t0'::timestamptz)) * 1000 / ${volte}, 2);`)}`,
-    );
-    return Number(righe.at(-1));
-  };
+  const misura = (utente, sql) => mediana(tempiDa(query(come(utente, copioneTempi(sql)))));
   const cliente = dati.clienti[1];
   const ms1 = misura(
     cliente,
@@ -517,8 +513,9 @@ from (select i, date_trunc('day', now()) - interval '700 days' + (i / 32) * inte
     `     appuntamenti del cliente: ${ms1} ms; agenda di una settimana (proprietario): ${ms2} ms; elenco profili: ${ms3} ms`,
   );
   verifica(
-    ms1 < 100 && ms2 < 100 && ms3 < 100,
+    Math.max(ms1, ms2, ms3) < soglia(100),
     'query frequenti sotto i 100 ms con 20.000 appuntamenti di storico',
+    `soglia ${soglia(100)} ms`,
   );
 }
 
