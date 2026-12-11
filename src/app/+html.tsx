@@ -43,6 +43,10 @@ export default function Html({ children }: PropsWithChildren) {
         <meta name="theme-color" content={colori.sfondo} />
         <ScrollViewStyleReset />
         <style dangerouslySetInnerHTML={{ __html: stileDiBase }} />
+        {/* Senza JavaScript l'apertura non partirebbe mai: si toglie, e resta la pagina. */}
+        <noscript>
+          <style>{'[data-testid="apertura"] { display: none !important; }'}</style>
+        </noscript>
         {headNodes}
       </head>
       <body {...bodyAttributes}>

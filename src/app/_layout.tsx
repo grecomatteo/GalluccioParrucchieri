@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 
+import { Apertura } from '@/components/apertura';
 import { ErroreApp } from '@/components/errore-app';
 import { TitoloDelSito } from '@/components/titolo-pagina';
 import { DatiProvider } from '@/lib/dati';
@@ -13,8 +14,8 @@ import { tema } from '@/theme';
 import { useFontPronti } from '@/theme/caricamento-font';
 import { temaNavigazione } from '@/theme/navigazione';
 
-// La schermata di avvio di sistema resta finché i font non sono pronti (sul sito si scaricano;
-// su iPhone e Android sono già dentro l'app). L'apertura animata (tappa 1, PR 15) prenderà il suo posto.
+// La schermata di avvio di sistema resta finché l'apertura animata non ha disegnato il suo primo
+// fotogramma: lo stesso fondo `sfondo-profondo`, senza lampi (src/components/apertura/).
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 // Intestazione delle pagine fuori dal menu (informativa, termini) nei colori del tema.
@@ -25,8 +26,12 @@ const intestazioneScura = {
   contentStyle: { backgroundColor: tema.colori.sfondo },
 } as const;
 
-// Se una schermata si rompe, al posto della pagina vuota una schermata con "Riprova".
+// Se una schermata si rompe, al posto della pagina vuota una schermata con "Riprova". Prende il
+// posto anche dell'apertura: la schermata di sistema si toglie qui, o resterebbe per sempre.
 export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+  useEffect(() => {
+    void SplashScreen.hideAsync().catch(() => undefined);
+  }, []);
   return <ErroreApp retry={retry} />;
 }
 
@@ -38,12 +43,6 @@ export default function RootLayout() {
     svuotaScarichi();
   }, []);
 
-  useEffect(() => {
-    if (fontPronti) void SplashScreen.hideAsync().catch(() => undefined);
-  }, [fontPronti]);
-
-  if (!fontPronti) return null;
-
   // Gesti (pannello dal basso) e tastiera (moduli) chiedono un fornitore unico alla radice.
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
@@ -54,18 +53,27 @@ export default function RootLayout() {
             <ThemeProvider value={temaNavigazione}>
               {/* Titolo della scheda del browser per le pagine che non dichiarano il loro. */}
               <TitoloDelSito />
-              <Stack>
-                <Stack.Screen name="(cliente)" options={{ headerShown: false }} />
-                <Stack.Screen
-                  name="informativa"
-                  options={{ ...intestazioneScura, title: 'Informativa privacy', headerTitle: '' }}
-                />
-                <Stack.Screen
-                  name="termini"
-                  options={{ ...intestazioneScura, title: 'Termini', headerTitle: '' }}
-                />
-                <Stack.Screen name="(sviluppo)" options={{ headerShown: false }} />
-              </Stack>
+              {/* Sul sito i font si scaricano: finché mancano c'è solo l'apertura, che non ha testi. */}
+              {fontPronti ? (
+                <Stack>
+                  <Stack.Screen name="(cliente)" options={{ headerShown: false }} />
+                  <Stack.Screen
+                    name="informativa"
+                    options={{
+                      ...intestazioneScura,
+                      title: 'Informativa privacy',
+                      headerTitle: '',
+                    }}
+                  />
+                  <Stack.Screen
+                    name="termini"
+                    options={{ ...intestazioneScura, title: 'Termini', headerTitle: '' }}
+                  />
+                  <Stack.Screen name="(sviluppo)" options={{ headerShown: false }} />
+                </Stack>
+              ) : null}
+              {/* Sopra tutto, finché non si posa sul logo della Home (o svanisce). */}
+              <Apertura />
             </ThemeProvider>
           </DatiProvider>
         </SessioneProvider>

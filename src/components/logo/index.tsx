@@ -1,9 +1,11 @@
 // Logo di Galluccio Parrucchieri, vettoriale e senza fondo: nessun riquadro attorno.
 // I tracciati arrivano da logo-dati.ts, generato da design/logo/ con `npm run logo`.
 // Sempre il logo completo, mai ritagliato (DESIGN.md); le misure sono quelle dei token.
+import { useEffect, useRef, type ComponentRef } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { G, Path } from 'react-native-svg';
 
+import { registraArrivo, useAperturaInCorso } from '@/lib/avvio/arrivo';
 import { tema, type NomeColore } from '@/theme';
 
 import { datiLogo } from './logo-dati';
@@ -60,15 +62,49 @@ type PropsLogo = {
   decorativo?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
+  /**
+   * È il logo su cui si posa l'apertura (intestazione della Home, barra in alto): resta nascosto
+   * mentre l'apertura copre la schermata, e le dice dove si trova (src/lib/avvio/arrivo.ts).
+   */
+  arrivoApertura?: boolean;
 };
 
-export function Logo({ posto, variante = 'oro', decorativo = false, style, testID }: PropsLogo) {
+export function Logo({
+  posto,
+  variante = 'oro',
+  decorativo = false,
+  style,
+  testID,
+  arrivoApertura = false,
+}: PropsLogo) {
   const { larghezza, altezza } = misuraLogo(posto);
+  const vista = useRef<ComponentRef<typeof View>>(null);
+  const aperturaInCorso = useAperturaInCorso();
+
+  useEffect(() => {
+    if (!arrivoApertura) return;
+    return registraArrivo(
+      () =>
+        new Promise((risolvi) => {
+          const corrente = vista.current;
+          if (!corrente) return risolvi(null);
+          corrente.measureInWindow((x, y, l, a) =>
+            risolvi(l > 0 ? { x, y, larghezza: l, altezza: a } : null),
+          );
+        }),
+    );
+  }, [arrivoApertura]);
+
   // L'accessibilità sta sul contenitore: sul sito React Native SVG passerebbe le props al DOM così come sono.
   return (
     <View
+      ref={vista}
       testID={testID}
-      style={[{ width: larghezza, height: altezza }, style]}
+      style={[
+        { width: larghezza, height: altezza },
+        style,
+        arrivoApertura && aperturaInCorso ? { opacity: 0 } : null,
+      ]}
       accessible={!decorativo}
       accessibilityRole={decorativo ? undefined : 'image'}
       accessibilityLabel={decorativo ? undefined : 'Galluccio Parrucchieri'}

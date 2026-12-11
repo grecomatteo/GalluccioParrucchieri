@@ -5,7 +5,9 @@ data: 2026-12-10
 
 # Apertura animata con React Native SVG e Reanimated, misurata prima di costruirla
 
-Il logo animato all'apertura (regia in `DESIGN.md`, sezione "Movimento", decisioni F1-17 e T1-03) si costruisce con il **logo vettoriale di `react-native-svg` animato da Reanimated 4**, su iPhone, Android e sito, con un solo orologio sul thread dell'interfaccia da cui ogni parte del logo calcola il suo stato. Il riflesso è una sfumatura nel riempimento del logo (`gradientTransform` animato), quindi non può uscire dalle forme. I perni delle rotazioni li calcola `scripts/logo-svg.js` dai riquadri dei tracciati, perché React Native SVG non ha `transform-box`.
+Il logo animato all'apertura (regia in `DESIGN.md`, sezione "Movimento", decisioni F1-17 e T1-03) si costruisce con **React Native SVG e Reanimated 4, a strati**, su iPhone, Android e sito: ogni pezzo del logo è un disegno SVG fermo dentro una `Animated.View`, e a ogni fotogramma cambiano solo trasformazione e opacità delle View, mai i tracciati. Un solo orologio sul thread dell'interfaccia, da cui ogni pezzo calcola il suo stato. Il riflesso sono tre bande inclinate che ritagliano una copia chiara del logo, ferma rispetto al logo: il chiaro compare solo dentro le sue forme. I perni delle rotazioni vengono dai riquadri dei tracciati, calcolati da `scripts/logo-svg.js`. Come funziona nel codice: [guida, apertura](../guida/apertura.md).
+
+**Aggiornamento dell'11/12/2026.** La prima versione animava i tracciati SVG (matrice di trasformazione per tracciato e riflesso come `gradientTransform` della sfumatura). Sull'emulatore Android con GPU andava a metà dei fotogrammi della misura di base: React Native SVG ridisegna tutto il disegno a ogni cambio di un tracciato. La versione a strati va al doppio, vicina alla base (sezione "Emulatore con GPU" sotto), e sul sito resta a 60 fotogrammi al secondo.
 
 Prima di costruire l'apertura, una prova di fluidità su un branch che non si unisce (`chore/prova-fluidita-apertura`) ha montato la versione minima con le parti più pesanti: forbici con il loro perno, 21 lettere una per una, riflesso nel riempimento, caricamento con le forbici che tagliano il tratteggio, uscita verso l'intestazione. Soglia: almeno 55 fotogrammi al secondo di media e nessuno oltre 32 ms, in build di rilascio.
 
@@ -38,6 +40,19 @@ Sull'emulatore (due avvii della serie, build di rilascio `prova-fluidita-5`):
 
 Anche un quadrato da solo va a 9–10 fotogrammi al secondo: il limite è l'emulatore senza GPU, non il logo, e l'apertura costa quanto la base. La misura che conta resta quella su un telefono vero.
 
+## Emulatore con GPU (11/12/2026)
+
+Emulatore ufficiale di Android Studio (Android 14, Pixel 6) sul PC di Matteo (Ryzen 9 4900HS, RTX 2060, GPU dell'host), build di rilascio con le due costruzioni a confronto (`prova-fluidita-6`). Secondo avvio della serie, app già aperta una volta:
+
+| Misura                                   | Fotogrammi al secondo | Peggiore | Oltre 32 ms |
+| ---------------------------------------- | --------------------- | -------- | ----------- |
+| Quadrato che si muove (base)             | 55,7                  | 67 ms    | 10          |
+| Apertura completa, tracciati SVG animati | 23,5                  | 117 ms   | 67          |
+| Apertura completa, a strati              | 47,8 – 57,1           | 50–67 ms | 9–33        |
+| Apertura breve, a strati                 | 59,1 – 60,0           | 17–33 ms | 0–1         |
+
+Al primo avvio, appena installata, tutto va più piano (base 56,5, strati 41,7 – 49,9). Anche la base sta sotto i 60: l'emulatore stesso perde fotogrammi, quindi conta il rapporto con la base. La costruzione a strati è quella dell'app; con l'apertura vera (Home che si carica sotto) il sito resta a 60 fotogrammi al secondo, nessuno oltre 32 ms, anche con il processore rallentato 4 volte.
+
 ## Opzioni considerate
 
 - **Skia (`@shopify/react-native-skia`)**: disegna su una tela, quindi non dipende dal numero di elementi animati. Scartato come scelta di partenza: sul sito pesa alcuni MB (CanvasKit) e porterebbe due implementazioni; resta il **ripiego sui telefoni** se la misura su un telefono vero scende sotto la soglia.
@@ -47,6 +62,6 @@ Anche un quadrato da solo va a 9–10 fotogrammi al secondo: il limite è l'emul
 ## Conseguenze
 
 - Il logo nell'app è un componente generato dal file SVG (`src/components/logo/`, `npm run logo`): un test fallisce se il file SVG cambia senza rigenerare.
-- Su Android React Native SVG vuole la trasformazione come `matrix` di sei numeri, sul sito come `transform`: l'apertura passa la stessa matrice nei due modi, scelti per piattaforma.
-- La conferma su un telefono Android vero è aperta finché qualcuno non apre l'APK di prova e manda lo screenshot dei numeri. Se esce sotto la soglia, la PR dell'apertura passa a Skia sui telefoni e questo ADR si aggiorna.
+- Si animano solo trasformazioni e opacità di View: è la regola per ogni animazione futura con un disegno SVG (carta fedeltà compresa). Animare tracciati o sfumature SVG costa un ridisegno intero a ogni fotogramma.
+- La conferma su un telefono Android vero, anche economico, resta aperta: se esce sotto la soglia, l'apertura passa a Skia sui telefoni e questo ADR si aggiorna.
 - La build Android di prova si costruisce su GitHub Actions (workflow del branch di prova), senza account Expo: serve solo a misurare, non è firmata per gli store.

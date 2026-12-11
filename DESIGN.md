@@ -302,11 +302,12 @@ Copre il caricamento e finisce con il logo già al suo posto in Home. Fondo `sfo
 | 1720 – 2300  | Un riflesso chiaro scorre dentro l'oro del logo                                            |
 | 2360 – 2880  | Il logo sale e si rimpicciolisce fino alla misura dell'intestazione; sotto compare la Home |
 
-- **Riflesso.** È il colore del logo che si schiarisce lungo una fascia inclinata di 20° e larga circa un terzo del logo, da `oro` a `#FFF4CC` e ritorno. Non è un elemento chiaro messo sopra il logo e ritagliato: fuori dalle forme del logo non deve poter comparire nulla.
+- **Riflesso.** È il colore del logo che si schiarisce lungo una fascia inclinata di 20° e larga circa un terzo del logo, da `oro` a `#FFF4CC` e ritorno. Fuori dalle forme del logo non deve poter comparire nulla: nel codice la fascia ritaglia una copia chiara del logo stesso, mai un elemento chiaro qualsiasi.
 - **Caricamento.** A circa 52 pt sotto il logo, una linea tratteggiata larga 140 e alta 2 (grigio `#4A4A4A`, tratti da 6 con 5 di vuoto). L'icona delle forbici (Phosphor `scissors`, 22 pt, `oro`) la percorre da sinistra a destra oscillando di pochi gradi, e dietro di lei il tratteggio diventa una linea piena `oro`. Nell'app segue l'avanzamento vero dell'avvio (font, sessione, primi dati); se non è misurabile, le forbici ripartono da capo. Non compare nella versione breve.
 - Versione completa (circa 3 secondi) alla prima apertura dopo l'installazione o un aggiornamento. Versione breve (dissolvenza, riflesso, salita: poco più di 1 secondo) nelle aperture successive.
 - Se i dati non sono pronti quando l'animazione finisce, sotto il logo si vedono gli skeleton della Home, non una seconda attesa sul logo.
 - Con "riduci movimento": logo fermo e dissolvenza verso la Home.
+- **Come è costruita.** Ogni pezzo del logo è un disegno fermo; si muovono solo i contenitori (spostamento, rotazione, scala, opacità), mai i tracciati: è ciò che la rende fluida anche sui telefoni economici ([ADR 0004](docs/adr/0004-animazioni-dell-apertura.md), [guida](docs/guida/apertura.md)). Se l'app si apre su una pagina diversa dalla Home, il logo sale un poco e svanisce.
 
 ### Carta fedeltà
 
