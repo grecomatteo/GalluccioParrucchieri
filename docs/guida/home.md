@@ -46,7 +46,7 @@ Il codice sta in `src/lib/salone/` (dati del salone) e `src/lib/profilo/` (il pr
 | Dato                  | Da dove                                                    | Chiave della cache                       | Chi lo legge                   |
 | --------------------- | ---------------------------------------------------------- | ---------------------------------------- | ------------------------------ |
 | Contatti e fuso       | `impostazioni_salone` (una riga sola)                      | `['salone', 'impostazioni']`             | tutti, anche i visitatori      |
-| Orario del salone     | `orari_settimanali` con `barbiere_id` vuoto                | stessa voce dei contatti                 | tutti                          |
+| Orario del salone     | `orari_salone()`: i prossimi 7 giorni, periodi compresi    | stessa voce dei contatti                 | tutti                          |
 | Barbieri              | `barbieri` attivi, per `ordine` e poi per nome             | `['salone', 'barbieri']`                 | tutti                          |
 | Prossimo appuntamento | `appuntamenti` del cliente, `prenotato`, non ancora finito | `['appuntamenti', 'prossimo', idUtente]` | solo l'account collegato (RLS) |
 | Nome per il saluto    | `profili.nome` dell'account                                | `['profilo', idUtente]`                  | solo l'account collegato (RLS) |
@@ -83,7 +83,7 @@ Funzioni (`src/lib/salone/index.ts`): `useSalone()`, `useBarbieri()`, `useProssi
 
 - Test della schermata: `src/__tests__/home/` (visitatore, cliente con e senza appuntamento, senza nome, contatti parziali, senza orari e senza barbieri, rete assente con "Riprova", skeleton, schermo largo, metadati, dati strutturati).
 - Test: `src/__tests__/salone/` (fuso con ora legale, mezzanotte e altri fusi; orari; contatti parziali e non validi; foto; periodo; letture con il client finto di `src/aiuti-test/`, compresi rete assente e righe illeggibili; rilettura alla fine dell'appuntamento, e nessuna rilettura immediata per un appuntamento oltre i 24,8 giorni; "oggi" alla mezzanotte del salone nei giorni del cambio d'ora).
-- A mano, con il backend locale (`npm run db:reset` carica i dati di prova): cambiando in `impostazioni_salone` un contatto, o in `orari_settimanali` un orario senza barbiere, la Home lo mostra alla nuova apertura, al ritorno in primo piano dopo 5 minuti o trascinando in giù.
+- A mano, con il backend locale (`npm run db:reset` carica i dati di prova): cambiando in `impostazioni_salone` un contatto, o in `orari_settimanali` un orario senza barbiere (o aggiungendo un periodo di orario del salone in `periodi_orario`), la Home lo mostra alla nuova apertura, al ritorno in primo piano dopo 5 minuti o trascinando in giù.
 
 ## Limiti noti
 

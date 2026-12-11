@@ -98,7 +98,7 @@ function risposte(sovrascrivi: Record<string, Risposta> = {}) {
       },
       error: null,
     },
-    orari_settimanali: { data: [], error: null },
+    'rpc:orari_salone': { data: [], error: null },
     ...sovrascrivi,
   };
 }

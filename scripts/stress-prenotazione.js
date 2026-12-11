@@ -1,7 +1,7 @@
 // Prova di robustezza degli orari liberi (migrazione 0020), lanciata da scripts/stress-db.js.
 //
-// - Equivalenza: con impostazioni, fasce, chiusure e appuntamenti casuali (fusi diversi, passi
-//   strani, giorni del cambio dell'ora, fasce fino a mezzanotte), ogni orario che orari_liberi
+// - Equivalenza: con impostazioni, fasce, periodi di orario sovrapposti, chiusure e appuntamenti
+//   casuali (fusi diversi, passi strani, giorni del cambio dell'ora, fasce fino a mezzanotte), ogni orario che orari_liberi
 //   mostra si prenota e ogni orario che non mostra è rifiutato. Ogni caso gira in una transazione
 //   annullata, con un tentativo di prenotazione ogni 5 minuti per ogni barbiere.
 // - Sotto carico: 30 clienti leggono gli orari e prenotano lo stesso giorno insieme; chi perde
@@ -11,6 +11,8 @@
 //   20.000 appuntamenti. Mediane con riscaldamento; in CI soglie doppie (scripts/stress-tempi.js).
 // Opzioni: STRESS_EQUIVALENZE (casi casuali, default 30).
 'use strict';
+
+const { randomUUID } = require('node:crypto');
 
 const { copioneTempi, tempiDa, mediana, soglia } = require('./stress-tempi');
 
@@ -135,6 +137,7 @@ ${FUNZIONE_EQUIVALENZA}
 update public.impostazioni_salone set fuso_orario = ${q(fuso)}, passo_minuti = ${passo},
   minuti_preavviso = ${preavviso}, giorni_prenotabili = ${sceltaCambio ? 365 : giorniPrenotabili};
 delete from public.orari_settimanali where barbiere_id in (${tutti.map(q).join(',')});
+delete from public.periodi_orario where barbiere_id in (${tutti.map(q).join(',')});
 delete from public.chiusure where barbiere_id in (${tutti.map(q).join(',')}) or barbiere_id is null;
 -- Il cliente non ha appuntamenti futuri per questo servizio (gia_prenotato è una regola sul
 -- cliente, R-02, provata a parte); può averne per altri servizi.
@@ -145,6 +148,23 @@ delete from public.appuntamenti where cliente_id = ${q(cliente)} and servizio_id
         const notte = sceltaCambio && g === isodow && Math.random() < 0.7;
         for (const [da, a] of fasceCasuali(notte)) {
           sql += `insert into public.orari_settimanali (barbiere_id, giorno_settimana, inizio, fine) values (${q(barbiere)}, ${g}, ${q(hhmm(da))}, ${q(hhmm(a))});\n`;
+        }
+      }
+    }
+    // Periodi di orario casuali (0026): da 0 a 4, di barbieri a caso, lunghi da 1 giorno a un
+    // anno, quasi sempre sopra il giorno provato, a volte annidati, a volte della stessa
+    // lunghezza (vince il più recente: creato_il diversi o uguali), con una settimana tipo casuale
+    // in cui i giorni senza fasce sono di riposo.
+    for (let p = 0; p < caso([0, 1, 1, 2, 3, 4]); p += 1) {
+      const lunghezza = caso([1, 1, 2, 7, 14, 31, 90, 366]);
+      const inizio = Math.random() < 0.85 ? -intero(0, lunghezza - 1) : caso([1, -lunghezza]);
+      const id = randomUUID();
+      sql += `insert into public.periodi_orario (id, barbiere_id, validita, creato_il) values (${q(id)}, ${q(caso(tutti))}, daterange(${q(giorno)}::date + ${inizio}, ${q(giorno)}::date + ${inizio + lunghezza}), now() - interval '${caso([0, 0, 1, 2])} minutes');\n`;
+      for (let g = 1; g <= 7; g += 1) {
+        if (Math.random() < 0.2) continue;
+        const notte = sceltaCambio && g === isodow && Math.random() < 0.5;
+        for (const [da, a] of fasceCasuali(notte)) {
+          sql += `insert into public.orari_settimanali (barbiere_id, periodo_id, giorno_settimana, inizio, fine) select barbiere_id, id, ${g}, ${q(hhmm(da))}, ${q(hhmm(a))} from public.periodi_orario where id = ${q(id)};\n`;
         }
       }
     }

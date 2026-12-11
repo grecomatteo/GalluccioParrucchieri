@@ -462,6 +462,28 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 - **Opzioni:** storico del cliente con account finché l'account esiste, nome e telefono di chi non ha l'app tolti 24 mesi dopo il suo ultimo appuntamento, appuntamenti anonimi tenuti per le statistiche del salone · come la prima, ma tutto lo storico cancellato dopo 24 mesi anche per chi ha l'account (la carta fedeltà e "Riprenota" perdono i tagli vecchi) · nessun limite (da motivare nell'informativa: difficile da sostenere per nome e telefono di chi non ha l'app).
 - **Stato:** Deciso da Matteo (11/12/2026): la prima. Lo storico del cliente con account resta finché esiste l'account (dopo l'eliminazione resta solo anonimo); per chi prenota dal salone senza app, nome e telefono si cancellano 24 mesi dopo il suo ultimo appuntamento; gli appuntamenti anonimi restano per le statistiche del salone. **Per l'informativa (ST-09):** "lo storico degli appuntamenti si conserva finché hai l'account; se prenoti dal salone senza app, nome e telefono si cancellano 24 mesi dopo l'ultimo appuntamento". Da fare nella tappa 3, con il gestionale (dove nascono nome e telefono scritti dal salone): funzione di pulizia nel database chiamata dalla pulizia notturna, con test sui confini dei 24 mesi.
 
+## Orari per periodo (11/12/2026)
+
+Richiesta di Matteo: orari e pause modulabili durante l'anno, anche per un solo barbiere e per un periodo ("Luigi a dicembre senza pausa"). Thread "Personalizzare orari e pause per periodo", migrazione 0026, [ADR 0006](adr/0006-periodi-di-orario.md).
+
+### OR-01 · Come si scrivono gli orari che cambiano durante l'anno
+
+- **Origine:** con la 0025 c'era solo una settimana tipo per barbiere, sempre valida; le chiusure toglievano ore ma non ne aggiungevano.
+- **Opzioni:** periodi di orario con date di inizio e fine, per barbiere o per il salone, vince il più corto · eccezioni giorno per giorno · priorità scelta a mano · aperture straordinarie sopra l'orario base.
+- **Stato:** Deciso (11/12/2026), scelta tecnica netta: la prima (motivi nell'ADR 0006). Fatto nel database (migrazione 0026); le schermate arrivano con il gestionale della tappa 3. I periodi del salone cambiano solo l'orario mostrato in Home. Da proporre nel gestionale: "ripeti l'anno prossimo" per i periodi stagionali. **Compliance:** nessun dato personale nuovo; il nome del periodo lo legge solo lo staff (potrebbe dire il motivo di un'assenza), all'esterno escono solo date e ore. Niente da aggiungere all'informativa.
+
+### OR-02 · Appuntamenti già presi quando cambia l'orario
+
+- **Origine:** un periodo nuovo (o un orario base cambiato) può lasciare fuori appuntamenti già prenotati.
+- **Opzioni:** restano validi e il gestionale li elenca · il cambio si blocca finché non si spostano · si annullano da soli con l'avviso al cliente.
+- **Stato:** Deciso da Matteo (11/12/2026): la prima. Nel database `appuntamenti_fuori_orario` (solo staff) li elenca, con `dal_salone` per riconoscere quelli messi fuori orario di proposito. Nella tappa 3 il gestionale li mostra con sposta, annulla o tieni e avvisa prima di salvare un orario che ne lascia fuori.
+
+### OR-03 · Festività
+
+- **Origine:** Matteo: "tolte le festività". Oggi una festività è una chiusura del salone, da inserire ogni anno.
+- **Opzioni:** il gestionale propone ogni anno le festività nazionali (e il santo patrono) come chiusure già spuntate, il proprietario conferma o toglie quelle in cui lavora · chiusure automatiche nel database per ogni festività · solo a mano.
+- **Stato:** In corso. Proposta: la prima, nella tappa 3. Le date restano dati (chiusure modificabili), niente calendario cablato nelle regole: alcune festività (8 dicembre, 24 dicembre) possono essere giorni di lavoro.
+
 ## Sito web su schermo largo (10/12/2026)
 
 Domanda di Matteo: come si vede la piattaforma sul sito, su computer e tablet. Proposta in [`DESIGN.md`](../DESIGN.md#sito-web-e-schermi-larghi), riferimenti `design/riferimenti/sito-*.jpg` e pagina "Sito web" della tela del design.

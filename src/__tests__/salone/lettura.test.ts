@@ -15,11 +15,11 @@ const impostazioni = {
 };
 
 describe('lettura del salone', () => {
-  it("legge contatti, fuso e solo l'orario del salone", async () => {
+  it("legge contatti, fuso e l'orario del salone dei prossimi giorni", async () => {
     const { client, chiamate } = clientFinto({
       impostazioni_salone: { data: impostazioni, error: null },
-      orari_settimanali: {
-        data: [{ giorno_settimana: 2, inizio: '09:00:00', fine: '13:00:00' }],
+      'rpc:orari_salone': {
+        data: [{ giorno: '2026-12-15', giorno_settimana: 2, inizio: '09:00:00', fine: '13:00:00' }],
         error: null,
       },
     });
@@ -29,11 +29,11 @@ describe('lettura del salone', () => {
       indirizzo: 'Via di Prova 1',
       telefono: '+390000000000',
     });
-    expect(salone.orari).toHaveLength(1);
+    expect(salone.orari).toEqual([{ giorno_settimana: 2, inizio: '09:00:00', fine: '13:00:00' }]);
     expect(chiamate).toContainEqual({
-      tabella: 'orari_settimanali',
-      metodo: 'is',
-      argomenti: ['barbiere_id', null],
+      tabella: 'rpc:orari_salone',
+      metodo: 'rpc',
+      argomenti: [undefined],
     });
   });
 
@@ -41,7 +41,7 @@ describe('lettura del salone', () => {
     const rete = new TypeError('Network request failed');
     const { client } = clientFinto({
       impostazioni_salone: { data: null, error: rete },
-      orari_settimanali: { data: [], error: null },
+      'rpc:orari_salone': { data: [], error: null },
     });
     await expect(leggiSalone(client)).rejects.toBe(rete);
   });
@@ -49,7 +49,7 @@ describe('lettura del salone', () => {
   it('senza la riga delle impostazioni è un errore, non un salone vuoto', async () => {
     const { client } = clientFinto({
       impostazioni_salone: { data: null, error: null },
-      orari_settimanali: { data: [], error: null },
+      'rpc:orari_salone': { data: [], error: null },
     });
     await expect(leggiSalone(client)).rejects.toThrow('Impostazioni del salone mancanti');
   });

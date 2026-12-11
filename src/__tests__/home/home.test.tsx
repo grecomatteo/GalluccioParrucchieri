@@ -44,7 +44,7 @@ const impostazioni = {
 function risposte(sovrascrivi: Record<string, Esito> = {}): Record<string, Esito> {
   return {
     impostazioni_salone: { data: impostazioni, error: null },
-    orari_settimanali: {
+    'rpc:orari_salone': {
       data: [
         { giorno_settimana: 2, inizio: '09:00:00', fine: '13:00:00' },
         { giorno_settimana: 2, inizio: '15:00:00', fine: '19:00:00' },
@@ -209,7 +209,7 @@ describe('dati parziali e rete assente', () => {
     collegato(false);
     await mostraHome(
       risposte({
-        orari_settimanali: { data: [], error: null },
+        'rpc:orari_salone': { data: [], error: null },
         barbieri: { data: [], error: null },
       }),
     );
