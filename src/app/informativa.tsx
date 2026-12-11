@@ -21,9 +21,9 @@ export default function Informativa() {
       <SezioneLegale
         titolo="Quali dati"
         paragrafi={[
-          'Per il tuo account: nome, cognome, email e, se la indichi, la data di nascita, che non è obbligatoria. Se entri con Google o Apple, il nome e l’email che ci passano loro.',
+          'Per il tuo account: nome, cognome, email e, se li indichi, la data di nascita e il numero di telefono, che non sono obbligatori. Se entri con Google o Apple, il nome e l’email che ci passano loro.',
           'Per gli appuntamenti: servizio, barbiere, giorno, ora e stato.',
-          'Per la sicurezza: un registro degli accessi al tuo account, tenuto per 90 giorni.',
+          'Per la sicurezza: le sessioni aperte (dispositivo e indirizzo IP) e un registro degli accessi al tuo account, tenuto per 90 giorni.',
         ]}
       />
       <SezioneLegale
@@ -46,7 +46,7 @@ export default function Informativa() {
       <SezioneLegale
         titolo="I tuoi diritti"
         paragrafi={[
-          'Puoi cancellare l’account dal profilo. Dal profilo potrai anche vedere e correggere i tuoi dati e scaricarli in un file. Hai anche diritto di limitare il trattamento o di opporti, e di revocare il consenso a offerte e sorprese. Per ogni richiesta puoi scrivere al salone; puoi anche rivolgerti al Garante per la protezione dei dati personali.',
+          'Dal profilo puoi vedere e correggere i tuoi dati, scaricarli in un file e cancellare l’account. Hai anche diritto di limitare il trattamento o di opporti, e di revocare il consenso a offerte e sorprese. Per ogni richiesta puoi scrivere al salone; puoi anche rivolgerti al Garante per la protezione dei dati personali.',
         ]}
       />
     </PaginaLegale>

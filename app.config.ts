@@ -44,7 +44,8 @@ const config: ExpoConfig = {
     backgroundColor: sfondoProfondo,
   },
   plugins: [
-    'expo-router',
+    // Niente pagina /_sitemap con l'elenco di tutte le rotte nelle build e sul sito.
+    ['expo-router', { sitemap: false }],
     [
       'expo-splash-screen',
       {
