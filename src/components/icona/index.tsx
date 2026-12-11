@@ -17,6 +17,7 @@ import { FileTextIcon } from 'phosphor-react-native/src/icons/FileText';
 import { HouseIcon } from 'phosphor-react-native/src/icons/House';
 import { ImageIcon } from 'phosphor-react-native/src/icons/Image';
 import { InfoIcon } from 'phosphor-react-native/src/icons/Info';
+import { LightningIcon } from 'phosphor-react-native/src/icons/Lightning';
 import { LockSimpleIcon } from 'phosphor-react-native/src/icons/LockSimple';
 import { MapPinIcon } from 'phosphor-react-native/src/icons/MapPin';
 import { NavigationArrowIcon } from 'phosphor-react-native/src/icons/NavigationArrow';
@@ -25,6 +26,7 @@ import { ScissorsIcon } from 'phosphor-react-native/src/icons/Scissors';
 import { SignOutIcon } from 'phosphor-react-native/src/icons/SignOut';
 import { TrashIcon } from 'phosphor-react-native/src/icons/Trash';
 import { UserIcon } from 'phosphor-react-native/src/icons/User';
+import { UsersIcon } from 'phosphor-react-native/src/icons/Users';
 import { WarningCircleIcon } from 'phosphor-react-native/src/icons/WarningCircle';
 import { XIcon } from 'phosphor-react-native/src/icons/X';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
@@ -58,6 +60,8 @@ export const icone = {
   esci: SignOutIcon,
   elimina: TrashIcon,
   orario: ClockIcon,
+  primoPosto: LightningIcon,
+  chiunque: UsersIcon,
 } as const;
 
 export type NomeIcona = keyof typeof icone;

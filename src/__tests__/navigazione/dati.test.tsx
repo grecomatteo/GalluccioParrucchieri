@@ -16,6 +16,14 @@ function sessioneDi(id: string | null, caricamento = false) {
   });
 }
 
+// Nel preset di jest-expo AppState.addEventListener è già una funzione finta, condivisa da tutto
+// il file: jest.spyOn restituisce quella, con le chiamate e le risposte dei test precedenti, e
+// restoreAllMocks non la azzera. Si riparte da zero a ogni test, così l'ordine non conta.
+beforeEach(() => {
+  if (jest.isMockFunction(AppState.addEventListener))
+    jest.mocked(AppState.addEventListener).mockReset();
+});
+
 describe('client dei dati', () => {
   it('tiene i dati freschi per 5 minuti e riprova due volte', () => {
     const opzioni = creaClientDati().getDefaultOptions().queries;

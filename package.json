@@ -70,8 +70,8 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
     "test": "jest --ci",
-    "build": "expo export --platform all --output-dir dist",
-    "verify": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run build",
+    "build": "expo export --platform all --output-dir dist --clear",
+    "verify": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run build && node scripts/controllo-push.js segna",
     "db:avvia": "node scripts/supabase.js start",
     "db:ferma": "node scripts/supabase.js stop",
     "db:stato": "node scripts/supabase.js status",
@@ -93,6 +93,7 @@
   },
   "jest": {
     "preset": "jest-expo",
+    "restoreMocks": true,
     "testPathIgnorePatterns": [
       "/node_modules/",
       "/dist/",
@@ -110,10 +111,10 @@
     ]
   },
   "lint-staged": {
-    "*.{js,jsx,ts,tsx}": [
+    "*.{js,jsx,ts,tsx,cjs,mjs}": [
       "prettier --write",
       "eslint --max-warnings 0 --no-warn-ignored --fix"
     ],
-    "*.{json,md,yml,yaml,css}": "prettier --write"
+    "!(*.{js,jsx,ts,tsx,cjs,mjs})": "prettier --write --ignore-unknown"
   }
 }
