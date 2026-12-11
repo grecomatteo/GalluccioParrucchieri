@@ -201,9 +201,11 @@ jobs:
           cache: npm
       # Rilanciato solo per problemi di rete (scripts/riprova-infra.js), mai per altri errori.
       - run: node scripts/riprova-infra.js -- npm ci
-      # Il browser della stessa versione di Playwright bloccata in package.json.
+      # Il browser della stessa versione di Playwright bloccata in package.json, solo la versione
+      # senza finestra che usa lo script. Niente --with-deps: le librerie di sistema sono già nella
+      # macchina di GitHub (che ha Chrome installato) e l'apt-get costava più di 10 minuti.
       - name: Installa Chromium per Playwright
-        run: node scripts/riprova-infra.js -- npx playwright install --with-deps chromium
+        run: node scripts/riprova-infra.js -- npx playwright install --only-shell chromium
       # Sito esportato con un backend finto: niente database, niente segreti, nessuna rete esterna.
       - name: Fotografa ogni schermata a sei grandezze e controlla che nulla esca dallo schermo
         run: npm run schermate

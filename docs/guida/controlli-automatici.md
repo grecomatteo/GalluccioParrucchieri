@@ -55,6 +55,7 @@ Leggera solo se ogni file cambiato è: Markdown o immagine in `docs/`, documento
 - **Uscita**: `schermate/<grandezza>/<schermata>.png` e `schermate/rapporto.json`; con un errore il comando esce con 1.
 - **Opzioni**: `--solo telefono-piccolo,computer` per alcune grandezze, `--senza-export` per riusare l'export. L'export parte sempre senza la cache di Metro, che con più copie della repo sullo stesso computer può riportare le schermate di un'altra copia.
 - **Prova che funziona**: sul codice di `main` prima delle correzioni della revisione finale trova 9 errori a 320 px (titoli tagliati nella Home e nel benvenuto, "Controlla" e "password" spezzate); dopo, 0 su 138 schermate.
+- **In CI**: il job scarica solo il Chromium senza finestra della versione di Playwright bloccata (`npx playwright install --only-shell chromium`), senza `--with-deps`: le librerie di sistema ci sono già sulla macchina di GitHub, e installarle con apt prendeva più di 10 minuti. Il giro dura qualche minuto.
 - **Schermate nuove**: chi aggiunge una schermata o uno stato la aggiunge all'elenco nello script, con le risposte finte che le servono (una tabella non prevista risponde con un elenco vuoto).
 
 ## CI senza rossi falsi
