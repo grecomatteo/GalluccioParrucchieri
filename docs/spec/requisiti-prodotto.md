@@ -185,7 +185,7 @@ L'agenda si aggiorna da sola quando un cliente prenota o disdice.
 
 - **Servizi e prezzi:** nome, descrizione, durata, prezzo, chi lo fa, attivo o no. Un servizio spento sparisce dalla prenotazione ma resta nello storico.
 - **Barbieri:** nome, foto, ordine, attivo o no (niente specialità, decisione T1-20).
-- **Orari:** fasce per giorno, per il salone e per ogni barbiere; due fasce nello stesso giorno fanno la pausa.
+- **Orari:** fasce per giorno, per il salone e per ogni barbiere; due fasce nello stesso giorno fanno la pausa. Orari diversi per un periodo (Natale senza pausa, orario estivo, un giorno solo): un periodo con date di inizio e fine, per un barbiere o per il salone; vince il periodo più corto. Gli appuntamenti già presi restano quando l'orario cambia: il gestionale elenca quelli finiti fuori orario e il proprietario decide (ADR 0006).
 - **Calendari collegati:** ogni barbiere ottiene un indirizzo privato da aggiungere a Google Calendar, Calendario Apple o Outlook; gli appuntamenti compaiono lì in sola lettura e si aggiornano da soli. Si può nascondere il nome del cliente. L'indirizzo si può rigenerare, e quello vecchio smette di funzionare (F1-08).
 - **Carta fedeltà:** numero di timbri, premio, testo.
 - **Foto dei lavori:** si scatta o si sceglie dalla galleria, foto o video fino a 30 secondi; si indica chi l'ha fatto e che taglio è; si segna che il cliente è d'accordo a comparire, altrimenti non si pubblica (F1-15).
