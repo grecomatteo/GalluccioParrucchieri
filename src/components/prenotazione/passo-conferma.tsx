@@ -15,6 +15,7 @@ import { Icona } from '@/components/icona';
 import { Pulsante } from '@/components/pulsante';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Testo, Titolo } from '@/components/testo';
+import { useMargineInAlto } from '@/components/zona-sicura';
 import { useMieiAppuntamenti, useRileggiSeManca, type Appuntamento } from '@/lib/appuntamenti';
 import { useAggiungiAlCalendario } from '@/lib/calendario/usa';
 import { larghezzaColonna } from '@/lib/navigazione/colonna-cliente';
@@ -89,13 +90,18 @@ function FondoOro({
   spunta: boolean;
   children: ReactNode;
 }) {
-  const { top, bottom } = useSafeAreaInsets();
+  const { bottom } = useSafeAreaInsets();
   const inAlto = useMenuInAlto();
+  // La zona che scorre comincia sotto la barra di stato (src/components/zona-sicura).
+  const margineInAlto = useMargineInAlto();
   // Solo in vista: da 900 punti le schede restano montate e la barra tornerebbe scura altrove.
   const inVista = useIsFocused();
   const larghezza = larghezzaColonna(useLarghezza(), 'lettura');
   return (
-    <View testID="passo-conferma" style={{ flex: 1, backgroundColor: tema.colori.oro }}>
+    <View
+      testID="passo-conferma"
+      style={{ flex: 1, backgroundColor: tema.colori.oro, paddingTop: inAlto ? 0 : margineInAlto }}
+    >
       {/* Ora e batteria scure sul fondo oro; tornano chiare quando la schermata se ne va. */}
       {inVista ? <StatusBar style="dark" /> : null}
       <ScrollView
@@ -103,7 +109,7 @@ function FondoOro({
         contentContainerStyle={{
           flexGrow: 1,
           alignItems: 'center',
-          paddingTop: inAlto ? tema.spazio.xl : top + tema.spazio.s,
+          paddingTop: inAlto ? tema.spazio.xl : tema.spazio.s,
           paddingBottom: Math.max(bottom, tema.spazio.m) + tema.spazio.m,
           paddingHorizontal: tema.spazio.margineSchermata,
         }}

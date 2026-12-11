@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Testata } from '@/components/testata';
 import { Titolo } from '@/components/testo';
+import { useMargineInAlto } from '@/components/zona-sicura';
 import { larghezzaColonna } from '@/lib/navigazione/colonna-cliente';
 import { useMenuInAlto } from '@/lib/navigazione/menu-cliente';
 import { tema, useLarghezza } from '@/theme';
@@ -37,21 +38,31 @@ export function SchermataTestata({
   piede,
   testID,
 }: PropsSchermataTestata) {
-  const { top, bottom } = useSafeAreaInsets();
+  const { bottom } = useSafeAreaInsets();
   const inAlto = useMenuInAlto();
+  // La zona che scorre comincia sotto la barra di stato (src/components/zona-sicura); da 900 punti
+  // sopra c'è la barra in alto.
+  const margineInAlto = useMargineInAlto();
   const fascia = useLarghezza();
   const [altezzaPiede, setAltezzaPiede] = useState(0);
   const larghezza = larghezzaColonna(fascia, 'lettura');
   const margine = Math.max(bottom, tema.spazio.m);
 
   return (
-    <View testID={testID} style={{ flex: 1, backgroundColor: tema.colori.sfondo }}>
+    <View
+      testID={testID}
+      style={{
+        flex: 1,
+        backgroundColor: tema.colori.sfondo,
+        paddingTop: inAlto ? 0 : margineInAlto,
+      }}
+    >
       <ScrollView
         style={{ flex: 1 }}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           alignItems: 'center',
-          paddingTop: inAlto ? tema.spazio.xl : top + tema.spazio.xs,
+          paddingTop: inAlto ? tema.spazio.xl : tema.spazio.xs,
           paddingBottom: (piede ? altezzaPiede + tema.spazio.m : 0) + margine,
           paddingHorizontal: tema.spazio.margineSchermata,
         }}
