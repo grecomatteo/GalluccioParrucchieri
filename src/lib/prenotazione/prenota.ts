@@ -1,9 +1,10 @@
 // La prenotazione: un insert con barbiere, servizio e solo l'inizio. Fine, prezzo, stato e cliente
 // li scrive il trigger del database, che controlla anche tutte le regole (docs/guida/backend.md).
+import { leggiMieiAppuntamenti } from '@/lib/appuntamenti/lettura';
 import type { TablesInsert } from '@/lib/database.types';
 import type { ClientSupabase } from '@/lib/supabase';
 
-import { orarioPresoDaAltri } from './errori';
+import { erroreDiPrenotazione, orarioPresoDaAltri } from './errori';
 
 type Prenotazione = { servizio: string; barbiere: string; inizio: Date };
 
@@ -46,4 +47,35 @@ export async function prenotaConChiunque(
     }
   }
   throw ultimo;
+}
+
+/**
+ * Dopo un errore che può nascondere una prenotazione riuscita, si guarda se c'è già. Succede
+ * quando l'inserimento arriva al server ma la risposta si perde (rete che cade): l'app vede un
+ * errore e, al "Riprova", il server rifiuta con `gia_prenotato` o con la sovrapposizione del
+ * cliente. Se tra gli appuntamenti del cliente c'è uno prenotato con lo stesso servizio e lo
+ * stesso inizio, la prenotazione è riuscita. Se anche questa lettura fallisce, resta l'errore.
+ */
+export async function prenotazioneRegistrata(
+  client: ClientSupabase,
+  p: { servizio: string; inizio: Date },
+): Promise<{ id: string; barbiere: string } | null> {
+  try {
+    const miei = await leggiMieiAppuntamenti(client);
+    const trovato = miei.find(
+      (a) =>
+        a.stato === 'prenotato' &&
+        a.servizio.id === p.servizio &&
+        a.inizio.getTime() === p.inizio.getTime(),
+    );
+    return trovato ? { id: trovato.id, barbiere: trovato.barbiere.id } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Gli errori dopo cui la prenotazione potrebbe essere comunque riuscita. */
+export function erroreDaVerificare(errore: unknown): boolean {
+  const azione = erroreDiPrenotazione(errore).azione;
+  return azione === 'rete' || azione === 'generico' || azione === 'tuo_appuntamento';
 }

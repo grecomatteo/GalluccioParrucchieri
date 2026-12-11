@@ -92,7 +92,9 @@ export function Avatar({
             accessible={false}
           />
         ) : (
-          <Testo stile="titoloS" numberOfLines={1} adjustsFontSizeToFit>
+          // Le iniziali sono due ("Vincenzo V." e "Vincenzo I."): nel font dei titoli, stretto e
+          // alto, si toccavano. Nel testo delle righe restano leggibili e distinte, come nel mock.
+          <Testo stile="riga" numberOfLines={1} adjustsFontSizeToFit>
             {iniziali(nome)}
           </Testo>
         )}

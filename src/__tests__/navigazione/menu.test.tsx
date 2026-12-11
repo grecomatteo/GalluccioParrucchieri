@@ -85,11 +85,17 @@ describe('menu del cliente', () => {
 
   it('non fa nulla toccando la scheda già attiva', async () => {
     collegato(true);
-    const navigateToTab = await mostraMenu('prenota');
+    const navigateToTab = await mostraMenu('carta');
 
-    await fireEvent.press(screen.getByRole('tab', { name: 'Prenota' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Carta' }));
 
     expect(navigateToTab).not.toHaveBeenCalled();
+  });
+
+  it('durante i passi della prenotazione il menu in basso non c’è', async () => {
+    collegato(true);
+    await mostraMenu('prenota');
+    expect(screen.queryByTestId('barra-menu')).toBeNull();
   });
 
   it.each([

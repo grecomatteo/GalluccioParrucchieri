@@ -28,11 +28,12 @@ export function invalidaDopoModifica(client: QueryClient): Promise<void> {
 
 /**
  * Nuovi tentativi solo quando possono servire (rete, server occupato). Un rifiuto del database
- * (`P0001` con un codice, `42501` senza accesso) darebbe lo stesso esito: si mostra subito.
+ * (`P0001` con un codice, `42501` senza accesso, `PGRST301`/`PGRST303` token scaduto) darebbe lo
+ * stesso esito: si mostra subito.
  */
 export function riprovaSeServe(tentativi: number, errore: unknown): boolean {
   const codice = (errore as { code?: unknown } | null)?.code;
-  if (codice === 'P0001' || codice === '42501' || codice === '23P01') return false;
+  if (['P0001', '42501', '23P01', 'PGRST301', 'PGRST303'].includes(codice as string)) return false;
   return tentativi < 2;
 }
 

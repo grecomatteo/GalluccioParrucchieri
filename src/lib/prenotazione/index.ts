@@ -23,7 +23,7 @@ import {
   leggiPrimiPostiLiberi,
   type OrarioLibero,
 } from './orari';
-import { prenota, prenotaConChiunque } from './prenota';
+import { erroreDaVerificare, prenota, prenotaConChiunque, prenotazioneRegistrata } from './prenota';
 
 /** Oltre queste pagine lette, l'aggiornamento ogni minuto si ferma (restano primo piano e cambi). */
 const pagineAggiornateOgniMinuto = 3;
@@ -32,6 +32,7 @@ export * from './catalogo';
 export * from './errori';
 export * from './orari';
 export * from './prenota';
+export * from './testi';
 
 /** Gli orari si rileggono ogni minuto finché il passo 2 è aperto (specifica, "Prenotare"). */
 export const intervalloOrari = 60 * 1000;
@@ -197,12 +198,25 @@ export function usePrenota() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: async (r: RichiestaPrenotazione) => {
-      if (r.barbieri.length === 1) {
-        const barbiere = r.barbieri[0] as string;
-        const id = await prenota(supabase(), { servizio: r.servizio, barbiere, inizio: r.inizio });
-        return { id, barbiere };
+      try {
+        if (r.barbieri.length === 1) {
+          const barbiere = r.barbieri[0] as string;
+          const id = await prenota(supabase(), {
+            servizio: r.servizio,
+            barbiere,
+            inizio: r.inizio,
+          });
+          return { id, barbiere };
+        }
+        return await prenotaConChiunque(supabase(), r);
+      } catch (errore) {
+        // Risposta persa dopo un inserimento riuscito: il cliente deve vedere il successo.
+        if (erroreDaVerificare(errore)) {
+          const registrata = await prenotazioneRegistrata(supabase(), r);
+          if (registrata) return registrata;
+        }
+        throw errore;
       }
-      return prenotaConChiunque(supabase(), r);
     },
     // Senza aspettare le riletture: la conferma non dipende da letture che non le servono.
     onSettled: () => {

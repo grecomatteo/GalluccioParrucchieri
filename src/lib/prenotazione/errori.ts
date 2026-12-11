@@ -140,12 +140,13 @@ export function erroreDiPrenotazione(errore: unknown): ErrorePrenotazione {
       return { ...ORARIO_PRESO, codice: 'niente_sovrapposizioni' };
     }
   }
-  if (e.code === '42501') {
+  // 42501: permesso negato dalla RLS; PGRST301/PGRST303: token non valido o scaduto (PostgREST).
+  if (e.code === '42501' || e.code === 'PGRST301' || e.code === 'PGRST303') {
     return {
       azione: 'accesso',
       titolo: 'Devi accedere di nuovo',
       testo: 'La sessione è scaduta. Accedi e riprova.',
-      codice: '42501',
+      codice: String(e.code),
     };
   }
   if (e.code === 'P0001' && typeof e.hint === 'string') {

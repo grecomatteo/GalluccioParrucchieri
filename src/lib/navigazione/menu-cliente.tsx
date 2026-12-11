@@ -2,6 +2,7 @@
 // basso, larga al massimo `larghezza.menu-in-basso`; da 900 punti è la Barra in alto con il marchio
 // (decisione SW-01). Prenota, Carta e Profilo chiedono l'accesso: le voci restano visibili e, per
 // chi non è entrato, portano al benvenuto ricordando da dove si veniva (src/lib/ritorno.ts).
+// Sotto i 900 punti, nella scheda Prenota il menu in basso non si mostra (i passi hanno il loro piede).
 import { router } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { View } from 'react-native';
@@ -85,6 +86,10 @@ export function MenuCliente({ state, navigateToTab, insets }: BottomTabBarProps)
       />
     );
   }
+
+  // Durante i passi della prenotazione il menu in basso lascia il posto al pulsante del passo
+  // (DESIGN.md, schermate 10 – 12): si esce con la freccia della testata.
+  if (attiva === 'prenota') return null;
 
   return (
     <View
