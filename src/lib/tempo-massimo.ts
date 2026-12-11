@@ -1,9 +1,12 @@
 // Tempo massimo per le richieste ad Auth e al database. fetch non ne ha uno: con un server che non
 // risponde (rete del telefono appesa, VPS ferma) un accesso resterebbe in caricamento per minuti.
 // Dopo il tempo massimo la richiesta si interrompe e il cliente legge "Connessione assente o lenta"
-// (src/lib/accesso/errori.ts). Gli invii di foto (Storage) e il tempo reale non hanno il limite:
+// (src/lib/accesso/errori.ts). Ogni risposta passa anche la sua intestazione `Date` all'orologio
+// (src/lib/orologio.ts), che conta i giorni del salone con l'ora del server. Gli invii di foto (Storage) e il tempo reale non hanno il limite:
 // un caricamento lento ma in corso non va interrotto. Il limite copre l'attesa della risposta (fino
 // alle intestazioni), non la lettura del corpo: le risposte di Auth e del database sono piccole.
+
+import { registraOraServer } from './orologio';
 
 /** Secondi oltre i quali una richiesta ad Auth o al database si abbandona. */
 export const secondiTempoMassimo = 20;
@@ -49,7 +52,9 @@ export function fetchConTempoMassimo(
       interruttore.abort();
     }, secondi * 1000);
     try {
-      return await richiesta(indirizzo, { ...opzioni, signal: interruttore.signal });
+      const risposta = await richiesta(indirizzo, { ...opzioni, signal: interruttore.signal });
+      registraOraServer(risposta.headers?.get?.('date') ?? null);
+      return risposta;
     } catch (errore) {
       throw scaduto ? new TempoScaduto() : errore;
     } finally {
