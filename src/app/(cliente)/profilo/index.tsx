@@ -177,6 +177,12 @@ function ContenutoProfilo() {
 
       <View>
         <RigaDiElenco
+          titolo="I tuoi appuntamenti"
+          sottotitolo="Prossimi e passati"
+          icona="data"
+          onPress={() => router.push('/appuntamenti')}
+        />
+        <RigaDiElenco
           titolo="I tuoi dati"
           sottotitolo="Nome, telefono, data di nascita"
           icona="profilo"

@@ -1,0 +1,476 @@
+import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import * as ReactNative from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import type { ReactNode } from 'react';
+
+import { clientFinto, type Risposta } from '@/aiuti-test/client-supabase-finto';
+import Appuntamento from '@/app/appuntamenti/[id]';
+import Appuntamenti from '@/app/appuntamenti/index';
+import { aggiungiAlCalendario } from '@/lib/calendario';
+import { creaClientDati } from '@/lib/dati/client';
+import { consumaRitorno } from '@/lib/ritorno';
+import { supabase } from '@/lib/supabase';
+
+jest.mock('expo-router', () => ({
+  router: {
+    push: jest.fn(),
+    replace: jest.fn(),
+    back: jest.fn(),
+    navigate: jest.fn(),
+    setParams: jest.fn(),
+    dismissTo: jest.fn(),
+    dismissAll: jest.fn(),
+    canDismiss: jest.fn(() => true),
+    canGoBack: jest.fn(() => true),
+  },
+  useLocalSearchParams: jest.fn(() => ({})),
+  useIsFocused: jest.fn(() => true),
+  useFocusEffect: (effetto: () => void | (() => void)) =>
+    jest.requireActual<typeof import('react')>('react').useEffect(effetto, [effetto]),
+  useRouter: () => jest.requireMock('expo-router').router,
+}));
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
+);
+jest.mock('@/lib/sessione', () => ({
+  useSessione: () => ({ sessione: { user: { id: 'u1' } }, caricamento: false, configurato: true }),
+}));
+jest.mock('@/lib/supabase', () => ({ supabase: jest.fn() }));
+jest.mock('@/lib/calendario', () => ({
+  ...jest.requireActual('@/lib/calendario/evento'),
+  aggiungiAlCalendario: jest.fn(async () => 'fatto'),
+}));
+// Mercoledì 9 dicembre 2026, 11:00 a Roma.
+jest.mock('@/lib/orologio', () => ({
+  ...jest.requireActual('@/lib/orologio'),
+  adessoServer: () => new Date('2026-12-09T10:00:00Z'),
+}));
+
+const PROSSIMO = '11111111-1111-4111-8111-111111111111';
+const PIU_AVANTI = '22222222-2222-4222-8222-222222222222';
+const FATTO = '33333333-3333-4333-8333-333333333333';
+const DISDETTO = '44444444-4444-4444-8444-444444444444';
+const SPOSTATO = '55555555-5555-4555-8555-555555555555';
+const DAL_SALONE = '66666666-6666-4666-8666-666666666666';
+
+function app(id: string, p: Record<string, unknown> = {}) {
+  return {
+    id,
+    inizio: '2026-12-10T16:30:00+00:00',
+    fine: '2026-12-10T17:10:00+00:00',
+    stato: 'prenotato',
+    motivo_annullamento: null,
+    sostituisce_id: null,
+    prezzo_centesimi: 2200,
+    servizio_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    servizio_nome: 'Sfumatura',
+    servizio_attivo: true,
+    barbiere_id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+    barbiere_nome: 'Luigi',
+    barbiere_attivo: true,
+    modificabile_fino: '2026-12-10T13:30:00+00:00',
+    ...p,
+  };
+}
+
+const tutti = [
+  app(PIU_AVANTI, {
+    inizio: '2026-12-24T09:00:00+00:00',
+    fine: '2026-12-24T09:20:00+00:00',
+    servizio_nome: 'Barba',
+    prezzo_centesimi: 1200,
+    modificabile_fino: '2026-12-24T06:00:00+00:00',
+  }),
+  app(PROSSIMO),
+  app(FATTO, {
+    inizio: '2026-12-01T09:00:00+00:00',
+    fine: '2026-12-01T09:40:00+00:00',
+    stato: 'svolto',
+    modificabile_fino: null,
+  }),
+  app(DISDETTO, {
+    inizio: '2026-11-20T09:00:00+00:00',
+    fine: '2026-11-20T09:40:00+00:00',
+    stato: 'annullato',
+    motivo_annullamento: 'disdetta_cliente',
+    modificabile_fino: null,
+  }),
+  app(SPOSTATO, {
+    inizio: '2026-12-10T08:00:00+00:00',
+    fine: '2026-12-10T08:40:00+00:00',
+    stato: 'annullato',
+    motivo_annullamento: 'spostato',
+    modificabile_fino: null,
+  }),
+  app(DAL_SALONE, {
+    inizio: '2026-11-10T09:00:00+00:00',
+    fine: '2026-11-10T09:40:00+00:00',
+    stato: 'annullato',
+    motivo_annullamento: 'salone',
+    modificabile_fino: null,
+  }),
+];
+
+const impostazioni = {
+  fuso_orario: 'Europe/Rome',
+  giorni_prenotabili: 60,
+  ore_limite_modifica: 3,
+  telefono: '+390984123456',
+  whatsapp: '+390984123456',
+};
+
+function risposte(sovrascrivi: Record<string, Risposta> = {}) {
+  return {
+    impostazioni_salone: { data: impostazioni, error: null },
+    orari_settimanali: { data: [], error: null },
+    'rpc:miei_appuntamenti': { data: tutti, error: null },
+    'rpc:annulla_appuntamento': { data: null, error: null },
+    ...sovrascrivi,
+  } as Record<string, Risposta>;
+}
+
+const clientiAperti: QueryClient[] = [];
+
+function prepara(sovrascrivi?: Record<string, Risposta>) {
+  const finto = clientFinto(risposte(sovrascrivi));
+  jest.mocked(supabase).mockReturnValue(finto.client);
+  const client = creaClientDati();
+  client.setDefaultOptions({ queries: { retry: false }, mutations: { retry: false } });
+  clientiAperti.push(client);
+  function Contenitore({ children }: { children: ReactNode }) {
+    return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  }
+  return { ...finto, client, Contenitore };
+}
+
+function parametri(p: Record<string, string>) {
+  jest.mocked(useLocalSearchParams).mockReturnValue(p);
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  parametri({});
+});
+afterEach(() => {
+  for (const c of clientiAperti.splice(0)) c.clear();
+  jest.restoreAllMocks();
+  jest.useRealTimers();
+});
+
+describe('elenco degli appuntamenti', () => {
+  it('il primo prossimo è la card, gli altri sotto "Più avanti"', async () => {
+    const { Contenitore } = prepara();
+    await render(<Appuntamenti />, { wrapper: Contenitore });
+    expect(screen.getByLabelText('Caricamento degli appuntamenti')).toBeTruthy();
+    const card = await screen.findByTestId('primo-prossimo');
+    expect(card).toBeTruthy();
+    expect(screen.getByText('Gio · 17:30')).toBeTruthy();
+    expect(screen.getByText('Sfumatura con Luigi')).toBeTruthy();
+    expect(screen.getByText('Più avanti')).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'Giovedì 24 dicembre, 10:00, Barba, con Luigi' }),
+    ).toBeTruthy();
+    // I passati non si vedono finché non si sceglie la loro scheda.
+    expect(screen.queryByTestId(`appuntamento-${FATTO}`)).toBeNull();
+  });
+
+  it('i passati hanno lo stato e lo spostato (vecchio) non compare', async () => {
+    const { Contenitore } = prepara();
+    await render(<Appuntamenti />, { wrapper: Contenitore });
+    await screen.findByTestId('primo-prossimo');
+    await fireEvent.press(screen.getByRole('tab', { name: 'Passati' }));
+    expect(screen.getByRole('tab', { name: 'Passati' })).toBeSelected();
+    expect(screen.getByText(' · Fatto')).toBeTruthy();
+    expect(screen.getByText(' · Disdetto')).toBeTruthy();
+    expect(screen.getByText(' · Annullato dal salone')).toBeTruthy();
+    expect(screen.queryByTestId(`appuntamento-${SPOSTATO}`)).toBeNull();
+    // Dal più recente.
+    const righe = screen.getAllByTestId(/^appuntamento-/).map((r) => r.props.testID);
+    expect(righe).toEqual([
+      `appuntamento-${FATTO}`,
+      `appuntamento-${DISDETTO}`,
+      `appuntamento-${DAL_SALONE}`,
+    ]);
+  });
+
+  it('senza appuntamenti mostra i testi vuoti in tutte e due le schede', async () => {
+    const { Contenitore } = prepara({ 'rpc:miei_appuntamenti': { data: [], error: null } });
+    await render(<Appuntamenti />, { wrapper: Contenitore });
+    expect(await screen.findByTestId('nessun-prossimo')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Passati' }));
+    expect(screen.getByTestId('nessun-passato')).toBeTruthy();
+  });
+
+  it('se la lettura fallisce mostra l’errore e "Riprova" rilegge', async () => {
+    let volte = 0;
+    const { Contenitore } = prepara({
+      // P0001 non si riprova da solo: l'errore si vede subito.
+      'rpc:miei_appuntamenti': () => {
+        volte += 1;
+        return volte === 1
+          ? { data: null, error: { code: 'P0001', message: 'giù' } }
+          : { data: tutti, error: null };
+      },
+    });
+    await render(<Appuntamenti />, { wrapper: Contenitore });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Riprova' }));
+    expect(await screen.findByTestId('primo-prossimo')).toBeTruthy();
+  });
+
+  it('apre il dettaglio, la nuova prenotazione e torna al profilo', async () => {
+    jest.mocked(router.canGoBack).mockReturnValue(false);
+    const { Contenitore } = prepara();
+    await render(<Appuntamenti />, { wrapper: Contenitore });
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Dettagli del prossimo appuntamento' }),
+    );
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/appuntamenti/[id]',
+      params: { id: PROSSIMO },
+    });
+    await fireEvent.press(screen.getByTestId(`appuntamento-${PIU_AVANTI}`));
+    expect(router.push).toHaveBeenLastCalledWith({
+      pathname: '/appuntamenti/[id]',
+      params: { id: PIU_AVANTI },
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Nuova prenotazione' }));
+    expect(router.navigate).toHaveBeenCalledWith('/prenota');
+    await fireEvent.press(screen.getByRole('button', { name: 'Indietro' }));
+    expect(router.replace).toHaveBeenCalledWith('/profilo');
+  });
+
+  it('"Aggiungi al calendario" passa il prossimo appuntamento', async () => {
+    const { Contenitore } = prepara();
+    await render(<Appuntamenti />, { wrapper: Contenitore });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Aggiungi al calendario' }));
+    await waitFor(() => expect(aggiungiAlCalendario).toHaveBeenCalledTimes(1));
+    expect(jest.mocked(aggiungiAlCalendario).mock.calls[0]?.[0]).toMatchObject({
+      titolo: 'Sfumatura da Galluccio Parrucchieri',
+    });
+  });
+
+  it('dopo una disdetta mostra l’avviso e lo toglie dopo qualche secondo', async () => {
+    jest.useFakeTimers();
+    parametri({ avviso: 'disdetto' });
+    const { Contenitore } = prepara();
+    await render(<Appuntamenti />, { wrapper: Contenitore });
+    expect(screen.getByText('Appuntamento disdetto.')).toBeTruthy();
+    await act(async () => {
+      jest.advanceTimersByTime(6000);
+    });
+    expect(router.setParams).toHaveBeenCalledWith({ avviso: undefined });
+  });
+
+  it('un avviso sconosciuto nell’indirizzo non mostra niente', async () => {
+    parametri({ avviso: '<script>' });
+    const { Contenitore } = prepara();
+    await render(<Appuntamenti />, { wrapper: Contenitore });
+    await screen.findByTestId('primo-prossimo');
+    expect(screen.queryByText('<script>')).toBeNull();
+    expect(screen.queryByText('Appuntamento disdetto.')).toBeNull();
+  });
+});
+
+describe('dettaglio e disdetta', () => {
+  it('mostra giorno, ora, limite e valori', async () => {
+    parametri({ id: PROSSIMO });
+    const { Contenitore } = prepara();
+    await render(<Appuntamento />, { wrapper: Contenitore });
+    expect(await screen.findByRole('header', { name: 'Gio · 17:30' })).toBeTruthy();
+    expect(screen.getByText('Giovedì 10 dicembre')).toBeTruthy();
+    expect(screen.getByText('Puoi disdirlo da qui fino alle 14:30 di domani.')).toBeTruthy();
+    expect(screen.getByLabelText('Servizio: Sfumatura')).toBeTruthy();
+    expect(screen.getByLabelText('Durata: 40 minuti')).toBeTruthy();
+    expect(screen.getByLabelText('Da pagare in salone: 22,00 €')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Disdici l’appuntamento' })).toBeTruthy();
+  });
+
+  it('disdice dopo la conferma e torna all’elenco con l’avviso', async () => {
+    parametri({ id: PROSSIMO });
+    const { Contenitore, chiamate } = prepara();
+    await render(<Appuntamento />, { wrapper: Contenitore });
+    await fireEvent.press(await screen.findByTestId('disdici'));
+    expect(
+      screen.getByText(
+        'Liberi il posto di domani alle 17:30 con Luigi. Qualcun altro potrà prenderlo.',
+      ),
+    ).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('conferma-disdetta'));
+    await waitFor(() =>
+      expect(router.dismissTo).toHaveBeenCalledWith({
+        pathname: '/appuntamenti',
+        params: { avviso: 'disdetto' },
+      }),
+    );
+    expect(chiamate.filter((c) => c.tabella === 'rpc:annulla_appuntamento')).toEqual([
+      {
+        tabella: 'rpc:annulla_appuntamento',
+        metodo: 'rpc',
+        argomenti: [{ appuntamento_id: PROSSIMO }],
+      },
+    ]);
+  });
+
+  it('"No, lo tengo" chiude senza disdire', async () => {
+    parametri({ id: PROSSIMO });
+    const { Contenitore, chiamate } = prepara();
+    await render(<Appuntamento />, { wrapper: Contenitore });
+    await fireEvent.press(await screen.findByTestId('disdici'));
+    await fireEvent.press(screen.getByRole('button', { name: 'No, lo tengo' }));
+    expect(chiamate.some((c) => c.tabella === 'rpc:annulla_appuntamento')).toBe(false);
+    expect(router.dismissTo).not.toHaveBeenCalled();
+  });
+
+  it('due tocchi su "Sì, disdici" fanno una sola richiesta', async () => {
+    parametri({ id: PROSSIMO });
+    let risolvi: (v: { data: null; error: null }) => void = () => undefined;
+    const { Contenitore, chiamate } = prepara();
+    // La disdetta resta in sospeso finché il test non la chiude.
+    jest.mocked(supabase).mockReturnValue({
+      ...(jest.mocked(supabase)() as object),
+      rpc: (nome: string, argomenti?: Record<string, unknown>) => {
+        chiamate.push({ tabella: `rpc:${nome}`, metodo: 'rpc', argomenti: [argomenti] });
+        if (nome === 'annulla_appuntamento') {
+          return new Promise((r) => {
+            risolvi = r;
+          });
+        }
+        return Promise.resolve({ data: tutti, error: null });
+      },
+    } as never);
+    await render(<Appuntamento />, { wrapper: Contenitore });
+    await fireEvent.press(await screen.findByTestId('disdici'));
+    await fireEvent.press(screen.getByTestId('conferma-disdetta'));
+    await fireEvent.press(screen.getByTestId('conferma-disdetta'));
+    expect(chiamate.filter((c) => c.tabella === 'rpc:annulla_appuntamento')).toHaveLength(1);
+    await act(async () => risolvi({ data: null, error: null }));
+    await waitFor(() => expect(router.dismissTo).toHaveBeenCalledTimes(1));
+  });
+
+  it('se il server dice "oltre il limite" mostra i contatti al posto di "Riprova"', async () => {
+    const apri = jest.spyOn(ReactNative.Linking, 'openURL').mockResolvedValue(undefined);
+    parametri({ id: PROSSIMO });
+    const { Contenitore } = prepara({
+      'rpc:annulla_appuntamento': {
+        data: null,
+        error: { code: 'P0001', hint: 'oltre_limite', message: 'oltre' },
+      },
+    });
+    await render(<Appuntamento />, { wrapper: Contenitore });
+    await fireEvent.press(await screen.findByTestId('disdici'));
+    await fireEvent.press(screen.getByTestId('conferma-disdetta'));
+    expect(
+      await screen.findByText(
+        'Manca troppo poco. Da qui non si può più cambiare. Chiama o scrivi al salone.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByTestId('conferma-disdetta')).toBeNull();
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Chiama il salone' })[0]!);
+    expect(apri).toHaveBeenCalledWith('tel:+390984123456');
+    expect(screen.getByRole('button', { name: 'Chiudi' })).toBeTruthy();
+    expect(router.dismissTo).not.toHaveBeenCalled();
+  });
+
+  it('con la rete giù permette di riprovare', async () => {
+    parametri({ id: PROSSIMO });
+    let volte = 0;
+    const { Contenitore } = prepara({
+      'rpc:annulla_appuntamento': () => {
+        volte += 1;
+        return volte === 1
+          ? { data: null, error: { message: 'Failed to fetch' } }
+          : { data: null, error: null };
+      },
+    });
+    await render(<Appuntamento />, { wrapper: Contenitore });
+    await fireEvent.press(await screen.findByTestId('disdici'));
+    await fireEvent.press(screen.getByTestId('conferma-disdetta'));
+    const riprova = await screen.findByRole('button', { name: 'Riprova' });
+    await fireEvent.press(riprova);
+    await waitFor(() => expect(router.dismissTo).toHaveBeenCalledTimes(1));
+  });
+
+  it('con la sessione scaduta porta all’accesso e ricorda di tornare agli appuntamenti', async () => {
+    parametri({ id: PROSSIMO });
+    const { Contenitore } = prepara({
+      'rpc:annulla_appuntamento': { data: null, error: { code: 'PGRST303', message: 'jwt' } },
+    });
+    await render(<Appuntamento />, { wrapper: Contenitore });
+    await fireEvent.press(await screen.findByTestId('disdici'));
+    await fireEvent.press(screen.getByTestId('conferma-disdetta'));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/accesso'));
+    expect(consumaRitorno()).toBe('appuntamenti');
+  });
+
+  it('oltre il limite niente "Disdici": i contatti del salone', async () => {
+    parametri({ id: PROSSIMO });
+    const { Contenitore } = prepara({
+      'rpc:miei_appuntamenti': {
+        data: [app(PROSSIMO, { modificabile_fino: '2026-12-09T09:00:00+00:00' })],
+        error: null,
+      },
+    });
+    await render(<Appuntamento />, { wrapper: Contenitore });
+    expect(
+      await screen.findByText(
+        'Manca poco: da qui non si può più disdire. Per cambiarlo chiama o scrivi al salone.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByTestId('disdici')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Chiama il salone' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Scrivi al salone su WhatsApp' })).toBeTruthy();
+  });
+
+  it('senza limite (ore_limite_modifica nullo) si disdice fino all’inizio', async () => {
+    parametri({ id: PROSSIMO });
+    const { Contenitore } = prepara({
+      'rpc:miei_appuntamenti': {
+        data: [app(PROSSIMO, { modificabile_fino: '2026-12-10T16:30:00+00:00' })],
+        error: null,
+      },
+    });
+    await render(<Appuntamento />, { wrapper: Contenitore });
+    expect(await screen.findByText('Puoi disdirlo da qui fino alle 17:30 di domani.')).toBeTruthy();
+    expect(screen.getByTestId('disdici')).toBeTruthy();
+  });
+
+  it('un passato mostra lo stato, il prezzo e nessuna azione', async () => {
+    parametri({ id: FATTO });
+    const { Contenitore } = prepara();
+    await render(<Appuntamento />, { wrapper: Contenitore });
+    expect(await screen.findByTestId('stato')).toHaveTextContent('Fatto');
+    expect(screen.getByLabelText('Prezzo: 22,00 €')).toBeTruthy();
+    expect(screen.queryByTestId('disdici')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Aggiungi al calendario' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Chiama il salone' })).toBeNull();
+  });
+
+  it('un id di un altro (o inesistente) dice "Non lo trovo."', async () => {
+    parametri({ id: '99999999-9999-4999-8999-999999999999' });
+    const { Contenitore } = prepara();
+    await render(<Appuntamento />, { wrapper: Contenitore });
+    expect(await screen.findByRole('header', { name: 'Non lo trovo.' })).toBeTruthy();
+  });
+
+  it.each(['chiunque', 'abc', "1' or '1'='1", ''])(
+    'un id non valido (%p) riporta all’elenco',
+    async (id) => {
+      parametri({ id });
+      const { Contenitore, chiamate } = prepara();
+      await render(<Appuntamento />, { wrapper: Contenitore });
+      expect(router.replace).toHaveBeenCalledWith('/appuntamenti');
+      expect(chiamate.some((c) => c.tabella === 'rpc:annulla_appuntamento')).toBe(false);
+    },
+  );
+
+  it('se la lettura fallisce mostra l’errore', async () => {
+    parametri({ id: PROSSIMO });
+    const { Contenitore } = prepara({
+      'rpc:miei_appuntamenti': { data: null, error: { code: 'P0001', message: 'giù' } },
+    });
+    await render(<Appuntamento />, { wrapper: Contenitore });
+    expect(await screen.findByRole('button', { name: 'Riprova' })).toBeTruthy();
+  });
+});

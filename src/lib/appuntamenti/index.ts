@@ -11,6 +11,7 @@ import { leggiMieiAppuntamenti, type Appuntamento } from './lettura';
 
 export * from './azioni';
 export * from './lettura';
+export * from './testi';
 
 export const chiaviAppuntamenti = {
   /** Radice comune: comprende anche `['appuntamenti', 'prossimo', idUtente]` della Home. */

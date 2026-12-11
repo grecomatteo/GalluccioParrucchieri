@@ -228,8 +228,7 @@ export function PassoOrario({
               prezzoCentesimi: servizio.prezzoCentesimi,
               servizio: { id: servizio.id, nome: servizio.nome, attivo: true },
               barbiere: { id: assegnato, nome: nomi.get(assegnato) ?? 'Barbiere', attivo: true },
-              modificabileFino:
-                oreLimite == null ? null : new Date(inizio.getTime() - oreLimite * 3_600_000),
+              modificabileFino: new Date(inizio.getTime() - (oreLimite ?? 0) * 3_600_000),
             });
           }
           onPrenotato({ id, barbiere: assegnato, inizio: sceltaValida.inizio });
