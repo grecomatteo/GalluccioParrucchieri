@@ -1,6 +1,7 @@
 // Passo 1 della prenotazione: il servizio. Chi non è entrato passa dall'accesso e torna qui.
 import { router, useLocalSearchParams } from 'expo-router';
 
+import { chiunque } from '@/components/prenotazione/passo-orario';
 import { PassoServizio } from '@/components/prenotazione/passo-servizio';
 import { SchermataPassoSkeleton } from '@/components/prenotazione/schermata-passo';
 import { tornaIndietro } from '@/lib/navigazione/indietro';
@@ -26,7 +27,7 @@ export default function Prenota() {
         onContinua={(id) =>
           router.push({
             pathname: '/prenota/orario',
-            params: { servizio: id, barbiere: 'chiunque' },
+            params: { servizio: id, barbiere: chiunque },
           })
         }
       />

@@ -1,5 +1,6 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import * as ReactNative from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import type { ReactNode } from 'react';
 
@@ -7,6 +8,7 @@ import { clientFinto, type Risposta } from '@/aiuti-test/client-supabase-finto';
 import Prenota from '@/app/(cliente)/prenota/index';
 import Orario from '@/app/(cliente)/prenota/orario';
 import { creaClientDati } from '@/lib/dati/client';
+import type { QueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 
 jest.mock('expo-router', () => ({
@@ -126,15 +128,18 @@ function risposte(sovrascrivi: Record<string, Risposta> = {}) {
   } as Record<string, Risposta>;
 }
 
+const clientiAperti: QueryClient[] = [];
+
 function prepara(sovrascrivi?: Record<string, Risposta>) {
   const finto = clientFinto(risposte(sovrascrivi));
   jest.mocked(supabase).mockReturnValue(finto.client);
   const client = creaClientDati();
   client.setDefaultOptions({ queries: { retry: false } });
+  clientiAperti.push(client);
   function Contenitore({ children }: { children: ReactNode }) {
     return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
   }
-  return { ...finto, Contenitore };
+  return { ...finto, client, Contenitore };
 }
 
 function parametri(p: Record<string, string>) {
@@ -144,6 +149,11 @@ function parametri(p: Record<string, string>) {
 beforeEach(() => {
   jest.clearAllMocks();
   parametri({});
+});
+// Senza la pulizia le cache (e i loro timer) terrebbero vivo Jest dopo i test.
+afterEach(() => {
+  for (const c of clientiAperti.splice(0)) c.clear();
+  jest.restoreAllMocks();
 });
 
 describe('passo 1: il servizio', () => {
@@ -210,7 +220,7 @@ describe('passo 2: barbiere e orario', () => {
       screen.getByRole('radio', { name: 'Giovedì 10 dicembre, 17:30, libero' }),
     );
     expect(screen.getByText('Gio 10 · 17:30')).toBeTruthy();
-    expect(screen.getByText('Sfumatura · Luigi · 40 min')).toBeTruthy();
+    expect(screen.getByText('Sfumatura · Luigi · 40\u00a0min')).toBeTruthy();
 
     const conferma = screen.getByRole('button', { name: 'Conferma' });
     await fireEvent.press(conferma);
@@ -253,9 +263,9 @@ describe('passo 2: barbiere e orario', () => {
     await fireEvent.press(
       await screen.findByRole('radio', { name: 'Giovedì 10 dicembre, 17:30, libero' }),
     );
+    const lettureprima = chiamate.filter((c) => c.tabella === 'rpc:orari_liberi').length;
     await fireEvent.press(screen.getByRole('button', { name: 'Conferma' }));
     expect(await screen.findByText('Questo orario è appena stato preso')).toBeTruthy();
-    const lettureprima = chiamate.filter((c) => c.tabella === 'rpc:orari_liberi').length;
 
     await fireEvent.press(screen.getByRole('button', { name: 'Scegli un altro orario' }));
     await waitFor(() =>
@@ -298,13 +308,13 @@ describe('passo 2: barbiere e orario', () => {
       screen.getByRole('button', { name: 'Prendilo: Domani, giovedì · 9:30, con Luigi' }),
     ).toBeTruthy();
     await fireEvent.press(dario);
-    expect(screen.getByText('Sfumatura · Dario · 40 min')).toBeTruthy();
+    expect(screen.getByText('Sfumatura · Dario · 40\u00a0min')).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Scegli tu giorno e ora' }));
     expect(
       await screen.findByRole('radio', { name: 'Giovedì 10 dicembre, 2 orari liberi' }),
     ).toBeTruthy();
-    expect(screen.queryByText('Sfumatura · Dario · 40 min')).toBeNull();
+    expect(screen.queryByText('Sfumatura · Dario · 40\u00a0min')).toBeNull();
   });
 
   it('cambiare barbiere aggiorna il parametro della rotta', async () => {
@@ -349,5 +359,128 @@ describe('passo 2: barbiere e orario', () => {
     await render(<Orario />, { wrapper: Contenitore });
     expect(await screen.findByRole('radio', { name: 'Chiunque' })).toBeChecked();
     expect(screen.queryByRole('radio', { name: 'Dario' })).toBeNull();
+  });
+
+  it('risposta persa dopo una prenotazione riuscita: il cliente vede il successo', async () => {
+    parametri({ servizio: S_SFUMATURA, barbiere: LUIGI });
+    const presa = {
+      ...barbaPrenotata,
+      id: 'arrivata',
+      servizio_id: S_SFUMATURA,
+      servizio_nome: 'Sfumatura',
+      inizio: '2026-12-10T16:30:00+00:00',
+      fine: '2026-12-10T17:10:00+00:00',
+    };
+    let inserita = false;
+    const { Contenitore } = prepara({
+      appuntamenti: () => {
+        inserita = true;
+        return { data: null, error: { message: 'TypeError: Network request failed' } };
+      },
+      'rpc:miei_appuntamenti': () => ({ data: inserita ? [presa] : [], error: null }),
+    });
+    await render(<Orario />, { wrapper: Contenitore });
+    await fireEvent.press(
+      await screen.findByRole('radio', { name: 'Giovedì 10 dicembre, 17:30, libero' }),
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Conferma' }));
+    await waitFor(() => expect(router.navigate).toHaveBeenCalledWith('/'));
+    expect(screen.queryByText('Connessione assente o lenta')).toBeNull();
+  });
+
+  it('senza rete e senza prenotazione: lo dice e "Riprova" rimanda la stessa', async () => {
+    parametri({ servizio: S_SFUMATURA, barbiere: LUIGI });
+    const { Contenitore, chiamate } = prepara({
+      appuntamenti: { data: null, error: { message: 'TypeError: Network request failed' } },
+    });
+    await render(<Orario />, { wrapper: Contenitore });
+    await fireEvent.press(
+      await screen.findByRole('radio', { name: 'Giovedì 10 dicembre, 17:30, libero' }),
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Conferma' }));
+    expect(await screen.findByText('Connessione assente o lenta')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Riprova' }));
+    await waitFor(() =>
+      expect(
+        chiamate.filter((c) => c.tabella === 'appuntamenti' && c.metodo === 'insert'),
+      ).toHaveLength(2),
+    );
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+
+  it('sessione scaduta (token rifiutato): porta all’accesso', async () => {
+    parametri({ servizio: S_SFUMATURA, barbiere: LUIGI });
+    const { Contenitore } = prepara({
+      appuntamenti: { data: null, error: { code: 'PGRST303', message: 'JWT expired' } },
+    });
+    await render(<Orario />, { wrapper: Contenitore });
+    await fireEvent.press(
+      await screen.findByRole('radio', { name: 'Giovedì 10 dicembre, 17:30, libero' }),
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Conferma' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Accedi di nuovo' }));
+    expect(router.replace).toHaveBeenCalledWith('/accesso');
+  });
+
+  it('se i barbieri non si caricano non dice "nessun posto libero"', async () => {
+    parametri({ servizio: S_SFUMATURA, barbiere: 'chiunque' });
+    const { Contenitore } = prepara({ barbieri: { data: null, error: new Error('rete') } });
+    await render(<Orario />, { wrapper: Contenitore });
+    expect(await screen.findByText('Non riesco a caricare, riprova.')).toBeTruthy();
+    expect(screen.queryByText(/Nessun posto libero/)).toBeNull();
+  });
+
+  it('una rilettura fallita lascia gli orari e lo dice', async () => {
+    parametri({ servizio: S_SFUMATURA, barbiere: LUIGI });
+    let rete = true;
+    const { Contenitore, client } = prepara({
+      'rpc:orari_liberi': () =>
+        rete ? { data: orari, error: null } : { data: null, error: new Error('Network') },
+    });
+    await render(<Orario />, { wrapper: Contenitore });
+    await screen.findByRole('radio', { name: 'Giovedì 10 dicembre, 17:30, libero' });
+    rete = false;
+    await act(() => client.refetchQueries({ queryKey: ['prenotazione', 'orari'] }));
+    expect(await screen.findByText('Orari non aggiornati: controlla la connessione.')).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Giovedì 10 dicembre, 17:30, libero' })).toBeTruthy();
+  });
+
+  it('un orario scelto che non è più libero si toglie e lo si dice', async () => {
+    parametri({ servizio: S_SFUMATURA, barbiere: LUIGI });
+    let liberi = orari;
+    const { Contenitore, client } = prepara({
+      'rpc:orari_liberi': () => ({ data: liberi, error: null }),
+    });
+    await render(<Orario />, { wrapper: Contenitore });
+    await fireEvent.press(
+      await screen.findByRole('radio', { name: 'Giovedì 10 dicembre, 17:30, libero' }),
+    );
+    expect(screen.getByRole('button', { name: 'Conferma' })).toBeTruthy();
+    liberi = orari.filter((o) => o.inizio !== '2026-12-10T16:30:00+00:00');
+    await act(() => client.refetchQueries({ queryKey: ['prenotazione', 'orari'] }));
+    expect(
+      await screen.findByText('L’orario che avevi scelto non è più libero: scegline un altro.'),
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Conferma' })).toBeNull();
+    // Se torna libero, la scelta non ricompare da sola.
+    liberi = orari;
+    await act(() => client.refetchQueries({ queryKey: ['prenotazione', 'orari'] }));
+    expect(screen.queryByRole('button', { name: 'Conferma' })).toBeNull();
+  });
+
+  it('con il testo al 200% la barra di riepilogo va in colonna', async () => {
+    jest.spyOn(ReactNative, 'useWindowDimensions').mockReturnValue({
+      width: 390,
+      height: 844,
+      scale: 3,
+      fontScale: 2,
+    });
+    parametri({ servizio: S_SFUMATURA, barbiere: LUIGI });
+    const { Contenitore } = prepara();
+    await render(<Orario />, { wrapper: Contenitore });
+    await fireEvent.press(
+      await screen.findByRole('radio', { name: 'Giovedì 10 dicembre, 17:30, libero' }),
+    );
+    expect(screen.getByTestId('barra-riepilogo')).toHaveStyle({ flexDirection: 'column' });
   });
 });

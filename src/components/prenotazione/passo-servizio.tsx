@@ -55,7 +55,9 @@ export function PassoServizio({ iniziale, onContinua, onIndietro }: PropsPassoSe
   const fuso = regole.data?.fuso;
 
   const caricamento = servizi.isPending || barbieriServizi.isPending;
-  const errore = servizi.isError || barbieriServizi.isError;
+  // Una rilettura fallita lascia l'elenco che c'è: l'errore solo se manca.
+  const errore =
+    (servizi.isError && !servizi.data) || (barbieriServizi.isError && !barbieriServizi.data);
 
   const prezzo = servizio ? prezzoBreve(servizio.prezzoCentesimi) : undefined;
   const piede = (

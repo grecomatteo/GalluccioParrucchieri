@@ -6,12 +6,13 @@
 // Tutte le date e le ore sono nel fuso del salone; gli orari si rileggono ogni minuto finché il
 // passo è in vista e al ritorno in primo piano (src/lib/dati/client.ts).
 import { useIsFocused } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { FlatList, PixelRatio, ScrollView, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AccessibilityInfo, FlatList, PixelRatio, ScrollView, View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
 import { BarraRiepilogo } from '@/components/barra-riepilogo';
 import { GruppoScelte } from '@/components/gruppo-scelte';
+import { Icona } from '@/components/icona';
 import { ErroreSezione } from '@/components/home/sezione';
 import { Pillola } from '@/components/pillola';
 import { PrimoPosto } from '@/components/primo-posto';
@@ -56,6 +57,8 @@ import { SchermataPasso } from './schermata-passo';
 export const chiunque = 'chiunque';
 
 const orariPerRiga = 3;
+
+const sceltaPersaTesto = 'L’orario che avevi scelto non è più libero: scegline un altro.';
 
 export type Prenotato = { id: string; barbiere: string; inizio: Date };
 
@@ -106,9 +109,16 @@ export function PassoOrario({
   }, [servizioNonValido, onServizioNonValido]);
 
   // I barbieri del servizio nell'ordine del salone.
-  const barbieri: Barbiere[] = (barbieriSalone.data ?? []).filter((b) => chiFa?.has(b.id));
-  const ordine = barbieri.map((b) => b.id);
-  const nomi = new Map(barbieri.map((b) => [b.id, b.nome]));
+  const barbieri: Barbiere[] = useMemo(
+    () => (barbieriSalone.data ?? []).filter((b) => chiFa?.has(b.id)),
+    [barbieriSalone.data, chiFa],
+  );
+  const ordine = useMemo(() => barbieri.map((b) => b.id), [barbieri]);
+  const nomi = useMemo(() => new Map(barbieri.map((b) => [b.id, b.nome])), [barbieri]);
+  const foto = useMemo(
+    () => new Map(barbieri.map((b) => [b.id, urlFoto(b.fotoPercorso, pixel(tema.misura.avatar))])),
+    [barbieri],
+  );
   const barbiere = chiFa?.has(parametroBarbiere) ? parametroBarbiere : null;
 
   const [calendarioConChiunque, setCalendarioConChiunque] = useState(false);
@@ -125,21 +135,33 @@ export function PassoOrario({
   const primi = usePrimiPostiLiberi(richiesta, { aggiorna: inVista });
   const orari = useOrariLiberi(vistaPrimi ? null : richiesta, regole.data, { aggiorna: inVista });
 
-  const giorni: GiornoLibero[] =
-    fuso && orari.data ? raggruppaPerGiorno(orariDellePagine(orari.data.pages), fuso, ordine) : [];
+  // Con "Chiunque" e 60 giorni sono migliaia di orari: si raggruppano solo quando cambiano.
+  const giorni: GiornoLibero[] = useMemo(
+    () =>
+      fuso && orari.data
+        ? raggruppaPerGiorno(orariDellePagine(orari.data.pages), fuso, ordine)
+        : [],
+    [fuso, orari.data, ordine],
+  );
   const giornoAperto = giorni.find((g) => g.chiave === giorno) ?? giorni[0] ?? null;
-  const primiOrdinati = [...(primi.data ?? [])].sort(
-    (a, b) => a.inizio.getTime() - b.inizio.getTime(),
+  const primiOrdinati = useMemo(
+    () =>
+      [...(primi.data ?? [])]
+        .filter((o) => nomi.has(o.barbiereId))
+        .sort((a, b) => a.inizio.getTime() - b.inizio.getTime()),
+    [primi.data, nomi],
   );
 
   // Un orario scelto che dopo una rilettura non è più libero si toglie, e lo si dice.
   const sceltaLibera =
     scelta === null ||
     (vistaPrimi
-      ? primi.data === undefined ||
+      ? // Dai primi posti: resta libero finché il primo posto di quel barbiere non è più tardi
+        // (se si libera un posto prima, il suo resta libero lo stesso).
+        primi.data === undefined ||
         primi.data.some(
           (o) =>
-            o.inizio.getTime() === scelta.inizio.getTime() && scelta.barbieri[0] === o.barbiereId,
+            o.barbiereId === scelta.barbieri[0] && o.inizio.getTime() <= scelta.inizio.getTime(),
         )
       : orari.data === undefined ||
         giorni.some((g) =>
@@ -149,14 +171,21 @@ export function PassoOrario({
         ) ||
         // Preso dal "Primo posto libero": è ancora il primo, anche se il suo blocco non è letto.
         (primi.data ?? []).some((o) => o.inizio.getTime() === scelta.inizio.getTime()));
-  // Senza effetti: la scelta persa vale "nessuna scelta" finché il cliente non ne fa un'altra.
-  const sceltaPersa = scelta !== null && !sceltaLibera && !prenotazione.isPending;
-  const sceltaValida = sceltaPersa ? null : scelta;
-  const messaggio = sceltaPersa
-    ? 'L’orario che avevi scelto non è più libero: scegline un altro.'
-    : avviso;
+  // Scelta persa: si toglie durante il disegno (niente effetto né disegno in più con la scelta
+  // vecchia) e lo si dice; non torna da sola se una rilettura successiva la ridà libera.
+  if (scelta !== null && !sceltaLibera && !prenotazione.isPending) {
+    setScelta(null);
+    setAvviso(sceltaPersaTesto);
+  }
+  const sceltaValida = sceltaLibera ? scelta : null;
+  useEffect(() => {
+    if (avviso) AccessibilityInfo.announceForAccessibility(avviso);
+  }, [avviso]);
 
   function cambiaBarbiere(nuovo: string) {
+    // Mentre la prenotazione è in corso la scelta resta ferma; toccare il barbiere già scelto
+    // non cancella l'orario.
+    if (prenotazione.isPending || nuovo === (barbiere ?? chiunque)) return;
     setScelta(null);
     setGiorno(null);
     setAvviso(null);
@@ -165,14 +194,10 @@ export function PassoOrario({
   }
 
   function scegli(s: Scelta, chiaveGiorno?: string) {
+    if (prenotazione.isPending) return;
     setAvviso(null);
     setScelta(s);
     if (chiaveGiorno) setGiorno(chiaveGiorno);
-  }
-
-  function rileggi() {
-    void primi.refetch();
-    if (!vistaPrimi) void orari.refetch();
   }
 
   function conferma() {
@@ -198,8 +223,8 @@ export function PassoOrario({
     switch (azione) {
       case 'orario_preso':
       case 'ricarica':
+        // Gli orari li rilegge già la prenotazione fallita (invalidaDopoModifica).
         setScelta(null);
-        rileggi();
         return;
       case 'scegli_di_nuovo':
         void servizi.refetch();
@@ -223,12 +248,19 @@ export function PassoOrario({
       ? (nomi.get(sceltaValida.barbieri[0] ?? '') ?? '')
       : '';
   const piede =
-    sceltaValida && servizio && fuso ? (
+    avviso && !sceltaValida ? (
+      <View style={{ borderRadius: tema.raggio.riga, backgroundColor: tema.colori.superficie }}>
+        <AvvisoInLinea tipo="informazione">{avviso}</AvvisoInLinea>
+      </View>
+    ) : sceltaValida && servizio && fuso ? (
       <BarraRiepilogo
         titolo={quandoBreve(sceltaValida.inizio, fuso)}
-        sottotitolo={[servizio.nome, nomeScelto || 'Chiunque', `${servizio.durataMinuti} min`].join(
-          ' · ',
-        )}
+        sottotitolo={[
+          servizio.nome,
+          nomeScelto || 'Chiunque',
+          // Spazio unificatore: "40 min" non va mai a capo a metà.
+          `${servizio.durataMinuti}\u00a0min`,
+        ].join(' · ')}
         azione="Conferma"
         onAzione={conferma}
         inCaricamento={prenotazione.isPending}
@@ -241,7 +273,15 @@ export function PassoOrario({
     ? `Nessun posto libero nei prossimi ${giorniPrenotabili} giorni.`
     : 'Nessun posto libero nei giorni prenotabili.';
 
-  const erroreBase = servizi.isError || barbieriServizi.isError || regole.isError;
+  // Errore a tutta pagina solo se manca un dato: una rilettura fallita lascia quelli che ci sono.
+  const erroreBase =
+    (servizi.isError && !servizi.data) ||
+    (barbieriServizi.isError && !barbieriServizi.data) ||
+    (regole.isError && !regole.data) ||
+    (barbieriSalone.isError && !barbieriSalone.data);
+  const nonAggiornati =
+    (vistaPrimi ? primi.isRefetchError : orari.isRefetchError || primi.isRefetchError) &&
+    !prenotazione.isPending;
 
   return (
     <SchermataPasso passo={2} titolo="Con chi, quando?" onIndietro={onIndietro} piede={piede}>
@@ -251,6 +291,7 @@ export function PassoOrario({
             void servizi.refetch();
             void barbieriServizi.refetch();
             void regole.refetch();
+            void barbieriSalone.refetch();
           }}
         />
       ) : !pronti || barbieriSalone.isPending ? (
@@ -275,7 +316,7 @@ export function PassoOrario({
                 <SceltaBarbiere
                   key={b.id}
                   nome={b.nome}
-                  foto={urlFoto(b.fotoPercorso, pixel(tema.misura.avatar))}
+                  foto={foto.get(b.id)}
                   selezionato={barbiere === b.id}
                   onPress={() => cambiaBarbiere(b.id)}
                 />
@@ -283,13 +324,19 @@ export function PassoOrario({
             </GruppoScelte>
           </ScrollView>
 
-          {messaggio ? <AvvisoInLinea tipo="informazione">{messaggio}</AvvisoInLinea> : null}
+          {nonAggiornati ? (
+            <AvvisoInLinea tipo="informazione">
+              Orari non aggiornati: controlla la connessione.
+            </AvvisoInLinea>
+          ) : null}
 
           {vistaPrimi ? (
             <PrimiPosti
               stato={primi}
+              posti={primiOrdinati}
               fuso={fuso}
               nomi={nomi}
+              foto={foto}
               scelta={sceltaValida}
               nessunPosto={nessunPosto}
               onPrendi={(o) => scegli({ inizio: o.inizio, barbieri: [o.barbiereId] })}
@@ -337,28 +384,32 @@ export function PassoOrario({
 
 function PrimiPosti({
   stato,
+  posti,
   fuso,
   nomi,
+  foto,
   scelta,
   nessunPosto,
   onPrendi,
   onCalendario,
 }: {
   stato: ReturnType<typeof usePrimiPostiLiberi>;
+  posti: { inizio: Date; barbiereId: string }[];
   fuso: string | undefined;
   nomi: Map<string, string>;
+  foto: Map<string, string | null>;
   scelta: Scelta | null;
   nessunPosto: string;
   onPrendi: (o: { inizio: Date; barbiereId: string }) => void;
   onCalendario: () => void;
 }) {
-  if (stato.isError) return <ErroreSezione onRiprova={() => void stato.refetch()} />;
-  const posti = [...(stato.data ?? [])]
-    .filter((o) => nomi.has(o.barbiereId))
-    .sort((a, b) => a.inizio.getTime() - b.inizio.getTime());
+  if (stato.isError && !stato.data) {
+    return <ErroreSezione onRiprova={() => void stato.refetch()} />;
+  }
   return (
     <View style={{ gap: tema.spazio.s }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: tema.spazio.xs }}>
+        <Icona nome="primoPosto" colore="oro" decorativa />
         <Etichetta colore="oro">I primi posti liberi</Etichetta>
       </View>
       {stato.isPending || !fuso ? (
@@ -382,6 +433,7 @@ function PrimiPosti({
                 key={`${o.barbiereId}|${o.inizio.getTime()}`}
                 quando={quandoPostoLibero(o.inizio, fuso, adessoServer())}
                 barbiere={nomi.get(o.barbiereId) ?? ''}
+                foto={foto.get(o.barbiereId)}
                 // In oro il posto scelto; senza scelta, il primo.
                 principale={scelta ? preso : i === 0}
                 onPrendilo={() => onPrendi(o)}
@@ -518,12 +570,19 @@ function StrisciaGiorni({
   const altri = () => {
     if (stato.hasNextPage && !stato.isFetchingNextPage) void stato.fetchNextPage();
   };
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = stato;
   // Il primo blocco può non avere giorni (salone chiuso due settimane): si legge il successivo.
   useEffect(() => {
-    if (giorni.length === 0 && stato.hasNextPage && !stato.isFetchingNextPage) {
-      void stato.fetchNextPage();
-    }
-  }, [giorni.length, stato]);
+    if (giorni.length === 0 && hasNextPage && !isFetchingNextPage) void fetchNextPage();
+  }, [giorni.length, hasNextPage, isFetchingNextPage, fetchNextPage]);
+
+  // Il giorno aperto resta in vista, anche quando lo sceglie "Prendilo".
+  const lista = useRef<FlatList<GiornoLibero>>(null);
+  const indiceAperto = aperto ? giorni.findIndex((g) => g.chiave === aperto.chiave) : -1;
+  useEffect(() => {
+    if (indiceAperto < 0) return;
+    lista.current?.scrollToIndex({ index: indiceAperto, viewPosition: 0.5, animated: true });
+  }, [indiceAperto]);
 
   return (
     <View style={{ gap: tema.spazio.s }}>
@@ -543,8 +602,13 @@ function StrisciaGiorni({
       ) : null}
       <GruppoScelte nome="Giorno">
         <FlatList
+          ref={lista}
           horizontal
           data={giorni}
+          // Un giorno non ancora disegnato: si scorre fin dove si può, poi ci si riprova.
+          onScrollToIndexFailed={({ highestMeasuredFrameIndex }) =>
+            lista.current?.scrollToIndex({ index: highestMeasuredFrameIndex, animated: true })
+          }
           keyExtractor={(g) => g.chiave}
           showsHorizontalScrollIndicator={false}
           style={{ marginHorizontal: -tema.spazio.margineSchermata }}
@@ -572,9 +636,9 @@ function StrisciaGiorni({
           }
         />
       </GruppoScelte>
-      {stato.isError ? (
+      {stato.isFetchNextPageError ? (
         <AvvisoInLinea tipo="informazione">
-          Non riesco a caricare altri giorni: riprova tra poco.
+          Gli altri giorni non si caricano: scorri di nuovo tra poco.
         </AvvisoInLinea>
       ) : null}
     </View>
