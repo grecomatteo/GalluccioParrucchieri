@@ -29,6 +29,7 @@ const { dispositiviInParallelo } = require('./stress-dispositivi');
 const { codaInParallelo } = require('./stress-notifiche');
 const { registrazioneConAuth } = require('./stress-registrazione');
 const { ordineLockTelefoni } = require('./stress-revisione');
+const { periodiSottoCarico, prestazioniPeriodi } = require('./stress-periodi');
 
 const GIRI = Number(process.env.STRESS_GIRI ?? 300);
 const SESSIONI = Number(process.env.STRESS_SESSIONI ?? 8);
@@ -427,12 +428,15 @@ select count(*) from public.appuntamenti a, public.impostazioni_salone imp
 where a.creato_da = a.cliente_id and (
   lower(a.periodo) <> date_trunc('minute', lower(a.periodo))
   or not exists (
-    select 1 from public.orari_settimanali o
-    where o.barbiere_id = a.barbiere_id
-      and o.giorno_settimana = extract(isodow from lower(a.periodo) at time zone imp.fuso_orario)
-      and o.inizio <= (lower(a.periodo) at time zone imp.fuso_orario)::time
-      and o.fine >= (upper(a.periodo) at time zone imp.fuso_orario)::time
-      and extract(epoch from ((lower(a.periodo) at time zone imp.fuso_orario)::time - o.inizio))::int % (imp.passo_minuti * 60) = 0))`,
+    -- L'orario che vale quel giorno (base o periodo, 0026). Lo scenario dei periodi cambia
+    -- l'orario mentre si prenota: i suoi appuntamenti li controlla lui (stress-periodi.js).
+    select 1 from private.fasce_effettive(array[a.barbiere_id],
+                                          (lower(a.periodo) at time zone imp.fuso_orario)::date,
+                                          (lower(a.periodo) at time zone imp.fuso_orario)::date) o
+    where o.inizio <= (lower(a.periodo) at time zone imp.fuso_orario)::time
+      and (upper(a.periodo) at time zone imp.fuso_orario) <= o.giorno + o.fine
+      and extract(epoch from ((lower(a.periodo) at time zone imp.fuso_orario)::time - o.inizio))::int % (imp.passo_minuti * 60) = 0)
+  ) and not exists (select 1 from public.barbieri b where b.id = a.barbiere_id and b.nome = 'Stress Periodi')`,
     'prenotazioni dei clienti: mai durante una chiusura': `
 select count(*) from public.appuntamenti a join public.chiusure c
   on (c.barbiere_id is null or c.barbiere_id = a.barbiere_id) and c.periodo && a.periodo
@@ -523,7 +527,7 @@ async function main() {
   console.log(
     `Prova di robustezza del database (${CONTAINER}), ${SESSIONI} sessioni × ${GIRI} operazioni\n`,
   );
-  const dati = prepara(130);
+  const dati = prepara(160);
   // Il limite contro gli abusi (T2-06) fermerebbe i clienti che prenotano centinaia di volte
   // nelle prove: si alza al massimo e si rimette com'era alla fine. Lo scenario del limite lo
   // riabbassa da sé.
@@ -542,6 +546,7 @@ async function main() {
     await eliminazioniInParallelo(aiuti);
     await equivalenza(aiuti);
     await orariSottoCarico(aiuti);
+    await periodiSottoCarico(aiuti);
     await spostamentiInParallelo(aiuti);
     await dispositiviInParallelo(aiuti);
     await codaInParallelo(aiuti);
@@ -550,6 +555,7 @@ async function main() {
     invarianti();
     prestazioni(dati);
     prestazioniOrari(aiuti);
+    prestazioniPeriodi(aiuti);
   } finally {
     query(`update public.impostazioni_salone set max_modifiche_giornaliere = ${Number(limite)};`);
     pulisci(dati);
