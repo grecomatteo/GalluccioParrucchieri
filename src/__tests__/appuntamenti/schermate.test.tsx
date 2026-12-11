@@ -130,6 +130,7 @@ function risposte(sovrascrivi: Record<string, Risposta> = {}) {
   return {
     impostazioni_salone: { data: impostazioni, error: null },
     orari_settimanali: { data: [], error: null },
+    'rpc:orari_salone': { data: [], error: null },
     'rpc:miei_appuntamenti': { data: tutti, error: null },
     'rpc:annulla_appuntamento': { data: null, error: null },
     ...sovrascrivi,
