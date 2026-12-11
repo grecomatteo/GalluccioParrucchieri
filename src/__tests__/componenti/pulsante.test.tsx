@@ -22,6 +22,16 @@ describe('Pulsante', () => {
     expect(screen.getByText('Conferma')).toHaveStyle({ color: tema.colori.suOro });
   });
 
+  it('suOro: il principale scuro per il fondo oro, testo chiaro, alto 54', async () => {
+    await render(<Pulsante titolo="Aggiungi al calendario" variante="suOro" onPress={() => {}} />);
+    const { stile } = stileDi('Aggiungi al calendario');
+    expect(stile).toMatchObject({
+      backgroundColor: tema.colori.suOro,
+      minHeight: tema.misura.pulsantePrincipale,
+    });
+    expect(screen.getByText('Aggiungi al calendario')).toHaveStyle({ color: tema.colori.testo });
+  });
+
   it.each(['secondario', 'pericolo'] as const)(
     '%s: alto almeno 48 e con il filo',
     async (variante) => {

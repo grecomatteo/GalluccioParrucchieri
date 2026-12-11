@@ -9,8 +9,8 @@ import { tema, type NomeColore } from '@/theme';
 export type PropsAzioneTesto = {
   titolo: string;
   onPress: () => void;
-  /** Di base il testo chiaro; `oro` per l'azione che il cliente sta aspettando. */
-  colore?: Extract<NomeColore, 'testo' | 'oro'>;
+  /** Di base il testo chiaro; `oro` per l'azione che il cliente sta aspettando; `suOro` sul fondo oro. */
+  colore?: Extract<NomeColore, 'testo' | 'oro' | 'suOro'>;
   disattivata?: boolean;
   /** Detto per intero quando il titolo da solo non basta ("Invia di nuovo il codice"). */
   etichetta?: string;

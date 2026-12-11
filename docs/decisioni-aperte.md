@@ -454,7 +454,7 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** specifica della tappa 2.
 - **Opzioni:** modulo di sistema pre-compilato con permesso di sola aggiunta · scrittura diretta nel calendario con il permesso completo · file `.ics` ovunque.
-- **Stato:** In corso. Proposta: modulo di sistema (`addEventWithForm` di `expo-calendar` 58, permesso "solo aggiunta" su iOS 17+, nessun permesso su Android secondo la documentazione dell'SDK 58, l'app non legge mai il calendario) su telefono, file `.ics` sul sito, dove `expo-calendar` non esiste. Nessun nome del cliente nell'evento.
+- **Stato:** Deciso e fatto (11/12/2026, PR 7): modulo di sistema su telefono, file `.ics` sul sito, nessun nome del cliente nell'evento, l'app non legge mai il calendario. Telefono: `createEventInCalendarAsync` di `expo-calendar/legacy`, che da iOS 17 non chiede permessi e su Android apre l'intent `ACTION_INSERT` senza permessi (i permessi del calendario sono tolti dal manifest con `blockedPermissions`). L'API a classi della versione 58, prevista dal piano, chiederebbe sempre il permesso su iPhone e quello di lettura su Android: scartata dopo la revisione della PR 7. Con iOS 16 il sistema chiede ancora il permesso del calendario. Sito: `.ics` generato nell'app ([prenotazione](guida/prenotazione.md#aggiungi-al-calendario)). **Per l'informativa (ST-09) e le schede degli store:** nessun dato del calendario raccolto né inviato; nessun permesso su Android e su iPhone da iOS 17; con iOS 16 il permesso del calendario si chiede al tocco e serve solo ad aprire il modulo; il file `.ics` del sito si genera sul dispositivo.
 
 ### T2-10 · Chi vede gli orari liberi
 

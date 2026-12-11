@@ -45,15 +45,11 @@ export default function Orario() {
             ricordaRitorno('prenota');
             router.replace('/accesso');
           }}
-          // La conferma (passo 3) arriva con la PR successiva: intanto si torna alla Home, che
-          // mostra il nuovo prossimo appuntamento (cache invalidata da usePrenota).
-          onPrenotato={() => {
-            // La pila di Prenota torna al passo 1 (anche aperta da un indirizzo, senza nulla
-            // dietro): chi rientra nella scheda riparte da capo, non da un passo bloccato.
-            if (router.canDismiss()) router.dismissAll();
-            else router.replace('/prenota');
-            router.navigate('/');
-          }}
+          // Il passo 2 lascia il posto alla conferma: "indietro" da lì non torna a un orario
+          // ormai preso.
+          onPrenotato={({ id }) =>
+            router.replace({ pathname: '/prenota/confermato', params: { id } })
+          }
         />
       )}
     </RichiedeAccesso>
