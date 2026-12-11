@@ -1,12 +1,24 @@
 // Scelta del barbiere al passo 2: avatar con il nome sotto, l'anello oro sul selezionato. La
-// prima voce è "Chiunque", con l'icona delle persone al posto della foto.
-import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
+// prima voce è "Chiunque", con l'icona delle persone al posto della foto. Va dentro un
+// `GruppoScelte` ("Barbiere"); il nome va a capo invece di tagliarsi con il testo grande.
+import {
+  Pressable,
+  View,
+  type PressableStateCallbackType,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 
-import { anelloAvatar, Avatar, AvatarSkeleton, distaccoAvatar } from '@/components/avatar';
-import { Icona } from '@/components/icona';
+import { spazioSuSito } from '@/components/accessibilita';
+import { Avatar, AvatarSkeleton } from '@/components/avatar';
 import { Skeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
 import { tema } from '@/theme';
+
+type StatoPressione = PressableStateCallbackType & { hovered?: boolean };
+
+/** Larghezza della voce: l'avatar con l'anello; il nome lungo va a capo sotto. */
+const larghezzaVoce = tema.misura.avatar + tema.spazio.s;
 
 export type PropsSceltaBarbiere = {
   nome: string;
@@ -28,52 +40,31 @@ export function SceltaBarbiere({
   style,
   testID,
 }: PropsSceltaBarbiere) {
-  const misura = tema.misura.avatar;
   return (
     <Pressable
       testID={testID}
       onPress={onPress}
+      onKeyDown={spazioSuSito(onPress)}
       accessibilityRole="radio"
       accessibilityLabel={nome}
       aria-checked={selezionato}
-      style={({ pressed }) => [
-        { alignItems: 'center', gap: tema.spazio.xxs, minWidth: tema.misura.areaToccabileMinima },
-        pressed && { opacity: tema.opacita.premuto },
+      style={(stato: StatoPressione) => [
+        { alignItems: 'center', gap: tema.spazio.xxs, width: larghezzaVoce },
+        (stato.pressed || stato.hovered) && !selezionato && { opacity: tema.opacita.premuto },
         style,
       ]}
     >
-      {chiunque ? (
-        <View
-          style={{
-            width: misura + 2 * (anelloAvatar + distaccoAvatar),
-            height: misura + 2 * (anelloAvatar + distaccoAvatar),
-            borderRadius: tema.raggio.pillola,
-            borderWidth: anelloAvatar,
-            borderColor: selezionato ? tema.colori.oro : 'transparent',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <View
-            style={{
-              width: misura,
-              height: misura,
-              borderRadius: tema.raggio.pillola,
-              backgroundColor: tema.colori.superficieAlta,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Icona nome="chiunque" decorativa />
-          </View>
-        </View>
-      ) : (
-        <Avatar nome={nome} foto={foto} selezionato={selezionato} decorativo />
-      )}
+      <Avatar
+        nome={nome}
+        foto={chiunque ? null : foto}
+        icona={chiunque ? 'chiunque' : undefined}
+        selezionato={selezionato}
+        decorativo
+      />
       <Testo
         stile="secondario"
         colore={selezionato ? 'testo' : 'testoSecondario'}
-        numberOfLines={1}
+        style={{ textAlign: 'center' }}
       >
         {nome}
       </Testo>
@@ -83,7 +74,7 @@ export function SceltaBarbiere({
 
 export function SceltaBarbiereSkeleton() {
   return (
-    <View style={{ alignItems: 'center', gap: tema.spazio.xxs }}>
+    <View style={{ alignItems: 'center', gap: tema.spazio.xxs, width: larghezzaVoce }}>
       <AvatarSkeleton />
       <Skeleton larghezza={tema.misura.avatar - tema.spazio.s} altezza={tema.spazio.m} />
     </View>

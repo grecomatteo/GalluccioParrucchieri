@@ -1,7 +1,9 @@
-// Barra di riepilogo dei passi della prenotazione: galleggia in basso sopra il contenuto, con
-// la scelta fatta a sinistra e l'azione principale a destra. La posizione la decide la schermata.
-import { View, type StyleProp, type ViewStyle } from 'react-native';
+// Barra di riepilogo dei passi della prenotazione: galleggia in basso sopra il contenuto, con la
+// scelta fatta a sinistra e l'azione principale a destra; con il testo grande l'azione va sotto,
+// a tutta larghezza, così il riepilogo non si taglia. La posizione la decide la schermata.
+import { useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { scalaTestoInColonna } from '@/components/primo-posto';
 import { Pulsante } from '@/components/pulsante';
 import { Testo } from '@/components/testo';
 import { tema } from '@/theme';
@@ -13,7 +15,7 @@ export type PropsBarraRiepilogo = {
   sottotitolo?: string;
   azione: string;
   onAzione: () => void;
-  disattivata?: boolean;
+  disattivato?: boolean;
   inCaricamento?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
@@ -24,18 +26,19 @@ export function BarraRiepilogo({
   sottotitolo,
   azione,
   onAzione,
-  disattivata,
+  disattivato,
   inCaricamento,
   style,
   testID,
 }: PropsBarraRiepilogo) {
+  const inColonna = useWindowDimensions().fontScale > scalaTestoInColonna;
   return (
     <View
       testID={testID}
       style={[
         {
-          flexDirection: 'row',
-          alignItems: 'center',
+          flexDirection: inColonna ? 'column' : 'row',
+          alignItems: inColonna ? 'stretch' : 'center',
           gap: tema.spazio.s,
           padding: tema.spazio.s,
           paddingLeft: tema.spazio.m,
@@ -48,20 +51,16 @@ export function BarraRiepilogo({
         style,
       ]}
     >
-      <View style={{ flex: 1, gap: tema.spazio.xxs }} accessible>
-        <Testo stile="riga" cifreFisse numberOfLines={2}>
+      <View style={{ flex: inColonna ? undefined : 1, gap: tema.spazio.xxs }} accessible>
+        <Testo stile="riga" cifreFisse>
           {titolo}
         </Testo>
-        {sottotitolo ? (
-          <Testo stile="secondario" numberOfLines={2}>
-            {sottotitolo}
-          </Testo>
-        ) : null}
+        {sottotitolo ? <Testo stile="secondario">{sottotitolo}</Testo> : null}
       </View>
       <Pulsante
         titolo={azione}
         onPress={onAzione}
-        disattivato={disattivata}
+        disattivato={disattivato}
         inCaricamento={inCaricamento}
       />
     </View>

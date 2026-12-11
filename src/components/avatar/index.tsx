@@ -4,6 +4,7 @@ import { Image } from 'expo-image';
 import { useState } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { Icona, type NomeIcona } from '@/components/icona';
 import { Skeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
 import { tema } from '@/theme';
@@ -12,16 +13,16 @@ import { iniziali } from './iniziali';
 
 export { iniziali };
 
-/** Spessore dell'anello di selezione e distacco tra anello e foto (anche per "Chiunque"). */
-export const anelloAvatar = 2;
-export const distaccoAvatar = 3;
-const anello = anelloAvatar;
-const distacco = distaccoAvatar;
+/** Spessore dell'anello di selezione e distacco tra anello e foto. */
+const anello = 2;
+const distacco = 3;
 
 export type PropsAvatar = {
   nome: string;
   /** Indirizzo della foto; senza, o se non si carica, compaiono le iniziali. */
   foto?: string | null;
+  /** Un'icona al posto di foto e iniziali (la voce "Chiunque" della scelta del barbiere). */
+  icona?: NomeIcona;
   selezionato?: boolean;
   misura?: number;
   /** Nascosto allo screen reader quando il nome è già scritto accanto. */
@@ -33,6 +34,7 @@ export type PropsAvatar = {
 export function Avatar({
   nome,
   foto,
+  icona,
   selezionato = false,
   misura = tema.misura.avatar,
   decorativo = false,
@@ -40,7 +42,7 @@ export function Avatar({
   testID,
 }: PropsAvatar) {
   const [fotoRotta, setFotoRotta] = useState(false);
-  const conFoto = Boolean(foto) && !fotoRotta;
+  const conFoto = !icona && Boolean(foto) && !fotoRotta;
   const esterno = misura + 2 * (anello + distacco);
 
   return (
@@ -77,7 +79,9 @@ export function Avatar({
           overflow: 'hidden',
         }}
       >
-        {conFoto ? (
+        {icona ? (
+          <Icona nome={icona} decorativa />
+        ) : conFoto ? (
           <Image
             testID="avatar-foto"
             source={{ uri: foto ?? undefined }}

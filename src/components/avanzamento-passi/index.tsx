@@ -1,4 +1,4 @@
-// Avanzamento a passi: tre trattini sotto la testata, quelli fatti (e quello aperto) in oro.
+// Avanzamento a passi: tre trattini sotto la testata; in oro quelli fino al passo aperto compreso.
 // Lo screen reader lo salta: "Passo 2 di 3" lo dice già la testata.
 import { View } from 'react-native';
 

@@ -22,6 +22,8 @@ import { Marchio } from '@/components/marchio';
 import { PannelloDalBasso } from '@/components/pannello';
 import { Pillola } from '@/components/pillola';
 import { PrimoPosto } from '@/components/primo-posto';
+import { GruppoScelte } from '@/components/gruppo-scelte';
+import { RigaPostoLibero, RigaPostoLiberoSkeleton } from '@/components/riga-posto-libero';
 import { Pulsante } from '@/components/pulsante';
 import { PulsanteAccesso } from '@/components/pulsante-accesso';
 import { RigaDiElenco } from '@/components/riga';
@@ -30,7 +32,7 @@ import { SceltaBarbiere, SceltaBarbiereSkeleton } from '@/components/scelta-barb
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Testata } from '@/components/testata';
 import { TesseraIcona } from '@/components/tessera';
-import { TesseraGiorno } from '@/components/tessera-giorno';
+import { GiorniSkeleton, TesseraGiorno } from '@/components/tessera-giorno';
 import { OrariSkeleton, TesseraOrario } from '@/components/tessera-orario';
 import { Etichetta, Testo, Titolo } from '@/components/testo';
 import { tema, type NomeStile } from '@/theme';
@@ -184,75 +186,114 @@ export function Catalogo() {
 
       <Sezione nome="Prenotazione">
         <AvanzamentoPassi passo={2} totale={3} />
-        {[
-          { nome: 'Taglio', durata: '30 min', descrizione: 'Forbici o macchinetta', prezzo: '18€' },
-          {
-            nome: 'Sfumatura',
-            durata: '40 min',
-            descrizione: 'Bassa, media o alta',
-            prezzo: '22€',
-          },
-        ].map((s) => (
+        <GruppoScelte nome="Servizio" style={{ gap: tema.spazio.s }}>
+          {[
+            {
+              nome: 'Taglio',
+              durata: '30 min',
+              descrizione: 'Forbici o macchinetta',
+              prezzo: '18€',
+            },
+            {
+              nome: 'Sfumatura',
+              durata: '40 min',
+              descrizione: 'Bassa, media o alta',
+              prezzo: '22€',
+            },
+          ].map((s) => (
+            <RigaSelezionabile
+              key={s.nome}
+              titolo={s.nome}
+              dettaglio={s.durata}
+              sottotitolo={s.descrizione}
+              valore={s.prezzo}
+              selezionata={servizio === s.nome}
+              onPress={() => setServizio(s.nome)}
+            />
+          ))}
           <RigaSelezionabile
-            key={s.nome}
-            titolo={s.nome}
-            dettaglio={s.durata}
-            sottotitolo={s.descrizione}
-            valore={s.prezzo}
-            selezionata={servizio === s.nome}
-            onPress={() => setServizio(s.nome)}
+            titolo="Barba"
+            dettaglio="20 min"
+            valore="12€"
+            nota="Ne hai già uno: Gio 10 · 17:30"
+            selezionata={false}
+            onPress={nulla}
           />
-        ))}
-        <RigaSelezionabile
-          titolo="Barba"
-          dettaglio="20 min"
-          valore="12€"
-          nota="Ne hai già uno: Gio 10 · 17:30"
-          selezionata={false}
-          onPress={nulla}
-        />
-        <RigaSelezionabileSkeleton />
-        <View style={{ flexDirection: 'row', gap: tema.spazio.s }}>
-          {['Chiunque', ...barbieri].map((nome) => (
-            <SceltaBarbiere
-              key={nome}
-              nome={nome}
-              chiunque={nome === 'Chiunque'}
-              selezionato={sceltaBarbiere === nome}
-              onPress={() => setSceltaBarbiere(nome)}
-            />
-          ))}
-          <SceltaBarbiereSkeleton />
+        </GruppoScelte>
+        <GruppoSkeleton>
+          <RigaSelezionabileSkeleton />
+        </GruppoSkeleton>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+          <GruppoScelte nome="Barbiere" style={{ flexDirection: 'row', gap: tema.spazio.xs }}>
+            {['Chiunque', ...barbieri].map((nome) => (
+              <SceltaBarbiere
+                key={nome}
+                nome={nome}
+                chiunque={nome === 'Chiunque'}
+                selezionato={sceltaBarbiere === nome}
+                onPress={() => setSceltaBarbiere(nome)}
+              />
+            ))}
+          </GruppoScelte>
+        </ScrollView>
+        <GruppoSkeleton>
+          <View style={{ flexDirection: 'row', gap: tema.spazio.xs }}>
+            <SceltaBarbiereSkeleton />
+            <SceltaBarbiereSkeleton />
+          </View>
+        </GruppoSkeleton>
+        <PrimoPosto barbiere="Luigi" quando="domani alle 9:30" onPrendilo={nulla} />
+        <PrimoPosto barbiere="Luigi" quando="domani alle 9:30" onPrendilo={nulla} inCaricamento />
+        <View>
+          <RigaPostoLibero quando="Oggi · 18:15" barbiere="Dario" onPrendilo={nulla} principale />
+          <RigaPostoLibero
+            quando="Domani, giovedì · 9:30"
+            barbiere="Luigi"
+            onPrendilo={nulla}
+            separatore={false}
+          />
+          <GruppoSkeleton>
+            <RigaPostoLiberoSkeleton />
+          </GruppoSkeleton>
         </View>
-        <PrimoPosto testo="Luigi · domani alle 9:30" onPrendilo={nulla} />
-        <View style={{ flexDirection: 'row', gap: tema.spazio.xs }}>
-          {[9, 10, 11].map((n) => (
+        <GruppoScelte nome="Giorno" style={{ flexDirection: 'row', gap: tema.spazio.xs }}>
+          {[
+            { n: 9, sigla: 'Mer', nome: 'Mercoledì' },
+            { n: 10, sigla: 'Gio', nome: 'Giovedì' },
+            { n: 11, sigla: 'Ven', nome: 'Venerdì' },
+          ].map((g) => (
             <TesseraGiorno
-              key={n}
-              sigla={['Mer', 'Gio', 'Ven'][n - 9] ?? ''}
-              numero={n}
-              selezionato={giorno === n}
-              onPress={() => setGiorno(n)}
-              etichetta={`Dicembre ${n}`}
+              key={g.n}
+              sigla={g.sigla}
+              numero={g.n}
+              selezionato={giorno === g.n}
+              onPress={() => setGiorno(g.n)}
+              etichetta={`${g.nome} ${g.n} dicembre, 6 orari liberi`}
+              style={{ flex: 1 }}
             />
           ))}
-        </View>
-        <View style={{ flexDirection: 'row', gap: tema.spazio.xs }}>
+        </GruppoScelte>
+        <GruppoScelte nome="Orario" style={{ flexDirection: 'row', gap: tema.spazio.xs }}>
           {['15:45', '16:30', '17:30'].map((ora) => (
             <TesseraOrario
               key={ora}
               ora={ora}
               selezionato={orario === ora}
               onPress={() => setOrario(ora)}
-              etichetta={`${ora}, libero`}
+              etichetta={`Giovedì ${giorno} dicembre, ${ora}, libero`}
               style={{ flex: 1 }}
             />
           ))}
-        </View>
-        <OrariSkeleton righe={1} />
+        </GruppoScelte>
+        <GruppoSkeleton>
+          <View style={{ gap: tema.spazio.xs }}>
+            <GiorniSkeleton />
+            <OrariSkeleton righe={1} />
+          </View>
+        </GruppoSkeleton>
         <View style={{ flexDirection: 'row', gap: tema.spazio.s }}>
           <Pillola titolo="Prendilo" variante="principale" onPress={nulla} />
-          <Pillola titolo="Prendilo" onPress={nulla} />
+          <Pillola titolo="Riprenota" onPress={nulla} />
           <Pillola titolo="Sposta" onPress={nulla} disattivata />
         </View>
         <BarraRiepilogo
