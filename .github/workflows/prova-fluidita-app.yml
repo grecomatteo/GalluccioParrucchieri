@@ -12,7 +12,8 @@ on:
         'package.json',
         'package-lock.json',
         '.github/prova-apk',
-        '.github/workflows/prova-fluidita.yml',
+        '.github/workflows/prova-fluidita-app.yml',
+        'app.config.ts',
       ]
   workflow_dispatch:
     inputs:
