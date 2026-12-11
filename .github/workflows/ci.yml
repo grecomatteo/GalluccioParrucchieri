@@ -155,7 +155,10 @@ jobs:
 
   ci-ok:
     name: CI ok
-    if: always()
+    # Gira anche se un job fallisce, ma non quando l'intera esecuzione è annullata
+    # (un push più recente sulla stessa PR la sostituisce): lì un "fallito" sarebbe
+    # solo un avviso falso. L'esecuzione nuova sul commit nuovo dà l'esito vero.
+    if: ${{ !cancelled() }}
     needs: [changes, renovate-config, light, verify, database, aspetto]
     runs-on: ubuntu-latest
     timeout-minutes: 2
