@@ -64,7 +64,12 @@ export function Titolo({ livello = 'm', children, colore, style, ...props }: Pro
       style={[spazioPerGliAccenti(stile), style]}
     >
       {corpo}
-      {finale ? <Text style={{ color: tema.colori.oro }}>{finale}</Text> : null}
+      {finale ? (
+        // Sul fondo oro il punto oro sparirebbe: lì prende il colore del titolo.
+        <Text style={{ color: colore === 'suOro' ? tema.colori.suOro : tema.colori.oro }}>
+          {finale}
+        </Text>
+      ) : null}
     </Testo>
   );
 }

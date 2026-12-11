@@ -37,6 +37,9 @@ const config: ExpoConfig = {
     },
     predictiveBackGestureEnabled: false,
     allowBackup: false,
+    // "Aggiungi al calendario" su Android apre il modulo di sistema, che non chiede permessi
+    // (src/lib/calendario): i permessi che il plugin di expo-calendar aggiunge si tolgono.
+    blockedPermissions: ['android.permission.READ_CALENDAR', 'android.permission.WRITE_CALENDAR'],
   },
   web: {
     output: 'static',
@@ -58,6 +61,20 @@ const config: ExpoConfig = {
     ['expo-status-bar', { style: 'light' }],
     ['expo-font', { fonts: fileDeiFont }],
     'expo-sqlite',
+    [
+      'expo-calendar',
+      {
+        // iPhone: solo aggiunta (iOS 17+), l'app non legge mai il calendario (decisione T2-09).
+        writeOnlyAccess: true,
+        writeOnlyCalendarPermission:
+          'Serve per aggiungere i tuoi appuntamenti al calendario. L’app non legge i tuoi eventi.',
+        // Prima di iOS 17 il sistema non ha la sola aggiunta e usa questo testo.
+        calendarPermission:
+          'Serve per aggiungere i tuoi appuntamenti al calendario. L’app non legge i tuoi eventi.',
+        // Il plugin scrive comunque la chiave dei promemoria: l'app non li usa.
+        remindersPermission: 'L’app non usa i promemoria del sistema.',
+      },
+    ],
   ],
   experiments: {
     typedRoutes: true,

@@ -27,6 +27,8 @@ import { adessoServer } from '@/lib/orologio';
 import {
   dataLocale,
   erroreDiPrenotazione,
+  avvisoDentroIlLimite,
+  dentroIlLimite,
   etichettaGiorno,
   etichettaOrario,
   orariDellePagine,
@@ -130,6 +132,7 @@ export function PassoOrario({
   const inviando = useRef(false);
 
   const fuso = regole.data?.fuso;
+  const oreLimite = regole.data?.oreLimiteModifica;
   const pronti = servizio !== undefined && chiFa !== undefined && !servizioNonValido;
   const richiesta = pronti ? { servizio: idServizio, barbiere } : null;
   const primi = usePrimiPostiLiberi(richiesta, { aggiorna: inVista });
@@ -253,19 +256,28 @@ export function PassoOrario({
         <AvvisoInLinea tipo="informazione">{avviso}</AvvisoInLinea>
       </View>
     ) : sceltaValida && servizio && fuso ? (
-      <BarraRiepilogo
-        titolo={quandoBreve(sceltaValida.inizio, fuso)}
-        sottotitolo={[
-          servizio.nome,
-          nomeScelto || 'Chiunque',
-          // Spazio unificatore: "40 min" non va mai a capo a metà.
-          `${servizio.durataMinuti}\u00a0min`,
-        ].join(' · ')}
-        azione="Conferma"
-        onAzione={conferma}
-        inCaricamento={prenotazione.isPending}
-        testID="barra-riepilogo"
-      />
+      <View style={{ gap: tema.spazio.xs }}>
+        {oreLimite != null && dentroIlLimite(sceltaValida.inizio, oreLimite, adessoServer()) ? (
+          <View
+            style={{ borderRadius: tema.raggio.controllo, backgroundColor: tema.colori.superficie }}
+          >
+            <AvvisoInLinea tipo="informazione">{avvisoDentroIlLimite(oreLimite)}</AvvisoInLinea>
+          </View>
+        ) : null}
+        <BarraRiepilogo
+          titolo={quandoBreve(sceltaValida.inizio, fuso)}
+          sottotitolo={[
+            servizio.nome,
+            nomeScelto || 'Chiunque',
+            // Spazio unificatore: "40 min" non va mai a capo a metà.
+            `${servizio.durataMinuti}\u00a0min`,
+          ].join(' · ')}
+          azione="Conferma"
+          onAzione={conferma}
+          inCaricamento={prenotazione.isPending}
+          testID="barra-riepilogo"
+        />
+      </View>
     ) : null;
 
   const giorniPrenotabili = regole.data?.giorniPrenotabili;

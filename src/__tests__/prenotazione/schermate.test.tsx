@@ -6,7 +6,9 @@ import type { ReactNode } from 'react';
 
 import { clientFinto, type Risposta } from '@/aiuti-test/client-supabase-finto';
 import Prenota from '@/app/(cliente)/prenota/index';
+import Confermato from '@/app/(cliente)/prenota/confermato';
 import Orario from '@/app/(cliente)/prenota/orario';
+import { aggiungiAlCalendario } from '@/lib/calendario';
 import { creaClientDati } from '@/lib/dati/client';
 import type { QueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
@@ -24,6 +26,7 @@ jest.mock('expo-router', () => ({
   },
   useLocalSearchParams: jest.fn(() => ({})),
   useIsFocused: jest.fn(() => true),
+  useFocusEffect: jest.fn(),
   useRouter: () => jest.requireMock('expo-router').router,
 }));
 jest.mock(
@@ -38,6 +41,11 @@ jest.mock('@/lib/sessione', () => ({
   }),
 }));
 jest.mock('@/lib/supabase', () => ({ supabase: jest.fn() }));
+// Il modulo del calendario ha i suoi test: qui conta cosa la schermata gli passa e cosa mostra.
+jest.mock('@/lib/calendario', () => ({
+  ...jest.requireActual('@/lib/calendario/evento'),
+  aggiungiAlCalendario: jest.fn(async () => 'fatto'),
+}));
 // L'ora del salone fissa; Date.now resta vero, altrimenti le attese dei test non scadrebbero mai.
 jest.mock('@/lib/orologio', () => ({
   ...jest.requireActual('@/lib/orologio'),
@@ -112,6 +120,7 @@ function risposte(sovrascrivi: Record<string, Risposta> = {}) {
       data: { fuso_orario: 'Europe/Rome', giorni_prenotabili: 60, ore_limite_modifica: 3 },
       error: null,
     },
+    orari_settimanali: { data: [], error: null },
     'rpc:miei_appuntamenti': { data: [], error: null },
     'rpc:orari_liberi': (r: { valori?: Record<string, unknown> }) => ({
       data: orari.filter((o) => !r.valori?.barbiere || o.barbiere_id === r.valori.barbiere),
@@ -225,7 +234,12 @@ describe('passo 2: barbiere e orario', () => {
     const conferma = screen.getByRole('button', { name: 'Conferma' });
     await fireEvent.press(conferma);
     await fireEvent.press(conferma);
-    await waitFor(() => expect(router.navigate).toHaveBeenCalledWith('/'));
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith({
+        pathname: '/prenota/confermato',
+        params: { id: 'nuovo' },
+      }),
+    );
     const inserimenti = chiamate.filter(
       (c) => c.tabella === 'appuntamenti' && c.metodo === 'insert',
     );
@@ -274,7 +288,9 @@ describe('passo 2: barbiere e orario', () => {
       ),
     );
     expect(screen.queryByRole('button', { name: 'Conferma' })).toBeNull();
-    expect(router.navigate).not.toHaveBeenCalled();
+    expect(router.replace).not.toHaveBeenCalledWith(
+      expect.objectContaining({ pathname: '/prenota/confermato' }),
+    );
   });
 
   it('un altro appuntamento del cliente a quell’ora non è un orario preso da altri', async () => {
@@ -384,7 +400,12 @@ describe('passo 2: barbiere e orario', () => {
       await screen.findByRole('radio', { name: 'Giovedì 10 dicembre, 17:30, libero' }),
     );
     await fireEvent.press(screen.getByRole('button', { name: 'Conferma' }));
-    await waitFor(() => expect(router.navigate).toHaveBeenCalledWith('/'));
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith({
+        pathname: '/prenota/confermato',
+        params: { id: 'arrivata' },
+      }),
+    );
     expect(screen.queryByText('Connessione assente o lenta')).toBeNull();
   });
 
@@ -405,7 +426,9 @@ describe('passo 2: barbiere e orario', () => {
         chiamate.filter((c) => c.tabella === 'appuntamenti' && c.metodo === 'insert'),
       ).toHaveLength(2),
     );
-    expect(router.navigate).not.toHaveBeenCalled();
+    expect(router.replace).not.toHaveBeenCalledWith(
+      expect.objectContaining({ pathname: '/prenota/confermato' }),
+    );
   });
 
   it('sessione scaduta (token rifiutato): porta all’accesso', async () => {
@@ -482,5 +505,213 @@ describe('passo 2: barbiere e orario', () => {
       await screen.findByRole('radio', { name: 'Giovedì 10 dicembre, 17:30, libero' }),
     );
     expect(screen.getByTestId('barra-riepilogo')).toHaveStyle({ flexDirection: 'column' });
+  });
+});
+
+describe('passo 2: orario dentro il limite', () => {
+  it('avvisa prima di "Conferma" che poi non si potrà spostare né disdire', async () => {
+    parametri({ servizio: S_SFUMATURA, barbiere: LUIGI });
+    // Oggi alle 13:00 a Roma (12:00 UTC): fra due ore, con limite 3.
+    const vicino = [{ barbiere_id: LUIGI, inizio: '2026-12-09T12:00:00+00:00' }, ...orari];
+    const { Contenitore } = prepara({
+      'rpc:orari_liberi': { data: vicino, error: null },
+      'rpc:primi_posti_liberi': { data: vicino.slice(0, 1), error: null },
+    });
+    await render(<Orario />, { wrapper: Contenitore });
+    await fireEvent.press(
+      await screen.findByRole('radio', { name: 'Mercoledì 9 dicembre, 13:00, libero' }),
+    );
+    expect(
+      screen.getByText(
+        'Mancano meno di 3 ore: una volta confermato, non potrai spostarlo o disdirlo dall’app.',
+      ),
+    ).toBeTruthy();
+    // Un orario lontano non ha l'avviso.
+    await fireEvent.press(screen.getByRole('radio', { name: /^Giovedì 10 dicembre/ }));
+    await fireEvent.press(
+      await screen.findByRole('radio', { name: 'Giovedì 10 dicembre, 17:30, libero' }),
+    );
+    expect(screen.queryByText(/Mancano meno di/)).toBeNull();
+  });
+});
+
+describe('passo 3: la conferma', () => {
+  const ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+  const prenotata = { ...barbaPrenotata, id: ID };
+  const conIndirizzo = {
+    impostazioni_salone: {
+      data: {
+        fuso_orario: 'Europe/Rome',
+        giorni_prenotabili: 60,
+        ore_limite_modifica: 3,
+        indirizzo: 'Via Roma 12',
+        citta: 'Cosenza',
+      },
+      error: null,
+    },
+  };
+
+  it('giorno, servizio, barbiere, ora, prezzo e limite dal database; "Fine" alla Home', async () => {
+    parametri({ id: ID });
+    const { Contenitore } = prepara({
+      'rpc:miei_appuntamenti': { data: [prenotata], error: null },
+    });
+    await render(<Confermato />, { wrapper: Contenitore });
+    expect(await screen.findByRole('header', { name: 'Ci vediamo domani.' })).toBeTruthy();
+    expect(screen.getByText('Barba con Luigi, giovedì 10 dicembre alle 17:30.')).toBeTruthy();
+    expect(screen.getByLabelText('Da pagare in salone: 12,00 €')).toBeTruthy();
+    expect(screen.getByLabelText('Disdici o sposta: fino a 3 ore prima')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Fine, torna alla Home' }));
+    expect(router.dismissAll).toHaveBeenCalled();
+    expect(router.navigate).toHaveBeenCalledWith('/');
+  });
+
+  it('il limite cambiato nel database cambia la frase senza aggiornare l’app', async () => {
+    parametri({ id: ID });
+    const { Contenitore } = prepara({
+      'rpc:miei_appuntamenti': { data: [prenotata], error: null },
+      impostazioni_salone: {
+        data: { fuso_orario: 'Europe/Rome', giorni_prenotabili: 60, ore_limite_modifica: 5 },
+        error: null,
+      },
+    });
+    await render(<Confermato />, { wrapper: Contenitore });
+    expect(await screen.findByLabelText('Disdici o sposta: fino a 5 ore prima')).toBeTruthy();
+  });
+
+  it('già dentro il limite secondo il server: solo chiamando il salone', async () => {
+    parametri({ id: ID });
+    const { Contenitore } = prepara({
+      'rpc:miei_appuntamenti': {
+        data: [{ ...prenotata, modificabile_fino: '2026-12-09T09:00:00+00:00' }],
+        error: null,
+      },
+    });
+    await render(<Confermato />, { wrapper: Contenitore });
+    expect(await screen.findByLabelText('Disdici o sposta: solo chiamando il salone')).toBeTruthy();
+  });
+
+  it('aggiunge al calendario senza il nome del cliente, una volta sola con due tocchi', async () => {
+    parametri({ id: ID });
+    const { Contenitore } = prepara({
+      'rpc:miei_appuntamenti': { data: [prenotata], error: null },
+      ...conIndirizzo,
+    });
+    await render(<Confermato />, { wrapper: Contenitore });
+    // Il modulo del sistema resta aperto finché il cliente non lo chiude.
+    let chiudi: (esito: 'fatto') => void = () => undefined;
+    jest
+      .mocked(aggiungiAlCalendario)
+      .mockImplementationOnce(() => new Promise((risolvi) => (chiudi = risolvi)));
+    const pulsante = await screen.findByRole('button', { name: 'Aggiungi al calendario' });
+    await fireEvent.press(pulsante);
+    await fireEvent.press(pulsante);
+    expect(aggiungiAlCalendario).toHaveBeenCalledTimes(1);
+    await act(async () => chiudi('fatto'));
+    expect(aggiungiAlCalendario).toHaveBeenCalledWith(
+      {
+        id: ID,
+        titolo: 'Barba da Galluccio Parrucchieri',
+        inizio: new Date('2026-12-10T16:30:00Z'),
+        fine: new Date('2026-12-10T16:50:00Z'),
+        luogo: 'Via Roma 12, Cosenza',
+        note: 'Con Luigi',
+      },
+      'Europe/Rome',
+    );
+  });
+
+  it('permesso negato: lo spiega e offre le Impostazioni', async () => {
+    jest.mocked(aggiungiAlCalendario).mockResolvedValueOnce('negato');
+    const apri = jest.spyOn(ReactNative.Linking, 'openSettings').mockResolvedValue(undefined);
+    parametri({ id: ID });
+    const { Contenitore } = prepara({
+      'rpc:miei_appuntamenti': { data: [prenotata], error: null },
+    });
+    await render(<Confermato />, { wrapper: Contenitore });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Aggiungi al calendario' }));
+    expect(await screen.findByText(/consenti all’app di aggiungere eventi/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Apri Impostazioni' }));
+    expect(apri).toHaveBeenCalled();
+  });
+
+  it('errore del calendario: lo dice, e il pulsante resta usabile', async () => {
+    jest.mocked(aggiungiAlCalendario).mockResolvedValueOnce('errore');
+    parametri({ id: ID });
+    const { Contenitore } = prepara({
+      'rpc:miei_appuntamenti': { data: [prenotata], error: null },
+    });
+    await render(<Confermato />, { wrapper: Contenitore });
+    const pulsante = await screen.findByRole('button', { name: 'Aggiungi al calendario' });
+    await fireEvent.press(pulsante);
+    expect(
+      await screen.findByText('Non riesco ad aprire il calendario. Riprova più tardi.'),
+    ).toBeTruthy();
+    await fireEvent.press(pulsante);
+    await waitFor(() => expect(aggiungiAlCalendario).toHaveBeenCalledTimes(2));
+  });
+
+  it('"Indicazioni" apre la mappa del salone', async () => {
+    const apri = jest.spyOn(ReactNative.Linking, 'openURL').mockResolvedValue(undefined);
+    parametri({ id: ID });
+    const { Contenitore } = prepara({
+      'rpc:miei_appuntamenti': { data: [prenotata], error: null },
+      ...conIndirizzo,
+    });
+    await render(<Confermato />, { wrapper: Contenitore });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Indicazioni per il salone' }));
+    expect(apri).toHaveBeenCalledWith(expect.stringContaining('Via%20Roma%2012'));
+  });
+
+  it('senza indirizzo né posizione "Indicazioni" non c’è', async () => {
+    parametri({ id: ID });
+    const { Contenitore } = prepara({
+      'rpc:miei_appuntamenti': { data: [prenotata], error: null },
+    });
+    await render(<Confermato />, { wrapper: Contenitore });
+    await screen.findByRole('button', { name: 'Aggiungi al calendario' });
+    expect(screen.queryByRole('button', { name: 'Indicazioni per il salone' })).toBeNull();
+  });
+
+  it('un appuntamento altrui, inesistente o già annullato non si mostra', async () => {
+    parametri({ id: ID });
+    const { Contenitore } = prepara({
+      'rpc:miei_appuntamenti': { data: [{ ...prenotata, stato: 'annullato' }], error: null },
+    });
+    await render(<Confermato />, { wrapper: Contenitore });
+    await waitFor(() => expect(screen.queryByTestId('skeleton')).toBeNull());
+    expect(await screen.findByRole('header', { name: 'Non la trovo.' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Aggiungi al calendario' })).toBeNull();
+    // Nessuna spunta: non c'è niente di confermato da mostrare.
+    expect(screen.queryByTestId('icona-spunta')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Vai alla Home' }));
+    expect(router.navigate).toHaveBeenCalledWith('/');
+  });
+
+  it('lettura fallita: errore con "Riprova", che rilegge', async () => {
+    parametri({ id: ID });
+    let volte = 0;
+    const { Contenitore } = prepara({
+      'rpc:miei_appuntamenti': () => {
+        volte += 1;
+        // La prima lettura e i due tentativi automatici falliscono; il "Riprova" va.
+        return volte <= 3
+          ? { data: null, error: { message: 'TypeError: Network request failed' } }
+          : { data: [prenotata], error: null };
+      },
+    });
+    await render(<Confermato />, { wrapper: Contenitore });
+    // Prima dell'errore la lettura riprova da sola (riprovaSeServe): due attese brevi.
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Riprova' }, { timeout: 8000 }),
+    );
+    expect(await screen.findByRole('header', { name: 'Ci vediamo domani.' })).toBeTruthy();
+  }, 15000);
+
+  it('un id che non è un uuid riporta al passo 1', async () => {
+    parametri({ id: "1' or '1'='1" });
+    const { Contenitore } = prepara();
+    await render(<Confermato />, { wrapper: Contenitore });
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/prenota'));
   });
 });

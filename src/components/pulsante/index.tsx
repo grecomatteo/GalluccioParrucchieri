@@ -1,4 +1,5 @@
-// Pulsante: principale (oro, uno per schermata), secondario, di pericolo (sempre con una conferma).
+// Pulsante: principale (oro, uno per schermata), secondario, di pericolo (sempre con una conferma),
+// e `suOro`: il principale scuro delle schermate con il fondo oro (la conferma della prenotazione).
 // Altezza minima e non fissa: con il testo grande il pulsante cresce invece di tagliare la scritta.
 import { ActivityIndicator, Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 
@@ -6,7 +7,7 @@ import { Icona, type NomeIcona } from '@/components/icona';
 import { Testo } from '@/components/testo';
 import { tema, type NomeColore } from '@/theme';
 
-export type VariantePulsante = 'principale' | 'secondario' | 'pericolo';
+export type VariantePulsante = 'principale' | 'secondario' | 'pericolo' | 'suOro';
 
 const aspetto: Record<
   VariantePulsante,
@@ -30,6 +31,12 @@ const aspetto: Record<
     bordo: 'bordo',
     testo: 'testo',
     altezza: tema.misura.pulsanteSecondario,
+  },
+  suOro: {
+    fondo: 'suOro',
+    premuto: 'superficie',
+    testo: 'testo',
+    altezza: tema.misura.pulsantePrincipale,
   },
   pericolo: {
     fondo: 'trasparente',
