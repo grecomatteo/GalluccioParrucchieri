@@ -52,7 +52,7 @@ export function messaggioErrore(errore: unknown): string {
  * Auth li segnala come AuthRetryableFetchError; il database come oggetto semplice (non un Error)
  * con il messaggio "TypeError: Network request failed" o "TempoScaduto: …".
  */
-function problemaDiRete(e: ErroreLike): boolean {
+export function problemaDiRete(e: ErroreLike): boolean {
   if (e?.name === 'AuthRetryableFetchError' || e?.name === 'TempoScaduto') return true;
   return typeof e?.message === 'string' && /network|fetch|TempoScaduto/i.test(e.message);
 }
