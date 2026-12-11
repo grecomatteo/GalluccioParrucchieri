@@ -1,0 +1,103 @@
+// Gli appuntamenti del cliente collegato, da `miei_appuntamenti()` (migrazione 0021): anche con
+// servizio o barbiere disattivati (la RLS li nasconderebbe) e con `modificabile_fino`, il limite
+// per spostare o disdire deciso dal server. L'app lo mostra e non lo calcola da sola.
+import type { Database } from '@/lib/database.types';
+import { leggiIstante } from '@/lib/salone/appuntamento';
+import type { ClientSupabase } from '@/lib/supabase';
+
+type Enums = Database['public']['Enums'];
+export type StatoAppuntamento = Enums['stato_appuntamento'];
+export type MotivoAnnullamento = Enums['motivo_annullamento'];
+
+export type Appuntamento = {
+  id: string;
+  inizio: Date;
+  fine: Date;
+  stato: StatoAppuntamento;
+  motivo: MotivoAnnullamento | null;
+  /** true se nasce da uno spostamento (ha un appuntamento vecchio collegato). */
+  spostato: boolean;
+  prezzoCentesimi: number;
+  servizio: { id: string; nome: string; attivo: boolean };
+  barbiere: { id: string; nome: string; attivo: boolean };
+  /** Fino a quando si sposta o si disdice dall'app; null se non si può più (o non è prenotato). */
+  modificabileFino: Date | null;
+};
+
+type Riga = Database['public']['Functions']['miei_appuntamenti']['Returns'][number];
+
+/** Una riga che non si legge (date rovinate) si scarta, mai un appuntamento con dati inventati. */
+export function daRigaMiei(riga: Riga): Appuntamento | null {
+  const inizio = typeof riga.inizio === 'string' ? leggiIstante(riga.inizio) : null;
+  const fine = typeof riga.fine === 'string' ? leggiIstante(riga.fine) : null;
+  if (!riga.id || !inizio || !fine || fine <= inizio) return null;
+  // Nei tipi generati sono tutte non vuote, ma motivo, sostituto e limite spesso lo sono.
+  const limite = riga.modificabile_fino as string | null;
+  return {
+    id: riga.id,
+    inizio,
+    fine,
+    stato: riga.stato,
+    motivo: (riga.motivo_annullamento as MotivoAnnullamento | null) ?? null,
+    spostato: Boolean(riga.sostituisce_id as string | null),
+    prezzoCentesimi: riga.prezzo_centesimi,
+    servizio: {
+      id: riga.servizio_id,
+      nome: riga.servizio_nome?.trim() || 'Servizio',
+      attivo: riga.servizio_attivo,
+    },
+    barbiere: {
+      id: riga.barbiere_id,
+      nome: riga.barbiere_nome?.trim() || 'Barbiere',
+      attivo: riga.barbiere_attivo,
+    },
+    modificabileFino: limite ? leggiIstante(limite) : null,
+  };
+}
+
+export async function leggiMieiAppuntamenti(client: ClientSupabase): Promise<Appuntamento[]> {
+  const { data, error } = await client.rpc('miei_appuntamenti');
+  if (error) throw error;
+  const righe = data ?? [];
+  const appuntamenti = righe.map(daRigaMiei).filter((a): a is Appuntamento => a !== null);
+  // Righe che arrivano ma nessuna si legge: è un guasto, non "nessun appuntamento".
+  if (righe.length > 0 && appuntamenti.length === 0) throw new Error('appuntamenti illeggibili');
+  return appuntamenti;
+}
+
+export type AppuntamentiDivisi = { prossimi: Appuntamento[]; passati: Appuntamento[] };
+
+/**
+ * Prossimi: prenotati non ancora finiti, dal più vicino. Passati: tutti gli altri, dal più
+ * recente. Gli annullati per uno spostamento non compaiono: al loro posto c'è il nuovo, segnato
+ * "spostato" (specifica, "nello storico il cliente vede spostato e non due appuntamenti").
+ */
+export function dividiAppuntamenti(
+  appuntamenti: Appuntamento[],
+  adesso: Date = new Date(),
+): AppuntamentiDivisi {
+  const prossimi: Appuntamento[] = [];
+  const passati: Appuntamento[] = [];
+  for (const a of appuntamenti) {
+    if (a.stato === 'annullato' && a.motivo === 'spostato') continue;
+    if (a.stato === 'prenotato' && a.fine > adesso) prossimi.push(a);
+    else passati.push(a);
+  }
+  prossimi.sort((a, b) => a.inizio.getTime() - b.inizio.getTime());
+  passati.sort((a, b) => b.inizio.getTime() - a.inizio.getTime());
+  return { prossimi, passati };
+}
+
+/** Si può spostare o disdire dall'app adesso? Lo dice il limite del server. */
+export function modificabile(a: Appuntamento, adesso: Date = new Date()): boolean {
+  return a.stato === 'prenotato' && a.modificabileFino !== null && adesso < a.modificabileFino;
+}
+
+/** Il servizio prenotato per un appuntamento futuro, per segnarlo al passo 1 ("Ne hai già uno"). */
+export function prenotatiPerServizio(appuntamenti: Appuntamento[], adesso: Date = new Date()) {
+  const perServizio = new Map<string, Appuntamento>();
+  for (const a of dividiAppuntamenti(appuntamenti, adesso).prossimi) {
+    if (a.inizio > adesso && !perServizio.has(a.servizio.id)) perServizio.set(a.servizio.id, a);
+  }
+  return perServizio;
+}
