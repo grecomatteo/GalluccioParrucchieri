@@ -1,14 +1,14 @@
 // Schermata fuori dal menu con la testata: freccia per tornare indietro e l'etichetta al centro,
 // poi (se serve) qualcosa sotto la testata, il titolo grande e il contenuto che scorre. Il `piede`
 // (un pulsante o una barra) galleggia in basso e il contenuto lascia il suo spazio, così l'ultima
-// riga non resta mai coperta. La usano i passi della prenotazione e gli appuntamenti.
+// riga non resta mai coperta; dietro il piede c'è il velo, come dietro la barra del menu. La usano i passi della prenotazione e gli appuntamenti.
 import { useState, type ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Testata } from '@/components/testata';
 import { Titolo } from '@/components/testo';
-import { useMargineInAlto } from '@/components/zona-sicura';
+import { sfumaturaVelo, useMargineInAlto, VeloInFondo } from '@/components/zona-sicura';
 import { larghezzaColonna } from '@/lib/navigazione/colonna-cliente';
 import { useMenuInAlto } from '@/lib/navigazione/menu-cliente';
 import { tema, useLarghezza } from '@/theme';
@@ -81,6 +81,14 @@ export function SchermataTestata({
           {children}
         </View>
       </ScrollView>
+      {piede && altezzaPiede > 0 ? (
+        // Tra il piede e il bordo, e ai suoi lati, non affiora mezzo contenuto (DESIGN.md, "Zone
+        // di sistema"): lo stesso velo della barra del menu.
+        <VeloInFondo
+          pieno={margine + altezzaPiede / 2}
+          sfumato={altezzaPiede / 2 + sfumaturaVelo}
+        />
+      ) : null}
       {piede ? (
         <View
           pointerEvents="box-none"

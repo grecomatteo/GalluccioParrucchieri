@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
-import { Campo, type RiferimentoCampo } from '@/components/campo';
+import { Campo, completamentoDataNascita, type RiferimentoCampo } from '@/components/campo';
 import { ErroreSezione } from '@/components/home/sezione';
 import { SchermataModulo, type PropsModulo } from '@/components/modulo';
 import { Pulsante } from '@/components/pulsante';
@@ -180,7 +180,7 @@ function Modulo({ iniziale }: { iniziale: Profilo | null }) {
           errore={errori.dataNascita}
           placeholder="GG/MM/AAAA"
           keyboardType="numbers-and-punctuation"
-          autoComplete="birthdate-full"
+          autoComplete={completamentoDataNascita}
           returnKeyType="next"
           onSubmitEditing={() => refTelefono.current?.focus()}
         />

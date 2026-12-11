@@ -16,7 +16,7 @@ type Props = {
 
 export function ProssimaVersione({ scheda, descrizione }: Props) {
   return (
-    <ColonnaCliente tipo="lettura" centrata>
+    <ColonnaCliente tipo="lettura" centrata soloTesto>
       <View style={{ gap: tema.spazio.dentroUnGruppo }}>
         <Etichetta>{scheda}</Etichetta>
         <Titolo livello="m">Ci stiamo lavorando.</Titolo>

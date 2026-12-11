@@ -5,7 +5,10 @@
 // - In basso, dietro un elemento che galleggia (la barra del menu), `VeloInFondo`: fondo pieno dal
 //   bordo dello schermo fino a metà dell'elemento e sopra una sfumatura che lo raccorda al
 //   contenuto. Così tra l'elemento e il bordo, e ai suoi lati, non affiora mezzo contenuto.
-import { useContext } from 'react';
+// - Ai lati, con il telefono girato, la tacca, la fotocamera o i tasti di Android
+//   (`MarginiLaterali`, alla radice dell'app): tutta l'app sta tra le due zone, il fondo arriva
+//   fino al bordo.
+import { useContext, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { HeaderShownContext } from 'expo-router/react-navigation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,6 +21,27 @@ export function useMargineInAlto(): number {
   const { top } = useSafeAreaInsets();
   const conIntestazione = useContext(HeaderShownContext) ?? false;
   return conIntestazione ? 0 : top;
+}
+
+/**
+ * Alla radice dell'app: tiene ogni schermata fuori dalle zone di sistema ai lati (telefono girato:
+ * tacca, Dynamic Island, fotocamera, tasti di Android). In verticale i margini sono zero e non
+ * cambia nulla.
+ */
+export function MarginiLaterali({ children }: { children: ReactNode }) {
+  const { left, right } = useSafeAreaInsets();
+  return (
+    <View
+      style={{
+        flex: 1,
+        paddingLeft: left,
+        paddingRight: right,
+        backgroundColor: tema.colori.sfondo,
+      }}
+    >
+      {children}
+    </View>
+  );
 }
 
 /** Quanto sale la sfumatura sopra la metà dell'elemento che galleggia, oltre il suo bordo. */

@@ -147,3 +147,28 @@ describe('SchermataModulo', () => {
     expect(margini).toContain(40);
   });
 });
+
+describe('Margini laterali (telefono girato)', () => {
+  it("tiene tutta l'app fuori dalla tacca e dai tasti di sistema ai lati", async () => {
+    const { MarginiLaterali } = jest.requireActual<typeof import('@/components/zona-sicura')>(
+      '@/components/zona-sicura',
+    );
+    await render(
+      <SafeAreaProvider
+        initialMetrics={{
+          frame: { x: 0, y: 0, width: 844, height: 390 },
+          insets: { top: 0, left: 47, right: 48, bottom: 21 },
+        }}
+      >
+        <MarginiLaterali>
+          <Text testID="dentro">App</Text>
+        </MarginiLaterali>
+      </SafeAreaProvider>,
+    );
+    expect(screen.getByTestId('dentro').parent).toHaveStyle({
+      paddingLeft: 47,
+      paddingRight: 48,
+      backgroundColor: tema.colori.sfondo,
+    });
+  });
+});

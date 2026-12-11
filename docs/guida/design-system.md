@@ -202,6 +202,13 @@ Non esistono una versione per telefono e una per iPad: ogni schermata è una sol
 
 Girare il telefono o affiancare due app su iPad cambia fascia e la schermata si ridispone da sola. La tabella completa è in `DESIGN.md`, sezione "Schermate che si adattano".
 
+Ogni schermata si prova su 22 dispositivi (`scripts/dispositivi.js`): dal pieghevole chiuso largo 280 al monitor da 27", con il testo di sistema al 200% e al 310%, la tastiera aperta e i telefoni girati. Le regole per i componenti sono in `DESIGN.md`, "Ogni dispositivo, sempre"; nel codice:
+
+- `src/theme/scala-sito.ts`: `useScalaTesto()` (la dimensione del testo di sistema, anche nella prova sul sito), `scalaTestoInColonna` (1,3: oltre, una riga con un'azione diventa colonna), `scalaMassimaControlli` (2: tetto al testo di pulsanti, pillole e segmenti) e `conScalaDelSito`, che `Testo` e `Campo` usano per far crescere il testo sul sito come sul telefono durante la prova (fuori dalla prova non fa nulla);
+- `MarginiLaterali` (`src/components/zona-sicura`), alla radice: col telefono girato l'app sta tra la tacca e i tasti di sistema;
+- `PannelloDalBasso` non supera l'altezza dello schermo e, se serve, scorre dentro;
+- `completamentoDataNascita` (`src/components/campo`): il valore giusto del completamento automatico sul telefono e sul sito.
+
 ### Sito su computer
 
 Il sito è la stessa app: su schermo largo il cliente ha la barra in alto, il contenuto sta in una griglia di 12 colonne larga al massimo 1200 e le pagine da leggere o compilare in una colonna di 640. Col mouse si aggiunge lo stato "sotto il mouse" (solo dove c'è un mouse) e con la tastiera l'anello del fuoco. La Home senza account è anche la pagina pubblica del salone per Google. Regole, token nuovi, cookie e informativa in `DESIGN.md`, sezione "Sito web e schermi larghi"; le decisioni sono SW-01 – SW-04 in [`../decisioni-aperte.md`](../decisioni-aperte.md). Per rivedere le schermate nel browser si usa la skill `web-design-guidelines` ([skill](../skill.md)).

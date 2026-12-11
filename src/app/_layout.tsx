@@ -6,6 +6,7 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 
 import { ErroreApp } from '@/components/errore-app';
 import { TitoloDelSito } from '@/components/titolo-pagina';
+import { MarginiLaterali } from '@/components/zona-sicura';
 import { DatiProvider } from '@/lib/dati';
 import { svuotaScarichi } from '@/lib/profilo/consegna';
 import { SessioneProvider } from '@/lib/sessione';
@@ -47,30 +48,37 @@ export default function RootLayout() {
   // Gesti (pannello dal basso) e tastiera (moduli) chiedono un fornitore unico alla radice.
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <KeyboardProvider>
-        <SessioneProvider>
-          <DatiProvider>
-            {/* Colori del navigatore dai token: senza, i contenitori delle schermate sono chiari. */}
-            <ThemeProvider value={temaNavigazione}>
-              {/* Titolo della scheda del browser per le pagine che non dichiarano il loro. */}
-              <TitoloDelSito />
-              <Stack>
-                <Stack.Screen name="(cliente)" options={{ headerShown: false }} />
-                <Stack.Screen name="appuntamenti" options={{ headerShown: false }} />
-                <Stack.Screen
-                  name="informativa"
-                  options={{ ...intestazioneScura, title: 'Informativa privacy', headerTitle: '' }}
-                />
-                <Stack.Screen
-                  name="termini"
-                  options={{ ...intestazioneScura, title: 'Termini', headerTitle: '' }}
-                />
-                <Stack.Screen name="(sviluppo)" options={{ headerShown: false }} />
-              </Stack>
-            </ThemeProvider>
-          </DatiProvider>
-        </SessioneProvider>
-      </KeyboardProvider>
+      {/* Col telefono girato l'app resta fuori dalla tacca e dai tasti di sistema ai lati. */}
+      <MarginiLaterali>
+        <KeyboardProvider>
+          <SessioneProvider>
+            <DatiProvider>
+              {/* Colori del navigatore dai token: senza, i contenitori delle schermate sono chiari. */}
+              <ThemeProvider value={temaNavigazione}>
+                {/* Titolo della scheda del browser per le pagine che non dichiarano il loro. */}
+                <TitoloDelSito />
+                <Stack>
+                  <Stack.Screen name="(cliente)" options={{ headerShown: false }} />
+                  <Stack.Screen name="appuntamenti" options={{ headerShown: false }} />
+                  <Stack.Screen
+                    name="informativa"
+                    options={{
+                      ...intestazioneScura,
+                      title: 'Informativa privacy',
+                      headerTitle: '',
+                    }}
+                  />
+                  <Stack.Screen
+                    name="termini"
+                    options={{ ...intestazioneScura, title: 'Termini', headerTitle: '' }}
+                  />
+                  <Stack.Screen name="(sviluppo)" options={{ headerShown: false }} />
+                </Stack>
+              </ThemeProvider>
+            </DatiProvider>
+          </SessioneProvider>
+        </KeyboardProvider>
+      </MarginiLaterali>
     </GestureHandlerRootView>
   );
 }

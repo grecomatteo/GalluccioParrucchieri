@@ -38,6 +38,7 @@ import {
 } from '@/lib/prenotazione';
 import { collegamentiContatti, useSalone, type Collegamenti } from '@/lib/salone';
 import { tema } from '@/theme';
+import { scalaTestoInColonna, useScalaTesto } from '@/theme/scala-sito';
 
 const etichetta = 'Appuntamento';
 
@@ -122,6 +123,8 @@ function Contenuto({
   onDisdetto: () => void;
   onAccesso: () => void;
 }) {
+  // Con il testo grande "Calendario" e "Indicazioni" vanno uno sotto l'altro se non stanno.
+  const inColonna = useScalaTesto() > scalaTestoInColonna;
   const adesso = adessoServer();
   useRidisegnaAl([a.modificabileFino, a.inizio, a.fine], adesso);
   const futuro = a.stato === 'prenotato' && a.fine > adesso;
@@ -231,7 +234,7 @@ function Contenuto({
               etichetta="Aggiungi al calendario"
               icona="data"
               variante="secondario"
-              style={{ flexGrow: 1, flexBasis: 0, minWidth: '40%' }}
+              style={{ flexGrow: 1, flexBasis: inColonna ? 'auto' : 0, minWidth: '40%' }}
               onPress={() =>
                 void calendario.aggiungi({
                   id: a.id,
@@ -248,7 +251,7 @@ function Contenuto({
                 etichetta="Indicazioni per il salone"
                 icona="indicazioni"
                 variante="secondario"
-                style={{ flexGrow: 1, flexBasis: 0, minWidth: '40%' }}
+                style={{ flexGrow: 1, flexBasis: inColonna ? 'auto' : 0, minWidth: '40%' }}
                 onPress={() => apri(collegamenti.mappa as string)}
               />
             ) : null}

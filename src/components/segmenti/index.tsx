@@ -5,6 +5,7 @@ import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Testo } from '@/components/testo';
 import { tema } from '@/theme';
+import { scalaMassimaControlli } from '@/theme/scala-sito';
 
 export type Segmento<T extends string> = { valore: T; titolo: string };
 
@@ -64,7 +65,12 @@ export function Segmenti<T extends string>({
               opacity: pressed && !attivo ? tema.opacita.premuto : 1,
             })}
           >
-            <Testo stile="pulsante" colore={attivo ? 'suChiaro' : 'testoSecondario'}>
+            <Testo
+              stile="pulsante"
+              colore={attivo ? 'suChiaro' : 'testoSecondario'}
+              maxFontSizeMultiplier={scalaMassimaControlli}
+              style={{ textAlign: 'center' }}
+            >
               {v.titolo}
             </Testo>
           </Pressable>

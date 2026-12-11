@@ -1,14 +1,14 @@
 // Primo posto libero: card con il filo oro, il lampo e "Prendilo", che porta alla conferma con un
 // tocco (DESIGN.md, componente "Primo posto libero"). Con il testo grande la pillola va sotto.
-import { useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Icona } from '@/components/icona';
 import { Pillola } from '@/components/pillola';
 import { Etichetta, Testo } from '@/components/testo';
+import { scalaTestoInColonna, useScalaTesto } from '@/theme/scala-sito';
 import { tema } from '@/theme';
 
-/** Oltre questa scala del testo la riga diventa una colonna (testo sopra, azione sotto). */
-export const scalaTestoInColonna = 1.3;
+export { scalaTestoInColonna } from '@/theme/scala-sito';
 
 export type PropsPrimoPosto = {
   /** "Luigi". */
@@ -31,7 +31,7 @@ export function PrimoPosto({
   style,
   testID,
 }: PropsPrimoPosto) {
-  const inColonna = useWindowDimensions().fontScale > scalaTestoInColonna;
+  const inColonna = useScalaTesto() > scalaTestoInColonna;
   return (
     <View
       testID={testID}

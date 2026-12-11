@@ -1,13 +1,14 @@
 // Riga di "I primi posti liberi" con "Chiunque" (passo 2): avatar piccolo del barbiere, quando
 // e con chi, e "Prendilo". Solo la prima ha la pillola oro (l'azione della vista); le altre a
 // contorno. Con il testo grande la pillola va sotto.
-import { useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Avatar, AvatarSkeleton } from '@/components/avatar';
 import { Pillola } from '@/components/pillola';
 import { scalaTestoInColonna } from '@/components/primo-posto';
 import { Skeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
+import { useScalaTesto } from '@/theme/scala-sito';
 import { tema } from '@/theme';
 
 /** Avatar più piccolo di quello della scelta: qui è un'indicazione, non un controllo. */
@@ -39,7 +40,7 @@ export function RigaPostoLibero({
   style,
   testID,
 }: PropsRigaPostoLibero) {
-  const inColonna = useWindowDimensions().fontScale > scalaTestoInColonna;
+  const inColonna = useScalaTesto() > scalaTestoInColonna;
   return (
     <View
       testID={testID}

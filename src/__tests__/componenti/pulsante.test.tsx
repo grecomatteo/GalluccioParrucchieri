@@ -3,6 +3,7 @@ import { StyleSheet } from 'react-native';
 
 import { Pulsante } from '@/components/pulsante';
 import { tema } from '@/theme';
+import { scalaMassimaControlli } from '@/theme/scala-sito';
 
 function stileDi(nome: string) {
   const pulsante = screen.getByRole('button', { name: nome });
@@ -113,7 +114,8 @@ describe('Pulsante', () => {
     await render(<Pulsante titolo="Una scritta molto lunga per un pulsante" onPress={() => {}} />);
     const scritta = screen.getByText('Una scritta molto lunga per un pulsante');
     expect(scritta.props.numberOfLines).toBeUndefined();
-    expect(scritta.props.maxFontSizeMultiplier).toBeUndefined();
+    // Cresce fino al 200%, poi si ferma: oltre, una parola lunga non sta nella larghezza.
+    expect(scritta.props.maxFontSizeMultiplier).toBe(scalaMassimaControlli);
   });
 
   it("con icona: l'icona è decorativa, il nome resta la scritta", async () => {

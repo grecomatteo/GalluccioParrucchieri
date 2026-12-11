@@ -9,6 +9,10 @@ Prenotare, spostare e annullare un appuntamento dall'app, con promemoria e notif
 **Correzioni**
 
 - Sul telefono, scorrendo, i testi non passano più sotto l'ora e le icone della barra di stato, e sotto il menu in basso non spunta più un pezzo del logo del piè di pagina.
+- Con il telefono girato i testi non finiscono più sotto la tacca dell'iPhone o sotto i tasti di Android.
+- Con il testo del telefono molto grande i nomi dei barbieri non si sovrappongono più, i pulsanti restano dentro lo schermo e vanno a capo, nome e cognome nella registrazione stanno uno sotto l'altro e i pannelli che salgono dal basso scorrono invece di uscire dallo schermo.
+- Sotto il pulsante dei passi della prenotazione e degli appuntamenti non affiora più il contenuto che scorre.
+- Sul sito la data di nascita si completa da sola con quella salvata nel browser, e le pagine di solo testo si scorrono con la tastiera.
 
 ## 0.1.0 · Fondamenta e aspetto (11 dicembre 2026)
 

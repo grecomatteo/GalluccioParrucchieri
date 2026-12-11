@@ -13,6 +13,7 @@ import { spazioSuSito } from '@/components/accessibilita';
 import { Avatar, AvatarSkeleton } from '@/components/avatar';
 import { Skeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
+import { useScalaTesto } from '@/theme/scala-sito';
 import { tema } from '@/theme';
 
 type StatoPressione = PressableStateCallbackType & { hovered?: boolean };
@@ -40,6 +41,7 @@ export function SceltaBarbiere({
   style,
   testID,
 }: PropsSceltaBarbiere) {
+  const scala = useScalaTesto();
   return (
     <Pressable
       testID={testID}
@@ -49,7 +51,14 @@ export function SceltaBarbiere({
       accessibilityLabel={nome}
       aria-checked={selezionato}
       style={(stato: StatoPressione) => [
-        { alignItems: 'center', gap: tema.spazio.xxs, width: larghezzaVoce },
+        // Con il testo ingrandito la voce si allarga quanto il nome (fino alla scala del testo):
+        // una parola non sta mai in una colonna più stretta di lei e non finisce sulla vicina.
+        {
+          alignItems: 'center',
+          gap: tema.spazio.xxs,
+          minWidth: larghezzaVoce,
+          maxWidth: larghezzaVoce * Math.max(1, scala),
+        },
         (stato.pressed || stato.hovered) && !selezionato && { opacity: tema.opacita.premuto },
         style,
       ]}

@@ -5,7 +5,14 @@
 // `larghezza.colonna-media`. Schermo largo: `larghezza.contenuto`, o `larghezza.lettura` per le
 // pagine da leggere o compilare.
 import type { ReactNode } from 'react';
-import { RefreshControl, ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  Platform,
+  RefreshControl,
+  ScrollView,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 
 import { useMargineInAlto } from '@/components/zona-sicura';
 import { tema, useLarghezza, type Fascia } from '@/theme';
@@ -28,6 +35,11 @@ type Props = {
    * cliente e 96 sulla pagina pubblica (DESIGN.md, "Griglia"). Sotto i 900 punti resta 24.
    */
   sezioni?: 'cliente' | 'pubblica';
+  /**
+   * Pagina di solo testo, senza controlli: sul sito la zona che scorre si raggiunge con Tab e si
+   * scorre con le frecce (WCAG 2.1.1), anche quando il testo ingrandito non ci sta.
+   */
+  soloTesto?: boolean;
   testID?: string;
 };
 
@@ -51,6 +63,7 @@ export function ColonnaCliente({
   style,
   aggiorna,
   sezioni,
+  soloTesto = false,
   testID,
 }: Props) {
   const top = useMargineInAlto();
@@ -63,6 +76,7 @@ export function ColonnaCliente({
     <View style={{ flex: 1, backgroundColor: tema.colori.sfondo, paddingTop: larga ? 0 : top }}>
       <ScrollView
         testID={testID}
+        tabIndex={soloTesto && Platform.OS === 'web' ? 0 : undefined}
         refreshControl={
           aggiorna ? (
             <RefreshControl
