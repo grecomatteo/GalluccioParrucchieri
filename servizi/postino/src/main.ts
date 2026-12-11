@@ -100,10 +100,11 @@ async function main() {
   });
 
   let ultimeRicevute = 0;
+  let chiusura = false;
   async function lavora() {
     try {
-      const presi = await postino.giro();
-      if (Date.now() - ultimeRicevute >= config.intervalloRicevuteMs) {
+      const presi = await postino.giro(() => chiusura);
+      if (!chiusura && Date.now() - ultimeRicevute >= config.intervalloRicevuteMs) {
         ultimeRicevute = Date.now();
         await postino.controllaRicevute();
       }
@@ -118,7 +119,6 @@ async function main() {
   const smettiDiAscoltare = ascolta(config, ciclo.sveglia, log);
   log('info', 'avviato', { intervallo_s: config.intervalloMs / 1000 });
 
-  let chiusura = false;
   async function chiudi(segnale: string) {
     if (chiusura) return;
     chiusura = true;

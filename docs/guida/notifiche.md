@@ -29,7 +29,7 @@ Tutto in `servizi/postino/`, un pacchetto a sé (dipendenze, lockfile, test e im
 | `src/esiti.ts`          | dal messaggio alle notifiche push, e dagli esiti alla decisione (inviata, fallita, riprova)                            |
 | `src/testi.ts`          | i testi delle notifiche e le date nel fuso del salone                                                                  |
 | `src/expo.ts`           | client dell'API push di Expo: invio, ricevute, errori temporanei o definitivi. Passare a FCM e APNs cambia solo questo |
-| `src/coda.ts`           | le sette funzioni del ruolo `postino` nel database                                                                     |
+| `src/coda.ts`           | le sei funzioni del ruolo `postino` che usa (la settima, `pulisci_notifiche`, la chiama la pulizia notturna)           |
 | `src/configurazione.ts` | impostazioni e segreti dall'ambiente                                                                                   |
 | `src/log.ts`            | log JSON senza dati personali                                                                                          |
 | `src/salute.ts`         | controllo di salute di Docker                                                                                          |
@@ -63,7 +63,8 @@ Il servizio push risponde con un ticket per telefono. Le regole sono in `src/esi
 | ticket `DeviceNotRegistered`                                                                  | toglie il token (`togli_token`) prima di chiudere la riga; se nessun telefono era valido, riprova: al giro dopo il database sceglie l'email (se il messaggio la prevede) o scarta il messaggio |
 | `429`, `5xx`, rete assente o lenta (15 s), risposta illeggibile, ticket `MessageRateExceeded` | `segna_fallita` con riprova: di nuovo dopo 1, 5 e 15 minuti, poi fallito                                                                                                                       |
 | `401` o `403` (token d'accesso di Expo sbagliato o revocato)                                  | come sopra: si sistema la configurazione e i messaggi partono ai tentativi successivi                                                                                                          |
-| `400` e altri errori della richiesta, ticket con altri errori                                 | `segna_fallita` senza riprova                                                                                                                                                                  |
+| `400` e altri errori della richiesta, ticket con altri errori                                 | se la richiesta aveva più messaggi, li rimanda uno per volta (un solo messaggio difettoso non fa perdere quelli degli altri clienti); poi `segna_fallita` senza riprova                        |
+| riga con un tipo che il postino non conosce (enum del database più nuovo del codice)          | `segna_fallita` senza riprova; le altre righe del lotto partono                                                                                                                                |
 | riga senza telefoni né email (telefono tolto proprio in mezzo)                                | `segna_fallita` senza riprova (`nessun destinatario`)                                                                                                                                          |
 | `segna_inviata` o `segna_fallita` rispondono che la presa non vale più                        | niente: il promemoria è stato tolto perché l'appuntamento è cambiato, o la presa è scaduta e l'ha ripresa un altro postino. Finisce nel log come `presa_non_valida`                            |
 
@@ -74,7 +75,7 @@ Il servizio push risponde con un ticket per telefono. Le regole sono in `src/esi
 
 ## Log
 
-Una riga JSON per evento su stdout (`docker compose logs postino`): `avviato`, `ascolto_attivo`, `giro`, `inviata`, `non_inviata`, `presa_non_valida`, `telefoni_tolti`, `ricevuta_con_errore`, `giro_non_riuscito`, `chiusura`. Contengono id dei messaggi, tipi, conteggi, stati ed errori; **mai** email, token dei telefoni o testi dei messaggi. Gli errori che arrivano da fuori passano dalla stessa pulizia di `private.pulisci_errore` (email e token sostituiti, 300 caratteri al massimo). I test lo controllano.
+Una riga JSON per evento su stdout (`docker compose logs postino`). Avvio e collegamenti: `avviato`, `configurazione_non_valida`, `ascolto_attivo`, `ascolto_interrotto`, `ascolto_non_riuscito`, `collegamento_perso`. Messaggi: `giro`, `inviata`, `non_inviata`, `presa_non_valida`, `telefoni_tolti`, `gruppo_rifiutato`, `tipo_sconosciuto`, `chiusura_non_riuscita`, `giro_non_riuscito`. Ricevute: `ricevuta_con_errore`, `ricevute_non_lette`, `ricevuta_non_chiusa`. Chiusura: `chiusura`, `chiuso`, `chiusura_forzata`. Contengono id dei messaggi, tipi, conteggi, stati ed errori; **mai** email, token dei telefoni o testi dei messaggi. Gli errori che arrivano da fuori passano dalla stessa pulizia di `private.pulisci_errore` (email e token sostituiti, 300 caratteri al massimo). I test lo controllano.
 
 ## Configurazione
 
@@ -88,7 +89,7 @@ Una riga JSON per evento su stdout (`docker compose logs postino`): `avviato`, `
 | `POSTINO_FILE_SALUTE`                                                      | file toccato a ogni giro riuscito (`/tmp/postino-vivo`; vuoto lo spegne)                                                              |
 | `POSTINO_EXPO_URL`                                                         | solo per i test: indirizzo del servizio push finto. In chiaro solo verso `127.0.0.1` o `localhost`, mai verso fuori                   |
 
-I segreti si passano come file (`*_FILE`), montati dal compose da `/etc/galluccio/secrets/`; la variabile semplice è per le prove in locale. Senza un segreto il postino non parte e lo scrive nel log, senza mostrare valori. Il controllo di salute (`src/salute.ts`, nel `Dockerfile`) passa se un giro è riuscito negli ultimi tre intervalli (almeno 90 secondi). Su `SIGTERM` finisce il giro in corso (al massimo 25 secondi), chiude i collegamenti ed esce.
+I segreti si passano come file (`*_FILE`), montati dal compose da `/etc/galluccio/secrets/`; la variabile semplice è per le prove in locale. Senza un segreto il postino non parte e lo scrive nel log, senza mostrare valori. Il controllo di salute (`src/salute.ts`, nel `Dockerfile`) passa se un giro è riuscito negli ultimi tre intervalli (almeno 90 secondi). Su `SIGTERM` non prende altri lotti, finisce quello preso (al massimo 25 secondi), chiude i collegamenti ed esce. Docker aspetta di default solo 10 secondi prima di uccidere il processo: il compose (PR 4c) deve dare `stop_grace_period: 30s` e, con il file system in sola lettura, un `tmpfs` su `/tmp` per il file di salute.
 
 ## Come provarlo
 

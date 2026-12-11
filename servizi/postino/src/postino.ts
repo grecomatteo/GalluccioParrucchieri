@@ -2,7 +2,7 @@
 // ogni tanto controlla le ricevute del servizio push. Non sa niente di timer e collegamenti:
 // quelli stanno in ciclo.ts e main.ts.
 
-import type { Coda, Notifica } from './coda.ts';
+import type { Coda, Notifica, RigaSconosciuta } from './coda.ts';
 import { decidi, messaggiPush, type EsitoEmail, type EsitoPush } from './esiti.ts';
 import {
   MASSIMO_PER_INVIO,
@@ -91,6 +91,15 @@ export function creaPostino(dip: Dipendenze) {
     }
   }
 
+  async function chiudiSconosciuta(r: RigaSconosciuta) {
+    try {
+      await coda.segnaFallita(r.id, r.presa, `tipo sconosciuto: ${r.tipoSconosciuto}`, false);
+      log('errore', 'tipo_sconosciuto', { id: r.id, tipo: r.tipoSconosciuto.slice(0, 60) });
+    } catch (e) {
+      log('errore', 'chiusura_non_riuscita', { id: r.id, errore: pulisciErrore(e) });
+    }
+  }
+
   async function spedisciGruppo(gruppo: Notifica[]) {
     const ora = adesso();
     const perNotifica = gruppo.map((n) => messaggiPush(n, ora));
@@ -100,6 +109,13 @@ export function creaPostino(dip: Dipendenze) {
       if (messaggi.length > 0) risposta = await push.invia(messaggi);
     } catch (e) {
       risposta = { tipo: 'temporaneo', errore: pulisciErrore(e) };
+    }
+    // Un rifiuto dell'intera richiesta (400) può dipendere da un solo messaggio: prima di perdere
+    // anche quelli degli altri clienti, li si rimanda uno per volta.
+    if (risposta.tipo === 'definitivo' && gruppo.length > 1) {
+      log('avviso', 'gruppo_rifiutato', { messaggi: gruppo.length, errore: risposta.errore });
+      for (const n of gruppo) await spedisciGruppo([n]);
+      return;
     }
 
     // Email in fila, una per volta: sono poche e Sweego ha limiti suoi.
@@ -121,12 +137,18 @@ export function creaPostino(dip: Dipendenze) {
 
   return {
     /** Spedisce quello che è pronto. Restituisce quanti messaggi ha preso. */
-    async giro(): Promise<number> {
+    async giro(fermato: () => boolean = () => false): Promise<number> {
       let totale = 0;
-      for (let presa = 0; presa < PRESE_PER_GIRO; presa += 1) {
+      // Con la chiusura in corso (SIGTERM) non si prendono altri lotti: si finisce solo quello preso.
+      for (let presa = 0; presa < PRESE_PER_GIRO && !fermato(); presa += 1) {
         const lotto = await coda.prendiLotto(LOTTO);
         totale += lotto.length;
-        for (const gruppo of aGruppi(lotto)) await spedisciGruppo(gruppo);
+        const note: Notifica[] = [];
+        for (const r of lotto) {
+          if ('tipoSconosciuto' in r) await chiudiSconosciuta(r);
+          else note.push(r);
+        }
+        for (const gruppo of aGruppi(note)) await spedisciGruppo(gruppo);
         if (lotto.length < LOTTO) break;
       }
       return totale;

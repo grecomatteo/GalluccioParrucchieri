@@ -3,7 +3,10 @@
 
 import { statSync } from 'node:fs';
 
-const file = process.env.POSTINO_FILE_SALUTE || '/tmp/postino-vivo';
+const variabile = process.env.POSTINO_FILE_SALUTE;
+// Vuoto = file di salute spento (come in configurazione.ts): il controllo non ha niente da guardare.
+if (variabile === '') process.exit(0);
+const file = variabile ?? '/tmp/postino-vivo';
 const intervalloS = Number(process.env.POSTINO_INTERVALLO_SECONDI) || 30;
 const massimoMs = Math.max(90, intervalloS * 3) * 1000;
 

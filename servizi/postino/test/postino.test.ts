@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Coda, Notifica, RicevutaDaSalvare, StatoNotifica } from '../src/coda.ts';
+import type {
+  Coda,
+  Notifica,
+  RicevutaDaSalvare,
+  RigaSconosciuta,
+  StatoNotifica,
+} from '../src/coda.ts';
 import { decidi, messaggiPush } from '../src/esiti.ts';
 import type { EsitoInvio, MessaggioPush, ServizioPush } from '../src/expo.ts';
 import type { Campi } from '../src/log.ts';
@@ -30,7 +36,10 @@ function notifica(extra: Partial<Notifica> = {}): Notifica {
 }
 
 /** Coda finta: restituisce i lotti indicati e registra ogni chiamata in ordine. */
-function codaFinta(lotti: Notifica[][], opzioni: { inviataRisponde?: boolean } = {}) {
+function codaFinta(
+  lotti: (Notifica | RigaSconosciuta)[][],
+  opzioni: { inviataRisponde?: boolean } = {},
+) {
   const chiamate: string[] = [];
   const inviate: { id: string; ricevute: RicevutaDaSalvare[] }[] = [];
   const fallite: { id: string; errore: string; riprova: boolean }[] = [];
@@ -343,4 +352,53 @@ test('ricevute: chiude le pronte, toglie il telefono solo con DeviceNotRegistere
     { ticket: 't2', togli: true },
     { ticket: 't3', togli: false },
   ]);
+});
+
+test('giro: un tipo sconosciuto si chiude senza riprova e non blocca il lotto', async () => {
+  const buona = notifica();
+  const c = codaFinta([[{ id: '999', presa: 'p', tipoSconosciuto: 'chiusura_salone' }, buona]]);
+  await creaPostino({ coda: c.coda, push: pushFinto(tuttiOk).push, log: () => {} }).giro();
+  assert.deepEqual(c.fallite, [
+    { id: '999', errore: 'tipo sconosciuto: chiusura_salone', riprova: false },
+  ]);
+  assert.deepEqual(
+    c.inviate.map((i) => i.id),
+    [buona.id],
+  );
+});
+
+test('giro: una richiesta rifiutata (400) si rimanda un messaggio per volta', async () => {
+  const cattiva = notifica();
+  const buona = notifica();
+  const c = codaFinta([[cattiva, buona]]);
+  const p = pushFinto((m) =>
+    m.some((x) => x.to === cattiva.dispositivi[0]?.token)
+      ? { tipo: 'definitivo', errore: 'HTTP 400' }
+      : tuttiOk(m),
+  );
+  await creaPostino({ coda: c.coda, push: p.push, log: () => {} }).giro();
+  assert.equal(p.richieste.length, 3);
+  assert.deepEqual(
+    c.inviate.map((i) => i.id),
+    [buona.id],
+  );
+  assert.deepEqual(
+    c.fallite.map((f) => [f.id, f.riprova]),
+    [[cattiva.id, false]],
+  );
+});
+
+test('giro: con la chiusura in corso non prende altri lotti', async () => {
+  const pieno = Array.from({ length: 100 }, () => notifica());
+  const c = codaFinta([pieno, [notifica()]]);
+  let fermo = false;
+  const p = pushFinto((m) => {
+    fermo = true; // SIGTERM arrivato durante il primo invio
+    return tuttiOk(m);
+  });
+  assert.equal(
+    await creaPostino({ coda: c.coda, push: p.push, log: () => {} }).giro(() => fermo),
+    100,
+  );
+  assert.equal(c.chiamate.filter((x) => x === 'prendi').length, 1);
 });

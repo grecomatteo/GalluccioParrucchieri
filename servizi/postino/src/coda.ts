@@ -27,8 +27,11 @@ export type Notifica = {
 export type RicevutaDaSalvare = { dispositivo_id: string; ticket: string };
 export type StatoNotifica = 'in_attesa' | 'in_invio' | 'inviata' | 'fallita' | 'annullata';
 
+/** Una riga presa il cui tipo il postino non conosce (enum del database più nuovo del codice). */
+export type RigaSconosciuta = { id: string; presa: string; tipoSconosciuto: string };
+
 export type Coda = {
-  prendiLotto(quanti: number): Promise<Notifica[]>;
+  prendiLotto(quanti: number): Promise<(Notifica | RigaSconosciuta)[]>;
   /** false se la presa non vale più (scaduta, o promemoria tolto perché l'appuntamento è cambiato). */
   segnaInviata(id: string, presa: string, ricevute: RicevutaDaSalvare[]): Promise<boolean>;
   /** Il nuovo stato, o null se la presa non vale più. */
@@ -74,10 +77,8 @@ function dispositivi(valore: unknown): Dispositivo[] {
   return lista;
 }
 
-function tipo(valore: string): TipoNotifica {
-  const trovato = TIPI_NOTIFICA.find((t) => t === valore);
-  if (!trovato) throw new Error(`Tipo di notifica sconosciuto: ${valore}`);
-  return trovato;
+function tipo(valore: string): TipoNotifica | null {
+  return TIPI_NOTIFICA.find((t) => t === valore) ?? null;
 }
 
 export function creaCoda(pool: Pick<Pool, 'query'>): Coda {
@@ -87,20 +88,25 @@ export function creaCoda(pool: Pick<Pool, 'query'>): Coda {
         'select * from private.prendi_lotto($1::integer)',
         [quanti],
       );
-      return rows.map((r) => ({
-        id: String(r.id),
-        presa: r.presa,
-        tipo: tipo(r.tipo),
-        appuntamentoId: r.appuntamento_id,
-        inizio: r.inizio,
-        fine: r.fine,
-        servizio: r.servizio,
-        barbiere: r.barbiere,
-        fusoOrario: r.fuso_orario,
-        tentativi: Number(r.tentativi),
-        dispositivi: dispositivi(r.dispositivi),
-        email: r.email,
-      }));
+      // Un tipo sconosciuto non deve bloccare il lotto: la riga torna a parte e il postino la chiude.
+      return rows.map((r) => {
+        const t = tipo(r.tipo);
+        if (t === null) return { id: String(r.id), presa: r.presa, tipoSconosciuto: r.tipo };
+        return {
+          id: String(r.id),
+          presa: r.presa,
+          tipo: t,
+          appuntamentoId: r.appuntamento_id,
+          inizio: r.inizio,
+          fine: r.fine,
+          servizio: r.servizio,
+          barbiere: r.barbiere,
+          fusoOrario: r.fuso_orario,
+          tentativi: Number(r.tentativi),
+          dispositivi: dispositivi(r.dispositivi),
+          email: r.email,
+        };
+      });
     },
 
     async segnaInviata(id, presa, ricevute) {
