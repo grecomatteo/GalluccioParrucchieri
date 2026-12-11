@@ -294,35 +294,48 @@ function controllaPagina(telefono) {
   const visibile = (el) =>
     el.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true }) ?? true;
   const larghezza = document.documentElement.clientWidth;
-  // Dentro un elenco che scorre di lato, o tagliato da un contenitore che non lascia uscire
-  // niente, un elemento oltre il bordo non esce dallo schermo.
-  const dentroScorrimento = (el) => {
+  // Dentro un elenco che scorre di lato un elemento oltre il bordo non esce dallo schermo: si
+  // raggiunge scorrendo. Un contenitore che taglia (overflow nascosto) invece lo rende invisibile
+  // in parte: è un errore anche quello, salvo le decorazioni nascoste ai lettori di schermo
+  // (il prezzo in filigrana della card) e gli skeleton.
+  const scorrevole = (el) => {
     for (let a = el.parentElement; a; a = a.parentElement) {
       const stile = getComputedStyle(a);
       if (['auto', 'scroll'].includes(stile.overflowX)) return a.scrollWidth > a.clientWidth;
-      if (['hidden', 'clip'].includes(stile.overflowX)) {
-        const r = a.getBoundingClientRect();
-        return r.right <= larghezza + 1 && r.left >= -1;
-      }
     }
     return false;
   };
+  const decorativo = (el) => Boolean(el.closest('[aria-hidden="true"], [data-skeleton]'));
   const descrivi = (el) =>
     (el.getAttribute('aria-label') || el.innerText || el.tagName).trim().slice(0, 60);
+  const fuoriDalBordo = (r) => r.right > larghezza + 1 || r.left < -1;
 
   const fuori = [];
   for (const el of document.querySelectorAll('body *')) {
-    if (!visibile(el)) continue;
+    if (!visibile(el) || decorativo(el)) continue;
     const r = el.getBoundingClientRect();
     if (r.width === 0 || r.height === 0) continue;
-    if ((r.right > larghezza + 1 || r.left < -1) && !dentroScorrimento(el)) {
+    if (fuoriDalBordo(r) && !scorrevole(el)) {
       // Si segnala solo l'elemento più interno che esce: i suoi contenitori sono la stessa cosa.
-      const figlioFuori = [...el.children].some((f) => {
-        const rf = f.getBoundingClientRect();
-        return rf.right > larghezza + 1 || rf.left < -1;
-      });
+      const figlioFuori = [...el.children].some((f) => fuoriDalBordo(f.getBoundingClientRect()));
       if (!figlioFuori)
         fuori.push(`${descrivi(el)} (${Math.round(r.left)}–${Math.round(r.right)})`);
+    }
+  }
+
+  // Titoli: nessuna parola spezzata a metà su due righe ("CONTROLL / A").
+  const spezzate = [];
+  for (const titolo of document.querySelectorAll('[role=heading], h1, h2, h3, h4, h5, h6')) {
+    if (!visibile(titolo) || decorativo(titolo)) continue;
+    const testi = document.createTreeWalker(titolo, NodeFilter.SHOW_TEXT);
+    for (let nodo = testi.nextNode(); nodo; nodo = testi.nextNode()) {
+      for (const parola of nodo.data.matchAll(/\S+/g)) {
+        const intervallo = document.createRange();
+        intervallo.setStart(nodo, parola.index);
+        intervallo.setEnd(nodo, parola.index + parola[0].length);
+        const righe = new Set([...intervallo.getClientRects()].map((r) => Math.round(r.top)));
+        if (righe.size > 1) spezzate.push(`"${parola[0]}" in "${descrivi(titolo)}"`);
+      }
     }
   }
 
@@ -364,7 +377,7 @@ function controllaPagina(telefono) {
       el.scrollHeight > el.clientHeight + parseFloat(stile.lineHeight || '0') / 2;
     if (riga || righe) tagliati.push(descrivi(el));
   }
-  return { fuori, piccole, tagliati };
+  return { fuori, spezzate, piccole, tagliati };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -418,6 +431,9 @@ function esporta() {
       'web',
       '--output-dir',
       cartellaExport,
+      // Senza la cache di Metro: con più copie della repo sullo stesso computer (worktree) la cache
+      // può riportare le schermate di un'altra copia.
+      '--clear',
     ],
     {
       cwd: radice,
@@ -554,9 +570,11 @@ async function main() {
     if (voce.fallita) righe.push(`  ERRORE nella prova: ${voce.fallita}`);
     for (const e of voce.errori) righe.push(`  ERRORE della pagina: ${e}`);
     for (const f of voce.fuori) righe.push(`  ERRORE esce dallo schermo: ${f}`);
+    for (const p of voce.spezzate) righe.push(`  ERRORE parola spezzata nel titolo: ${p}`);
     for (const p of voce.piccole) righe.push(`  avviso, area toccabile piccola: ${p}`);
     for (const t of voce.tagliati) righe.push(`  avviso, testo tagliato: ${t}`);
-    problemi += (voce.fallita ? 1 : 0) + voce.errori.length + voce.fuori.length;
+    problemi +=
+      (voce.fallita ? 1 : 0) + voce.errori.length + voce.fuori.length + voce.spezzate.length;
     if (righe.length) console.log(`${voce.grandezza} · ${voce.schermata}\n${righe.join('\n')}`);
   }
   console.log(
