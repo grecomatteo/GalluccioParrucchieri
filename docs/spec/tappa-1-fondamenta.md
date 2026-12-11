@@ -163,7 +163,7 @@ Schermate 6 e 7 di `design/riferimenti/cliente-home.jpg`, con i dati del databas
 | Saluto            | nome del profilo; visitatore: saluto senza nome                | —                                           | sì       |
 | Prossimo appunt.  | primo appuntamento `prenotato` non ancora finito del cliente   | sezione assente                             | sì       |
 | Contatti rapidi   | WhatsApp, telefono, mappa, Instagram da `impostazioni_salone`  | la tessera di un contatto vuoto non compare | sì       |
-| Barbieri          | barbieri attivi, in ordine, con foto e specialità              | sezione assente se nessuno                  | sì       |
+| Barbieri          | barbieri attivi, in ordine, con foto e nome (T1-20)            | sezione assente se nessuno                  | sì       |
 | Orari e indirizzo | orario del salone (`orari_settimanali` senza barbiere), indir. | "Orari non disponibili"                     | sì       |
 | Logo in fondo     | logo largo 150, sopra i contatti                               | —                                           | no       |
 

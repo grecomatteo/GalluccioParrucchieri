@@ -1,7 +1,7 @@
 // Controlli dei dati personali del profilo, gli stessi della registrazione (nome e cognome fino a
 // 80 caratteri, data GG/MM/AAAA non futura e non prima del 1900) più il telefono, facoltativo.
 // Il database li ricontrolla comunque (migrazione 0002).
-import { leggiData } from '@/lib/accesso/validazione';
+import { erroreDataNascita, leggiData } from '@/lib/accesso/validazione';
 
 export type DatiPersonaliGrezzi = {
   nome: string;
@@ -54,7 +54,10 @@ export function validaDatiPersonali(
 
   const testoData = grezzi.dataNascita.trim();
   const dataNascita = testoData ? leggiData(testoData, oggi) : null;
-  if (testoData && !dataNascita) errori.dataNascita = 'Scrivi la data di nascita come GG/MM/AAAA.';
+  if (testoData && !dataNascita) {
+    errori.dataNascita =
+      erroreDataNascita(testoData, 'Scrivi la data di nascita come GG/MM/AAAA.', oggi) ?? undefined;
+  }
 
   // Spazi ai bordi e doppi tolti: "333  123 4567" vale come "333 123 4567".
   const telefono = grezzi.telefono.trim().replace(/\s+/g, ' ');

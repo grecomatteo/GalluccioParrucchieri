@@ -5,7 +5,12 @@ import { Platform, View } from 'react-native';
 import { apriCollegamento } from '@/components/home/apri';
 import { Orari } from '@/components/home/dove-siamo';
 import { RigaDiElenco } from '@/components/riga';
-import { collegamentiContatti, indirizzoCompleto, type DatiSalone } from '@/lib/salone';
+import {
+  collegamentiContatti,
+  indirizzoCompleto,
+  telefonoLeggibile,
+  type DatiSalone,
+} from '@/lib/salone';
 import { tema } from '@/theme';
 
 export function SaloneNelProfilo({ salone }: { salone: DatiSalone }) {
@@ -24,7 +29,7 @@ export function SaloneNelProfilo({ salone }: { salone: DatiSalone }) {
     c.telefono && collegamenti.telefono
       ? {
           titolo: 'Telefono',
-          sottotitolo: c.telefono,
+          sottotitolo: telefonoLeggibile(c.telefono),
           icona: 'telefono' as const,
           url: collegamenti.telefono,
         }
