@@ -24,12 +24,16 @@ create table public.periodi_orario (
   barbiere_id uuid references public.barbieri (id) on delete cascade,
   nome text not null default '' check (char_length(nome) <= 60),
   -- Giorni locali del salone, fine esclusa (daterange è sempre '[)': '[2026-12-01,2027-01-01)').
-  -- Al massimo un anno: un orario che vale per sempre è l'orario base.
+  -- Al massimo un anno: un orario che vale per sempre è l'orario base. Date finite e tra il 2000 e
+  -- il 2100 (niente infinity né anni assurdi); il case fa i controlli prima della sottrazione, che
+  -- con una data infinita darebbe un errore interno (22008) invece del 23514.
   validita daterange not null check (
-    not isempty(validita)
-    and lower(validita) is not null
-    and upper(validita) is not null
-    and upper(validita) - lower(validita) <= 366
+    case
+      when isempty(validita) or lower(validita) is null or upper(validita) is null then false
+      when not isfinite(lower(validita)) or not isfinite(upper(validita)) then false
+      when lower(validita) < date '2000-01-01' or upper(validita) > date '2101-01-01' then false
+      else upper(validita) - lower(validita) <= 366
+    end
   ),
   creato_il timestamptz not null default now()
 );
@@ -133,17 +137,27 @@ as $$
     select distinct on (chi.id, g.giorno) chi.id as barbiere_id, g.giorno, p.id as periodo_id
     from chi
     cross join giorni g
+    -- Uguaglianza su coalesce (zero = il salone): una chiave usabile dall'hash join, come sotto.
     left join public.periodi_orario p
-      on p.barbiere_id is not distinct from chi.id and p.validita @> g.giorno
+      on coalesce(p.barbiere_id, '00000000-0000-0000-0000-000000000000'::uuid)
+         = coalesce(chi.id, '00000000-0000-0000-0000-000000000000'::uuid)
+     and p.validita @> g.giorno
     order by chi.id, g.giorno,
              upper(p.validita) - lower(p.validita) nulls last, p.creato_il desc, p.id desc
   )
+  -- La prima condizione è una chiave vera (uguaglianza, usabile da hash e merge join): il periodo,
+  -- o il barbiere per l'orario base, o zero per l'orario base del salone. Gli id sono uuid casuali
+  -- di due tabelle diverse, e le due condizioni esatte che seguono restano comunque. Con il solo
+  -- "is not distinct from" Postgres incrociava ogni giorno con tutte le fasce di quel giorno della
+  -- settimana (revisione, M1: con cinque anni di periodi da 23 a 151 ms su 366 giorni).
   select s.barbiere_id, s.giorno, o.inizio, o.fine
   from scelta s
   join public.orari_settimanali o
-    on o.barbiere_id is not distinct from s.barbiere_id
+    on coalesce(o.periodo_id, o.barbiere_id, '00000000-0000-0000-0000-000000000000'::uuid)
+       = coalesce(s.periodo_id, s.barbiere_id, '00000000-0000-0000-0000-000000000000'::uuid)
+   and o.barbiere_id is not distinct from s.barbiere_id
    and o.periodo_id is not distinct from s.periodo_id
-   and o.giorno_settimana = extract(isodow from s.giorno);
+   and o.giorno_settimana = extract(isodow from s.giorno)::smallint;
 $$;
 
 -- Le regole sull'orario di una prenotazione del cliente (sostituisce la versione della 0020).
@@ -420,8 +434,9 @@ $$;
 
 -- L'orario del salone che vale davvero, giorno per giorno, per la Home e il profilo: da un giorno
 -- locale (vuoto = oggi) per 1–31 giorni. Lo leggono anche i visitatori, come le fasce di prima.
--- security definer: i periodi li legge solo lo staff (il nome può dire più del dovuto); da qui
--- escono solo date e ore.
+-- Le chiusure del salone si tolgono dalle fasce (revisione, B3): un giorno chiuso (una festività)
+-- non ha righe, una chiusura di mezza giornata accorcia la fascia. Il motivo non esce mai.
+-- security definer: periodi e chiusure li legge solo lo staff; da qui escono solo date e ore.
 create function public.orari_salone(dal date default null, giorni integer default 7)
 returns table (giorno date, giorno_settimana smallint, inizio time, fine time)
 language plpgsql
@@ -430,27 +445,50 @@ security definer
 set search_path = ''
 as $$
 declare
+  fuso text;
   oggi date;
 begin
-  select (now() at time zone i.fuso_orario)::date into oggi from public.impostazioni_salone i;
+  select i.fuso_orario into fuso from public.impostazioni_salone i;
+  oggi := (now() at time zone fuso)::date;
   dal := coalesce(dal, oggi);
   if giorni is null or giorni not between 1 and 31 or dal < oggi - 366 or dal > oggi + 366 then
     perform private.rifiuta('parametri_non_validi', 'Richiesta non valida');
   end if;
 
   return query
-    select f.giorno, extract(isodow from f.giorno)::smallint, f.inizio, f.fine
-    from private.fasce_effettive(array[null::uuid], dal, dal + giorni - 1) f
-    order by f.giorno, f.inizio;
+    with f as (
+      select x.giorno as g, x.inizio as i, x.fine as e
+      from private.fasce_effettive(array[null::uuid], dal, dal + giorni - 1) x
+    ),
+    -- Le chiusure del salone in ora locale. Nell'ora ripetuta del ritorno all'ora solare l'inizio
+    -- locale può venire dopo la fine: least e greatest tengono l'intervallo valido.
+    chiuso as (
+      select range_agg(tsrange(least(lower(c.periodo) at time zone fuso, upper(c.periodo) at time zone fuso),
+                               greatest(lower(c.periodo) at time zone fuso, upper(c.periodo) at time zone fuso))) as m
+      from public.chiusure c
+      where c.barbiere_id is null
+        and c.periodo && tstzrange((dal - 1)::timestamp at time zone fuso,
+                                   (dal + giorni + 1)::timestamp at time zone fuso)
+    ),
+    pezzi as (
+      select f.g, unnest(tsmultirange(tsrange(f.g + f.i, f.g + f.e))
+                         - coalesce(chiuso.m, '{}'::tsmultirange)) as r
+      from f cross join chiuso
+    )
+    select p.g, extract(isodow from p.g)::smallint, lower(p.r)::time,
+           case when upper(p.r) = (p.g + 1)::timestamp then time '24:00' else upper(p.r)::time end
+    from pezzi p
+    order by p.g, lower(p.r);
 end;
 $$;
 
 comment on function public.orari_salone(date, integer) is
-  'Orario del salone giorno per giorno (periodi compresi), da un giorno locale per 1–31 giorni.';
+  'Orario del salone giorno per giorno (periodi compresi, chiusure del salone tolte), da un giorno locale per 1–31 giorni.';
 
 -- Gli appuntamenti prenotati, da adesso a N giorni, che non stanno più dentro l'orario del loro
 -- barbiere (cambiato dopo la prenotazione, o inseriti dal salone fuori orario): li mostra il
--- gestionale, che decide se spostarli, annullarli o tenerli (scelta di Matteo, 11/12/2026). Le
+-- gestionale, che decide se spostarli, annullarli o tenerli. dal_salone: senza cliente con account
+-- (al banco, o dal server) o inserito da qualcun altro (revisione, B1) (scelta di Matteo, 11/12/2026). Le
 -- chiusure hanno il loro flusso (F1-13) e qui non contano. Solo lo staff (F1-07).
 create function public.appuntamenti_fuori_orario(giorni integer default 60)
 returns table (appuntamento_id uuid, barbiere_id uuid, inizio timestamptz, fine timestamptz,
@@ -479,7 +517,7 @@ begin
         (select coalesce(array_agg(b.id), '{}') from public.barbieri b), oggi, oggi + giorni) f
     )
     select a.id, a.barbiere_id, lower(a.periodo), upper(a.periodo),
-           a.creato_da is distinct from a.cliente_id
+           (a.cliente_id is null or a.creato_da is distinct from a.cliente_id)
     from public.appuntamenti a
     where a.stato = 'prenotato'
       and upper(a.periodo) > now()
@@ -505,9 +543,15 @@ grant select on table public.periodi_orario to authenticated;
 grant insert (barbiere_id, nome, validita), update (nome, validita), delete
   on table public.periodi_orario to authenticated;
 
-create policy "periodi: lo staff legge"
+-- Come le chiusure (revisione, M3): il nome può dire il motivo di un'assenza, quindi il barbiere
+-- legge solo i propri periodi e quelli del salone; gli orari che ne escono restano pubblici.
+create policy "periodi: il proprietario tutti, il barbiere i propri e quelli del salone"
 on public.periodi_orario for select to authenticated
-using ((select private.e_proprietario()) or (select private.barbiere_corrente()) is not null);
+using (
+  (select private.e_proprietario())
+  or (barbiere_id is null and (select private.barbiere_corrente()) is not null)
+  or barbiere_id = (select private.barbiere_corrente())
+);
 create policy "periodi: il proprietario inserisce"
 on public.periodi_orario for insert to authenticated with check ((select private.e_proprietario()));
 create policy "periodi: il proprietario modifica"

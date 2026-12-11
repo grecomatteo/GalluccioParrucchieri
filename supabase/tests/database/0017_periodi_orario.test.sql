@@ -9,7 +9,7 @@ set local timezone = 'Europe/Rome';
 \ir ../aiuti.psql
 select tests.svuota_salone();
 
-select plan(57);
+select plan(67);
 
 select tests.crea_utente('anna@example.com') as anna \gset
 select tests.crea_utente('eva@example.com') as eva \gset
@@ -231,6 +231,14 @@ select throws_ok(format($$insert into public.periodi_orario (barbiere_id, validi
   :'marco', :'giorno', :'giorno'), '23514', null, 'un periodo vuoto no');
 select throws_ok(format($$insert into public.periodi_orario (barbiere_id, validita) values (%L, daterange(%L, null))$$,
   :'marco', :'giorno'), '23514', null, 'un periodo senza fine no');
+select throws_ok(format($$insert into public.periodi_orario (barbiere_id, validita) values (%L, daterange(%L, 'infinity'))$$,
+  :'marco', :'giorno'), '23514', null, 'una fine infinita no (vincolo, non errore interno)');
+select throws_ok(format($$insert into public.periodi_orario (barbiere_id, validita) values (%L, daterange('-infinity', %L))$$,
+  :'marco', :'giorno'), '23514', null, 'un inizio infinito no');
+select throws_ok(format($$insert into public.periodi_orario (barbiere_id, validita) values (%L, daterange('2200-01-01', '2200-02-01'))$$,
+  :'marco'), '23514', null, 'anni assurdi no (oltre il 2100)');
+select throws_ok(format($$insert into public.periodi_orario (barbiere_id, validita) values (%L, daterange('1999-12-01', '2000-01-02'))$$,
+  :'marco'), '23514', null, 'né prima del 2000');
 select throws_ok(format($$insert into public.periodi_orario (barbiere_id, nome, validita) values (%L, repeat('x', 61), daterange(%L, %L))$$,
   :'marco', :'giorno', (:'giorno'::date + 1)), '23514', null, 'nome lungo al massimo 60 caratteri');
 
@@ -245,7 +253,9 @@ select throws_ok(format($$insert into public.orari_settimanali (barbiere_id, per
   'il cliente non aggiunge fasce a un periodo');
 select tests.come(:'marco_utente');
 select is((select count(*)::int from public.periodi_orario where barbiere_id = :'marco'), 4,
-  'il barbiere legge i periodi');
+  'il barbiere legge i propri periodi');
+select is((select count(*)::int from public.periodi_orario where barbiere_id <> :'marco'), 0,
+  'il barbiere non legge i periodi dei colleghi (il nome può dire il motivo di un''assenza)');
 select throws_ok(format($$insert into public.periodi_orario (barbiere_id, validita) values (%L, daterange(%L, %L))$$,
   :'marco', :'giorno', (:'giorno'::date + 1)), '42501', null, 'il barbiere non crea periodi');
 select is_empty(format($$update public.periodi_orario set nome = 'x' where id = %L returning id$$, :'natale'),
@@ -272,6 +282,25 @@ select results_eq(format($$select giorno_settimana::int, to_char(inizio, 'HH24:M
                    from public.orari_salone(%L, 7) where giorno >= %L$$, :'giorno', (:'giorno'::date + 5)),
   $$values (6, '09:00-20:00'), (7, '10:00-13:00')$$,
   'nel periodo del salone la Home mostra il suo orario, domenica compresa');
+select tests.come(:'marco_utente');
+select is((select count(*)::int from public.periodi_orario where barbiere_id is null), 1,
+  'il barbiere legge i periodi del salone');
+-- Chiusure del salone (una festività il martedì, mezza giornata il mercoledì, una che attraversa la
+-- mezzanotte tra giovedì e venerdì) e una di un barbiere, che non conta per l'orario del salone.
+select tests.come_amministratore();
+insert into public.chiusure (barbiere_id, periodo, motivo) values
+  (null, tstzrange(pg_temp.alle('00:00', 1), pg_temp.alle('00:00', 2)), 'Festa'),
+  (null, tstzrange(pg_temp.alle('13:00', 2), pg_temp.alle('23:00', 2)), 'Pomeriggio'),
+  (null, tstzrange(pg_temp.alle('18:00', 3), pg_temp.alle('10:30', 4)), 'Notte'),
+  (:'marco', tstzrange(pg_temp.alle('00:00', 0), pg_temp.alle('00:00', 1)), 'Personale');
+select tests.come_anonimo();
+select results_eq(format($$select (giorno - %L::date)::int, to_char(inizio, 'HH24:MI') || '-' || to_char(fine, 'HH24:MI')
+                   from public.orari_salone(%L, 5)$$, :'giorno', :'giorno'),
+  $$values (0, '09:00-19:00'), (2, '09:00-13:00'), (3, '09:00-18:00'), (4, '10:30-19:00')$$,
+  'la Home toglie le chiusure del salone: festività, mezza giornata, attraverso la mezzanotte; non quelle di un barbiere');
+select tests.come_amministratore();
+delete from public.chiusure;
+select tests.come_anonimo();
 select is(pg_get_function_result('public.orari_salone(date, integer)'::regprocedure),
   'TABLE(giorno date, giorno_settimana smallint, inizio time without time zone, fine time without time zone)',
   'orari_salone restituisce solo date e ore, mai nomi dei periodi');
@@ -295,7 +324,12 @@ select tests.come(:'marco_utente');
 select is_empty('select * from public.appuntamenti_fuori_orario()',
   'finché l''orario non cambia, nessun appuntamento fuori orario');
 select tests.come(:'luigi');
--- Il salone inserisce fuori orario di proposito (eccezione) e un appuntamento poi annullato.
+-- Il salone inserisce fuori orario di proposito (eccezione), dal server senza account (B1) e un
+-- appuntamento poi annullato.
+select tests.come_amministratore();
+insert into public.appuntamenti (barbiere_id, servizio_id, nome_cliente, periodo)
+values (:'paolo', :'barba', 'Dal server', tstzrange(pg_temp.alle('20:30'), pg_temp.alle('20:45')));
+select tests.come(:'luigi');
 insert into public.appuntamenti (barbiere_id, servizio_id, nome_cliente, periodo)
 values (:'paolo', :'barba', 'Al banco', tstzrange(pg_temp.alle('20:00'), pg_temp.alle('20:15')));
 insert into public.appuntamenti (barbiere_id, servizio_id, nome_cliente, periodo, stato)
@@ -309,8 +343,8 @@ select is((select stato::text from public.appuntamenti where cliente_id = :'anna
 select tests.come(:'marco_utente');
 select results_eq($$select barbiere_id, to_char(inizio at time zone 'Europe/Rome', 'HH24:MI'), dal_salone
                    from public.appuntamenti_fuori_orario() order by inizio$$,
-  format($$values (%L::uuid, '12:30', false), (%L::uuid, '20:00', true)$$, :'marco', :'paolo'),
-  'lo staff vede gli appuntamenti fuori orario, con chi li ha inseriti; gli annullati no');
+  format($$values (%L::uuid, '12:30', false), (%L::uuid, '20:00', true), (%L::uuid, '20:30', true)$$, :'marco', :'paolo', :'paolo'),
+  'lo staff vede gli appuntamenti fuori orario, con chi li ha inseriti (anche dal server); gli annullati no');
 select tests.come(:'anna');
 select throws_ok('select * from public.appuntamenti_fuori_orario()', '42501', null,
   'il cliente non legge gli appuntamenti fuori orario');
@@ -343,6 +377,20 @@ from (
   limit 1
 ) x;
 select fuso as fuso_legale, giorno as legale from cambio \gset
+-- E la prossima domenica del ritorno all'ora solare, con la stessa preferenza.
+create temp table cambio_solare as
+select fuso, giorno
+from (
+  select z.preferenza, z.fuso, g as giorno
+  from (values (1, 'Europe/Rome'), (2, 'Australia/Sydney')) z (preferenza, fuso),
+       generate_series(0, 298) n, lateral (select current_date + 2 + n as g) gg,
+       lateral (select g::timestamp - (g::timestamp at time zone z.fuso at time zone 'UTC') as prima,
+                       (g + 1)::timestamp - ((g + 1)::timestamp at time zone z.fuso at time zone 'UTC') as dopo) o
+  where dopo < prima
+  order by z.preferenza, g
+  limit 1
+) x;
+select fuso as fuso_solare, giorno as solare from cambio_solare \gset
 update public.impostazioni_salone set giorni_prenotabili = 365, fuso_orario = :'fuso_legale';
 select tests.come(:'luigi');
 insert into public.periodi_orario (barbiere_id, nome, validita)
@@ -358,6 +406,23 @@ select is(pg_temp.hint_di(format($$select pg_temp.prenota(%L, %L, %L)$$, :'paolo
 select tests.come(:'eva');
 select is_empty(format($$select * from pg_temp.equivalenza(%L, %L, 1)$$, :'barba', :'legale'),
   'equivalenza con il trigger nel giorno dell''ora legale dentro un periodo');
+
+-- Ritorno all'ora solare: dalle 2 alle 3 l'ora c'è due volte, nessun orario.
+select tests.come_amministratore();
+update public.impostazioni_salone set fuso_orario = :'fuso_solare';
+select tests.come(:'luigi');
+insert into public.periodi_orario (barbiere_id, nome, validita)
+values (:'paolo', 'Notte solare', daterange(:'solare'::date, :'solare'::date + 1)) returning id as notte_solare \gset
+insert into public.orari_settimanali (barbiere_id, periodo_id, giorno_settimana, inizio, fine)
+values (:'paolo', :'notte_solare', 7, '01:00', '04:00');
+select tests.come(:'eva');
+select is(pg_temp.ore(:'barba', :'paolo', :'solare'), '01:00 01:15 01:30 01:45 03:00 03:15 03:30 03:45',
+  format('periodo nel giorno del ritorno all''ora solare (%s): dalle 2 alle 3 nessun orario', :'fuso_solare'));
+select is(pg_temp.hint_di(format($$select pg_temp.prenota(%L, %L, %L)$$, :'paolo', :'barba',
+                                 (:'solare'::date + time '02:30') at time zone :'fuso_solare')),
+  'orario_non_valido', 'il trigger rifiuta le 2:30 ripetute anche dentro il periodo');
+select is_empty(format($$select * from pg_temp.equivalenza(%L, %L, 1)$$, :'colore', :'solare'),
+  'equivalenza con il trigger nel giorno dell''ora solare dentro un periodo');
 
 select * from finish();
 rollback;

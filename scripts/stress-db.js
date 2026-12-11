@@ -29,7 +29,7 @@ const { dispositiviInParallelo } = require('./stress-dispositivi');
 const { codaInParallelo } = require('./stress-notifiche');
 const { registrazioneConAuth } = require('./stress-registrazione');
 const { ordineLockTelefoni } = require('./stress-revisione');
-const { periodiSottoCarico } = require('./stress-periodi');
+const { periodiSottoCarico, prestazioniPeriodi } = require('./stress-periodi');
 
 const GIRI = Number(process.env.STRESS_GIRI ?? 300);
 const SESSIONI = Number(process.env.STRESS_SESSIONI ?? 8);
@@ -555,6 +555,7 @@ async function main() {
     invarianti();
     prestazioni(dati);
     prestazioniOrari(aiuti);
+    prestazioniPeriodi(aiuti);
   } finally {
     query(`update public.impostazioni_salone set max_modifiche_giornaliere = ${Number(limite)};`);
     pulisci(dati);

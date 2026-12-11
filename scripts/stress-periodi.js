@@ -10,6 +10,8 @@
 //   nella pausa (gli appuntamenti già presi restano, scelta di Matteo dell'11/12/2026).
 'use strict';
 
+const { copioneTempi, tempiDa, mediana, soglia } = require('./stress-tempi');
+
 const CLIENTI = 30;
 const CAMBI = 20;
 
@@ -134,4 +136,60 @@ delete from public.appuntamenti where barbiere_id = ${q(barbiere)};
 delete from public.barbieri where id = ${q(barbiere)};`);
 }
 
-module.exports = { periodiSottoCarico };
+// Tempi con cinque anni di periodi accumulati (revisione, M1): per ogni barbiere di prova un
+// periodo al mese e una vigilia all'anno, ognuno con sei fasce, da quattro anni fa a un anno avanti.
+// I periodi si mettono in una transazione annullata e si misura dentro, come proprietario e
+// come cliente.
+function prestazioniPeriodi({ dati, query, q, verifica }) {
+  const barbieri = dati.barbieri.slice(0, 4);
+  const preparazione = `
+insert into public.periodi_orario (barbiere_id, nome, validita)
+select b, 'Stress mese', daterange(m::date, (m + interval '1 month')::date)
+from unnest(array[${barbieri.map(q).join(',')}]::uuid[]) b,
+     generate_series(date_trunc('month', current_date) - interval '4 years',
+                     date_trunc('month', current_date) + interval '11 months', interval '1 month') m;
+insert into public.periodi_orario (barbiere_id, nome, validita)
+select b, 'Stress vigilia', daterange(make_date(a, 12, 24), make_date(a, 12, 25))
+from unnest(array[${barbieri.map(q).join(',')}]::uuid[]) b,
+     generate_series(extract(year from current_date)::int - 4, extract(year from current_date)::int + 1) a;
+insert into public.orari_settimanali (barbiere_id, periodo_id, giorno_settimana, inizio, fine)
+select p.barbiere_id, p.id, g, f.i, f.f
+from public.periodi_orario p, generate_series(1, 6) g,
+     (values (time '09:00', time '13:00'), (time '14:00', time '19:00')) f (i, f)
+where p.nome like 'Stress %' and (p.nome = 'Stress mese' or g = extract(isodow from lower(p.validita)));`;
+  const misura = (utente, sql) =>
+    mediana(
+      tempiDa(
+        query(`
+begin;
+${preparazione}
+select set_config('request.jwt.claims', ${q(JSON.stringify({ sub: utente, role: 'authenticated' }))}, true), set_config('role', 'authenticated', true) \\g /dev/null
+${copioneTempi(sql)}
+rollback;`),
+      ),
+    );
+  const fuori = misura(
+    dati.proprietario,
+    'select count(*) from public.appuntamenti_fuori_orario(366)',
+  );
+  const chiunque = misura(
+    dati.clienti[61],
+    `select count(*) from public.orari_liberi(${q(dati.servizi[1])}, null, null, 14)`,
+  );
+  const home = misura(dati.clienti[61], 'select count(*) from public.orari_salone(null, 31)');
+  console.log(
+    `     con cinque anni di periodi: appuntamenti fuori orario su 366 giorni ${fuori} ms, "Chiunque" 14 giorni ${chiunque} ms, orario del salone 31 giorni ${home} ms (mediane)`,
+  );
+  verifica(
+    fuori < soglia(60),
+    'appuntamenti_fuori_orario(366) con cinque anni di periodi sotto i 60 ms',
+    `${fuori} ms, soglia ${soglia(60)} ms`,
+  );
+  verifica(
+    chiunque < soglia(150),
+    '"Chiunque" per 14 giorni con cinque anni di periodi sotto i 150 ms',
+    `${chiunque} ms, soglia ${soglia(150)} ms`,
+  );
+}
+
+module.exports = { periodiSottoCarico, prestazioniPeriodi };

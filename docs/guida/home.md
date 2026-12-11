@@ -46,7 +46,7 @@ Il codice sta in `src/lib/salone/` (dati del salone) e `src/lib/profilo/` (il pr
 | Dato                  | Da dove                                                    | Chiave della cache                       | Chi lo legge                   |
 | --------------------- | ---------------------------------------------------------- | ---------------------------------------- | ------------------------------ |
 | Contatti e fuso       | `impostazioni_salone` (una riga sola)                      | `['salone', 'impostazioni']`             | tutti, anche i visitatori      |
-| Orario del salone     | `orari_salone()`: i prossimi 7 giorni, periodi compresi    | stessa voce dei contatti                 | tutti                          |
+| Orario del salone     | `orari_salone()`: prossimi 7 giorni, periodi e chiusure    | stessa voce dei contatti                 | tutti                          |
 | Barbieri              | `barbieri` attivi, per `ordine` e poi per nome             | `['salone', 'barbieri']`                 | tutti                          |
 | Prossimo appuntamento | `appuntamenti` del cliente, `prenotato`, non ancora finito | `['appuntamenti', 'prossimo', idUtente]` | solo l'account collegato (RLS) |
 | Nome per il saluto    | `profili.nome` dell'account                                | `['profilo', idUtente]`                  | solo l'account collegato (RLS) |
