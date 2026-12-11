@@ -2,20 +2,24 @@
 
 Come l'app legge gli orari liberi, prenota, sposta e disdice. Le regole vere stanno nel database ([backend](backend.md#appuntamenti) e [orari liberi](backend.md#orari-liberi-orari_liberi-primi_posti_liberi-migrazione-0020)): l'app mostra ciò che il server dice e non ha una seconda copia delle regole. Cosa deve fare la tappa è nella [specifica](../spec/tappa-2-prenotazione.md).
 
-Stato: livello dati pronto (PR 5 del [piano](../piano/tappa-2-prenotazione.md)); le schermate arrivano con le PR 6–9.
+Stato: livello dati (PR 5 del [piano](../piano/tappa-2-prenotazione.md)) e passi 1 e 2 (PR 6) pronti; conferma, appuntamenti, spostamento e notifiche arrivano con le PR 7–11.
 
 ## Dove sta il codice
 
-| File                               | Cosa fa                                                                                                                        |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `src/lib/prenotazione/catalogo.ts` | servizi attivi, coppie barbiere-servizio, regole del salone mostrate dall'app, prezzo "22,00 €"                                |
-| `src/lib/prenotazione/orari.ts`    | `orari_liberi` e `primi_posti_liberi`, date del calendario del salone, raggruppamento per giorno e mattina/pomeriggio          |
-| `src/lib/prenotazione/prenota.ts`  | la prenotazione (insert) e "Chiunque" con il passaggio al barbiere successivo                                                  |
-| `src/lib/prenotazione/errori.ts`   | ogni rifiuto del server tradotto in titolo, testo e azione della schermata                                                     |
-| `src/lib/prenotazione/index.ts`    | hook di TanStack Query: `useServizi`, `useBarbieriServizi`, `useRegole`, `useOrariLiberi`, `usePrimiPostiLiberi`, `usePrenota` |
-| `src/lib/appuntamenti/lettura.ts`  | `miei_appuntamenti`, prossimi e passati, limite per spostare o disdire, servizio già prenotato                                 |
-| `src/lib/appuntamenti/azioni.ts`   | disdetta (`annulla_appuntamento`) e spostamento (`sposta_appuntamento`)                                                        |
-| `src/lib/appuntamenti/index.ts`    | `useMieiAppuntamenti`, `useAnnulla`, `useSposta` e l'invalidazione dopo ogni cambio                                            |
+| File                                | Cosa fa                                                                                                                        |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `src/lib/prenotazione/catalogo.ts`  | servizi attivi, coppie barbiere-servizio, regole del salone mostrate dall'app, prezzo "22,00 €"                                |
+| `src/lib/prenotazione/orari.ts`     | `orari_liberi` e `primi_posti_liberi`, date del calendario del salone, raggruppamento per giorno e mattina/pomeriggio          |
+| `src/lib/prenotazione/prenota.ts`   | la prenotazione (insert) e "Chiunque" con il passaggio al barbiere successivo                                                  |
+| `src/lib/prenotazione/errori.ts`    | ogni rifiuto del server tradotto in titolo, testo e azione della schermata                                                     |
+| `src/lib/prenotazione/index.ts`     | hook di TanStack Query: `useServizi`, `useBarbieriServizi`, `useRegole`, `useOrariLiberi`, `usePrimiPostiLiberi`, `usePrenota` |
+| `src/lib/prenotazione/testi.ts`     | "Oggi · 18:15", "domani alle 9:30", "Gio 10 · 17:30" e le etichette per lo screen reader, nel fuso del salone                  |
+| `src/lib/prenotazione/parametri.ts` | controllo dei parametri delle rotte: solo uuid o `chiunque`                                                                    |
+| `src/components/prenotazione/`      | le schermate dei passi: `SchermataPasso`, `PassoServizio`, `PassoOrario`, `PannelloErrore`                                     |
+| `src/app/(cliente)/prenota/`        | le rotte: `index.tsx` (passo 1, `/prenota`) e `orario.tsx` (passo 2, `/prenota/orario`)                                        |
+| `src/lib/appuntamenti/lettura.ts`   | `miei_appuntamenti`, prossimi e passati, limite per spostare o disdire, servizio già prenotato                                 |
+| `src/lib/appuntamenti/azioni.ts`    | disdetta (`annulla_appuntamento`) e spostamento (`sposta_appuntamento`)                                                        |
+| `src/lib/appuntamenti/index.ts`     | `useMieiAppuntamenti`, `useAnnulla`, `useSposta` e l'invalidazione dopo ogni cambio                                            |
 
 ## Dati e cache
 
@@ -48,18 +52,33 @@ I test girano anche con il fuso del processo cambiato (`Pacific/Auckland`), ma s
 
 **"Chiunque" con un orario scelto.** La griglia di "Chiunque" sa quali barbieri sono liberi a ogni ora, nell'ordine del salone. `prenotaConChiunque` prova il primo; se gli viene preso nel frattempo (`23P01` sul vincolo `niente_sovrapposizioni`) prova il successivo, ma solo se il messaggio nomina proprio quel vincolo: un `23P01` senza nome non si indovina. Con ogni altro errore si ferma: il `23P01` sul vincolo del cliente (`niente_sovrapposizioni_cliente`, un suo altro appuntamento a quell'ora), il limite contro gli abusi o la rete darebbero lo stesso risultato con qualunque barbiere (R-01).
 
-## Errori
+## Le schermate (passi 1 e 2)
+
+La scheda Prenota è una pila (`src/app/(cliente)/prenota/_layout.tsx`). Le rotte leggono i parametri e li passano alle schermate di `src/components/prenotazione/`, che si provano con RNTL senza il router vero. Sul telefono, dentro la scheda Prenota il menu in basso non c'è: al suo posto il piede del passo ("Continua" o la barra di riepilogo), e si esce con la freccia della testata (come nelle schermate 10–12). Da 900 punti resta la barra in alto.
+
+**Parametri.** Lo stato tra i passi viaggia nell'indirizzo, solo come identificativi: `/prenota?servizio=…` e `/prenota/orario?servizio=…&barbiere=…|chiunque`. `parametroId` accetta solo un uuid o `chiunque`; il resto vale "assente". Poi si controlla con i dati: un servizio che non esiste, è spento o non ha barbieri riporta al passo 1 (`router.replace('/prenota')`); un barbiere che non fa il servizio vale "Chiunque". Mai una pagina di errore per un indirizzo sbagliato o manomesso.
+
+**Passo 1, "Cosa facciamo?"** (`PassoServizio`). I servizi attivi che almeno un barbiere fa, in un `GruppoScelte` di `RigaSelezionabile`; "Continua · 22€" si accende con la scelta e porta al passo 2 con "Chiunque". Un servizio con un appuntamento futuro del cliente (`prenotatiPerServizio`) mostra "Ne hai già uno: Gio 10 · 17:30" e apre un pannello che lo spiega (il collegamento all'appuntamento arriva con la PR 8). Se gli appuntamenti non si leggono, i servizi restano sceglibili: il server rifiuta comunque con `gia_prenotato`. Skeleton delle righe durante la lettura, "Riprova" se fallisce, frase per il caso senza servizi.
+
+**Passo 2, "Con chi, quando?"** (`PassoOrario`). In alto i barbieri del servizio, con "Chiunque" per primo (cambiare barbiere aggiorna il parametro con `router.setParams` e toglie la scelta).
+
+- Con un barbiere: la card "Primo posto libero" (`primi_posti_liberi`), la striscia dei giorni con almeno un orario (`FlatList` orizzontale: arrivati in fondo legge il blocco successivo di 14 giorni; se il primo blocco è vuoto passa da solo al successivo), sopra il mese e "6 posti liberi giovedì", poi gli orari del giorno in mattina e pomeriggio, tre per riga. Senza posti nei giorni prenotabili: "Nessun posto libero nei prossimi 60 giorni" e "Prova con Chiunque".
+- Con "Chiunque": "I primi posti liberi" (uno per barbiere, in ordine di tempo) con "Prendilo", e "Scegli tu giorno e ora" che apre la striscia e gli orari di tutti i barbieri (con "Torna ai primi posti liberi"). Un orario della griglia porta con sé i barbieri liberi a quell'ora, nell'ordine del salone, per `prenotaConChiunque`.
+- "Prendilo" e il tocco su un orario **scelgono** l'orario, non prenotano: la barra di riepilogo in basso lo mostra ("Gio 10 · 17:30", "Sfumatura · Luigi · 40 min") e "Conferma" fa l'inserimento.
+- Gli orari si rileggono ogni 60 secondi finché il passo è in vista (`useIsFocused`) e al ritorno in primo piano. Se dopo una rilettura l'orario scelto non è più libero, la scelta si toglie e un avviso lo dice.
+- **Conferma** non manda mai due richieste: il pulsante va in caricamento e un blocco in memoria ignora i tocchi finché il server non risponde; dopo un successo il blocco resta. Riuscita, per ora si torna alla Home, che mostra il nuovo prossimo appuntamento (la schermata di conferma, passo 3, arriva con la PR 7). Un rifiuto apre `PannelloErrore` con l'azione della tabella qui sotto.
 
 `erroreDiPrenotazione(errore)` restituisce titolo, testo e **azione** della schermata; il codice del server resta fuori dallo schermo.
 
 | Azione             | Quando                                                                                                                                                        | Cosa fa la schermata                                                   |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
 | `orario_preso`     | `23P01` sul vincolo `niente_sovrapposizioni`, `fuori_orario`, `chiuso`, `troppo_presto`, `nel_passato`, `orario_non_valido`, `troppo_avanti`, `stesso_orario` | pannello, orari ricaricati, si resta al passo 2 con lo stesso barbiere |
-| `tuo_appuntamento` | `23P01` del cliente, `gia_prenotato`                                                                                                                          | "Vedi l'appuntamento"                                                  |
-| `contatti`         | `oltre_limite`, `troppe_modifiche`                                                                                                                            | "Chiama" e "Scrivi su WhatsApp"                                        |
+| `tuo_appuntamento` | `23P01` del cliente, `gia_prenotato`                                                                                                                          | "Ho capito" (dalla PR 8 "Vedi l'appuntamento")                         |
+| `contatti`         | `oltre_limite`, `troppe_modifiche`                                                                                                                            | "Ho capito" (i contatti nel pannello arrivano con la PR 8)             |
 | `ricarica`         | `non_trovato`, `non_annullabile`, `appuntamento_cambiato`, `parametri_non_validi`                                                                             | si rileggono i dati                                                    |
 | `scegli_di_nuovo`  | `servizio_non_disponibile`                                                                                                                                    | si torna a scegliere servizio o barbiere                               |
-| `rete`, `generico` | rete assente o lenta, codice sconosciuto                                                                                                                      | messaggio con "Riprova"                                                |
+| `accesso`          | `42501`, sessione scaduta                                                                                                                                     | "Accedi di nuovo": accesso e ritorno a Prenota                         |
+| `rete`, `generico` | rete assente o lenta, codice sconosciuto                                                                                                                      | "Riprova" (rimanda la stessa conferma) e "Chiudi"                      |
 
 Il vincolo di un `23P01` si riconosce dal nome nel messaggio (o nei dettagli). Un codice nuovo del server, finché non è in questa tabella, dà il messaggio generico: chi aggiunge un hint nel database lo aggiunge qui e nei test.
 
@@ -74,3 +93,5 @@ Il vincolo di un `23P01` si riconosce dal nome nel messaggio (o nei dettagli). U
 ## Come si prova
 
 `npm test` lancia i test con il client Supabase finto (`src/aiuti-test/client-supabase-finto.ts`, che risponde anche alle funzioni con la chiave `rpc:nome`): richieste mandate, fuso del salone diverso dal telefono, mezzanotte, cambio dell'ora, nessun orario, rete assente, i due `23P01` e uno senza vincolo, ogni hint e uno sconosciuto, la sessione scaduta, "Chiunque" con il barbiere preso, il limite del server, prossimi e passati, le pagine degli orari (con l'ora del server diversa da quella del telefono e un blocco rifiutato), l'account nella chiave, l'invalidazione dopo la prenotazione e la pulizia dopo uno spostamento, i nuovi tentativi e l'ora letta dalle risposte (`src/__tests__/orologio.test.ts`).
+
+Le schermate (`src/__tests__/prenotazione/schermate.test.tsx`) si provano con lo stesso client finto e le rotte vere: scelta del servizio e "Continua · 22€", servizio già prenotato, servizi che non si caricano, barbiere con primo posto, giorni e orari, "Prendilo", doppio tocco su "Conferma" (un solo inserimento), orario appena preso (pannello, orari riletti, scelta tolta), sovrapposizione con un altro appuntamento del cliente, "Chiunque" con i primi posti e il calendario, cambio di barbiere, barbiere senza posti, parametri manomessi, inesistenti, senza barbieri o mancanti, barbiere che non fa il servizio. I testi di date e ore hanno test propri (`testi.test.ts`, anche con il cambio dell'ora e la mezzanotte). Per vedere le schermate senza backend si possono intercettare le chiamate a Supabase (per esempio con Playwright) e mettere una sessione finta nel `localStorage` del sito: è come sono stati fatti gli screenshot in `/mnt/project-files/tappa-2/prenotazione/`.

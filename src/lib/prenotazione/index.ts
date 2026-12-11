@@ -32,6 +32,7 @@ export * from './catalogo';
 export * from './errori';
 export * from './orari';
 export * from './prenota';
+export * from './testi';
 
 /** Gli orari si rileggono ogni minuto finché il passo 2 è aperto (specifica, "Prenotare"). */
 export const intervalloOrari = 60 * 1000;
