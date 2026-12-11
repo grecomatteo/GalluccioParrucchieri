@@ -1,4 +1,5 @@
 import {
+  byteUtf8,
   formattaData,
   leggiData,
   validaPassword,
@@ -38,6 +39,20 @@ describe('validaPassword', () => {
     expect(validaPassword('corta1')).toMatch(/8 caratteri/);
     expect(validaPassword('sololettere')).toMatch(/lettere e numeri/);
     expect(validaPassword('12345678')).toMatch(/lettere e numeri/);
+  });
+
+  it('rifiuta oltre 72 byte, il limite di Auth, contando i byte e non i caratteri', () => {
+    expect(validaPassword('a1' + 'x'.repeat(70))).toBeNull();
+    expect(validaPassword('a1' + 'x'.repeat(71))).toMatch(/troppo lunga/);
+    // 36 "è" sono 36 caratteri ma 72 byte: con le cifre si passa il limite.
+    expect(validaPassword('è'.repeat(36) + '1')).toMatch(/troppo lunga/);
+    expect(validaPassword('✂️'.repeat(5) + 'a1')).toBeNull();
+  });
+
+  it('conta i byte come UTF-8', () => {
+    for (const testo of ['', 'abc', 'Niccolò', '日本', '💈✂️']) {
+      expect(byteUtf8(testo)).toBe(new TextEncoder().encode(testo).length);
+    }
   });
 });
 

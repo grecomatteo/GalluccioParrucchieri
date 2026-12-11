@@ -10,9 +10,11 @@ import { tema } from '@/theme';
 export type PropsAvviso = {
   tipo?: 'errore' | 'informazione';
   children: string;
+  /** Per collegarlo al controllo che descrive (`aria-describedby` sul sito). */
+  nativeID?: string;
 };
 
-export function AvvisoInLinea({ tipo = 'errore', children }: PropsAvviso) {
+export function AvvisoInLinea({ tipo = 'errore', children, nativeID }: PropsAvviso) {
   const errore = tipo === 'errore';
 
   // iPhone non legge da solo una zona che cambia: si annuncia il testo quando compare o cambia.
@@ -22,6 +24,7 @@ export function AvvisoInLinea({ tipo = 'errore', children }: PropsAvviso) {
 
   return (
     <View
+      nativeID={nativeID}
       accessible
       accessibilityRole={errore ? 'alert' : 'text'}
       accessibilityLiveRegion={errore ? 'assertive' : 'polite'}

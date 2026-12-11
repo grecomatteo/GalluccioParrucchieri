@@ -1,6 +1,7 @@
 import * as AppleAuthentication from 'expo-apple-authentication';
 
 import {
+  accedi,
   accediConAppleIos,
   confermaEmail,
   eliminaAccount,
@@ -26,6 +27,7 @@ function clientFinto() {
     verifyOtp: jest.fn(async () => ({ error: null })),
     updateUser: jest.fn(async () => ({ error: null })),
     signOut: jest.fn(async () => ({ error: null })),
+    signInWithPassword: jest.fn(async () => ({ error: null })),
     signInWithIdToken: jest.fn(async () => ({ data: { user: { id: 'utente-1' } }, error: null })),
   };
   const sb = {
@@ -83,7 +85,11 @@ describe('registrati', () => {
       sb,
     );
 
-    expect(esito).toEqual({ ok: false, messaggio: expect.stringMatching(/già registrata/) });
+    expect(esito).toEqual({
+      ok: false,
+      messaggio: expect.stringMatching(/già registrata/),
+      codice: 'user_already_exists',
+    });
   });
 });
 
@@ -103,7 +109,11 @@ it("riconosce un'email già registrata anche quando il server risponde ok", asyn
     sb,
   );
 
-  expect(esito).toEqual({ ok: false, messaggio: expect.stringMatching(/già registrata/) });
+  expect(esito).toEqual({
+    ok: false,
+    messaggio: expect.stringMatching(/già registrata/),
+    codice: 'user_already_exists',
+  });
 });
 
 describe('codici via email', () => {
@@ -182,7 +192,39 @@ describe('eliminaAccount', () => {
 
     const esito = await eliminaAccount(sb);
 
-    expect(esito).toEqual({ ok: false, messaggio: expect.stringMatching(/staff/) });
+    expect(esito).toEqual({
+      ok: false,
+      messaggio: expect.stringMatching(/staff/),
+      codice: 'P0001',
+    });
     expect(auth.signOut).not.toHaveBeenCalled();
+  });
+});
+
+describe('accedi', () => {
+  it("passa il codice dell'errore, così la schermata sa che l'email non è confermata", async () => {
+    const { sb, auth } = clientFinto();
+    auth.signInWithPassword.mockResolvedValueOnce({
+      error: { code: 'email_not_confirmed', message: 'Email not confirmed' },
+    } as never);
+
+    expect(await accedi(' Anna@Example.com ', 'forbici2026', sb)).toEqual({
+      ok: false,
+      messaggio: expect.stringMatching(/Conferma/),
+      codice: 'email_not_confirmed',
+    });
+    expect(auth.signInWithPassword).toHaveBeenCalledWith({
+      email: 'anna@example.com',
+      password: 'forbici2026',
+    });
+  });
+
+  it('senza codice (rete assente) non ne inventa uno', async () => {
+    const { sb, auth } = clientFinto();
+    auth.signInWithPassword.mockRejectedValueOnce(new TypeError('Network request failed'));
+    expect(await accedi('anna@example.com', 'forbici2026', sb)).toEqual({
+      ok: false,
+      messaggio: expect.stringMatching(/Connessione/),
+    });
   });
 });

@@ -11,13 +11,26 @@ import { supabase, type ClientSupabase } from '../supabase';
 import { messaggioErrore } from './errori';
 import type { DatiRegistrazione } from './validazione';
 
-export type Esito = { ok: true } | { ok: false; annullato?: boolean; messaggio: string };
+export type Esito =
+  | { ok: true }
+  | {
+      ok: false;
+      annullato?: boolean;
+      messaggio: string;
+      /** Il codice dell'errore di Auth (`email_not_confirmed`…), per decidere cosa fare dopo. */
+      codice?: string;
+    };
 
 const OK: Esito = { ok: true };
 const ANNULLATO: Esito = { ok: false, annullato: true, messaggio: '' };
 
 function fallito(errore: unknown): Esito {
-  return { ok: false, messaggio: messaggioErrore(errore) };
+  const codice = (errore as { code?: unknown } | null)?.code;
+  return {
+    ok: false,
+    messaggio: messaggioErrore(errore),
+    ...(typeof codice === 'string' && codice ? { codice } : {}),
+  };
 }
 
 async function prova(azione: () => PromiseLike<{ error: unknown }>): Promise<Esito> {
