@@ -4,6 +4,10 @@ import { Stack } from 'expo-router';
 
 import { tema } from '@/theme';
 
+// Aperta da un indirizzo (sul sito, o ricaricando /profilo/dati), sotto i dati personali c'è
+// comunque il profilo: "indietro" e "Salva" tornano lì e non alla Home.
+export const unstable_settings = { initialRouteName: 'index' };
+
 export default function LayoutProfilo() {
   return (
     <Stack

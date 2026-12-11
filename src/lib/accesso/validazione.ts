@@ -52,18 +52,52 @@ function giornoDi(istante: Date, fuso?: string): string {
  * mezza in Italia è già il giorno dopo.
  */
 export function leggiData(testo: string, oggi: Date = new Date(), fuso?: string): string | null {
+  const esito = esaminaData(testo, oggi, fuso);
+  return 'data' in esito ? esito.data : null;
+}
+
+/** Perché una data di nascita scritta non va bene: per dire al cliente cosa correggere. */
+export type ProblemaData = 'formato' | 'inesistente' | 'futura' | 'troppo-vecchia';
+
+function esaminaData(
+  testo: string,
+  oggi: Date,
+  fuso?: string,
+): { data: string } | { problema: ProblemaData } {
   const parti = DATA.exec(testo.trim());
-  if (!parti) return null;
+  if (!parti) return { problema: 'formato' };
   const [giorno, mese, anno] = [Number(parti[1]), Number(parti[2]), Number(parti[3])];
   const data = new Date(Date.UTC(anno, mese - 1, giorno));
   const esiste =
     data.getUTCFullYear() === anno &&
     data.getUTCMonth() === mese - 1 &&
     data.getUTCDate() === giorno;
-  if (!esiste || anno < 1900) return null;
+  if (!esiste) return { problema: 'inesistente' };
+  if (anno < 1900) return { problema: 'troppo-vecchia' };
   const iso = `${anno}-${String(mese).padStart(2, '0')}-${String(giorno).padStart(2, '0')}`;
   // Le date AAAA-MM-GG si confrontano anche come testo.
-  return iso > giornoDi(oggi, fuso) ? null : iso;
+  return iso > giornoDi(oggi, fuso) ? { problema: 'futura' } : { data: iso };
+}
+
+/**
+ * La frase d'errore per una data di nascita scritta e non valida, `null` se va bene. Per il formato
+ * sbagliato ogni modulo ha la sua frase (`formato`): la registrazione dice anche che si può lasciare
+ * vuota.
+ */
+export function erroreDataNascita(
+  testo: string,
+  formato: string,
+  oggi: Date = new Date(),
+  fuso?: string,
+): string | null {
+  const esito = esaminaData(testo, oggi, fuso);
+  if ('data' in esito) return null;
+  return {
+    formato,
+    inesistente: 'Questa data non esiste: controlla giorno e mese.',
+    futura: 'La data di nascita non può essere nel futuro.',
+    'troppo-vecchia': "Controlla l'anno di nascita.",
+  }[esito.problema];
 }
 
 /**
@@ -127,7 +161,12 @@ export function validaRegistrazione(
   const password = validaPassword(grezzi.password);
   if (password) errori.password = password;
   if (dataScritta && !dataNascita) {
-    errori.dataNascita = 'Scrivi la data come GG/MM/AAAA, oppure lasciala vuota.';
+    errori.dataNascita =
+      erroreDataNascita(
+        grezzi.dataNascita,
+        'Scrivi la data come GG/MM/AAAA, oppure lasciala vuota.',
+        oggi,
+      ) ?? undefined;
   }
   if (!grezzi.accettaTermini) {
     errori.accettaTermini =

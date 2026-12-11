@@ -40,7 +40,10 @@ export default function AccessoEmail() {
     if (esito.codice === 'email_not_confirmed') {
       const invio = await reinviaCodice(email);
       setInCorso(false);
-      if (!invio.ok) return setErrore(invio.messaggio);
+      // Un codice partito meno di un minuto fa (limite del server) vale ancora: si va a inserirlo.
+      if (!invio.ok && invio.codice !== 'over_email_send_rate_limit') {
+        return setErrore(invio.messaggio);
+      }
       ricordaEmail(email);
       return router.push('/accesso/codice');
     }
