@@ -44,6 +44,14 @@ Se la PR tocca `supabase/`, con il backend locale avviato lancia anche `npm run 
 
 Al commit gira già l'hook `pre-commit`: formatta e controlla i file toccati, poi typecheck e test.
 
+Al push gira l'hook `pre-push` (`scripts/controllo-push.js`), con la stessa regola della CI su cosa controllare:
+
+- formato di tutta la repo: se un file non è formattato lo sistema e ferma il push (resta da fare il commit);
+- `npm run verify` se il branch tocca codice o configurazione; non lo ripete se è appena passato sullo stesso commit con la cartella pulita;
+- se il branch tocca `supabase/` e il Supabase locale è acceso: `db:test`, `db:controlli`, `db:stress` e tipi del database aggiornati. Se è spento avvisa e lascia fare alla CI.
+
+L'hook non si salta (`--no-verify` è vietato agli agenti): serve a non far mai arrivare una CI rossa per un errore che si vede già sul computer.
+
 ## Pull request
 
 - Una PR per lavoro. Deve restare rivedibile: indicativamente meno di ~500 righe scritte a mano (esclusi lockfile, file generati e skill di terzi copiate nella repo). Se è più grande, si divide in PR in sequenza.

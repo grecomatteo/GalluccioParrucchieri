@@ -59,6 +59,10 @@ const pulsante = (nome: string) => screen.queryByRole('button', { name: nome });
 
 beforeEach(() => {
   jest.clearAllMocks();
+  // Un test può cambiare questa risposta: si torna sempre al valore di partenza.
+  jest
+    .mocked(jest.requireMock('expo-apple-authentication').isAvailableAsync)
+    .mockResolvedValue(false);
   mockInVista.mockReturnValue(true);
   mockParametri.mockReturnValue({});
   sessione(null);
