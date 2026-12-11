@@ -6,12 +6,27 @@ Nome dei file: `tappa-<n>-<argomento>.md`.
 
 Per ogni task il piano indica: area del codice toccata (schermate, moduli, tabelle), dipendenze da altri task, se serve una migrazione (il numero lo assegna il coordinatore). La mappa delle aree decide cosa può andare in parallelo.
 
+## Versioni
+
+Ogni tappa è una versione dell'app, così si sa sempre a che punto siamo (decisione di Matteo dell'11/12/2026). Numeri nella forma `0.<tappa>.<correzione>`: la tappa 1 è la 0.1.0, una correzione dopo la chiusura sarebbe la 0.1.1. La prima versione pubblicata sugli store è la 1.0.0, alla fine della tappa 6. Cosa cambia in parole semplici: [`CHANGELOG.md`](../../CHANGELOG.md).
+
+| Tappa | Versione | Contenuto                                                                                                                                                               | Stato                                                                                                                    |
+| ----- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| 1     | 0.1.0    | Fondamenta e aspetto: design system, logo e icona, accesso (email, codice, password; Google e Apple pronti), Home del salone, profilo con dati, scarico e cancellazione | Chiusa l'11/12/2026 dopo la revisione finale; rimandate l'apertura animata (PR 15) e la build e il sito di prova (PR 17) |
+| 2     | 0.2.0    | Prenotazione: orari liberi, i tre passi, appuntamenti del cliente, spostare e disdire, notifiche push e promemoria                                                      | In corso: database fatto, schermate in costruzione                                                                       |
+| 3     | 0.3.0    | Agenda del salone: calendario, appuntamenti anche per chi non ha l'app, chiusure con avviso, permessi dei barbieri, dati del salone                                     | Da fare                                                                                                                  |
+| 4     | 0.4.0    | Fedeltà: conferma di fine giornata, carta animata, premio e QR, scheda cliente                                                                                          | Da fare                                                                                                                  |
+| 5     | 0.5.0    | Avvisi e contenuti: avvisi ai clienti, lavori e vetrina, numeri del salone, calendari collegati                                                                         | Da fare                                                                                                                  |
+| 6     | 1.0.0    | Pubblicazione: controlli degli store, dati veri del salone, prova completa, invio ad App Store e Google Play                                                            | Da fare                                                                                                                  |
+
+Come si chiude una versione: revisione critica di fine tappa con le correzioni unite, numero aggiornato in `package.json` e `app.config.ts` (`version`), voce nel `CHANGELOG.md`, tabella qui sopra aggiornata, poi tag `v0.<tappa>.0` su `main` con la release su GitHub che riprende il testo del changelog. Il numero di build degli store (`buildNumber`, `versionCode`) lo gestirà EAS con `eas.json` (PR 17 della tappa 1) e non segue questa tabella.
+
 ## Piani scritti
 
-| Tappa | Piano                                         | Stato                                                         |
-| ----- | --------------------------------------------- | ------------------------------------------------------------- |
-| 1     | [Fondamenta e aspetto](tappa-1-fondamenta.md) | Proposta, 10/12, corretta dopo la revisione critica del piano |
-| 2     | [Prenotazione](tappa-2-prenotazione.md)       | Proposta, 10/12, corretta dopo la revisione critica del piano |
+| Tappa | Piano                                         | Stato                         |
+| ----- | --------------------------------------------- | ----------------------------- |
+| 1     | [Fondamenta e aspetto](tappa-1-fondamenta.md) | Chiusa, 11/12, versione 0.1.0 |
+| 2     | [Prenotazione](tappa-2-prenotazione.md)       | In corso, versione 0.2.0      |
 
 ## Mappa delle tappe
 

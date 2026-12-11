@@ -56,19 +56,25 @@ describe('lettura del salone', () => {
 });
 
 describe('lettura dei barbieri', () => {
-  it('chiede solo gli attivi in ordine e scarta i nomi vuoti', async () => {
+  it('chiede solo gli attivi in ordine, senza specialità, e scarta i nomi vuoti', async () => {
     const { client, chiamate } = clientFinto({
       barbieri: {
         data: [
-          { id: '1', nome: ' Luigi ', specialita: 'Sfumature', foto_percorso: 'barbieri/a.webp' },
-          { id: '2', nome: '  ', specialita: '', foto_percorso: null },
+          { id: '1', nome: ' Luigi ', foto_percorso: 'barbieri/a.webp' },
+          { id: '2', nome: '  ', foto_percorso: null },
         ],
         error: null,
       },
     });
     expect(await leggiBarbieri(client)).toEqual([
-      { id: '1', nome: 'Luigi', specialita: 'Sfumature', fotoPercorso: 'barbieri/a.webp' },
+      { id: '1', nome: 'Luigi', fotoPercorso: 'barbieri/a.webp' },
     ]);
+    // Matteo (11/12/2026): le specialità dei barbieri non si mostrano, quindi non si leggono.
+    expect(chiamate).toContainEqual({
+      tabella: 'barbieri',
+      metodo: 'select',
+      argomenti: ['id, nome, foto_percorso'],
+    });
     expect(chiamate).toContainEqual({
       tabella: 'barbieri',
       metodo: 'eq',

@@ -44,3 +44,7 @@ example
 
 # cache delle skill
 .claude/skills/**/.cache/
+
+# Schermate (npm run schermate)
+dist-schermate/
+schermate/

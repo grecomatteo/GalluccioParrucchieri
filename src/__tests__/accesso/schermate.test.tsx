@@ -110,6 +110,45 @@ describe('Accesso con email', () => {
     expect(emailRicordata()).toBe('anna@example.com');
   });
 
+  it('se un codice è partito meno di un minuto fa va comunque a inserirlo', async () => {
+    jest.mocked(accedi).mockResolvedValueOnce({
+      ok: false,
+      messaggio: messaggioErrore({ code: 'email_not_confirmed' }),
+      codice: 'email_not_confirmed',
+    });
+    jest.mocked(reinviaCodice).mockResolvedValueOnce({
+      ok: false,
+      messaggio: messaggioErrore({ code: 'over_email_send_rate_limit' }),
+      codice: 'over_email_send_rate_limit',
+    });
+    await render(<AccessoEmail />);
+
+    await compila('Email', 'anna@example.com');
+    await fireEvent.press(screen.getByRole('button', { name: 'Accedi' }));
+
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/accesso/codice'));
+    expect(screen.queryByText(/Aspetta qualche minuto/)).toBeNull();
+  });
+
+  it('se il nuovo codice non parte per un altro motivo resta qui e lo dice', async () => {
+    jest.mocked(accedi).mockResolvedValueOnce({
+      ok: false,
+      messaggio: messaggioErrore({ code: 'email_not_confirmed' }),
+      codice: 'email_not_confirmed',
+    });
+    jest.mocked(reinviaCodice).mockResolvedValueOnce({
+      ok: false,
+      messaggio: 'Connessione assente o lenta. Controlla la rete e riprova.',
+    });
+    await render(<AccessoEmail />);
+
+    await compila('Email', 'anna@example.com');
+    await fireEvent.press(screen.getByRole('button', { name: 'Accedi' }));
+
+    expect(await screen.findByText(/Connessione assente/)).toBeOnTheScreen();
+    expect(router.push).not.toHaveBeenCalledWith('/accesso/codice');
+  });
+
   it('porta alla registrazione e alla password dimenticata', async () => {
     await render(<AccessoEmail />);
 

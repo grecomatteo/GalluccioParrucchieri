@@ -72,7 +72,7 @@ Deciso da Matteo: barbieri e proprietario vedono tutti gli appuntamenti (F1-07).
 
 ### Home (schermate 6, 7)
 
-Dall'alto: logo al centro e campanella degli avvisi; saluto con il nome; prossimo appuntamento in una card oro, se c'è, con "Aggiungi al calendario" e "Sposta"; quattro contatti rapidi a sola icona (WhatsApp, telefono, mappa, Instagram); i barbieri con foto e specialità; "I nostri lavori" in un carosello; la vetrina; in fondo la mappa con indirizzo, indicazioni e orari.
+Dall'alto: logo al centro e campanella degli avvisi; saluto con il nome; prossimo appuntamento in una card oro, se c'è, con "Aggiungi al calendario" e "Sposta"; quattro contatti rapidi a sola icona (WhatsApp, telefono, mappa, Instagram); i barbieri con foto e nome (senza specialità, decisione T1-20); "I nostri lavori" in un carosello; la vetrina; in fondo la mappa con indirizzo, indicazioni e orari.
 
 Il menu in basso ha quattro voci: Home, Prenota, Carta, Profilo (F1-11). Gli appuntamenti si aprono dalla card in Home e dal Profilo; "I nostri lavori" e la vetrina dalla Home.
 
@@ -184,7 +184,7 @@ L'agenda si aggiorna da sola quando un cliente prenota o disdice.
 ### Salone (schermate 35 – 39, 43 – 45, 47)
 
 - **Servizi e prezzi:** nome, descrizione, durata, prezzo, chi lo fa, attivo o no. Un servizio spento sparisce dalla prenotazione ma resta nello storico.
-- **Barbieri:** nome, foto, specialità, ordine, attivo o no.
+- **Barbieri:** nome, foto, ordine, attivo o no (niente specialità, decisione T1-20).
 - **Orari:** fasce per giorno, per il salone e per ogni barbiere; due fasce nello stesso giorno fanno la pausa. Orari diversi per un periodo (Natale senza pausa, orario estivo, un giorno solo): un periodo con date di inizio e fine, per un barbiere o per il salone; vince il periodo più corto. Gli appuntamenti già presi restano quando l'orario cambia: il gestionale elenca quelli finiti fuori orario e il proprietario decide (ADR 0006).
 - **Calendari collegati:** ogni barbiere ottiene un indirizzo privato da aggiungere a Google Calendar, Calendario Apple o Outlook; gli appuntamenti compaiono lì in sola lettura e si aggiornano da soli. Si può nascondere il nome del cliente. L'indirizzo si può rigenerare, e quello vecchio smette di funzionare (F1-08).
 - **Carta fedeltà:** numero di timbri, premio, testo.

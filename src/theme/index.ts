@@ -89,6 +89,7 @@ export const tema = {
 export type Tema = typeof tema;
 export type NomeColore = keyof Tema['colori'];
 export type { NomeStile } from './testo';
+export { riduzioneTitolo, stileTestoRidotto } from './testo';
 
 export type Fascia = 'compatta' | 'media' | 'larga';
 
@@ -109,6 +110,17 @@ export function useLarghezza(): Fascia {
   // Durante la ripresa dell'HTML React usa il terzo argomento (falso), poi ridisegna con il vero.
   const montata = useSyncExternalStore(nessunaIscrizione, sempreVero, () => Platform.OS !== 'web');
   return montata ? fasciaDiLarghezza(width) : 'compatta';
+}
+
+/**
+ * Larghezza della finestra in punti e scala del testo di sistema. La larghezza è `null` sul sito
+ * mentre React riprende l'HTML statico (generato senza finestra): uno stile calcolato dalla
+ * larghezza va dato solo dopo, altrimenti l'HTML ripreso resta con lo stile del server.
+ */
+export function useFinestra(): { larghezza: number | null; scalaTesto: number } {
+  const { width, fontScale } = useWindowDimensions();
+  const montata = useSyncExternalStore(nessunaIscrizione, sempreVero, () => Platform.OS !== 'web');
+  return { larghezza: montata ? width : null, scalaTesto: fontScale };
 }
 
 const nessunaIscrizione = () => () => undefined;

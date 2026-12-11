@@ -20,7 +20,6 @@ export type DatiSalone = {
 export type Barbiere = {
   id: string;
   nome: string;
-  specialita: string;
   fotoPercorso: string | null;
 };
 
@@ -53,7 +52,7 @@ export async function leggiBarbieri(client: ClientSupabase): Promise<Barbiere[]>
   // proprietario li vede tutti, ma in Home ci vanno solo quelli attivi.
   const { data, error } = await client
     .from('barbieri')
-    .select('id, nome, specialita, foto_percorso')
+    .select('id, nome, foto_percorso')
     .eq('attivo', true)
     .order('ordine')
     .order('nome');
@@ -63,7 +62,6 @@ export async function leggiBarbieri(client: ClientSupabase): Promise<Barbiere[]>
     .map((b) => ({
       id: b.id,
       nome: b.nome.trim(),
-      specialita: b.specialita.trim(),
       fotoPercorso: b.foto_percorso,
     }));
 }

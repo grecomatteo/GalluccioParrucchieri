@@ -53,10 +53,11 @@ Le cartelle per componenti, design system e accesso ai dati nascono con la tappa
 Ogni file di `src/app/` è una pagina (Expo Router); sul sito ogni rotta diventa un indirizzo.
 
 ```
-_layout.tsx               pila principale; monta sessione e livello dati
+_layout.tsx               pila principale; monta sessione e livello dati; ErrorBoundary con "Riprova"
 (cliente)/_layout.tsx     schede del cliente con la Barra del menu: Home · Prenota · Carta · Profilo
   index.tsx               Home (/), aperta a tutti ([Home](home.md)); è anche la pagina pubblica del sito
-  prenota.tsx, carta.tsx  "Arriva con la prossima versione"; richiedono l'accesso
+  prenota/                passi della prenotazione: servizio (/prenota) e barbiere e orario (/prenota/orario); richiede l'accesso ([prenotazione](prenotazione.md))
+  carta.tsx               "Arriva con la prossima versione"; richiede l'accesso
   profilo/                profilo (/profilo) e dati personali (/profilo/dati); richiede l'accesso
 accesso/…                 benvenuto, email, registrazione, codice, password
 informativa.tsx           /informativa, pubblica
@@ -64,10 +65,12 @@ termini.tsx               /termini, pubblica
 (sviluppo)/catalogo.tsx   catalogo dei componenti, solo in sviluppo
 ```
 
-- **Menu del cliente** (`src/lib/navigazione/menu-cliente.tsx`): le schede usano `Tabs` di `expo-router/js-tabs` con la `BarraMenu` del design system al posto della barra di sistema, senza animazione al cambio di scheda. Sotto i 900 punti la `BarraMenu` galleggia in basso, larga al massimo 560 (`larghezza.menu-in-basso`); da 900 punti (`useMenuInAlto()`) il navigatore mette in alto la `BarraAlta`, con il marchio che porta alla Home e, per chi non è entrato, "Accedi" (decisione SW-01). Le schermate del cliente usano `ColonnaCliente`: tutta la larghezza sul telefono, al massimo 720 nella fascia media, 1200 su schermo largo; con `tipo="lettura"` al massimo 640. Lascia in fondo lo spazio del menu (`useSpazioSottoIlMenu()`), che su schermo largo non copre nulla.
+- **Menu del cliente** (`src/lib/navigazione/menu-cliente.tsx`): le schede usano `Tabs` di `expo-router/js-tabs` con la `BarraMenu` del design system al posto della barra di sistema, senza animazione al cambio di scheda. Sotto i 900 punti la `BarraMenu` galleggia in basso, larga al massimo 560 (`larghezza.menu-in-basso`); da 900 punti (`useMenuInAlto()`) il navigatore mette in alto la `BarraAlta`, con il marchio che porta alla Home e, per chi non è entrato, "Accedi" (decisione SW-01). Le schermate del cliente usano `ColonnaCliente`: tutta la larghezza sul telefono, al massimo 720 nella fascia media, 1200 su schermo largo; con `tipo="lettura"` al massimo 640. Lascia in fondo lo spazio del menu (`useSpazioSottoIlMenu()`), che su schermo largo non copre nulla. Sotto i 900 punti, nella scheda Prenota il menu in basso non si mostra: i passi hanno il loro piede e la freccia per uscire ([prenotazione](prenotazione.md#le-schermate-passi-1-e-2)).
 - **Schede che chiedono l'accesso**: Prenota, Carta e Profilo restano visibili. Dal menu, chi non è entrato va al benvenuto; chi arriva da un indirizzo (per esempio `/carta` sul sito) o con "indietro" passa dalla guardia `RichiedeAccesso`, che mostra lo skeleton mentre legge la sessione salvata e poi lo manda al benvenuto. La guardia ricontrolla ogni volta che la scheda torna in vista, perché le schede restano montate. Chi esce mentre è su una di queste schede torna alla Home. Il ritorno dopo l'accesso è spiegato in [accesso](accesso.md#ritorno-dopo-laccesso).
 - **Informativa e termini** sono alla radice, fuori dal menu e senza guardia: la registrazione li apre prima che l'account esista, e sul sito sono l'indirizzo web dell'informativa chiesto da App Store e Google Play. Oggi il testo è provvisorio e lo dice in cima (ST-09): non va usato come informativa nella scheda degli store. Aperte da un collegamento sono l'unica pagina della pila: al posto di "indietro" c'è un pulsante verso la Home.
 - Dal SDK 58 un navigatore a schede mostra solo le schermate dichiarate nel suo `_layout.tsx`: una scheda nuova va aggiunta anche lì.
+- **Schermata di riserva**: `src/app/_layout.tsx` esporta `ErrorBoundary`, che mostra `ErroreApp` ("Qualcosa si è inceppato.", "Riprova") se una schermata si rompe mentre si disegna. Sul sito capita anche quando la rete cade e un pezzo della pagina (ogni rotta è un file a parte) non si scarica: lì "Riprova" ricarica la pagina. Senza, restava una pagina vuota senza via d'uscita.
+- **Niente `/_sitemap`**: il plugin `expo-router` in `app.config.ts` ha `sitemap: false`, così né il sito né l'app mostrano la pagina di Expo Router con l'elenco di tutte le rotte.
 
 ## Livello dati
 

@@ -229,6 +229,15 @@ where a.barbiere_id = ${q(barbiere)} and a.stato = 'prenotato'
       )[0],
     );
   const primaDelTest = contaDelGiorno();
+  // I 6 orari tra cui scegliere si fissano prima della corsa. Se ogni cliente li rileggesse da
+  // sé, chi arriva un attimo dopo vedrebbe già i posti presi e ne sceglierebbe di nuovi: i
+  // prenotati potrebbero superare 6 senza alcun errore (CI rossa falsa del 10/12/2026).
+  const candidati = query(
+    come(
+      dati.clienti[0],
+      `select inizio from public.orari_liberi(${q(servizio)}, ${q(barbiere)}, ${q(giorno)}, 1) limit 6;`,
+    ),
+  ).filter((riga) => /^\d{4}-/.test(riga));
   const via = new Date(Date.now() + 3000).toISOString();
   const clienti = dati.clienti.slice(0, 30);
   const esiti = await Promise.all(
@@ -236,11 +245,11 @@ where a.barbiere_id = ${q(barbiere)} and a.stato = 'prenotato'
       psql(
         come(
           cliente,
-          `select pg_sleep(greatest(0, extract(epoch from (${q(via)}::timestamptz - clock_timestamp())))) \\g /dev/null
+          // Ognuno legge comunque gli orari liberi (il carico che si vuole provare), poi prenota.
+          `select count(*) from public.orari_liberi(${q(servizio)}, ${q(barbiere)}, ${q(giorno)}, 1) \\g /dev/null
+select pg_sleep(greatest(0, extract(epoch from (${q(via)}::timestamptz - clock_timestamp())))) \\g /dev/null
 insert into public.appuntamenti (barbiere_id, servizio_id, periodo)
-select ${q(barbiere)}, ${q(servizio)}, tstzrange(o.inizio, null, '[)')
-from (select inizio from public.orari_liberi(${q(servizio)}, ${q(barbiere)}, ${q(giorno)}, 1) limit 6) o
-order by random() limit 1;`,
+values (${q(barbiere)}, ${q(servizio)}, tstzrange(${q(candidati[Math.floor(Math.random() * candidati.length)])}::timestamptz, null, '[)'));`,
         ),
       ),
     ),
@@ -251,7 +260,7 @@ order by random() limit 1;`,
   for (const e of [...new Set(altri.map((a) => a.trim().split('\n')[0]))].slice(0, 3))
     console.log(`       ${e}`);
   verifica(
-    altri.length === 0 && presi >= 1 && presi <= 6,
+    candidati.length > 0 && altri.length === 0 && presi >= 1 && presi <= candidati.length,
     '30 clienti leggono e prenotano insieme: chi perde riceve solo 23P01',
     `presi ${presi}, rifiutati ${errori.length}, errori diversi ${altri.length}`,
   );

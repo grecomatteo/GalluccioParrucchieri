@@ -53,8 +53,8 @@ function risposte(sovrascrivi: Record<string, Esito> = {}): Record<string, Esito
     },
     barbieri: {
       data: [
-        { id: 'b1', nome: 'Luigi', specialita: 'Sfumature', foto_percorso: null },
-        { id: 'b2', nome: 'Dario', specialita: 'Barba', foto_percorso: null },
+        { id: 'b1', nome: 'Luigi', foto_percorso: null },
+        { id: 'b2', nome: 'Dario', foto_percorso: null },
       ],
       error: null,
     },
@@ -113,7 +113,7 @@ describe('Home del visitatore', () => {
     expect(screen.getByText(/Prenota il tuo taglio/)).toBeTruthy();
     expect(await screen.findByText('Barbiere a Città di Prova')).toBeTruthy();
     expect(screen.getByLabelText('Scrivi al salone su WhatsApp')).toBeTruthy();
-    expect(screen.getByLabelText('Luigi, Sfumature')).toBeTruthy();
+    expect(screen.getByLabelText('Luigi')).toBeTruthy();
     expect(screen.getByLabelText('Martedì: 9:00 – 13:00, 15:00 – 19:00')).toBeTruthy();
     // Il visitatore non legge dati personali.
     expect(
