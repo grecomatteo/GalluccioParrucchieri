@@ -302,8 +302,7 @@ function Contenuto({
         ) : null}
         {collegamenti.mappa ? (
           <AzioneTesto
-            titolo="Indicazioni per il salone →"
-            etichetta="Indicazioni per il salone"
+            titolo="Indicazioni per il salone"
             colore="suOro"
             onPress={() => void Linking.openURL(collegamenti.mappa ?? '').catch(() => undefined)}
             testID="conferma-indicazioni"
