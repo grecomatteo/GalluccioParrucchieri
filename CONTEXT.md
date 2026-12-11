@@ -83,8 +83,15 @@ Quante prenotazioni, spostamenti e disdette un cliente può fare in 24 ore (impo
 _Avoid_: rate limit
 
 **Orario settimanale**:
-Le fasce di lavoro di un barbiere (o del salone) per ogni giorno della settimana; due fasce nello stesso giorno lasciano una pausa.
+Le fasce di lavoro di un barbiere (o del salone) per ogni giorno della settimana; due fasce nello stesso giorno lasciano una pausa. Senza periodo è l'**orario base**, valido sempre.
 _Avoid_: turno, disponibilità
+
+**Periodo di orario**:
+Un orario settimanale che vale solo tra due date, per un barbiere o per il salone (per esempio "Natale, Luigi, senza pausa"). In un giorno vale il periodo più corto che lo copre, altrimenti l'orario base; un giorno del periodo senza fasce è di riposo. Toglie o aggiunge ore; le chiusure ne tolgono soltanto.
+_Avoid_: eccezione, turno speciale
+
+**Appuntamento fuori orario**:
+Un appuntamento prenotato che non sta più dentro l'orario del suo barbiere, perché l'orario è cambiato dopo o perché il salone l'ha messo fuori orario di proposito. Resta valido; il gestionale lo segnala.
 
 **Appuntamento fisso**:
 Appuntamento che si ripete a cadenza regolare per lo stesso cliente, impostato dal proprietario.

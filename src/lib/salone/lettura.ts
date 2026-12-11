@@ -10,7 +10,10 @@ import type { RigaOrario } from './orari';
 export type DatiSalone = {
   fuso: string;
   contatti: Contatti;
-  /** Righe di `orari_settimanali` senza barbiere: l'orario del salone. */
+  /**
+   * L'orario del salone dei prossimi sette giorni da oggi, uno per giorno della settimana, con i
+   * periodi di orario già applicati (Natale, estate): lo calcola `orari_salone` nel database.
+   */
   orari: RigaOrario[];
 };
 
@@ -28,12 +31,7 @@ export async function leggiSalone(client: ClientSupabase): Promise<DatiSalone> {
         'fuso_orario, indirizzo, citta, telefono, whatsapp, instagram, latitudine, longitudine',
       )
       .maybeSingle(),
-    client
-      .from('orari_settimanali')
-      .select('giorno_settimana, inizio, fine')
-      .is('barbiere_id', null)
-      .order('giorno_settimana')
-      .order('inizio'),
+    client.rpc('orari_salone'),
   ]);
   if (impostazioni.error) throw impostazioni.error;
   if (orari.error) throw orari.error;
@@ -41,7 +39,11 @@ export async function leggiSalone(client: ClientSupabase): Promise<DatiSalone> {
   return {
     fuso: impostazioni.data.fuso_orario,
     contatti: daRigaContatti(impostazioni.data),
-    orari: orari.data ?? [],
+    orari: (orari.data ?? []).map(({ giorno_settimana, inizio, fine }) => ({
+      giorno_settimana,
+      inizio,
+      fine,
+    })),
   };
 }
 

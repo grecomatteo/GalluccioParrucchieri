@@ -5,14 +5,14 @@
 begin;
 \ir ../aiuti.psql
 
-select plan(40);
+select plan(47);
 
 select tables_are('public', array[
   'appuntamenti', 'barbieri', 'barbieri_servizi', 'chiusure', 'dispositivi_notifiche', 'impostazioni_salone',
-  'orari_settimanali', 'profili', 'ruoli_utente', 'servizi'
+  'orari_settimanali', 'periodi_orario', 'profili', 'ruoli_utente', 'servizi'
 ], 'le tabelle esposte dall''API sono solo queste');
-select functions_are('public', array['annulla_appuntamento', 'elimina_account', 'esporta_miei_dati',
-  'miei_appuntamenti', 'orari_liberi', 'primi_posti_liberi', 'registra_dispositivo', 'sposta_appuntamento'],
+select functions_are('public', array['annulla_appuntamento', 'appuntamenti_fuori_orario', 'elimina_account',
+  'esporta_miei_dati', 'miei_appuntamenti', 'orari_liberi', 'orari_salone', 'primi_posti_liberi', 'registra_dispositivo', 'sposta_appuntamento'],
   'le funzioni esposte dall''API sono solo queste');
 
 -- Visitatore: legge solo i dati pubblici del salone.
@@ -35,6 +35,11 @@ select function_privs_are('public', 'orari_liberi', array['uuid', 'uuid', 'date'
 select function_privs_are('public', 'primi_posti_liberi', array['uuid', 'uuid', 'uuid'], 'anon', array[]::text[]);
 select function_privs_are('public', 'sposta_appuntamento', array['uuid', 'timestamp with time zone', 'uuid'], 'anon', array[]::text[]);
 select function_privs_are('public', 'miei_appuntamenti', array[]::text[], 'anon', array[]::text[]);
+-- Periodi di orario (0026): i periodi li legge solo lo staff; l'orario del salone che ne esce lo
+-- vede anche il visitatore, come le fasce; gli appuntamenti fuori orario solo lo staff.
+select table_privs_are('public', 'periodi_orario', 'anon', array[]::text[]);
+select function_privs_are('public', 'orari_salone', array['date', 'integer'], 'anon', array['EXECUTE']);
+select function_privs_are('public', 'appuntamenti_fuori_orario', array['integer'], 'anon', array[]::text[]);
 
 -- Utente collegato: i grant di tabella (le policy decidono le righe, i grant di colonna i campi).
 select table_privs_are('public', 'impostazioni_salone', 'authenticated', array['SELECT']);
@@ -54,6 +59,16 @@ select function_privs_are('public', 'orari_liberi', array['uuid', 'uuid', 'date'
 select function_privs_are('public', 'primi_posti_liberi', array['uuid', 'uuid', 'uuid'], 'authenticated', array['EXECUTE']);
 select function_privs_are('public', 'sposta_appuntamento', array['uuid', 'timestamp with time zone', 'uuid'], 'authenticated', array['EXECUTE']);
 select function_privs_are('public', 'miei_appuntamenti', array[]::text[], 'authenticated', array['EXECUTE']);
+select table_privs_are('public', 'periodi_orario', 'authenticated', array['SELECT', 'DELETE']);
+select results_eq($$
+  select string_agg(privilege_type || ' ' || column_name, ', ' order by privilege_type, column_name)::text collate "C"
+  from information_schema.column_privileges
+  where table_schema = 'public' and table_name = 'periodi_orario'
+    and grantee = 'authenticated' and privilege_type in ('INSERT', 'UPDATE')$$,
+  $$values ('INSERT barbiere_id, INSERT nome, INSERT validita, UPDATE nome, UPDATE validita' collate "C")$$,
+  'periodi_orario: il barbiere si sceglie solo creando il periodo');
+select function_privs_are('public', 'orari_salone', array['date', 'integer'], 'authenticated', array['EXECUTE']);
+select function_privs_are('public', 'appuntamenti_fuori_orario', array['integer'], 'authenticated', array['EXECUTE']);
 -- Le funzioni interne (orari liberi 0020, spostamento 0021, coda 0023) non si chiamano da fuori: solo
 -- tramite orari_liberi, primi_posti_liberi e il trigger, che girano come proprietario.
 -- Motivo dell'annullamento e appuntamento sostituito li scrivono solo funzioni e trigger (R-19).
@@ -74,12 +89,13 @@ select is_empty($$
                       'modifiche_recenti', 'controlla_modificabile', 'cancella_account',
                       'togli_promemoria', 'crea_promemoria', 'accoda_notifiche', 'pulisci_errore',
                       'prendi_lotto', 'segna_inviata', 'segna_fallita', 'ricevute_da_controllare',
-                      'chiudi_ricevuta', 'togli_token', 'pulisci_notifiche')
+                      'chiudi_ricevuta', 'togli_token', 'pulisci_notifiche',
+                      'fasce_effettive', 'controlla_periodo_orario', 'controlla_fascia_periodo')
     and (case when r.rolname = 'public'
               then exists (select 1 from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
                            where a.grantee = 0 and a.privilege_type = 'EXECUTE')
               else has_function_privilege(r.rolname, p.oid, 'EXECUTE') end)$$,
-  'le funzioni interne di orari liberi, spostamento, eliminazione e coda delle notifiche non sono eseguibili da anon, authenticated o public');
+  'le funzioni interne di orari liberi, periodi di orario, spostamento, eliminazione e coda delle notifiche non sono eseguibili da anon, authenticated o public');
 
 -- Colonne che l'utente collegato può aggiornare dove l'update è concesso colonna per colonna
 -- (le policy restringono poi al proprietario o al titolare della riga).
