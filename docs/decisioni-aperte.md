@@ -531,3 +531,9 @@ Domanda di Matteo: come si vede la piattaforma sul sito, su computer e tablet. P
 - **Origine:** prova su 22 dispositivi (thread "Rendere l'app perfetta su ogni dispositivo"). Con le dimensioni di accessibilità di iPhone al massimo (310%) una parola come "prenotazione" non sta più nella larghezza del telefono: usciva dal pulsante, e "Prossimi" e "Passati" finivano uno sull'altro.
 - **Opzioni:** testo dei controlli senza tetto, con pulsanti che si allargano oltre lo schermo · tetto al 200% per pulsanti, pillole e segmenti (come la barra del menu, ferma al 150%), il resto del testo senza tetto · testo dei controlli spezzato a metà parola.
 - **Stato:** Deciso (11/12/2026): la seconda, `scalaMassimaControlli` in `src/theme/scala-sito.ts`. Il 200% è il minimo di WCAG 1.4.4 e il massimo di Android; titoli, righe e testi continuano a crescere fino al 310%. I pulsanti non superano mai la larghezza del loro spazio e il titolo va a capo. Nessun dato personale coinvolto; nessun impatto sull'informativa.
+
+### OD-02 · Privacy verificata su ogni schermata del sito
+
+- **Origine:** regola 13 (GDPR) e richiesta di Matteo di controllare anche la sicurezza su ogni dispositivo.
+- **Opzioni:** controllo a mano nelle revisioni · controllo automatico in CI su ogni schermata.
+- **Stato:** Deciso (11/12/2026): il secondo. `npm run schermate` fallisce se una pagina chiede qualcosa a un indirizzo diverso dal sito e dal backend (font, script, immagini o statistiche di terzi), se un collegamento esterno è in chiaro o si apre senza `noopener`, o se nei file del sito c'è un segreto. Conferma per l'informativa (ST-09, SW-04): il sito non contatta servizi di terzi al caricamento delle pagine.
