@@ -12,7 +12,7 @@ La prima versione provabile: l'aspetto del salone, l'accesso e il profilo del cl
 
 **Cosa può fare chi apre l'app**
 
-- Vedere la Home del salone: barbieri, indirizzo con il pulsante per le indicazioni, orario della settimana con oggi in evidenza, telefono, WhatsApp e Instagram.
+- Vedere la Home del salone: i barbieri con il loro nome, indirizzo con il pulsante per le indicazioni, orario della settimana con oggi in evidenza, telefono, WhatsApp e Instagram.
 - Creare un account con email e password, confermato da un codice di 6 cifre mandato per email. Data di nascita facoltativa, consenso facoltativo a offerte e sorprese.
 - Entrare con email e password, recuperare la password dimenticata con un codice.
 - Entrare con Google e Apple: i pulsanti compaiono appena il salone avrà gli account sviluppatore (per ora sono spenti sul server).
@@ -36,6 +36,7 @@ La prima versione provabile: l'aspetto del salone, l'accesso e il profilo del cl
 
 - Design system del salone: nero e oro, font Saira e Barlow, logo vettoriale, icona dell'app con il logo completo.
 - Funziona da telefono piccolo a computer, anche con il testo ingrandito: i titoli lunghi si riducono invece di uscire dallo schermo.
+- Ogni modifica al codice fa fotografare tutte le schermate a sei grandezze: se un testo esce dallo schermo o un titolo si spezza a metà parola, la modifica non entra.
 - Durante i caricamenti si vedono le sagome dei contenuti, mai una pagina vuota; senza rete ogni parte dice cosa è successo e offre "Riprova".
 - Lettori di schermo e tastiera: ogni controllo ha nome e stato.
 
