@@ -9,6 +9,12 @@ on:
 permissions:
   contents: read
 
+# npm riprova da solo i download falliti, con attese più lunghe di quelle predefinite.
+env:
+  npm_config_fetch_retries: 5
+  npm_config_fetch_retry_mintimeout: 20000
+  npm_config_fetch_retry_maxtimeout: 120000
+
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -21,6 +27,7 @@ jobs:
     outputs:
       code: ${{ steps.filter.outputs.code }}
       renovate: ${{ steps.filter.outputs.renovate }}
+      dipendenze: ${{ steps.filter.outputs.dipendenze }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -35,6 +42,7 @@ jobs:
         run: |
           if [ "$EVENT" != "pull_request" ]; then
             echo "code=true" >> "$GITHUB_OUTPUT"
+            echo "dipendenze=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           node scripts/ci-changes.js "$BASE_SHA" "$HEAD_SHA" >> "$GITHUB_OUTPUT"
@@ -52,7 +60,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
-      - run: npx --yes --package renovate@45.20.0 -- renovate-config-validator --strict renovate.json
+      - run: node scripts/riprova-infra.js -- npx --yes --package renovate@45.20.0 -- renovate-config-validator --strict renovate.json
 
   light:
     name: Controllo leggero (documenti)
@@ -68,7 +76,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci --ignore-scripts
+      - run: node scripts/riprova-infra.js -- npm ci --ignore-scripts
       - run: npm run format:check
 
   verify:
@@ -85,11 +93,25 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci
+      # Rilanciato solo per problemi di rete (scripts/riprova-infra.js), mai per altri errori.
+      - run: node scripts/riprova-infra.js -- npm ci
+      # npm audit ed expo-doctor leggono dati che cambiano fuori dalla repo (avvisi di sicurezza,
+      # versioni consigliate dall'SDK). Fermano la PR solo se la PR cambia le dipendenze; altrimenti
+      # il problema compare come avviso nel riepilogo, e lo sistemano Renovate o una PR dedicata.
       - name: Dipendenze di produzione senza vulnerabilità alte
-        run: npm audit --omit=dev --audit-level=high
+        env:
+          BLOCCA: ${{ needs.changes.outputs.dipendenze }}
+        run: |
+          node scripts/riprova-infra.js -- npm audit --omit=dev --audit-level=high && exit 0
+          if [ "$BLOCCA" = "true" ]; then exit 1; fi
+          echo "::warning title=npm audit::vulnerabilità alta in una dipendenza di produzione che questa PR non tocca: va aggiornata in una PR dedicata"
       - name: Dipendenze compatibili con l'SDK Expo
-        run: npx --yes expo-doctor@1.21.9
+        env:
+          BLOCCA: ${{ needs.changes.outputs.dipendenze }}
+        run: |
+          node scripts/riprova-infra.js -- npx --yes expo-doctor@1.21.9 && exit 0
+          if [ "$BLOCCA" = "true" ]; then exit 1; fi
+          echo "::warning title=expo-doctor::dipendenze da riallineare all'SDK Expo, non toccate da questa PR: va fatto in una PR dedicata"
       - run: npm run verify
 
   database:
@@ -106,11 +128,16 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci
+      # Rilanciato solo per problemi di rete (scripts/riprova-infra.js), mai per altri errori.
+      - run: node scripts/riprova-infra.js -- npm ci
       # Postgres più API e Storage (con la trasformazione delle immagini): la prova di robustezza
       # carica le foto del salone via HTTP, perché tipo e misura dei file li controlla lo Storage.
       - name: Avvia Supabase locale (database, API, Storage) e applica le migrazioni
-        run: node scripts/supabase.js start -x studio,edge-runtime,logflare,vector,realtime,supavisor,mailpit
+        # Rilancia solo per porte occupate o limiti del registro delle immagini, fermando prima lo
+        # stack a metà; un errore SQL in una migrazione fallisce subito (scripts/riprova-infra.js).
+        run: >-
+          node scripts/riprova-infra.js --pulizia "node scripts/supabase.js stop --no-backup"
+          -- node scripts/supabase.js start -x studio,edge-runtime,logflare,vector,realtime,supavisor,mailpit
       - name: Test pgTAP (permessi riga per riga e vincoli)
         run: npm run db:test
       - name: Controlli di sicurezza e prestazioni
