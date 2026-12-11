@@ -1,0 +1,74 @@
+# Branch di prova (non si unisce): build Android di rilascio della prova di fluidità
+# dell'apertura e misura su un emulatore. L'APK resta in una pre-release per il telefono vero.
+name: Prova di fluidità dell'app
+
+on:
+  push:
+    branches: [chore/prova-fluidita-app]
+    paths:
+      [
+        'src/**',
+        'app.json',
+        'package.json',
+        'package-lock.json',
+        '.github/prova-apk',
+        '.github/workflows/prova-fluidita.yml',
+      ]
+  workflow_dispatch:
+    inputs:
+      apk:
+        description: Pre-release con l'APK già costruito (vuoto = nuova build)
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  decidi:
+    name: APK nuovo o già costruito
+    runs-on: ubuntu-latest
+    outputs:
+      apk: ${{ steps.leggi.outputs.apk }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # .github/prova-apk con il nome di una pre-release: si rifà solo la misura.
+      - id: leggi
+        env:
+          INPUT: ${{ inputs.apk }}
+        run: echo "apk=${INPUT:-$(cat .github/prova-apk 2>/dev/null || true)}" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build Android di rilascio
+    needs: decidi
+    if: ${{ !needs.decidi.outputs.apk }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Spazio su disco
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost && df -h /
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci
+      - name: Java 17
+        run: echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+      - name: Prebuild Android
+        run: npx expo prebuild -p android --no-install
+      - name: Build di rilascio
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64,arm64-v8a
+      - name: Pre-release con l'APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk prova-app.apk
+          gh release create "prova-app-${GITHUB_RUN_NUMBER}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "Prova dell'app con l'apertura ${GITHUB_RUN_NUMBER}" \
+            --notes "Branch di prova, non per gli utenti. APK di rilascio (firma di sviluppo) da installare su un Android per la misura sul telefono vero." \
+            prova-app.apk

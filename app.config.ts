@@ -29,6 +29,7 @@ const config: ExpoConfig = {
   // Fondo della finestra nativa (expo-system-ui): niente lampi bianchi tra le schermate.
   backgroundColor: sfondo,
   android: {
+    package: 'it.galluccioparrucchieri.provaapp',
     adaptiveIcon: {
       // Logo completo su nero (T1-04), dentro la zona sicura: immagini generate da `npm run icone`.
       backgroundColor: sfondoProfondo,
