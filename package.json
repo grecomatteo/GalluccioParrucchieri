@@ -54,6 +54,7 @@
     "jest": "^30.5.2",
     "jest-expo": "~58.0.16",
     "lint-staged": "^17.7.0",
+    "playwright": "1.63.0",
     "prettier": "^3.10.2",
     "supabase": "3.5.0",
     "typescript": "~6.0.3",
@@ -83,7 +84,8 @@
     "db:tipi": "node scripts/supabase.js gen types --lang typescript --schema public > src/lib/database.types.ts && prettier --write src/lib/database.types.ts",
     "prepare": "husky",
     "logo": "node scripts/logo-svg.js",
-    "icone": "node scripts/icone-app.js"
+    "icone": "node scripts/icone-app.js",
+    "schermate": "node scripts/schermate.js"
   },
   "private": true,
   "engines": {
