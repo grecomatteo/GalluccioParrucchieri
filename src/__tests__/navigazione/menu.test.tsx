@@ -9,7 +9,7 @@ import { MenuCliente } from '@/lib/navigazione/menu-cliente';
 import { consumaRitorno, dimenticaRitorno } from '@/lib/ritorno';
 import { useSessione } from '@/lib/sessione';
 import type { Fascia } from '@/theme';
-import { larghezzaColonna } from '@/lib/navigazione/colonna-cliente';
+import { larghezzaColonna, spazioTraSezioni } from '@/lib/navigazione/colonna-cliente';
 
 const mockInVista = jest.fn(() => true);
 jest.mock('expo-router', () => ({
@@ -287,5 +287,18 @@ describe('larghezza della colonna', () => {
     ['larga', 'lettura', 640],
   ] as const)('%s, %s: %s', (fascia, tipo, attesa) => {
     expect(larghezzaColonna(fascia, tipo)).toBe(attesa);
+  });
+});
+
+describe('spazio tra le sezioni', () => {
+  it.each([
+    [false, undefined, 24],
+    [false, 'cliente', 24],
+    [false, 'pubblica', 24],
+    [true, undefined, 24],
+    [true, 'cliente', 72],
+    [true, 'pubblica', 96],
+  ] as const)('larga %s, sezioni %s: %s', (larga, sezioni, attesa) => {
+    expect(spazioTraSezioni(larga, sezioni)).toBe(attesa);
   });
 });
