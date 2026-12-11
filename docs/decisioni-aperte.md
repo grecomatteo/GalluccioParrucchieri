@@ -398,7 +398,7 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** Matteo (11/12/2026), dal profilo Instagram del salone, dopo che le schermate di prova mostravano un indirizzo inventato. Completa in parte F1-10.
 - **Dati:** titolare Luigi Galluccio; Via Vanvitelli 2, Mercato San Severino; da martedì a sabato 8:30-20:30; telefono +39 333 8772310; solo su prenotazione; Instagram `galluccioparrucchieri`.
-- **Stato:** In corso. Barbieri: Luigi Galluccio, Vincenzo Vignola, Vincenzo Iannone, Emanuele Iannone (come mostrare nome e cognome si decide dopo: due si chiamano Vincenzo). WhatsApp: stesso numero del telefono. Email del salone: non c'è. Mancano ancora servizi con durata e prezzo ed eventuale pausa pranzo. Entrano nel database (gestionale o script di avvio della produzione), mai nel codice; le schermate di prova (`npm run schermate`) usano già indirizzo, orari e telefono veri.
+- **Stato:** In corso. Barbieri: Luigi Galluccio, Vincenzo Vignola, Vincenzo Iannone, Emanuele Iannone ; nell'app si mostrano con nome e iniziale del cognome, "Luigi G.", "Vincenzo V.", "Vincenzo I.", "Emanuele I." (scelta di Matteo dell'11/12/2026: corti sotto le foto anche a 320 px e i due Vincenzo si distinguono). È il testo scritto in `barbieri.nome`, quindi si cambia dal database senza toccare il codice. WhatsApp: stesso numero del telefono. Email del salone: non c'è. Mancano ancora servizi con durata e prezzo ed eventuale pausa pranzo. Entrano nel database (gestionale o script di avvio della produzione), mai nel codice; le schermate di prova (`npm run schermate`) usano già indirizzo, orari e telefono veri.
 
 ## Tappa 2 (prenotazione)
 
