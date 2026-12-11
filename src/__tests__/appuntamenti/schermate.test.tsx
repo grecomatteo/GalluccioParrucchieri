@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 
 import { clientFinto, type Risposta } from '@/aiuti-test/client-supabase-finto';
 import Appuntamento from '@/app/appuntamenti/[id]';
+import { ElencoAppuntamentiSkeleton } from '@/components/appuntamenti/elenco';
 import Appuntamenti from '@/app/appuntamenti/index';
 import { aggiungiAlCalendario } from '@/lib/calendario';
 import { creaClientDati } from '@/lib/dati/client';
@@ -171,6 +172,13 @@ afterEach(() => {
 });
 
 describe('elenco degli appuntamenti', () => {
+  it('mentre legge c’è un solo skeleton, con un nome per lo screen reader', async () => {
+    // Lo skeleton da solo: con il client finto la risposta arriva subito e la schermata vera
+    // potrebbe averlo già tolto.
+    await render(<ElencoAppuntamentiSkeleton onIndietro={() => undefined} />);
+    expect(screen.getAllByLabelText('Caricamento degli appuntamenti')).toHaveLength(1);
+  });
+
   it('aperto da un collegamento, il tasto indietro di Android porta al profilo', async () => {
     const ascolta = jest.spyOn(ReactNative.BackHandler, 'addEventListener');
     jest.mocked(router.canGoBack).mockReturnValue(false);
@@ -194,7 +202,6 @@ describe('elenco degli appuntamenti', () => {
   it('il primo prossimo è la card, gli altri sotto "Più avanti"', async () => {
     const { Contenitore } = prepara();
     await render(<Appuntamenti />, { wrapper: Contenitore });
-    expect(screen.getByLabelText('Caricamento degli appuntamenti')).toBeTruthy();
     const card = await screen.findByTestId('primo-prossimo');
     expect(card).toBeTruthy();
     // Con il numero del giorno e il prezzo letto (quello grande in trasparenza è decorativo).
