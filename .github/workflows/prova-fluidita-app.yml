@@ -4,7 +4,7 @@ name: Prova di fluidità dell'app
 
 on:
   push:
-    branches: [chore/prova-fluidita-app]
+    branches: [chore/prova-fluidita-app, chore/prova-fluidita-base]
     paths:
       [
         'src/**',
@@ -69,7 +69,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk prova-app.apk
-          gh release create "prova-app-${GITHUB_RUN_NUMBER}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+          gh release create "${GITHUB_REF_NAME#chore/}-${GITHUB_RUN_NUMBER}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
             --title "Prova dell'app con l'apertura ${GITHUB_RUN_NUMBER}" \
             --notes "Branch di prova, non per gli utenti. APK di rilascio (firma di sviluppo) da installare su un Android per la misura sul telefono vero." \
             prova-app.apk

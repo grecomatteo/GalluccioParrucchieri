@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 
-import { Apertura } from '@/components/apertura';
 import { ErroreApp } from '@/components/errore-app';
 import { TitoloDelSito } from '@/components/titolo-pagina';
 import { attesaMassimaMs } from '@/lib/avvio/scelta';
@@ -52,6 +51,11 @@ export default function RootLayout() {
     svuotaScarichi();
   }, []);
 
+  // Prova di confronto: l'app senza l'apertura, schermata di sistema tolta come prima.
+  useEffect(() => {
+    if (fontPronti) void SplashScreen.hideAsync().catch(() => undefined);
+  }, [fontPronti]);
+
   // Gesti (pannello dal basso) e tastiera (moduli) chiedono un fornitore unico alla radice.
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
@@ -82,7 +86,6 @@ export default function RootLayout() {
                 </Stack>
               ) : null}
               {/* Sopra tutto, finché non si posa sul logo della Home (o svanisce). */}
-              <Apertura />
             </ThemeProvider>
           </DatiProvider>
         </SessioneProvider>
