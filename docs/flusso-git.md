@@ -29,7 +29,8 @@ Formato [Conventional Commits](https://www.conventionalcommits.org/it/v1.0.0/): 
 - Autore e committer: `grecomatteo` con l'email noreply di GitHub (`47497176+grecomatteo@users.noreply.github.com`).
 - Nessuna attribuzione a strumenti di IA: niente trailer `Co-Authored-By` o `*-Session`, niente nomi di assistenti o dei loro produttori, niente link ai loro siti, niente frasi tipo "Generated with". Vale per commit, titoli e descrizioni delle PR, commenti nel codice e nomi dei branch.
 - Unica eccezione (decisione F0-05): la riga che l'integrazione GitHub degli agenti aggiunge da sola in fondo alla descrizione delle PR. Non arriva su `main`, perché il messaggio del commit di squash si scrive senza descrizione.
-- Il controllo è automatico in due punti: l'hook `commit-msg` (`scripts/check-attribution.js commit-msg`) e il job di CI **Nessuna attribuzione**, che rilegge commit, autori, titolo, descrizione e nome del branch.
+- Il controllo è automatico in tre punti: l'hook `commit-msg` (`scripts/check-attribution.js commit-msg`), l'hook degli agenti `.claude/hooks/controlla-descrizione-pr.js`, che ferma un `gh api …/pulls` con titolo o descrizione non ammessi prima che la PR si apra, e il job di CI **Nessuna attribuzione**, che rilegge commit, autori, titolo, descrizione e nome del branch.
+- Il commento HTML `<!-- claude-projects-attribution … -->` che l'integrazione degli agenti chiede di mettere in cima alla descrizione non si mette: farebbe fallire la CI e partire un'email di CI fallita a Matteo.
 
 ## Prima di ogni push
 
