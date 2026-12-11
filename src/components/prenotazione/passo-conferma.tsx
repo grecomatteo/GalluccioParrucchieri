@@ -5,17 +5,19 @@
 // spostare lo dà il server (`modificabile_fino`); le ore del limite servono solo per la frase.
 import { useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Linking, Platform, ScrollView, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { Linking, Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AzioneTesto } from '@/components/azione-testo';
+import { CardValori } from '@/components/card-valori';
 import { Icona } from '@/components/icona';
 import { Pulsante } from '@/components/pulsante';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Testo, Titolo } from '@/components/testo';
-import { useMieiAppuntamenti, type Appuntamento } from '@/lib/appuntamenti';
-import { aggiungiAlCalendario, eventoDaAppuntamento, type EsitoCalendario } from '@/lib/calendario';
+import { useMargineInAlto } from '@/components/zona-sicura';
+import { useMieiAppuntamenti, useRileggiSeManca, type Appuntamento } from '@/lib/appuntamenti';
+import { useAggiungiAlCalendario } from '@/lib/calendario/usa';
 import { larghezzaColonna } from '@/lib/navigazione/colonna-cliente';
 import { useMenuInAlto } from '@/lib/navigazione/menu-cliente';
 import { adessoServer } from '@/lib/orologio';
@@ -26,13 +28,7 @@ import {
   titoloConferma,
   useRegole,
 } from '@/lib/prenotazione';
-import {
-  collegamentiContatti,
-  indirizzoCompleto,
-  nomeSalone,
-  useSalone,
-  type DatiSalone,
-} from '@/lib/salone';
+import { collegamentiContatti, useSalone, type DatiSalone } from '@/lib/salone';
 import { tema, useLarghezza } from '@/theme';
 
 export type PropsPassoConferma = {
@@ -42,36 +38,12 @@ export type PropsPassoConferma = {
   onFine: () => void;
 };
 
-/**
- * Cosa dire dopo "Aggiungi al calendario". Sul telefono, con "fatto" e "annullato" niente: il
- * cliente ha appena visto il modulo del sistema. Sul sito lo scarico non si vede sempre: si dice.
- */
-function testoEsito(esito: EsitoCalendario): string | undefined {
-  const sito = Platform.OS === 'web';
-  switch (esito) {
-    case 'negato':
-      return 'Per aggiungerlo, consenti all’app di usare il calendario nelle Impostazioni.';
-    case 'errore':
-      return sito
-        ? 'Non riesco a scaricare il file del calendario.'
-        : 'Non riesco ad aprire il calendario del telefono.';
-    case 'fatto':
-      return sito
-        ? 'File scaricato: aprilo per aggiungere l’appuntamento al calendario.'
-        : undefined;
-    default:
-      return undefined;
-  }
-}
-
-/** Dopo un secondo il pulsante risponde di nuovo, anche se il modulo del sistema non ha risposto. */
-const bloccoCalendario = 1000;
-
 export function PassoConferma({ id, onFine }: PropsPassoConferma) {
   const miei = useMieiAppuntamenti();
   const regole = useRegole();
   const salone = useSalone();
   const trovato = miei.data?.find((a) => a.id === id && a.stato === 'prenotato');
+  useRileggiSeManca(miei, trovato !== undefined);
   // Un appuntamento già finito (la pagina riaperta giorni dopo) non è più da confermare.
   const passato = trovato !== undefined && trovato.fine <= adessoServer();
   const appuntamento = passato ? undefined : trovato;
@@ -118,13 +90,18 @@ function FondoOro({
   spunta: boolean;
   children: ReactNode;
 }) {
-  const { top, bottom } = useSafeAreaInsets();
+  const { bottom } = useSafeAreaInsets();
   const inAlto = useMenuInAlto();
+  // La zona che scorre comincia sotto la barra di stato (src/components/zona-sicura).
+  const margineInAlto = useMargineInAlto();
   // Solo in vista: da 900 punti le schede restano montate e la barra tornerebbe scura altrove.
   const inVista = useIsFocused();
   const larghezza = larghezzaColonna(useLarghezza(), 'lettura');
   return (
-    <View testID="passo-conferma" style={{ flex: 1, backgroundColor: tema.colori.oro }}>
+    <View
+      testID="passo-conferma"
+      style={{ flex: 1, backgroundColor: tema.colori.oro, paddingTop: inAlto ? 0 : margineInAlto }}
+    >
       {/* Ora e batteria scure sul fondo oro; tornano chiare quando la schermata se ne va. */}
       {inVista ? <StatusBar style="dark" /> : null}
       <ScrollView
@@ -132,7 +109,7 @@ function FondoOro({
         contentContainerStyle={{
           flexGrow: 1,
           alignItems: 'center',
-          paddingTop: inAlto ? tema.spazio.xl : top + tema.spazio.s,
+          paddingTop: inAlto ? tema.spazio.xl : tema.spazio.s,
           paddingBottom: Math.max(bottom, tema.spazio.m) + tema.spazio.m,
           paddingHorizontal: tema.spazio.margineSchermata,
         }}
@@ -189,9 +166,8 @@ function Contenuto({
   oreLimite: number | null;
   salone: DatiSalone | null;
 }) {
-  const [esito, setEsito] = useState<EsitoCalendario | null>(null);
-  const inCorso = useRef(false);
   const collegamenti = salone ? collegamentiContatti(salone.contatti, Platform.OS) : {};
+  const calendario = useAggiungiAlCalendario(fuso, salone?.contatti ?? null);
   // Già dentro il limite secondo il server (prenotato poco prima): come il server, dentro solo
   // dopo `modificabile_fino`. Spostare o disdire si fa solo con il salone.
   const bloccato = a.modificabileFino !== null && a.modificabileFino < adessoServer();
@@ -200,40 +176,7 @@ function Contenuto({
     : collegamenti.whatsapp
       ? { titolo: 'Scrivi al salone su WhatsApp', url: collegamenti.whatsapp }
       : null;
-  const avviso = esito ? testoEsito(esito) : undefined;
-
-  // iPhone non legge da solo una zona che cambia.
-  useEffect(() => {
-    if (avviso && Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(avviso);
-  }, [avviso]);
-
-  async function alCalendario() {
-    // Due tocchi veloci aprirebbero due moduli (o scaricherebbero due file). Il blocco dura al
-    // massimo un secondo: su iPhone il modulo chiuso trascinandolo giù può non rispondere mai, e
-    // il pulsante non deve restare fermo per sempre. Nessuna attesa sul pulsante per lo stesso
-    // motivo: il modulo del sistema è già il riscontro.
-    if (inCorso.current) return;
-    inCorso.current = true;
-    const sblocca = setTimeout(() => {
-      inCorso.current = false;
-    }, bloccoCalendario);
-    setEsito(null);
-    const evento = eventoDaAppuntamento({
-      id: a.id,
-      servizio: a.servizio.nome,
-      barbiere: a.barbiere.nome,
-      inizio: a.inizio,
-      fine: a.fine,
-      salone: nomeSalone,
-      indirizzo: salone ? indirizzoCompleto(salone.contatti) : null,
-    });
-    try {
-      setEsito(await aggiungiAlCalendario(evento, fuso));
-    } finally {
-      clearTimeout(sblocca);
-      inCorso.current = false;
-    }
-  }
+  const { avviso, esito } = calendario;
 
   return (
     <>
@@ -248,20 +191,16 @@ function Contenuto({
           )}
         </Testo>
       </View>
-      <View
-        style={{
-          backgroundColor: tema.colori.suOro,
-          borderRadius: tema.raggio.card,
-          paddingHorizontal: tema.spazio.m,
-        }}
-      >
-        <RigaValore etichetta="Da pagare in salone" valore={prezzoEsteso(a.prezzoCentesimi)} />
-        <RigaValore
-          etichetta="Disdici o sposta"
-          valore={bloccato ? 'solo contattando il salone' : limiteModifica(oreLimite)}
-          ultima
-        />
-      </View>
+      <CardValori
+        tono="suOro"
+        voci={[
+          { etichetta: 'Da pagare in salone', valore: prezzoEsteso(a.prezzoCentesimi) },
+          {
+            etichetta: 'Disdici o sposta',
+            valore: bloccato ? 'solo contattando il salone' : limiteModifica(oreLimite),
+          },
+        ]}
+      />
       {bloccato && contatto ? (
         <AzioneTesto
           titolo={contatto.titolo}
@@ -277,7 +216,15 @@ function Contenuto({
           titolo="Aggiungi al calendario"
           icona="data"
           variante="suOro"
-          onPress={() => void alCalendario()}
+          onPress={() =>
+            void calendario.aggiungi({
+              id: a.id,
+              servizio: a.servizio.nome,
+              barbiere: a.barbiere.nome,
+              inizio: a.inizio,
+              fine: a.fine,
+            })
+          }
           testID="conferma-calendario"
         />
         {avviso ? (
@@ -310,39 +257,6 @@ function Contenuto({
         ) : null}
       </View>
     </>
-  );
-}
-
-function RigaValore({
-  etichetta,
-  valore,
-  ultima,
-}: {
-  etichetta: string;
-  valore: string;
-  ultima?: boolean;
-}) {
-  return (
-    <View
-      accessible
-      accessibilityLabel={`${etichetta}: ${valore}`}
-      style={{
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        columnGap: tema.spazio.m,
-        rowGap: tema.spazio.xxs,
-        paddingVertical: tema.spazio.m,
-        borderBottomWidth: ultima ? 0 : 1,
-        borderBottomColor: tema.colori.bordo,
-      }}
-    >
-      <Testo colore="testoSecondario">{etichetta}</Testo>
-      <Testo stile="riga" cifreFisse>
-        {valore}
-      </Testo>
-    </View>
   );
 }
 

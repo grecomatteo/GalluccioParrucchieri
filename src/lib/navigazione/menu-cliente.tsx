@@ -17,7 +17,7 @@ import { ricordaRitorno, type ChiaveRitorno } from '@/lib/ritorno';
 import { useSessione } from '@/lib/sessione';
 import { tema, useLarghezza } from '@/theme';
 
-export type SchedaCliente = 'index' | ChiaveRitorno;
+export type SchedaCliente = 'index' | 'prenota' | 'carta' | 'profilo';
 
 export const vociMenuCliente = [
   { chiave: 'index', nome: 'Home', icona: 'home' },
@@ -26,7 +26,7 @@ export const vociMenuCliente = [
   { chiave: 'profilo', nome: 'Profilo', icona: 'profilo' },
 ] as const satisfies readonly VoceMenu<SchedaCliente>[];
 
-function richiedeAccesso(scheda: SchedaCliente): scheda is ChiaveRitorno {
+function richiedeAccesso(scheda: SchedaCliente): scheda is SchedaCliente & ChiaveRitorno {
   return scheda !== 'index';
 }
 
@@ -119,5 +119,34 @@ export function MenuCliente({ state, navigateToTab, insets }: BottomTabBarProps)
         />
       </View>
     </>
+  );
+}
+
+const percorsiSchede = {
+  index: '/',
+  prenota: '/prenota',
+  carta: '/carta',
+  profilo: '/profilo',
+} as const satisfies Record<SchedaCliente, string>;
+
+/**
+ * La Barra in alto per le schermate fuori dalle schede (gli appuntamenti): da 900 punti ogni
+ * schermata del cliente ha il marchio e le voci in alto (SW-01). Sotto i 900 non c'è niente: lì
+ * le schermate fuori dal menu hanno solo la freccia. Si entra già con l'accesso fatto.
+ */
+export function BarraAltaFuoriDalleSchede({ attiva }: { attiva: SchedaCliente }) {
+  const inAlto = useMenuInAlto();
+  const { top, left, right } = useSafeAreaInsets();
+  if (!inAlto) return null;
+  return (
+    <BarraAlta
+      voci={vociMenuCliente}
+      attiva={attiva}
+      onSeleziona={(scheda) => router.navigate(percorsiSchede[scheda])}
+      onMarchio={() => router.navigate('/')}
+      etichettaMarchio="Galluccio Parrucchieri, vai alla Home"
+      margini={{ top, left, right }}
+      marchio={<Logo posto="barraAlta" decorativo />}
+    />
   );
 }

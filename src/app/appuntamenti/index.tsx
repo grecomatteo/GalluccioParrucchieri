@@ -1,0 +1,64 @@
+// Elenco degli appuntamenti del cliente: Prossimi e Passati. Dopo una disdetta il dettaglio torna
+// qui con `avviso=disdetto`: la conferma si accende in uno stato della schermata e il parametro si
+// toglie subito da questa rotta (così non ricompare ricaricando la pagina sul sito, e una seconda
+// disdetta lo riaccende). La conferma resta qualche secondo.
+import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
+
+import { ElencoAppuntamenti, ElencoAppuntamentiSkeleton } from '@/components/appuntamenti/elenco';
+import { tornaIndietro } from '@/lib/navigazione/indietro';
+import { RichiedeAccesso } from '@/lib/navigazione/richiede-accesso';
+import { metadatiPrivati } from '@/lib/salone/sito';
+
+export function generateMetadata() {
+  return metadatiPrivati;
+}
+
+/** Quanto resta in vista la conferma della disdetta. */
+const durataAvviso = 6000;
+
+export default function Appuntamenti() {
+  const router = useRouter();
+  // `navigation.setParams` cambia i parametri di questa schermata; `router.setParams` quelli
+  // della schermata in vista, che potrebbe già essere un'altra.
+  const navigation = useNavigation();
+  const { avviso } = useLocalSearchParams<{ avviso?: string | string[] }>();
+  const disdetto = avviso === 'disdetto';
+  // Un numero e non un sì/no: ogni disdetta riaccende la conferma e il suo tempo.
+  const [conferme, setConferme] = useState(0);
+  const [inVista, setInVista] = useState(false);
+  // Lo stato segue il parametro durante il disegno (non in un effetto): appena arriva si accende.
+  const [parametroVisto, setParametroVisto] = useState(false);
+  if (disdetto !== parametroVisto) {
+    setParametroVisto(disdetto);
+    if (disdetto) {
+      setConferme((n) => n + 1);
+      setInVista(true);
+    }
+  }
+
+  useEffect(() => {
+    if (disdetto) navigation.setParams({ avviso: undefined } as never);
+  }, [disdetto, navigation]);
+
+  useEffect(() => {
+    if (conferme === 0) return;
+    const t = setTimeout(() => setInVista(false), durataAvviso);
+    return () => clearTimeout(t);
+  }, [conferme]);
+
+  const indietro = () => tornaIndietro('/profilo');
+  return (
+    <RichiedeAccesso
+      scheda="appuntamenti"
+      attesa={<ElencoAppuntamentiSkeleton onIndietro={indietro} />}
+    >
+      <ElencoAppuntamenti
+        onIndietro={indietro}
+        onApri={(id) => router.push({ pathname: '/appuntamenti/[id]', params: { id } })}
+        onNuova={() => router.navigate('/prenota')}
+        avviso={inVista ? 'Appuntamento disdetto.' : null}
+      />
+    </RichiedeAccesso>
+  );
+}

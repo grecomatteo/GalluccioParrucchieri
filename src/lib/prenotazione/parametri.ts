@@ -9,3 +9,9 @@ export function parametroId(valore: string | string[] | undefined): string | nul
   if (testo === 'chiunque') return testo;
   return uuid.test(testo) ? testo.toLowerCase() : null;
 }
+
+/** Solo un uuid (per gli id degli appuntamenti): `chiunque` e tutto il resto valgono "assente". */
+export function parametroUuid(valore: string | string[] | undefined): string | null {
+  const letto = parametroId(valore);
+  return letto === 'chiunque' ? null : letto;
+}

@@ -1,21 +1,15 @@
-// Schermata di un passo della prenotazione (schermate 10 – 12): testata "Passo N di 3" con la
-// freccia, i trattini dei passi, il titolo grande e il contenuto che scorre. Il `piede` (il
-// pulsante "Continua" o la barra di riepilogo) galleggia in basso e il contenuto lascia il suo
-// spazio, così l'ultima riga non resta mai coperta. Sul telefono, durante i passi, il menu in basso
+// Schermata di un passo della prenotazione (schermate 10 – 12): `SchermataTestata` con
+// "Passo N di 3", i trattini dei passi, il titolo grande e il contenuto che scorre. Il `piede` (il
+// pulsante "Continua" o la barra di riepilogo) galleggia in basso. Sul telefono, durante i passi, il menu in basso
 // non c'è (src/lib/navigazione/menu-cliente.tsx): è un percorso con un inizio e una fine.
-import { useState, type ReactNode } from 'react';
-import { ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { ReactNode } from 'react';
 
 import { AvanzamentoPassi } from '@/components/avanzamento-passi';
 import { RigaSelezionabileSkeleton } from '@/components/riga-selezionabile';
 import { GruppoSkeleton } from '@/components/skeleton';
-import { Testata } from '@/components/testata';
-import { Titolo } from '@/components/testo';
-import { larghezzaColonna } from '@/lib/navigazione/colonna-cliente';
+import { SchermataTestata } from '@/components/schermata-testata';
 import { tornaIndietro } from '@/lib/navigazione/indietro';
-import { useMenuInAlto } from '@/lib/navigazione/menu-cliente';
-import { tema, useLarghezza } from '@/theme';
+import { tema } from '@/theme';
 
 export const passiPrenotazione = 3;
 
@@ -37,51 +31,17 @@ export function SchermataPasso({
   piede,
   testID,
 }: PropsSchermataPasso) {
-  const { top, bottom } = useSafeAreaInsets();
-  const inAlto = useMenuInAlto();
-  const fascia = useLarghezza();
-  const [altezzaPiede, setAltezzaPiede] = useState(0);
-  const larghezza = larghezzaColonna(fascia, 'lettura');
-  const margine = Math.max(bottom, tema.spazio.m);
-
   return (
-    <View testID={testID} style={{ flex: 1, backgroundColor: tema.colori.sfondo }}>
-      <ScrollView
-        style={{ flex: 1 }}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{
-          alignItems: 'center',
-          paddingTop: inAlto ? tema.spazio.xl : top + tema.spazio.xs,
-          paddingBottom: (piede ? altezzaPiede + tema.spazio.m : 0) + margine,
-          paddingHorizontal: tema.spazio.margineSchermata,
-        }}
-      >
-        <View style={{ width: '100%', maxWidth: larghezza, gap: tema.spazio.traGruppi }}>
-          <View style={{ gap: tema.spazio.s }}>
-            <Testata etichetta={`Passo ${passo} di ${passiPrenotazione}`} onIndietro={onIndietro} />
-            <AvanzamentoPassi passo={passo} totale={passiPrenotazione} />
-          </View>
-          <Titolo livello="l">{titolo}</Titolo>
-          {children}
-        </View>
-      </ScrollView>
-      {piede ? (
-        <View
-          pointerEvents="box-none"
-          onLayout={(e) => setAltezzaPiede(e.nativeEvent.layout.height)}
-          style={{
-            position: 'absolute',
-            left: 0,
-            right: 0,
-            bottom: margine,
-            alignItems: 'center',
-            paddingHorizontal: tema.spazio.margineSchermata,
-          }}
-        >
-          <View style={{ width: '100%', maxWidth: larghezza }}>{piede}</View>
-        </View>
-      ) : null}
-    </View>
+    <SchermataTestata
+      testID={testID}
+      etichetta={`Passo ${passo} di ${passiPrenotazione}`}
+      onIndietro={onIndietro}
+      sottoLaTestata={<AvanzamentoPassi passo={passo} totale={passiPrenotazione} />}
+      titolo={titolo}
+      piede={piede}
+    >
+      {children}
+    </SchermataTestata>
   );
 }
 

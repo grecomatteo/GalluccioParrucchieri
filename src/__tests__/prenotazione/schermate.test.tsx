@@ -146,7 +146,7 @@ function prepara(sovrascrivi?: Record<string, Risposta>) {
   const finto = clientFinto(risposte(sovrascrivi));
   jest.mocked(supabase).mockReturnValue(finto.client);
   const client = creaClientDati();
-  client.setDefaultOptions({ queries: { retry: false } });
+  client.setDefaultOptions({ queries: { ...client.getDefaultOptions().queries, retry: false } });
   clientiAperti.push(client);
   function Contenitore({ children }: { children: ReactNode }) {
     return <QueryClientProvider client={client}>{children}</QueryClientProvider>;

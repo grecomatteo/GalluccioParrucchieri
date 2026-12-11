@@ -66,6 +66,7 @@ export default function RootLayout() {
               {fontPronti || fontInRitardo ? (
                 <Stack>
                   <Stack.Screen name="(cliente)" options={{ headerShown: false }} />
+                  <Stack.Screen name="appuntamenti" options={{ headerShown: false }} />
                   <Stack.Screen
                     name="informativa"
                     options={{
