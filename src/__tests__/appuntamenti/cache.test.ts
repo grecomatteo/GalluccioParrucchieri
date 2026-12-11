@@ -47,4 +47,32 @@ describe('ricordaAppenaPrenotato', () => {
     expect(client.getQueryData(chiave)).toBeUndefined();
     client.clear();
   });
+
+  it('la card della Home mostra subito il nuovo, se viene prima di quello che aveva', () => {
+    const client = new QueryClient();
+    const prossimo = ['appuntamenti', 'prossimo', 'u1'];
+    client.setQueryData(chiave, []);
+    client.setQueryData(prossimo, null);
+    ricordaAppenaPrenotato(client, 'u1', nuovo);
+    expect(client.getQueryData<{ id: string; servizio: string }>(prossimo)).toMatchObject({
+      id: 'nuovo',
+      servizio: 'Sfumatura',
+      barbiere: 'Luigi',
+    });
+    expect(client.getQueryState(prossimo)?.isInvalidated).toBe(true);
+    // Uno che viene prima resta quello della card.
+    const prima = { id: 'prima', inizio: new Date('2026-12-09T10:00:00Z') };
+    client.setQueryData(prossimo, prima);
+    ricordaAppenaPrenotato(client, 'u1', nuovo);
+    expect(client.getQueryData(prossimo)).toEqual(prima);
+    client.clear();
+  });
+
+  it('senza cache della Home non la crea', () => {
+    const client = new QueryClient();
+    client.setQueryData(chiave, []);
+    ricordaAppenaPrenotato(client, 'u1', nuovo);
+    expect(client.getQueryData(['appuntamenti', 'prossimo', 'u1'])).toBeUndefined();
+    client.clear();
+  });
 });

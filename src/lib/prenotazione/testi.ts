@@ -1,6 +1,7 @@
 // Come i passi della prenotazione scrivono giorni e ore: sempre nel fuso del salone, 24 ore,
 // "oggi" e "domani" contati nel calendario del salone (con l'ora del server, src/lib/orologio.ts).
 import {
+  alleOra,
   dataPerEsteso,
   formattaOra,
   nomeGiorno,
@@ -113,5 +114,5 @@ export function rigaConferma(
 ) {
   const p = partiNelFuso(a.inizio, fuso);
   const giorno = dataPerEsteso(p).toLowerCase();
-  return `${a.servizio} con ${a.barbiere}, ${giorno} alle ${formattaOra(p.ore, p.minuti)}.`;
+  return `${a.servizio} con ${a.barbiere}, ${giorno} ${alleOra(p.ore, p.minuti)}.`;
 }
