@@ -11,7 +11,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useIsFocused } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, FlatList, PixelRatio, ScrollView, View } from 'react-native';
+import { AccessibilityInfo, FlatList, PixelRatio, Platform, ScrollView, View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
 import { BarraRiepilogo } from '@/components/barra-riepilogo';
@@ -27,7 +27,13 @@ import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { GiorniSkeleton, TesseraGiorno } from '@/components/tessera-giorno';
 import { OrariSkeleton, TesseraOrario } from '@/components/tessera-orario';
 import { Etichetta, Testo } from '@/components/testo';
-import { ricordaAppenaPrenotato, useSposta, type Appuntamento } from '@/lib/appuntamenti';
+import {
+  appuntamentoCheBlocca,
+  ricordaAppenaPrenotato,
+  useMieiAppuntamenti,
+  useSposta,
+  type Appuntamento,
+} from '@/lib/appuntamenti';
 import { adessoServer } from '@/lib/orologio';
 import {
   dataLocale,
@@ -54,13 +60,13 @@ import {
   type GiornoLibero,
   type OrarioDelGiorno,
 } from '@/lib/prenotazione';
-import { urlFoto, useBarbieri, type Barbiere } from '@/lib/salone';
+import { collegamentiContatti, urlFoto, useBarbieri, useSalone, type Barbiere } from '@/lib/salone';
 import { formattaOra, nomeMese, partiNelFuso, siglaGiorno } from '@/lib/salone/fuso';
 import { useSessione } from '@/lib/sessione';
 import { tema } from '@/theme';
 import { scalaTestoInColonna, useScalaTesto } from '@/theme/scala-sito';
 
-import { PannelloErrore } from './pannello-errore';
+import { PannelloErrore, type PulsanteVedi } from './pannello-errore';
 import { SchermataPasso } from './schermata-passo';
 
 /** L'etichetta in alto del passo 2 quando sposta un appuntamento. */
@@ -96,6 +102,11 @@ export type PropsPassoOrario = {
    * cambiato dal salone, oltre il limite): si torna al dettaglio, che si rilegge.
    */
   onAppuntamentoCambiato?: () => void;
+  /**
+   * "Vedi l'appuntamento" dopo un rifiuto per un altro appuntamento del cliente (stesso servizio
+   * o stessa ora): l'id di quello che blocca, null se non si trova (si apre l'elenco).
+   */
+  onVediAppuntamento?: (id: string | null) => void;
 };
 
 type Scelta = { inizio: Date; barbieri: string[] };
@@ -123,6 +134,7 @@ export function PassoOrario({
   onAccesso,
   spostando,
   onAppuntamentoCambiato,
+  onVediAppuntamento,
 }: PropsPassoOrario) {
   const inVista = useIsFocused();
   const servizi = useServizi();
@@ -134,6 +146,10 @@ export function PassoOrario({
   // Lo stato dell'invio, qualunque sia: "Conferma" in caricamento, scelta ferma.
   const prenotazione = spostando ? spostamento : prenotazioneNuova;
   const clientDati = useQueryClient();
+  // Gli appuntamenti del cliente per "Vedi l'appuntamento" (già in cache dal passo 1 e dalla Home,
+  // si rileggono dopo ogni rifiuto); il salone per i contatti nei pannelli d'errore.
+  const miei = useMieiAppuntamenti();
+  const salone = useSalone();
   const idUtente = useSessione().sessione?.user.id ?? null;
 
   const servizio = servizi.data?.find((s) => s.id === idServizio);
@@ -168,6 +184,9 @@ export function PassoOrario({
   const vistaPrimi = barbiere === null && !calendarioConChiunque;
   const [giorno, setGiorno] = useState<string | null>(null);
   const [scelta, setScelta] = useState<Scelta | null>(null);
+  // La richiesta rifiutata per un altro appuntamento del cliente, per "Vedi l'appuntamento".
+  const [rifiutata, setRifiutata] = useState<{ codice: string; inizio: Date } | null>(null);
+  const vedendo = useRef(false);
   const [avviso, setAvviso] = useState<string | null>(null);
   const [errore, setErrore] = useState<ErrorePrenotazione | null>(null);
   const inviando = useRef(false);
@@ -304,7 +323,7 @@ export function PassoOrario({
         // frattempo non deve prenotare una seconda volta.
         onError: (e) => {
           inviando.current = false;
-          setErrore(erroreDiPrenotazione(e));
+          rifiuta(e, sceltaValida);
         },
       },
     );
@@ -336,11 +355,67 @@ export function PassoOrario({
         },
         onError: (e) => {
           inviando.current = false;
-          setErrore(erroreDiPrenotazione(e));
+          rifiuta(e, s);
         },
       },
     );
   }
+
+  /**
+   * Il rifiuto nel pannello. Per un altro appuntamento del cliente si tiene la richiesta (per
+   * trovare quello che blocca) e si toglie la scelta: gli orari riletti non hanno più quell'orario
+   * (`orari_liberi` toglie quelli che si sovrappongono agli appuntamenti del cliente) e "Conferma"
+   * darebbe lo stesso rifiuto.
+   */
+  function rifiuta(e: unknown, s: Scelta) {
+    const nuovo = erroreDiPrenotazione(e);
+    vedendo.current = false;
+    if (nuovo.azione === 'tuo_appuntamento') {
+      setRifiutata({ codice: nuovo.codice, inizio: s.inizio });
+      setScelta(null);
+    } else {
+      setRifiutata(null);
+    }
+    setErrore(nuovo);
+  }
+
+  // Quello che blocca, cercato a ogni disegno: dopo il rifiuto gli appuntamenti si rileggono e il
+  // pulsante aspetta la lettura invece di aprire l'elenco con una cache vecchia.
+  const bloccante =
+    rifiutata && servizio
+      ? appuntamentoCheBlocca(
+          miei.data ?? [],
+          rifiutata.codice,
+          {
+            servizio: idServizio,
+            inizio: rifiutata.inizio,
+            fine: new Date(rifiutata.inizio.getTime() + servizio.durataMinuti * 60_000),
+            ...(spostando ? { escludi: spostando.id } : {}),
+          },
+          adessoServer(),
+        )
+      : null;
+
+  function vedi(id: string | null) {
+    // Un tocco solo: il pannello si chiude nel disegno dopo, un secondo tocco arriverebbe prima.
+    if (vedendo.current) return;
+    vedendo.current = true;
+    setErrore(null);
+    setRifiutata(null);
+    onVediAppuntamento?.(id);
+  }
+
+  const pulsanteVedi: PulsanteVedi | undefined =
+    !onVediAppuntamento || !rifiutata
+      ? undefined
+      : bloccante
+        ? { titolo: 'Vedi l’appuntamento' }
+        : miei.isFetching
+          ? { titolo: 'Vedi l’appuntamento', inCaricamento: true }
+          : // Non si trova: da Prenota si apre l'elenco; spostando no, si perderebbe lo spostamento.
+            spostando
+            ? undefined
+            : { titolo: 'I tuoi appuntamenti' };
 
   function agisci(azione: AzioneErrore) {
     // Spostando, un appuntamento che non è più quello sullo schermo (o oltre il limite) si
@@ -539,7 +614,17 @@ export function PassoOrario({
           )}
         </>
       )}
-      <PannelloErrore errore={errore} onAzione={agisci} onChiudi={() => setErrore(null)} />
+      <PannelloErrore
+        errore={errore}
+        onAzione={agisci}
+        onChiudi={() => setErrore(null)}
+        {...(pulsanteVedi ? { vedi: pulsanteVedi } : {})}
+        onVedi={() => {
+          if (bloccante) vedi(bloccante.id);
+          else if (!miei.isFetching) vedi(null);
+        }}
+        collegamenti={salone.data ? collegamentiContatti(salone.data.contatti, Platform.OS) : null}
+      />
     </SchermataPasso>
   );
 }

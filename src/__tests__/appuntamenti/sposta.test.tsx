@@ -253,6 +253,95 @@ describe('spostare', () => {
     expect(router.dismissTo).not.toHaveBeenCalled();
   });
 
+  it('un altro appuntamento a quell’ora: "Vedi l’appuntamento" apre quello, non il vecchio', async () => {
+    parametri({ id: VECCHIO });
+    const ALTRO = 'c0000000-0000-4000-8000-000000000009';
+    const { Contenitore } = prepara({
+      // La barba delle 9:30 tocca il nuovo orario; il vecchio (17:30) non conta.
+      'rpc:miei_appuntamenti': {
+        data: [
+          riga(),
+          riga({
+            id: ALTRO,
+            inizio: '2026-12-10T08:30:00+00:00',
+            fine: '2026-12-10T08:50:00+00:00',
+            servizio_id: 'b0000000-0000-4000-8000-000000000099',
+            servizio_nome: 'Barba',
+          }),
+        ],
+        error: null,
+      },
+      'rpc:sposta_appuntamento': {
+        data: null,
+        error: {
+          code: '23P01',
+          message: 'violates exclusion constraint "niente_sovrapposizioni_cliente"',
+        },
+      },
+    });
+    await render(<Sposta />, { wrapper: Contenitore });
+    await fireEvent.press(await screen.findByRole('radio', { name: orarioNuovo }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Sposta' }));
+    expect(await screen.findByText('Hai già un appuntamento a quell’ora')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Vedi l’appuntamento' }));
+    expect(router.push).toHaveBeenCalledWith(`/appuntamenti/${ALTRO}`);
+    expect(router.dismissTo).not.toHaveBeenCalled();
+  });
+
+  it('spostando, se non si trova quello che si sovrappone non c’è "Vedi": si resta a spostare', async () => {
+    parametri({ id: VECCHIO });
+    const { Contenitore } = prepara({
+      'rpc:sposta_appuntamento': {
+        data: null,
+        error: {
+          code: '23P01',
+          message: 'violates exclusion constraint "niente_sovrapposizioni_cliente"',
+        },
+      },
+    });
+    await render(<Sposta />, { wrapper: Contenitore });
+    await fireEvent.press(await screen.findByRole('radio', { name: orarioNuovo }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Sposta' }));
+    expect(await screen.findByText('Hai già un appuntamento a quell’ora')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByTestId('vedi-appuntamento')).toBeNull());
+    expect(screen.queryByRole('button', { name: 'I tuoi appuntamenti' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Ho capito' }));
+    expect(router.push).not.toHaveBeenCalled();
+    expect(router.dismissTo).not.toHaveBeenCalled();
+  });
+
+  it('la stessa schermata con un altro id riparte da capo: sposta quello nuovo', async () => {
+    const ALTRO = 'c0000000-0000-4000-8000-000000000009';
+    parametri({ id: VECCHIO });
+    const { Contenitore, chiamate } = prepara({
+      'rpc:miei_appuntamenti': {
+        data: [
+          riga(),
+          riga({
+            id: ALTRO,
+            inizio: '2026-12-12T09:00:00+00:00',
+            fine: '2026-12-12T09:40:00+00:00',
+          }),
+        ],
+        error: null,
+      },
+    });
+    const schermata = await render(<Sposta />, { wrapper: Contenitore });
+    expect(await screen.findByText(/giovedì 10 dicembre alle 17:30/)).toBeTruthy();
+    parametri({ id: ALTRO });
+    await schermata.rerender(<Sposta />);
+    expect(await screen.findByText(/sabato 12 dicembre alle 10:00/)).toBeTruthy();
+    await fireEvent.press(await screen.findByRole('radio', { name: orarioNuovo }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Sposta' }));
+    await waitFor(() =>
+      expect(
+        chiamate.find((c) => c.tabella === 'rpc:sposta_appuntamento')?.argomenti[0],
+      ).toMatchObject({
+        appuntamento_id: ALTRO,
+      }),
+    );
+  });
+
   it('la card della Home passa al nuovo orario anche se la rilettura fallisce', async () => {
     parametri({ id: VECCHIO });
     let letture = 0;
