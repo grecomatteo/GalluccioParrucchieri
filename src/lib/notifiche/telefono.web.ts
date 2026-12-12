@@ -21,3 +21,5 @@ export async function registraTelefono(_client: ClientSupabase): Promise<EsitoRe
 }
 
 export async function togliTelefono(_client: ClientSupabase): Promise<void> {}
+
+export async function dimenticaTelefono(): Promise<void> {}

@@ -6,6 +6,7 @@ import { Platform } from 'react-native';
 import { clientFinto } from '@/aiuti-test/client-supabase-finto';
 import {
   chiediPermesso,
+  dimenticaTelefono,
   registraTelefono,
   statoPermesso,
   togliTelefono,
@@ -18,6 +19,7 @@ jest.mock('expo-notifications', () => ({
   requestPermissionsAsync: jest.fn(),
   getExpoPushTokenAsync: jest.fn(),
   setNotificationChannelAsync: jest.fn(() => Promise.resolve(null)),
+  dismissAllNotificationsAsync: jest.fn(() => Promise.resolve()),
 }));
 jest.mock('expo-device', () => ({ isDevice: true }));
 jest.mock('expo-constants', () => ({
@@ -317,5 +319,51 @@ describe('uscita', () => {
     await fatto;
     expect(salvato.sospeso).toBe(VECCHIO);
     jest.useRealTimers();
+  });
+});
+
+describe('schermo e account eliminato', () => {
+  it('all’uscita le notifiche già arrivate spariscono dallo schermo', async () => {
+    jest.mocked(Notifications.dismissAllNotificationsAsync).mockClear();
+    const { client } = clientFinto({ dispositivi_notifiche: { data: null, error: null } });
+    await togliTelefono(conSessione(client, 'anna'));
+    expect(Notifications.dismissAllNotificationsAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('account eliminato: token dimenticato, schermo pulito, registrazione in corso fermata', async () => {
+    let rispondi: (v: unknown) => void = () => undefined;
+    const base = clientFinto({ dispositivi_notifiche: { data: null, error: null } });
+    Object.assign(base.client, {
+      rpc: () =>
+        new Promise((r) => {
+          rispondi = r;
+        }),
+    });
+    salvato.token = VECCHIO;
+    const registrazione = registraTelefono(base.client);
+    await new Promise((r) => setTimeout(r, 0));
+    await dimenticaTelefono();
+    expect(salvato.token).toBeNull();
+    expect(Notifications.dismissAllNotificationsAsync).toHaveBeenCalled();
+    rispondi({ data: null, error: null });
+    expect(await registrazione).toBe('superato');
+    expect(salvato.token).toBeNull();
+  });
+
+  it('due registrazioni insieme vanno una dopo l’altra', async () => {
+    const ordine: string[] = [];
+    let n = 0;
+    const base = clientFinto({});
+    Object.assign(base.client, {
+      rpc: async () => {
+        const mio = ++n;
+        ordine.push(`inizio ${mio}`);
+        await new Promise((r) => setTimeout(r, 5));
+        ordine.push(`fine ${mio}`);
+        return { data: null, error: null };
+      },
+    });
+    await Promise.all([registraTelefono(base.client), registraTelefono(base.client)]);
+    expect(ordine).toEqual(['inizio 1', 'fine 1', 'inizio 2', 'fine 2']);
   });
 });
