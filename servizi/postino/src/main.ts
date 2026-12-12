@@ -1,0 +1,143 @@
+// Avvio del postino: collegamenti a Postgres, ascolto di NOTIFY, ciclo, controllo di salute e
+// chiusura pulita su SIGTERM. Si collega direttamente a Postgres (non da un pooler a
+// transazioni, che non regge LISTEN) con il ruolo postino.
+
+import { writeFile } from 'node:fs/promises';
+import pg from 'pg';
+import { creaCiclo } from './ciclo.ts';
+import { creaCoda } from './coda.ts';
+import { leggiConfigurazione, type Configurazione } from './configurazione.ts';
+import { creaServizioExpo } from './expo.ts';
+import { creaLog, pulisciErrore, type Log } from './log.ts';
+import { creaPostino } from './postino.ts';
+
+const CANALE = 'coda_notifiche';
+const ATTESA_CHIUSURA_MS = 25_000;
+
+/**
+ * Tiene un collegamento dedicato a LISTEN e lo riapre se cade (attesa crescente fino a 30 s).
+ * Se manca, il postino lavora lo stesso con il timer.
+ */
+function ascolta(config: Configurazione, sveglia: () => void, log: Log) {
+  let client: pg.Client | null = null;
+  let attesa = 1000;
+  let chiuso = false;
+  let timer: NodeJS.Timeout | null = null;
+
+  async function collega() {
+    if (chiuso) return;
+    const c = new pg.Client({
+      ...config.database,
+      application_name: 'postino-ascolto',
+      keepAlive: true,
+    });
+    client = c;
+    c.on('notification', () => sveglia());
+    c.on('error', (e) => {
+      log('avviso', 'ascolto_interrotto', { errore: pulisciErrore(e) });
+      riprova(c);
+    });
+    c.on('end', () => riprova(c));
+    try {
+      await c.connect();
+      await c.query(`listen ${CANALE}`);
+      attesa = 1000;
+      log('info', 'ascolto_attivo');
+      // Durante la riconnessione possono essere arrivati messaggi: un giro subito.
+      sveglia();
+    } catch (e) {
+      log('avviso', 'ascolto_non_riuscito', { errore: pulisciErrore(e) });
+      riprova(c);
+    }
+  }
+
+  function riprova(c: pg.Client) {
+    if (chiuso || client !== c || timer) return;
+    client = null;
+    c.removeAllListeners();
+    c.on('error', () => {});
+    c.end().catch(() => {});
+    timer = setTimeout(() => {
+      timer = null;
+      void collega();
+    }, attesa);
+    attesa = Math.min(attesa * 2, 30_000);
+  }
+
+  void collega();
+  return async () => {
+    chiuso = true;
+    if (timer) clearTimeout(timer);
+    await client?.end().catch(() => {});
+  };
+}
+
+async function main() {
+  const log = creaLog();
+  let config: Configurazione;
+  try {
+    config = leggiConfigurazione();
+  } catch (e) {
+    log('errore', 'configurazione_non_valida', { errore: pulisciErrore(e) });
+    process.exit(1);
+  }
+
+  const pool = new pg.Pool({
+    ...config.database,
+    application_name: 'postino',
+    max: 2,
+    keepAlive: true,
+    connectionTimeoutMillis: 10_000,
+    idleTimeoutMillis: 60_000,
+  });
+  // Un collegamento inattivo che cade non deve far cadere il processo: il pool ne apre un altro.
+  pool.on('error', (e) => log('avviso', 'collegamento_perso', { errore: pulisciErrore(e) }));
+
+  const postino = creaPostino({
+    coda: creaCoda(pool),
+    push: creaServizioExpo(config.expo.url, config.expo.tokenAccesso),
+    log,
+  });
+
+  let ultimeRicevute = 0;
+  let chiusura = false;
+  async function lavora() {
+    try {
+      const presi = await postino.giro(() => chiusura);
+      if (!chiusura && Date.now() - ultimeRicevute >= config.intervalloRicevuteMs) {
+        ultimeRicevute = Date.now();
+        await postino.controllaRicevute();
+      }
+      if (config.fileSalute) await writeFile(config.fileSalute, new Date().toISOString());
+      if (presi > 0) log('info', 'giro', { presi });
+    } catch (e) {
+      log('errore', 'giro_non_riuscito', { errore: pulisciErrore(e) });
+    }
+  }
+
+  const ciclo = creaCiclo(lavora, config.intervalloMs);
+  const smettiDiAscoltare = ascolta(config, ciclo.sveglia, log);
+  log('info', 'avviato', { intervallo_s: config.intervalloMs / 1000 });
+
+  async function chiudi(segnale: string) {
+    if (chiusura) return;
+    chiusura = true;
+    log('info', 'chiusura', { segnale });
+    // Se il giro in corso non finisce in tempo (Expo o database appesi), si esce lo stesso: le
+    // righe in invio tornano in coda dopo 10 minuti (ADR 0005, consegna "almeno una volta").
+    const scadenza = setTimeout(() => {
+      log('avviso', 'chiusura_forzata');
+      process.exit(1);
+    }, ATTESA_CHIUSURA_MS);
+    scadenza.unref();
+    await ciclo.ferma();
+    await smettiDiAscoltare();
+    await pool.end().catch(() => {});
+    log('info', 'chiuso');
+    process.exit(0);
+  }
+  process.on('SIGTERM', () => void chiudi('SIGTERM'));
+  process.on('SIGINT', () => void chiudi('SIGINT'));
+}
+
+void main();

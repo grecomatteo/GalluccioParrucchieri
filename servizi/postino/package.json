@@ -1,0 +1,26 @@
+{
+  "name": "postino",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Spedisce i messaggi della coda delle notifiche (ADR 0005).",
+  "type": "module",
+  "engines": {
+    "node": "^22.18.0 || ^24.3.0"
+  },
+  "scripts": {
+    "avvia": "node src/main.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"test/*.test.ts\"",
+    "test:fusi": "node test/fusi.ts",
+    "test:integrazione": "node --test --test-concurrency=1 \"test/integrazione/*.test.ts\"",
+    "verify": "npm run typecheck && npm run test && npm run test:fusi"
+  },
+  "dependencies": {
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "@types/pg": "8.23.1",
+    "typescript": "6.0.3"
+  }
+}
