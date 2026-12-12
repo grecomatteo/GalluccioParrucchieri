@@ -255,6 +255,48 @@ describe('registrazione', () => {
     ]);
   });
 
+  it('una registrazione in coda prima dell’uscita non parte dopo: niente token sull’account chiuso', async () => {
+    // Il primo token è lento (rete lenta): la seconda registrazione aspetta in coda.
+    let daiToken: (v: unknown) => void = () => undefined;
+    jest
+      .mocked(Notifications.getExpoPushTokenAsync)
+      .mockImplementationOnce(
+        () =>
+          new Promise((r) => {
+            daiToken = r;
+          }) as never,
+      )
+      .mockResolvedValue({ type: 'expo', data: TOKEN });
+    const finto = clientFinto({
+      'rpc:registra_dispositivo': { data: null, error: null },
+      dispositivi_notifiche: { data: null, error: null },
+    });
+    const client = conSessione(finto.client, 'anna');
+    const token = jest.mocked(Notifications.getExpoPushTokenAsync);
+    const giaChiesti = token.mock.calls.length;
+    const prima = registraTelefono(client); // avvio
+    await new Promise((r) => setTimeout(r, 10));
+    expect(token.mock.calls.length - giaChiesti).toBe(1);
+    // Ritorno in primo piano con il permesso cambiato: in coda dietro la prima.
+    const seconda = registraTelefono(client);
+    // Il cliente tocca "Esci": si tolgono i telefoni dell'account.
+    await togliTelefono(client);
+    daiToken({ type: 'expo', data: TOKEN });
+    expect(await prima).toBe('superato');
+    expect(await seconda).toBe('superato');
+    // La seconda non ha chiesto nulla; l'ultima operazione sul server toglie il token.
+    expect(token.mock.calls.length - giaChiesti).toBe(1);
+    const ordine = finto.chiamate
+      .filter((c) => c.metodo === 'rpc' || c.metodo === 'delete')
+      .map((c) => c.tabella);
+    expect(ordine).toEqual([
+      'dispositivi_notifiche',
+      'rpc:registra_dispositivo',
+      'dispositivi_notifiche',
+    ]);
+    expect(salvato.token).toBeNull();
+  });
+
   it('col permesso spento e la rete assente il token resta da togliere al prossimo avvio', async () => {
     jest.mocked(Notifications.getPermissionsAsync).mockResolvedValue(permesso('denied') as never);
     salvato.token = TOKEN;

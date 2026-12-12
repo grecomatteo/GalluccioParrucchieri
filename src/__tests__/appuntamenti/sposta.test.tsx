@@ -7,11 +7,14 @@ import { router, useLocalSearchParams } from 'expo-router';
 import type { ReactNode } from 'react';
 
 import { clientFinto, type Risposta } from '@/aiuti-test/client-supabase-finto';
+import Prenota from '@/app/(cliente)/prenota/index';
 import Orario from '@/app/(cliente)/prenota/orario';
 import Appuntamento from '@/app/appuntamenti/[id]';
 import Sposta from '@/app/appuntamenti/sposta';
 import Spostato from '@/app/appuntamenti/spostato';
+import { daRigaMiei } from '@/lib/appuntamenti';
 import { creaClientDati } from '@/lib/dati/client';
+import { mostraInPrimoPiano } from '@/lib/notifiche/tipi';
 import { supabase } from '@/lib/supabase';
 
 jest.mock('expo-router', () => ({
@@ -28,6 +31,8 @@ jest.mock('expo-router', () => ({
   },
   useLocalSearchParams: jest.fn(() => ({})),
   useIsFocused: jest.fn(() => true),
+  // Il blocco dell'uscita durante l'invio: restituisce la funzione che lo toglie.
+  usePreventRemove: jest.fn(() => jest.fn()),
   useFocusEffect: (effetto: () => void | (() => void)) =>
     jest.requireActual<typeof import('react')>('react').useEffect(effetto, [effetto]),
   useRouter: () => jest.requireMock('expo-router').router,
@@ -194,6 +199,8 @@ describe('spostare', () => {
       nuovo_inizio: '2026-12-10T08:30:00.000Z',
       nuovo_barbiere: LUIGI,
     });
+    // L'esito si è visto: la notifica "spostata" (id del nuovo) con l'app aperta non lo ripete.
+    expect(mostraInPrimoPiano({ tipo: 'spostata', appuntamento_id: NUOVO })).toBe(false);
   });
 
   it('il proprio orario con lo stesso barbiere non si mostra, né come primo posto', async () => {
@@ -459,6 +466,22 @@ describe('spostare', () => {
     expect(router.dismissTo).toHaveBeenCalledTimes(1);
   });
 
+  it('con la cache vecchia aspetta la rilettura: annullato nel frattempo dal salone, al dettaglio', async () => {
+    parametri({ id: VECCHIO });
+    const { Contenitore, client } = prepara({
+      'rpc:miei_appuntamenti': {
+        data: [riga({ stato: 'annullato', motivo_annullamento: 'annullato_salone' })],
+        error: null,
+      },
+    });
+    // In cache ancora prenotato, ma vecchia (invalidata al ritorno in primo piano).
+    client.setQueryData(['appuntamenti', 'miei', 'u1'], [daRigaMiei(riga() as never)]);
+    await client.invalidateQueries({ queryKey: ['appuntamenti'], refetchType: 'none' });
+    await render(<Sposta />, { wrapper: Contenitore });
+    await waitFor(() => expect(router.dismissTo).toHaveBeenCalledWith(`/appuntamenti/${VECCHIO}`));
+    expect(screen.queryByText(/Stai spostando/)).toBeNull();
+  });
+
   it('un id manomesso torna all’elenco', async () => {
     parametri({ id: 'non-un-uuid' });
     const { Contenitore } = prepara();
@@ -505,6 +528,7 @@ describe('conferma dello spostamento', () => {
             id: NUOVO,
             inizio: '2026-12-10T08:30:00+00:00',
             fine: '2026-12-10T09:10:00+00:00',
+            sostituisce_id: VECCHIO,
           }),
         ],
         error: null,
@@ -512,6 +536,28 @@ describe('conferma dello spostamento', () => {
     });
     await render(<Spostato />, { wrapper: Contenitore });
     expect(await screen.findByTestId('conferma-spostato')).not.toHaveTextContent(/prezzo/);
+  });
+
+  it('un `da` che il nuovo non sostituisce (indirizzo manomesso) non dice "Spostato da"', async () => {
+    parametri({ id: NUOVO, da: PASSATO });
+    const { Contenitore } = prepara({
+      'rpc:miei_appuntamenti': {
+        data: [
+          riga({ id: PASSATO, stato: 'svolto', modificabile_fino: null }),
+          riga({
+            id: NUOVO,
+            inizio: '2026-12-10T08:30:00+00:00',
+            fine: '2026-12-10T09:10:00+00:00',
+            sostituisce_id: VECCHIO,
+          }),
+        ],
+        error: null,
+      },
+    });
+    await render(<Spostato />, { wrapper: Contenitore });
+    expect(await screen.findByRole('image', { name: 'Spostamento confermato' })).toBeTruthy();
+    expect(screen.queryByTestId('conferma-spostato')).toBeNull();
+    expect(screen.queryByText(/Spostato da/)).toBeNull();
   });
 });
 
@@ -627,6 +673,98 @@ describe('dettaglio: Sposta e Riprenota', () => {
   });
 });
 
+// Un barbiere disattivato resta in `barbieri_servizi` (la RLS lo lascia leggere a tutti): solo il
+// filtro su `barbieri.attivo` della lettura lo toglie. Qui il server finto lo applica se c'è.
+const SPENTO = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+const S_SOLO_SPENTO = '22222222-2222-4222-8222-222222222222';
+function conDisattivato() {
+  return {
+    servizi: {
+      data: [
+        ...servizi,
+        {
+          id: S_SOLO_SPENTO,
+          nome: 'Colore',
+          descrizione: '',
+          durata_minuti: 60,
+          prezzo_centesimi: 4000,
+        },
+      ],
+      error: null,
+    },
+    barbieri_servizi: (r: { filtri?: [string, unknown][] }) => {
+      const tutte = [
+        ...barbieriServizi,
+        { barbiere_id: SPENTO, servizio_id: S_SFUMATURA },
+        { barbiere_id: SPENTO, servizio_id: S_SOLO_SPENTO },
+      ];
+      const soloAttivi = r.filtri?.some(([c, v]) => c === 'barbieri.attivo' && v === true);
+      return {
+        data: soloAttivi ? tutte.filter((b) => b.barbiere_id !== SPENTO) : tutte,
+        error: null,
+      };
+    },
+  } as Record<string, Risposta>;
+}
+
+describe('barbiere disattivato', () => {
+  it('"Riprenota" con il barbiere disattivato: vale "Chiunque" e lo dice', async () => {
+    parametri({ servizio: S_SFUMATURA, barbiere: SPENTO });
+    const { Contenitore } = prepara(conDisattivato());
+    await render(<Orario />, { wrapper: Contenitore });
+    expect(
+      await screen.findByText(
+        'Il barbiere di prima non è disponibile per questo servizio: scegline un altro o Chiunque.',
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Chiunque' })).toBeChecked();
+    expect(screen.queryByText(/Nessun posto libero/)).toBeNull();
+  });
+
+  it('passo 1: un servizio fatto solo da un barbiere disattivato non si mostra', async () => {
+    const { Contenitore } = prepara({
+      ...conDisattivato(),
+      'rpc:miei_appuntamenti': { data: [], error: null },
+    });
+    await render(<Prenota />, { wrapper: Contenitore });
+    expect(await screen.findByRole('radio', { name: /^Sfumatura/ })).toBeTruthy();
+    expect(screen.queryByRole('radio', { name: /^Colore/ })).toBeNull();
+  });
+
+  it('passo 2 con un servizio fatto solo da un disattivato: si torna al passo 1', async () => {
+    parametri({ servizio: S_SOLO_SPENTO, barbiere: 'chiunque' });
+    const { Contenitore } = prepara(conDisattivato());
+    await render(<Orario />, { wrapper: Contenitore });
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/prenota'));
+  });
+
+  it('spostando, un altro barbiere nell’indirizzo che non fa il servizio non parla del barbiere dell’appuntamento', async () => {
+    parametri({ id: VECCHIO, barbiere: SPENTO });
+    const { Contenitore } = prepara(conDisattivato());
+    await render(<Sposta />, { wrapper: Contenitore });
+    expect(await screen.findByText(/Stai spostando/)).toBeTruthy();
+    expect(await screen.findByRole('radio', { name: 'Chiunque' })).toBeChecked();
+    expect(screen.queryByText(/non fa più questo servizio/)).toBeNull();
+  });
+
+  it('spostando, se il barbiere dell’appuntamento è disattivato lo dice', async () => {
+    parametri({ id: VECCHIO });
+    const { Contenitore } = prepara({
+      ...conDisattivato(),
+      'rpc:miei_appuntamenti': {
+        data: [riga({ barbiere_id: SPENTO, barbiere_nome: 'Gino', barbiere_attivo: false })],
+        error: null,
+      },
+    });
+    await render(<Sposta />, { wrapper: Contenitore });
+    expect(
+      await screen.findByText(
+        'Gino non fa più questo servizio: scegli un altro barbiere o Chiunque.',
+      ),
+    ).toBeTruthy();
+  });
+});
+
 describe('riprenotare con un barbiere che non c’è più', () => {
   it('il passo 2 vale "Chiunque" e lo dice', async () => {
     parametri({ servizio: S_SFUMATURA, barbiere: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd' });
@@ -634,7 +772,7 @@ describe('riprenotare con un barbiere che non c’è più', () => {
     await render(<Orario />, { wrapper: Contenitore });
     expect(
       await screen.findByText(
-        'Il barbiere dell’ultima volta non fa più questo servizio: scegline un altro o Chiunque.',
+        'Il barbiere di prima non è disponibile per questo servizio: scegline un altro o Chiunque.',
       ),
     ).toBeTruthy();
   });

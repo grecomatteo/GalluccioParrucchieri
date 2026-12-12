@@ -29,6 +29,7 @@ import {
   type Appuntamento,
 } from '@/lib/appuntamenti';
 import { useAggiungiAlCalendario } from '@/lib/calendario/usa';
+import { ricordaEsitoMostrato } from '@/lib/notifiche/tipi';
 import { adessoServer } from '@/lib/orologio';
 import {
   erroreDiPrenotazione,
@@ -178,6 +179,8 @@ function Contenuto({
     setRifiuto(null);
     annulla.mutate(a.id, {
       onSuccess: () => {
+        // L'esito si vede qui: la notifica "disdetto" che arriva con l'app aperta non lo ripete.
+        ricordaEsitoMostrato([a.id]);
         setConferma(false);
         onDisdetto();
       },
@@ -307,9 +310,10 @@ function Contenuto({
 
       <PannelloDalBasso
         visibile={conferma}
-        onChiudi={() => {
-          if (!annulla.isPending) setConferma(false);
-        }}
+        // Mentre la disdetta è in corso il pannello resta aperto: niente velo, tasto indietro né
+        // trascinamento (l'esito si legge qui).
+        chiudibile={!annulla.isPending}
+        onChiudi={() => setConferma(false)}
         titolo="Disdici?"
       >
         <View style={{ gap: tema.spazio.m }}>

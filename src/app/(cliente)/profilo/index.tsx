@@ -195,7 +195,7 @@ function ContenutoProfilo() {
             sottotitolo={
               scarico === 'in-corso'
                 ? 'Preparo il file…'
-                : 'Un file con tutto ciò che sappiamo di te'
+                : 'Un file con i tuoi dati salvati nell’app'
             }
             icona="scarica"
             onPress={() => void scarica()}
@@ -244,7 +244,8 @@ function ContenutoProfilo() {
         <View style={{ gap: tema.spazio.m }}>
           <Testo colore="testoSecondario">
             Cancelliamo il tuo account e i tuoi dati personali e annulliamo gli appuntamenti futuri.
-            Non si può tornare indietro.
+            Il salone tiene lo storico degli appuntamenti senza il tuo nome. Non si può tornare
+            indietro.
           </Testo>
           <Pulsante
             titolo="Sì, elimina il mio account"

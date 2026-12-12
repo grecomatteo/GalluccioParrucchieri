@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { Linking } from 'react-native';
 
@@ -7,6 +7,8 @@ import { clientFinto, type Esito } from '@/aiuti-test/client-supabase-finto';
 import Home, { generateMetadata } from '@/app/(cliente)/index';
 import { creaClientDati } from '@/lib/dati/client';
 import { consumaRitorno, dimenticaRitorno } from '@/lib/ritorno';
+import { chiaviCopia } from '@/lib/salone';
+import { scriviCopia } from '@/lib/salone/copia';
 import { useSessione } from '@/lib/sessione';
 import { supabase } from '@/lib/supabase';
 import type { Fascia } from '@/theme';
@@ -21,6 +23,12 @@ jest.mock(
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
 jest.mock('@/lib/sessione', () => ({ useSessione: jest.fn() }));
+// La copia sul telefono dei dati del salone: vuota, salvo nei test che la preparano.
+const mockArchivio = new Map<string, string>();
+jest.mock('@/lib/salone/archivio', () => ({
+  leggiArchivio: (k: string) => mockArchivio.get(k) ?? null,
+  scriviArchivio: (k: string, v: string) => mockArchivio.set(k, v),
+}));
 jest.mock('@/lib/supabase', () => ({ supabase: jest.fn() }));
 const mockFascia = jest.fn<Fascia, []>(() => 'compatta');
 jest.mock('@/theme', () => ({
@@ -85,11 +93,14 @@ function collegato(si: boolean) {
 
 const clienti: ReturnType<typeof creaClientDati>[] = [];
 
-async function mostraHome(r: Record<string, Esito> = risposte()) {
+async function mostraHome(r: Record<string, Esito> = risposte(), rilegge = false) {
   const finto = clientFinto(r);
   jest.mocked(supabase).mockReturnValue(finto.client);
   const client = creaClientDati();
-  client.setDefaultOptions({ queries: { retry: false, staleTime: Infinity } });
+  // Di solito nessuna rilettura; `rilegge` lascia la freschezza vera (la copia vale come vecchia).
+  client.setDefaultOptions({
+    queries: { retry: false, ...(rilegge ? {} : { staleTime: Infinity }) },
+  });
   clienti.push(client);
   await render(
     <QueryClientProvider client={client}>
@@ -101,6 +112,7 @@ async function mostraHome(r: Record<string, Esito> = risposte()) {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockArchivio.clear();
   mockFascia.mockReturnValue('compatta');
   dimenticaRitorno();
 });
@@ -174,6 +186,19 @@ describe('Home del cliente', () => {
     expect(screen.queryByTestId('prossimo-appuntamento')).toBeNull();
   });
 
+  it('una rilettura del profilo fallita non toglie il nome dal saluto', async () => {
+    collegato(true);
+    const r = risposte();
+    await mostraHome(r);
+    expect(await screen.findByText('Ciao, Marco')).toBeTruthy();
+    r.profili = rete;
+    await act(async () => {
+      await clienti.at(-1)?.refetchQueries({ queryKey: ['profilo'] });
+    });
+    expect(await screen.findByText('Dati non aggiornati: controlla la connessione.')).toBeTruthy();
+    expect(screen.getByText('Ciao, Marco')).toBeTruthy();
+  });
+
   it('senza nome nel profilo il saluto non ha nome', async () => {
     collegato(true);
     await mostraHome(risposte({ profili: { data: null, error: null } }));
@@ -228,6 +253,43 @@ describe('dati parziali e rete assente', () => {
     await waitFor(() =>
       expect(finto.chiamate.filter((c) => c.tabella === 'barbieri').length).toBeGreaterThan(prima),
     );
+  });
+
+  it('senza rete con la copia sul telefono: i dati restano e dice che non sono aggiornati', async () => {
+    const unMinutoFa = Date.now() - 60_000;
+    mockArchivio.set(
+      chiaviCopia.salone,
+      scriviCopia(
+        {
+          fuso: 'Europe/Rome',
+          contatti: {
+            indirizzo: 'Via di Prova 1',
+            citta: 'Città',
+            telefono: '+390000000000',
+            whatsapp: '+390000000001',
+            instagram: null,
+            posizione: null,
+          },
+          orari: [{ giorno_settimana: 2, inizio: '09:00:00', fine: '13:00:00' }],
+        },
+        unMinutoFa,
+      ),
+    );
+    mockArchivio.set(
+      chiaviCopia.barbieri,
+      scriviCopia([{ id: 'b1', nome: 'Luigi', fotoPercorso: null }], unMinutoFa),
+    );
+    collegato(false);
+    await mostraHome(
+      risposte({ impostazioni_salone: rete, 'rpc:orari_salone': rete, barbieri: rete }),
+      true,
+    );
+    expect(await screen.findByText('Dati non aggiornati: controlla la connessione.')).toBeTruthy();
+    expect(screen.getByLabelText('Scrivi al salone su WhatsApp')).toBeTruthy();
+    expect(screen.getByLabelText('Luigi')).toBeTruthy();
+    expect(screen.getByLabelText('Martedì: 9:00 – 13:00')).toBeTruthy();
+    expect(screen.queryByTestId('errore-salone')).toBeNull();
+    expect(screen.queryByTestId('errore-barbieri')).toBeNull();
   });
 
   it('mentre carica mostra gli skeleton, non uno schermo vuoto', async () => {

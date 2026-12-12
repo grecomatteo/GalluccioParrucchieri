@@ -7,6 +7,7 @@ import { View } from 'react-native';
 import { Pulsante } from '@/components/pulsante';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Etichetta, Testo, Titolo } from '@/components/testo';
+import { adessoServer } from '@/lib/orologio';
 import { ricordaRitorno } from '@/lib/ritorno';
 import { dataPerEsteso, partiNelFuso } from '@/lib/salone';
 import { tema } from '@/theme';
@@ -17,8 +18,11 @@ export function testoSaluto(nome: string | null | undefined): string {
   return pulito ? `Ciao, ${pulito}` : 'Ciao';
 }
 
-/** La data sopra il saluto, nel fuso del salone; null se il fuso non è leggibile. */
-export function dataDiOggi(fuso: string, adesso: Date = new Date()): string | null {
+/**
+ * La data sopra il saluto, nel fuso del salone e con l'ora del server (un telefono con la data
+ * sbagliata non cambia il giorno); null se il fuso non è leggibile.
+ */
+export function dataDiOggi(fuso: string, adesso: Date = adessoServer()): string | null {
   try {
     return dataPerEsteso(partiNelFuso(adesso, fuso));
   } catch {

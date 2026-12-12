@@ -1,6 +1,7 @@
 // Letture del salone dal database. Ricevono il client, così i test usano un client finto.
 // Nessun valore del salone è scritto qui: contatti, orari, barbieri e foto arrivano tutti dal
 // database e si cambiano dal gestionale (o dal database finché il gestionale non c'è).
+import { adessoServer } from '@/lib/orologio';
 import type { ClientSupabase } from '@/lib/supabase';
 
 import { daRigaAppuntamento, type ProssimoAppuntamento } from './appuntamento';
@@ -72,7 +73,9 @@ const righeAppuntamenti = 5;
 export async function leggiProssimoAppuntamento(
   client: ClientSupabase,
   idUtente: string,
-  adesso: Date = new Date(),
+  // L'ora del server, come il resto dell'app: con il telefono indietro un appuntamento finito
+  // resterebbe in Home.
+  adesso: Date = adessoServer(),
 ): Promise<ProssimoAppuntamento | null> {
   const istante = adesso.toISOString();
   const { data, error } = await client
