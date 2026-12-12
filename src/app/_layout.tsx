@@ -92,10 +92,11 @@ export default function RootLayout() {
                         name="termini"
                         options={{ ...intestazioneScura, title: 'Termini', headerTitle: '' }}
                       />
-                      {/* "Ti avvisiamo noi" dopo il primo accesso: si esce solo dai suoi pulsanti. */}
+                      {/* "Ti avvisiamo noi" dopo il primo accesso. Il gesto indietro di iPhone resta:
+                      vale "Non ora" (la schermata lo segna come vista). */}
                       <Stack.Screen
                         name="notifiche"
-                        options={{ headerShown: false, gestureEnabled: false, title: 'Notifiche' }}
+                        options={{ headerShown: false, title: 'Notifiche' }}
                       />
                       <Stack.Screen name="(sviluppo)" options={{ headerShown: false }} />
                     </Stack>

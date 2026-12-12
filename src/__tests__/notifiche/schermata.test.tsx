@@ -100,6 +100,13 @@ describe('Ti avvisiamo noi', () => {
     expect(vaiDopoAccesso).toHaveBeenCalledTimes(1);
   });
 
+  it('chiusa col gesto indietro di iPhone vale "Non ora": resta vista, senza chiedere', async () => {
+    await apri();
+    await act(async () => screen.unmount());
+    expect(vista.valore).toBe(true);
+    expect(chiediPermesso).not.toHaveBeenCalled();
+  });
+
   it('il tasto indietro di Android vale "Non ora"', async () => {
     const aggiungi = jest.spyOn(BackHandler, 'addEventListener');
     await apri();
