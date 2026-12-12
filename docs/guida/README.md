@@ -4,25 +4,26 @@ Questa guida spiega come funziona Galluccio Parrucchieri senza dover leggere il 
 
 ## Da dove partire
 
-| Se vuoi…                                                                   | Leggi                                                                     |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| capire cos'è l'app e con cosa è fatta                                      | [`../../README.md`](../../README.md), poi [architettura](architettura.md) |
-| avviare il progetto sul tuo computer                                       | [sviluppo locale](sviluppo-locale.md)                                     |
-| provare la versione di oggi, passo per passo (sito, Android, iPhone)       | [prova della 0.2.0](prova-tappa-2.md) (prima: [0.1.0](prova-tappa-1.md))  |
-| capire database, permessi, migrazioni e test del backend                   | [backend](backend.md)                                                     |
-| capire login, Google, Apple ed eliminazione dell'account                   | [accesso](accesso.md)                                                     |
-| installare, proteggere, aggiornare e ripristinare il backend sulla VPS     | [messa in produzione](produzione.md)                                      |
-| capire cosa controllano hook, CI e Renovate                                | [controlli automatici](controlli-automatici.md)                           |
-| sapere come si lavora con branch, PR e merge                               | [`../flusso-git.md`](../flusso-git.md)                                    |
-| conoscere le parole del dominio                                            | [`../../CONTEXT.md`](../../CONTEXT.md)                                    |
-| sapere perché una scelta è stata fatta                                     | [`../adr/`](../adr/)                                                      |
-| sapere cosa resta da decidere                                              | [`../decisioni-aperte.md`](../decisioni-aperte.md)                        |
-| sapere quali dati tratta l'app e cosa scrivere in informativa e store      | [privacy e store](privacy-e-store.md)                                     |
-| sapere cosa deve fare l'app, per il cliente e per il salone                | [requisiti di prodotto](../spec/requisiti-prodotto.md)                    |
-| sapere cosa fa ogni tappa e come è pianificata                             | [`../spec/`](../spec/) e [`../piano/`](../piano/)                         |
-| usare le skill per agenti installate nella repo                            | [`../skill.md`](../skill.md)                                              |
-| regole visive dell'app                                                     | [`../../DESIGN.md`](../../DESIGN.md)                                      |
-| capire come funziona il design system e come si cambia un colore o un font | [design system](design-system.md)                                         |
+| Se vuoi…                                                                                   | Leggi                                                                     |
+| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| capire cos'è l'app e con cosa è fatta                                                      | [`../../README.md`](../../README.md), poi [architettura](architettura.md) |
+| avviare il progetto sul tuo computer                                                       | [sviluppo locale](sviluppo-locale.md)                                     |
+| provare la versione di oggi, passo per passo (sito, Android, iPhone)                       | [prova della 0.2.0](prova-tappa-2.md) (prima: [0.1.0](prova-tappa-1.md))  |
+| organizzare una sessione di prova con report (chat sul computer, prove a mano, correzioni) | [come si provano le versioni](../prove/README.md)                         |
+| capire database, permessi, migrazioni e test del backend                                   | [backend](backend.md)                                                     |
+| capire login, Google, Apple ed eliminazione dell'account                                   | [accesso](accesso.md)                                                     |
+| installare, proteggere, aggiornare e ripristinare il backend sulla VPS                     | [messa in produzione](produzione.md)                                      |
+| capire cosa controllano hook, CI e Renovate                                                | [controlli automatici](controlli-automatici.md)                           |
+| sapere come si lavora con branch, PR e merge                                               | [`../flusso-git.md`](../flusso-git.md)                                    |
+| conoscere le parole del dominio                                                            | [`../../CONTEXT.md`](../../CONTEXT.md)                                    |
+| sapere perché una scelta è stata fatta                                                     | [`../adr/`](../adr/)                                                      |
+| sapere cosa resta da decidere                                                              | [`../decisioni-aperte.md`](../decisioni-aperte.md)                        |
+| sapere quali dati tratta l'app e cosa scrivere in informativa e store                      | [privacy e store](privacy-e-store.md)                                     |
+| sapere cosa deve fare l'app, per il cliente e per il salone                                | [requisiti di prodotto](../spec/requisiti-prodotto.md)                    |
+| sapere cosa fa ogni tappa e come è pianificata                                             | [`../spec/`](../spec/) e [`../piano/`](../piano/)                         |
+| usare le skill per agenti installate nella repo                                            | [`../skill.md`](../skill.md)                                              |
+| regole visive dell'app                                                                     | [`../../DESIGN.md`](../../DESIGN.md)                                      |
+| capire come funziona il design system e come si cambia un colore o un font                 | [design system](design-system.md)                                         |
 
 ## Le funzionalità
 
