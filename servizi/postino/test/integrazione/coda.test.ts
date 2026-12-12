@@ -8,10 +8,12 @@ import { randomUUID } from 'node:crypto';
 import { after, before, beforeEach, test } from 'node:test';
 import pg from 'pg';
 import { creaCoda } from '../../src/coda.ts';
+import { creaSpedizioneEmail } from '../../src/email.ts';
 import { creaServizioExpo } from '../../src/expo.ts';
 import { logMuto } from '../../src/log.ts';
 import { creaPostino } from '../../src/postino.ts';
 import { avviaServizioFinto, tuttoOk } from '../servizio-finto.ts';
+import { avviaSmtpFinto } from '../smtp-finto.ts';
 
 const URL_ADMIN =
   process.env.POSTINO_TEST_DB_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
@@ -21,6 +23,7 @@ const PASSWORD_LOCALE = 'postino-solo-in-locale';
 let admin: pg.Client;
 let pools: pg.Pool[] = [];
 let finto: Awaited<ReturnType<typeof avviaServizioFinto>>;
+let smtp: Awaited<ReturnType<typeof avviaSmtpFinto>>;
 let barbiere: string;
 let servizio: string;
 let ore = 0;
@@ -45,10 +48,21 @@ function poolPostino() {
 }
 
 function postino(pool = poolPostino()) {
+  const email = creaSpedizioneEmail({
+    host: '127.0.0.1',
+    port: smtp.porta,
+    tls: false,
+    utente: 'u',
+    password: 'p',
+    mittente: 'noreply@salone.test',
+    nomeMittente: 'Salone di prova',
+    sito: null,
+  });
   return creaPostino({
     coda: creaCoda(pool),
     push: creaServizioExpo(finto.url, 'token-di-prova'),
     log: logMuto,
+    email,
   });
 }
 
@@ -123,6 +137,7 @@ before(async () => {
     `insert into public.servizi (nome, durata_minuti, prezzo_centesimi) values ('Postino prova', 30, 0) returning id`,
   )) as [{ id: string }];
   finto = await avviaServizioFinto();
+  smtp = await avviaSmtpFinto();
 });
 
 beforeEach(async () => {
@@ -130,6 +145,8 @@ beforeEach(async () => {
   await q('delete from private.coda_notifiche');
   finto.rispondi(tuttoOk);
   finto.richieste.length = 0;
+  smtp.ricevute.length = 0;
+  smtp.rispondiRcpt('250 ok');
 });
 
 after(async () => {
@@ -142,6 +159,7 @@ after(async () => {
   await q('alter role postino nologin password null');
   await admin.end();
   await finto.chiudi();
+  await smtp.chiudi();
 });
 
 test('il ruolo postino non legge né scrive le tabelle, chiama solo le sue funzioni', async () => {
@@ -214,13 +232,15 @@ test("DeviceNotRegistered all'invio: telefono tolto, poi il messaggio passa all'
   assert.equal(conferma?.stato, 'in_attesa');
   assert.equal(conferma?.tentativi, 1);
 
-  // Al giro dopo il cliente non ha più telefoni: il database chiede l'email (T2-11), che in
-  // questa versione del postino non parte ancora.
+  assert.equal(smtp.ricevute.length, 0);
+  // Al giro dopo il cliente non ha più telefoni: il database chiede l'email (T2-11).
   await pronto(app, 'confermata');
   await postino().giro();
   [conferma] = await righe(app);
-  assert.equal(conferma?.stato, 'fallita');
-  assert.equal(conferma?.errore, 'email: email non ancora attiva');
+  assert.equal(conferma?.stato, 'inviata');
+  assert.equal(smtp.ricevute.length, 1);
+  assert.match(smtp.ricevute[0]?.a[0] ?? '', new RegExp(c.id));
+  assert.match(smtp.ricevute[0]?.grezza ?? '', /text\/calendar/);
 });
 
 test('429 e 5xx: si riprova dopo 1 e 5 minuti, poi parte', async () => {
@@ -372,4 +392,45 @@ test('due postini insieme: ogni messaggio spedito una volta sola', async () => {
     `select count(*)::int as n from private.coda_notifiche where tipo = 'confermata' and stato <> 'inviata'`,
   )) as [{ n: number }];
   assert.equal(n, 0);
+});
+
+test('email: chi ha un telefono non la riceve; gli avvisi del salone vanno su telefono ed email', async () => {
+  const conTelefono = await cliente(1);
+  const app = await appuntamento(conTelefono.id);
+  await postino().giro();
+  assert.equal(smtp.ricevute.length, 0);
+  assert.equal(finto.messaggi().length, 1);
+
+  await q(
+    `update public.appuntamenti set stato = 'annullato', motivo_annullamento = 'salone' where id = $1`,
+    [app],
+  );
+  await postino().giro();
+  assert.equal(finto.messaggi().length, 2);
+  assert.equal(smtp.ricevute.length, 1);
+  // L'email riporta il telefono del salone, letto dal lotto (migrazione 0027).
+  const [imp] = await q<{ telefono: string | null }>(
+    'select telefono from public.impostazioni_salone',
+  );
+  if (imp?.telefono) assert.ok(smtp.ricevute[0]?.grezza.includes(imp.telefono));
+  const annullo = (await righe(app)).find((r) => r.tipo === 'annullata_dal_salone');
+  assert.equal(annullo?.stato, 'inviata');
+});
+
+test('email rifiutata: definitiva senza riprova; server che chiede di riprovare: si riprova', async () => {
+  const senza = await cliente(0);
+  const app = await appuntamento(senza.id);
+  smtp.rispondiRcpt('550 5.1.1 utente inesistente');
+  await postino().giro();
+  let [r] = await righe(app);
+  assert.equal(r?.stato, 'fallita');
+  assert.doesNotMatch(r?.errore ?? '', /@/);
+
+  const altro = await cliente(0);
+  const app2 = await appuntamento(altro.id);
+  smtp.rispondiRcpt('451 4.7.1 riprova');
+  await postino().giro();
+  [r] = await righe(app2);
+  assert.equal(r?.stato, 'in_attesa');
+  assert.equal(r?.tentativi, 1);
 });

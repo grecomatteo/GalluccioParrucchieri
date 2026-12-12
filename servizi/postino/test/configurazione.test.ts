@@ -90,3 +90,45 @@ test('numeri assurdi e indirizzi in chiaro rifiutati', () => {
   assert.equal(locale.expo.url, 'http://127.0.0.1:4000/push');
   assert.equal(leggiConfigurazione({ ...base, POSTINO_FILE_SALUTE: '' }, leggi).fileSalute, null);
 });
+
+test('email: spente senza host; con host servono credenziali e mittente valido', () => {
+  const base = { POSTINO_DB_PASSWORD: 'x', EXPO_ACCESS_TOKEN: 't' };
+  assert.equal(leggiConfigurazione(base, leggi).email, null);
+  const smtp = {
+    ...base,
+    POSTINO_SMTP_HOST: 'smtp.sweego.io',
+    POSTINO_SMTP_USER: 'utente',
+    POSTINO_SMTP_PASSWORD_FILE: '/run/secrets/db',
+    POSTINO_EMAIL_MITTENTE: 'noreply@salone.it',
+  };
+  const c = leggiConfigurazione(smtp, leggi).email;
+  assert.deepEqual(c, {
+    host: 'smtp.sweego.io',
+    port: 587,
+    tls: true,
+    utente: 'utente',
+    password: 'pw-dal-file',
+    mittente: 'noreply@salone.it',
+    nomeMittente: 'Galluccio Parrucchieri',
+    sito: null,
+  });
+  for (const extra of [
+    { POSTINO_SMTP_USER: '' },
+    { POSTINO_EMAIL_MITTENTE: 'non-una-email' },
+    { POSTINO_EMAIL_MITTENTE: 'a@b.it>, x@y.it' },
+    { POSTINO_SMTP_TLS: 'no' },
+    { POSTINO_SITO_URL: 'http://salone.it' },
+    { POSTINO_SMTP_PORT: '0' },
+  ]) {
+    assert.throws(
+      () => leggiConfigurazione({ ...smtp, ...extra }, leggi),
+      ErroreConfigurazione,
+      JSON.stringify(extra),
+    );
+  }
+  assert.equal(
+    leggiConfigurazione({ ...smtp, POSTINO_SMTP_HOST: '127.0.0.1', POSTINO_SMTP_TLS: 'no' }, leggi)
+      .email?.tls,
+    false,
+  );
+});

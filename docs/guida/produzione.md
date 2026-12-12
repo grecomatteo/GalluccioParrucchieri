@@ -11,26 +11,29 @@ App e sito ──HTTPS──▶ Cloudflare (DNS, certificato, cache, limite dei 
 VPS  ┌─ galluccio (un progetto Compose, budget comune: 1 core, 2,5 GiB) ───────────┐
      │ cloudflared ─▶ api-gw (Envoy) ─▶ auth · rest · storage(+imgproxy) · realtime │
      │                                     └──────────▶ db (Postgres 17)          │
+     │ postino ─▶ db (ruolo "postino")   postino ─▶ Expo (push), Sweego (email)  │
      │ studio + meta: spenti; a richiesta solo su 127.0.0.1, aperti via Tailscale │
      └─────────────────────────────────────────────────────────────────────────────┘
 ```
 
 Tutto sta in `infra/`:
 
-| Percorso                                          | Cosa contiene                                                                                                                                           |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `infra/compose.yml`                               | i servizi, con limiti, reti e regole di sicurezza (spiegate in testa al file)                                                                           |
-| `infra/.env.example`                              | l'elenco delle variabili, senza segreti                                                                                                                 |
-| `infra/cloudflared/config.yml`                    | le regole del tunnel: quali percorsi arrivano al gateway                                                                                                |
-| `infra/systemd/galluccio.slice`                   | il budget di risorse comune a tutti i container                                                                                                         |
-| `infra/scripts/compose.sh`                        | lancia `docker compose` con il file dei segreti giusto; tutti i comandi passano da qui                                                                  |
-| `infra/scripts/genera-segreti.sh`                 | crea il file dei segreti con chiavi nuove                                                                                                               |
-| `infra/scripts/migrazioni.sh`                     | applica le migrazioni nuove di `supabase/migrations/` (mai il seed)                                                                                     |
-| `infra/scripts/backup.sh`                         | copia di dati, schema e file di Storage                                                                                                                 |
-| `infra/scripts/ripristina.sh`                     | ripristino su un backend nuovo                                                                                                                          |
-| `infra/scripts/pulizia-registro.sh`               | cancella dal registro degli accessi di Auth le voci più vecchie di 90 giorni e dall'elenco degli account eliminati le righe più vecchie di 90 giorni    |
-| `infra/systemd/galluccio-pulizia.{service,timer}` | lanciano la pulizia ogni notte alle 3:30                                                                                                                |
-| `infra/supabase/`                                 | file ufficiali di Supabase self-hosted **v0.8.6**, copiati senza modifiche (gateway, script SQL di avvio, generazione delle chiavi), licenza Apache 2.0 |
+| Percorso                                          | Cosa contiene                                                                                                                                              |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `infra/compose.yml`                               | i servizi, con limiti, reti e regole di sicurezza (spiegate in testa al file)                                                                              |
+| `infra/.env.example`                              | l'elenco delle variabili, senza segreti                                                                                                                    |
+| `infra/cloudflared/config.yml`                    | le regole del tunnel: quali percorsi arrivano al gateway                                                                                                   |
+| `infra/systemd/galluccio.slice`                   | il budget di risorse comune a tutti i container                                                                                                            |
+| `infra/scripts/compose.sh`                        | lancia `docker compose` con il file dei segreti giusto; tutti i comandi passano da qui                                                                     |
+| `infra/scripts/genera-segreti.sh`                 | crea il file dei segreti con chiavi nuove                                                                                                                  |
+| `infra/scripts/segreti-postino.sh`                | scrive i file segreti del postino dal file dei segreti; la lancia `compose.sh` prima di ogni comando (con `valore-env.sh`, che legge il file come Compose) |
+| `infra/scripts/scram.py`                          | calcola il verificatore SCRAM della password del ruolo `postino`, per `migrazioni.sh`                                                                      |
+| `infra/scripts/migrazioni.sh`                     | applica le migrazioni nuove di `supabase/migrations/` (mai il seed) e dà al ruolo `postino` la sua password                                                |
+| `infra/scripts/backup.sh`                         | copia di dati, schema e file di Storage                                                                                                                    |
+| `infra/scripts/ripristina.sh`                     | ripristino su un backend nuovo                                                                                                                             |
+| `infra/scripts/pulizia-registro.sh`               | pulizia notturna: registro degli accessi di Auth e account eliminati dopo 90 giorni, notifiche con `private.pulisci_notifiche()`                           |
+| `infra/systemd/galluccio-pulizia.{service,timer}` | lanciano la pulizia ogni notte alle 3:30                                                                                                                   |
+| `infra/supabase/`                                 | file ufficiali di Supabase self-hosted **v0.8.6**, copiati senza modifiche (gateway, script SQL di avvio, generazione delle chiavi), licenza Apache 2.0    |
 
 Rispetto al compose ufficiale mancano apposta: **Supavisor** (usiamo solo PostgREST, non servono connessioni dirette al database), **Vector e Logflare** (i log restano quelli di Docker, con rotazione), **Edge Functions** (si aggiungono con la prima funzione server: revoca del token Apple, BE-04, o notifiche). Studio e postgres-meta stanno nel profilo `pannello`, spenti di default.
 
@@ -44,9 +47,12 @@ Consumi misurati il 10/12/2026 con le nostre migrazioni: circa 0,5 GiB a riposo,
 - `mem_limit` e `cpus` su ogni servizio, e tutti dentro il budget comune (`cgroup_parent`);
 - immagini fissate a una versione, niente `latest`, niente `container_name` (i nomi sono `galluccio-<servizio>-1`, così due installazioni non si scontrano);
 - niente `privileged`, `network_mode: host` o socket di Docker; `no-new-privileges` ovunque; `cap_drop: ALL` dove l'immagine lo permette (tutti tranne Postgres, Envoy e Studio);
-- database e servizi interni solo sulla rete `interna` (`internal: true`, nessuna uscita); escono solo Auth (SMTP, Google, Apple), cloudflared e Studio quando è acceso;
+- database e servizi interni solo sulla rete `interna` (`internal: true`, nessuna uscita); escono solo Auth (SMTP, Google, Apple), cloudflared, il postino (Expo e Sweego) e Studio quando è acceso;
+- i servizi sempre accesi stanno insieme dentro i 2,5 GiB della slice (oggi 2.432 MiB di limiti);
+- il postino gira in sola lettura con l'utente del container, e i suoi segreti arrivano solo come file (mai come variabili, che `docker inspect` mostra);
 - le regole del tunnel lasciano passare solo `/auth/v1/`, `/rest/v1/`, `/storage/v1/`, `/realtime/v1/`;
-- la pulizia del registro rifiuta un numero di giorni non intero o sotto 30, e il timer gira ogni notte recuperando le notti perse.
+- la pulizia del registro rifiuta un numero di giorni non intero o sotto 30, e il timer gira ogni notte recuperando le notti perse;
+- `segreti-postino.sh` scrive i file con permessi 400, genera la password del ruolo se manca e non tocca un file che non è cambiato.
 
 ## Ingresso: Cloudflare Tunnel
 
@@ -83,10 +89,10 @@ Ogni intervento sulla VPS lo approva Matteo, con backup e rollback scritti prima
 
 1. **Budget di risorse** (una volta): `sudo cp infra/systemd/galluccio.slice /etc/systemd/system/ && sudo systemctl daemon-reload`. Docker deve usare il driver cgroup di systemd (predefinito su Ubuntu 24.04). Rollback: togliere il file e `CGROUP_PARENT` vuoto.
 2. **Codice**: la repo in `/opt/apps/galluccio/`, su un tag di release (`git checkout <tag>`).
-3. **Segreti**: `sudo sh infra/scripts/genera-segreti.sh` crea `/etc/galluccio/secrets/supabase.env` (cartella root 700, file 600) con chiavi nuove; poi si completano a mano indirizzi, `CLOUDFLARED_TUNNEL_ID` e SMTP. Una copia va nel gestore di password di Matteo, e la cartella entra nel backup cifrato della macchina.
+3. **Segreti**: `sudo sh infra/scripts/genera-segreti.sh` crea `/etc/galluccio/secrets/supabase.env` (cartella root 700, file 600) con chiavi nuove, compresa la password del ruolo del postino; poi si completano a mano indirizzi, `CLOUDFLARED_TUNNEL_ID`, SMTP ed `EXPO_ACCESS_TOKEN` ([postino](#postino-delle-notifiche)). Una copia va nel gestore di password di Matteo, e la cartella entra nel backup cifrato della macchina.
 4. **Credenziali del tunnel** in `/etc/galluccio/secrets/cloudflared.json` (`chown 65532:65532`, `chmod 400`, vedi sopra).
 5. **Avvio**: `sudo sh infra/scripts/compose.sh up -d`, poi `sudo sh infra/scripts/compose.sh ps` finché tutti sono `healthy`. Le immagini sono tutte disponibili per arm64.
-6. **Migrazioni**: `sudo sh infra/scripts/migrazioni.sh --prova` (elenca), poi senza `--prova`. Mai `supabase/seed.sql`. Sempre con lo stack avviato e `healthy`: dalla 0013 le migrazioni creano il bucket delle foto, e la tabella `storage.buckets` la prepara il servizio Storage al primo avvio.
+6. **Migrazioni**: `sudo sh infra/scripts/migrazioni.sh --prova` (elenca), poi senza `--prova`. Alla fine lo script dà al ruolo `postino` la password del file dei segreti: fino a quel momento il postino non riesce a collegarsi e Docker lo riavvia, poi diventa `healthy` da solo (controllo con `compose.sh ps postino` e `compose.sh logs postino`, che deve mostrare `ascolto_attivo`). Mai `supabase/seed.sql`. Sempre con lo stack avviato e `healthy`: dalla 0013 le migrazioni creano il bucket delle foto, e la tabella `storage.buckets` la prepara il servizio Storage al primo avvio.
 7. **Primo proprietario**: dopo che si è registrato dall'app, la riga in `ruoli_utente` (SQL in [backend](backend.md)), da Studio o con `compose.sh exec db psql`.
 8. **Pulizia notturna del registro** (una volta): `sudo cp infra/systemd/galluccio-pulizia.service infra/systemd/galluccio-pulizia.timer /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now galluccio-pulizia.timer`. Prova subito con `sudo systemctl start galluccio-pulizia.service && journalctl -u galluccio-pulizia -n 5`. Rollback: `systemctl disable --now galluccio-pulizia.timer` e togliere i due file.
 9. **Prove a mano**: registrazione, email in italiano con il codice "valido 10 minuti", recupero password, prenotazione; `https://api.<dominio>/pg/query` e `https://api.<dominio>/` devono rispondere 404.
@@ -148,6 +154,29 @@ Le email di Auth (codice di registrazione, recupero password, avvisi) partono da
 - Dove vanno le copie fuori dalla VPS: VPS-03 (proposta: storage S3 in UE con contratto GDPR).
 - I dump di Postgres 17.6 contengono righe `\restrict`: si ripristinano solo con un `psql` almeno 17.6 (quello dentro il container va bene).
 
+## Postino delle notifiche
+
+Il servizio `postino` del compose spedisce push ed email dei messaggi di servizio (come funziona: [notifiche](notifiche.md)). Si costruisce sulla VPS dal `Dockerfile` di `servizi/postino/`, con il codice del tag scelto: `compose.sh up -d` lo ricostruisce quando il codice cambia (`pull_policy: build`, quindi `compose.sh pull` lo salta).
+
+- **Isolamento**: nessuna porta, file system in sola lettura con solo `/tmp` scrivibile (1 MB, per il file di salute), utente `node` del container, nessuna capability, 128 MiB e un quarto di core. Esce verso internet solo per Expo e Sweego; nel database usa il ruolo `postino`, che può chiamare solo le sue funzioni e non legge nessuna tabella.
+- **Segreti**: stanno tutti nel file dei segreti, l'unico da salvare nel gestore di password: `POSTINO_DB_PASSWORD` (generata), `EXPO_ACCESS_TOKEN` (da Expo) e `SMTP_PASS` (la stessa di Auth). `segreti-postino.sh`, lanciato da `compose.sh` prima di ogni comando, li copia in `/etc/galluccio/secrets/postino-db`, `expo-token` e `smtp-password`, di proprietà dell'utente 1000 del container con permessi 400: Compose monta i file segreti con i permessi dell'host, e non sa creare segreti da variabili in un container in sola lettura. Se nel file dei segreti manca `POSTINO_DB_PASSWORD` (installazioni fatte prima del postino), lo script la genera e la aggiunge in fondo: va copiata nel gestore di password.
+- **Password del ruolo**: la migrazione 0023 crea `postino` senza accesso; `migrazioni.sh` gli dà la password del file dei segreti a ogni lancio, così vale anche su un database nuovo o ripristinato. La password è fatta solo di lettere e cifre; a Postgres arriva solo il suo verificatore SCRAM-SHA-256, calcolato sulla VPS da `infra/scripts/scram.py` (serve `python3`, già presente su Ubuntu), così la password in chiaro non finisce nei log né nelle statistiche delle query. Dopo, se il postino è acceso, lo riavvia: rilegge la password e le impostazioni del ruolo.
+- **Token di Expo**: in [expo.dev/settings/access-tokens](https://expo.dev/settings/access-tokens) si crea il token (meglio di un account robot dell'organizzazione) e si accende "Enhanced Security for Push Notifications": senza, chiunque conosca il token di un telefono può mandargli una notifica a nome dell'app.
+- **Email**: usa lo stesso server, utente, mittente e nome di Auth (`SMTP_*`). `SITO_PUBBLICO_URL` (facoltativo, https) è l'indirizzo citato nelle email per spostare o disdire.
+- **Cambiare un segreto**: si cambia nel file dei segreti, poi `compose.sh up -d --force-recreate postino` (riscrive il file e ricrea il container: un semplice `up -d` non si accorge che il contenuto di un file segreto è cambiato). Per la password del ruolo basta `migrazioni.sh`, che la cambia nel database e riavvia il postino.
+- **Aggiornamenti e chiusura**: al `SIGTERM` il postino finisce il giro in corso e chiude in al massimo 25 secondi (`stop_grace_period: 30s`). Non ha stato: un messaggio preso e non chiuso torna in coda dopo 10 minuti (consegna "almeno una volta", ADR 0005).
+
+### Se le notifiche non arrivano
+
+1. `sudo sh infra/scripts/compose.sh ps postino`: deve essere `healthy`. Il controllo di salute fallisce se nessun giro è riuscito negli ultimi 90 secondi.
+2. `sudo sh infra/scripts/compose.sh logs --tail 50 postino`: una riga JSON per evento, senza email, token o testi.
+   - `configurazione_non_valida`: manca un segreto o una variabile (il messaggio dice quale); si corregge il file dei segreti e si rilancia `compose.sh up -d postino`.
+   - `collegamento_perso` o `ascolto_non_riuscito` che si ripetono: il database non risponde o la password del ruolo non coincide (rilanciare `migrazioni.sh`).
+   - `smtp_configurazione` (livello `errore`): Sweego rifiuta credenziali, mittente o dominio. Le email restano in coda e si riprovano dopo 1, 5 e 15 minuti, poi si perdono: si corregge subito su Sweego o nel file dei segreti.
+   - `non_inviata` con errore `401`/`403` da Expo: token di Expo sbagliato o revocato.
+3. Lo stato della coda, dal database: `sudo sh infra/scripts/compose.sh exec -T db psql -U postgres -h localhost -d postgres -c "select stato, canale, count(*) from private.coda_notifiche group by 1, 2"`. Molte righe `in_attesa` vecchie vogliono dire postino fermo; molte `fallita` un problema con Expo o Sweego (colonna `errore`, già ripulita da email e token).
+4. Se a un cliente non arriva niente ma agli altri sì: preferenze del cliente nell'app, permesso delle notifiche del telefono, cartella spam per le email.
+
 ### Pulizia del registro degli accessi
 
 Auth scrive una voce in `auth.audit_log_entries` a ogni accesso, uscita e rinnovo del token, con indirizzo IP ed email, e non la cancella mai. Ogni notte alle 3:30 `pulizia-registro.sh` cancella le voci **più vecchie di 90 giorni** (decisione T1-10): bastano per capire un abuso o un accesso strano, e il GDPR chiede di non tenere i dati personali più del necessario. Le copie di backup le tengono al massimo altri 14 giorni in locale, più quanto dura la copia fuori dalla VPS (VPS-03). I 90 giorni vanno scritti nell'informativa privacy (ST-09).
@@ -156,6 +185,7 @@ Auth scrive una voce in `auth.audit_log_entries` a ogni accesso, uscita e rinnov
 - Le sessioni scadute, i token di rinnovo revocati e i flussi di accesso vecchi li pulisce Auth da solo; il registro invece cresce senza limite.
 - Quando un cliente elimina l'account, le sue voci si cancellano subito con il resto (`elimina_account`).
 - Nella stessa passata si tolgono dall'elenco degli account eliminati (VPS-05) le righe più vecchie di **90 giorni** (`ELIMINATI_GIORNI`, minimo 14). L'elenco deve durare almeno quanto la copia di backup più vecchia, ovunque sia: se le copie fuori dalla VPS (VPS-03) durano di più, si alza `ELIMINATI_GIORNI` allo stesso valore.
+- Nella stessa passata `private.pulisci_notifiche()` toglie i messaggi chiusi da più di 30 giorni, le ricevute delle push dopo 24 ore e i telefoni non più usati da 180 giorni (T2-08); i tempi stanno nella funzione.
 - Il registro resta in Postgres (non si spegne con `GOTRUE_AUDIT_LOG_DISABLE_POSTGRES`): serve allo scarico dei dati del cliente e a indagare su un abuso, cosa che i log dei container, che ruotano ogni 30 MB, non permettono.
 
 ## Aggiornamenti
@@ -170,13 +200,14 @@ Ogni scelta del backend si controlla contro il GDPR e le regole di App Store e G
 
 **Fornitori che trattano dati dei clienti per conto del salone** (responsabili del trattamento, art. 28): ognuno va nell'informativa e con ognuno serve un accordo sul trattamento dei dati (DPA) firmato o accettato prima di aprire.
 
-| Fornitore                  | Cosa vede                                           | Dove                             | Accordo                                                                                                                                       |
-| -------------------------- | --------------------------------------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| VPS di produzione (VPS-01) | tutto il database e le foto                         | UE (Germania o Finlandia)        | DPA del fornitore (per Hetzner si firma dal pannello)                                                                                         |
-| Cloudflare                 | tutto il traffico in chiaro, perché termina l'HTTPS | rete mondiale, società negli USA | DPA incluso nei termini, con clausole contrattuali standard e Data Privacy Framework per il trasferimento fuori UE                            |
-| Sweego (email)             | indirizzo email, nome e testo delle email di Auth   | Francia                          | [DPA di Sweego](https://www.sweego.io/data-privacy-agreement-dpa) da firmare; l'elenco dei suoi sub-fornitori va controllato prima di firmare |
-| Copie dei backup (VPS-03)  | copia cifrata di database e foto                    | da scegliere in UE               | DPA del fornitore; con un Google Drive personale non c'è, per questo VPS-03 propone uno storage UE                                            |
-| Google e Apple (accesso)   | che il cliente entra nell'app del salone            | USA                              | non sono responsabili del salone: il cliente li sceglie e accetta i loro termini; l'informativa dice quali dati arrivano (nome, email)        |
+| Fornitore                  | Cosa vede                                                                                                     | Dove                                                      | Accordo                                                                                                                                       |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| VPS di produzione (VPS-01) | tutto il database e le foto                                                                                   | UE (Germania o Finlandia)                                 | DPA del fornitore (per Hetzner si firma dal pannello)                                                                                         |
+| Cloudflare                 | tutto il traffico in chiaro, perché termina l'HTTPS                                                           | rete mondiale, società negli USA                          | DPA incluso nei termini, con clausole contrattuali standard e Data Privacy Framework per il trasferimento fuori UE                            |
+| Sweego (email)             | indirizzo email, nome e testo delle email di Auth e dei messaggi di servizio (servizio, barbiere, data e ora) | Francia                                                   | [DPA di Sweego](https://www.sweego.io/data-privacy-agreement-dpa) da firmare; l'elenco dei suoi sub-fornitori va controllato prima di firmare |
+| Copie dei backup (VPS-03)  | copia cifrata di database e foto                                                                              | da scegliere in UE                                        | DPA del fornitore; con un Google Drive personale non c'è, per questo VPS-03 propone uno storage UE                                            |
+| Expo (notifiche push)      | token del telefono, titolo e testo della notifica (servizio, barbiere, giorno e ora), id dell'appuntamento    | società negli USA; inoltra ad Apple (APNs) e Google (FCM) | accordo sul trattamento dei dati e base del trasferimento negli USA da verificare prima di firmare (T2-02)                                    |
+| Google e Apple (accesso)   | che il cliente entra nell'app del salone                                                                      | USA                                                       | non sono responsabili del salone: il cliente li sceglie e accetta i loro termini; l'informativa dice quali dati arrivano (nome, email)        |
 
 **Conservazione**, da scrivere uguale nell'informativa: registro degli accessi 90 giorni (sopra), copie di backup 14 giorni in locale più la durata della copia fuori dalla VPS, log dei container circa 30 MB a servizio. Quando un cliente elimina l'account, i suoi dati spariscono subito dal database; dai backup escono alla scadenza della copia. Un ripristino non li riporta in vita: `ripristina.sh` rifà le eliminazioni con l'elenco degli account eliminati (solo id e data, 90 giorni, VPS-05), che va citato anche nell'informativa.
 
@@ -200,9 +231,10 @@ Il sito non è ancora online: il tunnel oggi lascia passare solo l'API, e dove s
 6. **Pulizia dei registri** attiva: `systemctl list-timers galluccio-pulizia.timer` mostra la prossima notte (sopra). I log dei container ruotano da soli (10 MB × 3 per servizio).
 7. **Backup** provato con un ripristino, con la stessa conservazione scritta nell'informativa privacy (ST-09).
 8. **GDPR**: accordi sul trattamento dei dati firmati o accettati con tutti i fornitori della tabella [GDPR e regole degli store](#gdpr-e-regole-degli-store), e gli stessi fornitori elencati nell'informativa.
-9. **Email**: dominio verificato su Sweego, mittente registrato presso Apple per l'email nascosta, testi in italiano collegati e provati (anche verso un indirizzo `@privaterelay.appleid.com`).
-10. **Controlli automatici sul database vero**: i lint di Studio senza avvisi, come `npm run db:controlli` in CI.
-11. **Sito**: aprendo direttamente l'indirizzo di una rotta dinamica (per esempio `/appuntamenti/<un id vero>`) il server risponde 200 e la console del browser non mostra errori ([Sito web](#sito-web)).
+9. **Postino**: `healthy`, token di Expo con "Enhanced Security for Push Notifications" accesa, una prenotazione di prova arriva come notifica sul telefono e come email a un account senza telefono.
+10. **Email**: dominio verificato su Sweego, mittente registrato presso Apple per l'email nascosta, testi in italiano collegati e provati (anche verso un indirizzo `@privaterelay.appleid.com`).
+11. **Controlli automatici sul database vero**: i lint di Studio senza avvisi, come `npm run db:controlli` in CI.
+12. **Sito**: aprendo direttamente l'indirizzo di una rotta dinamica (per esempio `/appuntamenti/<un id vero>`) il server risponde 200 e la console del browser non mostra errori ([Sito web](#sito-web)).
 
 ## Come si aggiorna questa pagina
 

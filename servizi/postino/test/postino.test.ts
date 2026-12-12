@@ -31,6 +31,7 @@ function notifica(extra: Partial<Notifica> = {}): Notifica {
     tentativi: 0,
     dispositivi: [{ dispositivoId: `d-${progressivo}`, token: tok(progressivo) }],
     email: null,
+    salone: { indirizzo: 'Via Roma 1', citta: 'Bari', telefono: '+390801234567' },
     ...extra,
   };
 }
@@ -287,7 +288,7 @@ test('giro: messaggio solo per email senza email attiva, o senza destinatari: ch
   assert.deepEqual(
     c.fallite.map((f) => [f.riprova, f.errore]),
     [
-      [false, 'email: email non ancora attiva'],
+      [false, 'email: email non configurata'],
       [false, 'nessun destinatario'],
     ],
   );

@@ -8,7 +8,7 @@ set local timezone = 'Europe/Rome';
 \ir ../aiuti.psql
 select tests.svuota_salone();
 
-select plan(110);
+select plan(112);
 
 select tests.crea_utente('anna@example.com') as anna \gset
 select tests.crea_utente('bruno@example.com') as bruno \gset
@@ -259,6 +259,8 @@ select pg_temp.dal_salone(:'anna', pg_temp.alle('09:00', 10)) as k1 \gset
 select pg_temp.dal_salone(:'bruno', pg_temp.alle('09:00', 10), :'paolo') as k2 \gset
 select pg_temp.dal_salone(:'eva', pg_temp.alle('09:30', 10)) as k3 \gset
 
+-- Contatti del salone per le email (migrazione 0027).
+update public.impostazioni_salone set indirizzo = 'Via Roma 1', citta = '70100 Bari', telefono = '+390801234567';
 create temp table lotto1 as select * from private.prendi_lotto(100);
 select is((select count(*)::int from lotto1), 2, 'il lotto ha solo i messaggi da mandare ora (Eva non ha modo di riceverli)');
 select is((select tipo::text from lotto1 where appuntamento_id = :'k1'), 'confermata', 'la conferma di Anna');
@@ -271,6 +273,9 @@ select is((select email from lotto1 where appuntamento_id = :'k2'), 'bruno@examp
 select is((select array[servizio, barbiere, fuso_orario] from lotto1 where appuntamento_id = :'k2'),
   array['Taglio', 'Paolo', 'Europe/Rome'], 'con servizio, barbiere e fuso per scrivere il testo');
 select is((select inizio from lotto1 where appuntamento_id = :'k2'), pg_temp.alle('09:00', 10), 'e l''orario');
+select is((select array[salone_indirizzo, salone_citta, salone_telefono] from lotto1 where appuntamento_id = :'k2'),
+  array['Via Roma 1', '70100 Bari', '+390801234567'], 'e i contatti del salone per l''email (0027)');
+select is((select count(distinct salone_telefono)::int from lotto1), 1, 'gli stessi contatti su ogni riga del lotto');
 select is((select stato || ' ' || errore from private.coda_notifiche where appuntamento_id = :'k3' and tipo = 'confermata'),
   'annullata nessun modo di recapito', 'Eva senza telefoni né email: scartato con il motivo');
 select is((select count(*)::int from private.coda_notifiche where stato = 'in_invio'), 2, 'le righe prese sono in invio');

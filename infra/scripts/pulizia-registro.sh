@@ -6,6 +6,9 @@
 # - Elenco degli account eliminati (private.account_eliminati, VPS-05): via le righe più vecchie di
 #   ELIMINATI_GIORNI giorni (predefinito 90, minimo 14). Deve restare almeno quanto la copia di
 #   backup più vecchia, ovunque sia: serve a non far tornare gli account con un ripristino.
+# - Coda delle notifiche (private.pulisci_notifiche, T2-08): messaggi chiusi da più di 30 giorni,
+#   ricevute delle push dopo 24 ore, telefoni non più usati da 180 giorni. I tempi stanno nella
+#   funzione, nel database.
 # Uso: sudo sh infra/scripts/pulizia-registro.sh
 set -eu
 GIORNI="${PULIZIA_GIORNI:-90}"
@@ -28,3 +31,9 @@ esito="$(sh "$INFRA/scripts/compose.sh" exec -T db psql -U postgres -h localhost
       select (select count(*) from registro) || ' ' || (select count(*) from eliminati)")"
 echo "Registro degli accessi: cancellate ${esito% *} voci più vecchie di $GIORNI giorni."
 echo "Account eliminati: tolte dall'elenco ${esito#* } righe più vecchie di $ELIMINATI giorni."
+notifiche="$(sh "$INFRA/scripts/compose.sh" exec -T db psql -U postgres -h localhost -d postgres \
+  -v ON_ERROR_STOP=1 -X -q -At \
+  -c "select concat_ws(' ', n->>'messaggi', n->>'ricevute', n->>'dispositivi')
+      from private.pulisci_notifiche() as n")"
+set -- $notifiche
+echo "Notifiche: tolti $1 messaggi chiusi da più di 30 giorni, $2 ricevute delle push e $3 telefoni inattivi da 180 giorni."

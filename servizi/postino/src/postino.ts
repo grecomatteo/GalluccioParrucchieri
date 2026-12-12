@@ -51,7 +51,7 @@ export function creaPostino(dip: Dipendenze) {
 
   async function spedisciEmail(n: Notifica, ora: Date): Promise<EsitoEmail> {
     if (n.email === null) return { tipo: 'non_richiesta' };
-    if (!dip.email) return { tipo: 'definitivo', errore: 'email non ancora attiva' };
+    if (!dip.email) return { tipo: 'definitivo', errore: 'email non configurata' };
     try {
       return await dip.email(n, ora);
     } catch (e) {
