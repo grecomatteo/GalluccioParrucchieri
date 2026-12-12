@@ -69,6 +69,8 @@ La prima misura dell'11/12 dava l'SVG 1,1 s più lento (4,0 s contro 2,9 s), ma 
 
 Quello che l'apertura costa davvero è l'attesa voluta: l'app è pronta molto prima della fine dell'animazione, quindi la Home compare quando l'apertura finisce: circa 2,9 s di animazione per la completa (composizione 2,36 s più l'uscita) e circa 1,1 s per la breve, cioè circa 1,8 s di attesa in più per la completa. Sull'emulatore, con fotogrammi presi ogni mezzo secondo circa, la Home arrivava intorno ai 5 s dal tocco sull'icona con la completa. Solo un telefono Android economico vero può confermare questi numeri: sull'emulatore valgono solo versioni alternate nella stessa sessione.
 
+**Dal 12/12/2026 la breve non c'è più.** Matteo vuole le forbici in ogni apertura: alle aperture successive c'è la **media**, la stessa regia a velocità doppia con il caricamento a forbici (1,6 s, cioè 0,5 s più della breve). Insieme il logo ha smesso di uscire prima dei dati della Home: esce quando la Home ha il suo contenuto (o al primo tentativo fallito, o dopo 5 s), così l'attesa voluta copre il caricamento invece di aggiungersi. Le tabelle sopra con la breve restano come misura storica: la media muove gli stessi strati della completa, quindi vale la misura della completa.
+
 ## Opzioni considerate
 
 - **Skia (`@shopify/react-native-skia`)**: disegna su una tela, quindi non dipende dal numero di elementi animati. Scartato come scelta di partenza: sul sito pesa alcuni MB (CanvasKit) e porterebbe due implementazioni; resta il **ripiego sui telefoni** se la misura su un telefono vero scende sotto la soglia.

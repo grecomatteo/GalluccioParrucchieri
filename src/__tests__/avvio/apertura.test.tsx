@@ -96,11 +96,27 @@ describe('Apertura', () => {
     expect(screen.getByTestId('arrivo')).not.toHaveStyle({ opacity: 0 });
   });
 
-  it('breve quando la versione è già stata vista: niente caricamento, finisce prima', async () => {
+  it('media quando la versione è già stata vista: forbici e taglio a velocità doppia, finisce prima', async () => {
     versioneVista.mockReturnValue('2.0.0');
     await montaEParti();
-    expect(screen.queryByTestId('icona-forbici', { includeHiddenElements: true })).toBeNull();
-    await avanza(inizioUscita.breve + durataUscita + 300);
+    expect(screen.getByTestId('icona-forbici', { includeHiddenElements: true })).toBeTruthy();
+    expect(inizioUscita.media).toBeLessThan(inizioUscita.completa / 2);
+    await avanza(inizioUscita.media - 100);
+    expect(aperturaPresente()).toBe(true);
+    await avanza(100 + durataUscita + 300);
+    expect(aperturaPresente()).toBe(false);
+  });
+
+  it('se i dati della Home tardano, il logo resta finché arrivano', async () => {
+    versioneVista.mockReturnValue('2.0.0');
+    passi.mockReturnValue({ font: true, sessione: true, dati: false });
+    const { rerender } = await render(<Apertura />);
+    await avanza(ATTESA_PEZZI + 40);
+    await avanza(inizioUscita.media + durataUscita + 600);
+    expect(aperturaPresente()).toBe(true);
+    passi.mockReturnValue(pronti);
+    await rerender(<Apertura />);
+    await avanza(durataUscita + 300);
     expect(aperturaPresente()).toBe(false);
   });
 

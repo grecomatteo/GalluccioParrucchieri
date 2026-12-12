@@ -17,13 +17,13 @@ describe("scelta dell'apertura", () => {
     ).toBe('completa');
   });
 
-  it('completa dopo un aggiornamento, breve nelle aperture successive', () => {
+  it('completa dopo un aggiornamento, media (con le forbici) in tutte le aperture successive', () => {
     expect(
       sceltaApertura({ riduciMovimento: false, versioneVista: '1.0.0', versioneAttuale: '1.1.0' }),
     ).toBe('completa');
     expect(
       sceltaApertura({ riduciMovimento: false, versioneVista: '1.1.0', versioneAttuale: '1.1.0' }),
-    ).toBe('breve');
+    ).toBe('media');
   });
 
   it('con "riduci movimento" sempre ferma, anche alla prima apertura', () => {
@@ -58,14 +58,18 @@ describe('quando il logo lascia il posto alla Home', () => {
     expect(puoUscire({ animazioneFinita: false, passi: tutti, trascorsoMs: 99_999 })).toBe(false);
   });
 
-  it('a fine animazione con font e sessione pronti, senza aspettare i dati (la Home ha gli skeleton)', () => {
-    expect(
-      puoUscire({
-        animazioneFinita: true,
-        passi: { font: true, sessione: true, dati: false },
-        trascorsoMs: 0,
-      }),
-    ).toBe(true);
+  it('a fine animazione con tutto pronto esce subito', () => {
+    expect(puoUscire({ animazioneFinita: true, passi: tutti, trascorsoMs: 0 })).toBe(true);
+  });
+
+  it('aspetta anche i dati della Home: il logo non lascia il posto a una Home vuota', () => {
+    const passi = { font: true, sessione: true, dati: false };
+    expect(puoUscire({ animazioneFinita: true, passi, trascorsoMs: 0 })).toBe(false);
+    expect(puoUscire({ animazioneFinita: true, passi, trascorsoMs: attesaMassimaMs - 1 })).toBe(
+      false,
+    );
+    // Oltre il tempo massimo la Home entra con gli skeleton.
+    expect(puoUscire({ animazioneFinita: true, passi, trascorsoMs: attesaMassimaMs })).toBe(true);
   });
 
   it('senza font o sessione aspetta, ma non oltre il tempo massimo', () => {
