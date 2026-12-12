@@ -1,6 +1,7 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import { Linking, Platform } from 'react-native';
 
 import {
   clientFinto,
@@ -10,11 +11,13 @@ import {
 } from '@/aiuti-test/client-supabase-finto';
 import DatiPersonali from '@/app/(cliente)/profilo/dati';
 import Profilo, { nomeCompleto } from '@/app/(cliente)/profilo/index';
+import NotificheProfilo from '@/app/(cliente)/profilo/notifiche';
 import { eliminaAccount, type Esito as EsitoAzione } from '@/lib/accesso/azioni';
 import { creaClientDati } from '@/lib/dati/client';
 import { esciDalDispositivo } from '@/lib/profilo/azioni';
 import { useAvvisoHome } from '@/lib/profilo/avviso-home';
 import { dimenticaNonOra, nonOraRicordato, ricordaNonOra } from '@/lib/profilo/memoria';
+import { chiediPermesso, registraTelefono, statoPermesso } from '@/lib/notifiche/telefono';
 import { scaricaMieiDati } from '@/lib/profilo/scarica';
 import { supabase } from '@/lib/supabase';
 
@@ -52,6 +55,11 @@ jest.mock('@/lib/profilo/azioni', () => ({
   ...jest.requireActual('@/lib/profilo/azioni'),
   esciDalDispositivo: jest.fn(async () => ({ ok: true })),
 }));
+jest.mock('@/lib/notifiche/telefono', () => ({
+  statoPermesso: jest.fn(async () => 'concesso'),
+  chiediPermesso: jest.fn(async () => 'concesso'),
+  registraTelefono: jest.fn(async () => 'registrato'),
+}));
 jest.mock('@/lib/profilo/scarica', () => ({
   scaricaMieiDati: jest.fn(async () => ({ ok: true })),
 }));
@@ -63,6 +71,8 @@ const profilo = {
   telefono: null,
   consenso_promozioni: false,
   consenso_promozioni_il: null as string | null,
+  promemoria_giorno_prima: true,
+  promemoria_ora_prima: true,
   creato_il: '2026-03-02T10:00:00.123456+00:00',
 };
 
@@ -95,6 +105,8 @@ function risposte(sovrascrivi: Record<string, Risposta> = {}) {
         instagram: null,
         latitudine: null,
         longitudine: null,
+        ora_promemoria_giorno_prima: '18:00:00',
+        minuti_promemoria_prima: 60,
       },
       error: null,
     },
@@ -114,7 +126,10 @@ async function mostra(schermata: React.ReactElement, r = risposte()) {
   return finto;
 }
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  jest.mocked(statoPermesso).mockResolvedValue('concesso');
+});
 afterEach(() => clienti.splice(0).forEach((c) => c.clear()));
 
 describe('profilo', () => {
@@ -156,97 +171,10 @@ describe('profilo', () => {
     expect(screen.queryByTestId('card-compleanno')).toBeNull();
   });
 
-  it('accende il consenso: salva, mostra il valore del database e rilegge', async () => {
-    const finto = await mostra(<Profilo />);
-    await fireEvent.press(await screen.findByTestId('consenso'));
-    await waitFor(() =>
-      expect(screen.getByTestId('consenso').props.accessibilityState).toMatchObject({
-        checked: true,
-      }),
-    );
-    expect(finto.chiamate).toContainEqual({
-      tabella: 'profili',
-      metodo: 'update',
-      argomenti: [{ consenso_promozioni: true }],
-    });
-    expect(finto.chiamate).toContainEqual({
-      tabella: 'profili',
-      metodo: 'select',
-      argomenti: ['consenso_promozioni, consenso_promozioni_il'],
-    });
-    // Acceso il consenso, la card del compleanno compare.
-    expect(await screen.findByTestId('card-compleanno')).toBeTruthy();
-  });
-
-  it('se la rilettura dopo il consenso non riesce, l’interruttore resta giusto', async () => {
-    const tabella = tabellaProfili();
-    let letture = 0;
-    await mostra(
-      <Profilo />,
-      risposte({
-        profili: (richiesta) => {
-          if (richiesta.metodi.includes('update')) return tabella(richiesta);
-          letture += 1;
-          return letture === 1
-            ? tabella(richiesta)
-            : { data: null, error: new TypeError('Network request failed') };
-        },
-      }),
-    );
-    await fireEvent.press(await screen.findByTestId('consenso'));
-    await waitFor(() => expect(letture).toBeGreaterThan(1));
-    expect(screen.getByTestId('consenso').props.accessibilityState).toMatchObject({
-      checked: true,
-    });
-  });
-
-  it('se il consenso non si salva lo dice e lascia l’interruttore com’era', async () => {
-    const tabella = tabellaProfili();
-    await mostra(
-      <Profilo />,
-      risposte({
-        profili: (richiesta) =>
-          richiesta.metodi.includes('update')
-            ? { data: null, error: new TypeError('Network request failed') }
-            : tabella(richiesta),
-      }),
-    );
-    await fireEvent.press(await screen.findByTestId('consenso'));
-    expect(await screen.findByRole('alert')).toBeTruthy();
-    expect(screen.getByTestId('consenso').props.accessibilityState).toMatchObject({
-      checked: false,
-    });
-  });
-
-  it('se il profilo non c’è più il consenso non risulta salvato', async () => {
-    const tabella = tabellaProfili();
-    await mostra(
-      <Profilo />,
-      risposte({
-        profili: (richiesta) =>
-          richiesta.metodi.includes('update') ? { data: [], error: null } : tabella(richiesta),
-      }),
-    );
-    await fireEvent.press(await screen.findByTestId('consenso'));
-    expect(await screen.findByText(/Non trovo il tuo profilo/)).toBeTruthy();
-    expect(screen.getByTestId('consenso').props.accessibilityState).toMatchObject({
-      checked: false,
-    });
-  });
-
-  it('due tocchi veloci sul consenso fanno un solo salvataggio', async () => {
-    const finto = await mostra(<Profilo />);
-    const interruttore = await screen.findByTestId('consenso');
-    await act(async () => {
-      fireEvent.press(interruttore);
-      fireEvent.press(interruttore);
-    });
-    await waitFor(() =>
-      expect(screen.getByTestId('consenso').props.accessibilityState).toMatchObject({
-        checked: true,
-      }),
-    );
-    expect(finto.chiamate.filter((c) => c.metodo === 'update')).toHaveLength(1);
+  it('la riga "Notifiche" apre la scelta delle notifiche', async () => {
+    await mostra(<Profilo />);
+    await fireEvent.press(await screen.findByTestId('apri-notifiche'));
+    expect(router.push).toHaveBeenCalledWith('/profilo/notifiche');
   });
 
   it('se il profilo non si legge mostra "Riprova", che rilegge', async () => {
@@ -344,6 +272,232 @@ describe('profilo', () => {
 
   it('senza nome mostra l’email nell’intestazione', () => {
     expect(nomeCompleto({ ...profilo, nome: '', cognome: '' } as never, 'a@b.it')).toBe('a@b.it');
+  });
+});
+
+describe('notifiche del profilo', () => {
+  it('promemoria con le ore del salone, avvisi che arrivano sempre, nessun avviso col permesso dato', async () => {
+    await mostra(<NotificheProfilo />);
+    expect(await screen.findByText('Alle 18:00 del giorno prima')).toBeTruthy();
+    expect(screen.getByText('Un’ora prima')).toBeTruthy();
+    expect(screen.getByText('Conferme, cambi e annullamenti')).toBeTruthy();
+    expect(screen.getByText('Sempre')).toBeTruthy();
+    expect(screen.getByText(/A marco@example.com/)).toBeTruthy();
+    expect(screen.queryByTestId('permesso-negato')).toBeNull();
+    expect(screen.queryByTestId('permesso-da-chiedere')).toBeNull();
+  });
+
+  it('le ore vengono dal salone: 30 minuti e le 19:30', async () => {
+    const r = risposte();
+    (r.impostazioni_salone as { data: Record<string, unknown> }).data = {
+      ...(r.impostazioni_salone as { data: Record<string, unknown> }).data,
+      ora_promemoria_giorno_prima: '19:30:00',
+      minuti_promemoria_prima: 30,
+    };
+    await mostra(<NotificheProfilo />, r);
+    expect(await screen.findByText('Alle 19:30 del giorno prima')).toBeTruthy();
+    expect(screen.getByText('30 minuti prima')).toBeTruthy();
+  });
+
+  it('spegne il promemoria del giorno prima e mostra il valore salvato', async () => {
+    const finto = await mostra(<NotificheProfilo />);
+    await fireEvent.press(await screen.findByTestId('promemoria-giorno-prima'));
+    await waitFor(() =>
+      expect(screen.getByTestId('promemoria-giorno-prima').props.accessibilityState).toMatchObject({
+        checked: false,
+      }),
+    );
+    expect(finto.chiamate).toContainEqual({
+      tabella: 'profili',
+      metodo: 'update',
+      argomenti: [{ promemoria_giorno_prima: false }],
+    });
+    expect(screen.getByTestId('promemoria-ora-prima').props.accessibilityState).toMatchObject({
+      checked: true,
+    });
+  });
+
+  it('se il promemoria non si salva lo dice e lascia l’interruttore com’era', async () => {
+    const tabella = tabellaProfili();
+    await mostra(
+      <NotificheProfilo />,
+      risposte({
+        profili: (richiesta) =>
+          richiesta.metodi.includes('update')
+            ? { data: null, error: new TypeError('Network request failed') }
+            : tabella(richiesta),
+      }),
+    );
+    await fireEvent.press(await screen.findByTestId('promemoria-ora-prima'));
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(screen.getByTestId('promemoria-ora-prima').props.accessibilityState).toMatchObject({
+      checked: true,
+    });
+  });
+
+  it('tocchi veloci sui due promemoria: un salvataggio alla volta', async () => {
+    const finto = await mostra(<NotificheProfilo />);
+    const giorno = await screen.findByTestId('promemoria-giorno-prima');
+    const ora = screen.getByTestId('promemoria-ora-prima');
+    await act(async () => {
+      fireEvent.press(giorno);
+      fireEvent.press(ora);
+      fireEvent.press(giorno);
+    });
+    await waitFor(() =>
+      expect(screen.getByTestId('promemoria-giorno-prima').props.accessibilityState).toMatchObject({
+        checked: false,
+      }),
+    );
+    expect(finto.chiamate.filter((c) => c.metodo === 'update')).toHaveLength(1);
+  });
+
+  it('senza le ore del salone i promemoria si scelgono lo stesso', async () => {
+    await mostra(
+      <NotificheProfilo />,
+      risposte({ impostazioni_salone: { data: null, error: new TypeError('Network') } }),
+    );
+    expect(await screen.findByText('Poco prima')).toBeTruthy();
+    expect(screen.getByTestId('promemoria-giorno-prima')).toBeTruthy();
+  });
+
+  it('permesso negato: lo dice e apre le impostazioni del telefono', async () => {
+    jest.mocked(statoPermesso).mockResolvedValue('negato');
+    const apri = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined);
+    await mostra(<NotificheProfilo />);
+    expect(await screen.findByTestId('permesso-negato')).toBeTruthy();
+    expect(screen.getByText(/conferme e cambi arrivano per email/)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('apri-impostazioni'));
+    expect(apri).toHaveBeenCalledTimes(1);
+  });
+
+  it('permesso da chiedere: "Attiva le notifiche" chiede, registra e toglie l’avviso', async () => {
+    jest.mocked(statoPermesso).mockResolvedValue('da_chiedere');
+    await mostra(<NotificheProfilo />);
+    await fireEvent.press(await screen.findByTestId('attiva-notifiche'));
+    expect(chiediPermesso).toHaveBeenCalledTimes(1);
+    expect(registraTelefono).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.queryByTestId('permesso-da-chiedere')).toBeNull());
+  });
+
+  it('permesso da chiedere e rifiutato: niente registrazione, resta l’invito alle impostazioni', async () => {
+    jest.mocked(statoPermesso).mockResolvedValue('da_chiedere');
+    jest.mocked(chiediPermesso).mockResolvedValueOnce('negato');
+    await mostra(<NotificheProfilo />);
+    await fireEvent.press(await screen.findByTestId('attiva-notifiche'));
+    expect(registraTelefono).not.toHaveBeenCalled();
+    expect(await screen.findByTestId('permesso-negato')).toBeTruthy();
+  });
+
+  it('sul sito: la nota su dove arrivano i messaggi, nessun permesso', async () => {
+    const os = Platform.OS;
+    Object.defineProperty(Platform, 'OS', { get: () => 'web', configurable: true });
+    try {
+      await mostra(<NotificheProfilo />);
+      expect(await screen.findByText(/Sul sito non arrivano notifiche/)).toBeTruthy();
+      expect(statoPermesso).not.toHaveBeenCalled();
+    } finally {
+      Object.defineProperty(Platform, 'OS', { get: () => os, configurable: true });
+    }
+  });
+
+  it('accende il consenso: salva, mostra il valore del database e rilegge', async () => {
+    // Le due schermate insieme: la card del profilo legge lo stesso profilo in memoria.
+    const finto = await mostra(
+      <>
+        <NotificheProfilo />
+        <Profilo />
+      </>,
+    );
+    await fireEvent.press(await screen.findByTestId('consenso'));
+    await waitFor(() =>
+      expect(screen.getByTestId('consenso').props.accessibilityState).toMatchObject({
+        checked: true,
+      }),
+    );
+    expect(finto.chiamate).toContainEqual({
+      tabella: 'profili',
+      metodo: 'update',
+      argomenti: [{ consenso_promozioni: true }],
+    });
+    expect(finto.chiamate).toContainEqual({
+      tabella: 'profili',
+      metodo: 'select',
+      argomenti: ['consenso_promozioni, consenso_promozioni_il'],
+    });
+    // Acceso il consenso, la card del compleanno compare.
+    expect(await screen.findByTestId('card-compleanno')).toBeTruthy();
+  });
+
+  it('se la rilettura dopo il consenso non riesce, l’interruttore resta giusto', async () => {
+    const tabella = tabellaProfili();
+    let letture = 0;
+    await mostra(
+      <NotificheProfilo />,
+      risposte({
+        profili: (richiesta) => {
+          if (richiesta.metodi.includes('update')) return tabella(richiesta);
+          letture += 1;
+          return letture === 1
+            ? tabella(richiesta)
+            : { data: null, error: new TypeError('Network request failed') };
+        },
+      }),
+    );
+    await fireEvent.press(await screen.findByTestId('consenso'));
+    await waitFor(() => expect(letture).toBeGreaterThan(1));
+    expect(screen.getByTestId('consenso').props.accessibilityState).toMatchObject({
+      checked: true,
+    });
+  });
+
+  it('se il consenso non si salva lo dice e lascia l’interruttore com’era', async () => {
+    const tabella = tabellaProfili();
+    await mostra(
+      <NotificheProfilo />,
+      risposte({
+        profili: (richiesta) =>
+          richiesta.metodi.includes('update')
+            ? { data: null, error: new TypeError('Network request failed') }
+            : tabella(richiesta),
+      }),
+    );
+    await fireEvent.press(await screen.findByTestId('consenso'));
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(screen.getByTestId('consenso').props.accessibilityState).toMatchObject({
+      checked: false,
+    });
+  });
+
+  it('se il profilo non c’è più il consenso non risulta salvato', async () => {
+    const tabella = tabellaProfili();
+    await mostra(
+      <NotificheProfilo />,
+      risposte({
+        profili: (richiesta) =>
+          richiesta.metodi.includes('update') ? { data: [], error: null } : tabella(richiesta),
+      }),
+    );
+    await fireEvent.press(await screen.findByTestId('consenso'));
+    expect(await screen.findByText(/Non trovo il tuo profilo/)).toBeTruthy();
+    expect(screen.getByTestId('consenso').props.accessibilityState).toMatchObject({
+      checked: false,
+    });
+  });
+
+  it('due tocchi veloci sul consenso fanno un solo salvataggio', async () => {
+    const finto = await mostra(<NotificheProfilo />);
+    const interruttore = await screen.findByTestId('consenso');
+    await act(async () => {
+      fireEvent.press(interruttore);
+      fireEvent.press(interruttore);
+    });
+    await waitFor(() =>
+      expect(screen.getByTestId('consenso').props.accessibilityState).toMatchObject({
+        checked: true,
+      }),
+    );
+    expect(finto.chiamate.filter((c) => c.metodo === 'update')).toHaveLength(1);
   });
 });
 

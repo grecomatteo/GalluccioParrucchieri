@@ -59,6 +59,8 @@ const impostazioni = {
   fuso_orario: 'Europe/Rome',
   giorni_prenotabili: 60,
   ore_limite_modifica: 3,
+  ora_promemoria_giorno_prima: '18:00:00',
+  minuti_promemoria_prima: 60,
   indirizzo: 'Via Vanvitelli 2',
   citta: 'Mercato San Severino',
   telefono: '+393338772310',
@@ -179,6 +181,8 @@ const profilo = {
   telefono: '+39 333 1234567',
   consenso_promozioni: true,
   consenso_promozioni_il: '2026-11-02T10:00:00+00:00',
+  promemoria_giorno_prima: true,
+  promemoria_ora_prima: false,
   creato_il: '2025-03-14T10:00:00.123456+00:00',
 };
 
@@ -290,6 +294,7 @@ const schermate = [
   { nome: 'profilo-caricamento', percorso: '/profilo', cliente: true, stato: 'attesa' },
   { nome: 'profilo-elimina', percorso: '/profilo', cliente: true, azione: apriEliminazione },
   { nome: 'dati-personali', percorso: '/profilo/dati', cliente: true },
+  { nome: 'profilo-notifiche', percorso: '/profilo/notifiche', cliente: true },
   {
     nome: 'dati-personali-errori',
     percorso: '/profilo/dati',

@@ -173,8 +173,7 @@ Niente di questo ferma l'app: in produzione gli errori restano silenziosi e si r
 
 ## Cosa manca
 
-- La scelta delle notifiche nel profilo (promemoria, stato del permesso con il collegamento alle impostazioni, nota per il sito): PR 11 della tappa 2.
 - La prova su un telefono vero (serve il progetto EAS con le credenziali FCM, T1-02): con la prova della tappa.
 - Le notifiche sul sito non ci sono (T2-03): chi usa solo il sito riceve le email.
-- Chi ha già una sessione aperta prima dell'aggiornamento che porta le notifiche non passa da "Ti avvisiamo noi": nessun cliente vero ha ancora l'app, quindi non serve; la schermata del profilo (PR 11) permetterà comunque di attivarle.
+- Chi ha già una sessione aperta prima dell'aggiornamento che porta le notifiche non passa da "Ti avvisiamo noi": nessun cliente vero ha ancora l'app, quindi non serve; dal profilo, "Notifiche", si attivano comunque ([accesso](accesso.md#notifiche-del-profilo)).
 - Tappa 3: quando il salone sposterà un appuntamento, la notifica `spostata` arrivata entro 5 minuti da un'azione del cliente sullo stesso appuntamento resterebbe senza banner (solo nell'elenco). Da rivedere con il gestionale, distinguendo chi ha fatto il cambio.
