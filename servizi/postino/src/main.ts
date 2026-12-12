@@ -14,6 +14,16 @@ import { creaPostino } from './postino.ts';
 
 const CANALE = 'coda_notifiche';
 const ATTESA_CHIUSURA_MS = 25_000;
+/**
+ * Se per 5 minuti nessun giro finisce bene (database irraggiungibile, collegamento appeso a metà),
+ * il processo esce e Docker lo riavvia (restart: unless-stopped): un postino vivo ma fermo non
+ * se ne accorge nessuno, uno che riparte compare nel registro.
+ */
+const SENZA_GIRI_MS = 5 * 60_000;
+/** Il collegamento TCP morto si scopre in secondi, non nelle 2 ore del sistema operativo. */
+const KEEPALIVE_MS = 10_000;
+/** Nessuna query aspetta più di così dal lato del postino (il database ne ha già uno suo, 30 s). */
+const QUERY_MASSIMA_MS = 45_000;
 
 /**
  * Tiene un collegamento dedicato a LISTEN e lo riapre se cade (attesa crescente fino a 30 s).
@@ -31,6 +41,7 @@ function ascolta(config: Configurazione, sveglia: () => void, log: Log) {
       ...config.database,
       application_name: 'postino-ascolto',
       keepAlive: true,
+      keepAliveInitialDelayMillis: KEEPALIVE_MS,
     });
     client = c;
     c.on('notification', () => sveglia());
@@ -88,6 +99,8 @@ async function main() {
     application_name: 'postino',
     max: 2,
     keepAlive: true,
+    keepAliveInitialDelayMillis: KEEPALIVE_MS,
+    query_timeout: QUERY_MASSIMA_MS,
     connectionTimeoutMillis: 10_000,
     idleTimeoutMillis: 60_000,
   });
@@ -104,22 +117,32 @@ async function main() {
 
   let ultimeRicevute = 0;
   let chiusura = false;
+  let ultimoGiroBuono = Date.now();
+  let ciclo: ReturnType<typeof creaCiclo> | null = null;
   async function lavora() {
     try {
-      const presi = await postino.giro(() => chiusura);
+      const { presi, ancora } = await postino.giro(() => chiusura);
       if (!chiusura && Date.now() - ultimeRicevute >= config.intervalloRicevuteMs) {
         ultimeRicevute = Date.now();
         await postino.controllaRicevute();
       }
+      ultimoGiroBuono = Date.now();
       if (config.fileSalute) await writeFile(config.fileSalute, new Date().toISOString());
       if (presi > 0) log('info', 'giro', { presi });
+      if (ancora) ciclo?.sveglia();
     } catch (e) {
       log('errore', 'giro_non_riuscito', { errore: pulisciErrore(e) });
     }
   }
 
-  const ciclo = creaCiclo(lavora, config.intervalloMs);
-  const smettiDiAscoltare = ascolta(config, ciclo.sveglia, log);
+  ciclo = creaCiclo(lavora, config.intervalloMs);
+  const guardiano = setInterval(() => {
+    if (chiusura || Date.now() - ultimoGiroBuono < SENZA_GIRI_MS) return;
+    log('errore', 'postino_fermo', { secondi: Math.round((Date.now() - ultimoGiroBuono) / 1000) });
+    process.exit(1);
+  }, 30_000);
+  guardiano.unref();
+  const smettiDiAscoltare = ascolta(config, () => ciclo?.sveglia(), log);
   log('info', 'avviato', { intervallo_s: config.intervalloMs / 1000 });
 
   async function chiudi(segnale: string) {
@@ -133,7 +156,8 @@ async function main() {
       process.exit(1);
     }, ATTESA_CHIUSURA_MS);
     scadenza.unref();
-    await ciclo.ferma();
+    clearInterval(guardiano);
+    await ciclo?.ferma();
     await smettiDiAscoltare();
     await pool.end().catch(() => {});
     log('info', 'chiuso');

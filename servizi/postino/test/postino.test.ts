@@ -8,6 +8,7 @@ import type {
   StatoNotifica,
 } from '../src/coda.ts';
 import { decidi, messaggiPush } from '../src/esiti.ts';
+import { inizioDelGiorno } from '../src/testi.ts';
 import type { EsitoInvio, MessaggioPush, ServizioPush } from '../src/expo.ts';
 import type { Campi } from '../src/log.ts';
 import { aGruppi, creaPostino } from '../src/postino.ts';
@@ -44,6 +45,7 @@ function codaFinta(
   const chiamate: string[] = [];
   const inviate: { id: string; ricevute: RicevutaDaSalvare[] }[] = [];
   const fallite: { id: string; errore: string; riprova: boolean }[] = [];
+  const parziali: { id: string; pushRiuscita: boolean; errore: string }[] = [];
   const chiuse: { ticket: string; togli: boolean }[] = [];
   const coda: Coda = {
     async prendiLotto() {
@@ -60,6 +62,11 @@ function codaFinta(
       fallite.push({ id, errore, riprova });
       return riprova ? 'in_attesa' : 'fallita';
     },
+    async segnaParziale(id, _presa, _ricevute, pushRiuscita, errore): Promise<StatoNotifica> {
+      chiamate.push(`parziale ${id}`);
+      parziali.push({ id, pushRiuscita, errore });
+      return 'in_attesa';
+    },
     async ricevuteDaControllare() {
       return ['t1', 't2', 't3', 't4'];
     },
@@ -71,7 +78,7 @@ function codaFinta(
       return true;
     },
   };
-  return { coda, chiamate, inviate, fallite, chiuse };
+  return { coda, chiamate, inviate, fallite, parziali, chiuse };
 }
 
 function pushFinto(risposta: (m: MessaggioPush[]) => EsitoInvio) {
@@ -128,7 +135,14 @@ test('messaggi push: un messaggio per telefono, solo tipo e appuntamento nei dat
     appuntamento_id: n.appuntamentoId,
   });
   assert.equal(m[0]?.channelId, 'promemoria');
-  assert.equal(m[0]?.ttl, (n.inizio.getTime() - ADESSO.getTime()) / 1000);
+  // Il promemoria del giorno prima non vale più dalla mezzanotte locale del giorno
+  // dell'appuntamento: "domani" sarebbe falso.
+  assert.equal(
+    m[0]?.ttl,
+    (inizioDelGiorno(n.inizio, 'Europe/Rome').getTime() - ADESSO.getTime()) / 1000,
+  );
+  assert.equal(m[0]?.tag, n.appuntamentoId);
+  assert.equal(m[0]?.priority, 'default');
   assert.equal(messaggiPush(notifica(), ADESSO)[0]?.channelId, 'appuntamenti');
   // Appuntamento già iniziato (messaggio in ritardo): ttl minimo, mai negativo.
   assert.equal(
@@ -154,6 +168,7 @@ test('decidi: ogni combinazione di esiti', () => {
     azione: 'inviata',
     ricevute: [{ dispositivo_id: 'a', ticket: 'T' }],
     tokenDaTogliere: [tok(2)],
+    configurazionePush: false,
   });
   // Tutti i telefoni non registrati: si tolgono e si riprova (al giro dopo email o scarto).
   const tutti = decidi(due, { tipo: 'ticket', ticket: [nonReg, nonReg] }, nessuna);
@@ -175,13 +190,50 @@ test('decidi: ogni combinazione di esiti', () => {
     errore: 'push: HTTP 503',
     riprova: true,
     tokenDaTogliere: [],
+    configurazionePush: false,
   });
   assert.equal(
     (decidi(due, { tipo: 'definitivo', errore: 'HTTP 400' }, nessuna) as { riprova: boolean })
       .riprova,
     false,
   );
-  // Push ed email: basta un canale riuscito.
+  // Avviso su telefono ed email (revisione finale): un canale riuscito e l'altro temporaneo è
+  // parziale, si riprova solo l'altro; con l'altro definitivo è inviato.
+  const avviso = notifica({ email: 'a@b.it' });
+  assert.deepEqual(
+    decidi(avviso, { tipo: 'ticket', ticket: [ok] }, { tipo: 'temporaneo', errore: '421 riprova' }),
+    {
+      azione: 'parziale',
+      ricevute: [{ dispositivo_id: avviso.dispositivi[0]!.dispositivoId, ticket: 'T' }],
+      pushRiuscita: true,
+      errore: 'email: 421 riprova',
+      tokenDaTogliere: [],
+      configurazionePush: false,
+    },
+  );
+  const soloMail = decidi(avviso, { tipo: 'temporaneo', errore: 'HTTP 503' }, { tipo: 'inviata' });
+  assert.equal(soloMail.azione === 'parziale' && !soloMail.pushRiuscita, true);
+  assert.equal(
+    decidi(avviso, { tipo: 'ticket', ticket: [ok] }, { tipo: 'definitivo', errore: '550' }).azione,
+    'inviata',
+  );
+  assert.equal(
+    decidi(avviso, { tipo: 'definitivo', errore: 'HTTP 400' }, { tipo: 'inviata' }).azione,
+    'inviata',
+  );
+  // Credenziali push sbagliate: si riprova, e va segnalato come errore di configurazione.
+  const credenziali = decidi(
+    avviso,
+    { tipo: 'ticket', ticket: [{ stato: 'errore', codice: 'InvalidCredentials', messaggio: '' }] },
+    nessuna,
+  );
+  assert.equal(credenziali.azione === 'fallita' && credenziali.riprova, true);
+  assert.equal(credenziali.configurazionePush, true);
+  assert.equal(
+    decidi(due, { tipo: 'temporaneo', errore: 'HTTP 401: token' }, nessuna).configurazionePush,
+    true,
+  );
+  // Esiti incoerenti (email riuscita senza email richiesta): basta un canale riuscito.
   assert.equal(
     decidi(due, { tipo: 'temporaneo', errore: 'x' }, { tipo: 'inviata' }).azione,
     'inviata',
@@ -205,6 +257,7 @@ test('decidi: ogni combinazione di esiti', () => {
     errore: 'nessun destinatario',
     riprova: false,
     tokenDaTogliere: [],
+    configurazionePush: false,
   });
 });
 
@@ -231,8 +284,14 @@ test('giro: spedisce, segna inviate con i ticket giusti, una richiesta sola', as
   });
   const c = codaFinta([[a, b]]);
   const p = pushFinto(tuttiOk);
-  const postino = creaPostino({ coda: c.coda, push: p.push, log: () => {}, adesso: () => ADESSO });
-  assert.equal(await postino.giro(), 2);
+  const postino = creaPostino({
+    attesaRitentativi: async () => {},
+    coda: c.coda,
+    push: p.push,
+    log: () => {},
+    adesso: () => ADESSO,
+  });
+  assert.deepEqual(await postino.giro(), { presi: 2, ancora: false });
   assert.equal(p.richieste.length, 1);
   assert.deepEqual(c.inviate, [
     {
@@ -252,7 +311,12 @@ test('giro: spedisce, segna inviate con i ticket giusti, una richiesta sola', as
 test('giro: con 429 ogni messaggio torna in coda per riprovare', async () => {
   const c = codaFinta([[notifica(), notifica()]]);
   const p = pushFinto(() => ({ tipo: 'temporaneo', errore: 'HTTP 429' }));
-  await creaPostino({ coda: c.coda, push: p.push, log: () => {} }).giro();
+  await creaPostino({
+    attesaRitentativi: async () => {},
+    coda: c.coda,
+    push: p.push,
+    log: () => {},
+  }).giro();
   assert.equal(c.fallite.length, 2);
   assert.ok(c.fallite.every((f) => f.riprova && f.errore === 'push: HTTP 429'));
 });
@@ -264,7 +328,12 @@ test('giro: il token non registrato si toglie prima di chiudere la riga', async 
     tipo: 'ok',
     ticket: [{ stato: 'errore', codice: 'DeviceNotRegistered', messaggio: 'x' }],
   }));
-  await creaPostino({ coda: c.coda, push: p.push, log: () => {} }).giro();
+  await creaPostino({
+    attesaRitentativi: async () => {},
+    coda: c.coda,
+    push: p.push,
+    log: () => {},
+  }).giro();
   assert.deepEqual(c.chiamate, ['prendi', `togli ${tok(Number(n.id))}`, `fallita ${n.id}`]);
 });
 
@@ -272,7 +341,15 @@ test('giro: lotto pieno, ne prende un altro; si ferma al primo lotto non pieno',
   const pieno = Array.from({ length: 100 }, () => notifica());
   const c = codaFinta([pieno, [notifica()]]);
   const p = pushFinto(tuttiOk);
-  assert.equal(await creaPostino({ coda: c.coda, push: p.push, log: () => {} }).giro(), 101);
+  assert.deepEqual(
+    await creaPostino({
+      attesaRitentativi: async () => {},
+      coda: c.coda,
+      push: p.push,
+      log: () => {},
+    }).giro(),
+    { presi: 101, ancora: false },
+  );
   assert.equal(c.chiamate.filter((x) => x === 'prendi').length, 2);
   assert.equal(p.richieste.length, 2);
 });
@@ -283,13 +360,19 @@ test('giro: messaggio solo per email senza email attiva, o senza destinatari: ch
   const c = codaFinta([[email, vuota]]);
   const p = pushFinto(tuttiOk);
   const l = logRegistrato();
-  await creaPostino({ coda: c.coda, push: p.push, log: l.log }).giro();
+  await creaPostino({
+    attesaRitentativi: async () => {},
+    coda: c.coda,
+    push: p.push,
+    log: l.log,
+  }).giro();
   assert.equal(p.richieste.length, 0);
   assert.deepEqual(
     c.fallite.map((f) => [f.riprova, f.errore]),
+    // Le righe senza email da spedire si chiudono per prime.
     [
-      [false, 'email: email non configurata'],
       [false, 'nessun destinatario'],
+      [false, 'email: email non configurata'],
     ],
   );
   assert.doesNotMatch(JSON.stringify(l.righe), /cliente@example\.com/);
@@ -298,18 +381,22 @@ test('giro: messaggio solo per email senza email attiva, o senza destinatari: ch
 test('giro: presa non più valida (promemoria tolto nel frattempo) solo registrata', async () => {
   const c = codaFinta([[notifica()]], { inviataRisponde: false });
   const l = logRegistrato();
-  await creaPostino({ coda: c.coda, push: pushFinto(tuttiOk).push, log: l.log }).giro();
+  await creaPostino({
+    attesaRitentativi: async () => {},
+    coda: c.coda,
+    push: pushFinto(tuttiOk).push,
+    log: l.log,
+  }).giro();
   assert.equal(l.righe.at(-1)?.evento, 'presa_non_valida');
 });
 
 test('giro: un errore del servizio push lanciato, o del database su una riga, non ferma le altre', async () => {
-  const c = codaFinta([[notifica(), notifica()]]);
-  let prima = true;
+  const [n1, n2] = [notifica(), notifica()];
+  const c = codaFinta([[n1, n2]]);
+  const tentativi: string[] = [];
   c.coda.segnaFallita = async (id) => {
-    if (prima) {
-      prima = false;
-      throw new Error('collegamento perso');
-    }
+    tentativi.push(id);
+    if (id === n1.id) throw new Error('collegamento perso');
     c.fallite.push({ id, errore: '', riprova: true });
     return 'in_attesa';
   };
@@ -320,9 +407,108 @@ test('giro: un errore del servizio push lanciato, o del database su una riga, no
     ricevute: async () => ({ tipo: 'ok', ricevute: new Map() }),
   };
   const l = logRegistrato();
-  await creaPostino({ coda: c.coda, push, log: l.log }).giro();
+  const attese: number[] = [];
+  await creaPostino({
+    attesaRitentativi: async (ms) => void attese.push(ms),
+    coda: c.coda,
+    push,
+    log: l.log,
+  }).giro();
   assert.equal(c.fallite.length, 1);
+  // Il database che non risponde si riprova due volte (dopo 1 e 3 secondi) prima di arrendersi.
+  assert.deepEqual(tentativi, [n1.id, n1.id, n1.id, n2.id]);
+  assert.deepEqual(attese, [1000, 3000]);
   assert.ok(l.righe.some((r) => r.evento === 'chiusura_non_riuscita'));
+});
+
+test('giro: un singhiozzo del database su una riga si riprova e la chiude', async () => {
+  const c = codaFinta([[notifica()]]);
+  const segna = c.coda.segnaInviata;
+  let prima = true;
+  c.coda.segnaInviata = async (...a) => {
+    if (prima) {
+      prima = false;
+      throw new Error('collegamento perso');
+    }
+    return segna(...a);
+  };
+  await creaPostino({
+    attesaRitentativi: async () => {},
+    coda: c.coda,
+    push: pushFinto(tuttiOk).push,
+    log: () => {},
+  }).giro();
+  assert.equal(c.inviate.length, 1);
+});
+
+test('giro: le righe solo push si chiudono prima delle email; email lente rimandate dopo il tempo massimo', async () => {
+  const conEmail = [1, 2].map(() => notifica({ email: 'a@b.it' }));
+  const soloPush = [1, 2].map(() => notifica());
+  const c = codaFinta([[...conEmail, ...soloPush]]);
+  let spedite = 0;
+  await creaPostino({
+    attesaRitentativi: async () => {},
+    budgetEmailMs: 0,
+    coda: c.coda,
+    push: pushFinto(tuttiOk).push,
+    log: () => {},
+    email: async () => {
+      spedite += 1;
+      return { tipo: 'inviata' };
+    },
+  }).giro();
+  // Le due righe solo push sono chiuse per prime, prima di qualsiasi email.
+  assert.deepEqual(c.chiamate.slice(1, 3), [
+    `inviata ${soloPush[0]!.id}`,
+    `inviata ${soloPush[1]!.id}`,
+  ]);
+  // Tempo massimo già passato: nessuna email tentata, le righe con email sono parziali (push fatta).
+  assert.equal(spedite, 0);
+  assert.deepEqual(
+    c.parziali.map((p) => p.pushRiuscita),
+    [true, true],
+  );
+});
+
+test("giro: dopo il primo errore temporaneo dell'SMTP le altre email del giro si rimandano", async () => {
+  const conEmail = [1, 2, 3].map(() => notifica({ dispositivi: [], email: 'a@b.it' }));
+  const c = codaFinta([conEmail]);
+  let tentate = 0;
+  await creaPostino({
+    attesaRitentativi: async () => {},
+    coda: c.coda,
+    push: pushFinto(tuttiOk).push,
+    log: () => {},
+    email: async () => {
+      tentate += 1;
+      return { tipo: 'temporaneo', errore: 'timeout' };
+    },
+  }).giro();
+  assert.equal(tentate, 1);
+  assert.equal(c.fallite.length, 3);
+  assert.ok(c.fallite.every((f) => f.riprova));
+});
+
+test('giro: un testo che non si compone (fuso sconosciuto) chiude solo quella riga', async () => {
+  const strana = notifica({ fusoOrario: 'posix/Europe/Rome' });
+  const buona = notifica();
+  const c = codaFinta([[strana, buona]]);
+  const l = logRegistrato();
+  await creaPostino({
+    attesaRitentativi: async () => {},
+    coda: c.coda,
+    push: pushFinto(tuttiOk).push,
+    log: l.log,
+  }).giro();
+  assert.deepEqual(
+    c.fallite.map((f) => [f.id, f.riprova]),
+    [[strana.id, false]],
+  );
+  assert.deepEqual(
+    c.inviate.map((i) => i.id),
+    [buona.id],
+  );
+  assert.ok(l.righe.some((r) => r.evento === 'testo_non_componibile'));
 });
 
 test('log: mai token, email o testi dei messaggi', async () => {
@@ -333,7 +519,12 @@ test('log: mai token, email o testi dei messaggi', async () => {
     tipo: 'definitivo',
     errore: `HTTP 400: ${tok(Number(n.id))} mario.rossi@example.com`,
   }));
-  await creaPostino({ coda: c.coda, push: p.push, log: l.log }).giro();
+  await creaPostino({
+    attesaRitentativi: async () => {},
+    coda: c.coda,
+    push: p.push,
+    log: l.log,
+  }).giro();
   const testo = JSON.stringify(l.righe);
   assert.doesNotMatch(testo, /ExponentPushToken\[t/);
   assert.doesNotMatch(testo, /mario\.rossi/);
@@ -358,7 +549,12 @@ test('ricevute: chiude le pronte, toglie il telefono solo con DeviceNotRegistere
 test('giro: un tipo sconosciuto si chiude senza riprova e non blocca il lotto', async () => {
   const buona = notifica();
   const c = codaFinta([[{ id: '999', presa: 'p', tipoSconosciuto: 'chiusura_salone' }, buona]]);
-  await creaPostino({ coda: c.coda, push: pushFinto(tuttiOk).push, log: () => {} }).giro();
+  await creaPostino({
+    attesaRitentativi: async () => {},
+    coda: c.coda,
+    push: pushFinto(tuttiOk).push,
+    log: () => {},
+  }).giro();
   assert.deepEqual(c.fallite, [
     { id: '999', errore: 'tipo sconosciuto: chiusura_salone', riprova: false },
   ]);
@@ -377,7 +573,12 @@ test('giro: una richiesta rifiutata (400) si rimanda un messaggio per volta', as
       ? { tipo: 'definitivo', errore: 'HTTP 400' }
       : tuttiOk(m),
   );
-  await creaPostino({ coda: c.coda, push: p.push, log: () => {} }).giro();
+  await creaPostino({
+    attesaRitentativi: async () => {},
+    coda: c.coda,
+    push: p.push,
+    log: () => {},
+  }).giro();
   assert.equal(p.richieste.length, 3);
   assert.deepEqual(
     c.inviate.map((i) => i.id),
@@ -397,9 +598,14 @@ test('giro: con la chiusura in corso non prende altri lotti', async () => {
     fermo = true; // SIGTERM arrivato durante il primo invio
     return tuttiOk(m);
   });
-  assert.equal(
-    await creaPostino({ coda: c.coda, push: p.push, log: () => {} }).giro(() => fermo),
-    100,
+  assert.deepEqual(
+    await creaPostino({
+      attesaRitentativi: async () => {},
+      coda: c.coda,
+      push: p.push,
+      log: () => {},
+    }).giro(() => fermo),
+    { presi: 100, ancora: false },
   );
   assert.equal(c.chiamate.filter((x) => x === 'prendi').length, 1);
 });

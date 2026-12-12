@@ -8,7 +8,7 @@ set local timezone = 'Europe/Rome';
 \ir ../aiuti.psql
 select tests.svuota_salone();
 
-select plan(112);
+select plan(113);
 
 select tests.crea_utente('anna@example.com') as anna \gset
 select tests.crea_utente('bruno@example.com') as bruno \gset
@@ -162,20 +162,26 @@ select is((select count(*)::int from private.coda_notifiche
            where appuntamento_id = :'b1' and stato = 'in_attesa' and tipo::text like 'promemoria%'), 2,
   'e promemoria di nuovo in attesa');
 
+-- Svolto e mancato si segnano da un'ora prima dell'inizio (0028): un appuntamento fra cinque
+-- giorni non si toglie così, senza avviso; si annulla.
 select pg_temp.dal_salone(:'bruno', pg_temp.alle('09:00', 5)) as b2 \gset
-update public.appuntamenti set stato = 'svolto' where id = :'b2';
-select is(pg_temp.in_attesa(:'b2'), array['confermata'], 'svolto: nessun messaggio, promemoria tolti');
-select pg_temp.dal_salone(:'bruno', pg_temp.alle('09:30', 5)) as b3 \gset
+select throws_ok(format($$update public.appuntamenti set stato = 'svolto' where id = %L$$, :'b2'),
+  'P0001', null, 'svolto fra cinque giorni: rifiutato (si annulla, così il cliente lo sa)');
+select is(pg_temp.in_attesa(:'b2'), array['confermata', 'promemoria_giorno_prima', 'promemoria_ora_prima'],
+  'e i messaggi restano com''erano');
+select pg_temp.dal_salone(:'anna', date_trunc('minute', now()) + interval '40 minutes', :'paolo') as b3 \gset
 update public.appuntamenti set stato = 'mancato' where id = :'b3';
-select is(pg_temp.in_attesa(:'b3'), array['confermata'], 'mancato: nessun messaggio, promemoria tolti');
+select is(pg_temp.in_attesa(:'b3'), array['confermata'], 'mancato a 40 minuti dall''inizio: nessun messaggio, promemoria tolti');
 
--- Un appuntamento passato a un altro cliente: lui riceve la conferma e i promemoria.
+-- Un appuntamento passato a un altro cliente: lui riceve la conferma e i promemoria, chi lo perde
+-- l'avviso del salone (0028).
 select pg_temp.dal_salone(:'bruno', pg_temp.alle('10:00', 6)) as b4 \gset
 update public.appuntamenti set cliente_id = :'anna' where id = :'b4';
 select is((select array_agg(destinatario_id::text || tipo order by id) from private.coda_notifiche
            where appuntamento_id = :'b4' and stato = 'in_attesa'),
-  array[:'bruno' || 'confermata', :'anna' || 'confermata', :'anna' || 'promemoria_giorno_prima', :'anna' || 'promemoria_ora_prima'],
-  'cambio di cliente: conferma al nuovo, promemoria solo per lui');
+  array[:'bruno' || 'confermata', :'bruno' || 'annullata_dal_salone', :'anna' || 'confermata',
+        :'anna' || 'promemoria_giorno_prima', :'anna' || 'promemoria_ora_prima'],
+  'cambio di cliente: avviso a chi lo perde, conferma al nuovo, promemoria solo per lui');
 
 -- ---------------------------------------------------------------------------------------------
 -- Nessun messaggio: senza account, già iniziato, inserito già annullato.
@@ -476,9 +482,9 @@ select tests.come_amministratore();
 select is((select array_agg(p.proname::text order by p.proname)
            from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname in ('public', 'private') and has_function_privilege('postino', p.oid, 'EXECUTE')),
-  array['chiudi_ricevuta', 'prendi_lotto', 'pulisci_notifiche', 'ricevute_da_controllare', 'segna_fallita',
-        'segna_inviata', 'togli_token'],
-  'il postino esegue solo le sue sette funzioni');
+  array['chiudi_ricevuta', 'prendi_lotto', 'ricevute_da_controllare', 'segna_fallita',
+        'segna_inviata', 'segna_parziale', 'togli_token'],
+  'il postino esegue solo le sue sette funzioni (la pulizia notturna la lancia la VPS, 0028)');
 select is_empty($$
   select n.nspname || '.' || c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
   where c.relkind in ('r', 'v', 'm', 'p', 'f')
@@ -492,6 +498,7 @@ select is((select array_agg(p.proname::text order by p.proname)
            from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname = 'private' and p.proname in ('prendi_lotto', 'segna_inviata', 'segna_fallita',
              'ricevute_da_controllare', 'chiudi_ricevuta', 'togli_token', 'pulisci_notifiche', 'accoda_notifiche',
+             'segna_parziale', 'annulla_prima_di_cancellare_profilo',
              'crea_promemoria', 'togli_promemoria', 'pulisci_errore', 'togli_coda_del_profilo')
              and (has_function_privilege('anon', p.oid, 'EXECUTE') or has_function_privilege('authenticated', p.oid, 'EXECUTE')
                   or exists (select 1 from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a

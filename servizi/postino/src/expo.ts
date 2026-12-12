@@ -17,6 +17,10 @@ export type MessaggioPush = {
   sound: 'default';
   channelId: string;
   collapseId?: string;
+  /** Android: sostituisce la notifica dello stesso appuntamento già sul telefono. */
+  tag?: string;
+  /** "high" per ciò che non può aspettare (Android in risparmio energetico ritarda "normal"). */
+  priority?: 'default' | 'normal' | 'high';
   ttl?: number;
 };
 
