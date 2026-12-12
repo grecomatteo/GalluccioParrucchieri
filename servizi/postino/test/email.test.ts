@@ -1,0 +1,159 @@
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import type { Notifica } from '../src/coda.ts';
+import type { ConfigurazioneEmail } from '../src/configurazione.ts';
+import { componiEmail, creaInvioSmtp, creaSpedizioneEmail, esitoErrore } from '../src/email.ts';
+import { creaIcs, piega, testoIcs } from '../src/ics.ts';
+import { TIPI_NOTIFICA } from '../src/testi.ts';
+import { avviaSmtpFinto } from './smtp-finto.ts';
+
+const ADESSO = new Date('2026-12-11T09:00:00Z');
+const n = (extra: Partial<Notifica> = {}): Notifica => ({
+  id: '1',
+  presa: 'p',
+  tipo: 'confermata',
+  appuntamentoId: '7d0c3c4e-0000-4000-8000-000000000001',
+  inizio: new Date('2026-12-12T16:30:00Z'),
+  fine: new Date('2026-12-12T17:00:00Z'),
+  servizio: 'Taglio',
+  barbiere: 'Luigi',
+  fusoOrario: 'Europe/Rome',
+  tentativi: 0,
+  dispositivi: [],
+  email: 'cliente@example.com',
+  salone: { indirizzo: 'Via Roma 1', citta: '70100 Bari', telefono: '+390801234567' },
+  ...extra,
+});
+const CONFIG = { nomeMittente: 'Galluccio Parrucchieri', sito: 'https://galluccio.example' };
+
+let smtp: Awaited<ReturnType<typeof avviaSmtpFinto>>;
+before(async () => (smtp = await avviaSmtpFinto()));
+after(() => smtp.chiudi());
+const configSmtp = (): ConfigurazioneEmail => ({
+  host: '127.0.0.1',
+  port: smtp.porta,
+  tls: false,
+  utente: 'u',
+  password: 'p',
+  mittente: 'noreply@galluccio.example',
+  ...CONFIG,
+});
+
+test('conferma: oggetto, testo con data completa e contatti del salone, allegato .ics', () => {
+  const e = componiEmail(n(), CONFIG, ADESSO);
+  assert.equal(e.a, 'cliente@example.com');
+  assert.equal(e.oggetto, 'Prenotazione confermata: domani alle 17:30');
+  assert.match(
+    e.testo,
+    /^Ciao,\nla tua prenotazione è confermata\.\n\nTaglio con Luigi\nsabato 12 dicembre 2026 alle 17:30\nVia Roma 1, 70100 Bari\nTelefono \+390801234567\n/,
+  );
+  assert.match(e.testo, /https:\/\/galluccio\.example/);
+  assert.match(e.testo, /messaggio di servizio, non pubblicità/);
+  assert.ok(e.ics?.includes('BEGIN:VEVENT'));
+  assert.match(e.html, /src="cid:logo@galluccio-parrucchieri"/);
+});
+
+test('ogni tipo ha il suo testo; il .ics solo per conferma e spostamento', () => {
+  for (const tipo of TIPI_NOTIFICA) {
+    const e = componiEmail(n({ tipo }), CONFIG, ADESSO);
+    assert.ok(e.oggetto.length > 0 && e.oggetto.length < 80);
+    assert.equal(e.ics !== null, tipo === 'confermata' || tipo === 'spostata', tipo);
+  }
+  assert.equal(
+    componiEmail(n({ tipo: 'annullata_dal_salone' }), CONFIG, ADESSO).oggetto,
+    'Il salone ha annullato il tuo appuntamento',
+  );
+});
+
+test('HTML: i nomi scritti dal gestionale non diventano codice', () => {
+  const e = componiEmail(
+    n({ servizio: '<script>alert(1)</script>', barbiere: 'A & "B"' }),
+    CONFIG,
+    ADESSO,
+  );
+  assert.doesNotMatch(e.html, /<script>/);
+  assert.match(e.html, /&lt;script&gt;alert\(1\)&lt;\/script&gt; con A &amp; &quot;B&quot;/);
+});
+
+test('contatti del salone mancanti: niente righe vuote, niente "null"', () => {
+  const e = componiEmail(
+    n({ salone: { indirizzo: null, citta: ' ', telefono: null } }),
+    { ...CONFIG, sito: null },
+    ADESSO,
+  );
+  assert.doesNotMatch(e.testo + e.html + (e.ics ?? ''), /null|undefined/);
+  assert.doesNotMatch(e.ics ?? '', /LOCATION/);
+  assert.match(e.testo, /vai dall'app\./);
+});
+
+test('senza indirizzo email non si compone niente', () => {
+  assert.throws(() => componiEmail(n({ email: null }), CONFIG, ADESSO));
+});
+
+test('.ics: righe CRLF da al massimo 75 byte, caratteri speciali protetti, orari in UTC', () => {
+  const ics = creaIcs({
+    appuntamentoId: 'a1',
+    inizio: new Date('2026-03-29T15:30:00Z'), // domenica del passaggio all'ora legale, 17:30 a Roma
+    fine: new Date('2026-03-29T16:00:00Z'),
+    titolo: 'Taglio, barba; e "rifinitura" con Lucà\nsecondo rigo ' + 'à'.repeat(60),
+    luogo: 'Via Roma 1, Bari',
+    adesso: ADESSO,
+  });
+  assert.ok(ics.endsWith('\r\n'));
+  for (const riga of ics.split('\r\n')) assert.ok(Buffer.byteLength(riga) <= 75, riga);
+  assert.doesNotMatch(ics.replace(/\r\n/g, ''), /[^\r]\n/);
+  const srotolato = ics.replace(/\r\n /g, '');
+  assert.match(srotolato, /DTSTART:20260329T153000Z\r\nDTEND:20260329T160000Z/);
+  assert.match(srotolato, /SUMMARY:Taglio\\, barba\; e "rifinitura" con Lucà\\nsecondo rigo/);
+  assert.match(srotolato, /LOCATION:Via Roma 1\\, Bari/);
+  assert.match(srotolato, /UID:a1@galluccio-parrucchieri/);
+  assert.doesNotMatch(srotolato, /VALARM/);
+  assert.equal(testoIcs('a\\b\u0007'), 'a\\\\b');
+  assert.equal(piega('x'.repeat(75)), 'x'.repeat(75));
+});
+
+test('esiti degli errori SMTP', () => {
+  assert.equal(esitoErrore({ responseCode: 550, message: 'no' }).tipo, 'definitivo');
+  assert.equal(esitoErrore({ responseCode: 451 }).tipo, 'temporaneo');
+  assert.equal(esitoErrore({ code: 'EAUTH', responseCode: 535 }).tipo, 'temporaneo');
+  assert.equal(esitoErrore({ code: 'ECONNECTION' }).tipo, 'temporaneo');
+  assert.equal(esitoErrore({ code: 'ETIMEDOUT' }).tipo, 'temporaneo');
+  assert.equal(esitoErrore({ code: 'EENVELOPE' }).tipo, 'definitivo');
+  assert.equal(esitoErrore('strano').tipo, 'temporaneo');
+  const e = esitoErrore(
+    Object.assign(new Error('550 <mario@example.com> sconosciuto'), { responseCode: 550 }),
+  );
+  assert.equal(e.tipo === 'definitivo' && e.errore, '550 <[email]> sconosciuto');
+});
+
+test('SMTP vero (finto): spedisce testo, HTML, logo e .ics', async () => {
+  smtp.rispondiRcpt('250 ok');
+  const esito = await creaSpedizioneEmail(configSmtp())(n(), ADESSO);
+  assert.deepEqual(esito, { tipo: 'inviata' });
+  const r = smtp.ricevute.at(-1);
+  assert.ok(r);
+  assert.match(r.a[0] ?? '', /cliente@example\.com/);
+  assert.match(r.grezza, /Content-Type: text\/plain/);
+  assert.match(r.grezza, /Content-Type: text\/html/);
+  assert.match(r.grezza, /Content-Type: image\/png/);
+  assert.match(r.grezza, /Content-Type: text\/calendar/);
+  assert.match(r.grezza, /From: Galluccio Parrucchieri <noreply@galluccio\.example>/);
+});
+
+test('SMTP: indirizzo rifiutato è definitivo, 451 temporaneo, server spento temporaneo', async () => {
+  const spedisci = creaSpedizioneEmail(configSmtp());
+  smtp.rispondiRcpt('550 5.1.1 utente inesistente');
+  assert.equal((await spedisci(n(), ADESSO)).tipo, 'definitivo');
+  smtp.rispondiRcpt('451 4.7.1 riprova più tardi');
+  assert.equal((await spedisci(n(), ADESSO)).tipo, 'temporaneo');
+  smtp.rispondiRcpt('250 ok');
+  const spento = creaSpedizioneEmail({ ...configSmtp(), port: 1 });
+  const e = await spento(n(), ADESSO);
+  assert.equal(e.tipo, 'temporaneo');
+  assert.doesNotMatch(JSON.stringify(e), /cliente@example\.com/);
+});
+
+test('creaInvioSmtp: con TLS chiesto, un server senza STARTTLS viene rifiutato', async () => {
+  const invia = creaInvioSmtp({ ...configSmtp(), tls: true });
+  await assert.rejects(invia(componiEmail(n(), CONFIG, ADESSO)));
+});

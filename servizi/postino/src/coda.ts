@@ -3,7 +3,7 @@
 // presa del lotto in una, poi ogni messaggio chiuso nella sua, come chiede la guida del backend.
 
 import type { Pool } from 'pg';
-import { TIPI_NOTIFICA, type TipoNotifica } from './testi.ts';
+import { TIPI_NOTIFICA, type Salone, type TipoNotifica } from './testi.ts';
 
 export type Dispositivo = { dispositivoId: string; token: string };
 
@@ -22,6 +22,8 @@ export type Notifica = {
   dispositivi: Dispositivo[];
   /** Presente solo se va mandata anche (o solo) per email. */
   email: string | null;
+  /** Contatti del salone, per le email (migrazione 0027). */
+  salone: Salone;
 };
 
 export type RicevutaDaSalvare = { dispositivo_id: string; ticket: string };
@@ -59,6 +61,9 @@ type RigaLotto = {
   tentativi: number;
   dispositivi: unknown;
   email: string | null;
+  salone_indirizzo: string | null;
+  salone_citta: string | null;
+  salone_telefono: string | null;
 };
 
 function dispositivi(valore: unknown): Dispositivo[] {
@@ -105,6 +110,11 @@ export function creaCoda(pool: Pick<Pool, 'query'>): Coda {
           tentativi: Number(r.tentativi),
           dispositivi: dispositivi(r.dispositivi),
           email: r.email,
+          salone: {
+            indirizzo: r.salone_indirizzo,
+            citta: r.salone_citta,
+            telefono: r.salone_telefono,
+          },
         };
       });
     },
