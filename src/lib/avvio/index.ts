@@ -28,6 +28,8 @@ export function usePassiAvvio(): PassiAvvio {
   return {
     font,
     sessione: !caricamento,
-    dati: !salone.isPending && !barbieri.isPending,
+    // Al primo tentativo fallito non si aspettano i nuovi tentativi (fino a ~3 s senza rete): la
+    // Home entra e mostra skeleton o errore mentre riprova.
+    dati: [salone, barbieri].every((q) => !q.isPending || q.failureCount > 0),
   };
 }

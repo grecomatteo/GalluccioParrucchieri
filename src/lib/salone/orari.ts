@@ -1,5 +1,6 @@
-// Orario del salone per la Home e il profilo: le righe di `orari_settimanali` senza barbiere,
-// raggruppate per giorno della settimana, dal lunedì alla domenica.
+// Orario del salone per la Home e il profilo: le fasce dei prossimi sette giorni (da
+// `orari_salone`, periodi di orario compresi), raggruppate per giorno della settimana, dal lunedì
+// alla domenica.
 import { formattaOra, nomeGiorno, siglaGiorno, type Giorno } from './fuso';
 
 export type RigaOrario = { giorno_settimana: number; inizio: string; fine: string };

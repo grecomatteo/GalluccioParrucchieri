@@ -78,6 +78,16 @@ describe('errori di prenotazione', () => {
     expect(orarioPresoDaAltri(e)).toBe(false);
   });
 
+  it.each(['PGRST301', 'PGRST303'])(
+    'token non valido o scaduto (%s): si torna all’accesso',
+    (code) => {
+      expect(erroreDiPrenotazione({ code, message: 'JWT expired' })).toMatchObject({
+        azione: 'accesso',
+        codice: code,
+      });
+    },
+  );
+
   it('sessione scaduta (42501): si torna all’accesso', () => {
     expect(erroreDiPrenotazione({ code: '42501', message: 'Accesso richiesto' }).azione).toBe(
       'accesso',

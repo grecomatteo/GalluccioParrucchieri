@@ -1,12 +1,14 @@
-// Pulsante: principale (oro, uno per schermata), secondario, di pericolo (sempre con una conferma).
+// Pulsante: principale (oro, uno per schermata), secondario, di pericolo (sempre con una conferma),
+// e `suOro`: il principale scuro delle schermate con il fondo oro (la conferma della prenotazione).
 // Altezza minima e non fissa: con il testo grande il pulsante cresce invece di tagliare la scritta.
 import { ActivityIndicator, Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Icona, type NomeIcona } from '@/components/icona';
 import { Testo } from '@/components/testo';
+import { scalaMassimaControlli } from '@/theme/scala-sito';
 import { tema, type NomeColore } from '@/theme';
 
-export type VariantePulsante = 'principale' | 'secondario' | 'pericolo';
+export type VariantePulsante = 'principale' | 'secondario' | 'pericolo' | 'suOro';
 
 const aspetto: Record<
   VariantePulsante,
@@ -30,6 +32,12 @@ const aspetto: Record<
     bordo: 'bordo',
     testo: 'testo',
     altezza: tema.misura.pulsanteSecondario,
+  },
+  suOro: {
+    fondo: 'suOro',
+    premuto: 'superficieAlta',
+    testo: 'testo',
+    altezza: tema.misura.pulsantePrincipale,
   },
   pericolo: {
     fondo: 'trasparente',
@@ -83,6 +91,8 @@ export function Pulsante({
         {
           minHeight: a.altezza,
           minWidth: tema.misura.areaToccabileMinima,
+          // Mai più largo del suo spazio: con il testo grande il titolo va a capo.
+          maxWidth: '100%',
           paddingHorizontal: tema.spazio.l,
           paddingVertical: tema.spazio.s,
           borderRadius: tema.raggio.riga,
@@ -102,11 +112,17 @@ export function Pulsante({
           flexDirection: 'row',
           alignItems: 'center',
           gap: tema.spazio.xs,
+          maxWidth: '100%',
           opacity: inCaricamento ? 0 : 1,
         }}
       >
         {icona ? <Icona nome={icona} peso="bold" colore={a.testo} decorativa /> : null}
-        <Testo stile="pulsante" colore={a.testo} style={{ textAlign: 'center', flexShrink: 1 }}>
+        <Testo
+          stile="pulsante"
+          colore={a.testo}
+          maxFontSizeMultiplier={scalaMassimaControlli}
+          style={{ textAlign: 'center', flexShrink: 1 }}
+        >
           {titolo}
         </Testo>
       </View>

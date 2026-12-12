@@ -1,11 +1,12 @@
 // Barra di riepilogo dei passi della prenotazione: galleggia in basso sopra il contenuto, con la
 // scelta fatta a sinistra e l'azione principale a destra; con il testo grande l'azione va sotto,
 // a tutta larghezza, così il riepilogo non si taglia. La posizione la decide la schermata.
-import { useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { scalaTestoInColonna } from '@/components/primo-posto';
 import { Pulsante } from '@/components/pulsante';
 import { Testo } from '@/components/testo';
+import { useScalaTesto } from '@/theme/scala-sito';
 import { tema } from '@/theme';
 
 export type PropsBarraRiepilogo = {
@@ -31,7 +32,7 @@ export function BarraRiepilogo({
   style,
   testID,
 }: PropsBarraRiepilogo) {
-  const inColonna = useWindowDimensions().fontScale > scalaTestoInColonna;
+  const inColonna = useScalaTesto() > scalaTestoInColonna;
   return (
     <View
       testID={testID}

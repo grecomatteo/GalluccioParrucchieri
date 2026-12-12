@@ -288,4 +288,18 @@ describe('Con il testo grande', () => {
     expect(screen.getByTestId('barra')).toHaveStyle({ flexDirection: 'column' });
     expect(screen.getByTestId('primo')).toHaveStyle({ flexDirection: 'column' });
   });
+
+  it('la voce del barbiere si allarga con il nome, così non finisce sulla vicina', async () => {
+    // L'ambiente dei test di React Native ha già il testo di sistema al 200%.
+    const { fontScale } = ReactNative.Dimensions.get('window');
+    expect(fontScale).toBeGreaterThan(1);
+    const larghezzaVoce = tema.misura.avatar + tema.spazio.s;
+    await render(
+      <SceltaBarbiere nome="Vincenzo V." selezionato={false} onPress={() => undefined} />,
+    );
+    expect(screen.getByRole('radio', { name: 'Vincenzo V.' })).toHaveStyle({
+      minWidth: larghezzaVoce,
+      maxWidth: larghezzaVoce * fontScale,
+    });
+  });
 });

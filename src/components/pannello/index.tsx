@@ -2,7 +2,7 @@
 // velo, trascinandolo giù, con il tasto indietro di Android o con il gesto "indietro" di VoiceOver.
 // Con "riduci movimento" non scorre: compare e scompare in dissolvenza.
 import { useEffect, useState, type ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, {
   Easing,
@@ -11,10 +11,10 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { Titolo } from '@/components/testo';
+import { useMarginiDelloSchermo } from '@/components/zona-sicura';
 import { tema } from '@/theme';
 
 /** Si chiude se trascinato oltre un terzo della sua altezza, o con un colpo deciso verso il basso. */
@@ -41,7 +41,15 @@ export function PannelloDalBasso({
   children,
 }: PropsPannello) {
   const riduciMovimento = useReducedMotion();
-  const margini = useSafeAreaInsets();
+  // Si apre sopra l'app: margini di tutto lo schermo, anche quelli laterali.
+  const margini = useMarginiDelloSchermo();
+  // Mai più alto dello schermo sotto la barra di stato: con il testo molto grande (o col telefono
+  // girato) il contenuto scorre dentro il pannello, e trascinarlo giù non lo chiude più (il dito
+  // fa scorrere); restano il velo, il tasto indietro e i pulsanti.
+  const { height: altezzaFinestra } = useWindowDimensions();
+  const [altezzaVista, setAltezzaVista] = useState(0);
+  const [altezzaContenuto, setAltezzaContenuto] = useState(0);
+  const scorre = altezzaVista > 0 && altezzaContenuto > altezzaVista + 1;
   // Resta montato anche durante l'animazione di chiusura; si smonta quando è finita.
   const [montato, setMontato] = useState(visibile);
   if (visibile && !montato) setMontato(true);
@@ -63,7 +71,7 @@ export function PannelloDalBasso({
   }, [visibile, aperto, trascinato]);
 
   const trascina = Gesture.Pan()
-    .enabled(!riduciMovimento)
+    .enabled(!riduciMovimento && !scorre)
     .onUpdate((evento) => {
       trascinato.set(Math.max(0, evento.translationY));
     })
@@ -120,10 +128,13 @@ export function PannelloDalBasso({
                 backgroundColor: tema.colori.superficie,
                 borderTopLeftRadius: tema.raggio.pannello,
                 borderTopRightRadius: tema.raggio.pannello,
-                paddingHorizontal: tema.spazio.margineSchermata,
+                // Col telefono girato il testo resta fuori dalla tacca e dai tasti ai lati.
+                paddingLeft: margini.left + tema.spazio.margineSchermata,
+                paddingRight: margini.right + tema.spazio.margineSchermata,
                 paddingTop: tema.spazio.s,
                 paddingBottom: margini.bottom + tema.spazio.l,
                 gap: tema.spazio.m,
+                maxHeight: altezzaFinestra - margini.top,
               },
               stilePannello,
             ]}
@@ -140,8 +151,18 @@ export function PannelloDalBasso({
                 backgroundColor: tema.colori.bordoForte,
               }}
             />
-            {titolo ? <Titolo livello="s">{titolo}</Titolo> : null}
-            {children}
+            <ScrollView
+              testID="pannello-contenuto"
+              style={{ flexShrink: 1 }}
+              contentContainerStyle={{ gap: tema.spazio.m }}
+              scrollEnabled={scorre}
+              bounces={false}
+              onLayout={(e) => setAltezzaVista(e.nativeEvent.layout.height)}
+              onContentSizeChange={(_, alta) => setAltezzaContenuto(alta)}
+            >
+              {titolo ? <Titolo livello="s">{titolo}</Titolo> : null}
+              {children}
+            </ScrollView>
           </Animated.View>
         </GestureDetector>
       </GestureHandlerRootView>

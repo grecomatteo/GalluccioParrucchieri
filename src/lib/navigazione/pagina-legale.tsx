@@ -2,7 +2,7 @@
 // dal benvenuto, dal profilo) e sul sito sono l'indirizzo web che chiedono gli store.
 // I testi di oggi sono provvisori e lo dicono in cima: quelli veri arrivano con ST-09 (tappa 6).
 import { router, Stack, useCanGoBack } from 'expo-router';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AvvisoInLinea } from '@/components/avviso';
@@ -32,6 +32,9 @@ export function PaginaLegale({ titolo, titoloScheda, children }: Props) {
       <TitoloPagina titolo={titoloScheda} />
       {senzaIndietro ? <Stack.Screen options={{ headerLeft: () => <VersoLaHome /> }} /> : null}
       <ScrollView
+        // Sul sito la pagina di solo testo si raggiunge con Tab e si scorre con le frecce
+        // (WCAG 2.1.1): non ha controlli che la facciano scorrere da soli.
+        tabIndex={Platform.OS === 'web' ? 0 : undefined}
         style={{ flex: 1, backgroundColor: tema.colori.sfondo }}
         contentContainerStyle={{
           alignItems: 'center',

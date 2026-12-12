@@ -21,6 +21,8 @@ export const Disegno = memo(function Disegno({ parti, k, immagine, onPronto }: P
       source={sorgente}
       // Android di base fa comparire le immagini con una dissolvenza di 300 ms: qui no.
       testID="pezzo-apertura"
+      // Decorativa: tutta l'apertura è nascosta allo screen reader.
+      alt=""
       fadeDuration={0}
       resizeMode="stretch"
       onLoad={onPronto}

@@ -1,12 +1,20 @@
-// Contenitore delle schermate del cliente: fondo del tema, margini di sistema in alto, una colonna
-// centrata che si allarga con la finestra (DESIGN.md, "Griglia"), e spazio in fondo perché il menu
+// Contenitore delle schermate del cliente: fondo del tema; la zona che scorre comincia sotto la
+// barra di stato, così il contenuto sparisce al suo bordo e non passa sotto l'ora
+// (src/components/zona-sicura); una colonna centrata che si allarga con la finestra (DESIGN.md, "Griglia"), e spazio in fondo perché il menu
 // non copra l'ultima riga. Telefono: tutta la larghezza. Fascia media: al massimo
 // `larghezza.colonna-media`. Schermo largo: `larghezza.contenuto`, o `larghezza.lettura` per le
 // pagine da leggere o compilare.
 import type { ReactNode } from 'react';
-import { RefreshControl, ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  Platform,
+  RefreshControl,
+  ScrollView,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 
+import { useMargineInAlto } from '@/components/zona-sicura';
 import { tema, useLarghezza, type Fascia } from '@/theme';
 
 import { useSpazioSottoIlMenu } from './menu-cliente';
@@ -27,6 +35,11 @@ type Props = {
    * cliente e 96 sulla pagina pubblica (DESIGN.md, "Griglia"). Sotto i 900 punti resta 24.
    */
   sezioni?: 'cliente' | 'pubblica';
+  /**
+   * Pagina di solo testo, senza controlli: sul sito la zona che scorre si raggiunge con Tab e si
+   * scorre con le frecce (WCAG 2.1.1), anche quando il testo ingrandito non ci sta.
+   */
+  soloTesto?: boolean;
   testID?: string;
 };
 
@@ -50,50 +63,54 @@ export function ColonnaCliente({
   style,
   aggiorna,
   sezioni,
+  soloTesto = false,
   testID,
 }: Props) {
-  const { top } = useSafeAreaInsets();
+  const top = useMargineInAlto();
   const spazioSotto = useSpazioSottoIlMenu();
   const fascia = useLarghezza();
   const larga = fascia === 'larga';
 
   return (
-    <ScrollView
-      testID={testID}
-      refreshControl={
-        aggiorna ? (
-          <RefreshControl
-            refreshing={aggiorna.inCorso}
-            onRefresh={aggiorna.onAggiorna}
-            tintColor={tema.colori.oro}
-            colors={[tema.colori.suOro]}
-            progressBackgroundColor={tema.colori.oro}
-          />
-        ) : undefined
-      }
-      style={{ flex: 1, backgroundColor: tema.colori.sfondo }}
-      contentContainerStyle={{
-        flexGrow: 1,
-        alignItems: 'center',
-        // Su schermo largo sopra c'è la barra in alto, che tiene conto dei margini di sistema.
-        paddingTop: larga ? tema.spazio.xxl : top + tema.spazio.m,
-        paddingBottom: spazioSotto,
-        paddingHorizontal: larga ? tema.spazio.xxl : tema.spazio.margineSchermata,
-      }}
-    >
-      <View
-        style={[
-          {
-            width: '100%',
-            maxWidth: larghezzaColonna(fascia, tipo),
-            gap: spazioTraSezioni(larga, sezioni),
-          },
-          centrata && { flex: 1, justifyContent: 'center' },
-          style,
-        ]}
+    // Su schermo largo sopra c'è la barra in alto, che tiene conto dei margini di sistema.
+    <View style={{ flex: 1, backgroundColor: tema.colori.sfondo, paddingTop: larga ? 0 : top }}>
+      <ScrollView
+        testID={testID}
+        tabIndex={soloTesto && Platform.OS === 'web' ? 0 : undefined}
+        refreshControl={
+          aggiorna ? (
+            <RefreshControl
+              refreshing={aggiorna.inCorso}
+              onRefresh={aggiorna.onAggiorna}
+              tintColor={tema.colori.oro}
+              colors={[tema.colori.suOro]}
+              progressBackgroundColor={tema.colori.oro}
+            />
+          ) : undefined
+        }
+        style={{ flex: 1, backgroundColor: tema.colori.sfondo }}
+        contentContainerStyle={{
+          flexGrow: 1,
+          alignItems: 'center',
+          paddingTop: larga ? tema.spazio.xxl : tema.spazio.m,
+          paddingBottom: spazioSotto,
+          paddingHorizontal: larga ? tema.spazio.xxl : tema.spazio.margineSchermata,
+        }}
       >
-        {children}
-      </View>
-    </ScrollView>
+        <View
+          style={[
+            {
+              width: '100%',
+              maxWidth: larghezzaColonna(fascia, tipo),
+              gap: spazioTraSezioni(larga, sezioni),
+            },
+            centrata && { flex: 1, justifyContent: 'center' },
+            style,
+          ]}
+        >
+          {children}
+        </View>
+      </ScrollView>
+    </View>
   );
 }

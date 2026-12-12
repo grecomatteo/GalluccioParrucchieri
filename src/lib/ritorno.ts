@@ -1,4 +1,4 @@
-// Ritorno dopo l'accesso: chi tocca Prenota, Carta o Profilo senza essere entrato passa dal
+// Ritorno dopo l'accesso: chi tocca Prenota, Carta o Profilo (o apre gli appuntamenti) senza essere entrato passa dal
 // benvenuto e, dopo l'accesso o la registrazione, torna alla scheda toccata.
 // Si ricorda solo una chiave da un elenco chiuso, mai un percorso: un indirizzo salvato e poi
 // riusato potrebbe diventare un reindirizzamento verso un altro sito.
@@ -11,6 +11,7 @@ const percorsi = {
   prenota: '/prenota',
   carta: '/carta',
   profilo: '/profilo',
+  appuntamenti: '/appuntamenti',
 } as const satisfies Record<string, Href>;
 
 export type ChiaveRitorno = keyof typeof percorsi;

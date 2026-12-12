@@ -2,6 +2,7 @@
 // basso, larga al massimo `larghezza.menu-in-basso`; da 900 punti è la Barra in alto con il marchio
 // (decisione SW-01). Prenota, Carta e Profilo chiedono l'accesso: le voci restano visibili e, per
 // chi non è entrato, portano al benvenuto ricordando da dove si veniva (src/lib/ritorno.ts).
+// Sotto i 900 punti, nella scheda Prenota il menu in basso non si mostra (i passi hanno il loro piede).
 import { router } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { View } from 'react-native';
@@ -11,11 +12,12 @@ import { BarraAlta } from '@/components/barra-alta';
 import { BarraMenu, type VoceMenu } from '@/components/barra-menu';
 import { Logo } from '@/components/logo';
 import { Pulsante } from '@/components/pulsante';
+import { sfumaturaVelo, VeloInFondo } from '@/components/zona-sicura';
 import { ricordaRitorno, type ChiaveRitorno } from '@/lib/ritorno';
 import { useSessione } from '@/lib/sessione';
 import { tema, useLarghezza } from '@/theme';
 
-export type SchedaCliente = 'index' | ChiaveRitorno;
+export type SchedaCliente = 'index' | 'prenota' | 'carta' | 'profilo';
 
 export const vociMenuCliente = [
   { chiave: 'index', nome: 'Home', icona: 'home' },
@@ -24,7 +26,7 @@ export const vociMenuCliente = [
   { chiave: 'profilo', nome: 'Profilo', icona: 'profilo' },
 ] as const satisfies readonly VoceMenu<SchedaCliente>[];
 
-function richiedeAccesso(scheda: SchedaCliente): scheda is ChiaveRitorno {
+function richiedeAccesso(scheda: SchedaCliente): scheda is SchedaCliente & ChiaveRitorno {
   return scheda !== 'index';
 }
 
@@ -33,12 +35,15 @@ export function useMenuInAlto(): boolean {
   return useLarghezza() === 'larga';
 }
 
-/** Spazio da lasciare in fondo alle schermate del cliente perché il menu non copra il contenuto. */
+/**
+ * Spazio da lasciare in fondo alle schermate del cliente perché il menu non copra il contenuto:
+ * a fine pagina l'ultima riga si ferma dove comincia il velo dietro il menu, mai dentro.
+ */
 export function useSpazioSottoIlMenu(): number {
   const { bottom } = useSafeAreaInsets();
   const inAlto = useMenuInAlto();
   if (inAlto) return bottom + tema.spazio.xxl;
-  return tema.misura.barraMenu + distanzaDalBordo(bottom) + tema.spazio.m;
+  return tema.misura.barraMenu + distanzaDalBordo(bottom) + sfumaturaVelo;
 }
 
 function distanzaDalBordo(margineDiSistema: number): number {
@@ -86,24 +91,62 @@ export function MenuCliente({ state, navigateToTab, insets }: BottomTabBarProps)
     );
   }
 
+  // Durante i passi della prenotazione il menu in basso lascia il posto al pulsante del passo
+  // (DESIGN.md, schermate 10 – 12): si esce con la freccia della testata.
+  if (attiva === 'prenota') return null;
+
+  // Il velo copre il contenuto tra il menu e il bordo, e ai suoi lati (src/components/zona-sicura).
+  const metaMenu = tema.misura.barraMenu / 2;
   return (
-    <View
-      pointerEvents="box-none"
-      style={{
-        position: 'absolute',
-        left: 0,
-        right: 0,
-        bottom: distanzaDalBordo(bottom),
-        alignItems: 'center',
-        paddingHorizontal: tema.spazio.margineSchermata,
-      }}
-    >
-      <BarraMenu
-        voci={vociMenuCliente}
-        attiva={attiva}
-        onSeleziona={seleziona}
-        style={{ width: '100%', maxWidth: tema.larghezza.menuInBasso }}
-      />
-    </View>
+    <>
+      <VeloInFondo pieno={distanzaDalBordo(bottom) + metaMenu} sfumato={metaMenu + sfumaturaVelo} />
+      <View
+        pointerEvents="box-none"
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          bottom: distanzaDalBordo(bottom),
+          alignItems: 'center',
+          paddingHorizontal: tema.spazio.margineSchermata,
+        }}
+      >
+        <BarraMenu
+          voci={vociMenuCliente}
+          attiva={attiva}
+          onSeleziona={seleziona}
+          style={{ width: '100%', maxWidth: tema.larghezza.menuInBasso }}
+        />
+      </View>
+    </>
+  );
+}
+
+const percorsiSchede = {
+  index: '/',
+  prenota: '/prenota',
+  carta: '/carta',
+  profilo: '/profilo',
+} as const satisfies Record<SchedaCliente, string>;
+
+/**
+ * La Barra in alto per le schermate fuori dalle schede (gli appuntamenti): da 900 punti ogni
+ * schermata del cliente ha il marchio e le voci in alto (SW-01). Sotto i 900 non c'è niente: lì
+ * le schermate fuori dal menu hanno solo la freccia. Si entra già con l'accesso fatto.
+ */
+export function BarraAltaFuoriDalleSchede({ attiva }: { attiva: SchedaCliente }) {
+  const inAlto = useMenuInAlto();
+  const { top, left, right } = useSafeAreaInsets();
+  if (!inAlto) return null;
+  return (
+    <BarraAlta
+      voci={vociMenuCliente}
+      attiva={attiva}
+      onSeleziona={(scheda) => router.navigate(percorsiSchede[scheda])}
+      onMarchio={() => router.navigate('/')}
+      etichettaMarchio="Galluccio Parrucchieri, vai alla Home"
+      margini={{ top, left, right }}
+      marchio={<Logo posto="barraAlta" decorativo />}
+    />
   );
 }

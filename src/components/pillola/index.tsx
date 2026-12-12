@@ -1,6 +1,7 @@
 // Pillola: azione breve dentro una riga ("Prendilo", "Sposta", "Riprenota"). Alta almeno 44, raggio
 // `controllo` come nelle schermate approvate. `principale` è oro pieno (l'azione della vista, una
 // sola); `contorno` ha il filo `bordo-forte`. Col mouse sopra: `oro-acceso` o `superficie-alta`.
+// Sulla card oro: `suOro` è scura piena (testo chiaro), `contornoSuOro` ha il filo e il testo scuri.
 import {
   ActivityIndicator,
   Pressable,
@@ -11,14 +12,51 @@ import {
 } from 'react-native';
 
 import { Testo } from '@/components/testo';
-import { tema } from '@/theme';
+import { scalaMassimaControlli } from '@/theme/scala-sito';
+import { tema, type NomeColore } from '@/theme';
 
 type StatoPressione = PressableStateCallbackType & { hovered?: boolean };
+
+export type VariantePillola = 'principale' | 'contorno' | 'suOro' | 'contornoSuOro';
+
+const aspetto: Record<
+  VariantePillola,
+  { fondo: string; fondoSopra: string; filo: string | null; testo: NomeColore; piena: boolean }
+> = {
+  principale: {
+    fondo: tema.colori.oro,
+    fondoSopra: tema.colori.oroAcceso,
+    filo: null,
+    testo: 'suOro',
+    piena: true,
+  },
+  contorno: {
+    fondo: 'transparent',
+    fondoSopra: tema.colori.superficieAlta,
+    filo: tema.colori.bordoForte,
+    testo: 'testo',
+    piena: false,
+  },
+  suOro: {
+    fondo: tema.colori.suOro,
+    fondoSopra: tema.colori.superficie,
+    filo: null,
+    testo: 'testo',
+    piena: true,
+  },
+  contornoSuOro: {
+    fondo: 'transparent',
+    fondoSopra: tema.colori.oroAcceso,
+    filo: tema.colori.suOro,
+    testo: 'suOro',
+    piena: false,
+  },
+};
 
 export type PropsPillola = {
   titolo: string;
   onPress: () => void;
-  variante?: 'principale' | 'contorno';
+  variante?: VariantePillola;
   disattivata?: boolean;
   inCaricamento?: boolean;
   /** Nome per lo screen reader se la scritta da sola non basta ("Prendilo: oggi alle 18:15, con Dario"). */
@@ -37,9 +75,9 @@ export function Pillola({
   style,
   testID,
 }: PropsPillola) {
-  const piena = variante === 'principale';
+  const a = aspetto[variante];
   const fermo = disattivata || inCaricamento;
-  const coloreTesto = piena ? 'suOro' : 'testo';
+  const coloreTesto = a.testo;
   return (
     <Pressable
       testID={testID}
@@ -53,28 +91,30 @@ export function Pillola({
         {
           minHeight: tema.misura.areaToccabileMinima,
           minWidth: tema.misura.areaToccabileMinima,
+          // Mai più larga del suo spazio: con il testo grande il titolo va a capo.
+          maxWidth: '100%',
           paddingHorizontal: tema.spazio.s,
+          paddingVertical: tema.spazio.xxs,
           borderRadius: tema.raggio.controllo,
-          borderWidth: piena ? 0 : 1,
-          borderColor: tema.colori.bordoForte,
-          backgroundColor: piena
-            ? stato.hovered && !fermo
-              ? tema.colori.oroAcceso
-              : tema.colori.oro
-            : stato.hovered && !fermo
-              ? tema.colori.superficieAlta
-              : 'transparent',
+          borderWidth: a.filo ? 1 : 0,
+          borderColor: a.filo ?? undefined,
+          backgroundColor: stato.hovered && !fermo ? a.fondoSopra : a.fondo,
           alignItems: 'center',
           justifyContent: 'center',
         },
         stato.pressed &&
-          !fermo && { opacity: piena ? tema.opacita.premutoPieno : tema.opacita.premuto },
+          !fermo && { opacity: a.piena ? tema.opacita.premutoPieno : tema.opacita.premuto },
         disattivata && { opacity: tema.opacita.disattivato },
         style,
       ]}
     >
-      <View style={{ opacity: inCaricamento ? 0 : 1 }}>
-        <Testo stile="pulsante" colore={coloreTesto} style={{ textAlign: 'center' }}>
+      <View style={{ maxWidth: '100%', opacity: inCaricamento ? 0 : 1 }}>
+        <Testo
+          stile="pulsante"
+          colore={coloreTesto}
+          maxFontSizeMultiplier={scalaMassimaControlli}
+          style={{ textAlign: 'center' }}
+        >
           {titolo}
         </Testo>
       </View>

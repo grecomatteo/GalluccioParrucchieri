@@ -184,6 +184,12 @@ Ogni scelta del backend si controlla contro il GDPR e le regole di App Store e G
 
 **Store**: l'eliminazione dell'account dall'app (App Store 5.1.1(v), Google Play) c'è già (`elimina_account`); con Apple serve anche la revoca del token (BE-04). L'accesso con Apple accanto a Google è obbligatorio su iOS. Le email verso i clienti che nascondono l'indirizzo con Apple richiedono la registrazione del mittente (sopra). Le schede "Privacy" di App Store e "Sicurezza dei dati" di Google Play devono elencare anche l'indirizzo IP, che Auth conserva nel registro degli accessi e nelle sessioni.
 
+## Sito web
+
+Il sito non è ancora online: il tunnel oggi lascia passare solo l'API, e dove servirlo (Cloudflare o un container sulla VPS) si decide quando si prepara. Una regola vale comunque, e chi prepara il server o la configurazione del proxy la scrive lì:
+
+**Le rotte dinamiche servono il loro file per ogni id.** `npx expo export` crea un file HTML per ogni schermata, e per le rotte con un parametro un file solo con il nome tra parentesi quadre: `/appuntamenti/<id>` diventa `appuntamenti/[id].html`. Il server deve rispondere a qualsiasi `/appuntamenti/<id>` con quel file e lo stato 200, come fa `npx expo serve`. Se risponde 404, o con la pagina di un'altra rotta, React riprende un HTML diverso da quello che si aspetta e la pagina si rompe (errore #418 nella console). Lo stesso vale per ogni rotta `[parametro]` che si aggiunge: l'elenco sono i file con le parentesi quadre in `dist/`.
+
 ## Controlli prima di aprire ai clienti
 
 1. **Segreti nuovi** generati con `genera-segreti.sh`, mai quelli d'esempio; copia nel gestore di password.
@@ -196,6 +202,7 @@ Ogni scelta del backend si controlla contro il GDPR e le regole di App Store e G
 8. **GDPR**: accordi sul trattamento dei dati firmati o accettati con tutti i fornitori della tabella [GDPR e regole degli store](#gdpr-e-regole-degli-store), e gli stessi fornitori elencati nell'informativa.
 9. **Email**: dominio verificato su Sweego, mittente registrato presso Apple per l'email nascosta, testi in italiano collegati e provati (anche verso un indirizzo `@privaterelay.appleid.com`).
 10. **Controlli automatici sul database vero**: i lint di Studio senza avvisi, come `npm run db:controlli` in CI.
+11. **Sito**: aprendo direttamente l'indirizzo di una rotta dinamica (per esempio `/appuntamenti/<un id vero>`) il server risponde 200 e la console del browser non mostra errori ([Sito web](#sito-web)).
 
 ## Come si aggiorna questa pagina
 

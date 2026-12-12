@@ -8,6 +8,7 @@ Questa guida spiega come funziona Galluccio Parrucchieri senza dover leggere il 
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | capire cos'è l'app e con cosa è fatta                                      | [`../../README.md`](../../README.md), poi [architettura](architettura.md) |
 | avviare il progetto sul tuo computer                                       | [sviluppo locale](sviluppo-locale.md)                                     |
+| provare la versione di oggi, passo per passo (sito, Android, iPhone)       | [prova della 0.1.0](prova-tappa-1.md)                                     |
 | capire database, permessi, migrazioni e test del backend                   | [backend](backend.md)                                                     |
 | capire login, Google, Apple ed eliminazione dell'account                   | [accesso](accesso.md)                                                     |
 | installare, proteggere, aggiornare e ripristinare il backend sulla VPS     | [messa in produzione](produzione.md)                                      |

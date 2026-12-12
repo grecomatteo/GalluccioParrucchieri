@@ -2,7 +2,7 @@
 // su una griglia di foto a 4 colonne: i barbieri sono pochi e una fila incompleta si legge male.
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { PixelRatio, ScrollView, View } from 'react-native';
+import { PixelRatio, Platform, ScrollView, View } from 'react-native';
 
 import { Avatar, AvatarSkeleton, iniziali } from '@/components/avatar';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
@@ -28,6 +28,10 @@ function FilaAvatar({ barbieri }: { barbieri: readonly Barbiere[] }) {
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
+      // Sul sito l'elenco che scorre di lato si raggiunge con Tab e si scorre con le frecce: le
+      // card dei barbieri non sono controlli (WCAG 2.1.1).
+      tabIndex={Platform.OS === 'web' ? 0 : undefined}
+      aria-label="I barbieri"
       contentContainerStyle={{ gap: tema.spazio.m }}
       testID="barbieri"
     >
@@ -35,7 +39,7 @@ function FilaAvatar({ barbieri }: { barbieri: readonly Barbiere[] }) {
         <View
           key={b.id}
           accessible
-          accessibilityLabel={b.specialita ? `${b.nome}, ${b.specialita}` : b.nome}
+          accessibilityLabel={b.nome}
           style={{ alignItems: 'center', gap: tema.spazio.xxs, minWidth: tema.misura.avatar }}
         >
           <Avatar
@@ -46,11 +50,6 @@ function FilaAvatar({ barbieri }: { barbieri: readonly Barbiere[] }) {
           <Testo stile="riga" numberOfLines={1}>
             {b.nome}
           </Testo>
-          {b.specialita ? (
-            <Testo stile="secondario" numberOfLines={1}>
-              {b.specialita}
-            </Testo>
-          ) : null}
         </View>
       ))}
     </ScrollView>
@@ -78,9 +77,7 @@ function FotoBarbiere({ barbiere, lato }: { barbiere: Barbiere; lato: number }) 
   return (
     <View
       accessible
-      accessibilityLabel={
-        barbiere.specialita ? `${barbiere.nome}, ${barbiere.specialita}` : barbiere.nome
-      }
+      accessibilityLabel={barbiere.nome}
       style={{ width: lato, gap: tema.spazio.xs }}
     >
       <View
@@ -111,16 +108,9 @@ function FotoBarbiere({ barbiere, lato }: { barbiere: Barbiere; lato: number }) 
           </Testo>
         )}
       </View>
-      <View style={{ gap: tema.spazio.xxs }}>
-        <Testo stile="riga" numberOfLines={1}>
-          {barbiere.nome}
-        </Testo>
-        {barbiere.specialita ? (
-          <Testo stile="secondario" numberOfLines={1}>
-            {barbiere.specialita}
-          </Testo>
-        ) : null}
-      </View>
+      <Testo stile="riga" numberOfLines={1}>
+        {barbiere.nome}
+      </Testo>
     </View>
   );
 }

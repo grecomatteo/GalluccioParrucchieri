@@ -6,7 +6,7 @@ import { useId, useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
-import { Campo, type RiferimentoCampo } from '@/components/campo';
+import { Campo, completamentoDataNascita, type RiferimentoCampo } from '@/components/campo';
 import { Casella, latoCasella } from '@/components/casella';
 import { SchermataModulo } from '@/components/modulo';
 import { Pulsante } from '@/components/pulsante';
@@ -24,6 +24,7 @@ import {
 import { metadatiNascosti } from '@/lib/navigazione/metadati';
 import { tornaIndietro } from '@/lib/navigazione/indietro';
 import { tema } from '@/theme';
+import { scalaTestoInColonna, useScalaTesto } from '@/theme/scala-sito';
 
 const vuota: DatiRegistrazioneGrezzi = {
   nome: '',
@@ -44,6 +45,8 @@ export function generateMetadata() {
 }
 
 export default function Registrazione() {
+  // Con il testo molto grande nome e cognome stanno uno sotto l'altro.
+  const inColonna = useScalaTesto() > scalaTestoInColonna;
   const [dati, setDati] = useState(vuota);
   const [errori, setErrori] = useState<Partial<Record<CampoRegistrazione, string>>>({});
   const [errore, setErrore] = useState<string | null>(null);
@@ -97,8 +100,8 @@ export default function Registrazione() {
       >
         <Testata etichetta="Nuovo account" onIndietro={() => tornaIndietro('/accesso/email')} />
         <Titolo livello="l">Piacere.</Titolo>
-        <View style={{ flexDirection: 'row', gap: tema.spazio.s }}>
-          <View style={{ flex: 1 }}>
+        <View style={{ flexDirection: inColonna ? 'column' : 'row', gap: tema.spazio.s }}>
+          <View style={{ flex: inColonna ? undefined : 1 }}>
             <Campo
               ref={rifNome}
               etichetta="Nome"
@@ -113,7 +116,7 @@ export default function Registrazione() {
               submitBehavior="submit"
             />
           </View>
-          <View style={{ flex: 1 }}>
+          <View style={{ flex: inColonna ? undefined : 1 }}>
             <Campo
               ref={rifCognome}
               etichetta="Cognome"
@@ -169,7 +172,7 @@ export default function Registrazione() {
           value={dati.dataNascita}
           onChangeText={(testo) => cambia('dataNascita')(formattaData(testo))}
           errore={errori.dataNascita}
-          autoComplete="birthdate-full"
+          autoComplete={completamentoDataNascita}
           keyboardType="number-pad"
           maxLength={10}
           returnKeyType="done"

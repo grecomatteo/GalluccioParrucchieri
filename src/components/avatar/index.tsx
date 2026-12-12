@@ -7,6 +7,7 @@ import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { Icona, type NomeIcona } from '@/components/icona';
 import { Skeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
+import { scalaMassimaControlli } from '@/theme/scala-sito';
 import { tema } from '@/theme';
 
 import { iniziali } from './iniziali';
@@ -92,7 +93,15 @@ export function Avatar({
             accessible={false}
           />
         ) : (
-          <Testo stile="titoloS" numberOfLines={1} adjustsFontSizeToFit>
+          // Le iniziali sono due ("Vincenzo V." e "Vincenzo I."): nel font dei titoli, stretto e
+          // alto, si toccavano. Nel testo delle righe restano leggibili e distinte, come nel mock.
+          // Stanno in un cerchio di misura fissa: con il testo grande crescono fino al 200%.
+          <Testo
+            stile="riga"
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            maxFontSizeMultiplier={scalaMassimaControlli}
+          >
             {iniziali(nome)}
           </Testo>
         )}

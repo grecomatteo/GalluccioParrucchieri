@@ -2,6 +2,7 @@
 import { Platform, Text, type TextProps } from 'react-native';
 
 import { ariaSito } from '@/components/accessibilita';
+import { conScalaDelSito, scalaTestoSito } from '@/theme/scala-sito';
 import {
   propsTesto,
   riduzioneTitolo,
@@ -30,12 +31,15 @@ export function Testo({ stile = 'corpo', colore, cifreFisse, style, ...props }: 
     <Text
       maxFontSizeMultiplier={maxFontSizeMultiplier}
       {...props}
-      style={[
-        stileTesto,
-        { color: tema.colori[colore ?? coloreDiBase[stile] ?? 'testo'] },
-        cifreFisse && { fontVariant: ['tabular-nums'] },
-        style,
-      ]}
+      style={conScalaDelSito(
+        [
+          stileTesto,
+          { color: tema.colori[colore ?? coloreDiBase[stile] ?? 'testo'] },
+          cifreFisse && { fontVariant: ['tabular-nums'] },
+          style,
+        ],
+        props.maxFontSizeMultiplier ?? maxFontSizeMultiplier,
+      )}
     />
   );
 }
@@ -73,7 +77,10 @@ export function Titolo({ livello = 'm', children, colore, style, ...props }: Pro
           children,
           tema.testo[stile].stile.fontSize ?? 0,
           larghezza - 2 * tema.spazio.margineSchermata,
-          Platform.OS === 'web' ? 1 : Math.min(scalaTesto, scalaMassima ?? scalaTesto),
+          Math.min(
+            Platform.OS === 'web' ? scalaTestoSito : scalaTesto,
+            scalaMassima ?? Number.POSITIVE_INFINITY,
+          ),
         );
   return (
     <Testo
@@ -89,7 +96,12 @@ export function Titolo({ livello = 'm', children, colore, style, ...props }: Pro
       ]}
     >
       {corpo}
-      {finale ? <Text style={{ color: tema.colori.oro }}>{finale}</Text> : null}
+      {finale ? (
+        // Sul fondo oro il punto oro sparirebbe: lì prende il colore del titolo.
+        <Text style={{ color: colore === 'suOro' ? tema.colori.suOro : tema.colori.oro }}>
+          {finale}
+        </Text>
+      ) : null}
     </Testo>
   );
 }
