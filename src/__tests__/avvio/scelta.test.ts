@@ -1,6 +1,7 @@
 import { immaginiApertura } from '@/components/apertura/immagini';
 import { datiLogo } from '@/components/logo/logo-dati';
 import {
+  attesaDatiMs,
   attesaMassimaMs,
   avanzamentoAvvio,
   puoUscire,
@@ -62,14 +63,24 @@ describe('quando il logo lascia il posto alla Home', () => {
     expect(puoUscire({ animazioneFinita: true, passi: tutti, trascorsoMs: 0 })).toBe(true);
   });
 
-  it('aspetta anche i dati della Home: il logo non lascia il posto a una Home vuota', () => {
+  it("aspetta i dati della Home, ma al massimo un secondo dopo la fine dell'animazione", () => {
     const passi = { font: true, sessione: true, dati: false };
     expect(puoUscire({ animazioneFinita: true, passi, trascorsoMs: 0 })).toBe(false);
-    expect(puoUscire({ animazioneFinita: true, passi, trascorsoMs: attesaMassimaMs - 1 })).toBe(
-      false,
-    );
-    // Oltre il tempo massimo la Home entra con gli skeleton.
+    expect(
+      puoUscire({ animazioneFinita: true, passi, trascorsoMs: 0, dopoFineMs: attesaDatiMs - 1 }),
+    ).toBe(false);
+    // Poi la Home entra con gli skeleton.
+    expect(
+      puoUscire({ animazioneFinita: true, passi, trascorsoMs: 0, dopoFineMs: attesaDatiMs }),
+    ).toBe(true);
     expect(puoUscire({ animazioneFinita: true, passi, trascorsoMs: attesaMassimaMs })).toBe(true);
+  });
+
+  it("senza font o sessione l'attesa dei dati scaduta non basta: conta il tempo massimo", () => {
+    const passi = { font: true, sessione: false, dati: true };
+    expect(
+      puoUscire({ animazioneFinita: true, passi, trascorsoMs: 0, dopoFineMs: attesaDatiMs * 3 }),
+    ).toBe(false);
   });
 
   it('senza font o sessione aspetta, ma non oltre il tempo massimo', () => {

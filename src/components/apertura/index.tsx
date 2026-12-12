@@ -23,6 +23,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { misuraLogo } from '@/components/logo';
 import {
+  attesaDatiMs,
   attesaMassimaMs,
   attesaSicurezzaMs,
   avanzamentoAvvio,
@@ -90,6 +91,7 @@ export function Apertura() {
   const [inUscita, setInUscita] = useState(false);
   const [animazioneFinita, setAnimazioneFinita] = useState(false);
   const [scaduta, setScaduta] = useState(false);
+  const [datiScaduti, setDatiScaduti] = useState(false);
   const [pezziPronti, setPezziPronti] = useState(false);
   const uscitaPartita = useRef(false);
   const scatola = useRef<ComponentRef<typeof View>>(null);
@@ -161,10 +163,18 @@ export function Apertura() {
     return () => clearTimeout(sicurezza);
   }, []);
 
+  // Finita l'animazione, i dati della Home si aspettano al massimo `attesaDatiMs`.
+  useEffect(() => {
+    if (!animazioneFinita) return;
+    const attesa = setTimeout(() => setDatiScaduti(true), attesaDatiMs);
+    return () => clearTimeout(attesa);
+  }, [animazioneFinita]);
+
   const pronta = puoUscire({
     animazioneFinita,
     passi,
     trascorsoMs: scaduta ? attesaMassimaMs : 0,
+    dopoFineMs: datiScaduti ? attesaDatiMs : 0,
   });
 
   useEffect(() => {

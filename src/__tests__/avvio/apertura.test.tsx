@@ -6,7 +6,12 @@ import { ATTESA_PEZZI, Apertura } from '@/components/apertura';
 import { inizioUscita, durataUscita } from '@/components/apertura/regia';
 import { Logo } from '@/components/logo';
 import * as avvio from '@/lib/avvio';
-import { attesaMassimaMs, attesaSicurezzaMs, type PassiAvvio } from '@/lib/avvio/scelta';
+import {
+  attesaDatiMs,
+  attesaMassimaMs,
+  attesaSicurezzaMs,
+  type PassiAvvio,
+} from '@/lib/avvio/scelta';
 import * as memoria from '@/lib/avvio/memoria';
 
 jest.mock('react-native-reanimated', () => {
@@ -112,11 +117,19 @@ describe('Apertura', () => {
     passi.mockReturnValue({ font: true, sessione: true, dati: false });
     const { rerender } = await render(<Apertura />);
     await avanza(ATTESA_PEZZI + 40);
-    await avanza(inizioUscita.media + durataUscita + 600);
+    await avanza(inizioUscita.media + attesaDatiMs - 200);
     expect(aperturaPresente()).toBe(true);
     passi.mockReturnValue(pronti);
     await rerender(<Apertura />);
     await avanza(durataUscita + 300);
+    expect(aperturaPresente()).toBe(false);
+  });
+
+  it('ma non oltre un secondo dopo la fine: poi la Home entra con gli skeleton', async () => {
+    versioneVista.mockReturnValue('2.0.0');
+    passi.mockReturnValue({ font: true, sessione: true, dati: false });
+    await montaEParti();
+    await avanza(inizioUscita.media + attesaDatiMs + durataUscita + 300);
     expect(aperturaPresente()).toBe(false);
   });
 
