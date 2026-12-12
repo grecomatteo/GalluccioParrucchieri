@@ -1,4 +1,4 @@
-import { dataDiOggi, sopratitoloPubblico, testoSaluto } from '@/components/home/saluto';
+import { dataDiOggi, testoSaluto } from '@/components/home/saluto';
 import {
   daRigaContatti,
   datiStrutturati,
@@ -82,10 +82,5 @@ describe('saluto', () => {
   it('scrive la data nel fuso del salone e tace con un fuso sconosciuto', () => {
     expect(dataDiOggi('Europe/Rome', new Date('2026-12-09T23:30:00Z'))).toBe('Giovedì 10 dicembre');
     expect(dataDiOggi('Marte/Olympus')).toBeNull();
-  });
-
-  it('presenta il salone con la città senza CAP', () => {
-    expect(sopratitoloPubblico('00100 Roma')).toBe('Barbiere a Roma');
-    expect(sopratitoloPubblico(null)).toBe('Barbiere');
   });
 });

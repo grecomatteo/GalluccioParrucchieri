@@ -53,13 +53,9 @@ export function SalutoCliente({ nome, fuso }: PropsSaluto) {
   );
 }
 
-/** "Barbiere a Roma" dalla città del database, senza il CAP davanti. */
-export function sopratitoloPubblico(citta: string | null | undefined): string {
-  const nome = citta?.replace(/^\d{5}\s*/, '').trim();
-  return nome ? `Barbiere a ${nome}` : 'Barbiere';
-}
-
-export function PresentazionePubblica({ citta }: { citta: string | null | undefined }) {
+// Niente occhiello sopra il titolo (era "Barbiere a <città>"): Matteo non lo vuole (12/12/2026).
+// La città resta in "Dove siamo" e nel piè di pagina.
+export function PresentazionePubblica() {
   function prenota() {
     // Prenota chiede l'accesso: dopo il benvenuto si torna su Prenota (src/lib/ritorno.ts).
     ricordaRitorno('prenota');
@@ -67,10 +63,7 @@ export function PresentazionePubblica({ citta }: { citta: string | null | undefi
   }
   return (
     <View style={{ gap: tema.spazio.m, alignItems: 'flex-start' }} testID="presentazione">
-      <View style={{ gap: tema.spazio.xs }}>
-        <Etichetta>{sopratitoloPubblico(citta)}</Etichetta>
-        <Titolo livello="xl">Prenota il tuo taglio.</Titolo>
-      </View>
+      <Titolo livello="xl">Prenota il tuo taglio.</Titolo>
       <Testo colore="testoSecondario">
         Scegli il servizio, il barbiere e l&apos;orario: vedi solo i posti liberi. Ci vuole meno di
         un minuto.

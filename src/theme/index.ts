@@ -47,7 +47,7 @@ const movimento = {
     ...mappaChiavi(
       {
         'durata-completa': apertura['durata-completa'],
-        'durata-breve': apertura['durata-breve'],
+        'durata-media': apertura['durata-media'],
         uscita: apertura.uscita,
         'ritardo-tra-lettere': apertura['ritardo-tra-lettere'],
       },

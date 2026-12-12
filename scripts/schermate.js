@@ -273,6 +273,18 @@ const schermate = [
     percorso: `/appuntamenti/${mieiAppuntamenti[1].id}`,
     cliente: true,
   },
+  {
+    nome: 'appuntamento-sposta',
+    percorso: `/appuntamenti/sposta?id=${mieiAppuntamenti[0].id}`,
+    cliente: true,
+  },
+  {
+    // La conferma di uno spostamento: il vecchio è l'annullato dei dati finti (prezzo diverso,
+    // così si vede anche la riga del prezzo cambiato).
+    nome: 'appuntamento-spostato',
+    percorso: `/appuntamenti/spostato?id=${mieiAppuntamenti[0].id}&da=${mieiAppuntamenti[2].id}`,
+    cliente: true,
+  },
   { nome: 'carta', percorso: '/carta', cliente: true },
   { nome: 'profilo', percorso: '/profilo', cliente: true },
   { nome: 'profilo-caricamento', percorso: '/profilo', cliente: true, stato: 'attesa' },
