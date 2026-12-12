@@ -7,7 +7,6 @@ import {
   titoloConferma,
   etichettaOrario,
   postiDelGiorno,
-  quandoBreve,
   quandoInFrase,
   quandoPostoLibero,
 } from '@/lib/prenotazione';
@@ -34,17 +33,6 @@ describe('testi dei passi', () => {
     expect(quandoInFrase(new Date('2026-12-11T14:00:00Z'), ROMA, adesso)).toBe(
       'venerdì 11 alle 15:00',
     );
-  });
-
-  it('il giorno del cambio dell’ora: le 3:00 locali restano 3:00', () => {
-    // 28 marzo 2027, a Roma si passa da +1 a +2 alle 2:00.
-    const inizio = new Date('2027-03-28T01:00:00Z');
-    expect(quandoBreve(inizio, ROMA)).toBe('Dom 28 · 3:00');
-  });
-
-  it('un telefono in un altro fuso vede le ore del salone', () => {
-    // Le 9:30 di Roma sono le 3:30 a New York: si scrive 9:30.
-    expect(quandoBreve(new Date('2026-12-10T08:30:00Z'), ROMA)).toBe('Gio 10 · 9:30');
   });
 
   it('etichette per lo screen reader e conteggi al singolare', () => {

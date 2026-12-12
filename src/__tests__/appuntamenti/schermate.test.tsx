@@ -209,7 +209,16 @@ describe('elenco degli appuntamenti', () => {
     expect(card).toBeTruthy();
     // Con il numero del giorno e il prezzo letto (quello grande in trasparenza è decorativo).
     expect(screen.getByText('Gio 10 · 17:30')).toBeTruthy();
+    // La stessa card della Home: lo screen reader sente la data per esteso, come nelle righe.
+    expect(screen.getByLabelText('Giovedì 10 dicembre alle 17:30')).toBeTruthy();
     expect(screen.getByText(/^Sfumatura con Luigi · \d+(,\d{2})?€$/)).toBeTruthy();
+    // Qui la pillola di destra è sempre "Dettagli", anche quando si potrebbe spostare.
+    expect(screen.queryByTestId('primo-prossimo-sposta')).toBeNull();
+    await fireEvent.press(screen.getByTestId('primo-prossimo-dettagli'));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/appuntamenti/[id]',
+      params: { id: PROSSIMO },
+    });
     expect(screen.getByText('Più avanti')).toBeTruthy();
     expect(
       screen.getByRole('button', { name: 'Giovedì 24 dicembre, 10:00, Barba, con Luigi' }),

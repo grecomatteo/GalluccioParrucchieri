@@ -4,7 +4,6 @@ import {
   leggiIstante,
   leggiPeriodo,
   prezzoBreve,
-  quandoAppuntamento,
 } from '@/lib/salone';
 
 describe('prossimo appuntamento', () => {
@@ -37,14 +36,20 @@ describe('prossimo appuntamento', () => {
     id: 'a1',
     periodo: '["2026-12-10 16:30:00+00","2026-12-10 17:00:00+00")',
     prezzo_centesimi: 2800,
-    servizi: { nome: 'Sfumatura + barba' },
+    servizi: { nome: 'Sfumatura + barba', attivo: true },
     barbieri: { nome: 'Luigi' },
   };
 
-  it('mostra giorno e ora nel fuso del salone', () => {
+  it('legge servizio, barbiere e se il servizio si prenota ancora', () => {
     const app = daRigaAppuntamento(riga);
-    expect(app && quandoAppuntamento(app, 'Europe/Rome')).toBe('Gio 10 - 17:30');
+    expect(app).toMatchObject({ inizio: new Date('2026-12-10T16:30:00Z'), servizioAttivo: true });
     expect(app && cosaAppuntamento(app)).toBe('Sfumatura + barba con Luigi');
+  });
+
+  it('servizio disattivato o nascosto dalla RLS: non si sposta dall’app', () => {
+    const spento = daRigaAppuntamento({ ...riga, servizi: { nome: 'Sfumatura', attivo: false } });
+    expect(spento?.servizioAttivo).toBe(false);
+    expect(daRigaAppuntamento({ ...riga, servizi: null })?.servizioAttivo).toBe(false);
   });
 
   it('con barbiere o servizio disattivati usa un ripiego, mai un vuoto', () => {

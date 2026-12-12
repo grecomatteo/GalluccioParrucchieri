@@ -1,8 +1,6 @@
 // Il prossimo appuntamento del cliente, per la card oro della Home: il primo `prenotato` che non
 // è ancora finito. Se nel frattempo il barbiere o il servizio sono stati disattivati la RLS li
 // nasconde al cliente: i nomi mancano e la card usa un testo di ripiego, mai un vuoto.
-import { formattaOra, partiNelFuso, siglaGiorno } from './fuso';
-
 export type ProssimoAppuntamento = {
   id: string;
   inizio: Date;
@@ -10,6 +8,11 @@ export type ProssimoAppuntamento = {
   servizio: string | null;
   barbiere: string | null;
   prezzoCentesimi: number;
+  /**
+   * Il servizio si prenota ancora: senza, "Sposta" non avrebbe orari da offrire. Falso anche se
+   * il servizio non si legge (la RLS nasconde al cliente quelli disattivati).
+   */
+  servizioAttivo: boolean;
 };
 
 // Un estremo di tstzrange come lo scrive Postgres: "2026-12-11 16:30:00+00" (anche con
@@ -46,7 +49,7 @@ export type RigaAppuntamento = {
   id: string;
   periodo: unknown;
   prezzo_centesimi: number;
-  servizi: { nome: string } | null;
+  servizi: { nome: string; attivo: boolean } | null;
   barbieri: { nome: string } | null;
 };
 
@@ -59,17 +62,12 @@ export function daRigaAppuntamento(riga: RigaAppuntamento): ProssimoAppuntamento
     servizio: riga.servizi?.nome?.trim() || null,
     barbiere: riga.barbieri?.nome?.trim() || null,
     prezzoCentesimi: riga.prezzo_centesimi,
+    servizioAttivo: riga.servizi?.attivo === true,
   };
 }
 
-/** "Gio 10 - 17:30" nel fuso del salone (il Titolo lo mette in maiuscolo). */
-export function quandoAppuntamento(app: ProssimoAppuntamento, fuso: string): string {
-  const p = partiNelFuso(app.inizio, fuso);
-  return `${siglaGiorno(p.giornoSettimana)} ${p.giorno} - ${formattaOra(p.ore, p.minuti)}`;
-}
-
 /** "Sfumatura con Luigi"; senza nomi un ripiego, mai un vuoto. */
-export function cosaAppuntamento(app: ProssimoAppuntamento): string {
+export function cosaAppuntamento(app: Pick<ProssimoAppuntamento, 'servizio' | 'barbiere'>): string {
   const servizio = app.servizio ?? 'Il tuo appuntamento';
   return app.barbiere ? `${servizio} con ${app.barbiere}` : servizio;
 }

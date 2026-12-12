@@ -164,7 +164,7 @@ describe('Home del cliente', () => {
               id: 'a1',
               periodo: '["2030-01-10 16:30:00+00","2030-01-10 17:00:00+00")',
               prezzo_centesimi: 2800,
-              servizi: { nome: 'Sfumatura + barba' },
+              servizi: { nome: 'Sfumatura + barba', attivo: true },
               barbieri: { nome: 'Luigi' },
             },
           ],
@@ -173,8 +173,11 @@ describe('Home del cliente', () => {
       }),
     );
     expect(await screen.findByText('Ciao, Marco')).toBeTruthy();
-    expect(await screen.findByText('Gio 10 - 17:30')).toBeTruthy();
+    // Lo stesso formato della card dell'elenco; lo screen reader sente la data per esteso.
+    expect(await screen.findByText('Gio 10 · 17:30')).toBeTruthy();
+    expect(screen.getByLabelText('Giovedì 10 gennaio 2030 alle 17:30')).toBeTruthy();
     expect(screen.getByText('Sfumatura + barba con Luigi · 28€')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Sposta il prossimo appuntamento' })).toBeTruthy();
     expect(screen.queryByText(/Prenota il tuo taglio/)).toBeNull();
   });
 

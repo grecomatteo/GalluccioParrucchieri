@@ -28,6 +28,7 @@ import { OrariSkeleton, TesseraOrario } from '@/components/tessera-orario';
 import { Etichetta, Testo } from '@/components/testo';
 import {
   appuntamentoCheBlocca,
+  giornoNumeroEOra,
   useMieiAppuntamenti,
   useSposta,
   type Appuntamento,
@@ -43,7 +44,6 @@ import {
   etichettaOrario,
   orariDellePagine,
   postiDelGiorno,
-  quandoBreve,
   giornoEOraInFrase,
   quandoInFrase,
   quandoPostoLibero,
@@ -454,7 +454,7 @@ export function PassoOrario({
           </View>
         ) : null}
         <BarraRiepilogo
-          titolo={quandoBreve(sceltaValida.inizio, fuso)}
+          titolo={giornoNumeroEOra(sceltaValida.inizio, fuso)}
           sottotitolo={[
             servizio.nome,
             nomeScelto || 'Chiunque',

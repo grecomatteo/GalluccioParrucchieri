@@ -4,7 +4,10 @@ import {
   frasePostoLiberato,
   giornoEOra,
   giornoEsteso,
+  giornoEstesoEOra,
   giornoNumeroEOra,
+  limiteDaRegole,
+  siPuoSpostare,
   statoTesto,
   type Appuntamento,
 } from '@/lib/appuntamenti';
@@ -39,6 +42,25 @@ describe('giorni e ore', () => {
 
   it('la card del prossimo ha anche il numero del giorno', () => {
     expect(giornoNumeroEOra(new Date('2026-12-31T16:30:00Z'), fuso)).toBe('Gio 31 · 17:30');
+  });
+
+  it('il giorno del cambio dell’ora: le 3:00 locali restano 3:00', () => {
+    // 28 marzo 2027, a Roma si passa da +1 a +2 alle 2:00.
+    expect(giornoNumeroEOra(new Date('2027-03-28T01:00:00Z'), fuso)).toBe('Dom 28 · 3:00');
+  });
+
+  it('un telefono in un altro fuso vede le ore del salone', () => {
+    // Le 9:30 di Roma sono le 3:30 a New York: si scrive 9:30.
+    expect(giornoNumeroEOra(new Date('2026-12-10T08:30:00Z'), fuso)).toBe('Gio 10 · 9:30');
+  });
+
+  it('per lo screen reader la data per esteso, con l’anno se è un altro', () => {
+    expect(giornoEstesoEOra(new Date('2026-12-10T16:30:00Z'), fuso, adesso)).toBe(
+      'Giovedì 10 dicembre alle 17:30',
+    );
+    expect(giornoEstesoEOra(new Date('2027-01-01T07:00:00Z'), fuso, adesso)).toBe(
+      'Venerdì 1 gennaio 2027 all’8:00',
+    );
   });
 
   it('un appuntamento a mezzanotte e mezza è del giorno dopo, non di quello prima', () => {
@@ -107,5 +129,45 @@ describe('frasePostoLiberato', () => {
         adesso,
       ),
     ).toBe('Liberi il posto di domani alle 17:30 con Luigi G. Qualcun altro potrà prenderlo.');
+  });
+});
+
+describe('siPuoSpostare', () => {
+  it('prenotato, prima del limite e con il servizio attivo', () => {
+    expect(siPuoSpostare(app(), adesso)).toBe(true);
+  });
+
+  it('al limite esatto non più, come sul server', () => {
+    expect(siPuoSpostare(app(), new Date('2026-12-10T13:29:59Z'))).toBe(true);
+    expect(siPuoSpostare(app(), new Date('2026-12-10T13:30:00Z'))).toBe(false);
+  });
+
+  it('servizio disattivato, senza limite o non prenotato: no', () => {
+    expect(siPuoSpostare(app({ servizio: { id: 's', nome: 'S', attivo: false } }), adesso)).toBe(
+      false,
+    );
+    expect(siPuoSpostare(app({ modificabileFino: null }), adesso)).toBe(false);
+    expect(siPuoSpostare(app({ stato: 'annullato', motivo: 'disdetta_cliente' }), adesso)).toBe(
+      false,
+    );
+  });
+});
+
+describe('limiteDaRegole', () => {
+  const inizio = new Date('2026-12-15T16:30:00Z');
+
+  it('l’inizio meno le ore del salone; senza limite, o regole non lette, l’inizio', () => {
+    expect(limiteDaRegole(inizio, 3)).toEqual(new Date('2026-12-15T13:30:00Z'));
+    expect(limiteDaRegole(inizio, 0)).toEqual(inizio);
+    expect(limiteDaRegole(inizio, null)).toEqual(inizio);
+    expect(limiteDaRegole(inizio, undefined)).toEqual(inizio);
+  });
+
+  it('conta ore vere anche nella notte del cambio dell’ora', () => {
+    // 28 marzo 2027: alle 2:00 di Roma si passa alle 3:00. Le 10:00 locali meno 12 ore sono le
+    // 21:00 del giorno prima, come in Postgres (timestamptz meno un intervallo in ore).
+    expect(limiteDaRegole(new Date('2027-03-28T08:00:00Z'), 12)).toEqual(
+      new Date('2027-03-27T20:00:00Z'),
+    );
   });
 });

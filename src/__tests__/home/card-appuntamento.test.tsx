@@ -1,10 +1,11 @@
-// La card del prossimo appuntamento in Home con "Aggiungi al calendario" e "Sposta" (PR 11).
+// La card del prossimo appuntamento in Home con "Aggiungi al calendario" e "Sposta", che diventa
+// "Dettagli" quando l'appuntamento non si sposta più dall'app (limite o servizio disattivato).
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import { clientFinto, type Esito } from '@/aiuti-test/client-supabase-finto';
-import { ProssimoAppuntamento, siSpostaDallApp } from '@/components/home/prossimo-appuntamento';
+import { ProssimoAppuntamento } from '@/components/home/prossimo-appuntamento';
 import { aggiungiAlCalendario } from '@/lib/calendario';
 import { creaClientDati } from '@/lib/dati/client';
 import { adessoServer } from '@/lib/orologio';
@@ -30,6 +31,7 @@ const appuntamento = {
   servizio: 'Sfumatura',
   barbiere: 'Luigi',
   prezzoCentesimi: 2200,
+  servizioAttivo: true,
 };
 
 const contatti = {
@@ -49,7 +51,7 @@ const regole = (ore: number | null): Esito => ({
   error: null,
 });
 
-async function mostra(impostazioni: Esito) {
+async function mostra(impostazioni: Esito, app: typeof appuntamento = appuntamento) {
   const finto = clientFinto({ impostazioni_salone: impostazioni });
   jest.mocked(supabase).mockReturnValue(finto.client);
   const client = creaClientDati();
@@ -58,7 +60,7 @@ async function mostra(impostazioni: Esito) {
   await render(
     <QueryClientProvider client={client}>
       <ProssimoAppuntamento
-        appuntamento={appuntamento}
+        appuntamento={app}
         fuso="Europe/Rome"
         contatti={contatti}
         errore={false}
@@ -83,7 +85,7 @@ afterEach(() => clienti.splice(0).forEach((c) => c.clear()));
 describe('card del prossimo appuntamento in Home', () => {
   it('"Sposta" apre lo spostamento di quell’appuntamento', async () => {
     await mostra(regole(3));
-    await fireEvent.press(await screen.findByTestId('home-sposta'));
+    await fireEvent.press(await screen.findByTestId('prossimo-appuntamento-sposta'));
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/appuntamenti/sposta',
       params: { id: 'a1' },
@@ -92,7 +94,7 @@ describe('card del prossimo appuntamento in Home', () => {
 
   it('"Aggiungi al calendario" passa servizio, barbiere, orario e indirizzo del salone', async () => {
     await mostra(regole(3));
-    await fireEvent.press(await screen.findByTestId('home-calendario'));
+    await fireEvent.press(await screen.findByTestId('prossimo-appuntamento-calendario'));
     expect(aggiungiAlCalendario).toHaveBeenCalledTimes(1);
     const [evento] = jest.mocked(aggiungiAlCalendario).mock.calls[0] ?? [];
     expect(evento).toMatchObject({
@@ -103,20 +105,17 @@ describe('card del prossimo appuntamento in Home', () => {
     expect(evento?.luogo).toContain('Via di Prova 1');
   });
 
-  it('senza limite si sposta fino all’inizio, come sul server', () => {
-    const inizio = new Date('2026-12-15T16:30:00Z');
-    expect(siSpostaDallApp(inizio, null, new Date('2026-12-15T16:29:00Z'))).toBe(true);
-    expect(siSpostaDallApp(inizio, null, inizio)).toBe(false);
-    expect(siSpostaDallApp(inizio, 3, new Date('2026-12-15T13:29:59Z'))).toBe(true);
-    expect(siSpostaDallApp(inizio, 3, new Date('2026-12-15T13:30:00Z'))).toBe(false);
-    expect(siSpostaDallApp(inizio, undefined, inizio)).toBe(true);
+  it('lo screen reader sente la data per esteso, non "Mar 15 · 17:30"', async () => {
+    await mostra(regole(3));
+    expect(await screen.findByText('Mar 15 · 17:30')).toBeTruthy();
+    expect(screen.getByLabelText('Martedì 15 dicembre alle 17:30')).toBeTruthy();
   });
 
   it('oltre il limite per spostare dall’app: "Dettagli" al posto di "Sposta"', async () => {
     jest.mocked(adessoServer).mockReturnValue(new Date('2026-12-15T14:00:00Z'));
     await mostra(regole(3));
-    await fireEvent.press(await screen.findByTestId('home-dettagli'));
-    expect(screen.queryByTestId('home-sposta')).toBeNull();
+    await fireEvent.press(await screen.findByTestId('prossimo-appuntamento-dettagli'));
+    expect(screen.queryByTestId('prossimo-appuntamento-sposta')).toBeNull();
     expect(router.push).toHaveBeenCalledWith('/appuntamenti/a1');
   });
 
@@ -127,6 +126,36 @@ describe('card del prossimo appuntamento in Home', () => {
       expect(finto.chiamate.some((c) => c.tabella === 'impostazioni_salone')).toBe(true),
     );
     await act(async () => undefined);
-    expect(screen.getByTestId('home-sposta')).toBeTruthy();
+    expect(screen.getByTestId('prossimo-appuntamento-sposta')).toBeTruthy();
+  });
+
+  it('senza limite si sposta fino all’inizio, come sul server', async () => {
+    jest.mocked(adessoServer).mockReturnValue(new Date('2026-12-15T16:29:00Z'));
+    await mostra(regole(null));
+    expect(await screen.findByTestId('prossimo-appuntamento-sposta')).toBeTruthy();
+  });
+
+  it('servizio disattivato (o nascosto dalla RLS): "Dettagli" anche prima del limite', async () => {
+    await mostra(regole(3), { ...appuntamento, servizioAttivo: false });
+    await waitFor(() => expect(screen.getByTestId('prossimo-appuntamento-dettagli')).toBeTruthy());
+    expect(screen.queryByTestId('prossimo-appuntamento-sposta')).toBeNull();
+  });
+
+  it('con la Home aperta, al limite "Sposta" diventa "Dettagli"', async () => {
+    jest.useFakeTimers();
+    try {
+      // Il limite è alle 13:30 (3 ore prima delle 16:30): un minuto prima.
+      jest.setSystemTime(new Date('2026-12-15T13:29:00Z'));
+      jest.mocked(adessoServer).mockImplementation(() => new Date(Date.now()));
+      await mostra(regole(3));
+      await waitFor(() => expect(screen.getByTestId('prossimo-appuntamento-sposta')).toBeTruthy());
+      await act(async () => {
+        jest.advanceTimersByTime(61_000);
+      });
+      expect(screen.queryByTestId('prossimo-appuntamento-sposta')).toBeNull();
+      expect(screen.getByTestId('prossimo-appuntamento-dettagli')).toBeTruthy();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

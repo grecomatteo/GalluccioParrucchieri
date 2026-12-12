@@ -12,7 +12,7 @@ import {
 } from '@/components/prenotazione/passo-orario';
 import { SchermataPassoSkeleton } from '@/components/prenotazione/schermata-passo';
 import {
-  modificabile,
+  siPuoSpostare,
   useMieiAppuntamenti,
   useRileggiSeManca,
   type Appuntamento,
@@ -120,11 +120,7 @@ function Spostamento({
   // vecchia potrebbe non sapere che il salone l'ha annullato (notifica arrivata con l'app in
   // sfondo, che invalida gli appuntamenti al ritorno). Una rilettura fallita conta come fatta.
   const letto = miei.isFetchedAfterMount || (trovato !== undefined && !miei.isStale);
-  const spostabile =
-    trovato !== undefined &&
-    trovato.stato === 'prenotato' &&
-    trovato.servizio.attivo &&
-    modificabile(trovato, adessoServer());
+  const spostabile = trovato !== undefined && siPuoSpostare(trovato, adessoServer());
   // L'appuntamento si fissa la prima volta che è spostabile: dopo, la cache può cambiare (lo
   // spostamento appena riuscito segna il vecchio come spostato, un altro telefono lo disdice) e
   // non deve portare via la schermata. Lo spostamento di un appuntamento cambiato nel frattempo lo

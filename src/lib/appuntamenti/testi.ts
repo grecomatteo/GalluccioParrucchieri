@@ -20,9 +20,9 @@ export function giornoEOra(inizio: Date, fuso: string): string {
 }
 
 /**
- * "Gio 10 · 17:30": il titolo della card del prossimo appuntamento, che non ha la data per esteso
- * sopra. Senza il numero, un giovedì fra tre settimane si leggerebbe "questo giovedì". A 320 punti
- * va a capo prima dell'ora ("GIO 10 ·" / "17:30"), come la card della Home.
+ * "Gio 10 · 17:30": il titolo della card del prossimo appuntamento (Home ed elenco), la barra di
+ * riepilogo e "Ne hai già uno" della prenotazione. Senza il numero, un giovedì fra tre settimane
+ * si leggerebbe "questo giovedì". A 320 punti va a capo prima dell'ora ("GIO 10 ·" / "17:30").
  */
 export function giornoNumeroEOra(inizio: Date, fuso: string): string {
   const p = partiNelFuso(inizio, fuso);
@@ -38,6 +38,15 @@ export function giornoEsteso(inizio: Date, fuso: string, adesso?: Date): string 
   const testo = dataPerEsteso(p);
   if (!adesso || partiNelFuso(adesso, fuso).anno === p.anno) return testo;
   return `${testo} ${p.anno}`;
+}
+
+/**
+ * "Giovedì 10 dicembre alle 17:30": quello che lo screen reader dice al posto di "Gio 10 · 17:30"
+ * nella card del prossimo appuntamento, come le righe che dicono la data per esteso.
+ */
+export function giornoEstesoEOra(inizio: Date, fuso: string, adesso?: Date): string {
+  const p = partiNelFuso(inizio, fuso);
+  return `${giornoEsteso(inizio, fuso, adesso)} ${alleOra(p.ore, p.minuti)}`;
 }
 
 /** "17:30". */

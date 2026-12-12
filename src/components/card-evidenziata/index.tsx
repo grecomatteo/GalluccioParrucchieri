@@ -11,6 +11,8 @@ import { tema } from '@/theme';
 export type PropsCardEvidenziata = {
   etichetta: string;
   titolo: string;
+  /** Come lo screen reader dice il titolo, se scritto per esteso è più chiaro (date abbreviate). */
+  etichettaTitolo?: string;
   sottotitolo?: string;
   /** Numero grande in trasparenza in alto a destra (per esempio il prezzo). */
   numeroDiSfondo?: string;
@@ -23,6 +25,7 @@ export type PropsCardEvidenziata = {
 export function CardEvidenziata({
   etichetta,
   titolo,
+  etichettaTitolo,
   sottotitolo,
   numeroDiSfondo,
   children,
@@ -67,6 +70,7 @@ export function CardEvidenziata({
         stile="titoloM"
         colore="suOro"
         accessibilityRole="header"
+        accessibilityLabel={etichettaTitolo}
         // Dentro una schermata che ha già il suo titolo: sul sito è un'intestazione di secondo livello.
         {...ariaSito({ 'aria-level': 2 })}
       >

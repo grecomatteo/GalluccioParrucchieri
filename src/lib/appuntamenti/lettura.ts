@@ -95,8 +95,33 @@ export function dividiAppuntamenti(
 }
 
 /** Si può spostare o disdire dall'app adesso? Lo dice il limite del server. */
-export function modificabile(a: Appuntamento, adesso: Date = new Date()): boolean {
+export function modificabile(
+  a: Pick<Appuntamento, 'stato' | 'modificabileFino'>,
+  adesso: Date = new Date(),
+): boolean {
   return a.stato === 'prenotato' && a.modificabileFino !== null && adesso < a.modificabileFino;
+}
+
+/**
+ * Si può spostare dall'app adesso? Entro il limite e con il servizio ancora attivo: un servizio
+ * disattivato non ha orari da offrire (si può solo disdire). La stessa regola per il dettaglio,
+ * la schermata dello spostamento e la card del prossimo appuntamento.
+ */
+export function siPuoSpostare(
+  a: Pick<Appuntamento, 'stato' | 'modificabileFino'> & { servizio: { attivo: boolean } },
+  adesso: Date,
+): boolean {
+  return a.servizio.attivo && modificabile(a, adesso);
+}
+
+/**
+ * Il limite per spostare o disdire calcolato come il server (`modificabile_fino`): l'inizio meno
+ * `ore_limite_modifica` del salone (senza limite, l'inizio). Serve dove la riga del server non
+ * c'è: la card della Home e l'appuntamento appena fatto. Con le regole non ancora lette si conta
+ * fino all'inizio: decide comunque il server, e lo spostamento ricontrolla.
+ */
+export function limiteDaRegole(inizio: Date, oreLimite: number | null | undefined): Date {
+  return new Date(inizio.getTime() - (oreLimite ?? 0) * 3_600_000);
 }
 
 /**

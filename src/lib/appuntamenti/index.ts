@@ -15,10 +15,11 @@ import {
   spostamentoDaVerificare,
   spostamentoRegistrato,
 } from './azioni';
-import { leggiMieiAppuntamenti, type Appuntamento } from './lettura';
+import { leggiMieiAppuntamenti, limiteDaRegole, type Appuntamento } from './lettura';
 
 export * from './azioni';
 export * from './lettura';
+export * from './ridisegna';
 export * from './testi';
 
 export const chiaviAppuntamenti = {
@@ -85,7 +86,7 @@ export function appuntamentoAppenaFatto(
       nome: d.nomiBarbieri.get(nuovo.barbiere) ?? 'Barbiere',
       attivo: true,
     },
-    modificabileFino: new Date(nuovo.inizio.getTime() - (d.oreLimite ?? 0) * 3_600_000),
+    modificabileFino: limiteDaRegole(nuovo.inizio, d.oreLimite),
   };
 }
 
@@ -129,6 +130,7 @@ function comeProssimo(a: Appuntamento): ProssimoAppuntamento {
     servizio: a.servizio.nome,
     barbiere: a.barbiere.nome,
     prezzoCentesimi: a.prezzoCentesimi,
+    servizioAttivo: a.servizio.attivo,
   };
 }
 
