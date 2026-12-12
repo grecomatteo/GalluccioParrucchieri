@@ -13,6 +13,7 @@ const nuovo: Appuntamento = {
   stato: 'prenotato',
   motivo: null,
   spostato: false,
+  sostituisceId: null,
   prezzoCentesimi: 2200,
   servizio: { id: 's', nome: 'Sfumatura', attivo: true },
   barbiere: { id: 'b', nome: 'Luigi', attivo: true },

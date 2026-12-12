@@ -26,6 +26,7 @@ function app(p: Partial<Appuntamento> = {}): Appuntamento {
     barbiere: { id: 'b', nome: 'Luigi', attivo: true },
     modificabileFino: new Date('2026-12-10T13:30:00Z'),
     spostato: false,
+    sostituisceId: null,
     ...p,
   } as Appuntamento;
 }
@@ -47,12 +48,12 @@ describe('giorni e ore', () => {
 
 describe('fraseLimite', () => {
   it.each([
-    ['2026-12-09T13:30:00Z', 'Puoi disdirlo da qui fino alle 14:30 di oggi.'],
-    ['2026-12-10T13:30:00Z', 'Puoi disdirlo da qui fino alle 14:30 di domani.'],
-    ['2026-12-12T07:30:00Z', 'Puoi disdirlo da qui fino all’8:30 di sabato.'],
-    ['2026-12-15T10:00:00Z', 'Puoi disdirlo da qui fino all’11:00 di martedì.'],
-    ['2026-12-16T10:00:00Z', 'Puoi disdirlo da qui fino all’11:00 del 16 dicembre.'],
-    ['2027-01-01T00:00:00Z', 'Puoi disdirlo da qui fino all’1:00 dell’1 gennaio.'],
+    ['2026-12-09T13:30:00Z', 'Puoi spostarlo o disdirlo da qui fino alle 14:30 di oggi.'],
+    ['2026-12-10T13:30:00Z', 'Puoi spostarlo o disdirlo da qui fino alle 14:30 di domani.'],
+    ['2026-12-12T07:30:00Z', 'Puoi spostarlo o disdirlo da qui fino all’8:30 di sabato.'],
+    ['2026-12-15T10:00:00Z', 'Puoi spostarlo o disdirlo da qui fino all’11:00 di martedì.'],
+    ['2026-12-16T10:00:00Z', 'Puoi spostarlo o disdirlo da qui fino all’11:00 del 16 dicembre.'],
+    ['2027-01-01T00:00:00Z', 'Puoi spostarlo o disdirlo da qui fino all’1:00 dell’1 gennaio.'],
     ['2026-12-08T13:30:00Z', null],
     ['2026-12-09T10:00:00Z', null],
   ])('limite %s → %p', (fino, attesa) => {
@@ -68,7 +69,7 @@ describe('fraseLimite', () => {
     const presto = new Date('2026-10-24T20:00:00Z');
     expect(
       fraseLimite(app({ modificabileFino: new Date('2026-10-25T09:00:00Z') }), fuso, presto),
-    ).toBe('Puoi disdirlo da qui fino alle 10:00 di domani.');
+    ).toBe('Puoi spostarlo o disdirlo da qui fino alle 10:00 di domani.');
   });
 });
 
