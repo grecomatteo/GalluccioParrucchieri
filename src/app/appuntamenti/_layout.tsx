@@ -25,7 +25,11 @@ export default function LayoutAppuntamenti() {
           schermata nella pila). */}
       <Stack.Screen name="[id]" dangerouslySingular options={{ title: 'Appuntamento' }} />
       {/* Spostare: il passo 2 da solo, poi la conferma oro al suo posto (come per Prenota). */}
-      <Stack.Screen name="sposta" options={{ title: 'Sposta l’appuntamento' }} />
+      <Stack.Screen
+        name="sposta"
+        dangerouslySingular
+        options={{ title: 'Sposta l’appuntamento' }}
+      />
       <Stack.Screen
         name="spostato"
         options={{

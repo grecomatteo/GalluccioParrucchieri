@@ -223,11 +223,13 @@ function Contenuto({
       testID="disdici"
     />
   );
-  // Un passato che si può rifare: fatto, non presentato, disdetto o annullato. Non il vecchio di
-  // uno spostamento (c'è già il nuovo) né uno ancora "Concluso" da segnare.
+  // Un passato che si può rifare: fatto, "Concluso" (finito ma non ancora segnato dal salone, il
+  // caso di quasi tutti finché il gestionale non c'è), non presentato, disdetto o annullato. Non
+  // il vecchio di uno spostamento: c'è già il nuovo.
   const siRiprenota =
     a.stato === 'svolto' ||
     a.stato === 'mancato' ||
+    (a.stato === 'prenotato' && !futuro) ||
     (a.stato === 'annullato' && a.motivo !== 'spostato');
   const piede = futuro ? (
     iniziato ? null : siDisdice ? (

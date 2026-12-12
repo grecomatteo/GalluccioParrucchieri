@@ -169,8 +169,12 @@ describe('spostare', () => {
     parametri({ id: VECCHIO });
     const { Contenitore, chiamate } = prepara();
     await render(<Sposta />, { wrapper: Contenitore });
-    expect(await screen.findByText('Stai spostando: Gio 10 · 17:30 con Luigi.')).toBeTruthy();
-    expect(screen.getByText('Sposta l’appuntamento')).toBeTruthy();
+    expect(
+      await screen.findByText(
+        'Stai spostando l’appuntamento di giovedì 10 dicembre alle 17:30 con Luigi.',
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText('Sposta')).toBeTruthy();
     // Niente "Passo 2 di 3": lo spostamento non è un percorso di tre passi.
     expect(screen.queryByText('Passo 2 di 3')).toBeNull();
     const lettura = chiamate.find((c) => c.tabella === 'rpc:orari_liberi');
@@ -179,7 +183,7 @@ describe('spostare', () => {
     await fireEvent.press(await screen.findByRole('radio', { name: orarioNuovo }));
     await fireEvent.press(screen.getByRole('button', { name: 'Sposta' }));
     await waitFor(() =>
-      expect(router.replace).toHaveBeenCalledWith({
+      expect(router.push).toHaveBeenCalledWith({
         pathname: '/appuntamenti/spostato',
         params: { id: NUOVO, da: VECCHIO },
       }),
@@ -192,13 +196,82 @@ describe('spostare', () => {
     });
   });
 
-  it('lo stesso orario con lo stesso barbiere non si sceglie: lo dice', async () => {
+  it('il proprio orario con lo stesso barbiere non si mostra, né come primo posto', async () => {
+    parametri({ id: VECCHIO });
+    const { Contenitore } = prepara({
+      // Il primo posto di Luigi sarebbe proprio l'orario di adesso.
+      'rpc:primi_posti_liberi': {
+        data: [{ barbiere_id: LUIGI, inizio: '2026-12-10T16:30:00+00:00' }],
+        error: null,
+      },
+    });
+    await render(<Sposta />, { wrapper: Contenitore });
+    expect(await screen.findByRole('radio', { name: orarioNuovo })).toBeTruthy();
+    expect(screen.queryByRole('radio', { name: orarioVecchio })).toBeNull();
+    expect(screen.queryByText(/Primo posto libero/i)).toBeNull();
+  });
+
+  it('dopo lo spostamento riuscito non torna anche al dettaglio del vecchio', async () => {
     parametri({ id: VECCHIO });
     const { Contenitore } = prepara();
     await render(<Sposta />, { wrapper: Contenitore });
+    await fireEvent.press(await screen.findByRole('radio', { name: orarioNuovo }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Sposta' }));
+    await waitFor(() => expect(router.push).toHaveBeenCalledTimes(1));
+    // La rilettura dopo lo spostamento trova il vecchio annullato: la schermata resta ferma.
+    await new Promise((r) => setTimeout(r, 50));
+    expect(router.dismissTo).toHaveBeenCalledTimes(1);
+    expect(router.dismissTo).toHaveBeenCalledWith('/appuntamenti');
+  });
+
+  it('con "Chiunque" sposta sul primo barbiere libero a quell’ora', async () => {
+    parametri({ id: VECCHIO, barbiere: 'chiunque' });
+    const { Contenitore, chiamate } = prepara();
+    await render(<Sposta />, { wrapper: Contenitore });
+    await fireEvent.press(await screen.findByText('Scegli tu giorno e ora'));
     await fireEvent.press(await screen.findByRole('radio', { name: orarioVecchio }));
-    expect(await screen.findByText('È l’orario che hai già: scegline un altro.')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Sposta' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Sposta' }));
+    await waitFor(() => expect(router.push).toHaveBeenCalled());
+    // Alle 17:30 Luigi è l'orario di adesso: resta Dario.
+    const sposta = chiamate.find((c) => c.tabella === 'rpc:sposta_appuntamento');
+    expect(sposta?.argomenti[0]).toMatchObject({ nuovo_barbiere: DARIO });
+  });
+
+  it('troppe modifiche: il pannello lo dice e si resta qui', async () => {
+    parametri({ id: VECCHIO });
+    const { Contenitore } = prepara({
+      'rpc:sposta_appuntamento': {
+        data: null,
+        error: { code: 'P0001', hint: 'troppe_modifiche', message: 'x' },
+      },
+    });
+    await render(<Sposta />, { wrapper: Contenitore });
+    await fireEvent.press(await screen.findByRole('radio', { name: orarioNuovo }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Sposta' }));
+    expect(await screen.findByText('Troppe modifiche oggi')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Ho capito' }));
+    expect(router.dismissTo).not.toHaveBeenCalled();
+  });
+
+  it('la card della Home passa al nuovo orario anche se la rilettura fallisce', async () => {
+    parametri({ id: VECCHIO });
+    let letture = 0;
+    const { Contenitore, client } = prepara({
+      'rpc:miei_appuntamenti': () => {
+        letture += 1;
+        return letture === 1
+          ? { data: [riga()], error: null }
+          : { data: null, error: { code: 'P0001', message: 'giù' } };
+      },
+    });
+    client.setQueryData(['appuntamenti', 'prossimo', 'u1'], { id: VECCHIO });
+    await render(<Sposta />, { wrapper: Contenitore });
+    await fireEvent.press(await screen.findByRole('radio', { name: orarioNuovo }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Sposta' }));
+    await waitFor(() => expect(router.push).toHaveBeenCalled());
+    expect(
+      client.getQueryData<{ id: string; inizio: Date }>(['appuntamenti', 'prossimo', 'u1']),
+    ).toMatchObject({ id: NUOVO, inizio: new Date('2026-12-10T08:30:00Z') });
   });
 
   it('cambiare barbiere resta nei parametri della schermata', async () => {
@@ -233,7 +306,8 @@ describe('spostare', () => {
       'u1',
     ]);
     expect(cache?.find((a) => a.id === VECCHIO)?.stato).toBe('prenotato');
-    expect(router.replace).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
+    expect(router.dismissTo).not.toHaveBeenCalled();
   });
 
   it('oltre il limite secondo il server: si torna al dettaglio, che mostra i contatti', async () => {
@@ -248,7 +322,7 @@ describe('spostare', () => {
     await fireEvent.press(await screen.findByRole('radio', { name: orarioNuovo }));
     await fireEvent.press(screen.getByRole('button', { name: 'Sposta' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Ho capito' }));
-    expect(router.replace).toHaveBeenCalledWith(`/appuntamenti/${VECCHIO}`);
+    expect(router.dismissTo).toHaveBeenCalledWith(`/appuntamenti/${VECCHIO}`);
   });
 
   it('risposta persa ma spostamento fatto: è un successo', async () => {
@@ -276,7 +350,7 @@ describe('spostare', () => {
     await fireEvent.press(await screen.findByRole('radio', { name: orarioNuovo }));
     await fireEvent.press(screen.getByRole('button', { name: 'Sposta' }));
     await waitFor(() =>
-      expect(router.replace).toHaveBeenCalledWith({
+      expect(router.push).toHaveBeenCalledWith({
         pathname: '/appuntamenti/spostato',
         params: { id: NUOVO, da: VECCHIO },
       }),
@@ -292,8 +366,8 @@ describe('spostare', () => {
       },
     });
     await render(<Sposta />, { wrapper: Contenitore });
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith(`/appuntamenti/${VECCHIO}`));
-    expect(router.replace).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(router.dismissTo).toHaveBeenCalledWith(`/appuntamenti/${VECCHIO}`));
+    expect(router.dismissTo).toHaveBeenCalledTimes(1);
   });
 
   it('un id manomesso torna all’elenco', async () => {
@@ -326,7 +400,7 @@ describe('conferma dello spostamento', () => {
     await render(<Spostato />, { wrapper: Contenitore });
     expect(await screen.findByRole('image', { name: 'Spostamento confermato' })).toBeTruthy();
     expect(screen.getByTestId('conferma-spostato')).toHaveTextContent(
-      'Prima era gio 10 · 17:30. Il prezzo ora è 22,00 €. Se l’avevi nel calendario, togli l’evento vecchio.',
+      'Spostato da giovedì 10 dicembre alle 17:30. Il prezzo ora è 22,00 €. Se l’avevi nel calendario, togli l’evento vecchio.',
     );
     await fireEvent.press(screen.getByRole('button', { name: 'Fine, torna ai tuoi appuntamenti' }));
     expect(router.dismissTo).toHaveBeenCalledWith('/appuntamenti');
@@ -435,6 +509,21 @@ describe('dettaglio: Sposta e Riprenota', () => {
     });
   });
 
+  it('anche uno concluso (finito, non ancora segnato dal salone) si riprenota', async () => {
+    parametri({ id: PASSATO });
+    const { Contenitore } = prepara({
+      'rpc:miei_appuntamenti': {
+        data: [
+          riga({ ...passato, stato: 'prenotato', modificabile_fino: '2026-11-20T13:30:00+00:00' }),
+        ],
+        error: null,
+      },
+    });
+    await render(<Appuntamento />, { wrapper: Contenitore });
+    expect(await screen.findByTestId('stato')).toHaveTextContent('Concluso');
+    expect(screen.getByTestId('riprenota')).toBeTruthy();
+  });
+
   it('il vecchio di uno spostamento non si riprenota', async () => {
     parametri({ id: VECCHIO });
     const { Contenitore } = prepara({
@@ -456,7 +545,7 @@ describe('riprenotare con un barbiere che non c’è più', () => {
     await render(<Orario />, { wrapper: Contenitore });
     expect(
       await screen.findByText(
-        'Il barbiere di prima non è disponibile per questo servizio: scegline un altro o Chiunque.',
+        'Il barbiere dell’ultima volta non fa più questo servizio: scegline un altro o Chiunque.',
       ),
     ).toBeTruthy();
   });

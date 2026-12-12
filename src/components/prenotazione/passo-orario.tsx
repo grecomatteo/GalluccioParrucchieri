@@ -39,6 +39,7 @@ import {
   orariDellePagine,
   postiDelGiorno,
   quandoBreve,
+  giornoEOraInFrase,
   quandoInFrase,
   quandoPostoLibero,
   raggruppaPerGiorno,
@@ -63,7 +64,7 @@ import { PannelloErrore } from './pannello-errore';
 import { SchermataPasso } from './schermata-passo';
 
 /** L'etichetta in alto del passo 2 quando sposta un appuntamento. */
-export const etichettaSpostamento = 'Sposta l’appuntamento';
+export const etichettaSpostamento = 'Sposta';
 
 /** Valore del parametro `barbiere` per "Chiunque". */
 export const chiunque = 'chiunque';
@@ -98,6 +99,15 @@ export type PropsPassoOrario = {
 };
 
 type Scelta = { inizio: Date; barbieri: string[] };
+
+/** true per l'orario dell'appuntamento che si sta spostando, con il suo stesso barbiere. */
+function orarioDiAdesso(
+  o: { barbiereId: string; inizio: Date },
+  barbiere: string | undefined,
+  inizio: number | undefined,
+): boolean {
+  return o.barbiereId === barbiere && o.inizio.getTime() === inizio;
+}
 
 function pixel(punti: number): number {
   return PixelRatio.getPixelSizeForLayoutSize(punti);
@@ -171,23 +181,34 @@ export function PassoOrario({
     ? { servizio: idServizio, barbiere, ignora: spostando?.id ?? null }
     : null;
   const primi = usePrimiPostiLiberi(richiesta, { aggiorna: inVista });
+  // Spostando, il proprio orario torna libero (si legge "ignorandolo") ma non è uno spostamento:
+  // con lo stesso barbiere non si mostra, né fra gli orari né come primo posto libero.
+  const inizioDiAdesso = spostando?.inizio.getTime();
+  const barbiereDiAdesso = spostando?.barbiere.id;
   const orari = useOrariLiberi(vistaPrimi ? null : richiesta, regole.data, { aggiorna: inVista });
 
   // Con "Chiunque" e 60 giorni sono migliaia di orari: si raggruppano solo quando cambiano.
   const giorni: GiornoLibero[] = useMemo(
     () =>
       fuso && orari.data
-        ? raggruppaPerGiorno(orariDellePagine(orari.data.pages), fuso, ordine)
+        ? raggruppaPerGiorno(
+            orariDellePagine(orari.data.pages).filter(
+              (o) => !orarioDiAdesso(o, barbiereDiAdesso, inizioDiAdesso),
+            ),
+            fuso,
+            ordine,
+          )
         : [],
-    [fuso, orari.data, ordine],
+    [fuso, orari.data, ordine, barbiereDiAdesso, inizioDiAdesso],
   );
   const giornoAperto = giorni.find((g) => g.chiave === giorno) ?? giorni[0] ?? null;
   const primiOrdinati = useMemo(
     () =>
       [...(primi.data ?? [])]
+        .filter((o) => !orarioDiAdesso(o, barbiereDiAdesso, inizioDiAdesso))
         .filter((o) => nomi.has(o.barbiereId))
         .sort((a, b) => a.inizio.getTime() - b.inizio.getTime()),
-    [primi.data, nomi],
+    [primi.data, nomi, barbiereDiAdesso, inizioDiAdesso],
   );
 
   // Un orario scelto che dopo una rilettura non è più libero si toglie, e lo si dice.
@@ -324,7 +345,11 @@ export function PassoOrario({
   function agisci(azione: AzioneErrore) {
     // Spostando, un appuntamento che non è più quello sullo schermo (o oltre il limite) si
     // guarda nel dettaglio, che si rilegge e mostra i contatti del salone.
-    if (spostando && (azione === 'ricarica' || azione === 'contatti')) {
+    // `troppe_modifiche` no: il dettaglio riproporrebbe "Sposta" senza dire perché; si resta qui.
+    if (
+      spostando &&
+      (azione === 'ricarica' || (azione === 'contatti' && errore?.codice !== 'troppe_modifiche'))
+    ) {
       setErrore(null);
       onAppuntamentoCambiato?.();
       return;
@@ -412,14 +437,16 @@ export function PassoOrario({
     >
       {spostando && fuso ? (
         <AvvisoInLinea tipo="informazione">
-          {`Stai spostando: ${quandoBreve(spostando.inizio, fuso)} con ${spostando.barbiere.nome}${
-            spostando.barbiere.nome.endsWith('.') ? '' : '.'
-          }`}
+          {`Stai spostando l’appuntamento di ${giornoEOraInFrase(spostando.inizio, fuso)} con ${
+            spostando.barbiere.nome
+          }${spostando.barbiere.nome.endsWith('.') ? '' : '.'}`}
         </AvvisoInLinea>
       ) : null}
       {barbiereNonDisponibile && pronti ? (
         <AvvisoInLinea tipo="informazione">
-          Il barbiere di prima non è disponibile per questo servizio: scegline un altro o Chiunque.
+          {spostando
+            ? `${spostando.barbiere.nome} non fa più questo servizio: scegli un altro barbiere o Chiunque.`
+            : 'Il barbiere dell’ultima volta non fa più questo servizio: scegline un altro o Chiunque.'}
         </AvvisoInLinea>
       ) : null}
       {erroreBase ? (

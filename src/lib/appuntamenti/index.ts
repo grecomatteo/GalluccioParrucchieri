@@ -61,9 +61,27 @@ export function ricordaAppenaPrenotato(client: QueryClient, idUtente: string, nu
 function ricordaProssimo(client: QueryClient, idUtente: string, nuovo: Appuntamento) {
   const chiave = chiaviSalone.prossimoAppuntamento(idUtente);
   const ora = client.getQueryData<ProssimoAppuntamento | null>(chiave);
-  if (ora === undefined || (ora && ora.id !== nuovo.id && ora.inizio <= nuovo.inizio)) return;
-  client.setQueryData<ProssimoAppuntamento | null>(chiave, comeProssimo(nuovo));
+  if (ora === undefined) return;
+  // Spostato proprio quello della card: il prossimo ora è il primo dell'elenco aggiornato (il
+  // nuovo può essere andato dopo un altro appuntamento).
+  if (ora && nuovo.sostituisceId !== null && ora.id === nuovo.sostituisceId) {
+    client.setQueryData<ProssimoAppuntamento | null>(chiave, primoDaMiei(client, idUtente));
+  } else if (ora && ora.id !== nuovo.id && ora.inizio <= nuovo.inizio) {
+    return;
+  } else {
+    client.setQueryData<ProssimoAppuntamento | null>(chiave, comeProssimo(nuovo));
+  }
   void client.invalidateQueries({ queryKey: chiave, refetchType: 'none' });
+}
+
+/** Il primo appuntamento prenotato non ancora finito della cache dell'elenco, per la Home. */
+function primoDaMiei(client: QueryClient, idUtente: string): ProssimoAppuntamento | null {
+  const adesso = adessoServer().getTime();
+  const primo = client
+    .getQueryData<Appuntamento[]>(chiaviAppuntamenti.miei(idUtente))
+    ?.filter((a) => a.stato === 'prenotato' && a.fine.getTime() > adesso)
+    .sort((x, y) => x.inizio.getTime() - y.inizio.getTime())[0];
+  return primo ? comeProssimo(primo) : null;
 }
 
 /** Un appuntamento dell'elenco nella forma della card della Home. */
@@ -146,15 +164,7 @@ export function useAnnulla() {
       // prossimo dopo, preso dall'elenco appena aggiornato (o a nessuno).
       const prossimo = chiaviSalone.prossimoAppuntamento(idUtente);
       if (client.getQueryData<ProssimoAppuntamento | null>(prossimo)?.id === id) {
-        const adesso = adessoServer().getTime();
-        const dopo = client
-          .getQueryData<Appuntamento[]>(chiaviAppuntamenti.miei(idUtente))
-          ?.filter((a) => a.stato === 'prenotato' && a.fine.getTime() > adesso)
-          .sort((x, y) => x.inizio.getTime() - y.inizio.getTime())[0];
-        client.setQueryData<ProssimoAppuntamento | null>(
-          prossimo,
-          dopo ? comeProssimo(dopo) : null,
-        );
+        client.setQueryData<ProssimoAppuntamento | null>(prossimo, primoDaMiei(client, idUtente));
       }
     },
     onSettled: () => {

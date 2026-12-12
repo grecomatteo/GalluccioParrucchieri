@@ -37,7 +37,7 @@ export function quandoPostoLibero(inizio: Date, fuso: string, adesso: Date): str
 /** "domani alle 9:30", "oggi alle 18:15", "venerdì 11 alle 15:00" (card "Primo posto libero"). */
 export function quandoInFrase(inizio: Date, fuso: string, adesso: Date): string {
   const p = partiNelFuso(inizio, fuso);
-  const ora = `alle ${formattaOra(p.ore, p.minuti)}`;
+  const ora = alleOra(p.ore, p.minuti);
   const vicino = vicinanza(p, fuso, adesso);
   if (vicino) return `${vicino} ${ora}`;
   return `${nomeGiorno(p.giornoSettimana).toLowerCase()} ${p.giorno} ${ora}`;
@@ -113,22 +113,26 @@ export function rigaConferma(
   a: { servizio: string; barbiere: string; inizio: Date },
   fuso: string,
 ) {
-  const p = partiNelFuso(a.inizio, fuso);
-  const giorno = dataPerEsteso(p).toLowerCase();
-  return `${a.servizio} con ${a.barbiere}, ${giorno} ${alleOra(p.ore, p.minuti)}.`;
+  return `${a.servizio} con ${a.barbiere}, ${giornoEOraInFrase(a.inizio, fuso)}.`;
+}
+
+/** "giovedì 10 dicembre alle 17:30", "giovedì 10 dicembre all'8:30": data e ora dentro una frase. */
+export function giornoEOraInFrase(inizio: Date, fuso: string): string {
+  const p = partiNelFuso(inizio, fuso);
+  return `${dataPerEsteso(p).toLowerCase()} ${alleOra(p.ore, p.minuti)}`;
 }
 
 /**
- * Sotto la riga della conferma di uno spostamento: dov'era, e il prezzo se il listino è cambiato
- * (il nuovo appuntamento prende il prezzo di adesso, come una prenotazione nuova: R-22). Ricorda
- * il calendario: l'evento aggiunto prima resta all'ora vecchia.
+ * Sotto la riga della conferma di uno spostamento: che è uno spostamento e da dove, il prezzo se
+ * il listino è cambiato (il nuovo appuntamento prende il prezzo di adesso, come una prenotazione
+ * nuova: R-22) e il calendario, dove l'evento aggiunto prima resta all'ora vecchia.
  */
 export function rigaSpostamento(
   vecchio: { inizio: Date; prezzoCentesimi: number },
   nuovo: { prezzoCentesimi: number },
   fuso: string,
 ): string {
-  const parti = [`Prima era ${quandoBreve(vecchio.inizio, fuso).toLowerCase()}.`];
+  const parti = [`Spostato da ${giornoEOraInFrase(vecchio.inizio, fuso)}.`];
   if (vecchio.prezzoCentesimi !== nuovo.prezzoCentesimi) {
     parti.push(`Il prezzo ora è ${prezzoEsteso(nuovo.prezzoCentesimi)}.`);
   }

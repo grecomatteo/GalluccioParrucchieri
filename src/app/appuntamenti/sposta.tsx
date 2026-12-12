@@ -3,7 +3,7 @@
 // dal dettaglio con "Sposta"; se l'appuntamento non si può più spostare (annullato, passato,
 // oltre il limite, servizio spento) si torna al dettaglio, che dice perché.
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
-import { useEffect, useRef, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type ReactElement } from 'react';
 
 import {
   chiunque,
@@ -11,7 +11,12 @@ import {
   PassoOrario,
 } from '@/components/prenotazione/passo-orario';
 import { SchermataPassoSkeleton } from '@/components/prenotazione/schermata-passo';
-import { modificabile, useMieiAppuntamenti, useRileggiSeManca } from '@/lib/appuntamenti';
+import {
+  modificabile,
+  useMieiAppuntamenti,
+  useRileggiSeManca,
+  type Appuntamento,
+} from '@/lib/appuntamenti';
 import { tornaIndietro } from '@/lib/navigazione/indietro';
 import { RichiedeAccesso } from '@/lib/navigazione/richiede-accesso';
 import { adessoServer } from '@/lib/orologio';
@@ -60,12 +65,15 @@ export default function Sposta() {
           attesa={attesa}
           onIndietro={indietro}
           onCambiaBarbiere={(b) => navigation.setParams({ barbiere: b } as never)}
-          onNonSpostabile={() => router.replace(`/appuntamenti/${id}`)}
-          onSpostato={(nuovo) =>
-            // La conferma prende il posto di questa schermata: "indietro" non torna a un orario
-            // ormai preso.
-            router.replace({ pathname: '/appuntamenti/spostato', params: { id: nuovo, da: id } })
-          }
+          // Al dettaglio che c'è già sotto (o al suo posto, aperta da un indirizzo): mai due
+          // dettagli uguali nella pila.
+          onNonSpostabile={() => router.dismissTo(`/appuntamenti/${id}`)}
+          onSpostato={(nuovo) => {
+            // Sotto la conferma resta l'elenco, non il dettaglio del vecchio (ormai spostato) né
+            // questa schermata: "indietro" e il gesto di iPhone non tornano a un orario preso.
+            router.dismissTo('/appuntamenti');
+            router.push({ pathname: '/appuntamenti/spostato', params: { id: nuovo, da: id } });
+          }}
           onAccesso={() => {
             ricordaRitorno('appuntamenti');
             router.replace('/accesso');
@@ -105,9 +113,17 @@ function Spostamento({
     trovato.stato === 'prenotato' &&
     trovato.servizio.attivo &&
     modificabile(trovato, adessoServer());
+  // L'appuntamento si fissa la prima volta che è spostabile: dopo, la cache può cambiare (lo
+  // spostamento appena riuscito segna il vecchio come spostato, un altro telefono lo disdice) e
+  // non deve portare via la schermata. Lo spostamento di un appuntamento cambiato nel frattempo lo
+  // rifiuta il server, e allora si torna al dettaglio.
+  const [daSpostare, setDaSpostare] = useState<Appuntamento | null>(null);
+  if (daSpostare === null && spostabile) setDaSpostare(trovato);
   // Una lettura fallita senza dati porta anche lei al dettaglio, che ha "Riprova".
   const nonSpostabile =
-    (letto && !miei.isFetching && !spostabile) || (miei.isError && trovato === undefined);
+    daSpostare === null &&
+    !spostabile &&
+    ((letto && !miei.isFetching) || (miei.isError && trovato === undefined));
 
   // Una volta sola: la schermata se ne va, ma potrebbe ridisegnarsi prima.
   const uscito = useRef(false);
@@ -119,18 +135,22 @@ function Spostamento({
 
   // Finché l'appuntamento non è letto (o se non si può spostare) resta lo skeleton: il dettaglio
   // dice perché.
-  if (!spostabile || !trovato) return attesa;
+  const a = daSpostare ?? (spostabile ? trovato : null);
+  if (!a) return attesa;
   return (
     <PassoOrario
-      servizio={trovato.servizio.id}
-      barbiere={barbiereScelto ?? trovato.barbiere.id ?? chiunque}
-      spostando={trovato}
+      servizio={a.servizio.id}
+      barbiere={barbiereScelto ?? a.barbiere.id ?? chiunque}
+      spostando={a}
       onCambiaBarbiere={onCambiaBarbiere}
       onIndietro={onIndietro}
       onServizioNonValido={onNonSpostabile}
       onAppuntamentoCambiato={onNonSpostabile}
       onAccesso={onAccesso}
-      onPrenotato={({ id: nuovo }) => onSpostato(nuovo)}
+      onPrenotato={({ id: nuovo }) => {
+        uscito.current = true;
+        onSpostato(nuovo);
+      }}
     />
   );
 }
