@@ -41,7 +41,7 @@ Dall'alto in basso:
 
 ## Dati
 
-Tutto ciò che la Home mostra arriva dal database e si cambia dal gestionale (tappa 3) o, finché non c'è, direttamente nel database. Nel codice non c'è nessun contatto, orario, nome o foto del salone: il seed ha solo dati di prova.
+Tutto ciò che la Home mostra arriva dal database e si cambia dal gestionale (tappa 3) o, finché non c'è, direttamente nel database. Nel codice non c'è nessun contatto, orario, nome o foto del salone: il seed locale ha i dati pubblici del salone e servizi di prova, solo per lo sviluppo.
 
 Il codice sta in `src/lib/salone/` (dati del salone) e `src/lib/profilo/` (il profilo dell'account collegato, per il nome nel saluto). Le letture usano il client unico di TanStack Query (vedi [architettura](architettura.md#livello-dati)): restano fresche 5 minuti, si rileggono al ritorno in primo piano e la cache è condivisa con il profilo.
 

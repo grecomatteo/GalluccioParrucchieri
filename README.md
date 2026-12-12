@@ -2,14 +2,14 @@
 
 App di prenotazione del salone Galluccio Parrucchieri, per iOS, Android e web, con gestionale per il proprietario, carta fedeltà e notifiche.
 
-**Stato:** versione **0.1.0** (tappa 1, fondamenta e aspetto) chiusa l'11/12/2026: design system, accesso con email e codice, Home del salone, profilo con dati, scarico e cancellazione dell'account. In corso la **0.2.0** (tappa 2, prenotazione). Cosa c'è in ogni versione: [`CHANGELOG.md`](CHANGELOG.md); tutte le versioni previste: [piano](docs/piano/README.md#versioni). Per provarla: [guida di prova](docs/guida/prova-tappa-1.md).
+**Stato:** versione **0.2.0** (tappa 2, prenotazione) chiusa il 12/12/2026: il cliente prenota in tre passi, vede, sposta e disdice i suoi appuntamenti, riceve conferme, promemoria e avvisi sul telefono o per email. Prima, la **0.1.0** (tappa 1): design system, accesso, Home del salone, profilo. Prossima: **0.3.0** (tappa 3, agenda del salone). Cosa c'è in ogni versione: [`CHANGELOG.md`](CHANGELOG.md); tutte le versioni previste: [piano](docs/piano/README.md#versioni). Per provarla: [guida di prova della 0.2.0](docs/guida/prova-tappa-2.md).
 
 Per capire come funziona tutto senza leggere il codice: [guida al progetto](docs/guida/README.md).
 
 ## Stack
 
 - **App e sito:** [Expo](https://expo.dev) SDK 58 con Expo Router e TypeScript, un solo progetto per iOS, Android e web.
-- **Backend:** Supabase self-hosted su VPS in UE (Postgres, Auth, API, Storage), tutto in Docker. In locale si avvia con `npm run db:avvia` ([backend](docs/guida/backend.md)); in produzione con il compose di `infra/`, dietro Cloudflare Tunnel ([messa in produzione](docs/guida/produzione.md)).
+- **Backend:** Supabase self-hosted su VPS in UE (Postgres, Auth, API, Storage), tutto in Docker, più il **postino** (`servizi/postino/`, Node e TypeScript) che spedisce notifiche push con Expo ed email con Sweego ([notifiche](docs/guida/notifiche.md)). In locale si avvia con `npm run db:avvia` ([backend](docs/guida/backend.md)); in produzione con il compose di `infra/`, dietro Cloudflare Tunnel ([messa in produzione](docs/guida/produzione.md)).
 - **Build e store:** EAS di Expo.
 
 Il perché della scelta è in [`docs/adr/0001-stack-expo-supabase-self-hosted.md`](docs/adr/0001-stack-expo-supabase-self-hosted.md).
@@ -29,7 +29,8 @@ Requisiti, Android, iOS da Windows e problemi noti: [sviluppo locale](docs/guida
 ```
 src/app/            schermate (Expo Router: ogni file è una rotta)
 src/components/     componenti del design system e delle schermate
-src/lib/            logica senza interfaccia: accesso, dati del salone, profilo, prenotazione
+src/lib/            logica senza interfaccia: accesso, dati del salone, profilo, prenotazione,
+                    appuntamenti, notifiche, calendario
 src/theme/          token del design system nel codice (colori, testo, spazi)
 src/__tests__/      test
 assets/             immagini usate dall'app (icone, splash)
@@ -44,6 +45,7 @@ CHANGELOG.md        novità di ogni versione, in parole semplici
 CONTEXT.md          glossario del dominio
 DESIGN.md           design system
 supabase/           backend: migrazioni SQL, test dei permessi, configurazione locale
+servizi/postino/    servizio che spedisce notifiche push ed email dalla coda del database
 infra/              backend di produzione: compose Docker, tunnel, backup e ripristino
 scripts/            controlli usati da hook e CI, prove di robustezza, wrapper della CLI di Supabase
 ```

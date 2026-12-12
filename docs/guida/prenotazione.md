@@ -2,7 +2,7 @@
 
 Come l'app legge gli orari liberi, prenota, sposta e disdice. Le regole vere stanno nel database ([backend](backend.md#appuntamenti) e [orari liberi](backend.md#orari-liberi-orari_liberi-primi_posti_liberi-migrazione-0020)): l'app mostra ciò che il server dice e non ha una seconda copia delle regole. Cosa deve fare la tappa è nella [specifica](../spec/tappa-2-prenotazione.md).
 
-Stato: livello dati (PR 5 del [piano](../piano/tappa-2-prenotazione.md)), passi 1 e 2 (PR 6), conferma (PR 7), elenco e dettaglio degli appuntamenti con la disdetta (PR 8), spostamento e riprenotazione (PR 9) pronti; notifiche, promemoria e card della Home arrivano con le PR 10 e 11.
+Stato: completo nella versione 0.2.0 (tappa 2, chiusa il 12/12/2026): livello dati, i tre passi della prenotazione, elenco e dettaglio degli appuntamenti, disdetta, spostamento e riprenotazione, card della Home e notifiche ([piano](../piano/tappa-2-prenotazione.md), PR 5–12). Come si prova a mano: [prova della 0.2.0](prova-tappa-2.md).
 
 ## Dove sta il codice
 
