@@ -3,7 +3,7 @@
 // calendario" e "Indicazioni". Entro il limite "Disdici" apre il pannello di conferma; oltre il
 // limite, al posto di "Disdici", i contatti del salone. Il server ricontrolla sempre: se rifiuta
 // (`oltre_limite`, per esempio con l'ora del telefono sbagliata) si mostrano i contatti.
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Linking, Platform, View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
@@ -22,9 +22,11 @@ import {
   giornoEOra,
   giornoEsteso,
   modificabile,
+  siPuoSpostare,
   statoTesto,
   useAnnulla,
   useMieiAppuntamenti,
+  useRidisegnaAl,
   useRileggiSeManca,
   type Appuntamento,
 } from '@/lib/appuntamenti';
@@ -165,6 +167,7 @@ function Contenuto({
   const futuro = a.stato === 'prenotato' && a.fine > adesso;
   const iniziato = a.inizio <= adesso;
   const siDisdice = modificabile(a, adesso);
+  const siSposta = siPuoSpostare(a, adesso);
   const limite = fraseLimite(a, fuso, adesso);
   const stato = statoTesto(a, adesso);
   const calendario = useAggiungiAlCalendario(fuso, contattiSalone, { annuncia: false });
@@ -221,7 +224,7 @@ function Contenuto({
     (a.stato === 'annullato' && a.motivo !== 'spostato');
   const piede = futuro ? (
     iniziato ? null : siDisdice ? (
-      a.servizio.attivo ? (
+      siSposta ? (
         <View style={{ gap: tema.spazio.xs }}>
           <Pulsante
             titolo="Sposta"
@@ -363,25 +366,4 @@ export function DettaglioSkeleton({ onIndietro }: Pick<PropsDettaglioAppuntament
       <CardValoriSkeleton />
     </SchermataTestata>
   );
-}
-
-/**
- * Ridisegna la schermata quando passa il prossimo di questi istanti (limite, inizio, fine): con la
- * schermata aperta "Disdici" sparisce al limite e lo stato passa a "In corso" e "Concluso".
- */
-function useRidisegnaAl(istanti: (Date | null)[], adesso: Date) {
-  const [, ridisegna] = useState(0);
-  const prossimo = istanti
-    .filter((d): d is Date => d !== null && d > adesso)
-    .reduce<number | null>(
-      (min, d) => (min === null ? d.getTime() : Math.min(min, d.getTime())),
-      null,
-    );
-  const attesa = prossimo === null ? null : prossimo - adesso.getTime();
-  useEffect(() => {
-    // setTimeout regge al massimo circa 24 giorni: oltre, non serve ridisegnare.
-    if (attesa === null || attesa > 2 ** 31 - 1) return;
-    const t = setTimeout(() => ridisegna((n) => n + 1), attesa + 50);
-    return () => clearTimeout(t);
-  }, [attesa]);
 }

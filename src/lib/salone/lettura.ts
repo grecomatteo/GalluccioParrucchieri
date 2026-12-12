@@ -80,7 +80,7 @@ export async function leggiProssimoAppuntamento(
   const istante = adesso.toISOString();
   const { data, error } = await client
     .from('appuntamenti')
-    .select('id, periodo, prezzo_centesimi, servizi(nome), barbieri(nome)')
+    .select('id, periodo, prezzo_centesimi, servizi(nome, attivo), barbieri(nome)')
     // Il filtro esplicito serve allo staff: la RLS gli fa vedere anche gli appuntamenti altrui.
     .eq('cliente_id', idUtente)
     .eq('stato', 'prenotato')

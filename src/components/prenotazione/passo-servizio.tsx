@@ -12,15 +12,14 @@ import { Pulsante } from '@/components/pulsante';
 import { RigaSelezionabile, RigaSelezionabileSkeleton } from '@/components/riga-selezionabile';
 import { GruppoSkeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
-import { prenotatiPerServizio, useMieiAppuntamenti, type Appuntamento } from '@/lib/appuntamenti';
-import { adessoServer } from '@/lib/orologio';
 import {
-  quandoBreve,
-  useBarbieriServizi,
-  useRegole,
-  useServizi,
-  type Servizio,
-} from '@/lib/prenotazione';
+  giornoNumeroEOra,
+  prenotatiPerServizio,
+  useMieiAppuntamenti,
+  type Appuntamento,
+} from '@/lib/appuntamenti';
+import { adessoServer } from '@/lib/orologio';
+import { useBarbieriServizi, useRegole, useServizi, type Servizio } from '@/lib/prenotazione';
 import { prezzoBreve } from '@/lib/salone/appuntamento';
 import { tema } from '@/theme';
 
@@ -159,7 +158,7 @@ function RigaServizio({
   onGia: (quando: string, id: string) => void;
 }) {
   // Senza il fuso del salone (regole non ancora lette) non si scrive un'ora che potrebbe sbagliare.
-  const quando = gia && fuso ? quandoBreve(gia.inizio, fuso) : null;
+  const quando = gia && fuso ? giornoNumeroEOra(gia.inizio, fuso) : null;
   const nota = gia ? (quando ? `Ne hai già uno: ${quando}` : 'Ne hai già uno') : undefined;
   return (
     <RigaSelezionabile

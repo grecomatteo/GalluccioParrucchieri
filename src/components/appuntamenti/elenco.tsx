@@ -1,5 +1,6 @@
 // Elenco degli appuntamenti del cliente (schermata 14): "Prossimi" e "Passati". Il primo prossimo è
-// la card oro con "Aggiungi al calendario" e "Dettagli"; gli altri sono righe sotto "Più avanti".
+// la card oro della Home (`CardProssimoAppuntamento`) con "Aggiungi al calendario" e "Dettagli";
+// gli altri sono righe sotto "Più avanti".
 // I passati hanno lo stato (fatto, disdetto, annullato dal salone, non presentato). In basso
 // "Nuova prenotazione". I dati vengono da `miei_appuntamenti`; prossimi e passati li divide l'ora
 // del server, mai quella del telefono.
@@ -11,25 +12,20 @@ import {
   RigaAppuntamentoSkeleton,
 } from '@/components/appuntamenti/riga-appuntamento';
 import { AvvisoInLinea } from '@/components/avviso';
-import { altezzaSkeletonCard, CardEvidenziata } from '@/components/card-evidenziata';
+import { altezzaSkeletonCard } from '@/components/card-evidenziata';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { ErroreSezione } from '@/components/home/sezione';
-import { Pillola } from '@/components/pillola';
 import { Pulsante } from '@/components/pulsante';
 import { SchermataTestata } from '@/components/schermata-testata';
 import { Segmenti } from '@/components/segmenti';
 import { Etichetta, Testo } from '@/components/testo';
-import {
-  dividiAppuntamenti,
-  giornoNumeroEOra,
-  useMieiAppuntamenti,
-  type Appuntamento,
-} from '@/lib/appuntamenti';
-import { useAggiungiAlCalendario } from '@/lib/calendario/usa';
+import { dividiAppuntamenti, useMieiAppuntamenti, type Appuntamento } from '@/lib/appuntamenti';
 import { adessoServer } from '@/lib/orologio';
 import { useRegole } from '@/lib/prenotazione';
-import { prezzoBreve, useSalone } from '@/lib/salone';
+import { useSalone, type Contatti } from '@/lib/salone';
 import { tema } from '@/theme';
+
+import { CardProssimoAppuntamento } from './card-prossimo-appuntamento';
 
 type Vista = 'prossimi' | 'passati';
 const voci = [
@@ -56,9 +52,6 @@ export function ElencoAppuntamenti({
   const salone = useSalone();
   const [vista, setVista] = useState<Vista>('prossimi');
   const fuso = regole.data?.fuso;
-  const calendario = useAggiungiAlCalendario(fuso, salone.data?.contatti ?? null, {
-    annuncia: false,
-  });
 
   const errore = (miei.isError && !miei.data) || (regole.isError && !regole.data);
   const divisi = miei.data ? dividiAppuntamenti(miei.data, adessoServer()) : null;
@@ -86,17 +79,8 @@ export function ElencoAppuntamenti({
         <Prossimi
           appuntamenti={divisi.prossimi}
           fuso={fuso}
+          contatti={salone.data?.contatti ?? null}
           onApri={onApri}
-          onCalendario={(a) =>
-            void calendario.aggiungi({
-              id: a.id,
-              servizio: a.servizio.nome,
-              barbiere: a.barbiere.nome,
-              inizio: a.inizio,
-              fine: a.fine,
-            })
-          }
-          avvisoCalendario={calendario.avviso}
         />
       ) : (
         <Passati appuntamenti={divisi.passati} fuso={fuso} onApri={onApri} />
@@ -108,15 +92,13 @@ export function ElencoAppuntamenti({
 function Prossimi({
   appuntamenti,
   fuso,
+  contatti,
   onApri,
-  onCalendario,
-  avvisoCalendario,
 }: {
   appuntamenti: Appuntamento[];
   fuso: string;
+  contatti: Contatti | null;
   onApri: (id: string) => void;
-  onCalendario: (a: Appuntamento) => void;
-  avvisoCalendario: string | undefined;
 }) {
   const [primo, ...altri] = appuntamenti;
   if (!primo) {
@@ -126,36 +108,25 @@ function Prossimi({
       </Testo>
     );
   }
-  // Il prezzo grande in trasparenza è decorativo: scritto anche nel sottotitolo, come nella card
-  // della Home, così si legge e lo screen reader lo dice.
-  const prezzo = prezzoBreve(primo.prezzoCentesimi);
-  const cosa = `${primo.servizio.nome} con ${primo.barbiere.nome}`;
   return (
     <View style={{ gap: tema.spazio.traGruppi }}>
-      <View style={{ gap: tema.spazio.xs }}>
-        <CardEvidenziata
-          testID="primo-prossimo"
-          etichetta="Prossimo appuntamento"
-          titolo={giornoNumeroEOra(primo.inizio, fuso)}
-          sottotitolo={prezzo ? `${cosa} · ${prezzo}` : cosa}
-          numeroDiSfondo={prezzo}
-        >
-          <Pillola
-            titolo="Aggiungi al calendario"
-            variante="suOro"
-            onPress={() => onCalendario(primo)}
-          />
-          <Pillola
-            titolo="Dettagli"
-            etichetta="Dettagli del prossimo appuntamento"
-            variante="contornoSuOro"
-            onPress={() => onApri(primo.id)}
-          />
-        </CardEvidenziata>
-        {avvisoCalendario ? (
-          <AvvisoInLinea tipo="informazione">{avvisoCalendario}</AvvisoInLinea>
-        ) : null}
-      </View>
+      <CardProssimoAppuntamento
+        testID="primo-prossimo"
+        appuntamento={{
+          id: primo.id,
+          inizio: primo.inizio,
+          fine: primo.fine,
+          servizio: primo.servizio.nome,
+          barbiere: primo.barbiere.nome,
+          prezzoCentesimi: primo.prezzoCentesimi,
+          modificabileFino: primo.modificabileFino,
+          servizioAttivo: primo.servizio.attivo,
+        }}
+        fuso={fuso}
+        contatti={contatti}
+        pillola="dettagli"
+        onDettagli={() => onApri(primo.id)}
+      />
       {altri.length > 0 ? (
         <View style={{ gap: tema.spazio.s }}>
           <Etichetta>Più avanti</Etichetta>
