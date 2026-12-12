@@ -98,7 +98,7 @@ async function main() {
     coda: creaCoda(pool),
     push: creaServizioExpo(config.expo.url, config.expo.tokenAccesso),
     log,
-    ...(config.email ? { email: creaSpedizioneEmail(config.email) } : {}),
+    ...(config.email ? { email: creaSpedizioneEmail(config.email, undefined, log) } : {}),
   });
   if (!config.email) log('avviso', 'email_spente', { motivo: 'POSTINO_SMTP_HOST non impostato' });
 

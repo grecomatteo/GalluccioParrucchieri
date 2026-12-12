@@ -9,7 +9,7 @@ import type { Notifica } from './coda.ts';
 import type { ConfigurazioneEmail } from './configurazione.ts';
 import type { EsitoEmail } from './esiti.ts';
 import { creaIcs } from './ics.ts';
-import { pulisciErrore } from './log.ts';
+import { logMuto, pulisciErrore, type Log } from './log.ts';
 import { indirizzoSalone, testoEmail } from './testi.ts';
 
 const LOGO_CID = 'logo@galluccio-parrucchieri';
@@ -110,21 +110,43 @@ export function componiEmail(
   };
 }
 
-/**
- * Errore del server SMTP → esito. 4xx, rete, tempo scaduto e credenziali rifiutate (si sistemano
- * dalla configurazione) sono temporanei; un 5xx sul destinatario o sul messaggio è definitivo.
- */
-export function esitoErrore(e: unknown): EsitoEmail {
+type ErroreSmtp = { responseCode: number | null; code: string; command: string };
+
+function leggiErrore(e: unknown): ErroreSmtp {
   const x = (typeof e === 'object' && e !== null ? e : {}) as {
     responseCode?: unknown;
     code?: unknown;
+    command?: unknown;
   };
-  const codice = typeof x.responseCode === 'number' ? x.responseCode : null;
-  const tipo = typeof x.code === 'string' ? x.code : '';
+  return {
+    responseCode: typeof x.responseCode === 'number' ? x.responseCode : null,
+    code: typeof x.code === 'string' ? x.code : '',
+    command: typeof x.command === 'string' ? x.command : '',
+  };
+}
+
+/**
+ * Errore che dipende dal nostro lato (credenziali, mittente o dominio non verificati, server che
+ * ci rifiuta al saluto) e non dal destinatario: si riprova, ma va segnalato come errore.
+ */
+export function erroreDiConfigurazione(e: unknown): boolean {
+  const { responseCode, code, command } = leggiErrore(e);
+  if (code === 'EAUTH') return true;
+  return responseCode !== null && responseCode >= 500 && !/^(RCPT TO|DATA)$/.test(command);
+}
+
+/**
+ * Errore del server SMTP → esito. Definitivo solo quando riguarda questa email: un 5xx sul
+ * destinatario (RCPT TO) o sul messaggio (DATA), oppure un indirizzo o un messaggio che nodemailer
+ * scarta prima di spedire. Tutto il resto (4xx, rete, tempo scaduto, credenziali, 5xx su MAIL FROM o
+ * al saluto) si sistema dalla nostra parte: temporaneo.
+ */
+export function esitoErrore(e: unknown): Extract<EsitoEmail, { errore: string }> {
+  const { responseCode, code, command } = leggiErrore(e);
   const errore = pulisciErrore(e);
-  if (tipo === 'EAUTH') return { tipo: 'temporaneo', errore };
-  if (codice !== null && codice >= 500) return { tipo: 'definitivo', errore };
-  if (codice === null && (tipo === 'EENVELOPE' || tipo === 'EMESSAGE'))
+  if (responseCode !== null && responseCode >= 500 && /^(RCPT TO|DATA)$/.test(command))
+    return { tipo: 'definitivo', errore };
+  if (responseCode === null && (code === 'EENVELOPE' || code === 'EMESSAGE'))
     return { tipo: 'definitivo', errore };
   return { tipo: 'temporaneo', errore };
 }
@@ -166,17 +188,29 @@ export function creaInvioSmtp(config: ConfigurazioneEmail): InviaEmail {
   };
 }
 
-/** La spedizione che usa il postino: compone, invia, traduce l'errore. */
+/**
+ * La spedizione che usa il postino: compone, invia, traduce l'errore. Un errore di configurazione
+ * (vedi sopra) finisce nel registro come `errore`, così fa scattare un allarme prima che i quattro
+ * tentativi si esauriscano.
+ */
 export function creaSpedizioneEmail(
   config: ConfigurazioneEmail,
   invia: InviaEmail = creaInvioSmtp(config),
+  log: Log = logMuto,
 ) {
   return async (n: Notifica, adesso: Date): Promise<EsitoEmail> => {
     try {
       await invia(componiEmail(n, config, adesso));
       return { tipo: 'inviata' };
     } catch (e) {
-      return esitoErrore(e);
+      const esito = esitoErrore(e);
+      if (erroreDiConfigurazione(e))
+        log('errore', 'smtp_configurazione', {
+          id: n.id,
+          comando: leggiErrore(e).command || null,
+          errore: esito.errore,
+        });
+      return esito;
     }
   };
 }

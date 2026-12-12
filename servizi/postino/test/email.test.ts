@@ -2,7 +2,13 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import type { Notifica } from '../src/coda.ts';
 import type { ConfigurazioneEmail } from '../src/configurazione.ts';
-import { componiEmail, creaInvioSmtp, creaSpedizioneEmail, esitoErrore } from '../src/email.ts';
+import {
+  componiEmail,
+  creaInvioSmtp,
+  creaSpedizioneEmail,
+  erroreDiConfigurazione,
+  esitoErrore,
+} from '../src/email.ts';
 import { creaIcs, piega, testoIcs } from '../src/ics.ts';
 import { TIPI_NOTIFICA } from '../src/testi.ts';
 import { avviaSmtpFinto } from './smtp-finto.ts';
@@ -104,7 +110,7 @@ test('.ics: righe CRLF da al massimo 75 byte, caratteri speciali protetti, orari
   assert.doesNotMatch(ics.replace(/\r\n/g, ''), /[^\r]\n/);
   const srotolato = ics.replace(/\r\n /g, '');
   assert.match(srotolato, /DTSTART:20260329T153000Z\r\nDTEND:20260329T160000Z/);
-  assert.match(srotolato, /SUMMARY:Taglio\\, barba\; e "rifinitura" con Lucà\\nsecondo rigo/);
+  assert.match(srotolato, /SUMMARY:Taglio\\, barba\\; e "rifinitura" con Lucà\\nsecondo rigo/);
   assert.match(srotolato, /LOCATION:Via Roma 1\\, Bari/);
   assert.match(srotolato, /UID:a1@galluccio-parrucchieri/);
   assert.doesNotMatch(srotolato, /VALARM/);
@@ -113,7 +119,16 @@ test('.ics: righe CRLF da al massimo 75 byte, caratteri speciali protetti, orari
 });
 
 test('esiti degli errori SMTP', () => {
-  assert.equal(esitoErrore({ responseCode: 550, message: 'no' }).tipo, 'definitivo');
+  assert.equal(esitoErrore({ responseCode: 550, command: 'RCPT TO' }).tipo, 'definitivo');
+  assert.equal(esitoErrore({ responseCode: 554, command: 'DATA' }).tipo, 'definitivo');
+  // 5xx che dipende dalla nostra configurazione: si riprova e si segnala.
+  for (const command of ['MAIL FROM', 'CONN', 'EHLO', 'AUTH PLAIN', '']) {
+    assert.equal(esitoErrore({ responseCode: 550, command }).tipo, 'temporaneo', command);
+    assert.ok(erroreDiConfigurazione({ responseCode: 550, command }), command);
+  }
+  assert.ok(!erroreDiConfigurazione({ responseCode: 550, command: 'RCPT TO' }));
+  assert.ok(!erroreDiConfigurazione({ responseCode: 451, command: 'MAIL FROM' }));
+  assert.ok(erroreDiConfigurazione({ code: 'EAUTH' }));
   assert.equal(esitoErrore({ responseCode: 451 }).tipo, 'temporaneo');
   assert.equal(esitoErrore({ code: 'EAUTH', responseCode: 535 }).tipo, 'temporaneo');
   assert.equal(esitoErrore({ code: 'ECONNECTION' }).tipo, 'temporaneo');
@@ -121,7 +136,10 @@ test('esiti degli errori SMTP', () => {
   assert.equal(esitoErrore({ code: 'EENVELOPE' }).tipo, 'definitivo');
   assert.equal(esitoErrore('strano').tipo, 'temporaneo');
   const e = esitoErrore(
-    Object.assign(new Error('550 <mario@example.com> sconosciuto'), { responseCode: 550 }),
+    Object.assign(new Error('550 <mario@example.com> sconosciuto'), {
+      responseCode: 550,
+      command: 'RCPT TO',
+    }),
   );
   assert.equal(e.tipo === 'definitivo' && e.errore, '550 <[email]> sconosciuto');
 });
@@ -151,6 +169,32 @@ test('SMTP: indirizzo rifiutato è definitivo, 451 temporaneo, server spento tem
   const e = await spento(n(), ADESSO);
   assert.equal(e.tipo, 'temporaneo');
   assert.doesNotMatch(JSON.stringify(e), /cliente@example\.com/);
+});
+
+test('SMTP: mittente rifiutato (MAIL FROM 550) è temporaneo e finisce nel registro come errore', async () => {
+  const righe: { livello: string; evento: string; campi?: Record<string, unknown> }[] = [];
+  const spedisci = creaSpedizioneEmail(configSmtp(), undefined, (livello, evento, campi) =>
+    righe.push({ livello, evento, ...(campi ? { campi } : {}) }),
+  );
+  smtp.rispondiMail('550 5.7.1 mittente non verificato');
+  try {
+    assert.equal((await spedisci(n(), ADESSO)).tipo, 'temporaneo');
+  } finally {
+    smtp.rispondiMail('250 ok');
+  }
+  assert.equal(righe.length, 1);
+  assert.equal(righe[0]?.livello, 'errore');
+  assert.equal(righe[0]?.evento, 'smtp_configurazione');
+  assert.equal(righe[0]?.campi?.['comando'], 'MAIL FROM');
+  assert.doesNotMatch(JSON.stringify(righe), /cliente@example\.com|noreply@galluccio/);
+  // Un destinatario rifiutato non è un problema nostro: niente errore nel registro.
+  smtp.rispondiRcpt('550 5.1.1 utente inesistente');
+  try {
+    assert.equal((await spedisci(n(), ADESSO)).tipo, 'definitivo');
+  } finally {
+    smtp.rispondiRcpt('250 ok');
+  }
+  assert.equal(righe.length, 1);
 });
 
 test('creaInvioSmtp: con TLS chiesto, un server senza STARTTLS viene rifiutato', async () => {

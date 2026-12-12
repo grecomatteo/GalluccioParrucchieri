@@ -8,6 +8,8 @@ export async function avviaSmtpFinto() {
   const ricevute: EmailRicevuta[] = [];
   /** Risposta al RCPT TO: "250 ok", "550 utente inesistente", "451 riprova"... */
   let rispostaRcpt = '250 ok';
+  /** Risposta al MAIL FROM. */
+  let rispostaMail = '250 ok';
   const socket = new Set<Socket>();
   const server = createServer((s) => {
     socket.add(s);
@@ -40,7 +42,7 @@ export async function avviaSmtpFinto() {
         else if (comando === 'AUTH') scrivi('235 ok');
         else if (comando === 'MAIL') {
           corrente.da = riga;
-          scrivi('250 ok');
+          scrivi(rispostaMail);
         } else if (comando === 'RCPT') {
           corrente.a.push(riga);
           scrivi(rispostaRcpt);
@@ -61,6 +63,9 @@ export async function avviaSmtpFinto() {
     ricevute,
     rispondiRcpt(r: string) {
       rispostaRcpt = r;
+    },
+    rispondiMail(r: string) {
+      rispostaMail = r;
     },
     chiudi: () =>
       new Promise<void>((ok) => {
