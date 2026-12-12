@@ -7,6 +7,8 @@
 import { router, type Href } from 'expo-router';
 import { Platform } from 'react-native';
 
+import { memoriaNotifiche } from '@/lib/notifiche/memoria';
+
 const percorsi = {
   prenota: '/prenota',
   carta: '/carta',
@@ -77,7 +79,16 @@ export function consumaRitorno(): ChiaveRitorno | null {
  * dell'accesso si chiudono tutte, così "indietro" non riporta al modulo di accesso.
  */
 export function vaiDopoAccesso(): void {
-  const percorso = percorsoDopoAccesso(consumaRitorno());
+  const chiave = consumaRitorno();
+  // Dopo il primo accesso su questo telefono, prima la schermata che spiega le notifiche (una volta
+  // per installazione, mai sul sito): la chiave si rimette da parte e la usa lei, uscendo.
+  if (!memoriaNotifiche.spiegazioneVista()) {
+    if (chiave) ricordaRitorno(chiave);
+    if (router.canDismiss()) router.dismissAll();
+    router.replace('/notifiche');
+    return;
+  }
+  const percorso = percorsoDopoAccesso(chiave);
   // Si torna al primo elemento della pila, poi lo si sostituisce: se la pila partiva dal menu era
   // la scheda di prima, se partiva dall'accesso (indirizzo diretto, ritorno da Google o Apple sul
   // sito) era il benvenuto. In tutti e due i casi non resta nessuna schermata dell'accesso.
