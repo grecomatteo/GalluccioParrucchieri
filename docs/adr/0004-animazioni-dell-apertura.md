@@ -67,7 +67,7 @@ La prima misura dell'11/12 dava l'SVG 1,1 s più lento (4,0 s contro 2,9 s), ma 
 
 **Sul telefono ogni pezzo resta un'immagine PNG già pronta** (`npm run apertura`, densità 3): React Native SVG su Android analizza i tracciati e li rasterizza sul thread dell'interfaccia, mentre le immagini si decodificano fuori; il guadagno misurato è piccolo, ma la scelta non costa nulla in più. Il sito tiene i tracciati SVG, che il browser disegna in fretta e senza trenta richieste in più.
 
-Quello che l'apertura costa davvero è l'attesa voluta: l'app è pronta molto prima della fine dell'animazione, quindi la Home compare a circa 5 s dal tocco sull'icona con l'apertura completa e a circa 2,5 s con quella breve (emulatore). Solo un telefono Android economico vero può confermare questi numeri: sull'emulatore valgono solo versioni alternate nella stessa sessione.
+Quello che l'apertura costa davvero è l'attesa voluta: l'app è pronta molto prima della fine dell'animazione, quindi la Home compare quando l'apertura finisce: circa 2,9 s di animazione per la completa (composizione 2,36 s più l'uscita) e circa 1,1 s per la breve, cioè circa 1,8 s di attesa in più per la completa. Sull'emulatore, con fotogrammi presi ogni mezzo secondo circa, la Home arrivava intorno ai 5 s dal tocco sull'icona con la completa. Solo un telefono Android economico vero può confermare questi numeri: sull'emulatore valgono solo versioni alternate nella stessa sessione.
 
 ## Opzioni considerate
 
