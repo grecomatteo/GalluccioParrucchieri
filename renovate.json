@@ -102,6 +102,12 @@
       "matchFileNames": ["infra/compose.yml"],
       "matchPackageNames": ["cloudflare/cloudflared"],
       "automerge": false
+    },
+    {
+      "description": "Immagine del postino costruita sulla VPS (infra/compose.yml): non esiste in nessun registro. La sua base Node si aggiorna dal Dockerfile di servizi/postino",
+      "matchManagers": ["docker-compose"],
+      "matchPackageNames": ["galluccio/postino"],
+      "enabled": false
     }
   ]
 }

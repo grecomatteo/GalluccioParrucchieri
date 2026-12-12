@@ -313,6 +313,48 @@ services:
       - /run/secrets/cloudflared_credenziali
       - ${CLOUDFLARED_TUNNEL_ID}
 
+  # Postino delle notifiche (servizi/postino, guida in docs/guida/notifiche.md): legge la coda nel
+  # database con il ruolo "postino", che vede solo le sue funzioni, e spedisce push (Expo) ed
+  # email (Sweego). Nessuna porta: esce verso Expo e Sweego e, sulla rete interna, verso il db.
+  # Si costruisce sulla VPS dal codice del tag scelto: `compose.sh up -d` lo ricostruisce.
+  postino:
+    <<: *comune
+    build: { context: ../servizi/postino }
+    image: galluccio/postino:locale
+    pull_policy: build
+    init: true
+    mem_limit: 128m
+    cpus: 0.25
+    cap_drop: [ALL]
+    read_only: true
+    # Unico posto scrivibile: il file di salute del healthcheck.
+    tmpfs: ['/tmp:size=1m,mode=1777']
+    # Al SIGTERM finisce il giro in corso e chiude le richieste (al massimo 25 s, poi esce).
+    stop_grace_period: 30s
+    networks: [interna, uscita]
+    depends_on: { db: { condition: service_healthy } }
+    # I segreti arrivano come file in /run/secrets, non come variabili: non compaiono in
+    # `docker inspect` né nell'ambiente del processo.
+    secrets: [postino_db, expo_token, smtp_password]
+    healthcheck:
+      test: ['CMD', 'node', 'src/salute.ts']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    environment:
+      NODE_OPTIONS: --max-old-space-size=64
+      POSTINO_DB_HOST: db
+      POSTINO_DB_PASSWORD_FILE: /run/secrets/postino_db
+      EXPO_ACCESS_TOKEN_FILE: /run/secrets/expo_token
+      POSTINO_SMTP_HOST: ${SMTP_HOST}
+      POSTINO_SMTP_PORT: ${SMTP_PORT:-587}
+      POSTINO_SMTP_USER: ${SMTP_USER}
+      POSTINO_SMTP_PASSWORD_FILE: /run/secrets/smtp_password
+      POSTINO_EMAIL_MITTENTE: ${SMTP_ADMIN_EMAIL}
+      POSTINO_EMAIL_NOME: ${SMTP_SENDER_NAME:-Galluccio Parrucchieri}
+      POSTINO_SITO_URL: ${SITO_PUBBLICO_URL:-}
+
   # --- Profilo "pannello": spento di default, si accende solo quando serve -----------------
   #   sh infra/scripts/compose.sh --profile pannello up -d studio
   # Studio ascolta solo su 127.0.0.1 della VPS: lo si apre da Tailscale (tailscale serve) o
@@ -370,11 +412,20 @@ services:
 secrets:
   cloudflared_credenziali:
     file: ${SEGRETI_DIR:-/etc/galluccio/secrets}/cloudflared.json
+  # Del postino: li scrive segreti-postino.sh dal file dei segreti, a ogni comando di compose.sh.
+  # Solo file: Compose non sa creare segreti da variabili in un container in sola lettura.
+  postino_db:
+    file: ${SEGRETI_DIR:-/etc/galluccio/secrets}/postino-db
+  expo_token:
+    file: ${SEGRETI_DIR:-/etc/galluccio/secrets}/expo-token
+  smtp_password:
+    file: ${SEGRETI_DIR:-/etc/galluccio/secrets}/smtp-password
 
 networks:
   # Database e servizi interni: nessuna uscita verso internet.
   interna: { internal: true }
-  # Solo per chi deve uscire: Auth (SMTP, Google, Apple) e cloudflared (tunnel).
+  # Solo per chi deve uscire: Auth (SMTP, Google, Apple), cloudflared (tunnel) e il postino
+  # (Expo e Sweego).
   uscita: {}
   # Solo per pubblicare Studio su 127.0.0.1.
   pannello: {}
