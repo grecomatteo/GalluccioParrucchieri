@@ -110,3 +110,40 @@ export function prenotatiPerServizio(appuntamenti: Appuntamento[], adesso: Date 
   }
   return perServizio;
 }
+
+/**
+ * L'appuntamento del cliente che ha fatto rifiutare una prenotazione o uno spostamento, per
+ * "Vedi l'appuntamento": con `gia_prenotato` quello in programma per lo stesso servizio (la regola
+ * del trigger), con `niente_sovrapposizioni_cliente` il primo, non annullato, che si sovrappone
+ * all'orario scelto (come il vincolo, che conta anche quelli già segnati fatti o mancati). I
+ * confini non si toccano: uno che finisce quando l'altro comincia non blocca. `escludi` è
+ * l'appuntamento che si sta spostando. null se nella cache non c'è.
+ */
+export function appuntamentoCheBlocca(
+  appuntamenti: Appuntamento[],
+  codice: string,
+  richiesta: { servizio: string; inizio: Date; fine: Date; escludi?: string },
+  adesso: Date = new Date(),
+): Appuntamento | null {
+  if (codice === 'gia_prenotato') {
+    return (
+      dividiAppuntamenti(appuntamenti, adesso).prossimi.find(
+        (a) => a.id !== richiesta.escludi && a.servizio.id === richiesta.servizio,
+      ) ?? null
+    );
+  }
+  if (codice === 'niente_sovrapposizioni_cliente') {
+    return (
+      [...appuntamenti]
+        .sort((a, b) => a.inizio.getTime() - b.inizio.getTime())
+        .find(
+          (a) =>
+            a.id !== richiesta.escludi &&
+            a.stato !== 'annullato' &&
+            a.inizio < richiesta.fine &&
+            a.fine > richiesta.inizio,
+        ) ?? null
+    );
+  }
+  return null;
+}

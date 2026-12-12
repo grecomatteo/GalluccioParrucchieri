@@ -23,6 +23,8 @@ jest.mock('expo-notifications', () => ({
   setNotificationHandler: jest.fn(),
   useLastNotificationResponse: jest.fn(() => undefined),
   clearLastNotificationResponse: jest.fn(),
+  addNotificationReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
+  dismissAllNotificationsAsync: jest.fn(() => Promise.resolve()),
   getPermissionsAsync: jest.fn(() => Promise.resolve({ status: 'undetermined' })),
   requestPermissionsAsync: jest.fn(() => Promise.resolve({ status: 'denied' })),
   getExpoPushTokenAsync: jest.fn(() => Promise.reject(new Error('niente notifiche nei test'))),

@@ -24,6 +24,9 @@ export default function Prenota() {
       <PassoServizio
         iniziale={parametroId(servizio)}
         onIndietro={() => tornaIndietro('/')}
+        // Con l'elenco sotto (`withAnchor`): dopo uno spostamento da lì la conferma torna
+        // all'elenco, non al dettaglio del vecchio.
+        onVediAppuntamento={(id) => router.push(`/appuntamenti/${id}`, { withAnchor: true })}
         onContinua={(id) =>
           router.push({
             pathname: '/prenota/orario',

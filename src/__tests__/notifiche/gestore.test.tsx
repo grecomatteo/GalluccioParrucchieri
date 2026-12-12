@@ -1,10 +1,12 @@
-import { act, render } from '@testing-library/react-native';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, render as renderRNTL } from '@testing-library/react-native';
+import type { ReactElement } from 'react';
 import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
 import { AppState } from 'react-native';
 
 import { GestoreNotifiche } from '@/lib/notifiche/gestore';
-import { registraTelefono } from '@/lib/notifiche/telefono';
+import { registraTelefono, statoPermesso } from '@/lib/notifiche/telefono';
 import { dimenticaEsitiMostrati, ricordaEsitoMostrato } from '@/lib/notifiche/tipi';
 import { useSessione } from '@/lib/sessione';
 
@@ -15,11 +17,21 @@ jest.mock('expo-notifications', () => ({
   setNotificationHandler: jest.fn(),
   useLastNotificationResponse: jest.fn(() => null),
   clearLastNotificationResponse: jest.fn(),
+  addNotificationReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
 }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('@/lib/notifiche/telefono', () => ({
   registraTelefono: jest.fn(() => Promise.resolve('registrato')),
+  statoPermesso: jest.fn(() => Promise.resolve('concesso')),
 }));
+
+// Con la cache vera: il gestore rilegge gli appuntamenti quando arriva o si tocca una notifica.
+let cache = new QueryClient();
+function render(elemento: ReactElement) {
+  return renderRNTL(elemento, {
+    wrapper: ({ children }) => <QueryClientProvider client={cache}>{children}</QueryClientProvider>,
+  });
+}
 jest.mock('@/lib/sessione', () => ({ useSessione: jest.fn() }));
 jest.mock('@/lib/supabase', () => ({ supabase: jest.fn(() => ({})) }));
 
@@ -41,6 +53,8 @@ function risposta(data: unknown, identifier = 'n1', azione?: string) {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  cache = new QueryClient();
+  jest.mocked(statoPermesso).mockResolvedValue('concesso');
   // Il preset di jest-expo finge già AppState.addEventListener, condiviso fra i test: si rimette a
   // posto (docs/guida/controlli-automatici.md).
   jest
@@ -57,11 +71,25 @@ describe('registrazione', () => {
     const ascolta = jest.mocked(AppState.addEventListener);
     const ora = jest.spyOn(Date, 'now').mockReturnValue(Date.UTC(2026, 11, 12, 10));
     await render(<GestoreNotifiche />);
+    await act(async () => undefined);
     expect(registraTelefono).toHaveBeenCalledTimes(1);
     const cambio = ascolta.mock.calls.at(-1)?.[1] as (s: string) => void;
     await act(async () => cambio('active'));
     expect(registraTelefono).toHaveBeenCalledTimes(1);
     ora.mockReturnValue(Date.UTC(2026, 11, 12, 10, 11));
+    await act(async () => cambio('active'));
+    expect(registraTelefono).toHaveBeenCalledTimes(2);
+  });
+
+  it('un permesso cambiato dalle impostazioni si registra subito, anche entro i 10 minuti', async () => {
+    const ascolta = jest.mocked(AppState.addEventListener);
+    jest.spyOn(Date, 'now').mockReturnValue(Date.UTC(2026, 11, 12, 10));
+    await render(<GestoreNotifiche />);
+    await act(async () => undefined);
+    const cambio = ascolta.mock.calls.at(-1)?.[1] as (s: string) => void;
+    jest.mocked(statoPermesso).mockResolvedValue('negato');
+    await act(async () => cambio('active'));
+    expect(registraTelefono).toHaveBeenCalledTimes(2);
     await act(async () => cambio('active'));
     expect(registraTelefono).toHaveBeenCalledTimes(2);
   });
@@ -72,6 +100,7 @@ describe('registrazione', () => {
     expect(registraTelefono).not.toHaveBeenCalled();
     sessione('utente-2');
     await schermata.rerender(<GestoreNotifiche />);
+    await act(async () => undefined);
     expect(registraTelefono).toHaveBeenCalledTimes(1);
   });
 });
@@ -84,8 +113,16 @@ describe('tocco sulla notifica', () => {
     const schermata = await render(<GestoreNotifiche />);
     await schermata.rerender(<GestoreNotifiche />);
     expect(router.push).toHaveBeenCalledTimes(1);
-    expect(router.push).toHaveBeenCalledWith(`/appuntamenti/${ID}`);
+    expect(router.push).toHaveBeenCalledWith(`/appuntamenti/${ID}`, { withAnchor: true });
     expect(Notifications.clearLastNotificationResponse).toHaveBeenCalled();
+  });
+
+  it('arrivo e tocco rileggono gli appuntamenti (il salone può aver annullato)', async () => {
+    const rileggi = jest.spyOn(cache, 'invalidateQueries');
+    await render(<GestoreNotifiche />);
+    const arrivo = jest.mocked(Notifications.addNotificationReceivedListener).mock.calls[0]?.[0];
+    await act(async () => arrivo?.({} as never));
+    expect(rileggi).toHaveBeenCalledWith({ queryKey: ['appuntamenti'] });
   });
 
   it('ignora tipi sconosciuti, id manomessi e azioni diverse dal tocco', async () => {

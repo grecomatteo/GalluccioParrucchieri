@@ -30,6 +30,8 @@ export default function LayoutProfilo() {
       />
       <Stack.Screen
         name="notifiche"
+        // Un doppio tocco sulla riga "Notifiche" non apre due schermate uguali.
+        dangerouslySingular
         options={{
           title: 'Notifiche',
           headerShown: true,

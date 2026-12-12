@@ -59,7 +59,10 @@ export default function Sposta() {
       {id === null ? (
         attesa
       ) : (
+        // Una schermata per appuntamento: con un altro id si riparte da capo, mai con quello di
+        // prima fissato nello stato.
         <Spostamento
+          key={id}
           id={id}
           barbiereScelto={parametroId(parametri.barbiere)}
           attesa={attesa}
@@ -73,6 +76,11 @@ export default function Sposta() {
             // questa schermata: "indietro" e il gesto di iPhone non tornano a un orario preso.
             router.dismissTo('/appuntamenti');
             router.push({ pathname: '/appuntamenti/spostato', params: { id: nuovo, da: id } });
+          }}
+          // L'altro appuntamento che si sovrappone si apre sopra: indietro si torna a spostare.
+          // Spostando, senza l'id il pulsante non c'è (PassoOrario).
+          onVediAppuntamento={(altro) => {
+            if (altro) router.push(`/appuntamenti/${altro}`);
           }}
           onAccesso={() => {
             ricordaRitorno('appuntamenti');
@@ -93,6 +101,7 @@ function Spostamento({
   onNonSpostabile,
   onSpostato,
   onAccesso,
+  onVediAppuntamento,
 }: {
   id: string;
   barbiereScelto: string | null;
@@ -102,6 +111,7 @@ function Spostamento({
   onNonSpostabile: () => void;
   onSpostato: (nuovo: string) => void;
   onAccesso: () => void;
+  onVediAppuntamento: (id: string | null) => void;
 }) {
   const miei = useMieiAppuntamenti();
   const trovato = miei.data?.find((a) => a.id === id);
@@ -147,6 +157,7 @@ function Spostamento({
       onServizioNonValido={onNonSpostabile}
       onAppuntamentoCambiato={onNonSpostabile}
       onAccesso={onAccesso}
+      onVediAppuntamento={onVediAppuntamento}
       onPrenotato={({ id: nuovo }) => {
         uscito.current = true;
         onSpostato(nuovo);

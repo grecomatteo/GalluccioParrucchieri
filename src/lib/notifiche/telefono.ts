@@ -186,7 +186,17 @@ const piattaforma = (): 'ios' | 'android' => (Platform.OS === 'ios' ? 'ios' : 'a
  * toglie quello registrato prima, se c'è. Non lancia mai: le notifiche non fermano l'app.
  * `superato`: nel frattempo il cliente è uscito, e il token registrato è stato tolto di nuovo.
  */
-export async function registraTelefono(client: ClientSupabase): Promise<EsitoRegistrazione> {
+export function registraTelefono(client: ClientSupabase): Promise<EsitoRegistrazione> {
+  // Una registrazione alla volta (avvio, ritorno in primo piano, schermata del profilo): due giri
+  // in parallelo potrebbero togliere e rimettere lo stesso token in ordine sbagliato.
+  const questa = coda.then(() => registra(client));
+  coda = questa.catch(() => undefined);
+  return questa;
+}
+
+let coda: Promise<unknown> = Promise.resolve();
+
+async function registra(client: ClientSupabase): Promise<EsitoRegistrazione> {
   const mio = giro;
   const sospeso = memoria.tokenDaTogliere();
   if ((await statoPermesso()) !== 'concesso') {
@@ -249,6 +259,7 @@ export async function registraTelefono(client: ClientSupabase): Promise<EsitoReg
  */
 export async function togliTelefono(client: ClientSupabase): Promise<void> {
   giro += 1;
+  void togliDalloSchermo();
   const token = memoria.token();
   memoria.ricordaToken(null);
   let utente: string | null = null;
@@ -259,4 +270,23 @@ export async function togliTelefono(client: ClientSupabase): Promise<void> {
   }
   const tolto = utente !== null && (await togliDalServer(client, { utente }));
   if (!tolto && token) memoria.ricordaTokenDaTogliere(token);
+}
+
+/** Le notifiche già arrivate (barbiere, ora) non restano sullo schermo dopo l'uscita. */
+async function togliDalloSchermo(): Promise<void> {
+  try {
+    await Notifications.dismissAllNotificationsAsync();
+  } catch (errore) {
+    avvisa('notifiche arrivate non tolte', errore);
+  }
+}
+
+/**
+ * Account eliminato: il server ha già cancellato i telefoni in cascata. Qui si dimentica il token,
+ * si ferma una registrazione in corso e si tolgono le notifiche arrivate.
+ */
+export async function dimenticaTelefono(): Promise<void> {
+  giro += 1;
+  memoria.ricordaToken(null);
+  await togliDalloSchermo();
 }

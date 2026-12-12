@@ -19,7 +19,7 @@ jest.mock('@/lib/notifiche/memoria', () => ({
     },
   },
 }));
-jest.mock('@/lib/ritorno', () => ({ vaiDopoAccesso: jest.fn() }));
+jest.mock('@/lib/ritorno', () => ({ vaiDopoAccesso: jest.fn(), dimenticaRitorno: jest.fn() }));
 jest.mock('@/lib/sessione', () => ({ useSessione: jest.fn() }));
 jest.mock('expo-router', () => ({
   Redirect: ({ href }: { href: string }) => {

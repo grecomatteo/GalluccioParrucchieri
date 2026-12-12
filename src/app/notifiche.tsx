@@ -16,7 +16,7 @@ import { TitoloPagina } from '@/components/titolo-pagina';
 import { metadatiNascosti } from '@/lib/navigazione/metadati';
 import { memoriaNotifiche } from '@/lib/notifiche/memoria';
 import { chiediPermesso, registraTelefono, statoPermesso } from '@/lib/notifiche/telefono';
-import { vaiDopoAccesso } from '@/lib/ritorno';
+import { dimenticaRitorno, vaiDopoAccesso } from '@/lib/ritorno';
 import { useSessione } from '@/lib/sessione';
 import { supabase } from '@/lib/supabase';
 import { tema } from '@/theme';
@@ -69,6 +69,8 @@ function SpiegaNotifiche() {
       if (uscito.current) return;
       uscito.current = true;
       memoriaNotifiche.ricordaSpiegazioneVista();
+      // La scheda di ritorno non serve più: chi entra di nuovo riparte da dove tocca.
+      dimenticaRitorno();
     },
     [],
   );
@@ -149,8 +151,8 @@ function SpiegaNotifiche() {
           />
         </View>
         <Testo stile="secondario">
-          Senza notifiche, conferme e cambi ti arrivano per email. Puoi spegnerle quando vuoi dalle
-          impostazioni del telefono.
+          Senza notifiche, conferme e cambi ti arrivano per email. Puoi cambiare idea quando vuoi
+          dal profilo o dalle impostazioni del telefono.
         </Testo>
       </SchermataModulo>
     </>
