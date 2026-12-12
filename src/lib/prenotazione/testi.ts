@@ -7,7 +7,6 @@ import {
   nomeGiorno,
   nomeMese,
   partiNelFuso,
-  siglaGiorno,
   type PartiData,
 } from '@/lib/salone/fuso';
 
@@ -41,12 +40,6 @@ export function quandoInFrase(inizio: Date, fuso: string, adesso: Date): string 
   const vicino = vicinanza(p, fuso, adesso);
   if (vicino) return `${vicino} ${ora}`;
   return `${nomeGiorno(p.giornoSettimana).toLowerCase()} ${p.giorno} ${ora}`;
-}
-
-/** "Gio 10 · 17:30" (barra di riepilogo, "Ne hai già uno"). */
-export function quandoBreve(inizio: Date, fuso: string): string {
-  const p = partiNelFuso(inizio, fuso);
-  return `${siglaGiorno(p.giornoSettimana)} ${p.giorno} · ${formattaOra(p.ore, p.minuti)}`;
 }
 
 /** "Giovedì 10 dicembre, 6 orari liberi" per lo screen reader sulla tessera del giorno. */

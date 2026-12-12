@@ -169,7 +169,7 @@ const appuntamenti = [
     id: 'a1',
     periodo: '["2026-12-10 16:30:00+00","2026-12-10 17:15:00+00")',
     prezzo_centesimi: 2800,
-    servizi: { nome: 'Sfumatura + barba' },
+    servizi: { nome: 'Sfumatura + barba', attivo: true },
     barbieri: { nome: 'Luigi G.' },
   },
 ];

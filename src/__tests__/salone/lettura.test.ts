@@ -104,6 +104,12 @@ describe('lettura del prossimo appuntamento', () => {
     const { client, chiamate } = clientFinto({ appuntamenti: { data: [], error: null } });
     expect(await leggiProssimoAppuntamento(client, 'u1', adesso)).toBeNull();
     const filtri = chiamate.filter((c) => c.tabella === 'appuntamenti');
+    // Anche se il servizio si prenota ancora, per "Sposta" sulla card.
+    expect(filtri).toContainEqual({
+      tabella: 'appuntamenti',
+      metodo: 'select',
+      argomenti: ['id, periodo, prezzo_centesimi, servizi(nome, attivo), barbieri(nome)'],
+    });
     expect(filtri).toContainEqual({
       tabella: 'appuntamenti',
       metodo: 'eq',
