@@ -186,11 +186,17 @@ jobs:
           if-no-files-found: ignore
 
   schermate:
-    name: Schermate (leggibilità a più grandezze)
+    # Ogni schermata su ogni dispositivo dell'elenco unico (scripts/dispositivi.js), divisi tra tre
+    # macchine che girano insieme: ognuna prende un dispositivo ogni tre.
+    name: Schermate su ogni dispositivo (${{ matrix.gruppo }}/3)
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        gruppo: [1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -207,12 +213,12 @@ jobs:
       - name: Installa Chromium per Playwright
         run: node scripts/riprova-infra.js -- npx playwright install --only-shell chromium
       # Sito esportato con un backend finto: niente database, niente segreti, nessuna rete esterna.
-      - name: Fotografa ogni schermata a sei grandezze e controlla che nulla esca dallo schermo
-        run: npm run schermate
+      - name: Fotografa ogni schermata e controlla leggibilità, usabilità, accessibilità e privacy
+        run: npm run schermate -- --gruppo ${{ matrix.gruppo }}/3
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: schermate
+          name: schermate-${{ matrix.gruppo }}
           path: schermate/
           retention-days: 14
           if-no-files-found: ignore

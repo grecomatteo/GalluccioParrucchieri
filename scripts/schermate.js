@@ -43,25 +43,9 @@ const nomeSessione = `sb-${new URL(backend).hostname.split('.')[0]}-auth-token`;
 // Mercoledì 9 dicembre 2026, 9:41 a Roma: lo stesso giorno delle anteprime approvate.
 const adesso = new Date('2026-12-09T09:41:00+01:00');
 
-const grandezze = [
-  { nome: 'telefono-piccolo', larghezza: 320, altezza: 568, scala: 2, telefono: true },
-  { nome: 'telefono', larghezza: 390, altezza: 844, scala: 2, telefono: true },
-  { nome: 'telefono-grande', larghezza: 430, altezza: 932, scala: 2, telefono: true },
-  { nome: 'tablet', larghezza: 820, altezza: 1180, scala: 2, telefono: true },
-  // Un Pixel 6 con le barre di sistema: barra di stato in alto, barra dei gesti in basso. Il
-  // browser non le ha: le simula `simulaBarreDiSistema`, che dà all'app i loro margini.
-  {
-    nome: 'android',
-    larghezza: 412,
-    altezza: 915,
-    scala: 2,
-    telefono: true,
-    barre: { alto: 40, basso: 24 },
-  },
-  { nome: 'computer', larghezza: 1440, altezza: 900, scala: 1, telefono: false },
-  // Un computer da 1280 × 800 con lo zoom del browser al 200% (WCAG 1.4.4, testo ingrandito).
-  { nome: 'zoom-200', larghezza: 640, altezza: 400, scala: 2, telefono: false },
-];
+// L'elenco unico dei dispositivi (telefoni, pieghevoli, tablet, computer, testo ingrandito,
+// tastiera aperta, zoom): ogni schermata si prova su ognuno.
+const { dispositivi: grandezze } = require('./dispositivi');
 
 // ---------------------------------------------------------------------------------------------
 // Dati di prova del backend
@@ -245,7 +229,12 @@ const schermate = [
   { nome: 'accesso-email-errore', percorso: '/accesso/email', azione: accessoSbagliato },
   { nome: 'registrazione', percorso: '/accesso/registrazione' },
   { nome: 'registrazione-errori', percorso: '/accesso/registrazione', azione: registrazioneVuota },
-  { nome: 'codice', percorso: '/accesso/registrazione', azione: registrazioneRiuscita },
+  {
+    nome: 'codice',
+    percorso: '/accesso/registrazione',
+    rotte: ['/accesso/codice'],
+    azione: registrazioneRiuscita,
+  },
   { nome: 'password-dimenticata', percorso: '/accesso/password' },
   { nome: 'password-nuova', percorso: '/accesso/password', azione: chiediCodicePassword },
   { nome: 'informativa', percorso: '/informativa' },
@@ -296,6 +285,12 @@ const schermate = [
     azione: datiSbagliati,
   },
 ];
+
+// Rotte di src/app/ senza una voce qui sopra, con il motivo. Ogni altra rotta deve avere una
+// schermata: lo controlla scripts/__tests__/schermate-copertura.test.js (anche per le future).
+const rotteSenzaSchermata = {
+  '/catalogo': 'catalogo dei componenti, solo in sviluppo: non arriva sul sito né negli store',
+};
 
 function campo(pagina, etichetta) {
   return pagina.locator(`input:visible[aria-label="${etichetta}"]`);
@@ -512,16 +507,104 @@ function controllaPagina(telefono) {
       el.scrollHeight > el.clientHeight + parseFloat(stile.lineHeight || '0') / 2;
     if (riga || righe) tagliati.push(descrivi(el));
   }
-  return { fuori, spezzate, piccole, tagliati };
+  // Sovrapposizioni (testo ingrandito, telefono girato, finestre strette): due testi che si
+  // coprono, o due controlli uno sopra l'altro (un tocco andrebbe a quello sbagliato). Si
+  // confrontano solo elementi nella stessa zona che scorre: ciò che galleggia sopra (la barra del
+  // menu) copre il contenuto per scelta, con il velo.
+  const zonaDi = (el) => {
+    for (let a = el.parentElement; a; a = a.parentElement) {
+      const stile = getComputedStyle(a);
+      if (
+        ['auto', 'scroll'].includes(stile.overflowY) ||
+        ['fixed', 'absolute'].includes(stile.position)
+      )
+        return a;
+    }
+    return null;
+  };
+  const incrocio = (a, b) =>
+    Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 &&
+    Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2;
+  const righeDiTesto = [];
+  for (const el of document.querySelectorAll('body *')) {
+    if (!visibile(el) || decorativo(el)) continue;
+    for (const nodo of el.childNodes) {
+      if (nodo.nodeType !== Node.TEXT_NODE || !nodo.data.trim()) continue;
+      const intervallo = document.createRange();
+      intervallo.selectNodeContents(nodo);
+      // Il riquadro delle lettere va oltre la riga quando l'interlinea è più bassa del font (i
+      // titoli): conta solo la parte dentro l'elemento, cioè lo spazio che il testo occupa.
+      // Un pezzo in linea (il punto oro del titolo) occupa la riga del suo blocco.
+      let blocco = el;
+      while (blocco.parentElement && getComputedStyle(blocco).display === 'inline') {
+        blocco = blocco.parentElement;
+      }
+      const box = blocco.getBoundingClientRect();
+      for (const g of intervallo.getClientRects()) {
+        const r = {
+          left: Math.max(g.left, box.left),
+          right: Math.min(g.right, box.right),
+          top: Math.max(g.top, box.top),
+          bottom: Math.min(g.bottom, box.bottom),
+        };
+        if (r.right > r.left && r.bottom > r.top) righeDiTesto.push({ el, r, zona: zonaDi(el) });
+      }
+    }
+  }
+  const sovrapposti = new Set();
+  for (let i = 0; i < righeDiTesto.length; i += 1) {
+    for (let j = i + 1; j < righeDiTesto.length; j += 1) {
+      const a = righeDiTesto[i];
+      const b = righeDiTesto[j];
+      if (a.el === b.el || a.zona !== b.zona) continue;
+      if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
+      if (incrocio(a.r, b.r)) sovrapposti.add(`"${descrivi(a.el)}" e "${descrivi(b.el)}"`);
+    }
+  }
+  const controlli = [
+    ...document.querySelectorAll(
+      'button, [role=button], [role=link], a, [role=switch], [role=checkbox], [role=tab], input',
+    ),
+  ]
+    .filter((el) => visibile(el))
+    .map((el) => ({ el, r: el.getBoundingClientRect(), zona: zonaDi(el) }))
+    .filter(({ r }) => r.width > 0 && r.height > 0);
+  for (let i = 0; i < controlli.length; i += 1) {
+    for (let j = i + 1; j < controlli.length; j += 1) {
+      const a = controlli[i];
+      const b = controlli[j];
+      if (a.zona !== b.zona || a.el.contains(b.el) || b.el.contains(a.el)) continue;
+      // Un controllo tutto dentro un altro è voluto (l'occhio della password dentro il campo,
+      // che lascia il suo spazio a destra); due che si incrociano solo in parte no.
+      const dentro = (x, y) =>
+        x.left >= y.left - 1 &&
+        x.right <= y.right + 1 &&
+        x.top >= y.top - 1 &&
+        x.bottom <= y.bottom + 1;
+      if (dentro(a.r, b.r) || dentro(b.r, a.r)) continue;
+      if (incrocio(a.r, b.r))
+        sovrapposti.add(`controlli "${descrivi(a.el)}" e "${descrivi(b.el)}"`);
+    }
+  }
+  return { fuori, spezzate, piccole, tagliati, sovrapposti: [...sovrapposti] };
 }
 
-// Margini di sistema finti. Sul sito Expo Router dà sempre margini zero (il suo
-// `WebSafeAreaProvider` non misura nulla): per la grandezza "android" il codice servito al browser
-// li sostituisce con le misure delle barre del telefono simulato, e la pagina si disegna senza
-// riprendere l'HTML statico, come nell'app. Se il punto da sostituire non si
-// trova più (Expo Router cambiato) la schermata fallisce: meglio che un controllo che non controlla.
+// Margini di sistema e testo ingrandito finti. Sul sito Expo Router dà sempre margini di sistema
+// zero (il suo `WebSafeAreaProvider` non misura nulla) e react-native-web una scala del testo 1:
+// per i dispositivi con `margini` o `scalaTesto` il codice servito al browser sostituisce quelle
+// costanti con le misure del telefono simulato, e la pagina si disegna senza riprendere l'HTML
+// statico, come nell'app. Se il punto da sostituire non si trova più (Expo Router o
+// react-native-web cambiati) la schermata fallisce: meglio che un controllo che non controlla.
 const marginiZeroNelCodice = 'Object.freeze({top:0,right:0,bottom:0,left:0})';
-async function simulaBarreDiSistema(contesto, { alto, basso }, errori) {
+const scalaTestoNelCodice = 'fontScale:1,';
+function margini(grandezza) {
+  return { alto: 0, basso: 0, sinistra: 0, destra: 0, ...grandezza.margini };
+}
+async function simulaDispositivo(contesto, grandezza, errori) {
+  const { alto, basso, sinistra, destra } = margini(grandezza);
+  const scala = grandezza.scalaTesto ?? 1;
+  const conMargini = alto + basso + sinistra + destra > 0;
+  if (!conMargini && scala === 1) return;
   // Come sul telefono, l'app si disegna da zero invece di riprendere l'HTML statico, fatto con
   // margini zero: React non correggerebbe gli stili già scritti nella pagina.
   await contesto.addInitScript(() =>
@@ -529,20 +612,31 @@ async function simulaBarreDiSistema(contesto, { alto, basso }, errori) {
   );
   await contesto.route('**/_expo/static/js/web/entry-*.js', async (route) => {
     const risposta = await route.fetch();
-    const codice = await risposta.text();
-    const volte = codice.split(marginiZeroNelCodice).length - 1;
-    if (volte !== 1) {
-      errori.push(
-        `barre di sistema non simulate: "${marginiZeroNelCodice}" trovato ${volte} volte`,
+    let codice = await risposta.text();
+    if (conMargini) {
+      const volte = codice.split(marginiZeroNelCodice).length - 1;
+      if (volte !== 1) {
+        errori.push(
+          `barre di sistema non simulate: "${marginiZeroNelCodice}" trovato ${volte} volte`,
+        );
+      }
+      codice = codice.replace(
+        marginiZeroNelCodice,
+        `Object.freeze({top:${alto},right:${destra},bottom:${basso},left:${sinistra}})`,
       );
     }
-    await route.fulfill({
-      response: risposta,
-      body: codice.replace(
-        marginiZeroNelCodice,
-        `Object.freeze({top:${alto},right:0,bottom:${basso},left:0})`,
-      ),
-    });
+    if (scala !== 1) {
+      // Le dimensioni della finestra di react-native-web: iniziali (finestra e schermo) e dopo
+      // ogni cambio di grandezza.
+      const volte = codice.split(scalaTestoNelCodice).length - 1;
+      if (volte < 2) {
+        errori.push(
+          `testo ingrandito non simulato: "${scalaTestoNelCodice}" trovato ${volte} volte`,
+        );
+      }
+      codice = codice.replaceAll(scalaTestoNelCodice, `fontScale:${scala},`);
+    }
+    await route.fulfill({ response: risposta, body: codice });
   });
 }
 
@@ -553,7 +647,7 @@ async function simulaBarreDiSistema(contesto, { alto, basso }, errori) {
 //   che affiora sembra un elemento fuori posto (il logo del piè di pagina sotto il menu).
 // Sotto la sola barra dei gesti di Android, senza niente che galleggi, il contenuto può passare:
 // è il comportamento normale delle app a tutto schermo.
-async function controllaZoneDiSistema({ alto }) {
+async function controllaZoneDiSistema({ alto, sinistra, destra }) {
   const larghezza = document.documentElement.clientWidth;
   const altezza = window.innerHeight;
   const descrivi = (el) =>
@@ -583,12 +677,25 @@ async function controllaZoneDiSistema({ alto }) {
   const riga = (y, nome, salta = () => false) => {
     for (let x = 6; x < larghezza; x += 12) if (!salta(x)) punti.push({ x, y, nome });
   };
+  // Sotto la barra di stato e la tacca non va nessun testo, neanche fermo (un'intestazione
+  // disegnata dal bordo): queste righe si guardano anche fuori dalle zone che scorrono.
   if (alto > 0) riga(alto / 2, 'barra di stato');
+  for (const p of punti) p.ovunque = true;
+  // Telefono girato: la tacca o la fotocamera stanno di lato, a tutta altezza.
+  const colonna = (x, nome) => {
+    for (let y = 6; y < altezza; y += 12) punti.push({ x, y, nome, ovunque: true });
+  };
+  if (sinistra > 0) colonna(sinistra / 2, 'tacca a sinistra');
+  if (destra > 0) colonna(larghezza - destra / 2, 'zona di sistema a destra');
   for (const r of galleggianti) {
     if (altezza - r.bottom >= 2) riga((r.bottom + altezza) / 2, 'barra del menu, sotto');
     riga(r.top + r.height / 2, 'barra del menu, ai lati', (x) => x >= r.left && x <= r.right);
   }
   const sotto = new Set();
+  for (const { x, y, nome, ovunque } of punti) {
+    const el = ovunque && document.elementFromPoint(x, y);
+    if (el && !dentroUnaZona(el) && contenuto(el)) sotto.add(`${nome}: ${descrivi(el)}`);
+  }
   const fotogramma = () =>
     new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   for (const zona of zone) {
@@ -607,6 +714,120 @@ async function controllaZoneDiSistema({ alto }) {
   }
   await fotogramma();
   return [...sotto];
+}
+
+// Leggibilità e lettore di schermo con axe-core (le regole WCAG 2.2 A e AA): contrasto del testo
+// sul suo fondo, nome di ogni controllo, immagine e campo, ruoli e stati ARIA validi, lingua della
+// pagina, intestazioni. Conta solo ciò che axe dà per certo ("violations"); i casi che non sa
+// decidere (testo sopra un'immagine o una sfumatura) restano alla revisione a occhio.
+const sorgenteAxe = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+async function controllaAccessibilita(pagina) {
+  await pagina.evaluate(sorgenteAxe);
+  const violazioni = await pagina.evaluate(async () => {
+    // Le decorazioni nascoste ai lettori di schermo (il prezzo in filigrana della card) sono
+    // escluse anche dal contrasto (WCAG 1.4.3: "pura decorazione").
+    const esito = await globalThis.axe.run(
+      { include: [document], exclude: [['[aria-hidden="true"]']] },
+      {
+        runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
+        resultTypes: ['violations'],
+        rules: {
+          // react-native-web scrive ogni pezzo di testo in un elemento suo, senza spazi tra uno e
+          // l'altro: axe legge "datiIl file…" e non lo ritrova nel nome ("Scarica i miei dati, Il
+          // file…"), anche se il nome comincia con il testo visibile come chiede WCAG 2.5.3.
+          'label-content-name-mismatch': { enabled: false },
+        },
+      },
+    );
+    return esito.violations.map((v) => ({
+      regola: v.id,
+      dove: v.nodes.slice(0, 3).map((n) => (n.target ?? []).join(' ').slice(0, 80)),
+      perche: v.nodes[0]?.failureSummary?.split('\n').slice(1, 2).join(' ').trim() ?? v.help,
+    }));
+  });
+  return violazioni.map((v) => `${v.regola}: ${v.perche} (${v.dove.join(', ')})`);
+}
+
+// Sicurezza del sito esportato: nessun segreto nei file che arrivano al browser (la chiave segreta
+// di Supabase, chiavi private, token con il ruolo di servizio). Le variabili EXPO_PUBLIC_ e il
+// codice finiscono tutti qui: è l'ultimo punto in cui un segreto si ferma prima di essere
+// pubblicato.
+function controllaSegreti(cartella) {
+  const trovati = [];
+  const schemi = [
+    [/sb_secret_[A-Za-z0-9_-]{8,}/, 'chiave segreta di Supabase'],
+    [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, 'chiave privata'],
+    [/SUPABASE_(SECRET|SERVICE_ROLE)_KEY/, 'nome della variabile della chiave segreta'],
+  ];
+  const visita = (dir) => {
+    for (const voce of fs.readdirSync(dir, { withFileTypes: true })) {
+      const file = path.join(dir, voce.name);
+      if (voce.isDirectory()) visita(file);
+      else if (/\.(js|html|json|map|txt)$/.test(voce.name)) {
+        const testo = fs.readFileSync(file, 'utf8');
+        const nome = path.relative(cartella, file);
+        for (const [schema, cosa] of schemi)
+          if (schema.test(testo)) trovati.push(`${cosa} in ${nome}`);
+        // Un token JWT con il ruolo di servizio (la vecchia chiave segreta di Supabase).
+        for (const [token] of testo.matchAll(
+          /eyJ[A-Za-z0-9_-]+\.(eyJ[A-Za-z0-9_-]+)\.[A-Za-z0-9_-]*/g,
+        )) {
+          const corpo = Buffer.from(token.split('.')[1], 'base64url').toString('utf8');
+          if (corpo.includes('service_role'))
+            trovati.push(`token con il ruolo di servizio in ${nome}`);
+        }
+      }
+    }
+  };
+  visita(cartella);
+  return trovati;
+}
+
+// Collegamenti verso altri siti: aperti in una scheda nuova solo con rel="noopener" (la pagina
+// aperta non deve poter comandare la nostra) e mai in chiaro (http://).
+function controllaCollegamenti() {
+  const problemi = [];
+  for (const a of document.querySelectorAll('a[href]')) {
+    const url = new URL(a.href, location.href);
+    if (url.origin === location.origin || !/^https?:$/.test(url.protocol)) continue;
+    if (url.protocol === 'http:') problemi.push(`collegamento non cifrato: ${url.href}`);
+    const rel = (a.getAttribute('rel') ?? '').split(/\s+/);
+    if (a.target === '_blank' && !rel.includes('noopener') && !rel.includes('noreferrer')) {
+      problemi.push(`scheda nuova senza noopener: ${url.href}`);
+    }
+  }
+  return problemi;
+}
+
+// Tastiera aperta: si tocca il primo campo visibile (dopo l'azione della schermata, se c'è) e il
+// campo deve restare visibile sopra la tastiera e sotto la barra di stato, non coperto da altro
+// (la barra del menu che sale con la tastiera). Senza campi risponde null.
+async function apriTastiera(alto) {
+  // Solo i campi che aprono la tastiera, e non quelli dietro un pannello aperto.
+  const campo = [...document.querySelectorAll('input, textarea')].find(
+    (el) =>
+      !['hidden', 'checkbox', 'radio', 'button', 'submit'].includes(el.type) &&
+      !el.closest('[aria-hidden="true"], [inert]') &&
+      (el.checkVisibility?.() ?? true),
+  );
+  if (!campo) return null;
+  // Lo scorrimento fino al campo lo deve fare l'app, non il browser.
+  campo.focus({ preventScroll: true });
+  campo.scrollIntoView?.({ block: 'nearest' });
+  await new Promise((r) => setTimeout(r, 300));
+  const r = campo.getBoundingClientRect();
+  const nome = campo.getAttribute('aria-label') || campo.name || 'campo';
+  if (r.top < alto - 1 || r.bottom > window.innerHeight + 1) {
+    return `il campo "${nome}" resta sotto la tastiera o sopra lo schermo (${Math.round(r.top)}–${Math.round(r.bottom)})`;
+  }
+  const sopra = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+  if (sopra && sopra !== campo && !campo.contains(sopra) && !sopra.contains(campo)) {
+    const label = sopra.closest('label');
+    if (!label || !label.contains(campo)) {
+      return `il campo "${nome}" è coperto da "${(sopra.innerText || sopra.tagName).trim().slice(0, 40)}"`;
+    }
+  }
+  return 'ok';
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -716,20 +937,34 @@ async function main() {
   const browser = await chromium.launch();
   const rapporto = [];
 
-  const scelte = grandezze.filter((g) => !solo || solo.includes(g.nome));
+  // `--gruppo 2/3`: in CI i dispositivi si dividono tra più macchine che girano insieme.
+  const indiceGruppo = argomenti.indexOf('--gruppo');
+  const [gruppo, gruppi] = (indiceGruppo >= 0 ? argomenti[indiceGruppo + 1] : '1/1')
+    .split('/')
+    .map(Number);
+  const scelte = grandezze
+    .filter((g) => !solo || solo.includes(g.nome))
+    .filter((_, i) => i % gruppi === gruppo - 1);
+  if (scelte.length === 0) {
+    console.error('Nessun dispositivo scelto: controlla --solo e --gruppo (per esempio 2/3).');
+    process.exit(1);
+  }
   for (const grandezza of scelte) {
     fs.mkdirSync(path.join(cartellaUscita, grandezza.nome), { recursive: true });
   }
-  // Ogni schermata ha il suo contesto del browser: si fotografano più schermate insieme, una per
-  // processore (al massimo 4): quasi tutto il tempo è attesa, e il giro completo passa da circa
-  // mezz'ora a pochi minuti.
+  // Ogni schermata ha il suo contesto del browser: si fotografano più schermate insieme.
   const lavori = scelte.flatMap((grandezza) =>
     schermate.map((schermata) => ({ grandezza, schermata })),
   );
-  const insieme = Math.max(1, Math.min(4, os.availableParallelism?.() ?? os.cpus().length));
+  // Quasi tutto il tempo è attesa (rete finta, animazioni, nuovi tentativi): due pagine per
+  // processore, al massimo 8.
+  const insieme = Math.max(1, Math.min(8, 2 * (os.availableParallelism?.() ?? os.cpus().length)));
   const fotografa = async ({ grandezza, schermata }) => {
+    // Con la tastiera aperta resta visibile solo la parte sopra la tastiera (come con
+    // `adjustResize` di Android e come la vede il browser del telefono).
+    const altezzaVisibile = grandezza.altezza - (grandezza.tastiera ?? 0);
     const contesto = await browser.newContext({
-      viewport: { width: grandezza.larghezza, height: grandezza.altezza },
+      viewport: { width: grandezza.larghezza, height: altezzaVisibile },
       deviceScaleFactor: grandezza.scala,
       isMobile: grandezza.telefono && grandezza.larghezza < 600,
       hasTouch: grandezza.telefono,
@@ -748,9 +983,18 @@ async function main() {
     await pagina.clock.setFixedTime(adesso);
     const errori = [];
     pagina.on('pageerror', (e) => errori.push(e.message));
-    if (grandezza.barre) await simulaBarreDiSistema(contesto, grandezza.barre, errori);
+    // Privacy (GDPR, regola 13): la pagina parla solo con il sito e con il backend. Un font, uno
+    // script o un'immagine da un altro indirizzo manderebbe l'IP del cliente a terzi senza consenso.
+    const terzi = new Set();
+    pagina.on('request', (richiesta) => {
+      const { origin, protocol } = new URL(richiesta.url());
+      if (['data:', 'blob:'].includes(protocol)) return;
+      if (origin !== indirizzo && origin !== backend) terzi.add(origin);
+    });
+    await simulaDispositivo(contesto, grandezza, errori);
 
     let fallita = null;
+    let tastiera = null;
     try {
       await pagina.goto(indirizzo + schermata.percorso, { waitUntil: 'networkidle' });
       // L'apertura animata copre la pagina all'avvio (con "riduci movimento" circa un secondo):
@@ -764,14 +1008,27 @@ async function main() {
         await pagina.getByText('Non riesco a caricare').first().waitFor({ timeout: 20000 });
       }
       if (schermata.azione) await schermata.azione(pagina);
+      if (grandezza.tastiera) {
+        tastiera = await pagina.evaluate(apriTastiera, margini(grandezza).alto);
+        // Una schermata senza campi non apre la tastiera: con questo dispositivo non si prova.
+        if (tastiera === null) {
+          await contesto.close();
+          return;
+        }
+      }
       await pagina.waitForTimeout(400);
     } catch (e) {
       fallita = e.message.split('\n')[0];
     }
     const controlli = await pagina.evaluate(controllaPagina, grandezza.telefono);
-    controlli.zoneDiSistema = grandezza.barre
-      ? await pagina.evaluate(controllaZoneDiSistema, grandezza.barre)
-      : [];
+    controlli.zoneDiSistema =
+      grandezza.margini && !grandezza.tastiera
+        ? await pagina.evaluate(controllaZoneDiSistema, margini(grandezza))
+        : [];
+    controlli.tastiera = tastiera ? [tastiera].filter((t) => t !== 'ok') : [];
+    controlli.terzi = [...terzi];
+    controlli.accessibilita = await controllaAccessibilita(pagina);
+    controlli.sicurezza = await pagina.evaluate(controllaCollegamenti);
     // Le pagine scorrono dentro un contenitore, non nella finestra: per avere tutta la pagina
     // nell'immagine si allunga la finestra fino all'altezza del contenuto.
     const altezzaContenuto = await pagina.evaluate(() =>
@@ -783,7 +1040,7 @@ async function main() {
         window.innerHeight,
       ),
     );
-    if (altezzaContenuto > grandezza.altezza) {
+    if (altezzaContenuto > grandezza.altezza && !grandezza.tastiera) {
       await pagina.setViewportSize({
         width: grandezza.larghezza,
         height: Math.min(altezzaContenuto, 6000),
@@ -818,7 +1075,9 @@ async function main() {
   server.close();
   fs.writeFileSync(path.join(cartellaUscita, 'rapporto.json'), JSON.stringify(rapporto, null, 2));
 
-  let problemi = 0;
+  const segreti = controllaSegreti(cartellaExport);
+  for (const s of segreti) console.log(`ERRORE di sicurezza nel sito esportato: ${s}`);
+  let problemi = segreti.length;
   for (const voce of rapporto) {
     const righe = [];
     if (voce.fallita) righe.push(`  ERRORE nella prova: ${voce.fallita}`);
@@ -827,6 +1086,11 @@ async function main() {
     for (const p of voce.spezzate) righe.push(`  ERRORE parola spezzata nel titolo: ${p}`);
     for (const z of voce.zoneDiSistema)
       righe.push(`  ERRORE contenuto che scorre visibile nella ${z}`);
+    for (const t of voce.sovrapposti) righe.push(`  ERRORE si sovrappongono: ${t}`);
+    for (const t of voce.tastiera) righe.push(`  ERRORE con la tastiera aperta: ${t}`);
+    for (const a of voce.accessibilita) righe.push(`  ERRORE di accessibilità: ${a}`);
+    for (const t of voce.sicurezza) righe.push(`  ERRORE di sicurezza: ${t}`);
+    for (const t of voce.terzi) righe.push(`  ERRORE richiesta a un sito di terzi: ${t}`);
     for (const p of voce.piccole) righe.push(`  avviso, area toccabile piccola: ${p}`);
     for (const t of voce.tagliati) righe.push(`  avviso, testo tagliato: ${t}`);
     problemi +=
@@ -834,7 +1098,12 @@ async function main() {
       voce.errori.length +
       voce.fuori.length +
       voce.spezzate.length +
-      voce.zoneDiSistema.length;
+      voce.zoneDiSistema.length +
+      voce.sovrapposti.length +
+      voce.tastiera.length +
+      voce.accessibilita.length +
+      voce.sicurezza.length +
+      voce.terzi.length;
     if (righe.length) console.log(`${voce.grandezza} · ${voce.schermata}\n${righe.join('\n')}`);
   }
   console.log(
@@ -843,4 +1112,6 @@ async function main() {
   process.exit(problemi > 0 ? 1 : 0);
 }
 
-void main();
+module.exports = { schermate, grandezze, rotteSenzaSchermata };
+
+if (require.main === module) void main();
