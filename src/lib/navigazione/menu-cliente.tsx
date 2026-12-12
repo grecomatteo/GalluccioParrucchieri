@@ -77,7 +77,7 @@ export function MenuCliente({ state, navigateToTab, insets }: BottomTabBarProps)
         etichettaMarchio="Galluccio Parrucchieri, vai alla Home"
         margini={insets}
         // Il logo vettoriale arriva con la PR del logo: fino ad allora il nome del salone.
-        marchio={<Logo posto="barraAlta" decorativo />}
+        marchio={<Logo posto="barraAlta" decorativo arrivoApertura />}
         azione={
           sessione || caricamento ? null : (
             <Pulsante

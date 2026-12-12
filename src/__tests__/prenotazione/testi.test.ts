@@ -120,4 +120,12 @@ describe('testi della conferma', () => {
       ),
     ).toBe('Sfumatura con Luigi G., giovedì 10 dicembre alle 17:30.');
   });
+  it('alle 8:30 si scrive "all\'8:30", come nel dettaglio', () => {
+    expect(
+      rigaConferma(
+        { servizio: 'Barba', barbiere: 'Luigi', inizio: new Date('2026-12-10T07:30:00Z') },
+        ROMA,
+      ),
+    ).toBe('Barba con Luigi, giovedì 10 dicembre all’8:30.');
+  });
 });

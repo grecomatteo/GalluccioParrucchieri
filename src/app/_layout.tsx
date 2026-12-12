@@ -1,12 +1,14 @@
 import { Stack, ThemeProvider, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 
+import { Apertura } from '@/components/apertura';
 import { ErroreApp } from '@/components/errore-app';
 import { TitoloDelSito } from '@/components/titolo-pagina';
 import { MarginiLaterali } from '@/components/zona-sicura';
+import { attesaMassimaMs } from '@/lib/avvio/scelta';
 import { DatiProvider } from '@/lib/dati';
 import { svuotaScarichi } from '@/lib/profilo/consegna';
 import { SessioneProvider } from '@/lib/sessione';
@@ -14,8 +16,8 @@ import { tema } from '@/theme';
 import { useFontPronti } from '@/theme/caricamento-font';
 import { temaNavigazione } from '@/theme/navigazione';
 
-// La schermata di avvio di sistema resta finché i font non sono pronti (sul sito si scaricano;
-// su iPhone e Android sono già dentro l'app). L'apertura animata (tappa 1, PR 15) prenderà il suo posto.
+// La schermata di avvio di sistema resta finché l'apertura animata non ha disegnato il suo primo
+// fotogramma: lo stesso fondo `sfondo-profondo`, senza lampi (src/components/apertura/).
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 // Intestazione delle pagine fuori dal menu (informativa, termini) nei colori del tema.
@@ -26,24 +28,30 @@ const intestazioneScura = {
   contentStyle: { backgroundColor: tema.colori.sfondo },
 } as const;
 
-// Se una schermata si rompe, al posto della pagina vuota una schermata con "Riprova".
+// Se una schermata si rompe, al posto della pagina vuota una schermata con "Riprova". Prende il
+// posto anche dell'apertura: la schermata di sistema si toglie qui, o resterebbe per sempre.
 export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+  useEffect(() => {
+    void SplashScreen.hideAsync().catch(() => undefined);
+  }, []);
   return <ErroreApp retry={retry} />;
 }
 
 export default function RootLayout() {
   const fontPronti = useFontPronti();
+  // Sul sito, con una rete lentissima, dopo l'attesa massima dell'apertura le pagine si mostrano
+  // con i font di sistema, che poi si sostituiscono da soli: mai un'apertura che svanisce sul vuoto.
+  const [fontInRitardo, setFontInRitardo] = useState(false);
+  useEffect(() => {
+    if (fontPronti) return;
+    const attesa = setTimeout(() => setFontInRitardo(true), attesaMassimaMs);
+    return () => clearTimeout(attesa);
+  }, [fontPronti]);
 
   // Il file dell'ultimo "Scarica i miei dati" (Android) non resta oltre la prossima apertura.
   useEffect(() => {
     svuotaScarichi();
   }, []);
-
-  useEffect(() => {
-    if (fontPronti) void SplashScreen.hideAsync().catch(() => undefined);
-  }, [fontPronti]);
-
-  if (!fontPronti) return null;
 
   // Gesti (pannello dal basso) e tastiera (moduli) chiedono un fornitore unico alla radice.
   return (
@@ -57,23 +65,34 @@ export default function RootLayout() {
               <ThemeProvider value={temaNavigazione}>
                 {/* Titolo della scheda del browser per le pagine che non dichiarano il loro. */}
                 <TitoloDelSito />
-                <Stack>
-                  <Stack.Screen name="(cliente)" options={{ headerShown: false }} />
-                  <Stack.Screen name="appuntamenti" options={{ headerShown: false }} />
-                  <Stack.Screen
-                    name="informativa"
-                    options={{
-                      ...intestazioneScura,
-                      title: 'Informativa privacy',
-                      headerTitle: '',
-                    }}
-                  />
-                  <Stack.Screen
-                    name="termini"
-                    options={{ ...intestazioneScura, title: 'Termini', headerTitle: '' }}
-                  />
-                  <Stack.Screen name="(sviluppo)" options={{ headerShown: false }} />
-                </Stack>
+                {/* Sul sito i font si scaricano: finché mancano (al massimo l'attesa massima) c'è solo l'apertura, che non ha testi. */}
+                {fontPronti || fontInRitardo ? (
+                  <Stack>
+                    <Stack.Screen name="(cliente)" options={{ headerShown: false }} />
+                    {/* Un solo elenco degli appuntamenti nella pila: un doppio tocco su "I tuoi
+                      appuntamenti" non ne apre due uno sopra l'altro. */}
+                    <Stack.Screen
+                      name="appuntamenti"
+                      dangerouslySingular
+                      options={{ headerShown: false }}
+                    />
+                    <Stack.Screen
+                      name="informativa"
+                      options={{
+                        ...intestazioneScura,
+                        title: 'Informativa privacy',
+                        headerTitle: '',
+                      }}
+                    />
+                    <Stack.Screen
+                      name="termini"
+                      options={{ ...intestazioneScura, title: 'Termini', headerTitle: '' }}
+                    />
+                    <Stack.Screen name="(sviluppo)" options={{ headerShown: false }} />
+                  </Stack>
+                ) : null}
+                {/* Sopra tutto, finché non si posa sul logo della Home (o svanisce). */}
+                <Apertura />
               </ThemeProvider>
             </DatiProvider>
           </SessioneProvider>

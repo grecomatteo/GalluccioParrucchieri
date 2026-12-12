@@ -2,8 +2,9 @@
 // qui con `avviso=disdetto`: la conferma si accende in uno stato della schermata e il parametro si
 // toglie subito da questa rotta (così non ricompare ricaricando la pagina sul sito, e una seconda
 // disdetta lo riaccende). La conferma resta qualche secondo.
-import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { BackHandler } from 'react-native';
 
 import { ElencoAppuntamenti, ElencoAppuntamentiSkeleton } from '@/components/appuntamenti/elenco';
 import { tornaIndietro } from '@/lib/navigazione/indietro';
@@ -48,6 +49,19 @@ export default function Appuntamenti() {
   }, [conferme]);
 
   const indietro = () => tornaIndietro('/profilo');
+
+  // Aperto da un collegamento, l'elenco è la prima schermata della pila: il tasto indietro di
+  // Android chiuderebbe l'app, mentre la freccia porta al profilo. Fa come la freccia.
+  useFocusEffect(
+    useCallback(() => {
+      const iscrizione = BackHandler.addEventListener('hardwareBackPress', () => {
+        if (router.canGoBack()) return false;
+        router.replace('/profilo');
+        return true;
+      });
+      return () => iscrizione.remove();
+    }, [router]),
+  );
   return (
     <RichiedeAccesso
       scheda="appuntamenti"

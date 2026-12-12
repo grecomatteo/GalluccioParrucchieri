@@ -6,6 +6,7 @@ import type { PropsWithChildren } from 'react';
 
 // Solo i token, non `@/theme`: questa pagina si genera fuori dall'app e il tema porta con sé
 // React Native, che qui romperebbe l'iniezione di script, stili e font nella pagina.
+import { attesaSicurezzaMs } from '@/lib/avvio/scelta';
 import { token } from '@/theme/token';
 
 const colore = (nome: keyof typeof token.colore) => token.colore[nome].valore;
@@ -27,6 +28,9 @@ html, body { background-color: ${colori.sfondo}; color-scheme: dark; }
 :focus-visible { outline: ${anello}px solid ${colori.testo}; outline-offset: ${distacco}px; }
 ::selection { background-color: ${colori.oro}; color: ${colori.suOro}; }
 * { scrollbar-width: thin; scrollbar-color: ${colori.bordoForte} ${colori.sfondo}; }
+/* Se il JavaScript non parte (rete, browser vecchio, errore), l'apertura si toglie da sola. */
+[data-testid="apertura"] { animation: via-apertura 0s ${attesaSicurezzaMs}ms forwards; }
+@keyframes via-apertura { to { visibility: hidden; pointer-events: none; } }
 `;
 
 export default function Html({ children }: PropsWithChildren) {
@@ -43,6 +47,10 @@ export default function Html({ children }: PropsWithChildren) {
         <meta name="theme-color" content={colori.sfondo} />
         <ScrollViewStyleReset />
         <style dangerouslySetInnerHTML={{ __html: stileDiBase }} />
+        {/* Senza JavaScript l'apertura non partirebbe mai: si toglie, e resta la pagina. */}
+        <noscript>
+          <style>{'[data-testid="apertura"] { display: none !important; }'}</style>
+        </noscript>
         {headNodes}
       </head>
       <body {...bodyAttributes}>

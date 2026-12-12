@@ -21,7 +21,9 @@ export default function LayoutAppuntamenti() {
       }}
     >
       <Stack.Screen name="index" options={{ title: 'Appuntamenti' }} />
-      <Stack.Screen name="[id]" options={{ title: 'Appuntamento' }} />
+      {/* Un doppio tocco su una riga non apre due volte lo stesso appuntamento (stesso id, una sola
+          schermata nella pila). */}
+      <Stack.Screen name="[id]" dangerouslySingular options={{ title: 'Appuntamento' }} />
     </Stack>
   );
 }

@@ -2,6 +2,7 @@
 // fuso del salone, con l'ora del server per "oggi" e "domani" (src/lib/orologio.ts).
 import { aggiungiGiorni, chiaveGiorno, dataLocale } from '@/lib/prenotazione/orari';
 import {
+  alleOra,
   dataPerEsteso,
   formattaOra,
   nomeGiorno,
@@ -12,10 +13,20 @@ import {
 
 import type { Appuntamento } from './lettura';
 
-/** "Gio · 17:30": il titolo grande del dettaglio e della card del prossimo. */
+/** "Gio · 17:30": il titolo grande del dettaglio, sotto la data per esteso. */
 export function giornoEOra(inizio: Date, fuso: string): string {
   const p = partiNelFuso(inizio, fuso);
   return `${siglaGiorno(p.giornoSettimana)} · ${formattaOra(p.ore, p.minuti)}`;
+}
+
+/**
+ * "Gio 10 · 17:30": il titolo della card del prossimo appuntamento, che non ha la data per esteso
+ * sopra. Senza il numero, un giovedì fra tre settimane si leggerebbe "questo giovedì". A 320 punti
+ * va a capo prima dell'ora ("GIO 10 ·" / "17:30"), come la card della Home.
+ */
+export function giornoNumeroEOra(inizio: Date, fuso: string): string {
+  const p = partiNelFuso(inizio, fuso);
+  return `${siglaGiorno(p.giornoSettimana)} ${p.giorno} · ${formattaOra(p.ore, p.minuti)}`;
 }
 
 /**
@@ -73,11 +84,8 @@ function diQualeGiorno(istante: Date, fuso: string, adesso: Date): string {
 export function fraseLimite(a: Appuntamento, fuso: string, adesso: Date): string | null {
   const fino = a.modificabileFino;
   if (a.stato !== 'prenotato' || !fino || fino <= adesso) return null;
-  const ora = soloOra(fino, fuso);
-  // "fino alle 14:30", ma "fino all'1:00", "fino all'8:30", "fino all'11:00".
   const p = partiNelFuso(fino, fuso);
-  const alle = [1, 8, 11].includes(p.ore) ? 'all’' : 'alle ';
-  return `Puoi disdirlo da qui fino ${alle}${ora} ${diQualeGiorno(fino, fuso, adesso)}.`;
+  return `Puoi disdirlo da qui fino ${alleOra(p.ore, p.minuti)} ${diQualeGiorno(fino, fuso, adesso)}.`;
 }
 
 /** "60 minuti", "1 minuto". */
@@ -117,14 +125,17 @@ export function statoTesto(
 /** "Liberi il posto di giovedì alle 17:30 con Luigi. Qualcun altro potrà prenderlo." */
 export function frasePostoLiberato(a: Appuntamento, fuso: string, adesso: Date): string {
   const p = partiNelFuso(a.inizio, fuso);
-  const alle = [1, 8, 11].includes(p.ore) ? 'all’' : 'alle ';
   // "con Luigi G." non prende un secondo punto.
   const punto = a.barbiere.nome.endsWith('.') ? '' : '.';
-  return `Liberi il posto ${diQualeGiorno(a.inizio, fuso, adesso)} ${alle}${soloOra(a.inizio, fuso)} con ${a.barbiere.nome}${punto} Qualcun altro potrà prenderlo.`;
+  return `Liberi il posto ${diQualeGiorno(a.inizio, fuso, adesso)} ${alleOra(p.ore, p.minuti)} con ${a.barbiere.nome}${punto} Qualcun altro potrà prenderlo.`;
 }
 
-/** Che cosa può fare il cliente per cambiare l'appuntamento, secondo i contatti che il salone ha. */
-export function comeContattare(c: { telefono?: string; whatsapp?: string }): string {
+/**
+ * Che cosa può fare il cliente per cambiare l'appuntamento, secondo i contatti che il salone ha;
+ * `null` se i contatti non si sono letti (rete giù): non si può dire che non ci sono.
+ */
+export function comeContattare(c: { telefono?: string; whatsapp?: string } | null): string {
+  if (!c) return 'contatta il salone';
   if (c.telefono && c.whatsapp) return 'chiama o scrivi al salone';
   if (c.telefono) return 'chiama il salone';
   if (c.whatsapp) return 'scrivi al salone';

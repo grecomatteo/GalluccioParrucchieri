@@ -753,6 +753,11 @@ async function main() {
     let fallita = null;
     try {
       await pagina.goto(indirizzo + schermata.percorso, { waitUntil: 'networkidle' });
+      // L'apertura animata copre la pagina all'avvio (con "riduci movimento" circa un secondo):
+      // si fotografa la pagina, non l'apertura (docs/guida/apertura.md).
+      await pagina
+        .locator('[data-testid="apertura"]')
+        .waitFor({ state: 'detached', timeout: 15000 });
       await pagina.waitForTimeout(800);
       // Gli errori arrivano dopo i nuovi tentativi automatici (src/lib/dati/client.ts).
       if (schermata.stato === 'errore') {
