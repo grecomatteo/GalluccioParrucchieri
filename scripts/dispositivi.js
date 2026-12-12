@@ -127,6 +127,16 @@ const dispositivi = [
     margini: { basso: 21, sinistra: 47, destra: 47 },
   },
   {
+    nome: 'telefono-grande-orizzontale',
+    descrizione:
+      'iPhone Pro Max girato: oltre 900 punti, barra in alto con la Dynamic Island di lato',
+    larghezza: 956,
+    altezza: 440,
+    scala: 3,
+    telefono: true,
+    margini: { basso: 21, sinistra: 62, destra: 62 },
+  },
+  {
     nome: 'android-orizzontale',
     descrizione: 'Android economico girato, con i tre tasti a destra',
     larghezza: 640,

@@ -206,7 +206,7 @@ Nel codice: `src/components/zona-sicura` (`useMargineInAlto`, `VeloInFondo`, `Ma
 
 ### Ogni dispositivo, sempre
 
-L'app deve essere pronta e comoda su qualsiasi schermo, oggi e per ogni schermata futura (Matteo, 11/12/2026). Non si prova un campione: c'è un elenco unico di dispositivi, `scripts/dispositivi.js`, e `npm run schermate` fotografa ogni schermata in ogni stato su ognuno, in CI a ogni PR. Oggi sono 22:
+L'app deve essere pronta e comoda su qualsiasi schermo, oggi e per ogni schermata futura (Matteo, 11/12/2026). Non si prova un campione: c'è un elenco unico di dispositivi, `scripts/dispositivi.js`, e `npm run schermate` fotografa ogni schermata in ogni stato su ognuno, in CI a ogni PR. Oggi sono 23:
 
 | Gruppo              | Dispositivi                                                                                                                                                                                                               |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

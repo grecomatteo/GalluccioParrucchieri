@@ -811,7 +811,9 @@ async function apriTastiera(alto) {
       (el.checkVisibility?.() ?? true),
   );
   if (!campo) return null;
-  campo.focus();
+  // Lo scorrimento fino al campo lo deve fare l'app, non il browser.
+  campo.focus({ preventScroll: true });
+  campo.scrollIntoView?.({ block: 'nearest' });
   await new Promise((r) => setTimeout(r, 300));
   const r = campo.getBoundingClientRect();
   const nome = campo.getAttribute('aria-label') || campo.name || 'campo';
@@ -943,6 +945,10 @@ async function main() {
   const scelte = grandezze
     .filter((g) => !solo || solo.includes(g.nome))
     .filter((_, i) => i % gruppi === gruppo - 1);
+  if (scelte.length === 0) {
+    console.error('Nessun dispositivo scelto: controlla --solo e --gruppo (per esempio 2/3).');
+    process.exit(1);
+  }
   for (const grandezza of scelte) {
     fs.mkdirSync(path.join(cartellaUscita, grandezza.nome), { recursive: true });
   }

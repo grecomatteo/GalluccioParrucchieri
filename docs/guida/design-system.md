@@ -202,7 +202,7 @@ Non esistono una versione per telefono e una per iPad: ogni schermata è una sol
 
 Girare il telefono o affiancare due app su iPad cambia fascia e la schermata si ridispone da sola. La tabella completa è in `DESIGN.md`, sezione "Schermate che si adattano".
 
-Ogni schermata si prova su 22 dispositivi (`scripts/dispositivi.js`): dal pieghevole chiuso largo 280 al monitor da 27", con il testo di sistema al 200% e al 310%, la tastiera aperta e i telefoni girati. Le regole per i componenti sono in `DESIGN.md`, "Ogni dispositivo, sempre"; nel codice:
+Ogni schermata si prova su 23 dispositivi (`scripts/dispositivi.js`): dal pieghevole chiuso largo 280 al monitor da 27", con il testo di sistema al 200% e al 310%, la tastiera aperta e i telefoni girati. Le regole per i componenti sono in `DESIGN.md`, "Ogni dispositivo, sempre"; nel codice:
 
 - `src/theme/scala-sito.ts`: `useScalaTesto()` (la dimensione del testo di sistema, anche nella prova sul sito), `scalaTestoInColonna` (1,3: oltre, una riga con un'azione diventa colonna), `scalaMassimaControlli` (2: tetto al testo di pulsanti, pillole e segmenti) e `conScalaDelSito`, che `Testo` e `Campo` usano per far crescere il testo sul sito come sul telefono durante la prova (fuori dalla prova non fa nulla);
 - `MarginiLaterali` (`src/components/zona-sicura`), alla radice: col telefono girato l'app sta tra la tacca e i tasti di sistema;
