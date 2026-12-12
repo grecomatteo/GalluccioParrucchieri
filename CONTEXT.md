@@ -40,7 +40,8 @@ _Avoid_: trattamento, prodotto
 
 **Appuntamento**:
 Un servizio prenotato da un cliente con un barbiere, in un giorno e un orario.
-_Avoid_: prenotazione, booking, slot
+"Prenotazione" nomina solo l'atto di prenotare, nei testi dell'app ("Prenota", "Prenotazione confermata"); la cosa prenotata è sempre l'appuntamento.
+_Avoid_: prenotazione (per la cosa prenotata), booking, slot
 
 **Chiusura**:
 Un periodo in cui un barbiere o tutto il salone non lavora (ferie, malattia, chiusura straordinaria). Nel gestionale la chiusura di un solo barbiere si mostra con la parola "assenza"; nel codice e nel database resta chiusura.
@@ -130,7 +131,7 @@ Le foto e i video dei tagli fatti in salone, mostrati in Home e nella pagina "I 
 _Avoid_: tagli (come nome della sezione), lookbook, galleria
 
 **Avviso**:
-Messaggio che il salone manda ai clienti, per notifica o email. Gli avvisi sull'appuntamento arrivano sempre; offerte e sorprese (tra cui gli auguri di compleanno) solo a chi ha dato il consenso.
+Messaggio deciso dal salone, non da un'azione del cliente, per notifica ed email. Gli avvisi su un appuntamento (annullato o spostato dal salone, chiusura) sono messaggi di servizio e arrivano sempre; offerte e sorprese (tra cui gli auguri di compleanno) solo a chi ha dato il consenso. Conferme, spostamenti e disdette fatti dal cliente e i promemoria non sono avvisi.
 _Avoid_: push, campagna, newsletter
 
 **Numeri del salone**:

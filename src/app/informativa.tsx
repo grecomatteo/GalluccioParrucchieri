@@ -1,5 +1,6 @@
 // Informativa privacy, pagina pubblica. Testo provvisorio (ST-09): riassume ciò che l'app fa oggi
-// e ciò che arriva nella tappa 1; quello definitivo lo scrive il salone con chi lo assiste e
+// (tappe 1 e 2: account, prenotazioni, notifiche); l'elenco completo dei dati da dichiarare è in
+// docs/guida/privacy-e-store.md. Quello definitivo lo scrive il salone con chi lo assiste e
 // sostituisce questo prima di qualsiasi invio agli store. Questo testo non va usato come
 // informativa nella scheda degli store.
 import { metadatiPubblici } from '@/lib/navigazione/metadati';
@@ -22,15 +23,24 @@ export default function Informativa() {
         titolo="Quali dati"
         paragrafi={[
           'Per il tuo account: nome, cognome, email e, se li indichi, la data di nascita e il numero di telefono, che non sono obbligatori. Se entri con Google o Apple, il nome e l’email che ci passano loro.',
-          'Per gli appuntamenti: servizio, barbiere, giorno, ora e stato.',
+          'Per gli appuntamenti: servizio, barbiere, giorno, ora, prezzo e stato, e se un appuntamento è stato spostato o disdetto, da chi e quando.',
+          'Per le notifiche: un codice del tuo telefono che serve solo a mandargli le notifiche (non contiene il tuo numero), il tipo di telefono, quando l’app l’ha usato l’ultima volta e le tue scelte sui promemoria. Teniamo anche un registro dei messaggi spediti (tipo, stato e date), senza il testo.',
           'Per la sicurezza: le sessioni aperte (dispositivo e indirizzo IP) e un registro degli accessi al tuo account, tenuto per 90 giorni.',
         ]}
       />
       <SezioneLegale
         titolo="Perché"
         paragrafi={[
-          'Per gestire il tuo account e i tuoi appuntamenti. Offerte e sorprese dal salone, via email o notifica, solo se lo scegli tu: tra queste gli auguri nel giorno del tuo compleanno, se ci hai dato la data di nascita, che serve solo a questo. Puoi cambiare idea quando vuoi dal profilo.',
+          'Per gestire il tuo account e i tuoi appuntamenti, e per mandarti i messaggi su di essi: conferme, spostamenti, disdette, promemoria e avvisi del salone, sul telefono o per email se non ricevi le notifiche. Fanno parte del servizio, non sono pubblicità; i promemoria si spengono dal profilo. Per proteggere gli orari degli altri clienti contiamo quante prenotazioni e quanti spostamenti fai in un giorno, usando solo le date degli appuntamenti.',
+          'Offerte e sorprese dal salone, via email o notifica, solo se lo scegli tu: tra queste gli auguri nel giorno del tuo compleanno, se ci hai dato la data di nascita, che serve solo a questo. Puoi cambiare idea quando vuoi dal profilo.',
           'Base giuridica, tempi di conservazione e fornitori che ci aiutano (accesso con Google e Apple, invio delle email) saranno indicati nel testo definitivo.',
+        ]}
+      />
+      <SezioneLegale
+        titolo="Per quanto tempo"
+        paragrafi={[
+          'I dati dell’account e lo storico degli appuntamenti finché hai l’account. Quando lo elimini, gli appuntamenti restano solo come dato anonimo per le statistiche del salone, senza nome né telefono.',
+          'Il registro dei messaggi 30 giorni; il codice del telefono finché esci dall’account, disinstalli l’app o per 180 giorni senza uso; il registro degli accessi 90 giorni.',
         ]}
       />
       <SezioneLegale
@@ -41,7 +51,11 @@ export default function Informativa() {
       />
       <SezioneLegale
         titolo="Dove"
-        paragrafi={['I dati sono conservati su un server nell’Unione Europea.']}
+        paragrafi={[
+          'I dati sono conservati su un server nell’Unione Europea, e le email partono da un fornitore nell’Unione Europea.',
+          'Le notifiche passano dal servizio di Expo, negli Stati Uniti, e da quelli di Apple o Google: ricevono il codice del telefono e il testo della notifica (servizio, barbiere, giorno e ora). Le garanzie per questo trasferimento saranno indicate nel testo definitivo.',
+          'Se aggiungi un appuntamento al calendario, l’evento lo crea il tuo telefono: l’app non legge il tuo calendario.',
+        ]}
       />
       <SezioneLegale
         titolo="I tuoi diritti"
