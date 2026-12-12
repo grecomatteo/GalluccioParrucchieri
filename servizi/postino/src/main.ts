@@ -7,6 +7,7 @@ import pg from 'pg';
 import { creaCiclo } from './ciclo.ts';
 import { creaCoda } from './coda.ts';
 import { leggiConfigurazione, type Configurazione } from './configurazione.ts';
+import { creaSpedizioneEmail } from './email.ts';
 import { creaServizioExpo } from './expo.ts';
 import { creaLog, pulisciErrore, type Log } from './log.ts';
 import { creaPostino } from './postino.ts';
@@ -97,7 +98,9 @@ async function main() {
     coda: creaCoda(pool),
     push: creaServizioExpo(config.expo.url, config.expo.tokenAccesso),
     log,
+    ...(config.email ? { email: creaSpedizioneEmail(config.email, undefined, log) } : {}),
   });
+  if (!config.email) log('avviso', 'email_spente', { motivo: 'POSTINO_SMTP_HOST non impostato' });
 
   let ultimeRicevute = 0;
   let chiusura = false;

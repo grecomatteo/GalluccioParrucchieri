@@ -24,6 +24,21 @@ export type Configurazione = {
   intervalloRicevuteMs: number;
   /** File toccato a ogni giro riuscito: lo legge il controllo di salute del compose. */
   fileSalute: string | null;
+  /** Email di servizio (Sweego, VPS-02). null = spente: i messaggi solo email non partono. */
+  email: ConfigurazioneEmail | null;
+};
+
+export type ConfigurazioneEmail = {
+  host: string;
+  port: number;
+  /** false solo verso un server SMTP finto in locale (test). */
+  tls: boolean;
+  utente: string;
+  password: string;
+  mittente: string;
+  nomeMittente: string;
+  /** Indirizzo del sito, citato nelle email per spostare o disdire. */
+  sito: string | null;
 };
 
 type Ambiente = Record<string, string | undefined>;
@@ -60,6 +75,49 @@ function intero(env: Ambiente, nome: string, predefinito: number, min: number, m
   return n;
 }
 
+const LOCALE = /^(127\.0\.0\.1|localhost)$/;
+const EMAIL = /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/;
+
+function leggiEmail(
+  env: Ambiente,
+  leggi: (percorso: string) => string,
+): ConfigurazioneEmail | null {
+  const host = env.POSTINO_SMTP_HOST?.trim();
+  if (!host) return null;
+  const tls = env.POSTINO_SMTP_TLS !== 'no';
+  // Senza TLS solo verso un server finto sulla stessa macchina: password e indirizzi dei clienti
+  // non devono mai viaggiare in chiaro.
+  if (!tls && !LOCALE.test(host)) {
+    throw new ErroreConfigurazione(
+      'POSTINO_SMTP_TLS=no è ammesso solo verso 127.0.0.1 o localhost',
+    );
+  }
+  const mittente = env.POSTINO_EMAIL_MITTENTE?.trim() ?? '';
+  if (!EMAIL.test(mittente))
+    throw new ErroreConfigurazione('POSTINO_EMAIL_MITTENTE non è un indirizzo email');
+  const sito = env.POSTINO_SITO_URL?.trim() || null;
+  if (sito !== null) {
+    let protocollo = '';
+    try {
+      protocollo = new URL(sito).protocol;
+    } catch {
+      // gestito sotto
+    }
+    if (protocollo !== 'https:')
+      throw new ErroreConfigurazione('POSTINO_SITO_URL deve essere un indirizzo https');
+  }
+  return {
+    host,
+    port: intero(env, 'POSTINO_SMTP_PORT', 587, 1, 65535),
+    tls,
+    utente: segreto(env, 'POSTINO_SMTP_USER', leggi),
+    password: segreto(env, 'POSTINO_SMTP_PASSWORD', leggi),
+    mittente,
+    nomeMittente: env.POSTINO_EMAIL_NOME?.trim() || 'Galluccio Parrucchieri',
+    sito,
+  };
+}
+
 export function leggiConfigurazione(
   env: Ambiente = process.env,
   leggi: (percorso: string) => string = (p) => readFileSync(p, 'utf8'),
@@ -91,5 +149,6 @@ export function leggiConfigurazione(
     intervalloRicevuteMs: intero(env, 'POSTINO_RICEVUTE_MINUTI', 5, 1, 60) * 60_000,
     fileSalute:
       env.POSTINO_FILE_SALUTE === '' ? null : (env.POSTINO_FILE_SALUTE ?? '/tmp/postino-vivo'),
+    email: leggiEmail(env, leggi),
   };
 }
