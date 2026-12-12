@@ -177,7 +177,7 @@ export function creaPostino(dip: Dipendenze) {
     // prova comunque, così la coda avanza anche quando le push hanno preso tutto il tempo.
     if (giro.rimandate !== null) return { tipo: 'rimandata', errore: giro.rimandate };
     if (giro.fermato()) return { tipo: 'rimandata', errore: 'email rimandata: chiusura' };
-    if (giro.provate > 0 && Date.now() > giro.scadenza)
+    if (giro.provate > 0 && Date.now() >= giro.scadenza)
       return { tipo: 'rimandata', errore: 'email rimandata: giro lungo' };
     giro.provate += 1;
     const esito = await spedisciEmail(n, ora);
