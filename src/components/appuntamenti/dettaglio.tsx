@@ -49,6 +49,13 @@ export type PropsDettaglioAppuntamento = {
   onDisdetto: () => void;
   /** Sessione scaduta durante la disdetta. */
   onAccesso: () => void;
+  /** "Sposta": al passo 2 da solo, con servizio e barbiere dell'appuntamento. */
+  onSposta: (id: string) => void;
+  /**
+   * "Riprenota" da un passato: al passo 2 con servizio e barbiere (`servizio` vuoto: al passo 1,
+   * perché il servizio non c'è più o ce n'è già uno in programma).
+   */
+  onRiprenota: (p: { servizio: string | null; barbiere: string }) => void;
 };
 
 export function DettaglioAppuntamento({
@@ -56,6 +63,8 @@ export function DettaglioAppuntamento({
   onIndietro,
   onDisdetto,
   onAccesso,
+  onSposta,
+  onRiprenota,
 }: PropsDettaglioAppuntamento) {
   const miei = useMieiAppuntamenti();
   const regole = useRegole();
@@ -101,6 +110,20 @@ export function DettaglioAppuntamento({
       onIndietro={onIndietro}
       onDisdetto={onDisdetto}
       onAccesso={onAccesso}
+      onSposta={() => onSposta(trovato.id)}
+      onRiprenota={() => {
+        // Un altro appuntamento in programma per lo stesso servizio: il server rifiuterebbe
+        // (`gia_prenotato`). Il passo 1 lo segna già ("Ne hai già uno"), con il collegamento.
+        const adesso = adessoServer();
+        const giaInProgramma = (miei.data ?? []).some(
+          (x) =>
+            x.stato === 'prenotato' && x.servizio.id === trovato.servizio.id && x.fine > adesso,
+        );
+        onRiprenota({
+          servizio: trovato.servizio.attivo && !giaInProgramma ? trovato.servizio.id : null,
+          barbiere: trovato.barbiere.id,
+        });
+      }}
     />
   );
 }
@@ -117,6 +140,8 @@ function Contenuto({
   onIndietro,
   onDisdetto,
   onAccesso,
+  onSposta,
+  onRiprenota,
 }: {
   appuntamento: Appuntamento;
   fuso: string;
@@ -126,6 +151,8 @@ function Contenuto({
   onIndietro: () => void;
   onDisdetto: () => void;
   onAccesso: () => void;
+  onSposta: () => void;
+  onRiprenota: () => void;
 }) {
   // Con il testo grande "Calendario" e "Indicazioni" vanno uno sotto l'altro se non stanno.
   const inColonna = useScalaTesto() > scalaTestoInColonna;
@@ -184,21 +211,47 @@ function Contenuto({
     </>
   );
 
-  const piede =
-    !futuro || iniziato ? null : siDisdice ? (
-      <Pulsante
-        titolo="Disdici"
-        variante="pericolo"
-        etichetta="Disdici l’appuntamento"
-        onPress={() => {
-          setRifiuto(null);
-          setConferma(true);
-        }}
-        testID="disdici"
-      />
+  const pulsanteDisdici = (
+    <Pulsante
+      titolo="Disdici"
+      variante="pericolo"
+      etichetta="Disdici l’appuntamento"
+      onPress={() => {
+        setRifiuto(null);
+        setConferma(true);
+      }}
+      testID="disdici"
+    />
+  );
+  // Un passato che si può rifare: fatto, "Concluso" (finito ma non ancora segnato dal salone, il
+  // caso di quasi tutti finché il gestionale non c'è), non presentato, disdetto o annullato. Non
+  // il vecchio di uno spostamento: c'è già il nuovo.
+  const siRiprenota =
+    a.stato === 'svolto' ||
+    a.stato === 'mancato' ||
+    (a.stato === 'prenotato' && !futuro) ||
+    (a.stato === 'annullato' && a.motivo !== 'spostato');
+  const piede = futuro ? (
+    iniziato ? null : siDisdice ? (
+      a.servizio.attivo ? (
+        <View style={{ gap: tema.spazio.xs }}>
+          <Pulsante
+            titolo="Sposta"
+            etichetta="Sposta l’appuntamento"
+            onPress={onSposta}
+            testID="sposta"
+          />
+          {pulsanteDisdici}
+        </View>
+      ) : (
+        pulsanteDisdici
+      )
     ) : collegamenti.telefono || collegamenti.whatsapp ? (
       <View style={{ gap: tema.spazio.xs }}>{contatti}</View>
-    ) : null;
+    ) : null
+  ) : siRiprenota ? (
+    <Pulsante titolo="Riprenota" variante="secondario" onPress={onRiprenota} testID="riprenota" />
+  ) : null;
 
   return (
     <SchermataTestata
@@ -217,7 +270,7 @@ function Contenuto({
         <Testo colore="testoSecondario">{limite}</Testo>
       ) : futuro ? (
         <Testo colore="testoSecondario">
-          {`Manca poco: da qui non si può più disdire. Per cambiarlo ${comeContattare(contattiLetti)}.`}
+          {`Manca poco: da qui non si può più spostare né disdire. Per cambiarlo ${comeContattare(contattiLetti)}.`}
         </Testo>
       ) : null}
       <CardValori

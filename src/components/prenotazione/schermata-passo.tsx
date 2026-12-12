@@ -21,6 +21,11 @@ export type PropsSchermataPasso = {
   children: ReactNode;
   piede?: ReactNode;
   testID?: string;
+  /**
+   * Al posto di "Passo N di 3" e dei trattini: lo spostamento usa il passo 2 da solo ("Sposta
+   * l'appuntamento"), senza un percorso di tre passi.
+   */
+  etichetta?: string;
 };
 
 export function SchermataPasso({
@@ -30,13 +35,16 @@ export function SchermataPasso({
   children,
   piede,
   testID,
+  etichetta,
 }: PropsSchermataPasso) {
   return (
     <SchermataTestata
       testID={testID}
-      etichetta={`Passo ${passo} di ${passiPrenotazione}`}
+      etichetta={etichetta ?? `Passo ${passo} di ${passiPrenotazione}`}
       onIndietro={onIndietro}
-      sottoLaTestata={<AvanzamentoPassi passo={passo} totale={passiPrenotazione} />}
+      sottoLaTestata={
+        etichetta ? undefined : <AvanzamentoPassi passo={passo} totale={passiPrenotazione} />
+      }
       titolo={titolo}
       piede={piede}
     >
@@ -46,9 +54,19 @@ export function SchermataPasso({
 }
 
 /** Mentre si legge la sessione salvata: testata, titolo e righe vuote, mai una schermata bianca. */
-export function SchermataPassoSkeleton({ passo, titolo }: { passo: number; titolo: string }) {
+export function SchermataPassoSkeleton({
+  passo,
+  titolo,
+  etichetta,
+  onIndietro = () => tornaIndietro('/'),
+}: {
+  passo: number;
+  titolo: string;
+  etichetta?: string;
+  onIndietro?: () => void;
+}) {
   return (
-    <SchermataPasso passo={passo} titolo={titolo} onIndietro={() => tornaIndietro('/')}>
+    <SchermataPasso passo={passo} titolo={titolo} etichetta={etichetta} onIndietro={onIndietro}>
       <GruppoSkeleton etichetta="Caricamento" style={{ gap: tema.spazio.s }}>
         {[0, 1, 2].map((i) => (
           <RigaSelezionabileSkeleton key={i} />
