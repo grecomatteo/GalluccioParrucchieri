@@ -14,15 +14,8 @@ ENV_FILE="${1:?Uso: segreti-postino.sh <file dei segreti>}"
 [ -r "$ENV_FILE" ] || { echo "File dei segreti non leggibile: $ENV_FILE" >&2; exit 1; }
 UTENTE="${POSTINO_UID:-1000}"
 
-# Ultimo valore di una variabile, senza le virgolette intorno (come le legge Compose).
-valore() {
-  v="$(sed -n "s/^$1=//p" "$ENV_FILE" | tail -n 1)"
-  case "$v" in
-    \"*\") v="${v#\"}"; v="${v%\"}" ;;
-    \'*\') v="${v#\'}"; v="${v%\'}" ;;
-  esac
-  printf '%s' "$v"
-}
+. "$(cd "$(dirname "$0")" && pwd)/valore-env.sh"
+valore() { valore_env "$ENV_FILE" "$1"; }
 
 DIR="$(valore SEGRETI_DIR)"
 DIR="${DIR:-/etc/galluccio/secrets}"

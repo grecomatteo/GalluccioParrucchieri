@@ -2,7 +2,7 @@
 # Applica al database di produzione le migrazioni di supabase/migrations/ non ancora applicate,
 # in ordine, ognuna in una sola transazione. Le registra nella stessa tabella della CLI di
 # Supabase (supabase_migrations.schema_migrations). Non esegue mai supabase/seed.sql.
-# Se ne ha applicata almeno una, riavvia il postino (se è acceso), che legge i tempi del suo ruolo.
+# Poi dà al ruolo postino la sua password e riavvia il postino (se è acceso).
 # Uso: sudo sh infra/scripts/migrazioni.sh [--prova]   (--prova: elenca soltanto)
 set -eu
 INFRA="$(cd "$(dirname "$0")/.." && pwd)"
@@ -28,30 +28,38 @@ for file in "$MIGRAZIONI"/*.sql; do
     | psql_db --single-transaction
   applicate_ora=$((applicate_ora + 1))
 done
-# Le impostazioni dei ruoli (per esempio i tempi massimi del postino, migrazione 0025) valgono solo
-# per le connessioni nuove: dopo una migrazione si riavviano i servizi che si collegano a Postgres
-# con un ruolo proprio. Il postino non ha stato (consegna "almeno una volta", ADR 0005).
-if [ "$applicate_ora" -gt 0 ]; then
-  for servizio in postino; do
-    if $COMPOSE ps --services --status running | grep -qx "$servizio"; then
-      echo "riavvio $servizio (impostazioni del ruolo aggiornate)"
-      $COMPOSE restart "$servizio"
-    fi
-  done
-fi
 # Il ruolo "postino" nasce senza accesso (0023): qui riceve la password del file dei segreti
-# (POSTINO_DB_PASSWORD, la scrive segreti-postino.sh). Si rifà a ogni lancio, così vale anche su un
-# database nuovo o ripristinato, ed è innocuo se la password non è cambiata. Il comando non finisce
-# nei log di Postgres (log_statement e pgaudit spenti solo per questa transazione).
+# (POSTINO_DB_PASSWORD), la stessa che segreti-postino.sh scrive per il container. Si rifà a ogni
+# lancio, così vale anche su un database nuovo o ripristinato. A Postgres arriva solo il verificatore
+# SCRAM calcolato qui (scram.py): la password in chiaro non finisce in log o statistiche.
+password_postino=0
 if [ "${1:-}" != "--prova" ] && [ "$(psql_db -At -c "select count(*) from pg_roles where rolname = 'postino'")" = 1 ]; then
-  password="$(sed -n 's/^POSTINO_DB_PASSWORD=//p' "$ENV_FILE" | tail -n 1)"
+  . "$INFRA/scripts/valore-env.sh"
+  password="$(valore_env "$ENV_FILE" POSTINO_DB_PASSWORD)"
   case "$password" in
     '' | *[!A-Za-z0-9]*)
       echo "POSTINO_DB_PASSWORD manca o contiene caratteri diversi da lettere e cifre: il postino non può collegarsi" >&2
       exit 1 ;;
   esac
-  printf "begin;\nset local log_statement = 'none';\nset local pgaudit.log = 'none';\nalter role postino with login password '%s';\ncommit;\n" "$password" \
-    | psql_db
+  verificatore="$(printf '%s' "$password" | python3 -I "$INFRA/scripts/scram.py")"
+  case "$verificatore" in
+    SCRAM-SHA-256\$4096:*) ;;
+    *) echo "Calcolo del verificatore SCRAM non riuscito" >&2; exit 1 ;;
+  esac
+  printf "alter role postino with login password '%s';\n" "$verificatore" | psql_db
   echo "ruolo postino: accesso con la password del file dei segreti"
+  password_postino=1
+fi
+# Le impostazioni dei ruoli (per esempio i tempi massimi del postino, migrazione 0025) e la password
+# valgono solo per le connessioni nuove: si riavviano i servizi che si collegano a Postgres con un
+# ruolo proprio. Il postino non ha stato (consegna "almeno una volta", ADR 0005), e il riavvio gli
+# fa rileggere anche il file della password, che segreti-postino.sh sostituisce quando cambia.
+if [ "$applicate_ora" -gt 0 ] || [ "$password_postino" = 1 ]; then
+  for servizio in postino; do
+    if $COMPOSE ps --services --status running | grep -qx "$servizio"; then
+      echo "riavvio $servizio (ruolo aggiornato)"
+      $COMPOSE restart "$servizio"
+    fi
+  done
 fi
 echo "Migrazioni aggiornate: $applicate_ora applicate."

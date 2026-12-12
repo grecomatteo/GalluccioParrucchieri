@@ -266,9 +266,49 @@ describe('segreti del postino', () => {
     expect(esito.stderr).toMatch(/File dei segreti non leggibile/);
   });
 
-  test('migrazioni.sh dà al ruolo postino solo password fatte di lettere e cifre', () => {
+  test('migrazioni.sh dà al ruolo postino solo il verificatore SCRAM, mai la password', () => {
     const testo = fs.readFileSync(path.join(infra, 'scripts/migrazioni.sh'), 'utf8');
     expect(testo).toMatch(/\*\[!A-Za-z0-9\]\*/);
-    expect(testo).toMatch(/set local log_statement = 'none'/);
+    expect(testo).toMatch(/password '%s'.*"\$verificatore"/);
+    expect(testo).not.toMatch(/password '%s'.*"\$password"/);
+  });
+
+  test('scram.py: verificatore SCRAM-SHA-256 corretto, con sale nuovo ogni volta', () => {
+    const crypto = require('node:crypto');
+    const calcola = (password) =>
+      spawnSync('python3', ['-I', path.join(infra, 'scripts/scram.py')], {
+        input: password,
+        encoding: 'utf8',
+      }).stdout.trim();
+    const v = calcola('Abc123');
+    const [, iter, sale, stored, server] = /^SCRAM-SHA-256\$(\d+):([^$]+)\$([^:]+):(.+)$/.exec(v);
+    expect(iter).toBe('4096');
+    // Stesso calcolo di Postgres (RFC 5802), rifatto con Node.
+    const salata = crypto.pbkdf2Sync('Abc123', Buffer.from(sale, 'base64'), 4096, 32, 'sha256');
+    const hmac = (k, t) => crypto.createHmac('sha256', k).update(t).digest();
+    const client = hmac(salata, 'Client Key');
+    expect(stored).toBe(crypto.createHash('sha256').update(client).digest('base64'));
+    expect(server).toBe(hmac(salata, 'Server Key').toString('base64'));
+    expect(calcola('Abc123')).not.toBe(v);
+  });
+
+  test('valore-env.sh legge come Compose: ultimo valore, senza virgolette né CR', () => {
+    const { env } = prepara('A=uno\nA="due"\r\nB=\'tre\'\nC=x=y\n');
+    const leggi = (nome) =>
+      spawnSync(
+        'sh',
+        [
+          '-c',
+          `. "${path.join(infra, 'scripts/valore-env.sh')}"; valore_env "$1" "$2"`,
+          'sh',
+          env,
+          nome,
+        ],
+        { encoding: 'utf8' },
+      ).stdout;
+    expect(leggi('A')).toBe('due');
+    expect(leggi('B')).toBe('tre');
+    expect(leggi('C')).toBe('x=y');
+    expect(leggi('D')).toBe('');
   });
 });
