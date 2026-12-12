@@ -136,6 +136,7 @@ export function PannelloDalBasso({
             onPress={chiudi}
             accessibilityRole="button"
             accessibilityLabel={etichettaChiudi}
+            aria-disabled={!chiudibile}
             style={{ flex: 1, backgroundColor: tema.colori.velo }}
           />
         </Animated.View>

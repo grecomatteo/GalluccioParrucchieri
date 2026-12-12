@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { Linking } from 'react-native';
 
@@ -184,6 +184,19 @@ describe('Home del cliente', () => {
     expect(await screen.findByText('Ciao, Marco')).toBeTruthy();
     await waitFor(() => expect(screen.queryByLabelText(/Caricamento del prossimo/)).toBeNull());
     expect(screen.queryByTestId('prossimo-appuntamento')).toBeNull();
+  });
+
+  it('una rilettura del profilo fallita non toglie il nome dal saluto', async () => {
+    collegato(true);
+    const r = risposte();
+    await mostraHome(r);
+    expect(await screen.findByText('Ciao, Marco')).toBeTruthy();
+    r.profili = rete;
+    await act(async () => {
+      await clienti.at(-1)?.refetchQueries({ queryKey: ['profilo'] });
+    });
+    expect(await screen.findByText('Dati non aggiornati: controlla la connessione.')).toBeTruthy();
+    expect(screen.getByText('Ciao, Marco')).toBeTruthy();
   });
 
   it('senza nome nel profilo il saluto non ha nome', async () => {

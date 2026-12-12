@@ -57,7 +57,7 @@ export default function Home() {
   const nonAggiornati =
     salone.isRefetchError ||
     barbieri.isRefetchError ||
-    (Boolean(sessione) && appuntamento.isRefetchError);
+    (Boolean(sessione) && (appuntamento.isRefetchError || profilo.isRefetchError));
 
   async function aggiorna() {
     setAggiornando(true);
@@ -77,7 +77,7 @@ export default function Home() {
         nome={
           !sessione
             ? undefined
-            : profilo.isError
+            : profilo.isError && profilo.data === undefined
               ? null
               : profilo.data === undefined
                 ? undefined
