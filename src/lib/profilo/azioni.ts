@@ -1,6 +1,7 @@
 // Azioni del profilo: salvare i dati personali, cambiare il consenso a offerte e sorprese, uscire.
 // Ricevono il client, così i test usano un client finto. Gli errori diventano frasi per il
 // cliente con lo stesso traduttore dell'accesso; i dettagli tecnici non vanno a schermo.
+import { registraTelefono, togliTelefono } from '@/lib/notifiche/telefono';
 import type { Esito } from '@/lib/accesso/azioni';
 import { messaggioErrore } from '@/lib/accesso/errori';
 import type { ClientSupabase } from '@/lib/supabase';
@@ -96,6 +97,8 @@ export async function esciDalDispositivo(
   client: ClientSupabase,
   attesa: number = attesaUscitaGlobale,
 ): Promise<Esito> {
+  // Prima di chiudere la sessione il telefono smette di ricevere le notifiche dell'account.
+  await togliTelefono(client);
   const limite = scadenza(attesa);
   try {
     const globale = await Promise.race([client.auth.signOut(), limite.promessa]);
@@ -116,5 +119,7 @@ export async function esciDalDispositivo(
   } catch {
     // sessione illeggibile: meglio dirlo che fingere di essere usciti
   }
+  // Ancora dentro: il telefono torna a ricevere le notifiche di questo account.
+  void registraTelefono(client);
   return { ok: false, messaggio: 'Non riesco a uscire. Riprova tra poco.' };
 }

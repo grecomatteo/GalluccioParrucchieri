@@ -15,6 +15,12 @@ jest.mock('expo-router', () => ({
 }));
 const replace = jest.mocked(router.replace);
 
+// La spiegazione delle notifiche già vista, salvo nei test che dicono il contrario.
+const mockSpiegazioneVista = jest.fn(() => true);
+jest.mock('@/lib/notifiche/memoria', () => ({
+  memoriaNotifiche: { spiegazioneVista: () => mockSpiegazioneVista() },
+}));
+
 const piattaformaOriginale = Platform.OS;
 
 // I test girano fuori dal browser: un sessionStorage finto, con gli stessi metodi.
@@ -171,5 +177,18 @@ describe('vaiDopoAccesso', () => {
     vaiDopoAccesso();
 
     expect(replace).toHaveBeenCalledWith('/');
+  });
+
+  it('la prima volta passa dalla spiegazione delle notifiche, che poi torna alla scheda', () => {
+    jest.mocked(router.canDismiss).mockReturnValue(true);
+    mockSpiegazioneVista.mockReturnValueOnce(false);
+    ricordaRitorno('prenota');
+
+    vaiDopoAccesso();
+
+    expect(router.dismissAll).toHaveBeenCalled();
+    expect(replace).toHaveBeenCalledWith('/notifiche');
+    // La chiave resta per l'uscita dalla spiegazione.
+    expect(consumaRitorno()).toBe('prenota');
   });
 });

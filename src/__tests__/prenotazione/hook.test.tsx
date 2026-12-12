@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 
 import { clientFinto } from '@/aiuti-test/client-supabase-finto';
 import { riprovaSeServe, useSposta } from '@/lib/appuntamenti';
+import { dimenticaEsitiMostrati, mostraInPrimoPiano } from '@/lib/notifiche/tipi';
 import { creaClientDati } from '@/lib/dati/client';
 import { azzeraOrologio, registraOraServer } from '@/lib/orologio';
 import {
@@ -170,6 +171,62 @@ describe('usePrenota', () => {
     expect(esito).toEqual({ id: 'a1', barbiere: 'b1' });
     expect(invalida).toHaveBeenCalledWith({ queryKey: ['appuntamenti'] });
     expect(invalida).toHaveBeenCalledWith({ queryKey: ['prenotazione'] });
+  });
+});
+
+describe('notifica in primo piano dopo l’esito visto in app', () => {
+  const NUOVO = 'c0000000-0000-4000-8000-000000000011';
+  const VECCHIO = 'c0000000-0000-4000-8000-000000000012';
+  beforeEach(() => dimenticaEsitiMostrati());
+
+  it('prenotare: la notifica di conferma di quell’appuntamento non si mostra', async () => {
+    jest
+      .mocked(supabase)
+      .mockReturnValue(clientFinto({ appuntamenti: { data: { id: NUOVO }, error: null } }).client);
+    const { Contenitore } = contenitore();
+    const { result } = await renderHook(() => usePrenota(), { wrapper: Contenitore });
+    await act(async () => {
+      await result.current.mutateAsync({
+        servizio: 's1',
+        inizio: new Date('2026-12-15T09:00:00Z'),
+        barbieri: ['b1'],
+      });
+    });
+    expect(mostraInPrimoPiano({ tipo: 'confermata', appuntamento_id: NUOVO })).toBe(false);
+  });
+
+  it('spostare: nemmeno quella dello spostamento (porta l’id del nuovo)', async () => {
+    jest
+      .mocked(supabase)
+      .mockReturnValue(
+        clientFinto({ 'rpc:sposta_appuntamento': { data: NUOVO, error: null } }).client,
+      );
+    const { Contenitore } = contenitore();
+    const { result } = await renderHook(() => useSposta(), { wrapper: Contenitore });
+    await act(async () => {
+      await result.current.mutateAsync({
+        id: VECCHIO,
+        inizio: new Date('2026-12-15T09:00:00Z'),
+        barbieri: ['b1'],
+      });
+    });
+    expect(mostraInPrimoPiano({ tipo: 'spostata', appuntamento_id: NUOVO })).toBe(false);
+  });
+
+  it('una prenotazione rifiutata non zittisce nulla', async () => {
+    jest.mocked(supabase).mockReturnValue(
+      clientFinto({
+        appuntamenti: { data: null, error: { code: 'P0001', hint: 'gia_prenotato' } },
+      }).client,
+    );
+    const { Contenitore } = contenitore();
+    const { result } = await renderHook(() => usePrenota(), { wrapper: Contenitore });
+    await act(async () => {
+      await result.current
+        .mutateAsync({ servizio: 's1', inizio: new Date('2026-12-15T09:00:00Z'), barbieri: ['b1'] })
+        .catch(() => undefined);
+    });
+    expect(mostraInPrimoPiano({ tipo: 'confermata', appuntamento_id: NUOVO })).toBe(true);
   });
 });
 
