@@ -400,6 +400,12 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 - **Dati:** titolare Luigi Galluccio; Via Vanvitelli 2, Mercato San Severino; da martedì a sabato 8:30-20:30; telefono +39 333 8772310; solo su prenotazione; Instagram `galluccioparrucchieri`.
 - **Stato:** In corso. Barbieri: Luigi Galluccio, Vincenzo Vignola, Vincenzo Iannone, Emanuele Iannone ; nell'app si mostrano con nome e iniziale del cognome, "Luigi G.", "Vincenzo V.", "Vincenzo I.", "Emanuele I." (scelta di Matteo dell'11/12/2026: corti sotto le foto anche a 320 px e i due Vincenzo si distinguono). È il testo scritto in `barbieri.nome`, quindi si cambia dal database senza toccare il codice. WhatsApp: stesso numero del telefono. Email del salone: non c'è. Mancano ancora servizi con durata e prezzo ed eventuale pausa pranzo. Entrano nel database (gestionale o script di avvio della produzione), mai nel codice; le schermate di prova (`npm run schermate`) usano già indirizzo, orari e telefono veri.
 
+### T1-22 · Copia sul telefono dei dati del salone
+
+- **Origine:** thread dell'apertura (12/12/2026). Matteo vuole che dopo il logo la Home non resti vuota: il logo ora aspetta i dati della Home, e dalla seconda apertura i dati devono esserci subito.
+- **Opzioni:** nessuna copia (skeleton a ogni apertura finché il server risponde) · copia dei soli dati pubblici del salone · copia di tutta la cache di TanStack Query.
+- **Stato:** Deciso (12/12/2026): **copia dei soli dati pubblici del salone** (impostazioni con contatti e orari, barbieri attivi con nome e foto) nel salvataggio locale di expo-sqlite, mai orari liberi, appuntamenti o dati dell'account. Si mostra subito e si rilegge sempre dal server; oltre 30 giorni non si usa; una copia rovinata o di forma diversa si ignora. Controllo GDPR: non sono dati del cliente, e i dati dei barbieri sono quelli che l'app già mostra a tutti; restano sul dispositivo e non vanno a nessuno. Non sono legati all'account, quindi né l'uscita né l'eliminazione dell'account devono toglierli; si cancellano disinstallando l'app o cancellandone i dati. Rientrano nella memoria tecnica del dispositivo (art. 122 del Codice privacy, strettamente necessaria al servizio): nessun consenso, e l'informativa non cambia. Sul sito non si usa, perché il primo disegno nel browser deve coincidere con l'HTML statico. [Guida](guida/architettura.md).
+
 ## Tappa 2 (prenotazione)
 
 ### T2-01 · Servizio di invio delle notifiche push
