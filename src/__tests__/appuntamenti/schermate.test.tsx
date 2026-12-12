@@ -10,7 +10,9 @@ import Appuntamento from '@/app/appuntamenti/[id]';
 import { ElencoAppuntamentiSkeleton } from '@/components/appuntamenti/elenco';
 import Appuntamenti from '@/app/appuntamenti/index';
 import { aggiungiAlCalendario } from '@/lib/calendario';
+import { daRigaMiei } from '@/lib/appuntamenti';
 import { creaClientDati } from '@/lib/dati/client';
+import { dimenticaEsitiMostrati, mostraInPrimoPiano } from '@/lib/notifiche/tipi';
 import { consumaRitorno } from '@/lib/ritorno';
 import { supabase } from '@/lib/supabase';
 import { tema } from '@/theme';
@@ -163,6 +165,7 @@ function parametri(p: Record<string, string>) {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  dimenticaEsitiMostrati();
   parametri({});
 });
 afterEach(() => {
@@ -307,16 +310,25 @@ describe('elenco degli appuntamenti', () => {
     });
   });
 
+  /** La cache come la lascia una disdetta riuscita (`useAnnulla` segna subito il disdetto). */
+  function conCache(client: QueryClient) {
+    client.setQueryData(
+      ['appuntamenti', 'miei', 'u1'],
+      tutti.map((r) => daRigaMiei(r as never)),
+    );
+  }
+
   it('dopo una disdetta mostra l’avviso, toglie subito il parametro e l’avviso dopo 6 secondi', async () => {
     jest.useFakeTimers();
     const navigazione = (ExpoRouter as unknown as { navigazione: { setParams: jest.Mock } })
       .navigazione;
-    parametri({ avviso: 'disdetto' });
-    const { Contenitore } = prepara();
+    parametri({ disdetto: DISDETTO });
+    const { Contenitore, client } = prepara();
+    conCache(client);
     const { rerender } = await render(<Appuntamenti />, { wrapper: Contenitore });
     expect(screen.getByText('Appuntamento disdetto.')).toBeTruthy();
     // Il parametro si toglie da questa schermata, non da quella in vista.
-    expect(navigazione.setParams).toHaveBeenCalledWith({ avviso: undefined });
+    expect(navigazione.setParams).toHaveBeenCalledWith({ disdetto: undefined });
     expect(router.setParams).not.toHaveBeenCalled();
     parametri({});
     await rerender(<Appuntamenti />);
@@ -326,18 +338,31 @@ describe('elenco degli appuntamenti', () => {
     });
     expect(screen.queryByText('Appuntamento disdetto.')).toBeNull();
     // Una seconda disdetta la riaccende.
-    parametri({ avviso: 'disdetto' });
+    parametri({ disdetto: DISDETTO });
     await rerender(<Appuntamenti />);
     expect(screen.getByText('Appuntamento disdetto.')).toBeTruthy();
   });
 
-  it('un avviso sconosciuto nell’indirizzo non mostra niente', async () => {
-    parametri({ avviso: '<script>' });
-    const { Contenitore } = prepara();
-    await render(<Appuntamenti />, { wrapper: Contenitore });
-    await screen.findByTestId('primo-prossimo');
-    expect(screen.queryByText('<script>')).toBeNull();
-    expect(screen.queryByText('Appuntamento disdetto.')).toBeNull();
+  it('un indirizzo manomesso non mostra l’avviso: id non disdetto, sconosciuto o non valido', async () => {
+    const navigazione = (ExpoRouter as unknown as { navigazione: { setParams: jest.Mock } })
+      .navigazione;
+    for (const valore of [
+      PROSSIMO,
+      DAL_SALONE,
+      '77777777-7777-4777-8777-777777777777',
+      '<script>',
+    ]) {
+      parametri({ disdetto: valore });
+      const { Contenitore, client } = prepara();
+      conCache(client);
+      const vista = await render(<Appuntamenti />, { wrapper: Contenitore });
+      await screen.findByTestId('primo-prossimo');
+      expect(screen.queryByText('<script>')).toBeNull();
+      expect(screen.queryByText('Appuntamento disdetto.')).toBeNull();
+      // Il parametro si toglie comunque.
+      expect(navigazione.setParams).toHaveBeenCalledWith({ disdetto: undefined });
+      await vista.unmount();
+    }
   });
 });
 
@@ -371,7 +396,7 @@ describe('dettaglio e disdetta', () => {
     await waitFor(() =>
       expect(router.dismissTo).toHaveBeenCalledWith({
         pathname: '/appuntamenti',
-        params: { avviso: 'disdetto' },
+        params: { disdetto: PROSSIMO },
       }),
     );
     expect(chiamate.filter((c) => c.tabella === 'rpc:annulla_appuntamento')).toEqual([
@@ -381,6 +406,8 @@ describe('dettaglio e disdetta', () => {
         argomenti: [{ appuntamento_id: PROSSIMO }],
       },
     ]);
+    // L'esito si è visto: la notifica "disdetta" con l'app aperta non lo ripete.
+    expect(mostraInPrimoPiano({ tipo: 'disdetta', appuntamento_id: PROSSIMO })).toBe(false);
   });
 
   it('"No, lo tengo" chiude senza disdire', async () => {
@@ -415,6 +442,7 @@ describe('dettaglio e disdetta', () => {
     await fireEvent.press(screen.getByTestId('conferma-disdetta'));
     await fireEvent.press(screen.getByTestId('conferma-disdetta'));
     expect(chiamate.filter((c) => c.tabella === 'rpc:annulla_appuntamento')).toHaveLength(1);
+
     await act(async () => risolvi({ data: null, error: null }));
     await waitFor(() => expect(router.dismissTo).toHaveBeenCalledTimes(1));
   });

@@ -51,6 +51,14 @@ export default function Home() {
   // conosce solo dopo. Sull'app, mentre la si legge, c'è lo skeleton del saluto.
   const visitatore = !sessione && (!caricamento || Platform.OS === 'web');
 
+  // Senza rete una rilettura fallita lascia sullo schermo i dati che ci sono (anche la copia sul
+  // telefono) e lo dice; l'errore con "Riprova" solo dove un dato manca del tutto.
+  const saloneMancante = salone.isError && !salone.data;
+  const nonAggiornati =
+    salone.isRefetchError ||
+    barbieri.isRefetchError ||
+    (Boolean(sessione) && appuntamento.isRefetchError);
+
   async function aggiorna() {
     setAggiornando(true);
     await Promise.allSettled([
@@ -75,7 +83,7 @@ export default function Home() {
                 ? undefined
                 : (profilo.data?.nome ?? null)
         }
-        fuso={salone.isError ? null : salone.data?.fuso}
+        fuso={saloneMancante ? null : salone.data?.fuso}
       />
       {sessione ? (
         <ProssimoAppuntamento
@@ -83,17 +91,20 @@ export default function Home() {
           fuso={salone.data?.fuso}
           contatti={salone.data?.contatti ?? null}
           // Senza i dati del salone non si sa il fuso: l'ora sarebbe quella del telefono.
-          errore={appuntamento.isError || (salone.isError && Boolean(appuntamento.data))}
+          errore={
+            (appuntamento.isError && appuntamento.data === undefined) ||
+            (saloneMancante && Boolean(appuntamento.data))
+          }
           onRiprova={() => {
             void appuntamento.refetch();
-            if (salone.isError) void salone.refetch();
+            if (saloneMancante) void salone.refetch();
           }}
         />
       ) : null}
     </View>
   );
 
-  const contatti = salone.isError ? (
+  const contatti = saloneMancante ? (
     <ErroreSezione onRiprova={() => void salone.refetch()} testID="errore-salone" />
   ) : salone.data ? (
     <ContattiRapidi contatti={salone.data.contatti} />
@@ -109,6 +120,11 @@ export default function Home() {
     >
       <DatiStrutturati salone={salone.data} />
       {avvisoHome ? <AvvisoInLinea tipo="informazione">{avvisoHome}</AvvisoInLinea> : null}
+      {nonAggiornati ? (
+        <AvvisoInLinea tipo="informazione">
+          Dati non aggiornati: controlla la connessione.
+        </AvvisoInLinea>
+      ) : null}
       {inAlto ? null : (
         <View style={{ alignItems: 'center' }}>
           <Logo posto="intestazioneHome" arrivoApertura />
@@ -132,7 +148,7 @@ export default function Home() {
         </>
       )}
 
-      {barbieri.isError ? (
+      {barbieri.isError && !barbieri.data ? (
         <Sezione titolo="I barbieri">
           <ErroreSezione onRiprova={() => void barbieri.refetch()} testID="errore-barbieri" />
         </Sezione>
@@ -144,7 +160,7 @@ export default function Home() {
         </Sezione>
       ) : null}
 
-      {salone.isError ? null : salone.data ? (
+      {saloneMancante ? null : salone.data ? (
         <DoveSiamo salone={salone.data} />
       ) : (
         <DoveSiamoSkeleton />

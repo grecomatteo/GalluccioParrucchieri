@@ -42,11 +42,19 @@ export async function leggiServizi(client: ClientSupabase): Promise<Servizio[]> 
     }));
 }
 
-/** Coppie barbiere-servizio: la tabella è piccola, si legge una volta per tutti i servizi. */
+/**
+ * Coppie barbiere-servizio dei soli barbieri attivi: la tabella è piccola, si legge una volta per
+ * tutti i servizi. La RLS di `barbieri_servizi` fa leggere anche le righe dei barbieri disattivati:
+ * il join con `barbieri` (che ai clienti mostra solo gli attivi) e il filtro le tolgono, così un
+ * servizio fatto solo da un disattivato non si prenota e un disattivato vale "Chiunque".
+ */
 export async function leggiBarbieriServizi(
   client: ClientSupabase,
 ): Promise<Map<string, Set<string>>> {
-  const { data, error } = await client.from('barbieri_servizi').select('barbiere_id, servizio_id');
+  const { data, error } = await client
+    .from('barbieri_servizi')
+    .select('barbiere_id, servizio_id, barbieri!inner(attivo)')
+    .eq('barbieri.attivo', true);
   if (error) throw error;
   const perServizio = new Map<string, Set<string>>();
   for (const riga of data ?? []) {

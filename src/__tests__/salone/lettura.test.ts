@@ -1,5 +1,14 @@
+import { settimanaDelSalone } from '@/components/home/dove-siamo';
+import { dataDiOggi } from '@/components/home/saluto';
+import { azzeraOrologio, registraOraServer } from '@/lib/orologio';
 import { leggiProfilo } from '@/lib/profilo';
-import { leggiBarbieri, leggiProssimoAppuntamento, leggiSalone } from '@/lib/salone';
+import {
+  dataPerEsteso,
+  leggiBarbieri,
+  leggiProssimoAppuntamento,
+  leggiSalone,
+  partiNelFuso,
+} from '@/lib/salone';
 
 import { clientFinto } from '@/aiuti-test/client-supabase-finto';
 
@@ -189,5 +198,33 @@ describe('lettura del profilo', () => {
   it('un account senza profilo restituisce null', async () => {
     const { client } = clientFinto({ profili: { data: null, error: null } });
     expect(await leggiProfilo(client, 'u1')).toBeNull();
+  });
+});
+
+describe('Home con l’ora del server, non del telefono', () => {
+  // Il telefono è indietro di due giorni: l'ora giusta arriva dall'intestazione `Date` del server.
+  const telefono = Date.UTC(2026, 11, 10, 10); // giovedì 10 dicembre
+  const server = new Date(Date.UTC(2026, 11, 12, 10)); // sabato 12 dicembre
+  beforeEach(() => {
+    jest.spyOn(Date, 'now').mockReturnValue(telefono);
+    registraOraServer(server.toUTCString(), telefono);
+  });
+  afterEach(() => azzeraOrologio());
+
+  it('la data del saluto e il giorno "oggi" degli orari', () => {
+    expect(dataDiOggi('Europe/Rome')).toBe(dataPerEsteso(partiNelFuso(server, 'Europe/Rome')));
+    const settimana = settimanaDelSalone({
+      fuso: 'Europe/Rome',
+      contatti: {} as never,
+      orari: [{ giorno_settimana: 6, inizio: '09:00:00', fine: '13:00:00' }],
+    });
+    expect(settimana.find((g) => g.oggi)?.giorno).toBe(6);
+  });
+
+  it('il prossimo appuntamento esclude quelli finiti secondo il server', async () => {
+    const { client, chiamate } = clientFinto({ appuntamenti: { data: [], error: null } });
+    await leggiProssimoAppuntamento(client, 'u1');
+    const filtro = chiamate.find((c) => c.metodo === 'not');
+    expect(filtro?.argomenti[2]).toBe(`[${server.toISOString()},${server.toISOString()}]`);
   });
 });

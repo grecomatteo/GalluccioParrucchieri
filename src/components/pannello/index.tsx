@@ -30,6 +30,11 @@ export type PropsPannello = {
   titolo?: string;
   /** Nome del velo per lo screen reader, che lo usa per chiudere. */
   etichettaChiudi?: string;
+  /**
+   * false mentre un'azione del pannello è in corso (per esempio la disdetta): velo, tasto indietro,
+   * gesto di VoiceOver e trascinamento non lo chiudono. Predefinito true.
+   */
+  chiudibile?: boolean;
   children: ReactNode;
 };
 
@@ -38,6 +43,7 @@ export function PannelloDalBasso({
   onChiudi,
   titolo,
   etichettaChiudi = 'Chiudi',
+  chiudibile = true,
   children,
 }: PropsPannello) {
   const riduciMovimento = useReducedMotion();
@@ -70,15 +76,33 @@ export function PannelloDalBasso({
     }
   }, [visibile, aperto, trascinato]);
 
+  function chiudi() {
+    if (chiudibile) onChiudi();
+  }
+
+  // Trascinato oltre la soglia si chiede la chiusura; se dopo il pannello è ancora aperto (non
+  // chiudibile, o chi lo usa ha deciso di tenerlo) torna al suo posto, mai fermo a metà.
+  const [richieste, setRichieste] = useState(0);
+  function chiudiTrascinando() {
+    chiudi();
+    setRichieste((n) => n + 1);
+  }
+  useEffect(() => {
+    if (richieste > 0 && visibile) {
+      trascinato.set(withTiming(0, { duration: tema.movimento.rapido, easing: curva }));
+    }
+  }, [richieste, visibile, trascinato]);
+
   const trascina = Gesture.Pan()
-    .enabled(!riduciMovimento && !scorre)
+    .enabled(!riduciMovimento && !scorre && chiudibile)
+    .withTestId('pannello-trascina')
     .onUpdate((evento) => {
       trascinato.set(Math.max(0, evento.translationY));
     })
     .onEnd((evento) => {
       const lontano = evento.translationY > altezza.get() * sogliaChiusura;
       if (lontano || evento.velocityY > velocitaChiusura) {
-        scheduleOnRN(onChiudi);
+        scheduleOnRN(chiudiTrascinando);
       } else {
         trascinato.set(withTiming(0, { duration: tema.movimento.rapido, easing: curva }));
       }
@@ -103,13 +127,13 @@ export function PannelloDalBasso({
       animationType="none"
       statusBarTranslucent
       navigationBarTranslucent
-      onRequestClose={onChiudi}
+      onRequestClose={chiudi}
     >
       <GestureHandlerRootView style={{ flex: 1, justifyContent: 'flex-end' }}>
         <Animated.View style={[StyleSheet.absoluteFill, stileVelo]}>
           <Pressable
             testID="pannello-velo"
-            onPress={onChiudi}
+            onPress={chiudi}
             accessibilityRole="button"
             accessibilityLabel={etichettaChiudi}
             style={{ flex: 1, backgroundColor: tema.colori.velo }}
@@ -119,7 +143,7 @@ export function PannelloDalBasso({
           <Animated.View
             testID="pannello"
             accessibilityViewIsModal
-            onAccessibilityEscape={onChiudi}
+            onAccessibilityEscape={chiudi}
             onLayout={(evento) => {
               altezza.set(evento.nativeEvent.layout.height);
             }}

@@ -4,8 +4,13 @@
 // chiave, come ogni dato personale (docs/guida/architettura.md, "Livello dati").
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { ricordaEsitoMostrato } from '@/lib/notifiche/tipi';
-import { invalidaDopoModifica, riprovaSeServe } from '@/lib/appuntamenti';
+import {
+  appuntamentoAppenaFatto,
+  invalidaDopoModifica,
+  ricordaAppenaPrenotato,
+  riprovaSeServe,
+  type DatiPerCache,
+} from '@/lib/appuntamenti';
 import { adessoServer } from '@/lib/orologio';
 import { useSessione } from '@/lib/sessione';
 import { supabase } from '@/lib/supabase';
@@ -192,11 +197,14 @@ type RichiestaPrenotazione = {
   inizio: Date;
   /** Il barbiere scelto, oppure i barbieri liberi a quell'ora con "Chiunque" (in ordine). */
   barbieri: string[];
+  /** Per mettere subito il nuovo appuntamento nella cache (conferma e card della Home). */
+  perCache?: DatiPerCache;
 };
 
 /** Prenota; un secondo tocco mentre la prima richiesta è in corso va ignorato dalla schermata. */
 export function usePrenota() {
   const client = useQueryClient();
+  const idUtente = useSessione().sessione?.user.id ?? null;
   return useMutation({
     mutationFn: async (r: RichiestaPrenotazione) => {
       try {
@@ -219,8 +227,22 @@ export function usePrenota() {
         throw errore;
       }
     },
-    // La notifica di conferma, se arriva con l'app aperta, non ripete l'esito appena visto.
-    onSuccess: ({ id }) => ricordaEsitoMostrato([id]),
+    // Il nuovo appuntamento entra subito nella cache, anche se il cliente ha già lasciato il
+    // passo: la conferma e la card della Home lo mostrano anche se la rilettura fallisce. La
+    // notifica di conferma invece si zittisce solo dove l'esito si vede (callback di `mutate`).
+    onSuccess: ({ id, barbiere }, r) => {
+      if (!idUtente || !r.perCache) return;
+      ricordaAppenaPrenotato(
+        client,
+        idUtente,
+        appuntamentoAppenaFatto(r.perCache, {
+          id,
+          barbiere,
+          inizio: r.inizio,
+          sostituisceId: null,
+        }),
+      );
+    },
     // Senza aspettare le riletture: la conferma non dipende da letture che non le servono.
     onSettled: () => {
       void invalidaDopoModifica(client);

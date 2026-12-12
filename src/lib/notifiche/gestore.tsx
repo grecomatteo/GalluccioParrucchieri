@@ -1,7 +1,10 @@
 // Le notifiche mentre l'app gira (montato una volta, nel layout principale; sul sito
 // gestore.web.tsx non fa nulla):
-// - con la sessione aperta, a ogni avvio e al ritorno in primo piano (al massimo ogni 10 minuti), il
-//   telefono si registra o, col permesso spento, si toglie (telefono.ts);
+// - con la sessione aperta, a ogni avvio e al ritorno in primo piano (al massimo ogni 10 minuti, o
+//   subito se il permesso è cambiato), il telefono si registra o, col permesso spento, si toglie
+//   (telefono.ts); è l'unico posto che lo fa al ritorno in primo piano;
+// - al ritorno in primo piano gli appuntamenti si rileggono: una notifica arrivata con l'app in
+//   sfondo (il salone ha annullato) non passa dal gestore delle notifiche in arrivo;
 // - una notifica che arriva con l'app aperta si mostra, tranne l'esito appena visto in app;
 // - il tocco su una notifica (anche ad app chiusa) apre il dettaglio dell'appuntamento.
 import { useQueryClient } from '@tanstack/react-query';
@@ -13,7 +16,7 @@ import { AppState } from 'react-native';
 import { useSessione } from '@/lib/sessione';
 import { supabase } from '@/lib/supabase';
 
-import { invalidaDopoModifica } from '@/lib/appuntamenti';
+import { chiaviAppuntamenti, invalidaDopoModifica } from '@/lib/appuntamenti';
 
 import { registraTelefono, statoPermesso, type StatoPermesso } from './telefono';
 import { mostraInPrimoPiano, percorsoDellaNotifica } from './tipi';
@@ -34,6 +37,7 @@ Notifications.setNotificationHandler({
 
 export function GestoreNotifiche() {
   const idUtente = useSessione().sessione?.user.id ?? null;
+  const client = useQueryClient();
 
   // Registrazione: all'avvio, a ogni nuovo accesso e al ritorno in primo piano (il cliente può aver
   // acceso o spento il permesso dalle impostazioni).
@@ -60,14 +64,22 @@ export function GestoreNotifiche() {
     }
     registra();
     const sotto = AppState.addEventListener('change', (stato) => {
-      if (stato === 'active') registra();
+      if (stato !== 'active') return;
+      registra();
+      // Con l'app in sfondo le notifiche arrivano senza passare da qui: un appuntamento annullato
+      // dal salone resterebbe "prenotato" fino a 5 minuti. Rilegge solo ciò che è sullo schermo
+      // (le altre letture si segnano vecchie), al massimo una lettura per ritorno; se il ritorno
+      // in primo piano ne ha già avviata una, non la ripete.
+      void client.invalidateQueries(
+        { queryKey: chiaviAppuntamenti.tutti },
+        { cancelRefetch: false },
+      );
     });
     return () => sotto.remove();
-  }, [idUtente]);
+  }, [idUtente, client]);
 
   // Una notifica arrivata (o toccata) dice che un appuntamento è cambiato: elenco, card della Home e
   // dettaglio si rileggono, così non mostrano "Sposta" su un appuntamento annullato dal salone.
-  const client = useQueryClient();
   useEffect(() => {
     const sotto = Notifications.addNotificationReceivedListener(() => {
       void invalidaDopoModifica(client);
@@ -75,14 +87,17 @@ export function GestoreNotifiche() {
     return () => sotto.remove();
   }, [client]);
 
-  // Il tocco: l'ultima risposta (anche quella che ha aperto l'app) una volta sola.
+  // Il tocco: l'ultima risposta (anche quella che ha aperto l'app) una volta sola. Si riconosce dalla
+  // notifica e dall'ora in cui è arrivata, non dal solo identificativo: su iPhone conferma,
+  // promemoria e annullamento dello stesso appuntamento hanno lo stesso (il postino usa l'id
+  // dell'appuntamento come collapse id), e il tocco su un secondo messaggio va aperto anche lui.
   const risposta = Notifications.useLastNotificationResponse();
   const gestita = useRef<string | null>(null);
   useEffect(() => {
     if (!risposta || risposta.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
-    const id = risposta.notification.request.identifier;
-    if (gestita.current === id) return;
-    gestita.current = id;
+    const chiave = `${risposta.notification.request.identifier}|${risposta.notification.date}`;
+    if (gestita.current === chiave) return;
+    gestita.current = chiave;
     Notifications.clearLastNotificationResponse();
     const percorso = percorsoDellaNotifica(risposta.notification.request.content.data);
     if (!percorso) return;
