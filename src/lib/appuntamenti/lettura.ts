@@ -110,3 +110,27 @@ export function prenotatiPerServizio(appuntamenti: Appuntamento[], adesso: Date 
   }
   return perServizio;
 }
+
+/**
+ * L'appuntamento del cliente che ha fatto rifiutare una prenotazione o uno spostamento, per
+ * "Vedi l'appuntamento": con `gia_prenotato` quello in programma per lo stesso servizio, con
+ * `niente_sovrapposizioni_cliente` il primo che si sovrappone all'orario scelto. `escludi` è
+ * l'appuntamento che si sta spostando. null se nella cache non c'è (si apre l'elenco).
+ */
+export function appuntamentoCheBlocca(
+  appuntamenti: Appuntamento[],
+  codice: string,
+  richiesta: { servizio: string; inizio: Date; fine: Date; escludi?: string },
+  adesso: Date = new Date(),
+): Appuntamento | null {
+  const prossimi = dividiAppuntamenti(appuntamenti, adesso).prossimi.filter(
+    (a) => a.id !== richiesta.escludi,
+  );
+  if (codice === 'gia_prenotato') {
+    return prossimi.find((a) => a.servizio.id === richiesta.servizio) ?? null;
+  }
+  if (codice === 'niente_sovrapposizioni_cliente') {
+    return prossimi.find((a) => a.inizio < richiesta.fine && a.fine > richiesta.inizio) ?? null;
+  }
+  return null;
+}

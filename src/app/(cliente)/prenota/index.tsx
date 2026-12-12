@@ -24,6 +24,7 @@ export default function Prenota() {
       <PassoServizio
         iniziale={parametroId(servizio)}
         onIndietro={() => tornaIndietro('/')}
+        onVediAppuntamento={(id) => router.push(`/appuntamenti/${id}`)}
         onContinua={(id) =>
           router.push({
             pathname: '/prenota/orario',

@@ -74,6 +74,10 @@ export default function Sposta() {
             router.dismissTo('/appuntamenti');
             router.push({ pathname: '/appuntamenti/spostato', params: { id: nuovo, da: id } });
           }}
+          // L'altro appuntamento che si sovrappone si apre sopra: indietro si torna a spostare.
+          onVediAppuntamento={(altro) =>
+            altro ? router.push(`/appuntamenti/${altro}`) : router.dismissTo('/appuntamenti')
+          }
           onAccesso={() => {
             ricordaRitorno('appuntamenti');
             router.replace('/accesso');
@@ -93,6 +97,7 @@ function Spostamento({
   onNonSpostabile,
   onSpostato,
   onAccesso,
+  onVediAppuntamento,
 }: {
   id: string;
   barbiereScelto: string | null;
@@ -102,6 +107,7 @@ function Spostamento({
   onNonSpostabile: () => void;
   onSpostato: (nuovo: string) => void;
   onAccesso: () => void;
+  onVediAppuntamento: (id: string | null) => void;
 }) {
   const miei = useMieiAppuntamenti();
   const trovato = miei.data?.find((a) => a.id === id);
@@ -147,6 +153,7 @@ function Spostamento({
       onServizioNonValido={onNonSpostabile}
       onAppuntamentoCambiato={onNonSpostabile}
       onAccesso={onAccesso}
+      onVediAppuntamento={onVediAppuntamento}
       onPrenotato={({ id: nuovo }) => {
         uscito.current = true;
         onSpostato(nuovo);

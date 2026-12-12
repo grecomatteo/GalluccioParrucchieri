@@ -11,7 +11,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useIsFocused } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, FlatList, PixelRatio, ScrollView, View } from 'react-native';
+import { AccessibilityInfo, FlatList, PixelRatio, Platform, ScrollView, View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
 import { BarraRiepilogo } from '@/components/barra-riepilogo';
@@ -27,7 +27,13 @@ import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { GiorniSkeleton, TesseraGiorno } from '@/components/tessera-giorno';
 import { OrariSkeleton, TesseraOrario } from '@/components/tessera-orario';
 import { Etichetta, Testo } from '@/components/testo';
-import { ricordaAppenaPrenotato, useSposta, type Appuntamento } from '@/lib/appuntamenti';
+import {
+  appuntamentoCheBlocca,
+  ricordaAppenaPrenotato,
+  useMieiAppuntamenti,
+  useSposta,
+  type Appuntamento,
+} from '@/lib/appuntamenti';
 import { adessoServer } from '@/lib/orologio';
 import {
   dataLocale,
@@ -54,7 +60,7 @@ import {
   type GiornoLibero,
   type OrarioDelGiorno,
 } from '@/lib/prenotazione';
-import { urlFoto, useBarbieri, type Barbiere } from '@/lib/salone';
+import { collegamentiContatti, urlFoto, useBarbieri, useSalone, type Barbiere } from '@/lib/salone';
 import { formattaOra, nomeMese, partiNelFuso, siglaGiorno } from '@/lib/salone/fuso';
 import { useSessione } from '@/lib/sessione';
 import { tema } from '@/theme';
@@ -96,6 +102,11 @@ export type PropsPassoOrario = {
    * cambiato dal salone, oltre il limite): si torna al dettaglio, che si rilegge.
    */
   onAppuntamentoCambiato?: () => void;
+  /**
+   * "Vedi l'appuntamento" dopo un rifiuto per un altro appuntamento del cliente (stesso servizio
+   * o stessa ora): l'id di quello che blocca, null se non si trova (si apre l'elenco).
+   */
+  onVediAppuntamento?: (id: string | null) => void;
 };
 
 type Scelta = { inizio: Date; barbieri: string[] };
@@ -123,6 +134,7 @@ export function PassoOrario({
   onAccesso,
   spostando,
   onAppuntamentoCambiato,
+  onVediAppuntamento,
 }: PropsPassoOrario) {
   const inVista = useIsFocused();
   const servizi = useServizi();
@@ -134,6 +146,10 @@ export function PassoOrario({
   // Lo stato dell'invio, qualunque sia: "Conferma" in caricamento, scelta ferma.
   const prenotazione = spostando ? spostamento : prenotazioneNuova;
   const clientDati = useQueryClient();
+  // Per "Vedi l'appuntamento" e per i contatti nei pannelli d'errore; già in cache dal passo 1 e
+  // dalla Home.
+  const miei = useMieiAppuntamenti();
+  const salone = useSalone();
   const idUtente = useSessione().sessione?.user.id ?? null;
 
   const servizio = servizi.data?.find((s) => s.id === idServizio);
@@ -342,6 +358,26 @@ export function PassoOrario({
     );
   }
 
+  function vediAppuntamento() {
+    const codice = errore?.codice ?? '';
+    setErrore(null);
+    const bloccante =
+      sceltaValida && servizio
+        ? appuntamentoCheBlocca(
+            miei.data ?? [],
+            codice,
+            {
+              servizio: idServizio,
+              inizio: sceltaValida.inizio,
+              fine: new Date(sceltaValida.inizio.getTime() + servizio.durataMinuti * 60_000),
+              ...(spostando ? { escludi: spostando.id } : {}),
+            },
+            adessoServer(),
+          )
+        : null;
+    onVediAppuntamento?.(bloccante?.id ?? null);
+  }
+
   function agisci(azione: AzioneErrore) {
     // Spostando, un appuntamento che non è più quello sullo schermo (o oltre il limite) si
     // guarda nel dettaglio, che si rilegge e mostra i contatti del salone.
@@ -539,7 +575,13 @@ export function PassoOrario({
           )}
         </>
       )}
-      <PannelloErrore errore={errore} onAzione={agisci} onChiudi={() => setErrore(null)} />
+      <PannelloErrore
+        errore={errore}
+        onAzione={agisci}
+        onChiudi={() => setErrore(null)}
+        {...(onVediAppuntamento ? { onVediAppuntamento: vediAppuntamento } : {})}
+        collegamenti={salone.data ? collegamentiContatti(salone.data.contatti, Platform.OS) : null}
+      />
     </SchermataPasso>
   );
 }
