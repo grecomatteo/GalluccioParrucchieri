@@ -24,6 +24,15 @@ export default function LayoutAppuntamenti() {
       {/* Un doppio tocco su una riga non apre due volte lo stesso appuntamento (stesso id, una sola
           schermata nella pila). */}
       <Stack.Screen name="[id]" dangerouslySingular options={{ title: 'Appuntamento' }} />
+      {/* Spostare: il passo 2 da solo, poi la conferma oro al suo posto (come per Prenota). */}
+      <Stack.Screen name="sposta" options={{ title: 'Sposta l’appuntamento' }} />
+      <Stack.Screen
+        name="spostato"
+        options={{
+          title: 'Spostamento confermato',
+          contentStyle: { backgroundColor: tema.colori.oro },
+        }}
+      />
     </Stack>
   );
 }

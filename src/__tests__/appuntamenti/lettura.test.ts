@@ -5,6 +5,9 @@ import {
   modificabile,
   prenotatiPerServizio,
   spostaAppuntamento,
+  spostaConChiunque,
+  spostamentoDaVerificare,
+  spostamentoRegistrato,
   type Appuntamento,
 } from '@/lib/appuntamenti';
 
@@ -39,6 +42,7 @@ describe('miei appuntamenti', () => {
     expect(a).toMatchObject({
       id: 'a1',
       spostato: true,
+      sostituisceId: 'a0',
       motivo: null,
       prezzoCentesimi: 2200,
       servizio: { id: 's1', nome: 'Sfumatura', attivo: true },
@@ -76,6 +80,7 @@ function app(extra: Partial<Appuntamento>): Appuntamento {
     stato: 'prenotato',
     motivo: null,
     spostato: false,
+    sostituisceId: null,
     prezzoCentesimi: 1800,
     servizio: { id: 's1', nome: 'Taglio', attivo: true },
     barbiere: { id: 'b1', nome: 'Luigi', attivo: true },
@@ -178,5 +183,63 @@ describe('disdire e spostare', () => {
     await expect(
       spostaAppuntamento(client, { id: 'a1', inizio: new Date(), barbiere: 'b2' }),
     ).rejects.toThrow();
+  });
+
+  it('spostamento con "Chiunque": se il primo barbiere è preso prova il successivo', async () => {
+    let volte = 0;
+    const preso = {
+      code: '23P01',
+      message: 'conflicting key value violates exclusion constraint "niente_sovrapposizioni"',
+    };
+    const { client, chiamate } = clientFinto({
+      'rpc:sposta_appuntamento': () => {
+        volte += 1;
+        return volte === 1 ? { data: null, error: preso } : { data: 'a2', error: null };
+      },
+    });
+    const esito = await spostaConChiunque(client, {
+      id: 'a1',
+      inizio: new Date('2026-12-16T09:00:00Z'),
+      barbieri: ['b1', 'b2'],
+    });
+    expect(esito).toEqual({ id: 'a2', barbiere: 'b2' });
+    expect(
+      chiamate.map((c) => (c.argomenti[0] as { nuovo_barbiere: string }).nuovo_barbiere),
+    ).toEqual(['b1', 'b2']);
+  });
+
+  it('spostamento: un altro errore non prova il barbiere dopo', async () => {
+    const errore = { code: 'P0001', hint: 'oltre_limite' };
+    const { client, chiamate } = clientFinto({
+      'rpc:sposta_appuntamento': { data: null, error: errore },
+    });
+    await expect(
+      spostaConChiunque(client, { id: 'a1', inizio: new Date(), barbieri: ['b1', 'b2'] }),
+    ).rejects.toBe(errore);
+    expect(chiamate).toHaveLength(1);
+  });
+
+  it('risposta persa: lo spostamento è riuscito se c’è il nuovo che sostituisce il vecchio', async () => {
+    const { client } = clientFinto({
+      'rpc:miei_appuntamenti': {
+        data: [riga({ id: 'a1', stato: 'annullato' }), riga({ id: 'a2', sostituisce_id: 'a1' })],
+        error: null,
+      },
+    });
+    expect(await spostamentoRegistrato(client, 'a1')).toEqual({ id: 'a2', barbiere: 'b1' });
+    expect(await spostamentoRegistrato(client, 'altro')).toBeNull();
+  });
+
+  it('risposta persa e lettura fallita: resta l’errore', async () => {
+    const { client } = clientFinto({
+      'rpc:miei_appuntamenti': { data: null, error: { message: 'Network request failed' } },
+    });
+    expect(await spostamentoRegistrato(client, 'a1')).toBeNull();
+  });
+
+  it('cosa può nascondere uno spostamento riuscito', () => {
+    expect(spostamentoDaVerificare({ message: 'TypeError: Network request failed' })).toBe(true);
+    expect(spostamentoDaVerificare({ code: 'P0001', hint: 'non_annullabile' })).toBe(true);
+    expect(spostamentoDaVerificare({ code: 'P0001', hint: 'oltre_limite' })).toBe(false);
   });
 });

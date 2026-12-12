@@ -11,6 +11,7 @@ import {
   type PartiData,
 } from '@/lib/salone/fuso';
 
+import { prezzoEsteso } from './catalogo';
 import { aggiungiGiorni, chiaveGiorno, dataLocale } from './orari';
 
 type Vicinanza = 'oggi' | 'domani' | null;
@@ -115,4 +116,22 @@ export function rigaConferma(
   const p = partiNelFuso(a.inizio, fuso);
   const giorno = dataPerEsteso(p).toLowerCase();
   return `${a.servizio} con ${a.barbiere}, ${giorno} ${alleOra(p.ore, p.minuti)}.`;
+}
+
+/**
+ * Sotto la riga della conferma di uno spostamento: dov'era, e il prezzo se il listino è cambiato
+ * (il nuovo appuntamento prende il prezzo di adesso, come una prenotazione nuova: R-22). Ricorda
+ * il calendario: l'evento aggiunto prima resta all'ora vecchia.
+ */
+export function rigaSpostamento(
+  vecchio: { inizio: Date; prezzoCentesimi: number },
+  nuovo: { prezzoCentesimi: number },
+  fuso: string,
+): string {
+  const parti = [`Prima era ${quandoBreve(vecchio.inizio, fuso).toLowerCase()}.`];
+  if (vecchio.prezzoCentesimi !== nuovo.prezzoCentesimi) {
+    parti.push(`Il prezzo ora è ${prezzoEsteso(nuovo.prezzoCentesimi)}.`);
+  }
+  parti.push('Se l’avevi nel calendario, togli l’evento vecchio.');
+  return parti.join(' ');
 }

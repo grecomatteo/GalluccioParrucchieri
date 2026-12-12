@@ -9,7 +9,12 @@ import { chiaviSalone, type ProssimoAppuntamento } from '@/lib/salone';
 import { useSessione } from '@/lib/sessione';
 import { supabase } from '@/lib/supabase';
 
-import { annullaAppuntamento, spostaAppuntamento } from './azioni';
+import {
+  annullaAppuntamento,
+  spostaConChiunque,
+  spostamentoDaVerificare,
+  spostamentoRegistrato,
+} from './azioni';
 import { leggiMieiAppuntamenti, type Appuntamento } from './lettura';
 
 export * from './azioni';
@@ -160,15 +165,36 @@ export function useAnnulla() {
 
 export function useSposta() {
   const client = useQueryClient();
+  const idUtente = useSessione().sessione?.user.id ?? null;
   return useMutation({
-    mutationFn: (p: { id: string; inizio: Date; barbiere?: string | null }) =>
-      spostaAppuntamento(supabase(), p),
+    /** `barbieri`: quelli liberi a quell'ora, nell'ordine in cui provarli (uno solo se scelto). */
+    mutationFn: async (p: { id: string; inizio: Date; barbieri: string[] }) => {
+      try {
+        return await spostaConChiunque(supabase(), p);
+      } catch (errore) {
+        // Risposta persa dopo uno spostamento riuscito: il cliente deve vedere il successo.
+        if (spostamentoDaVerificare(errore)) {
+          const registrato = await spostamentoRegistrato(supabase(), p.id);
+          if (registrato) return registrato;
+        }
+        throw errore;
+      }
+    },
     // Le letture degli orari fatte "ignorando" il vecchio appuntamento non valgono più: ora è
-    // annullato e il server le rifiuterebbe (`non_trovato`). Si tolgono prima di rileggere.
+    // annullato e il server le rifiuterebbe (`non_trovato`). Si tolgono prima di rileggere. Il
+    // vecchio si segna subito come spostato: l'elenco non lo mostra anche se la rilettura fallisce.
     onSuccess: (_nuovo, p) => {
       client.removeQueries({
         predicate: (q) => q.queryKey[0] === 'prenotazione' && q.queryKey[5] === p.id,
       });
+      if (!idUtente) return;
+      client.setQueryData<Appuntamento[]>(chiaviAppuntamenti.miei(idUtente), (vecchi) =>
+        vecchi?.map((a) =>
+          a.id === p.id
+            ? { ...a, stato: 'annullato', motivo: 'spostato', modificabileFino: null }
+            : a,
+        ),
+      );
     },
     onSettled: () => {
       void invalidaDopoModifica(client);

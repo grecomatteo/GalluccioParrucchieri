@@ -78,14 +78,14 @@ function diQualeGiorno(istante: Date, fuso: string, adesso: Date): string {
 }
 
 /**
- * "Puoi disdirlo da qui fino alle 14:30 di giovedì." con il limite del server
+ * "Puoi spostarlo o disdirlo da qui fino alle 14:30 di giovedì." con il limite del server
  * (`modificabile_fino`); `null` se non si può più (o non è prenotato).
  */
 export function fraseLimite(a: Appuntamento, fuso: string, adesso: Date): string | null {
   const fino = a.modificabileFino;
   if (a.stato !== 'prenotato' || !fino || fino <= adesso) return null;
   const p = partiNelFuso(fino, fuso);
-  return `Puoi disdirlo da qui fino ${alleOra(p.ore, p.minuti)} ${diQualeGiorno(fino, fuso, adesso)}.`;
+  return `Puoi spostarlo o disdirlo da qui fino ${alleOra(p.ore, p.minuti)} ${diQualeGiorno(fino, fuso, adesso)}.`;
 }
 
 /** "60 minuti", "1 minuto". */
