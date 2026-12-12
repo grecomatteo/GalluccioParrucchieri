@@ -1,0 +1,122 @@
+import { act, render } from '@testing-library/react-native';
+import * as Notifications from 'expo-notifications';
+import { router } from 'expo-router';
+import { AppState } from 'react-native';
+
+import { GestoreNotifiche } from '@/lib/notifiche/gestore';
+import { registraTelefono } from '@/lib/notifiche/telefono';
+import { dimenticaEsitiMostrati, ricordaEsitoMostrato } from '@/lib/notifiche/tipi';
+import { useSessione } from '@/lib/sessione';
+
+const ID = 'c0000000-0000-4000-8000-000000000001';
+
+jest.mock('expo-notifications', () => ({
+  DEFAULT_ACTION_IDENTIFIER: 'expo.modules.notifications.actions.DEFAULT',
+  setNotificationHandler: jest.fn(),
+  useLastNotificationResponse: jest.fn(() => null),
+  clearLastNotificationResponse: jest.fn(),
+}));
+jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+jest.mock('@/lib/notifiche/telefono', () => ({
+  registraTelefono: jest.fn(() => Promise.resolve('registrato')),
+}));
+jest.mock('@/lib/sessione', () => ({ useSessione: jest.fn() }));
+jest.mock('@/lib/supabase', () => ({ supabase: jest.fn(() => ({})) }));
+
+// Il gestore del primo piano si imposta quando il modulo si carica: lo si prende subito.
+const gestorePrimoPiano = jest.mocked(Notifications.setNotificationHandler).mock.calls[0]?.[0];
+
+function sessione(id: string | null) {
+  jest
+    .mocked(useSessione)
+    .mockReturnValue({ sessione: id ? { user: { id } } : null, caricamento: false } as never);
+}
+
+function risposta(data: unknown, identifier = 'n1', azione?: string) {
+  return {
+    actionIdentifier: azione ?? Notifications.DEFAULT_ACTION_IDENTIFIER,
+    notification: { request: { identifier, content: { data } } },
+  } as never;
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  // Il preset di jest-expo finge già AppState.addEventListener, condiviso fra i test: si rimette a
+  // posto (docs/guida/controlli-automatici.md).
+  jest
+    .spyOn(AppState, 'addEventListener')
+    .mockReset()
+    .mockImplementation(() => ({ remove: jest.fn() }) as never);
+  sessione('utente-1');
+  dimenticaEsitiMostrati();
+  jest.mocked(Notifications.useLastNotificationResponse).mockReturnValue(null);
+});
+
+describe('registrazione', () => {
+  it('con la sessione registra il telefono, al ritorno in primo piano al massimo ogni 10 minuti', async () => {
+    const ascolta = jest.mocked(AppState.addEventListener);
+    const ora = jest.spyOn(Date, 'now').mockReturnValue(Date.UTC(2026, 11, 12, 10));
+    await render(<GestoreNotifiche />);
+    expect(registraTelefono).toHaveBeenCalledTimes(1);
+    const cambio = ascolta.mock.calls.at(-1)?.[1] as (s: string) => void;
+    await act(async () => cambio('active'));
+    expect(registraTelefono).toHaveBeenCalledTimes(1);
+    ora.mockReturnValue(Date.UTC(2026, 11, 12, 10, 11));
+    await act(async () => cambio('active'));
+    expect(registraTelefono).toHaveBeenCalledTimes(2);
+  });
+
+  it('senza sessione non registra; al nuovo accesso sì', async () => {
+    sessione(null);
+    const schermata = await render(<GestoreNotifiche />);
+    expect(registraTelefono).not.toHaveBeenCalled();
+    sessione('utente-2');
+    await schermata.rerender(<GestoreNotifiche />);
+    expect(registraTelefono).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('tocco sulla notifica', () => {
+  it('apre il dettaglio, una volta sola per notifica', async () => {
+    jest
+      .mocked(Notifications.useLastNotificationResponse)
+      .mockReturnValue(risposta({ tipo: 'promemoria_giorno_prima', appuntamento_id: ID }));
+    const schermata = await render(<GestoreNotifiche />);
+    await schermata.rerender(<GestoreNotifiche />);
+    expect(router.push).toHaveBeenCalledTimes(1);
+    expect(router.push).toHaveBeenCalledWith(`/appuntamenti/${ID}`);
+    expect(Notifications.clearLastNotificationResponse).toHaveBeenCalled();
+  });
+
+  it('ignora tipi sconosciuti, id manomessi e azioni diverse dal tocco', async () => {
+    for (const r of [
+      risposta({ tipo: 'promo', appuntamento_id: ID }, 'a'),
+      risposta({ tipo: 'confermata', appuntamento_id: '/profilo' }, 'b'),
+      risposta(
+        { tipo: 'confermata', appuntamento_id: ID },
+        'c',
+        'expo.modules.notifications.actions.DISMISS',
+      ),
+    ]) {
+      jest.mocked(Notifications.useLastNotificationResponse).mockReturnValue(r);
+      await render(<GestoreNotifiche />);
+    }
+    expect(router.push).not.toHaveBeenCalled();
+  });
+});
+
+describe('in primo piano', () => {
+  it('l’esito appena visto non si mostra, il resto sì', async () => {
+    expect(gestorePrimoPiano).toBeDefined();
+    const notifica = (data: unknown) => ({ request: { content: { data } } }) as never;
+    ricordaEsitoMostrato([ID]);
+    const nascosta = await gestorePrimoPiano!.handleNotification(
+      notifica({ tipo: 'confermata', appuntamento_id: ID }),
+    );
+    expect(nascosta).toMatchObject({ shouldShowBanner: false, shouldPlaySound: false });
+    const mostrata = await gestorePrimoPiano!.handleNotification(
+      notifica({ tipo: 'promemoria_ora_prima', appuntamento_id: ID }),
+    );
+    expect(mostrata).toMatchObject({ shouldShowBanner: true, shouldShowList: true });
+  });
+});

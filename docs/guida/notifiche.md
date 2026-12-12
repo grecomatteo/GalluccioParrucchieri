@@ -136,7 +136,40 @@ Le email partono da Sweego (VPS-02) solo quando il database le chiede (T2-11): c
 - **Sicurezza**: STARTTLS obbligatorio sulla 587 (TLS diretto sulla 465), almeno TLS 1.2. Senza TLS solo verso un server finto su `127.0.0.1` (test).
 - **Spente**: senza `POSTINO_SMTP_HOST` il postino parte lo stesso, scrive `email_spente` nel log e chiude i messaggi che possono arrivare solo per email come falliti (`email non configurata`).
 
+## L'app
+
+Il codice sta in `src/lib/notifiche/` (con `expo-notifications` ed `expo-device`). Sul sito niente: i file `.web` non fanno nulla e la schermata `/notifiche` porta alla Home (T2-03).
+
+| File                    | Cosa fa                                                                                                                     |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `tipi.ts`               | i tipi da un elenco chiuso (gli stessi di `private.tipo_notifica`), il percorso del tocco, l'esito appena visto in app      |
+| `telefono.ts`           | permesso, canali Android, token di Expo, `registraTelefono` (avvio) e `togliTelefono` (uscita)                              |
+| `memoria.ts`            | sul telefono (archivio chiave-valore di expo-sqlite): spiegazione già vista, token registrato, token da togliere in sospeso |
+| `gestore.tsx`           | montato nel layout principale: registrazione con la sessione, notifiche in primo piano, tocco                               |
+| `src/app/notifiche.tsx` | "Ti avvisiamo noi" (schermata 5 delle anteprime)                                                                            |
+
+**"Ti avvisiamo noi".** Dopo il primo accesso su questo telefono, prima della scheda di ritorno (`vaiDopoAccesso`, [accesso](accesso.md#ritorno-dopo-laccesso)), una volta per installazione. Spiega cosa arriva (promemoria il giorno prima e un'ora prima; conferme e cambi) e ha "Attiva le notifiche" e "Non ora". Solo "Attiva" apre la richiesta del sistema; "Non ora", come il tasto indietro di Android, va avanti senza chiedere nulla. La schermata non imita la richiesta del sistema e l'app funziona anche senza notifiche (App Store 4.5.4, Android 13 `POST_NOTIFICATIONS`). Se il sistema ha già deciso (permesso dato o negato prima, per esempio reinstallando) non si mostra: si va avanti, registrando il telefono se il permesso c'è. Il segno "già vista" si scrive solo uscendo: un'app chiusa a metà la rimostra.
+
+**Canali Android.** `appuntamenti` (conferme, spostamenti, disdette) e `promemoria`, con importanza predefinita: il cliente li regola dalle impostazioni del sistema. Si creano prima della richiesta del permesso (su Android 13 la richiesta compare solo dopo un canale) e a ogni registrazione. Sono gli stessi nomi che usa il postino (`channelId`).
+
+**Registrazione** (`registraTelefono`). Con la sessione aperta, all'avvio, a ogni nuovo accesso e al ritorno in primo piano (al massimo ogni 10 minuti: il cliente può aver cambiato il permesso dalle impostazioni):
+
+- permesso concesso: token di Expo Push Service (serve il progetto EAS, vedi sotto; niente token su simulatori ed emulatori, né oltre 10 secondi di attesa) e `registra_dispositivo(token, piattaforma)`, che aggiorna "ultimo uso" e prende il token anche se era di un altro account. Il token si ricorda sul telefono;
+- permesso spento: il token ricordato si toglie dal server (`delete` su `dispositivi_notifiche`, la RLS permette solo i propri), così il postino scrive per email (T2-11).
+  Niente di questo ferma l'app: gli errori restano silenziosi e si riprova al giro dopo.
+
+**Uscita** (`togliTelefono`, chiamato da `esciDalDispositivo` prima di chiudere la sessione). Il token si toglie dal server, aspettando al massimo 3 secondi: uscire non resta mai appeso. Senza rete resta "in sospeso" sul telefono; al prossimo avvio con una sessione, se è lo stesso telefono che si registra di nuovo il token passa al nuovo account, se il permesso è spento si prova a toglierlo. **Rischio residuo (R-17):** se nessuno rientra e la rete non torna, quel telefono riceve ancora i messaggi dell'account uscito, finché il token non scade lato server (180 giorni senza uso) o il servizio push non lo dichiara non valido. Con l'eliminazione dell'account i telefoni spariscono in cascata e il token ricordato si dimentica.
+
+**Notifiche con l'app aperta.** Si mostrano (banner, elenco e suono), tranne conferma, spostamento e disdetta di un appuntamento che il cliente ha appena prenotato, spostato o disdetto da questo telefono, nei 5 minuti dopo (`ricordaEsitoMostrato` nelle mutazioni di `src/lib/prenotazione` e `src/lib/appuntamenti`): l'app ha già detto l'esito. Sugli altri telefoni del cliente arrivano normalmente. Restano comunque nell'elenco delle notifiche, come ricevuta.
+
+**Tocco su una notifica.** Anche quella che apre l'app da chiusa (`useLastNotificationResponse`), una volta sola: se i dati sono un tipo conosciuto e un uuid, si apre `/appuntamenti/<id>`; qualsiasi altra cosa si ignora, e mai un percorso preso dalla notifica. Il dettaglio controlla da sé l'accesso (chi è uscito passa dal benvenuto) e che l'appuntamento sia del cliente ("Non lo trovo" altrimenti).
+
+**Progetto EAS.** Il token di Expo chiede l'id del progetto EAS: si passa con la variabile `EAS_PROJECT_ID` quando si costruisce l'app (`app.config.ts` lo mette in `extra.eas.projectId`; non è un segreto). Senza, l'app funziona ma non registra nessun telefono. Prima della prima build con le notifiche va acceso "Enhanced Security for Push Notifications" nel progetto Expo (il postino manda il suo token d'accesso).
+
+**Come si prova.** I test (`src/__tests__/notifiche/`) fingono il modulo nativo: permesso nei tre stati, canali prima della richiesta, token, simulatore, progetto mancante, Expo che non risponde, server che rifiuta, permesso spento con e senza rete, uscita con server che non risponde (3 secondi), schermata con "Attiva", "Non ora", doppio tocco, tasto indietro e permesso già deciso, tocco con tipi e id manomessi, primo piano. Per tutti gli altri test `jest.setup.js` mette un finto minimo di `expo-notifications` (il layout di base imposta il gestore appena caricato). La prova vera serve una build di sviluppo su un telefono Android (`eas build --profile development`, con `EAS_PROJECT_ID` e le credenziali FCM): notifica di conferma ricevuta e toccata.
+
 ## Cosa manca
 
-- I canali Android `appuntamenti` e `promemoria` e la registrazione del telefono nell'app: PR 10 della tappa 2.
+- La scelta delle notifiche nel profilo (promemoria, stato del permesso con il collegamento alle impostazioni, nota per il sito): PR 11 della tappa 2.
+- La prova su un telefono vero (serve il progetto EAS con le credenziali FCM, T1-02): con la prova della tappa.
 - Le notifiche sul sito non ci sono (T2-03): chi usa solo il sito riceve le email.

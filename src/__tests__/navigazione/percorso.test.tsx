@@ -10,6 +10,10 @@ import { dimenticaRitorno, ricordaRitorno, vaiDopoAccesso } from '@/lib/ritorno'
 import { useSessione } from '@/lib/sessione';
 
 jest.mock('@/lib/sessione', () => ({ useSessione: jest.fn() }));
+// La spiegazione delle notifiche è già vista: qui si prova solo il ritorno alla scheda.
+jest.mock('@/lib/notifiche/memoria', () => ({
+  memoriaNotifiche: { spiegazioneVista: () => true },
+}));
 
 beforeEach(() => dimenticaRitorno());
 

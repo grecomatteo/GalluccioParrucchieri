@@ -4,6 +4,7 @@
 // chiave, come ogni dato personale (docs/guida/architettura.md, "Livello dati").
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { ricordaEsitoMostrato } from '@/lib/notifiche/tipi';
 import { invalidaDopoModifica, riprovaSeServe } from '@/lib/appuntamenti';
 import { adessoServer } from '@/lib/orologio';
 import { useSessione } from '@/lib/sessione';
@@ -218,6 +219,8 @@ export function usePrenota() {
         throw errore;
       }
     },
+    // La notifica di conferma, se arriva con l'app aperta, non ripete l'esito appena visto.
+    onSuccess: ({ id }) => ricordaEsitoMostrato([id]),
     // Senza aspettare le riletture: la conferma non dipende da letture che non le servono.
     onSettled: () => {
       void invalidaDopoModifica(client);

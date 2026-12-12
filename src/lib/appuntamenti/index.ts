@@ -4,6 +4,7 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
+import { ricordaEsitoMostrato } from '@/lib/notifiche/tipi';
 import { adessoServer } from '@/lib/orologio';
 import { chiaviSalone, type ProssimoAppuntamento } from '@/lib/salone';
 import { useSessione } from '@/lib/sessione';
@@ -153,6 +154,7 @@ export function useAnnulla() {
       }
     },
     onSuccess: (_risposta, id) => {
+      ricordaEsitoMostrato([id]);
       client.setQueryData<Appuntamento[]>(chiaviAppuntamenti.miei(idUtente), (vecchi) =>
         vecchi?.map((a) =>
           a.id === id
@@ -193,7 +195,9 @@ export function useSposta() {
     // Le letture degli orari fatte "ignorando" il vecchio appuntamento non valgono più: ora è
     // annullato e il server le rifiuterebbe (`non_trovato`). Si tolgono prima di rileggere. Il
     // vecchio si segna subito come spostato: l'elenco non lo mostra anche se la rilettura fallisce.
-    onSuccess: (_nuovo, p) => {
+    onSuccess: (nuovo, p) => {
+      // La notifica "spostato" porta l'id del nuovo appuntamento.
+      ricordaEsitoMostrato([nuovo.id, p.id]);
       client.removeQueries({
         predicate: (q) => q.queryKey[0] === 'prenotazione' && q.queryKey[5] === p.id,
       });

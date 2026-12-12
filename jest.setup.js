@@ -16,3 +16,18 @@ jest.mock('react-native-worklets', () => ({
 jest.mock('react-native-keyboard-controller', () =>
   require('react-native-keyboard-controller/jest'),
 );
+
+// Le notifiche native nei test non ci sono: il layout di base imposta il gestore appena caricato.
+// I test delle notifiche (src/__tests__/notifiche/) usano finti più completi, dichiarati lì.
+jest.mock('expo-notifications', () => ({
+  setNotificationHandler: jest.fn(),
+  useLastNotificationResponse: jest.fn(() => undefined),
+  clearLastNotificationResponse: jest.fn(),
+  getPermissionsAsync: jest.fn(() => Promise.resolve({ status: 'undetermined' })),
+  requestPermissionsAsync: jest.fn(() => Promise.resolve({ status: 'denied' })),
+  getExpoPushTokenAsync: jest.fn(() => Promise.reject(new Error('niente notifiche nei test'))),
+  setNotificationChannelAsync: jest.fn(() => Promise.resolve(null)),
+  AndroidImportance: { DEFAULT: 3, HIGH: 4 },
+  PermissionStatus: { GRANTED: 'granted', DENIED: 'denied', UNDETERMINED: 'undetermined' },
+  DEFAULT_ACTION_IDENTIFIER: 'expo.modules.notifications.actions.DEFAULT',
+}));

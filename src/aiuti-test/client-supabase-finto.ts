@@ -37,6 +37,7 @@ export function clientFinto(risposte: Record<string, Risposta>) {
         'limit',
         'update',
         'insert',
+        'delete',
         'filter',
       ]) {
         costruttore[metodo] = registra(metodo);

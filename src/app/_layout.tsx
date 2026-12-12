@@ -10,6 +10,7 @@ import { TitoloDelSito } from '@/components/titolo-pagina';
 import { MarginiLaterali } from '@/components/zona-sicura';
 import { attesaMassimaMs } from '@/lib/avvio/scelta';
 import { DatiProvider } from '@/lib/dati';
+import { GestoreNotifiche } from '@/lib/notifiche/gestore';
 import { svuotaScarichi } from '@/lib/profilo/consegna';
 import { SessioneProvider } from '@/lib/sessione';
 import { tema } from '@/theme';
@@ -67,29 +68,38 @@ export default function RootLayout() {
                 <TitoloDelSito />
                 {/* Sul sito i font si scaricano: finché mancano (al massimo l'attesa massima) c'è solo l'apertura, che non ha testi. */}
                 {fontPronti || fontInRitardo ? (
-                  <Stack>
-                    <Stack.Screen name="(cliente)" options={{ headerShown: false }} />
-                    {/* Un solo elenco degli appuntamenti nella pila: un doppio tocco su "I tuoi
+                  <>
+                    {/* Registrazione del telefono e tocco sulle notifiche (sul sito niente). */}
+                    <GestoreNotifiche />
+                    <Stack>
+                      <Stack.Screen name="(cliente)" options={{ headerShown: false }} />
+                      {/* Un solo elenco degli appuntamenti nella pila: un doppio tocco su "I tuoi
                       appuntamenti" non ne apre due uno sopra l'altro. */}
-                    <Stack.Screen
-                      name="appuntamenti"
-                      dangerouslySingular
-                      options={{ headerShown: false }}
-                    />
-                    <Stack.Screen
-                      name="informativa"
-                      options={{
-                        ...intestazioneScura,
-                        title: 'Informativa privacy',
-                        headerTitle: '',
-                      }}
-                    />
-                    <Stack.Screen
-                      name="termini"
-                      options={{ ...intestazioneScura, title: 'Termini', headerTitle: '' }}
-                    />
-                    <Stack.Screen name="(sviluppo)" options={{ headerShown: false }} />
-                  </Stack>
+                      <Stack.Screen
+                        name="appuntamenti"
+                        dangerouslySingular
+                        options={{ headerShown: false }}
+                      />
+                      <Stack.Screen
+                        name="informativa"
+                        options={{
+                          ...intestazioneScura,
+                          title: 'Informativa privacy',
+                          headerTitle: '',
+                        }}
+                      />
+                      <Stack.Screen
+                        name="termini"
+                        options={{ ...intestazioneScura, title: 'Termini', headerTitle: '' }}
+                      />
+                      {/* "Ti avvisiamo noi" dopo il primo accesso: si esce solo dai suoi pulsanti. */}
+                      <Stack.Screen
+                        name="notifiche"
+                        options={{ headerShown: false, gestureEnabled: false, title: 'Notifiche' }}
+                      />
+                      <Stack.Screen name="(sviluppo)" options={{ headerShown: false }} />
+                    </Stack>
+                  </>
                 ) : null}
                 {/* Sopra tutto, finché non si posa sul logo della Home (o svanisce). */}
                 <Apertura />

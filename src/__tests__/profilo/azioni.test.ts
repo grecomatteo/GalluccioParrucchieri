@@ -7,7 +7,10 @@ import {
   profiloNonTrovato,
   salvaDatiPersonali,
 } from '@/lib/profilo/azioni';
+import { togliTelefono } from '@/lib/notifiche/telefono';
 import type { ClientSupabase } from '@/lib/supabase';
+
+jest.mock('@/lib/notifiche/telefono', () => ({ togliTelefono: jest.fn(async () => undefined) }));
 
 const dati = { nome: 'Marco', cognome: 'Rossi', dataNascita: null, telefono: null };
 
@@ -93,6 +96,19 @@ describe('uscita', () => {
       },
     } as never;
   }
+
+  it('prima di chiudere la sessione toglie il telefono dalle notifiche', async () => {
+    const ordine: string[] = [];
+    jest.mocked(togliTelefono).mockImplementationOnce(async () => {
+      ordine.push('telefono');
+    });
+    const signOut = jest.fn(async () => {
+      ordine.push('sessione');
+      return { error: null };
+    });
+    expect(await esciDalDispositivo(clientAuth(signOut))).toEqual({ ok: true });
+    expect(ordine).toEqual(['telefono', 'sessione']);
+  });
 
   it('con il server raggiungibile chiude tutte le sessioni', async () => {
     const signOut = jest.fn().mockResolvedValue({ error: null });

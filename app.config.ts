@@ -15,6 +15,7 @@ export const fileDeiFont = [
 
 const sfondo = token.colore.sfondo.valore;
 const sfondoProfondo = token.colore['sfondo-profondo'].valore;
+const oro = token.colore.oro.valore;
 
 const config: ExpoConfig = {
   name: 'Galluccio Parrucchieri',
@@ -63,6 +64,16 @@ const config: ExpoConfig = {
     ['expo-font', { fonts: fileDeiFont }],
     'expo-sqlite',
     [
+      'expo-notifications',
+      {
+        // Icona piccola della barra di Android: il logo bianco su trasparente (lo stesso dell'icona
+        // monocromatica), tinto con l'oro del marchio.
+        icon: './assets/images/android-icon-monochrome.png',
+        color: oro,
+        defaultChannel: 'appuntamenti',
+      },
+    ],
+    [
       'expo-calendar',
       {
         // Da iOS 17 il modulo del calendario non chiede permessi (src/lib/calendario); il permesso
@@ -78,6 +89,12 @@ const config: ExpoConfig = {
       },
     ],
   ],
+  // Progetto EAS (T1-02) per il token di Expo Push Service (T2-01): non è un segreto, si passa con
+  // la variabile `EAS_PROJECT_ID` (o lo scrive `eas init`). Senza, le notifiche push non si
+  // registrano e il resto dell'app funziona.
+  ...(process.env.EAS_PROJECT_ID
+    ? { extra: { eas: { projectId: process.env.EAS_PROJECT_ID } } }
+    : {}),
   experiments: {
     typedRoutes: true,
     reactCompiler: true,

@@ -1,6 +1,7 @@
 // Le azioni di accesso dell'app: registrazione con codice via email, accesso, recupero password,
 // Google, Apple, uscita ed eliminazione dell'account. Ogni funzione restituisce un esito con un
 // messaggio già pronto per il cliente; il client si può passare per i test.
+import { memoriaNotifiche } from '@/lib/notifiche/memoria';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import * as Crypto from 'expo-crypto';
 import * as Linking from 'expo-linking';
@@ -199,7 +200,9 @@ export function esci(sb: ClientSupabase = supabase()): Promise<Esito> {
 export async function eliminaAccount(sb: ClientSupabase = supabase()): Promise<Esito> {
   const eliminato = await prova(() => sb.rpc('elimina_account'));
   if (!eliminato.ok) return eliminato;
-  // L'account non esiste più: basta togliere la sessione da questo dispositivo.
+  // L'account non esiste più: i suoi telefoni sono spariti in cascata, e basta togliere la sessione
+  // da questo dispositivo.
+  memoriaNotifiche.ricordaToken(null);
   await sb.auth.signOut({ scope: 'local' }).catch(() => undefined);
   return OK;
 }
