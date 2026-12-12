@@ -484,7 +484,7 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** revisione critica di fine tappa 2 (regola 13, GDPR art. 5.1.e, limitazione della conservazione). Un account che nessuno usa più resta per sempre, con nome, email, telefono, data di nascita e storico degli appuntamenti.
 - **Opzioni:** eliminazione dopo 24 mesi senza accessi né appuntamenti, con un'email di avviso 30 giorni prima · la stessa dopo 12 mesi · nessuna eliminazione automatica (da motivare nell'informativa).
-- **Stato:** Aperto: scheda a Matteo (12/12/2026), consigliata la prima. Si fa nella tappa 3 con la pulizia notturna; il tempo scelto va nell'informativa ([privacy e store](guida/privacy-e-store.md)).
+- **Stato:** Deciso e fatto. Scelta: 24 mesi (Matteo, 12/12/2026). Migrazione 0029: la pulizia notturna della VPS crea l'avviso dopo quasi 24 mesi senza attività, il postino spedisce l'email, l'account si elimina dalla data scritta nell'email (almeno 30 giorni dopo l'invio) se il cliente non rientra. Indirizzi mai confermati: nessuna email, eliminazione dopo 30 giorni. Staff escluso. Con le email spente nessuna eliminazione. **Per l'informativa:** periodo e avviso sono nella sezione "Per quanto tempo"; Sweego riceve anche nome e data di eliminazione. Dettagli in [privacy e store](guida/privacy-e-store.md) e [backend](guida/backend.md#account-inattivi-privateavvisi_inattivita-migrazione-0029).
 
 ## Orari per periodo (11/12/2026)
 

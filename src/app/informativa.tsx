@@ -40,6 +40,7 @@ export default function Informativa() {
         titolo="Per quanto tempo"
         paragrafi={[
           'I dati dell’account e lo storico degli appuntamenti finché hai l’account. Quando lo elimini, gli appuntamenti restano solo come dato anonimo per le statistiche del salone, senza nome né telefono.',
+          'Se non usi l’app e non hai appuntamenti per 24 mesi, ti scriviamo un’email: se non rientri entro la data indicata, almeno 30 giorni dopo, l’account si elimina come se lo facessi tu.',
           'Il registro dei messaggi 30 giorni; il codice del telefono finché esci dall’account, disinstalli l’app o per 180 giorni senza uso; il registro degli accessi 90 giorni.',
         ]}
       />

@@ -2,6 +2,12 @@
 
 Cosa cambia in ogni versione dell'app, scritto per chi la usa e per chi la prova. Ogni tappa del piano è una versione: la tappa 1 è la 0.1.0, la tappa 2 la 0.2.0, e così via fino alla 1.0.0, la prima pubblicata sugli store. La tabella completa delle versioni è nel [piano](docs/piano/README.md#versioni).
 
+## 0.3.0 · Agenda del salone (in lavorazione)
+
+**Sicurezza e privacy**
+
+- Gli account dei clienti che non usano l'app da 24 mesi non restano per sempre: arriva un'email di avviso e, se il cliente non rientra entro la data indicata (almeno 30 giorni dopo), l'account si elimina come se lo facesse lui. L'informativa lo dice.
+
 ## 0.2.0 · Prenotazione (12 dicembre 2026)
 
 Il cliente prenota dall'app, vede i suoi appuntamenti, li sposta o li disdice, e riceve conferme, promemoria e avvisi.

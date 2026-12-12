@@ -168,16 +168,20 @@ export type TestoEmail = {
   chiusura: string;
 };
 
-/** "sabato 12 dicembre 2026 alle 17:30". */
-export function dataCompleta(istante: Date, fuso: string): string {
-  const giornoLungo = new Intl.DateTimeFormat('it-IT', {
+/** "sabato 12 dicembre 2026", nel fuso del salone. */
+export function giornoCompleto(istante: Date, fuso: string): string {
+  return new Intl.DateTimeFormat('it-IT', {
     timeZone: fuso,
     weekday: 'long',
     day: 'numeric',
     month: 'long',
     year: 'numeric',
   }).format(istante);
-  return `${giornoLungo} ${allOra(istante, fuso)}`;
+}
+
+/** "sabato 12 dicembre 2026 alle 17:30". */
+export function dataCompleta(istante: Date, fuso: string): string {
+  return `${giornoCompleto(istante, fuso)} ${allOra(istante, fuso)}`;
 }
 
 export function testoEmail(d: DatiEmail, adesso: Date): TestoEmail {
@@ -238,4 +242,31 @@ export function testoEmail(d: DatiEmail, adesso: Date): TestoEmail {
 export function indirizzoSalone(s: Salone): string | null {
   const parti = [s.indirizzo, s.citta].filter((p): p is string => Boolean(p?.trim()));
   return parti.length > 0 ? parti.join(', ') : null;
+}
+
+export type DatiEmailInattivita = {
+  nome: string;
+  cancellazioneDal: Date;
+  fusoOrario: string;
+  nomeSalone: string;
+};
+
+export type TestoEmailInattivita = { oggetto: string; saluto: string; paragrafi: string[] };
+
+/**
+ * L'avviso a un account fermo da quasi 24 mesi (T2-13). L'ultimo giorno utile è quello prima della
+ * data di eliminazione: un accesso fino alla fine di quel giorno salva l'account.
+ */
+export function testoEmailInattivita(d: DatiEmailInattivita): TestoEmailInattivita {
+  const dal = giornoCompleto(d.cancellazioneDal, d.fusoOrario);
+  const entro = giornoCompleto(new Date(d.cancellazioneDal.getTime() - 86_400_000), d.fusoOrario);
+  const nome = d.nome.trim();
+  return {
+    oggetto: `Il tuo account ${d.nomeSalone} sta per essere eliminato`,
+    saluto: nome ? `Ciao ${nome},` : 'Ciao,',
+    paragrafi: [
+      `non usi l'app di ${d.nomeSalone} da quasi due anni. Per non tenere i tuoi dati più del necessario, da ${dal} elimineremo il tuo account con nome, email, telefono e data di nascita.`,
+      `Se vuoi tenerlo, basta entrare nell'app con questa email entro ${entro}. Se va bene così, non devi fare niente.`,
+    ],
+  };
 }

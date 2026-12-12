@@ -30,6 +30,7 @@ Tutto in `servizi/postino/`, un pacchetto a sé (dipendenze, lockfile, test e im
 | `src/testi.ts`          | i testi delle notifiche e le date nel fuso del salone                                                                  |
 | `src/expo.ts`           | client dell'API push di Expo: invio, ricevute, errori temporanei o definitivi. Passare a FCM e APNs cambia solo questo |
 | `src/coda.ts`           | le sei funzioni del ruolo `postino` che usa (la settima, `pulisci_notifiche`, la chiama la pulizia notturna)           |
+| `src/inattivi.ts`       | avvisi agli account inattivi (0029): presa, spedizione e chiusura, un avviso per volta, al massimo 10 per giro         |
 | `src/configurazione.ts` | impostazioni e segreti dall'ambiente                                                                                   |
 | `src/log.ts`            | log JSON senza dati personali                                                                                          |
 | `src/salute.ts`         | controllo di salute di Docker                                                                                          |
@@ -78,7 +79,7 @@ Il servizio push risponde con un ticket per telefono. Le regole sono in `src/esi
 
 ## Log
 
-Una riga JSON per evento su stdout (`docker compose logs postino`). Avvio e collegamenti: `avviato`, `configurazione_non_valida`, `ascolto_attivo`, `ascolto_interrotto`, `ascolto_non_riuscito`, `collegamento_perso`. Messaggi: `giro`, `inviata`, `non_inviata`, `presa_non_valida`, `telefoni_tolti`, `gruppo_rifiutato`, `tipo_sconosciuto`, `chiusura_non_riuscita`, `giro_non_riuscito`. Email: `email_spente`, `smtp_configurazione` (livello `errore`); `email_rimandata` (riga rimessa in coda senza provarla). Push: `push_configurazione` (livello `errore`). Guardiano: `postino_fermo` (livello `errore`, poi il processo esce). Ricevute: `ricevuta_con_errore`, `ricevute_non_lette`, `ricevuta_non_chiusa`. Chiusura: `chiusura`, `chiuso`, `chiusura_forzata`. Contengono id dei messaggi, tipi, conteggi, stati ed errori; **mai** email, token dei telefoni o testi dei messaggi. Gli errori che arrivano da fuori passano dalla stessa pulizia di `private.pulisci_errore` (email e token sostituiti, 300 caratteri al massimo). I test lo controllano.
+Una riga JSON per evento su stdout (`docker compose logs postino`). Avvio e collegamenti: `avviato`, `configurazione_non_valida`, `ascolto_attivo`, `ascolto_interrotto`, `ascolto_non_riuscito`, `collegamento_perso`. Messaggi: `giro`, `inviata`, `non_inviata`, `presa_non_valida`, `telefoni_tolti`, `gruppo_rifiutato`, `tipo_sconosciuto`, `chiusura_non_riuscita`, `giro_non_riuscito`. Email: `email_spente`, `smtp_configurazione` (livello `errore`); `email_rimandata` (riga rimessa in coda senza provarla). Push: `push_configurazione` (livello `errore`). Guardiano: `postino_fermo` (livello `errore`, poi il processo esce). Ricevute: `ricevuta_con_errore`, `ricevute_non_lette`, `ricevuta_non_chiusa`. Avvisi di inattività: `avviso_inattivita`, `avviso_inattivita_non_chiuso`, `avvisi_inattivita_non_riusciti`. Chiusura: `chiusura`, `chiuso`, `chiusura_forzata`. Contengono id dei messaggi, tipi, conteggi, stati ed errori; **mai** email, token dei telefoni o testi dei messaggi. Gli errori che arrivano da fuori passano dalla stessa pulizia di `private.pulisci_errore` (email e token sostituiti, 300 caratteri al massimo). I test lo controllano.
 
 ## Configurazione
 
@@ -140,6 +141,17 @@ L'oggetto ha sempre la data completa: un'email si legge anche giorni dopo, e "do
 - **Doppioni possibili**: se il collegamento cade dopo che Sweego ha già accettato il messaggio ma prima della conferma, il postino lo considera un errore temporaneo e lo rimanda. Capita di rado e un'email doppia è preferibile a una persa (consegna almeno una volta, come per le push).
 - **Sicurezza**: STARTTLS obbligatorio sulla 587 (TLS diretto sulla 465), almeno TLS 1.2. Senza TLS solo verso un server finto su `127.0.0.1` (test).
 - **Spente**: senza `POSTINO_SMTP_HOST` il postino parte lo stesso, scrive `email_spente` nel log e chiude i messaggi che possono arrivare solo per email come falliti (`email non configurata`).
+
+### Avvisi agli account inattivi
+
+Decisione T2-13, migrazione 0029 (regole e tempi in [backend](backend.md#account-inattivi-privateavvisi_inattivita-migrazione-0029)). La pulizia notturna del database crea un avviso per ogni cliente fermo da quasi 24 mesi; il postino spedisce l'email e la chiude.
+
+- **Quando**: con lo stesso ritmo delle ricevute (`POSTINO_RICEVUTE_MINUTI`, 5 minuti), dopo il giro delle notifiche; al massimo 10 avvisi per volta (`AVVISI_PER_GIRO`), presi uno alla volta con `prendi_avvisi_inattivita(1)` e chiusi con `segna_avviso_inattivita`. Un errore qui scrive `avvisi_inattivita_non_riusciti` e non ferma le notifiche né fa scattare il guardiano.
+- **Solo con le email accese**: senza `POSTINO_SMTP_HOST` il postino non prende gli avvisi, quindi nessun account si elimina senza che l'email sia stata almeno provata.
+- **Email** (`componiEmailInattivita` in `src/email.ts`, testo in `testoEmailInattivita` di `src/testi.ts`): oggetto "Il tuo account Galluccio Parrucchieri sta per essere eliminato"; "Ciao Anna," (o "Ciao," senza nome), "non usi l'app di Galluccio Parrucchieri da quasi due anni. Per non tenere i tuoi dati più del necessario, da sabato 13 febbraio 2027 elimineremo il tuo account…", "Se vuoi tenerlo, basta entrare nell'app con questa email entro venerdì 12 febbraio 2027", firma, indirizzo e telefono del salone, "messaggio di servizio, non pubblicità". Date nel fuso del salone; l'ultimo giorno utile è quello prima della data di eliminazione. Nessun allegato.
+- **Esiti**: inviata → `inviato`; indirizzo rifiutato (`5xx` su `RCPT TO` o `DATA`) → `definitivo`, e si passa al prossimo; ogni altro errore → `temporaneo` (il database riprova dopo 1, 5, 15, 60 minuti) e il postino si ferma fino al giro dopo. Un indirizzo assente o mai confermato si chiude `definitivo` senza provare.
+- **Log**: `avviso_inattivita` (esito, stato, tentativi, errore), `avviso_inattivita_non_chiuso` se la chiusura sul database non riesce (la presa torna prendibile dopo 10 minuti, con un tentativo in più). Mai indirizzi né nomi.
+- **Test**: `test/inattivi.test.ts` (esiti, limite per giro, chiusura del processo, registro senza dati personali, testo e date al cambio di giorno, nome con HTML) e `test/integrazione/inattivi.test.ts` (dall'avviso all'eliminazione con il ruolo vero del postino e il server SMTP finto; server email giù: avviso ancora da spedire e account non eliminato).
 
 ## L'app
 

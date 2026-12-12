@@ -25,17 +25,19 @@ Questa pagina raccoglie in un posto solo quello che l'app fa con i dati, fino al
 | Sessioni (dispositivo, indirizzo IP) e registro degli accessi                                         | sicurezza                                    | registro: 90 giorni                                                                           | T1-10        |
 | Elenco degli account eliminati (solo id e data)                                                       | non far tornare un account con un ripristino | 90 giorni                                                                                     | VPS-05       |
 
-Account inattivi: oggi restano finché il cliente non li elimina. Il tempo massimo è la decisione T2-13, aperta. Va nell'informativa appena è deciso.
+**Account inattivi** (T2-13, deciso da Matteo il 12/12/2026, migrazione 0029). "Finché c'è l'account" ha un limite: dopo quasi 24 mesi senza attività (nessun accesso, nessuna apertura dell'app, nessun appuntamento, nemmeno futuro) il cliente riceve un'email che dice da quando l'account si elimina, almeno 30 giorni dopo l'invio. Se rientra prima, l'avviso si toglie; se no, l'account si elimina come dall'app (profilo, accessi, telefoni; gli appuntamenti restano anonimi). Un indirizzo mai confermato non riceve email: l'account si elimina 30 giorni dopo, senza avviso. Lo staff non si elimina mai così. L'avviso stesso (data, stato dell'email, errore senza indirizzo) resta finché c'è l'account, o fino alla notte dopo il primo accesso. Non è nello scarico dei dati: il cliente lo riceve già per email, e per scaricare i dati deve entrare, cosa che lo toglie entro la notte. L'informativa lo dice nella sezione "Per quanto tempo". Come funziona: [backend](backend.md#account-inattivi-privateavvisi_inattivita-migrazione-0029).
+
+Per l'avviso Sweego riceve indirizzo, nome e data di eliminazione (riga qui sotto).
 
 ## Dove vanno i dati
 
-| Destinatario                         | Cosa riceve                                                                                   | Dove                                                           | Fonte         |
-| ------------------------------------ | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------- | ------------- |
-| Server del salone (VPS)              | tutto quanto sopra                                                                            | Unione Europea                                                 | ADR 0003      |
-| Expo (650 Industries), servizio push | token, titolo e testo della notifica (servizio, barbiere, giorno e ora), id dell'appuntamento | Stati Uniti: DPA e clausole standard da verificare e riportare | T2-01, T2-02  |
-| Apple (APNs), Google (FCM)           | la notifica da consegnare al telefono                                                         | secondo i loro termini                                         | T2-01         |
-| Sweego, email                        | indirizzo email, servizio, barbiere, data e ora; mai nome o telefono del cliente              | Unione Europea; tempi dei registri da leggere nel DPA          | T2-11, VPS-02 |
-| Google e Apple, accesso              | il cliente che sceglie "Continua con Google/Apple" riceve da loro nome ed email               | secondo i loro termini                                         | tappa 1       |
+| Destinatario                         | Cosa riceve                                                                                                              | Dove                                                           | Fonte         |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------- | ------------- |
+| Server del salone (VPS)              | tutto quanto sopra                                                                                                       | Unione Europea                                                 | ADR 0003      |
+| Expo (650 Industries), servizio push | token, titolo e testo della notifica (servizio, barbiere, giorno e ora), id dell'appuntamento                            | Stati Uniti: DPA e clausole standard da verificare e riportare | T2-01, T2-02  |
+| Apple (APNs), Google (FCM)           | la notifica da consegnare al telefono                                                                                    | secondo i loro termini                                         | T2-01         |
+| Sweego, email                        | indirizzo email, servizio, barbiere, data e ora; per l'avviso di inattività nome e data di eliminazione; mai il telefono | Unione Europea; tempi dei registri da leggere nel DPA          | T2-11, VPS-02 |
+| Google e Apple, accesso              | il cliente che sceglie "Continua con Google/Apple" riceve da loro nome ed email                                          | secondo i loro termini                                         | tappa 1       |
 
 Il calendario del telefono: l'app non lo legge e non invia niente. L'evento lo crea il modulo di sistema, e sul sito il file `.ics` nasce sul dispositivo (T2-09).
 

@@ -185,6 +185,11 @@ describe('pulizia del registro degli accessi', () => {
     },
   );
 
+  test('ogni notte gestisce anche gli account inattivi (T2-13)', () => {
+    const testo = fs.readFileSync(script, 'utf8');
+    expect(testo).toMatch(/from private\.gestisci_account_inattivi\(\) as a/);
+  });
+
   test('con un valore valido arriva al database (qui manca il file dei segreti)', () => {
     const esito = lancia('90');
     expect(esito.status).not.toBe(0);

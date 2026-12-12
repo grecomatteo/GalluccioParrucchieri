@@ -9,6 +9,9 @@
 # - Coda delle notifiche (private.pulisci_notifiche, T2-08): messaggi chiusi da più di 30 giorni,
 #   ricevute delle push dopo 24 ore, telefoni non più usati da 180 giorni. I tempi stanno nella
 #   funzione, nel database.
+# - Account dei clienti inattivi (private.gestisci_account_inattivi, T2-13): avviso via email dopo
+#   quasi 24 mesi senza attività, eliminazione dalla data scritta nell'avviso (almeno 30 giorni
+#   dopo l'invio). Tempi nella funzione; le email le spedisce il postino.
 # Uso: sudo sh infra/scripts/pulizia-registro.sh
 set -eu
 GIORNI="${PULIZIA_GIORNI:-90}"
@@ -37,3 +40,9 @@ notifiche="$(sh "$INFRA/scripts/compose.sh" exec -T db psql -U postgres -h local
       from private.pulisci_notifiche() as n")"
 set -- $notifiche
 echo "Notifiche: tolti $1 messaggi chiusi da più di 30 giorni, $2 ricevute delle push e $3 telefoni inattivi da 180 giorni."
+inattivi="$(sh "$INFRA/scripts/compose.sh" exec -T db psql -U postgres -h localhost -d postgres \
+  -v ON_ERROR_STOP=1 -X -q -At \
+  -c "select concat_ws(' ', a->>'avvisi_nuovi', a->>'avvisi_tolti', a->>'eliminati', a->>'non_eliminati')
+      from private.gestisci_account_inattivi() as a")"
+set -- $inattivi
+echo "Account inattivi: $1 avvisi nuovi, $2 avvisi tolti (clienti tornati), $3 account eliminati, $4 da riprovare la notte dopo."
