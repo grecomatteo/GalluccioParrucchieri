@@ -242,8 +242,12 @@ describe('dati parziali e rete assente', () => {
         b.then = () => new Promise(() => undefined);
         return b;
       },
+      // Anche l'orario del salone (`orari_salone`) resta in attesa: senza, la lettura falliva
+      // subito e i nuovi tentativi lasciavano un timer aperto dopo il test.
+      rpc: () => new Promise(() => undefined),
     } as never);
     const client = creaClientDati();
+    client.setDefaultOptions({ queries: { retry: false } });
     clienti.push(client);
     await render(
       <QueryClientProvider client={client}>
