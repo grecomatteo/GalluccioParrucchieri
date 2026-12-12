@@ -13,6 +13,9 @@ export type Profilo = {
   telefono: string | null;
   consensoPromozioni: boolean;
   consensoPromozioniIl: string | null;
+  /** Promemoria del giorno prima e di poco prima, accesi di partenza (schermata "Notifiche"). */
+  promemoriaGiornoPrima: boolean;
+  promemoriaOraPrima: boolean;
   creatoIl: string;
 };
 
@@ -28,7 +31,7 @@ export async function leggiProfilo(
   const { data, error } = await client
     .from('profili')
     .select(
-      'nome, cognome, data_nascita, telefono, consenso_promozioni, consenso_promozioni_il, creato_il',
+      'nome, cognome, data_nascita, telefono, consenso_promozioni, consenso_promozioni_il, promemoria_giorno_prima, promemoria_ora_prima, creato_il',
     )
     .eq('id', idUtente)
     .maybeSingle();
@@ -41,6 +44,8 @@ export async function leggiProfilo(
     telefono: data.telefono,
     consensoPromozioni: data.consenso_promozioni,
     consensoPromozioniIl: data.consenso_promozioni_il,
+    promemoriaGiornoPrima: data.promemoria_giorno_prima,
+    promemoriaOraPrima: data.promemoria_ora_prima,
     creatoIl: data.creato_il,
   };
 }

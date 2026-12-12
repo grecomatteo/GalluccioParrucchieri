@@ -97,13 +97,13 @@ Le email (codici di conferma e di recupero) arrivano nella casella di prova: <ht
 
 ### Profilo
 
-| Fai                                          | Deve succedere                                                                                                                              |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Apri Profilo                                 | Il tuo nome, i tuoi dati, il salone con orari e contatti                                                                                    |
-| I tuoi dati → cambia telefono e data → Salva | "Salvato", torni al profilo, i dati nuovi restano dopo aver ricaricato                                                                      |
-| Accendi e spegni "Offerte e sorprese"        | L'interruttore cambia e resta così dopo aver ricaricato                                                                                     |
-| Scarica i miei dati                          | Sul sito parte il download di un file `.json`; sul telefono si apre la condivisione (prova Gmail o Drive: l'allegato non deve essere vuoto) |
-| Elimina l'account → conferma                 | Torni alla Home con "Account eliminato"; rientrando con quelle credenziali: "Email o password non corrette"                                 |
+| Fai                                                                     | Deve succedere                                                                                                                              |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Apri Profilo                                                            | Il tuo nome, i tuoi dati, il salone con orari e contatti                                                                                    |
+| I tuoi dati → cambia telefono e data → Salva                            | "Salvato", torni al profilo, i dati nuovi restano dopo aver ricaricato                                                                      |
+| Accendi e spegni "Offerte e sorprese" (da tappa 2: Profilo → Notifiche) | L'interruttore cambia e resta così dopo aver ricaricato                                                                                     |
+| Scarica i miei dati                                                     | Sul sito parte il download di un file `.json`; sul telefono si apre la condivisione (prova Gmail o Drive: l'allegato non deve essere vuoto) |
+| Elimina l'account → conferma                                            | Torni alla Home con "Account eliminato"; rientrando con quelle credenziali: "Email o password non corrette"                                 |
 
 ### Casi strani
 

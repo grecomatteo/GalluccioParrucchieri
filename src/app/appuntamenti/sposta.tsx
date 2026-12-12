@@ -1,6 +1,6 @@
 // Spostare un appuntamento: il passo 2 della prenotazione da solo, con il servizio
 // dell'appuntamento e il suo barbiere già scelto (si può cambiare, il servizio no: T2-04). Si apre
-// dal dettaglio con "Sposta"; se l'appuntamento non si può più spostare (annullato, passato,
+// dal dettaglio e dalla card della Home con "Sposta"; se l'appuntamento non si può più spostare (annullato, passato,
 // oltre il limite, servizio spento) si torna al dettaglio, che dice perché.
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useEffect, useRef, useState, type ReactElement } from 'react';

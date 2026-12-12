@@ -2,7 +2,7 @@
 import type { ClientSupabase } from '@/lib/supabase';
 
 export type StatoPermesso = 'concesso' | 'da_chiedere' | 'negato';
-export type EsitoRegistrazione = 'registrato' | 'tolto' | 'senza_token' | 'errore';
+export type EsitoRegistrazione = 'registrato' | 'tolto' | 'senza_token' | 'errore' | 'superato';
 
 export const canaliAndroid = [] as const;
 
