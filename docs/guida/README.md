@@ -33,6 +33,7 @@ Una pagina per area dell'app, aggiunta quando l'area viene costruita: cosa fa pe
 | Home: dati del salone (contatti, orari, barbieri, foto) e prossimo appuntamento       | [Home](home.md)                 |
 | Prenotazione e appuntamenti del cliente: orari liberi, prenotare, spostare, disdire   | [prenotazione](prenotazione.md) |
 | Apertura animata: logo all'avvio, versione completa, breve e ferma, uscita sulla Home | [apertura](apertura.md)         |
+| Notifiche: dalla coda del database al telefono (postino, Expo, testi, tentativi)      | [notifiche](notifiche.md)       |
 
 ## Come si tiene aggiornata
 

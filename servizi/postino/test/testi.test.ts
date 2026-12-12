@@ -1,0 +1,94 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { allOra, giorno, quando, testoPush, TIPI_NOTIFICA } from '../src/testi.ts';
+
+const ROMA = 'Europe/Rome';
+const d = (iso: string) => new Date(iso);
+
+test('oggi, domani e date lontane nel fuso del salone', () => {
+  const adesso = d('2026-12-11T09:00:00Z'); // venerdì 11 dicembre, 10:00 a Roma
+  assert.equal(quando(d('2026-12-11T16:30:00Z'), adesso, ROMA), 'oggi alle 17:30');
+  assert.equal(quando(d('2026-12-12T16:30:00Z'), adesso, ROMA), 'domani alle 17:30');
+  assert.equal(quando(d('2026-12-15T09:05:00Z'), adesso, ROMA), 'martedì 15 dicembre alle 10:05');
+});
+
+test('dopo la mezzanotte di Roma ma prima di quella di UTC, è già il giorno dopo', () => {
+  const adesso = d('2026-12-11T23:30:00Z'); // 00:30 di sabato 12 a Roma
+  assert.equal(giorno(d('2026-12-12T16:30:00Z'), adesso, ROMA), 'oggi');
+  assert.equal(giorno(d('2026-12-13T08:00:00Z'), adesso, ROMA), 'domani');
+});
+
+test("ora legale: sabato per la domenica del cambio, l'ora resta quella locale", () => {
+  // Domenica 29 marzo 2026 si passa all'ora legale: le 17:30 locali sono le 15:30 UTC.
+  const adesso = d('2026-03-28T17:00:00Z'); // sabato, 18:00 a Roma (promemoria del giorno prima)
+  assert.equal(quando(d('2026-03-29T15:30:00Z'), adesso, ROMA), 'domani alle 17:30');
+  // Domenica 25 ottobre 2026 si torna all'ora solare: le 17:30 locali sono le 16:30 UTC.
+  const sabato = d('2026-10-24T16:00:00Z');
+  assert.equal(quando(d('2026-10-25T16:30:00Z'), sabato, ROMA), 'domani alle 17:30');
+});
+
+test('un altro anno si scrive per intero', () => {
+  const adesso = d('2026-12-30T10:00:00Z');
+  assert.equal(quando(d('2027-01-04T08:00:00Z'), adesso, ROMA), 'lunedì 4 gennaio 2027 alle 9:00');
+});
+
+test("all'una, alle undici, a mezzanotte", () => {
+  assert.equal(allOra(d('2026-12-11T00:30:00Z'), ROMA), "all'1:30");
+  assert.equal(allOra(d('2026-12-11T10:00:00Z'), ROMA), 'alle 11:00');
+  assert.equal(allOra(d('2026-12-10T23:00:00Z'), ROMA), 'alle 0:00');
+});
+
+test('un salone in un altro fuso usa il suo', () => {
+  const adesso = d('2026-12-11T09:00:00Z');
+  assert.equal(quando(d('2026-12-11T22:30:00Z'), adesso, 'America/New_York'), 'oggi alle 17:30');
+});
+
+test('i testi di ogni tipo', () => {
+  const adesso = d('2026-12-11T09:00:00Z');
+  const base = {
+    inizio: d('2026-12-12T16:30:00Z'),
+    servizio: 'Taglio',
+    barbiere: 'Luigi',
+    fusoOrario: ROMA,
+  };
+  const testi = Object.fromEntries(
+    TIPI_NOTIFICA.map((tipo) => [tipo, testoPush({ ...base, tipo }, adesso)]),
+  );
+  assert.deepEqual(testi, {
+    confermata: {
+      titolo: 'Prenotazione confermata',
+      corpo: 'Taglio con Luigi, domani alle 17:30.',
+    },
+    spostata: {
+      titolo: 'Appuntamento spostato',
+      corpo: 'Taglio con Luigi, ora è domani alle 17:30.',
+    },
+    disdetta: {
+      titolo: 'Appuntamento disdetto',
+      corpo: 'Hai disdetto Taglio con Luigi, domani alle 17:30.',
+    },
+    annullata_dal_salone: {
+      titolo: "Il salone ha annullato l'appuntamento",
+      corpo: "Taglio con Luigi, domani alle 17:30. Apri l'app per scegliere un altro orario.",
+    },
+    promemoria_giorno_prima: { titolo: 'Ci vediamo domani', corpo: 'Taglio con Luigi alle 17:30.' },
+    promemoria_ora_prima: { titolo: 'Ci vediamo domani', corpo: 'Taglio con Luigi alle 17:30.' },
+  });
+});
+
+test('nessun testo supera i limiti del servizio push, anche con nomi lunghi', () => {
+  const adesso = d('2026-12-11T09:00:00Z');
+  for (const tipo of TIPI_NOTIFICA) {
+    const t = testoPush(
+      {
+        tipo,
+        inizio: d('2027-02-01T08:00:00Z'),
+        servizio: 'S'.repeat(80),
+        barbiere: 'B'.repeat(60),
+        fusoOrario: ROMA,
+      },
+      adesso,
+    );
+    assert.ok(Buffer.byteLength(JSON.stringify(t)) < 1000);
+  }
+});

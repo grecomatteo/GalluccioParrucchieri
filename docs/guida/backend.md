@@ -260,7 +260,7 @@ Le notifiche push passano da Expo Push Service (T2-01): ogni telefono dove il cl
 
 ### Coda delle notifiche e postino (`private.coda_notifiche`, migrazione 0023)
 
-I messaggi al cliente (conferme, spostamenti, disdette, avvisi del salone, promemoria) nascono nel database e li spedisce il **postino**, un piccolo servizio a parte nel compose (T2-02, [ADR 0005](../adr/0005-notifiche-coda-e-postino.md)). Il servizio vero arriva con le PR 4a–4c; il database è già pronto.
+I messaggi al cliente (conferme, spostamenti, disdette, avvisi del salone, promemoria) nascono nel database e li spedisce il **postino**, un piccolo servizio a parte nel compose (T2-02, [ADR 0005](../adr/0005-notifiche-coda-e-postino.md)). Come spedisce, i testi, i tentativi e come si prova: [notifiche](notifiche.md).
 
 **Da dove nascono.** Due trigger su `appuntamenti` (dopo inserimento e dopo aggiornamento di stato, orario, barbiere o cliente) scrivono le righe di `private.coda_notifiche` nella stessa transazione del cambiamento: vale per ogni strada (app, funzioni, gestionale, SQL del salone) e una prenotazione fallita non lascia messaggi.
 

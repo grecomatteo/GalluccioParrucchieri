@@ -27,6 +27,7 @@ module.exports = defineConfig([
       'coverage/*',
       '.claude/skills/*',
       '.agents/*',
+      'servizi/*',
     ],
   },
 ]);

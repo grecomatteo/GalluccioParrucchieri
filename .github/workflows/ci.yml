@@ -154,6 +154,38 @@ jobs:
           npm run db:tipi
           git diff --exit-code src/lib/database.types.ts
 
+  postino:
+    name: Postino (test con il database)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            servizi/postino/package-lock.json
+      # Stesse precauzioni del job Database: porte riservate, rilanci solo per problemi di rete.
+      - name: Riserva le porte del Supabase locale
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+      - run: node scripts/riprova-infra.js -- npm ci
+      - run: node scripts/riprova-infra.js -- npm ci --prefix servizi/postino --ignore-scripts
+      - name: Dipendenze del postino senza vulnerabilità alte
+        run: npm audit --prefix servizi/postino --omit=dev --audit-level=high
+      # Lo Storage serve alle migrazioni (bucket delle foto); il resto dello stack no.
+      - name: Avvia Supabase locale e applica le migrazioni
+        run: >-
+          node scripts/riprova-infra.js --pulizia "node scripts/supabase.js stop --no-backup"
+          -- node scripts/supabase.js start -x studio,edge-runtime,logflare,vector,realtime,supavisor,mailpit
+      - name: Test d'integrazione (database vero, servizio push finto, processo con SIGTERM)
+        run: npm run postino:integrazione
+
   aspetto:
     name: Aspetto (detector unslop-anything)
     needs: changes
@@ -231,7 +263,7 @@ jobs:
     # più recente (concurrency), il commit non è più l'ultimo: lì si esce in verde, senza avvisi
     # falsi, e l'esecuzione nuova dà l'esito vero. Annullata sull'ultimo commit: rosso.
     if: always()
-    needs: [changes, renovate-config, light, verify, database, aspetto, schermate]
+    needs: [changes, renovate-config, light, verify, database, postino, aspetto, schermate]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions:
