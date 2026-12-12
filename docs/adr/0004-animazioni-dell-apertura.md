@@ -53,9 +53,21 @@ Emulatore ufficiale di Android Studio (Android 14, Pixel 6) sul PC di Matteo (Ry
 
 Al primo avvio, appena installata, tutto va più piano (base 56,5, strati 41,7 – 49,9). Anche la base sta sotto i 60: l'emulatore stesso perde fotogrammi, quindi conta il rapporto con la base. La costruzione a strati è quella dell'app; con l'apertura vera (Home che si carica sotto) il sito resta a 60 fotogrammi al secondo, nessuno oltre 32 ms, anche con il processore rallentato 4 volte.
 
-## Avvio dell'app vera (11/12/2026)
+## Avvio dell'app vera (11–12/12/2026)
 
-Con l'app vera (Home, sessione, dati) sull'emulatore, a confronto con la stessa app senza apertura (4 avvii a freddo alternati ciascuna): con i pezzi disegnati in SVG l'avvio era 1,1 s più lento (4,0 s contro 2,9 s al primo fotogramma), con un primo fotogramma lungo fino a 3 s e 11 MB in più. React Native SVG su Android analizza i tracciati e li rasterizza sul thread dell'interfaccia, per ognuno degli oltre trenta disegni e per le tre copie del logo del riflesso. Per questo **sul telefono ogni pezzo è un'immagine PNG già pronta** (`npm run apertura`, densità 3), decodificata fuori dal thread dell'interfaccia; l'orologio parte quando le immagini sono pronte. Il sito tiene i tracciati SVG, che il browser disegna in fretta e senza trenta richieste in più.
+Con l'app vera (Home, sessione, dati) sull'emulatore, a confronto con la stessa app senza apertura, avvii a freddo alternati nella stessa sessione:
+
+| Versione       | Avvio medio (`am start -W`) | p95 / p99 fotogrammi | Memoria (PSS a 12 s) |
+| -------------- | --------------------------- | -------------------- | -------------------- |
+| Senza apertura | 985–1415 ms (due serie)     | 36–56 / 128–200 ms   | 106 MB               |
+| Pezzi in SVG   | 1233 ms                     | 45 / 288 ms          | 116 MB               |
+| Pezzi in PNG   | 1156 ms                     | 51 / 263 ms          | 117 MB               |
+
+La prima misura dell'11/12 dava l'SVG 1,1 s più lento (4,0 s contro 2,9 s), ma quel giorno l'emulatore era rallentato: la stessa app senza apertura, rimisurata il 12/12, partiva in 1,0–1,4 s. **Il costo vero dell'apertura sulla partenza sta nel rumore della misura** (circa 0,1–0,25 s); restano circa 11 MB di memoria e un p99 un po' più alto. Anche tra SVG e PNG la differenza (circa 80 ms) è più piccola di quanto la versione senza apertura varia da una serie all'altra.
+
+**Sul telefono ogni pezzo resta un'immagine PNG già pronta** (`npm run apertura`, densità 3): React Native SVG su Android analizza i tracciati e li rasterizza sul thread dell'interfaccia, mentre le immagini si decodificano fuori; il guadagno misurato è piccolo, ma la scelta non costa nulla in più. Il sito tiene i tracciati SVG, che il browser disegna in fretta e senza trenta richieste in più.
+
+Quello che l'apertura costa davvero è l'attesa voluta: l'app è pronta molto prima della fine dell'animazione, quindi la Home compare a circa 5 s dal tocco sull'icona con l'apertura completa e a circa 2,5 s con quella breve (emulatore). Solo un telefono Android economico vero può confermare questi numeri: sull'emulatore valgono solo versioni alternate nella stessa sessione.
 
 ## Opzioni considerate
 
