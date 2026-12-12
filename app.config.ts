@@ -19,7 +19,7 @@ const sfondoProfondo = token.colore['sfondo-profondo'].valore;
 const config: ExpoConfig = {
   name: 'Galluccio Parrucchieri',
   slug: 'galluccio-parrucchieri',
-  version: '1.0.0',
+  version: '0.1.0',
   orientation: 'portrait',
   // Icona di iPhone e di base: logo completo su nero, senza trasparenza (T1-04, `npm run icone`).
   icon: './assets/images/icon.png',
@@ -37,6 +37,9 @@ const config: ExpoConfig = {
     },
     predictiveBackGestureEnabled: false,
     allowBackup: false,
+    // "Aggiungi al calendario" su Android apre il modulo di sistema, che non chiede permessi
+    // (src/lib/calendario): i permessi che il plugin di expo-calendar aggiunge si tolgono.
+    blockedPermissions: ['android.permission.READ_CALENDAR', 'android.permission.WRITE_CALENDAR'],
   },
   web: {
     output: 'static',
@@ -44,7 +47,8 @@ const config: ExpoConfig = {
     backgroundColor: sfondoProfondo,
   },
   plugins: [
-    'expo-router',
+    // Niente pagina /_sitemap con l'elenco di tutte le rotte nelle build e sul sito.
+    ['expo-router', { sitemap: false }],
     [
       'expo-splash-screen',
       {
@@ -58,6 +62,21 @@ const config: ExpoConfig = {
     ['expo-status-bar', { style: 'light' }],
     ['expo-font', { fonts: fileDeiFont }],
     'expo-sqlite',
+    [
+      'expo-calendar',
+      {
+        // Da iOS 17 il modulo del calendario non chiede permessi (src/lib/calendario); il permesso
+        // "solo aggiunta" evita comunque nel progetto la chiave dell'accesso completo (T2-09).
+        writeOnlyAccess: true,
+        writeOnlyCalendarPermission:
+          'Serve per aggiungere i tuoi appuntamenti al calendario. L’app non legge i tuoi eventi.',
+        // Con iOS 16 il modulo vuole il permesso del calendario, chiesto al tocco con questo testo.
+        calendarPermission:
+          'Serve per aggiungere i tuoi appuntamenti al calendario. L’app non legge i tuoi eventi.',
+        // Il plugin scrive comunque la chiave dei promemoria: l'app non li usa.
+        remindersPermission: 'Questa app non accede ai tuoi promemoria.',
+      },
+    ],
   ],
   experiments: {
     typedRoutes: true,

@@ -1,7 +1,7 @@
 // Prova di robustezza degli orari liberi (migrazione 0020), lanciata da scripts/stress-db.js.
 //
-// - Equivalenza: con impostazioni, fasce, chiusure e appuntamenti casuali (fusi diversi, passi
-//   strani, giorni del cambio dell'ora, fasce fino a mezzanotte), ogni orario che orari_liberi
+// - Equivalenza: con impostazioni, fasce, periodi di orario sovrapposti, chiusure e appuntamenti
+//   casuali (fusi diversi, passi strani, giorni del cambio dell'ora, fasce fino a mezzanotte), ogni orario che orari_liberi
 //   mostra si prenota e ogni orario che non mostra è rifiutato. Ogni caso gira in una transazione
 //   annullata, con un tentativo di prenotazione ogni 5 minuti per ogni barbiere.
 // - Sotto carico: 30 clienti leggono gli orari e prenotano lo stesso giorno insieme; chi perde
@@ -11,6 +11,8 @@
 //   20.000 appuntamenti. Mediane con riscaldamento; in CI soglie doppie (scripts/stress-tempi.js).
 // Opzioni: STRESS_EQUIVALENZE (casi casuali, default 30).
 'use strict';
+
+const { randomUUID } = require('node:crypto');
 
 const { copioneTempi, tempiDa, mediana, soglia } = require('./stress-tempi');
 
@@ -135,6 +137,7 @@ ${FUNZIONE_EQUIVALENZA}
 update public.impostazioni_salone set fuso_orario = ${q(fuso)}, passo_minuti = ${passo},
   minuti_preavviso = ${preavviso}, giorni_prenotabili = ${sceltaCambio ? 365 : giorniPrenotabili};
 delete from public.orari_settimanali where barbiere_id in (${tutti.map(q).join(',')});
+delete from public.periodi_orario where barbiere_id in (${tutti.map(q).join(',')});
 delete from public.chiusure where barbiere_id in (${tutti.map(q).join(',')}) or barbiere_id is null;
 -- Il cliente non ha appuntamenti futuri per questo servizio (gia_prenotato è una regola sul
 -- cliente, R-02, provata a parte); può averne per altri servizi.
@@ -145,6 +148,23 @@ delete from public.appuntamenti where cliente_id = ${q(cliente)} and servizio_id
         const notte = sceltaCambio && g === isodow && Math.random() < 0.7;
         for (const [da, a] of fasceCasuali(notte)) {
           sql += `insert into public.orari_settimanali (barbiere_id, giorno_settimana, inizio, fine) values (${q(barbiere)}, ${g}, ${q(hhmm(da))}, ${q(hhmm(a))});\n`;
+        }
+      }
+    }
+    // Periodi di orario casuali (0026): da 0 a 4, di barbieri a caso, lunghi da 1 giorno a un
+    // anno, quasi sempre sopra il giorno provato, a volte annidati, a volte della stessa
+    // lunghezza (vince il più recente: creato_il diversi o uguali), con una settimana tipo casuale
+    // in cui i giorni senza fasce sono di riposo.
+    for (let p = 0; p < caso([0, 1, 1, 2, 3, 4]); p += 1) {
+      const lunghezza = caso([1, 1, 2, 7, 14, 31, 90, 366]);
+      const inizio = Math.random() < 0.85 ? -intero(0, lunghezza - 1) : caso([1, -lunghezza]);
+      const id = randomUUID();
+      sql += `insert into public.periodi_orario (id, barbiere_id, validita, creato_il) values (${q(id)}, ${q(caso(tutti))}, daterange(${q(giorno)}::date + ${inizio}, ${q(giorno)}::date + ${inizio + lunghezza}), now() - interval '${caso([0, 0, 1, 2])} minutes');\n`;
+      for (let g = 1; g <= 7; g += 1) {
+        if (Math.random() < 0.2) continue;
+        const notte = sceltaCambio && g === isodow && Math.random() < 0.5;
+        for (const [da, a] of fasceCasuali(notte)) {
+          sql += `insert into public.orari_settimanali (barbiere_id, periodo_id, giorno_settimana, inizio, fine) select barbiere_id, id, ${g}, ${q(hhmm(da))}, ${q(hhmm(a))} from public.periodi_orario where id = ${q(id)};\n`;
         }
       }
     }
@@ -209,6 +229,15 @@ where a.barbiere_id = ${q(barbiere)} and a.stato = 'prenotato'
       )[0],
     );
   const primaDelTest = contaDelGiorno();
+  // I 6 orari tra cui scegliere si fissano prima della corsa. Se ogni cliente li rileggesse da
+  // sé, chi arriva un attimo dopo vedrebbe già i posti presi e ne sceglierebbe di nuovi: i
+  // prenotati potrebbero superare 6 senza alcun errore (CI rossa falsa del 10/12/2026).
+  const candidati = query(
+    come(
+      dati.clienti[0],
+      `select inizio from public.orari_liberi(${q(servizio)}, ${q(barbiere)}, ${q(giorno)}, 1) limit 6;`,
+    ),
+  ).filter((riga) => /^\d{4}-/.test(riga));
   const via = new Date(Date.now() + 3000).toISOString();
   const clienti = dati.clienti.slice(0, 30);
   const esiti = await Promise.all(
@@ -216,11 +245,11 @@ where a.barbiere_id = ${q(barbiere)} and a.stato = 'prenotato'
       psql(
         come(
           cliente,
-          `select pg_sleep(greatest(0, extract(epoch from (${q(via)}::timestamptz - clock_timestamp())))) \\g /dev/null
+          // Ognuno legge comunque gli orari liberi (il carico che si vuole provare), poi prenota.
+          `select count(*) from public.orari_liberi(${q(servizio)}, ${q(barbiere)}, ${q(giorno)}, 1) \\g /dev/null
+select pg_sleep(greatest(0, extract(epoch from (${q(via)}::timestamptz - clock_timestamp())))) \\g /dev/null
 insert into public.appuntamenti (barbiere_id, servizio_id, periodo)
-select ${q(barbiere)}, ${q(servizio)}, tstzrange(o.inizio, null, '[)')
-from (select inizio from public.orari_liberi(${q(servizio)}, ${q(barbiere)}, ${q(giorno)}, 1) limit 6) o
-order by random() limit 1;`,
+values (${q(barbiere)}, ${q(servizio)}, tstzrange(${q(candidati[Math.floor(Math.random() * candidati.length)])}::timestamptz, null, '[)'));`,
         ),
       ),
     ),
@@ -231,7 +260,7 @@ order by random() limit 1;`,
   for (const e of [...new Set(altri.map((a) => a.trim().split('\n')[0]))].slice(0, 3))
     console.log(`       ${e}`);
   verifica(
-    altri.length === 0 && presi >= 1 && presi <= 6,
+    candidati.length > 0 && altri.length === 0 && presi >= 1 && presi <= candidati.length,
     '30 clienti leggono e prenotano insieme: chi perde riceve solo 23P01',
     `presi ${presi}, rifiutati ${errori.length}, errori diversi ${altri.length}`,
   );

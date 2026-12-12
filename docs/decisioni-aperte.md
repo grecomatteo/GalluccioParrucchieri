@@ -282,13 +282,13 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** piano della tappa 1, PR 17 (era la 13 prima della revisione del piano). Ogni tappa è una versione da provare sul telefono.
 - **Opzioni:** build Android installabile con EAS (profilo `preview`, nessun account store) e sito di prova · Expo Go con il computer di Matteo acceso · TestFlight (serve l'account Apple, ST-07).
-- **Stato:** In corso. Proposta: build Android con EAS e sito di prova, entrambi collegati al backend di prova su mgvps; iPhone con TestFlight appena c'è l'account Apple, e intanto i simulatori iOS di EAS (non serve l'account Apple). Expo Go non basta più (font inclusi, moduli nativi): durante lo sviluppo si usano build di sviluppo. Servono il sì di Matteo all'installazione del backend di prova, il fornitore email (VPS-02) con il dominio verificato per ricevere il codice di registrazione e il nome del dominio `.it` (VPS-04), da cui nascono gli identificativi dell'app (`android.package`, `ios.bundleIdentifier`), che dopo la pubblicazione non si cambiano più. Il sito di prova non ha ancora dove girare: il tunnel lascia passare solo l'API; la PR 17 lo prepara d'accordo con il thread della VPS.
+- **Stato:** In corso. Proposta: build Android con EAS e sito di prova, entrambi collegati al backend di prova su mgvps; iPhone con TestFlight appena c'è l'account Apple, e intanto i simulatori iOS di EAS (non serve l'account Apple). Expo Go non basta più (font inclusi, moduli nativi): durante lo sviluppo si usano build di sviluppo. Servono il sì di Matteo all'installazione del backend di prova, il fornitore email (VPS-02) con il dominio verificato per ricevere il codice di registrazione e il nome del dominio `.it` (VPS-04), da cui nascono gli identificativi dell'app (`android.package`, `ios.bundleIdentifier`), che dopo la pubblicazione non si cambiano più. Il sito di prova non ha ancora dove girare: il tunnel lascia passare solo l'API; la PR 17 lo prepara d'accordo con il thread della VPS. **Aggiornamento dell'11/12/2026 (chiusura della 0.1.0):** Matteo ha rimandato dominio, backup e prova del logo su Android per andare avanti; la PR 17 passa alla prima versione che avrà il server acceso. Intanto la 0.1.0 si prova con il backend sul computer, sul sito o con Expo Go sulla stessa rete Wi-Fi (Expo Go mostra i font del telefono invece di Saira e Barlow, che nell'app vera sono incorporati): [guida di prova](guida/prova-tappa-1.md). Su iPhone senza Mac l'app installata passa solo da TestFlight, quindi dall'Apple Developer Program (ST-07).
 
 ### T1-03 · Tecnica dell'apertura animata
 
 - **Origine:** piano della tappa 1. Riprende ST-01 (che resta aperta finché questa non si chiude) e anticipa ST-02.
 - **Opzioni:** logo vettoriale con `react-native-svg` animato da Reanimated · Skia · Rive o Lottie.
-- **Stato:** Deciso (10/12/2026, [ADR 0004](adr/0004-animazioni-dell-apertura.md)): `react-native-svg` e Reanimated, con il riflesso come sfumatura nel riempimento del logo. Prova di fluidità sul branch `chore/prova-fluidita-apertura`: sul sito 60 fotogrammi al secondo anche con il processore rallentato 4 volte (soglia: 55 di media, nessuno oltre 32 ms). L'emulatore Android di GitHub Actions disegna senza GPU e non è un metro valido. Resta aperta la **conferma su un telefono Android vero** con l'APK di prova (misuratore a schermo): sotto soglia, Skia sui telefoni e la PR dell'apertura si adegua. La carta fedeltà (tappa 4) userà Reanimated e Gesture Handler con trasformazioni 3D, decisione da confermare nella sua specifica.
+- **Stato:** Deciso (10/12/2026, aggiornato l'11/12, [ADR 0004](adr/0004-animazioni-dell-apertura.md)): `react-native-svg` e Reanimated **a strati**: pezzi del logo fermi, si muovono solo le View che li contengono; riflesso con bande che ritagliano una copia chiara del logo. Sull'emulatore Android con GPU (PC di Matteo) la prima versione, con i tracciati animati, andava a metà della misura di base (23 fotogrammi al secondo contro 56); quella a strati va da 48 a 57, la breve a 59–60. Sul sito 60 anche con il processore rallentato 4 volte. Costruita nella PR dell'apertura ([guida](guida/apertura.md)). Resta aperta la **conferma su un telefono Android vero**, anche economico: sotto soglia, Skia sui telefoni. La carta fedeltà (tappa 4) userà Reanimated e Gesture Handler con trasformazioni 3D, decisione da confermare nella sua specifica.
 
 ### T1-04 · Icona dell'app
 
@@ -388,6 +388,18 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 - **Opzioni:** data facoltativa senza scritte e consenso "Voglio ricevere offerte e sorprese dal salone, via email o notifica." · data obbligatoria per controllare i 14 anni (schermata in più dopo Google e Apple, rischio App Store 5.1.1) · data obbligatoria e basta (non conforme: GDPR art. 5 minimizzazione, App Store 5.1.1). La spunta del consenso non si può togliere: email e notifiche promozionali vogliono il consenso prima (art. 130 Codice privacy, App Store 4.5.4). Niente "personalizzate" nel testo: farebbe pensare alla profilazione, che vuole un consenso a parte.
 - **Stato:** Deciso da Matteo (11/12/2026): la prima, nella PR 54. Data facoltativa senza scritte e con l'icona del calendario (la torta svelava la sorpresa), consenso "Voglio ricevere offerte e sorprese dal salone, via email o notifica.". L'informativa dice comunque che la data serve agli auguri (art. 13 GDPR). Da allineare nel profilo (PR 51, thread della Home): nome dell'interruttore "Auguri e sconti", aiuto della data in `/profilo/dati`, icona della torta e card del compleanno.
 
+### T1-20 · Specialità dei barbieri
+
+- **Origine:** revisione finale della tappa 1 (11/12/2026). La Home mostrava sotto ogni barbiere la sua specialità (colonna `barbieri.specialita`), come nelle anteprime.
+- **Opzioni:** mostrarla · non mostrarla.
+- **Stato:** Deciso da Matteo (11/12/2026): non si mostra. L'app non la legge più (Home, profilo, prenotazione); la colonna resta nel database, vuota, finché una migrazione non la toglie (numero dal coordinatore) e il gestionale della tappa 3 non la chiede.
+
+### T1-21 · Dati veri del salone ricevuti
+
+- **Origine:** Matteo (11/12/2026), dal profilo Instagram del salone, dopo che le schermate di prova mostravano un indirizzo inventato. Completa in parte F1-10.
+- **Dati:** titolare Luigi Galluccio; Via Vanvitelli 2, Mercato San Severino; da martedì a sabato 8:30-20:30; telefono +39 333 8772310; solo su prenotazione; Instagram `galluccioparrucchieri`.
+- **Stato:** In corso. Barbieri: Luigi Galluccio, Vincenzo Vignola, Vincenzo Iannone, Emanuele Iannone ; nell'app si mostrano con nome e iniziale del cognome, "Luigi G.", "Vincenzo V.", "Vincenzo I.", "Emanuele I." (scelta di Matteo dell'11/12/2026: corti sotto le foto anche a 320 px e i due Vincenzo si distinguono). È il testo scritto in `barbieri.nome`, quindi si cambia dal database senza toccare il codice. WhatsApp: stesso numero del telefono. Email del salone: non c'è. Mancano ancora servizi con durata e prezzo ed eventuale pausa pranzo. Entrano nel database (gestionale o script di avvio della produzione), mai nel codice; le schermate di prova (`npm run schermate`) usano già indirizzo, orari e telefono veri.
+
 ## Tappa 2 (prenotazione)
 
 ### T2-01 · Servizio di invio delle notifiche push
@@ -442,7 +454,7 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** specifica della tappa 2.
 - **Opzioni:** modulo di sistema pre-compilato con permesso di sola aggiunta · scrittura diretta nel calendario con il permesso completo · file `.ics` ovunque.
-- **Stato:** In corso. Proposta: modulo di sistema (`addEventWithForm` di `expo-calendar` 58, permesso "solo aggiunta" su iOS 17+, nessun permesso su Android secondo la documentazione dell'SDK 58, l'app non legge mai il calendario) su telefono, file `.ics` sul sito, dove `expo-calendar` non esiste. Nessun nome del cliente nell'evento.
+- **Stato:** Deciso e fatto (11/12/2026, PR 7): modulo di sistema su telefono, file `.ics` sul sito, nessun nome del cliente nell'evento, l'app non legge mai il calendario. Telefono: `createEventInCalendarAsync` di `expo-calendar/legacy`, che da iOS 17 non chiede permessi e su Android apre l'intent `ACTION_INSERT` senza permessi (i permessi del calendario sono tolti dal manifest con `blockedPermissions`). L'API a classi della versione 58, prevista dal piano, chiederebbe sempre il permesso su iPhone e quello di lettura su Android: scartata dopo la revisione della PR 7. Con iOS 16 il sistema chiede ancora il permesso del calendario. Sito: `.ics` generato nell'app ([prenotazione](guida/prenotazione.md#aggiungi-al-calendario)). **Per l'informativa (ST-09) e le schede degli store:** nessun dato del calendario raccolto né inviato; nessun permesso su Android e su iPhone da iOS 17; con iOS 16 il permesso del calendario si chiede al tocco e serve solo ad aprire il modulo; il file `.ics` del sito si genera sul dispositivo.
 
 ### T2-10 · Chi vede gli orari liberi
 
@@ -461,6 +473,28 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 - **Origine:** revisione critica del database della tappa 2 (regola 13, GDPR art. 5.1.e, limitazione della conservazione). Messaggi, ricevute, telefoni e registro degli accessi hanno un tempo di conservazione (T2-08, T1-10); gli appuntamenti no. Restano per sempre: quelli dei clienti con account (data, barbiere, servizio, prezzo, motivo dell'annullamento) finché l'account esiste, e quelli segnati dal salone per chi non ha l'app con **nome e telefono** (F1-16), che non spariscono mai perché non c'è un account da eliminare. Dopo l'eliminazione dell'account restano anonimi (senza cliente, nome, telefono e collegamenti).
 - **Opzioni:** storico del cliente con account finché l'account esiste, nome e telefono di chi non ha l'app tolti 24 mesi dopo il suo ultimo appuntamento, appuntamenti anonimi tenuti per le statistiche del salone · come la prima, ma tutto lo storico cancellato dopo 24 mesi anche per chi ha l'account (la carta fedeltà e "Riprenota" perdono i tagli vecchi) · nessun limite (da motivare nell'informativa: difficile da sostenere per nome e telefono di chi non ha l'app).
 - **Stato:** Deciso da Matteo (11/12/2026): la prima. Lo storico del cliente con account resta finché esiste l'account (dopo l'eliminazione resta solo anonimo); per chi prenota dal salone senza app, nome e telefono si cancellano 24 mesi dopo il suo ultimo appuntamento; gli appuntamenti anonimi restano per le statistiche del salone. **Per l'informativa (ST-09):** "lo storico degli appuntamenti si conserva finché hai l'account; se prenoti dal salone senza app, nome e telefono si cancellano 24 mesi dopo l'ultimo appuntamento". Da fare nella tappa 3, con il gestionale (dove nascono nome e telefono scritti dal salone): funzione di pulizia nel database chiamata dalla pulizia notturna, con test sui confini dei 24 mesi.
+
+## Orari per periodo (11/12/2026)
+
+Richiesta di Matteo: orari e pause modulabili durante l'anno, anche per un solo barbiere e per un periodo ("Luigi a dicembre senza pausa"). Thread "Personalizzare orari e pause per periodo", migrazione 0026, [ADR 0006](adr/0006-periodi-di-orario.md).
+
+### OR-01 · Come si scrivono gli orari che cambiano durante l'anno
+
+- **Origine:** con la 0025 c'era solo una settimana tipo per barbiere, sempre valida; le chiusure toglievano ore ma non ne aggiungevano.
+- **Opzioni:** periodi di orario con date di inizio e fine, per barbiere o per il salone, vince il più corto · eccezioni giorno per giorno · priorità scelta a mano · aperture straordinarie sopra l'orario base.
+- **Stato:** Deciso (11/12/2026), scelta tecnica netta: la prima (motivi nell'ADR 0006). Fatto nel database (migrazione 0026); le schermate arrivano con il gestionale della tappa 3. I periodi del salone cambiano solo l'orario mostrato in Home. Da proporre nel gestionale: "ripeti l'anno prossimo" per i periodi stagionali. **Compliance:** nessun dato dei clienti nuovo. Il nome del periodo è un dato del personale e potrebbe dire il motivo di un'assenza (anche sanitario): come per le chiusure, lo legge il proprietario e ogni barbiere solo per i propri periodi e quelli del salone (revisione, M3); all'esterno escono solo date e ore. Nel gestionale, sotto il nome, l'aiuto "non scrivere il motivo dell'assenza: per le assenze ci sono le chiusure". Pulizia dei periodi finiti da più di 12 mesi nella tappa 3. Niente da aggiungere all'informativa dei clienti.
+
+### OR-02 · Appuntamenti già presi quando cambia l'orario
+
+- **Origine:** un periodo nuovo (o un orario base cambiato) può lasciare fuori appuntamenti già prenotati.
+- **Opzioni:** restano validi e il gestionale li elenca · il cambio si blocca finché non si spostano · si annullano da soli con l'avviso al cliente.
+- **Stato:** Deciso da Matteo (11/12/2026): la prima. Nel database `appuntamenti_fuori_orario` (solo staff) li elenca, con `dal_salone` per riconoscere quelli messi fuori orario di proposito. Nella tappa 3 il gestionale li mostra con sposta, annulla o tieni e avvisa prima di salvare un orario che ne lascia fuori.
+
+### OR-03 · Festività
+
+- **Origine:** Matteo: "tolte le festività". Oggi una festività è una chiusura del salone, da inserire ogni anno.
+- **Opzioni:** il gestionale propone ogni anno le festività nazionali (e il santo patrono) come chiusure già spuntate, il proprietario conferma o toglie quelle in cui lavora · chiusure automatiche nel database per ogni festività · solo a mano.
+- **Stato:** In corso. Proposta: la prima, nella tappa 3. Le date restano dati (chiusure modificabili), niente calendario cablato nelle regole: alcune festività (8 dicembre, 24 dicembre) possono essere giorni di lavoro.
 
 ## Sito web su schermo largo (10/12/2026)
 
@@ -489,3 +523,17 @@ Domanda di Matteo: come si vede la piattaforma sul sito, su computer e tablet. P
 - **Origine:** regola 13 (GDPR e store) applicata al sito.
 - **Opzioni:** nessun banner, solo memoria tecnica e nessun servizio di terzi caricato dalla pagina · banner dei cookie con statistiche o servizi di terzi.
 - **Stato:** In corso. Proposta: la prima. Il sito salva solo sessione, scheda a cui tornare dopo l'accesso e apertura già vista: strumenti tecnici senza consenso (linee guida del Garante sui cookie, 10/06/2021). Font serviti dal nostro sito, niente mappa di Google incorporata (T1-01), Instagram solo come collegamento. **Per l'informativa (ST-09):** sezione "Cookie e memoria del browser" con questi tre dati, dove stanno (memoria locale e di sessione del browser), quanto durano (la sessione fino all'uscita o alla scadenza del token; la scheda solo per la scheda del browser aperta; l'apertura vista finché non si cancellano i dati del sito) e che Google e Apple ricevono dati solo quando il cliente tocca il loro pulsante. Nel piè di pagina: informativa, termini, cookie, ragione sociale e partita IVA del salone (art. 35 DPR 633/1972): partita IVA da chiedere a Luigi insieme ai dati di F1-10.
+
+## Ogni dispositivo (11/12/2026)
+
+### OD-01 · Testo dei controlli con il testo di sistema al massimo
+
+- **Origine:** prova su 22 dispositivi (thread "Rendere l'app perfetta su ogni dispositivo"). Con le dimensioni di accessibilità di iPhone al massimo (310%) una parola come "prenotazione" non sta più nella larghezza del telefono: usciva dal pulsante, e "Prossimi" e "Passati" finivano uno sull'altro.
+- **Opzioni:** testo dei controlli senza tetto, con pulsanti che si allargano oltre lo schermo · tetto al 200% per pulsanti, pillole e segmenti (come la barra del menu, ferma al 150%), il resto del testo senza tetto · testo dei controlli spezzato a metà parola.
+- **Stato:** Deciso (11/12/2026): la seconda, `scalaMassimaControlli` in `src/theme/scala-sito.ts`. Il 200% è il minimo di WCAG 1.4.4 e il massimo di Android; titoli, righe e testi continuano a crescere fino al 310%. I pulsanti non superano mai la larghezza del loro spazio e il titolo va a capo. Nessun dato personale coinvolto; nessun impatto sull'informativa.
+
+### OD-02 · Privacy verificata su ogni schermata del sito
+
+- **Origine:** regola 13 (GDPR) e richiesta di Matteo di controllare anche la sicurezza su ogni dispositivo.
+- **Opzioni:** controllo a mano nelle revisioni · controllo automatico in CI su ogni schermata.
+- **Stato:** Deciso (11/12/2026): il secondo. `npm run schermate` fallisce se una pagina chiede qualcosa a un indirizzo diverso dal sito e dal backend (font, script, immagini o statistiche di terzi), se un collegamento esterno è in chiaro o si apre senza `noopener`, o se nei file del sito c'è un segreto. Conferma per l'informativa (ST-09, SW-04): il sito non contatta servizi di terzi al caricamento delle pagine.

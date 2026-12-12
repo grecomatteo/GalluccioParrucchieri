@@ -1,0 +1,193 @@
+// Gli appuntamenti del cliente con TanStack Query. Dopo una prenotazione, uno spostamento o una
+// disdetta si invalida tutto ciò che parla di appuntamenti (elenco, card della Home) e gli orari
+// liberi: l'orario lasciato torna libero, quello preso sparisce.
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
+
+import { adessoServer } from '@/lib/orologio';
+import { chiaviSalone, type ProssimoAppuntamento } from '@/lib/salone';
+import { useSessione } from '@/lib/sessione';
+import { supabase } from '@/lib/supabase';
+
+import { annullaAppuntamento, spostaAppuntamento } from './azioni';
+import { leggiMieiAppuntamenti, type Appuntamento } from './lettura';
+
+export * from './azioni';
+export * from './lettura';
+export * from './testi';
+
+export const chiaviAppuntamenti = {
+  /** Radice comune: comprende anche `['appuntamenti', 'prossimo', idUtente]` della Home. */
+  tutti: ['appuntamenti'] as const,
+  miei: (idUtente: string) => ['appuntamenti', 'miei', idUtente] as const,
+};
+
+/** Dopo ogni cambio: elenco, card della Home e orari liberi si rileggono. */
+export function invalidaDopoModifica(client: QueryClient): Promise<void> {
+  return Promise.all([
+    client.invalidateQueries({ queryKey: chiaviAppuntamenti.tutti }),
+    client.invalidateQueries({ queryKey: ['prenotazione'] }),
+  ]).then(() => undefined);
+}
+
+/**
+ * Subito dopo una prenotazione riuscita: il nuovo appuntamento entra nella cache dei miei
+ * appuntamenti, costruito con i dati che la schermata già ha, e la cache resta da rileggere.
+ * Così la conferma lo mostra subito, anche se la rilettura è lenta o fallisce (la rete cade dopo
+ * la prenotazione); appena la rilettura riesce, valgono i dati del server. Se la cache non c'era,
+ * si lascia leggere al server l'elenco intero: un elenco con il solo nuovo sembrerebbe completo.
+ */
+export function ricordaAppenaPrenotato(client: QueryClient, idUtente: string, nuovo: Appuntamento) {
+  const chiave = chiaviAppuntamenti.miei(idUtente);
+  if (client.getQueryData(chiave) === undefined) return;
+  client.setQueryData<Appuntamento[]>(chiave, (vecchi) => [
+    ...(vecchi ?? []).filter((a) => a.id !== nuovo.id),
+    nuovo,
+  ]);
+  void client.invalidateQueries({ queryKey: chiave, refetchType: 'none' });
+  ricordaProssimo(client, idUtente, nuovo);
+}
+
+/**
+ * Anche la card della Home ha la sua cache: se la rilettura non riesce (rete caduta subito dopo)
+ * deve mostrare il nuovo appuntamento, non il niente o uno che viene dopo. Senza cache la legge
+ * il server.
+ */
+function ricordaProssimo(client: QueryClient, idUtente: string, nuovo: Appuntamento) {
+  const chiave = chiaviSalone.prossimoAppuntamento(idUtente);
+  const ora = client.getQueryData<ProssimoAppuntamento | null>(chiave);
+  if (ora === undefined || (ora && ora.id !== nuovo.id && ora.inizio <= nuovo.inizio)) return;
+  client.setQueryData<ProssimoAppuntamento | null>(chiave, comeProssimo(nuovo));
+  void client.invalidateQueries({ queryKey: chiave, refetchType: 'none' });
+}
+
+/** Un appuntamento dell'elenco nella forma della card della Home. */
+function comeProssimo(a: Appuntamento): ProssimoAppuntamento {
+  return {
+    id: a.id,
+    inizio: a.inizio,
+    fine: a.fine,
+    servizio: a.servizio.nome,
+    barbiere: a.barbiere.nome,
+    prezzoCentesimi: a.prezzoCentesimi,
+  };
+}
+
+/**
+ * Nuovi tentativi solo quando possono servire (rete, server occupato). Un rifiuto del database
+ * (`P0001` con un codice, `42501` senza accesso, `PGRST301`/`PGRST303` token scaduto) darebbe lo
+ * stesso esito: si mostra subito.
+ */
+export function riprovaSeServe(tentativi: number, errore: unknown): boolean {
+  const codice = (errore as { code?: unknown } | null)?.code;
+  if (['P0001', '42501', '23P01', 'PGRST301', 'PGRST303'].includes(codice as string)) return false;
+  return tentativi < 2;
+}
+
+export function useMieiAppuntamenti() {
+  const { sessione } = useSessione();
+  const idUtente = sessione?.user.id ?? null;
+  return useQuery({
+    queryKey: chiaviAppuntamenti.miei(idUtente ?? ''),
+    queryFn: () => leggiMieiAppuntamenti(supabase()),
+    enabled: idUtente !== null,
+    retry: riprovaSeServe,
+  });
+}
+
+/**
+ * Disdetta. Anche se il server rifiuta, si rilegge: il rifiuto dice che i dati erano vecchi. Le
+ * riletture partono senza essere aspettate: l'esito arriva alla schermata subito.
+ */
+/** Errori dopo i quali la disdetta può essere arrivata al server anche se la risposta no. */
+function forseArrivata(errore: unknown): boolean {
+  const e = (errore ?? {}) as { code?: unknown; hint?: unknown };
+  if (['42501', 'PGRST301', 'PGRST303'].includes(e.code as string)) return false;
+  if (e.code === 'P0001') return e.hint === 'non_annullabile';
+  return true;
+}
+
+/**
+ * Disdice. Se la risposta si perde (rete) o il secondo tentativo trova l'appuntamento già
+ * annullato, si rilegge l'elenco: se risulta disdetto dal cliente, è un successo, come per la
+ * prenotazione (`prenotazioneRegistrata`). Dopo il successo la cache lo segna subito come
+ * disdetto, così l'elenco non lo mostra fra i prossimi neanche se la rilettura fallisce.
+ */
+export function useAnnulla() {
+  const client = useQueryClient();
+  const { sessione } = useSessione();
+  const idUtente = sessione?.user.id ?? '';
+  return useMutation({
+    mutationFn: async (id: string) => {
+      try {
+        await annullaAppuntamento(supabase(), id);
+      } catch (errore) {
+        if (!forseArrivata(errore)) throw errore;
+        const letti = await leggiMieiAppuntamenti(supabase()).catch(() => null);
+        const ora = letti?.find((a) => a.id === id);
+        if (ora?.stato === 'annullato' && ora.motivo === 'disdetta_cliente') return;
+        throw errore;
+      }
+    },
+    onSuccess: (_risposta, id) => {
+      client.setQueryData<Appuntamento[]>(chiaviAppuntamenti.miei(idUtente), (vecchi) =>
+        vecchi?.map((a) =>
+          a.id === id
+            ? { ...a, stato: 'annullato', motivo: 'disdetta_cliente', modificabileFino: null }
+            : a,
+        ),
+      );
+      // La card della Home non deve mostrarlo ancora se la rilettura non riesce: passa al
+      // prossimo dopo, preso dall'elenco appena aggiornato (o a nessuno).
+      const prossimo = chiaviSalone.prossimoAppuntamento(idUtente);
+      if (client.getQueryData<ProssimoAppuntamento | null>(prossimo)?.id === id) {
+        const adesso = adessoServer().getTime();
+        const dopo = client
+          .getQueryData<Appuntamento[]>(chiaviAppuntamenti.miei(idUtente))
+          ?.filter((a) => a.stato === 'prenotato' && a.fine.getTime() > adesso)
+          .sort((x, y) => x.inizio.getTime() - y.inizio.getTime())[0];
+        client.setQueryData<ProssimoAppuntamento | null>(
+          prossimo,
+          dopo ? comeProssimo(dopo) : null,
+        );
+      }
+    },
+    onSettled: () => {
+      void invalidaDopoModifica(client);
+    },
+  });
+}
+
+export function useSposta() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (p: { id: string; inizio: Date; barbiere?: string | null }) =>
+      spostaAppuntamento(supabase(), p),
+    // Le letture degli orari fatte "ignorando" il vecchio appuntamento non valgono più: ora è
+    // annullato e il server le rifiuterebbe (`non_trovato`). Si tolgono prima di rileggere.
+    onSuccess: (_nuovo, p) => {
+      client.removeQueries({
+        predicate: (q) => q.queryKey[0] === 'prenotazione' && q.queryKey[5] === p.id,
+      });
+    },
+    onSettled: () => {
+      void invalidaDopoModifica(client);
+    },
+  });
+}
+
+/**
+ * Per le schermate che aprono un appuntamento per id (conferma, dettaglio): se la cache non lo
+ * contiene, la si rilegge una volta anche se è fresca. Può essere di prima che il salone lo creasse
+ * o che arrivasse la notifica che lo apre; senza, la schermata aspetterebbe per sempre.
+ */
+export function useRileggiSeManca(
+  miei: ReturnType<typeof useMieiAppuntamenti>,
+  trovato: boolean,
+): void {
+  const daRileggere = !trovato && miei.data !== undefined && !miei.isFetchedAfterMount;
+  const { refetch, isFetching } = miei;
+  useEffect(() => {
+    if (daRileggere && !isFetching) void refetch();
+  }, [daRileggere, isFetching, refetch]);
+}

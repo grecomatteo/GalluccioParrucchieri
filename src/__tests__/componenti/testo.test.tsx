@@ -2,7 +2,12 @@ import { render, screen } from '@testing-library/react-native';
 import { Platform, StyleSheet } from 'react-native';
 
 import { Etichetta, Testo, Titolo } from '@/components/testo';
-import { tema } from '@/theme';
+import { tema, useFinestra } from '@/theme';
+
+jest.mock('@/theme', () => ({
+  ...jest.requireActual('@/theme'),
+  useFinestra: jest.fn(() => ({ larghezza: null, scalaTesto: 1 })),
+}));
 
 describe('Testo', () => {
   it('usa lo stile corpo e il colore del testo di base', async () => {
@@ -59,6 +64,14 @@ describe('Titolo', () => {
     expect(screen.getByText('?')).toHaveStyle({ color: tema.colori.oro });
   });
 
+  it('sul fondo oro (colore suOro) anche il punto finale è scuro', async () => {
+    await render(<Titolo colore="suOro">Ci vediamo giovedì.</Titolo>);
+    expect(screen.getByRole('header', { name: 'Ci vediamo giovedì.' })).toHaveStyle({
+      color: tema.colori.suOro,
+    });
+    expect(screen.getByText('.')).toHaveStyle({ color: tema.colori.suOro });
+  });
+
   it('senza punto finale non aggiunge niente', async () => {
     await render(<Titolo livello="s">I barbieri</Titolo>);
     expect(screen.getByRole('header', { name: 'I barbieri' })).toBeOnTheScreen();
@@ -98,5 +111,55 @@ describe('Titolo', () => {
     await render(<Titolo livello="l">È ora.</Titolo>);
     const stile = StyleSheet.flatten(screen.getByRole('header', { name: 'È ora.' }).props.style);
     expect(stile.paddingTop).toBeUndefined();
+  });
+});
+
+describe('Titolo su schermi stretti e con il testo ingrandito', () => {
+  const finestra = (larghezza: number, scalaTesto = 1) =>
+    jest.mocked(useFinestra).mockReturnValue({ larghezza, scalaTesto });
+
+  afterEach(() => jest.mocked(useFinestra).mockReturnValue({ larghezza: null, scalaTesto: 1 }));
+
+  it('a 390 punti "Prenota in tre tocchi." resta alla misura del tema', async () => {
+    finestra(390);
+    await render(<Titolo livello="xl">Prenota in tre tocchi.</Titolo>);
+    expect(screen.getByRole('header')).toHaveStyle({
+      fontSize: tema.testo.titoloXl.stile.fontSize,
+    });
+  });
+
+  it('a 320 punti si rimpicciolisce perché "PRENOTA" stia nella riga', async () => {
+    finestra(320);
+    await render(<Titolo livello="xl">Prenota in tre tocchi.</Titolo>);
+    const { fontSize, lineHeight } = StyleSheet.flatten(screen.getByRole('header').props.style);
+    const disponibile = 320 - 2 * tema.spazio.margineSchermata;
+    expect(fontSize).toBeLessThan(tema.testo.titoloXl.stile.fontSize ?? 0);
+    expect('PRENOTA'.length * 0.6 * fontSize).toBeLessThanOrEqual(disponibile);
+    // L'interlinea scende in proporzione: le righe non si sovrappongono.
+    expect(lineHeight / fontSize).toBeCloseTo(
+      (tema.testo.titoloXl.stile.lineHeight ?? 0) / (tema.testo.titoloXl.stile.fontSize ?? 1),
+      1,
+    );
+  });
+
+  it('un nome lungo nel saluto non esce dallo schermo', async () => {
+    finestra(390);
+    await render(<Titolo livello="l">Ciao, Massimiliano</Titolo>);
+    const { fontSize } = StyleSheet.flatten(screen.getByRole('header').props.style);
+    expect('MASSIMILIANO'.length * 0.6 * fontSize).toBeLessThanOrEqual(390 - 40);
+  });
+
+  it('su telefono tiene conto del testo ingrandito, fino al tetto del titolo', async () => {
+    const os = Platform.OS;
+    Object.defineProperty(Platform, 'OS', { get: () => 'ios', configurable: true });
+    try {
+      finestra(390, 2);
+      await render(<Titolo livello="xl">Prenota in tre tocchi.</Titolo>);
+      const { fontSize } = StyleSheet.flatten(screen.getByRole('header').props.style);
+      const tetto = tema.testo.titoloXl.scalaMassima ?? 1;
+      expect('PRENOTA'.length * 0.6 * fontSize * tetto).toBeLessThanOrEqual(390 - 40);
+    } finally {
+      Object.defineProperty(Platform, 'OS', { get: () => os, configurable: true });
+    }
   });
 });

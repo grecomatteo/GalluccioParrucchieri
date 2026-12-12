@@ -1,0 +1,1117 @@
+#!/usr/bin/env node
+// Schermate e controllo di leggibilità del sito, ripetibili (npm run schermate).
+//
+// Esporta il sito con un backend finto, lo apre con Playwright a più grandezze (telefono piccolo,
+// telefono, telefono grande, Android con le barre di sistema, tablet, computer, computer con lo
+// zoom al 200%) e fotografa ogni
+// schermata e ogni stato: visitatore e cliente, caricamento, errore, moduli con gli errori,
+// pannello dell'eliminazione. Le risposte del backend arrivano da dati di prova scritti qui sotto
+// (mai dal database vero): ogni giro dà le stesse immagini, anche in CI e senza Docker.
+//
+// Su ogni schermata controlla anche:
+// - nessun elemento esce di lato dallo schermo (WCAG 1.4.10, riflusso) → errore;
+// - nessun errore della pagina (eccezioni non gestite) → errore;
+// - con le barre di sistema simulate (grandezza "android"), scorrendo la pagina dall'inizio alla
+//   fine: nessun contenuto che scorre visibile sotto la barra di stato, né sotto o ai lati della
+//   barra del menu che galleggia (DESIGN.md, "Zone di sistema") → errore;
+// - aree toccabili sotto i 44 punti (DESIGN.md) e testi tagliati con i puntini → avviso.
+// Il riepilogo va in console e in `schermate/rapporto.json`; con un errore il comando esce con 1.
+//
+// Uso:
+//   npx playwright install chromium        (una volta: scarica il browser)
+//   npm run schermate                     tutte le grandezze
+//   npm run schermate -- --solo telefono  una grandezza (o più, separate da virgola)
+//   npm run schermate -- --senza-export   riusa l'export già fatto in dist-schermate/
+'use strict';
+
+const { spawnSync } = require('node:child_process');
+const fs = require('node:fs');
+const http = require('node:http');
+const os = require('node:os');
+const path = require('node:path');
+
+const radice = path.resolve(__dirname, '..');
+const cartellaExport = path.join(radice, 'dist-schermate');
+const cartellaUscita = path.join(radice, 'schermate');
+
+// Il backend finto: un indirizzo che nessuno ascolta, intercettato da Playwright.
+const backend = 'http://127.0.0.1:54399';
+const chiaveFinta = 'chiave-pubblicabile-finta-per-le-schermate';
+// supabase-js salva la sessione sotto `sb-<prima parte del nome dell'host>-auth-token`.
+const nomeSessione = `sb-${new URL(backend).hostname.split('.')[0]}-auth-token`;
+
+// Mercoledì 9 dicembre 2026, 9:41 a Roma: lo stesso giorno delle anteprime approvate.
+const adesso = new Date('2026-12-09T09:41:00+01:00');
+
+// L'elenco unico dei dispositivi (telefoni, pieghevoli, tablet, computer, testo ingrandito,
+// tastiera aperta, zoom): ogni schermata si prova su ognuno.
+const { dispositivi: grandezze } = require('./dispositivi');
+
+// ---------------------------------------------------------------------------------------------
+// Dati di prova del backend
+
+const idCliente = '00000000-0000-4000-8000-000000000001';
+const emailCliente = 'marco.rossi@esempio.it';
+
+// Dati del salone dal profilo Instagram (indicati da Matteo l'11/12/2026). Servizi, prezzi e
+// pausa pranzo non sono ancora confermati: restano quelli delle anteprime approvate.
+const impostazioni = {
+  fuso_orario: 'Europe/Rome',
+  giorni_prenotabili: 60,
+  ore_limite_modifica: 3,
+  indirizzo: 'Via Vanvitelli 2',
+  citta: 'Mercato San Severino',
+  telefono: '+393338772310',
+  whatsapp: '+393338772310',
+  instagram: 'galluccioparrucchieri',
+  latitudine: null,
+  longitudine: null,
+};
+
+// Da martedì a sabato, 8:30-20:30.
+const orari = [2, 3, 4, 5, 6].map((giorno) => ({
+  giorno_settimana: giorno,
+  inizio: '08:30:00',
+  fine: '20:30:00',
+}));
+// Gli orari dei prossimi sette giorni, come li dà `orari_salone` (migrazione 0026, periodi di
+// orario): una riga per giorno aperto, con la data.
+const orariSalone = Array.from({ length: 7 }, (_, i) => {
+  const giorno = new Date(Date.UTC(2026, 11, 9 + i));
+  const giornoSettimana = giorno.getUTCDay();
+  const fascia = orari.find((o) => o.giorno_settimana === giornoSettimana);
+  return fascia && { giorno: giorno.toISOString().slice(0, 10), ...fascia };
+}).filter(Boolean);
+
+// I barbieri del salone (Matteo, 11/12/2026): nome e iniziale del cognome, senza specialità
+// (decisione T1-20: la colonna resta vuota). Il nome mostrato è quello scritto nel database.
+const barbieri = [
+  {
+    id: 'b0000001-0000-4000-8000-000000000000',
+    nome: 'Luigi G.',
+    specialita: '',
+    foto_percorso: null,
+  },
+  {
+    id: 'b0000002-0000-4000-8000-000000000000',
+    nome: 'Vincenzo V.',
+    specialita: '',
+    foto_percorso: null,
+  },
+  {
+    id: 'b0000003-0000-4000-8000-000000000000',
+    nome: 'Vincenzo I.',
+    specialita: '',
+    foto_percorso: null,
+  },
+  {
+    id: 'b0000004-0000-4000-8000-000000000000',
+    nome: 'Emanuele I.',
+    specialita: '',
+    foto_percorso: null,
+  },
+];
+
+// I servizi delle anteprime approvate (prezzi da confermare con il salone).
+const servizi = [
+  ['Taglio', 'Forbici o macchinetta, con shampoo', 30, 1800],
+  ['Sfumatura', 'Bassa, media o alta, rifinita a rasoio', 40, 2200],
+  ['Barba', 'Modellatura, panno caldo, olio', 20, 1200],
+  ['Sfumatura + barba', 'Il più richiesto', 60, 2800],
+].map(([nome, descrizione, durata, prezzo], i) => ({
+  id: `5000000${i + 1}-0000-4000-8000-000000000000`,
+  nome,
+  descrizione,
+  durata_minuti: durata,
+  prezzo_centesimi: prezzo,
+}));
+const barbieriServizi = servizi.flatMap((s) =>
+  barbieri.map((b) => ({ barbiere_id: b.id, servizio_id: s.id })),
+);
+// Orari liberi da domani (giovedì 10) a sabato 12, ora di Roma (UTC+1).
+const orariLiberi = [
+  ['2026-12-10T08:30:00Z', 0],
+  ['2026-12-10T10:00:00Z', 0],
+  ['2026-12-10T14:45:00Z', 1],
+  ['2026-12-10T16:30:00Z', 0],
+  ['2026-12-11T09:00:00Z', 2],
+  ['2026-12-12T15:00:00Z', 3],
+].map(([inizio, b]) => ({ barbiere_id: barbieri[b].id, inizio }));
+// Per "I tuoi appuntamenti" (miei_appuntamenti): un prossimo e qualche passato.
+const mieiAppuntamenti = [
+  ['a0000001', '2026-12-10T16:30:00Z', 60, 'prenotato', null, 3, 0],
+  ['a0000002', '2026-11-28T10:00:00Z', 40, 'svolto', null, 1, 0],
+  ['a0000003', '2026-11-14T11:00:00Z', 20, 'annullato', 'disdetta_cliente', 2, 1],
+].map(([id, inizio, minuti, stato, motivo, s, b]) => ({
+  id: `${id}-0000-4000-8000-000000000000`,
+  inizio,
+  fine: new Date(new Date(inizio).getTime() + minuti * 60_000).toISOString(),
+  stato,
+  motivo_annullamento: motivo,
+  sostituisce_id: null,
+  prezzo_centesimi: servizi[s].prezzo_centesimi,
+  servizio_id: servizi[s].id,
+  servizio_nome: servizi[s].nome,
+  servizio_attivo: true,
+  barbiere_id: barbieri[b].id,
+  barbiere_nome: barbieri[b].nome,
+  barbiere_attivo: true,
+  modificabile_fino:
+    stato === 'prenotato'
+      ? new Date(new Date(inizio).getTime() - 3 * 3_600_000).toISOString()
+      : null,
+}));
+
+const appuntamenti = [
+  {
+    id: 'a1',
+    periodo: '["2026-12-10 16:30:00+00","2026-12-10 17:15:00+00")',
+    prezzo_centesimi: 2800,
+    servizi: { nome: 'Sfumatura + barba' },
+    barbieri: { nome: 'Luigi G.' },
+  },
+];
+
+const profilo = {
+  nome: 'Marco',
+  cognome: 'Rossi',
+  data_nascita: null,
+  telefono: '+39 333 1234567',
+  consenso_promozioni: true,
+  consenso_promozioni_il: '2026-11-02T10:00:00+00:00',
+  creato_il: '2025-03-14T10:00:00.123456+00:00',
+};
+
+function tokenFinto() {
+  const base64 = (valore) => Buffer.from(JSON.stringify(valore)).toString('base64url');
+  const scadenza = Math.floor(adesso.getTime() / 1000) + 3600 * 24 * 365;
+  return `${base64({ alg: 'HS256', typ: 'JWT' })}.${base64({
+    sub: idCliente,
+    email: emailCliente,
+    role: 'authenticated',
+    aud: 'authenticated',
+    exp: scadenza,
+  })}.firma-finta`;
+}
+
+function sessioneFinta() {
+  const scadenza = Math.floor(adesso.getTime() / 1000) + 3600 * 24 * 365;
+  return {
+    access_token: tokenFinto(),
+    refresh_token: 'rinnovo-finto',
+    token_type: 'bearer',
+    expires_in: 3600 * 24 * 365,
+    expires_at: scadenza,
+    user: {
+      id: idCliente,
+      aud: 'authenticated',
+      role: 'authenticated',
+      email: emailCliente,
+      email_confirmed_at: '2025-03-14T10:00:00Z',
+      app_metadata: { provider: 'email', providers: ['email'] },
+      user_metadata: {},
+      identities: [],
+      created_at: '2025-03-14T10:00:00Z',
+      updated_at: '2026-12-09T08:00:00Z',
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Le schermate. `stato` dice come risponde il backend: normale, in attesa (caricamento), in errore.
+
+const schermate = [
+  { nome: 'home-visitatore', percorso: '/' },
+  { nome: 'home-visitatore-caricamento', percorso: '/', stato: 'attesa' },
+  { nome: 'home-visitatore-errore', percorso: '/', stato: 'errore' },
+  { nome: 'benvenuto', percorso: '/accesso' },
+  { nome: 'accesso-email', percorso: '/accesso/email' },
+  { nome: 'accesso-email-errore', percorso: '/accesso/email', azione: accessoSbagliato },
+  { nome: 'registrazione', percorso: '/accesso/registrazione' },
+  { nome: 'registrazione-errori', percorso: '/accesso/registrazione', azione: registrazioneVuota },
+  {
+    nome: 'codice',
+    percorso: '/accesso/registrazione',
+    rotte: ['/accesso/codice'],
+    azione: registrazioneRiuscita,
+  },
+  { nome: 'password-dimenticata', percorso: '/accesso/password' },
+  { nome: 'password-nuova', percorso: '/accesso/password', azione: chiediCodicePassword },
+  { nome: 'informativa', percorso: '/informativa' },
+  { nome: 'termini', percorso: '/termini' },
+  { nome: 'home-cliente', percorso: '/', cliente: true },
+  { nome: 'home-cliente-caricamento', percorso: '/', cliente: true, stato: 'attesa' },
+  { nome: 'home-cliente-errore', percorso: '/', cliente: true, stato: 'errore' },
+  { nome: 'prenota', percorso: '/prenota', cliente: true },
+  { nome: 'prenota-caricamento', percorso: '/prenota', cliente: true, stato: 'attesa' },
+  {
+    nome: 'prenota-orario',
+    percorso: `/prenota/orario?servizio=${servizi[1].id}&barbiere=chiunque`,
+    cliente: true,
+  },
+  {
+    nome: 'prenota-orario-errore',
+    percorso: `/prenota/orario?servizio=${servizi[1].id}&barbiere=chiunque`,
+    cliente: true,
+    stato: 'errore',
+  },
+  {
+    nome: 'prenota-conferma',
+    percorso: `/prenota/confermato?id=${mieiAppuntamenti[0].id}`,
+    cliente: true,
+  },
+  { nome: 'appuntamenti', percorso: '/appuntamenti', cliente: true },
+  { nome: 'appuntamenti-caricamento', percorso: '/appuntamenti', cliente: true, stato: 'attesa' },
+  { nome: 'appuntamenti-errore', percorso: '/appuntamenti', cliente: true, stato: 'errore' },
+  {
+    nome: 'appuntamento',
+    percorso: `/appuntamenti/${mieiAppuntamenti[0].id}`,
+    cliente: true,
+  },
+  {
+    nome: 'appuntamento-passato',
+    percorso: `/appuntamenti/${mieiAppuntamenti[1].id}`,
+    cliente: true,
+  },
+  { nome: 'carta', percorso: '/carta', cliente: true },
+  { nome: 'profilo', percorso: '/profilo', cliente: true },
+  { nome: 'profilo-caricamento', percorso: '/profilo', cliente: true, stato: 'attesa' },
+  { nome: 'profilo-elimina', percorso: '/profilo', cliente: true, azione: apriEliminazione },
+  { nome: 'dati-personali', percorso: '/profilo/dati', cliente: true },
+  {
+    nome: 'dati-personali-errori',
+    percorso: '/profilo/dati',
+    cliente: true,
+    azione: datiSbagliati,
+  },
+];
+
+// Rotte di src/app/ senza una voce qui sopra, con il motivo. Ogni altra rotta deve avere una
+// schermata: lo controlla scripts/__tests__/schermate-copertura.test.js (anche per le future).
+const rotteSenzaSchermata = {
+  '/catalogo': 'catalogo dei componenti, solo in sviluppo: non arriva sul sito né negli store',
+};
+
+function campo(pagina, etichetta) {
+  return pagina.locator(`input:visible[aria-label="${etichetta}"]`);
+}
+
+async function accessoSbagliato(pagina) {
+  await campo(pagina, 'Email').fill(emailCliente);
+  await campo(pagina, 'Password').fill('sbagliata1');
+  await pagina.getByRole('button', { name: 'Accedi' }).click();
+  await pagina.locator('[role=alert]:visible').first().waitFor();
+}
+
+async function registrazioneVuota(pagina) {
+  await campo(pagina, 'Email').fill('non-una-email@');
+  await campo(pagina, 'Password').fill('corta');
+  await campo(pagina, 'Data di nascita').fill('31022030');
+  await pagina.getByRole('button', { name: 'Crea account' }).click();
+  await pagina.locator('[role=alert]:visible').first().waitFor();
+  await pagina.evaluate(() => document.activeElement?.blur());
+}
+
+async function registrazioneRiuscita(pagina) {
+  await campo(pagina, 'Nome').fill('Marco');
+  await campo(pagina, 'Cognome').fill('Rossi');
+  await campo(pagina, 'Email').fill(emailCliente);
+  await campo(pagina, 'Password').fill('password1');
+  await pagina.getByRole('checkbox', { name: /informativa/ }).click();
+  await pagina.getByRole('button', { name: 'Crea account' }).click();
+  await pagina.getByText('Controlla la mail').waitFor();
+}
+
+async function chiediCodicePassword(pagina) {
+  await campo(pagina, 'Email').fill(emailCliente);
+  await pagina.getByRole('button', { name: 'Mandami il codice' }).click();
+  await pagina.getByText('Nuova password.').waitFor();
+}
+
+async function apriEliminazione(pagina) {
+  await pagina.getByRole('button', { name: "Elimina l'account" }).click();
+  await pagina.getByText("Eliminare l'account?").waitFor();
+  await pagina.waitForTimeout(600);
+}
+
+async function datiSbagliati(pagina) {
+  await campo(pagina, 'Telefono').fill('12ab');
+  await campo(pagina, 'Data di nascita').fill('01/01/2099');
+  await pagina.getByRole('button', { name: 'Salva' }).click();
+  await pagina.locator('[role=alert]:visible').first().waitFor();
+  await pagina.evaluate(() => document.activeElement?.blur());
+}
+
+// ---------------------------------------------------------------------------------------------
+// Risposte del backend finto
+
+function rispondiJson(route, corpo, stato = 200) {
+  return route.fulfill({
+    status: stato,
+    contentType: 'application/json',
+    headers: { 'access-control-allow-origin': '*' },
+    body: JSON.stringify(corpo),
+  });
+}
+
+async function backendFinto(contesto, stato) {
+  await contesto.route(`${backend}/**`, async (route) => {
+    const richiesta = route.request();
+    const url = new URL(richiesta.url());
+    const metodo = richiesta.method();
+    if (metodo === 'OPTIONS') {
+      return route.fulfill({
+        status: 204,
+        headers: {
+          'access-control-allow-origin': '*',
+          'access-control-allow-headers': '*',
+          'access-control-allow-methods': '*',
+        },
+      });
+    }
+
+    // Auth: impostazioni pubbliche, registrazione, accesso, codice.
+    if (url.pathname === '/auth/v1/settings') {
+      return rispondiJson(route, {
+        external: { email: true, google: false, apple: false },
+        disable_signup: false,
+      });
+    }
+    if (url.pathname === '/auth/v1/signup') {
+      return rispondiJson(route, {
+        id: idCliente,
+        email: emailCliente,
+        identities: [{ id: idCliente, provider: 'email' }],
+      });
+    }
+    if (url.pathname === '/auth/v1/token') {
+      return rispondiJson(
+        route,
+        { code: 'invalid_credentials', msg: 'Invalid login credentials' },
+        400,
+      );
+    }
+    if (url.pathname === '/auth/v1/recover') return rispondiJson(route, {});
+    if (url.pathname.startsWith('/auth/v1/')) return rispondiJson(route, {});
+
+    // Database: in attesa (caricamento) o in errore, se lo chiede la schermata.
+    if (stato === 'attesa') return; // nessuna risposta: resta lo skeleton
+    if (stato === 'errore') return rispondiJson(route, { message: 'non disponibile' }, 503);
+
+    const tabella = url.pathname.replace('/rest/v1/', '');
+    const unoSolo = (richiesta.headers().accept ?? '').includes('vnd.pgrst.object');
+    const righe = {
+      impostazioni_salone: [impostazioni],
+      barbieri,
+      appuntamenti,
+      profili: [profilo],
+      servizi,
+      barbieri_servizi: barbieriServizi,
+      'rpc/orari_salone': orariSalone,
+      'rpc/miei_appuntamenti': mieiAppuntamenti,
+      'rpc/orari_liberi': orariLiberi,
+      'rpc/primi_posti_liberi': orariLiberi.slice(0, 2),
+    }[tabella];
+    if (righe) return rispondiJson(route, unoSolo ? righe[0] : righe);
+    return rispondiJson(route, []);
+  });
+}
+
+// ---------------------------------------------------------------------------------------------
+// Controlli sulla pagina, eseguiti nel browser
+
+function controllaPagina(telefono) {
+  const visibile = (el) =>
+    el.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true }) ?? true;
+  const larghezza = document.documentElement.clientWidth;
+  // Dentro un elenco che scorre di lato un elemento oltre il bordo non esce dallo schermo: si
+  // raggiunge scorrendo. Un contenitore che taglia (overflow nascosto) invece lo rende invisibile
+  // in parte: è un errore anche quello, salvo le decorazioni nascoste ai lettori di schermo
+  // (il prezzo in filigrana della card) e gli skeleton.
+  const scorrevole = (el) => {
+    for (let a = el.parentElement; a; a = a.parentElement) {
+      const stile = getComputedStyle(a);
+      if (['auto', 'scroll'].includes(stile.overflowX)) return a.scrollWidth > a.clientWidth;
+    }
+    return false;
+  };
+  const decorativo = (el) => Boolean(el.closest('[aria-hidden="true"], [data-skeleton]'));
+  const descrivi = (el) =>
+    (el.getAttribute('aria-label') || el.innerText || el.tagName).trim().slice(0, 60);
+  const fuoriDalBordo = (r) => r.right > larghezza + 1 || r.left < -1;
+
+  const fuori = [];
+  for (const el of document.querySelectorAll('body *')) {
+    if (!visibile(el) || decorativo(el)) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0) continue;
+    if (fuoriDalBordo(r) && !scorrevole(el)) {
+      // Si segnala solo l'elemento più interno che esce: i suoi contenitori sono la stessa cosa.
+      const figlioFuori = [...el.children].some((f) => fuoriDalBordo(f.getBoundingClientRect()));
+      if (!figlioFuori)
+        fuori.push(`${descrivi(el)} (${Math.round(r.left)}–${Math.round(r.right)})`);
+    }
+  }
+
+  // Titoli: nessuna parola spezzata a metà su due righe ("CONTROLL / A").
+  const spezzate = [];
+  for (const titolo of document.querySelectorAll('[role=heading], h1, h2, h3, h4, h5, h6')) {
+    if (!visibile(titolo) || decorativo(titolo)) continue;
+    const testi = document.createTreeWalker(titolo, NodeFilter.SHOW_TEXT);
+    for (let nodo = testi.nextNode(); nodo; nodo = testi.nextNode()) {
+      for (const parola of nodo.data.matchAll(/\S+/g)) {
+        const intervallo = document.createRange();
+        intervallo.setStart(nodo, parola.index);
+        intervallo.setEnd(nodo, parola.index + parola[0].length);
+        const righe = new Set([...intervallo.getClientRects()].map((r) => Math.round(r.top)));
+        if (righe.size > 1) spezzate.push(`"${parola[0]}" in "${descrivi(titolo)}"`);
+      }
+    }
+  }
+
+  const piccole = [];
+  if (telefono) {
+    const toccabili = document.querySelectorAll(
+      'button, [role=button], [role=link], a, [role=switch], [role=checkbox], [role=tab], input',
+    );
+    for (const el of toccabili) {
+      if (!visibile(el)) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) continue;
+      // I collegamenti dentro una frase sono esclusi (WCAG 2.5.8, eccezione "in linea").
+      const inLinea = el.tagName === 'A' && getComputedStyle(el).display === 'inline';
+      // Un controllo piccolo dentro una riga che si tocca tutta (interruttore, casella) va bene.
+      let rigaToccabile = false;
+      for (let a = el.parentElement, i = 0; a && i < 4; a = a.parentElement, i += 1) {
+        const ra = a.getBoundingClientRect();
+        if (getComputedStyle(a).cursor === 'pointer' && ra.width >= 43.5 && ra.height >= 43.5) {
+          rigaToccabile = true;
+          break;
+        }
+      }
+      if (!inLinea && !rigaToccabile && (r.width < 43.5 || r.height < 43.5)) {
+        piccole.push(`${descrivi(el)} (${Math.round(r.width)}×${Math.round(r.height)})`);
+      }
+    }
+  }
+
+  const tagliati = [];
+  for (const el of document.querySelectorAll('div[dir], span[dir]')) {
+    if (!visibile(el) || el.children.length > 0) continue;
+    const stile = getComputedStyle(el);
+    // Una riga con i puntini che non ci sta, o un testo su più righe tagliato dopo l'ultima.
+    const riga = stile.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 1;
+    const righe =
+      stile.webkitLineClamp !== 'none' &&
+      Number(stile.webkitLineClamp) > 1 &&
+      el.scrollHeight > el.clientHeight + parseFloat(stile.lineHeight || '0') / 2;
+    if (riga || righe) tagliati.push(descrivi(el));
+  }
+  // Sovrapposizioni (testo ingrandito, telefono girato, finestre strette): due testi che si
+  // coprono, o due controlli uno sopra l'altro (un tocco andrebbe a quello sbagliato). Si
+  // confrontano solo elementi nella stessa zona che scorre: ciò che galleggia sopra (la barra del
+  // menu) copre il contenuto per scelta, con il velo.
+  const zonaDi = (el) => {
+    for (let a = el.parentElement; a; a = a.parentElement) {
+      const stile = getComputedStyle(a);
+      if (
+        ['auto', 'scroll'].includes(stile.overflowY) ||
+        ['fixed', 'absolute'].includes(stile.position)
+      )
+        return a;
+    }
+    return null;
+  };
+  const incrocio = (a, b) =>
+    Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 &&
+    Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2;
+  const righeDiTesto = [];
+  for (const el of document.querySelectorAll('body *')) {
+    if (!visibile(el) || decorativo(el)) continue;
+    for (const nodo of el.childNodes) {
+      if (nodo.nodeType !== Node.TEXT_NODE || !nodo.data.trim()) continue;
+      const intervallo = document.createRange();
+      intervallo.selectNodeContents(nodo);
+      // Il riquadro delle lettere va oltre la riga quando l'interlinea è più bassa del font (i
+      // titoli): conta solo la parte dentro l'elemento, cioè lo spazio che il testo occupa.
+      // Un pezzo in linea (il punto oro del titolo) occupa la riga del suo blocco.
+      let blocco = el;
+      while (blocco.parentElement && getComputedStyle(blocco).display === 'inline') {
+        blocco = blocco.parentElement;
+      }
+      const box = blocco.getBoundingClientRect();
+      for (const g of intervallo.getClientRects()) {
+        const r = {
+          left: Math.max(g.left, box.left),
+          right: Math.min(g.right, box.right),
+          top: Math.max(g.top, box.top),
+          bottom: Math.min(g.bottom, box.bottom),
+        };
+        if (r.right > r.left && r.bottom > r.top) righeDiTesto.push({ el, r, zona: zonaDi(el) });
+      }
+    }
+  }
+  const sovrapposti = new Set();
+  for (let i = 0; i < righeDiTesto.length; i += 1) {
+    for (let j = i + 1; j < righeDiTesto.length; j += 1) {
+      const a = righeDiTesto[i];
+      const b = righeDiTesto[j];
+      if (a.el === b.el || a.zona !== b.zona) continue;
+      if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
+      if (incrocio(a.r, b.r)) sovrapposti.add(`"${descrivi(a.el)}" e "${descrivi(b.el)}"`);
+    }
+  }
+  const controlli = [
+    ...document.querySelectorAll(
+      'button, [role=button], [role=link], a, [role=switch], [role=checkbox], [role=tab], input',
+    ),
+  ]
+    .filter((el) => visibile(el))
+    .map((el) => ({ el, r: el.getBoundingClientRect(), zona: zonaDi(el) }))
+    .filter(({ r }) => r.width > 0 && r.height > 0);
+  for (let i = 0; i < controlli.length; i += 1) {
+    for (let j = i + 1; j < controlli.length; j += 1) {
+      const a = controlli[i];
+      const b = controlli[j];
+      if (a.zona !== b.zona || a.el.contains(b.el) || b.el.contains(a.el)) continue;
+      // Un controllo tutto dentro un altro è voluto (l'occhio della password dentro il campo,
+      // che lascia il suo spazio a destra); due che si incrociano solo in parte no.
+      const dentro = (x, y) =>
+        x.left >= y.left - 1 &&
+        x.right <= y.right + 1 &&
+        x.top >= y.top - 1 &&
+        x.bottom <= y.bottom + 1;
+      if (dentro(a.r, b.r) || dentro(b.r, a.r)) continue;
+      if (incrocio(a.r, b.r))
+        sovrapposti.add(`controlli "${descrivi(a.el)}" e "${descrivi(b.el)}"`);
+    }
+  }
+  return { fuori, spezzate, piccole, tagliati, sovrapposti: [...sovrapposti] };
+}
+
+// Margini di sistema e testo ingrandito finti. Sul sito Expo Router dà sempre margini di sistema
+// zero (il suo `WebSafeAreaProvider` non misura nulla) e react-native-web una scala del testo 1:
+// per i dispositivi con `margini` o `scalaTesto` il codice servito al browser sostituisce quelle
+// costanti con le misure del telefono simulato, e la pagina si disegna senza riprendere l'HTML
+// statico, come nell'app. Se il punto da sostituire non si trova più (Expo Router o
+// react-native-web cambiati) la schermata fallisce: meglio che un controllo che non controlla.
+const marginiZeroNelCodice = 'Object.freeze({top:0,right:0,bottom:0,left:0})';
+const scalaTestoNelCodice = 'fontScale:1,';
+function margini(grandezza) {
+  return { alto: 0, basso: 0, sinistra: 0, destra: 0, ...grandezza.margini };
+}
+async function simulaDispositivo(contesto, grandezza, errori) {
+  const { alto, basso, sinistra, destra } = margini(grandezza);
+  const scala = grandezza.scalaTesto ?? 1;
+  const conMargini = alto + basso + sinistra + destra > 0;
+  if (!conMargini && scala === 1) return;
+  // Come sul telefono, l'app si disegna da zero invece di riprendere l'HTML statico, fatto con
+  // margini zero: React non correggerebbe gli stili già scritti nella pagina.
+  await contesto.addInitScript(() =>
+    Object.defineProperty(globalThis, '__EXPO_ROUTER_HYDRATE__', { get: () => false, set() {} }),
+  );
+  await contesto.route('**/_expo/static/js/web/entry-*.js', async (route) => {
+    const risposta = await route.fetch();
+    let codice = await risposta.text();
+    if (conMargini) {
+      const volte = codice.split(marginiZeroNelCodice).length - 1;
+      if (volte !== 1) {
+        errori.push(
+          `barre di sistema non simulate: "${marginiZeroNelCodice}" trovato ${volte} volte`,
+        );
+      }
+      codice = codice.replace(
+        marginiZeroNelCodice,
+        `Object.freeze({top:${alto},right:${destra},bottom:${basso},left:${sinistra}})`,
+      );
+    }
+    if (scala !== 1) {
+      // Le dimensioni della finestra di react-native-web: iniziali (finestra e schermo) e dopo
+      // ogni cambio di grandezza.
+      const volte = codice.split(scalaTestoNelCodice).length - 1;
+      if (volte < 2) {
+        errori.push(
+          `testo ingrandito non simulato: "${scalaTestoNelCodice}" trovato ${volte} volte`,
+        );
+      }
+      codice = codice.replaceAll(scalaTestoNelCodice, `fontScale:${scala},`);
+    }
+    await route.fulfill({ response: risposta, body: codice });
+  });
+}
+
+// Scorre ogni zona che scorre dall'inizio alla fine e a ogni passo guarda cosa si vede:
+// - a metà della barra di stato: lì il contenuto che scorre non deve mai passare (si sovrappone
+//   all'ora e alle icone di sistema);
+// - sotto e ai lati di ciò che galleggia in basso (la barra del menu): lì un pezzo di contenuto
+//   che affiora sembra un elemento fuori posto (il logo del piè di pagina sotto il menu).
+// Sotto la sola barra dei gesti di Android, senza niente che galleggi, il contenuto può passare:
+// è il comportamento normale delle app a tutto schermo.
+async function controllaZoneDiSistema({ alto, sinistra, destra }) {
+  const larghezza = document.documentElement.clientWidth;
+  const altezza = window.innerHeight;
+  const descrivi = (el) =>
+    (el.getAttribute?.('aria-label') || el.innerText || el.textContent || el.tagName)
+      .trim()
+      .slice(0, 40);
+  const contenuto = (el) =>
+    Boolean(el.closest('svg, img')) ||
+    [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.data.trim());
+  const zone = [...document.querySelectorAll('body *')].filter(
+    (el) =>
+      ['auto', 'scroll'].includes(getComputedStyle(el).overflowY) &&
+      (el.checkVisibility?.() ?? true) &&
+      el.clientHeight > 0,
+  );
+  const dentroUnaZona = (el) => zone.some((z) => z.contains(el));
+  // Ciò che galleggia in basso: posizionato sopra le zone che scorre, con qualcosa da toccare.
+  const galleggianti = [...document.querySelectorAll('body *')]
+    .filter((el) => ['absolute', 'fixed'].includes(getComputedStyle(el).position))
+    .filter((el) => !dentroUnaZona(el) && (el.checkVisibility?.() ?? true))
+    .filter((el) => el.querySelector('button, a, [role=button], [role=link], [role=tab]'))
+    .map((el) => el.getBoundingClientRect())
+    .filter((r) => r.height > 0 && r.height < altezza / 3 && r.bottom > altezza - 120);
+  // Punti da guardare: la riga a metà della barra di stato; per ogni elemento che galleggia, la
+  // riga tra il suo bordo basso e lo schermo e la riga a metà della sua altezza ai suoi lati.
+  const punti = [];
+  const riga = (y, nome, salta = () => false) => {
+    for (let x = 6; x < larghezza; x += 12) if (!salta(x)) punti.push({ x, y, nome });
+  };
+  // Sotto la barra di stato e la tacca non va nessun testo, neanche fermo (un'intestazione
+  // disegnata dal bordo): queste righe si guardano anche fuori dalle zone che scorrono.
+  if (alto > 0) riga(alto / 2, 'barra di stato');
+  for (const p of punti) p.ovunque = true;
+  // Telefono girato: la tacca o la fotocamera stanno di lato, a tutta altezza.
+  const colonna = (x, nome) => {
+    for (let y = 6; y < altezza; y += 12) punti.push({ x, y, nome, ovunque: true });
+  };
+  if (sinistra > 0) colonna(sinistra / 2, 'tacca a sinistra');
+  if (destra > 0) colonna(larghezza - destra / 2, 'zona di sistema a destra');
+  for (const r of galleggianti) {
+    if (altezza - r.bottom >= 2) riga((r.bottom + altezza) / 2, 'barra del menu, sotto');
+    riga(r.top + r.height / 2, 'barra del menu, ai lati', (x) => x >= r.left && x <= r.right);
+  }
+  const sotto = new Set();
+  for (const { x, y, nome, ovunque } of punti) {
+    const el = ovunque && document.elementFromPoint(x, y);
+    if (el && !dentroUnaZona(el) && contenuto(el)) sotto.add(`${nome}: ${descrivi(el)}`);
+  }
+  const fotogramma = () =>
+    new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  for (const zona of zone) {
+    const inizio = zona.scrollTop;
+    const fine = zona.scrollHeight - zona.clientHeight;
+    for (let pos = 0; ; pos = Math.min(pos + 120, fine)) {
+      zona.scrollTop = pos;
+      await fotogramma();
+      for (const { x, y, nome } of punti) {
+        const el = document.elementFromPoint(x, y);
+        if (el && zona.contains(el) && contenuto(el)) sotto.add(`${nome}: ${descrivi(el)}`);
+      }
+      if (pos >= fine) break;
+    }
+    zona.scrollTop = inizio;
+  }
+  await fotogramma();
+  return [...sotto];
+}
+
+// Leggibilità e lettore di schermo con axe-core (le regole WCAG 2.2 A e AA): contrasto del testo
+// sul suo fondo, nome di ogni controllo, immagine e campo, ruoli e stati ARIA validi, lingua della
+// pagina, intestazioni. Conta solo ciò che axe dà per certo ("violations"); i casi che non sa
+// decidere (testo sopra un'immagine o una sfumatura) restano alla revisione a occhio.
+const sorgenteAxe = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+async function controllaAccessibilita(pagina) {
+  await pagina.evaluate(sorgenteAxe);
+  const violazioni = await pagina.evaluate(async () => {
+    // Le decorazioni nascoste ai lettori di schermo (il prezzo in filigrana della card) sono
+    // escluse anche dal contrasto (WCAG 1.4.3: "pura decorazione").
+    const esito = await globalThis.axe.run(
+      { include: [document], exclude: [['[aria-hidden="true"]']] },
+      {
+        runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
+        resultTypes: ['violations'],
+        rules: {
+          // react-native-web scrive ogni pezzo di testo in un elemento suo, senza spazi tra uno e
+          // l'altro: axe legge "datiIl file…" e non lo ritrova nel nome ("Scarica i miei dati, Il
+          // file…"), anche se il nome comincia con il testo visibile come chiede WCAG 2.5.3.
+          'label-content-name-mismatch': { enabled: false },
+        },
+      },
+    );
+    return esito.violations.map((v) => ({
+      regola: v.id,
+      dove: v.nodes.slice(0, 3).map((n) => (n.target ?? []).join(' ').slice(0, 80)),
+      perche: v.nodes[0]?.failureSummary?.split('\n').slice(1, 2).join(' ').trim() ?? v.help,
+    }));
+  });
+  return violazioni.map((v) => `${v.regola}: ${v.perche} (${v.dove.join(', ')})`);
+}
+
+// Sicurezza del sito esportato: nessun segreto nei file che arrivano al browser (la chiave segreta
+// di Supabase, chiavi private, token con il ruolo di servizio). Le variabili EXPO_PUBLIC_ e il
+// codice finiscono tutti qui: è l'ultimo punto in cui un segreto si ferma prima di essere
+// pubblicato.
+function controllaSegreti(cartella) {
+  const trovati = [];
+  const schemi = [
+    [/sb_secret_[A-Za-z0-9_-]{8,}/, 'chiave segreta di Supabase'],
+    [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, 'chiave privata'],
+    [/SUPABASE_(SECRET|SERVICE_ROLE)_KEY/, 'nome della variabile della chiave segreta'],
+  ];
+  const visita = (dir) => {
+    for (const voce of fs.readdirSync(dir, { withFileTypes: true })) {
+      const file = path.join(dir, voce.name);
+      if (voce.isDirectory()) visita(file);
+      else if (/\.(js|html|json|map|txt)$/.test(voce.name)) {
+        const testo = fs.readFileSync(file, 'utf8');
+        const nome = path.relative(cartella, file);
+        for (const [schema, cosa] of schemi)
+          if (schema.test(testo)) trovati.push(`${cosa} in ${nome}`);
+        // Un token JWT con il ruolo di servizio (la vecchia chiave segreta di Supabase).
+        for (const [token] of testo.matchAll(
+          /eyJ[A-Za-z0-9_-]+\.(eyJ[A-Za-z0-9_-]+)\.[A-Za-z0-9_-]*/g,
+        )) {
+          const corpo = Buffer.from(token.split('.')[1], 'base64url').toString('utf8');
+          if (corpo.includes('service_role'))
+            trovati.push(`token con il ruolo di servizio in ${nome}`);
+        }
+      }
+    }
+  };
+  visita(cartella);
+  return trovati;
+}
+
+// Collegamenti verso altri siti: aperti in una scheda nuova solo con rel="noopener" (la pagina
+// aperta non deve poter comandare la nostra) e mai in chiaro (http://).
+function controllaCollegamenti() {
+  const problemi = [];
+  for (const a of document.querySelectorAll('a[href]')) {
+    const url = new URL(a.href, location.href);
+    if (url.origin === location.origin || !/^https?:$/.test(url.protocol)) continue;
+    if (url.protocol === 'http:') problemi.push(`collegamento non cifrato: ${url.href}`);
+    const rel = (a.getAttribute('rel') ?? '').split(/\s+/);
+    if (a.target === '_blank' && !rel.includes('noopener') && !rel.includes('noreferrer')) {
+      problemi.push(`scheda nuova senza noopener: ${url.href}`);
+    }
+  }
+  return problemi;
+}
+
+// Tastiera aperta: si tocca il primo campo visibile (dopo l'azione della schermata, se c'è) e il
+// campo deve restare visibile sopra la tastiera e sotto la barra di stato, non coperto da altro
+// (la barra del menu che sale con la tastiera). Senza campi risponde null.
+async function apriTastiera(alto) {
+  // Solo i campi che aprono la tastiera, e non quelli dietro un pannello aperto.
+  const campo = [...document.querySelectorAll('input, textarea')].find(
+    (el) =>
+      !['hidden', 'checkbox', 'radio', 'button', 'submit'].includes(el.type) &&
+      !el.closest('[aria-hidden="true"], [inert]') &&
+      (el.checkVisibility?.() ?? true),
+  );
+  if (!campo) return null;
+  // Lo scorrimento fino al campo lo deve fare l'app, non il browser.
+  campo.focus({ preventScroll: true });
+  campo.scrollIntoView?.({ block: 'nearest' });
+  await new Promise((r) => setTimeout(r, 300));
+  const r = campo.getBoundingClientRect();
+  const nome = campo.getAttribute('aria-label') || campo.name || 'campo';
+  if (r.top < alto - 1 || r.bottom > window.innerHeight + 1) {
+    return `il campo "${nome}" resta sotto la tastiera o sopra lo schermo (${Math.round(r.top)}–${Math.round(r.bottom)})`;
+  }
+  const sopra = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+  if (sopra && sopra !== campo && !campo.contains(sopra) && !sopra.contains(campo)) {
+    const label = sopra.closest('label');
+    if (!label || !label.contains(campo)) {
+      return `il campo "${nome}" è coperto da "${(sopra.innerText || sopra.tagName).trim().slice(0, 40)}"`;
+    }
+  }
+  return 'ok';
+}
+
+// ---------------------------------------------------------------------------------------------
+// Sito statico servito in locale (come lo servirà la VPS: /percorso → percorso.html)
+
+// Una rotta con un segmento variabile (`/appuntamenti/<id>`) è esportata una volta sola, come
+// `appuntamenti/[id].html`: il server deve dare quella pagina, non la 404, altrimenti React trova
+// sulla pagina l'HTML della 404 e la riprende male (errore #418). Lo fa anche `npx expo serve`.
+function rottaDinamica(cartella, percorso) {
+  const cartellaRotta = path.posix.dirname(percorso);
+  const dove = path.join(cartella, path.normalize(cartellaRotta));
+  if (!dove.startsWith(cartella) || !fs.existsSync(dove) || !fs.statSync(dove).isDirectory()) {
+    return [];
+  }
+  return fs
+    .readdirSync(dove)
+    .filter((nome) => /^\[[^\]]+\]\.html$/.test(nome))
+    .map((nome) => path.posix.join(cartellaRotta, nome));
+}
+
+function servi(cartella) {
+  const tipi = {
+    '.html': 'text/html; charset=utf-8',
+    '.js': 'text/javascript',
+    '.css': 'text/css',
+    '.png': 'image/png',
+    '.ico': 'image/x-icon',
+    '.ttf': 'font/ttf',
+    '.json': 'application/json',
+    '.svg': 'image/svg+xml',
+  };
+  const server = http.createServer((req, res) => {
+    const percorso = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    const candidati = [
+      percorso,
+      `${percorso}.html`,
+      path.posix.join(percorso, 'index.html'),
+      ...rottaDinamica(cartella, percorso),
+      '/+not-found.html',
+    ];
+    for (const candidato of candidati) {
+      const file = path.join(cartella, path.normalize(candidato));
+      if (!file.startsWith(cartella)) break;
+      if (fs.existsSync(file) && fs.statSync(file).isFile()) {
+        res.writeHead(candidato === '/+not-found.html' ? 404 : 200, {
+          'content-type': tipi[path.extname(file)] ?? 'application/octet-stream',
+        });
+        fs.createReadStream(file).pipe(res);
+        return;
+      }
+    }
+    res.writeHead(404).end();
+  });
+  return new Promise((risolvi) => server.listen(0, '127.0.0.1', () => risolvi(server)));
+}
+
+// ---------------------------------------------------------------------------------------------
+
+function esporta() {
+  console.log('Export del sito con il backend finto…');
+  const esito = spawnSync(
+    process.execPath,
+    [
+      require.resolve('expo/bin/cli'),
+      'export',
+      '--platform',
+      'web',
+      '--output-dir',
+      cartellaExport,
+      // Senza la cache di Metro: con più copie della repo sullo stesso computer (worktree) la cache
+      // può riportare le schermate di un'altra copia.
+      '--clear',
+    ],
+    {
+      cwd: radice,
+      stdio: 'inherit',
+      env: {
+        ...process.env,
+        EXPO_OFFLINE: '1',
+        EXPO_PUBLIC_SUPABASE_URL: backend,
+        EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: chiaveFinta,
+        EXPO_PUBLIC_SITO_URL: '',
+      },
+    },
+  );
+  if (esito.status !== 0) process.exit(esito.status ?? 1);
+}
+
+async function main() {
+  const argomenti = process.argv.slice(2);
+  const indiceSolo = argomenti.indexOf('--solo');
+  const solo = indiceSolo >= 0 ? argomenti[indiceSolo + 1]?.split(',') : null;
+  if (!argomenti.includes('--senza-export')) esporta();
+
+  let chromium;
+  try {
+    ({ chromium } = require('playwright'));
+  } catch {
+    console.error('Manca Playwright: lancia npm ci, poi una volta npx playwright install chromium');
+    process.exit(1);
+  }
+
+  fs.rmSync(cartellaUscita, { recursive: true, force: true });
+  fs.mkdirSync(cartellaUscita, { recursive: true });
+  const server = await servi(cartellaExport);
+  const indirizzo = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch();
+  const rapporto = [];
+
+  // `--gruppo 2/3`: in CI i dispositivi si dividono tra più macchine che girano insieme.
+  const indiceGruppo = argomenti.indexOf('--gruppo');
+  const [gruppo, gruppi] = (indiceGruppo >= 0 ? argomenti[indiceGruppo + 1] : '1/1')
+    .split('/')
+    .map(Number);
+  const scelte = grandezze
+    .filter((g) => !solo || solo.includes(g.nome))
+    .filter((_, i) => i % gruppi === gruppo - 1);
+  if (scelte.length === 0) {
+    console.error('Nessun dispositivo scelto: controlla --solo e --gruppo (per esempio 2/3).');
+    process.exit(1);
+  }
+  for (const grandezza of scelte) {
+    fs.mkdirSync(path.join(cartellaUscita, grandezza.nome), { recursive: true });
+  }
+  // Ogni schermata ha il suo contesto del browser: si fotografano più schermate insieme.
+  const lavori = scelte.flatMap((grandezza) =>
+    schermate.map((schermata) => ({ grandezza, schermata })),
+  );
+  // Quasi tutto il tempo è attesa (rete finta, animazioni, nuovi tentativi): due pagine per
+  // processore, al massimo 8.
+  const insieme = Math.max(1, Math.min(8, 2 * (os.availableParallelism?.() ?? os.cpus().length)));
+  const fotografa = async ({ grandezza, schermata }) => {
+    // Con la tastiera aperta resta visibile solo la parte sopra la tastiera (come con
+    // `adjustResize` di Android e come la vede il browser del telefono).
+    const altezzaVisibile = grandezza.altezza - (grandezza.tastiera ?? 0);
+    const contesto = await browser.newContext({
+      viewport: { width: grandezza.larghezza, height: altezzaVisibile },
+      deviceScaleFactor: grandezza.scala,
+      isMobile: grandezza.telefono && grandezza.larghezza < 600,
+      hasTouch: grandezza.telefono,
+      locale: 'it-IT',
+      timezoneId: 'Europe/Rome',
+      reducedMotion: 'reduce',
+    });
+    await backendFinto(contesto, schermata.stato);
+    if (schermata.cliente) {
+      await contesto.addInitScript(
+        ([nome, valore]) => localStorage.setItem(nome, valore),
+        [nomeSessione, JSON.stringify(sessioneFinta())],
+      );
+    }
+    const pagina = await contesto.newPage();
+    await pagina.clock.setFixedTime(adesso);
+    const errori = [];
+    pagina.on('pageerror', (e) => errori.push(e.message));
+    // Privacy (GDPR, regola 13): la pagina parla solo con il sito e con il backend. Un font, uno
+    // script o un'immagine da un altro indirizzo manderebbe l'IP del cliente a terzi senza consenso.
+    const terzi = new Set();
+    pagina.on('request', (richiesta) => {
+      const { origin, protocol } = new URL(richiesta.url());
+      if (['data:', 'blob:'].includes(protocol)) return;
+      if (origin !== indirizzo && origin !== backend) terzi.add(origin);
+    });
+    await simulaDispositivo(contesto, grandezza, errori);
+
+    let fallita = null;
+    let tastiera = null;
+    try {
+      await pagina.goto(indirizzo + schermata.percorso, { waitUntil: 'networkidle' });
+      // L'apertura animata copre la pagina all'avvio (con "riduci movimento" circa un secondo):
+      // si fotografa la pagina, non l'apertura (docs/guida/apertura.md).
+      await pagina
+        .locator('[data-testid="apertura"]')
+        .waitFor({ state: 'detached', timeout: 15000 });
+      await pagina.waitForTimeout(800);
+      // Gli errori arrivano dopo i nuovi tentativi automatici (src/lib/dati/client.ts).
+      if (schermata.stato === 'errore') {
+        await pagina.getByText('Non riesco a caricare').first().waitFor({ timeout: 20000 });
+      }
+      if (schermata.azione) await schermata.azione(pagina);
+      if (grandezza.tastiera) {
+        tastiera = await pagina.evaluate(apriTastiera, margini(grandezza).alto);
+        // Una schermata senza campi non apre la tastiera: con questo dispositivo non si prova.
+        if (tastiera === null) {
+          await contesto.close();
+          return;
+        }
+      }
+      await pagina.waitForTimeout(400);
+    } catch (e) {
+      fallita = e.message.split('\n')[0];
+    }
+    const controlli = await pagina.evaluate(controllaPagina, grandezza.telefono);
+    controlli.zoneDiSistema =
+      grandezza.margini && !grandezza.tastiera
+        ? await pagina.evaluate(controllaZoneDiSistema, margini(grandezza))
+        : [];
+    controlli.tastiera = tastiera ? [tastiera].filter((t) => t !== 'ok') : [];
+    controlli.terzi = [...terzi];
+    controlli.accessibilita = await controllaAccessibilita(pagina);
+    controlli.sicurezza = await pagina.evaluate(controllaCollegamenti);
+    // Le pagine scorrono dentro un contenitore, non nella finestra: per avere tutta la pagina
+    // nell'immagine si allunga la finestra fino all'altezza del contenuto.
+    const altezzaContenuto = await pagina.evaluate(() =>
+      Math.max(
+        ...[...document.querySelectorAll('body *')]
+          .filter((el) => ['auto', 'scroll'].includes(getComputedStyle(el).overflowY))
+          .filter((el) => el.checkVisibility?.() ?? true)
+          .map((el) => el.scrollHeight - el.clientHeight + window.innerHeight),
+        window.innerHeight,
+      ),
+    );
+    if (altezzaContenuto > grandezza.altezza && !grandezza.tastiera) {
+      await pagina.setViewportSize({
+        width: grandezza.larghezza,
+        height: Math.min(altezzaContenuto, 6000),
+      });
+      await pagina.waitForTimeout(400);
+    }
+    const file = path.join(grandezza.nome, `${schermata.nome}.png`);
+    await pagina.screenshot({ path: path.join(cartellaUscita, file) });
+    rapporto.push({
+      grandezza: grandezza.nome,
+      schermata: schermata.nome,
+      file,
+      fallita,
+      errori,
+      ...controlli,
+    });
+    await contesto.close();
+  };
+  let prossimo = 0;
+  await Promise.all(
+    Array.from({ length: insieme }, async () => {
+      while (prossimo < lavori.length) await fotografa(lavori[prossimo++]);
+    }),
+  );
+  // Stesso ordine a ogni giro, qualunque sia l'ordine di arrivo.
+  const ordine = (voce) =>
+    scelte.findIndex((g) => g.nome === voce.grandezza) * schermate.length +
+    schermate.findIndex((x) => x.nome === voce.schermata);
+  rapporto.sort((a, b) => ordine(a) - ordine(b));
+
+  await browser.close();
+  server.close();
+  fs.writeFileSync(path.join(cartellaUscita, 'rapporto.json'), JSON.stringify(rapporto, null, 2));
+
+  const segreti = controllaSegreti(cartellaExport);
+  for (const s of segreti) console.log(`ERRORE di sicurezza nel sito esportato: ${s}`);
+  let problemi = segreti.length;
+  for (const voce of rapporto) {
+    const righe = [];
+    if (voce.fallita) righe.push(`  ERRORE nella prova: ${voce.fallita}`);
+    for (const e of voce.errori) righe.push(`  ERRORE della pagina: ${e}`);
+    for (const f of voce.fuori) righe.push(`  ERRORE esce dallo schermo: ${f}`);
+    for (const p of voce.spezzate) righe.push(`  ERRORE parola spezzata nel titolo: ${p}`);
+    for (const z of voce.zoneDiSistema)
+      righe.push(`  ERRORE contenuto che scorre visibile nella ${z}`);
+    for (const t of voce.sovrapposti) righe.push(`  ERRORE si sovrappongono: ${t}`);
+    for (const t of voce.tastiera) righe.push(`  ERRORE con la tastiera aperta: ${t}`);
+    for (const a of voce.accessibilita) righe.push(`  ERRORE di accessibilità: ${a}`);
+    for (const t of voce.sicurezza) righe.push(`  ERRORE di sicurezza: ${t}`);
+    for (const t of voce.terzi) righe.push(`  ERRORE richiesta a un sito di terzi: ${t}`);
+    for (const p of voce.piccole) righe.push(`  avviso, area toccabile piccola: ${p}`);
+    for (const t of voce.tagliati) righe.push(`  avviso, testo tagliato: ${t}`);
+    problemi +=
+      (voce.fallita ? 1 : 0) +
+      voce.errori.length +
+      voce.fuori.length +
+      voce.spezzate.length +
+      voce.zoneDiSistema.length +
+      voce.sovrapposti.length +
+      voce.tastiera.length +
+      voce.accessibilita.length +
+      voce.sicurezza.length +
+      voce.terzi.length;
+    if (righe.length) console.log(`${voce.grandezza} · ${voce.schermata}\n${righe.join('\n')}`);
+  }
+  console.log(
+    `\n${rapporto.length} schermate in ${path.relative(radice, cartellaUscita)}/, ${problemi} errori.`,
+  );
+  process.exit(problemi > 0 ? 1 : 0);
+}
+
+module.exports = { schermate, grandezze, rotteSenzaSchermata };
+
+if (require.main === module) void main();

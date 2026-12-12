@@ -110,7 +110,7 @@ export default function Home() {
       {avvisoHome ? <AvvisoInLinea tipo="informazione">{avvisoHome}</AvvisoInLinea> : null}
       {inAlto ? null : (
         <View style={{ alignItems: 'center' }}>
-          <Logo posto="intestazioneHome" />
+          <Logo posto="intestazioneHome" arrivoApertura />
         </View>
       )}
 

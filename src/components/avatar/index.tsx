@@ -4,8 +4,10 @@ import { Image } from 'expo-image';
 import { useState } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { Icona, type NomeIcona } from '@/components/icona';
 import { Skeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
+import { scalaMassimaControlli } from '@/theme/scala-sito';
 import { tema } from '@/theme';
 
 import { iniziali } from './iniziali';
@@ -20,6 +22,8 @@ export type PropsAvatar = {
   nome: string;
   /** Indirizzo della foto; senza, o se non si carica, compaiono le iniziali. */
   foto?: string | null;
+  /** Un'icona al posto di foto e iniziali (la voce "Chiunque" della scelta del barbiere). */
+  icona?: NomeIcona;
   selezionato?: boolean;
   misura?: number;
   /** Nascosto allo screen reader quando il nome è già scritto accanto. */
@@ -31,6 +35,7 @@ export type PropsAvatar = {
 export function Avatar({
   nome,
   foto,
+  icona,
   selezionato = false,
   misura = tema.misura.avatar,
   decorativo = false,
@@ -38,7 +43,7 @@ export function Avatar({
   testID,
 }: PropsAvatar) {
   const [fotoRotta, setFotoRotta] = useState(false);
-  const conFoto = Boolean(foto) && !fotoRotta;
+  const conFoto = !icona && Boolean(foto) && !fotoRotta;
   const esterno = misura + 2 * (anello + distacco);
 
   return (
@@ -75,7 +80,9 @@ export function Avatar({
           overflow: 'hidden',
         }}
       >
-        {conFoto ? (
+        {icona ? (
+          <Icona nome={icona} decorativa />
+        ) : conFoto ? (
           <Image
             testID="avatar-foto"
             source={{ uri: foto ?? undefined }}
@@ -86,7 +93,15 @@ export function Avatar({
             accessible={false}
           />
         ) : (
-          <Testo stile="titoloS" numberOfLines={1} adjustsFontSizeToFit>
+          // Le iniziali sono due ("Vincenzo V." e "Vincenzo I."): nel font dei titoli, stretto e
+          // alto, si toccavano. Nel testo delle righe restano leggibili e distinte, come nel mock.
+          // Stanno in un cerchio di misura fissa: con il testo grande crescono fino al 200%.
+          <Testo
+            stile="riga"
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            maxFontSizeMultiplier={scalaMassimaControlli}
+          >
             {iniziali(nome)}
           </Testo>
         )}

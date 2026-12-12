@@ -2,7 +2,16 @@
 import { Platform, Text, type TextProps } from 'react-native';
 
 import { ariaSito } from '@/components/accessibilita';
-import { propsTesto, tema, type NomeColore, type NomeStile } from '@/theme';
+import { conScalaDelSito, scalaTestoSito } from '@/theme/scala-sito';
+import {
+  propsTesto,
+  riduzioneTitolo,
+  stileTestoRidotto,
+  tema,
+  useFinestra,
+  type NomeColore,
+  type NomeStile,
+} from '@/theme';
 
 export type PropsTesto = TextProps & {
   stile?: NomeStile;
@@ -22,12 +31,15 @@ export function Testo({ stile = 'corpo', colore, cifreFisse, style, ...props }: 
     <Text
       maxFontSizeMultiplier={maxFontSizeMultiplier}
       {...props}
-      style={[
-        stileTesto,
-        { color: tema.colori[colore ?? coloreDiBase[stile] ?? 'testo'] },
-        cifreFisse && { fontVariant: ['tabular-nums'] },
-        style,
-      ]}
+      style={conScalaDelSito(
+        [
+          stileTesto,
+          { color: tema.colori[colore ?? coloreDiBase[stile] ?? 'testo'] },
+          cifreFisse && { fontVariant: ['tabular-nums'] },
+          style,
+        ],
+        props.maxFontSizeMultiplier ?? maxFontSizeMultiplier,
+      )}
     />
   );
 }
@@ -54,6 +66,22 @@ export function Titolo({ livello = 'm', children, colore, style, ...props }: Pro
   const stile = stiliTitolo[livello];
   const finale = /[.?!]$/.test(children) ? children.slice(-1) : '';
   const corpo = finale ? children.slice(0, -1) : children;
+  // Su uno schermo stretto, o con il testo di sistema ingrandito, la parola più lunga non deve
+  // uscire dallo schermo né andare a capo a metà: il titolo si rimpicciolisce quanto basta.
+  const { larghezza, scalaTesto } = useFinestra();
+  const { scalaMassima } = tema.testo[stile];
+  const fattore =
+    larghezza === null
+      ? 1
+      : riduzioneTitolo(
+          children,
+          tema.testo[stile].stile.fontSize ?? 0,
+          larghezza - 2 * tema.spazio.margineSchermata,
+          Math.min(
+            Platform.OS === 'web' ? scalaTestoSito : scalaTesto,
+            scalaMassima ?? Number.POSITIVE_INFINITY,
+          ),
+        );
   return (
     <Testo
       accessibilityRole="header"
@@ -61,10 +89,19 @@ export function Titolo({ livello = 'm', children, colore, style, ...props }: Pro
       {...props}
       stile={stile}
       colore={colore}
-      style={[spazioPerGliAccenti(stile), style]}
+      style={[
+        spazioPerGliAccenti(stile, fattore),
+        fattore < 1 && stileTestoRidotto(stile, fattore),
+        style,
+      ]}
     >
       {corpo}
-      {finale ? <Text style={{ color: tema.colori.oro }}>{finale}</Text> : null}
+      {finale ? (
+        // Sul fondo oro il punto oro sparirebbe: lì prende il colore del titolo.
+        <Text style={{ color: colore === 'suOro' ? tema.colori.suOro : tema.colori.oro }}>
+          {finale}
+        </Text>
+      ) : null}
     </Testo>
   );
 }
@@ -74,9 +111,12 @@ export function Titolo({ livello = 'm', children, colore, style, ...props }: Pro
  * maiuscole ("È"): si dà al testo lo spazio che manca sopra e lo si toglie fuori, così
  * l'ingombro resta quello voluto.
  */
-function spazioPerGliAccenti(stile: NomeStile) {
+function spazioPerGliAccenti(stile: NomeStile, fattore = 1) {
   if (Platform.OS !== 'android') return undefined;
   const { fontSize = 0, lineHeight } = tema.testo[stile].stile;
-  const mancante = lineHeight === undefined ? 0 : Math.ceil(fontSize - lineHeight);
+  const mancante =
+    lineHeight === undefined
+      ? 0
+      : Math.ceil(Math.floor(fontSize * fattore) - Math.floor(lineHeight * fattore));
   return mancante > 0 ? { paddingTop: mancante, marginTop: -mancante } : undefined;
 }

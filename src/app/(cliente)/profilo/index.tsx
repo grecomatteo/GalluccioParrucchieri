@@ -17,6 +17,7 @@ import { Pulsante } from '@/components/pulsante';
 import { RigaDiElenco } from '@/components/riga';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Etichetta, Testo, Titolo } from '@/components/testo';
+import { TitoloPagina } from '@/components/titolo-pagina';
 import { eliminaAccount, type Esito } from '@/lib/accesso/azioni';
 import { ColonnaCliente } from '@/lib/navigazione/colonna-cliente';
 import { RichiedeAccesso } from '@/lib/navigazione/richiede-accesso';
@@ -42,9 +43,12 @@ export function generateMetadata() {
 
 export default function Profilo() {
   return (
-    <RichiedeAccesso scheda="profilo" attesa={<ProfiloSkeleton />}>
-      <ContenutoProfilo />
-    </RichiedeAccesso>
+    <>
+      <TitoloPagina titolo="Profilo" />
+      <RichiedeAccesso scheda="profilo" attesa={<ProfiloSkeleton />}>
+        <ContenutoProfilo />
+      </RichiedeAccesso>
+    </>
   );
 }
 
@@ -176,6 +180,12 @@ function ContenutoProfilo() {
       ) : null}
 
       <View>
+        <RigaDiElenco
+          titolo="I tuoi appuntamenti"
+          sottotitolo="Prossimi e passati"
+          icona="data"
+          onPress={() => router.push('/appuntamenti')}
+        />
         <RigaDiElenco
           titolo="I tuoi dati"
           sottotitolo="Nome, telefono, data di nascita"

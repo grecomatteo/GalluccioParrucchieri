@@ -8,6 +8,7 @@ Questa guida spiega come funziona Galluccio Parrucchieri senza dover leggere il 
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | capire cos'è l'app e con cosa è fatta                                      | [`../../README.md`](../../README.md), poi [architettura](architettura.md) |
 | avviare il progetto sul tuo computer                                       | [sviluppo locale](sviluppo-locale.md)                                     |
+| provare la versione di oggi, passo per passo (sito, Android, iPhone)       | [prova della 0.1.0](prova-tappa-1.md)                                     |
 | capire database, permessi, migrazioni e test del backend                   | [backend](backend.md)                                                     |
 | capire login, Google, Apple ed eliminazione dell'account                   | [accesso](accesso.md)                                                     |
 | installare, proteggere, aggiornare e ripristinare il backend sulla VPS     | [messa in produzione](produzione.md)                                      |
@@ -26,11 +27,13 @@ Questa guida spiega come funziona Galluccio Parrucchieri senza dover leggere il 
 
 Una pagina per area dell'app, aggiunta quando l'area viene costruita: cosa fa per l'utente, regole di dominio, dove sta il codice, tabelle e permessi coinvolti, come si prova.
 
-| Area                                                                             | Pagina                    |
-| -------------------------------------------------------------------------------- | ------------------------- |
-| Accesso, ritorno dopo l'accesso, profilo, eliminazione dell'account              | [accesso](accesso.md)     |
-| Home: dati del salone (contatti, orari, barbieri, foto) e prossimo appuntamento  | [Home](home.md)           |
-| Notifiche: dalla coda del database al telefono (postino, Expo, testi, tentativi) | [notifiche](notifiche.md) |
+| Area                                                                                  | Pagina                          |
+| ------------------------------------------------------------------------------------- | ------------------------------- |
+| Accesso, ritorno dopo l'accesso, profilo, eliminazione dell'account                   | [accesso](accesso.md)           |
+| Home: dati del salone (contatti, orari, barbieri, foto) e prossimo appuntamento       | [Home](home.md)                 |
+| Prenotazione e appuntamenti del cliente: orari liberi, prenotare, spostare, disdire   | [prenotazione](prenotazione.md) |
+| Apertura animata: logo all'avvio, versione completa, breve e ferma, uscita sulla Home | [apertura](apertura.md)         |
+| Notifiche: dalla coda del database al telefono (postino, Expo, testi, tentativi)      | [notifiche](notifiche.md)       |
 
 ## Come si tiene aggiornata
 

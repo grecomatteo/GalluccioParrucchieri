@@ -286,6 +286,7 @@ export type Database = {
           giorno_settimana: number;
           id: string;
           inizio: string;
+          periodo_id: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -294,6 +295,7 @@ export type Database = {
           giorno_settimana: number;
           id?: string;
           inizio: string;
+          periodo_id?: string | null;
         };
         Update: {
           barbiere_id?: string | null;
@@ -301,10 +303,51 @@ export type Database = {
           giorno_settimana?: number;
           id?: string;
           inizio?: string;
+          periodo_id?: string | null;
         };
         Relationships: [
           {
             foreignKeyName: 'orari_settimanali_barbiere_id_fkey';
+            columns: ['barbiere_id'];
+            isOneToOne: false;
+            referencedRelation: 'barbieri';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'orari_settimanali_periodo_id_fkey';
+            columns: ['periodo_id'];
+            isOneToOne: false;
+            referencedRelation: 'periodi_orario';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      periodi_orario: {
+        Row: {
+          barbiere_id: string | null;
+          creato_il: string;
+          id: string;
+          nome: string;
+          validita: unknown;
+        };
+        ComputedFields: never;
+        Insert: {
+          barbiere_id?: string | null;
+          creato_il?: string;
+          id?: string;
+          nome?: string;
+          validita: unknown;
+        };
+        Update: {
+          barbiere_id?: string | null;
+          creato_il?: string;
+          id?: string;
+          nome?: string;
+          validita?: unknown;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'periodi_orario_barbiere_id_fkey';
             columns: ['barbiere_id'];
             isOneToOne: false;
             referencedRelation: 'barbieri';
@@ -414,6 +457,16 @@ export type Database = {
     };
     Functions: {
       annulla_appuntamento: { Args: { appuntamento_id: string }; Returns: undefined };
+      appuntamenti_fuori_orario: {
+        Args: { giorni?: number };
+        Returns: {
+          appuntamento_id: string;
+          barbiere_id: string;
+          dal_salone: boolean;
+          fine: string;
+          inizio: string;
+        }[];
+      };
       elimina_account: { Args: Record<PropertyKey, never>; Returns: undefined };
       esporta_miei_dati: { Args: Record<PropertyKey, never>; Returns: Json };
       miei_appuntamenti: {
@@ -445,6 +498,15 @@ export type Database = {
         };
         Returns: {
           barbiere_id: string;
+          inizio: string;
+        }[];
+      };
+      orari_salone: {
+        Args: { dal?: string; giorni?: number };
+        Returns: {
+          fine: string;
+          giorno: string;
+          giorno_settimana: number;
           inizio: string;
         }[];
       };

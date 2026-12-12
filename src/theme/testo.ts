@@ -71,3 +71,35 @@ export const testo = Object.fromEntries(
 
 /** Misura minima del testo: nessuno stile scende sotto. */
 export const misuraMinimaTesto = token.testo.minimo.misura;
+
+/**
+ * Larghezza di un carattere maiuscolo del font dei titoli, in frazioni della misura, con un po' di
+ * margine: "PRENOTA" a 82 punti misura 318 (0,55 per lettera); le lettere larghe (M, W) di più.
+ */
+const larghezzaLettera = 0.6;
+
+/**
+ * Di quanto ridurre un titolo perché la sua parola più lunga stia nella larghezza disponibile:
+ * 1 se ci sta già. `scala` è la crescita del testo di sistema che il titolo subirà (con il tetto).
+ */
+export function riduzioneTitolo(
+  titolo: string,
+  misura: number,
+  disponibile: number,
+  scala = 1,
+): number {
+  const lettere = Math.max(0, ...titolo.split(/\s+/).map((parola) => parola.length));
+  const necessaria = lettere * larghezzaLettera * misura * Math.max(scala, 1);
+  if (necessaria <= 0 || disponibile <= 0 || necessaria <= disponibile) return 1;
+  return disponibile / necessaria;
+}
+
+/** Lo stile di testo `nome` rimpicciolito di `fattore`, con interlinea e spaziatura in proporzione. */
+export function stileTestoRidotto(nome: NomeStile, fattore: number): StileTesto {
+  const { fontSize = 0, lineHeight, letterSpacing } = testo[nome].stile;
+  return {
+    fontSize: Math.floor(fontSize * fattore),
+    ...(lineHeight !== undefined && { lineHeight: Math.floor(lineHeight * fattore) }),
+    ...(letterSpacing !== undefined && { letterSpacing: letterSpacing * fattore }),
+  };
+}

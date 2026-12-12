@@ -98,7 +98,7 @@ function risposte(sovrascrivi: Record<string, Risposta> = {}) {
       },
       error: null,
     },
-    orari_settimanali: { data: [], error: null },
+    'rpc:orari_salone': { data: [], error: null },
     ...sovrascrivi,
   };
 }
@@ -125,6 +125,8 @@ describe('profilo', () => {
     expect(screen.getByText('Cliente dal 2026')).toBeTruthy();
     expect(await screen.findByText('Via di Prova 1')).toBeTruthy();
     expect(screen.getByText('Orari non disponibili.')).toBeTruthy();
+    // Il numero si legge come nel piede della Home, con lo spazio dopo il prefisso.
+    expect(screen.getByText('+39 0000000000')).toBeTruthy();
   });
 
   it('con offerte e sorprese accese chiede la data di nascita se manca, e "Non ora" la nasconde', async () => {
@@ -353,7 +355,7 @@ describe('dati personali', () => {
     await fireEvent.changeText(screen.getByLabelText('Data di nascita'), '31/02/2000');
     await fireEvent.press(screen.getByRole('button', { name: 'Salva' }));
     expect(await screen.findByText('Scrivi il tuo nome.')).toBeTruthy();
-    expect(screen.getByText('Scrivi la data di nascita come GG/MM/AAAA.')).toBeTruthy();
+    expect(screen.getByText('Questa data non esiste: controlla giorno e mese.')).toBeTruthy();
     expect(finto.chiamate.some((c) => c.metodo === 'update')).toBe(false);
   });
 
@@ -395,18 +397,7 @@ describe('dati personali', () => {
     expect(router.back).not.toHaveBeenCalled();
   });
 
-  it('aperta da un indirizzo, senza nulla dietro, ha la freccia verso il profilo', async () => {
-    const { useCanGoBack } = jest.requireMock('expo-router');
-    (useCanGoBack as jest.Mock).mockReturnValueOnce(false);
-    await mostra(<DatiPersonali />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Torna al profilo' }));
-    expect(router.replace).toHaveBeenCalledWith('/profilo');
-  });
-
-  it('con la pagina in cronologia lascia la freccia del sistema', async () => {
-    await mostra(<DatiPersonali />);
-    expect(screen.queryByRole('button', { name: 'Torna al profilo' })).toBeNull();
-  });
+  // Aperta da un indirizzo, sotto c'è il profilo: lo prova navigazione/profilo-indirizzo.test.tsx.
 
   it('"Fatto" sulla tastiera due volte: un solo salvataggio e un solo "indietro"', async () => {
     const finto = await mostra(<DatiPersonali />);

@@ -25,17 +25,21 @@ Per collegare l'app al backend locale copia `.env.example` in `.env.local` e com
 
 ## Comandi di tutti i giorni
 
-| Comando            | Quando                                                                                                                                       |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run web`      | provare l'app nel browser                                                                                                                    |
-| `npm run android`  | provarla su emulatore o telefono Android (con Expo Go)                                                                                       |
-| `npm run verify`   | prima di ogni push: formato, lint, tipi, test, test e tipi del postino (`servizi/postino`), build                                            |
-| `npm test`         | solo i test                                                                                                                                  |
-| `npm run format`   | sistemare la formattazione di tutti i file                                                                                                   |
-| `npm run logo`     | dopo un cambio a `design/logo/`: rigenera i tracciati del logo per l'app                                                                     |
-| `npm run icone`    | rigenera icona dell'app, icone di Android e favicon dal logo (prima: `npm i --no-save playwright@1.63.0 && npx playwright install chromium`) |
-| `npm run db:avvia` | avviare il backend locale in Docker (prima volta: alcuni minuti per scaricare le immagini)                                                   |
-| `npm run db:test`  | test del database e dei permessi (backend avviato)                                                                                           |
+| Comando             | Quando                                                                                                                                                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run web`       | provare l'app nel browser                                                                                                                                                                         |
+| `npm run android`   | provarla su emulatore o telefono Android (con Expo Go)                                                                                                                                            |
+| `npm run verify`    | prima di ogni push: formato, lint, tipi, test, test e tipi del postino (`servizi/postino`), build                                                                                                 |
+| `npm test`          | solo i test                                                                                                                                                                                       |
+| `npm run format`    | sistemare la formattazione di tutti i file                                                                                                                                                        |
+| `npm run logo`      | dopo un cambio a `design/logo/`: rigenera i tracciati del logo per l'app                                                                                                                          |
+| `npm run icone`     | rigenera icona dell'app, icone di Android e favicon dal logo (serve Chromium, vedi sotto)                                                                                                         |
+| `npm run apertura`  | rigenera le immagini dei pezzi del logo per l'apertura sul telefono (`assets/apertura/`) e il loro elenco; dopo `npm run logo` se cambia il disegno (stessa preparazione di Playwright)           |
+| `npm run schermate` | fotografa tutte le schermate a sei grandezze e controlla leggibilità e riflusso (serve Chromium, vedi sotto); dettagli in [controlli automatici](controlli-automatici.md#schermate-e-leggibilità) |
+| `npm run db:avvia`  | avviare il backend locale in Docker (prima volta: alcuni minuti per scaricare le immagini)                                                                                                        |
+| `npm run db:test`   | test del database e dei permessi (backend avviato)                                                                                                                                                |
+
+Per `icone` e `schermate` serve una volta il browser di Playwright: `npx playwright install chromium` (Playwright stesso arriva con `npm ci`).
 
 Tutti i comandi del backend sono in [backend](backend.md).
 

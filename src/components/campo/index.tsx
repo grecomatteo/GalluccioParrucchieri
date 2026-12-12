@@ -2,11 +2,12 @@
 // Per la password c'è il pulsante mostra/nascondi. Per passare al campo dopo con "Invio":
 // `returnKeyType="next"` e `onSubmitEditing={() => campoDopo.current?.focus()}`.
 import { useId, useState, type ComponentRef, type Ref } from 'react';
-import { Pressable, TextInput, View, type TextInputProps } from 'react-native';
+import { Platform, Pressable, TextInput, View, type TextInputProps } from 'react-native';
 
 import { ariaSito } from '@/components/accessibilita';
 import { Icona, type NomeIcona } from '@/components/icona';
 import { Testo } from '@/components/testo';
+import { conScalaDelSito } from '@/theme/scala-sito';
 import { propsTesto, tema } from '@/theme';
 
 /** Riferimento a un campo, per spostare il cursore: `useRef<RiferimentoCampo>(null)`. */
@@ -79,7 +80,7 @@ export function Campo({
           }}
           {...props}
           style={[
-            propsTesto('corpo').style,
+            conScalaDelSito(propsTesto('corpo').style),
             {
               color: tema.colori.testo,
               minHeight: tema.misura.campo,
@@ -138,3 +139,12 @@ export function Campo({
 }
 /** Spazio a sinistra del testo quando c'è l'icona: margine, icona e distacco. */
 const rientroConIcona = tema.spazio.m + tema.misura.icona + tema.spazio.xs;
+
+/**
+ * Completamento automatico della data di nascita: "birthdate-full" su iPhone e Android, "bday" sul
+ * sito (il valore HTML; react-native-web passa il testo così com'è e i tipi di React Native non lo
+ * elencano).
+ */
+export const completamentoDataNascita = (
+  Platform.OS === 'web' ? 'bday' : 'birthdate-full'
+) as TextInputProps['autoComplete'];

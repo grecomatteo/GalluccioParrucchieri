@@ -116,7 +116,7 @@ Nessuna delle due entra nel grant di `insert` del cliente: le scrivono solo le f
 
 ## Aggiungi al calendario
 
-- Telefono: modulo di sistema pre-compilato (`addEventWithForm` di `expo-calendar` 58) con titolo "Sfumatura da Galluccio", inizio, fine, indirizzo del salone, promemoria nessuno (li mandiamo noi). Su iPhone basta il permesso "solo aggiunta" (`writeOnlyAccess` nel plugin, iOS 17+): l'app non legge mai il calendario. Il permesso si chiede al primo tocco, con il testo del sistema in italiano. Su Android il modulo di sistema non chiede permessi (documentazione di `expo-calendar` per l'SDK 58), quindi nessun permesso del calendario nel manifest (R-18). La versione 58 usa l'API nuova a classi; le funzioni `*Async` di prima stanno in `expo-calendar/legacy` e non si usano.
+- Telefono: modulo di sistema pre-compilato con titolo "Sfumatura da Galluccio Parrucchieri", inizio, fine, indirizzo del salone, promemoria nessuno (li mandiamo noi). Si usa `createEventInCalendarAsync` di `expo-calendar/legacy` (scelta fatta con la PR 7, T2-09): da iOS 17 apre il modulo senza nessun permesso e su Android usa l'intent `ACTION_INSERT`, anch'esso senza permessi; l'API a classi della versione 58 (`addEventWithForm`) chiederebbe sempre il permesso su iPhone e su Android vorrebbe quello di lettura. Con iOS 16 il sistema chiede ancora il permesso, al tocco, con il testo in italiano. L'app non legge mai il calendario; nessun permesso del calendario nel manifest Android (R-18).
 - Sito: file `.ics` scaricato, generato nell'app (nessun dato al server). `expo-calendar` non esiste sul sito: il modulo `.web.ts` usa solo il `.ics`.
 - Nessun nome del cliente nell'evento: è nel suo calendario.
 
