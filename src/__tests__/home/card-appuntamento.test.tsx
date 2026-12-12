@@ -1,10 +1,10 @@
 // La card del prossimo appuntamento in Home con "Aggiungi al calendario" e "Sposta" (PR 11).
 import { QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import { clientFinto, type Esito } from '@/aiuti-test/client-supabase-finto';
-import { ProssimoAppuntamento } from '@/components/home/prossimo-appuntamento';
+import { ProssimoAppuntamento, siSpostaDallApp } from '@/components/home/prossimo-appuntamento';
 import { aggiungiAlCalendario } from '@/lib/calendario';
 import { creaClientDati } from '@/lib/dati/client';
 import { adessoServer } from '@/lib/orologio';
@@ -32,26 +32,6 @@ const appuntamento = {
   prezzoCentesimi: 2200,
 };
 
-function riga(extra: Record<string, unknown> = {}) {
-  return {
-    id: 'a1',
-    inizio: '2026-12-15T16:30:00+00:00',
-    fine: '2026-12-15T17:10:00+00:00',
-    stato: 'prenotato',
-    motivo_annullamento: null,
-    sostituisce_id: null,
-    prezzo_centesimi: 2200,
-    servizio_id: 's1',
-    servizio_nome: 'Sfumatura',
-    servizio_attivo: true,
-    barbiere_id: 'b1',
-    barbiere_nome: 'Luigi',
-    barbiere_attivo: true,
-    modificabile_fino: '2026-12-15T13:30:00+00:00',
-    ...extra,
-  };
-}
-
 const contatti = {
   indirizzo: 'Via di Prova 1',
   citta: null,
@@ -64,8 +44,13 @@ const contatti = {
 
 const clienti: ReturnType<typeof creaClientDati>[] = [];
 
-async function mostra(miei: Esito) {
-  const finto = clientFinto({ 'rpc:miei_appuntamenti': miei });
+const regole = (ore: number | null): Esito => ({
+  data: { fuso_orario: 'Europe/Rome', giorni_prenotabili: 60, ore_limite_modifica: ore },
+  error: null,
+});
+
+async function mostra(impostazioni: Esito) {
+  const finto = clientFinto({ impostazioni_salone: impostazioni });
   jest.mocked(supabase).mockReturnValue(finto.client);
   const client = creaClientDati();
   client.setDefaultOptions({ queries: { retry: false } });
@@ -81,6 +66,7 @@ async function mostra(miei: Esito) {
       />
     </QueryClientProvider>,
   );
+  return finto;
 }
 
 beforeEach(() => {
@@ -96,7 +82,7 @@ afterEach(() => clienti.splice(0).forEach((c) => c.clear()));
 
 describe('card del prossimo appuntamento in Home', () => {
   it('"Sposta" apre lo spostamento di quell’appuntamento', async () => {
-    await mostra({ data: [riga()], error: null });
+    await mostra(regole(3));
     await fireEvent.press(await screen.findByTestId('home-sposta'));
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/appuntamenti/sposta',
@@ -105,7 +91,7 @@ describe('card del prossimo appuntamento in Home', () => {
   });
 
   it('"Aggiungi al calendario" passa servizio, barbiere, orario e indirizzo del salone', async () => {
-    await mostra({ data: [riga()], error: null });
+    await mostra(regole(3));
     await fireEvent.press(await screen.findByTestId('home-calendario'));
     expect(aggiungiAlCalendario).toHaveBeenCalledTimes(1);
     const [evento] = jest.mocked(aggiungiAlCalendario).mock.calls[0] ?? [];
@@ -117,16 +103,30 @@ describe('card del prossimo appuntamento in Home', () => {
     expect(evento?.luogo).toContain('Via di Prova 1');
   });
 
+  it('senza limite si sposta fino all’inizio, come sul server', () => {
+    const inizio = new Date('2026-12-15T16:30:00Z');
+    expect(siSpostaDallApp(inizio, null, new Date('2026-12-15T16:29:00Z'))).toBe(true);
+    expect(siSpostaDallApp(inizio, null, inizio)).toBe(false);
+    expect(siSpostaDallApp(inizio, 3, new Date('2026-12-15T13:29:59Z'))).toBe(true);
+    expect(siSpostaDallApp(inizio, 3, new Date('2026-12-15T13:30:00Z'))).toBe(false);
+    expect(siSpostaDallApp(inizio, undefined, inizio)).toBe(true);
+  });
+
   it('oltre il limite per spostare dall’app: "Dettagli" al posto di "Sposta"', async () => {
     jest.mocked(adessoServer).mockReturnValue(new Date('2026-12-15T14:00:00Z'));
-    await mostra({ data: [riga()], error: null });
+    await mostra(regole(3));
     await fireEvent.press(await screen.findByTestId('home-dettagli'));
     expect(screen.queryByTestId('home-sposta')).toBeNull();
     expect(router.push).toHaveBeenCalledWith('/appuntamenti/a1');
   });
 
-  it('se l’elenco non si legge resta "Sposta": lo spostamento ricontrolla il limite', async () => {
-    await mostra({ data: null, error: new TypeError('Network request failed') });
-    expect(await screen.findByTestId('home-sposta')).toBeTruthy();
+  it('le regole del salone non si leggono: resta "Sposta", lo spostamento ricontrolla', async () => {
+    jest.mocked(adessoServer).mockReturnValue(new Date('2026-12-15T16:00:00Z'));
+    const finto = await mostra({ data: null, error: new TypeError('Network request failed') });
+    await waitFor(() =>
+      expect(finto.chiamate.some((c) => c.tabella === 'impostazioni_salone')).toBe(true),
+    );
+    await act(async () => undefined);
+    expect(screen.getByTestId('home-sposta')).toBeTruthy();
   });
 });

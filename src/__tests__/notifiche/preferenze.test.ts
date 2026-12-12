@@ -24,6 +24,8 @@ describe('ore dei promemoria', () => {
     expect(titoloPrimaDellInizio(90)).toBe('1 ora e 30 minuti prima');
     expect(titoloPrimaDellInizio(150)).toBe('2 ore e 30 minuti prima');
     expect(titoloPrimaDellInizio(360)).toBe('6 ore prima');
+    expect(titoloPrimaDellInizio(61)).toBe('1 ora e 1 minuto prima');
+    expect(titoloPrimaDellInizio(1)).toBe('1 minuto prima');
     expect(testoGiornoPrima({ giornoPrima: '18:00', minutiPrima: 60 })).toBe(
       'Alle 18:00 del giorno prima',
     );

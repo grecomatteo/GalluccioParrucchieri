@@ -27,7 +27,7 @@ import {
 } from '@/lib/notifiche/preferenze';
 import { chiediPermesso, registraTelefono } from '@/lib/notifiche/telefono';
 import { chiaviProfilo, useProfilo, type Profilo } from '@/lib/profilo';
-import { cambiaPromemoria } from '@/lib/profilo/azioni';
+import { cambiaPromemoria, profiloNonTrovato } from '@/lib/profilo/azioni';
 import { metadatiPrivati } from '@/lib/salone/sito';
 import { useSessione } from '@/lib/sessione';
 import { supabase } from '@/lib/supabase';
@@ -77,13 +77,14 @@ function Contenuto() {
       <Titolo livello="l">Notifiche.</Titolo>
       {sulSito ? (
         <AvvisoInLinea tipo="informazione">
-          Sul sito non arrivano notifiche: promemoria solo sull’app del telefono, conferme e cambi
-          per email.
+          Sul sito non arrivano notifiche: i promemoria arrivano solo sull’app del telefono. Se non
+          la usi, conferme e cambi ti arrivano per email.
         </AvvisoInLinea>
       ) : (
         <StatoDelTelefono />
       )}
 
+      {dati === null ? <AvvisoInLinea>{profiloNonTrovato}</AvvisoInLinea> : null}
       {dati ? (
         <Sezione titolo="Promemoria">
           {ore.data || ore.isError ? (
@@ -117,8 +118,8 @@ function Contenuto() {
             titolo="Per email"
             sottotitolo={
               email
-                ? `A ${email}, se il salone cambia qualcosa o le notifiche sono spente`
-                : 'Se il salone cambia qualcosa o le notifiche sono spente'
+                ? `A ${email}, se il salone cambia qualcosa o se nessun tuo telefono riceve le notifiche`
+                : 'Se il salone cambia qualcosa o se nessun tuo telefono riceve le notifiche'
             }
             separatore={false}
           />
@@ -142,19 +143,32 @@ function Contenuto() {
 function StatoDelTelefono() {
   const { stato, aggiorna } = useStatoPermesso();
   const [chiedendo, setChiedendo] = useState(false);
+  const [nonRegistrato, setNonRegistrato] = useState(false);
   const occupato = useRef(false);
 
   async function attiva() {
     if (occupato.current) return;
     occupato.current = true;
     setChiedendo(true);
+    setNonRegistrato(false);
     const nuovo = await chiediPermesso();
-    if (nuovo === 'concesso') void registraTelefono(supabase());
+    // Si aspetta la registrazione: "attive" deve voler dire che il server conosce il telefono.
+    if (nuovo === 'concesso') {
+      const esito = await registraTelefono(supabase());
+      setNonRegistrato(esito !== 'registrato');
+    }
     aggiorna(nuovo);
     setChiedendo(false);
     occupato.current = false;
   }
 
+  if (stato === 'concesso' && nonRegistrato) {
+    return (
+      <AvvisoInLinea>
+        Permesso dato, ma non riesco a registrare il telefono: riprovo quando riapri l’app.
+      </AvvisoInLinea>
+    );
+  }
   if (stato === undefined || stato === 'concesso') return null;
   if (stato === 'da_chiedere') {
     return (
@@ -175,8 +189,8 @@ function StatoDelTelefono() {
   return (
     <View style={{ gap: tema.spazio.xs }} testID="permesso-negato">
       <AvvisoInLinea tipo="informazione">
-        Le notifiche sono spente nelle impostazioni del telefono: i promemoria non arrivano,
-        conferme e cambi arrivano per email.
+        Le notifiche sono spente nelle impostazioni del telefono: qui i promemoria non arrivano. Se
+        nessun tuo telefono le riceve, conferme e cambi ti arrivano per email.
       </AvvisoInLinea>
       <AzioneTesto
         titolo="Apri Impostazioni"

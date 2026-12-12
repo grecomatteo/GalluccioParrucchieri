@@ -1,7 +1,7 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import { Linking, Platform } from 'react-native';
+import { AppState, Linking, Platform } from 'react-native';
 
 import {
   clientFinto,
@@ -366,7 +366,7 @@ describe('notifiche del profilo', () => {
     const apri = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined);
     await mostra(<NotificheProfilo />);
     expect(await screen.findByTestId('permesso-negato')).toBeTruthy();
-    expect(screen.getByText(/conferme e cambi arrivano per email/)).toBeTruthy();
+    expect(screen.getByText(/conferme e cambi ti arrivano per email/)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('apri-impostazioni'));
     expect(apri).toHaveBeenCalledTimes(1);
   });
@@ -387,6 +387,50 @@ describe('notifiche del profilo', () => {
     await fireEvent.press(await screen.findByTestId('attiva-notifiche'));
     expect(registraTelefono).not.toHaveBeenCalled();
     expect(await screen.findByTestId('permesso-negato')).toBeTruthy();
+  });
+
+  it('permesso dato ma telefono non registrato: lo dice', async () => {
+    jest.mocked(statoPermesso).mockResolvedValue('da_chiedere');
+    jest.mocked(registraTelefono).mockResolvedValueOnce('errore');
+    await mostra(<NotificheProfilo />);
+    await fireEvent.press(await screen.findByTestId('attiva-notifiche'));
+    expect(await screen.findByText(/non riesco a registrare il telefono/)).toBeTruthy();
+  });
+
+  it('permesso cambiato dalle impostazioni: al ritorno nell’app il server si allinea subito', async () => {
+    let cambio: (s: string) => void = () => undefined;
+    jest
+      .spyOn(AppState, 'addEventListener')
+      .mockReset()
+      .mockImplementation((_e, f) => {
+        cambio = f as (s: string) => void;
+        return { remove: jest.fn() } as never;
+      });
+    jest.mocked(statoPermesso).mockResolvedValue('negato');
+    await mostra(<NotificheProfilo />);
+    expect(await screen.findByTestId('permesso-negato')).toBeTruthy();
+    // Ritorno senza cambiamenti: nessuna registrazione.
+    await act(async () => cambio('active'));
+    expect(registraTelefono).not.toHaveBeenCalled();
+    jest.mocked(statoPermesso).mockResolvedValue('concesso');
+    await act(async () => cambio('active'));
+    await waitFor(() => expect(screen.queryByTestId('permesso-negato')).toBeNull());
+    expect(registraTelefono).toHaveBeenCalledTimes(1);
+  });
+
+  it('il consenso dice lo stesso della registrazione e non cita gli auguri (T1-19)', async () => {
+    await mostra(<NotificheProfilo />);
+    expect(
+      await screen.findByText(
+        'Dal salone, via email o notifica. Gli avvisi sugli appuntamenti arrivano comunque.',
+      ),
+    ).toBeTruthy();
+  });
+
+  it('se il profilo non c’è più lo dice invece di nascondere promemoria e consenso', async () => {
+    await mostra(<NotificheProfilo />, risposte({ profili: { data: null, error: null } }));
+    expect(await screen.findByText(/Non trovo il tuo profilo/)).toBeTruthy();
+    expect(screen.queryByTestId('consenso')).toBeNull();
   });
 
   it('sul sito: la nota su dove arrivano i messaggi, nessun permesso', async () => {

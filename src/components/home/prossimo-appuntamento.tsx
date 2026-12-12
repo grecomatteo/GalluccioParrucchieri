@@ -1,17 +1,18 @@
 // Card oro del prossimo appuntamento: servizio, barbiere, giorno e ora nel fuso del salone, con
 // "Aggiungi al calendario" e "Sposta" (schermata 14 delle anteprime). Se l'appuntamento non si può
-// più spostare dall'app (oltre il limite) al posto di "Sposta" c'è "Dettagli", che spiega perché e
-// come contattare il salone. Finché l'elenco non dice il limite si mostra "Sposta": la schermata
-// dello spostamento ricontrolla e, se serve, porta al dettaglio.
+// più spostare dall'app (oltre il limite, `ore_limite_modifica` del salone, la stessa regola di
+// `modificabile_fino` sul server) al posto di "Sposta" c'è "Dettagli", che spiega perché e come
+// contattare il salone. Finché le regole non arrivano si mostra "Sposta": la schermata dello
+// spostamento ricontrolla con il server e, se serve, porta al dettaglio.
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
 import { CardEvidenziata, CardEvidenziataSkeleton } from '@/components/card-evidenziata';
 import { Pillola } from '@/components/pillola';
-import { modificabile, useMieiAppuntamenti } from '@/lib/appuntamenti';
 import { useAggiungiAlCalendario } from '@/lib/calendario/usa';
 import { adessoServer } from '@/lib/orologio';
+import { useRegole } from '@/lib/prenotazione';
 import {
   cosaAppuntamento,
   prezzoBreve,
@@ -59,9 +60,12 @@ function CardConAzioni({
   contatti: Contatti | null;
 }) {
   const calendario = useAggiungiAlCalendario(fuso, contatti, { annuncia: false });
-  const miei = useMieiAppuntamenti();
-  const nellElenco = miei.data?.find((a) => a.id === appuntamento.id);
-  const siSposta = nellElenco ? modificabile(nellElenco, adessoServer()) : true;
+  const regole = useRegole();
+  const siSposta = siSpostaDallApp(
+    appuntamento.inizio,
+    regole.data?.oreLimiteModifica,
+    adessoServer(),
+  );
 
   // Il prezzo grande in trasparenza è decorativo: scritto anche accanto al servizio, così si
   // legge e lo screen reader lo dice.
@@ -114,4 +118,17 @@ function CardConAzioni({
       ) : null}
     </View>
   );
+}
+
+/**
+ * Si sposta dall'app fino a `ore` ore prima dell'inizio (null: fino all'inizio). Con le regole non
+ * ancora lette (`undefined`) si dice di sì: decide comunque il server.
+ */
+export function siSpostaDallApp(
+  inizio: Date,
+  ore: number | null | undefined,
+  adesso: Date,
+): boolean {
+  if (ore === undefined) return true;
+  return adesso.getTime() < inizio.getTime() - (ore ?? 0) * 3_600_000;
 }

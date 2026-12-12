@@ -58,6 +58,7 @@ export function titoloPrimaDellInizio(minuti: number): string {
   const resto = minuti % 60;
   const nomiOre = ['', 'Un’ora', 'Due ore', 'Tre ore', 'Quattro ore'];
   if (resto === 0) return `${nomiOre[ore] ?? `${ore} ore`} prima`;
-  if (ore === 0) return `${resto} minuti prima`;
-  return `${ore} ${ore === 1 ? 'ora' : 'ore'} e ${resto} minuti prima`;
+  const testoMinuti = `${resto} ${resto === 1 ? 'minuto' : 'minuti'}`;
+  if (ore === 0) return `${testoMinuti} prima`;
+  return `${ore} ${ore === 1 ? 'ora' : 'ore'} e ${testoMinuti} prima`;
 }

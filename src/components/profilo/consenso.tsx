@@ -1,4 +1,4 @@
-// "Offerte e sorprese": il consenso alle comunicazioni promozionali (auguri e sconti), spostato
+// "Offerte e sorprese": il consenso alle comunicazioni promozionali (T1-19), spostato
 // dal profilo nella schermata "Notifiche" con lo stesso comportamento della tappa 1. La data del
 // consenso la scrive il database; l'interruttore mostra il valore salvato, anche se la rilettura
 // del profilo dopo non riesce.
@@ -49,7 +49,7 @@ export function InterruttoreConsenso({ idUtente, dati }: { idUtente: string; dat
       <Interruttore
         testID="consenso"
         etichetta="Offerte e sorprese"
-        descrizione="Auguri e sconti dal salone, via email o notifica."
+        descrizione="Dal salone, via email o notifica. Gli avvisi sugli appuntamenti arrivano comunque."
         acceso={dati.consensoPromozioni}
         onCambia={(acceso) => void cambia(acceso)}
         disattivato={inCorso}
