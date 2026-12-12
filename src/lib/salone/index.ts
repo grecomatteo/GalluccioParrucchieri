@@ -1,11 +1,15 @@
 // Dati del salone per Home e profilo, con TanStack Query e la cache condivisa di src/lib/dati/:
 // la Home e il profilo leggono contatti e orari una volta sola.
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+
+import { durataFreschezza } from '@/lib/dati/client';
 
 import { useSessione } from '@/lib/sessione';
 import { supabase } from '@/lib/supabase';
 
+import { leggiArchivio, scriviArchivio } from './archivio';
+import { eBarbieri, eDatiSalone, leggiCopia, scriviCopia } from './copia';
 import { leggiBarbieri, leggiProssimoAppuntamento, leggiSalone } from './lettura';
 
 export * from './appuntamento';
@@ -26,12 +30,50 @@ export const chiaviSalone = {
   prossimoAppuntamento: (idUtente: string) => ['appuntamenti', 'prossimo', idUtente] as const,
 };
 
+/** Dove si salva la copia sul dispositivo dei dati pubblici del salone (vedi copia.ts). */
+export const chiaviCopia = {
+  salone: 'galluccio.salone.copia.impostazioni',
+  barbieri: 'galluccio.salone.copia.barbieri',
+};
+
+/**
+ * Una lettura dei dati pubblici del salone che parte dalla copia sul dispositivo, se c'è: la Home
+ * la mostra subito e intanto la rilegge dal server (la copia vale come vecchia), poi la aggiorna.
+ */
+function useConCopia<T>(
+  queryKey: readonly string[],
+  chiave: string,
+  valida: (dati: unknown) => dati is T,
+  leggi: () => Promise<T>,
+) {
+  const [copia] = useState(() => {
+    const adesso = Date.now();
+    const letta = leggiCopia(leggiArchivio(chiave), valida, adesso);
+    // Per TanStack Query la copia è sempre vecchia, così la rilettura dal server parte subito.
+    return letta && { dati: letta.dati, il: Math.min(letta.salvataIl, adesso - durataFreschezza) };
+  });
+  return useQuery({
+    queryKey,
+    queryFn: async () => {
+      const dati = await leggi();
+      scriviArchivio(chiave, scriviCopia(dati, Date.now()));
+      return dati;
+    },
+    initialData: copia?.dati,
+    initialDataUpdatedAt: copia?.il,
+  });
+}
+
 export function useSalone() {
-  return useQuery({ queryKey: chiaviSalone.salone, queryFn: () => leggiSalone(supabase()) });
+  return useConCopia(chiaviSalone.salone, chiaviCopia.salone, eDatiSalone, () =>
+    leggiSalone(supabase()),
+  );
 }
 
 export function useBarbieri() {
-  return useQuery({ queryKey: chiaviSalone.barbieri, queryFn: () => leggiBarbieri(supabase()) });
+  return useConCopia(chiaviSalone.barbieri, chiaviCopia.barbieri, eBarbieri, () =>
+    leggiBarbieri(supabase()),
+  );
 }
 
 /** Il setTimeout del sistema non va oltre ~24,8 giorni. */
