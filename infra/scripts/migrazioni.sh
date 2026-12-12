@@ -7,6 +7,7 @@
 set -eu
 INFRA="$(cd "$(dirname "$0")/.." && pwd)"
 MIGRAZIONI="$INFRA/../supabase/migrations"
+ENV_FILE="${GALLUCCIO_ENV:-/etc/galluccio/secrets/supabase.env}"
 COMPOSE="sh $INFRA/scripts/compose.sh"
 psql_db() { $COMPOSE exec -T db psql -U postgres -h localhost -d postgres -v ON_ERROR_STOP=1 -X -q "$@"; }
 
@@ -37,5 +38,20 @@ if [ "$applicate_ora" -gt 0 ]; then
       $COMPOSE restart "$servizio"
     fi
   done
+fi
+# Il ruolo "postino" nasce senza accesso (0023): qui riceve la password del file dei segreti
+# (POSTINO_DB_PASSWORD, la scrive segreti-postino.sh). Si rifà a ogni lancio, così vale anche su un
+# database nuovo o ripristinato, ed è innocuo se la password non è cambiata. Il comando non finisce
+# nei log di Postgres (log_statement e pgaudit spenti solo per questa transazione).
+if [ "${1:-}" != "--prova" ] && [ "$(psql_db -At -c "select count(*) from pg_roles where rolname = 'postino'")" = 1 ]; then
+  password="$(sed -n 's/^POSTINO_DB_PASSWORD=//p' "$ENV_FILE" | tail -n 1)"
+  case "$password" in
+    '' | *[!A-Za-z0-9]*)
+      echo "POSTINO_DB_PASSWORD manca o contiene caratteri diversi da lettere e cifre: il postino non può collegarsi" >&2
+      exit 1 ;;
+  esac
+  printf "begin;\nset local log_statement = 'none';\nset local pgaudit.log = 'none';\nalter role postino with login password '%s';\ncommit;\n" "$password" \
+    | psql_db
+  echo "ruolo postino: accesso con la password del file dei segreti"
 fi
 echo "Migrazioni aggiornate: $applicate_ora applicate."

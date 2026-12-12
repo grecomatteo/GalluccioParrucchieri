@@ -1,6 +1,6 @@
-# Pulizia notturna del registro degli accessi di Auth (vedi docs/guida/produzione.md).
+# Pulizia notturna: registro degli accessi di Auth, account eliminati e notifiche (vedi docs/guida/produzione.md).
 [Unit]
-Description=Galluccio: pulizia del registro degli accessi di Auth
+Description=Galluccio: pulizia notturna di registro degli accessi, account eliminati e notifiche
 Requires=docker.service
 After=docker.service
 

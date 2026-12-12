@@ -58,7 +58,7 @@ describe('compose di produzione', () => {
     expect(senza.map(([nome]) => nome).sort()).toEqual(['api-gw', 'db', 'studio']);
   });
 
-  test('escono verso internet solo Auth, cloudflared e Studio (a richiesta)', () => {
+  test('escono verso internet solo Auth, cloudflared, il postino e Studio (a richiesta)', () => {
     const esterne = Object.entries(compose.networks)
       .filter(([, rete]) => !rete?.internal)
       .map(([nome]) => nome);
@@ -68,7 +68,37 @@ describe('compose di produzione', () => {
         return reti.some((r) => esterne.includes(r));
       })
       .map(([nome]) => nome);
-    expect(escono.sort()).toEqual(['auth', 'cloudflared', 'studio']);
+    expect(escono.sort()).toEqual(['auth', 'cloudflared', 'postino', 'studio']);
+  });
+
+  test('servizi sempre accesi dentro il budget della slice (2,5 GiB)', () => {
+    const mega = (v) => {
+      const [, n, u] = /^(\d+)([mg])$/.exec(v);
+      return Number(n) * (u === 'g' ? 1024 : 1);
+    };
+    const sempre = servizi.filter(([, s]) => !s.profiles);
+    const totale = sempre.reduce((somma, [, s]) => somma + mega(s.mem_limit), 0);
+    expect(totale).toBeLessThanOrEqual(2560);
+  });
+
+  test('postino: sola lettura, utente del container, segreti solo come file', () => {
+    const p = compose.services.postino;
+    expect(p.read_only).toBe(true);
+    expect(p.tmpfs).toEqual([expect.stringMatching(/^\/tmp:/)]);
+    expect(p.user).toBeUndefined(); // vale USER node del Dockerfile
+    expect(p.pull_policy).toBe('build');
+    expect(p.build.context).toBe('../servizi/postino');
+    expect(Number.parseInt(p.stop_grace_period, 10)).toBeGreaterThanOrEqual(30);
+    expect(p.depends_on.db.condition).toBe('service_healthy');
+    for (const nome of p.secrets) {
+      expect(compose.secrets[nome].file).toMatch(/^\$\{SEGRETI_DIR:-\/etc\/galluccio\/secrets\}\//);
+    }
+    // Nessun segreto nelle variabili, che si leggono con docker inspect.
+    const variabili = Object.entries(p.environment);
+    for (const [nome, valore] of variabili) {
+      if (/PASSWORD|TOKEN/.test(nome)) expect(nome).toMatch(/_FILE$/);
+      expect(String(valore)).not.toMatch(/SMTP_PASS|POSTINO_DB_PASSWORD|EXPO_ACCESS_TOKEN/);
+    }
   });
 
   test('Auth usa l indirizzo vero del cliente per i limiti', () => {
@@ -171,5 +201,74 @@ describe('pulizia del registro degli accessi', () => {
     const timer = unita('galluccio-pulizia.timer');
     expect(timer).toMatch(/^OnCalendar=\*-\*-\* 03:30:00$/m);
     expect(timer).toMatch(/^Persistent=true$/m);
+  });
+});
+
+describe('segreti del postino', () => {
+  const { spawnSync } = require('node:child_process');
+  const os = require('node:os');
+  const script = path.join(infra, 'scripts/segreti-postino.sh');
+  const prepara = (contenuto) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'segreti-postino-'));
+    const env = path.join(dir, 'supabase.env');
+    fs.writeFileSync(env, `SEGRETI_DIR=${dir}/segreti\n${contenuto}`, { mode: 0o600 });
+    return { dir, env, file: (nome) => path.join(dir, 'segreti', nome) };
+  };
+  const lancia = (env) =>
+    spawnSync('sh', [script, env], {
+      env: { PATH: process.env.PATH, POSTINO_UID: String(process.getuid()) },
+      encoding: 'utf8',
+    });
+
+  test('scrive i tre file in sola lettura e genera la password del ruolo se manca', () => {
+    const { env, file } = prepara('SMTP_PASS="con spazio"\nEXPO_ACCESS_TOKEN=tok\n');
+    const esito = lancia(env);
+    expect(esito.status).toBe(0);
+    const password = /^POSTINO_DB_PASSWORD=([0-9a-f]{64})$/m.exec(fs.readFileSync(env, 'utf8'));
+    expect(password).not.toBeNull();
+    expect(fs.statSync(env).mode & 0o777).toBe(0o600);
+    expect(fs.readFileSync(file('postino-db'), 'utf8')).toBe(password[1]);
+    expect(fs.readFileSync(file('smtp-password'), 'utf8')).toBe('con spazio');
+    expect(fs.readFileSync(file('expo-token'), 'utf8')).toBe('tok');
+    for (const nome of ['postino-db', 'smtp-password', 'expo-token'])
+      expect(fs.statSync(file(nome)).mode & 0o777).toBe(0o400);
+  });
+
+  test('una seconda volta non cambia nulla; un valore nuovo riscrive solo il suo file', () => {
+    const { env, file, dir } = prepara(
+      'POSTINO_DB_PASSWORD=abc\nSMTP_PASS=s\nEXPO_ACCESS_TOKEN=t1\n',
+    );
+    expect(lancia(env).status).toBe(0);
+    const prima = fs.statSync(file('postino-db')).ino;
+    fs.appendFileSync(env, 'EXPO_ACCESS_TOKEN=t2\n');
+    expect(lancia(env).status).toBe(0);
+    expect(fs.statSync(file('postino-db')).ino).toBe(prima);
+    expect(fs.readFileSync(file('expo-token'), 'utf8')).toBe('t2');
+    expect(fs.readFileSync(env, 'utf8').match(/POSTINO_DB_PASSWORD/g)).toHaveLength(1);
+    expect(fs.readdirSync(path.join(dir, 'segreti')).sort()).toEqual([
+      'expo-token',
+      'postino-db',
+      'smtp-password',
+    ]);
+  });
+
+  test('una riga vuota nel modello si riempie al suo posto', () => {
+    const { env } = prepara('POSTINO_DB_PASSWORD=\nSMTP_PASS=s\n');
+    expect(lancia(env).status).toBe(0);
+    const testo = fs.readFileSync(env, 'utf8');
+    expect(testo.match(/POSTINO_DB_PASSWORD/g)).toHaveLength(1);
+    expect(testo).toMatch(/^POSTINO_DB_PASSWORD=[0-9a-f]{64}$/m);
+  });
+
+  test('senza file dei segreti si ferma', () => {
+    const esito = lancia('/non/esiste');
+    expect(esito.status).not.toBe(0);
+    expect(esito.stderr).toMatch(/File dei segreti non leggibile/);
+  });
+
+  test('migrazioni.sh dà al ruolo postino solo password fatte di lettere e cifre', () => {
+    const testo = fs.readFileSync(path.join(infra, 'scripts/migrazioni.sh'), 'utf8');
+    expect(testo).toMatch(/\*\[!A-Za-z0-9\]\*/);
+    expect(testo).toMatch(/set local log_statement = 'none'/);
   });
 });

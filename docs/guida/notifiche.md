@@ -94,7 +94,7 @@ Una riga JSON per evento su stdout (`docker compose logs postino`). Avvio e coll
 | `POSTINO_SITO_URL`                                                                        | indirizzo `https` del sito, citato nelle email; facoltativo                                                                           |
 | `POSTINO_SMTP_TLS`                                                                        | solo per i test: `no` spegne TLS, ammesso solo verso `127.0.0.1` o `localhost`                                                        |
 
-I segreti si passano come file (`*_FILE`), montati dal compose da `/etc/galluccio/secrets/`; la variabile semplice è per le prove in locale. Senza un segreto il postino non parte e lo scrive nel log, senza mostrare valori. Il controllo di salute (`src/salute.ts`, nel `Dockerfile`) passa se un giro è riuscito negli ultimi tre intervalli (almeno 90 secondi). Su `SIGTERM` non prende altri lotti, finisce quello preso (al massimo 25 secondi), chiude i collegamenti ed esce. Docker aspetta di default solo 10 secondi prima di uccidere il processo: il compose (PR 4c) deve dare `stop_grace_period: 30s` e, con il file system in sola lettura, un `tmpfs` su `/tmp` per il file di salute.
+I segreti si passano come file (`*_FILE`), montati dal compose da `/etc/galluccio/secrets/`; la variabile semplice è per le prove in locale. Senza un segreto il postino non parte e lo scrive nel log, senza mostrare valori. Il controllo di salute (`src/salute.ts`, nel `Dockerfile`) passa se un giro è riuscito negli ultimi tre intervalli (almeno 90 secondi). Su `SIGTERM` non prende altri lotti, finisce quello preso (al massimo 25 secondi), chiude i collegamenti ed esce. Docker aspetta di default solo 10 secondi prima di uccidere il processo: per questo il compose di produzione dà `stop_grace_period: 30s` e, con il file system in sola lettura, un `tmpfs` su `/tmp` per il file di salute. Come gira sulla VPS (servizio `postino` del compose, segreti, password del ruolo, pulizia notturna, cosa guardare se le notifiche non arrivano): [messa in produzione](produzione.md#postino-delle-notifiche).
 
 ## Come provarlo
 
@@ -138,4 +138,5 @@ Le email partono da Sweego (VPS-02) solo quando il database le chiede (T2-11): c
 
 ## Cosa manca
 
-- Servizio nel compose di produzione, segreti, pulizia notturna con `private.pulisci_notifiche()` e cosa guardare se le notifiche non arrivano: PR 4c, in [messa in produzione](produzione.md).
+- I canali Android `appuntamenti` e `promemoria` e la registrazione del telefono nell'app: PR 10 della tappa 2.
+- Le notifiche sul sito non ci sono (T2-03): chi usa solo il sito riceve le email.
