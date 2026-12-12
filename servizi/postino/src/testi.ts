@@ -43,6 +43,43 @@ function dataLocale(istante: Date, fuso: string) {
   return { anno: valore('year'), mese: valore('month'), giorno: valore('day') };
 }
 
+/** Scarto del fuso rispetto a UTC in quell'istante, in millisecondi. */
+function scartoFuso(istante: Date, fuso: string): number {
+  const parti = new Intl.DateTimeFormat('en-CA', {
+    timeZone: fuso,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(istante);
+  const v = (tipo: string) => Number(parti.find((p) => p.type === tipo)?.value);
+  const comeUtc = Date.UTC(
+    v('year'),
+    v('month') - 1,
+    v('day'),
+    v('hour'),
+    v('minute'),
+    v('second'),
+  );
+  return comeUtc - Math.floor(istante.getTime() / 1000) * 1000;
+}
+
+/**
+ * La mezzanotte locale che apre il giorno di un istante, nel fuso indicato (anche nei giorni del
+ * cambio dell'ora). Serve a non consegnare "Ci vediamo domani" il giorno stesso.
+ */
+export function inizioDelGiorno(istante: Date, fuso: string): Date {
+  const { anno, mese, giorno } = dataLocale(istante, fuso);
+  const utc = Date.UTC(anno, mese - 1, giorno);
+  let t = utc - scartoFuso(new Date(utc), fuso);
+  const corretto = utc - scartoFuso(new Date(t), fuso);
+  if (corretto !== t) t = corretto;
+  return new Date(t);
+}
+
 /** Giorni di calendario tra due date locali (0 = stesso giorno, 1 = il giorno dopo). */
 function giorniDiDistanza(da: Date, a: Date, fuso: string): number {
   const x = dataLocale(da, fuso);
@@ -94,7 +131,7 @@ export function testoPush(d: DatiTesto, adesso: Date): Testo {
     case 'spostata':
       return { titolo: 'Appuntamento spostato', corpo: `${chi}, ora è ${q}.` };
     case 'disdetta':
-      return { titolo: 'Appuntamento disdetto', corpo: `Hai disdetto ${chi}, ${q}.` };
+      return { titolo: 'Appuntamento disdetto', corpo: `Hai disdetto: ${chi}, ${q}.` };
     case 'annullata_dal_salone':
       return {
         titolo: "Il salone ha annullato l'appuntamento",
@@ -146,8 +183,10 @@ export function dataCompleta(istante: Date, fuso: string): string {
 export function testoEmail(d: DatiEmail, adesso: Date): TestoEmail {
   const appuntamento = `${d.servizio} con ${d.barbiere}`;
   const data = dataCompleta(d.inizio, d.fusoOrario);
-  const breve = quando(d.inizio, adesso, d.fusoOrario);
+  // Nell'oggetto la data completa, non "domani": l'email si legge anche giorni dopo.
+  const breve = data;
   const app = d.sito ? `dall'app o da ${d.sito}` : "dall'app";
+  const usa = d.sito ? `usa l'app o ${d.sito}` : "usa l'app";
   switch (d.tipo) {
     case 'confermata':
       return {
@@ -155,7 +194,7 @@ export function testoEmail(d: DatiEmail, adesso: Date): TestoEmail {
         apertura: 'la tua prenotazione è confermata.',
         appuntamento,
         quando: data,
-        chiusura: `Per spostarla o disdirla vai ${app}. In allegato trovi l'evento da aggiungere al calendario.`,
+        chiusura: `Per spostarla o disdirla ${usa}. In allegato trovi l'evento da aggiungere al calendario.`,
       };
     case 'spostata':
       return {
@@ -176,10 +215,11 @@ export function testoEmail(d: DatiEmail, adesso: Date): TestoEmail {
     case 'annullata_dal_salone':
       return {
         oggetto: 'Il salone ha annullato il tuo appuntamento',
-        apertura: 'purtroppo dobbiamo annullare questo appuntamento. Ci scusiamo per il disagio.',
+        apertura:
+          'purtroppo abbiamo dovuto annullare questo appuntamento. Ci scusiamo per il disagio.',
         appuntamento,
         quando: data,
-        chiusura: `Scegli un altro orario ${app}, oppure chiamaci.`,
+        chiusura: `Scegli un altro orario ${app}, oppure contattaci.`,
       };
     case 'promemoria_giorno_prima':
     case 'promemoria_ora_prima':

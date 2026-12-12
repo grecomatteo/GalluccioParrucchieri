@@ -147,6 +147,10 @@ describe('Ti avvisiamo noi', () => {
 
   it('dice che senza notifiche conferme e cambi arrivano per email', async () => {
     await apri();
-    expect(screen.getByText(/conferme e cambi ti arrivano per email/)).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        /Se non le attivi su nessun telefono, conferme e cambi ti arrivano per email/,
+      ),
+    ).toBeOnTheScreen();
   });
 });

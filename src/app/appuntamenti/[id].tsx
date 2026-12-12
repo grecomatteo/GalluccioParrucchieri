@@ -35,7 +35,7 @@ export default function Appuntamento() {
           id={id}
           onIndietro={indietro}
           onDisdetto={() =>
-            router.dismissTo({ pathname: '/appuntamenti', params: { avviso: 'disdetto' } })
+            router.dismissTo({ pathname: '/appuntamenti', params: { disdetto: id } })
           }
           onAccesso={() => {
             ricordaRitorno('appuntamenti');

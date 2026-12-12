@@ -181,7 +181,7 @@ test('il ruolo postino non legge né scrive le tabelle, chiama solo le sue funzi
 test('conferma: un messaggio per telefono, testo giusto, riga inviata con le ricevute', async () => {
   const c = await cliente(2);
   const app = await appuntamento(c.id);
-  assert.equal(await postino().giro(), 1);
+  assert.deepEqual(await postino().giro(), { presi: 1, ancora: false });
 
   const messaggi = finto.messaggi();
   assert.deepEqual(messaggi.map((m) => m.to).sort(), [...c.token].sort());
@@ -207,7 +207,7 @@ test('conferma: un messaggio per telefono, testo giusto, riga inviata con le ric
   )) as [{ n: number }];
   assert.equal(n, 2);
   // Un secondo giro non rimanda niente.
-  assert.equal(await postino().giro(), 0);
+  assert.deepEqual(await postino().giro(), { presi: 0, ancora: false });
   assert.equal(finto.messaggi().length, 2);
 });
 
@@ -382,7 +382,7 @@ test('due postini insieme: ogni messaggio spedito una volta sola', async () => {
   const [a, b] = [postino(), postino()];
   const presi = await Promise.all([a.giro(), b.giro(), a.giro(), b.giro()]);
   assert.equal(
-    presi.reduce((s, n) => s + n, 0),
+    presi.reduce((s, g) => s + g.presi, 0),
     60,
   );
   const spediti = finto.messaggi().map((m) => m.data.appuntamento_id);
@@ -433,4 +433,57 @@ test('email rifiutata: definitiva senza riprova; server che chiede di riprovare:
   [r] = await righe(app2);
   assert.equal(r?.stato, 'in_attesa');
   assert.equal(r?.tentativi, 1);
+});
+
+test("avviso del salone: push partita ed email da riprovare, al giro dopo parte solo l'email", async () => {
+  const c = await cliente(1);
+  const app = await appuntamento(c.id);
+  await postino().giro(); // la conferma, sul telefono
+  await q(
+    `update public.appuntamenti set stato = 'annullato', motivo_annullamento = 'salone' where id = $1`,
+    [app],
+  );
+  smtp.rispondiRcpt('451 4.7.1 riprova');
+  await postino().giro();
+  assert.equal(finto.messaggi().length, 2);
+  let avviso = (await righe(app)).find((r) => r.tipo === 'annullata_dal_salone');
+  assert.equal(avviso?.stato, 'in_attesa');
+  assert.equal(avviso?.tentativi, 1);
+  const [canali] = await q<{ push_fatta: boolean; email_fatta: boolean }>(
+    `select push_fatta, email_fatta from private.coda_notifiche where appuntamento_id = $1 and tipo = 'annullata_dal_salone'`,
+    [app],
+  );
+  assert.deepEqual(canali, { push_fatta: true, email_fatta: false });
+
+  smtp.rispondiRcpt('250 ok');
+  await q(`update private.coda_notifiche set invia_dopo = now() where appuntamento_id = $1`, [app]);
+  await postino().giro();
+  // Nessuna seconda push: solo l'email mancata.
+  assert.equal(finto.messaggi().length, 2);
+  assert.equal(smtp.ricevute.length, 1);
+  avviso = (await righe(app)).find((r) => r.tipo === 'annullata_dal_salone');
+  assert.equal(avviso?.stato, 'inviata');
+});
+
+test("ricevuta DeviceNotRegistered sull'unico telefono: la conferma riparte per email", async () => {
+  const c = await cliente(1);
+  const app = await appuntamento(c.id);
+  await postino().giro();
+  assert.equal(smtp.ricevute.length, 0);
+  await q(`update private.ricevute_push set creata_il = now() - interval '16 minutes'`);
+  const [{ ticket }] = (await q<{ ticket: string }>(
+    'select ticket from private.ricevute_push',
+  )) as [{ ticket: string }];
+  finto.rispondi(() => ({
+    stato: 200,
+    corpo: { data: { [ticket]: { status: 'error', details: { error: 'DeviceNotRegistered' } } } },
+  }));
+  assert.equal(await postino().controllaRicevute(), 1);
+  const [conferma] = await righe(app);
+  assert.equal(conferma?.stato, 'in_attesa');
+
+  finto.rispondi(tuttoOk);
+  await postino().giro();
+  assert.equal(smtp.ricevute.length, 1);
+  assert.equal((await righe(app))[0]?.stato, 'inviata');
 });

@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import * as ReactNative from 'react-native';
 import type { ReactElement } from 'react';
+import { getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import * as Reanimated from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -148,5 +149,103 @@ describe('PannelloDalBasso', () => {
     await render(<Pannello visibile />);
     const stile = screen.getByTestId('pannello').props.style;
     expect(JSON.stringify(stile)).not.toContain('translateY');
+  });
+});
+
+// Lo stile che Reanimated ha calcolato (i tipi dicono quelli del sito, dove non prende argomenti).
+const stileAnimato = () =>
+  (Reanimated.getAnimatedStyle as unknown as (c: unknown) => unknown)(
+    screen.getByTestId('pannello'),
+  );
+
+describe('PannelloDalBasso non chiudibile (azione in corso)', () => {
+  beforeEach(() => riduciMovimento.mockReturnValue(false));
+
+  // Nei test gli eventi di Gesture Handler non arrivano ai worklet di Reanimated: si chiamano
+  // direttamente le funzioni del gesto (sul telefono girano sul thread dell'interfaccia).
+  function trascinaGiu(dy: number) {
+    const gesto = getByGestureTestId('pannello-trascina') as unknown as {
+      handlers: Record<
+        'onUpdate' | 'onEnd',
+        (e: { translationY: number; velocityY: number }) => void
+      >;
+    };
+    gesto.handlers.onUpdate({ translationY: dy, velocityY: 0 });
+    gesto.handlers.onEnd({ translationY: dy, velocityY: 0 });
+  }
+
+  it('velo, tasto indietro, gesto di VoiceOver e trascinamento non lo chiudono', async () => {
+    const chiudi = jest.fn();
+    await render(
+      conMargini(
+        <PannelloDalBasso visibile chiudibile={false} onChiudi={chiudi} titolo="Disdici?">
+          <Testo>Contenuto</Testo>
+        </PannelloDalBasso>,
+      ),
+    );
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Chiudi', includeHiddenElements: true }),
+    );
+    await fireEvent(screen.getByTestId('pannello'), 'accessibilityEscape');
+    // Il tasto indietro di Android arriva al Modal che contiene il pannello.
+    let modale = screen.getByTestId('pannello').parent;
+    while (modale && typeof modale.props.onRequestClose !== 'function') modale = modale.parent;
+    await act(async () => modale?.props.onRequestClose());
+    expect(modale).toBeTruthy();
+    // Il gesto è spento; anche un trascinamento già partito non lo chiude.
+    expect(getByGestureTestId('pannello-trascina').config.enabled).toBe(false);
+    await act(async () => trascinaGiu(1000));
+    expect(chiudi).not.toHaveBeenCalled();
+  });
+
+  it('trascinato giù ma tenuto aperto: torna al suo posto, non resta fermo a metà', async () => {
+    jest.useFakeTimers();
+    try {
+      const chiudi = jest.fn();
+      const { rerender } = await render(
+        conMargini(
+          <PannelloDalBasso visibile onChiudi={chiudi} titolo="Disdici?">
+            <Testo>Contenuto</Testo>
+          </PannelloDalBasso>,
+        ),
+      );
+      await fireEvent(screen.getByTestId('pannello'), 'layout', {
+        nativeEvent: { layout: { height: 300, width: 390, x: 0, y: 0 } },
+      });
+      await act(async () => {
+        jest.advanceTimersByTime(tema.movimento.normale * 4);
+      });
+      // Durante la disdetta il pannello diventa non chiudibile mentre il dito lo tiene giù.
+      await act(async () => {
+        const gesto = getByGestureTestId('pannello-trascina') as unknown as {
+          handlers: { onUpdate: (e: { translationY: number }) => void };
+        };
+        gesto.handlers.onUpdate({ translationY: 250 });
+        jest.advanceTimersByTime(50);
+      });
+      expect(stileAnimato()).toMatchObject({
+        transform: [{ translateY: 250 }],
+      });
+      await rerender(
+        conMargini(
+          <PannelloDalBasso visibile chiudibile={false} onChiudi={chiudi} titolo="Disdici?">
+            <Testo>Contenuto</Testo>
+          </PannelloDalBasso>,
+        ),
+      );
+      await act(async () => {
+        trascinaGiu(250);
+        jest.advanceTimersByTime(10);
+      });
+      await act(async () => {
+        jest.advanceTimersByTime(tema.movimento.rapido * 4);
+      });
+      expect(chiudi).not.toHaveBeenCalled();
+      expect(stileAnimato()).toMatchObject({
+        transform: [{ translateY: 0 }],
+      });
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

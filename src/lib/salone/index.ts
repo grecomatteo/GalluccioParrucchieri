@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
 import { durataFreschezza } from '@/lib/dati/client';
+import { adessoServer } from '@/lib/orologio';
 
 import { useSessione } from '@/lib/sessione';
 import { supabase } from '@/lib/supabase';
@@ -97,7 +98,7 @@ export function useProssimoAppuntamento() {
   const fine = lettura.data?.fine.getTime();
   useEffect(() => {
     if (fine === undefined || idUtente === null) return;
-    const attesa = Math.min(attesaMassima, Math.max(0, fine - Date.now()) + 1000);
+    const attesa = Math.min(attesaMassima, Math.max(0, fine - adessoServer().getTime()) + 1000);
     const timer = setTimeout(() => {
       void client.invalidateQueries({ queryKey: chiaviSalone.prossimoAppuntamento(idUtente) });
     }, attesa);

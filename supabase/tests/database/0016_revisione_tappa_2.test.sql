@@ -32,6 +32,9 @@ $$;
 select pg_temp.dal_salone(:'anna', date_trunc('hour', now()) + interval '5 days') as futuro \gset
 select pg_temp.dal_salone(:'anna', date_trunc('hour', now()) + interval '6 days') as da_annullare \gset
 update public.appuntamenti set stato = 'annullato' where id = :'da_annullare';
+-- Il suo avviso è già partito: senza, non si potrebbe cancellare (0028).
+update private.coda_notifiche set stato = 'inviata', chiuso_il = now()
+where appuntamento_id = :'da_annullare' and stato = 'in_attesa';
 select pg_temp.dal_salone(:'bruno', now() - interval '10 minutes') as in_corso \gset
 select pg_temp.dal_salone(:'bruno', date_trunc('hour', now()) - interval '3 days', 'svolto') as passato \gset
 
@@ -53,14 +56,18 @@ select results_eq(
   'annullato, in corso e passato si cancellano come prima');
 
 update public.appuntamenti set stato = 'annullato' where id = :'futuro';
+select is_empty(
+  format('delete from public.appuntamenti where id = %L returning id', :'futuro'),
+  'annullato ma con l''avviso ancora da spedire: non si cancella (0028, se no l''avviso sparisce)');
+select tests.come_amministratore();
+update private.coda_notifiche set stato = 'inviata', chiuso_il = now()
+where appuntamento_id = :'futuro' and stato = 'in_attesa';
+select tests.come(:'luigi');
 select results_eq(
   format('delete from public.appuntamenti where id = %L returning id', :'futuro'),
   format('values (%L::uuid)', :'futuro'),
-  'annullato prima, il futuro si cancella');
+  'spedito l''avviso, il futuro annullato si cancella');
 select tests.come_amministratore();
-select is((select count(*)::int from private.coda_notifiche
-           where destinatario_id = :'anna' and tipo = 'annullata_dal_salone'), 0,
-  'cancellandolo se ne va anche l''avviso (per questo si annulla e non si cancella)');
 
 -- Il cliente e il barbiere non cancellano niente, nemmeno i propri appuntamenti passati.
 select pg_temp.dal_salone(:'anna', date_trunc('hour', now()) - interval '4 days', 'svolto') as passato_anna \gset
@@ -80,10 +87,10 @@ select policies_are('public', 'appuntamenti', array[
 -- D-02 · chiudi_ricevuta: prima il telefono, poi la ricevuta. Le funzioni del postino si chiamano
 -- da amministratore (come in 0014_coda_notifiche); qui si controlla che il postino le esegua ancora.
 select ok(has_function_privilege('postino', 'private.chiudi_ricevuta(text, boolean)', 'execute')
-          and has_function_privilege('postino', 'private.pulisci_notifiche()', 'execute')
+          and not has_function_privilege('postino', 'private.pulisci_notifiche()', 'execute')
           and not has_function_privilege('authenticated', 'private.chiudi_ricevuta(text, boolean)', 'execute')
           and not has_function_privilege('authenticated', 'private.pulisci_notifiche()', 'execute'),
-  'chiudi_ricevuta e pulisci_notifiche: le esegue il postino, non l''API');
+  'chiudi_ricevuta la esegue il postino; pulisci_notifiche solo la VPS (0028); nessuna delle due l''API');
 insert into public.dispositivi_notifiche (utente_id, token, piattaforma)
 values (:'anna', 'ExponentPushToken[revisione-anna-1]', 'ios') returning id as tel1 \gset
 insert into public.dispositivi_notifiche (utente_id, token, piattaforma)

@@ -6,6 +6,7 @@ import { Platform, View } from 'react-native';
 import { Pulsante } from '@/components/pulsante';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Testo, Titolo } from '@/components/testo';
+import { adessoServer } from '@/lib/orologio';
 import {
   collegamentiContatti,
   partiNelFuso,
@@ -18,8 +19,14 @@ import { tema, useLarghezza } from '@/theme';
 
 import { apriCollegamento } from './apri';
 
-/** La settimana nel fuso del salone; con un fuso illeggibile nessun giorno è "oggi". */
-export function settimanaDelSalone(salone: DatiSalone, adesso: Date = new Date()): GiornoOrario[] {
+/**
+ * La settimana nel fuso del salone, con "oggi" dall'ora del server; con un fuso illeggibile nessun
+ * giorno è "oggi".
+ */
+export function settimanaDelSalone(
+  salone: DatiSalone,
+  adesso: Date = adessoServer(),
+): GiornoOrario[] {
   let oggi: GiornoOrario['giorno'] | 0 = 0;
   try {
     oggi = partiNelFuso(adesso, salone.fuso).giornoSettimana;

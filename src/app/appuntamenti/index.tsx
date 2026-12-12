@@ -1,14 +1,17 @@
 // Elenco degli appuntamenti del cliente: Prossimi e Passati. Dopo una disdetta il dettaglio torna
-// qui con `avviso=disdetto`: la conferma si accende in uno stato della schermata e il parametro si
-// toglie subito da questa rotta (così non ricompare ricaricando la pagina sul sito, e una seconda
-// disdetta lo riaccende). La conferma resta qualche secondo.
+// qui con `disdetto=<id>`: la conferma si accende in uno stato della schermata (solo se nella cache
+// quell'appuntamento risulta disdetto dal cliente: un indirizzo scritto a mano non la mostra) e il
+// parametro si toglie subito da questa rotta (così non ricompare ricaricando la pagina sul sito, e
+// una seconda disdetta lo riaccende). La conferma resta qualche secondo.
 import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { BackHandler } from 'react-native';
 
 import { ElencoAppuntamenti, ElencoAppuntamentiSkeleton } from '@/components/appuntamenti/elenco';
+import { useMieiAppuntamenti } from '@/lib/appuntamenti';
 import { tornaIndietro } from '@/lib/navigazione/indietro';
 import { RichiedeAccesso } from '@/lib/navigazione/richiede-accesso';
+import { parametroUuid } from '@/lib/prenotazione/parametri';
 import { metadatiPrivati } from '@/lib/salone/sito';
 
 export function generateMetadata() {
@@ -23,13 +26,18 @@ export default function Appuntamenti() {
   // `navigation.setParams` cambia i parametri di questa schermata; `router.setParams` quelli
   // della schermata in vista, che potrebbe già essere un'altra.
   const navigation = useNavigation();
-  const { avviso } = useLocalSearchParams<{ avviso?: string | string[] }>();
-  const disdetto = avviso === 'disdetto';
+  const parametri = useLocalSearchParams<{ disdetto?: string | string[] }>();
+  const idParametro = parametroUuid(parametri.disdetto);
+  // Disdetto davvero: la disdetta riuscita lo segna subito così nella cache (`useAnnulla`).
+  const miei = useMieiAppuntamenti();
+  const appena = miei.data?.find((a) => a.id === idParametro);
+  const disdetto =
+    appena?.stato === 'annullato' && appena.motivo === 'disdetta_cliente' ? appena.id : null;
   // Un numero e non un sì/no: ogni disdetta riaccende la conferma e il suo tempo.
   const [conferme, setConferme] = useState(0);
   const [inVista, setInVista] = useState(false);
   // Lo stato segue il parametro durante il disegno (non in un effetto): appena arriva si accende.
-  const [parametroVisto, setParametroVisto] = useState(false);
+  const [parametroVisto, setParametroVisto] = useState<string | null>(null);
   if (disdetto !== parametroVisto) {
     setParametroVisto(disdetto);
     if (disdetto) {
@@ -38,9 +46,10 @@ export default function Appuntamenti() {
     }
   }
 
+  const conParametro = parametri.disdetto !== undefined;
   useEffect(() => {
-    if (disdetto) navigation.setParams({ avviso: undefined } as never);
-  }, [disdetto, navigation]);
+    if (conParametro) navigation.setParams({ disdetto: undefined } as never);
+  }, [conParametro, navigation]);
 
   useEffect(() => {
     if (conferme === 0) return;

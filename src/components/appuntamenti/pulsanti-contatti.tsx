@@ -1,9 +1,12 @@
 // "Chiama il salone" e "Scrivi al salone su WhatsApp": quando dall'app non si può più fare (oltre il
 // limite, troppe modifiche) si passa dal salone. Solo i contatti che ci sono; nessuno, niente.
-import { Linking } from 'react-native';
+// Sul sito sotto "Chiama il salone" c'è anche il numero scritto: da un computer `tel:` spesso non
+// apre niente, e il cliente deve poterlo comporre a mano.
+import { Linking, Platform } from 'react-native';
 
 import { Pulsante } from '@/components/pulsante';
-import type { Collegamenti } from '@/lib/salone';
+import { Testo } from '@/components/testo';
+import { telefonoLeggibile, type Collegamenti } from '@/lib/salone';
 
 /** true se c'è almeno un contatto da mostrare. */
 export function ciSonoContatti(collegamenti: Collegamenti | null | undefined): boolean {
@@ -20,6 +23,11 @@ export function PulsantiContatti({ collegamenti }: { collegamenti: Collegamenti 
           onPress={() => apri(collegamenti.telefono as string)}
           testID="chiama-salone"
         />
+      ) : null}
+      {collegamenti?.telefono && Platform.OS === 'web' ? (
+        <Testo stile="secondario" selectable style={{ textAlign: 'center' }} testID="numero-salone">
+          {`Il numero del salone: ${telefonoLeggibile(collegamenti.telefono.replace(/^tel:/, ''))}`}
+        </Testo>
       ) : null}
       {collegamenti?.whatsapp ? (
         <Pulsante

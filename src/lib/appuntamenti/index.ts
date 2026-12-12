@@ -4,7 +4,6 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
-import { ricordaEsitoMostrato } from '@/lib/notifiche/tipi';
 import { adessoServer } from '@/lib/orologio';
 import { chiaviSalone, type ProssimoAppuntamento } from '@/lib/salone';
 import { useSessione } from '@/lib/sessione';
@@ -52,6 +51,42 @@ export function ricordaAppenaPrenotato(client: QueryClient, idUtente: string, nu
   ]);
   void client.invalidateQueries({ queryKey: chiave, refetchType: 'none' });
   ricordaProssimo(client, idUtente, nuovo);
+}
+
+/**
+ * Ciò che la schermata sa già dell'appuntamento appena prenotato o spostato: viaggia con la
+ * richiesta, così la cache si aggiorna nel `onSuccess` dell'hook anche se la schermata non c'è più
+ * (TanStack Query non chiama le callback di `mutate` di un componente smontato).
+ */
+export type DatiPerCache = {
+  servizio: { id: string; nome: string; durataMinuti: number; prezzoCentesimi: number };
+  /** I nomi dei barbieri, per quello che il server assegna con "Chiunque". */
+  nomiBarbieri: ReadonlyMap<string, string>;
+  oreLimite: number | null | undefined;
+};
+
+/** Il nuovo appuntamento nella forma dell'elenco, con il prezzo del listino di adesso. */
+export function appuntamentoAppenaFatto(
+  d: DatiPerCache,
+  nuovo: { id: string; barbiere: string; inizio: Date; sostituisceId: string | null },
+): Appuntamento {
+  return {
+    id: nuovo.id,
+    inizio: nuovo.inizio,
+    fine: new Date(nuovo.inizio.getTime() + d.servizio.durataMinuti * 60_000),
+    stato: 'prenotato',
+    motivo: null,
+    spostato: nuovo.sostituisceId !== null,
+    sostituisceId: nuovo.sostituisceId,
+    prezzoCentesimi: d.servizio.prezzoCentesimi,
+    servizio: { id: d.servizio.id, nome: d.servizio.nome, attivo: true },
+    barbiere: {
+      id: nuovo.barbiere,
+      nome: d.nomiBarbieri.get(nuovo.barbiere) ?? 'Barbiere',
+      attivo: true,
+    },
+    modificabileFino: new Date(nuovo.inizio.getTime() - (d.oreLimite ?? 0) * 3_600_000),
+  };
 }
 
 /**
@@ -153,8 +188,9 @@ export function useAnnulla() {
         throw errore;
       }
     },
+    // La notifica "disdetto" si zittisce solo dove l'esito si vede (callback di `mutate` del
+    // dettaglio): se la schermata non c'è più, la notifica deve arrivare.
     onSuccess: (_risposta, id) => {
-      ricordaEsitoMostrato([id]);
       client.setQueryData<Appuntamento[]>(chiaviAppuntamenti.miei(idUtente), (vecchi) =>
         vecchi?.map((a) =>
           a.id === id
@@ -180,7 +216,12 @@ export function useSposta() {
   const idUtente = useSessione().sessione?.user.id ?? null;
   return useMutation({
     /** `barbieri`: quelli liberi a quell'ora, nell'ordine in cui provarli (uno solo se scelto). */
-    mutationFn: async (p: { id: string; inizio: Date; barbieri: string[] }) => {
+    mutationFn: async (p: {
+      id: string;
+      inizio: Date;
+      barbieri: string[];
+      perCache?: DatiPerCache;
+    }) => {
       try {
         return await spostaConChiunque(supabase(), p);
       } catch (errore) {
@@ -195,9 +236,9 @@ export function useSposta() {
     // Le letture degli orari fatte "ignorando" il vecchio appuntamento non valgono più: ora è
     // annullato e il server le rifiuterebbe (`non_trovato`). Si tolgono prima di rileggere. Il
     // vecchio si segna subito come spostato: l'elenco non lo mostra anche se la rilettura fallisce.
+    // Il nuovo entra subito nella cache (anche quella della Home), anche se la schermata è già
+    // smontata. La notifica "spostato" si zittisce solo nella callback di `mutate` del passo.
     onSuccess: (nuovo, p) => {
-      // La notifica "spostato" porta l'id del nuovo appuntamento.
-      ricordaEsitoMostrato([nuovo.id, p.id]);
       client.removeQueries({
         predicate: (q) => q.queryKey[0] === 'prenotazione' && q.queryKey[5] === p.id,
       });
@@ -209,6 +250,13 @@ export function useSposta() {
             : a,
         ),
       );
+      if (p.perCache) {
+        ricordaAppenaPrenotato(
+          client,
+          idUtente,
+          appuntamentoAppenaFatto(p.perCache, { ...nuovo, inizio: p.inizio, sostituisceId: p.id }),
+        );
+      }
     },
     onSettled: () => {
       void invalidaDopoModifica(client);

@@ -8,8 +8,7 @@
 // "Sposta" chiama `sposta_appuntamento`; in alto la riga "Stai spostando: Gio 10 · 17:30".
 // Tutte le date e le ore sono nel fuso del salone; gli orari si rileggono ogni minuto finché il
 // passo è in vista e al ritorno in primo piano (src/lib/dati/client.ts).
-import { useQueryClient } from '@tanstack/react-query';
-import { useIsFocused } from 'expo-router';
+import { useIsFocused, usePreventRemove } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, FlatList, PixelRatio, Platform, ScrollView, View } from 'react-native';
 
@@ -29,11 +28,11 @@ import { OrariSkeleton, TesseraOrario } from '@/components/tessera-orario';
 import { Etichetta, Testo } from '@/components/testo';
 import {
   appuntamentoCheBlocca,
-  ricordaAppenaPrenotato,
   useMieiAppuntamenti,
   useSposta,
   type Appuntamento,
 } from '@/lib/appuntamenti';
+import { ricordaEsitoMostrato } from '@/lib/notifiche/tipi';
 import { adessoServer } from '@/lib/orologio';
 import {
   dataLocale,
@@ -62,7 +61,6 @@ import {
 } from '@/lib/prenotazione';
 import { collegamentiContatti, urlFoto, useBarbieri, useSalone, type Barbiere } from '@/lib/salone';
 import { formattaOra, nomeMese, partiNelFuso, siglaGiorno } from '@/lib/salone/fuso';
-import { useSessione } from '@/lib/sessione';
 import { tema } from '@/theme';
 import { scalaTestoInColonna, useScalaTesto } from '@/theme/scala-sito';
 
@@ -145,12 +143,14 @@ export function PassoOrario({
   const spostamento = useSposta();
   // Lo stato dell'invio, qualunque sia: "Conferma" in caricamento, scelta ferma.
   const prenotazione = spostando ? spostamento : prenotazioneNuova;
-  const clientDati = useQueryClient();
+  // Mentre l'invio è in corso non si esce dal passo (freccia, tasto indietro di Android, gesto di
+  // iPhone): uscendo, l'esito non arriverebbe mai alla schermata e il cliente non saprebbe se ha
+  // prenotato. Il blocco si toglie prima di andare alla conferma.
+  const sbloccaUscita = usePreventRemove(prenotazione.isPending);
   // Gli appuntamenti del cliente per "Vedi l'appuntamento" (già in cache dal passo 1 e dalla Home,
   // si rileggono dopo ogni rifiuto); il salone per i contatti nei pannelli d'errore.
   const miei = useMieiAppuntamenti();
   const salone = useSalone();
-  const idUtente = useSessione().sessione?.user.id ?? null;
 
   const servizio = servizi.data?.find((s) => s.id === idServizio);
   const chiFa = barbieriServizi.data?.get(idServizio);
@@ -175,10 +175,14 @@ export function PassoOrario({
     [barbieri],
   );
   const barbiere = chiFa?.has(parametroBarbiere) ? parametroBarbiere : null;
-  // Un barbiere chiesto per nome (da "Riprenota") che non fa più il servizio: vale "Chiunque", e
-  // lo si dice, così non sembra un errore dell'app.
+  // Un barbiere chiesto per nome (da "Riprenota") che non fa più il servizio o è disattivato: vale
+  // "Chiunque", e lo si dice, così non sembra un errore dell'app. Spostando, solo se è il barbiere
+  // dell'appuntamento (la frase lo nomina): un altro id nell'indirizzo vale "Chiunque" in silenzio.
   const barbiereNonDisponibile =
-    chiFa !== undefined && parametroBarbiere !== chiunque && !chiFa.has(parametroBarbiere);
+    chiFa !== undefined &&
+    parametroBarbiere !== chiunque &&
+    !chiFa.has(parametroBarbiere) &&
+    (!spostando || parametroBarbiere === spostando.barbiere.id);
 
   const [calendarioConChiunque, setCalendarioConChiunque] = useState(false);
   const vistaPrimi = barbiere === null && !calendarioConChiunque;
@@ -256,8 +260,10 @@ export function PassoOrario({
     setAvviso(sceltaPersaTesto);
   }
   const sceltaValida = sceltaLibera ? scelta : null;
+  // Su Android lo si annuncia qui (un avviso che compare in una zona nuova non sempre si legge da
+  // solo); su iPhone lo annuncia già `AvvisoInLinea`, e due annunci lo farebbero leggere due volte.
   useEffect(() => {
-    if (avviso) AccessibilityInfo.announceForAccessibility(avviso);
+    if (avviso && Platform.OS === 'android') AccessibilityInfo.announceForAccessibility(avviso);
   }, [avviso]);
 
   function cambiaBarbiere(nuovo: string) {
@@ -289,6 +295,16 @@ export function PassoOrario({
     setScelta({ ...s, barbieri });
   }
 
+  // Quello che serve per mettere subito il nuovo appuntamento nella cache (lo fa l'hook).
+  const perCache = servizio ? { servizio, nomiBarbieri: nomi, oreLimite } : undefined;
+
+  /** L'esito si vede: la notifica che lo ripete non si mostra, e si va alla conferma. */
+  function riuscito(p: Prenotato, ids: string[]) {
+    ricordaEsitoMostrato(ids);
+    sbloccaUscita();
+    onPrenotato(p);
+  }
+
   function conferma() {
     if (!sceltaValida || inviando.current) return;
     inviando.current = true;
@@ -296,34 +312,17 @@ export function PassoOrario({
       sposta(spostando, sceltaValida);
       return;
     }
+    const s = sceltaValida;
     prenotazioneNuova.mutate(
-      { servizio: idServizio, inizio: sceltaValida.inizio, barbieri: sceltaValida.barbieri },
+      { servizio: idServizio, inizio: s.inizio, barbieri: s.barbieri, perCache },
       {
-        onSuccess: ({ id, barbiere: assegnato }) => {
-          // La conferma lo mostra subito, anche se la rilettura degli appuntamenti fallisce.
-          if (idUtente && servizio) {
-            const inizio = sceltaValida.inizio;
-            ricordaAppenaPrenotato(clientDati, idUtente, {
-              id,
-              inizio,
-              fine: new Date(inizio.getTime() + servizio.durataMinuti * 60_000),
-              stato: 'prenotato',
-              motivo: null,
-              spostato: false,
-              sostituisceId: null,
-              prezzoCentesimi: servizio.prezzoCentesimi,
-              servizio: { id: servizio.id, nome: servizio.nome, attivo: true },
-              barbiere: { id: assegnato, nome: nomi.get(assegnato) ?? 'Barbiere', attivo: true },
-              modificabileFino: new Date(inizio.getTime() - (oreLimite ?? 0) * 3_600_000),
-            });
-          }
-          onPrenotato({ id, barbiere: assegnato, inizio: sceltaValida.inizio });
-        },
+        onSuccess: ({ id, barbiere: assegnato }) =>
+          riuscito({ id, barbiere: assegnato, inizio: s.inizio }, [id]),
         // Dopo un successo il blocco resta: la schermata se ne va, e un tocco in più nel
         // frattempo non deve prenotare una seconda volta.
         onError: (e) => {
           inviando.current = false;
-          rifiuta(e, sceltaValida);
+          rifiuta(e, s);
         },
       },
     );
@@ -331,28 +330,11 @@ export function PassoOrario({
 
   function sposta(vecchio: Appuntamento, s: Scelta) {
     spostamento.mutate(
-      { id: vecchio.id, inizio: s.inizio, barbieri: s.barbieri },
+      { id: vecchio.id, inizio: s.inizio, barbieri: s.barbieri, perCache },
       {
-        onSuccess: ({ id, barbiere: assegnato }) => {
-          // Come per una prenotazione: il nuovo entra subito nella cache, con il prezzo del
-          // listino di adesso (lo stesso che scrive il server).
-          if (idUtente && servizio) {
-            ricordaAppenaPrenotato(clientDati, idUtente, {
-              id,
-              inizio: s.inizio,
-              fine: new Date(s.inizio.getTime() + servizio.durataMinuti * 60_000),
-              stato: 'prenotato',
-              motivo: null,
-              spostato: true,
-              sostituisceId: vecchio.id,
-              prezzoCentesimi: servizio.prezzoCentesimi,
-              servizio: { id: servizio.id, nome: servizio.nome, attivo: true },
-              barbiere: { id: assegnato, nome: nomi.get(assegnato) ?? 'Barbiere', attivo: true },
-              modificabileFino: new Date(s.inizio.getTime() - (oreLimite ?? 0) * 3_600_000),
-            });
-          }
-          onPrenotato({ id, barbiere: assegnato, inizio: s.inizio });
-        },
+        // La notifica "spostato" porta l'id del nuovo appuntamento.
+        onSuccess: ({ id, barbiere: assegnato }) =>
+          riuscito({ id, barbiere: assegnato, inizio: s.inizio }, [id, vecchio.id]),
         onError: (e) => {
           inviando.current = false;
           rifiuta(e, s);
@@ -521,7 +503,7 @@ export function PassoOrario({
         <AvvisoInLinea tipo="informazione">
           {spostando
             ? `${spostando.barbiere.nome} non fa più questo servizio: scegli un altro barbiere o Chiunque.`
-            : 'Il barbiere dell’ultima volta non fa più questo servizio: scegline un altro o Chiunque.'}
+            : 'Il barbiere di prima non è disponibile per questo servizio: scegline un altro o Chiunque.'}
         </AvvisoInLinea>
       ) : null}
       {erroreBase ? (

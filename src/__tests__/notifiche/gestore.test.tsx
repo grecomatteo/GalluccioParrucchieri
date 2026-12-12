@@ -44,10 +44,10 @@ function sessione(id: string | null) {
     .mockReturnValue({ sessione: id ? { user: { id } } : null, caricamento: false } as never);
 }
 
-function risposta(data: unknown, identifier = 'n1', azione?: string) {
+function risposta(data: unknown, identifier = 'n1', azione?: string, date = 1) {
   return {
     actionIdentifier: azione ?? Notifications.DEFAULT_ACTION_IDENTIFIER,
-    notification: { request: { identifier, content: { data } } },
+    notification: { date, request: { identifier, content: { data } } },
   } as never;
 }
 
@@ -115,6 +115,47 @@ describe('tocco sulla notifica', () => {
     expect(router.push).toHaveBeenCalledTimes(1);
     expect(router.push).toHaveBeenCalledWith(`/appuntamenti/${ID}`, { withAnchor: true });
     expect(Notifications.clearLastNotificationResponse).toHaveBeenCalled();
+  });
+
+  it('un’altra notifica dello stesso appuntamento (stesso identifier su iPhone) si apre anche lei', async () => {
+    // Su iPhone l'identifier di una push con apns-collapse-id è il collapse id: il postino usa
+    // l'id dell'appuntamento, quindi conferma, promemoria e annullamento hanno lo stesso.
+    jest
+      .mocked(Notifications.useLastNotificationResponse)
+      .mockReturnValue(risposta({ tipo: 'confermata', appuntamento_id: ID }, ID, undefined, 1000));
+    const schermata = await render(<GestoreNotifiche />);
+    expect(router.push).toHaveBeenCalledTimes(1);
+    // Il gestore ha chiamato clearLastNotificationResponse: il hook torna a null...
+    jest.mocked(Notifications.useLastNotificationResponse).mockReturnValue(null as never);
+    await schermata.rerender(<GestoreNotifiche />);
+    // ...ore dopo il cliente tocca "Il salone ha annullato l'appuntamento".
+    jest
+      .mocked(Notifications.useLastNotificationResponse)
+      .mockReturnValue(
+        risposta({ tipo: 'annullata_dal_salone', appuntamento_id: ID }, ID, undefined, 9000),
+      );
+    await schermata.rerender(<GestoreNotifiche />);
+    expect(router.push).toHaveBeenCalledTimes(2);
+    // La stessa risposta letta di nuovo (nuovo oggetto) non apre una seconda volta.
+    jest
+      .mocked(Notifications.useLastNotificationResponse)
+      .mockReturnValue(
+        risposta({ tipo: 'annullata_dal_salone', appuntamento_id: ID }, ID, undefined, 9000),
+      );
+    await schermata.rerender(<GestoreNotifiche />);
+    expect(router.push).toHaveBeenCalledTimes(2);
+  });
+
+  it('al ritorno in primo piano rilegge gli appuntamenti (notifica arrivata con l’app in sfondo)', async () => {
+    const rileggi = jest.spyOn(cache, 'invalidateQueries');
+    const ascolta = jest.mocked(AppState.addEventListener);
+    await render(<GestoreNotifiche />);
+    await act(async () => undefined);
+    const cambio = ascolta.mock.calls.at(-1)?.[1] as (s: string) => void;
+    await act(async () => cambio('background'));
+    expect(rileggi).not.toHaveBeenCalled();
+    await act(async () => cambio('active'));
+    expect(rileggi).toHaveBeenCalledWith({ queryKey: ['appuntamenti'] }, { cancelRefetch: false });
   });
 
   it('arrivo e tocco rileggono gli appuntamenti (il salone può aver annullato)', async () => {

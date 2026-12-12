@@ -1,7 +1,7 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import * as ReactNative from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, usePreventRemove } from 'expo-router';
 import type { ReactNode } from 'react';
 
 import { clientFinto, type Risposta } from '@/aiuti-test/client-supabase-finto';
@@ -10,6 +10,7 @@ import Confermato from '@/app/(cliente)/prenota/confermato';
 import Orario from '@/app/(cliente)/prenota/orario';
 import { aggiungiAlCalendario } from '@/lib/calendario';
 import { creaClientDati } from '@/lib/dati/client';
+import { dimenticaEsitiMostrati, mostraInPrimoPiano } from '@/lib/notifiche/tipi';
 import type { QueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 
@@ -26,6 +27,8 @@ jest.mock('expo-router', () => ({
   },
   useLocalSearchParams: jest.fn(() => ({})),
   useIsFocused: jest.fn(() => true),
+  // Il blocco dell'uscita durante l'invio: restituisce la funzione che lo toglie.
+  usePreventRemove: jest.fn(() => jest.fn()),
   // Come sul telefono: l'effetto parte quando la schermata è in vista.
   useFocusEffect: (effetto: () => void | (() => void)) =>
     jest.requireActual<typeof import('react')>('react').useEffect(effetto, [effetto]),
@@ -191,6 +194,16 @@ describe('passo 1: il servizio', () => {
       pathname: '/prenota/orario',
       params: { servizio: S_SFUMATURA, barbiere: 'chiunque' },
     });
+  });
+
+  it('due tocchi veloci su "Continua" aprono un solo passo 2', async () => {
+    const { Contenitore } = prepara();
+    await render(<Prenota />, { wrapper: Contenitore });
+    await fireEvent.press(await screen.findByRole('radio', { name: /^Sfumatura/ }));
+    const continua = screen.getByTestId('continua');
+    await fireEvent.press(continua);
+    await fireEvent.press(continua);
+    expect(router.push).toHaveBeenCalledTimes(1);
   });
 
   it('un servizio già prenotato lo dice e non porta al passo 2', async () => {
@@ -686,6 +699,33 @@ describe('passo 2: barbiere e orario', () => {
     expect(screen.queryByRole('button', { name: 'Conferma' })).toBeNull();
   });
 
+  it.each(['ios', 'android'] as const)(
+    'l’avviso della scelta persa si annuncia una volta sola (%s)',
+    async (sistema) => {
+      const vero = ReactNative.Platform.OS;
+      ReactNative.Platform.OS = sistema;
+      try {
+        const annuncia = jest.spyOn(ReactNative.AccessibilityInfo, 'announceForAccessibility');
+        parametri({ servizio: S_SFUMATURA, barbiere: LUIGI });
+        let liberi = orari;
+        const { Contenitore, client } = prepara({
+          'rpc:orari_liberi': () => ({ data: liberi, error: null }),
+        });
+        await render(<Orario />, { wrapper: Contenitore });
+        await fireEvent.press(
+          await screen.findByRole('radio', { name: 'Giovedì 10 dicembre, 17:30, libero' }),
+        );
+        liberi = orari.filter((o) => o.inizio !== '2026-12-10T16:30:00+00:00');
+        await act(() => client.refetchQueries({ queryKey: ['prenotazione', 'orari'] }));
+        const testo = 'L’orario che avevi scelto non è più libero: scegline un altro.';
+        expect(await screen.findByText(testo)).toBeTruthy();
+        expect(annuncia.mock.calls.filter(([t]) => t === testo)).toHaveLength(1);
+      } finally {
+        ReactNative.Platform.OS = vero;
+      }
+    },
+  );
+
   it('con il testo al 200% la barra di riepilogo va in colonna', async () => {
     jest.spyOn(ReactNative, 'useWindowDimensions').mockReturnValue({
       width: 390,
@@ -700,6 +740,81 @@ describe('passo 2: barbiere e orario', () => {
       await screen.findByRole('radio', { name: 'Giovedì 10 dicembre, 17:30, libero' }),
     );
     expect(screen.getByTestId('barra-riepilogo')).toHaveStyle({ flexDirection: 'column' });
+  });
+});
+
+describe('passo 2: indietro durante l’invio', () => {
+  const NUOVO = 'c0000000-0000-4000-8000-000000000009';
+  beforeEach(() => dimenticaEsitiMostrati());
+
+  /** Un inserimento che risponde quando lo decide il test. */
+  function inserimentoInAttesa() {
+    let rispondi: (v: unknown) => void = () => undefined;
+    const promessa = new Promise((r) => {
+      rispondi = r;
+    });
+    return { risposta: (() => promessa) as unknown as Risposta, rispondi: () => rispondi };
+  }
+
+  it('mentre "Conferma" è in corso l’uscita è bloccata; si sblocca prima della conferma', async () => {
+    parametri({ servizio: S_SFUMATURA, barbiere: LUIGI });
+    const attesa = inserimentoInAttesa();
+    const { Contenitore } = prepara({ appuntamenti: attesa.risposta });
+    const sblocca = jest.fn();
+    jest.mocked(usePreventRemove).mockReturnValue(sblocca);
+    await render(<Orario />, { wrapper: Contenitore });
+    await fireEvent.press(
+      await screen.findByRole('radio', { name: 'Giovedì 10 dicembre, 17:30, libero' }),
+    );
+    expect(jest.mocked(usePreventRemove).mock.lastCall?.[0]).toBe(false);
+    await fireEvent.press(screen.getByRole('button', { name: 'Conferma' }));
+    // Freccia, tasto indietro di Android e gesto di iPhone: la schermata non si toglie.
+    await waitFor(() => expect(jest.mocked(usePreventRemove).mock.lastCall?.[0]).toBe(true));
+    expect(screen.getByRole('button', { name: 'Conferma' })).toBeBusy();
+    await act(async () => {
+      attesa.rispondi()({ data: { id: NUOVO }, error: null });
+    });
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith({
+        pathname: '/prenota/confermato',
+        params: { id: NUOVO },
+      }),
+    );
+    // La conferma sostituisce il passo: il blocco è già tolto.
+    expect(sblocca).toHaveBeenCalledTimes(1);
+    expect(sblocca.mock.invocationCallOrder[0]).toBeLessThan(
+      jest.mocked(router.replace).mock.invocationCallOrder[0]!,
+    );
+    // L'esito si è visto: la notifica "confermata" con l'app aperta non lo ripete.
+    expect(mostraInPrimoPiano({ tipo: 'confermata', appuntamento_id: NUOVO })).toBe(false);
+  });
+
+  it('se il passo si smonta lo stesso prima della risposta: cache aggiornata e notifica mostrata', async () => {
+    parametri({ servizio: S_SFUMATURA, barbiere: LUIGI });
+    const attesa = inserimentoInAttesa();
+    const { Contenitore, client, chiamate } = prepara({ appuntamenti: attesa.risposta });
+    client.setQueryData(['appuntamenti', 'miei', 'u1'], []);
+    const vista = await render(<Orario />, { wrapper: Contenitore });
+    await fireEvent.press(
+      await screen.findByRole('radio', { name: 'Giovedì 10 dicembre, 17:30, libero' }),
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Conferma' }));
+    await vista.unmount();
+    await act(async () => {
+      attesa.rispondi()({ data: { id: NUOVO }, error: null });
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(
+      chiamate.filter((c) => c.tabella === 'appuntamenti' && c.metodo === 'insert'),
+    ).toHaveLength(1);
+    // La schermata non c'è più: niente conferma...
+    expect(router.replace).not.toHaveBeenCalled();
+    // ...ma l'appuntamento è nella cache (elenco e card della Home)...
+    expect(
+      client.getQueryData<{ id: string }[]>(['appuntamenti', 'miei', 'u1'])?.map((a) => a.id),
+    ).toEqual([NUOVO]);
+    // ...e la notifica di conferma, l'unico modo di saperlo, si mostra.
+    expect(mostraInPrimoPiano({ tipo: 'confermata', appuntamento_id: NUOVO })).toBe(true);
   });
 });
 

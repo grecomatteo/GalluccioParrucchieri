@@ -323,7 +323,9 @@ services:
     image: galluccio/postino:locale
     pull_policy: build
     init: true
-    mem_limit: 128m
+    # Node da solo occupa ~60 MB; con TLS verso Expo e Sweego e un lotto di email il margine di
+    # 128 MB era troppo stretto. Con questo il budget dei servizi sempre accesi è pieno (2,5 GiB).
+    mem_limit: 256m
     cpus: 0.25
     cap_drop: [ALL]
     read_only: true
@@ -343,7 +345,7 @@ services:
       retries: 3
       start_period: 20s
     environment:
-      NODE_OPTIONS: --max-old-space-size=64
+      NODE_OPTIONS: --max-old-space-size=96
       POSTINO_DB_HOST: db
       POSTINO_DB_PASSWORD_FILE: /run/secrets/postino_db
       EXPO_ACCESS_TOKEN_FILE: /run/secrets/expo_token
