@@ -62,6 +62,17 @@ function SpiegaNotifiche() {
     };
   }, []);
 
+  // Il gesto indietro di iPhone (o un'altra uscita non dai pulsanti) vale "Non ora": la schermata
+  // si segna come vista quando si chiude, così non ricompare a ogni accesso.
+  useEffect(
+    () => () => {
+      if (uscito.current) return;
+      uscito.current = true;
+      memoriaNotifiche.ricordaSpiegazioneVista();
+    },
+    [],
+  );
+
   // Il tasto indietro di Android vale "Non ora": tornare al modulo di accesso non ha senso.
   useEffect(() => {
     const sotto = BackHandler.addEventListener('hardwareBackPress', () => {
