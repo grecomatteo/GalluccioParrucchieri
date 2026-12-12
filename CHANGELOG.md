@@ -2,17 +2,52 @@
 
 Cosa cambia in ogni versione dell'app, scritto per chi la usa e per chi la prova. Ogni tappa del piano è una versione: la tappa 1 è la 0.1.0, la tappa 2 la 0.2.0, e così via fino alla 1.0.0, la prima pubblicata sugli store. La tabella completa delle versioni è nel [piano](docs/piano/README.md#versioni).
 
-## 0.2.0 · Prenotazione (in lavorazione)
+## 0.2.0 · Prenotazione (12 dicembre 2026)
 
-Prenotare, spostare e annullare un appuntamento dall'app, con promemoria e notifiche. Il database della prenotazione è già pronto; le schermate sono in costruzione.
+Il cliente prenota dall'app, vede i suoi appuntamenti, li sposta o li disdice, e riceve conferme, promemoria e avvisi.
+
+**Prenotare**
+
+- Tre passi: il servizio, poi barbiere e orario (anche "Chiunque", il primo libero), poi la conferma. Si vedono solo gli orari davvero liberi, già con il preavviso minimo e i giorni prenotabili del salone.
+- Se l'orario nel frattempo l'ha preso un altro, l'app lo dice e rilegge gli orari liberi. Se hai già un appuntamento per quel servizio, il primo passo lo mostra ("Ne hai già uno") e porta a quello invece di farne un secondo.
+- Dopo la conferma: "Aggiungi al calendario" (sul telefono apre il calendario senza chiedere permessi, sul sito scarica il file).
+
+**I tuoi appuntamenti**
+
+- Elenco dei prossimi e dei passati, dettaglio di ognuno, il prossimo in evidenza anche in Home.
+- Spostare: scegli un altro orario (anche con un altro barbiere); il vecchio resta finché il nuovo non è confermato.
+- Disdire, fino al limite di ore deciso dal salone; dopo, l'app mostra telefono e WhatsApp del salone.
+- "Riprenota" da un appuntamento passato, con lo stesso servizio e barbiere.
+- Per proteggere gli orari degli altri, oltre un certo numero di prenotazioni e spostamenti in un giorno l'app chiede di contattare il salone.
+
+**Notifiche ed email**
+
+- Conferma, spostamento, disdetta e avvisi del salone arrivano sul telefono; per email a chi non riceve le notifiche, e gli avvisi del salone sempre anche per email.
+- Promemoria il giorno prima e poco prima dell'appuntamento, che si spengono dal profilo.
+- Prima di chiedere il permesso l'app spiega a cosa servono le notifiche ("Ti avvisiamo noi"). Toccando una notifica si apre l'appuntamento.
+- Le notifiche dicono solo servizio, barbiere, giorno e ora, mai altri dati.
+
+**Sicurezza e privacy**
+
+- Ogni strada che cambia un appuntamento avvisa il cliente, anche quando è il salone a cambiarlo: un appuntamento futuro non può sparire in silenzio.
+- Messaggi spediti tenuti 30 giorni, il codice del telefono tolto all'uscita o dopo 180 giorni senza uso; lo scarico dei dati comprende appuntamenti, telefoni e messaggi.
+- Informativa e termini aggiornati alla prenotazione; permessi Android inutili tolti.
 
 **Correzioni**
 
+- Senza rete la Home tiene i dati che ha già e dice che non sono aggiornati, invece di mostrare "Riprova".
 - Sul telefono, scorrendo, i testi non passano più sotto l'ora e le icone della barra di stato, e sotto il menu in basso non spunta più un pezzo del logo del piè di pagina.
 - Con il telefono girato i testi non finiscono più sotto la tacca dell'iPhone o sotto i tasti di Android.
 - Con il testo del telefono molto grande i nomi dei barbieri non si sovrappongono più, i pulsanti restano dentro lo schermo e vanno a capo, nome e cognome nella registrazione stanno uno sotto l'altro e i pannelli che salgono dal basso scorrono invece di uscire dallo schermo.
 - Sotto il pulsante dei passi della prenotazione e degli appuntamenti non affiora più il contenuto che scorre.
+- Nella prova sul computer compaiono i barbieri, l'indirizzo, i contatti e l'orario veri del salone, senza specialità sotto i nomi; i servizi restano di prova finché il salone non manda il listino.
 - Sul sito la data di nascita si completa da sola con quella salvata nel browser, e le pagine di solo testo si scorrono con la tastiera.
+
+**Rimandato a una versione successiva**
+
+- La prova delle notifiche su un telefono vero: serve la build dell'app (account Expo e Firebase).
+- Gli allarmi automatici sul server (postino fermo, quota email): con il monitoraggio della VPS, nella tappa 3.
+- Servizi, durate e prezzi veri: si inseriscono dal gestionale appena il salone li manda.
 
 ## 0.1.0 · Fondamenta e aspetto (11 dicembre 2026)
 

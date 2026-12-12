@@ -1,11 +1,14 @@
--- Dati di prova SOLO per lo sviluppo locale (npm run db:reset li ricarica).
--- Non sono i dati veri del salone e non vanno mai in produzione: quelli si inseriscono dal gestionale.
+-- Dati SOLO per lo sviluppo locale e la prova (npm run db:reset li ricarica). Non vanno mai in
+-- produzione: lì si inseriscono dal gestionale. Barbieri, indirizzo, telefono e orario sono quelli
+-- veri del salone (T1-21, pubblici sul suo profilo Instagram), così la prova mostra quello che
+-- vedrà il cliente; servizi, durate e prezzi sono ancora di prova (segnati "(prova)").
+-- Niente specialità: l'app non le mostra (T1-20).
 
-insert into public.barbieri (nome, specialita, ordine) values
-  ('Barbiere Uno', 'Sfumature', 1),
-  ('Barbiere Due', 'Barba', 2),
-  ('Barbiere Tre', 'Tagli classici', 3),
-  ('Barbiere Quattro', 'Colore', 4);
+insert into public.barbieri (nome, ordine) values
+  ('Luigi G.', 1),
+  ('Vincenzo V.', 2),
+  ('Vincenzo I.', 3),
+  ('Emanuele I.', 4);
 
 insert into public.servizi (nome, durata_minuti, prezzo_centesimi, ordine) values
   ('Taglio (prova)', 30, 1800, 1),
@@ -15,20 +18,22 @@ insert into public.servizi (nome, durata_minuti, prezzo_centesimi, ordine) value
 insert into public.barbieri_servizi (barbiere_id, servizio_id)
 select b.id, s.id from public.barbieri b cross join public.servizi s;
 
--- Martedì–sabato, 9–13 e 15–19, per il salone e per ogni barbiere.
+-- Martedì–sabato, 8:30–20:30, per il salone e per ogni barbiere (la pausa pranzo, se c'è, non è
+-- ancora stata indicata).
 insert into public.orari_settimanali (barbiere_id, giorno_settimana, inizio, fine)
 select b.id, g, f.inizio, f.fine
 from (select id from public.barbieri union all select null) b
 cross join generate_series(2, 6) g
-cross join (values (time '09:00', time '13:00'), (time '15:00', time '19:00')) f (inizio, fine);
+cross join (values (time '08:30', time '20:30')) f (inizio, fine);
 
--- Contatti di prova del salone (numeri e nomi finti, solo per lo sviluppo locale).
+-- Contatti veri del salone (T1-21). Le coordinate sono approssimate al centro di Mercato San
+-- Severino: le precise si mettono dal gestionale.
 update public.impostazioni_salone
-set indirizzo = 'Via di Prova 1', citta = '00000 Città di Prova',
-    telefono = '+390000000000', whatsapp = '+390000000000', instagram = 'salone.di.prova',
-    latitudine = 41.9, longitudine = 12.5;
+set indirizzo = 'Via Vanvitelli 2', citta = 'Mercato San Severino',
+    telefono = '+393338772310', whatsapp = '+393338772310', instagram = 'galluccioparrucchieri',
+    latitudine = 40.785, longitudine = 14.762;
 
--- Foto di prova: i file stanno in supabase/foto-di-prova/barbieri/ e li carica la CLI nel bucket
--- salone-pubblico (config.jsonc). Due barbieri con la foto, due senza (l'app mostra le iniziali).
-update public.barbieri set foto_percorso = 'barbieri/prova-1.webp' where nome = 'Barbiere Uno';
-update public.barbieri set foto_percorso = 'barbieri/prova-2.webp' where nome = 'Barbiere Due';
+-- Nessuna foto: con i nomi veri, una foto di prova sembrerebbe quella del barbiere. L'app mostra
+-- le iniziali finché il salone non carica le foto vere dal gestionale. I file di prova restano in
+-- supabase/foto-di-prova/ (li carica la CLI nel bucket salone-pubblico, config.jsonc) per provare
+-- le foto a mano: update public.barbieri set foto_percorso = 'barbieri/prova-1.webp' where …

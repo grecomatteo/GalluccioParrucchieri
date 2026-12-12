@@ -20,7 +20,7 @@ const oro = token.colore.oro.valore;
 const config: ExpoConfig = {
   name: 'Galluccio Parrucchieri',
   slug: 'galluccio-parrucchieri',
-  version: '0.1.0',
+  version: '0.2.0',
   orientation: 'portrait',
   // Icona di iPhone e di base: logo completo su nero, senza trasparenza (T1-04, `npm run icone`).
   icon: './assets/images/icon.png',
