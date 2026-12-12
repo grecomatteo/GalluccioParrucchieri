@@ -111,10 +111,11 @@ describe('Home del visitatore', () => {
     collegato(false);
     const finto = await mostraHome();
     expect(screen.getByText(/Prenota il tuo taglio/)).toBeTruthy();
-    expect(await screen.findByText('Barbiere a Città di Prova')).toBeTruthy();
-    expect(screen.getByLabelText('Scrivi al salone su WhatsApp')).toBeTruthy();
+    expect(await screen.findByLabelText('Scrivi al salone su WhatsApp')).toBeTruthy();
     expect(screen.getByLabelText('Luigi')).toBeTruthy();
     expect(screen.getByLabelText('Martedì: 9:00 – 13:00, 15:00 – 19:00')).toBeTruthy();
+    // Con i dati del salone già letti, nessun occhiello sopra il titolo ("Barbiere a ...").
+    expect(screen.queryByText(/^Barbiere/)).toBeNull();
     // Il visitatore non legge dati personali.
     expect(
       finto.chiamate.some((c) => c.tabella === 'appuntamenti' || c.tabella === 'profili'),

@@ -348,7 +348,9 @@ describe('dettaglio e disdetta', () => {
     await render(<Appuntamento />, { wrapper: Contenitore });
     expect(await screen.findByRole('header', { name: 'Gio · 17:30' })).toBeTruthy();
     expect(screen.getByText('Giovedì 10 dicembre')).toBeTruthy();
-    expect(screen.getByText('Puoi disdirlo da qui fino alle 14:30 di domani.')).toBeTruthy();
+    expect(
+      screen.getByText('Puoi spostarlo o disdirlo da qui fino alle 14:30 di domani.'),
+    ).toBeTruthy();
     expect(screen.getByLabelText('Servizio: Sfumatura')).toBeTruthy();
     expect(screen.getByLabelText('Durata: 40 minuti')).toBeTruthy();
     expect(screen.getByLabelText('Da pagare in salone: 22,00 €')).toBeTruthy();
@@ -483,7 +485,7 @@ describe('dettaglio e disdetta', () => {
     await render(<Appuntamento />, { wrapper: Contenitore });
     expect(
       await screen.findByText(
-        'Manca poco: da qui non si può più disdire. Per cambiarlo chiama o scrivi al salone.',
+        'Manca poco: da qui non si può più spostare né disdire. Per cambiarlo chiama o scrivi al salone.',
       ),
     ).toBeTruthy();
     expect(screen.queryByTestId('disdici')).toBeNull();
@@ -500,7 +502,9 @@ describe('dettaglio e disdetta', () => {
       },
     });
     await render(<Appuntamento />, { wrapper: Contenitore });
-    expect(await screen.findByText('Puoi disdirlo da qui fino alle 17:30 di domani.')).toBeTruthy();
+    expect(
+      await screen.findByText('Puoi spostarlo o disdirlo da qui fino alle 17:30 di domani.'),
+    ).toBeTruthy();
     expect(screen.getByTestId('disdici')).toBeTruthy();
   });
 
@@ -676,7 +680,7 @@ describe('dettaglio e disdetta', () => {
     await render(<Appuntamento />, { wrapper: Contenitore });
     expect(
       await screen.findByText(
-        'Manca poco: da qui non si può più disdire. Per cambiarlo passa in salone.',
+        'Manca poco: da qui non si può più spostare né disdire. Per cambiarlo passa in salone.',
       ),
     ).toBeTruthy();
   });
@@ -693,7 +697,7 @@ describe('dettaglio e disdetta', () => {
     await render(<Appuntamento />, { wrapper: Contenitore });
     expect(
       await screen.findByText(
-        'Manca poco: da qui non si può più disdire. Per cambiarlo contatta il salone.',
+        'Manca poco: da qui non si può più spostare né disdire. Per cambiarlo contatta il salone.',
       ),
     ).toBeTruthy();
   });

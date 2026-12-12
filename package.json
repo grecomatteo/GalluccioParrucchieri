@@ -73,7 +73,9 @@
     "typecheck": "tsc --noEmit",
     "test": "jest --ci",
     "build": "expo export --platform all --output-dir dist --clear",
-    "verify": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run build && node scripts/controllo-push.js segna",
+    "verify": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run postino:verify && npm run build && node scripts/controllo-push.js segna",
+    "postino:verify": "npm ci --prefix servizi/postino --ignore-scripts --no-audit --no-fund && npm --prefix servizi/postino run verify",
+    "postino:integrazione": "npm --prefix servizi/postino run test:integrazione",
     "db:avvia": "node scripts/supabase.js start",
     "db:ferma": "node scripts/supabase.js stop",
     "db:stato": "node scripts/supabase.js status",
@@ -101,7 +103,8 @@
       "/node_modules/",
       "/dist/",
       "/.claude/skills/",
-      "/design/"
+      "/design/",
+      "/servizi/"
     ],
     "resolver": "react-native-reanimated/jest/resolver",
     "transformIgnorePatterns": [

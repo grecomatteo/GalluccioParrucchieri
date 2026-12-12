@@ -185,7 +185,11 @@ describe('useSposta', () => {
     client.setQueryData(['prenotazione', 'orari', 'u1', 's1', 'b1', ''], { pages: [] });
     const { result } = await renderHook(() => useSposta(), { wrapper: Contenitore });
     await act(async () => {
-      await result.current.mutateAsync({ id: 'vecchio', inizio: new Date('2026-12-15T09:00:00Z') });
+      await result.current.mutateAsync({
+        id: 'vecchio',
+        inizio: new Date('2026-12-15T09:00:00Z'),
+        barbieri: ['b1'],
+      });
     });
     expect(
       client.getQueryData(['prenotazione', 'orari', 'u1', 's1', 'b1', 'vecchio']),

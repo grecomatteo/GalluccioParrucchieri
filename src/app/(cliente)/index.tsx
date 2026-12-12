@@ -62,7 +62,7 @@ export default function Home() {
   }
 
   const inCima = visitatore ? (
-    <PresentazionePubblica citta={salone.data?.contatti.citta} />
+    <PresentazionePubblica />
   ) : (
     <View style={{ gap: tema.spazio.dentroUnGruppo }}>
       <SalutoCliente
@@ -116,7 +116,9 @@ export default function Home() {
 
       {larga ? (
         <View style={{ flexDirection: 'row', gap: tema.spazio.xxl, alignItems: 'flex-end' }}>
-          <View style={{ flex: 7 }}>{inCima}</View>
+          {/* Il titolo grande del visitatore parte subito sotto la barra in alto: un po' d'aria sopra
+              (senza occhiello, il primo segno della pagina è il titolo stesso). */}
+          <View style={{ flex: 7, paddingTop: visitatore ? tema.spazio.l : 0 }}>{inCima}</View>
           <View style={{ flex: 5, gap: tema.spazio.s }}>
             {contatti}
             {salone.data ? <Oggi salone={salone.data} /> : null}
