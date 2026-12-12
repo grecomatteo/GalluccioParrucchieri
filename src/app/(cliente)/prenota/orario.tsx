@@ -41,6 +41,13 @@ export default function Orario() {
           onCambiaBarbiere={(b) => router.setParams({ barbiere: b })}
           onIndietro={() => tornaIndietro({ pathname: '/prenota', params: { servizio } })}
           onServizioNonValido={alPassoUno}
+          // Si apre sopra il passo 2, con l'elenco sotto (`withAnchor`, come da Prenota): indietro
+          // dal dettaglio all'elenco e poi qui.
+          onVediAppuntamento={(id) =>
+            id
+              ? router.push(`/appuntamenti/${id}`, { withAnchor: true })
+              : router.push('/appuntamenti')
+          }
           onAccesso={() => {
             ricordaRitorno('prenota');
             router.replace('/accesso');

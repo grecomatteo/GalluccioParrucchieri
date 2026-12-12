@@ -40,6 +40,8 @@ import { collegamentiContatti, useSalone, type Collegamenti } from '@/lib/salone
 import { tema } from '@/theme';
 import { scalaTestoInColonna, useScalaTesto } from '@/theme/scala-sito';
 
+import { ciSonoContatti, PulsantiContatti } from './pulsanti-contatti';
+
 const etichetta = 'Appuntamento';
 
 export type PropsDettaglioAppuntamento = {
@@ -192,24 +194,7 @@ function Contenuto({
     });
   }
 
-  const contatti = (
-    <>
-      {collegamenti.telefono ? (
-        <Pulsante
-          titolo="Chiama il salone"
-          icona="telefono"
-          onPress={() => apri(collegamenti.telefono as string)}
-        />
-      ) : null}
-      {collegamenti.whatsapp ? (
-        <Pulsante
-          titolo="Scrivi al salone su WhatsApp"
-          variante="secondario"
-          onPress={() => apri(collegamenti.whatsapp as string)}
-        />
-      ) : null}
-    </>
-  );
+  const contatti = <PulsantiContatti collegamenti={collegamenti} />;
 
   const pulsanteDisdici = (
     <Pulsante
@@ -246,7 +231,7 @@ function Contenuto({
       ) : (
         pulsanteDisdici
       )
-    ) : collegamenti.telefono || collegamenti.whatsapp ? (
+    ) : ciSonoContatti(collegamenti) ? (
       <View style={{ gap: tema.spazio.xs }}>{contatti}</View>
     ) : null
   ) : siRiprenota ? (

@@ -1,5 +1,6 @@
 import {
   annullaAppuntamento,
+  appuntamentoCheBlocca,
   dividiAppuntamenti,
   leggiMieiAppuntamenti,
   modificabile,
@@ -145,6 +146,82 @@ describe('prossimi e passati', () => {
     );
     expect(mappa.get('s1')?.id).toBe('in-corso');
     expect(prenotatiPerServizio([app({ stato: 'svolto' })], adesso).size).toBe(0);
+  });
+});
+
+describe('appuntamento che blocca', () => {
+  const adesso = new Date('2026-12-10T08:00:00Z');
+  const ore = (h: number, m = 0) => new Date(Date.UTC(2026, 11, 15, h, m));
+  const elenco = [
+    app({ id: 'sfumatura', inizio: ore(16, 30), fine: ore(17, 10) }),
+    app({
+      id: 'barba',
+      servizio: { id: 's2', nome: 'Barba', attivo: true },
+      inizio: ore(10),
+      fine: ore(10, 20),
+    }),
+    app({ id: 'finito', inizio: ore(7), fine: ore(7, 30), stato: 'svolto' }),
+  ];
+  const richiesta = { servizio: 's1', inizio: ore(10, 10), fine: ore(10, 50) };
+
+  it('gia_prenotato: quello dello stesso servizio', () => {
+    expect(appuntamentoCheBlocca(elenco, 'gia_prenotato', richiesta, adesso)?.id).toBe('sfumatura');
+  });
+
+  it('sovrapposizione: quello che tocca l’orario scelto, confini esclusi', () => {
+    expect(
+      appuntamentoCheBlocca(elenco, 'niente_sovrapposizioni_cliente', richiesta, adesso)?.id,
+    ).toBe('barba');
+    // Finisce quando l'altro comincia: non si sovrappone (come il vincolo con [) ).
+    expect(
+      appuntamentoCheBlocca(
+        elenco,
+        'niente_sovrapposizioni_cliente',
+        { servizio: 's1', inizio: ore(10, 20), fine: ore(11) },
+        adesso,
+      ),
+    ).toBeNull();
+  });
+
+  it('sovrapposizione: conta anche uno già segnato fatto, non un annullato; confine dopo escluso', () => {
+    const segnati = [
+      app({ id: 'annullato', stato: 'annullato', inizio: ore(10), fine: ore(10, 40) }),
+      app({ id: 'fatto', stato: 'svolto', inizio: ore(10, 30), fine: ore(11) }),
+    ];
+    expect(
+      appuntamentoCheBlocca(segnati, 'niente_sovrapposizioni_cliente', richiesta, adesso)?.id,
+    ).toBe('fatto');
+    // Comincia quando l'orario scelto finisce: non si sovrappone.
+    expect(
+      appuntamentoCheBlocca(
+        segnati,
+        'niente_sovrapposizioni_cliente',
+        { servizio: 's1', inizio: ore(9, 50), fine: ore(10, 30) },
+        adesso,
+      ),
+    ).toBeNull();
+  });
+
+  it('esclude quello che si sta spostando e i codici di altri errori', () => {
+    expect(
+      appuntamentoCheBlocca(
+        elenco,
+        'gia_prenotato',
+        { ...richiesta, escludi: 'sfumatura' },
+        adesso,
+      ),
+    ).toBeNull();
+    // Un passato già segnato fatto conta (come nel vincolo), uno escluso no.
+    expect(
+      appuntamentoCheBlocca(
+        elenco,
+        'niente_sovrapposizioni_cliente',
+        { servizio: 's1', inizio: ore(7), fine: ore(7, 30), escludi: 'finito' },
+        adesso,
+      ),
+    ).toBeNull();
+    expect(appuntamentoCheBlocca(elenco, 'oltre_limite', richiesta, adesso)).toBeNull();
+    expect(appuntamentoCheBlocca([], 'gia_prenotato', richiesta, adesso)).toBeNull();
   });
 });
 

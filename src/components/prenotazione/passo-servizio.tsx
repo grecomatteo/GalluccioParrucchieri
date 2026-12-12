@@ -31,20 +31,29 @@ export type PropsPassoServizio = {
   iniziale?: string | null;
   onContinua: (servizio: string) => void;
   onIndietro: () => void;
+  /** "Vedi l'appuntamento" dal pannello "Ne hai già uno". */
+  onVediAppuntamento: (id: string) => void;
 };
 
 const righeSkeleton = 4;
 
-export function PassoServizio({ iniziale, onContinua, onIndietro }: PropsPassoServizio) {
+export function PassoServizio({
+  iniziale,
+  onContinua,
+  onIndietro,
+  onVediAppuntamento,
+}: PropsPassoServizio) {
   const servizi = useServizi();
   const barbieriServizi = useBarbieriServizi();
   const regole = useRegole();
   // Se gli appuntamenti non si leggono i servizi restano sceglibili: il server controlla comunque.
   const miei = useMieiAppuntamenti();
   const [scelto, setScelto] = useState<string | null>(iniziale ?? null);
-  const [giaPrenotato, setGiaPrenotato] = useState<{ servizio: string; quando: string } | null>(
-    null,
-  );
+  const [giaPrenotato, setGiaPrenotato] = useState<{
+    id: string;
+    servizio: string;
+    quando: string;
+  } | null>(null);
 
   // Un servizio che nessun barbiere attivo fa non ha orari: non si mostra.
   const prenotabili = (servizi.data ?? []).filter(
@@ -98,7 +107,7 @@ export function PassoServizio({ iniziale, onContinua, onIndietro }: PropsPassoSe
               fuso={fuso}
               selezionata={s.id === servizio?.id}
               onScegli={() => setScelto(s.id)}
-              onGia={(quando) => setGiaPrenotato({ servizio: s.nome, quando })}
+              onGia={(quando, id) => setGiaPrenotato({ id, servizio: s.nome, quando })}
             />
           ))}
         </GruppoScelte>
@@ -111,10 +120,23 @@ export function PassoServizio({ iniziale, onContinua, onIndietro }: PropsPassoSe
         <View style={{ gap: tema.spazio.m }}>
           <Testo colore="testoSecondario">
             {giaPrenotato
-              ? `Hai già un appuntamento per ${giaPrenotato.servizio}${giaPrenotato.quando ? `: ${giaPrenotato.quando}` : ''}. Per cambiare giorno o ora spostalo dai tuoi appuntamenti; un altro si prenota dopo quello.`
+              ? `Hai già un appuntamento per ${giaPrenotato.servizio}${giaPrenotato.quando ? `: ${giaPrenotato.quando}` : ''}. Per cambiare giorno o ora spostalo; un altro si prenota dopo quello.`
               : ''}
           </Testo>
-          <Pulsante titolo="Ho capito" onPress={() => setGiaPrenotato(null)} />
+          <Pulsante
+            titolo="Vedi l’appuntamento"
+            onPress={() => {
+              const id = giaPrenotato?.id;
+              setGiaPrenotato(null);
+              if (id) onVediAppuntamento(id);
+            }}
+            testID="vedi-appuntamento"
+          />
+          <Pulsante
+            titolo="Ho capito"
+            variante="secondario"
+            onPress={() => setGiaPrenotato(null)}
+          />
         </View>
       </PannelloDalBasso>
     </SchermataPasso>
@@ -134,7 +156,7 @@ function RigaServizio({
   fuso: string | undefined;
   selezionata: boolean;
   onScegli: () => void;
-  onGia: (quando: string) => void;
+  onGia: (quando: string, id: string) => void;
 }) {
   // Senza il fuso del salone (regole non ancora lette) non si scrive un'ora che potrebbe sbagliare.
   const quando = gia && fuso ? quandoBreve(gia.inizio, fuso) : null;
@@ -147,7 +169,7 @@ function RigaServizio({
       valore={prezzoBreve(servizio.prezzoCentesimi)}
       nota={nota}
       selezionata={selezionata}
-      onPress={gia ? () => onGia(quando ?? '') : onScegli}
+      onPress={gia ? () => onGia(quando ?? '', gia.id) : onScegli}
     />
   );
 }
