@@ -3,7 +3,7 @@
 
 import type { Notifica, RicevutaDaSalvare } from './coda.ts';
 import type { MessaggioPush, Ticket } from './expo.ts';
-import { testoPush } from './testi.ts';
+import { inizioDelGiorno, testoPush } from './testi.ts';
 
 /** Canali Android: li crea l'app (PR 10) con questi id; un id sconosciuto non mostra niente. */
 export const CANALE_APPUNTAMENTI = 'appuntamenti';
@@ -24,8 +24,15 @@ export function messaggiPush(n: Notifica, adesso: Date): MessaggioPush[] {
   );
   const promemoria = n.tipo === 'promemoria_giorno_prima' || n.tipo === 'promemoria_ora_prima';
   // Dopo l'inizio dell'appuntamento il messaggio non serve più: il servizio push non lo
-  // consegna a un telefono rimasto spento fino ad allora.
-  const ttl = Math.max(TTL_MINIMO_S, Math.floor((n.inizio.getTime() - adesso.getTime()) / 1000));
+  // consegna a un telefono rimasto spento fino ad allora. "Ci vediamo domani" scade a mezzanotte
+  // del giorno prima: consegnato il giorno stesso direbbe il falso.
+  const scade =
+    n.tipo === 'promemoria_giorno_prima'
+      ? Math.min(n.inizio.getTime(), inizioDelGiorno(n.inizio, n.fusoOrario).getTime())
+      : n.inizio.getTime();
+  const ttl = Math.max(TTL_MINIMO_S, Math.floor((scade - adesso.getTime()) / 1000));
+  // Un'ora prima e l'annullamento del salone non possono aspettare il risparmio energetico.
+  const urgente = n.tipo === 'promemoria_ora_prima' || n.tipo === 'annullata_dal_salone';
   return n.dispositivi.map((d) => ({
     to: d.token,
     title: testo.titolo,
@@ -34,8 +41,11 @@ export function messaggiPush(n: Notifica, adesso: Date): MessaggioPush[] {
     data: { tipo: n.tipo, appuntamento_id: n.appuntamentoId },
     sound: 'default',
     channelId: promemoria ? CANALE_PROMEMORIA : CANALE_APPUNTAMENTI,
-    // Un messaggio nuovo sullo stesso appuntamento sostituisce il precedente sul telefono.
+    // Un messaggio nuovo sullo stesso appuntamento sostituisce il precedente: in viaggio
+    // (collapseId) e, su Android, anche quello già mostrato (tag; su iPhone lo fa collapseId).
     collapseId: n.appuntamentoId,
+    tag: n.appuntamentoId,
+    priority: urgente ? 'high' : 'default',
     ttl,
   }));
 }
@@ -50,19 +60,54 @@ export type EsitoEmail =
   | { tipo: 'non_richiesta' }
   | { tipo: 'inviata' }
   | { tipo: 'temporaneo'; errore: string }
-  | { tipo: 'definitivo'; errore: string };
+  | { tipo: 'definitivo'; errore: string }
+  /** Non provata in questo giro (tempo finito, server email in difficoltà, chiusura). */
+  | { tipo: 'rimandata'; errore: string };
 
-export type Decisione =
-  | { azione: 'inviata'; ricevute: RicevutaDaSalvare[]; tokenDaTogliere: string[] }
-  | { azione: 'fallita'; errore: string; riprova: boolean; tokenDaTogliere: string[] };
+export type Decisione = (
+  | { azione: 'inviata'; ricevute: RicevutaDaSalvare[] }
+  | {
+      /** Avviso su due canali: uno è arrivato, l'altro si riprova da solo (segna_parziale). */
+      azione: 'parziale';
+      ricevute: RicevutaDaSalvare[];
+      pushRiuscita: boolean;
+      errore: string;
+    }
+  | { azione: 'fallita'; errore: string; riprova: boolean }
+  | {
+      /**
+       * Email non provata e push riuscita (o senza telefoni): la riga torna in coda senza
+       * consumare un tentativo (rimanda), altrimenti l'email si perderebbe senza mai partire.
+       */
+      azione: 'rimandata';
+      ricevute: RicevutaDaSalvare[];
+      pushRiuscita: boolean;
+    }
+) & {
+  tokenDaTogliere: string[];
+  /** Credenziali push del progetto sbagliate o revocate: si sistema dalla configurazione. */
+  configurazionePush: boolean;
+};
 
 const NON_REGISTRATO = 'DeviceNotRegistered';
 const TROPPI_MESSAGGI = 'MessageRateExceeded';
+/**
+ * Credenziali FCM o APNs del progetto non valide (InvalidProviderToken arriva dentro
+ * InvalidCredentials su iPhone). Non dipendono dal messaggio: si riprova, e il registro lo
+ * segnala come errore perché qualcuno le sistemi prima che i tentativi finiscano.
+ */
+export const ERRORI_DI_CONFIGURAZIONE = new Set([
+  'InvalidCredentials',
+  'MismatchSenderId',
+  'InvalidProviderToken',
+]);
 
 /**
  * Decide come chiudere un messaggio.
- * - Inviato se almeno un telefono ha avuto un ticket valido o l'email è partita (con push ed
- *   email insieme, un canale riuscito basta: riprovare rimanderebbe anche quello riuscito).
+ * - Inviato se un canale è riuscito e l'altro non era richiesto, è riuscito anche lui o ha un
+ *   errore definitivo.
+ * - Parziale (solo gli avvisi su due canali) se un canale è riuscito e l'altro ha un errore
+ *   temporaneo: si riprova solo quello.
  * - Altrimenti fallito; si riprova (1, 5, 15 minuti) se l'errore è temporaneo o se sono stati
  *   tolti token non più validi: al giro dopo il database sceglie di nuovo il canale (email se non
  *   restano telefoni) o scarta il messaggio se non c'è più modo di consegnarlo.
@@ -72,6 +117,7 @@ export function decidi(n: Notifica, push: EsitoPush, email: EsitoEmail): Decisio
   const tokenDaTogliere: string[] = [];
   const errori: string[] = [];
   let temporaneo = false;
+  let configurazionePush = false;
 
   if (push.tipo === 'ticket') {
     n.dispositivi.forEach((d, i) => {
@@ -83,28 +129,53 @@ export function decidi(n: Notifica, push: EsitoPush, email: EsitoEmail): Decisio
       }
       if (t.codice === NON_REGISTRATO) tokenDaTogliere.push(d.token);
       if (t.codice === TROPPI_MESSAGGI) temporaneo = true;
+      if (t.codice !== null && ERRORI_DI_CONFIGURAZIONE.has(t.codice)) {
+        temporaneo = true;
+        configurazionePush = true;
+      }
       errori.push(`push: ${t.codice ?? t.messaggio}`);
     });
   } else {
     if (push.tipo === 'temporaneo') temporaneo = true;
+    if (/^HTTP 40[13]\b/.test(push.errore)) configurazionePush = true;
     errori.push(`push: ${push.errore}`);
   }
+  // Errore temporaneo dalla parte push (quello da riprovare per un avviso su due canali).
+  const pushDaRiprovare = n.dispositivi.length > 0 && ricevute.length === 0 && temporaneo;
+  const comune = { tokenDaTogliere, configurazionePush };
 
-  if (email.tipo === 'temporaneo' || email.tipo === 'definitivo') {
-    if (email.tipo === 'temporaneo') temporaneo = true;
+  // Email non provata: se la parte push è andata tutta bene (o non c'era), si rimanda senza
+  // contare il tentativo. Con un errore push di mezzo si conta, come ogni altro errore.
+  if (email.tipo === 'rimandata' && errori.length === 0) {
+    return { azione: 'rimandata', ricevute, pushRiuscita: ricevute.length > 0, ...comune };
+  }
+
+  let emailDaRiprovare = false;
+  if (email.tipo === 'temporaneo' || email.tipo === 'definitivo' || email.tipo === 'rimandata') {
+    if (email.tipo !== 'definitivo') {
+      temporaneo = true;
+      emailDaRiprovare = true;
+    }
     errori.push(`email: ${email.errore}`);
   }
+  const errore = [...new Set(errori)].join('; ') || 'invio non riuscito';
 
+  if (ricevute.length > 0 && emailDaRiprovare && n.email !== null) {
+    return { azione: 'parziale', ricevute, pushRiuscita: true, errore, ...comune };
+  }
+  if (email.tipo === 'inviata' && pushDaRiprovare && n.email !== null) {
+    return { azione: 'parziale', ricevute, pushRiuscita: false, errore, ...comune };
+  }
   if (ricevute.length > 0 || email.tipo === 'inviata') {
-    return { azione: 'inviata', ricevute, tokenDaTogliere };
+    return { azione: 'inviata', ricevute, ...comune };
   }
   if (n.dispositivi.length === 0 && email.tipo === 'non_richiesta') {
-    return { azione: 'fallita', errore: 'nessun destinatario', riprova: false, tokenDaTogliere };
+    return { azione: 'fallita', errore: 'nessun destinatario', riprova: false, ...comune };
   }
   return {
     azione: 'fallita',
-    errore: [...new Set(errori)].join('; ') || 'invio non riuscito',
+    errore,
     riprova: temporaneo || tokenDaTogliere.length > 0,
-    tokenDaTogliere,
+    ...comune,
   };
 }

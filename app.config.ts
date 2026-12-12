@@ -40,7 +40,16 @@ const config: ExpoConfig = {
     allowBackup: false,
     // "Aggiungi al calendario" su Android apre il modulo di sistema, che non chiede permessi
     // (src/lib/calendario): i permessi che il plugin di expo-calendar aggiunge si tolgono.
-    blockedPermissions: ['android.permission.READ_CALENDAR', 'android.permission.WRITE_CALENDAR'],
+    // Permessi che qualche libreria aggiunge al manifest ma che l'app non usa: tolti, così Google
+    // Play e la scheda "Sicurezza dei dati" non li vedono. Il calendario passa dal modulo di
+    // sistema (T2-09); finestre sopra le altre app e memoria esterna non servono.
+    blockedPermissions: [
+      'android.permission.READ_CALENDAR',
+      'android.permission.WRITE_CALENDAR',
+      'android.permission.SYSTEM_ALERT_WINDOW',
+      'android.permission.READ_EXTERNAL_STORAGE',
+      'android.permission.WRITE_EXTERNAL_STORAGE',
+    ],
     // Firebase (FCM) per le notifiche push su Android: il file google-services.json è una variabile
     // di tipo file di EAS (`GOOGLE_SERVICES_JSON`), mai in git. Senza, Android non riceve il token.
     ...(process.env.GOOGLE_SERVICES_JSON

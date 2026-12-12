@@ -48,7 +48,7 @@ const configSmtp = (): ConfigurazioneEmail => ({
 test('conferma: oggetto, testo con data completa e contatti del salone, allegato .ics', () => {
   const e = componiEmail(n(), CONFIG, ADESSO);
   assert.equal(e.a, 'cliente@example.com');
-  assert.equal(e.oggetto, 'Prenotazione confermata: domani alle 17:30');
+  assert.equal(e.oggetto, 'Prenotazione confermata: sabato 12 dicembre 2026 alle 17:30');
   assert.match(
     e.testo,
     /^Ciao,\nla tua prenotazione è confermata\.\n\nTaglio con Luigi\nsabato 12 dicembre 2026 alle 17:30\nVia Roma 1, 70100 Bari\nTelefono \+390801234567\n/,
@@ -89,7 +89,7 @@ test('contatti del salone mancanti: niente righe vuote, niente "null"', () => {
   );
   assert.doesNotMatch(e.testo + e.html + (e.ics ?? ''), /null|undefined/);
   assert.doesNotMatch(e.ics ?? '', /LOCATION/);
-  assert.match(e.testo, /vai dall'app\./);
+  assert.match(e.testo, /usa l'app\./);
 });
 
 test('senza indirizzo email non si compone niente', () => {

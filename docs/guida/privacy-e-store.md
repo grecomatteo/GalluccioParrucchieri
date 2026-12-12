@@ -1,0 +1,74 @@
+# Privacy e store: cosa dichiarare
+
+Questa pagina raccoglie in un posto solo quello che l'app fa con i dati, fino alla tappa 2. Serve a chi scrive l'informativa privacy definitiva (ST-09) e a chi compila le schede degli store: "Privacy dell'app" su App Store Connect e "Sicurezza dei dati" su Google Play. Il testo provvisorio dentro l'app (`src/app/informativa.tsx`, `src/app/termini.tsx`) riassume queste stesse cose. Le fonti sono le decisioni citate tra parentesi, in [decisioni aperte](../decisioni-aperte.md). **Ogni PR che cambia dati, fornitori o tempi aggiorna questa pagina.**
+
+## Titolare e base giuridica
+
+- Titolare: il salone Galluccio Parrucchieri. I dati completi e il contatto per la privacy li aggiunge il testo definitivo.
+- Account, appuntamenti e messaggi di servizio: esecuzione del servizio chiesto dal cliente (GDPR art. 6.1.b). Non serve un consenso.
+- Offerte e sorprese, compresi gli auguri di compleanno: consenso facoltativo, non preselezionato e revocabile dal profilo (F1-12).
+- Registro degli accessi ed elenco degli account eliminati: legittimo interesse e obbligo di rispettare la cancellazione (T1-10, VPS-05).
+- Età minima: 14 anni (T1-11).
+
+## Dati raccolti
+
+| Dato                                                                                                  | Perché                                       | Per quanto                                                                                    | Fonte        |
+| ----------------------------------------------------------------------------------------------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------ |
+| Nome, cognome, email                                                                                  | account                                      | finché c'è l'account                                                                          | tappa 1      |
+| Data di nascita, telefono (facoltativi)                                                               | auguri (con consenso), contatto              | finché c'è l'account                                                                          | F1-12        |
+| Appuntamenti: servizio, barbiere, giorno, ora, prezzo, stato, motivo e data dell'annullamento         | servizio prenotato, limite contro gli abusi  | finché c'è l'account; dopo l'eliminazione restano anonimi (senza cliente, nome né telefono)   | T2-06, T2-12 |
+| Nome e telefono di chi prenota dal salone senza app                                                   | appuntamento al banco                        | 24 mesi dall'ultimo appuntamento (da fare nella tappa 3)                                      | T2-12        |
+| Codice del telefono per le notifiche (token), tipo di telefono, data di registrazione e di ultimo uso | messaggi di servizio                         | fino all'uscita, alla disinstallazione (segnalata dal servizio push) o a 180 giorni senza uso | T2-08        |
+| Scelte sui promemoria                                                                                 | messaggi di servizio                         | finché c'è l'account                                                                          | T2-07        |
+| Registro dei messaggi spediti (tipo, canale, stato, date; mai il testo né l'email)                    | capire un messaggio non arrivato             | 30 giorni dalla chiusura                                                                      | T2-08        |
+| Ricevute del servizio push (ticket di Expo e telefono)                                                | togliere i telefoni disinstallati            | al massimo 24 ore                                                                             | T2-08        |
+| Sessioni (dispositivo, indirizzo IP) e registro degli accessi                                         | sicurezza                                    | registro: 90 giorni                                                                           | T1-10        |
+| Elenco degli account eliminati (solo id e data)                                                       | non far tornare un account con un ripristino | 90 giorni                                                                                     | VPS-05       |
+
+Account inattivi: oggi restano finché il cliente non li elimina. Il tempo massimo è la decisione T2-13, aperta. Va nell'informativa appena è deciso.
+
+## Dove vanno i dati
+
+| Destinatario                         | Cosa riceve                                                                                   | Dove                                                           | Fonte         |
+| ------------------------------------ | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------- | ------------- |
+| Server del salone (VPS)              | tutto quanto sopra                                                                            | Unione Europea                                                 | ADR 0003      |
+| Expo (650 Industries), servizio push | token, titolo e testo della notifica (servizio, barbiere, giorno e ora), id dell'appuntamento | Stati Uniti: DPA e clausole standard da verificare e riportare | T2-01, T2-02  |
+| Apple (APNs), Google (FCM)           | la notifica da consegnare al telefono                                                         | secondo i loro termini                                         | T2-01         |
+| Sweego, email                        | indirizzo email, servizio, barbiere, data e ora; mai nome o telefono del cliente              | Unione Europea; tempi dei registri da leggere nel DPA          | T2-11, VPS-02 |
+| Google e Apple, accesso              | il cliente che sceglie "Continua con Google/Apple" riceve da loro nome ed email               | secondo i loro termini                                         | tappa 1       |
+
+Il calendario del telefono: l'app non lo legge e non invia niente. L'evento lo crea il modulo di sistema, e sul sito il file `.ics` nasce sul dispositivo (T2-09).
+
+La quota giornaliera di Sweego è condivisa tra le email delle notifiche e i codici di Auth ([produzione](produzione.md#postino-delle-notifiche)). Non riguarda l'informativa, ma va considerata quando si sceglie il piano.
+
+## Diritti del cliente nell'app
+
+- Vedere e correggere i dati: profilo.
+- Scaricarli: profilo, "Scarica i miei dati" (versione 2). Contiene account, accessi, appuntamenti, telefoni senza token, preferenze e messaggi conservati.
+- Eliminare l'account: profilo. L'eliminazione annulla gli appuntamenti futuri e toglie nome e telefono dallo storico. Dalla migrazione 0028 succede lo stesso quando l'account si elimina dal pannello.
+- Revocare il consenso alle offerte e spegnere i promemoria: profilo. I messaggi di servizio sugli appuntamenti non si spengono.
+
+## Schede degli store
+
+**App Store (Privacy dell'app).**
+
+- Dati di contatto: nome, email, telefono. Collegati all'identità, per la funzionalità dell'app.
+- Contenuto dell'utente: altro, cioè gli appuntamenti.
+- Identificatori: ID del dispositivo, cioè il token push.
+- Nessun tracciamento. Data di nascita solo se data.
+- Notifiche: solo messaggi di servizio, più le promozionali con consenso esplicito (regola 4.5.4).
+
+**Google Play (Sicurezza dei dati).**
+
+- Informazioni personali: nome, email, telefono, data di nascita (facoltativa).
+- Attività nell'app: appuntamenti.
+- ID dispositivo o altri ID: il token push.
+- Tutto cifrato in transito. Il cliente può chiedere l'eliminazione dall'app.
+- Nessuna condivisione per pubblicità.
+- Permessi bloccati nel manifest (`app.config.ts`): calendario, finestre sopra le altre app, memoria esterna.
+
+**Testi dei permessi su iPhone.**
+
+- Calendario: solo con iOS 16, al tocco su "Aggiungi al calendario".
+- Promemoria: la chiave c'è perché la scrive il plugin; l'app non li usa.
+- Notifiche: spiegazione propria prima della richiesta di sistema ("Ti avvisiamo noi").
