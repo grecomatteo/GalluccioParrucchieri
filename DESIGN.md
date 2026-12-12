@@ -199,7 +199,30 @@ Sul telefono la barra di stato (ora, batteria) e la barra dei gesti o dei tasti 
 - **In alto**: la zona che scorre comincia sotto la barra di stato. Il contenuto sparisce al suo bordo e non passa mai sotto l'ora. Dove la schermata ha l'intestazione del navigatore, è lei a occupare quella zona.
 - **In basso, sotto ciò che galleggia**: dietro la barra del menu c'è un velo, fondo `sfondo` pieno dal bordo dello schermo fino a metà della barra e sopra una sfumatura alta metà barra più 24 (`spazio.xl`). Tra la barra e il bordo, e ai suoi lati, non affiora mai mezzo contenuto (come il logo del piè di pagina, che sembrava un secondo logo). A fine pagina l'ultima riga si ferma dove comincia il velo. Sotto la sola barra dei gesti, senza niente che galleggi, il contenuto può passare: è il comportamento normale delle app a tutto schermo.
 
-Nel codice: `src/components/zona-sicura` (`useMargineInAlto`, `VeloInFondo`).
+- **Ai lati, col telefono girato**: la tacca, la Dynamic Island, la fotocamera e i tre tasti di Android finiscono di lato. Tutta l'app sta tra le due zone (`MarginiLaterali` alla radice, che dentro dà margini laterali zero, così nessun componente li aggiunge una seconda volta; il pannello dal basso, che si apre sopra l'app, aggiunge i margini al suo spazio interno); il fondo arriva fino al bordo.
+- **Ogni pulsante che galleggia** (il pulsante dei passi della prenotazione, "Disdici", "Nuova prenotazione") ha dietro lo stesso velo della barra del menu (`SchermataTestata`).
+
+Nel codice: `src/components/zona-sicura` (`useMargineInAlto`, `VeloInFondo`, `MarginiLaterali`).
+
+### Ogni dispositivo, sempre
+
+L'app deve essere pronta e comoda su qualsiasi schermo, oggi e per ogni schermata futura (Matteo, 11/12/2026). Non si prova un campione: c'è un elenco unico di dispositivi, `scripts/dispositivi.js`, e `npm run schermate` fotografa ogni schermata in ogni stato su ognuno, in CI a ogni PR. Oggi sono 22:
+
+| Gruppo              | Dispositivi                                                                                                                                                                                                               |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Telefoni            | Galaxy Z Fold chiuso (280, il più stretto), iPhone SE 1ª gen. (320), Android economico con i tre tasti (360, densità 1,5), iPhone SE (375), iPhone con la tacca (390), Pixel 6 (412), Pro Max con la Dynamic Island (440) |
+| Impostazioni        | testo di sistema al 200% (il massimo di Android) e al 310% (le dimensioni di accessibilità di iPhone al massimo), tastiera aperta sul primo campo                                                                         |
+| Girati              | iPhone con la tacca di lato, Android economico con i tasti a destra                                                                                                                                                       |
+| Pieghevoli e tablet | Galaxy Z Fold aperto (882, appena sotto lo schermo largo), iPad mini e iPad Air in verticale, iPad Air e tablet Android girati                                                                                            |
+| Sito                | finestra stretta col mouse (500), portatile (1440), monitor da 27" (2560), zoom del browser al 200% e al 400%                                                                                                             |
+
+Su ogni schermata e ogni dispositivo è un errore, e la PR non si unisce: un elemento che esce dallo schermo, una parola di un titolo spezzata, due testi o due controlli che si sovrappongono, un testo sotto la barra di stato, la tacca o i tasti di sistema, contenuto che affiora sotto ciò che galleggia, un campo coperto o nascosto dalla tastiera, un contrasto insufficiente o un controllo senza nome per il lettore di schermo (regole WCAG 2.2 A e AA, con axe), una richiesta a un sito di terzi (privacy), un collegamento non cifrato o aperto senza `noopener`, un segreto nei file del sito. Aree toccabili sotto i 44 punti e testi tagliati con i puntini sono avvisi da guardare. Un test fallisce se una rotta di `src/app/` non è nell'elenco delle schermate: una schermata nuova entra nella prova per forza. Dettagli in [controlli automatici](docs/guida/controlli-automatici.md#schermate-e-leggibilità).
+
+Regole che ne vengono, per ogni componente nuovo:
+
+- **Testo grande**: il testo segue la dimensione di sistema. Una riga con un'azione a destra diventa colonna oltre il 130% (`scalaTestoInColonna`); un gruppo di campi affiancati (nome e cognome) anche. Il testo dei controlli (pulsanti, pillole, segmenti) cresce fino al 200% e poi si ferma (`scalaMassimaControlli`): oltre, una parola come "prenotazione" non sta nella larghezza del telefono. I pulsanti non sono mai più larghi del loro spazio e il titolo va a capo. Una voce di larghezza fissa (il barbiere sotto l'avatar) si allarga con il testo fino alla sua scala (`useScalaTesto`).
+- **Pannello dal basso**: mai più alto dello schermo sotto la barra di stato; se il contenuto non ci sta scorre dentro il pannello.
+- **Sito**: una zona che scorre senza controlli dentro (pagine di solo testo, elenchi di sola lettura che scorrono di lato) si raggiunge con Tab e si scorre con le frecce.
 
 Nel codice: sotto i 900 punti il menu del cliente è la barra in basso, larga al massimo 560 (`larghezza.menu-in-basso`); da 900 è la barra in alto (componente `BarraAlta`). Le schermate del cliente usano una colonna larga quanto lo schermo sul telefono, al massimo 720 nella fascia media (`larghezza.colonna-media`) e 1200 su schermo largo, oppure 640 per le pagine da leggere (decisione SW-01, che ha sostituito T1-05).
 
@@ -338,7 +361,7 @@ Copre il caricamento e finisce con il logo già al suo posto in Home. Fondo `sfo
 - Ogni controllo ha un nome leggibile dallo screen reader; le icone decorative sono nascoste.
 - Ogni controllo dice anche il suo stato (spuntato, acceso, selezionato, in attesa, disattivato) su iPhone, Android e sito; l'errore di un campo resta collegato al campo.
 - Sul sito i titoli di schermata sono intestazioni di primo livello e quelli di sezione di secondo; i menu sono navigazioni fatte di collegamenti, con la pagina aperta segnata.
-- Il testo segue la dimensione scelta nel sistema senza tetto: i layout reggono fino al 130% senza tagliare testo e al 200% restano leggibili e usabili (WCAG 1.4.4). Solo i titoli grandi hanno un tetto, e si rimpiccioliscono se la loro parola più lunga non sta nella riga (schermo stretto, testo ingrandito, nome lungo): un titolo non esce mai dallo schermo e non va a capo a metà parola. Pulsanti, campi e righe hanno un'altezza minima, mai fissa.
+- Il testo segue la dimensione scelta nel sistema: i layout reggono fino al 130% senza tagliare testo, al 200% restano leggibili e usabili (WCAG 1.4.4) e fino al 310% delle dimensioni di accessibilità di iPhone nulla esce dallo schermo o si sovrappone. Hanno un tetto i titoli grandi e il testo dei controlli (200%, vedi [Ogni dispositivo, sempre](#ogni-dispositivo-sempre)); i titoli e si rimpiccioliscono se la loro parola più lunga non sta nella riga (schermo stretto, testo ingrandito, nome lungo): un titolo non esce mai dallo schermo e non va a capo a metà parola. Pulsanti, campi e righe hanno un'altezza minima, mai fissa.
 - Sul sito il fuoco da tastiera è sempre visibile (vedi [Mouse e tastiera](#mouse-e-tastiera)) e ogni schermata si usa tutta con la sola tastiera.
 
 ## Schermate di riferimento

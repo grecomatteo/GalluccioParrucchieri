@@ -2,7 +2,7 @@
 // su una griglia di foto a 4 colonne: i barbieri sono pochi e una fila incompleta si legge male.
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { PixelRatio, ScrollView, View } from 'react-native';
+import { PixelRatio, Platform, ScrollView, View } from 'react-native';
 
 import { Avatar, AvatarSkeleton, iniziali } from '@/components/avatar';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
@@ -28,6 +28,10 @@ function FilaAvatar({ barbieri }: { barbieri: readonly Barbiere[] }) {
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
+      // Sul sito l'elenco che scorre di lato si raggiunge con Tab e si scorre con le frecce: le
+      // card dei barbieri non sono controlli (WCAG 2.1.1).
+      tabIndex={Platform.OS === 'web' ? 0 : undefined}
+      aria-label="I barbieri"
       contentContainerStyle={{ gap: tema.spazio.m }}
       testID="barbieri"
     >

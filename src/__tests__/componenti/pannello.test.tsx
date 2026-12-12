@@ -1,10 +1,12 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import * as ReactNative from 'react-native';
 import type { ReactElement } from 'react';
 import * as Reanimated from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { PannelloDalBasso } from '@/components/pannello';
 import { Testo } from '@/components/testo';
+import { MarginiLaterali } from '@/components/zona-sicura';
 import { tema } from '@/theme';
 
 jest.mock('react-native-reanimated', () => {
@@ -36,6 +38,45 @@ function Pannello({ visibile, onChiudi = () => {} }: { visibile: boolean; onChiu
 
 describe('PannelloDalBasso', () => {
   beforeEach(() => riduciMovimento.mockReturnValue(false));
+
+  it('mai più alto dello schermo sotto la barra di stato; col telefono girato fuori dalla tacca', async () => {
+    await render(
+      <SafeAreaProvider
+        initialMetrics={{
+          frame: { x: 0, y: 0, width: 844, height: 390 },
+          insets: { top: 0, left: 47, right: 47, bottom: 21 },
+        }}
+      >
+        {/* Come nell'app: dentro i margini laterali presi alla radice. */}
+        <MarginiLaterali>
+          <PannelloDalBasso visibile onChiudi={() => {}} titolo="Spostare?">
+            <Testo>Contenuto</Testo>
+          </PannelloDalBasso>
+        </MarginiLaterali>
+      </SafeAreaProvider>,
+    );
+    expect(screen.getByTestId('pannello')).toHaveStyle({
+      paddingLeft: 47 + tema.spazio.margineSchermata,
+      paddingRight: 47 + tema.spazio.margineSchermata,
+    });
+    // L'altezza massima viene dalla finestra (nei test quella finta di React Native) meno il
+    // margine in alto.
+    const { height } = ReactNative.Dimensions.get('window');
+    expect(screen.getByTestId('pannello')).toHaveStyle({ maxHeight: height });
+  });
+
+  it('se il contenuto non ci sta scorre, e trascinare non chiude più', async () => {
+    await render(<Pannello visibile />);
+    const zona = screen.getByTestId('pannello-contenuto');
+    expect(zona.props.scrollEnabled).toBe(false);
+    await act(async () => {
+      fireEvent(zona, 'layout', {
+        nativeEvent: { layout: { height: 300, width: 390, x: 0, y: 0 } },
+      });
+      fireEvent(zona, 'contentSizeChange', 390, 900);
+    });
+    expect(screen.getByTestId('pannello-contenuto').props.scrollEnabled).toBe(true);
+  });
 
   it('aperto: titolo, contenuto, raggio in alto e margine sopra la barra di sistema', async () => {
     await render(<Pannello visibile />);

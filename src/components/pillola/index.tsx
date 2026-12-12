@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 
 import { Testo } from '@/components/testo';
+import { scalaMassimaControlli } from '@/theme/scala-sito';
 import { tema, type NomeColore } from '@/theme';
 
 type StatoPressione = PressableStateCallbackType & { hovered?: boolean };
@@ -90,7 +91,10 @@ export function Pillola({
         {
           minHeight: tema.misura.areaToccabileMinima,
           minWidth: tema.misura.areaToccabileMinima,
+          // Mai più larga del suo spazio: con il testo grande il titolo va a capo.
+          maxWidth: '100%',
           paddingHorizontal: tema.spazio.s,
+          paddingVertical: tema.spazio.xxs,
           borderRadius: tema.raggio.controllo,
           borderWidth: a.filo ? 1 : 0,
           borderColor: a.filo ?? undefined,
@@ -104,8 +108,13 @@ export function Pillola({
         style,
       ]}
     >
-      <View style={{ opacity: inCaricamento ? 0 : 1 }}>
-        <Testo stile="pulsante" colore={coloreTesto} style={{ textAlign: 'center' }}>
+      <View style={{ maxWidth: '100%', opacity: inCaricamento ? 0 : 1 }}>
+        <Testo
+          stile="pulsante"
+          colore={coloreTesto}
+          maxFontSizeMultiplier={scalaMassimaControlli}
+          style={{ textAlign: 'center' }}
+        >
           {titolo}
         </Testo>
       </View>

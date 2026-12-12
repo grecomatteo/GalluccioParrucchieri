@@ -7,6 +7,7 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { Apertura } from '@/components/apertura';
 import { ErroreApp } from '@/components/errore-app';
 import { TitoloDelSito } from '@/components/titolo-pagina';
+import { MarginiLaterali } from '@/components/zona-sicura';
 import { attesaMassimaMs } from '@/lib/avvio/scelta';
 import { DatiProvider } from '@/lib/dati';
 import { svuotaScarichi } from '@/lib/profilo/consegna';
@@ -55,45 +56,48 @@ export default function RootLayout() {
   // Gesti (pannello dal basso) e tastiera (moduli) chiedono un fornitore unico alla radice.
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <KeyboardProvider>
-        <SessioneProvider>
-          <DatiProvider>
-            {/* Colori del navigatore dai token: senza, i contenitori delle schermate sono chiari. */}
-            <ThemeProvider value={temaNavigazione}>
-              {/* Titolo della scheda del browser per le pagine che non dichiarano il loro. */}
-              <TitoloDelSito />
-              {/* Sul sito i font si scaricano: finché mancano (al massimo l'attesa massima) c'è solo l'apertura, che non ha testi. */}
-              {fontPronti || fontInRitardo ? (
-                <Stack>
-                  <Stack.Screen name="(cliente)" options={{ headerShown: false }} />
-                  {/* Un solo elenco degli appuntamenti nella pila: un doppio tocco su "I tuoi
+      {/* Col telefono girato l'app resta fuori dalla tacca e dai tasti di sistema ai lati. */}
+      <MarginiLaterali>
+        <KeyboardProvider>
+          <SessioneProvider>
+            <DatiProvider>
+              {/* Colori del navigatore dai token: senza, i contenitori delle schermate sono chiari. */}
+              <ThemeProvider value={temaNavigazione}>
+                {/* Titolo della scheda del browser per le pagine che non dichiarano il loro. */}
+                <TitoloDelSito />
+                {/* Sul sito i font si scaricano: finché mancano (al massimo l'attesa massima) c'è solo l'apertura, che non ha testi. */}
+                {fontPronti || fontInRitardo ? (
+                  <Stack>
+                    <Stack.Screen name="(cliente)" options={{ headerShown: false }} />
+                    {/* Un solo elenco degli appuntamenti nella pila: un doppio tocco su "I tuoi
                       appuntamenti" non ne apre due uno sopra l'altro. */}
-                  <Stack.Screen
-                    name="appuntamenti"
-                    dangerouslySingular
-                    options={{ headerShown: false }}
-                  />
-                  <Stack.Screen
-                    name="informativa"
-                    options={{
-                      ...intestazioneScura,
-                      title: 'Informativa privacy',
-                      headerTitle: '',
-                    }}
-                  />
-                  <Stack.Screen
-                    name="termini"
-                    options={{ ...intestazioneScura, title: 'Termini', headerTitle: '' }}
-                  />
-                  <Stack.Screen name="(sviluppo)" options={{ headerShown: false }} />
-                </Stack>
-              ) : null}
-              {/* Sopra tutto, finché non si posa sul logo della Home (o svanisce). */}
-              <Apertura />
-            </ThemeProvider>
-          </DatiProvider>
-        </SessioneProvider>
-      </KeyboardProvider>
+                    <Stack.Screen
+                      name="appuntamenti"
+                      dangerouslySingular
+                      options={{ headerShown: false }}
+                    />
+                    <Stack.Screen
+                      name="informativa"
+                      options={{
+                        ...intestazioneScura,
+                        title: 'Informativa privacy',
+                        headerTitle: '',
+                      }}
+                    />
+                    <Stack.Screen
+                      name="termini"
+                      options={{ ...intestazioneScura, title: 'Termini', headerTitle: '' }}
+                    />
+                    <Stack.Screen name="(sviluppo)" options={{ headerShown: false }} />
+                  </Stack>
+                ) : null}
+                {/* Sopra tutto, finché non si posa sul logo della Home (o svanisce). */}
+                <Apertura />
+              </ThemeProvider>
+            </DatiProvider>
+          </SessioneProvider>
+        </KeyboardProvider>
+      </MarginiLaterali>
     </GestureHandlerRootView>
   );
 }

@@ -523,3 +523,11 @@ Domanda di Matteo: come si vede la piattaforma sul sito, su computer e tablet. P
 - **Origine:** regola 13 (GDPR e store) applicata al sito.
 - **Opzioni:** nessun banner, solo memoria tecnica e nessun servizio di terzi caricato dalla pagina · banner dei cookie con statistiche o servizi di terzi.
 - **Stato:** In corso. Proposta: la prima. Il sito salva solo sessione, scheda a cui tornare dopo l'accesso e apertura già vista: strumenti tecnici senza consenso (linee guida del Garante sui cookie, 10/06/2021). Font serviti dal nostro sito, niente mappa di Google incorporata (T1-01), Instagram solo come collegamento. **Per l'informativa (ST-09):** sezione "Cookie e memoria del browser" con questi tre dati, dove stanno (memoria locale e di sessione del browser), quanto durano (la sessione fino all'uscita o alla scadenza del token; la scheda solo per la scheda del browser aperta; l'apertura vista finché non si cancellano i dati del sito) e che Google e Apple ricevono dati solo quando il cliente tocca il loro pulsante. Nel piè di pagina: informativa, termini, cookie, ragione sociale e partita IVA del salone (art. 35 DPR 633/1972): partita IVA da chiedere a Luigi insieme ai dati di F1-10.
+
+## Ogni dispositivo (11/12/2026)
+
+### OD-01 · Testo dei controlli con il testo di sistema al massimo
+
+- **Origine:** prova su 22 dispositivi (thread "Rendere l'app perfetta su ogni dispositivo"). Con le dimensioni di accessibilità di iPhone al massimo (310%) una parola come "prenotazione" non sta più nella larghezza del telefono: usciva dal pulsante, e "Prossimi" e "Passati" finivano uno sull'altro.
+- **Opzioni:** testo dei controlli senza tetto, con pulsanti che si allargano oltre lo schermo · tetto al 200% per pulsanti, pillole e segmenti (come la barra del menu, ferma al 150%), il resto del testo senza tetto · testo dei controlli spezzato a metà parola.
+- **Stato:** Deciso (11/12/2026): la seconda, `scalaMassimaControlli` in `src/theme/scala-sito.ts`. Il 200% è il minimo di WCAG 1.4.4 e il massimo di Android; titoli, righe e testi continuano a crescere fino al 310%. I pulsanti non superano mai la larghezza del loro spazio e il titolo va a capo. Nessun dato personale coinvolto; nessun impatto sull'informativa.
