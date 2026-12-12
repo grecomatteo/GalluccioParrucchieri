@@ -64,7 +64,7 @@ const PER_HINT: Record<string, Omit<ErrorePrenotazione, 'codice'>> = {
   gia_prenotato: {
     azione: 'tuo_appuntamento',
     titolo: 'Hai già un appuntamento per questo servizio',
-    testo: 'Aprilo per spostarlo o disdirlo.',
+    testo: 'Lo trovi tra i tuoi appuntamenti: da lì lo sposti o lo disdici.',
   },
   servizio_non_disponibile: {
     azione: 'scegli_di_nuovo',

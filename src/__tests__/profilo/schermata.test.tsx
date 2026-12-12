@@ -200,6 +200,10 @@ describe('profilo', () => {
     await mostra(<Profilo />);
     await fireEvent.press(await screen.findByRole('button', { name: "Elimina l'account" }));
     expect(eliminaAccount).not.toHaveBeenCalled();
+    // Dice cosa resta: lo storico degli appuntamenti senza nome (private.cancella_account).
+    expect(
+      screen.getByText(/Il salone tiene lo storico degli appuntamenti senza il tuo nome\./),
+    ).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Sì, elimina il mio account' }));
     await waitFor(() => expect(eliminaAccount).toHaveBeenCalledTimes(1));
     // Dopo, la Home dice che è andata e sul dispositivo non resta il "Non ora" dell'account.
@@ -256,7 +260,7 @@ describe('profilo', () => {
     await fireEvent.press(riga);
     expect(scaricaMieiDati).toHaveBeenCalledTimes(1);
     await act(async () => finisci({ ok: true }));
-    expect(screen.getByText('Un file con tutto ciò che sappiamo di te')).toBeTruthy();
+    expect(screen.getByText('Un file con i tuoi dati salvati nell’app')).toBeTruthy();
   });
 
   it('se lo scarico non riesce lo dice sotto la riga', async () => {
@@ -398,7 +402,7 @@ describe('notifiche del profilo', () => {
     expect(await screen.findByText(/non riesco a registrare il telefono/)).toBeTruthy();
   });
 
-  it('permesso cambiato dalle impostazioni: al ritorno nell’app il server si allinea subito', async () => {
+  it('permesso cambiato dalle impostazioni: al ritorno la schermata lo rilegge (il telefono lo registra il gestore)', async () => {
     let cambio: (s: string) => void = () => undefined;
     jest
       .spyOn(AppState, 'addEventListener')
@@ -416,7 +420,8 @@ describe('notifiche del profilo', () => {
     jest.mocked(statoPermesso).mockResolvedValue('concesso');
     await act(async () => cambio('active'));
     await waitFor(() => expect(screen.queryByTestId('permesso-negato')).toBeNull());
-    expect(registraTelefono).toHaveBeenCalledTimes(1);
+    // Una sola registrazione per un cambio: quella del gestore (src/__tests__/notifiche/gestore.test.tsx).
+    expect(registraTelefono).not.toHaveBeenCalled();
   });
 
   it('il consenso dice lo stesso della registrazione e non cita gli auguri (T1-19)', async () => {

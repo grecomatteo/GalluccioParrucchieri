@@ -55,7 +55,10 @@ export function PassoConferma({ id, onFine, onAppuntamenti, da }: PropsPassoConf
   // Un appuntamento già finito (la pagina riaperta giorni dopo) non è più da confermare.
   const passato = trovato !== undefined && trovato.fine <= adessoServer();
   const appuntamento = passato ? undefined : trovato;
-  const vecchio = da ? miei.data?.find((a) => a.id === da) : undefined;
+  // Il vecchio solo se è davvero quello che il nuovo sostituisce: un `da` qualsiasi nell'indirizzo
+  // (un altro appuntamento del cliente) non diventa "Spostato da…".
+  const vecchio =
+    da && trovato?.sostituisceId === da ? miei.data?.find((a) => a.id === da) : undefined;
   // Dopo la prenotazione il passo 2 mette il nuovo appuntamento nella cache, e la lista si
   // rilegge. Se non c'è, si aspetta una lettura fatta dopo l'apertura prima di dire "non c'è":
   // la cache potrebbe essere vecchia. Contatti e regole servono per righe secondarie.
@@ -341,12 +344,12 @@ function ConfermaSkeleton() {
     <GruppoSkeleton etichetta="Caricamento della conferma" style={{ gap: tema.spazio.l }}>
       <View style={{ gap: tema.spazio.s }}>
         <Skeleton
-          altezza={tema.testo.titoloL.stile.lineHeight ?? 60}
+          altezza={tema.testo.titoloL.stile.lineHeight ?? tema.spazio.xxl}
           larghezza="80%"
           colore="suOroSecondario"
         />
         <Skeleton
-          altezza={tema.testo.riga.stile.lineHeight ?? 22}
+          altezza={tema.testo.riga.stile.lineHeight ?? tema.spazio.l}
           larghezza="90%"
           colore="suOroSecondario"
         />

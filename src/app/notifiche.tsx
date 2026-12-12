@@ -151,8 +151,8 @@ function SpiegaNotifiche() {
           />
         </View>
         <Testo stile="secondario">
-          Senza notifiche, conferme e cambi ti arrivano per email. Puoi cambiare idea quando vuoi
-          dal profilo o dalle impostazioni del telefono.
+          Se non le attivi su nessun telefono, conferme e cambi ti arrivano per email. Puoi cambiare
+          idea quando vuoi dal profilo o dalle impostazioni del telefono.
         </Testo>
       </SchermataModulo>
     </>

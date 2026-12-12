@@ -1,5 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import * as ReactNative from 'react-native';
 
+import { PulsantiContatti } from '@/components/appuntamenti/pulsanti-contatti';
 import { CardValori, CardValoriSkeleton } from '@/components/card-valori';
 import { Pillola } from '@/components/pillola';
 import { Segmenti } from '@/components/segmenti';
@@ -76,5 +78,34 @@ describe('Pillola sulla card oro', () => {
     expect(screen.getByText('Aggiungi')).toHaveStyle({ color: tema.colori.testo });
     expect(screen.getByTestId('contorno')).toHaveStyle({ borderColor: tema.colori.suOro });
     expect(screen.getByText('Dettagli')).toHaveStyle({ color: tema.colori.suOro });
+  });
+});
+
+describe('PulsantiContatti', () => {
+  const collegamenti = { telefono: 'tel:+393331234567', whatsapp: 'https://wa.me/393331234567' };
+
+  it('sul sito sotto "Chiama il salone" c’è anche il numero da comporre', async () => {
+    const vero = ReactNative.Platform.OS;
+    ReactNative.Platform.OS = 'web';
+    try {
+      await render(<PulsantiContatti collegamenti={collegamenti} />);
+      expect(screen.getByRole('button', { name: 'Chiama il salone' })).toBeTruthy();
+      expect(screen.getByText('Il numero del salone: +39 333 123 4567')).toBeTruthy();
+    } finally {
+      ReactNative.Platform.OS = vero;
+    }
+  });
+
+  it('sul telefono basta il pulsante; senza telefono niente numero', async () => {
+    const { rerender } = await render(<PulsantiContatti collegamenti={collegamenti} />);
+    expect(screen.queryByTestId('numero-salone')).toBeNull();
+    const vero = ReactNative.Platform.OS;
+    ReactNative.Platform.OS = 'web';
+    try {
+      await rerender(<PulsantiContatti collegamenti={{ whatsapp: collegamenti.whatsapp }} />);
+      expect(screen.queryByTestId('numero-salone')).toBeNull();
+    } finally {
+      ReactNative.Platform.OS = vero;
+    }
   });
 });

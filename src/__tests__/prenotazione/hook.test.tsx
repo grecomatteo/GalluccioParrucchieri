@@ -174,59 +174,73 @@ describe('usePrenota', () => {
   });
 });
 
-describe('notifica in primo piano dopo l’esito visto in app', () => {
+describe('esito della prenotazione: cache e notifica', () => {
   const NUOVO = 'c0000000-0000-4000-8000-000000000011';
   const VECCHIO = 'c0000000-0000-4000-8000-000000000012';
   beforeEach(() => dimenticaEsitiMostrati());
 
-  it('prenotare: la notifica di conferma di quell’appuntamento non si mostra', async () => {
+  const perCache = {
+    servizio: { id: 's1', nome: 'Sfumatura', durataMinuti: 40, prezzoCentesimi: 2200 },
+    nomiBarbieri: new Map([['b1', 'Luigi']]),
+    oreLimite: 3,
+  };
+
+  // L'hook da solo (la schermata può essere già smontata): il nuovo appuntamento entra nella cache
+  // con i dati della richiesta, ma la notifica non si zittisce, perché l'esito nessuno l'ha visto
+  // (lo fa la callback di `mutate` del passo 2, provata in schermate.test.tsx).
+  it('prenotare: nuovo appuntamento nella cache, la notifica di conferma resta', async () => {
     jest
       .mocked(supabase)
       .mockReturnValue(clientFinto({ appuntamenti: { data: { id: NUOVO }, error: null } }).client);
-    const { Contenitore } = contenitore();
+    const { client, Contenitore } = contenitore();
+    client.setQueryData(['appuntamenti', 'miei', 'u1'], []);
     const { result } = await renderHook(() => usePrenota(), { wrapper: Contenitore });
     await act(async () => {
       await result.current.mutateAsync({
         servizio: 's1',
         inizio: new Date('2026-12-15T09:00:00Z'),
         barbieri: ['b1'],
+        perCache,
       });
     });
-    expect(mostraInPrimoPiano({ tipo: 'confermata', appuntamento_id: NUOVO })).toBe(false);
+    expect(client.getQueryData(['appuntamenti', 'miei', 'u1'])).toEqual([
+      expect.objectContaining({
+        id: NUOVO,
+        stato: 'prenotato',
+        fine: new Date('2026-12-15T09:40:00Z'),
+        prezzoCentesimi: 2200,
+        barbiere: { id: 'b1', nome: 'Luigi', attivo: true },
+        modificabileFino: new Date('2026-12-15T06:00:00Z'),
+      }),
+    ]);
+    expect(mostraInPrimoPiano({ tipo: 'confermata', appuntamento_id: NUOVO })).toBe(true);
   });
 
-  it('spostare: nemmeno quella dello spostamento (porta l’id del nuovo)', async () => {
+  it('spostare: nuovo nella cache, vecchio segnato spostato, la notifica resta', async () => {
     jest
       .mocked(supabase)
       .mockReturnValue(
         clientFinto({ 'rpc:sposta_appuntamento': { data: NUOVO, error: null } }).client,
       );
-    const { Contenitore } = contenitore();
+    const { client, Contenitore } = contenitore();
+    client.setQueryData(
+      ['appuntamenti', 'miei', 'u1'],
+      [{ id: VECCHIO, stato: 'prenotato', motivo: null, modificabileFino: new Date() }],
+    );
     const { result } = await renderHook(() => useSposta(), { wrapper: Contenitore });
     await act(async () => {
       await result.current.mutateAsync({
         id: VECCHIO,
         inizio: new Date('2026-12-15T09:00:00Z'),
         barbieri: ['b1'],
+        perCache,
       });
     });
-    expect(mostraInPrimoPiano({ tipo: 'spostata', appuntamento_id: NUOVO })).toBe(false);
-  });
-
-  it('una prenotazione rifiutata non zittisce nulla', async () => {
-    jest.mocked(supabase).mockReturnValue(
-      clientFinto({
-        appuntamenti: { data: null, error: { code: 'P0001', hint: 'gia_prenotato' } },
-      }).client,
-    );
-    const { Contenitore } = contenitore();
-    const { result } = await renderHook(() => usePrenota(), { wrapper: Contenitore });
-    await act(async () => {
-      await result.current
-        .mutateAsync({ servizio: 's1', inizio: new Date('2026-12-15T09:00:00Z'), barbieri: ['b1'] })
-        .catch(() => undefined);
-    });
-    expect(mostraInPrimoPiano({ tipo: 'confermata', appuntamento_id: NUOVO })).toBe(true);
+    expect(client.getQueryData(['appuntamenti', 'miei', 'u1'])).toEqual([
+      expect.objectContaining({ id: VECCHIO, stato: 'annullato', motivo: 'spostato' }),
+      expect.objectContaining({ id: NUOVO, sostituisceId: VECCHIO, spostato: true }),
+    ]);
+    expect(mostraInPrimoPiano({ tipo: 'spostata', appuntamento_id: NUOVO })).toBe(true);
   });
 });
 

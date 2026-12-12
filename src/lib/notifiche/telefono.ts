@@ -18,7 +18,7 @@ export const canaliAndroid = [
   {
     id: 'appuntamenti',
     nome: 'Appuntamenti',
-    descrizione: 'Conferme, spostamenti e disdette dei tuoi appuntamenti',
+    descrizione: 'Conferme, spostamenti e annullamenti dei tuoi appuntamenti',
   },
   // Le ore dei promemoria si cambiano dal gestionale (T2-07): qui nessun orario.
   { id: 'promemoria', nome: 'Promemoria', descrizione: 'Prima dei tuoi appuntamenti' },
@@ -184,20 +184,24 @@ const piattaforma = (): 'ios' | 'android' => (Platform.OS === 'ios' ? 'ios' : 'a
 /**
  * All'avvio con la sessione aperta (e dopo ogni accesso). Con il permesso: registra il token. Senza:
  * toglie quello registrato prima, se c'è. Non lancia mai: le notifiche non fermano l'app.
- * `superato`: nel frattempo il cliente è uscito, e il token registrato è stato tolto di nuovo.
+ * `superato`: nel frattempo il cliente è uscito: la registrazione non è partita o il token
+ * registrato è stato tolto di nuovo.
  */
 export function registraTelefono(client: ClientSupabase): Promise<EsitoRegistrazione> {
   // Una registrazione alla volta (avvio, ritorno in primo piano, schermata del profilo): due giri
-  // in parallelo potrebbero togliere e rimettere lo stesso token in ordine sbagliato.
-  const questa = coda.then(() => registra(client));
+  // in parallelo potrebbero togliere e rimettere lo stesso token in ordine sbagliato. Il giro si
+  // legge adesso, quando entra in coda: se il cliente esce mentre aspetta il suo turno, quando
+  // tocca a lei non parte nemmeno (altrimenti rimetterebbe il token sull'account appena chiuso).
+  const mio = giro;
+  const questa = coda.then(() => registra(client, mio));
   coda = questa.catch(() => undefined);
   return questa;
 }
 
 let coda: Promise<unknown> = Promise.resolve();
 
-async function registra(client: ClientSupabase): Promise<EsitoRegistrazione> {
-  const mio = giro;
+async function registra(client: ClientSupabase, mio: number): Promise<EsitoRegistrazione> {
+  if (mio !== giro) return 'superato';
   const sospeso = memoria.tokenDaTogliere();
   if ((await statoPermesso()) !== 'concesso') {
     const registrato = memoria.token();

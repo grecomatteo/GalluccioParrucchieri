@@ -6,8 +6,15 @@ import type { ClientSupabase } from '@/lib/supabase';
 
 export type Esito = { data: unknown; error: unknown };
 export type Chiamata = { tabella: string; metodo: string; argomenti: unknown[] };
-/** La richiesta in corso, per rispondere in modo diverso a una lettura e a un `update`. */
-export type Richiesta = { metodi: string[]; valori?: Record<string, unknown> };
+/**
+ * La richiesta in corso, per rispondere in modo diverso a una lettura e a un `update`. `filtri`:
+ * le coppie colonna-valore degli `eq`, per imitare un filtro del server.
+ */
+export type Richiesta = {
+  metodi: string[];
+  valori?: Record<string, unknown>;
+  filtri?: [string, unknown][];
+};
 export type Risposta = Esito | ((richiesta: Richiesta) => Esito);
 
 export function clientFinto(risposte: Record<string, Risposta>) {
@@ -17,11 +24,13 @@ export function clientFinto(risposte: Record<string, Risposta>) {
       const costruttore: Record<string, unknown> = {};
       const metodi: string[] = [];
       let valori: Record<string, unknown> | undefined;
+      const filtri: [string, unknown][] = [];
       const registra =
         (metodo: string) =>
         (...argomenti: unknown[]) => {
           chiamate.push({ tabella, metodo, argomenti });
           metodi.push(metodo);
+          if (metodo === 'eq') filtri.push([argomenti[0] as string, argomenti[1]]);
           if (metodo === 'update' || metodo === 'insert') {
             valori = argomenti[0] as Record<string, unknown>;
           }
@@ -45,7 +54,7 @@ export function clientFinto(risposte: Record<string, Risposta>) {
       const esito = () => {
         const r = risposte[tabella];
         if (!r) return { data: null, error: new Error(`tabella ${tabella} non prevista`) };
-        return typeof r === 'function' ? r({ metodi, valori }) : r;
+        return typeof r === 'function' ? r({ metodi, valori, filtri }) : r;
       };
       costruttore.maybeSingle = () => Promise.resolve(esito());
       costruttore.single = () => Promise.resolve(esito());

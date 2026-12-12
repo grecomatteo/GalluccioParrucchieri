@@ -116,8 +116,10 @@ function Spostamento({
   const miei = useMieiAppuntamenti();
   const trovato = miei.data?.find((a) => a.id === id);
   useRileggiSeManca(miei, trovato !== undefined);
-  // Si decide con una lettura fatta dopo l'apertura: una cache vecchia potrebbe non saperlo.
-  const letto = miei.isFetchedAfterMount || trovato !== undefined;
+  // Si decide con una lettura fatta dopo l'apertura, o con una cache ancora fresca: una cache
+  // vecchia potrebbe non sapere che il salone l'ha annullato (notifica arrivata con l'app in
+  // sfondo, che invalida gli appuntamenti al ritorno). Una rilettura fallita conta come fatta.
+  const letto = miei.isFetchedAfterMount || (trovato !== undefined && !miei.isStale);
   const spostabile =
     trovato !== undefined &&
     trovato.stato === 'prenotato' &&
@@ -128,7 +130,7 @@ function Spostamento({
   // non deve portare via la schermata. Lo spostamento di un appuntamento cambiato nel frattempo lo
   // rifiuta il server, e allora si torna al dettaglio.
   const [daSpostare, setDaSpostare] = useState<Appuntamento | null>(null);
-  if (daSpostare === null && spostabile) setDaSpostare(trovato);
+  if (daSpostare === null && spostabile && letto) setDaSpostare(trovato);
   // Una lettura fallita senza dati porta anche lei al dettaglio, che ha "Riprova".
   const nonSpostabile =
     daSpostare === null &&
@@ -145,7 +147,7 @@ function Spostamento({
 
   // Finché l'appuntamento non è letto (o se non si può spostare) resta lo skeleton: il dettaglio
   // dice perché.
-  const a = daSpostare ?? (spostabile ? trovato : null);
+  const a = daSpostare ?? (spostabile && letto ? trovato : null);
   if (!a) return attesa;
   return (
     <PassoOrario

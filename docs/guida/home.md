@@ -26,6 +26,7 @@ Dall'alto in basso:
 - **"Prenota" del visitatore** porta al benvenuto e ricorda di tornare su Prenota dopo l'accesso, come la voce del menu.
 - **Niente "aperto ora"**: "Oggi" mostra solo l'orario del giorno.
 - **Trascinando in giù** si rileggono tutti i dati (rotella di sistema in oro). Ogni sezione ha il suo errore con "Riprova": le altre restano.
+- **Senza rete** una rilettura fallita non toglie i dati che ci sono già (anche quelli della copia sul telefono, [architettura](architettura.md#livello-dati)): contatti, barbieri, orari e card restano, e in alto compare l'avviso informativo "Dati non aggiornati: controlla la connessione." (`isRefetchError` di salone, barbieri e prossimo appuntamento, come gli orari del passo 2 della prenotazione). L'errore con "Riprova" resta solo per la sezione a cui manca del tutto il dato (`isError` senza dati).
 - **Tocchi sui contatti** aprono i collegamenti di `collegamentiContatti()` con `Linking.openURL`; se il sistema non sa aprirli (per esempio `tel:` su un computer) non succede nulla.
 - **Lavori e vetrina** non ci sono: le tabelle arrivano nella tappa 5 e la Home non mostra sezioni vuote.
 - **Sessione ancora da leggere**: sull'app c'è lo skeleton del saluto; sul sito si mostra subito la presentazione pubblica, perché l'HTML statico è quello che leggono Google e le anteprime dei link. Chi è collegato la vede per un attimo prima del saluto.
@@ -57,6 +58,7 @@ Funzioni (`src/lib/salone/index.ts`): `useSalone()`, `useBarbieri()`, `useProssi
 ### Orari e fuso
 
 - Gli orari si mostrano **nel fuso del salone** (`impostazioni_salone.fuso_orario`), non in quello del telefono: un cliente all'estero vede l'orario come lo legge chi è in negozio. Lo stesso vale per "oggi" (il giorno evidenziato) e per il giorno e l'ora del prossimo appuntamento.
+- "Adesso" è **l'ora del server** (`adessoServer()`, [architettura](architettura.md#livello-dati)), non quella del telefono, come nella prenotazione: la data sopra il saluto (`dataDiOggi`), il giorno "oggi" degli orari (`settimanaDelSalone`), il filtro "non ancora finito" del prossimo appuntamento e la rilettura quando finisce. Un telefono con la data sbagliata non sposta il giorno e non tiene in Home un appuntamento già finito.
 - `partiNelFuso()` (`fuso.ts`) chiede a `Intl` solo le parti numeriche (anno, mese, giorno, ore, minuti); i nomi dei giorni e dei mesi li scrive l'app. Così Node (test) e Hermes (telefono) danno lo stesso risultato. Il giorno della settimana si calcola dalla data, 1 = lunedì come in `orari_settimanali`.
 - Formato: 24 ore senza zero davanti (`9:00 – 13:00`), giorni a tre lettere (`Lun`) o per intero (`Lunedì`) dove c'è spazio.
 - `settimanaOrari()` (`orari.ts`) restituisce sempre sette giorni dal lunedì; un giorno senza fasce è "chiuso". Righe con un giorno fuori da 1–7 o un orario illeggibile si scartano. Se in tutta la settimana non c'è una fascia, la Home scrive "Orari non disponibili".
@@ -82,7 +84,7 @@ Funzioni (`src/lib/salone/index.ts`): `useSalone()`, `useBarbieri()`, `useProssi
 
 ## Come si prova
 
-- Test della schermata: `src/__tests__/home/` (visitatore, cliente con e senza appuntamento, senza nome, contatti parziali, senza orari e senza barbieri, rete assente con "Riprova", skeleton, schermo largo, metadati, dati strutturati).
+- Test della schermata: `src/__tests__/home/` (visitatore, cliente con e senza appuntamento, senza nome, contatti parziali, senza orari e senza barbieri, rete assente con "Riprova", copia sul telefono con la rilettura fallita, skeleton, schermo largo, metadati, dati strutturati). L'ora del server per saluto, orari e prossimo appuntamento è in `src/__tests__/salone/lettura.test.ts`.
 - Test: `src/__tests__/salone/` (fuso con ora legale, mezzanotte e altri fusi; orari; contatti parziali e non validi; foto; periodo; letture con il client finto di `src/aiuti-test/`, compresi rete assente e righe illeggibili; rilettura alla fine dell'appuntamento, e nessuna rilettura immediata per un appuntamento oltre i 24,8 giorni; "oggi" alla mezzanotte del salone nei giorni del cambio d'ora).
 - A mano, con il backend locale (`npm run db:reset` carica i dati di prova): cambiando in `impostazioni_salone` un contatto, o in `orari_settimanali` un orario senza barbiere (o aggiungendo un periodo di orario del salone in `periodi_orario`), la Home lo mostra alla nuova apertura, al ritorno in primo piano dopo 5 minuti o trascinando in giù.
 
