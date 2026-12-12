@@ -20,7 +20,8 @@ export const canaliAndroid = [
     nome: 'Appuntamenti',
     descrizione: 'Conferme, spostamenti e disdette dei tuoi appuntamenti',
   },
-  { id: 'promemoria', nome: 'Promemoria', descrizione: 'Il giorno prima e un’ora prima' },
+  // Le ore dei promemoria si cambiano dal gestionale (T2-07): qui nessun orario.
+  { id: 'promemoria', nome: 'Promemoria', descrizione: 'Prima dei tuoi appuntamenti' },
 ] as const;
 
 export type StatoPermesso = 'concesso' | 'da_chiedere' | 'negato';
@@ -52,17 +53,25 @@ export async function preparaCanali(): Promise<void> {
   );
 }
 
+/**
+ * Su Android 13 e oltre, prima di qualsiasi richiesta, il modulo risponde `denied` con
+ * `canAskAgain: true` (NotificationPermissionsModule.kt): conta solo `canAskAgain`, non lo stato.
+ */
 function daStato(s: Notifications.NotificationPermissionsStatus): StatoPermesso {
   if (s.granted) return 'concesso';
-  return s.status === Notifications.PermissionStatus.UNDETERMINED && s.canAskAgain
-    ? 'da_chiedere'
-    : 'negato';
+  return s.canAskAgain ? 'da_chiedere' : 'negato';
+}
+
+/** Solo in sviluppo: in produzione le notifiche non fermano mai l'app e non scrivono nulla. */
+function avvisa(cosa: string, errore?: unknown): void {
+  if (__DEV__) console.warn(`Notifiche: ${cosa}`, errore ?? '');
 }
 
 export async function statoPermesso(): Promise<StatoPermesso> {
   try {
     return daStato(await Notifications.getPermissionsAsync());
-  } catch {
+  } catch (errore) {
+    avvisa('stato del permesso illeggibile', errore);
     return 'negato';
   }
 }
@@ -76,7 +85,8 @@ export async function chiediPermesso(): Promise<StatoPermesso> {
         ios: { allowAlert: true, allowSound: true, allowBadge: false },
       }),
     );
-  } catch {
+  } catch (errore) {
+    avvisa('richiesta del permesso fallita', errore);
     return 'negato';
   }
 }
@@ -92,79 +102,161 @@ async function tokenDelTelefono(): Promise<string | null> {
   // Simulatori ed emulatori senza servizi di Google non hanno un token; senza progetto EAS
   // (sviluppo senza configurazione) nemmeno.
   const progetto = idProgetto();
-  if (!Device.isDevice || progetto === null) return null;
+  if (!Device.isDevice) return null;
+  if (progetto === null) {
+    avvisa('manca EAS_PROJECT_ID: il telefono non si registra');
+    return null;
+  }
   try {
     const token = await entro(
       Notifications.getExpoPushTokenAsync({ projectId: progetto }),
       attesaTokenMs,
     );
+    if (token === null) avvisa('Expo non ha dato il token entro 10 secondi');
     return token?.data ?? null;
-  } catch {
+  } catch (errore) {
+    // Su Android senza google-services.json (GOOGLE_SERVICES_JSON) il token non arriva.
+    avvisa('token non disponibile', errore);
     return null;
   }
 }
 
-async function togliDalServer(client: ClientSupabase, token: string): Promise<boolean> {
+/** `true` se il server ha risposto senza errori (anche se la riga non c'era già più). */
+async function togliDalServer(
+  client: ClientSupabase,
+  filtro: { token: string } | { utente: string },
+): Promise<boolean> {
   try {
+    const tabella = client.from('dispositivi_notifiche').delete();
     const esito = await entro(
-      Promise.resolve(client.from('dispositivi_notifiche').delete().eq('token', token)),
+      Promise.resolve(
+        'token' in filtro
+          ? tabella.eq('token', filtro.token)
+          : tabella.eq('utente_id', filtro.utente),
+      ),
       attesaUscitaMs,
     );
+    if (esito === null || esito.error) avvisa('il server non ha tolto il telefono', esito?.error);
     return esito !== null && !esito.error;
-  } catch {
+  } catch (errore) {
+    avvisa('il server non ha tolto il telefono', errore);
     return false;
   }
 }
 
-export type EsitoRegistrazione = 'registrato' | 'tolto' | 'senza_token' | 'errore';
+/**
+ * Un token rimasto in sospeso da un'uscita senza rete appartiene all'account di prima: la RLS lo
+ * nasconde e una cancellazione semplice non toccherebbe nulla (rispondendo "riuscito"). Lo si prende
+ * prima per l'account aperto (`registra_dispositivo` sposta il token) e poi lo si toglie.
+ */
+async function togliSospeso(client: ClientSupabase, token: string): Promise<boolean> {
+  try {
+    const presa = await entro(
+      Promise.resolve(
+        client.rpc('registra_dispositivo', {
+          token,
+          piattaforma: Platform.OS === 'ios' ? 'ios' : 'android',
+        }),
+      ),
+      attesaUscitaMs,
+    );
+    if (presa === null || presa.error) {
+      avvisa('token in sospeso non ripreso', presa?.error);
+      return false;
+    }
+  } catch (errore) {
+    avvisa('token in sospeso non ripreso', errore);
+    return false;
+  }
+  return togliDalServer(client, { token });
+}
+
+/**
+ * Cresce a ogni uscita: una registrazione partita prima (token lento, rete lenta) che finisce dopo
+ * l'uscita non deve rimettere il telefono sull'account appena chiuso.
+ */
+let giro = 0;
+
+export type EsitoRegistrazione = 'registrato' | 'tolto' | 'senza_token' | 'errore' | 'superato';
+
+const piattaforma = (): 'ios' | 'android' => (Platform.OS === 'ios' ? 'ios' : 'android');
 
 /**
  * All'avvio con la sessione aperta (e dopo ogni accesso). Con il permesso: registra il token. Senza:
  * toglie quello registrato prima, se c'è. Non lancia mai: le notifiche non fermano l'app.
+ * `superato`: nel frattempo il cliente è uscito, e il token registrato è stato tolto di nuovo.
  */
 export async function registraTelefono(client: ClientSupabase): Promise<EsitoRegistrazione> {
+  const mio = giro;
   const sospeso = memoria.tokenDaTogliere();
   if ((await statoPermesso()) !== 'concesso') {
-    // Si toglie quello di prima e l'eventuale sospeso (che sta su un altro account solo se l'uscita
-    // era senza rete: la RLS lo nasconde e la cancellazione non tocca nulla).
-    for (const token of new Set([memoria.token(), sospeso])) {
-      if (token && (await togliDalServer(client, token))) {
-        if (token === memoria.token()) memoria.ricordaToken(null);
-        if (token === sospeso) memoria.ricordaTokenDaTogliere(null);
-      }
+    const registrato = memoria.token();
+    if (
+      registrato &&
+      registrato !== sospeso &&
+      (await togliDalServer(client, { token: registrato }))
+    ) {
+      memoria.ricordaToken(null);
+    }
+    if (sospeso && (await togliSospeso(client, sospeso))) {
+      memoria.ricordaTokenDaTogliere(null);
+      if (memoria.token() === sospeso) memoria.ricordaToken(null);
     }
     return 'tolto';
   }
   try {
     await preparaCanali();
-  } catch {
+  } catch (errore) {
     // Senza canali le notifiche arrivano sul canale predefinito: si registra lo stesso.
+    avvisa('canali Android non creati', errore);
   }
   const token = await tokenDelTelefono();
   if (token === null) return 'senza_token';
   try {
     const { error } = await client.rpc('registra_dispositivo', {
       token,
-      piattaforma: Platform.OS === 'ios' ? 'ios' : 'android',
+      piattaforma: piattaforma(),
     });
-    if (error) return 'errore';
-  } catch {
+    if (error) {
+      avvisa('registrazione rifiutata dal server', error);
+      return 'errore';
+    }
+  } catch (errore) {
+    avvisa('registrazione non riuscita', errore);
     return 'errore';
   }
+  if (mio !== giro) {
+    // Uscita arrivata mentre si registrava: il token non resta sull'account chiuso.
+    if (!(await togliDalServer(client, { token }))) memoria.ricordaTokenDaTogliere(token);
+    return 'superato';
+  }
   memoria.ricordaToken(token);
-  // Il token in sospeso di solito è questo stesso: ora è dell'account aperto.
-  if (sospeso === token) memoria.ricordaTokenDaTogliere(null);
+  if (sospeso === token) {
+    // Di solito il sospeso è questo stesso telefono: ora è dell'account aperto.
+    memoria.ricordaTokenDaTogliere(null);
+  } else if (sospeso && (await togliSospeso(client, sospeso))) {
+    memoria.ricordaTokenDaTogliere(null);
+  }
   return 'registrato';
 }
 
 /**
- * Prima di chiudere la sessione: il telefono non deve più ricevere i messaggi di questo account.
- * Al massimo qualche secondo; se non riesce il token resta in sospeso e si ritenta al prossimo
- * avvio con una sessione (rischio residuo R-17, docs/guida/notifiche.md).
+ * Prima di chiudere la sessione (l'uscita chiude le sessioni su tutti i telefoni): nessun telefono
+ * deve più ricevere i messaggi di questo account. Si tolgono tutti i telefoni dell'account; se
+ * l'uscita da tutti poi non riesce, gli altri si registrano di nuovo al loro prossimo avvio o
+ * ritorno in primo piano. Al massimo 3 secondi; se non riesce, il token di questo telefono resta in
+ * sospeso e si ritenta al prossimo accesso (rischio residuo R-17, docs/guida/notifiche.md).
  */
 export async function togliTelefono(client: ClientSupabase): Promise<void> {
+  giro += 1;
   const token = memoria.token();
-  if (!token) return;
   memoria.ricordaToken(null);
-  if (!(await togliDalServer(client, token))) memoria.ricordaTokenDaTogliere(token);
+  let utente: string | null = null;
+  try {
+    utente = (await client.auth.getSession()).data.session?.user.id ?? null;
+  } catch (errore) {
+    avvisa('sessione illeggibile all’uscita', errore);
+  }
+  const tolto = utente !== null && (await togliDalServer(client, { utente }));
+  if (!tolto && token) memoria.ricordaTokenDaTogliere(token);
 }

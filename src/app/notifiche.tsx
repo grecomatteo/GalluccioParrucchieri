@@ -17,6 +17,7 @@ import { metadatiNascosti } from '@/lib/navigazione/metadati';
 import { memoriaNotifiche } from '@/lib/notifiche/memoria';
 import { chiediPermesso, registraTelefono, statoPermesso } from '@/lib/notifiche/telefono';
 import { vaiDopoAccesso } from '@/lib/ritorno';
+import { useSessione } from '@/lib/sessione';
 import { supabase } from '@/lib/supabase';
 import { tema } from '@/theme';
 
@@ -25,7 +26,11 @@ export function generateMetadata() {
 }
 
 export default function Notifiche() {
+  const { sessione, caricamento } = useSessione();
   if (Platform.OS === 'web') return <Redirect href="/" />;
+  if (caricamento) return <View style={{ flex: 1, backgroundColor: tema.colori.sfondo }} />;
+  // Si arriva qui solo dopo un accesso: da un link diretto senza sessione non c'è niente da fare.
+  if (!sessione) return <Redirect href="/" />;
   return <SpiegaNotifiche />;
 }
 
@@ -67,8 +72,11 @@ function SpiegaNotifiche() {
   }, []);
 
   const [inCorso, setInCorso] = useState(false);
+  // Il ref ferma anche due tocchi nello stesso fotogramma, prima che lo stato si aggiorni.
+  const chiedendo = useRef(false);
   async function attiva() {
-    if (inCorso || uscito.current) return;
+    if (chiedendo.current || uscito.current) return;
+    chiedendo.current = true;
     setInCorso(true);
     const stato = await chiediPermesso();
     // Il token si registra in sottofondo: la schermata non aspetta la rete.
@@ -120,7 +128,7 @@ function SpiegaNotifiche() {
           <RigaDiElenco
             icona="orario"
             titolo="Promemoria"
-            sottotitolo="Il giorno prima e un’ora prima dell’appuntamento."
+            sottotitolo="Prima di ogni appuntamento, per non dimenticarlo."
           />
           <RigaDiElenco
             icona="data"
@@ -130,7 +138,8 @@ function SpiegaNotifiche() {
           />
         </View>
         <Testo stile="secondario">
-          Puoi spegnerle quando vuoi dalle impostazioni del telefono.
+          Senza notifiche, conferme e cambi ti arrivano per email. Puoi spegnerle quando vuoi dalle
+          impostazioni del telefono.
         </Testo>
       </SchermataModulo>
     </>

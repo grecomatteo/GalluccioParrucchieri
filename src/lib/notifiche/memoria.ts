@@ -25,13 +25,21 @@ function scrivi(chiave: string, valore: string | null): void {
     if (valore === null) Storage.removeItemSync(chiave);
     else Storage.setItemSync(chiave, valore);
   } catch {
-    // Se non si salva: la spiegazione ricompare una volta, il token si ritrova al prossimo avvio.
+    // Se non si salva: la spiegazione resta vista fino alla chiusura dell'app (sotto), il token si
+    // ritrova al prossimo avvio.
   }
 }
 
+// Anche in memoria: se il salvataggio non riesce, `vaiDopoAccesso` non deve riportare alla
+// spiegazione all'infinito.
+let vistaOra = false;
+
 export const memoriaNotifiche = {
-  spiegazioneVista: () => leggi(chiavi.spiegazione) === '1',
-  ricordaSpiegazioneVista: () => scrivi(chiavi.spiegazione, '1'),
+  spiegazioneVista: () => vistaOra || leggi(chiavi.spiegazione) === '1',
+  ricordaSpiegazioneVista: () => {
+    vistaOra = true;
+    scrivi(chiavi.spiegazione, '1');
+  },
   token: () => leggi(chiavi.token),
   ricordaToken: (token: string | null) => scrivi(chiavi.token, token),
   tokenDaTogliere: () => leggi(chiavi.daTogliere),

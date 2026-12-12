@@ -10,7 +10,10 @@ import {
 import { togliTelefono } from '@/lib/notifiche/telefono';
 import type { ClientSupabase } from '@/lib/supabase';
 
-jest.mock('@/lib/notifiche/telefono', () => ({ togliTelefono: jest.fn(async () => undefined) }));
+jest.mock('@/lib/notifiche/telefono', () => ({
+  togliTelefono: jest.fn(async () => undefined),
+  registraTelefono: jest.fn(async () => 'registrato'),
+}));
 
 const dati = { nome: 'Marco', cognome: 'Rossi', dataNascita: null, telefono: null };
 

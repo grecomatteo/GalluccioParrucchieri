@@ -41,6 +41,11 @@ const config: ExpoConfig = {
     // "Aggiungi al calendario" su Android apre il modulo di sistema, che non chiede permessi
     // (src/lib/calendario): i permessi che il plugin di expo-calendar aggiunge si tolgono.
     blockedPermissions: ['android.permission.READ_CALENDAR', 'android.permission.WRITE_CALENDAR'],
+    // Firebase (FCM) per le notifiche push su Android: il file google-services.json è una variabile
+    // di tipo file di EAS (`GOOGLE_SERVICES_JSON`), mai in git. Senza, Android non riceve il token.
+    ...(process.env.GOOGLE_SERVICES_JSON
+      ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON }
+      : {}),
   },
   web: {
     output: 'static',
@@ -90,8 +95,8 @@ const config: ExpoConfig = {
     ],
   ],
   // Progetto EAS (T1-02) per il token di Expo Push Service (T2-01): non è un segreto, si passa con
-  // la variabile `EAS_PROJECT_ID` (o lo scrive `eas init`). Senza, le notifiche push non si
-  // registrano e il resto dell'app funziona.
+  // la variabile `EAS_PROJECT_ID`, in `.env.local` in locale e tra le variabili del progetto su EAS
+  // per le build nel cloud. Senza, le notifiche push non si registrano e il resto dell'app funziona.
   ...(process.env.EAS_PROJECT_ID
     ? { extra: { eas: { projectId: process.env.EAS_PROJECT_ID } } }
     : {}),

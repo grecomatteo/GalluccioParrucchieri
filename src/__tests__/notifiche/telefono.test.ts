@@ -55,7 +55,18 @@ function permesso(stato: 'granted' | 'denied' | 'undetermined', canAskAgain = tr
   return { granted: stato === 'granted', status: stato, canAskAgain, expires: 'never' };
 }
 
+/** Il client finto con una sessione aperta (o senza), per l'uscita. */
+function conSessione(client: ReturnType<typeof clientFinto>['client'], utente: string | null) {
+  return Object.assign(client, {
+    auth: {
+      getSession: () =>
+        Promise.resolve({ data: { session: utente ? { user: { id: utente } } : null } }),
+    },
+  });
+}
+
 beforeEach(() => {
+  jest.spyOn(console, 'warn').mockImplementation(() => undefined);
   salvato.token = null;
   salvato.sospeso = null;
   jest.mocked(Notifications.getPermissionsAsync).mockResolvedValue(permesso('granted') as never);
@@ -78,10 +89,19 @@ describe('stato del permesso', () => {
       .mocked(Notifications.getPermissionsAsync)
       .mockResolvedValue(permesso('undetermined', false) as never);
     expect(await statoPermesso()).toBe('negato');
-    jest.mocked(Notifications.getPermissionsAsync).mockResolvedValue(permesso('denied') as never);
+    jest
+      .mocked(Notifications.getPermissionsAsync)
+      .mockResolvedValue(permesso('denied', false) as never);
     expect(await statoPermesso()).toBe('negato');
     jest.mocked(Notifications.getPermissionsAsync).mockRejectedValue(new Error('modulo'));
     expect(await statoPermesso()).toBe('negato');
+  });
+
+  it('Android 13 e oltre prima della richiesta: "denied" ma si può chiedere, quindi da chiedere', async () => {
+    // NotificationPermissionsModule.kt (API 33): POST_NOTIFICATIONS mai chiesto risponde DENIED
+    // con canAskAgain true. Leggerlo come "negato" salterebbe la spiegazione e la richiesta.
+    jest.mocked(Notifications.getPermissionsAsync).mockResolvedValue(permesso('denied') as never);
+    expect(await statoPermesso()).toBe('da_chiedere');
   });
 
   it('su Android crea i due canali prima della richiesta del sistema', async () => {
@@ -166,6 +186,73 @@ describe('registrazione', () => {
     expect(salvato.token).toBeNull();
   });
 
+  it('col permesso spento il sospeso di un altro account si riprende e poi si toglie', async () => {
+    // La RLS nasconde il token dell'account uscito: cancellarlo e basta non toccherebbe nulla.
+    jest.mocked(Notifications.getPermissionsAsync).mockResolvedValue(permesso('denied') as never);
+    salvato.sospeso = VECCHIO;
+    const { client, chiamate } = clientFinto({
+      'rpc:registra_dispositivo': { data: null, error: null },
+      dispositivi_notifiche: { data: null, error: null },
+    });
+    expect(await registraTelefono(client)).toBe('tolto');
+    expect(chiamate.map((c) => [c.tabella, c.metodo, c.argomenti])).toEqual([
+      ['rpc:registra_dispositivo', 'rpc', [{ token: VECCHIO, piattaforma: 'ios' }]],
+      ['dispositivi_notifiche', 'delete', []],
+      ['dispositivi_notifiche', 'eq', ['token', VECCHIO]],
+    ]);
+    expect(salvato.sospeso).toBeNull();
+  });
+
+  it('col permesso spento, se il sospeso non si riprende, resta in sospeso', async () => {
+    jest.mocked(Notifications.getPermissionsAsync).mockResolvedValue(permesso('denied') as never);
+    salvato.sospeso = VECCHIO;
+    const { client, chiamate } = clientFinto({
+      'rpc:registra_dispositivo': { data: null, error: new Error('rete') },
+    });
+    await registraTelefono(client);
+    expect(chiamate.some((c) => c.metodo === 'delete')).toBe(false);
+    expect(salvato.sospeso).toBe(VECCHIO);
+  });
+
+  it('con il permesso, un sospeso diverso da questo token si toglie dopo la registrazione', async () => {
+    salvato.sospeso = VECCHIO;
+    const { client, chiamate } = clientFinto({
+      'rpc:registra_dispositivo': { data: null, error: null },
+      dispositivi_notifiche: { data: null, error: null },
+    });
+    expect(await registraTelefono(client)).toBe('registrato');
+    expect(chiamate.find((c) => c.metodo === 'eq')?.argomenti).toEqual(['token', VECCHIO]);
+    expect(salvato.token).toBe(TOKEN);
+    expect(salvato.sospeso).toBeNull();
+  });
+
+  it('un’uscita durante la registrazione: il token non resta sull’account chiuso', async () => {
+    let rispondi: (v: unknown) => void = () => undefined;
+    const base = clientFinto({ dispositivi_notifiche: { data: null, error: null } });
+    const client = conSessione(base.client, 'anna');
+    const rpcOriginale = client.rpc.bind(client);
+    Object.assign(client, {
+      rpc: (nome: string, argomenti?: Record<string, unknown>) => {
+        if (nome !== 'registra_dispositivo') return rpcOriginale(nome as never, argomenti as never);
+        base.chiamate.push({ tabella: `rpc:${nome}`, metodo: 'rpc', argomenti: [argomenti] });
+        return new Promise((r) => {
+          rispondi = r;
+        });
+      },
+    });
+    const registrazione = registraTelefono(client);
+    await new Promise((r) => setTimeout(r, 0));
+    await togliTelefono(client);
+    rispondi({ data: null, error: null });
+    expect(await registrazione).toBe('superato');
+    expect(salvato.token).toBeNull();
+    const eq = base.chiamate.filter((c) => c.metodo === 'eq').map((c) => c.argomenti);
+    expect(eq).toEqual([
+      ['utente_id', 'anna'],
+      ['token', TOKEN],
+    ]);
+  });
+
   it('col permesso spento e la rete assente il token resta da togliere al prossimo avvio', async () => {
     jest.mocked(Notifications.getPermissionsAsync).mockResolvedValue(permesso('denied') as never);
     salvato.token = TOKEN;
@@ -178,36 +265,51 @@ describe('registrazione', () => {
 });
 
 describe('uscita', () => {
-  it('toglie il token prima di chiudere la sessione', async () => {
+  it('toglie tutti i telefoni dell’account prima di chiudere la sessione (si esce da tutti)', async () => {
     salvato.token = TOKEN;
     const { client, chiamate } = clientFinto({
       dispositivi_notifiche: { data: null, error: null },
     });
-    await togliTelefono(client);
-    expect(chiamate.find((c) => c.metodo === 'eq')?.argomenti).toEqual(['token', TOKEN]);
+    await togliTelefono(conSessione(client, 'anna'));
+    expect(chiamate.map((c) => [c.metodo, c.argomenti])).toEqual([
+      ['delete', []],
+      ['eq', ['utente_id', 'anna']],
+    ]);
     expect(salvato.token).toBeNull();
     expect(salvato.sospeso).toBeNull();
   });
 
-  it('senza rete lo mette in sospeso; senza token non chiede nulla', async () => {
+  it('anche senza un token su questo telefono toglie quelli degli altri telefoni', async () => {
+    const { client, chiamate } = clientFinto({
+      dispositivi_notifiche: { data: null, error: null },
+    });
+    await togliTelefono(conSessione(client, 'anna'));
+    expect(chiamate.find((c) => c.metodo === 'eq')?.argomenti).toEqual(['utente_id', 'anna']);
+  });
+
+  it('senza rete mette in sospeso il token di questo telefono', async () => {
     salvato.token = TOKEN;
     const { client } = clientFinto({
       dispositivi_notifiche: { data: null, error: new Error('rete') },
     });
-    await togliTelefono(client);
+    await togliTelefono(conSessione(client, 'anna'));
     expect(salvato.token).toBeNull();
     expect(salvato.sospeso).toBe(TOKEN);
+  });
 
-    const vuoto = clientFinto({});
-    salvato.sospeso = null;
-    await togliTelefono(vuoto.client);
-    expect(vuoto.chiamate).toEqual([]);
+  it('con la sessione già chiusa non chiede nulla e tiene il token in sospeso', async () => {
+    salvato.token = TOKEN;
+    const { client, chiamate } = clientFinto({});
+    await togliTelefono(conSessione(client, null));
+    expect(chiamate).toEqual([]);
+    expect(salvato.sospeso).toBe(TOKEN);
   });
 
   it('un server che non risponde non blocca l’uscita oltre tre secondi', async () => {
     jest.useFakeTimers();
     salvato.token = VECCHIO;
     const client = {
+      auth: { getSession: () => Promise.resolve({ data: { session: { user: { id: 'anna' } } } }) },
       from: () => ({ delete: () => ({ eq: () => new Promise(() => undefined) }) }),
     } as never;
     const fatto = togliTelefono(client);

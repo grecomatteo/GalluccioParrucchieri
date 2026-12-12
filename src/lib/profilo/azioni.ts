@@ -1,7 +1,7 @@
 // Azioni del profilo: salvare i dati personali, cambiare il consenso a offerte e sorprese, uscire.
 // Ricevono il client, così i test usano un client finto. Gli errori diventano frasi per il
 // cliente con lo stesso traduttore dell'accesso; i dettagli tecnici non vanno a schermo.
-import { togliTelefono } from '@/lib/notifiche/telefono';
+import { registraTelefono, togliTelefono } from '@/lib/notifiche/telefono';
 import type { Esito } from '@/lib/accesso/azioni';
 import { messaggioErrore } from '@/lib/accesso/errori';
 import type { ClientSupabase } from '@/lib/supabase';
@@ -119,5 +119,7 @@ export async function esciDalDispositivo(
   } catch {
     // sessione illeggibile: meglio dirlo che fingere di essere usciti
   }
+  // Ancora dentro: il telefono torna a ricevere le notifiche di questo account.
+  void registraTelefono(client);
   return { ok: false, messaggio: 'Non riesco a uscire. Riprova tra poco.' };
 }

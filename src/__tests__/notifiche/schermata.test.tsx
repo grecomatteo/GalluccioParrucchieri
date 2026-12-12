@@ -4,6 +4,7 @@ import { BackHandler } from 'react-native';
 import Notifiche from '@/app/notifiche';
 import { chiediPermesso, registraTelefono, statoPermesso } from '@/lib/notifiche/telefono';
 import { vaiDopoAccesso } from '@/lib/ritorno';
+import { useSessione } from '@/lib/sessione';
 
 jest.mock('@/lib/notifiche/telefono', () => ({
   statoPermesso: jest.fn(),
@@ -19,6 +20,13 @@ jest.mock('@/lib/notifiche/memoria', () => ({
   },
 }));
 jest.mock('@/lib/ritorno', () => ({ vaiDopoAccesso: jest.fn() }));
+jest.mock('@/lib/sessione', () => ({ useSessione: jest.fn() }));
+jest.mock('expo-router', () => ({
+  Redirect: ({ href }: { href: string }) => {
+    const { Text } = jest.requireActual('react-native');
+    return <Text>{`verso ${href}`}</Text>;
+  },
+}));
 jest.mock('@/lib/supabase', () => ({ supabase: jest.fn(() => ({})) }));
 jest.mock(
   'react-native-safe-area-context',
@@ -29,6 +37,11 @@ beforeEach(() => {
   jest.clearAllMocks();
   vista.valore = false;
   jest.mocked(statoPermesso).mockResolvedValue('da_chiedere');
+  jest.mocked(useSessione).mockReturnValue({
+    sessione: { user: { id: 'anna' } } as never,
+    caricamento: false,
+    configurato: true,
+  });
 });
 
 async function apri() {
@@ -76,7 +89,11 @@ describe('Ti avvisiamo noi', () => {
       }),
     );
     const attiva = await apri();
-    await fireEvent.press(attiva);
+    // Due tocchi nello stesso fotogramma (prima che lo stato si aggiorni), poi un terzo.
+    await act(async () => {
+      void fireEvent.press(attiva);
+      void fireEvent.press(attiva);
+    });
     await fireEvent.press(attiva);
     await act(async () => concedi('concesso'));
     expect(chiediPermesso).toHaveBeenCalledTimes(1);
@@ -109,5 +126,20 @@ describe('Ti avvisiamo noi', () => {
     await act(async () => undefined);
     expect(registraTelefono).not.toHaveBeenCalled();
     expect(vaiDopoAccesso).toHaveBeenCalledTimes(1);
+  });
+
+  it('da un link diretto senza sessione porta alla Home senza chiedere nulla', async () => {
+    jest
+      .mocked(useSessione)
+      .mockReturnValue({ sessione: null, caricamento: false, configurato: true });
+    await render(<Notifiche />);
+    expect(screen.getByText('verso /')).toBeOnTheScreen();
+    expect(statoPermesso).not.toHaveBeenCalled();
+    expect(vaiDopoAccesso).not.toHaveBeenCalled();
+  });
+
+  it('dice che senza notifiche conferme e cambi arrivano per email', async () => {
+    await apri();
+    expect(screen.getByText(/conferme e cambi ti arrivano per email/)).toBeOnTheScreen();
   });
 });
