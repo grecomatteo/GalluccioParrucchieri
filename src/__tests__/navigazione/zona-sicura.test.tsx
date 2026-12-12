@@ -6,7 +6,7 @@ import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { HeaderShownContext } from 'expo-router/react-navigation';
 import type { ReactNode } from 'react';
 import { Text } from 'react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SchermataModulo } from '@/components/modulo';
 import { sfumaturaVelo, useMargineInAlto } from '@/components/zona-sicura';
@@ -162,6 +162,7 @@ describe('Margini laterali (telefono girato)', () => {
       >
         <MarginiLaterali>
           <Text testID="dentro">App</Text>
+          <MarginiDentro />
         </MarginiLaterali>
       </SafeAreaProvider>,
     );
@@ -170,5 +171,12 @@ describe('Margini laterali (telefono girato)', () => {
       paddingRight: 48,
       backgroundColor: tema.colori.sfondo,
     });
+    // Dentro i margini laterali risultano già presi: nessuno li aggiunge una seconda volta.
+    expect(screen.getByTestId('margini-dentro').props.children).toBe('0,0,0,21');
   });
 });
+
+function MarginiDentro() {
+  const { top, left, right, bottom } = useSafeAreaInsets();
+  return <Text testID="margini-dentro">{[top, left, right, bottom].join(',')}</Text>;
+}

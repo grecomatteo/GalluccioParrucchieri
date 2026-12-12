@@ -8,10 +8,10 @@
 // - Ai lati, con il telefono girato, la tacca, la fotocamera o i tasti di Android
 //   (`MarginiLaterali`, alla radice dell'app): tutta l'app sta tra le due zone, il fondo arriva
 //   fino al bordo.
-import { useContext, type ReactNode } from 'react';
+import { useContext, useMemo, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { HeaderShownContext } from 'expo-router/react-navigation';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { tema } from '@/theme';
@@ -29,18 +29,24 @@ export function useMargineInAlto(): number {
  * cambia nulla.
  */
 export function MarginiLaterali({ children }: { children: ReactNode }) {
-  const { left, right } = useSafeAreaInsets();
+  const margini = useSafeAreaInsets();
+  const { left, right } = margini;
+  // Dentro, i margini laterali sono già presi: schermate, barra in alto e intestazioni li
+  // leggono a zero, così non li aggiungono una seconda volta.
+  const dentro = useMemo(() => ({ ...margini, left: 0, right: 0 }), [margini]);
   return (
-    <View
-      style={{
-        flex: 1,
-        paddingLeft: left,
-        paddingRight: right,
-        backgroundColor: tema.colori.sfondo,
-      }}
-    >
-      {children}
-    </View>
+    <SafeAreaInsetsContext.Provider value={dentro}>
+      <View
+        style={{
+          flex: 1,
+          paddingLeft: left,
+          paddingRight: right,
+          backgroundColor: tema.colori.sfondo,
+        }}
+      >
+        {children}
+      </View>
+    </SafeAreaInsetsContext.Provider>
   );
 }
 
