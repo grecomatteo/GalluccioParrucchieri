@@ -149,7 +149,7 @@ Per ognuna: titolo della PR (diventa il commit su `main`), area, dipendenze, cos
 
 - **Area:** Prenota, calendario, `app.config.ts`. **Dipende da:** 6. **Decisione:** T2-09.
 - Passo 3 (conferma oro, schermata 13), avviso "dentro il limite", "Indicazioni", "Fine" con la Home aggiornata.
-- `npx expo install expo-calendar`; plugin con `writeOnlyAccess` e testo italiano; `src/lib/calendario/` con `addEventWithForm` (API nuova a classi, non `expo-calendar/legacy`) su telefono e `.ics` sul sito (generato e liberato come lo scarico dei dati); nessun permesso del calendario su Android (il modulo di sistema non lo chiede).
+- `npx expo install expo-calendar`; plugin con `writeOnlyAccess` e testo italiano; `src/lib/calendario/` con il modulo di sistema su telefono (nel piano era `addEventWithForm` dell'API nuova a classi; la revisione della PR 7 l'ha sostituita con `createEventInCalendarAsync` di `expo-calendar/legacy`, che non chiede permessi: T2-09) e `.ics` sul sito (generato e liberato come lo scarico dei dati); nessun permesso del calendario su Android (il modulo di sistema non lo chiede).
 - Test: evento corretto (fuso, durata, indirizzo, niente nome del cliente), `.ics` valido (testo fisso confrontato), permesso negato.
 - Screenshot della conferma; video breve dell'aggiunta al calendario su Android.
 

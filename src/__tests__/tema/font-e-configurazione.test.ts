@@ -76,3 +76,17 @@ describe("icone dell'app", () => {
     expect(config.android?.adaptiveIcon?.backgroundImage).toBeUndefined();
   });
 });
+
+describe('permessi Android', () => {
+  it('calendario, finestre sopra le altre app e memoria esterna tolti dal manifest', () => {
+    expect(config.android?.blockedPermissions).toEqual(
+      expect.arrayContaining([
+        'android.permission.READ_CALENDAR',
+        'android.permission.WRITE_CALENDAR',
+        'android.permission.SYSTEM_ALERT_WINDOW',
+        'android.permission.READ_EXTERNAL_STORAGE',
+        'android.permission.WRITE_EXTERNAL_STORAGE',
+      ]),
+    );
+  });
+});

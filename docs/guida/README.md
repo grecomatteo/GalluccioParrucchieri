@@ -17,6 +17,7 @@ Questa guida spiega come funziona Galluccio Parrucchieri senza dover leggere il 
 | conoscere le parole del dominio                                            | [`../../CONTEXT.md`](../../CONTEXT.md)                                    |
 | sapere perché una scelta è stata fatta                                     | [`../adr/`](../adr/)                                                      |
 | sapere cosa resta da decidere                                              | [`../decisioni-aperte.md`](../decisioni-aperte.md)                        |
+| sapere quali dati tratta l'app e cosa scrivere in informativa e store      | [privacy e store](privacy-e-store.md)                                     |
 | sapere cosa deve fare l'app, per il cliente e per il salone                | [requisiti di prodotto](../spec/requisiti-prodotto.md)                    |
 | sapere cosa fa ogni tappa e come è pianificata                             | [`../spec/`](../spec/) e [`../piano/`](../piano/)                         |
 | usare le skill per agenti installate nella repo                            | [`../skill.md`](../skill.md)                                              |
