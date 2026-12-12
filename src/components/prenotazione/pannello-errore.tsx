@@ -23,14 +23,18 @@ const pulsanti: Record<AzioneErrore, string> = {
   generico: 'Riprova',
 };
 
+export type PulsanteVedi = { titolo: string; inCaricamento?: boolean };
+
 export type PropsPannelloErrore = {
   errore: ErrorePrenotazione | null;
   onAzione: (azione: AzioneErrore) => void;
   onChiudi: () => void;
   /**
-   * `tuo_appuntamento`: apre l'appuntamento che blocca (o l'elenco). Senza, solo "Ho capito".
+   * `tuo_appuntamento`: il pulsante che apre l'appuntamento che blocca (o l'elenco), in
+   * caricamento mentre gli appuntamenti si rileggono. Senza, solo "Ho capito".
    */
-  onVediAppuntamento?: () => void;
+  vedi?: PulsanteVedi;
+  onVedi?: () => void;
   /** `contatti`: "Chiama il salone" e WhatsApp sopra "Ho capito"; null se non si sono letti. */
   collegamenti?: Collegamenti | null;
 };
@@ -39,23 +43,25 @@ export function PannelloErrore({
   errore,
   onAzione,
   onChiudi,
-  onVediAppuntamento,
+  vedi,
+  onVedi,
   collegamenti = null,
 }: PropsPannelloErrore) {
   // Riprovare ha senso solo per rete e problemi sconosciuti: si offre anche "Chiudi".
   const conChiudi = errore?.azione === 'rete' || errore?.azione === 'generico';
-  const vedi = errore?.azione === 'tuo_appuntamento' && onVediAppuntamento !== undefined;
+  const conVedi = errore?.azione === 'tuo_appuntamento' && vedi !== undefined;
   const contatti = errore?.azione === 'contatti' && ciSonoContatti(collegamenti);
   // Con un'azione principale (vedere l'appuntamento, chiamare) "Ho capito" passa in secondo piano.
-  const secondario = vedi || contatti;
+  const secondario = conVedi || contatti;
   return (
     <PannelloDalBasso visibile={errore !== null} onChiudi={onChiudi} titolo={errore?.titolo}>
       <View style={{ gap: tema.spazio.m }}>
         <Testo colore="testoSecondario">{errore?.testo ?? ''}</Testo>
-        {vedi ? (
+        {conVedi && vedi ? (
           <Pulsante
-            titolo="Vedi l’appuntamento"
-            onPress={onVediAppuntamento}
+            titolo={vedi.titolo}
+            inCaricamento={vedi.inCaricamento ?? false}
+            onPress={() => onVedi?.()}
             testID="vedi-appuntamento"
           />
         ) : null}

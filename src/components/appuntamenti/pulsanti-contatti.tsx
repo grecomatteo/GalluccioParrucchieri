@@ -24,7 +24,8 @@ export function PulsantiContatti({ collegamenti }: { collegamenti: Collegamenti 
       {collegamenti?.whatsapp ? (
         <Pulsante
           titolo="Scrivi al salone su WhatsApp"
-          variante="secondario"
+          // Senza telefono è lui il pulsante principale.
+          variante={collegamenti.telefono ? 'secondario' : 'principale'}
           onPress={() => apri(collegamenti.whatsapp as string)}
           testID="whatsapp-salone"
         />

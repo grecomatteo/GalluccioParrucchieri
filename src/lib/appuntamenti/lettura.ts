@@ -113,9 +113,11 @@ export function prenotatiPerServizio(appuntamenti: Appuntamento[], adesso: Date 
 
 /**
  * L'appuntamento del cliente che ha fatto rifiutare una prenotazione o uno spostamento, per
- * "Vedi l'appuntamento": con `gia_prenotato` quello in programma per lo stesso servizio, con
- * `niente_sovrapposizioni_cliente` il primo che si sovrappone all'orario scelto. `escludi` è
- * l'appuntamento che si sta spostando. null se nella cache non c'è (si apre l'elenco).
+ * "Vedi l'appuntamento": con `gia_prenotato` quello in programma per lo stesso servizio (la regola
+ * del trigger), con `niente_sovrapposizioni_cliente` il primo, non annullato, che si sovrappone
+ * all'orario scelto (come il vincolo, che conta anche quelli già segnati fatti o mancati). I
+ * confini non si toccano: uno che finisce quando l'altro comincia non blocca. `escludi` è
+ * l'appuntamento che si sta spostando. null se nella cache non c'è.
  */
 export function appuntamentoCheBlocca(
   appuntamenti: Appuntamento[],
@@ -123,14 +125,25 @@ export function appuntamentoCheBlocca(
   richiesta: { servizio: string; inizio: Date; fine: Date; escludi?: string },
   adesso: Date = new Date(),
 ): Appuntamento | null {
-  const prossimi = dividiAppuntamenti(appuntamenti, adesso).prossimi.filter(
-    (a) => a.id !== richiesta.escludi,
-  );
   if (codice === 'gia_prenotato') {
-    return prossimi.find((a) => a.servizio.id === richiesta.servizio) ?? null;
+    return (
+      dividiAppuntamenti(appuntamenti, adesso).prossimi.find(
+        (a) => a.id !== richiesta.escludi && a.servizio.id === richiesta.servizio,
+      ) ?? null
+    );
   }
   if (codice === 'niente_sovrapposizioni_cliente') {
-    return prossimi.find((a) => a.inizio < richiesta.fine && a.fine > richiesta.inizio) ?? null;
+    return (
+      [...appuntamenti]
+        .sort((a, b) => a.inizio.getTime() - b.inizio.getTime())
+        .find(
+          (a) =>
+            a.id !== richiesta.escludi &&
+            a.stato !== 'annullato' &&
+            a.inizio < richiesta.fine &&
+            a.fine > richiesta.inizio,
+        ) ?? null
+    );
   }
   return null;
 }
