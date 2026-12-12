@@ -81,6 +81,7 @@ export default function Home() {
         <ProssimoAppuntamento
           appuntamento={appuntamento.data}
           fuso={salone.data?.fuso}
+          contatti={salone.data?.contatti ?? null}
           // Senza i dati del salone non si sa il fuso: l'ora sarebbe quella del telefono.
           errore={appuntamento.isError || (salone.isError && Boolean(appuntamento.data))}
           onRiprova={() => {

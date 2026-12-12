@@ -1,15 +1,13 @@
-// Profilo del cliente: chi è, la data di nascita se manca, i suoi dati, il consenso a offerte e
-// sorprese, il salone, scarico dei dati, informativa e termini, uscita ed eliminazione dell'account
+// Profilo del cliente: chi è, la data di nascita se manca, i suoi dati, le notifiche (con il
+// consenso a offerte e sorprese, profilo/notifiche.tsx), il salone, scarico dei dati, informativa e termini, uscita ed eliminazione dell'account
 // (docs/guida/accesso.md, "Profilo").
-import { useQueryClient } from '@tanstack/react-query';
-import { Link, router } from 'expo-router';
+import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { Avatar, AvatarSkeleton } from '@/components/avatar';
 import { AvvisoInLinea } from '@/components/avviso';
 import { ErroreSezione, Sezione } from '@/components/home/sezione';
-import { Interruttore } from '@/components/interruttore';
 import { PannelloDalBasso } from '@/components/pannello';
 import { CardCompleanno } from '@/components/profilo/compleanno';
 import { SaloneNelProfilo } from '@/components/profilo/salone';
@@ -21,13 +19,13 @@ import { TitoloPagina } from '@/components/titolo-pagina';
 import { eliminaAccount, type Esito } from '@/lib/accesso/azioni';
 import { ColonnaCliente } from '@/lib/navigazione/colonna-cliente';
 import { RichiedeAccesso } from '@/lib/navigazione/richiede-accesso';
-import { chiaviProfilo, useProfilo, type Profilo as DatiProfilo } from '@/lib/profilo';
+import { useProfilo, type Profilo as DatiProfilo } from '@/lib/profilo';
 import {
   chiudiAvvisoHome,
   mostraAvvisoHome,
   testoAccountEliminato,
 } from '@/lib/profilo/avviso-home';
-import { cambiaConsenso, esciDalDispositivo } from '@/lib/profilo/azioni';
+import { esciDalDispositivo } from '@/lib/profilo/azioni';
 import { dimenticaNonOra, nonOraRicordato, ricordaNonOra } from '@/lib/profilo/memoria';
 import { scaricaMieiDati } from '@/lib/profilo/scarica';
 import { leggiIstante, useSalone } from '@/lib/salone';
@@ -62,13 +60,10 @@ function ContenutoProfilo() {
   const { sessione } = useSessione();
   const idUtente = sessione?.user.id ?? '';
   const email = sessione?.user.email ?? '';
-  const client = useQueryClient();
   const profilo = useProfilo();
   const salone = useSalone();
 
   const [nonOra, setNonOra] = useState<boolean | null>(null);
-  const [consensoInCorso, setConsensoInCorso] = useState(false);
-  const [avvisoConsenso, setAvvisoConsenso] = useState<string | null>(null);
   const [conferma, setConferma] = useState(false);
   const [inCorso, setInCorso] = useState<'esci' | 'elimina' | null>(null);
   const [avviso, setAvviso] = useState<string | null>(null);
@@ -84,32 +79,7 @@ function ContenutoProfilo() {
   }, [idUtente]);
 
   // Blocchi contro il doppio tocco: lo stato di React arriva al render dopo, un ref subito.
-  const consensoOccupato = useRef(false);
   const azioneOccupata = useRef(false);
-
-  async function cambia(acceso: boolean) {
-    if (consensoOccupato.current) return;
-    consensoOccupato.current = true;
-    setAvvisoConsenso(null);
-    setConsensoInCorso(true);
-    const esito = await cambiaConsenso(supabase(), idUtente, acceso);
-    if (esito.ok) {
-      // Il valore salvato dal database, subito: l'interruttore è giusto anche se la rilettura
-      // del profilo dopo non riesce.
-      client.setQueryData<DatiProfilo | null>(chiaviProfilo.profilo(idUtente), (vecchio) =>
-        vecchio
-          ? {
-              ...vecchio,
-              consensoPromozioni: esito.consensoPromozioni,
-              consensoPromozioniIl: esito.consensoPromozioniIl,
-            }
-          : vecchio,
-      );
-      void client.invalidateQueries({ queryKey: chiaviProfilo.profilo(idUtente) });
-    } else setAvvisoConsenso(esito.messaggio);
-    setConsensoInCorso(false);
-    consensoOccupato.current = false;
-  }
 
   const scaricoOccupato = useRef(false);
 
@@ -191,33 +161,15 @@ function ContenutoProfilo() {
           sottotitolo="Nome, telefono, data di nascita"
           icona="profilo"
           onPress={() => router.push('/profilo/dati')}
-          separatore={false}
         />
-        {dati ? (
-          <Interruttore
-            testID="consenso"
-            etichetta="Offerte e sorprese"
-            descrizione="Dal salone, via email o notifica. Gli avvisi sugli appuntamenti arrivano comunque."
-            acceso={dati.consensoPromozioni}
-            onCambia={(acceso) => void cambia(acceso)}
-            disattivato={consensoInCorso}
-          />
-        ) : null}
-        {avvisoConsenso ? <AvvisoInLinea>{avvisoConsenso}</AvvisoInLinea> : null}
-        {dati ? (
-          <Link
-            href="/informativa"
-            style={{
-              alignSelf: 'flex-start',
-              minHeight: tema.misura.areaToccabileMinima,
-              justifyContent: 'center',
-            }}
-          >
-            <Testo stile="secondario" colore="oro">
-              Come usiamo i tuoi dati
-            </Testo>
-          </Link>
-        ) : null}
+        <RigaDiElenco
+          titolo="Notifiche"
+          sottotitolo="Promemoria, avvisi, offerte e sorprese"
+          icona="campanella"
+          onPress={() => router.push('/profilo/notifiche')}
+          separatore={false}
+          testID="apri-notifiche"
+        />
       </View>
 
       <Sezione titolo="Il salone">

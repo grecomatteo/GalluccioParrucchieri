@@ -1,10 +1,10 @@
-// Il profilo è una pila: dal profilo si aprono i dati personali, con l'intestazione scura e la
+// Il profilo è una pila: dal profilo si aprono i dati personali e le notifiche, con l'intestazione scura e la
 // freccia per tornare indietro.
 import { Stack } from 'expo-router';
 
 import { tema } from '@/theme';
 
-// Aperta da un indirizzo (sul sito, o ricaricando /profilo/dati), sotto i dati personali c'è
+// Aperta da un indirizzo (sul sito, o ricaricando /profilo/dati), sotto la pagina c'è
 // comunque il profilo: "indietro" e "Salva" tornano lì e non alla Home.
 export const unstable_settings = { initialRouteName: 'index' };
 
@@ -21,6 +21,19 @@ export default function LayoutProfilo() {
         name="dati"
         options={{
           title: 'I tuoi dati',
+          headerShown: true,
+          headerTitle: '',
+          headerStyle: { backgroundColor: tema.colori.sfondo },
+          headerTintColor: tema.colori.testo,
+          headerShadowVisible: false,
+        }}
+      />
+      <Stack.Screen
+        name="notifiche"
+        // Un doppio tocco sulla riga "Notifiche" non apre due schermate uguali.
+        dangerouslySingular
+        options={{
+          title: 'Notifiche',
           headerShown: true,
           headerTitle: '',
           headerStyle: { backgroundColor: tema.colori.sfondo },
