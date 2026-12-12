@@ -43,6 +43,24 @@ export type Coda = {
     errore: string,
     riprova: boolean,
   ): Promise<StatoNotifica | null>;
+  /**
+   * Un canale riuscito e l'altro da riprovare (avvisi su telefono ed email): il nuovo stato, o
+   * null se la presa non vale più.
+   */
+  segnaParziale(
+    id: string,
+    presa: string,
+    ricevute: RicevutaDaSalvare[],
+    pushRiuscita: boolean,
+    errore: string,
+  ): Promise<StatoNotifica | null>;
+  /** Email non provata: in attesa fra un minuto senza contare un tentativo; null se la presa non vale più. */
+  rimanda(
+    id: string,
+    presa: string,
+    ricevute: RicevutaDaSalvare[],
+    pushRiuscita: boolean,
+  ): Promise<StatoNotifica | null>;
   ricevuteDaControllare(quante: number): Promise<string[]>;
   chiudiRicevuta(ticket: string, togliDispositivo: boolean): Promise<void>;
   togliToken(token: string): Promise<boolean>;
@@ -131,6 +149,22 @@ export function creaCoda(pool: Pick<Pool, 'query'>): Coda {
       const { rows } = await pool.query<{ stato: StatoNotifica | null }>(
         'select private.segna_fallita($1::bigint, $2::uuid, $3::text, $4::boolean)::text as stato',
         [id, presa, errore, riprova],
+      );
+      return rows[0]?.stato ?? null;
+    },
+
+    async segnaParziale(id, presa, ricevute, pushRiuscita, errore) {
+      const { rows } = await pool.query<{ stato: StatoNotifica | null }>(
+        'select private.segna_parziale($1::bigint, $2::uuid, $3::jsonb, $4::boolean, $5::boolean, $6::text)::text as stato',
+        [id, presa, JSON.stringify(ricevute), pushRiuscita, !pushRiuscita, errore],
+      );
+      return rows[0]?.stato ?? null;
+    },
+
+    async rimanda(id, presa, ricevute, pushRiuscita) {
+      const { rows } = await pool.query<{ stato: StatoNotifica | null }>(
+        'select private.rimanda($1::bigint, $2::uuid, $3::jsonb, $4::boolean)::text as stato',
+        [id, presa, JSON.stringify(ricevute), pushRiuscita],
       );
       return rows[0]?.stato ?? null;
     },

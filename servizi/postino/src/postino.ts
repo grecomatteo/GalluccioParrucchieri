@@ -3,7 +3,13 @@
 // quelli stanno in ciclo.ts e main.ts.
 
 import type { Coda, Notifica, RigaSconosciuta } from './coda.ts';
-import { decidi, messaggiPush, type EsitoEmail, type EsitoPush } from './esiti.ts';
+import {
+  decidi,
+  ERRORI_DI_CONFIGURAZIONE,
+  messaggiPush,
+  type EsitoEmail,
+  type EsitoPush,
+} from './esiti.ts';
 import {
   MASSIMO_PER_INVIO,
   MASSIMO_PER_RICEVUTE,
@@ -16,6 +22,14 @@ import { pulisciErrore, type Log } from './log.ts';
 export const LOTTO = 100;
 /** Prese di fila al massimo in un giro, se la coda è lunga (poi si continua al giro dopo). */
 const PRESE_PER_GIRO = 20;
+/**
+ * Tempo massimo per le email di un giro: oltre, quelle rimaste si rimandano al giro dopo. Tiene il
+ * giro sotto i 25 secondi della chiusura e i 90 del controllo di salute anche con Sweego lento.
+ */
+const BUDGET_EMAIL_MS = 20_000;
+
+/** Quanti messaggi ha preso un giro, e se la coda ne ha ancora pronti (giro pieno). */
+export type Giro = { presi: number; ancora: boolean };
 
 export type Dipendenze = {
   coda: Coda;
@@ -24,6 +38,9 @@ export type Dipendenze = {
   /** Spedizione email (PR 4b). Senza, un messaggio che va per email non può partire. */
   email?: (n: Notifica, adesso: Date) => Promise<EsitoEmail>;
   adesso?: () => Date;
+  /** Per i test: tempo massimo delle email di un giro e attesa tra i nuovi tentativi sul database. */
+  budgetEmailMs?: number;
+  attesaRitentativi?: (ms: number) => Promise<void>;
 };
 
 /** Divide i messaggi in gruppi di al massimo 100 notifiche push, senza spezzare un messaggio. */
@@ -48,6 +65,8 @@ export function aGruppi(lotto: Notifica[], massimo = MASSIMO_PER_INVIO): Notific
 export function creaPostino(dip: Dipendenze) {
   const { coda, push, log } = dip;
   const adesso = dip.adesso ?? (() => new Date());
+  const budgetEmailMs = dip.budgetEmailMs ?? BUDGET_EMAIL_MS;
+  const ritenta = dip.attesaRitentativi ?? ((ms: number) => new Promise((r) => setTimeout(r, ms)));
 
   async function spedisciEmail(n: Notifica, ora: Date): Promise<EsitoEmail> {
     if (n.email === null) return { tipo: 'non_richiesta' };
@@ -59,25 +78,67 @@ export function creaPostino(dip: Dipendenze) {
     }
   }
 
+  /**
+   * Una chiamata al database per chiudere una riga, con due nuovi tentativi (dopo 1 e 3 secondi)
+   * se il collegamento ha un singhiozzo: altrimenti la riga resta "in invio" e dopo 10 minuti il
+   * messaggio riparte, già consegnato. Le chiamate sono sicure da ripetere (la presa le protegge).
+   */
+  async function conRitentativi<T>(chiamata: () => Promise<T>): Promise<T> {
+    for (const attesa of [1000, 3000]) {
+      try {
+        return await chiamata();
+      } catch {
+        await ritenta(attesa);
+      }
+    }
+    return chiamata();
+  }
+
   /** Chiude una riga. Un errore qui non ferma le altre: la riga resta in invio e torna dopo 10 minuti. */
   async function chiudi(n: Notifica, esitoPush: EsitoPush, esitoEmail: EsitoEmail) {
     const d = decidi(n, esitoPush, esitoEmail);
+    if (d.configurazionePush) {
+      // Credenziali push del progetto sbagliate: va sistemato subito, è l'evento su cui allarmarsi.
+      log('errore', 'push_configurazione', { id: n.id, tipo: n.tipo });
+    }
     try {
       // Prima i telefoni, poi la riga della coda: è l'ordine dei lock del database (0025).
-      for (const token of d.tokenDaTogliere) await coda.togliToken(token);
+      for (const token of d.tokenDaTogliere) await conRitentativi(() => coda.togliToken(token));
       if (d.tokenDaTogliere.length > 0) {
         log('info', 'telefoni_tolti', { id: n.id, quanti: d.tokenDaTogliere.length });
       }
       if (d.azione === 'inviata') {
-        const ok = await coda.segnaInviata(n.id, n.presa, d.ricevute);
+        const ok = await conRitentativi(() => coda.segnaInviata(n.id, n.presa, d.ricevute));
         log(ok ? 'info' : 'avviso', ok ? 'inviata' : 'presa_non_valida', {
           id: n.id,
           tipo: n.tipo,
           telefoni: d.ricevute.length,
           email: esitoEmail.tipo === 'inviata',
         });
+      } else if (d.azione === 'rimandata') {
+        const stato = await conRitentativi(() =>
+          coda.rimanda(n.id, n.presa, d.ricevute, d.pushRiuscita),
+        );
+        log('info', stato === null ? 'presa_non_valida' : 'email_rimandata', {
+          id: n.id,
+          tipo: n.tipo,
+          telefoni: d.ricevute.length,
+        });
+      } else if (d.azione === 'parziale') {
+        const stato = await conRitentativi(() =>
+          coda.segnaParziale(n.id, n.presa, d.ricevute, d.pushRiuscita, d.errore),
+        );
+        log('avviso', stato === null ? 'presa_non_valida' : 'inviata_in_parte', {
+          id: n.id,
+          tipo: n.tipo,
+          stato,
+          riuscita: d.pushRiuscita ? 'push' : 'email',
+          errore: pulisciErrore(d.errore),
+        });
       } else {
-        const stato = await coda.segnaFallita(n.id, n.presa, d.errore, d.riprova);
+        const stato = await conRitentativi(() =>
+          coda.segnaFallita(n.id, n.presa, d.errore, d.riprova),
+        );
         log('avviso', stato === null ? 'presa_non_valida' : 'non_inviata', {
           id: n.id,
           tipo: n.tipo,
@@ -100,9 +161,46 @@ export function creaPostino(dip: Dipendenze) {
     }
   }
 
-  async function spedisciGruppo(gruppo: Notifica[]) {
+  /** Le email di un giro: un tempo massimo, e niente più tentativi dopo un errore temporaneo. */
+  type Email = {
+    scadenza: number;
+    rimandate: string | null;
+    provate: number;
+    fermato: () => boolean;
+  };
+
+  async function emailDelGiro(n: Notifica, ora: Date, giro: Email): Promise<EsitoEmail> {
+    if (n.email === null) return { tipo: 'non_richiesta' };
+    // Con il server lento o giù, le email rimaste del giro si rimandano senza provarle: ognuna
+    // costerebbe fino a un minuto, e intanto le push degli altri aspetterebbero.
+    // Le rimandate tornano in coda senza consumare un tentativo; almeno una email per giro si
+    // prova comunque, così la coda avanza anche quando le push hanno preso tutto il tempo.
+    if (giro.rimandate !== null) return { tipo: 'rimandata', errore: giro.rimandate };
+    if (giro.fermato()) return { tipo: 'rimandata', errore: 'email rimandata: chiusura' };
+    if (giro.provate > 0 && Date.now() > giro.scadenza)
+      return { tipo: 'rimandata', errore: 'email rimandata: giro lungo' };
+    giro.provate += 1;
+    const esito = await spedisciEmail(n, ora);
+    if (esito.tipo === 'temporaneo') giro.rimandate = `email rimandata: ${esito.errore}`;
+    return esito;
+  }
+
+  async function spedisciGruppo(gruppo: Notifica[], giro: Email) {
     const ora = adesso();
-    const perNotifica = gruppo.map((n) => messaggiPush(n, ora));
+    // Un messaggio che non si riesce a comporre (dati strani) non ferma il gruppo: si chiude da
+    // solo, senza nuovi tentativi, e gli altri partono.
+    const validi: Notifica[] = [];
+    const perNotifica: MessaggioPush[][] = [];
+    for (const n of gruppo) {
+      try {
+        perNotifica.push(messaggiPush(n, ora));
+        validi.push(n);
+      } catch (e) {
+        const errore = `testo non componibile: ${pulisciErrore(e)}`;
+        log('errore', 'testo_non_componibile', { id: n.id, tipo: n.tipo, errore });
+        await chiudi(n, { tipo: 'definitivo', errore }, { tipo: 'definitivo', errore });
+      }
+    }
     const messaggi: MessaggioPush[] = perNotifica.flat();
     let risposta: Awaited<ReturnType<ServizioPush['invia']>> = { tipo: 'ok', ticket: [] };
     try {
@@ -112,33 +210,48 @@ export function creaPostino(dip: Dipendenze) {
     }
     // Un rifiuto dell'intera richiesta (400) può dipendere da un solo messaggio: prima di perdere
     // anche quelli degli altri clienti, li si rimanda uno per volta.
-    if (risposta.tipo === 'definitivo' && gruppo.length > 1) {
-      log('avviso', 'gruppo_rifiutato', { messaggi: gruppo.length, errore: risposta.errore });
-      for (const n of gruppo) await spedisciGruppo([n]);
+    if (risposta.tipo === 'definitivo' && validi.length > 1) {
+      log('avviso', 'gruppo_rifiutato', { messaggi: validi.length, errore: risposta.errore });
+      for (const n of validi) await spedisciGruppo([n], giro);
       return;
     }
 
-    // Email in fila, una per volta: sono poche e Sweego ha limiti suoi.
+    const esitiPush: EsitoPush[] = [];
     let posizione = 0;
-    for (const [i, n] of gruppo.entries()) {
+    for (const [i] of validi.entries()) {
       const quanti = perNotifica[i]?.length ?? 0;
-      let esitoPush: EsitoPush;
-      if (quanti === 0) esitoPush = { tipo: 'ticket', ticket: [] };
+      if (quanti === 0) esitiPush.push({ tipo: 'ticket', ticket: [] });
       else if (risposta.tipo === 'ok') {
-        esitoPush = {
+        esitiPush.push({
           tipo: 'ticket',
           ticket: risposta.ticket.slice(posizione, posizione + quanti),
-        };
-      } else esitoPush = risposta;
+        });
+      } else esitiPush.push(risposta);
       posizione += quanti;
-      await chiudi(n, esitoPush, await spedisciEmail(n, ora));
+    }
+
+    // Prima si chiudono le righe senza email: le push sono già partite, e una riga lasciata in
+    // invio mentre si aspettano le email altrui verrebbe rispedita dopo un'uscita forzata.
+    for (const [i, n] of validi.entries()) {
+      if (n.email === null) await chiudi(n, esitiPush[i]!, { tipo: 'non_richiesta' });
+    }
+    // Poi le email, una per volta: sono poche e Sweego ha limiti suoi.
+    for (const [i, n] of validi.entries()) {
+      if (n.email !== null) await chiudi(n, esitiPush[i]!, await emailDelGiro(n, ora, giro));
     }
   }
 
   return {
     /** Spedisce quello che è pronto. Restituisce quanti messaggi ha preso. */
-    async giro(fermato: () => boolean = () => false): Promise<number> {
+    async giro(fermato: () => boolean = () => false): Promise<Giro> {
       let totale = 0;
+      let pieno = false;
+      const email: Email = {
+        scadenza: Date.now() + budgetEmailMs,
+        rimandate: null,
+        provate: 0,
+        fermato,
+      };
       // Con la chiusura in corso (SIGTERM) non si prendono altri lotti: si finisce solo quello preso.
       for (let presa = 0; presa < PRESE_PER_GIRO && !fermato(); presa += 1) {
         const lotto = await coda.prendiLotto(LOTTO);
@@ -148,10 +261,12 @@ export function creaPostino(dip: Dipendenze) {
           if ('tipoSconosciuto' in r) await chiudiSconosciuta(r);
           else note.push(r);
         }
-        for (const gruppo of aGruppi(note)) await spedisciGruppo(gruppo);
+        for (const gruppo of aGruppi(note)) await spedisciGruppo(gruppo, email);
+        pieno = lotto.length === LOTTO && presa === PRESE_PER_GIRO - 1;
         if (lotto.length < LOTTO) break;
       }
-      return totale;
+      // Coda lunga: il giro dopo parte subito, senza aspettare il timer.
+      return { presi: totale, ancora: pieno && !fermato() };
     },
 
     /** Legge le ricevute dei ticket spediti da almeno 15 minuti e toglie i telefoni non più validi. */
@@ -169,7 +284,9 @@ export function creaPostino(dip: Dipendenze) {
         // Non ancora pronta: si riprova al controllo dopo, fino a 24 ore.
         if (!r) continue;
         const nonRegistrato = r.stato === 'errore' && r.codice === 'DeviceNotRegistered';
-        if (r.stato === 'errore') {
+        if (r.stato === 'errore' && r.codice !== null && ERRORI_DI_CONFIGURAZIONE.has(r.codice)) {
+          log('errore', 'push_configurazione', { codice: r.codice });
+        } else if (r.stato === 'errore') {
           log('avviso', 'ricevuta_con_errore', { codice: r.codice, telefono_tolto: nonRegistrato });
         }
         try {

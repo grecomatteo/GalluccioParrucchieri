@@ -65,7 +65,7 @@ test('i testi di ogni tipo', () => {
     },
     disdetta: {
       titolo: 'Appuntamento disdetto',
-      corpo: 'Hai disdetto Taglio con Luigi, domani alle 17:30.',
+      corpo: 'Hai disdetto: Taglio con Luigi, domani alle 17:30.',
     },
     annullata_dal_salone: {
       titolo: "Il salone ha annullato l'appuntamento",
