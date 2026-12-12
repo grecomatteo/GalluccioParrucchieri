@@ -17,6 +17,8 @@ export type Appuntamento = {
   motivo: MotivoAnnullamento | null;
   /** true se nasce da uno spostamento (ha un appuntamento vecchio collegato). */
   spostato: boolean;
+  /** L'appuntamento vecchio che questo sostituisce (spostamento), se c'è. */
+  sostituisceId: string | null;
   prezzoCentesimi: number;
   servizio: { id: string; nome: string; attivo: boolean };
   barbiere: { id: string; nome: string; attivo: boolean };
@@ -43,6 +45,7 @@ export function daRigaMiei(riga: Riga): Appuntamento | null {
     stato: riga.stato,
     motivo: (riga.motivo_annullamento as MotivoAnnullamento | null) ?? null,
     spostato: Boolean(riga.sostituisce_id as string | null),
+    sostituisceId: (riga.sostituisce_id as string | null) || null,
     prezzoCentesimi: riga.prezzo_centesimi,
     servizio: {
       id: riga.servizio_id,

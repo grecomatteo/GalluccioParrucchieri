@@ -13,29 +13,31 @@ const apertura = tema.movimento.apertura;
 /** Quando il logo comincia a salire verso l'intestazione, nelle due versioni. */
 export const inizioUscita = {
   completa: apertura.durataCompleta - apertura.uscita,
-  breve: apertura.durataBreve - apertura.uscita,
+  media: apertura.durataMedia - apertura.uscita,
 } as const;
+
+/**
+ * La versione media rigioca la composizione della completa a velocità doppia (forbici, righe,
+ * nome, puntini, sottotitolo: tutto in 880 ms), senza caricamento sotto il logo.
+ */
+export const velocitaMedia = 2;
 export const durataUscita = apertura.uscita;
 
 /**
- * Il riflesso nella versione breve parte quasi subito, dopo la dissolvenza d'ingresso, e finisce
- * prima che il logo salga: un riflesso fermo a metà durante la salita si vedrebbe.
+ * Il riflesso della media è più rapido di quello della completa (576 ms), che terrebbe fermo il logo
+ * troppo a lungo, e finisce prima che il logo salga: un riflesso fermo a metà si vedrebbe.
  */
-const inizioRiflessoBreve = 144;
+const durataRiflessoMedia = 360;
 export const riflesso = {
   inizioCompleta: apertura.riflesso.inizio as number,
-  inizioBreve: inizioRiflessoBreve,
   durata: apertura.riflesso.durata as number,
-  durataBreve: Math.min(
-    apertura.riflesso.durata as number,
-    apertura.durataBreve - apertura.uscita - inizioRiflessoBreve,
-  ),
+  /** Nella media il riflesso passa mentre il logo finisce di comporsi. */
+  inizioMedia: apertura.durataMedia - apertura.uscita - durataRiflessoMedia,
+  durataMedia: durataRiflessoMedia,
   inclinazione: apertura.riflesso.inclinazione as number,
   colore: apertura.riflesso.colore as string,
 };
 
-/** Dissolvenza d'ingresso della versione breve. */
-export const dissolvenzaBreve = 192;
 /** Il caricamento compare e si avvia da qui. */
 export const inizioCaricamento = 280;
 

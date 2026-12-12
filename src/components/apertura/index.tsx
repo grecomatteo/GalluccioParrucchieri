@@ -23,6 +23,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { misuraLogo } from '@/components/logo';
 import {
+  attesaDatiMs,
   attesaMassimaMs,
   attesaSicurezzaMs,
   avanzamentoAvvio,
@@ -42,7 +43,7 @@ import { tema } from '@/theme';
 
 import { Caricamento } from './caricamento';
 import { LogoAnimato } from './logo-animato';
-import { avanzamento, curve, dissolvenzaBreve, durataUscita, inizioUscita } from './regia';
+import { avanzamento, curve, durataUscita, inizioUscita, velocitaMedia } from './regia';
 
 const { larghezza: LARGHEZZA, altezza: ALTEZZA } = misuraLogo('apertura');
 /** Con "riduci movimento" il logo fermo resta almeno questo tempo, poi la dissolvenza. */
@@ -53,7 +54,7 @@ export const ATTESA_PEZZI = 800;
 const QUOTA_SALITA = 0.3;
 const fineAnimazione: Record<TipoApertura, number> = {
   completa: inizioUscita.completa,
-  breve: inizioUscita.breve,
+  media: inizioUscita.media,
   ferma: SOSTA_FERMA,
 };
 
@@ -90,6 +91,7 @@ export function Apertura() {
   const [inUscita, setInUscita] = useState(false);
   const [animazioneFinita, setAnimazioneFinita] = useState(false);
   const [scaduta, setScaduta] = useState(false);
+  const [datiScaduti, setDatiScaduti] = useState(false);
   const [pezziPronti, setPezziPronti] = useState(false);
   const uscitaPartita = useRef(false);
   const scatola = useRef<ComponentRef<typeof View>>(null);
@@ -161,10 +163,18 @@ export function Apertura() {
     return () => clearTimeout(sicurezza);
   }, []);
 
+  // Finita l'animazione, i dati della Home si aspettano al massimo `attesaDatiMs`.
+  useEffect(() => {
+    if (!animazioneFinita) return;
+    const attesa = setTimeout(() => setDatiScaduti(true), attesaDatiMs);
+    return () => clearTimeout(attesa);
+  }, [animazioneFinita]);
+
   const pronta = puoUscire({
     animazioneFinita,
     passi,
     trascorsoMs: scaduta ? attesaMassimaMs : 0,
+    dopoFineMs: datiScaduti ? attesaDatiMs : 0,
   });
 
   useEffect(() => {
@@ -203,9 +213,7 @@ export function Apertura() {
   }));
 
   const logo = useAnimatedStyle(() => {
-    const tt = t.get();
     const uu = u.get();
-    const entrata = tipo === 'breve' ? curve.uscitaDolce(avanzamento(tt, 0, dissolvenzaBreve)) : 1;
     const p = curve.uscita(avanzamento(uu, 0, durataUscita));
     const v = verso.get();
     if (tipo === 'ferma') {
@@ -213,7 +221,7 @@ export function Apertura() {
     }
     if (v) {
       return {
-        opacity: entrata,
+        opacity: 1,
         transform: [
           { translateX: v.dx * p },
           { translateY: v.dy * p },
@@ -228,7 +236,7 @@ export function Apertura() {
       durataUscita * (1 - QUOTA_SALITA),
     );
     return {
-      opacity: entrata * (1 - svanisce),
+      opacity: 1 - svanisce,
       transform: [{ translateY: -40 * p }, { scale: 1 - 0.3 * p }],
     };
   });
@@ -259,7 +267,14 @@ export function Apertura() {
             />
           </Animated.View>
           <View style={stili.posto}>
-            {tipo === 'completa' ? <Caricamento t={t} reale={reale} u={u} /> : null}
+            {tipo === 'ferma' ? null : (
+              <Caricamento
+                t={t}
+                reale={reale}
+                u={u}
+                velocita={tipo === 'media' ? velocitaMedia : 1}
+              />
+            )}
           </View>
         </View>
       )}

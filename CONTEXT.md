@@ -74,6 +74,10 @@ _Avoid_: worker, mailer
 Il cliente cambia orario (e se vuole barbiere) a un suo appuntamento, per lo stesso servizio: il vecchio si annulla con motivo "spostato" e il nuovo lo sostituisce, in un colpo solo. Non è una disdetta seguita da una nuova prenotazione: se il nuovo orario non va, il vecchio resta.
 _Avoid_: modifica, riprogrammazione
 
+**Riprenotare**:
+Da un appuntamento passato, prenotarne uno nuovo con lo stesso servizio e lo stesso barbiere (se ci sono ancora). È una prenotazione nuova, non uno spostamento: il passato resta com'era.
+_Avoid_: ripetere, duplicare
+
 **Disdetta**:
 Il cliente annulla da sé un suo appuntamento, entro il limite di ore. Un annullamento deciso dal salone non è una disdetta (motivo "salone"), e nemmeno quello che avviene eliminando l'account (motivo "account_eliminato").
 _Avoid_: cancellazione
