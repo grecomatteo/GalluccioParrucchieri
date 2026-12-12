@@ -14,6 +14,7 @@ import Profilo, { nomeCompleto } from '@/app/(cliente)/profilo/index';
 import NotificheProfilo from '@/app/(cliente)/profilo/notifiche';
 import { eliminaAccount, type Esito as EsitoAzione } from '@/lib/accesso/azioni';
 import { creaClientDati } from '@/lib/dati/client';
+import { chiaviProfilo } from '@/lib/profilo';
 import { esciDalDispositivo } from '@/lib/profilo/azioni';
 import { useAvvisoHome } from '@/lib/profilo/avviso-home';
 import { dimenticaNonOra, nonOraRicordato, ricordaNonOra } from '@/lib/profilo/memoria';
@@ -489,10 +490,18 @@ describe('notifiche del profilo', () => {
       }),
     );
     await fireEvent.press(await screen.findByTestId('consenso'));
-    await waitFor(() => expect(letture).toBeGreaterThan(1));
-    expect(screen.getByTestId('consenso').props.accessibilityState).toMatchObject({
-      checked: true,
+    // Si aspetta la fine vera della rilettura fallita, non solo la sua partenza: React Query
+    // avvisa la schermata con un setTimeout, quindi la richiesta parte prima del nuovo disegno.
+    await waitFor(() => {
+      const stato = clienti.at(-1)!.getQueryState(chiaviProfilo.profilo('u1'));
+      expect(stato).toMatchObject({ fetchStatus: 'idle', status: 'error' });
     });
+    expect(letture).toBe(2);
+    await waitFor(() =>
+      expect(screen.getByTestId('consenso').props.accessibilityState).toMatchObject({
+        checked: true,
+      }),
+    );
   });
 
   it('se il consenso non si salva lo dice e lascia l’interruttore com’era', async () => {
