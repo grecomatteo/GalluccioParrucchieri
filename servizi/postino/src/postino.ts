@@ -115,6 +115,15 @@ export function creaPostino(dip: Dipendenze) {
           telefoni: d.ricevute.length,
           email: esitoEmail.tipo === 'inviata',
         });
+      } else if (d.azione === 'rimandata') {
+        const stato = await conRitentativi(() =>
+          coda.rimanda(n.id, n.presa, d.ricevute, d.pushRiuscita),
+        );
+        log('info', stato === null ? 'presa_non_valida' : 'email_rimandata', {
+          id: n.id,
+          tipo: n.tipo,
+          telefoni: d.ricevute.length,
+        });
       } else if (d.azione === 'parziale') {
         const stato = await conRitentativi(() =>
           coda.segnaParziale(n.id, n.presa, d.ricevute, d.pushRiuscita, d.errore),
@@ -153,16 +162,24 @@ export function creaPostino(dip: Dipendenze) {
   }
 
   /** Le email di un giro: un tempo massimo, e niente più tentativi dopo un errore temporaneo. */
-  type Email = { scadenza: number; rimandate: string | null; fermato: () => boolean };
+  type Email = {
+    scadenza: number;
+    rimandate: string | null;
+    provate: number;
+    fermato: () => boolean;
+  };
 
   async function emailDelGiro(n: Notifica, ora: Date, giro: Email): Promise<EsitoEmail> {
     if (n.email === null) return { tipo: 'non_richiesta' };
     // Con il server lento o giù, le email rimaste del giro si rimandano senza provarle: ognuna
     // costerebbe fino a un minuto, e intanto le push degli altri aspetterebbero.
-    if (giro.rimandate !== null) return { tipo: 'temporaneo', errore: giro.rimandate };
-    if (giro.fermato()) return { tipo: 'temporaneo', errore: 'email rimandata: chiusura' };
-    if (Date.now() > giro.scadenza)
-      return { tipo: 'temporaneo', errore: 'email rimandata: giro lungo' };
+    // Le rimandate tornano in coda senza consumare un tentativo; almeno una email per giro si
+    // prova comunque, così la coda avanza anche quando le push hanno preso tutto il tempo.
+    if (giro.rimandate !== null) return { tipo: 'rimandata', errore: giro.rimandate };
+    if (giro.fermato()) return { tipo: 'rimandata', errore: 'email rimandata: chiusura' };
+    if (giro.provate > 0 && Date.now() > giro.scadenza)
+      return { tipo: 'rimandata', errore: 'email rimandata: giro lungo' };
+    giro.provate += 1;
     const esito = await spedisciEmail(n, ora);
     if (esito.tipo === 'temporaneo') giro.rimandate = `email rimandata: ${esito.errore}`;
     return esito;
@@ -229,7 +246,12 @@ export function creaPostino(dip: Dipendenze) {
     async giro(fermato: () => boolean = () => false): Promise<Giro> {
       let totale = 0;
       let pieno = false;
-      const email: Email = { scadenza: Date.now() + budgetEmailMs, rimandate: null, fermato };
+      const email: Email = {
+        scadenza: Date.now() + budgetEmailMs,
+        rimandate: null,
+        provate: 0,
+        fermato,
+      };
       // Con la chiusura in corso (SIGTERM) non si prendono altri lotti: si finisce solo quello preso.
       for (let presa = 0; presa < PRESE_PER_GIRO && !fermato(); presa += 1) {
         const lotto = await coda.prendiLotto(LOTTO);

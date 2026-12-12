@@ -12,6 +12,7 @@ import { inizioDelGiorno } from '../src/testi.ts';
 import type { EsitoInvio, MessaggioPush, ServizioPush } from '../src/expo.ts';
 import type { Campi } from '../src/log.ts';
 import { aGruppi, creaPostino } from '../src/postino.ts';
+import { senzaGiriMassimoMs } from '../src/ciclo.ts';
 
 const ADESSO = new Date('2026-12-11T09:00:00Z');
 let progressivo = 0;
@@ -46,6 +47,7 @@ function codaFinta(
   const inviate: { id: string; ricevute: RicevutaDaSalvare[] }[] = [];
   const fallite: { id: string; errore: string; riprova: boolean }[] = [];
   const parziali: { id: string; pushRiuscita: boolean; errore: string }[] = [];
+  const rimandate: { id: string; pushRiuscita: boolean; telefoni: number }[] = [];
   const chiuse: { ticket: string; togli: boolean }[] = [];
   const coda: Coda = {
     async prendiLotto() {
@@ -67,6 +69,11 @@ function codaFinta(
       parziali.push({ id, pushRiuscita, errore });
       return 'in_attesa';
     },
+    async rimanda(id, _presa, ricevute, pushRiuscita): Promise<StatoNotifica> {
+      chiamate.push(`rimandata ${id}`);
+      rimandate.push({ id, pushRiuscita, telefoni: ricevute.length });
+      return 'in_attesa';
+    },
     async ricevuteDaControllare() {
       return ['t1', 't2', 't3', 't4'];
     },
@@ -78,7 +85,7 @@ function codaFinta(
       return true;
     },
   };
-  return { coda, chiamate, inviate, fallite, parziali, chiuse };
+  return { coda, chiamate, inviate, fallite, parziali, rimandate, chiuse };
 }
 
 function pushFinto(risposta: (m: MessaggioPush[]) => EsitoInvio) {
@@ -462,12 +469,15 @@ test('giro: le righe solo push si chiudono prima delle email; email lente rimand
     `inviata ${soloPush[0]!.id}`,
     `inviata ${soloPush[1]!.id}`,
   ]);
-  // Tempo massimo già passato: nessuna email tentata, le righe con email sono parziali (push fatta).
-  assert.equal(spedite, 0);
+  // Tempo massimo già passato: si prova solo la prima email (la coda avanza comunque), l'altra
+  // torna in coda senza consumare un tentativo, con la push segnata come fatta.
+  assert.equal(spedite, 1);
   assert.deepEqual(
-    c.parziali.map((p) => p.pushRiuscita),
-    [true, true],
+    c.inviate.map((i) => i.id),
+    [soloPush[0]!.id, soloPush[1]!.id, conEmail[0]!.id],
   );
+  assert.deepEqual(c.rimandate, [{ id: conEmail[1]!.id, pushRiuscita: true, telefoni: 1 }]);
+  assert.equal(c.parziali.length + c.fallite.length, 0);
 });
 
 test("giro: dopo il primo errore temporaneo dell'SMTP le altre email del giro si rimandano", async () => {
@@ -485,8 +495,34 @@ test("giro: dopo il primo errore temporaneo dell'SMTP le altre email del giro si
     },
   }).giro();
   assert.equal(tentate, 1);
-  assert.equal(c.fallite.length, 3);
-  assert.ok(c.fallite.every((f) => f.riprova));
+  // Quella provata consuma un tentativo; le altre due tornano in coda senza consumarlo.
+  assert.deepEqual(
+    c.fallite.map((f) => [f.id, f.riprova]),
+    [[conEmail[0]!.id, true]],
+  );
+  assert.deepEqual(
+    c.rimandate.map((r) => [r.id, r.pushRiuscita]),
+    [
+      [conEmail[1]!.id, false],
+      [conEmail[2]!.id, false],
+    ],
+  );
+});
+
+test('decidi: email rimandata conta il tentativo solo se anche la push ha avuto un errore', () => {
+  const rimandata = { tipo: 'rimandata', errore: 'email rimandata: giro lungo' } as const;
+  const conTelefono = notifica({ email: 'a@b.it' });
+  assert.equal(
+    decidi(conTelefono, { tipo: 'temporaneo', errore: 'HTTP 503' }, rimandata).azione,
+    'fallita',
+  );
+  const d = decidi(conTelefono, { tipo: 'ticket', ticket: [{ stato: 'ok', id: 'x' }] }, rimandata);
+  assert.equal(d.azione, 'rimandata');
+});
+
+test("guardiano: almeno 5 minuti, e tre intervalli e un minuto se l'intervallo è lungo", () => {
+  assert.equal(senzaGiriMassimoMs(30_000), 300_000);
+  assert.equal(senzaGiriMassimoMs(600_000), 1_860_000);
 });
 
 test('giro: un testo che non si compone (fuso sconosciuto) chiude solo quella riga', async () => {

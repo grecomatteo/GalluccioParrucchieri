@@ -7,9 +7,11 @@
 --      spedire.
 -- R2 · L'eliminazione dell'account dal pannello di Supabase (o dall'API di amministrazione di
 --      Auth) annulla gli appuntamenti futuri come quella dall'app.
--- R3 · Coda: stato per canale (push ed email) per gli avvisi che vanno su tutti e due; ripiego
---      sull'email quando la ricevuta dice che il telefono non c'è più; niente conferme per
---      appuntamenti già iniziati o passati a un altro cliente.
+-- R3 · Coda: stato per canale (push ed email) per gli avvisi che vanno su tutti e due, con lo
+--      stato finale "inviata" se un canale è arrivato; email rimandate senza consumare
+--      tentativi; ripiego sull'email per tutti i messaggi di un telefono non più registrato;
+--      niente conferme per appuntamenti già iniziati, annullati, spostati o passati a un altro
+--      cliente.
 -- R4 · Il postino non esegue più la pulizia notturna (la lancia la VPS come postgres).
 -- R5 · Fusi orari che Postgres conosce ma che non sono fusi veri (posix/…, right/…, Factory).
 --
@@ -286,6 +288,90 @@ revoke all on function private.segna_parziale(bigint, uuid, jsonb, boolean, bool
   from public, anon, authenticated;
 grant execute on function private.segna_parziale(bigint, uuid, jsonb, boolean, boolean, text) to postino;
 
+-- Fallito dopo un invio a metà: se un canale è già arrivato, alla fine dei tentativi la riga è
+-- "inviata" (con l'errore dell'altro), non "fallita". Il resto è uguale alla 0023.
+create or replace function private.segna_fallita(notifica_id bigint, presa uuid, errore text, riprova boolean default true)
+returns private.stato_notifica
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  nuovo private.stato_notifica;
+begin
+  update private.coda_notifiche c
+  set tentativi = c.tentativi + 1,
+      stato = case when coalesce(riprova, false) and c.tentativi + 1 < 4
+                   then 'in_attesa'::private.stato_notifica
+                   when c.push_fatta or c.email_fatta then 'inviata'
+                   else 'fallita' end,
+      invia_dopo = case when coalesce(riprova, false) and c.tentativi + 1 < 4
+                        then now() + make_interval(mins => (array[1, 5, 15])[c.tentativi + 1])
+                        else c.invia_dopo end,
+      preso_il = null,
+      presa = null,
+      chiuso_il = case when coalesce(riprova, false) and c.tentativi + 1 < 4 then null else now() end,
+      errore = private.pulisci_errore(segna_fallita.errore)
+  where c.id = segna_fallita.notifica_id and c.stato = 'in_invio' and c.presa = segna_fallita.presa
+  returning c.stato into nuovo;
+  return nuovo;
+end;
+$$;
+
+-- Email rimandata senza provarla (giro troppo lungo, server email in difficoltà, chiusura): la
+-- riga torna in attesa fra un minuto **senza contare un tentativo**, che altrimenti si
+-- consumerebbe senza che l'email sia mai partita. Con push_riuscita il telefono è già fatto:
+-- si salvano i ticket e al giro dopo parte solo l'email. Telefoni bloccati prima della riga.
+create function private.rimanda(notifica_id bigint, presa uuid, ricevute jsonb, push_riuscita boolean)
+returns private.stato_notifica
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  bloccati uuid[];
+  nuovo private.stato_notifica;
+begin
+  if ricevute is null or jsonb_typeof(ricevute) <> 'array' then
+    raise exception 'Ricevute non valide: serve un array' using errcode = '22023';
+  end if;
+
+  select coalesce(array_agg(d.id), '{}') into bloccati
+  from (
+    select dn.id from public.dispositivi_notifiche dn
+    where dn.id in (
+      select r.dispositivo_id from jsonb_to_recordset(ricevute) as r (dispositivo_id uuid, ticket text)
+    )
+    order by dn.id
+    for key share
+  ) d;
+
+  update private.coda_notifiche c
+  set push_fatta = c.push_fatta or coalesce(push_riuscita, false),
+      stato = 'in_attesa',
+      invia_dopo = now() + interval '1 minute',
+      preso_il = null,
+      presa = null,
+      errore = 'email rimandata'
+  where c.id = rimanda.notifica_id and c.stato = 'in_invio' and c.presa = rimanda.presa
+  returning c.stato into nuovo;
+  if nuovo is null then
+    return null;
+  end if;
+
+  insert into private.ricevute_push (ticket, notifica_id, dispositivo_id)
+  select r.ticket, rimanda.notifica_id, r.dispositivo_id
+  from jsonb_to_recordset(ricevute) as r (dispositivo_id uuid, ticket text)
+  where r.dispositivo_id = any (bloccati)
+    and r.ticket ~ '^[A-Za-z0-9-]{1,100}$'
+  on conflict (ticket) do nothing;
+  return nuovo;
+end;
+$$;
+
+revoke all on function private.rimanda(bigint, uuid, jsonb, boolean) from public, anon, authenticated;
+grant execute on function private.rimanda(bigint, uuid, jsonb, boolean) to postino;
+
 -- R3b · Il lotto: canali già fatti saltati, conferme scartate se l'appuntamento è già iniziato o
 -- è passato a un altro cliente, righe parziali senza più niente da spedire chiuse come inviate.
 -- Il resto è uguale alla 0027.
@@ -318,7 +404,9 @@ begin
   quanti := least(greatest(coalesce(quanti, 100), 1), 500);
 
   update private.coda_notifiche c
-  set stato = case when c.tentativi + 1 >= 4 then 'fallita'::private.stato_notifica else 'in_attesa' end,
+  set stato = case when c.tentativi + 1 < 4 then 'in_attesa'::private.stato_notifica
+                   when c.push_fatta or c.email_fatta then 'inviata'
+                   else 'fallita' end,
       tentativi = c.tentativi + 1,
       preso_il = null,
       presa = null,
@@ -359,7 +447,11 @@ begin
              and (a.stato is distinct from 'prenotato' or a.periodo is distinct from c2.periodo_previsto
                   or a.cliente_id is distinct from c2.destinatario_id)
           then 'appuntamento cambiato'
-        when c2.tipo in ('confermata', 'spostata') and a.cliente_id is distinct from c2.destinatario_id
+        -- Conferme e spostamenti raccontano un orario: se l'appuntamento è stato annullato,
+        -- spostato o è passato a un altro cliente, il messaggio giusto è un altro (già in coda).
+        when c2.tipo in ('confermata', 'spostata')
+             and (a.stato is distinct from 'prenotato' or a.periodo is distinct from c2.periodo_previsto
+                  or a.cliente_id is distinct from c2.destinatario_id)
           then 'appuntamento cambiato'
         when c2.tipo = 'promemoria_giorno_prima' and not p.promemoria_giorno_prima then 'promemoria spento'
         when c2.tipo = 'promemoria_ora_prima' and not p.promemoria_ora_prima then 'promemoria spento'
@@ -424,11 +516,61 @@ $$;
 revoke all on function private.prendi_lotto(integer) from public, anon, authenticated;
 grant execute on function private.prendi_lotto(integer) to postino;
 
--- R3c · Ricevuta "DeviceNotRegistered" (l'app è stata disinstallata): Expo lo dice di solito qui,
--- 15 minuti dopo, non subito. Se era l'ultimo telefono del cliente e il messaggio poteva andare
--- per email (conferme, spostamenti, disdette: push_o_email), torna in coda e parte per email
--- (T2-11: email a chi non ha un telefono attivo). Prima il telefono, poi la riga della coda: è
--- l'ordine dei lock (0025). Il resto è uguale alla 0025.
+-- R3c · Telefono non più registrato (l'app è stata disinstallata): Expo lo dice di solito nella
+-- ricevuta, 15 minuti dopo, a volte subito all'invio (togli_token). Se era l'ultimo telefono del
+-- cliente, **ogni** messaggio spedito a quel telefono che poteva andare per email (conferme,
+-- spostamenti, disdette: push_o_email) torna in coda e parte per email (T2-11: email a chi non ha
+-- un telefono attivo), purché racconti ancora il vero: appuntamento futuro e, per conferme e
+-- spostamenti, ancora prenotato a quell'orario e per quel cliente. I messaggi si raccolgono prima
+-- di togliere il telefono, perché la cascata cancella le sue ricevute. Ordine dei lock (0025):
+-- prima il telefono, poi le righe della coda.
+create function private.togli_telefono_non_registrato(dispositivo uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  utente uuid;
+  notifiche bigint[];
+begin
+  select d.utente_id into utente from public.dispositivi_notifiche d
+  where d.id = dispositivo
+  for update;
+  if utente is null then
+    return false;
+  end if;
+
+  select array_agg(distinct r.notifica_id) into notifiche
+  from private.ricevute_push r where r.dispositivo_id = dispositivo;
+
+  delete from public.dispositivi_notifiche d where d.id = dispositivo;
+
+  if notifiche is not null
+     and not exists (select 1 from public.dispositivi_notifiche d where d.utente_id = utente) then
+    update private.coda_notifiche c
+    set stato = 'in_attesa', invia_dopo = now(), chiuso_il = null,
+        errore = 'telefono non più registrato: si prova l''email'
+    from public.appuntamenti a
+    where c.id = any (notifiche)
+      and a.id = c.appuntamento_id
+      and c.stato = 'inviata'
+      and c.canale = 'push_o_email'
+      and not c.email_fatta
+      and lower(c.periodo_previsto) > now()
+      and (c.tipo = 'disdetta'
+           or (a.stato = 'prenotato' and a.periodo = c.periodo_previsto
+               and a.cliente_id = c.destinatario_id));
+    if found then
+      perform pg_notify('coda_notifiche', '');
+    end if;
+  end if;
+  return true;
+end;
+$$;
+
+revoke all on function private.togli_telefono_non_registrato(uuid) from public, anon, authenticated;
+
 create or replace function private.chiudi_ricevuta(ticket text, togli_dispositivo boolean default false)
 returns void
 language plpgsql
@@ -437,25 +579,12 @@ set search_path = ''
 as $$
 declare
   dispositivo uuid;
-  notifica bigint;
 begin
   if coalesce(togli_dispositivo, false) then
-    select r.dispositivo_id, r.notifica_id into dispositivo, notifica
+    select r.dispositivo_id into dispositivo
     from private.ricevute_push r where r.ticket = chiudi_ricevuta.ticket;
     if dispositivo is not null then
-      delete from public.dispositivi_notifiche where id = dispositivo;
-      update private.coda_notifiche c
-      set stato = 'in_attesa', invia_dopo = now(), chiuso_il = null,
-          errore = 'telefono non più registrato: si prova l''email'
-      where c.id = notifica
-        and c.stato = 'inviata'
-        and c.canale = 'push_o_email'
-        and not c.email_fatta
-        and lower(c.periodo_previsto) > now()
-        and not exists (select 1 from public.dispositivi_notifiche d where d.utente_id = c.destinatario_id);
-      if found then
-        perform pg_notify('coda_notifiche', '');
-      end if;
+      perform private.togli_telefono_non_registrato(dispositivo);
     end if;
   end if;
   delete from private.ricevute_push r where r.ticket = chiudi_ricevuta.ticket;
@@ -464,6 +593,28 @@ $$;
 
 revoke all on function private.chiudi_ricevuta(text, boolean) from public, anon, authenticated;
 grant execute on function private.chiudi_ricevuta(text, boolean) to postino;
+
+-- Token rifiutato subito all'invio: stesso percorso (ripiego sull'email compreso). Restituisce
+-- se il telefono c'era.
+create or replace function private.togli_token(token text)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  dispositivo uuid;
+begin
+  select d.id into dispositivo from public.dispositivi_notifiche d where d.token = togli_token.token;
+  if dispositivo is null then
+    return false;
+  end if;
+  return private.togli_telefono_non_registrato(dispositivo);
+end;
+$$;
+
+revoke all on function private.togli_token(text) from public, anon, authenticated;
+grant execute on function private.togli_token(text) to postino;
 
 -- ---------------------------------------------------------------------------------------------
 -- R4 · La pulizia notturna la lancia la VPS come postgres (infra/scripts/pulizia-registro.sh): il

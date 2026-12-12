@@ -409,10 +409,12 @@ select is((select array_agg(c.errore order by c.errore) from private.coda_notifi
   'gli altri scartati, ognuno con il suo motivo');
 update public.profili set promemoria_ora_prima = true where id = :'anna';
 
--- Il lotto rispetta il limite e l'ordine di invio.
+-- Il lotto rispetta il limite e l'ordine di invio. Le conferme raccontano l'orario vero di m1
+-- (con un altro orario il lotto le scarterebbe: appuntamento cambiato, 0028).
 delete from private.coda_notifiche;
 insert into private.coda_notifiche (destinatario_id, tipo, canale, appuntamento_id, periodo_previsto, invia_dopo)
-select :'anna', 'confermata', 'push_o_email', :'m1', '[2030-01-01,2030-01-02)', now() - make_interval(secs => g)
+select :'anna', 'confermata', 'push_o_email', :'m1', (select periodo from public.appuntamenti where id = :'m1'),
+       now() - make_interval(secs => g)
 from generate_series(1, 7) g;
 select is((select array_agg(extract(epoch from now() - c.invia_dopo)::int order by c.invia_dopo)
            from private.prendi_lotto(3) l join private.coda_notifiche c on c.id = l.id),
@@ -482,9 +484,9 @@ select tests.come_amministratore();
 select is((select array_agg(p.proname::text order by p.proname)
            from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname in ('public', 'private') and has_function_privilege('postino', p.oid, 'EXECUTE')),
-  array['chiudi_ricevuta', 'prendi_lotto', 'ricevute_da_controllare', 'segna_fallita',
+  array['chiudi_ricevuta', 'prendi_lotto', 'ricevute_da_controllare', 'rimanda', 'segna_fallita',
         'segna_inviata', 'segna_parziale', 'togli_token'],
-  'il postino esegue solo le sue sette funzioni (la pulizia notturna la lancia la VPS, 0028)');
+  'il postino esegue solo le sue otto funzioni (la pulizia notturna la lancia la VPS, 0028)');
 select is_empty($$
   select n.nspname || '.' || c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
   where c.relkind in ('r', 'v', 'm', 'p', 'f')
@@ -498,7 +500,8 @@ select is((select array_agg(p.proname::text order by p.proname)
            from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname = 'private' and p.proname in ('prendi_lotto', 'segna_inviata', 'segna_fallita',
              'ricevute_da_controllare', 'chiudi_ricevuta', 'togli_token', 'pulisci_notifiche', 'accoda_notifiche',
-             'segna_parziale', 'annulla_prima_di_cancellare_profilo',
+             'segna_parziale', 'annulla_prima_di_cancellare_profilo', 'rimanda',
+             'togli_telefono_non_registrato',
              'crea_promemoria', 'togli_promemoria', 'pulisci_errore', 'togli_coda_del_profilo')
              and (has_function_privilege('anon', p.oid, 'EXECUTE') or has_function_privilege('authenticated', p.oid, 'EXECUTE')
                   or exists (select 1 from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a

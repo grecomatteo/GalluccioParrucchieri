@@ -60,7 +60,9 @@ export type EsitoEmail =
   | { tipo: 'non_richiesta' }
   | { tipo: 'inviata' }
   | { tipo: 'temporaneo'; errore: string }
-  | { tipo: 'definitivo'; errore: string };
+  | { tipo: 'definitivo'; errore: string }
+  /** Non provata in questo giro (tempo finito, server email in difficoltà, chiusura). */
+  | { tipo: 'rimandata'; errore: string };
 
 export type Decisione = (
   | { azione: 'inviata'; ricevute: RicevutaDaSalvare[] }
@@ -72,6 +74,15 @@ export type Decisione = (
       errore: string;
     }
   | { azione: 'fallita'; errore: string; riprova: boolean }
+  | {
+      /**
+       * Email non provata e push riuscita (o senza telefoni): la riga torna in coda senza
+       * consumare un tentativo (rimanda), altrimenti l'email si perderebbe senza mai partire.
+       */
+      azione: 'rimandata';
+      ricevute: RicevutaDaSalvare[];
+      pushRiuscita: boolean;
+    }
 ) & {
   tokenDaTogliere: string[];
   /** Credenziali push del progetto sbagliate o revocate: si sistema dalla configurazione. */
@@ -131,17 +142,23 @@ export function decidi(n: Notifica, push: EsitoPush, email: EsitoEmail): Decisio
   }
   // Errore temporaneo dalla parte push (quello da riprovare per un avviso su due canali).
   const pushDaRiprovare = n.dispositivi.length > 0 && ricevute.length === 0 && temporaneo;
+  const comune = { tokenDaTogliere, configurazionePush };
+
+  // Email non provata: se la parte push è andata tutta bene (o non c'era), si rimanda senza
+  // contare il tentativo. Con un errore push di mezzo si conta, come ogni altro errore.
+  if (email.tipo === 'rimandata' && errori.length === 0) {
+    return { azione: 'rimandata', ricevute, pushRiuscita: ricevute.length > 0, ...comune };
+  }
 
   let emailDaRiprovare = false;
-  if (email.tipo === 'temporaneo' || email.tipo === 'definitivo') {
-    if (email.tipo === 'temporaneo') {
+  if (email.tipo === 'temporaneo' || email.tipo === 'definitivo' || email.tipo === 'rimandata') {
+    if (email.tipo !== 'definitivo') {
       temporaneo = true;
       emailDaRiprovare = true;
     }
     errori.push(`email: ${email.errore}`);
   }
   const errore = [...new Set(errori)].join('; ') || 'invio non riuscito';
-  const comune = { tokenDaTogliere, configurazionePush };
 
   if (ricevute.length > 0 && emailDaRiprovare && n.email !== null) {
     return { azione: 'parziale', ricevute, pushRiuscita: true, errore, ...comune };

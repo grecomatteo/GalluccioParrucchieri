@@ -43,3 +43,13 @@ export function creaCiclo(lavora: () => Promise<void>, intervalloMs: number): Ci
     },
   };
 }
+
+/**
+ * Se per 5 minuti (o tre intervalli e un minuto, se l'intervallo è lungo) nessun giro finisce
+ * bene (database irraggiungibile, collegamento appeso a metà), il processo esce e Docker lo
+ * riavvia (restart: unless-stopped): un postino vivo ma fermo non se ne accorge nessuno, uno che
+ * riparte compare nel registro. Un giro con la coda vuota conta come giro riuscito.
+ */
+export function senzaGiriMassimoMs(intervalloMs: number): number {
+  return Math.max(5 * 60_000, 3 * intervalloMs + 60_000);
+}

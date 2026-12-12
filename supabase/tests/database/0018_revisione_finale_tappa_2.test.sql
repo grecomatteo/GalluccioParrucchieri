@@ -9,7 +9,7 @@ set local timezone = 'Europe/Rome';
 \ir ../aiuti.psql
 select tests.svuota_salone();
 
-select plan(47);
+select plan(57);
 
 select tests.crea_utente('anna@example.com') as anna \gset
 select tests.crea_utente('bruno@example.com') as bruno \gset
@@ -202,12 +202,60 @@ select is((select errore from private.coda_notifiche where id = (select id from 
 
 -- ---------------------------------------------------------------------------------------------
 -- R3b · Conferma rimasta in coda oltre l'inizio dell'appuntamento: scartata.
-select pg_temp.dal_salone(:'carla', now() + interval '2 hours', :'paolo') as presto \gset
-update private.coda_notifiche set periodo_previsto = tstzrange(now() - interval '5 minutes', now() + interval '25 minutes', '[)')
-where appuntamento_id = :'presto' and tipo = 'confermata';
+-- Riga scritta a mano: per un appuntamento già iniziato il trigger non la creerebbe.
+select pg_temp.dal_salone(:'carla', date_trunc('minute', now()) - interval '5 minutes', :'paolo') as presto \gset
+insert into private.coda_notifiche (destinatario_id, tipo, canale, appuntamento_id, periodo_previsto, invia_dopo)
+select :'carla', 'confermata', 'push_o_email', id, periodo, now() - interval '1 minute'
+from public.appuntamenti where id = :'presto';
 create temp table l6 as select * from private.prendi_lotto(500) where appuntamento_id = :'presto';
 select is((select stato::text || ' ' || errore from private.coda_notifiche where appuntamento_id = :'presto' and tipo = 'confermata'),
   'annullata appuntamento passato', 'una conferma per un appuntamento già iniziato non parte');
+
+-- Conferma ancora in coda di un appuntamento poi annullato o spostato dal salone: racconta un
+-- orario che non vale più, e il messaggio giusto (annullamento, spostamento) è già in coda.
+select pg_temp.dal_salone(:'carla', pg_temp.giorno(12, '10:00'), :'paolo') as cambia \gset
+update public.appuntamenti set periodo = tstzrange(pg_temp.giorno(12, '11:00'), pg_temp.giorno(12, '11:30'), '[)') where id = :'cambia';
+create temp table l6b as select * from private.prendi_lotto(500) where appuntamento_id = :'cambia';
+select is((select array_agg(tipo || ' ' || stato || coalesce(' ' || errore, '') order by id)
+           from private.coda_notifiche where appuntamento_id = :'cambia' and tipo in ('confermata', 'spostata')),
+  array['confermata annullata appuntamento cambiato', 'spostata in_invio'],
+  'conferma col vecchio orario scartata, parte lo spostamento');
+
+-- Fine dei tentativi dopo un invio a metà: un canale è arrivato, la riga è inviata, non fallita.
+select pg_temp.dal_salone(:'carla', pg_temp.giorno(13, '10:00'), :'marco') as meta \gset
+update public.appuntamenti set stato = 'annullato', motivo_annullamento = 'salone' where id = :'meta';
+update private.coda_notifiche set tentativi = 3, push_fatta = true, invia_dopo = now()
+where appuntamento_id = :'meta' and tipo = 'annullata_dal_salone';
+create temp table l6c as select * from private.prendi_lotto(500)
+  where appuntamento_id = :'meta' and tipo = 'annullata_dal_salone';
+select is(private.segna_fallita((select id from l6c), (select presa from l6c), 'email: 451', true),
+  'inviata'::private.stato_notifica, 'quarto tentativo fallito con la push già arrivata: inviata');
+update private.coda_notifiche set stato = 'in_invio', preso_il = now() - interval '11 minutes', presa = gen_random_uuid(),
+  tentativi = 3, chiuso_il = null
+where appuntamento_id = :'meta' and tipo = 'annullata_dal_salone';
+create temp table l6d as select * from private.prendi_lotto(1);
+update private.coda_notifiche set stato = 'in_attesa', presa = null, preso_il = null
+where presa = (select presa from l6d);
+select is((select stato::text from private.coda_notifiche where appuntamento_id = :'meta' and tipo = 'annullata_dal_salone'),
+  'inviata', 'presa scaduta al quarto tentativo con la push già arrivata: inviata');
+
+-- Email rimandata senza provarla: nessun tentativo consumato, push segnata, ticket salvati.
+select pg_temp.dal_salone(:'carla', pg_temp.giorno(14, '10:00'), :'marco') as rinvio \gset
+insert into public.dispositivi_notifiche (utente_id, token, piattaforma)
+values (:'carla', 'ExponentPushToken[revisione-carla-r]', 'ios') returning id as tel_carla_r \gset
+update public.appuntamenti set stato = 'annullato', motivo_annullamento = 'salone' where id = :'rinvio';
+create temp table l6e as select * from private.prendi_lotto(500)
+  where appuntamento_id = :'rinvio' and tipo = 'annullata_dal_salone';
+select is(private.rimanda((select id from l6e), (select presa from l6e),
+            jsonb_build_array(jsonb_build_object('dispositivo_id', :'tel_carla_r', 'ticket', 'carla-rinvio')), true),
+  'in_attesa'::private.stato_notifica, 'rimandata: torna in attesa');
+select is((select tentativi || ' ' || push_fatta || ' ' || (invia_dopo > now()) || ' ' || errore
+           from private.coda_notifiche where id = (select id from l6e)),
+  '0 true true email rimandata', 'senza contare un tentativo, con la push segnata, fra un minuto');
+select ok(exists (select 1 from private.ricevute_push where ticket = 'carla-rinvio'), 'e il ticket salvato');
+select is(private.rimanda((select id from l6e), (select presa from l6e), '[]', false), null,
+  'con una presa non più valida non fa niente');
+delete from public.dispositivi_notifiche where id = :'tel_carla_r';
 
 -- ---------------------------------------------------------------------------------------------
 -- R3c · Ricevuta DeviceNotRegistered sull'ultimo telefono: il messaggio riparte per email.
@@ -227,6 +275,36 @@ create temp table l8 as select * from private.prendi_lotto(500) where id = (sele
 select is((select jsonb_array_length(dispositivi) || ' ' || email from l8), '0 carla@example.com',
   'e riparte per email');
 select private.segna_inviata((select id from l8), (select presa from l8));
+
+-- Tutti i messaggi spediti a quel telefono ripiegano, non solo quello della ricevuta (la cascata
+-- cancella le altre ricevute): due conferme valide ripartono, quella di un appuntamento poi
+-- annullato no (racconterebbe un orario che non vale più), la disdetta sì.
+select pg_temp.dal_salone(:'carla', pg_temp.giorno(15, '10:00'), :'marco') as c1 \gset
+select pg_temp.dal_salone(:'carla', pg_temp.giorno(16, '10:00'), :'marco') as c2 \gset
+select pg_temp.dal_salone(:'carla', pg_temp.giorno(17, '10:00'), :'marco') as c3 \gset
+insert into public.dispositivi_notifiche (utente_id, token, piattaforma)
+values (:'carla', 'ExponentPushToken[revisione-carla-2]', 'android') returning id as tel_carla2 \gset
+create temp table l11 as select * from private.prendi_lotto(500)
+  where appuntamento_id in (:'c1', :'c2', :'c3') and tipo = 'confermata';
+select count(*) from l11, lateral private.segna_inviata(l11.id, l11.presa,
+  jsonb_build_array(jsonb_build_object('dispositivo_id', :'tel_carla2', 'ticket', 'carla-multi-' || l11.id)));
+update public.appuntamenti set stato = 'annullato', motivo_annullamento = 'salone' where id = :'c3';
+select private.chiudi_ricevuta((select 'carla-multi-' || id from l11 where appuntamento_id = :'c1'), true);
+select is((select array_agg(stato::text order by appuntamento_id = :'c1' desc, appuntamento_id = :'c2' desc)
+           from private.coda_notifiche where appuntamento_id in (:'c1', :'c2', :'c3') and tipo = 'confermata'),
+  array['in_attesa', 'in_attesa', 'inviata'],
+  'una ricevuta DeviceNotRegistered: ripiegano tutte le conferme valide del telefono');
+
+-- Token rifiutato subito all'invio (togli_token): stesso ripiego per i messaggi già spediti.
+select pg_temp.dal_salone(:'carla', pg_temp.giorno(18, '10:00'), :'marco') as c4 \gset
+insert into public.dispositivi_notifiche (utente_id, token, piattaforma)
+values (:'carla', 'ExponentPushToken[revisione-carla-3]', 'android') returning id as tel_carla3 \gset
+create temp table l12 as select * from private.prendi_lotto(500) where appuntamento_id = :'c4' and tipo = 'confermata';
+select private.segna_inviata((select id from l12), (select presa from l12),
+  jsonb_build_array(jsonb_build_object('dispositivo_id', :'tel_carla3', 'ticket', 'carla-token')));
+select is(private.togli_token('ExponentPushToken[revisione-carla-3]'), true, 'token tolto');
+select is((select stato::text from private.coda_notifiche where id = (select id from l12)), 'in_attesa',
+  'e la conferma già spedita a quel telefono riparte per email');
 
 -- Con un altro telefono ancora registrato, o per un promemoria (solo push), non si ripiega.
 select pg_temp.dal_salone(:'bruno', pg_temp.giorno(9, '11:00'), :'paolo') as di_bruno2 \gset
@@ -261,8 +339,12 @@ select is((select stato::text from private.coda_notifiche where id = (select id 
 -- R4, R5 · Permessi e fusi orari.
 select ok(has_function_privilege('postino', 'private.segna_parziale(bigint, uuid, jsonb, boolean, boolean, text)', 'execute')
           and not has_function_privilege('authenticated', 'private.segna_parziale(bigint, uuid, jsonb, boolean, boolean, text)', 'execute')
-          and not has_function_privilege('anon', 'private.avvisi_da_spedire(uuid)', 'execute'),
-  'segna_parziale solo per il postino; avvisi_da_spedire mai per anon');
+          and not has_function_privilege('anon', 'private.avvisi_da_spedire(uuid)', 'execute')
+          and has_function_privilege('postino', 'private.rimanda(bigint, uuid, jsonb, boolean)', 'execute')
+          and not has_function_privilege('authenticated', 'private.rimanda(bigint, uuid, jsonb, boolean)', 'execute')
+          and not has_function_privilege('postino', 'private.togli_telefono_non_registrato(uuid)', 'execute')
+          and not has_function_privilege('authenticated', 'private.togli_telefono_non_registrato(uuid)', 'execute'),
+  'segna_parziale e rimanda solo per il postino; avvisi_da_spedire mai per anon; il ripiego solo dalle funzioni');
 select throws_ok($$update public.impostazioni_salone set fuso_orario = 'posix/Europe/Rome'$$, '23514', null,
   'un fuso posix/… è rifiutato (Node non lo conosce)');
 select throws_ok($$update public.impostazioni_salone set fuso_orario = 'Factory'$$, '23514', null,

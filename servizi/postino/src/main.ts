@@ -4,7 +4,7 @@
 
 import { writeFile } from 'node:fs/promises';
 import pg from 'pg';
-import { creaCiclo } from './ciclo.ts';
+import { creaCiclo, senzaGiriMassimoMs } from './ciclo.ts';
 import { creaCoda } from './coda.ts';
 import { leggiConfigurazione, type Configurazione } from './configurazione.ts';
 import { creaSpedizioneEmail } from './email.ts';
@@ -14,12 +14,6 @@ import { creaPostino } from './postino.ts';
 
 const CANALE = 'coda_notifiche';
 const ATTESA_CHIUSURA_MS = 25_000;
-/**
- * Se per 5 minuti nessun giro finisce bene (database irraggiungibile, collegamento appeso a metà),
- * il processo esce e Docker lo riavvia (restart: unless-stopped): un postino vivo ma fermo non
- * se ne accorge nessuno, uno che riparte compare nel registro.
- */
-const SENZA_GIRI_MS = 5 * 60_000;
 /** Il collegamento TCP morto si scopre in secondi, non nelle 2 ore del sistema operativo. */
 const KEEPALIVE_MS = 10_000;
 /** Nessuna query aspetta più di così dal lato del postino (il database ne ha già uno suo, 30 s). */
@@ -136,8 +130,9 @@ async function main() {
   }
 
   ciclo = creaCiclo(lavora, config.intervalloMs);
+  const senzaGiri = senzaGiriMassimoMs(config.intervalloMs);
   const guardiano = setInterval(() => {
-    if (chiusura || Date.now() - ultimoGiroBuono < SENZA_GIRI_MS) return;
+    if (chiusura || Date.now() - ultimoGiroBuono < senzaGiri) return;
     log('errore', 'postino_fermo', { secondi: Math.round((Date.now() - ultimoGiroBuono) / 1000) });
     process.exit(1);
   }, 30_000);
