@@ -2,7 +2,16 @@
 // linea diventa piena (DESIGN.md, "Caricamento"). Le forbici avanzano col tempo della regia ma non
 // oltre l'avanzamento vero dell'avvio: se i dati tardano, si fermano lì e oscillano sul posto.
 import { StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
+import { useEffect } from 'react';
+import Animated, {
+  cancelAnimation,
+  Easing,
+  ReduceMotion,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+  type SharedValue,
+} from 'react-native-reanimated';
 
 import { Icona } from '@/components/icona';
 import { tema } from '@/theme';
@@ -39,10 +48,14 @@ function tagliatoDallaRegia(t: number) {
   ]);
 }
 
+/** Abbastanza lungo da coprire qualunque attesa dell'apertura (la rete di sicurezza è a 10 s). */
+const DURATA_OROLOGIO = 60_000;
+
 export function Caricamento({
   t,
   reale,
   u,
+  velocita,
 }: {
   /** Orologio dell'apertura, in ms. */
   t: SharedValue<number>;
@@ -50,20 +63,36 @@ export function Caricamento({
   reale: SharedValue<number>;
   /** Orologio dell'uscita, in ms. */
   u: SharedValue<number>;
+  /** 1 nella completa, `velocitaMedia` nella media: la regia del taglio va più in fretta. */
+  velocita: number;
 }) {
+  // Le forbici oscillano col loro orologio, che non si ferma con quello della regia: se i dati
+  // tardano oltre la fine dell'animazione, restano ferme sul posto ma continuano a tagliare.
+  const oscilla = useSharedValue(0);
+  useEffect(() => {
+    oscilla.set(
+      withTiming(DURATA_OROLOGIO, {
+        duration: DURATA_OROLOGIO,
+        easing: Easing.linear,
+        reduceMotion: ReduceMotion.Never,
+      }),
+    );
+    return () => cancelAnimation(oscilla);
+  }, [oscilla]);
   const contenitore = useAnimatedStyle(() => ({
     opacity: Math.min(
-      avanzamento(t.get(), inizioCaricamento, 200),
+      avanzamento(t.get() * velocita, inizioCaricamento, 200),
       1 - avanzamento(u.get(), 0, 150),
     ),
   }));
   const pieno = useAnimatedStyle(() => ({
-    transform: [{ scaleX: Math.max(Math.min(tagliatoDallaRegia(t.get()), reale.get()), 0.001) }],
+    transform: [
+      { scaleX: Math.max(Math.min(tagliatoDallaRegia(t.get() * velocita), reale.get()), 0.001) },
+    ],
   }));
   const forbici = useAnimatedStyle(() => {
-    const tt = t.get();
-    const x = Math.min(tagliatoDallaRegia(tt), reale.get()) * c.larghezza;
-    const fase = (Math.max(0, tt - inizioCaricamento) / c.durataOscillazione) % 2;
+    const x = Math.min(tagliatoDallaRegia(t.get() * velocita), reale.get()) * c.larghezza;
+    const fase = (oscilla.get() / c.durataOscillazione) % 2;
     const ampiezza = oscillaA - oscillaDa;
     const gradi = fase < 1 ? oscillaDa + ampiezza * fase : oscillaA - ampiezza * (fase - 1);
     return { transform: [{ translateX: x - c.misuraIcona / 2 }, { rotate: `${gradi}deg` }] };

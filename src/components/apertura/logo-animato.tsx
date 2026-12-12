@@ -15,6 +15,7 @@ import {
   fineComposizione,
   pezziApertura,
   riflesso,
+  velocitaMedia,
   type Parte,
   type Pezzo,
 } from './regia';
@@ -27,18 +28,23 @@ function Strato({
   pezzo,
   k,
   t,
-  composto,
+  velocita,
   onPronto,
 }: {
   pezzo: Pezzo;
   k: number;
   t: SharedValue<number>;
-  /** Nella versione breve e con "riduci movimento" il logo è già composto: nessun moto. */
-  composto: boolean;
+  /**
+   * Quante volte più veloce della regia si compone il pezzo: 1 nella completa, `velocitaMedia`
+   * nella media, 0 con "riduci movimento", dove il logo è già composto.
+   */
+  velocita: number;
   onPronto: () => void;
 }) {
   const { moto } = pezzo;
-  const stile = useAnimatedStyle(() => moto(composto ? fineComposizione : t.get(), k));
+  const stile = useAnimatedStyle(() =>
+    moto(velocita === 0 ? fineComposizione : t.get() * velocita, k),
+  );
   return (
     <Animated.View
       style={[
@@ -68,22 +74,24 @@ const BANDE = [
 
 function Banda({
   t,
-  breve,
+  tipo,
   k,
   larghezza,
   opacita,
   onPronto,
 }: {
   t: SharedValue<number>;
-  breve: boolean;
+  tipo: 'completa' | 'media';
   k: number;
   larghezza: number;
   opacita: number;
   onPronto: () => void;
 }) {
   const w = larghezza * k;
-  const inizio = breve ? riflesso.inizioBreve : riflesso.inizioCompleta;
-  const durata = breve ? riflesso.durataBreve : riflesso.durata;
+  const { inizio, durata } = {
+    completa: { inizio: riflesso.inizioCompleta, durata: riflesso.durata },
+    media: { inizio: riflesso.inizioMedia, durata: riflesso.durataMedia },
+  }[tipo];
   const inclinazione = `${riflesso.inclinazione}deg`;
   // Il centro della banda va da -320 a 1280 unità del disegno, come la sfumatura del prototipo.
   const posizione = (tt: number) => {
@@ -119,13 +127,14 @@ export function LogoAnimato({
 }: {
   /** Orologio dell'apertura, in ms. */
   t: SharedValue<number>;
-  tipo: 'completa' | 'breve' | 'ferma';
+  tipo: 'completa' | 'media' | 'ferma';
   larghezza: number;
   /** Chiamata una volta, quando tutti i pezzi sono pronti da mostrare. */
   onPronto: () => void;
 }) {
   const k = larghezza / datiLogo.larghezza;
   const bande = tipo === 'ferma' ? [] : BANDE;
+  const velocita = { completa: 1, media: velocitaMedia, ferma: 0 }[tipo];
   const totale = pezziApertura.length + bande.length;
   const pronti = useRef(0);
   const avvisato = useRef(false);
@@ -144,7 +153,7 @@ export function LogoAnimato({
           pezzo={pezzo}
           k={k}
           t={t}
-          composto={tipo !== 'completa'}
+          velocita={velocita}
           onPronto={segnaPronto}
         />
       ))}
@@ -152,7 +161,7 @@ export function LogoAnimato({
         <Banda
           key={banda.larghezza}
           t={t}
-          breve={tipo === 'breve'}
+          tipo={tipo === 'ferma' ? 'media' : tipo}
           k={k}
           onPronto={segnaPronto}
           {...banda}
