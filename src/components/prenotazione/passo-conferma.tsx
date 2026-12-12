@@ -25,6 +25,7 @@ import {
   limiteModifica,
   prezzoEsteso,
   rigaConferma,
+  rigaSpostamento,
   titoloConferma,
   useRegole,
 } from '@/lib/prenotazione';
@@ -38,9 +39,14 @@ export type PropsPassoConferma = {
   onFine: () => void;
   /** Se la prenotazione non si trova o è già passata: all'elenco dei suoi appuntamenti. */
   onAppuntamenti: () => void;
+  /**
+   * Spostamento: l'id dell'appuntamento vecchio. La conferma dice dov'era e, se il listino è
+   * cambiato nel frattempo, il prezzo nuovo; "Fine" torna agli appuntamenti.
+   */
+  da?: string;
 };
 
-export function PassoConferma({ id, onFine, onAppuntamenti }: PropsPassoConferma) {
+export function PassoConferma({ id, onFine, onAppuntamenti, da }: PropsPassoConferma) {
   const miei = useMieiAppuntamenti();
   const regole = useRegole();
   const salone = useSalone();
@@ -49,6 +55,7 @@ export function PassoConferma({ id, onFine, onAppuntamenti }: PropsPassoConferma
   // Un appuntamento già finito (la pagina riaperta giorni dopo) non è più da confermare.
   const passato = trovato !== undefined && trovato.fine <= adessoServer();
   const appuntamento = passato ? undefined : trovato;
+  const vecchio = da ? miei.data?.find((a) => a.id === da) : undefined;
   // Dopo la prenotazione il passo 2 mette il nuovo appuntamento nella cache, e la lista si
   // rilegge. Se non c'è, si aspetta una lettura fatta dopo l'apertura prima di dire "non c'è":
   // la cache potrebbe essere vecchia. Contatti e regole servono per righe secondarie.
@@ -58,7 +65,11 @@ export function PassoConferma({ id, onFine, onAppuntamenti }: PropsPassoConferma
     salone.isPending;
 
   return (
-    <FondoOro onFine={onFine} spunta={!inAttesa && appuntamento !== undefined}>
+    <FondoOro
+      onFine={onFine}
+      spunta={!inAttesa && appuntamento !== undefined}
+      spostamento={da !== undefined}
+    >
       {inAttesa ? (
         <ConfermaSkeleton />
       ) : appuntamento && regole.data ? (
@@ -67,6 +78,7 @@ export function PassoConferma({ id, onFine, onAppuntamenti }: PropsPassoConferma
           fuso={regole.data.fuso}
           oreLimite={regole.data.oreLimiteModifica}
           salone={salone.data ?? null}
+          vecchio={vecchio}
         />
       ) : (
         <NonTrovata
@@ -85,11 +97,14 @@ export function PassoConferma({ id, onFine, onAppuntamenti }: PropsPassoConferma
 function FondoOro({
   onFine,
   spunta,
+  spostamento = false,
   children,
 }: {
   onFine: () => void;
   /** La spunta dice "fatto": solo con la prenotazione davanti, mai durante il caricamento. */
   spunta: boolean;
+  /** Spostamento: la spunta e "Fine" lo dicono, e "Fine" torna agli appuntamenti. */
+  spostamento?: boolean;
   children: ReactNode;
 }) {
   const { bottom } = useSafeAreaInsets();
@@ -130,7 +145,9 @@ function FondoOro({
               <View
                 accessible
                 accessibilityRole="image"
-                accessibilityLabel="Prenotazione confermata"
+                accessibilityLabel={
+                  spostamento ? 'Spostamento confermato' : 'Prenotazione confermata'
+                }
                 testID="conferma-spunta"
                 style={{
                   width: tema.misura.avatar,
@@ -149,7 +166,7 @@ function FondoOro({
             <AzioneTesto
               titolo="Fine"
               colore="suOro"
-              etichetta="Fine, torna alla Home"
+              etichetta={spostamento ? 'Fine, torna ai tuoi appuntamenti' : 'Fine, torna alla Home'}
               onPress={onFine}
               style={{ alignSelf: 'auto' }}
               testID="conferma-fine"
@@ -167,11 +184,14 @@ function Contenuto({
   fuso,
   oreLimite,
   salone,
+  vecchio,
 }: {
   appuntamento: Appuntamento;
   fuso: string;
   oreLimite: number | null;
   salone: DatiSalone | null;
+  /** L'appuntamento spostato, se è uno spostamento e si trova fra i suoi. */
+  vecchio?: Appuntamento;
 }) {
   const collegamenti = salone ? collegamentiContatti(salone.contatti, Platform.OS) : {};
   const calendario = useAggiungiAlCalendario(fuso, salone?.contatti ?? null);
@@ -197,6 +217,11 @@ function Contenuto({
             fuso,
           )}
         </Testo>
+        {vecchio ? (
+          <Testo colore="suOro" testID="conferma-spostato">
+            {rigaSpostamento(vecchio, a, fuso)}
+          </Testo>
+        ) : null}
       </View>
       <CardValori
         tono="suOro"

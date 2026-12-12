@@ -1,8 +1,11 @@
 // Regole dell'avvio, senza React: quale apertura mostrare, quanto è avanzato l'avvio e quando il
 // logo può lasciare il posto alla Home (DESIGN.md, "Logo all'apertura"; docs/guida/apertura.md).
 
-/** `completa` alla prima apertura di una versione, `breve` dopo, `ferma` con "riduci movimento". */
-export type TipoApertura = 'completa' | 'breve' | 'ferma';
+/**
+ * `completa` alla prima apertura di una versione, `media` (lo stesso logo con le forbici, a velocità
+ * doppia) a ogni altro avvio, `ferma` con "riduci movimento".
+ */
+export type TipoApertura = 'completa' | 'media' | 'ferma';
 
 export function sceltaApertura({
   riduciMovimento,
@@ -15,7 +18,7 @@ export function sceltaApertura({
   versioneAttuale: string;
 }): TipoApertura {
   if (riduciMovimento) return 'ferma';
-  return versioneVista === versioneAttuale ? 'breve' : 'completa';
+  return versioneVista === versioneAttuale ? 'media' : 'completa';
 }
 
 /** I passi dell'avvio che l'apertura copre. */
@@ -45,19 +48,34 @@ export const attesaMassimaMs = 5000;
 export const attesaSicurezzaMs = 10_000;
 
 /**
- * Il logo esce quando la sua animazione è finita e la Home può disegnarsi: font e sessione pronti.
- * I dati non trattengono il logo: se mancano, la Home mostra gli skeleton (mai una seconda attesa
- * sul logo). Dopo `attesaMassimaMs` si esce comunque.
+ * Oltre la fine dell'animazione il logo aspetta i dati della Home al massimo questo tempo: poi la
+ * Home entra con gli skeleton. Un'attesa breve evita il salto logo-skeleton-contenuto quando i dati
+ * sono quasi arrivati; una lunga terrebbe fermo il cliente sul logo con la rete lenta.
+ */
+export const attesaDatiMs = 1000;
+
+/**
+ * Il logo esce quando la sua animazione è finita e la Home è pronta con il suo contenuto: font,
+ * sessione e primi dati (arrivati o falliti: la Home mostra l'errore). Così il logo copre il
+ * caricamento e non lascia il posto a una Home vuota. I dati si aspettano al massimo `attesaDatiMs`
+ * dopo la fine dell'animazione, font e sessione fino a `attesaMassimaMs` dall'inizio: poi si esce
+ * comunque e la Home mostra gli skeleton.
  */
 export function puoUscire({
   animazioneFinita,
   passi,
   trascorsoMs,
+  dopoFineMs = 0,
 }: {
   animazioneFinita: boolean;
   passi: PassiAvvio;
+  /** Dall'inizio dell'animazione. */
   trascorsoMs: number;
+  /** Dalla fine dell'animazione. */
+  dopoFineMs?: number;
 }): boolean {
   if (!animazioneFinita) return false;
-  return (passi.font && passi.sessione) || trascorsoMs >= attesaMassimaMs;
+  if (trascorsoMs >= attesaMassimaMs) return true;
+  if (!passi.font || !passi.sessione) return false;
+  return passi.dati || dopoFineMs >= attesaDatiMs;
 }

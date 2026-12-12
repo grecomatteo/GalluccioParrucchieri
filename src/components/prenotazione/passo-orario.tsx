@@ -3,6 +3,9 @@
 // che hanno almeno un orario (14 giorni alla volta, i successivi scorrendo) e gli orari divisi in
 // mattina e pomeriggio. Con "Chiunque": i primi posti liberi di tutti e "Scegli tu giorno e ora".
 // Scelto un orario, la barra in basso lo riassume e "Conferma" prenota.
+// Con `spostando` è lo spostamento di un appuntamento (PR 9): stesso servizio, barbiere da
+// cambiare se si vuole, gli orari letti "ignorando" il vecchio (che conta come libero) e
+// "Sposta" chiama `sposta_appuntamento`; in alto la riga "Stai spostando: Gio 10 · 17:30".
 // Tutte le date e le ore sono nel fuso del salone; gli orari si rileggono ogni minuto finché il
 // passo è in vista e al ritorno in primo piano (src/lib/dati/client.ts).
 import { useQueryClient } from '@tanstack/react-query';
@@ -24,7 +27,7 @@ import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { GiorniSkeleton, TesseraGiorno } from '@/components/tessera-giorno';
 import { OrariSkeleton, TesseraOrario } from '@/components/tessera-orario';
 import { Etichetta, Testo } from '@/components/testo';
-import { ricordaAppenaPrenotato } from '@/lib/appuntamenti';
+import { ricordaAppenaPrenotato, useSposta, type Appuntamento } from '@/lib/appuntamenti';
 import { adessoServer } from '@/lib/orologio';
 import {
   dataLocale,
@@ -36,6 +39,7 @@ import {
   orariDellePagine,
   postiDelGiorno,
   quandoBreve,
+  giornoEOraInFrase,
   quandoInFrase,
   quandoPostoLibero,
   raggruppaPerGiorno,
@@ -54,16 +58,23 @@ import { urlFoto, useBarbieri, type Barbiere } from '@/lib/salone';
 import { formattaOra, nomeMese, partiNelFuso, siglaGiorno } from '@/lib/salone/fuso';
 import { useSessione } from '@/lib/sessione';
 import { tema } from '@/theme';
+import { scalaTestoInColonna, useScalaTesto } from '@/theme/scala-sito';
 
 import { PannelloErrore } from './pannello-errore';
 import { SchermataPasso } from './schermata-passo';
 
+/** L'etichetta in alto del passo 2 quando sposta un appuntamento. */
+export const etichettaSpostamento = 'Sposta';
+
 /** Valore del parametro `barbiere` per "Chiunque". */
 export const chiunque = 'chiunque';
 
+/** Tre orari per riga; due con il testo ingrandito, perché "11:00" grande non sta in un terzo. */
 const orariPerRiga = 3;
+const orariPerRigaTestoGrande = 2;
 
 const sceltaPersaTesto = 'L’orario che avevi scelto non è più libero: scegline un altro.';
+const stessoOrarioTesto = 'È l’orario che hai già: scegline un altro.';
 
 export type Prenotato = { id: string; barbiere: string; inizio: Date };
 
@@ -78,9 +89,25 @@ export type PropsPassoOrario = {
   onPrenotato: (p: Prenotato) => void;
   /** La sessione non vale più: si torna all'accesso. */
   onAccesso: () => void;
+  /** Lo spostamento: l'appuntamento da spostare (prenotato e ancora modificabile). */
+  spostando?: Appuntamento;
+  /**
+   * Spostamento rifiutato perché l'appuntamento non è più quello sullo schermo (annullato,
+   * cambiato dal salone, oltre il limite): si torna al dettaglio, che si rilegge.
+   */
+  onAppuntamentoCambiato?: () => void;
 };
 
 type Scelta = { inizio: Date; barbieri: string[] };
+
+/** true per l'orario dell'appuntamento che si sta spostando, con il suo stesso barbiere. */
+function orarioDiAdesso(
+  o: { barbiereId: string; inizio: Date },
+  barbiere: string | undefined,
+  inizio: number | undefined,
+): boolean {
+  return o.barbiereId === barbiere && o.inizio.getTime() === inizio;
+}
 
 function pixel(punti: number): number {
   return PixelRatio.getPixelSizeForLayoutSize(punti);
@@ -94,13 +121,18 @@ export function PassoOrario({
   onServizioNonValido,
   onPrenotato,
   onAccesso,
+  spostando,
+  onAppuntamentoCambiato,
 }: PropsPassoOrario) {
   const inVista = useIsFocused();
   const servizi = useServizi();
   const barbieriServizi = useBarbieriServizi();
   const barbieriSalone = useBarbieri();
   const regole = useRegole();
-  const prenotazione = usePrenota();
+  const prenotazioneNuova = usePrenota();
+  const spostamento = useSposta();
+  // Lo stato dell'invio, qualunque sia: "Conferma" in caricamento, scelta ferma.
+  const prenotazione = spostando ? spostamento : prenotazioneNuova;
   const clientDati = useQueryClient();
   const idUtente = useSessione().sessione?.user.id ?? null;
 
@@ -127,6 +159,10 @@ export function PassoOrario({
     [barbieri],
   );
   const barbiere = chiFa?.has(parametroBarbiere) ? parametroBarbiere : null;
+  // Un barbiere chiesto per nome (da "Riprenota") che non fa più il servizio: vale "Chiunque", e
+  // lo si dice, così non sembra un errore dell'app.
+  const barbiereNonDisponibile =
+    chiFa !== undefined && parametroBarbiere !== chiunque && !chiFa.has(parametroBarbiere);
 
   const [calendarioConChiunque, setCalendarioConChiunque] = useState(false);
   const vistaPrimi = barbiere === null && !calendarioConChiunque;
@@ -139,25 +175,40 @@ export function PassoOrario({
   const fuso = regole.data?.fuso;
   const oreLimite = regole.data?.oreLimiteModifica;
   const pronti = servizio !== undefined && chiFa !== undefined && !servizioNonValido;
-  const richiesta = pronti ? { servizio: idServizio, barbiere } : null;
+  // Spostando, il vecchio appuntamento non occupa il suo orario (il server lo controlla: solo un
+  // appuntamento proprio e prenotato).
+  const richiesta = pronti
+    ? { servizio: idServizio, barbiere, ignora: spostando?.id ?? null }
+    : null;
   const primi = usePrimiPostiLiberi(richiesta, { aggiorna: inVista });
+  // Spostando, il proprio orario torna libero (si legge "ignorandolo") ma non è uno spostamento:
+  // con lo stesso barbiere non si mostra, né fra gli orari né come primo posto libero.
+  const inizioDiAdesso = spostando?.inizio.getTime();
+  const barbiereDiAdesso = spostando?.barbiere.id;
   const orari = useOrariLiberi(vistaPrimi ? null : richiesta, regole.data, { aggiorna: inVista });
 
   // Con "Chiunque" e 60 giorni sono migliaia di orari: si raggruppano solo quando cambiano.
   const giorni: GiornoLibero[] = useMemo(
     () =>
       fuso && orari.data
-        ? raggruppaPerGiorno(orariDellePagine(orari.data.pages), fuso, ordine)
+        ? raggruppaPerGiorno(
+            orariDellePagine(orari.data.pages).filter(
+              (o) => !orarioDiAdesso(o, barbiereDiAdesso, inizioDiAdesso),
+            ),
+            fuso,
+            ordine,
+          )
         : [],
-    [fuso, orari.data, ordine],
+    [fuso, orari.data, ordine, barbiereDiAdesso, inizioDiAdesso],
   );
   const giornoAperto = giorni.find((g) => g.chiave === giorno) ?? giorni[0] ?? null;
   const primiOrdinati = useMemo(
     () =>
       [...(primi.data ?? [])]
+        .filter((o) => !orarioDiAdesso(o, barbiereDiAdesso, inizioDiAdesso))
         .filter((o) => nomi.has(o.barbiereId))
         .sort((a, b) => a.inizio.getTime() - b.inizio.getTime()),
-    [primi.data, nomi],
+    [primi.data, nomi, barbiereDiAdesso, inizioDiAdesso],
   );
 
   // Un orario scelto che dopo una rilettura non è più libero si toglie, e lo si dice.
@@ -204,14 +255,29 @@ export function PassoOrario({
   function scegli(s: Scelta, chiaveGiorno?: string) {
     if (prenotazione.isPending) return;
     setAvviso(null);
-    setScelta(s);
     if (chiaveGiorno) setGiorno(chiaveGiorno);
+    // Spostando, lo stesso orario con lo stesso barbiere non è uno spostamento (il server lo
+    // rifiuterebbe con `stesso_orario`): con "Chiunque" restano gli altri barbieri liberi.
+    const barbieri =
+      spostando && s.inizio.getTime() === spostando.inizio.getTime()
+        ? s.barbieri.filter((b) => b !== spostando.barbiere.id)
+        : s.barbieri;
+    if (barbieri.length === 0) {
+      setScelta(null);
+      setAvviso(stessoOrarioTesto);
+      return;
+    }
+    setScelta({ ...s, barbieri });
   }
 
   function conferma() {
     if (!sceltaValida || inviando.current) return;
     inviando.current = true;
-    prenotazione.mutate(
+    if (spostando) {
+      sposta(spostando, sceltaValida);
+      return;
+    }
+    prenotazioneNuova.mutate(
       { servizio: idServizio, inizio: sceltaValida.inizio, barbieri: sceltaValida.barbieri },
       {
         onSuccess: ({ id, barbiere: assegnato }) => {
@@ -225,6 +291,7 @@ export function PassoOrario({
               stato: 'prenotato',
               motivo: null,
               spostato: false,
+              sostituisceId: null,
               prezzoCentesimi: servizio.prezzoCentesimi,
               servizio: { id: servizio.id, nome: servizio.nome, attivo: true },
               barbiere: { id: assegnato, nome: nomi.get(assegnato) ?? 'Barbiere', attivo: true },
@@ -243,7 +310,50 @@ export function PassoOrario({
     );
   }
 
+  function sposta(vecchio: Appuntamento, s: Scelta) {
+    spostamento.mutate(
+      { id: vecchio.id, inizio: s.inizio, barbieri: s.barbieri },
+      {
+        onSuccess: ({ id, barbiere: assegnato }) => {
+          // Come per una prenotazione: il nuovo entra subito nella cache, con il prezzo del
+          // listino di adesso (lo stesso che scrive il server).
+          if (idUtente && servizio) {
+            ricordaAppenaPrenotato(clientDati, idUtente, {
+              id,
+              inizio: s.inizio,
+              fine: new Date(s.inizio.getTime() + servizio.durataMinuti * 60_000),
+              stato: 'prenotato',
+              motivo: null,
+              spostato: true,
+              sostituisceId: vecchio.id,
+              prezzoCentesimi: servizio.prezzoCentesimi,
+              servizio: { id: servizio.id, nome: servizio.nome, attivo: true },
+              barbiere: { id: assegnato, nome: nomi.get(assegnato) ?? 'Barbiere', attivo: true },
+              modificabileFino: new Date(s.inizio.getTime() - (oreLimite ?? 0) * 3_600_000),
+            });
+          }
+          onPrenotato({ id, barbiere: assegnato, inizio: s.inizio });
+        },
+        onError: (e) => {
+          inviando.current = false;
+          setErrore(erroreDiPrenotazione(e));
+        },
+      },
+    );
+  }
+
   function agisci(azione: AzioneErrore) {
+    // Spostando, un appuntamento che non è più quello sullo schermo (o oltre il limite) si
+    // guarda nel dettaglio, che si rilegge e mostra i contatti del salone.
+    // `troppe_modifiche` no: il dettaglio riproporrebbe "Sposta" senza dire perché; si resta qui.
+    if (
+      spostando &&
+      (azione === 'ricarica' || (azione === 'contatti' && errore?.codice !== 'troppe_modifiche'))
+    ) {
+      setErrore(null);
+      onAppuntamentoCambiato?.();
+      return;
+    }
     setErrore(null);
     switch (azione) {
       case 'orario_preso':
@@ -294,7 +404,7 @@ export function PassoOrario({
             // Spazio unificatore: "40 min" non va mai a capo a metà.
             `${servizio.durataMinuti}\u00a0min`,
           ].join(' · ')}
-          azione="Conferma"
+          azione={spostando ? 'Sposta' : 'Conferma'}
           onAzione={conferma}
           inCaricamento={prenotazione.isPending}
           testID="barra-riepilogo"
@@ -318,7 +428,27 @@ export function PassoOrario({
     !prenotazione.isPending;
 
   return (
-    <SchermataPasso passo={2} titolo="Con chi, quando?" onIndietro={onIndietro} piede={piede}>
+    <SchermataPasso
+      passo={2}
+      titolo="Con chi, quando?"
+      etichetta={spostando ? etichettaSpostamento : undefined}
+      onIndietro={onIndietro}
+      piede={piede}
+    >
+      {spostando && fuso ? (
+        <AvvisoInLinea tipo="informazione">
+          {`Stai spostando l’appuntamento di ${giornoEOraInFrase(spostando.inizio, fuso)} con ${
+            spostando.barbiere.nome
+          }${spostando.barbiere.nome.endsWith('.') ? '' : '.'}`}
+        </AvvisoInLinea>
+      ) : null}
+      {barbiereNonDisponibile && pronti ? (
+        <AvvisoInLinea tipo="informazione">
+          {spostando
+            ? `${spostando.barbiere.nome} non fa più questo servizio: scegli un altro barbiere o Chiunque.`
+            : 'Il barbiere dell’ultima volta non fa più questo servizio: scegline un altro o Chiunque.'}
+        </AvvisoInLinea>
+      ) : null}
       {erroreBase ? (
         <ErroreSezione
           onRiprova={() => {
@@ -727,7 +857,8 @@ function GrigliaOrari({
 }) {
   const [larghezza, setLarghezza] = useState(0);
   const gap = tema.spazio.s;
-  const lato = larghezza > 0 ? (larghezza - gap * (orariPerRiga - 1)) / orariPerRiga : undefined;
+  const perRiga = useScalaTesto() > scalaTestoInColonna ? orariPerRigaTestoGrande : orariPerRiga;
+  const lato = larghezza > 0 ? (larghezza - gap * (perRiga - 1)) / perRiga : undefined;
   return (
     <View style={{ gap: tema.spazio.xs }}>
       <Testo stile="secondario">{nome}</Testo>
