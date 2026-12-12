@@ -64,7 +64,10 @@ export function DettaglioAppuntamento({
   const trovato = miei.data?.find((a) => a.id === id);
   // Una cache senza l'appuntamento non basta per dire "non c'è": si rilegge una volta.
   useRileggiSeManca(miei, trovato !== undefined);
-  const inAttesa = (!trovato && (!miei.isFetchedAfterMount || miei.isFetching)) || !fuso;
+  // Anche i contatti: senza, oltre il limite la frase direbbe "passa in salone" e mancherebbero i
+  // pulsanti per chiamare. Se la loro lettura fallisce il dettaglio si mostra comunque.
+  const inAttesa =
+    (!trovato && (!miei.isFetchedAfterMount || miei.isFetching)) || !fuso || salone.isPending;
   // Senza l'appuntamento, una lettura fallita è un errore di rete, non "non c'è".
   const errore = (miei.isError && (!miei.data || !trovato)) || (regole.isError && !regole.data);
 
@@ -93,7 +96,7 @@ export function DettaglioAppuntamento({
     <Contenuto
       appuntamento={trovato}
       fuso={fuso}
-      collegamenti={salone.data ? collegamentiContatti(salone.data.contatti, Platform.OS) : {}}
+      collegamenti={salone.data ? collegamentiContatti(salone.data.contatti, Platform.OS) : null}
       contattiSalone={salone.data?.contatti ?? null}
       onIndietro={onIndietro}
       onDisdetto={onDisdetto}
@@ -109,7 +112,7 @@ function apri(url: string) {
 function Contenuto({
   appuntamento: a,
   fuso,
-  collegamenti,
+  collegamenti: contattiLetti,
   contattiSalone,
   onIndietro,
   onDisdetto,
@@ -117,7 +120,8 @@ function Contenuto({
 }: {
   appuntamento: Appuntamento;
   fuso: string;
-  collegamenti: Collegamenti;
+  /** null se i contatti del salone non si sono letti. */
+  collegamenti: Collegamenti | null;
   contattiSalone: Parameters<typeof useAggiungiAlCalendario>[1];
   onIndietro: () => void;
   onDisdetto: () => void;
@@ -125,6 +129,7 @@ function Contenuto({
 }) {
   // Con il testo grande "Calendario" e "Indicazioni" vanno uno sotto l'altro se non stanno.
   const inColonna = useScalaTesto() > scalaTestoInColonna;
+  const collegamenti = contattiLetti ?? {};
   const adesso = adessoServer();
   useRidisegnaAl([a.modificabileFino, a.inizio, a.fine], adesso);
   const futuro = a.stato === 'prenotato' && a.fine > adesso;
@@ -212,7 +217,7 @@ function Contenuto({
         <Testo colore="testoSecondario">{limite}</Testo>
       ) : futuro ? (
         <Testo colore="testoSecondario">
-          {`Manca poco: da qui non si può più disdire. Per cambiarlo ${comeContattare(collegamenti)}.`}
+          {`Manca poco: da qui non si può più disdire. Per cambiarlo ${comeContattare(contattiLetti)}.`}
         </Testo>
       ) : null}
       <CardValori

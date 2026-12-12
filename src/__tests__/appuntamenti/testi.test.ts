@@ -4,6 +4,7 @@ import {
   frasePostoLiberato,
   giornoEOra,
   giornoEsteso,
+  giornoNumeroEOra,
   statoTesto,
   type Appuntamento,
 } from '@/lib/appuntamenti';
@@ -33,6 +34,10 @@ describe('giorni e ore', () => {
   it('scrive giorno e ora nel fuso del salone', () => {
     expect(giornoEOra(new Date('2026-12-10T16:30:00Z'), fuso)).toBe('Gio · 17:30');
     expect(giornoEsteso(new Date('2026-12-10T16:30:00Z'), fuso)).toBe('Giovedì 10 dicembre');
+  });
+
+  it('la card del prossimo ha anche il numero del giorno', () => {
+    expect(giornoNumeroEOra(new Date('2026-12-31T16:30:00Z'), fuso)).toBe('Gio 31 · 17:30');
   });
 
   it('un appuntamento a mezzanotte e mezza è del giorno dopo, non di quello prima', () => {

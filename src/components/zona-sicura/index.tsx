@@ -8,10 +8,14 @@
 // - Ai lati, con il telefono girato, la tacca, la fotocamera o i tasti di Android
 //   (`MarginiLaterali`, alla radice dell'app): tutta l'app sta tra le due zone, il fondo arriva
 //   fino al bordo.
-import { useContext, useMemo, type ReactNode } from 'react';
+import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { HeaderShownContext } from 'expo-router/react-navigation';
-import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  SafeAreaInsetsContext,
+  useSafeAreaInsets,
+  type EdgeInsets,
+} from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { tema } from '@/theme';
@@ -21,6 +25,16 @@ export function useMargineInAlto(): number {
   const { top } = useSafeAreaInsets();
   const conIntestazione = useContext(HeaderShownContext) ?? false;
   return conIntestazione ? 0 : top;
+}
+
+// I margini veri dello schermo, per ciò che si apre sopra l'app (il pannello dal basso, in un
+// `Modal`): fuori da `MarginiLaterali` i margini laterali vanno ancora tenuti.
+const MarginiDelloSchermo = createContext<EdgeInsets | null>(null);
+
+/** I margini di sistema di tutto lo schermo, anche dentro `MarginiLaterali`. */
+export function useMarginiDelloSchermo(): EdgeInsets {
+  const dentro = useSafeAreaInsets();
+  return useContext(MarginiDelloSchermo) ?? dentro;
 }
 
 /**
@@ -35,18 +49,20 @@ export function MarginiLaterali({ children }: { children: ReactNode }) {
   // leggono a zero, così non li aggiungono una seconda volta.
   const dentro = useMemo(() => ({ ...margini, left: 0, right: 0 }), [margini]);
   return (
-    <SafeAreaInsetsContext.Provider value={dentro}>
-      <View
-        style={{
-          flex: 1,
-          paddingLeft: left,
-          paddingRight: right,
-          backgroundColor: tema.colori.sfondo,
-        }}
-      >
-        {children}
-      </View>
-    </SafeAreaInsetsContext.Provider>
+    <MarginiDelloSchermo.Provider value={margini}>
+      <SafeAreaInsetsContext.Provider value={dentro}>
+        <View
+          style={{
+            flex: 1,
+            paddingLeft: left,
+            paddingRight: right,
+            backgroundColor: tema.colori.sfondo,
+          }}
+        >
+          {children}
+        </View>
+      </SafeAreaInsetsContext.Provider>
+    </MarginiDelloSchermo.Provider>
   );
 }
 

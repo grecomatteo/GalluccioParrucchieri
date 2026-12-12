@@ -561,6 +561,8 @@ describe('passo 3: la conferma', () => {
     });
     await render(<Confermato />, { wrapper: Contenitore });
     expect(await screen.findByRole('header', { name: 'Ci vediamo domani.' })).toBeTruthy();
+    // La spunta non è decorativa: è la prima cosa che lo screen reader dice.
+    expect(screen.getByRole('image', { name: 'Prenotazione confermata' })).toBeTruthy();
     expect(screen.getByText('Barba con Luigi, giovedì 10 dicembre alle 17:30.')).toBeTruthy();
     expect(screen.getByLabelText('Da pagare in salone: 12,00 €')).toBeTruthy();
     expect(screen.getByLabelText('Disdici o sposta: fino a 3 ore prima')).toBeTruthy();
@@ -685,12 +687,13 @@ describe('passo 3: la conferma', () => {
     });
     await render(<Confermato />, { wrapper: Contenitore });
     await waitFor(() => expect(screen.queryByTestId('skeleton')).toBeNull());
-    expect(await screen.findByRole('header', { name: 'Non la trovo.' })).toBeTruthy();
+    expect(await screen.findByRole('header', { name: 'Non lo trovo.' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Aggiungi al calendario' })).toBeNull();
     // Nessuna spunta: non c'è niente di confermato da mostrare.
     expect(screen.queryByTestId('icona-spunta')).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Vai alla Home' }));
-    expect(router.navigate).toHaveBeenCalledWith('/');
+    // Porta all'elenco dei suoi appuntamenti (sta nel profilo, non nella Home).
+    await fireEvent.press(screen.getByRole('button', { name: 'I tuoi appuntamenti' }));
+    expect(router.navigate).toHaveBeenCalledWith('/appuntamenti');
   });
 
   it('lettura fallita: errore con "Riprova", che rilegge', async () => {
@@ -777,7 +780,7 @@ describe('passo 3: la conferma', () => {
     });
     client.setQueryData(['appuntamenti', 'miei', 'u1'], []);
     await render(<Confermato />, { wrapper: Contenitore });
-    expect(screen.queryByRole('header', { name: 'Non la trovo.' })).toBeNull();
+    expect(screen.queryByRole('header', { name: 'Non lo trovo.' })).toBeNull();
     expect(await screen.findByRole('header', { name: 'Ci vediamo domani.' })).toBeTruthy();
   });
 

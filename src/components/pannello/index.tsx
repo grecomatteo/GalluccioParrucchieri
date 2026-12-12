@@ -11,10 +11,10 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { Titolo } from '@/components/testo';
+import { useMarginiDelloSchermo } from '@/components/zona-sicura';
 import { tema } from '@/theme';
 
 /** Si chiude se trascinato oltre un terzo della sua altezza, o con un colpo deciso verso il basso. */
@@ -41,7 +41,8 @@ export function PannelloDalBasso({
   children,
 }: PropsPannello) {
   const riduciMovimento = useReducedMotion();
-  const margini = useSafeAreaInsets();
+  // Si apre sopra l'app: margini di tutto lo schermo, anche quelli laterali.
+  const margini = useMarginiDelloSchermo();
   // Mai più alto dello schermo sotto la barra di stato: con il testo molto grande (o col telefono
   // girato) il contenuto scorre dentro il pannello, e trascinarlo giù non lo chiude più (il dito
   // fa scorrere); restano il velo, il tasto indietro e i pulsanti.

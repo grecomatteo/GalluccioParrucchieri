@@ -8,8 +8,7 @@ import { BackHandler } from 'react-native';
 
 import { PassoConferma, PassoConfermaSkeleton } from '@/components/prenotazione/passo-conferma';
 import { RichiedeAccesso } from '@/lib/navigazione/richiede-accesso';
-import { chiunque } from '@/components/prenotazione/passo-orario';
-import { parametroId } from '@/lib/prenotazione/parametri';
+import { parametroUuid } from '@/lib/prenotazione/parametri';
 import { metadatiPrivati } from '@/lib/salone/sito';
 
 export function generateMetadata() {
@@ -21,19 +20,23 @@ export default function Confermato() {
   // importato sia pronto a navigare (come in RichiedeAccesso).
   const router = useRouter();
   const parametri = useLocalSearchParams<{ id?: string | string[] }>();
-  const letto = parametroId(parametri.id);
-  const id = letto === chiunque ? null : letto;
+  const id = parametroUuid(parametri.id);
 
-  // Alla Home; la pila di Prenota torna al passo 1, così chi rientra nella scheda riparte da
-  // capo. Un secondo tocco su "Fine" (o indietro due volte) non naviga di nuovo.
+  // Alla Home (o all'elenco degli appuntamenti); la pila di Prenota torna al passo 1, così chi
+  // rientra nella scheda riparte da capo. Un secondo tocco (o indietro due volte) non naviga di
+  // nuovo.
   const uscita = useRef(false);
-  const fine = useCallback(() => {
-    if (uscita.current) return;
-    uscita.current = true;
-    if (router.canDismiss()) router.dismissAll();
-    else router.replace('/prenota');
-    router.navigate('/');
-  }, [router]);
+  const esci = useCallback(
+    (dove: '/' | '/appuntamenti') => {
+      if (uscita.current) return;
+      uscita.current = true;
+      if (router.canDismiss()) router.dismissAll();
+      else router.replace('/prenota');
+      router.navigate(dove);
+    },
+    [router],
+  );
+  const fine = useCallback(() => esci('/'), [esci]);
 
   useEffect(() => {
     if (id === null) router.replace('/prenota');
@@ -54,7 +57,11 @@ export default function Confermato() {
   const attesa = <PassoConfermaSkeleton onFine={fine} />;
   return (
     <RichiedeAccesso scheda="prenota" attesa={attesa}>
-      {id === null ? attesa : <PassoConferma id={id} onFine={fine} />}
+      {id === null ? (
+        attesa
+      ) : (
+        <PassoConferma id={id} onFine={fine} onAppuntamenti={() => esci('/appuntamenti')} />
+      )}
     </RichiedeAccesso>
   );
 }

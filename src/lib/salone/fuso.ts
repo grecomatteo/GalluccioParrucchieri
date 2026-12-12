@@ -96,6 +96,11 @@ export function formattaOra(ore: number, minuti: number): string {
   return `${ore}:${String(minuti).padStart(2, '0')}`;
 }
 
+/** "alle 17:30", ma "all'1:00", "all'8:30", "all'11:00". */
+export function alleOra(ore: number, minuti: number): string {
+  return `${[1, 8, 11].includes(ore) ? 'all’' : 'alle '}${formattaOra(ore, minuti)}`;
+}
+
 /** "Mercoledì 9 dicembre": la data sopra il saluto della Home. */
 export function dataPerEsteso(parti: PartiData): string {
   return `${nomeGiorno(parti.giornoSettimana)} ${parti.giorno} ${nomeMese(parti.mese)}`;

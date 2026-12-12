@@ -6,6 +6,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { PannelloDalBasso } from '@/components/pannello';
 import { Testo } from '@/components/testo';
+import { MarginiLaterali } from '@/components/zona-sicura';
 import { tema } from '@/theme';
 
 jest.mock('react-native-reanimated', () => {
@@ -46,9 +47,12 @@ describe('PannelloDalBasso', () => {
           insets: { top: 0, left: 47, right: 47, bottom: 21 },
         }}
       >
-        <PannelloDalBasso visibile onChiudi={() => {}} titolo="Spostare?">
-          <Testo>Contenuto</Testo>
-        </PannelloDalBasso>
+        {/* Come nell'app: dentro i margini laterali presi alla radice. */}
+        <MarginiLaterali>
+          <PannelloDalBasso visibile onChiudi={() => {}} titolo="Spostare?">
+            <Testo>Contenuto</Testo>
+          </PannelloDalBasso>
+        </MarginiLaterali>
       </SafeAreaProvider>,
     );
     expect(screen.getByTestId('pannello')).toHaveStyle({

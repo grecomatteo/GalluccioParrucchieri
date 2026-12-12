@@ -36,9 +36,11 @@ export type PropsPassoConferma = {
   id: string;
   /** "Fine": alla Home, che mostra il nuovo prossimo appuntamento. */
   onFine: () => void;
+  /** Se la prenotazione non si trova o è già passata: all'elenco dei suoi appuntamenti. */
+  onAppuntamenti: () => void;
 };
 
-export function PassoConferma({ id, onFine }: PropsPassoConferma) {
+export function PassoConferma({ id, onFine, onAppuntamenti }: PropsPassoConferma) {
   const miei = useMieiAppuntamenti();
   const regole = useRegole();
   const salone = useSalone();
@@ -69,7 +71,7 @@ export function PassoConferma({ id, onFine }: PropsPassoConferma) {
       ) : (
         <NonTrovata
           motivo={passato ? 'passato' : miei.isError || regole.isError ? 'errore' : 'non_trovata'}
-          onFine={onFine}
+          onAppuntamenti={onAppuntamenti}
           onRiprova={() => {
             void miei.refetch();
             void regole.refetch();
@@ -124,7 +126,12 @@ function FondoOro({
             }}
           >
             {spunta ? (
+              // Il primo elemento che lo screen reader legge: la prenotazione è fatta.
               <View
+                accessible
+                accessibilityRole="image"
+                accessibilityLabel="Prenotazione confermata"
+                testID="conferma-spunta"
                 style={{
                   width: tema.misura.avatar,
                   height: tema.misura.avatar,
@@ -263,24 +270,23 @@ function Contenuto({
 const testiNonTrovata = {
   errore: { titolo: 'Non si carica.', testo: 'Controlla la connessione e riprova.' },
   non_trovata: {
-    titolo: 'Non la trovo.',
-    testo:
-      'Questa prenotazione non è tra i tuoi appuntamenti attivi. I tuoi appuntamenti sono nella Home.',
+    titolo: 'Non lo trovo.',
+    testo: 'Questo appuntamento non è tra i tuoi, o non è più attivo.',
   },
   passato: {
     titolo: 'È già passato.',
-    testo: 'Questo appuntamento è già finito. I prossimi sono nella Home.',
+    testo: 'Questo appuntamento è già finito.',
   },
 } as const;
 
 function NonTrovata({
   motivo,
   onRiprova,
-  onFine,
+  onAppuntamenti,
 }: {
   motivo: keyof typeof testiNonTrovata;
   onRiprova: () => void;
-  onFine: () => void;
+  onAppuntamenti: () => void;
 }) {
   const { titolo, testo } = testiNonTrovata[motivo];
   return (
@@ -294,7 +300,12 @@ function NonTrovata({
       {motivo === 'errore' ? (
         <Pulsante titolo="Riprova" variante="suOro" onPress={onRiprova} testID="conferma-riprova" />
       ) : (
-        <Pulsante titolo="Vai alla Home" variante="suOro" onPress={onFine} />
+        <Pulsante
+          titolo="I tuoi appuntamenti"
+          variante="suOro"
+          onPress={onAppuntamenti}
+          testID="conferma-appuntamenti"
+        />
       )}
     </View>
   );
