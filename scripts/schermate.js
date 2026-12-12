@@ -245,6 +245,13 @@ const schermate = [
   { nome: 'prenota', percorso: '/prenota', cliente: true },
   { nome: 'prenota-caricamento', percorso: '/prenota', cliente: true, stato: 'attesa' },
   {
+    // Il servizio già in programma: il pannello con "Vedi l'appuntamento".
+    nome: 'prenota-gia-prenotato',
+    percorso: '/prenota',
+    cliente: true,
+    azione: apriGiaPrenotato,
+  },
+  {
     nome: 'prenota-orario',
     percorso: `/prenota/orario?servizio=${servizi[1].id}&barbiere=chiunque`,
     cliente: true,
@@ -340,6 +347,12 @@ async function chiediCodicePassword(pagina) {
   await campo(pagina, 'Email').fill(emailCliente);
   await pagina.getByRole('button', { name: 'Mandami il codice' }).click();
   await pagina.getByText('Nuova password.').waitFor();
+}
+
+async function apriGiaPrenotato(pagina) {
+  await pagina.getByText('Ne hai già uno:').first().click();
+  await pagina.getByText('Ne hai già uno', { exact: true }).waitFor();
+  await pagina.waitForTimeout(600);
 }
 
 async function apriEliminazione(pagina) {

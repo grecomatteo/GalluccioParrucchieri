@@ -146,7 +146,9 @@ function prepara(sovrascrivi?: Record<string, Risposta>) {
   const finto = clientFinto(risposte(sovrascrivi));
   jest.mocked(supabase).mockReturnValue(finto.client);
   const client = creaClientDati();
-  client.setDefaultOptions({ queries: { ...client.getDefaultOptions().queries, retry: false } });
+  client.setDefaultOptions({
+    queries: { ...client.getDefaultOptions().queries, retry: false, retryDelay: 0 },
+  });
   clientiAperti.push(client);
   function Contenitore({ children }: { children: ReactNode }) {
     return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
@@ -203,6 +205,11 @@ describe('passo 1: il servizio', () => {
     expect(await screen.findByText('Ne hai già uno')).toBeTruthy();
     expect(screen.getByTestId('continua')).toBeDisabled();
     expect(router.push).not.toHaveBeenCalled();
+
+    // "Vedi l'appuntamento" apre proprio quello.
+    await fireEvent.press(screen.getByRole('button', { name: 'Vedi l’appuntamento' }));
+    expect(router.push).toHaveBeenCalledWith('/appuntamenti/app-1', { withAnchor: true });
+    expect(router.push).toHaveBeenCalledTimes(1);
   });
 
   it('se i servizi non si caricano dice di riprovare', async () => {
@@ -313,6 +320,191 @@ describe('passo 2: barbiere e orario', () => {
     );
     await fireEvent.press(screen.getByRole('button', { name: 'Conferma' }));
     expect(await screen.findByText('Hai già un appuntamento a quell’ora')).toBeTruthy();
+    // Gli appuntamenti riletti non dicono quale: il pulsante lo dice e apre l'elenco.
+    await fireEvent.press(await screen.findByRole('button', { name: 'I tuoi appuntamenti' }));
+    expect(router.push).toHaveBeenCalledWith('/appuntamenti');
+    expect(screen.queryByRole('button', { name: 'Vedi l’appuntamento' })).toBeNull();
+  });
+
+  it('"Vedi l’appuntamento" apre quello che si sovrappone all’orario scelto', async () => {
+    parametri({ servizio: S_SFUMATURA, barbiere: LUIGI });
+    const { Contenitore } = prepara({
+      // La barba alle 17:30 (16:30 UTC) tocca la sfumatura delle 17:30; un'altra il 20 no.
+      'rpc:miei_appuntamenti': {
+        data: [
+          {
+            ...barbaPrenotata,
+            id: 'lontano',
+            inizio: '2026-12-20T09:00:00+00:00',
+            fine: '2026-12-20T09:20:00+00:00',
+          },
+          barbaPrenotata,
+        ],
+        error: null,
+      },
+      appuntamenti: {
+        data: null,
+        error: {
+          code: '23P01',
+          message: 'violates exclusion constraint "niente_sovrapposizioni_cliente"',
+        },
+      },
+    });
+    await render(<Orario />, { wrapper: Contenitore });
+    await fireEvent.press(
+      await screen.findByRole('radio', { name: 'Giovedì 10 dicembre, 17:30, libero' }),
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Conferma' }));
+    const vedi = await screen.findByRole('button', { name: 'Vedi l’appuntamento' });
+    await fireEvent.press(vedi);
+    await fireEvent.press(vedi);
+    expect(router.push).toHaveBeenCalledWith('/appuntamenti/app-1', { withAnchor: true });
+    expect(router.push).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Hai già un appuntamento a quell’ora')).toBeNull();
+  });
+
+  it('gia_prenotato: "Vedi l’appuntamento" apre quello dello stesso servizio', async () => {
+    parametri({ servizio: S_SFUMATURA, barbiere: LUIGI });
+    const { Contenitore } = prepara({
+      'rpc:miei_appuntamenti': {
+        data: [
+          barbaPrenotata,
+          {
+            ...barbaPrenotata,
+            id: 'sfumatura-20',
+            servizio_id: S_SFUMATURA,
+            servizio_nome: 'Sfumatura',
+            inizio: '2026-12-20T09:00:00+00:00',
+            fine: '2026-12-20T09:40:00+00:00',
+          },
+        ],
+        error: null,
+      },
+      appuntamenti: { data: null, error: { code: 'P0001', hint: 'gia_prenotato' } },
+    });
+    await render(<Orario />, { wrapper: Contenitore });
+    await fireEvent.press(
+      await screen.findByRole('radio', { name: 'Giovedì 10 dicembre, 17:30, libero' }),
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Conferma' }));
+    expect(await screen.findByText('Hai già un appuntamento per questo servizio')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Vedi l’appuntamento' }));
+    expect(router.push).toHaveBeenCalledWith('/appuntamenti/sfumatura-20', { withAnchor: true });
+  });
+
+  it('l’orario rifiutato sparisce dagli orari riletti: si trova lo stesso, senza "non è più libero"', async () => {
+    parametri({ servizio: S_SFUMATURA, barbiere: LUIGI });
+    let rifiutato = false;
+    const { Contenitore } = prepara({
+      // Come il server: dopo il rifiuto la barba delle 17:30 c'è e l'orario non è più libero.
+      'rpc:miei_appuntamenti': () => ({ data: rifiutato ? [barbaPrenotata] : [], error: null }),
+      'rpc:orari_liberi': (r: { valori?: Record<string, unknown> }) => ({
+        data: orari.filter(
+          (o) =>
+            (!r.valori?.barbiere || o.barbiere_id === r.valori.barbiere) &&
+            !(rifiutato && o.inizio === '2026-12-10T16:30:00+00:00'),
+        ),
+        error: null,
+      }),
+      appuntamenti: () => {
+        rifiutato = true;
+        return {
+          data: null,
+          error: {
+            code: '23P01',
+            message: 'violates exclusion constraint "niente_sovrapposizioni_cliente"',
+          },
+        };
+      },
+    });
+    await render(<Orario />, { wrapper: Contenitore });
+    await fireEvent.press(
+      await screen.findByRole('radio', { name: 'Giovedì 10 dicembre, 17:30, libero' }),
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Conferma' }));
+    expect(await screen.findByText('Hai già un appuntamento a quell’ora')).toBeTruthy();
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('radio', { name: 'Giovedì 10 dicembre, 17:30, libero' }),
+      ).toBeNull(),
+    );
+    await fireEvent.press(await screen.findByRole('button', { name: 'Vedi l’appuntamento' }));
+    expect(router.push).toHaveBeenCalledWith('/appuntamenti/app-1', { withAnchor: true });
+    expect(
+      screen.queryByText('L’orario che avevi scelto non è più libero: scegline un altro.'),
+    ).toBeNull();
+    // La scelta è tolta: "Conferma" non ripete lo stesso rifiuto.
+    expect(screen.queryByRole('button', { name: 'Conferma' })).toBeNull();
+  });
+
+  it('troppe modifiche con il solo WhatsApp: è lui il pulsante principale', async () => {
+    const apri = jest.spyOn(ReactNative.Linking, 'openURL').mockResolvedValue(undefined);
+    parametri({ servizio: S_SFUMATURA, barbiere: LUIGI });
+    const { Contenitore } = prepara({
+      impostazioni_salone: {
+        data: {
+          fuso_orario: 'Europe/Rome',
+          giorni_prenotabili: 60,
+          ore_limite_modifica: 3,
+          whatsapp: '+390984123456',
+        },
+        error: null,
+      },
+      appuntamenti: { data: null, error: { code: 'P0001', hint: 'troppe_modifiche' } },
+    });
+    await render(<Orario />, { wrapper: Contenitore });
+    await fireEvent.press(
+      await screen.findByRole('radio', { name: 'Giovedì 10 dicembre, 17:30, libero' }),
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Conferma' }));
+    expect(await screen.findByText('Troppe modifiche oggi')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Chiama il salone' })).toBeNull();
+    await fireEvent.press(screen.getByTestId('whatsapp-salone'));
+    expect(apri).toHaveBeenCalledWith('https://wa.me/390984123456');
+  });
+
+  it('troppe modifiche: i contatti del salone nel pannello, se ci sono', async () => {
+    const apri = jest.spyOn(ReactNative.Linking, 'openURL').mockResolvedValue(undefined);
+    parametri({ servizio: S_SFUMATURA, barbiere: LUIGI });
+    const { Contenitore } = prepara({
+      impostazioni_salone: {
+        data: {
+          fuso_orario: 'Europe/Rome',
+          giorni_prenotabili: 60,
+          ore_limite_modifica: 3,
+          telefono: '+390984123456',
+        },
+        error: null,
+      },
+      appuntamenti: { data: null, error: { code: 'P0001', hint: 'troppe_modifiche' } },
+    });
+    await render(<Orario />, { wrapper: Contenitore });
+    await fireEvent.press(
+      await screen.findByRole('radio', { name: 'Giovedì 10 dicembre, 17:30, libero' }),
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Conferma' }));
+    expect(await screen.findByText('Troppe modifiche oggi')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Chiama il salone' }));
+    expect(apri).toHaveBeenCalledWith('tel:+390984123456');
+    // WhatsApp non c'è: niente pulsante.
+    expect(screen.queryByRole('button', { name: 'Scrivi al salone su WhatsApp' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Ho capito' }));
+    expect(screen.queryByText('Troppe modifiche oggi')).toBeNull();
+  });
+
+  it('troppe modifiche senza contatti letti: solo "Ho capito"', async () => {
+    parametri({ servizio: S_SFUMATURA, barbiere: LUIGI });
+    const { Contenitore } = prepara({
+      appuntamenti: { data: null, error: { code: 'P0001', hint: 'troppe_modifiche' } },
+    });
+    await render(<Orario />, { wrapper: Contenitore });
+    await fireEvent.press(
+      await screen.findByRole('radio', { name: 'Giovedì 10 dicembre, 17:30, libero' }),
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Conferma' }));
+    expect(await screen.findByText('Troppe modifiche oggi')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Chiama il salone' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Ho capito' })).toBeTruthy();
   });
 
   it('con "Chiunque": i primi posti liberi e "Scegli tu giorno e ora"', async () => {
