@@ -128,7 +128,7 @@ select throws_ok(format($$insert into public.appuntamenti (cliente_id, cliente_s
 select tests.come(:'anna');
 select throws_ok(format($$insert into public.appuntamenti (cliente_senza_app_id, barbiere_id, servizio_id, periodo)
   values (%L, %L, %L, tstzrange((current_date + 3) + time '11:00', null))$$, :'franco', :'marco', :'taglio'),
-  '23514', null, 'un cliente non si attacca alla scheda di un altro (la prenotazione è sua: vincolo)');
+  '42501', 'Solo il salone', 'un cliente non si attacca alla scheda di un altro (dalla 0032 lo rifiuta il trigger)');
 select tests.come_amministratore();
 
 -- ---------------------------------------------------------------------------------------------
