@@ -28,6 +28,10 @@ _Avoid_: parrucchiere, operatore, staff
 I dati personali di un account (nome, cognome, data di nascita, telefono, consenso alle promozioni), creati alla registrazione.
 _Avoid_: anagrafica, utente
 
+**Staff**:
+Il proprietario e i barbieri insieme, cioè chi ha un ruolo e vede il gestionale. Parola dei documenti e del codice; nei testi dell'app si dice "il salone".
+_Avoid_: personale, admin
+
 **Ruolo**:
 Proprietario o barbiere, assegnato solo dal server; chi non ha un ruolo è un cliente.
 _Avoid_: permesso, livello
