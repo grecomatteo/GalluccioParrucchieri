@@ -1,0 +1,156 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { useState } from 'react';
+import { Platform } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
+
+import {
+  destinazione,
+  ElencoRiordinabile,
+  scostamento,
+  sposta,
+} from '@/components/elenco-riordinabile';
+import { Testo } from '@/components/testo';
+
+describe('conti dell’ordine', () => {
+  it('sposta una voce e le altre scorrono', () => {
+    expect(sposta(['a', 'b', 'c', 'd'], 0, 2)).toEqual(['b', 'c', 'a', 'd']);
+    expect(sposta(['a', 'b', 'c', 'd'], 3, 0)).toEqual(['d', 'a', 'b', 'c']);
+  });
+
+  it('fuori dai limiti o sul posto non cambia niente (e non modifica l’originale)', () => {
+    const voci = ['a', 'b', 'c'];
+    expect(sposta(voci, 1, 1)).toEqual(voci);
+    expect(sposta(voci, -1, 0)).toEqual(voci);
+    expect(sposta(voci, 0, 3)).toEqual(voci);
+    expect(sposta(voci, 0, 2)).not.toBe(voci);
+    expect(voci).toEqual(['a', 'b', 'c']);
+  });
+
+  it('la voce trascinata cade dove arriva il suo centro, anche con righe di altezze diverse', () => {
+    const altezze = [60, 60, 90, 60];
+    // Ferma: resta al suo posto.
+    expect(destinazione(altezze, 8, 1, 0)).toBe(1);
+    // Giù di poco meno di metà della riga dopo: resta; oltre la metà: passa sotto.
+    expect(destinazione(altezze, 8, 0, 30)).toBe(0);
+    expect(destinazione(altezze, 8, 0, 40)).toBe(1);
+    // Fino in fondo e oltre: ultima posizione; sopra la prima: prima.
+    expect(destinazione(altezze, 8, 0, 1000)).toBe(3);
+    expect(destinazione(altezze, 8, 3, -1000)).toBe(0);
+    // Elenco vuoto o indice assurdo: nessun salto.
+    expect(destinazione([], 8, 0, 50)).toBe(0);
+    expect(destinazione(altezze, 8, 7, 50)).toBe(7);
+  });
+
+  it('le righe tra partenza e arrivo fanno posto della misura della voce trascinata', () => {
+    const altezze = [60, 60, 90, 60];
+    // La prima scende in terza posizione: seconda e terza salgono di 68.
+    expect([0, 1, 2, 3].map((i) => scostamento(altezze, 8, 0, 2, i))).toEqual([0, -68, -68, 0]);
+    // La terza (alta 90) sale in prima: prima e seconda scendono di 98.
+    expect([0, 1, 2, 3].map((i) => scostamento(altezze, 8, 2, 0, i))).toEqual([98, 98, 0, 0]);
+    // Nessuna sollevata: nessuno si muove.
+    expect(scostamento(altezze, 8, -1, 2, 1)).toBe(0);
+  });
+});
+
+type Servizio = { id: string; nome: string };
+const servizi: Servizio[] = [
+  { id: '1', nome: 'Taglio' },
+  { id: '2', nome: 'Barba' },
+  { id: '3', nome: 'Sfumatura' },
+];
+
+function ElencoDiProva({ onRiordina }: { onRiordina?: (voci: Servizio[]) => void }) {
+  const [voci, setVoci] = useState(servizi);
+  return (
+    <GestureHandlerRootView>
+      <ElencoRiordinabile
+        voci={voci}
+        chiave={(s) => s.id}
+        nome={(s) => s.nome}
+        disegna={(s) => <Testo stile="riga">{s.nome}</Testo>}
+        onRiordina={(nuove) => {
+          setVoci(nuove);
+          onRiordina?.(nuove);
+        }}
+      />
+    </GestureHandlerRootView>
+  );
+}
+
+const ordine = () => screen.getAllByText(/Taglio|Barba|Sfumatura/).map((t) => t.props.children);
+
+describe('ElencoRiordinabile sul telefono', () => {
+  it('la maniglia è regolabile per lo screen reader: dice la posizione e sposta di un posto', async () => {
+    await render(<ElencoDiProva />);
+    const maniglia = screen.getByLabelText('Sposta Taglio');
+    expect(maniglia.props.accessibilityRole).toBe('adjustable');
+    expect(maniglia.props.accessibilityValue).toEqual({ text: '1 di 3' });
+    await fireEvent(maniglia, 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
+    expect(ordine()).toEqual(['Barba', 'Taglio', 'Sfumatura']);
+    expect(screen.getByLabelText('Sposta Taglio').props.accessibilityValue).toEqual({
+      text: '2 di 3',
+    });
+  });
+
+  it('la prima non sale e l’ultima non scende', async () => {
+    const onRiordina = jest.fn();
+    await render(<ElencoDiProva onRiordina={onRiordina} />);
+    await fireEvent(screen.getByLabelText('Sposta Taglio'), 'accessibilityAction', {
+      nativeEvent: { actionName: 'decrement' },
+    });
+    await fireEvent(screen.getByLabelText('Sposta Sfumatura'), 'accessibilityAction', {
+      nativeEvent: { actionName: 'increment' },
+    });
+    expect(onRiordina).not.toHaveBeenCalled();
+  });
+
+  it('il trascinamento parte dopo una pressione breve, per non rubare lo scorrimento', async () => {
+    await render(<ElencoDiProva />);
+    const gesto = getByGestureTestId('trascina-0') as unknown as {
+      config: { enabled: boolean; activateAfterLongPress: number };
+    };
+    expect(gesto.config.enabled).toBe(true);
+    expect(gesto.config.activateAfterLongPress).toBeGreaterThan(0);
+  });
+
+  it('disattivato (salvataggio in corso): niente trascinamento né spostamenti', async () => {
+    const onRiordina = jest.fn();
+    await render(
+      <GestureHandlerRootView>
+        <ElencoRiordinabile
+          voci={servizi}
+          chiave={(s) => s.id}
+          nome={(s) => s.nome}
+          disegna={(s) => <Testo>{s.nome}</Testo>}
+          onRiordina={onRiordina}
+          disattivato
+        />
+      </GestureHandlerRootView>,
+    );
+    await fireEvent(screen.getByLabelText('Sposta Taglio'), 'accessibilityAction', {
+      nativeEvent: { actionName: 'increment' },
+    });
+    expect(onRiordina).not.toHaveBeenCalled();
+    expect(
+      (getByGestureTestId('trascina-0') as unknown as { config: { enabled: boolean } }).config
+        .enabled,
+    ).toBe(false);
+  });
+});
+
+describe('ElencoRiordinabile sul sito', () => {
+  beforeEach(() => jest.replaceProperty(Platform, 'OS', 'web'));
+  afterEach(() => jest.restoreAllMocks());
+
+  it('pulsanti "Sposta su" e "Sposta giù" con il nome della voce, spenti ai due capi', async () => {
+    await render(<ElencoDiProva />);
+    expect(screen.getByLabelText('Sposta su Taglio')).toBeDisabled();
+    expect(screen.getByLabelText('Sposta giù Sfumatura')).toBeDisabled();
+    await fireEvent.press(screen.getByLabelText('Sposta su Sfumatura'));
+    expect(ordine()).toEqual(['Taglio', 'Sfumatura', 'Barba']);
+    await fireEvent.press(screen.getByLabelText('Sposta giù Taglio'));
+    expect(ordine()).toEqual(['Sfumatura', 'Taglio', 'Barba']);
+    expect(screen.queryByLabelText('Sposta Taglio')).toBeNull();
+  });
+});
