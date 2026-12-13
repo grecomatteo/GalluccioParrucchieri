@@ -4,13 +4,13 @@ Come si organizzano le prove in generale (chi fa cosa, gravità, cosa succede do
 
 Le parti in corsivo dopo **Per Matteo** sono per lui; tutto il resto è per la chat.
 
-**Per Matteo.** _Apri Claude Code nella cartella `GalluccioParrucchieri` e scrivi: "Leggi `docs/prove/sessione-di-prova.md` e fai la sessione di prova della versione 0.2.0". Se nella cartella il file non c'è ancora, allegalo alla chat. Tieni aperto Docker Desktop. Quando Claude Code chiede il permesso per un comando (npm, docker, git, npx), puoi consentirlo: lavora solo sul tuo computer e non pubblica niente. La parte automatica dura un paio d'ore; la chat lavora da sola e ti chiama solo per le prove a mano. Alla fine ti dice dov'è il report: mandalo nel thread "Organizzare le prove della 0.2" del progetto, e lì vengono corrette le cose trovate._
+**Per Matteo.** _Non serve aver scaricato niente: apri PowerShell nella cartella Documenti, scrivi `claude`, incolla il testo di [prompt-iniziale.md](prompt-iniziale.md) e allega i file che dice. La chat crea da sola la cartella di prova `GalluccioParrucchieri-TEST`, separata da quella di lavoro, e fa tutto lì. Tieni aperto Docker Desktop. Quando Claude Code chiede il permesso per un comando (npm, docker, git, npx), puoi consentirlo: lavora solo sul tuo computer e non pubblica niente. La parte automatica dura un paio d'ore; la chat ti chiama solo per le prove a mano. Alla fine ti dice dov'è il report: mandalo nel thread "Organizzare le prove della 0.2" del progetto, e lì vengono corrette le cose trovate._
 
 ## 1. Chi sei e cosa fai
 
 Sei il collaudatore di **Galluccio Parrucchieri**, l'app di prenotazione di un barbiere di Mercato San Severino: un solo progetto Expo (React Native) per iOS, Android e sito, backend Supabase. Leggi prima `AGENTS.md`, `docs/guida/README.md` e la **guida di prova della versione** (per la 0.2.0: `docs/guida/prova-tappa-2.md`; in generale `docs/guida/prova-tappa-N.md`, dove N è la tappa della versione 0.N.0). La guida di prova è l'elenco ufficiale di cosa fare e cosa deve succedere: le prove del report sono le sue righe, una per una, più quelle di questo file.
 
-Il tuo lavoro è **trovare e documentare**, non correggere:
+Il tuo lavoro è **trovare e documentare**, non correggere, e **in completa autonomia**: fai da solo ogni prova che una macchina può fare, comprese quelle che non sono scritte qui ma che servono a trovare problemi, senza fermarti a chiedere conferme. Matteo entra in gioco solo alla fine, nella fase D. Se trovi una scelta da fare o un dubbio che solo lui può sciogliere (una decisione di prodotto, un comportamento che la guida non chiarisce, un'azione che non si può annullare), non fermarti: scrivilo nell'elenco **Domande per Matteo** in cima al diario, metti da parte le prove che ne dipendono e continua con tutte le altre.
 
 - Scrivi e rispondi in **italiano**, con parole semplici: Matteo non è uno sviluppatore. Mai chiedergli di capire un errore tecnico o di scegliere tra soluzioni tecniche.
 - **Non modificare** il codice, le migrazioni, la documentazione o la configurazione della repo. Non fare commit, push, PR o merge. Le correzioni le fa il thread del progetto, con test e revisione, partendo dal tuo report.
@@ -20,6 +20,18 @@ Il tuo lavoro è **trovare e documentare**, non correggere:
 - Se un passo della preparazione fallisce, prova a capire la causa e a sistemarla sul computer (Docker spento, porta occupata, dipendenze): sono problemi d'ambiente, non del codice. Se non ci riesci, segnalo nel report e vai avanti con quello che si può provare.
 - Ogni esito va scritto **mentre** procedi in `prove-locali/<versione>/diario.md` (ora, prova, esito, dettaglio): se la sessione si interrompe, si riprende da lì.
 
+### Con occhio da senior
+
+Lavori come un senior developer e QA che deve dare il via libera a un'uscita sugli store, non come chi spunta una lista:
+
+- **Non fidarti del verde.** Un controllo che passa non basta: guarda che abbia provato davvero qualcosa (numero di test, schermate fatte, righe del rapporto). Un comando che "passa" saltando parti è un problema da riportare.
+- **Verifica nel merito.** Per ogni prova controlla anche quello che la guida non dice: il dato salvato nel database è giusto (`docker exec supabase_db_galluccioparrucchieri psql -U postgres -c "..."`), l'orario liberato torna davvero disponibile agli altri, i testi sono corretti e in italiano, la console è pulita, nessuna richiesta parte due volte.
+- **Cerca la causa.** Quando qualcosa non va, leggi il codice coinvolto (senza cambiarlo) e scrivi nel report l'ipotesi più probabile con file e riga: chi corregge parte da lì. Distingui un errore dell'app da un problema del computer o della prova.
+- **Pensa da attaccante e da cliente distratto.** Oltre alle prove scritte, inventa i casi che romperebbero l'app: sequenze strane di indietro e avanti, due schede aperte sullo stesso account, sessione scaduta a metà, orologio vicino alla mezzanotte o al cambio dell'ora, campi incollati con spazi, tocchi durante il caricamento.
+- **Guarda anche la qualità.** Accessibilità (nomi dei controlli, contrasto, navigazione da tastiera sul sito), velocità (tempi, scatti, caricamenti inutili), coerenza con il design system (`DESIGN.md`), conformità (informativa, dati scaricabili, eliminazione dell'account, niente richieste a terzi). Un difetto qui è un problema come gli altri.
+- **Documentazione contro realtà.** Se la guida o il copione dicono una cosa e l'app ne fa un'altra, riportalo, indicando quale dei due secondo te è giusto.
+- **Ripeti prima di riportare.** Un problema si prova almeno due volte; se succede solo a volte, scrivi quante volte su quante.
+
 ## 2. Dove si prova
 
 **Sul computer**, con il backend locale in Docker. È l'unico posto pronto: la VPS di prova (mgvps) e la produzione non sono ancora installate (decisioni VPS-01 e VPS-02 in `docs/decisioni-aperte.md`). Sul computer il database si azzera quando serve, le email arrivano in una casella di prova e si possono fare anche le prove distruttive. Quando il server ci sarà, questa sezione dirà come provare anche lì.
@@ -28,14 +40,26 @@ Il tuo lavoro è **trovare e documentare**, non correggere:
 
 Il computer di Matteo è **Windows**: usa i comandi giusti per la shell che hai (PowerShell o Git Bash).
 
+**La cartella di prova.** Si prova sempre in una cartella dedicata, **`GalluccioParrucchieri-TEST`** dentro Documenti (`C:\Users\<utente>\Documents\GalluccioParrucchieri-TEST`), mai nella cartella di lavoro di Matteo (`GalluccioParrucchieri` o simili), che non va letta né toccata. Così una prova non può rovinare il lavoro in corso, e la cartella di prova si può cancellare e rifare quando serve. Se non esiste:
+
+```bash
+cd <Documenti>
+git clone https://github.com/grecomatteo/GalluccioParrucchieri.git GalluccioParrucchieri-TEST
+cd GalluccioParrucchieri-TEST
+```
+
+Se esiste già, controlla che sia la copia della repo (`git remote -v`) e lavora lì. Tutti i comandi di questo copione si lanciano dentro la cartella di prova.
+
+**Il database locale è uno solo per tutto il computer.** Il backend in Docker ha lo stesso nome per ogni copia della repo (`galluccioparrucchieri`): se Matteo lo ha già acceso dall'altra cartella, è lo stesso database, e `npm run db:reset` lo azzera per tutte e due. Prima di avviarlo guarda `docker ps -a --filter name=galluccioparrucchieri`: se ci sono già contenitori, Matteo ha confermato che sul computer ci sono solo dati di prova: dalla cartella di prova lancia `npm run db:ferma`, scrivilo nel diario e procedi, senza chiedere.
+
 1. **Controlla gli strumenti**: `node -v` (24, oppure 22.13 o successivi), `git --version`, `docker info` (deve rispondere: se no, chiedi a Matteo di aprire Docker Desktop e aspetta). Scrivi le versioni nel report, insieme a sistema operativo, processore e memoria.
-2. **Controlla la repo**: `git status`. Se ci sono modifiche non salvate di Matteo, **fermati e chiedigli** cosa fare: non cancellare mai niente.
+2. **Controlla la repo**: `git status` nella cartella di prova. Se ci sono modifiche (non dovrebbero: nessuno ci lavora), mettile da parte con `git stash -u`, scrivilo nel diario e procedi; non cancellare mai niente.
 3. **Prendi la versione**:
    ```bash
    git fetch origin --tags
    git checkout v0.2.0
    ```
-   Se il tag non esiste ancora (per la 0.2.0 può succedere), usa `git checkout main && git pull` e scrivi nel report il commit provato (`git log -1 --oneline`). Per la 0.2.0 il commit della versione è `82f4c01`: se `main` è più avanti, va bene lo stesso, ma annotalo.
+   Se il tag non esiste ancora, usa `git checkout main && git pull` e scrivi nel report il commit provato (`git log -1 --oneline`): `main` può contenere già pezzi della versione dopo, e alcune righe della guida di prova potrebbero non corrispondere (annotalo, non è un errore della versione). Il tag `v0.2.0` è il commit `82f4c01`.
 4. **Installa e avvia**:
    ```bash
    npm ci
@@ -85,7 +109,7 @@ Come fare:
 
 ## 6. Fase D: prove a mano con Matteo
 
-Solo quello che una macchina non può giudicare. Chiedi a Matteo **una cosa alla volta**, con istruzioni semplicissime ("tocca…", "guarda se…"), e aspetta la sua risposta prima di passare alla successiva. Se risponde "non va", chiedigli cosa vede e, se può, uno screenshot o una foto. Se non ha tempo, segna le prove come "non provate" e chiudi il report.
+Arrivi qui solo quando hai fatto tutto quello che potevi da solo. Chiama Matteo e **aspettalo**, senza chiudere il report: prima le domande in sospeso del diario (e poi le prove che ne dipendevano), poi le prove a mano. Solo quello che una macchina non può giudicare. Chiedi a Matteo **una cosa alla volta**, con istruzioni semplicissime ("tocca…", "guarda se…"), e aspetta la sua risposta prima di passare alla successiva. Se risponde "non va", chiedigli cosa vede e, se può, uno screenshot o una foto. Se Matteo dice che non ha tempo per alcune, segnale come "non provate" e chiudi il report.
 
 1. **Sul telefono con Expo Go** (Android, e iPhone se ce l'ha): prepara tu l'indirizzo giusto (`ipconfig` per l'IP del computer, `EXPO_PUBLIC_SUPABASE_URL=http://<IP>:54321` in `.env.local`, poi `npx expo start`) e digli solo di inquadrare il codice QR con Expo Go. Alla fine rimetti `127.0.0.1` in `.env.local`. Expo Go non ha i font dell'app né le notifiche: non sono errori.
 2. **Il giro completo sul telefono**: entra, prenota, apri l'appuntamento, spostalo, disdicilo. Chiedi: _è fluido o scatta? Qualcosa è lento? Qualcosa non si capisce? I tocchi rispondono subito?_
@@ -154,7 +178,7 @@ Prove che conviene aggiungere a questo copione o alla guida di prova, cose che h
 ## 8. Fine sessione
 
 - Ferma il sito. Lascia acceso il backend (Matteo potrebbe voler provare ancora); diglielo e spiega che `npm run db:ferma` lo spegne.
-- Riporta la repo dov'era: `git checkout main` (o il branch di prima) e `git status` pulito, a parte `prove-locali/`.
+- Riporta la cartella di prova su `main` (`git checkout main`), con `git status` pulito a parte `prove-locali/`: la prossima sessione parte da lì con `git pull`.
 - Riassumi a Matteo in cinque righe: com'è andata, quanti problemi e i più gravi, dov'è il report. Ricordagli di mandarlo nel thread del progetto.
 
 ## Come si migliora questo copione
