@@ -2,6 +2,8 @@
 // WhatsApp, Instagram e la posizione sulla mappa, che la Home del cliente mostra come pulsanti, e il
 // santo patrono, che le festività proposte (OR-03) aggiungono alle feste nazionali.
 // Tutti facoltativi: un contatto vuoto non compare nell'app. Solo il proprietario.
+// Nessun completamento automatico: sono i dati del salone, non quelli di chi scrive (il browser
+// proporrebbe l'indirizzo di casa del proprietario).
 // La posizione si incolla dalla mappa: niente permesso di localizzazione (vedi
 // docs/guida/gestionale.md, "Contatti e regole").
 import { View } from 'react-native';
@@ -99,8 +101,7 @@ function Modulo({ iniziali, rileggi }: PropsModulo) {
         onChangeText={(v) => cambia('indirizzo', v)}
         errore={errori.indirizzo}
         placeholder="Via e numero civico"
-        autoComplete="street-address"
-        textContentType="streetAddressLine1"
+        autoComplete="off"
         returnKeyType="next"
         onSubmitEditing={() => avanti('indirizzo')}
       />
@@ -111,8 +112,7 @@ function Modulo({ iniziali, rileggi }: PropsModulo) {
         onChangeText={(v) => cambia('citta', v)}
         errore={errori.citta}
         placeholder="CAP e città"
-        autoComplete="postal-address-locality"
-        textContentType="addressCity"
+        autoComplete="off"
         returnKeyType="next"
         onSubmitEditing={() => avanti('citta')}
       />
