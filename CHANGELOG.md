@@ -23,6 +23,7 @@ Cosa cambia in ogni versione dell'app, scritto per chi la usa e per chi la prova
 
 - Gli account dei clienti che non usano l'app da 24 mesi non restano per sempre: arriva un'email di avviso e, se il cliente non rientra entro la data indicata (almeno 30 giorni dopo), l'account si elimina come se lo facesse lui. Se le nostre email hanno un guasto non si elimina nessuno; l'avviso è nello scarico dei dati e l'informativa lo dice.
 - Ogni accesso al gestionale dato, cambiato o tolto dal proprietario resta in un registro per 24 mesi; chi lavora nel salone ritrova le righe che lo riguardano nello scarico dei propri dati.
+- Nel gestionale un barbiere vede il telefono di un cliente solo per gli appuntamenti futuri o di questo ultimo mese: per quelli vecchi non gli serve, e così l'agenda di anni non diventa una rubrica. Il proprietario lo vede sempre.
 
 ## 0.2.0 · Prenotazione (12 dicembre 2026)
 

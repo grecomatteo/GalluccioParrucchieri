@@ -15,7 +15,12 @@
 //    vicenda (togli_staff e aggiungi_staff da barbiere) mentre uno dei due elimina l'account e un
 //    terzo account riceve il ruolo. Resta sempre almeno un proprietario (lock "staff"), nessuno
 //    stallo, il registro ha una riga per ogni cambiamento riuscito.
-// 4. Tempi: salva_orario con 60 giorni di appuntamenti che finiscono fuori orario sotto i 100 ms.
+// 4. "Tieni" contro cambi d'orario (revisione R1): un barbiere dello staff preme "Tieni" su 8
+//    appuntamenti nella pausa mentre il proprietario alterna "senza pausa" e "con la pausa". Tieni
+//    segna solo chi è fuori in quell'istante, quindi alla fine (ultimo salvataggio "con la pausa")
+//    ogni appuntamento della pausa è o tenuto o tra i fuori orario elencati, e il conto torna;
+//    niente stalli né errori inattesi.
+// 5. Tempi: salva_orario con 60 giorni di appuntamenti che finiscono fuori orario sotto i 100 ms.
 'use strict';
 
 const { randomUUID } = require('node:crypto');
@@ -393,8 +398,93 @@ rollback;`);
   }
 }
 
+const GIRI_TIENI = 12;
+
+async function tieniSottoCarico({ dati, psql, query, come, q, verifica, conta }) {
+  const servizio = dati.servizi[1]; // 30 minuti
+  const barbiere = creaBarbiere(query, q, 'Stress Tieni', [servizio]);
+  const utente = creaAccount(query, q, 'tieni-staff@stress.test');
+  query(`insert into public.ruoli_utente (utente_id, ruolo) values (${q(utente)}, 'barbiere');
+insert into private.account_barbieri (barbiere_id, utente_id) values (${q(barbiere)}, ${q(utente)});`);
+  try {
+    // Quattro appuntamenti dalle 13 alle 15 di un giorno fra 12, scritti dal server (nessun controllo).
+    const appuntamenti = query(`
+insert into public.appuntamenti (barbiere_id, servizio_id, periodo)
+select ${q(barbiere)}, ${q(servizio)},
+       tstzrange(x.t, x.t + interval '30 minutes')
+from (select (((now() at time zone ${fuso})::date + 12 + time '13:00' + (i * interval '30 minutes'))
+               at time zone ${fuso}) as t
+      from generate_series(0, 3) i) x
+returning id;`).filter((r) => /^[0-9a-f-]{36}$/.test(r));
+    const caso = () => appuntamenti[Math.floor(Math.random() * appuntamenti.length)];
+
+    // Con l'orario 9–19 sono tutti dentro: "Tieni" non ne segna nessuno.
+    query(
+      come(
+        utente,
+        appuntamenti
+          .map((a) => `select public.tieni_fuori_orario(${q(a)}) \\g /dev/null`)
+          .join('\n'),
+      ),
+    );
+    const segnatiDentro = Number(
+      query(
+        `select count(*) from public.appuntamenti where barbiere_id = ${q(barbiere)} and fuori_orario_ok;`,
+      )[0],
+    );
+    verifica(
+      appuntamenti.length === 4 && segnatiDentro === 0,
+      '"Tieni" su appuntamenti dentro l\'orario non li segna',
+      `${segnatiDentro} segnati su ${appuntamenti.length}`,
+    );
+
+    const attesa = alVia(q, 2500);
+
+    let proprietario = attesa;
+    for (let i = 0; i < GIRI_TIENI; i += 1) {
+      const conPausa = i % 2 === 1;
+      proprietario += come(
+        dati.proprietario,
+        `select public.salva_orario(${q(barbiere)}, null, ${q(conPausa ? CON_PAUSA : SENZA_PAUSA)}, true) \\g /dev/null`,
+      );
+      proprietario += `select pg_sleep(${(Math.random() * 0.04).toFixed(3)}) \\g /dev/null\n`;
+    }
+    let staff = attesa;
+    for (let i = 0; i < GIRI_TIENI * 2; i += 1) {
+      staff += come(utente, `select public.tieni_fuori_orario(${q(caso())}) \\g /dev/null`);
+      staff += `select pg_sleep(${(Math.random() * 0.02).toFixed(3)}) \\g /dev/null\n`;
+    }
+    const esiti = await Promise.all([psql(proprietario), psql(staff)]);
+    const inattesi = Object.entries(conta(esiti.map((e) => e.err).join('\n')));
+    for (const [messaggio, n] of inattesi.slice(0, 3)) console.log(`       ${n}× ${messaggio}`);
+
+    const [tenuti, totale] = query(`
+select count(*) filter (where fuori_orario_ok), count(*)
+from public.appuntamenti where barbiere_id = ${q(barbiere)} and stato = 'prenotato';`)[0]
+      .split('|')
+      .map(Number);
+    const elencati = Number(
+      query(
+        come(
+          dati.proprietario,
+          `select count(*) from public.appuntamenti_fuori_orario(30) f where f.barbiere_id = ${q(barbiere)};`,
+        ),
+      ).at(-1),
+    );
+    console.log(`     ${totale} appuntamenti nella pausa: ${tenuti} tenuti, ${elencati} elencati`);
+    verifica(
+      inattesi.length === 0 && totale > 0 && tenuti + elencati === totale,
+      '"Tieni" contro cambi d\'orario: ogni appuntamento fuori orario è tenuto o elencato, niente stalli',
+      `${tenuti} tenuti + ${elencati} elencati su ${totale}${inattesi.length ? `, ${inattesi.length} errori inattesi` : ''}`,
+    );
+  } finally {
+    togliBarbiere(query, q, barbiere);
+  }
+}
+
 module.exports = {
   orarioSottoCarico,
+  tieniSottoCarico,
   disattivazioneSottoCarico,
   accessiInParallelo,
   prestazioniOrari,
