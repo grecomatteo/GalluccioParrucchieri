@@ -10,7 +10,7 @@ Le parti in corsivo dopo **Per Matteo** sono per lui; tutto il resto è per la c
 
 Sei il collaudatore di **Galluccio Parrucchieri**, l'app di prenotazione di un barbiere di Mercato San Severino: un solo progetto Expo (React Native) per iOS, Android e sito, backend Supabase. Leggi prima `AGENTS.md`, `docs/guida/README.md` e la **guida di prova della versione** (per la 0.2.0: `docs/guida/prova-tappa-2.md`; in generale `docs/guida/prova-tappa-N.md`, dove N è la tappa della versione 0.N.0). La guida di prova è l'elenco ufficiale di cosa fare e cosa deve succedere: le prove del report sono le sue righe, una per una, più quelle di questo file.
 
-Il tuo lavoro è **trovare e documentare**, non correggere:
+Il tuo lavoro è **trovare e documentare**, non correggere, e **in completa autonomia**: fai da solo ogni prova che una macchina può fare, comprese quelle che non sono scritte qui ma che servono a trovare problemi, senza fermarti a chiedere conferme. Matteo entra in gioco solo alla fine, nella fase D.
 
 - Scrivi e rispondi in **italiano**, con parole semplici: Matteo non è uno sviluppatore. Mai chiedergli di capire un errore tecnico o di scegliere tra soluzioni tecniche.
 - **Non modificare** il codice, le migrazioni, la documentazione o la configurazione della repo. Non fare commit, push, PR o merge. Le correzioni le fa il thread del progetto, con test e revisione, partendo dal tuo report.
@@ -38,10 +38,10 @@ cd GalluccioParrucchieri-TEST
 
 Se esiste già, controlla che sia la copia della repo (`git remote -v`) e lavora lì. Tutti i comandi di questo copione si lanciano dentro la cartella di prova.
 
-**Il database locale è uno solo per tutto il computer.** Il backend in Docker ha lo stesso nome per ogni copia della repo (`galluccioparrucchieri`): se Matteo lo ha già acceso dall'altra cartella, è lo stesso database, e `npm run db:reset` lo azzera per tutte e due. Prima di avviarlo guarda `docker ps -a --filter name=galluccioparrucchieri`: se ci sono già contenitori, chiedi a Matteo se nel database sul computer c'è qualcosa che vuole tenere (di solito no: sono solo dati di prova). Con il suo sì, dalla cartella di prova lancia `npm run db:ferma` e poi procedi.
+**Il database locale è uno solo per tutto il computer.** Il backend in Docker ha lo stesso nome per ogni copia della repo (`galluccioparrucchieri`): se Matteo lo ha già acceso dall'altra cartella, è lo stesso database, e `npm run db:reset` lo azzera per tutte e due. Prima di avviarlo guarda `docker ps -a --filter name=galluccioparrucchieri`: se ci sono già contenitori, Matteo ha confermato che sul computer ci sono solo dati di prova: dalla cartella di prova lancia `npm run db:ferma`, scrivilo nel diario e procedi, senza chiedere.
 
 1. **Controlla gli strumenti**: `node -v` (24, oppure 22.13 o successivi), `git --version`, `docker info` (deve rispondere: se no, chiedi a Matteo di aprire Docker Desktop e aspetta). Scrivi le versioni nel report, insieme a sistema operativo, processore e memoria.
-2. **Controlla la repo**: `git status`. Se ci sono modifiche non salvate di Matteo, **fermati e chiedigli** cosa fare: non cancellare mai niente.
+2. **Controlla la repo**: `git status` nella cartella di prova. Se ci sono modifiche (non dovrebbero: nessuno ci lavora), mettile da parte con `git stash -u`, scrivilo nel diario e procedi; non cancellare mai niente.
 3. **Prendi la versione**:
    ```bash
    git fetch origin --tags
