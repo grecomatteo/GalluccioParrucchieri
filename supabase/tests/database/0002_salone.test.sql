@@ -45,7 +45,7 @@ select tests.come_amministratore();
 
 -- Cliente
 select tests.come(:'anna');
-select is_empty('select * from public.chiusure', 'il cliente non vede le chiusure (il motivo può essere personale)');
+select is_empty('select id from public.chiusure', 'il cliente non vede le chiusure (il motivo può essere personale)');
 select throws_ok($$insert into public.servizi (nome, durata_minuti, prezzo_centesimi) values ('Gratis', 30, 0)$$,
   '42501', null, 'il cliente non crea servizi');
 update public.servizi set prezzo_centesimi = 1 where id = :'taglio';
@@ -59,8 +59,8 @@ select results_eq(
 
 -- Barbiere
 select tests.come(:'marco_utente');
-select results_eq('select motivo from public.chiusure order by motivo', $$values ('Ferie'), ('Visita')$$,
-  'il barbiere vede le proprie assenze e le chiusure del salone');
+select results_eq('select barbiere_id is null from public.chiusure order by lower(periodo)', $$values (false), (true)$$,
+  'il barbiere vede le proprie assenze e le chiusure del salone (senza motivo, 0035)');
 select tests.come_amministratore();
 
 -- Proprietario
