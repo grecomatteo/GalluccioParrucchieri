@@ -26,7 +26,10 @@ export default function Appuntamenti() {
   // `navigation.setParams` cambia i parametri di questa schermata; `router.setParams` quelli
   // della schermata in vista, che potrebbe già essere un'altra.
   const navigation = useNavigation();
-  const parametri = useLocalSearchParams<{ disdetto?: string | string[] }>();
+  const parametri = useLocalSearchParams<{
+    disdetto?: string | string[];
+    id?: string | string[];
+  }>();
   const idParametro = parametroUuid(parametri.disdetto);
   // Disdetto davvero: la disdetta riuscita lo segna subito così nella cache (`useAnnulla`).
   const miei = useMieiAppuntamenti();
@@ -47,9 +50,15 @@ export default function Appuntamenti() {
   }
 
   const conParametro = parametri.disdetto !== undefined;
+  // `id` arriva solo per sbaglio: tornando qui da "Non lo trovo" con `replace`, Expo Router porta
+  // con sé il parametro del dettaglio e l'indirizzo restava `/appuntamenti?id=…` (report di
+  // prova 0.2.0, P11). L'elenco non lo usa: si toglie come `disdetto`.
+  const conId = parametri.id !== undefined;
   useEffect(() => {
-    if (conParametro) navigation.setParams({ disdetto: undefined } as never);
-  }, [conParametro, navigation]);
+    if (conParametro || conId) {
+      navigation.setParams({ disdetto: undefined, id: undefined } as never);
+    }
+  }, [conParametro, conId, navigation]);
 
   useEffect(() => {
     if (conferme === 0) return;

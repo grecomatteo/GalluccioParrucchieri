@@ -200,9 +200,12 @@ export function PassoOrario({
   const pronti = servizio !== undefined && chiFa !== undefined && !servizioNonValido;
   // Spostando, il vecchio appuntamento non occupa il suo orario (il server lo controlla: solo un
   // appuntamento proprio e prenotato).
-  const richiesta = pronti
-    ? { servizio: idServizio, barbiere, ignora: spostando?.id ?? null }
-    : null;
+  // Dopo uno spostamento riuscito il vecchio è annullato: le letture che lo "ignorano" si
+  // fermano, altrimenti, nel momento prima di lasciare il passo, ripartivano e il server le
+  // rifiutava (report di prova 0.2.0, P8).
+  const spostato = spostando !== undefined && spostamento.isSuccess;
+  const richiesta =
+    pronti && !spostato ? { servizio: idServizio, barbiere, ignora: spostando?.id ?? null } : null;
   const primi = usePrimiPostiLiberi(richiesta, { aggiorna: inVista });
   // Spostando, il proprio orario torna libero (si legge "ignorandolo") ma non è uno spostamento:
   // con lo stesso barbiere non si mostra, né fra gli orari né come primo posto libero.
@@ -922,27 +925,35 @@ function GrigliaOrari({
   scelta: Scelta | null;
   onOrario: (o: OrarioDelGiorno) => void;
 }) {
-  const [larghezza, setLarghezza] = useState(0);
   const gap = tema.spazio.s;
   const perRiga = useScalaTesto() > scalaTestoInColonna ? orariPerRigaTestoGrande : orariPerRiga;
-  const lato = larghezza > 0 ? (larghezza - gap * (perRiga - 1)) / perRiga : undefined;
+  // Righe esplicite con tessere `flex: 1`, non una larghezza calcolata: con la larghezza divisa
+  // in parti esatte (125,33 punti) gli arrotondamenti del telefono mandavano a capo la terza
+  // tessera, e su iPhone grandi gli orari stavano su due colonne (report di prova 0.2.0, P16).
+  // L'ultima riga si completa con spazi vuoti, così le tessere restano tutte uguali.
+  const righe: OrarioDelGiorno[][] = [];
+  for (let i = 0; i < orari.length; i += perRiga) righe.push(orari.slice(i, i + perRiga));
   return (
     <View style={{ gap: tema.spazio.xs }}>
       <Testo stile="secondario">{nome}</Testo>
       <GruppoScelte nome={`Orari: ${nome.toLowerCase()}`}>
-        <View
-          onLayout={(e) => setLarghezza(e.nativeEvent.layout.width)}
-          style={{ width: '100%', flexDirection: 'row', flexWrap: 'wrap', gap }}
-        >
-          {orari.map((o) => (
-            <TesseraOrario
-              key={o.inizio.getTime()}
-              ora={formattaOra(o.ore, o.minuti)}
-              selezionato={scelta?.inizio.getTime() === o.inizio.getTime()}
-              onPress={() => onOrario(o)}
-              etichetta={etichettaOrario({ ...giorno.parti, ore: o.ore, minuti: o.minuti })}
-              style={lato ? { width: lato } : { flexGrow: 1 }}
-            />
+        <View style={{ width: '100%', gap }}>
+          {righe.map((riga) => (
+            <View key={riga[0]?.inizio.getTime()} style={{ flexDirection: 'row', gap }}>
+              {riga.map((o) => (
+                <TesseraOrario
+                  key={o.inizio.getTime()}
+                  ora={formattaOra(o.ore, o.minuti)}
+                  selezionato={scelta?.inizio.getTime() === o.inizio.getTime()}
+                  onPress={() => onOrario(o)}
+                  etichetta={etichettaOrario({ ...giorno.parti, ore: o.ore, minuti: o.minuti })}
+                  style={{ flex: 1 }}
+                />
+              ))}
+              {Array.from({ length: perRiga - riga.length }, (_, i) => (
+                <View key={`vuoto-${i}`} style={{ flex: 1 }} />
+              ))}
+            </View>
           ))}
         </View>
       </GruppoScelte>

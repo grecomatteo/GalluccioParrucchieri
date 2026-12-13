@@ -55,10 +55,11 @@ describe('useBarbieri con la copia sul dispositivo', () => {
 
   it('con la copia la mostra subito, poi la aggiorna dal server', async () => {
     mockArchivio.set(chiaviCopia.barbieri, scriviCopia(vecchi, Date.now() - 60_000));
-    leggi.mockResolvedValue(nuovi);
+    const rispondi = rispostaInAttesa();
     const { result } = await renderHook(() => useBarbieri(), { wrapper: contenitore() });
     expect(result.current.isPending).toBe(false);
     expect(result.current.data).toEqual(vecchi);
+    rispondi();
     await waitFor(() => expect(result.current.data).toEqual(nuovi));
     expect(leggi).toHaveBeenCalledTimes(1);
   });
