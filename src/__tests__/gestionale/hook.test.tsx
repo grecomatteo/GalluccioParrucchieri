@@ -209,6 +209,32 @@ describe('useAgenda', () => {
     expect(result.current.isPlaceholderData).toBe(false);
   });
 
+  it('al cambio di account i dati di prima non restano nemmeno come segnaposto', async () => {
+    const finto = clientFinto({
+      'rpc:agenda_salone': (r) => ({ data: agenda(dalDi(r), [blocco]), error: null }),
+    });
+    jest.mocked(supabase).mockReturnValue(finto.client);
+    const { Contenitore } = contenitore();
+    const { result, rerender } = await renderHook(
+      () => useAgenda({ dal: '2026-12-10' }, { attiva: false }),
+      { wrapper: Contenitore },
+    );
+    await waitFor(() => expect(result.current.data?.appuntamenti).toHaveLength(1));
+    jest.mocked(useSessione).mockReturnValue({
+      sessione: { user: { id: 'u2' } } as never,
+      caricamento: false,
+      configurato: true,
+    });
+    jest
+      .mocked(supabase)
+      .mockReturnValue(
+        clientFinto({ 'rpc:agenda_salone': () => new Promise(() => undefined) as never }).client,
+      );
+    await rerender({});
+    expect(result.current.data).toBeUndefined();
+    expect(result.current.isPlaceholderData).toBe(false);
+  });
+
   it('una data impossibile nell’indirizzo non legge niente', async () => {
     const finto = clientFinto({});
     jest.mocked(supabase).mockReturnValue(finto.client);

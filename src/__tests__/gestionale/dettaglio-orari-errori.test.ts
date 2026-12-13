@@ -248,6 +248,8 @@ describe('erroreDelSalone', () => {
 
   it('rete, rifiuto senza rete prima di partire, sconosciuti', () => {
     expect(erroreDelSalone({ message: 'Network request failed' }).azione).toBe('rete');
+    // Safari.
+    expect(erroreDelSalone({ message: 'TypeError: Load failed' }).azione).toBe('rete');
     expect(erroreDelSalone(rifiutoLocale('senza_rete', 'Senza rete')).azione).toBe('rete');
     expect(erroreDelSalone(p('hint_nuovo'))).toMatchObject({
       azione: 'generico',

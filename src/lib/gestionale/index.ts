@@ -2,12 +2,7 @@
 // src/lib/dati/. Ogni argomento ha il suo file (agenda, appuntamento, orari, operazioni; poi
 // clienti, chiusure, serie, orari del salone… con le PR dei prossimi thread). Guida:
 // docs/guida/gestionale.md, "Dati dell'agenda".
-import {
-  keepPreviousData,
-  useQuery,
-  useQueryClient,
-  type QueryClient,
-} from '@tanstack/react-query';
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 
 import { riprovaSeServe } from '@/lib/appuntamenti';
 import { aggiungiGiorni } from '@/lib/prenotazione/orari';
@@ -15,7 +10,7 @@ import { chiaviRuolo } from '@/lib/ruolo';
 import { useSessione } from '@/lib/sessione';
 import { supabase } from '@/lib/supabase';
 
-import { dataValida, leggiAgenda } from './agenda';
+import { condividiAgenda, dataValida, leggiAgenda, type Agenda } from './agenda';
 import { leggiDettaglio } from './appuntamento';
 import { chiaviGestionale, type RichiestaAgenda, type RichiestaOrariLiberi } from './chiavi';
 import { segnaEsitoLettura } from './operazioni';
@@ -68,6 +63,8 @@ function opzioniAgenda(client: QueryClient, idUtente: string, r: RichiestaAgenda
   return {
     queryKey: chiaviGestionale.agenda(idUtente, r),
     queryFn: () => leggiERegistra(client, idUtente, () => leggiAgenda(supabase(), r)),
+    structuralSharing: (vecchia: unknown, nuova: unknown) =>
+      condividiAgenda(vecchia, nuova as Agenda),
     staleTime: intervalloAgenda,
     retry: riprovaSeServe,
   };
@@ -99,7 +96,10 @@ export function useAgenda(r: RichiestaAgenda | null, { attiva }: OpzioniLettura)
       return agenda;
     },
     enabled: idUtente !== null && r !== null && dataValida(r.dal),
-    placeholderData: keepPreviousData,
+    // Solo i dati dello stesso account: se al suo posto ne entra un altro con l'agenda aperta, i
+    // dati di prima non si mostrano nemmeno come segnaposto.
+    placeholderData: (prima: Agenda | undefined, letturaPrima) =>
+      letturaPrima?.queryKey[1] === idUtente ? prima : undefined,
     refetchInterval: attiva ? intervalloAgenda : false,
     refetchOnWindowFocus: attiva ? 'always' : false,
   });

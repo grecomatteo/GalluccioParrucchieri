@@ -39,6 +39,12 @@ export type AppuntamentoAgenda = {
   /** Giorno del salone dell'inizio e dell'ultimo minuto: diversi solo a cavallo della mezzanotte. */
   giorno: string;
   ultimoGiorno: string;
+  /**
+   * Ora dell'orologio del salone in minuti dalla mezzanotte di `giorno` (vedi `minutiNelGiorno`):
+   * la griglia posiziona i blocchi senza chiamare Intl a ogni disegno.
+   */
+  minutoInizio: number;
+  minutoFine: number;
   stato: StatoAppuntamento;
   /** "Luca B.": mai il cognome intero, il telefono o l'email (minimizzazione, T3-05). */
   cliente: string | null;
@@ -112,14 +118,37 @@ export function dataValida(v: unknown): v is string {
 }
 
 /**
- * Il giorno del salone dell'inizio e dell'ultimo istante di un intervallo [inizio, fine). Si
- * calcola una volta sola, quando arriva la risposta: Intl è lento sui telefoni economici, e
- * filtrare una settimana di 500 appuntamenti giorno per giorno lo chiamerebbe migliaia di volte.
+ * Le parti di un istante nel fuso del salone, ricordate per minuto durante una lettura: gli
+ * appuntamenti cominciano e finiscono ogni 5 minuti, quindi una settimana piena ha poche decine
+ * di istanti diversi. Intl è lento sui telefoni economici: senza, una settimana di 500
+ * appuntamenti lo chiamerebbe migliaia di volte a ogni rilettura.
  */
-function giorniToccati(inizio: Date, fine: Date, fuso: string) {
+type Calcolatore = (istante: Date) => { giorno: string; minuti: number };
+
+function calcolatore(fuso: string): Calcolatore {
+  const visti = new Map<number, { giorno: string; minuti: number }>();
+  return (istante) => {
+    const chiave = Math.floor(istante.getTime() / 60_000);
+    let parti = visti.get(chiave);
+    if (!parti) {
+      const p = partiNelFuso(istante, fuso);
+      parti = { giorno: chiaveGiorno(p), minuti: p.ore * 60 + p.minuti };
+      visti.set(chiave, parti);
+    }
+    return parti;
+  };
+}
+
+/** Giorno dell'inizio e dell'ultimo istante di [inizio, fine), e minuti dalla mezzanotte. */
+function collocazione(inizio: Date, fine: Date, nel: Calcolatore) {
+  const a = nel(inizio);
+  const ultimo = nel(new Date(fine.getTime() - 1));
+  const b = nel(fine);
   return {
-    giorno: dataLocale(inizio, fuso),
-    ultimoGiorno: dataLocale(new Date(fine.getTime() - 1), fuso),
+    giorno: a.giorno,
+    ultimoGiorno: ultimo.giorno,
+    minutoInizio: a.minuti,
+    minutoFine: b.minuti + giorniTra(a.giorno, b.giorno) * 1440,
   };
 }
 
@@ -140,7 +169,7 @@ function barbiere(v: unknown): BarbiereAgenda | null {
   };
 }
 
-function appuntamento(v: unknown, fuso: string): AppuntamentoAgenda | null {
+function appuntamento(v: unknown, nel: Calcolatore): AppuntamentoAgenda | null {
   const o = oggetto(v);
   if (!o) return null;
   const id = testo(o.id);
@@ -160,7 +189,7 @@ function appuntamento(v: unknown, fuso: string): AppuntamentoAgenda | null {
     servizio: testo(o.servizio)?.trim() || 'Servizio',
     inizio,
     fine,
-    ...giorniToccati(inizio, fine, fuso),
+    ...collocazione(inizio, fine, nel),
     stato,
     cliente: testo(o.cliente)?.trim() || null,
     tipoCliente: tipi.find((t) => t === o.tipo_cliente) ?? 'anonimo',
@@ -181,18 +210,20 @@ function fascia(v: unknown): FasciaAgenda | null {
   return { barbiereId, giorno, inizio, fine };
 }
 
-function chiusura(v: unknown, fuso: string): ChiusuraAgenda | null {
+function chiusura(v: unknown, nel: Calcolatore): ChiusuraAgenda | null {
   const o = oggetto(v);
   const id = testo(o?.id);
   const inizio = istante(o?.inizio);
   const fine = istante(o?.fine);
   if (!o || !id || !inizio || !fine || fine <= inizio) return null;
+  const posto = collocazione(inizio, fine, nel);
   return {
     id,
     barbiereId: testo(o.barbiere_id),
     inizio,
     fine,
-    ...giorniToccati(inizio, fine, fuso),
+    giorno: posto.giorno,
+    ultimoGiorno: posto.ultimoGiorno,
   };
 }
 
@@ -211,9 +242,10 @@ export function daJsonAgenda(json: unknown): Agenda {
   // Un fuso che Intl non conosce: meglio l'errore adesso che orari sbagliati dopo.
   partiNelFuso(new Date(0), fuso);
 
+  const nel = calcolatore(fuso);
   const grezzi = o.appuntamenti;
   const appuntamenti = grezzi
-    .map((v) => appuntamento(v, fuso))
+    .map((v) => appuntamento(v, nel))
     .filter((a): a is AppuntamentoAgenda => a !== null)
     .sort((a, b) => a.inizio.getTime() - b.inizio.getTime());
   if (grezzi.length > 0 && appuntamenti.length === 0) {
@@ -241,7 +273,7 @@ export function daJsonAgenda(json: unknown): Agenda {
       .map(fascia)
       .filter((f): f is FasciaAgenda => f !== null),
     chiusure: elenco(o.chiusure)
-      .map((v) => chiusura(v, fuso))
+      .map((v) => chiusura(v, nel))
       .filter((c): c is ChiusuraAgenda => c !== null),
     liberi,
   };
@@ -322,4 +354,82 @@ export function chiusureDelGiorno(agenda: Agenda, giorno: string): ChiusuraAgend
 /** I giorni di una lettura, in ordine: `dal`, `dal + 1`, … */
 export function giorniDellAgenda(agenda: Pick<Agenda, 'dal' | 'giorni'>): string[] {
   return Array.from({ length: agenda.giorni }, (_, i) => aggiungiGiorni(agenda.dal, i));
+}
+
+// --- Rilettura senza ridisegni -----------------------------------------------------------
+
+function stessoAppuntamento(a: AppuntamentoAgenda, b: AppuntamentoAgenda): boolean {
+  return (
+    a.id === b.id &&
+    a.barbiereId === b.barbiereId &&
+    a.servizioId === b.servizioId &&
+    a.servizio === b.servizio &&
+    a.inizio.getTime() === b.inizio.getTime() &&
+    a.fine.getTime() === b.fine.getTime() &&
+    a.giorno === b.giorno &&
+    a.ultimoGiorno === b.ultimoGiorno &&
+    a.minutoInizio === b.minutoInizio &&
+    a.minutoFine === b.minutoFine &&
+    a.stato === b.stato &&
+    a.cliente === b.cliente &&
+    a.tipoCliente === b.tipoCliente &&
+    a.fuoriOrario === b.fuoriOrario &&
+    a.serieId === b.serieId
+  );
+}
+
+function stessiLiberi(a: Map<string, Date>, b: Map<string, Date>): boolean {
+  if (a.size !== b.size) return false;
+  for (const [id, d] of a) if (b.get(id)?.getTime() !== d.getTime()) return false;
+  return true;
+}
+
+/**
+ * La lettura nuova che riusa gli oggetti di quella di prima dove non è cambiato niente
+ * (`structuralSharing` di TanStack Query, che da solo non sa confrontare `Date` e `Map`). La
+ * rilettura di ogni minuto dà di solito la stessa agenda: così restituisce proprio l'oggetto di
+ * prima e nessuna schermata si ridisegna; se cambia un appuntamento, solo il suo blocco è un
+ * oggetto nuovo (`React.memo` sugli altri regge).
+ */
+export function condividiAgenda(vecchia: unknown, nuova: Agenda): Agenda {
+  const v = vecchia as Agenda | undefined;
+  if (
+    !v ||
+    !Array.isArray(v.appuntamenti) ||
+    v.dal !== nuova.dal ||
+    v.giorni !== nuova.giorni ||
+    v.fuso !== nuova.fuso
+  ) {
+    return nuova;
+  }
+  const perId = new Map(v.appuntamenti.map((a) => [a.id, a]));
+  let stessi = v.appuntamenti.length === nuova.appuntamenti.length;
+  const appuntamenti = nuova.appuntamenti.map((a, i) => {
+    const prima = perId.get(a.id);
+    const riusa = prima !== undefined && stessoAppuntamento(prima, a);
+    if (!riusa || v.appuntamenti[i] !== prima) stessi = false;
+    return riusa ? prima : a;
+  });
+  const json = (x: unknown) => JSON.stringify(x);
+  const barbieri = json(v.barbieri) === json(nuova.barbieri) ? v.barbieri : nuova.barbieri;
+  const fasce = json(v.fasce) === json(nuova.fasce) ? v.fasce : nuova.fasce;
+  const chiusure = json(v.chiusure) === json(nuova.chiusure) ? v.chiusure : nuova.chiusure;
+  const liberi = stessiLiberi(v.liberi, nuova.liberi) ? v.liberi : nuova.liberi;
+  if (
+    stessi &&
+    barbieri === v.barbieri &&
+    fasce === v.fasce &&
+    chiusure === v.chiusure &&
+    liberi === v.liberi
+  ) {
+    return v;
+  }
+  return {
+    ...nuova,
+    appuntamenti: stessi ? v.appuntamenti : appuntamenti,
+    barbieri,
+    fasce,
+    chiusure,
+    liberi,
+  };
 }

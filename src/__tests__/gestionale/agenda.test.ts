@@ -1,6 +1,7 @@
 import { clientFinto } from '@/aiuti-test/client-supabase-finto';
 import {
   appuntamentiDelGiorno,
+  condividiAgenda,
   chiusureDelGiorno,
   daJsonAgenda,
   dataValida,
@@ -250,5 +251,66 @@ describe('dataValida', () => {
     [20261210, false],
   ])('%s → %s', (valore, atteso) => {
     expect(dataValida(valore)).toBe(atteso);
+  });
+});
+
+describe('minuti per la griglia, calcolati alla lettura', () => {
+  it('inizio e fine in minuti dal giorno dell’inizio, anche oltre la mezzanotte', () => {
+    const a = daJsonAgenda(
+      risposta({
+        appuntamenti: [
+          riga({ id: 'sera', inizio: '2026-12-10T22:30:00Z', fine: '2026-12-10T23:30:00Z' }),
+          riga({ id: 'pomeriggio' }),
+        ],
+      }),
+    );
+    expect(a.appuntamenti.find((x) => x.id === 'pomeriggio')).toMatchObject({
+      minutoInizio: 17 * 60 + 30,
+      minutoFine: 18 * 60,
+    });
+    expect(a.appuntamenti.find((x) => x.id === 'sera')).toMatchObject({
+      minutoInizio: 23 * 60 + 30,
+      minutoFine: 1440 + 30,
+    });
+  });
+});
+
+describe('condividiAgenda: la rilettura uguale non ridisegna niente', () => {
+  it('stessa risposta: restituisce proprio l’agenda di prima', () => {
+    const prima = daJsonAgenda(risposta());
+    expect(condividiAgenda(prima, daJsonAgenda(risposta()))).toBe(prima);
+  });
+
+  it('un appuntamento cambiato: solo lui è nuovo, gli altri sono gli stessi oggetti', () => {
+    const due = [
+      riga({ id: 'x' }),
+      riga({ id: 'y', inizio: '2026-12-10T18:00:00Z', fine: '2026-12-10T18:30:00Z' }),
+    ];
+    const prima = daJsonAgenda(risposta({ appuntamenti: due }));
+    const dopo = condividiAgenda(
+      prima,
+      daJsonAgenda(risposta({ appuntamenti: [due[0], { ...due[1], stato: 'mancato' }] })),
+    );
+    expect(dopo).not.toBe(prima);
+    expect(dopo.appuntamenti[0]).toBe(prima.appuntamenti[0]);
+    expect(dopo.appuntamenti[1]).not.toBe(prima.appuntamenti[1]);
+    expect(dopo.appuntamenti[1]?.stato).toBe('mancato');
+    expect(dopo.barbieri).toBe(prima.barbieri);
+  });
+
+  it('un altro giorno o niente di prima: la lettura nuova così com’è', () => {
+    const nuova = daJsonAgenda(risposta());
+    expect(condividiAgenda(undefined, nuova)).toBe(nuova);
+    expect(condividiAgenda(daJsonAgenda(risposta({ dal: '2026-12-11' })), nuova)).toBe(nuova);
+  });
+
+  it('il primo posto libero cambiato basta per una lettura nuova', () => {
+    const prima = daJsonAgenda(risposta());
+    const dopo = condividiAgenda(
+      prima,
+      daJsonAgenda(risposta({ liberi: [{ barbiere_id: 'b1', inizio: '2026-12-10T15:30:00Z' }] })),
+    );
+    expect(dopo).not.toBe(prima);
+    expect(dopo.appuntamenti).toBe(prima.appuntamenti);
   });
 });
