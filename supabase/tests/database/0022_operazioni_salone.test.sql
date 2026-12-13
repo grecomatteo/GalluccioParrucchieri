@@ -11,7 +11,7 @@ set local timezone = 'Europe/Rome';
 \ir ../aiuti.psql
 select tests.svuota_salone();
 
-select plan(76);
+select plan(81);
 
 create function pg_temp.errore(comando text)
 returns jsonb
@@ -189,6 +189,12 @@ select tests.come_amministratore();
 select is((select fuori_orario_ok from public.appuntamenti where id = :'app_sette'), true,
   'con la conferma si segna, e resta scritto');
 select tests.come(:'marco_utente');
+select public.salone_nuovo_appuntamento(null, null, '{"nome": "Dentro"}', :'taglio', :'gino',
+  ((current_date + 6) + time '15:00') at time zone 'Europe/Rome', true) as app_dentro \gset
+select tests.come_amministratore();
+select is((select fuori_orario_ok from public.appuntamenti where id = :'app_dentro'), false,
+  'la conferma del fuori orario non resta scritta su un orario dentro la fascia');
+select tests.come(:'marco_utente');
 select is(pg_temp.errore(format($$select public.salone_nuovo_appuntamento(%L, null, null, %L, %L, %L, true)$$,
   :'bruno', :'taglio', :'marco', :'chiuso_dieci')) - 'codice',
   jsonb_build_object('messaggio', 'Marco è assente in quell''orario', 'hint', 'chiuso'),
@@ -233,6 +239,12 @@ select is(pg_temp.errore(format($$insert into public.appuntamenti (cliente_id, b
 select is(pg_temp.errore(format($$update public.appuntamenti set periodo = tstzrange(%L, %L::timestamptz + interval '30 minutes')
   where id = %L$$, :'chiuso_dieci', :'chiuso_dieci', :'app_anna')) ->> 'hint', 'chiuso',
   'né spostandolo in place');
+select lives_ok(format($$insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo, stato)
+  values (%L, %L, %L, tstzrange(%L::timestamptz + interval '3 hours', null), 'mancato')$$, :'bruno', :'marco', :'taglio', :'chiuso_dieci'),
+  'il proprietario può segnare nello storico un appuntamento non da fare dentro una chiusura');
+select is(pg_temp.errore(format($$update public.appuntamenti set stato = 'prenotato'
+  where barbiere_id = %L and lower(periodo) = %L::timestamptz + interval '3 hours'$$, :'marco', :'chiuso_dieci')) ->> 'hint', 'chiuso',
+  'ma rimetterlo da fare dentro la chiusura no (passando da non venuto)');
 select lives_ok(format($$insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo)
   values (%L, %L, %L, tstzrange(%L::timestamptz - interval '1 hour', null))$$, :'bruno', :'marco', :'taglio', :'sette'),
   'fuori orario invece il proprietario resta libero, come prima');
@@ -307,6 +319,16 @@ select results_eq(format($$select azione from private.storico_appuntamenti where
 select tests.come(:'marco_utente');
 select is(pg_temp.errore(format($$select public.salone_segna_mancato(%L, false)$$, :'fra_poco')) ->> 'hint',
   'non_modificabile', '"era venuto" su un appuntamento non segnato: rifiutato');
+select tests.come_amministratore();
+insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo, stato)
+values (:'anna', :'marco', :'taglio', tstzrange(((current_date + 6) + time '17:00') at time zone 'Europe/Rome', null), 'mancato')
+returning id as mancato_spostato \gset
+select tests.come(:'luigi');
+update public.appuntamenti set stato = 'prenotato', periodo = tstzrange(lower(periodo) + interval '1 hour', upper(periodo) + interval '1 hour')
+where id = :'mancato_spostato';
+select tests.come_amministratore();
+select is(pg_temp.messaggi(:'mancato_spostato'), array['confermata'],
+  'rimesso da fare a un''altra ora: il cliente lo sa (non è un "era venuto")');
 
 -- ---------------------------------------------------------------------------------------------
 -- Barbiere disattivato a metà
@@ -349,6 +371,9 @@ select ok((select jsonb_array_length(public.esporta_miei_dati() -> 'registro_mod
            and public.esporta_miei_dati() -> 'registro_modifiche' -> 0 ? 'dopo'
            and (public.esporta_miei_dati() -> 'registro_modifiche')::text !~ 'cliente'),
   'lo scarico dei dati di Marco ha le sue voci del registro, senza dati dei clienti');
+select ok((select e -> 'dopo' ->> 'barbiere' in ('Marco', 'Gino') and e -> 'dopo' ->> 'inizio' ~ '\+0[12]:00$'
+           from jsonb_array_elements(public.esporta_miei_dati() -> 'registro_modifiche') e limit 1),
+  'nello scarico barbiere e servizio per nome e le date nel fuso del salone');
 select tests.come_amministratore();
 select is((select autore from private.storico_appuntamenti where appuntamento_id = :'iniziato'), 'sistema',
   'da Studio o dal server: "sistema"');

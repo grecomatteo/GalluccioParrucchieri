@@ -19,8 +19,11 @@
 -- - appuntamento_salone con il registro; esporta_miei_dati con le proprie voci del registro.
 --
 -- Ordine dei lock (uguale a sposta_appuntamento ed elimina_account): profilo del cliente
--- for key share, lock del cliente, lock del telefono (scheda nuova), lock dei barbieri in ordine
--- di id, poi le righe. La riga dei barbieri non si blocca mai (né for share né for update): il
+-- for key share, lock del cliente, account dello staff for key share, lock del telefono (scheda
+-- nuova), lock dei barbieri in ordine di id, poi le righe. L'account dello staff si blocca prima
+-- delle righe perché il registro lo indica (chiave esterna): preso dopo, contro l'eliminazione
+-- dell'account della stessa persona (che aspetta la riga dell'appuntamento per togliere creato_da)
+-- sarebbe uno stallo (revisione della PR 3). La riga dei barbieri non si blocca mai (né for share né for update): il
 -- trigger della 0037 che disattiva un barbiere tiene la riga e aspetta il lock del barbiere, e un
 -- for share preso dopo quel lock chiuderebbe un ciclo (40P01). Il lock del barbiere basta.
 
@@ -266,9 +269,12 @@ begin
   if staff then
     -- Lo staff dentro una funzione: niente preavviso, giorni prenotabili, "un solo appuntamento
     -- per servizio" né limite contro gli abusi; le fasce sì, salvo conferma.
-    codice := private.orario_salone(new.barbiere_id, new.servizio_id, new.periodo,
-                                    new.fuori_orario_ok, true);
-    if codice is not null then
+    -- fuori_orario_ok resta scritto solo se l'orario è davvero fuori dalla fascia: così "Tieni"
+    -- (0037) non trova confermato un appuntamento che diventa fuori orario dopo.
+    codice := private.orario_salone(new.barbiere_id, new.servizio_id, new.periodo, false, true);
+    if codice is null then
+      new.fuori_orario_ok := false;
+    elsif not (codice = 'fuori_orario' and new.fuori_orario_ok) then
       perform private.rifiuta_orario_salone(codice, new.barbiere_id);
     end if;
     return new;
@@ -382,15 +388,20 @@ begin
   if server or new.stato <> 'prenotato' then
     return new;
   end if;
-  -- "Era venuto" (da mancato a prenotato) non è una prenotazione nuova: niente controllo.
-  if (sposta or old.stato = 'annullato')
+  -- Ogni appuntamento che diventa o resta prenotato con un orario nuovo si controlla. Unica
+  -- eccezione: "era venuto" dalle funzioni del salone (da mancato a prenotato, stesso orario), che
+  -- non è una prenotazione nuova. Un mancato o svolto rimesso a prenotato a mano si controlla
+  -- (revisione della PR 3: altrimenti si entrava in una chiusura passando da mancato).
+  if (sposta or old.stato <> 'prenotato')
+     and not (old.stato = 'mancato' and salone and not sposta)
      and private.in_chiusura(new.barbiere_id, new.periodo) then
     perform private.rifiuta_orario_salone('chiuso', new.barbiere_id);
   end if;
   if salone and (sposta or new.servizio_id is distinct from old.servizio_id) then
-    codice := private.orario_salone(new.barbiere_id, new.servizio_id, new.periodo,
-                                    new.fuori_orario_ok, false);
-    if codice is not null then
+    codice := private.orario_salone(new.barbiere_id, new.servizio_id, new.periodo, false, false);
+    if codice is null then
+      new.fuori_orario_ok := false;
+    elsif not (codice = 'fuori_orario' and new.fuori_orario_ok) then
       perform private.rifiuta_orario_salone(codice, new.barbiere_id);
     end if;
   end if;
@@ -566,7 +577,9 @@ begin
         canale := 'push_e_email';
     end case;
   elsif new.stato = 'prenotato' then
-    if old.stato = 'mancato' and new.cliente_id is not distinct from old.cliente_id then
+    if old.stato = 'mancato' and new.cliente_id is not distinct from old.cliente_id
+       and new.periodo is not distinct from old.periodo
+       and new.barbiere_id is not distinct from old.barbiere_id then
       -- "Era venuto": il cliente l'aveva già, nessun messaggio; tornano solo i promemoria.
       tipo := null;
     elsif old.stato <> 'prenotato' or new.cliente_id is distinct from old.cliente_id then
@@ -648,6 +661,19 @@ grant execute on function public.orari_liberi_salone(uuid, uuid, date, uuid) to 
 -- ---------------------------------------------------------------------------------------------
 -- Funzioni del salone
 
+-- L'account di chi dello staff sta lavorando, for key share: da qui la sua eliminazione aspetta
+-- la fine dell'operazione (vedi l'ordine dei lock in cima).
+create function private.blocca_staff()
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  select 1 from auth.users u where u.id = (select auth.uid()) for key share
+$$;
+
+revoke all on function private.blocca_staff() from public, anon, authenticated;
+
 -- Blocca un appuntamento esistente nell'ordine dei lock e lo restituisce. Se tra la lettura e i
 -- lock il cliente o il barbiere sono cambiati, i lock presi non sono quelli giusti: errore
 -- appuntamento_cambiato (l'app rilegge), come sposta_appuntamento.
@@ -670,6 +696,7 @@ begin
     perform 1 from public.profili where id = letto.cliente_id for key share;
     perform pg_advisory_xact_lock(hashtextextended(letto.cliente_id::text, 0));
   end if;
+  perform private.blocca_staff();
   for b in
     select distinct x from unnest(array[letto.barbiere_id, p_barbiere_nuovo]) x
     where x is not null order by x
@@ -743,12 +770,15 @@ begin
       perform private.rifiuta('non_trovato', 'Cliente non trovato');
     end if;
     perform pg_advisory_xact_lock(hashtextextended(cliente::text, 0));
-  elsif scheda is not null then
+  end if;
+  -- 2. L'account dello staff, prima delle righe.
+  perform private.blocca_staff();
+  if scheda is not null then
     if not exists (select 1 from public.clienti_senza_app k where k.id = scheda) then
       perform private.rifiuta('non_trovato', 'Cliente non trovato');
     end if;
-  else
-    -- 2. La scheda nuova, sotto il lock del telefono.
+  elsif cliente is null then
+    -- 3. La scheda nuova, sotto il lock del telefono.
     scheda := private.crea_cliente_senza_app(
       nuovo_cliente ->> 'nome',
       nuovo_cliente ->> 'cognome',
@@ -756,7 +786,7 @@ begin
       coalesce((nuovo_cliente ->> 'crea_comunque')::boolean, false));
   end if;
 
-  -- 3. Il barbiere: il trigger prende il suo lock; il marcatore dice che è il salone.
+  -- 4. Il barbiere: il trigger prende il suo lock; il marcatore dice che è il salone.
   perform private.inizia_operazione_salone();
   insert into public.appuntamenti (
     cliente_id, cliente_senza_app_id, barbiere_id, servizio_id, periodo, stato,
@@ -1132,8 +1162,19 @@ begin
           'quando', h.creato_il,
           'azione', h.azione,
           'appuntamento_id', h.appuntamento_id,
-          'prima', h.prima,
-          'dopo', h.dopo)
+          -- Come il resto del file: date nel fuso del salone, nomi di barbiere e servizio.
+          'prima', case when h.prima is not null then jsonb_build_object(
+            'barbiere', (select x.nome from public.barbieri x where x.id = (h.prima ->> 'barbiere_id')::uuid),
+            'servizio', (select x.nome from public.servizi x where x.id = (h.prima ->> 'servizio_id')::uuid),
+            'inizio', to_jsonb((h.prima ->> 'inizio')::timestamptz),
+            'stato', h.prima -> 'stato',
+            'motivo', h.prima -> 'motivo') end,
+          'dopo', jsonb_build_object(
+            'barbiere', (select x.nome from public.barbieri x where x.id = (h.dopo ->> 'barbiere_id')::uuid),
+            'servizio', (select x.nome from public.servizi x where x.id = (h.dopo ->> 'servizio_id')::uuid),
+            'inizio', to_jsonb((h.dopo ->> 'inizio')::timestamptz),
+            'stato', h.dopo -> 'stato',
+            'motivo', h.dopo -> 'motivo'))
         order by h.creato_il, h.id)
       from private.storico_appuntamenti h
       where h.utente_id = u.id), '[]'::jsonb),

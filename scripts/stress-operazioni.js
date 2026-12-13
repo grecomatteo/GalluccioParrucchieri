@@ -3,7 +3,9 @@
 // - sei clienti prenotano dall'app e quattro barbieri segnano appuntamenti sugli stessi orari;
 // - un barbiere si segna da sé dall'API a 0 €, già svolto, per 12 ore (resta un cliente);
 // - un cliente elimina l'account mentre lo staff annulla il suo appuntamento e gliene segna un
-//   altro.
+//   altro;
+// - un barbiere elimina il proprio account mentre annulla un appuntamento che aveva segnato lui e
+//   ne segna un altro (revisione della PR 3: il registro indica il suo account).
 // Poi: mai 40P01 né errori inattesi, ogni appuntamento dello staff con prezzo e durata del
 // listino e un messaggio solo (conferma o annullamento), nessuno per le schede, il barbiere che si
 // segna da sé con prezzo e stato del listino. Le sovrapposizioni le controllano le invarianti.
@@ -22,9 +24,10 @@ values (${q(id)}, '00000000-0000-0000-0000-000000000000', 'authenticated', 'auth
 
 // Errori che le corse possono dare: orario preso (23P01), appuntamento cambiato o sparito sotto
 // le mani, cliente eliminato un istante prima (chiave esterna); e il barbiere che si segna da sé
-// dal secondo giro ha già un taglio futuro: la regola del cliente vale anche per lui.
+// dal secondo giro ha già un taglio futuro: la regola del cliente vale anche per lui; il barbiere
+// che ha appena eliminato l'account non è più del salone.
 const AMMESSI =
-  /exclusion constraint|appena cambiato|Appuntamento non trovato|Cliente non trovato|non è più da fare|foreign key constraint|Hai già un appuntamento per questo servizio/;
+  /exclusion constraint|appena cambiato|Appuntamento non trovato|Cliente non trovato|non è più da fare|foreign key constraint|Hai già un appuntamento per questo servizio|Solo il salone/;
 
 async function operazioniSalone({ dati, psql, query, come, q, verifica, conta }) {
   const servizio = dati.servizi[1];
@@ -40,13 +43,13 @@ async function operazioniSalone({ dati, psql, query, come, q, verifica, conta })
     barbieri = query(`
 begin;
 insert into public.barbieri (nome, attivo)
-select 'Stress Salone ' || i, true from generate_series(1, 4) i returning id;
+select 'Stress Salone ' || i, true from generate_series(1, 5) i returning id;
 insert into public.barbieri_servizi (barbiere_id, servizio_id)
 select b.id, ${q(servizio)} from public.barbieri b where b.nome like 'Stress Salone %';
 insert into public.orari_settimanali (barbiere_id, giorno_settimana, inizio, fine)
 select b.id, g, '08:00', '20:00' from public.barbieri b, generate_series(1, 7) g where b.nome like 'Stress Salone %';
 commit;`).filter((r) => /^[0-9a-f-]{36}$/.test(r));
-    for (const [i, b] of barbieri.entries()) {
+    for (const [i, b] of barbieri.slice(0, 4).entries()) {
       const utente = creaAccount(query, q, `salone-staff-${i}@stress.test`);
       query(`insert into public.ruoli_utente (utente_id, ruolo) values (${q(utente)}, 'barbiere');
 insert into private.account_barbieri (barbiere_id, utente_id) values (${q(b)}, ${q(utente)});`);
@@ -73,6 +76,21 @@ insert into private.account_barbieri (barbiere_id, utente_id) values (${q(b)}, $
       // la riceve da appuntamento_salone.
       const [versione] = query(
         `select aggiornato_il from public.appuntamenti where id = ${q(suo)}`,
+      );
+      // Il barbiere di passaggio: collegato alla scheda 5 solo per questo giro, segna un appuntamento
+      // (creato_da è lui) e poi, nello stesso istante, lo annulla ed elimina l'account.
+      const passaggio = creaAccount(query, q, `salone-passaggio-${giro}@stress.test`);
+      query(`insert into public.ruoli_utente (utente_id, ruolo) values (${q(passaggio)}, 'barbiere');
+delete from private.account_barbieri where barbiere_id = ${q(barbieri[4])};
+insert into private.account_barbieri (barbiere_id, utente_id) values (${q(barbieri[4])}, ${q(passaggio)});`);
+      const suoStaff = query(
+        come(
+          passaggio,
+          `select public.salone_nuovo_appuntamento(null, ${q(dati.banco)}, null, ${q(servizio)}, ${q(barbieri[4])}, ${ora(giorno, 16, 0)});`,
+        ),
+      ).find((r) => /^[0-9a-f-]{36}$/.test(r));
+      const [versioneStaff] = query(
+        `select aggiornato_il from public.appuntamenti where id = ${q(suoStaff)}`,
       );
       const via = new Date(Date.now() + 1500).toISOString();
       const attesa = `select pg_sleep(greatest(0, extract(epoch from (${q(via)}::timestamptz - clock_timestamp())))) \\g /dev/null\n`;
@@ -107,6 +125,21 @@ values (${q(barbieri[2])}, ${q(servizio)}, tstzrange(${ora(giorno, 15, 0)}, ${or
             ),
         ),
         psql(attesa + come(via1, 'select public.elimina_account() \\g /dev/null')),
+        psql(attesa + come(passaggio, 'select public.elimina_account() \\g /dev/null')),
+        psql(
+          attesa +
+            come(
+              passaggio,
+              `select public.salone_annulla_appuntamento(${q(suoStaff)}, ${q(versioneStaff)}) \\g /dev/null`,
+            ),
+        ),
+        psql(
+          attesa +
+            come(
+              passaggio,
+              `select public.salone_nuovo_appuntamento(null, ${q(dati.banco)}, null, ${q(servizio)}, ${q(barbieri[4])}, ${ora(giorno, 17, 0)}) \\g /dev/null`,
+            ),
+        ),
         psql(
           attesa +
             come(
