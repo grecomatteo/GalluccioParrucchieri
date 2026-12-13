@@ -9,10 +9,21 @@
 # - Coda delle notifiche (private.pulisci_notifiche, T2-08): messaggi chiusi da più di 30 giorni,
 #   ricevute delle push dopo 24 ore, telefoni non più usati da 180 giorni. I tempi stanno nella
 #   funzione, nel database.
+# - Account dei clienti inattivi (private.gestisci_account_inattivi, T2-13): avviso via email dopo
+#   quasi 24 mesi senza attività, eliminazione dalla data scritta nell'avviso (almeno 30 giorni
+#   dopo l'invio). Tempi nella funzione; le email le spedisce il postino. Con
+#   ACCOUNT_INATTIVI_ELIMINA=no gli avvisi vanno avanti ma nessun account si elimina (per esempio
+#   mentre si indaga su un guasto delle email). Se un avviso non parte da più di un giorno lo
+#   script lo scrive sull'errore standard (finisce nel journal del servizio come avviso).
 # Uso: sudo sh infra/scripts/pulizia-registro.sh
 set -eu
 GIORNI="${PULIZIA_GIORNI:-90}"
 ELIMINATI="${ELIMINATI_GIORNI:-90}"
+case "${ACCOUNT_INATTIVI_ELIMINA-si}" in
+  si) ELIMINA=true ;;
+  no) ELIMINA=false ;;
+  *) echo "ACCOUNT_INATTIVI_ELIMINA deve essere si o no: '${ACCOUNT_INATTIVI_ELIMINA}'" >&2; exit 1 ;;
+esac
 controlla() { # nome valore minimo motivo
   case "$2" in
     '' | *[!0-9]*) echo "$1 deve essere un numero intero di giorni: '$2'" >&2; exit 1 ;;
@@ -37,3 +48,15 @@ notifiche="$(sh "$INFRA/scripts/compose.sh" exec -T db psql -U postgres -h local
       from private.pulisci_notifiche() as n")"
 set -- $notifiche
 echo "Notifiche: tolti $1 messaggi chiusi da più di 30 giorni, $2 ricevute delle push e $3 telefoni inattivi da 180 giorni."
+inattivi="$(sh "$INFRA/scripts/compose.sh" exec -T db psql -U postgres -h localhost -d postgres \
+  -v ON_ERROR_STOP=1 -X -q -At \
+  -c "select concat_ws(' ', a->>'avvisi_nuovi', a->>'avvisi_tolti', a->>'eliminati', a->>'non_eliminati',
+        a->>'avvisi_in_ritardo')
+      from private.gestisci_account_inattivi($ELIMINA) as a")"
+set -- $inattivi
+if [ "$ELIMINA" = true ]; then
+  echo "Account inattivi: $1 avvisi nuovi, $2 avvisi tolti (clienti tornati), $3 account eliminati, $4 da riprovare la notte dopo."
+else
+  echo "Account inattivi: $1 avvisi nuovi, $2 avvisi tolti (clienti tornati); eliminazioni sospese (ACCOUNT_INATTIVI_ELIMINA=no)."
+fi
+[ "$5" -eq 0 ] || echo "Attenzione: $5 avvisi di inattività non partono da più di un giorno. Controlla il postino e Sweego (registro del postino, evento avviso_inattivita)." >&2

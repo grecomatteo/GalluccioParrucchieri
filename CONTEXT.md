@@ -32,6 +32,10 @@ _Avoid_: anagrafica, utente
 Proprietario o barbiere, assegnato solo dal server; chi non ha un ruolo è un cliente.
 _Avoid_: permesso, livello
 
+**Account inattivo**:
+L'account di un cliente che da quasi 24 mesi non entra, non apre l'app e non ha appuntamenti. Riceve un avviso per email e, se non rientra entro la data scritta lì (almeno 30 giorni dopo l'invio), si elimina come dall'app. Si elimina solo se l'email è partita, se l'indirizzo è stato rifiutato tre volte o se non è mai stato confermato: un guasto delle nostre email non elimina nessuno. Lo staff non è mai inattivo in questo senso.
+_Avoid_: account dormiente, account scaduto
+
 ## Prenotazioni
 
 **Servizio**:

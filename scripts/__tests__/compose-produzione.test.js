@@ -155,13 +155,14 @@ describe('regole del tunnel', () => {
 describe('pulizia del registro degli accessi', () => {
   const { spawnSync } = require('node:child_process');
   const script = path.join(infra, 'scripts/pulizia-registro.sh');
-  const lancia = (giorni, eliminati = '90') =>
+  const lancia = (giorni, eliminati = '90', extra = {}) =>
     spawnSync('sh', [script], {
       env: {
         PATH: process.env.PATH,
         PULIZIA_GIORNI: giorni,
         ELIMINATI_GIORNI: eliminati,
         GALLUCCIO_ENV: '/non/esiste',
+        ...extra,
       },
       encoding: 'utf8',
     });
@@ -184,6 +185,31 @@ describe('pulizia del registro degli accessi', () => {
       expect(esito.stderr).toMatch(/ELIMINATI_GIORNI/);
     },
   );
+
+  test('ogni notte gestisce anche gli account inattivi (T2-13), con le eliminazioni sospendibili', () => {
+    const testo = fs.readFileSync(script, 'utf8');
+    expect(testo).toMatch(/from private\.gestisci_account_inattivi\(\$ELIMINA\) as a/);
+    expect(testo).toMatch(/avvisi_in_ritardo/);
+  });
+
+  test.each(['', 'forse', 'NO', 'true; drop table x'])(
+    'rifiuta ACCOUNT_INATTIVI_ELIMINA=%p prima di toccare il database',
+    (valore) => {
+      const esito = lancia('90', '90', { ACCOUNT_INATTIVI_ELIMINA: valore });
+      expect(esito.status).not.toBe(0);
+      expect(esito.stderr).toMatch(/ACCOUNT_INATTIVI_ELIMINA/);
+    },
+  );
+
+  test.each(['si', 'no'])('accetta ACCOUNT_INATTIVI_ELIMINA=%p', (valore) => {
+    const esito = lancia('90', '90', { ACCOUNT_INATTIVI_ELIMINA: valore });
+    expect(esito.stderr).toMatch(/File dei segreti non leggibile/);
+  });
+
+  test('il ripristino toglie gli avvisi di inattività: si ricreano con 30 giorni nuovi', () => {
+    const testo = fs.readFileSync(path.join(infra, 'scripts', 'ripristina.sh'), 'utf8');
+    expect(testo).toMatch(/delete from private\.avvisi_inattivita;/);
+  });
 
   test('con un valore valido arriva al database (qui manca il file dei segreti)', () => {
     const esito = lancia('90');

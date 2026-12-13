@@ -168,16 +168,36 @@ export type TestoEmail = {
   chiusura: string;
 };
 
-/** "sabato 12 dicembre 2026 alle 17:30". */
-export function dataCompleta(istante: Date, fuso: string): string {
-  const giornoLungo = new Intl.DateTimeFormat('it-IT', {
+/** "sabato 12 dicembre 2026", nel fuso del salone. */
+export function giornoCompleto(istante: Date, fuso: string): string {
+  return new Intl.DateTimeFormat('it-IT', {
     timeZone: fuso,
     weekday: 'long',
     day: 'numeric',
     month: 'long',
     year: 'numeric',
   }).format(istante);
-  return `${giornoLungo} ${allOra(istante, fuso)}`;
+}
+
+/**
+ * Il giorno di calendario prima di quello di `istante`, nel fuso del salone, scritto come
+ * giornoCompleto. Non "24 ore prima": nella notte del cambio d'ora sarebbe lo stesso giorno.
+ */
+export function giornoPrima(istante: Date, fuso: string): string {
+  const parti = new Intl.DateTimeFormat('en-CA', {
+    timeZone: fuso,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(istante);
+  const n = (tipo: string) => Number(parti.find((p) => p.type === tipo)?.value);
+  // Mezzogiorno UTC del giorno prima, scritto in UTC: il calendario, senza fusi di mezzo.
+  return giornoCompleto(new Date(Date.UTC(n('year'), n('month') - 1, n('day') - 1, 12)), 'UTC');
+}
+
+/** "sabato 12 dicembre 2026 alle 17:30". */
+export function dataCompleta(istante: Date, fuso: string): string {
+  return `${giornoCompleto(istante, fuso)} ${allOra(istante, fuso)}`;
 }
 
 export function testoEmail(d: DatiEmail, adesso: Date): TestoEmail {
@@ -238,4 +258,33 @@ export function testoEmail(d: DatiEmail, adesso: Date): TestoEmail {
 export function indirizzoSalone(s: Salone): string | null {
   const parti = [s.indirizzo, s.citta].filter((p): p is string => Boolean(p?.trim()));
   return parti.length > 0 ? parti.join(', ') : null;
+}
+
+export type DatiEmailInattivita = {
+  nome: string;
+  cancellazioneDal: Date;
+  fusoOrario: string;
+  nomeSalone: string;
+};
+
+export type TestoEmailInattivita = { oggetto: string; saluto: string; paragrafi: string[] };
+
+/**
+ * L'avviso a un account fermo da quasi 24 mesi (T2-13). L'ultimo giorno utile è quello prima della
+ * data di eliminazione: un accesso fino alla fine di quel giorno salva l'account. "Quasi due anni"
+ * va con i tempi di private.tempi_inattivita (migrazione 0029): se cambiano, cambia anche qui.
+ */
+export function testoEmailInattivita(d: DatiEmailInattivita): TestoEmailInattivita {
+  const dal = giornoCompleto(d.cancellazioneDal, d.fusoOrario);
+  const entro = giornoPrima(d.cancellazioneDal, d.fusoOrario);
+  const nome = d.nome.trim();
+  return {
+    oggetto: `Il tuo account ${d.nomeSalone} sta per essere eliminato`,
+    saluto: nome ? `Ciao ${nome},` : 'Ciao,',
+    paragrafi: [
+      `non usi l'app di ${d.nomeSalone} da quasi due anni. Per non tenere i tuoi dati più del necessario, da ${dal} elimineremo il tuo account con nome, email, telefono e data di nascita. Gli appuntamenti passati restano al salone, senza il tuo nome.`,
+      `Se vuoi tenerlo, basta entrare nell'app entro ${entro}, come fai di solito: con l'email, con Google o con Apple. Se va bene così, non devi fare niente.`,
+      `Se prima vuoi una copia dei tuoi dati, entra e scegli "Scarica i miei dati" nel profilo; da lì puoi anche eliminare l'account subito.`,
+    ],
+  };
 }
