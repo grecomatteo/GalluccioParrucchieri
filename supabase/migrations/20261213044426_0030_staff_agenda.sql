@@ -12,7 +12,8 @@
 -- - private.orari_liberi_periodo con il modo "salone" (senza preavviso né limite dei giorni);
 -- - public.agenda_salone, public.appuntamento_salone, public.chiusure_salone;
 -- - public.appuntamenti_fuori_orario controllata con private.e_staff();
--- - public.elimina_account per lo staff; public.esporta_miei_dati versione 3.
+-- - public.elimina_account per lo staff; public.esporta_miei_dati versione 3;
+-- - private.annulla_prima_di_cancellare_profilo in un'istruzione sola (account tolto dal pannello).
 
 -- ---------------------------------------------------------------------------------------------
 -- Ruoli
@@ -834,5 +835,42 @@ begin
     new.motivo_annullamento := null;
   end if;
   return new;
+end;
+$$;
+
+-- ---------------------------------------------------------------------------------------------
+-- Account tolto dal pannello (delete da auth.users, Studio o API di amministrazione) di un cliente
+-- che aveva spostato un appuntamento ancora da fare: falliva con 23503 su creato_da. Il primo
+-- update (annulla) creava una versione nuova della riga in questa transazione, il secondo (toglie
+-- sostituisce_id) la riscriveva, e Postgres ricontrolla la chiave esterna di una riga scritta
+-- dalla transazione stessa anche se creato_da non cambia: l'account, appena cancellato, non c'era
+-- più. Trovato dalla prova di robustezza (pulizia degli account di prova). Ora un update solo,
+-- che toglie anche creato_da quando l'appuntamento l'aveva preso il cliente stesso (lo farebbe
+-- comunque la chiave esterna, on delete set null). Il resto è uguale alla 0028.
+create or replace function private.annulla_prima_di_cancellare_profilo()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform 1 from public.dispositivi_notifiche where utente_id = old.id order by id for update;
+
+  update public.appuntamenti a
+  set stato = case when a.stato = 'prenotato' and lower(a.periodo) > now()
+                   then 'annullato'::public.stato_appuntamento else a.stato end,
+      motivo_annullamento = case when a.stato = 'prenotato' and lower(a.periodo) > now()
+                                 then 'account_eliminato'::public.motivo_annullamento
+                                 else a.motivo_annullamento end,
+      nome_cliente = null,
+      telefono_cliente = null,
+      sostituisce_id = null,
+      creato_da = case when a.creato_da = old.id then null else a.creato_da end
+  where a.cliente_id = old.id
+    and ((a.stato = 'prenotato' and lower(a.periodo) > now())
+         or a.nome_cliente is not null or a.telefono_cliente is not null
+         or a.sostituisce_id is not null);
+
+  return old;
 end;
 $$;

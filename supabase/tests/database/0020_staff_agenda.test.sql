@@ -12,7 +12,7 @@ set local timezone = 'Europe/Rome';
 \ir ../aiuti.psql
 select tests.svuota_salone();
 
-select plan(74);
+select plan(77);
 
 -- ---------------------------------------------------------------------------------------------
 -- Preparazione
@@ -406,6 +406,33 @@ select throws_ok('select public.elimina_account()', 'P0001',
   'l''ultimo proprietario (anche barbiere) no: hint ultimo_proprietario');
 select tests.come_amministratore();
 select is((select count(*)::int from auth.users where id = :'luigi_utente'), 1, 'e il suo account resta');
+
+-- Cliente che ha spostato un appuntamento ancora da fare, tolto dal pannello (delete da
+-- auth.users): prima falliva con 23503 su creato_da (prova di robustezza).
+select tests.crea_utente('spostato@example.com', '{"nome":"Sergio"}') as spostato \gset
+insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo, stato)
+values (:'spostato', :'dario', :'barba',
+        tstzrange((:'dopodomani'::date + time '17:00') at time zone 'Europe/Rome',
+                  (:'dopodomani'::date + time '17:15') at time zone 'Europe/Rome'), 'annullato')
+returning id as vecchio \gset
+insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo)
+values (:'spostato', :'dario', :'barba',
+        tstzrange((:'dopodomani'::date + time '18:00') at time zone 'Europe/Rome',
+                  (:'dopodomani'::date + time '18:15') at time zone 'Europe/Rome'))
+returning id as nuovo \gset
+alter table public.appuntamenti disable trigger appuntamento_prima_di_aggiornare;
+update public.appuntamenti set creato_da = :'spostato' where id in (:'vecchio', :'nuovo');
+update public.appuntamenti set motivo_annullamento = 'spostato' where id = :'vecchio';
+update public.appuntamenti set sostituisce_id = :'vecchio' where id = :'nuovo';
+alter table public.appuntamenti enable trigger appuntamento_prima_di_aggiornare;
+select lives_ok(format('delete from auth.users where id = %L', :'spostato'),
+  'un cliente con un appuntamento spostato si toglie dal pannello');
+select results_eq(format($$select stato::text, motivo_annullamento::text, sostituisce_id, creato_da, cliente_id
+  from public.appuntamenti where id = %L$$, :'nuovo'),
+  $$values ('annullato', 'account_eliminato', null::uuid, null::uuid, null::uuid)$$,
+  'l''appuntamento spostato si annulla, senza autore né cliente');
+select is((select stato::text from public.appuntamenti where id = :'vecchio'), 'annullato',
+  'quello di prima resta annullato');
 
 select * from finish();
 rollback;
