@@ -23,6 +23,8 @@ type Richiesta = {
   giorni?: number;
   /** Appuntamento del cliente da non contare (spostamento). */
   ignora?: string | null;
+  /** Fuso del salone: serve a riconoscere i giorni quando una risposta arriva tagliata. */
+  fuso: string;
 };
 
 function daRighe(righe: { barbiere_id: string; inizio: string }[] | null): OrarioLibero[] {
@@ -43,33 +45,69 @@ function daRighe(righe: { barbiere_id: string; inizio: string }[] | null): Orari
  */
 export const righePerRichiesta = 1000;
 
+type Riga = { barbiere_id: string; inizio: string };
+
+/**
+ * Orari liberi di un blocco di giorni. Se il server restituisce una risposta piena (forse
+ * tagliata), si tengono i giorni completi, si scarta l'ultimo giorno (forse a metà) e lo si
+ * richiede da capo insieme ai giorni dopo, con `dal` e `giorni`: la funzione calcola solo quelli,
+ * e ogni giorno arriva sempre da una sola risposta, anche se nel frattempo qualcuno prenota o
+ * scatta la mezzanotte. Di solito basta una richiesta; con "Chiunque" e quattro barbieri due, la
+ * seconda per metà blocco.
+ */
 export async function leggiOrariLiberi(
   client: ClientSupabase,
   richiesta: Richiesta,
 ): Promise<OrarioLibero[]> {
-  const argomenti = {
+  const base = {
     servizio: richiesta.servizio,
     ...(richiesta.barbiere ? { barbiere: richiesta.barbiere } : {}),
-    ...(richiesta.dal ? { dal: richiesta.dal } : {}),
-    giorni: richiesta.giorni ?? giorniPerBlocco,
     ...(richiesta.ignora ? { ignora: richiesta.ignora } : {}),
   };
-  // A pagine, in un ordine fisso (inizio, poi barbiere) perché due pagine non si sovrappongano
-  // né lascino buchi. Una pagina piena vuol dire che forse c'è altro: si chiede la successiva.
-  // Di solito basta una richiesta; con "Chiunque" e quattro barbieri due.
-  const righe: { barbiere_id: string; inizio: string }[] = [];
-  for (let da = 0; ; da += righePerRichiesta) {
+  const righe: Riga[] = [];
+  let dal = richiesta.dal;
+  let giorni = richiesta.giorni ?? giorniPerBlocco;
+  for (;;) {
     const { data, error } = await client
-      .rpc('orari_liberi', argomenti)
+      .rpc('orari_liberi', { ...base, ...(dal ? { dal } : {}), giorni })
       .order('inizio')
       .order('barbiere_id')
-      .range(da, da + righePerRichiesta - 1);
+      .limit(righePerRichiesta);
     if (error) throw error;
-    const pagina = data ?? [];
-    righe.push(...pagina);
-    if (pagina.length < righePerRichiesta) break;
+    const risposta = (data ?? []) as Riga[];
+    if (risposta.length < righePerRichiesta) {
+      righe.push(...risposta);
+      break;
+    }
+    // Piena: l'ultimo giorno può essere a metà. Il giorno si conta nel fuso del salone.
+    const giornoDi = (r: Riga) => {
+      const istante = leggiIstante(r.inizio);
+      return istante ? dataLocale(istante, richiesta.fuso) : null;
+    };
+    const primo = giornoDi(risposta[0] as Riga);
+    const ultimo = giornoDi(risposta[risposta.length - 1] as Riga);
+    if (!primo || !ultimo || ultimo === primo) {
+      // Un giorno solo con più di `righePerRichiesta` orari: non dovrebbe mai succedere (servono
+      // più di 20 barbieri). Meglio un errore che un calendario a metà senza dirlo.
+      throw new Error('orari_liberi: troppi orari in un giorno');
+    }
+    righe.push(...risposta.filter((r) => giornoDi(r) !== ultimo));
+    // I giorni rimasti del blocco, contati dal primo giorno letto: con `dal` vuoto il server parte
+    // dal suo oggi, che il telefono non conosce; al più si legge un giorno in più del blocco, e i
+    // doppioni con il blocco dopo li toglie `orariDellePagine`.
+    giorni -= giorniTra(dal ?? primo, ultimo);
+    dal = ultimo;
   }
   return daRighe(righe);
+}
+
+/** Giorni da `a` a `b` (date AAAA-MM-GG del calendario). */
+function giorniTra(a: string, b: string): number {
+  const utc = (d: string) => {
+    const [anno, mese, giorno] = d.split('-').map(Number);
+    return Date.UTC(anno ?? 0, (mese ?? 1) - 1, giorno ?? 1);
+  };
+  return Math.round((utc(b) - utc(a)) / 86_400_000);
 }
 
 /** Il primo posto libero di ogni barbiere (o di uno solo), in ordine di tempo. */

@@ -94,6 +94,11 @@ export function clientFinto(risposte: Record<string, Risposta>) {
           metodi.push('order');
           return costruttore;
         },
+        limit: (n: number) => {
+          catena().push(['limit', [n]]);
+          metodi.push('limit');
+          return costruttore;
+        },
         range: (da: number, a: number) => {
           catena().push(['range', [da, a]]);
           metodi.push('range');
