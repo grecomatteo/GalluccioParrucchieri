@@ -20,6 +20,7 @@ export * from './agenda';
 export * from './appuntamento';
 export * from './chiavi';
 export * from './errori';
+export * from './griglia';
 export * from './operazioni';
 export * from './orari';
 
