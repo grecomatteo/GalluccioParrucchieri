@@ -5,14 +5,15 @@
 begin;
 \ir ../aiuti.psql
 
-select plan(47);
+select plan(56);
 
 select tables_are('public', array[
   'appuntamenti', 'barbieri', 'barbieri_servizi', 'chiusure', 'dispositivi_notifiche', 'impostazioni_salone',
   'orari_settimanali', 'periodi_orario', 'profili', 'ruoli_utente', 'servizi'
 ], 'le tabelle esposte dall''API sono solo queste');
-select functions_are('public', array['annulla_appuntamento', 'appuntamenti_fuori_orario', 'elimina_account',
-  'esporta_miei_dati', 'miei_appuntamenti', 'orari_liberi', 'orari_salone', 'primi_posti_liberi', 'registra_dispositivo', 'sposta_appuntamento'],
+select functions_are('public', array['agenda_salone', 'annulla_appuntamento', 'appuntamenti_fuori_orario',
+  'appuntamento_salone', 'chiusure_salone', 'elimina_account', 'esporta_miei_dati', 'miei_appuntamenti', 'mio_ruolo',
+  'orari_liberi', 'orari_salone', 'primi_posti_liberi', 'registra_dispositivo', 'sposta_appuntamento'],
   'le funzioni esposte dall''API sono solo queste');
 
 -- Visitatore: legge solo i dati pubblici del salone.
@@ -40,6 +41,11 @@ select function_privs_are('public', 'miei_appuntamenti', array[]::text[], 'anon'
 select table_privs_are('public', 'periodi_orario', 'anon', array[]::text[]);
 select function_privs_are('public', 'orari_salone', array['date', 'integer'], 'anon', array['EXECUTE']);
 select function_privs_are('public', 'appuntamenti_fuori_orario', array['integer'], 'anon', array[]::text[]);
+-- Agenda del salone (0030): solo con un account; dentro le funzioni controllano lo staff.
+select function_privs_are('public', 'mio_ruolo', array[]::text[], 'anon', array[]::text[]);
+select function_privs_are('public', 'agenda_salone', array['date', 'integer', 'uuid[]'], 'anon', array[]::text[]);
+select function_privs_are('public', 'appuntamento_salone', array['uuid'], 'anon', array[]::text[]);
+select function_privs_are('public', 'chiusure_salone', array['date', 'date'], 'anon', array[]::text[]);
 
 -- Utente collegato: i grant di tabella (le policy decidono le righe, i grant di colonna i campi).
 select table_privs_are('public', 'impostazioni_salone', 'authenticated', array['SELECT']);
@@ -69,6 +75,10 @@ select results_eq($$
   'periodi_orario: il barbiere si sceglie solo creando il periodo');
 select function_privs_are('public', 'orari_salone', array['date', 'integer'], 'authenticated', array['EXECUTE']);
 select function_privs_are('public', 'appuntamenti_fuori_orario', array['integer'], 'authenticated', array['EXECUTE']);
+select function_privs_are('public', 'mio_ruolo', array[]::text[], 'authenticated', array['EXECUTE']);
+select function_privs_are('public', 'agenda_salone', array['date', 'integer', 'uuid[]'], 'authenticated', array['EXECUTE']);
+select function_privs_are('public', 'appuntamento_salone', array['uuid'], 'authenticated', array['EXECUTE']);
+select function_privs_are('public', 'chiusure_salone', array['date', 'date'], 'authenticated', array['EXECUTE']);
 -- Le funzioni interne (orari liberi 0020, spostamento 0021, coda 0023) non si chiamano da fuori: solo
 -- tramite orari_liberi, primi_posti_liberi e il trigger, che girano come proprietario.
 -- Motivo dell'annullamento e appuntamento sostituito li scrivono solo funzioni e trigger (R-19).
@@ -95,7 +105,11 @@ select is_empty($$
               then exists (select 1 from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
                            where a.grantee = 0 and a.privilege_type = 'EXECUTE')
               else has_function_privilege(r.rolname, p.oid, 'EXECUTE') end)$$,
-  'le funzioni interne di orari liberi, periodi di orario, spostamento, eliminazione e coda delle notifiche non sono eseguibili da anon, authenticated o public');
+  'le funzioni interne di orari liberi, periodi di orario, spostamento, eliminazione, coda delle notifiche e agenda non sono eseguibili da anon, authenticated o public');
+-- private.e_staff() la usano le policy: eseguibile dagli utenti collegati, mai dai visitatori.
+select ok(has_function_privilege('authenticated', 'private.e_staff()', 'execute')
+          and not has_function_privilege('anon', 'private.e_staff()', 'execute'),
+  'private.e_staff(): solo gli utenti collegati (per le policy)');
 
 -- Colonne che l'utente collegato può aggiornare dove l'update è concesso colonna per colonna
 -- (le policy restringono poi al proprietario o al titolare della riga).

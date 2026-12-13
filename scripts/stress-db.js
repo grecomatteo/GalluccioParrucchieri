@@ -10,7 +10,8 @@
 // in scripts/stress-prenotazione.js, quelli dello spostamento in scripts/stress-spostamento.js, quelli dei telefoni per le notifiche
 // in scripts/stress-dispositivi.js, quelli della coda delle notifiche in scripts/stress-notifiche.js, quelli della registrazione con Auth vero in scripts/stress-registrazione.js, quelli
 // dell'ordine dei lock dei telefoni (revisione della tappa 2) in scripts/stress-revisione.js, quelli
-// degli account inattivi (T2-13) in scripts/stress-inattivi.js.
+// degli account inattivi (T2-13) in scripts/stress-inattivi.js, quelli dell'agenda dello staff
+// (tappa 3) in scripts/stress-agenda.js.
 // Lavora solo su dati suoi (barbieri "Stress …", utenti @stress.test) e li cancella alla fine.
 // Opzioni: STRESS_GIRI (operazioni per sessione, default 300), STRESS_SESSIONI (default 8),
 // DB_CONTAINER (default supabase_db_<project_id>).
@@ -32,6 +33,7 @@ const { registrazioneConAuth } = require('./stress-registrazione');
 const { ordineLockTelefoni } = require('./stress-revisione');
 const { inattiviInParallelo } = require('./stress-inattivi');
 const { periodiSottoCarico, prestazioniPeriodi } = require('./stress-periodi');
+const { staffInParallelo, prestazioniAgenda } = require('./stress-agenda');
 
 const GIRI = Number(process.env.STRESS_GIRI ?? 300);
 const SESSIONI = Number(process.env.STRESS_SESSIONI ?? 8);
@@ -554,11 +556,13 @@ async function main() {
     await codaInParallelo(aiuti);
     await ordineLockTelefoni(aiuti);
     await inattiviInParallelo(aiuti);
+    await staffInParallelo(aiuti);
     await registrazioneConAuth(aiuti);
     invarianti();
     prestazioni(dati);
     prestazioniOrari(aiuti);
     prestazioniPeriodi(aiuti);
+    prestazioniAgenda(aiuti);
   } finally {
     query(`update public.impostazioni_salone set max_modifiche_giornaliere = ${Number(limite)};`);
     pulisci(dati);

@@ -86,6 +86,7 @@
     "db:stress": "node scripts/stress-db.js",
     "db:controlli": "node scripts/supabase.js issues --fail-on warning",
     "db:migrazione": "node scripts/supabase.js migration new",
+    "db:staff": "node scripts/db-staff.js",
     "db:tipi": "node scripts/supabase.js gen types --lang typescript --schema public > src/lib/database.types.ts && prettier --write src/lib/database.types.ts",
     "prepare": "husky",
     "logo": "node scripts/logo-svg.js",

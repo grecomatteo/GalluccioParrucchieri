@@ -580,7 +580,7 @@ Domanda di Matteo: come si vede la piattaforma sul sito, su computer e tablet. P
 
 - **Origine:** F1-07 e report finale della tappa 2: oggi il barbiere legge la riga intera del profilo (anche data di nascita e consenso) di chiunque abbia avuto un appuntamento con lui, per sempre.
 - **Opzioni:** riga intera del profilo · solo nome, cognome, telefono e conteggi dei tagli, dalle funzioni dell'agenda e della ricerca.
-- **Stato:** In corso. Proposta: la seconda (minimizzazione, GDPR art. 5.1.c). Il proprietario continua a leggere il profilo intero. **Per l'informativa (ST-09):** i barbieri del salone vedono nome, cognome, telefono e storico dei tagli dei clienti. Revisione del piano (13/12): confermata; nei suggerimenti della ricerca solo le ultime tre cifre del telefono, intero nel dettaglio.
+- **Stato:** In corso. Proposta: la seconda (minimizzazione, GDPR art. 5.1.c). Il proprietario continua a leggere il profilo intero. **Per l'informativa (ST-09):** i barbieri del salone vedono nome, cognome, telefono e storico dei tagli dei clienti. Revisione del piano (13/12): confermata; nei suggerimenti della ricerca solo le ultime tre cifre del telefono, intero nel dettaglio. Database fatto (migrazione 0030): tolta la policy sui profili dei clienti per il barbiere; l'agenda (`agenda_salone`) dà nome e iniziale del cognome, il dettaglio (`appuntamento_salone`) nome, cognome, telefono e conteggi; mai email, data di nascita, consenso. Resta da fare la ricerca (0031).
 
 ### T3-06 · Clienti senza app
 

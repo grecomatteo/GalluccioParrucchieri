@@ -456,6 +456,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      agenda_salone: { Args: { barbieri?: string[]; dal: string; giorni?: number }; Returns: Json };
       annulla_appuntamento: { Args: { appuntamento_id: string }; Returns: undefined };
       appuntamenti_fuori_orario: {
         Args: { giorni?: number };
@@ -465,6 +466,17 @@ export type Database = {
           dal_salone: boolean;
           fine: string;
           inizio: string;
+        }[];
+      };
+      appuntamento_salone: { Args: { appuntamento_id: string }; Returns: Json };
+      chiusure_salone: {
+        Args: { al: string; dal: string };
+        Returns: {
+          barbiere_id: string;
+          fine: string;
+          id: string;
+          inizio: string;
+          motivo: string;
         }[];
       };
       elimina_account: { Args: Record<PropertyKey, never>; Returns: undefined };
@@ -486,6 +498,13 @@ export type Database = {
           servizio_nome: string;
           sostituisce_id: string;
           stato: Database['public']['Enums']['stato_appuntamento'];
+        }[];
+      };
+      mio_ruolo: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          barbiere_id: string;
+          proprietario: boolean;
         }[];
       };
       orari_liberi: {
