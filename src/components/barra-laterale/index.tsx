@@ -44,7 +44,6 @@ export function BarraLaterale<Chiave extends string>({
   children,
   margini = { top: 0, bottom: 0, left: 0 },
 }: PropsBarraLaterale<Chiave>) {
-  const sulSito = Platform.OS === 'web';
   return (
     <View
       testID="barra-laterale"
@@ -69,64 +68,75 @@ export function BarraLaterale<Chiave extends string>({
       >
         <View style={{ alignItems: 'center' }}>{marchio}</View>
         {azione}
-        <View
-          testID="barra-laterale-voci"
-          accessibilityRole={sulSito ? undefined : 'tablist'}
-          style={{ gap: tema.spazio.xxs }}
-        >
-          {voci.map((voce, indice) => {
-            const eAttiva = voce.chiave === attiva;
-            return (
-              <Pressable
-                key={voce.chiave}
-                testID={`barra-laterale-${voce.chiave}`}
-                onPress={() => onSeleziona(voce.chiave)}
-                accessibilityRole={sulSito ? 'link' : 'tab'}
-                accessibilityLabel={voce.nome}
-                accessibilityHint={
-                  Platform.OS === 'android' ? `${indice + 1} di ${voci.length}` : undefined
-                }
-                aria-selected={sulSito ? undefined : eAttiva}
-                {...ariaSito({ 'aria-current': eAttiva ? 'page' : undefined })}
-                style={(stato: StatoPressione) => ({
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: tema.spazio.s,
-                  minHeight: tema.misura.areaToccabileMinima,
-                  paddingHorizontal: tema.spazio.s,
-                  paddingVertical: tema.spazio.xs,
-                  borderRadius: tema.raggio.controllo,
-                  backgroundColor:
-                    eAttiva || stato.hovered ? tema.colori.superficie : 'transparent',
-                  opacity: stato.pressed ? tema.opacita.premuto : 1,
-                })}
-              >
-                {(stato: StatoPressione) => {
-                  const chiara = eAttiva || stato.hovered === true;
-                  return (
-                    <>
-                      <Icona
-                        nome={voce.icona}
-                        peso={eAttiva ? 'fill' : 'regular'}
-                        colore={chiara ? 'testo' : 'testoSecondario'}
-                        decorativa
-                      />
-                      <Testo
-                        stile={eAttiva ? 'riga' : 'corpo'}
-                        colore={chiara ? 'testo' : 'testoSecondario'}
-                        style={{ flex: 1 }}
-                      >
-                        {voce.nome}
-                      </Testo>
-                    </>
-                  );
-                }}
-              </Pressable>
-            );
-          })}
-        </View>
+        <VociLaterali voci={voci} attiva={attiva} onSeleziona={onSeleziona} />
         {children}
       </ScrollView>
+    </View>
+  );
+}
+
+/** Le voci, poche e fisse (tre o quattro): un elenco semplice, senza virtualizzazione. */
+function VociLaterali<Chiave extends string>({
+  voci,
+  attiva,
+  onSeleziona,
+}: Pick<PropsBarraLaterale<Chiave>, 'voci' | 'attiva' | 'onSeleziona'>) {
+  const sulSito = Platform.OS === 'web';
+  return (
+    <View
+      testID="barra-laterale-voci"
+      accessibilityRole={sulSito ? undefined : 'tablist'}
+      style={{ gap: tema.spazio.xxs }}
+    >
+      {voci.map((voce, indice) => {
+        const eAttiva = voce.chiave === attiva;
+        return (
+          <Pressable
+            key={voce.chiave}
+            testID={`barra-laterale-${voce.chiave}`}
+            onPress={() => onSeleziona(voce.chiave)}
+            accessibilityRole={sulSito ? 'link' : 'tab'}
+            accessibilityLabel={voce.nome}
+            accessibilityHint={
+              Platform.OS === 'android' ? `${indice + 1} di ${voci.length}` : undefined
+            }
+            aria-selected={sulSito ? undefined : eAttiva}
+            {...ariaSito({ 'aria-current': eAttiva ? 'page' : undefined })}
+            style={(stato: StatoPressione) => ({
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: tema.spazio.s,
+              minHeight: tema.misura.areaToccabileMinima,
+              paddingHorizontal: tema.spazio.s,
+              paddingVertical: tema.spazio.xs,
+              borderRadius: tema.raggio.controllo,
+              backgroundColor: eAttiva || stato.hovered ? tema.colori.superficie : 'transparent',
+              opacity: stato.pressed ? tema.opacita.premuto : 1,
+            })}
+          >
+            {(stato: StatoPressione) => {
+              const chiara = eAttiva || stato.hovered === true;
+              return (
+                <>
+                  <Icona
+                    nome={voce.icona}
+                    peso={eAttiva ? 'fill' : 'regular'}
+                    colore={chiara ? 'testo' : 'testoSecondario'}
+                    decorativa
+                  />
+                  <Testo
+                    stile={eAttiva ? 'riga' : 'corpo'}
+                    colore={chiara ? 'testo' : 'testoSecondario'}
+                    style={{ flex: 1 }}
+                  >
+                    {voce.nome}
+                  </Testo>
+                </>
+              );
+            }}
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
