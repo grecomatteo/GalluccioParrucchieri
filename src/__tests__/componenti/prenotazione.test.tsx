@@ -307,8 +307,11 @@ describe('Con il testo grande', () => {
 describe('Su uno schermo strettissimo (sito con lo zoom al 200%, prova 0.2.0, P4)', () => {
   // `useWindowDimensions` legge `Dimensions`: si cambia lì la finestra, come fa il telefono quando
   // ruota (l'ambiente dei test parte con il testo di sistema al 200%).
-  const iniziale = ReactNative.Dimensions.get('window');
-  afterEach(() => ReactNative.Dimensions.set({ window: iniziale, screen: iniziale }));
+  const finestraIniziale = ReactNative.Dimensions.get('window');
+  const schermoIniziale = ReactNative.Dimensions.get('screen');
+  afterEach(() =>
+    ReactNative.Dimensions.set({ window: finestraIniziale, screen: schermoIniziale }),
+  );
 
   function finestra(width: number) {
     const nuova = { width, height: 844, scale: 3, fontScale: 1 };
@@ -363,5 +366,18 @@ describe('Su uno schermo strettissimo (sito con lo zoom al 200%, prova 0.2.0, P4
     for (const id of tutte) {
       expect(screen.getByTestId(id)).toHaveStyle({ flexDirection: 'row' });
     }
+  });
+
+  it('in colonna, senza prezzo, il cerchio di scelta resta a destra', async () => {
+    finestra(195);
+    await render(
+      <RigaSelezionabile titolo="Consulenza" selezionata={false} onPress={() => undefined} />,
+    );
+    // Il contenitore di prezzo e cerchio: il primo antenato che li dispone in riga.
+    let contenitore = screen.getByTestId('cerchio-di-scelta').parent;
+    while (contenitore && StyleSheet.flatten(contenitore.props.style)?.flexDirection !== 'row') {
+      contenitore = contenitore.parent;
+    }
+    expect(contenitore).toHaveStyle({ justifyContent: 'flex-end' });
   });
 });

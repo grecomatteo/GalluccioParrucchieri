@@ -143,7 +143,11 @@ function ContenutoProfilo() {
         >
           <Avatar nome={nomeCompleto(dati, email)} selezionato decorativo />
           <View
-            style={{ flex: inColonna ? undefined : 1, alignSelf: 'stretch', gap: tema.spazio.xxs }}
+            style={{
+              flex: inColonna ? undefined : 1,
+              alignSelf: inColonna ? 'stretch' : undefined,
+              gap: tema.spazio.xxs,
+            }}
           >
             {anno && Number.isFinite(anno) ? <Etichetta>{`Cliente dal ${anno}`}</Etichetta> : null}
             <Titolo livello="m">{nomeCompleto(dati, email)}</Titolo>

@@ -111,7 +111,8 @@ export function RigaSelezionabile({
         style={{
           flexDirection: 'row',
           alignItems: 'center',
-          justifyContent: inColonna ? 'space-between' : undefined,
+          // Senza prezzo (servizio gratuito) il cerchio resta comunque a destra.
+          justifyContent: inColonna ? (valore ? 'space-between' : 'flex-end') : undefined,
           gap: tema.spazio.s,
         }}
       >
