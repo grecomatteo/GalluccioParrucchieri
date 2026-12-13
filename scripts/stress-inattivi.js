@@ -1,10 +1,11 @@
 // Prova di robustezza degli account inattivi (migrazione 0029, T2-13). Tre corse:
 // 1. due pulizie notturne insieme (timer e lancio a mano): un solo avviso per account;
 // 2. due postini insieme: ogni avviso preso e spedito una volta sola;
-// 3. la pulizia che elimina mentre alcuni clienti rientrano nell'app, altri eliminano l'account da
-//    soli e altri ricevono un appuntamento dal salone: nessuno stallo che resti, ogni account
-//    eliminato annotato una volta, nessun appuntamento futuro senza cliente, chi è rientrato prima
-//    del controllo resta.
+// 3. la pulizia che elimina mentre alcuni clienti rientrano nell'app (accesso, rinnovo della
+//    sessione, telefono registrato), altri eliminano l'account da soli e altri ricevono un
+//    appuntamento dal salone: nessuno stallo che resti, ogni account eliminato annotato una volta,
+//    nessun appuntamento futuro senza cliente, chi è rientrato prima della pulizia resta;
+// 4. tempo della pulizia con le eliminazioni sospese, sotto una soglia.
 // La lancia scripts/stress-db.js.
 'use strict';
 
@@ -15,7 +16,8 @@ async function inattiviInParallelo({ dati, psql, query, come, q, verifica }) {
   const rientrano = clienti.slice(0, 3);
   const siEliminano = clienti.slice(3, 6);
   const alBanco = clienti.slice(6, 9);
-  const lasciati = clienti.slice(9);
+  const rientratiPrima = clienti.slice(9, 10);
+  const lasciati = clienti.slice(10);
 
   // Fermi da 30 mesi, email confermata, un appuntamento vecchio ciascuno.
   query(`
@@ -90,15 +92,25 @@ select (select count(*) from private.avvisi_inattivita where utente_id in (${lis
 
   // 3. Data passata: la pulizia elimina mentre i clienti fanno altro.
   query(
-    `update private.avvisi_inattivita set cancellazione_dal = now() - interval '1 minute' where utente_id in (${lista});`,
+    `update private.avvisi_inattivita set cancellazione_dal = now() - interval '1 minute' where utente_id in (${lista});
+update auth.users set last_sign_in_at = now() where id in (${rientratiPrima.map(q).join(',')});`,
   );
+  // I tre modi di rientrare che Auth e l'app lasciano nel database.
+  const rientro = [
+    (c) => `update auth.users set last_sign_in_at = now() where id = ${q(c)};`,
+    (c) =>
+      `insert into auth.sessions (id, user_id, created_at, updated_at, refreshed_at)
+values (gen_random_uuid(), ${q(c)}, now() - interval '30 months', now() - interval '30 months', now() at time zone 'UTC');`,
+    (c) =>
+      `insert into public.dispositivi_notifiche (utente_id, token, piattaforma, ultimo_uso)
+select ${q(c)}, 'ExponentPushToken[stress-rientro-' || left(${q(c)}, 8) || ']', 'android', now()
+where exists (select 1 from auth.users where id = ${q(c)});`,
+  ];
   via = new Date(Date.now() + 2000).toISOString();
   const sessioni = [
     psql(pulizia(via)),
-    // Rientro nell'app: Auth aggiorna l'ultimo accesso.
-    ...rientrano.map((c) =>
-      psql(`${alVia(via)}update auth.users set last_sign_in_at = now() where id = ${q(c)};`),
-    ),
+    // Rientro nell'app: accesso, rinnovo della sessione, telefono che si registra.
+    ...rientrano.map((c, i) => psql(alVia(via) + rientro[i](c))),
     // Il cliente elimina l'account da solo nello stesso istante.
     ...siEliminano.map((c) =>
       psql(alVia(via) + come(c, 'select public.elimina_account() \\g /dev/null')),
@@ -112,6 +124,7 @@ from public.barbieri b, public.servizi s where b.nome = 'Stress A' and s.nome = 
   ];
   const esiti = await Promise.all(sessioni);
   // L'appuntamento al banco per un account appena eliminato fallisce sulla chiave esterna: è giusto.
+  // Lo stesso per la sessione o il telefono di un account eliminato un istante prima.
   const ammesso = (e) => /appuntamenti_cliente_id_fkey|violates foreign key constraint/.test(e);
   const errori = esiti
     .flatMap((e) => e.err.split('\n'))
@@ -127,6 +140,7 @@ from public.barbieri b, public.servizi s where b.nome = 'Stress A' and s.nome = 
     nonAnonimi,
     lasciatiVivi,
     eliminatiDaSoli,
+    rimastiPrima,
   ] = query(`
 select (select count(*) from auth.users where id in (${lista})),
        (select count(*) from private.account_eliminati where id in (${lista})),
@@ -137,7 +151,8 @@ select (select count(*) from auth.users where id in (${lista})),
        (select count(*) from private.avvisi_inattivita where utente_id in (${lista})),
        (select count(*) from public.appuntamenti where nome_cliente = 'Stress vecchio' and cliente_id is null),
        (select count(*) from auth.users where id in (${lasciati.map(q).join(',')})),
-       (select count(*) from auth.users where id in (${siEliminano.map(q).join(',')}))`)[0]
+       (select count(*) from auth.users where id in (${siEliminano.map(q).join(',')})),
+       (select count(*) from auth.users where id in (${rientratiPrima.map(q).join(',')}))`)[0]
     .split('|')
     .map(Number);
   verifica(
@@ -148,11 +163,27 @@ select (select count(*) from auth.users where id in (${lista})),
       avvisiRimasti === 0 &&
       lasciatiVivi === 0 &&
       eliminatiDaSoli === 0 &&
+      rimastiPrima === rientratiPrima.length &&
       nonAnonimi === 0,
-    "account inattivi: eliminazione notturna insieme a rientri, eliminazioni dall'app e appuntamenti al banco: nessun errore, ogni eliminato annotato una volta, nessun appuntamento futuro senza cliente",
-    `restano ${restano}, eliminati ${annotati}, doppi ${doppiEliminati}, appuntamenti fantasma ${fantasmi}, avvisi rimasti ${avvisiRimasti}, nomi non tolti ${nonAnonimi}, inattivi non eliminati ${lasciatiVivi}, errori ${errori.join(' / ')}`,
+    "account inattivi: eliminazione notturna insieme a rientri, eliminazioni dall'app e appuntamenti al banco: nessun errore, ogni eliminato annotato una volta, nessun appuntamento futuro senza cliente, chi è rientrato prima resta",
+    `restano ${restano}, rientrati prima rimasti ${rimastiPrima}/${rientratiPrima.length}, eliminati ${annotati}, doppi ${doppiEliminati}, appuntamenti fantasma ${fantasmi}, avvisi rimasti ${avvisiRimasti}, nomi non tolti ${nonAnonimi}, inattivi non eliminati ${lasciatiVivi}, errori ${errori.join(' / ')}`,
   );
   query('drop table if exists private.stress_invii;');
+
+  // 4. Tempo della pulizia, con le eliminazioni sospese (non cambia niente): misura il costo di
+  //    ultima_attivita su tutti gli account, che cresce con il salone.
+  const ms = Number(
+    query(`
+do $$ begin perform set_config('stress.inizio', clock_timestamp()::text, false); end $$;
+select private.gestisci_account_inattivi(false) \\g /dev/null
+select round(extract(epoch from clock_timestamp() - current_setting('stress.inizio')::timestamptz) * 1000);`).pop(),
+  );
+  const utenti = Number(query('select count(*) from auth.users;')[0]);
+  verifica(
+    ms < 1000,
+    `account inattivi: la pulizia notturna su ${utenti} account sotto 1 s (${ms} ms, soglia 1000 ms)`,
+    `${ms} ms`,
+  );
 }
 
 module.exports = { inattiviInParallelo };

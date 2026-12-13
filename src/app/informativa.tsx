@@ -31,7 +31,7 @@ export default function Informativa() {
       <SezioneLegale
         titolo="Perché"
         paragrafi={[
-          'Per gestire il tuo account e i tuoi appuntamenti, e per mandarti i messaggi su di essi: conferme, spostamenti, disdette, promemoria e avvisi del salone, sul telefono o per email se non ricevi le notifiche. Fanno parte del servizio, non sono pubblicità; i promemoria si spengono dal profilo. Per proteggere gli orari degli altri clienti contiamo quante prenotazioni e quanti spostamenti fai in un giorno, usando solo le date degli appuntamenti.',
+          'Per gestire il tuo account e i tuoi appuntamenti, e per mandarti i messaggi su di essi: conferme, spostamenti, disdette, promemoria e avvisi del salone, sul telefono o per email se non ricevi le notifiche, e l’email che ti avvisa prima di eliminare un account non usato da quasi due anni. Fanno parte del servizio, non sono pubblicità; i promemoria si spengono dal profilo. Per proteggere gli orari degli altri clienti contiamo quante prenotazioni e quanti spostamenti fai in un giorno, usando solo le date degli appuntamenti.',
           'Offerte e sorprese dal salone, via email o notifica, solo se lo scegli tu: tra queste gli auguri nel giorno del tuo compleanno, se ci hai dato la data di nascita, che serve solo a questo. Puoi cambiare idea quando vuoi dal profilo.',
           'Base giuridica, tempi di conservazione e fornitori che ci aiutano (accesso con Google e Apple, invio delle email) saranno indicati nel testo definitivo.',
         ]}
@@ -40,7 +40,7 @@ export default function Informativa() {
         titolo="Per quanto tempo"
         paragrafi={[
           'I dati dell’account e lo storico degli appuntamenti finché hai l’account. Quando lo elimini, gli appuntamenti restano solo come dato anonimo per le statistiche del salone, senza nome né telefono.',
-          'Se non usi l’app e non hai appuntamenti per 24 mesi, ti scriviamo un’email: se non rientri entro la data indicata, almeno 30 giorni dopo, l’account si elimina come se lo facessi tu.',
+          'Se per 24 mesi non usi l’app e non hai appuntamenti, l’account si elimina come se lo facessi tu. Circa un mese prima ti scriviamo un’email con la data: se rientri entro quel giorno, l’account resta. Se il tuo indirizzo email non è mai stato confermato o non esiste più, l’account si elimina alla stessa scadenza senza avviso.',
           'Il registro dei messaggi 30 giorni; il codice del telefono finché esci dall’account, disinstalli l’app o per 180 giorni senza uso; il registro degli accessi 90 giorni.',
         ]}
       />

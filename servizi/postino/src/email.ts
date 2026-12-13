@@ -11,7 +11,7 @@ import type { ConfigurazioneEmail } from './configurazione.ts';
 import type { EsitoEmail } from './esiti.ts';
 import { creaIcs } from './ics.ts';
 import { logMuto, pulisciErrore, type Log } from './log.ts';
-import type { AvvisoInattivita } from './inattivi.ts';
+import type { AvvisoInattivita, EsitoSpedizioneAvviso } from './inattivi.ts';
 import { indirizzoSalone, testoEmail, testoEmailInattivita } from './testi.ts';
 
 const LOGO_CID = 'logo@galluccio-parrucchieri';
@@ -260,18 +260,32 @@ export function creaSpedizioneEmail(
   };
 }
 
+/**
+ * Errore del server SMTP → esito di un avviso di inattività. Più prudente di esitoErrore, perché
+ * un avviso chiuso porta a eliminare l'account: 'rifiutato' solo per un 5xx sul destinatario
+ * (RCPT TO), l'unico errore che dice qualcosa dell'indirizzo. Un 5xx sul messaggio (DATA), un
+ * messaggio che nodemailer scarta e ogni altro errore dipendono da noi: temporaneo.
+ */
+export function esitoErroreAvviso(e: unknown): Exclude<EsitoSpedizioneAvviso, { tipo: 'inviata' }> {
+  const { responseCode, command } = leggiErrore(e);
+  const errore = pulisciErrore(e);
+  if (responseCode !== null && responseCode >= 500 && command === 'RCPT TO')
+    return { tipo: 'rifiutato', errore };
+  return { tipo: 'temporaneo', errore };
+}
+
 /** La spedizione degli avvisi agli account inattivi: come creaSpedizioneEmail, senza id nel registro. */
 export function creaSpedizioneAvvisi(
   config: ConfigurazioneEmail,
   invia: InviaEmail = creaInvioSmtp(config),
   log: Log = logMuto,
 ) {
-  return async (a: AvvisoInattivita): Promise<EsitoEmail> => {
+  return async (a: AvvisoInattivita): Promise<EsitoSpedizioneAvviso> => {
     try {
       await invia(componiEmailInattivita(a, config));
       return { tipo: 'inviata' };
     } catch (e) {
-      const esito = esitoErrore(e);
+      const esito = esitoErroreAvviso(e);
       if (erroreDiConfigurazione(e))
         log('errore', 'smtp_configurazione', {
           comando: leggiErrore(e).command || null,

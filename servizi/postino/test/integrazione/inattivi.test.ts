@@ -97,7 +97,7 @@ test("dall'avviso all'eliminazione: email spedita con il ruolo del postino, poi 
   const mai = await inattivo(30, false);
   await q('select private.gestisci_account_inattivi()');
   assert.equal((await avviso(id))[0]?.stato, 'in_attesa');
-  assert.equal((await avviso(mai))[0]?.stato, 'fallito');
+  assert.equal((await avviso(mai))[0]?.stato, 'senza_email');
 
   const prima = smtp.ricevute.length;
   // Il postino potrebbe trovare anche avvisi di altri account del database locale: si guarda il suo.
@@ -143,7 +143,7 @@ test("dall'avviso all'eliminazione: email spedita con il ruolo del postino, poi 
   await q('delete from private.account_eliminati where id = any($1::uuid[])', [[id, mai]]);
 });
 
-test("server email giù: l'avviso resta da spedire e nessun account si elimina", async () => {
+test("server email giù a lungo: dopo otto tentativi l'avviso resta da spedire e nessun account si elimina", async () => {
   const id = await inattivo(30);
   await q('select private.gestisci_account_inattivi()');
   const giu = creaAvvisiInattivita({
@@ -165,9 +165,18 @@ test("server email giù: l'avviso resta da spedire e nessun account si elimina",
     `update private.avvisi_inattivita set invia_dopo = now() + interval '1 hour' where utente_id <> $1`,
     [id],
   );
-  await giu.spedisci();
+  // Otto giri a vuoto (nella realtà un giorno e mezzo di guasto): mai una chiusura.
+  for (let i = 0; i < 8; i += 1) {
+    await q(`update private.avvisi_inattivita set invia_dopo = now() where utente_id = $1`, [id]);
+    await giu.spedisci();
+  }
   const [a] = await avviso(id);
   assert.equal(a?.stato, 'in_attesa');
+  const [t] = await q<{ tentativi: number }>(
+    'select tentativi from private.avvisi_inattivita where utente_id = $1',
+    [id],
+  );
+  assert.equal(t?.tentativi, 8);
   assert.match(a?.errore ?? '', /ECONNREFUSED|connect/i);
   assert.doesNotMatch(a?.errore ?? '', /@inattivi\.test/);
   await q(

@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { componiEmailInattivita, creaSpedizioneAvvisi } from '../src/email.ts';
-import type { EsitoEmail } from '../src/esiti.ts';
+import { componiEmailInattivita, creaSpedizioneAvvisi, esitoErroreAvviso } from '../src/email.ts';
 import {
   AVVISI_PER_GIRO,
   creaAvvisiInattivita,
   type AvvisoInattivita,
   type CodaAvvisi,
   type EsitoAvviso,
+  type EsitoSpedizioneAvviso,
 } from '../src/inattivi.ts';
 import type { Campi } from '../src/log.ts';
 
@@ -28,7 +28,7 @@ const avviso = (i: number, extra: Partial<AvvisoInattivita> = {}): AvvisoInattiv
   ...extra,
 });
 
-function codaFinta(avvisi: AvvisoInattivita[], segnaRompe = false) {
+function codaFinta(avvisi: AvvisoInattivita[], segnaRompe = false, chiusoAlRifiuto = false) {
   const daPrendere = [...avvisi];
   const segnati: [string, EsitoAvviso, string | null][] = [];
   let prese = 0;
@@ -40,7 +40,8 @@ function codaFinta(avvisi: AvvisoInattivita[], segnaRompe = false) {
     async segna(utenteId, _presa, esito, errore) {
       if (segnaRompe) throw new Error('collegamento perso');
       segnati.push([utenteId, esito, errore]);
-      return esito === 'inviato' ? 'inviato' : esito === 'definitivo' ? 'fallito' : 'in_attesa';
+      if (esito === 'rifiutato') return chiusoAlRifiuto ? 'rifiutato' : 'in_attesa';
+      return esito === 'temporaneo' ? 'in_attesa' : esito;
     },
   };
   return { coda, segnati, prese: () => prese };
@@ -86,7 +87,7 @@ test('avvisi: senza indirizzo si chiude senza provare, e si va avanti', async ()
     },
   }).spedisci();
   assert.equal(provate, 1);
-  assert.deepEqual(c.segnati[0], ['utente-1', 'definitivo', 'email assente o mai confermata']);
+  assert.deepEqual(c.segnati[0], ['utente-1', 'senza_email', 'email assente o mai confermata']);
   assert.deepEqual(c.segnati[1], ['utente-2', 'inviato', null]);
 });
 
@@ -95,22 +96,25 @@ test('avvisi: al primo errore temporaneo del server email si ferma', async () =>
   await creaAvvisiInattivita({
     coda: c.coda,
     log: () => {},
-    invia: async (): Promise<EsitoEmail> => ({ tipo: 'temporaneo', errore: '421 riprova' }),
+    invia: async (): Promise<EsitoSpedizioneAvviso> => ({
+      tipo: 'temporaneo',
+      errore: '421 riprova',
+    }),
   }).spedisci();
   assert.equal(c.prese(), 1);
   assert.deepEqual(c.segnati, [['utente-1', 'temporaneo', '421 riprova']]);
 });
 
-test('avvisi: indirizzo rifiutato chiude quello e passa al successivo', async () => {
+test('avvisi: indirizzo rifiutato segna quello e passa al successivo', async () => {
   const c = codaFinta([avviso(1), avviso(2)]);
   let primo = true;
   await creaAvvisiInattivita({
     coda: c.coda,
     log: () => {},
-    invia: async (): Promise<EsitoEmail> => {
+    invia: async (): Promise<EsitoSpedizioneAvviso> => {
       if (primo) {
         primo = false;
-        return { tipo: 'definitivo', errore: '550 casella inesistente' };
+        return { tipo: 'rifiutato', errore: '550 casella inesistente' };
       }
       return { tipo: 'inviata' };
     },
@@ -118,10 +122,44 @@ test('avvisi: indirizzo rifiutato chiude quello e passa al successivo', async ()
   assert.deepEqual(
     c.segnati.map(([u, e]) => [u, e]),
     [
-      ['utente-1', 'definitivo'],
+      ['utente-1', 'rifiutato'],
       ['utente-2', 'inviato'],
     ],
   );
+});
+
+test('avvisi: un esito che il postino non conosce è temporaneo, mai una chiusura', async () => {
+  const c = codaFinta([avviso(1)]);
+  await creaAvvisiInattivita({
+    coda: c.coda,
+    log: () => {},
+    invia: async () => ({ tipo: 'boh' }) as unknown as EsitoSpedizioneAvviso,
+  }).spedisci();
+  assert.deepEqual(c.segnati, [['utente-1', 'temporaneo', 'esito della spedizione sconosciuto']]);
+});
+
+test('avvisi: un guasto che dura o il terzo rifiuto finiscono nel registro come errore', async () => {
+  const guasto = codaFinta([avviso(1, { tentativi: 4 }), avviso(2, { tentativi: 5 })]);
+  const r = registro();
+  const temporaneo = async (): Promise<EsitoSpedizioneAvviso> => ({
+    tipo: 'temporaneo',
+    errore: '535 Authentication failed',
+  });
+  const avvisi = creaAvvisiInattivita({ coda: guasto.coda, log: r.log, invia: temporaneo });
+  await avvisi.spedisci();
+  await avvisi.spedisci();
+  assert.deepEqual(
+    r.righe.filter((x) => x.evento === 'avviso_inattivita').map((x) => x.livello),
+    ['avviso', 'errore'],
+  );
+  const rifiuti = codaFinta([avviso(3)], false, true);
+  const r2 = registro();
+  await creaAvvisiInattivita({
+    coda: rifiuti.coda,
+    log: r2.log,
+    invia: async () => ({ tipo: 'rifiutato', errore: '550 casella inesistente' }),
+  }).spedisci();
+  assert.equal(r2.righe.find((x) => x.evento === 'avviso_inattivita')?.livello, 'errore');
 });
 
 test("avvisi: un'eccezione della spedizione è un errore temporaneo, senza l'indirizzo", async () => {
@@ -140,7 +178,7 @@ test("avvisi: un'eccezione della spedizione è un errore temporaneo, senza l'ind
 test('avvisi: al massimo dieci per giro, e niente dopo la chiusura del processo', async () => {
   const tanti = Array.from({ length: AVVISI_PER_GIRO + 5 }, (_, i) => avviso(i));
   const c = codaFinta(tanti);
-  const invia = async (): Promise<EsitoEmail> => ({ tipo: 'inviata' });
+  const invia = async (): Promise<EsitoSpedizioneAvviso> => ({ tipo: 'inviata' });
   assert.equal(await creaAvvisiInattivita({ coda: c.coda, log: () => {}, invia }).spedisci(), 10);
   const ferma = codaFinta([avviso(1)]);
   assert.equal(
@@ -168,7 +206,7 @@ test('avvisi: il registro non contiene mai indirizzi né nomi', async () => {
   await creaAvvisiInattivita({
     coda: c.coda,
     log: r.log,
-    invia: async () => ({ tipo: 'definitivo', errore: '550 rifiutato' }),
+    invia: async () => ({ tipo: 'rifiutato', errore: '550 rifiutato' }),
   }).spedisci();
   const testo = JSON.stringify(r.righe);
   assert.doesNotMatch(testo, /@example\.com/);
@@ -181,7 +219,10 @@ test('email di avviso: oggetto, date nel fuso del salone, nessun allegato', () =
   assert.equal(e.oggetto, 'Il tuo account Galluccio Parrucchieri sta per essere eliminato');
   assert.match(e.testo, /^Ciao Anna,/);
   assert.match(e.testo, /da sabato 13 febbraio 2027 elimineremo il tuo account/);
-  assert.match(e.testo, /entro venerdì 12 febbraio 2027/);
+  assert.match(e.testo, /entro venerdì 12 febbraio 2027, come fai di solito/);
+  assert.match(e.testo, /con Google o con Apple/);
+  assert.match(e.testo, /Gli appuntamenti passati restano al salone, senza il tuo nome/);
+  assert.match(e.testo, /"Scarica i miei dati"/);
   assert.match(e.testo, /Via Vanvitelli 2, Mercato San Severino/);
   assert.match(e.testo, /messaggio di servizio, non pubblicità/);
   assert.equal(e.ics, null);
@@ -194,6 +235,23 @@ test('email di avviso: a mezzanotte e mezza di Roma vale già il giorno di Roma'
   );
   assert.match(e.testo, /da martedì 2 marzo 2027/);
   assert.match(e.testo, /entro lunedì 1 marzo 2027/);
+});
+
+test("email di avviso: nella notte del ritorno all'ora solare l'ultimo giorno è quello prima", () => {
+  // 31 ottobre 2027 alle 23:30 di Roma (ora solare, il giorno dura 25 ore): 24 ore prima sono le
+  // 0:30 dello stesso 31 ottobre, ancora in ora legale.
+  const e = componiEmailInattivita(
+    avviso(1, { cancellazioneDal: new Date('2027-10-31T22:30:00Z') }),
+    { nomeMittente: 'Galluccio Parrucchieri' },
+  );
+  assert.match(e.testo, /da domenica 31 ottobre 2027/);
+  assert.match(e.testo, /entro sabato 30 ottobre 2027/);
+  // E il primo del mese: l'ultimo giorno è quello prima, nel mese prima.
+  const primo = componiEmailInattivita(
+    avviso(1, { cancellazioneDal: new Date('2027-03-01T10:00:00Z') }),
+    { nomeMittente: 'G' },
+  );
+  assert.match(primo.testo, /entro domenica 28 febbraio 2027/);
 });
 
 test('email di avviso: senza nome, e con un nome che prova a scrivere HTML', () => {
@@ -210,7 +268,19 @@ test('email di avviso: senza indirizzo non si compone', () => {
   assert.throws(() => componiEmailInattivita(avviso(1, { email: null }), { nomeMittente: 'G' }));
 });
 
-test('spedizione degli avvisi: 550 sul destinatario è definitivo, 421 temporaneo', async () => {
+test('spedizione degli avvisi: rifiutato solo con un 5xx sul destinatario', () => {
+  const errore = (responseCode: number | undefined, command: string, code = '') =>
+    Object.assign(new Error(`${responseCode} errore`), { responseCode, command, code });
+  assert.equal(esitoErroreAvviso(errore(550, 'RCPT TO')).tipo, 'rifiutato');
+  assert.equal(esitoErroreAvviso(errore(554, 'DATA')).tipo, 'temporaneo');
+  assert.equal(esitoErroreAvviso(errore(535, 'AUTH PLAIN', 'EAUTH')).tipo, 'temporaneo');
+  assert.equal(esitoErroreAvviso(errore(550, 'MAIL FROM')).tipo, 'temporaneo');
+  assert.equal(esitoErroreAvviso(errore(450, 'RCPT TO')).tipo, 'temporaneo');
+  assert.equal(esitoErroreAvviso(errore(undefined, '', 'EENVELOPE')).tipo, 'temporaneo');
+  assert.equal(esitoErroreAvviso(errore(undefined, '', 'ECONNREFUSED')).tipo, 'temporaneo');
+});
+
+test('spedizione degli avvisi: 550 sul destinatario è rifiutato, 421 temporaneo', async () => {
   const config = {
     host: 'h',
     port: 587,
@@ -226,7 +296,7 @@ test('spedizione degli avvisi: 550 sul destinatario è definitivo, 421 temporane
   const rifiutata = creaSpedizioneAvvisi(config, async () => {
     throw errore(550);
   });
-  assert.equal((await rifiutata(avviso(1))).tipo, 'definitivo');
+  assert.equal((await rifiutata(avviso(1))).tipo, 'rifiutato');
   const occupata = creaSpedizioneAvvisi(config, async () => {
     throw errore(421);
   });
