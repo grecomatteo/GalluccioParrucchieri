@@ -137,7 +137,7 @@ select is(
    where n.nspname = 'public' and p.proretset
      and (has_function_privilege('anon', p.oid, 'execute')
           or has_function_privilege('authenticated', p.oid, 'execute'))),
-  array['appuntamenti_fuori_orario', 'cerca_clienti', 'chiusure_salone', 'miei_appuntamenti',
+  array['appuntamenti_fuori_orario', 'cerca_clienti', 'miei_appuntamenti',
         'mio_ruolo', 'orari_liberi', 'orari_liberi_salone', 'orari_salone', 'primi_posti_liberi',
         'staff'],
   'Le funzioni a righe dell''API sono quelle con un limite noto (guida, "Elenchi lunghi")');
@@ -149,8 +149,8 @@ select is(
    from pg_class c
    join pg_namespace n on n.oid = c.relnamespace
    where n.nspname = 'public' and c.relkind in ('r', 'v', 'm', 'p')
-     and (has_table_privilege('anon', c.oid, 'select')
-          or has_table_privilege('authenticated', c.oid, 'select'))),
+     and (has_any_column_privilege('anon', c.oid, 'select')
+          or has_any_column_privilege('authenticated', c.oid, 'select'))),
   array['appuntamenti', 'barbieri', 'barbieri_servizi', 'chiusure', 'dispositivi_notifiche',
         'impostazioni_salone', 'orari_settimanali', 'periodi_orario', 'profili', 'ruoli_utente',
         'servizi'],

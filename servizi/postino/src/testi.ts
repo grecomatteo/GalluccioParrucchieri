@@ -7,6 +7,7 @@ export type TipoNotifica =
   | 'spostata'
   | 'disdetta'
   | 'annullata_dal_salone'
+  | 'annullata_per_chiusura'
   | 'modificata_dal_salone'
   | 'promemoria_giorno_prima'
   | 'promemoria_ora_prima'
@@ -19,6 +20,7 @@ export const TIPI_NOTIFICA: readonly TipoNotifica[] = [
   'spostata',
   'disdetta',
   'annullata_dal_salone',
+  'annullata_per_chiusura',
   'modificata_dal_salone',
   'promemoria_giorno_prima',
   'promemoria_ora_prima',
@@ -151,6 +153,15 @@ export function testoPush(d: DatiTesto, adesso: Date): Testo {
         titolo: "Il salone ha annullato l'appuntamento",
         corpo: `${chi}, ${q}. Apri l'app per scegliere un altro orario.`,
       };
+    case 'annullata_per_chiusura': {
+      // Chiusura (migrazione 0035): mai il motivo, solo che il barbiere non c'è (spec, T3-02).
+      const g = giorno(d.inizio, adesso, d.fusoOrario);
+      const delle = allOra(d.inizio, d.fusoOrario).replace(/^all/, 'dell');
+      return {
+        titolo: 'Appuntamento annullato',
+        corpo: `${g.charAt(0).toUpperCase()}${g.slice(1)} ${d.barbiere} non c'è: salta il tuo appuntamento ${delle} (${d.servizio}). Riprenota dall'app o chiamaci.`,
+      };
+    }
     case 'modificata_dal_salone':
       // Il servizio è cambiato (forse anche l'orario): il corpo dice com'è adesso.
       return { titolo: "Il salone ha cambiato l'appuntamento", corpo: `${chi}, ${q}.` };
@@ -264,6 +275,14 @@ export function testoEmail(d: DatiEmail, adesso: Date): TestoEmail {
         appuntamento,
         quando: data,
         chiusura: `Scegli un altro orario ${app}, oppure contattaci.`,
+      };
+    case 'annullata_per_chiusura':
+      return {
+        oggetto: `Appuntamento annullato: ${breve}`,
+        apertura: `purtroppo quel giorno ${d.barbiere} non c'è e abbiamo dovuto annullare questo appuntamento. Ci scusiamo per il disagio.`,
+        appuntamento,
+        quando: data,
+        chiusura: `Riprenota ${app}, oppure chiamaci.`,
       };
     case 'modificata_dal_salone':
       return {

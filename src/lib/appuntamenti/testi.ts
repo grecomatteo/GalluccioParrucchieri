@@ -123,7 +123,7 @@ export function statoTesto(
       return 'Non presentato';
     case 'annullato':
       if (a.motivo === 'disdetta_cliente') return 'Disdetto';
-      if (a.motivo === 'salone') return 'Annullato dal salone';
+      if (a.motivo === 'salone' || a.motivo === 'chiusura') return 'Annullato dal salone';
       if (a.motivo === 'spostato') return 'Spostato';
       return 'Annullato';
     default:

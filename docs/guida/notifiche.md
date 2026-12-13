@@ -38,20 +38,22 @@ Tutto in `servizi/postino/`, un pacchetto a sé (dipendenze, lockfile, test e im
 
 ## Le notifiche
 
-| Tipo                      | Titolo                                | Testo (esempio)                                                                |
-| ------------------------- | ------------------------------------- | ------------------------------------------------------------------------------ |
-| `confermata`              | Prenotazione confermata               | Taglio con Luigi, domani alle 17:30.                                           |
-| `spostata`                | Appuntamento spostato                 | Taglio con Luigi, ora è martedì 15 dicembre alle 10:00.                        |
-| `disdetta`                | Appuntamento disdetto                 | Hai disdetto: Taglio con Luigi, domani alle 17:30.                             |
-| `annullata_dal_salone`    | Il salone ha annullato l'appuntamento | Taglio con Luigi, domani alle 17:30. Apri l'app per scegliere un altro orario. |
-| `modificata_dal_salone`   | Il salone ha cambiato l'appuntamento  | Colore con Luigi, domani alle 17:30.                                           |
-| `promemoria_giorno_prima` | Ci vediamo domani                     | Taglio con Luigi alle 17:30.                                                   |
-| `promemoria_ora_prima`    | Ci vediamo oggi                       | Taglio con Luigi alle 17:30.                                                   |
-| `staff_nuova`             | Nuova prenotazione                    | Anna R., domani alle 17:30, Taglio.                                            |
-| `staff_spostata`          | Spostato da Anna R.                   | Taglio, ora è martedì 15 dicembre alle 10:00.                                  |
-| `staff_disdetta`          | Disdetto da Anna R.                   | Taglio, domani alle 17:30.                                                     |
+| Tipo                      | Titolo                                | Testo (esempio)                                                                                      |
+| ------------------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `confermata`              | Prenotazione confermata               | Taglio con Luigi, domani alle 17:30.                                                                 |
+| `spostata`                | Appuntamento spostato                 | Taglio con Luigi, ora è martedì 15 dicembre alle 10:00.                                              |
+| `disdetta`                | Appuntamento disdetto                 | Hai disdetto: Taglio con Luigi, domani alle 17:30.                                                   |
+| `annullata_dal_salone`    | Il salone ha annullato l'appuntamento | Taglio con Luigi, domani alle 17:30. Apri l'app per scegliere un altro orario.                       |
+| `modificata_dal_salone`   | Il salone ha cambiato l'appuntamento  | Colore con Luigi, domani alle 17:30.                                                                 |
+| `annullata_per_chiusura`  | Appuntamento annullato                | Domani Luigi non c'è: salta il tuo appuntamento delle 17:30 (Taglio). Riprenota dall'app o chiamaci. |
+| `promemoria_giorno_prima` | Ci vediamo domani                     | Taglio con Luigi alle 17:30.                                                                         |
+| `promemoria_ora_prima`    | Ci vediamo oggi                       | Taglio con Luigi alle 17:30.                                                                         |
+| `staff_nuova`             | Nuova prenotazione                    | Anna R., domani alle 17:30, Taglio.                                                                  |
+| `staff_spostata`          | Spostato da Anna R.                   | Taglio, ora è martedì 15 dicembre alle 10:00.                                                        |
+| `staff_disdetta`          | Disdetto da Anna R.                   | Taglio, domani alle 17:30.                                                                           |
 
 - **Operazioni del salone** (migrazione 0032): un appuntamento segnato dallo staff per un cliente dell'app manda `confermata` come se avesse prenotato lui, l'annullamento dello staff `annullata_dal_salone`; "non venuto" ed "era venuto" non mandano niente (con "era venuto" tornano solo i promemoria ancora futuri). Dalla 0033 lo spostamento dello staff (ora, giorno o barbiere) manda `spostata`, il cambio di servizio (con o senza orario) `modificata_dal_salone`, tutti e due per notifica ed email (avvisi del salone) e con i promemoria ricreati; il postino scarta conferme, spostamenti e modifiche superati: se l'orario non è più quello del messaggio o se per lo stesso appuntamento c'è un messaggio più nuovo (un cambio del solo servizio lascia uguale l'orario), parte solo l'ultimo, con i dati di adesso (indice `coda_notifiche_appuntamento_id_idx` su appuntamento e id: la presa resta sotto i 20 ms anche con 100.000 righe sullo stesso appuntamento). A chi non ha l'app nessun messaggio.
+- **Chiusure** (migrazione 0035, T3-02): il proprietario che chiude un giorno o l'assenza di un barbiere con `chiudi_e_annulla` annulla gli appuntamenti dentro, e ogni cliente riceve `annullata_per_chiusura`, notifica ed email insieme, con il pulsante "Riprenota" dell'app (il tocco apre l'appuntamento). Mai il motivo della chiusura (può essere una malattia). È un avviso urgente come `annullata_dal_salone`.
 - **Notifiche ai barbieri** (migrazione 0034, T3-11): gli ultimi tre tipi vanno all'account collegato al barbiere quando un cliente prenota, sposta o disdice dall'app; mai per le azioni dello staff né a chi si prenota da sé. Solo notifica, mai email; preferenze "Nuove prenotazioni" e "Spostamenti e disdette" sul profilo dello staff, ricontrollate all'invio insieme al collegamento (scarti `avviso spento` e `non più dello staff`); "nuova" e "spostata" si scartano anche se nel frattempo lo staff ha annullato o spostato l'appuntamento (`appuntamento cambiato`). Il nome del cliente è quello breve ("Anna R.", "Un cliente" se manca), il solo dato del cliente in una notifica: serve al barbiere per riconoscere l'appuntamento senza aprire l'app. Per ora escono sul canale Android `appuntamenti` e il tocco non apre niente: il canale `salone` e l'apertura dell'agenda (`/agenda/<id>`) arrivano con la PR 15 dell'app, che aggiungerà questi tipi all'elenco chiuso di `src/lib/notifiche/tipi.ts` (oggi l'app ignora di proposito i tipi che non conosce). Dettagli in [backend](backend.md#agenda-in-tempo-reale-e-notifiche-ai-barbieri-migrazione-0034).
 - **Contenuto minimo**: servizio, nome del barbiere, giorno e ora (nelle notifiche ai barbieri il nome breve del cliente al posto di quello del barbiere). Mai cognome, prezzo, telefono o email: le notifiche si leggono anche sullo schermo bloccato (T2-01).
 - **Date** nel fuso del salone (`impostazioni_salone.fuso_orario`), mai in quello del server: "oggi", "domani", poi "lunedì 14 dicembre", con l'anno solo se è un altro. "Oggi" e "domani" si calcolano al momento dell'invio. I test girano anche con il server in quattro fusi diversi (`npm run test:fusi`) e coprono le due domeniche del cambio dell'ora.
@@ -134,13 +136,14 @@ POSTINO_DB_HOST=127.0.0.1 POSTINO_DB_PORT=54322 POSTINO_DB_PASSWORD=… EXPO_ACC
 
 Le email partono da Sweego (VPS-02) solo quando il database le chiede (T2-11): conferma, spostamento e disdetta a chi non ha telefoni registrati, gli avvisi del salone sempre. I promemoria mai.
 
-| Tipo                    | Oggetto                                                     | Allegato           |
-| ----------------------- | ----------------------------------------------------------- | ------------------ |
-| `confermata`            | Prenotazione confermata: sabato 12 dicembre 2026 alle 17:30 | `appuntamento.ics` |
-| `spostata`              | Appuntamento spostato: lunedì 14 dicembre 2026 alle 10:00   | `appuntamento.ics` |
-| `disdetta`              | Appuntamento disdetto                                       | nessuno            |
-| `annullata_dal_salone`  | Il salone ha annullato il tuo appuntamento                  | nessuno            |
-| `modificata_dal_salone` | Appuntamento cambiato: lunedì 14 dicembre 2026 alle 10:00   | `appuntamento.ics` |
+| Tipo                     | Oggetto                                                     | Allegato           |
+| ------------------------ | ----------------------------------------------------------- | ------------------ |
+| `confermata`             | Prenotazione confermata: sabato 12 dicembre 2026 alle 17:30 | `appuntamento.ics` |
+| `spostata`               | Appuntamento spostato: lunedì 14 dicembre 2026 alle 10:00   | `appuntamento.ics` |
+| `disdetta`               | Appuntamento disdetto                                       | nessuno            |
+| `annullata_dal_salone`   | Il salone ha annullato il tuo appuntamento                  | nessuno            |
+| `modificata_dal_salone`  | Appuntamento cambiato: lunedì 14 dicembre 2026 alle 10:00   | `appuntamento.ics` |
+| `annullata_per_chiusura` | Appuntamento annullato: lunedì 14 dicembre 2026 alle 10:00  | nessuno            |
 
 L'oggetto ha sempre la data completa: un'email si legge anche giorni dopo, e "domani" sarebbe falso.
 
@@ -224,5 +227,5 @@ Niente di questo ferma l'app: in produzione gli errori restano silenziosi e si r
 - Le notifiche sul sito non ci sono (T2-03): chi usa solo il sito riceve le email.
 - Chi ha già una sessione aperta prima dell'aggiornamento che porta le notifiche non passa da "Ti avvisiamo noi": nessun cliente vero ha ancora l'app, quindi non serve; dal profilo, "Notifiche", si attivano comunque ([accesso](accesso.md#notifiche-del-profilo)).
 - Tappa 3: l'email `disdetta` e l'annullamento non allegano un `.ics` con `METHOD:CANCEL`: l'evento aggiunto al calendario si toglie a mano.
-- Tappa 3: le email delle notifiche e quelle di Auth (codici di conferma) usano la stessa quota di Sweego; il conteggio giornaliero e l'allarme vicino al limite sono descritti in [messa in produzione](produzione.md#postino-delle-notifiche) ma non ancora automatici.
+- Tappa 3: le email delle notifiche e quelle di Auth (codici di conferma) usano la stessa quota di Sweego; il conteggio giornaliero e l'allarme vicino al limite sono descritti in [messa in produzione](produzione.md#postino-delle-notifiche) ma non ancora automatici. Dalla 0035 il tetto è nel database (`impostazioni_salone.email_al_giorno`, 60) e l'anteprima di una chiusura lo usa per dire quante email partono oggi e quante domani; il postino lo leggerà e segnerà ogni email spedita in `coda_notifiche.email_inviata_il` con la PR 8 della tappa 3 (fino ad allora la colonna resta vuota e l'anteprima conta tutto il tetto come libero).
 - Tappa 3: quando il salone sposterà un appuntamento, la notifica `spostata` arrivata entro 5 minuti da un'azione del cliente sullo stesso appuntamento resterebbe senza banner (solo nell'elenco). Da rivedere con il gestionale, distinguendo chi ha fatto il cambio.
