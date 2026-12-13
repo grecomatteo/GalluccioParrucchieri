@@ -34,19 +34,42 @@ function daRighe(righe: { barbiere_id: string; inizio: string }[] | null): Orari
   return orari.sort((a, b) => a.inizio.getTime() - b.inizio.getTime());
 }
 
+/**
+ * Righe che il server dà al massimo per richiesta: `max_rows` di PostgREST, uguale in locale
+ * (`supabase/config.jsonc`) e sulla VPS (`PGRST_DB_MAX_ROWS` in `infra/compose.yml`). Oltre, il
+ * server taglia senza errore: con "Chiunque" un blocco di 14 giorni ne ha quasi il doppio, e i
+ * giorni in fondo sparivano (report di prova 0.2.0, P15). Un test controlla che i tre valori
+ * restino uguali.
+ */
+export const righePerRichiesta = 1000;
+
 export async function leggiOrariLiberi(
   client: ClientSupabase,
   richiesta: Richiesta,
 ): Promise<OrarioLibero[]> {
-  const { data, error } = await client.rpc('orari_liberi', {
+  const argomenti = {
     servizio: richiesta.servizio,
     ...(richiesta.barbiere ? { barbiere: richiesta.barbiere } : {}),
     ...(richiesta.dal ? { dal: richiesta.dal } : {}),
     giorni: richiesta.giorni ?? giorniPerBlocco,
     ...(richiesta.ignora ? { ignora: richiesta.ignora } : {}),
-  });
-  if (error) throw error;
-  return daRighe(data);
+  };
+  // A pagine, in un ordine fisso (inizio, poi barbiere) perché due pagine non si sovrappongano
+  // né lascino buchi. Una pagina piena vuol dire che forse c'è altro: si chiede la successiva.
+  // Di solito basta una richiesta; con "Chiunque" e quattro barbieri due.
+  const righe: { barbiere_id: string; inizio: string }[] = [];
+  for (let da = 0; ; da += righePerRichiesta) {
+    const { data, error } = await client
+      .rpc('orari_liberi', argomenti)
+      .order('inizio')
+      .order('barbiere_id')
+      .range(da, da + righePerRichiesta - 1);
+    if (error) throw error;
+    const pagina = data ?? [];
+    righe.push(...pagina);
+    if (pagina.length < righePerRichiesta) break;
+  }
+  return daRighe(righe);
 }
 
 /** Il primo posto libero di ogni barbiere (o di uno solo), in ordine di tempo. */

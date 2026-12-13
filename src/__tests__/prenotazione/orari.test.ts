@@ -5,6 +5,7 @@ import {
   leggiPrimiPostiLiberi,
   orariDellePagine,
   raggruppaPerGiorno,
+  righePerRichiesta,
 } from '@/lib/prenotazione';
 
 import { clientFinto } from '@/aiuti-test/client-supabase-finto';
@@ -61,6 +62,46 @@ describe('lettura degli orari liberi', () => {
     expect(
       await leggiOrariLiberi(client, { servizio: 's', barbiere: null, dal: null }),
     ).toHaveLength(1);
+  });
+
+  it('legge a pagine finché il server ne dà di piene, così nessun giorno sparisce (P15)', async () => {
+    // Il server dà al massimo `righePerRichiesta` righe: con "Chiunque" un blocco ne ha di più.
+    const tutte = Array.from({ length: righePerRichiesta * 2 + 3 }, (_, i) => ({
+      barbiere_id: `b${i % 4}`,
+      inizio: new Date(Date.UTC(2026, 11, 15) + i * 60_000).toISOString(),
+    }));
+    const { client, chiamate } = clientFinto({
+      'rpc:orari_liberi': ({ intervallo }) => {
+        const [da, a] = intervallo ?? [0, tutte.length - 1];
+        return { data: tutte.slice(da, Math.min(a, da + righePerRichiesta - 1) + 1), error: null };
+      },
+    });
+    const orari = await leggiOrariLiberi(client, { servizio: 's', barbiere: null, dal: null });
+    expect(orari).toHaveLength(tutte.length);
+    expect(chiamate.map((c) => c.catena)).toEqual(
+      [0, 1, 2].map((n) => [
+        // Ordine fisso: inizio, poi barbiere, perché le pagine non si sovrappongano.
+        ['order', ['inizio']],
+        ['order', ['barbiere_id']],
+        ['range', [n * righePerRichiesta, (n + 1) * righePerRichiesta - 1]],
+      ]),
+    );
+  });
+
+  it('una pagina non piena chiude la lettura con una sola richiesta', async () => {
+    const { client, chiamate } = clientFinto({ 'rpc:orari_liberi': { data: [], error: null } });
+    await leggiOrariLiberi(client, { servizio: 's', barbiere: 'b1', dal: null });
+    expect(chiamate).toHaveLength(1);
+  });
+
+  it('il limite di righe dell’app è quello del server, in locale e sulla VPS', () => {
+    const fs = jest.requireActual<typeof import('node:fs')>('node:fs');
+    const path = jest.requireActual<typeof import('node:path')>('node:path');
+    const radice = path.resolve(__dirname, '../../..');
+    const config = fs.readFileSync(path.join(radice, 'supabase/config.jsonc'), 'utf8');
+    const compose = fs.readFileSync(path.join(radice, 'infra/compose.yml'), 'utf8');
+    expect(config).toMatch(new RegExp(`"max_rows":\\s*${righePerRichiesta}\\b`));
+    expect(compose).toMatch(new RegExp(`PGRST_DB_MAX_ROWS:\\s*${righePerRichiesta}\\b`));
   });
 
   it('senza rete restituisce l’errore', async () => {
