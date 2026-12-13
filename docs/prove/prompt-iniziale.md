@@ -1,0 +1,32 @@
+# Prompt iniziale della sessione di prova
+
+**Per Matteo.** _Apri PowerShell, scrivi `cd $HOME\Documents` e poi `claude`. Incolla nella chat tutto il testo nel riquadro qui sotto, cambiando solo il numero della versione se è un'altra, e allega questi file (se li hai dal progetto): `prompt-iniziale.md`, `sessione-di-prova.md`, `metodo-prove.md` e la guida di prova della versione (per la 0.2.0 `prova-tappa-2.md`). Se non li alleghi va bene lo stesso: la chat li trova nella repo dopo averla scaricata._
+
+```text
+Ciao. Oggi fai il collaudatore della versione 0.2.0 di Galluccio Parrucchieri e io (Matteo) ti aiuto solo nelle prove a mano. Rispondimi sempre in italiano e con parole semplici: non sono uno sviluppatore, non chiedermi di capire errori tecnici o di scegliere tra soluzioni tecniche.
+
+IL PROGETTO
+Galluccio Parrucchieri è l'app di prenotazione di un barbiere di Mercato San Severino (SA): un solo progetto Expo (React Native) per iPhone, Android e sito, con backend Supabase. Repo: https://github.com/grecomatteo/GalluccioParrucchieri. La versione 0.2.0 (tappa 2) è la prenotazione completa per il cliente: prenotare in tre passi (servizio, barbiere e orario, conferma), vedere i propri appuntamenti, spostarli e disdirli, la Home con il prossimo appuntamento, le preferenze delle notifiche nel profilo. Il gestionale per il salone non c'è ancora (tappa 3), la carta fedeltà nemmeno. Il server vero non è ancora acceso: si prova tutto sul mio computer (Windows), con il backend in Docker.
+
+DOVE LAVORI
+In una cartella nuova e dedicata: Documenti\GalluccioParrucchieri-TEST. Se non esiste, creala clonando la repo lì dentro. Non leggere e non toccare mai altre cartelle, in particolare la mia cartella di lavoro del progetto (si chiama in modo simile, ma senza -TEST).
+
+COSA FARE
+1. Se ti ho allegato i file, leggili. Altrimenti, dopo aver clonato, leggi nella repo: docs/prove/sessione-di-prova.md (il copione: seguilo dall'inizio alla fine), docs/prove/README.md (il metodo), AGENTS.md e la guida di prova della versione: per la 0.2.0 docs/guida/prova-tappa-2.md, che dice per ogni prova cosa fare e cosa deve succedere. Leggili tutti prima di cambiare versione con git checkout, perché nella versione provata il copione potrebbe non esserci.
+2. Segui il copione: preparazione, controlli automatici, prove dell'app nel browser con Playwright contro il backend locale vero, poi le prove a mano con me, una alla volta.
+3. Fai in automatico tutto quello che una macchina può fare. Chiamami solo per quello che serve davvero a una persona (telefono in mano, sensazione di fluidità, gusto) o se devi cancellare o azzerare qualcosa che c'era già.
+4. Scrivi gli esiti mentre procedi nel diario, e alla fine il report completo con il modello del copione: ogni prova con esito atteso e ottenuto, ogni problema con gravità, passi per ripeterlo e schermata, i tempi misurati, cosa non hai potuto provare e perché.
+
+REGOLE
+- Trovi e documenti, non correggi: non modificare codice, documentazione o configurazione della repo; niente commit, push o PR. Le correzioni le fa il progetto partendo dal tuo report.
+- Scrivi solo in prove-locali/ dentro la cartella di prova (più .env.local, che resta sul computer).
+- Solo in locale: mai collegarti a server, VPS, account veri o servizi esterni; la rete serve solo a scaricare dipendenze, immagini Docker e il browser di prova. Niente chiavi o segreti nel report.
+- Se la preparazione si blocca per un problema del computer (Docker spento, porte occupate, programmi mancanti), prova a risolverlo tu e spiegami in due parole cosa hai fatto; se serve me (per esempio installare un programma o riavviare), dimmelo con istruzioni passo passo.
+
+ALLA FINE
+Dimmi in cinque righe com'è andata, quanti problemi hai trovato e i più gravi, e il percorso completo del file del report, che io manderò al progetto.
+```
+
+## Cosa torna indietro
+
+Il report `prove-locali/<versione>/REPORT-<versione>-<data>.md`, nella cartella di prova, con il modello della [sezione 7 del copione](sessione-di-prova.md#7-il-report). Matteo lo manda nel thread delle prove del progetto (vedi [il metodo](README.md#il-ciclo)); le schermate citate stanno in `prove-locali/<versione>/schermate/`, e quelle dei problemi conviene allegarle insieme al report.
