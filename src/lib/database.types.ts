@@ -519,9 +519,13 @@ export type Database = {
     };
     Functions: {
       agenda_salone: { Args: { barbieri?: string[]; dal: string; giorni?: number }; Returns: Json };
+      aggiungi_staff: {
+        Args: { barbiere?: string; email: string; proprietario: boolean };
+        Returns: string;
+      };
       annulla_appuntamento: { Args: { appuntamento_id: string }; Returns: undefined };
       appuntamenti_fuori_orario: {
-        Args: { giorni?: number };
+        Args: { dopo_id?: string; dopo_inizio?: string; giorni?: number; quanti?: number };
         Returns: {
           appuntamento_id: string;
           barbiere_id: string;
@@ -555,6 +559,7 @@ export type Database = {
       };
       elimina_account: { Args: Record<PropertyKey, never>; Returns: undefined };
       elimina_cliente_senza_app: { Args: { cliente_senza_app_id: string }; Returns: undefined };
+      elimina_periodo: { Args: { conferma?: boolean; periodo: string }; Returns: number };
       esporta_miei_dati: { Args: Record<PropertyKey, never>; Returns: Json };
       miei_appuntamenti: {
         Args: Record<PropertyKey, never>;
@@ -625,6 +630,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      ripeti_periodo: { Args: { conferma?: boolean; periodo: string }; Returns: Json };
       salone_annulla_appuntamento: {
         Args: { appuntamento_id: string; versione: string };
         Returns: undefined;
@@ -645,10 +651,40 @@ export type Database = {
         Args: { appuntamento_id: string; mancato: boolean };
         Returns: undefined;
       };
+      salva_orario: {
+        Args: { barbiere: string; conferma?: boolean; fasce: Json; periodo: string };
+        Returns: number;
+      };
+      salva_periodo: {
+        Args: {
+          al: string;
+          barbiere: string;
+          conferma?: boolean;
+          dal: string;
+          fasce: Json;
+          nome: string;
+          periodo: string;
+        };
+        Returns: Json;
+      };
       sposta_appuntamento: {
         Args: { appuntamento_id: string; nuovo_barbiere?: string; nuovo_inizio: string };
         Returns: string;
       };
+      staff: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          barbiere: string;
+          barbiere_id: string;
+          cognome: string;
+          email: string;
+          nome: string;
+          proprietario: boolean;
+          utente_id: string;
+        }[];
+      };
+      tieni_fuori_orario: { Args: { appuntamento_id: string }; Returns: undefined };
+      togli_staff: { Args: { utente: string }; Returns: undefined };
     };
     Enums: {
       motivo_annullamento: 'disdetta_cliente' | 'spostato' | 'salone' | 'account_eliminato';

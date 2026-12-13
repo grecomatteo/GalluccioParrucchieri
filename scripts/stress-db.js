@@ -12,7 +12,8 @@
 // dell'ordine dei lock dei telefoni (revisione della tappa 2) in scripts/stress-revisione.js, quelli
 // degli account inattivi (T2-13) in scripts/stress-inattivi.js, quelli dell'agenda dello staff
 // (tappa 3) in scripts/stress-agenda.js, i clienti senza app e la ricerca in scripts/stress-clienti.js,
-// le operazioni del salone (nuovo, annulla, non venuto) in scripts/stress-operazioni.js.
+// le operazioni del salone (nuovo, annulla, non venuto) in scripts/stress-operazioni.js,
+// orari e accessi dal gestionale in scripts/stress-orari.js.
 // Lavora solo su dati suoi (barbieri "Stress …", utenti @stress.test) e li cancella alla fine.
 // Opzioni: STRESS_GIRI (operazioni per sessione, default 300), STRESS_SESSIONI (default 8),
 // DB_CONTAINER (default supabase_db_<project_id>).
@@ -37,6 +38,13 @@ const { periodiSottoCarico, prestazioniPeriodi } = require('./stress-periodi');
 const { staffInParallelo, prestazioniAgenda } = require('./stress-agenda');
 const { schedeInParallelo, puliziaEPrenotazioni, prestazioniRicerca } = require('./stress-clienti');
 const { operazioniSalone } = require('./stress-operazioni');
+
+const {
+  orarioSottoCarico,
+  disattivazioneSottoCarico,
+  accessiInParallelo,
+  prestazioniOrari: prestazioniSalvaOrario,
+} = require('./stress-orari');
 
 const GIRI = Number(process.env.STRESS_GIRI ?? 300);
 const SESSIONI = Number(process.env.STRESS_SESSIONI ?? 8);
@@ -167,6 +175,8 @@ returning id;`);
 insert into public.barbieri_servizi (barbiere_id, servizio_id)
 select b.id, s.id from public.barbieri b, public.servizi s
 where b.nome like 'Stress %' and s.nome like 'Stress %' and not (b.nome = 'Stress D' and s.nome = 'Stress 90');
+-- Il barbiere nuovo nasce con l'orario del salone (0037): qui ognuno ha il suo.
+delete from public.orari_settimanali where barbiere_id in (select id from public.barbieri where nome like 'Stress %');
 -- Martedì–sabato 9–13 e 15–19; il barbiere C anche la domenica 10–12.
 insert into public.orari_settimanali (barbiere_id, giorno_settimana, inizio, fine)
 select b.id, g, f.i, f.f
@@ -569,6 +579,10 @@ async function main() {
     await schedeInParallelo(aiuti);
     await puliziaEPrenotazioni(aiuti);
     await operazioniSalone(aiuti);
+
+    await orarioSottoCarico(aiuti);
+    await disattivazioneSottoCarico(aiuti);
+    await accessiInParallelo(aiuti);
     await registrazioneConAuth(aiuti);
     invarianti(dati);
     prestazioni(dati);
@@ -576,6 +590,8 @@ async function main() {
     prestazioniPeriodi(aiuti);
     prestazioniAgenda(aiuti);
     prestazioniRicerca(aiuti);
+
+    prestazioniSalvaOrario(aiuti);
   } finally {
     query(`update public.impostazioni_salone set max_modifiche_giornaliere = ${Number(limite)};`);
     pulisci(dati);

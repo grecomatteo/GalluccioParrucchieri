@@ -192,6 +192,11 @@ describe('pulizia del registro degli accessi', () => {
     expect(testo).toMatch(/avvisi_in_ritardo/);
   });
 
+  test('ogni notte toglie dal registro degli accessi dello staff le righe oltre i 24 mesi (T3-13)', () => {
+    const testo = fs.readFileSync(script, 'utf8');
+    expect(testo).toMatch(/select private\.pulisci_storico_staff\(\)/);
+  });
+
   test('ogni notte toglie le schede dei clienti senza app oltre i 24 mesi (T2-12)', () => {
     const testo = fs.readFileSync(script, 'utf8');
     expect(testo).toMatch(/select private\.pulisci_clienti_senza_app\(\)/);

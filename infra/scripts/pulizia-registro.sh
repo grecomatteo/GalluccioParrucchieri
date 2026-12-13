@@ -20,6 +20,8 @@
 #   appuntamento futuro. Al massimo 1000 per notte.
 # - Registro delle modifiche agli appuntamenti (private.pulisci_storico_appuntamenti, T3-08,
 #   migrazione 0032): via le voci più vecchie di 24 mesi.
+# - Registro degli accessi dello staff (private.pulisci_storico_staff, T3-13): righe più vecchie
+#   di 24 mesi. Il tempo sta nella funzione.
 # Uso: sudo sh infra/scripts/pulizia-registro.sh
 set -eu
 GIORNI="${PULIZIA_GIORNI:-90}"
@@ -53,6 +55,9 @@ notifiche="$(sh "$INFRA/scripts/compose.sh" exec -T db psql -U postgres -h local
       from private.pulisci_notifiche() as n")"
 set -- $notifiche
 echo "Notifiche: tolti $1 messaggi chiusi da più di 30 giorni, $2 ricevute delle push e $3 telefoni inattivi da 180 giorni."
+staff="$(sh "$INFRA/scripts/compose.sh" exec -T db psql -U postgres -h localhost -d postgres \
+  -v ON_ERROR_STOP=1 -X -q -At -c "select private.pulisci_storico_staff()")"
+echo "Registro degli accessi dello staff: tolte $staff righe più vecchie di 24 mesi."
 inattivi="$(sh "$INFRA/scripts/compose.sh" exec -T db psql -U postgres -h localhost -d postgres \
   -v ON_ERROR_STOP=1 -X -q -At \
   -c "select concat_ws(' ', a->>'avvisi_nuovi', a->>'avvisi_tolti', a->>'eliminati', a->>'non_eliminati',

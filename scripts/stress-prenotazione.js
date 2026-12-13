@@ -292,6 +292,7 @@ select b, s from unnest(array[${nuovi.map(q).join(',')}]::uuid[]) b, unnest(arra
     .slice(0, 4)
     .map(q)
     .join(',')}]::uuid[]) s;
+delete from public.orari_settimanali where barbiere_id in (${nuovi.map(q).join(',')});
 insert into public.orari_settimanali (barbiere_id, giorno_settimana, inizio, fine)
 select b, g, f.i, f.f
 from unnest(array[${nuovi.map(q).join(',')}]::uuid[]) b, generate_series(2, 6) g,
