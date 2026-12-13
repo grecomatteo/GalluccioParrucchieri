@@ -32,15 +32,26 @@ describe('contatti del salone', () => {
     expect(c).toEqual({
       whatsapp: 'https://wa.me/390000000001',
       telefono: 'tel:+390000000000',
-      mappa: 'https://www.google.com/maps/search/?api=1&query=41.9%2C12.5',
+      mappa:
+        'https://www.google.com/maps/search/?api=1&query=Via%20di%20Prova%201%2C%2000000%20Citt%C3%A0%20di%20Prova',
       instagram: 'https://instagram.com/salone.di.prova',
     });
     for (const url of Object.values(c)) expect(url).toMatch(/^(https:\/\/|tel:\+)/);
   });
 
-  it('su iPhone apre Mappe di Apple con indirizzo e coordinate', () => {
+  it('su iPhone apre Mappe di Apple sull’indirizzo, senza coordinate che spostano il punto (P2)', () => {
     expect(collegamentiContatti(daRigaContatti(completa), 'ios').mappa).toBe(
-      'https://maps.apple.com/?q=Via%20di%20Prova%201%2C%2000000%20Citt%C3%A0%20di%20Prova&ll=41.9,12.5',
+      'https://maps.apple.com/?q=Via%20di%20Prova%201%2C%2000000%20Citt%C3%A0%20di%20Prova',
+    );
+  });
+
+  it('senza indirizzo usa le coordinate', () => {
+    const soloPunto = daRigaContatti({ ...completa, indirizzo: null, citta: null });
+    expect(collegamentiContatti(soloPunto, 'android').mappa).toBe(
+      'https://www.google.com/maps/search/?api=1&query=41.9%2C12.5',
+    );
+    expect(collegamentiContatti(soloPunto, 'ios').mappa).toBe(
+      'https://maps.apple.com/?q=41.9%2C12.5',
     );
   });
 

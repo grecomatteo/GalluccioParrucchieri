@@ -67,7 +67,7 @@ Funzioni (`src/lib/salone/index.ts`): `useSalone()`, `useBarbieri()`, `useProssi
 ### Contatti
 
 - `daRigaContatti()` (`contatti.ts`) toglie gli spazi ai bordi e **ricontrolla i formati del database** (numeri `+` e da 8 a 15 cifre, nome Instagram, coordinate nei limiti e in coppia): un valore che non torna diventa "mancante", così non si apre mai un collegamento costruito da un dato strano.
-- `collegamentiContatti()` costruisce solo collegamenti `https` e `tel:`: WhatsApp `https://wa.me/<numero>`, telefono `tel:+…`, Instagram `https://instagram.com/<nome>`, mappa con Mappe di Apple su iPhone e Google Maps altrove (sito compreso), con le coordinate se ci sono, se no con l'indirizzo. Aprono l'app se c'è, il sito se no; niente `canOpenURL`, che obbligherebbe a dichiarare gli schemi delle altre app agli store.
+- `collegamentiContatti()` costruisce solo collegamenti `https` e `tel:`: WhatsApp `https://wa.me/<numero>`, telefono `tel:+…`, Instagram `https://instagram.com/<nome>`, mappa con Mappe di Apple su iPhone e Google Maps altrove (sito compreso), sull'**indirizzo**, con le coordinate solo se l'indirizzo manca: coordinate imprecise spostavano il punto, e su iPhone il nome del salone finiva sopra un altro comune (report di prova 0.2.0, P2; voce PR-01 in decisioni aperte). Aprono l'app se c'è, il sito se no; niente `canOpenURL`, che obbligherebbe a dichiarare gli schemi delle altre app agli store.
 - Un contatto vuoto non compare: la sua tessera semplicemente non c'è.
 
 ### Foto dei barbieri
