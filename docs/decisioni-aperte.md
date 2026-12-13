@@ -620,7 +620,7 @@ Voci del thread "Organizzare le prove della 0.2" (report in `docs/prove/report/`
 
 - **Origine:** schermate 22 e 25 ("7 posti liberi"). Un numero di posti dipende dal servizio (un posto da 20 minuti non è un posto da 60).
 - **Opzioni:** numero di posti per il servizio più breve · "libero alle 16:00" per ogni barbiere e il solo conteggio degli appuntamenti nell'occhiello.
-- **Stato:** In corso. Proposta: la seconda, con il prima e dopo a Matteo nella PR dell'agenda (regola 5). Revisione del piano (13/12): confermata.
+- **Stato:** In corso. Proposta: la seconda, con il prima e dopo a Matteo nella PR dell'agenda (regola 5). Revisione del piano (13/12): confermata. Fatta nella vista "Giorno" (PR 12c, 13/12): "7 oggi · libero alle 16:00" sotto ogni barbiere e "26 appuntamenti" nell'occhiello; prima e dopo mandati a Matteo, si chiude con la sua risposta.
 
 ### T3-11 · Notifiche ai barbieri
 
