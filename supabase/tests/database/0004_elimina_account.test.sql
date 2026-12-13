@@ -28,8 +28,8 @@ select throws_ok('select public.elimina_account()', '42501', null, 'il visitator
 select tests.come_amministratore();
 
 select tests.come(:'luigi');
-select throws_ok('select public.elimina_account()', 'P0001', 'Gli account dello staff si eliminano dal salone, non dall''app',
-  'il proprietario non si elimina dall''app');
+select throws_ok('select public.elimina_account()', 'P0001', 'Sei l''unico proprietario: prima dai il ruolo a un''altra persona',
+  'l''unico proprietario non si elimina dall''app (0030; gli altri casi in 0020_staff_agenda)');
 select tests.come_amministratore();
 
 select tests.come(:'anna');

@@ -46,9 +46,22 @@ La quota giornaliera di Sweego è condivisa tra le email delle notifiche e i cod
 ## Diritti del cliente nell'app
 
 - Vedere e correggere i dati: profilo.
-- Scaricarli: profilo, "Scarica i miei dati" (versione 2). Contiene account, accessi, appuntamenti, telefoni senza token, preferenze, messaggi conservati e, se c'è, l'avviso di inattività.
+- Scaricarli: profilo, "Scarica i miei dati" (versione 3 dalla migrazione 0030). Contiene account, accessi, appuntamenti, telefoni senza token, preferenze, messaggi conservati, se c'è l'avviso di inattività e (per lo staff, dalla tappa 3) il registro delle modifiche fatte agli appuntamenti.
 - Eliminare l'account: profilo. L'eliminazione annulla gli appuntamenti futuri e toglie nome e telefono dallo storico. Dalla migrazione 0028 succede lo stesso quando l'account si elimina dal pannello.
 - Revocare il consenso alle offerte e spegnere i promemoria: profilo. I messaggi di servizio sugli appuntamenti non si spengono.
+
+## Chi nel salone vede i dati (tappa 3)
+
+Dalla migrazione 0030 lo staff (proprietario e barbieri) lavora sull'agenda condivisa del salone. Cosa vede ognuno, per la minimizzazione (GDPR art. 5.1.c, decisione T3-05):
+
+| Chi          | Cosa vede dei clienti                                                                                                                                                                                                                   |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Barbiere     | nell'agenda di tutti i barbieri: nome e iniziale del cognome, servizio, orario. Aprendo un appuntamento: nome, cognome, telefono, da quando è cliente, quanti tagli e quanti appuntamenti mancati. Mai email, data di nascita, consenso |
+| Proprietario | come il barbiere, più il profilo intero (serve al gestionale) e il motivo delle chiusure                                                                                                                                                |
+
+I barbieri non leggono più dall'API né i profili né le righe degli appuntamenti dei clienti (le policy della tappa 1 sono tolte): passano solo dalle funzioni dell'agenda, che restituiscono le colonne sopra. Anche per chi prenota al banco l'agenda mostra solo nome e iniziale del cognome. **Per l'informativa (ST-09):** "i barbieri del salone vedono nome, cognome, telefono e storico dei tagli dei clienti".
+
+Un membro dello staff può eliminare il proprio account dall'app come un cliente (App Store 5.1.1(v), GDPR art. 17): perde ruolo e collegamento alla scheda, mentre la scheda del barbiere (nome e foto, pubblici) e gli appuntamenti dei clienti restano al salone (decisione T3-15). L'unica eccezione è l'ultimo proprietario: l'app gli chiede di dare prima il ruolo a un'altra persona, altrimenti nessuno potrebbe più gestire il salone.
 
 ## Schede degli store
 

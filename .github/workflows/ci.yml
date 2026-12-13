@@ -46,6 +46,14 @@ jobs:
             exit 0
           fi
           node scripts/ci-changes.js "$BASE_SHA" "$HEAD_SHA" >> "$GITHUB_OUTPUT"
+      # Due thread del database lavorano in parallelo (tappa 3): una migrazione nuova deve venire
+      # dopo l'ultima di main, e quelle già su main non si toccano (scripts/ordine-migrazioni.js).
+      - name: Migrazioni nuove dopo l'ultima di main
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/ordine-migrazioni.js "$BASE_SHA" "$HEAD_SHA"
 
   renovate-config:
     name: Configurazione Renovate valida

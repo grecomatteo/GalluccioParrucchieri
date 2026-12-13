@@ -241,7 +241,7 @@ Nota pratica: un valore nuovo di un tipo (`alter type … add value`, per i moti
 
 - `public.mio_ruolo()`: `proprietario` (sì o no) e la scheda del barbiere collegata (o niente). Luigi è proprietario **e** barbiere: ha i due ruoli (`ruoli_utente` lo ammette già) e il collegamento alla sua scheda (revisione, B5).
 - `private.e_staff()`: proprietario o barbiere attivo collegato; `private.barbiere_corrente()` vale anche per un proprietario collegato a una scheda.
-- Policy di `select` su `appuntamenti` per i barbieri attivi (tutte le righe); tolta la policy dei barbieri su `profili`.
+- Nessuna policy di `select` su `appuntamenti` per i barbieri: l'agenda arriva solo dalle funzioni (la riga ha nome e telefono di chi non ha l'app; revisione della PR 1, T3-05); tolte le policy dei barbieri su `profili` e sugli appuntamenti dei loro clienti.
 - `public.agenda_salone(dal date, giorni int, barbieri uuid[])` (1–7 giorni, staff): in una chiamata sola gli appuntamenti non annullati (id, barbiere, inizio, fine, stato, servizio, nome breve del cliente, tipo di cliente, serie, fuori orario), le fasce effettive (`private.fasce_effettive`), le chiusure come intervalli (senza motivo) e i primi posti liberi di oggi. Un `jsonb` per non fare quattro richieste (regola 16).
 - `public.appuntamento_salone(id)` (staff): il dettaglio con telefono e conteggi del cliente (tagli svolti, mancati, cliente dal) e lo storico.
 - `public.chiusure_salone(dal, al)` (staff): tutte le chiusure del periodo, il motivo solo per il proprietario. La RLS non nasconde una colonna, e oggi il barbiere non vede le assenze degli altri (revisione, I13).

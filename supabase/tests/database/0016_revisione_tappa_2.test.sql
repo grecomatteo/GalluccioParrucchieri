@@ -77,11 +77,11 @@ select is_empty(format('delete from public.appuntamenti where id = %L returning 
 select tests.come_amministratore();
 
 select policies_are('public', 'appuntamenti', array[
-  'appuntamenti: il cliente i propri, il barbiere i suoi, il propr',
+  'appuntamenti: il cliente i propri, il proprietario tutti',
   'appuntamenti: il cliente prenota per sé, il proprietario per c',
   'appuntamenti: il proprietario modifica',
   'appuntamenti: il proprietario cancella'],
-  'appuntamenti: le stesse quattro policy');
+  'appuntamenti: le stesse quattro policy (la lettura del barbiere tolta nella 0030)');
 
 -- ---------------------------------------------------------------------------------------------
 -- D-02 · chiudi_ricevuta: prima il telefono, poi la ricevuta. Le funzioni del postino si chiamano
