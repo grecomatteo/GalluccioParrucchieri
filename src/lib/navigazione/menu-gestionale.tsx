@@ -100,7 +100,11 @@ export function MenuGestionale({ state, navigateToTab, insets }: BottomTabBarPro
  */
 function CalendarioLaterale() {
   const salone = useSalone();
-  const { giorno } = useGlobalSearchParams<{ giorno?: string }>();
+  const { giorno, vista, barbiere } = useGlobalSearchParams<{
+    giorno?: string;
+    vista?: string;
+    barbiere?: string;
+  }>();
   const fuso = salone.data?.fuso;
   const oggi = fuso ? oggiNelFuso(fuso) : null;
   // Il mese scelto con le frecce vale finché non cambia il giorno dell'agenda: un giorno nuovo
@@ -132,7 +136,15 @@ function CalendarioLaterale() {
       selezionato={scelto}
       onCambiaMese={(nuovo) => setSfogliato({ perGiorno: giorno, mese: nuovo })}
       onSeleziona={(data) =>
-        router.navigate({ pathname: '/agenda', params: { giorno: testoData(data) } })
+        // La vista e il barbiere scelti restano: dalla settimana si apre la settimana di quel giorno.
+        router.navigate({
+          pathname: '/agenda',
+          params: {
+            giorno: testoData(data),
+            ...(vista ? { vista } : {}),
+            ...(barbiere ? { barbiere } : {}),
+          },
+        })
       }
     />
   );
