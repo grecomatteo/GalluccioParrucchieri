@@ -484,9 +484,10 @@ select tests.come_amministratore();
 select is((select array_agg(p.proname::text order by p.proname)
            from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname in ('public', 'private') and has_function_privilege('postino', p.oid, 'EXECUTE')),
-  array['chiudi_ricevuta', 'prendi_lotto', 'ricevute_da_controllare', 'rimanda', 'segna_fallita',
-        'segna_inviata', 'segna_parziale', 'togli_token'],
-  'il postino esegue solo le sue otto funzioni (la pulizia notturna la lancia la VPS, 0028)');
+  array['chiudi_ricevuta', 'prendi_avvisi_inattivita', 'prendi_lotto', 'ricevute_da_controllare',
+        'rimanda', 'segna_avviso_inattivita', 'segna_fallita', 'segna_inviata', 'segna_parziale',
+        'togli_token'],
+  'il postino esegue solo le sue dieci funzioni (la pulizia notturna la lancia la VPS, 0028; avvisi di inattività, 0029)');
 select is_empty($$
   select n.nspname || '.' || c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
   where c.relkind in ('r', 'v', 'm', 'p', 'f')

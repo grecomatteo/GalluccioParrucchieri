@@ -65,6 +65,10 @@ trap 'rm -f "$esito"' EXIT
   echo "\\pset tuples_only on"
   echo "\\pset format unaligned"
   echo "select 'RIAPPLICATE=' || private.riapplica_eliminazioni();"
+  # Avvisi di inattività (0029): l'attività successiva al backup è persa, quindi un avviso
+  # ripristinato potrebbe eliminare chi era rientrato. Si tolgono tutti: la pulizia della notte li
+  # ricrea con un'email nuova e altri 30 giorni.
+  echo "delete from private.avvisi_inattivita;"
 } | psql_db --single-transaction > "$esito"
 riapplicate="$(sed -n 's/^RIAPPLICATE=//p' "$esito")"
 [ -n "$riapplicate" ] || { echo "Ripristino senza esito delle eliminazioni: controlla a mano." >&2; exit 1; }

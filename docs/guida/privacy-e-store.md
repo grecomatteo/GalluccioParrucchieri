@@ -25,17 +25,19 @@ Questa pagina raccoglie in un posto solo quello che l'app fa con i dati, fino al
 | Sessioni (dispositivo, indirizzo IP) e registro degli accessi                                         | sicurezza                                    | registro: 90 giorni                                                                           | T1-10        |
 | Elenco degli account eliminati (solo id e data)                                                       | non far tornare un account con un ripristino | 90 giorni                                                                                     | VPS-05       |
 
-Account inattivi: oggi restano finché il cliente non li elimina. Il tempo massimo è la decisione T2-13, aperta. Va nell'informativa appena è deciso.
+**Account inattivi** (T2-13, deciso da Matteo il 12/12/2026, migrazione 0029). "Finché c'è l'account" ha un limite: dopo quasi 24 mesi senza attività (nessun accesso, nessuna apertura dell'app, nessun appuntamento, nemmeno futuro) il cliente riceve un'email che dice da quando l'account si elimina, almeno 30 giorni dopo l'invio. Se rientra prima, l'avviso si toglie; se no, l'account si elimina come dall'app (profilo, accessi, telefoni; gli appuntamenti restano anonimi). L'email dice anche come scaricare i dati prima. Un indirizzo mai confermato (o rifiutato dal server tre volte, in giorni diversi) non riceve email: l'account si elimina alla stessa scadenza, senza avviso. Un guasto dalla nostra parte (Sweego giù, credenziali, postino spento) non elimina mai nessuno: l'avviso si riprova finché parte, e la data scritta è sempre ad almeno 30 giorni dall'invio vero. Lo staff non si elimina mai così. Avvisi nuovi ed eliminazioni hanno un tetto di 200 per notte, e le eliminazioni si possono sospendere (`ACCOUNT_INATTIVI_ELIMINA=no`). L'avviso stesso (data, stato dell'email, errore senza indirizzo) resta finché c'è l'account, o fino al primo accesso; finché c'è, è nello scarico dei dati (voce `avviso_inattivita`, senza l'errore). L'informativa lo dice nelle sezioni "Perché" e "Per quanto tempo". Come funziona: [backend](backend.md#account-inattivi-privateavvisi_inattivita-migrazione-0029).
+
+Per l'avviso Sweego riceve indirizzo, nome e data di eliminazione (riga qui sotto).
 
 ## Dove vanno i dati
 
-| Destinatario                         | Cosa riceve                                                                                   | Dove                                                           | Fonte         |
-| ------------------------------------ | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------- | ------------- |
-| Server del salone (VPS)              | tutto quanto sopra                                                                            | Unione Europea                                                 | ADR 0003      |
-| Expo (650 Industries), servizio push | token, titolo e testo della notifica (servizio, barbiere, giorno e ora), id dell'appuntamento | Stati Uniti: DPA e clausole standard da verificare e riportare | T2-01, T2-02  |
-| Apple (APNs), Google (FCM)           | la notifica da consegnare al telefono                                                         | secondo i loro termini                                         | T2-01         |
-| Sweego, email                        | indirizzo email, servizio, barbiere, data e ora; mai nome o telefono del cliente              | Unione Europea; tempi dei registri da leggere nel DPA          | T2-11, VPS-02 |
-| Google e Apple, accesso              | il cliente che sceglie "Continua con Google/Apple" riceve da loro nome ed email               | secondo i loro termini                                         | tappa 1       |
+| Destinatario                         | Cosa riceve                                                                                                              | Dove                                                           | Fonte         |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------- | ------------- |
+| Server del salone (VPS)              | tutto quanto sopra                                                                                                       | Unione Europea                                                 | ADR 0003      |
+| Expo (650 Industries), servizio push | token, titolo e testo della notifica (servizio, barbiere, giorno e ora), id dell'appuntamento                            | Stati Uniti: DPA e clausole standard da verificare e riportare | T2-01, T2-02  |
+| Apple (APNs), Google (FCM)           | la notifica da consegnare al telefono                                                                                    | secondo i loro termini                                         | T2-01         |
+| Sweego, email                        | indirizzo email, servizio, barbiere, data e ora; per l'avviso di inattività nome e data di eliminazione; mai il telefono | Unione Europea; tempi dei registri da leggere nel DPA          | T2-11, VPS-02 |
+| Google e Apple, accesso              | il cliente che sceglie "Continua con Google/Apple" riceve da loro nome ed email                                          | secondo i loro termini                                         | tappa 1       |
 
 Il calendario del telefono: l'app non lo legge e non invia niente. L'evento lo crea il modulo di sistema, e sul sito il file `.ics` nasce sul dispositivo (T2-09).
 
@@ -44,7 +46,7 @@ La quota giornaliera di Sweego è condivisa tra le email delle notifiche e i cod
 ## Diritti del cliente nell'app
 
 - Vedere e correggere i dati: profilo.
-- Scaricarli: profilo, "Scarica i miei dati" (versione 2). Contiene account, accessi, appuntamenti, telefoni senza token, preferenze e messaggi conservati.
+- Scaricarli: profilo, "Scarica i miei dati" (versione 2). Contiene account, accessi, appuntamenti, telefoni senza token, preferenze, messaggi conservati e, se c'è, l'avviso di inattività.
 - Eliminare l'account: profilo. L'eliminazione annulla gli appuntamenti futuri e toglie nome e telefono dallo storico. Dalla migrazione 0028 succede lo stesso quando l'account si elimina dal pannello.
 - Revocare il consenso alle offerte e spegnere i promemoria: profilo. I messaggi di servizio sugli appuntamenti non si spengono.
 

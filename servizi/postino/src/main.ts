@@ -7,8 +7,9 @@ import pg from 'pg';
 import { creaCiclo, senzaGiriMassimoMs } from './ciclo.ts';
 import { creaCoda } from './coda.ts';
 import { leggiConfigurazione, type Configurazione } from './configurazione.ts';
-import { creaSpedizioneEmail } from './email.ts';
+import { creaSpedizioneAvvisi, creaSpedizioneEmail } from './email.ts';
 import { creaServizioExpo } from './expo.ts';
+import { creaAvvisiInattivita, creaCodaAvvisi, TEMPO_AVVISI_MS } from './inattivi.ts';
 import { creaLog, pulisciErrore, type Log } from './log.ts';
 import { creaPostino } from './postino.ts';
 
@@ -108,8 +109,19 @@ async function main() {
     ...(config.email ? { email: creaSpedizioneEmail(config.email, undefined, log) } : {}),
   });
   if (!config.email) log('avviso', 'email_spente', { motivo: 'POSTINO_SMTP_HOST non impostato' });
+  // Avvisi agli account inattivi (0029): solo con le email accese. Spente, gli avvisi restano in
+  // attesa e quegli account non si eliminano (si eliminano solo quelli con l'indirizzo non
+  // confermato, che l'email non la riceverebbero comunque).
+  const avvisi = config.email
+    ? creaAvvisiInattivita({
+        coda: creaCodaAvvisi(pool),
+        invia: creaSpedizioneAvvisi(config.email, undefined, log),
+        log,
+      })
+    : null;
 
   let ultimeRicevute = 0;
+  let ultimiAvvisi = 0;
   let chiusura = false;
   let ultimoGiroBuono = Date.now();
   let ciclo: ReturnType<typeof creaCiclo> | null = null;
@@ -119,6 +131,17 @@ async function main() {
       if (!chiusura && Date.now() - ultimeRicevute >= config.intervalloRicevuteMs) {
         ultimeRicevute = Date.now();
         await postino.controllaRicevute();
+      }
+      // Con lo stesso ritmo delle ricevute: sono pochi al giorno. Un errore qui non ferma le
+      // notifiche e non fa scattare il guardiano; il tempo massimo non fa aspettare i promemoria.
+      if (avvisi && !chiusura && Date.now() - ultimiAvvisi >= config.intervalloRicevuteMs) {
+        ultimiAvvisi = Date.now();
+        const scadenza = ultimiAvvisi + TEMPO_AVVISI_MS;
+        try {
+          await avvisi.spedisci(() => chiusura || Date.now() >= scadenza);
+        } catch (e) {
+          log('errore', 'avvisi_inattivita_non_riusciti', { errore: pulisciErrore(e) });
+        }
       }
       ultimoGiroBuono = Date.now();
       if (config.fileSalute) await writeFile(config.fileSalute, new Date().toISOString());
