@@ -56,8 +56,12 @@ const emailCliente = 'marco.rossi@esempio.it';
 // Dati del salone dal profilo Instagram (indicati da Matteo l'11/12/2026). Servizi, prezzi e
 // pausa pranzo non sono ancora confermati: restano quelli delle anteprime approvate.
 const impostazioni = {
+  aggiornato_il: '2026-12-08T18:00:00.000000+00:00',
   fuso_orario: 'Europe/Rome',
+  passo_minuti: 15,
   giorni_prenotabili: 60,
+  minuti_preavviso: 30,
+  max_modifiche_giornaliere: 10,
   ore_limite_modifica: 3,
   ora_promemoria_giorno_prima: '18:00:00',
   minuti_promemoria_prima: 60,
@@ -424,6 +428,26 @@ const schermate = [
   { nome: 'gestionale-caricamento', percorso: '/salone', staff: 'barbiere', stato: 'attesa' },
   { nome: 'gestionale-errore', percorso: '/salone', staff: 'barbiere', stato: 'errore' },
   { nome: 'gestionale-account', percorso: '/salone/account', staff: 'barbiere' },
+  { nome: 'gestionale-contatti', percorso: '/salone/contatti', staff: 'proprietario' },
+  {
+    nome: 'gestionale-contatti-errori',
+    percorso: '/salone/contatti',
+    staff: 'proprietario',
+    azione: contattiSbagliati,
+  },
+  {
+    nome: 'gestionale-contatti-caricamento',
+    percorso: '/salone/contatti',
+    staff: 'proprietario',
+    stato: 'attesa',
+  },
+  { nome: 'gestionale-regole', percorso: '/salone/regole', staff: 'proprietario' },
+  {
+    nome: 'gestionale-regole-errori',
+    percorso: '/salone/regole',
+    staff: 'proprietario',
+    azione: regoleSbagliate,
+  },
   {
     nome: 'gestionale-account-elimina',
     percorso: '/salone/account',
@@ -492,6 +516,22 @@ async function apriEliminazione(pagina) {
   await pagina.getByRole('button', { name: "Elimina l'account" }).click();
   await pagina.getByText("Eliminare l'account?").waitFor();
   await pagina.waitForTimeout(600);
+}
+
+async function contattiSbagliati(pagina) {
+  await campo(pagina, 'Telefono').fill('12ab');
+  await campo(pagina, 'Instagram').fill('salone..galluccio');
+  await pagina.getByRole('button', { name: 'Salva' }).click();
+  await pagina.locator('[role=alert]:visible').first().waitFor();
+  await pagina.evaluate(() => document.activeElement?.blur());
+}
+
+async function regoleSbagliate(pagina) {
+  await campo(pagina, 'Un orario ogni quanti minuti').fill('90');
+  await campo(pagina, 'Il giorno prima, a che ora').fill('25:00');
+  await pagina.getByRole('button', { name: 'Salva' }).click();
+  await pagina.locator('[role=alert]:visible').first().waitFor();
+  await pagina.evaluate(() => document.activeElement?.blur());
 }
 
 async function datiSbagliati(pagina) {

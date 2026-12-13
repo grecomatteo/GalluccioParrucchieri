@@ -21,8 +21,10 @@ export * from './appuntamento';
 export * from './chiavi';
 export * from './errori';
 export * from './griglia';
+export * from './impostazioni';
 export * from './operazioni';
 export * from './orari';
+export * from './valori-salone';
 
 /**
  * Ogni quanto si rilegge l'agenda aperta: il ripiego del tempo reale (T3-03), che con la PR 15
