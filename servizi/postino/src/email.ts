@@ -93,7 +93,8 @@ export function componiEmail(
 <p style="margin:0;color:#595959;font-size:13px">${html(piede)}</p>
 </div></body></html>`;
 
-  const conCalendario = n.tipo === 'confermata' || n.tipo === 'spostata';
+  const conCalendario =
+    n.tipo === 'confermata' || n.tipo === 'spostata' || n.tipo === 'modificata_dal_salone';
   return {
     a: n.email,
     oggetto: t.oggetto,

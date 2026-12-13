@@ -409,11 +409,11 @@ select is((select array_agg(c.errore order by c.errore) from private.coda_notifi
   'gli altri scartati, ognuno con il suo motivo');
 update public.profili set promemoria_ora_prima = true where id = :'anna';
 
--- Il lotto rispetta il limite e l'ordine di invio. Le conferme raccontano l'orario vero di m1
--- (con un altro orario il lotto le scarterebbe: appuntamento cambiato, 0028).
+-- Il lotto rispetta il limite e l'ordine di invio. Righe "disdetta" con l'orario vero di m1: tante
+-- conferme dello stesso appuntamento il lotto le scarterebbe tutte tranne l'ultima (0028, 0033).
 delete from private.coda_notifiche;
 insert into private.coda_notifiche (destinatario_id, tipo, canale, appuntamento_id, periodo_previsto, invia_dopo)
-select :'anna', 'confermata', 'push_o_email', :'m1', (select periodo from public.appuntamenti where id = :'m1'),
+select :'anna', 'disdetta', 'push_o_email', :'m1', (select periodo from public.appuntamenti where id = :'m1'),
        now() - make_interval(secs => g)
 from generate_series(1, 7) g;
 select is((select array_agg(extract(epoch from now() - c.invia_dopo)::int order by c.invia_dopo)

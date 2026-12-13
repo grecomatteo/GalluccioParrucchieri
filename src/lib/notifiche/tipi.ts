@@ -5,12 +5,13 @@ import type { Href } from 'expo-router';
 
 import { parametroUuid } from '@/lib/prenotazione/parametri';
 
-/** Gli stessi di `private.tipo_notifica` (migrazione 0023). */
+/** Gli stessi di `private.tipo_notifica` (migrazioni 0023 e 0033). */
 export const tipiNotifica = [
   'confermata',
   'spostata',
   'disdetta',
   'annullata_dal_salone',
+  'modificata_dal_salone',
   'promemoria_giorno_prima',
   'promemoria_ora_prima',
 ] as const;

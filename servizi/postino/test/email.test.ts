@@ -59,15 +59,25 @@ test('conferma: oggetto, testo con data completa e contatti del salone, allegato
   assert.match(e.html, /src="cid:logo@galluccio-parrucchieri"/);
 });
 
-test('ogni tipo ha il suo testo; il .ics solo per conferma e spostamento', () => {
+test('ogni tipo ha il suo testo; il .ics solo per conferma, spostamento e modifica del salone', () => {
   for (const tipo of TIPI_NOTIFICA) {
     const e = componiEmail(n({ tipo }), CONFIG, ADESSO);
     assert.ok(e.oggetto.length > 0 && e.oggetto.length < 80);
-    assert.equal(e.ics !== null, tipo === 'confermata' || tipo === 'spostata', tipo);
+    assert.equal(
+      e.ics !== null,
+      tipo === 'confermata' || tipo === 'spostata' || tipo === 'modificata_dal_salone',
+      tipo,
+    );
   }
   assert.equal(
     componiEmail(n({ tipo: 'annullata_dal_salone' }), CONFIG, ADESSO).oggetto,
     'Il salone ha annullato il tuo appuntamento',
+  );
+  assert.equal(
+    componiEmail(n({ tipo: 'modificata_dal_salone' }), CONFIG, ADESSO).oggetto.startsWith(
+      'Appuntamento cambiato: ',
+    ),
+    true,
   );
 });
 

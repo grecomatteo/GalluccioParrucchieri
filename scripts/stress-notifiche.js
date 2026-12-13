@@ -25,9 +25,10 @@ async function codaInParallelo({ dati, psql, query, come, q, verifica }) {
 values (${q(primo)}, ${q(a)}, ${q(s30)}, tstzrange(current_date + 90 + time '09:00', current_date + 90 + time '09:30'))
 returning id;`)[0];
 
-  // 1. Quattro postini, 3.000 messaggi da mandare subito.
+  // 1. Quattro postini, 3.000 messaggi da mandare subito. Disdette: tante conferme dello stesso
+  //    appuntamento il lotto le scarterebbe tutte tranne l'ultima (0033).
   query(`insert into private.coda_notifiche (destinatario_id, tipo, canale, appuntamento_id, periodo_previsto, invia_dopo)
-select ${q(primo)}, 'confermata', 'push_o_email', ${q(app)},
+select ${q(primo)}, 'disdetta', 'push_o_email', ${q(app)},
        (select periodo from public.appuntamenti where id = ${q(app)}), now() - make_interval(secs => g)
 from generate_series(1, 3000) g;`);
   const daMandare = Number(

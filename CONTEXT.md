@@ -17,7 +17,7 @@ Persona a cui il salone segna un appuntamento con solo nome e cognome (telefono 
 _Avoid_: ospite, anonimo
 
 **Operazione del salone**:
-Un appuntamento segnato, annullato o segnato "non venuto" dallo staff dal gestionale, sempre con una funzione `salone_*`. Lo staff salta le regole del cliente (preavviso, giorni prenotabili) ma non le sovrapposizioni né le chiusure; un barbiere che prenota per sé dall'app è un cliente come gli altri.
+Un appuntamento segnato, spostato, cambiato di servizio, annullato o segnato "non venuto" dallo staff dal gestionale, sempre con una funzione `salone_*`. Lo staff salta le regole del cliente (preavviso, giorni prenotabili) ma non le sovrapposizioni né le chiusure; un barbiere che prenota per sé dall'app è un cliente come gli altri.
 _Avoid_: prenotazione manuale, inserimento diretto
 
 **Registro delle modifiche**:
