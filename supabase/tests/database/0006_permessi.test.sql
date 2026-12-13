@@ -5,17 +5,17 @@
 begin;
 \ir ../aiuti.psql
 
-select plan(90);
+select plan(92);
 
 select tables_are('public', array[
   'appuntamenti', 'barbieri', 'barbieri_servizi', 'chiusure', 'clienti_senza_app', 'dispositivi_notifiche', 'impostazioni_salone',
   'orari_settimanali', 'periodi_orario', 'profili', 'ruoli_utente', 'servizi'
 ], 'le tabelle esposte dall''API sono solo queste');
-select functions_are('public', array['agenda_salone', 'aggiungi_staff', 'annulla_appuntamento',
-  'appuntamenti_fuori_orario', 'appuntamento_salone', 'cerca_clienti', 'chiusure_salone', 'elimina_account',
-  'elimina_cliente_senza_app', 'elimina_periodo', 'esporta_miei_dati', 'miei_appuntamenti', 'mio_ruolo',
+select functions_are('public', array['agenda_salone', 'aggiungi_staff', 'annulla_appuntamento', 'anteprima_chiusura',
+  'appuntamenti_fuori_orario', 'appuntamento_salone', 'cerca_clienti', 'chiudi_e_annulla', 'chiusure_salone', 'elimina_account',
+  'elimina_cliente_senza_app', 'elimina_periodo', 'esporta_miei_dati', 'festivita_proposte', 'miei_appuntamenti', 'mio_ruolo',
   'orari_liberi', 'orari_liberi_salone', 'orari_salone', 'primi_posti_liberi', 'registra_dispositivo',
-  'ripeti_periodo', 'salone_annulla_appuntamento', 'salone_modifica_appuntamento', 'salone_nuovo_appuntamento', 'salone_segna_mancato', 'salva_orario',
+  'riapri_chiusura', 'riepilogo_chiusura', 'ripeti_periodo', 'salone_annulla_appuntamento', 'salone_modifica_appuntamento', 'salone_nuovo_appuntamento', 'salone_segna_mancato', 'salva_orario',
   'salva_periodo', 'sposta_appuntamento', 'staff', 'tieni_fuori_orario', 'togli_staff'],
   'le funzioni esposte dall''API sono solo queste');
 
@@ -71,7 +71,9 @@ select table_privs_are('public', 'impostazioni_salone', 'authenticated', array['
 select table_privs_are('public', 'servizi', 'authenticated', array['SELECT', 'INSERT', 'UPDATE', 'DELETE']);
 select table_privs_are('public', 'barbieri_servizi', 'authenticated', array['SELECT', 'INSERT', 'UPDATE', 'DELETE']);
 select table_privs_are('public', 'orari_settimanali', 'authenticated', array['SELECT', 'INSERT', 'UPDATE', 'DELETE']);
-select table_privs_are('public', 'chiusure', 'authenticated', array['SELECT', 'INSERT', 'UPDATE', 'DELETE']);
+select table_privs_are('public', 'chiusure', 'authenticated', array[]::text[]);
+select column_privs_are('public', 'chiusure', 'periodo', 'authenticated', array['SELECT']);
+select column_privs_are('public', 'chiusure', 'motivo', 'authenticated', array[]::text[]);
 select table_privs_are('public', 'barbieri', 'authenticated', array['SELECT', 'DELETE']);
 select table_privs_are('public', 'appuntamenti', 'authenticated', array['SELECT', 'DELETE']);
 select table_privs_are('public', 'profili', 'authenticated', array['SELECT']);
@@ -176,8 +178,8 @@ select results_eq($$
   from information_schema.column_privileges
   where table_schema = 'public' and table_name = 'impostazioni_salone'
     and grantee = 'authenticated' and privilege_type = 'UPDATE'$$,
-  $$values ('citta, fuso_orario, giorni_prenotabili, indirizzo, instagram, latitudine, longitudine, max_modifiche_giornaliere, minuti_preavviso, minuti_promemoria_prima, ora_promemoria_giorno_prima, ore_limite_modifica, passo_minuti, telefono, whatsapp' collate "C")$$,
-  'impostazioni_salone: colonne aggiornabili (regole, preavviso, limite, promemoria e contatti)');
+  $$values ('citta, fuso_orario, giorni_prenotabili, indirizzo, instagram, latitudine, longitudine, max_modifiche_giornaliere, minuti_preavviso, minuti_promemoria_prima, ora_promemoria_giorno_prima, ore_limite_modifica, passo_minuti, patrono_giorno, patrono_mese, patrono_nome, telefono, whatsapp' collate "C")$$,
+  'impostazioni_salone: colonne aggiornabili (regole, preavviso, limite, promemoria, contatti e patrono; mai il budget delle email)');
 select results_eq($$
   select count(*)::int from information_schema.column_privileges
   where table_schema = 'public' and table_name = 'impostazioni_salone'

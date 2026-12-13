@@ -41,6 +41,7 @@ const { schedeInParallelo, puliziaEPrenotazioni, prestazioniRicerca } = require(
 const { operazioniSalone } = require('./stress-operazioni');
 const { modificheSalone } = require('./stress-modifiche');
 const { tempoRealeSottoCarico } = require('./stress-tempo-reale');
+const { chiusureSottoCarico } = require('./stress-chiusure');
 
 const {
   orarioSottoCarico,
@@ -590,6 +591,7 @@ async function main() {
     await accessiInParallelo(aiuti);
     await modificheSalone(aiuti);
     await tempoRealeSottoCarico(aiuti);
+    await chiusureSottoCarico(aiuti);
     await registrazioneConAuth(aiuti);
     invarianti(dati);
     prestazioni(dati);

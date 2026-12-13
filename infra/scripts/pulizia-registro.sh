@@ -22,6 +22,9 @@
 #   migrazione 0032): via le voci più vecchie di 24 mesi.
 # - Registro degli accessi dello staff (private.pulisci_storico_staff, T3-13): righe più vecchie
 #   di 24 mesi. Il tempo sta nella funzione.
+# - Chiusure e periodi di orario finiti (private.pulisci_chiusure_e_periodi, T3-02, migrazione
+#   0035): via quelli finiti da più di 12 mesi (con il motivo della chiusura). Gli appuntamenti
+#   annullati per una chiusura restano, senza il collegamento.
 # Uso: sudo sh infra/scripts/pulizia-registro.sh
 set -eu
 GIORNI="${PULIZIA_GIORNI:-90}"
@@ -77,3 +80,9 @@ echo "Clienti senza app: tolte $schede schede con l'ultimo appuntamento oltre i 
 storico="$(sh "$INFRA/scripts/compose.sh" exec -T db psql -U postgres -h localhost -d postgres \
   -v ON_ERROR_STOP=1 -X -q -At -c "select private.pulisci_storico_appuntamenti()")"
 echo "Registro delle modifiche agli appuntamenti: tolte $storico voci oltre i 24 mesi."
+
+chiusure="$(sh "$INFRA/scripts/compose.sh" exec -T db psql -U postgres -h localhost -d postgres \
+  -v ON_ERROR_STOP=1 -X -q -At \
+  -c "select concat_ws(' ', c->>'chiusure', c->>'periodi') from private.pulisci_chiusure_e_periodi() as c")"
+set -- $chiusure
+echo "Chiusure e orari passati: tolte $1 chiusure e $2 periodi di orario finiti da più di 12 mesi."

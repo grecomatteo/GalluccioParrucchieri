@@ -75,6 +75,9 @@ describe('in primo piano', () => {
       true,
     );
     expect(
+      mostraInPrimoPiano({ tipo: 'annullata_per_chiusura', appuntamento_id: ID }, adesso),
+    ).toBe(true);
+    expect(
       mostraInPrimoPiano(
         { tipo: 'confermata', appuntamento_id: 'c0000000-0000-4000-8000-000000000002' },
         adesso,

@@ -207,6 +207,11 @@ describe('pulizia del registro degli accessi', () => {
     expect(testo).toMatch(/select private\.pulisci_storico_appuntamenti\(\)/);
   });
 
+  test('ogni notte toglie chiusure e periodi di orario finiti da più di 12 mesi (T3-02)', () => {
+    const testo = fs.readFileSync(script, 'utf8');
+    expect(testo).toMatch(/from private\.pulisci_chiusure_e_periodi\(\) as c/);
+  });
+
   test.each(['', 'forse', 'NO', 'true; drop table x'])(
     'rifiuta ACCOUNT_INATTIVI_ELIMINA=%p prima di toccare il database',
     (valore) => {
