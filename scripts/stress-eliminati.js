@@ -84,7 +84,7 @@ select (select count(*) from auth.users where id in (${lista})),
        (select count(*) from private.account_eliminati where id in (${lista})),
        (select count(*) - count(distinct id) from private.account_eliminati),
        (select count(*) from public.appuntamenti a join public.barbieri b on b.id = a.barbiere_id
-        where b.nome = 'Stress A' and a.cliente_id is null and a.nome_cliente is null
+        where b.nome = 'Stress A' and a.cliente_id is null and a.cliente_senza_app_id is null
           and a.stato = 'prenotato' and lower(a.periodo) > now()),
        (select count(*) from private.coda_notifiche where destinatario_id in (${lista}));`)[0]
     .split('|')

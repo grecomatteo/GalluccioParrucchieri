@@ -267,10 +267,10 @@ select is(private.segna_avviso_inattivita(:'nadia', (select presa from presa_nad
 -- Anna: avviso spedito, data passata, ha un appuntamento vecchio.
 update private.avvisi_inattivita set cancellazione_dal = now() - interval '1 minute' where utente_id = :'anna';
 set local session_replication_role = replica;
-insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo, prezzo_centesimi, stato, nome_cliente)
+insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo, prezzo_centesimi, stato)
 values (:'anna', :'marco', :'taglio',
         tstzrange(now() - interval '30 months', now() - interval '30 months' + interval '30 minutes', '[)'),
-        1800, 'svolto', 'Anna R.')
+        1800, 'svolto')
 returning id as vecchio \gset
 set local session_replication_role = origin;
 -- Carla: email mai partita per un guasto nostro, data passata.
@@ -299,7 +299,7 @@ select is((:'esito'::jsonb ->> 'avvisi_in_ritardo')::int, 1,
 select ok(not exists (select 1 from auth.users where id = :'anna'), 'Anna, avvisata e mai tornata: eliminata');
 select ok(exists (select 1 from private.account_eliminati where id = :'anna'),
   'annotata fra gli account eliminati, come dall''app');
-select ok((select cliente_id is null and nome_cliente is null from public.appuntamenti where id = :'vecchio'),
+select ok((select cliente_id is null and cliente_senza_app_id is null from public.appuntamenti where id = :'vecchio'),
   'il suo appuntamento resta al salone come storico anonimo');
 select ok(not exists (select 1 from private.avvisi_inattivita where utente_id = :'anna'),
   'l''avviso se ne va con l''account');

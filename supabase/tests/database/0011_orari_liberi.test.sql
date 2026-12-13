@@ -184,8 +184,8 @@ delete from public.appuntamenti where cliente_id = :'anna';
 -- Chiusure, appuntamenti degli altri, appuntamenti del cliente stesso.
 insert into public.chiusure (barbiere_id, periodo) values (:'paolo', tstzrange(pg_temp.alle('09:00'), pg_temp.alle('13:00')));
 insert into public.chiusure (barbiere_id, periodo) values (null, tstzrange(pg_temp.alle('00:00', 1), pg_temp.alle('00:00', 2)));
-insert into public.appuntamenti (nome_cliente, barbiere_id, servizio_id, periodo)
-values ('Al banco', :'marco', :'colore', tstzrange(pg_temp.alle('10:00'), pg_temp.alle('11:00')));
+insert into public.appuntamenti (cliente_senza_app_id, barbiere_id, servizio_id, periodo)
+values (tests.crea_senza_app('Al banco'), :'marco', :'colore', tstzrange(pg_temp.alle('10:00'), pg_temp.alle('11:00')));
 select tests.come(:'anna');
 select ok(pg_temp.ore(:'taglio', :'paolo', :'giorno') like '15:00 %'
           and pg_temp.ore(:'taglio', :'paolo', :'giorno') not like '%12:30%',
