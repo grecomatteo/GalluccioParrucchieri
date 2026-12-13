@@ -73,6 +73,8 @@ export default function RootLayout() {
                     <GestoreNotifiche />
                     <Stack>
                       <Stack.Screen name="(cliente)" options={{ headerShown: false }} />
+                      {/* Il gestionale, solo per chi ha un ruolo (src/lib/ruolo/guardie.tsx). */}
+                      <Stack.Screen name="(gestionale)" options={{ headerShown: false }} />
                       {/* Un solo elenco degli appuntamenti nella pila: un doppio tocco su "I tuoi
                       appuntamenti" non ne apre due uno sopra l'altro. */}
                       <Stack.Screen

@@ -13,6 +13,10 @@ function avvisa() {
 export const testoAccountEliminato =
   'Account eliminato. Abbiamo cancellato i tuoi dati personali e annullato gli appuntamenti futuri.';
 
+/** Per lo staff: la scheda del barbiere e gli appuntamenti del salone restano. */
+export const testoAccountStaffEliminato =
+  'Account eliminato. Abbiamo cancellato i tuoi dati personali e tolto il tuo accesso al gestionale.';
+
 export function mostraAvvisoHome(testo: string): void {
   avviso = testo;
   avvisa();

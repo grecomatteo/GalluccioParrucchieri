@@ -1,12 +1,14 @@
 // Icone Phosphor, solo quelle usate dall'app. Ogni icona si importa dal suo file: l'import dal
 // pacchetto intero porterebbe nell'app e nel sito tutte le 1.500 icone in tutti i pesi.
 // Per aggiungerne una: import qui sotto e una voce in `icone`, con un nome che dice il ruolo.
+import { ArrowsClockwiseIcon } from 'phosphor-react-native/src/icons/ArrowsClockwise';
 import { BellIcon } from 'phosphor-react-native/src/icons/Bell';
 import { CalendarBlankIcon } from 'phosphor-react-native/src/icons/CalendarBlank';
 import { CalendarPlusIcon } from 'phosphor-react-native/src/icons/CalendarPlus';
 import { CardsIcon } from 'phosphor-react-native/src/icons/Cards';
 import { CaretLeftIcon } from 'phosphor-react-native/src/icons/CaretLeft';
 import { CaretRightIcon } from 'phosphor-react-native/src/icons/CaretRight';
+import { ChartBarIcon } from 'phosphor-react-native/src/icons/ChartBar';
 import { CheckIcon } from 'phosphor-react-native/src/icons/Check';
 import { ClockIcon } from 'phosphor-react-native/src/icons/Clock';
 import { DownloadSimpleIcon } from 'phosphor-react-native/src/icons/DownloadSimple';
@@ -20,10 +22,15 @@ import { InfoIcon } from 'phosphor-react-native/src/icons/Info';
 import { LightningIcon } from 'phosphor-react-native/src/icons/Lightning';
 import { LockSimpleIcon } from 'phosphor-react-native/src/icons/LockSimple';
 import { MapPinIcon } from 'phosphor-react-native/src/icons/MapPin';
+import { MegaphoneSimpleIcon } from 'phosphor-react-native/src/icons/MegaphoneSimple';
 import { NavigationArrowIcon } from 'phosphor-react-native/src/icons/NavigationArrow';
 import { PhoneIcon } from 'phosphor-react-native/src/icons/Phone';
 import { ScissorsIcon } from 'phosphor-react-native/src/icons/Scissors';
+import { ShieldCheckIcon } from 'phosphor-react-native/src/icons/ShieldCheck';
+import { ShoppingBagIcon } from 'phosphor-react-native/src/icons/ShoppingBag';
 import { SignOutIcon } from 'phosphor-react-native/src/icons/SignOut';
+import { SlidersHorizontalIcon } from 'phosphor-react-native/src/icons/SlidersHorizontal';
+import { StorefrontIcon } from 'phosphor-react-native/src/icons/Storefront';
 import { TrashIcon } from 'phosphor-react-native/src/icons/Trash';
 import { UserIcon } from 'phosphor-react-native/src/icons/User';
 import { UsersIcon } from 'phosphor-react-native/src/icons/Users';
@@ -62,6 +69,14 @@ export const icone = {
   orario: ClockIcon,
   primoPosto: LightningIcon,
   chiunque: UsersIcon,
+  clienti: UsersIcon,
+  sincronizza: ArrowsClockwiseIcon,
+  grafico: ChartBarIcon,
+  avvisi: MegaphoneSimpleIcon,
+  scudo: ShieldCheckIcon,
+  vetrina: ShoppingBagIcon,
+  regole: SlidersHorizontalIcon,
+  salone: StorefrontIcon,
 } as const;
 
 export type NomeIcona = keyof typeof icone;

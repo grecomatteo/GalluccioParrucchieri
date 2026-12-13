@@ -1,0 +1,132 @@
+// Le righe di Salone (schermata 35), in gruppi. Una riga senza rotta è spenta: c'è, con "Arriva
+// nella prossima versione", e si accende nella PR che porta la sua schermata (piano della tappa 3,
+// PR 18 – 21; tappe 4 e 5 per carta, foto, vetrina, numeri e calendari).
+// Il barbiere vede solo gli orari (in sola lettura) e il suo account (F1-07).
+import type { NomeIcona } from '@/components/icona';
+import type { Ruolo } from '@/lib/ruolo';
+
+export type VoceSalone = {
+  chiave: string;
+  titolo: string;
+  /** Sotto il titolo, quando la riga è accesa. */
+  descrizione: string;
+  icona: NomeIcona;
+  /** Dove porta; `null` finché la schermata non c'è. */
+  rotta: '/salone/account' | null;
+  /** Anche il barbiere la vede. */
+  barbiere: boolean;
+};
+
+export const testoProssimaVersione = 'Arriva nella prossima versione';
+
+const gruppi: readonly (readonly VoceSalone[])[] = [
+  [
+    {
+      chiave: 'servizi',
+      titolo: 'Servizi e prezzi',
+      descrizione: 'Durate, prezzi e chi li fa',
+      icona: 'forbici',
+      rotta: null,
+      barbiere: false,
+    },
+    {
+      chiave: 'barbieri',
+      titolo: 'Barbieri',
+      descrizione: 'Nomi, foto e servizi',
+      icona: 'clienti',
+      rotta: null,
+      barbiere: false,
+    },
+    {
+      chiave: 'orari',
+      titolo: 'Orari, chiusure e assenze',
+      descrizione: 'Orario del salone e di ogni barbiere',
+      icona: 'orario',
+      rotta: null,
+      barbiere: true,
+    },
+    {
+      chiave: 'regole',
+      titolo: 'Regole delle prenotazioni',
+      descrizione: 'Preavviso, giorni prenotabili, promemoria',
+      icona: 'regole',
+      rotta: null,
+      barbiere: false,
+    },
+    {
+      chiave: 'contatti',
+      titolo: 'Contatti e mappa',
+      descrizione: 'Indirizzo, telefono, WhatsApp, Instagram',
+      icona: 'mappa',
+      rotta: null,
+      barbiere: false,
+    },
+    {
+      chiave: 'accessi',
+      titolo: 'Chi può entrare',
+      descrizione: 'Proprietari e barbieri con l’accesso al gestionale',
+      icona: 'scudo',
+      rotta: null,
+      barbiere: false,
+    },
+  ],
+  [
+    {
+      chiave: 'carta',
+      titolo: 'Carta fedeltà',
+      descrizione: 'Tagli per il premio e premio',
+      icona: 'carta',
+      rotta: null,
+      barbiere: false,
+    },
+    {
+      chiave: 'foto',
+      titolo: 'Foto dei lavori',
+      descrizione: 'Le foto in Home',
+      icona: 'immagine',
+      rotta: null,
+      barbiere: false,
+    },
+    {
+      chiave: 'vetrina',
+      titolo: 'Vetrina',
+      descrizione: 'I prodotti del salone',
+      icona: 'vetrina',
+      rotta: null,
+      barbiere: false,
+    },
+    {
+      chiave: 'numeri',
+      titolo: 'Numeri del salone',
+      descrizione: 'Appuntamenti, clienti nuovi, mancati',
+      icona: 'grafico',
+      rotta: null,
+      barbiere: false,
+    },
+    {
+      chiave: 'calendari',
+      titolo: 'Calendari collegati',
+      descrizione: 'Gli appuntamenti nel calendario del telefono',
+      icona: 'sincronizza',
+      rotta: null,
+      barbiere: false,
+    },
+  ],
+  [
+    {
+      chiave: 'account',
+      titolo: 'Il mio account',
+      descrizione: 'Esci, i tuoi dati, elimina l’account',
+      icona: 'profilo',
+      rotta: '/salone/account',
+      barbiere: true,
+    },
+  ],
+];
+
+/** I gruppi di righe per un ruolo, senza gruppi vuoti. */
+export function vociSalone(ruolo: Ruolo): VoceSalone[][] {
+  return gruppi
+    .map((gruppo) => gruppo.filter((voce) => ruolo.proprietario || voce.barbiere))
+    .filter((gruppo) => gruppo.length > 0);
+}

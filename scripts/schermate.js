@@ -187,22 +187,36 @@ const profilo = {
   creato_il: '2025-03-14T10:00:00.123456+00:00',
 };
 
-function tokenFinto() {
+// Lo staff (tappa 3): Luigi è proprietario e barbiere (la sua scheda), Vincenzo V. è barbiere.
+const staff = {
+  proprietario: {
+    email: 'luigi@esempio.it',
+    ruolo: { proprietario: true, barbiere_id: barbieri[0].id },
+    profilo: { ...profilo, nome: 'Luigi', cognome: 'Galluccio', creato_il: '2024-01-10T10:00:00Z' },
+  },
+  barbiere: {
+    email: 'vincenzo@esempio.it',
+    ruolo: { proprietario: false, barbiere_id: barbieri[1].id },
+    profilo: { ...profilo, nome: 'Vincenzo', cognome: 'Vitale', creato_il: '2024-01-10T10:00:00Z' },
+  },
+};
+
+function tokenFinto(email = emailCliente) {
   const base64 = (valore) => Buffer.from(JSON.stringify(valore)).toString('base64url');
   const scadenza = Math.floor(adesso.getTime() / 1000) + 3600 * 24 * 365;
   return `${base64({ alg: 'HS256', typ: 'JWT' })}.${base64({
     sub: idCliente,
-    email: emailCliente,
+    email,
     role: 'authenticated',
     aud: 'authenticated',
     exp: scadenza,
   })}.firma-finta`;
 }
 
-function sessioneFinta() {
+function sessioneFinta(email = emailCliente) {
   const scadenza = Math.floor(adesso.getTime() / 1000) + 3600 * 24 * 365;
   return {
-    access_token: tokenFinto(),
+    access_token: tokenFinto(email),
     refresh_token: 'rinnovo-finto',
     token_type: 'bearer',
     expires_in: 3600 * 24 * 365,
@@ -211,7 +225,7 @@ function sessioneFinta() {
       id: idCliente,
       aud: 'authenticated',
       role: 'authenticated',
-      email: emailCliente,
+      email,
       email_confirmed_at: '2025-03-14T10:00:00Z',
       app_metadata: { provider: 'email', providers: ['email'] },
       user_metadata: {},
@@ -303,6 +317,21 @@ const schermate = [
   { nome: 'profilo-elimina', percorso: '/profilo', cliente: true, azione: apriEliminazione },
   { nome: 'dati-personali', percorso: '/profilo/dati', cliente: true },
   { nome: 'profilo-notifiche', percorso: '/profilo/notifiche', cliente: true },
+  // Gestionale (tappa 3): `staff` dice con che ruolo si entra.
+  { nome: 'gestionale-agenda', percorso: '/agenda', staff: 'proprietario' },
+  { nome: 'gestionale-clienti', percorso: '/clienti', staff: 'proprietario' },
+  { nome: 'gestionale-avvisi', percorso: '/avvisi', staff: 'proprietario' },
+  { nome: 'gestionale-salone', percorso: '/salone', staff: 'proprietario' },
+  { nome: 'gestionale-salone-barbiere', percorso: '/salone', staff: 'barbiere' },
+  { nome: 'gestionale-caricamento', percorso: '/salone', staff: 'barbiere', stato: 'attesa' },
+  { nome: 'gestionale-errore', percorso: '/salone', staff: 'barbiere', stato: 'errore' },
+  { nome: 'gestionale-account', percorso: '/salone/account', staff: 'barbiere' },
+  {
+    nome: 'gestionale-account-elimina',
+    percorso: '/salone/account',
+    staff: 'proprietario',
+    azione: apriEliminazione,
+  },
   {
     nome: 'dati-personali-errori',
     percorso: '/profilo/dati',
@@ -387,7 +416,7 @@ function rispondiJson(route, corpo, stato = 200) {
   });
 }
 
-async function backendFinto(contesto, stato) {
+async function backendFinto(contesto, stato, ruolo) {
   await contesto.route(`${backend}/**`, async (route) => {
     const richiesta = route.request();
     const url = new URL(richiesta.url());
@@ -431,13 +460,21 @@ async function backendFinto(contesto, stato) {
     if (stato === 'attesa') return; // nessuna risposta: resta lo skeleton
     if (stato === 'errore') return rispondiJson(route, { message: 'non disponibile' }, 503);
 
+    // Il ruolo (mio_ruolo): in caricamento e in errore resta la guardia del gestionale, con lo
+    // skeleton o "Riprova"; il cliente non lo aspetta.
+    if (url.pathname === '/rest/v1/rpc/mio_ruolo') {
+      return rispondiJson(route, [
+        staff[ruolo]?.ruolo ?? { proprietario: false, barbiere_id: null },
+      ]);
+    }
+
     const tabella = url.pathname.replace('/rest/v1/', '');
     const unoSolo = (richiesta.headers().accept ?? '').includes('vnd.pgrst.object');
     const righe = {
       impostazioni_salone: [impostazioni],
       barbieri,
       appuntamenti,
-      profili: [profilo],
+      profili: [staff[ruolo]?.profilo ?? profilo],
       servizi,
       barbieri_servizi: barbieriServizi,
       'rpc/orari_salone': orariSalone,
@@ -1005,11 +1042,11 @@ async function main() {
       timezoneId: 'Europe/Rome',
       reducedMotion: 'reduce',
     });
-    await backendFinto(contesto, schermata.stato);
-    if (schermata.cliente) {
+    await backendFinto(contesto, schermata.stato, schermata.staff);
+    if (schermata.cliente || schermata.staff) {
       await contesto.addInitScript(
         ([nome, valore]) => localStorage.setItem(nome, valore),
-        [nomeSessione, JSON.stringify(sessioneFinta())],
+        [nomeSessione, JSON.stringify(sessioneFinta(staff[schermata.staff]?.email))],
       );
     }
     const pagina = await contesto.newPage();

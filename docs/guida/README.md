@@ -29,13 +29,14 @@ Questa guida spiega come funziona Galluccio Parrucchieri senza dover leggere il 
 
 Una pagina per area dell'app, aggiunta quando l'area viene costruita: cosa fa per l'utente, regole di dominio, dove sta il codice, tabelle e permessi coinvolti, come si prova.
 
-| Area                                                                                  | Pagina                          |
-| ------------------------------------------------------------------------------------- | ------------------------------- |
-| Accesso, ritorno dopo l'accesso, profilo, eliminazione dell'account                   | [accesso](accesso.md)           |
-| Home: dati del salone (contatti, orari, barbieri, foto) e prossimo appuntamento       | [Home](home.md)                 |
-| Prenotazione e appuntamenti del cliente: orari liberi, prenotare, spostare, disdire   | [prenotazione](prenotazione.md) |
-| Apertura animata: logo all'avvio, versione completa, breve e ferma, uscita sulla Home | [apertura](apertura.md)         |
-| Notifiche: dalla coda del database al telefono (postino, Expo, testi, tentativi, app) | [notifiche](notifiche.md)       |
+| Area                                                                                    | Pagina                          |
+| --------------------------------------------------------------------------------------- | ------------------------------- |
+| Accesso, ritorno dopo l'accesso, profilo, eliminazione dell'account                     | [accesso](accesso.md)           |
+| Home: dati del salone (contatti, orari, barbieri, foto) e prossimo appuntamento         | [Home](home.md)                 |
+| Prenotazione e appuntamenti del cliente: orari liberi, prenotare, spostare, disdire     | [prenotazione](prenotazione.md) |
+| Apertura animata: logo all'avvio, versione completa, breve e ferma, uscita sulla Home   | [apertura](apertura.md)         |
+| Notifiche: dalla coda del database al telefono (postino, Expo, testi, tentativi, app)   | [notifiche](notifiche.md)       |
+| Gestionale dello staff: chi lo vede, deviazioni per ruolo, menu, Salone, il mio account | [gestionale](gestionale.md)     |
 
 ## Come si tiene aggiornata
 

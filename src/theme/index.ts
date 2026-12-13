@@ -80,6 +80,7 @@ export const tema = {
     mediaDa: token.larghezza.media.da,
     largaDa: token.larghezza.larga.da,
     menuInBasso: token.larghezza['menu-in-basso'].massima,
+    barraLaterale: token.larghezza['barra-laterale'].larghezza,
     colonnaMedia: token.larghezza['colonna-media'].massima,
     contenuto: token.larghezza.contenuto.massima,
     lettura: token.larghezza.lettura.massima,
