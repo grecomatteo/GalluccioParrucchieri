@@ -71,6 +71,11 @@ test('i testi di ogni tipo', () => {
       titolo: "Il salone ha annullato l'appuntamento",
       corpo: "Taglio con Luigi, domani alle 17:30. Apri l'app per scegliere un altro orario.",
     },
+    annullata_per_chiusura: {
+      titolo: 'Appuntamento annullato',
+      corpo:
+        "Domani Luigi non c'è: salta il tuo appuntamento delle 17:30 (Taglio). Riprenota dall'app o chiamaci.",
+    },
     modificata_dal_salone: {
       titolo: "Il salone ha cambiato l'appuntamento",
       corpo: 'Taglio con Luigi, domani alle 17:30.',
@@ -128,4 +133,22 @@ test('nessun testo supera i limiti del servizio push, anche con nomi lunghi', ()
     );
     assert.ok(Buffer.byteLength(JSON.stringify(t)) < 1000);
   }
+});
+
+test("chiusura: all'una, giorno lontano, mai il motivo", () => {
+  const adesso = d('2026-12-11T09:00:00Z');
+  const t = testoPush(
+    {
+      tipo: 'annullata_per_chiusura',
+      inizio: d('2026-12-17T00:30:00Z'),
+      servizio: 'Sfumatura + barba',
+      barbiere: 'Luigi',
+      fusoOrario: ROMA,
+    },
+    adesso,
+  );
+  assert.equal(
+    t.corpo,
+    "Giovedì 17 dicembre Luigi non c'è: salta il tuo appuntamento dell'1:30 (Sfumatura + barba). Riprenota dall'app o chiamaci.",
+  );
 });

@@ -101,6 +101,7 @@ describe('stato e durata', () => {
     ['mancato', null, 'Non presentato'],
     ['annullato', 'disdetta_cliente', 'Disdetto'],
     ['annullato', 'salone', 'Annullato dal salone'],
+    ['annullato', 'chiusura', 'Annullato dal salone'],
     ['annullato', 'account_eliminato', 'Annullato'],
     ['annullato', null, 'Annullato'],
     ['prenotato', null, null],

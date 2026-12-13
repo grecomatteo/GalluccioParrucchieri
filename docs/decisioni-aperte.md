@@ -180,7 +180,7 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** Fase 1, richiesta di Matteo (10/12/2026): se un barbiere si ammala, chiudere i giorni e avvisare chi aveva prenotato.
 - **Opzioni:** annullare gli appuntamenti e avvisare i clienti con l'invito a riprenotare · proporre un altro barbiere · solo elenco dei clienti da chiamare.
-- **Stato:** In corso. Entra nella specifica con la prima opzione come predefinita e la seconda a scelta, volta per volta; resta l'elenco di chi non ha riprenotato. La preferenza la dice Luigi.
+- **Stato:** Deciso (T3-02, Matteo 13/12/2026): annulla e avvisa, con l'elenco di chi non ha riprenotato. Database fatto nella migrazione 0035 (`chiudi_e_annulla`, anteprima, riepilogo, riapertura); le schermate del gestionale arrivano con la loro PR della tappa 3.
 
 ### F1-14 · Conferma di fine giornata: chi e fino a quando
 
@@ -572,7 +572,7 @@ Voci del thread "Organizzare le prove della 0.2" (report in `docs/prove/report/`
 
 - **Origine:** requisiti (F1-13, schermata 41): alla chiusura dei giorni di un barbiere, "annulla e avvisa" oppure "proponi un altro barbiere".
 - **Opzioni:** spostare subito l'appuntamento su un barbiere libero alla stessa ora, con l'avviso dello spostamento · proposta che il cliente accetta o rifiuta dall'app · solo annulla e avvisa, l'altro barbiere si sceglie a mano dall'agenda.
-- **Stato:** Deciso da Matteo (13/12/2026): **solo annulla e avvisa**. Nella tappa 3 la chiusura annulla gli appuntamenti nel periodo, avvisa i clienti con l'app (notifica ed email, con "Riprenota") e il riepilogo dice chi ha riprenotato e chi è da chiamare. [Specifica](spec/tappa-3-agenda.md#chiusure-e-assenze-schermate-38-41-42). Compliance: avviso sull'appuntamento, messaggio di servizio (contratto); il motivo della chiusura non compare mai nei messaggi.
+- **Stato:** Deciso da Matteo (13/12/2026): **solo annulla e avvisa**. Nella tappa 3 la chiusura annulla gli appuntamenti nel periodo, avvisa i clienti con l'app (notifica ed email, con "Riprenota") e il riepilogo dice chi ha riprenotato e chi è da chiamare. [Specifica](spec/tappa-3-agenda.md#chiusure-e-assenze-schermate-38-41-42). Compliance: avviso sull'appuntamento, messaggio di servizio (contratto); il motivo della chiusura non compare mai nei messaggi. Database fatto (migrazione 0035): la tabella `chiusure` non si scrive più dall'API, nemmeno dal proprietario (una chiusura inserita a mano lasciava appuntamenti dentro senza avviso); `chiusure_salone` restituisce un JSON (regola R6); feste nazionali in `private.festivita_nazionali` (dati, non regole: il proprietario sceglie quali chiudere); patrono il 29 febbraio proposto solo negli anni bisestili; tetto delle email nel database (`impostazioni_salone.email_al_giorno`, 60), condiviso tra anteprima e postino, che dalla PR 8 segna ogni email in `coda_notifiche.email_inviata_il`. **Per l'informativa:** motivo delle chiusure (anche personale del barbiere) tenuto 12 mesi dalla fine, poi cancellato dalla pulizia notturna; mai mostrato ai clienti né agli altri barbieri. Aperto: le chiusure di un barbiere non sono nel suo scarico dei dati (sono dati del salone sull'organizzazione; il motivo può riguardarlo): da valutare nella revisione finale della tappa.
 
 ### T3-03 · Agenda che si aggiorna da sola
 
@@ -620,7 +620,7 @@ Voci del thread "Organizzare le prove della 0.2" (report in `docs/prove/report/`
 
 - **Origine:** schermate 22 e 25 ("7 posti liberi"). Un numero di posti dipende dal servizio (un posto da 20 minuti non è un posto da 60).
 - **Opzioni:** numero di posti per il servizio più breve · "libero alle 16:00" per ogni barbiere e il solo conteggio degli appuntamenti nell'occhiello.
-- **Stato:** In corso. Proposta: la seconda, con il prima e dopo a Matteo nella PR dell'agenda (regola 5). Revisione del piano (13/12): confermata.
+- **Stato:** In corso. Proposta: la seconda, con il prima e dopo a Matteo nella PR dell'agenda (regola 5). Revisione del piano (13/12): confermata. Fatta nella vista "Giorno" (PR 12c, 13/12): "7 oggi · libero alle 16:00" sotto ogni barbiere e "26 appuntamenti" nell'occhiello; prima e dopo mandati a Matteo, si chiude con la sua risposta.
 
 ### T3-11 · Notifiche ai barbieri
 

@@ -3,7 +3,7 @@
 // `grigliaDelGiorno` (src/lib/gestionale/griglia.ts), fatti una volta per lettura.
 // Prestazioni: un solo timer (`useMinuto`, solo oggi e con l'agenda in primo piano); allo scatto
 // del minuto si ridisegnano le colonne, ma i blocchi (`memo`) solo se il loro stato cambia.
-import { memo, useMemo } from 'react';
+import { memo, useMemo, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Skeleton } from '@/components/skeleton';
@@ -28,7 +28,7 @@ import { tema } from '@/theme';
 import { useScalaTesto } from '@/theme/scala-sito';
 
 import { BloccoAgenda } from './blocco';
-import { altezzaRigaOra, RigaOra } from './riga-ora';
+import { altezzaRigaOra, larghezzaOre, RigaOra, scalaMassimaOre } from './riga-ora';
 import { ZonaTratteggiata } from './zona';
 
 const quartoDOra = 15;
@@ -46,6 +46,8 @@ export type PropsGrigliaGiorno = {
   attiva: boolean;
   /** Nome del barbiere sopra ogni colonna (colonne affiancate, non sul telefono in verticale). */
   intestazioni: boolean;
+  /** Cosa mostrare se quel giorno non c'è nessuna fascia e nessun appuntamento. */
+  vuota?: ReactNode;
 };
 
 export function GrigliaGiorno({
@@ -55,6 +57,7 @@ export function GrigliaGiorno({
   oggi,
   attiva,
   intestazioni,
+  vuota = null,
 }: PropsGrigliaGiorno) {
   const griglia = useMemo(
     () => grigliaDelGiorno(agenda, giorno, barbieri),
@@ -66,7 +69,7 @@ export function GrigliaGiorno({
   // del minuto non si ridisegna niente.
   const adesso = useMinuto(attiva && oggi);
 
-  if (griglia.vuota) return null;
+  if (griglia.vuota) return <>{vuota}</>;
   const altezza = (griglia.a - griglia.da) * minuto;
   const minutoAdesso = oggi ? minutiNelGiorno(new Date(adesso), giorno, agenda.fuso) : null;
 
@@ -82,17 +85,7 @@ export function GrigliaGiorno({
           paddingVertical: margine * scala,
         }}
       >
-        <ColonnaOre griglia={griglia} minuto={minuto} />
-        <LineeOre griglia={griglia} minuto={minuto} />
-        <View style={{ flex: 1, flexDirection: 'row', gap: tema.spazio.xxs }}>
-          <Colonne
-            griglia={griglia}
-            minuto={minuto}
-            adesso={adesso}
-            altezza={altezza}
-            giorno={giorno}
-          />
-        </View>
+        {/* Prima delle colonne: la linea passa sotto i blocchi. */}
         {minutoAdesso !== null && minutoAdesso >= griglia.da && minutoAdesso <= griglia.a ? (
           <RigaOra
             testID="riga-ora"
@@ -104,10 +97,21 @@ export function GrigliaGiorno({
               top:
                 margine * scala +
                 (minutoAdesso - griglia.da) * minuto -
-                (altezzaRigaOra * scala) / 2,
+                (altezzaRigaOra * Math.min(scala, scalaMassimaOre)) / 2,
             }}
           />
         ) : null}
+        <ColonnaOre griglia={griglia} minuto={minuto} />
+        <LineeOre griglia={griglia} minuto={minuto} />
+        <View style={{ flex: 1, flexDirection: 'row', gap: tema.spazio.xxs }}>
+          <Colonne
+            griglia={griglia}
+            minuto={minuto}
+            adesso={adesso}
+            altezza={altezza}
+            giorno={giorno}
+          />
+        </View>
       </View>
     </View>
   );
@@ -122,12 +126,13 @@ function Intestazioni({
   oggi: boolean;
   fuso: string;
 }) {
+  const scala = useScalaTesto();
   return (
     <View
       style={{
         flexDirection: 'row',
         gap: tema.spazio.xxs,
-        paddingLeft: tema.agenda.colonnaOre,
+        paddingLeft: larghezzaOre(scala),
         paddingBottom: tema.spazio.xs,
       }}
     >
@@ -160,7 +165,7 @@ function ColonnaOre({ griglia, minuto }: { griglia: DatiGriglia; minuto: number 
       aria-hidden
       importantForAccessibility="no-hide-descendants"
       accessibilityElementsHidden
-      style={{ width: tema.agenda.colonnaOre }}
+      style={{ width: larghezzaOre(scala) }}
     >
       {griglia.ore.map((m) => (
         <Testo
@@ -168,10 +173,12 @@ function ColonnaOre({ griglia, minuto }: { griglia: DatiGriglia; minuto: number 
           stile="bloccoDettaglio"
           colore="testoTenue"
           cifreFisse
+          maxFontSizeMultiplier={scalaMassimaOre}
           style={{
             position: 'absolute',
             right: tema.spazio.xs,
-            top: (m - griglia.da) * minuto - (altezzaRigaOra * scala) / 2,
+            top:
+              (m - griglia.da) * minuto - (altezzaRigaOra * Math.min(scala, scalaMassimaOre)) / 2,
           }}
         >
           {oraDaMinuti(m)}
@@ -190,7 +197,7 @@ function LineeOre({ griglia, minuto }: { griglia: DatiGriglia; minuto: number })
       aria-hidden
       style={{
         position: 'absolute',
-        left: tema.agenda.colonnaOre,
+        left: larghezzaOre(scala),
         right: 0,
         top: margine * scala,
         bottom: margine * scala,
@@ -304,7 +311,7 @@ export function GrigliaSkeleton({ colonne = 1 }: { colonne?: number }) {
   const quarto = tema.agenda.quarto * scala;
   return (
     <View style={{ flexDirection: 'row', gap: tema.spazio.xxs, paddingTop: margine * scala }}>
-      <View style={{ width: tema.agenda.colonnaOre, gap: quarto * 3 }}>
+      <View style={{ width: larghezzaOre(scala), gap: quarto * 3 }}>
         {[0, 1, 2, 3, 4].map((n) => (
           <Skeleton key={n} larghezza="60%" altezza={altezzaRigaOra * scala} />
         ))}
