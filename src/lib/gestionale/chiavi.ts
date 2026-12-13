@@ -1,0 +1,50 @@
+// Chiavi della cache del gestionale. Tutte hanno l'account nella chiave, come ogni dato personale
+// (docs/guida/architettura.md): l'agenda contiene nomi di clienti, e un account che entra dopo un
+// altro sullo stesso telefono non deve mai leggere la voce di chi c'era prima. I thread delle
+// altre schermate del gestionale (clienti, chiusure, serie, orari…) aggiungono qui le loro righe.
+
+/** I parametri di una lettura dell'agenda; `barbieri` vuoto o assente vuol dire tutti. */
+export type RichiestaAgenda = {
+  /** Primo giorno, AAAA-MM-GG nel calendario del salone. */
+  dal: string;
+  /** Da 1 a 7. */
+  giorni?: number;
+  barbieri?: readonly string[] | null;
+};
+
+export type RichiestaOrariLiberi = {
+  servizio: string;
+  barbiere: string;
+  /** AAAA-MM-GG nel calendario del salone. */
+  giorno: string;
+  /** Lo spostamento: l'appuntamento che si sposta non occupa il suo orario. */
+  ignora?: string | null;
+};
+
+/** Lo stesso insieme di barbieri dà la stessa chiave, in qualunque ordine arrivi. */
+function chiaveBarbieri(barbieri: readonly string[] | null | undefined): string {
+  return barbieri && barbieri.length > 0 ? [...barbieri].sort().join(',') : 'tutti';
+}
+
+export const chiaviGestionale = {
+  /** Tutto il gestionale di un account: per svuotarlo o rileggerlo in blocco. */
+  tutto: (idUtente: string) => ['gestionale', idUtente] as const,
+  /** Tutte le letture dell'agenda di un account (ogni giorno, settimana e filtro). */
+  agende: (idUtente: string) => ['gestionale', idUtente, 'agenda'] as const,
+  agenda: (idUtente: string, r: RichiestaAgenda) =>
+    ['gestionale', idUtente, 'agenda', r.dal, r.giorni ?? 1, chiaveBarbieri(r.barbieri)] as const,
+  dettagli: (idUtente: string) => ['gestionale', idUtente, 'appuntamento'] as const,
+  appuntamento: (idUtente: string, id: string) =>
+    ['gestionale', idUtente, 'appuntamento', id] as const,
+  tuttiOrariLiberi: (idUtente: string) => ['gestionale', idUtente, 'orari-liberi'] as const,
+  orariLiberi: (idUtente: string, r: RichiestaOrariLiberi) =>
+    [
+      'gestionale',
+      idUtente,
+      'orari-liberi',
+      r.servizio,
+      r.barbiere,
+      r.giorno,
+      r.ignora ?? '',
+    ] as const,
+};

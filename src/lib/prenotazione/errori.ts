@@ -108,10 +108,10 @@ const PER_HINT: Record<string, Omit<ErrorePrenotazione, 'codice'>> = {
   },
 };
 
-type ErroreLike = { code?: unknown; hint?: unknown; message?: unknown; details?: unknown };
+export type ErroreLike = { code?: unknown; hint?: unknown; message?: unknown; details?: unknown };
 
 /** Il nome del vincolo di un 23P01, se c'è: `niente_sovrapposizioni` o `..._cliente`. */
-function vincolo(e: ErroreLike): string | undefined {
+export function vincoloViolato(e: ErroreLike): string | undefined {
   const testo = [e.message, e.details].filter((t) => typeof t === 'string').join(' ');
   return (
     /niente_sovrapposizioni_cliente/.exec(testo)?.[0] ?? /niente_sovrapposizioni/.exec(testo)?.[0]
@@ -122,13 +122,13 @@ function vincolo(e: ErroreLike): string | undefined {
 export function orarioPresoDaAltri(errore: unknown): boolean {
   const e = (errore ?? {}) as ErroreLike;
   // Solo il vincolo del barbiere: un 23P01 senza nome o di un vincolo nuovo non si indovina.
-  return e.code === '23P01' && vincolo(e) === 'niente_sovrapposizioni';
+  return e.code === '23P01' && vincoloViolato(e) === 'niente_sovrapposizioni';
 }
 
 export function erroreDiPrenotazione(errore: unknown): ErrorePrenotazione {
   const e = (errore ?? {}) as ErroreLike;
   if (e.code === '23P01') {
-    if (vincolo(e) === 'niente_sovrapposizioni_cliente') {
+    if (vincoloViolato(e) === 'niente_sovrapposizioni_cliente') {
       return {
         azione: 'tuo_appuntamento',
         titolo: 'Hai già un appuntamento a quell’ora',
@@ -136,7 +136,7 @@ export function erroreDiPrenotazione(errore: unknown): ErrorePrenotazione {
         codice: 'niente_sovrapposizioni_cliente',
       };
     }
-    if (vincolo(e) === 'niente_sovrapposizioni') {
+    if (vincoloViolato(e) === 'niente_sovrapposizioni') {
       return { ...ORARIO_PRESO, codice: 'niente_sovrapposizioni' };
     }
   }

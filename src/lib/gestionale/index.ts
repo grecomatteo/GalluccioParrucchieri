@@ -1,0 +1,162 @@
+// Dati del gestionale: le letture dell'agenda con TanStack Query e la cache condivisa di
+// src/lib/dati/. Ogni argomento ha il suo file (agenda, appuntamento, orari, operazioni; poi
+// clienti, chiusure, serie, orari del salone… con le PR dei prossimi thread). Guida:
+// docs/guida/gestionale.md, "Dati dell'agenda".
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+
+import { riprovaSeServe } from '@/lib/appuntamenti';
+import { aggiungiGiorni } from '@/lib/prenotazione/orari';
+import { chiaviRuolo } from '@/lib/ruolo';
+import { useSessione } from '@/lib/sessione';
+import { supabase } from '@/lib/supabase';
+
+import { condividiAgenda, dataValida, leggiAgenda, type Agenda } from './agenda';
+import { leggiDettaglio } from './appuntamento';
+import { chiaviGestionale, type RichiestaAgenda, type RichiestaOrariLiberi } from './chiavi';
+import { segnaEsitoLettura } from './operazioni';
+import { leggiOrariLiberiSalone } from './orari';
+
+export * from './agenda';
+export * from './appuntamento';
+export * from './chiavi';
+export * from './errori';
+export * from './operazioni';
+export * from './orari';
+
+/**
+ * Ogni quanto si rilegge l'agenda aperta: il ripiego del tempo reale (T3-03), che con la PR 15
+ * rilegge solo il pezzo cambiato. Vale anche come freschezza: un giorno letto da meno di un
+ * minuto, prelettura compresa, si mostra senza rileggerlo.
+ */
+export const intervalloAgenda = 60 * 1000;
+
+/**
+ * `attiva`: la schermata è in primo piano. Solo allora si rilegge ogni minuto e al ritorno
+ * dell'app in primo piano; un'agenda rimasta sotto un'altra schermata non consuma rete né
+ * batteria.
+ */
+export type OpzioniLettura = { attiva: boolean };
+
+/**
+ * Ogni lettura del gestionale dice se la rete c'è (per "senza rete si legge e basta") e, se il
+ * database risponde "Solo il salone", fa rileggere il ruolo: la guardia porta al menu del cliente.
+ */
+async function leggiERegistra<T>(
+  client: QueryClient,
+  idUtente: string,
+  leggi: () => Promise<T>,
+): Promise<T> {
+  try {
+    const dati = await leggi();
+    segnaEsitoLettura(null);
+    return dati;
+  } catch (errore) {
+    segnaEsitoLettura(errore);
+    if ((errore as { code?: unknown } | null)?.code === '42501') {
+      void client.invalidateQueries({ queryKey: chiaviRuolo.ruolo(idUtente) });
+    }
+    throw errore;
+  }
+}
+
+function opzioniAgenda(client: QueryClient, idUtente: string, r: RichiestaAgenda) {
+  return {
+    queryKey: chiaviGestionale.agenda(idUtente, r),
+    queryFn: () => leggiERegistra(client, idUtente, () => leggiAgenda(supabase(), r)),
+    structuralSharing: (vecchia: unknown, nuova: unknown) =>
+      condividiAgenda(vecchia, nuova as Agenda),
+    staleTime: intervalloAgenda,
+    retry: riprovaSeServe,
+  };
+}
+
+/**
+ * L'agenda di uno o più giorni (`giorni` da 1 a 7). Cambiando giorno restano i dati del giorno
+ * prima (`isPlaceholderData`) finché arriva la lettura nuova: la griglia non lampeggia, i blocchi
+ * si attenuano (specifica, "Skeleton"). Con l'agenda attiva si preleggono il periodo prima e
+ * quello dopo, così le frecce e lo scorrimento mostrano subito il giorno vicino (cambio di giorno
+ * entro 300 ms, regola 16).
+ *
+ * Con la lettura fallita e i dati di prima (`isError` con `data`), l'agenda mostra "Dati non
+ * aggiornati"; `useSoloLettura()` dice se spegnere i pulsanti che scrivono.
+ */
+export function useAgenda(r: RichiestaAgenda | null, { attiva }: OpzioniLettura) {
+  const client = useQueryClient();
+  const idUtente = useSessione().sessione?.user.id ?? null;
+  const richiesta = r ?? { dal: '' };
+  const base = opzioniAgenda(client, idUtente ?? '', richiesta);
+  return useQuery({
+    ...base,
+    // La prelettura parte da qui e non da un effetto sullo stato della lettura: leggere
+    // `isSuccess` nell'hook farebbe ridisegnare la schermata solo quando cambia quello (TanStack
+    // Query ridisegna per le proprietà lette), e un errore arrivato subito non si vedrebbe.
+    queryFn: async () => {
+      const agenda = await base.queryFn();
+      if (attiva && idUtente) prelegiVicine(client, idUtente, richiesta);
+      return agenda;
+    },
+    enabled: idUtente !== null && r !== null && dataValida(r.dal),
+    // Solo i dati dello stesso account: se al suo posto ne entra un altro con l'agenda aperta, i
+    // dati di prima non si mostrano nemmeno come segnaposto.
+    placeholderData: (prima: Agenda | undefined, letturaPrima) =>
+      letturaPrima?.queryKey[1] === idUtente ? prima : undefined,
+    refetchInterval: attiva ? intervalloAgenda : false,
+    refetchOnWindowFocus: attiva ? 'always' : false,
+  });
+}
+
+/**
+ * Il periodo prima e quello dopo, se non sono già in cache da meno di `freschezzaVicine`: la
+ * rilettura di ogni minuto riguarda solo il giorno mostrato, e un vicino un po' vecchio si mostra
+ * subito e si rilegge appena lo si apre.
+ */
+const freschezzaVicine = 5 * 60 * 1000;
+
+function prelegiVicine(client: QueryClient, idUtente: string, r: RichiestaAgenda) {
+  const passo = r.giorni ?? 1;
+  for (const verso of [-1, 1]) {
+    const vicina = { ...r, dal: aggiungiGiorni(r.dal, verso * passo) };
+    void client.prefetchQuery({
+      ...opzioniAgenda(client, idUtente, vicina),
+      staleTime: freschezzaVicine,
+    });
+  }
+}
+
+/**
+ * Il dettaglio di un appuntamento. Si rilegge a ogni apertura (la versione deve essere quella di
+ * adesso, o la modifica torna `appuntamento_cambiato`), mostrando subito quello già letto.
+ */
+export function useDettaglioAppuntamento(id: string | null, { attiva }: OpzioniLettura) {
+  const client = useQueryClient();
+  const idUtente = useSessione().sessione?.user.id ?? null;
+  return useQuery({
+    queryKey: chiaviGestionale.appuntamento(idUtente ?? '', id ?? ''),
+    queryFn: () =>
+      leggiERegistra(client, idUtente as string, () => leggiDettaglio(supabase(), id as string)),
+    enabled: idUtente !== null && id !== null,
+    staleTime: 0,
+    refetchInterval: attiva ? intervalloAgenda : false,
+    refetchOnWindowFocus: attiva ? 'always' : false,
+    retry: riprovaSeServe,
+  });
+}
+
+/** Gli orari liberi di un barbiere in un giorno, per segnare o spostare un appuntamento. */
+export function useOrariLiberiSalone(r: RichiestaOrariLiberi | null, { attiva }: OpzioniLettura) {
+  const client = useQueryClient();
+  const idUtente = useSessione().sessione?.user.id ?? null;
+  const richiesta = r ?? { servizio: '', barbiere: '', giorno: '' };
+  return useQuery({
+    queryKey: chiaviGestionale.orariLiberi(idUtente ?? '', richiesta),
+    queryFn: () =>
+      leggiERegistra(client, idUtente as string, () =>
+        leggiOrariLiberiSalone(supabase(), richiesta),
+      ),
+    enabled: idUtente !== null && r !== null,
+    staleTime: intervalloAgenda,
+    refetchInterval: attiva ? intervalloAgenda : false,
+    refetchOnWindowFocus: attiva ? 'always' : false,
+    retry: riprovaSeServe,
+  });
+}

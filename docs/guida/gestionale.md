@@ -65,8 +65,68 @@ Nome e ruolo ("Proprietario e barbiere" per Luigi), notifiche dello staff (dalla
 - **L'ultimo proprietario** non si elimina: il database risponde `ultimo_proprietario` e l'app scrive "Sei l'unico proprietario: prima dai il ruolo a un'altra persona." (da "Chi può entrare", PR 21). La Home non mostra l'avviso dell'eliminazione.
 - Doppio tocco: un'azione alla volta, come nel profilo del cliente.
 
+## Dati dell'agenda
+
+Tutto in `src/lib/gestionale/`, un file per argomento: `agenda.ts`, `appuntamento.ts`, `orari.ts`, `operazioni.ts`, più `chiavi.ts` (chiavi della cache) ed `errori.ts` (testi degli errori), che le PR delle altre schermate del gestionale (clienti, chiusure, serie, orari, servizi, barbieri, accessi) allungano con le loro righe. Le schermate usano gli hook di `index.ts` e non chiamano mai il database da sole. Le funzioni del database sono in [backend](backend.md#agenda-dello-staff-migrazione-0030) e [operazioni del salone](backend.md#operazioni-del-salone-migrazioni-0032-e-0033).
+
+### Letture
+
+| Hook                                                                       | Funzione del database | Cosa dà                                                                                                                                       |
+| -------------------------------------------------------------------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `useAgenda({ dal, giorni, barbieri }, { attiva })`                         | `agenda_salone`       | `Agenda`: barbieri, appuntamenti non annullati con nome breve ("Luca B."), fasce in minuti, chiusure senza motivo, primo posto libero di oggi |
+| `useDettaglioAppuntamento(id, { attiva })`                                 | `appuntamento_salone` | `DettaglioAppuntamento`: cliente con telefono, prezzo, stato, `versione`, storico                                                             |
+| `useOrariLiberiSalone({ servizio, barbiere, giorno, ignora }, { attiva })` | `orari_liberi_salone` | gli orari liberi di un barbiere in un giorno, senza le regole del cliente; `ignora` per lo spostamento                                        |
+
+- **`attiva`** vuol dire "la schermata è in primo piano" (`useIsFocused`). Solo allora la lettura si ripete ogni 60 secondi (`intervalloAgenda`, il ripiego del tempo reale T3-03 che arriva con la PR 15) e al ritorno dell'app in primo piano. Un'agenda rimasta sotto un'altra schermata non consuma rete né batteria.
+- **Giorni vicini**: con l'agenda attiva, a ogni lettura riuscita si preleggono il periodo prima e quello dopo (un giorno o una settimana, con lo stesso filtro), se non sono già in cache da meno di 5 minuti. Le frecce e lo scorrimento mostrano subito il giorno vicino (cambio di giorno entro 300 ms, regola 16), che si rilegge da solo se ha più di un minuto.
+- **Niente lampi**: cambiando giorno restano i dati del giorno prima (`isPlaceholderData`) finché arriva la lettura nuova; la schermata li attenua invece di tornare allo skeleton. Finché `isPlaceholderData` è vero la schermata filtra per i giorni dei dati che ha (`data.dal`, `giorniDellAgenda(data)`), non per il giorno appena scelto: altrimenti la griglia si svuoterebbe. Il segnaposto vale solo per lo stesso account: se al suo posto ne entra un altro, l'agenda torna allo skeleton.
+- **Nessun ridisegno a vuoto**: la rilettura di ogni minuto di solito trova la stessa agenda, e `condividiAgenda` (lo `structuralSharing` della lettura) restituisce allora proprio l'oggetto di prima: nessuna schermata si ridisegna. Se cambia un appuntamento, solo il suo è un oggetto nuovo e `React.memo` sui blocchi regge. Serve perché TanStack Query da solo non sa confrontare `Date` e `Map`.
+- **Telefono nel dettaglio**: può mancare anche per un cliente che l'ha dato. Il barbiere lo riceve solo per gli appuntamenti futuri o finiti da al più 30 giorni, il proprietario sempre (migrazione 0038, minimizzazione). Senza telefono, Chiama e WhatsApp non compaiono.
+- **Dettaglio sempre fresco**: si rilegge a ogni apertura (mostrando subito quello già letto), perché la `versione` deve essere quella di adesso.
+- **Errori prima di partire**: una data impossibile (31 febbraio, un indirizzo scritto a mano), giorni fuori da 1 – 7, più di 50 barbieri o un id che non è un uuid non arrivano al database: la lettura si ferma con lo stesso codice che darebbe il server (`parametri_non_validi`, `non_trovato`).
+- **Righe rovinate**: un appuntamento, una fascia o una voce dello storico che non si leggono si scartano; se arrivano appuntamenti e nessuno si legge, o manca il fuso, è un errore ("Riprova"), mai un'agenda vuota per sbaglio.
+- **Più di 1000 righe** (regola R6 della revisione): `agenda_salone` restituisce un solo JSON, non un elenco, quindi il limite di PostgREST non lo taglia, nemmeno con una settimana di 50 barbieri (il test ne legge 1200). `orari_liberi_salone` dà al più 288 righe (un barbiere, un giorno, ogni 5 minuti); la lettura chiede comunque il limite e una risposta piena è un errore, non una griglia tagliata.
+
+### Fuso del salone
+
+Ogni data si conta nel fuso che arriva con l'agenda (`fuso_orario`), mai in quello del telefono o del computer. Alla lettura ogni appuntamento riceve `giorno` e `ultimoGiorno` (diversi solo a cavallo della mezzanotte) e `minutoInizio`, `minutoFine`, l'ora dell'orologio del salone in minuti dalla mezzanotte di `giorno` (la fine oltre 1440 se passa la mezzanotte); le chiusure ricevono `giorno` e `ultimoGiorno`. Intl è lento sui telefoni economici, quindi lo si chiama solo alla lettura e una volta per minuto diverso (gli appuntamenti stanno su una griglia di 5 minuti: una settimana piena ha poche decine di istanti diversi), mai a ogni disegno. `appuntamentiDelGiorno`, `fasceDelGiorno`, `chiusureDelGiorno` filtrano con un confronto di testo. `minutiNelGiorno(istante, giorno, fuso)` fa lo stesso calcolo per un istante qualunque (la riga dell'ora attuale): il giorno del cambio dell'ora, che dura 23 o 25 ore, le 10:00 stanno sempre sulla riga delle 10. Le fasce arrivano già in minuti (fino a 1440 = 24:00).
+
+### Modifiche
+
+`useNuovoAppuntamentoSalone`, `useModificaAppuntamentoSalone` (sposta e/o cambia servizio), `useAnnullaAppuntamentoSalone`, `useSegnaMancatoSalone` (non venuto ed era venuto). Chiamano solo le funzioni `salone_*`.
+
+- **Versione**: modifica e annullamento passano la `versione` del dettaglio, cioè `aggiornato_il` **come l'ha scritto il server**, con i microsecondi. Non si converte mai in `Date`: perderebbe i microsecondi e ogni modifica tornerebbe `appuntamento_cambiato`.
+- **Chi viene** nel nuovo appuntamento: uno solo tra cliente dell'app, scheda senza app già segnata e nome nuovo (nome, cognome, telefono, `creaComunque` dopo "No, è un'altra persona"); gli altri due vanno al database come `null`.
+- **Fuori orario**: la prima chiamata ha `fuoriOrarioOk` falso; se torna `fuori_orario` la schermata chiede "Lo segno lo stesso?" e richiama con `true`.
+- **Cache**: annullato e non venuto cambiano subito ogni agenda già letta (il blocco annullato sparisce, il non venuto cambia stato). Dopo ogni modifica, riuscita o no, si rileggono agende, dettaglio e orari liberi: un rifiuto come `appuntamento_cambiato` dice proprio che i dati erano vecchi, e dopo un errore di rete la modifica potrebbe essere arrivata lo stesso. Si rileggono subito solo le letture montate (anche un'agenda rimasta sotto il dettaglio); le altre alla prossima apertura.
+- **Doppio tocco**: lo ferma la schermata, come nella prenotazione del cliente (`isPending`).
+
+### Senza rete si legge e basta
+
+Sul telefono nessuno dice all'app se la rete c'è: lo dice l'ultima lettura del gestionale. Se è fallita per la rete, `useSoloLettura()` diventa vero (sul sito anche quando il browser dice "offline"; l'errore di rete di Safari, "Load failed", conta come gli altri): l'agenda mostra i dati di prima con "Dati non aggiornati", i pulsanti che scrivono si spengono con il motivo e una modifica viene rifiutata prima di partire (`code: 'senza_rete'`). Nessuna modifica resta in coda, perché al ritorno della rete potrebbe sovrapporsi a una prenotazione (specifica, "Senza rete"). La prima lettura riuscita, quella dei 60 secondi o quella che parte dopo il rifiuto, riaccende tutto. Un errore che non è di rete (permessi, dati) non cambia niente.
+
+### Errori
+
+`erroreDelSalone(errore, { barbiere, cliente })` traduce ogni rifiuto in `{ azione, titolo, testo, codice }`: i testi sono dell'app, mai il messaggio del server. I nomi, se la schermata li passa, rendono il testo più chiaro ("Marco è assente in quell'orario").
+
+| Dal server                                                                         | Azione per la schermata                                                      |
+| ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `fuori_orario`                                                                     | `conferma_fuori_orario`: "È fuori dall'orario di Luigi. Lo segno lo stesso?" |
+| `chiuso`, `nel_passato`, `orario_non_valido`, `23P01` del barbiere                 | `scegli_orario`: orari riletti, se ne sceglie un altro                       |
+| `23P01` del cliente (`niente_sovrapposizioni_cliente`)                             | `cliente_occupato`: "Franco ha già un appuntamento a quell'ora"              |
+| `telefono_esistente`                                                               | `telefono_esistente`: "È Franco P.?" (PR 16)                                 |
+| `servizio_non_disponibile`                                                         | `scegli_di_nuovo`                                                            |
+| `appuntamento_cambiato`, `non_modificabile`, `non_trovato`, `parametri_non_validi` | `ricarica`: i dati sono già stati riletti, si mostra com'è adesso            |
+| `gia_iniziato`                                                                     | `gia_iniziato`: non si annulla più, si segna non venuto                      |
+| `non_ancora_iniziato`                                                              | `non_ancora_iniziato`: non venuto da un'ora prima dell'inizio                |
+| `42501` "Solo il salone"                                                           | `ruolo`: il ruolo si rilegge da solo e la guardia porta al menu del cliente  |
+| `PGRST301`, `PGRST303`                                                             | `accesso`                                                                    |
+| rete, `senza_rete`                                                                 | `rete`                                                                       |
+
+Un "Solo il salone" su una lettura o su una modifica fa rileggere il ruolo: se Luigi ha tolto l'accesso a un barbiere mentre l'agenda era aperta, il barbiere torna al menu del cliente senza aspettare il ritorno in primo piano.
+
 ## Come si prova
 
-- **Test**: `src/__tests__/ruolo/` (lettura del ruolo, stati, rilettura al ritorno in primo piano con il ruolo tolto), `src/__tests__/navigazione/gestionale.test.tsx` (router vero con i layout veri: cliente che apre il gestionale, staff sulla Home, barbiere su `/avvisi`, ruolo tolto mentre è aperto, skeleton e "Riprova", barra laterale e mini calendario da 900 punti), `src/__tests__/navigazione/salone-gestionale.test.tsx` (righe per ruolo, il mio account, ultimo proprietario, doppio tocco), `src/__tests__/componenti/mini-calendario.test.tsx`.
+- **Test**: `src/__tests__/ruolo/` (lettura del ruolo, stati, rilettura al ritorno in primo piano con il ruolo tolto), `src/__tests__/navigazione/gestionale.test.tsx` (router vero con i layout veri: cliente che apre il gestionale, staff sulla Home, barbiere su `/avvisi`, ruolo tolto mentre è aperto, skeleton e "Riprova", barra laterale e mini calendario da 900 punti), `src/__tests__/navigazione/salone-gestionale.test.tsx` (righe per ruolo, il mio account, ultimo proprietario, doppio tocco), `src/__tests__/componenti/mini-calendario.test.tsx`, `src/__tests__/gestionale/` (dati dell'agenda: lettura e righe rovinate, fuso del salone diverso da quello del computer, mezzanotte e cambio dell'ora, oltre 1000 appuntamenti, versione con i microsecondi, id malformati, ogni errore del salone, preletture e riletture solo con l'agenda attiva, senza rete, cache dopo le modifiche, ruolo tolto).
 - **Schermate**: `npm run schermate` fotografa agenda, clienti, avvisi, Salone del proprietario e del barbiere, il mio account, il pannello dell'eliminazione, caricamento ed errore del ruolo, su tutti i dispositivi.
 - **In locale**: registra un account dall'app, poi `npm run db:staff -- email proprietario "Luigi G."` (proprietario anche barbiere), `npm run db:staff -- email barbiere "Vincenzo V."` o `npm run db:staff -- email nessuno` per tornare cliente ([backend](backend.md)). Riapri l'app o torna sulla scheda del browser: il ruolo si rilegge.
