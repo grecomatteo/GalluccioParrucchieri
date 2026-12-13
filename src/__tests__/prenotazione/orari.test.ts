@@ -5,6 +5,7 @@ import {
   leggiPrimiPostiLiberi,
   orariDellePagine,
   raggruppaPerGiorno,
+  righePerRichiesta,
 } from '@/lib/prenotazione';
 
 import { clientFinto } from '@/aiuti-test/client-supabase-finto';
@@ -26,6 +27,7 @@ describe('lettura degli orari liberi', () => {
       servizio: 's1',
       barbiere: null,
       dal: null,
+      fuso: ROMA,
     });
     expect(orari.map((o) => o.barbiereId)).toEqual(['b2', 'b1']);
     expect(chiamate[0]?.argomenti[0]).toEqual({ servizio: 's1', giorni: 14 });
@@ -38,6 +40,7 @@ describe('lettura degli orari liberi', () => {
       barbiere: 'b1',
       dal: '2026-12-25',
       ignora: 'a1',
+      fuso: ROMA,
     });
     expect(chiamate[0]?.argomenti[0]).toEqual({
       servizio: 's1',
@@ -59,15 +62,166 @@ describe('lettura degli orari liberi', () => {
       },
     });
     expect(
-      await leggiOrariLiberi(client, { servizio: 's', barbiere: null, dal: null }),
+      await leggiOrariLiberi(client, { servizio: 's', barbiere: null, dal: null, fuso: ROMA }),
     ).toHaveLength(1);
+  });
+
+  // Server finto: quattro barbieri liberi ogni 15 minuti dalle 8:30 alle 20:15 (ora di Roma,
+  // inverno: UTC+1), cioè 192 orari al giorno; come PostgREST taglia a `righePerRichiesta`.
+  const oggiServer = '2026-12-15';
+  const orariDelGiorno = (giorno: string) =>
+    Array.from({ length: 48 }, (_, i) =>
+      ['b0', 'b1', 'b2', 'b3'].map((b) => ({
+        barbiere_id: b,
+        inizio: new Date(Date.parse(`${giorno}T07:30:00Z`) + i * 15 * 60_000).toISOString(),
+      })),
+    ).flat();
+  const serverFinto =
+    (
+      cambia: (giorno: string, righe: ReturnType<typeof orariDelGiorno>) => typeof righe = (_, r) =>
+        r,
+    ) =>
+    ({ valori }: { valori?: Record<string, unknown> }) => {
+      const dal = (valori?.dal as string | undefined) ?? oggiServer;
+      const giorni = valori?.giorni as number;
+      const righe = Array.from({ length: giorni }, (_, i) => {
+        const g = aggiungiGiorni(dal, i);
+        return cambia(g, orariDelGiorno(g));
+      }).flat();
+      return { data: righe.slice(0, righePerRichiesta), error: null };
+    };
+  const giorniDi = (orari: { inizio: Date }[]) => [
+    ...new Set(orari.map((o) => dataLocale(o.inizio, ROMA))),
+  ];
+
+  it('se la risposta è tagliata richiede l’ultimo giorno e i successivi, senza perderne (P15)', async () => {
+    const { client, chiamate } = clientFinto({ 'rpc:orari_liberi': serverFinto() });
+    const orari = await leggiOrariLiberi(client, {
+      servizio: 's',
+      barbiere: null,
+      dal: null,
+      fuso: ROMA,
+    });
+    // 14 giorni completi, nessun orario doppio.
+    expect(orari).toHaveLength(14 * 192);
+    expect(giorniDi(orari)).toEqual(
+      Array.from({ length: 14 }, (_, i) => aggiungiGiorni(oggiServer, i)),
+    );
+    // 1000 righe = 5 giorni pieni e parte del sesto: si riparte dal sesto (20/12) per i 9 rimasti,
+    // poi dall'11° (25/12) per gli ultimi 4. Ogni giorno arriva da una sola risposta.
+    expect(chiamate.map((c) => c.argomenti[0])).toEqual([
+      { servizio: 's', giorni: 14 },
+      { servizio: 's', dal: '2026-12-20', giorni: 9 },
+      { servizio: 's', dal: '2026-12-25', giorni: 4 },
+    ]);
+    expect(chiamate[0]?.catena).toEqual([
+      ['order', ['inizio']],
+      ['order', ['barbiere_id']],
+      ['limit', [righePerRichiesta]],
+    ]);
+  });
+
+  it('un giorno che cambia fra due risposte arriva intero da quella dopo, senza buchi', async () => {
+    // Fra la prima e la seconda risposta qualcuno prenota il 16/12 e il 20/12 (meno orari).
+    let risposte = 0;
+    const server = serverFinto((giorno, righe) =>
+      risposte > 0 && (giorno === '2026-12-16' || giorno === '2026-12-20') ? righe.slice(4) : righe,
+    );
+    const { client } = clientFinto({
+      'rpc:orari_liberi': (r) => {
+        const esito = server(r);
+        risposte += 1;
+        return esito;
+      },
+    });
+    const orari = await leggiOrariLiberi(client, {
+      servizio: 's',
+      barbiere: null,
+      dal: null,
+      fuso: ROMA,
+    });
+    const del20 = orari.filter((o) => dataLocale(o.inizio, ROMA) === '2026-12-20');
+    expect(del20).toHaveLength(188);
+    // Il 16/12 arriva solo dalla prima risposta e resta intero; il 20/12 solo dalla seconda.
+    expect(orari).toHaveLength(14 * 192 - 4);
+    expect(giorniDi(orari)).toHaveLength(14);
+  });
+
+  it('se oggi il server non ha più orari, i giorni rimasti si contano dal primo giorno letto', async () => {
+    // Oggi (15/12) senza orari: il server parte dal 16/12.
+    const server = serverFinto((giorno, righe) => (giorno === oggiServer ? [] : righe));
+    const { client, chiamate } = clientFinto({ 'rpc:orari_liberi': server });
+    const orari = await leggiOrariLiberi(client, {
+      servizio: 's',
+      barbiere: null,
+      dal: null,
+      fuso: ROMA,
+    });
+    // Prima risposta: 16-20/12 pieni, 21/12 a metà → dal 21/12 per 14 − 5 = 9 giorni.
+    expect(chiamate[1]?.argomenti[0]).toEqual({ servizio: 's', dal: '2026-12-21', giorni: 9 });
+    expect(giorniDi(orari)[0]).toBe('2026-12-16');
+  });
+
+  it('una risposta piena con un orario illeggibile in fondo è un errore chiaro', async () => {
+    const righe = orariDelGiorno('2026-12-15')
+      .concat(orariDelGiorno('2026-12-16'))
+      .concat(orariDelGiorno('2026-12-17'))
+      .concat(orariDelGiorno('2026-12-18'))
+      .concat(orariDelGiorno('2026-12-19'))
+      .concat(orariDelGiorno('2026-12-20'))
+      .slice(0, righePerRichiesta);
+    righe[righe.length - 1] = { barbiere_id: 'b0', inizio: 'domani' };
+    const { client } = clientFinto({ 'rpc:orari_liberi': { data: righe, error: null } });
+    await expect(
+      leggiOrariLiberi(client, { servizio: 's', barbiere: null, dal: null, fuso: ROMA }),
+    ).rejects.toThrow('orario illeggibile');
+  });
+
+  it('un errore su una risposta successiva è un errore, mai metà blocco', async () => {
+    let risposte = 0;
+    const server = serverFinto();
+    const rete = { message: 'TypeError: Network request failed' };
+    const { client } = clientFinto({
+      'rpc:orari_liberi': (r) => (risposte++ === 0 ? server(r) : { data: null, error: rete }),
+    });
+    await expect(
+      leggiOrariLiberi(client, { servizio: 's', barbiere: null, dal: null, fuso: ROMA }),
+    ).rejects.toBe(rete);
+  });
+
+  it('un solo giorno con più orari del limite dà errore invece di un calendario a metà', async () => {
+    const pieno = Array.from({ length: righePerRichiesta }, (_, i) => ({
+      barbiere_id: `b${i}`,
+      inizio: '2026-12-15T09:00:00Z',
+    }));
+    const { client, chiamate } = clientFinto({ 'rpc:orari_liberi': { data: pieno, error: null } });
+    await expect(
+      leggiOrariLiberi(client, { servizio: 's', barbiere: null, dal: null, fuso: ROMA }),
+    ).rejects.toThrow('troppi orari in un giorno');
+    expect(chiamate).toHaveLength(1);
+  });
+
+  it('una pagina non piena chiude la lettura con una sola richiesta', async () => {
+    const { client, chiamate } = clientFinto({ 'rpc:orari_liberi': { data: [], error: null } });
+    await leggiOrariLiberi(client, { servizio: 's', barbiere: 'b1', dal: null, fuso: ROMA });
+    expect(chiamate).toHaveLength(1);
+  });
+
+  it('il limite di righe dell’app è quello del server, in locale e sulla VPS', () => {
+    const fs = jest.requireActual<typeof import('node:fs')>('node:fs');
+    const path = jest.requireActual<typeof import('node:path')>('node:path');
+    const radice = path.resolve(__dirname, '../../..');
+    const config = fs.readFileSync(path.join(radice, 'supabase/config.jsonc'), 'utf8');
+    const compose = fs.readFileSync(path.join(radice, 'infra/compose.yml'), 'utf8');
+    expect(config).toMatch(new RegExp(`"max_rows":\\s*${righePerRichiesta}\\b`));
+    expect(compose).toMatch(new RegExp(`PGRST_DB_MAX_ROWS:\\s*${righePerRichiesta}\\b`));
   });
 
   it('senza rete restituisce l’errore', async () => {
     const rete = { message: 'TypeError: Network request failed' };
     const { client } = clientFinto({ 'rpc:orari_liberi': { data: null, error: rete } });
     await expect(
-      leggiOrariLiberi(client, { servizio: 's', barbiere: null, dal: null }),
+      leggiOrariLiberi(client, { servizio: 's', barbiere: null, dal: null, fuso: ROMA }),
     ).rejects.toBe(rete);
   });
 
