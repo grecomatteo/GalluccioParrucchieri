@@ -11,7 +11,7 @@
 // in scripts/stress-dispositivi.js, quelli della coda delle notifiche in scripts/stress-notifiche.js, quelli della registrazione con Auth vero in scripts/stress-registrazione.js, quelli
 // dell'ordine dei lock dei telefoni (revisione della tappa 2) in scripts/stress-revisione.js, quelli
 // degli account inattivi (T2-13) in scripts/stress-inattivi.js, quelli dell'agenda dello staff
-// (tappa 3) in scripts/stress-agenda.js.
+// (tappa 3) in scripts/stress-agenda.js, i clienti senza app e la ricerca in scripts/stress-clienti.js.
 // Lavora solo su dati suoi (barbieri "Stress …", utenti @stress.test) e li cancella alla fine.
 // Opzioni: STRESS_GIRI (operazioni per sessione, default 300), STRESS_SESSIONI (default 8),
 // DB_CONTAINER (default supabase_db_<project_id>).
@@ -34,6 +34,7 @@ const { ordineLockTelefoni } = require('./stress-revisione');
 const { inattiviInParallelo } = require('./stress-inattivi');
 const { periodiSottoCarico, prestazioniPeriodi } = require('./stress-periodi');
 const { staffInParallelo, prestazioniAgenda } = require('./stress-agenda');
+const { schedeInParallelo, prestazioniRicerca } = require('./stress-clienti');
 
 const GIRI = Number(process.env.STRESS_GIRI ?? 300);
 const SESSIONI = Number(process.env.STRESS_SESSIONI ?? 8);
@@ -129,6 +130,7 @@ delete from public.appuntamenti where barbiere_id in (select id from public.barb
 delete from public.barbieri where nome like 'Stress %';
 delete from public.servizi where nome like 'Stress %';
 delete from auth.users where email like '%@stress.test';
+delete from public.clienti_senza_app where nome like 'Stress %';
 ${nostri ? `delete from private.account_eliminati where id in (${nostri});` : ''}`);
 }
 
@@ -173,7 +175,11 @@ select id, 7, '10:00', '12:00' from public.barbieri where nome = 'Stress C';
 -- Il barbiere B è in ferie dal 5° al 7° giorno da oggi.
 insert into public.chiusure (barbiere_id, periodo, motivo)
 select id, tstzrange(current_date + 5, current_date + 8), 'Stress ferie' from public.barbieri where nome = 'Stress B';`);
-  return { clienti: ids, proprietario, barbieri, servizi };
+  // Il cliente al banco (senza app, 0031): una scheda sola per tutti gli scenari.
+  const [banco] = query(
+    `insert into public.clienti_senza_app (nome, cognome) values ('Stress banco', 'Al') returning id;`,
+  );
+  return { clienti: ids, proprietario, barbieri, servizi, banco };
 }
 
 /** Un orario a caso: spesso giusto, a volte passato, troppo avanti, storto o con i secondi. */
@@ -334,7 +340,7 @@ async function eliminaMentrePrenota(dati) {
   }
   orfani = Number(
     query(`select count(*) from public.appuntamenti a join public.barbieri b on b.id = a.barbiere_id
-where b.nome like 'Stress %' and a.cliente_id is null and a.nome_cliente is null and a.stato = 'prenotato' and lower(a.periodo) > now()`)[0],
+where b.nome like 'Stress %' and a.cliente_id is null and a.cliente_senza_app_id is null and a.stato = 'prenotato' and lower(a.periodo) > now()`)[0],
   );
   verifica(
     orfani === 0,
@@ -368,7 +374,7 @@ async function fuzzConcorrente(dati) {
       } else {
         sql += come(
           dati.proprietario,
-          `insert into public.appuntamenti (nome_cliente, barbiere_id, servizio_id, periodo) values ('Al banco', ${q(caso(barbieri.slice(0, 4)))}, ${q(caso(servizi.slice(0, 4)))}, tstzrange(${orarioCasuale()}, null, '[)'));`,
+          `insert into public.appuntamenti (cliente_senza_app_id, barbiere_id, servizio_id, periodo) values (${q(dati.banco)}, ${q(caso(barbieri.slice(0, 4)))}, ${q(caso(servizi.slice(0, 4)))}, tstzrange(${orarioCasuale()}, null, '[)'));`,
         );
       }
     }
@@ -400,7 +406,7 @@ async function fuzzConcorrente(dati) {
   );
 }
 
-function invarianti() {
+function invarianti(dati) {
   // Le regole che devono valere sempre, qualunque cosa sia successa prima.
   const controlli = {
     'nessuna sovrapposizione per barbiere': `
@@ -483,9 +489,9 @@ where a.cliente_id is not null and lower(a.periodo) > a.annullato_il
                     and c.tipo in ('disdetta', 'annullata_dal_salone', 'spostata'))))`,
     'coda: nessun messaggio per gli appuntamenti al banco, senza account': `
 select count(*) from private.coda_notifiche c join public.appuntamenti a on a.id = c.appuntamento_id
-where a.nome_cliente = 'Al banco'`,
+where a.cliente_senza_app_id = ${q(dati.banco)}`,
     'nessun appuntamento futuro attivo senza cliente né nome': `
-select count(*) from public.appuntamenti where cliente_id is null and nome_cliente is null and stato = 'prenotato' and lower(periodo) > now()`,
+select count(*) from public.appuntamenti where cliente_id is null and cliente_senza_app_id is null and stato = 'prenotato' and lower(periodo) > now()`,
   };
   for (const [descrizione, sql] of Object.entries(controlli)) {
     const n = Number(query(sql)[0]);
@@ -557,12 +563,14 @@ async function main() {
     await ordineLockTelefoni(aiuti);
     await inattiviInParallelo(aiuti);
     await staffInParallelo(aiuti);
+    await schedeInParallelo(aiuti);
     await registrazioneConAuth(aiuti);
-    invarianti();
+    invarianti(dati);
     prestazioni(dati);
     prestazioniOrari(aiuti);
     prestazioniPeriodi(aiuti);
     prestazioniAgenda(aiuti);
+    prestazioniRicerca(aiuti);
   } finally {
     query(`update public.impostazioni_salone set max_modifiche_giornaliere = ${Number(limite)};`);
     pulisci(dati);

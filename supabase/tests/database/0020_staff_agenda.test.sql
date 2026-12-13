@@ -74,8 +74,8 @@ values (:'anna', :'marco', :'taglio',
         tstzrange((:'dopodomani'::date + time '10:00') at time zone 'Europe/Rome',
                   (:'dopodomani'::date + time '10:30') at time zone 'Europe/Rome'))
 returning id as app_anna \gset
-insert into public.appuntamenti (nome_cliente, telefono_cliente, barbiere_id, servizio_id, periodo)
-values ('Franco Pace', '+39 347 1112223', :'luigi', :'barba',
+insert into public.appuntamenti (cliente_senza_app_id, barbiere_id, servizio_id, periodo)
+values (tests.crea_senza_app('Franco', 'Pace', '+393471112223'), :'luigi', :'barba',
         tstzrange((:'dopodomani'::date + time '11:00') at time zone 'Europe/Rome',
                   (:'dopodomani'::date + time '11:15') at time zone 'Europe/Rome'))
 returning id as app_banco \gset
@@ -145,7 +145,7 @@ select count(*)::int as totale from public.appuntamenti \gset
 select tests.come(:'marco_utente');
 select is_empty(format('select 1 from public.appuntamenti where cliente_id is distinct from %L', :'marco_utente'),
   'il barbiere non legge dalla tabella gli appuntamenti dei clienti: l''agenda arriva solo dalle funzioni');
-select is_empty('select 1 from public.appuntamenti where telefono_cliente is not null or nome_cliente is not null',
+select throws_ok('select 1 from public.clienti_senza_app', '42501', null,
   'il barbiere non scarica nomi e telefoni di chi non ha l''app (revisione della PR, T3-05)');
 select results_eq('select id from public.profili', format('values (%L::uuid)', :'marco_utente'),
   'il barbiere legge solo il proprio profilo: niente data di nascita o consenso dei clienti');
@@ -320,7 +320,7 @@ select ok((select j::text !~ 'anna@|1990|consenso|promemoria' from dettaglio_ann
 select results_eq($$select j -> 'storico', j -> 'serie_id', j ? 'aggiornato_il' from dettaglio_anna$$,
   $$values ('[]'::jsonb, 'null'::jsonb, true)$$, 'dettaglio: storico vuoto fino alla 0032, versione presente');
 select results_eq($$select j #>> '{cliente,tipo}', j #>> '{cliente,nome}', j #>> '{cliente,telefono}' from dettaglio_banco$$,
-  $$values ('senza_app', 'Franco Pace', '+39 347 1112223')$$,
+  $$values ('senza_app', 'Franco', '+393471112223')$$,
   'dettaglio: il cliente senza app con il telefono scritto dal salone (di un altro barbiere)');
 select is((select j -> 'cliente' from dettaglio_anonimo), '{"tipo": "anonimo"}'::jsonb,
   'dettaglio: un appuntamento anonimo non ha dati del cliente');

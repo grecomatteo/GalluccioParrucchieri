@@ -13,7 +13,7 @@ Persona registrata nell'app che prenota appuntamenti e accumula punti fedeltà.
 _Avoid_: utente, account
 
 **Cliente senza app**:
-Persona a cui il salone segna un appuntamento con solo nome e cognome (telefono facoltativo); non riceve avvisi e può essere collegata al suo account se poi si registra.
+Persona a cui il salone segna un appuntamento con solo nome e cognome (telefono facoltativo). Ha una scheda (`clienti_senza_app`) che il salone ritrova con la ricerca; non riceve avvisi, la scheda si cancella 24 mesi dopo l'ultimo appuntamento e dalla tappa 4 si potrà collegare al suo account se poi si registra.
 _Avoid_: ospite, anonimo
 
 **Proprietario**:

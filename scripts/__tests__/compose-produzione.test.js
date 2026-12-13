@@ -192,6 +192,11 @@ describe('pulizia del registro degli accessi', () => {
     expect(testo).toMatch(/avvisi_in_ritardo/);
   });
 
+  test('ogni notte toglie le schede dei clienti senza app oltre i 24 mesi (T2-12)', () => {
+    const testo = fs.readFileSync(script, 'utf8');
+    expect(testo).toMatch(/select private\.pulisci_clienti_senza_app\(\)/);
+  });
+
   test.each(['', 'forse', 'NO', 'true; drop table x'])(
     'rifiuta ACCOUNT_INATTIVI_ELIMINA=%p prima di toccare il database',
     (valore) => {

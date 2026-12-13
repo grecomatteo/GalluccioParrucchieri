@@ -42,7 +42,7 @@ select tests.come_amministratore();
 
 select tests.come(:'luigi');
 select lives_ok(
-  format($$insert into public.appuntamenti (nome_cliente, barbiere_id, servizio_id, periodo) values ('Senza app', %L, %L, tstzrange(%L, null, '[)'))$$,
+  format($$insert into public.appuntamenti (cliente_senza_app_id, barbiere_id, servizio_id, periodo) values (tests.crea_senza_app('Senza app'), %L, %L, tstzrange(%L, null, '[)'))$$,
     :'paolo', :'taglio', :'alle_10'),
   'gli appuntamenti senza account non si bloccano tra loro per cliente');
 select tests.come_amministratore();
@@ -63,7 +63,7 @@ select tests.come_amministratore();
 select set_config('request.jwt.claims', '{"role": "authenticated"}', true);
 select set_config('role', 'authenticated', true);
 select throws_ok(
-  format($$insert into public.appuntamenti (nome_cliente, barbiere_id, servizio_id, periodo) values ('Finto', %L, %L, tstzrange(%L::timestamptz + interval '5 hours', null, '[)'))$$,
+  format($$insert into public.appuntamenti (barbiere_id, servizio_id, periodo) values (%L, %L, tstzrange(%L::timestamptz + interval '5 hours', null, '[)'))$$,
     :'marco', :'taglio', :'alle_10'),
   '42501', null, 'un token senza utente non inserisce appuntamenti');
 select tests.come_amministratore();
