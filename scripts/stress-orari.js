@@ -255,6 +255,7 @@ async function accessiInParallelo({ psql, query, come, q, verifica, conta }) {
   const altri = query(`select utente_id from public.ruoli_utente where ruolo = 'proprietario'`);
   let senzaProprietari = 0;
   let registroSbagliato = 0;
+  let azioniDopoTolto = 0;
   const inattesi = {};
   const creati = [];
   try {
@@ -263,14 +264,17 @@ async function accessiInParallelo({ psql, query, come, q, verifica, conta }) {
       const a = creaAccount(query, q, `staff-a-${giro}@stress.test`);
       const b = creaAccount(query, q, `staff-b-${giro}@stress.test`);
       const c = creaAccount(query, q, `staff-c-${giro}@stress.test`);
-      creati.push(a, b, c);
+      const d = creaAccount(query, q, `staff-d-${giro}@stress.test`);
+      creati.push(a, b, c, d);
       query(
         `insert into public.ruoli_utente (utente_id, ruolo) values (${q(a)}, 'proprietario'), (${q(b)}, 'proprietario');`,
       );
       const righePrima = Number(query(`select count(*) from private.storico_staff`)[0]);
       const attesa = alVia(q, 1200);
-      // A toglie B e B trasforma A in barbiere senza scheda (rifiutato: serve la scheda) o lo
-      // toglie; uno dei due a volte elimina l'account; A dà il ruolo a C.
+      // A e B si tolgono a vicenda; nei giri pari B elimina anche l'account, nei dispari A dà il
+      // ruolo a C. Intanto B, che forse ha appena perso il ruolo, prova a darlo al suo secondo
+      // account D: dopo il suo "tolto" non deve riuscirci (lock "staff" preso prima del controllo
+      // del ruolo, revisione della PR).
       const elimina = giro % 2 === 0;
       const esiti = await Promise.all([
         psql(attesa + come(a, `select public.togli_staff(${q(b)});`)),
@@ -281,9 +285,16 @@ async function accessiInParallelo({ psql, query, come, q, verifica, conta }) {
               ? come(b, 'select public.elimina_account();')
               : come(a, `select public.aggiungi_staff('staff-c-${giro}@stress.test', true);`)),
         ),
+        psql(
+          attesa + come(b, `select public.aggiungi_staff('staff-d-${giro}@stress.test', true);`),
+        ),
       ]);
       for (const [errore, n] of Object.entries(conta(esiti.map((e) => e.err).join('\n')))) {
-        if (!/unico proprietario|Solo il proprietario|un accesso da togliere/.test(errore)) {
+        if (
+          !/unico proprietario|Solo il proprietario|un accesso da togliere|Nessun account con questa email/.test(
+            errore,
+          )
+        ) {
           inattesi[errore] = (inattesi[errore] ?? 0) + n;
         }
       }
@@ -292,11 +303,23 @@ async function accessiInParallelo({ psql, query, come, q, verifica, conta }) {
       );
       if (proprietari === 0) senzaProprietari += 1;
       const riusciti =
-        esiti.filter((e, i) => i < 2 && !e.err).length + (!elimina && !esiti[2].err ? 1 : 0);
+        esiti.filter((e, i) => i < 2 && !e.err).length +
+        (!elimina && !esiti[2].err ? 1 : 0) +
+        (!esiti[3].err ? 1 : 0);
+      // Nessuna azione di B registrata dopo la riga che gli toglie il ruolo.
+      const dopoTolto = Number(
+        query(`select count(*) from private.storico_staff s
+where s.fatto_da = ${q(b)}
+  and s.id > coalesce((select min(t.id) from private.storico_staff t
+                       where t.utente_id = ${q(b)} and t.azione = 'tolto'), 9223372036854775807)`)[0],
+      );
+      if (dopoTolto > 0) azioniDopoTolto += 1;
       const righe = Number(query(`select count(*) from private.storico_staff`)[0]) - righePrima;
       if (righe !== riusciti) registroSbagliato += 1;
       // Si riparte da zero proprietari per il giro dopo.
-      query(`delete from public.ruoli_utente where utente_id in (${q(a)}, ${q(b)}, ${q(c)});`);
+      query(
+        `delete from public.ruoli_utente where utente_id in (${q(a)}, ${q(b)}, ${q(c)}, ${q(d)});`,
+      );
     }
   } finally {
     if (creati.length) {
@@ -315,6 +338,11 @@ where exists (select 1 from auth.users where id = u) on conflict do nothing;`);
     senzaProprietari === 0,
     "accessi in parallelo: due proprietari che si tolgono a vicenda (anche eliminando l'account) ne lasciano sempre uno",
     `${senzaProprietari}/${GIRI_STAFF} giri senza proprietari`,
+  );
+  verifica(
+    azioniDopoTolto === 0,
+    'accessi in parallelo: un proprietario appena tolto non dà più accessi, nemmeno con una chiamata già partita',
+    `${azioniDopoTolto}/${GIRI_STAFF} giri sbagliati`,
   );
   verifica(
     registroSbagliato === 0,

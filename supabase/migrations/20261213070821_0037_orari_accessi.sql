@@ -360,6 +360,7 @@ as $$
 declare
   p public.periodi_orario;
   date_nuove daterange;
+  ultimo_giorno date;
   copia uuid;
   prima uuid[];
 begin
@@ -371,8 +372,15 @@ begin
   perform private.blocca_orario(p.barbiere_id);
   p := private.periodo_del_barbiere(periodo, p.barbiere_id);
 
-  date_nuove := private.validita_periodo((lower(p.validita) + interval '1 year')::date,
-                                       (upper(p.validita) + interval '1 year')::date - 1);
+  -- Un anno dopo, sulle date comprese. Il 29 febbraio diventa il 28; un periodo che finisce
+  -- l'ultimo giorno di febbraio finisce l'ultimo giorno di febbraio anche l'anno dopo (28 o 29),
+  -- così non si perde né si aggiunge un giorno di fine mese (revisione della PR).
+  ultimo_giorno := upper(p.validita) - 1;
+  ultimo_giorno := case
+    when extract(month from ultimo_giorno + 1) = 3 and extract(month from ultimo_giorno) = 2
+      then (date_trunc('month', ultimo_giorno + interval '1 year') + interval '1 month')::date - 1
+    else (ultimo_giorno + interval '1 year')::date end;
+  date_nuove := private.validita_periodo((lower(p.validita) + interval '1 year')::date, ultimo_giorno);
   if exists (select 1 from public.periodi_orario x
              where x.barbiere_id is not distinct from p.barbiere_id and x.validita = date_nuove) then
     perform private.rifiuta('periodo_esistente', 'C''è già un periodo con queste date');
@@ -431,7 +439,7 @@ comment on function public.elimina_periodo(uuid, boolean) is
 -- decisioni sugli appuntamenti (anche il barbiere inserisce fuori orario con la conferma).
 -- Ordine dei lock delle funzioni che scrivono appuntamenti: profilo del cliente, lock del cliente,
 -- lock del barbiere, riga. Se nel frattempo l'appuntamento è passato a un altro barbiere o cliente,
--- i lock presi non sono più i suoi: la funzione rilegge e riprova, al più tre volte.
+-- i lock presi non sono più i suoi: appuntamento_cambiato, e l'app riprova.
 create function public.tieni_fuori_orario(appuntamento_id uuid)
 returns void
 language plpgsql
@@ -441,32 +449,26 @@ as $$
 declare
   a public.appuntamenti;
   b public.appuntamenti;
-  giro integer := 0;
 begin
   if not coalesce((select private.e_staff()), false) then
     raise exception 'Solo il salone' using errcode = '42501';
   end if;
 
-  loop
-    giro := giro + 1;
-    select * into a from public.appuntamenti x where x.id = tieni_fuori_orario.appuntamento_id;
-    if a.id is null then
-      perform private.rifiuta('non_trovato', 'Appuntamento non trovato');
-    end if;
-    if a.cliente_id is not null then
-      perform 1 from public.profili p where p.id = a.cliente_id for key share;
-      perform pg_advisory_xact_lock(hashtextextended(a.cliente_id::text, 0));
-    end if;
-    perform pg_advisory_xact_lock(hashtextextended('barbiere:' || a.barbiere_id::text, 0));
-    select * into b from public.appuntamenti x where x.id = a.id for update;
-    exit when b.id is null
-      or (b.cliente_id is not distinct from a.cliente_id and b.barbiere_id = a.barbiere_id)
-      or giro >= 3;
-  end loop;
-
+  select * into a from public.appuntamenti x where x.id = tieni_fuori_orario.appuntamento_id;
+  if a.id is null then
+    perform private.rifiuta('non_trovato', 'Appuntamento non trovato');
+  end if;
+  if a.cliente_id is not null then
+    perform 1 from public.profili p where p.id = a.cliente_id for key share;
+    perform pg_advisory_xact_lock(hashtextextended(a.cliente_id::text, 0));
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('barbiere:' || a.barbiere_id::text, 0));
+  select * into b from public.appuntamenti x where x.id = a.id for update;
   if b.id is null then
     perform private.rifiuta('non_trovato', 'Appuntamento non trovato');
   end if;
+  -- Passato a un altro barbiere o cliente mentre si prendevano i lock: quelli presi non sono più i
+  -- suoi, e riprovare qui li prenderebbe fuori ordine. L'app rilegge e riprova.
   if b.cliente_id is distinct from a.cliente_id or b.barbiere_id <> a.barbiere_id then
     perform private.rifiuta('appuntamento_cambiato', 'L''appuntamento è appena cambiato: riprova');
   end if;
@@ -710,13 +712,15 @@ declare
   prima jsonb;
   dopo jsonb;
 begin
-  perform private.solo_proprietario();
   if cercata = '' or char_length(cercata) > 320 or proprietario is null
      or (not proprietario and barbiere is null) then
     perform private.rifiuta('parametri_non_validi', 'Richiesta non valida');
   end if;
 
+  -- Prima il lock, poi il ruolo: una chiamata in attesa del lock rilegge il ruolo dopo chi glielo
+  -- stava togliendo, così un proprietario appena tolto non dà più accessi (revisione della PR).
   perform pg_advisory_xact_lock(hashtextextended('staff', 0));
+  perform private.solo_proprietario();
 
   -- auth.users.email ha un indice unico solo tra gli account non anonimi; Auth la salva minuscola.
   select u.id, u.email_confirmed_at into utente, confermata
@@ -725,6 +729,12 @@ begin
   order by u.created_at
   limit 1;
   if utente is null then
+    perform private.rifiuta('account_non_trovato', 'Nessun account con questa email');
+  end if;
+  -- L'account bloccato (for key share): se nello stesso istante si elimina (dall'app, dal pannello o
+  -- per inattività), la sua eliminazione aspetta questa transazione o questa trova l'account sparito.
+  perform 1 from auth.users u where u.id = utente for key share;
+  if not found then
     perform private.rifiuta('account_non_trovato', 'Nessun account con questa email');
   end if;
   if confermata is null then
@@ -785,8 +795,8 @@ as $$
 declare
   prima jsonb;
 begin
-  perform private.solo_proprietario();
   perform pg_advisory_xact_lock(hashtextextended('staff', 0));
+  perform private.solo_proprietario();
 
   prima := private.accesso_staff(utente);
   if prima is null then

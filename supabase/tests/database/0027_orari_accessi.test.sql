@@ -13,7 +13,7 @@ set local timezone = 'Europe/Rome';
 \ir ../aiuti.psql
 select tests.svuota_salone();
 
-select plan(139);
+select plan(146);
 
 -- ---------------------------------------------------------------------------------------------
 -- Preparazione
@@ -238,6 +238,28 @@ select tests.come(:'luigi_utente');
 select is(pg_temp.errore(format($$select public.salva_orario(%L, null, '[]')$$, :'marco')),
   'lascia_fuori 1', 'salva_orario: tutto riposo lascia fuori solo Anna (annullati e passati non contano)');
 
+-- Il giorno del cambio dell'ora (ultima domenica di ottobre, ora ripetuta; ultima domenica di marzo,
+-- ora saltata): Luigi ha due appuntamenti alle 2:30 locali (dal server) e lavora 0–4 la domenica.
+-- Un orario che la domenica comincia alle 3 li lascia fuori tutti e due, uno per giorno.
+select tests.come_amministratore();
+select (date_trunc('year', now()) + interval '1 year 10 months')::date - 1
+       - extract(isodow from (date_trunc('year', now()) + interval '1 year 10 months')::date - 1)::int % 7 as ottobre,
+       (date_trunc('year', now()) + interval '1 year 3 months')::date - 1
+       - extract(isodow from (date_trunc('year', now()) + interval '1 year 3 months')::date - 1)::int % 7 as marzo \gset
+insert into public.appuntamenti (barbiere_id, servizio_id, periodo)
+select :'luigi', :'taglio', tstzrange(t, t + interval '30 minutes')
+from (values ((:'ottobre'::date + time '01:30') at time zone 'Europe/Rome'),
+             ((:'marzo'::date + time '01:30') at time zone 'Europe/Rome')) v (t);
+select tests.come(:'luigi_utente');
+select is(public.salva_orario(:'luigi', null,
+  '[{"giorno": 7, "inizio": "00:00", "fine": "04:00"}]'), 0, 'cambio dell''ora: con 0–4 la domenica sono dentro');
+select is(pg_temp.errore(format($$select public.salva_orario(%L, null, '[{"giorno": 7, "inizio": "03:00", "fine": "04:00"}]')$$, :'luigi')),
+  'lascia_fuori 2', 'cambio dell''ora: con 3–4 restano fuori tutti e due, uno per giorno del cambio');
+select tests.come_amministratore();
+delete from public.appuntamenti where barbiere_id = :'luigi' and nome_cliente is null and cliente_id is null;
+select tests.come(:'luigi_utente');
+select is(public.salva_orario(:'luigi', null, pg_temp.settimana(0, '[]')), 0, 'cambio dell''ora: Luigi torna all''orario di partenza');
+
 -- ---------------------------------------------------------------------------------------------
 -- "Tieni"
 
@@ -329,6 +351,20 @@ select public.ripeti_periodo(:'bisestile') ->> 'id' as bisestile_dopo \gset
 select is((select validita from public.periodi_orario where id = :'bisestile_dopo'),
   daterange('2029-02-28', '2029-03-02'), 'ripeti_periodo: il 29 febbraio diventa il 28');
 select is(pg_temp.errore('select public.ripeti_periodo(gen_random_uuid())'), 'non_trovato ', 'ripeti_periodo: inesistente');
+-- Fine febbraio: un periodo fino al 28/02 di un anno bisestile resta fino a fine febbraio (28/02
+-- dell'anno dopo), uno fino al 28/02 di un anno normale arriva al 29/02 del bisestile.
+select public.salva_periodo(null, null, 'Inverno 28', '2028-01-01', '2028-02-28', '[]') ->> 'id' as inverno_b \gset
+select public.ripeti_periodo(:'inverno_b') ->> 'id' as inverno_b_dopo \gset
+select is((select validita from public.periodi_orario where id = :'inverno_b_dopo'),
+  daterange('2029-01-01', '2029-03-01'), 'ripeti_periodo: fino al 28/02/2028 (bisestile) diventa fino al 28/02/2029');
+select public.salva_periodo(null, null, 'Inverno 27', '2027-01-01', '2027-02-28', '[]') ->> 'id' as inverno_n \gset
+select public.ripeti_periodo(:'inverno_n') ->> 'id' as inverno_n_dopo \gset
+select is((select validita from public.periodi_orario where id = :'inverno_n_dopo'),
+  daterange('2028-01-01', '2028-03-01'), 'ripeti_periodo: fino a fine febbraio 2027 diventa fino al 29/02/2028');
+select public.salva_periodo(null, null, 'Mezzo febbraio', '2027-02-01', '2027-02-14', '[]') ->> 'id' as mezzo \gset
+select public.ripeti_periodo(:'mezzo') ->> 'id' as mezzo_dopo \gset
+select is((select validita from public.periodi_orario where id = :'mezzo_dopo'),
+  daterange('2028-02-01', '2028-02-15'), 'ripeti_periodo: un periodo a metà febbraio resta uguale');
 
 -- Eliminare il periodo di Natale: torna l'orario base, Anna (dentro) non cambia.
 select is(public.elimina_periodo(:'natale'), 0, 'elimina_periodo: niente lasciati fuori');
@@ -368,6 +404,13 @@ select is(pg_temp.errore(format('update public.barbieri set attivo = false where
          (select to_json(upper(periodo))#>>'{}' from public.appuntamenti where id = :'app_gianni')),
   'disattivare: quanti e l''ultimo nel dettaglio');
 select is((select attivo from public.barbieri where id = :'gianni_scheda'), true, 'disattivare: resta attivo');
+-- Anche con un appuntamento già iniziato e non ancora finito.
+select tests.come_amministratore();
+update public.appuntamenti set periodo = tstzrange(now() - interval '10 minutes', now() + interval '20 minutes')
+where id = :'app_gianni';
+select tests.come(:'luigi_utente');
+select is(pg_temp.errore(format('update public.barbieri set attivo = false where id = %L', :'gianni_scheda')) like 'appuntamenti_futuri%',
+  true, 'disattivare: rifiutato anche con un appuntamento in corso');
 -- Cambiare altro (nome, ordine) non passa dal controllo.
 select lives_ok(format($$update public.barbieri set nome = 'Gianni', ordine = 3 where id = %L$$, :'gianni_scheda'),
   'disattivare: cambiare il nome resta libero');
