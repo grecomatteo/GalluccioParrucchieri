@@ -240,7 +240,12 @@ describe('pulizia del registro degli accessi', () => {
   });
 });
 
-describe('segreti del postino', () => {
+// Gli script dei segreti girano sulla VPS (Linux): usano `sh`, i permessi POSIX dei file, l'utente
+// del processo e `python3`. Su Windows non si possono provare e si saltano (report di prova della
+// 0.2.0, P5); la CI, su Linux, li prova sempre.
+const suPosix = process.platform === 'win32' ? describe.skip : describe;
+
+suPosix('segreti del postino', () => {
   const { spawnSync } = require('node:child_process');
   const os = require('node:os');
   const script = path.join(infra, 'scripts/segreti-postino.sh');
