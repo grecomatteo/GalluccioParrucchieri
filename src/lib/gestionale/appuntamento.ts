@@ -1,0 +1,220 @@
+// Il dettaglio di un appuntamento per lo staff, da `appuntamento_salone(id)` (migrazioni 0030 e
+// 0032): servizio con il prezzo, stato, cliente con i dati che servono a chiamarlo, la versione
+// per le modifiche e lo storico. Solo qui escono telefono e cognome: l'agenda non li ha.
+import { leggiIstante } from '@/lib/salone/appuntamento';
+import { parametroUuid } from '@/lib/prenotazione/parametri';
+import type { ClientSupabase } from '@/lib/supabase';
+import type { Database } from '@/lib/database.types';
+
+import type { StatoAppuntamento } from './agenda';
+import { rifiutoLocale } from './errori';
+
+/**
+ * I motivi noti oggi; uno nuovo del database (chiusura, serie: 0035 e 0036) arriva come testo
+ * finché i tipi non si rigenerano, invece di sparire.
+ */
+export type MotivoAnnullamento =
+  Database['public']['Enums']['motivo_annullamento'] | (string & Record<never, never>);
+
+export type ClienteDettaglio =
+  | {
+      tipo: 'app' | 'senza_app';
+      id: string;
+      nome: string;
+      cognome: string | null;
+      telefono: string | null;
+      clienteDal: Date | null;
+      tagli: number;
+      mancati: number;
+    }
+  /** Account eliminato o dati cancellati dopo 24 mesi: nessun dato. */
+  | { tipo: 'anonimo' };
+
+export type AzioneStorico =
+  | 'creato'
+  | 'spostato'
+  | 'modificato'
+  | 'annullato'
+  | 'mancato'
+  | 'svolto'
+  | 'era_venuto'
+  | 'riattivato';
+
+export type FotoStorico = {
+  barbiere: string | null;
+  servizio: string | null;
+  inizio: Date | null;
+  stato: StatoAppuntamento | null;
+};
+
+export type VoceStorico = {
+  quando: Date;
+  azione: AzioneStorico;
+  autore: 'cliente' | 'staff' | 'sistema';
+  /** "Dario R." per lo staff; null se l'account non c'è più o non è dello staff. */
+  chi: string | null;
+  prima: FotoStorico | null;
+  dopo: FotoStorico;
+};
+
+export type DettaglioAppuntamento = {
+  id: string;
+  barbiereId: string;
+  barbiere: string;
+  servizioId: string;
+  servizio: string;
+  prezzoCentesimi: number;
+  inizio: Date;
+  fine: Date;
+  stato: StatoAppuntamento;
+  motivo: MotivoAnnullamento | null;
+  annullatoIl: Date | null;
+  creatoIl: Date | null;
+  /**
+   * `aggiornato_il` esattamente come l'ha scritto il server, con i microsecondi: si ripassa alle
+   * modifiche e il server lo confronta con `=`. Convertito in `Date` perderebbe i microsecondi e
+   * ogni modifica risulterebbe "cambiata nel frattempo".
+   */
+  versione: string;
+  serieId: string | null;
+  fuoriOrario: boolean;
+  fuoriOrarioOk: boolean;
+  cliente: ClienteDettaglio;
+  /** Dal più vecchio. */
+  storico: VoceStorico[];
+};
+
+type Oggetto = Record<string, unknown>;
+
+const stati: readonly StatoAppuntamento[] = ['prenotato', 'svolto', 'annullato', 'mancato'];
+const azioni: readonly AzioneStorico[] = [
+  'creato',
+  'spostato',
+  'modificato',
+  'annullato',
+  'mancato',
+  'svolto',
+  'era_venuto',
+  'riattivato',
+];
+const autori = ['cliente', 'staff', 'sistema'] as const;
+
+function oggetto(v: unknown): Oggetto | null {
+  return typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Oggetto) : null;
+}
+
+function testo(v: unknown): string | null {
+  return typeof v === 'string' && v.trim().length > 0 ? v.trim() : null;
+}
+
+function istante(v: unknown): Date | null {
+  return typeof v === 'string' ? leggiIstante(v) : null;
+}
+
+function numero(v: unknown): number {
+  return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0;
+}
+
+function stato(v: unknown): StatoAppuntamento | null {
+  return stati.find((s) => s === v) ?? null;
+}
+
+function cliente(v: unknown): ClienteDettaglio {
+  const o = oggetto(v);
+  const id = testo(o?.id);
+  if (!o || (o.tipo !== 'app' && o.tipo !== 'senza_app') || !id) return { tipo: 'anonimo' };
+  return {
+    tipo: o.tipo,
+    id,
+    nome: testo(o.nome) ?? 'Cliente',
+    cognome: testo(o.cognome),
+    telefono: testo(o.telefono),
+    clienteDal: istante(o.cliente_dal),
+    tagli: numero(o.tagli),
+    mancati: numero(o.mancati),
+  };
+}
+
+function foto(v: unknown): FotoStorico | null {
+  const o = oggetto(v);
+  if (!o) return null;
+  return {
+    barbiere: testo(o.barbiere),
+    servizio: testo(o.servizio),
+    inizio: istante(o.inizio),
+    stato: stato(o.stato),
+  };
+}
+
+function voce(v: unknown): VoceStorico | null {
+  const o = oggetto(v);
+  const quando = istante(o?.quando);
+  const azione = azioni.find((a) => a === o?.azione);
+  const autore = autori.find((a) => a === o?.autore);
+  const dopo = foto(o?.dopo);
+  if (!o || !quando || !azione || !autore || !dopo) return null;
+  return { quando, azione, autore, chi: testo(o.chi), prima: foto(o.prima), dopo };
+}
+
+/** Il JSON di `appuntamento_salone`; senza le parti che servono alle modifiche è un guasto. */
+export function daJsonDettaglio(json: unknown): DettaglioAppuntamento {
+  const o = oggetto(json);
+  const id = testo(o?.id);
+  const barbiereId = testo(o?.barbiere_id);
+  const servizioId = testo(o?.servizio_id);
+  const inizio = istante(o?.inizio);
+  const fine = istante(o?.fine);
+  const s = stato(o?.stato);
+  const versione = testo(o?.aggiornato_il);
+  if (
+    !o ||
+    !id ||
+    !barbiereId ||
+    !servizioId ||
+    !inizio ||
+    !fine ||
+    fine <= inizio ||
+    !s ||
+    !versione ||
+    !istante(versione)
+  ) {
+    throw new Error('appuntamento_salone: risposta illeggibile');
+  }
+  return {
+    id,
+    barbiereId,
+    barbiere: testo(o.barbiere) ?? 'Barbiere',
+    servizioId,
+    servizio: testo(o.servizio) ?? 'Servizio',
+    prezzoCentesimi: numero(o.prezzo_centesimi),
+    inizio,
+    fine,
+    stato: s,
+    motivo: testo(o.motivo_annullamento),
+    annullatoIl: istante(o.annullato_il),
+    creatoIl: istante(o.creato_il),
+    versione,
+    serieId: testo(o.serie_id),
+    fuoriOrario: o.fuori_orario === true,
+    fuoriOrarioOk: o.fuori_orario_ok === true,
+    cliente: cliente(o.cliente),
+    storico: (Array.isArray(o.storico) ? o.storico : [])
+      .map(voce)
+      .filter((x): x is VoceStorico => x !== null),
+  };
+}
+
+/**
+ * Legge il dettaglio. Un id che non è un uuid (indirizzo scritto a mano, notifica rovinata) si
+ * ferma qui con `non_trovato`, come un appuntamento che non c'è: nessuna richiesta parte.
+ */
+export async function leggiDettaglio(
+  client: ClientSupabase,
+  id: string,
+): Promise<DettaglioAppuntamento> {
+  const valido = parametroUuid(id);
+  if (!valido) throw rifiutoLocale('non_trovato', 'Appuntamento non trovato');
+  const { data, error } = await client.rpc('appuntamento_salone', { appuntamento_id: valido });
+  if (error) throw error;
+  return daJsonDettaglio(data);
+}
