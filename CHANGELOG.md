@@ -12,6 +12,7 @@ Cosa cambia in ogni versione dell'app, scritto per chi la usa e per chi la prova
 
 - Con "Chiunque" il calendario mostra di nuovo tutti i giorni liberi: prima ne nascondeva una parte (per esempio 23, 24 e 25 dicembre), perché il server restituiva solo i primi 1000 orari.
 - Sul sito, a rete spenta, Conferma, Sposta e Disdici danno subito "Connessione assente o lenta" con Riprova: prima restavano in attesa senza dirlo e poi partivano da soli al ritorno della rete.
+- Con "Chiunque" il calendario si prepara con molti meno calcoli, e si sente sui telefoni meno potenti: ora che arrivano tutti i giorni liberi, gli orari da sistemare sono il doppio.
 
 **Sicurezza e privacy**
 
