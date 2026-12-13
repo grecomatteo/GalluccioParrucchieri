@@ -9,3 +9,9 @@ export {
 } from './blocco';
 export { altezzaRigaOra, RigaOra, type PropsRigaOra } from './riga-ora';
 export { ZonaTratteggiata, type PropsZonaTratteggiata } from './zona';
+export {
+  GrigliaGiorno,
+  GrigliaSkeleton,
+  riassunto,
+  type PropsGrigliaGiorno,
+} from './griglia-giorno';
