@@ -10,6 +10,7 @@ Cosa cambia in ogni versione dell'app, scritto per chi la usa e per chi la prova
 
 **Correzioni dalla prova della 0.2.0**
 
+- Con "Chiunque" il calendario mostra di nuovo tutti i giorni liberi: prima ne nascondeva una parte (per esempio 23, 24 e 25 dicembre), perché il server restituiva solo i primi 1000 orari.
 - Sul sito, a rete spenta, Conferma, Sposta e Disdici danno subito "Connessione assente o lenta" con Riprova: prima restavano in attesa senza dirlo e poi partivano da soli al ritorno della rete.
 
 **Sicurezza e privacy**
