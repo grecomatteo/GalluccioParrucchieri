@@ -5,7 +5,7 @@
 begin;
 \ir ../aiuti.psql
 
-select plan(63);
+select plan(72);
 
 select tables_are('public', array[
   'appuntamenti', 'barbieri', 'barbieri_servizi', 'chiusure', 'clienti_senza_app', 'dispositivi_notifiche', 'impostazioni_salone',
@@ -13,7 +13,8 @@ select tables_are('public', array[
 ], 'le tabelle esposte dall''API sono solo queste');
 select functions_are('public', array['agenda_salone', 'annulla_appuntamento', 'appuntamenti_fuori_orario',
   'appuntamento_salone', 'cerca_clienti', 'chiusure_salone', 'elimina_account', 'elimina_cliente_senza_app', 'esporta_miei_dati', 'miei_appuntamenti', 'mio_ruolo',
-  'orari_liberi', 'orari_salone', 'primi_posti_liberi', 'registra_dispositivo', 'sposta_appuntamento'],
+  'orari_liberi', 'orari_liberi_salone', 'orari_salone', 'primi_posti_liberi', 'registra_dispositivo', 'salone_annulla_appuntamento',
+  'salone_nuovo_appuntamento', 'salone_segna_mancato', 'sposta_appuntamento'],
   'le funzioni esposte dall''API sono solo queste');
 
 -- Visitatore: legge solo i dati pubblici del salone.
@@ -89,6 +90,23 @@ select function_privs_are('public', 'cerca_clienti', array['text', 'integer'], '
 select function_privs_are('public', 'elimina_cliente_senza_app', array['uuid'], 'authenticated', array['EXECUTE']);
 select function_privs_are('private', 'crea_cliente_senza_app', array['text', 'text', 'text', 'boolean'],
   'authenticated', array[]::text[]);
+-- Operazioni del salone (0032): solo con un account, il ruolo si controlla dentro; il marcatore
+-- e il registro non si toccano dall'API.
+select function_privs_are('public', 'salone_nuovo_appuntamento',
+  array['uuid', 'uuid', 'jsonb', 'uuid', 'uuid', 'timestamp with time zone', 'boolean'], 'authenticated', array['EXECUTE']);
+select function_privs_are('public', 'salone_nuovo_appuntamento',
+  array['uuid', 'uuid', 'jsonb', 'uuid', 'uuid', 'timestamp with time zone', 'boolean'], 'anon', array[]::text[]);
+select function_privs_are('public', 'salone_annulla_appuntamento', array['uuid', 'timestamp with time zone'], 'authenticated', array['EXECUTE']);
+select function_privs_are('public', 'salone_segna_mancato', array['uuid', 'boolean'], 'authenticated', array['EXECUTE']);
+select function_privs_are('public', 'orari_liberi_salone', array['uuid', 'uuid', 'date', 'uuid'], 'authenticated', array['EXECUTE']);
+select function_privs_are('private', 'inizia_operazione_salone', array[]::text[], 'authenticated', array[]::text[]);
+select table_privs_are('private', 'operazioni_salone', 'authenticated', array[]::text[]);
+select table_privs_are('private', 'storico_appuntamenti', 'authenticated', array[]::text[]);
+select is_empty($$
+  select privilege_type from information_schema.column_privileges
+  where table_schema = 'public' and table_name = 'appuntamenti' and column_name = 'fuori_orario_ok'
+    and grantee in ('anon', 'authenticated') and privilege_type in ('INSERT', 'UPDATE')$$,
+  'appuntamenti: fuori_orario_ok non si scrive dall''API');
 -- Le funzioni interne (orari liberi 0020, spostamento 0021, coda 0023) non si chiamano da fuori: solo
 -- tramite orari_liberi, primi_posti_liberi e il trigger, che girano come proprietario.
 -- Motivo dell'annullamento e appuntamento sostituito li scrivono solo funzioni e trigger (R-19).

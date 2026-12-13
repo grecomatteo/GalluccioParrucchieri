@@ -11,7 +11,8 @@
 // in scripts/stress-dispositivi.js, quelli della coda delle notifiche in scripts/stress-notifiche.js, quelli della registrazione con Auth vero in scripts/stress-registrazione.js, quelli
 // dell'ordine dei lock dei telefoni (revisione della tappa 2) in scripts/stress-revisione.js, quelli
 // degli account inattivi (T2-13) in scripts/stress-inattivi.js, quelli dell'agenda dello staff
-// (tappa 3) in scripts/stress-agenda.js, i clienti senza app e la ricerca in scripts/stress-clienti.js.
+// (tappa 3) in scripts/stress-agenda.js, i clienti senza app e la ricerca in scripts/stress-clienti.js,
+// le operazioni del salone (nuovo, annulla, non venuto) in scripts/stress-operazioni.js.
 // Lavora solo su dati suoi (barbieri "Stress …", utenti @stress.test) e li cancella alla fine.
 // Opzioni: STRESS_GIRI (operazioni per sessione, default 300), STRESS_SESSIONI (default 8),
 // DB_CONTAINER (default supabase_db_<project_id>).
@@ -35,6 +36,7 @@ const { inattiviInParallelo } = require('./stress-inattivi');
 const { periodiSottoCarico, prestazioniPeriodi } = require('./stress-periodi');
 const { staffInParallelo, prestazioniAgenda } = require('./stress-agenda');
 const { schedeInParallelo, puliziaEPrenotazioni, prestazioniRicerca } = require('./stress-clienti');
+const { operazioniSalone } = require('./stress-operazioni');
 
 const GIRI = Number(process.env.STRESS_GIRI ?? 300);
 const SESSIONI = Number(process.env.STRESS_SESSIONI ?? 8);
@@ -393,9 +395,10 @@ async function fuzzConcorrente(dati) {
   console.log('     rifiuti per motivo:');
   for (const [motivo, n] of Object.entries(errori).sort((a, b) => b[1] - a[1]))
     console.log(`       ${n}\t${motivo}`);
+  // Dalla 0032 anche il proprietario si ferma alle chiusure ("… è assente in quell'orario").
   const inattesi = Object.keys(errori).filter(
     (m) =>
-      !/violates exclusion constraint|L'orario è già passato|Non si può ancora prenotare|Il barbiere non lavora|Orario non previsto|chiuso in questo orario|non fa questo servizio|Servizio inesistente|troppo vicino|Hai già un appuntamento|non si può più disdire|Manca troppo poco|troppe modifiche/.test(
+      !/violates exclusion constraint|L'orario è già passato|Non si può ancora prenotare|Il barbiere non lavora|Orario non previsto|chiuso in questo orario|non fa questo servizio|Servizio inesistente|troppo vicino|Hai già un appuntamento|non si può più disdire|Manca troppo poco|troppe modifiche|è assente in quell'orario/.test(
         m,
       ),
   );
@@ -565,6 +568,7 @@ async function main() {
     await staffInParallelo(aiuti);
     await schedeInParallelo(aiuti);
     await puliziaEPrenotazioni(aiuti);
+    await operazioniSalone(aiuti);
     await registrazioneConAuth(aiuti);
     invarianti(dati);
     prestazioni(dati);
