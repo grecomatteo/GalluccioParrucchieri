@@ -44,6 +44,7 @@ Expo Go è un'app gratuita (Play Store e App Store) che apre il progetto che gir
 2. Trova l'indirizzo IP del computer (Windows: `ipconfig`, riga "Indirizzo IPv4", per esempio `192.168.1.20`).
 3. In `.env.local` cambia `127.0.0.1` con quell'indirizzo: `EXPO_PUBLIC_SUPABASE_URL=http://192.168.1.20:54321`. Il telefono non conosce `127.0.0.1` del computer.
 4. Avvia con `npx expo start` e inquadra il codice QR: su Android dall'app Expo Go, su iPhone con la fotocamera.
+   Su un **iPhone vero** Expo Go apre il progetto solo se telefono e computer sono entrati con lo **stesso account Expo** (gratuito): accedi in Expo Go e sul computer con `npx expo login`. Senza, si ferma con "You need to be signed in to Expo Go and Expo CLI" ([regola di Expo](https://docs.expo.dev/troubleshooting/expo-go-sign-in-required/), da settembre 2026).
 5. Se Windows chiede di consentire l'accesso alla rete a Node.js o Docker, consenti per le reti private.
 
 Finita la prova, rimetti `127.0.0.1` in `.env.local` per il sito.
