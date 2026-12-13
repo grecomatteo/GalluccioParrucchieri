@@ -114,7 +114,8 @@ const barbieri = [
   },
 ];
 
-// I servizi delle anteprime approvate (prezzi da confermare con il salone).
+// I servizi delle anteprime approvate: gli stessi del listino indicativo di supabase/seed.sql
+// (decisione T3-01, prezzi da confermare con il salone).
 const servizi = [
   ['Taglio', 'Forbici o macchinetta, con shampoo', 30, 1800],
   ['Sfumatura', 'Bassa, media o alta, rifinita a rasoio', 40, 2200],

@@ -1,7 +1,9 @@
 -- Dati SOLO per lo sviluppo locale e la prova (npm run db:reset li ricarica). Non vanno mai in
 -- produzione: lì si inseriscono dal gestionale. Barbieri, indirizzo, telefono e orario sono quelli
 -- veri del salone (T1-21, pubblici sul suo profilo Instagram), così la prova mostra quello che
--- vedrà il cliente; servizi, durate e prezzi sono ancora di prova (segnati "(prova)").
+-- vedrà il cliente. Servizi, durate, prezzi e chi li fa sono INDICATIVI (decisione T3-01): servono
+-- a provare la tappa 3 con un listino credibile, finché il salone non dà quello ufficiale. Si
+-- cambiano qui (in locale) e dal gestionale (in produzione), mai nel codice.
 -- Niente specialità: l'app non le mostra (T1-20).
 
 insert into public.barbieri (nome, ordine) values
@@ -10,11 +12,16 @@ insert into public.barbieri (nome, ordine) values
   ('Vincenzo I.', 3),
   ('Emanuele I.', 4);
 
-insert into public.servizi (nome, durata_minuti, prezzo_centesimi, ordine) values
-  ('Taglio (prova)', 30, 1800, 1),
-  ('Barba (prova)', 15, 1000, 2),
-  ('Taglio e barba (prova)', 45, 2500, 3);
+-- Listino indicativo (T3-01): gli stessi servizi delle anteprime approvate, più il taglio bambino.
+insert into public.servizi (nome, descrizione, durata_minuti, prezzo_centesimi, ordine) values
+  ('Taglio', 'Forbici o macchinetta, con shampoo', 30, 1800, 1),
+  ('Sfumatura', 'Bassa, media o alta, rifinita a rasoio', 40, 2200, 2),
+  ('Barba', 'Modellatura, panno caldo, olio', 20, 1200, 3),
+  ('Sfumatura + barba', 'Il più richiesto', 60, 2800, 4),
+  ('Taglio bambino', 'Fino a 10 anni', 20, 1200, 5);
 
+-- Chi fa cosa, indicativo: tutti i barbieri fanno tutti i servizi. Per togliere un servizio a un
+-- barbiere basta cancellare la sua riga (dal gestionale, in produzione).
 insert into public.barbieri_servizi (barbiere_id, servizio_id)
 select b.id, s.id from public.barbieri b cross join public.servizi s;
 

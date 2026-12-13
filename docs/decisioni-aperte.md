@@ -549,3 +549,11 @@ Domanda di Matteo: come si vede la piattaforma sul sito, su computer e tablet. P
 - **Origine:** regola 13 (GDPR) e richiesta di Matteo di controllare anche la sicurezza su ogni dispositivo.
 - **Opzioni:** controllo a mano nelle revisioni · controllo automatico in CI su ogni schermata.
 - **Stato:** Deciso (11/12/2026): il secondo. `npm run schermate` fallisce se una pagina chiede qualcosa a un indirizzo diverso dal sito e dal backend (font, script, immagini o statistiche di terzi), se un collegamento esterno è in chiaro o si apre senza `noopener`, o se nei file del sito c'è un segreto. Conferma per l'informativa (ST-09, SW-04): il sito non contatta servizi di terzi al caricamento delle pagine.
+
+## Tappa 3 (agenda del salone)
+
+### T3-01 · Listino dei servizi indicativo
+
+- **Origine:** Matteo (12/12/2026): per la tappa 3 serve l'elenco dei servizi con durata, prezzo e chi li fa; "metti quelli indicativi, poi ti dico quelli ufficiali".
+- **Opzioni:** listino indicativo nei dati di prova, sostituito da quello ufficiale quando arriva · aspettare il listino ufficiale prima di provare la tappa 3.
+- **Stato:** In corso con la prima. Listino indicativo in `supabase/seed.sql` (solo locale e prova), uguale a quello delle anteprime approvate: Taglio 30 minuti 18 €, Sfumatura 40 minuti 22 €, Barba 20 minuti 12 €, Sfumatura + barba 60 minuti 28 €, Taglio bambino 20 minuti 12 €; tutti i barbieri fanno tutti i servizi. Sono dati di dominio: stanno nel database (`servizi`, `barbieri_servizi`), mai nel codice, e si cambiano dal gestionale. **Da fare quando arriva il listino ufficiale:** aggiornare `supabase/seed.sql` e `scripts/schermate.js`, e in produzione inserirlo dal gestionale. Nessun dato personale: niente da aggiungere all'informativa.
