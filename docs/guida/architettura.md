@@ -71,6 +71,7 @@ termini.tsx               /termini, pubblica
 - **Informativa e termini** sono alla radice, fuori dal menu e senza guardia: la registrazione li apre prima che l'account esista, e sul sito sono l'indirizzo web dell'informativa chiesto da App Store e Google Play. Oggi il testo è provvisorio e lo dice in cima (ST-09): non va usato come informativa nella scheda degli store. Aperte da un collegamento sono l'unica pagina della pila: al posto di "indietro" c'è un pulsante verso la Home.
 - Dal SDK 58 un navigatore a schede mostra solo le schermate dichiarate nel suo `_layout.tsx`: una scheda nuova va aggiunta anche lì.
 - **Schermata di riserva**: `src/app/_layout.tsx` esporta `ErrorBoundary`, che mostra `ErroreApp` ("Qualcosa si è inceppato.", "Riprova") se una schermata si rompe mentre si disegna. Sul sito capita anche quando la rete cade e un pezzo della pagina (ogni rotta è un file a parte) non si scarica: lì "Riprova" ricarica la pagina. Senza, restava una pagina vuota senza via d'uscita.
+- **Pagina che non esiste**: `src/app/+not-found.tsx` mostra "Questa pagina non c'è." con "Torna alla Home", nello stile dell'app e non indicizzata. Prima compariva la pagina di Expo Router in inglese ("Unmatched Route", "Sitemap"; report di prova 0.2.0, P6). È nella prova delle schermate come `pagina-non-trovata`.
 - **Niente `/_sitemap`**: il plugin `expo-router` in `app.config.ts` ha `sitemap: false`, così né il sito né l'app mostrano la pagina di Expo Router con l'elenco di tutte le rotte.
 
 ## Livello dati

@@ -550,6 +550,16 @@ Domanda di Matteo: come si vede la piattaforma sul sito, su computer e tablet. P
 - **Opzioni:** controllo a mano nelle revisioni · controllo automatico in CI su ogni schermata.
 - **Stato:** Deciso (11/12/2026): il secondo. `npm run schermate` fallisce se una pagina chiede qualcosa a un indirizzo diverso dal sito e dal backend (font, script, immagini o statistiche di terzi), se un collegamento esterno è in chiaro o si apre senza `noopener`, o se nei file del sito c'è un segreto. Conferma per l'informativa (ST-09, SW-04): il sito non contatta servizi di terzi al caricamento delle pagine.
 
+## Prova della 0.2.0 (13/12/2026)
+
+Voci del thread "Organizzare le prove della 0.2" (report in `docs/prove/report/`).
+
+### PR-01 · Posizione precisa del salone sulla mappa
+
+- **Origine:** report di prova 0.2.0, P2. Le coordinate nei dati (`supabase/seed.sql`) sono approssimate al centro di Mercato San Severino: "Indicazioni" apriva un punto sbagliato, e su iPhone Mappe di Apple metteva il nome del salone sopra un punto a Fisciano. Matteo ha verificato che l'indirizzo, Via Vanvitelli 2, cade giusto.
+- **Opzioni:** coordinate prese da Google Maps sull'ingresso del salone · nessuna coordinata, solo l'indirizzo.
+- **Stato:** In corso. "Indicazioni" usa ora l'indirizzo e le coordinate solo se l'indirizzo manca. Le coordinate servono ancora ai dati strutturati per Google (`HairSalon` nella Home del sito): **prima di andare online** vanno quelle precise, chieste al salone da Matteo, inserite dal gestionale (`impostazioni_salone`) e in `supabase/seed.sql`. Nessun dato personale: niente da aggiungere all'informativa.
+
 ## Tappa 3 (agenda del salone)
 
 ### T3-01 · Listino dei servizi indicativo

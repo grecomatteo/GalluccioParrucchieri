@@ -201,6 +201,21 @@ describe('spostare', () => {
     });
     // L'esito si è visto: la notifica "spostata" (id del nuovo) con l'app aperta non lo ripete.
     expect(mostraInPrimoPiano({ tipo: 'spostata', appuntamento_id: NUOVO })).toBe(false);
+    // Dopo lo spostamento il passo non rilegge più gli orari "ignorando" il vecchio, ormai
+    // annullato: il server le rifiuterebbe (report di prova 0.2.0, P8). Il segnale che le
+    // riletture dopo la modifica sono partite è la nuova lettura degli appuntamenti.
+    const dopo = chiamate.indexOf(sposta!);
+    await waitFor(() =>
+      expect(chiamate.slice(dopo).some((c) => c.tabella === 'rpc:miei_appuntamenti')).toBe(true),
+    );
+    const conIlVecchio = chiamate
+      .slice(dopo)
+      .filter(
+        (c) =>
+          (c.tabella === 'rpc:orari_liberi' || c.tabella === 'rpc:primi_posti_liberi') &&
+          (c.argomenti[0] as { ignora?: string } | undefined)?.ignora === VECCHIO,
+      );
+    expect(conIlVecchio).toEqual([]);
   });
 
   it('il proprio orario con lo stesso barbiere non si mostra, né come primo posto', async () => {
