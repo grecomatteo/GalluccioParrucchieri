@@ -74,16 +74,17 @@ Se esiste già, controlla che sia la copia della repo (`git remote -v`) e lavora
 
 Lancia questi comandi uno alla volta, con il backend acceso. Per ognuno scrivi esito, durata e, se fallisce, le ultime righe utili dell'errore (non correggere):
 
-| Comando                        | Cosa controlla                                                          |
-| ------------------------------ | ----------------------------------------------------------------------- |
-| `npm run verify`               | formato, lint, tipi, test dell'app e del postino, build                 |
-| `npm run db:test`              | test del database e dei permessi (pgTAP)                                |
-| `npm run db:controlli`         | controlli di sicurezza e prestazioni di Supabase                        |
-| `npm run db:stress`            | prova di robustezza: sessioni in parallelo, corse, casi limite, tempi   |
-| `npm run postino:integrazione` | il postino delle notifiche contro il database vero e un servizio finto  |
-| `npm run schermate`            | ogni schermata su 23 dispositivi: impaginazione, accessibilità, privacy |
+| Comando                        | Cosa controlla                                                                                           |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| `npm run verify`               | formato, lint, tipi, test dell'app e del postino, build                                                  |
+| `npm run db:test`              | test del database e dei permessi (pgTAP)                                                                 |
+| `npm run db:controlli`         | controlli di sicurezza e prestazioni di Supabase                                                         |
+| `npm run db:stress`            | prova di robustezza: sessioni in parallelo, corse, casi limite, tempi                                    |
+| `npm run postino:verify`       | test del postino da solo; installa le sue dipendenze (serve prima del successivo)                        |
+| `npm run postino:integrazione` | il postino delle notifiche contro il database vero e un servizio finto                                   |
+| `npm run schermate`            | ogni schermata su tutti i dispositivi di `scripts/dispositivi.js`: impaginazione, accessibilità, privacy |
 
-Dopo `db:stress` e `postino:integrazione` rilancia `npm run db:reset`, così le prove della fase C partono da dati puliti. Di `schermate` riporta il riepilogo di `schermate/rapporto.json` (errori e avvisi per dispositivo) e copia in `prove-locali/<versione>/schermate/` le immagini delle schermate con un errore. Su Windows `verify` può dire `Forbidden` per la rete di Expo: rilancialo con `EXPO_OFFLINE=1`.
+Dopo `db:stress` e `postino:integrazione` rilancia `npm run db:reset`, così le prove della fase C partono da dati puliti. Di `schermate` riporta il riepilogo di `schermate/rapporto.json` (errori e avvisi per dispositivo) e copia in `prove-locali/<versione>/schermate/` le immagini delle schermate con un errore. Su Windows `verify` può dire `Forbidden` per la rete di Expo: rilancialo con `EXPO_OFFLINE=1`. Lancia questi comandi con `npm run web` **spento**: il server di sviluppo acceso insieme a build, test e schermate rallenta tutto e fa fallire pagine a caso.
 
 ## 5. Fase C: prove dell'app nel browser (automatiche)
 
@@ -95,7 +96,9 @@ Come fare:
 - **Grandezza**: fai il giro principale con la vista di un telefono (390×844, touch), poi ripeti i tre passi della prenotazione su iPhone SE (320×568), su un computer largo (1440×900), col telefono girato (844×390) e con lo zoom al 200%.
 - **Schermate**: una per ogni passo importante in `prove-locali/<versione>/schermate/`, nominate `NN-cosa.png`. Sempre una schermata quando qualcosa non va.
 - **Doppi tocchi**: dove la guida dice "due volte di fila", fai due click senza aspettare (`dblclick` o due `click` in parallelo).
-- **Rete assente o lenta**: `context.setOffline(true)` per la rete spenta; per la rete lenta rallenta le richieste a `127.0.0.1:54321` con `page.route` (2-3 secondi) e guarda che ci siano le sagome grigie di caricamento e nessun doppio invio.
+- **Rete assente o lenta**: prova la rete spenta in **tutti e due i modi**, perché danno risultati diversi: `context.setOffline(true)` (il telefono senza rete: il browser sa di essere offline) e `npm run db:ferma` (la rete c'è ma il server non risponde); poi `npm run db:avvia`. Ricarica una pagina senza rete solo sapendo che sul sito la copia dei dati non c'è per scelta (guida di prova). Per la rete lenta rallenta le richieste a `127.0.0.1:54321` con `page.route` (2-3 secondi) e guarda che ci siano le sagome grigie di caricamento e nessun doppio invio.
+- **Liste lunghe**: dove l'app mostra un elenco calcolato dal server (giorni e orari liberi, appuntamenti), confronta **tutto** l'elenco con il database, non solo il primo o l'ultimo elemento: per esempio i giorni di "Chiunque" devono essere l'unione di quelli dei singoli barbieri. Così era sfuggito 0.2.0-P15.
+- **Riuso**: gli script delle sessioni precedenti (`prove-locali/<versione precedente>/script/`) si rilanciano sulla versione nuova, su un database appena azzerato (`npm run db:reset`), prima di scriverne di nuovi.
 - **Tentativi malevoli** (oltre a quelli della guida): indirizzi scritti a mano con id inventati o di un altro account, parametri assurdi nell'indirizzo (testo lunghissimo, numeri negativi, date nel passato o fra un anno), campi con 500 caratteri, emoji e `<script>`. Deve uscire sempre un messaggio chiaro, mai una pagina di errore, mai i dati di un altro.
 - **Dati altrui dal backend, senza passare dall'app**: con la chiave pubblicabile e il token di un cliente A (lo trovi nella sessione del browser), chiama direttamente l'API locale (`http://127.0.0.1:54321/rest/v1/...` e le funzioni `rpc/...` che l'app usa, vedi `docs/guida/prenotazione.md` e `docs/guida/backend.md`) e prova a leggere, spostare o disdire un appuntamento del cliente B, a prenotare a nome di B, a cambiare prezzi o orari del salone, a leggere la coda delle notifiche. Ogni tentativo deve essere rifiutato. È la prova più importante per i dati personali: un esito diverso è sempre **Bloccante**.
 - **Fuso orario**: ripeti la prenotazione con il browser in un altro fuso (`timezoneId: 'America/New_York'` e `'Asia/Tokyo'`). Giorni e ore devono restare quelli del salone (Europe/Rome), come dice `docs/guida/prenotazione.md`, anche nel `.ics`.
@@ -111,7 +114,7 @@ Come fare:
 
 Arrivi qui solo quando hai fatto tutto quello che potevi da solo. Chiama Matteo e **aspettalo**, senza chiudere il report: prima le domande in sospeso del diario (e poi le prove che ne dipendevano), poi le prove a mano. Solo quello che una macchina non può giudicare. Chiedi a Matteo **una cosa alla volta**, con istruzioni semplicissime ("tocca…", "guarda se…"), e aspetta la sua risposta prima di passare alla successiva. Se risponde "non va", chiedigli cosa vede e, se può, uno screenshot o una foto. Se Matteo dice che non ha tempo per alcune, segnale come "non provate" e chiudi il report.
 
-1. **Sul telefono con Expo Go** (Android, e iPhone se ce l'ha): prepara tu l'indirizzo giusto (`ipconfig` per l'IP del computer, `EXPO_PUBLIC_SUPABASE_URL=http://<IP>:54321` in `.env.local`, poi `npx expo start`) e digli solo di inquadrare il codice QR con Expo Go. Alla fine rimetti `127.0.0.1` in `.env.local`. Expo Go non ha i font dell'app né le notifiche: non sono errori.
+1. **Sul telefono con Expo Go** (Android, e iPhone se ce l'ha): prepara tu l'indirizzo giusto (`ipconfig` per l'IP del computer, `EXPO_PUBLIC_SUPABASE_URL=http://<IP>:54321` in `.env.local`, poi `npx expo start`) e digli solo di inquadrare il codice QR con Expo Go. Alla fine rimetti `127.0.0.1` in `.env.local`. Expo Go non ha i font dell'app né le notifiche: non sono errori. Su **iPhone** Expo Go apre il progetto solo se telefono e computer sono entrati con lo stesso account Expo (gratuito): fai entrare il computer con `npx expo login` e chiedi a Matteo di entrare con lo stesso account in Expo Go (la password la scrive lui, mai nel report).
 2. **Il giro completo sul telefono**: entra, prenota, apri l'appuntamento, spostalo, disdicilo. Chiedi: _è fluido o scatta? Qualcosa è lento? Qualcosa non si capisce? I tocchi rispondono subito?_
 3. **Tastiera e gesti**: nella registrazione la tastiera copre qualche campo? Il gesto "indietro" di Android o lo scorrimento da sinistra su iPhone riporta dove ti aspetti?
 4. **Testo grande**: con il testo del telefono al massimo, si legge tutto e si tocca tutto?

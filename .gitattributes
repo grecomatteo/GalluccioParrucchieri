@@ -1,0 +1,21 @@
+# Fine riga LF per tutti i file di testo, anche su Windows: prettier, i test che confrontano i file
+# (logo, script) e gli script della VPS se lo aspettano (report di prova della 0.2.0, P5).
+* text=auto eol=lf
+
+# File binari: mai toccati.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+*.mp4 binary
+*.zip binary
+
+# SVG byte per byte come sono: i loghi di design/logo/ hanno fine riga CRLF e `npm run logo`
+# li confronta con i tracciati generati.
+*.svg -text
