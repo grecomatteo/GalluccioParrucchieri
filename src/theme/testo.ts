@@ -74,9 +74,22 @@ export const misuraMinimaTesto = token.testo.minimo.misura;
 
 /**
  * Larghezza di un carattere maiuscolo del font dei titoli, in frazioni della misura, con un po' di
- * margine: "PRENOTA" a 82 punti misura 318 (0,55 per lettera); le lettere larghe (M, W) di più.
+ * margine: "PRENOTA" a 82 punti misura 318 (0,55 per lettera). Le lettere larghe (M, W) contano
+ * di più: con una stima uguale per tutte "MARCO" a 195 punti stava al pelo e a volte andava a capo
+ * a metà (prova della 0.2.0, P4). Le strette non contano di meno: la stima resta prudente.
  */
 const larghezzaLettera = 0.6;
+const lettereLarghe = new Set(['M', 'W']);
+const larghezzaLetteraLarga = 0.8;
+
+/** Larghezza stimata di una parola maiuscola, in misure del font dei titoli. */
+function larghezzaParola(parola: string): number {
+  let totale = 0;
+  for (const c of parola.toUpperCase()) {
+    totale += lettereLarghe.has(c) ? larghezzaLetteraLarga : larghezzaLettera;
+  }
+  return totale;
+}
 
 /**
  * Di quanto ridurre un titolo perché la sua parola più lunga stia nella larghezza disponibile:
@@ -88,8 +101,8 @@ export function riduzioneTitolo(
   disponibile: number,
   scala = 1,
 ): number {
-  const lettere = Math.max(0, ...titolo.split(/\s+/).map((parola) => parola.length));
-  const necessaria = lettere * larghezzaLettera * misura * Math.max(scala, 1);
+  const parola = Math.max(0, ...titolo.split(/\s+/).map(larghezzaParola));
+  const necessaria = parola * misura * Math.max(scala, 1);
   if (necessaria <= 0 || disponibile <= 0 || necessaria <= disponibile) return 1;
   return disponibile / necessaria;
 }

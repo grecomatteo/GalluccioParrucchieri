@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { tema, fasciaDiLarghezza, propsTesto, type NomeStile } from '@/theme';
+import { tema, fasciaDiLarghezza, propsTesto, riduzioneTitolo, type NomeStile } from '@/theme';
 import { coloreValido, contrasto, inCammello } from '@/theme/conversioni';
 import { token } from '@/theme/token';
 
@@ -252,5 +252,24 @@ describe('fasce di larghezza', () => {
     [1440, 'larga'],
   ] as const)('%s punti → %s', (larghezza, fascia) => {
     expect(fasciaDiLarghezza(larghezza)).toBe(fascia);
+  });
+});
+
+describe('riduzioneTitolo', () => {
+  it('1 quando la parola più lunga ci sta', () => {
+    expect(riduzioneTitolo('Ciao', 40, 300)).toBe(1);
+  });
+
+  it('le lettere larghe contano di più: "MARCO" a 195 punti si riduce (prova 0.2.0, P4)', () => {
+    // Stesso numero di lettere: con la M la parola è più larga e il titolo si riduce di più.
+    expect(riduzioneTitolo('Ciao, Marco', 56, 155)).toBeLessThan(
+      riduzioneTitolo('Ciao, Barco', 56, 155),
+    );
+  });
+
+  it('il testo di sistema ingrandito riduce di più', () => {
+    expect(riduzioneTitolo('Prenota', 40, 200, 2)).toBeLessThan(
+      riduzioneTitolo('Prenota', 40, 200, 1),
+    );
   });
 });
