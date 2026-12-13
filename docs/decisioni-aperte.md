@@ -568,70 +568,70 @@ Domanda di Matteo: come si vede la piattaforma sul sito, su computer e tablet. P
 
 - **Origine:** requisiti ("l'agenda si aggiorna da sola quando un cliente prenota o disdice"), specifica della tappa 3.
 - **Opzioni:** Realtime "Postgres Changes" sulla tabella degli appuntamenti (porta la riga intera, con i dati del cliente, a ogni iscritto) · Broadcast dal database su un canale privato con un segnale senza dati personali (giorno e barbiere), poi l'app rilegge · solo rilettura periodica.
-- **Stato:** In corso. Proposta: la seconda, con la rilettura ogni 60 secondi e al ritorno in primo piano come ripiego. È il metodo che la documentazione di Supabase consiglia per sicurezza e scala, e nessun dato dei clienti passa da Realtime. Da provare come primo passo della PR 4 con la versione self-hosted di Realtime (2.177.1); se non va, rilettura ogni 30 secondi. Nessun dato nuovo per l'informativa.
+- **Stato:** In corso. Proposta: la seconda, con la rilettura ogni 60 secondi e al ritorno in primo piano come ripiego. È il metodo che la documentazione di Supabase consiglia per sicurezza e scala, e nessun dato dei clienti passa da Realtime. Da provare come primo passo della PR 4 con la versione self-hosted di Realtime (2.177.1); se non va, rilettura ogni 30 secondi. Nessun dato nuovo per l'informativa. Revisione del piano (13/12): confermata; segnale per istruzione e non per riga, invio che non fa mai fallire una prenotazione, pubblicazione `supabase_realtime` senza tabelle, connessione solo con l'agenda in primo piano.
 
 ### T3-04 · Come scrive lo staff sugli appuntamenti
 
 - **Origine:** F1-07 (i barbieri inseriscono, spostano e annullano) e guida del backend (ordine dei lock: "le modifiche del proprietario dal gestionale dovranno passare da una funzione").
 - **Opzioni:** policy di `insert` e `update` dirette per i barbieri · solo funzioni (`salone_*`) che controllano il ruolo, seguono l'ordine dei lock, scrivono il registro e decidono i messaggi.
-- **Stato:** In corso. Proposta: solo funzioni, anche per il gestionale del proprietario (le sue policy dirette restano per Studio e interventi a mano). Una sola strada per ogni operazione: niente stalli, un messaggio per operazione, controlli uguali per tutti.
+- **Stato:** In corso. Proposta: solo funzioni, anche per il gestionale del proprietario (le sue policy dirette restano per Studio e interventi a mano). Una sola strada per ogni operazione: niente stalli, un messaggio per operazione, controlli uguali per tutti. Revisione del piano (13/12): confermata; il trigger riconosce le funzioni del salone da un marcatore che solo loro scrivono (`private.operazioni_salone`), così un barbiere che scrive direttamente dall'API resta un cliente; le chiusure valgono su ogni strada, anche per il proprietario.
 
 ### T3-05 · Cosa vede un barbiere dei clienti
 
 - **Origine:** F1-07 e report finale della tappa 2: oggi il barbiere legge la riga intera del profilo (anche data di nascita e consenso) di chiunque abbia avuto un appuntamento con lui, per sempre.
 - **Opzioni:** riga intera del profilo · solo nome, cognome, telefono e conteggi dei tagli, dalle funzioni dell'agenda e della ricerca.
-- **Stato:** In corso. Proposta: la seconda (minimizzazione, GDPR art. 5.1.c). Il proprietario continua a leggere il profilo intero. **Per l'informativa (ST-09):** i barbieri del salone vedono nome, cognome, telefono e storico dei tagli dei clienti.
+- **Stato:** In corso. Proposta: la seconda (minimizzazione, GDPR art. 5.1.c). Il proprietario continua a leggere il profilo intero. **Per l'informativa (ST-09):** i barbieri del salone vedono nome, cognome, telefono e storico dei tagli dei clienti. Revisione del piano (13/12): confermata; nei suggerimenti della ricerca solo le ultime tre cifre del telefono, intero nel dettaglio.
 
 ### T3-06 · Clienti senza app
 
 - **Origine:** F1-16 e T2-12. Oggi nome e telefono di chi non ha l'app stanno solo sull'appuntamento: la seconda volta si riscrivono (doppioni) e la pulizia dei 24 mesi non sa chi è la stessa persona.
 - **Opzioni:** restare sulle colonne dell'appuntamento · una scheda per persona (`clienti_senza_app`) cercabile dal gestionale.
-- **Stato:** In corso. Proposta: la scheda, con la ricerca insieme ai clienti dell'app e la pulizia 24 mesi dopo l'appuntamento più lontano nel tempo (T2-12). **Per l'informativa (ST-09):** nome, cognome e telefono facoltativo di chi prenota al banco o al telefono, base giuridica l'esecuzione del servizio richiesto, conservati 24 mesi dall'ultimo appuntamento; informativa breve da dare in salone (cartello o a voce), perché queste persone non vedono l'app.
+- **Stato:** In corso. Proposta: la scheda, con la ricerca insieme ai clienti dell'app e la pulizia 24 mesi dopo l'appuntamento più lontano nel tempo (T2-12). **Per l'informativa (ST-09):** nome, cognome e telefono facoltativo di chi prenota al banco o al telefono, base giuridica l'esecuzione del servizio richiesto, conservati 24 mesi dall'ultimo appuntamento; informativa breve da dare in salone (cartello o a voce), perché queste persone non vedono l'app. Revisione del piano (13/12): confermata, senza indice unico sul telefono (padre e figlio possono avere lo stesso numero): "È Franco P.?" con "No, è un'altra persona".
 
 ### T3-07 · Appuntamento fisso
 
 - **Origine:** requisiti (schermata 28): ogni 1–4 settimane fino a una data.
 - **Opzioni:** quanto avanti si può arrivare (nessun limite · 12 mesi) · quanti messaggi riceve il cliente (uno per appuntamento · uno per la serie).
-- **Stato:** In corso. Proposta: fino a 12 mesi, con l'invito a rinnovare dieci giorni prima della fine; un solo messaggio per la serie (creata, cambiata, fermata) e i promemoria per ogni appuntamento. Le date in una chiusura si saltano, quelle occupate si segnalano e non si creano. **Per l'informativa (ST-09):** la serie (cadenza, ora, barbiere, servizio, fino a quando) entra nello scarico dei dati.
+- **Stato:** In corso. Proposta: fino a 12 mesi, con l'invito a rinnovare dieci giorni prima della fine; un solo messaggio per la serie (creata, cambiata, fermata) e i promemoria per ogni appuntamento. Le date in una chiusura si saltano, quelle occupate si segnalano e non si creano. **Per l'informativa (ST-09):** la serie (cadenza, ora, barbiere, servizio, fino a quando) entra nello scarico dei dati. Revisione del piano (13/12): confermata; il messaggio unico si riconosce dai dati (`serie_id`, motivo `serie`), non da una variabile di sessione.
 
 ### T3-08 · Registro delle modifiche agli appuntamenti
 
 - **Origine:** specifica della tappa 3: con cinque persone che cambiano la stessa agenda serve sapere chi ha spostato o annullato un appuntamento.
 - **Opzioni:** nessun registro · registro di chi ha fatto cosa e quando, mostrato nel dettaglio dell'appuntamento.
-- **Stato:** In corso. Proposta: il registro, conservato 24 mesi e cancellato con l'appuntamento. Non si mostra mai come elenco delle azioni di una persona: serve a capire cosa è successo a un appuntamento, non a controllare il lavoro dei barbieri (art. 4 dello Statuto dei lavoratori, da verificare con chi assiste il salone se i barbieri sono dipendenti). **Per l'informativa (ST-09) e quella per lo staff:** registro delle modifiche, 24 mesi; registro di chi ha dato e tolto gli accessi.
+- **Stato:** In corso. Proposta: il registro, conservato 24 mesi e cancellato con l'appuntamento. Non si mostra mai come elenco delle azioni di una persona: serve a capire cosa è successo a un appuntamento, non a controllare il lavoro dei barbieri (art. 4 dello Statuto dei lavoratori, da verificare con chi assiste il salone se i barbieri sono dipendenti). **Per l'informativa (ST-09) e quella per lo staff:** registro delle modifiche, 24 mesi; registro di chi ha dato e tolto gli accessi. Revisione del piano (13/12): confermata; se i barbieri sono dipendenti il registro è strumento di lavoro (art. 4 comma 2, niente accordo sindacale) ma serve l'informativa allo staff prima della produzione; ogni barbiere ritrova le proprie voci nello scarico dei dati; l'id di un cliente che elimina l'account esce dal registro.
 
 ### T3-09 · "Segna come non venuto" prima della fedeltà
 
 - **Origine:** requisiti (dettaglio dell'appuntamento in agenda) e tappa 4 (conferma di fine giornata con i timbri).
 - **Opzioni:** solo nella conferma di fine giornata (tappa 4) · anche dal dettaglio già nella tappa 3.
-- **Stato:** In corso. Proposta: anche dal dettaglio, da un'ora prima dell'inizio (regola della 0028): scrive solo lo stato `mancato`, che nella tappa 4 non darà il timbro. Nessun messaggio al cliente.
+- **Stato:** In corso. Proposta: anche dal dettaglio, da un'ora prima dell'inizio (regola della 0028): scrive solo lo stato `mancato`, che nella tappa 4 non darà il timbro. Nessun messaggio al cliente. Revisione del piano (13/12): confermata; "Era venuto" non manda un'altra conferma al cliente.
 
 ### T3-10 · Posti liberi nell'agenda
 
 - **Origine:** schermate 22 e 25 ("7 posti liberi"). Un numero di posti dipende dal servizio (un posto da 20 minuti non è un posto da 60).
 - **Opzioni:** numero di posti per il servizio più breve · "libero alle 16:00" per ogni barbiere e il solo conteggio degli appuntamenti nell'occhiello.
-- **Stato:** In corso. Proposta: la seconda, con il prima e dopo a Matteo nella PR dell'agenda (regola 5).
+- **Stato:** In corso. Proposta: la seconda, con il prima e dopo a Matteo nella PR dell'agenda (regola 5). Revisione del piano (13/12): confermata.
 
 ### T3-11 · Notifiche ai barbieri
 
 - **Origine:** requisiti, tabella delle notifiche ("Nuova prenotazione o disdetta di un cliente · barbiere interessato · notifica · si può spegnere").
 - **Opzioni:** per ogni cambiamento · solo per le azioni del cliente dall'app (prenota, sposta, disdice).
-- **Stato:** In corso. Proposta: solo le azioni del cliente, solo notifica (niente email: quota di Sweego), due interruttori nel profilo dello staff accesi di partenza, testo con nome e iniziale del cognome. **Per l'informativa (ST-09):** il nome del cliente arriva al telefono del barbiere tramite Expo, come le notifiche dei clienti (T2-01).
+- **Stato:** In corso. Proposta: solo le azioni del cliente, solo notifica (niente email: quota di Sweego), due interruttori nel profilo dello staff accesi di partenza, testo con nome e iniziale del cognome. **Per l'informativa (ST-09):** il nome del cliente arriva al telefono del barbiere tramite Expo, come le notifiche dei clienti (T2-01). Revisione del piano (13/12): confermata; vale anche per Luigi, proprietario collegato alla sua scheda; spostamento tra due barbieri = "Disdetto" al primo e "Nuova prenotazione" al secondo; il postino controlla all'invio che il destinatario abbia ancora l'accesso.
 
 ### T3-12 · Barbiere disattivato con appuntamenti futuri
 
 - **Origine:** specifica della tappa 3. Oggi un barbiere disattivato sparisce dalla prenotazione ma i suoi appuntamenti futuri restano, e i clienti non sanno niente.
 - **Opzioni:** disattivare comunque · rifiutare finché ha appuntamenti futuri e passare dalla chiusura con avviso.
-- **Stato:** In corso. Proposta: la seconda; l'app porta alla chiusura già compilata da oggi all'ultimo appuntamento.
+- **Stato:** In corso. Proposta: la seconda; l'app porta alla chiusura già compilata da oggi all'ultimo appuntamento. Revisione del piano (13/12): confermata; il rifiuto sta in un trigger su `barbieri`, così vale anche per l'aggiornamento diretto.
 
 ### T3-13 · Chi dà l'accesso al gestionale
 
 - **Origine:** requisiti ("Chi può entrare: il proprietario lo dà e lo toglie"). Oggi i ruoli si danno solo con l'SQL.
 - **Opzioni:** invito per email con un collegamento · ricerca per email esatta di un account già registrato.
-- **Stato:** In corso. Proposta: la seconda (niente email in più, nessun collegamento da proteggere): il barbiere si registra come un cliente, Luigi scrive la sua email esatta e sceglie il ruolo. L'ultimo proprietario non si può togliere; il primo si dà ancora con l'SQL della guida. Sicurezza: la ricerca non suggerisce indirizzi e risponde solo "nessun account con questa email".
+- **Stato:** In corso. Proposta: la seconda (niente email in più, nessun collegamento da proteggere): il barbiere si registra come un cliente, Luigi scrive la sua email esatta e sceglie il ruolo. L'ultimo proprietario non si può togliere; il primo si dà ancora con l'SQL della guida. Sicurezza: la ricerca non suggerisce indirizzi e risponde solo "nessun account con questa email". Revisione del piano (13/12): confermata; solo email confermate; un account può essere proprietario e barbiere insieme (Luigi); un barbiere può eliminare il proprio account dall'app (App Store 5.1.1(v), GDPR art. 17), il ruolo si toglie da solo; resta bloccato solo l'ultimo proprietario. **Per l'informativa (ST-09):** lo staff elimina il proprio account come i clienti.
 
 ### T3-14 · Allarmi della VPS
 
 - **Origine:** report finale della tappa 2: postino fermo, credenziali push o SMTP sbagliate e quota di Sweego vicino al limite oggi si scoprono solo guardando a mano.
 - **Opzioni:** il canale di avvisi che la VPS usa già per gli altri servizi · un servizio esterno di monitoraggio · email a Matteo con Sweego (consuma la stessa quota che deve sorvegliare).
-- **Stato:** In corso. Proposta: il canale già in uso sulla VPS, da chiedere al thread della VPS. Controllo ogni 5 minuti, un avviso per problema. Nessun dato personale negli avvisi.
+- **Stato:** In corso. Proposta: il canale già in uso sulla VPS, da chiedere al thread della VPS. Controllo ogni 5 minuti, un avviso per problema. Nessun dato personale negli avvisi. Revisione del piano (13/12): confermata; in più il postino tiene un budget giornaliero delle email delle notifiche (di partenza 60 su 100) per lasciare spazio ai codici di Auth, e la chiusura dice quante email partono il giorno dopo. Il passaggio al piano a pagamento di Sweego resta una scelta di Matteo all'apertura (VPS-02).
