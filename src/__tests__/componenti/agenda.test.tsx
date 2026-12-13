@@ -5,6 +5,7 @@ import {
   altezzaDueRighe,
   aspettoBlocco,
   BloccoAgenda,
+  larghezzaOre,
   RigaOra,
   ZonaTratteggiata,
   type StatoBlocco,
@@ -37,9 +38,9 @@ describe('BloccoAgenda', () => {
 
   it('un quarto d ora: tutto su una riga, e la riga ci sta', async () => {
     await render(<BloccoAgenda {...base} stato="futuro" altezza={quarto} testID="b" />);
-    expect(
-      screen.getByText('9:30 Mario Rossi · Taglio', { includeHiddenElements: true }),
-    ).toBeTruthy();
+    for (const pezzo of ['9:30', 'Mario Rossi', '· Taglio']) {
+      expect(screen.getByText(pezzo, { includeHiddenElements: true })).toBeTruthy();
+    }
     expect(screen.getByTestId('b')).toHaveStyle({ paddingVertical: 0, justifyContent: 'center' });
     expect(tema.testo.blocco.stile.lineHeight).toBeLessThanOrEqual(tema.agenda.quarto);
     expect(tema.testo.bloccoDettaglio.stile.lineHeight).toBeLessThanOrEqual(tema.agenda.quarto);
@@ -153,12 +154,19 @@ describe('ZonaTratteggiata', () => {
 });
 
 describe('RigaOra', () => {
+  it('la colonna delle ore cresce con il testo fino al 200%, poi si ferma', () => {
+    expect(larghezzaOre(1)).toBe(tema.agenda.colonnaOre);
+    expect(larghezzaOre(2)).toBe(tema.agenda.colonnaOre * 2);
+    expect(larghezzaOre(3.1)).toBe(tema.agenda.colonnaOre * 2);
+    expect(larghezzaOre(0.8)).toBe(tema.agenda.colonnaOre);
+  });
+
   it('con l ora scritta nella colonna delle ore', async () => {
     await render(<RigaOra ora="10:42" />);
     expect(screen.getByLabelText('Adesso, 10:42')).toBeTruthy();
     expect(screen.getByText('10:42', { includeHiddenElements: true })).toHaveStyle({
       color: tema.colori.oro,
-      width: tema.agenda.colonnaOre,
+      width: larghezzaOre(scala) - tema.agenda.puntoOra,
     });
   });
 

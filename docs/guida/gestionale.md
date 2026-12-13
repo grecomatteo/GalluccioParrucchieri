@@ -40,7 +40,7 @@ Le fanno le guardie nei layout dei gruppi (`src/lib/ruolo/guardie.tsx`), quindi 
 
 ```
 (gestionale)/_layout.tsx   guardia dello staff e schede con il menu del gestionale
-  agenda/                  /agenda: oggi "Ci stiamo lavorando", la griglia arriva con le PR 11 – 13; ?giorno=AAAA-MM-GG dal mini calendario
+  agenda/                  /agenda: vista "Giorno" (?giorno=AAAA-MM-GG, sul telefono anche ?barbiere=…); settimana ed elenco con la PR 13
   clienti.tsx              /clienti: "Arriva con la prossima versione" (tappa 4, scheda cliente)
   avvisi.tsx               /avvisi: "Arriva con la prossima versione" (tappa 5); solo proprietario
   salone/                  /salone: elenco (schermata 35); /salone/account: il mio account
@@ -125,6 +125,24 @@ Sul telefono nessuno dice all'app se la rete c'è: lo dice l'ultima lettura del 
 
 Un "Solo il salone" su una lettura o su una modifica fa rileggere il ruolo: se Luigi ha tolto l'accesso a un barbiere mentre l'agenda era aperta, il barbiere torna al menu del cliente senza aspettare il ritorno in primo piano.
 
+## Agenda: vista "Giorno"
+
+`src/app/(gestionale)/agenda/index.tsx` (schermate 22, 24, 25). Il giorno sta nell'indirizzo: `?giorno=AAAA-MM-GG` (dal mini calendario, dalle frecce, dalla striscia dei giorni, in futuro dalle notifiche). Senza, o con una data che non esiste, si apre oggi nel fuso del salone, senza chiedere al server la data sbagliata (`giornoDallaRotta()`, `oggiNelSalone()` in `src/lib/gestionale/giorni.ts`).
+
+| Larghezza       | Cosa si vede                                                                                                                                    |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Compatta, < 600 | Testata, striscia dei sette giorni della settimana, pillole dei barbieri (`?barbiere=…`; senza, il proprio barbiere, poi il primo), una colonna |
+| Media e larga   | Testata e una colonna per barbiere con nome e "7 oggi · libero alle 16:00"; da 900 il mini calendario nella barra laterale                      |
+
+- **Testata** (`TestataAgenda`): occhiello "Oggi · Giovedì 10 dicembre" (solo il giorno, se non è oggi), titolo "Agenda.", numero degli appuntamenti del giorno (di tutti i barbieri), frecce per il giorno prima e dopo e "Oggi" quando si è su un altro giorno.
+- **Posti liberi** (T3-10): l'occhiello conta gli appuntamenti; sotto il nome di ogni barbiere "libero alle 16:00" dice il primo posto libero di oggi. Niente "7 posti liberi": quanti posti ci sono dipende dal servizio.
+- **Scorrimento tra i giorni** (`ScorriGiorni`, solo telefono in verticale): la griglia segue il dito sul thread UI e oltre 80 punti o con un colpo deciso passa al giorno prima o dopo; il gesto parte solo se il dito va più di lato che in giù, così lo scorrimento verticale resta della pagina. Con "riduci movimento" la griglia non si sposta: cambia solo il giorno.
+- **All'apertura di oggi** la pagina scorre fino a un'ora prima di adesso, una volta per giorno: la rilettura ogni 60 secondi non sposta chi guarda un altro pezzo della giornata.
+- **Caricamento**: skeleton della griglia (una colonna sul telefono, tre su schermo largo) finché non c'è la lettura del giorno mostrato. Il segnaposto di TanStack Query (la lettura del giorno di prima) non si mostra mai: si vedrebbero gli appuntamenti di un altro giorno.
+- **Errori**: "Non riesco a caricare, riprova." con "Riprova" se non c'è né la lettura né il fuso del salone. Senza rete con una lettura già fatta resta la griglia con l'avviso "Dati non aggiornati" (`useSoloLettura`).
+- **Giorno chiuso** (nessuna fascia e nessun appuntamento): "Il salone è chiuso: nessun orario e nessun appuntamento in questo giorno."
+- **Non ancora**: tocco su un blocco (dettaglio, PR 14), tocco su uno spazio libero (nuovo appuntamento, PR 16), viste "Settimana" ed "Elenco" (PR 13), aggiornamento in tempo reale (PR 15).
+
 ## Griglia del giorno
 
 La vista "Giorno" dell'agenda disegna una griglia: la colonna delle ore a sinistra e una colonna per barbiere. Tre pezzi, dal dato al disegno:
@@ -145,6 +163,6 @@ La vista "Giorno" dell'agenda disegna una griglia: la colonna delle ore a sinist
 
 ## Come si prova
 
-- **Test**: `src/__tests__/ruolo/` (lettura del ruolo, stati, rilettura al ritorno in primo piano con il ruolo tolto), `src/__tests__/navigazione/gestionale.test.tsx` (router vero con i layout veri: cliente che apre il gestionale, staff sulla Home, barbiere su `/avvisi`, ruolo tolto mentre è aperto, skeleton e "Riprova", barra laterale e mini calendario da 900 punti), `src/__tests__/navigazione/salone-gestionale.test.tsx` (righe per ruolo, il mio account, ultimo proprietario, doppio tocco), `src/__tests__/componenti/mini-calendario.test.tsx`, `src/__tests__/gestionale/` (dati dell'agenda: lettura e righe rovinate, fuso del salone diverso da quello del computer, mezzanotte e cambio dell'ora, oltre 1000 appuntamenti, versione con i microsecondi, id malformati, ogni errore del salone, preletture e riletture solo con l'agenda attiva, senza rete, cache dopo le modifiche, ruolo tolto; `griglia.test.ts`: ore mostrate, pause, assenze, salone chiuso, riposo, fuori orario, mezzanotte, cambio dell'ora, testi), `src/__tests__/componenti/griglia-giorno.test.tsx` (posizioni, linea dell'ora che si sposta al minuto, blocco che passa da in corso a passato, screen reader, skeleton).
-- **Schermate**: `npm run schermate` fotografa agenda, clienti, avvisi, Salone del proprietario e del barbiere, il mio account, il pannello dell'eliminazione, caricamento ed errore del ruolo, su tutti i dispositivi.
+- **Test**: `src/__tests__/ruolo/` (lettura del ruolo, stati, rilettura al ritorno in primo piano con il ruolo tolto), `src/__tests__/navigazione/gestionale.test.tsx` (router vero con i layout veri: cliente che apre il gestionale, staff sulla Home, barbiere su `/avvisi`, ruolo tolto mentre è aperto, skeleton e "Riprova", barra laterale e mini calendario da 900 punti), `src/__tests__/navigazione/salone-gestionale.test.tsx` (righe per ruolo, il mio account, ultimo proprietario, doppio tocco), `src/__tests__/componenti/mini-calendario.test.tsx`, `src/__tests__/gestionale/` (dati dell'agenda: lettura e righe rovinate, fuso del salone diverso da quello del computer, mezzanotte e cambio dell'ora, oltre 1000 appuntamenti, versione con i microsecondi, id malformati, ogni errore del salone, preletture e riletture solo con l'agenda attiva, senza rete, cache dopo le modifiche, ruolo tolto; `griglia.test.ts`: ore mostrate, pause, assenze, salone chiuso, riposo, fuori orario, mezzanotte, cambio dell'ora, testi; `schermata-agenda.test.tsx`: oggi nel fuso del salone, barbiere scelto, frecce, striscia e "Oggi" nell'indirizzo, data sbagliata, colonne su schermo largo, segnaposto di un altro giorno, errore, giorno chiuso, senza rete), `src/__tests__/componenti/griglia-giorno.test.tsx` (posizioni, linea dell'ora che si sposta al minuto, blocco che passa da in corso a passato, screen reader, skeleton).
+- **Schermate**: `npm run schermate` fotografa l'agenda (proprietario oggi, barbiere su un altro giorno, caricamento, errore: con dati di prova che hanno un appuntamento in corso, uno da un quarto d'ora, un fisso, un non venuto, uno fuori orario e un'assenza), clienti, avvisi, Salone del proprietario e del barbiere, il mio account, il pannello dell'eliminazione, caricamento ed errore del ruolo, su tutti i dispositivi.
 - **In locale**: registra un account dall'app, poi `npm run db:staff -- email proprietario "Luigi G."` (proprietario anche barbiere), `npm run db:staff -- email barbiere "Vincenzo V."` o `npm run db:staff -- email nessuno` per tornare cliente ([backend](backend.md)). Riapri l'app o torna sulla scheda del browser: il ruolo si rilegge.

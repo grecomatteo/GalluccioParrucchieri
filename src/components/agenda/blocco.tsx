@@ -79,13 +79,30 @@ function BloccoAgendaBase({
           </Testo>
         </>
       ) : (
-        <Testo stile="bloccoDettaglio" colore={colori.dettaglio} numberOfLines={1} cifreFisse>
-          {orario}{' '}
-          <Testo stile="blocco" colore={colori.nome}>
+        // Tre pezzi affiancati, ognuno tagliato dentro il blocco: l'ora resta intera, poi il nome,
+        // per ultimo il servizio (un testo dentro un testo uscirebbe dal blocco sul sito).
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: tema.spazio.xxs }}>
+          {/* L'ora non si taglia mai: cede prima il nome, poi il servizio. */}
+          <Testo
+            stile="bloccoDettaglio"
+            colore={colori.dettaglio}
+            cifreFisse
+            style={{ flexShrink: 0 }}
+          >
+            {orario}
+          </Testo>
+          <Testo stile="blocco" colore={colori.nome} numberOfLines={1} style={{ flexShrink: 1 }}>
             {cliente}
-          </Testo>{' '}
-          · {dettaglio}
-        </Testo>
+          </Testo>
+          <Testo
+            stile="bloccoDettaglio"
+            colore={colori.dettaglio}
+            numberOfLines={1}
+            style={{ flexShrink: 100 }}
+          >
+            · {dettaglio}
+          </Testo>
+        </View>
       )}
       {icone > 0 ? (
         <View
