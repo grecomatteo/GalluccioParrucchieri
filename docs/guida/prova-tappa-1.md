@@ -38,7 +38,7 @@ Il database sul computer parte con dati di prova dichiarati come tali ("Barbiere
 
 ### Sul telefono con Expo Go
 
-Expo Go è un'app gratuita (Play Store e App Store) che apre il progetto che gira sul computer, senza installare niente di nostro. Va bene per una prova veloce, con due limiti: i **font** sono quelli del telefono e non Saira e Barlow (nell'app vera sono incorporati, in Expo Go no), e **Google e Apple** non funzionerebbero comunque (oggi sono spenti).
+Expo Go è un'app gratuita (Play Store e App Store) che apre il progetto che gira sul computer, senza installare niente di nostro. Va bene per una prova veloce, con un limite: **Google e Apple** non funzionerebbero comunque (oggi sono spenti). I **font** sono quelli veri (Saira e Barlow): nell'app vera sono incorporati, in Expo Go si scaricano dal computer all'apertura (`src/theme/caricamento-font.ts`, solo in sviluppo).
 
 1. Computer e telefono sulla **stessa rete Wi-Fi**.
 2. Trova l'indirizzo IP del computer (Windows: `ipconfig`, riga "Indirizzo IPv4", per esempio `192.168.1.20`).

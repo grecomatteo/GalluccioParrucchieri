@@ -12,7 +12,7 @@ import { Testata } from '@/components/testata';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import { Titolo } from '@/components/testo';
 import { accedi, reinviaCodice } from '@/lib/accesso/azioni';
-import { ricordaEmail } from '@/lib/accesso/email-in-attesa';
+import { passaEmail, ricordaEmail } from '@/lib/accesso/email-in-attesa';
 import { metadatiNascosti } from '@/lib/navigazione/metadati';
 import { tornaIndietro } from '@/lib/navigazione/indietro';
 import { vaiDopoAccesso } from '@/lib/ritorno';
@@ -62,7 +62,10 @@ export default function AccessoEmail() {
             <Pulsante
               titolo="Crea un account"
               variante="secondario"
-              onPress={() => router.push('/accesso/registrazione')}
+              onPress={() => {
+                passaEmail(email);
+                router.push('/accesso/registrazione');
+              }}
               disattivato={inCorso}
             />
           </>

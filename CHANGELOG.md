@@ -11,6 +11,10 @@ Cosa cambia in ogni versione dell'app, scritto per chi la usa e per chi la prova
 **Correzioni dalla prova della 0.2.0**
 
 - Con "Chiunque" il calendario mostra di nuovo tutti i giorni liberi: prima ne nascondeva una parte (per esempio 23, 24 e 25 dicembre), perché il server restituiva solo i primi 1000 orari.
+- "Sposta" si apre sul giorno dell'appuntamento, non sul primo giorno libero.
+- L'email scritta in "Accedi" resta quando si tocca "Crea un account".
+- Sul sito senza rete, se una pagina non si carica, il messaggio dice "Sei senza connessione.".
+- Su iPhone i testi di sistema dentro l'app (come il tasto sopra la tastiera dei numeri) sono in italiano.
 - "Indicazioni" apre la mappa sull'indirizzo del salone: prima usava coordinate approssimate e su iPhone mostrava il nome del salone sopra un punto a Fisciano.
 - Sugli iPhone grandi gli orari stanno di nuovo tre per riga.
 - Un indirizzo che non esiste mostra "Questa pagina non c'è." con il ritorno alla Home, al posto della pagina di errore in inglese.

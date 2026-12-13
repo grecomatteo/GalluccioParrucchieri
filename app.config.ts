@@ -29,6 +29,13 @@ const config: ExpoConfig = {
   userInterfaceStyle: 'dark',
   // Fondo della finestra nativa (expo-system-ui): niente lampi bianchi tra le schermate.
   backgroundColor: sfondo,
+  ios: {
+    infoPlist: {
+      // L'app è solo in italiano: anche i testi di sistema dentro l'app (il tasto "Fine" sopra la
+      // tastiera dei numeri, i menu di copia e incolla) in italiano, non in inglese (prova 0.2.0, P14).
+      CFBundleDevelopmentRegion: 'it',
+    },
+  },
   android: {
     adaptiveIcon: {
       // Logo completo su nero (T1-04), dentro la zona sicura: immagini generate da `npm run icone`.

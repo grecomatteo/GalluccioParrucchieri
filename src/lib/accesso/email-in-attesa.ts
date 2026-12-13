@@ -10,3 +10,21 @@ export function ricordaEmail(email: string): void {
 export function emailRicordata(): string {
   return emailInAttesa;
 }
+
+// L'email già scritta in "Accedi con l'email" quando si tocca "Crea un account": la registrazione
+// la trova nel suo campo e non va riscritta (prova della 0.2.0, P14). Anche questa solo in memoria,
+// e si consuma: la registrazione la legge una volta e la cancella.
+let emailPassata = '';
+
+export function passaEmail(email: string): void {
+  emailPassata = email.trim();
+}
+
+/** L'email passata, senza cancellarla (si può chiamare più volte nello stesso disegno). */
+export function emailPassataAllaRegistrazione(): string {
+  return emailPassata;
+}
+
+export function dimenticaEmailPassata(): void {
+  emailPassata = '';
+}

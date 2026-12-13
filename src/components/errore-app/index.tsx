@@ -13,6 +13,10 @@ import { tema } from '@/theme';
 
 export function ErroreApp({ retry }: Pick<ErrorBoundaryProps, 'retry'>) {
   const [inCorso, setInCorso] = useState(false);
+  // Sul sito, a rete spenta, la causa quasi sempre è un pezzo di pagina non scaricato: lo si dice
+  // (prova della 0.2.0, P14). Il browser sa se è offline; sul telefono non si indovina.
+  const senzaRete =
+    Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.onLine === false;
 
   async function riprova() {
     if (inCorso) return;
@@ -43,7 +47,9 @@ export function ErroreApp({ retry }: Pick<ErrorBoundaryProps, 'retry'>) {
         testID="errore-app"
         style={{ width: '100%', maxWidth: tema.larghezza.lettura, gap: tema.spazio.l }}
       >
-        <Titolo livello="l">Qualcosa si è inceppato.</Titolo>
+        <Titolo livello="l">
+          {senzaRete ? 'Sei senza connessione.' : 'Qualcosa si è inceppato.'}
+        </Titolo>
         <Testo colore="testoSecondario" accessibilityLiveRegion="polite">
           Controlla la connessione e riprova. Se succede ancora, chiudi e riapri l&apos;app.
         </Testo>

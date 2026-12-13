@@ -227,7 +227,12 @@ export function PassoOrario({
         : [],
     [fuso, orari.data, ordine, barbiereDiAdesso, inizioDiAdesso],
   );
-  const giornoAperto = giorni.find((g) => g.chiave === giorno) ?? giorni[0] ?? null;
+  // Spostando, finché non se ne sceglie un altro si apre il giorno dell'appuntamento: chi vuole solo
+  // cambiare ora non deve ritrovarlo (prova della 0.2.0, P14). Senza altri orari liberi quel giorno,
+  // il primo giorno libero.
+  const giornoDiAdesso = spostando && fuso ? dataLocale(spostando.inizio, fuso) : null;
+  const giornoAperto =
+    giorni.find((g) => g.chiave === (giorno ?? giornoDiAdesso)) ?? giorni[0] ?? null;
   const primiOrdinati = useMemo(
     () =>
       [...(primi.data ?? [])]
