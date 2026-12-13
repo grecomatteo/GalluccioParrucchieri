@@ -24,6 +24,8 @@ export type Notifica = {
   email: string | null;
   /** Contatti del salone, per le email (migrazione 0027). */
   salone: Salone;
+  /** Nome breve del cliente, solo negli avvisi ai barbieri (migrazione 0034). */
+  cliente?: string | null;
 };
 
 export type RicevutaDaSalvare = { dispositivo_id: string; ticket: string };
@@ -82,6 +84,7 @@ type RigaLotto = {
   salone_indirizzo: string | null;
   salone_citta: string | null;
   salone_telefono: string | null;
+  cliente: string | null;
 };
 
 function dispositivi(valore: unknown): Dispositivo[] {
@@ -133,6 +136,7 @@ export function creaCoda(pool: Pick<Pool, 'query'>): Coda {
             citta: r.salone_citta,
             telefono: r.salone_telefono,
           },
+          cliente: r.cliente,
         };
       });
     },

@@ -198,6 +198,7 @@ Auth scrive una voce in `auth.audit_log_entries` a ogni accesso, uscita e rinnov
 
 - **Immagini**: Renovate apre una PR quando esce una versione nuova (gruppo "stack Supabase", sempre con revisione). Prima di unirla si confronta `infra/supabase/` con la release ufficiale corrispondente di Supabase self-hosted (cambi a gateway, SQL di avvio, variabili) e si legge il loro CHANGELOG.
 - **Sulla VPS**, a mano: `backup.sh`, `git checkout <tag>`, `compose.sh pull`, `compose.sh up -d`, `migrazioni.sh`, prove a mano. Se applica almeno una migrazione, `migrazioni.sh` riavvia da solo il postino (quando c'è ed è acceso): le impostazioni di un ruolo, come i tempi massimi del postino della 0025, valgono solo per le connessioni aperte dopo. Il postino non ha stato, quindi il riavvio non perde messaggi (ADR 0005). Un servizio nuovo che si collega con un ruolo proprio va aggiunto all'elenco in `migrazioni.sh`. Rollback: tag precedente e `up -d`; se il database è cambiato, ripristino del backup appena fatto.
+- **Realtime 2.181.0 (tappa 3, migrazione 0034)**: l'immagine è passata da 2.177.1 a 2.181.0, la versione su cui è stata provata l'agenda in tempo reale (2.177.1 non si scaricava nell'ambiente di prova). Al primo deploy dopo la 0034 si verifica sulla VPS: `compose.sh up -d realtime` sano (healthcheck), la policy `agenda_staff_legge` su `realtime.messages` c'è dopo `migrazioni.sh` (da ricontrollare a ogni aggiornamento dell'immagine di Realtime, che potrebbe ricreare la tabella) (`select polname from pg_policy where polrelid = 'realtime.messages'::regclass`), e dal gestionale un barbiere collegato vede comparire una prenotazione fatta da un altro telefono senza ricaricare. Se Realtime non parte, l'agenda resta corretta con la rilettura ogni 60 secondi (T3-03).
 - **Mai** `docker compose down -v` o `docker system prune --volumes` sulla VPS: cancellano i dati.
 
 ## GDPR e regole degli store
@@ -242,7 +243,8 @@ Il sito non è ancora online: il tunnel oggi lascia passare solo l'API, e dove s
 9. **Postino**: `healthy`, token di Expo con "Enhanced Security for Push Notifications" accesa, una prenotazione di prova arriva come notifica sul telefono e come email a un account senza telefono.
 10. **Email**: dominio verificato su Sweego, mittente registrato presso Apple per l'email nascosta, testi in italiano collegati e provati (anche verso un indirizzo `@privaterelay.appleid.com`).
 11. **Controlli automatici sul database vero**: i lint di Studio senza avvisi, come `npm run db:controlli` in CI.
-12. **Sito**: aprendo direttamente l'indirizzo di una rotta dinamica (per esempio `/appuntamenti/<un id vero>`) il server risponde 200 e la console del browser non mostra errori ([Sito web](#sito-web)).
+12. **Agenda in tempo reale**: con il gestionale aperto, una prenotazione fatta dall'app compare entro un paio di secondi; il barbiere collegato riceve la notifica "Nuova prenotazione" (Realtime 2.181.0, vedi [Aggiornamenti](#aggiornamenti)).
+13. **Sito**: aprendo direttamente l'indirizzo di una rotta dinamica (per esempio `/appuntamenti/<un id vero>`) il server risponde 200 e la console del browser non mostra errori ([Sito web](#sito-web)).
 
 ## Come si aggiorna questa pagina
 

@@ -77,7 +77,40 @@ test('i testi di ogni tipo', () => {
     },
     promemoria_giorno_prima: { titolo: 'Ci vediamo domani', corpo: 'Taglio con Luigi alle 17:30.' },
     promemoria_ora_prima: { titolo: 'Ci vediamo domani', corpo: 'Taglio con Luigi alle 17:30.' },
+    staff_nuova: { titolo: 'Nuova prenotazione', corpo: 'Un cliente, domani alle 17:30, Taglio.' },
+    staff_spostata: { titolo: 'Spostato da Un cliente', corpo: 'Taglio, ora è domani alle 17:30.' },
+    staff_disdetta: { titolo: 'Disdetto da Un cliente', corpo: 'Taglio, domani alle 17:30.' },
   });
+});
+
+test('notifiche ai barbieri: nome breve del cliente, senza il nome del barbiere', () => {
+  const adesso = d('2026-12-11T09:00:00Z');
+  const base = {
+    inizio: d('2026-12-17T16:30:00Z'),
+    servizio: 'Sfumatura + barba',
+    barbiere: 'Luigi',
+    fusoOrario: ROMA,
+    cliente: 'Marco R.',
+  };
+  assert.deepEqual(testoPush({ ...base, tipo: 'staff_nuova' }, adesso), {
+    titolo: 'Nuova prenotazione',
+    corpo: 'Marco R., giovedì 17 dicembre alle 17:30, Sfumatura + barba.',
+  });
+  assert.equal(
+    testoPush({ ...base, tipo: 'staff_spostata' }, adesso).titolo,
+    'Spostato da Marco R.',
+  );
+  assert.equal(
+    testoPush({ ...base, tipo: 'staff_disdetta' }, adesso).titolo,
+    'Disdetto da Marco R.',
+  );
+  for (const tipo of ['staff_nuova', 'staff_spostata', 'staff_disdetta'] as const) {
+    assert.doesNotMatch(JSON.stringify(testoPush({ ...base, tipo }, adesso)), /Luigi/);
+    assert.match(
+      JSON.stringify(testoPush({ ...base, cliente: '   ', tipo }, adesso)),
+      /Un cliente/,
+    );
+  }
 });
 
 test('nessun testo supera i limiti del servizio push, anche con nomi lunghi', () => {
