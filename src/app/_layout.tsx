@@ -16,6 +16,7 @@ import { SessioneProvider } from '@/lib/sessione';
 import { tema } from '@/theme';
 import { useFontPronti } from '@/theme/caricamento-font';
 import { temaNavigazione } from '@/theme/navigazione';
+import { nessunTitolo } from '@/lib/navigazione/nessun-titolo';
 
 // La schermata di avvio di sistema resta finché l'apertura animata non ha disegnato il suo primo
 // fotogramma: lo stesso fondo `sfondo-profondo`, senza lampi (src/components/apertura/).
@@ -85,12 +86,16 @@ export default function RootLayout() {
                         options={{
                           ...intestazioneScura,
                           title: 'Informativa privacy',
-                          headerTitle: '',
+                          headerTitle: nessunTitolo,
                         }}
                       />
                       <Stack.Screen
                         name="termini"
-                        options={{ ...intestazioneScura, title: 'Termini', headerTitle: '' }}
+                        options={{
+                          ...intestazioneScura,
+                          title: 'Termini',
+                          headerTitle: nessunTitolo,
+                        }}
                       />
                       {/* "Ti avvisiamo noi" dopo il primo accesso. Il gesto indietro di iPhone resta:
                       vale "Non ora" (la schermata lo segna come vista). */}

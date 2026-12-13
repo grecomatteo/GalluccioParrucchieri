@@ -1,3 +1,6 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
+
 import { render } from '@testing-library/react-native';
 
 import { generateMetadata as metadatiBenvenuto } from '@/app/accesso';
@@ -39,5 +42,22 @@ describe('titolo e indicizzazione delle pagine', () => {
   it('su iPhone e Android i titoli non disegnano niente', async () => {
     expect((await render(<TitoloPagina titolo="Accedi" />)).toJSON()).toBeNull();
     expect((await render(<TitoloDelSito />)).toJSON()).toBeNull();
+  });
+
+  it('ogni schermata dà il suo titolo alla scheda del browser (WCAG 2.4.2, prova 0.2.0, P14)', () => {
+    const app = join(__dirname, '..', '..', 'app');
+    const file = (cartella: string): string[] =>
+      readdirSync(cartella).flatMap((nome) => {
+        const percorso = join(cartella, nome);
+        return statSync(percorso).isDirectory() ? file(percorso) : [percorso];
+      });
+    // La Home ha il nome del salone (il titolo di riserva); il resto non è una schermata del cliente.
+    const senzaTitolo = ['(cliente)/index.tsx', '(sviluppo)/catalogo.tsx', '+html.tsx'];
+    const mancanti = file(app)
+      .filter((f) => f.endsWith('.tsx') && !f.endsWith('_layout.tsx'))
+      .map((f) => relative(app, f))
+      .filter((f) => !senzaTitolo.includes(f))
+      .filter((f) => !/<TitoloPagina |<PaginaLegale /.test(readFileSync(join(app, f), 'utf8')));
+    expect(mancanti).toEqual([]);
   });
 });

@@ -3,6 +3,7 @@
 import { Stack } from 'expo-router';
 
 import { tema } from '@/theme';
+import { nessunTitolo } from '@/lib/navigazione/nessun-titolo';
 
 // Aperta da un indirizzo (sul sito, o ricaricando /profilo/dati), sotto la pagina c'è
 // comunque il profilo: "indietro" e "Salva" tornano lì e non alla Home.
@@ -22,7 +23,7 @@ export default function LayoutProfilo() {
         options={{
           title: 'I tuoi dati',
           headerShown: true,
-          headerTitle: '',
+          headerTitle: nessunTitolo,
           headerStyle: { backgroundColor: tema.colori.sfondo },
           headerTintColor: tema.colori.testo,
           headerShadowVisible: false,
@@ -35,7 +36,7 @@ export default function LayoutProfilo() {
         options={{
           title: 'Notifiche',
           headerShown: true,
-          headerTitle: '',
+          headerTitle: nessunTitolo,
           headerStyle: { backgroundColor: tema.colori.sfondo },
           headerTintColor: tema.colori.testo,
           headerShadowVisible: false,
