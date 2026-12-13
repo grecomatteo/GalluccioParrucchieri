@@ -62,17 +62,18 @@ export function indirizzoCompleto(contatti: Contatti): string | null {
   return parti.length > 0 ? parti.join(', ') : null;
 }
 
+/**
+ * "Indicazioni": la mappa cerca l'**indirizzo**, le coordinate servono solo se l'indirizzo manca.
+ * Con le coordinate davanti, se non sono precise, Google apriva un punto qualsiasi e Mappe di
+ * Apple metteva il nome del salone sopra un punto di un altro comune (report di prova 0.2.0, P2).
+ */
 export function collegamentoMappa(contatti: Contatti, piattaforma: Piattaforma): string | null {
-  const indirizzo = indirizzoCompleto(contatti);
   const { posizione } = contatti;
-  if (!indirizzo && !posizione) return null;
   const coordinate = posizione ? `${posizione.latitudine},${posizione.longitudine}` : null;
-  if (piattaforma === 'ios') {
-    const parametri = [`q=${encodeURIComponent(indirizzo ?? coordinate ?? '')}`];
-    if (coordinate) parametri.push(`ll=${coordinate}`);
-    return `https://maps.apple.com/?${parametri.join('&')}`;
-  }
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(coordinate ?? indirizzo ?? '')}`;
+  const cerca = indirizzoCompleto(contatti) ?? coordinate;
+  if (!cerca) return null;
+  if (piattaforma === 'ios') return `https://maps.apple.com/?q=${encodeURIComponent(cerca)}`;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(cerca)}`;
 }
 
 export function collegamentiContatti(contatti: Contatti, piattaforma: Piattaforma): Collegamenti {

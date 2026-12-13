@@ -12,6 +12,11 @@ Cosa cambia in ogni versione dell'app, scritto per chi la usa e per chi la prova
 
 - Con "Chiunque" il calendario mostra di nuovo tutti i giorni liberi: prima ne nascondeva una parte (per esempio 23, 24 e 25 dicembre), perché il server restituiva solo i primi 1000 orari.
 - Sul sito ogni pagina ha il suo nome nella scheda del browser (Prenota, I tuoi appuntamenti, Carta fedeltà…), e Informativa, Termini, I tuoi dati e Notifiche non hanno più un titolo vuoto che il lettore di schermo annunciava.
+- "Indicazioni" apre la mappa sull'indirizzo del salone: prima usava coordinate approssimate e su iPhone mostrava il nome del salone sopra un punto a Fisciano.
+- Sugli iPhone grandi gli orari stanno di nuovo tre per riga.
+- Un indirizzo che non esiste mostra "Questa pagina non c'è." con il ritorno alla Home, al posto della pagina di errore in inglese.
+- Nelle schermate "I tuoi dati" e "Notifiche" del sito la freccia indietro ha l'area toccabile della misura giusta.
+- Dopo uno spostamento l'app non manda più due richieste inutili che il server rifiutava, e tornando da "Non lo trovo" l'indirizzo resta pulito.
 - Sul sito, a rete spenta, Conferma, Sposta e Disdici danno subito "Connessione assente o lenta" con Riprova: prima restavano in attesa senza dirlo e poi partivano da soli al ritorno della rete.
 
 **Sicurezza e privacy**

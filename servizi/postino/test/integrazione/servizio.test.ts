@@ -46,89 +46,96 @@ async function aspettaFinche(condizione: () => boolean, ms: number) {
   return true;
 }
 
-test('si sveglia con NOTIFY, scrive il file di salute, si chiude pulito con SIGTERM', async () => {
-  const u = new URL(URL_ADMIN);
-  const cartella = mkdtempSync(join(tmpdir(), 'postino-'));
-  const salute = join(cartella, 'vivo');
-  const segreto = join(cartella, 'db');
-  await import('node:fs/promises').then((fs) => fs.writeFile(segreto, `${PASSWORD_LOCALE}\n`));
+// Il servizio gira in un container Linux, dove la chiusura arriva con SIGTERM; Windows non ha i
+// segnali POSIX e la prova si salta (report di prova della 0.2.0, P5). La CI, su Linux, la fa sempre.
+const suPosix = process.platform === 'win32' ? test.skip : test;
 
-  const figlio = spawn(process.execPath, ['src/main.ts'], {
-    env: {
-      PATH: process.env.PATH,
-      POSTINO_DB_HOST: u.hostname,
-      POSTINO_DB_PORT: u.port || '5432',
-      POSTINO_DB_NAME: u.pathname.slice(1) || 'postgres',
-      POSTINO_DB_PASSWORD_FILE: segreto,
-      EXPO_ACCESS_TOKEN: 'token-di-prova',
-      POSTINO_EXPO_URL: finto.url,
-      POSTINO_INTERVALLO_SECONDI: '600', // così solo NOTIFY può svegliarlo in tempo
-      POSTINO_FILE_SALUTE: salute,
-    },
-  });
-  let log = '';
-  figlio.stdout.on('data', (d) => (log += d));
-  figlio.stderr.on('data', (d) => (log += d));
-  const uscita = new Promise<number | null>((ok) => figlio.on('exit', (codice) => ok(codice)));
+suPosix(
+  'si sveglia con NOTIFY, scrive il file di salute, si chiude pulito con SIGTERM',
+  async () => {
+    const u = new URL(URL_ADMIN);
+    const cartella = mkdtempSync(join(tmpdir(), 'postino-'));
+    const salute = join(cartella, 'vivo');
+    const segreto = join(cartella, 'db');
+    await import('node:fs/promises').then((fs) => fs.writeFile(segreto, `${PASSWORD_LOCALE}\n`));
 
-  try {
-    assert.ok(await aspettaFinche(() => log.includes('ascolto_attivo'), 10_000), log);
-    assert.ok(
-      await aspettaFinche(() => {
-        try {
-          return statSync(salute).size > 0;
-        } catch {
-          return false;
-        }
-      }, 5_000),
-    );
+    const figlio = spawn(process.execPath, ['src/main.ts'], {
+      env: {
+        PATH: process.env.PATH,
+        POSTINO_DB_HOST: u.hostname,
+        POSTINO_DB_PORT: u.port || '5432',
+        POSTINO_DB_NAME: u.pathname.slice(1) || 'postgres',
+        POSTINO_DB_PASSWORD_FILE: segreto,
+        EXPO_ACCESS_TOKEN: 'token-di-prova',
+        POSTINO_EXPO_URL: finto.url,
+        POSTINO_INTERVALLO_SECONDI: '600', // così solo NOTIFY può svegliarlo in tempo
+        POSTINO_FILE_SALUTE: salute,
+      },
+    });
+    let log = '';
+    figlio.stdout.on('data', (d) => (log += d));
+    figlio.stderr.on('data', (d) => (log += d));
+    const uscita = new Promise<number | null>((ok) => figlio.on('exit', (codice) => ok(codice)));
 
-    const id = randomUUID();
-    const email = `${id}@postino.test`;
-    const token = `ExponentPushToken[${id.replaceAll('-', '').slice(0, 22)}]`;
-    await admin.query(
-      `insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, raw_app_meta_data, created_at, updated_at)
+    try {
+      assert.ok(await aspettaFinche(() => log.includes('ascolto_attivo'), 10_000), log);
+      assert.ok(
+        await aspettaFinche(() => {
+          try {
+            return statSync(salute).size > 0;
+          } catch {
+            return false;
+          }
+        }, 5_000),
+      );
+
+      const id = randomUUID();
+      const email = `${id}@postino.test`;
+      const token = `ExponentPushToken[${id.replaceAll('-', '').slice(0, 22)}]`;
+      await admin.query(
+        `insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, raw_app_meta_data, created_at, updated_at)
        values ($1, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', $2, '{}', '{}', now(), now())`,
-      [id, email],
-    );
-    await admin.query(
-      `insert into public.dispositivi_notifiche (utente_id, token, piattaforma) values ($1, $2, 'android')`,
-      [id, token],
-    );
-    const {
-      rows: [b],
-    } = await admin.query(
-      `insert into public.barbieri (nome) values ('Postino servizio') returning id`,
-    );
-    const {
-      rows: [s],
-    } = await admin.query(
-      `insert into public.servizi (nome, durata_minuti, prezzo_centesimi) values ('Postino servizio', 30, 0) returning id`,
-    );
-    const inizio = Date.now();
-    await admin.query(
-      `insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo)
+        [id, email],
+      );
+      await admin.query(
+        `insert into public.dispositivi_notifiche (utente_id, token, piattaforma) values ($1, $2, 'android')`,
+        [id, token],
+      );
+      const {
+        rows: [b],
+      } = await admin.query(
+        `insert into public.barbieri (nome) values ('Postino servizio') returning id`,
+      );
+      const {
+        rows: [s],
+      } = await admin.query(
+        `insert into public.servizi (nome, durata_minuti, prezzo_centesimi) values ('Postino servizio', 30, 0) returning id`,
+      );
+      const inizio = Date.now();
+      await admin.query(
+        `insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo)
        values ($1, $2, $3, tstzrange(now() + interval '2 days', null, '[)'))`,
-      [id, b.id, s.id],
-    );
-    assert.ok(
-      await aspettaFinche(() => finto.messaggi().some((m) => m.to === token), 5_000),
-      'messaggio non arrivato',
-    );
-    assert.ok(Date.now() - inizio < 5_000);
+        [id, b.id, s.id],
+      );
+      assert.ok(
+        await aspettaFinche(() => finto.messaggi().some((m) => m.to === token), 5_000),
+        'messaggio non arrivato',
+      );
+      assert.ok(Date.now() - inizio < 5_000);
 
-    figlio.kill('SIGTERM');
-    assert.equal(await uscita, 0);
-    assert.match(log, /"evento":"chiuso"/);
-    // Nei log niente email, token o testi.
-    assert.doesNotMatch(log, new RegExp(email.replace(/\./g, '\\.')));
-    assert.doesNotMatch(log, /ExponentPushToken\[/);
-    assert.doesNotMatch(log, /Postino servizio/);
-    assert.ok(readFileSync(salute, 'utf8').length > 0);
-  } finally {
-    figlio.kill('SIGKILL');
-  }
-});
+      figlio.kill('SIGTERM');
+      assert.equal(await uscita, 0);
+      assert.match(log, /"evento":"chiuso"/);
+      // Nei log niente email, token o testi.
+      assert.doesNotMatch(log, new RegExp(email.replace(/\./g, '\\.')));
+      assert.doesNotMatch(log, /ExponentPushToken\[/);
+      assert.doesNotMatch(log, /Postino servizio/);
+      assert.ok(readFileSync(salute, 'utf8').length > 0);
+    } finally {
+      figlio.kill('SIGKILL');
+    }
+  },
+);
 
 test('senza segreti non parte, e lo dice senza mostrare niente di riservato', async () => {
   const figlio = spawn(process.execPath, ['src/main.ts'], {

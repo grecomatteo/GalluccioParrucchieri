@@ -104,6 +104,10 @@ export default function RootLayout() {
                         options={{ headerShown: false, title: 'Notifiche' }}
                       />
                       <Stack.Screen name="(sviluppo)" options={{ headerShown: false }} />
+                      <Stack.Screen
+                        name="+not-found"
+                        options={{ headerShown: false, title: 'Pagina non trovata' }}
+                      />
                     </Stack>
                   </>
                 ) : null}
