@@ -185,8 +185,8 @@ select is((select array_agg(destinatario_id::text || tipo order by id) from priv
 
 -- ---------------------------------------------------------------------------------------------
 -- Nessun messaggio: senza account, già iniziato, inserito già annullato.
-insert into public.appuntamenti (nome_cliente, barbiere_id, servizio_id, periodo)
-values ('Signor Rossi', :'marco', :'taglio', tstzrange(pg_temp.alle('15:00', 7), null, '[)')) returning id as s1 \gset
+insert into public.appuntamenti (cliente_senza_app_id, barbiere_id, servizio_id, periodo)
+values (tests.crea_senza_app('Signor', 'Rossi'), :'marco', :'taglio', tstzrange(pg_temp.alle('15:00', 7), null, '[)')) returning id as s1 \gset
 select is(pg_temp.messaggi(:'s1'), '{}'::text[], 'cliente senza account: nessun messaggio');
 update public.appuntamenti set stato = 'annullato' where id = :'s1';
 select is(pg_temp.messaggi(:'s1'), '{}'::text[], 'nemmeno quando il salone lo annulla');

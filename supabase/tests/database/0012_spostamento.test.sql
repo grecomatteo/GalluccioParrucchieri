@@ -239,8 +239,8 @@ select throws_ok(format('update public.appuntamenti set stato = %L where id = %L
   'uno spostato non torna attivo: il suo sostituto esiste già');
 select throws_ok(format('update public.appuntamenti set stato = %L where id = %L', 'svolto', :'primo'),
   'P0001', 'Questo appuntamento è stato spostato: modifica quello nuovo', 'né svolto');
-insert into public.appuntamenti (nome_cliente, barbiere_id, servizio_id, periodo, stato)
-values ('Storico', :'gino', :'barba', tstzrange(pg_temp.alle('9:00', 3), null), 'annullato')
+insert into public.appuntamenti (cliente_senza_app_id, barbiere_id, servizio_id, periodo, stato)
+values (tests.crea_senza_app('Storico'), :'gino', :'barba', tstzrange(pg_temp.alle('9:00', 3), null), 'annullato')
 returning id as storico \gset
 select tests.come_amministratore();
 select is((select motivo_annullamento::text from public.appuntamenti where id = :'storico'), 'salone',

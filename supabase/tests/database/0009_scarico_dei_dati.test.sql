@@ -23,20 +23,19 @@ insert into public.servizi (nome, durata_minuti, prezzo_centesimi, attivo) value
 -- Anna: un appuntamento passato con barbiere e servizio poi disattivati, uno futuro con nome e
 -- telefono scritti dal salone (anche con caratteri strani), uno annullato. Creati dal salone
 -- (creato_da = Luigi).
-insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo, prezzo_centesimi, stato, nome_cliente, telefono_cliente, creato_da)
+insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo, prezzo_centesimi, stato, creato_da)
 values
-  (:'anna', :'ex', :'vecchio', tstzrange('2026-07-01 10:00+02', '2026-07-01 10:30+02'), 1000, 'svolto', null, null, :'luigi'),
-  (:'anna', :'marco', :'taglio', tstzrange('2027-01-15 10:00+01', '2027-01-15 10:30+01'), 1800, 'prenotato',
-   'Anna "la forbice" D''Angelo 💈 \ zia', '+39 333 1234567', :'luigi');
+  (:'anna', :'ex', :'vecchio', tstzrange('2026-07-01 10:00+02', '2026-07-01 10:30+02'), 1000, 'svolto', :'luigi'),
+  (:'anna', :'marco', :'taglio', tstzrange('2027-01-15 10:00+01', '2027-01-15 10:30+01'), 1800, 'prenotato', :'luigi');
 insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo, prezzo_centesimi, creato_da)
 values (:'anna', :'marco', :'taglio', tstzrange('2027-02-01 11:00+01', '2027-02-01 11:30+01'), 1800, :'luigi')
 returning id as annullato \gset
 update public.appuntamenti set stato = 'annullato' where id = :'annullato';
 -- Bruno e un cliente senza app: mai nei dati di Anna.
-insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo, prezzo_centesimi, nome_cliente)
-values (:'bruno', :'marco', :'taglio', tstzrange('2027-01-16 10:00+01', '2027-01-16 10:30+01'), 1800, 'Bruno al telefono');
-insert into public.appuntamenti (nome_cliente, telefono_cliente, barbiere_id, servizio_id, periodo, prezzo_centesimi)
-values ('Cliente al banco', '+39 333 0000000', :'marco', :'taglio', tstzrange('2027-01-17 10:00+01', '2027-01-17 10:30+01'), 1800);
+insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo, prezzo_centesimi)
+values (:'bruno', :'marco', :'taglio', tstzrange('2027-01-16 10:00+01', '2027-01-16 10:30+01'), 1800);
+insert into public.appuntamenti (cliente_senza_app_id, barbiere_id, servizio_id, periodo, prezzo_centesimi)
+values (tests.crea_senza_app('Cliente al banco', 'Forbice', '+393330000000'), :'marco', :'taglio', tstzrange('2027-01-17 10:00+01', '2027-01-17 10:30+01'), 1800);
 
 -- Modi di accesso, sessioni e registro degli accessi di Anna (e uno di Bruno).
 insert into auth.identities (provider_id, user_id, identity_data, provider, created_at, updated_at, last_sign_in_at)
@@ -75,14 +74,15 @@ create temp table scarico_nuova as select public.esporta_miei_dati() as j;
 select tests.come_amministratore();
 select is((select array_agg(k order by k) from scarico_nuova, jsonb_object_keys(j) k),
   array['account', 'appuntamenti', 'avviso_inattivita', 'dispositivi', 'fuso_orario', 'generato_il', 'messaggi',
-        'modi_di_accesso', 'profilo', 'registro_accessi', 'registro_modifiche', 'ruoli_nel_salone', 'scheda_barbiere', 'sessioni_aperte',
+        'modi_di_accesso', 'profilo', 'registro_accessi', 'registro_accessi_staff', 'registro_modifiche', 'ruoli_nel_salone', 'scheda_barbiere', 'sessioni_aperte',
         'versione'],
-  'le sezioni del file sono sempre queste (formato versione 3, migrazioni 0022, 0023, 0029 e 0030)');
+  'le sezioni del file sono sempre queste (formato versione 3, migrazioni 0022, 0023, 0029, 0030, 0032 e 0037)');
 select is((select j -> 'versione' from scarico_nuova), '3'::jsonb, 'il formato ha la versione 3 (0030)');
 select is((select j #>> '{account,email}' from scarico_nuova), 'nuova@example.com', 'l''email è nel file');
 select is((select jsonb_array_length(j -> 'appuntamenti') + jsonb_array_length(j -> 'modi_di_accesso')
   + jsonb_array_length(j -> 'sessioni_aperte') + jsonb_array_length(j -> 'registro_accessi')
-  + jsonb_array_length(j -> 'ruoli_nel_salone') + jsonb_array_length(j -> 'registro_modifiche') from scarico_nuova), 0,
+  + jsonb_array_length(j -> 'ruoli_nel_salone') + jsonb_array_length(j -> 'registro_modifiche')
+  + jsonb_array_length(j -> 'registro_accessi_staff') from scarico_nuova), 0,
   'un account appena creato ha gli elenchi vuoti (mai null)');
 select ok((select j -> 'profilo' ->> 'nome' = '' and j -> 'scheda_barbiere' = 'null'::jsonb from scarico_nuova),
   'profilo presente anche se vuoto, nessuna scheda da barbiere');
@@ -104,8 +104,8 @@ select results_eq(
   'appuntamenti in ordine di data, con barbiere e servizio anche se disattivati');
 select results_eq(
   $$select j #>> '{appuntamenti,1,nome_scritto_dal_salone}', j #>> '{appuntamenti,1,telefono_scritto_dal_salone}' from scarico_anna$$,
-  $$values ('Anna "la forbice" D''Angelo 💈 \ zia', '+39 333 1234567')$$,
-  'nome e telefono scritti dal salone sono nel file, con virgolette, emoji e barre intatte');
+  $$values (null::text, null::text)$$,
+  'nome e telefono scritti dal salone: chiavi rimaste nel file, vuote dalla 0031 (la scheda senza app non è del cliente)');
 select ok((select not (j -> 'appuntamenti' -> 0 ? 'note') from scarico_anna),
   'nessuna nota negli appuntamenti (il salone non le tiene)');
 select is((select j #>> '{appuntamenti,1,inizio}' from scarico_anna), '2027-01-15T10:00:00+01:00',

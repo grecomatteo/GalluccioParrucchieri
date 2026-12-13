@@ -368,9 +368,10 @@ function prestazioniOrari({ dati, query, q, verifica }) {
        then ${q(SENZA_PAUSA)} else ${q(CON_PAUSA)} end::jsonb, true)`;
     const righe = query(`
 begin;
-insert into public.appuntamenti (nome_cliente, barbiere_id, servizio_id, periodo)
-select 'Stress orari', ${q(barbiere)}, ${q(servizio)}, tstzrange(t, t + interval '30 minutes')
-from generate_series(1, 60) g, generate_series(0, 11) k,
+with scheda as (insert into public.clienti_senza_app (nome) values ('Stress Orari') returning id)
+insert into public.appuntamenti (cliente_senza_app_id, barbiere_id, servizio_id, periodo)
+select scheda.id, ${q(barbiere)}, ${q(servizio)}, tstzrange(t, t + interval '30 minutes')
+from scheda, generate_series(1, 60) g, generate_series(0, 11) k,
      lateral (select ((current_date + g)::timestamp + time '09:00' + k * interval '30 minutes') at time zone ${fuso} as t) x;
 select set_config('request.jwt.claims', ${q(JSON.stringify({ sub: dati.proprietario, role: 'authenticated' }))}, true), set_config('role', 'authenticated', true) \\g /dev/null
 select 'lasciati:' || public.salva_orario(${q(barbiere)}, null, ${q(CON_PAUSA)}, true);

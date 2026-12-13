@@ -327,13 +327,13 @@ select tests.come(:'luigi');
 -- Il salone inserisce fuori orario di proposito (eccezione), dal server senza account (B1) e un
 -- appuntamento poi annullato.
 select tests.come_amministratore();
-insert into public.appuntamenti (barbiere_id, servizio_id, nome_cliente, periodo)
-values (:'paolo', :'barba', 'Dal server', tstzrange(pg_temp.alle('20:30'), pg_temp.alle('20:45')));
+insert into public.appuntamenti (barbiere_id, servizio_id, cliente_senza_app_id, periodo)
+values (:'paolo', :'barba', tests.crea_senza_app('Dal server'), tstzrange(pg_temp.alle('20:30'), pg_temp.alle('20:45')));
 select tests.come(:'luigi');
-insert into public.appuntamenti (barbiere_id, servizio_id, nome_cliente, periodo)
-values (:'paolo', :'barba', 'Al banco', tstzrange(pg_temp.alle('20:00'), pg_temp.alle('20:15')));
-insert into public.appuntamenti (barbiere_id, servizio_id, nome_cliente, periodo, stato)
-values (:'paolo', :'barba', 'Annullato', tstzrange(pg_temp.alle('21:00'), pg_temp.alle('21:15')), 'annullato');
+insert into public.appuntamenti (barbiere_id, servizio_id, cliente_senza_app_id, periodo)
+values (:'paolo', :'barba', tests.crea_senza_app('Al banco'), tstzrange(pg_temp.alle('20:00'), pg_temp.alle('20:15')));
+insert into public.appuntamenti (barbiere_id, servizio_id, cliente_senza_app_id, periodo, stato)
+values (:'paolo', :'barba', tests.crea_senza_app('Annullato'), tstzrange(pg_temp.alle('21:00'), pg_temp.alle('21:15')), 'annullato');
 -- Luigi toglie il periodo: torna la pausa, l'appuntamento di Anna resta ma è fuori orario.
 delete from public.periodi_orario where id = :'natale';
 select is((select count(*)::int from public.orari_settimanali where periodo_id = :'natale'), 0,

@@ -70,11 +70,11 @@ select is((select count(*)::int from private.account_eliminati where id not in (
   'nessuno degli account nell''elenco esiste ancora');
 
 -- Simula un ripristino: Bruno e Dario sono stati eliminati dopo il backup, che li riporta.
--- Bruno ha un appuntamento futuro (con telefono), uno passato e voci nel registro degli accessi;
+-- Bruno ha un appuntamento futuro, uno passato e voci nel registro degli accessi;
 -- Dario ha solo il profilo. Un id dell'elenco mai esistito non dà fastidio.
-insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo, stato, telefono_cliente)
-values (:'bruno', :'marco', :'taglio', tstzrange(now() + interval '2 days', now() + interval '2 days' + interval '30 minutes'), 'prenotato', '+39 333 1234567'),
-       (:'bruno', :'marco', :'taglio', tstzrange(now() - interval '9 days', now() - interval '9 days' + interval '30 minutes'), 'svolto', null);
+insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo, stato)
+values (:'bruno', :'marco', :'taglio', tstzrange(now() + interval '2 days', now() + interval '2 days' + interval '30 minutes'), 'prenotato'),
+       (:'bruno', :'marco', :'taglio', tstzrange(now() - interval '9 days', now() - interval '9 days' + interval '30 minutes'), 'svolto');
 insert into auth.audit_log_entries (instance_id, id, payload, created_at)
 values ('00000000-0000-0000-0000-000000000000', gen_random_uuid(),
         jsonb_build_object('actor_id', :'bruno', 'actor_username', 'bruno@example.com'), now());
@@ -86,8 +86,8 @@ select is((select private.riapplica_eliminazioni()), 2, 'il ripristino rifà l''
 select is((select count(*)::int from auth.users where id in (:'bruno', :'dario')), 0, 'Bruno e Dario non esistono più');
 select is((select count(*)::int from public.profili where id in (:'bruno', :'dario')), 0, 'né i loro profili');
 select results_eq(
-  $$select stato::text, cliente_id, telefono_cliente from public.appuntamenti where barbiere_id = '$$ || :'marco' || $$' order by lower(periodo)$$,
-  $$values ('svolto', null::uuid, null::text), ('annullato', null::uuid, null::text)$$,
+  $$select stato::text, cliente_id from public.appuntamenti where barbiere_id = '$$ || :'marco' || $$' order by lower(periodo)$$,
+  $$values ('svolto', null::uuid), ('annullato', null::uuid)$$,
   'gli appuntamenti di Bruno restano anonimi, il futuro annullato');
 select is((select count(*)::int from auth.audit_log_entries where payload ->> 'actor_id' = :'bruno'), 0,
   'il registro degli accessi non conserva più Bruno');

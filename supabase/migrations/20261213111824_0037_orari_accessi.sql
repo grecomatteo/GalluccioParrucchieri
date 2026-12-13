@@ -12,11 +12,12 @@
 -- - trigger su barbieri: un barbiere con appuntamenti futuri non si disattiva (anche con l'update
 --   diretto), e un barbiere nuovo nasce con l'orario base del salone;
 -- - public.staff, public.aggiungi_staff, public.togli_staff sotto il lock consultivo "staff", con
---   il registro private.storico_staff (24 mesi, private.pulisci_storico_staff).
+--   il registro private.storico_staff (24 mesi, private.pulisci_storico_staff);
+-- - esporta_miei_dati: la versione della 0032 con le righe del registro degli accessi.
 --
 -- Arriva da un thread parallelo alla corsia del database: non ridefinisce prepara_appuntamento,
--- accoda_notifiche, elimina_account, esporta_miei_dati né le funzioni di pulizia (piano, I7). Le
--- regole delle prenotazioni (impostazioni_salone) si cambiano con i grant per colonna di oggi.
+-- accoda_notifiche, elimina_account né le funzioni di pulizia (piano, I7). Le regole delle
+-- prenotazioni (impostazioni_salone) si cambiano con i grant per colonna di oggi.
 
 -- ---------------------------------------------------------------------------------------------
 -- Fasce di una settimana tipo
@@ -447,31 +448,16 @@ security definer
 set search_path = ''
 as $$
 declare
-  a public.appuntamenti;
   b public.appuntamenti;
 begin
   if not coalesce((select private.e_staff()), false) then
     raise exception 'Solo il salone' using errcode = '42501';
   end if;
 
-  select * into a from public.appuntamenti x where x.id = tieni_fuori_orario.appuntamento_id;
-  if a.id is null then
-    perform private.rifiuta('non_trovato', 'Appuntamento non trovato');
-  end if;
-  if a.cliente_id is not null then
-    perform 1 from public.profili p where p.id = a.cliente_id for key share;
-    perform pg_advisory_xact_lock(hashtextextended(a.cliente_id::text, 0));
-  end if;
-  perform pg_advisory_xact_lock(hashtextextended('barbiere:' || a.barbiere_id::text, 0));
-  select * into b from public.appuntamenti x where x.id = a.id for update;
-  if b.id is null then
-    perform private.rifiuta('non_trovato', 'Appuntamento non trovato');
-  end if;
-  -- Passato a un altro barbiere o cliente mentre si prendevano i lock: quelli presi non sono più i
-  -- suoi, e riprovare qui li prenderebbe fuori ordine. L'app rilegge e riprova.
-  if b.cliente_id is distinct from a.cliente_id or b.barbiere_id <> a.barbiere_id then
-    perform private.rifiuta('appuntamento_cambiato', 'L''appuntamento è appena cambiato: riprova');
-  end if;
+  -- Lock nell'ordine di tutte le operazioni del salone (0032): profilo e lock del cliente, account
+  -- di chi lavora (che non si elimina a metà), barbiere, riga. Se cliente o barbiere cambiano
+  -- mentre si prendono i lock: appuntamento_cambiato, l'app rilegge e riprova.
+  b := private.blocca_appuntamento_salone(tieni_fuori_orario.appuntamento_id);
   if b.stato <> 'prenotato' or upper(b.periodo) <= now() then
     perform private.rifiuta('non_modificabile', 'Questo appuntamento non si può più cambiare');
   end if;
@@ -831,6 +817,236 @@ $$;
 -- Permessi
 
 revoke all on function private.leggi_fasce(jsonb) from public, anon, authenticated;
+-- ---------------------------------------------------------------------------------------------
+-- Scarico dei dati: le righe del registro degli accessi dello staff
+
+-- Come la versione della 0032 (sempre versione 3: una voce in più non rompe chi legge il file),
+-- con la voce registro_accessi_staff. Il resto è identico.
+create or replace function public.esporta_miei_dati()
+returns jsonb
+language plpgsql
+-- Volatile (il predefinito): imposta il fuso orario per la durata della chiamata.
+-- security definer: deve leggere auth.users, le identità, le sessioni e i nomi di barbieri e
+-- servizi disattivati, che la RLS nasconde al cliente. Ogni lettura è filtrata su auth.uid().
+security definer
+set search_path = ''
+-- Le date escono nel fuso del salone (impostato più sotto); questo valore e quello impostato
+-- dentro valgono solo per la durata della funzione.
+set "TimeZone" = 'UTC'
+as $$
+declare
+  utente uuid := (select auth.uid());
+  fuso text;
+  risultato jsonb;
+begin
+  if utente is null then
+    raise exception 'Accesso richiesto' using errcode = '42501';
+  end if;
+
+  select fuso_orario into fuso from public.impostazioni_salone;
+  perform pg_catalog.set_config('TimeZone', coalesce(fuso, 'UTC'), true);
+
+  -- Una sola istruzione: tutte le parti vedono lo stesso istante del database, anche se in
+  -- parallelo l'account si sta eliminando.
+  select jsonb_build_object(
+    'versione', 3,
+    'generato_il', now(),
+    'fuso_orario', coalesce(fuso, 'UTC'),
+    'account', jsonb_build_object(
+      'email', u.email,
+      'email_confermata_il', u.email_confirmed_at,
+      'telefono', u.phone,
+      -- Cambi di email o telefono chiesti e non ancora confermati.
+      'nuova_email_da_confermare', nullif(u.email_change, ''),
+      'nuovo_telefono_da_confermare', nullif(u.phone_change, ''),
+      'creato_il', u.created_at,
+      'ultimo_accesso_il', u.last_sign_in_at,
+      -- Quello che l'app ha mandato alla registrazione (nome, cognome, data di nascita,
+      -- consenso) o che ha dato Google o Apple (nome, foto del profilo).
+      'dati_di_registrazione', coalesce(u.raw_user_meta_data, '{}'::jsonb)
+    ),
+    'modi_di_accesso', coalesce((
+      select jsonb_agg(jsonb_build_object(
+          'modo', i.provider,
+          'email', i.email,
+          'collegato_il', i.created_at,
+          'ultimo_accesso_il', i.last_sign_in_at,
+          'dati_del_fornitore', coalesce(i.identity_data, '{}'::jsonb)
+        ) order by i.created_at)
+      from auth.identities i
+      where i.user_id = u.id
+    ), '[]'::jsonb),
+    'sessioni_aperte', coalesce((
+      select jsonb_agg(jsonb_build_object(
+          'aperta_il', s.created_at,
+          'ultimo_uso_il', coalesce(s.refreshed_at at time zone 'UTC', s.updated_at),
+          'dispositivo', s.user_agent,
+          'indirizzo_ip', host(s.ip)
+        ) order by s.created_at)
+      from auth.sessions s
+      where s.user_id = u.id
+    ), '[]'::jsonb),
+    'registro_accessi', coalesce((
+      select jsonb_agg(jsonb_build_object(
+          'il', a.created_at,
+          'azione', a.payload ->> 'action',
+          'indirizzo_ip', nullif(a.ip_address, '')
+        ) order by a.created_at)
+      from auth.audit_log_entries a
+      where a.payload ->> 'actor_id' = u.id::text
+    ), '[]'::jsonb),
+    'profilo', (
+      select jsonb_build_object(
+        'nome', p.nome,
+        'cognome', p.cognome,
+        'data_nascita', p.data_nascita,
+        'telefono', p.telefono,
+        'consenso_promozioni', p.consenso_promozioni,
+        'consenso_promozioni_il', p.consenso_promozioni_il,
+        'promemoria_giorno_prima', p.promemoria_giorno_prima,
+        'promemoria_ora_prima', p.promemoria_ora_prima,
+        'creato_il', p.creato_il,
+        'aggiornato_il', p.aggiornato_il
+      )
+      from public.profili p
+      where p.id = u.id
+    ),
+    -- I telefoni registrati per le notifiche, senza il token: alla persona non serve ed è una
+    -- credenziale per mandarle notifiche.
+    'dispositivi', coalesce((
+      select jsonb_agg(jsonb_build_object(
+          'piattaforma', d.piattaforma,
+          'registrato_il', d.creato_il,
+          'ultimo_uso', d.ultimo_uso
+        ) order by d.creato_il, d.id)
+      from public.dispositivi_notifiche d
+      where d.utente_id = u.id
+    ), '[]'::jsonb),
+    -- Tutti i messaggi conservati (i chiusi si cancellano dopo 30 giorni, T2-08), anche i
+    -- promemoria in attesa: tipo, canale, stato e quando. Niente testo dell'errore, che riguarda
+    -- il servizio e non la persona.
+    'messaggi', coalesce((
+      select jsonb_agg(jsonb_build_object(
+          'tipo', q.tipo,
+          'canale', q.canale,
+          'stato', q.stato,
+          'previsto_il', q.previsto_il,
+          'chiuso_il', q.chiuso_il,
+          'creato_il', q.creato_il
+        ) order by q.creato_il, q.id)
+      from private.coda_notifiche q
+      where q.destinatario_id = u.id
+    ), '[]'::jsonb),
+    -- L'avviso di inattività, se c'è (0029): da quando l'account si elimina e se l'email è
+    -- partita. Niente testo dell'errore, che riguarda il servizio e non la persona.
+    'avviso_inattivita', (
+      select jsonb_build_object(
+        'ultima_attivita_il', v.attivita_il,
+        'eliminazione_dal', v.cancellazione_dal,
+        'stato', v.stato,
+        'creato_il', v.creato_il,
+        'chiuso_il', v.chiuso_il
+      )
+      from private.avvisi_inattivita v
+      where v.utente_id = u.id
+    ),
+    'ruoli_nel_salone', coalesce((
+      select jsonb_agg(r.ruolo order by r.ruolo)
+      from public.ruoli_utente r
+      where r.utente_id = u.id
+    ), '[]'::jsonb),
+    -- Per chi è collegato a una scheda (un barbiere, o il proprietario che è anche barbiere): la
+    -- scheda (nome, specialità, foto) e quando è stata collegata.
+    'scheda_barbiere', (
+      select jsonb_build_object(
+        'nome', b.nome,
+        'specialita', b.specialita,
+        'foto_percorso', b.foto_percorso,
+        'attivo', b.attivo,
+        'collegata_il', ab.collegato_il
+      )
+      from private.account_barbieri ab
+      join public.barbieri b on b.id = ab.barbiere_id
+      where ab.utente_id = u.id
+    ),
+    -- Le modifiche agli appuntamenti fatte da questo account come staff (registro della 0032;
+    -- art. 15: chi lavora nel salone ritrova le proprie azioni). Gli appuntamenti si indicano
+    -- con giorno, barbiere e servizio, senza dati del cliente.
+    'registro_modifiche', coalesce((
+      select jsonb_agg(jsonb_build_object(
+          'quando', h.creato_il,
+          'azione', h.azione,
+          'appuntamento_id', h.appuntamento_id,
+          -- Come il resto del file: date nel fuso del salone, nomi di barbiere e servizio.
+          'prima', case when h.prima is not null then jsonb_build_object(
+            'barbiere', (select x.nome from public.barbieri x where x.id = (h.prima ->> 'barbiere_id')::uuid),
+            'servizio', (select x.nome from public.servizi x where x.id = (h.prima ->> 'servizio_id')::uuid),
+            'inizio', to_jsonb((h.prima ->> 'inizio')::timestamptz),
+            'stato', h.prima -> 'stato',
+            'motivo', h.prima -> 'motivo') end,
+          'dopo', jsonb_build_object(
+            'barbiere', (select x.nome from public.barbieri x where x.id = (h.dopo ->> 'barbiere_id')::uuid),
+            'servizio', (select x.nome from public.servizi x where x.id = (h.dopo ->> 'servizio_id')::uuid),
+            'inizio', to_jsonb((h.dopo ->> 'inizio')::timestamptz),
+            'stato', h.dopo -> 'stato',
+            'motivo', h.dopo -> 'motivo'))
+        order by h.creato_il, h.id)
+      from private.storico_appuntamenti h
+      where h.utente_id = u.id), '[]'::jsonb),
+    -- Il registro degli accessi dello staff (0037, T3-13), solo le righe che riguardano questo
+    -- account: l'accesso dato o tolto a lui e quelli dati o tolti da lui. Niente id di altre
+    -- persone: per le azioni fatte da lui basta sapere cosa e quando, come nel registro sopra.
+    'registro_accessi_staff', coalesce((
+      select jsonb_agg(jsonb_build_object(
+          'quando', g.il,
+          'azione', g.azione,
+          'riguarda_me', g.utente_id is not distinct from u.id,
+          'fatto_da_me', g.fatto_da is not distinct from u.id,
+          'prima', case when g.prima is not null then jsonb_build_object(
+            'proprietario', g.prima -> 'proprietario',
+            'barbiere', (select x.nome from public.barbieri x where x.id = (g.prima ->> 'barbiere_id')::uuid)) end,
+          'dopo', case when g.dopo is not null then jsonb_build_object(
+            'proprietario', g.dopo -> 'proprietario',
+            'barbiere', (select x.nome from public.barbieri x where x.id = (g.dopo ->> 'barbiere_id')::uuid)) end)
+        order by g.il, g.id)
+      from private.storico_staff g
+      where g.utente_id = u.id or g.fatto_da = u.id), '[]'::jsonb),
+    -- Gli appuntamenti in cui la persona è il cliente, con i nomi di barbiere e servizio anche
+    -- se disattivati. Nome e telefono scritti dal salone sono dati sulla persona.
+    'appuntamenti', coalesce((
+      select jsonb_agg(jsonb_build_object(
+          'servizio', s.nome,
+          'barbiere', b.nome,
+          'inizio', lower(ap.periodo),
+          'fine', upper(ap.periodo),
+          'stato', ap.stato,
+          'prezzo_centesimi', ap.prezzo_centesimi,
+          'annullato_il', ap.annullato_il,
+          'motivo_annullamento', ap.motivo_annullamento,
+          'nome_scritto_dal_salone', ap.nome_cliente,
+          'telefono_scritto_dal_salone', ap.telefono_cliente,
+          'creato_il', ap.creato_il,
+          'aggiornato_il', ap.aggiornato_il
+        ) order by lower(ap.periodo))
+      from public.appuntamenti ap
+      join public.servizi s on s.id = ap.servizio_id
+      join public.barbieri b on b.id = ap.barbiere_id
+      where ap.cliente_id = u.id
+    ), '[]'::jsonb)
+  )
+  into risultato
+  from auth.users u
+  where u.id = utente;
+
+  -- Token valido ma account che non c'è più (eliminato nel frattempo).
+  if risultato is null then
+    raise exception 'Account non trovato' using errcode = '42501';
+  end if;
+
+  return risultato;
+end;
+$$;
+
 revoke all on function private.fuori_orario_futuri(uuid) from public, anon, authenticated;
 revoke all on function private.blocca_orario(uuid) from public, anon, authenticated;
 revoke all on function private.conta_lasciati_fuori(uuid, uuid[], boolean) from public, anon, authenticated;

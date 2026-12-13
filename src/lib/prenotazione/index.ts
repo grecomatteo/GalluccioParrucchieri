@@ -126,7 +126,12 @@ export function useOrariLiberi(
     queryFn: async ({ pageParam }): Promise<Pagina> => {
       const s = scelta as Scelta;
       const r = regole as RegolePrenotazione;
-      const richiesta = { servizio: s.servizio, barbiere: s.barbiere, ignora: s.ignora ?? null };
+      const richiesta = {
+        servizio: s.servizio,
+        barbiere: s.barbiere,
+        ignora: s.ignora ?? null,
+        fuso: r.fuso,
+      };
       if (pageParam === null) {
         const orari = await leggiOrariLiberi(supabase(), { ...richiesta, dal: null });
         return { dal: oggiSalone(r.fuso), orari };

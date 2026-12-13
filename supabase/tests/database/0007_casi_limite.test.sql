@@ -115,13 +115,13 @@ select throws_ok(format($$insert into public.appuntamenti (id, barbiere_id, serv
 select tests.come_amministratore();
 
 select tests.come(:'luigi');
-select throws_ok(format($$insert into public.appuntamenti (nome_cliente, barbiere_id, servizio_id, periodo) values ('X', %L, %L, tstzrange(%L, 'infinity'))$$, :'paolo', :'barba', pg_temp.alle('16:00', 5)),
+select throws_ok(format($$insert into public.appuntamenti (barbiere_id, servizio_id, periodo) values (%L, %L, tstzrange(%L, 'infinity'))$$, :'paolo', :'barba', pg_temp.alle('16:00', 5)),
   '23514', null, 'nemmeno il proprietario crea un appuntamento infinito');
-select throws_ok(format($$insert into public.appuntamenti (nome_cliente, barbiere_id, servizio_id, periodo) values ('X', %L, %L, tstzrange(%L, %L))$$, :'paolo', :'barba', pg_temp.alle('09:00', 5), pg_temp.alle('09:00', 6)),
+select throws_ok(format($$insert into public.appuntamenti (barbiere_id, servizio_id, periodo) values (%L, %L, tstzrange(%L, %L))$$, :'paolo', :'barba', pg_temp.alle('09:00', 5), pg_temp.alle('09:00', 6)),
   '23514', null, 'un appuntamento di un giorno intero è rifiutato (si usa una chiusura)');
-select throws_ok(format($$insert into public.appuntamenti (nome_cliente, barbiere_id, servizio_id, periodo) values ('X', %L, %L, tstzrange(%L, %L, '(]'))$$, :'paolo', :'barba', pg_temp.alle('09:00', 5), pg_temp.alle('10:00', 5)),
+select throws_ok(format($$insert into public.appuntamenti (barbiere_id, servizio_id, periodo) values (%L, %L, tstzrange(%L, %L, '(]'))$$, :'paolo', :'barba', pg_temp.alle('09:00', 5), pg_temp.alle('10:00', 5)),
   '23514', null, 'un periodo con estremi diversi da [inizio, fine) è rifiutato');
-select lives_ok(format($$insert into public.appuntamenti (nome_cliente, barbiere_id, servizio_id, periodo) values ('Al banco', %L, %L, tstzrange(%L, %L))$$, :'paolo', :'barba', pg_temp.alle('20:00', 5), pg_temp.alle('20:45', 5)),
+select lives_ok(format($$insert into public.appuntamenti (cliente_senza_app_id, barbiere_id, servizio_id, periodo) values (tests.crea_senza_app('Al banco'), %L, %L, tstzrange(%L, %L))$$, :'paolo', :'barba', pg_temp.alle('20:00', 5), pg_temp.alle('20:45', 5)),
   'il proprietario inserisce fuori orario e con durata diversa dal servizio');
 select tests.come_amministratore();
 

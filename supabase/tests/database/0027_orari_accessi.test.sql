@@ -13,7 +13,7 @@ set local timezone = 'Europe/Rome';
 \ir ../aiuti.psql
 select tests.svuota_salone();
 
-select plan(146);
+select plan(149);
 
 -- ---------------------------------------------------------------------------------------------
 -- Preparazione
@@ -522,6 +522,24 @@ select results_eq($$select azione, (dopo ->> 'proprietario')::boolean from priva
   $$values ('aggiunto', false), ('cambiato', true), ('tolto', null::boolean)$$,
   'registro: aggiunto, cambiato, tolto (il secondo aggiungi uguale non scrive)');
 select is((select count(*)::int from private.storico_staff where fatto_da is null), 0, 'registro: c''è sempre chi l''ha fatto');
+
+-- Nello scarico dei dati (art. 15): le righe che riguardano la persona e quelle fatte da lei,
+-- senza id né email di altri.
+select tests.come(:'gianni');
+select results_eq($$select e ->> 'azione', (e ->> 'riguarda_me')::boolean, (e ->> 'fatto_da_me')::boolean
+                    from jsonb_array_elements(public.esporta_miei_dati() -> 'registro_accessi_staff') e$$,
+  $$values ('aggiunto', true, false), ('cambiato', true, false), ('cambiato', false, true),
+           ('cambiato', false, true), ('tolto', true, true)$$,
+  'scarico: Gianni ritrova gli accessi ricevuti e quelli dati da lui, in ordine');
+select ok((select (public.esporta_miei_dati() -> 'registro_accessi_staff')::text !~* (:'luigi_utente' || '|luigi@')
+             and (public.esporta_miei_dati() #>> '{registro_accessi_staff,0,dopo,barbiere}') is not null),
+  'scarico: niente id né email di chi ha agito o ricevuto, la scheda per nome');
+select tests.come(:'marco_utente');
+select results_eq($$select e ->> 'azione', (e ->> 'riguarda_me')::boolean, (e ->> 'fatto_da_me')::boolean, e -> 'dopo'
+                    from jsonb_array_elements(public.esporta_miei_dati() -> 'registro_accessi_staff') e$$,
+  $$values ('tolto', true, false, 'null'::jsonb)$$,
+  'scarico: Marco, tolto dallo staff, lo ritrova anche se non è più staff');
+select tests.come_amministratore();
 
 -- Eliminando l'account di chi ha ricevuto il ruolo resta la riga, senza id.
 delete from auth.users where id = :'gianni';

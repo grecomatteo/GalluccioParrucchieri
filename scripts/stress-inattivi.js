@@ -28,10 +28,10 @@ where id in (${lista});
 set session_replication_role = replica;
 update public.profili set aggiornato_il = now() - interval '30 months' where id in (${lista});
 delete from public.dispositivi_notifiche where utente_id in (${lista});
-insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo, prezzo_centesimi, stato, nome_cliente)
+insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo, prezzo_centesimi, stato)
 select c, b.id, s.id,
   tstzrange(now() - interval '30 months' - make_interval(hours => n::int), now() - interval '30 months' - make_interval(hours => n::int) + interval '30 minutes', '[)'),
-  1800, 'svolto', 'Stress vecchio'
+  1801, 'svolto'
 from unnest(array[${lista}]::uuid[]) with ordinality as x (c, n), public.barbieri b, public.servizi s
 where b.nome = 'Stress A' and s.nome = 'Stress 30';
 set session_replication_role = origin;
@@ -146,10 +146,10 @@ select (select count(*) from auth.users where id in (${lista})),
        (select count(*) from private.account_eliminati where id in (${lista})),
        (select count(*) - count(distinct id) from private.account_eliminati),
        (select count(*) from public.appuntamenti a join public.barbieri b on b.id = a.barbiere_id
-        where b.nome = 'Stress A' and a.cliente_id is null and a.nome_cliente is null
+        where b.nome = 'Stress A' and a.cliente_id is null and a.cliente_senza_app_id is null
           and a.stato = 'prenotato' and lower(a.periodo) > now()),
        (select count(*) from private.avvisi_inattivita where utente_id in (${lista})),
-       (select count(*) from public.appuntamenti where nome_cliente = 'Stress vecchio' and cliente_id is null),
+       (select count(*) from public.appuntamenti where prezzo_centesimi = 1801 and cliente_id is null and cliente_senza_app_id is not null),
        (select count(*) from auth.users where id in (${lasciati.map(q).join(',')})),
        (select count(*) from auth.users where id in (${siEliminano.map(q).join(',')})),
        (select count(*) from auth.users where id in (${rientratiPrima.map(q).join(',')}))`)[0]

@@ -15,6 +15,11 @@
 #   ACCOUNT_INATTIVI_ELIMINA=no gli avvisi vanno avanti ma nessun account si elimina (per esempio
 #   mentre si indaga su un guasto delle email). Se un avviso non parte da più di un giorno lo
 #   script lo scrive sull'errore standard (finisce nel journal del servizio come avviso).
+# - Schede dei clienti senza app (private.pulisci_clienti_senza_app, T2-12, migrazione 0031): via
+#   quelle il cui appuntamento più lontano nel tempo è finito da più di 24 mesi; mai con un
+#   appuntamento futuro. Al massimo 1000 per notte.
+# - Registro delle modifiche agli appuntamenti (private.pulisci_storico_appuntamenti, T3-08,
+#   migrazione 0032): via le voci più vecchie di 24 mesi.
 # - Registro degli accessi dello staff (private.pulisci_storico_staff, T3-13): righe più vecchie
 #   di 24 mesi. Il tempo sta nella funzione.
 # Uso: sudo sh infra/scripts/pulizia-registro.sh
@@ -65,3 +70,10 @@ else
   echo "Account inattivi: $1 avvisi nuovi, $2 avvisi tolti (clienti tornati); eliminazioni sospese (ACCOUNT_INATTIVI_ELIMINA=no)."
 fi
 [ "$5" -eq 0 ] || echo "Attenzione: $5 avvisi di inattività non partono da più di un giorno. Controlla il postino e Sweego (registro del postino, evento avviso_inattivita)." >&2
+schede="$(sh "$INFRA/scripts/compose.sh" exec -T db psql -U postgres -h localhost -d postgres \
+  -v ON_ERROR_STOP=1 -X -q -At -c "select private.pulisci_clienti_senza_app()")"
+echo "Clienti senza app: tolte $schede schede con l'ultimo appuntamento oltre i 24 mesi."
+
+storico="$(sh "$INFRA/scripts/compose.sh" exec -T db psql -U postgres -h localhost -d postgres \
+  -v ON_ERROR_STOP=1 -X -q -At -c "select private.pulisci_storico_appuntamenti()")"
+echo "Registro delle modifiche agli appuntamenti: tolte $storico voci oltre i 24 mesi."

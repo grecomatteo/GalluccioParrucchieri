@@ -15,9 +15,9 @@ async function scaricoDeiDati({ dati, psql, query, come, q, verifica, conta }) {
   //    Lo scarico resta sotto i 200 ms.
   const fedele = dati.clienti[2];
   query(`
-insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo, stato, nome_cliente)
+insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo, stato)
 select ${q(fedele)}, (array[${dati.barbieri.slice(0, 4).map(q).join(',')}]::uuid[])[1 + (i % 4)],
-       ${q(dati.servizi[1])}, tstzrange(t, t + interval '30 minutes'), 'svolto', 'Cliente ' || i
+       ${q(dati.servizi[1])}, tstzrange(t, t + interval '30 minutes'), 'svolto'
 from (select i, date_trunc('hour', now()) - interval '3000 days' + i * interval '61 minutes' as t
       from generate_series(1, 1000) i) x;`);
   query(`

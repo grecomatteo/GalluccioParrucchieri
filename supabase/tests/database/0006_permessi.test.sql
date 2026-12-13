@@ -5,16 +5,18 @@
 begin;
 \ir ../aiuti.psql
 
-select plan(72);
+select plan(88);
 
 select tables_are('public', array[
-  'appuntamenti', 'barbieri', 'barbieri_servizi', 'chiusure', 'dispositivi_notifiche', 'impostazioni_salone',
+  'appuntamenti', 'barbieri', 'barbieri_servizi', 'chiusure', 'clienti_senza_app', 'dispositivi_notifiche', 'impostazioni_salone',
   'orari_settimanali', 'periodi_orario', 'profili', 'ruoli_utente', 'servizi'
 ], 'le tabelle esposte dall''API sono solo queste');
-select functions_are('public', array['agenda_salone', 'aggiungi_staff', 'annulla_appuntamento', 'appuntamenti_fuori_orario',
-  'appuntamento_salone', 'chiusure_salone', 'elimina_account', 'elimina_periodo', 'esporta_miei_dati', 'miei_appuntamenti',
-  'mio_ruolo', 'orari_liberi', 'orari_salone', 'primi_posti_liberi', 'registra_dispositivo', 'ripeti_periodo',
-  'salva_orario', 'salva_periodo', 'sposta_appuntamento', 'staff', 'tieni_fuori_orario', 'togli_staff'],
+select functions_are('public', array['agenda_salone', 'aggiungi_staff', 'annulla_appuntamento',
+  'appuntamenti_fuori_orario', 'appuntamento_salone', 'cerca_clienti', 'chiusure_salone', 'elimina_account',
+  'elimina_cliente_senza_app', 'elimina_periodo', 'esporta_miei_dati', 'miei_appuntamenti', 'mio_ruolo',
+  'orari_liberi', 'orari_liberi_salone', 'orari_salone', 'primi_posti_liberi', 'registra_dispositivo',
+  'ripeti_periodo', 'salone_annulla_appuntamento', 'salone_nuovo_appuntamento', 'salone_segna_mancato', 'salva_orario',
+  'salva_periodo', 'sposta_appuntamento', 'staff', 'tieni_fuori_orario', 'togli_staff'],
   'le funzioni esposte dall''API sono solo queste');
 
 -- Visitatore: legge solo i dati pubblici del salone.
@@ -47,6 +49,11 @@ select function_privs_are('public', 'mio_ruolo', array[]::text[], 'anon', array[
 select function_privs_are('public', 'agenda_salone', array['date', 'integer', 'uuid[]'], 'anon', array[]::text[]);
 select function_privs_are('public', 'appuntamento_salone', array['uuid'], 'anon', array[]::text[]);
 select function_privs_are('public', 'chiusure_salone', array['date', 'date'], 'anon', array[]::text[]);
+-- Clienti senza app (0031): la tabella non si legge dall'API, nemmeno con un account; la ricerca e
+-- l'eliminazione passano dalle funzioni, che controllano lo staff e il proprietario.
+select table_privs_are('public', 'clienti_senza_app', 'anon', array[]::text[]);
+select function_privs_are('public', 'cerca_clienti', array['text', 'integer'], 'anon', array[]::text[]);
+select function_privs_are('public', 'elimina_cliente_senza_app', array['uuid'], 'anon', array[]::text[]);
 
 -- Orari, periodi, "Tieni" e accessi dello staff (0037): solo con un account; dentro le funzioni
 -- controllano il proprietario (o lo staff, per "Tieni").
@@ -91,6 +98,29 @@ select function_privs_are('public', 'mio_ruolo', array[]::text[], 'authenticated
 select function_privs_are('public', 'agenda_salone', array['date', 'integer', 'uuid[]'], 'authenticated', array['EXECUTE']);
 select function_privs_are('public', 'appuntamento_salone', array['uuid'], 'authenticated', array['EXECUTE']);
 select function_privs_are('public', 'chiusure_salone', array['date', 'date'], 'authenticated', array['EXECUTE']);
+select table_privs_are('public', 'clienti_senza_app', 'authenticated', array[]::text[]);
+select function_privs_are('public', 'cerca_clienti', array['text', 'integer'], 'authenticated', array['EXECUTE']);
+select function_privs_are('public', 'elimina_cliente_senza_app', array['uuid'], 'authenticated', array['EXECUTE']);
+select function_privs_are('private', 'crea_cliente_senza_app', array['text', 'text', 'text', 'boolean'],
+  'authenticated', array[]::text[]);
+-- Operazioni del salone (0032): solo con un account, il ruolo si controlla dentro; il marcatore
+-- e il registro non si toccano dall'API.
+select function_privs_are('public', 'salone_nuovo_appuntamento',
+  array['uuid', 'uuid', 'jsonb', 'uuid', 'uuid', 'timestamp with time zone', 'boolean'], 'authenticated', array['EXECUTE']);
+select function_privs_are('public', 'salone_nuovo_appuntamento',
+  array['uuid', 'uuid', 'jsonb', 'uuid', 'uuid', 'timestamp with time zone', 'boolean'], 'anon', array[]::text[]);
+select function_privs_are('public', 'salone_annulla_appuntamento', array['uuid', 'timestamp with time zone'], 'authenticated', array['EXECUTE']);
+select function_privs_are('public', 'salone_segna_mancato', array['uuid', 'boolean'], 'authenticated', array['EXECUTE']);
+select function_privs_are('public', 'orari_liberi_salone', array['uuid', 'uuid', 'date', 'uuid'], 'authenticated', array['EXECUTE']);
+select function_privs_are('private', 'inizia_operazione_salone', array[]::text[], 'authenticated', array[]::text[]);
+select table_privs_are('private', 'operazioni_salone', 'authenticated', array[]::text[]);
+select table_privs_are('private', 'storico_appuntamenti', 'authenticated', array[]::text[]);
+select is_empty($$
+  select privilege_type from information_schema.column_privileges
+  where table_schema = 'public' and table_name = 'appuntamenti' and column_name = 'fuori_orario_ok'
+    and grantee in ('anon', 'authenticated') and privilege_type in ('INSERT', 'UPDATE')$$,
+  'appuntamenti: fuori_orario_ok non si scrive dall''API');
+
 select function_privs_are('public', 'salva_orario', array['uuid', 'uuid', 'jsonb', 'boolean'], 'authenticated', array['EXECUTE']);
 select function_privs_are('public', 'salva_periodo', array['uuid', 'uuid', 'text', 'date', 'date', 'jsonb', 'boolean'], 'authenticated', array['EXECUTE']);
 select function_privs_are('public', 'ripeti_periodo', array['uuid', 'boolean'], 'authenticated', array['EXECUTE']);

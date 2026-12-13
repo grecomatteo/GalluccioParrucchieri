@@ -47,6 +47,7 @@ Tutto in `servizi/postino/`, un pacchetto a sé (dipendenze, lockfile, test e im
 | `promemoria_giorno_prima` | Ci vediamo domani                     | Taglio con Luigi alle 17:30.                                                   |
 | `promemoria_ora_prima`    | Ci vediamo oggi                       | Taglio con Luigi alle 17:30.                                                   |
 
+- **Operazioni del salone** (migrazione 0032): un appuntamento segnato dallo staff per un cliente dell'app manda `confermata` come se avesse prenotato lui, l'annullamento dello staff `annullata_dal_salone`; "non venuto" ed "era venuto" non mandano niente (con "era venuto" tornano solo i promemoria ancora futuri). A chi non ha l'app nessun messaggio.
 - **Contenuto minimo**: servizio, nome del barbiere, giorno e ora. Mai cognome, prezzo, telefono o email: le notifiche si leggono anche sullo schermo bloccato (T2-01).
 - **Date** nel fuso del salone (`impostazioni_salone.fuso_orario`), mai in quello del server: "oggi", "domani", poi "lunedì 14 dicembre", con l'anno solo se è un altro. "Oggi" e "domani" si calcolano al momento dell'invio. I test girano anche con il server in quattro fusi diversi (`npm run test:fusi`) e coprono le due domeniche del cambio dell'ora.
 - **Dati della notifica**: solo `tipo` e `appuntamento_id`. L'app riconosce i tipi da un elenco chiuso e apre il dettaglio dell'appuntamento.
