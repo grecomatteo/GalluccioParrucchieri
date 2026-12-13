@@ -92,7 +92,7 @@ export async function leggiOrariLiberi(
       // più di 20 barbieri). Meglio un errore che un calendario a metà senza dirlo.
       throw new Error('orari_liberi: troppi orari in un giorno');
     }
-    righe.push(...risposta.filter((r) => giornoDi(r) !== ultimo));
+    righe.push(...risposta.slice(0, inizioUltimoGiorno(risposta, ultimo, giornoDi)));
     // I giorni rimasti del blocco, contati dal primo giorno letto: con `dal` vuoto il server parte
     // dal suo oggi, che il telefono non conosce, e si leggono tanti giorni in più quanti ne
     // passano fra quell'oggi e il primo giorno con orari (sera tardi, chiusure). È innocuo: il
@@ -107,6 +107,32 @@ export async function leggiOrariLiberi(
     }
   }
   return daRighe(righe);
+}
+
+/**
+ * Dove comincia l'ultimo giorno di una risposta in ordine di inizio: si cerca dal fondo e il giorno
+ * si calcola una volta per orario, non per riga. Contare il giorno vuol dire chiamare Intl, lento
+ * sui telefoni Android economici: con 1000 righe erano 1000 chiamate per risposta piena, a ogni
+ * rilettura di ogni minuto; così sono al più gli orari dell'ultimo giorno. Un orario illeggibile
+ * in mezzo non ferma la ricerca: verrebbe scartato comunque (`daRighe`).
+ */
+function inizioUltimoGiorno(
+  risposta: Riga[],
+  ultimo: string,
+  giornoDi: (r: Riga) => string | null,
+): number {
+  let taglio = risposta.length - 1;
+  let inizioVisto = (risposta[taglio] as Riga).inizio;
+  while (taglio > 0) {
+    const riga = risposta[taglio - 1] as Riga;
+    if (riga.inizio !== inizioVisto) {
+      const giorno = giornoDi(riga);
+      if (giorno !== null && giorno !== ultimo) break;
+      inizioVisto = riga.inizio;
+    }
+    taglio -= 1;
+  }
+  return taglio;
 }
 
 /** Giorni da `a` a `b` (date AAAA-MM-GG del calendario). */
@@ -171,6 +197,32 @@ export type GiornoLibero = {
 };
 
 /**
+ * Data e ora nel fuso del salone, ricordate per istante. Con "Chiunque" e 60 giorni gli orari
+ * distinti sono qualche migliaio, ognuno una chiamata a Intl (lenta sui telefoni Android
+ * economici), e il passo 2 li raggruppa di nuovo a ogni rilettura di ogni minuto: gli istanti sono
+ * quasi sempre gli stessi, e così si calcolano una volta. Le parti sono congelate perché condivise.
+ * Oltre `massimoInMemoria` istanti per fuso la memoria riparte da zero.
+ */
+const partiRicordate = new Map<string, Map<number, PartiData>>();
+const massimoInMemoria = 6000;
+
+function partiInMemoria(istante: Date, fuso: string): PartiData {
+  let delFuso = partiRicordate.get(fuso);
+  if (!delFuso) {
+    delFuso = new Map();
+    partiRicordate.set(fuso, delFuso);
+  }
+  const t = istante.getTime();
+  let parti = delFuso.get(t);
+  if (!parti) {
+    if (delFuso.size >= massimoInMemoria) delFuso.clear();
+    parti = Object.freeze(partiNelFuso(istante, fuso));
+    delFuso.set(t, parti);
+  }
+  return parti;
+}
+
+/**
  * Giorni con almeno un orario, in ordine; dentro ogni giorno gli orari divisi tra mattina e
  * pomeriggio. Orari ripetuti (blocchi sovrapposti) contano una volta. `ordineBarbieri` mette i
  * barbieri di ogni orario nell'ordine del salone: con "Chiunque" si prova prima il primo.
@@ -195,7 +247,7 @@ export function raggruppaPerGiorno(
   for (const t of [...perIstante.keys()].sort((a, b) => a - b)) {
     const voce = perIstante.get(t);
     if (!voce) continue;
-    const parti = partiNelFuso(voce.inizio, fuso);
+    const parti = partiInMemoria(voce.inizio, fuso);
     const chiave = chiaveGiorno(parti);
     const giorno = giorni.get(chiave) ?? { chiave, parti, mattina: [], pomeriggio: [], totale: 0 };
     const orario: OrarioDelGiorno = {
