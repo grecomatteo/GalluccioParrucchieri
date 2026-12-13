@@ -4,6 +4,8 @@
 //   nasce una scheda sola, l'altro riceve telefono_esistente; con crea_comunque ne nascono due.
 // - cerca_clienti con 5.000 clienti dell'app e 3.000 schede senza app resta sotto i 20 ms, anche
 //   con due lettere che trovano centinaia di persone e dopo che Postgres passa al piano generico.
+// - La pulizia notturna insieme ad appuntamenti futuri sulle stesse schede: nessun appuntamento
+//   futuro resta senza scheda.
 'use strict';
 
 const { copioneTempi, tempiDa, mediana, soglia } = require('./stress-tempi');
@@ -123,6 +125,66 @@ async function schedeInParallelo({ psql, query, q, verifica, conta }) {
   );
 }
 
+// La pulizia notturna mentre il salone segna appuntamenti futuri su schede ferme da 25 mesi: o la
+// scheda sparisce prima (l'appuntamento fallisce sulla chiave esterna) o resta con il suo
+// appuntamento. Mai un appuntamento futuro rimasto senza scheda.
+async function puliziaEPrenotazioni({ dati, psql, query, q, verifica }) {
+  const SCHEDE = 30;
+  let orfani = 0;
+  let salvate = 0;
+  let tolte = 0;
+  const inattesi = [];
+  try {
+    for (let giro = 0; giro < 4; giro += 1) {
+      const schede = query(`
+insert into public.clienti_senza_app (nome, cognome, creato_il)
+select 'Stress Vecchia', 'Pulizia ' || i, now() - interval '25 months'
+from generate_series(1, ${SCHEDE}) i
+returning id;`);
+      const via = new Date(Date.now() + 800).toISOString();
+      const alVia = `select pg_sleep(greatest(0, extract(epoch from (${q(via)}::timestamptz - clock_timestamp())))) \\g /dev/null\n`;
+      const esiti = await Promise.all([
+        psql(
+          `${alVia}select private.pulisci_clienti_senza_app() \\g /dev/null\nselect private.pulisci_clienti_senza_app() \\g /dev/null`,
+        ),
+        psql(`${alVia}select private.pulisci_clienti_senza_app() \\g /dev/null`),
+        ...schede.map((s, i) =>
+          psql(`${alVia}insert into public.appuntamenti (cliente_senza_app_id, barbiere_id, servizio_id, periodo)
+values (${q(s)}, ${q(dati.barbieri[0])}, ${q(dati.servizi[1])},
+        tstzrange(date_trunc('hour', now()) + make_interval(days => ${700 + giro * SCHEDE + i}), null, '[)'));`),
+        ),
+      ]);
+      for (const riga of esiti.flatMap((e) => e.err.split('\n'))) {
+        if (
+          /ERROR/.test(riga) &&
+          !/appuntamenti_cliente_senza_app_id_fkey|violates foreign key/.test(riga)
+        ) {
+          inattesi.push(riga);
+        }
+      }
+      const [o, s, t] = query(`
+select count(*) filter (where a.cliente_senza_app_id is null and a.cliente_id is null)
+from public.appuntamenti a
+where a.barbiere_id = ${q(dati.barbieri[0])} and lower(a.periodo) > now() + interval '690 days';
+select count(*) from public.clienti_senza_app where nome = 'Stress Vecchia';
+select ${SCHEDE} - count(*) from public.clienti_senza_app where id = any (array[${schede.map(q).join(',')}]::uuid[]);`);
+      orfani += Number(o);
+      salvate += Number(s);
+      tolte += Number(t);
+      query(`delete from public.appuntamenti where barbiere_id = ${q(dati.barbieri[0])} and lower(periodo) > now() + interval '690 days';
+delete from public.clienti_senza_app where nome = 'Stress Vecchia';`);
+    }
+  } finally {
+    query(`delete from public.appuntamenti where barbiere_id = ${q(dati.barbieri[0])} and lower(periodo) > now() + interval '690 days';
+delete from public.clienti_senza_app where nome = 'Stress Vecchia';`);
+  }
+  verifica(
+    orfani === 0 && inattesi.length === 0,
+    'schede: pulizia notturna insieme ad appuntamenti futuri sulle stesse schede: nessun appuntamento futuro resta senza scheda',
+    `orfani ${orfani}, schede salvate ${salvate}, tolte ${tolte}, errori inattesi ${inattesi.slice(0, 3).join(' / ')}`,
+  );
+}
+
 function prestazioniRicerca({ dati, query, come, q, verifica }) {
   // 5.000 clienti dell'app (account @stress.test, tolti dalla pulizia finale) e 3.000 schede.
   query(`
@@ -212,4 +274,4 @@ delete from private.account_eliminati where id in (select id from ricerca_via);`
   }
 }
 
-module.exports = { schedeInParallelo, prestazioniRicerca };
+module.exports = { schedeInParallelo, puliziaEPrenotazioni, prestazioniRicerca };

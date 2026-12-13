@@ -34,7 +34,7 @@ const { ordineLockTelefoni } = require('./stress-revisione');
 const { inattiviInParallelo } = require('./stress-inattivi');
 const { periodiSottoCarico, prestazioniPeriodi } = require('./stress-periodi');
 const { staffInParallelo, prestazioniAgenda } = require('./stress-agenda');
-const { schedeInParallelo, prestazioniRicerca } = require('./stress-clienti');
+const { schedeInParallelo, puliziaEPrenotazioni, prestazioniRicerca } = require('./stress-clienti');
 
 const GIRI = Number(process.env.STRESS_GIRI ?? 300);
 const SESSIONI = Number(process.env.STRESS_SESSIONI ?? 8);
@@ -564,6 +564,7 @@ async function main() {
     await inattiviInParallelo(aiuti);
     await staffInParallelo(aiuti);
     await schedeInParallelo(aiuti);
+    await puliziaEPrenotazioni(aiuti);
     await registrazioneConAuth(aiuti);
     invarianti(dati);
     prestazioni(dati);

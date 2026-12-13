@@ -105,13 +105,15 @@ comment on table public.clienti_senza_app is
 alter table public.clienti_senza_app enable row level security;
 revoke all on public.clienti_senza_app from anon, authenticated;
 
+-- Le espressioni sono scritte uguali a quelle della condizione di cerca_clienti (coalesce anche
+-- sul nome, che qui non è mai null): Postgres usa un indice su espressione solo se è identica.
 -- Ricerca: nome e cognome insieme, in tutti e due gli ordini ("rossi mario" trova Mario Rossi),
 -- con trigrammi per "contiene" (da tre caratteri) e con indici per prefisso per le ricerche di due
 -- lettere; il telefono per cifre.
 create index clienti_senza_app_nome_trgm on public.clienti_senza_app
-  using gin ((nome_normalizzato || ' ' || coalesce(cognome_normalizzato, '')) extensions.gin_trgm_ops);
+  using gin ((coalesce(nome_normalizzato, '') || ' ' || coalesce(cognome_normalizzato, '')) extensions.gin_trgm_ops);
 create index clienti_senza_app_cognome_nome_trgm on public.clienti_senza_app
-  using gin ((coalesce(cognome_normalizzato, '') || ' ' || nome_normalizzato) extensions.gin_trgm_ops);
+  using gin ((coalesce(cognome_normalizzato, '') || ' ' || coalesce(nome_normalizzato, '')) extensions.gin_trgm_ops);
 create index clienti_senza_app_nome_prefisso on public.clienti_senza_app (nome_normalizzato text_pattern_ops);
 create index clienti_senza_app_cognome_prefisso on public.clienti_senza_app (cognome_normalizzato text_pattern_ops);
 create index clienti_senza_app_telefono_trgm on public.clienti_senza_app
@@ -466,17 +468,21 @@ set search_path = ''
 as $$
 declare
   tolte integer;
+  candidate uuid[];
 begin
-  -- Una passata sola sugli appuntamenti delle schede (raggruppati), poi il confronto per scheda:
-  -- una lettura degli appuntamenti per ogni scheda costava secondi quando una scheda ne ha
-  -- migliaia (statistiche sbilanciate).
+  -- Due istruzioni. La prima sceglie e blocca le candidate, con una passata sola sugli appuntamenti
+  -- raggruppati (una lettura per scheda costava secondi quando una scheda ne ha migliaia). La
+  -- seconda ricontrolla con una fotografia nuova: un appuntamento confermato tra la fotografia
+  -- della prima e il suo lock non si vedrebbe, e la scheda sparirebbe lasciandolo senza nome.
+  -- Dopo il lock nessun nuovo appuntamento può più agganciarsi (la chiave esterna aspetta).
   with ultimi as (
     select a.cliente_senza_app_id as id, max(upper(a.periodo)) as fine
     from public.appuntamenti a
     where a.cliente_senza_app_id is not null
     group by a.cliente_senza_app_id
-  ),
-  vecchie as (
+  )
+  select coalesce(array_agg(v.id), '{}') into candidate
+  from (
     select s.id
     from public.clienti_senza_app s
     left join ultimi u on u.id = s.id
@@ -484,8 +490,18 @@ begin
     order by s.id
     limit 1000
     for update of s skip locked
+  ) v;
+
+  with ultimi as (
+    select a.cliente_senza_app_id as id, max(upper(a.periodo)) as fine
+    from public.appuntamenti a
+    where a.cliente_senza_app_id = any (candidate)
+    group by a.cliente_senza_app_id
   )
-  delete from public.clienti_senza_app s using vecchie v where s.id = v.id;
+  delete from public.clienti_senza_app s
+  where s.id = any (candidate)
+    and coalesce((select u.fine from ultimi u where u.id = s.id), s.creato_il)
+        < now() - interval '24 months';
   get diagnostics tolte = row_count;
   return tolte;
 end;

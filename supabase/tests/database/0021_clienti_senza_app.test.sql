@@ -11,7 +11,7 @@ set local timezone = 'Europe/Rome';
 \ir ../aiuti.psql
 select tests.svuota_salone();
 
-select plan(60);
+select plan(62);
 
 -- Codice, hint e dettaglio di un errore, per guardare dentro telefono_esistente.
 create function pg_temp.errore(comando text)
@@ -248,6 +248,33 @@ select results_eq($$select nome from public.clienti_senza_app order by nome$$,
 select is((select count(*)::int from public.appuntamenti where cliente_senza_app_id is null), 1,
   'l''appuntamento della scheda tolta resta, anonimo');
 select is(private.pulisci_clienti_senza_app(), 0, 'una seconda volta non toglie niente');
+
+-- ---------------------------------------------------------------------------------------------
+-- Gli indici a trigrammi servono davvero: la condizione "contiene" di cerca_clienti deve essere
+-- scritta come l'espressione dell'indice, altrimenti Postgres li aggiorna e non li legge mai.
+
+create function pg_temp.piano(sql text) returns text language plpgsql as $$
+declare
+  riga text;
+  tutto text := '';
+begin
+  set local enable_seqscan = off;
+  for riga in execute 'explain ' || sql loop
+    tutto := tutto || riga || E'\n';
+  end loop;
+  reset enable_seqscan;
+  return tutto;
+end;
+$$;
+
+select matches(pg_temp.piano($$select 1 from public.clienti_senza_app t
+  where (coalesce(t.nome_normalizzato, '') || ' ' || coalesce(t.cognome_normalizzato, '')) like '%ross%'
+     or (coalesce(t.cognome_normalizzato, '') || ' ' || coalesce(t.nome_normalizzato, '')) like '%ross%'$$),
+  'clienti_senza_app_nome_trgm', 'la ricerca "contiene" sulle schede usa l''indice a trigrammi');
+select matches(pg_temp.piano($$select 1 from public.profili t
+  where (coalesce(t.nome_normalizzato, '') || ' ' || coalesce(t.cognome_normalizzato, '')) like '%ross%'
+     or (coalesce(t.cognome_normalizzato, '') || ' ' || coalesce(t.nome_normalizzato, '')) like '%ross%'$$),
+  'profili_nome_trgm', 'la ricerca "contiene" sui profili usa l''indice a trigrammi');
 
 select * from finish();
 rollback;
