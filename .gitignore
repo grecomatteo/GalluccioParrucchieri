@@ -52,3 +52,6 @@ schermate/
 # Firebase per le notifiche push su Android: variabile di tipo file su EAS, mai in git.
 google-services.json
 GoogleService-Info.plist
+
+# Sessioni di prova: script, schermate e report sul computer (docs/prove/)
+prove-locali/
