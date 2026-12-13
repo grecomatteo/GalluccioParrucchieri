@@ -37,6 +37,8 @@ export default function LayoutSalone() {
       <Stack.Screen name="account" {...sottopagina('Il mio account')} />
       <Stack.Screen name="contatti" {...sottopagina('Contatti e mappa')} />
       <Stack.Screen name="regole" {...sottopagina('Regole delle prenotazioni')} />
+      <Stack.Screen name="accessi" {...sottopagina('Chi può entrare')} />
+      <Stack.Screen name="persona" {...sottopagina('Accesso di una persona')} />
     </Stack>
   );
 }
