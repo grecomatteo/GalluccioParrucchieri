@@ -16,6 +16,14 @@ _Avoid_: utente, account
 Persona a cui il salone segna un appuntamento con solo nome e cognome (telefono facoltativo). Ha una scheda (`clienti_senza_app`) che il salone ritrova con la ricerca; non riceve avvisi, la scheda si cancella 24 mesi dopo l'ultimo appuntamento e dalla tappa 4 si potrà collegare al suo account se poi si registra.
 _Avoid_: ospite, anonimo
 
+**Operazione del salone**:
+Un appuntamento segnato, annullato o segnato "non venuto" dallo staff dal gestionale, sempre con una funzione `salone_*`. Lo staff salta le regole del cliente (preavviso, giorni prenotabili) ma non le sovrapposizioni né le chiusure; un barbiere che prenota per sé dall'app è un cliente come gli altri.
+_Avoid_: prenotazione manuale, inserimento diretto
+
+**Registro delle modifiche**:
+Chi ha fatto cosa a un appuntamento e quando (creato, spostato, annullato, non venuto…), con barbiere, servizio, ora e stato prima e dopo. Si legge nel dettaglio dell'appuntamento, mai come elenco per persona; si cancella dopo 24 mesi.
+_Avoid_: log, audit
+
 **Proprietario**:
 Chi gestisce il salone dal gestionale: calendario, barbieri, servizi, orari, avvisi e punti. È l'unico che cambia le impostazioni.
 _Avoid_: admin, titolare
