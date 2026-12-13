@@ -13,7 +13,16 @@ export function creaClientDati(): QueryClient {
         staleTime: durataFreschezza,
         // Due nuovi tentativi, poi la sezione mostra l'errore con "Riprova".
         retry: 2,
+        networkMode: 'always',
       },
+      // Sempre, anche se il browser dice di essere senza rete. Con il valore predefinito
+      // ('online') TanStack Query, sul sito a rete spenta, metteva in pausa letture e invii
+      // invece di farli fallire: Conferma, Sposta e Disdici giravano senza fine e partivano da
+      // soli al ritorno della rete, e "Orari non aggiornati" non compariva (report di prova
+      // 0.2.0, P1). Così la richiesta parte, fallisce subito e la schermata dà "Riprova", come
+      // già sul telefono, dove nessuno dice a TanStack Query che la rete manca. Al ritorno della
+      // rete le letture si rileggono comunque da sole (`refetchOnReconnect`).
+      mutations: { networkMode: 'always' },
     },
   });
 }

@@ -1,4 +1,4 @@
-import { focusManager, useQuery } from '@tanstack/react-query';
+import { focusManager, onlineManager, useQuery } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react-native';
 import { AppState, Platform, Text } from 'react-native';
 
@@ -31,6 +31,33 @@ describe('client dei dati', () => {
     expect(durataFreschezza).toBe(300_000);
     expect(opzioni?.staleTime).toBe(durataFreschezza);
     expect(opzioni?.retry).toBe(2);
+  });
+});
+
+describe('senza rete (P1 del report di prova 0.2.0)', () => {
+  afterEach(() => onlineManager.setOnline(true));
+
+  it('un invio parte e fallisce subito invece di restare in pausa fino al ritorno della rete', async () => {
+    onlineManager.setOnline(false);
+    const client = creaClientDati();
+    const invio = jest.fn().mockRejectedValue(new TypeError('Failed to fetch'));
+    const esito = client.getMutationCache().build(client, { mutationFn: invio }).execute(undefined);
+    await expect(esito).rejects.toThrow('Failed to fetch');
+    expect(invio).toHaveBeenCalledTimes(1);
+    // Al ritorno della rete non riparte da solo.
+    onlineManager.setOnline(true);
+    await Promise.resolve();
+    expect(invio).toHaveBeenCalledTimes(1);
+  });
+
+  it('una lettura parte anche a rete spenta, così l’errore arriva alla schermata', async () => {
+    onlineManager.setOnline(false);
+    const client = creaClientDati();
+    const lettura = jest.fn().mockRejectedValue(new TypeError('Failed to fetch'));
+    await expect(
+      client.fetchQuery({ queryKey: ['prova'], queryFn: lettura, retry: false }),
+    ).rejects.toThrow('Failed to fetch');
+    expect(lettura).toHaveBeenCalledTimes(1);
   });
 });
 

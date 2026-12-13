@@ -8,6 +8,10 @@ Cosa cambia in ogni versione dell'app, scritto per chi la usa e per chi la prova
 
 - Nella prova sul computer i servizi hanno un listino indicativo (Taglio, Sfumatura, Barba, Sfumatura + barba, Taglio bambino, con durate e prezzi), fatti da tutti i barbieri, finché il salone non manda quello ufficiale.
 
+**Correzioni dalla prova della 0.2.0**
+
+- Sul sito, a rete spenta, Conferma, Sposta e Disdici danno subito "Connessione assente o lenta" con Riprova: prima restavano in attesa senza dirlo e poi partivano da soli al ritorno della rete.
+
 **Sicurezza e privacy**
 
 - Gli account dei clienti che non usano l'app da 24 mesi non restano per sempre: arriva un'email di avviso e, se il cliente non rientra entro la data indicata (almeno 30 giorni dopo), l'account si elimina come se lo facesse lui. Se le nostre email hanno un guasto non si elimina nessuno; l'avviso è nello scarico dei dati e l'informativa lo dice.
