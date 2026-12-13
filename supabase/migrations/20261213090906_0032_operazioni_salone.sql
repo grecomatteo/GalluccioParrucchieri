@@ -245,6 +245,12 @@ begin
     if utente is null then
       raise exception 'Accesso richiesto' using errcode = '42501';
     end if;
+    -- Una scheda senza app, o un'operazione del salone, sono solo dello staff: chi non lo è più
+    -- (account eliminato o collegamento tolto a metà operazione) riceve un errore chiaro, invece
+    -- del vincolo un_cliente_solo o di un appuntamento intestato a sé al posto del cliente.
+    if new.cliente_senza_app_id is not null or (select private.operazione_salone()) then
+      raise exception 'Solo il salone' using errcode = '42501';
+    end if;
     new.cliente_id := utente;
   end if;
 
@@ -665,11 +671,19 @@ grant execute on function public.orari_liberi_salone(uuid, uuid, date, uuid) to 
 -- la fine dell'operazione (vedi l'ordine dei lock in cima).
 create function private.blocca_staff()
 returns void
-language sql
+language plpgsql
 security definer
 set search_path = ''
 as $$
-  select 1 from auth.users u where u.id = (select auth.uid()) for key share
+begin
+  perform 1 from auth.users u where u.id = (select auth.uid()) for key share;
+  -- Se l'account è stato eliminato mentre aspettavamo il lock, la riga non c'è più: il controllo
+  -- e_staff fatto all'inizio non vale più. Lo rifacciamo in un'istruzione nuova, che vede anche
+  -- il collegamento al barbiere tolto nel frattempo.
+  if not found or not (select private.e_staff()) then
+    raise exception 'Solo il salone' using errcode = '42501';
+  end if;
+end;
 $$;
 
 revoke all on function private.blocca_staff() from public, anon, authenticated;

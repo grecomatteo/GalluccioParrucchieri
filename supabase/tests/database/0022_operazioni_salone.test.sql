@@ -11,7 +11,7 @@ set local timezone = 'Europe/Rome';
 \ir ../aiuti.psql
 select tests.svuota_salone();
 
-select plan(81);
+select plan(83);
 
 create function pg_temp.errore(comando text)
 returns jsonb
@@ -343,6 +343,22 @@ select is(pg_temp.errore(format($$select public.salone_nuovo_appuntamento(%L, nu
   :'bruno', :'taglio', :'gino', :'lontano')) ->> 'hint', 'servizio_non_disponibile', 'né si segna con lui');
 select tests.come_amministratore();
 update public.barbieri set attivo = true where id = :'gino';
+
+-- Chi non è (più) staff dentro un'operazione del salone: l'account eliminato o il collegamento
+-- tolto mentre la funzione aspettava i lock. Errore chiaro, mai un appuntamento intestato a sé
+-- né il vincolo un_cliente_solo (trovato dalla prova di carico). La corsa vera è in db:stress.
+select private.inizia_operazione_salone();
+select tests.come(:'anna');
+select is(pg_temp.errore(format($$insert into public.appuntamenti (barbiere_id, servizio_id, periodo)
+    values (%L, %L, tstzrange(%L::timestamptz, %L::timestamptz + interval '30 minutes'))$$,
+    :'gino', :'taglio', :'cinque_dieci', :'cinque_dieci')) ->> 'codice', '42501',
+  'un cliente dentro un''operazione del salone: rifiutato');
+select is(pg_temp.errore(format($$insert into public.appuntamenti (barbiere_id, servizio_id, periodo, cliente_senza_app_id)
+    values (%L, %L, tstzrange(%L::timestamptz, %L::timestamptz + interval '30 minutes'), gen_random_uuid())$$,
+    :'gino', :'taglio', :'cinque_dieci', :'cinque_dieci')) ->> 'messaggio', 'Solo il salone',
+  'né con una scheda senza app');
+select tests.come_amministratore();
+select private.finisci_operazione_salone();
 
 -- ---------------------------------------------------------------------------------------------
 -- Orari liberi per lo staff
