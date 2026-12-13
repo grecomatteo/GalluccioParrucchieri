@@ -36,6 +36,7 @@ async function staffInParallelo({ dati, psql, query, come, q, verifica, conta })
 insert into public.barbieri (nome, attivo) values ('Stress Agenda', true) returning id;`);
     query(`
 insert into public.barbieri_servizi (barbiere_id, servizio_id) values (${q(barbiere)}, ${q(dati.servizi[1])});
+delete from public.orari_settimanali where barbiere_id = ${q(barbiere)};
 insert into public.orari_settimanali (barbiere_id, giorno_settimana, inizio, fine)
 select ${q(barbiere)}, g, '08:00', '20:00' from generate_series(1, 7) g;`);
     for (let giro = 0; giro < GIRI; giro += 1) {

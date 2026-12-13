@@ -192,6 +192,11 @@ describe('pulizia del registro degli accessi', () => {
     expect(testo).toMatch(/avvisi_in_ritardo/);
   });
 
+  test('ogni notte toglie dal registro degli accessi dello staff le righe oltre i 24 mesi (T3-13)', () => {
+    const testo = fs.readFileSync(script, 'utf8');
+    expect(testo).toMatch(/select private\.pulisci_storico_staff\(\)/);
+  });
+
   test.each(['', 'forse', 'NO', 'true; drop table x'])(
     'rifiuta ACCOUNT_INATTIVI_ELIMINA=%p prima di toccare il database',
     (valore) => {

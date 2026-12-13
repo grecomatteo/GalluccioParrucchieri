@@ -5,15 +5,16 @@
 begin;
 \ir ../aiuti.psql
 
-select plan(56);
+select plan(72);
 
 select tables_are('public', array[
   'appuntamenti', 'barbieri', 'barbieri_servizi', 'chiusure', 'dispositivi_notifiche', 'impostazioni_salone',
   'orari_settimanali', 'periodi_orario', 'profili', 'ruoli_utente', 'servizi'
 ], 'le tabelle esposte dall''API sono solo queste');
-select functions_are('public', array['agenda_salone', 'annulla_appuntamento', 'appuntamenti_fuori_orario',
-  'appuntamento_salone', 'chiusure_salone', 'elimina_account', 'esporta_miei_dati', 'miei_appuntamenti', 'mio_ruolo',
-  'orari_liberi', 'orari_salone', 'primi_posti_liberi', 'registra_dispositivo', 'sposta_appuntamento'],
+select functions_are('public', array['agenda_salone', 'aggiungi_staff', 'annulla_appuntamento', 'appuntamenti_fuori_orario',
+  'appuntamento_salone', 'chiusure_salone', 'elimina_account', 'elimina_periodo', 'esporta_miei_dati', 'miei_appuntamenti',
+  'mio_ruolo', 'orari_liberi', 'orari_salone', 'primi_posti_liberi', 'registra_dispositivo', 'ripeti_periodo',
+  'salva_orario', 'salva_periodo', 'sposta_appuntamento', 'staff', 'tieni_fuori_orario', 'togli_staff'],
   'le funzioni esposte dall''API sono solo queste');
 
 -- Visitatore: legge solo i dati pubblici del salone.
@@ -47,6 +48,17 @@ select function_privs_are('public', 'agenda_salone', array['date', 'integer', 'u
 select function_privs_are('public', 'appuntamento_salone', array['uuid'], 'anon', array[]::text[]);
 select function_privs_are('public', 'chiusure_salone', array['date', 'date'], 'anon', array[]::text[]);
 
+-- Orari, periodi, "Tieni" e accessi dello staff (0037): solo con un account; dentro le funzioni
+-- controllano il proprietario (o lo staff, per "Tieni").
+select function_privs_are('public', 'salva_orario', array['uuid', 'uuid', 'jsonb', 'boolean'], 'anon', array[]::text[]);
+select function_privs_are('public', 'salva_periodo', array['uuid', 'uuid', 'text', 'date', 'date', 'jsonb', 'boolean'], 'anon', array[]::text[]);
+select function_privs_are('public', 'ripeti_periodo', array['uuid', 'boolean'], 'anon', array[]::text[]);
+select function_privs_are('public', 'elimina_periodo', array['uuid', 'boolean'], 'anon', array[]::text[]);
+select function_privs_are('public', 'tieni_fuori_orario', array['uuid'], 'anon', array[]::text[]);
+select function_privs_are('public', 'staff', array[]::text[], 'anon', array[]::text[]);
+select function_privs_are('public', 'aggiungi_staff', array['text', 'boolean', 'uuid'], 'anon', array[]::text[]);
+select function_privs_are('public', 'togli_staff', array['uuid'], 'anon', array[]::text[]);
+
 -- Utente collegato: i grant di tabella (le policy decidono le righe, i grant di colonna i campi).
 select table_privs_are('public', 'impostazioni_salone', 'authenticated', array['SELECT']);
 select table_privs_are('public', 'servizi', 'authenticated', array['SELECT', 'INSERT', 'UPDATE', 'DELETE']);
@@ -79,6 +91,14 @@ select function_privs_are('public', 'mio_ruolo', array[]::text[], 'authenticated
 select function_privs_are('public', 'agenda_salone', array['date', 'integer', 'uuid[]'], 'authenticated', array['EXECUTE']);
 select function_privs_are('public', 'appuntamento_salone', array['uuid'], 'authenticated', array['EXECUTE']);
 select function_privs_are('public', 'chiusure_salone', array['date', 'date'], 'authenticated', array['EXECUTE']);
+select function_privs_are('public', 'salva_orario', array['uuid', 'uuid', 'jsonb', 'boolean'], 'authenticated', array['EXECUTE']);
+select function_privs_are('public', 'salva_periodo', array['uuid', 'uuid', 'text', 'date', 'date', 'jsonb', 'boolean'], 'authenticated', array['EXECUTE']);
+select function_privs_are('public', 'ripeti_periodo', array['uuid', 'boolean'], 'authenticated', array['EXECUTE']);
+select function_privs_are('public', 'elimina_periodo', array['uuid', 'boolean'], 'authenticated', array['EXECUTE']);
+select function_privs_are('public', 'tieni_fuori_orario', array['uuid'], 'authenticated', array['EXECUTE']);
+select function_privs_are('public', 'staff', array[]::text[], 'authenticated', array['EXECUTE']);
+select function_privs_are('public', 'aggiungi_staff', array['text', 'boolean', 'uuid'], 'authenticated', array['EXECUTE']);
+select function_privs_are('public', 'togli_staff', array['uuid'], 'authenticated', array['EXECUTE']);
 -- Le funzioni interne (orari liberi 0020, spostamento 0021, coda 0023) non si chiamano da fuori: solo
 -- tramite orari_liberi, primi_posti_liberi e il trigger, che girano come proprietario.
 -- Motivo dell'annullamento e appuntamento sostituito li scrivono solo funzioni e trigger (R-19).
@@ -100,12 +120,16 @@ select is_empty($$
                       'togli_promemoria', 'crea_promemoria', 'accoda_notifiche', 'pulisci_errore',
                       'prendi_lotto', 'segna_inviata', 'segna_fallita', 'ricevute_da_controllare',
                       'chiudi_ricevuta', 'togli_token', 'pulisci_notifiche',
-                      'fasce_effettive', 'controlla_periodo_orario', 'controlla_fascia_periodo')
+                      'fasce_effettive', 'controlla_periodo_orario', 'controlla_fascia_periodo',
+                      'leggi_fasce', 'fuori_orario_futuri', 'blocca_orario', 'conta_lasciati_fuori',
+                      'scrivi_fasce', 'solo_proprietario', 'periodo_del_barbiere', 'controlla_barbiere',
+                      'validita_periodo', 'controlla_disattivazione_barbiere', 'copia_orario_salone',
+                      'accesso_staff', 'resta_un_proprietario', 'pulisci_storico_staff')
     and (case when r.rolname = 'public'
               then exists (select 1 from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
                            where a.grantee = 0 and a.privilege_type = 'EXECUTE')
               else has_function_privilege(r.rolname, p.oid, 'EXECUTE') end)$$,
-  'le funzioni interne di orari liberi, periodi di orario, spostamento, eliminazione, coda delle notifiche e agenda non sono eseguibili da anon, authenticated o public');
+  'le funzioni interne di orari liberi, periodi di orario, spostamento, eliminazione, coda delle notifiche, agenda, orari e accessi dal gestionale non sono eseguibili da anon, authenticated o public');
 -- private.e_staff() la usano le policy: eseguibile dagli utenti collegati, mai dai visitatori.
 select ok(has_function_privilege('authenticated', 'private.e_staff()', 'execute')
           and not has_function_privilege('anon', 'private.e_staff()', 'execute'),
