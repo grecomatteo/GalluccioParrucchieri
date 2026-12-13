@@ -142,7 +142,39 @@ describe('lettura degli orari liberi', () => {
     });
     const del20 = orari.filter((o) => dataLocale(o.inizio, ROMA) === '2026-12-20');
     expect(del20).toHaveLength(188);
+    // Il 16/12 arriva solo dalla prima risposta e resta intero; il 20/12 solo dalla seconda.
+    expect(orari).toHaveLength(14 * 192 - 4);
     expect(giorniDi(orari)).toHaveLength(14);
+  });
+
+  it('se oggi il server non ha più orari, i giorni rimasti si contano dal primo giorno letto', async () => {
+    // Oggi (15/12) senza orari: il server parte dal 16/12.
+    const server = serverFinto((giorno, righe) => (giorno === oggiServer ? [] : righe));
+    const { client, chiamate } = clientFinto({ 'rpc:orari_liberi': server });
+    const orari = await leggiOrariLiberi(client, {
+      servizio: 's',
+      barbiere: null,
+      dal: null,
+      fuso: ROMA,
+    });
+    // Prima risposta: 16-20/12 pieni, 21/12 a metà → dal 21/12 per 14 − 5 = 9 giorni.
+    expect(chiamate[1]?.argomenti[0]).toEqual({ servizio: 's', dal: '2026-12-21', giorni: 9 });
+    expect(giorniDi(orari)[0]).toBe('2026-12-16');
+  });
+
+  it('una risposta piena con un orario illeggibile in fondo è un errore chiaro', async () => {
+    const righe = orariDelGiorno('2026-12-15')
+      .concat(orariDelGiorno('2026-12-16'))
+      .concat(orariDelGiorno('2026-12-17'))
+      .concat(orariDelGiorno('2026-12-18'))
+      .concat(orariDelGiorno('2026-12-19'))
+      .concat(orariDelGiorno('2026-12-20'))
+      .slice(0, righePerRichiesta);
+    righe[righe.length - 1] = { barbiere_id: 'b0', inizio: 'domani' };
+    const { client } = clientFinto({ 'rpc:orari_liberi': { data: righe, error: null } });
+    await expect(
+      leggiOrariLiberi(client, { servizio: 's', barbiere: null, dal: null, fuso: ROMA }),
+    ).rejects.toThrow('orario illeggibile');
   });
 
   it('un errore su una risposta successiva è un errore, mai metà blocco', async () => {

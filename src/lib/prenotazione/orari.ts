@@ -86,17 +86,25 @@ export async function leggiOrariLiberi(
     };
     const primo = giornoDi(risposta[0] as Riga);
     const ultimo = giornoDi(risposta[risposta.length - 1] as Riga);
-    if (!primo || !ultimo || ultimo === primo) {
+    if (!primo || !ultimo) throw new Error('orari_liberi: orario illeggibile');
+    if (ultimo === primo) {
       // Un giorno solo con più di `righePerRichiesta` orari: non dovrebbe mai succedere (servono
       // più di 20 barbieri). Meglio un errore che un calendario a metà senza dirlo.
       throw new Error('orari_liberi: troppi orari in un giorno');
     }
     righe.push(...risposta.filter((r) => giornoDi(r) !== ultimo));
     // I giorni rimasti del blocco, contati dal primo giorno letto: con `dal` vuoto il server parte
-    // dal suo oggi, che il telefono non conosce; al più si legge un giorno in più del blocco, e i
-    // doppioni con il blocco dopo li toglie `orariDellePagine`.
+    // dal suo oggi, che il telefono non conosce, e si leggono tanti giorni in più quanti ne
+    // passano fra quell'oggi e il primo giorno con orari (sera tardi, chiusure). È innocuo: il
+    // server si ferma ai giorni prenotabili e i doppioni con il blocco dopo li toglie
+    // `orariDellePagine`.
     giorni -= giorniTra(dal ?? primo, ultimo);
     dal = ultimo;
+    // Solo se il fuso dato non è quello del server: meglio un errore che un blocco rifiutato,
+    // che il chiamante prenderebbe per la fine del calendario.
+    if (giorni < 1 || giorni > giorniPerBlocco) {
+      throw new Error('orari_liberi: giorni fuori dal blocco');
+    }
   }
   return daRighe(righe);
 }

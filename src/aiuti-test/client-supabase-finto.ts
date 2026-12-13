@@ -9,7 +9,7 @@ export type Chiamata = {
   tabella: string;
   metodo: string;
   argomenti: unknown[];
-  /** Per le funzioni (`rpc`): `order` e `range` aggiunti dopo, con i loro argomenti. */
+  /** Per le funzioni (`rpc`): `order` e `limit` aggiunti dopo, con i loro argomenti. */
   catena?: [string, unknown[]][];
 };
 /**
@@ -20,8 +20,6 @@ export type Richiesta = {
   metodi: string[];
   valori?: Record<string, unknown>;
   filtri?: [string, unknown][];
-  /** Righe chieste con `range(da, a)` (funzioni del database a pagine). */
-  intervallo?: [number, number];
 };
 export type Risposta = Esito | ((richiesta: Richiesta) => Esito);
 
@@ -79,15 +77,12 @@ export function clientFinto(risposte: Record<string, Risposta>) {
       // `catena` compare solo se si usa: i test che confrontano le chiamate intere non cambiano.
       const catena = (): [string, unknown[]][] => (chiamata.catena ??= []);
       const metodi = ['rpc'];
-      let intervallo: [number, number] | undefined;
       const esito = (): Esito => {
         const r = risposte[`rpc:${nome}`];
         if (!r) return { data: null, error: new Error(`funzione ${nome} non prevista`) };
-        return typeof r === 'function'
-          ? r({ metodi, valori: argomenti, ...(intervallo ? { intervallo } : {}) })
-          : r;
+        return typeof r === 'function' ? r({ metodi, valori: argomenti }) : r;
       };
-      // Come in supabase-js: si può aspettare subito o aggiungere ordine e intervallo.
+      // Come in supabase-js: si può aspettare subito o aggiungere ordine e limite.
       const costruttore: Record<string, unknown> = {
         order: (...a: unknown[]) => {
           catena().push(['order', a]);
@@ -97,12 +92,6 @@ export function clientFinto(risposte: Record<string, Risposta>) {
         limit: (n: number) => {
           catena().push(['limit', [n]]);
           metodi.push('limit');
-          return costruttore;
-        },
-        range: (da: number, a: number) => {
-          catena().push(['range', [da, a]]);
-          metodi.push('range');
-          intervallo = [da, a];
           return costruttore;
         },
         then: (ok: (v: Esito) => unknown, ko: (e: unknown) => unknown) =>
