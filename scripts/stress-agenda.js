@@ -24,17 +24,20 @@ values (${q(id)}, '00000000-0000-0000-0000-000000000000', 'authenticated', 'auth
 async function staffInParallelo({ dati, psql, query, come, q, verifica, conta }) {
   // Gli altri proprietari (quello della prova e chiunque altro nel database locale) si tolgono per
   // la durata dello scenario, così i due di ogni giro sono davvero gli unici; poi si rimettono.
+  // Tutto dentro il try: se qualcosa fallisce a metà, il finally rimette i proprietari.
   const altri = query(`select utente_id from public.ruoli_utente where ruolo = 'proprietario'`);
-  query(`delete from public.ruoli_utente where ruolo = 'proprietario'`);
-  const [barbiere] = query(`
+  let barbiere;
+  let rimasti = 0;
+  let versioniCambiate = 0;
+  const inattesi = {};
+  try {
+    query(`delete from public.ruoli_utente where ruolo = 'proprietario'`);
+    [barbiere] = query(`
 insert into public.barbieri (nome, attivo) values ('Stress Agenda', true) returning id;`);
-  query(`
+    query(`
 insert into public.barbieri_servizi (barbiere_id, servizio_id) values (${q(barbiere)}, ${q(dati.servizi[1])});
 insert into public.orari_settimanali (barbiere_id, giorno_settimana, inizio, fine)
 select ${q(barbiere)}, g, '08:00', '20:00' from generate_series(1, 7) g;`);
-  let rimasti = 0;
-  const inattesi = {};
-  try {
     for (let giro = 0; giro < GIRI; giro += 1) {
       const a = creaAccount(query, q, `prop-a-${giro}@stress.test`);
       const b = creaAccount(query, q, `prop-b-${giro}@stress.test`);
@@ -44,6 +47,20 @@ insert into public.ruoli_utente (utente_id, ruolo) values (${q(a)}, 'proprietari
   (${q(barbiereUtente)}, 'barbiere');
 delete from private.account_barbieri where barbiere_id = ${q(barbiere)};
 insert into private.account_barbieri (barbiere_id, utente_id) values (${q(barbiere)}, ${q(barbiereUtente)});`);
+      // Il proprietario A inserisce un appuntamento al banco: quando si elimina, creato_da diventa
+      // null, ma la versione (aggiornato_il) non deve cambiare (revisione della PR 1).
+      const banco = await psql(
+        come(
+          a,
+          `insert into public.appuntamenti (nome_cliente, barbiere_id, servizio_id, periodo)
+values ('Banco ${giro}', ${q(barbiere)}, ${q(dati.servizi[1])}, tstzrange((((current_date + ${3 + giro})::timestamp + time '16:00') at time zone (select fuso_orario from public.impostazioni_salone)), null, '[)'))
+returning id, aggiornato_il;`,
+        ),
+        ['-tA'],
+      );
+      if (banco.err) inattesi[banco.err.trim()] = (inattesi[banco.err.trim()] ?? 0) + 1;
+      const riga = /^([0-9a-f-]{36})\|(.+)$/m.exec(banco.out) ?? [];
+      const [, idBanco, versioneBanco] = riga;
       const via = new Date(Date.now() + 1500).toISOString();
       const attesa = `select pg_sleep(greatest(0, extract(epoch from (${q(via)}::timestamptz - clock_timestamp())))) \\g /dev/null\n`;
       const giorno = 3 + giro;
@@ -74,6 +91,15 @@ values (${q(barbiere)}, ${q(dati.servizi[1])}, tstzrange((((current_date + ${gio
           `select count(*) from public.ruoli_utente where ruolo = 'proprietario' and utente_id in (${q(a)}, ${q(b)})`,
         )[0],
       );
+      if (!idBanco) {
+        inattesi['appuntamento al banco senza id'] =
+          (inattesi['appuntamento al banco senza id'] ?? 0) + 1;
+      } else {
+        const [stessa] = query(
+          `select (aggiornato_il = ${q(versioneBanco)}::timestamptz)::text from public.appuntamenti where id = ${q(idBanco)}`,
+        );
+        if (stessa !== 'true') versioniCambiate += 1;
+      }
       // Il proprietario rimasto si toglie a mano (come farà "Chi può entrare"), per il giro dopo.
       query(
         `delete from auth.users where id in (${q(a)}, ${q(b)}, ${q(barbiereUtente)});
@@ -92,8 +118,10 @@ select count(*)::text from public.appuntamenti where barbiere_id = ${q(barbiere)
   } finally {
     // Il barbiere della prova e i suoi appuntamenti si tolgono: non devono cambiare gli orari
     // liberi misurati dopo né le invarianti sulle prenotazioni dei clienti.
-    query(`delete from public.appuntamenti where barbiere_id = ${q(barbiere)};
+    if (barbiere) {
+      query(`delete from public.appuntamenti where barbiere_id = ${q(barbiere)};
 delete from public.barbieri where id = ${q(barbiere)};`);
+    }
     if (altri.length) {
       query(`insert into public.ruoli_utente (utente_id, ruolo)
 select u, 'proprietario' from unnest(array[${altri.map(q).join(',')}]::uuid[]) u
@@ -104,6 +132,11 @@ where exists (select 1 from auth.users where id = u) on conflict do nothing;`);
     rimasti === GIRI,
     'staff: due proprietari che si eliminano insieme ne lasciano sempre uno',
     `${rimasti}/${GIRI}`,
+  );
+  verifica(
+    versioniCambiate === 0,
+    'staff: gli appuntamenti inseriti da chi si elimina non cambiano versione',
+    `${versioniCambiate}/${GIRI} cambiati`,
   );
   verifica(
     Object.keys(inattesi).length === 0,

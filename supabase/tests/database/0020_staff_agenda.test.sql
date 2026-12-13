@@ -12,7 +12,7 @@ set local timezone = 'Europe/Rome';
 \ir ../aiuti.psql
 select tests.svuota_salone();
 
-select plan(69);
+select plan(74);
 
 -- ---------------------------------------------------------------------------------------------
 -- Preparazione
@@ -139,12 +139,14 @@ select throws_ok('select * from public.mio_ruolo()', '42501', null, 'mio_ruolo: 
 select tests.come_amministratore();
 
 -- ---------------------------------------------------------------------------------------------
--- Policy: tutta l'agenda allo staff, i profili dei clienti no
+-- Policy: il barbiere non legge dall'API né gli appuntamenti né i profili dei clienti
 
 select count(*)::int as totale from public.appuntamenti \gset
 select tests.come(:'marco_utente');
-select is((select count(*)::int from public.appuntamenti), :'totale'::int,
-  'il barbiere legge tutti gli appuntamenti, anche degli altri e annullati');
+select is_empty(format('select 1 from public.appuntamenti where cliente_id is distinct from %L', :'marco_utente'),
+  'il barbiere non legge dalla tabella gli appuntamenti dei clienti: l''agenda arriva solo dalle funzioni');
+select is_empty('select 1 from public.appuntamenti where telefono_cliente is not null or nome_cliente is not null',
+  'il barbiere non scarica nomi e telefoni di chi non ha l''app (revisione della PR, T3-05)');
 select results_eq('select id from public.profili', format('values (%L::uuid)', :'marco_utente'),
   'il barbiere legge solo il proprio profilo: niente data di nascita o consenso dei clienti');
 select tests.come(:'luigi_utente');
@@ -189,13 +191,13 @@ select is((select array_agg(distinct k order by k) from agenda_marco,
   array['barbiere_id', 'cliente', 'fine', 'fuori_orario', 'id', 'inizio', 'serie_id', 'servizio',
         'servizio_id', 'stato', 'tipo_cliente'],
   'agenda: di un appuntamento solo questi campi (nessun dato del cliente oltre il nome breve)');
-select ok((select j::text !~ '\+39|anna@|1990|Rossi|Bianchi|Visita|Festa' from agenda_marco),
+select ok((select j::text !~ '\+39|anna@|1990|Rossi|Bianchi|Pace|Visita|Festa' from agenda_marco),
   'agenda: niente telefoni, email, date di nascita, cognomi interi né motivi delle chiusure');
 select bag_eq($$select a ->> 'cliente' as c, a ->> 'tipo_cliente' as t, a ->> 'servizio' as s
   from agenda_marco, jsonb_array_elements(j -> 'appuntamenti') a$$,
-  $$values ('Anna R.', 'app', 'Taglio'), ('Bruno V.', 'app', 'Taglio'), ('Franco Pace', 'senza_app', 'Barba'),
+  $$values ('Anna R.', 'app', 'Taglio'), ('Bruno V.', 'app', 'Taglio'), ('Franco P.', 'senza_app', 'Barba'),
            (null, 'anonimo', 'Taglio'), ('Bruno V.', 'app', 'Taglio')$$,
-  'agenda: nome breve per i clienti dell''app, nome scritto per chi non ce l''ha, niente per gli anonimi');
+  'agenda: nome breve per tutti (anche il nome scritto dal salone), niente per gli anonimi');
 select ok((select not (j -> 'appuntamenti') @> jsonb_build_array(jsonb_build_object('id', :'app_annullato'))
   from agenda_marco), 'agenda: gli annullati non ci sono');
 select results_eq($$select (a ->> 'id')::uuid, (a ->> 'fuori_orario')::boolean
@@ -222,6 +224,9 @@ select is((select jsonb_array_length(public.agenda_salone(:'dopodomani', 1, arra
   1, 'agenda: anche un barbiere disattivato, se chiesto (storico)');
 select is((select jsonb_array_length(public.agenda_salone(:'oggi', 7)::jsonb -> 'appuntamenti')), 5,
   'agenda: una settimana intera in una chiamata');
+select is((select public.agenda_salone(:'dopodomani', 1, '{}')::jsonb -> 'barbieri'),
+  (select public.agenda_salone(:'dopodomani', 1, null)::jsonb -> 'barbieri'),
+  'agenda: un elenco vuoto vale come nessun filtro, non come agenda vuota');
 select is((select jsonb_array_length(public.agenda_salone(:'oggi', 7)::jsonb -> 'chiusure')), 1,
   'agenda: la chiusura del salone fra dieci giorni resta fuori dalla settimana');
 select throws_ok(format('select public.agenda_salone(%L, 8)', :'oggi'), 'P0001', 'Richiesta non valida',
@@ -336,7 +341,10 @@ select throws_ok(format('select * from public.chiusure_salone(%L, %L::date - 1)'
   'Richiesta non valida', 'chiusure: fine prima dell''inizio');
 select throws_ok(format('select * from public.chiusure_salone(%L, %L::date + 401)', :'oggi', :'oggi'), 'P0001',
   'Richiesta non valida', 'chiusure: più di 400 giorni');
-select tests.come(:'anna');
+select tests.come(:'marco_utente');
+select throws_ok(format('select * from public.chiusure_salone(%L, ''infinity'')', :'oggi'), 'P0001',
+  'Richiesta non valida', 'chiusure: fino all''infinito riceve un errore chiaro');
+select tests.come(:'bruno');
 select throws_ok(format('select * from public.chiusure_salone(%L, %L)', :'oggi', :'oggi'), '42501', 'Solo il salone',
   'chiusure: il cliente no');
 select throws_ok('select * from public.appuntamenti_fuori_orario()', '42501', 'Solo il salone',
@@ -377,8 +385,21 @@ select results_eq(format($$select (select count(*)::int from public.ruoli_utente
 
 select tests.come(:'senza_scheda');
 select lives_ok('select public.elimina_account()', 'un barbiere senza scheda elimina il proprio account');
+-- Un appuntamento inserito da Sara, con l'ultima modifica nel passato (versione per la 0032).
+select tests.come_amministratore();
+alter table public.appuntamenti disable trigger appuntamento_prima_di_aggiornare;
+update public.appuntamenti set creato_da = :'sara', aggiornato_il = '2026-01-01 10:00+01'
+where id = :'app_banco';
+alter table public.appuntamenti enable trigger appuntamento_prima_di_aggiornare;
 select tests.come(:'sara');
 select lives_ok('select public.elimina_account()', 'una proprietaria si elimina se ne resta un altro');
+select tests.come_amministratore();
+select results_eq(format('select creato_da, aggiornato_il from public.appuntamenti where id = %L', :'app_banco'),
+  $$values (null::uuid, '2026-01-01 10:00+01'::timestamptz)$$,
+  'gli appuntamenti che aveva inserito perdono l''autore ma non cambiano versione');
+update public.appuntamenti set prezzo_centesimi = prezzo_centesimi + 1 where id = :'app_banco';
+select ok((select aggiornato_il > '2026-01-01 10:00+01' from public.appuntamenti where id = :'app_banco'),
+  'una modifica vera cambia ancora la versione');
 select tests.come(:'luigi_utente');
 select throws_ok('select public.elimina_account()', 'P0001',
   'Sei l''unico proprietario: prima dai il ruolo a un''altra persona',

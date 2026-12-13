@@ -135,10 +135,12 @@ select tests.come_amministratore();
 
 -- Barbiere
 select tests.come(:'marco_utente');
--- Dalla 0030 il barbiere legge tutta l'agenda (F1-07), ma non i profili dei clienti (T3-05).
-select is((select count(*)::int from public.appuntamenti where barbiere_id <> :'marco'), 1,
-  'il barbiere vede anche gli appuntamenti degli altri barbieri (0030)');
-select is((select count(*)::int from public.appuntamenti), 4, 'il barbiere vede tutti gli appuntamenti');
+-- Dalla 0030 il barbiere vede l'agenda solo dalle funzioni dello staff: dalla tabella non legge
+-- più appuntamenti né profili dei clienti (T3-05).
+select is_empty('select 1 from public.appuntamenti',
+  'il barbiere non legge dalla tabella gli appuntamenti dei clienti (0030)');
+select is_empty(format('select 1 from public.appuntamenti where barbiere_id <> %L', :'marco'),
+  'nemmeno quelli degli altri barbieri');
 select is_empty(format('select nome from public.profili where id <> %L', :'marco_utente'),
   'il barbiere non legge i profili dei clienti (0030, T3-05)');
 update public.appuntamenti set stato = 'svolto';

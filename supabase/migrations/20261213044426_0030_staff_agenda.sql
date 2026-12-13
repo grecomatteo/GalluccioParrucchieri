@@ -7,7 +7,8 @@
 -- Contenuto:
 -- - private.barbiere_corrente() vale per ogni account dello staff collegato a una scheda attiva;
 -- - private.e_staff(), public.mio_ruolo();
--- - policy: il barbiere legge tutti gli appuntamenti, non legge più i profili dei clienti;
+-- - policy: il barbiere non legge più profili e appuntamenti dei clienti dall'API (solo i propri);
+-- - private.appuntamento_prima_di_aggiornare: l'account eliminato non tocca aggiornato_il;
 -- - private.orari_liberi_periodo con il modo "salone" (senza preavviso né limite dei giorni);
 -- - public.agenda_salone, public.appuntamento_salone, public.chiusure_salone;
 -- - public.appuntamenti_fuori_orario controllata con private.e_staff();
@@ -71,13 +72,17 @@ grant execute on function public.mio_ruolo() to authenticated;
 -- ---------------------------------------------------------------------------------------------
 -- Policy
 
--- Il barbiere legge tutti gli appuntamenti (F1-07): l'agenda è del salone, non del singolo.
--- Prima vedeva solo i propri.
+-- Il barbiere vede tutta l'agenda (F1-07), ma solo dalle funzioni qui sotto. Non legge più le
+-- righe di appuntamenti dall'API, nemmeno quelle dei suoi clienti: la riga ha nome intero e
+-- telefono di chi non ha l'app, e una policy "lo staff tutti" (come diceva la specifica) avrebbe
+-- dato a ogni barbiere, con una richiesta sola, i telefoni di tutto lo storico del salone
+-- (revisione della PR, T3-05). Il tempo reale non ne ha bisogno: il segnale passa da
+-- realtime.messages, senza righe (T3-03).
 drop policy "appuntamenti: il cliente i propri, il barbiere i suoi, il proprietario tutti"
   on public.appuntamenti;
-create policy "appuntamenti: il cliente i propri, lo staff tutti"
+create policy "appuntamenti: il cliente i propri, il proprietario tutti"
 on public.appuntamenti for select to authenticated
-using (cliente_id = (select auth.uid()) or (select private.e_staff()));
+using (cliente_id = (select auth.uid()) or (select private.e_proprietario()));
 
 -- Il barbiere non legge più la riga dei profili (T3-05): prima vedeva per sempre, data di nascita
 -- e consenso compresi, il profilo di chiunque avesse avuto un appuntamento con lui (report finale
@@ -228,8 +233,8 @@ revoke all on function private.orari_liberi_periodo(uuid, uuid, date, date, uuid
 
 -- In una chiamata sola tutto quello che serve a disegnare l'agenda di 1–7 giorni locali (regola
 -- 16: una richiesta invece di quattro). Solo staff (proprietario e barbieri attivi collegati).
--- barbieri: le schede da mostrare (anche disattivate, per guardare il passato); vuoto = quelle
--- attive più quelle con appuntamenti nei giorni chiesti.
+-- barbieri: le schede da mostrare (anche disattivate, per guardare il passato); null o vuoto =
+-- quelle attive più quelle con appuntamenti nei giorni chiesti.
 -- Dei clienti esce solo il nome breve ("Luca B.") e il tipo: niente telefono, email, data di
 -- nascita o consenso (T3-05). Delle chiusure solo gli intervalli, mai il motivo, che può essere
 -- personale. "liberi" è il primo orario libero di oggi di ogni barbiere per il suo servizio attivo
@@ -273,7 +278,7 @@ begin
   select coalesce(array_agg(b.id order by b.ordine, b.id), '{}') into scelti
   from public.barbieri b
   where case
-    when barbieri is null then
+    when barbieri is null or cardinality(barbieri) = 0 then
       b.attivo or exists (
         select 1 from public.appuntamenti x
         where x.barbiere_id = b.id and x.stato <> 'annullato' and x.periodo && tstzrange(da, fino))
@@ -321,13 +326,16 @@ begin
   app as (
     select a.id, a.barbiere_id, lower(a.periodo) as inizio, upper(a.periodo) as fine, a.stato,
            a.servizio_id, s.nome as servizio,
-           -- Nome e iniziale del cognome ("Luca B."), o solo il nome; per chi non ha l'app il nome
-           -- scritto dal salone.
+           -- Nome e iniziale del cognome ("Luca B."), o solo il nome. Per chi non ha l'app il
+           -- salone scrive nome e cognome in un campo solo: prima parola e iniziale dell'ultima
+           -- ("Franco Pace" -> "Franco P."), mai il cognome intero nell'agenda.
            case when a.cliente_id is not null then
                   nullif(concat_ws(' ', nullif(btrim(p.nome), ''),
                     case when nullif(btrim(p.cognome), '') is not null
                          then upper(left(btrim(p.cognome), 1)) || '.' end), '')
-                else nullif(btrim(a.nome_cliente), '') end as cliente,
+                else (select nullif(concat_ws(' ', m[1], upper(m[2]) || '.'), '')
+                      from regexp_match(btrim(a.nome_cliente), '^(\S+)(?:.*\s(\S))?') m)
+                end as cliente,
            case when a.cliente_id is not null then 'app'
                 when a.nome_cliente is not null then 'senza_app'
                 else 'anonimo' end as tipo_cliente,
@@ -493,8 +501,8 @@ begin
   end if;
   select i.fuso_orario into fuso from public.impostazioni_salone i;
   oggi := (now() at time zone fuso)::date;
-  if dal is null or al is null or al < dal or al - dal > 400
-     or dal not between oggi - 3660 and oggi + 3660 then
+  if dal is null or al is null or not isfinite(dal) or not isfinite(al)
+     or al < dal or al - dal > 400 or dal not between oggi - 3660 and oggi + 3660 then
     perform private.rifiuta('parametri_non_validi', 'Richiesta non valida');
   end if;
 
@@ -568,7 +576,8 @@ $$;
 -- salone resterebbe senza nessuno che lo gestisce: prima dà il ruolo a un'altra persona.
 -- Lock consultivo "staff", preso prima di tutto il resto (anche del profilo): due proprietari che
 -- si eliminano nello stesso momento non lasciano il salone senza proprietari. Lo stesso lock lo
--- prenderanno le funzioni che tolgono un ruolo (0037).
+-- prenderanno le funzioni che tolgono un ruolo (0037). Lo prende anche il cliente: deve vedere i
+-- ruoli dopo chi glieli sta dando o togliendo, e un'eliminazione è rara e breve.
 create or replace function public.elimina_account()
 returns void
 language plpgsql
@@ -788,3 +797,42 @@ $$;
 
 comment on function public.esporta_miei_dati() is
   'Tutti i dati personali dell''account collegato in un JSON (GDPR, articoli 15 e 20). Formato: versione 3.';
+
+-- ---------------------------------------------------------------------------------------------
+-- Account eliminato: creato_da diventa null (on delete set null) su tutti gli appuntamenti che
+-- quella persona dello staff ha inserito. Prima il trigger cambiava aggiornato_il di centinaia di
+-- appuntamenti, che è la versione con cui l'agenda riconosce una modifica concorrente (0032): le
+-- modifiche in corso degli altri sarebbero fallite. Se cambia solo creato_da, la riga resta com'è.
+-- Il resto è uguale alla 0028.
+create or replace function private.appuntamento_prima_di_aggiornare()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if new.creato_da is distinct from old.creato_da
+     and (to_jsonb(new) - 'creato_da') = (to_jsonb(old) - 'creato_da') then
+    return new;
+  end if;
+  new.aggiornato_il := now();
+  if new.stato in ('svolto', 'mancato') and old.stato = 'prenotato'
+     and lower(new.periodo) > now() + interval '1 hour' then
+    -- raise diretto: il trigger gira con i permessi di chi aggiorna, che non esegue
+    -- private.rifiuta.
+    raise exception 'Non è ancora il momento: per toglierlo annullalo, così il cliente lo sa'
+      using errcode = 'P0001', hint = 'non_ancora_iniziato';
+  end if;
+  if new.stato = 'annullato' and old.stato <> 'annullato' then
+    new.annullato_il := now();
+    new.motivo_annullamento := coalesce(new.motivo_annullamento, 'salone');
+  elsif new.stato <> 'annullato' then
+    if old.motivo_annullamento = 'spostato' then
+      raise exception 'Questo appuntamento è stato spostato: modifica quello nuovo'
+        using errcode = 'P0001', hint = 'spostato_non_riattivabile';
+    end if;
+    new.annullato_il := null;
+    new.motivo_annullamento := null;
+  end if;
+  return new;
+end;
+$$;

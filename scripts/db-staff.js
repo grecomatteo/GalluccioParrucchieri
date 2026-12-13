@@ -26,6 +26,13 @@ function copione(email, ruolo, scheda) {
   if (!email || !RUOLI.includes(ruolo)) throw new Error('uso');
   if (ruolo === 'barbiere' && !scheda) throw new Error('Per il ruolo "barbiere" serve la scheda');
   if (ruolo === 'nessuno' && scheda) throw new Error('Con "nessuno" la scheda non serve');
+  // I valori finiscono anche dentro blocchi do $$ … $$ e il copione passa da psql: niente $, \ e
+  // caratteri di controllo, che uscirebbero dagli apici (email e nomi veri non li hanno).
+  for (const valore of [email, scheda]) {
+    if (valore && /[$\\\u0000-\u001f\u007f]/.test(valore)) {
+      throw new Error('Email o scheda con caratteri non ammessi ($, \\ o a capo)');
+    }
+  }
   const utente = `(select id from auth.users where lower(email) = lower(btrim(${testo(email)})))`;
   const righe = [
     'begin;',

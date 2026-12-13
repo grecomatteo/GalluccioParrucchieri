@@ -59,9 +59,9 @@ Dalla migrazione 0030 lo staff (proprietario e barbieri) lavora sull'agenda cond
 | Barbiere     | nell'agenda di tutti i barbieri: nome e iniziale del cognome, servizio, orario. Aprendo un appuntamento: nome, cognome, telefono, da quando è cliente, quanti tagli e quanti appuntamenti mancati. Mai email, data di nascita, consenso |
 | Proprietario | come il barbiere, più il profilo intero (serve al gestionale) e il motivo delle chiusure                                                                                                                                                |
 
-I barbieri non leggono più i profili dei clienti direttamente dall'API (la policy della tappa 1 è tolta): passano solo dalle funzioni dell'agenda, che restituiscono le colonne sopra. **Per l'informativa (ST-09):** "i barbieri del salone vedono nome, cognome, telefono e storico dei tagli dei clienti".
+I barbieri non leggono più dall'API né i profili né le righe degli appuntamenti dei clienti (le policy della tappa 1 sono tolte): passano solo dalle funzioni dell'agenda, che restituiscono le colonne sopra. Anche per chi prenota al banco l'agenda mostra solo nome e iniziale del cognome. **Per l'informativa (ST-09):** "i barbieri del salone vedono nome, cognome, telefono e storico dei tagli dei clienti".
 
-Un membro dello staff può eliminare il proprio account dall'app come un cliente (App Store 5.1.1(v), GDPR art. 17): perde ruolo e collegamento alla scheda, mentre la scheda del barbiere e gli appuntamenti dei clienti restano al salone. L'unica eccezione è l'ultimo proprietario: l'app gli chiede di dare prima il ruolo a un'altra persona, altrimenti nessuno potrebbe più gestire il salone.
+Un membro dello staff può eliminare il proprio account dall'app come un cliente (App Store 5.1.1(v), GDPR art. 17): perde ruolo e collegamento alla scheda, mentre la scheda del barbiere (nome e foto, pubblici) e gli appuntamenti dei clienti restano al salone (decisione T3-15). L'unica eccezione è l'ultimo proprietario: l'app gli chiede di dare prima il ruolo a un'altra persona, altrimenti nessuno potrebbe più gestire il salone.
 
 ## Schede degli store
 

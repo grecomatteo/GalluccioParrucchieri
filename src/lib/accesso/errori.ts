@@ -32,7 +32,7 @@ const PRENOTAZIONE: Record<string, string> = {
   non_trovato: 'Appuntamento non trovato.',
   non_annullabile: 'Questo appuntamento non si può più disdire.',
   oltre_limite: 'Manca troppo poco: chiama o scrivi al salone.',
-  account_staff: "Gli account dello staff si eliminano dal salone, non dall'app.",
+  ultimo_proprietario: "Sei l'unico proprietario: prima dai il ruolo a un'altra persona.",
 };
 
 export function messaggioErrore(errore: unknown): string {

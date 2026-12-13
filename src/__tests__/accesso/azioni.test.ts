@@ -188,13 +188,13 @@ describe('eliminaAccount', () => {
 
   it("non chiude la sessione se il server non ha eliminato l'account", async () => {
     const { sb, rpc, auth } = clientFinto();
-    rpc.mockResolvedValueOnce({ error: { code: 'P0001', hint: 'account_staff' } } as never);
+    rpc.mockResolvedValueOnce({ error: { code: 'P0001', hint: 'ultimo_proprietario' } } as never);
 
     const esito = await eliminaAccount(sb);
 
     expect(esito).toEqual({
       ok: false,
-      messaggio: expect.stringMatching(/staff/),
+      messaggio: expect.stringMatching(/unico proprietario/),
       codice: 'P0001',
     });
     expect(auth.signOut).not.toHaveBeenCalled();

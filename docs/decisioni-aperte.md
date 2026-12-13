@@ -580,7 +580,7 @@ Domanda di Matteo: come si vede la piattaforma sul sito, su computer e tablet. P
 
 - **Origine:** F1-07 e report finale della tappa 2: oggi il barbiere legge la riga intera del profilo (anche data di nascita e consenso) di chiunque abbia avuto un appuntamento con lui, per sempre.
 - **Opzioni:** riga intera del profilo · solo nome, cognome, telefono e conteggi dei tagli, dalle funzioni dell'agenda e della ricerca.
-- **Stato:** In corso. Proposta: la seconda (minimizzazione, GDPR art. 5.1.c). Il proprietario continua a leggere il profilo intero. **Per l'informativa (ST-09):** i barbieri del salone vedono nome, cognome, telefono e storico dei tagli dei clienti. Revisione del piano (13/12): confermata; nei suggerimenti della ricerca solo le ultime tre cifre del telefono, intero nel dettaglio. Database fatto (migrazione 0030): tolta la policy sui profili dei clienti per il barbiere; l'agenda (`agenda_salone`) dà nome e iniziale del cognome, il dettaglio (`appuntamento_salone`) nome, cognome, telefono e conteggi; mai email, data di nascita, consenso. Resta da fare la ricerca (0031).
+- **Stato:** In corso. Proposta: la seconda (minimizzazione, GDPR art. 5.1.c). Il proprietario continua a leggere il profilo intero. **Per l'informativa (ST-09):** i barbieri del salone vedono nome, cognome, telefono e storico dei tagli dei clienti. Revisione del piano (13/12): confermata; nei suggerimenti della ricerca solo le ultime tre cifre del telefono, intero nel dettaglio. Database fatto (migrazione 0030): tolte le policy con cui il barbiere leggeva profili e appuntamenti dei suoi clienti, e non aggiunta la policy "lo staff legge tutti gli appuntamenti" della specifica, perché avrebbe dato a ogni barbiere nome intero e telefono di tutti i clienti al banco dello storico (revisione della PR 1); il tempo reale non ne ha bisogno (segnale senza righe, T3-03); l'agenda (`agenda_salone`) dà nome e iniziale del cognome, anche per chi non ha l'app, il dettaglio (`appuntamento_salone`) nome, cognome, telefono e conteggi; mai email, data di nascita, consenso. Resta da fare la ricerca (0031).
 
 ### T3-06 · Clienti senza app
 
@@ -629,6 +629,12 @@ Domanda di Matteo: come si vede la piattaforma sul sito, su computer e tablet. P
 - **Origine:** requisiti ("Chi può entrare: il proprietario lo dà e lo toglie"). Oggi i ruoli si danno solo con l'SQL.
 - **Opzioni:** invito per email con un collegamento · ricerca per email esatta di un account già registrato.
 - **Stato:** In corso. Proposta: la seconda (niente email in più, nessun collegamento da proteggere): il barbiere si registra come un cliente, Luigi scrive la sua email esatta e sceglie il ruolo. L'ultimo proprietario non si può togliere; il primo si dà ancora con l'SQL della guida. Sicurezza: la ricerca non suggerisce indirizzi e risponde solo "nessun account con questa email". Revisione del piano (13/12): confermata; solo email confermate; un account può essere proprietario e barbiere insieme (Luigi); un barbiere può eliminare il proprio account dall'app (App Store 5.1.1(v), GDPR art. 17), il ruolo si toglie da solo; resta bloccato solo l'ultimo proprietario. **Per l'informativa (ST-09):** lo staff elimina il proprio account come i clienti.
+
+### T3-15 · Scheda del barbiere che elimina l'account
+
+- **Origine:** revisione della PR 1 della tappa 3 (migrazione 0030): un barbiere che elimina il proprio account perde ruolo e collegamento, ma la sua scheda (nome, foto, specialità) resta pubblica e prenotabile.
+- **Opzioni:** la scheda resta finché il proprietario non la disattiva dal gestionale · la scheda si disattiva da sola e la foto si toglie all'eliminazione dell'account.
+- **Stato:** In corso. Proposta: la prima. La scheda è un dato del salone, non dell'account: un barbiere può eliminare l'app e continuare a lavorare (base giuridica: il rapporto di lavoro, non il consenso), e disattivarla da sola toglierebbe i suoi appuntamenti dalle prenotazioni senza che il salone lo sappia. Quando un barbiere lascia il salone, il proprietario la disattiva e ne toglie la foto dal gestionale (tappa 3, PR della gestione dello staff); la guida del gestionale lo dirà. **Per l'informativa dello staff (ST-09):** nome e foto del barbiere sono pubblici nell'app finché lavora nel salone.
 
 ### T3-14 · Allarmi della VPS
 

@@ -6,7 +6,9 @@
 //   il timestamp (npm run db:migrazione e si sposta il contenuto).
 // - Il nome è <timestamp di 14 cifre>_<numero di 4 cifre>_<nome>.sql e il numero non è già usato.
 // - Una migrazione già su main non si modifica né si toglie: si corregge con una nuova.
-// Uso in CI: node scripts/ordine-migrazioni.js <base-sha> <head-sha>
+// Uso in CI: node scripts/ordine-migrazioni.js <base-sha> <head-sha>. Il controllo vale per il
+// main del momento del push: il ruleset vuole il branch aggiornato con main prima del merge, e
+// l'aggiornamento è un push che lo rilancia.
 'use strict';
 
 const { execFileSync } = require('node:child_process');
@@ -15,21 +17,20 @@ const CARTELLA = 'supabase/migrations/';
 const NOME = /^(\d{14})_(\d{4})_[a-z0-9_]+\.sql$/;
 
 /**
- * @param {{ base: string[], head: string[], modificate: string[] }} migrazioni nomi dei file
- *   (senza cartella) su main, nella PR, e quelli di main cambiati dalla PR
+ * @param {{ base: string[], aggiunte: string[], modificate?: string[], tolte?: string[] }} migrazioni
+ *   nomi dei file (senza cartella): base = su main adesso; aggiunte, modificate e tolte = cambiate
+ *   dalla PR rispetto al punto in cui è partita (git diff base...head). Così una PR rimasta indietro
+ *   non sembra aver tolto le migrazioni arrivate su main dopo.
  * @returns {string[]} gli errori, vuoto se va tutto bene
  */
-function controllaMigrazioni({ base, head, modificate }) {
+function controllaMigrazioni({ base, aggiunte, modificate = [], tolte = [] }) {
   const sql = (nomi) => nomi.filter((nome) => nome.endsWith('.sql'));
   const suMain = sql(base);
-  const nellaPr = new Set(sql(head));
   const errori = [];
 
-  for (const nome of suMain) {
-    if (!nellaPr.has(nome)) errori.push(`${nome}: è su main e la PR l'ha tolta`);
-    else if (modificate.includes(nome))
-      errori.push(`${nome}: è su main e la PR l'ha modificata; si corregge con una nuova`);
-  }
+  for (const nome of sql(tolte)) errori.push(`${nome}: è su main e la PR l'ha tolta`);
+  for (const nome of sql(modificate))
+    errori.push(`${nome}: è su main e la PR l'ha modificata; si corregge con una nuova`);
 
   const ultima = [...suMain].sort().at(-1);
   const ultimoTimestamp = ultima ? (NOME.exec(ultima)?.[1] ?? ultima.slice(0, 14)) : '';
@@ -37,7 +38,9 @@ function controllaMigrazioni({ base, head, modificate }) {
     suMain.map((nome) => [NOME.exec(nome)?.[2], nome]).filter(([numero]) => numero),
   );
 
-  for (const nome of [...nellaPr].filter((n) => !suMain.includes(n)).sort()) {
+  for (const nome of sql(aggiunte)
+    .filter((n) => !suMain.includes(n))
+    .sort()) {
     const parti = NOME.exec(nome);
     if (!parti) {
       errori.push(
@@ -59,12 +62,21 @@ function controllaMigrazioni({ base, head, modificate }) {
   return errori;
 }
 
-function elenco(sha) {
-  return execFileSync('git', ['ls-tree', '--name-only', `${sha}:${CARTELLA}`], {
-    encoding: 'utf8',
-  })
-    .split('\n')
-    .filter(Boolean);
+function git(argomenti) {
+  return execFileSync('git', argomenti, { encoding: 'utf8' }).split('\n').filter(Boolean);
+}
+
+/** I file della cartella cambiati dalla PR nel modo indicato (A, M o D), senza cartella. */
+function cambiate(base, head, filtro) {
+  return git([
+    'diff',
+    '--name-only',
+    '--no-renames',
+    `--diff-filter=${filtro}`,
+    `${base}...${head}`,
+    '--',
+    CARTELLA,
+  ]).map((file) => file.slice(CARTELLA.length));
 }
 
 function main([base, head]) {
@@ -72,15 +84,12 @@ function main([base, head]) {
     console.error('Uso: ordine-migrazioni.js <base-sha> <head-sha>');
     return 2;
   }
-  const modificate = execFileSync(
-    'git',
-    ['diff', '--name-only', '--no-renames', '--diff-filter=M', `${base}...${head}`, '--', CARTELLA],
-    { encoding: 'utf8' },
-  )
-    .split('\n')
-    .filter(Boolean)
-    .map((file) => file.slice(CARTELLA.length));
-  const errori = controllaMigrazioni({ base: elenco(base), head: elenco(head), modificate });
+  const errori = controllaMigrazioni({
+    base: git(['ls-tree', '--name-only', `${base}:${CARTELLA}`]),
+    aggiunte: cambiate(base, head, 'A'),
+    modificate: cambiate(base, head, 'M'),
+    tolte: cambiate(base, head, 'D'),
+  });
   for (const errore of errori) console.error(`::error title=Migrazioni::${errore}`);
   if (errori.length === 0) console.log('Migrazioni in ordine');
   return errori.length ? 1 : 0;
