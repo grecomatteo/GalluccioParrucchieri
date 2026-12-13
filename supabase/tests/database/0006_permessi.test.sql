@@ -43,7 +43,7 @@ select function_privs_are('public', 'miei_appuntamenti', array[]::text[], 'anon'
 -- vede anche il visitatore, come le fasce; gli appuntamenti fuori orario solo lo staff.
 select table_privs_are('public', 'periodi_orario', 'anon', array[]::text[]);
 select function_privs_are('public', 'orari_salone', array['date', 'integer'], 'anon', array['EXECUTE']);
-select function_privs_are('public', 'appuntamenti_fuori_orario', array['integer'], 'anon', array[]::text[]);
+select function_privs_are('public', 'appuntamenti_fuori_orario', array['integer', 'timestamp with time zone', 'uuid', 'integer'], 'anon', array[]::text[]);
 -- Agenda del salone (0030): solo con un account; dentro le funzioni controllano lo staff.
 select function_privs_are('public', 'mio_ruolo', array[]::text[], 'anon', array[]::text[]);
 select function_privs_are('public', 'agenda_salone', array['date', 'integer', 'uuid[]'], 'anon', array[]::text[]);
@@ -93,7 +93,7 @@ select results_eq($$
   $$values ('INSERT barbiere_id, INSERT nome, INSERT validita, UPDATE nome, UPDATE validita' collate "C")$$,
   'periodi_orario: il barbiere si sceglie solo creando il periodo');
 select function_privs_are('public', 'orari_salone', array['date', 'integer'], 'authenticated', array['EXECUTE']);
-select function_privs_are('public', 'appuntamenti_fuori_orario', array['integer'], 'authenticated', array['EXECUTE']);
+select function_privs_are('public', 'appuntamenti_fuori_orario', array['integer', 'timestamp with time zone', 'uuid', 'integer'], 'authenticated', array['EXECUTE']);
 select function_privs_are('public', 'mio_ruolo', array[]::text[], 'authenticated', array['EXECUTE']);
 select function_privs_are('public', 'agenda_salone', array['date', 'integer', 'uuid[]'], 'authenticated', array['EXECUTE']);
 select function_privs_are('public', 'appuntamento_salone', array['uuid'], 'authenticated', array['EXECUTE']);

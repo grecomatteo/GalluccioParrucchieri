@@ -13,7 +13,7 @@ set local timezone = 'Europe/Rome';
 \ir ../aiuti.psql
 select tests.svuota_salone();
 
-select plan(149);
+select plan(155);
 
 -- ---------------------------------------------------------------------------------------------
 -- Preparazione
@@ -554,6 +554,39 @@ update private.storico_staff set il = now() - interval '24 months' - interval '1
 select is(private.pulisci_storico_staff(), 2, 'pulizia: tolte le righe più vecchie di 24 mesi');
 select is((select count(*)::int from private.storico_staff where azione = 'aggiunto'), 1,
   'pulizia: quelle di un giorno più giovani restano');
+
+-- ---------------------------------------------------------------------------------------------
+-- Fuori orario a pagine (revisione R6): oltre 1000 righe PostgREST taglierebbe senza errore.
+-- Un barbiere senza fasce (la copia dell'orario del salone arriva solo alla fine della
+-- transazione) con 1100 appuntamenti: tutti fuori orario.
+
+select tests.come_amministratore();
+insert into public.barbieri (nome, ordine) values ('Pagine', 9) returning id as pagine \gset
+insert into public.clienti_senza_app (nome) values ('Prova pagine') returning id as scheda_pagine \gset
+insert into public.appuntamenti (cliente_senza_app_id, barbiere_id, servizio_id, periodo)
+select :'scheda_pagine', :'pagine', :'taglio', tstzrange(t, t + interval '30 minutes')
+from generate_series(1, 275) g, generate_series(0, 3) k,
+     lateral (select ((current_date + g)::timestamp + time '10:00' + k * interval '1 hour')
+                     at time zone 'Europe/Rome' as t) x;
+select tests.come(:'luigi_utente');
+create temp table pagina_1 as select * from public.appuntamenti_fuori_orario(366, null, null, 1000);
+select x.inizio as ultimo_inizio, x.appuntamento_id as ultimo_id from pagina_1 x
+order by x.inizio desc, x.appuntamento_id desc limit 1 \gset
+create temp table pagina_2 as
+  select * from public.appuntamenti_fuori_orario(366, :'ultimo_inizio', :'ultimo_id', 1000);
+select is((select count(*)::int from pagina_1), 1000, 'fuori orario a pagine: la prima pagina ha 1000 righe');
+select ok((select count(*) from pagina_2) between 100 and 999,
+  'fuori orario a pagine: la seconda ha il resto, meno di una pagina (fine dell''elenco)');
+select is((select count(*)::int from (select appuntamento_id from pagina_1 union select appuntamento_id from pagina_2) u
+           join public.appuntamenti a on a.id = u.appuntamento_id where a.barbiere_id = :'pagine'), 1100,
+  'fuori orario a pagine: tutte le 1100 righe, nessuna doppia né persa');
+select is((select count(*)::int from public.appuntamenti_fuori_orario(366)), 500,
+  'fuori orario a pagine: senza quanti, 500 righe');
+select is(pg_temp.errore('select * from public.appuntamenti_fuori_orario(366, null, null, 1001)'),
+  'parametri_non_validi ', 'fuori orario a pagine: mai più di 1000 righe');
+select is(pg_temp.errore(format('select * from public.appuntamenti_fuori_orario(366, %L, null, 10)', :'ultimo_inizio')),
+  'parametri_non_validi ', 'fuori orario a pagine: inizio senza id rifiutato');
+select tests.come_amministratore();
 
 select * from finish();
 rollback;

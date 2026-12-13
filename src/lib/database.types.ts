@@ -525,7 +525,7 @@ export type Database = {
       };
       annulla_appuntamento: { Args: { appuntamento_id: string }; Returns: undefined };
       appuntamenti_fuori_orario: {
-        Args: { giorni?: number };
+        Args: { dopo_id?: string; dopo_inizio?: string; giorni?: number; quanti?: number };
         Returns: {
           appuntamento_id: string;
           barbiere_id: string;

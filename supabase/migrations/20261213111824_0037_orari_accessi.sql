@@ -8,7 +8,7 @@
 --   appuntamenti restano fuori dal nuovo orario: senza conferma si ferma (hint lascia_fuori);
 -- - public.salva_periodo, public.ripeti_periodo ("ripeti l'anno prossimo"), public.elimina_periodo,
 --   con la stessa conferma;
--- - public.tieni_fuori_orario ("Tieni") e appuntamenti_fuori_orario senza i tenuti;
+-- - public.tieni_fuori_orario ("Tieni") e appuntamenti_fuori_orario senza i tenuti, a pagine;
 -- - trigger su barbieri: un barbiere con appuntamenti futuri non si disattiva (anche con l'update
 --   diretto), e un barbiere nuovo nasce con l'orario base del salone;
 -- - public.staff, public.aggiungi_staff, public.togli_staff sotto il lock consultivo "staff", con
@@ -470,8 +470,18 @@ $$;
 comment on function public.tieni_fuori_orario(uuid) is
   '"Tieni": l''appuntamento fuori orario resta com''è e sparisce dall''elenco dei fuori orario. Solo staff.';
 
--- Sostituisce la versione della 0030: stesso calcolo, senza gli appuntamenti tenuti.
-create or replace function public.appuntamenti_fuori_orario(giorni integer default 60)
+-- Sostituisce la versione della 0030: stesso calcolo, senza gli appuntamenti tenuti, e a pagine
+-- (revisione R6: PostgREST taglia a 1000 righe senza errore, e togliendo l'orario a un barbiere con
+-- un anno di appuntamenti si va oltre). Al massimo `quanti` righe (1–1000, di partenza 500) in
+-- ordine di inizio e id; la pagina dopo si chiede con inizio e id dell'ultima riga ricevuta
+-- (dopo_inizio, dopo_id: tutti e due o nessuno). Finite le righe, la pagina ne ha meno di quanti.
+drop function public.appuntamenti_fuori_orario(integer);
+create function public.appuntamenti_fuori_orario(
+  giorni integer default 60,
+  dopo_inizio timestamptz default null,
+  dopo_id uuid default null,
+  quanti integer default 500
+)
 returns table (appuntamento_id uuid, barbiere_id uuid, inizio timestamptz, fine timestamptz,
                dal_salone boolean)
 language plpgsql
@@ -486,7 +496,9 @@ begin
   if not (select private.e_staff()) then
     raise exception 'Solo il salone' using errcode = '42501';
   end if;
-  if giorni is null or giorni not between 1 and 366 then
+  if giorni is null or giorni not between 1 and 366
+     or quanti is null or quanti not between 1 and 1000
+     or (dopo_inizio is null) <> (dopo_id is null) then
     perform private.rifiuta('parametri_non_validi', 'Richiesta non valida');
   end if;
   select i.fuso_orario into fuso from public.impostazioni_salone i;
@@ -504,6 +516,8 @@ begin
       and not a.fuori_orario_ok
       and upper(a.periodo) > now()
       and lower(a.periodo) < (oggi + giorni)::timestamp at time zone fuso
+      and (appuntamenti_fuori_orario.dopo_inizio is null
+           or (lower(a.periodo), a.id) > (appuntamenti_fuori_orario.dopo_inizio, appuntamenti_fuori_orario.dopo_id))
       and not exists (
         select 1 from fasce f
         where f.barbiere_id = a.barbiere_id
@@ -511,9 +525,13 @@ begin
           and f.inizio <= (lower(a.periodo) at time zone fuso)::time
           and (upper(a.periodo) at time zone fuso) <= f.giorno + f.fine
       )
-    order by lower(a.periodo), a.barbiere_id;
+    order by lower(a.periodo), a.id
+    limit quanti;
 end;
 $$;
+
+revoke all on function public.appuntamenti_fuori_orario(integer, timestamptz, uuid, integer) from public, anon;
+grant execute on function public.appuntamenti_fuori_orario(integer, timestamptz, uuid, integer) to authenticated;
 
 -- ---------------------------------------------------------------------------------------------
 -- Barbieri
