@@ -85,6 +85,8 @@ const misure = {
   riga: tema.misura.icona,
   menu: tema.misura.iconaMenu,
   tessera: tema.misura.iconaTessera,
+  /** Dentro un blocco dell'agenda, alta come il suo testo. */
+  blocco: tema.agenda.icona,
 } as const;
 
 type Base = {

@@ -1,0 +1,11 @@
+// Pezzi della griglia dell'agenda del gestionale. La griglia (posizioni, colonne, giorni) è nella
+// schermata; qui solo l'aspetto, dai token `agenda` e dai colori del tema.
+export {
+  altezzaDueRighe,
+  aspettoBlocco,
+  BloccoAgenda,
+  type PropsBloccoAgenda,
+  type StatoBlocco,
+} from './blocco';
+export { altezzaRigaOra, RigaOra, type PropsRigaOra } from './riga-ora';
+export { ZonaTratteggiata, type PropsZonaTratteggiata } from './zona';

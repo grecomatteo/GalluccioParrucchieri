@@ -63,6 +63,7 @@ const movimento = {
 const { nota: _notaLogo, ...logo } = token.logo;
 const { nota: _notaOpacita, ...opacita } = token.opacita;
 const { larga: cartaLarga, ...cartaSenzaLarga } = token['carta-fedelta'];
+const { nota: _notaAgenda, ...agenda } = token.agenda;
 
 export const tema = {
   colori,
@@ -75,6 +76,7 @@ export const tema = {
   opacita: mappaChiavi(opacita, (valore) => valore),
   logo: mappaChiavi(logo, (valore) => valore),
   cartaFedelta: { ...mappaChiavi(cartaSenzaLarga, (valore) => valore), larga: cartaLarga },
+  agenda: mappaChiavi(agenda, (valore) => valore),
   larghezza: {
     compattaFinoA: token.larghezza.compatta['fino-a'],
     mediaDa: token.larghezza.media.da,

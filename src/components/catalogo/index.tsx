@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BloccoAgenda, RigaOra, ZonaTratteggiata } from '@/components/agenda';
 import { AvanzamentoPassi } from '@/components/avanzamento-passi';
 import { Avatar, AvatarSkeleton } from '@/components/avatar';
 import { AvvisoInLinea } from '@/components/avviso';
@@ -450,6 +451,10 @@ export function Catalogo() {
         <AvvisoInLinea tipo="informazione">Ti abbiamo mandato un codice a 6 cifre.</AvvisoInLinea>
       </Sezione>
 
+      <Sezione nome="Agenda">
+        <AgendaDiProva />
+      </Sezione>
+
       <Sezione nome="Skeleton">
         <GruppoSkeleton etichetta="Carico il prossimo appuntamento" style={{ gap: tema.spazio.s }}>
           <Skeleton altezza={tema.misura.pulsantePrincipale * 2} raggio="card" />
@@ -474,5 +479,64 @@ export function Catalogo() {
         </View>
       </Sezione>
     </ScrollView>
+  );
+}
+
+const quarto = tema.agenda.quarto;
+
+/** Blocchi in ogni stato e altezza, una pausa e l'ora attuale, come nella griglia del giorno. */
+function AgendaDiProva() {
+  return (
+    <View style={{ gap: tema.spazio.xxs }}>
+      <BloccoAgenda
+        cliente="Marco Bianchi"
+        orario="9:00"
+        servizio="Taglio e barba"
+        stato="passato"
+        altezza={quarto * 3}
+        etichetta="Marco Bianchi, Taglio e barba, dalle 9:00 alle 9:45, passato"
+      />
+      <BloccoAgenda
+        cliente="Luca Ferri"
+        orario="9:45"
+        servizio="Barba"
+        stato="nonVenuto"
+        altezza={quarto}
+        etichetta="Luca Ferri, Barba, dalle 9:45 alle 10:00, non venuto"
+      />
+      <RigaOra ora="10:12" />
+      <BloccoAgenda
+        cliente="Giovanni Russo"
+        orario="10:00"
+        servizio="Taglio"
+        stato="inCorso"
+        altezza={quarto * 2}
+        etichetta="Giovanni Russo, Taglio, dalle 10:00 alle 10:30, in corso"
+      />
+      <BloccoAgenda
+        cliente="Paolo Esposito"
+        orario="10:30"
+        servizio="Taglio e barba"
+        stato="futuro"
+        fisso
+        altezza={quarto * 3}
+        etichetta="Paolo Esposito, Taglio e barba, dalle 10:30 alle 11:15, fisso ogni settimana"
+      />
+      <BloccoAgenda
+        cliente="Andrea Conti"
+        orario="11:15"
+        servizio="Colore"
+        stato="futuro"
+        fuoriOrario
+        fisso
+        altezza={quarto * 4}
+        etichetta="Andrea Conti, Colore, dalle 11:15 alle 12:15, fuori orario"
+      />
+      <ZonaTratteggiata
+        altezza={quarto * 4}
+        scritta="Pausa"
+        etichetta="Pausa dalle 13:00 alle 14:00"
+      />
+    </View>
   );
 }
