@@ -7,7 +7,7 @@ export {
   type PropsBloccoAgenda,
   type StatoBlocco,
 } from './blocco';
-export { altezzaRigaOra, RigaOra, type PropsRigaOra } from './riga-ora';
+export { altezzaRigaOra, larghezzaOre, RigaOra, type PropsRigaOra } from './riga-ora';
 export { ZonaTratteggiata, type PropsZonaTratteggiata } from './zona';
 export {
   GrigliaGiorno,
@@ -15,3 +15,5 @@ export {
   riassunto,
   type PropsGrigliaGiorno,
 } from './griglia-giorno';
+export { ScorriGiorni } from './scorri-giorni';
+export { PilloleBarbieri, TestataAgenda, type PropsTestataAgenda } from './testata-agenda';
