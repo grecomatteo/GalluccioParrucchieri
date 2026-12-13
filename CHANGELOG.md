@@ -18,6 +18,7 @@ Cosa cambia in ogni versione dell'app, scritto per chi la usa e per chi la prova
 - Nelle schermate "I tuoi dati" e "Notifiche" del sito la freccia indietro ha l'area toccabile della misura giusta.
 - Dopo uno spostamento l'app non manda più due richieste inutili che il server rifiutava, e tornando da "Non lo trovo" l'indirizzo resta pulito.
 - Sul sito, a rete spenta, Conferma, Sposta e Disdici danno subito "Connessione assente o lenta" con Riprova: prima restavano in attesa senza dirlo e poi partivano da soli al ritorno della rete.
+- Con "Chiunque" il calendario si prepara con molti meno calcoli, e si sente sui telefoni meno potenti: ora che arrivano tutti i giorni liberi, gli orari da sistemare sono il doppio.
 
 **Sicurezza e privacy**
 
