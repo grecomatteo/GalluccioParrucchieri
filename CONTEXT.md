@@ -60,8 +60,12 @@ Un servizio prenotato da un cliente con un barbiere, in un giorno e un orario.
 _Avoid_: prenotazione (per la cosa prenotata), booking, slot
 
 **Chiusura**:
-Un periodo in cui un barbiere o tutto il salone non lavora (ferie, malattia, chiusura straordinaria). Nel gestionale la chiusura di un solo barbiere si mostra con la parola "assenza"; nel codice e nel database resta chiusura.
+Un periodo in cui un barbiere o tutto il salone non lavora (ferie, malattia, chiusura straordinaria). Nel gestionale la chiusura di un solo barbiere si mostra con la parola "assenza"; nel codice e nel database resta chiusura. Chiudere annulla gli appuntamenti da fare dentro il periodo e avvisa i clienti ("annullato per chiusura"); riaprire non li fa tornare.
 _Avoid_: ferie (come nome generico)
+
+**Festività proposte**:
+Le feste dell'anno (nazionali, Pasqua e Pasquetta, santo patrono) che il gestionale propone come chiusure del salone: il proprietario sceglie quali chiudere. Sono dati, non regole: nessuna festa chiude il salone da sola.
+_Avoid_: calendario festivo
 
 **Orario libero**:
 Un inizio in cui un barbiere può fare un servizio per il cliente che lo chiede: dentro una sua fascia, sul passo, dopo il preavviso, entro i giorni prenotabili, senza chiusure né altri appuntamenti suoi o del barbiere. Lo calcola sempre il server, che lo restituisce come barbiere e inizio, senza dati degli altri.

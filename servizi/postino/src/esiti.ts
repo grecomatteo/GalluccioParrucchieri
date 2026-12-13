@@ -32,8 +32,11 @@ export function messaggiPush(n: Notifica, adesso: Date): MessaggioPush[] {
       ? Math.min(n.inizio.getTime(), inizioDelGiorno(n.inizio, n.fusoOrario).getTime())
       : n.inizio.getTime();
   const ttl = Math.max(TTL_MINIMO_S, Math.floor((scade - adesso.getTime()) / 1000));
-  // Un'ora prima e l'annullamento del salone non possono aspettare il risparmio energetico.
-  const urgente = n.tipo === 'promemoria_ora_prima' || n.tipo === 'annullata_dal_salone';
+  // Un'ora prima e gli annullamenti del salone non possono aspettare il risparmio energetico.
+  const urgente =
+    n.tipo === 'promemoria_ora_prima' ||
+    n.tipo === 'annullata_dal_salone' ||
+    n.tipo === 'annullata_per_chiusura';
   return n.dispositivi.map((d) => ({
     to: d.token,
     title: testo.titolo,

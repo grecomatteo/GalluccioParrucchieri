@@ -330,23 +330,23 @@ select is((select j -> 'cliente' from dettaglio_anonimo), '{"tipo": "anonimo"}':
 -- chiusure_salone e appuntamenti_fuori_orario
 
 select tests.come(:'marco_utente');
-select results_eq(format('select barbiere_id, motivo from public.chiusure_salone(%L, %L::date + 11)', :'oggi', :'oggi'),
+select results_eq(format($$select (c ->> 'barbiere_id')::uuid, c ->> 'motivo' from json_array_elements(public.chiusure_salone(%L, %L::date + 11)) c$$, :'oggi', :'oggi'),
   format('values (%L::uuid, null::text), (%L::uuid, null::text), (null::uuid, null::text)', :'luigi', :'marco'),
   'chiusure: il barbiere vede quelle di tutti, senza motivo');
 select tests.come(:'luigi_utente');
-select results_eq(format('select motivo from public.chiusure_salone(%L, %L::date + 11)', :'oggi', :'oggi'),
+select results_eq(format($$select c ->> 'motivo' from json_array_elements(public.chiusure_salone(%L, %L::date + 11)) c$$, :'oggi', :'oggi'),
   $$values ('Assenza'), ('Visita medica'), ('Festa')$$, 'chiusure: il proprietario vede il motivo');
-select is((select count(*)::int from public.chiusure_salone(:'oggi', :'oggi')), 1,
+select is(json_array_length(public.chiusure_salone(:'oggi', :'oggi')), 1,
   'chiusure: il giorno di fine è compreso, la chiusura fra dieci giorni no');
-select throws_ok(format('select * from public.chiusure_salone(%L, %L::date - 1)', :'oggi', :'oggi'), 'P0001',
+select throws_ok(format('select public.chiusure_salone(%L, %L::date - 1)', :'oggi', :'oggi'), 'P0001',
   'Richiesta non valida', 'chiusure: fine prima dell''inizio');
-select throws_ok(format('select * from public.chiusure_salone(%L, %L::date + 401)', :'oggi', :'oggi'), 'P0001',
+select throws_ok(format('select public.chiusure_salone(%L, %L::date + 401)', :'oggi', :'oggi'), 'P0001',
   'Richiesta non valida', 'chiusure: più di 400 giorni');
 select tests.come(:'marco_utente');
-select throws_ok(format('select * from public.chiusure_salone(%L, ''infinity'')', :'oggi'), 'P0001',
+select throws_ok(format('select public.chiusure_salone(%L, ''infinity'')', :'oggi'), 'P0001',
   'Richiesta non valida', 'chiusure: fino all''infinito riceve un errore chiaro');
 select tests.come(:'bruno');
-select throws_ok(format('select * from public.chiusure_salone(%L, %L)', :'oggi', :'oggi'), '42501', 'Solo il salone',
+select throws_ok(format('select public.chiusure_salone(%L, %L)', :'oggi', :'oggi'), '42501', 'Solo il salone',
   'chiusure: il cliente no');
 select throws_ok('select * from public.appuntamenti_fuori_orario()', '42501', 'Solo il salone',
   'fuori orario: il cliente no');

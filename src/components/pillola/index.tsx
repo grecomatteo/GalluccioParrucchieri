@@ -61,9 +61,22 @@ export type PropsPillola = {
   inCaricamento?: boolean;
   /** Nome per lo screen reader se la scritta da sola non basta ("Prendilo: oggi alle 18:15, con Dario"). */
   etichetta?: string;
+  /**
+   * Pillola di una scelta esclusiva (il barbiere nell'agenda): dentro un `GruppoScelte`, letta come
+   * opzione; quella scelta è chiara con il testo scuro, come la voce scelta dei segmenti.
+   */
+  selezionata?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 };
+
+const sceltaChiara = {
+  fondo: tema.colori.testo,
+  fondoSopra: tema.colori.testo,
+  filo: null,
+  testo: 'suChiaro',
+  piena: true,
+} as const;
 
 export function Pillola({
   titolo,
@@ -72,10 +85,12 @@ export function Pillola({
   disattivata = false,
   inCaricamento = false,
   etichetta,
+  selezionata,
   style,
   testID,
 }: PropsPillola) {
-  const a = aspetto[variante];
+  const a = selezionata ? sceltaChiara : aspetto[variante];
+  const scelta = selezionata !== undefined;
   const fermo = disattivata || inCaricamento;
   const coloreTesto = a.testo;
   return (
@@ -83,7 +98,8 @@ export function Pillola({
       testID={testID}
       onPress={onPress}
       disabled={fermo}
-      accessibilityRole="button"
+      accessibilityRole={scelta ? 'radio' : 'button'}
+      aria-checked={scelta ? selezionata : undefined}
       accessibilityLabel={etichetta ?? titolo}
       aria-disabled={fermo}
       aria-busy={inCaricamento}

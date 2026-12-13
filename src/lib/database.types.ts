@@ -8,6 +8,7 @@ export type Database = {
           aggiornato_il: string;
           annullato_il: string | null;
           barbiere_id: string;
+          chiusura_id: string | null;
           cliente_id: string | null;
           cliente_senza_app_id: string | null;
           creato_da: string | null;
@@ -28,6 +29,7 @@ export type Database = {
           aggiornato_il?: string;
           annullato_il?: string | null;
           barbiere_id: string;
+          chiusura_id?: string | null;
           cliente_id?: string | null;
           cliente_senza_app_id?: string | null;
           creato_da?: string | null;
@@ -47,6 +49,7 @@ export type Database = {
           aggiornato_il?: string;
           annullato_il?: string | null;
           barbiere_id?: string;
+          chiusura_id?: string | null;
           cliente_id?: string | null;
           cliente_senza_app_id?: string | null;
           creato_da?: string | null;
@@ -68,6 +71,13 @@ export type Database = {
             columns: ['barbiere_id'];
             isOneToOne: false;
             referencedRelation: 'barbieri';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'appuntamenti_chiusura_id_fkey';
+            columns: ['chiusura_id'];
+            isOneToOne: false;
+            referencedRelation: 'chiusure';
             referencedColumns: ['id'];
           },
           {
@@ -275,6 +285,7 @@ export type Database = {
         Row: {
           aggiornato_il: string;
           citta: string | null;
+          email_al_giorno: number;
           fuso_orario: string;
           giorni_prenotabili: number;
           id: boolean;
@@ -288,6 +299,9 @@ export type Database = {
           ora_promemoria_giorno_prima: string;
           ore_limite_modifica: number | null;
           passo_minuti: number;
+          patrono_giorno: number | null;
+          patrono_mese: number | null;
+          patrono_nome: string | null;
           telefono: string | null;
           whatsapp: string | null;
         };
@@ -295,6 +309,7 @@ export type Database = {
         Insert: {
           aggiornato_il?: string;
           citta?: string | null;
+          email_al_giorno?: number;
           fuso_orario?: string;
           giorni_prenotabili?: number;
           id?: boolean;
@@ -308,12 +323,16 @@ export type Database = {
           ora_promemoria_giorno_prima?: string;
           ore_limite_modifica?: number | null;
           passo_minuti?: number;
+          patrono_giorno?: number | null;
+          patrono_mese?: number | null;
+          patrono_nome?: string | null;
           telefono?: string | null;
           whatsapp?: string | null;
         };
         Update: {
           aggiornato_il?: string;
           citta?: string | null;
+          email_al_giorno?: number;
           fuso_orario?: string;
           giorni_prenotabili?: number;
           id?: boolean;
@@ -327,6 +346,9 @@ export type Database = {
           ora_promemoria_giorno_prima?: string;
           ore_limite_modifica?: number | null;
           passo_minuti?: number;
+          patrono_giorno?: number | null;
+          patrono_mese?: number | null;
+          patrono_nome?: string | null;
           telefono?: string | null;
           whatsapp?: string | null;
         };
@@ -530,6 +552,10 @@ export type Database = {
         Returns: string;
       };
       annulla_appuntamento: { Args: { appuntamento_id: string }; Returns: undefined };
+      anteprima_chiusura: {
+        Args: { barbiere_id: string; fine: string; inizio: string };
+        Returns: Json;
+      };
       appuntamenti_fuori_orario: {
         Args: { dopo_id?: string; dopo_inizio?: string; giorni?: number; quanti?: number };
         Returns: {
@@ -553,20 +579,16 @@ export type Database = {
           ultimo_appuntamento: string;
         }[];
       };
-      chiusure_salone: {
-        Args: { al: string; dal: string };
-        Returns: {
-          barbiere_id: string;
-          fine: string;
-          id: string;
-          inizio: string;
-          motivo: string;
-        }[];
+      chiudi_e_annulla: {
+        Args: { barbiere_id: string; fine: string; inizio: string; motivo?: string };
+        Returns: string;
       };
+      chiusure_salone: { Args: { al: string; dal: string }; Returns: Json };
       elimina_account: { Args: Record<PropertyKey, never>; Returns: undefined };
       elimina_cliente_senza_app: { Args: { cliente_senza_app_id: string }; Returns: undefined };
       elimina_periodo: { Args: { conferma?: boolean; periodo: string }; Returns: number };
       esporta_miei_dati: { Args: Record<PropertyKey, never>; Returns: Json };
+      festivita_proposte: { Args: { anno: number }; Returns: Json };
       miei_appuntamenti: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -636,6 +658,8 @@ export type Database = {
         };
         Returns: undefined;
       };
+      riapri_chiusura: { Args: { chiusura_id: string }; Returns: string };
+      riepilogo_chiusura: { Args: { chiusura_id: string }; Returns: Json };
       ripeti_periodo: { Args: { conferma?: boolean; periodo: string }; Returns: Json };
       salone_annulla_appuntamento: {
         Args: { appuntamento_id: string; versione: string };
@@ -704,7 +728,8 @@ export type Database = {
       togli_staff: { Args: { utente: string }; Returns: undefined };
     };
     Enums: {
-      motivo_annullamento: 'disdetta_cliente' | 'spostato' | 'salone' | 'account_eliminato';
+      motivo_annullamento:
+        'disdetta_cliente' | 'spostato' | 'salone' | 'account_eliminato' | 'chiusura';
       piattaforma_dispositivo: 'ios' | 'android';
       ruolo_staff: 'proprietario' | 'barbiere';
       stato_appuntamento: 'prenotato' | 'annullato' | 'svolto' | 'mancato';
@@ -819,7 +844,13 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      motivo_annullamento: ['disdetta_cliente', 'spostato', 'salone', 'account_eliminato'],
+      motivo_annullamento: [
+        'disdetta_cliente',
+        'spostato',
+        'salone',
+        'account_eliminato',
+        'chiusura',
+      ],
       piattaforma_dispositivo: ['ios', 'android'],
       ruolo_staff: ['proprietario', 'barbiere'],
       stato_appuntamento: ['prenotato', 'annullato', 'svolto', 'mancato'],
