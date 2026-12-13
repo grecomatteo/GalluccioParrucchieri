@@ -113,8 +113,11 @@ Test d'integrazione: database vero con le migrazioni del progetto, servizio push
 
 ```bash
 npm run db:avvia
+npm run postino:verify   # la prima volta: installa le dipendenze del postino (serve `pg`)
 npm run postino:integrazione
 ```
+
+`postino:integrazione` usa le dipendenze che `postino:verify` installa in `servizi/postino`: senza, si ferma con "Cannot find module 'pg'". Su Windows la prova del servizio intero (`SIGTERM`) si salta, perché Windows non ha i segnali POSIX; la CI, su Linux, la fa sempre.
 
 Il job **Postino** della CI fa le stesse cose. Per provare con un telefono vero: build di sviluppo con le notifiche (PR 10), token d'accesso di Expo, poi dalla cartella `servizi/postino`, con lo stack locale avviato e il ruolo `postino` con una password solo locale (`alter role postino login password '…'`):
 
