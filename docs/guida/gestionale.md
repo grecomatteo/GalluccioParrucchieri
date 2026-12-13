@@ -20,7 +20,7 @@ Il ruolo nell'app decide solo cosa mostrare: i permessi restano nel database (AD
 
 - `src/lib/ruolo/` (`useRuolo()`) legge `mio_ruolo()` con TanStack Query, con l'id dell'account nella chiave: un account non vede mai il ruolo di un altro, nemmeno per un attimo dopo un cambio di account.
 - Si rilegge a ogni ritorno in primo piano (app riaperta dal telefono, scheda del browser tornata visibile), non a ogni schermata: un barbiere a cui Luigi toglie l'accesso torna al menu del cliente alla prossima riapertura. Le richieste che fa nel frattempo il database le rifiuta già.
-- Senza rete vale l'ultima lettura: lo staff resta nel gestionale. Se il ruolo non si è mai letto (primo avvio senza rete), il gestionale mostra "Non riesco a caricare, riprova" e il cliente vede comunque le sue schermate.
+- Se la rete cade con l'app aperta vale l'ultima lettura: lo staff resta nel gestionale. Il ruolo invece non si salva sul telefono: aperta da zero senza rete, l'app non lo conosce, il gestionale mostra "Non riesco a caricare, riprova" e le schermate del cliente si vedono (anche allo staff, con i soli dati pubblici già salvati). È voluto: senza rete l'agenda non ha comunque dati (niente copia degli appuntamenti sul telefono, specifica "Senza rete"), e un ruolo salvato potrebbe essere già stato tolto. Al ritorno in primo piano con la rete il ruolo si rilegge.
 
 ## Deviazioni per ruolo
 
@@ -47,7 +47,7 @@ Le fanno le guardie nei layout dei gruppi (`src/lib/ruolo/guardie.tsx`), quindi 
 ```
 
 - **Menu** (`src/lib/navigazione/menu-gestionale.tsx`): sotto i 900 punti la `BarraMenu` in basso, come per il cliente, con il velo dietro; da 900 punti la `BarraLaterale` del design system a sinistra, con il logo, le voci una sotto l'altra e il `MiniCalendario` del mese. Il proprietario ha Agenda, Clienti, Avvisi, Salone; il barbiere non ha Avvisi. Il pulsante "Nuovo appuntamento" della barra laterale arriva con la PR 16, la card "Fine giornata" con la tappa 4.
-- **Mini calendario**: oggi è il giorno nel fuso del salone (`impostazioni_salone.fuso_orario`, con l'ora del server), anche da un computer in un altro fuso. Toccando un giorno si apre `/agenda?giorno=AAAA-MM-GG`; il giorno dell'indirizzo si rilegge con `leggiData()` (`src/components/mini-calendario/mese.ts`), che scarta date inesistenti, anni fuori da 2000 – 2100 e qualsiasi altro testo. Finché il salone non è letto c'è lo skeleton; senza rete al primo avvio il calendario non c'è e il menu resta.
+- **Mini calendario**: oggi è il giorno nel fuso del salone (`impostazioni_salone.fuso_orario`, con l'ora del server), anche da un computer in un altro fuso. Le frecce sfogliano i mesi; quando cambia il giorno dell'agenda il calendario torna sul suo mese. Toccando un giorno si apre `/agenda?giorno=AAAA-MM-GG`; il giorno dell'indirizzo si rilegge con `leggiData()` (`src/components/mini-calendario/mese.ts`), che scarta date inesistenti, anni fuori da 2000 – 2100 e qualsiasi altro testo. Finché il salone non è letto c'è lo skeleton; senza rete al primo avvio il calendario non c'è e il menu resta.
 - **Colonna**: le schermate da leggere del gestionale usano `ColonnaGestionale`, come la colonna del cliente ma con il margine della barra di stato anche su schermo largo, perché lì il menu è a sinistra e non in alto.
 - Tutte le pagine del gestionale sono fuori dai motori di ricerca (`metadatiPrivati`).
 

@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BarraLaterale } from '@/components/barra-laterale';
 import { BarraMenu, type VoceMenu } from '@/components/barra-menu';
 import { Logo } from '@/components/logo';
-import { MiniCalendario, type DataCalendario } from '@/components/mini-calendario';
+import { MiniCalendario, type DataCalendario, type Mese } from '@/components/mini-calendario';
 import { leggiData, testoData } from '@/components/mini-calendario/mese';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { sfumaturaVelo, VeloInFondo } from '@/components/zona-sicura';
@@ -103,7 +103,11 @@ function CalendarioLaterale() {
   const { giorno } = useGlobalSearchParams<{ giorno?: string }>();
   const fuso = salone.data?.fuso;
   const oggi = fuso ? oggiNelFuso(fuso) : null;
-  const [mese, setMese] = useState<{ anno: number; mese: number } | null>(null);
+  // Il mese scelto con le frecce vale finché non cambia il giorno dell'agenda: un giorno nuovo
+  // (dal calendario o dall'agenda) riporta il calendario sul suo mese.
+  const [sfogliato, setSfogliato] = useState<{ perGiorno: string | undefined; mese: Mese } | null>(
+    null,
+  );
 
   // Senza il salone (rete assente al primo avvio) il calendario non c'è: l'agenda resta usabile.
   if (salone.isError && !fuso) return null;
@@ -116,13 +120,17 @@ function CalendarioLaterale() {
   }
   if (!oggi) return null;
   const scelto = leggiData(giorno) ?? oggi;
+  const mese =
+    sfogliato && sfogliato.perGiorno === giorno
+      ? sfogliato.mese
+      : { anno: scelto.anno, mese: scelto.mese };
   return (
     <MiniCalendario
       testID="mini-calendario"
-      mese={mese ?? { anno: scelto.anno, mese: scelto.mese }}
+      mese={mese}
       oggi={oggi}
       selezionato={scelto}
-      onCambiaMese={setMese}
+      onCambiaMese={(nuovo) => setSfogliato({ perGiorno: giorno, mese: nuovo })}
       onSeleziona={(data) =>
         router.navigate({ pathname: '/agenda', params: { giorno: testoData(data) } })
       }

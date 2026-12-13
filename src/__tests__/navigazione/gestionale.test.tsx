@@ -187,4 +187,26 @@ describe('lo staff', () => {
     expect(screen).toHavePathname('/agenda');
     expect(screen).toHaveSearchParams({ giorno: expect.stringMatching(/^\d{4}-\d{2}-15$/) });
   });
+
+  it('il mini calendario sfoglia i mesi e torna sul mese del giorno aperto in agenda', async () => {
+    mockFascia.mockReturnValue('larga');
+    ruolo(proprietario);
+    await renderRouter(app, { initialUrl: '/agenda?giorno=2026-12-10' });
+    expect(await screen.findByText('Dicembre 2026')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Mese successivo' }));
+    expect(screen.getByText('Gennaio 2027')).toBeOnTheScreen();
+
+    await act(() => jest.requireActual('expo-router').router.setParams({ giorno: '2027-03-04' }));
+    expect(await screen.findByText('Marzo 2027')).toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: 'Giovedì 4 marzo 2027' })).toBeChecked();
+  });
+
+  it('un giorno impossibile nell’indirizzo non rompe il calendario: vale oggi', async () => {
+    mockFascia.mockReturnValue('larga');
+    ruolo(proprietario);
+    await renderRouter(app, { initialUrl: '/agenda?giorno=2027-02-31' });
+    expect(await screen.findByTestId('mini-calendario')).toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: /, oggi$/ })).toBeChecked();
+  });
 });

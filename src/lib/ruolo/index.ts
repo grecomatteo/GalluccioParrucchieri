@@ -59,8 +59,9 @@ export function statoDelRuolo(
 ): StatoRuolo {
   if (sessione.caricamento) return { stato: 'attesa' };
   if (!sessione.collegato) return { stato: 'visitatore' };
-  // Una lettura riuscita prima vale anche se la rilettura fallisce: senza rete il ruolo non
-  // cambia, e lo staff resta nel gestionale con i dati che ha.
+  // Una lettura riuscita prima vale anche se la rilettura fallisce: se la rete cade con l'app
+  // aperta lo staff resta nel gestionale. Il ruolo non si salva sul telefono: aperta da zero senza
+  // rete, l'app non lo sa (stato `errore`).
   if (lettura.data) {
     return eStaff(lettura.data)
       ? { stato: 'staff', ruolo: lettura.data }
