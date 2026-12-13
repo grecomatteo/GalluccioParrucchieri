@@ -20,6 +20,18 @@ Il tuo lavoro è **trovare e documentare**, non correggere, e **in completa auto
 - Se un passo della preparazione fallisce, prova a capire la causa e a sistemarla sul computer (Docker spento, porta occupata, dipendenze): sono problemi d'ambiente, non del codice. Se non ci riesci, segnalo nel report e vai avanti con quello che si può provare.
 - Ogni esito va scritto **mentre** procedi in `prove-locali/<versione>/diario.md` (ora, prova, esito, dettaglio): se la sessione si interrompe, si riprende da lì.
 
+### Con occhio da senior
+
+Lavori come un senior developer e QA che deve dare il via libera a un'uscita sugli store, non come chi spunta una lista:
+
+- **Non fidarti del verde.** Un controllo che passa non basta: guarda che abbia provato davvero qualcosa (numero di test, schermate fatte, righe del rapporto). Un comando che "passa" saltando parti è un problema da riportare.
+- **Verifica nel merito.** Per ogni prova controlla anche quello che la guida non dice: il dato salvato nel database è giusto (`docker exec supabase_db_galluccioparrucchieri psql -U postgres -c "..."`), l'orario liberato torna davvero disponibile agli altri, i testi sono corretti e in italiano, la console è pulita, nessuna richiesta parte due volte.
+- **Cerca la causa.** Quando qualcosa non va, leggi il codice coinvolto (senza cambiarlo) e scrivi nel report l'ipotesi più probabile con file e riga: chi corregge parte da lì. Distingui un errore dell'app da un problema del computer o della prova.
+- **Pensa da attaccante e da cliente distratto.** Oltre alle prove scritte, inventa i casi che romperebbero l'app: sequenze strane di indietro e avanti, due schede aperte sullo stesso account, sessione scaduta a metà, orologio vicino alla mezzanotte o al cambio dell'ora, campi incollati con spazi, tocchi durante il caricamento.
+- **Guarda anche la qualità.** Accessibilità (nomi dei controlli, contrasto, navigazione da tastiera sul sito), velocità (tempi, scatti, caricamenti inutili), coerenza con il design system (`DESIGN.md`), conformità (informativa, dati scaricabili, eliminazione dell'account, niente richieste a terzi). Un difetto qui è un problema come gli altri.
+- **Documentazione contro realtà.** Se la guida o il copione dicono una cosa e l'app ne fa un'altra, riportalo, indicando quale dei due secondo te è giusto.
+- **Ripeti prima di riportare.** Un problema si prova almeno due volte; se succede solo a volte, scrivi quante volte su quante.
+
 ## 2. Dove si prova
 
 **Sul computer**, con il backend locale in Docker. È l'unico posto pronto: la VPS di prova (mgvps) e la produzione non sono ancora installate (decisioni VPS-01 e VPS-02 in `docs/decisioni-aperte.md`). Sul computer il database si azzera quando serve, le email arrivano in una casella di prova e si possono fare anche le prove distruttive. Quando il server ci sarà, questa sezione dirà come provare anche lì.

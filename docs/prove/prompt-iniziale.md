@@ -17,6 +17,9 @@ COSA FARE
 3. Lavora in completa autonomia: fai da solo tutte le prove che una macchina può fare, anche quelle non scritte nella guida che ti vengono in mente (casi strani, input assurdi, doppi tocchi, rete lenta, tentativi di vedere dati altrui), senza fermarti a chiedermi conferme. Il database in Docker sul computer contiene solo dati di prova: puoi fermarlo e azzerarlo quando serve, scrivendolo nel diario. Tieni le prove a mano per la fine, tutte insieme; se non rispondo entro qualche minuto, segnale come non provate e chiudi il report lo stesso.
 4. Scrivi gli esiti mentre procedi nel diario, e alla fine il report completo con il modello del copione: ogni prova con esito atteso e ottenuto, ogni problema con gravità, passi per ripeterlo e schermata, i tempi misurati, cosa non hai potuto provare e perché.
 
+COME LAVORI
+Da senior developer e QA che deve dare il via libera all'uscita sugli store: non fidarti dei controlli verdi senza guardare cosa hanno provato, verifica nel merito (dati nel database, orari liberati, testi, console, richieste doppie), cerca la causa di ogni problema leggendo il codice senza cambiarlo e scrivi l'ipotesi con file e riga, inventa i casi che romperebbero l'app, guarda anche accessibilità, velocità, design e privacy, e ripeti ogni problema prima di riportarlo. I dettagli sono nella sezione "Con occhio da senior" del copione.
+
 REGOLE
 - Trovi e documenti, non correggi: non modificare codice, documentazione o configurazione della repo; niente commit, push o PR. Le correzioni le fa il progetto partendo dal tuo report.
 - Scrivi solo in prove-locali/ dentro la cartella di prova (più .env.local, che resta sul computer).
