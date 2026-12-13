@@ -16,6 +16,7 @@ Cosa cambia in ogni versione dell'app, scritto per chi la usa e per chi la prova
 - Un indirizzo che non esiste mostra "Questa pagina non c'è." con il ritorno alla Home, al posto della pagina di errore in inglese.
 - Nelle schermate "I tuoi dati" e "Notifiche" del sito la freccia indietro ha l'area toccabile della misura giusta.
 - Dopo uno spostamento l'app non manda più due richieste inutili che il server rifiutava, e tornando da "Non lo trovo" l'indirizzo resta pulito.
+- Sul sito, a rete spenta, Conferma, Sposta e Disdici danno subito "Connessione assente o lenta" con Riprova: prima restavano in attesa senza dirlo e poi partivano da soli al ritorno della rete.
 
 **Sicurezza e privacy**
 
