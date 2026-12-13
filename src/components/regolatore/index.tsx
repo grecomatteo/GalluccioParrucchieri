@@ -9,7 +9,14 @@
 // sistema e lo si dice. Mai un cambio in silenzio. Tenendo premuto "+" o "−" il valore scorre.
 // Sul sito le frecce su e giù della tastiera fanno un passo, come in un campo numerico.
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, TextInput, View, type PressableStateCallbackType } from 'react-native';
+import {
+  AccessibilityInfo,
+  Platform,
+  Pressable,
+  TextInput,
+  View,
+  type PressableStateCallbackType,
+} from 'react-native';
 
 import { ariaSito } from '@/components/accessibilita';
 import { Icona } from '@/components/icona';
@@ -36,15 +43,18 @@ type StatoPressione = PressableStateCallbackType & { hovered?: boolean };
 export const attesaRipetizione = 400;
 export const ripetizione = 90;
 
-/** Il valore più lungo ("24:00", "45 min") è largo circa tre volte la misura del testo. */
-const larghezzaValoreInTesti = 3.2;
+/**
+ * Quanto è largo il valore più lungo, in multipli della misura del testo: "24:00" circa 3,2,
+ * "7 h 45 min" circa 5,2.
+ */
+export const larghezzaValoreInTesti = { ora: 3.2, durata: 5.2 } as const;
+export type TipoRegolatore = keyof typeof larghezzaValoreInTesti;
 
 /** Quanto è largo il valore, con il testo di sistema (cresce fino al 200%, come i controlli). */
-function larghezzaValore(scala: number): number {
+function larghezzaValore(tipo: TipoRegolatore, scala: number): number {
   const misura = tema.testo.riga.stile.fontSize ?? 0;
-  return Math.ceil(
-    misura * larghezzaValoreInTesti * Math.min(Math.max(scala, 1), scalaMassimaControlli),
-  );
+  const crescita = Math.min(Math.max(scala, 1), scalaMassimaControlli);
+  return Math.ceil(misura * larghezzaValoreInTesti[tipo] * crescita);
 }
 
 /**
@@ -52,14 +62,20 @@ function larghezzaValore(scala: number): number {
  * regolatori affiancati (le fasce "dalle – alle") si usa come `flexBasis` in una riga con
  * `flexWrap`: con il testo grande vanno uno sotto l'altro invece di tagliare l'ora.
  */
-export function useLarghezzaRegolatore(): number {
+export function useLarghezzaRegolatore(tipo: TipoRegolatore = 'ora'): number {
   const scala = useScalaTesto();
-  return tema.misura.areaToccabileMinima * 2 + tema.spazio.xxs * 2 + 2 + larghezzaValore(scala);
+  return (
+    tema.misura.areaToccabileMinima * 2 + tema.spazio.xxs * 2 + 2 + larghezzaValore(tipo, scala)
+  );
 }
 
 export type PropsRegolatore = {
   etichetta: string;
   valore: number;
+  /**
+   * Il valore nuovo. Chi usa il campo lo accetta sempre: un limite ("Alle" dopo "Dalle") si dà con
+   * `minimo` e `massimo`, così "+" e "−" si spengono al limite invece di non fare niente.
+   */
   onCambia: (valore: number) => void;
   passo: number;
   minimo: number;
@@ -70,6 +86,8 @@ export type PropsRegolatore = {
   leggi: (testo: string) => number | null;
   /** Il valore per lo screen reader ("45 minuti"); di partenza come `scrivi`. */
   perEsteso?: (valore: number) => string;
+  /** Quale valore contiene, per la larghezza minima. Di partenza l'ora. */
+  tipo?: TipoRegolatore;
   /** Il passo a parole, per i nomi dei pulsanti: "Meno 15 minuti". */
   nomePasso: string;
   /** Come si scrive un valore giusto, per l'avviso: "Scrivi un'ora come 9:30." */
@@ -91,6 +109,7 @@ export function Regolatore({
   scrivi,
   leggi,
   perEsteso = scrivi,
+  tipo = 'ora',
   nomePasso,
   esempio,
   aiuto,
@@ -102,21 +121,35 @@ export function Regolatore({
   const [scritto, setScritto] = useState<string | null>(null);
   const [avviso, setAvviso] = useState<string | null>(null);
   const [attivo, setAttivo] = useState(false);
-  // Il valore più recente, anche tra un passo e l'altro mentre si tiene premuto (prima che chi usa
-  // il campo abbia ridisegnato con il valore nuovo).
+  // Mentre si tiene premuto, il valore dell'ultimo passo: chi usa il campo può non aver ancora
+  // ridisegnato con il valore nuovo. Ogni tocco singolo riparte invece dal valore ricevuto.
   const ultimo = useRef(valore);
-  useEffect(() => {
-    ultimo.current = valore;
-  }, [valore]);
 
-  function passa(direzione: 1 | -1): boolean {
-    const nuovo = aPasso(ultimo.current, passo, direzione, minimo, massimo);
-    if (nuovo === ultimo.current) return false;
+  // iPhone non legge da solo il testo sotto il campo quando cambia: si annuncia (come AvvisoInLinea).
+  const daAnnunciare = errore ?? avviso;
+  useEffect(() => {
+    if (daAnnunciare && Platform.OS === 'ios') {
+      AccessibilityInfo.announceForAccessibility(daAnnunciare);
+    }
+  }, [daAnnunciare]);
+
+  /** Un passo da `base`; false se si era già al limite (lo scorrimento si ferma). */
+  function passa(direzione: 1 | -1, base: number = valore): boolean {
+    const nuovo = aPasso(base, passo, direzione, minimo, massimo);
+    if (nuovo === base) return false;
     ultimo.current = nuovo;
     setAvviso(null);
     setScritto(null);
     onCambia(nuovo);
     return true;
+  }
+
+  /** Le frecce del sito: se si sta scrivendo, il passo parte dal valore scritto, non da quello di prima. */
+  function passaDaTastiera(direzione: 1 | -1) {
+    const letto = scritto === null ? null : leggi(scritto);
+    const base =
+      letto === null ? valore : Math.min(massimo, Math.max(minimo, arrotonda(letto, passo)));
+    passa(direzione, base);
   }
 
   function conferma() {
@@ -141,7 +174,7 @@ export function Regolatore({
   const sotto = errore ?? avviso ?? aiuto;
   const coloreBordo = errore ? 'pericolo' : attivo ? 'testo' : 'bordoForte';
   const valoreScritto = scrivi(valore);
-  const minimoValore = larghezzaValore(useScalaTesto());
+  const minimoValore = larghezzaValore(tipo, useScalaTesto());
 
   return (
     <View
@@ -171,7 +204,7 @@ export function Regolatore({
           icona="meno"
           etichetta={`Meno ${nomePasso}, ${etichetta}`}
           fermo={disattivato || valore <= minimo}
-          onPasso={() => passa(-1)}
+          onPasso={(continua) => passa(-1, continua ? ultimo.current : valore)}
         />
         <TextInput
           testID={testID ? `${testID}-valore` : undefined}
@@ -186,10 +219,13 @@ export function Regolatore({
             conferma();
           }}
           onSubmitEditing={conferma}
-          onKeyPress={({ nativeEvent }) => {
-            // Solo il sito manda le frecce; sul telefono la tastiera non le ha.
-            if (nativeEvent.key === 'ArrowUp') passa(1);
-            if (nativeEvent.key === 'ArrowDown') passa(-1);
+          onKeyPress={(evento) => {
+            // Solo il sito manda le frecce; sul telefono la tastiera non le ha. Senza
+            // preventDefault il cursore salterebbe all'inizio o alla fine del testo.
+            const tasto = evento.nativeEvent.key;
+            if (tasto !== 'ArrowUp' && tasto !== 'ArrowDown') return;
+            evento.preventDefault?.();
+            passaDaTastiera(tasto === 'ArrowUp' ? 1 : -1);
           }}
           accessibilityLabel={etichetta}
           accessibilityValue={{ text: perEsteso(valore) }}
@@ -223,7 +259,7 @@ export function Regolatore({
           icona="piu"
           etichetta={`Più ${nomePasso}, ${etichetta}`}
           fermo={disattivato || valore >= massimo}
-          onPasso={() => passa(1)}
+          onPasso={(continua) => passa(1, continua ? ultimo.current : valore)}
         />
       </View>
       {sotto ? (
@@ -231,6 +267,7 @@ export function Regolatore({
           accessible
           accessibilityRole={errore ? 'alert' : undefined}
           accessibilityLiveRegion={errore ? 'assertive' : 'polite'}
+          aria-live={errore ? 'assertive' : 'polite'}
           style={{ flexDirection: 'row', gap: tema.spazio.xs, alignItems: 'center' }}
         >
           {errore || avviso ? (
@@ -258,8 +295,11 @@ function PulsantePasso({
   icona: 'meno' | 'piu';
   etichetta: string;
   fermo: boolean;
-  /** Fa un passo; false se il valore era già al limite (lo scorrimento si ferma). */
-  onPasso: () => boolean;
+  /**
+   * Fa un passo; false se il valore era già al limite (lo scorrimento si ferma). `continua` è
+   * vero per i passi dopo il primo, tenendo premuto.
+   */
+  onPasso: (continua: boolean) => boolean;
 }) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const ferma = () => {
@@ -269,17 +309,16 @@ function PulsantePasso({
   useEffect(() => ferma, []);
   const scorri = () => {
     timer.current = setTimeout(() => {
-      if (onPasso()) scorri();
+      if (onPasso(true)) scorri();
       else ferma();
     }, ripetizione);
   };
   return (
     <Pressable
       testID={`passo-${icona}`}
-      onPress={onPasso}
+      onPress={() => onPasso(false)}
       onLongPress={() => {
-        onPasso();
-        scorri();
+        if (onPasso(false)) scorri();
       }}
       delayLongPress={attesaRipetizione}
       onPressOut={ferma}
@@ -304,7 +343,15 @@ function PulsantePasso({
 
 type PropsCampoConPasso = Omit<
   PropsRegolatore,
-  'scrivi' | 'leggi' | 'perEsteso' | 'nomePasso' | 'esempio' | 'passo' | 'minimo' | 'massimo'
+  | 'scrivi'
+  | 'leggi'
+  | 'perEsteso'
+  | 'tipo'
+  | 'nomePasso'
+  | 'esempio'
+  | 'passo'
+  | 'minimo'
+  | 'massimo'
 >;
 
 /**
@@ -346,6 +393,7 @@ export function CampoDurata({
       scrivi={testoDurata}
       leggi={leggiDurata}
       perEsteso={durataPerEsteso}
+      tipo="durata"
       nomePasso="5 minuti"
       esempio="Scrivi i minuti, come 45, oppure 1 h 30."
     />

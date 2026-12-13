@@ -3,8 +3,14 @@
 // alti 44; scelto il giorno il pannello si chiude. Nel calendario di "Al" i giorni prima di "Dal"
 // e oltre il massimo sono spenti; se si sposta "Dal" dopo "Al" (o troppo lontano), "Al" lo segue.
 // Lo usano le chiusure (schermata 41) e i periodi degli orari (al massimo 366 giorni).
-import { useState } from 'react';
-import { Pressable, View, type PressableStateCallbackType } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import {
+  AccessibilityInfo,
+  Platform,
+  Pressable,
+  View,
+  type PressableStateCallbackType,
+} from 'react-native';
 
 import { Icona } from '@/components/icona';
 import {
@@ -77,23 +83,37 @@ export function IntervalloDate({
   disattivato = false,
   testID,
 }: PropsIntervalloDate) {
-  const [aperto, setAperto] = useState<'dal' | 'al' | null>(null);
+  // Quale campo ha aperto il calendario resta anche mentre il pannello scende chiudendosi: titolo,
+  // giorno scelto e giorni spenti non cambiano sotto gli occhi.
+  const [quale, setQuale] = useState<'dal' | 'al'>('dal');
+  const [visibile, setVisibile] = useState(false);
   const [mese, setMese] = useState<Mese>({ anno: dal.anno, mese: dal.mese });
   const ultimoAmmesso = aggiungiGiorni(dal, massimoGiorni - 1);
 
-  function apri(quale: 'dal' | 'al') {
-    const data = quale === 'dal' ? dal : al;
+  function apri(campo: 'dal' | 'al') {
+    const data = campo === 'dal' ? dal : al;
     setMese({ anno: data.anno, mese: data.mese });
-    setAperto(quale);
+    setQuale(campo);
+    setVisibile(true);
   }
 
   function ammesso(giorno: DataCalendario): boolean {
     if (primo && confrontaDate(giorno, primo) < 0) return false;
-    if (aperto !== 'al') return true;
+    if (quale !== 'al') return true;
     return confrontaDate(giorno, dal) >= 0 && confrontaDate(giorno, ultimoAmmesso) <= 0;
   }
 
   const giorni = giorniCompresi(dal, al);
+  const testoGiorni = giorni === 1 ? '1 giorno' : `${giorni} giorni`;
+  // iPhone non legge da solo il conto che cambia; al primo disegno non si annuncia niente.
+  const primoDisegno = useRef(true);
+  useEffect(() => {
+    if (primoDisegno.current) {
+      primoDisegno.current = false;
+      return;
+    }
+    if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(testoGiorni);
+  }, [testoGiorni]);
   return (
     <View testID={testID} style={{ gap: tema.spazio.xs }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: tema.spazio.s }}>
@@ -129,24 +149,25 @@ export function IntervalloDate({
           </Testo>
         </View>
       ) : (
-        <Testo stile="secondario" cifreFisse accessibilityLiveRegion="polite">
-          {giorni === 1 ? '1 giorno' : `${giorni} giorni`}
+        <Testo stile="secondario" cifreFisse accessibilityLiveRegion="polite" aria-live="polite">
+          {testoGiorni}
         </Testo>
       )}
       <PannelloDalBasso
-        visibile={aperto !== null}
-        onChiudi={() => setAperto(null)}
-        titolo={aperto === 'al' ? `${etichettaAl} giorno` : `${etichettaDal} giorno`}
+        visibile={visibile}
+        onChiudi={() => setVisibile(false)}
+        titolo={quale === 'al' ? `${etichettaAl} giorno` : `${etichettaDal} giorno`}
       >
         <MiniCalendario
           testID="intervallo-calendario"
           mese={mese}
           oggi={oggi}
-          selezionato={aperto === 'al' ? al : dal}
+          selezionato={quale === 'al' ? al : dal}
           onCambiaMese={setMese}
           onSeleziona={(giorno) => {
-            if (aperto) onCambia(scegliGiorno({ dal, al }, aperto, giorno, massimoGiorni));
-            setAperto(null);
+            if (!visibile) return;
+            onCambia(scegliGiorno({ dal, al }, quale, giorno, massimoGiorni));
+            setVisibile(false);
           }}
           ammesso={ammesso}
           grande

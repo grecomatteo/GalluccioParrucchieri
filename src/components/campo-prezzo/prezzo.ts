@@ -8,8 +8,12 @@ export const prezzoMassimoCentesimi = 1_000_00;
 export type PrezzoLetto = { ok: true; centesimi: number } | { ok: false; errore: string };
 
 export function leggiPrezzo(testo: string): PrezzoLetto {
-  const pulito = testo.replace(/[\s€]/g, '');
-  if (pulito === '') return { ok: false, errore: 'Scrivi il prezzo, anche 0 se è gratis.' };
+  const spogliato = testo.replace(/[\s€]/g, '');
+  if (spogliato === '') return { ok: false, errore: 'Scrivi il prezzo, anche 0 se è gratis.' };
+  // Il punto delle migliaia all'italiana ("1.000", "1.250,50"): si toglie prima di leggere.
+  const pulito = /^\d{1,3}(\.\d{3})+(,\d*)?$/.test(spogliato)
+    ? spogliato.replace(/\./g, '')
+    : spogliato;
   const parti = /^(\d{1,7})(?:[.,](\d{0,2}))?$/.exec(pulito);
   if (!parti) {
     return /^\d+[.,]\d{3,}$/.test(pulito)

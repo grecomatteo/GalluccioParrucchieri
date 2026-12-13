@@ -24,6 +24,14 @@ export function CampoPrezzo({ centesimi, onCambia, errore, onBlur, ...props }: P
   const [testo, setTesto] = useState(centesimi === null ? '' : testoPrezzo(centesimi));
   const [toccato, setToccato] = useState(false);
   const letto = leggiPrezzo(testo);
+  // Se il prezzo cambia da fuori (arriva dal database, il modulo torna com'era) il testo lo segue;
+  // non se è il prezzo che si sta già scrivendo ("22,5" resta com'è, vale 2250).
+  const [ricevuto, setRicevuto] = useState(centesimi);
+  if (centesimi !== ricevuto) {
+    setRicevuto(centesimi);
+    const stesso = centesimi === null ? !letto.ok : letto.ok && letto.centesimi === centesimi;
+    if (!stesso) setTesto(centesimi === null ? '' : testoPrezzo(centesimi));
+  }
   return (
     <Campo
       {...props}

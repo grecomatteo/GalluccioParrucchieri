@@ -107,6 +107,9 @@ describe('prezzo', () => {
     ['0,30', 30],
     ['19,99', 1999],
     ['1000', 100000],
+    // Il punto delle migliaia all'italiana.
+    ['1.000', 100000],
+    ['1.000,00', 100000],
   ])('legge "%s"', (testo, centesimi) => {
     expect(leggiPrezzo(testo)).toEqual({ ok: true, centesimi });
   });
@@ -114,7 +117,10 @@ describe('prezzo', () => {
   it.each([
     ['', 'Scrivi il prezzo, anche 0 se è gratis.'],
     ['22,505', 'Al massimo due cifre dopo la virgola, come 22,50.'],
-    ['1.200', 'Al massimo due cifre dopo la virgola, come 22,50.'],
+    ['1.200', 'Il prezzo è troppo alto: controlla le cifre.'],
+    // Col punto e tre cifre è il punto delle migliaia: 22.505 sono ventiduemila euro.
+    ['22.505', 'Il prezzo è troppo alto: controlla le cifre.'],
+    ['22,5050', 'Al massimo due cifre dopo la virgola, come 22,50.'],
     ['-5', 'Scrivi solo il numero, come 22 o 22,50.'],
     ['ventidue', 'Scrivi solo il numero, come 22 o 22,50.'],
     ['22,5,0', 'Scrivi solo il numero, come 22 o 22,50.'],
@@ -146,6 +152,17 @@ describe('prezzo', () => {
     await fireEvent(campo, 'blur');
     expect(screen.getByRole('alert')).toBeTruthy();
     expect(screen.getByText('Al massimo due cifre dopo la virgola, come 22,50.')).toBeTruthy();
+  });
+
+  it('segue il prezzo che cambia da fuori, ma non riscrive quello che si sta scrivendo', async () => {
+    const { rerender } = await render(
+      <CampoPrezzo etichetta="Prezzo" centesimi={null} onCambia={() => {}} />,
+    );
+    await rerender(<CampoPrezzo etichetta="Prezzo" centesimi={1800} onCambia={() => {}} />);
+    expect(screen.getByLabelText('Prezzo').props.value).toBe('18');
+    await fireEvent.changeText(screen.getByLabelText('Prezzo'), '22,5');
+    await rerender(<CampoPrezzo etichetta="Prezzo" centesimi={2250} onCambia={() => {}} />);
+    expect(screen.getByLabelText('Prezzo').props.value).toBe('22,5');
   });
 
   it('un campo nuovo e vuoto non mostra l’errore prima di averlo toccato', async () => {
@@ -226,6 +243,25 @@ describe('campo dell’ora', () => {
       nativeEvent: { key: 'ArrowDown' },
     });
     expect(screen.getByLabelText('Apre').props.value).toBe('8:45');
+  });
+
+  it('una freccia mentre si scrive parte dal valore scritto', async () => {
+    await render(<OraDiProva />);
+    await fireEvent.changeText(screen.getByLabelText('Apre'), '10');
+    await fireEvent(screen.getByLabelText('Apre'), 'keyPress', {
+      nativeEvent: { key: 'ArrowUp' },
+      preventDefault: () => {},
+    });
+    expect(screen.getByLabelText('Apre').props.value).toBe('10:15');
+  });
+
+  it('se chi lo usa non accetta il valore, i tocchi dopo non saltano', async () => {
+    const onCambia = jest.fn();
+    await render(<CampoOra etichetta="Apre" valore={540} onCambia={onCambia} />);
+    await fireEvent.press(screen.getByLabelText('Più 15 minuti, Apre'));
+    await fireEvent.press(screen.getByLabelText('Più 15 minuti, Apre'));
+    await fireEvent.press(screen.getByLabelText('Più 15 minuti, Apre'));
+    expect(onCambia.mock.calls).toEqual([[555], [555], [555]]);
   });
 
   it('l’errore del server vince sull’avviso ed è letto subito', async () => {
@@ -378,6 +414,17 @@ describe('intervallo di date', () => {
     await fireEvent.press(screen.getByLabelText('Giovedì 31 dicembre 2026'));
     expect(screen.getByText('8 giorni')).toBeTruthy();
     expect(screen.getByLabelText('Al, giovedì 31 dicembre 2026')).toBeTruthy();
+  });
+
+  it('chiudendosi, il pannello tiene titolo e giorno scelto di "Al"', async () => {
+    await render(<IntervalloDiProva />);
+    await fireEvent.press(screen.getByTestId('intervallo-al'));
+    await fireEvent.press(screen.getByLabelText('Giovedì 31 dicembre 2026'));
+    // Il pannello resta montato durante l'animazione di chiusura.
+    expect(screen.queryByText('Dal giorno')).toBeNull();
+    expect(
+      screen.queryByRole('radio', { name: 'Giovedì 24 dicembre 2026', checked: true }),
+    ).toBeNull();
   });
 
   it('nel calendario di "Dal" i giorni prima del primo ammesso sono spenti', async () => {
