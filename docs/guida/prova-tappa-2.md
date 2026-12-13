@@ -138,7 +138,7 @@ Le notifiche (conferma, spostamento, disdetta, promemoria il giorno prima e un'o
 
 Scrivi nel progetto: cosa hai fatto, cosa ti aspettavi, cosa è successo, su cosa (sito, Android, iPhone, quale browser) e, se puoi, uno screenshot. Non serve sapere perché è successo.
 
-Per una prova completa con report, fatta in gran parte in automatico da una chat sul computer, segui [come si provano le versioni](../prove/README.md) e dai alla chat il [copione](../prove/sessione-di-prova.md). Se il tag `v0.2.0` non c'è ancora, la versione è il commit `82f4c01` di `main`: `git checkout main && git pull` va bene.
+Per una prova completa con report, fatta in gran parte in automatico da una chat sul computer, segui [come si provano le versioni](../prove/README.md) e dai alla chat il [copione](../prove/sessione-di-prova.md). La chat lavora in una cartella a parte, `Documenti\GalluccioParrucchieri-TEST`, e si avvia con il [prompt iniziale](../prove/prompt-iniziale.md): non serve aver scaricato niente prima.
 
 ## Cosa serve per provarla sul telefono con il server vero
 

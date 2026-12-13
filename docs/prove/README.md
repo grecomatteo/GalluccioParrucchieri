@@ -32,13 +32,14 @@ La chat di prova non tocca il codice per due motivi: le correzioni devono passar
 
 ## Dove si prova
 
-Oggi **sul computer**, con il backend locale in Docker: è l'unico posto pronto, si azzera in un comando e permette anche le prove distruttive. Quando ci saranno la VPS e una build di sviluppo (decisioni VPS-01, VPS-02, ST-07), il copione avrà altre due parti:
+Oggi **sul computer**, con il backend locale in Docker: è l'unico posto pronto, si azzera in un comando e permette anche le prove distruttive. Sempre in una cartella dedicata, `Documenti\GalluccioParrucchieri-TEST`, separata da quella in cui si lavora: la crea la chat di prova la prima volta, e da lì si aggiorna con `git pull`. Il database in Docker invece è uno solo per tutto il computer: la sessione di prova lo azzera, dopo averlo chiesto. Quando ci saranno la VPS e una build di sviluppo (decisioni VPS-01, VPS-02, ST-07), il copione avrà altre due parti:
 
 - **telefono vero con la build di sviluppo**: notifiche, calendario, tastiera vera, velocità su un Android economico (la misura che conta per la regola di velocità del progetto);
 - **server di prova**: la stessa sessione contro il backend sulla VPS, con email vere, prima di ogni uscita sugli store.
 
 ## Cosa resta nella repo
 
+- [prompt-iniziale.md](prompt-iniziale.md): il testo da incollare nella chat di prova per partire, con il contesto e l'elenco dei file da allegare.
 - [sessione-di-prova.md](sessione-di-prova.md): il copione, uguale per ogni versione.
 - `docs/guida/prova-tappa-N.md`: cosa provare in quella versione e cosa deve succedere.
 - [report/](report/): i report ricevuti, uno per sessione, con le schermate più utili.
