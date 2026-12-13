@@ -62,7 +62,7 @@ import {
 import { collegamentiContatti, urlFoto, useBarbieri, useSalone, type Barbiere } from '@/lib/salone';
 import { formattaOra, nomeMese, partiNelFuso, siglaGiorno } from '@/lib/salone/fuso';
 import { tema } from '@/theme';
-import { scalaTestoInColonna, useScalaTesto } from '@/theme/scala-sito';
+import { useInColonna } from '@/theme/scala-sito';
 
 import { PannelloErrore, type PulsanteVedi } from './pannello-errore';
 import { SchermataPasso } from './schermata-passo';
@@ -924,7 +924,7 @@ function GrigliaOrari({
 }) {
   const [larghezza, setLarghezza] = useState(0);
   const gap = tema.spazio.s;
-  const perRiga = useScalaTesto() > scalaTestoInColonna ? orariPerRigaTestoGrande : orariPerRiga;
+  const perRiga = useInColonna() ? orariPerRigaTestoGrande : orariPerRiga;
   const lato = larghezza > 0 ? (larghezza - gap * (perRiga - 1)) / perRiga : undefined;
   return (
     <View style={{ gap: tema.spazio.xs }}>

@@ -15,6 +15,7 @@ import { spazioSuSito } from '@/components/accessibilita';
 import { Icona } from '@/components/icona';
 import { Skeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
+import { useInColonna } from '@/theme/scala-sito';
 import { tema } from '@/theme';
 
 type StatoPressione = PressableStateCallbackType & { hovered?: boolean };
@@ -51,6 +52,7 @@ export function RigaSelezionabile({
   style,
   testID,
 }: PropsRigaSelezionabile) {
+  const inColonna = useInColonna();
   const chiara = selezionata && !nota;
   const colore = chiara ? 'suOro' : 'testo';
   const coloreSecondario = chiara ? 'suOro' : 'testoSecondario';
@@ -67,8 +69,8 @@ export function RigaSelezionabile({
       aria-checked={nota ? undefined : chiara}
       style={(stato: StatoPressione) => [
         {
-          flexDirection: 'row',
-          alignItems: 'center',
+          flexDirection: inColonna ? 'column' : 'row',
+          alignItems: inColonna ? 'stretch' : 'center',
           gap: tema.spazio.s,
           minHeight: tema.misura.areaToccabileMinima,
           padding: tema.spazio.m,
@@ -87,7 +89,7 @@ export function RigaSelezionabile({
         style,
       ]}
     >
-      <View style={{ flex: 1, gap: tema.spazio.xxs }}>
+      <View style={{ flex: inColonna ? undefined : 1, gap: tema.spazio.xxs }}>
         <Testo stile="riga" colore={colore}>
           {titolo}
           {dettaglio ? (
@@ -102,30 +104,42 @@ export function RigaSelezionabile({
           </Testo>
         ) : null}
       </View>
-      {valore ? (
-        <Testo stile="numero" colore={colore} cifreFisse>
-          {valore}
-        </Testo>
-      ) : null}
-      {nota ? (
-        <Icona nome="avanti" colore="testoSecondario" decorativa />
-      ) : (
-        <View
-          testID="cerchio-di-scelta"
-          style={{
-            width: cerchio,
-            height: cerchio,
-            borderRadius: tema.raggio.pillola,
-            borderWidth: chiara ? 0 : 2,
-            borderColor: tema.colori.bordoForte,
-            backgroundColor: chiara ? tema.colori.oro : 'transparent',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          {chiara ? <Icona nome="spunta" peso="bold" colore="suOro" decorativa /> : null}
-        </View>
-      )}
+      {/* Con il testo grande o lo schermo strettissimo prezzo e cerchio vanno sotto il nome: accanto,
+          il nome restava in una colonna così stretta da spezzarsi lettera per lettera (prova 0.2.0,
+          P4). */}
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: inColonna ? 'space-between' : undefined,
+          gap: tema.spazio.s,
+        }}
+      >
+        {valore ? (
+          <Testo stile="numero" colore={colore} cifreFisse>
+            {valore}
+          </Testo>
+        ) : null}
+        {nota ? (
+          <Icona nome="avanti" colore="testoSecondario" decorativa />
+        ) : (
+          <View
+            testID="cerchio-di-scelta"
+            style={{
+              width: cerchio,
+              height: cerchio,
+              borderRadius: tema.raggio.pillola,
+              borderWidth: chiara ? 0 : 2,
+              borderColor: tema.colori.bordoForte,
+              backgroundColor: chiara ? tema.colori.oro : 'transparent',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            {chiara ? <Icona nome="spunta" peso="bold" colore="suOro" decorativa /> : null}
+          </View>
+        )}
+      </View>
     </Pressable>
   );
 }

@@ -234,6 +234,16 @@ const dispositivi = [
     scala: 4,
     telefono: false,
   },
+  {
+    nome: 'telefono-zoom-200',
+    descrizione:
+      'sito su un telefono da 390 × 844 con lo zoom del browser al 200%: 195 punti, sotto ogni ' +
+      'telefono vero (report di prova 0.2.0, P4: la barra del riepilogo copriva Conferma)',
+    larghezza: 195,
+    altezza: 422,
+    scala: 6,
+    telefono: true,
+  },
 ];
 
 module.exports = { dispositivi };

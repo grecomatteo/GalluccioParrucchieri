@@ -32,6 +32,7 @@ import { leggiIstante, useSalone } from '@/lib/salone';
 import { metadatiPrivati } from '@/lib/salone/sito';
 import { useSessione } from '@/lib/sessione';
 import { supabase } from '@/lib/supabase';
+import { useInColonna } from '@/theme/scala-sito';
 import { tema } from '@/theme';
 
 // Pagina personale: fuori dai motori di ricerca (DESIGN.md, "Pagina pubblica").
@@ -122,6 +123,8 @@ function ContenutoProfilo() {
   // Il timestamp del database ha i microsecondi, che `new Date()` su Hermes non legge sempre.
   const anno = dati ? (leggiIstante(dati.creatoIl)?.getFullYear() ?? null) : null;
 
+  const inColonna = useInColonna();
+
   return (
     <ColonnaCliente tipo="lettura" testID="profilo">
       {profilo.isError ? (
@@ -129,9 +132,19 @@ function ContenutoProfilo() {
       ) : profilo.data === undefined ? (
         <IntestazioneSkeleton />
       ) : (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: tema.spazio.m }}>
+        // Con il testo grande o lo schermo strettissimo l'avatar va sopra il nome: accanto, il nome
+        // restava in una colonna così stretta da spezzare le parole (prova 0.2.0, P4).
+        <View
+          style={{
+            flexDirection: inColonna ? 'column' : 'row',
+            alignItems: inColonna ? 'flex-start' : 'center',
+            gap: tema.spazio.m,
+          }}
+        >
           <Avatar nome={nomeCompleto(dati, email)} selezionato decorativo />
-          <View style={{ flex: 1, gap: tema.spazio.xxs }}>
+          <View
+            style={{ flex: inColonna ? undefined : 1, alignSelf: 'stretch', gap: tema.spazio.xxs }}
+          >
             {anno && Number.isFinite(anno) ? <Etichetta>{`Cliente dal ${anno}`}</Etichetta> : null}
             <Titolo livello="m">{nomeCompleto(dati, email)}</Titolo>
             {email ? <Testo colore="testoSecondario">{email}</Testo> : null}

@@ -11,6 +11,7 @@ Cosa cambia in ogni versione dell'app, scritto per chi la usa e per chi la prova
 **Correzioni dalla prova della 0.2.0**
 
 - Con "Chiunque" il calendario mostra di nuovo tutti i giorni liberi: prima ne nascondeva una parte (per esempio 23, 24 e 25 dicembre), perché il server restituiva solo i primi 1000 orari.
+- Sul sito aperto dal telefono con lo zoom al 200% le schermate restano leggibili: la barra del riepilogo non copre più Conferma, i servizi, i primi posti e il nome nel profilo non vanno più a capo lettera per lettera, il logo e i pulsanti dell'appuntamento restano dentro lo schermo.
 
 **Sicurezza e privacy**
 
