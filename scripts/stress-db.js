@@ -13,7 +13,8 @@
 // degli account inattivi (T2-13) in scripts/stress-inattivi.js, quelli dell'agenda dello staff
 // (tappa 3) in scripts/stress-agenda.js, i clienti senza app e la ricerca in scripts/stress-clienti.js,
 // le operazioni del salone (nuovo, annulla, non venuto) in scripts/stress-operazioni.js,
-// orari e accessi dal gestionale in scripts/stress-orari.js.
+// orari e accessi dal gestionale in scripts/stress-orari.js, sposta e cambia servizio dal salone in
+// scripts/stress-modifiche.js.
 // Lavora solo su dati suoi (barbieri "Stress …", utenti @stress.test) e li cancella alla fine.
 // Opzioni: STRESS_GIRI (operazioni per sessione, default 300), STRESS_SESSIONI (default 8),
 // DB_CONTAINER (default supabase_db_<project_id>).
@@ -38,6 +39,7 @@ const { periodiSottoCarico, prestazioniPeriodi } = require('./stress-periodi');
 const { staffInParallelo, prestazioniAgenda } = require('./stress-agenda');
 const { schedeInParallelo, puliziaEPrenotazioni, prestazioniRicerca } = require('./stress-clienti');
 const { operazioniSalone } = require('./stress-operazioni');
+const { modificheSalone } = require('./stress-modifiche');
 
 const {
   orarioSottoCarico,
@@ -583,6 +585,7 @@ async function main() {
     await orarioSottoCarico(aiuti);
     await disattivazioneSottoCarico(aiuti);
     await accessiInParallelo(aiuti);
+    await modificheSalone(aiuti);
     await registrazioneConAuth(aiuti);
     invarianti(dati);
     prestazioni(dati);

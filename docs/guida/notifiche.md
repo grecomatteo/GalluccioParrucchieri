@@ -44,10 +44,11 @@ Tutto in `servizi/postino/`, un pacchetto a sé (dipendenze, lockfile, test e im
 | `spostata`                | Appuntamento spostato                 | Taglio con Luigi, ora è martedì 15 dicembre alle 10:00.                        |
 | `disdetta`                | Appuntamento disdetto                 | Hai disdetto: Taglio con Luigi, domani alle 17:30.                             |
 | `annullata_dal_salone`    | Il salone ha annullato l'appuntamento | Taglio con Luigi, domani alle 17:30. Apri l'app per scegliere un altro orario. |
+| `modificata_dal_salone`   | Il salone ha cambiato l'appuntamento  | Colore con Luigi, domani alle 17:30.                                           |
 | `promemoria_giorno_prima` | Ci vediamo domani                     | Taglio con Luigi alle 17:30.                                                   |
 | `promemoria_ora_prima`    | Ci vediamo oggi                       | Taglio con Luigi alle 17:30.                                                   |
 
-- **Operazioni del salone** (migrazione 0032): un appuntamento segnato dallo staff per un cliente dell'app manda `confermata` come se avesse prenotato lui, l'annullamento dello staff `annullata_dal_salone`; "non venuto" ed "era venuto" non mandano niente (con "era venuto" tornano solo i promemoria ancora futuri). A chi non ha l'app nessun messaggio.
+- **Operazioni del salone** (migrazione 0032): un appuntamento segnato dallo staff per un cliente dell'app manda `confermata` come se avesse prenotato lui, l'annullamento dello staff `annullata_dal_salone`; "non venuto" ed "era venuto" non mandano niente (con "era venuto" tornano solo i promemoria ancora futuri). Dalla 0033 lo spostamento dello staff (ora, giorno o barbiere) manda `spostata`, il cambio di servizio (con o senza orario) `modificata_dal_salone`, tutti e due per notifica ed email (avvisi del salone) e con i promemoria ricreati; il postino scarta conferme, spostamenti e modifiche superati: se l'orario non è più quello del messaggio o se per lo stesso appuntamento c'è un messaggio più nuovo (un cambio del solo servizio lascia uguale l'orario), parte solo l'ultimo, con i dati di adesso (indice `coda_notifiche_appuntamento_id_idx` su appuntamento e id: la presa resta sotto i 20 ms anche con 100.000 righe sullo stesso appuntamento). A chi non ha l'app nessun messaggio.
 - **Contenuto minimo**: servizio, nome del barbiere, giorno e ora. Mai cognome, prezzo, telefono o email: le notifiche si leggono anche sullo schermo bloccato (T2-01).
 - **Date** nel fuso del salone (`impostazioni_salone.fuso_orario`), mai in quello del server: "oggi", "domani", poi "lunedì 14 dicembre", con l'anno solo se è un altro. "Oggi" e "domani" si calcolano al momento dell'invio. I test girano anche con il server in quattro fusi diversi (`npm run test:fusi`) e coprono le due domeniche del cambio dell'ora.
 - **Dati della notifica**: solo `tipo` e `appuntamento_id`. L'app riconosce i tipi da un elenco chiuso e apre il dettaglio dell'appuntamento.
@@ -129,12 +130,13 @@ POSTINO_DB_HOST=127.0.0.1 POSTINO_DB_PORT=54322 POSTINO_DB_PASSWORD=… EXPO_ACC
 
 Le email partono da Sweego (VPS-02) solo quando il database le chiede (T2-11): conferma, spostamento e disdetta a chi non ha telefoni registrati, gli avvisi del salone sempre. I promemoria mai.
 
-| Tipo                   | Oggetto                                                     | Allegato           |
-| ---------------------- | ----------------------------------------------------------- | ------------------ |
-| `confermata`           | Prenotazione confermata: sabato 12 dicembre 2026 alle 17:30 | `appuntamento.ics` |
-| `spostata`             | Appuntamento spostato: lunedì 14 dicembre 2026 alle 10:00   | `appuntamento.ics` |
-| `disdetta`             | Appuntamento disdetto                                       | nessuno            |
-| `annullata_dal_salone` | Il salone ha annullato il tuo appuntamento                  | nessuno            |
+| Tipo                    | Oggetto                                                     | Allegato           |
+| ----------------------- | ----------------------------------------------------------- | ------------------ |
+| `confermata`            | Prenotazione confermata: sabato 12 dicembre 2026 alle 17:30 | `appuntamento.ics` |
+| `spostata`              | Appuntamento spostato: lunedì 14 dicembre 2026 alle 10:00   | `appuntamento.ics` |
+| `disdetta`              | Appuntamento disdetto                                       | nessuno            |
+| `annullata_dal_salone`  | Il salone ha annullato il tuo appuntamento                  | nessuno            |
+| `modificata_dal_salone` | Appuntamento cambiato: lunedì 14 dicembre 2026 alle 10:00   | `appuntamento.ics` |
 
 L'oggetto ha sempre la data completa: un'email si legge anche giorni dopo, e "domani" sarebbe falso.
 

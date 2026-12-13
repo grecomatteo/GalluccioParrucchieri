@@ -5,7 +5,7 @@
 begin;
 \ir ../aiuti.psql
 
-select plan(88);
+select plan(90);
 
 select tables_are('public', array[
   'appuntamenti', 'barbieri', 'barbieri_servizi', 'chiusure', 'clienti_senza_app', 'dispositivi_notifiche', 'impostazioni_salone',
@@ -15,7 +15,7 @@ select functions_are('public', array['agenda_salone', 'aggiungi_staff', 'annulla
   'appuntamenti_fuori_orario', 'appuntamento_salone', 'cerca_clienti', 'chiusure_salone', 'elimina_account',
   'elimina_cliente_senza_app', 'elimina_periodo', 'esporta_miei_dati', 'miei_appuntamenti', 'mio_ruolo',
   'orari_liberi', 'orari_liberi_salone', 'orari_salone', 'primi_posti_liberi', 'registra_dispositivo',
-  'ripeti_periodo', 'salone_annulla_appuntamento', 'salone_nuovo_appuntamento', 'salone_segna_mancato', 'salva_orario',
+  'ripeti_periodo', 'salone_annulla_appuntamento', 'salone_modifica_appuntamento', 'salone_nuovo_appuntamento', 'salone_segna_mancato', 'salva_orario',
   'salva_periodo', 'sposta_appuntamento', 'staff', 'tieni_fuori_orario', 'togli_staff'],
   'le funzioni esposte dall''API sono solo queste');
 
@@ -111,6 +111,10 @@ select function_privs_are('public', 'salone_nuovo_appuntamento',
   array['uuid', 'uuid', 'jsonb', 'uuid', 'uuid', 'timestamp with time zone', 'boolean'], 'anon', array[]::text[]);
 select function_privs_are('public', 'salone_annulla_appuntamento', array['uuid', 'timestamp with time zone'], 'authenticated', array['EXECUTE']);
 select function_privs_are('public', 'salone_segna_mancato', array['uuid', 'boolean'], 'authenticated', array['EXECUTE']);
+select function_privs_are('public', 'salone_modifica_appuntamento',
+  array['uuid', 'timestamp with time zone', 'uuid', 'uuid', 'boolean', 'timestamp with time zone'], 'authenticated', array['EXECUTE']);
+select function_privs_are('public', 'salone_modifica_appuntamento',
+  array['uuid', 'timestamp with time zone', 'uuid', 'uuid', 'boolean', 'timestamp with time zone'], 'anon', array[]::text[]);
 select function_privs_are('public', 'orari_liberi_salone', array['uuid', 'uuid', 'date', 'uuid'], 'authenticated', array['EXECUTE']);
 select function_privs_are('private', 'inizia_operazione_salone', array[]::text[], 'authenticated', array[]::text[]);
 select table_privs_are('private', 'operazioni_salone', 'authenticated', array[]::text[]);

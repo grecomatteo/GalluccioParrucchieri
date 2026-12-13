@@ -7,6 +7,7 @@ export type TipoNotifica =
   | 'spostata'
   | 'disdetta'
   | 'annullata_dal_salone'
+  | 'modificata_dal_salone'
   | 'promemoria_giorno_prima'
   | 'promemoria_ora_prima';
 
@@ -15,6 +16,7 @@ export const TIPI_NOTIFICA: readonly TipoNotifica[] = [
   'spostata',
   'disdetta',
   'annullata_dal_salone',
+  'modificata_dal_salone',
   'promemoria_giorno_prima',
   'promemoria_ora_prima',
 ];
@@ -137,6 +139,9 @@ export function testoPush(d: DatiTesto, adesso: Date): Testo {
         titolo: "Il salone ha annullato l'appuntamento",
         corpo: `${chi}, ${q}. Apri l'app per scegliere un altro orario.`,
       };
+    case 'modificata_dal_salone':
+      // Il servizio è cambiato (forse anche l'orario): il corpo dice com'è adesso.
+      return { titolo: "Il salone ha cambiato l'appuntamento", corpo: `${chi}, ${q}.` };
     case 'promemoria_giorno_prima':
     case 'promemoria_ora_prima':
       return {
@@ -240,6 +245,14 @@ export function testoEmail(d: DatiEmail, adesso: Date): TestoEmail {
         appuntamento,
         quando: data,
         chiusura: `Scegli un altro orario ${app}, oppure contattaci.`,
+      };
+    case 'modificata_dal_salone':
+      return {
+        oggetto: `Appuntamento cambiato: ${breve}`,
+        apertura: "il salone ha cambiato il tuo appuntamento. Ecco com'è adesso.",
+        appuntamento,
+        quando: data,
+        chiusura: `Se non ti va bene, cambialo ${app} oppure contattaci. In allegato trovi l'evento aggiornato per il calendario.`,
       };
     case 'promemoria_giorno_prima':
     case 'promemoria_ora_prima':
