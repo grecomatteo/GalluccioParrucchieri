@@ -225,6 +225,8 @@ Il sito non è ancora online: il tunnel oggi lascia passare solo l'API, e dove s
 
 **Le rotte dinamiche servono il loro file per ogni id.** `npx expo export` crea un file HTML per ogni schermata, e per le rotte con un parametro un file solo con il nome tra parentesi quadre: `/appuntamenti/<id>` diventa `appuntamenti/[id].html`. Il server deve rispondere a qualsiasi `/appuntamenti/<id>` con quel file e lo stato 200, come fa `npx expo serve`. Se risponde 404, o con la pagina di un'altra rotta, React riprende un HTML diverso da quello che si aspetta e la pagina si rompe (errore #418 nella console). Lo stesso vale per ogni rotta `[parametro]` che si aggiunge: l'elenco sono i file con le parentesi quadre in `dist/`.
 
+**Un indirizzo che non esiste riceve `+not-found.html` con lo stato 404.** È la pagina "Questa pagina non c'è." dell'app (`src/app/+not-found.tsx`), non indicizzata. Il server non deve rispondere con la Home né con la 404 del proxy: lo stesso schema è in `scripts/schermate.js`.
+
 ## Controlli prima di aprire ai clienti
 
 1. **Segreti nuovi** generati con `genera-segreti.sh`, mai quelli d'esempio; copia nel gestore di password.
