@@ -178,8 +178,8 @@ delete from public.appuntamenti where cliente_id = ${q(cliente)} and servizio_id
       const delCliente = Math.random() < 0.3;
       const altroServizio = caso(servizi.filter((s) => s !== servizio));
       sql += `do $a$ begin
-insert into public.appuntamenti (cliente_id, nome_cliente, barbiere_id, servizio_id, periodo)
-select ${delCliente ? q(cliente) : 'null'}, ${delCliente ? 'null' : "'Al banco'"}, ${q(caso(attivi))}, ${q(delCliente ? altroServizio : caso(servizi))},
+insert into public.appuntamenti (cliente_id, cliente_senza_app_id, barbiere_id, servizio_id, periodo)
+select ${delCliente ? q(cliente) : 'null'}, ${delCliente ? 'null' : q(dati.banco)}, ${q(caso(attivi))}, ${q(delCliente ? altroServizio : caso(servizi))},
        tstzrange(t, t + interval '${caso([15, 30, 45, 60, 90])} minutes')
 from (select (${q(giorno)}::date::timestamp + interval '${intero(0, 287) * 5} minutes') at time zone ${q(fuso)} as t) x;
 exception when exclusion_violation then null; end $a$;\n`;
@@ -292,12 +292,13 @@ select b, s from unnest(array[${nuovi.map(q).join(',')}]::uuid[]) b, unnest(arra
     .slice(0, 4)
     .map(q)
     .join(',')}]::uuid[]) s;
+delete from public.orari_settimanali where barbiere_id in (${nuovi.map(q).join(',')});
 insert into public.orari_settimanali (barbiere_id, giorno_settimana, inizio, fine)
 select b, g, f.i, f.f
 from unnest(array[${nuovi.map(q).join(',')}]::uuid[]) b, generate_series(2, 6) g,
      (values (time '09:00', time '13:00'), (time '15:00', time '19:00')) f (i, f);
-insert into public.appuntamenti (nome_cliente, barbiere_id, servizio_id, periodo)
-select 'Al banco', b.id, ${q(dati.servizi[1])}, tstzrange(t, t + interval '30 minutes')
+insert into public.appuntamenti (cliente_senza_app_id, barbiere_id, servizio_id, periodo)
+select ${q(dati.banco)}, b.id, ${q(dati.servizi[1])}, tstzrange(t, t + interval '30 minutes')
 from public.barbieri b,
      generate_series(date_trunc('day', now()) + interval '1 day 9 hours',
                      date_trunc('day', now()) + interval '14 days 9 hours', interval '1 hour') t

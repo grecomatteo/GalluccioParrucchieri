@@ -192,6 +192,21 @@ describe('pulizia del registro degli accessi', () => {
     expect(testo).toMatch(/avvisi_in_ritardo/);
   });
 
+  test('ogni notte toglie dal registro degli accessi dello staff le righe oltre i 24 mesi (T3-13)', () => {
+    const testo = fs.readFileSync(script, 'utf8');
+    expect(testo).toMatch(/select private\.pulisci_storico_staff\(\)/);
+  });
+
+  test('ogni notte toglie le schede dei clienti senza app oltre i 24 mesi (T2-12)', () => {
+    const testo = fs.readFileSync(script, 'utf8');
+    expect(testo).toMatch(/select private\.pulisci_clienti_senza_app\(\)/);
+  });
+
+  test('ogni notte toglie le voci del registro delle modifiche oltre i 24 mesi (T3-08)', () => {
+    const testo = fs.readFileSync(script, 'utf8');
+    expect(testo).toMatch(/select private\.pulisci_storico_appuntamenti\(\)/);
+  });
+
   test.each(['', 'forse', 'NO', 'true; drop table x'])(
     'rifiuta ACCOUNT_INATTIVI_ELIMINA=%p prima di toccare il database',
     (valore) => {
@@ -230,7 +245,12 @@ describe('pulizia del registro degli accessi', () => {
   });
 });
 
-describe('segreti del postino', () => {
+// Gli script dei segreti girano sulla VPS (Linux): usano `sh`, i permessi POSIX dei file, l'utente
+// del processo e `python3`. Su Windows non si possono provare e si saltano (report di prova della
+// 0.2.0, P5); la CI, su Linux, li prova sempre.
+const suPosix = process.platform === 'win32' ? describe.skip : describe;
+
+suPosix('segreti del postino', () => {
   const { spawnSync } = require('node:child_process');
   const os = require('node:os');
   const script = path.join(infra, 'scripts/segreti-postino.sh');

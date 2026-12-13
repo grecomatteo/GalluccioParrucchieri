@@ -32,6 +32,16 @@ as $$
   insert into private.account_barbieri (barbiere_id, utente_id) values (barbiere, utente);
 $$;
 
+-- Crea la scheda di un cliente senza app (0031), qualunque sia il ruolo del momento.
+create function tests.crea_senza_app(nome text, cognome text default null, telefono text default null)
+returns uuid
+language sql
+security definer
+as $$
+  insert into public.clienti_senza_app (nome, cognome, telefono) values (nome, cognome, telefono)
+  returning id;
+$$;
+
 -- Da qui in poi le query girano come l'utente indicato, con le sue policy RLS.
 create function tests.come(utente uuid)
 returns void
@@ -61,6 +71,7 @@ returns void
 language sql
 as $$
   delete from public.appuntamenti;
+  delete from public.clienti_senza_app;
   delete from public.chiusure;
   delete from public.orari_settimanali;
   delete from public.periodi_orario;

@@ -175,12 +175,12 @@ update public.impostazioni_salone set passo_minuti = 15;
 select tests.come(:'luigi');
 select is((select count(*)::int from public.appuntamenti), 5, 'il proprietario vede tutti gli appuntamenti');
 select lives_ok(
-  format($$insert into public.appuntamenti (nome_cliente, telefono_cliente, barbiere_id, servizio_id, periodo)
-           values ('Signor Rossi', '+39 333 0000000', %L, %L, tstzrange(%L, null, '[)'))$$, :'paolo', :'colore', :'dopodomani_21'),
+  format($$insert into public.appuntamenti (cliente_senza_app_id, barbiere_id, servizio_id, periodo)
+           values (tests.crea_senza_app('Signor', 'Rossi', '+393330000000'), %L, %L, tstzrange(%L, null, '[)'))$$, :'paolo', :'colore', :'dopodomani_21'),
   'il proprietario inserisce un appuntamento per chi non ha l''app, anche fuori orario');
 select throws_ok(
-  format($$insert into public.appuntamenti (nome_cliente, barbiere_id, servizio_id, periodo)
-           values ('Doppio', %L, %L, tstzrange(%L, null, '[)'))$$, :'marco', :'barba', :'dopodomani_1015'),
+  format($$insert into public.appuntamenti (cliente_senza_app_id, barbiere_id, servizio_id, periodo)
+           values (tests.crea_senza_app('Doppio'), %L, %L, tstzrange(%L, null, '[)'))$$, :'marco', :'barba', :'dopodomani_1015'),
   '23P01', null, 'anche il proprietario non può sovrapporre due appuntamenti dello stesso barbiere');
 select lives_ok(
   format($$update public.appuntamenti set periodo = tstzrange(%L::timestamptz + interval '1 hour', %L::timestamptz + interval '90 minutes') where cliente_id = %L and servizio_id = %L$$,

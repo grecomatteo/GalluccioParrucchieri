@@ -188,7 +188,7 @@ where cliente_id in (${contendenti.map(q).join(',')}) and stato = 'prenotato';`)
   }
   const orfani = Number(
     query(`select count(*) from public.appuntamenti
-where cliente_id is null and nome_cliente is null and stato = 'prenotato' and lower(periodo) > now()
+where cliente_id is null and cliente_senza_app_id is null and stato = 'prenotato' and lower(periodo) > now()
   and barbiere_id in (${dati.barbieri.map(q).join(',')})`)[0],
   );
   verifica(

@@ -23,6 +23,13 @@ const leggi = jest.mocked(leggiBarbieri);
 const vecchi = [{ id: 'b1', nome: 'Luigi', fotoPercorso: null }];
 const nuovi = [...vecchi, { id: 'b2', nome: 'Vincenzo', fotoPercorso: null }];
 
+/** Risposta del server data a mano dopo il controllo del caricamento (guida, "Test stabili"). */
+function rispostaInAttesa() {
+  let risolvi: (v: typeof nuovi) => void = () => {};
+  leggi.mockReturnValue(new Promise((ok) => (risolvi = ok)));
+  return () => risolvi(nuovi);
+}
+
 function contenitore() {
   const client = creaClientDati();
   client.setDefaultOptions({ queries: { retry: false } });
@@ -38,19 +45,21 @@ describe('useBarbieri con la copia sul dispositivo', () => {
   });
 
   it('senza copia legge dal server e la salva', async () => {
-    leggi.mockResolvedValue(nuovi);
+    const rispondi = rispostaInAttesa();
     const { result } = await renderHook(() => useBarbieri(), { wrapper: contenitore() });
     expect(result.current.isPending).toBe(true);
+    rispondi();
     await waitFor(() => expect(result.current.data).toEqual(nuovi));
     expect(JSON.parse(mockArchivio.get(chiaviCopia.barbieri)!).dati).toEqual(nuovi);
   });
 
   it('con la copia la mostra subito, poi la aggiorna dal server', async () => {
     mockArchivio.set(chiaviCopia.barbieri, scriviCopia(vecchi, Date.now() - 60_000));
-    leggi.mockResolvedValue(nuovi);
+    const rispondi = rispostaInAttesa();
     const { result } = await renderHook(() => useBarbieri(), { wrapper: contenitore() });
     expect(result.current.isPending).toBe(false);
     expect(result.current.data).toEqual(vecchi);
+    rispondi();
     await waitFor(() => expect(result.current.data).toEqual(nuovi));
     expect(leggi).toHaveBeenCalledTimes(1);
   });
@@ -66,9 +75,10 @@ describe('useBarbieri con la copia sul dispositivo', () => {
 
   it('una copia rovinata si ignora: skeleton e lettura dal server', async () => {
     mockArchivio.set(chiaviCopia.barbieri, '{rovinata');
-    leggi.mockResolvedValue(nuovi);
+    const rispondi = rispostaInAttesa();
     const { result } = await renderHook(() => useBarbieri(), { wrapper: contenitore() });
     expect(result.current.isPending).toBe(true);
+    rispondi();
     await waitFor(() => expect(result.current.data).toEqual(nuovi));
   });
 });

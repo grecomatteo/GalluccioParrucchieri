@@ -23,6 +23,8 @@ type Richiesta = {
   giorni?: number;
   /** Appuntamento del cliente da non contare (spostamento). */
   ignora?: string | null;
+  /** Fuso del salone: serve a riconoscere i giorni quando una risposta arriva tagliata. */
+  fuso: string;
 };
 
 function daRighe(righe: { barbiere_id: string; inizio: string }[] | null): OrarioLibero[] {
@@ -34,19 +36,112 @@ function daRighe(righe: { barbiere_id: string; inizio: string }[] | null): Orari
   return orari.sort((a, b) => a.inizio.getTime() - b.inizio.getTime());
 }
 
+/**
+ * Righe che il server dà al massimo per richiesta: `max_rows` di PostgREST, uguale in locale
+ * (`supabase/config.jsonc`) e sulla VPS (`PGRST_DB_MAX_ROWS` in `infra/compose.yml`). Oltre, il
+ * server taglia senza errore: con "Chiunque" un blocco di 14 giorni ne ha quasi il doppio, e i
+ * giorni in fondo sparivano (report di prova 0.2.0, P15). Un test controlla che i tre valori
+ * restino uguali.
+ */
+export const righePerRichiesta = 1000;
+
+type Riga = { barbiere_id: string; inizio: string };
+
+/**
+ * Orari liberi di un blocco di giorni. Se il server restituisce una risposta piena (forse
+ * tagliata), si tengono i giorni completi, si scarta l'ultimo giorno (forse a metà) e lo si
+ * richiede da capo insieme ai giorni dopo, con `dal` e `giorni`: la funzione calcola solo quelli,
+ * e ogni giorno arriva sempre da una sola risposta, anche se nel frattempo qualcuno prenota o
+ * scatta la mezzanotte. Di solito basta una richiesta; con "Chiunque" e quattro barbieri due, la
+ * seconda per metà blocco.
+ */
 export async function leggiOrariLiberi(
   client: ClientSupabase,
   richiesta: Richiesta,
 ): Promise<OrarioLibero[]> {
-  const { data, error } = await client.rpc('orari_liberi', {
+  const base = {
     servizio: richiesta.servizio,
     ...(richiesta.barbiere ? { barbiere: richiesta.barbiere } : {}),
-    ...(richiesta.dal ? { dal: richiesta.dal } : {}),
-    giorni: richiesta.giorni ?? giorniPerBlocco,
     ...(richiesta.ignora ? { ignora: richiesta.ignora } : {}),
-  });
-  if (error) throw error;
-  return daRighe(data);
+  };
+  const righe: Riga[] = [];
+  let dal = richiesta.dal;
+  let giorni = richiesta.giorni ?? giorniPerBlocco;
+  for (;;) {
+    const { data, error } = await client
+      .rpc('orari_liberi', { ...base, ...(dal ? { dal } : {}), giorni })
+      .order('inizio')
+      .order('barbiere_id')
+      .limit(righePerRichiesta);
+    if (error) throw error;
+    const risposta = (data ?? []) as Riga[];
+    if (risposta.length < righePerRichiesta) {
+      righe.push(...risposta);
+      break;
+    }
+    // Piena: l'ultimo giorno può essere a metà. Il giorno si conta nel fuso del salone.
+    const giornoDi = (r: Riga) => {
+      const istante = leggiIstante(r.inizio);
+      return istante ? dataLocale(istante, richiesta.fuso) : null;
+    };
+    const primo = giornoDi(risposta[0] as Riga);
+    const ultimo = giornoDi(risposta[risposta.length - 1] as Riga);
+    if (!primo || !ultimo) throw new Error('orari_liberi: orario illeggibile');
+    if (ultimo === primo) {
+      // Un giorno solo con più di `righePerRichiesta` orari: non dovrebbe mai succedere (servono
+      // più di 20 barbieri). Meglio un errore che un calendario a metà senza dirlo.
+      throw new Error('orari_liberi: troppi orari in un giorno');
+    }
+    righe.push(...risposta.slice(0, inizioUltimoGiorno(risposta, ultimo, giornoDi)));
+    // I giorni rimasti del blocco, contati dal primo giorno letto: con `dal` vuoto il server parte
+    // dal suo oggi, che il telefono non conosce, e si leggono tanti giorni in più quanti ne
+    // passano fra quell'oggi e il primo giorno con orari (sera tardi, chiusure). È innocuo: il
+    // server si ferma ai giorni prenotabili e i doppioni con il blocco dopo li toglie
+    // `orariDellePagine`.
+    giorni -= giorniTra(dal ?? primo, ultimo);
+    dal = ultimo;
+    // Solo se il fuso dato non è quello del server: meglio un errore che un blocco rifiutato,
+    // che il chiamante prenderebbe per la fine del calendario.
+    if (giorni < 1 || giorni > giorniPerBlocco) {
+      throw new Error('orari_liberi: giorni fuori dal blocco');
+    }
+  }
+  return daRighe(righe);
+}
+
+/**
+ * Dove comincia l'ultimo giorno di una risposta in ordine di inizio: si cerca dal fondo e il giorno
+ * si calcola una volta per orario, non per riga. Contare il giorno vuol dire chiamare Intl, lento
+ * sui telefoni Android economici: con 1000 righe erano 1000 chiamate per risposta piena, a ogni
+ * rilettura di ogni minuto; così sono al più gli orari dell'ultimo giorno. Un orario illeggibile
+ * in mezzo non ferma la ricerca: verrebbe scartato comunque (`daRighe`).
+ */
+function inizioUltimoGiorno(
+  risposta: Riga[],
+  ultimo: string,
+  giornoDi: (r: Riga) => string | null,
+): number {
+  let taglio = risposta.length - 1;
+  let inizioVisto = (risposta[taglio] as Riga).inizio;
+  while (taglio > 0) {
+    const riga = risposta[taglio - 1] as Riga;
+    if (riga.inizio !== inizioVisto) {
+      const giorno = giornoDi(riga);
+      if (giorno !== null && giorno !== ultimo) break;
+      inizioVisto = riga.inizio;
+    }
+    taglio -= 1;
+  }
+  return taglio;
+}
+
+/** Giorni da `a` a `b` (date AAAA-MM-GG del calendario). */
+function giorniTra(a: string, b: string): number {
+  const utc = (d: string) => {
+    const [anno, mese, giorno] = d.split('-').map(Number);
+    return Date.UTC(anno ?? 0, (mese ?? 1) - 1, giorno ?? 1);
+  };
+  return Math.round((utc(b) - utc(a)) / 86_400_000);
 }
 
 /** Il primo posto libero di ogni barbiere (o di uno solo), in ordine di tempo. */
@@ -102,6 +197,32 @@ export type GiornoLibero = {
 };
 
 /**
+ * Data e ora nel fuso del salone, ricordate per istante. Con "Chiunque" e 60 giorni gli orari
+ * distinti sono qualche migliaio, ognuno una chiamata a Intl (lenta sui telefoni Android
+ * economici), e il passo 2 li raggruppa di nuovo a ogni rilettura di ogni minuto: gli istanti sono
+ * quasi sempre gli stessi, e così si calcolano una volta. Le parti sono congelate perché condivise.
+ * Oltre `massimoInMemoria` istanti per fuso la memoria riparte da zero.
+ */
+const partiRicordate = new Map<string, Map<number, PartiData>>();
+const massimoInMemoria = 6000;
+
+function partiInMemoria(istante: Date, fuso: string): PartiData {
+  let delFuso = partiRicordate.get(fuso);
+  if (!delFuso) {
+    delFuso = new Map();
+    partiRicordate.set(fuso, delFuso);
+  }
+  const t = istante.getTime();
+  let parti = delFuso.get(t);
+  if (!parti) {
+    if (delFuso.size >= massimoInMemoria) delFuso.clear();
+    parti = Object.freeze(partiNelFuso(istante, fuso));
+    delFuso.set(t, parti);
+  }
+  return parti;
+}
+
+/**
  * Giorni con almeno un orario, in ordine; dentro ogni giorno gli orari divisi tra mattina e
  * pomeriggio. Orari ripetuti (blocchi sovrapposti) contano una volta. `ordineBarbieri` mette i
  * barbieri di ogni orario nell'ordine del salone: con "Chiunque" si prova prima il primo.
@@ -126,7 +247,7 @@ export function raggruppaPerGiorno(
   for (const t of [...perIstante.keys()].sort((a, b) => a - b)) {
     const voce = perIstante.get(t);
     if (!voce) continue;
-    const parti = partiNelFuso(voce.inizio, fuso);
+    const parti = partiInMemoria(voce.inizio, fuso);
     const chiave = chiaveGiorno(parti);
     const giorno = giorni.get(chiave) ?? { chiave, parti, mattina: [], pomeriggio: [], totale: 0 };
     const orario: OrarioDelGiorno = {

@@ -258,6 +258,7 @@ const schermate = [
   { nome: 'password-nuova', percorso: '/accesso/password', azione: chiediCodicePassword },
   { nome: 'informativa', percorso: '/informativa' },
   { nome: 'termini', percorso: '/termini' },
+  { nome: 'pagina-non-trovata', percorso: '/pagina/che-non-esiste' },
   { nome: 'home-cliente', percorso: '/', cliente: true },
   { nome: 'home-cliente-caricamento', percorso: '/', cliente: true, stato: 'attesa' },
   { nome: 'home-cliente-errore', percorso: '/', cliente: true, stato: 'errore' },

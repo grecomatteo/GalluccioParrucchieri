@@ -85,7 +85,7 @@ select is((select email from l1 where appuntamento_id = :'di_bruno' and tipo = '
   'carla@example.com', 'la conferma di carla parte con la sua email');
 
 select pg_temp.dal_salone(:'bruno', pg_temp.giorno(5, '12:00'), :'marco') as senza \gset
-update public.appuntamenti set cliente_id = null, nome_cliente = 'Signor Rossi' where id = :'senza';
+update public.appuntamenti set cliente_id = null, cliente_senza_app_id = tests.crea_senza_app('Signor', 'Rossi') where id = :'senza';
 select is(pg_temp.messaggi(:'senza', :'bruno'),
   array['confermata in_attesa', 'promemoria_giorno_prima annullata', 'promemoria_ora_prima annullata',
         'annullata_dal_salone in_attesa'],
@@ -120,7 +120,6 @@ select tests.come_amministratore();
 select tests.crea_utente('dario@example.com') as dario \gset
 select pg_temp.dal_salone(:'dario', pg_temp.giorno(4, '15:00'), :'paolo') as di_dario \gset
 select pg_temp.dal_salone(:'dario', now() - interval '3 days', :'paolo') as storico_dario \gset
-update public.appuntamenti set nome_cliente = 'Dario', telefono_cliente = '+39 333 1234567' where id = :'storico_dario';
 insert into public.dispositivi_notifiche (utente_id, token, piattaforma)
 values (:'dario', 'ExponentPushToken[revisione-dario-1]', 'android');
 -- Un promemoria in invio quando il pannello cancella.
@@ -130,8 +129,8 @@ delete from auth.users where id = :'dario';
 select is((select stato::text || ' ' || motivo_annullamento::text from public.appuntamenti where id = :'di_dario'),
   'annullato account_eliminato', 'l''appuntamento futuro è annullato, non resta prenotato senza cliente');
 select is((select count(*)::int from public.appuntamenti
-           where id in (:'di_dario', :'storico_dario') and (nome_cliente is not null or telefono_cliente is not null)),
-  0, 'nome e telefono scritti dal salone tolti anche dallo storico');
+           where id in (:'di_dario', :'storico_dario') and cliente_id is not null),
+  0, 'lo storico resta senza cliente');
 select is((select count(*)::int from private.coda_notifiche where destinatario_id = :'dario'), 0,
   'nessun messaggio rimasto per lui, nemmeno il promemoria in invio');
 select is((select count(*)::int from public.dispositivi_notifiche where utente_id = :'dario'), 0,

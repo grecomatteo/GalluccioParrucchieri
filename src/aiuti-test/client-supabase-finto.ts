@@ -5,7 +5,13 @@
 import type { ClientSupabase } from '@/lib/supabase';
 
 export type Esito = { data: unknown; error: unknown };
-export type Chiamata = { tabella: string; metodo: string; argomenti: unknown[] };
+export type Chiamata = {
+  tabella: string;
+  metodo: string;
+  argomenti: unknown[];
+  /** Per le funzioni (`rpc`): `order` e `limit` aggiunti dopo, con i loro argomenti. */
+  catena?: [string, unknown[]][];
+};
 /**
  * La richiesta in corso, per rispondere in modo diverso a una lettura e a un `update`. `filtri`:
  * le coppie colonna-valore degli `eq`, per imitare un filtro del server.
@@ -66,14 +72,32 @@ export function clientFinto(risposte: Record<string, Risposta>) {
   const conRpc = {
     ...client,
     rpc(nome: string, argomenti?: Record<string, unknown>) {
-      chiamate.push({ tabella: `rpc:${nome}`, metodo: 'rpc', argomenti: [argomenti] });
-      const r = risposte[`rpc:${nome}`];
-      const esito: Esito = !r
-        ? { data: null, error: new Error(`funzione ${nome} non prevista`) }
-        : typeof r === 'function'
-          ? r({ metodi: ['rpc'], valori: argomenti })
-          : r;
-      return Promise.resolve(esito);
+      const chiamata: Chiamata = { tabella: `rpc:${nome}`, metodo: 'rpc', argomenti: [argomenti] };
+      chiamate.push(chiamata);
+      // `catena` compare solo se si usa: i test che confrontano le chiamate intere non cambiano.
+      const catena = (): [string, unknown[]][] => (chiamata.catena ??= []);
+      const metodi = ['rpc'];
+      const esito = (): Esito => {
+        const r = risposte[`rpc:${nome}`];
+        if (!r) return { data: null, error: new Error(`funzione ${nome} non prevista`) };
+        return typeof r === 'function' ? r({ metodi, valori: argomenti }) : r;
+      };
+      // Come in supabase-js: si può aspettare subito o aggiungere ordine e limite.
+      const costruttore: Record<string, unknown> = {
+        order: (...a: unknown[]) => {
+          catena().push(['order', a]);
+          metodi.push('order');
+          return costruttore;
+        },
+        limit: (n: number) => {
+          catena().push(['limit', [n]]);
+          metodi.push('limit');
+          return costruttore;
+        },
+        then: (ok: (v: Esito) => unknown, ko: (e: unknown) => unknown) =>
+          Promise.resolve().then(esito).then(ok, ko),
+      };
+      return costruttore;
     },
   };
   return { client: conRpc as unknown as ClientSupabase, chiamate };

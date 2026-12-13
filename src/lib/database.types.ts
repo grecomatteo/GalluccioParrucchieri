@@ -9,8 +9,10 @@ export type Database = {
           annullato_il: string | null;
           barbiere_id: string;
           cliente_id: string | null;
+          cliente_senza_app_id: string | null;
           creato_da: string | null;
           creato_il: string;
+          fuori_orario_ok: boolean;
           id: string;
           motivo_annullamento: Database['public']['Enums']['motivo_annullamento'] | null;
           nome_cliente: string | null;
@@ -27,8 +29,10 @@ export type Database = {
           annullato_il?: string | null;
           barbiere_id: string;
           cliente_id?: string | null;
+          cliente_senza_app_id?: string | null;
           creato_da?: string | null;
           creato_il?: string;
+          fuori_orario_ok?: boolean;
           id?: string;
           motivo_annullamento?: Database['public']['Enums']['motivo_annullamento'] | null;
           nome_cliente?: string | null;
@@ -44,8 +48,10 @@ export type Database = {
           annullato_il?: string | null;
           barbiere_id?: string;
           cliente_id?: string | null;
+          cliente_senza_app_id?: string | null;
           creato_da?: string | null;
           creato_il?: string;
+          fuori_orario_ok?: boolean;
           id?: string;
           motivo_annullamento?: Database['public']['Enums']['motivo_annullamento'] | null;
           nome_cliente?: string | null;
@@ -69,6 +75,13 @@ export type Database = {
             columns: ['cliente_id'];
             isOneToOne: false;
             referencedRelation: 'profili';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'appuntamenti_cliente_senza_app_id_fkey';
+            columns: ['cliente_senza_app_id'];
+            isOneToOne: false;
+            referencedRelation: 'clienti_senza_app';
             referencedColumns: ['id'];
           },
           {
@@ -181,6 +194,46 @@ export type Database = {
             referencedColumns: ['id'];
           },
         ];
+      };
+      clienti_senza_app: {
+        Row: {
+          aggiornato_il: string;
+          cognome: string | null;
+          cognome_normalizzato: string | null;
+          creato_da: string | null;
+          creato_il: string;
+          id: string;
+          nome: string;
+          nome_normalizzato: string | null;
+          telefono: string | null;
+          telefono_cifre: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          aggiornato_il?: string;
+          cognome?: string | null;
+          cognome_normalizzato?: never;
+          creato_da?: string | null;
+          creato_il?: string;
+          id?: string;
+          nome: string;
+          nome_normalizzato?: never;
+          telefono?: string | null;
+          telefono_cifre?: never;
+        };
+        Update: {
+          aggiornato_il?: string;
+          cognome?: string | null;
+          cognome_normalizzato?: never;
+          creato_da?: string | null;
+          creato_il?: string;
+          id?: string;
+          nome?: string;
+          nome_normalizzato?: never;
+          telefono?: string | null;
+          telefono_cifre?: never;
+        };
+        Relationships: [];
       };
       dispositivi_notifiche: {
         Row: {
@@ -359,42 +412,51 @@ export type Database = {
         Row: {
           aggiornato_il: string;
           cognome: string;
+          cognome_normalizzato: string | null;
           consenso_promozioni: boolean;
           consenso_promozioni_il: string | null;
           creato_il: string;
           data_nascita: string | null;
           id: string;
           nome: string;
+          nome_normalizzato: string | null;
           promemoria_giorno_prima: boolean;
           promemoria_ora_prima: boolean;
           telefono: string | null;
+          telefono_cifre: string | null;
         };
         ComputedFields: never;
         Insert: {
           aggiornato_il?: string;
           cognome?: string;
+          cognome_normalizzato?: never;
           consenso_promozioni?: boolean;
           consenso_promozioni_il?: string | null;
           creato_il?: string;
           data_nascita?: string | null;
           id: string;
           nome?: string;
+          nome_normalizzato?: never;
           promemoria_giorno_prima?: boolean;
           promemoria_ora_prima?: boolean;
           telefono?: string | null;
+          telefono_cifre?: never;
         };
         Update: {
           aggiornato_il?: string;
           cognome?: string;
+          cognome_normalizzato?: never;
           consenso_promozioni?: boolean;
           consenso_promozioni_il?: string | null;
           creato_il?: string;
           data_nascita?: string | null;
           id?: string;
           nome?: string;
+          nome_normalizzato?: never;
           promemoria_giorno_prima?: boolean;
           promemoria_ora_prima?: boolean;
           telefono?: string | null;
+          telefono_cifre?: never;
         };
         Relationships: [];
       };
@@ -457,9 +519,13 @@ export type Database = {
     };
     Functions: {
       agenda_salone: { Args: { barbieri?: string[]; dal: string; giorni?: number }; Returns: Json };
+      aggiungi_staff: {
+        Args: { barbiere?: string; email: string; proprietario: boolean };
+        Returns: string;
+      };
       annulla_appuntamento: { Args: { appuntamento_id: string }; Returns: undefined };
       appuntamenti_fuori_orario: {
-        Args: { giorni?: number };
+        Args: { dopo_id?: string; dopo_inizio?: string; giorni?: number; quanti?: number };
         Returns: {
           appuntamento_id: string;
           barbiere_id: string;
@@ -469,6 +535,18 @@ export type Database = {
         }[];
       };
       appuntamento_salone: { Args: { appuntamento_id: string }; Returns: Json };
+      cerca_clienti: {
+        Args: { limite?: number; testo: string };
+        Returns: {
+          cognome: string;
+          id: string;
+          nome: string;
+          tagli: number;
+          telefono_finale: string;
+          tipo: string;
+          ultimo_appuntamento: string;
+        }[];
+      };
       chiusure_salone: {
         Args: { al: string; dal: string };
         Returns: {
@@ -480,6 +558,8 @@ export type Database = {
         }[];
       };
       elimina_account: { Args: Record<PropertyKey, never>; Returns: undefined };
+      elimina_cliente_senza_app: { Args: { cliente_senza_app_id: string }; Returns: undefined };
+      elimina_periodo: { Args: { conferma?: boolean; periodo: string }; Returns: number };
       esporta_miei_dati: { Args: Record<PropertyKey, never>; Returns: Json };
       miei_appuntamenti: {
         Args: Record<PropertyKey, never>;
@@ -520,6 +600,13 @@ export type Database = {
           inizio: string;
         }[];
       };
+      orari_liberi_salone: {
+        Args: { barbiere: string; giorno: string; ignora?: string; servizio: string };
+        Returns: {
+          barbiere_id: string;
+          inizio: string;
+        }[];
+      };
       orari_salone: {
         Args: { dal?: string; giorni?: number };
         Returns: {
@@ -543,10 +630,61 @@ export type Database = {
         };
         Returns: undefined;
       };
+      ripeti_periodo: { Args: { conferma?: boolean; periodo: string }; Returns: Json };
+      salone_annulla_appuntamento: {
+        Args: { appuntamento_id: string; versione: string };
+        Returns: undefined;
+      };
+      salone_nuovo_appuntamento: {
+        Args: {
+          barbiere_id: string;
+          cliente_id: string;
+          cliente_senza_app_id: string;
+          fuori_orario_ok?: boolean;
+          inizio: string;
+          nuovo_cliente: Json;
+          servizio_id: string;
+        };
+        Returns: string;
+      };
+      salone_segna_mancato: {
+        Args: { appuntamento_id: string; mancato: boolean };
+        Returns: undefined;
+      };
+      salva_orario: {
+        Args: { barbiere: string; conferma?: boolean; fasce: Json; periodo: string };
+        Returns: number;
+      };
+      salva_periodo: {
+        Args: {
+          al: string;
+          barbiere: string;
+          conferma?: boolean;
+          dal: string;
+          fasce: Json;
+          nome: string;
+          periodo: string;
+        };
+        Returns: Json;
+      };
       sposta_appuntamento: {
         Args: { appuntamento_id: string; nuovo_barbiere?: string; nuovo_inizio: string };
         Returns: string;
       };
+      staff: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          barbiere: string;
+          barbiere_id: string;
+          cognome: string;
+          email: string;
+          nome: string;
+          proprietario: boolean;
+          utente_id: string;
+        }[];
+      };
+      tieni_fuori_orario: { Args: { appuntamento_id: string }; Returns: undefined };
+      togli_staff: { Args: { utente: string }; Returns: undefined };
     };
     Enums: {
       motivo_annullamento: 'disdetta_cliente' | 'spostato' | 'salone' | 'account_eliminato';

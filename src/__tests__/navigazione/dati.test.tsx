@@ -1,5 +1,5 @@
-import { focusManager, useQuery } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react-native';
+import { focusManager, onlineManager, QueryObserver, useQuery } from '@tanstack/react-query';
+import { render, screen, waitFor } from '@testing-library/react-native';
 import { AppState, Platform, Text } from 'react-native';
 
 import { creaClientDati, DatiProvider, durataFreschezza } from '@/lib/dati';
@@ -31,6 +31,60 @@ describe('client dei dati', () => {
     expect(durataFreschezza).toBe(300_000);
     expect(opzioni?.staleTime).toBe(durataFreschezza);
     expect(opzioni?.retry).toBe(2);
+  });
+});
+
+describe('senza rete (P1 del report di prova 0.2.0)', () => {
+  afterEach(() => onlineManager.setOnline(true));
+
+  it('un invio parte e fallisce subito invece di restare in pausa fino al ritorno della rete', async () => {
+    onlineManager.setOnline(false);
+    const client = creaClientDati();
+    const invio = jest.fn().mockRejectedValue(new TypeError('Failed to fetch'));
+    const esito = client.getMutationCache().build(client, { mutationFn: invio }).execute(undefined);
+    await expect(esito).rejects.toThrow('Failed to fetch');
+    expect(invio).toHaveBeenCalledTimes(1);
+    // Nessun invio resta in pausa ad aspettare la rete (partirebbe da solo al suo ritorno).
+    expect(
+      client
+        .getMutationCache()
+        .getAll()
+        .some((m) => m.state.isPaused),
+    ).toBe(false);
+  });
+
+  it('al ritorno della rete una lettura fallita si rilegge da sola', async () => {
+    onlineManager.setOnline(false);
+    const client = creaClientDati();
+    // Montato, come fa QueryClientProvider: solo così ascolta il ritorno della rete.
+    client.mount();
+    const lettura = jest
+      .fn()
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValue('dati');
+    const osservatore = new QueryObserver(client, {
+      queryKey: ['al-ritorno'],
+      queryFn: lettura,
+      retry: false,
+    });
+    const smetti = osservatore.subscribe(() => undefined);
+    await waitFor(() => expect(osservatore.getCurrentResult().isError).toBe(true));
+    onlineManager.setOnline(true);
+    await waitFor(() => expect(osservatore.getCurrentResult().data).toBe('dati'));
+    expect(lettura).toHaveBeenCalledTimes(2);
+    smetti();
+    client.unmount();
+    client.clear();
+  });
+
+  it('una lettura parte anche a rete spenta, così l’errore arriva alla schermata', async () => {
+    onlineManager.setOnline(false);
+    const client = creaClientDati();
+    const lettura = jest.fn().mockRejectedValue(new TypeError('Failed to fetch'));
+    await expect(
+      client.fetchQuery({ queryKey: ['prova'], queryFn: lettura, retry: false }),
+    ).rejects.toThrow('Failed to fetch');
+    expect(lettura).toHaveBeenCalledTimes(1);
   });
 });
 

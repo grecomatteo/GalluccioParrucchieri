@@ -36,6 +36,7 @@ async function staffInParallelo({ dati, psql, query, come, q, verifica, conta })
 insert into public.barbieri (nome, attivo) values ('Stress Agenda', true) returning id;`);
     query(`
 insert into public.barbieri_servizi (barbiere_id, servizio_id) values (${q(barbiere)}, ${q(dati.servizi[1])});
+delete from public.orari_settimanali where barbiere_id = ${q(barbiere)};
 insert into public.orari_settimanali (barbiere_id, giorno_settimana, inizio, fine)
 select ${q(barbiere)}, g, '08:00', '20:00' from generate_series(1, 7) g;`);
     for (let giro = 0; giro < GIRI; giro += 1) {
@@ -52,8 +53,8 @@ insert into private.account_barbieri (barbiere_id, utente_id) values (${q(barbie
       const banco = await psql(
         come(
           a,
-          `insert into public.appuntamenti (nome_cliente, barbiere_id, servizio_id, periodo)
-values ('Banco ${giro}', ${q(barbiere)}, ${q(dati.servizi[1])}, tstzrange((((current_date + ${3 + giro})::timestamp + time '16:00') at time zone (select fuso_orario from public.impostazioni_salone)), null, '[)'))
+          `insert into public.appuntamenti (cliente_senza_app_id, barbiere_id, servizio_id, periodo)
+values (${q(dati.banco)}, ${q(barbiere)}, ${q(dati.servizi[1])}, tstzrange((((current_date + ${3 + giro})::timestamp + time '16:00') at time zone (select fuso_orario from public.impostazioni_salone)), null, '[)'))
 returning id, aggiornato_il;`,
         ),
         ['-tA'],
@@ -148,8 +149,8 @@ where exists (select 1 from auth.users where id = u) on conflict do nothing;`);
 function prestazioniAgenda({ dati, query, come, q, verifica }) {
   // Una settimana piena davanti (4 barbieri, ogni mezz'ora 9–19) sopra lo storico della prova.
   query(`
-insert into public.appuntamenti (nome_cliente, barbiere_id, servizio_id, periodo)
-select 'Stress agenda', b, ${q(dati.servizi[1])}, tstzrange(t, t + interval '30 minutes')
+insert into public.appuntamenti (cliente_senza_app_id, barbiere_id, servizio_id, periodo)
+select ${q(dati.banco)}, b, ${q(dati.servizi[1])}, tstzrange(t, t + interval '30 minutes')
 from unnest(array[${dati.barbieri
     .slice(0, 4)
     .map(q)
@@ -161,8 +162,8 @@ on conflict do nothing;`);
   // Lo storico arriva a 21.000 appuntamenti anche se gli scenari prima ne hanno lasciati pochi:
   // quelli che mancano, svolti, tra 750 e 1.000 giorni fa.
   query(`
-insert into public.appuntamenti (nome_cliente, barbiere_id, servizio_id, periodo, stato)
-select 'Stress agenda', (array[${dati.barbieri
+insert into public.appuntamenti (cliente_senza_app_id, barbiere_id, servizio_id, periodo, stato)
+select ${q(dati.banco)}, (array[${dati.barbieri
     .slice(0, 4)
     .map(q)
     .join(
