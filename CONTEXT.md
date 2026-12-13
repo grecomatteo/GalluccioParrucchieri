@@ -83,6 +83,14 @@ _Avoid_: notifica (quando si parla anche delle email), comunicazione
 Il messaggio di servizio che ricorda un appuntamento: il giorno prima a un'ora fissa e poco prima dell'inizio. Solo sul telefono; il cliente può spegnerlo dal profilo.
 _Avoid_: reminder, avviso
 
+**Notifica al barbiere**:
+La notifica che arriva sul telefono del barbiere (all'account collegato alla sua scheda) quando un cliente prenota, sposta o disdice dall'app un appuntamento con lui. Solo notifica, mai email; non parte per le azioni dello staff. Si spegne dal profilo dello staff ("Nuove prenotazioni", "Spostamenti e disdette"). Non è un avviso: va allo staff, non al cliente.
+_Avoid_: avviso (riservato ai messaggi del salone ai clienti), alert
+
+**Segnale dell'agenda**:
+Il messaggio senza dati personali (giorni e barbieri toccati) che il database manda in tempo reale allo staff quando cambiano gli appuntamenti; l'agenda aperta rilegge solo quel pezzo.
+_Avoid_: evento, aggiornamento live
+
 **Postino**:
 Il servizio a parte che prende i messaggi dalla coda del database e li spedisce (notifiche push ed email). Ha un ruolo Postgres che può solo le sue funzioni.
 _Avoid_: worker, mailer

@@ -9,7 +9,10 @@ export type TipoNotifica =
   | 'annullata_dal_salone'
   | 'modificata_dal_salone'
   | 'promemoria_giorno_prima'
-  | 'promemoria_ora_prima';
+  | 'promemoria_ora_prima'
+  | 'staff_nuova'
+  | 'staff_spostata'
+  | 'staff_disdetta';
 
 export const TIPI_NOTIFICA: readonly TipoNotifica[] = [
   'confermata',
@@ -19,6 +22,9 @@ export const TIPI_NOTIFICA: readonly TipoNotifica[] = [
   'modificata_dal_salone',
   'promemoria_giorno_prima',
   'promemoria_ora_prima',
+  'staff_nuova',
+  'staff_spostata',
+  'staff_disdetta',
 ];
 
 export type DatiTesto = {
@@ -27,6 +33,8 @@ export type DatiTesto = {
   servizio: string;
   barbiere: string;
   fusoOrario: string;
+  /** Nome breve del cliente ("Marco R."), solo nelle notifiche ai barbieri (migrazione 0034). */
+  cliente?: string | null;
 };
 
 export type Testo = { titolo: string; corpo: string };
@@ -124,6 +132,10 @@ export function quando(istante: Date, adesso: Date, fuso: string): string {
   return `${giorno(istante, adesso, fuso)} ${allOra(istante, fuso)}`;
 }
 
+function cliente(d: DatiTesto): string {
+  return d.cliente?.trim() || 'Un cliente';
+}
+
 export function testoPush(d: DatiTesto, adesso: Date): Testo {
   const chi = `${d.servizio} con ${d.barbiere}`;
   const q = quando(d.inizio, adesso, d.fusoOrario);
@@ -148,6 +160,13 @@ export function testoPush(d: DatiTesto, adesso: Date): Testo {
         titolo: `Ci vediamo ${giorno(d.inizio, adesso, d.fusoOrario)}`,
         corpo: `${chi} ${allOra(d.inizio, d.fusoOrario)}.`,
       };
+    // Notifiche ai barbieri: il barbiere è lui, quindi cliente, quando e servizio.
+    case 'staff_nuova':
+      return { titolo: 'Nuova prenotazione', corpo: `${cliente(d)}, ${q}, ${d.servizio}.` };
+    case 'staff_spostata':
+      return { titolo: `Spostato da ${cliente(d)}`, corpo: `${d.servizio}, ora è ${q}.` };
+    case 'staff_disdetta':
+      return { titolo: `Disdetto da ${cliente(d)}`, corpo: `${d.servizio}, ${q}.` };
   }
 }
 
@@ -253,6 +272,18 @@ export function testoEmail(d: DatiEmail, adesso: Date): TestoEmail {
         appuntamento,
         quando: data,
         chiusura: `Se non ti va bene, cambialo ${app} oppure contattaci. In allegato trovi l'evento aggiornato per il calendario.`,
+      };
+    case 'staff_nuova':
+    case 'staff_spostata':
+    case 'staff_disdetta':
+      // Le notifiche ai barbieri arrivano solo sul telefono (quota delle email); se mai servisse,
+      // un testo sensato c'è.
+      return {
+        oggetto: `Agenda del salone: ${breve}`,
+        apertura: `${cliente(d)} ha cambiato un appuntamento con te.`,
+        appuntamento,
+        quando: data,
+        chiusura: "Trovi i dettagli nell'agenda dell'app.",
       };
     case 'promemoria_giorno_prima':
     case 'promemoria_ora_prima':
