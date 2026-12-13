@@ -85,7 +85,54 @@ test('i testi di ogni tipo', () => {
     staff_nuova: { titolo: 'Nuova prenotazione', corpo: 'Un cliente, domani alle 17:30, Taglio.' },
     staff_spostata: { titolo: 'Spostato da Un cliente', corpo: 'Taglio, ora è domani alle 17:30.' },
     staff_disdetta: { titolo: 'Disdetto da Un cliente', corpo: 'Taglio, domani alle 17:30.' },
+    serie_creata: {
+      titolo: 'Appuntamento fisso',
+      corpo: 'Ogni sabato alle 17:30 con Luigi (Taglio). Il primo: domani.',
+    },
+    serie_cambiata: {
+      titolo: 'Appuntamento fisso cambiato',
+      corpo: 'Ora è ogni sabato alle 17:30 con Luigi (Taglio). Il primo: domani.',
+    },
+    serie_fermata: {
+      titolo: 'Appuntamento fisso finito',
+      corpo:
+        "Il salone ha tolto i tuoi appuntamenti di ogni sabato alle 17:30 con Luigi, da domani. Per prenotare apri l'app o chiamaci.",
+    },
   });
+});
+
+test('appuntamento fisso: cadenza, fine nello stesso anno o in un altro, ora legale', () => {
+  const adesso = d('2026-12-11T09:00:00Z');
+  const base = {
+    tipo: 'serie_creata' as const,
+    inizio: d('2026-12-17T11:30:00Z'),
+    servizio: 'Taglio',
+    barbiere: 'Luigi',
+    fusoOrario: ROMA,
+  };
+  assert.equal(
+    testoPush({ ...base, serie: { ogniSettimane: 1, finoAl: '2027-06-24' } }, adesso).corpo,
+    'Ogni giovedì alle 12:30 con Luigi (Taglio), fino al 24 giugno 2027. Il primo: giovedì 17 dicembre.',
+  );
+  assert.equal(
+    testoPush(
+      { ...base, tipo: 'serie_cambiata', serie: { ogniSettimane: 2, finoAl: '2026-12-31' } },
+      adesso,
+    ).corpo,
+    'Ora è ogni 2 settimane, il giovedì alle 12:30 con Luigi (Taglio), fino al 31 dicembre. Il primo: giovedì 17 dicembre.',
+  );
+  // In estate l'ora UTC è un'altra, quella del salone no.
+  assert.equal(
+    testoPush(
+      {
+        ...base,
+        inizio: d('2027-06-24T10:30:00Z'),
+        serie: { ogniSettimane: 1, finoAl: '2027-06-24' },
+      },
+      adesso,
+    ).corpo,
+    'Ogni giovedì alle 12:30 con Luigi (Taglio), fino al 24 giugno 2027. Il primo: giovedì 24 giugno 2027.',
+  );
 });
 
 test('notifiche ai barbieri: nome breve del cliente, senza il nome del barbiere', () => {

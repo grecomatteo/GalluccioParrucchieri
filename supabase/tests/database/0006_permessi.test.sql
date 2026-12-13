@@ -5,15 +5,15 @@
 begin;
 \ir ../aiuti.psql
 
-select plan(92);
+select plan(95);
 
 select tables_are('public', array[
   'appuntamenti', 'barbieri', 'barbieri_servizi', 'chiusure', 'clienti_senza_app', 'dispositivi_notifiche', 'impostazioni_salone',
-  'orari_settimanali', 'periodi_orario', 'profili', 'ruoli_utente', 'servizi'
+  'orari_settimanali', 'periodi_orario', 'profili', 'ruoli_utente', 'serie_appuntamenti', 'servizi'
 ], 'le tabelle esposte dall''API sono solo queste');
-select functions_are('public', array['agenda_salone', 'aggiungi_staff', 'annulla_appuntamento', 'anteprima_chiusura',
-  'appuntamenti_fuori_orario', 'appuntamento_salone', 'cerca_clienti', 'chiudi_e_annulla', 'chiusure_salone', 'elimina_account',
-  'elimina_cliente_senza_app', 'elimina_periodo', 'esporta_miei_dati', 'festivita_proposte', 'miei_appuntamenti', 'mio_ruolo',
+select functions_are('public', array['agenda_salone', 'aggiungi_staff', 'annulla_appuntamento', 'anteprima_chiusura', 'anteprima_serie',
+  'appuntamenti_fuori_orario', 'appuntamento_salone', 'cambia_serie', 'cerca_clienti', 'chiudi_e_annulla', 'chiusure_salone', 'crea_serie', 'elimina_account',
+  'elimina_cliente_senza_app', 'elimina_periodo', 'esporta_miei_dati', 'ferma_serie', 'festivita_proposte', 'miei_appuntamenti', 'mio_ruolo',
   'orari_liberi', 'orari_liberi_salone', 'orari_salone', 'primi_posti_liberi', 'registra_dispositivo',
   'riapri_chiusura', 'riepilogo_chiusura', 'ripeti_periodo', 'salone_annulla_appuntamento', 'salone_modifica_appuntamento', 'salone_nuovo_appuntamento', 'salone_segna_mancato', 'salva_orario',
   'salva_periodo', 'sposta_appuntamento', 'staff', 'tieni_fuori_orario', 'togli_staff'],
@@ -26,6 +26,9 @@ select table_privs_are('public', 'barbieri_servizi', 'anon', array['SELECT']);
 select table_privs_are('public', 'orari_settimanali', 'anon', array['SELECT']);
 select table_privs_are('public', 'barbieri', 'anon', array['SELECT']);
 select table_privs_are('public', 'chiusure', 'anon', array[]::text[]);
+select table_privs_are('public', 'serie_appuntamenti', 'anon', array[]::text[]);
+select table_privs_are('public', 'serie_appuntamenti', 'authenticated', array[]::text[]);
+select column_privs_are('public', 'appuntamenti', 'serie_id', 'authenticated', array['SELECT']); -- mai insert né update
 select table_privs_are('public', 'appuntamenti', 'anon', array[]::text[]);
 select table_privs_are('public', 'profili', 'anon', array[]::text[]);
 select table_privs_are('public', 'dispositivi_notifiche', 'anon', array[]::text[]);

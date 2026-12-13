@@ -54,6 +54,7 @@ export function componiEmail(
       salone: n.salone,
       nomeSalone: config.nomeMittente,
       sito: config.sito,
+      serie: n.serie ?? null,
     },
     adesso,
   );
