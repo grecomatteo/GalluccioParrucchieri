@@ -119,7 +119,7 @@ export function posizioneDaTesto(
 
 /** "41.90278, 12.49636" per il campo; vuoto senza posizione. */
 export function testoPosizione(latitudine: number | null, longitudine: number | null): string {
-  return latitudine === null || longitudine === null ? '' : `${latitudine}, ${longitudine}`;
+  return latitudine == null || longitudine == null ? '' : `${latitudine}, ${longitudine}`;
 }
 
 // Giorni di ogni mese con il 29 febbraio: il patrono può cadere lì (la festa si propone solo
@@ -142,7 +142,8 @@ export function giornoEMese(testo: string): { giorno: number; mese: number } | n
 
 /** "19/09" per il campo; vuoto senza data. */
 export function testoGiornoEMese(giorno: number | null, mese: number | null): string {
-  if (giorno === null || mese === null) return '';
+  // `== null`: anche un campo che manca nella risposta (undefined) vuol dire "nessuna data".
+  if (giorno == null || mese == null) return '';
   return `${String(giorno).padStart(2, '0')}/${String(mese).padStart(2, '0')}`;
 }
 

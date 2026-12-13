@@ -72,6 +72,9 @@ const impostazioni = {
   instagram: 'galluccioparrucchieri',
   latitudine: null,
   longitudine: null,
+  patrono_nome: null,
+  patrono_giorno: null,
+  patrono_mese: null,
 };
 
 // Da martedì a sabato, 8:30-20:30.

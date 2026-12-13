@@ -198,6 +198,12 @@ describe('santo patrono', () => {
     },
   );
 
+  it('senza data il campo è vuoto, anche se la risposta non ha le colonne', () => {
+    expect(testoGiornoEMese(null, null)).toBe('');
+    expect(testoGiornoEMese(undefined as never, undefined as never)).toBe('');
+    expect(testoPosizione(undefined as never, undefined as never)).toBe('');
+  });
+
   it('nome e giorno insieme, o nessuno dei due (vincolo patrono_completo)', () => {
     const conNome = validaContatti({ ...contattiVuoti, patronoNome: 'San Matteo' });
     expect(conNome.errori?.patronoGiorno).toMatch(/anche il giorno/);
