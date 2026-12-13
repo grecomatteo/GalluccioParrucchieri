@@ -317,8 +317,9 @@ select results_eq($$select j #>> '{cliente,nome}', j #>> '{cliente,cognome}', j 
   'dettaglio: Anna, con il telefono, due tagli e un mancato');
 select ok((select j::text !~ 'anna@|1990|consenso|promemoria' from dettaglio_anna),
   'dettaglio: mai email, data di nascita, consenso o preferenze');
-select results_eq($$select j -> 'storico', j -> 'serie_id', j ? 'aggiornato_il' from dettaglio_anna$$,
-  $$values ('[]'::jsonb, 'null'::jsonb, true)$$, 'dettaglio: storico vuoto fino alla 0032, versione presente');
+select results_eq($$select jsonb_array_length(j -> 'storico'), j -> 'storico' -> 0 ->> 'azione',
+    j -> 'serie_id', j ? 'aggiornato_il' from dettaglio_anna$$,
+  $$values (1, 'creato', 'null'::jsonb, true)$$, 'dettaglio: il registro ha la creazione (0032), versione presente');
 select results_eq($$select j #>> '{cliente,tipo}', j #>> '{cliente,nome}', j #>> '{cliente,telefono}' from dettaglio_banco$$,
   $$values ('senza_app', 'Franco', '+393471112223')$$,
   'dettaglio: il cliente senza app con il telefono scritto dal salone (di un altro barbiere)');

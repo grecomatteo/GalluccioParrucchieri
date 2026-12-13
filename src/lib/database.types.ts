@@ -12,6 +12,7 @@ export type Database = {
           cliente_senza_app_id: string | null;
           creato_da: string | null;
           creato_il: string;
+          fuori_orario_ok: boolean;
           id: string;
           motivo_annullamento: Database['public']['Enums']['motivo_annullamento'] | null;
           nome_cliente: string | null;
@@ -31,6 +32,7 @@ export type Database = {
           cliente_senza_app_id?: string | null;
           creato_da?: string | null;
           creato_il?: string;
+          fuori_orario_ok?: boolean;
           id?: string;
           motivo_annullamento?: Database['public']['Enums']['motivo_annullamento'] | null;
           nome_cliente?: string | null;
@@ -49,6 +51,7 @@ export type Database = {
           cliente_senza_app_id?: string | null;
           creato_da?: string | null;
           creato_il?: string;
+          fuori_orario_ok?: boolean;
           id?: string;
           motivo_annullamento?: Database['public']['Enums']['motivo_annullamento'] | null;
           nome_cliente?: string | null;
@@ -592,6 +595,13 @@ export type Database = {
           inizio: string;
         }[];
       };
+      orari_liberi_salone: {
+        Args: { barbiere: string; giorno: string; ignora?: string; servizio: string };
+        Returns: {
+          barbiere_id: string;
+          inizio: string;
+        }[];
+      };
       orari_salone: {
         Args: { dal?: string; giorni?: number };
         Returns: {
@@ -613,6 +623,26 @@ export type Database = {
           piattaforma: Database['public']['Enums']['piattaforma_dispositivo'];
           token: string;
         };
+        Returns: undefined;
+      };
+      salone_annulla_appuntamento: {
+        Args: { appuntamento_id: string; versione: string };
+        Returns: undefined;
+      };
+      salone_nuovo_appuntamento: {
+        Args: {
+          barbiere_id: string;
+          cliente_id: string;
+          cliente_senza_app_id: string;
+          fuori_orario_ok?: boolean;
+          inizio: string;
+          nuovo_cliente: Json;
+          servizio_id: string;
+        };
+        Returns: string;
+      };
+      salone_segna_mancato: {
+        Args: { appuntamento_id: string; mancato: boolean };
         Returns: undefined;
       };
       sposta_appuntamento: {
