@@ -227,12 +227,31 @@ export function PassoOrario({
         : [],
     [fuso, orari.data, ordine, barbiereDiAdesso, inizioDiAdesso],
   );
-  // Spostando, finché non se ne sceglie un altro si apre il giorno dell'appuntamento: chi vuole solo
-  // cambiare ora non deve ritrovarlo (prova della 0.2.0, P14). Senza altri orari liberi quel giorno,
-  // il primo giorno libero.
+  // Spostando si apre il giorno dell'appuntamento: chi vuole solo cambiare ora non deve ritrovarlo
+  // (prova della 0.2.0, P14). Se è oltre i giorni già letti (si prenota fino a 60 giorni, si legge
+  // a blocchi) si leggono i blocchi dopo fino a lui; poi la scelta si fissa una volta, così non
+  // cambia più da sola mentre il cliente scorre i giorni. Senza altri orari liberi quel giorno, il
+  // primo giorno libero.
   const giornoDiAdesso = spostando && fuso ? dataLocale(spostando.inizio, fuso) : null;
-  const giornoAperto =
-    giorni.find((g) => g.chiave === (giorno ?? giornoDiAdesso)) ?? giorni[0] ?? null;
+  const giornoAperto = giorni.find((g) => g.chiave === giorno) ?? giorni[0] ?? null;
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = orari;
+  const ultimoGiornoLetto = giorni.at(-1)?.chiave;
+  const daCercareAvanti =
+    giorno === null &&
+    giornoDiAdesso !== null &&
+    ultimoGiornoLetto !== undefined &&
+    ultimoGiornoLetto < giornoDiAdesso &&
+    hasNextPage;
+  // La scelta si fissa mentre si disegna (non in un effetto: niente disegno in più).
+  if (giorno === null && giornoDiAdesso !== null && giorni.length > 0 && !daCercareAvanti) {
+    setGiorno(giorni.some((g) => g.chiave === giornoDiAdesso) ? giornoDiAdesso : giorni[0]!.chiave);
+  }
+  // Il numero di blocchi letti fra le dipendenze: un blocco vuoto non cambia i giorni, ma va
+  // chiesto il successivo.
+  const blocchiLetti = orari.data?.pages.length ?? 0;
+  useEffect(() => {
+    if (daCercareAvanti && !isFetchingNextPage) void fetchNextPage();
+  }, [daCercareAvanti, isFetchingNextPage, fetchNextPage, blocchiLetti]);
   const primiOrdinati = useMemo(
     () =>
       [...(primi.data ?? [])]

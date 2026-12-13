@@ -256,6 +256,39 @@ describe('spostare', () => {
     expect(screen.queryByRole('radio', { name: orarioNuovo })).toBeNull();
   });
 
+  it('con l’appuntamento fra un mese legge i blocchi fino a lui e lì resta', async () => {
+    parametri({ id: VECCHIO });
+    const { Contenitore, chiamate } = prepara({
+      // Venerdì 8 gennaio: nel terzo blocco di 14 giorni (9 dicembre, 22 dicembre, 4 gennaio).
+      'rpc:miei_appuntamenti': {
+        data: [riga({ inizio: '2027-01-08T16:30:00+00:00', fine: '2027-01-08T17:10:00+00:00' })],
+        error: null,
+      },
+      'rpc:orari_liberi': (r: { valori?: Record<string, unknown> }) => {
+        const dal = r.valori?.dal as string | undefined;
+        if (!dal)
+          return {
+            data: [{ barbiere_id: LUIGI, inizio: '2026-12-10T08:30:00+00:00' }],
+            error: null,
+          };
+        // Il blocco dal 4 gennaio comprende l'8.
+        if (dal >= '2027-01-01')
+          return {
+            data: [{ barbiere_id: LUIGI, inizio: '2027-01-08T08:00:00+00:00' }],
+            error: null,
+          };
+        return { data: [], error: null };
+      },
+    });
+    await render(<Sposta />, { wrapper: Contenitore });
+    expect(
+      await screen.findByRole('radio', { name: 'Venerdì 8 gennaio, 9:00, libero' }),
+    ).toBeTruthy();
+    expect(screen.queryByRole('radio', { name: orarioNuovo })).toBeNull();
+    // Tre blocchi letti, non di più.
+    expect(chiamate.filter((c) => c.tabella === 'rpc:orari_liberi')).toHaveLength(3);
+  });
+
   it('dopo lo spostamento riuscito non torna anche al dettaglio del vecchio', async () => {
     parametri({ id: VECCHIO });
     const { Contenitore } = prepara();
