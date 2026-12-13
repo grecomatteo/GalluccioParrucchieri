@@ -635,6 +635,17 @@ export type Database = {
         Args: { appuntamento_id: string; versione: string };
         Returns: undefined;
       };
+      salone_modifica_appuntamento: {
+        Args: {
+          appuntamento_id: string;
+          barbiere_id: string;
+          fuori_orario_ok: boolean;
+          inizio: string;
+          servizio_id: string;
+          versione: string;
+        };
+        Returns: undefined;
+      };
       salone_nuovo_appuntamento: {
         Args: {
           barbiere_id: string;

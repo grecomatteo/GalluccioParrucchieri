@@ -71,6 +71,10 @@ test('i testi di ogni tipo', () => {
       titolo: "Il salone ha annullato l'appuntamento",
       corpo: "Taglio con Luigi, domani alle 17:30. Apri l'app per scegliere un altro orario.",
     },
+    modificata_dal_salone: {
+      titolo: "Il salone ha cambiato l'appuntamento",
+      corpo: 'Taglio con Luigi, domani alle 17:30.',
+    },
     promemoria_giorno_prima: { titolo: 'Ci vediamo domani', corpo: 'Taglio con Luigi alle 17:30.' },
     promemoria_ora_prima: { titolo: 'Ci vediamo domani', corpo: 'Taglio con Luigi alle 17:30.' },
   });
