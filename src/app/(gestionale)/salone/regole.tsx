@@ -92,6 +92,11 @@ function Modulo({ iniziali, rileggi }: PropsModulo) {
     onSubmitEditing: () => avanti(campo),
   });
   const passoCambiato = valori.passoMinuti.trim() !== String(dati.regole.passoMinuti);
+  // I promemoria già in coda restano com'erano (R-20, migrazione 0023): l'ora nuova vale per gli
+  // appuntamenti presi o spostati da adesso.
+  const promemoriaCambiati =
+    valori.oraPromemoriaGiornoPrima.trim() !== dati.regole.oraPromemoriaGiornoPrima ||
+    valori.minutiPromemoriaPrima.trim() !== String(dati.regole.minutiPromemoriaPrima);
   return (
     <PaginaImpostazioni avviso={avviso} inCorso={inCorso} onSalva={salva}>
       <View style={{ gap: tema.spazio.xs }}>
@@ -154,6 +159,12 @@ function Modulo({ iniziali, rileggi }: PropsModulo) {
         returnKeyType="done"
         aiuto={limiti('minutiPromemoriaPrima')}
       />
+      {promemoriaCambiati ? (
+        <AvvisoInLinea tipo="informazione">
+          Vale per gli appuntamenti presi o spostati da adesso: gli altri tengono i promemoria già
+          programmati.
+        </AvvisoInLinea>
+      ) : null}
 
       <View style={{ gap: tema.spazio.xxs }}>
         <Etichetta>Fuso orario</Etichetta>

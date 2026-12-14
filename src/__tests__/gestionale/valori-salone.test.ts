@@ -63,6 +63,23 @@ describe('numeri di telefono', () => {
       expect(numeroInternazionale(scritto)).toBeUndefined();
     },
   );
+
+  // Il prefisso scritto senza "+" non diventa un numero valido ma sbagliato ("+3939…").
+  it.each(['39 333 123 4567', '393331234567', '33312345678901', '0123', '44 20 7946 0958'])(
+    'senza prefisso e lunghezza non italiana: chiede il prefisso ("%s")',
+    (scritto) => {
+      expect(numeroInternazionale(scritto)).toBeUndefined();
+    },
+  );
+
+  it.each([
+    ['333 123 456', '+39333123456'],
+    ['06 123456', '+3906123456'],
+    ['0828 1234567', '+3908281234567'],
+  ])('cellulari e fissi italiani di ogni lunghezza: "%s" diventa %s', (scritto, atteso) => {
+    expect(numeroInternazionale(scritto)).toBe(atteso);
+    expect(atteso).toMatch(E164);
+  });
 });
 
 describe('Instagram', () => {
@@ -71,6 +88,7 @@ describe('Instagram', () => {
     ['@galluccio.parrucchieri', 'galluccio.parrucchieri'],
     ['https://www.instagram.com/galluccio_parrucchieri/?hl=it', 'galluccio_parrucchieri'],
     ['instagram.com/salone', 'salone'],
+    ['https://m.instagram.com/salone/', 'salone'],
     [' @salone ', 'salone'],
   ])('"%s" diventa %s', (scritto, atteso) => {
     expect(nomeInstagram(scritto)).toBe(atteso);
@@ -83,6 +101,14 @@ describe('Instagram', () => {
       expect(nomeInstagram(scritto)).toBeUndefined();
     },
   );
+
+  it.each([
+    'https://www.instagram.com/p/C1a2b3c4d5e/',
+    'instagram.com/reel/C1a2b3c4d5e',
+    'https://instagram.com/stories/salone/123',
+  ])('il collegamento a un post, un reel o una storia non è un profilo: "%s"', (scritto) => {
+    expect(nomeInstagram(scritto)).toBeUndefined();
+  });
 });
 
 describe('posizione sulla mappa', () => {
@@ -98,6 +124,16 @@ describe('posizione sulla mappa', () => {
     expect(posizioneDaTesto('40.7 14.6')).toEqual({ latitudine: 40.7, longitudine: 14.6 });
   });
 
+  it.each([
+    ['40.78123° N, 14.63745° E', 40.78123, 14.63745],
+    ['40,78123° N, 14,63745° E', 40.78123, 14.63745],
+    ['33.8688° S 151.2093° E', -33.8688, 151.2093],
+    ['40.4168 N, 3.7038 O', 40.4168, -3.7038],
+    ['40.7128°N 74.0060°W', 40.7128, -74.006],
+  ])('legge le coordinate con i punti cardinali (Mappe di Apple): "%s"', (scritto, lat, lon) => {
+    expect(posizioneDaTesto(scritto)).toEqual({ latitudine: lat, longitudine: lon });
+  });
+
   it('vuota è "nessuna posizione", e il testo torna uguale', () => {
     expect(posizioneDaTesto('')).toBeNull();
     expect(testoPosizione(null, null)).toBe('');
@@ -107,12 +143,20 @@ describe('posizione sulla mappa', () => {
     });
   });
 
-  it.each(['91, 10', '10, 181', '40,7, 14,6', 'Via Roma', '40.7', 'NaN, NaN', 'Infinity, 1'])(
-    'rifiuta "%s"',
-    (scritto) => {
-      expect(posizioneDaTesto(scritto)).toBeUndefined();
-    },
-  );
+  it.each([
+    '91, 10',
+    '10, 181',
+    '40,7, 14,6',
+    'Via Roma',
+    '40.7',
+    'NaN, NaN',
+    'Infinity, 1',
+    '91° N, 10° E',
+    '-40.7° N, 14.6° E',
+    '40.7° E, 14.6° N',
+  ])('rifiuta "%s"', (scritto) => {
+    expect(posizioneDaTesto(scritto)).toBeUndefined();
+  });
 });
 
 describe('righe di testo', () => {
