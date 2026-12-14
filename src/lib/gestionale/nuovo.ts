@@ -137,3 +137,31 @@ export function testoQuando(inizio: Date, fuso: string, adesso: Date): string {
   const anno = p.anno === partiNelFuso(adesso, fuso).anno ? '' : ` ${p.anno}`;
   return `${nomeGiorno(p.giornoSettimana)} ${p.giorno} ${nomeMese(p.mese)}${anno} · ${formattaOra(p.ore, p.minuti)}`;
 }
+
+/** Uno spazio toccato nella griglia: la colonna (barbiere e giorno) e il quarto d'ora. */
+export type SpazioToccato = { barbiereId: string; giorno: string; minuti: number };
+
+const quarto = 15;
+
+/**
+ * Il quarto d'ora toccato a `y` punti dall'inizio della colonna, che comincia a `da` minuti e
+ * finisce ad `a`, con `perMinuto` punti per minuto. Sempre dentro la colonna.
+ */
+export function quartoToccato(y: number, perMinuto: number, da: number, a: number): number {
+  if (!Number.isFinite(y) || !(perMinuto > 0)) return da;
+  const m = da + Math.floor(y / perMinuto / quarto) * quarto;
+  return Math.min(Math.max(m, da), Math.max(da, a - quarto));
+}
+
+/**
+ * L'inizio da proporre per uno spazio toccato: il quarto d'ora nel fuso del salone; se è quello
+ * che sta passando adesso, i prossimi 5 minuti; `null` se è già passato o non esiste quel giorno.
+ */
+export function inizioDelloSpazio(s: SpazioToccato, fuso: string, adesso: Date): Date | null {
+  const inizio = istanteNelFuso(s.giorno, s.minuti, fuso);
+  if (!inizio) return null;
+  const ora = adesso.getTime();
+  if (inizio.getTime() >= ora) return inizio;
+  if (inizio.getTime() + quarto * minuto <= ora) return null;
+  return new Date(Math.ceil(ora / (5 * minuto)) * 5 * minuto);
+}
