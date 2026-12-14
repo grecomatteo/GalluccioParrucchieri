@@ -1,10 +1,10 @@
-// La griglia di un giorno: la colonna delle ore e una colonna per barbiere, con blocchi, pause,
-// assenze e la linea dell'ora. Riceve l'agenda già letta; i conti sono in
-// `grigliaDelGiorno` (src/lib/gestionale/griglia.ts), fatti una volta per lettura.
+// La griglia dell'agenda: la colonna delle ore e una colonna per barbiere (giorno) o per giorno
+// (settimana di un barbiere), con blocchi, pause, assenze e la linea dell'ora. Riceve l'agenda già letta; i conti sono in
+// `grigliaDelGiorno` e `grigliaDellaSettimana` (src/lib/gestionale/griglia.ts), fatti una volta per lettura.
 // Prestazioni: un solo timer (`useMinuto`, solo oggi e con l'agenda in primo piano); allo scatto
 // del minuto si ridisegnano le colonne, ma i blocchi (`memo`) solo se il loro stato cambia.
 import { memo, useMemo, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Skeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
@@ -12,6 +12,7 @@ import {
   etichettaBlocco,
   etichettaZona,
   grigliaDelGiorno,
+  grigliaDellaSettimana,
   minutiNelGiorno,
   oraDaMinuti,
   scrittaZona,
@@ -23,7 +24,8 @@ import {
   type ZonaGriglia,
 } from '@/lib/gestionale';
 import { useMinuto } from '@/lib/gestionale/adesso';
-import { alleOra, partiNelFuso } from '@/lib/salone/fuso';
+import { giornoSettimana, numeroGiorno, titoloGiorno } from '@/lib/gestionale/giorni';
+import { alleOra, partiNelFuso, siglaGiorno } from '@/lib/salone/fuso';
 import { tema } from '@/theme';
 import { useScalaTesto } from '@/theme/scala-sito';
 
@@ -63,21 +65,94 @@ export function GrigliaGiorno({
     () => grigliaDelGiorno(agenda, giorno, barbieri),
     [agenda, giorno, barbieri],
   );
+  if (griglia.vuota) return <>{vuota}</>;
+  return (
+    <CorpoGriglia
+      griglia={griglia}
+      fuso={agenda.fuso}
+      oggi={oggi ? giorno : null}
+      attiva={attiva}
+      intestazioni={
+        intestazioni ? (
+          <Intestazioni colonne={griglia.colonne} oggi={oggi} fuso={agenda.fuso} />
+        ) : null
+      }
+    />
+  );
+}
+
+export type PropsGrigliaSettimana = {
+  agenda: Agenda;
+  barbiere: string;
+  /** I sette giorni della settimana; va memorizzato da chi lo passa. */
+  giorni: readonly string[];
+  /** Oggi nel fuso del salone, se è nella settimana: linea dell'ora e "libero alle". */
+  oggi: string | null;
+  attiva: boolean;
+  /** Tocco sull'intestazione di un giorno: apre la vista "Giorno". */
+  onApriGiorno: (giorno: string) => void;
+  vuota?: ReactNode;
+};
+
+/** La settimana di un barbiere (schermata 23): una colonna per ogni giorno in cui lavora. */
+export function GrigliaSettimana({
+  agenda,
+  barbiere,
+  giorni,
+  oggi,
+  attiva,
+  onApriGiorno,
+  vuota = null,
+}: PropsGrigliaSettimana) {
+  const griglia = useMemo(
+    () => grigliaDellaSettimana(agenda, barbiere, giorni, oggi),
+    [agenda, barbiere, giorni, oggi],
+  );
+  if (griglia.vuota) return <>{vuota}</>;
+  return (
+    <CorpoGriglia
+      griglia={griglia}
+      fuso={agenda.fuso}
+      oggi={oggi}
+      attiva={attiva}
+      intestazioni={
+        <IntestazioniGiorni
+          colonne={griglia.colonne}
+          oggi={oggi}
+          fuso={agenda.fuso}
+          onApri={onApriGiorno}
+        />
+      }
+    />
+  );
+}
+
+function CorpoGriglia({
+  griglia,
+  fuso,
+  oggi,
+  attiva,
+  intestazioni,
+}: {
+  griglia: DatiGriglia;
+  fuso: string;
+  /** Oggi, se una colonna della griglia è di oggi. */
+  oggi: string | null;
+  attiva: boolean;
+  intestazioni: ReactNode;
+}) {
   const scala = useScalaTesto();
   const minuto = (tema.agenda.quarto * scala) / quartoDOra;
-  // Fuori da oggi l'orologio è fermo: lì ogni appuntamento è già passato o futuro, e allo scatto
+  const conOggi = oggi !== null && griglia.colonne.some((c) => c.giorno === oggi);
+  // Senza oggi l'orologio è fermo: lì ogni appuntamento è già passato o futuro, e allo scatto
   // del minuto non si ridisegna niente.
-  const adesso = useMinuto(attiva && oggi);
-
-  if (griglia.vuota) return <>{vuota}</>;
+  const adesso = useMinuto(attiva && conOggi);
   const altezza = (griglia.a - griglia.da) * minuto;
-  const minutoAdesso = oggi ? minutiNelGiorno(new Date(adesso), giorno, agenda.fuso) : null;
+  const minutoAdesso = conOggi ? minutiNelGiorno(new Date(adesso), oggi, fuso) : null;
 
   return (
     <View>
-      {intestazioni ? (
-        <Intestazioni colonne={griglia.colonne} oggi={oggi} fuso={agenda.fuso} />
-      ) : null}
+      {intestazioni}
       <View
         style={{
           flexDirection: 'row',
@@ -104,13 +179,7 @@ export function GrigliaGiorno({
         <ColonnaOre griglia={griglia} minuto={minuto} />
         <LineeOre griglia={griglia} minuto={minuto} />
         <View style={{ flex: 1, flexDirection: 'row', gap: tema.spazio.xxs }}>
-          <Colonne
-            griglia={griglia}
-            minuto={minuto}
-            adesso={adesso}
-            altezza={altezza}
-            giorno={giorno}
-          />
+          <Colonne griglia={griglia} minuto={minuto} adesso={adesso} altezza={altezza} />
         </View>
       </View>
     </View>
@@ -137,7 +206,7 @@ function Intestazioni({
       }}
     >
       {colonne.map((c) => (
-        <View key={c.barbiere.id} style={{ flex: 1, minWidth: 0 }}>
+        <View key={c.chiave} style={{ flex: 1, minWidth: 0 }}>
           <Testo stile="pulsante" numberOfLines={1} accessibilityRole="header">
             {c.barbiere.nome}
           </Testo>
@@ -156,6 +225,64 @@ export function riassunto(c: ColonnaGriglia, oggi: boolean, fuso: string): strin
   if (!c.libero) return `${c.quanti} oggi`;
   const p = partiNelFuso(c.libero, fuso);
   return `${c.quanti} oggi · libero ${alleOra(p.ore, p.minuti)}`;
+}
+
+/**
+ * Sopra le colonne della settimana: "Mar 8" e "5 appuntamenti" (oggi in oro, con "libero alle").
+ * Ogni intestazione apre il suo giorno: dalla settimana si passa al dettaglio della giornata.
+ */
+function IntestazioniGiorni({
+  colonne,
+  oggi,
+  fuso,
+  onApri,
+}: {
+  colonne: ColonnaGriglia[];
+  oggi: string | null;
+  fuso: string;
+  onApri: (giorno: string) => void;
+}) {
+  const scala = useScalaTesto();
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        gap: tema.spazio.xxs,
+        paddingLeft: larghezzaOre(scala),
+        paddingBottom: tema.spazio.xs,
+      }}
+    >
+      {colonne.map((c) => {
+        const eOggi = c.giorno === oggi;
+        const testo = riassunto(c, eOggi, fuso);
+        return (
+          <Pressable
+            key={c.chiave}
+            testID={`settimana-giorno-${c.giorno}`}
+            onPress={() => onApri(c.giorno)}
+            accessibilityRole="button"
+            accessibilityLabel={`${titoloGiorno(c.giorno)}${eOggi ? ', oggi' : ''}, ${testo}`}
+            accessibilityHint="Apre il giorno"
+            style={({ pressed }) => ({
+              flex: 1,
+              minWidth: 0,
+              minHeight: tema.misura.areaToccabileMinima,
+              // In alto: con "libero alle" su due righe i nomi dei giorni restano allineati.
+              justifyContent: 'flex-start',
+              opacity: pressed ? tema.opacita.premuto : 1,
+            })}
+          >
+            <Testo stile="pulsante" colore={eOggi ? 'oro' : 'testo'} numberOfLines={1}>
+              {`${siglaGiorno(giornoSettimana(c.giorno))} ${numeroGiorno(c.giorno)}`}
+            </Testo>
+            <Testo stile="bloccoDettaglio" colore="testoSecondario" numberOfLines={2}>
+              {testo}
+            </Testo>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
 }
 
 function ColonnaOre({ griglia, minuto }: { griglia: DatiGriglia; minuto: number }) {
@@ -220,14 +347,8 @@ function LineeOre({ griglia, minuto }: { griglia: DatiGriglia; minuto: number })
   );
 }
 
-function Colonne(props: {
-  griglia: DatiGriglia;
-  minuto: number;
-  adesso: number;
-  altezza: number;
-  giorno: string;
-}) {
-  return props.griglia.colonne.map((c) => <Colonna key={c.barbiere.id} colonna={c} {...props} />);
+function Colonne(props: { griglia: DatiGriglia; minuto: number; adesso: number; altezza: number }) {
+  return props.griglia.colonne.map((c) => <Colonna key={c.chiave} colonna={c} {...props} />);
 }
 
 const Colonna = memo(function Colonna({
