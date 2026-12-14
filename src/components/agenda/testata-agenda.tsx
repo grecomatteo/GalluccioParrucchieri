@@ -24,8 +24,9 @@ import { tema } from '@/theme';
 export type PropsTestataAgenda = {
   giorno: string;
   oggi: string | null;
-  /** Appuntamenti del giorno; `null` mentre si leggono. */
-  quanti: number | null;
+  /** Appuntamenti del giorno; `null` mentre si leggono, `undefined` se la lettura è fallita
+   * (nessun conteggio: l'errore è già nella sezione sotto). */
+  quanti: number | null | undefined;
   /** Il conteggio è di appuntamenti annullati ("2 annullati"). */
   annullati?: boolean;
   onGiorno: (giorno: string) => void;
@@ -73,7 +74,7 @@ export function TestataAgenda({
           columnGap: tema.spazio.s,
         }}
       >
-        {quanti === null ? (
+        {quanti === undefined ? null : quanti === null ? (
           <Skeleton larghezza="40%" altezza={tema.testo.secondario.stile.fontSize ?? 0} />
         ) : (
           <Testo stile="secondario" accessibilityLiveRegion="polite">

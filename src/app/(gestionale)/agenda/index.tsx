@@ -172,7 +172,11 @@ export default function Agenda() {
       ? agenda.appuntamenti.filter((a) => a.barbiereId === scelto && giorni.includes(a.giorno))
           .length
       : elenco && filtro === 'annullati'
-        ? (annullati.dati?.length ?? null)
+        ? annullati.dati
+          ? annullati.dati.length
+          : annullati.errore
+            ? undefined
+            : null
         : agenda.appuntamenti.filter(
             (a) =>
               a.giorno === giorno && (!elenco || filtro === 'tutti' || a.barbiereId === filtro),

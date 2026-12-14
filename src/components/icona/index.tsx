@@ -6,6 +6,7 @@ import { BellIcon } from 'phosphor-react-native/src/icons/Bell';
 import { CalendarBlankIcon } from 'phosphor-react-native/src/icons/CalendarBlank';
 import { CalendarPlusIcon } from 'phosphor-react-native/src/icons/CalendarPlus';
 import { CardsIcon } from 'phosphor-react-native/src/icons/Cards';
+import { CameraIcon } from 'phosphor-react-native/src/icons/Camera';
 import { CaretDownIcon } from 'phosphor-react-native/src/icons/CaretDown';
 import { CaretLeftIcon } from 'phosphor-react-native/src/icons/CaretLeft';
 import { CaretRightIcon } from 'phosphor-react-native/src/icons/CaretRight';
@@ -89,6 +90,7 @@ export const icone = {
   meno: MinusIcon,
   piu: PlusIcon,
   prezzo: CurrencyEurIcon,
+  fotocamera: CameraIcon,
 } as const;
 
 export type NomeIcona = keyof typeof icone;

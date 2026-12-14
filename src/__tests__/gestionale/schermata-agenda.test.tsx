@@ -393,6 +393,8 @@ describe('agenda, vista Elenco', () => {
     const refetch = jest.fn();
     mockAnnullati = () => ({ isError: true, refetch });
     await renderRouter(rotte, { initialUrl: '/agenda?vista=elenco&filtro=annullati' });
+    // Nessun conteggio (né skeleton) in testata: l'errore è nella sezione.
+    expect(screen.queryByText(/annullat[oi]$|appuntament[oi]$/)).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Riprova' }));
     expect(refetch).toHaveBeenCalled();
   });
