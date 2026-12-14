@@ -3,7 +3,7 @@
 // presa del lotto in una, poi ogni messaggio chiuso nella sua, come chiede la guida del backend.
 
 import type { Pool } from 'pg';
-import { TIPI_NOTIFICA, type Salone, type TipoNotifica } from './testi.ts';
+import { TIPI_NOTIFICA, type Salone, type Serie, type TipoNotifica } from './testi.ts';
 
 export type Dispositivo = { dispositivoId: string; token: string };
 
@@ -26,6 +26,8 @@ export type Notifica = {
   salone: Salone;
   /** Nome breve del cliente, solo negli avvisi ai barbieri (migrazione 0034). */
   cliente?: string | null;
+  /** Cadenza e fine, solo nei messaggi degli appuntamenti fissi (migrazione 0036). */
+  serie?: Serie | null;
 };
 
 export type RicevutaDaSalvare = { dispositivo_id: string; ticket: string };
@@ -85,7 +87,24 @@ type RigaLotto = {
   salone_citta: string | null;
   salone_telefono: string | null;
   cliente: string | null;
+  serie: unknown;
 };
+
+function serie(valore: unknown): Serie | null {
+  if (typeof valore !== 'object' || valore === null) return null;
+  const { ogni_settimane, fino_al } = valore as Record<string, unknown>;
+  if (
+    typeof ogni_settimane !== 'number' ||
+    !Number.isInteger(ogni_settimane) ||
+    ogni_settimane < 1 ||
+    ogni_settimane > 4 ||
+    typeof fino_al !== 'string' ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(fino_al)
+  ) {
+    return null;
+  }
+  return { ogniSettimane: ogni_settimane, finoAl: fino_al };
+}
 
 function dispositivi(valore: unknown): Dispositivo[] {
   if (!Array.isArray(valore)) return [];
@@ -137,6 +156,7 @@ export function creaCoda(pool: Pick<Pool, 'query'>): Coda {
             telefono: r.salone_telefono,
           },
           cliente: r.cliente,
+          serie: serie(r.serie),
         };
       });
     },

@@ -63,6 +63,10 @@ _Avoid_: prenotazione (per la cosa prenotata), booking, slot
 Un periodo in cui un barbiere o tutto il salone non lavora (ferie, malattia, chiusura straordinaria). Nel gestionale la chiusura di un solo barbiere si mostra con la parola "assenza"; nel codice e nel database resta chiusura. Chiudere annulla gli appuntamenti da fare dentro il periodo e avvisa i clienti ("annullato per chiusura"); riaprire non li fa tornare.
 _Avoid_: ferie (come nome generico)
 
+**Appuntamento fisso**:
+Un appuntamento che si ripete ogni 1–4 settimane, stesso giorno e stessa ora locale, fino a una data entro 12 mesi. Nel codice e nel database è una **serie** (`serie_appuntamenti`); ogni data è un appuntamento normale con `serie_id`. "Solo questo" cambia una data, "Questo e i successivi" chiude la serie e ne fa una nuova.
+_Avoid_: ricorrenza, abbonamento
+
 **Festività proposte**:
 Le feste dell'anno (nazionali, Pasqua e Pasquetta, santo patrono) che il gestionale propone come chiusure del salone: il proprietario sceglie quali chiudere. Sono dati, non regole: nessuna festa chiude il salone da sola.
 _Avoid_: calendario festivo
