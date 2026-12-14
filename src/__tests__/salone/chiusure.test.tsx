@@ -451,7 +451,7 @@ describe('nuova chiusura', () => {
       chiudi_e_annulla: () => ({ data: 'c-nuova', error: null }),
     });
     await apri(<NuovaChiusuraPagina />);
-    await screen.findByText('Nessun appuntamento in quei giorni');
+    await screen.findByText('Niente da annullare');
     const chiudi = screen.getByRole('button', { name: 'Chiudi 2 giorni' });
     await fireEvent.press(chiudi);
     await waitFor(() =>
@@ -481,7 +481,7 @@ describe('nuova chiusura', () => {
         ),
     });
     await apri(<NuovaChiusuraPagina />);
-    await screen.findByText('3 appuntamenti in quei giorni');
+    await screen.findByText('3 da annullare');
     expect(
       screen.getByRole('button', { name: 'Chiudi 2 giorni e avvisa 3 clienti' }),
     ).toBeOnTheScreen();
@@ -546,10 +546,10 @@ describe('nuova chiusura', () => {
     mockParametri.al = '2026-12-09';
     const rpc = backend({ anteprima_chiusura: () => anteprima([]) });
     await apri(<NuovaChiusuraPagina />);
-    await screen.findByText('Nessun appuntamento in quel giorno');
+    await screen.findByText('Nessun appuntamento in quel giorno: nessun cliente da avvisare.');
     await fireEvent.press(screen.getByTestId('solo-alcune-ore'));
     // Mercoledì Luigi non lavora: tutto il giorno, che non è ancora finito.
-    await screen.findByText('Nessun appuntamento in quelle ore');
+    await screen.findByText('Niente da annullare');
     const ultima = rpc.mock.calls.filter(([n]) => n === 'anteprima_chiusura').at(-1)?.[1];
     expect(ultima).toMatchObject({
       inizio: '2026-12-08T23:00:00.000Z',

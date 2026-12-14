@@ -161,7 +161,7 @@ function Riepilogo({ dati, r }: { dati: OrariDelSalone; r: RiepilogoChiusura }) 
 
       <Numeri r={r} />
 
-      <Sezione titolo="Appuntamenti annullati">
+      <Sezione titolo="Annullati">
         {r.appuntamenti.length === 0 ? (
           <Testo stile="secondario" testID="riepilogo-vuoto">
             Nessuno: in quei giorni non c’erano appuntamenti.

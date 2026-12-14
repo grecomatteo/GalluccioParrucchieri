@@ -329,8 +329,8 @@ function Anteprima({
   if (a.totale === 0) {
     return (
       <View style={stile} testID="anteprima-vuota">
-        <Sezione titolo={`Nessun appuntamento in ${quei}`}>
-          <Testo stile="secondario">Nessun cliente da avvisare.</Testo>
+        <Sezione titolo="Niente da annullare">
+          <Testo stile="secondario">{`Nessun appuntamento in ${quei}: nessun cliente da avvisare.`}</Testo>
         </Sezione>
       </View>
     );
@@ -340,7 +340,7 @@ function Anteprima({
   return (
     <View style={stile} testID="anteprima">
       <Sezione
-        titolo={`${a.totale === 1 ? '1 appuntamento' : `${a.totale} appuntamenti`} in ${quei}`}
+        titolo={`${a.totale} da annullare`}
         azione={
           <AzioneTesto
             titolo={vediChi ? 'Nascondi' : 'Vedi chi sono'}
