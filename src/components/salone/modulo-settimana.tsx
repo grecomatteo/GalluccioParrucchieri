@@ -64,9 +64,8 @@ export function ModuloSettimana({ parametro }: { parametro: string | undefined }
         // Un altro barbiere dallo stesso indirizzo: un modulo nuovo, non lo stato del precedente.
         key={chiave(chi)}
         chi={chi}
-        titolo={
-          chi === null ? 'Orario del salone.' : `Orario di ${nome}${nome.endsWith('.') ? '' : '.'}`
-        }
+        // "Luigi G." finisce già con il punto: il titolo non ne aggiunge un altro.
+        titolo={chi === null ? 'Salone.' : nome.endsWith('.') ? nome : `${nome}.`}
         dati={lettura.data}
       />
     );
