@@ -24,8 +24,11 @@ import { tema } from '@/theme';
 export type PropsTestataAgenda = {
   giorno: string;
   oggi: string | null;
-  /** Appuntamenti del giorno; `null` mentre si leggono. */
-  quanti: number | null;
+  /** Appuntamenti del giorno; `null` mentre si leggono, `undefined` se la lettura è fallita
+   * (nessun conteggio: l'errore è già nella sezione sotto). */
+  quanti: number | null | undefined;
+  /** Il conteggio è di appuntamenti annullati ("2 annullati"). */
+  annullati?: boolean;
   onGiorno: (giorno: string) => void;
   onSposta: (verso: -1 | 1) => void;
   /** Telefono in verticale: striscia dei giorni sotto il titolo. */
@@ -40,6 +43,7 @@ export function TestataAgenda({
   giorno,
   oggi,
   quanti,
+  annullati = false,
   onGiorno,
   onSposta,
   compatta,
@@ -70,11 +74,17 @@ export function TestataAgenda({
           columnGap: tema.spazio.s,
         }}
       >
-        {quanti === null ? (
+        {quanti === undefined ? null : quanti === null ? (
           <Skeleton larghezza="40%" altezza={tema.testo.secondario.stile.fontSize ?? 0} />
         ) : (
           <Testo stile="secondario" accessibilityLiveRegion="polite">
-            {quanti === 1 ? '1 appuntamento' : `${quanti} appuntamenti`}
+            {annullati
+              ? quanti === 1
+                ? '1 annullato'
+                : `${quanti} annullati`
+              : quanti === 1
+                ? '1 appuntamento'
+                : `${quanti} appuntamenti`}
           </Testo>
         )}
         <View style={{ flexDirection: 'row', alignItems: 'center', marginLeft: 'auto' }}>
@@ -177,15 +187,18 @@ export function PilloleBarbieri({
   scelto,
   onScegli,
   margine = tema.spazio.margineSchermata,
+  nome = 'Barbiere',
 }: {
   barbieri: readonly { id: string; nome: string }[];
   scelto: string | null;
   onScegli: (id: string) => void;
   /** Il margine laterale della schermata: le pillole scorrono fino al bordo. */
   margine?: number;
+  /** Nome del gruppo per lo screen reader: "Barbiere", o "Filtro" nell'elenco. */
+  nome?: string;
 }) {
   return (
-    <GruppoScelte nome="Barbiere">
+    <GruppoScelte nome={nome}>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}

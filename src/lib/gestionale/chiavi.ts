@@ -33,6 +33,9 @@ export const chiaviGestionale = {
   agende: (idUtente: string) => ['gestionale', idUtente, 'agenda'] as const,
   agenda: (idUtente: string, r: RichiestaAgenda) =>
     ['gestionale', idUtente, 'agenda', r.dal, r.giorni ?? 1, chiaveBarbieri(r.barbieri)] as const,
+  /** Gli annullati di un giorno, per il filtro "Annullati" dell'elenco. */
+  annullati: (idUtente: string, dal: string) =>
+    ['gestionale', idUtente, 'agenda', 'annullati', dal] as const,
   dettagli: (idUtente: string) => ['gestionale', idUtente, 'appuntamento'] as const,
   appuntamento: (idUtente: string, id: string) =>
     ['gestionale', idUtente, 'appuntamento', id] as const,

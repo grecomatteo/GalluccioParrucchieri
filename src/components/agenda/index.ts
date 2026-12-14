@@ -19,3 +19,10 @@ export {
 } from './griglia-giorno';
 export { ScorriGiorni } from './scorri-giorni';
 export { PilloleBarbieri, TestataAgenda, type PropsTestataAgenda } from './testata-agenda';
+export {
+  ElencoAgenda,
+  ElencoAgendaSkeleton,
+  type FiltroElenco,
+  type LetturaAnnullati,
+  type PropsElencoAgenda,
+} from './elenco-agenda';

@@ -11,6 +11,7 @@ import { useSessione } from '@/lib/sessione';
 import { supabase } from '@/lib/supabase';
 
 import { condividiAgenda, dataValida, leggiAgenda, type Agenda } from './agenda';
+import { leggiAnnullati } from './annullati';
 import { leggiDettaglio } from './appuntamento';
 import { chiaviGestionale, type RichiestaAgenda, type RichiestaOrariLiberi } from './chiavi';
 import { segnaEsitoLettura } from './operazioni';
@@ -18,6 +19,7 @@ import { leggiOrariLiberiSalone } from './orari';
 
 export * from './accessi';
 export * from './agenda';
+export * from './annullati';
 export * from './appuntamento';
 export * from './barbieri';
 export * from './chiavi';
@@ -128,6 +130,32 @@ function prelegiVicine(client: QueryClient, idUtente: string, r: RichiestaAgenda
       staleTime: freschezzaVicine,
     });
   }
+}
+
+/**
+ * Gli annullati di un giorno (filtro "Annullati" dell'elenco), letti solo quando servono
+ * (`abilitata`). Sotto la chiave delle agende: le modifiche che rileggono l'agenda rileggono
+ * anche questi. Durante il cambio di giorno resta il giorno di prima come segnaposto (la
+ * schermata lo scarta se `dal` non è il giorno mostrato).
+ */
+export function useAnnullati(
+  dal: string | null,
+  { attiva, abilitata }: OpzioniLettura & { abilitata: boolean },
+) {
+  const client = useQueryClient();
+  const idUtente = useSessione().sessione?.user.id ?? null;
+  return useQuery({
+    queryKey: chiaviGestionale.annullati(idUtente ?? '', dal ?? ''),
+    queryFn: () =>
+      leggiERegistra(client, idUtente as string, () => leggiAnnullati(supabase(), dal as string)),
+    enabled: abilitata && idUtente !== null && dal !== null && dataValida(dal),
+    staleTime: intervalloAgenda,
+    retry: riprovaSeServe,
+    placeholderData: (prima, letturaPrima) =>
+      letturaPrima?.queryKey[1] === idUtente ? prima : undefined,
+    refetchInterval: attiva && abilitata ? intervalloAgenda : false,
+    refetchOnWindowFocus: attiva && abilitata ? 'always' : false,
+  });
 }
 
 /**
