@@ -101,7 +101,7 @@ begin
   end if;
   for e in select value from jsonb_array_elements(coppie) loop
     begin
-      if jsonb_typeof(e) <> 'object' or jsonb_typeof(e -> 'id') <> 'string' then
+      if jsonb_typeof(e) <> 'object' or coalesce(jsonb_typeof(e -> 'id'), '') <> 'string' then
         raise exception using errcode = '22023';
       end if;
       x := (e ->> 'id')::uuid;
