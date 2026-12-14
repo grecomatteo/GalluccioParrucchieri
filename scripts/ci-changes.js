@@ -112,4 +112,4 @@ function main([base, head]) {
 
 if (require.main === module) process.exit(main(process.argv.slice(2)));
 
-module.exports = { needsFullCi, changesDependencies, jobsNeeded };
+module.exports = { needsFullCi, changesDependencies, jobsNeeded, isSoloApp, isSoloBackend };

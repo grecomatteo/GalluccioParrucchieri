@@ -265,7 +265,9 @@ jobs:
     # Ogni schermata su ogni dispositivo dell'elenco unico (scripts/dispositivi.js), divisi tra sei
     # macchine che girano insieme: ognuna prende un dispositivo ogni sei. Salta solo se la PR
     # tocca soltanto il backend (scripts/ci-changes.js): il sito delle schermate ha un backend finto.
-    name: Schermate su ogni dispositivo (${{ matrix.gruppo }}/6)
+    # Il totale dei gruppi viene da strategy.job-total, cioè dalla matrice: un numero solo, così
+    # cambiare le macchine non può lasciare fuori dei dispositivi (scripts/__tests__/ci-workflow.test.js).
+    name: Schermate su ogni dispositivo (${{ matrix.gruppo }}/${{ strategy.job-total }})
     needs: changes
     if: needs.changes.outputs.code == 'true' && needs.changes.outputs.schermate == 'true'
     runs-on: ubuntu-latest
@@ -291,7 +293,7 @@ jobs:
         run: node scripts/riprova-infra.js -- npx playwright install --only-shell chromium
       # Sito esportato con un backend finto: niente database, niente segreti, nessuna rete esterna.
       - name: Fotografa ogni schermata e controlla leggibilità, usabilità, accessibilità e privacy
-        run: npm run schermate -- --gruppo ${{ matrix.gruppo }}/6
+        run: npm run schermate -- --gruppo ${{ matrix.gruppo }}/${{ strategy.job-total }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -331,6 +333,17 @@ jobs:
           RESULTS: ${{ join(needs.*.result, ' ') }}
           VERIFY: ${{ needs.verify.result }}
           LIGHT: ${{ needs.light.result }}
+          # Cosa doveva girare (scripts/ci-changes.js) e cosa è successo davvero: un job "saltato"
+          # va bene solo se non serviva.
+          CODE: ${{ needs.changes.outputs.code }}
+          SERVE_SCHERMATE: ${{ needs.changes.outputs.schermate }}
+          SERVE_DATABASE: ${{ needs.changes.outputs.database }}
+          SERVE_POSTINO: ${{ needs.changes.outputs.postino }}
+          ESITO_ASPETTO: ${{ needs.aspetto.result }}
+          ESITO_SCHERMATE: ${{ needs.schermate.result }}
+          ESITO_DATABASE: ${{ needs.database.result }}
+          ESITO_STRESS: ${{ needs.database-stress.result }}
+          ESITO_POSTINO: ${{ needs.postino.result }}
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
@@ -363,3 +376,27 @@ jobs:
             echo "Né la CI completa né quella leggera sono state eseguite"
             exit 1
           fi
+          # Con la CI completa ogni job che serviva deve essere passato davvero: GitHub conta un job
+          # saltato come superato, quindi un filtro sbagliato o un `if` rotto non deve bastare.
+          if [ "$CODE" = "true" ]; then
+            for serve in "$SERVE_SCHERMATE" "$SERVE_DATABASE" "$SERVE_POSTINO"; do
+              case "$serve" in
+                true|false) ;;
+                *) echo "Uscita di 'Cosa è cambiato' non valida: '$serve'"; exit 1 ;;
+              esac
+            done
+            richiesto() {
+              if [ "$2" != "success" ]; then
+                echo "$1 doveva girare e non è passato (esito: ${2:-vuoto})"
+                exit 1
+              fi
+            }
+            richiesto "Aspetto" "$ESITO_ASPETTO"
+            if [ "$SERVE_SCHERMATE" = "true" ]; then richiesto "Schermate" "$ESITO_SCHERMATE"; fi
+            if [ "$SERVE_DATABASE" = "true" ]; then
+              richiesto "Database" "$ESITO_DATABASE"
+              richiesto "Database (prova di robustezza)" "$ESITO_STRESS"
+            fi
+            if [ "$SERVE_POSTINO" = "true" ]; then richiesto "Postino" "$ESITO_POSTINO"; fi
+          fi
+          echo "Tutti i controlli necessari sono passati"
