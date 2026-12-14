@@ -1,8 +1,9 @@
 // La schermata dell'agenda con il router vero: giorno, vista e barbiere nell'indirizzo, frecce,
 // "Oggi", striscia dei giorni, pillole dei barbieri, colonne affiancate su schermo largo,
 // settimana di un barbiere, caricamento, errore, giorno chiuso, dati non aggiornati.
-import { Slot } from 'expo-router';
-import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { router, Slot } from 'expo-router';
+import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { AccessibilityInfo, AppState, Platform, type AppStateStatus } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import * as LayoutAgenda from '@/app/(gestionale)/agenda/_layout';
@@ -17,11 +18,20 @@ type Lettura = {
 };
 
 const mockRichieste: unknown[] = [];
+const mockTempoReale: boolean[] = [];
 let mockLettura: (dal: string, giorni: number) => Lettura = () => ({
   isError: false,
   refetch: jest.fn(),
 });
 let mockSoloLettura = false;
+const mockLettureAnnullati: { dal: string | null; abilitata: boolean }[] = [];
+let mockAnnullati: (dal: string) => { data?: unknown; isError: boolean; refetch: jest.Mock } = (
+  dal,
+) => ({
+  data: { dal, giorni: 1, fuso: 'Europe/Rome', annullati: [] },
+  isError: false,
+  refetch: jest.fn(),
+});
 jest.mock('@/lib/gestionale', () => ({
   ...jest.requireActual('@/lib/gestionale'),
   useAgenda: (r: { dal: string; giorni?: number } | null) => {
@@ -29,11 +39,20 @@ jest.mock('@/lib/gestionale', () => ({
     return r ? mockLettura(r.dal, r.giorni ?? 1) : { isError: false, refetch: jest.fn() };
   },
   useSoloLettura: () => mockSoloLettura,
+  useApriAppuntamento: () => undefined,
+  useDettaglioAppuntamento: () => ({ isError: false }),
+  useAgendaInTempoReale: (attiva: boolean) => mockTempoReale.push(attiva),
+  useAnnullati: (dal: string | null, o: { abilitata: boolean }) => {
+    mockLettureAnnullati.push({ dal, abilitata: o.abilitata });
+    return o.abilitata && dal ? mockAnnullati(dal) : { isError: false, refetch: jest.fn() };
+  },
 }));
+// Giovedì 10 dicembre 2026, 11:40 a Roma (un test lo sposta al mattino dopo).
+const adessoDiProva = '2026-12-10T10:40:00Z';
+let mockAdesso = adessoDiProva;
 jest.mock('@/lib/orologio', () => ({
   ...jest.requireActual('@/lib/orologio'),
-  // Giovedì 10 dicembre 2026, 11:40 a Roma.
-  adessoServer: () => new Date('2026-12-10T10:40:00Z'),
+  adessoServer: () => new Date(mockAdesso),
 }));
 jest.mock('@/lib/salone', () => ({
   ...jest.requireActual('@/lib/salone'),
@@ -136,12 +155,30 @@ const rotte = {
   _layout: Radice,
   '(gestionale)/agenda/_layout': LayoutAgenda,
   '(gestionale)/agenda/index': Agenda,
+  // Il dettaglio ha i suoi test (dettaglio-agenda.test.tsx): qui basta che si apra.
+  '(gestionale)/agenda/[id]': () => null,
 };
 
+// AppState.addEventListener è una funzione finta del preset, condivisa da tutto il file (vedi
+// navigazione/dati.test.tsx): a ogni test si riparte da una che restituisce `remove`.
 beforeEach(() => {
+  // Screen reader spento, salvo i test che lo accendono (un `mockRestore` di quei test lascerebbe
+  // ai successivi una funzione senza risposta).
+  jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(false);
+  jest
+    .mocked(AppState.addEventListener)
+    .mockReset()
+    .mockImplementation(() => ({ remove: jest.fn() }) as never);
+  mockAdesso = adessoDiProva;
   mockFascia.mockReturnValue('compatta');
   mockSoloLettura = false;
   mockRichieste.length = 0;
+  mockLettureAnnullati.length = 0;
+  mockAnnullati = (dal) => ({
+    data: { dal, giorni: 1, fuso: 'Europe/Rome', annullati: [] },
+    isError: false,
+    refetch: jest.fn(),
+  });
   mockLettura = (dal, giorni) => ({
     data: giorni === 7 ? agendaSettimana(dal) : agendaDel(dal),
     isError: false,
@@ -162,6 +199,29 @@ describe('agenda, vista Giorno', () => {
     // Oggi: la linea dell'ora e il blocco in corso.
     expect(screen.getByLabelText('Adesso, 11:40')).toBeTruthy();
     expect(screen.getByLabelText('Paolo G., Taglio, dall’11:30 alle 12:00, in corso')).toBeTruthy();
+  });
+
+  it('un tocco su un blocco apre il suo dettaglio', async () => {
+    await renderRouter(rotte, { initialUrl: '/agenda' });
+    await fireEvent.press(screen.getByTestId('blocco-a2'));
+    expect(screen).toHavePathname('/agenda/a2');
+  });
+
+  it('lasciata aperta di notte, al mattino passa al giorno nuovo', async () => {
+    let ascolta: ((s: AppStateStatus) => void) | undefined;
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((tipo, f) => {
+      if (tipo === 'change') ascolta = f as (s: AppStateStatus) => void;
+      return { remove: jest.fn() };
+    });
+    await renderRouter(rotte, { initialUrl: '/agenda' });
+    expect(screen.getByText('Oggi · Giovedì 10 dicembre')).toBeOnTheScreen();
+    // Venerdì alle 8 a Roma: il tablet del salone torna acceso.
+    mockAdesso = '2026-12-11T07:00:00Z';
+    await act(async () => {
+      ascolta?.('active');
+    });
+    expect(screen.getByText('Oggi · Venerdì 11 dicembre')).toBeOnTheScreen();
+    expect(mockRichieste).toContainEqual({ dal: '2026-12-11', giorni: 1 });
   });
 
   it('la pillola di un altro barbiere cambia colonna e indirizzo', async () => {
@@ -298,5 +358,158 @@ describe('agenda, vista Settimana', () => {
     expect(screen.queryByRole('tab', { name: 'Settimana' })).toBeNull();
     expect(screen.getByText('Oggi · Giovedì 10 dicembre')).toBeOnTheScreen();
     expect(mockRichieste).not.toContainEqual({ dal: '2026-12-07', giorni: 7 });
+  });
+});
+
+describe('agenda, vista Elenco', () => {
+  function annullato(id: string, ora: string, motivo: string | null) {
+    return {
+      id,
+      barbiereId: 'b1',
+      barbiere: 'Luigi',
+      servizio: 'Barba',
+      inizio: new Date(`2026-12-10T${ora}:00Z`),
+      ora,
+      cliente: 'Sara P.',
+      tipoCliente: 'app',
+      motivo,
+    };
+  }
+
+  it('i segmenti del telefono sono Giorno ed Elenco; l elenco ha tutti in ordine di ora', async () => {
+    await renderRouter(rotte, { initialUrl: '/agenda' });
+    expect(screen.queryByRole('tab', { name: 'Settimana' })).toBeNull();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Elenco' }));
+    expect(screen).toHaveSearchParams({ vista: 'elenco' });
+    const righe = screen.getAllByTestId(/^elenco-a\d/);
+    expect(righe.map((r) => r.props.testID)).toEqual(['elenco-a1', 'elenco-a2']);
+    expect(screen.getByLabelText('11:30, Paolo G., Taglio, con Dario, In corso')).toBeTruthy();
+    expect(screen.getByLabelText('10:00, Luca B., Taglio, con Luigi, Passato')).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Tutti' })).toBeChecked();
+    // Una riga apre il dettaglio.
+    await fireEvent.press(screen.getByRole('button', { name: /^11:30, Paolo G\./ }));
+    expect(screen).toHavePathname('/agenda/a2');
+  });
+
+  it('il filtro di un barbiere tiene solo i suoi e sta nell indirizzo', async () => {
+    await renderRouter(rotte, { initialUrl: '/agenda?vista=elenco' });
+    await fireEvent.press(screen.getByRole('radio', { name: 'Luigi' }));
+    expect(screen).toHaveSearchParams({ vista: 'elenco', filtro: 'b1' });
+    expect(screen.getByTestId('elenco-a1')).toBeOnTheScreen();
+    expect(screen.queryByTestId('elenco-a2')).toBeNull();
+    // La testata conta quelli mostrati, non tutto il salone.
+    expect(screen.getByText('1 appuntamento')).toBeOnTheScreen();
+  });
+
+  it('un filtro sconosciuto nell indirizzo vale come "Tutti"', async () => {
+    await renderRouter(rotte, { initialUrl: '/agenda?vista=elenco&filtro=nessuno' });
+    expect(screen.getByRole('radio', { name: 'Tutti' })).toBeChecked();
+    expect(screen.getAllByTestId(/^elenco-a\d/)).toHaveLength(2);
+  });
+
+  it('"Annullati" legge gli annullati solo quando è scelto e dice il motivo', async () => {
+    mockAnnullati = (dal) => ({
+      data: {
+        dal,
+        giorni: 1,
+        fuso: 'Europe/Rome',
+        annullati: [annullato('x1', '9:00', 'disdetta_cliente'), annullato('x2', '12:00', null)],
+      },
+      isError: false,
+      refetch: jest.fn(),
+    });
+    await renderRouter(rotte, { initialUrl: '/agenda?vista=elenco' });
+    expect(mockLettureAnnullati.some((l) => l.abilitata)).toBe(false);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Annullati' }));
+    expect(mockLettureAnnullati.at(-1)).toEqual({ dal: '2026-12-10', abilitata: true });
+    expect(
+      screen.getByLabelText('9:00, Sara P., Barba, con Luigi, Disdetto dal cliente'),
+    ).toBeTruthy();
+    expect(screen.getByLabelText('12:00, Sara P., Barba, con Luigi, Annullato')).toBeTruthy();
+    expect(screen.queryByTestId('elenco-a1')).toBeNull();
+    expect(screen.getByText('2 annullati')).toBeOnTheScreen();
+  });
+
+  it('annullati: nessuno, poi errore con "Riprova"', async () => {
+    await renderRouter(rotte, { initialUrl: '/agenda?vista=elenco&filtro=annullati' });
+    expect(screen.getByText('Nessun appuntamento annullato in questo giorno.')).toBeOnTheScreen();
+
+    const refetch = jest.fn();
+    mockAnnullati = () => ({ isError: true, refetch });
+    await renderRouter(rotte, { initialUrl: '/agenda?vista=elenco&filtro=annullati' });
+    // Nessun conteggio (né skeleton) in testata: l'errore è nella sezione.
+    expect(screen.queryByText(/annullat[oi]$|appuntament[oi]$/)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Riprova' }));
+    expect(refetch).toHaveBeenCalled();
+  });
+
+  it('gli annullati di un altro giorno (segnaposto) non si mostrano: skeleton', async () => {
+    mockAnnullati = () => ({
+      data: {
+        dal: '2026-12-09',
+        giorni: 1,
+        fuso: 'Europe/Rome',
+        annullati: [annullato('x1', '9:00', 'salone')],
+      },
+      isError: false,
+      refetch: jest.fn(),
+    });
+    await renderRouter(rotte, { initialUrl: '/agenda?vista=elenco&filtro=annullati' });
+    expect(screen.getByLabelText("Caricamento dell'elenco")).toBeOnTheScreen();
+    expect(screen.queryByTestId('elenco-x1')).toBeNull();
+  });
+
+  it('un barbiere senza appuntamenti quel giorno lo dice', async () => {
+    mockLettura = (dal) => ({ data: agendaDel(dal, true), isError: false, refetch: jest.fn() });
+    await renderRouter(rotte, { initialUrl: '/agenda?vista=elenco&filtro=b2' });
+    expect(screen.getByText('Nessun appuntamento per Dario in questo giorno.')).toBeOnTheScreen();
+  });
+
+  it('sul telefono "Tutti" tra le pillole del giorno apre l elenco', async () => {
+    await renderRouter(rotte, { initialUrl: '/agenda' });
+    await fireEvent.press(screen.getByRole('radio', { name: 'Tutti' }));
+    expect(screen).toHaveSearchParams({ vista: 'elenco', filtro: 'tutti' });
+    expect(screen.getByTestId('elenco-agenda')).toBeOnTheScreen();
+  });
+
+  it('con lo screen reader acceso l agenda si apre sull elenco, e la griglia resta raggiungibile', async () => {
+    const spia = jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
+    await renderRouter(rotte, { initialUrl: '/agenda' });
+    expect(await screen.findByTestId('elenco-agenda')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Giorno' }));
+    expect(screen).toHaveSearchParams({ vista: 'giorno' });
+    expect(screen.getByTestId('blocco-a2')).toBeOnTheScreen();
+    spia.mockRestore();
+  });
+
+  it('sul sito (dove React Native Web dice sempre "acceso") l agenda si apre sul giorno', async () => {
+    const originale = Platform.OS;
+    Object.defineProperty(Platform, 'OS', { value: 'web', configurable: true });
+    const spia = jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
+    try {
+      await renderRouter(rotte, { initialUrl: '/agenda' });
+      expect(screen.getByRole('tab', { name: 'Giorno' })).toBeSelected();
+      expect(screen.queryByTestId('elenco-agenda')).toBeNull();
+      expect(spia).not.toHaveBeenCalled();
+    } finally {
+      spia.mockRestore();
+      Object.defineProperty(Platform, 'OS', { value: originale, configurable: true });
+    }
+  });
+});
+
+describe('agenda in tempo reale', () => {
+  it('la schermata in primo piano tiene acceso il tempo reale', async () => {
+    mockTempoReale.length = 0;
+    await renderRouter(rotte, { initialUrl: '/agenda' });
+    expect(mockTempoReale.at(-1)).toBe(true);
+  });
+
+  it('resta acceso con il dettaglio aperto sopra: niente uscita e rientro a ogni tocco', async () => {
+    mockTempoReale.length = 0;
+    await renderRouter(rotte, { initialUrl: '/agenda' });
+    await act(() => router.push('/agenda/c0000000-0000-4000-8000-000000000001'));
+    expect(screen).toHavePathname('/agenda/c0000000-0000-4000-8000-000000000001');
+    expect(mockTempoReale).not.toContain(false);
   });
 });

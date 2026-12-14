@@ -12,7 +12,15 @@ export type VoceSalone = {
   descrizione: string;
   icona: NomeIcona;
   /** Dove porta; `null` finché la schermata non c'è. */
-  rotta: '/salone/account' | '/salone/contatti' | '/salone/regole' | null;
+  rotta:
+    | '/salone/account'
+    | '/salone/contatti'
+    | '/salone/orari'
+    | '/salone/regole'
+    | '/salone/accessi'
+    | '/salone/servizi'
+    | '/salone/barbieri'
+    | null;
   /** Anche il barbiere la vede. */
   barbiere: boolean;
 };
@@ -26,7 +34,7 @@ const gruppi: readonly (readonly VoceSalone[])[] = [
       titolo: 'Servizi e prezzi',
       descrizione: 'Durate, prezzi e chi li fa',
       icona: 'forbici',
-      rotta: null,
+      rotta: '/salone/servizi',
       barbiere: false,
     },
     {
@@ -34,7 +42,7 @@ const gruppi: readonly (readonly VoceSalone[])[] = [
       titolo: 'Barbieri',
       descrizione: 'Nomi, foto e servizi',
       icona: 'clienti',
-      rotta: null,
+      rotta: '/salone/barbieri',
       barbiere: false,
     },
     {
@@ -42,7 +50,7 @@ const gruppi: readonly (readonly VoceSalone[])[] = [
       titolo: 'Orari, chiusure e assenze',
       descrizione: 'Orario del salone e di ogni barbiere',
       icona: 'orario',
-      rotta: null,
+      rotta: '/salone/orari',
       barbiere: true,
     },
     {
@@ -66,7 +74,7 @@ const gruppi: readonly (readonly VoceSalone[])[] = [
       titolo: 'Chi può entrare',
       descrizione: 'Proprietari e barbieri con l’accesso al gestionale',
       icona: 'scudo',
-      rotta: null,
+      rotta: '/salone/accessi',
       barbiere: false,
     },
   ],

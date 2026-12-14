@@ -33,11 +33,24 @@ export const chiaviGestionale = {
   agende: (idUtente: string) => ['gestionale', idUtente, 'agenda'] as const,
   agenda: (idUtente: string, r: RichiestaAgenda) =>
     ['gestionale', idUtente, 'agenda', r.dal, r.giorni ?? 1, chiaveBarbieri(r.barbieri)] as const,
+  /** Gli annullati di un giorno, per il filtro "Annullati" dell'elenco. */
+  annullati: (idUtente: string, dal: string) =>
+    ['gestionale', idUtente, 'agenda', 'annullati', dal] as const,
   dettagli: (idUtente: string) => ['gestionale', idUtente, 'appuntamento'] as const,
   appuntamento: (idUtente: string, id: string) =>
     ['gestionale', idUtente, 'appuntamento', id] as const,
   /** Contatti e regole delle prenotazioni, come li vede il proprietario nel gestionale. */
   impostazioni: (idUtente: string) => ['gestionale', idUtente, 'impostazioni'] as const,
+  /** Servizi e barbieri del salone per "Servizi e prezzi" (anche quelli nascosti ai clienti). */
+  servizi: (idUtente: string) => ['gestionale', idUtente, 'servizi'] as const,
+  /** Settimane tipo e periodi del salone e dei barbieri (schermata 38). */
+  orariSalone: (idUtente: string) => ['gestionale', idUtente, 'orari-salone'] as const,
+  /** Gli appuntamenti finiti fuori orario, non tenuti (schermata 38). */
+  fuoriOrario: (idUtente: string) => ['gestionale', idUtente, 'fuori-orario'] as const,
+  /** Chi può entrare: lo staff con le email, e le schede dei barbieri da collegare. */
+  accessi: (idUtente: string) => ['gestionale', idUtente, 'accessi'] as const,
+  /** "Chi viene?": i clienti trovati per un testo (già pulito con `testoDaCercare`). */
+  clienti: (idUtente: string, testo: string) => ['gestionale', idUtente, 'clienti', testo] as const,
   tuttiOrariLiberi: (idUtente: string) => ['gestionale', idUtente, 'orari-liberi'] as const,
   orariLiberi: (idUtente: string, r: RichiestaOrariLiberi) =>
     [

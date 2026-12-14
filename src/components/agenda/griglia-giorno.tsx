@@ -50,6 +50,8 @@ export type PropsGrigliaGiorno = {
   intestazioni: boolean;
   /** Cosa mostrare se quel giorno non c'è nessuna fascia e nessun appuntamento. */
   vuota?: ReactNode;
+  /** Tocco su un blocco: apre il dettaglio. Va memorizzato da chi lo passa. */
+  onApriAppuntamento?: (id: string) => void;
 };
 
 export function GrigliaGiorno({
@@ -60,6 +62,7 @@ export function GrigliaGiorno({
   attiva,
   intestazioni,
   vuota = null,
+  onApriAppuntamento,
 }: PropsGrigliaGiorno) {
   const griglia = useMemo(
     () => grigliaDelGiorno(agenda, giorno, barbieri),
@@ -72,6 +75,7 @@ export function GrigliaGiorno({
       fuso={agenda.fuso}
       oggi={oggi ? giorno : null}
       attiva={attiva}
+      onApri={onApriAppuntamento}
       intestazioni={
         intestazioni ? (
           <Intestazioni colonne={griglia.colonne} oggi={oggi} fuso={agenda.fuso} />
@@ -92,6 +96,8 @@ export type PropsGrigliaSettimana = {
   /** Tocco sull'intestazione di un giorno: apre la vista "Giorno". */
   onApriGiorno: (giorno: string) => void;
   vuota?: ReactNode;
+  /** Tocco su un blocco: apre il dettaglio. Va memorizzato da chi lo passa. */
+  onApriAppuntamento?: (id: string) => void;
 };
 
 /** La settimana di un barbiere (schermata 23): una colonna per ogni giorno in cui lavora. */
@@ -103,6 +109,7 @@ export function GrigliaSettimana({
   attiva,
   onApriGiorno,
   vuota = null,
+  onApriAppuntamento,
 }: PropsGrigliaSettimana) {
   const griglia = useMemo(
     () => grigliaDellaSettimana(agenda, barbiere, giorni, oggi),
@@ -115,6 +122,7 @@ export function GrigliaSettimana({
       fuso={agenda.fuso}
       oggi={oggi}
       attiva={attiva}
+      onApri={onApriAppuntamento}
       intestazioni={
         <IntestazioniGiorni
           colonne={griglia.colonne}
@@ -133,6 +141,7 @@ function CorpoGriglia({
   oggi,
   attiva,
   intestazioni,
+  onApri,
 }: {
   griglia: DatiGriglia;
   fuso: string;
@@ -140,6 +149,7 @@ function CorpoGriglia({
   oggi: string | null;
   attiva: boolean;
   intestazioni: ReactNode;
+  onApri?: (id: string) => void;
 }) {
   const scala = useScalaTesto();
   const minuto = (tema.agenda.quarto * scala) / quartoDOra;
@@ -149,6 +159,21 @@ function CorpoGriglia({
   const adesso = useMinuto(attiva && conOggi);
   const altezza = (griglia.a - griglia.da) * minuto;
   const minutoAdesso = conOggi ? minutiNelGiorno(new Date(adesso), oggi, fuso) : null;
+  const visibile =
+    minutoAdesso !== null && minutoAdesso >= griglia.da && minutoAdesso <= griglia.a
+      ? minutoAdesso
+      : null;
+  // Nel giorno tutte le colonne sono di oggi e la linea le attraversa tutte; nella settimana
+  // passa solo sulla colonna di oggi (sulle altre direbbe "adesso" a un giorno che non è oggi),
+  // e a sinistra resta l'ora scritta.
+  const unGiorno = griglia.colonne.every((c) => c.giorno === griglia.colonne[0]?.giorno);
+  const mezzaRiga = (altezzaRigaOra * Math.min(scala, scalaMassimaOre)) / 2;
+  // L'etichetta dell'ora intera troppo vicina all'ora di adesso si nasconde: le due scritte
+  // finirebbero una sull'altra ("9:58" sopra "10:00").
+  const nascosta =
+    visibile === null
+      ? null
+      : (griglia.ore.find((m) => Math.abs(m - visibile) * minuto < 2 * mezzaRiga) ?? null);
 
   return (
     <View>
@@ -161,25 +186,41 @@ function CorpoGriglia({
         }}
       >
         {/* Prima delle colonne: la linea passa sotto i blocchi. */}
-        {minutoAdesso !== null && minutoAdesso >= griglia.da && minutoAdesso <= griglia.a ? (
+        {visibile !== null ? (
           <RigaOra
             testID="riga-ora"
-            ora={oraDaMinuti(minutoAdesso)}
+            ora={oraDaMinuti(visibile)}
             style={{
               position: 'absolute',
               left: 0,
-              right: 0,
-              top:
-                margine * scala +
-                (minutoAdesso - griglia.da) * minuto -
-                (altezzaRigaOra * Math.min(scala, scalaMassimaOre)) / 2,
+              // Nella settimana solo l'ora scritta e il punto: la linea è nella colonna di oggi.
+              ...(unGiorno ? { right: 0 } : { width: larghezzaOre(scala) }),
+              top: margine * scala + (visibile - griglia.da) * minuto - mezzaRiga,
             }}
           />
         ) : null}
-        <ColonnaOre griglia={griglia} minuto={minuto} />
+        <ColonnaOre griglia={griglia} minuto={minuto} nascosta={nascosta} />
         <LineeOre griglia={griglia} minuto={minuto} />
         <View style={{ flex: 1, flexDirection: 'row', gap: tema.spazio.xxs }}>
-          <Colonne griglia={griglia} minuto={minuto} adesso={adesso} altezza={altezza} />
+          {griglia.colonne.map((c) => {
+            const diOggi = c.giorno === oggi;
+            return (
+              <Colonna
+                key={c.chiave}
+                colonna={c}
+                griglia={griglia}
+                minuto={minuto}
+                // Le colonne degli altri giorni non seguono l'orologio: prima di oggi è tutto
+                // passato, dopo tutto futuro. Così allo scatto del minuto non si ridisegnano.
+                adesso={
+                  !conOggi || diOggi ? adesso : c.giorno < (oggi ?? '') ? Infinity : -Infinity
+                }
+                linea={!unGiorno && diOggi ? visibile : null}
+                altezza={altezza}
+                onApri={onApri}
+              />
+            );
+          })}
         </View>
       </View>
     </View>
@@ -285,7 +326,16 @@ function IntestazioniGiorni({
   );
 }
 
-function ColonnaOre({ griglia, minuto }: { griglia: DatiGriglia; minuto: number }) {
+const ColonnaOre = memo(function ColonnaOre({
+  griglia,
+  minuto,
+  nascosta,
+}: {
+  griglia: DatiGriglia;
+  minuto: number;
+  /** L'ora intera da non scrivere perché c'è l'ora di adesso; `null` nessuna. */
+  nascosta: number | null;
+}) {
   const scala = useScalaTesto();
   return (
     <View
@@ -297,6 +347,7 @@ function ColonnaOre({ griglia, minuto }: { griglia: DatiGriglia; minuto: number 
       {griglia.ore.map((m) => (
         <Testo
           key={m}
+          testID={`ora-${m}`}
           stile="bloccoDettaglio"
           colore="testoTenue"
           cifreFisse
@@ -306,6 +357,7 @@ function ColonnaOre({ griglia, minuto }: { griglia: DatiGriglia; minuto: number 
             right: tema.spazio.xs,
             top:
               (m - griglia.da) * minuto - (altezzaRigaOra * Math.min(scala, scalaMassimaOre)) / 2,
+            opacity: m === nascosta ? 0 : 1,
           }}
         >
           {oraDaMinuti(m)}
@@ -313,10 +365,16 @@ function ColonnaOre({ griglia, minuto }: { griglia: DatiGriglia; minuto: number 
       ))}
     </View>
   );
-}
+});
 
 /** Le linee delle ore dietro le colonne: una vista per ora, mai una per quarto. */
-function LineeOre({ griglia, minuto }: { griglia: DatiGriglia; minuto: number }) {
+const LineeOre = memo(function LineeOre({
+  griglia,
+  minuto,
+}: {
+  griglia: DatiGriglia;
+  minuto: number;
+}) {
   const scala = useScalaTesto();
   return (
     <View
@@ -345,30 +403,42 @@ function LineeOre({ griglia, minuto }: { griglia: DatiGriglia; minuto: number })
       ))}
     </View>
   );
-}
-
-function Colonne(props: { griglia: DatiGriglia; minuto: number; adesso: number; altezza: number }) {
-  return props.griglia.colonne.map((c) => <Colonna key={c.chiave} colonna={c} {...props} />);
-}
+});
 
 const Colonna = memo(function Colonna({
   colonna,
   griglia,
   minuto,
   adesso,
+  linea,
   altezza,
+  onApri,
 }: {
   colonna: ColonnaGriglia;
   griglia: DatiGriglia;
   minuto: number;
   adesso: number;
+  /** Il minuto di adesso, se la linea dell'ora passa solo su questa colonna (settimana). */
+  linea: number | null;
   altezza: number;
+  onApri?: (id: string) => void;
 }) {
   return (
     <View style={{ flex: 1, minWidth: 0, height: altezza }}>
       {colonna.zone.map((z) => (
         <Zona key={`${z.tipo}-${z.da}`} zona={z} da={griglia.da} minuto={minuto} />
       ))}
+      {linea !== null ? (
+        <RigaOra
+          testID={`riga-ora-${colonna.giorno}`}
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            top: (linea - griglia.da) * minuto - tema.agenda.puntoOra / 2,
+          }}
+        />
+      ) : null}
       {colonna.blocchi.map((b) => (
         <Blocco
           key={b.appuntamento.id}
@@ -376,13 +446,23 @@ const Colonna = memo(function Colonna({
           da={griglia.da}
           minuto={minuto}
           adesso={adesso}
+          onApri={onApri}
         />
       ))}
     </View>
   );
 });
 
-function Zona({ zona, da, minuto }: { zona: ZonaGriglia; da: number; minuto: number }) {
+/** `memo`: allo scatto del minuto la colonna si ridisegna, le zone (e il loro SVG) no. */
+const Zona = memo(function Zona({
+  zona,
+  da,
+  minuto,
+}: {
+  zona: ZonaGriglia;
+  da: number;
+  minuto: number;
+}) {
   return (
     <ZonaTratteggiata
       altezza={(zona.a - zona.da) * minuto - tema.agenda.distacco}
@@ -391,20 +471,24 @@ function Zona({ zona, da, minuto }: { zona: ZonaGriglia; da: number; minuto: num
       style={{ position: 'absolute', left: 0, right: 0, top: (zona.da - da) * minuto }}
     />
   );
-}
+});
 
 function Blocco({
   blocco,
   da,
   minuto,
   adesso,
+  onApri,
 }: {
   blocco: BloccoGriglia;
   da: number;
   minuto: number;
   adesso: number;
+  onApri?: (id: string) => void;
 }) {
   const a = blocco.appuntamento;
+  const id = a.id;
+  const apri = useMemo(() => (onApri ? () => onApri(id) : undefined), [onApri, id]);
   const stato = statoNellaGriglia(a, adesso);
   // Anche un appuntamento di 5 minuti resta alto almeno un quarto, per contenere la sua riga.
   const altezza = Math.max(blocco.a - blocco.da, quartoDOra) * minuto - tema.agenda.distacco;
@@ -421,6 +505,7 @@ function Blocco({
       fisso={a.serieId !== null}
       fuoriOrario={a.fuoriOrario}
       etichetta={etichettaBlocco(a, stato)}
+      onPress={apri}
       style={stile}
     />
   );

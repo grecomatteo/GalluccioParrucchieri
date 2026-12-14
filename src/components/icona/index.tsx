@@ -6,11 +6,15 @@ import { BellIcon } from 'phosphor-react-native/src/icons/Bell';
 import { CalendarBlankIcon } from 'phosphor-react-native/src/icons/CalendarBlank';
 import { CalendarPlusIcon } from 'phosphor-react-native/src/icons/CalendarPlus';
 import { CardsIcon } from 'phosphor-react-native/src/icons/Cards';
+import { CameraIcon } from 'phosphor-react-native/src/icons/Camera';
+import { CaretDownIcon } from 'phosphor-react-native/src/icons/CaretDown';
 import { CaretLeftIcon } from 'phosphor-react-native/src/icons/CaretLeft';
 import { CaretRightIcon } from 'phosphor-react-native/src/icons/CaretRight';
+import { CaretUpIcon } from 'phosphor-react-native/src/icons/CaretUp';
 import { ChartBarIcon } from 'phosphor-react-native/src/icons/ChartBar';
 import { CheckIcon } from 'phosphor-react-native/src/icons/Check';
 import { ClockIcon } from 'phosphor-react-native/src/icons/Clock';
+import { DotsSixVerticalIcon } from 'phosphor-react-native/src/icons/DotsSixVertical';
 import { CurrencyEurIcon } from 'phosphor-react-native/src/icons/CurrencyEur';
 import { DownloadSimpleIcon } from 'phosphor-react-native/src/icons/DownloadSimple';
 import { EnvelopeSimpleIcon } from 'phosphor-react-native/src/icons/EnvelopeSimple';
@@ -22,6 +26,7 @@ import { ImageIcon } from 'phosphor-react-native/src/icons/Image';
 import { InfoIcon } from 'phosphor-react-native/src/icons/Info';
 import { LightningIcon } from 'phosphor-react-native/src/icons/Lightning';
 import { LockSimpleIcon } from 'phosphor-react-native/src/icons/LockSimple';
+import { MagnifyingGlassIcon } from 'phosphor-react-native/src/icons/MagnifyingGlass';
 import { MapPinIcon } from 'phosphor-react-native/src/icons/MapPin';
 import { MegaphoneSimpleIcon } from 'phosphor-react-native/src/icons/MegaphoneSimple';
 import { MinusIcon } from 'phosphor-react-native/src/icons/Minus';
@@ -80,9 +85,14 @@ export const icone = {
   vetrina: ShoppingBagIcon,
   regole: SlidersHorizontalIcon,
   salone: StorefrontIcon,
+  su: CaretUpIcon,
+  giu: CaretDownIcon,
+  trascina: DotsSixVerticalIcon,
   meno: MinusIcon,
   piu: PlusIcon,
   prezzo: CurrencyEurIcon,
+  fotocamera: CameraIcon,
+  cerca: MagnifyingGlassIcon,
 } as const;
 
 export type NomeIcona = keyof typeof icone;

@@ -4,6 +4,7 @@ import {
   mostraInPrimoPiano,
   percorsoDellaNotifica,
   ricordaEsitoMostrato,
+  ricordaStaffSulTelefono,
 } from '@/lib/notifiche/tipi';
 
 const ID = 'c0000000-0000-4000-8000-000000000001';
@@ -88,5 +89,38 @@ describe('in primo piano', () => {
       ),
     ).toBe(true);
     expect(mostraInPrimoPiano({ qualcosa: 1 }, adesso)).toBe(true);
+  });
+});
+
+describe('avvisi dello staff', () => {
+  const adesso = Date.UTC(2026, 11, 12, 10, 0);
+  const tipi = ['staff_nuova', 'staff_spostata', 'staff_disdetta'];
+
+  it('per lo staff aprono l agenda sull appuntamento e si mostrano con l app aperta', () => {
+    ricordaStaffSulTelefono(true);
+    for (const tipo of tipi) {
+      expect(percorsoDellaNotifica({ tipo, appuntamento_id: ID })).toBe(`/agenda?apri=${ID}`);
+      expect(mostraInPrimoPiano({ tipo, appuntamento_id: ID }, adesso)).toBe(true);
+    }
+  });
+
+  it('su un telefono dove ora c è un cliente si ignorano: niente banner, il tocco non apre niente', () => {
+    ricordaStaffSulTelefono(false);
+    for (const tipo of tipi) {
+      expect(percorsoDellaNotifica({ tipo, appuntamento_id: ID })).toBeNull();
+      expect(mostraInPrimoPiano({ tipo, appuntamento_id: ID }, adesso)).toBe(false);
+    }
+    // I messaggi del cliente restano com'erano.
+    expect(percorsoDellaNotifica({ tipo: 'confermata', appuntamento_id: ID })).toBe(
+      `/appuntamenti/${ID}`,
+    );
+  });
+
+  it('un id malformato in un avviso dello staff non apre niente nemmeno per lo staff', () => {
+    ricordaStaffSulTelefono(true);
+    expect(percorsoDellaNotifica({ tipo: 'staff_nuova', appuntamento_id: '../x' })).toBeNull();
+    expect(percorsoDellaNotifica({ tipo: 'staff_nuova', appuntamento_id: ID, apri: 'x' })).toBe(
+      `/agenda?apri=${ID}`,
+    );
   });
 });

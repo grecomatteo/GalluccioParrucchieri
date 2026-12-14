@@ -1,4 +1,7 @@
-import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { act, fireEvent, render as rendi, renderHook, screen } from '@testing-library/react-native';
+import type { ReactElement } from 'react';
+import { Platform } from 'react-native';
 import { router } from 'expo-router';
 
 import IlMioAccount, { nomeRuolo } from '@/app/(gestionale)/salone/account';
@@ -6,6 +9,8 @@ import { eliminaAccount } from '@/lib/accesso/azioni';
 import { messaggioErrore } from '@/lib/accesso/errori';
 import { vociSalone } from '@/lib/navigazione/voci-salone';
 import { chiudiAvvisoHome, useAvvisoHome } from '@/lib/profilo/avviso-home';
+import { creaClientDati } from '@/lib/dati/client';
+import { cambiaPromemoria } from '@/lib/profilo/azioni';
 import { useRuolo, type StatoRuolo } from '@/lib/ruolo';
 
 jest.mock('expo-router', () => ({
@@ -25,13 +30,38 @@ jest.mock('@/lib/sessione', () => ({
 }));
 jest.mock('@/lib/supabase', () => ({ supabase: jest.fn() }));
 jest.mock('@/lib/profilo', () => ({
-  useProfilo: () => ({ data: { nome: 'Dario', cognome: 'Esposito' }, isError: false }),
+  useProfilo: () => ({
+    data: {
+      nome: 'Dario',
+      cognome: 'Esposito',
+      avvisiStaffPrenotazioni: true,
+      avvisiStaffModifiche: false,
+    },
+    isError: false,
+  }),
+  chiaviProfilo: { profilo: (id: string) => ['profilo', id] },
+}));
+jest.mock('@/lib/profilo/azioni', () => ({
+  ...jest.requireActual('@/lib/profilo/azioni'),
+  cambiaPromemoria: jest.fn(),
 }));
 jest.mock('@/lib/ruolo', () => ({ ...jest.requireActual('@/lib/ruolo'), useRuolo: jest.fn() }));
 jest.mock('@/lib/accesso/azioni', () => ({ eliminaAccount: jest.fn() }));
 jest.mock('@/lib/profilo/scarica', () => ({
   scaricaMieiDati: jest.fn(async () => ({ ok: true })),
 }));
+
+const clienti: ReturnType<typeof creaClientDati>[] = [];
+afterEach(() => {
+  for (const c of clienti.splice(0)) c.clear();
+});
+
+/** Con la cache dei dati, come nell'app. */
+function render(ui: ReactElement) {
+  const client = creaClientDati();
+  clienti.push(client);
+  return rendi(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+}
 
 const luigi = { proprietario: true, barbiereId: 'b-luigi' };
 const dario = { proprietario: false, barbiereId: 'b-dario' };
@@ -62,7 +92,15 @@ describe('righe di Salone', () => {
     const accese = vociSalone(luigi)
       .flat()
       .filter((v) => v.rotta);
-    expect(accese.map((v) => v.chiave)).toEqual(['regole', 'contatti', 'account']);
+    expect(accese.map((v) => v.chiave)).toEqual([
+      'servizi',
+      'barbieri',
+      'orari',
+      'regole',
+      'contatti',
+      'accessi',
+      'account',
+    ]);
   });
 });
 
@@ -126,5 +164,60 @@ describe('Il mio account dello staff', () => {
     await render(<IlMioAccount />);
     await fireEvent.press(screen.getByRole('button', { name: 'Informativa privacy' }));
     expect(router.push).toHaveBeenCalledWith('/informativa');
+  });
+});
+
+describe('Il mio account: avvisi dello staff', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it('un barbiere vede i due avvisi con i valori salvati', async () => {
+    ruolo(dario);
+    await render(<IlMioAccount />);
+    expect(screen.getByText('Notifiche')).toBeOnTheScreen();
+    expect(screen.getByRole('switch', { name: /Nuove prenotazioni/ })).toBeChecked();
+    expect(screen.getByRole('switch', { name: /Spostamenti e disdette/ })).not.toBeChecked();
+  });
+
+  it('il proprietario senza colonna in agenda non li vede: non gli arriverebbe niente', async () => {
+    ruolo({ proprietario: true, barbiereId: null } as never);
+    await render(<IlMioAccount />);
+    expect(screen.queryByRole('switch', { name: /Nuove prenotazioni/ })).toBeNull();
+  });
+
+  it('cambia un avviso una volta anche con il doppio tocco', async () => {
+    ruolo(dario);
+    let finisci: (v: unknown) => void = () => undefined;
+    jest.mocked(cambiaPromemoria).mockReturnValue(new Promise((r) => (finisci = r)) as never);
+    await render(<IlMioAccount />);
+    const interruttore = screen.getByRole('switch', { name: /Spostamenti e disdette/ });
+    await fireEvent.press(interruttore);
+    await fireEvent.press(interruttore);
+    expect(cambiaPromemoria).toHaveBeenCalledTimes(1);
+    expect(jest.mocked(cambiaPromemoria).mock.calls[0]?.slice(1)).toEqual([
+      'u1',
+      'avvisi_staff_modifiche',
+      true,
+    ]);
+    await act(async () => finisci({ ok: true, acceso: true }));
+  });
+
+  it('se il salvataggio non va lo dice', async () => {
+    ruolo(dario);
+    jest.mocked(cambiaPromemoria).mockResolvedValue({ ok: false, messaggio: 'Niente rete.' });
+    await render(<IlMioAccount />);
+    await fireEvent.press(screen.getByRole('switch', { name: /Nuove prenotazioni/ }));
+    expect(await screen.findByText('Niente rete.')).toBeOnTheScreen();
+  });
+
+  it('sul sito una nota dice che gli avvisi arrivano sull app', async () => {
+    const originale = Platform.OS;
+    Object.defineProperty(Platform, 'OS', { value: 'web', configurable: true });
+    try {
+      ruolo(dario);
+      await render(<IlMioAccount />);
+      expect(screen.getByText(/Sul sito non arrivano notifiche/)).toBeOnTheScreen();
+    } finally {
+      Object.defineProperty(Platform, 'OS', { value: originale, configurable: true });
+    }
   });
 });

@@ -481,13 +481,17 @@ select tests.come(:'anna');
 select throws_ok('select * from private.coda_notifiche', '42501', null, 'il cliente non legge la coda');
 select throws_ok('select * from private.prendi_lotto()', '42501', null, 'né prende un lotto');
 select tests.come_amministratore();
-select is((select array_agg(p.proname::text order by p.proname)
+select is((select array_agg(p.oid::regprocedure::text order by p.oid::regprocedure::text collate "C")
            from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname in ('public', 'private') and has_function_privilege('postino', p.oid, 'EXECUTE')),
-  array['chiudi_ricevuta', 'prendi_avvisi_inattivita', 'prendi_lotto', 'ricevute_da_controllare',
-        'rimanda', 'segna_avviso_inattivita', 'segna_fallita', 'segna_inviata', 'segna_parziale',
-        'togli_token'],
-  'il postino esegue solo le sue dieci funzioni (la pulizia notturna la lancia la VPS, 0028; avvisi di inattività, 0029)');
+  array['private.chiudi_ricevuta(text,boolean)', 'private.prendi_avvisi_inattivita(integer)',
+        'private.prendi_lotto(integer)', 'private.prenota_email(bigint,uuid)',
+        'private.ricevute_da_controllare(integer)', 'private.rimanda(bigint,uuid,jsonb,boolean)',
+        'private.rimanda(bigint,uuid,jsonb,boolean,timestamp with time zone)',
+        'private.segna_avviso_inattivita(uuid,uuid,text,text)',
+        'private.segna_fallita(bigint,uuid,text,boolean)', 'private.segna_inviata(bigint,uuid,jsonb)',
+        'private.segna_parziale(bigint,uuid,jsonb,boolean,boolean,text)', 'private.togli_token(text)'],
+  'il postino esegue solo le sue funzioni (la pulizia notturna la lancia la VPS, 0028; avvisi di inattività, 0029; tetto delle email, 0042)');
 select is_empty($$
   select n.nspname || '.' || c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
   where c.relkind in ('r', 'v', 'm', 'p', 'f')

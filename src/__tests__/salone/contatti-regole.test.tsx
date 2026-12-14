@@ -439,11 +439,19 @@ describe('Regole delle prenotazioni', () => {
 });
 
 describe('righe di Salone', () => {
-  it('Contatti e Regole si aprono; Chi può entrare arriva dopo', () => {
+  it('Contatti, Regole e Chi può entrare si aprono', () => {
     const accese = vociSalone({ proprietario: true, barbiereId: null })
       .flat()
       .filter((v) => v.rotta)
       .map((v) => v.chiave);
-    expect(accese).toEqual(['regole', 'contatti', 'account']);
+    expect(accese).toEqual([
+      'servizi',
+      'barbieri',
+      'orari',
+      'regole',
+      'contatti',
+      'accessi',
+      'account',
+    ]);
   });
 });

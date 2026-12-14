@@ -4,7 +4,7 @@
 import { registraTelefono, togliTelefono } from '@/lib/notifiche/telefono';
 import type { Esito } from '@/lib/accesso/azioni';
 import { messaggioErrore } from '@/lib/accesso/errori';
-import type { CampoPromemoria } from '@/lib/notifiche/preferenze';
+import type { CampoPreferenza } from '@/lib/notifiche/preferenze';
 import type { ClientSupabase } from '@/lib/supabase';
 
 import type { DatiPersonali } from './validazione';
@@ -78,29 +78,27 @@ export async function cambiaConsenso(
 export type EsitoPromemoria = { ok: true; acceso: boolean } | { ok: false; messaggio: string };
 
 /**
- * Accende o spegne un promemoria (schermata "Notifiche"). Come per il consenso si restituisce il
- * valore salvato dal database: l'interruttore è giusto anche se la rilettura dopo non riesce.
+ * Accende o spegne un promemoria del cliente o un avviso dello staff (schermate "Notifiche" e
+ * "Il mio account"). Come per il consenso si restituisce il valore salvato dal database:
+ * l'interruttore è giusto anche se la rilettura dopo non riesce.
  */
 export async function cambiaPromemoria(
   client: ClientSupabase,
   idUtente: string,
-  campo: CampoPromemoria,
+  campo: CampoPreferenza,
   acceso: boolean,
 ): Promise<EsitoPromemoria> {
   try {
     const { data, error } = await client
       .from('profili')
-      .update(
-        campo === 'promemoria_giorno_prima'
-          ? { promemoria_giorno_prima: acceso }
-          : { promemoria_ora_prima: acceso },
-      )
+      .update({ [campo]: acceso } as Partial<Record<CampoPreferenza, boolean>>)
       .eq('id', idUtente)
-      .select('promemoria_giorno_prima, promemoria_ora_prima');
+      .select(campo);
     if (error) return { ok: false, messaggio: messaggioErrore(error) };
-    const riga = data?.[0];
-    if (!riga) return { ok: false, messaggio: profiloNonTrovato };
-    return { ok: true, acceso: riga[campo] };
+    const riga = data?.[0] as Partial<Record<CampoPreferenza, unknown>> | undefined;
+    const valore = riga?.[campo];
+    if (typeof valore !== 'boolean') return { ok: false, messaggio: profiloNonTrovato };
+    return { ok: true, acceso: valore };
   } catch (errore) {
     return { ok: false, messaggio: messaggioErrore(errore ?? new Error('errore')) };
   }

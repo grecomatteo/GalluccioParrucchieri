@@ -4,28 +4,25 @@
 // Sul sito niente notifiche push (T2-03): una nota dice dove arrivano i messaggi.
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
-import { Linking, Platform, View } from 'react-native';
+import { Platform, View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
-import { AzioneTesto } from '@/components/azione-testo';
 import { ErroreSezione, Sezione } from '@/components/home/sezione';
 import { Interruttore } from '@/components/interruttore';
+import { StatoDelTelefono } from '@/components/notifiche/stato-telefono';
 import { InterruttoreConsenso } from '@/components/profilo/consenso';
-import { Pulsante } from '@/components/pulsante';
 import { RigaDiElenco } from '@/components/riga';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Testo, Titolo } from '@/components/testo';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import { ColonnaCliente } from '@/lib/navigazione/colonna-cliente';
 import { RichiedeAccesso } from '@/lib/navigazione/richiede-accesso';
-import { useStatoPermesso } from '@/lib/notifiche/permesso';
 import {
   testoGiornoPrima,
   titoloPrimaDellInizio,
   useOrePromemoria,
   type CampoPromemoria,
 } from '@/lib/notifiche/preferenze';
-import { chiediPermesso, registraTelefono } from '@/lib/notifiche/telefono';
 import { chiaviProfilo, useProfilo, type Profilo } from '@/lib/profilo';
 import { cambiaPromemoria, profiloNonTrovato } from '@/lib/profilo/azioni';
 import { metadatiPrivati } from '@/lib/salone/sito';
@@ -81,7 +78,10 @@ function Contenuto() {
           la usi, conferme e cambi ti arrivano per email.
         </AvvisoInLinea>
       ) : (
-        <StatoDelTelefono />
+        <StatoDelTelefono
+          daChiedere="Le notifiche non sono attive: senza, i promemoria non arrivano."
+          negato="Le notifiche sono spente nelle impostazioni del telefono: qui i promemoria non arrivano. Se nessun tuo telefono le riceve, conferme e cambi ti arrivano per email."
+        />
       )}
 
       {dati === null ? <AvvisoInLinea>{profiloNonTrovato}</AvvisoInLinea> : null}
@@ -136,68 +136,6 @@ function Contenuto() {
         Gli avvisi sul tuo appuntamento arrivano sempre: servono a non farti venire a vuoto.
       </Testo>
     </ColonnaCliente>
-  );
-}
-
-/** Lo stato del permesso del telefono: niente se è dato, altrimenti cosa succede e cosa fare. */
-function StatoDelTelefono() {
-  const { stato, aggiorna } = useStatoPermesso();
-  const [chiedendo, setChiedendo] = useState(false);
-  const [nonRegistrato, setNonRegistrato] = useState(false);
-  const occupato = useRef(false);
-
-  async function attiva() {
-    if (occupato.current) return;
-    occupato.current = true;
-    setChiedendo(true);
-    setNonRegistrato(false);
-    const nuovo = await chiediPermesso();
-    // Si aspetta la registrazione: "attive" deve voler dire che il server conosce il telefono.
-    if (nuovo === 'concesso') {
-      const esito = await registraTelefono(supabase());
-      setNonRegistrato(esito !== 'registrato');
-    }
-    aggiorna(nuovo);
-    setChiedendo(false);
-    occupato.current = false;
-  }
-
-  if (stato === 'concesso' && nonRegistrato) {
-    return (
-      <AvvisoInLinea>
-        Permesso dato, ma non riesco a registrare il telefono: riprovo quando riapri l’app.
-      </AvvisoInLinea>
-    );
-  }
-  if (stato === undefined || stato === 'concesso') return null;
-  if (stato === 'da_chiedere') {
-    return (
-      <View style={{ gap: tema.spazio.s }} testID="permesso-da-chiedere">
-        <Testo colore="testoSecondario">
-          Le notifiche non sono attive: senza, i promemoria non arrivano.
-        </Testo>
-        <Pulsante
-          titolo="Attiva le notifiche"
-          variante="secondario"
-          inCaricamento={chiedendo}
-          onPress={() => void attiva()}
-          testID="attiva-notifiche"
-        />
-      </View>
-    );
-  }
-  return (
-    <View style={{ gap: tema.spazio.xs }} testID="permesso-negato">
-      <AvvisoInLinea tipo="informazione">
-        Le notifiche sono spente nelle impostazioni del telefono: qui i promemoria non arrivano. Se
-        nessun tuo telefono le riceve, conferme e cambi ti arrivano per email.
-      </AvvisoInLinea>
-      <AzioneTesto
-        titolo="Apri Impostazioni"
-        onPress={() => void Linking.openSettings().catch(() => undefined)}
-        testID="apri-impostazioni"
-      />
-    </View>
   );
 }
 
