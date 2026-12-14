@@ -26,6 +26,7 @@ import { ImageIcon } from 'phosphor-react-native/src/icons/Image';
 import { InfoIcon } from 'phosphor-react-native/src/icons/Info';
 import { LightningIcon } from 'phosphor-react-native/src/icons/Lightning';
 import { LockSimpleIcon } from 'phosphor-react-native/src/icons/LockSimple';
+import { MagnifyingGlassIcon } from 'phosphor-react-native/src/icons/MagnifyingGlass';
 import { MapPinIcon } from 'phosphor-react-native/src/icons/MapPin';
 import { MegaphoneSimpleIcon } from 'phosphor-react-native/src/icons/MegaphoneSimple';
 import { MinusIcon } from 'phosphor-react-native/src/icons/Minus';
@@ -91,6 +92,7 @@ export const icone = {
   piu: PlusIcon,
   prezzo: CurrencyEurIcon,
   fotocamera: CameraIcon,
+  cerca: MagnifyingGlassIcon,
 } as const;
 
 export type NomeIcona = keyof typeof icone;

@@ -14,6 +14,7 @@ import { BarraMenu, type VoceMenu } from '@/components/barra-menu';
 import { BarraRiepilogo } from '@/components/barra-riepilogo';
 import { Campo } from '@/components/campo';
 import { CampoCodice } from '@/components/campo-codice';
+import { CampoSuggerimenti } from '@/components/campo-suggerimenti';
 import { CampoPrezzo } from '@/components/campo-prezzo';
 import { CardEvidenziata, CardEvidenziataSkeleton } from '@/components/card-evidenziata';
 import { Casella } from '@/components/casella';
@@ -351,6 +352,44 @@ export function Catalogo() {
         />
         <Campo etichetta="Nome" value="" errore="Scrivi il tuo nome." />
         <Campo etichetta="Campo disattivato" value="Non si cambia" disattivato />
+      </Sezione>
+
+      <Sezione nome="Campo con suggerimenti">
+        <CampoSuggerimenti
+          etichetta="Chi viene"
+          valore="Fr"
+          onCambia={nulla}
+          suggerimenti={[
+            {
+              id: 'c1',
+              nome: 'Franco D.',
+              pezzi: [
+                { testo: 'Fr', evidenza: true },
+                { testo: 'anco D.', evidenza: false },
+              ],
+              sottotitolo: '…000 · 22 tagli',
+            },
+            {
+              id: 'k1',
+              nome: 'Franco P.',
+              pezzi: [
+                { testo: 'Fr', evidenza: true },
+                { testo: 'anco P.', evidenza: false },
+              ],
+              sottotitolo: 'Senza app · 1 taglio',
+            },
+          ]}
+          inAttesa={false}
+          errore={false}
+          onRiprova={nulla}
+          onScegli={nulla}
+          vuoto="Nessun cliente con questo nome."
+          nuovo={{
+            titolo: 'Usa «Fr» come nome nuovo',
+            sottotitolo: 'Non è tra i clienti: lo segni senza app',
+            onPress: nulla,
+          }}
+        />
       </Sezione>
 
       <Sezione nome="Elenco riordinabile">
