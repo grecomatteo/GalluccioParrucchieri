@@ -162,6 +162,48 @@ describe('schermata degli orari', () => {
     });
   });
 
+  it('chiusure e assenze: la prossima di chi è scelto, l’elenco e "Aggiungi" già compilato', async () => {
+    backend((_a, nome) =>
+      nome === 'chiusure_salone'
+        ? {
+            data: [
+              // Dario giovedì 17; il salone a Natale; una di Luigi già finita.
+              {
+                id: 'c1',
+                barbiere_id: 'b-dario',
+                inizio: '2026-12-16T23:00:00Z',
+                fine: '2026-12-17T23:00:00Z',
+              },
+              {
+                id: 'c2',
+                barbiere_id: null,
+                inizio: '2026-12-24T23:00:00Z',
+                fine: '2026-12-25T23:00:00Z',
+              },
+              {
+                id: 'c3',
+                barbiere_id: 'b-luigi',
+                inizio: '2026-12-09T23:00:00Z',
+                fine: '2026-12-10T23:00:00Z',
+              },
+            ],
+            error: null,
+          }
+        : { data: 0, error: null },
+    );
+    await apri(<Orari />);
+    expect(await screen.findByText('Una in programma: Venerdì 25 dicembre')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Dario' }));
+    expect(screen.getByText('2 in programma: Giovedì 17 dicembre')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByLabelText('Aggiungi un’assenza di Dario'));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/salone/chiusure/nuova',
+      params: { barbiere: 'b-dario' },
+    });
+    await fireEvent.press(screen.getByTestId('apri-chiusure'));
+    expect(router.push).toHaveBeenLastCalledWith('/salone/chiusure');
+  });
+
   it('barbiere: solo il salone e il suo orario, parte dal suo, niente "Cambia"', async () => {
     ruolo({ proprietario: false, barbiereId: 'b-dario' });
     backend();
