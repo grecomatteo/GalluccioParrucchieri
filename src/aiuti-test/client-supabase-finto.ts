@@ -100,5 +100,32 @@ export function clientFinto(risposte: Record<string, Risposta>) {
       return costruttore;
     },
   };
-  return { client: conRpc as unknown as ClientSupabase, chiamate };
+  // Lo Storage: `storage:upload`, `storage:remove` e `storage:list` (argomenti: bucket, percorso o
+  // percorsi o cartella, opzioni).
+  const storage = {
+    from(bucket: string) {
+      const chiama = (
+        metodo: 'upload' | 'remove' | 'list',
+        argomenti: unknown[],
+      ): Promise<Esito> => {
+        chiamate.push({ tabella: `storage:${metodo}`, metodo, argomenti: [bucket, ...argomenti] });
+        const r = risposte[`storage:${metodo}`];
+        if (!r)
+          return Promise.resolve({
+            data: null,
+            error: new Error(`storage ${metodo} non previsto`),
+          });
+        const esito =
+          typeof r === 'function' ? r({ metodi: [metodo], valori: { bucket, argomenti } }) : r;
+        return Promise.resolve(esito);
+      };
+      return {
+        upload: (percorso: string, dati: unknown, opzioni?: unknown) =>
+          chiama('upload', [percorso, dati, opzioni]),
+        remove: (percorsi: string[]) => chiama('remove', [percorsi]),
+        list: (cartella: string, opzioni?: unknown) => chiama('list', [cartella, opzioni]),
+      };
+    },
+  };
+  return { client: { ...conRpc, storage } as unknown as ClientSupabase, chiamate };
 }
