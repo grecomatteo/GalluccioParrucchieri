@@ -215,16 +215,18 @@ describe('Contatti e mappa', () => {
     expect(update).toHaveBeenCalledTimes(1);
   });
 
-  it('un altro proprietario ha salvato prima: il modulo mostra i valori nuovi e lo dice', async () => {
+  it('un altro proprietario ha salvato prima: valori nuovi, le modifiche restano, lo dice', async () => {
     let letta = riga;
+    const update = jest.fn((_r: Richiesta) => {
+      if (update.mock.calls.length === 1) {
+        letta = { ...riga, aggiornato_il: 'altra', citta: 'Salerno' };
+        return { data: [], error: null };
+      }
+      return { data: [{ aggiornato_il: 'terza' }], error: null };
+    });
     const finto = clientFinto({
-      impostazioni_salone: (r) => {
-        if (r.metodi.includes('update')) {
-          letta = { ...riga, aggiornato_il: 'altra', citta: 'Salerno' };
-          return { data: [], error: null };
-        }
-        return { data: letta, error: null };
-      },
+      impostazioni_salone: (r) =>
+        r.metodi.includes('update') ? update(r) : { data: letta, error: null },
     });
     jest.mocked(supabase).mockReturnValue(finto.client);
     await apri(<ContattiSalone />);
@@ -232,9 +234,65 @@ describe('Contatti e mappa', () => {
     await fireEvent.changeText(campo('Indirizzo'), 'Via Nuova 1');
     await fireEvent.press(screen.getByRole('button', { name: 'Salva' }));
     expect(await screen.findByText(/Qualcuno ha appena cambiato/)).toBeOnTheScreen();
+    // La città cambiata dall'altro arriva, l'indirizzo scritto qui non si perde.
     expect(campo('Città').props.value).toBe('Salerno');
-    expect(campo('Indirizzo').props.value).toBe('Via Vanvitelli 2');
+    expect(campo('Indirizzo').props.value).toBe('Via Nuova 1');
     expect(router.back).not.toHaveBeenCalled();
+    // Il secondo "Salva" scrive solo l'indirizzo, con la versione nuova.
+    await fireEvent.press(screen.getByRole('button', { name: 'Salva' }));
+    await waitFor(() => expect(router.back).toHaveBeenCalled());
+    expect(update.mock.calls[1]?.[0].valori).toEqual({ indirizzo: 'Via Nuova 1' });
+    const versioni = finto.chiamate.filter((c) => c.metodo === 'eq').map((c) => c.argomenti[1]);
+    expect(versioni.at(-1)).toBe('altra');
+  });
+
+  it('la cache mostrata subito lascia il posto alla rilettura, se non si è scritto niente', async () => {
+    let letta = riga;
+    const update = jest.fn((_r: Richiesta) => ({
+      data: [{ aggiornato_il: 'nuova' }],
+      error: null,
+    }));
+    const finto = clientFinto({
+      impostazioni_salone: (r) =>
+        r.metodi.includes('update') ? update(r) : { data: letta, error: null },
+    });
+    jest.mocked(supabase).mockReturnValue(finto.client);
+    const client = await apri(<ContattiSalone />);
+    await screen.findByDisplayValue('Mercato San Severino');
+    // Un altro proprietario salva: la rilettura (all'apertura o in sottofondo) porta la versione nuova.
+    letta = { ...riga, aggiornato_il: 'altra', citta: 'Salerno' };
+    await act(async () => {
+      await client.refetchQueries();
+    });
+    expect(await screen.findByDisplayValue('Salerno')).toBeOnTheScreen();
+    await fireEvent.changeText(campo('Indirizzo'), 'Via Nuova 1');
+    await fireEvent.press(screen.getByRole('button', { name: 'Salva' }));
+    await waitFor(() => expect(router.back).toHaveBeenCalled());
+    const versioni = finto.chiamate.filter((c) => c.metodo === 'eq').map((c) => c.argomenti[1]);
+    expect(versioni).toEqual(['altra']);
+  });
+
+  it('una rilettura mentre si scrive non cancella il testo', async () => {
+    let letta = riga;
+    jest
+      .mocked(supabase)
+      .mockReturnValue(
+        clientFinto({ impostazioni_salone: () => ({ data: letta, error: null }) }).client,
+      );
+    const client = await apri(<ContattiSalone />);
+    await screen.findByDisplayValue('Mercato San Severino');
+    await fireEvent.changeText(campo('Indirizzo'), 'Via Nuova 1');
+    letta = { ...riga, aggiornato_il: 'altra', citta: 'Salerno' };
+    await act(async () => {
+      await client.refetchQueries();
+      // Il render con la lettura nuova arriva dopo la fine della richiesta.
+      await new Promise((fatto) => setTimeout(fatto, 50));
+    });
+    expect(
+      client.getQueryData<{ versione: string }>(['gestionale', 'u1', 'impostazioni'])?.versione,
+    ).toBe('altra');
+    expect(campo('Indirizzo').props.value).toBe('Via Nuova 1');
+    expect(campo('Città').props.value).toBe('Mercato San Severino');
   });
 
   it('il database rifiuta un valore: errore sotto il campo giusto', async () => {
@@ -332,6 +390,19 @@ describe('Regole delle prenotazioni', () => {
     expect(screen.queryByText(/restano dove sono/)).toBeNull();
     await fireEvent.changeText(campo('Un orario ogni quanti minuti'), '30');
     expect(screen.getByText(/restano dove sono/)).toBeOnTheScreen();
+  });
+
+  it('cambiare i promemoria avvisa che quelli già programmati restano', async () => {
+    backend(() => ({ data: [], error: null }));
+    await apri(<RegolePrenotazioni />);
+    await screen.findByText('Europe/Rome');
+    expect(screen.queryByText(/promemoria già/)).toBeNull();
+    await fireEvent.changeText(campo('Il giorno prima, a che ora'), '19:00');
+    expect(screen.getByText(/promemoria già/)).toBeOnTheScreen();
+    await fireEvent.changeText(campo('Il giorno prima, a che ora'), '18:00');
+    expect(screen.queryByText(/promemoria già/)).toBeNull();
+    await fireEvent.changeText(campo('Quanti minuti prima dell’appuntamento'), '90');
+    expect(screen.getByText(/promemoria già/)).toBeOnTheScreen();
   });
 
   it('il limite di disdetta cambiato arriva al database come numero, l’ora con i minuti', async () => {

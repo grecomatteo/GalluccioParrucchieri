@@ -111,6 +111,83 @@ from public.impostazioni_salone`)[0].split('|');
   (select ${COLONNE} from json_populate_record(null::public.impostazioni_salone, ${q(prima)}))`);
 }
 
+async function salvataggiConVersione({ dati, psql, query, come, q, verifica, conta }) {
+  // I moduli Contatti e Regole (PR 21 della tappa 3) leggono la riga e poi scrivono solo le colonne
+  // cambiate con un update filtrato su aggiornato_il, la versione letta. Due prove, con letture e
+  // scritture in transazioni diverse come fa l'app: 12 sessioni del proprietario con la stessa
+  // versione nello stesso istante (ne passa una sola); poi 8 sessioni che leggono e riscrivono un
+  // contatore 40 volte ciascuna (nessun aggiornamento perso: il valore cresce di quante scritture
+  // sono passate), mentre un cliente fa lo stesso e non scrive mai.
+  const prima = query(`select minuti_promemoria_prima from public.impostazioni_salone`)[0];
+  try {
+    query(`update public.impostazioni_salone set minuti_promemoria_prima = 15`);
+    const versione = query(`select aggiornato_il from public.impostazioni_salone`)[0];
+    const alVia = (istante) =>
+      `select pg_sleep(greatest(0, extract(epoch from (${q(istante)}::timestamptz - clock_timestamp())))) \\g /dev/null\n`;
+    const scritte = (esiti) =>
+      esiti.reduce((n, e) => n + (e.out.match(/SCRITTO/g)?.length ?? 0), 0);
+
+    const via = new Date(Date.now() + 2000).toISOString();
+    const gara = await Promise.all(
+      Array.from({ length: 12 }, (_, i) =>
+        psql(
+          alVia(via) +
+            come(
+              dati.proprietario,
+              `update public.impostazioni_salone set minuti_promemoria_prima = ${16 + i}
+               where aggiornato_il = ${q(versione)} returning 'SCRITTO';`,
+            ),
+        ),
+      ),
+    );
+    verifica(
+      scritte(gara) === 1,
+      'impostazioni: 12 salvataggi insieme con la stessa versione, ne passa uno',
+      `${scritte(gara)} scritti`,
+    );
+
+    const inizio = Number(
+      query(`select minuti_promemoria_prima from public.impostazioni_salone`)[0],
+    );
+    const giro = (utente) => {
+      let sql = '';
+      for (let i = 0; i < 40; i += 1) {
+        sql += come(
+          utente,
+          `select minuti_promemoria_prima as m, aggiornato_il as v from public.impostazioni_salone \\gset`,
+        );
+        sql += `select pg_sleep(random() * 0.005) \\g /dev/null\n`;
+        sql += come(
+          utente,
+          `update public.impostazioni_salone set minuti_promemoria_prima = :m + 1
+           where aggiornato_il = :'v' returning 'SCRITTO';`,
+        );
+      }
+      return sql;
+    };
+    const via2 = new Date(Date.now() + 2000).toISOString();
+    const [proprietario, cliente] = await Promise.all([
+      Promise.all(Array.from({ length: 8 }, () => psql(alVia(via2) + giro(dati.proprietario)))),
+      Promise.all([psql(alVia(via2) + giro(dati.clienti[0]))]),
+    ]);
+    const passate = scritte(proprietario);
+    const fine = Number(query(`select minuti_promemoria_prima from public.impostazioni_salone`)[0]);
+    const errori = conta([...proprietario, ...cliente].map((e) => e.err).join('\n'));
+    verifica(
+      passate > 0 && fine - inizio === passate,
+      'impostazioni: 8 sessioni leggono e riscrivono con la versione, nessun aggiornamento perso',
+      `${passate} scritture, valore cresciuto di ${fine - inizio}`,
+    );
+    verifica(
+      scritte(cliente) === 0 && Object.keys(errori).length === 0,
+      'impostazioni: il cliente con la versione giusta non scrive, e nessun errore inatteso',
+      [`${scritte(cliente)} scritte dal cliente`, ...Object.keys(errori)].join(' | '),
+    );
+  } finally {
+    query(`update public.impostazioni_salone set minuti_promemoria_prima = ${Number(prima)}`);
+  }
+}
+
 async function fotoInParallelo({ dati, query, verifica }) {
   const stack = stackLocale();
   const api = `${stack.API_URL}/storage/v1`;
@@ -267,4 +344,4 @@ async function fotoInParallelo({ dati, query, verifica }) {
   }
 }
 
-module.exports = { contattiConcorrenti, fotoInParallelo, stackLocale };
+module.exports = { contattiConcorrenti, salvataggiConVersione, fotoInParallelo, stackLocale };
