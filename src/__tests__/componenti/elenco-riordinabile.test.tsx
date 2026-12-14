@@ -1,11 +1,12 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useState } from 'react';
-import { Platform } from 'react-native';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
+import { AccessibilityInfo, Platform } from 'react-native';
+import { GestureHandlerRootView, State } from 'react-native-gesture-handler';
+import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 
 import {
   destinazione,
+  distanza,
   ElencoRiordinabile,
   scostamento,
   sposta,
@@ -51,6 +52,14 @@ describe('conti dell’ordine', () => {
     // Nessuna sollevata: nessuno si muove.
     expect(scostamento(altezze, 8, -1, 2, 1)).toBe(0);
   });
+
+  it('al rilascio la voce scivola di quanto misurano le righe che scavalca', () => {
+    const altezze = [60, 60, 90, 60];
+    expect(distanza(altezze, 8, 0, 2)).toBe(68 + 98);
+    expect(distanza(altezze, 8, 3, 1)).toBe(-(68 + 98));
+    expect(distanza(altezze, 8, 1, 1)).toBe(0);
+    expect(distanza(altezze, 8, -1, 2)).toBe(0);
+  });
 });
 
 type Servizio = { id: string; nome: string };
@@ -78,7 +87,7 @@ function ElencoDiProva({ onRiordina }: { onRiordina?: (voci: Servizio[]) => void
   );
 }
 
-const ordine = () => screen.getAllByText(/Taglio|Barba|Sfumatura/).map((t) => t.props.children);
+const ordine = () => screen.getAllByText(/^(Taglio|Barba|Sfumatura)$/).map((t) => t.props.children);
 
 describe('ElencoRiordinabile sul telefono', () => {
   it('la maniglia è regolabile per lo screen reader: dice la posizione e sposta di un posto', async () => {
@@ -91,6 +100,60 @@ describe('ElencoRiordinabile sul telefono', () => {
     expect(screen.getByLabelText('Sposta Taglio').props.accessibilityValue).toEqual({
       text: '2 di 3',
     });
+  });
+
+  it('su Android e iPhone annuncia la posizione nuova', async () => {
+    const annuncia = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    await render(<ElencoDiProva />);
+    await fireEvent(screen.getByLabelText('Sposta Taglio'), 'accessibilityAction', {
+      nativeEvent: { actionName: 'increment' },
+    });
+    expect(annuncia).toHaveBeenCalledWith('Taglio: 2 di 3');
+    annuncia.mockRestore();
+  });
+
+  it('trascinata e lasciata più giù, la voce cambia posto (righe misurate)', async () => {
+    const onRiordina = jest.fn();
+    await render(<ElencoDiProva onRiordina={onRiordina} />);
+    for (const i of [0, 1, 2]) {
+      await fireEvent(screen.getByTestId(`riga-riordinabile-${i}`), 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 60 } },
+      });
+    }
+    await act(() =>
+      fireGestureHandler(getByGestureTestId('trascina-0'), [
+        { state: State.BEGAN, translationY: 0 },
+        { state: State.ACTIVE, translationY: 0 },
+        { translationY: 70 },
+        { state: State.END, translationY: 70 },
+      ]),
+    );
+    // La riga scivola al suo posto (animazione sul thread dell'interfaccia), poi arriva l'ordine.
+    await act(async () => {
+      await new Promise((fine) => setTimeout(fine, 400));
+    });
+    expect(onRiordina).toHaveBeenCalledWith([servizi[1], servizi[0], servizi[2]]);
+    expect(ordine()).toEqual(['Barba', 'Taglio', 'Sfumatura']);
+  });
+
+  it('lasciata quasi al suo posto, l’ordine non cambia', async () => {
+    const onRiordina = jest.fn();
+    await render(<ElencoDiProva onRiordina={onRiordina} />);
+    for (const i of [0, 1, 2]) {
+      await fireEvent(screen.getByTestId(`riga-riordinabile-${i}`), 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 60 } },
+      });
+    }
+    await act(() =>
+      fireGestureHandler(getByGestureTestId('trascina-1'), [
+        { state: State.BEGAN, translationY: 0 },
+        { state: State.ACTIVE, translationY: 0 },
+        { translationY: 20 },
+        { state: State.END, translationY: 20 },
+      ]),
+    );
+    expect(onRiordina).not.toHaveBeenCalled();
+    expect(ordine()).toEqual(['Taglio', 'Barba', 'Sfumatura']);
   });
 
   it('la prima non sale e l’ultima non scende', async () => {
@@ -151,6 +214,8 @@ describe('ElencoRiordinabile sul sito', () => {
     expect(ordine()).toEqual(['Taglio', 'Sfumatura', 'Barba']);
     await fireEvent.press(screen.getByLabelText('Sposta giù Taglio'));
     expect(ordine()).toEqual(['Sfumatura', 'Taglio', 'Barba']);
+    // Lo screen reader del computer legge la posizione nuova dalla regione "live".
+    expect(screen.getByText('Taglio: 2 di 3')).toBeTruthy();
     expect(screen.queryByLabelText('Sposta Taglio')).toBeNull();
   });
 });

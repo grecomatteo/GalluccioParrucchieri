@@ -6,7 +6,7 @@
 //   sale o scende di un posto;
 // - sul sito, dove si usa il mouse o la tastiera, due pulsanti "Sposta su" e "Sposta giù".
 // Il nuovo ordine arriva a chi usa l'elenco con `onRiordina`, che lo salva.
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   AccessibilityInfo,
   Platform,
@@ -26,12 +26,13 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { Icona } from '@/components/icona';
+import { Testo } from '@/components/testo';
 import { tema } from '@/theme';
 import { scalaMassimaControlli, useScalaTesto } from '@/theme/scala-sito';
 
-import { destinazione, scostamento, sposta } from './ordine';
+import { destinazione, distanza, scostamento, sposta } from './ordine';
 
-export { destinazione, scostamento, sposta } from './ordine';
+export { destinazione, distanza, scostamento, sposta } from './ordine';
 
 type StatoPressione = PressableStateCallbackType & { hovered?: boolean };
 
@@ -46,6 +47,11 @@ export type PropsElencoRiordinabile<T> = {
   nome: (voce: T) => string;
   /** Il contenuto della riga (a sinistra dei comandi). */
   disegna: (voce: T, indice: number) => ReactNode;
+  /**
+   * Il nuovo ordine. Chi usa l'elenco aggiorna `voci` subito (in modo ottimistico) e salva dopo:
+   * la riga lasciata resta al suo posto nuovo solo se `voci` arriva già riordinato; altrimenti
+   * torna al posto di prima finché `voci` non cambia.
+   */
   onRiordina: (voci: T[]) => void;
   /** Mentre si salva l'ordine i comandi sono spenti. */
   disattivato?: boolean;
@@ -63,23 +69,45 @@ export function ElencoRiordinabile<T>({
 }: PropsElencoRiordinabile<T>) {
   const riduciMovimento = useReducedMotion();
   const spazio = tema.spazio.xs;
-  // Posizione della riga sollevata (-1: nessuna), dove cadrebbe e di quanto è trascinata.
-  const attivo = useSharedValue(-1);
+  // La riga sollevata si riconosce dalla chiave, non dalla posizione: se `voci` cambia mentre si
+  // trascina (un servizio aggiunto da un altro telefono) la presa resta sulla voce giusta.
+  const presa = useSharedValue('');
+  const chiavi = useSharedValue<string[]>([]);
+  // Dove cadrebbe la riga sollevata e di quanto è trascinata.
   const arrivo = useSharedValue(-1);
   const spostamento = useSharedValue(0);
   const altezze = useSharedValue<number[]>([]);
-  const misure = useRef<number[]>([]);
-  // La riga sollevata, per il fondo e l'ombra (un ridisegno all'inizio e uno alla fine).
-  const [sollevata, setSollevata] = useState<string | null>(null);
+  // Le altezze per chiave: un riordino o una voce tolta non le mescolano.
+  const misure = useRef(new Map<string, number>());
+  // La riga sollevata, per il fondo e l'ombra (un ridisegno all'inizio e uno alla fine). Vale
+  // solo per l'ordine in cui è stata presa: se l'elenco cambia, la presa è annullata.
+  const [sollevata, setSollevata] = useState<{ id: string; firma: string } | null>(null);
+  // Cresce a ogni rilascio: dopo il ridisegno con il nuovo ordine la presa si azzera.
+  const [rilasci, setRilasci] = useState(0);
 
-  // iPhone non legge da solo la posizione nuova dopo uno spostamento dallo screen reader.
+  const ordine = voci.map(chiave);
+  const firma = ordine.join('\n');
+  // Dopo ogni cambiamento di `voci` (e dopo ogni rilascio) le chiavi e le altezze tornano in
+  // ordine; una presa su una voce che non c'è più si annulla. Prima del disegno, così le righe
+  // non mostrano per un fotogramma lo scostamento del vecchio ordine.
+  useLayoutEffect(() => {
+    const elenco = firma ? firma.split('\n') : [];
+    for (const k of [...misure.current.keys()]) if (!elenco.includes(k)) misure.current.delete(k);
+    chiavi.set(elenco);
+    altezze.set(elenco.map((k) => misure.current.get(k) ?? 0));
+    presa.set('');
+    arrivo.set(-1);
+    spostamento.set(0);
+  }, [firma, rilasci, chiavi, altezze, presa, arrivo, spostamento]);
+
+  // iPhone e Android non leggono da soli la posizione nuova; sul sito la legge la regione "live".
   const [annuncio, setAnnuncio] = useState<string | null>(null);
   useEffect(() => {
-    if (annuncio && Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(annuncio);
+    if (annuncio && Platform.OS !== 'web') AccessibilityInfo.announceForAccessibility(annuncio);
   }, [annuncio]);
 
   function muovi(da: number, a: number, annuncia = false) {
-    if (da === a || a < 0 || a >= voci.length) return;
+    if (da === a || da < 0 || a < 0 || a >= voci.length) return;
     const voce = voci[da];
     onRiordina(sposta(voci, da, a));
     if (annuncia && voce !== undefined) {
@@ -87,17 +115,20 @@ export function ElencoRiordinabile<T>({
     }
   }
 
-  function prendi(indice: number) {
-    const voce = voci[indice];
-    setSollevata(voce === undefined ? null : chiave(voce));
+  function prendi(id: string) {
+    setSollevata({ id, firma });
   }
 
-  function lascia(da: number, a: number) {
-    muovi(da, a);
-    attivo.set(-1);
-    arrivo.set(-1);
-    spostamento.set(0);
+  function lascia(id: string, a: number) {
+    muovi(ordine.indexOf(id), a);
     setSollevata(null);
+    setRilasci((n) => n + 1);
+  }
+
+  function misura(id: string, altezza: number) {
+    if (misure.current.get(id) === altezza) return;
+    misure.current.set(id, altezza);
+    altezze.set(ordine.map((k) => misure.current.get(k) ?? 0));
   }
 
   return (
@@ -108,60 +139,79 @@ export function ElencoRiordinabile<T>({
         return (
           <RigaRiordinabile
             key={id}
+            id={id}
             indice={indice}
             totale={voci.length}
             nome={nomeVoce}
-            sollevata={sollevata === id}
+            sollevata={sollevata?.id === id && sollevata.firma === firma}
             disattivato={disattivato}
             riduciMovimento={riduciMovimento}
-            attivo={attivo}
+            presa={presa}
+            chiavi={chiavi}
             arrivo={arrivo}
             spostamento={spostamento}
             altezze={altezze}
             spazio={spazio}
-            onAltezza={(altezza) => {
-              misure.current[indice] = altezza;
-              altezze.set(misure.current.slice(0, voci.length));
-            }}
+            onAltezza={(altezza) => misura(id, altezza)}
             onSposta={(direzione, annuncia) => muovi(indice, indice + direzione, annuncia)}
-            onPrendi={() => prendi(indice)}
+            onPrendi={prendi}
             onLascia={lascia}
           >
             {disegna(voce, indice)}
           </RigaRiordinabile>
         );
       })}
+      {Platform.OS === 'web' ? (
+        // Fuori dalla vista ma letta dallo screen reader del computer dopo "Sposta su".
+        <View style={nascosto}>
+          <Testo stile="secondario" aria-live="polite">
+            {annuncio ?? ''}
+          </Testo>
+        </View>
+      ) : null}
     </View>
   );
 }
 
+const nascosto = {
+  position: 'absolute',
+  width: 1,
+  height: 1,
+  overflow: 'hidden',
+  opacity: 0,
+} as const;
+
 type PropsRiga = {
+  id: string;
   indice: number;
   totale: number;
   nome: string;
   sollevata: boolean;
   disattivato: boolean;
   riduciMovimento: boolean;
-  attivo: SharedValue<number>;
+  presa: SharedValue<string>;
+  chiavi: SharedValue<string[]>;
   arrivo: SharedValue<number>;
   spostamento: SharedValue<number>;
   altezze: SharedValue<number[]>;
   spazio: number;
   onAltezza: (altezza: number) => void;
   onSposta: (direzione: 1 | -1, annuncia: boolean) => void;
-  onPrendi: () => void;
-  onLascia: (da: number, a: number) => void;
+  onPrendi: (id: string) => void;
+  onLascia: (id: string, a: number) => void;
   children: ReactNode;
 };
 
 function RigaRiordinabile({
+  id,
   indice,
   totale,
   nome,
   sollevata,
   disattivato,
   riduciMovimento,
-  attivo,
+  presa,
+  chiavi,
   arrivo,
   spostamento,
   altezze,
@@ -181,25 +231,50 @@ function RigaRiordinabile({
     .withTestId(`trascina-${indice}`)
     .activateAfterLongPress(attesaPresa)
     .onStart(() => {
-      attivo.set(indice);
-      arrivo.set(indice);
-      scheduleOnRN(onPrendi);
+      // Una sola riga alla volta: un secondo dito su un'altra maniglia non la prende.
+      if (presa.get() !== '') return;
+      presa.set(id);
+      arrivo.set(chiavi.get().indexOf(id));
+      spostamento.set(0);
+      scheduleOnRN(onPrendi, id);
     })
     .onUpdate((evento) => {
+      if (presa.get() !== id) return;
       spostamento.set(evento.translationY);
-      arrivo.set(destinazione(altezze.get(), spazio, indice, evento.translationY));
+      const da = chiavi.get().indexOf(id);
+      arrivo.set(destinazione(altezze.get(), spazio, da, evento.translationY));
     })
     .onFinalize(() => {
-      if (attivo.get() !== indice) return;
-      scheduleOnRN(onLascia, indice, arrivo.get());
+      if (presa.get() !== id) return;
+      const da = chiavi.get().indexOf(id);
+      const a = arrivo.get();
+      if (da < 0) {
+        // La voce è sparita mentre la si trascinava: niente da spostare.
+        scheduleOnRN(onLascia, id, -1);
+        return;
+      }
+      // La riga scivola fino al suo posto nuovo, poi arriva l'ordine nuovo: niente salto.
+      spostamento.set(
+        withTiming(
+          distanza(altezze.get(), spazio, da, a),
+          { duration: durata, easing: curva },
+          (finito) => {
+            'worklet';
+            if (finito !== false) scheduleOnRN(onLascia, id, a);
+          },
+        ),
+      );
     });
 
   const stile = useAnimatedStyle(() => {
-    const da = attivo.get();
-    if (da === indice) {
+    const chi = presa.get();
+    if (chi === id) {
       return { transform: [{ translateY: spostamento.get() }], zIndex: 1 };
     }
-    const scosta = scostamento(altezze.get(), spazio, da, arrivo.get(), indice);
+    const elenco = chiavi.get();
+    const da = chi === '' ? -1 : elenco.indexOf(chi);
+    const qui = elenco.indexOf(id);
+    const scosta = scostamento(altezze.get(), spazio, da, arrivo.get(), qui);
     return {
       transform: [
         { translateY: da < 0 ? 0 : withTiming(scosta, { duration: durata, easing: curva }) },
@@ -207,7 +282,6 @@ function RigaRiordinabile({
       zIndex: 0,
     };
   });
-
   const primo = indice === 0;
   const ultimo = indice === totale - 1;
   return (
@@ -241,13 +315,13 @@ function RigaRiordinabile({
             icona="su"
             etichetta={`Sposta su ${nome}`}
             fermo={disattivato || primo}
-            onPress={() => onSposta(-1, false)}
+            onPress={() => onSposta(-1, true)}
           />
           <PulsanteSposta
             icona="giu"
             etichetta={`Sposta giù ${nome}`}
             fermo={disattivato || ultimo}
-            onPress={() => onSposta(1, false)}
+            onPress={() => onSposta(1, true)}
           />
         </View>
       ) : (

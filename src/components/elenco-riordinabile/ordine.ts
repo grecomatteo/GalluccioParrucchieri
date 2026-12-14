@@ -55,3 +55,24 @@ export function scostamento(
   if (a < da && i >= a && i < da) return posto;
   return 0;
 }
+
+/**
+ * Di quanto si sposta la voce `da` per arrivare in posizione `a`: le altezze delle righe che
+ * scavalca, più lo spazio tra una e l'altra (in giù positivo, in su negativo).
+ */
+export function distanza(
+  altezze: readonly number[],
+  spazio: number,
+  da: number,
+  a: number,
+): number {
+  'worklet';
+  if (da < 0 || a < 0 || da === a) return 0;
+  let somma = 0;
+  if (a > da) {
+    for (let i = da + 1; i <= a; i++) somma += (altezze[i] ?? 0) + spazio;
+    return somma;
+  }
+  for (let i = a; i < da; i++) somma += (altezze[i] ?? 0) + spazio;
+  return -somma;
+}
