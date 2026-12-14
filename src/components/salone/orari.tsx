@@ -1,11 +1,13 @@
 // "Orari, chiusure e assenze" (schermata 38): le pillole "Salone" e i barbieri, l'orario base giorno
 // per giorno e i periodi in corso o futuri. Il proprietario cambia l'orario base ("Cambia"); il
 // barbiere guarda e basta (F1-07), solo il salone e il suo. Il proprietario aggiunge e apre i
-// periodi. Fuori orario e chiusure arrivano con le PR che seguono (piano della tappa 3, 19 e 18).
+// periodi. In cima, finché ce n'è uno, gli appuntamenti finiti fuori orario. Le chiusure arrivano
+// con la PR 18 del piano della tappa 3.
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
+import { AvvisoInLinea } from '@/components/avviso';
 import { AzioneTesto } from '@/components/azione-testo';
 import { GruppoScelte } from '@/components/gruppo-scelte';
 import { ErroreSezione } from '@/components/home/sezione';
@@ -16,6 +18,12 @@ import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Etichetta, Testo, Titolo } from '@/components/testo';
 import {
   chiave,
+  erroreDelSalone,
+  fuoriOrarioMostrati,
+  testoFuoriOrario,
+  useFuoriOrario,
+  useSoloLettura,
+  useTieniFuoriOrario,
   righeSettimana,
   scelteOrari,
   testoDate,
@@ -63,6 +71,7 @@ function Orari({ dati, ruolo }: { dati: OrariDelSalone; ruolo: Ruolo }) {
   return (
     <Contenitore>
       <Intestazione />
+      <FuoriOrarioInCima dati={dati} ruolo={ruolo} />
       {scelte.length > 1 ? (
         <PilloleOrari scelte={scelte} scelto={chi} onScegli={setScelto} />
       ) : null}
@@ -145,6 +154,113 @@ function Orari({ dati, ruolo }: { dati: OrariDelSalone; ruolo: Ruolo }) {
         <Testo stile="secondario">Arriva nella prossima versione.</Testo>
       </Sezione>
     </Contenitore>
+  );
+}
+
+/**
+ * "Fuori orario", in cima finché ce n'è uno: gli appuntamenti futuri finiti fuori dall'orario del
+ * loro barbiere (dopo un cambio di orario o un periodo). Un tocco apre l'agenda di quel giorno e
+ * barbiere, dove si spostano o si annullano; "Tieni" li lascia come sono. Il barbiere vede solo i
+ * suoi. Mentre legge non mostra niente (è un avviso, non il contenuto della pagina); se non legge,
+ * lo dice con "Riprova".
+ */
+function FuoriOrarioInCima({ dati, ruolo }: { dati: OrariDelSalone; ruolo: Ruolo }) {
+  const lettura = useFuoriOrario();
+  const tieni = useTieniFuoriOrario();
+  const soloLettura = useSoloLettura();
+  const [avviso, setAvviso] = useState<string | null>(null);
+  // Il tocco su "Tieni" di una riga: le altre restano usabili, la stessa non parte due volte.
+  const [inCorso, setInCorso] = useState<string | null>(null);
+  if (lettura.isError && lettura.data === undefined) {
+    return (
+      <Sezione titolo="Fuori orario">
+        <ErroreSezione onRiprova={() => void lettura.refetch()} testID="errore-fuori-orario" />
+      </Sezione>
+    );
+  }
+  const fuso = dati.fuso;
+  const righe = (lettura.data?.righe ?? []).filter(
+    (r) => ruolo.proprietario || r.barbiereId === ruolo.barbiereId,
+  );
+  if (!fuso || righe.length === 0) return null;
+  const nomi = new Map(dati.barbieri.map((b) => [b.id, b.nome]));
+
+  async function tieniUno(id: string) {
+    if (inCorso) return;
+    setAvviso(null);
+    setInCorso(id);
+    try {
+      await tieni.mutateAsync(id);
+    } catch (errore) {
+      const e = erroreDelSalone(errore);
+      setAvviso(
+        e.azione === 'rete'
+          ? 'Senza rete non si può tenere. Riprova quando torna la connessione.'
+          : `${e.titolo}. ${e.testo}`,
+      );
+    } finally {
+      setInCorso(null);
+    }
+  }
+
+  return (
+    <Sezione titolo={`Fuori orario · ${righe.length}${lettura.data?.altri ? '+' : ''}`}>
+      <Testo stile="secondario" testID="fuori-orario-spiegazione">
+        Restano validi. Toccane uno per spostarlo o annullarlo dall’agenda, oppure tienilo com’è.
+      </Testo>
+      <View testID="fuori-orario">
+        {righe.map((r, i) => {
+          const { data, ore, giorno } = testoFuoriOrario(r, fuso);
+          const chi = nomi.get(r.barbiereId) ?? 'Barbiere non attivo';
+          const origine = r.dalSalone ? 'Segnato dal salone' : 'Prenotato dall’app';
+          return (
+            <View
+              key={r.id}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: tema.spazio.s,
+                borderBottomWidth: i < righe.length - 1 ? 1 : 0,
+                borderBottomColor: tema.colori.bordo,
+              }}
+            >
+              <Pressable
+                onPress={() =>
+                  router.push({ pathname: '/agenda', params: { giorno, barbiere: r.barbiereId } })
+                }
+                accessibilityRole="button"
+                accessibilityLabel={`${data}, ${ore}, ${chi}, ${origine}. Apri nell’agenda`}
+                testID={`fuori-orario-${r.id}`}
+                style={({ pressed }) => ({
+                  flex: 1,
+                  gap: tema.spazio.xxs,
+                  paddingVertical: tema.spazio.s,
+                  opacity: pressed ? tema.opacita.premuto : 1,
+                })}
+              >
+                <Testo stile="riga">{data}</Testo>
+                <Testo stile="secondario" cifreFisse>{`${ore} · ${chi} · ${origine}`}</Testo>
+              </Pressable>
+              <Pillola
+                titolo="Tieni"
+                variante="contorno"
+                etichetta={`Tieni l’appuntamento di ${data}, ${ore}`}
+                inCaricamento={inCorso === r.id}
+                disattivata={soloLettura || (inCorso !== null && inCorso !== r.id)}
+                onPress={() => void tieniUno(r.id)}
+                testID={`tieni-${r.id}`}
+              />
+            </View>
+          );
+        })}
+      </View>
+      {lettura.data?.altri ? (
+        <Testo stile="secondario">
+          Ne mostriamo i primi {fuoriOrarioMostrati}: sistemati questi, arrivano gli altri.
+        </Testo>
+      ) : null}
+      {avviso ? <AvvisoInLinea tipo="errore">{avviso}</AvvisoInLinea> : null}
+    </Sezione>
   );
 }
 

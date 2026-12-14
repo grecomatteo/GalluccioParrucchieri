@@ -67,6 +67,9 @@ function ruolo(r: Ruolo) {
 
 type Rpc = (argomenti: Record<string, unknown>, nome: string) => Esito;
 
+/** Gli appuntamenti fuori orario che legge la schermata 38 (di partenza nessuno). */
+let fuoriOrario: Esito = { data: [], error: null };
+
 function backend(salva: Rpc = () => ({ data: 0, error: null })) {
   const finto = clientFinto({
     barbieri: {
@@ -86,7 +89,9 @@ function backend(salva: Rpc = () => ({ data: 0, error: null })) {
     impostazioni_salone: { data: { fuso_orario: 'Europe/Rome' }, error: null },
   });
   const rpc = jest.fn((nome: string, argomenti?: Record<string, unknown>) =>
-    Promise.resolve(salva(argomenti ?? {}, nome)),
+    Promise.resolve(
+      nome === 'appuntamenti_fuori_orario' ? fuoriOrario : salva(argomenti ?? {}, nome),
+    ),
   );
   jest.mocked(supabase).mockReturnValue({ ...finto.client, rpc } as never);
   return rpc;
@@ -111,6 +116,7 @@ beforeEach(() => {
   ruolo({ proprietario: true, barbiereId: null });
   mockParametri.chi = 'b-luigi';
   delete mockParametri.id;
+  fuoriOrario = { data: [], error: null };
   jest.useFakeTimers({ now: new Date('2026-12-14T10:00:00Z'), advanceTimers: true });
 });
 
@@ -541,4 +547,100 @@ describe('periodi', () => {
     await apri(<PeriodoOrario />);
     expect(screen.queryByLabelText('Nome')).toBeNull();
   });
+});
+
+describe('fuori orario', () => {
+  const righe = [
+    {
+      appuntamento_id: 'a1',
+      barbiere_id: 'b-luigi',
+      inizio: '2026-12-19T18:45:00Z',
+      fine: '2026-12-19T19:15:00Z',
+      dal_salone: false,
+    },
+    {
+      appuntamento_id: 'a2',
+      barbiere_id: 'b-dario',
+      inizio: '2026-12-22T07:30:00Z',
+      fine: '2026-12-22T08:00:00Z',
+      dal_salone: true,
+    },
+  ];
+
+  it('nessuno: la sezione non c’è; la lettura chiede 366 giorni e una riga in più', async () => {
+    const rpc = backend();
+    await apri(<Orari />);
+    await screen.findByText('Martedì – sabato');
+    expect(screen.queryByTestId('fuori-orario')).toBeNull();
+    expect(rpc).toHaveBeenCalledWith('appuntamenti_fuori_orario', { giorni: 366, quanti: 101 });
+  });
+
+  it('in cima, con l’ora del salone, chi e da dove; un tocco apre l’agenda di quel giorno', async () => {
+    fuoriOrario = { data: righe, error: null };
+    backend();
+    await apri(<Orari />);
+    expect(await screen.findByText('Fuori orario · 2')).toBeOnTheScreen();
+    expect(screen.getByText('Sabato 19 dicembre')).toBeOnTheScreen();
+    expect(screen.getByText('19:45 – 20:15 · Luigi G. · Prenotato dall’app')).toBeOnTheScreen();
+    expect(screen.getByText('8:30 – 9:00 · Dario · Segnato dal salone')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('fuori-orario-a2'));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/agenda',
+      params: { giorno: '2026-12-22', barbiere: 'b-dario' },
+    });
+  });
+
+  it('il barbiere vede solo i suoi', async () => {
+    ruolo({ proprietario: false, barbiereId: 'b-dario' });
+    fuoriOrario = { data: righe, error: null };
+    backend();
+    await apri(<Orari />);
+    expect(await screen.findByText('Fuori orario · 1')).toBeOnTheScreen();
+    expect(screen.queryByTestId('fuori-orario-a1')).toBeNull();
+  });
+
+  it('"Tieni": una sola richiesta anche col doppio tocco, poi l’elenco si rilegge', async () => {
+    fuoriOrario = { data: righe, error: null };
+    const rpc = backend(() => ({ data: null, error: null }));
+    await apri(<Orari />);
+    const tieni = await screen.findByTestId('tieni-a1');
+    fuoriOrario = { data: righe.slice(1), error: null };
+    await fireEvent.press(tieni);
+    await fireEvent.press(tieni);
+    await act(async () => undefined);
+    expect(rpc.mock.calls.filter(([nome]) => nome === 'tieni_fuori_orario')).toEqual([
+      ['tieni_fuori_orario', { appuntamento_id: 'a1' }],
+    ]);
+    expect(await screen.findByText('Fuori orario · 1')).toBeOnTheScreen();
+  });
+
+  it('"Tieni" rifiutato (già passato o annullato): lo dice', async () => {
+    fuoriOrario = { data: righe, error: null };
+    backend((_a, nome) =>
+      nome === 'tieni_fuori_orario'
+        ? { data: null, error: { code: 'P0001', hint: 'non_modificabile', message: 'no' } }
+        : { data: 0, error: null },
+    );
+    await apri(<Orari />);
+    await fireEvent.press(await screen.findByTestId('tieni-a1'));
+    expect(await screen.findByRole('alert')).toBeOnTheScreen();
+  });
+
+  it('senza rete "Tieni" è spento; se la lettura non va, "Riprova"', async () => {
+    fuoriOrario = { data: righe, error: null };
+    backend();
+    await apri(<Orari />);
+    await screen.findByTestId('tieni-a1');
+    await act(async () => segnaEsitoLettura({ message: 'TypeError: Network request failed' }));
+    expect(screen.getByTestId('tieni-a1')).toBeDisabled();
+  });
+
+  it('lettura che non va: la sezione lo dice con "Riprova"', async () => {
+    fuoriOrario = { data: null, error: { message: 'non disponibile' } };
+    backend();
+    await apri(<Orari />);
+    expect(
+      await screen.findByTestId('errore-fuori-orario', {}, { timeout: 8000 }),
+    ).toBeOnTheScreen();
+  }, 15000);
 });

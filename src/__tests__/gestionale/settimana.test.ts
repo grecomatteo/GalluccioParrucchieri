@@ -10,6 +10,8 @@ import {
   fasceDaAggiungere,
   fasceDaInviare,
   fasceMassimeAlGiorno,
+  fuoriOrarioMostrati,
+  leggiFuoriOrario,
   leggiOrariDelSalone,
   leggiValidita,
   minutiDa,
@@ -19,7 +21,9 @@ import {
   salvaPeriodo,
   scelteOrari,
   testoDate,
+  testoFuoriOrario,
   testoLasciatiFuori,
+  tieniFuoriOrario,
   type Fascia,
 } from '@/lib/gestionale';
 
@@ -397,6 +401,93 @@ describe('periodi', () => {
     // Mai "questo appuntamento non c'è più" negli orari.
     expect(erroreOrario({ code: 'P0001', hint: 'non_trovato' })).toMatchObject({
       titolo: 'Qualcuno ha appena cambiato gli orari',
+    });
+  });
+});
+
+describe('fuori orario', () => {
+  const riga = (i: number) => ({
+    appuntamento_id: `a${i}`,
+    barbiere_id: 'b1',
+    inizio: '2026-12-19T18:45:00Z',
+    fine: '2026-12-19T19:15:00Z',
+    dal_salone: i % 2 === 0,
+  });
+
+  it('righe lette, rovinate scartate; oltre quelle mostrate: "altri"', async () => {
+    const poche = clientFinto({
+      'rpc:appuntamenti_fuori_orario': {
+        data: [riga(1), { ...riga(2), barbiere_id: null }, riga(3)],
+        error: null,
+      },
+    });
+    await expect(leggiFuoriOrario(poche.client)).resolves.toEqual({
+      righe: [
+        {
+          id: 'a1',
+          barbiereId: 'b1',
+          inizio: riga(1).inizio,
+          fine: riga(1).fine,
+          dalSalone: false,
+        },
+        {
+          id: 'a3',
+          barbiereId: 'b1',
+          inizio: riga(3).inizio,
+          fine: riga(3).fine,
+          dalSalone: false,
+        },
+      ],
+      altri: false,
+    });
+    expect(poche.chiamate[0]?.argomenti[0]).toEqual({
+      giorni: 366,
+      quanti: fuoriOrarioMostrati + 1,
+    });
+    const tante = clientFinto({
+      'rpc:appuntamenti_fuori_orario': {
+        data: Array.from({ length: fuoriOrarioMostrati + 1 }, (_, i) => riga(i)),
+        error: null,
+      },
+    });
+    const letti = await leggiFuoriOrario(tante.client);
+    expect(letti.righe).toHaveLength(fuoriOrarioMostrati);
+    expect(letti.altri).toBe(true);
+  });
+
+  it('ore nel fuso del salone, anche la notte del cambio dell’ora', () => {
+    const r = { id: 'a', barbiereId: 'b', dalSalone: false };
+    expect(
+      testoFuoriOrario(
+        { ...r, inizio: '2026-12-19T18:45:00Z', fine: '2026-12-19T19:15:00Z' },
+        'Europe/Rome',
+      ),
+    ).toEqual({ data: 'Sabato 19 dicembre', ore: '19:45 – 20:15', giorno: '2026-12-19' });
+    // 28 marzo 2027: alle 2:00 si passa alle 3:00.
+    expect(
+      testoFuoriOrario(
+        { ...r, inizio: '2027-03-28T00:30:00Z', fine: '2027-03-28T01:30:00Z' },
+        'Europe/Rome',
+      ),
+    ).toEqual({ data: 'Domenica 28 marzo', ore: '1:30 – 3:30', giorno: '2027-03-28' });
+    // Un fuso diverso da quello del telefono: conta quello del salone.
+    expect(
+      testoFuoriOrario(
+        { ...r, inizio: '2026-12-19T23:30:00Z', fine: '2026-12-20T00:00:00Z' },
+        'Europe/Rome',
+      ).giorno,
+    ).toBe('2026-12-20');
+  });
+
+  it('"Tieni" manda l’id; il rifiuto passa', async () => {
+    const finto = clientFinto({ 'rpc:tieni_fuori_orario': { data: null, error: null } });
+    await tieniFuoriOrario(finto.client, 'a1');
+    expect(finto.chiamate[0]?.argomenti[0]).toEqual({ appuntamento_id: 'a1' });
+    const rotto = clientFinto({
+      'rpc:tieni_fuori_orario': { data: null, error: { code: 'P0001', hint: 'non_modificabile' } },
+    });
+    await expect(tieniFuoriOrario(rotto.client, 'a1')).rejects.toMatchObject({
+      hint: 'non_modificabile',
     });
   });
 });

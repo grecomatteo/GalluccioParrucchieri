@@ -431,8 +431,8 @@ export function PannelloConferma({
       <View style={{ gap: tema.spazio.m }} testID="pannello-lascia-fuori">
         <Testo colore="testoSecondario">
           {quanti === 1
-            ? 'Resta valido e il cliente non riceve messaggi. Nell’agenda lo trovi segnato fuori orario.'
-            : 'Restano validi e i clienti non ricevono messaggi. Nell’agenda li trovi segnati fuori orario.'}
+            ? 'Resta valido e il cliente non riceve messaggi. Lo trovi in cima agli orari, per spostarlo, annullarlo o tenerlo.'
+            : 'Restano validi e i clienti non ricevono messaggi. Li trovi in cima agli orari, per spostarli, annullarli o tenerli.'}
         </Testo>
         <Pulsante
           titolo="Salva lo stesso"
