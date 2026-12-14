@@ -22,6 +22,8 @@
 //   npm run schermate                     tutte le grandezze
 //   npm run schermate -- --solo telefono  una grandezza (o più, separate da virgola)
 //   npm run schermate -- --senza-export   riusa l'export già fatto in dist-schermate/
+//   npm run schermate -- --nomi gestionale-servizi,gestionale-servizio
+//                                         solo le schermate il cui nome comincia così
 'use strict';
 
 const { spawnSync } = require('node:child_process');
@@ -138,6 +140,30 @@ const servizi = [
 const barbieriServizi = servizi.flatMap((s) =>
   barbieri.map((b) => ({ barbiere_id: b.id, servizio_id: s.id })),
 );
+// "Servizi e prezzi" (gestionale) legge i servizi con chi li fa e la sua durata, anche quelli
+// nascosti: un barbiere ci mette 45 minuti per il taglio (dati di prova) e c'è un servizio spento.
+// Solo questa lettura (con `barbieri_servizi` nella select) li vede: le schermate del cliente
+// restano quelle delle anteprime.
+const serviziDelSalone = [
+  ...servizi.map((s, i) => ({
+    ...s,
+    attivo: true,
+    barbieri_servizi: barbieri.map((b, j) => ({
+      barbiere_id: b.id,
+      durata_minuti: i === 0 && j === 3 ? 45 : null,
+    })),
+  })),
+  {
+    id: '50000009-0000-4000-8000-000000000000',
+    nome: 'Trattamento cute',
+    descrizione: '',
+    durata_minuti: 45,
+    prezzo_centesimi: 2500,
+    attivo: false,
+    barbieri_servizi: [{ barbiere_id: barbieri[0].id, durata_minuti: null }],
+  },
+];
+const barbieriDelSalone = barbieri.map((b) => ({ ...b, attivo: true }));
 // Orari liberi da domani (giovedì 10) a sabato 12, ora di Roma (UTC+1).
 const orariLiberi = [
   ['2026-12-10T08:30:00Z', 0],
@@ -487,6 +513,36 @@ const schermate = [
     staff: 'proprietario',
     azione: regoleSbagliate,
   },
+  { nome: 'gestionale-servizi', percorso: '/salone/servizi', staff: 'proprietario' },
+  {
+    nome: 'gestionale-servizi-caricamento',
+    percorso: '/salone/servizi',
+    staff: 'proprietario',
+    stato: 'attesa',
+  },
+  {
+    nome: 'gestionale-servizio',
+    percorso: `/salone/servizi/${servizi[0].id}`,
+    staff: 'proprietario',
+  },
+  {
+    nome: 'gestionale-servizio-nuovo-errori',
+    percorso: '/salone/servizi/nuovo',
+    staff: 'proprietario',
+    azione: servizioVuoto,
+  },
+  {
+    nome: 'gestionale-servizio-conferma',
+    percorso: `/salone/servizi/${servizi[0].id}`,
+    staff: 'proprietario',
+    azione: nascondiServizio,
+  },
+  {
+    nome: 'gestionale-servizio-elimina',
+    percorso: `/salone/servizi/${servizi[0].id}`,
+    staff: 'proprietario',
+    azione: eliminaServizio,
+  },
   {
     nome: 'gestionale-account-elimina',
     percorso: '/salone/account',
@@ -571,6 +627,25 @@ async function regoleSbagliate(pagina) {
   await pagina.getByRole('button', { name: 'Salva' }).click();
   await pagina.locator('[role=alert]:visible').first().waitFor();
   await pagina.evaluate(() => document.activeElement?.blur());
+}
+
+async function servizioVuoto(pagina) {
+  await pagina.getByRole('button', { name: 'Aggiungi servizio' }).click();
+  await pagina.locator('[role=alert]:visible').first().waitFor();
+  await pagina.evaluate(() => document.activeElement?.blur());
+}
+
+async function nascondiServizio(pagina) {
+  await pagina.getByRole('switch', { name: /Visibile ai clienti/ }).click();
+  await pagina.getByRole('button', { name: 'Salva', exact: true }).click();
+  await pagina.getByText('Salva lo stesso').waitFor();
+  await pagina.waitForTimeout(600);
+}
+
+async function eliminaServizio(pagina) {
+  await pagina.getByRole('button', { name: 'Elimina il servizio' }).click();
+  await pagina.getByText('Sì, elimina').waitFor();
+  await pagina.waitForTimeout(600);
 }
 
 async function datiSbagliati(pagina) {
@@ -658,6 +733,29 @@ async function backendFinto(contesto, stato, ruolo) {
         giorni > 1
           ? agendaDellaSettimana(dal ?? '2026-12-07', giorni)
           : agendaDelGiorno(dal ?? '2026-12-09'),
+      );
+    }
+    // "Servizi e prezzi": la lettura del gestionale e il salvataggio, che si ferma per chiedere
+    // conferma (spegnere il taglio tocca 3 appuntamenti futuri).
+    if (
+      tabella === 'servizi' &&
+      (url.searchParams.get('select') ?? '').includes('barbieri_servizi')
+    ) {
+      return rispondiJson(route, serviziDelSalone);
+    }
+    if (tabella === 'barbieri' && (url.searchParams.get('select') ?? '').includes('attivo')) {
+      return rispondiJson(route, barbieriDelSalone);
+    }
+    if (tabella === 'rpc/salva_servizio') {
+      return rispondiJson(
+        route,
+        {
+          code: 'P0001',
+          hint: 'tocca_appuntamenti',
+          details: '3',
+          message: '3 appuntamenti futuri: i clienti potranno solo disdirli',
+        },
+        400,
       );
     }
     const unoSolo = (richiesta.headers().accept ?? '').includes('vnd.pgrst.object');
@@ -1064,8 +1162,10 @@ function controllaCollegamenti() {
 // campo deve restare visibile sopra la tastiera e sotto la barra di stato, non coperto da altro
 // (la barra del menu che sale con la tastiera). Senza campi risponde null.
 async function apriTastiera(alto) {
-  // Solo i campi che aprono la tastiera, e non quelli dietro un pannello aperto.
-  const campo = [...document.querySelectorAll('input, textarea')].find(
+  // Solo i campi che aprono la tastiera, e non quelli dietro un pannello aperto: con una finestra
+  // modale (aria-modal) si cercano solo i suoi, quelli sotto non si raggiungono.
+  const modale = [...document.querySelectorAll('[aria-modal="true"]')].at(-1);
+  const campo = [...(modale ?? document).querySelectorAll('input, textarea')].find(
     (el) =>
       !['hidden', 'checkbox', 'radio', 'button', 'submit'].includes(el.type) &&
       !el.closest('[aria-hidden="true"], [inert]') &&
@@ -1214,8 +1314,12 @@ async function main() {
     fs.mkdirSync(path.join(cartellaUscita, grandezza.nome), { recursive: true });
   }
   // Ogni schermata ha il suo contesto del browser: si fotografano più schermate insieme.
+  // `--nomi`: mentre si lavora a una schermata si fotografa solo quella (prefissi del nome).
+  const indiceNomi = argomenti.indexOf('--nomi');
+  const nomi = indiceNomi >= 0 ? argomenti[indiceNomi + 1]?.split(',') : null;
+  const daFare = schermate.filter((s) => !nomi || nomi.some((n) => s.nome.startsWith(n)));
   const lavori = scelte.flatMap((grandezza) =>
-    schermate.map((schermata) => ({ grandezza, schermata })),
+    daFare.map((schermata) => ({ grandezza, schermata })),
   );
   // Quasi tutto il tempo è attesa (rete finta, animazioni, nuovi tentativi): due pagine per
   // processore, al massimo 8.

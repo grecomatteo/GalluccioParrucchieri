@@ -12,7 +12,7 @@ export type VoceSalone = {
   descrizione: string;
   icona: NomeIcona;
   /** Dove porta; `null` finché la schermata non c'è. */
-  rotta: '/salone/account' | '/salone/contatti' | '/salone/regole' | null;
+  rotta: '/salone/account' | '/salone/contatti' | '/salone/regole' | '/salone/servizi' | null;
   /** Anche il barbiere la vede. */
   barbiere: boolean;
 };
@@ -26,7 +26,7 @@ const gruppi: readonly (readonly VoceSalone[])[] = [
       titolo: 'Servizi e prezzi',
       descrizione: 'Durate, prezzi e chi li fa',
       icona: 'forbici',
-      rotta: null,
+      rotta: '/salone/servizi',
       barbiere: false,
     },
     {
