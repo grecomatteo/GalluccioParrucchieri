@@ -56,8 +56,12 @@ const emailCliente = 'marco.rossi@esempio.it';
 // Dati del salone dal profilo Instagram (indicati da Matteo l'11/12/2026). Servizi, prezzi e
 // pausa pranzo non sono ancora confermati: restano quelli delle anteprime approvate.
 const impostazioni = {
+  aggiornato_il: '2026-12-08T18:00:00.000000+00:00',
   fuso_orario: 'Europe/Rome',
+  passo_minuti: 15,
   giorni_prenotabili: 60,
+  minuti_preavviso: 30,
+  max_modifiche_giornaliere: 10,
   ore_limite_modifica: 3,
   ora_promemoria_giorno_prima: '18:00:00',
   minuti_promemoria_prima: 60,
@@ -68,6 +72,9 @@ const impostazioni = {
   instagram: 'galluccioparrucchieri',
   latitudine: null,
   longitudine: null,
+  patrono_nome: null,
+  patrono_giorno: null,
+  patrono_mese: null,
 };
 
 // Da martedì a sabato, 8:30-20:30.
@@ -93,24 +100,28 @@ const barbieri = [
     nome: 'Luigi G.',
     specialita: '',
     foto_percorso: null,
+    attivo: true,
   },
   {
     id: 'b0000002-0000-4000-8000-000000000000',
     nome: 'Vincenzo V.',
     specialita: '',
     foto_percorso: null,
+    attivo: true,
   },
   {
     id: 'b0000003-0000-4000-8000-000000000000',
     nome: 'Vincenzo I.',
     specialita: '',
     foto_percorso: null,
+    attivo: true,
   },
   {
     id: 'b0000004-0000-4000-8000-000000000000',
     nome: 'Emanuele I.',
     specialita: '',
     foto_percorso: null,
+    attivo: true,
   },
 ];
 
@@ -281,6 +292,53 @@ function agendaDelGiorno(dal) {
   };
 }
 
+// La settimana (agenda_salone con `giorni` 7): la giornata tipo da martedì a sabato, con qualche
+// appuntamento in meno a giorni alterni; lunedì e domenica il salone è chiuso.
+function agendaDellaSettimana(dal, giorni) {
+  const giorniVeri = Array.from({ length: giorni }, (_, n) => {
+    const d = new Date(`${dal}T12:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + n);
+    return d.toISOString().slice(0, 10);
+  });
+  const base = agendaDelGiorno(dal);
+  const lavorativi = giorniVeri.filter(
+    (g) => ![0, 1].includes(new Date(`${g}T12:00:00Z`).getUTCDay()),
+  );
+  const giornate = lavorativi.map((g, n) => {
+    const a = agendaDelGiorno(g);
+    return {
+      ...a,
+      appuntamenti: a.appuntamenti
+        .filter((_, k) => (k + n) % 3 !== 0 || g === '2026-12-09')
+        .map((x, k) => ({ ...x, id: `c${String(n * 100 + k).padStart(7, '0')}${x.id.slice(8)}` })),
+    };
+  });
+  return {
+    ...base,
+    giorni,
+    appuntamenti: giornate.flatMap((a) => a.appuntamenti),
+    fasce: giornate.flatMap((a) => a.fasce),
+    chiusure: giornate.flatMap((a) => a.chiusure),
+    liberi: giornate.flatMap((a) => a.liberi),
+  };
+}
+
+// Chi può entrare (rpc staff, solo proprietario): Luigi con la sua scheda, i barbieri con la loro.
+const personeStaff = [
+  ['c0000001', 'Luigi', 'Galluccio', 'luigi@esempio.it', true, 0],
+  ['c0000002', 'Vincenzo', 'Vitale', 'vincenzo@esempio.it', false, 1],
+  ['c0000003', 'Vincenzo', 'Iannone', 'vincenzo.iannone@esempio.it', false, 2],
+  ['c0000004', 'Emanuele', null, 'emanuele.salone.galluccio@esempio.it', false, 3],
+].map(([id, nome, cognome, email, proprietario, b]) => ({
+  utente_id: `${id}-0000-4000-8000-000000000000`,
+  nome,
+  cognome,
+  email,
+  proprietario,
+  barbiere_id: barbieri[b].id,
+  barbiere: barbieri[b].nome,
+}));
+
 function tokenFinto(email = emailCliente) {
   const base64 = (valore) => Buffer.from(JSON.stringify(valore)).toString('base64url');
   const scadenza = Math.floor(adesso.getTime() / 1000) + 3600 * 24 * 365;
@@ -406,6 +464,11 @@ const schermate = [
     staff: 'barbiere',
   },
   {
+    nome: 'gestionale-agenda-settimana',
+    percorso: '/agenda?vista=settimana',
+    staff: 'barbiere',
+  },
+  {
     nome: 'gestionale-agenda-caricamento',
     percorso: '/agenda',
     staff: 'proprietario',
@@ -424,6 +487,51 @@ const schermate = [
   { nome: 'gestionale-caricamento', percorso: '/salone', staff: 'barbiere', stato: 'attesa' },
   { nome: 'gestionale-errore', percorso: '/salone', staff: 'barbiere', stato: 'errore' },
   { nome: 'gestionale-account', percorso: '/salone/account', staff: 'barbiere' },
+  { nome: 'gestionale-contatti', percorso: '/salone/contatti', staff: 'proprietario' },
+  {
+    nome: 'gestionale-contatti-errori',
+    percorso: '/salone/contatti',
+    staff: 'proprietario',
+    azione: contattiSbagliati,
+  },
+  {
+    nome: 'gestionale-contatti-caricamento',
+    percorso: '/salone/contatti',
+    staff: 'proprietario',
+    stato: 'attesa',
+  },
+  { nome: 'gestionale-regole', percorso: '/salone/regole', staff: 'proprietario' },
+  {
+    nome: 'gestionale-regole-errori',
+    percorso: '/salone/regole',
+    staff: 'proprietario',
+    azione: regoleSbagliate,
+  },
+  { nome: 'gestionale-accessi', percorso: '/salone/accessi', staff: 'proprietario' },
+  {
+    nome: 'gestionale-accessi-caricamento',
+    percorso: '/salone/accessi',
+    staff: 'proprietario',
+    stato: 'attesa',
+  },
+  { nome: 'gestionale-accessi-nuovo', percorso: '/salone/persona', staff: 'proprietario' },
+  {
+    nome: 'gestionale-accessi-persona',
+    percorso: `/salone/persona?utente=${personeStaff[1].utente_id}`,
+    staff: 'proprietario',
+  },
+  {
+    nome: 'gestionale-accessi-proprietario',
+    percorso: `/salone/persona?utente=${personeStaff[1].utente_id}`,
+    staff: 'proprietario',
+    azione: confermaProprietario,
+  },
+  {
+    nome: 'gestionale-accessi-togli',
+    percorso: `/salone/persona?utente=${personeStaff[1].utente_id}`,
+    staff: 'proprietario',
+    azione: apriTogliAccesso,
+  },
   {
     nome: 'gestionale-account-elimina',
     percorso: '/salone/account',
@@ -492,6 +600,35 @@ async function apriEliminazione(pagina) {
   await pagina.getByRole('button', { name: "Elimina l'account" }).click();
   await pagina.getByText("Eliminare l'account?").waitFor();
   await pagina.waitForTimeout(600);
+}
+
+async function confermaProprietario(pagina) {
+  await pagina.getByRole('radio', { name: /Proprietario/ }).click();
+  await pagina.getByRole('button', { name: 'Salva' }).click();
+  await pagina.getByText('Sì, dai il ruolo di proprietario').waitFor();
+  await pagina.waitForTimeout(600);
+}
+
+async function apriTogliAccesso(pagina) {
+  await pagina.getByRole('button', { name: 'Togli l’accesso' }).click();
+  await pagina.getByText('Sì, togli l’accesso').waitFor();
+  await pagina.waitForTimeout(600);
+}
+
+async function contattiSbagliati(pagina) {
+  await campo(pagina, 'Telefono').fill('12ab');
+  await campo(pagina, 'Instagram').fill('salone..galluccio');
+  await pagina.getByRole('button', { name: 'Salva' }).click();
+  await pagina.locator('[role=alert]:visible').first().waitFor();
+  await pagina.evaluate(() => document.activeElement?.blur());
+}
+
+async function regoleSbagliate(pagina) {
+  await campo(pagina, 'Un orario ogni quanti minuti').fill('90');
+  await campo(pagina, 'Il giorno prima, a che ora').fill('25:00');
+  await pagina.getByRole('button', { name: 'Salva' }).click();
+  await pagina.locator('[role=alert]:visible').first().waitFor();
+  await pagina.evaluate(() => document.activeElement?.blur());
 }
 
 async function datiSbagliati(pagina) {
@@ -573,8 +710,13 @@ async function backendFinto(contesto, stato, ruolo) {
       if (stato === 'errore-agenda') {
         return rispondiJson(route, { message: 'non disponibile' }, 503);
       }
-      const { dal } = richiesta.postDataJSON() ?? {};
-      return rispondiJson(route, agendaDelGiorno(dal ?? '2026-12-09'));
+      const { dal, giorni } = richiesta.postDataJSON() ?? {};
+      return rispondiJson(
+        route,
+        giorni > 1
+          ? agendaDellaSettimana(dal ?? '2026-12-07', giorni)
+          : agendaDelGiorno(dal ?? '2026-12-09'),
+      );
     }
     const unoSolo = (richiesta.headers().accept ?? '').includes('vnd.pgrst.object');
     const righe = {
@@ -585,6 +727,7 @@ async function backendFinto(contesto, stato, ruolo) {
       servizi,
       barbieri_servizi: barbieriServizi,
       'rpc/orari_salone': orariSalone,
+      'rpc/staff': personeStaff,
       'rpc/miei_appuntamenti': mieiAppuntamenti,
       'rpc/orari_liberi': orariLiberi,
       'rpc/primi_posti_liberi': orariLiberi.slice(0, 2),

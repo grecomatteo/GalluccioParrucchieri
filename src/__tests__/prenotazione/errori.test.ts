@@ -36,6 +36,7 @@ describe('errori di prenotazione', () => {
   it.each([
     ['fuori_orario', 'orario_preso'],
     ['chiuso', 'orario_preso'],
+    ['lascia_buco', 'orario_preso'],
     ['troppo_presto', 'orario_preso'],
     ['nel_passato', 'orario_preso'],
     ['orario_non_valido', 'orario_preso'],

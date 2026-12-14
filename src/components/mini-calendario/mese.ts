@@ -53,3 +53,19 @@ export function leggiData(valore: unknown): DataCalendario | null {
   if (giorno > new Date(Date.UTC(anno, mese, 0)).getUTCDate()) return null;
   return { anno, mese, giorno };
 }
+
+/** Negativo se `a` viene prima di `b`, zero se sono lo stesso giorno, positivo se dopo. */
+export function confrontaDate(a: DataCalendario, b: DataCalendario): number {
+  return Date.UTC(a.anno, a.mese - 1, a.giorno) - Date.UTC(b.anno, b.mese - 1, b.giorno);
+}
+
+/** Il giorno `n` giorni dopo (o prima, con `n` negativo), senza passare dalle ore: niente ora legale. */
+export function aggiungiGiorni({ anno, mese, giorno }: DataCalendario, n: number): DataCalendario {
+  const data = new Date(Date.UTC(anno, mese - 1, giorno + n));
+  return { anno: data.getUTCFullYear(), mese: data.getUTCMonth() + 1, giorno: data.getUTCDate() };
+}
+
+/** Quanti giorni dal primo all'ultimo, compresi tutti e due: dal 10 all'11 sono 2. */
+export function giorniCompresi(dal: DataCalendario, al: DataCalendario): number {
+  return Math.round(confrontaDate(al, dal) / 86_400_000) + 1;
+}

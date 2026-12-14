@@ -36,6 +36,10 @@ export const chiaviGestionale = {
   dettagli: (idUtente: string) => ['gestionale', idUtente, 'appuntamento'] as const,
   appuntamento: (idUtente: string, id: string) =>
     ['gestionale', idUtente, 'appuntamento', id] as const,
+  /** Contatti e regole delle prenotazioni, come li vede il proprietario nel gestionale. */
+  impostazioni: (idUtente: string) => ['gestionale', idUtente, 'impostazioni'] as const,
+  /** Chi può entrare: lo staff con le email, e le schede dei barbieri da collegare. */
+  accessi: (idUtente: string) => ['gestionale', idUtente, 'accessi'] as const,
   tuttiOrariLiberi: (idUtente: string) => ['gestionale', idUtente, 'orari-liberi'] as const,
   orariLiberi: (idUtente: string, r: RichiestaOrariLiberi) =>
     [

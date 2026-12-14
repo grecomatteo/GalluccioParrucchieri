@@ -1,0 +1,219 @@
+// L'ossatura comune di "Contatti e mappa" e "Regole delle prenotazioni": legge le impostazioni del
+// salone, tiene il testo dei campi, controlla prima di partire con gli stessi limiti del database,
+// scrive solo i valori cambiati e torna a Salone. Gli errori vanno sotto il campo giusto (anche
+// quelli del database, dal nome del vincolo); se un altro proprietario ha salvato nel frattempo, il
+// modulo si riempie con i valori di adesso e lo dice. Senza rete si guarda e basta.
+import { router, useNavigation } from 'expo-router';
+import { useRef, useState, type ReactNode } from 'react';
+import { View } from 'react-native';
+
+import { AvvisoInLinea } from '@/components/avviso';
+import type { RiferimentoCampo } from '@/components/campo';
+import { ErroreSezione } from '@/components/home/sezione';
+import { SchermataModulo } from '@/components/modulo';
+import { Pulsante } from '@/components/pulsante';
+import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
+import {
+  campoDelVincolo,
+  cambiDaScrivere,
+  erroreDelSalone,
+  useImpostazioniSalone,
+  useSalvaImpostazioni,
+  useSoloLettura,
+  type CambiImpostazioni,
+  type EsitoValidazione,
+  type ImpostazioniSalone,
+} from '@/lib/gestionale';
+import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
+import { inizioSalone } from '@/lib/ruolo/guardie';
+import { tema } from '@/theme';
+
+export const testoSenzaRete =
+  'Senza rete le impostazioni si possono solo guardare. Salva quando torna la connessione.';
+
+export type ConfigModulo<C extends string, V extends CambiImpostazioni> = {
+  /** I campi nell'ordine dello schermo: il primo con un errore prende il fuoco. */
+  campi: readonly C[];
+  grezziDa: (dati: ImpostazioniSalone) => Record<C, string>;
+  /** I valori letti, per scrivere solo quelli cambiati. */
+  valoriDa: (dati: ImpostazioniSalone) => V;
+  valida: (grezzi: Record<C, string>) => EsitoValidazione<V, C>;
+};
+
+type PropsCaricamento = {
+  etichettaCaricamento: string;
+  campi: number;
+  /** Il modulo, quando le impostazioni sono lette. */
+  children: (dati: ImpostazioniSalone, rileggi: Rileggi) => ReactNode;
+};
+
+type Rileggi = () => Promise<{ data?: ImpostazioniSalone }>;
+
+/** Legge le impostazioni: skeleton mentre arrivano, "Riprova" se non arrivano, poi il modulo. */
+export function CaricaImpostazioni({ etichettaCaricamento, campi, children }: PropsCaricamento) {
+  const impostazioni = useImpostazioniSalone();
+  if (impostazioni.data !== undefined) return children(impostazioni.data, impostazioni.refetch);
+  return impostazioni.isError ? (
+    <Contenitore>
+      <ErroreSezione onRiprova={() => void impostazioni.refetch()} testID="errore-impostazioni" />
+    </Contenitore>
+  ) : (
+    <ModuloSkeleton etichetta={etichettaCaricamento} campi={campi} />
+  );
+}
+
+/**
+ * Lo stato del modulo, dalla lettura `iniziali`. La base è la lettura da cui parte: una rilettura
+ * in sottofondo (un altro proprietario che salva) non cancella quello che si sta scrivendo; il
+ * salvataggio lo scopre e lo dice.
+ */
+export function useModuloImpostazioni<C extends string, V extends CambiImpostazioni>(
+  config: ConfigModulo<C, V>,
+  iniziali: ImpostazioniSalone,
+  rileggi: Rileggi,
+) {
+  const [base, setBase] = useState(iniziali);
+  const [valori, setValori] = useState(() => config.grezziDa(iniziali));
+  const [errori, setErrori] = useState<Partial<Record<C, string>>>({});
+  const [avviso, setAvviso] = useState<Avviso | null>(null);
+  const salvataggio = useSalvaImpostazioni();
+  // Il pulsante si blocca da solo, "Fatto" sulla tastiera no: un ref ferma il secondo invio subito
+  // (lo stato di React arriverebbe al render dopo).
+  const occupato = useRef(false);
+  const riferimenti = useRef(new Map<C, RiferimentoCampo>());
+  const navigazione = useNavigation();
+
+  function cambia(campo: C, valore: string) {
+    setValori((v) => ({ ...v, [campo]: valore }));
+    setErrori((e) => (e[campo] ? { ...e, [campo]: undefined } : e));
+  }
+
+  function mostraErrori(nuovi: Partial<Record<C, string>>) {
+    setErrori(nuovi);
+    const primo = config.campi.find((c) => nuovi[c]);
+    if (primo) riferimenti.current.get(primo)?.focus();
+  }
+
+  async function salva() {
+    if (occupato.current) return;
+    setAvviso(null);
+    const esito = config.valida(valori);
+    if (esito.valori === null) {
+      mostraErrori(esito.errori ?? {});
+      return;
+    }
+    setErrori({});
+    const riga = cambiDaScrivere(config.valoriDa(base), esito.valori);
+    occupato.current = true;
+    try {
+      await salvataggio.mutateAsync({ versione: base.versione, riga });
+      // Si torna a Salone solo se la pagina è ancora quella in vista.
+      if (!navigazione.isFocused()) return;
+      if (router.canGoBack()) router.back();
+      else router.replace(inizioSalone);
+    } catch (errore) {
+      const campo = campoDelVincolo(errore) as C | null;
+      if (campo && config.campi.includes(campo)) {
+        mostraErrori({ [campo]: 'Il salone non accetta questo valore.' } as Partial<
+          Record<C, string>
+        >);
+        return;
+      }
+      const e = erroreDelSalone(errore);
+      if (e.codice === 'impostazioni_cambiate') {
+        const { data } = await rileggi();
+        if (data) {
+          setBase(data);
+          setValori(config.grezziDa(data));
+        }
+        setAvviso({ testo: `${e.titolo}. ${e.testo}`, tipo: 'informazione' });
+        return;
+      }
+      setAvviso({
+        testo: e.azione === 'rete' ? testoSenzaRete : `${e.titolo}. ${e.testo}`,
+        tipo: 'errore',
+      });
+    } finally {
+      occupato.current = false;
+    }
+  }
+
+  return {
+    dati: base,
+    valori,
+    errori,
+    avviso,
+    inCorso: salvataggio.isPending,
+    cambia,
+    /** Il riferimento di un campo, per portarci il fuoco. */
+    rif: (campo: C) => (r: RiferimentoCampo | null) => {
+      if (r) riferimenti.current.set(campo, r);
+      else riferimenti.current.delete(campo);
+    },
+    /** "Avanti" sulla tastiera: il campo dopo, o il salvataggio dall'ultimo. */
+    avanti: (campo: C) => {
+      const dopo = config.campi[config.campi.indexOf(campo) + 1];
+      if (dopo) riferimenti.current.get(dopo)?.focus();
+      else void salva();
+    },
+    salva: () => void salva(),
+  };
+}
+
+type Avviso = { testo: string; tipo: 'errore' | 'informazione' };
+
+/** La pagina del modulo: i campi, gli avvisi e "Salva" in basso, che sale con la tastiera. */
+export function PaginaImpostazioni({
+  children,
+  avviso,
+  inCorso,
+  onSalva,
+}: {
+  children: ReactNode;
+  avviso: Avviso | null;
+  inCorso: boolean;
+  onSalva: () => void;
+}) {
+  const soloLettura = useSoloLettura();
+  return (
+    <Contenitore
+      piede={
+        <Pulsante
+          titolo="Salva"
+          onPress={onSalva}
+          inCaricamento={inCorso}
+          disattivato={soloLettura}
+          testID="salva-impostazioni"
+        />
+      }
+    >
+      {children}
+      {soloLettura ? <AvvisoInLinea tipo="informazione">{testoSenzaRete}</AvvisoInLinea> : null}
+      {avviso ? <AvvisoInLinea tipo={avviso.tipo}>{avviso.testo}</AvvisoInLinea> : null}
+    </Contenitore>
+  );
+}
+
+/** Il menu del gestionale sotto i 900 punti resta visibile: il pulsante Salva sta sopra di lui. */
+function Contenitore({ children, piede }: { children: ReactNode; piede?: ReactNode }) {
+  return (
+    <SchermataModulo spazioInFondo={useSpazioSottoIlMenu()} piede={piede}>
+      {children}
+    </SchermataModulo>
+  );
+}
+
+function ModuloSkeleton({ etichetta, campi }: { etichetta: string; campi: number }) {
+  return (
+    <Contenitore>
+      <GruppoSkeleton etichetta={etichetta}>
+        <View style={{ gap: tema.spazio.m }} testID="attesa-impostazioni">
+          <Skeleton larghezza="50%" altezza={tema.spazio.xl} />
+          {Array.from({ length: campi }, (_, i) => (
+            <Skeleton key={i} altezza={tema.misura.campo} raggio="controllo" />
+          ))}
+        </View>
+      </GruppoSkeleton>
+    </Contenitore>
+  );
+}

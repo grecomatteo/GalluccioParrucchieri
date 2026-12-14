@@ -1,6 +1,8 @@
-// Intestazione dell'agenda (schermate 22 e 25): occhiello con il giorno, titolo, conteggio degli
-// appuntamenti, frecce per il giorno prima e dopo, "Oggi" per tornarci. Sul telefono in verticale
+// Intestazione dell'agenda (schermate 22, 23 e 25): occhiello con il giorno o la settimana, titolo,
+// conteggio degli appuntamenti, frecce per il giorno (o la settimana) prima e dopo, "Oggi" per
+// tornarci, segmenti delle viste. Sul telefono in verticale
 // sotto ci sono anche la striscia dei giorni della settimana e le pillole dei barbieri.
+import type { ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { GruppoScelte } from '@/components/gruppo-scelte';
@@ -9,7 +11,13 @@ import { Pillola } from '@/components/pillola';
 import { Skeleton } from '@/components/skeleton';
 import { TesseraGiorno } from '@/components/tessera-giorno';
 import { Etichetta, Testo, Titolo } from '@/components/testo';
-import { giornoSettimana, numeroGiorno, settimanaDi, titoloGiorno } from '@/lib/gestionale/giorni';
+import {
+  giornoSettimana,
+  numeroGiorno,
+  settimanaDi,
+  titoloGiorno,
+  titoloSettimana,
+} from '@/lib/gestionale/giorni';
 import { siglaGiorno } from '@/lib/salone/fuso';
 import { tema } from '@/theme';
 
@@ -22,6 +30,10 @@ export type PropsTestataAgenda = {
   onSposta: (verso: -1 | 1) => void;
   /** Telefono in verticale: striscia dei giorni sotto il titolo. */
   compatta: boolean;
+  /** Vista "Settimana": occhiello con la settimana e frecce di sette giorni. */
+  settimana?: boolean;
+  /** I segmenti delle viste, sotto il conteggio. */
+  viste?: ReactNode;
 };
 
 export function TestataAgenda({
@@ -31,12 +43,21 @@ export function TestataAgenda({
   onGiorno,
   onSposta,
   compatta,
+  settimana = false,
+  viste = null,
 }: PropsTestataAgenda) {
-  const eOggi = giorno === oggi;
+  const giorni = settimana ? settimanaDi(giorno) : null;
+  const eOggi = giorni ? oggi !== null && giorni.includes(oggi) : giorno === oggi;
+  const occhiello = giorni
+    ? `${eOggi ? 'Questa settimana' : 'Settimana'} · ${titoloSettimana(giorni)}`
+    : eOggi
+      ? `Oggi · ${titoloGiorno(giorno)}`
+      : titoloGiorno(giorno);
+  const passo = settimana ? 'Settimana' : 'Giorno';
   return (
     <View style={{ gap: tema.spazio.s }}>
       <View style={{ gap: tema.spazio.xxs }}>
-        <Etichetta>{eOggi ? `Oggi · ${titoloGiorno(giorno)}` : titoloGiorno(giorno)}</Etichetta>
+        <Etichetta>{occhiello}</Etichetta>
         <Titolo livello="m">Agenda.</Titolo>
       </View>
       {/* Conteggio a sinistra, comandi a destra; con il testo grande i comandi vanno sotto. */}
@@ -60,10 +81,11 @@ export function TestataAgenda({
           {oggi && !eOggi ? (
             <Pillola titolo="Oggi" onPress={() => onGiorno(oggi)} testID="agenda-oggi" />
           ) : null}
-          <Freccia icona="indietro" etichetta="Giorno prima" onPress={() => onSposta(-1)} />
-          <Freccia icona="avanti" etichetta="Giorno dopo" onPress={() => onSposta(1)} />
+          <Freccia icona="indietro" etichetta={`${passo} prima`} onPress={() => onSposta(-1)} />
+          <Freccia icona="avanti" etichetta={`${passo} dopo`} onPress={() => onSposta(1)} />
         </View>
       </View>
+      {viste}
       {compatta ? <StrisciaSettimana giorno={giorno} oggi={oggi} onGiorno={onGiorno} /> : null}
     </View>
   );
@@ -149,26 +171,26 @@ function GiorniDellaSettimana({
   ));
 }
 
-/** Le pillole dei barbieri sul telefono in verticale: una colonna alla volta. */
+/** Le pillole dei barbieri: sul telefono in verticale una colonna alla volta, e nella settimana. */
 export function PilloleBarbieri({
   barbieri,
   scelto,
   onScegli,
+  margine = tema.spazio.margineSchermata,
 }: {
   barbieri: readonly { id: string; nome: string }[];
   scelto: string | null;
   onScegli: (id: string) => void;
+  /** Il margine laterale della schermata: le pillole scorrono fino al bordo. */
+  margine?: number;
 }) {
   return (
     <GruppoScelte nome="Barbiere">
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        style={{ marginHorizontal: -tema.spazio.margineSchermata }}
-        contentContainerStyle={{
-          paddingHorizontal: tema.spazio.margineSchermata,
-          gap: tema.spazio.xs,
-        }}
+        style={{ marginHorizontal: -margine }}
+        contentContainerStyle={{ paddingHorizontal: margine, gap: tema.spazio.xs }}
       >
         <VociBarbieri barbieri={barbieri} scelto={scelto} onScegli={onScegli} />
       </ScrollView>

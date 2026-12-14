@@ -45,3 +45,20 @@ export function SoloStaff({ attesa, errore, children }: PropsSoloStaff) {
       return <Redirect href="/" />;
   }
 }
+
+/** Dove torna un barbiere che apre una schermata di Salone del solo proprietario. */
+export const inizioSalone = '/salone';
+
+/**
+ * Schermate di Salone del solo proprietario (servizi, barbieri, contatti, regole, accessi): il
+ * barbiere che ci arriva da un indirizzo torna all'elenco di Salone. Sta dentro il gestionale,
+ * quindi il ruolo dello staff c'è già; mentre si rilegge si mostra la schermata, che legge dati
+ * che il database dà comunque solo al proprietario.
+ */
+export function SoloProprietario({ children }: { children: ReactNode }) {
+  const ruolo = useRuolo();
+  if (ruolo.stato === 'staff' && !ruolo.ruolo.proprietario) {
+    return <Redirect href={inizioSalone} />;
+  }
+  return children;
+}
