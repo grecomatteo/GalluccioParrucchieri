@@ -12,7 +12,7 @@ export type VoceSalone = {
   descrizione: string;
   icona: NomeIcona;
   /** Dove porta; `null` finché la schermata non c'è. */
-  rotta: '/salone/account' | null;
+  rotta: '/salone/account' | '/salone/contatti' | '/salone/regole' | null;
   /** Anche il barbiere la vede. */
   barbiere: boolean;
 };
@@ -50,7 +50,7 @@ const gruppi: readonly (readonly VoceSalone[])[] = [
       titolo: 'Regole delle prenotazioni',
       descrizione: 'Preavviso, giorni prenotabili, promemoria',
       icona: 'regole',
-      rotta: null,
+      rotta: '/salone/regole',
       barbiere: false,
     },
     {
@@ -58,7 +58,7 @@ const gruppi: readonly (readonly VoceSalone[])[] = [
       titolo: 'Contatti e mappa',
       descrizione: 'Indirizzo, telefono, WhatsApp, Instagram',
       icona: 'mappa',
-      rotta: null,
+      rotta: '/salone/contatti',
       barbiere: false,
     },
     {

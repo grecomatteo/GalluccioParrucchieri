@@ -58,11 +58,11 @@ describe('righe di Salone', () => {
     ).toEqual(['orari', 'account']);
   });
 
-  it('oggi è accesa solo "Il mio account": le altre arrivano con le prossime PR', () => {
+  it('le righe senza schermata sono spente: arrivano con le prossime PR', () => {
     const accese = vociSalone(luigi)
       .flat()
       .filter((v) => v.rotta);
-    expect(accese.map((v) => v.chiave)).toEqual(['account']);
+    expect(accese.map((v) => v.chiave)).toEqual(['regole', 'contatti', 'account']);
   });
 });
 
