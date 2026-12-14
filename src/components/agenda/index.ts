@@ -11,9 +11,11 @@ export { altezzaRigaOra, larghezzaOre, RigaOra, type PropsRigaOra } from './riga
 export { ZonaTratteggiata, type PropsZonaTratteggiata } from './zona';
 export {
   GrigliaGiorno,
+  GrigliaSettimana,
   GrigliaSkeleton,
   riassunto,
   type PropsGrigliaGiorno,
+  type PropsGrigliaSettimana,
 } from './griglia-giorno';
 export { ScorriGiorni } from './scorri-giorni';
 export { PilloleBarbieri, TestataAgenda, type PropsTestataAgenda } from './testata-agenda';

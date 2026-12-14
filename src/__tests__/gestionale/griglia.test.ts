@@ -3,6 +3,7 @@ import {
   etichettaBlocco,
   etichettaZona,
   grigliaDelGiorno,
+  grigliaDellaSettimana,
   oraDaMinuti,
   statoNellaGriglia,
 } from '@/lib/gestionale';
@@ -255,5 +256,99 @@ describe('testi della griglia', () => {
     expect(etichettaBlocco(a, 'inCorso')).toBe(
       'Cliente, Taglio, dalle 10:30 all’11:15, in corso, fisso, fuori orario',
     );
+  });
+});
+
+describe('grigliaDellaSettimana', () => {
+  // Settimana dal lunedì 7 al domenica 13 dicembre 2026: Luigi lavora martedì, giovedì e sabato.
+  const settimana = [
+    '2026-12-07',
+    '2026-12-08',
+    '2026-12-09',
+    '2026-12-10',
+    '2026-12-11',
+    '2026-12-12',
+    '2026-12-13',
+  ];
+  function settimanale(campi: Record<string, unknown> = {}) {
+    return agenda({
+      dal: settimana[0],
+      giorni: 7,
+      fasce: [
+        fascia('b1', '09:00:00', '13:00:00', '2026-12-08'),
+        fascia('b1', '14:00:00', '19:00:00', '2026-12-08'),
+        fascia('b1', '10:00:00', '18:00:00', '2026-12-10'),
+        fascia('b1', '08:00:00', '12:00:00', '2026-12-12'),
+        fascia('b2', '07:00:00', '21:00:00', '2026-12-09'),
+      ],
+      ...campi,
+    });
+  }
+
+  it('una colonna per i giorni con una fascia, tutte con le stesse ore', () => {
+    const g = grigliaDellaSettimana(settimanale(), 'b1', settimana, null);
+    expect(g.colonne.map((c) => c.giorno)).toEqual(['2026-12-08', '2026-12-10', '2026-12-12']);
+    // Dalle 8 del sabato alle 19 del martedì; le fasce di Marco non contano.
+    expect([g.da, g.a]).toEqual([480, 1140]);
+    expect(g.colonne.every((c) => c.barbiere.id === 'b1')).toBe(true);
+    expect(new Set(g.colonne.map((c) => c.chiave)).size).toBe(3);
+    expect(g.colonne[2]?.zone).toEqual([{ tipo: 'fuori', da: 720, a: 1140 }]);
+  });
+
+  it('un giorno senza fascia ma con un appuntamento ha la sua colonna, a riposo', () => {
+    const g = grigliaDellaSettimana(
+      settimanale({
+        appuntamenti: [app('x', '2026-12-09T10:00:00Z', '2026-12-09T10:30:00Z')],
+      }),
+      'b1',
+      settimana,
+      null,
+    );
+    const mercoledi = g.colonne.find((c) => c.giorno === '2026-12-09');
+    expect(mercoledi?.blocchi.map((b) => b.appuntamento.id)).toEqual(['x']);
+    expect(mercoledi?.quanti).toBe(1);
+    expect(mercoledi?.zone.every((z) => z.tipo === 'riposo')).toBe(true);
+    expect(g.colonne.map((c) => c.giorno)).toHaveLength(4);
+  });
+
+  it('il primo posto libero solo nella colonna di oggi', () => {
+    const g = grigliaDellaSettimana(
+      settimanale({ liberi: [{ barbiere_id: 'b1', inizio: '2026-12-10T15:00:00Z' }] }),
+      'b1',
+      settimana,
+      '2026-12-10',
+    );
+    expect(g.colonne.map((c) => c.libero !== null)).toEqual([false, true, false]);
+  });
+
+  it('vuota per un barbiere che non lavora mai o che non esiste', () => {
+    expect(grigliaDellaSettimana(settimanale({ fasce: [] }), 'b1', settimana, null).vuota).toBe(
+      true,
+    );
+    expect(grigliaDellaSettimana(settimanale(), 'nessuno', settimana, null).vuota).toBe(true);
+  });
+
+  it('la chiusura del salone copre la colonna del suo giorno, non le altre', () => {
+    const g = grigliaDellaSettimana(
+      settimanale({
+        chiusure: [
+          {
+            id: 'c1',
+            barbiere_id: null,
+            inizio: '2026-12-09T23:00:00Z',
+            fine: '2026-12-10T23:00:00Z',
+          },
+        ],
+      }),
+      'b1',
+      settimana,
+      null,
+    );
+    expect(g.colonne.find((c) => c.giorno === '2026-12-10')?.zone).toEqual([
+      { tipo: 'chiuso', da: 480, a: 1140 },
+    ]);
+    expect(
+      g.colonne.find((c) => c.giorno === '2026-12-08')?.zone.some((z) => z.tipo === 'chiuso'),
+    ).toBe(false);
   });
 });
