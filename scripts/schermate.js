@@ -226,6 +226,91 @@ const serviziDelSalone = [
   },
 ];
 const barbieriDelSalone = barbieri.map((b, i) => ({ ...b, attivo: true, ordine: i + 1 }));
+// Chiusure (PR 18): Luigi assente giovedì 10 e venerdì 11, il salone chiuso a Natale e Santo
+// Stefano, una passata. Il riepilogo e l'anteprima come nella schermata 42 e 41 (ora di Roma).
+const chiusuraLuigi = 'c0000001-0000-4000-8000-000000000000';
+const chiusure = [
+  {
+    id: chiusuraLuigi,
+    barbiere_id: barbieri[0].id,
+    inizio: '2026-12-09T23:00:00Z',
+    fine: '2026-12-11T23:00:00Z',
+    motivo: 'Assenza',
+  },
+  {
+    id: 'c0000002-0000-4000-8000-000000000000',
+    barbiere_id: null,
+    inizio: '2026-12-24T23:00:00Z',
+    fine: '2026-12-26T23:00:00Z',
+    motivo: 'Natale',
+  },
+  {
+    id: 'c0000003-0000-4000-8000-000000000000',
+    barbiere_id: barbieri[2].id,
+    inizio: '2026-11-23T23:00:00Z',
+    fine: '2026-11-24T23:00:00Z',
+    motivo: null,
+  },
+];
+const clientiAvvisati = [
+  ['2026-12-10T08:30:00Z', 'Luca Bianchi', 'Sfumatura', 'riprenotato', true],
+  ['2026-12-10T09:15:00Z', 'Andrea Pini', 'Sfumatura e barba', 'da_chiamare', false],
+  ['2026-12-10T10:30:00Z', 'Paolo Galli', 'Taglio', 'avvisato', true],
+  ['2026-12-10T14:00:00Z', 'Giuseppe Moro', 'Sfumatura', 'riprenotato', true],
+  ['2026-12-10T16:30:00Z', 'Marco Rossi', 'Sfumatura e barba', 'in_invio', true],
+  ['2026-12-11T08:00:00Z', 'Nino Verdi', 'Taglio', 'da_chiamare', true],
+];
+const riepilogoChiusura = {
+  id: chiusuraLuigi,
+  barbiere_id: barbieri[0].id,
+  inizio: chiusure[0].inizio,
+  fine: chiusure[0].fine,
+  motivo: 'Assenza',
+  creata_il: '2026-12-08T18:00:00Z',
+  conteggi: { avvisati: 2, riprenotato: 2, da_chiamare: 2, anonimi: 0 },
+  appuntamenti: clientiAvvisati.map(([inizio, nome, servizio, stato, conApp], i) => ({
+    appuntamento_id: `a10000${i}0-0000-4000-8000-000000000000`,
+    inizio,
+    barbiere: barbieri[0].nome,
+    servizio,
+    nome,
+    telefono: '+393331234567',
+    con_app: conApp,
+    stato,
+  })),
+};
+const anteprimaChiusura = {
+  appuntamenti: clientiAvvisati.map(([inizio, nome, servizio, , conApp], i) => ({
+    id: `a10000${i}0-0000-4000-8000-000000000000`,
+    barbiere_id: barbieri[0].id,
+    barbiere: 'Luigi',
+    inizio,
+    fine: inizio,
+    servizio,
+    cliente: nome.replace(/ (.).*/, ' $1.'),
+    con_app: conApp,
+  })),
+  totale: 6,
+  con_app: 5,
+  senza_app: 1,
+  email: 5,
+  email_oggi: 3,
+  email_domani: 2,
+};
+const festivitaProposte = [
+  ['2027-01-01', 'Capodanno'],
+  ['2027-01-06', 'Epifania'],
+  ['2027-03-29', 'Lunedì dell’Angelo (Pasquetta)'],
+  ['2027-04-25', 'Festa della Liberazione'],
+  ['2027-05-01', 'Festa del Lavoro'],
+  ['2027-06-02', 'Festa della Repubblica'],
+  ['2027-08-15', 'Ferragosto'],
+  ['2027-10-04', 'San Francesco d’Assisi'],
+  ['2027-11-01', 'Ognissanti'],
+  ['2027-12-08', 'Immacolata Concezione'],
+  ['2027-12-25', 'Natale'],
+  ['2027-12-26', 'Santo Stefano'],
+].map(([giorno, nome]) => ({ giorno, nome }));
 // Orari liberi da domani (giovedì 10) a sabato 12, ora di Roma (UTC+1).
 const orariLiberi = [
   ['2026-12-10T08:30:00Z', 0],
@@ -723,6 +808,41 @@ const schermate = [
     staff: 'proprietario',
     azione: disattivaBarbiere,
   },
+  { nome: 'gestionale-chiusure', percorso: '/salone/chiusure', staff: 'proprietario' },
+  { nome: 'gestionale-chiusure-barbiere', percorso: '/salone/chiusure', staff: 'barbiere' },
+  {
+    nome: 'gestionale-chiusure-caricamento',
+    percorso: '/salone/chiusure',
+    staff: 'proprietario',
+    stato: 'attesa-chiusure',
+  },
+  {
+    nome: 'gestionale-chiusura-nuova',
+    percorso: `/salone/chiusure/nuova?barbiere=${barbieri[0].id}&dal=2026-12-10&al=2026-12-11`,
+    staff: 'proprietario',
+  },
+  {
+    nome: 'gestionale-chiusura-nuova-chi-sono',
+    percorso: `/salone/chiusure/nuova?barbiere=${barbieri[0].id}&dal=2026-12-10&al=2026-12-11`,
+    staff: 'proprietario',
+    azione: vediChiSono,
+  },
+  {
+    nome: 'gestionale-chiusura-nuova-vuota',
+    percorso: '/salone/chiusure/nuova',
+    staff: 'proprietario',
+  },
+  {
+    nome: 'gestionale-chiusura-riepilogo',
+    percorso: `/salone/chiusure/${chiusuraLuigi}`,
+    staff: 'proprietario',
+  },
+  {
+    nome: 'gestionale-chiusura-riapri',
+    percorso: `/salone/chiusure/${chiusuraLuigi}`,
+    staff: 'proprietario',
+    azione: apriRiapertura,
+  },
   {
     nome: 'gestionale-account-elimina',
     percorso: '/salone/account',
@@ -852,6 +972,19 @@ async function disattivaBarbiere(pagina) {
   await pagina.getByRole('switch', { name: /Attivo/ }).click();
   await pagina.getByRole('button', { name: 'Salva', exact: true }).click();
   await pagina.locator('[data-testid="pannello-futuri"]').waitFor();
+  await pagina.waitForTimeout(600);
+}
+
+/** Nuova chiusura: l'elenco dei clienti che saltano. */
+async function vediChiSono(pagina) {
+  await pagina.locator('[data-testid="vedi-chi"]:visible').click();
+  await pagina.locator('[data-testid="coinvolti-elenco"]').waitFor();
+}
+
+/** Riepilogo: il pannello per riaprire i giorni di Luigi. */
+async function apriRiapertura(pagina) {
+  await pagina.locator('[data-testid="riapri"]:visible').click();
+  await pagina.locator('[data-testid="pannello-riapri"]').waitFor();
   await pagina.waitForTimeout(600);
 }
 
@@ -1028,6 +1161,17 @@ async function backendFinto(contesto, stato, ruolo) {
         400,
       );
     }
+    if (tabella === 'rpc/chiusure_salone' && stato === 'attesa-chiusure') return;
+    if (tabella === 'rpc/chiusure_salone') {
+      // Al barbiere senza motivi, come fa la funzione del database (0035).
+      return rispondiJson(
+        route,
+        ruolo === 'barbiere' ? chiusure.map((c) => ({ ...c, motivo: null })) : chiusure,
+      );
+    }
+    if (tabella === 'rpc/riepilogo_chiusura') return rispondiJson(route, riepilogoChiusura);
+    if (tabella === 'rpc/anteprima_chiusura') return rispondiJson(route, anteprimaChiusura);
+    if (tabella === 'rpc/festivita_proposte') return rispondiJson(route, festivitaProposte);
     const unoSolo = (richiesta.headers().accept ?? '').includes('vnd.pgrst.object');
     const righe = {
       impostazioni_salone: [impostazioni],
