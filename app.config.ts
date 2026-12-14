@@ -85,6 +85,18 @@ const config: ExpoConfig = {
     ['expo-font', { fonts: fileDeiFont }],
     'expo-sqlite',
     [
+      'expo-image-picker',
+      {
+        // Solo foto, solo dal gestionale (la foto di un barbiere). Niente microfono: il plugin di
+        // partenza aggiunge RECORD_AUDIO su Android, che l'app non usa (dichiarazioni degli store).
+        photosPermission:
+          'Serve per scegliere dalla galleria la foto di un barbiere, che i clienti vedono nell’app.',
+        cameraPermission:
+          'Serve per scattare la foto di un barbiere, che i clienti vedono nell’app.',
+        microphonePermission: false,
+      },
+    ],
+    [
       'expo-notifications',
       {
         // Icona piccola della barra di Android: il logo bianco su trasparente (lo stesso dell'icona

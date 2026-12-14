@@ -27,9 +27,9 @@ export async function prenota(client: ClientSupabase, p: Prenotazione): Promise<
 
 /**
  * "Chiunque" con un orario scelto: prova i barbieri liberi a quell'ora nell'ordine del salone.
- * Se uno viene preso nel frattempo (23P01 sul vincolo del barbiere) prova il successivo; con
- * qualunque altro errore (anche il 23P01 del cliente stesso) si ferma, perché gli altri barbieri
- * darebbero lo stesso risultato (specifica, R-01). Restituisce id e barbiere dell'appuntamento.
+ * Se uno viene preso nel frattempo (23P01 sul vincolo del barbiere, o `lascia_buco`: con lui
+ * resterebbe un buco) prova il successivo; con qualunque altro errore (anche il 23P01 del cliente
+ * stesso) si ferma, perché gli altri barbieri darebbero lo stesso risultato (specifica, R-01). Restituisce id e barbiere dell'appuntamento.
  */
 export async function prenotaConChiunque(
   client: ClientSupabase,

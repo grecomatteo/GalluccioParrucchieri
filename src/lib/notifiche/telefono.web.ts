@@ -8,6 +8,8 @@ export const canaliAndroid = [] as const;
 
 export async function preparaCanali(): Promise<void> {}
 
+export async function preparaCanaleSalone(_staff: boolean): Promise<void> {}
+
 export async function statoPermesso(): Promise<StatoPermesso> {
   return 'negato';
 }

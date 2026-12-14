@@ -1,4 +1,5 @@
 // Riga di elenco: nome, una riga sotto, a destra un numero o la freccia. Clienti, storico, impostazioni.
+import type { ReactNode } from 'react';
 import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Icona, type NomeIcona } from '@/components/icona';
@@ -93,5 +94,27 @@ export function RigaDiElenco({
     >
       {contenuto}
     </Pressable>
+  );
+}
+
+/**
+ * Righe di elenco raccolte in una card `superficie` (Salone, schermata 35): un gruppo per
+ * argomento, separati dallo spazio tra gruppi. L'ultima riga va senza separatore.
+ */
+export function GruppoRighe({ children, testID }: { children: ReactNode; testID?: string }) {
+  return (
+    <View
+      testID={testID}
+      style={{
+        backgroundColor: tema.colori.superficie,
+        borderRadius: tema.raggio.card,
+        borderWidth: 1,
+        borderColor: tema.colori.bordo,
+        paddingHorizontal: tema.spazio.m,
+        paddingVertical: tema.spazio.xxs,
+      }}
+    >
+      {children}
+    </View>
   );
 }

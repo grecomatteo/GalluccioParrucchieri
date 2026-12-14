@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BloccoAgenda, RigaOra, ZonaTratteggiata } from '@/components/agenda';
 import { AvanzamentoPassi } from '@/components/avanzamento-passi';
 import { Avatar, AvatarSkeleton } from '@/components/avatar';
 import { AvvisoInLinea } from '@/components/avviso';
@@ -13,10 +14,14 @@ import { BarraMenu, type VoceMenu } from '@/components/barra-menu';
 import { BarraRiepilogo } from '@/components/barra-riepilogo';
 import { Campo } from '@/components/campo';
 import { CampoCodice } from '@/components/campo-codice';
+import { CampoSuggerimenti } from '@/components/campo-suggerimenti';
+import { CampoPrezzo } from '@/components/campo-prezzo';
 import { CardEvidenziata, CardEvidenziataSkeleton } from '@/components/card-evidenziata';
 import { Casella } from '@/components/casella';
 import { Icona, icone, type NomeIcona } from '@/components/icona';
+import { ElencoRiordinabile } from '@/components/elenco-riordinabile';
 import { Interruttore } from '@/components/interruttore';
+import { IntervalloDate, type Intervallo } from '@/components/intervallo-date';
 import { Logo } from '@/components/logo';
 import { Marchio } from '@/components/marchio';
 import { PannelloDalBasso } from '@/components/pannello';
@@ -26,6 +31,7 @@ import { GruppoScelte } from '@/components/gruppo-scelte';
 import { RigaPostoLibero, RigaPostoLiberoSkeleton } from '@/components/riga-posto-libero';
 import { Pulsante } from '@/components/pulsante';
 import { PulsanteAccesso } from '@/components/pulsante-accesso';
+import { CampoDurata, CampoOra, useLarghezzaRegolatore } from '@/components/regolatore';
 import { RigaDiElenco } from '@/components/riga';
 import { RigaSelezionabile, RigaSelezionabileSkeleton } from '@/components/riga-selezionabile';
 import { SceltaBarbiere, SceltaBarbiereSkeleton } from '@/components/scelta-barbiere';
@@ -348,6 +354,52 @@ export function Catalogo() {
         <Campo etichetta="Campo disattivato" value="Non si cambia" disattivato />
       </Sezione>
 
+      <Sezione nome="Campo con suggerimenti">
+        <CampoSuggerimenti
+          etichetta="Chi viene"
+          valore="Fr"
+          onCambia={nulla}
+          suggerimenti={[
+            {
+              id: 'c1',
+              nome: 'Franco D.',
+              pezzi: [
+                { testo: 'Fr', evidenza: true },
+                { testo: 'anco D.', evidenza: false },
+              ],
+              sottotitolo: '…000 · 22 tagli',
+            },
+            {
+              id: 'k1',
+              nome: 'Franco P.',
+              pezzi: [
+                { testo: 'Fr', evidenza: true },
+                { testo: 'anco P.', evidenza: false },
+              ],
+              sottotitolo: 'Senza app · 1 taglio',
+            },
+          ]}
+          inAttesa={false}
+          errore={false}
+          onRiprova={nulla}
+          onScegli={nulla}
+          vuoto="Nessun cliente con questo nome."
+          nuovo={{
+            titolo: 'Usa «Fr» come nome nuovo',
+            sottotitolo: 'Non è tra i clienti: lo segni senza app',
+            onPress: nulla,
+          }}
+        />
+      </Sezione>
+
+      <Sezione nome="Elenco riordinabile">
+        <ElencoDiProva />
+      </Sezione>
+
+      <Sezione nome="Campi del gestionale">
+        <CampiGestionaleDiProva />
+      </Sezione>
+
       <Sezione nome="Codice">
         <CampoCodice valore={codice} onCambia={setCodice} />
         <CampoCodice valore="111111" onCambia={nulla} errore="Il codice non è giusto." />
@@ -450,6 +502,10 @@ export function Catalogo() {
         <AvvisoInLinea tipo="informazione">Ti abbiamo mandato un codice a 6 cifre.</AvvisoInLinea>
       </Sezione>
 
+      <Sezione nome="Agenda">
+        <AgendaDiProva />
+      </Sezione>
+
       <Sezione nome="Skeleton">
         <GruppoSkeleton etichetta="Carico il prossimo appuntamento" style={{ gap: tema.spazio.s }}>
           <Skeleton altezza={tema.misura.pulsantePrincipale * 2} raggio="card" />
@@ -474,5 +530,135 @@ export function Catalogo() {
         </View>
       </Sezione>
     </ScrollView>
+  );
+}
+
+const quarto = tema.agenda.quarto;
+
+/** Blocchi in ogni stato e altezza, una pausa e l'ora attuale, come nella griglia del giorno. */
+function AgendaDiProva() {
+  return (
+    <View style={{ gap: tema.spazio.xxs }}>
+      <BloccoAgenda
+        cliente="Marco Bianchi"
+        orario="9:00"
+        servizio="Taglio e barba"
+        stato="passato"
+        altezza={quarto * 3}
+        etichetta="Marco Bianchi, Taglio e barba, dalle 9:00 alle 9:45, passato"
+      />
+      <BloccoAgenda
+        cliente="Luca Ferri"
+        orario="9:45"
+        servizio="Barba"
+        stato="nonVenuto"
+        altezza={quarto}
+        etichetta="Luca Ferri, Barba, dalle 9:45 alle 10:00, non venuto"
+      />
+      <RigaOra ora="10:12" />
+      <BloccoAgenda
+        cliente="Giovanni Russo"
+        orario="10:00"
+        servizio="Taglio"
+        stato="inCorso"
+        altezza={quarto * 2}
+        etichetta="Giovanni Russo, Taglio, dalle 10:00 alle 10:30, in corso"
+      />
+      <BloccoAgenda
+        cliente="Paolo Esposito"
+        orario="10:30"
+        servizio="Taglio e barba"
+        stato="futuro"
+        fisso
+        altezza={quarto * 3}
+        etichetta="Paolo Esposito, Taglio e barba, dalle 10:30 alle 11:15, fisso ogni settimana"
+      />
+      <BloccoAgenda
+        cliente="Andrea Conti"
+        orario="11:15"
+        servizio="Colore"
+        stato="futuro"
+        fuoriOrario
+        fisso
+        altezza={quarto * 4}
+        etichetta="Andrea Conti, Colore, dalle 11:15 alle 12:15, fuori orario"
+      />
+      <ZonaTratteggiata
+        altezza={quarto * 4}
+        scritta="Pausa"
+        etichetta="Pausa dalle 13:00 alle 14:00"
+      />
+    </View>
+  );
+}
+
+// Dati di esempio: nel gestionale i servizi e il loro ordine arrivano dal database.
+function ElencoDiProva() {
+  const [voci, setVoci] = useState([
+    { id: 'taglio', nome: 'Taglio', dettaglio: '30 min · 18 €' },
+    { id: 'sfumatura', nome: 'Sfumatura', dettaglio: '45 min · 22 €' },
+    { id: 'barba', nome: 'Barba', dettaglio: '15 min · 10 €' },
+  ]);
+  return (
+    <ElencoRiordinabile
+      voci={voci}
+      chiave={(v) => v.id}
+      nome={(v) => v.nome}
+      onRiordina={setVoci}
+      disegna={(v) => (
+        <View>
+          <Testo stile="riga">{v.nome}</Testo>
+          <Testo stile="secondario" cifreFisse>
+            {v.dettaglio}
+          </Testo>
+        </View>
+      )}
+    />
+  );
+}
+
+// Dati di esempio: nel gestionale orari, durate e prezzi arrivano dal database.
+function CampiGestionaleDiProva() {
+  const [apre, setApre] = useState(9 * 60);
+  const [chiude, setChiude] = useState(13 * 60);
+  const [durata, setDurata] = useState(45);
+  const larghezzaOra = useLarghezzaRegolatore();
+  const [, setPrezzo] = useState<number | null>(2250);
+  const [intervallo, setIntervallo] = useState<Intervallo>({
+    dal: { anno: 2026, mese: 12, giorno: 10 },
+    al: { anno: 2026, mese: 12, giorno: 11 },
+  });
+  return (
+    <>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: tema.spazio.s }}>
+        <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: larghezzaOra }}>
+          <CampoOra etichetta="Dalle" valore={apre} onCambia={setApre} />
+        </View>
+        <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: larghezzaOra }}>
+          <CampoOra etichetta="Alle" valore={chiude} onCambia={setChiude} />
+        </View>
+      </View>
+      <CampoOra etichetta="Chiude" valore={24 * 60} onCambia={() => undefined} />
+      <CampoOra
+        etichetta="Fascia sbagliata"
+        valore={12 * 60}
+        onCambia={() => undefined}
+        errore="Questa fascia si accavalla con quella delle 11:00."
+      />
+      <CampoDurata etichetta="Durata" valore={durata} onCambia={setDurata} />
+      <CampoPrezzo etichetta="Prezzo" centesimi={2250} onCambia={setPrezzo} />
+      <CampoPrezzo
+        etichetta="Prezzo sbagliato"
+        centesimi={null}
+        onCambia={() => undefined}
+        errore="Al massimo due cifre dopo la virgola, come 22,50."
+      />
+      <IntervalloDate
+        {...intervallo}
+        onCambia={setIntervallo}
+        oggi={{ anno: 2026, mese: 12, giorno: 9 }}
+        primo={{ anno: 2026, mese: 12, giorno: 9 }}
+      />
+    </>
   );
 }

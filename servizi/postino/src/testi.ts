@@ -7,16 +7,32 @@ export type TipoNotifica =
   | 'spostata'
   | 'disdetta'
   | 'annullata_dal_salone'
+  | 'annullata_per_chiusura'
+  | 'modificata_dal_salone'
   | 'promemoria_giorno_prima'
-  | 'promemoria_ora_prima';
+  | 'promemoria_ora_prima'
+  | 'staff_nuova'
+  | 'staff_spostata'
+  | 'staff_disdetta'
+  | 'serie_creata'
+  | 'serie_cambiata'
+  | 'serie_fermata';
 
 export const TIPI_NOTIFICA: readonly TipoNotifica[] = [
   'confermata',
   'spostata',
   'disdetta',
   'annullata_dal_salone',
+  'annullata_per_chiusura',
+  'modificata_dal_salone',
   'promemoria_giorno_prima',
   'promemoria_ora_prima',
+  'staff_nuova',
+  'staff_spostata',
+  'staff_disdetta',
+  'serie_creata',
+  'serie_cambiata',
+  'serie_fermata',
 ];
 
 export type DatiTesto = {
@@ -25,7 +41,14 @@ export type DatiTesto = {
   servizio: string;
   barbiere: string;
   fusoOrario: string;
+  /** Nome breve del cliente ("Marco R."), solo nelle notifiche ai barbieri (migrazione 0034). */
+  cliente?: string | null;
+  /** Cadenza e fine dell'appuntamento fisso, solo nei messaggi della serie (migrazione 0036). */
+  serie?: Serie | null;
 };
+
+/** Un appuntamento fisso: ogni 1–4 settimane fino a un giorno (AAAA-MM-GG, giorno del salone). */
+export type Serie = { ogniSettimane: number; finoAl: string };
 
 export type Testo = { titolo: string; corpo: string };
 
@@ -122,6 +145,45 @@ export function quando(istante: Date, adesso: Date, fuso: string): string {
   return `${giorno(istante, adesso, fuso)} ${allOra(istante, fuso)}`;
 }
 
+/** "ogni giovedì alle 12:30", "ogni 2 settimane, il giovedì alle 12:30". */
+export function cadenza(inizio: Date, fuso: string, ogni: number): string {
+  const giornoSettimana = new Intl.DateTimeFormat('it-IT', {
+    timeZone: fuso,
+    weekday: 'long',
+  }).format(inizio);
+  const ora = allOra(inizio, fuso);
+  return ogni === 1
+    ? `ogni ${giornoSettimana} ${ora}`
+    : `ogni ${ogni} settimane, il ${giornoSettimana} ${ora}`;
+}
+
+/** "25 giugno", o "25 giugno 2027" se l'anno non è quello di `riferimento`. */
+export function finoAl(giorno: string, riferimento: Date, fuso: string): string {
+  const [anno, mese, g] = giorno.split('-').map(Number);
+  const data = new Date(Date.UTC(anno!, mese! - 1, g!, 12));
+  const stessoAnno = anno === dataLocale(riferimento, fuso).anno;
+  return new Intl.DateTimeFormat('it-IT', {
+    timeZone: 'UTC',
+    day: 'numeric',
+    month: 'long',
+    ...(stessoAnno ? {} : { year: 'numeric' }),
+  }).format(data);
+}
+
+/** "ogni giovedì alle 12:30 con Luigi (Taglio), fino al 25 giugno", senza la fine se manca. */
+function frase(d: DatiTesto, adesso: Date): string {
+  const base = `${cadenza(d.inizio, d.fusoOrario, d.serie?.ogniSettimane ?? 1)} con ${d.barbiere} (${d.servizio})`;
+  return d.serie ? `${base}, fino al ${finoAl(d.serie.finoAl, adesso, d.fusoOrario)}` : base;
+}
+
+function maiuscola(t: string): string {
+  return `${t.charAt(0).toUpperCase()}${t.slice(1)}`;
+}
+
+function cliente(d: DatiTesto): string {
+  return d.cliente?.trim() || 'Un cliente';
+}
+
 export function testoPush(d: DatiTesto, adesso: Date): Testo {
   const chi = `${d.servizio} con ${d.barbiere}`;
   const q = quando(d.inizio, adesso, d.fusoOrario);
@@ -137,11 +199,46 @@ export function testoPush(d: DatiTesto, adesso: Date): Testo {
         titolo: "Il salone ha annullato l'appuntamento",
         corpo: `${chi}, ${q}. Apri l'app per scegliere un altro orario.`,
       };
+    case 'annullata_per_chiusura': {
+      // Chiusura (migrazione 0035): mai il motivo, solo che il barbiere non c'è (spec, T3-02).
+      const g = giorno(d.inizio, adesso, d.fusoOrario);
+      const delle = allOra(d.inizio, d.fusoOrario).replace(/^all/, 'dell');
+      return {
+        titolo: 'Appuntamento annullato',
+        corpo: `${g.charAt(0).toUpperCase()}${g.slice(1)} ${d.barbiere} non c'è: salta il tuo appuntamento ${delle} (${d.servizio}). Riprenota dall'app o chiamaci.`,
+      };
+    }
+    case 'modificata_dal_salone':
+      // Il servizio è cambiato (forse anche l'orario): il corpo dice com'è adesso.
+      return { titolo: "Il salone ha cambiato l'appuntamento", corpo: `${chi}, ${q}.` };
     case 'promemoria_giorno_prima':
     case 'promemoria_ora_prima':
       return {
         titolo: `Ci vediamo ${giorno(d.inizio, adesso, d.fusoOrario)}`,
         corpo: `${chi} ${allOra(d.inizio, d.fusoOrario)}.`,
+      };
+    // Notifiche ai barbieri: il barbiere è lui, quindi cliente, quando e servizio.
+    case 'staff_nuova':
+      return { titolo: 'Nuova prenotazione', corpo: `${cliente(d)}, ${q}, ${d.servizio}.` };
+    case 'staff_spostata':
+      return { titolo: `Spostato da ${cliente(d)}`, corpo: `${d.servizio}, ora è ${q}.` };
+    case 'staff_disdetta':
+      return { titolo: `Disdetto da ${cliente(d)}`, corpo: `${d.servizio}, ${q}.` };
+    // Appuntamenti fissi (migrazione 0036): un messaggio per la serie, legato alla prima data.
+    case 'serie_creata':
+      return {
+        titolo: 'Appuntamento fisso',
+        corpo: `${maiuscola(frase(d, adesso))}. Il primo: ${giorno(d.inizio, adesso, d.fusoOrario)}.`,
+      };
+    case 'serie_cambiata':
+      return {
+        titolo: 'Appuntamento fisso cambiato',
+        corpo: `Ora è ${frase(d, adesso)}. Il primo: ${giorno(d.inizio, adesso, d.fusoOrario)}.`,
+      };
+    case 'serie_fermata':
+      return {
+        titolo: 'Appuntamento fisso finito',
+        corpo: `Il salone ha tolto i tuoi appuntamenti di ${cadenza(d.inizio, d.fusoOrario, d.serie?.ogniSettimane ?? 1)} con ${d.barbiere}, da ${giorno(d.inizio, adesso, d.fusoOrario)}. Per prenotare apri l'app o chiamaci.`,
       };
   }
 }
@@ -240,6 +337,58 @@ export function testoEmail(d: DatiEmail, adesso: Date): TestoEmail {
         appuntamento,
         quando: data,
         chiusura: `Scegli un altro orario ${app}, oppure contattaci.`,
+      };
+    case 'annullata_per_chiusura':
+      return {
+        oggetto: `Appuntamento annullato: ${breve}`,
+        apertura: `purtroppo quel giorno ${d.barbiere} non c'è e abbiamo dovuto annullare questo appuntamento. Ci scusiamo per il disagio.`,
+        appuntamento,
+        quando: data,
+        chiusura: `Riprenota ${app}, oppure chiamaci.`,
+      };
+    case 'modificata_dal_salone':
+      return {
+        oggetto: `Appuntamento cambiato: ${breve}`,
+        apertura: "il salone ha cambiato il tuo appuntamento. Ecco com'è adesso.",
+        appuntamento,
+        quando: data,
+        chiusura: `Se non ti va bene, cambialo ${app} oppure contattaci. In allegato trovi l'evento aggiornato per il calendario.`,
+      };
+    case 'staff_nuova':
+    case 'staff_spostata':
+    case 'staff_disdetta':
+      // Le notifiche ai barbieri arrivano solo sul telefono (quota delle email); se mai servisse,
+      // un testo sensato c'è.
+      return {
+        oggetto: `Agenda del salone: ${breve}`,
+        apertura: `${cliente(d)} ha cambiato un appuntamento con te.`,
+        appuntamento,
+        quando: data,
+        chiusura: "Trovi i dettagli nell'agenda dell'app.",
+      };
+    case 'serie_creata':
+      return {
+        oggetto: `Appuntamento fisso: ${cadenza(d.inizio, d.fusoOrario, d.serie?.ogniSettimane ?? 1)}`,
+        apertura: `abbiamo fissato il tuo appuntamento ${frase(d, adesso)}. Prima di ognuno ti mandiamo il promemoria. Ecco il primo.`,
+        appuntamento,
+        quando: data,
+        chiusura: `Per spostare o disdire una data ${usa}.`,
+      };
+    case 'serie_cambiata':
+      return {
+        oggetto: `Appuntamento fisso cambiato: ${cadenza(d.inizio, d.fusoOrario, d.serie?.ogniSettimane ?? 1)}`,
+        apertura: `il salone ha cambiato il tuo appuntamento fisso: ora è ${frase(d, adesso)}. Ecco il primo.`,
+        appuntamento,
+        quando: data,
+        chiusura: `Se non ti va bene, cambialo ${app} oppure contattaci.`,
+      };
+    case 'serie_fermata':
+      return {
+        oggetto: 'Appuntamento fisso finito',
+        apertura: `il salone ha tolto i tuoi appuntamenti fissi di ${cadenza(d.inizio, d.fusoOrario, d.serie?.ogniSettimane ?? 1)}, da questo in poi.`,
+        appuntamento,
+        quando: data,
+        chiusura: `Quando vuoi, prenoti di nuovo ${app}, oppure chiamaci.`,
       };
     case 'promemoria_giorno_prima':
     case 'promemoria_ora_prima':

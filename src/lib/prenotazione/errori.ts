@@ -41,6 +41,8 @@ const ORARIO_PRESO = {
 const PER_HINT: Record<string, Omit<ErrorePrenotazione, 'codice'>> = {
   fuori_orario: ORARIO_PRESO,
   chiuso: ORARIO_PRESO,
+  // 0040: un orario vicino appena preso fa sì che questo lascerebbe un buco inutilizzabile.
+  lascia_buco: ORARIO_PRESO,
   troppo_presto: {
     azione: 'orario_preso',
     titolo: 'Questo orario non è più prenotabile',
@@ -108,27 +110,32 @@ const PER_HINT: Record<string, Omit<ErrorePrenotazione, 'codice'>> = {
   },
 };
 
-type ErroreLike = { code?: unknown; hint?: unknown; message?: unknown; details?: unknown };
+export type ErroreLike = { code?: unknown; hint?: unknown; message?: unknown; details?: unknown };
 
 /** Il nome del vincolo di un 23P01, se c'è: `niente_sovrapposizioni` o `..._cliente`. */
-function vincolo(e: ErroreLike): string | undefined {
+export function vincoloViolato(e: ErroreLike): string | undefined {
   const testo = [e.message, e.details].filter((t) => typeof t === 'string').join(' ');
   return (
     /niente_sovrapposizioni_cliente/.exec(testo)?.[0] ?? /niente_sovrapposizioni/.exec(testo)?.[0]
   );
 }
 
-/** true se è il 23P01 di un orario preso da un altro: con "Chiunque" si prova il barbiere dopo. */
+/**
+ * true se l'orario è stato preso da un altro con quel barbiere: con "Chiunque" si prova il barbiere
+ * dopo. È il 23P01 del barbiere, o `lascia_buco` (0040): un orario vicino appena preso fa sì che
+ * con questo barbiere resterebbe un buco, ma un altro barbiere libero a quell'ora può andare bene.
+ */
 export function orarioPresoDaAltri(errore: unknown): boolean {
   const e = (errore ?? {}) as ErroreLike;
   // Solo il vincolo del barbiere: un 23P01 senza nome o di un vincolo nuovo non si indovina.
-  return e.code === '23P01' && vincolo(e) === 'niente_sovrapposizioni';
+  if (e.code === 'P0001') return e.hint === 'lascia_buco';
+  return e.code === '23P01' && vincoloViolato(e) === 'niente_sovrapposizioni';
 }
 
 export function erroreDiPrenotazione(errore: unknown): ErrorePrenotazione {
   const e = (errore ?? {}) as ErroreLike;
   if (e.code === '23P01') {
-    if (vincolo(e) === 'niente_sovrapposizioni_cliente') {
+    if (vincoloViolato(e) === 'niente_sovrapposizioni_cliente') {
       return {
         azione: 'tuo_appuntamento',
         titolo: 'Hai già un appuntamento a quell’ora',
@@ -136,7 +143,7 @@ export function erroreDiPrenotazione(errore: unknown): ErrorePrenotazione {
         codice: 'niente_sovrapposizioni_cliente',
       };
     }
-    if (vincolo(e) === 'niente_sovrapposizioni') {
+    if (vincoloViolato(e) === 'niente_sovrapposizioni') {
       return { ...ORARIO_PRESO, codice: 'niente_sovrapposizioni' };
     }
   }

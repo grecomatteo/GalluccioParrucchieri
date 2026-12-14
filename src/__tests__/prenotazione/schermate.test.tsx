@@ -541,6 +541,30 @@ describe('passo 2: barbiere e orario', () => {
     expect(screen.queryByText('Sfumatura · Dario · 40\u00a0min')).toBeNull();
   });
 
+  it('la durata è quella del barbiere (0040), e con "Chiunque" l’intervallo se cambia', async () => {
+    // Dario fa la sfumatura in 55 minuti, Luigi nei 40 del servizio.
+    const conFine = orari.map((o) => {
+      const minuti = o.barbiere_id === DARIO ? 55 : 40;
+      return { ...o, fine: new Date(Date.parse(o.inizio) + minuti * 60_000).toISOString() };
+    });
+    parametri({ servizio: S_SFUMATURA, barbiere: 'chiunque' });
+    const { Contenitore } = prepara({
+      'rpc:orari_liberi': { data: conFine, error: null },
+      'rpc:primi_posti_liberi': { data: [conFine[0], conFine[2]], error: null },
+    });
+    await render(<Orario />, { wrapper: Contenitore });
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Prendilo: Domani, giovedì · 17:30, con Dario' }),
+    );
+    expect(screen.getByText('Sfumatura · Dario · 55\u00a0min')).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Scegli tu giorno e ora' }));
+    await fireEvent.press(
+      await screen.findByRole('radio', { name: 'Giovedì 10 dicembre, 17:30, libero' }),
+    );
+    expect(screen.getByText('Sfumatura · Chiunque · 40\u2013\u206055\u00a0min')).toBeTruthy();
+  });
+
   it('cambiare barbiere aggiorna il parametro della rotta', async () => {
     parametri({ servizio: S_SFUMATURA, barbiere: 'chiunque' });
     const { Contenitore } = prepara();

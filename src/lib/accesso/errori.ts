@@ -50,9 +50,12 @@ export function messaggioErrore(errore: unknown): string {
 /**
  * Rete assente, server che non risponde o tempo massimo superato (src/lib/tempo-massimo.ts).
  * Auth li segnala come AuthRetryableFetchError; il database come oggetto semplice (non un Error)
- * con il messaggio "TypeError: Network request failed" o "TempoScaduto: …".
+ * con il messaggio "TypeError: Network request failed" o "TempoScaduto: …". Safari scrive
+ * "Load failed" (Chrome "Failed to fetch", Firefox "NetworkError…").
  */
 export function problemaDiRete(e: ErroreLike): boolean {
   if (e?.name === 'AuthRetryableFetchError' || e?.name === 'TempoScaduto') return true;
-  return typeof e?.message === 'string' && /network|fetch|TempoScaduto/i.test(e.message);
+  return (
+    typeof e?.message === 'string' && /network|fetch|load failed|TempoScaduto/i.test(e.message)
+  );
 }

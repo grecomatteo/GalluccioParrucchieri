@@ -6,7 +6,10 @@
 // - al ritorno in primo piano gli appuntamenti si rileggono: una notifica arrivata con l'app in
 //   sfondo (il salone ha annullato) non passa dal gestore delle notifiche in arrivo;
 // - una notifica che arriva con l'app aperta si mostra, tranne l'esito appena visto in app;
-// - il tocco su una notifica (anche ad app chiusa) apre il dettaglio dell'appuntamento.
+// - il tocco su una notifica (anche ad app chiusa) apre il dettaglio dell'appuntamento, o per lo
+//   staff l'agenda su quell'appuntamento;
+// - il canale Android "Salone" (avvisi ai barbieri) esiste solo con qualcuno dello staff, e un
+//   avviso dello staff arrivato a chi ora non lo è si ignora (tipi.ts).
 import { useQueryClient } from '@tanstack/react-query';
 import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
@@ -17,9 +20,22 @@ import { useSessione } from '@/lib/sessione';
 import { supabase } from '@/lib/supabase';
 
 import { chiaviAppuntamenti, invalidaDopoModifica } from '@/lib/appuntamenti';
+import { chiaviGestionale } from '@/lib/gestionale/chiavi';
+import { useRuolo } from '@/lib/ruolo';
 
-import { registraTelefono, statoPermesso, type StatoPermesso } from './telefono';
-import { mostraInPrimoPiano, percorsoDellaNotifica } from './tipi';
+import {
+  preparaCanaleSalone,
+  registraTelefono,
+  statoPermesso,
+  type StatoPermesso,
+} from './telefono';
+import {
+  datiNotifica,
+  eAvvisoStaff,
+  mostraInPrimoPiano,
+  percorsoDellaNotifica,
+  ricordaStaffSulTelefono,
+} from './tipi';
 
 const ogniMs = 10 * 60_000;
 
@@ -38,6 +54,21 @@ Notifications.setNotificationHandler({
 export function GestoreNotifiche() {
   const idUtente = useSessione().sessione?.user.id ?? null;
   const client = useQueryClient();
+  const statoRuolo = useRuolo().stato;
+  // Staff sì o no solo quando si sa: in attesa o in errore resta quello di prima.
+  const staff =
+    statoRuolo === 'staff'
+      ? true
+      : statoRuolo === 'attesa' || statoRuolo === 'errore'
+        ? null
+        : false;
+
+  // Il ruolo serve al gestore delle notifiche in arrivo (fuori da React) e al canale "Salone".
+  useEffect(() => {
+    if (staff === null) return;
+    ricordaStaffSulTelefono(staff);
+    void preparaCanaleSalone(staff);
+  }, [staff]);
 
   // Registrazione: all'avvio, a ogni nuovo accesso e al ritorno in primo piano (il cliente può aver
   // acceso o spento il permesso dalle impostazioni).
@@ -81,11 +112,19 @@ export function GestoreNotifiche() {
   // Una notifica arrivata (o toccata) dice che un appuntamento è cambiato: elenco, card della Home e
   // dettaglio si rileggono, così non mostrano "Sposta" su un appuntamento annullato dal salone.
   useEffect(() => {
-    const sotto = Notifications.addNotificationReceivedListener(() => {
+    const sotto = Notifications.addNotificationReceivedListener((notifica) => {
+      const dati = datiNotifica(notifica?.request?.content?.data);
+      // Un avviso dello staff: l'agenda aperta lo sa già dal tempo reale, le altre letture
+      // dell'agenda si segnano vecchie (rilette quando si aprono).
+      if (dati && eAvvisoStaff(dati.tipo)) {
+        if (idUtente)
+          void client.invalidateQueries({ queryKey: chiaviGestionale.agende(idUtente) });
+        return;
+      }
       void invalidaDopoModifica(client);
     });
     return () => sotto.remove();
-  }, [client]);
+  }, [client, idUtente]);
 
   // Il tocco: l'ultima risposta (anche quella che ha aperto l'app) una volta sola. Si riconosce dalla
   // notifica e dall'ora in cui è arrivata, non dal solo identificativo: su iPhone conferma,
@@ -97,15 +136,27 @@ export function GestoreNotifiche() {
     if (!risposta || risposta.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
     const chiave = `${risposta.notification.request.identifier}|${risposta.notification.date}`;
     if (gestita.current === chiave) return;
+    const data = risposta.notification.request.content.data;
+    const dati = datiNotifica(data);
+    const avvisoStaff = dati !== null && eAvvisoStaff(dati.tipo);
+    // All'avvio dal tocco il ruolo può non essere ancora letto: l'avviso dello staff aspetta.
+    if (avvisoStaff && staff === null) return;
     gestita.current = chiave;
     Notifications.clearLastNotificationResponse();
-    const percorso = percorsoDellaNotifica(risposta.notification.request.content.data);
+    const percorso = percorsoDellaNotifica(data, staff === true);
     if (!percorso) return;
-    void invalidaDopoModifica(client);
+    if (!avvisoStaff) void invalidaDopoModifica(client);
+    // Lo staff torna all'agenda che c'è già (chiudendo un dettaglio aperto) e la porta al giorno
+    // dell'avviso: con `push` sopra l'agenda aperta se ne impilerebbe una seconda, mostrata come
+    // finestra sopra il dettaglio, con le sue letture doppie.
+    if (avvisoStaff) {
+      router.dismissTo(percorso);
+      return;
+    }
     // Il dettaglio controlla da sé accesso e proprietà dell'appuntamento. Sotto c'è l'elenco: dopo
     // uno spostamento non resta il dettaglio del vecchio (come dai pannelli di Prenota).
     router.push(percorso, { withAnchor: true });
-  }, [risposta, client]);
+  }, [risposta, client, staff]);
 
   return null;
 }

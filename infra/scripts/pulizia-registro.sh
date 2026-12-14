@@ -20,6 +20,14 @@
 #   appuntamento futuro. Al massimo 1000 per notte.
 # - Registro delle modifiche agli appuntamenti (private.pulisci_storico_appuntamenti, T3-08,
 #   migrazione 0032): via le voci più vecchie di 24 mesi.
+# - Registro degli accessi dello staff (private.pulisci_storico_staff, T3-13): righe più vecchie
+#   di 24 mesi. Il tempo sta nella funzione.
+# - Chiusure e periodi di orario finiti (private.pulisci_chiusure_e_periodi, T3-02, migrazione
+#   0035): via quelli finiti da più di 12 mesi (con il motivo della chiusura). Gli appuntamenti
+#   annullati per una chiusura restano, senza il collegamento.
+# - Appuntamenti fissi (private.pulisci_serie, T3-07, migrazione 0036): via le serie finite da più
+#   di 24 mesi e quelle rimaste senza cliente (account o scheda eliminati). Al massimo 1000 per
+#   notte; gli appuntamenti restano, senza il collegamento.
 # Uso: sudo sh infra/scripts/pulizia-registro.sh
 set -eu
 GIORNI="${PULIZIA_GIORNI:-90}"
@@ -53,6 +61,9 @@ notifiche="$(sh "$INFRA/scripts/compose.sh" exec -T db psql -U postgres -h local
       from private.pulisci_notifiche() as n")"
 set -- $notifiche
 echo "Notifiche: tolti $1 messaggi chiusi da più di 30 giorni, $2 ricevute delle push e $3 telefoni inattivi da 180 giorni."
+staff="$(sh "$INFRA/scripts/compose.sh" exec -T db psql -U postgres -h localhost -d postgres \
+  -v ON_ERROR_STOP=1 -X -q -At -c "select private.pulisci_storico_staff()")"
+echo "Registro degli accessi dello staff: tolte $staff righe più vecchie di 24 mesi."
 inattivi="$(sh "$INFRA/scripts/compose.sh" exec -T db psql -U postgres -h localhost -d postgres \
   -v ON_ERROR_STOP=1 -X -q -At \
   -c "select concat_ws(' ', a->>'avvisi_nuovi', a->>'avvisi_tolti', a->>'eliminati', a->>'non_eliminati',
@@ -72,3 +83,13 @@ echo "Clienti senza app: tolte $schede schede con l'ultimo appuntamento oltre i 
 storico="$(sh "$INFRA/scripts/compose.sh" exec -T db psql -U postgres -h localhost -d postgres \
   -v ON_ERROR_STOP=1 -X -q -At -c "select private.pulisci_storico_appuntamenti()")"
 echo "Registro delle modifiche agli appuntamenti: tolte $storico voci oltre i 24 mesi."
+
+chiusure="$(sh "$INFRA/scripts/compose.sh" exec -T db psql -U postgres -h localhost -d postgres \
+  -v ON_ERROR_STOP=1 -X -q -At \
+  -c "select concat_ws(' ', c->>'chiusure', c->>'periodi') from private.pulisci_chiusure_e_periodi() as c")"
+set -- $chiusure
+echo "Chiusure e orari passati: tolte $1 chiusure e $2 periodi di orario finiti da più di 12 mesi."
+
+serie="$(sh "$INFRA/scripts/compose.sh" exec -T db psql -U postgres -h localhost -d postgres \
+  -v ON_ERROR_STOP=1 -X -q -At -c "select private.pulisci_serie()")"
+echo "Appuntamenti fissi: tolte $serie serie finite da più di 24 mesi o rimaste senza cliente."

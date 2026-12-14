@@ -1,0 +1,20 @@
+// Il dettaglio di un appuntamento (schermata 26), sopra l'agenda: `agenda/<id>` si apre dal tocco
+// su un blocco o una riga, da un avviso dello staff e da un indirizzo sul sito. Un id che non è
+// un uuid, o che non c'è, mostra "Non lo trovo" senza chiedere niente al server.
+import { useLocalSearchParams } from 'expo-router';
+
+import { DettaglioAgenda } from '@/components/agenda';
+import { tornaIndietro } from '@/lib/navigazione/indietro';
+import { parametroUuid } from '@/lib/prenotazione/parametri';
+import { metadatiPrivati } from '@/lib/salone/sito';
+
+export function generateMetadata() {
+  return metadatiPrivati;
+}
+
+export default function AppuntamentoAgenda() {
+  const parametri = useLocalSearchParams<{ id?: string | string[] }>();
+  return (
+    <DettaglioAgenda id={parametroUuid(parametri.id)} onChiuso={() => tornaIndietro('/agenda')} />
+  );
+}

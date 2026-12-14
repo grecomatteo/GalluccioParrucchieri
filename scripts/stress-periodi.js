@@ -26,6 +26,7 @@ insert into public.barbieri (nome, attivo) values ('Stress Periodi', true) retur
   query(`
 insert into public.barbieri_servizi (barbiere_id, servizio_id)
 select ${q(barbiere)}, s from unnest(array[${servizi.map(q).join(',')}]::uuid[]) s;
+delete from public.orari_settimanali where barbiere_id = ${q(barbiere)};
 insert into public.orari_settimanali (barbiere_id, giorno_settimana, inizio, fine)
 select ${q(barbiere)}, g, f.i, f.f
 from generate_series(1, 7) g, (values (time '09:00', time '13:00'), (time '15:00', time '19:00')) f (i, f);`);

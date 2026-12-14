@@ -1,7 +1,7 @@
 // Pannello dal basso: conferme e dettagli rapidi. Sale dal basso con il velo dietro; si chiude con il
 // velo, trascinandolo giù, con il tasto indietro di Android o con il gesto "indietro" di VoiceOver.
 // Con "riduci movimento" non scorre: compare e scompare in dissolvenza.
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, {
@@ -15,7 +15,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { Titolo } from '@/components/testo';
 import { useMarginiDelloSchermo } from '@/components/zona-sicura';
-import { tema } from '@/theme';
+import { tema, useLarghezza } from '@/theme';
 
 /** Si chiude se trascinato oltre un terzo della sua altezza, o con un colpo deciso verso il basso. */
 export const sogliaChiusura = 1 / 3;
@@ -35,6 +35,11 @@ export type PropsPannello = {
    * gesto di VoiceOver e trascinamento non lo chiudono. Predefinito true.
    */
   chiudibile?: boolean;
+  /**
+   * Dopo l'animazione di chiusura, a pannello sparito: per un pannello che è una schermata
+   * (dettaglio dell'agenda), che torna indietro solo ora, senza tagliare l'animazione.
+   */
+  onChiuso?: () => void;
   children: ReactNode;
 };
 
@@ -44,9 +49,14 @@ export function PannelloDalBasso({
   titolo,
   etichettaChiudi = 'Chiudi',
   chiudibile = true,
+  onChiuso,
   children,
 }: PropsPannello) {
-  const riduciMovimento = useReducedMotion();
+  // Su schermo largo (da 900, DESIGN.md "Sito web e schermi larghi") è una finestra centrata larga
+  // `misura.finestra`, con gli angoli tutti tondi e senza maniglia: compare in dissolvenza e non
+  // si trascina. Il velo, Esc (sul sito lo passa il Modal a `onRequestClose`) e i pulsanti la chiudono.
+  const finestra = useLarghezza() === 'larga';
+  const riduciMovimento = useReducedMotion() || finestra;
   // Si apre sopra l'app: margini di tutto lo schermo, anche quelli laterali.
   const margini = useMarginiDelloSchermo();
   // Mai più alto dello schermo sotto la barra di stato: con il testo molto grande (o col telefono
@@ -59,6 +69,10 @@ export function PannelloDalBasso({
   // Resta montato anche durante l'animazione di chiusura; si smonta quando è finita.
   const [montato, setMontato] = useState(visibile);
   if (visibile && !montato) setMontato(true);
+  const dopoChiusura = useRef(onChiuso);
+  useEffect(() => {
+    dopoChiusura.current = onChiuso;
+  }, [onChiuso]);
   const aperto = useSharedValue(0);
   const trascinato = useSharedValue(0);
   const altezza = useSharedValue(0);
@@ -68,9 +82,13 @@ export function PannelloDalBasso({
       trascinato.set(0);
       aperto.set(withTiming(1, { duration: tema.movimento.normale, easing: curva }));
     } else {
+      const smonta = () => {
+        setMontato(false);
+        dopoChiusura.current?.();
+      };
       aperto.set(
         withTiming(0, { duration: tema.movimento.rapido, easing: curva }, (finito) => {
-          if (finito) scheduleOnRN(setMontato, false);
+          if (finito) scheduleOnRN(smonta);
         }),
       );
     }
@@ -129,7 +147,14 @@ export function PannelloDalBasso({
       navigationBarTranslucent
       onRequestClose={chiudi}
     >
-      <GestureHandlerRootView style={{ flex: 1, justifyContent: 'flex-end' }}>
+      <GestureHandlerRootView
+        style={{
+          flex: 1,
+          justifyContent: finestra ? 'center' : 'flex-end',
+          alignItems: finestra ? 'center' : 'stretch',
+          padding: finestra ? tema.spazio.xl : 0,
+        }}
+      >
         <Animated.View style={[StyleSheet.absoluteFill, stileVelo]}>
           <Pressable
             testID="pannello-velo"
@@ -149,33 +174,45 @@ export function PannelloDalBasso({
               altezza.set(evento.nativeEvent.layout.height);
             }}
             style={[
-              {
-                backgroundColor: tema.colori.superficie,
-                borderTopLeftRadius: tema.raggio.pannello,
-                borderTopRightRadius: tema.raggio.pannello,
-                // Col telefono girato il testo resta fuori dalla tacca e dai tasti ai lati.
-                paddingLeft: margini.left + tema.spazio.margineSchermata,
-                paddingRight: margini.right + tema.spazio.margineSchermata,
-                paddingTop: tema.spazio.s,
-                paddingBottom: margini.bottom + tema.spazio.l,
-                gap: tema.spazio.m,
-                maxHeight: altezzaFinestra - margini.top,
-              },
+              finestra
+                ? {
+                    backgroundColor: tema.colori.superficie,
+                    borderRadius: tema.raggio.pannello,
+                    width: '100%',
+                    maxWidth: tema.misura.finestra,
+                    padding: tema.spazio.l,
+                    gap: tema.spazio.m,
+                    maxHeight: altezzaFinestra - tema.spazio.xl * 2,
+                  }
+                : {
+                    backgroundColor: tema.colori.superficie,
+                    borderTopLeftRadius: tema.raggio.pannello,
+                    borderTopRightRadius: tema.raggio.pannello,
+                    // Col telefono girato il testo resta fuori dalla tacca e dai tasti ai lati.
+                    paddingLeft: margini.left + tema.spazio.margineSchermata,
+                    paddingRight: margini.right + tema.spazio.margineSchermata,
+                    paddingTop: tema.spazio.s,
+                    paddingBottom: margini.bottom + tema.spazio.l,
+                    gap: tema.spazio.m,
+                    maxHeight: altezzaFinestra - margini.top,
+                  },
               stilePannello,
             ]}
           >
-            <View
-              aria-hidden
-              importantForAccessibility="no-hide-descendants"
-              accessibilityElementsHidden
-              style={{
-                alignSelf: 'center',
-                width: maniglia.larghezza,
-                height: maniglia.altezza,
-                borderRadius: tema.raggio.pillola,
-                backgroundColor: tema.colori.bordoForte,
-              }}
-            />
+            {finestra ? null : (
+              <View
+                aria-hidden
+                importantForAccessibility="no-hide-descendants"
+                accessibilityElementsHidden
+                style={{
+                  alignSelf: 'center',
+                  width: maniglia.larghezza,
+                  height: maniglia.altezza,
+                  borderRadius: tema.raggio.pillola,
+                  backgroundColor: tema.colori.bordoForte,
+                }}
+              />
+            )}
             <ScrollView
               testID="pannello-contenuto"
               style={{ flexShrink: 1 }}
