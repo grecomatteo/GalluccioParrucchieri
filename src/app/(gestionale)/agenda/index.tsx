@@ -29,7 +29,8 @@ import {
   useAgenda,
   useSoloLettura,
 } from '@/lib/gestionale';
-import { giornoDallaRotta, oggiNelSalone, settimanaDi } from '@/lib/gestionale/giorni';
+import { useOggiNelSalone } from '@/lib/gestionale/adesso';
+import { giornoDallaRotta, settimanaDi } from '@/lib/gestionale/giorni';
 import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
 import { aggiungiGiorni } from '@/lib/prenotazione/orari';
 import { useRuolo } from '@/lib/ruolo';
@@ -60,7 +61,8 @@ export default function Agenda() {
   const ruolo = useRuolo();
   const salone = useSalone();
   const fuso = salone.data?.fuso;
-  const oggi = fuso ? oggiNelSalone(fuso) : null;
+  // Cambia da solo a mezzanotte: l'agenda lasciata aperta di notte passa al giorno nuovo.
+  const oggi = useOggiNelSalone(fuso, attiva);
   const giorno = giornoDallaRotta(parametri.giorno) ?? oggi;
   // La settimana di un barbiere non sta sul telefono in verticale: lì l'indirizzo con
   // `vista=settimana` (da un tablet, o girando il telefono) mostra il giorno.
