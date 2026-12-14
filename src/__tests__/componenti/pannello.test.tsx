@@ -138,10 +138,55 @@ describe('PannelloDalBasso', () => {
     }
   });
 
+  it('onChiuso arriva solo a chiusura finita, non a metà animazione', async () => {
+    jest.useFakeTimers();
+    try {
+      const chiuso = jest.fn();
+      const elemento = (visibile: boolean) =>
+        conMargini(
+          <PannelloDalBasso visibile={visibile} onChiudi={() => {}} onChiuso={chiuso}>
+            <Testo>Contenuto</Testo>
+          </PannelloDalBasso>,
+        );
+      const { rerender } = await render(elemento(true));
+      await rerender(elemento(false));
+      expect(chiuso).not.toHaveBeenCalled();
+      await act(async () => {
+        jest.advanceTimersByTime(tema.movimento.rapido * 4);
+      });
+      expect(chiuso).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('riaperto subito dopo la chiusura torna visibile', async () => {
     const { rerender } = await render(<Pannello visibile={false} />);
     await rerender(<Pannello visibile />);
     expect(screen.getByText('Contenuto')).toBeTruthy();
+  });
+
+  it('su schermo largo è una finestra centrata da 480, senza maniglia, che non si trascina', async () => {
+    // La finestra di un computer: si cambia come la cambierebbe il sistema.
+    const prima = ReactNative.Dimensions.get('window');
+    const finestra = { width: 1280, height: 800, scale: 2, fontScale: 1 };
+    ReactNative.Dimensions.set({ window: finestra, screen: finestra });
+    try {
+      await render(<Pannello visibile />);
+      expect(screen.getByTestId('pannello')).toHaveStyle({
+        maxWidth: tema.misura.finestra,
+        borderRadius: tema.raggio.pannello,
+        maxHeight: 800 - tema.spazio.xl * 2,
+      });
+      expect(JSON.stringify(screen.getByTestId('pannello').props.style)).not.toContain(
+        'translateY',
+      );
+      expect(getByGestureTestId('pannello-trascina').config.enabled).toBe(false);
+      // Il velo lo chiude come sul telefono.
+      expect(screen.getByTestId('pannello-velo', { includeHiddenElements: true })).toBeTruthy();
+    } finally {
+      ReactNative.Dimensions.set({ window: prima, screen: prima });
+    }
   });
 
   it('con "riduci movimento" non scorre: compare in dissolvenza', async () => {

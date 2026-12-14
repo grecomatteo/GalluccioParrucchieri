@@ -1,21 +1,47 @@
 // Il tocco su una notifica: il messaggio porta solo `tipo` e `appuntamento_id` (postino,
 // servizi/postino/src/esiti.ts). L'app riconosce i tipi da un elenco chiuso e apre solo il dettaglio
-// di un appuntamento: mai un percorso preso dalla notifica (specifica, "Notifiche").
+// di un appuntamento (cliente) o l'agenda su quell'appuntamento (staff): mai un percorso preso
+// dalla notifica (specifica, "Notifiche"). Un avviso dello staff su un telefono dove ora c'è un
+// cliente (o nessuno) si ignora: non si mostra con l'app aperta e il tocco non apre niente.
 import type { Href } from 'expo-router';
 
 import { parametroUuid } from '@/lib/prenotazione/parametri';
 
-/** Gli stessi di `private.tipo_notifica` (migrazione 0023). */
+/** I tipi per il cliente di `private.tipo_notifica` (migrazioni 0023, 0033, 0035 e 0036). */
 export const tipiNotifica = [
   'confermata',
   'spostata',
   'disdetta',
   'annullata_dal_salone',
+  'modificata_dal_salone',
+  'annullata_per_chiusura',
+  'serie_creata',
+  'serie_cambiata',
+  'serie_fermata',
   'promemoria_giorno_prima',
   'promemoria_ora_prima',
+  // Gli avvisi ai barbieri (migrazione 0034, T3-11): un cliente ha prenotato, spostato o disdetto.
+  'staff_nuova',
+  'staff_spostata',
+  'staff_disdetta',
 ] as const;
 
 export type TipoNotifica = (typeof tipiNotifica)[number];
+
+const tipiStaff: readonly TipoNotifica[] = ['staff_nuova', 'staff_spostata', 'staff_disdetta'];
+
+/** L'avviso è per lo staff (si apre nell'agenda, solo se chi usa il telefono è dello staff)? */
+export function eAvvisoStaff(tipo: TipoNotifica): boolean {
+  return tipiStaff.includes(tipo);
+}
+
+// Chi usa il telefono adesso è dello staff? Lo tiene aggiornato il gestore delle notifiche dal
+// ruolo letto; serve al gestore delle notifiche in arrivo, che non sta dentro React.
+let staffSulTelefono = false;
+
+export function ricordaStaffSulTelefono(staff: boolean): void {
+  staffSulTelefono = staff;
+}
 
 /** I messaggi che rispondono a un'azione del cliente: l'app ha già detto l'esito. */
 const esitiDelCliente: readonly TipoNotifica[] = ['confermata', 'spostata', 'disdetta'];
@@ -33,10 +59,19 @@ export function datiNotifica(data: unknown): DatiNotifica | null {
   return { tipo: tipo as TipoNotifica, appuntamentoId };
 }
 
-/** Dove porta il tocco: il dettaglio dell'appuntamento, o niente. */
-export function percorsoDellaNotifica(data: unknown): Href | null {
+/**
+ * Dove porta il tocco: il dettaglio dell'appuntamento per il cliente; per lo staff l'agenda, che
+ * si apre sul giorno e sul barbiere dell'appuntamento (`?apri=`); niente per un avviso dello staff
+ * se chi usa il telefono non lo è più.
+ */
+export function percorsoDellaNotifica(
+  data: unknown,
+  staff: boolean = staffSulTelefono,
+): Href | null {
   const dati = datiNotifica(data);
-  return dati ? `/appuntamenti/${dati.appuntamentoId}` : null;
+  if (!dati) return null;
+  if (eAvvisoStaff(dati.tipo)) return staff ? `/agenda?apri=${dati.appuntamentoId}` : null;
+  return `/appuntamenti/${dati.appuntamentoId}`;
 }
 
 // Gli appuntamenti appena prenotati, spostati o disdetti da questo telefono, con l'ora: la loro
@@ -53,8 +88,13 @@ export function ricordaEsitoMostrato(ids: string[], adesso: number = Date.now())
 }
 
 /** Una notifica arrivata con l'app aperta si mostra? No solo per l'esito appena visto. */
-export function mostraInPrimoPiano(data: unknown, adesso: number = Date.now()): boolean {
+export function mostraInPrimoPiano(
+  data: unknown,
+  adesso: number = Date.now(),
+  staff: boolean = staffSulTelefono,
+): boolean {
   const dati = datiNotifica(data);
+  if (dati && eAvvisoStaff(dati.tipo)) return staff;
   if (!dati || !esitiDelCliente.includes(dati.tipo)) return true;
   const quando = appenaFatti.get(dati.appuntamentoId);
   return quando === undefined || adesso - quando > finestraMs;
@@ -63,4 +103,5 @@ export function mostraInPrimoPiano(data: unknown, adesso: number = Date.now()): 
 /** Solo per i test. */
 export function dimenticaEsitiMostrati(): void {
   appenaFatti.clear();
+  staffSulTelefono = false;
 }

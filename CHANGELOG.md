@@ -11,7 +11,7 @@ Cosa cambia in ogni versione dell'app, scritto per chi la usa e per chi la prova
 **Correzioni dalla prova della 0.2.0**
 
 - Con "Chiunque" il calendario mostra di nuovo tutti i giorni liberi: prima ne nascondeva una parte (per esempio 23, 24 e 25 dicembre), perché il server restituiva solo i primi 1000 orari.
-- Sul sito aperto dal telefono con lo zoom al 200% le schermate restano leggibili: la barra del riepilogo non copre più Conferma, i servizi, i primi posti e il nome nel profilo non vanno più a capo lettera per lettera, il logo e i pulsanti dell'appuntamento restano dentro lo schermo.
+- Sul sito aperto dal telefono con lo zoom al 200% le schermate restano leggibili: la barra del riepilogo non copre più Conferma, i servizi, i primi posti e il nome nel profilo non vanno più a capo lettera per lettera, il logo e i pulsanti dell'appuntamento restano dentro lo schermo. Nel gestionale i campi della durata mettono il numero sopra e "−" e "+" sotto, invece di tagliarlo.
 - "Indicazioni" apre la mappa sull'indirizzo del salone: prima usava coordinate approssimate e su iPhone mostrava il nome del salone sopra un punto a Fisciano.
 - Sugli iPhone grandi gli orari stanno di nuovo tre per riga.
 - Un indirizzo che non esiste mostra "Questa pagina non c'è." con il ritorno alla Home, al posto della pagina di errore in inglese.
@@ -23,6 +23,8 @@ Cosa cambia in ogni versione dell'app, scritto per chi la usa e per chi la prova
 **Sicurezza e privacy**
 
 - Gli account dei clienti che non usano l'app da 24 mesi non restano per sempre: arriva un'email di avviso e, se il cliente non rientra entro la data indicata (almeno 30 giorni dopo), l'account si elimina come se lo facesse lui. Se le nostre email hanno un guasto non si elimina nessuno; l'avviso è nello scarico dei dati e l'informativa lo dice.
+- Ogni accesso al gestionale dato, cambiato o tolto dal proprietario resta in un registro per 24 mesi; chi lavora nel salone ritrova le righe che lo riguardano nello scarico dei propri dati.
+- Nel gestionale un barbiere vede il telefono di un cliente solo per gli appuntamenti futuri o di questo ultimo mese: per quelli vecchi non gli serve, e così l'agenda di anni non diventa una rubrica. Il proprietario lo vede sempre.
 
 ## 0.2.0 · Prenotazione (12 dicembre 2026)
 

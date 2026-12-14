@@ -191,7 +191,13 @@ select is((select array_agg(distinct k order by k) from agenda_marco,
   array['barbiere_id', 'cliente', 'fine', 'fuori_orario', 'id', 'inizio', 'serie_id', 'servizio',
         'servizio_id', 'stato', 'tipo_cliente'],
   'agenda: di un appuntamento solo questi campi (nessun dato del cliente oltre il nome breve)');
-select ok((select j::text !~ '\+39|anna@|1990|Rossi|Bianchi|Pace|Visita|Festa' from agenda_marco),
+-- Su ogni testo del JSON tranne id e date: dentro un uuid casuale o tra i microsecondi di
+-- un'ora potrebbe esserci "1990" e il test fallirebbe a caso.
+select ok((select bool_and(v #>> '{}' !~ '\+39|anna@|1990|Rossi|Bianchi|Pace|Visita|Festa')
+             from agenda_marco, jsonb_path_query(j, 'strict $.**') v
+            where jsonb_typeof(v) = 'string'
+              and v #>> '{}' !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+              and v #>> '{}' !~ '^\d{4}-\d{2}-\d{2}([T ][0-9:.+-]+)?$'),
   'agenda: niente telefoni, email, date di nascita, cognomi interi né motivi delle chiusure');
 select bag_eq($$select a ->> 'cliente' as c, a ->> 'tipo_cliente' as t, a ->> 'servizio' as s
   from agenda_marco, jsonb_array_elements(j -> 'appuntamenti') a$$,
@@ -330,29 +336,29 @@ select is((select j -> 'cliente' from dettaglio_anonimo), '{"tipo": "anonimo"}':
 -- chiusure_salone e appuntamenti_fuori_orario
 
 select tests.come(:'marco_utente');
-select results_eq(format('select barbiere_id, motivo from public.chiusure_salone(%L, %L::date + 11)', :'oggi', :'oggi'),
+select results_eq(format($$select (c ->> 'barbiere_id')::uuid, c ->> 'motivo' from json_array_elements(public.chiusure_salone(%L, %L::date + 11)) c$$, :'oggi', :'oggi'),
   format('values (%L::uuid, null::text), (%L::uuid, null::text), (null::uuid, null::text)', :'luigi', :'marco'),
   'chiusure: il barbiere vede quelle di tutti, senza motivo');
 select tests.come(:'luigi_utente');
-select results_eq(format('select motivo from public.chiusure_salone(%L, %L::date + 11)', :'oggi', :'oggi'),
+select results_eq(format($$select c ->> 'motivo' from json_array_elements(public.chiusure_salone(%L, %L::date + 11)) c$$, :'oggi', :'oggi'),
   $$values ('Assenza'), ('Visita medica'), ('Festa')$$, 'chiusure: il proprietario vede il motivo');
-select is((select count(*)::int from public.chiusure_salone(:'oggi', :'oggi')), 1,
+select is(json_array_length(public.chiusure_salone(:'oggi', :'oggi')), 1,
   'chiusure: il giorno di fine è compreso, la chiusura fra dieci giorni no');
-select throws_ok(format('select * from public.chiusure_salone(%L, %L::date - 1)', :'oggi', :'oggi'), 'P0001',
+select throws_ok(format('select public.chiusure_salone(%L, %L::date - 1)', :'oggi', :'oggi'), 'P0001',
   'Richiesta non valida', 'chiusure: fine prima dell''inizio');
-select throws_ok(format('select * from public.chiusure_salone(%L, %L::date + 401)', :'oggi', :'oggi'), 'P0001',
+select throws_ok(format('select public.chiusure_salone(%L, %L::date + 401)', :'oggi', :'oggi'), 'P0001',
   'Richiesta non valida', 'chiusure: più di 400 giorni');
 select tests.come(:'marco_utente');
-select throws_ok(format('select * from public.chiusure_salone(%L, ''infinity'')', :'oggi'), 'P0001',
+select throws_ok(format('select public.chiusure_salone(%L, ''infinity'')', :'oggi'), 'P0001',
   'Richiesta non valida', 'chiusure: fino all''infinito riceve un errore chiaro');
 select tests.come(:'bruno');
-select throws_ok(format('select * from public.chiusure_salone(%L, %L)', :'oggi', :'oggi'), '42501', 'Solo il salone',
+select throws_ok(format('select public.chiusure_salone(%L, %L)', :'oggi', :'oggi'), '42501', 'Solo il salone',
   'chiusure: il cliente no');
 select throws_ok('select * from public.appuntamenti_fuori_orario()', '42501', 'Solo il salone',
   'fuori orario: il cliente no');
 select tests.come(:'marco_utente');
-select ok(exists (select 1 from public.appuntamenti_fuori_orario() where appuntamento_id = :'app_fuori'),
-  'fuori orario: il barbiere vede anche quelli degli altri (come la policy)');
+select ok(not exists (select 1 from public.appuntamenti_fuori_orario() where appuntamento_id = :'app_fuori'),
+  'fuori orario: il barbiere vede solo i suoi (0043)');
 select tests.come_amministratore();
 
 -- ---------------------------------------------------------------------------------------------

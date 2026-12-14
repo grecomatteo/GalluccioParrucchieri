@@ -117,12 +117,13 @@ export function creaPostino(dip: Dipendenze) {
         });
       } else if (d.azione === 'rimandata') {
         const stato = await conRitentativi(() =>
-          coda.rimanda(n.id, n.presa, d.ricevute, d.pushRiuscita),
+          coda.rimanda(n.id, n.presa, d.ricevute, d.pushRiuscita, d.dopo),
         );
         log('info', stato === null ? 'presa_non_valida' : 'email_rimandata', {
           id: n.id,
           tipo: n.tipo,
           telefoni: d.ricevute.length,
+          ...(d.dopo ? { tetto: true } : {}),
         });
       } else if (d.azione === 'parziale') {
         const stato = await conRitentativi(() =>
@@ -166,6 +167,8 @@ export function creaPostino(dip: Dipendenze) {
     scadenza: number;
     rimandate: string | null;
     provate: number;
+    /** Email rimandate a domani per il tetto del giorno: una riga di registro per giro. */
+    oltreTetto: number;
     fermato: () => boolean;
   };
 
@@ -179,6 +182,31 @@ export function creaPostino(dip: Dipendenze) {
     if (giro.fermato()) return { tipo: 'rimandata', errore: 'email rimandata: chiusura' };
     if (giro.provate > 0 && Date.now() >= giro.scadenza)
       return { tipo: 'rimandata', errore: 'email rimandata: giro lungo' };
+    // Il tetto del giorno (0042): l'email si conta subito prima di partire, sotto il lock del
+    // database. Se il database non risponde, l'email aspetta il giro dopo senza tentativo.
+    let prenotazione: Awaited<ReturnType<Coda['prenotaEmail']>>;
+    try {
+      prenotazione = await coda.prenotaEmail(n.id, n.presa);
+    } catch (e) {
+      return {
+        tipo: 'rimandata',
+        errore: `email rimandata: tetto non letto (${pulisciErrore(e)})`,
+      };
+    }
+    if (prenotazione.esito === 'domani') {
+      giro.oltreTetto += 1;
+      return {
+        tipo: 'rimandata',
+        errore: 'email rimandata: tetto del giorno',
+        dopo: prenotazione.riprovaIl,
+      };
+    }
+    // Rinuncia: il messaggio aspetta da tre giorni, o domani alle 8 l'appuntamento sarà già
+    // iniziato (un avviso in ritardo consumerebbe il tetto di domani).
+    if (prenotazione.esito === 'rinuncia')
+      return { tipo: 'definitivo', errore: 'email non spedita: tetto del giorno pieno' };
+    if (prenotazione.esito === 'presa_non_valida')
+      return { tipo: 'rimandata', errore: 'email rimandata: presa non valida' };
     giro.provate += 1;
     const esito = await spedisciEmail(n, ora);
     if (esito.tipo === 'temporaneo') giro.rimandate = `email rimandata: ${esito.errore}`;
@@ -250,6 +278,7 @@ export function creaPostino(dip: Dipendenze) {
         scadenza: Date.now() + budgetEmailMs,
         rimandate: null,
         provate: 0,
+        oltreTetto: 0,
         fermato,
       };
       // Con la chiusura in corso (SIGTERM) non si prendono altri lotti: si finisce solo quello preso.
@@ -265,6 +294,8 @@ export function creaPostino(dip: Dipendenze) {
         pieno = lotto.length === LOTTO && presa === PRESE_PER_GIRO - 1;
         if (lotto.length < LOTTO) break;
       }
+      // Un avviso per giro, senza dati personali: dice che il tetto è pieno (allarmi della PR 9).
+      if (email.oltreTetto > 0) log('avviso', 'tetto_email', { rimandate: email.oltreTetto });
       // Coda lunga: il giro dopo parte subito, senza aspettare il timer.
       return { presi: totale, ancora: pieno && !fermato() };
     },

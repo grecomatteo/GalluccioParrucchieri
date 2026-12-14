@@ -40,6 +40,7 @@ import {
   erroreDiPrenotazione,
   avvisoDentroIlLimite,
   dentroIlLimite,
+  durateAllInizio,
   etichettaGiorno,
   etichettaOrario,
   orariDellePagine,
@@ -48,6 +49,7 @@ import {
   quandoInFrase,
   quandoPostoLibero,
   raggruppaPerGiorno,
+  testoDurata,
   useBarbieriServizi,
   useOrariLiberi,
   usePrenota,
@@ -189,7 +191,11 @@ export function PassoOrario({
   const [giorno, setGiorno] = useState<string | null>(null);
   const [scelta, setScelta] = useState<Scelta | null>(null);
   // La richiesta rifiutata per un altro appuntamento del cliente, per "Vedi l'appuntamento".
-  const [rifiutata, setRifiutata] = useState<{ codice: string; inizio: Date } | null>(null);
+  const [rifiutata, setRifiutata] = useState<{
+    codice: string;
+    inizio: Date;
+    durataMinuti: number;
+  } | null>(null);
   const vedendo = useRef(false);
   const [avviso, setAvviso] = useState<string | null>(null);
   const [errore, setErrore] = useState<ErrorePrenotazione | null>(null);
@@ -263,6 +269,21 @@ export function PassoOrario({
     setAvviso(sceltaPersaTesto);
   }
   const sceltaValida = sceltaLibera ? scelta : null;
+  // La durata di ogni barbiere libero all'orario scelto, dalle fini del server (0040: lo stesso
+  // servizio può durare 30 minuti con un barbiere e 45 con un altro).
+  const inizioScelto = sceltaValida?.inizio.getTime();
+  const durateScelta = useMemo(
+    () =>
+      inizioScelto === undefined
+        ? new Map<string, number>()
+        : durateAllInizio(
+            [...(orari.data ? orariDellePagine(orari.data.pages) : []), ...(primi.data ?? [])],
+            new Date(inizioScelto),
+          ),
+    [orari.data, primi.data, inizioScelto],
+  );
+  /** Minuti dell'appuntamento con quel barbiere all'orario scelto (o del servizio, se mancano). */
+  const durataCon = (barbiere: string) => durateScelta.get(barbiere) ?? servizio?.durataMinuti ?? 0;
   // Su Android lo si annuncia qui (un avviso che compare in una zona nuova non sempre si legge da
   // solo); su iPhone lo annuncia già `AvvisoInLinea`, e due annunci lo farebbero leggere due volte.
   useEffect(() => {
@@ -299,7 +320,9 @@ export function PassoOrario({
   }
 
   // Quello che serve per mettere subito il nuovo appuntamento nella cache (lo fa l'hook).
-  const perCache = servizio ? { servizio, nomiBarbieri: nomi, oreLimite } : undefined;
+  const perCache = servizio
+    ? { servizio, nomiBarbieri: nomi, oreLimite, durate: durateScelta }
+    : undefined;
 
   /** L'esito si vede: la notifica che lo ripete non si mostra, e si va alla conferma. */
   function riuscito(p: Prenotato, ids: string[]) {
@@ -356,7 +379,12 @@ export function PassoOrario({
     const nuovo = erroreDiPrenotazione(e);
     vedendo.current = false;
     if (nuovo.azione === 'tuo_appuntamento') {
-      setRifiutata({ codice: nuovo.codice, inizio: s.inizio });
+      // La più lunga fra i barbieri provati: l'appuntamento che blocca può toccare anche la coda.
+      setRifiutata({
+        codice: nuovo.codice,
+        inizio: s.inizio,
+        durataMinuti: Math.max(...s.barbieri.map(durataCon), 0),
+      });
       setScelta(null);
     } else {
       setRifiutata(null);
@@ -374,7 +402,7 @@ export function PassoOrario({
           {
             servizio: idServizio,
             inizio: rifiutata.inizio,
-            fine: new Date(rifiutata.inizio.getTime() + servizio.durataMinuti * 60_000),
+            fine: new Date(rifiutata.inizio.getTime() + rifiutata.durataMinuti * 60_000),
             ...(spostando ? { escludi: spostando.id } : {}),
           },
           adessoServer(),
@@ -461,8 +489,8 @@ export function PassoOrario({
           sottotitolo={[
             servizio.nome,
             nomeScelto || 'Chiunque',
-            // Spazio unificatore: "40 min" non va mai a capo a metà.
-            `${servizio.durataMinuti}\u00a0min`,
+            // Con la durata di quel barbiere, o "30–45 min" con "Chiunque" e durate diverse.
+            testoDurata(sceltaValida.barbieri, durateScelta, servizio.durataMinuti),
           ].join(' · ')}
           azione={spostando ? 'Sposta' : 'Conferma'}
           onAzione={conferma}

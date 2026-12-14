@@ -151,7 +151,7 @@ services:
 
   realtime:
     <<: *comune
-    image: supabase/realtime:v2.177.1
+    image: supabase/realtime:v2.181.0
     mem_limit: 384m
     cpus: 0.5
     cap_drop: [ALL]

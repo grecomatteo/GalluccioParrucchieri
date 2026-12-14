@@ -487,3 +487,125 @@ test("ricevuta DeviceNotRegistered sull'unico telefono: la conferma riparte per 
   assert.equal(smtp.ricevute.length, 1);
   assert.equal((await righe(app))[0]?.stato, 'inviata');
 });
+
+test('tetto del giorno: oltre, la push parte e l’email aspetta domani alle 8 senza tentativo', async () => {
+  const [{ tetto }] = (await q<{ tetto: number }>(
+    'select email_al_giorno as tetto from public.impostazioni_salone',
+  )) as [{ tetto: number }];
+  await q('update public.impostazioni_salone set email_al_giorno = 2');
+  try {
+    const clienti = [await cliente(0), await cliente(0), await cliente(1)];
+    const app = [];
+    for (const c of clienti) app.push(await appuntamento(c.id));
+    await postino().giro(); // conferme: due email (i clienti senza telefono), una push
+    assert.equal(smtp.ricevute.length, 2);
+    // Il salone annulla il terzo: la push parte subito, l'email è oltre il tetto.
+    await q(
+      `update public.appuntamenti set stato = 'annullato', motivo_annullamento = 'salone' where id = $1`,
+      [app[2]],
+    );
+    await postino().giro();
+    assert.equal(smtp.ricevute.length, 2);
+    assert.equal(finto.messaggi().length, 2);
+    const [r] = await q<{
+      stato: string;
+      tentativi: number;
+      push_fatta: boolean;
+      email_inviata_il: Date | null;
+      ora_locale: string;
+      giorni: number;
+    }>(
+      `select c.stato::text, c.tentativi, c.push_fatta, c.email_inviata_il,
+              to_char(c.invia_dopo at time zone i.fuso_orario, 'HH24:MI') as ora_locale,
+              (c.invia_dopo at time zone i.fuso_orario)::date - (now() at time zone i.fuso_orario)::date as giorni
+       from private.coda_notifiche c, public.impostazioni_salone i
+       where c.appuntamento_id = $1 and c.tipo = 'annullata_dal_salone'`,
+      [app[2]],
+    );
+    assert.deepEqual(r, {
+      stato: 'in_attesa',
+      tentativi: 0,
+      push_fatta: true,
+      email_inviata_il: null,
+      ora_locale: '08:00',
+      giorni: 1,
+    });
+    const [{ contate }] = (await q<{ contate: number }>(
+      `select private.email_inviate_il((now() at time zone fuso_orario)::date) as contate from public.impostazioni_salone`,
+    )) as [{ contate: number }];
+    assert.equal(contate, 2);
+
+    // Il mattino dopo (qui: si sposta indietro il conteggio di ieri) parte solo l'email, con il
+    // calendario che toglie l'evento.
+    await q(
+      `update private.coda_notifiche set email_inviata_il = email_inviata_il - interval '1 day'
+       where email_inviata_il is not null`,
+    );
+    await q(`update private.coda_notifiche set invia_dopo = now() where appuntamento_id = $1`, [
+      app[2],
+    ]);
+    await postino().giro();
+    assert.equal(finto.messaggi().length, 2);
+    assert.equal(smtp.ricevute.length, 3);
+    assert.match(smtp.ricevute[2]?.grezza ?? '', /method=CANCEL/);
+    assert.match(smtp.ricevute[2]?.grezza ?? '', new RegExp(`UID:${app[2]}@galluccio`));
+    const annullo = (await righe(app[2]!)).find((x) => x.tipo === 'annullata_dal_salone');
+    assert.equal(annullo?.stato, 'inviata');
+  } finally {
+    await q('update public.impostazioni_salone set email_al_giorno = $1', [tetto]);
+  }
+});
+
+test('tetto del giorno: prima chi non ha telefoni, poi l’appuntamento più vicino', async () => {
+  const [{ tetto }] = (await q<{ tetto: number }>(
+    'select email_al_giorno as tetto from public.impostazioni_salone',
+  )) as [{ tetto: number }];
+  try {
+    const conTelefono = await cliente(1);
+    const lontano = await cliente(0);
+    const vicino = await cliente(0);
+    // Inseriti in quest'ordine, così i messaggi dell'annullamento nascono nello stesso ordine: il
+    // primo senza telefono è quello con l'appuntamento più lontano.
+    const app = [await appuntamento(conTelefono.id)];
+    const [l] = await q<{ id: string }>(
+      `insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo)
+       values ($1, $2, $3, tstzrange(date_trunc('hour', now()) + interval '20 days', null, '[)'))
+       returning id`,
+      [lontano.id, barbiere, servizio],
+    );
+    app.push(l!.id, await appuntamento(vicino.id));
+    await postino().giro(); // le conferme
+    const prima = smtp.ricevute.length;
+    // Resta posto per una sola email oggi.
+    await q(
+      `update public.impostazioni_salone set email_al_giorno =
+         private.email_inviate_il((now() at time zone fuso_orario)::date) + 1`,
+    );
+    // Il salone annulla tutti e tre insieme, come una chiusura.
+    await q(
+      `update public.appuntamenti set stato = 'annullato', motivo_annullamento = 'salone' where id = any($1::uuid[])`,
+      [app],
+    );
+    await postino().giro();
+    assert.equal(smtp.ricevute.length, prima + 1);
+    assert.deepEqual(smtp.ricevute.at(-1)?.a, [`RCPT TO:<${vicino.id}@postino.test>`]);
+    const attesa = await q<{ appuntamento_id: string; push_fatta: boolean; giorni: number }>(
+      `select c.appuntamento_id, c.push_fatta,
+              (c.invia_dopo at time zone i.fuso_orario)::date - (now() at time zone i.fuso_orario)::date as giorni
+       from private.coda_notifiche c, public.impostazioni_salone i
+       where c.tipo = 'annullata_dal_salone' and c.stato = 'in_attesa' and c.appuntamento_id = any($1::uuid[])
+       order by c.appuntamento_id = $2 desc`,
+      [app, app[0]],
+    );
+    // Chi ha il telefono ha la push; la sua email e quella del più lontano aspettano domani.
+    assert.deepEqual(
+      attesa.map((r) => [r.appuntamento_id, r.push_fatta, r.giorni]),
+      [
+        [app[0], true, 1],
+        [app[1], false, 1],
+      ],
+    );
+  } finally {
+    await q('update public.impostazioni_salone set email_al_giorno = $1', [tetto]);
+  }
+});

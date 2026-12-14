@@ -7,10 +7,30 @@
 // - Segna inviata e segna fallita in parallelo sullo stesso messaggio: vince uno solo.
 // - Il postino chiude messaggi con le ricevute mentre i destinatari eliminano l'account, e il
 //   proprietario annulla appuntamenti mentre i clienti eliminano l'account: nessuno stallo.
+// - Lo stesso incrocio forzato a ogni giro (0046): il proprietario blocca gli appuntamenti in
+//   ordine diverso dall'eliminazione dell'account, che non deve mai finire in 40P01.
 // - Prestazioni: presa di un lotto di 100 con 100.000 righe in coda (< 50 ms), miei_appuntamenti
 //   con 1.000 appuntamenti (< 50 ms).
 // Le invarianti della coda dopo il carico casuale degli altri scenari sono in invarianti().
 'use strict';
+
+const { randomUUID } = require('node:crypto');
+
+/**
+ * Gli errori di psql per intero: la riga ERROR con DETAIL, HINT e CONTEXT che la seguono. Per
+ * uno stallo DETAIL dice chi aspettava chi e CONTEXT su quale riga: senza, un 40P01 raro non si
+ * capisce più quando il log di Postgres non c'è.
+ */
+function erroriCompleti(stderr) {
+  const blocchi = [];
+  for (const riga of stderr.split('\n')) {
+    if (/ERROR:/.test(riga)) blocchi.push([riga.replace(/^psql:[^ ]* /, '')]);
+    else if (blocchi.length && riga.trim() && !/^psql:/.test(riga)) blocchi.at(-1).push(riga);
+  }
+  return blocchi.map((b) => b.join('\n'));
+}
+
+const indenta = (testo) => testo.replace(/^/gm, '       ');
 
 const alVia = (q, istante) =>
   `select pg_sleep(greatest(0, extract(epoch from (${q(istante)}::timestamptz - clock_timestamp())))) \\g /dev/null\n`;
@@ -25,9 +45,10 @@ async function codaInParallelo({ dati, psql, query, come, q, verifica }) {
 values (${q(primo)}, ${q(a)}, ${q(s30)}, tstzrange(current_date + 90 + time '09:00', current_date + 90 + time '09:30'))
 returning id;`)[0];
 
-  // 1. Quattro postini, 3.000 messaggi da mandare subito.
+  // 1. Quattro postini, 3.000 messaggi da mandare subito. Disdette: tante conferme dello stesso
+  //    appuntamento il lotto le scarterebbe tutte tranne l'ultima (0033).
   query(`insert into private.coda_notifiche (destinatario_id, tipo, canale, appuntamento_id, periodo_previsto, invia_dopo)
-select ${q(primo)}, 'confermata', 'push_o_email', ${q(app)},
+select ${q(primo)}, 'disdetta', 'push_o_email', ${q(app)},
        (select periodo from public.appuntamenti where id = ${q(app)}), now() - make_interval(secs => g)
 from generate_series(1, 3000) g;`);
   const daMandare = Number(
@@ -135,11 +156,11 @@ from lotto l \\gexec
       ),
     ),
   ]);
-  const erroriCorse = corse.flatMap((e) => e.err.split('\n').filter((r) => /ERROR/.test(r)));
+  const erroriCorse = corse.flatMap((e) => erroriCompleti(e.err));
   const stalli = erroriCorse.filter((e) => /deadlock|40P01/.test(e));
   const inattesi = erroriCorse.filter((e) => !/Account non trovato|Accesso richiesto/.test(e));
-  for (const e of [...new Set(inattesi.map((r) => r.trim()))].slice(0, 5))
-    console.log(`       ${e}`);
+  // Per intero (con DETAIL e CONTEXT): se torna uno stallo, qui c'è già chi aspettava chi.
+  for (const e of [...new Set(inattesi)].slice(0, 3)) console.log(indenta(e));
   const orfane = Number(
     query(`select count(*) from private.coda_notifiche c
 where not exists (select 1 from public.profili p where p.id = c.destinatario_id)`)[0],
@@ -151,6 +172,63 @@ where not exists (select 1 from public.profili p where p.id = c.destinatario_id)
     stalli.length === 0 && inattesi.length === 0 && orfane === 0 && rimastiAccount === 0,
     "postino, proprietario ed eliminazione dell'account insieme: nessuno stallo, nessun messaggio orfano",
     `stalli ${stalli.length}, inattesi ${inattesi.length}, orfane ${orfane}, account rimasti ${rimastiAccount}`,
+  );
+
+  // 3b. Lo stallo raro del punto 3, riprodotto ogni volta (0046). Un update del proprietario su
+  //     più appuntamenti li blocca nell'ordine del suo piano (scansione sequenziale o indice), e
+  //     l'eliminazione dell'account in quello del suo: se gli ordini sono diversi e le due corse
+  //     si incrociano, 40P01. Qui l'incrocio è forzato: il proprietario blocca prima l'ultimo
+  //     appuntamento (per id), aspetta, poi il primo; l'account si elimina nel mezzo. Prima della
+  //     0046 l'eliminazione prendeva il primo e aspettava l'ultimo: stallo a ogni giro.
+  const ordine = [];
+  for (let giro = 0; giro < 4; giro += 1) {
+    const cl = randomUUID();
+    const ids = [randomUUID(), randomUUID(), randomUUID()].sort();
+    query(`insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+values (${q(cl)}, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'ordine${giro}@stress.test', '{}', '{}', now(), now());
+insert into public.dispositivi_notifiche (utente_id, token, piattaforma)
+values (${q(cl)}, 'ExponentPushToken[stress-ordine-${giro}-a1b2c3]', 'ios');
+insert into public.appuntamenti (id, cliente_id, barbiere_id, servizio_id, periodo)
+select x.id, ${q(cl)}, x.bb, ${q(s15)}, tstzrange(current_date + 92 + make_interval(hours => 8 + 4 * x.k::int, mins => ${giro} * 15), null, '[)')
+from unnest(array[${ids.map(q).join(',')}]::uuid[], array[${q(a)}, ${q(b)}, ${q(c)}]::uuid[]) with ordinality x (id, bb, k);`);
+    const via = new Date(Date.now() + 800).toISOString();
+    const [proprietario, eliminazione] = await Promise.all([
+      psql(
+        alVia(q, via) +
+          come(
+            dati.proprietario,
+            `update public.appuntamenti set stato = 'annullato' where id = ${q(ids[2])} and stato = 'prenotato';
+select pg_sleep(0.6) \\g /dev/null
+update public.appuntamenti set stato = 'annullato' where id = ${q(ids[0])} and stato = 'prenotato';`,
+          ),
+      ),
+      psql(
+        alVia(q, via) +
+          come(
+            cl,
+            `select pg_sleep(0.2) \\g /dev/null\nselect public.elimina_account() \\g /dev/null`,
+          ),
+      ),
+    ]);
+    const errori = [...erroriCompleti(proprietario.err), ...erroriCompleti(eliminazione.err)];
+    const stati =
+      query(`select coalesce(motivo_annullamento::text, stato::text) from public.appuntamenti
+where id in (${ids.map(q).join(',')}) order by id`).join(',');
+    const rimasto = Number(query(`select count(*) from auth.users where id = ${q(cl)}`)[0]);
+    ordine.push({ errori, stati, rimasto });
+    query(`delete from private.coda_notifiche where appuntamento_id in (${ids.map(q).join(',')});
+delete from public.appuntamenti where id in (${ids.map(q).join(',')});
+delete from auth.users where id = ${q(cl)};
+delete from private.account_eliminati where id = ${q(cl)};`);
+  }
+  const giriStorti = ordine.filter(
+    (g) => g.errori.length > 0 || g.rimasto !== 0 || g.stati !== 'salone,account_eliminato,salone',
+  );
+  for (const e of giriStorti.flatMap((g) => g.errori).slice(0, 2)) console.log(indenta(e));
+  verifica(
+    giriStorti.length === 0,
+    "annullamento del proprietario in ordine diverso dall'eliminazione dell'account: nessuno stallo (0046)",
+    `giri storti ${giriStorti.length} su ${ordine.length}${giriStorti.length ? `: ${giriStorti.map((g) => `${g.stati} (rimasto ${g.rimasto})`).join('; ')}` : ''}`,
   );
 
   // 4. Prestazioni con 100.000 righe in coda: quasi tutte chiuse, molte in attesa nel futuro,

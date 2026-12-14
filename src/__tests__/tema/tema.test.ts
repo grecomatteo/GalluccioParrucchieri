@@ -55,6 +55,11 @@ describe('colori', () => {
     ['pericolo', 'sfondo', 4.5],
     ['pericolo', 'superficie', 4.5],
     ['pericolo', 'pericoloSfondo', 4.5],
+    // Blocchi dell'agenda: futuro su superficie-alta, scritte delle pause su sfondo-profondo.
+    ['testo', 'superficieAlta', 4.5],
+    ['testoSecondario', 'superficieAlta', 4.5],
+    ['testoTenue', 'sfondoProfondo', 4.5],
+    ['oro', 'sfondoProfondo', 4.5],
     ['bordoForte', 'sfondo', 3],
     ['bordoForte', 'superficie', 3],
   ] as const)('%s su %s ha contrasto almeno %s:1', (primo, secondo, minimo) => {
@@ -78,6 +83,8 @@ describe('stili di testo', () => {
         'pulsante',
         'corpo',
         'secondario',
+        'blocco',
+        'bloccoDettaglio',
         'etichetta',
       ].sort(),
     );

@@ -36,7 +36,7 @@ select throws_ok($$insert into public.impostazioni_salone default values$$, '235
 select tests.come_anonimo();
 select results_eq('select nome from public.barbieri', $$values ('Marco')$$, 'il visitatore vede solo i barbieri attivi');
 select results_eq('select nome from public.servizi', $$values ('Taglio')$$, 'il visitatore vede solo i servizi attivi');
-select is((select count(*)::int from public.orari_settimanali), 2, 'il visitatore vede gli orari');
+select is((select count(*)::int from public.orari_settimanali), 0, 'il visitatore non vede le fasce dei barbieri (0043)');
 select is((select count(*)::int from public.impostazioni_salone), 1, 'il visitatore vede le impostazioni');
 select lives_ok('select * from public.barbieri', 'il visitatore legge i barbieri con select *');
 select throws_ok('select * from private.account_barbieri', '42501', null, 'l''account del barbiere non è esposto');
@@ -45,7 +45,7 @@ select tests.come_amministratore();
 
 -- Cliente
 select tests.come(:'anna');
-select is_empty('select * from public.chiusure', 'il cliente non vede le chiusure (il motivo può essere personale)');
+select is_empty('select id from public.chiusure', 'il cliente non vede le chiusure (il motivo può essere personale)');
 select throws_ok($$insert into public.servizi (nome, durata_minuti, prezzo_centesimi) values ('Gratis', 30, 0)$$,
   '42501', null, 'il cliente non crea servizi');
 update public.servizi set prezzo_centesimi = 1 where id = :'taglio';
@@ -59,8 +59,8 @@ select results_eq(
 
 -- Barbiere
 select tests.come(:'marco_utente');
-select results_eq('select motivo from public.chiusure order by motivo', $$values ('Ferie'), ('Visita')$$,
-  'il barbiere vede le proprie assenze e le chiusure del salone');
+select results_eq('select barbiere_id is null from public.chiusure order by lower(periodo)', $$values (false), (true)$$,
+  'il barbiere vede le proprie assenze e le chiusure del salone (senza motivo, 0035)');
 select tests.come_amministratore();
 
 -- Proprietario

@@ -28,6 +28,8 @@ const nomiStili = [
   'pulsante',
   'corpo',
   'secondario',
+  'blocco',
+  'blocco-dettaglio',
   'etichetta',
 ] as const;
 
