@@ -97,7 +97,12 @@ select is((select array_agg(distinct k order by k) from letti,
   array['annullato_il', 'barbiere', 'barbiere_id', 'cliente', 'fine', 'id', 'inizio', 'motivo',
         'servizio', 'servizio_id', 'tipo_cliente'],
   'annullati: di un appuntamento solo questi campi');
-select ok((select j::text !~ '\+39|anna@|1990|Rossi|Pace' from letti),
+-- Campo per campo sui testi: sull'intero JSON id casuali e microsecondi potrebbero contenere "1990".
+-- Gli altri campi sono id, date e codici chiusi (controllati sopra dall'elenco delle chiavi).
+select ok((select bool_and(concat_ws(' ', a ->> 'cliente', a ->> 'servizio', a ->> 'barbiere',
+                                     a ->> 'tipo_cliente', a ->> 'motivo')
+                           !~ '\+39|anna@|1990|Rossi|Pace')
+             from letti, jsonb_array_elements(j -> 'annullati') a),
   'annullati: niente telefoni, email, date di nascita né cognomi interi');
 select is((select jsonb_array_length(j -> 'annullati') from letti), 6,
   'annullati: i quattro del giorno e i due ai bordi interni, mai il non annullato né i giorni vicini');

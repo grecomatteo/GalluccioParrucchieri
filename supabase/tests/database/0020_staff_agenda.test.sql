@@ -191,7 +191,13 @@ select is((select array_agg(distinct k order by k) from agenda_marco,
   array['barbiere_id', 'cliente', 'fine', 'fuori_orario', 'id', 'inizio', 'serie_id', 'servizio',
         'servizio_id', 'stato', 'tipo_cliente'],
   'agenda: di un appuntamento solo questi campi (nessun dato del cliente oltre il nome breve)');
-select ok((select j::text !~ '\+39|anna@|1990|Rossi|Bianchi|Pace|Visita|Festa' from agenda_marco),
+-- Su ogni testo del JSON tranne id e date: dentro un uuid casuale o tra i microsecondi di
+-- un'ora potrebbe esserci "1990" e il test fallirebbe a caso.
+select ok((select bool_and(v #>> '{}' !~ '\+39|anna@|1990|Rossi|Bianchi|Pace|Visita|Festa')
+             from agenda_marco, jsonb_path_query(j, 'strict $.**') v
+            where jsonb_typeof(v) = 'string'
+              and v #>> '{}' !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+              and v #>> '{}' !~ '^\d{4}-\d{2}-\d{2}([T ][0-9:.+-]+)?$'),
   'agenda: niente telefoni, email, date di nascita, cognomi interi né motivi delle chiusure');
 select bag_eq($$select a ->> 'cliente' as c, a ->> 'tipo_cliente' as t, a ->> 'servizio' as s
   from agenda_marco, jsonb_array_elements(j -> 'appuntamenti') a$$,
