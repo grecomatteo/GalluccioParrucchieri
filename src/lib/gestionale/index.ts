@@ -19,6 +19,7 @@ import { leggiOrariLiberiSalone } from './orari';
 export * from './accessi';
 export * from './agenda';
 export * from './appuntamento';
+export * from './barbieri';
 export * from './chiavi';
 export * from './errori';
 export * from './griglia';
