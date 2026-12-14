@@ -192,9 +192,18 @@ function RigaServizio({
 }
 
 /** Il menu del gestionale sotto i 900 punti resta visibile: il pulsante sta sopra di lui. */
-export function Contenitore({ children, piede }: { children: ReactNode; piede?: ReactNode }) {
+export function Contenitore({
+  children,
+  piede,
+  soloTesto,
+}: {
+  children: ReactNode;
+  piede?: ReactNode;
+  /** Lo skeleton: niente da toccare, la zona che scorre si raggiunge con Tab sul sito. */
+  soloTesto?: boolean;
+}) {
   return (
-    <SchermataModulo spazioInFondo={useSpazioSottoIlMenu()} piede={piede}>
+    <SchermataModulo spazioInFondo={useSpazioSottoIlMenu()} piede={piede} soloTesto={soloTesto}>
       {children}
     </SchermataModulo>
   );
@@ -202,7 +211,7 @@ export function Contenitore({ children, piede }: { children: ReactNode; piede?: 
 
 function ElencoSkeleton() {
   return (
-    <Contenitore>
+    <Contenitore soloTesto>
       <GruppoSkeleton etichetta="Caricamento dei servizi">
         <View style={{ gap: tema.spazio.m }} testID="attesa-servizi">
           <Skeleton larghezza="60%" altezza={tema.spazio.xl} />

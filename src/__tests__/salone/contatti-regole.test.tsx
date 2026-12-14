@@ -373,6 +373,14 @@ describe('righe di Salone', () => {
       .flat()
       .filter((v) => v.rotta)
       .map((v) => v.chiave);
-    expect(accese).toEqual(['servizi', 'orari', 'regole', 'contatti', 'accessi', 'account']);
+    expect(accese).toEqual([
+      'servizi',
+      'barbieri',
+      'orari',
+      'regole',
+      'contatti',
+      'accessi',
+      'account',
+    ]);
   });
 });
