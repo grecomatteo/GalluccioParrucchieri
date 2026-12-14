@@ -32,3 +32,5 @@ export {
   type PropsDettaglioAgenda,
 } from './dettaglio-appuntamento';
 export { ChiViene, type PropsChiViene, type SceltaChi } from './chi-viene';
+export { NuovoAppuntamento, type PropsNuovoAppuntamento } from './nuovo-appuntamento';
+export { diametroPulsanteNuovo, PulsanteNuovo, type PropsPulsanteNuovo } from './pulsante-nuovo';

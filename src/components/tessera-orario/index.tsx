@@ -23,6 +23,8 @@ export type PropsTesseraOrario = {
   onPress: () => void;
   /** Per lo screen reader: "Giovedì 10 dicembre, 17:30, libero". */
   etichetta: string;
+  /** `superficie` dentro un pannello o una card: il fondo della tessera è un gradino più chiaro. */
+  tono?: 'sfondo' | 'superficie';
   style?: StyleProp<ViewStyle>;
   testID?: string;
 };
@@ -32,9 +34,11 @@ export function TesseraOrario({
   selezionato,
   onPress,
   etichetta,
+  tono = 'sfondo',
   style,
   testID,
 }: PropsTesseraOrario) {
+  const fondo = tono === 'superficie' ? tema.colori.superficieAlta : tema.colori.superficie;
   return (
     <Pressable
       testID={testID}
@@ -54,8 +58,10 @@ export function TesseraOrario({
               ? tema.colori.oroAcceso
               : tema.colori.oro
             : stato.hovered || stato.pressed
-              ? tema.colori.superficieAlta
-              : tema.colori.superficie,
+              ? tono === 'superficie'
+                ? tema.colori.bordoForte
+                : tema.colori.superficieAlta
+              : fondo,
           alignItems: 'center',
           justifyContent: 'center',
         },

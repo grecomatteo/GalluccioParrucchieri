@@ -168,6 +168,11 @@ export function giaRegistrati(errore: unknown): GiaRegistrato[] {
 // --- Nome nuovo -----------------------------------------------------------------------------
 
 export type NomeNuovo = { nome: string; cognome: string; telefono: string };
+/** La scelta di "Chi viene?": un cliente trovato (con nome breve e riga) o un nome nuovo. */
+export type SceltaChi =
+  | { tipo: 'app' | 'senza_app'; id: string; nome: string; riga: string }
+  | { tipo: 'nuovo'; campi: NomeNuovo };
+
 export type ErroriNomeNuovo = Partial<Record<keyof NomeNuovo, string>>;
 
 /**
