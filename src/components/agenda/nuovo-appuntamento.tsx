@@ -27,9 +27,12 @@ import {
   giornoNelSalone,
   testoQuando,
   testoServizio,
+  nomeCliente as nomeDelCliente,
+  useModificaAppuntamentoSalone,
   useNuovoAppuntamentoSalone,
   useServiziDelSalone,
   useSoloLettura,
+  type DettaglioAppuntamento,
   type ErroreSalone,
   type GiaRegistrato,
   type SceltaChi,
@@ -47,6 +50,12 @@ export type PropsNuovoAppuntamento = {
   /** Dal tocco su uno spazio libero, o il barbiere di chi è collegato. */
   barbiereIniziale: string | null;
   inizioIniziale: Date | null;
+  /**
+   * Lo spostamento (dal "Sposta" del dettaglio): lo stesso selettore, con il cliente fisso, la riga
+   * "Stai spostando", servizio, barbiere e ora di partenza dell'appuntamento, il suo orario contato
+   * come libero (`ignora`) e `salone_modifica_appuntamento` con la versione letta.
+   */
+  spostando?: DettaglioAppuntamento;
 };
 
 type Pannello =
@@ -56,20 +65,28 @@ type Pannello =
 
 type Opzioni = { fuoriOrarioOk?: boolean; creaComunque?: boolean; chi?: SceltaChi };
 
-export function NuovoAppuntamento({ barbiereIniziale, inizioIniziale }: PropsNuovoAppuntamento) {
+export function NuovoAppuntamento({
+  barbiereIniziale,
+  inizioIniziale,
+  spostando,
+}: PropsNuovoAppuntamento) {
   const salone = useSalone();
   const fuso = salone.data?.fuso ?? null;
   const catalogo = useServiziDelSalone();
   const soloLettura = useSoloLettura();
-  const salvataggio = useNuovoAppuntamentoSalone();
+  const nuovoAppuntamento = useNuovoAppuntamentoSalone();
+  const modifica = useModificaAppuntamentoSalone();
+  const salvataggio = spostando ? modifica : nuovoAppuntamento;
   const sbloccaUscita = usePreventRemove(salvataggio.isPending);
   // Il pulsante sta sopra il menu del gestionale, che galleggia in basso.
   const spazioSotto = useSpazioSottoIlMenu();
 
   const [chi, setChi] = useState<SceltaChi | null>(null);
-  const [servizioId, setServizioId] = useState<string | null>(null);
-  const [barbiereId, setBarbiereId] = useState<string | null>(barbiereIniziale);
-  const [inizio, setInizio] = useState<Date | null>(inizioIniziale);
+  const [servizioId, setServizioId] = useState<string | null>(spostando?.servizioId ?? null);
+  const [barbiereId, setBarbiereId] = useState<string | null>(
+    spostando?.barbiereId ?? barbiereIniziale,
+  );
+  const [inizio, setInizio] = useState<Date | null>(spostando?.inizio ?? inizioIniziale);
   const [giorno, setGiorno] = useState<string | null>(null);
   const [pannello, setPannello] = useState<Pannello | null>(null);
   const [avviso, setAvviso] = useState<
@@ -132,13 +149,14 @@ export function NuovoAppuntamento({ barbiereIniziale, inizioIniziale }: PropsNuo
     const scelta = opzioni.chi ?? chi;
     setMostraErrori(true);
     const manca = cosaManca({
-      chi: scelta,
+      // Spostando, il cliente non si cambia: conta come scelto.
+      chi: spostando ? { tipo: 'app', id: spostando.id, nome: '', riga: '' } : scelta,
       servizioId: servizio?.id ?? null,
       barbiereId: barbiere?.barbiere.id ?? null,
       inizio,
     });
-    const chiServer = chiPerIlServer(scelta, opzioni.creaComunque);
-    if (manca || !chiServer || !servizio || !barbiere || !inizio) {
+    const chiServer = spostando ? null : chiPerIlServer(scelta, opzioni.creaComunque);
+    if (manca || (!spostando && !chiServer) || !servizio || !barbiere || !inizio) {
       setAvviso({ titolo: manca ?? 'Controlla i dati del cliente', testo: '' });
       return;
     }
@@ -146,13 +164,26 @@ export function NuovoAppuntamento({ barbiereIniziale, inizioIniziale }: PropsNuo
     setAvviso(null);
     try {
       const giornoFatto = fuso ? giornoNelSalone(inizio, fuso) : null;
-      await salvataggio.mutateAsync({
-        chi: chiServer,
-        servizioId: servizio.id,
-        barbiereId: barbiere.barbiere.id,
-        inizio,
-        fuoriOrarioOk: opzioni.fuoriOrarioOk,
-      });
+      if (spostando) {
+        await modifica.mutateAsync({
+          id: spostando.id,
+          // La versione dell'ultima lettura: dopo un "cambiato da un altro" il dettaglio è già
+          // riletto e il tentativo dopo usa quella nuova.
+          versione: spostando.versione,
+          servizioId: servizio.id,
+          barbiereId: barbiere.barbiere.id,
+          inizio,
+          fuoriOrarioOk: opzioni.fuoriOrarioOk,
+        });
+      } else if (chiServer) {
+        await nuovoAppuntamento.mutateAsync({
+          chi: chiServer,
+          servizioId: servizio.id,
+          barbiereId: barbiere.barbiere.id,
+          inizio,
+          fuoriOrarioOk: opzioni.fuoriOrarioOk,
+        });
+      }
       setPannello(null);
       sbloccaUscita();
       // L'agenda del giorno dell'appuntamento, sulla colonna del barbiere: il blocco nuovo è lì.
@@ -161,8 +192,11 @@ export function NuovoAppuntamento({ barbiereIniziale, inizioIniziale }: PropsNuo
         params: { ...(giornoFatto ? { giorno: giornoFatto } : {}), barbiere: barbiere.barbiere.id },
       });
     } catch (errore) {
-      const nomeCliente =
-        scelta?.tipo === 'nuovo' ? scelta.campi.nome.trim() : (scelta?.nome ?? null);
+      const nomeCliente = spostando
+        ? nomeDelCliente(spostando.cliente)
+        : scelta?.tipo === 'nuovo'
+          ? scelta.campi.nome.trim()
+          : (scelta?.nome ?? null);
       const e = erroreDelSalone(errore, { barbiere: barbiere.barbiere.nome, cliente: nomeCliente });
       if (e.azione === 'conferma_fuori_orario') {
         setPannello({ tipo: 'fuori_orario', titolo: e.titolo });
@@ -195,7 +229,7 @@ export function NuovoAppuntamento({ barbiereIniziale, inizioIniziale }: PropsNuo
   if ((catalogo.isError && !catalogo.data) || (salone.isError && !fuso)) {
     return (
       <SchermataModulo spazioInFondo={spazioSotto}>
-        <Intestazione />
+        <Intestazione spostando={Boolean(spostando)} />
         <ErroreSezione
           onRiprova={() => {
             void catalogo.refetch();
@@ -208,7 +242,7 @@ export function NuovoAppuntamento({ barbiereIniziale, inizioIniziale }: PropsNuo
   }
 
   const pronto = catalogo.data && fuso;
-  const senzaApp = chi !== null && chi.tipo !== 'app';
+  const senzaApp = !spostando && chi !== null && chi.tipo !== 'app';
   const pannelloScelte =
     pannello?.tipo === 'servizio' || pannello?.tipo === 'barbiere' || pannello?.tipo === 'quando';
 
@@ -242,7 +276,7 @@ export function NuovoAppuntamento({ barbiereIniziale, inizioIniziale }: PropsNuo
             </AvvisoInLinea>
           ) : null}
           <Pulsante
-            titolo="Salva appuntamento"
+            titolo={spostando ? 'Sposta appuntamento' : 'Salva appuntamento'}
             onPress={() => void salva()}
             inCaricamento={salvataggio.isPending && pannello === null}
             disattivato={soloLettura || !pronto}
@@ -251,8 +285,12 @@ export function NuovoAppuntamento({ barbiereIniziale, inizioIniziale }: PropsNuo
         </View>
       }
     >
-      <Intestazione />
-      <ChiViene scelta={chi} onCambia={setChi} mostraErrori={mostraErrori} />
+      <Intestazione spostando={Boolean(spostando)} />
+      {spostando && fuso ? (
+        <StaiSpostando d={spostando} fuso={fuso} />
+      ) : (
+        <ChiViene scelta={chi} onCambia={setChi} mostraErrori={mostraErrori} />
+      )}
 
       {!pronto ? (
         <GruppoSkeleton etichetta="Caricamento di servizi e barbieri">
@@ -333,6 +371,7 @@ export function NuovoAppuntamento({ barbiereIniziale, inizioIniziale }: PropsNuo
             fuso={fuso}
             giorno={giornoMostrato}
             inizio={inizio}
+            ignora={spostando?.id ?? null}
             onGiorno={setGiorno}
             onScegli={(istante) => {
               setInizio(istante);
@@ -410,11 +449,39 @@ export function NuovoAppuntamento({ barbiereIniziale, inizioIniziale }: PropsNuo
   );
 }
 
-function Intestazione() {
+function Intestazione({ spostando }: { spostando: boolean }) {
   return (
     <View style={{ gap: tema.spazio.s }}>
-      <Testata etichetta="Nuovo appuntamento" onIndietro={() => tornaIndietro('/agenda')} />
-      <Titolo livello="l">Chi viene?</Titolo>
+      <Testata
+        etichetta={spostando ? 'Sposta appuntamento' : 'Nuovo appuntamento'}
+        onIndietro={() => tornaIndietro('/agenda')}
+      />
+      <Titolo livello="l">{spostando ? 'Dove lo sposti?' : 'Chi viene?'}</Titolo>
+    </View>
+  );
+}
+
+/** "Stai spostando": per chi è e quando è adesso, perché resti chiaro cosa si sta cambiando. */
+function StaiSpostando({ d, fuso }: { d: DettaglioAppuntamento; fuso: string }) {
+  const nome = nomeDelCliente(d.cliente);
+  const quando = testoQuando(d.inizio, fuso, adessoServer());
+  return (
+    <View
+      testID="stai-spostando"
+      accessible
+      accessibilityLabel={`Stai spostando l’appuntamento di ${nome}, ${quando}, ${d.servizio} con ${d.barbiere}`}
+      style={{
+        gap: tema.spazio.xxs,
+        padding: tema.spazio.m,
+        borderRadius: tema.raggio.card,
+        borderWidth: 1,
+        borderColor: tema.colori.oro,
+        backgroundColor: tema.colori.superficie,
+      }}
+    >
+      <Testo stile="secondario">Stai spostando</Testo>
+      <Testo stile="riga">{nome}</Testo>
+      <Testo stile="secondario">{`${quando} · ${d.servizio} con ${d.barbiere}`}</Testo>
     </View>
   );
 }

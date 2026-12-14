@@ -3,7 +3,9 @@ import {
   cosaManca,
   istanteNelFuso,
   leggiOraAMano,
+  inizioDelloSpazio,
   parametriNuovo,
+  quartoToccato,
   testoQuando,
   testoServizio,
 } from '@/lib/gestionale/nuovo';
@@ -188,5 +190,39 @@ describe('testi delle righe', () => {
     expect(testoQuando(new Date('2027-01-05T08:05:00Z'), roma, adesso)).toBe(
       'Martedì 5 gennaio 2027 · 9:05',
     );
+  });
+});
+
+describe('spazio toccato nella griglia', () => {
+  it('il quarto d’ora sotto il dito, dentro la colonna', () => {
+    // Colonna dalle 9 alle 20, 2 punti per minuto.
+    expect(quartoToccato(0, 2, 540, 1200)).toBe(540);
+    expect(quartoToccato(29, 2, 540, 1200)).toBe(540);
+    expect(quartoToccato(30, 2, 540, 1200)).toBe(555);
+    expect(quartoToccato(-10, 2, 540, 1200)).toBe(540);
+    expect(quartoToccato(99999, 2, 540, 1200)).toBe(1185);
+    expect(quartoToccato(Number.NaN, 2, 540, 1200)).toBe(540);
+    expect(quartoToccato(30, 0, 540, 1200)).toBe(540);
+  });
+
+  const adesso = new Date('2026-12-14T10:41:20Z'); // 11:41 a Roma
+  const spazio = (minuti: number, giorno = '2026-12-14') => ({ barbiereId: 'b', giorno, minuti });
+
+  it('un quarto futuro resta com’è', () => {
+    expect(inizioDelloSpazio(spazio(12 * 60), roma, adesso)?.toISOString()).toBe(
+      '2026-12-14T11:00:00.000Z',
+    );
+  });
+
+  it('il quarto che sta passando diventa i prossimi 5 minuti', () => {
+    expect(inizioDelloSpazio(spazio(11 * 60 + 30), roma, adesso)?.toISOString()).toBe(
+      '2026-12-14T10:45:00.000Z',
+    );
+  });
+
+  it('un quarto passato, un giorno passato o un’ora che non esiste: niente', () => {
+    expect(inizioDelloSpazio(spazio(11 * 60 + 15), roma, adesso)).toBeNull();
+    expect(inizioDelloSpazio(spazio(12 * 60, '2026-12-13'), roma, adesso)).toBeNull();
+    expect(inizioDelloSpazio(spazio(2 * 60 + 15, '2027-03-28'), roma, adesso)).toBeNull();
   });
 });

@@ -708,6 +708,11 @@ const schermate = [
     azione: apriSceltaOra,
   },
   {
+    nome: 'gestionale-sposta',
+    percorso: '/agenda/nuovo?sposta=c0000003-0000-4000-8000-000000000000',
+    staff: 'proprietario',
+  },
+  {
     nome: 'gestionale-agenda-caricamento',
     percorso: '/agenda',
     staff: 'proprietario',

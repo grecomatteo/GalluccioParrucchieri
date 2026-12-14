@@ -100,6 +100,8 @@ const rotte = {
   '(gestionale)/agenda/_layout': LayoutAgenda,
   '(gestionale)/agenda/index': () => null,
   '(gestionale)/agenda/[id]': Dettaglio,
+  // Lo spostamento ha i suoi test (schermata-nuovo-appuntamento.test.tsx).
+  '(gestionale)/agenda/nuovo': () => null,
 };
 
 async function apri(campi: Record<string, unknown> = {}, indirizzo = `/agenda/${id}`) {
@@ -116,7 +118,7 @@ beforeEach(() => {
   mockLettura = { isError: false };
 });
 
-it('cliente dell’app: nome, conteggi, righe, contatti, sposta spento e storico', async () => {
+it('cliente dell’app: nome, conteggi, righe, contatti, sposta e storico', async () => {
   const apriLink = jest.spyOn(Linking, 'openURL').mockImplementation(() => Promise.resolve());
   await apri({ serie_id: 'serie1', serie: { ogni_settimane: 1, giorno_settimana: 4 } });
   expect(mockLetti).toContain(id);
@@ -130,7 +132,7 @@ it('cliente dell’app: nome, conteggi, righe, contatti, sposta spento e storico
   expect(screen.getByText('Prenotato dall’app · 2 dic 18:04')).toBeOnTheScreen();
   // Più di un'ora prima: niente "non venuto".
   expect(screen.queryByTestId('non-venuto')).toBeNull();
-  expect(screen.getByRole('button', { name: 'Sposta' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Sposta l’appuntamento' })).toBeEnabled();
 
   await fireEvent.press(screen.getByRole('button', { name: 'Chiama Marco Rossi' }));
   expect(apriLink).toHaveBeenCalledWith('tel:+393331234567');
@@ -259,6 +261,22 @@ it('un id che non c’è (o di nessuno): "Non lo trovo"; un altro errore: Riprov
 it('in caricamento: lo skeleton, mai un pannello vuoto', async () => {
   await renderRouter(rotte, { initialUrl: `/agenda/${id}` });
   expect(screen.getByLabelText('Caricamento dell’appuntamento')).toBeOnTheScreen();
+});
+
+it('"Sposta" chiude il pannello e poi apre lo spostamento', async () => {
+  jest.useFakeTimers();
+  try {
+    await apri();
+    await fireEvent.press(screen.getByTestId('sposta'));
+    await act(async () => {
+      jest.runAllTimers();
+    });
+    expect(screen).toHavePathname('/agenda/nuovo');
+    // `id` del dettaglio resta nell'indirizzo (lo tiene il router): la schermata lo ignora.
+    expect(screen).toHaveSearchParams({ id, sposta: id });
+  } finally {
+    jest.useRealTimers();
+  }
 });
 
 it('chiuso il pannello, torna all’agenda', async () => {

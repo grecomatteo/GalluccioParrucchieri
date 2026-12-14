@@ -216,6 +216,27 @@ describe('agenda, vista Giorno', () => {
     expect(screen).toHaveSearchParams({ barbiere: 'b2' });
   });
 
+  it('un tocco sul vuoto apre il nuovo appuntamento lì; uno già passato no', async () => {
+    await renderRouter(rotte, { initialUrl: '/agenda' });
+    const vuoto = screen.getByTestId(/^spazio-/);
+    // In cima alla colonna: è mattina, già passato (sono le 11:40).
+    await fireEvent.press(vuoto, { nativeEvent: { locationY: 0 } });
+    expect(screen).toHavePathname('/agenda');
+    // In fondo alla colonna: l'ultimo quarto d'ora, di sera.
+    await fireEvent.press(vuoto, { nativeEvent: { locationY: 100_000 } });
+    expect(screen).toHavePathname('/agenda/nuovo');
+    expect(screen).toHaveSearchParams({
+      barbiere: 'b2',
+      inizio: expect.stringMatching(/^2026-12-10T\d\d:(00|15|30|45):00\.000Z$/) as string,
+    });
+  });
+
+  it('senza rete il vuoto non si tocca', async () => {
+    mockSoloLettura = true;
+    await renderRouter(rotte, { initialUrl: '/agenda' });
+    expect(screen.queryByTestId(/^spazio-/)).toBeNull();
+  });
+
   it('senza rete il "+" è spento', async () => {
     mockSoloLettura = true;
     await renderRouter(rotte, { initialUrl: '/agenda' });
