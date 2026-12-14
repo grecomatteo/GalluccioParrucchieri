@@ -138,6 +138,28 @@ describe('PannelloDalBasso', () => {
     }
   });
 
+  it('onChiuso arriva solo a chiusura finita, non a metà animazione', async () => {
+    jest.useFakeTimers();
+    try {
+      const chiuso = jest.fn();
+      const elemento = (visibile: boolean) =>
+        conMargini(
+          <PannelloDalBasso visibile={visibile} onChiudi={() => {}} onChiuso={chiuso}>
+            <Testo>Contenuto</Testo>
+          </PannelloDalBasso>,
+        );
+      const { rerender } = await render(elemento(true));
+      await rerender(elemento(false));
+      expect(chiuso).not.toHaveBeenCalled();
+      await act(async () => {
+        jest.advanceTimersByTime(tema.movimento.rapido * 4);
+      });
+      expect(chiuso).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('riaperto subito dopo la chiusura torna visibile', async () => {
     const { rerender } = await render(<Pannello visibile={false} />);
     await rerender(<Pannello visibile />);

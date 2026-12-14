@@ -53,6 +53,8 @@ const stiliTitolo = { xl: 'titoloXl', l: 'titoloL', m: 'titoloM', s: 'titoloS' }
 
 export type PropsTitolo = Omit<PropsTesto, 'stile' | 'children'> & {
   livello?: keyof typeof stiliTitolo;
+  /** Punti occupati accanto al titolo nella stessa riga (un avatar): restano meno per le parole. */
+  accanto?: number;
   /** Il testo come si legge, non in maiuscolo: il maiuscolo lo fa lo stile. */
   children: string;
 };
@@ -62,7 +64,14 @@ export type PropsTitolo = Omit<PropsTesto, 'stile' | 'children'> & {
  * Lo screen reader lo legge come intestazione e per intero. Sul sito i titoli di schermata
  * (`xl`, `l`, `m`) sono intestazioni di primo livello, quelli di sezione (`s`) di secondo.
  */
-export function Titolo({ livello = 'm', children, colore, style, ...props }: PropsTitolo) {
+export function Titolo({
+  livello = 'm',
+  accanto = 0,
+  children,
+  colore,
+  style,
+  ...props
+}: PropsTitolo) {
   const stile = stiliTitolo[livello];
   const finale = /[.?!]$/.test(children) ? children.slice(-1) : '';
   const corpo = finale ? children.slice(0, -1) : children;
@@ -76,7 +85,7 @@ export function Titolo({ livello = 'm', children, colore, style, ...props }: Pro
       : riduzioneTitolo(
           children,
           tema.testo[stile].stile.fontSize ?? 0,
-          larghezza - 2 * tema.spazio.margineSchermata,
+          larghezza - 2 * tema.spazio.margineSchermata - accanto,
           Math.min(
             Platform.OS === 'web' ? scalaTestoSito : scalaTesto,
             scalaMassima ?? Number.POSITIVE_INFINITY,

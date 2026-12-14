@@ -378,6 +378,68 @@ function agendaDelGiorno(dal) {
   };
 }
 
+// Il dettaglio di un appuntamento dell'agenda (appuntamento_salone): quello della giornata tipo con
+// lo stesso id, con il cliente e lo storico. Marco R. è un cliente dell'app con un fisso; Piero A.
+// è senza app e senza telefono; gli altri sono clienti dell'app senza fisso.
+function dettaglioSalone(id) {
+  const a = agendaDelGiorno('2026-12-09').appuntamenti.find((x) => x.id === id);
+  if (!a) return null;
+  const servizio = servizi.find((x) => x.id === a.servizio_id);
+  const [nome, iniziale] = a.cliente.split(' ');
+  const senzaApp = a.tipo_cliente === 'senza_app';
+  const cognome = { 'R.': 'Rossi', 'A.': 'Amato', 'P.': 'Pace' }[iniziale] ?? null;
+  return {
+    ...a,
+    barbiere: barbieri.find((b) => b.id === a.barbiere_id)?.nome,
+    prezzo_centesimi: servizio?.prezzo_centesimi ?? 0,
+    motivo_annullamento: null,
+    annullato_il: null,
+    creato_il: '2026-12-02T17:04:00Z',
+    aggiornato_il: '2026-12-02T17:04:05.123456+00:00',
+    serie: a.serie_id ? { id: a.serie_id, ogni_settimane: 1, giorno_settimana: 3 } : null,
+    fuori_orario_ok: a.fuori_orario,
+    cliente: senzaApp
+      ? { tipo: 'senza_app', id: 'k1', nome, cognome, telefono: null, tagli: 3, mancati: 0 }
+      : {
+          tipo: 'app',
+          id: 'p1',
+          nome,
+          cognome,
+          telefono: '+393331234567',
+          cliente_dal: '2023-05-01T10:00:00Z',
+          tagli: 14,
+          mancati: 0,
+        },
+    storico: [
+      {
+        quando: '2026-12-02T17:04:00Z',
+        azione: 'creato',
+        autore: senzaApp ? 'staff' : 'cliente',
+        chi: senzaApp ? 'Luigi G.' : null,
+        prima: null,
+        dopo: { barbiere: null, servizio: a.servizio, inizio: a.inizio, stato: 'prenotato' },
+      },
+      ...(senzaApp
+        ? []
+        : [
+            {
+              quando: '2026-12-08T17:02:00Z',
+              azione: 'spostato',
+              autore: 'staff',
+              chi: 'Dario R.',
+              prima: {
+                barbiere: 'Dario R.',
+                servizio: a.servizio,
+                inizio: null,
+                stato: 'prenotato',
+              },
+              dopo: { barbiere: null, servizio: a.servizio, inizio: a.inizio, stato: 'prenotato' },
+            },
+          ]),
+    ],
+  };
+}
+
 // La settimana (agenda_salone con `giorni` 7): la giornata tipo da martedì a sabato, con qualche
 // appuntamento in meno a giorni alterni; lunedì e domenica il salone è chiuso.
 function agendaDellaSettimana(dal, giorni) {
@@ -587,6 +649,23 @@ const schermate = [
   {
     nome: 'gestionale-agenda-annullati',
     percorso: '/agenda?vista=elenco&filtro=annullati',
+    staff: 'proprietario',
+  },
+  // Il dettaglio (schermata 26): cliente dell'app con un fisso, uno in corso (con "non venuto"),
+  // uno senza app e senza telefono.
+  {
+    nome: 'gestionale-agenda-dettaglio',
+    percorso: '/agenda/c0000003-0000-4000-8000-000000000000',
+    staff: 'proprietario',
+  },
+  {
+    nome: 'gestionale-agenda-dettaglio-in-corso',
+    percorso: '/agenda/c0000001-0000-4000-8000-000000000000',
+    staff: 'proprietario',
+  },
+  {
+    nome: 'gestionale-agenda-dettaglio-senza-app',
+    percorso: '/agenda/c0000009-0000-4000-8000-000000000000',
     staff: 'proprietario',
   },
   {
@@ -1012,6 +1091,13 @@ async function backendFinto(contesto, stato, ruolo) {
         { code: 'P0001', hint: 'lascia_fuori', details: '3', message: 'restano fuori' },
         400,
       );
+    }
+    if (tabella === 'rpc/appuntamento_salone') {
+      const { appuntamento_id: id } = richiesta.postDataJSON() ?? {};
+      const dettaglio = dettaglioSalone(id);
+      return dettaglio
+        ? rispondiJson(route, dettaglio)
+        : rispondiJson(route, { code: 'P0001', hint: 'non_trovato', message: 'non trovato' }, 400);
     }
     if (tabella === 'rpc/agenda_salone') {
       // Solo l'agenda in lettura (il ruolo è già arrivato): si vede lo skeleton della griglia.

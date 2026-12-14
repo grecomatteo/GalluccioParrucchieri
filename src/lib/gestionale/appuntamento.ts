@@ -77,6 +77,8 @@ export type DettaglioAppuntamento = {
    */
   versione: string;
   serieId: string | null;
+  /** L'appuntamento fisso di cui fa parte (0036): ogni quante settimane e in che giorno. */
+  serie: { ogniSettimane: number; giornoSettimana: number } | null;
   fuoriOrario: boolean;
   fuoriOrarioOk: boolean;
   cliente: ClienteDettaglio;
@@ -146,6 +148,17 @@ function foto(v: unknown): FotoStorico | null {
   };
 }
 
+function serie(v: unknown): DettaglioAppuntamento['serie'] {
+  const o = oggetto(v);
+  const ogni = o?.ogni_settimane;
+  const giorno = o?.giorno_settimana;
+  if (typeof ogni !== 'number' || !Number.isInteger(ogni) || ogni < 1) return null;
+  if (typeof giorno !== 'number' || !Number.isInteger(giorno) || giorno < 1 || giorno > 7) {
+    return null;
+  }
+  return { ogniSettimane: ogni, giornoSettimana: giorno };
+}
+
 function voce(v: unknown): VoceStorico | null {
   const o = oggetto(v);
   const quando = istante(o?.quando);
@@ -195,6 +208,7 @@ export function daJsonDettaglio(json: unknown): DettaglioAppuntamento {
     creatoIl: istante(o.creato_il),
     versione,
     serieId: testo(o.serie_id),
+    serie: serie(o.serie),
     fuoriOrario: o.fuori_orario === true,
     fuoriOrarioOk: o.fuori_orario_ok === true,
     cliente: cliente(o.cliente),

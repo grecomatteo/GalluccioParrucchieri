@@ -50,6 +50,8 @@ export type PropsGrigliaGiorno = {
   intestazioni: boolean;
   /** Cosa mostrare se quel giorno non c'è nessuna fascia e nessun appuntamento. */
   vuota?: ReactNode;
+  /** Tocco su un blocco: apre il dettaglio. Va memorizzato da chi lo passa. */
+  onApriAppuntamento?: (id: string) => void;
 };
 
 export function GrigliaGiorno({
@@ -60,6 +62,7 @@ export function GrigliaGiorno({
   attiva,
   intestazioni,
   vuota = null,
+  onApriAppuntamento,
 }: PropsGrigliaGiorno) {
   const griglia = useMemo(
     () => grigliaDelGiorno(agenda, giorno, barbieri),
@@ -72,6 +75,7 @@ export function GrigliaGiorno({
       fuso={agenda.fuso}
       oggi={oggi ? giorno : null}
       attiva={attiva}
+      onApri={onApriAppuntamento}
       intestazioni={
         intestazioni ? (
           <Intestazioni colonne={griglia.colonne} oggi={oggi} fuso={agenda.fuso} />
@@ -92,6 +96,8 @@ export type PropsGrigliaSettimana = {
   /** Tocco sull'intestazione di un giorno: apre la vista "Giorno". */
   onApriGiorno: (giorno: string) => void;
   vuota?: ReactNode;
+  /** Tocco su un blocco: apre il dettaglio. Va memorizzato da chi lo passa. */
+  onApriAppuntamento?: (id: string) => void;
 };
 
 /** La settimana di un barbiere (schermata 23): una colonna per ogni giorno in cui lavora. */
@@ -103,6 +109,7 @@ export function GrigliaSettimana({
   attiva,
   onApriGiorno,
   vuota = null,
+  onApriAppuntamento,
 }: PropsGrigliaSettimana) {
   const griglia = useMemo(
     () => grigliaDellaSettimana(agenda, barbiere, giorni, oggi),
@@ -115,6 +122,7 @@ export function GrigliaSettimana({
       fuso={agenda.fuso}
       oggi={oggi}
       attiva={attiva}
+      onApri={onApriAppuntamento}
       intestazioni={
         <IntestazioniGiorni
           colonne={griglia.colonne}
@@ -133,6 +141,7 @@ function CorpoGriglia({
   oggi,
   attiva,
   intestazioni,
+  onApri,
 }: {
   griglia: DatiGriglia;
   fuso: string;
@@ -140,6 +149,7 @@ function CorpoGriglia({
   oggi: string | null;
   attiva: boolean;
   intestazioni: ReactNode;
+  onApri?: (id: string) => void;
 }) {
   const scala = useScalaTesto();
   const minuto = (tema.agenda.quarto * scala) / quartoDOra;
@@ -207,6 +217,7 @@ function CorpoGriglia({
                 }
                 linea={!unGiorno && diOggi ? visibile : null}
                 altezza={altezza}
+                onApri={onApri}
               />
             );
           })}
@@ -401,6 +412,7 @@ const Colonna = memo(function Colonna({
   adesso,
   linea,
   altezza,
+  onApri,
 }: {
   colonna: ColonnaGriglia;
   griglia: DatiGriglia;
@@ -409,6 +421,7 @@ const Colonna = memo(function Colonna({
   /** Il minuto di adesso, se la linea dell'ora passa solo su questa colonna (settimana). */
   linea: number | null;
   altezza: number;
+  onApri?: (id: string) => void;
 }) {
   return (
     <View style={{ flex: 1, minWidth: 0, height: altezza }}>
@@ -433,6 +446,7 @@ const Colonna = memo(function Colonna({
           da={griglia.da}
           minuto={minuto}
           adesso={adesso}
+          onApri={onApri}
         />
       ))}
     </View>
@@ -464,13 +478,17 @@ function Blocco({
   da,
   minuto,
   adesso,
+  onApri,
 }: {
   blocco: BloccoGriglia;
   da: number;
   minuto: number;
   adesso: number;
+  onApri?: (id: string) => void;
 }) {
   const a = blocco.appuntamento;
+  const id = a.id;
+  const apri = useMemo(() => (onApri ? () => onApri(id) : undefined), [onApri, id]);
   const stato = statoNellaGriglia(a, adesso);
   // Anche un appuntamento di 5 minuti resta alto almeno un quarto, per contenere la sua riga.
   const altezza = Math.max(blocco.a - blocco.da, quartoDOra) * minuto - tema.agenda.distacco;
@@ -487,6 +505,7 @@ function Blocco({
       fisso={a.serieId !== null}
       fuoriOrario={a.fuoriOrario}
       etichetta={etichettaBlocco(a, stato)}
+      onPress={apri}
       style={stile}
     />
   );
