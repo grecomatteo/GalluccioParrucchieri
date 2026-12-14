@@ -521,6 +521,37 @@ describe('periodi', () => {
     expect(router.back).toHaveBeenCalledTimes(1);
   });
 
+  it('elimina che lascia fuori: lo stesso pannello chiede conferma, poi elimina', async () => {
+    mockParametri.id = 'natale';
+    const rpc = backend((a, nome) =>
+      nome === 'elimina_periodo' && (a as { conferma?: boolean }).conferma === false
+        ? lasciaFuori(3)
+        : { data: 3, error: null },
+    );
+    await apri(<PeriodoOrario />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Elimina il periodo' }));
+    await fireEvent.press(screen.getByTestId('conferma-elimina-periodo'));
+    expect(await screen.findByTestId('pannello-lascia-fuori')).toBeOnTheScreen();
+    expect(screen.queryByTestId('pannello-elimina-periodo')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Elimina lo stesso' }));
+    await act(async () => undefined);
+    expect(rpc).toHaveBeenLastCalledWith('elimina_periodo', { periodo: 'natale', conferma: true });
+    expect(router.back).toHaveBeenCalledTimes(1);
+  });
+
+  it('con modifiche non salvate Ripeti ed Elimina sono spenti e lo dice', async () => {
+    mockParametri.id = 'natale';
+    const rpc = backend(ok);
+    await apri(<PeriodoOrario />);
+    await fireEvent.changeText(await screen.findByLabelText('Nome'), 'Natale lungo');
+    expect(screen.getByRole('button', { name: 'Ripeti l’anno prossimo' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Elimina il periodo' })).toBeDisabled();
+    expect(screen.getByTestId('salva-prima')).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByLabelText('Nome'), 'Natale');
+    expect(screen.getByRole('button', { name: 'Ripeti l’anno prossimo' })).toBeEnabled();
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
   it('periodo che non c’è più (o finito): lo dice, niente modulo', async () => {
     mockParametri.id = 'sparito';
     backend();
