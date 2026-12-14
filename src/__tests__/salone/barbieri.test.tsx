@@ -461,6 +461,22 @@ describe('modulo del barbiere', () => {
     expect(router.back).not.toHaveBeenCalled();
   });
 
+  it('disattivare con appuntamenti futuri: "Chiudi i suoi giorni" apre la chiusura già compilata', async () => {
+    backend({
+      barbieri: () =>
+        rifiuto('appuntamenti_futuri', '{"quanti": 12, "ultimo": "2027-01-15T18:30:00+00:00"}'),
+    });
+    await apri(<BarbiereDelSalone />);
+    await screen.findByDisplayValue('Luigi G.');
+    await fireEvent.press(screen.getByRole('switch', { name: /Attivo/ }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Salva' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Chiudi i suoi giorni' }));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/salone/chiusure/nuova',
+      params: expect.objectContaining({ barbiere: 'b1', al: '2027-01-15' }),
+    });
+  });
+
   it('nome vuoto o troppo lungo: errore sotto il campo, niente parte', async () => {
     const finto = backend();
     await apri(<BarbiereDelSalone />);

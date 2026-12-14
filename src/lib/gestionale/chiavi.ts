@@ -47,6 +47,16 @@ export const chiaviGestionale = {
   orariSalone: (idUtente: string) => ['gestionale', idUtente, 'orari-salone'] as const,
   /** Gli appuntamenti finiti fuori orario, non tenuti (schermata 38). */
   fuoriOrario: (idUtente: string) => ['gestionale', idUtente, 'fuori-orario'] as const,
+  /** Tutto quello che riguarda le chiusure: elenco, anteprime, riepiloghi e festività. */
+  chiusure: (idUtente: string) => ['gestionale', idUtente, 'chiusure'] as const,
+  elencoChiusure: (idUtente: string, dal: string, al: string) =>
+    ['gestionale', idUtente, 'chiusure', 'elenco', dal, al] as const,
+  anteprimaChiusura: (idUtente: string, barbiere: string | null, inizio: string, fine: string) =>
+    ['gestionale', idUtente, 'chiusure', 'anteprima', barbiere ?? 'salone', inizio, fine] as const,
+  riepilogoChiusura: (idUtente: string, id: string) =>
+    ['gestionale', idUtente, 'chiusure', 'riepilogo', id] as const,
+  festivita: (idUtente: string, anno: number) =>
+    ['gestionale', idUtente, 'chiusure', 'festivita', anno] as const,
   /** Chi può entrare: lo staff con le email, e le schede dei barbieri da collegare. */
   accessi: (idUtente: string) => ['gestionale', idUtente, 'accessi'] as const,
   /** "Chi viene?": i clienti trovati per un testo (già pulito con `testoDaCercare`). */

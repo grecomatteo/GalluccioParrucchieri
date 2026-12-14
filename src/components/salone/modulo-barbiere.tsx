@@ -43,6 +43,7 @@ import {
   type ValoriModuloBarbiere,
 } from '@/lib/gestionale';
 import { scegliFoto, type OrigineFoto } from '@/lib/gestionale/foto-barbiere';
+import { giornoNelSalone, oggiNelSalone } from '@/lib/gestionale/giorni';
 import { dataPerEsteso, partiNelFuso, urlFoto, useSalone } from '@/lib/salone';
 import { tema } from '@/theme';
 import { useInColonna } from '@/theme/scala-sito';
@@ -345,6 +346,16 @@ function Modulo({
           setPannello(null);
           if (id.current) router.push({ pathname: '/agenda', params: { barbiere: id.current } });
         }}
+        onChiudiGiorni={(ultimo) => {
+          setPannello(null);
+          if (!id.current) return;
+          const oggi = fuso ? oggiNelSalone(fuso) : null;
+          const al = ultimo && fuso ? giornoNelSalone(new Date(ultimo), fuso) : null;
+          router.push({
+            pathname: '/salone/chiusure/nuova',
+            params: { barbiere: id.current, ...(oggi ? { dal: oggi } : {}), ...(al ? { al } : {}) },
+          });
+        }}
       />
     </Contenitore>
   );
@@ -522,6 +533,7 @@ function PannelloDelBarbiere({
   onChiudi,
   onConferma,
   onAgenda,
+  onChiudiGiorni,
 }: {
   pannello: Pannello | null;
   nome: string;
@@ -530,6 +542,8 @@ function PannelloDelBarbiere({
   onChiudi: () => void;
   onConferma: (da: ValoriModuloBarbiere) => void;
   onAgenda: () => void;
+  /** Apre la nuova chiusura già compilata: da oggi al giorno dell'ultimo appuntamento. */
+  onChiudiGiorni: (ultimo: string | null) => void;
 }) {
   const titolo =
     pannello?.tipo === 'futuri'
@@ -561,7 +575,17 @@ function PannelloDelBarbiere({
             <Testo colore="testoSecondario">
               {`Prima chiudi i suoi giorni${fino} per avvisare i clienti, poi disattivalo. Per salvare il resto, lascialo attivo.`}
             </Testo>
-            <Pulsante titolo="Apri la sua agenda" onPress={onAgenda} testID="apri-agenda" />
+            <Pulsante
+              titolo="Chiudi i suoi giorni"
+              onPress={() => onChiudiGiorni(pannello.ultimo)}
+              testID="chiudi-giorni"
+            />
+            <Pulsante
+              titolo="Apri la sua agenda"
+              variante="secondario"
+              onPress={onAgenda}
+              testID="apri-agenda"
+            />
           </>
         ) : null}
         <Pulsante

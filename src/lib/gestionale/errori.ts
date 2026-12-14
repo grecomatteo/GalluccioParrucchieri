@@ -114,6 +114,17 @@ const perHint: Record<string, (c: ContestoErrore) => Testo> = {
     titolo: 'Qualcuno ha appena cambiato queste impostazioni',
     testo: 'Ti mostriamo i valori di adesso con le tue modifiche: controlla e salva di nuovo.',
   }),
+  // Chiusure (0035): prenotazioni che arrivano proprio mentre si chiude, chiusura già finita.
+  riprova: () => ({
+    azione: 'generico',
+    titolo: 'Stanno arrivando prenotazioni in quei giorni',
+    testo: 'Niente è stato chiuso. Riprova tra qualche secondo.',
+  }),
+  gia_finita: () => ({
+    azione: 'ricarica',
+    titolo: 'Questa chiusura è già finita',
+    testo: 'Non c’è più niente da riaprire. Ti mostriamo com’è adesso.',
+  }),
   parametri_non_validi: () => ({
     azione: 'ricarica',
     titolo: 'Richiesta non valida',

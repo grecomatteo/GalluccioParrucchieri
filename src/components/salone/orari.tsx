@@ -1,8 +1,8 @@
 // "Orari, chiusure e assenze" (schermata 38): le pillole "Salone" e i barbieri, l'orario base giorno
 // per giorno e i periodi in corso o futuri. Il proprietario cambia l'orario base ("Cambia"); il
 // barbiere guarda e basta (F1-07), solo il salone e il suo. Il proprietario aggiunge e apre i
-// periodi. In cima, finché ce n'è uno, gli appuntamenti finiti fuori orario. Le chiusure arrivano
-// con la PR 18 del piano della tappa 3.
+// periodi. In cima, finché ce n'è uno, gli appuntamenti finiti fuori orario. In fondo le prossime
+// chiusure e assenze (src/components/salone/chiusure.tsx), con l'elenco completo a parte.
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
@@ -14,6 +14,7 @@ import { ErroreSezione } from '@/components/home/sezione';
 import { Icona } from '@/components/icona';
 import { SchermataModulo } from '@/components/modulo';
 import { Pillola } from '@/components/pillola';
+import { ChiusureNegliOrari } from '@/components/salone/chiusure';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Etichetta, Testo, Titolo } from '@/components/testo';
 import {
@@ -150,9 +151,7 @@ function Orari({ dati, ruolo }: { dati: OrariDelSalone; ruolo: Ruolo }) {
         )}
       </Sezione>
 
-      <Sezione titolo="Chiusure e assenze">
-        <Testo stile="secondario">Arriva nella prossima versione.</Testo>
-      </Sezione>
+      <ChiusureNegliOrari dati={dati} chi={chi} ruolo={ruolo} />
     </Contenitore>
   );
 }
