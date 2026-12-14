@@ -521,6 +521,12 @@ const schermate = [
     staff: 'proprietario',
   },
   {
+    nome: 'gestionale-accessi-proprietario',
+    percorso: `/salone/persona?utente=${personeStaff[1].utente_id}`,
+    staff: 'proprietario',
+    azione: confermaProprietario,
+  },
+  {
     nome: 'gestionale-accessi-togli',
     percorso: `/salone/persona?utente=${personeStaff[1].utente_id}`,
     staff: 'proprietario',
@@ -593,6 +599,13 @@ async function apriGiaPrenotato(pagina) {
 async function apriEliminazione(pagina) {
   await pagina.getByRole('button', { name: "Elimina l'account" }).click();
   await pagina.getByText("Eliminare l'account?").waitFor();
+  await pagina.waitForTimeout(600);
+}
+
+async function confermaProprietario(pagina) {
+  await pagina.getByRole('radio', { name: /Proprietario/ }).click();
+  await pagina.getByRole('button', { name: 'Salva' }).click();
+  await pagina.getByText('Sì, dai il ruolo di proprietario').waitFor();
   await pagina.waitForTimeout(600);
 }
 
