@@ -40,6 +40,8 @@ export const chiaviGestionale = {
   impostazioni: (idUtente: string) => ['gestionale', idUtente, 'impostazioni'] as const,
   /** Settimane tipo e periodi del salone e dei barbieri (schermata 38). */
   orariSalone: (idUtente: string) => ['gestionale', idUtente, 'orari-salone'] as const,
+  /** Gli appuntamenti finiti fuori orario, non tenuti (schermata 38). */
+  fuoriOrario: (idUtente: string) => ['gestionale', idUtente, 'fuori-orario'] as const,
   /** Chi può entrare: lo staff con le email, e le schede dei barbieri da collegare. */
   accessi: (idUtente: string) => ['gestionale', idUtente, 'accessi'] as const,
   tuttiOrariLiberi: (idUtente: string) => ['gestionale', idUtente, 'orari-liberi'] as const,

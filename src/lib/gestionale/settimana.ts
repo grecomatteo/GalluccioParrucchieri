@@ -7,7 +7,14 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tansta
 import { testoOra } from '@/components/regolatore/valori';
 import { riprovaSeServe } from '@/lib/appuntamenti';
 import { chiaviRuolo } from '@/lib/ruolo';
-import { nomeGiorno, nomeMese, type Giorno } from '@/lib/salone/fuso';
+import {
+  dataPerEsteso,
+  formattaOra,
+  nomeGiorno,
+  nomeMese,
+  partiNelFuso,
+  type Giorno,
+} from '@/lib/salone/fuso';
 import { useSessione } from '@/lib/sessione';
 import { supabase, type ClientSupabase } from '@/lib/supabase';
 
@@ -45,6 +52,8 @@ export type OrariDelSalone = {
   periodi: Periodo[];
   /** Oggi nel fuso del salone (AAAA-MM-GG), per i testi. */
   oggi: string | null;
+  /** Il fuso del salone, per le ore degli appuntamenti fuori orario. */
+  fuso: string | null;
 };
 
 /** La chiave di `basi`: "salone" o l'id del barbiere. */
@@ -140,6 +149,7 @@ export async function leggiOrariDelSalone(client: ClientSupabase): Promise<Orari
     basi,
     periodi: elencoPeriodi,
     oggi,
+    fuso: salone.data?.fuso_orario ?? null,
   };
 }
 
@@ -516,4 +526,106 @@ export function fasceDaAggiungere(
   const inizio = Math.min(ultima + 60, 1440 - 15);
   if (inizio < ultima) return null;
   return [{ inizio, fine: Math.min(inizio + 4 * 60, 1440) }];
+}
+
+// ---------------------------------------------------------------------------------------------
+// Fuori orario (schermata 38, in cima finché ce n'è uno)
+
+/** Un appuntamento futuro finito fuori dall'orario del suo barbiere, non ancora tenuto. */
+export type FuoriOrario = {
+  id: string;
+  barbiereId: string;
+  /** Istanti ISO. */
+  inizio: string;
+  fine: string;
+  /** Segnato dal salone (non prenotato dal cliente nell'app). */
+  dalSalone: boolean;
+};
+
+/** Quanti se ne mostrano: di solito pochi; se sono di più, si sistemano i primi e arrivano gli altri. */
+export const fuoriOrarioMostrati = 100;
+
+/** I prossimi 366 giorni, in ordine di inizio; `altri` se ce ne sono più di quelli mostrati. */
+export async function leggiFuoriOrario(
+  client: ClientSupabase,
+): Promise<{ righe: FuoriOrario[]; altri: boolean }> {
+  const { data, error } = await client.rpc('appuntamenti_fuori_orario', {
+    giorni: 366,
+    quanti: fuoriOrarioMostrati + 1,
+  });
+  if (error) throw error;
+  const righe = (data ?? [])
+    .filter((r) => r.appuntamento_id && r.barbiere_id && r.inizio && r.fine)
+    .map((r) => ({
+      id: r.appuntamento_id,
+      barbiereId: r.barbiere_id,
+      inizio: r.inizio,
+      fine: r.fine,
+      dalSalone: r.dal_salone === true,
+    }));
+  return { righe: righe.slice(0, fuoriOrarioMostrati), altri: righe.length > fuoriOrarioMostrati };
+}
+
+/** "Tieni": l'appuntamento resta com'è e sparisce dall'elenco (`tieni_fuori_orario`). */
+export async function tieniFuoriOrario(client: ClientSupabase, id: string): Promise<void> {
+  const { error } = await client.rpc('tieni_fuori_orario', { appuntamento_id: id });
+  if (error) throw error;
+}
+
+/** "Giovedì 18 dicembre" e "19:30 – 20:00" nel fuso del salone, e il giorno (AAAA-MM-GG) per l'agenda. */
+export function testoFuoriOrario(
+  r: FuoriOrario,
+  fuso: string,
+): { data: string; ore: string; giorno: string } {
+  const inizio = partiNelFuso(new Date(r.inizio), fuso);
+  const fine = partiNelFuso(new Date(r.fine), fuso);
+  const due = (n: number) => String(n).padStart(2, '0');
+  return {
+    data: dataPerEsteso(inizio),
+    ore: `${formattaOra(inizio.ore, inizio.minuti)} – ${formattaOra(fine.ore, fine.minuti)}`,
+    giorno: `${inizio.anno}-${due(inizio.mese)}-${due(inizio.giorno)}`,
+  };
+}
+
+export function useFuoriOrario() {
+  const client = useQueryClient();
+  const idUtente = useSessione().sessione?.user.id ?? null;
+  return useQuery({
+    queryKey: chiaviGestionale.fuoriOrario(idUtente ?? ''),
+    queryFn: async () => {
+      try {
+        const dati = await leggiFuoriOrario(supabase());
+        segnaEsitoLettura(null);
+        return dati;
+      } catch (errore) {
+        segnaEsitoLettura(errore);
+        if ((errore as { code?: unknown } | null)?.code === '42501' && idUtente) {
+          void client.invalidateQueries({ queryKey: chiaviRuolo.ruolo(idUtente) });
+        }
+        throw errore;
+      }
+    },
+    enabled: idUtente !== null,
+    staleTime: 0,
+    retry: riprovaSeServe,
+  });
+}
+
+/** "Tieni": cambia l'appuntamento (non più fuori orario per l'agenda) e l'elenco. */
+export function useTieniFuoriOrario() {
+  const client = useQueryClient();
+  const idUtente = useSessione().sessione?.user.id ?? null;
+  return useMutation({
+    mutationFn: (id: string) => {
+      if (soloLettura()) throw rifiutoLocale('senza_rete', 'Senza rete');
+      return tieniFuoriOrario(supabase(), id);
+    },
+    onSettled: (_r, errore) => {
+      if (!idUtente) return;
+      void client.invalidateQueries({ queryKey: chiaviGestionale.tutto(idUtente) });
+      if ((errore as { code?: unknown } | null)?.code === '42501') {
+        void client.invalidateQueries({ queryKey: chiaviRuolo.ruolo(idUtente) });
+      }
+    },
+  });
 }
