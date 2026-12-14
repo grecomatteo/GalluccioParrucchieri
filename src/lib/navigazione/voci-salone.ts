@@ -12,7 +12,13 @@ export type VoceSalone = {
   descrizione: string;
   icona: NomeIcona;
   /** Dove porta; `null` finché la schermata non c'è. */
-  rotta: '/salone/account' | '/salone/contatti' | '/salone/orari' | '/salone/regole' | null;
+  rotta:
+    | '/salone/account'
+    | '/salone/contatti'
+    | '/salone/orari'
+    | '/salone/regole'
+    | '/salone/accessi'
+    | null;
   /** Anche il barbiere la vede. */
   barbiere: boolean;
 };
@@ -66,7 +72,7 @@ const gruppi: readonly (readonly VoceSalone[])[] = [
       titolo: 'Chi può entrare',
       descrizione: 'Proprietari e barbieri con l’accesso al gestionale',
       icona: 'scudo',
-      rotta: null,
+      rotta: '/salone/accessi',
       barbiere: false,
     },
   ],
