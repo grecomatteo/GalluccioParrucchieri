@@ -175,7 +175,8 @@ Sweego gratuito spedisce 100 email al giorno, condivise con i codici di Auth (re
 - **Chiusure**: l'anteprima usa le stesse regole e dice per ogni appuntamento come arriva l'avviso (`notifica`, `email` oggi, `email_domani`, `nessuno`) e quante persone chiamare (`da_chiamare`); il riepilogo conta "in invio" solo i messaggi che possono ancora arrivare prima dell'appuntamento. Vedi [backend](backend.md#chiusure-con-avvisi-migrazione-0035).
 - **Database che non risponde** alla prenotazione: l'email aspetta un minuto, senza tentativo. Mai un invio senza prenotazione.
 - **Log**: `email_rimandata` con `tetto: true` per ogni email rimandata a domani e, una volta per giro, `tetto_email` (livello `avviso`) con quante: è l'evento per l'allarme della VPS (PR 9).
-- **Limiti**: le email degli avvisi di inattività (T2-13) non passano ancora dal tetto (al più 10 ogni 5 minuti): le porta dentro la migrazione 0044 (revisione critica della PR 8). Se la push di un messaggio fallisce mentre il tetto è pieno, l'email non viene rimandata a domani ma segue i tentativi della push (1, 5, 15 minuti): con il servizio push giù per più di 20 minuti e il tetto pieno il messaggio si perde (raro, segnalato dai log `non_inviata`).
+- **Avvisi di inattività** (0044): contano nello stesso tetto e usano solo la prima metà (hanno 30 giorni di preavviso): un'ondata di avvisi due anni dopo il lancio non lascia senza codice chi si registra. Regole in [backend](backend.md#account-inattivi-privateavvisi_inattivita-migrazione-0029).
+- **Limiti**: se la push di un messaggio fallisce mentre il tetto è pieno, l'email non viene rimandata a domani ma segue i tentativi della push (1, 5, 15 minuti): con il servizio push giù per più di 20 minuti e il tetto pieno il messaggio si perde (raro, segnalato dai log `non_inviata`).
 
 ### Avvisi agli account inattivi
 
