@@ -25,6 +25,9 @@
 # - Chiusure e periodi di orario finiti (private.pulisci_chiusure_e_periodi, T3-02, migrazione
 #   0035): via quelli finiti da più di 12 mesi (con il motivo della chiusura). Gli appuntamenti
 #   annullati per una chiusura restano, senza il collegamento.
+# - Appuntamenti fissi (private.pulisci_serie, T3-07, migrazione 0036): via le serie finite da più
+#   di 24 mesi e quelle rimaste senza cliente (account o scheda eliminati). Al massimo 1000 per
+#   notte; gli appuntamenti restano, senza il collegamento.
 # Uso: sudo sh infra/scripts/pulizia-registro.sh
 set -eu
 GIORNI="${PULIZIA_GIORNI:-90}"
@@ -86,3 +89,7 @@ chiusure="$(sh "$INFRA/scripts/compose.sh" exec -T db psql -U postgres -h localh
   -c "select concat_ws(' ', c->>'chiusure', c->>'periodi') from private.pulisci_chiusure_e_periodi() as c")"
 set -- $chiusure
 echo "Chiusure e orari passati: tolte $1 chiusure e $2 periodi di orario finiti da più di 12 mesi."
+
+serie="$(sh "$INFRA/scripts/compose.sh" exec -T db psql -U postgres -h localhost -d postgres \
+  -v ON_ERROR_STOP=1 -X -q -At -c "select private.pulisci_serie()")"
+echo "Appuntamenti fissi: tolte $serie serie finite da più di 24 mesi o rimaste senza cliente."

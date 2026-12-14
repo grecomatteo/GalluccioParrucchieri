@@ -109,6 +109,11 @@ const perHint: Record<string, (c: ContestoErrore) => Testo> = {
     titolo: 'Non è ancora l’ora',
     testo: 'Si segna come non venuto da un’ora prima dell’inizio.',
   }),
+  impostazioni_cambiate: () => ({
+    azione: 'ricarica',
+    titolo: 'Qualcuno ha appena cambiato queste impostazioni',
+    testo: 'Ti mostriamo i valori di adesso: controlla e, se serve, salva di nuovo.',
+  }),
   parametri_non_validi: () => ({
     azione: 'ricarica',
     titolo: 'Richiesta non valida',

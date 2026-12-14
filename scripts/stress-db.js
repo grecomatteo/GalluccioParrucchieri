@@ -42,6 +42,7 @@ const { operazioniSalone } = require('./stress-operazioni');
 const { modificheSalone } = require('./stress-modifiche');
 const { tempoRealeSottoCarico } = require('./stress-tempo-reale');
 const { chiusureSottoCarico } = require('./stress-chiusure');
+const { serieSottoCarico } = require('./stress-serie');
 
 const {
   orarioSottoCarico,
@@ -592,6 +593,7 @@ async function main() {
     await modificheSalone(aiuti);
     await tempoRealeSottoCarico(aiuti);
     await chiusureSottoCarico(aiuti);
+    await serieSottoCarico(aiuti);
     await registrazioneConAuth(aiuti);
     invarianti(dati);
     prestazioni(dati);
