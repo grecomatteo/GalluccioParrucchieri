@@ -4,7 +4,9 @@
 // legge male (specifica, "Elenco"). Una giornata ha al più qualche decina di righe: si disegnano
 // tutte (`memo`), senza una lista virtualizzata dentro la pagina che già scorre.
 import { memo, useMemo } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
+
+import { spazioSuSito } from '@/components/accessibilita';
 
 import { ErroreSezione } from '@/components/home/sezione';
 import { GruppoRighe } from '@/components/riga';
@@ -44,6 +46,8 @@ export type PropsElencoAgenda = {
   oggi: boolean;
   attiva: boolean;
   annullati: LetturaAnnullati;
+  /** Tocco su una riga: apre il dettaglio. Va memorizzato da chi lo passa. */
+  onApri?: (id: string) => void;
 };
 
 /** Su schermo largo l'elenco non si allunga su tutta la riga: ora, nome e stato restano vicini. */
@@ -63,6 +67,7 @@ export function ElencoAgenda({
   oggi,
   attiva,
   annullati,
+  onApri,
 }: PropsElencoAgenda) {
   const adesso = useMinuto(attiva && oggi && filtro !== 'annullati');
   const nomi = useMemo(() => new Map(agenda.barbieri.map((b) => [b.id, b.nome])), [agenda]);
@@ -86,7 +91,12 @@ export function ElencoAgenda({
       <View style={colonna}>
         <GruppoRighe testID="elenco-agenda">
           {annullati.dati.map((a, i) => (
-            <RigaAnnullato key={a.id} annullato={a} ultima={i === annullati.dati!.length - 1} />
+            <RigaAnnullato
+              key={a.id}
+              annullato={a}
+              ultima={i === annullati.dati!.length - 1}
+              onApri={onApri}
+            />
           ))}
         </GruppoRighe>
       </View>
@@ -113,6 +123,7 @@ export function ElencoAgenda({
             barbiere={nomi.get(a.barbiereId) ?? 'Barbiere'}
             stato={statoNellaGriglia(a, adesso)}
             ultima={i === righe.length - 1}
+            onApri={onApri}
           />
         ))}
       </GruppoRighe>
@@ -133,11 +144,13 @@ const RigaAgenda = memo(function RigaAgenda({
   barbiere,
   stato,
   ultima,
+  onApri,
 }: {
   appuntamento: AppuntamentoAgenda;
   barbiere: string;
   stato: StatoGriglia;
   ultima: boolean;
+  onApri?: (id: string) => void;
 }) {
   const ora = oraDaMinuti(a.minutoInizio);
   const parola = parolaStato[stato];
@@ -155,6 +168,7 @@ const RigaAgenda = memo(function RigaAgenda({
       coloreStato={parola.testo ? parola.colore : 'testoSecondario'}
       attenuata={stato === 'passato'}
       ultima={ultima}
+      onPress={onApri ? () => onApri(a.id) : undefined}
     />
   );
 });
@@ -162,9 +176,11 @@ const RigaAgenda = memo(function RigaAgenda({
 const RigaAnnullato = memo(function RigaAnnullato({
   annullato: a,
   ultima,
+  onApri,
 }: {
   annullato: AnnullatoAgenda;
   ultima: boolean;
+  onApri?: (id: string) => void;
 }) {
   return (
     <Riga
@@ -177,6 +193,7 @@ const RigaAnnullato = memo(function RigaAnnullato({
       coloreStato="testoSecondario"
       attenuata
       ultima={ultima}
+      onPress={onApri ? () => onApri(a.id) : undefined}
     />
   );
 });
@@ -191,6 +208,7 @@ function Riga({
   coloreStato,
   attenuata,
   ultima,
+  onPress,
 }: {
   testID: string;
   ora: string;
@@ -201,25 +219,37 @@ function Riga({
   coloreStato: NomeColore;
   attenuata: boolean;
   ultima: boolean;
+  onPress?: () => void;
 }) {
   // Le ore in colonna, larghe come quelle della griglia: "9:00" e "10:30" si allineano.
   const scala = useScalaTesto();
+  const etichetta = [ora, cliente, servizio, `con ${barbiere}`, stato].filter(Boolean).join(', ');
+  const stile = {
+    flexDirection: 'row' as const,
+    alignItems: 'flex-start' as const,
+    gap: tema.spazio.m,
+    minHeight: tema.misura.areaToccabileMinima,
+    paddingVertical: tema.spazio.s,
+    borderBottomWidth: ultima ? 0 : 1,
+    borderBottomColor: tema.colori.bordo,
+  };
+  const Contenitore = onPress ? Pressable : View;
   return (
-    <View
+    <Contenitore
       testID={testID}
       accessible
-      accessibilityLabel={[ora, cliente, servizio, `con ${barbiere}`, stato]
-        .filter(Boolean)
-        .join(', ')}
-      style={{
-        flexDirection: 'row',
-        alignItems: 'flex-start',
-        gap: tema.spazio.m,
-        minHeight: tema.misura.areaToccabileMinima,
-        paddingVertical: tema.spazio.s,
-        borderBottomWidth: ultima ? 0 : 1,
-        borderBottomColor: tema.colori.bordo,
-      }}
+      accessibilityLabel={etichetta}
+      {...(onPress
+        ? {
+            onPress,
+            onKeyDown: spazioSuSito(onPress),
+            accessibilityRole: 'button' as const,
+            style: ({ pressed }: { pressed: boolean }) => [
+              stile,
+              pressed && { opacity: tema.opacita.premuto },
+            ],
+          }
+        : { style: stile })}
     >
       <Testo
         stile="riga"
@@ -240,7 +270,7 @@ function Riga({
           </Testo>
         ) : null}
       </View>
-    </View>
+    </Contenitore>
   );
 }
 

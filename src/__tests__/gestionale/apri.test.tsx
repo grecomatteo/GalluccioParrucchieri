@@ -1,5 +1,5 @@
 // L'agenda aperta dal tocco su un avviso dello staff (`?apri=<id>`): giorno nel fuso del salone e
-// barbiere dell'appuntamento, poi `apri` esce dall'indirizzo; id strani o illeggibili non fanno
+// barbiere dell'appuntamento, poi `apri` esce dall'indirizzo e si apre il dettaglio; id strani o illeggibili non fanno
 // niente oltre a togliere il parametro.
 import { renderHook } from '@testing-library/react-native';
 import { router } from 'expo-router';
@@ -7,7 +7,7 @@ import { router } from 'expo-router';
 import { useApriAppuntamento, type LetturaDaAprire } from '@/lib/gestionale/apri';
 import { parametroUuid } from '@/lib/prenotazione/parametri';
 
-jest.mock('expo-router', () => ({ router: { setParams: jest.fn() } }));
+jest.mock('expo-router', () => ({ router: { setParams: jest.fn(), push: jest.fn() } }));
 
 const ID = 'c0000000-0000-4000-8000-000000000001';
 let corrente: LetturaDaAprire = { isError: false };
@@ -41,6 +41,8 @@ it('va al giorno del salone e al barbiere dell appuntamento, poi toglie apri', a
     vista: 'giorno',
     apri: undefined,
   });
+  // Sopra il giorno giusto si apre il dettaglio.
+  expect(router.push).toHaveBeenCalledWith({ pathname: '/agenda/[id]', params: { id: ID } });
 });
 
 it('aspetta il dettaglio e il fuso del salone', async () => {
@@ -65,4 +67,5 @@ it('id malformato o appuntamento che non si legge: toglie solo il parametro', as
   lettura({ data: undefined, isError: true });
   await renderHook(() => useComeLaSchermata(ID, 'Europe/Rome'));
   expect(router.setParams).toHaveBeenCalledWith({ apri: undefined });
+  expect(router.push).not.toHaveBeenCalled();
 });

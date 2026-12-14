@@ -23,6 +23,7 @@ export * from './apri';
 export * from './annullati';
 export * from './appuntamento';
 export * from './barbieri';
+export * from './dettaglio';
 export * from './chiavi';
 export * from './errori';
 export * from './griglia';

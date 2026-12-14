@@ -1,7 +1,8 @@
 // Agenda del salone: vista "Giorno" (schermate 22, 24, 25) e "Settimana" di un barbiere (23, da
 // tablet e computer). Giorno, vista e barbiere stanno nell'indirizzo (`?giorno=AAAA-MM-GG`,
 // `?vista=settimana`, `?barbiere=…`, anche dal mini calendario e dalle notifiche), così indietro e
-// sito funzionano. Si aggiorna da sola (tempo reale); dettaglio e nuovo appuntamento arrivano con la 14 e la 16.
+// sito funzionano. Si aggiorna da sola (tempo reale); un tocco su un blocco o una riga apre il
+// dettaglio (`agenda/[id]`), il nuovo appuntamento arriva con la 16.
 // I dati e le loro regole sono in src/lib/gestionale (vedi docs/guida/gestionale.md).
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, type ComponentRef, type RefObject } from 'react';
@@ -176,6 +177,10 @@ export default function Agenda() {
     [],
   );
   const cambiaVista = useCallback((nuova: Vista) => router.setParams({ vista: nuova }), []);
+  const apriAppuntamento = useCallback(
+    (id: string) => router.push({ pathname: '/agenda/[id]', params: { id } }),
+    [],
+  );
 
   // Il conteggio della testata segue ciò che si vede: nell'elenco filtrato solo quel barbiere, con
   // "Annullati" gli annullati del giorno.
@@ -302,6 +307,7 @@ export default function Agenda() {
                   oggi={giorno === oggi}
                   attiva={attiva}
                   annullati={annullati}
+                  onApri={apriAppuntamento}
                 />
               </ScorriGiorni>
             ) : settimana ? (
@@ -312,6 +318,7 @@ export default function Agenda() {
                 oggi={oggi}
                 attiva={attiva}
                 onApriGiorno={apriGiorno}
+                onApriAppuntamento={apriAppuntamento}
                 vuota={
                   <Testo stile="secondario" testID="agenda-chiuso">
                     Nessun orario e nessun appuntamento in questa settimana.
@@ -327,6 +334,7 @@ export default function Agenda() {
                   oggi={giorno === oggi}
                   attiva={attiva}
                   intestazioni={!compatta}
+                  onApriAppuntamento={apriAppuntamento}
                   vuota={
                     <Testo stile="secondario" testID="agenda-chiuso">
                       Il salone è chiuso: nessun orario e nessun appuntamento in questo giorno.

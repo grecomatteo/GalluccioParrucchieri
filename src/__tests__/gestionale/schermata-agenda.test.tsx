@@ -155,6 +155,8 @@ const rotte = {
   _layout: Radice,
   '(gestionale)/agenda/_layout': LayoutAgenda,
   '(gestionale)/agenda/index': Agenda,
+  // Il dettaglio ha i suoi test (dettaglio-agenda.test.tsx): qui basta che si apra.
+  '(gestionale)/agenda/[id]': () => null,
 };
 
 // AppState.addEventListener è una funzione finta del preset, condivisa da tutto il file (vedi
@@ -197,6 +199,12 @@ describe('agenda, vista Giorno', () => {
     // Oggi: la linea dell'ora e il blocco in corso.
     expect(screen.getByLabelText('Adesso, 11:40')).toBeTruthy();
     expect(screen.getByLabelText('Paolo G., Taglio, dall’11:30 alle 12:00, in corso')).toBeTruthy();
+  });
+
+  it('un tocco su un blocco apre il suo dettaglio', async () => {
+    await renderRouter(rotte, { initialUrl: '/agenda' });
+    await fireEvent.press(screen.getByTestId('blocco-a2'));
+    expect(screen).toHavePathname('/agenda/a2');
   });
 
   it('lasciata aperta di notte, al mattino passa al giorno nuovo', async () => {
@@ -378,6 +386,9 @@ describe('agenda, vista Elenco', () => {
     expect(screen.getByLabelText('11:30, Paolo G., Taglio, con Dario, In corso')).toBeTruthy();
     expect(screen.getByLabelText('10:00, Luca B., Taglio, con Luigi, Passato')).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'Tutti' })).toBeChecked();
+    // Una riga apre il dettaglio.
+    await fireEvent.press(screen.getByRole('button', { name: /^11:30, Paolo G\./ }));
+    expect(screen).toHavePathname('/agenda/a2');
   });
 
   it('il filtro di un barbiere tiene solo i suoi e sta nell indirizzo', async () => {

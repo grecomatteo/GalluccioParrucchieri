@@ -1,8 +1,9 @@
 // L'agenda aperta da un avviso dello staff (`/agenda?apri=<id>`, notifiche/tipi.ts): la notifica
 // porta solo l'id dell'appuntamento, quindi si legge il dettaglio (le stesse regole di accesso di
 // sempre) e l'agenda passa al giorno, nel fuso del salone, e al barbiere dell'appuntamento. Poi
-// `apri` esce dall'indirizzo: indietro e ricarica non lo rifanno. Un id che non si legge (tolto,
-// di nessuno, malformato) lascia l'agenda dov'è. Con la PR 14 il tocco aprirà il dettaglio.
+// `apri` esce dall'indirizzo (indietro e ricarica non lo rifanno) e sopra si apre il dettaglio
+// (`agenda/<id>`): chiuso il pannello, sotto c'è già il giorno giusto. Un id che non si legge
+// (tolto, di nessuno, malformato) lascia l'agenda dov'è, senza dettaglio.
 import { router } from 'expo-router';
 import { useEffect } from 'react';
 
@@ -40,5 +41,6 @@ export function useApriAppuntamento(
       vista: 'giorno',
       apri: undefined,
     });
+    router.push({ pathname: '/agenda/[id]', params: { id } });
   }, [parametro, id, dati, errore, fuso]);
 }

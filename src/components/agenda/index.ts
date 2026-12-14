@@ -26,3 +26,8 @@ export {
   type LetturaAnnullati,
   type PropsElencoAgenda,
 } from './elenco-agenda';
+export {
+  DettaglioAgenda,
+  DettaglioAgendaSkeleton,
+  type PropsDettaglioAgenda,
+} from './dettaglio-appuntamento';

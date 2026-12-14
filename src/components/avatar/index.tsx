@@ -18,6 +18,11 @@ export { iniziali };
 const anello = 2;
 const distacco = 3;
 
+/** Quanto è largo l'avatar con l'anello: per chi mette qualcosa accanto (un titolo). */
+export function ingombroAvatar(misura: number = tema.misura.avatar): number {
+  return misura + 2 * (anello + distacco);
+}
+
 export type PropsAvatar = {
   nome: string;
   /** Indirizzo della foto; senza, o se non si carica, compaiono le iniziali. */
@@ -44,7 +49,7 @@ export function Avatar({
 }: PropsAvatar) {
   const [fotoRotta, setFotoRotta] = useState(false);
   const conFoto = !icona && Boolean(foto) && !fotoRotta;
-  const esterno = misura + 2 * (anello + distacco);
+  const esterno = ingombroAvatar(misura);
 
   return (
     <View
