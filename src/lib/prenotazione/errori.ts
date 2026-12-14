@@ -41,6 +41,8 @@ const ORARIO_PRESO = {
 const PER_HINT: Record<string, Omit<ErrorePrenotazione, 'codice'>> = {
   fuori_orario: ORARIO_PRESO,
   chiuso: ORARIO_PRESO,
+  // 0040: un orario vicino appena preso fa sì che questo lascerebbe un buco inutilizzabile.
+  lascia_buco: ORARIO_PRESO,
   troppo_presto: {
     azione: 'orario_preso',
     titolo: 'Questo orario non è più prenotabile',

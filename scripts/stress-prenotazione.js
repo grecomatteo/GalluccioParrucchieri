@@ -1,7 +1,7 @@
 // Prova di robustezza degli orari liberi (migrazione 0020), lanciata da scripts/stress-db.js.
 //
-// - Equivalenza: con impostazioni, fasce, periodi di orario sovrapposti, chiusure e appuntamenti
-//   casuali (fusi diversi, passi strani, giorni del cambio dell'ora, fasce fino a mezzanotte), ogni orario che orari_liberi
+// - Equivalenza: con impostazioni, fasce, periodi di orario sovrapposti, chiusure, durate per
+//   barbiere (0040, quindi anche la regola dei buchi) e appuntamenti casuali (fusi diversi, passi strani, giorni del cambio dell'ora, fasce fino a mezzanotte), ogni orario che orari_liberi
 //   mostra si prenota e ogni orario che non mostra è rifiutato. Ogni caso gira in una transazione
 //   annullata, con un tentativo di prenotazione ogni 5 minuti per ogni barbiere.
 // - Sotto carico: 30 clienti leggono gli orari e prenotano lo stesso giorno insieme; chi perde
@@ -142,6 +142,11 @@ delete from public.chiusure where barbiere_id in (${tutti.map(q).join(',')}) or 
 -- Il cliente non ha appuntamenti futuri per questo servizio (gia_prenotato è una regola sul
 -- cliente, R-02, provata a parte); può averne per altri servizi.
 delete from public.appuntamenti where cliente_id = ${q(cliente)} and servizio_id = ${q(servizio)};
+-- Durata per barbiere (0040): metà dei collegamenti con una durata propria, anche strana, così
+-- cambiano sia le fini sia il servizio più breve di ogni barbiere (la regola dei buchi).
+update public.barbieri_servizi
+set durata_minuti = (array[null, null, null, 5, 10, 20, 25, 45, 50, 90, 125])[1 + floor(random() * 11)::int]
+where barbiere_id in (${tutti.map(q).join(',')});
 `;
     for (const barbiere of tutti) {
       for (let g = 1; g <= 7; g += 1) {
@@ -269,9 +274,9 @@ values (${q(barbiere)}, ${q(servizio)}, tstzrange(${q(candidati[Math.floor(Math.
 begin;
 select set_config('request.jwt.claims', ${q(JSON.stringify({ sub: dati.clienti[60], role: 'authenticated' }))}, true) \\g /dev/null
 create temp table liberi on commit drop as select * from public.orari_liberi(${q(servizio)}, ${q(barbiere)}, ${q(giorno)}, 1);
-select count(*) from liberi l, public.servizi s, public.appuntamenti a
-where s.id = ${q(servizio)} and a.barbiere_id = l.barbiere_id and a.stato <> 'annullato'
-  and a.periodo && tstzrange(l.inizio, l.inizio + make_interval(mins => s.durata_minuti));
+select count(*) from liberi l, public.appuntamenti a
+where a.barbiere_id = l.barbiere_id and a.stato <> 'annullato'
+  and a.periodo && tstzrange(l.inizio, l.fine);
 rollback;`).at(-1),
   );
   verifica(
