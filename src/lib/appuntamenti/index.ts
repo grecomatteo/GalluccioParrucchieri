@@ -64,6 +64,11 @@ export type DatiPerCache = {
   /** I nomi dei barbieri, per quello che il server assegna con "Chiunque". */
   nomiBarbieri: ReadonlyMap<string, string>;
   oreLimite: number | null | undefined;
+  /**
+   * Minuti di ogni barbiere all'orario scelto, dalle fini degli orari liberi (0040: la durata può
+   * cambiare da barbiere a barbiere). Senza, la durata del servizio.
+   */
+  durate?: ReadonlyMap<string, number>;
 };
 
 /** Il nuovo appuntamento nella forma dell'elenco, con il prezzo del listino di adesso. */
@@ -74,7 +79,9 @@ export function appuntamentoAppenaFatto(
   return {
     id: nuovo.id,
     inizio: nuovo.inizio,
-    fine: new Date(nuovo.inizio.getTime() + d.servizio.durataMinuti * 60_000),
+    fine: new Date(
+      nuovo.inizio.getTime() + (d.durate?.get(nuovo.barbiere) ?? d.servizio.durataMinuti) * 60_000,
+    ),
     stato: 'prenotato',
     motivo: null,
     spostato: nuovo.sostituisceId !== null,

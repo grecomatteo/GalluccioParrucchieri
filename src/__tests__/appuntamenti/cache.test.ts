@@ -1,6 +1,10 @@
 import { QueryClient } from '@tanstack/react-query';
 
-import { ricordaAppenaPrenotato, type Appuntamento } from '@/lib/appuntamenti';
+import {
+  appuntamentoAppenaFatto,
+  ricordaAppenaPrenotato,
+  type Appuntamento,
+} from '@/lib/appuntamenti';
 
 jest.mock('@/lib/supabase', () => ({ supabase: jest.fn() }));
 jest.mock('@/lib/sessione', () => ({ useSessione: jest.fn() }));
@@ -75,5 +79,30 @@ describe('ricordaAppenaPrenotato', () => {
     ricordaAppenaPrenotato(client, 'u1', nuovo);
     expect(client.getQueryData(['appuntamenti', 'prossimo', 'u1'])).toBeUndefined();
     client.clear();
+  });
+});
+
+describe('appuntamentoAppenaFatto', () => {
+  const dati = {
+    servizio: { id: 's', nome: 'Taglio', durataMinuti: 30, prezzoCentesimi: 1800 },
+    nomiBarbieri: new Map([['lento', 'Lento']]),
+    oreLimite: null,
+  };
+  const fatto = {
+    id: 'n',
+    barbiere: 'lento',
+    inizio: new Date('2026-12-10T09:00:00Z'),
+    sostituisceId: null,
+  };
+
+  it('la fine con la durata del barbiere assegnato (0040), anche per il calendario', () => {
+    const a = appuntamentoAppenaFatto({ ...dati, durate: new Map([['lento', 45]]) }, fatto);
+    expect(a.fine.toISOString()).toBe('2026-12-10T09:45:00.000Z');
+  });
+
+  it('senza la durata del barbiere, quella del servizio', () => {
+    expect(appuntamentoAppenaFatto(dati, fatto).fine.toISOString()).toBe(
+      '2026-12-10T09:30:00.000Z',
+    );
   });
 });
