@@ -492,7 +492,8 @@ export function Sezione({
           minHeight: azione ? tema.misura.areaToccabileMinima : undefined,
         }}
       >
-        <Etichetta>{titolo}</Etichetta>
+        {/* Con il testo al massimo il titolo va a capo invece di uscire dallo schermo. */}
+        <Etichetta style={{ flexShrink: 1 }}>{titolo}</Etichetta>
         {azione}
       </View>
       {children}
