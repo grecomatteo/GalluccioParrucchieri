@@ -18,6 +18,7 @@ import { CampoPrezzo } from '@/components/campo-prezzo';
 import { CardEvidenziata, CardEvidenziataSkeleton } from '@/components/card-evidenziata';
 import { Casella } from '@/components/casella';
 import { Icona, icone, type NomeIcona } from '@/components/icona';
+import { ElencoRiordinabile } from '@/components/elenco-riordinabile';
 import { Interruttore } from '@/components/interruttore';
 import { IntervalloDate, type Intervallo } from '@/components/intervallo-date';
 import { Logo } from '@/components/logo';
@@ -352,6 +353,10 @@ export function Catalogo() {
         <Campo etichetta="Campo disattivato" value="Non si cambia" disattivato />
       </Sezione>
 
+      <Sezione nome="Elenco riordinabile">
+        <ElencoDiProva />
+      </Sezione>
+
       <Sezione nome="Campi del gestionale">
         <CampiGestionaleDiProva />
       </Sezione>
@@ -545,6 +550,31 @@ function AgendaDiProva() {
         etichetta="Pausa dalle 13:00 alle 14:00"
       />
     </View>
+  );
+}
+
+// Dati di esempio: nel gestionale i servizi e il loro ordine arrivano dal database.
+function ElencoDiProva() {
+  const [voci, setVoci] = useState([
+    { id: 'taglio', nome: 'Taglio', dettaglio: '30 min · 18 €' },
+    { id: 'sfumatura', nome: 'Sfumatura', dettaglio: '45 min · 22 €' },
+    { id: 'barba', nome: 'Barba', dettaglio: '15 min · 10 €' },
+  ]);
+  return (
+    <ElencoRiordinabile
+      voci={voci}
+      chiave={(v) => v.id}
+      nome={(v) => v.nome}
+      onRiordina={setVoci}
+      disegna={(v) => (
+        <View>
+          <Testo stile="riga">{v.nome}</Testo>
+          <Testo stile="secondario" cifreFisse>
+            {v.dettaglio}
+          </Testo>
+        </View>
+      )}
+    />
   );
 }
 
