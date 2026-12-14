@@ -67,17 +67,18 @@ Due controlli sono obbligatori per la protezione di `main`:
 - **CI ok** (`.github/workflows/ci.yml`): passa solo se tutti i job necessari sono passati e almeno una tra CI completa e CI leggera è stata eseguita. Gira sempre, anche quando l'esecuzione è annullata: GitHub conta un controllo obbligatorio saltato come superato, quindi un CI ok saltato lascerebbe unire una PR senza controlli. Se l'annullamento viene da un push più recente (il commit non è più l'ultimo della PR o di `main`) passa senza avvisi falsi e conta l'esecuzione nuova; se un job è annullato sull'ultimo commit fallisce e la CI va rilanciata.
 - **Nessuna attribuzione** (`.github/workflows/attribution.yml`): riparte anche quando si modificano titolo o descrizione della PR.
 
-| Job                           | Quando gira                                   |
-| ----------------------------- | --------------------------------------------- |
-| Cosa è cambiato               | sempre                                        |
-| Nessuna attribuzione          | su ogni PR                                    |
-| Verify                        | se la PR tocca codice o configurazione        |
-| Database                      | se la PR tocca codice o configurazione        |
-| Aspetto (detector unslop)     | se la PR tocca codice o configurazione        |
-| Controllo leggero (documenti) | se la PR tocca solo documenti, design o skill |
-| Configurazione Renovate       | se la PR cambia `renovate.json`               |
+| Job                           | Quando gira                                        |
+| ----------------------------- | -------------------------------------------------- |
+| Cosa è cambiato               | sempre                                             |
+| Nessuna attribuzione          | su ogni PR                                         |
+| Verify                        | se la PR tocca codice o configurazione             |
+| Aspetto (detector unslop)     | se la PR tocca codice o configurazione             |
+| Database (due job), Postino   | come Verify, ma non se la PR tocca solo l'app      |
+| Schermate (sei job)           | come Verify, ma non se la PR tocca solo il backend |
+| Controllo leggero (documenti) | se la PR tocca solo documenti, design o skill      |
+| Configurazione Renovate       | se la PR cambia `renovate.json`                    |
 
-La CI leggera vale quando ogni file cambiato è in `docs/` (Markdown o immagini), in `design/` (documenti, immagini, file di design; non `design/tokens.json` né `design/logo/`, che l'app legge), in `.claude/skills/` o è un `.md` nella radice. Qualsiasi altro file, compresi `assets/` (entrano nel build dell'app) e `.github/`, fa partire la CI completa. La regola è in `scripts/ci-changes.js`, con i suoi test.
+La CI leggera vale quando ogni file cambiato è in `docs/` (Markdown o immagini), in `design/` (documenti, immagini, file di design; non `design/tokens.json` né `design/logo/`, che l'app legge), in `.claude/skills/` o è un `.md` nella radice. Qualsiasi altro file, compresi `assets/` (entrano nel build dell'app) e `.github/`, fa partire la CI completa. La regola è in `scripts/ci-changes.js`, con i suoi test; quali file contano come "solo app" e "solo backend" è spiegato in [`guida/controlli-automatici.md`](guida/controlli-automatici.md#quali-job-lunghi-servono). Su `main` gira sempre tutto.
 
 ## Coda di merge
 

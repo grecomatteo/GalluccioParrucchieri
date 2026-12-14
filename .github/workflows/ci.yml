@@ -28,13 +28,16 @@ jobs:
       code: ${{ steps.filter.outputs.code }}
       renovate: ${{ steps.filter.outputs.renovate }}
       dipendenze: ${{ steps.filter.outputs.dipendenze }}
+      schermate: ${{ steps.filter.outputs.schermate }}
+      database: ${{ steps.filter.outputs.database }}
+      postino: ${{ steps.filter.outputs.postino }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
       - id: filter
-        name: Solo documenti, design o asset?
+        name: Solo documenti, design o asset? Quali job lunghi servono?
         env:
           EVENT: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -43,6 +46,8 @@ jobs:
           if [ "$EVENT" != "pull_request" ]; then
             echo "code=true" >> "$GITHUB_OUTPUT"
             echo "dipendenze=false" >> "$GITHUB_OUTPUT"
+            # Su main e a mano gira sempre tutto.
+            printf 'schermate=true\ndatabase=true\npostino=true\n' >> "$GITHUB_OUTPUT"
             exit 0
           fi
           node scripts/ci-changes.js "$BASE_SHA" "$HEAD_SHA" >> "$GITHUB_OUTPUT"
@@ -122,10 +127,15 @@ jobs:
           echo "::warning title=expo-doctor::dipendenze da riallineare all'SDK Expo, non toccate da questa PR: va fatto in una PR dedicata"
       - run: npm run verify
 
+  # Il database ha due job che girano insieme, ognuno con il suo Supabase locale da zero: test
+  # pgTAP con controlli e tipi, e prova di robustezza (la parte più lunga). Stessi comandi di
+  # prima: cambia solo che non aspettano più l'uno l'altro. I test pgTAP girano dentro
+  # transazioni annullate, quindi la prova di robustezza trovava già il database come appena
+  # migrato.
   database:
     name: Database (migrazioni, RLS, controlli)
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.code == 'true' && needs.changes.outputs.database == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -155,17 +165,41 @@ jobs:
         run: npm run db:test
       - name: Controlli di sicurezza e prestazioni
         run: npm run db:controlli
-      - name: Prova di robustezza (sessioni in parallelo, dati casuali, invarianti)
-        run: npm run db:stress
       - name: Tipi TypeScript del database aggiornati
         run: |
           npm run db:tipi
           git diff --exit-code src/lib/database.types.ts
 
+  database-stress:
+    name: Database (prova di robustezza)
+    needs: changes
+    if: needs.changes.outputs.code == 'true' && needs.changes.outputs.database == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      # Stesse precauzioni del job Database: porte riservate, rilanci solo per problemi di rete.
+      - name: Riserva le porte del Supabase locale
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+      - run: node scripts/riprova-infra.js -- npm ci
+      # Con lo Storage: la prova carica le foto del salone via HTTP.
+      - name: Avvia Supabase locale (database, API, Storage) e applica le migrazioni
+        run: >-
+          node scripts/riprova-infra.js --pulizia "node scripts/supabase.js stop --no-backup"
+          -- node scripts/supabase.js start -x studio,edge-runtime,logflare,vector,realtime,supavisor,mailpit
+      - name: Prova di robustezza (sessioni in parallelo, dati casuali, invarianti)
+        run: npm run db:stress
+
   postino:
     name: Postino (test con il database)
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.code == 'true' && needs.changes.outputs.postino == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -226,17 +260,18 @@ jobs:
           if-no-files-found: ignore
 
   schermate:
-    # Ogni schermata su ogni dispositivo dell'elenco unico (scripts/dispositivi.js), divisi tra tre
-    # macchine che girano insieme: ognuna prende un dispositivo ogni tre.
-    name: Schermate su ogni dispositivo (${{ matrix.gruppo }}/3)
+    # Ogni schermata su ogni dispositivo dell'elenco unico (scripts/dispositivi.js), divisi tra sei
+    # macchine che girano insieme: ognuna prende un dispositivo ogni sei. Salta solo se la PR
+    # tocca soltanto il backend (scripts/ci-changes.js): il sito delle schermate ha un backend finto.
+    name: Schermate su ogni dispositivo (${{ matrix.gruppo }}/6)
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.code == 'true' && needs.changes.outputs.schermate == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        gruppo: [1, 2, 3]
+        gruppo: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -254,7 +289,7 @@ jobs:
         run: node scripts/riprova-infra.js -- npx playwright install --only-shell chromium
       # Sito esportato con un backend finto: niente database, niente segreti, nessuna rete esterna.
       - name: Fotografa ogni schermata e controlla leggibilità, usabilità, accessibilità e privacy
-        run: npm run schermate -- --gruppo ${{ matrix.gruppo }}/3
+        run: npm run schermate -- --gruppo ${{ matrix.gruppo }}/6
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -271,7 +306,18 @@ jobs:
     # più recente (concurrency), il commit non è più l'ultimo: lì si esce in verde, senza avvisi
     # falsi, e l'esecuzione nuova dà l'esito vero. Annullata sull'ultimo commit: rosso.
     if: always()
-    needs: [changes, renovate-config, light, verify, database, postino, aspetto, schermate]
+    needs:
+      [
+        changes,
+        renovate-config,
+        light,
+        verify,
+        database,
+        database-stress,
+        postino,
+        aspetto,
+        schermate,
+      ]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions:
