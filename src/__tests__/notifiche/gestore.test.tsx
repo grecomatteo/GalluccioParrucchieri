@@ -20,7 +20,7 @@ jest.mock('expo-notifications', () => ({
   clearLastNotificationResponse: jest.fn(),
   addNotificationReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
 }));
-jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+jest.mock('expo-router', () => ({ router: { push: jest.fn(), dismissTo: jest.fn() } }));
 jest.mock('@/lib/notifiche/telefono', () => ({
   registraTelefono: jest.fn(() => Promise.resolve('registrato')),
   statoPermesso: jest.fn(() => Promise.resolve('concesso')),
@@ -210,7 +210,9 @@ describe('avvisi dello staff', () => {
     jest.mocked(useRuolo).mockReturnValue({ stato: 'staff' } as never);
     jest.mocked(Notifications.useLastNotificationResponse).mockReturnValue(risposta(avviso));
     await render(<GestoreNotifiche />);
-    expect(router.push).toHaveBeenCalledWith(`/agenda?apri=${ID}`, { withAnchor: true });
+    // Torna all'agenda che c'è (chiudendo un dettaglio aperto), mai una seconda agenda impilata.
+    expect(router.dismissTo).toHaveBeenCalledWith(`/agenda?apri=${ID}`);
+    expect(router.push).not.toHaveBeenCalled();
     expect(preparaCanaleSalone).toHaveBeenLastCalledWith(true);
     expect(
       gestorePrimoPiano && (await gestorePrimoPiano.handleNotification(notificaDi(avviso))),
@@ -221,11 +223,11 @@ describe('avvisi dello staff', () => {
     jest.mocked(useRuolo).mockReturnValue({ stato: 'attesa' } as never);
     jest.mocked(Notifications.useLastNotificationResponse).mockReturnValue(risposta(avviso));
     const schermata = await render(<GestoreNotifiche />);
-    expect(router.push).not.toHaveBeenCalled();
+    expect(router.dismissTo).not.toHaveBeenCalled();
     expect(preparaCanaleSalone).not.toHaveBeenCalled();
     jest.mocked(useRuolo).mockReturnValue({ stato: 'staff' } as never);
     await schermata.rerender(<GestoreNotifiche />);
-    expect(router.push).toHaveBeenCalledTimes(1);
+    expect(router.dismissTo).toHaveBeenCalledTimes(1);
   });
 
   it('su un telefono dove ora c è un cliente: niente banner, il tocco non apre niente, canale tolto', async () => {
@@ -233,6 +235,7 @@ describe('avvisi dello staff', () => {
     jest.mocked(Notifications.useLastNotificationResponse).mockReturnValue(risposta(avviso));
     await render(<GestoreNotifiche />);
     expect(router.push).not.toHaveBeenCalled();
+    expect(router.dismissTo).not.toHaveBeenCalled();
     expect(preparaCanaleSalone).toHaveBeenLastCalledWith(false);
     expect(
       gestorePrimoPiano && (await gestorePrimoPiano.handleNotification(notificaDi(avviso))),

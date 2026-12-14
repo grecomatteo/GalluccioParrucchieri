@@ -3,11 +3,14 @@
 // (migrazione 0034); l'agenda aperta rilegge solo le letture in cache che contengono quei giorni,
 // con le sue funzioni. Il segnale non si usa mai come dato: dice solo "rileggi questo giorno".
 //
-// Iscrizione solo per lo staff, con l'agenda in primo piano e l'app attiva (o la pagina visibile
-// sul sito): niente connessione aperta in tasca né per i clienti. Lo stesso giorno si rilegge al
+// Iscrizione solo per lo staff, con la scheda Agenda in primo piano (anche con il dettaglio di un
+// appuntamento aperto sopra: la chiama il layout dell'agenda) e l'app attiva (o la pagina visibile
+// sul sito): niente connessione aperta in tasca né per i clienti. Il dettaglio aperto si rilegge a
+// ogni segnale (la sua chiave non ha il giorno: è uno solo, e solo se è sullo schermo). Lo stesso giorno si rilegge al
 // più una volta al secondo (una chiusura o una raffica di prenotazioni non fanno una raffica di
 // letture). Se Realtime è giù resta il ripiego: la rilettura ogni 60 secondi di `useAgenda` e al
 // ritorno in primo piano. Guida: docs/guida/gestionale.md, "Agenda in tempo reale".
+import type { RealtimeChannel } from '@supabase/supabase-js';
 import { focusManager, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect, useSyncExternalStore } from 'react';
 
@@ -48,7 +51,9 @@ export function chiaveContieneGiorno(chiave: readonly unknown[], giorno: string)
 
 /**
  * Rilegge le letture dell'agenda (e degli annullati) che contengono uno dei giorni: subito
- * quelle sullo schermo, le altre solo segnate come vecchie (si rileggono quando si aprono).
+ * quelle sullo schermo, le altre solo segnate come vecchie (si rileggono quando si aprono). Anche
+ * il dettaglio di un appuntamento: la sua chiave non dice il giorno, quindi lo rilegge ogni
+ * segnale, ma solo se è sullo schermo (gli altri dettagli in cache si segnano vecchi).
  */
 export function rileggiGiorni(client: QueryClient, idUtente: string, giorni: readonly string[]) {
   if (giorni.length === 0) return;
@@ -56,7 +61,16 @@ export function rileggiGiorni(client: QueryClient, idUtente: string, giorni: rea
     queryKey: chiaviGestionale.agende(idUtente),
     predicate: (q) => giorni.some((g) => chiaveContieneGiorno(q.queryKey, g)),
   });
+  void client.invalidateQueries({ queryKey: chiaviGestionale.dettagli(idUtente) });
 }
+
+/**
+ * L'uscita dal canale in corso. Un canale lasciato resta nel client finché il server non risponde
+ * (o scade l'attesa): `channel('agenda')` in quel momento ridarebbe lo stesso canale, che poi si
+ * chiude, e il tempo reale resterebbe spento senza dirlo (app nello sfondo e di nuovo attiva in un
+ * attimo, per esempio il Centro di controllo su iPhone). Ci si iscrive di nuovo solo dopo.
+ */
+let uscitaInCorso: Promise<unknown> = Promise.resolve();
 
 /**
  * Le riletture con la pausa: un giorno già riletto da meno di `pausa` aspetta il resto della
@@ -112,8 +126,10 @@ function useInPrimoPiano(): boolean {
 }
 
 /**
- * Tiene l'agenda aggiornata finché `attiva` (schermata in primo piano). Nessuna iscrizione per
- * chi non è dello staff, con l'app nello sfondo o senza backend.
+ * Tiene l'agenda aggiornata finché `attiva` (scheda Agenda in primo piano). Nessuna iscrizione per
+ * chi non è dello staff, con l'app nello sfondo o senza backend. Da chiamare in un posto solo (il
+ * layout dell'agenda): il client Supabase ha un solo canale "agenda", e due iscritti lo
+ * condividerebbero (l'uscita del primo spegnerebbe il secondo).
  */
 export function useAgendaInTempoReale(attiva: boolean) {
   const client = useQueryClient();
@@ -130,24 +146,36 @@ export function useAgendaInTempoReale(attiva: boolean) {
     // cambio in quel momento non avrebbe dato segnale); dopo una caduta tutto ciò che è sullo
     // schermo, perché i segnali di quel tempo sono persi.
     let soglia = Date.now();
-    const canale = db
-      .channel(canaleAgenda, { config: { private: true } })
-      .on('broadcast', { event: eventoAgenda }, ({ payload }) =>
-        riletture.segnala(giorniDelSegnale(payload)),
-      )
-      .subscribe((stato) => {
-        if (stato !== 'SUBSCRIBED') return;
-        const prima = soglia;
-        soglia = Infinity;
-        void client.invalidateQueries({
-          queryKey: chiaviGestionale.agende(idUtente),
-          predicate: (q) => q.state.dataUpdatedAt < prima,
-          refetchType: 'active',
+    let finito = false;
+    let canale: RealtimeChannel | null = null;
+    const iscriviti = () => {
+      if (finito) return;
+      canale = db
+        .channel(canaleAgenda, { config: { private: true } })
+        .on('broadcast', { event: eventoAgenda }, ({ payload }) =>
+          riletture.segnala(giorniDelSegnale(payload)),
+        )
+        .subscribe((stato) => {
+          if (stato !== 'SUBSCRIBED') return;
+          const prima = soglia;
+          soglia = Infinity;
+          for (const queryKey of [
+            chiaviGestionale.agende(idUtente),
+            chiaviGestionale.dettagli(idUtente),
+          ]) {
+            void client.invalidateQueries({
+              queryKey,
+              predicate: (q) => q.state.dataUpdatedAt < prima,
+              refetchType: 'active',
+            });
+          }
         });
-      });
+    };
+    void uscitaInCorso.then(iscriviti);
     return () => {
+      finito = true;
       riletture.ferma();
-      void db.removeChannel(canale);
+      if (canale) uscitaInCorso = db.removeChannel(canale).catch(() => undefined);
     };
   }, [accesa, client, idUtente]);
 }
