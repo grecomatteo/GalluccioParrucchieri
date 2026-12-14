@@ -182,6 +182,32 @@ describe('elenco dei servizi', () => {
     );
   });
 
+  it('spostamenti rapidi: una richiesta alla volta, l’ultimo ordine parte per ultimo', async () => {
+    const finisci: (() => void)[] = [];
+    const riordina = jest.fn(
+      () =>
+        new Promise<Esito>((ok) => {
+          finisci.push(() => ok({ data: null, error: null }));
+        }),
+    );
+    backend({ riordina_servizi: riordina });
+    await apri(<ServiziSalone />);
+    await screen.findByTestId('servizio-s1');
+    const giu = async () =>
+      fireEvent(screen.getByLabelText('Sposta Taglio'), 'accessibilityAction', {
+        nativeEvent: { actionName: 'increment' },
+      });
+    await giu();
+    await giu();
+    // Il secondo ordine aspetta che il primo finisca.
+    expect(riordina).toHaveBeenCalledTimes(1);
+    expect(nomiInOrdine()).toEqual(['servizio-s2', 'servizio-s3', 'servizio-s1']);
+    await act(async () => finisci[0]?.());
+    await waitFor(() => expect(riordina).toHaveBeenCalledTimes(2));
+    expect(riordina).toHaveBeenLastCalledWith({ servizi: ['s2', 's3', 's1'] });
+    await act(async () => finisci[1]?.());
+  });
+
   it('ordine rifiutato (elenco cambiato): torna quello vero e lo dice', async () => {
     backend({ riordina_servizi: jest.fn(() => rifiuto('elenco_cambiato')) });
     await apri(<ServiziSalone />);
@@ -272,6 +298,18 @@ describe('modulo del servizio', () => {
       ],
       conferma: false,
     });
+  });
+
+  it('una durata scritta a mano parte anche toccando Salva senza uscire dal campo', async () => {
+    // Su iPhone e Android "Salva" sopra la tastiera non toglie il fuoco al campo: niente blur.
+    const salva = jest.fn(() => ({ data: 's1', error: null }));
+    backend({ salva_servizio: salva });
+    await apri(<ServizioDelSalone />);
+    await screen.findByDisplayValue('Taglio');
+    await fireEvent.changeText(screen.getByLabelText('Durata'), '45');
+    await fireEvent.press(screen.getByRole('button', { name: 'Salva' }));
+    await waitFor(() => expect(salva).toHaveBeenCalledTimes(1));
+    expect(salva).toHaveBeenCalledWith(expect.objectContaining({ durata_minuti: 45 }));
   });
 
   it('la durata di un barbiere riportata uguale a quella del servizio si salva vuota', async () => {

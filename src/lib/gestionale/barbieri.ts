@@ -230,11 +230,15 @@ export async function cancellaFoto(client: ClientSupabase, percorso: string): Pr
 /** Un file più giovane di così può essere un caricamento in corso da un altro dispositivo. */
 export const etaMinimaOrfana = 60 * 60 * 1000;
 
+/** Le foto di prova del seed (`supabase/seed.sql`), messe a mano: la pulizia non le tocca. */
+export const prefissoFotoProva = 'prova-';
+
 /**
  * Toglie dal bucket le foto dei barbieri che nessuna riga indica più (una cancellazione non
  * riuscita, un'app chiusa fra caricamento e salvataggio): una foto tolta non deve restare
  * raggiungibile al suo indirizzo pubblico. Lascia stare i file di meno di un'ora, che possono
- * essere di un salvataggio in corso su un altro telefono. Restituisce quanti ne ha tolti; non
+ * essere di un salvataggio in corso su un altro telefono, e le foto di prova del seed
+ * (`prova-*`), che si collegano a mano. Restituisce quanti ne ha tolti; non
  * lancia mai: è una pulizia, si riprova alla prossima apertura.
  */
 export async function pulisciFotoOrfane(
@@ -257,6 +261,7 @@ export async function pulisciFotoOrfane(
         const creato = Date.parse(file.created_at ?? '');
         const percorso = `barbieri/${file.name}`;
         if (!file.id || Number.isNaN(creato) || adesso - creato < etaMinimaOrfana) continue;
+        if (file.name.startsWith(prefissoFotoProva)) continue;
         if (!indicate.has(percorso)) orfane.push(percorso);
       }
       if (data.length < pagina) break;

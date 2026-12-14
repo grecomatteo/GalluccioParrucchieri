@@ -220,6 +220,55 @@ describe('elenco dei barbieri', () => {
     await act(async () => finisci());
   });
 
+  it('spostamenti rapidi: una richiesta alla volta, l’ultimo ordine parte per ultimo', async () => {
+    const finisci: (() => void)[] = [];
+    const riordina = jest.fn(
+      () =>
+        new Promise<Esito>((ok) => {
+          finisci.push(() => ok({ data: null, error: null }));
+        }),
+    );
+    backend({ riordina });
+    await apri(<BarbieriSalone />);
+    await screen.findByTestId('barbiere-b1');
+    const giu = async () =>
+      fireEvent(screen.getByLabelText('Sposta Luigi G.'), 'accessibilityAction', {
+        nativeEvent: { actionName: 'increment' },
+      });
+    await giu();
+    await giu();
+    // Il secondo ordine aspetta che il primo finisca.
+    expect(riordina).toHaveBeenCalledTimes(1);
+    expect(righeInOrdine()).toEqual(['barbiere-b2', 'barbiere-b3', 'barbiere-b1']);
+    await act(async () => finisci[0]?.());
+    await waitFor(() => expect(riordina).toHaveBeenCalledTimes(2));
+    expect(riordina).toHaveBeenLastCalledWith({ barbieri: ['b2', 'b3', 'b1'] });
+    await act(async () => finisci[1]?.());
+  });
+
+  it('spostamenti rapidi: l’errore del primo ordine non conta se ne è già partito un altro', async () => {
+    const finisci: ((esito: Esito) => void)[] = [];
+    const riordina = jest.fn(
+      () =>
+        new Promise<Esito>((ok) => {
+          finisci.push(ok);
+        }),
+    );
+    backend({ riordina });
+    await apri(<BarbieriSalone />);
+    await screen.findByTestId('barbiere-b1');
+    const giu = async () =>
+      fireEvent(screen.getByLabelText('Sposta Luigi G.'), 'accessibilityAction', {
+        nativeEvent: { actionName: 'increment' },
+      });
+    await giu();
+    await giu();
+    await act(async () => finisci[0]?.(rifiuto('elenco_cambiato')));
+    await waitFor(() => expect(riordina).toHaveBeenCalledTimes(2));
+    expect(screen.queryByText(/Qualcosa è cambiato intanto/)).toBeNull();
+    await act(async () => finisci[1]?.({ data: null, error: null }));
+  });
+
   it('ordine rifiutato (elenco cambiato): torna quello vero e lo dice', async () => {
     backend({ riordina: jest.fn(() => rifiuto('elenco_cambiato')) });
     await apri(<BarbieriSalone />);

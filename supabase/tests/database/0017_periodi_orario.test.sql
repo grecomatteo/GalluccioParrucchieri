@@ -9,7 +9,7 @@ set local timezone = 'Europe/Rome';
 \ir ../aiuti.psql
 select tests.svuota_salone();
 
-select plan(67);
+select plan(68);
 
 select tests.crea_utente('anna@example.com') as anna \gset
 select tests.crea_utente('eva@example.com') as eva \gset
@@ -340,11 +340,15 @@ select is((select count(*)::int from public.orari_settimanali where periodo_id =
   'cancellando il periodo spariscono le sue fasce');
 select is((select stato::text from public.appuntamenti where cliente_id = :'anna'), 'prenotato',
   'l''appuntamento già preso resta prenotato');
-select tests.come(:'marco_utente');
 select results_eq($$select barbiere_id, to_char(inizio at time zone 'Europe/Rome', 'HH24:MI'), dal_salone
                    from public.appuntamenti_fuori_orario() order by inizio$$,
   format($$values (%L::uuid, '12:30', false), (%L::uuid, '20:00', true), (%L::uuid, '20:30', true)$$, :'marco', :'paolo', :'paolo'),
-  'lo staff vede gli appuntamenti fuori orario, con chi li ha inseriti (anche dal server); gli annullati no');
+  'il proprietario vede gli appuntamenti fuori orario, con chi li ha inseriti (anche dal server); gli annullati no');
+select tests.come(:'marco_utente');
+select results_eq($$select barbiere_id, to_char(inizio at time zone 'Europe/Rome', 'HH24:MI'), dal_salone
+                   from public.appuntamenti_fuori_orario() order by inizio$$,
+  format($$values (%L::uuid, '12:30', false)$$, :'marco'),
+  'il barbiere vede solo i suoi (0043)');
 select tests.come(:'anna');
 select throws_ok('select * from public.appuntamenti_fuori_orario()', '42501', null,
   'il cliente non legge gli appuntamenti fuori orario');

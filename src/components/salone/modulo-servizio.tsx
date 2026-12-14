@@ -420,32 +420,37 @@ function PannelloDelServizio({
   onNascondi: () => void;
 }) {
   const occupato = salvataggio || eliminazione;
+  // Mentre si chiude (l'animazione dura ancora un attimo) il pannello mostra l'ultimo contenuto:
+  // senza, per un istante tornerebbe "Eliminare …?" con "Sì, elimina" ancora toccabile.
+  const [ultimo, setUltimo] = useState<Pannello | null>(pannello);
+  if (pannello !== null && pannello !== ultimo) setUltimo(pannello);
+  const mostrato = pannello ?? ultimo;
   const titolo =
-    pannello?.tipo === 'conferma'
-      ? `Tocca ${testoAppuntamentiFuturi(pannello.quanti)}`
-      : pannello?.tipo === 'ha_appuntamenti'
+    mostrato?.tipo === 'conferma'
+      ? `Tocca ${testoAppuntamentiFuturi(mostrato.quanti)}`
+      : mostrato?.tipo === 'ha_appuntamenti'
         ? 'Ha già degli appuntamenti'
         : `Eliminare ${nome}?`;
   return (
     <PannelloDalBasso visibile={pannello !== null} onChiudi={onChiudi} titolo={titolo}>
       <View style={{ gap: tema.spazio.m }} testID={`pannello-${pannello?.tipo ?? 'chiuso'}`}>
-        {pannello?.tipo === 'conferma' ? (
+        {mostrato?.tipo === 'conferma' ? (
           <>
             <Testo colore="testoSecondario">
-              {pannello.quanti === 1
+              {mostrato.quanti === 1
                 ? 'Resta in agenda: il cliente potrà disdirlo, ma non spostarlo.'
                 : 'Restano in agenda: i clienti potranno disdirli, ma non spostarli.'}
             </Testo>
             <Pulsante
               titolo="Salva lo stesso"
               inCaricamento={salvataggio}
-              onPress={() => onConferma(pannello.dati)}
+              onPress={() => onConferma(mostrato.dati)}
               testID="conferma-salva"
             />
           </>
-        ) : pannello?.tipo === 'ha_appuntamenti' ? (
+        ) : mostrato?.tipo === 'ha_appuntamenti' ? (
           <>
-            <Testo colore="testoSecondario">{pannello.testo}</Testo>
+            <Testo colore="testoSecondario">{mostrato.testo}</Testo>
             {attivo ? (
               <Pulsante
                 titolo="Nascondi ai clienti"
@@ -470,7 +475,7 @@ function PannelloDelServizio({
           </>
         )}
         <Pulsante
-          titolo={pannello?.tipo === 'ha_appuntamenti' && !attivo ? 'Ho capito' : 'Annulla'}
+          titolo={mostrato?.tipo === 'ha_appuntamenti' && !attivo ? 'Ho capito' : 'Annulla'}
           variante="secondario"
           disattivato={occupato}
           onPress={onChiudi}

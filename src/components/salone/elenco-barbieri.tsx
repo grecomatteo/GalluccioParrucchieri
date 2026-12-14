@@ -73,16 +73,20 @@ function Elenco({ dati }: { dati: ServiziDelSalone }) {
   const [avviso, setAvviso] = useState<string | null>(null);
   const barbieri = useMemo(() => inOrdine(dati.barbieri, ordine), [dati.barbieri, ordine]);
 
-  function onRiordina(nuovi: BarbiereDelSalone[]) {
-    const ids = nuovi.map((b) => b.id);
+  // Una richiesta alla volta: gli spostamenti fatti mentre una è in volo si accumulano e parte solo
+  // l'ultimo ordine, dopo. Così il server non riceve mai due ordini in corsa tra loro.
+  const inVolo = useRef(false);
+  const prossimo = useRef<string[] | null>(null);
+
+  function manda(ids: string[]) {
     const questo = ++giro.current;
-    setOrdine(ids);
-    setAvviso(null);
+    inVolo.current = true;
     riordina
       .mutateAsync(ids)
       .catch((errore: unknown) => {
+        // Un ordine più nuovo è già in coda: l'errore di questo non conta più.
+        if (prossimo.current !== null || questo !== giro.current) return;
         const e = erroreBarbiere(errore);
-        if (questo !== giro.current) return;
         setAvviso(
           e.azione === 'rete' || e.azione === 'ricarica'
             ? testoErroreBarbiere(e)
@@ -90,8 +94,20 @@ function Elenco({ dati }: { dati: ServiziDelSalone }) {
         );
       })
       .finally(() => {
-        if (questo === giro.current) setOrdine(null);
+        inVolo.current = false;
+        const dopo = prossimo.current;
+        prossimo.current = null;
+        if (dopo !== null) manda(dopo);
+        else if (questo === giro.current) setOrdine(null);
       });
+  }
+
+  function onRiordina(nuovi: BarbiereDelSalone[]) {
+    const ids = nuovi.map((b) => b.id);
+    setOrdine(ids);
+    setAvviso(null);
+    if (inVolo.current) prossimo.current = ids;
+    else manda(ids);
   }
 
   return (

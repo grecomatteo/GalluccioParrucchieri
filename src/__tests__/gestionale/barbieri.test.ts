@@ -498,7 +498,7 @@ describe('foto orfane', () => {
     created_at: new Date(adesso - minuti * 60_000).toISOString(),
   });
 
-  it('toglie solo i file che nessuno indica e più vecchi di un’ora', async () => {
+  it('toglie solo i file che nessuno indica e più vecchi di un’ora, mai le foto di prova', async () => {
     const finto = clientFinto({
       barbieri: {
         data: [{ foto_percorso: 'barbieri/usata.webp' }, { foto_percorso: null }],
@@ -509,6 +509,7 @@ describe('foto orfane', () => {
           file('usata.webp', 600),
           file('orfana.webp', 61),
           file('appena-caricata.webp', 59),
+          file('prova-1.webp', 6000),
           file('cartella', 600, null),
           { name: 'senza-data.webp', id: 'f', created_at: null },
         ],
