@@ -18,6 +18,7 @@ type Lettura = {
 };
 
 const mockRichieste: unknown[] = [];
+const mockTempoReale: boolean[] = [];
 let mockLettura: (dal: string, giorni: number) => Lettura = () => ({
   isError: false,
   refetch: jest.fn(),
@@ -40,6 +41,7 @@ jest.mock('@/lib/gestionale', () => ({
   useSoloLettura: () => mockSoloLettura,
   useApriAppuntamento: () => undefined,
   useDettaglioAppuntamento: () => ({ isError: false }),
+  useAgendaInTempoReale: (attiva: boolean) => mockTempoReale.push(attiva),
   useAnnullati: (dal: string | null, o: { abilitata: boolean }) => {
     mockLettureAnnullati.push({ dal, abilitata: o.abilitata });
     return o.abilitata && dal ? mockAnnullati(dal) : { isError: false, refetch: jest.fn() };
@@ -158,6 +160,9 @@ const rotte = {
 // AppState.addEventListener è una funzione finta del preset, condivisa da tutto il file (vedi
 // navigazione/dati.test.tsx): a ogni test si riparte da una che restituisce `remove`.
 beforeEach(() => {
+  // Screen reader spento, salvo i test che lo accendono (un `mockRestore` di quei test lascerebbe
+  // ai successivi una funzione senza risposta).
+  jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(false);
   jest
     .mocked(AppState.addEventListener)
     .mockReset()
@@ -479,5 +484,13 @@ describe('agenda, vista Elenco', () => {
       spia.mockRestore();
       Object.defineProperty(Platform, 'OS', { value: originale, configurable: true });
     }
+  });
+});
+
+describe('agenda in tempo reale', () => {
+  it('la schermata in primo piano tiene acceso il tempo reale', async () => {
+    mockTempoReale.length = 0;
+    await renderRouter(rotte, { initialUrl: '/agenda' });
+    expect(mockTempoReale.at(-1)).toBe(true);
   });
 });
