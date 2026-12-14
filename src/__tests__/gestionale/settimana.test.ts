@@ -3,7 +3,9 @@
 // errori del server portati sul giorno giusto.
 import { clientFinto } from '@/aiuti-test/client-supabase-finto';
 import {
+  controllaNomePeriodo,
   controllaSettimana,
+  eliminaPeriodo,
   erroreOrario,
   fasceDaAggiungere,
   fasceDaInviare,
@@ -12,7 +14,9 @@ import {
   leggiValidita,
   minutiDa,
   righeSettimana,
+  ripetiPeriodo,
   salvaOrario,
+  salvaPeriodo,
   scelteOrari,
   testoDate,
   testoLasciatiFuori,
@@ -323,5 +327,76 @@ describe('pillole e fasce nuove', () => {
       fine: ore(i * 2 + 1),
     }));
     expect(fasceDaAggiungere(piene)).toBeNull();
+  });
+});
+
+describe('periodi', () => {
+  it('nome: pulito, non vuoto, al massimo 60 caratteri', () => {
+    expect(controllaNomePeriodo('  Natale   senza pausa ')).toEqual({ nome: 'Natale senza pausa' });
+    expect(controllaNomePeriodo('   ')).toEqual({
+      errore: 'Dai un nome al periodo, per esempio Natale.',
+    });
+    expect(controllaNomePeriodo('a'.repeat(60))).toEqual({ nome: 'a'.repeat(60) });
+    expect(controllaNomePeriodo('a'.repeat(61))).toEqual({ errore: 'Al massimo 60 caratteri.' });
+  });
+
+  it('salva_periodo: argomenti e risposta; risposta strana senza numeri inventati', async () => {
+    const finto = clientFinto({
+      'rpc:salva_periodo': { data: { id: 'p1', lasciati_fuori: 2 }, error: null },
+    });
+    await expect(
+      salvaPeriodo(
+        finto.client,
+        {
+          periodo: null,
+          chi: 'b1',
+          nome: 'Natale',
+          dal: '2026-12-21',
+          al: '2026-12-31',
+          fasce: [f(1, ore(8, 30), 1440)],
+        },
+        false,
+      ),
+    ).resolves.toEqual({ id: 'p1', lasciatiFuori: 2 });
+    expect(finto.chiamate[0]?.argomenti[0]).toEqual({
+      periodo: null,
+      barbiere: 'b1',
+      nome: 'Natale',
+      dal: '2026-12-21',
+      al: '2026-12-31',
+      fasce: [{ giorno: 1, inizio: '08:30', fine: '24:00' }],
+      conferma: false,
+    });
+    const strano = clientFinto({ 'rpc:ripeti_periodo': { data: null, error: null } });
+    await expect(ripetiPeriodo(strano.client, 'p1', true)).resolves.toEqual({
+      id: '',
+      lasciatiFuori: 0,
+    });
+    expect(strano.chiamate[0]?.argomenti[0]).toEqual({ periodo: 'p1', conferma: true });
+  });
+
+  it('elimina_periodo restituisce i lasciati fuori; l’errore passa', async () => {
+    const finto = clientFinto({ 'rpc:elimina_periodo': { data: 4, error: null } });
+    await expect(eliminaPeriodo(finto.client, 'p1', true)).resolves.toBe(4);
+    const rotto = clientFinto({
+      'rpc:elimina_periodo': { data: null, error: { code: 'P0001', hint: 'non_trovato' } },
+    });
+    await expect(eliminaPeriodo(rotto.client, 'p1', false)).rejects.toMatchObject({
+      hint: 'non_trovato',
+    });
+  });
+
+  it('errori dei periodi con parole degli orari', () => {
+    expect(erroreOrario({ code: 'P0001', hint: 'periodo_non_valido' })).toMatchObject({
+      azione: 'date',
+    });
+    expect(erroreOrario({ code: 'P0001', hint: 'periodo_esistente' })).toMatchObject({
+      azione: 'generico',
+      titolo: 'C’è già il periodo dell’anno prossimo',
+    });
+    // Mai "questo appuntamento non c'è più" negli orari.
+    expect(erroreOrario({ code: 'P0001', hint: 'non_trovato' })).toMatchObject({
+      titolo: 'Qualcuno ha appena cambiato gli orari',
+    });
   });
 });

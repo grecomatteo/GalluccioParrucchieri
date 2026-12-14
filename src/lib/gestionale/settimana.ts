@@ -241,6 +241,83 @@ export async function salvaOrario(
   return data ?? 0;
 }
 
+/** Al massimo 60 caratteri, come `periodi_orario.nome`. */
+export const lunghezzaNomePeriodo = 60;
+
+/**
+ * Il nome di un periodo, pulito; o il testo dell'errore. Vuoto non va: nell'elenco un periodo
+ * senza nome non si riconosce (il database lo ammette, l'app no).
+ */
+export function controllaNomePeriodo(nome: string): { nome: string } | { errore: string } {
+  const pulito = nome.trim().replace(/\s+/g, ' ');
+  if (!pulito) return { errore: 'Dai un nome al periodo, per esempio Natale.' };
+  if (pulito.length > lunghezzaNomePeriodo)
+    return { errore: `Al massimo ${lunghezzaNomePeriodo} caratteri.` };
+  return { nome: pulito };
+}
+
+export type PeriodoDaSalvare = {
+  /** Vuoto: un periodo nuovo. */
+  periodo: string | null;
+  chi: Chi;
+  nome: string;
+  dal: string;
+  al: string;
+  fasce: readonly Fascia[];
+};
+
+type EsitoPeriodo = { id: string; lasciatiFuori: number };
+
+function esitoPeriodo(data: unknown): EsitoPeriodo {
+  const d = (data ?? {}) as { id?: unknown; lasciati_fuori?: unknown };
+  return {
+    id: typeof d.id === 'string' ? d.id : '',
+    lasciatiFuori: typeof d.lasciati_fuori === 'number' ? d.lasciati_fuori : 0,
+  };
+}
+
+/** Crea o cambia un periodo (nome, date comprese, settimana) in una transazione (`salva_periodo`). */
+export async function salvaPeriodo(
+  client: ClientSupabase,
+  p: PeriodoDaSalvare,
+  conferma: boolean,
+): Promise<EsitoPeriodo> {
+  const { data, error } = await client.rpc('salva_periodo', {
+    // Vuoti: un periodo nuovo e il salone (i tipi generati non conoscono gli argomenti vuoti).
+    periodo: p.periodo as string,
+    barbiere: p.chi as string,
+    nome: p.nome,
+    dal: p.dal,
+    al: p.al,
+    fasce: fasceDaInviare(p.fasce),
+    conferma,
+  });
+  if (error) throw error;
+  return esitoPeriodo(data);
+}
+
+/** "Ripeti l'anno prossimo": la copia con le date di un anno dopo (`ripeti_periodo`). */
+export async function ripetiPeriodo(
+  client: ClientSupabase,
+  periodo: string,
+  conferma: boolean,
+): Promise<EsitoPeriodo> {
+  const { data, error } = await client.rpc('ripeti_periodo', { periodo, conferma });
+  if (error) throw error;
+  return esitoPeriodo(data);
+}
+
+/** Toglie un periodo: nei suoi giorni torna l'orario base (`elimina_periodo`). */
+export async function eliminaPeriodo(
+  client: ClientSupabase,
+  periodo: string,
+  conferma: boolean,
+): Promise<number> {
+  const { data, error } = await client.rpc('elimina_periodo', { periodo, conferma });
+  if (error) throw error;
+  return data ?? 0;
+}
+
 /**
  * Cosa fa il modulo dopo un errore: `giorno` (l'errore va sul giorno indicato dal database),
  * `conferma` (il cambio lascia fuori `quanti` appuntamenti: si chiede), le altre come in tutto il
@@ -249,7 +326,7 @@ export async function salvaOrario(
 export type ErroreOrario =
   | { azione: 'giorno'; giorno: Giorno; codice: ErroreGiorno }
   | { azione: 'conferma'; quanti: number; codice: 'lascia_fuori' }
-  | (ErroreSalone & { azione: 'ruolo' | 'accesso' | 'rete' | 'generico' });
+  | (Omit<ErroreSalone, 'azione'> & { azione: 'ruolo' | 'accesso' | 'rete' | 'date' | 'generico' });
 
 export function erroreOrario(errore: unknown): ErroreOrario {
   const e = (errore ?? {}) as { code?: unknown; hint?: unknown; details?: unknown };
@@ -262,6 +339,31 @@ export function erroreOrario(errore: unknown): ErroreOrario {
     const giorno = Number(e.details);
     if (giorno >= 1 && giorno <= 7)
       return { azione: 'giorno', giorno: giorno as Giorno, codice: hint };
+  }
+  // I rifiuti dei periodi (migrazione 0037), con parole degli orari e non dell'agenda.
+  if (hint === 'periodo_non_valido') {
+    return {
+      azione: 'date',
+      titolo: 'Date non valide',
+      testo: 'Un periodo dura al massimo un anno e finisce dopo che comincia.',
+      codice: hint,
+    };
+  }
+  if (hint === 'periodo_esistente') {
+    return {
+      azione: 'generico',
+      titolo: 'C’è già il periodo dell’anno prossimo',
+      testo: 'Lo trovi nell’elenco dei periodi.',
+      codice: hint,
+    };
+  }
+  if (hint === 'non_trovato' || hint === 'parametri_non_validi') {
+    return {
+      azione: 'generico',
+      titolo: 'Qualcuno ha appena cambiato gli orari',
+      testo: 'Torna agli orari per vedere quelli di adesso.',
+      codice: hint,
+    };
   }
   const generico = erroreDelSalone(errore);
   switch (generico.azione) {
@@ -277,6 +379,13 @@ export function erroreOrario(errore: unknown): ErroreOrario {
     default:
       return { ...generico, azione: 'generico' };
   }
+}
+
+/** Il testo dell'avviso sotto il modulo per un errore senza un posto suo (giorno, conferma). */
+export function testoErroreOrario(
+  e: Exclude<ErroreOrario, { azione: 'giorno' } | { azione: 'conferma' }>,
+): string {
+  return e.azione === 'rete' ? e.testo : `${e.titolo}. ${e.testo}`;
 }
 
 /** "1 appuntamento resta fuori", "3 appuntamenti restano fuori". */
@@ -323,20 +432,47 @@ function rileggiDopoOrari(client: QueryClient, idUtente: string, errore: unknown
   }
 }
 
-export function useSalvaOrario() {
+/**
+ * Un cambio di orari: senza rete si ferma subito; dopo, si rilegge tutto quello che dipende dagli
+ * orari, salvo dopo la domanda di conferma (`lascia_fuori`), che non ha cambiato niente.
+ */
+function useCambioOrari<A, R>(cambia: (client: ClientSupabase, argomenti: A) => Promise<R>) {
   const client = useQueryClient();
   const idUtente = useSessione().sessione?.user.id ?? null;
   return useMutation({
-    mutationFn: ({ chi, fasce, conferma }: { chi: Chi; fasce: Fascia[]; conferma: boolean }) => {
+    mutationFn: (argomenti: A) => {
       if (soloLettura()) throw rifiutoLocale('senza_rete', 'Senza rete');
-      return salvaOrario(supabase(), chi, fasce, conferma);
+      return cambia(supabase(), argomenti);
     },
     onSettled: (_r, errore) => {
-      // La domanda di conferma non ha cambiato niente.
       if (erroreOrario(errore).azione === 'conferma') return;
       if (idUtente) rileggiDopoOrari(client, idUtente, errore ?? null);
     },
   });
+}
+
+export function useSalvaOrario() {
+  return useCambioOrari((c, a: { chi: Chi; fasce: Fascia[]; conferma: boolean }) =>
+    salvaOrario(c, a.chi, a.fasce, a.conferma),
+  );
+}
+
+export function useSalvaPeriodo() {
+  return useCambioOrari((c, a: { periodo: PeriodoDaSalvare; conferma: boolean }) =>
+    salvaPeriodo(c, a.periodo, a.conferma),
+  );
+}
+
+export function useRipetiPeriodo() {
+  return useCambioOrari((c, a: { id: string; conferma: boolean }) =>
+    ripetiPeriodo(c, a.id, a.conferma),
+  );
+}
+
+export function useEliminaPeriodo() {
+  return useCambioOrari((c, a: { id: string; conferma: boolean }) =>
+    eliminaPeriodo(c, a.id, a.conferma),
+  );
 }
 
 // ---------------------------------------------------------------------------------------------
