@@ -653,6 +653,7 @@ export type Database = {
         Returns: string;
       };
       annulla_appuntamento: { Args: { appuntamento_id: string }; Returns: undefined };
+      annullati_salone: { Args: { dal: string; giorni?: number }; Returns: Json };
       anteprima_chiusura: {
         Args: { barbiere_id: string; fine: string; inizio: string };
         Returns: Json;
