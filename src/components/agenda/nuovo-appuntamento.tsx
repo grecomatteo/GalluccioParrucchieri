@@ -94,6 +94,21 @@ export function NuovoAppuntamento({
   >(null);
   const [mostraErrori, setMostraErrori] = useState(false);
   const inviando = useRef(false);
+  // Spostando: l'appuntamento come lo conosce chi sposta, con la sua versione. Il dettaglio si
+  // rilegge da solo (tempo reale, ogni minuto, al ritorno sull'app), ma la versione da mandare non
+  // lo segue: se un altro lo cambia, il server risponde `appuntamento_cambiato` invece di
+  // sovrascrivere in silenzio la sua modifica. Solo dopo quel rifiuto si passa alla lettura nuova.
+  const [base, setBase] = useState(spostando);
+  const [allineaAllaRilettura, setAllineaAllaRilettura] = useState(false);
+  if (allineaAllaRilettura && spostando && base && spostando.versione !== base.versione) {
+    // Arrivata la rilettura dopo il rifiuto (aggiornamento durante il render, senza effetto): quello
+    // che chi sposta non ha toccato segue l'appuntamento di adesso; le sue scelte restano.
+    if (servizioId === base.servizioId) setServizioId(spostando.servizioId);
+    if (barbiereId === base.barbiereId) setBarbiereId(spostando.barbiereId);
+    if (inizio?.getTime() === base.inizio.getTime()) setInizio(spostando.inizio);
+    setBase(spostando);
+    setAllineaAllaRilettura(false);
+  }
   // Le risposte già date (fuori orario sì, è un'altra persona) valgono anche per il tentativo
   // dopo: confermato il fuori orario, "No, è un'altra persona" non lo richiede. Si azzerano
   // appena cambia una scelta.
@@ -150,13 +165,13 @@ export function NuovoAppuntamento({
     setMostraErrori(true);
     const manca = cosaManca({
       // Spostando, il cliente non si cambia: conta come scelto.
-      chi: spostando ? { tipo: 'app', id: spostando.id, nome: '', riga: '' } : scelta,
+      chi: base ? { tipo: 'app', id: base.id, nome: '', riga: '' } : scelta,
       servizioId: servizio?.id ?? null,
       barbiereId: barbiere?.barbiere.id ?? null,
       inizio,
     });
-    const chiServer = spostando ? null : chiPerIlServer(scelta, opzioni.creaComunque);
-    if (manca || (!spostando && !chiServer) || !servizio || !barbiere || !inizio) {
+    const chiServer = base ? null : chiPerIlServer(scelta, opzioni.creaComunque);
+    if (manca || (!base && !chiServer) || !servizio || !barbiere || !inizio) {
       setAvviso({ titolo: manca ?? 'Controlla i dati del cliente', testo: '' });
       return;
     }
@@ -164,12 +179,11 @@ export function NuovoAppuntamento({
     setAvviso(null);
     try {
       const giornoFatto = fuso ? giornoNelSalone(inizio, fuso) : null;
-      if (spostando) {
+      if (base) {
         await modifica.mutateAsync({
-          id: spostando.id,
-          // La versione dell'ultima lettura: dopo un "cambiato da un altro" il dettaglio è già
-          // riletto e il tentativo dopo usa quella nuova.
-          versione: spostando.versione,
+          id: base.id,
+          // La versione da cui è partito chi sposta (vedi `base`), mai quella riletta da sola.
+          versione: base.versione,
           servizioId: servizio.id,
           barbiereId: barbiere.barbiere.id,
           inizio,
@@ -192,12 +206,19 @@ export function NuovoAppuntamento({
         params: { ...(giornoFatto ? { giorno: giornoFatto } : {}), barbiere: barbiere.barbiere.id },
       });
     } catch (errore) {
-      const nomeCliente = spostando
-        ? nomeDelCliente(spostando.cliente)
+      const nomeCliente = base
+        ? nomeDelCliente(base.cliente)
         : scelta?.tipo === 'nuovo'
           ? scelta.campi.nome.trim()
           : (scelta?.nome ?? null);
-      const e = erroreDelSalone(errore, { barbiere: barbiere.barbiere.nome, cliente: nomeCliente });
+      const e = messaggioDopoErrore(
+        erroreDelSalone(errore, { barbiere: barbiere.barbiere.nome, cliente: nomeCliente }),
+        Boolean(base),
+      );
+      if (e.codice === 'appuntamento_cambiato') {
+        // Il dettaglio si sta già rileggendo (onSettled): appena arriva, la versione nuova.
+        setAllineaAllaRilettura(true);
+      }
       if (e.azione === 'conferma_fuori_orario') {
         setPannello({ tipo: 'fuori_orario', titolo: e.titolo });
         return;
@@ -220,6 +241,9 @@ export function NuovoAppuntamento({
         setServizioId(null);
         setBarbiereId(null);
       }
+      // Nel nuovo appuntamento `non_trovato` è il cliente (account eliminato, scheda tolta dalla
+      // pulizia): si sceglie di nuovo chi viene, invece di riprovare all'infinito.
+      if (!base && e.codice === 'non_trovato') setChi(null);
       setAvviso(e);
     } finally {
       inviando.current = false;
@@ -286,8 +310,8 @@ export function NuovoAppuntamento({
       }
     >
       <Intestazione spostando={Boolean(spostando)} />
-      {spostando && fuso ? (
-        <StaiSpostando d={spostando} fuso={fuso} />
+      {base && fuso ? (
+        <StaiSpostando d={base} fuso={fuso} />
       ) : (
         <ChiViene scelta={chi} onCambia={setChi} mostraErrori={mostraErrori} />
       )}
@@ -484,4 +508,28 @@ function StaiSpostando({ d, fuso }: { d: DettaglioAppuntamento; fuso: string }) 
       <Testo stile="secondario">{`${quando} · ${d.servizio} con ${d.barbiere}`}</Testo>
     </View>
   );
+}
+
+/**
+ * I testi di `erroreDelSalone` pensati per un appuntamento che c'è già, adattati al nuovo:
+ * `non_trovato` qui è il cliente, e dopo un errore di rete il salvataggio può essere arrivato lo
+ * stesso (risposta persa), quindi prima di riprovare si guarda l'agenda.
+ */
+export function messaggioDopoErrore(e: ErroreSalone, spostando: boolean): ErroreSalone {
+  if (spostando) return e;
+  if (e.codice === 'non_trovato') {
+    return {
+      ...e,
+      titolo: 'Questo cliente non c’è più',
+      testo: 'Nel frattempo l’account o la scheda sono stati eliminati. Cerca di nuovo chi viene.',
+    };
+  }
+  if (e.azione === 'rete') {
+    return {
+      ...e,
+      testo:
+        'Il salvataggio potrebbe essere arrivato lo stesso: prima di riprovare, guarda l’agenda.',
+    };
+  }
+  return e;
 }

@@ -12,6 +12,12 @@ import { controllaNomeNuovo, type SceltaChi } from './clienti';
 import { testoPrezzoServizio } from './servizi';
 import type { ChiViene } from './operazioni';
 
+/**
+ * Fin dove lo staff sceglie il giorno: un anno da oggi, come `orari_liberi_salone` (oltre
+ * risponde `parametri_non_validi`). È un limite tecnico del server, non un dato del salone.
+ */
+export const giorniAvantiStaff = 366;
+
 const minutiNelGiorno = 24 * 60;
 const minuto = 60_000;
 
@@ -34,11 +40,14 @@ export function istanteNelFuso(giorno: string, minuti: number, fuso: string): Da
   if (!Number.isInteger(minuti) || minuti < 0 || minuti >= minutiNelGiorno) return null;
   const comeUtc = Date.UTC(data.anno, data.mese - 1, data.giorno, 0, minuti);
   try {
-    // Gli scarti possibili sono quelli di poco prima e poco dopo: si provano tutti e due e si
-    // tiene il primo istante che, riletto nel fuso, dà proprio il giorno e l'ora chiesti.
+    // L'istante cercato sta tra 14 ore prima e 12 ore dopo `comeUtc` (gli scarti vanno da -12 a
+    // +14 ore) e lì dentro c'è al più un cambio dell'ora: gli scarti possibili sono quello di
+    // appena prima e quello di appena dopo quella finestra. Si provano tutti e due e si tiene il
+    // primo istante che, riletto nel fuso, dà proprio il giorno e l'ora chiesti. Con ±12 ore un
+    // fuso come Pacific/Chatham (+13:45) perdeva l'ora del giorno in cui torna l'ora solare.
     const candidati = [
-      comeUtc - scartoDelFuso(comeUtc - 12 * 60 * minuto, fuso),
-      comeUtc - scartoDelFuso(comeUtc + 12 * 60 * minuto, fuso),
+      comeUtc - scartoDelFuso(comeUtc - 15 * 60 * minuto, fuso),
+      comeUtc - scartoDelFuso(comeUtc + 15 * 60 * minuto, fuso),
     ].sort((a, b) => a - b);
     for (const c of candidati) {
       const p = partiNelFuso(new Date(c), fuso);

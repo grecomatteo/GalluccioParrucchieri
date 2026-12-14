@@ -87,6 +87,8 @@ const mockRichiesteOrari: unknown[] = [];
 let mockDettaglio: { data?: DettaglioAppuntamento; isError: boolean; error?: unknown } = {
   isError: false,
 };
+// Il dettaglio riletto (tempo reale, ogni minuto): `rileggiDettaglio` fa ridisegnare chi lo legge.
+const mockAscoltatori = new Set<() => void>();
 let mockInCorso = false;
 let mockSoloLettura = false;
 jest.mock('@/lib/gestionale', () => ({
@@ -94,7 +96,16 @@ jest.mock('@/lib/gestionale', () => ({
   useServiziDelSalone: () => ({ data: mockCatalogo, isError: false, refetch: jest.fn() }),
   useNuovoAppuntamentoSalone: () => ({ mutateAsync: mockSalva, isPending: mockInCorso }),
   useModificaAppuntamentoSalone: () => ({ mutateAsync: mockModifica, isPending: false }),
-  useDettaglioAppuntamento: () => ({ ...mockDettaglio, refetch: jest.fn() }),
+  useDettaglioAppuntamento: () => ({
+    ...jest.requireActual<typeof import('react')>('react').useSyncExternalStore(
+      (a: () => void) => {
+        mockAscoltatori.add(a);
+        return () => mockAscoltatori.delete(a);
+      },
+      () => mockDettaglio,
+    ),
+    refetch: jest.fn(),
+  }),
   useSoloLettura: () => mockSoloLettura,
   // Il tempo reale (nel layout dell'agenda) ha i suoi test.
   useAgendaInTempoReale: () => undefined,
@@ -112,8 +123,8 @@ jest.mock('@/lib/gestionale', () => ({
     mockRichiesteOrari.push(r);
     return {
       data: [
-        { barbiereId: mockLuigi, inizio: new Date('2026-12-17T16:30:00Z') },
-        { barbiereId: mockLuigi, inizio: new Date('2026-12-17T17:00:00Z') },
+        { barbiereId: mockLuigi, inizio: new Date('2026-12-17T16:30:00Z'), lasciaBuco: false },
+        { barbiereId: mockLuigi, inizio: new Date('2026-12-17T17:00:00Z'), lasciaBuco: true },
       ],
       isError: false,
       refetch: jest.fn(),
@@ -156,6 +167,14 @@ const rotte = {
 
 async function apri(indirizzo = '/agenda/nuovo') {
   await renderRouter(rotte, { initialUrl: indirizzo });
+}
+
+async function rileggiDettaglio(nuovo: typeof mockDettaglio) {
+  await act(async () => {
+    mockDettaglio = nuovo;
+    for (const a of mockAscoltatori) a();
+    await Promise.resolve();
+  });
 }
 
 function errore(campi: Record<string, unknown>) {
@@ -400,6 +419,33 @@ it('ora a mano: rifiuta i minuti storti e accetta un’ora ogni 5 minuti', async
   expect(screen.getByText('Lunedì 14 dicembre · 18:45')).toBeOnTheScreen();
 });
 
+it('cliente sparito nel frattempo: lo dice e si sceglie di nuovo chi viene', async () => {
+  mockSalva.mockRejectedValueOnce(errore({ code: 'P0001', hint: 'non_trovato' }));
+  await apri();
+  await scegliTutto();
+  await salva();
+  expect(screen.getByText(/Questo cliente non c’è più/)).toBeOnTheScreen();
+  expect(screen.queryByText(/Questo appuntamento non c’è più/)).toBeNull();
+  expect(screen.getByLabelText('Chi viene')).toBeOnTheScreen();
+});
+
+it('errore di rete: prima di riprovare dice di guardare l’agenda', async () => {
+  mockSalva.mockRejectedValueOnce(errore({ message: 'Network request failed' }));
+  await apri();
+  await scegliTutto();
+  await salva();
+  expect(screen.getByText(/potrebbe essere arrivato lo stesso/)).toBeOnTheScreen();
+});
+
+it('gli orari che lasciano un buco sono segnati, con la spiegazione', async () => {
+  await apri();
+  await scegliTutto();
+  await fireEvent.press(screen.getByTestId('riga-quando'));
+  expect(screen.getByLabelText('18:00, libero, lascia un buco')).toBeOnTheScreen();
+  expect(screen.getByLabelText('17:30, libero')).toBeOnTheScreen();
+  expect(screen.getByTestId('legenda-buco')).toBeOnTheScreen();
+});
+
 it('cliente senza app: la nota sugli avvisi', async () => {
   await apri();
   await fireEvent.changeText(screen.getByLabelText('Chi viene'), 'Gi');
@@ -535,6 +581,56 @@ describe('sposta', () => {
     await salva();
     expect(screen.getByText(/Qualcuno ha appena cambiato questo appuntamento/)).toBeOnTheScreen();
     expect(screen.getByTestId('stai-spostando')).toBeOnTheScreen();
+  });
+
+  it('il dettaglio riletto da solo (tempo reale) non cambia la versione mandata', async () => {
+    mockDettaglio = { data: dettaglio(), isError: false };
+    await apri(`/agenda/nuovo?sposta=${idApp}`);
+    // Un altro membro dello staff cambia il servizio: il dettaglio si rilegge da solo.
+    await rileggiDettaglio({
+      data: dettaglio({
+        servizio_id: 'barba',
+        servizio: 'Barba',
+        aggiornato_il: '2026-12-14T09:59:00+00:00',
+      }),
+      isError: false,
+    });
+    await fireEvent.press(screen.getByTestId('riga-quando'));
+    await fireEvent.press(screen.getByTestId('orario-18:00'));
+    await salva();
+    // Con la versione di partenza il server risponde "cambiato" invece di rimettere "Taglio".
+    expect(mockModifica.mock.calls[0]?.[0]).toMatchObject({
+      versione: '2026-12-02T17:04:05.123456+00:00',
+      servizioId: 'taglio',
+    });
+  });
+
+  it('dopo "cambiato da un altro" passa alla rilettura: le scelte fatte restano, il resto la segue', async () => {
+    mockDettaglio = { data: dettaglio(), isError: false };
+    mockModifica.mockRejectedValueOnce(errore({ code: 'P0001', hint: 'appuntamento_cambiato' }));
+    await apri(`/agenda/nuovo?sposta=${idApp}`);
+    await fireEvent.press(screen.getByTestId('riga-quando'));
+    await fireEvent.press(screen.getByTestId('orario-18:00'));
+    await salva();
+    expect(screen.getByText(/Qualcuno ha appena cambiato questo appuntamento/)).toBeOnTheScreen();
+    // Arriva la rilettura: un altro ha passato l'appuntamento a Dario.
+    await rileggiDettaglio({
+      data: dettaglio({
+        barbiere_id: mockDario,
+        barbiere: 'Dario',
+        aggiornato_il: '2026-12-14T09:59:00+00:00',
+      }),
+      isError: false,
+    });
+    expect(screen.getByTestId('stai-spostando')).toHaveTextContent(/con Dario/);
+    expect(screen.getByLabelText('Barbiere: Dario')).toBeOnTheScreen();
+    await salva();
+    expect(mockModifica.mock.calls[1]?.[0]).toMatchObject({
+      versione: '2026-12-14T09:59:00+00:00',
+      barbiereId: mockDario,
+      // L'ora l'aveva scelta chi sposta: resta la sua.
+      inizio: new Date('2026-12-17T17:00:00Z'),
+    });
   });
 
   it('un id sbagliato, uno che non c’è e uno già iniziato non si spostano', async () => {

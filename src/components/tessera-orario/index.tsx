@@ -25,6 +25,11 @@ export type PropsTesseraOrario = {
   etichetta: string;
   /** `superficie` dentro un pannello o una card: il fondo della tessera è un gradino più chiaro. */
   tono?: 'sfondo' | 'superficie';
+  /**
+   * Solo per lo staff: l'orario lascerebbe un buco che un cliente non potrebbe prenotare (0040).
+   * Filo tratteggiato `bordo-forte`, come i blocchi fuori orario dell'agenda; l'etichetta lo dice.
+   */
+  buco?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 };
@@ -35,6 +40,7 @@ export function TesseraOrario({
   onPress,
   etichetta,
   tono = 'sfondo',
+  buco = false,
   style,
   testID,
 }: PropsTesseraOrario) {
@@ -65,6 +71,12 @@ export function TesseraOrario({
           alignItems: 'center',
           justifyContent: 'center',
         },
+        buco &&
+          !selezionato && {
+            borderWidth: 1,
+            borderStyle: 'dashed',
+            borderColor: tema.colori.bordoForte,
+          },
         stato.pressed && selezionato && { opacity: tema.opacita.premutoPieno },
         style,
       ]}
