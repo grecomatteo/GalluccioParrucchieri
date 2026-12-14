@@ -23,6 +23,7 @@ import { Etichetta, Testo, Titolo } from '@/components/testo';
 import {
   barbiereSalvatoDa,
   erroreBarbiere,
+  giornoNelFuso,
   lunghezzaNomeBarbiere,
   ordineNuovo,
   serviziSalvati,
@@ -345,6 +346,17 @@ function Modulo({
           setPannello(null);
           if (id.current) router.push({ pathname: '/agenda', params: { barbiere: id.current } });
         }}
+        onChiusura={() => {
+          // La nuova chiusura già compilata: lui, da oggi al giorno del suo ultimo appuntamento.
+          const ultimo = pannello?.tipo === 'futuri' ? pannello.ultimo : null;
+          setPannello(null);
+          if (!id.current) return;
+          const al = ultimo && fuso ? giornoNelFuso(new Date(ultimo), fuso) : undefined;
+          router.push({
+            pathname: '/salone/chiusure/nuova',
+            params: al ? { barbiere: id.current, al } : { barbiere: id.current },
+          });
+        }}
       />
     </Contenitore>
   );
@@ -522,6 +534,7 @@ function PannelloDelBarbiere({
   onChiudi,
   onConferma,
   onAgenda,
+  onChiusura,
 }: {
   pannello: Pannello | null;
   nome: string;
@@ -530,6 +543,7 @@ function PannelloDelBarbiere({
   onChiudi: () => void;
   onConferma: (da: ValoriModuloBarbiere) => void;
   onAgenda: () => void;
+  onChiusura: () => void;
 }) {
   const titolo =
     pannello?.tipo === 'futuri'
@@ -561,7 +575,13 @@ function PannelloDelBarbiere({
             <Testo colore="testoSecondario">
               {`Prima chiudi i suoi giorni${fino} per avvisare i clienti, poi disattivalo. Per salvare il resto, lascialo attivo.`}
             </Testo>
-            <Pulsante titolo="Apri la sua agenda" onPress={onAgenda} testID="apri-agenda" />
+            <Pulsante titolo="Chiudi i suoi giorni" onPress={onChiusura} testID="chiudi-giorni" />
+            <Pulsante
+              titolo="Apri la sua agenda"
+              variante="secondario"
+              onPress={onAgenda}
+              testID="apri-agenda"
+            />
           </>
         ) : null}
         <Pulsante

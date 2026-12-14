@@ -443,7 +443,7 @@ describe('modulo del barbiere', () => {
     expect(finto.chiamate.filter((c) => c.metodo === 'update')).toHaveLength(1);
   });
 
-  it('disattivare con appuntamenti futuri: pannello con quanti e fino a quando, agenda', async () => {
+  it('disattivare con appuntamenti futuri: pannello con quanti e fino a quando, agenda o chiusura già compilata', async () => {
     backend({
       barbieri: () =>
         rifiuto('appuntamenti_futuri', '{"quanti": 12, "ultimo": "2027-01-15T18:30:00+00:00"}'),
@@ -459,6 +459,13 @@ describe('modulo del barbiere', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Apri la sua agenda' }));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/agenda', params: { barbiere: 'b1' } });
     expect(router.back).not.toHaveBeenCalled();
+    // "Chiudi i suoi giorni": la nuova chiusura già compilata, fino all'ultimo appuntamento.
+    await fireEvent.press(screen.getByRole('button', { name: 'Salva' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Chiudi i suoi giorni' }));
+    expect(router.push).toHaveBeenLastCalledWith({
+      pathname: '/salone/chiusure/nuova',
+      params: { barbiere: 'b1', al: '2027-01-15' },
+    });
   });
 
   it('nome vuoto o troppo lungo: errore sotto il campo, niente parte', async () => {

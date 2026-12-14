@@ -14,6 +14,7 @@ import { ErroreSezione } from '@/components/home/sezione';
 import { Icona } from '@/components/icona';
 import { SchermataModulo } from '@/components/modulo';
 import { Pillola } from '@/components/pillola';
+import { GruppoRighe, RigaDiElenco } from '@/components/riga';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Etichetta, Testo, Titolo } from '@/components/testo';
 import {
@@ -27,12 +28,15 @@ import {
   righeSettimana,
   scelteOrari,
   testoDate,
+  testoPeriodo,
+  useChiusure,
   useOrariDelSalone,
   type Chi,
   type OrariDelSalone,
   type Periodo,
   type Scelta,
 } from '@/lib/gestionale';
+import { useMinuto } from '@/lib/gestionale/adesso';
 import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
 import { nessunRuolo, useRuolo, type Ruolo } from '@/lib/ruolo';
 import { tema } from '@/theme';
@@ -150,8 +154,27 @@ function Orari({ dati, ruolo }: { dati: OrariDelSalone; ruolo: Ruolo }) {
         )}
       </Sezione>
 
-      <Sezione titolo="Chiusure e assenze">
-        <Testo stile="secondario">Arriva nella prossima versione.</Testo>
+      <Sezione
+        titolo="Chiusure e assenze"
+        azione={
+          ruolo.proprietario ? (
+            <AzioneTesto
+              titolo="Aggiungi"
+              colore="oro"
+              etichetta={salone ? 'Chiudi il salone' : `Aggiungi un’assenza di ${nome}`}
+              onPress={() =>
+                router.push({
+                  pathname: '/salone/chiusure/nuova',
+                  params: { barbiere: chiave(chi) },
+                })
+              }
+              style={{ alignSelf: 'auto' }}
+              testID="aggiungi-chiusura-orari"
+            />
+          ) : null
+        }
+      >
+        <RigaChiusure chi={chi} oggi={dati.oggi} fuso={dati.fuso} />
       </Sezione>
     </Contenitore>
   );
@@ -302,6 +325,36 @@ function PilloleOrari({
         ))}
       </ScrollView>
     </GruppoScelte>
+  );
+}
+
+/**
+ * La porta verso "Chiusure e assenze": la prossima di chi è scelto (le sue e quelle del salone) e
+ * quante sono in programma. Il conto è un aiuto: se la lettura non va, la riga apre l'elenco lo stesso.
+ */
+function RigaChiusure({ chi, oggi, fuso }: { chi: Chi; oggi: string | null; fuso: string | null }) {
+  const lettura = useChiusure(oggi);
+  const adesso = useMinuto(true);
+  const prossime = (lettura.data ?? []).filter(
+    (c) => c.fine.getTime() > adesso && (c.barbiereId === null || c.barbiereId === chi),
+  );
+  const prima = prossime[0];
+  const sottotitolo =
+    lettura.data === undefined || !fuso
+      ? undefined
+      : prima
+        ? `${prossime.length === 1 ? 'Una in programma' : `${prossime.length} in programma`}: ${testoPeriodo(prima.inizio, prima.fine, fuso)}`
+        : 'Nessuna in programma';
+  return (
+    <GruppoRighe testID="orari-chiusure">
+      <RigaDiElenco
+        titolo="Vedi chiusure e assenze"
+        sottotitolo={sottotitolo}
+        onPress={() => router.push('/salone/chiusure')}
+        separatore={false}
+        testID="apri-chiusure"
+      />
+    </GruppoRighe>
   );
 }
 
