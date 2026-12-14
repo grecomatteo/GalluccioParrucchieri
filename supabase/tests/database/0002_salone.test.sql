@@ -36,7 +36,7 @@ select throws_ok($$insert into public.impostazioni_salone default values$$, '235
 select tests.come_anonimo();
 select results_eq('select nome from public.barbieri', $$values ('Marco')$$, 'il visitatore vede solo i barbieri attivi');
 select results_eq('select nome from public.servizi', $$values ('Taglio')$$, 'il visitatore vede solo i servizi attivi');
-select is((select count(*)::int from public.orari_settimanali), 2, 'il visitatore vede gli orari');
+select is((select count(*)::int from public.orari_settimanali), 0, 'il visitatore non vede le fasce dei barbieri (0043)');
 select is((select count(*)::int from public.impostazioni_salone), 1, 'il visitatore vede le impostazioni');
 select lives_ok('select * from public.barbieri', 'il visitatore legge i barbieri con select *');
 select throws_ok('select * from private.account_barbieri', '42501', null, 'l''account del barbiere non è esposto');
