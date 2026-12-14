@@ -8,6 +8,7 @@ import type { ReactNode } from 'react';
 
 import { clientFinto, type Esito } from '@/aiuti-test/client-supabase-finto';
 import Orari from '@/app/(gestionale)/salone/orari';
+import PeriodoOrario from '@/app/(gestionale)/salone/orari/periodo';
 import OrarioSettimana from '@/app/(gestionale)/salone/orari/settimana';
 import { creaClientDati } from '@/lib/dati/client';
 import { azzeraStatoRete, segnaEsitoLettura } from '@/lib/gestionale';
@@ -16,7 +17,7 @@ import { useRuolo, type StatoRuolo } from '@/lib/ruolo';
 import { supabase } from '@/lib/supabase';
 
 const mockNavigazione = { isFocused: jest.fn(() => true) };
-const mockParametri: { chi?: string } = {};
+const mockParametri: { chi?: string; id?: string } = {};
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => true) },
   Redirect: ({ href }: { href: string }) => {
@@ -64,9 +65,9 @@ function ruolo(r: Ruolo) {
   jest.mocked(useRuolo).mockReturnValue({ stato: 'staff', ruolo: r } as StatoRuolo);
 }
 
-function backend(
-  salva: (argomenti: Record<string, unknown>) => Esito = () => ({ data: 0, error: null }),
-) {
+type Rpc = (argomenti: Record<string, unknown>, nome: string) => Esito;
+
+function backend(salva: Rpc = () => ({ data: 0, error: null })) {
   const finto = clientFinto({
     barbieri: {
       data: [
@@ -84,10 +85,9 @@ function backend(
     },
     impostazioni_salone: { data: { fuso_orario: 'Europe/Rome' }, error: null },
   });
-  const rpc = jest.fn((nome: string, argomenti?: Record<string, unknown>) => {
-    if (nome !== 'salva_orario') return Promise.resolve({ data: null, error: new Error(nome) });
-    return Promise.resolve(salva(argomenti ?? {}));
-  });
+  const rpc = jest.fn((nome: string, argomenti?: Record<string, unknown>) =>
+    Promise.resolve(salva(argomenti ?? {}, nome)),
+  );
   jest.mocked(supabase).mockReturnValue({ ...finto.client, rpc } as never);
   return rpc;
 }
@@ -110,6 +110,7 @@ beforeEach(() => {
   azzeraStatoRete();
   ruolo({ proprietario: true, barbiereId: null });
   mockParametri.chi = 'b-luigi';
+  delete mockParametri.id;
   jest.useFakeTimers({ now: new Date('2026-12-14T10:00:00Z'), advanceTimers: true });
 });
 
@@ -387,5 +388,157 @@ describe('modifica della settimana', () => {
     await apri(<OrarioSettimana />);
     expect(screen.queryByRole('button', { name: 'Salva' })).toBeNull();
     expect(rpc).not.toHaveBeenCalled();
+  });
+});
+
+describe('periodi', () => {
+  const ok: Rpc = (_a, nome) =>
+    nome === 'elimina_periodo'
+      ? { data: 0, error: null }
+      : { data: { id: 'nuovo', lasciati_fuori: 0 }, error: null };
+
+  it('dalla schermata: "Aggiungi" apre un periodo nuovo, un tocco apre quello che c’è', async () => {
+    backend();
+    await apri(<Orari />);
+    await fireEvent.press(await screen.findByLabelText('Aggiungi un periodo del salone'));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/salone/orari/periodo',
+      params: { chi: 'salone' },
+    });
+    await fireEvent.press(screen.getByTestId('periodo-natale'));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/salone/orari/periodo',
+      params: { id: 'natale' },
+    });
+  });
+
+  it('il barbiere non apre i periodi e non li aggiunge', async () => {
+    ruolo({ proprietario: false, barbiereId: 'b-dario' });
+    backend();
+    await apri(<Orari />);
+    await fireEvent.press(await screen.findByRole('radio', { name: 'Salone' }));
+    expect(screen.getByTestId('periodo-natale')).not.toHaveProp('accessibilityRole', 'button');
+    expect(screen.queryByTestId('aggiungi-periodo')).toBeNull();
+  });
+
+  it('nuovo: senza nome non parte; con il nome manda date, settimana di base e salone', async () => {
+    mockParametri.chi = 'salone';
+    const rpc = backend(ok);
+    await apri(<PeriodoOrario />);
+    expect(await screen.findByText(/Non scrivere il motivo di un’assenza/)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Salva' }));
+    expect(screen.getByText('Dai un nome al periodo, per esempio Natale.')).toBeOnTheScreen();
+    expect(rpc).not.toHaveBeenCalled();
+
+    await fireEvent.changeText(screen.getByLabelText('Nome'), '  Estate   lunga ');
+    await fireEvent.press(screen.getByRole('button', { name: 'Salva' }));
+    await act(async () => undefined);
+    expect(rpc).toHaveBeenCalledWith('salva_periodo', {
+      periodo: null,
+      barbiere: null,
+      nome: 'Estate lunga',
+      dal: '2026-12-14',
+      al: '2026-12-20',
+      fasce: [2, 3, 4, 5, 6].map((giorno) => ({ giorno, inizio: '08:30', fine: '20:30' })),
+      conferma: false,
+    });
+    expect(router.back).toHaveBeenCalled();
+  });
+
+  it('date rifiutate dal server: l’errore va sotto le date', async () => {
+    mockParametri.chi = 'b-luigi';
+    backend(() => ({
+      data: null,
+      error: { code: 'P0001', hint: 'periodo_non_valido', message: 'no' },
+    }));
+    await apri(<PeriodoOrario />);
+    await fireEvent.changeText(await screen.findByLabelText('Nome'), 'Natale');
+    await fireEvent.press(screen.getByRole('button', { name: 'Salva' }));
+    expect(
+      await screen.findByText('Un periodo dura al massimo un anno e finisce dopo che comincia.'),
+    ).toBeOnTheScreen();
+    expect(router.back).not.toHaveBeenCalled();
+  });
+
+  it('cambiare: manda l’id, il nome nuovo e le sue fasce; lascia fuori: si conferma', async () => {
+    mockParametri.id = 'natale';
+    const rpc = backend((a) =>
+      a.conferma ? { data: { id: 'natale', lasciati_fuori: 2 }, error: null } : lasciaFuori(2),
+    );
+    await apri(<PeriodoOrario />);
+    const nome = await screen.findByLabelText('Nome');
+    expect(nome.props.value).toBe('Natale');
+    await fireEvent.changeText(nome, 'Natale 2026');
+    await fireEvent.press(screen.getByRole('button', { name: 'Salva' }));
+    await screen.findByText('2 appuntamenti restano fuori dal nuovo orario');
+    await fireEvent.press(screen.getByTestId('conferma-orario'));
+    await act(async () => undefined);
+    expect(rpc).toHaveBeenCalledTimes(2);
+    expect(rpc.mock.calls[1]).toEqual([
+      'salva_periodo',
+      {
+        periodo: 'natale',
+        barbiere: null,
+        nome: 'Natale 2026',
+        dal: '2026-12-21',
+        al: '2026-12-31',
+        fasce: [{ giorno: 1, inizio: '08:30', fine: '20:30' }],
+        conferma: true,
+      },
+    ]);
+    expect(router.back).toHaveBeenCalledTimes(1);
+  });
+
+  it('ripeti l’anno prossimo; se c’è già lo dice', async () => {
+    mockParametri.id = 'natale';
+    const rpc = backend(() => ({
+      data: null,
+      error: { code: 'P0001', hint: 'periodo_esistente', message: 'c’è già' },
+    }));
+    await apri(<PeriodoOrario />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Ripeti l’anno prossimo' }));
+    expect(await screen.findByText(/C’è già il periodo dell’anno prossimo/)).toBeOnTheScreen();
+    expect(rpc).toHaveBeenCalledWith('ripeti_periodo', { periodo: 'natale', conferma: false });
+    expect(router.back).not.toHaveBeenCalled();
+  });
+
+  it('elimina: chiede prima, poi toglie il periodo e torna agli orari', async () => {
+    mockParametri.id = 'natale';
+    const rpc = backend(ok);
+    await apri(<PeriodoOrario />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Elimina il periodo' }));
+    expect(screen.getByText('Eliminare Natale?')).toBeOnTheScreen();
+    expect(rpc).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('conferma-elimina-periodo'));
+    await act(async () => undefined);
+    expect(rpc).toHaveBeenCalledWith('elimina_periodo', { periodo: 'natale', conferma: false });
+    expect(router.back).toHaveBeenCalledTimes(1);
+  });
+
+  it('periodo che non c’è più (o finito): lo dice, niente modulo', async () => {
+    mockParametri.id = 'sparito';
+    backend();
+    await apri(<PeriodoOrario />);
+    expect(await screen.findByText('Periodo non trovato.')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Salva' })).toBeNull();
+  });
+
+  it('senza rete: Salva, Ripeti ed Elimina spenti', async () => {
+    mockParametri.id = 'natale';
+    backend();
+    await apri(<PeriodoOrario />);
+    await screen.findByLabelText('Nome');
+    await act(async () => segnaEsitoLettura({ message: 'TypeError: Network request failed' }));
+    for (const nome of ['Salva', 'Ripeti l’anno prossimo', 'Elimina il periodo']) {
+      expect(screen.getByRole('button', { name: nome })).toBeDisabled();
+    }
+  });
+
+  it('il barbiere non entra nel modulo del periodo', async () => {
+    ruolo({ proprietario: false, barbiereId: 'b-dario' });
+    mockParametri.id = 'natale';
+    backend();
+    await apri(<PeriodoOrario />);
+    expect(screen.queryByLabelText('Nome')).toBeNull();
   });
 });
