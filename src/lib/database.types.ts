@@ -727,6 +727,7 @@ export type Database = {
       elimina_account: { Args: Record<PropertyKey, never>; Returns: undefined };
       elimina_cliente_senza_app: { Args: { cliente_senza_app_id: string }; Returns: undefined };
       elimina_periodo: { Args: { conferma?: boolean; periodo: string }; Returns: number };
+      elimina_servizio: { Args: { servizio: string }; Returns: undefined };
       esporta_miei_dati: { Args: Record<PropertyKey, never>; Returns: Json };
       ferma_serie: { Args: { da_data?: string; serie_id: string }; Returns: number };
       festivita_proposte: { Args: { anno: number }; Returns: Json };
@@ -805,6 +806,8 @@ export type Database = {
       };
       riapri_chiusura: { Args: { chiusura_id: string }; Returns: string };
       riepilogo_chiusura: { Args: { chiusura_id: string }; Returns: Json };
+      riordina_barbieri: { Args: { barbieri: string[] }; Returns: undefined };
+      riordina_servizi: { Args: { servizi: string[] }; Returns: undefined };
       ripeti_periodo: { Args: { conferma?: boolean; periodo: string }; Returns: Json };
       salone_annulla_appuntamento: {
         Args: { appuntamento_id: string; versione: string };
@@ -852,6 +855,23 @@ export type Database = {
           periodo: string;
         };
         Returns: Json;
+      };
+      salva_servizi_barbiere: {
+        Args: { barbiere: string; conferma?: boolean; servizi: Json };
+        Returns: number;
+      };
+      salva_servizio: {
+        Args: {
+          attivo: boolean;
+          barbieri: Json;
+          conferma?: boolean;
+          descrizione: string;
+          durata_minuti: number;
+          nome: string;
+          prezzo_centesimi: number;
+          servizio: string;
+        };
+        Returns: string;
       };
       sposta_appuntamento: {
         Args: { appuntamento_id: string; nuovo_barbiere?: string; nuovo_inizio: string };

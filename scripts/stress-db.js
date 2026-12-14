@@ -14,7 +14,8 @@
 // (tappa 3) in scripts/stress-agenda.js, i clienti senza app e la ricerca in scripts/stress-clienti.js,
 // le operazioni del salone (nuovo, annulla, non venuto) in scripts/stress-operazioni.js,
 // orari e accessi dal gestionale (e "Tieni" contro i cambi d'orario) in scripts/stress-orari.js, sposta e cambia servizio dal salone in
-// scripts/stress-modifiche.js, agenda in tempo reale e notifiche ai barbieri in scripts/stress-tempo-reale.js.
+// scripts/stress-modifiche.js, agenda in tempo reale e notifiche ai barbieri in scripts/stress-tempo-reale.js, servizi e prezzi
+// dal gestionale in scripts/stress-servizi.js.
 // Lavora solo su dati suoi (barbieri "Stress …", utenti @stress.test) e li cancella alla fine.
 // Opzioni: STRESS_GIRI (operazioni per sessione, default 300), STRESS_SESSIONI (default 8),
 // DB_CONTAINER (default supabase_db_<project_id>).
@@ -42,6 +43,7 @@ const { operazioniSalone } = require('./stress-operazioni');
 const { modificheSalone } = require('./stress-modifiche');
 const { tempoRealeSottoCarico } = require('./stress-tempo-reale');
 const { chiusureSottoCarico } = require('./stress-chiusure');
+const { serviziSottoCarico } = require('./stress-servizi');
 const { serieSottoCarico } = require('./stress-serie');
 const { durataSottoCarico } = require('./stress-durata');
 
@@ -596,6 +598,7 @@ async function main() {
     await modificheSalone(aiuti);
     await tempoRealeSottoCarico(aiuti);
     await chiusureSottoCarico(aiuti);
+    await serviziSottoCarico(aiuti);
     await serieSottoCarico(aiuti);
     await durataSottoCarico(aiuti);
     await registrazioneConAuth(aiuti);

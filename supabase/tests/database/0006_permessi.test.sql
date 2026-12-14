@@ -5,7 +5,7 @@
 begin;
 \ir ../aiuti.psql
 
-select plan(95);
+select plan(105);
 
 select tables_are('public', array[
   'appuntamenti', 'barbieri', 'barbieri_servizi', 'chiusure', 'clienti_senza_app', 'dispositivi_notifiche', 'impostazioni_salone',
@@ -13,10 +13,10 @@ select tables_are('public', array[
 ], 'le tabelle esposte dall''API sono solo queste');
 select functions_are('public', array['agenda_salone', 'aggiungi_staff', 'annulla_appuntamento', 'anteprima_chiusura', 'anteprima_serie',
   'appuntamenti_fuori_orario', 'appuntamento_salone', 'cambia_serie', 'cerca_clienti', 'chiudi_e_annulla', 'chiusure_salone', 'crea_serie', 'elimina_account',
-  'elimina_cliente_senza_app', 'elimina_periodo', 'esporta_miei_dati', 'ferma_serie', 'festivita_proposte', 'miei_appuntamenti', 'mio_ruolo',
+  'elimina_cliente_senza_app', 'elimina_periodo', 'elimina_servizio', 'esporta_miei_dati', 'ferma_serie', 'festivita_proposte', 'miei_appuntamenti', 'mio_ruolo',
   'orari_liberi', 'orari_liberi_salone', 'orari_salone', 'primi_posti_liberi', 'registra_dispositivo',
-  'riapri_chiusura', 'riepilogo_chiusura', 'ripeti_periodo', 'salone_annulla_appuntamento', 'salone_modifica_appuntamento', 'salone_nuovo_appuntamento', 'salone_segna_mancato', 'salva_orario',
-  'salva_periodo', 'sposta_appuntamento', 'staff', 'tieni_fuori_orario', 'togli_staff'],
+  'riapri_chiusura', 'riepilogo_chiusura', 'riordina_barbieri', 'riordina_servizi', 'ripeti_periodo', 'salone_annulla_appuntamento', 'salone_modifica_appuntamento', 'salone_nuovo_appuntamento', 'salone_segna_mancato', 'salva_orario',
+  'salva_periodo', 'salva_servizi_barbiere', 'salva_servizio', 'sposta_appuntamento', 'staff', 'tieni_fuori_orario', 'togli_staff'],
   'le funzioni esposte dall''API sono solo queste');
 
 -- Visitatore: legge solo i dati pubblici del salone.
@@ -68,6 +68,12 @@ select function_privs_are('public', 'tieni_fuori_orario', array['uuid'], 'anon',
 select function_privs_are('public', 'staff', array[]::text[], 'anon', array[]::text[]);
 select function_privs_are('public', 'aggiungi_staff', array['text', 'boolean', 'uuid'], 'anon', array[]::text[]);
 select function_privs_are('public', 'togli_staff', array['uuid'], 'anon', array[]::text[]);
+-- Servizi e prezzi (0041): solo con un account; dentro le funzioni controllano il proprietario.
+select function_privs_are('public', 'salva_servizio', array['uuid', 'text', 'text', 'integer', 'integer', 'boolean', 'jsonb', 'boolean'], 'anon', array[]::text[]);
+select function_privs_are('public', 'salva_servizi_barbiere', array['uuid', 'jsonb', 'boolean'], 'anon', array[]::text[]);
+select function_privs_are('public', 'riordina_servizi', array['uuid[]'], 'anon', array[]::text[]);
+select function_privs_are('public', 'riordina_barbieri', array['uuid[]'], 'anon', array[]::text[]);
+select function_privs_are('public', 'elimina_servizio', array['uuid'], 'anon', array[]::text[]);
 
 -- Utente collegato: i grant di tabella (le policy decidono le righe, i grant di colonna i campi).
 select table_privs_are('public', 'impostazioni_salone', 'authenticated', array['SELECT']);
@@ -138,6 +144,11 @@ select function_privs_are('public', 'tieni_fuori_orario', array['uuid'], 'authen
 select function_privs_are('public', 'staff', array[]::text[], 'authenticated', array['EXECUTE']);
 select function_privs_are('public', 'aggiungi_staff', array['text', 'boolean', 'uuid'], 'authenticated', array['EXECUTE']);
 select function_privs_are('public', 'togli_staff', array['uuid'], 'authenticated', array['EXECUTE']);
+select function_privs_are('public', 'salva_servizio', array['uuid', 'text', 'text', 'integer', 'integer', 'boolean', 'jsonb', 'boolean'], 'authenticated', array['EXECUTE']);
+select function_privs_are('public', 'salva_servizi_barbiere', array['uuid', 'jsonb', 'boolean'], 'authenticated', array['EXECUTE']);
+select function_privs_are('public', 'riordina_servizi', array['uuid[]'], 'authenticated', array['EXECUTE']);
+select function_privs_are('public', 'riordina_barbieri', array['uuid[]'], 'authenticated', array['EXECUTE']);
+select function_privs_are('public', 'elimina_servizio', array['uuid'], 'authenticated', array['EXECUTE']);
 -- Le funzioni interne (orari liberi 0020, spostamento 0021, coda 0023) non si chiamano da fuori: solo
 -- tramite orari_liberi, primi_posti_liberi e il trigger, che girano come proprietario.
 -- Motivo dell'annullamento e appuntamento sostituito li scrivono solo funzioni e trigger (R-19).
