@@ -42,6 +42,8 @@ export default function LayoutSalone() {
       <Stack.Screen name="servizi/index" {...sottopagina('Servizi e prezzi')} />
       <Stack.Screen name="servizi/nuovo" {...sottopagina('Nuovo servizio')} />
       <Stack.Screen name="servizi/[id]" {...sottopagina('Servizio')} />
+      <Stack.Screen name="orari/index" {...sottopagina('Orari')} />
+      <Stack.Screen name="orari/settimana" {...sottopagina('Cambia l’orario')} />
       <Stack.Screen name="accessi" {...sottopagina('Chi può entrare')} />
       {/* Una pagina per persona: da "Collegata a Dario" si apre una pagina nuova, non quella di
           prima con i valori scelti per un altro. Il doppio tocco sulla stessa persona resta una. */}

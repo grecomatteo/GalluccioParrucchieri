@@ -15,6 +15,7 @@ export type VoceSalone = {
   rotta:
     | '/salone/account'
     | '/salone/contatti'
+    | '/salone/orari'
     | '/salone/regole'
     | '/salone/accessi'
     | '/salone/servizi'
@@ -48,7 +49,7 @@ const gruppi: readonly (readonly VoceSalone[])[] = [
       titolo: 'Orari, chiusure e assenze',
       descrizione: 'Orario del salone e di ogni barbiere',
       icona: 'orario',
-      rotta: null,
+      rotta: '/salone/orari',
       barbiere: true,
     },
     {

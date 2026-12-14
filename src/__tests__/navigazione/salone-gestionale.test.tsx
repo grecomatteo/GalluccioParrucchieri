@@ -64,6 +64,7 @@ describe('righe di Salone', () => {
       .filter((v) => v.rotta);
     expect(accese.map((v) => v.chiave)).toEqual([
       'servizi',
+      'orari',
       'regole',
       'contatti',
       'accessi',

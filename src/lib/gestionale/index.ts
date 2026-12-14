@@ -26,6 +26,7 @@ export * from './impostazioni';
 export * from './operazioni';
 export * from './orari';
 export * from './servizi';
+export * from './settimana';
 export * from './valori-salone';
 
 /**
