@@ -141,7 +141,7 @@ select a.id,
      and c.tipo in ('spostata', 'modificata_dal_salone')),
   (select count(*) from private.storico_appuntamenti h where h.appuntamento_id = a.id
      and h.autore = 'staff' and h.azione in ('spostato', 'modificato')),
-  (a.prezzo_centesimi = s.prezzo_centesimi and upper(a.periodo) - lower(a.periodo) = make_interval(mins => s.durata_minuti))
+  (a.prezzo_centesimi = s.prezzo_centesimi and upper(a.periodo) - lower(a.periodo) = make_interval(mins => private.durata(a.barbiere_id, a.servizio_id)))
 from public.appuntamenti a join public.servizi s on s.id = a.servizio_id
 where a.id in (${appuntamenti.map(q).join(',')});`);
     let messaggiSbagliati = 0;
