@@ -288,11 +288,16 @@ describe('elenco delle chiusure', () => {
     expect(finto.chiamate.some((c) => c.tabella === 'rpc:festivita_proposte')).toBe(false);
   });
 
-  it('nessuna chiusura, skeleton e "Riprova"', async () => {
+  it('skeleton finché la lettura non risponde', async () => {
+    backend({ chiusure: jest.fn(() => new Promise<Esito>(() => undefined)) });
+    await apri(<ElencoRotta />);
+    expect(await screen.findByTestId('attesa-chiusure')).toBeOnTheScreen();
+  });
+
+  it('nessuna chiusura e "Riprova"', async () => {
     let risposta: Esito = rifiuto('imprevisto');
     backend({ chiusure: jest.fn(() => risposta) });
     await apri(<ElencoRotta />);
-    expect(screen.getByTestId('attesa-chiusure')).toBeOnTheScreen();
     expect(await screen.findByTestId('errore-chiusure')).toBeOnTheScreen();
     risposta = ok([]);
     await fireEvent.press(screen.getByRole('button', { name: 'Riprova' }));
