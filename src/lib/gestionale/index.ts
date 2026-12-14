@@ -30,11 +30,12 @@ export * from './operazioni';
 export * from './orari';
 export * from './servizi';
 export * from './settimana';
+export * from './tempo-reale';
 export * from './valori-salone';
 
 /**
- * Ogni quanto si rilegge l'agenda aperta: il ripiego del tempo reale (T3-03), che con la PR 15
- * rilegge solo il pezzo cambiato. Vale anche come freschezza: un giorno letto da meno di un
+ * Ogni quanto si rilegge l'agenda aperta: il ripiego del tempo reale (T3-03, `tempo-reale.ts`),
+ * che rilegge subito solo il pezzo cambiato. Vale anche come freschezza: un giorno letto da meno di un
  * minuto, prelettura compresa, si mostra senza rileggerlo.
  */
 export const intervalloAgenda = 60 * 1000;
