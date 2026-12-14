@@ -158,6 +158,24 @@ const orariSettimanali = [
     fine: '20:30:00',
   })),
 ];
+// Due appuntamenti finiti fuori orario (dopo un cambio di orario): uno di Luigi prenotato
+// dall'app, uno di Vincenzo V. segnato dal salone.
+const fuoriOrario = [
+  {
+    appuntamento_id: 'f0000001-0000-4000-8000-000000000000',
+    barbiere_id: barbieri[0].id,
+    inizio: '2026-12-12T18:45:00Z',
+    fine: '2026-12-12T19:15:00Z',
+    dal_salone: false,
+  },
+  {
+    appuntamento_id: 'f0000002-0000-4000-8000-000000000000',
+    barbiere_id: barbieri[1].id,
+    inizio: '2026-12-15T07:30:00Z',
+    fine: '2026-12-15T08:00:00Z',
+    dal_salone: true,
+  },
+];
 const periodiOrario = [
   {
     id: periodoNatale,
@@ -1020,6 +1038,7 @@ async function backendFinto(contesto, stato, ruolo) {
       barbieri_servizi: barbieriServizi,
       orari_settimanali: orariSettimanali,
       periodi_orario: periodiOrario,
+      'rpc/appuntamenti_fuori_orario': fuoriOrario,
       'rpc/orari_salone': orariSalone,
       'rpc/staff': personeStaff,
       'rpc/miei_appuntamenti': mieiAppuntamenti,
