@@ -14,10 +14,13 @@ import { BarraMenu, type VoceMenu } from '@/components/barra-menu';
 import { BarraRiepilogo } from '@/components/barra-riepilogo';
 import { Campo } from '@/components/campo';
 import { CampoCodice } from '@/components/campo-codice';
+import { CampoPrezzo } from '@/components/campo-prezzo';
 import { CardEvidenziata, CardEvidenziataSkeleton } from '@/components/card-evidenziata';
 import { Casella } from '@/components/casella';
 import { Icona, icone, type NomeIcona } from '@/components/icona';
+import { ElencoRiordinabile } from '@/components/elenco-riordinabile';
 import { Interruttore } from '@/components/interruttore';
+import { IntervalloDate, type Intervallo } from '@/components/intervallo-date';
 import { Logo } from '@/components/logo';
 import { Marchio } from '@/components/marchio';
 import { PannelloDalBasso } from '@/components/pannello';
@@ -27,6 +30,7 @@ import { GruppoScelte } from '@/components/gruppo-scelte';
 import { RigaPostoLibero, RigaPostoLiberoSkeleton } from '@/components/riga-posto-libero';
 import { Pulsante } from '@/components/pulsante';
 import { PulsanteAccesso } from '@/components/pulsante-accesso';
+import { CampoDurata, CampoOra, useLarghezzaRegolatore } from '@/components/regolatore';
 import { RigaDiElenco } from '@/components/riga';
 import { RigaSelezionabile, RigaSelezionabileSkeleton } from '@/components/riga-selezionabile';
 import { SceltaBarbiere, SceltaBarbiereSkeleton } from '@/components/scelta-barbiere';
@@ -349,6 +353,14 @@ export function Catalogo() {
         <Campo etichetta="Campo disattivato" value="Non si cambia" disattivato />
       </Sezione>
 
+      <Sezione nome="Elenco riordinabile">
+        <ElencoDiProva />
+      </Sezione>
+
+      <Sezione nome="Campi del gestionale">
+        <CampiGestionaleDiProva />
+      </Sezione>
+
       <Sezione nome="Codice">
         <CampoCodice valore={codice} onCambia={setCodice} />
         <CampoCodice valore="111111" onCambia={nulla} errore="Il codice non è giusto." />
@@ -538,5 +550,76 @@ function AgendaDiProva() {
         etichetta="Pausa dalle 13:00 alle 14:00"
       />
     </View>
+  );
+}
+
+// Dati di esempio: nel gestionale i servizi e il loro ordine arrivano dal database.
+function ElencoDiProva() {
+  const [voci, setVoci] = useState([
+    { id: 'taglio', nome: 'Taglio', dettaglio: '30 min · 18 €' },
+    { id: 'sfumatura', nome: 'Sfumatura', dettaglio: '45 min · 22 €' },
+    { id: 'barba', nome: 'Barba', dettaglio: '15 min · 10 €' },
+  ]);
+  return (
+    <ElencoRiordinabile
+      voci={voci}
+      chiave={(v) => v.id}
+      nome={(v) => v.nome}
+      onRiordina={setVoci}
+      disegna={(v) => (
+        <View>
+          <Testo stile="riga">{v.nome}</Testo>
+          <Testo stile="secondario" cifreFisse>
+            {v.dettaglio}
+          </Testo>
+        </View>
+      )}
+    />
+  );
+}
+
+// Dati di esempio: nel gestionale orari, durate e prezzi arrivano dal database.
+function CampiGestionaleDiProva() {
+  const [apre, setApre] = useState(9 * 60);
+  const [chiude, setChiude] = useState(13 * 60);
+  const [durata, setDurata] = useState(45);
+  const larghezzaOra = useLarghezzaRegolatore();
+  const [, setPrezzo] = useState<number | null>(2250);
+  const [intervallo, setIntervallo] = useState<Intervallo>({
+    dal: { anno: 2026, mese: 12, giorno: 10 },
+    al: { anno: 2026, mese: 12, giorno: 11 },
+  });
+  return (
+    <>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: tema.spazio.s }}>
+        <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: larghezzaOra }}>
+          <CampoOra etichetta="Dalle" valore={apre} onCambia={setApre} />
+        </View>
+        <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: larghezzaOra }}>
+          <CampoOra etichetta="Alle" valore={chiude} onCambia={setChiude} />
+        </View>
+      </View>
+      <CampoOra etichetta="Chiude" valore={24 * 60} onCambia={() => undefined} />
+      <CampoOra
+        etichetta="Fascia sbagliata"
+        valore={12 * 60}
+        onCambia={() => undefined}
+        errore="Questa fascia si accavalla con quella delle 11:00."
+      />
+      <CampoDurata etichetta="Durata" valore={durata} onCambia={setDurata} />
+      <CampoPrezzo etichetta="Prezzo" centesimi={2250} onCambia={setPrezzo} />
+      <CampoPrezzo
+        etichetta="Prezzo sbagliato"
+        centesimi={null}
+        onCambia={() => undefined}
+        errore="Al massimo due cifre dopo la virgola, come 22,50."
+      />
+      <IntervalloDate
+        {...intervallo}
+        onCambia={setIntervallo}
+        oggi={{ anno: 2026, mese: 12, giorno: 9 }}
+        primo={{ anno: 2026, mese: 12, giorno: 9 }}
+      />
+    </>
   );
 }

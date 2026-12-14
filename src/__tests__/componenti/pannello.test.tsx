@@ -144,6 +144,29 @@ describe('PannelloDalBasso', () => {
     expect(screen.getByText('Contenuto')).toBeTruthy();
   });
 
+  it('su schermo largo è una finestra centrata da 480, senza maniglia, che non si trascina', async () => {
+    // La finestra di un computer: si cambia come la cambierebbe il sistema.
+    const prima = ReactNative.Dimensions.get('window');
+    const finestra = { width: 1280, height: 800, scale: 2, fontScale: 1 };
+    ReactNative.Dimensions.set({ window: finestra, screen: finestra });
+    try {
+      await render(<Pannello visibile />);
+      expect(screen.getByTestId('pannello')).toHaveStyle({
+        maxWidth: tema.misura.finestra,
+        borderRadius: tema.raggio.pannello,
+        maxHeight: 800 - tema.spazio.xl * 2,
+      });
+      expect(JSON.stringify(screen.getByTestId('pannello').props.style)).not.toContain(
+        'translateY',
+      );
+      expect(getByGestureTestId('pannello-trascina').config.enabled).toBe(false);
+      // Il velo lo chiude come sul telefono.
+      expect(screen.getByTestId('pannello-velo', { includeHiddenElements: true })).toBeTruthy();
+    } finally {
+      ReactNative.Dimensions.set({ window: prima, screen: prima });
+    }
+  });
+
   it('con "riduci movimento" non scorre: compare in dissolvenza', async () => {
     riduciMovimento.mockReturnValue(true);
     await render(<Pannello visibile />);

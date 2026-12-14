@@ -9,7 +9,7 @@
 -- Stesse regole di agenda_salone: solo lo staff (42501 "Solo il salone" per gli altri), 1–7
 -- giorni, date entro dieci anni da oggi, giorni locali del salone. Stessi campi minimi (T3-05):
 -- nome breve del cliente ("Luca B."), mai telefono, email o cognome intero. In più il motivo
--- dell'annullamento come codice (disdetta del cliente, spostato, salone, chiusura, account
+-- dell'annullamento come codice (disdetta del cliente, spostato, salone, chiusura, serie, account
 -- eliminato) e quando è stato annullato; mai un testo libero.
 
 -- Indice parziale: gli annullati sono pochi rispetto agli altri e i vincoli di sovrapposizione
@@ -50,7 +50,7 @@ begin
     -- (regola R6): una settimana di chiusura del salone ne annulla qualche centinaio.
     select a.id, a.barbiere_id, b.nome as barbiere, a.servizio_id, s.nome as servizio,
            lower(a.periodo) as inizio, upper(a.periodo) as fine,
-           -- Lo stesso nome breve dell'agenda (vedi agenda_salone nella 0031).
+           -- Lo stesso nome breve dell'agenda (agenda_salone, dalla 0031; uguale nella 0040).
            case when a.cliente_id is not null then
                   nullif(concat_ws(' ', nullif(btrim(p.nome), ''),
                     case when nullif(btrim(p.cognome), '') is not null
