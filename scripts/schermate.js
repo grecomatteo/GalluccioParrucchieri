@@ -250,9 +250,14 @@ const clientiTrovati = [
   ultimo_appuntamento: ultimo,
 }));
 // Gli orari liberi di un barbiere in un giorno (orari_liberi_salone), ora di Roma (UTC+1).
-// Oggi (mercoledì 9) da dopo le 9:41: 11:00, 11:30, 12:15, 14:00, 15:30, 16:30, 17:00.
+// Oggi (mercoledì 9) da dopo le 9:41: 11:00, 11:30, 12:15, 14:00, 15:30, 16:30, 17:00. Le 12:15 e
+// le 15:30 lascerebbero un buco che un cliente non potrebbe prenotare (lascia_buco, 0040).
 const orariLiberiSalone = ['10:00', '10:30', '11:15', '13:00', '14:30', '15:30', '16:00'].map(
-  (ora) => ({ barbiere_id: barbieri[0].id, inizio: `2026-12-09T${ora}:00Z` }),
+  (ora) => ({
+    barbiere_id: barbieri[0].id,
+    inizio: `2026-12-09T${ora}:00Z`,
+    lascia_buco: ora === '11:15' || ora === '14:30',
+  }),
 );
 // Per "I tuoi appuntamenti" (miei_appuntamenti): un prossimo e qualche passato.
 const mieiAppuntamenti = [

@@ -9,6 +9,7 @@ import {
   testoQuando,
   testoServizio,
 } from '@/lib/gestionale/nuovo';
+import { partiNelFuso } from '@/lib/salone/fuso';
 
 const roma = 'Europe/Rome';
 
@@ -48,6 +49,39 @@ describe('istanteNelFuso', () => {
     expect(istanteNelFuso('2026-12-17', 24 * 60, roma)).toBeNull();
     expect(istanteNelFuso('2026-12-17', 600.5, roma)).toBeNull();
     expect(istanteNelFuso('2026-12-17', 600, 'Marte/Base')).toBeNull();
+  });
+
+  it('nei giorni del cambio dell’ora coincide minuto per minuto con il fuso, anche oltre ±12 ore', () => {
+    // Riferimento: ogni 5 minuti in UTC per tre giorni attorno a ogni cambio del 2027, riletto nel
+    // fuso; per un'ora locale doppia vale il primo istante. Pacific/Chatham (+13:45) e Kiritimati
+    // (+14) sono i casi che una finestra di ±12 ore perdeva.
+    const p2 = (n: number) => String(n).padStart(2, '0');
+    for (const fuso of [roma, 'America/New_York', 'Pacific/Chatham', 'Australia/Lord_Howe']) {
+      const scarto = (t: number) => {
+        const p = partiNelFuso(new Date(t), fuso);
+        return Date.UTC(p.anno, p.mese - 1, p.giorno, p.ore, p.minuti) - t;
+      };
+      for (let g = Date.UTC(2027, 0, 2, 12); g < Date.UTC(2028, 0, 1); g += 86_400_000) {
+        if (scarto(g) === scarto(g - 86_400_000)) continue;
+        const atteso = new Map<string, number>();
+        for (let t = g - 3 * 86_400_000; t < g + 3 * 86_400_000; t += 5 * 60_000) {
+          const p = partiNelFuso(new Date(t), fuso);
+          const k = `${p.anno}-${p2(p.mese)}-${p2(p.giorno)} ${p.ore * 60 + p.minuti}`;
+          if (!atteso.has(k)) atteso.set(k, t);
+        }
+        for (const giorno of [-1, 0, 1].map((d) => new Date(g + d * 86_400_000))) {
+          const testo = giorno.toISOString().slice(0, 10);
+          for (let m = 0; m < 24 * 60; m += 5) {
+            expect([fuso, testo, m, istanteNelFuso(testo, m, fuso)?.getTime() ?? null]).toEqual([
+              fuso,
+              testo,
+              m,
+              atteso.get(`${testo} ${m}`) ?? null,
+            ]);
+          }
+        }
+      }
+    }
   });
 
   it('un altro fuso (il salone non è per forza a Roma)', () => {

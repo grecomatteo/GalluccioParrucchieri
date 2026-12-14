@@ -51,6 +51,8 @@ export const chiaviGestionale = {
   accessi: (idUtente: string) => ['gestionale', idUtente, 'accessi'] as const,
   /** "Chi viene?": i clienti trovati per un testo (già pulito con `testoDaCercare`). */
   clienti: (idUtente: string, testo: string) => ['gestionale', idUtente, 'clienti', testo] as const,
+  /** Tutte le ricerche di "Chi viene?", da rileggere dopo un appuntamento segnato o rifiutato. */
+  tuttiClienti: (idUtente: string) => ['gestionale', idUtente, 'clienti'] as const,
   tuttiOrariLiberi: (idUtente: string) => ['gestionale', idUtente, 'orari-liberi'] as const,
   orariLiberi: (idUtente: string, r: RichiestaOrariLiberi) =>
     [

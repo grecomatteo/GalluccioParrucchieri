@@ -206,6 +206,8 @@ function cambiaNelleAgende(
 function rileggiDopo(client: QueryClient, idUtente: string, id: string | null, errore: unknown) {
   void client.invalidateQueries({ queryKey: chiaviGestionale.agende(idUtente) });
   void client.invalidateQueries({ queryKey: chiaviGestionale.tuttiOrariLiberi(idUtente) });
+  // "Chi viene?": i tagli contati cambiano, e un cliente sparito (`non_trovato`) non va riproposto.
+  void client.invalidateQueries({ queryKey: chiaviGestionale.tuttiClienti(idUtente) });
   if (id) void client.invalidateQueries({ queryKey: chiaviGestionale.appuntamento(idUtente, id) });
   // "Solo il salone": il ruolo è cambiato mentre l'app era aperta. Riletto il ruolo, la guardia
   // del gestionale porta al menu del cliente.

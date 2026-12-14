@@ -8,6 +8,7 @@ import { ErroreSezione } from '@/components/home/sezione';
 import { GruppoScelte } from '@/components/gruppo-scelte';
 import { Campo } from '@/components/campo';
 import {
+  aggiungiGiorni,
   confrontaDate,
   MiniCalendario,
   type DataCalendario,
@@ -22,6 +23,7 @@ import { Testo } from '@/components/testo';
 import { testoDurata } from '@/components/regolatore/valori';
 import {
   erroriOraAMano,
+  giorniAvantiStaff,
   istanteNelFuso,
   leggiOraAMano,
   testoPrezzoServizio,
@@ -129,6 +131,7 @@ export function SceltaQuando({
   // Cambia da solo a mezzanotte, come l'agenda.
   const oggi = leggiData(useOggiNelSalone(fuso, true) ?? giorno) as DataCalendario;
   const scelto = leggiData(giorno);
+  const ultimo = aggiungiGiorni(oggi, giorniAvantiStaff);
   const [mese, setMese] = useState<Mese>(() => ({
     anno: (scelto ?? oggi).anno,
     mese: (scelto ?? oggi).mese,
@@ -150,7 +153,7 @@ export function SceltaQuando({
         selezionato={scelto}
         onCambiaMese={setMese}
         onSeleziona={(g) => onGiorno(testoData(g))}
-        ammesso={(g) => confrontaDate(g, oggi) >= 0}
+        ammesso={(g) => confrontaDate(g, oggi) >= 0 && confrontaDate(g, ultimo) <= 0}
         grande
       />
       <View style={{ gap: tema.spazio.s }}>
@@ -181,9 +184,10 @@ export function SceltaQuando({
                     <TesseraOrario
                       key={o.inizio.getTime()}
                       ora={ora}
-                      etichetta={`${ora}, libero`}
+                      etichetta={o.lasciaBuco ? `${ora}, libero, lascia un buco` : `${ora}, libero`}
                       selezionato={inizio?.getTime() === o.inizio.getTime()}
                       tono="superficie"
+                      buco={o.lasciaBuco}
                       onPress={() => onScegli(o.inizio)}
                       style={{ flex: 1 }}
                       testID={`orario-${ora}`}
@@ -198,6 +202,12 @@ export function SceltaQuando({
             ))}
           </GruppoScelte>
         )}
+        {orari?.some((o) => o.lasciaBuco) ? (
+          <Testo stile="secondario" testID="legenda-buco">
+            Tratteggiati: lasciano prima o dopo uno spazio troppo corto per un cliente. Puoi
+            segnarli lo stesso.
+          </Testo>
+        ) : null}
       </View>
       <OraAMano giorno={giorno} fuso={fuso} onScegli={onScegli} />
     </View>

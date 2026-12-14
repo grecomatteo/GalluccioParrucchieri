@@ -169,12 +169,30 @@ describe('leggiOrariLiberiSalone', () => {
       },
     });
     const orari = await leggiOrariLiberiSalone(finto.client, { ...richiesta, ignora: id });
-    expect(orari).toEqual([{ barbiereId: 'b1', inizio: new Date('2026-12-10T09:00:00Z') }]);
+    expect(orari).toEqual([
+      { barbiereId: 'b1', inizio: new Date('2026-12-10T09:00:00Z'), lasciaBuco: false },
+    ]);
     expect(finto.chiamate[0]?.argomenti[0]).toEqual({ ...richiesta, ignora: id });
     expect(finto.chiamate[0]?.catena).toEqual([
       ['order', ['inizio']],
       ['limit', [1000]],
     ]);
+  });
+
+  it('lascia_buco (0040): solo un true vero segna il buco', async () => {
+    const finto = clientFinto({
+      'rpc:orari_liberi_salone': {
+        data: [
+          { barbiere_id: 'b1', inizio: '2026-12-10T09:00:00+00:00', lascia_buco: true },
+          { barbiere_id: 'b1', inizio: '2026-12-10T09:15:00+00:00', lascia_buco: false },
+          { barbiere_id: 'b1', inizio: '2026-12-10T09:30:00+00:00', lascia_buco: 'true' },
+          { barbiere_id: 'b1', inizio: '2026-12-10T09:45:00+00:00', lascia_buco: null },
+        ],
+        error: null,
+      },
+    });
+    const orari = await leggiOrariLiberiSalone(finto.client, richiesta);
+    expect(orari.map((o) => o.lasciaBuco)).toEqual([true, false, false, false]);
   });
 
   it('una risposta piena (1000 righe, forse tagliata) è un errore, non una griglia a metà', async () => {
