@@ -55,7 +55,7 @@ Le fanno le guardie nei layout dei gruppi (`src/lib/ruolo/guardie.tsx`), quindi 
 
 ## Salone
 
-L'elenco della schermata 35 (`src/lib/navigazione/voci-salone.ts`), in tre gruppi: le impostazioni della tappa 3 (servizi e prezzi, barbieri, orari chiusure e assenze, regole delle prenotazioni, contatti e mappa, chi può entrare), quelle delle tappe 4 e 5 (carta fedeltà, foto dei lavori, vetrina, numeri, calendari collegati) e il proprio account. Il barbiere vede solo gli orari (in sola lettura) e il suo account.
+L'elenco della schermata 35 (`src/lib/navigazione/voci-salone.ts`), in tre gruppi: le impostazioni della tappa 3 (servizi e prezzi, barbieri, orari chiusure e assenze, regole delle prenotazioni, contatti e mappa, chi può entrare), quelle delle tappe 4 e 5 (carta fedeltà, foto dei lavori, vetrina, numeri, calendari collegati) e il proprio account. Il barbiere vede solo gli orari (in sola lettura) e il suo account. Le pagine sotto l'elenco hanno in alto la freccia "indietro" (`sottopagina()` in `salone/_layout.tsx`): sul telefono quella di sistema, sul sito la nostra `PulsanteIndietro` da 44 × 44 al posto di quella di React Navigation da 30, come nel profilo.
 
 Una riga senza schermata è spenta: niente freccia e, sotto il titolo, "Arriva nella prossima versione". Ogni PR che porta una schermata di Salone mette la sua rotta nella voce.
 
