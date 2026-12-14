@@ -579,7 +579,7 @@ test('tetto del giorno raggiunto a metà del lotto: push subito, email domani al
   assert.deepEqual(avvisi, [{ livello: 'avviso', evento: 'tetto_email', campi: { rimandate: 3 } }]);
 });
 
-test('tetto: database che non risponde, presa scaduta, rinuncia dopo tre giorni', async () => {
+test('tetto: database che non risponde, presa scaduta, rinuncia', async () => {
   const [a, b, d, e] = [1, 2, 3, 4].map(() => notifica({ email: 'a@b.it' })) as [
     Notifica,
     Notifica,
@@ -624,7 +624,7 @@ test('tetto: database che non risponde, presa scaduta, rinuncia dopo tre giorni'
   );
   assert.deepEqual(
     c.fallite.map((f) => [f.id, f.riprova, f.errore]),
-    [[soloEmail.id, false, 'email: email oltre il tetto del giorno da tre giorni']],
+    [[soloEmail.id, false, 'email: email non spedita: tetto del giorno pieno']],
   );
 });
 

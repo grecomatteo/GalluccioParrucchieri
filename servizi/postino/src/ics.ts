@@ -15,7 +15,21 @@ export type DatiEvento = {
   organizzatore: { nome: string; email: string };
   /** true per disdetta e annullamenti: l'evento va tolto. */
   annullato: boolean;
+  /**
+   * Il destinatario dell'email. Solo nell'annullamento, come ATTENDEE: RFC 5546 (3.2.5) chiede i
+   * partecipanti nel CANCEL di un evento intero. Non nella pubblicazione (PUBLISH non ne ha). Un
+   * indirizzo strano (spazi, separatori, a capo) si salta: non deve poter aggiungere righe.
+   */
+  partecipante?: string | null;
 };
+
+/** Un indirizzo da mettere in un URI mailto: senza spazi, virgolette, separatori né controlli. */
+function indirizzoIcs(s: string | null | undefined): string | null {
+  if (!s) return null;
+  return /^[^\s"';:,<>\\@\u0000-\u001f\u007f]+@[^\s"';:,<>\\@\u0000-\u001f\u007f]+$/.test(s)
+    ? s
+    : null;
+}
 
 /** Il nome nel parametro CN: tra virgolette, senza virgolette né caratteri di controllo (RFC 5545, 3.2). */
 function cn(s: string): string {
@@ -76,6 +90,9 @@ export function creaIcs(e: DatiEvento): string {
     `DTSTAMP:${utc(e.adesso)}`,
     `SEQUENCE:${sequenza}`,
     `ORGANIZER;CN=${cn(e.organizzatore.nome)}:mailto:${e.organizzatore.email}`,
+    ...(e.annullato && indirizzoIcs(e.partecipante)
+      ? [`ATTENDEE;ROLE=REQ-PARTICIPANT;RSVP=FALSE:mailto:${e.partecipante}`]
+      : []),
     `DTSTART:${utc(e.inizio)}`,
     `DTEND:${utc(e.fine)}`,
     `SUMMARY:${testoIcs(e.titolo)}`,

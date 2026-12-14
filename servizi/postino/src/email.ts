@@ -134,6 +134,7 @@ export function componiEmail(
           adesso,
           organizzatore: { nome: config.nomeMittente, email: config.mittente },
           annullato: calendario === 'annulla',
+          partecipante: n.email,
         })
       : null,
     icsAnnullato: calendario === 'annulla',

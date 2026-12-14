@@ -159,6 +159,7 @@ test('.ics di annullamento: testo fisso, stesso UID della conferma, SEQUENCE pi√
       'DTSTAMP:20261211T100000Z',
       'SEQUENCE:29757600',
       'ORGANIZER;CN="Galluccio Parrucchieri":mailto:noreply@galluccio.example',
+      'ATTENDEE;ROLE=REQ-PARTICIPANT;RSVP=FALSE:mailto:cliente@example.com',
       'DTSTART:20261212T163000Z',
       'DTEND:20261212T170000Z',
       'SUMMARY:Taglio con Luigi ¬∑ Galluccio Parrucchieri',
@@ -175,6 +176,15 @@ test('.ics di annullamento: testo fisso, stesso UID della conferma, SEQUENCE pi√
   assert.equal(uid(conferma), uid(annullo.ics ?? ''));
   assert.ok(sequenza(annullo.ics ?? '') > sequenza(conferma));
   assert.match(conferma, /\r\nSTATUS:CONFIRMED\r\n/);
+  // La pubblicazione non ha partecipanti; un indirizzo che porterebbe righe nuove si salta.
+  assert.doesNotMatch(conferma, /ATTENDEE/);
+  const strano = componiEmail(
+    n({ appuntamentoId: app, tipo: 'disdetta', email: 'a@b.it\r\nATTENDEE:mailto:x@y.it' }),
+    CONFIG,
+    dopo,
+  );
+  assert.doesNotMatch(strano.ics ?? '', /ATTENDEE/);
+  assert.match(strano.ics ?? '', /\r\nMETHOD:CANCEL\r\n/);
   // Nessun motivo della chiusura nell'email n√© nel calendario (GDPR: pu√≤ essere personale).
   assert.doesNotMatch(annullo.testo + annullo.html + (annullo.ics ?? ''), /motivo|malattia/i);
 });

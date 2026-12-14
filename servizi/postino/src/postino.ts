@@ -201,8 +201,10 @@ export function creaPostino(dip: Dipendenze) {
         dopo: prenotazione.riprovaIl,
       };
     }
+    // Rinuncia: il messaggio aspetta da tre giorni, o domani alle 8 l'appuntamento sarà già
+    // iniziato (un avviso in ritardo consumerebbe il tetto di domani).
     if (prenotazione.esito === 'rinuncia')
-      return { tipo: 'definitivo', errore: 'email oltre il tetto del giorno da tre giorni' };
+      return { tipo: 'definitivo', errore: 'email non spedita: tetto del giorno pieno' };
     if (prenotazione.esito === 'presa_non_valida')
       return { tipo: 'rimandata', errore: 'email rimandata: presa non valida' };
     giro.provate += 1;
