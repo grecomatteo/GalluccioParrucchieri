@@ -207,7 +207,7 @@ const serviziDelSalone = [
     barbieri_servizi: [{ barbiere_id: barbieri[0].id, durata_minuti: null }],
   },
 ];
-const barbieriDelSalone = barbieri.map((b) => ({ ...b, attivo: true }));
+const barbieriDelSalone = barbieri.map((b, i) => ({ ...b, attivo: true, ordine: i + 1 }));
 // Orari liberi da domani (giovedì 10) a sabato 12, ora di Roma (UTC+1).
 const orariLiberi = [
   ['2026-12-10T08:30:00Z', 0],
@@ -634,7 +634,7 @@ const schermate = [
     nome: 'gestionale-servizi-caricamento',
     percorso: '/salone/servizi',
     staff: 'proprietario',
-    stato: 'attesa',
+    stato: 'attesa-salone',
   },
   {
     nome: 'gestionale-servizio',
@@ -658,6 +658,30 @@ const schermate = [
     percorso: `/salone/servizi/${servizi[0].id}`,
     staff: 'proprietario',
     azione: eliminaServizio,
+  },
+  { nome: 'gestionale-barbieri', percorso: '/salone/barbieri', staff: 'proprietario' },
+  {
+    nome: 'gestionale-barbieri-caricamento',
+    percorso: '/salone/barbieri',
+    staff: 'proprietario',
+    stato: 'attesa-salone',
+  },
+  {
+    nome: 'gestionale-barbiere',
+    percorso: `/salone/barbieri/${barbieri[3].id}`,
+    staff: 'proprietario',
+  },
+  {
+    nome: 'gestionale-barbiere-nuovo-errori',
+    percorso: '/salone/barbieri/nuovo',
+    staff: 'proprietario',
+    azione: barbiereVuoto,
+  },
+  {
+    nome: 'gestionale-barbiere-futuri',
+    percorso: `/salone/barbieri/${barbieri[3].id}`,
+    staff: 'proprietario',
+    azione: disattivaBarbiere,
   },
   {
     nome: 'gestionale-account-elimina',
@@ -774,6 +798,20 @@ async function nascondiServizio(pagina) {
 async function eliminaServizio(pagina) {
   await pagina.getByRole('button', { name: 'Elimina il servizio' }).click();
   await pagina.getByText('Sì, elimina').waitFor();
+  await pagina.waitForTimeout(600);
+}
+
+async function barbiereVuoto(pagina) {
+  await pagina.getByRole('button', { name: 'Aggiungi barbiere' }).click();
+  await pagina.locator('[role=alert]:visible').first().waitFor();
+  await pagina.evaluate(() => document.activeElement?.blur());
+}
+
+/** Emanuele va disattivato, ma ha appuntamenti da adesso in poi: il database lo ferma. */
+async function disattivaBarbiere(pagina) {
+  await pagina.getByRole('switch', { name: /Attivo/ }).click();
+  await pagina.getByRole('button', { name: 'Salva', exact: true }).click();
+  await pagina.locator('[data-testid="pannello-futuri"]').waitFor();
   await pagina.waitForTimeout(600);
 }
 
@@ -897,8 +935,14 @@ async function backendFinto(contesto, stato, ruolo) {
           : agendaDelGiorno(dal ?? '2026-12-09'),
       );
     }
-    // "Servizi e prezzi": la lettura del gestionale e il salvataggio, che si ferma per chiedere
-    // conferma (spegnere il taglio tocca 3 appuntamenti futuri).
+    // "Servizi e prezzi" e "Barbieri": la lettura del gestionale (in attesa, per lo skeleton
+    // dell'elenco) e il salvataggio, che si ferma per chiedere conferma (spegnere il taglio
+    // tocca 3 appuntamenti futuri).
+    const letturaDelSalone =
+      (tabella === 'servizi' &&
+        (url.searchParams.get('select') ?? '').includes('barbieri_servizi')) ||
+      (tabella === 'barbieri' && (url.searchParams.get('select') ?? '').includes('ordine'));
+    if (stato === 'attesa-salone' && letturaDelSalone) return;
     if (
       tabella === 'servizi' &&
       (url.searchParams.get('select') ?? '').includes('barbieri_servizi')
@@ -907,6 +951,19 @@ async function backendFinto(contesto, stato, ruolo) {
     }
     if (tabella === 'barbieri' && (url.searchParams.get('select') ?? '').includes('attivo')) {
       return rispondiJson(route, barbieriDelSalone);
+    }
+    // Disattivare Emanuele: ha 7 appuntamenti da adesso in poi (trigger della migrazione 0041).
+    if (tabella === 'barbieri' && metodo === 'PATCH') {
+      return rispondiJson(
+        route,
+        {
+          code: 'P0001',
+          hint: 'appuntamenti_futuri',
+          details: JSON.stringify({ quanti: 7, ultimo: '2026-12-23T17:30:00+00:00' }),
+          message: 'il barbiere ha appuntamenti futuri',
+        },
+        400,
+      );
     }
     if (tabella === 'rpc/salva_servizio') {
       return rispondiJson(

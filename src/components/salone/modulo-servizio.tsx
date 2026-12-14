@@ -505,7 +505,7 @@ function ServizioNonTrovato() {
 
 function ModuloSkeleton() {
   return (
-    <Contenitore>
+    <Contenitore soloTesto>
       <GruppoSkeleton etichetta="Caricamento del servizio">
         <View style={{ gap: tema.spazio.m }} testID="attesa-servizio">
           <Skeleton larghezza="50%" altezza={tema.spazio.xl} />
