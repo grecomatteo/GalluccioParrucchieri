@@ -235,6 +235,25 @@ const orariLiberi = [
   ['2026-12-11T09:00:00Z', 2],
   ['2026-12-12T15:00:00Z', 3],
 ].map(([inizio, b]) => ({ barbiere_id: barbieri[b].id, inizio }));
+// "Chi viene?" del nuovo appuntamento (cerca_clienti): tre clienti che cominciano con "Fr".
+const clientiTrovati = [
+  ['c1', 'app', 'Franco', 'Di Stefano', '000', 22, '2026-12-03T16:00:00Z'],
+  ['c2', 'app', 'Francesco', 'Moretti', null, 8, '2026-11-21T10:00:00Z'],
+  ['c3', 'senza_app', 'Franco', 'Palumbo', '417', 1, null],
+].map(([id, tipo, nome, cognome, finale, tagli, ultimo]) => ({
+  tipo,
+  id: `${id}000000-0000-4000-8000-000000000000`,
+  nome,
+  cognome,
+  telefono_finale: finale,
+  tagli,
+  ultimo_appuntamento: ultimo,
+}));
+// Gli orari liberi di un barbiere in un giorno (orari_liberi_salone), ora di Roma (UTC+1).
+// Oggi (mercoledì 9) da dopo le 9:41: 11:00, 11:30, 12:15, 14:00, 15:30, 16:30, 17:00.
+const orariLiberiSalone = ['10:00', '10:30', '11:15', '13:00', '14:30', '15:30', '16:00'].map(
+  (ora) => ({ barbiere_id: barbieri[0].id, inizio: `2026-12-09T${ora}:00Z` }),
+);
 // Per "I tuoi appuntamenti" (miei_appuntamenti): un prossimo e qualche passato.
 const mieiAppuntamenti = [
   ['a0000001', '2026-12-10T16:30:00Z', 60, 'prenotato', null, 3, 0],
@@ -668,6 +687,26 @@ const schermate = [
     percorso: '/agenda/c0000009-0000-4000-8000-000000000000',
     staff: 'proprietario',
   },
+  // Il nuovo appuntamento (schermate 27 e 46): la ricerca con le lettere in oro, il nome nuovo
+  // con servizio, barbiere e ora già scelti (dal tocco su uno spazio libero), il pannello dell'ora.
+  {
+    nome: 'gestionale-nuovo-cerca',
+    percorso: '/agenda/nuovo',
+    staff: 'proprietario',
+    azione: cercaFr,
+  },
+  {
+    nome: 'gestionale-nuovo-compilato',
+    percorso: `/agenda/nuovo?barbiere=${barbieri[0].id}&inizio=2026-12-10T11:30:00.000Z`,
+    staff: 'proprietario',
+    azione: nomeNuovoCompilato,
+  },
+  {
+    nome: 'gestionale-nuovo-ora',
+    percorso: `/agenda/nuovo?barbiere=${barbieri[0].id}`,
+    staff: 'proprietario',
+    azione: apriSceltaOra,
+  },
   {
     nome: 'gestionale-agenda-caricamento',
     percorso: '/agenda',
@@ -922,6 +961,30 @@ async function apriTogliAccesso(pagina) {
   await pagina.waitForTimeout(600);
 }
 
+async function cercaFr(pagina) {
+  await campo(pagina, 'Chi viene').fill('Fr');
+  await pagina.getByText('Usa «Fr» come nome nuovo').waitFor();
+  await pagina.evaluate(() => document.activeElement?.blur());
+}
+
+async function nomeNuovoCompilato(pagina) {
+  await campo(pagina, 'Chi viene').fill('Antonio Ferrante');
+  await pagina.getByText('Usa «Antonio Ferrante» come nome nuovo').click();
+  await pagina.getByRole('button', { name: /^Servizio/ }).click();
+  await pagina.getByRole('radio', { name: /^Taglio/ }).click();
+  await pagina.waitForTimeout(600);
+  await pagina.evaluate(() => document.activeElement?.blur());
+}
+
+async function apriSceltaOra(pagina) {
+  await pagina.getByRole('button', { name: /^Servizio/ }).click();
+  await pagina.getByRole('radio', { name: /^Taglio/ }).click();
+  await pagina.waitForTimeout(600);
+  await pagina.getByRole('button', { name: /^Giorno e ora/ }).click();
+  await pagina.getByRole('radio', { name: '11:30, libero' }).waitFor();
+  await pagina.waitForTimeout(600);
+}
+
 async function contattiSbagliati(pagina) {
   await campo(pagina, 'Telefono').fill('12ab');
   await campo(pagina, 'Instagram').fill('salone..galluccio');
@@ -1099,6 +1162,15 @@ async function backendFinto(contesto, stato, ruolo) {
         ? rispondiJson(route, dettaglio)
         : rispondiJson(route, { code: 'P0001', hint: 'non_trovato', message: 'non trovato' }, 400);
     }
+    if (tabella === 'rpc/cerca_clienti') {
+      const { testo } = richiesta.postDataJSON() ?? {};
+      const t = String(testo ?? '').toLowerCase();
+      return rispondiJson(
+        route,
+        clientiTrovati.filter((c) => `${c.nome} ${c.cognome}`.toLowerCase().includes(t)),
+      );
+    }
+    if (tabella === 'rpc/orari_liberi_salone') return rispondiJson(route, orariLiberiSalone);
     if (tabella === 'rpc/agenda_salone') {
       // Solo l'agenda in lettura (il ruolo è già arrivato): si vede lo skeleton della griglia.
       if (stato === 'attesa-agenda') return;

@@ -28,7 +28,7 @@ import {
 import { metadatiNascosti } from '@/lib/navigazione/metadati';
 import { tornaIndietro } from '@/lib/navigazione/indietro';
 import { tema } from '@/theme';
-import { scalaTestoInColonna, useScalaTesto } from '@/theme/scala-sito';
+import { useInColonna } from '@/theme/scala-sito';
 
 const vuota: DatiRegistrazioneGrezzi = {
   nome: '',
@@ -50,7 +50,7 @@ export function generateMetadata() {
 
 export default function Registrazione() {
   // Con il testo molto grande nome e cognome stanno uno sotto l'altro.
-  const inColonna = useScalaTesto() > scalaTestoInColonna;
+  const inColonna = useInColonna();
   // L'email già scritta in "Accedi con l'email", se c'era: si usa una volta sola.
   const [dati, setDati] = useState(() => ({ ...vuota, email: emailPassataAllaRegistrazione() }));
   useEffect(() => dimenticaEmailPassata(), []);

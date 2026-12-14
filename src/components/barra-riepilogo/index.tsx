@@ -3,10 +3,9 @@
 // a tutta larghezza, così il riepilogo non si taglia. La posizione la decide la schermata.
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { scalaTestoInColonna } from '@/components/primo-posto';
 import { Pulsante } from '@/components/pulsante';
 import { Testo } from '@/components/testo';
-import { useScalaTesto } from '@/theme/scala-sito';
+import { useInColonna } from '@/theme/scala-sito';
 import { tema } from '@/theme';
 
 export type PropsBarraRiepilogo = {
@@ -32,7 +31,7 @@ export function BarraRiepilogo({
   style,
   testID,
 }: PropsBarraRiepilogo) {
-  const inColonna = useScalaTesto() > scalaTestoInColonna;
+  const inColonna = useInColonna();
   return (
     <View
       testID={testID}

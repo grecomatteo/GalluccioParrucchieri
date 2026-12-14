@@ -41,7 +41,7 @@ import {
 } from '@/lib/prenotazione';
 import { collegamentiContatti, useSalone, type Collegamenti } from '@/lib/salone';
 import { tema } from '@/theme';
-import { scalaTestoInColonna, useScalaTesto } from '@/theme/scala-sito';
+import { useInColonna } from '@/theme/scala-sito';
 
 import { ciSonoContatti, PulsantiContatti } from './pulsanti-contatti';
 
@@ -160,7 +160,7 @@ function Contenuto({
   onRiprenota: () => void;
 }) {
   // Con il testo grande "Calendario" e "Indicazioni" vanno uno sotto l'altro se non stanno.
-  const inColonna = useScalaTesto() > scalaTestoInColonna;
+  const inColonna = useInColonna();
   const collegamenti = contattiLetti ?? {};
   const adesso = adessoServer();
   useRidisegnaAl([a.modificabileFino, a.inizio, a.fine], adesso);

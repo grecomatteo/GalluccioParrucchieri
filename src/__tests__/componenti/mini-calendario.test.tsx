@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import * as ReactNative from 'react-native';
 
 import { BarraLaterale } from '@/components/barra-laterale';
 import { etichettaGiorno, MiniCalendario, titoloMese } from '@/components/mini-calendario';
@@ -8,6 +9,7 @@ import {
   settimaneDelMese,
   testoData,
 } from '@/components/mini-calendario/mese';
+import { tema } from '@/theme';
 
 describe('conti del mese', () => {
   it('dicembre 2026 comincia di martedì e ha 31 giorni in cinque settimane', () => {
@@ -84,6 +86,37 @@ describe('MiniCalendario', () => {
     expect(screen.getByRole('radio', { name: 'Giovedì 10 dicembre 2026, oggi' })).toBeChecked();
     expect(screen.getByRole('radio', { name: 'Venerdì 11 dicembre 2026' })).not.toBeChecked();
     expect(screen.getAllByRole('radio')).toHaveLength(31);
+  });
+
+  it('sotto i 240 punti il calendario grande arriva ai bordi: i giorni restano di almeno 24 punti', async () => {
+    const finestraIniziale = ReactNative.Dimensions.get('window');
+    const schermoIniziale = ReactNative.Dimensions.get('screen');
+    const larghezza = (width: number) => {
+      const nuova = { width, height: 844, scale: 3, fontScale: 1 };
+      ReactNative.Dimensions.set({ window: nuova, screen: nuova });
+    };
+    const stile = () => Object.assign({}, ...[screen.getByTestId('calendario').props.style].flat());
+    try {
+      larghezza(195);
+      await render(
+        <MiniCalendario
+          testID="calendario"
+          mese={{ anno: 2026, mese: 12 }}
+          oggi={oggi}
+          selezionato={oggi}
+          onSeleziona={jest.fn()}
+          onCambiaMese={jest.fn()}
+          grande
+        />,
+      );
+      expect(stile()).toMatchObject({ marginHorizontal: -tema.spazio.margineSchermata });
+      await act(async () => larghezza(320));
+      expect(stile()).toMatchObject({ marginHorizontal: 0 });
+    } finally {
+      await act(async () =>
+        ReactNative.Dimensions.set({ window: finestraIniziale, screen: schermoIniziale }),
+      );
+    }
   });
 
   it('un tocco sceglie il giorno', async () => {

@@ -188,9 +188,6 @@ export function PannelloDalBasso({
                     backgroundColor: tema.colori.superficie,
                     borderTopLeftRadius: tema.raggio.pannello,
                     borderTopRightRadius: tema.raggio.pannello,
-                    // Col telefono girato il testo resta fuori dalla tacca e dai tasti ai lati.
-                    paddingLeft: margini.left + tema.spazio.margineSchermata,
-                    paddingRight: margini.right + tema.spazio.margineSchermata,
                     paddingTop: tema.spazio.s,
                     paddingBottom: margini.bottom + tema.spazio.l,
                     gap: tema.spazio.m,
@@ -216,7 +213,14 @@ export function PannelloDalBasso({
             <ScrollView
               testID="pannello-contenuto"
               style={{ flexShrink: 1 }}
-              contentContainerStyle={{ gap: tema.spazio.m }}
+              // I margini ai lati stanno dentro la zona che scorre, non intorno: così un contenuto
+              // che va fino ai bordi (il calendario sotto i 240 punti) non viene tagliato. Col
+              // telefono girato il testo resta fuori dalla tacca e dai tasti ai lati.
+              contentContainerStyle={{
+                gap: tema.spazio.m,
+                paddingLeft: finestra ? 0 : margini.left + tema.spazio.margineSchermata,
+                paddingRight: finestra ? 0 : margini.right + tema.spazio.margineSchermata,
+              }}
               scrollEnabled={scorre}
               bounces={false}
               onLayout={(e) => setAltezzaVista(e.nativeEvent.layout.height)}
