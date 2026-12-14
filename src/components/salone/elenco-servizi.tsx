@@ -62,16 +62,21 @@ function Elenco({ dati }: { dati: ServiziDelSalone }) {
   const [avviso, setAvviso] = useState<string | null>(null);
   const servizi = useMemo(() => inOrdine(dati.servizi, ordine), [dati.servizi, ordine]);
 
-  function onRiordina(nuovi: ServizioDelSalone[]) {
-    const ids = nuovi.map((s) => s.id);
+  // Una richiesta alla volta: spostamenti rapidi (tre "Sposta giù" di fila, VoiceOver) mandati
+  // insieme potrebbero arrivare al server in un altro ordine e lasciare salvato uno vecchio. Mentre
+  // una è in volo si tiene solo l'ultimo ordine scelto, che parte appena quella finisce.
+  const inVolo = useRef(false);
+  const prossimo = useRef<string[] | null>(null);
+
+  function manda(ids: string[]) {
     const questo = ++giro.current;
-    setOrdine(ids);
-    setAvviso(null);
+    inVolo.current = true;
     riordina
       .mutateAsync(ids)
       .catch((errore: unknown) => {
+        // Un ordine più nuovo in coda prende il suo posto: l'errore di questo non conta più.
+        if (prossimo.current !== null || questo !== giro.current) return;
         const e = erroreServizio(errore);
-        if (questo !== giro.current) return;
         setAvviso(
           e.azione === 'rete' || e.azione === 'ricarica'
             ? testoErroreServizio(e)
@@ -79,8 +84,20 @@ function Elenco({ dati }: { dati: ServiziDelSalone }) {
         );
       })
       .finally(() => {
-        if (questo === giro.current) setOrdine(null);
+        inVolo.current = false;
+        const dopo = prossimo.current;
+        prossimo.current = null;
+        if (dopo !== null) manda(dopo);
+        else if (questo === giro.current) setOrdine(null);
       });
+  }
+
+  function onRiordina(nuovi: ServizioDelSalone[]) {
+    const ids = nuovi.map((s) => s.id);
+    setOrdine(ids);
+    setAvviso(null);
+    if (inVolo.current) prossimo.current = ids;
+    else manda(ids);
   }
 
   return (

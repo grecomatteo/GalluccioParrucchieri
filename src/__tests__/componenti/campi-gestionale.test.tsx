@@ -300,6 +300,18 @@ describe('campo della durata', () => {
     expect(campo.props.accessibilityValue).toEqual({ text: '10 minuti' });
   });
 
+  it('un valore giusto arriva subito, senza uscire dal campo; uno sbagliato solo all’uscita', async () => {
+    const onCambia = jest.fn();
+    await render(<CampoDurata etichetta="Durata" valore={30} onCambia={onCambia} />);
+    const campo = screen.getByLabelText('Durata');
+    await fireEvent.changeText(campo, '4');
+    await fireEvent.changeText(campo, '45');
+    expect(onCambia.mock.calls).toEqual([[45]]);
+    await fireEvent.changeText(campo, '47');
+    expect(onCambia.mock.calls).toEqual([[45]]);
+    expect(screen.getByLabelText('Durata').props.value).toBe('47');
+  });
+
   it('oltre 480 minuti torna a 8 h e lo dice', async () => {
     await render(<DurataDiProva />);
     const campo = screen.getByLabelText('Durata');
