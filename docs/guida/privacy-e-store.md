@@ -69,6 +69,8 @@ I barbieri non leggono più dall'API né i profili né le righe degli appuntamen
 
 **Clienti senza app (0031, T3-06).** Chi prenota al banco o al telefono ha una scheda con nome, cognome e telefono facoltativo. Base giuridica: esecuzione del servizio richiesto (GDPR art. 6.1.b). Si conserva 24 mesi dopo l'ultimo appuntamento (pulizia notturna, T2-12), e prima su richiesta della persona (il proprietario la toglie dal gestionale, GDPR art. 17). Lo staff la ritrova con la ricerca, che mostra del telefono solo le ultime tre cifre; il numero intero è solo nel dettaglio di un appuntamento. Queste persone non vedono l'app: **per l'informativa (ST-09)** serve un testo breve da dare in salone, con un cartello o a voce (da preparare per Luigi).
 
+**Contatti e regole del salone** (PR 21): indirizzo, telefono, WhatsApp, Instagram, posizione e santo patrono sono dati del salone, non di persone: pubblici, li legge anche chi non ha un account. La posizione si incolla dalla mappa: l'app non chiede il permesso di localizzazione (niente da dichiarare negli store, decisione T3-16). Le regole delle prenotazioni non contengono dati personali.
+
 Un membro dello staff può eliminare il proprio account dall'app come un cliente (App Store 5.1.1(v), GDPR art. 17): perde ruolo e collegamento alla scheda, mentre la scheda del barbiere (nome e foto, pubblici) e gli appuntamenti dei clienti restano al salone (decisione T3-15). L'unica eccezione è l'ultimo proprietario: l'app gli chiede di dare prima il ruolo a un'altra persona, altrimenti nessuno potrebbe più gestire il salone.
 
 ## Schede degli store

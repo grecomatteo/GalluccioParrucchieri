@@ -651,3 +651,9 @@ Voci del thread "Organizzare le prove della 0.2" (report in `docs/prove/report/`
 - **Origine:** report finale della tappa 2: postino fermo, credenziali push o SMTP sbagliate e quota di Sweego vicino al limite oggi si scoprono solo guardando a mano.
 - **Opzioni:** il canale di avvisi che la VPS usa già per gli altri servizi · un servizio esterno di monitoraggio · email a Matteo con Sweego (consuma la stessa quota che deve sorvegliare).
 - **Stato:** In corso. Proposta: il canale già in uso sulla VPS, da chiedere al thread della VPS. Controllo ogni 5 minuti, un avviso per problema. Nessun dato personale negli avvisi. Revisione del piano (13/12): confermata; in più il postino tiene un budget giornaliero delle email delle notifiche (di partenza 60 su 100) per lasciare spazio ai codici di Auth, e la chiusura dice quante email partono il giorno dopo. Il passaggio al piano a pagamento di Sweego resta una scelta di Matteo all'apertura (VPS-02).
+
+### T3-16 · Posizione del salone nei contatti
+
+- **Origine:** specifica della tappa 3, "Contatti e mappa": coordinate "con «Usa la posizione del salone» dalla mappa del telefono, facoltativo".
+- **Opzioni:** pulsante che legge la posizione del telefono (permesso di localizzazione) · coordinate incollate dalla mappa.
+- **Stato:** Deciso (PR 21, thread "Contatti, regole e accessi"): coordinate incollate ("40.78123, 14.63745" da Google Maps), facoltative. Le Indicazioni cercano già l'indirizzo (report di prova 0.2.0, P2): le coordinate servono solo se la mappa non lo trova. Il permesso di localizzazione andrebbe dichiarato negli store e nell'informativa, e il proprietario dovrebbe essere davanti al salone, per un dato che si scrive una volta sola. **Per l'informativa (ST-09):** niente, i contatti sono dati del salone e l'app non legge la posizione di nessuno.
