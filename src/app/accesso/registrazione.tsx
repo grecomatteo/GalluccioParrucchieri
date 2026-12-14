@@ -2,7 +2,7 @@
 // informativa e termini, consenso facoltativo per offerte e sorprese. Poi il codice arrivato per email.
 // Gli errori stanno sotto ogni campo; il pulsante resta attivo e al tocco porta al primo errore.
 import { Link, router, Stack } from 'expo-router';
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
@@ -14,7 +14,11 @@ import { Testata } from '@/components/testata';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import { Testo, Titolo } from '@/components/testo';
 import { registrati } from '@/lib/accesso/azioni';
-import { ricordaEmail } from '@/lib/accesso/email-in-attesa';
+import {
+  dimenticaEmailPassata,
+  emailPassataAllaRegistrazione,
+  ricordaEmail,
+} from '@/lib/accesso/email-in-attesa';
 import {
   formattaData,
   validaRegistrazione,
@@ -47,7 +51,9 @@ export function generateMetadata() {
 export default function Registrazione() {
   // Con il testo molto grande nome e cognome stanno uno sotto l'altro.
   const inColonna = useInColonna();
-  const [dati, setDati] = useState(vuota);
+  // L'email già scritta in "Accedi con l'email", se c'era: si usa una volta sola.
+  const [dati, setDati] = useState(() => ({ ...vuota, email: emailPassataAllaRegistrazione() }));
+  useEffect(() => dimenticaEmailPassata(), []);
   const [errori, setErrori] = useState<Partial<Record<CampoRegistrazione, string>>>({});
   const [errore, setErrore] = useState<string | null>(null);
   const [inCorso, setInCorso] = useState(false);
