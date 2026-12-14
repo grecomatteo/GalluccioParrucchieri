@@ -163,7 +163,8 @@ select is_empty($$
                       'leggi_fasce', 'fuori_orario_futuri', 'blocca_orario', 'conta_lasciati_fuori',
                       'scrivi_fasce', 'solo_proprietario', 'periodo_del_barbiere', 'controlla_barbiere',
                       'validita_periodo', 'controlla_disattivazione_barbiere', 'copia_orario_salone',
-                      'accesso_staff', 'resta_un_proprietario', 'pulisci_storico_staff')
+                      'accesso_staff', 'resta_un_proprietario', 'pulisci_storico_staff',
+                      'durata', 'durata_minima', 'buco_inutile', 'fascia_istanti', 'lascia_buco')
     and (case when r.rolname = 'public'
               then exists (select 1 from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
                            where a.grantee = 0 and a.privilege_type = 'EXECUTE')
