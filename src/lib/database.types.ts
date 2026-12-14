@@ -154,15 +154,18 @@ export type Database = {
       barbieri_servizi: {
         Row: {
           barbiere_id: string;
+          durata_minuti: number | null;
           servizio_id: string;
         };
         ComputedFields: never;
         Insert: {
           barbiere_id: string;
+          durata_minuti?: number | null;
           servizio_id: string;
         };
         Update: {
           barbiere_id?: string;
+          durata_minuti?: number | null;
           servizio_id?: string;
         };
         Relationships: [
@@ -763,6 +766,7 @@ export type Database = {
         };
         Returns: {
           barbiere_id: string;
+          fine: string;
           inizio: string;
         }[];
       };
@@ -770,7 +774,9 @@ export type Database = {
         Args: { barbiere: string; giorno: string; ignora?: string; servizio: string };
         Returns: {
           barbiere_id: string;
+          fine: string;
           inizio: string;
+          lascia_buco: boolean;
         }[];
       };
       orari_salone: {
@@ -786,6 +792,7 @@ export type Database = {
         Args: { barbiere?: string; ignora?: string; servizio: string };
         Returns: {
           barbiere_id: string;
+          fine: string;
           inizio: string;
         }[];
       };
