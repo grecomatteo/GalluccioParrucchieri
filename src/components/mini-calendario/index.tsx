@@ -22,6 +22,7 @@ import {
 } from './mese';
 
 export type { DataCalendario, Mese } from './mese';
+export { aggiungiGiorni, confrontaDate, giornoDellaSettimana, giorniCompresi } from './mese';
 
 type StatoPressione = PressableStateCallbackType & { hovered?: boolean };
 
@@ -33,6 +34,13 @@ export type PropsMiniCalendario = {
   selezionato: DataCalendario | null;
   onCambiaMese: (mese: Mese) => void;
   onSeleziona: (giorno: DataCalendario) => void;
+  /**
+   * Giorni alti 44 come ogni area toccabile, per il calendario dentro un pannello (intervallo di
+   * date). Quello della barra laterale resta a 32: vedi DESIGN.md, "Mini calendario".
+   */
+  grande?: boolean;
+  /** I giorni che si possono scegliere; gli altri sono spenti. Di partenza tutti. */
+  ammesso?: (giorno: DataCalendario) => boolean;
   testID?: string;
 };
 
@@ -57,6 +65,8 @@ export function MiniCalendario({
   selezionato,
   onCambiaMese,
   onSeleziona,
+  grande = false,
+  ammesso,
   testID,
 }: PropsMiniCalendario) {
   const titolo = titoloMese(mese);
@@ -118,6 +128,8 @@ export function MiniCalendario({
                   oggi={oggi}
                   selezionato={stessaData({ ...mese, giorno: numero }, selezionato)}
                   onSeleziona={onSeleziona}
+                  grande={grande}
+                  spento={ammesso ? !ammesso({ ...mese, giorno: numero }) : false}
                 />
               ),
             )}
@@ -139,14 +151,20 @@ function CellaGiorno({
   oggi,
   selezionato,
   onSeleziona,
+  grande,
+  spento,
 }: {
   data: DataCalendario;
   oggi: DataCalendario;
   selezionato: boolean;
   onSeleziona: (giorno: DataCalendario) => void;
+  grande: boolean;
+  spento: boolean;
 }) {
   const eOggi = stessaData(data, oggi);
-  const scegli = () => onSeleziona(data);
+  const scegli = () => {
+    if (!spento) onSeleziona(data);
+  };
   return (
     <Pressable
       testID={`giorno-${data.giorno}`}
@@ -155,15 +173,18 @@ function CellaGiorno({
       accessibilityRole="radio"
       accessibilityLabel={etichettaGiorno(data, oggi)}
       aria-checked={selezionato}
+      aria-disabled={spento}
+      disabled={spento}
       style={(stato: StatoPressione) => ({
         flex: 1,
-        minHeight: tema.misura.giornoMiniCalendario,
+        minHeight: grande ? tema.misura.areaToccabileMinima : tema.misura.giornoMiniCalendario,
+        opacity: spento ? tema.opacita.disattivato : 1,
         borderRadius: tema.raggio.blocco,
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: selezionato
           ? tema.colori.testo
-          : stato.hovered || stato.pressed
+          : !spento && (stato.hovered || stato.pressed)
             ? tema.colori.superficieAlta
             : 'transparent',
       })}
