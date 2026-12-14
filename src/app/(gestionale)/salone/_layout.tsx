@@ -1,11 +1,27 @@
 // Salone è una pila: dall'elenco (schermata 35) si aprono "Il mio account" e, con le PR della
 // tappa 3 che seguono, servizi, barbieri, orari, contatti, regole e accessi.
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
+import { Platform } from 'react-native';
 
+import { PulsanteIndietro } from '@/components/testata';
 import { tema } from '@/theme';
 
 // Aperta da un indirizzo, sotto una pagina di Salone c'è comunque l'elenco: "indietro" torna lì.
 export const unstable_settings = { anchor: 'index' };
+
+/** Sotto c'è sempre l'elenco (anchor); aperta da sola, senza niente dietro, si va lì. */
+function tornaAlSalone() {
+  if (router.canGoBack()) router.back();
+  else router.replace('/salone');
+}
+
+// Sul sito la freccia di React Navigation ha un'area di 30 punti: al suo posto la nostra, di 44
+// (DESIGN.md, aree toccabili; come nel profilo). Sul telefono resta quella di sistema, già della
+// misura giusta e con il gesto indietro.
+const frecciaSulSito =
+  Platform.OS === 'web'
+    ? { headerLeft: () => <PulsanteIndietro onPress={tornaAlSalone} rientro={false} /> }
+    : {};
 
 /**
  * Le pagine sotto l'elenco: la freccia "indietro" in alto, senza titolo (lo ha la pagina), e un
@@ -23,6 +39,7 @@ function sottopagina(title: string, singola: Singola = true) {
       headerStyle: { backgroundColor: tema.colori.sfondo },
       headerTintColor: tema.colori.testo,
       headerShadowVisible: false,
+      ...frecciaSulSito,
     },
   } as const;
 }
@@ -39,6 +56,8 @@ export default function LayoutSalone() {
       <Stack.Screen name="account" {...sottopagina('Il mio account')} />
       <Stack.Screen name="contatti" {...sottopagina('Contatti e mappa')} />
       <Stack.Screen name="regole" {...sottopagina('Regole delle prenotazioni')} />
+      <Stack.Screen name="orari/index" {...sottopagina('Orari')} />
+      <Stack.Screen name="orari/settimana" {...sottopagina('Cambia l’orario')} />
       <Stack.Screen name="accessi" {...sottopagina('Chi può entrare')} />
       {/* Una pagina per persona: da "Collegata a Dario" si apre una pagina nuova, non quella di
           prima con i valori scelti per un altro. Il doppio tocco sulla stessa persona resta una. */}
