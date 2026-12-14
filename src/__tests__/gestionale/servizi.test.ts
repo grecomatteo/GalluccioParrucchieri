@@ -24,10 +24,10 @@ import {
 } from '@/lib/gestionale';
 
 const barbieri: BarbiereDelSalone[] = [
-  { id: 'b1', nome: 'Luigi', fotoPercorso: null, attivo: true },
-  { id: 'b2', nome: 'Marco', fotoPercorso: null, attivo: true },
-  { id: 'b3', nome: 'Dario', fotoPercorso: null, attivo: false },
-  { id: 'b4', nome: 'Paolo', fotoPercorso: null, attivo: true },
+  { id: 'b1', nome: 'Luigi', fotoPercorso: null, ordine: 1, attivo: true },
+  { id: 'b2', nome: 'Marco', fotoPercorso: null, ordine: 2, attivo: true },
+  { id: 'b3', nome: 'Dario', fotoPercorso: null, ordine: 3, attivo: false },
+  { id: 'b4', nome: 'Paolo', fotoPercorso: null, ordine: 4, attivo: true },
 ];
 
 function servizio(p: Partial<ServizioDelSalone> = {}): ServizioDelSalone {
@@ -278,7 +278,7 @@ describe('chiamate al database', () => {
         error: null,
       },
       barbieri: {
-        data: [{ id: 'b2', nome: 'Marco ', foto_percorso: null, attivo: true }],
+        data: [{ id: 'b2', nome: 'Marco ', foto_percorso: null, attivo: true, ordine: 2 }],
         error: null,
       },
     });
@@ -294,7 +294,7 @@ describe('chiamate al database', () => {
           barbieri: [{ id: 'b2', durataMinuti: 45 }],
         },
       ],
-      barbieri: [{ id: 'b2', nome: 'Marco', fotoPercorso: null, attivo: true }],
+      barbieri: [{ id: 'b2', nome: 'Marco', fotoPercorso: null, ordine: 2, attivo: true }],
     });
     // Nessun filtro su `attivo`: il proprietario vede anche i nascosti.
     expect(finto.chiamate.some((c) => c.metodo === 'eq')).toBe(false);
