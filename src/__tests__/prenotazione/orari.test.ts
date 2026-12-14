@@ -1,4 +1,6 @@
 import {
+  durateAllInizio,
+  testoDurata,
   aggiungiGiorni,
   dataLocale,
   leggiOrariLiberi,
@@ -344,5 +346,65 @@ describe('raggruppamento per giorno', () => {
         { dal: '2026-12-15', orari: [{ ...o, inizio: new Date(o.inizio) }] },
       ]),
     ).toHaveLength(1);
+  });
+});
+
+describe('durata del barbiere (0040)', () => {
+  it('legge la fine del server, e la scarta se è illeggibile o non viene dopo l’inizio', async () => {
+    const { client } = clientFinto({
+      'rpc:orari_liberi': {
+        data: [
+          { barbiere_id: 'b1', inizio: '2026-12-15T08:00:00Z', fine: '2026-12-15T08:45:00Z' },
+          { barbiere_id: 'b2', inizio: '2026-12-15T08:00:00Z', fine: 'dopo' },
+          { barbiere_id: 'b3', inizio: '2026-12-15T08:00:00Z', fine: '2026-12-15T08:00:00Z' },
+          { barbiere_id: 'b4', inizio: '2026-12-15T08:00:00Z' },
+        ],
+        error: null,
+      },
+    });
+    const orari = await leggiOrariLiberi(client, {
+      servizio: 's',
+      barbiere: null,
+      dal: null,
+      fuso: ROMA,
+    });
+    expect(orari.map((o) => o.fine?.toISOString() ?? null)).toEqual([
+      '2026-12-15T08:45:00.000Z',
+      null,
+      null,
+      null,
+    ]);
+  });
+
+  it('le durate dei barbieri a un inizio, solo dove c’è la fine', () => {
+    const t = new Date('2026-12-15T08:00:00Z');
+    const durate = durateAllInizio(
+      [
+        { barbiereId: 'b1', inizio: t, fine: new Date('2026-12-15T08:30:00Z') },
+        { barbiereId: 'b2', inizio: t, fine: new Date('2026-12-15T08:45:00Z') },
+        { barbiereId: 'b3', inizio: t },
+        {
+          barbiereId: 'b1',
+          inizio: new Date('2026-12-15T09:00:00Z'),
+          fine: new Date('2026-12-15T10:00:00Z'),
+        },
+      ],
+      t,
+    );
+    expect([...durate]).toEqual([
+      ['b1', 30],
+      ['b2', 45],
+    ]);
+  });
+
+  it('il testo: una durata, o l’intervallo con "Chiunque" e durate diverse', () => {
+    const durate = new Map([
+      ['veloce', 30],
+      ['lento', 45],
+    ]);
+    expect(testoDurata(['lento'], durate, 30)).toBe('45\u00a0min');
+    expect(testoDurata(['veloce', 'lento'], durate, 30)).toBe('30\u2013\u206045\u00a0min');
+    expect(testoDurata(['veloce', 'altro'], durate, 30)).toBe('30\u00a0min');
+    expect(testoDurata([], durate, 30)).toBe('30\u00a0min');
   });
 });
