@@ -9,7 +9,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
-import { Campo } from '@/components/campo';
+import { Campo, type RiferimentoCampo } from '@/components/campo';
 import { ErroreSezione } from '@/components/home/sezione';
 import { IntervalloDate } from '@/components/intervallo-date';
 import {
@@ -23,8 +23,8 @@ import { SchermataModulo } from '@/components/modulo';
 import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
 import {
+  ContenutoLasciatiFuori,
   GiorniSettimana,
-  PannelloConferma,
   testoControllaGiorni,
   testoSenzaReteOrari,
   useSettimanaModulo,
@@ -37,6 +37,7 @@ import {
   erroreOrario,
   lunghezzaNomePeriodo,
   testoErroreOrario,
+  testoLasciatiFuori,
   useEliminaPeriodo,
   useOrariDelSalone,
   useRipetiPeriodo,
@@ -79,12 +80,18 @@ export function ModuloPeriodo({ id, chi }: { id?: string; chi?: string }) {
 type Operazione = 'salva' | 'ripeti' | 'elimina';
 type Pannello = { tipo: 'conferma'; quanti: number; operazione: Operazione } | { tipo: 'elimina' };
 
-/** Oggi nel fuso del salone; senza fuso letto, oggi sul telefono. */
+/** Oggi nel fuso del salone; senza fuso letto, oggi sul telefono (data locale, non UTC). */
 function oggiDa(dati: OrariDelSalone): DataCalendario {
-  return (
-    leggiData(dati.oggi) ?? (leggiData(new Date().toISOString().slice(0, 10)) as DataCalendario)
-  );
+  const ora = new Date();
+  const locale = `${ora.getFullYear()}-${String(ora.getMonth() + 1).padStart(2, '0')}-${String(ora.getDate()).padStart(2, '0')}`;
+  return leggiData(dati.oggi) ?? (leggiData(locale) as DataCalendario);
 }
+
+const titoliConferma: Record<Operazione, string> = {
+  salva: 'Salva lo stesso',
+  ripeti: 'Ripeti lo stesso',
+  elimina: 'Elimina lo stesso',
+};
 
 function Modulo({
   dati,
@@ -110,6 +117,11 @@ function Modulo({
   const [erroreDate, setErroreDate] = useState<string | null>(null);
   const [avviso, setAvviso] = useState<string | null>(null);
   const [pannello, setPannello] = useState<Pannello | null>(null);
+  // Mentre il pannello si chiude mostra l'ultimo contenuto (niente scambio a metà animazione).
+  const [ultimoPannello, setUltimoPannello] = useState<Pannello | null>(null);
+  if (pannello !== null && pannello !== ultimoPannello) setUltimoPannello(pannello);
+  const mostrato = pannello ?? ultimoPannello;
+  const campoNome = useRef<RiferimentoCampo>(null);
   // Un periodo nuovo parte dalla settimana di base di chi; uno che c'è dalla sua.
   const stato = useSettimanaModulo(
     periodo?.fasce ?? dati.basi[chiave(chi)] ?? [],
@@ -121,8 +133,17 @@ function Modulo({
   const inCorso = salvataggio.isPending || ripetizione.isPending || eliminazione.isPending;
   const nomeDiChi =
     chi === null ? 'Salone' : (dati.barbieri.find((b) => b.id === chi)?.nome ?? 'Barbiere');
-  // Un periodo in corso si cambia anche se è cominciato prima di oggi.
-  const primo = confrontaDate(date.dal, oggi) < 0 ? date.dal : oggi;
+  // Un periodo in corso si cambia anche se è cominciato prima di oggi: il primo giorno ammesso
+  // è il suo inizio salvato, anche dopo aver spostato "Dal" in avanti.
+  const inizioSalvato = leggiData(periodo?.dal);
+  const primo = inizioSalvato && confrontaDate(inizioSalvato, oggi) < 0 ? inizioSalvato : oggi;
+  // "Ripeti" ed "Elimina" partono dal periodo salvato: con modifiche non salvate le perderebbero.
+  const modificato =
+    periodo !== null &&
+    (nome.trim() !== periodo.nome ||
+      testoData(date.dal) !== periodo.dal ||
+      testoData(date.al) !== periodo.al ||
+      !stato.invariata());
 
   function torna() {
     if (!navigazione.isFocused()) return;
@@ -140,6 +161,8 @@ function Modulo({
       const settimanaOk = stato.controlla();
       if ('errore' in n || !settimanaOk) {
         if (!settimanaOk) setAvviso(testoControllaGiorni);
+        // Il nome sta in cima: il fuoco lo porta in vista anche con la pagina scorsa.
+        else campoNome.current?.focus();
         return;
       }
       daSalvare = {
@@ -175,6 +198,8 @@ function Modulo({
       }
       if (e.azione === 'date') {
         setErroreDate(e.testo);
+        // L'errore sta sotto le date, in cima: qui sotto si dice dove guardare.
+        setAvviso('Controlla le date, in alto.');
         return;
       }
       setAvviso(testoErroreOrario(e));
@@ -183,7 +208,6 @@ function Modulo({
     }
   }
 
-  const pannelloConferma = pannello?.tipo === 'conferma' ? pannello : null;
   return (
     <Contenitore
       piede={
@@ -214,6 +238,7 @@ function Modulo({
       ) : null}
 
       <Campo
+        ref={campoNome}
         etichetta="Nome"
         value={nome}
         onChangeText={(v) => {
@@ -224,6 +249,7 @@ function Modulo({
         autoCapitalize="sentences"
         autoComplete="off"
         returnKeyType="done"
+        onSubmitEditing={() => void esegui('salva', false)}
         errore={erroreNome}
         aiuto={aiutoNomePeriodo}
         testID="nome-periodo"
@@ -255,7 +281,7 @@ function Modulo({
             variante="secondario"
             onPress={() => void esegui('ripeti', false)}
             inCaricamento={ripetizione.isPending && pannello === null}
-            disattivato={soloLettura || (inCorso && !ripetizione.isPending)}
+            disattivato={soloLettura || modificato || (inCorso && !ripetizione.isPending)}
             testID="ripeti-periodo"
           />
           <Pulsante
@@ -263,42 +289,59 @@ function Modulo({
             variante="secondario"
             icona="elimina"
             onPress={() => setPannello({ tipo: 'elimina' })}
-            disattivato={soloLettura || inCorso}
+            disattivato={soloLettura || modificato || inCorso}
             testID="elimina-periodo"
           />
+          {modificato ? (
+            <Testo stile="secondario" colore="testoSecondario" testID="salva-prima">
+              Salva prima le modifiche: ripetere ed eliminare partono dal periodo salvato.
+            </Testo>
+          ) : null}
         </View>
       ) : null}
 
-      <PannelloConferma
-        quanti={pannelloConferma?.quanti ?? null}
-        inCorso={inCorso}
-        onConferma={() => pannelloConferma && void esegui(pannelloConferma.operazione, true)}
-        onChiudi={() => setPannello(null)}
-      />
+      {/* Un pannello solo: eliminare può finire in "N restano fuori", e due pannelli che si
+          scambiano nello stesso istante su iPhone non si aprono. */}
       <PannelloDalBasso
-        visibile={pannello?.tipo === 'elimina'}
+        visibile={pannello !== null}
         onChiudi={() => setPannello(null)}
-        chiudibile={!eliminazione.isPending}
-        titolo={periodo ? `Eliminare ${periodo.nome}?` : undefined}
+        chiudibile={!inCorso}
+        titolo={
+          mostrato?.tipo === 'conferma'
+            ? testoLasciatiFuori(mostrato.quanti)
+            : periodo
+              ? `Eliminare ${periodo.nome}?`
+              : undefined
+        }
       >
-        <View style={{ gap: tema.spazio.m }} testID="pannello-elimina-periodo">
-          <Testo colore="testoSecondario">
-            Nei suoi giorni torna a valere l’orario base. Non si può annullare.
-          </Testo>
-          <Pulsante
-            titolo="Sì, elimina"
-            variante="pericolo"
-            inCaricamento={eliminazione.isPending}
-            onPress={() => void esegui('elimina', false)}
-            testID="conferma-elimina-periodo"
+        {mostrato?.tipo === 'conferma' ? (
+          <ContenutoLasciatiFuori
+            quanti={mostrato.quanti}
+            inCorso={inCorso}
+            titoloConferma={titoliConferma[mostrato.operazione]}
+            onConferma={() => void esegui(mostrato.operazione, true)}
+            onChiudi={() => setPannello(null)}
           />
-          <Pulsante
-            titolo="Annulla"
-            variante="secondario"
-            disattivato={eliminazione.isPending}
-            onPress={() => setPannello(null)}
-          />
-        </View>
+        ) : (
+          <View style={{ gap: tema.spazio.m }} testID="pannello-elimina-periodo">
+            <Testo colore="testoSecondario">
+              Nei suoi giorni torna a valere l’orario base. Non si può annullare.
+            </Testo>
+            <Pulsante
+              titolo="Sì, elimina"
+              variante="pericolo"
+              inCaricamento={eliminazione.isPending}
+              onPress={() => void esegui('elimina', false)}
+              testID="conferma-elimina-periodo"
+            />
+            <Pulsante
+              titolo="Annulla"
+              variante="secondario"
+              disattivato={eliminazione.isPending}
+              onPress={() => setPannello(null)}
+            />
+          </View>
+        )}
       </PannelloDalBasso>
     </Contenitore>
   );

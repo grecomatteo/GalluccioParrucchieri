@@ -351,8 +351,8 @@ select throws_ok(format('select public.chiusure_salone(%L, %L)', :'oggi', :'oggi
 select throws_ok('select * from public.appuntamenti_fuori_orario()', '42501', 'Solo il salone',
   'fuori orario: il cliente no');
 select tests.come(:'marco_utente');
-select ok(exists (select 1 from public.appuntamenti_fuori_orario() where appuntamento_id = :'app_fuori'),
-  'fuori orario: il barbiere vede anche quelli degli altri (come la policy)');
+select ok(not exists (select 1 from public.appuntamenti_fuori_orario() where appuntamento_id = :'app_fuori'),
+  'fuori orario: il barbiere vede solo i suoi (0043)');
 select tests.come_amministratore();
 
 -- ---------------------------------------------------------------------------------------------
