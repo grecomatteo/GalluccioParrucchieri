@@ -17,6 +17,7 @@ import {
   useRileggiSeManca,
   type Appuntamento,
 } from '@/lib/appuntamenti';
+import { TitoloPagina } from '@/components/titolo-pagina';
 import { tornaIndietro } from '@/lib/navigazione/indietro';
 import { RichiedeAccesso } from '@/lib/navigazione/richiede-accesso';
 import { adessoServer } from '@/lib/orologio';
@@ -55,40 +56,43 @@ export default function Sposta() {
   }, [id, router]);
 
   return (
-    <RichiedeAccesso scheda="appuntamenti" attesa={attesa}>
-      {id === null ? (
-        attesa
-      ) : (
-        // Una schermata per appuntamento: con un altro id si riparte da capo, mai con quello di
-        // prima fissato nello stato.
-        <Spostamento
-          key={id}
-          id={id}
-          barbiereScelto={parametroId(parametri.barbiere)}
-          attesa={attesa}
-          onIndietro={indietro}
-          onCambiaBarbiere={(b) => navigation.setParams({ barbiere: b } as never)}
-          // Al dettaglio che c'è già sotto (o al suo posto, aperta da un indirizzo): mai due
-          // dettagli uguali nella pila.
-          onNonSpostabile={() => router.dismissTo(`/appuntamenti/${id}`)}
-          onSpostato={(nuovo) => {
-            // Sotto la conferma resta l'elenco, non il dettaglio del vecchio (ormai spostato) né
-            // questa schermata: "indietro" e il gesto di iPhone non tornano a un orario preso.
-            router.dismissTo('/appuntamenti');
-            router.push({ pathname: '/appuntamenti/spostato', params: { id: nuovo, da: id } });
-          }}
-          // L'altro appuntamento che si sovrappone si apre sopra: indietro si torna a spostare.
-          // Spostando, senza l'id il pulsante non c'è (PassoOrario).
-          onVediAppuntamento={(altro) => {
-            if (altro) router.push(`/appuntamenti/${altro}`);
-          }}
-          onAccesso={() => {
-            ricordaRitorno('appuntamenti');
-            router.replace('/accesso');
-          }}
-        />
-      )}
-    </RichiedeAccesso>
+    <>
+      <TitoloPagina titolo="Sposta l’appuntamento" />
+      <RichiedeAccesso scheda="appuntamenti" attesa={attesa}>
+        {id === null ? (
+          attesa
+        ) : (
+          // Una schermata per appuntamento: con un altro id si riparte da capo, mai con quello di
+          // prima fissato nello stato.
+          <Spostamento
+            key={id}
+            id={id}
+            barbiereScelto={parametroId(parametri.barbiere)}
+            attesa={attesa}
+            onIndietro={indietro}
+            onCambiaBarbiere={(b) => navigation.setParams({ barbiere: b } as never)}
+            // Al dettaglio che c'è già sotto (o al suo posto, aperta da un indirizzo): mai due
+            // dettagli uguali nella pila.
+            onNonSpostabile={() => router.dismissTo(`/appuntamenti/${id}`)}
+            onSpostato={(nuovo) => {
+              // Sotto la conferma resta l'elenco, non il dettaglio del vecchio (ormai spostato) né
+              // questa schermata: "indietro" e il gesto di iPhone non tornano a un orario preso.
+              router.dismissTo('/appuntamenti');
+              router.push({ pathname: '/appuntamenti/spostato', params: { id: nuovo, da: id } });
+            }}
+            // L'altro appuntamento che si sovrappone si apre sopra: indietro si torna a spostare.
+            // Spostando, senza l'id il pulsante non c'è (PassoOrario).
+            onVediAppuntamento={(altro) => {
+              if (altro) router.push(`/appuntamenti/${altro}`);
+            }}
+            onAccesso={() => {
+              ricordaRitorno('appuntamenti');
+              router.replace('/accesso');
+            }}
+          />
+        )}
+      </RichiedeAccesso>
+    </>
   );
 }
 

@@ -5,10 +5,9 @@ import { View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Avatar, AvatarSkeleton } from '@/components/avatar';
 import { Pillola } from '@/components/pillola';
-import { scalaTestoInColonna } from '@/components/primo-posto';
 import { Skeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
-import { useScalaTesto } from '@/theme/scala-sito';
+import { useInColonna } from '@/theme/scala-sito';
 import { tema } from '@/theme';
 
 /** Avatar più piccolo di quello della scelta: qui è un'indicazione, non un controllo. */
@@ -40,7 +39,7 @@ export function RigaPostoLibero({
   style,
   testID,
 }: PropsRigaPostoLibero) {
-  const inColonna = useScalaTesto() > scalaTestoInColonna;
+  const inColonna = useInColonna();
   return (
     <View
       testID={testID}

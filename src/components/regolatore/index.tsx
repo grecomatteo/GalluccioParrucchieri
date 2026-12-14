@@ -14,6 +14,7 @@ import {
   Platform,
   Pressable,
   TextInput,
+  useWindowDimensions,
   View,
   type PressableStateCallbackType,
 } from 'react-native';
@@ -21,7 +22,12 @@ import {
 import { ariaSito } from '@/components/accessibilita';
 import { Icona } from '@/components/icona';
 import { Testo } from '@/components/testo';
-import { conScalaDelSito, scalaMassimaControlli, useScalaTesto } from '@/theme/scala-sito';
+import {
+  conScalaDelSito,
+  larghezzaInColonna,
+  scalaMassimaControlli,
+  useScalaTesto,
+} from '@/theme/scala-sito';
 import { propsTesto, tema } from '@/theme';
 
 import {
@@ -180,7 +186,93 @@ export function Regolatore({
   const sotto = errore ?? avviso ?? aiuto;
   const coloreBordo = errore ? 'pericolo' : attivo ? 'testo' : 'bordoForte';
   const valoreScritto = scrivi(valore);
-  const minimoValore = larghezzaValore(tipo, useScalaTesto());
+  // Sotto i 240 punti (lo zoom del browser al 200%) il valore non sta accanto ai due pulsanti da
+  // 44: va sopra, a tutta larghezza, con "−" e "+" sotto ai due lati. Mai "+" fuori dallo schermo
+  // né il valore tagliato.
+  const strettissimo = useWindowDimensions().width < larghezzaInColonna;
+  const larghezzaPiena = larghezzaValore(tipo, useScalaTesto());
+  const minimoValore = strettissimo ? 0 : larghezzaPiena;
+  const pulsanteMeno = (
+    <PulsantePasso
+      icona="meno"
+      etichetta={`Meno ${nomePasso}, ${etichetta}`}
+      fermo={disattivato || valore <= minimo}
+      onPasso={(continua) => passa(-1, continua ? ultimo.current : valore)}
+    />
+  );
+  const campoValore = (
+    <TextInput
+      testID={testID ? `${testID}-valore` : undefined}
+      value={scritto ?? valoreScritto}
+      onChangeText={(testo) => {
+        setScritto(testo);
+        setAvviso(null);
+        // Un valore già giusto (dentro i limiti e sul passo) arriva subito a chi usa il campo:
+        // "Salva" sopra la tastiera non toglie il fuoco al campo, quindi senza questo
+        // partirebbe il valore di prima. Il resto (arrotondamenti, avvisi) all'uscita.
+        const letto = leggi(testo);
+        if (
+          letto !== null &&
+          letto >= minimo &&
+          letto <= massimo &&
+          arrotonda(letto, passo) === letto &&
+          letto !== valore
+        ) {
+          ultimo.current = letto;
+          onCambia(letto);
+        }
+      }}
+      onFocus={() => setAttivo(true)}
+      onBlur={() => {
+        setAttivo(false);
+        conferma();
+      }}
+      onSubmitEditing={conferma}
+      onKeyPress={(evento) => {
+        // Solo il sito manda le frecce; sul telefono la tastiera non le ha. Senza
+        // preventDefault il cursore salterebbe all'inizio o alla fine del testo.
+        const tasto = evento.nativeEvent.key;
+        if (tasto !== 'ArrowUp' && tasto !== 'ArrowDown') return;
+        evento.preventDefault?.();
+        passaDaTastiera(tasto === 'ArrowUp' ? 1 : -1);
+      }}
+      accessibilityLabel={etichetta}
+      accessibilityValue={{ text: perEsteso(valore) }}
+      accessibilityHint={sotto ?? undefined}
+      aria-disabled={disattivato}
+      {...ariaSito({ 'aria-invalid': Boolean(errore) })}
+      editable={!disattivato}
+      selectTextOnFocus
+      keyboardType="numbers-and-punctuation"
+      returnKeyType="done"
+      placeholderTextColor={tema.colori.testoTenue}
+      selectionColor={tema.colori.oro}
+      cursorColor={tema.colori.oro}
+      keyboardAppearance="dark"
+      maxFontSizeMultiplier={scalaMassimaControlli}
+      style={[
+        conScalaDelSito(propsTesto('riga').style, scalaMassimaControlli),
+        {
+          flex: strettissimo ? undefined : 1,
+          minWidth: minimoValore,
+          textAlign: 'center',
+          fontVariant: ['tabular-nums'],
+          color: tema.colori.testo,
+          paddingVertical: tema.spazio.xs,
+          paddingHorizontal: 0,
+          borderRadius: tema.raggio.blocco,
+        },
+      ]}
+    />
+  );
+  const pulsantePiu = (
+    <PulsantePasso
+      icona="piu"
+      etichetta={`Più ${nomePasso}, ${etichetta}`}
+      fermo={disattivato || valore >= massimo}
+      onPasso={(continua) => passa(1, continua ? ultimo.current : valore)}
+    />
+  );
 
   return (
     <View
@@ -198,7 +290,7 @@ export function Regolatore({
       <View
         testID="regolatore-contorno"
         style={{
-          flexDirection: 'row',
+          flexDirection: strettissimo ? 'column' : 'row',
           alignItems: 'stretch',
           minHeight: tema.misura.campo,
           borderRadius: tema.raggio.controllo,
@@ -208,81 +300,21 @@ export function Regolatore({
           padding: tema.spazio.xxs,
         }}
       >
-        <PulsantePasso
-          icona="meno"
-          etichetta={`Meno ${nomePasso}, ${etichetta}`}
-          fermo={disattivato || valore <= minimo}
-          onPasso={(continua) => passa(-1, continua ? ultimo.current : valore)}
-        />
-        <TextInput
-          testID={testID ? `${testID}-valore` : undefined}
-          value={scritto ?? valoreScritto}
-          onChangeText={(testo) => {
-            setScritto(testo);
-            setAvviso(null);
-            // Un valore già giusto (dentro i limiti e sul passo) arriva subito a chi usa il campo:
-            // "Salva" sopra la tastiera non toglie il fuoco al campo, quindi senza questo
-            // partirebbe il valore di prima. Il resto (arrotondamenti, avvisi) all'uscita.
-            const letto = leggi(testo);
-            if (
-              letto !== null &&
-              letto >= minimo &&
-              letto <= massimo &&
-              arrotonda(letto, passo) === letto &&
-              letto !== valore
-            ) {
-              ultimo.current = letto;
-              onCambia(letto);
-            }
-          }}
-          onFocus={() => setAttivo(true)}
-          onBlur={() => {
-            setAttivo(false);
-            conferma();
-          }}
-          onSubmitEditing={conferma}
-          onKeyPress={(evento) => {
-            // Solo il sito manda le frecce; sul telefono la tastiera non le ha. Senza
-            // preventDefault il cursore salterebbe all'inizio o alla fine del testo.
-            const tasto = evento.nativeEvent.key;
-            if (tasto !== 'ArrowUp' && tasto !== 'ArrowDown') return;
-            evento.preventDefault?.();
-            passaDaTastiera(tasto === 'ArrowUp' ? 1 : -1);
-          }}
-          accessibilityLabel={etichetta}
-          accessibilityValue={{ text: perEsteso(valore) }}
-          accessibilityHint={sotto ?? undefined}
-          aria-disabled={disattivato}
-          {...ariaSito({ 'aria-invalid': Boolean(errore) })}
-          editable={!disattivato}
-          selectTextOnFocus
-          keyboardType="numbers-and-punctuation"
-          returnKeyType="done"
-          placeholderTextColor={tema.colori.testoTenue}
-          selectionColor={tema.colori.oro}
-          cursorColor={tema.colori.oro}
-          keyboardAppearance="dark"
-          maxFontSizeMultiplier={scalaMassimaControlli}
-          style={[
-            conScalaDelSito(propsTesto('riga').style, scalaMassimaControlli),
-            {
-              flex: 1,
-              minWidth: minimoValore,
-              textAlign: 'center',
-              fontVariant: ['tabular-nums'],
-              color: tema.colori.testo,
-              paddingVertical: tema.spazio.xs,
-              paddingHorizontal: 0,
-              borderRadius: tema.raggio.blocco,
-            },
-          ]}
-        />
-        <PulsantePasso
-          icona="piu"
-          etichetta={`Più ${nomePasso}, ${etichetta}`}
-          fermo={disattivato || valore >= massimo}
-          onPasso={(continua) => passa(1, continua ? ultimo.current : valore)}
-        />
+        {strettissimo ? (
+          <>
+            {campoValore}
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              {pulsanteMeno}
+              {pulsantePiu}
+            </View>
+          </>
+        ) : (
+          <>
+            {pulsanteMeno}
+            {campoValore}
+            {pulsantePiu}
+          </>
+        )}
       </View>
       {sotto ? (
         <View

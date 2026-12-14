@@ -42,7 +42,7 @@ import { adessoServer } from '@/lib/orologio';
 import { prezzoEsteso } from '@/lib/prenotazione';
 import { telefonoLeggibile, useSalone } from '@/lib/salone';
 import { tema } from '@/theme';
-import { scalaTestoInColonna, useScalaTesto } from '@/theme/scala-sito';
+import { useInColonna } from '@/theme/scala-sito';
 
 export type PropsDettaglioAgenda = {
   /** L'id dell'indirizzo già controllato; null se non è un uuid ("Non lo trovo"). */
@@ -387,7 +387,7 @@ function Azione({
   onPress?: () => void;
   testID: string;
 }) {
-  const grande = useScalaTesto() > scalaTestoInColonna;
+  const grande = useInColonna();
   const spento = disattivato || !onPress;
   const colore = pericolo ? 'pericolo' : 'testo';
   return (

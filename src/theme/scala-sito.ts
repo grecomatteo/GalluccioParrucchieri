@@ -37,6 +37,14 @@ export const scalaTestoSito = scalaSito;
 export const scalaTestoInColonna = 1.3;
 
 /**
+ * Sotto questa larghezza della finestra (punti) una riga diventa una colonna anche con il testo
+ * normale: è il sito su un telefono con lo zoom del browser al 200% (195 punti), più stretto di
+ * qualsiasi telefono vero. In riga il testo andava a capo lettera per lettera (report di prova
+ * della 0.2.0, P4).
+ */
+export const larghezzaInColonna = 240;
+
+/**
  * Tetto alla crescita del testo dei controlli (pulsanti, pillole, segmenti): crescono fino al
  * 200% (WCAG 1.4.4), poi restano di quella misura. Oltre, una parola lunga ("prenotazione") non
  * sta più nella larghezza del telefono e uscirebbe dal pulsante o finirebbe sul vicino.
@@ -50,4 +58,14 @@ export const scalaMassimaControlli = 2;
 export function useScalaTesto(): number {
   const { fontScale } = useWindowDimensions();
   return Platform.OS === 'web' ? scalaSito : fontScale;
+}
+
+/**
+ * Vero quando le righe "testo a sinistra, azione a destra" vanno messe in colonna: testo grande
+ * (oltre `scalaTestoInColonna`) o finestra strettissima (sotto `larghezzaInColonna`).
+ */
+export function useInColonna(): boolean {
+  const scala = useScalaTesto();
+  const { width } = useWindowDimensions();
+  return scala > scalaTestoInColonna || width < larghezzaInColonna;
 }

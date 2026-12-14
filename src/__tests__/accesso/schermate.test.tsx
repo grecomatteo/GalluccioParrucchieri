@@ -159,6 +159,21 @@ describe('Accesso con email', () => {
     expect(router.push).toHaveBeenCalledWith('/accesso/password');
   });
 
+  it('l’email già scritta passa a "Crea un account", una volta sola (prova 0.2.0, P14)', async () => {
+    const accesso = await render(<AccessoEmail />);
+    await compila('Email', ' mario@esempio.it ');
+    await fireEvent.press(screen.getByRole('button', { name: 'Crea un account' }));
+    await accesso.unmount();
+
+    const prima = await render(<Registrazione />);
+    expect(screen.getByLabelText('Email')).toHaveDisplayValue('mario@esempio.it');
+    await prima.unmount();
+
+    // Aperta di nuovo (per esempio dopo essere usciti), riparte vuota.
+    await render(<Registrazione />);
+    expect(screen.getByLabelText('Email')).toHaveDisplayValue('');
+  });
+
   it('"Indietro" torna alla schermata di prima', async () => {
     await render(<AccessoEmail />);
 
