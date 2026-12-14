@@ -134,11 +134,11 @@ grant execute on all functions in schema pg_temp to authenticated, anon;
 -- ---------------------------------------------------------------------------------------------
 -- Chi può chiederli (T2-10) e cosa restituiscono.
 select is(pg_get_function_result('public.orari_liberi(uuid, uuid, date, integer, uuid)'::regprocedure),
-  'TABLE(barbiere_id uuid, inizio timestamp with time zone)',
-  'orari_liberi restituisce solo barbiere e inizio, nessun dato di altri');
+  'TABLE(barbiere_id uuid, inizio timestamp with time zone, fine timestamp with time zone)',
+  'orari_liberi restituisce solo barbiere, inizio e fine (0040), nessun dato di altri');
 select is(pg_get_function_result('public.primi_posti_liberi(uuid, uuid, uuid)'::regprocedure),
-  'TABLE(barbiere_id uuid, inizio timestamp with time zone)',
-  'primi_posti_liberi restituisce solo barbiere e inizio');
+  'TABLE(barbiere_id uuid, inizio timestamp with time zone, fine timestamp with time zone)',
+  'primi_posti_liberi restituisce solo barbiere, inizio e fine');
 
 select tests.come_anonimo();
 select throws_ok(format('select * from public.orari_liberi(%L)', :'taglio'), '42501', null,
@@ -165,6 +165,8 @@ select tests.come_amministratore();
 -- ---------------------------------------------------------------------------------------------
 -- Fasce strane, passo, mezzanotte.
 select tests.come(:'anna');
+-- Con la regola dei buchi (0040) non cambia niente: gli avanzi qui sono inevitabili (10 minuti
+-- prima delle 10:10 dopo l'ultimo orario in cui il taglio ci sta) o lunghi abbastanza.
 select is(pg_temp.ore(:'taglio', :'gino', :'giorno'), '09:00 09:15 09:30 11:00 12:20 23:00 23:15 23:30',
   'passo che non divide la fascia, fascia di un solo passo, fascia più corta del servizio, fasce attaccate, mezzanotte');
 select is(pg_temp.ore(:'barba', :'gino', :'giorno'),

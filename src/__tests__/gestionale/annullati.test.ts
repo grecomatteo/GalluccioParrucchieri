@@ -36,7 +36,7 @@ describe('annullati del salone', () => {
 
   it('motivo nuovo o assente: null; anonimo senza nome; tipo sconosciuto: anonimo', () => {
     const [x] = daJsonAnnullati(
-      risposta([riga({ motivo: 'serie_tolta', cliente: null, tipo_cliente: 'altro' })]),
+      risposta([riga({ motivo: 'motivo_futuro', cliente: null, tipo_cliente: 'altro' })]),
     ).annullati;
     expect(x).toMatchObject({ motivo: null, cliente: null, tipoCliente: 'anonimo' });
   });

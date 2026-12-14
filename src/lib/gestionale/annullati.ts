@@ -4,14 +4,14 @@
 // Righe: un JSON solo, al più 1000 annullati per lettura (regola R6), quindi niente pagine.
 import { leggiIstante } from '@/lib/salone/appuntamento';
 import { formattaOra, partiNelFuso } from '@/lib/salone/fuso';
+import type { Database } from '@/lib/database.types';
 import type { ClientSupabase } from '@/lib/supabase';
 
 import { dataValida, type TipoCliente } from './agenda';
 import { rifiutoLocale } from './errori';
 
-/** I motivi che l'elenco sa dire; uno nuovo (per esempio della 0036) arriva come `null`, "Annullato". */
-export type MotivoAnnullato =
-  'disdetta_cliente' | 'spostato' | 'salone' | 'chiusura' | 'account_eliminato';
+/** I motivi che l'elenco sa dire; uno nuovo arriva come `null`, "Annullato". */
+export type MotivoAnnullato = Database['public']['Enums']['motivo_annullamento'];
 
 export type AnnullatoAgenda = {
   id: string;
@@ -34,6 +34,7 @@ const motivi: readonly MotivoAnnullato[] = [
   'spostato',
   'salone',
   'chiusura',
+  'serie',
   'account_eliminato',
 ];
 const tipi: readonly TipoCliente[] = ['app', 'senza_app', 'anonimo'];
@@ -44,6 +45,7 @@ export const testoMotivo: Record<MotivoAnnullato, string> = {
   spostato: 'Spostato',
   salone: 'Annullato dal salone',
   chiusura: 'Annullato per una chiusura',
+  serie: 'Fisso tolto',
   account_eliminato: 'Account eliminato',
 };
 

@@ -14,7 +14,8 @@
 // (tappa 3) in scripts/stress-agenda.js, i clienti senza app e la ricerca in scripts/stress-clienti.js,
 // le operazioni del salone (nuovo, annulla, non venuto) in scripts/stress-operazioni.js,
 // orari e accessi dal gestionale (e "Tieni" contro i cambi d'orario) in scripts/stress-orari.js, sposta e cambia servizio dal salone in
-// scripts/stress-modifiche.js, agenda in tempo reale e notifiche ai barbieri in scripts/stress-tempo-reale.js.
+// scripts/stress-modifiche.js, agenda in tempo reale e notifiche ai barbieri in scripts/stress-tempo-reale.js, servizi e prezzi
+// dal gestionale in scripts/stress-servizi.js.
 // Lavora solo su dati suoi (barbieri "Stress …", utenti @stress.test) e li cancella alla fine.
 // Opzioni: STRESS_GIRI (operazioni per sessione, default 300), STRESS_SESSIONI (default 8),
 // DB_CONTAINER (default supabase_db_<project_id>).
@@ -42,6 +43,9 @@ const { operazioniSalone } = require('./stress-operazioni');
 const { modificheSalone } = require('./stress-modifiche');
 const { tempoRealeSottoCarico } = require('./stress-tempo-reale');
 const { chiusureSottoCarico } = require('./stress-chiusure');
+const { serviziSottoCarico } = require('./stress-servizi');
+const { serieSottoCarico } = require('./stress-serie');
+const { durataSottoCarico } = require('./stress-durata');
 
 const {
   orarioSottoCarico,
@@ -411,9 +415,10 @@ async function fuzzConcorrente(dati) {
   for (const [motivo, n] of Object.entries(errori).sort((a, b) => b[1] - a[1]))
     console.log(`       ${n}\t${motivo}`);
   // Dalla 0032 anche il proprietario si ferma alle chiusure ("… è assente in quell'orario").
+  // Dalla 0040 il cliente si ferma anche a un orario che lascerebbe un buco ("non è più disponibile").
   const inattesi = Object.keys(errori).filter(
     (m) =>
-      !/violates exclusion constraint|L'orario è già passato|Non si può ancora prenotare|Il barbiere non lavora|Orario non previsto|chiuso in questo orario|non fa questo servizio|Servizio inesistente|troppo vicino|Hai già un appuntamento|non si può più disdire|Manca troppo poco|troppe modifiche|è assente in quell'orario/.test(
+      !/violates exclusion constraint|L'orario è già passato|Non si può ancora prenotare|Il barbiere non lavora|Orario non previsto|chiuso in questo orario|non fa questo servizio|Servizio inesistente|troppo vicino|Hai già un appuntamento|non si può più disdire|Manca troppo poco|troppe modifiche|è assente in quell'orario|non è più disponibile/.test(
         m,
       ),
   );
@@ -447,10 +452,11 @@ select count(*) from (
   select cliente_id, servizio_id from public.appuntamenti
   where stato = 'prenotato' and upper(periodo) > now() and cliente_id is not null
   group by 1, 2 having count(*) > 1) x`,
-    'prenotazioni dei clienti: prezzo e durata dal servizio, stato iniziale corretto': `
+    'prenotazioni dei clienti: prezzo dal servizio, durata del barbiere (0040), stato iniziale corretto': `
 select count(*) from public.appuntamenti a join public.servizi s on s.id = a.servizio_id
 where a.creato_da = a.cliente_id and (a.prezzo_centesimi <> s.prezzo_centesimi
-  or upper(a.periodo) - lower(a.periodo) <> make_interval(mins => s.durata_minuti) or a.stato not in ('prenotato', 'annullato'))`,
+  or upper(a.periodo) - lower(a.periodo) <> make_interval(mins => private.durata(a.barbiere_id, a.servizio_id))
+  or a.stato not in ('prenotato', 'annullato'))`,
     'prenotazioni dei clienti: al minuto esatto, dentro una fascia, sul passo': `
 select count(*) from public.appuntamenti a, public.impostazioni_salone imp
 where a.creato_da = a.cliente_id and (
@@ -592,6 +598,9 @@ async function main() {
     await modificheSalone(aiuti);
     await tempoRealeSottoCarico(aiuti);
     await chiusureSottoCarico(aiuti);
+    await serviziSottoCarico(aiuti);
+    await serieSottoCarico(aiuti);
+    await durataSottoCarico(aiuti);
     await registrazioneConAuth(aiuti);
     invarianti(dati);
     prestazioni(dati);
