@@ -20,6 +20,20 @@ describe('ErroreApp', () => {
     }
   });
 
+  it('sul sito a rete spenta dice che manca la connessione (prova 0.2.0, P14)', async () => {
+    const os = Platform.OS;
+    Object.defineProperty(Platform, 'OS', { get: () => 'web', configurable: true });
+    // L'ambiente dei test non ha `navigator.onLine`: si aggiunge per la prova e poi si toglie.
+    Object.defineProperty(navigator, 'onLine', { get: () => false, configurable: true });
+    try {
+      await render(<ErroreApp retry={jest.fn()} />);
+      expect(screen.getByRole('header', { name: 'Sei senza connessione.' })).toBeOnTheScreen();
+    } finally {
+      delete (navigator as { onLine?: boolean }).onLine;
+      Object.defineProperty(Platform, 'OS', { get: () => os, configurable: true });
+    }
+  });
+
   it('il layout di base la usa come ErrorBoundary', () => {
     expect(typeof ErrorBoundary).toBe('function');
   });

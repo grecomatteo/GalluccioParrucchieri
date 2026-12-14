@@ -95,4 +95,14 @@ describe('Logo', () => {
     await render(<Logo posto="fondoHome" decorativo />);
     expect(screen.queryByLabelText('Galluccio Parrucchieri')).toBeNull();
   });
+
+  it('non esce mai dal contenitore: si restringe intero, nelle sue proporzioni (prova 0.2.0, P4)', async () => {
+    await render(<Logo posto="benvenuto" testID="logo" />);
+    const { larghezza, altezza } = misuraLogo('benvenuto');
+    expect(screen.getByTestId('logo')).toHaveStyle({
+      width: larghezza,
+      maxWidth: '100%',
+      aspectRatio: larghezza / altezza,
+    });
+  });
 });

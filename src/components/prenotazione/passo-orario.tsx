@@ -64,7 +64,7 @@ import {
 import { collegamentiContatti, urlFoto, useBarbieri, useSalone, type Barbiere } from '@/lib/salone';
 import { formattaOra, nomeMese, partiNelFuso, siglaGiorno } from '@/lib/salone/fuso';
 import { tema } from '@/theme';
-import { scalaTestoInColonna, useScalaTesto } from '@/theme/scala-sito';
+import { useInColonna } from '@/theme/scala-sito';
 
 import { PannelloErrore, type PulsanteVedi } from './pannello-errore';
 import { SchermataPasso } from './schermata-passo';
@@ -233,7 +233,31 @@ export function PassoOrario({
         : [],
     [fuso, orari.data, ordine, barbiereDiAdesso, inizioDiAdesso],
   );
+  // Spostando si apre il giorno dell'appuntamento: chi vuole solo cambiare ora non deve ritrovarlo
+  // (prova della 0.2.0, P14). Se è oltre i giorni già letti (si prenota fino a 60 giorni, si legge
+  // a blocchi) si leggono i blocchi dopo fino a lui; poi la scelta si fissa una volta, così non
+  // cambia più da sola mentre il cliente scorre i giorni. Senza altri orari liberi quel giorno, il
+  // primo giorno libero.
+  const giornoDiAdesso = spostando && fuso ? dataLocale(spostando.inizio, fuso) : null;
   const giornoAperto = giorni.find((g) => g.chiave === giorno) ?? giorni[0] ?? null;
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = orari;
+  const ultimoGiornoLetto = giorni.at(-1)?.chiave;
+  const daCercareAvanti =
+    giorno === null &&
+    giornoDiAdesso !== null &&
+    ultimoGiornoLetto !== undefined &&
+    ultimoGiornoLetto < giornoDiAdesso &&
+    hasNextPage;
+  // La scelta si fissa mentre si disegna (non in un effetto: niente disegno in più).
+  if (giorno === null && giornoDiAdesso !== null && giorni.length > 0 && !daCercareAvanti) {
+    setGiorno(giorni.some((g) => g.chiave === giornoDiAdesso) ? giornoDiAdesso : giorni[0]!.chiave);
+  }
+  // Il numero di blocchi letti fra le dipendenze: un blocco vuoto non cambia i giorni, ma va
+  // chiesto il successivo.
+  const blocchiLetti = orari.data?.pages.length ?? 0;
+  useEffect(() => {
+    if (daCercareAvanti && !isFetchingNextPage) void fetchNextPage();
+  }, [daCercareAvanti, isFetchingNextPage, fetchNextPage, blocchiLetti]);
   const primiOrdinati = useMemo(
     () =>
       [...(primi.data ?? [])]
@@ -954,7 +978,7 @@ function GrigliaOrari({
   onOrario: (o: OrarioDelGiorno) => void;
 }) {
   const gap = tema.spazio.s;
-  const perRiga = useScalaTesto() > scalaTestoInColonna ? orariPerRigaTestoGrande : orariPerRiga;
+  const perRiga = useInColonna() ? orariPerRigaTestoGrande : orariPerRiga;
   // Righe esplicite con tessere `flex: 1`, non una larghezza calcolata: con la larghezza divisa
   // in parti esatte (125,33 punti) gli arrotondamenti del telefono mandavano a capo la terza
   // tessera, e su iPhone grandi gli orari stavano su due colonne (report di prova 0.2.0, P16).

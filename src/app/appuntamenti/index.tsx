@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { BackHandler } from 'react-native';
 
 import { ElencoAppuntamenti, ElencoAppuntamentiSkeleton } from '@/components/appuntamenti/elenco';
+import { TitoloPagina } from '@/components/titolo-pagina';
 import { useMieiAppuntamenti } from '@/lib/appuntamenti';
 import { tornaIndietro } from '@/lib/navigazione/indietro';
 import { RichiedeAccesso } from '@/lib/navigazione/richiede-accesso';
@@ -81,16 +82,19 @@ export default function Appuntamenti() {
     }, [router]),
   );
   return (
-    <RichiedeAccesso
-      scheda="appuntamenti"
-      attesa={<ElencoAppuntamentiSkeleton onIndietro={indietro} />}
-    >
-      <ElencoAppuntamenti
-        onIndietro={indietro}
-        onApri={(id) => router.push({ pathname: '/appuntamenti/[id]', params: { id } })}
-        onNuova={() => router.navigate('/prenota')}
-        avviso={inVista ? 'Appuntamento disdetto.' : null}
-      />
-    </RichiedeAccesso>
+    <>
+      <TitoloPagina titolo="I tuoi appuntamenti" />
+      <RichiedeAccesso
+        scheda="appuntamenti"
+        attesa={<ElencoAppuntamentiSkeleton onIndietro={indietro} />}
+      >
+        <ElencoAppuntamenti
+          onIndietro={indietro}
+          onApri={(id) => router.push({ pathname: '/appuntamenti/[id]', params: { id } })}
+          onNuova={() => router.navigate('/prenota')}
+          avviso={inVista ? 'Appuntamento disdetto.' : null}
+        />
+      </RichiedeAccesso>
+    </>
   );
 }

@@ -66,7 +66,8 @@ describe('copertura delle schermate', () => {
     expect(new Set(nomi).size).toBe(nomi.length);
     for (const d of dispositivi) {
       expect(d.descrizione).toBeTruthy();
-      expect(d.larghezza).toBeGreaterThanOrEqual(280);
+      // 195: il sito su un telefono da 390 con lo zoom del browser al 200% (prova della 0.2.0, P4).
+      expect(d.larghezza).toBeGreaterThanOrEqual(195);
       expect(d.altezza).toBeGreaterThan(d.tastiera ?? 0);
       expect(d.scala).toBeGreaterThan(0);
     }
