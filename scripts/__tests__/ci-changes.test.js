@@ -1,4 +1,4 @@
-const { needsFullCi, changesDependencies } = require('../ci-changes');
+const { needsFullCi, changesDependencies, jobsNeeded } = require('../ci-changes');
 
 describe('needsFullCi', () => {
   it.each([
@@ -49,4 +49,67 @@ describe('changesDependencies', () => {
       expect(changesDependencies(files)).toBe(false);
     },
   );
+});
+
+describe('jobsNeeded', () => {
+  const tutti = { schermate: true, database: true, postino: true };
+
+  it.each([
+    [['src/app/index.tsx'], { schermate: true, database: false, postino: false }],
+    [
+      ['src/components/Pulsante.tsx', 'assets/images/icon.png', 'design/tokens.json'],
+      { schermate: true, database: false, postino: false },
+    ],
+    [
+      ['scripts/schermate.js', 'docs/guida/home.md'],
+      { schermate: true, database: false, postino: false },
+    ],
+    [['app.config.ts'], { schermate: true, database: false, postino: false }],
+    [
+      ['supabase/migrations/20261214000000_0047_x.sql'],
+      { schermate: false, database: true, postino: true },
+    ],
+    [
+      ['supabase/tests/database/0047_x.test.sql'],
+      { schermate: false, database: true, postino: true },
+    ],
+    [['scripts/stress-agenda.js'], { schermate: false, database: true, postino: true }],
+    [['servizi/postino/src/coda.ts'], { schermate: false, database: false, postino: true }],
+    [['infra/compose.yml'], { schermate: false, database: true, postino: true }],
+    // I tipi del database stanno in src/ ma il job Database li confronta con lo schema.
+    [['src/lib/database.types.ts'], tutti],
+    [['supabase/migrations/x.sql', 'src/lib/database.types.ts', 'src/app/index.tsx'], tutti],
+  ])('%j → %j', (files, attesi) => {
+    expect(jobsNeeded(files)).toEqual(attesi);
+  });
+
+  // Tutto ciò che non è con certezza solo dell'app o solo del backend fa girare ogni controllo.
+  it.each([
+    [['package.json']],
+    [['package-lock.json']],
+    [['.nvmrc']],
+    [['.github/workflows/ci.yml']],
+    [['scripts/riprova-infra.js']],
+    [['scripts/ci-changes.js']],
+    [['scripts/__tests__/ci-changes.test.js']],
+    [['eslint.config.js']],
+    [['tsconfig.json']],
+    [['un-file-nuovo.yml']],
+    [['scripts/stress.js']],
+    [['src/../supabase/x.sql']],
+  ])('tutto per %j', (files) => {
+    expect(jobsNeeded(files)).toEqual(tutti);
+  });
+
+  it('tutto se non riesce a leggere i file cambiati', () => {
+    expect(jobsNeeded([])).toEqual(tutti);
+  });
+
+  it('niente per i soli documenti', () => {
+    expect(jobsNeeded(['docs/flusso-git.md', 'README.md'])).toEqual({
+      schermate: false,
+      database: false,
+      postino: false,
+    });
+  });
 });
