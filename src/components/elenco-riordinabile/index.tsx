@@ -17,7 +17,9 @@ import {
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   Easing,
+  useAnimatedReaction,
   useAnimatedStyle,
+  useDerivedValue,
   useReducedMotion,
   useSharedValue,
   withTiming,
@@ -106,9 +108,28 @@ export function ElencoRiordinabile<T>({
     if (annuncio && Platform.OS !== 'web') AccessibilityInfo.announceForAccessibility(annuncio);
   }, [annuncio]);
 
+  // Sul sito, dopo "Sposta su/giù" il fuoco della tastiera torna sul pulsante della voce spostata:
+  // React toglie e rimette il suo nodo (e ai capi il pulsante si spegne), e il browser lo perderebbe.
+  const pulsanti = useRef(new Map<string, NodoPulsante>());
+  const fuoco = useRef<{ id: string; direzione: 1 | -1 } | null>(null);
+  useEffect(() => {
+    const f = fuoco.current;
+    if (f === null || Platform.OS !== 'web') return;
+    fuoco.current = null;
+    const elenco = firma ? firma.split('\n') : [];
+    const i = elenco.indexOf(f.id);
+    if (i < 0) return;
+    const ai = f.direzione === 1 ? i === elenco.length - 1 : i === 0;
+    const verso = (f.direzione === 1) !== ai ? 'giu' : 'su';
+    pulsanti.current.get(`${f.id}:${verso}`)?.focus();
+  }, [firma]);
+
   function muovi(da: number, a: number, annuncia = false) {
     if (da === a || da < 0 || a < 0 || a >= voci.length) return;
     const voce = voci[da];
+    if (annuncia && voce !== undefined && Platform.OS === 'web') {
+      fuoco.current = { id: chiave(voce), direzione: a > da ? 1 : -1 };
+    }
     onRiordina(sposta(voci, da, a));
     if (annuncia && voce !== undefined) {
       setAnnuncio(`${nome(voce)}: ${a + 1} di ${voci.length}`);
@@ -153,6 +174,10 @@ export function ElencoRiordinabile<T>({
             altezze={altezze}
             spazio={spazio}
             onAltezza={(altezza) => misura(id, altezza)}
+            registraPulsante={(verso, nodo) => {
+              if (nodo) pulsanti.current.set(`${id}:${verso}`, nodo);
+              else pulsanti.current.delete(`${id}:${verso}`);
+            }}
             onSposta={(direzione, annuncia) => muovi(indice, indice + direzione, annuncia)}
             onPrendi={prendi}
             onLascia={lascia}
@@ -172,6 +197,9 @@ export function ElencoRiordinabile<T>({
     </View>
   );
 }
+
+/** Basta poterci rimettere il fuoco. */
+type NodoPulsante = { focus: () => void };
 
 const nascosto = {
   position: 'absolute',
@@ -196,6 +224,7 @@ type PropsRiga = {
   altezze: SharedValue<number[]>;
   spazio: number;
   onAltezza: (altezza: number) => void;
+  registraPulsante: (verso: 'su' | 'giu', nodo: NodoPulsante | null) => void;
   onSposta: (direzione: 1 | -1, annuncia: boolean) => void;
   onPrendi: (id: string) => void;
   onLascia: (id: string, a: number) => void;
@@ -217,6 +246,7 @@ function RigaRiordinabile({
   altezze,
   spazio,
   onAltezza,
+  registraPulsante,
   onSposta,
   onPrendi,
   onLascia,
@@ -242,7 +272,9 @@ function RigaRiordinabile({
       if (presa.get() !== id) return;
       spostamento.set(evento.translationY);
       const da = chiavi.get().indexOf(id);
-      arrivo.set(destinazione(altezze.get(), spazio, da, evento.translationY));
+      // Solo quando cambia: ogni scrittura sveglia le righe che la leggono.
+      const dove = destinazione(altezze.get(), spazio, da, evento.translationY);
+      if (dove !== arrivo.get()) arrivo.set(dove);
     })
     .onFinalize(() => {
       if (presa.get() !== id) return;
@@ -266,22 +298,33 @@ function RigaRiordinabile({
       );
     });
 
-  const stile = useAnimatedStyle(() => {
+  // Di quanto fa posto questa riga: cambia solo quando la riga trascinata passa sopra un'altra,
+  // non a ogni fotogramma del dito. L'animazione parte solo allora, e una sola volta.
+  const bersaglio = useDerivedValue(() => {
     const chi = presa.get();
-    if (chi === id) {
-      return { transform: [{ translateY: spostamento.get() }], zIndex: 1 };
-    }
+    if (chi === '' || chi === id) return 0;
     const elenco = chiavi.get();
-    const da = chi === '' ? -1 : elenco.indexOf(chi);
-    const qui = elenco.indexOf(id);
-    const scosta = scostamento(altezze.get(), spazio, da, arrivo.get(), qui);
-    return {
-      transform: [
-        { translateY: da < 0 ? 0 : withTiming(scosta, { duration: durata, easing: curva }) },
-      ],
-      zIndex: 0,
-    };
+    const da = elenco.indexOf(chi);
+    return da < 0 ? 0 : scostamento(altezze.get(), spazio, da, arrivo.get(), elenco.indexOf(id));
   });
+  const scosta = useSharedValue(0);
+  useAnimatedReaction(
+    () => ({ dove: bersaglio.get(), attiva: presa.get() !== '' }),
+    (ora, prima) => {
+      // Dopo il rilascio arriva l'ordine nuovo: si torna a 0 senza animazione (niente salto).
+      if (!ora.attiva) {
+        scosta.set(0);
+        return;
+      }
+      if (prima && prima.attiva && prima.dove === ora.dove) return;
+      scosta.set(withTiming(ora.dove, { duration: durata, easing: curva }));
+    },
+  );
+  const stile = useAnimatedStyle(() =>
+    presa.get() === id
+      ? { transform: [{ translateY: spostamento.get() }], zIndex: 1 }
+      : { transform: [{ translateY: scosta.get() }], zIndex: 0 },
+  );
   const primo = indice === 0;
   const ultimo = indice === totale - 1;
   return (
@@ -315,12 +358,14 @@ function RigaRiordinabile({
             icona="su"
             etichetta={`Sposta su ${nome}`}
             fermo={disattivato || primo}
+            rif={(nodo) => registraPulsante('su', nodo)}
             onPress={() => onSposta(-1, true)}
           />
           <PulsanteSposta
             icona="giu"
             etichetta={`Sposta giù ${nome}`}
             fermo={disattivato || ultimo}
+            rif={(nodo) => registraPulsante('giu', nodo)}
             onPress={() => onSposta(1, true)}
           />
         </View>
@@ -364,15 +409,18 @@ function PulsanteSposta({
   icona,
   etichetta,
   fermo,
+  rif,
   onPress,
 }: {
   icona: 'su' | 'giu';
   etichetta: string;
   fermo: boolean;
+  rif: (nodo: NodoPulsante | null) => void;
   onPress: () => void;
 }) {
   return (
     <Pressable
+      ref={rif}
       onPress={onPress}
       disabled={fermo}
       accessibilityRole="button"

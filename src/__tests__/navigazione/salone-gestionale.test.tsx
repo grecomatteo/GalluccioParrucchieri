@@ -62,7 +62,14 @@ describe('righe di Salone', () => {
     const accese = vociSalone(luigi)
       .flat()
       .filter((v) => v.rotta);
-    expect(accese.map((v) => v.chiave)).toEqual(['regole', 'contatti', 'accessi', 'account']);
+    expect(accese.map((v) => v.chiave)).toEqual([
+      'servizi',
+      'orari',
+      'regole',
+      'contatti',
+      'accessi',
+      'account',
+    ]);
   });
 });
 

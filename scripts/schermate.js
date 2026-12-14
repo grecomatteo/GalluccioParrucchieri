@@ -22,6 +22,8 @@
 //   npm run schermate                     tutte le grandezze
 //   npm run schermate -- --solo telefono  una grandezza (o più, separate da virgola)
 //   npm run schermate -- --senza-export   riusa l'export già fatto in dist-schermate/
+//   npm run schermate -- --nomi gestionale-servizi,gestionale-servizio
+//                                         solo le schermate il cui nome comincia così
 'use strict';
 
 const { spawnSync } = require('node:child_process');
@@ -125,6 +127,64 @@ const barbieri = [
   },
 ];
 
+// La settimana tipo di base del salone (gli orari di sopra) e dei barbieri, e un periodo del
+// salone per Natale, come li leggono gli orari del gestionale (schermata 38).
+const fasceBarbieri = [
+  [0, [2, 3, 4, 5, 6], ['09:00', '13:00'], ['14:00', '19:30']],
+  [1, [2, 3, 4, 5, 6], ['09:00', '13:00'], ['14:30', '19:30']],
+  [2, [2, 3, 4, 5], ['10:00', '18:00']],
+  [2, [6], ['09:00', '13:00']],
+  [3, [2, 3, 4, 5, 6], ['09:00', '13:00'], ['15:00', '20:00']],
+];
+const periodoNatale = 'c0000001-0000-4000-8000-000000000000';
+const orariSettimanali = [
+  ...orari.map((o) => ({ ...o, barbiere_id: null, periodo_id: null })),
+  ...fasceBarbieri.flatMap(([b, giorni, ...fasce]) =>
+    giorni.flatMap((giorno) =>
+      fasce.map(([inizio, fine]) => ({
+        barbiere_id: barbieri[b].id,
+        periodo_id: null,
+        giorno_settimana: giorno,
+        inizio: `${inizio}:00`,
+        fine: `${fine}:00`,
+      })),
+    ),
+  ),
+  ...[1, 2, 3, 4, 5, 6].map((giorno) => ({
+    barbiere_id: null,
+    periodo_id: periodoNatale,
+    giorno_settimana: giorno,
+    inizio: '08:30:00',
+    fine: '20:30:00',
+  })),
+];
+// Due appuntamenti finiti fuori orario (dopo un cambio di orario): uno di Luigi prenotato
+// dall'app, uno di Vincenzo V. segnato dal salone.
+const fuoriOrario = [
+  {
+    appuntamento_id: 'f0000001-0000-4000-8000-000000000000',
+    barbiere_id: barbieri[0].id,
+    inizio: '2026-12-12T18:45:00Z',
+    fine: '2026-12-12T19:15:00Z',
+    dal_salone: false,
+  },
+  {
+    appuntamento_id: 'f0000002-0000-4000-8000-000000000000',
+    barbiere_id: barbieri[1].id,
+    inizio: '2026-12-15T07:30:00Z',
+    fine: '2026-12-15T08:00:00Z',
+    dal_salone: true,
+  },
+];
+const periodiOrario = [
+  {
+    id: periodoNatale,
+    barbiere_id: null,
+    nome: 'Natale',
+    validita: '[2026-12-21,2027-01-01)',
+  },
+];
+
 // I servizi delle anteprime approvate: gli stessi del listino indicativo di supabase/seed.sql
 // (decisione T3-01, prezzi da confermare con il salone).
 const servizi = [
@@ -142,6 +202,30 @@ const servizi = [
 const barbieriServizi = servizi.flatMap((s) =>
   barbieri.map((b) => ({ barbiere_id: b.id, servizio_id: s.id })),
 );
+// "Servizi e prezzi" (gestionale) legge i servizi con chi li fa e la sua durata, anche quelli
+// nascosti: un barbiere ci mette 45 minuti per il taglio (dati di prova) e c'è un servizio spento.
+// Solo questa lettura (con `barbieri_servizi` nella select) li vede: le schermate del cliente
+// restano quelle delle anteprime.
+const serviziDelSalone = [
+  ...servizi.map((s, i) => ({
+    ...s,
+    attivo: true,
+    barbieri_servizi: barbieri.map((b, j) => ({
+      barbiere_id: b.id,
+      durata_minuti: i === 0 && j === 3 ? 45 : null,
+    })),
+  })),
+  {
+    id: '50000009-0000-4000-8000-000000000000',
+    nome: 'Trattamento cute',
+    descrizione: '',
+    durata_minuti: 45,
+    prezzo_centesimi: 2500,
+    attivo: false,
+    barbieri_servizi: [{ barbiere_id: barbieri[0].id, durata_minuti: null }],
+  },
+];
+const barbieriDelSalone = barbieri.map((b) => ({ ...b, attivo: true }));
 // Orari liberi da domani (giovedì 10) a sabato 12, ora di Roma (UTC+1).
 const orariLiberi = [
   ['2026-12-10T08:30:00Z', 0],
@@ -507,6 +591,59 @@ const schermate = [
     staff: 'proprietario',
     azione: regoleSbagliate,
   },
+  { nome: 'gestionale-orari', percorso: '/salone/orari', staff: 'proprietario' },
+  { nome: 'gestionale-orari-barbiere', percorso: '/salone/orari', staff: 'barbiere' },
+  {
+    nome: 'gestionale-orari-caricamento',
+    percorso: '/salone/orari',
+    staff: 'proprietario',
+    stato: 'attesa',
+  },
+  {
+    nome: 'gestionale-orario',
+    percorso: `/salone/orari/settimana?chi=${barbieri[0].id}`,
+    staff: 'proprietario',
+  },
+  {
+    nome: 'gestionale-orario-giorno',
+    percorso: `/salone/orari/settimana?chi=${barbieri[0].id}`,
+    staff: 'proprietario',
+    azione: apriMartedi,
+  },
+  {
+    nome: 'gestionale-orario-errori',
+    percorso: `/salone/orari/settimana?chi=${barbieri[0].id}`,
+    staff: 'proprietario',
+    azione: fasceAccavallate,
+  },
+  {
+    nome: 'gestionale-orario-conferma',
+    percorso: `/salone/orari/settimana?chi=${barbieri[0].id}`,
+    staff: 'proprietario',
+    azione: orarioCheLasciaFuori,
+  },
+  {
+    nome: 'gestionale-periodo',
+    percorso: `/salone/orari/periodo?id=${periodoNatale}`,
+    staff: 'proprietario',
+  },
+  {
+    nome: 'gestionale-periodo-nuovo',
+    percorso: `/salone/orari/periodo?chi=${barbieri[1].id}`,
+    staff: 'proprietario',
+  },
+  {
+    nome: 'gestionale-periodo-errori',
+    percorso: `/salone/orari/periodo?chi=salone`,
+    staff: 'proprietario',
+    azione: periodoSenzaNome,
+  },
+  {
+    nome: 'gestionale-periodo-elimina',
+    percorso: `/salone/orari/periodo?id=${periodoNatale}`,
+    staff: 'proprietario',
+    azione: apriEliminaPeriodo,
+  },
   { nome: 'gestionale-accessi', percorso: '/salone/accessi', staff: 'proprietario' },
   {
     nome: 'gestionale-accessi-caricamento',
@@ -531,6 +668,36 @@ const schermate = [
     percorso: `/salone/persona?utente=${personeStaff[1].utente_id}`,
     staff: 'proprietario',
     azione: apriTogliAccesso,
+  },
+  { nome: 'gestionale-servizi', percorso: '/salone/servizi', staff: 'proprietario' },
+  {
+    nome: 'gestionale-servizi-caricamento',
+    percorso: '/salone/servizi',
+    staff: 'proprietario',
+    stato: 'attesa',
+  },
+  {
+    nome: 'gestionale-servizio',
+    percorso: `/salone/servizi/${servizi[0].id}`,
+    staff: 'proprietario',
+  },
+  {
+    nome: 'gestionale-servizio-nuovo-errori',
+    percorso: '/salone/servizi/nuovo',
+    staff: 'proprietario',
+    azione: servizioVuoto,
+  },
+  {
+    nome: 'gestionale-servizio-conferma',
+    percorso: `/salone/servizi/${servizi[0].id}`,
+    staff: 'proprietario',
+    azione: nascondiServizio,
+  },
+  {
+    nome: 'gestionale-servizio-elimina',
+    percorso: `/salone/servizi/${servizi[0].id}`,
+    staff: 'proprietario',
+    azione: eliminaServizio,
   },
   {
     nome: 'gestionale-account-elimina',
@@ -631,6 +798,61 @@ async function regoleSbagliate(pagina) {
   await pagina.evaluate(() => document.activeElement?.blur());
 }
 
+async function servizioVuoto(pagina) {
+  await pagina.getByRole('button', { name: 'Aggiungi servizio' }).click();
+  await pagina.locator('[role=alert]:visible').first().waitFor();
+  await pagina.evaluate(() => document.activeElement?.blur());
+}
+
+async function nascondiServizio(pagina) {
+  await pagina.getByRole('switch', { name: /Visibile ai clienti/ }).click();
+  await pagina.getByRole('button', { name: 'Salva', exact: true }).click();
+  await pagina.getByText('Salva lo stesso').waitFor();
+  await pagina.waitForTimeout(600);
+}
+
+async function eliminaServizio(pagina) {
+  await pagina.getByRole('button', { name: 'Elimina il servizio' }).click();
+  await pagina.getByText('Sì, elimina').waitFor();
+  await pagina.waitForTimeout(600);
+}
+
+/** Il pannello del martedì, con le due fasce. */
+async function apriMartedi(pagina) {
+  await pagina.locator('[data-testid="orario-giorno-2"]:visible').click();
+  await pagina.locator('[data-testid="pannello-giorno"]').waitFor();
+}
+
+/** Martedì: la seconda fascia comincia alle 12:00, prima che finisca la prima (13:00). */
+async function fasceAccavallate(pagina) {
+  await apriMartedi(pagina);
+  const campoOra = pagina.locator('[data-testid="fascia-1-inizio-valore"]');
+  await campoOra.fill('12:00');
+  await campoOra.blur();
+  await pagina.locator('[role=alert]:visible').first().waitFor();
+}
+
+/** Il sabato va a riposo: il server dice che 3 appuntamenti restano fuori e si chiede conferma. */
+async function orarioCheLasciaFuori(pagina) {
+  await pagina.locator('[data-testid="orario-giorno-6"]:visible').click();
+  await pagina.locator('[data-testid="riposo"]').click();
+  await pagina.locator('[data-testid="fatto"]').click();
+  await pagina.locator('[data-testid="pannello-giorno"]').waitFor({ state: 'detached' });
+  await pagina.getByRole('button', { name: 'Salva' }).click();
+  await pagina.locator('[data-testid="pannello-lascia-fuori"]').waitFor();
+}
+
+async function periodoSenzaNome(pagina) {
+  await pagina.getByRole('button', { name: 'Salva' }).click();
+  await pagina.locator('[role=alert]:visible').first().waitFor();
+  await pagina.evaluate(() => document.activeElement?.blur());
+}
+
+async function apriEliminaPeriodo(pagina) {
+  await pagina.getByRole('button', { name: 'Elimina il periodo' }).click();
+  await pagina.locator('[data-testid="pannello-elimina-periodo"]').waitFor();
+}
+
 async function datiSbagliati(pagina) {
   await campo(pagina, 'Telefono').fill('12ab');
   await campo(pagina, 'Data di nascita').fill('01/01/2099');
@@ -704,6 +926,14 @@ async function backendFinto(contesto, stato, ruolo) {
     }
 
     const tabella = url.pathname.replace('/rest/v1/', '');
+    if (tabella === 'rpc/salva_orario') {
+      // Senza conferma il nuovo orario lascia fuori 3 appuntamenti (migrazione 0037).
+      return rispondiJson(
+        route,
+        { code: 'P0001', hint: 'lascia_fuori', details: '3', message: 'restano fuori' },
+        400,
+      );
+    }
     if (tabella === 'rpc/agenda_salone') {
       // Solo l'agenda in lettura (il ruolo è già arrivato): si vede lo skeleton della griglia.
       if (stato === 'attesa-agenda') return;
@@ -718,6 +948,29 @@ async function backendFinto(contesto, stato, ruolo) {
           : agendaDelGiorno(dal ?? '2026-12-09'),
       );
     }
+    // "Servizi e prezzi": la lettura del gestionale e il salvataggio, che si ferma per chiedere
+    // conferma (spegnere il taglio tocca 3 appuntamenti futuri).
+    if (
+      tabella === 'servizi' &&
+      (url.searchParams.get('select') ?? '').includes('barbieri_servizi')
+    ) {
+      return rispondiJson(route, serviziDelSalone);
+    }
+    if (tabella === 'barbieri' && (url.searchParams.get('select') ?? '').includes('attivo')) {
+      return rispondiJson(route, barbieriDelSalone);
+    }
+    if (tabella === 'rpc/salva_servizio') {
+      return rispondiJson(
+        route,
+        {
+          code: 'P0001',
+          hint: 'tocca_appuntamenti',
+          details: '3',
+          message: '3 appuntamenti futuri: i clienti potranno solo disdirli',
+        },
+        400,
+      );
+    }
     const unoSolo = (richiesta.headers().accept ?? '').includes('vnd.pgrst.object');
     const righe = {
       impostazioni_salone: [impostazioni],
@@ -726,6 +979,9 @@ async function backendFinto(contesto, stato, ruolo) {
       profili: [staff[ruolo]?.profilo ?? profilo],
       servizi,
       barbieri_servizi: barbieriServizi,
+      orari_settimanali: orariSettimanali,
+      periodi_orario: periodiOrario,
+      'rpc/appuntamenti_fuori_orario': fuoriOrario,
       'rpc/orari_salone': orariSalone,
       'rpc/staff': personeStaff,
       'rpc/miei_appuntamenti': mieiAppuntamenti,
@@ -1123,8 +1379,10 @@ function controllaCollegamenti() {
 // campo deve restare visibile sopra la tastiera e sotto la barra di stato, non coperto da altro
 // (la barra del menu che sale con la tastiera). Senza campi risponde null.
 async function apriTastiera(alto) {
-  // Solo i campi che aprono la tastiera, e non quelli dietro un pannello aperto.
-  const campo = [...document.querySelectorAll('input, textarea')].find(
+  // Solo i campi che aprono la tastiera, e non quelli dietro un pannello aperto: con una finestra
+  // modale (aria-modal) si cercano solo i suoi, quelli sotto non si raggiungono.
+  const modale = [...document.querySelectorAll('[aria-modal="true"]')].at(-1);
+  const campo = [...(modale ?? document).querySelectorAll('input, textarea')].find(
     (el) =>
       !['hidden', 'checkbox', 'radio', 'button', 'submit'].includes(el.type) &&
       !el.closest('[aria-hidden="true"], [inert]') &&
@@ -1273,8 +1531,12 @@ async function main() {
     fs.mkdirSync(path.join(cartellaUscita, grandezza.nome), { recursive: true });
   }
   // Ogni schermata ha il suo contesto del browser: si fotografano più schermate insieme.
+  // `--nomi`: mentre si lavora a una schermata si fotografa solo quella (prefissi del nome).
+  const indiceNomi = argomenti.indexOf('--nomi');
+  const nomi = indiceNomi >= 0 ? argomenti[indiceNomi + 1]?.split(',') : null;
+  const daFare = schermate.filter((s) => !nomi || nomi.some((n) => s.nome.startsWith(n)));
   const lavori = scelte.flatMap((grandezza) =>
-    schermate.map((schermata) => ({ grandezza, schermata })),
+    daFare.map((schermata) => ({ grandezza, schermata })),
   );
   // Quasi tutto il tempo è attesa (rete finta, animazioni, nuovi tentativi): due pagine per
   // processore, al massimo 8.
