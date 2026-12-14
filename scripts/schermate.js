@@ -580,6 +580,28 @@ const schermate = [
     staff: 'proprietario',
     azione: orarioCheLasciaFuori,
   },
+  {
+    nome: 'gestionale-periodo',
+    percorso: `/salone/orari/periodo?id=${periodoNatale}`,
+    staff: 'proprietario',
+  },
+  {
+    nome: 'gestionale-periodo-nuovo',
+    percorso: `/salone/orari/periodo?chi=${barbieri[1].id}`,
+    staff: 'proprietario',
+  },
+  {
+    nome: 'gestionale-periodo-errori',
+    percorso: `/salone/orari/periodo?chi=salone`,
+    staff: 'proprietario',
+    azione: periodoSenzaNome,
+  },
+  {
+    nome: 'gestionale-periodo-elimina',
+    percorso: `/salone/orari/periodo?id=${periodoNatale}`,
+    staff: 'proprietario',
+    azione: apriEliminaPeriodo,
+  },
   { nome: 'gestionale-accessi', percorso: '/salone/accessi', staff: 'proprietario' },
   {
     nome: 'gestionale-accessi-caricamento',
@@ -727,6 +749,17 @@ async function orarioCheLasciaFuori(pagina) {
   await pagina.locator('[data-testid="pannello-giorno"]').waitFor({ state: 'detached' });
   await pagina.getByRole('button', { name: 'Salva' }).click();
   await pagina.locator('[data-testid="pannello-lascia-fuori"]').waitFor();
+}
+
+async function periodoSenzaNome(pagina) {
+  await pagina.getByRole('button', { name: 'Salva' }).click();
+  await pagina.locator('[role=alert]:visible').first().waitFor();
+  await pagina.evaluate(() => document.activeElement?.blur());
+}
+
+async function apriEliminaPeriodo(pagina) {
+  await pagina.getByRole('button', { name: 'Elimina il periodo' }).click();
+  await pagina.locator('[data-testid="pannello-elimina-periodo"]').waitFor();
 }
 
 async function datiSbagliati(pagina) {
@@ -1231,8 +1264,10 @@ function controllaCollegamenti() {
 // campo deve restare visibile sopra la tastiera e sotto la barra di stato, non coperto da altro
 // (la barra del menu che sale con la tastiera). Senza campi risponde null.
 async function apriTastiera(alto) {
-  // Solo i campi che aprono la tastiera, e non quelli dietro un pannello aperto.
-  const campo = [...document.querySelectorAll('input, textarea')].find(
+  // Solo i campi che aprono la tastiera, e non quelli dietro un pannello aperto: con una finestra
+  // modale (aria-modal) si cercano solo i suoi, quelli sotto non si raggiungono.
+  const modale = [...document.querySelectorAll('[aria-modal="true"]')].at(-1);
+  const campo = [...(modale ?? document).querySelectorAll('input, textarea')].find(
     (el) =>
       !['hidden', 'checkbox', 'radio', 'button', 'submit'].includes(el.type) &&
       !el.closest('[aria-hidden="true"], [inert]') &&

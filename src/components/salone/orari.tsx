@@ -1,14 +1,15 @@
 // "Orari, chiusure e assenze" (schermata 38): le pillole "Salone" e i barbieri, l'orario base giorno
 // per giorno e i periodi in corso o futuri. Il proprietario cambia l'orario base ("Cambia"); il
-// barbiere guarda e basta (F1-07), solo il salone e il suo. Periodi, fuori orario e chiusure si
-// cambiano con le PR che seguono (piano della tappa 3, 19 e 18).
+// barbiere guarda e basta (F1-07), solo il salone e il suo. Il proprietario aggiunge e apre i
+// periodi. Fuori orario e chiusure arrivano con le PR che seguono (piano della tappa 3, 19 e 18).
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
 import { AzioneTesto } from '@/components/azione-testo';
 import { GruppoScelte } from '@/components/gruppo-scelte';
 import { ErroreSezione } from '@/components/home/sezione';
+import { Icona } from '@/components/icona';
 import { SchermataModulo } from '@/components/modulo';
 import { Pillola } from '@/components/pillola';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
@@ -95,7 +96,25 @@ function Orari({ dati, ruolo }: { dati: OrariDelSalone; ruolo: Ruolo }) {
         />
       </Sezione>
 
-      <Sezione titolo="Periodi">
+      <Sezione
+        titolo="Periodi"
+        azione={
+          ruolo.proprietario ? (
+            <AzioneTesto
+              titolo="Aggiungi"
+              colore="oro"
+              etichetta={
+                salone ? 'Aggiungi un periodo del salone' : `Aggiungi un periodo di ${nome}`
+              }
+              onPress={() =>
+                router.push({ pathname: '/salone/orari/periodo', params: { chi: chiave(chi) } })
+              }
+              style={{ alignSelf: 'auto' }}
+              testID="aggiungi-periodo"
+            />
+          ) : null
+        }
+      >
         {periodi.length === 0 ? (
           <Testo stile="secondario" testID="periodi-vuoti">
             {salone
@@ -111,6 +130,11 @@ function Orari({ dati, ruolo }: { dati: OrariDelSalone; ruolo: Ruolo }) {
                 oggi={dati.oggi}
                 chiuso={salone ? 'Chiuso' : 'Riposo'}
                 ultima={i === periodi.length - 1}
+                onPress={
+                  ruolo.proprietario
+                    ? () => router.push({ pathname: '/salone/orari/periodo', params: { id: p.id } })
+                    : undefined
+                }
               />
             ))}
           </View>
@@ -248,43 +272,63 @@ function RigaPeriodo({
   oggi,
   chiuso,
   ultima,
+  onPress,
 }: {
   periodo: Periodo;
   oggi: string | null;
   chiuso: string;
   ultima: boolean;
+  /** Il proprietario lo apre per cambiarlo; il barbiere lo guarda e basta. */
+  onPress?: () => void;
 }) {
   const inCorso = oggi !== null && periodo.dal <= oggi;
   const date = testoDate(periodo.dal, periodo.al, oggi);
   const righe = righeSettimana(periodo.fasce);
-  return (
-    <View
-      testID={`periodo-${periodo.id}`}
-      accessible
-      accessibilityLabel={[
-        periodo.nome,
-        date,
-        inCorso ? 'in corso' : null,
-        ...righe.map((r) => `${r.giorni}: ${r.orario ?? chiuso.toLowerCase()}`),
-      ]
-        .filter(Boolean)
-        .join(', ')}
-      style={{
-        gap: tema.spazio.xxs,
-        paddingVertical: tema.spazio.s,
-        borderBottomWidth: ultima ? 0 : 1,
-        borderBottomColor: tema.colori.bordo,
-      }}
-    >
-      <Testo stile="riga">{periodo.nome}</Testo>
-      <Testo stile="secondario" colore={inCorso ? 'oro' : undefined}>
-        {inCorso ? `${date} · in corso` : date}
-      </Testo>
-      {righe.map((r) => (
-        <Testo key={r.giorni} stile="secondario" cifreFisse>
-          {`${r.giorni}: ${r.orario ?? chiuso.toLowerCase()}`}
+  const nome = [
+    periodo.nome,
+    date,
+    inCorso ? 'in corso' : null,
+    ...righe.map((r) => `${r.giorni}: ${r.orario ?? chiuso.toLowerCase()}`),
+  ]
+    .filter(Boolean)
+    .join(', ');
+  const contenuto = (
+    <>
+      <View style={{ flex: 1, gap: tema.spazio.xxs }}>
+        <Testo stile="riga">{periodo.nome}</Testo>
+        <Testo stile="secondario" colore={inCorso ? 'oro' : undefined}>
+          {inCorso ? `${date} · in corso` : date}
         </Testo>
-      ))}
+        {righe.map((r) => (
+          <Testo key={r.giorni} stile="secondario" cifreFisse>
+            {`${r.giorni}: ${r.orario ?? chiuso.toLowerCase()}`}
+          </Testo>
+        ))}
+      </View>
+      {onPress ? <Icona nome="avanti" colore="testoSecondario" decorativa /> : null}
+    </>
+  );
+  const stile = {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: tema.spazio.s,
+    paddingVertical: tema.spazio.s,
+    borderBottomWidth: ultima ? 0 : 1,
+    borderBottomColor: tema.colori.bordo,
+  };
+  return onPress ? (
+    <Pressable
+      testID={`periodo-${periodo.id}`}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={nome}
+      style={({ pressed }) => [stile, pressed && { opacity: tema.opacita.premuto }]}
+    >
+      {contenuto}
+    </Pressable>
+  ) : (
+    <View testID={`periodo-${periodo.id}`} accessible accessibilityLabel={nome} style={stile}>
+      {contenuto}
     </View>
   );
 }
