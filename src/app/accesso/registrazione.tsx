@@ -24,7 +24,7 @@ import {
 import { metadatiNascosti } from '@/lib/navigazione/metadati';
 import { tornaIndietro } from '@/lib/navigazione/indietro';
 import { tema } from '@/theme';
-import { scalaTestoInColonna, useScalaTesto } from '@/theme/scala-sito';
+import { useInColonna } from '@/theme/scala-sito';
 
 const vuota: DatiRegistrazioneGrezzi = {
   nome: '',
@@ -46,7 +46,7 @@ export function generateMetadata() {
 
 export default function Registrazione() {
   // Con il testo molto grande nome e cognome stanno uno sotto l'altro.
-  const inColonna = useScalaTesto() > scalaTestoInColonna;
+  const inColonna = useInColonna();
   const [dati, setDati] = useState(vuota);
   const [errori, setErrori] = useState<Partial<Record<CampoRegistrazione, string>>>({});
   const [errore, setErrore] = useState<string | null>(null);
