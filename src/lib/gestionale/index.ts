@@ -32,6 +32,7 @@ export * from './appuntamento';
 export * from './barbieri';
 export * from './dettaglio';
 export * from './chiavi';
+export * from './chiusure';
 export * from './clienti';
 export * from './errori';
 export * from './griglia';

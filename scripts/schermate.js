@@ -199,6 +199,91 @@ const servizi = [
   durata_minuti: durata,
   prezzo_centesimi: prezzo,
 }));
+// Chiusure e assenze (schermate 38, 41, 42; migrazioni 0035, 0042, 0047): Luigi assente giovedì 10
+// e venerdì 11 con nove clienti avvisati, il salone chiuso a Natale e a Santo Stefano. Al barbiere
+// il server non manda motivo né conteggi.
+const chiusuraLuigi = 'c1000001-0000-4000-8000-000000000000';
+const chiusureSalone = [
+  {
+    id: chiusuraLuigi,
+    barbiere_id: barbieri[0].id,
+    inizio: '2026-12-09T23:00:00+00:00',
+    fine: '2026-12-11T23:00:00+00:00',
+    motivo: '',
+    conteggi: { avvisati: 4, riprenotato: 3, da_chiamare: 2, anonimi: 0 },
+  },
+  {
+    id: 'c1000002-0000-4000-8000-000000000000',
+    barbiere_id: null,
+    inizio: '2026-12-24T23:00:00+00:00',
+    fine: '2026-12-26T23:00:00+00:00',
+    motivo: 'Natale',
+    conteggi: { avvisati: 0, riprenotato: 0, da_chiamare: 0, anonimi: 0 },
+  },
+];
+const coinvolti = [
+  ['09:30', 'Luca B.', 0, 'notifica', true],
+  ['10:15', 'Andrea P.', 1, 'nessuno', false],
+  ['11:30', 'Paolo G.', 0, 'email', true],
+  ['15:00', 'Giuseppe M.', 1, 'notifica', true],
+  ['17:30', 'Marco R.', 1, 'email_domani', true],
+];
+const anteprimaChiusura = {
+  appuntamenti: coinvolti.map(([ora, cliente, s, avviso, app], i) => ({
+    id: `a1000${i}00-0000-4000-8000-000000000000`,
+    barbiere_id: barbieri[0].id,
+    barbiere: barbieri[0].nome,
+    inizio: `2026-12-10T${String(Number(ora.split(':')[0]) - 1).padStart(2, '0')}:${ora.split(':')[1]}:00+00:00`,
+    fine: null,
+    servizio: servizi[s].nome,
+    cliente,
+    con_app: app,
+    avviso,
+  })),
+  totale: 5,
+  con_app: 4,
+  senza_app: 1,
+  email: 4,
+  email_oggi: 1,
+  email_domani: 1,
+  da_chiamare: 1,
+};
+const statiRiepilogo = ['riprenotato', 'da_chiamare', 'avvisato', 'riprenotato', 'riprenotato'];
+const riepilogoChiusura = {
+  id: chiusuraLuigi,
+  barbiere_id: barbieri[0].id,
+  inizio: chiusureSalone[0].inizio,
+  fine: chiusureSalone[0].fine,
+  motivo: '',
+  creata_il: '2026-12-08T18:00:00+00:00',
+  conteggi: { avvisati: 1, riprenotato: 3, da_chiamare: 1, anonimi: 0 },
+  appuntamenti: anteprimaChiusura.appuntamenti.map((a, i) => ({
+    appuntamento_id: a.id,
+    inizio: a.inizio,
+    barbiere: a.barbiere,
+    servizio: a.servizio,
+    nome: `${a.cliente.split(' ')[0]} ${['Bruno', 'Pace', 'Greco', 'Mauro', 'Russo'][i]}`,
+    telefono: '+393331234567',
+    con_app: a.con_app,
+    stato: statiRiepilogo[i],
+  })),
+};
+const festivitaProposte = [
+  ['2027-01-01', 'Capodanno'],
+  ['2027-01-06', 'Epifania'],
+  ['2027-03-28', 'Pasqua'],
+  ['2027-03-29', 'Lunedì dell’Angelo (Pasquetta)'],
+  ['2027-04-25', 'Festa della Liberazione'],
+  ['2027-05-01', 'Festa del Lavoro'],
+  ['2027-06-02', 'Festa della Repubblica'],
+  ['2027-08-15', 'Ferragosto'],
+  ['2027-10-04', 'San Francesco d’Assisi'],
+  ['2027-11-01', 'Ognissanti'],
+  ['2027-12-08', 'Immacolata Concezione'],
+  ['2027-12-25', 'Natale'],
+  ['2027-12-26', 'Santo Stefano'],
+].map(([giorno, nome]) => ({ giorno, nome }));
+
 const barbieriServizi = servizi.flatMap((s) =>
   barbieri.map((b) => ({ barbiere_id: b.id, servizio_id: s.id })),
 );
@@ -809,6 +894,41 @@ const schermate = [
     staff: 'proprietario',
     azione: apriEliminaPeriodo,
   },
+  {
+    nome: 'gestionale-chiusure',
+    percorso: '/salone/chiusure',
+    staff: 'proprietario',
+  },
+  { nome: 'gestionale-chiusure-barbiere', percorso: '/salone/chiusure', staff: 'barbiere' },
+  {
+    nome: 'gestionale-chiusure-caricamento',
+    percorso: '/salone/chiusure',
+    staff: 'proprietario',
+    stato: 'attesa',
+  },
+  {
+    nome: 'gestionale-chiusura-nuova',
+    percorso: `/salone/chiusure/nuova?barbiere=${barbieri[0].id}&dal=2026-12-10&al=2026-12-11`,
+    staff: 'proprietario',
+    azione: vediChiSono,
+  },
+  {
+    nome: 'gestionale-chiusura-ore',
+    percorso: `/salone/chiusure/nuova?barbiere=${barbieri[0].id}&dal=2026-12-10&al=2026-12-10`,
+    staff: 'proprietario',
+    azione: soloAlcuneOre,
+  },
+  {
+    nome: 'gestionale-chiusura-riepilogo',
+    percorso: `/salone/chiusure/${chiusuraLuigi}`,
+    staff: 'proprietario',
+  },
+  {
+    nome: 'gestionale-chiusura-riapri',
+    percorso: `/salone/chiusure/${chiusuraLuigi}`,
+    staff: 'proprietario',
+    azione: apriRiapri,
+  },
   { nome: 'gestionale-accessi', percorso: '/salone/accessi', staff: 'proprietario' },
   {
     nome: 'gestionale-accessi-caricamento',
@@ -1075,6 +1195,21 @@ async function periodoSenzaNome(pagina) {
   await pagina.evaluate(() => document.activeElement?.blur());
 }
 
+async function vediChiSono(pagina) {
+  await pagina.locator('[data-testid="vedi-chi-sono"]').click();
+  await pagina.locator('[data-testid="coinvolti"]').waitFor();
+}
+
+async function soloAlcuneOre(pagina) {
+  await pagina.locator('[data-testid="solo-alcune-ore"]').click();
+  await pagina.locator('[data-testid="dalle"]').first().waitFor();
+}
+
+async function apriRiapri(pagina) {
+  await pagina.locator('[data-testid="riapri"]').click();
+  await pagina.locator('[data-testid="pannello-riapri"]').waitFor();
+}
+
 async function apriEliminaPeriodo(pagina) {
   await pagina.getByRole('button', { name: 'Elimina il periodo' }).click();
   await pagina.locator('[data-testid="pannello-elimina-periodo"]').waitFor();
@@ -1180,6 +1315,20 @@ async function backendFinto(contesto, stato, ruolo) {
         clientiTrovati.filter((c) => `${c.nome} ${c.cognome}`.toLowerCase().includes(t)),
       );
     }
+    if (tabella === 'rpc/chiusure_salone') {
+      const { dal } = richiesta.postDataJSON() ?? {};
+      // Le passate (lette solo aperte) sono vuote; al barbiere niente motivo né conteggi.
+      if (dal && dal < '2026-12-09') return rispondiJson(route, []);
+      return rispondiJson(
+        route,
+        ruolo === 'barbiere'
+          ? chiusureSalone.map((c) => ({ ...c, motivo: null, conteggi: null }))
+          : chiusureSalone,
+      );
+    }
+    if (tabella === 'rpc/anteprima_chiusura') return rispondiJson(route, anteprimaChiusura);
+    if (tabella === 'rpc/riepilogo_chiusura') return rispondiJson(route, riepilogoChiusura);
+    if (tabella === 'rpc/festivita_proposte') return rispondiJson(route, festivitaProposte);
     if (tabella === 'rpc/orari_liberi_salone') return rispondiJson(route, orariLiberiSalone);
     if (tabella === 'rpc/agenda_salone') {
       // Solo l'agenda in lettura (il ruolo è già arrivato): si vede lo skeleton della griglia.
