@@ -646,7 +646,7 @@ Voci del thread "Organizzare le prove della 0.2" (report in `docs/prove/report/`
 - **Opzioni:** la scheda resta finché il proprietario non la disattiva dal gestionale · la scheda si disattiva da sola e la foto si toglie all'eliminazione dell'account.
 - **Stato:** In corso. Proposta: la prima. La scheda è un dato del salone, non dell'account: un barbiere può eliminare l'app e continuare a lavorare (base giuridica: il rapporto di lavoro, non il consenso), e disattivarla da sola toglierebbe i suoi appuntamenti dalle prenotazioni senza che il salone lo sappia. Quando un barbiere lascia il salone, il proprietario la disattiva e ne toglie la foto dal gestionale (tappa 3, PR della gestione dello staff); la guida del gestionale lo dirà. **Per l'informativa dello staff (ST-09):** nome e foto del barbiere sono pubblici nell'app finché lavora nel salone.
 
-### T3-16 · Durata per barbiere e buchi nell'agenda
+### T3-17 · Durata per barbiere e buchi nell'agenda
 
 - **Origine:** Matteo (13/12): tre barbieri su quattro fanno il taglio in 30 minuti, uno in 45; il prezzo resta uguale; non devono restare buchi inutilizzabili nell'agenda.
 - **Opzioni:** durata solo per servizio · durata per barbiere (facoltativa) · durata e prezzo per barbiere. Per i buchi: nessun controllo · nascondere al cliente gli orari che lasciano uno spazio più corto del servizio più breve del barbiere · obbligare lo staff come il cliente.
