@@ -17,6 +17,11 @@ import type { Fascia } from '@/theme';
 // Il ruolo come lo darebbe il database, cambiabile durante il test (ruolo tolto con l'app aperta).
 let mockStato: StatoRuolo = { stato: 'attesa' };
 const mockAscoltatori = new Set<() => void>();
+// Il canale del tempo reale sta nel layout dell'agenda: qui non serve (ha i suoi test).
+jest.mock('@/lib/gestionale/tempo-reale', () => ({
+  ...jest.requireActual('@/lib/gestionale/tempo-reale'),
+  useAgendaInTempoReale: () => undefined,
+}));
 jest.mock('@/lib/ruolo', () => {
   const { useSyncExternalStore } = jest.requireActual('react');
   return {

@@ -1,7 +1,7 @@
 // Agenda del salone: vista "Giorno" (schermate 22, 24, 25) e "Settimana" di un barbiere (23, da
 // tablet e computer). Giorno, vista e barbiere stanno nell'indirizzo (`?giorno=AAAA-MM-GG`,
 // `?vista=settimana`, `?barbiere=…`, anche dal mini calendario e dalle notifiche), così indietro e
-// sito funzionano. Si aggiorna da sola (tempo reale); un tocco su un blocco o una riga apre il
+// sito funzionano. Si aggiorna da sola (tempo reale, dal layout); un tocco su un blocco o una riga apre il
 // dettaglio (`agenda/[id]`), il nuovo appuntamento arriva con la 16.
 // I dati e le loro regole sono in src/lib/gestionale (vedi docs/guida/gestionale.md).
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
@@ -30,7 +30,6 @@ import {
   grigliaDellaSettimana,
   minutiNelGiorno,
   useAgenda,
-  useAgendaInTempoReale,
   useAnnullati,
   useApriAppuntamento,
   useDettaglioAppuntamento,
@@ -105,8 +104,8 @@ export default function Agenda() {
   const quantiGiorni = settimana ? 7 : 1;
 
   const lettura = useAgenda(dal ? { dal, giorni: quantiGiorni } : null, { attiva });
-  // Un cambio fatto altrove (un cliente che prenota, un collega) rilegge subito il giorno toccato.
-  useAgendaInTempoReale(attiva);
+  // Un cambio fatto altrove (un cliente che prenota, un collega) rilegge subito il giorno toccato:
+  // il canale lo tiene il layout dell'agenda, acceso anche con il dettaglio aperto sopra.
   // Durante il cambio di giorno (o di vista) la lettura vecchia resta come segnaposto: qui vale
   // solo quella del periodo mostrato, altrimenti si vedrebbero per un attimo i dati di ieri.
   const agenda =

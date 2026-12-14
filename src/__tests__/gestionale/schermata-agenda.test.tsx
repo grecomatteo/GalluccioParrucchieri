@@ -1,7 +1,7 @@
 // La schermata dell'agenda con il router vero: giorno, vista e barbiere nell'indirizzo, frecce,
 // "Oggi", striscia dei giorni, pillole dei barbieri, colonne affiancate su schermo largo,
 // settimana di un barbiere, caricamento, errore, giorno chiuso, dati non aggiornati.
-import { Slot } from 'expo-router';
+import { router, Slot } from 'expo-router';
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import { AccessibilityInfo, AppState, Platform, type AppStateStatus } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -503,5 +503,13 @@ describe('agenda in tempo reale', () => {
     mockTempoReale.length = 0;
     await renderRouter(rotte, { initialUrl: '/agenda' });
     expect(mockTempoReale.at(-1)).toBe(true);
+  });
+
+  it('resta acceso con il dettaglio aperto sopra: niente uscita e rientro a ogni tocco', async () => {
+    mockTempoReale.length = 0;
+    await renderRouter(rotte, { initialUrl: '/agenda' });
+    await act(() => router.push('/agenda/c0000000-0000-4000-8000-000000000001'));
+    expect(screen).toHavePathname('/agenda/c0000000-0000-4000-8000-000000000001');
+    expect(mockTempoReale).not.toContain(false);
   });
 });

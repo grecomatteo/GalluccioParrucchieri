@@ -5,7 +5,7 @@
 // dell'inizio ed "Era venuto"; sotto, lo storico. Il server ricontrolla ogni azione: se rifiuta
 // (cambiato da un altro, già iniziato) il dettaglio è già stato riletto e lo dice.
 import { useIsFocused } from 'expo-router';
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Linking, Pressable, View } from 'react-native';
 
 import { spazioSuSito } from '@/components/accessibilita';
@@ -132,6 +132,9 @@ function Dettaglio({
   const [conferma, setConferma] = useState(false);
   const [rifiuto, setRifiuto] = useState<ErroreSalone | null>(null);
   const inviando = useRef(false);
+  // Se il dettaglio sparisce a metà di un'azione (l'appuntamento non si legge più) le risposte di
+  // `mutate` non arrivano: il pannello non resta bloccato come "occupato", senza chiusura.
+  useEffect(() => () => onOccupato(false), [onOccupato]);
 
   const nome = nomeCliente(d.cliente);
   const azioni = azioniDettaglio(d, adesso);
@@ -183,7 +186,7 @@ function Dettaglio({
       d.cliente.tipo === 'app'
         ? `Avvisiamo ${d.cliente.nome} con una notifica e un’email.`
         : d.cliente.tipo === 'senza_app'
-          ? `${d.cliente.nome} non ha l’app: chiamalo tu.`
+          ? `${d.cliente.nome} non ha l’app: per avvisare, chiama tu.`
           : 'Il posto si libera subito.';
     return (
       <View style={{ gap: tema.spazio.m }} testID="conferma-annulla">
