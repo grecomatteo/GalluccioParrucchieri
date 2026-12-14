@@ -115,8 +115,14 @@ beforeEach(() => {
   mockArchivio.clear();
   mockFascia.mockReturnValue('compatta');
   dimenticaRitorno();
+  // Orologio fisso, mercoledì 9 dicembre 2026 alle 9:41 a Roma: gli orari della settimana
+  // segnano "oggi" sul giorno vero, e con l'orologio vero il martedì le etichette cambiavano.
+  jest.useFakeTimers({ now: new Date('2026-12-09T08:41:00Z'), advanceTimers: true });
 });
-afterEach(() => clienti.splice(0).forEach((c) => c.clear()));
+afterEach(() => {
+  clienti.splice(0).forEach((c) => c.clear());
+  jest.useRealTimers();
+});
 
 describe('Home del visitatore', () => {
   it('mostra la presentazione pubblica, contatti, barbieri e orari del database', async () => {
