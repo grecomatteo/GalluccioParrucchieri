@@ -18,12 +18,11 @@ import {
   rigaTrovato,
   useCercaClienti,
   type NomeNuovo,
+  type SceltaChi,
 } from '@/lib/gestionale';
 import { tema } from '@/theme';
 
-export type SceltaChi =
-  | { tipo: 'app' | 'senza_app'; id: string; nome: string; riga: string }
-  | { tipo: 'nuovo'; campi: NomeNuovo };
+export type { SceltaChi };
 
 export type PropsChiViene = {
   scelta: SceltaChi | null;

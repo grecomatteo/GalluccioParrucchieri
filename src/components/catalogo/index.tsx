@@ -14,6 +14,7 @@ import { BarraMenu, type VoceMenu } from '@/components/barra-menu';
 import { BarraRiepilogo } from '@/components/barra-riepilogo';
 import { Campo } from '@/components/campo';
 import { CampoCodice } from '@/components/campo-codice';
+import { RigaScelta } from '@/components/riga-scelta';
 import { CampoSuggerimenti } from '@/components/campo-suggerimenti';
 import { CampoPrezzo } from '@/components/campo-prezzo';
 import { CardEvidenziata, CardEvidenziataSkeleton } from '@/components/card-evidenziata';
@@ -352,6 +353,26 @@ export function Catalogo() {
         />
         <Campo etichetta="Nome" value="" errore="Scrivi il tuo nome." />
         <Campo etichetta="Campo disattivato" value="Non si cambia" disattivato />
+      </Sezione>
+
+      <Sezione nome="Riga di scelta">
+        <View>
+          <RigaScelta
+            icona="forbici"
+            nome="Servizio"
+            valore="Taglio · 30 min · 18 €"
+            onPress={() => undefined}
+          />
+          <RigaScelta icona="clienti" nome="Barbiere" valore={null} onPress={() => undefined} />
+          <RigaScelta
+            icona="orario"
+            nome="Giorno e ora"
+            valore={null}
+            motivo="Prima scegli servizio e barbiere"
+            onPress={() => undefined}
+            separatore={false}
+          />
+        </View>
       </Sezione>
 
       <Sezione nome="Campo con suggerimenti">

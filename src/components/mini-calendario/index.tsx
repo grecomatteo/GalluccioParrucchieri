@@ -3,7 +3,12 @@
 // testo nero (come ogni selezionato), oggi ha il numero in oro. Toccare un giorno lo sceglie; il
 // componente non sa cosa ne fa chi lo usa (l'agenda apre quel giorno).
 // Per lo screen reader è un gruppo di scelte esclusive: ogni giorno si legge per esteso.
-import { Pressable, View, type PressableStateCallbackType } from 'react-native';
+import {
+  Pressable,
+  useWindowDimensions,
+  View,
+  type PressableStateCallbackType,
+} from 'react-native';
 
 import { spazioSuSito } from '@/components/accessibilita';
 import { GruppoScelte } from '@/components/gruppo-scelte';
@@ -11,6 +16,7 @@ import { Icona } from '@/components/icona';
 import { Testo } from '@/components/testo';
 import { nomeGiorno, nomeMese, type Giorno } from '@/lib/salone/fuso';
 import { tema } from '@/theme';
+import { larghezzaInColonna } from '@/theme/scala-sito';
 
 import {
   giornoDellaSettimana,
@@ -70,16 +76,24 @@ export function MiniCalendario({
   testID,
 }: PropsMiniCalendario) {
   const titolo = titoloMese(mese);
+  // Sotto i 240 punti (lo zoom del browser al 200%) sette giorni nella card non arrivano ai 24
+  // punti dell'area toccabile minima (WCAG 2.5.8): il calendario grande, che sta sempre dentro il
+  // margine della schermata o del pannello, si allarga fino ai bordi dello schermo.
+  const larghezzaFinestra = useWindowDimensions().width;
+  const aiBordi = grande && larghezzaFinestra < larghezzaInColonna;
   return (
     <View
       testID={testID}
       style={{
         backgroundColor: tema.colori.superficie,
-        borderRadius: tema.raggio.card,
+        borderRadius: aiBordi ? 0 : tema.raggio.card,
         borderWidth: 1,
+        borderLeftWidth: aiBordi ? 0 : 1,
+        borderRightWidth: aiBordi ? 0 : 1,
         borderColor: tema.colori.bordo,
+        marginHorizontal: aiBordi ? -tema.spazio.margineSchermata : 0,
         paddingVertical: tema.spazio.s,
-        paddingHorizontal: tema.spazio.xs,
+        paddingHorizontal: aiBordi ? 0 : tema.spazio.xs,
         gap: tema.spazio.xs,
       }}
     >

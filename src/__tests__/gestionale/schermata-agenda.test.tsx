@@ -157,6 +157,8 @@ const rotte = {
   '(gestionale)/agenda/index': Agenda,
   // Il dettaglio ha i suoi test (dettaglio-agenda.test.tsx): qui basta che si apra.
   '(gestionale)/agenda/[id]': () => null,
+  // Il nuovo appuntamento ha i suoi test (schermata-nuovo-appuntamento.test.tsx).
+  '(gestionale)/agenda/nuovo': () => null,
 };
 
 // AppState.addEventListener è una funzione finta del preset, condivisa da tutto il file (vedi
@@ -205,6 +207,19 @@ describe('agenda, vista Giorno', () => {
     await renderRouter(rotte, { initialUrl: '/agenda' });
     await fireEvent.press(screen.getByTestId('blocco-a2'));
     expect(screen).toHavePathname('/agenda/a2');
+  });
+
+  it('il "+" apre il nuovo appuntamento sul barbiere della colonna', async () => {
+    await renderRouter(rotte, { initialUrl: '/agenda' });
+    await fireEvent.press(screen.getByLabelText('Nuovo appuntamento'));
+    expect(screen).toHavePathname('/agenda/nuovo');
+    expect(screen).toHaveSearchParams({ barbiere: 'b2' });
+  });
+
+  it('senza rete il "+" è spento', async () => {
+    mockSoloLettura = true;
+    await renderRouter(rotte, { initialUrl: '/agenda' });
+    expect(screen.getByLabelText('Nuovo appuntamento')).toBeDisabled();
   });
 
   it('lasciata aperta di notte, al mattino passa al giorno nuovo', async () => {

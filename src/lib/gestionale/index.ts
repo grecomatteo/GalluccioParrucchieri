@@ -37,6 +37,7 @@ export * from './errori';
 export * from './griglia';
 export * from './impostazioni';
 export * from './operazioni';
+export * from './nuovo';
 export * from './orari';
 export * from './servizi';
 export * from './settimana';

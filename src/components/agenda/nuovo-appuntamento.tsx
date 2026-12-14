@@ -1,0 +1,420 @@
+// Nuovo appuntamento del gestionale (schermate 27 e 46): "Chi viene?", poi servizio, barbiere,
+// giorno e ora, ognuno in un pannello; "Salva appuntamento" chiama `salone_nuovo_appuntamento`.
+// Dal tocco su uno spazio libero dell'agenda arrivano già barbiere e ora (`?barbiere&inizio`).
+// Le risposte del server che chiedono qualcosa (fuori orario, telefono già noto) aprono un
+// pannello di conferma e riprovano con la risposta; le altre restano scritte sopra il pulsante.
+// Il salvataggio non parte due volte (doppio tocco) e mentre è in corso non si esce.
+import { router, usePreventRemove } from 'expo-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { View } from 'react-native';
+
+import { AvvisoInLinea } from '@/components/avviso';
+import { AzioneTesto } from '@/components/azione-testo';
+import { ErroreSezione } from '@/components/home/sezione';
+import { SchermataModulo } from '@/components/modulo';
+import { PannelloDalBasso } from '@/components/pannello';
+import { Pulsante } from '@/components/pulsante';
+import { RigaScelta, RigaSceltaSkeleton } from '@/components/riga-scelta';
+import { GruppoSkeleton } from '@/components/skeleton';
+import { Testata } from '@/components/testata';
+import { Testo, Titolo } from '@/components/testo';
+import {
+  chiLoFa,
+  chiPerIlServer,
+  cosaManca,
+  erroreDelSalone,
+  giaRegistrati,
+  giornoNelSalone,
+  testoQuando,
+  testoServizio,
+  useNuovoAppuntamentoSalone,
+  useServiziDelSalone,
+  useSoloLettura,
+  type ErroreSalone,
+  type GiaRegistrato,
+  type SceltaChi,
+} from '@/lib/gestionale';
+import { tornaIndietro } from '@/lib/navigazione/indietro';
+import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
+import { adessoServer } from '@/lib/orologio';
+import { useSalone } from '@/lib/salone';
+import { tema } from '@/theme';
+
+import { ChiViene } from './chi-viene';
+import { SceltaBarbiere, SceltaQuando, SceltaServizio } from './scelte-nuovo';
+
+export type PropsNuovoAppuntamento = {
+  /** Dal tocco su uno spazio libero, o il barbiere di chi è collegato. */
+  barbiereIniziale: string | null;
+  inizioIniziale: Date | null;
+};
+
+type Pannello =
+  | { tipo: 'servizio' | 'barbiere' | 'quando' }
+  | { tipo: 'fuori_orario'; titolo: string }
+  | { tipo: 'telefono'; gia: GiaRegistrato[] };
+
+type Opzioni = { fuoriOrarioOk?: boolean; creaComunque?: boolean; chi?: SceltaChi };
+
+export function NuovoAppuntamento({ barbiereIniziale, inizioIniziale }: PropsNuovoAppuntamento) {
+  const salone = useSalone();
+  const fuso = salone.data?.fuso ?? null;
+  const catalogo = useServiziDelSalone();
+  const soloLettura = useSoloLettura();
+  const salvataggio = useNuovoAppuntamentoSalone();
+  const sbloccaUscita = usePreventRemove(salvataggio.isPending);
+  // Il pulsante sta sopra il menu del gestionale, che galleggia in basso.
+  const spazioSotto = useSpazioSottoIlMenu();
+
+  const [chi, setChi] = useState<SceltaChi | null>(null);
+  const [servizioId, setServizioId] = useState<string | null>(null);
+  const [barbiereId, setBarbiereId] = useState<string | null>(barbiereIniziale);
+  const [inizio, setInizio] = useState<Date | null>(inizioIniziale);
+  const [giorno, setGiorno] = useState<string | null>(null);
+  const [pannello, setPannello] = useState<Pannello | null>(null);
+  const [avviso, setAvviso] = useState<
+    (Pick<ErroreSalone, 'titolo' | 'testo'> & { vedi?: string | null }) | null
+  >(null);
+  const [mostraErrori, setMostraErrori] = useState(false);
+  const inviando = useRef(false);
+  // Le risposte già date (fuori orario sì, è un'altra persona) valgono anche per il tentativo
+  // dopo: confermato il fuori orario, "No, è un'altra persona" non lo richiede. Si azzerano
+  // appena cambia una scelta.
+  const confermate = useRef<Opzioni>({});
+  useEffect(() => {
+    confermate.current = {};
+  }, [chi, servizioId, barbiereId, inizio]);
+
+  const servizi = useMemo(
+    () =>
+      (catalogo.data?.servizi ?? []).filter(
+        (s) => s.attivo && chiLoFa(s, catalogo.data?.barbieri ?? []).length > 0,
+      ),
+    [catalogo.data],
+  );
+  const servizio = servizi.find((s) => s.id === servizioId) ?? null;
+  const chiFa = useMemo(
+    () =>
+      servizio
+        ? chiLoFa(servizio, catalogo.data?.barbieri ?? [])
+        : (catalogo.data?.barbieri ?? [])
+            .filter((b) => b.attivo)
+            .map((barbiere) => ({ barbiere, durataMinuti: null })),
+    [servizio, catalogo.data],
+  );
+  const barbiere = chiFa.find((c) => c.barbiere.id === barbiereId) ?? null;
+  // Il giorno del calendario: quello scelto, poi quello dell'ora già scelta, poi oggi.
+  const giornoMostrato =
+    giorno ??
+    (fuso && inizio ? giornoNelSalone(inizio, fuso) : null) ??
+    (fuso ? giornoNelSalone(adessoServer(), fuso) : null);
+
+  function scegliServizio(id: string) {
+    setServizioId(id);
+    const nuovo = servizi.find((s) => s.id === id);
+    // Il barbiere che non fa il servizio nuovo si toglie; l'ora resta (il server la ricontrolla).
+    if (
+      nuovo &&
+      barbiereId &&
+      !chiLoFa(nuovo, catalogo.data?.barbieri ?? []).some((c) => c.barbiere.id === barbiereId)
+    ) {
+      setBarbiereId(null);
+    }
+    setAvviso(null);
+    setPannello(null);
+  }
+
+  async function salva(nuove: Opzioni = {}) {
+    if (inviando.current) return;
+    const { chi: _chi, ...daRicordare } = nuove;
+    confermate.current = { ...confermate.current, ...daRicordare };
+    const opzioni: Opzioni = { ...confermate.current, chi: nuove.chi };
+    const scelta = opzioni.chi ?? chi;
+    setMostraErrori(true);
+    const manca = cosaManca({
+      chi: scelta,
+      servizioId: servizio?.id ?? null,
+      barbiereId: barbiere?.barbiere.id ?? null,
+      inizio,
+    });
+    const chiServer = chiPerIlServer(scelta, opzioni.creaComunque);
+    if (manca || !chiServer || !servizio || !barbiere || !inizio) {
+      setAvviso({ titolo: manca ?? 'Controlla i dati del cliente', testo: '' });
+      return;
+    }
+    inviando.current = true;
+    setAvviso(null);
+    try {
+      const giornoFatto = fuso ? giornoNelSalone(inizio, fuso) : null;
+      await salvataggio.mutateAsync({
+        chi: chiServer,
+        servizioId: servizio.id,
+        barbiereId: barbiere.barbiere.id,
+        inizio,
+        fuoriOrarioOk: opzioni.fuoriOrarioOk,
+      });
+      setPannello(null);
+      sbloccaUscita();
+      // L'agenda del giorno dell'appuntamento, sulla colonna del barbiere: il blocco nuovo è lì.
+      router.dismissTo({
+        pathname: '/agenda',
+        params: { ...(giornoFatto ? { giorno: giornoFatto } : {}), barbiere: barbiere.barbiere.id },
+      });
+    } catch (errore) {
+      const nomeCliente =
+        scelta?.tipo === 'nuovo' ? scelta.campi.nome.trim() : (scelta?.nome ?? null);
+      const e = erroreDelSalone(errore, { barbiere: barbiere.barbiere.nome, cliente: nomeCliente });
+      if (e.azione === 'conferma_fuori_orario') {
+        setPannello({ tipo: 'fuori_orario', titolo: e.titolo });
+        return;
+      }
+      if (e.azione === 'telefono_esistente') {
+        const gia = giaRegistrati(errore);
+        if (gia.length > 0) {
+          setPannello({ tipo: 'telefono', gia });
+          return;
+        }
+      }
+      setPannello(null);
+      if (e.azione === 'scegli_orario') setInizio(null);
+      if (e.azione === 'cliente_occupato') {
+        // Il server non dice quale: "Vedi" apre l'elenco di quel giorno, dove c'è.
+        setAvviso({ ...e, vedi: fuso ? giornoNelSalone(inizio, fuso) : null });
+        return;
+      }
+      if (e.azione === 'scegli_di_nuovo') {
+        setServizioId(null);
+        setBarbiereId(null);
+      }
+      setAvviso(e);
+    } finally {
+      inviando.current = false;
+    }
+  }
+
+  if ((catalogo.isError && !catalogo.data) || (salone.isError && !fuso)) {
+    return (
+      <SchermataModulo spazioInFondo={spazioSotto}>
+        <Intestazione />
+        <ErroreSezione
+          onRiprova={() => {
+            void catalogo.refetch();
+            void salone.refetch();
+          }}
+          testID="nuovo-errore"
+        />
+      </SchermataModulo>
+    );
+  }
+
+  const pronto = catalogo.data && fuso;
+  const senzaApp = chi !== null && chi.tipo !== 'app';
+  const pannelloScelte =
+    pannello?.tipo === 'servizio' || pannello?.tipo === 'barbiere' || pannello?.tipo === 'quando';
+
+  return (
+    <SchermataModulo
+      spazioInFondo={spazioSotto}
+      piede={
+        <View style={{ gap: tema.spazio.s }}>
+          {avviso ? (
+            <View style={{ gap: tema.spazio.xs }}>
+              <AvvisoInLinea>
+                {avviso.testo ? `${avviso.titolo}. ${avviso.testo}` : `${avviso.titolo}.`}
+              </AvvisoInLinea>
+              {avviso.vedi ? (
+                <AzioneTesto
+                  titolo="Vedi"
+                  etichetta="Vedi l’altro appuntamento nell’elenco del giorno"
+                  onPress={() =>
+                    router.dismissTo({
+                      pathname: '/agenda',
+                      params: { giorno: avviso.vedi as string, vista: 'elenco' },
+                    })
+                  }
+                  testID="vedi-occupato"
+                />
+              ) : null}
+            </View>
+          ) : soloLettura ? (
+            <AvvisoInLinea tipo="informazione">
+              Senza rete l’agenda si può solo guardare.
+            </AvvisoInLinea>
+          ) : null}
+          <Pulsante
+            titolo="Salva appuntamento"
+            onPress={() => void salva()}
+            inCaricamento={salvataggio.isPending && pannello === null}
+            disattivato={soloLettura || !pronto}
+            testID="salva-appuntamento"
+          />
+        </View>
+      }
+    >
+      <Intestazione />
+      <ChiViene scelta={chi} onCambia={setChi} mostraErrori={mostraErrori} />
+
+      {!pronto ? (
+        <GruppoSkeleton etichetta="Caricamento di servizi e barbieri">
+          <RigaSceltaSkeleton />
+          <RigaSceltaSkeleton />
+          <RigaSceltaSkeleton />
+        </GruppoSkeleton>
+      ) : (
+        <View>
+          <RigaScelta
+            icona="forbici"
+            nome="Servizio"
+            valore={
+              servizio
+                ? testoServizio(
+                    servizio.nome,
+                    barbiere?.durataMinuti ?? servizio.durataMinuti,
+                    servizio.prezzoCentesimi,
+                  )
+                : null
+            }
+            onPress={() => setPannello({ tipo: 'servizio' })}
+            testID="riga-servizio"
+          />
+          <RigaScelta
+            icona="clienti"
+            nome="Barbiere"
+            valore={barbiere?.barbiere.nome ?? null}
+            onPress={() => setPannello({ tipo: 'barbiere' })}
+            testID="riga-barbiere"
+          />
+          <RigaScelta
+            icona="orario"
+            nome="Giorno e ora"
+            valore={inizio ? testoQuando(inizio, fuso, adessoServer()) : null}
+            onPress={() => setPannello({ tipo: 'quando' })}
+            motivo={servizio && barbiere ? undefined : 'Prima scegli servizio e barbiere'}
+            separatore={false}
+            testID="riga-quando"
+          />
+        </View>
+      )}
+
+      {senzaApp ? (
+        <Testo stile="secondario" testID="nota-senza-app">
+          Senza l’app non riceve avvisi. Se un giorno si registra, lo colleghi dalla scheda cliente.
+        </Testo>
+      ) : null}
+
+      <PannelloDalBasso
+        visibile={pannelloScelte}
+        onChiudi={() => setPannello(null)}
+        titolo={
+          pannello?.tipo === 'servizio'
+            ? 'Servizio'
+            : pannello?.tipo === 'barbiere'
+              ? 'Barbiere'
+              : 'Giorno e ora'
+        }
+      >
+        {pannello?.tipo === 'servizio' ? (
+          <SceltaServizio servizi={servizi} scelto={servizioId} onScegli={scegliServizio} />
+        ) : pannello?.tipo === 'barbiere' ? (
+          <SceltaBarbiere
+            barbieri={chiFa}
+            scelto={barbiereId}
+            onScegli={(id) => {
+              setBarbiereId(id);
+              setAvviso(null);
+              setPannello(null);
+            }}
+          />
+        ) : pannello?.tipo === 'quando' && servizio && barbiere && fuso && giornoMostrato ? (
+          <SceltaQuando
+            servizioId={servizio.id}
+            barbiereId={barbiere.barbiere.id}
+            nomeBarbiere={barbiere.barbiere.nome}
+            fuso={fuso}
+            giorno={giornoMostrato}
+            inizio={inizio}
+            onGiorno={setGiorno}
+            onScegli={(istante) => {
+              setInizio(istante);
+              setAvviso(null);
+              setPannello(null);
+            }}
+          />
+        ) : null}
+      </PannelloDalBasso>
+
+      <PannelloDalBasso
+        visibile={pannello?.tipo === 'fuori_orario'}
+        onChiudi={() => setPannello(null)}
+        chiudibile={!salvataggio.isPending}
+        titolo={pannello?.tipo === 'fuori_orario' ? pannello.titolo : undefined}
+      >
+        <View style={{ gap: tema.spazio.m }}>
+          <Testo>Lo segno lo stesso? Il barbiere lo vede in agenda come fuori orario.</Testo>
+          <Pulsante
+            titolo="Sì, segnalo"
+            onPress={() => void salva({ fuoriOrarioOk: true })}
+            inCaricamento={salvataggio.isPending}
+            testID="conferma-fuori-orario"
+          />
+          <Pulsante
+            titolo="Scelgo un’altra ora"
+            variante="secondario"
+            disattivato={salvataggio.isPending}
+            onPress={() => {
+              // Due pannelli non si aprono uno sull'altro: si chiude e si torna alla riga.
+              setInizio(null);
+              setPannello(null);
+            }}
+          />
+        </View>
+      </PannelloDalBasso>
+
+      <PannelloDalBasso
+        visibile={pannello?.tipo === 'telefono'}
+        onChiudi={() => setPannello(null)}
+        chiudibile={!salvataggio.isPending}
+        titolo="Questo telefono c’è già"
+      >
+        <View style={{ gap: tema.spazio.m }}>
+          {pannello?.tipo === 'telefono'
+            ? pannello.gia.map((g) => (
+                <Pulsante
+                  key={`${g.tipo}:${g.id}`}
+                  titolo={`Sì, è ${g.nome}`}
+                  disattivato={salvataggio.isPending}
+                  onPress={() => {
+                    const scelta: SceltaChi = {
+                      tipo: g.tipo,
+                      id: g.id,
+                      nome: g.nome,
+                      riga: g.tipo === 'app' ? 'Cliente con l’app' : 'Senza app',
+                    };
+                    setChi(scelta);
+                    void salva({ chi: scelta });
+                  }}
+                  testID={`e-lui-${g.id}`}
+                />
+              ))
+            : null}
+          <Pulsante
+            titolo="No, è un’altra persona"
+            variante="secondario"
+            inCaricamento={salvataggio.isPending}
+            onPress={() => void salva({ creaComunque: true })}
+            testID="altra-persona"
+          />
+        </View>
+      </PannelloDalBasso>
+    </SchermataModulo>
+  );
+}
+
+function Intestazione() {
+  return (
+    <View style={{ gap: tema.spazio.s }}>
+      <Testata etichetta="Nuovo appuntamento" onIndietro={() => tornaIndietro('/agenda')} />
+      <Titolo livello="l">Chi viene?</Titolo>
+    </View>
+  );
+}
