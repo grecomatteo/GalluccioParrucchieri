@@ -71,6 +71,8 @@ I barbieri non leggono più dall'API né i profili né le righe degli appuntamen
 
 **Contatti e regole del salone** (PR 21): indirizzo, telefono, WhatsApp, Instagram, posizione e santo patrono sono dati del salone, non di persone: pubblici, li legge anche chi non ha un account. La posizione si incolla dalla mappa: l'app non chiede il permesso di localizzazione (niente da dichiarare negli store, decisione T3-16). Le regole delle prenotazioni non contengono dati personali.
 
+**Barbieri e foto** (PR 20b): nome e foto di un barbiere sono dati personali dello staff, pubblici nell'app (Home e prenotazione) per scelta del salone. Li cambia solo il proprietario. La foto si mette solo con il consenso del barbiere, che può chiedere di toglierla quando vuole ("Togli la foto": il file si cancella dallo Storage appena salvato, e un file rimasto per un errore lo toglie la pulizia delle foto orfane alla prossima apertura dell'elenco; nelle cache pubbliche resta al massimo un giorno, perché il caricamento le dà `Cache-Control` di 24 ore); da preparare nell'informativa dello staff (T3-22). L'app ridimensiona la foto e la salva in WebP prima di caricarla: il file caricato non ha i metadati della fotocamera (posizione, modello), e le foto mostrate passano comunque dalla trasformazione delle immagini, che li toglie. La fotocamera chiede il permesso solo al tocco su "Scatta una foto"; la galleria usa il selettore di sistema, che non chiede permessi e dà all'app solo la foto scelta. Il microfono è escluso (`microphonePermission: false`: niente `RECORD_AUDIO` su Android, niente testo del microfono su iPhone), la memoria esterna resta bloccata.
+
 Un membro dello staff può eliminare il proprio account dall'app come un cliente (App Store 5.1.1(v), GDPR art. 17): perde ruolo e collegamento alla scheda, mentre la scheda del barbiere (nome e foto, pubblici) e gli appuntamenti dei clienti restano al salone (decisione T3-15). L'unica eccezione è l'ultimo proprietario: l'app gli chiede di dare prima il ruolo a un'altra persona, altrimenti nessuno potrebbe più gestire il salone.
 
 ## Schede degli store
@@ -78,7 +80,7 @@ Un membro dello staff può eliminare il proprio account dall'app come un cliente
 **App Store (Privacy dell'app).**
 
 - Dati di contatto: nome, email, telefono. Collegati all'identità, per la funzionalità dell'app.
-- Contenuto dell'utente: altro, cioè gli appuntamenti.
+- Contenuto dell'utente: altro, cioè gli appuntamenti; foto, cioè quelle dei barbieri caricate dal proprietario (per la funzionalità dell'app, non collegate al cliente).
 - Identificatori: ID del dispositivo, cioè il token push.
 - Nessun tracciamento. Data di nascita solo se data.
 - Notifiche: solo messaggi di servizio, più le promozionali con consenso esplicito (regola 4.5.4).
@@ -87,13 +89,16 @@ Un membro dello staff può eliminare il proprio account dall'app come un cliente
 
 - Informazioni personali: nome, email, telefono, data di nascita (facoltativa).
 - Attività nell'app: appuntamenti.
+- Foto e video: foto, cioè quelle dei barbieri caricate dal proprietario (funzionalità dell'app, non condivise).
 - ID dispositivo o altri ID: il token push.
 - Tutto cifrato in transito. Il cliente può chiedere l'eliminazione dall'app.
 - Nessuna condivisione per pubblicità.
-- Permessi bloccati nel manifest (`app.config.ts`): calendario, finestre sopra le altre app, memoria esterna.
+- Permessi bloccati nel manifest (`app.config.ts`): calendario, finestre sopra le altre app, memoria esterna; il microfono non c'è (`microphonePermission: false`). La fotocamera (`CAMERA`) c'è per la foto dei barbieri e si chiede solo al tocco; per la galleria niente `READ_MEDIA_IMAGES`: il selettore di foto di sistema non lo richiede (regola di Google Play sui permessi di foto e video).
 
 **Testi dei permessi su iPhone.**
 
 - Calendario: solo con iOS 16, al tocco su "Aggiungi al calendario".
+- Fotocamera (`NSCameraUsageDescription`): "Serve per scattare la foto di un barbiere, che i clienti vedono nell’app.", solo al tocco su "Scatta una foto" nel gestionale.
+- Foto (`NSPhotoLibraryUsageDescription`): "Serve per scegliere dalla galleria la foto di un barbiere, che i clienti vedono nell’app." La galleria usa il selettore di sistema, che non chiede il permesso: la chiave c'è perché la scrive il plugin.
 - Promemoria: la chiave c'è perché la scrive il plugin; l'app non li usa.
 - Notifiche: spiegazione propria prima della richiesta di sistema ("Ti avvisiamo noi").

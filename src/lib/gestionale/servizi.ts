@@ -18,6 +18,8 @@ export type BarbiereDelSalone = {
   nome: string;
   fotoPercorso: string | null;
   attivo: boolean;
+  /** Posto nell'elenco del salone (un barbiere nuovo va dopo l'ultimo). */
+  ordine: number;
 };
 
 /** Chi fa un servizio, con la sua durata: vuota = quella del servizio. */
@@ -49,7 +51,11 @@ export async function leggiServiziDelSalone(client: ClientSupabase): Promise<Ser
       )
       .order('ordine')
       .order('nome'),
-    client.from('barbieri').select('id, nome, foto_percorso, attivo').order('ordine').order('nome'),
+    client
+      .from('barbieri')
+      .select('id, nome, foto_percorso, attivo, ordine')
+      .order('ordine')
+      .order('nome'),
   ]);
   if (servizi.error) throw servizi.error;
   if (barbieri.error) throw barbieri.error;
@@ -71,6 +77,7 @@ export async function leggiServiziDelSalone(client: ClientSupabase): Promise<Ser
       nome: b.nome.trim(),
       fotoPercorso: b.foto_percorso,
       attivo: b.attivo,
+      ordine: b.ordine,
     })),
   };
 }
@@ -302,7 +309,7 @@ export function useServiziDelSalone() {
  * dipendono dalle durate) e quello che legge il cliente (catalogo, orari). Si rileggono subito solo
  * le letture in vista; le altre alla prossima apertura.
  */
-function rileggiDopoServizi(client: QueryClient, idUtente: string, errore: unknown) {
+export function rileggiDopoServizi(client: QueryClient, idUtente: string, errore: unknown) {
   void client.invalidateQueries({ queryKey: chiaviGestionale.tutto(idUtente) });
   void client.invalidateQueries({ queryKey: ['salone'] });
   void client.invalidateQueries({ queryKey: ['prenotazione'] });
