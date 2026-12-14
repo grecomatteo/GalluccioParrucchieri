@@ -20,6 +20,7 @@ export function messaggiPush(n: Notifica, adesso: Date): MessaggioPush[] {
       barbiere: n.barbiere,
       fusoOrario: n.fusoOrario,
       cliente: n.cliente ?? null,
+      serie: n.serie ?? null,
     },
     adesso,
   );
