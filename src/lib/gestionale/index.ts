@@ -24,6 +24,7 @@ export * from './griglia';
 export * from './impostazioni';
 export * from './operazioni';
 export * from './orari';
+export * from './settimana';
 export * from './valori-salone';
 
 /**

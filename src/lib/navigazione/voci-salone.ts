@@ -12,7 +12,7 @@ export type VoceSalone = {
   descrizione: string;
   icona: NomeIcona;
   /** Dove porta; `null` finché la schermata non c'è. */
-  rotta: '/salone/account' | '/salone/contatti' | '/salone/regole' | null;
+  rotta: '/salone/account' | '/salone/contatti' | '/salone/orari' | '/salone/regole' | null;
   /** Anche il barbiere la vede. */
   barbiere: boolean;
 };
@@ -42,7 +42,7 @@ const gruppi: readonly (readonly VoceSalone[])[] = [
       titolo: 'Orari, chiusure e assenze',
       descrizione: 'Orario del salone e di ogni barbiere',
       icona: 'orario',
-      rotta: null,
+      rotta: '/salone/orari',
       barbiere: true,
     },
     {
