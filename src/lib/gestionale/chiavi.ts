@@ -49,6 +49,8 @@ export const chiaviGestionale = {
   fuoriOrario: (idUtente: string) => ['gestionale', idUtente, 'fuori-orario'] as const,
   /** Chi può entrare: lo staff con le email, e le schede dei barbieri da collegare. */
   accessi: (idUtente: string) => ['gestionale', idUtente, 'accessi'] as const,
+  /** "Chi viene?": i clienti trovati per un testo (già pulito con `testoDaCercare`). */
+  clienti: (idUtente: string, testo: string) => ['gestionale', idUtente, 'clienti', testo] as const,
   tuttiOrariLiberi: (idUtente: string) => ['gestionale', idUtente, 'orari-liberi'] as const,
   orariLiberi: (idUtente: string, r: RichiestaOrariLiberi) =>
     [

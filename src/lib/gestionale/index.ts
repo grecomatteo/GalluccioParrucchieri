@@ -2,7 +2,13 @@
 // src/lib/dati/. Ogni argomento ha il suo file (agenda, appuntamento, orari, operazioni; poi
 // clienti, chiusure, serie, orari del salone… con le PR dei prossimi thread). Guida:
 // docs/guida/gestionale.md, "Dati dell'agenda".
-import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
 
 import { riprovaSeServe } from '@/lib/appuntamenti';
 import { aggiungiGiorni } from '@/lib/prenotazione/orari';
@@ -13,6 +19,7 @@ import { supabase } from '@/lib/supabase';
 import { condividiAgenda, dataValida, leggiAgenda, type Agenda } from './agenda';
 import { leggiAnnullati } from './annullati';
 import { leggiDettaglio } from './appuntamento';
+import { attesaRicerca, cercaClienti, testoDaCercare } from './clienti';
 import { chiaviGestionale, type RichiestaAgenda, type RichiestaOrariLiberi } from './chiavi';
 import { segnaEsitoLettura } from './operazioni';
 import { leggiOrariLiberiSalone } from './orari';
@@ -25,6 +32,7 @@ export * from './appuntamento';
 export * from './barbieri';
 export * from './dettaglio';
 export * from './chiavi';
+export * from './clienti';
 export * from './errori';
 export * from './griglia';
 export * from './impostazioni';
@@ -197,4 +205,39 @@ export function useOrariLiberiSalone(r: RichiestaOrariLiberi | null, { attiva }:
     refetchOnWindowFocus: attiva ? 'always' : false,
     retry: riprovaSeServe,
   });
+}
+
+/**
+ * "Chi viene?": cerca 150 ms dopo l'ultima lettera, con il testo pulito (`testoDaCercare`); un
+ * testo che non basta non cerca. La ricerca superata da quella della lettera dopo si annulla (il
+ * segnale di TanStack Query), e intanto restano i risultati di prima (`isPlaceholderData`): la
+ * lista non sparisce a ogni lettera.
+ */
+export function useCercaClienti(scritto: string) {
+  const idUtente = useSessione().sessione?.user.id ?? null;
+  const pulito = testoDaCercare(scritto);
+  const [ultimo, setUltimo] = useState(pulito);
+  useEffect(() => {
+    if (pulito === null) return;
+    const t = setTimeout(() => setUltimo(pulito), attesaRicerca);
+    return () => clearTimeout(t);
+  }, [pulito]);
+  // Un testo che non basta azzera subito, senza aspettare.
+  const testo = pulito === null ? null : ultimo;
+  const lettura = useQuery({
+    queryKey: chiaviGestionale.clienti(idUtente ?? '', testo ?? ''),
+    queryFn: ({ signal }) => cercaClienti(supabase(), testo as string, signal),
+    enabled: idUtente !== null && testo !== null,
+    staleTime: 30_000,
+    retry: riprovaSeServe,
+    placeholderData: keepPreviousData,
+  });
+  return {
+    /** Il testo dei risultati mostrati (per le lettere in oro), o null. */
+    cercato: testo,
+    /** Si sta aspettando: l'attesa dopo l'ultima lettera o la risposta. */
+    inAttesa: pulito !== null && (pulito !== testo || lettura.isFetching),
+    lettura,
+    attiva: pulito !== null,
+  };
 }

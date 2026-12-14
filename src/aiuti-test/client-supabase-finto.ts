@@ -94,6 +94,10 @@ export function clientFinto(risposte: Record<string, Risposta>) {
           metodi.push('limit');
           return costruttore;
         },
+        abortSignal: (segnale: unknown) => {
+          catena().push(['abortSignal', [segnale]]);
+          return costruttore;
+        },
         then: (ok: (v: Esito) => unknown, ko: (e: unknown) => unknown) =>
           Promise.resolve().then(esito).then(ok, ko),
       };
