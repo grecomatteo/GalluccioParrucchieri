@@ -9,7 +9,14 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import * as LayoutAgenda from '@/app/(gestionale)/agenda/_layout';
 import * as Nuovo from '@/app/(gestionale)/agenda/nuovo';
-import type { ClienteTrovato, NuovoAppuntamentoSalone, ServiziDelSalone } from '@/lib/gestionale';
+import {
+  daJsonDettaglio,
+  type ClienteTrovato,
+  type DettaglioAppuntamento,
+  type ModificaAppuntamentoSalone,
+  type NuovoAppuntamentoSalone,
+  type ServiziDelSalone,
+} from '@/lib/gestionale';
 
 const mockLuigi = '1b6c3f8e-6a5e-4c3a-9a4e-2f1d0c9b8a71';
 const mockDario = '2c7d4a9f-7b6f-4d4b-8b5f-3a2e1d0c9b82';
@@ -75,12 +82,19 @@ const mockTrovati: ClienteTrovato[] = [
 ];
 
 const mockSalva = jest.fn<Promise<string>, [NuovoAppuntamentoSalone]>();
+const mockModifica = jest.fn<Promise<void>, [ModificaAppuntamentoSalone]>();
+const mockRichiesteOrari: unknown[] = [];
+let mockDettaglio: { data?: DettaglioAppuntamento; isError: boolean; error?: unknown } = {
+  isError: false,
+};
 let mockInCorso = false;
 let mockSoloLettura = false;
 jest.mock('@/lib/gestionale', () => ({
   ...jest.requireActual('@/lib/gestionale'),
   useServiziDelSalone: () => ({ data: mockCatalogo, isError: false, refetch: jest.fn() }),
   useNuovoAppuntamentoSalone: () => ({ mutateAsync: mockSalva, isPending: mockInCorso }),
+  useModificaAppuntamentoSalone: () => ({ mutateAsync: mockModifica, isPending: false }),
+  useDettaglioAppuntamento: () => ({ ...mockDettaglio, refetch: jest.fn() }),
   useSoloLettura: () => mockSoloLettura,
   // Il tempo reale (nel layout dell'agenda) ha i suoi test.
   useAgendaInTempoReale: () => undefined,
@@ -94,14 +108,17 @@ jest.mock('@/lib/gestionale', () => ({
     },
     attiva: scritto.length >= 2,
   }),
-  useOrariLiberiSalone: () => ({
-    data: [
-      { barbiereId: mockLuigi, inizio: new Date('2026-12-17T16:30:00Z') },
-      { barbiereId: mockLuigi, inizio: new Date('2026-12-17T17:00:00Z') },
-    ],
-    isError: false,
-    refetch: jest.fn(),
-  }),
+  useOrariLiberiSalone: (r: unknown) => {
+    mockRichiesteOrari.push(r);
+    return {
+      data: [
+        { barbiereId: mockLuigi, inizio: new Date('2026-12-17T16:30:00Z') },
+        { barbiereId: mockLuigi, inizio: new Date('2026-12-17T17:00:00Z') },
+      ],
+      isError: false,
+      refetch: jest.fn(),
+    };
+  },
 }));
 jest.mock('@/lib/ruolo', () => ({
   ...jest.requireActual('@/lib/ruolo'),
@@ -168,6 +185,10 @@ async function salva() {
 }
 
 beforeEach(() => {
+  mockModifica.mockReset();
+  mockModifica.mockResolvedValue(undefined);
+  mockRichiesteOrari.length = 0;
+  mockDettaglio = { isError: false };
   mockSalva.mockReset();
   mockSalva.mockResolvedValue('nuovo-id');
   mockInCorso = false;
@@ -426,5 +447,112 @@ it('fuori orario confermato e poi telefono già noto: "è un altro" non richiede
   expect(mockSalva.mock.calls[2]?.[0]).toMatchObject({
     fuoriOrarioOk: true,
     chi: { tipo: 'nuovo', creaComunque: true },
+  });
+});
+
+describe('sposta', () => {
+  const idApp = '7d1f0a52-3c1e-4c55-9d0b-2f7a1e6b9c10';
+  function dettaglio(campi: Record<string, unknown> = {}) {
+    return daJsonDettaglio({
+      id: idApp,
+      barbiere_id: mockLuigi,
+      barbiere: 'Luigi',
+      servizio_id: 'taglio',
+      servizio: 'Taglio',
+      prezzo_centesimi: 1800,
+      inizio: '2026-12-17T16:30:00+00:00',
+      fine: '2026-12-17T17:00:00+00:00',
+      stato: 'prenotato',
+      motivo_annullamento: null,
+      annullato_il: null,
+      creato_il: '2026-12-02T17:04:00+00:00',
+      aggiornato_il: '2026-12-02T17:04:05.123456+00:00',
+      serie_id: null,
+      serie: null,
+      fuori_orario: false,
+      fuori_orario_ok: false,
+      cliente: {
+        tipo: 'app',
+        id: 'c1',
+        nome: 'Marco',
+        cognome: 'Rossi',
+        telefono: null,
+        cliente_dal: null,
+        tagli: 3,
+        mancati: 0,
+      },
+      storico: [],
+      ...campi,
+    });
+  }
+
+  it('parte dai valori dell’appuntamento e sposta con la versione letta', async () => {
+    mockDettaglio = { data: dettaglio(), isError: false };
+    await apri(`/agenda/nuovo?sposta=${idApp}`);
+    expect(screen.getByTestId('stai-spostando')).toHaveTextContent(/Marco Rossi/);
+    expect(screen.getByText('Dove lo sposti?')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Chi viene')).toBeNull();
+    expect(screen.getByLabelText('Barbiere: Luigi')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Giorno e ora: Giovedì 17 dicembre · 17:30')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('riga-quando'));
+    // Il suo orario conta come libero.
+    expect(mockRichiesteOrari).toContainEqual(expect.objectContaining({ ignora: idApp }));
+    await fireEvent.press(screen.getByTestId('orario-18:00'));
+    await salva();
+    expect(mockSalva).not.toHaveBeenCalled();
+    expect(mockModifica.mock.calls[0]?.[0]).toEqual({
+      id: idApp,
+      versione: '2026-12-02T17:04:05.123456+00:00',
+      servizioId: 'taglio',
+      barbiereId: mockLuigi,
+      inizio: new Date('2026-12-17T17:00:00Z'),
+      fuoriOrarioOk: undefined,
+    });
+    expect(await screen.findByTestId('agenda-finta')).toHaveTextContent(
+      JSON.stringify({ giorno: '2026-12-17', barbiere: mockLuigi }),
+    );
+  });
+
+  it('sposta a un altro barbiere e cambia servizio', async () => {
+    mockDettaglio = { data: dettaglio(), isError: false };
+    await apri(`/agenda/nuovo?sposta=${idApp}`);
+    await fireEvent.press(screen.getByTestId('riga-barbiere'));
+    await fireEvent.press(screen.getByTestId(`barbiere-${mockDario}`));
+    await fireEvent.press(screen.getByTestId('riga-servizio'));
+    await fireEvent.press(screen.getByTestId('servizio-barba'));
+    await salva();
+    expect(mockModifica.mock.calls[0]?.[0]).toMatchObject({
+      barbiereId: mockDario,
+      servizioId: 'barba',
+      inizio: new Date('2026-12-17T16:30:00Z'),
+    });
+  });
+
+  it('cambiato da un altro nel frattempo: lo dice e resta lì', async () => {
+    mockDettaglio = { data: dettaglio(), isError: false };
+    mockModifica.mockRejectedValueOnce(errore({ code: 'P0001', hint: 'appuntamento_cambiato' }));
+    await apri(`/agenda/nuovo?sposta=${idApp}`);
+    await salva();
+    expect(screen.getByText(/Qualcuno ha appena cambiato questo appuntamento/)).toBeOnTheScreen();
+    expect(screen.getByTestId('stai-spostando')).toBeOnTheScreen();
+  });
+
+  it('un id sbagliato, uno che non c’è e uno già iniziato non si spostano', async () => {
+    await apri('/agenda/nuovo?sposta=nonunid');
+    expect(screen.getByText('Non lo trovo.')).toBeOnTheScreen();
+  });
+
+  it('già iniziato: "Non si sposta più"', async () => {
+    mockDettaglio = {
+      data: dettaglio({ inizio: '2026-12-14T09:30:00+00:00', fine: '2026-12-14T10:30:00+00:00' }),
+      isError: false,
+    };
+    await apri(`/agenda/nuovo?sposta=${idApp}`);
+    expect(screen.getByText('Non si sposta più.')).toBeOnTheScreen();
+  });
+
+  it('in lettura lo skeleton, in errore "Riprova"', async () => {
+    await apri(`/agenda/nuovo?sposta=${idApp}`);
+    expect(screen.getByLabelText('Caricamento dell’appuntamento')).toBeOnTheScreen();
   });
 });

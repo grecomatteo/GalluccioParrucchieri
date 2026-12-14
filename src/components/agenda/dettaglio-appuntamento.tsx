@@ -1,6 +1,6 @@
 // Dettaglio di un appuntamento dal gestionale (schermata 26): pannello dal basso sul telefono,
 // finestra centrata da 900 punti. Cliente con i suoi conteggi, quando, servizio con il prezzo,
-// barbiere, fisso e fuori orario; Chiama e WhatsApp se c'è un telefono, Sposta (con la PR 16),
+// barbiere, fisso e fuori orario; Chiama e WhatsApp se c'è un telefono, Sposta (apre lo spostamento),
 // Annulla con la conferma che dice chi viene avvisato, "Segna come non venuto" da un'ora prima
 // dell'inizio ed "Era venuto"; sotto, lo storico. Il server ricontrolla ogni azione: se rifiuta
 // (cambiato da un altro, già iniziato) il dettaglio è già stato riletto e lo dice.
@@ -49,21 +49,37 @@ export type PropsDettaglioAgenda = {
   id: string | null;
   /** A pannello chiuso e sparito: la schermata torna all'agenda. */
   onChiuso: () => void;
+  /** "Sposta": a pannello chiuso, il selettore dello spostamento. */
+  onSposta: (id: string) => void;
 };
 
-export function DettaglioAgenda({ id, onChiuso }: PropsDettaglioAgenda) {
+export function DettaglioAgenda({ id, onChiuso, onSposta }: PropsDettaglioAgenda) {
   const [aperto, setAperto] = useState(true);
   const [occupato, setOccupato] = useState(false);
+  // "Sposta" chiude prima il pannello (sul telefono è una finestra sopra tutto, che coprirebbe la
+  // schermata dopo) e solo a pannello sparito apre lo spostamento.
+  const daSpostare = useRef<string | null>(null);
   const chiudi = () => setAperto(false);
   return (
     <PannelloDalBasso
       visibile={aperto}
       onChiudi={chiudi}
-      onChiuso={onChiuso}
+      onChiuso={() => {
+        if (daSpostare.current) onSposta(daSpostare.current);
+        else onChiuso();
+      }}
       chiudibile={!occupato}
       etichettaChiudi="Chiudi l’appuntamento"
     >
-      <Contenuto id={id} onChiudi={chiudi} onOccupato={setOccupato} />
+      <Contenuto
+        id={id}
+        onChiudi={chiudi}
+        onOccupato={setOccupato}
+        onSposta={(daId) => {
+          daSpostare.current = daId;
+          chiudi();
+        }}
+      />
     </PannelloDalBasso>
   );
 }
@@ -72,10 +88,12 @@ function Contenuto({
   id,
   onChiudi,
   onOccupato,
+  onSposta,
 }: {
   id: string | null;
   onChiudi: () => void;
   onOccupato: (occupato: boolean) => void;
+  onSposta: (id: string) => void;
 }) {
   const attiva = useIsFocused();
   const lettura = useDettaglioAppuntamento(id, { attiva });
@@ -105,7 +123,15 @@ function Contenuto({
     );
   }
   if (!lettura.data || !fuso) return <DettaglioAgendaSkeleton />;
-  return <Dettaglio d={lettura.data} fuso={fuso} onChiudi={onChiudi} onOccupato={onOccupato} />;
+  return (
+    <Dettaglio
+      d={lettura.data}
+      fuso={fuso}
+      onChiudi={onChiudi}
+      onOccupato={onOccupato}
+      onSposta={onSposta}
+    />
+  );
 }
 
 function apri(url: string) {
@@ -117,11 +143,13 @@ function Dettaglio({
   fuso,
   onChiudi,
   onOccupato,
+  onSposta,
 }: {
   d: DettaglioAppuntamento;
   fuso: string;
   onChiudi: () => void;
   onOccupato: (occupato: boolean) => void;
+  onSposta: (id: string) => void;
 }) {
   const adesso = adessoServer();
   // Le azioni cambiano da sole a un'ora dall'inizio, all'inizio e alla fine.
@@ -276,8 +304,14 @@ function Dettaglio({
           ) : null}
           {azioni.modifica ? (
             <>
-              {/* Il selettore per spostare arriva con il nuovo appuntamento (PR 16). */}
-              <Azione titolo="Sposta" icona="data" etichetta="Sposta" disattivato testID="sposta" />
+              <Azione
+                titolo="Sposta"
+                icona="data"
+                etichetta="Sposta l’appuntamento"
+                disattivato={soloLettura}
+                onPress={() => onSposta(d.id)}
+                testID="sposta"
+              />
               <Azione
                 titolo="Annulla"
                 icona="chiudi"

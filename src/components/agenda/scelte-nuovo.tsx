@@ -104,6 +104,8 @@ export type PropsSceltaQuando = {
   /** Il giorno già scelto (AAAA-MM-GG) e l'istante scelto, se ci sono. */
   giorno: string;
   inizio: Date | null;
+  /** Spostando: l'appuntamento che si sposta, il cui orario conta come libero. */
+  ignora?: string | null;
   onGiorno: (giorno: string) => void;
   onScegli: (inizio: Date) => void;
 };
@@ -120,6 +122,7 @@ export function SceltaQuando({
   fuso,
   giorno,
   inizio,
+  ignora = null,
   onGiorno,
   onScegli,
 }: PropsSceltaQuando) {
@@ -131,7 +134,7 @@ export function SceltaQuando({
     mese: (scelto ?? oggi).mese,
   }));
   const lettura = useOrariLiberiSalone(
-    { servizio: servizioId, barbiere: barbiereId, giorno },
+    { servizio: servizioId, barbiere: barbiereId, giorno, ignora },
     { attiva: true },
   );
   const orari = lettura.data;

@@ -35,7 +35,9 @@ import {
   useAnnullati,
   useApriAppuntamento,
   useDettaglioAppuntamento,
+  inizioDelloSpazio,
   useSoloLettura,
+  type SpazioToccato,
 } from '@/lib/gestionale';
 import { useOggiNelSalone } from '@/lib/gestionale/adesso';
 import { giornoDallaRotta, settimanaDi } from '@/lib/gestionale/giorni';
@@ -182,6 +184,22 @@ export default function Agenda() {
     (id: string) => router.push({ pathname: '/agenda/[id]', params: { id } }),
     [],
   );
+  // Tocco su uno spazio vuoto della griglia: il nuovo appuntamento con barbiere e ora già scelti.
+  // Un quarto d'ora già passato non fa niente; senza rete nemmeno (si legge e basta).
+  const fusoAgenda = agenda?.fuso ?? null;
+  const apriSpazio = useCallback(
+    (spazio: SpazioToccato) => {
+      if (!fusoAgenda) return;
+      const inizio = inizioDelloSpazio(spazio, fusoAgenda, adessoServer());
+      if (!inizio) return;
+      router.push({
+        pathname: '/agenda/nuovo',
+        params: { barbiere: spazio.barbiereId, inizio: inizio.toISOString() },
+      });
+    },
+    [fusoAgenda],
+  );
+  const suSpazio = soloLettura ? undefined : apriSpazio;
   // Il "+": il nuovo appuntamento parte dal barbiere della colonna (sul telefono) o della settimana.
   const barbiereNuovo = compatta || settimana ? scelto : null;
   const apriNuovo = useCallback(
@@ -331,6 +349,7 @@ export default function Agenda() {
                 attiva={attiva}
                 onApriGiorno={apriGiorno}
                 onApriAppuntamento={apriAppuntamento}
+                onSpazio={suSpazio}
                 vuota={
                   <Testo stile="secondario" testID="agenda-chiuso">
                     Nessun orario e nessun appuntamento in questa settimana.
@@ -347,6 +366,7 @@ export default function Agenda() {
                   attiva={attiva}
                   intestazioni={!compatta}
                   onApriAppuntamento={apriAppuntamento}
+                  onSpazio={suSpazio}
                   vuota={
                     <Testo stile="secondario" testID="agenda-chiuso">
                       Il salone è chiuso: nessun orario e nessun appuntamento in questo giorno.
