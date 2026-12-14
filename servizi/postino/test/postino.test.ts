@@ -167,6 +167,10 @@ test('messaggi push: un messaggio per telefono, solo tipo e appuntamento nei dat
   assert.equal(m[0]?.tag, n.appuntamentoId);
   assert.equal(m[0]?.priority, 'default');
   assert.equal(messaggiPush(notifica(), ADESSO)[0]?.channelId, 'appuntamenti');
+  // Gli avvisi ai barbieri escono sul canale del salone, che l'app crea solo per lo staff.
+  for (const tipo of ['staff_nuova', 'staff_spostata', 'staff_disdetta'] as const) {
+    assert.equal(messaggiPush(notifica({ tipo }), ADESSO)[0]?.channelId, 'salone');
+  }
   // Appuntamento già iniziato (messaggio in ritardo): ttl minimo, mai negativo.
   assert.equal(
     messaggiPush(notifica({ inizio: new Date('2026-12-11T08:00:00Z') }), ADESSO)[0]?.ttl,

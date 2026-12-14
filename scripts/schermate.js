@@ -279,6 +279,8 @@ const profilo = {
   consenso_promozioni_il: '2026-11-02T10:00:00+00:00',
   promemoria_giorno_prima: true,
   promemoria_ora_prima: false,
+  avvisi_staff_prenotazioni: true,
+  avvisi_staff_modifiche: false,
   creato_il: '2025-03-14T10:00:00.123456+00:00',
 };
 

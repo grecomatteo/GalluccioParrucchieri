@@ -3,13 +3,18 @@
 // elimina come un cliente: ruolo e collegamento alla scheda se ne vanno, la scheda e i suoi
 // appuntamenti restano al salone (App Store 5.1.1(v), GDPR art. 17). L'ultimo proprietario no: il
 // database lo rifiuta (`ultimo_proprietario`) e qui si legge cosa fare.
-// Le preferenze delle notifiche dello staff arrivano con la PR 15 della tappa 3.
+// Per chi ha una colonna in agenda, gli avvisi sul telefono quando un cliente prenota, sposta o
+// disdice con lui (T3-11, migrazione 0034): accesi di partenza, solo notifica, mai email.
 import { router } from 'expo-router';
+import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 
 import { Avatar, AvatarSkeleton } from '@/components/avatar';
 import { AvvisoInLinea } from '@/components/avviso';
+import { Sezione } from '@/components/home/sezione';
+import { Interruttore } from '@/components/interruttore';
+import { StatoDelTelefono } from '@/components/notifiche/stato-telefono';
 import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
 import { GruppoRighe, RigaDiElenco } from '@/components/riga';
@@ -18,14 +23,14 @@ import { Etichetta, Testo, Titolo } from '@/components/testo';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import { eliminaAccount, type Esito } from '@/lib/accesso/azioni';
 import { ColonnaGestionale } from '@/lib/navigazione/colonna-gestionale';
-import { testoProssimaVersione } from '@/lib/navigazione/voci-salone';
-import { useProfilo } from '@/lib/profilo';
+import type { CampoAvvisoStaff } from '@/lib/notifiche/preferenze';
+import { chiaviProfilo, useProfilo, type Profilo } from '@/lib/profilo';
 import {
   chiudiAvvisoHome,
   mostraAvvisoHome,
   testoAccountStaffEliminato,
 } from '@/lib/profilo/avviso-home';
-import { esciDalDispositivo } from '@/lib/profilo/azioni';
+import { cambiaPromemoria, esciDalDispositivo } from '@/lib/profilo/azioni';
 import { scaricaMieiDati } from '@/lib/profilo/scarica';
 import { useRuolo, type Ruolo } from '@/lib/ruolo';
 import { metadatiPrivati } from '@/lib/salone/sito';
@@ -117,8 +122,11 @@ export default function IlMioAccount() {
           </View>
         )}
 
+        {ruolo.stato === 'staff' && ruolo.ruolo.barbiereId && dati ? (
+          <AvvisiStaff idUtente={sessione?.user.id ?? ''} dati={dati} />
+        ) : null}
+
         <GruppoRighe>
-          <RigaDiElenco titolo="Notifiche" sottotitolo={testoProssimaVersione} icona="campanella" />
           <RigaDiElenco
             titolo="Scarica i miei dati"
             sottotitolo={scarico ? 'Preparo il file…' : 'Un file con i tuoi dati salvati nell’app'}
@@ -187,5 +195,74 @@ export default function IlMioAccount() {
         </PannelloDalBasso>
       </ColonnaGestionale>
     </>
+  );
+}
+
+/**
+ * "Notifiche" dello staff: lo stato del permesso del telefono e i due avvisi. Sul sito una nota:
+ * gli avvisi arrivano solo sull'app. Un salvataggio alla volta, come i promemoria del cliente.
+ */
+function AvvisiStaff({ idUtente, dati }: { idUtente: string; dati: Profilo }) {
+  const client = useQueryClient();
+  const [inCorso, setInCorso] = useState<CampoAvvisoStaff | null>(null);
+  const [avviso, setAvviso] = useState<string | null>(null);
+  const occupato = useRef(false);
+
+  async function cambia(campo: CampoAvvisoStaff, acceso: boolean) {
+    if (occupato.current) return;
+    occupato.current = true;
+    setAvviso(null);
+    setInCorso(campo);
+    const esito = await cambiaPromemoria(supabase(), idUtente, campo, acceso);
+    if (esito.ok) {
+      client.setQueryData<Profilo | null>(chiaviProfilo.profilo(idUtente), (vecchio) =>
+        vecchio
+          ? {
+              ...vecchio,
+              ...(campo === 'avvisi_staff_prenotazioni'
+                ? { avvisiStaffPrenotazioni: esito.acceso }
+                : { avvisiStaffModifiche: esito.acceso }),
+            }
+          : vecchio,
+      );
+      void client.invalidateQueries({ queryKey: chiaviProfilo.profilo(idUtente) });
+    } else setAvviso(esito.messaggio);
+    setInCorso(null);
+    occupato.current = false;
+  }
+
+  return (
+    <Sezione titolo="Notifiche">
+      {Platform.OS === 'web' ? (
+        <AvvisoInLinea tipo="informazione">
+          Sul sito non arrivano notifiche: gli avvisi sui tuoi clienti arrivano sull’app del
+          telefono.
+        </AvvisoInLinea>
+      ) : (
+        <StatoDelTelefono
+          daChiedere="Le notifiche non sono attive: senza, gli avvisi sui tuoi clienti non arrivano."
+          negato="Le notifiche sono spente nelle impostazioni del telefono: qui gli avvisi sui tuoi clienti non arrivano."
+        />
+      )}
+      <View>
+        <Interruttore
+          testID="avvisi-prenotazioni"
+          etichetta="Nuove prenotazioni"
+          descrizione="Quando un cliente prenota con te dall’app"
+          acceso={dati.avvisiStaffPrenotazioni}
+          onCambia={(acceso) => void cambia('avvisi_staff_prenotazioni', acceso)}
+          disattivato={inCorso !== null}
+        />
+        <Interruttore
+          testID="avvisi-modifiche"
+          etichetta="Spostamenti e disdette"
+          descrizione="Quando un cliente sposta o disdice un appuntamento con te"
+          acceso={dati.avvisiStaffModifiche}
+          onCambia={(acceso) => void cambia('avvisi_staff_modifiche', acceso)}
+          disattivato={inCorso !== null}
+        />
+        {avviso ? <AvvisoInLinea>{avviso}</AvvisoInLinea> : null}
+      </View>
+    </Sezione>
   );
 }
