@@ -44,3 +44,13 @@ export function titoloGiorno(giorno: string): string {
 export function numeroGiorno(giorno: string): number {
   return Number(giorno.slice(8, 10));
 }
+
+/** "7 – 13 dicembre", o "28 dicembre – 3 gennaio" se la settimana passa da un mese all'altro. */
+export function titoloSettimana(giorni: readonly string[]): string {
+  const primo = giorni[0] ?? '';
+  const ultimo = giorni[giorni.length - 1] ?? primo;
+  const mese = (g: string) => nomeMese(Number(g.slice(5, 7)));
+  return mese(primo) === mese(ultimo)
+    ? `${numeroGiorno(primo)} – ${numeroGiorno(ultimo)} ${mese(ultimo)}`
+    : `${numeroGiorno(primo)} ${mese(primo)} – ${numeroGiorno(ultimo)} ${mese(ultimo)}`;
+}

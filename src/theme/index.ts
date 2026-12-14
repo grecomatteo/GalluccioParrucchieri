@@ -86,6 +86,7 @@ export const tema = {
     colonnaMedia: token.larghezza['colonna-media'].massima,
     contenuto: token.larghezza.contenuto.massima,
     lettura: token.larghezza.lettura.massima,
+    segmenti: token.larghezza.segmenti.massima,
   },
 } as const;
 
