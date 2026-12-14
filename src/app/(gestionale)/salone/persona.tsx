@@ -88,12 +88,30 @@ function Carica({ utente }: { utente: string | null }) {
       </SchermataModulo>
     );
   }
-  return <Modulo dati={accessi.data} persona={persona ?? null} />;
+  // La chiave rifà il modulo da capo se la pagina passa a un'altra persona.
+  return (
+    <Modulo
+      key={persona?.utenteId ?? 'nuova'}
+      dati={accessi.data}
+      persona={persona ?? null}
+      rileggi={async () => (await accessi.refetch()).data}
+    />
+  );
 }
 
 type Ruolo = 'barbiere' | 'proprietario';
+type CambioDaConfermare = 'lascio-proprietario' | 'nuovo-proprietario';
 
-function Modulo({ dati, persona }: { dati: DatiAccessi; persona: PersonaStaff | null }) {
+function Modulo({
+  dati,
+  persona,
+  rileggi,
+}: {
+  dati: DatiAccessi;
+  persona: PersonaStaff | null;
+  /** L'elenco di adesso dal database, per accorgersi di un altro proprietario che ha cambiato. */
+  rileggi: () => Promise<DatiAccessi | undefined>;
+}) {
   const io = useSessione().sessione?.user.id ?? null;
   const [email, setEmail] = useState('');
   const [ruolo, setRuolo] = useState<Ruolo>(persona?.proprietario ? 'proprietario' : 'barbiere');
@@ -101,7 +119,10 @@ function Modulo({ dati, persona }: { dati: DatiAccessi; persona: PersonaStaff | 
   const [scheda, setScheda] = useState<string | null>(persona?.barbiereId ?? null);
   const [errori, setErrori] = useState<{ email?: string; scheda?: string }>({});
   const [avviso, setAvviso] = useState<string | null>(null);
+  const [cambiatoDaAltri, setCambiatoDaAltri] = useState(false);
   const [conferma, setConferma] = useState(false);
+  // Un cambio che dà o toglie tutto il gestionale si conferma prima di partire.
+  const [confermaRuolo, setConfermaRuolo] = useState<CambioDaConfermare | null>(null);
   const aggiungi = useAggiungiStaff();
   const togli = useTogliStaff();
   const soloLettura = useSoloLettura();
@@ -119,15 +140,43 @@ function Modulo({ dati, persona }: { dati: DatiAccessi; persona: PersonaStaff | 
       .map((p) => [p.barbiereId as string, p]),
   );
 
+  async function cambiatoNelFrattempo(prima: PersonaStaff): Promise<boolean> {
+    let ora: PersonaStaff | undefined;
+    try {
+      ora = (await rileggi())?.persone.find((p) => p.utenteId === prima.utenteId);
+    } catch {
+      return false; // senza lettura decide il database, come prima
+    }
+    // Tolta nel frattempo: la pagina lo dice da sola appena l'elenco riletto arriva.
+    if (!ora) return true;
+    if (ora.proprietario === prima.proprietario && ora.barbiereId === prima.barbiereId)
+      return false;
+    setRuolo(ora.proprietario ? 'proprietario' : 'barbiere');
+    setAncheBarbiere(Boolean(ora.barbiereId));
+    setScheda(ora.barbiereId);
+    setErrori({});
+    setConfermaRuolo(null);
+    setCambiatoDaAltri(true);
+    return true;
+  }
+
   function tornaAllElenco() {
     if (!navigazione.isFocused()) return;
     if (router.canGoBack()) router.back();
     else router.replace(inizioAccessi);
   }
 
-  async function salva() {
+  /** Diventare proprietario o smettere di esserlo da soli: cambi da confermare. */
+  function cambioDaConfermare(): CambioDaConfermare | null {
+    if (sonoIo && persona?.proprietario && ruolo === 'barbiere') return 'lascio-proprietario';
+    if (ruolo === 'proprietario' && !persona?.proprietario) return 'nuovo-proprietario';
+    return null;
+  }
+
+  async function salva(confermato = false) {
     if (occupato.current) return;
     setAvviso(null);
+    setCambiatoDaAltri(false);
     const nuovi: typeof errori = {};
     if (!persona && !email.trim()) nuovi.email = 'Scrivi l’email della persona.';
     if (serveScheda && !scheda) nuovi.scheda = 'Scegli la scheda del barbiere.';
@@ -137,15 +186,27 @@ function Modulo({ dati, persona }: { dati: DatiAccessi; persona: PersonaStaff | 
       return;
     }
     if (nuovi.scheda) return;
+    if (!confermato) {
+      const cambio = cambioDaConfermare();
+      if (cambio) {
+        setConfermaRuolo(cambio);
+        return;
+      }
+    }
     occupato.current = true;
     try {
+      // Due proprietari sulla stessa persona: prima di scrivere si rilegge, e se nel frattempo
+      // l'accesso è cambiato il modulo mostra quello di adesso invece di sovrascriverlo.
+      if (persona && (await cambiatoNelFrattempo(persona))) return;
       await aggiungi.mutateAsync({
         email: persona ? persona.email : email,
         proprietario: ruolo === 'proprietario',
         barbiereId: serveScheda ? scheda : null,
       });
+      setConfermaRuolo(null);
       tornaAllElenco();
     } catch (errore) {
+      setConfermaRuolo(null);
       const e = erroreAccessi(errore);
       const testo = e.testo ? `${e.titolo} ${e.testo}` : e.titolo;
       if (e.campo === 'email' && !persona) {
@@ -291,6 +352,12 @@ function Modulo({ dati, persona }: { dati: DatiAccessi; persona: PersonaStaff | 
           Senza rete gli accessi si possono solo guardare. Riprova quando torna la connessione.
         </AvvisoInLinea>
       ) : null}
+      {cambiatoDaAltri ? (
+        <AvvisoInLinea tipo="informazione">
+          Qualcuno ha appena cambiato questo accesso. Ti mostriamo com’è adesso: controlla e, se
+          serve, salva di nuovo.
+        </AvvisoInLinea>
+      ) : null}
       {avviso ? <AvvisoInLinea>{avviso}</AvvisoInLinea> : null}
 
       {persona ? (
@@ -333,6 +400,41 @@ function Modulo({ dati, persona }: { dati: DatiAccessi; persona: PersonaStaff | 
           </View>
         </PannelloDalBasso>
       ) : null}
+
+      <PannelloDalBasso
+        visibile={confermaRuolo !== null}
+        onChiudi={() => !aggiungi.isPending && setConfermaRuolo(null)}
+        chiudibile={!aggiungi.isPending}
+        titolo={
+          confermaRuolo === 'lascio-proprietario'
+            ? 'Smettere di essere proprietario?'
+            : `${persona ? persona.nome : 'Questa persona'} diventa proprietario?`
+        }
+      >
+        <View style={{ gap: tema.spazio.m }}>
+          <Testo colore="testoSecondario">
+            {confermaRuolo === 'lascio-proprietario'
+              ? 'Perdi subito servizi, prezzi, regole e Chi può entrare. Solo un altro proprietario può ridarti il ruolo.'
+              : 'Potrà cambiare servizi, prezzi, orari e regole, vedere le email dello staff e dare o togliere l’accesso a chiunque, anche a te.'}
+          </Testo>
+          <Pulsante
+            titolo={
+              confermaRuolo === 'lascio-proprietario'
+                ? 'Sì, divento solo barbiere'
+                : 'Sì, dai il ruolo di proprietario'
+            }
+            inCaricamento={aggiungi.isPending}
+            onPress={() => void salva(true)}
+            testID="conferma-ruolo"
+          />
+          <Pulsante
+            titolo="No, torna indietro"
+            variante="secondario"
+            disattivato={aggiungi.isPending}
+            onPress={() => setConfermaRuolo(null)}
+          />
+        </View>
+      </PannelloDalBasso>
     </SchermataModulo>
   );
 }

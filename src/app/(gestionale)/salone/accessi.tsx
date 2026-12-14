@@ -11,7 +11,7 @@ import { GruppoRighe, RigaDiElenco } from '@/components/riga';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Etichetta, Testo, Titolo } from '@/components/testo';
 import { TitoloPagina } from '@/components/titolo-pagina';
-import { nomeAccesso, useAccessi, useSoloLettura, type PersonaStaff } from '@/lib/gestionale';
+import { descrizionePersona, useAccessi, useSoloLettura } from '@/lib/gestionale';
 import { ColonnaGestionale } from '@/lib/navigazione/colonna-gestionale';
 import { SoloProprietario } from '@/lib/ruolo/guardie';
 import { metadatiPrivati } from '@/lib/salone';
@@ -40,20 +40,6 @@ export default function ChiPuoEntrare() {
       </SoloProprietario>
     </>
   );
-}
-
-/**
- * "Proprietario e barbiere · luigi@…", con la scheda solo se non si capisce dal nome: "Luigi G." è
- * la scheda di Luigi Galluccio, "Emanuele I." di "Emanuele" va scritta. Lo spazio prima del punto
- * non va a capo: il punto non apre mai una riga.
- */
-export function descrizionePersona(p: PersonaStaff): string {
-  const ruolo = nomeAccesso(p);
-  const radice = p.barbiere?.replace(/\.+$/, '').trim() ?? '';
-  const ovvia =
-    radice !== '' && p.nome.toLocaleLowerCase('it').startsWith(radice.toLocaleLowerCase('it'));
-  const scheda = p.barbiere && !ovvia ? ` (scheda: ${p.barbiere})` : '';
-  return `${ruolo}${scheda}\u00a0· ${p.email}`;
 }
 
 function Elenco() {
