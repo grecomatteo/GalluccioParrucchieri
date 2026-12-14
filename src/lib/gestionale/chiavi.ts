@@ -38,6 +38,8 @@ export const chiaviGestionale = {
     ['gestionale', idUtente, 'appuntamento', id] as const,
   /** Contatti e regole delle prenotazioni, come li vede il proprietario nel gestionale. */
   impostazioni: (idUtente: string) => ['gestionale', idUtente, 'impostazioni'] as const,
+  /** Servizi e barbieri del salone per "Servizi e prezzi" (anche quelli nascosti ai clienti). */
+  servizi: (idUtente: string) => ['gestionale', idUtente, 'servizi'] as const,
   /** Settimane tipo e periodi del salone e dei barbieri (schermata 38). */
   orariSalone: (idUtente: string) => ['gestionale', idUtente, 'orari-salone'] as const,
   /** Gli appuntamenti finiti fuori orario, non tenuti (schermata 38). */

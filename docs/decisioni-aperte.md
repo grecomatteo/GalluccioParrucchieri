@@ -664,6 +664,12 @@ Voci del thread "Organizzare le prove della 0.2" (report in `docs/prove/report/`
 - **Opzioni:** pulsante che legge la posizione del telefono (permesso di localizzazione) · coordinate incollate dalla mappa.
 - **Stato:** Deciso (PR 21, thread "Contatti, regole e accessi"): coordinate incollate ("40.78123, 14.63745" da Google Maps), facoltative. Le Indicazioni cercano già l'indirizzo (report di prova 0.2.0, P2): le coordinate servono solo se la mappa non lo trova. Il permesso di localizzazione andrebbe dichiarato negli store e nell'informativa, e il proprietario dovrebbe essere davanti al salone, per un dato che si scrive una volta sola. **Per l'informativa (ST-09):** niente, i contatti sono dati del salone e l'app non legge la posizione di nessuno.
 
+### T3-20 · Servizio con appuntamenti: eliminare o nascondere
+
+- **Origine:** schermate "Servizi e prezzi" (PR 20a, thread "Costruire le schermate del Salone"): il proprietario vuole togliere un servizio che ha già avuto appuntamenti.
+- **Opzioni:** eliminarlo insieme ai suoi appuntamenti · non eliminarlo e proporre di nasconderlo ai clienti.
+- **Stato:** Deciso con la seconda (migrazione 0041, `elimina_servizio` risponde `ha_appuntamenti`). Lo storico dei clienti, la carta fedeltà e i numeri del salone hanno bisogno del servizio: si elimina solo un servizio mai prenotato (uno appena aggiunto per sbaglio); gli altri si nascondono, e gli appuntamenti futuri restano in agenda (i clienti possono disdirli ma non spostarli), con una conferma che dice quanti sono. Il listino ufficiale (T3-01) si inserisce e si cambia da qui. **Per l'informativa (ST-09):** niente, servizi e prezzi sono dati del salone.
+
 ### T3-21 · Orari: cosa vede il barbiere
 
 - **Origine:** specifica della tappa 3, "Orari, chiusure e assenze" (schermata 38): il barbiere vede gli orari in sola lettura (F1-07). La RLS gli fa leggere l'orario base di tutti (`orari_settimanali`), ma dei periodi solo i suoi e quelli del salone (`periodi_orario`).
