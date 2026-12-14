@@ -7,6 +7,8 @@
 // - Lo stesso messaggio prenotato da due sessioni insieme (nuovo tentativo): conta una volta sola.
 // - Le prenotazioni mentre il postino chiude le righe con segna_inviata e rimanda: niente stalli
 //   (ordine dei lock: telefoni → coda, il lock del tetto solo in prenota_email).
+// - Avvisi di inattività (0044) presi da tre postini mentre altri tre prenotano email: il totale
+//   del giorno è esattamente il tetto e gli avvisi non passano la metà.
 // Tempo: una prenotazione sotto 5 ms con il tetto pieno e 10.000 email nel giorno.
 'use strict';
 
@@ -141,6 +143,74 @@ ${i % 2 === 0 ? `select private.segna_inviata(${id}, ${q(presa)}, ${ricevute}::j
       'prenotazioni mentre si chiudono le righe: nessuno stallo, ogni riga chiusa',
       `errori ${erroriCorse.length}${erroriCorse[0] ? `: ${erroriCorse[0]}` : ''}, ancora in invio ${aperte}`,
     );
+
+    // 5. Avvisi di inattività (0044) e notifiche insieme: tre postini prendono avvisi mentre tre
+    //    prenotano email. Il totale del giorno arriva esattamente al tetto, gli avvisi mai oltre la
+    //    metà. Le email di questo scenario si spostano a ieri, così il conto parte da quasi zero.
+    query(
+      `update private.coda_notifiche set email_inviata_il = email_inviata_il - interval '2 days' where appuntamento_id = ${q(app)};`,
+    );
+    const base = Number(
+      query(
+        'select private.email_inviate_il((now() at time zone fuso_orario)::date) from public.impostazioni_salone',
+      )[0],
+    );
+    query(`update public.impostazioni_salone set email_al_giorno = ${2 * base + 40};
+insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, raw_user_meta_data, raw_app_meta_data, created_at, updated_at)
+select gen_random_uuid(), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+       'avviso' || g || '@stress.test', now(), '{"nome":"Stress"}', '{}', now(), now()
+from generate_series(1, 40) g;
+-- Attività "nel futuro": il postino non li considera tornati (prova di carico, non di regole).
+insert into private.avvisi_inattivita (utente_id, attivita_il, cancellazione_dal, invia_dopo)
+select id, now() + interval '1 year', now() + interval '2 years', now() - interval '1 minute'
+from auth.users where email like 'avviso%@stress.test';`);
+    const notifiche = righe(60);
+    const via5 = new Date(Date.now() + 1500).toISOString();
+    const misti = await Promise.all([
+      ...[0, 1, 2].map(() =>
+        psql(
+          alVia(q, via5) + 'select count(*) from private.prendi_avvisi_inattivita(10);\n'.repeat(5),
+          ['-tA'],
+        ),
+      ),
+      ...[0, 1, 2].map((s) =>
+        psql(
+          alVia(q, via5) +
+            notifiche
+              .filter((_, i) => i % 3 === s)
+              .map(
+                ([id, presa]) => `select esito from private.prenota_email(${id}, ${q(presa)});\n`,
+              )
+              .join(''),
+          ['-tA'],
+        ),
+      ),
+    ]);
+    const avvisiPresi = misti
+      .slice(0, 3)
+      .flatMap((m) => m.out.split('\n').filter((r) => r !== ''))
+      .reduce((a, r) => a + Number(r), 0);
+    const notificheInviate = misti
+      .slice(3)
+      .flatMap((m) => m.out.split('\n'))
+      .filter((r) => r === 'invia').length;
+    const totale =
+      Number(
+        query(
+          'select private.email_inviate_il((now() at time zone fuso_orario)::date) from public.impostazioni_salone',
+        )[0],
+      ) - base;
+    verifica(
+      totale === 40 &&
+        avvisiPresi + notificheInviate === 40 &&
+        avvisiPresi <= 20 &&
+        misti.every((m) => !/ERROR/.test(m.err)),
+      'avvisi di inattività e notifiche insieme: il tetto esatto, gli avvisi entro metà',
+      `avvisi ${avvisiPresi}, notifiche ${notificheInviate}, contate ${totale}`,
+    );
+    query(`create temp table via_avvisi as select id from auth.users where email like 'avviso%@stress.test';
+delete from auth.users where id in (select id from via_avvisi);
+delete from private.account_eliminati where id in (select id from via_avvisi);`);
 
     // 4. Tempo di una prenotazione con il tetto pieno e 10.000 email nel giorno.
     query(`insert into private.coda_notifiche (destinatario_id, tipo, canale, appuntamento_id, periodo_previsto, stato, chiuso_il, email_inviata_il)
