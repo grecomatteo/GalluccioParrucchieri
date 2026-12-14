@@ -1,7 +1,7 @@
 // Riepilogo di una chiusura (schermata 42): tre numeri (avvisati, hanno riprenotato, da
 // chiamare) e l'elenco degli appuntamenti annullati con giorno, ora, nome, servizio e stato; chi è
 // da chiamare ha il pulsante per telefonare. Niente "l'ha letto": le ricevute push dicono solo che
-// il telefono l'ha ricevuto (specifica). In fondo "Luigi è tornato: riapri i giorni", che cancella
+// il telefono l'ha ricevuto (specifica). In fondo "Riapri i giorni di Luigi", che cancella
 // la chiusura (o la accorcia fino ad adesso se è in corso). Si rilegge ogni minuto. Solo il
 // proprietario.
 import { router, useNavigation } from 'expo-router';
@@ -33,6 +33,7 @@ import {
 } from '@/lib/gestionale';
 import { useMinuto } from '@/lib/gestionale/adesso';
 import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
+import { telefonoLeggibile } from '@/lib/salone/contatti';
 import { partiNelFuso, siglaGiorno } from '@/lib/salone/fuso';
 import { tema } from '@/theme';
 import type { NomeColore } from '@/theme';
@@ -89,16 +90,24 @@ function Riepilogo({ dati, r }: { dati: OrariDelSalone; r: RiepilogoChiusura }) 
   const periodo = testoPeriodoChiusura(r.inizio, r.fine, fuso, dati.oggi);
   const daRiaprire = r.fine.getTime() > adesso.getTime();
   const inCorso = daRiaprire && r.inizio.getTime() <= adesso.getTime();
+  // Giornate intere (da mezzanotte a mezzanotte) o solo alcune ore: "in quei giorni", "in quelle ore".
+  const inizio = partiNelFuso(r.inizio, fuso);
+  const fine = partiNelFuso(r.fine, fuso);
+  const interi = inizio.ore === 0 && inizio.minuti === 0 && fine.ore === 0 && fine.minuti === 0;
+  const quando = interi ? 'In quei giorni' : 'In quelle ore';
   const frase =
     nome === null
-      ? `Salone chiuso: ${periodo.charAt(0).toLowerCase()}${periodo.slice(1)}. In quei giorni nessuno può prenotare.`
-      : `${nome} assente: ${periodo.charAt(0).toLowerCase()}${periodo.slice(1)}. In quei giorni non si prenota con ${nome}${nome.endsWith('.') ? '' : '.'}`;
+      ? `Salone chiuso: ${periodo.charAt(0).toLowerCase()}${periodo.slice(1)}. ${quando} nessuno può prenotare.`
+      : `${nome} assente: ${periodo.charAt(0).toLowerCase()}${periodo.slice(1)}. ${quando} non si prenota con ${nome}${nome.endsWith('.') ? '' : '.'}`;
+  // Senza "è tornato": vale per chiunque, come nell'anteprima 42 (v3).
   const titoloRiapri =
     nome === null
       ? inCorso
         ? 'Riapri il salone da adesso'
         : 'Riapri il salone'
-      : `${nome} è tornato: riapri i giorni`;
+      : inCorso
+        ? `Riapri i giorni di ${nome} da adesso`
+        : `Riapri i giorni di ${nome}`;
 
   async function riapri() {
     if (occupato.current) return;
@@ -215,12 +224,20 @@ function Riepilogo({ dati, r }: { dati: OrariDelSalone; r: RiepilogoChiusura }) 
   );
 }
 
-/** Tre riquadri uno accanto all'altro; con il testo grande vanno a capo. */
+/**
+ * Tre riquadri uno accanto all'altro; con il testo grande vanno a capo. "Da chiamare" ha il bordo
+ * rosso finché c'è qualcuno da chiamare (anteprima 42): è l'unico che chiede di fare qualcosa.
+ */
 function Numeri({ r }: { r: RiepilogoChiusura }) {
   const voci = [
-    { n: r.conteggi.avvisati, testo: 'avvisati', id: 'avvisati' },
-    { n: r.conteggi.riprenotato, testo: 'hanno riprenotato', id: 'riprenotato' },
-    { n: r.conteggi.daChiamare, testo: 'da chiamare', id: 'da-chiamare' },
+    { n: r.conteggi.avvisati, testo: 'avvisati', id: 'avvisati', evidenzia: false },
+    { n: r.conteggi.riprenotato, testo: 'hanno riprenotato', id: 'riprenotato', evidenzia: false },
+    {
+      n: r.conteggi.daChiamare,
+      testo: 'da chiamare',
+      id: 'da-chiamare',
+      evidenzia: r.conteggi.daChiamare > 0,
+    },
   ];
   return (
     <View
@@ -240,7 +257,7 @@ function Numeri({ r }: { r: RiepilogoChiusura }) {
             padding: tema.spazio.m,
             borderRadius: tema.raggio.card,
             borderWidth: 1,
-            borderColor: tema.colori.bordo,
+            borderColor: v.evidenzia ? tema.colori.pericolo : tema.colori.bordo,
             backgroundColor: tema.colori.superficie,
           }}
         >
@@ -273,7 +290,15 @@ function RigaAnnullato({
   const dettagli = [a.servizio, salone ? a.barbiere : null, a.conApp ? null : 'senza app']
     .filter(Boolean)
     .join(' · ');
-  const chiama = a.stato === 'da_chiamare' && a.telefono ? collegamentiCliente(a.telefono) : null;
+  const daChiamare = a.stato === 'da_chiamare';
+  const chiama = daChiamare && a.telefono ? collegamentiCliente(a.telefono) : null;
+  // Chi è da chiamare ha il numero sotto il nome (anteprima 42), da leggere o dettare anche senza
+  // il tasto (sito sul computer); senza numero lo si dice, invece di lasciare solo "Da chiamare".
+  const recapito = daChiamare
+    ? a.telefono
+      ? telefonoLeggibile(a.telefono)
+      : 'Nessun telefono'
+    : null;
   return (
     <View
       testID={`annullato-${a.id}`}
@@ -288,7 +313,9 @@ function RigaAnnullato({
     >
       <View
         accessible
-        accessibilityLabel={`${giorno}, ${ora}, ${nome}, ${dettagli}, ${stato.testo}`}
+        accessibilityLabel={[giorno, ora, nome, dettagli, stato.testo, recapito]
+          .filter(Boolean)
+          .join(', ')}
         style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: tema.spazio.m }}
       >
         <View style={{ minWidth: 48 }}>
@@ -305,6 +332,11 @@ function RigaAnnullato({
             {dettagli}
             <Testo stile="secondario" colore={stato.colore}>{` · ${stato.testo}`}</Testo>
           </Testo>
+          {recapito ? (
+            <Testo stile="secondario" cifreFisse testID={`recapito-${a.id}`}>
+              {recapito}
+            </Testo>
+          ) : null}
         </View>
       </View>
       {chiama ? (
