@@ -5,7 +5,8 @@
 // alla volta dentro una transazione; qui si provano le corse tra transazioni diverse.
 //
 // Uso: npm run db:stress (serve lo stack locale avviato con lo Storage: npm run db:avvia).
-// Gli scenari dei contatti e delle foto del salone sono in scripts/stress-salone.js, quelli
+// Gli scenari dei contatti (anche i salvataggi con la versione dei moduli del gestionale) e delle
+// foto del salone sono in scripts/stress-salone.js, quelli
 // dell'elenco degli account eliminati in scripts/stress-eliminati.js, quelli degli orari liberi
 // in scripts/stress-prenotazione.js, quelli dello spostamento in scripts/stress-spostamento.js, quelli dei telefoni per le notifiche
 // in scripts/stress-dispositivi.js, quelli della coda delle notifiche in scripts/stress-notifiche.js, quelli della registrazione con Auth vero in scripts/stress-registrazione.js, quelli
@@ -26,7 +27,7 @@ const { randomUUID } = require('node:crypto');
 const { readFileSync } = require('node:fs');
 const path = require('node:path');
 const { scaricoDeiDati } = require('./stress-scarico');
-const { contattiConcorrenti, fotoInParallelo } = require('./stress-salone');
+const { contattiConcorrenti, salvataggiConVersione, fotoInParallelo } = require('./stress-salone');
 const { eliminazioniInParallelo } = require('./stress-eliminati');
 const { equivalenza, orariSottoCarico, prestazioniOrari } = require('./stress-prenotazione');
 const { copioneTempi, tempiDa, mediana, soglia } = require('./stress-tempi');
@@ -576,6 +577,7 @@ async function main() {
     await fuzzConcorrente(dati);
     const aiuti = { dati, psql, query, come, q, verifica, conta, contenitore: CONTAINER };
     await contattiConcorrenti(aiuti);
+    await salvataggiConVersione(aiuti);
     await fotoInParallelo(aiuti);
     await scaricoDeiDati(aiuti);
     await eliminazioniInParallelo(aiuti);

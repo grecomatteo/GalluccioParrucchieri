@@ -112,7 +112,7 @@ const perHint: Record<string, (c: ContestoErrore) => Testo> = {
   impostazioni_cambiate: () => ({
     azione: 'ricarica',
     titolo: 'Qualcuno ha appena cambiato queste impostazioni',
-    testo: 'Ti mostriamo i valori di adesso: controlla e, se serve, salva di nuovo.',
+    testo: 'Ti mostriamo i valori di adesso con le tue modifiche: controlla e salva di nuovo.',
   }),
   parametri_non_validi: () => ({
     azione: 'ricarica',
