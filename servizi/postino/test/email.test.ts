@@ -30,7 +30,11 @@ const n = (extra: Partial<Notifica> = {}): Notifica => ({
   salone: { indirizzo: 'Via Roma 1', citta: '70100 Bari', telefono: '+390801234567' },
   ...extra,
 });
-const CONFIG = { nomeMittente: 'Galluccio Parrucchieri', sito: 'https://galluccio.example' };
+const CONFIG = {
+  nomeMittente: 'Galluccio Parrucchieri',
+  sito: 'https://galluccio.example',
+  mittente: 'noreply@galluccio.example',
+};
 
 let smtp: Awaited<ReturnType<typeof avviaSmtpFinto>>;
 before(async () => (smtp = await avviaSmtpFinto()));
@@ -41,7 +45,6 @@ const configSmtp = (): ConfigurazioneEmail => ({
   tls: false,
   utente: 'u',
   password: 'p',
-  mittente: 'noreply@galluccio.example',
   ...CONFIG,
 });
 
@@ -59,15 +62,18 @@ test('conferma: oggetto, testo con data completa e contatti del salone, allegato
   assert.match(e.html, /src="cid:logo@galluccio-parrucchieri"/);
 });
 
-test('ogni tipo ha il suo testo; il .ics solo per conferma, spostamento e modifica del salone', () => {
+test('ogni tipo ha il suo testo; .ics che aggiunge per conferme e modifiche, che toglie per disdette e annullamenti', () => {
+  const aggiunge = ['confermata', 'spostata', 'modificata_dal_salone'];
+  const toglie = ['disdetta', 'annullata_dal_salone', 'annullata_per_chiusura'];
   for (const tipo of TIPI_NOTIFICA) {
     const e = componiEmail(n({ tipo }), CONFIG, ADESSO);
     assert.ok(e.oggetto.length > 0 && e.oggetto.length < 80);
-    assert.equal(
-      e.ics !== null,
-      tipo === 'confermata' || tipo === 'spostata' || tipo === 'modificata_dal_salone',
-      tipo,
-    );
+    assert.equal(e.ics !== null, aggiunge.includes(tipo) || toglie.includes(tipo), tipo);
+    assert.equal(e.icsAnnullato, toglie.includes(tipo), tipo);
+    if (e.ics !== null) {
+      const metodo = toglie.includes(tipo) ? 'CANCEL' : 'PUBLISH';
+      assert.match(e.ics, new RegExp(`\r\nMETHOD:${metodo}\r\n`), tipo);
+    }
   }
   assert.equal(
     componiEmail(n({ tipo: 'annullata_dal_salone' }), CONFIG, ADESSO).oggetto,
@@ -114,6 +120,8 @@ test('.ics: righe CRLF da al massimo 75 byte, caratteri speciali protetti, orari
     titolo: 'Taglio, barba; e "rifinitura" con Lucà\nsecondo rigo ' + 'à'.repeat(60),
     luogo: 'Via Roma 1, Bari',
     adesso: ADESSO,
+    organizzatore: { nome: 'Salone "Lucà"\n', email: 'noreply@galluccio.example' },
+    annullato: false,
   });
   assert.ok(ics.endsWith('\r\n'));
   for (const riga of ics.split('\r\n')) assert.ok(Buffer.byteLength(riga) <= 75, riga);
@@ -124,8 +132,51 @@ test('.ics: righe CRLF da al massimo 75 byte, caratteri speciali protetti, orari
   assert.match(srotolato, /LOCATION:Via Roma 1\\, Bari/);
   assert.match(srotolato, /UID:a1@galluccio-parrucchieri/);
   assert.doesNotMatch(srotolato, /VALARM/);
+  assert.match(srotolato, /ORGANIZER;CN="Salone Lucà":mailto:noreply@galluccio\.example\r\n/);
   assert.equal(testoIcs('a\\b\u0007'), 'a\\\\b');
   assert.equal(piega('x'.repeat(75)), 'x'.repeat(75));
+});
+
+test('.ics di annullamento: testo fisso, stesso UID della conferma, SEQUENCE più alta', () => {
+  const app = '7d0c3c4e-0000-4000-8000-000000000001';
+  const conferma = componiEmail(n({ appuntamentoId: app }), CONFIG, ADESSO).ics ?? '';
+  const dopo = new Date('2026-12-11T10:00:00Z');
+  const annullo = componiEmail(
+    n({ appuntamentoId: app, tipo: 'annullata_per_chiusura' }),
+    CONFIG,
+    dopo,
+  );
+  assert.equal(
+    annullo.ics,
+    [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//Galluccio Parrucchieri//Postino//IT',
+      'CALSCALE:GREGORIAN',
+      'METHOD:CANCEL',
+      'BEGIN:VEVENT',
+      `UID:${app}@galluccio-parrucchieri`,
+      'DTSTAMP:20261211T100000Z',
+      'SEQUENCE:29757600',
+      'ORGANIZER;CN="Galluccio Parrucchieri":mailto:noreply@galluccio.example',
+      'DTSTART:20261212T163000Z',
+      'DTEND:20261212T170000Z',
+      'SUMMARY:Taglio con Luigi · Galluccio Parrucchieri',
+      'LOCATION:Via Roma 1\\, 70100 Bari',
+      'STATUS:CANCELLED',
+      'TRANSP:TRANSPARENT',
+      'END:VEVENT',
+      'END:VCALENDAR',
+      '',
+    ].join('\r\n'),
+  );
+  const uid = (ics: string) => /\r\nUID:([^\r]+)/.exec(ics)?.[1];
+  const sequenza = (ics: string) => Number(/\r\nSEQUENCE:(\d+)/.exec(ics)?.[1]);
+  assert.equal(uid(conferma), uid(annullo.ics ?? ''));
+  assert.ok(sequenza(annullo.ics ?? '') > sequenza(conferma));
+  assert.match(conferma, /\r\nSTATUS:CONFIRMED\r\n/);
+  // Nessun motivo della chiusura nell'email né nel calendario (GDPR: può essere personale).
+  assert.doesNotMatch(annullo.testo + annullo.html + (annullo.ics ?? ''), /motivo|malattia/i);
 });
 
 test('esiti degli errori SMTP', () => {
@@ -164,8 +215,24 @@ test('SMTP vero (finto): spedisce testo, HTML, logo e .ics', async () => {
   assert.match(r.grezza, /Content-Type: text\/plain/);
   assert.match(r.grezza, /Content-Type: text\/html/);
   assert.match(r.grezza, /Content-Type: image\/png/);
-  assert.match(r.grezza, /Content-Type: text\/calendar/);
+  assert.match(r.grezza, /Content-Type: text\/calendar; charset=utf-8; method=PUBLISH/);
+  assert.match(r.grezza, /Content-Type: application\/ics; name=appuntamento\.ics/);
   assert.match(r.grezza, /From: Galluccio Parrucchieri <noreply@galluccio\.example>/);
+});
+
+test("SMTP: l'annullamento porta il calendario con method=CANCEL", async () => {
+  smtp.rispondiRcpt('250 ok');
+  const esito = await creaSpedizioneEmail(configSmtp())(n({ tipo: 'disdetta' }), ADESSO);
+  assert.deepEqual(esito, { tipo: 'inviata' });
+  const r = smtp.ricevute.at(-1);
+  assert.match(r?.grezza ?? '', /Content-Type: text\/calendar; charset=utf-8; method=CANCEL/);
+  assert.doesNotMatch(r?.grezza ?? '', /method=PUBLISH/);
+});
+
+test('SMTP: le email senza calendario non hanno parti text/calendar', async () => {
+  smtp.rispondiRcpt('250 ok');
+  await creaSpedizioneEmail(configSmtp())(n({ tipo: 'serie_fermata' }), ADESSO);
+  assert.doesNotMatch(smtp.ricevute.at(-1)?.grezza ?? '', /text\/calendar|application\/ics/);
 });
 
 test('SMTP: indirizzo rifiutato è definitivo, 451 temporaneo, server spento temporaneo', async () => {

@@ -5,6 +5,7 @@ import type {
   Notifica,
   RicevutaDaSalvare,
   RigaSconosciuta,
+  PrenotazioneEmail,
   StatoNotifica,
 } from '../src/coda.ts';
 import { decidi, messaggiPush } from '../src/esiti.ts';
@@ -41,13 +42,22 @@ function notifica(extra: Partial<Notifica> = {}): Notifica {
 /** Coda finta: restituisce i lotti indicati e registra ogni chiamata in ordine. */
 function codaFinta(
   lotti: (Notifica | RigaSconosciuta)[][],
-  opzioni: { inviataRisponde?: boolean } = {},
+  opzioni: {
+    inviataRisponde?: boolean;
+    /** Risposte di prenota_email in ordine; finite, sempre 'invia'. */
+    tetto?: (PrenotazioneEmail | Error)[];
+  } = {},
 ) {
   const chiamate: string[] = [];
   const inviate: { id: string; ricevute: RicevutaDaSalvare[] }[] = [];
   const fallite: { id: string; errore: string; riprova: boolean }[] = [];
   const parziali: { id: string; pushRiuscita: boolean; errore: string }[] = [];
-  const rimandate: { id: string; pushRiuscita: boolean; telefoni: number }[] = [];
+  const rimandate: {
+    id: string;
+    pushRiuscita: boolean;
+    telefoni: number;
+    dopo: Date | null;
+  }[] = [];
   const chiuse: { ticket: string; togli: boolean }[] = [];
   const coda: Coda = {
     async prendiLotto() {
@@ -69,10 +79,16 @@ function codaFinta(
       parziali.push({ id, pushRiuscita, errore });
       return 'in_attesa';
     },
-    async rimanda(id, _presa, ricevute, pushRiuscita): Promise<StatoNotifica> {
+    async rimanda(id, _presa, ricevute, pushRiuscita, dopo = null): Promise<StatoNotifica> {
       chiamate.push(`rimandata ${id}`);
-      rimandate.push({ id, pushRiuscita, telefoni: ricevute.length });
+      rimandate.push({ id, pushRiuscita, telefoni: ricevute.length, dopo });
       return 'in_attesa';
+    },
+    async prenotaEmail(id) {
+      chiamate.push(`prenota ${id}`);
+      const r = opzioni.tetto?.shift() ?? { esito: 'invia' };
+      if (r instanceof Error) throw r;
+      return r;
     },
     async ricevuteDaControllare() {
       return ['t1', 't2', 't3', 't4'];
@@ -476,7 +492,9 @@ test('giro: le righe solo push si chiudono prima delle email; email lente rimand
     c.inviate.map((i) => i.id),
     [soloPush[0]!.id, soloPush[1]!.id, conEmail[0]!.id],
   );
-  assert.deepEqual(c.rimandate, [{ id: conEmail[1]!.id, pushRiuscita: true, telefoni: 1 }]);
+  assert.deepEqual(c.rimandate, [
+    { id: conEmail[1]!.id, pushRiuscita: true, telefoni: 1, dopo: null },
+  ]);
   assert.equal(c.parziali.length + c.fallite.length, 0);
 });
 
@@ -506,6 +524,129 @@ test("giro: dopo il primo errore temporaneo dell'SMTP le altre email del giro si
       [conEmail[1]!.id, false],
       [conEmail[2]!.id, false],
     ],
+  );
+});
+
+test('tetto del giorno raggiunto a metà del lotto: push subito, email domani alle 8, un avviso', async () => {
+  const domani = new Date('2026-12-12T07:00:00Z');
+  const conEmail = [1, 2, 3].map(() => notifica({ email: 'a@b.it' }));
+  const soloEmail = notifica({ dispositivi: [], email: 'c@d.it' });
+  const c = codaFinta([[...conEmail, soloEmail]], {
+    tetto: [
+      { esito: 'invia' },
+      { esito: 'domani', riprovaIl: domani },
+      { esito: 'domani', riprovaIl: domani },
+      { esito: 'domani', riprovaIl: domani },
+    ],
+  });
+  const p = pushFinto(tuttiOk);
+  const l = logRegistrato();
+  let spedite = 0;
+  await creaPostino({
+    attesaRitentativi: async () => {},
+    coda: c.coda,
+    push: p.push,
+    log: l.log,
+    email: async () => {
+      spedite += 1;
+      return { tipo: 'inviata' };
+    },
+  }).giro();
+  // Le push partono tutte, subito, in una richiesta.
+  assert.equal(p.richieste.length, 1);
+  assert.equal(p.richieste[0]?.length, 3);
+  // Una sola email spedita; la prenotazione viene sempre prima della spedizione.
+  assert.equal(spedite, 1);
+  assert.ok(
+    c.chiamate.indexOf(`prenota ${conEmail[0]!.id}`) <
+      c.chiamate.indexOf(`inviata ${conEmail[0]!.id}`),
+  );
+  assert.deepEqual(
+    c.inviate.map((i) => i.id),
+    [conEmail[0]!.id],
+  );
+  // Le altre tornano in coda per domani alle 8, senza tentativo; con la push fatta se c'era.
+  assert.deepEqual(
+    c.rimandate.map((r) => [r.id, r.pushRiuscita, r.dopo?.toISOString()]),
+    [
+      [conEmail[1]!.id, true, domani.toISOString()],
+      [conEmail[2]!.id, true, domani.toISOString()],
+      [soloEmail.id, false, domani.toISOString()],
+    ],
+  );
+  assert.equal(c.fallite.length + c.parziali.length, 0);
+  const avvisi = l.righe.filter((r) => r.evento === 'tetto_email');
+  assert.deepEqual(avvisi, [{ livello: 'avviso', evento: 'tetto_email', campi: { rimandate: 3 } }]);
+});
+
+test('tetto: database che non risponde, presa scaduta, rinuncia dopo tre giorni', async () => {
+  const [a, b, d, e] = [1, 2, 3, 4].map(() => notifica({ email: 'a@b.it' })) as [
+    Notifica,
+    Notifica,
+    Notifica,
+    Notifica,
+  ];
+  const soloEmail = notifica({ dispositivi: [], email: 'c@d.it' });
+  const c = codaFinta([[a, b, d, e, soloEmail]], {
+    tetto: [
+      new Error('connessione persa'),
+      { esito: 'presa_non_valida' },
+      { esito: 'rinuncia' },
+      { esito: 'invia' },
+      { esito: 'rinuncia' },
+    ],
+  });
+  let spedite = 0;
+  await creaPostino({
+    attesaRitentativi: async () => {},
+    coda: c.coda,
+    push: pushFinto(tuttiOk).push,
+    log: () => {},
+    email: async () => {
+      spedite += 1;
+      return { tipo: 'inviata' };
+    },
+  }).giro();
+  // Solo quella con la prenotazione parte; il database giù non ferma le altre.
+  assert.equal(spedite, 1);
+  // Database giù e presa scaduta: l'email aspetta un minuto, senza tentativo e senza ora.
+  assert.deepEqual(
+    c.rimandate.map((r) => [r.id, r.pushRiuscita, r.dopo]),
+    [
+      [a.id, true, null],
+      [b.id, true, null],
+    ],
+  );
+  // Rinuncia: la push è arrivata, la riga si chiude inviata; solo email: fallita, senza riprovare.
+  assert.deepEqual(
+    c.inviate.map((i) => i.id),
+    [d.id, e.id],
+  );
+  assert.deepEqual(
+    c.fallite.map((f) => [f.id, f.riprova, f.errore]),
+    [[soloEmail.id, false, 'email: email oltre il tetto del giorno da tre giorni']],
+  );
+});
+
+test('tetto: le righe solo push non chiedono il tetto; con SMTP giù non si prenota niente', async () => {
+  const soloPush = notifica();
+  const conEmail = [1, 2].map(() => notifica({ dispositivi: [], email: 'a@b.it' }));
+  const c = codaFinta([[soloPush, ...conEmail]]);
+  await creaPostino({
+    attesaRitentativi: async () => {},
+    coda: c.coda,
+    push: pushFinto(tuttiOk).push,
+    log: () => {},
+    email: async () => ({ tipo: 'temporaneo', errore: 'timeout' }),
+  }).giro();
+  // Una prenotazione per la prima email (provata e fallita); la seconda non si prova né si conta.
+  assert.deepEqual(
+    c.chiamate.filter((x) => x.startsWith('prenota')),
+    [`prenota ${conEmail[0]!.id}`],
+  );
+  assert.deepEqual(
+    c.rimandate.map((r) => [r.id, r.dopo]),
+    [[conEmail[1]!.id, null]],
   );
 });
 
