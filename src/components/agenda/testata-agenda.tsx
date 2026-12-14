@@ -26,6 +26,8 @@ export type PropsTestataAgenda = {
   oggi: string | null;
   /** Appuntamenti del giorno; `null` mentre si leggono. */
   quanti: number | null;
+  /** Il conteggio è di appuntamenti annullati ("2 annullati"). */
+  annullati?: boolean;
   onGiorno: (giorno: string) => void;
   onSposta: (verso: -1 | 1) => void;
   /** Telefono in verticale: striscia dei giorni sotto il titolo. */
@@ -40,6 +42,7 @@ export function TestataAgenda({
   giorno,
   oggi,
   quanti,
+  annullati = false,
   onGiorno,
   onSposta,
   compatta,
@@ -74,7 +77,13 @@ export function TestataAgenda({
           <Skeleton larghezza="40%" altezza={tema.testo.secondario.stile.fontSize ?? 0} />
         ) : (
           <Testo stile="secondario" accessibilityLiveRegion="polite">
-            {quanti === 1 ? '1 appuntamento' : `${quanti} appuntamenti`}
+            {annullati
+              ? quanti === 1
+                ? '1 annullato'
+                : `${quanti} annullati`
+              : quanti === 1
+                ? '1 appuntamento'
+                : `${quanti} appuntamenti`}
           </Testo>
         )}
         <View style={{ flexDirection: 'row', alignItems: 'center', marginLeft: 'auto' }}>

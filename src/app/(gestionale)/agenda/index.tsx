@@ -164,12 +164,19 @@ export default function Agenda() {
   );
   const cambiaVista = useCallback((nuova: Vista) => router.setParams({ vista: nuova }), []);
 
+  // Il conteggio della testata segue ciò che si vede: nell'elenco filtrato solo quel barbiere, con
+  // "Annullati" gli annullati del giorno.
   const quanti = !agenda
     ? null
     : settimana
       ? agenda.appuntamenti.filter((a) => a.barbiereId === scelto && giorni.includes(a.giorno))
           .length
-      : agenda.appuntamenti.filter((a) => a.giorno === giorno).length;
+      : elenco && filtro === 'annullati'
+        ? (annullati.dati?.length ?? null)
+        : agenda.appuntamenti.filter(
+            (a) =>
+              a.giorno === giorno && (!elenco || filtro === 'tutti' || a.barbiereId === filtro),
+          ).length;
 
   // Dove comincia la griglia di oggi, per scorrere fino a un'ora prima di adesso.
   const inizioOggi = useMemo(() => {
@@ -213,6 +220,7 @@ export default function Agenda() {
               giorno={giorno}
               oggi={oggi}
               quanti={quanti}
+              annullati={elenco && filtro === 'annullati'}
               onGiorno={vaiAl}
               onSposta={sposta}
               compatta={compatta}

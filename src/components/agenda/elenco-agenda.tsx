@@ -149,7 +149,8 @@ const RigaAgenda = memo(function RigaAgenda({
       testID={`elenco-${a.id}`}
       ora={ora}
       cliente={a.cliente ?? 'Cliente'}
-      dettaglio={`${a.servizio} · ${barbiere}`}
+      servizio={a.servizio}
+      barbiere={barbiere}
       stato={[parola.testo, ...segni].filter(Boolean).join(' · ') || null}
       coloreStato={parola.testo ? parola.colore : 'testoSecondario'}
       attenuata={stato === 'passato'}
@@ -170,7 +171,8 @@ const RigaAnnullato = memo(function RigaAnnullato({
       testID={`elenco-${a.id}`}
       ora={a.ora}
       cliente={a.cliente ?? 'Cliente'}
-      dettaglio={`${a.servizio} · ${a.barbiere}`}
+      servizio={a.servizio}
+      barbiere={a.barbiere}
       stato={a.motivo ? testoMotivo[a.motivo] : 'Annullato'}
       coloreStato="testoSecondario"
       attenuata
@@ -183,7 +185,8 @@ function Riga({
   testID,
   ora,
   cliente,
-  dettaglio,
+  servizio,
+  barbiere,
   stato,
   coloreStato,
   attenuata,
@@ -192,7 +195,8 @@ function Riga({
   testID: string;
   ora: string;
   cliente: string;
-  dettaglio: string;
+  servizio: string;
+  barbiere: string;
   stato: string | null;
   coloreStato: NomeColore;
   attenuata: boolean;
@@ -204,7 +208,7 @@ function Riga({
     <View
       testID={testID}
       accessible
-      accessibilityLabel={[ora, cliente, dettaglio.replace(' · ', ', con '), stato]
+      accessibilityLabel={[ora, cliente, servizio, `con ${barbiere}`, stato]
         .filter(Boolean)
         .join(', ')}
       style={{
@@ -229,7 +233,7 @@ function Riga({
         <Testo stile="riga" colore={attenuata ? 'testoSecondario' : 'testo'}>
           {cliente}
         </Testo>
-        <Testo stile="secondario">{dettaglio}</Testo>
+        <Testo stile="secondario">{`${servizio} · ${barbiere}`}</Testo>
         {stato ? (
           <Testo stile="secondario" colore={coloreStato}>
             {stato}

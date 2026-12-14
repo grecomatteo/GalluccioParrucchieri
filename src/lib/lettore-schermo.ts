@@ -1,11 +1,14 @@
-// Lo screen reader (VoiceOver, TalkBack, sul sito quello che React Native Web sa dire) è acceso?
-// `null` finché non si sa: chi lo usa decide se aspettare o partire dal caso più comune.
+// Lo screen reader (VoiceOver, TalkBack) è acceso? `null` finché non si sa: chi lo usa decide se
+// aspettare o partire dal caso più comune. Sul sito il browser non lo dice e React Native Web
+// risponde sempre `true`: lì vale `false`, altrimenti ogni pagina crederebbe di averlo acceso.
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, Platform } from 'react-native';
 
 export function useLettoreSchermo(): boolean | null {
-  const [acceso, setAcceso] = useState<boolean | null>(null);
+  const sulSito = Platform.OS === 'web';
+  const [acceso, setAcceso] = useState<boolean | null>(sulSito ? false : null);
   useEffect(() => {
+    if (sulSito) return;
     let vivo = true;
     AccessibilityInfo.isScreenReaderEnabled()
       .then((v) => {
@@ -19,6 +22,6 @@ export function useLettoreSchermo(): boolean | null {
       vivo = false;
       iscrizione.remove();
     };
-  }, []);
+  }, [sulSito]);
   return acceso;
 }

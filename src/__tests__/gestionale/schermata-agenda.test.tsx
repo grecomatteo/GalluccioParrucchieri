@@ -3,7 +3,7 @@
 // settimana di un barbiere, caricamento, errore, giorno chiuso, dati non aggiornati.
 import { Slot } from 'expo-router';
 import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import * as LayoutAgenda from '@/app/(gestionale)/agenda/_layout';
@@ -353,6 +353,8 @@ describe('agenda, vista Elenco', () => {
     expect(screen).toHaveSearchParams({ vista: 'elenco', filtro: 'b1' });
     expect(screen.getByTestId('elenco-a1')).toBeOnTheScreen();
     expect(screen.queryByTestId('elenco-a2')).toBeNull();
+    // La testata conta quelli mostrati, non tutto il salone.
+    expect(screen.getByText('1 appuntamento')).toBeOnTheScreen();
   });
 
   it('un filtro sconosciuto nell indirizzo vale come "Tutti"', async () => {
@@ -381,6 +383,7 @@ describe('agenda, vista Elenco', () => {
     ).toBeTruthy();
     expect(screen.getByLabelText('12:00, Sara P., Barba, con Luigi, Annullato')).toBeTruthy();
     expect(screen.queryByTestId('elenco-a1')).toBeNull();
+    expect(screen.getByText('2 annullati')).toBeOnTheScreen();
   });
 
   it('annullati: nessuno, poi errore con "Riprova"', async () => {
@@ -431,5 +434,20 @@ describe('agenda, vista Elenco', () => {
     expect(screen).toHaveSearchParams({ vista: 'giorno' });
     expect(screen.getByTestId('blocco-a2')).toBeOnTheScreen();
     spia.mockRestore();
+  });
+
+  it('sul sito (dove React Native Web dice sempre "acceso") l agenda si apre sul giorno', async () => {
+    const originale = Platform.OS;
+    Object.defineProperty(Platform, 'OS', { value: 'web', configurable: true });
+    const spia = jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
+    try {
+      await renderRouter(rotte, { initialUrl: '/agenda' });
+      expect(screen.getByRole('tab', { name: 'Giorno' })).toBeSelected();
+      expect(screen.queryByTestId('elenco-agenda')).toBeNull();
+      expect(spia).not.toHaveBeenCalled();
+    } finally {
+      spia.mockRestore();
+      Object.defineProperty(Platform, 'OS', { value: originale, configurable: true });
+    }
   });
 });
