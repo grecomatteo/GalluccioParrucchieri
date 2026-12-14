@@ -93,6 +93,11 @@ export type PropsRegolatore = {
   /** Come si scrive un valore giusto, per l'avviso: "Scrivi un'ora come 9:30." */
   esempio: string;
   aiuto?: string;
+  /**
+   * false quando il nome è già scritto accanto (la casella di un barbiere con la sua durata): la
+   * scritta sopra non c'è, lo screen reader lo legge comunque.
+   */
+  etichettaVisibile?: boolean;
   /** Errore che arriva da fuori (per esempio dal server); vince sull'avviso del campo. */
   errore?: string | null;
   disattivato?: boolean;
@@ -113,6 +118,7 @@ export function Regolatore({
   nomePasso,
   esempio,
   aiuto,
+  etichettaVisibile = true,
   errore,
   disattivato = false,
   testID,
@@ -181,9 +187,11 @@ export function Regolatore({
       testID={testID}
       style={{ gap: tema.spazio.xs, opacity: disattivato ? tema.opacita.disattivato : 1 }}
     >
-      <Testo stile="secondario" colore="testo" aria-hidden>
-        {etichetta}
-      </Testo>
+      {etichettaVisibile ? (
+        <Testo stile="secondario" colore="testo" aria-hidden>
+          {etichetta}
+        </Testo>
+      ) : null}
       {/* Un solo contorno con "−", il valore e "+" dentro: due campi stanno affiancati anche su un
           telefono stretto (le fasce "dalle – alle"). Sul sito l'anello del fuoco gira intorno al
           pezzo attivo. */}

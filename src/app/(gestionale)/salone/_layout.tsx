@@ -56,6 +56,9 @@ export default function LayoutSalone() {
       <Stack.Screen name="account" {...sottopagina('Il mio account')} />
       <Stack.Screen name="contatti" {...sottopagina('Contatti e mappa')} />
       <Stack.Screen name="regole" {...sottopagina('Regole delle prenotazioni')} />
+      <Stack.Screen name="servizi/index" {...sottopagina('Servizi e prezzi')} />
+      <Stack.Screen name="servizi/nuovo" {...sottopagina('Nuovo servizio')} />
+      <Stack.Screen name="servizi/[id]" {...sottopagina('Servizio')} />
       <Stack.Screen name="orari/index" {...sottopagina('Orari')} />
       <Stack.Screen name="orari/settimana" {...sottopagina('Cambia l’orario')} />
       <Stack.Screen name="accessi" {...sottopagina('Chi può entrare')} />
