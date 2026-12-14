@@ -4,17 +4,18 @@ import { router, useLocalSearchParams } from 'expo-router';
 import type { ReactNode } from 'react';
 
 import { clientFinto, type Richiesta } from '@/aiuti-test/client-supabase-finto';
-import ChiPuoEntrare, { descrizionePersona } from '@/app/(gestionale)/salone/accessi';
+import ChiPuoEntrare from '@/app/(gestionale)/salone/accessi';
 import PersonaStaffPagina from '@/app/(gestionale)/salone/persona';
 import { creaClientDati } from '@/lib/dati/client';
 import {
   azzeraStatoRete,
+  descrizionePersona,
   erroreAccessi,
   leggiAccessi,
   nomeAccesso,
   segnaEsitoLettura,
 } from '@/lib/gestionale';
-import { useRuolo, type StatoRuolo } from '@/lib/ruolo';
+import { chiaviRuolo, useRuolo, type StatoRuolo } from '@/lib/ruolo';
 import { supabase } from '@/lib/supabase';
 
 const mockNavigazione = { isFocused: jest.fn(() => true) };
@@ -186,6 +187,21 @@ describe('elenco', () => {
     expect(router.push).toHaveBeenCalledWith('/salone/persona');
   });
 
+  it('se il database dice che non è più proprietario, si rilegge il ruolo', async () => {
+    const { QueryClient } = jest.requireActual('@tanstack/react-query');
+    const invalida = jest.spyOn(QueryClient.prototype, 'invalidateQueries');
+    const finto = clientFinto({
+      'rpc:staff': { data: null, error: { code: '42501', message: 'Solo il proprietario' } },
+      barbieri: { data: barbieri, error: null },
+    });
+    jest.mocked(supabase).mockReturnValue(finto.client);
+    await apri(<ChiPuoEntrare />);
+    await waitFor(() =>
+      expect(invalida).toHaveBeenCalledWith({ queryKey: chiaviRuolo.ruolo('u-luigi') }),
+    );
+    invalida.mockRestore();
+  });
+
   it('un barbiere che apre l’indirizzo torna a Salone', async () => {
     jest.mocked(useRuolo).mockReturnValue({
       stato: 'staff',
@@ -227,6 +243,11 @@ describe('aggiungere una persona', () => {
     expect(aggiungi).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByTestId('anche-barbiere'));
     await fireEvent.press(screen.getByRole('button', { name: 'Dai l’accesso' }));
+    // Diventare proprietario si conferma: prima niente parte.
+    expect(screen.getByText('Questa persona diventa proprietario?')).toBeOnTheScreen();
+    expect(screen.getByText(/dare o togliere l’accesso a chiunque, anche a te/)).toBeOnTheScreen();
+    expect(aggiungi).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('conferma-ruolo'));
     await waitFor(() => expect(aggiungi).toHaveBeenCalledTimes(1));
     expect(aggiungi.mock.calls[0]?.[0].valori).toMatchObject({ proprietario: true });
     expect(aggiungi.mock.calls[0]?.[0].valori?.barbiere).toBeUndefined();
@@ -334,7 +355,59 @@ describe('cambiare e togliere un accesso', () => {
     await apriPersona('u-luigi');
     await fireEvent.press(await screen.findByTestId('ruolo-barbiere'));
     await fireEvent.press(screen.getByRole('button', { name: 'Salva' }));
+    expect(screen.getByText('Smettere di essere proprietario?')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('conferma-ruolo'));
     expect(await screen.findByText(/unico proprietario.*a un’altra persona/)).toBeOnTheScreen();
+  });
+
+  it('chi smette di essere proprietario conferma; "No" non manda niente', async () => {
+    const aggiungi = jest.fn((_r: Richiesta) => ({ data: 'u-luigi', error: null }));
+    backend({ aggiungi });
+    await apriPersona('u-luigi');
+    await fireEvent.press(await screen.findByTestId('ruolo-barbiere'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Salva' }));
+    expect(screen.getByText(/Solo un altro proprietario può ridarti il ruolo/)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'No, torna indietro' }));
+    expect(aggiungi).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Salva' }));
+    await fireEvent.press(screen.getByTestId('conferma-ruolo'));
+    await waitFor(() => expect(aggiungi).toHaveBeenCalledTimes(1));
+    expect(aggiungi.mock.calls[0]?.[0].valori).toMatchObject({ proprietario: false });
+  });
+
+  it('dare il ruolo di proprietario a un barbiere chiede conferma; un barbiere che resta tale no', async () => {
+    const aggiungi = jest.fn((_r: Richiesta) => ({ data: 'u-dario', error: null }));
+    backend({ aggiungi });
+    await apriPersona('u-dario');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Salva' }));
+    await waitFor(() => expect(aggiungi).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText('Dario Esposito diventa proprietario?')).toBeNull();
+    await fireEvent.press(screen.getByTestId('ruolo-proprietario'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Salva' }));
+    expect(screen.getByText('Dario Esposito diventa proprietario?')).toBeOnTheScreen();
+    expect(aggiungi).toHaveBeenCalledTimes(1);
+  });
+
+  it('un altro proprietario ha cambiato la persona nel frattempo: niente sovrascritto', async () => {
+    const aggiungi = jest.fn((_r: Richiesta) => ({ data: 'u-dario', error: null }));
+    let letture = 0;
+    const dopo = staff.map((p) => (p.utente_id === 'u-dario' ? { ...p, proprietario: true } : p));
+    const finto = clientFinto({
+      'rpc:staff': () => ({ data: letture++ === 0 ? staff : dopo, error: null }),
+      barbieri: { data: barbieri, error: null },
+      'rpc:aggiungi_staff': aggiungi as never,
+    });
+    jest.mocked(supabase).mockReturnValue(finto.client);
+    await apriPersona('u-dario');
+    expect(await screen.findByTestId('ruolo-barbiere')).toBeChecked();
+    await fireEvent.press(screen.getByRole('button', { name: 'Salva' }));
+    expect(await screen.findByText(/Qualcuno ha appena cambiato questo accesso/)).toBeOnTheScreen();
+    expect(aggiungi).not.toHaveBeenCalled();
+    expect(screen.getByTestId('ruolo-proprietario')).toBeChecked();
+    // Con i valori di adesso si salva davvero (già proprietario: nessuna conferma).
+    await fireEvent.press(screen.getByRole('button', { name: 'Salva' }));
+    await waitFor(() => expect(aggiungi).toHaveBeenCalledTimes(1));
+    expect(aggiungi.mock.calls[0]?.[0].valori).toMatchObject({ proprietario: true });
   });
 
   it('togliere chiede conferma, poi torna all’elenco', async () => {
