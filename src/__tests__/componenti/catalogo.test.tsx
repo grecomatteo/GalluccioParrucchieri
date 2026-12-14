@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import LayoutSviluppo from '@/app/(sviluppo)/_layout';
@@ -42,7 +43,10 @@ describe('pagine di sviluppo', () => {
           insets: { top: 0, left: 0, right: 0, bottom: 0 },
         }}
       >
-        <Catalogo />
+        {/* Come nell'app (src/app/_layout.tsx): l'elenco riordinabile usa i gesti. */}
+        <GestureHandlerRootView>
+          <Catalogo />
+        </GestureHandlerRootView>
       </SafeAreaProvider>,
     );
     expect(screen.getByRole('header', { name: 'Catalogo.' })).toBeOnTheScreen();

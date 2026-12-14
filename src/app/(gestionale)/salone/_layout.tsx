@@ -7,6 +7,26 @@ import { tema } from '@/theme';
 // Aperta da un indirizzo, sotto una pagina di Salone c'è comunque l'elenco: "indietro" torna lì.
 export const unstable_settings = { anchor: 'index' };
 
+/**
+ * Le pagine sotto l'elenco: la freccia "indietro" in alto, senza titolo (lo ha la pagina), e un
+ * doppio tocco sulla riga non apre due schermate uguali.
+ */
+type Singola = boolean | ((nome: string, parametri: Record<string, unknown>) => string | undefined);
+
+function sottopagina(title: string, singola: Singola = true) {
+  return {
+    dangerouslySingular: singola,
+    options: {
+      title,
+      headerShown: true,
+      headerTitle: '',
+      headerStyle: { backgroundColor: tema.colori.sfondo },
+      headerTintColor: tema.colori.testo,
+      headerShadowVisible: false,
+    },
+  } as const;
+}
+
 export default function LayoutSalone() {
   return (
     <Stack
@@ -16,18 +36,18 @@ export default function LayoutSalone() {
       }}
     >
       <Stack.Screen name="index" options={{ title: 'Salone' }} />
+      <Stack.Screen name="account" {...sottopagina('Il mio account')} />
+      <Stack.Screen name="contatti" {...sottopagina('Contatti e mappa')} />
+      <Stack.Screen name="regole" {...sottopagina('Regole delle prenotazioni')} />
+      <Stack.Screen name="accessi" {...sottopagina('Chi può entrare')} />
+      {/* Una pagina per persona: da "Collegata a Dario" si apre una pagina nuova, non quella di
+          prima con i valori scelti per un altro. Il doppio tocco sulla stessa persona resta una. */}
       <Stack.Screen
-        name="account"
-        // Un doppio tocco sulla riga non apre due schermate uguali.
-        dangerouslySingular
-        options={{
-          title: 'Il mio account',
-          headerShown: true,
-          headerTitle: '',
-          headerStyle: { backgroundColor: tema.colori.sfondo },
-          headerTintColor: tema.colori.testo,
-          headerShadowVisible: false,
-        }}
+        name="persona"
+        {...sottopagina('Accesso di una persona', (_nome, parametri) => {
+          const utente = parametri.utente;
+          return `persona-${typeof utente === 'string' && utente ? utente : 'nuova'}`;
+        })}
       />
     </Stack>
   );
