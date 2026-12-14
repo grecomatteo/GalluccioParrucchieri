@@ -45,7 +45,7 @@ import {
 import { scegliFoto, type OrigineFoto } from '@/lib/gestionale/foto-barbiere';
 import { dataPerEsteso, partiNelFuso, urlFoto, useSalone } from '@/lib/salone';
 import { tema } from '@/theme';
-import { scalaTestoInColonna, useScalaTesto } from '@/theme/scala-sito';
+import { useInColonna } from '@/theme/scala-sito';
 
 import { Contenitore } from './elenco-servizi';
 
@@ -382,8 +382,8 @@ function FotoDelBarbiere({
   onTogli: () => void;
 }) {
   const web = Platform.OS === 'web';
-  // Con il testo grande la spiegazione va sotto la foto: accanto resterebbe una parola per riga.
-  const inColonna = useScalaTesto() > scalaTestoInColonna;
+  // Con il testo grande o la finestra strettissima la spiegazione va sotto la foto: accanto resterebbe una parola per riga.
+  const inColonna = useInColonna();
   return (
     <View style={{ gap: tema.spazio.s }} testID="foto-barbiere">
       <View

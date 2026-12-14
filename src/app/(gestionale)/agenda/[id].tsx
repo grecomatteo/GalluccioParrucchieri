@@ -4,6 +4,7 @@
 import { useLocalSearchParams } from 'expo-router';
 
 import { DettaglioAgenda } from '@/components/agenda';
+import { TitoloPagina } from '@/components/titolo-pagina';
 import { tornaIndietro } from '@/lib/navigazione/indietro';
 import { parametroUuid } from '@/lib/prenotazione/parametri';
 import { metadatiPrivati } from '@/lib/salone/sito';
@@ -15,6 +16,9 @@ export function generateMetadata() {
 export default function AppuntamentoAgenda() {
   const parametri = useLocalSearchParams<{ id?: string | string[] }>();
   return (
-    <DettaglioAgenda id={parametroUuid(parametri.id)} onChiuso={() => tornaIndietro('/agenda')} />
+    <>
+      <TitoloPagina titolo="Appuntamento" />
+      <DettaglioAgenda id={parametroUuid(parametri.id)} onChiuso={() => tornaIndietro('/agenda')} />
+    </>
   );
 }

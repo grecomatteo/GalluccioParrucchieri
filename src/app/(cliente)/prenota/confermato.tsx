@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { BackHandler } from 'react-native';
 
 import { PassoConferma, PassoConfermaSkeleton } from '@/components/prenotazione/passo-conferma';
+import { TitoloPagina } from '@/components/titolo-pagina';
 import { RichiedeAccesso } from '@/lib/navigazione/richiede-accesso';
 import { parametroUuid } from '@/lib/prenotazione/parametri';
 import { metadatiPrivati } from '@/lib/salone/sito';
@@ -56,12 +57,15 @@ export default function Confermato() {
 
   const attesa = <PassoConfermaSkeleton onFine={fine} />;
   return (
-    <RichiedeAccesso scheda="prenota" attesa={attesa}>
-      {id === null ? (
-        attesa
-      ) : (
-        <PassoConferma id={id} onFine={fine} onAppuntamenti={() => esci('/appuntamenti')} />
-      )}
-    </RichiedeAccesso>
+    <>
+      <TitoloPagina titolo="Prenotato" />
+      <RichiedeAccesso scheda="prenota" attesa={attesa}>
+        {id === null ? (
+          attesa
+        ) : (
+          <PassoConferma id={id} onFine={fine} onAppuntamenti={() => esci('/appuntamenti')} />
+        )}
+      </RichiedeAccesso>
+    </>
   );
 }

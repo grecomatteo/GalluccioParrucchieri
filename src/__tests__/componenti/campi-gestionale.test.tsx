@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useState } from 'react';
+import * as ReactNative from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { CampoPrezzo, leggiPrezzo, testoPrezzo } from '@/components/campo-prezzo';
@@ -312,6 +313,32 @@ describe('campo della durata', () => {
     expect(screen.getByLabelText('Durata').props.value).toBe('47');
   });
 
+  it('sotto i 240 punti (zoom del browser al 200%) il valore va sopra e "−" e "+" sotto: niente esce dallo schermo né si taglia', async () => {
+    const finestraIniziale = ReactNative.Dimensions.get('window');
+    const schermoIniziale = ReactNative.Dimensions.get('screen');
+    const larghezzaMinima = (larghezza: number) => {
+      const nuova = { width: larghezza, height: 844, scale: 3, fontScale: 1 };
+      ReactNative.Dimensions.set({ window: nuova, screen: nuova });
+    };
+    try {
+      larghezzaMinima(195);
+      await render(<DurataDiProva />);
+      expect(stileDi(screen.getByLabelText('Durata')).minWidth).toBe(0);
+      // Il valore sta sopra, a tutta larghezza; "−" e "+" sotto, nella stessa riga.
+      const contorno = screen.getByTestId('regolatore-contorno');
+      expect(stileDi(contorno).flexDirection).toBe('column');
+      const [primo] = contorno.children as { props: { accessibilityLabel?: string } }[];
+      expect(primo?.props.accessibilityLabel).toBe('Durata');
+      await act(async () => larghezzaMinima(320));
+      expect(stileDi(screen.getByLabelText('Durata')).minWidth).toBeGreaterThan(0);
+      expect(stileDi(screen.getByTestId('regolatore-contorno')).flexDirection).toBe('row');
+    } finally {
+      await act(async () =>
+        ReactNative.Dimensions.set({ window: finestraIniziale, screen: schermoIniziale }),
+      );
+    }
+  });
+
   it('oltre 480 minuti torna a 8 h e lo dice', async () => {
     await render(<DurataDiProva />);
     const campo = screen.getByLabelText('Durata');
@@ -461,3 +488,10 @@ describe('intervallo di date', () => {
     });
   });
 });
+
+function stileDi(elemento: { props: { style?: unknown } }): {
+  minWidth?: number;
+  flexDirection?: string;
+} {
+  return Object.assign({}, ...[elemento.props.style].flat(Infinity).filter(Boolean));
+}
