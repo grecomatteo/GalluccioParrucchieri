@@ -10,7 +10,7 @@ set local timezone = 'Europe/Rome';
 \ir ../aiuti.psql
 select tests.svuota_salone();
 
-select plan(52);
+select plan(61);
 
 update public.impostazioni_salone
 set giorni_prenotabili = 365, passo_minuti = 15, minuti_preavviso = 60, fuso_orario = 'Europe/Rome';
@@ -168,7 +168,7 @@ create function pg_temp.r(da text, a text) returns tstzrange language sql as
   $$ select tstzrange(('2030-01-07 ' || da)::timestamptz, ('2030-01-07 ' || a)::timestamptz) $$;
 create function pg_temp.buco(libero tstzrange, periodo tstzrange, minimo int) returns boolean language sql as
   $$ select private.buco_inutile(libero, periodo, '2030-01-07 09:00'::timestamptz, interval '15 minutes',
-                                 make_interval(mins => minimo)) $$;
+                                 make_interval(mins => minimo), now()) $$;
 select is(pg_temp.buco(pg_temp.r('09:00', '13:00'), pg_temp.r('09:00', '09:30'), 30), false,
   'regola: attaccato all''inizio, il resto serve');
 select is(pg_temp.buco(pg_temp.r('09:00', '13:00'), pg_temp.r('09:15', '09:45'), 30), true,
@@ -185,15 +185,69 @@ select is(pg_temp.buco(pg_temp.r('10:30', '11:15'), pg_temp.r('10:45', '11:15'),
   'regola: spazio troppo corto, l''ultimo orario possibile va bene');
 select is(pg_temp.buco(pg_temp.r('09:00', '11:00'), pg_temp.r('09:15', '09:45'), 30), true,
   'regola: spazio non troppo corto, nel mezzo con un avanzo inutile no');
+-- Spazi in cui il servizio ci sta una volta sola ma non lascia avanzi utili (revisione critica
+-- della 0040): prima non usciva nessun orario, ora il primo e l'ultimo.
+select is(pg_temp.buco(pg_temp.r('10:00', '10:40'), pg_temp.r('10:00', '10:20'), 20), false,
+  'regola: barba da 20 in uno spazio di 40 minuti, il primo orario va bene');
+select is(pg_temp.buco(pg_temp.r('10:00', '10:40'), pg_temp.r('10:15', '10:35'), 20), false,
+  'regola: e anche l''ultimo');
+select is(pg_temp.buco(pg_temp.r('10:00', '11:00'), pg_temp.r('10:00', '10:40'), 20), false,
+  'regola: sfumatura da 40 in uno spazio di 60 minuti, il primo orario va bene');
+select is(pg_temp.buco(pg_temp.r('10:00', '11:00'), pg_temp.r('10:15', '10:55'), 20), false,
+  'regola: e anche l''ultimo');
+-- Proprietà, su più di 40.000 spazi (passo, durata, servizio più breve, inizio e lunghezza dello
+-- spazio): dove il servizio ci sta almeno un orario esce, e un orario che lascia un avanzo
+-- inutile esce solo se nessun orario dello spazio li lascia tutti utili.
+create temp table spazi_prova as
+with par as (
+  select p, d, m, o, l
+  from unnest(array[5, 10, 15, 20, 30, 45, 60]) p, unnest(array[20, 30, 40, 45, 50, 60, 90]) d,
+       unnest(array[15, 20, 30, 45]) m, generate_series(0, 55, 5) o, generate_series(15, 300, 5) l
+  where m <= d and o < p and l >= d
+), base as (select '2030-01-07 08:00+00'::timestamptz g)
+select p, d, m, o, l, s,
+  private.buco_inutile(tstzrange(g + make_interval(mins => 180 + o), g + make_interval(mins => 180 + o + l)),
+    tstzrange(s, s + make_interval(mins => d)), g, make_interval(mins => p), make_interval(mins => m), now()) as buco,
+  -- Avanzi tutti utili, contati a parte in minuti dall'inizio della griglia: primo orario, ultimo,
+  -- avanzo prima e primo orario dopo la fine.
+  (x.k <= x.primo or x.primo + m <= x.k)
+    and (x.k >= x.ultimo or p * ceil((x.k + d)::numeric / p) + m <= 180 + o + l) as utili
+from par, base,
+  lateral generate_series(g + make_interval(mins => p * ceil((180 + o)::numeric / p)::int),
+                          g + make_interval(mins => 180 + o + l - d), make_interval(mins => p)) s,
+  lateral (select extract(epoch from s - g) / 60 as k,
+                  p * ceil((180 + o)::numeric / p) as primo,
+                  p * floor((180 + o + l - d)::numeric / p) as ultimo) x;
+select is((select count(*) from (select 1 from spazi_prova group by p, d, m, o, l having bool_and(buco)) x),
+  0::bigint, 'proprietà: in ogni spazio in cui il servizio ci sta esce almeno un orario');
+select is((select count(*) from (select 1 from spazi_prova group by p, d, m, o, l
+                                 having bool_or(utili) and bool_or(not buco and not utili)) x),
+  0::bigint, 'proprietà: se un orario lascia avanzi tutti utili, escono solo orari così');
+-- Vicino ad adesso conta il primo orario che il cliente può scegliere (preavviso): con il solo
+-- orario senza avanzi inutili dentro il preavviso, escono gli altri due estremi.
+select is((select count(*) from (
+    select 1
+    from unnest(array[5, 10, 15, 30]) p, unnest(array[20, 30, 45, 60]) d, unnest(array[20, 30, 45]) m,
+         generate_series(0, 60, 7) x, generate_series(20, 200, 5) l,
+         lateral (select date_trunc('hour', now()) - interval '2 hours' as g, now() as t) b,
+         lateral generate_series(b.g + make_interval(secs => 60 * p * ceil(extract(epoch from b.t + interval '30 minutes' - b.g) / (60 * p))),
+                                 b.t + make_interval(mins => l - d), make_interval(mins => p)) s
+    where m <= d
+    group by p, d, m, x, l
+    having bool_and(private.buco_inutile(tstzrange(b.t - make_interval(mins => x), b.t + make_interval(mins => l)),
+             tstzrange(s, s + make_interval(mins => d)), b.g, make_interval(mins => p), make_interval(mins => m),
+             b.t + interval '30 minutes'))) x),
+  0::bigint, 'proprietà: anche negli spazi cominciati nel passato, con il preavviso');
+
 -- Uno spazio cominciato due ore fa: conta da adesso. g è il primo quarto d'ora da adesso.
 select to_timestamp(ceil(extract(epoch from now()) / 900) * 900) as g \gset
 select is(private.buco_inutile(tstzrange(:'g'::timestamptz - interval '2 hours', :'g'::timestamptz + interval '5 hours'),
     tstzrange(:'g', :'g'::timestamptz + interval '30 minutes'),
-    date_trunc('day', now()), interval '15 minutes', interval '30 minutes'),
+    date_trunc('day', now()), interval '15 minutes', interval '30 minutes', now()),
   false, 'regola: in uno spazio cominciato nel passato il primo orario da adesso va bene');
 select is(private.buco_inutile(tstzrange(:'g'::timestamptz - interval '2 hours', :'g'::timestamptz + interval '5 hours'),
     tstzrange(:'g'::timestamptz + interval '15 minutes', :'g'::timestamptz + interval '45 minutes'),
-    date_trunc('day', now()), interval '15 minutes', interval '30 minutes'),
+    date_trunc('day', now()), interval '15 minutes', interval '30 minutes', now()),
   true, 'regola: e quello dopo lascerebbe un quarto d''ora inutile');
 
 -- ---------------------------------------------------------------------------------------------
@@ -254,6 +308,17 @@ select is_empty(format($$select * from pg_temp.equivalenza(%L, %L, 2)$$, :'tagli
   'equivalenza con il trigger per il taglio: durata per barbiere e buchi, con appuntamenti');
 select is_empty(format($$select * from pg_temp.equivalenza(%L, %L, 1)$$, :'barba', (:'giorno'::date + 1)),
   'equivalenza con il trigger per la barba');
+
+-- Uno spazio di 40 minuti tra due appuntamenti di Paolo: la barba (20) esce alle 10:00 e alle 10:15.
+select tests.come_amministratore();
+insert into public.appuntamenti (cliente_senza_app_id, barbiere_id, servizio_id, periodo)
+values (tests.crea_senza_app('Terzo'), :'paolo', :'taglio', tstzrange(pg_temp.alle('09:30', 4), pg_temp.alle('10:00', 4))),
+       (tests.crea_senza_app('Quarto'), :'paolo', :'taglio', tstzrange(pg_temp.alle('10:40', 4), pg_temp.alle('11:10', 4)));
+select tests.come(:'eva');
+select ok(pg_temp.ore(:'barba', :'paolo', (:'giorno'::date + 4)) like '09:00 10:00 10:15 11:15 %',
+  'spazio di 40 minuti: la barba esce al primo e all''ultimo orario (prima non usciva)');
+select is_empty(format($$select * from pg_temp.equivalenza(%L, %L, 1)$$, :'barba', (:'giorno'::date + 4)),
+  'equivalenza con il trigger nello spazio stretto');
 
 -- Una chiusura come bordo dello spazio: Marco assente fino alle 10:10.
 select tests.come_amministratore();

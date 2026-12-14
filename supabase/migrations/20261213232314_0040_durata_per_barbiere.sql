@@ -13,8 +13,10 @@
 --    fascia). Lo spazio libero è la fascia di lavoro del giorno meno appuntamenti e chiusure (del
 --    barbiere e del salone). Gli avanzi inevitabili non contano (prima del primo orario della
 --    griglia, dopo l'ultimo in cui il servizio ci sta, prima di adesso); se lo spazio è troppo
---    corto per non lasciare avanzi vanno bene il primo e l'ultimo orario possibili (un avanzo solo
---    invece di due, e lo spazio resta prenotabile). Dettagli in private.buco_inutile.
+--    corto per non lasciare avanzi (nessun orario prenotabile dello spazio li lascia tutti utili) vanno
+--    bene il primo e l'ultimo orario prenotabili (un avanzo solo invece di due, e lo spazio resta
+--    prenotabile: dove il servizio ci sta, almeno un orario esce sempre). Dettagli in
+--    private.buco_inutile.
 --    La regola è una sola funzione (private.buco_inutile) usata da orari_liberi e dal trigger:
 --    l'equivalenza "un orario mostrato si prenota, uno non mostrato no" resta provata (0011,
 --    0017, db:stress). Lo staff non ha il vincolo: orari_liberi_salone dice per ogni orario se
@@ -69,16 +71,27 @@ revoke all on function private.durata_minima(uuid) from public, anon, authentica
 -- barbiere (p_minimo) partendo da un orario della griglia (ogni p_passo da p_griglia, l'inizio
 -- della fascia): con durate che non sono multipli del passo non basta che sia lungo abbastanza.
 -- Avanzi inevitabili non contano: prima del primo orario della griglia nello spazio (o se lo
--- spazio comincia nel passato) e dopo l'ultimo orario in cui il servizio ci sta ancora. Se lo
--- spazio è troppo corto per il servizio più un avanzo che serva, va bene il primo o l'ultimo
--- orario possibile: un avanzo solo invece di due, e lo spazio resta prenotabile.
+-- spazio comincia nel passato, prima del primo orario da adesso) e dopo l'ultimo orario in cui il
+-- servizio ci sta ancora.
+-- Se nessun orario dello spazio che chi prenota può scegliere (da p_prenotabile: per il cliente
+-- adesso più il preavviso, per lo staff adesso) lascia avanzi tutti utili, vanno bene il primo e
+-- l'ultimo di quegli orari: un avanzo solo invece di due, e lo spazio resta prenotabile. Così in
+-- uno spazio in cui il servizio ci sta almeno un orario esce sempre (revisione critica della
+-- 0040: prima "troppo corto" si misurava in minuti e non sulla griglia, e uno spazio di 40–55
+-- minuti con la barba da 20 e il passo di 15 non offriva nessun orario). Basta guardare tre
+-- orari: il primo prenotabile, l'ultimo e il primo che lascia prima almeno il servizio più breve;
+-- dopo di lui l'avanzo dopo può solo accorciarsi.
+-- I conti sono in secondi dall'inizio della griglia, senza funzioni di aiuto: si chiama per molti
+-- orari, e una funzione SQL con search_path fisso non viene espansa (costava metà del tempo di
+-- "Chiunque").
 -- La usano gli orari liberi e il trigger, con gli stessi argomenti: è l'unica fonte della regola.
 create function private.buco_inutile(
   p_libero tstzrange,
   p_periodo tstzrange,
   p_griglia timestamptz,
   p_passo interval,
-  p_minimo interval
+  p_minimo interval,
+  p_prenotabile timestamptz
 )
 returns boolean
 language plpgsql
@@ -86,39 +99,52 @@ stable
 set search_path = ''
 as $$
 declare
-  inizio timestamptz := lower(p_periodo);
-  fine timestamptz := upper(p_periodo);
-  da timestamptz := lower(p_libero);
-  a timestamptz := upper(p_libero);
-  passo numeric;
-  primo timestamptz;
-  dopo timestamptz;
-  ultimo boolean;
-  prima_ok boolean;
-  dopo_ok boolean;
+  passo float8;
+  minimo float8;
+  durata float8;
+  fine_spazio float8;
+  primo float8;
+  primo_prenotabile float8;
+  ultimo float8;
+  s float8;
+  n integer := 0;
 begin
   if p_minimo is null or p_passo is null or p_passo <= interval '0' or p_libero is null then
     return false;
   end if;
   passo := extract(epoch from p_passo);
-  -- Il primo orario della griglia da cui si può prenotare nello spazio, e il primo dopo la fine.
-  primo := p_griglia + make_interval(secs => passo * ceil(extract(epoch from greatest(da, now()) - p_griglia) / passo));
-  dopo := p_griglia + make_interval(secs => passo * ceil(extract(epoch from fine - p_griglia) / passo));
-  ultimo := inizio + p_passo + (fine - inizio) > a;
+  minimo := extract(epoch from p_minimo);
+  durata := extract(epoch from upper(p_periodo) - lower(p_periodo));
+  fine_spazio := extract(epoch from upper(p_libero) - p_griglia);
+  -- Il primo orario della griglia nello spazio da adesso, il primo che chi prenota può scegliere e
+  -- l'ultimo in cui il servizio ci sta.
+  primo := passo * ceil(extract(epoch from greatest(lower(p_libero), now()) - p_griglia) / passo);
+  primo_prenotabile := passo * ceil(extract(epoch from greatest(lower(p_libero), now(), p_prenotabile) - p_griglia) / passo);
+  ultimo := passo * floor((fine_spazio - durata) / passo);
 
-  prima_ok := inizio = da or inizio <= primo or primo + p_minimo <= inizio;
-  dopo_ok := fine = a or ultimo or dopo + p_minimo <= a;
-  if prima_ok and dopo_ok then
-    return false;
-  end if;
+  -- Gli orari da guardare: questo, poi i tre che dicono se ce n'è uno migliore.
+  foreach s in array array[
+    extract(epoch from lower(p_periodo) - p_griglia)::float8,
+    primo_prenotabile,
+    ultimo,
+    passo * ceil(greatest(primo_prenotabile, primo + minimo) / passo)
+  ] loop
+    n := n + 1;
+    -- Avanzi tutti utili: prima niente, inevitabile o almeno il servizio più breve; dopo niente,
+    -- inevitabile o almeno il servizio più breve dal primo orario della griglia dopo la fine.
+    if s <= ultimo
+       and (s <= primo or primo + minimo <= s)
+       and (s >= ultimo or passo * ceil((s + durata) / passo) + minimo <= fine_spazio) then
+      -- Questo orario va bene; se è uno degli altri, ce n'è uno migliore: questo lascia un buco.
+      return n > 1;
+    end if;
+  end loop;
   -- Spazio troppo corto: il primo o l'ultimo orario possibile.
-  if primo + (fine - inizio) + p_minimo > a and (inizio <= primo or ultimo) then
-    return false;
-  end if;
-  return true;
+  s := extract(epoch from lower(p_periodo) - p_griglia);
+  return not (s <= primo_prenotabile or s >= ultimo);
 end;
 $$;
-revoke all on function private.buco_inutile(tstzrange, tstzrange, timestamptz, interval, interval)
+revoke all on function private.buco_inutile(tstzrange, tstzrange, timestamptz, interval, interval, timestamptz)
   from public, anon, authenticated;
 
 -- La fascia di lavoro (come intervallo di istanti) di un giorno locale: inizio e fine locali
@@ -146,6 +172,7 @@ set search_path = ''
 as $$
 declare
   fuso text := (select i.fuso_orario from public.impostazioni_salone i);
+  imp public.impostazioni_salone;
   inizio_locale timestamp;
   fascia tstzrange;
   libero tstzrange;
@@ -174,9 +201,12 @@ begin
     return false;
   end if;
 
-  return private.buco_inutile(libero, p_periodo, lower(fascia),
-                              make_interval(mins => (select i.passo_minuti from public.impostazioni_salone i)),
-                              private.durata_minima(p_barbiere));
+  -- Chiamata solo per il cliente: il primo orario che può scegliere è adesso più il preavviso,
+  -- come negli orari liberi.
+  select * into imp from public.impostazioni_salone;
+  return private.buco_inutile(libero, p_periodo, lower(fascia), make_interval(mins => imp.passo_minuti),
+                              private.durata_minima(p_barbiere),
+                              now() + make_interval(mins => imp.minuti_preavviso));
 end;
 $$;
 revoke all on function private.lascia_buco(uuid, tstzrange) from public, anon, authenticated;
@@ -572,7 +602,7 @@ as $$
              when lower(v.r) - greatest(lower(fn.w), now()) >= v.minimo + make_interval(mins => imp.passo)
               and upper(fn.w) - upper(v.r) >= v.minimo + make_interval(mins => imp.passo) then false
              else coalesce(private.buco_inutile(fn.w, v.r, lower(v.fascia), make_interval(mins => imp.passo),
-                                                v.minimo), false)
+                                                v.minimo, imp.primo), false)
            end as buco
     from validi v
     cross join imp
