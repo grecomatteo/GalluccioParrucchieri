@@ -16,6 +16,7 @@ import { chiaviGestionale, type RichiestaAgenda, type RichiestaOrariLiberi } fro
 import { segnaEsitoLettura } from './operazioni';
 import { leggiOrariLiberiSalone } from './orari';
 
+export * from './accessi';
 export * from './agenda';
 export * from './appuntamento';
 export * from './chiavi';

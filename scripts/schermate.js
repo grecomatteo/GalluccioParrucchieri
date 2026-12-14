@@ -100,24 +100,28 @@ const barbieri = [
     nome: 'Luigi G.',
     specialita: '',
     foto_percorso: null,
+    attivo: true,
   },
   {
     id: 'b0000002-0000-4000-8000-000000000000',
     nome: 'Vincenzo V.',
     specialita: '',
     foto_percorso: null,
+    attivo: true,
   },
   {
     id: 'b0000003-0000-4000-8000-000000000000',
     nome: 'Vincenzo I.',
     specialita: '',
     foto_percorso: null,
+    attivo: true,
   },
   {
     id: 'b0000004-0000-4000-8000-000000000000',
     nome: 'Emanuele I.',
     specialita: '',
     foto_percorso: null,
+    attivo: true,
   },
 ];
 
@@ -319,6 +323,22 @@ function agendaDellaSettimana(dal, giorni) {
   };
 }
 
+// Chi può entrare (rpc staff, solo proprietario): Luigi con la sua scheda, i barbieri con la loro.
+const personeStaff = [
+  ['c0000001', 'Luigi', 'Galluccio', 'luigi@esempio.it', true, 0],
+  ['c0000002', 'Vincenzo', 'Vitale', 'vincenzo@esempio.it', false, 1],
+  ['c0000003', 'Vincenzo', 'Iannone', 'vincenzo.iannone@esempio.it', false, 2],
+  ['c0000004', 'Emanuele', null, 'emanuele.salone.galluccio@esempio.it', false, 3],
+].map(([id, nome, cognome, email, proprietario, b]) => ({
+  utente_id: `${id}-0000-4000-8000-000000000000`,
+  nome,
+  cognome,
+  email,
+  proprietario,
+  barbiere_id: barbieri[b].id,
+  barbiere: barbieri[b].nome,
+}));
+
 function tokenFinto(email = emailCliente) {
   const base64 = (valore) => Buffer.from(JSON.stringify(valore)).toString('base64url');
   const scadenza = Math.floor(adesso.getTime() / 1000) + 3600 * 24 * 365;
@@ -487,6 +507,31 @@ const schermate = [
     staff: 'proprietario',
     azione: regoleSbagliate,
   },
+  { nome: 'gestionale-accessi', percorso: '/salone/accessi', staff: 'proprietario' },
+  {
+    nome: 'gestionale-accessi-caricamento',
+    percorso: '/salone/accessi',
+    staff: 'proprietario',
+    stato: 'attesa',
+  },
+  { nome: 'gestionale-accessi-nuovo', percorso: '/salone/persona', staff: 'proprietario' },
+  {
+    nome: 'gestionale-accessi-persona',
+    percorso: `/salone/persona?utente=${personeStaff[1].utente_id}`,
+    staff: 'proprietario',
+  },
+  {
+    nome: 'gestionale-accessi-proprietario',
+    percorso: `/salone/persona?utente=${personeStaff[1].utente_id}`,
+    staff: 'proprietario',
+    azione: confermaProprietario,
+  },
+  {
+    nome: 'gestionale-accessi-togli',
+    percorso: `/salone/persona?utente=${personeStaff[1].utente_id}`,
+    staff: 'proprietario',
+    azione: apriTogliAccesso,
+  },
   {
     nome: 'gestionale-account-elimina',
     percorso: '/salone/account',
@@ -554,6 +599,19 @@ async function apriGiaPrenotato(pagina) {
 async function apriEliminazione(pagina) {
   await pagina.getByRole('button', { name: "Elimina l'account" }).click();
   await pagina.getByText("Eliminare l'account?").waitFor();
+  await pagina.waitForTimeout(600);
+}
+
+async function confermaProprietario(pagina) {
+  await pagina.getByRole('radio', { name: /Proprietario/ }).click();
+  await pagina.getByRole('button', { name: 'Salva' }).click();
+  await pagina.getByText('Sì, dai il ruolo di proprietario').waitFor();
+  await pagina.waitForTimeout(600);
+}
+
+async function apriTogliAccesso(pagina) {
+  await pagina.getByRole('button', { name: 'Togli l’accesso' }).click();
+  await pagina.getByText('Sì, togli l’accesso').waitFor();
   await pagina.waitForTimeout(600);
 }
 
@@ -669,6 +727,7 @@ async function backendFinto(contesto, stato, ruolo) {
       servizi,
       barbieri_servizi: barbieriServizi,
       'rpc/orari_salone': orariSalone,
+      'rpc/staff': personeStaff,
       'rpc/miei_appuntamenti': mieiAppuntamenti,
       'rpc/orari_liberi': orariLiberi,
       'rpc/primi_posti_liberi': orariLiberi.slice(0, 2),
