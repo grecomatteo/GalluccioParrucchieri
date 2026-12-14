@@ -5,6 +5,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect } from 'react';
 
 import { DettaglioAppuntamento, DettaglioSkeleton } from '@/components/appuntamenti/dettaglio';
+import { TitoloPagina } from '@/components/titolo-pagina';
 import { tornaIndietro } from '@/lib/navigazione/indietro';
 import { RichiedeAccesso } from '@/lib/navigazione/richiede-accesso';
 import { parametroUuid } from '@/lib/prenotazione/parametri';
@@ -27,32 +28,35 @@ export default function Appuntamento() {
   const indietro = () => tornaIndietro('/appuntamenti');
   const attesa = <DettaglioSkeleton onIndietro={indietro} />;
   return (
-    <RichiedeAccesso scheda="appuntamenti" attesa={attesa}>
-      {id === null ? (
-        attesa
-      ) : (
-        <DettaglioAppuntamento
-          id={id}
-          onIndietro={indietro}
-          onDisdetto={() =>
-            router.dismissTo({ pathname: '/appuntamenti', params: { disdetto: id } })
-          }
-          onAccesso={() => {
-            ricordaRitorno('appuntamenti');
-            router.replace('/accesso');
-          }}
-          onSposta={(daSpostare) =>
-            router.push({ pathname: '/appuntamenti/sposta', params: { id: daSpostare } })
-          }
-          // Riprenotare è una prenotazione nuova: si va nella scheda Prenota (passo 2, o passo 1
-          // se il servizio non c'è più o ce n'è già uno in programma).
-          onRiprenota={({ servizio, barbiere }) =>
-            servizio
-              ? router.navigate({ pathname: '/prenota/orario', params: { servizio, barbiere } })
-              : router.navigate('/prenota')
-          }
-        />
-      )}
-    </RichiedeAccesso>
+    <>
+      <TitoloPagina titolo="Appuntamento" />
+      <RichiedeAccesso scheda="appuntamenti" attesa={attesa}>
+        {id === null ? (
+          attesa
+        ) : (
+          <DettaglioAppuntamento
+            id={id}
+            onIndietro={indietro}
+            onDisdetto={() =>
+              router.dismissTo({ pathname: '/appuntamenti', params: { disdetto: id } })
+            }
+            onAccesso={() => {
+              ricordaRitorno('appuntamenti');
+              router.replace('/accesso');
+            }}
+            onSposta={(daSpostare) =>
+              router.push({ pathname: '/appuntamenti/sposta', params: { id: daSpostare } })
+            }
+            // Riprenotare è una prenotazione nuova: si va nella scheda Prenota (passo 2, o passo 1
+            // se il servizio non c'è più o ce n'è già uno in programma).
+            onRiprenota={({ servizio, barbiere }) =>
+              servizio
+                ? router.navigate({ pathname: '/prenota/orario', params: { servizio, barbiere } })
+                : router.navigate('/prenota')
+            }
+          />
+        )}
+      </RichiedeAccesso>
+    </>
   );
 }

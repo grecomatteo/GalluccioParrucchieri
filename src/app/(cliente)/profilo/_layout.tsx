@@ -1,9 +1,11 @@
 // Il profilo è una pila: dal profilo si aprono i dati personali e le notifiche, con l'intestazione scura e la
 // freccia per tornare indietro.
-import { router, Stack } from 'expo-router';
+import { Stack } from 'expo-router';
 import { Platform } from 'react-native';
 
 import { PulsanteIndietro } from '@/components/testata';
+import { tornaIndietro } from '@/lib/navigazione/indietro';
+import { nessunTitolo } from '@/lib/navigazione/nessun-titolo';
 import { tema } from '@/theme';
 
 // Intestazione scura delle sottopagine. Sul sito la freccia di React Navigation ha un'area di
@@ -11,7 +13,7 @@ import { tema } from '@/theme';
 // di sistema, già della misura giusta e con il gesto indietro.
 const intestazione = {
   headerShown: true,
-  headerTitle: '',
+  headerTitle: nessunTitolo,
   headerStyle: { backgroundColor: tema.colori.sfondo },
   headerTintColor: tema.colori.testo,
   headerShadowVisible: false,
@@ -19,7 +21,7 @@ const intestazione = {
     ? {
         headerLeft: () => (
           // Sotto c'è sempre il profilo (initialRouteName): "indietro" torna lì.
-          <PulsanteIndietro onPress={() => router.back()} rientro={false} />
+          <PulsanteIndietro onPress={() => tornaIndietro('/profilo')} rientro={false} />
         ),
       }
     : {}),
