@@ -421,33 +421,65 @@ export function PannelloConferma({
   onConferma: () => void;
   onChiudi: () => void;
 }) {
+  // Mentre si chiude tiene il numero di prima: niente titolo vuoto durante l'animazione.
+  const [ultimo, setUltimo] = useState(quanti);
+  if (quanti !== null && quanti !== ultimo) setUltimo(quanti);
+  const mostrato = quanti ?? ultimo ?? 1;
   return (
     <PannelloDalBasso
       visibile={quanti !== null}
       onChiudi={onChiudi}
       chiudibile={!inCorso}
-      titolo={quanti === null ? undefined : testoLasciatiFuori(quanti)}
+      titolo={testoLasciatiFuori(mostrato)}
     >
-      <View style={{ gap: tema.spazio.m }} testID="pannello-lascia-fuori">
-        <Testo colore="testoSecondario">
-          {quanti === 1
-            ? 'Resta valido e il cliente non riceve messaggi. Lo trovi in cima agli orari, per spostarlo, annullarlo o tenerlo.'
-            : 'Restano validi e i clienti non ricevono messaggi. Li trovi in cima agli orari, per spostarli, annullarli o tenerli.'}
-        </Testo>
-        <Pulsante
-          titolo="Salva lo stesso"
-          inCaricamento={inCorso}
-          onPress={onConferma}
-          testID="conferma-orario"
-        />
-        <Pulsante
-          titolo="Torna all’orario"
-          variante="secondario"
-          disattivato={inCorso}
-          onPress={onChiudi}
-          testID="annulla-conferma"
-        />
-      </View>
+      <ContenutoLasciatiFuori
+        quanti={mostrato}
+        inCorso={inCorso}
+        onConferma={onConferma}
+        onChiudi={onChiudi}
+      />
     </PannelloDalBasso>
+  );
+}
+
+/**
+ * Il contenuto della conferma "N appuntamenti restano fuori", anche dentro un pannello già aperto
+ * (eliminare un periodo): due pannelli che si scambiano nello stesso istante su iPhone non si
+ * aprono, quindi chi ne ha già uno ne cambia il contenuto.
+ */
+export function ContenutoLasciatiFuori({
+  quanti,
+  inCorso,
+  titoloConferma = 'Salva lo stesso',
+  onConferma,
+  onChiudi,
+}: {
+  quanti: number;
+  inCorso: boolean;
+  titoloConferma?: string;
+  onConferma: () => void;
+  onChiudi: () => void;
+}) {
+  return (
+    <View style={{ gap: tema.spazio.m }} testID="pannello-lascia-fuori">
+      <Testo colore="testoSecondario">
+        {quanti === 1
+          ? 'Resta valido e il cliente non riceve messaggi. Lo trovi in cima agli orari, per spostarlo, annullarlo o tenerlo.'
+          : 'Restano validi e i clienti non ricevono messaggi. Li trovi in cima agli orari, per spostarli, annullarli o tenerli.'}
+      </Testo>
+      <Pulsante
+        titolo={titoloConferma}
+        inCaricamento={inCorso}
+        onPress={onConferma}
+        testID="conferma-orario"
+      />
+      <Pulsante
+        titolo="Torna all’orario"
+        variante="secondario"
+        disattivato={inCorso}
+        onPress={onChiudi}
+        testID="annulla-conferma"
+      />
+    </View>
   );
 }

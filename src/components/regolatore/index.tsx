@@ -220,6 +220,20 @@ export function Regolatore({
           onChangeText={(testo) => {
             setScritto(testo);
             setAvviso(null);
+            // Un valore già giusto (dentro i limiti e sul passo) arriva subito a chi usa il campo:
+            // "Salva" sopra la tastiera non toglie il fuoco al campo, quindi senza questo
+            // partirebbe il valore di prima. Il resto (arrotondamenti, avvisi) all'uscita.
+            const letto = leggi(testo);
+            if (
+              letto !== null &&
+              letto >= minimo &&
+              letto <= massimo &&
+              arrotonda(letto, passo) === letto &&
+              letto !== valore
+            ) {
+              ultimo.current = letto;
+              onCambia(letto);
+            }
           }}
           onFocus={() => setAttivo(true)}
           onBlur={() => {
