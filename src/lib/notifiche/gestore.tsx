@@ -146,6 +146,13 @@ export function GestoreNotifiche() {
     const percorso = percorsoDellaNotifica(data, staff === true);
     if (!percorso) return;
     if (!avvisoStaff) void invalidaDopoModifica(client);
+    // Lo staff torna all'agenda che c'è già (chiudendo un dettaglio aperto) e la porta al giorno
+    // dell'avviso: con `push` sopra l'agenda aperta se ne impilerebbe una seconda, mostrata come
+    // finestra sopra il dettaglio, con le sue letture doppie.
+    if (avvisoStaff) {
+      router.dismissTo(percorso);
+      return;
+    }
     // Il dettaglio controlla da sé accesso e proprietà dell'appuntamento. Sotto c'è l'elenco: dopo
     // uno spostamento non resta il dettaglio del vecchio (come dai pannelli di Prenota).
     router.push(percorso, { withAnchor: true });

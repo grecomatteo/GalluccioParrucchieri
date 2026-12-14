@@ -1,12 +1,17 @@
 // L'agenda è una pila: sopra il giorno si aprono il dettaglio di un appuntamento (`[id]`) e, con
-// la PR 16 della tappa 3, il nuovo appuntamento.
-import { Stack } from 'expo-router';
+// la PR 16 della tappa 3, il nuovo appuntamento. Il tempo reale sta qui e non nella schermata del
+// giorno: sotto il dettaglio il giorno non è "a fuoco", e chiudere il canale a ogni dettaglio
+// aperto vorrebbe dire uscire e rientrare (e rileggere l'agenda) a ogni tocco, e un dettaglio che
+// non si aggiorna mentre lo si guarda. Qui resta acceso finché la scheda Agenda è in primo piano.
+import { Stack, useIsFocused } from 'expo-router';
 
+import { useAgendaInTempoReale } from '@/lib/gestionale';
 import { tema } from '@/theme';
 
 export const unstable_settings = { anchor: 'index' };
 
 export default function LayoutAgenda() {
+  useAgendaInTempoReale(useIsFocused());
   return (
     <Stack
       screenOptions={{

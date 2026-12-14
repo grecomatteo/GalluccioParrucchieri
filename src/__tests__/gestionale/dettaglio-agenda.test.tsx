@@ -20,6 +20,11 @@ let mockLettura: { data?: DettaglioAppuntamento; isError: boolean; error?: unkno
 const mockAnnulla = jest.fn<void, [unknown, Opzioni]>();
 const mockMancato = jest.fn<void, [unknown, Opzioni]>();
 let mockSoloLettura = false;
+// Il canale del tempo reale sta nel layout dell'agenda: qui non serve (ha i suoi test).
+jest.mock('@/lib/gestionale/tempo-reale', () => ({
+  ...jest.requireActual('@/lib/gestionale/tempo-reale'),
+  useAgendaInTempoReale: () => undefined,
+}));
 jest.mock('@/lib/gestionale', () => ({
   ...jest.requireActual('@/lib/gestionale'),
   useDettaglioAppuntamento: (letto: string | null) => {
@@ -188,7 +193,7 @@ it('senza app senza telefono: niente contatti, e la conferma dice di chiamarlo',
   expect(screen.queryByTestId('chiama-cliente')).toBeNull();
   expect(screen.queryByTestId('whatsapp-cliente')).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Annulla l’appuntamento' }));
-  expect(screen.getByText(/Antonio non ha l’app: chiamalo tu\./)).toBeOnTheScreen();
+  expect(screen.getByText(/Antonio non ha l’app: per avvisare, chiama tu\./)).toBeOnTheScreen();
 });
 
 it('anonimo: nessun dato del cliente', async () => {

@@ -97,6 +97,28 @@ describe('rileggiGiorni', () => {
     expect(client.getQueryState(chiavi.altroAccount)?.isInvalidated).toBe(false);
     togli();
   });
+
+  it('rilegge anche il dettaglio aperto (la sua chiave non ha il giorno), non quelli in cache', async () => {
+    const client = creaClientDati();
+    clienti.push(client);
+    const letto = jest.fn().mockResolvedValue('x');
+    const aperto = chiaviGestionale.appuntamento(io, 'a1');
+    const inCache = chiaviGestionale.appuntamento(io, 'a2');
+    const altroAccount = chiaviGestionale.appuntamento('u2', 'a1');
+    for (const k of [aperto, inCache, altroAccount]) client.setQueryData(k, 'x');
+    const osservatore = new QueryObserver(client, {
+      queryKey: aperto,
+      queryFn: letto,
+      staleTime: Infinity,
+    });
+    const togli = osservatore.subscribe(() => undefined);
+    rileggiGiorni(client, io, ['2026-12-10']);
+    await act(async () => {});
+    expect(letto).toHaveBeenCalledTimes(1);
+    expect(client.getQueryState(inCache)?.isInvalidated).toBe(true);
+    expect(client.getQueryState(altroAccount)?.isInvalidated).toBe(false);
+    togli();
+  });
 });
 
 describe('creaRiletture', () => {
@@ -188,9 +210,11 @@ describe('useAgendaInTempoReale', () => {
     expect(canale.on).toHaveBeenCalledWith('broadcast', { event: 'cambio' }, expect.any(Function));
     invalida.mockClear();
     await act(async () => alSegnale?.({ payload: { giorni: ['2026-12-10'], barbieri: ['b1'] } }));
-    expect(invalida).toHaveBeenCalledTimes(1);
-    const filtro = invalida.mock.calls[0]?.[0] as { queryKey: unknown[] };
-    expect(filtro.queryKey).toEqual(chiaviGestionale.agende(io));
+    // Le agende con quel giorno e il dettaglio aperto, se c'è.
+    expect(invalida.mock.calls.map((c) => (c[0] as { queryKey: unknown[] }).queryKey)).toEqual([
+      chiaviGestionale.agende(io),
+      chiaviGestionale.dettagli(io),
+    ]);
     await unmount();
     expect(db.removeChannel).toHaveBeenCalledWith(canale);
   });
@@ -233,5 +257,41 @@ describe('useAgendaInTempoReale', () => {
     expect(db.removeChannel).toHaveBeenCalledTimes(1);
     await act(async () => focusManager.setFocused(true));
     expect(db.channel).toHaveBeenCalledTimes(2);
+  });
+
+  it('spenta e riaccesa in un attimo: si iscrive di nuovo solo a uscita finita', async () => {
+    // Finché il server non conferma l'uscita il client ridarebbe lo stesso canale, che poi si
+    // chiude: il tempo reale resterebbe spento senza dirlo.
+    let esci: (v: string) => void = () => undefined;
+    db.removeChannel.mockImplementationOnce(() => new Promise<string>((r) => (esci = r)));
+    const { Contenitore } = monta();
+    await renderHook(() => useAgendaInTempoReale(true), { wrapper: Contenitore });
+    expect(db.channel).toHaveBeenCalledTimes(1);
+    await act(async () => focusManager.setFocused(false));
+    await act(async () => focusManager.setFocused(true));
+    expect(db.channel).toHaveBeenCalledTimes(1);
+    await act(async () => esci('ok'));
+    expect(db.channel).toHaveBeenCalledTimes(2);
+  });
+
+  it('un uscita fallita non blocca le iscrizioni dopo', async () => {
+    db.removeChannel.mockRejectedValueOnce(new Error('rete'));
+    const { Contenitore } = monta();
+    await renderHook(() => useAgendaInTempoReale(true), { wrapper: Contenitore });
+    await act(async () => focusManager.setFocused(false));
+    await act(async () => focusManager.setFocused(true));
+    expect(db.channel).toHaveBeenCalledTimes(2);
+  });
+
+  it('smontata prima di iscriversi: nessun canale aperto dopo', async () => {
+    let esci: (v: string) => void = () => undefined;
+    db.removeChannel.mockImplementationOnce(() => new Promise<string>((r) => (esci = r)));
+    const { Contenitore } = monta();
+    const primo = await renderHook(() => useAgendaInTempoReale(true), { wrapper: Contenitore });
+    await primo.unmount();
+    const secondo = await renderHook(() => useAgendaInTempoReale(true), { wrapper: Contenitore });
+    await secondo.unmount();
+    await act(async () => esci('ok'));
+    expect(db.channel).toHaveBeenCalledTimes(1);
   });
 });
