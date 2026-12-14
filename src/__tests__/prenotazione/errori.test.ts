@@ -15,6 +15,12 @@ describe('errori di prenotazione', () => {
     expect(orarioPresoDaAltri(e)).toBe(true);
   });
 
+  it('lascia_buco (0040): orario preso, e con "Chiunque" si prova il barbiere dopo', () => {
+    expect(erroreDiPrenotazione(p0001('lascia_buco'))).toMatchObject({ azione: 'orario_preso' });
+    expect(orarioPresoDaAltri(p0001('lascia_buco'))).toBe(true);
+    expect(orarioPresoDaAltri(p0001('fuori_orario'))).toBe(false);
+  });
+
   it('23P01 sul vincolo del cliente: è un suo appuntamento, non si provano altri barbieri', () => {
     const e = {
       code: '23P01',

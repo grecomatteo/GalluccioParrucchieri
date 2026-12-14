@@ -12,7 +12,7 @@ import type { EsitoEmail } from './esiti.ts';
 import { creaIcs } from './ics.ts';
 import { logMuto, pulisciErrore, type Log } from './log.ts';
 import type { AvvisoInattivita, EsitoSpedizioneAvviso } from './inattivi.ts';
-import { indirizzoSalone, testoEmail, testoEmailInattivita } from './testi.ts';
+import { indirizzoSalone, testoEmail, testoEmailInattivita, type TipoNotifica } from './testi.ts';
 
 const LOGO_CID = 'logo@galluccio-parrucchieri';
 const LOGO = readFileSync(new URL('../risorse/logo.png', import.meta.url));
@@ -23,6 +23,8 @@ export type Email = {
   testo: string;
   html: string;
   ics: string | null;
+  /** true se il .ics cancella l'evento (METHOD:CANCEL). */
+  icsAnnullato?: boolean;
 };
 
 /** Spedisce un'email; lancia l'errore del server SMTP (con responseCode e code di nodemailer). */
@@ -37,10 +39,32 @@ function html(testo: string): string {
     .replace(/'/g, '&#39;');
 }
 
+/**
+ * Il .ics di ogni tipo: conferma, spostamento e modifica del salone aggiungono o aggiornano
+ * l'evento; disdetta e annullamenti lo tolgono (stesso UID). Le notifiche ai barbieri sono solo
+ * push e le serie non sono un evento solo: niente .ics.
+ */
+const CALENDARIO: Record<TipoNotifica, 'pubblica' | 'annulla' | null> = {
+  confermata: 'pubblica',
+  spostata: 'pubblica',
+  modificata_dal_salone: 'pubblica',
+  disdetta: 'annulla',
+  annullata_dal_salone: 'annulla',
+  annullata_per_chiusura: 'annulla',
+  promemoria_giorno_prima: null,
+  promemoria_ora_prima: null,
+  staff_nuova: null,
+  staff_spostata: null,
+  staff_disdetta: null,
+  serie_creata: null,
+  serie_cambiata: null,
+  serie_fermata: null,
+};
+
 /** Compone l'email di un messaggio della coda. */
 export function componiEmail(
   n: Notifica,
-  config: Pick<ConfigurazioneEmail, 'nomeMittente' | 'sito'>,
+  config: Pick<ConfigurazioneEmail, 'nomeMittente' | 'sito' | 'mittente'>,
   adesso: Date,
 ): Email {
   if (!n.email) throw new Error('Messaggio senza indirizzo email');
@@ -94,14 +118,13 @@ export function componiEmail(
 <p style="margin:0;color:#595959;font-size:13px">${html(piede)}</p>
 </div></body></html>`;
 
-  const conCalendario =
-    n.tipo === 'confermata' || n.tipo === 'spostata' || n.tipo === 'modificata_dal_salone';
+  const calendario = CALENDARIO[n.tipo];
   return {
     a: n.email,
     oggetto: t.oggetto,
     testo,
     html: corpo,
-    ics: conCalendario
+    ics: calendario
       ? creaIcs({
           appuntamentoId: n.appuntamentoId,
           inizio: n.inizio,
@@ -109,8 +132,12 @@ export function componiEmail(
           titolo: `${t.appuntamento} · ${config.nomeMittente}`,
           luogo,
           adesso,
+          organizzatore: { nome: config.nomeMittente, email: config.mittente },
+          annullato: calendario === 'annulla',
+          partecipante: n.email,
         })
       : null,
+    icsAnnullato: calendario === 'annulla',
   };
 }
 
@@ -221,16 +248,19 @@ export function creaInvioSmtp(config: ConfigurazioneEmail): InviaEmail {
       html: e.html,
       attachments: [
         { filename: 'logo.png', content: LOGO, contentType: 'image/png', cid: LOGO_CID },
-        ...(e.ics
-          ? [
-              {
-                filename: 'appuntamento.ics',
-                content: e.ics,
-                contentType: 'text/calendar; charset=utf-8; method=PUBLISH',
-              },
-            ]
-          : []),
       ],
+      // Il .ics come parte text/calendar con il suo metodo (RFC 6047), più lo stesso file in
+      // allegato: è la forma che Gmail, Outlook e Mail di Apple riconoscono come invito o
+      // annullamento, e così l'evento si aggiunge o sparisce dal calendario.
+      ...(e.ics
+        ? {
+            icalEvent: {
+              filename: 'appuntamento.ics',
+              method: e.icsAnnullato === true ? 'CANCEL' : 'PUBLISH',
+              content: e.ics,
+            },
+          }
+        : {}),
     });
   };
 }

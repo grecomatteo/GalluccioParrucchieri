@@ -2,8 +2,8 @@
 // "Oggi", striscia dei giorni, pillole dei barbieri, colonne affiancate su schermo largo,
 // settimana di un barbiere, caricamento, errore, giorno chiuso, dati non aggiornati.
 import { Slot } from 'expo-router';
-import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
-import { AccessibilityInfo, Platform } from 'react-native';
+import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { AccessibilityInfo, AppState, Platform, type AppStateStatus } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import * as LayoutAgenda from '@/app/(gestionale)/agenda/_layout';
@@ -43,10 +43,12 @@ jest.mock('@/lib/gestionale', () => ({
     return o.abilitata && dal ? mockAnnullati(dal) : { isError: false, refetch: jest.fn() };
   },
 }));
+// Giovedì 10 dicembre 2026, 11:40 a Roma (un test lo sposta al mattino dopo).
+const adessoDiProva = '2026-12-10T10:40:00Z';
+let mockAdesso = adessoDiProva;
 jest.mock('@/lib/orologio', () => ({
   ...jest.requireActual('@/lib/orologio'),
-  // Giovedì 10 dicembre 2026, 11:40 a Roma.
-  adessoServer: () => new Date('2026-12-10T10:40:00Z'),
+  adessoServer: () => new Date(mockAdesso),
 }));
 jest.mock('@/lib/salone', () => ({
   ...jest.requireActual('@/lib/salone'),
@@ -151,7 +153,14 @@ const rotte = {
   '(gestionale)/agenda/index': Agenda,
 };
 
+// AppState.addEventListener è una funzione finta del preset, condivisa da tutto il file (vedi
+// navigazione/dati.test.tsx): a ogni test si riparte da una che restituisce `remove`.
 beforeEach(() => {
+  jest
+    .mocked(AppState.addEventListener)
+    .mockReset()
+    .mockImplementation(() => ({ remove: jest.fn() }) as never);
+  mockAdesso = adessoDiProva;
   mockFascia.mockReturnValue('compatta');
   mockSoloLettura = false;
   mockRichieste.length = 0;
@@ -181,6 +190,23 @@ describe('agenda, vista Giorno', () => {
     // Oggi: la linea dell'ora e il blocco in corso.
     expect(screen.getByLabelText('Adesso, 11:40')).toBeTruthy();
     expect(screen.getByLabelText('Paolo G., Taglio, dall’11:30 alle 12:00, in corso')).toBeTruthy();
+  });
+
+  it('lasciata aperta di notte, al mattino passa al giorno nuovo', async () => {
+    let ascolta: ((s: AppStateStatus) => void) | undefined;
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((tipo, f) => {
+      if (tipo === 'change') ascolta = f as (s: AppStateStatus) => void;
+      return { remove: jest.fn() };
+    });
+    await renderRouter(rotte, { initialUrl: '/agenda' });
+    expect(screen.getByText('Oggi · Giovedì 10 dicembre')).toBeOnTheScreen();
+    // Venerdì alle 8 a Roma: il tablet del salone torna acceso.
+    mockAdesso = '2026-12-11T07:00:00Z';
+    await act(async () => {
+      ascolta?.('active');
+    });
+    expect(screen.getByText('Oggi · Venerdì 11 dicembre')).toBeOnTheScreen();
+    expect(mockRichieste).toContainEqual({ dal: '2026-12-11', giorni: 1 });
   });
 
   it('la pillola di un altro barbiere cambia colonna e indirizzo', async () => {

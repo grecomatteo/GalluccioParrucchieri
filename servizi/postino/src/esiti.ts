@@ -66,8 +66,11 @@ export type EsitoEmail =
   | { tipo: 'inviata' }
   | { tipo: 'temporaneo'; errore: string }
   | { tipo: 'definitivo'; errore: string }
-  /** Non provata in questo giro (tempo finito, server email in difficoltà, chiusura). */
-  | { tipo: 'rimandata'; errore: string };
+  /**
+   * Non provata in questo giro (tempo finito, server email in difficoltà, chiusura) o oltre il
+   * tetto del giorno: allora `dopo` è l'ora a cui riprovare (domani mattina).
+   */
+  | { tipo: 'rimandata'; errore: string; dopo?: Date };
 
 export type Decisione = (
   | { azione: 'inviata'; ricevute: RicevutaDaSalvare[] }
@@ -87,6 +90,8 @@ export type Decisione = (
       azione: 'rimandata';
       ricevute: RicevutaDaSalvare[];
       pushRiuscita: boolean;
+      /** Ora a cui riprovare (tetto del giorno); senza, fra un minuto. */
+      dopo: Date | null;
     }
 ) & {
   tokenDaTogliere: string[];
@@ -152,7 +157,13 @@ export function decidi(n: Notifica, push: EsitoPush, email: EsitoEmail): Decisio
   // Email non provata: se la parte push è andata tutta bene (o non c'era), si rimanda senza
   // contare il tentativo. Con un errore push di mezzo si conta, come ogni altro errore.
   if (email.tipo === 'rimandata' && errori.length === 0) {
-    return { azione: 'rimandata', ricevute, pushRiuscita: ricevute.length > 0, ...comune };
+    return {
+      azione: 'rimandata',
+      ricevute,
+      pushRiuscita: ricevute.length > 0,
+      dopo: email.dopo ?? null,
+      ...comune,
+    };
   }
 
   let emailDaRiprovare = false;
