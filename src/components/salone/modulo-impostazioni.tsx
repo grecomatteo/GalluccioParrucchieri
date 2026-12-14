@@ -2,7 +2,8 @@
 // salone, tiene il testo dei campi, controlla prima di partire con gli stessi limiti del database,
 // scrive solo i valori cambiati e torna a Salone. Gli errori vanno sotto il campo giusto (anche
 // quelli del database, dal nome del vincolo); se un altro proprietario ha salvato nel frattempo, il
-// modulo si riempie con i valori di adesso e lo dice. Senza rete si guarda e basta.
+// modulo prende i valori di adesso, tiene quelli che si stavano cambiando e lo dice. Senza rete si
+// guarda e basta.
 import { router, useNavigation } from 'expo-router';
 import { useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
@@ -63,9 +64,26 @@ export function CaricaImpostazioni({ etichettaCaricamento, campi, children }: Pr
 }
 
 /**
- * Lo stato del modulo, dalla lettura `iniziali`. La base è la lettura da cui parte: una rilettura
- * in sottofondo (un altro proprietario che salva) non cancella quello che si sta scrivendo; il
- * salvataggio lo scopre e lo dice.
+ * I campi che la persona ha cambiato rispetto alla `base` tengono il suo testo, gli altri prendono
+ * quello della lettura `nuova`: dopo un conflitto non si perde quello che si stava scrivendo.
+ */
+export function uniscitiAllaLettura<C extends string>(
+  scritti: Record<C, string>,
+  base: Record<C, string>,
+  nuova: Record<C, string>,
+): Record<C, string> {
+  const uniti = { ...nuova };
+  for (const campo of Object.keys(scritti) as C[]) {
+    if (scritti[campo] !== base[campo]) uniti[campo] = scritti[campo];
+  }
+  return uniti;
+}
+
+/**
+ * Lo stato del modulo, dalla lettura `iniziali`. La base è la lettura da cui parte. Una lettura
+ * più nuova (la cache mostrata subito, poi la rilettura all'apertura) prende il posto della base
+ * finché la persona non ha cambiato niente; dopo, non cancella quello che si sta scrivendo e il
+ * salvataggio scopre il conflitto e lo dice.
  */
 export function useModuloImpostazioni<C extends string, V extends CambiImpostazioni>(
   config: ConfigModulo<C, V>,
@@ -74,6 +92,16 @@ export function useModuloImpostazioni<C extends string, V extends CambiImpostazi
 ) {
   const [base, setBase] = useState(iniziali);
   const [valori, setValori] = useState(() => config.grezziDa(iniziali));
+  // Aggiornamento durante il render (non in un effetto): niente passaggio con i valori vecchi.
+  const [ultimaLettura, setUltimaLettura] = useState(iniziali.versione);
+  if (iniziali.versione !== ultimaLettura) {
+    setUltimaLettura(iniziali.versione);
+    const intatto = config.campi.every((c) => valori[c] === config.grezziDa(base)[c]);
+    if (intatto && iniziali.versione !== base.versione) {
+      setBase(iniziali);
+      setValori(config.grezziDa(iniziali));
+    }
+  }
   const [errori, setErrori] = useState<Partial<Record<C, string>>>({});
   const [avviso, setAvviso] = useState<Avviso | null>(null);
   const salvataggio = useSalvaImpostazioni();
@@ -123,8 +151,11 @@ export function useModuloImpostazioni<C extends string, V extends CambiImpostazi
       if (e.codice === 'impostazioni_cambiate') {
         const { data } = await rileggi();
         if (data) {
+          // I campi cambiati qui restano come li ha scritti la persona, gli altri sono quelli di
+          // adesso: al prossimo "Salva" si scrive solo quello che ha cambiato lei.
+          const scritti = valori;
           setBase(data);
-          setValori(config.grezziDa(data));
+          setValori(uniscitiAllaLettura(scritti, config.grezziDa(base), config.grezziDa(data)));
         }
         setAvviso({ testo: `${e.titolo}. ${e.testo}`, tipo: 'informazione' });
         return;

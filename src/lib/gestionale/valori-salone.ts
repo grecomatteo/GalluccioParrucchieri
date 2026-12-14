@@ -65,22 +65,31 @@ export function rigaPulita(testo: string): string | null {
 }
 
 const E164 = /^\+[1-9][0-9]{7,14}$/;
+// Un numero italiano scritto senza prefisso, con la lunghezza giusta: cellulare con il 3 (9 o 10
+// cifre), fisso con lo 0 (da 6 a 11). Fuori da queste lunghezze non si indovina: "39 333 123 4567"
+// (il prefisso senza "+") diventerebbe "+3939…", un numero valido per il database ma sbagliato.
+const ITALIANO_SENZA_PREFISSO = /^(?:3\d{8,9}|0\d{5,10})$/;
 
 /**
  * Il numero come lo vuole il database (E.164, "+393331234567") da come lo scrive una persona:
  * spazi, trattini, punti, barre e parentesi tolti, "00" davanti come "+", e senza prefisso un
- * numero italiano (cellulare con il 3, fisso con lo 0) prende il +39. null se vuoto; undefined
- * se non è un numero valido.
+ * numero italiano (cellulare con il 3, fisso con lo 0, di lunghezza italiana) prende il +39.
+ * null se vuoto; undefined se non è un numero valido o non si capisce di che paese è.
  */
 export function numeroInternazionale(testo: string): string | null | undefined {
   let n = testo.replace(/[\s .\-/()]/g, '');
   if (n === '') return null;
   if (n.startsWith('00')) n = `+${n.slice(2)}`;
-  else if (/^[03]\d+$/.test(n)) n = `+39${n}`;
+  else if (!n.startsWith('+')) {
+    if (!ITALIANO_SENZA_PREFISSO.test(n)) return undefined;
+    n = `+39${n}`;
+  }
   return E164.test(n) ? n : undefined;
 }
 
 const NOME_INSTAGRAM = /^[A-Za-z0-9._]{1,30}$/;
+// Il primo pezzo di questi collegamenti non è un profilo: un post, un reel, le storie.
+const PAGINE_INSTAGRAM = new Set(['p', 'reel', 'reels', 'stories', 'explore', 'tv', 'accounts']);
 
 /**
  * Il nome utente di Instagram da "@nome", "nome" o dal collegamento al profilo
@@ -91,28 +100,46 @@ const NOME_INSTAGRAM = /^[A-Za-z0-9._]{1,30}$/;
 export function nomeInstagram(testo: string): string | null | undefined {
   let t = testo.trim();
   if (t === '') return null;
-  const link = /^(?:https?:\/\/)?(?:www\.)?instagram\.com\/([^/?#\s]+)/i.exec(t);
-  if (link) t = link[1] ?? '';
+  const link = /^(?:https?:\/\/)?(?:www\.|m\.)?instagram\.com\/([^/?#\s]+)/i.exec(t);
+  if (link) {
+    t = link[1] ?? '';
+    if (PAGINE_INSTAGRAM.has(t.toLowerCase())) return undefined;
+  }
   t = t.replace(/^@/, '');
   if (!NOME_INSTAGRAM.test(t) || /^\.|\.$|\.\./.test(t)) return undefined;
   return t;
 }
 
+// Con i punti cardinali, come le copia Mappe di Apple: "40.78123° N, 14.63745° E" (in italiano
+// anche con la virgola decimale e "O" per ovest). Qui la virgola non è ambigua: la lettera separa.
+const CON_PUNTI_CARDINALI =
+  /^(\d{1,2}(?:[.,]\d+)?)\s*°?\s*([NS])\s*[,;]?\s*(\d{1,3}(?:[.,]\d+)?)\s*°?\s*([EOW])$/i;
+
 /**
  * Latitudine e longitudine incollate dalla mappa: "41.90278, 12.49636" (Google Maps, tenendo
- * premuto sul punto), anche separate da punto e virgola o da uno spazio. null se vuoto; undefined
- * se non si leggono o sono fuori dai limiti. La virgola decimale non si accetta: "41,9, 12,4"
- * non si legge in un modo solo.
+ * premuto sul punto), anche separate da punto e virgola o da uno spazio, oppure con i punti
+ * cardinali ("41.90278° N, 12.49636° E"). null se vuoto; undefined se non si leggono o sono fuori
+ * dai limiti. Senza punti cardinali la virgola decimale non si accetta: "41,9, 12,4" non si legge
+ * in un modo solo.
  */
 export function posizioneDaTesto(
   testo: string,
 ): { latitudine: number; longitudine: number } | null | undefined {
   const t = testo.trim();
   if (t === '') return null;
-  const m = /^(-?\d{1,3}(?:\.\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:\.\d+)?)$/.exec(t);
-  if (!m) return undefined;
-  const latitudine = Number(m[1]);
-  const longitudine = Number(m[2]);
+  let latitudine: number;
+  let longitudine: number;
+  const cardinali = CON_PUNTI_CARDINALI.exec(t);
+  if (cardinali) {
+    const numero = (s: string | undefined) => Number((s ?? '').replace(',', '.'));
+    latitudine = numero(cardinali[1]) * (cardinali[2]?.toUpperCase() === 'S' ? -1 : 1);
+    longitudine = numero(cardinali[3]) * (/[OW]/i.test(cardinali[4] ?? '') ? -1 : 1);
+  } else {
+    const m = /^(-?\d{1,3}(?:\.\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:\.\d+)?)$/.exec(t);
+    if (!m) return undefined;
+    latitudine = Number(m[1]);
+    longitudine = Number(m[2]);
+  }
   if (Math.abs(latitudine) > 90 || Math.abs(longitudine) > 180) return undefined;
   return { latitudine, longitudine };
 }
