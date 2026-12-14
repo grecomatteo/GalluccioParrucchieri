@@ -2,10 +2,12 @@
 // foto, errori del database e dello Storage, casi strani.
 import { clientFinto, type Esito, type Richiesta } from '@/aiuti-test/client-supabase-finto';
 import {
+  barbiereSalvatoDa,
   erroreBarbiere,
   motivoNonPrenotabile,
   ordineNuovo,
   percorsoNuovo,
+  pulisciFotoOrfane,
   salvaBarbiere,
   serviziDelBarbiere,
   serviziSalvati,
@@ -183,7 +185,10 @@ function backend(r: Risposte = {}) {
   });
 }
 
-const fotoNuova = { tipo: 'nuova' as const, foto: { uri: 'file:///cache/pronta.webp' } };
+const fotoNuova = {
+  tipo: 'nuova' as const,
+  foto: { uri: 'file:///cache/pronta.webp', formato: 'webp' as const },
+};
 const percorsoAtteso = 'barbieri/3f2a9c00111142228333444455556666.webp';
 
 beforeEach(() => {
@@ -224,7 +229,11 @@ describe('salvare', () => {
     const upload = finto.chiamate.find((c) => c.tabella === 'storage:upload');
     expect(upload?.argomenti[0]).toBe('salone-pubblico');
     expect(upload?.argomenti[1]).toBe(percorsoAtteso);
-    expect(upload?.argomenti[3]).toMatchObject({ contentType: 'image/webp', upsert: false });
+    expect(upload?.argomenti[3]).toMatchObject({
+      contentType: 'image/webp',
+      upsert: false,
+      cacheControl: '86400',
+    });
     expect(finto.chiamate.find((c) => c.metodo === 'update')?.argomenti[0]).toEqual({
       foto_percorso: percorsoAtteso,
     });
@@ -329,6 +338,40 @@ describe('salvare', () => {
     expect(finto.chiamate[0]?.tabella).toBe('barbieri');
   });
 
+  it('foto in JPEG (Safari): nome .jpg e tipo image/jpeg', async () => {
+    const finto = backend();
+    const esito = await salvaBarbiere(
+      finto.client,
+      dati({ foto: { tipo: 'nuova', foto: { uri: 'blob:x', formato: 'jpeg' } } }),
+      prima,
+      opzioni,
+    );
+    const jpg = 'barbieri/3f2a9c00111142228333444455556666.jpg';
+    const upload = finto.chiamate.find((c) => c.tabella === 'storage:upload');
+    expect(upload?.argomenti[1]).toBe(jpg);
+    expect(upload?.argomenti[3]).toMatchObject({ contentType: 'image/jpeg' });
+    expect(esito.fotoPercorso).toBe(jpg);
+  });
+
+  it('la rete cade sui servizi di un barbiere nuovo: l’errore porta la riga già salvata', async () => {
+    const finto = backend({
+      barbieri: () => ({ data: { id: 'b9' }, error: null }),
+      rpc: () => ({ data: null, error: { message: 'TypeError: Failed to fetch' } }),
+    });
+    const errore = await salvaBarbiere(
+      finto.client,
+      dati({ id: null, foto: fotoNuova }),
+      null,
+      opzioni,
+    ).catch((e: unknown) => e);
+    expect(barbiereSalvatoDa(errore)).toEqual({ id: 'b9', fotoPercorso: percorsoAtteso });
+    expect(erroreBarbiere(errore).azione).toBe('rete');
+    // La foto appena caricata resta: la riga salvata la indica.
+    expect(finto.chiamate.some((c) => c.tabella === 'storage:remove')).toBe(false);
+    expect(barbiereSalvatoDa(new Error('x'))).toBeNull();
+    expect(barbiereSalvatoDa(null)).toBeNull();
+  });
+
   it('togliere un servizio con appuntamenti: la conferma porta con sé id e foto già salvati', async () => {
     const finto = backend({
       rpc: () => ({
@@ -346,10 +389,16 @@ describe('salvare', () => {
       azione: 'conferma',
       quanti: 3,
       codice: 'tocca_appuntamenti',
-      salvato: { id: 'b1', fotoPercorso: percorsoAtteso },
     });
-    // La foto nuova resta (la riga la indica), la vecchia non si tocca ancora.
-    expect(finto.chiamate.some((c) => c.tabella === 'storage:remove')).toBe(false);
+    expect(barbiereSalvatoDa(errore)).toEqual({ id: 'b1', fotoPercorso: percorsoAtteso });
+    // La vecchia si cancella appena la riga è salvata, prima dei servizi: non resta pubblica
+    // nemmeno se la conferma viene annullata. La nuova resta (la riga la indica).
+    const tabelle = finto.chiamate.map((c) => c.tabella);
+    expect(tabelle.indexOf('storage:remove')).toBeLessThan(
+      tabelle.indexOf('rpc:salva_servizi_barbiere'),
+    );
+    const rimossi = finto.chiamate.filter((c) => c.tabella === 'storage:remove');
+    expect(rimossi.map((c) => c.argomenti[1])).toEqual([['barbieri/vecchia.webp']]);
   });
 
   it('barbiere nuovo: insert in fondo all’elenco, poi i servizi; senza servizi niente rpc', async () => {
@@ -438,5 +487,86 @@ describe('errori strani', () => {
     expect(erroreBarbiere({ status: 403, statusCode: '403', message: 'rls' }).azione).toBe('ruolo');
     expect(erroreBarbiere({ code: 'XX000' }).azione).toBe('generico');
     expect(erroreBarbiere(null).azione).toBe('generico');
+  });
+});
+
+describe('foto orfane', () => {
+  const adesso = Date.parse('2026-12-14T12:00:00Z');
+  const file = (nome: string, minuti: number, id: string | null = 'f') => ({
+    name: nome,
+    id,
+    created_at: new Date(adesso - minuti * 60_000).toISOString(),
+  });
+
+  it('toglie solo i file che nessuno indica e più vecchi di un’ora', async () => {
+    const finto = clientFinto({
+      barbieri: {
+        data: [{ foto_percorso: 'barbieri/usata.webp' }, { foto_percorso: null }],
+        error: null,
+      },
+      'storage:list': {
+        data: [
+          file('usata.webp', 600),
+          file('orfana.webp', 61),
+          file('appena-caricata.webp', 59),
+          file('cartella', 600, null),
+          { name: 'senza-data.webp', id: 'f', created_at: null },
+        ],
+        error: null,
+      },
+      'storage:remove': { data: [{ name: 'barbieri/orfana.webp' }], error: null },
+    });
+    await expect(pulisciFotoOrfane(finto.client, adesso)).resolves.toBe(1);
+    const rimossi = finto.chiamate.filter((c) => c.tabella === 'storage:remove');
+    expect(rimossi.map((c) => c.argomenti[1])).toEqual([['barbieri/orfana.webp']]);
+    expect(finto.chiamate.find((c) => c.tabella === 'storage:list')?.argomenti[1]).toBe('barbieri');
+  });
+
+  it('niente da togliere, letture che falliscono, eccezioni: nessuna cancellazione e mai un errore', async () => {
+    const vuoto = clientFinto({
+      barbieri: { data: [], error: null },
+      'storage:list': { data: [file('usata.webp', 1)], error: null },
+    });
+    await expect(pulisciFotoOrfane(vuoto.client, adesso)).resolves.toBe(0);
+    expect(vuoto.chiamate.some((c) => c.tabella === 'storage:remove')).toBe(false);
+
+    const senzaRighe = clientFinto({
+      barbieri: { data: null, error: { code: '42501', message: 'no' } },
+      'storage:list': { data: [file('orfana.webp', 600)], error: null },
+    });
+    await expect(pulisciFotoOrfane(senzaRighe.client, adesso)).resolves.toBe(0);
+    expect(senzaRighe.chiamate.some((c) => c.tabella.startsWith('storage'))).toBe(false);
+
+    const elencoRifiutato = clientFinto({
+      barbieri: { data: [], error: null },
+      'storage:list': { data: null, error: { message: 'no' } },
+    });
+    await expect(pulisciFotoOrfane(elencoRifiutato.client, adesso)).resolves.toBe(0);
+
+    const lancia = clientFinto({
+      barbieri: () => {
+        throw new Error('boom');
+      },
+    });
+    await expect(pulisciFotoOrfane(lancia.client, adesso)).resolves.toBe(0);
+  });
+
+  it('legge le pagine fino all’ultima', async () => {
+    const pagina = Array.from({ length: 1000 }, (_, i) => file(`p${i}.webp`, 600));
+    let chiamata = 0;
+    const finto = clientFinto({
+      barbieri: { data: [], error: null },
+      'storage:list': () => ({
+        data: chiamata++ === 0 ? pagina : [file('ultima.webp', 600)],
+        error: null,
+      }),
+      'storage:remove': ({ valori }) => ({
+        data: (valori as { argomenti: [string[]] }).argomenti[0].map((name) => ({ name })),
+        error: null,
+      }),
+    });
+    await expect(pulisciFotoOrfane(finto.client, adesso)).resolves.toBe(1001);
+    const elenchi = finto.chiamate.filter((c) => c.tabella === 'storage:list');
+    expect(elenchi.map((c) => (c.argomenti[2] as { offset: number }).offset)).toEqual([0, 1000]);
   });
 });

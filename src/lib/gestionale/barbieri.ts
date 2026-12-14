@@ -3,6 +3,7 @@
 // cambiano a vicenda). Scrive con l'aggiornamento diretto di `barbieri` (policy del proprietario,
 // colonne nome, foto, ordine e attivo), con `salva_servizi_barbiere` (0041) e con lo Storage.
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import * as Crypto from 'expo-crypto';
 
 import { useSessione } from '@/lib/sessione';
@@ -28,8 +29,10 @@ export const bucketFoto = 'salone-pubblico';
 export const latoFotoCaricata = 1024;
 
 export type FotoScelta = {
-  /** Indirizzo locale della foto pronta (quadrata, 1024, WebP), per l'anteprima e il caricamento. */
+  /** Indirizzo locale della foto pronta (quadrata, 1024), per l'anteprima e il caricamento. */
   uri: string;
+  /** WebP; JPEG solo dove il browser non sa scrivere WebP (Safari). */
+  formato: 'webp' | 'jpeg';
 };
 
 /** Un servizio che il barbiere fa, con la sua durata (vuota = quella del servizio). */
@@ -181,9 +184,10 @@ function stessiServizi(a: readonly ServizioDelBarbiere[], b: readonly ServizioDe
 // ---------------------------------------------------------------------------------------------
 // Foto nello Storage
 
-/** `barbieri/<32 cifre esadecimali>.webp`: un nome che non c'è mai stato. */
-export function percorsoNuovo(): string {
-  return `barbieri/${Crypto.randomUUID().replace(/-/g, '')}.webp`;
+/** `barbieri/<32 cifre esadecimali>.webp` (o `.jpg`): un nome che non c'è mai stato. */
+export function percorsoNuovo(formato: FotoScelta['formato'] = 'webp'): string {
+  const estensione = formato === 'jpeg' ? 'jpg' : 'webp';
+  return `barbieri/${Crypto.randomUUID().replace(/-/g, '')}.${estensione}`;
 }
 
 /**
@@ -197,12 +201,14 @@ export async function caricaFoto(client: ClientSupabase, foto: FotoScelta): Prom
   } catch {
     throw rifiutoLocale('foto_non_letta', 'La foto non si apre');
   }
-  const percorso = percorsoNuovo();
+  const percorso = percorsoNuovo(foto.formato);
   const { error } = await client.storage.from(bucketFoto).upload(percorso, dati, {
-    contentType: 'image/webp',
+    contentType: foto.formato === 'jpeg' ? 'image/jpeg' : 'image/webp',
     upsert: false,
-    // Il nome non cambia mai contenuto: le cache possono tenerla a lungo.
-    cacheControl: '31536000',
+    // Il nome non cambia mai contenuto, ma una foto tolta deve sparire anche dalle cache
+    // pubbliche (dato personale del barbiere): un giorno, non un anno. Sul telefono la tiene
+    // comunque la cache di expo-image.
+    cacheControl: '86400',
   });
   if (error) throw error;
   return percorso;
@@ -218,6 +224,50 @@ export async function cancellaFoto(client: ClientSupabase, percorso: string): Pr
     return !error;
   } catch {
     return false;
+  }
+}
+
+/** Un file più giovane di così può essere un caricamento in corso da un altro dispositivo. */
+export const etaMinimaOrfana = 60 * 60 * 1000;
+
+/**
+ * Toglie dal bucket le foto dei barbieri che nessuna riga indica più (una cancellazione non
+ * riuscita, un'app chiusa fra caricamento e salvataggio): una foto tolta non deve restare
+ * raggiungibile al suo indirizzo pubblico. Lascia stare i file di meno di un'ora, che possono
+ * essere di un salvataggio in corso su un altro telefono. Restituisce quanti ne ha tolti; non
+ * lancia mai: è una pulizia, si riprova alla prossima apertura.
+ */
+export async function pulisciFotoOrfane(
+  client: ClientSupabase,
+  adesso: number = Date.now(),
+): Promise<number> {
+  try {
+    const usate = await client.from('barbieri').select('foto_percorso');
+    if (usate.error || !usate.data) return 0;
+    const indicate = new Set(usate.data.map((r) => r.foto_percorso).filter(Boolean));
+    const orfane: string[] = [];
+    const pagina = 1000;
+    for (let da = 0; ; da += pagina) {
+      const { data, error } = await client.storage
+        .from(bucketFoto)
+        .list('barbieri', { limit: pagina, offset: da, sortBy: { column: 'name', order: 'asc' } });
+      if (error || !data) return 0;
+      for (const file of data) {
+        // Le cartelle (id nullo) e i file senza data non si toccano.
+        const creato = Date.parse(file.created_at ?? '');
+        const percorso = `barbieri/${file.name}`;
+        if (!file.id || Number.isNaN(creato) || adesso - creato < etaMinimaOrfana) continue;
+        if (!indicate.has(percorso)) orfane.push(percorso);
+      }
+      if (data.length < pagina) break;
+    }
+    if (orfane.length === 0) return 0;
+    // La policy di cancellazione rifiuta comunque una foto che un barbiere indica (salvata
+    // intanto da un altro telefono): un file in uso non si perde.
+    const { data, error } = await client.storage.from(bucketFoto).remove(orfane);
+    return error ? 0 : (data?.length ?? 0);
+  } catch {
+    return 0;
   }
 }
 
@@ -245,10 +295,12 @@ export type EsitoSalvataggioBarbiere = {
  * 1. la foto nuova si carica con un nome nuovo;
  * 2. la riga di `barbieri` (nuova in fondo all'elenco, o solo le colonne cambiate); se il database
  *    rifiuta (nome, `appuntamenti_futuri`), la foto appena caricata si cancella e non resta niente;
- * 3. i servizi con `salva_servizi_barbiere`, che può fermarsi con `tocca_appuntamenti`: la riga è
- *    già salvata, quindi l'errore porta con sé l'id e il nuovo stato (`salvato`) per la conferma.
- * Alla fine la foto vecchia si cancella (lo Storage la lascia cancellare solo quando nessun
- * barbiere la indica più).
+ *    Appena la riga è salvata la foto vecchia si cancella: nessuno la indica più, e così non
+ *    resta pubblica nemmeno se il passo dopo si ferma (lo Storage la lascia cancellare solo
+ *    quando nessun barbiere la indica);
+ * 3. i servizi con `salva_servizi_barbiere`, che può fermarsi con `tocca_appuntamenti` o per la
+ *    rete: la riga è già salvata, quindi ogni errore di questo passo porta con sé l'id e la foto
+ *    salvati (`barbiereSalvato`), e il nuovo invio manda solo i servizi.
  */
 export async function salvaBarbiere(
   client: ClientSupabase,
@@ -297,6 +349,10 @@ export async function salvaBarbiere(
     throw errore;
   }
 
+  const vecchia = prima?.fotoPercorso ?? null;
+  const fotoVecchiaRimasta =
+    vecchia !== null && vecchia !== fotoPercorso ? !(await cancellaFoto(client, vecchia)) : false;
+
   const nuovo = dati.id === null;
   if (nuovo ? dati.servizi.length > 0 : !stessiServizi(dati.servizi, prima?.servizi ?? [])) {
     const { error } = await client.rpc('salva_servizi_barbiere', {
@@ -306,10 +362,6 @@ export async function salvaBarbiere(
     });
     if (error) throw Object.assign(error, { barbiereSalvato: { id, fotoPercorso } });
   }
-
-  const vecchia = prima?.fotoPercorso ?? null;
-  const fotoVecchiaRimasta =
-    vecchia !== null && vecchia !== fotoPercorso ? !(await cancellaFoto(client, vecchia)) : false;
   return { id, fotoPercorso, fotoVecchiaRimasta };
 }
 
@@ -340,7 +392,6 @@ export type ErroreBarbiere =
       azione: 'conferma';
       quanti: number;
       codice: string;
-      salvato: { id: string; fotoPercorso: string | null } | null;
     }
   | { azione: 'futuri'; quanti: number; ultimo: string | null; codice: string }
   | { azione: 'ricarica'; titolo: string; testo: string; codice: string }
@@ -355,6 +406,17 @@ type ErroreGrezzo = {
   statusCode?: unknown;
   barbiereSalvato?: { id: string; fotoPercorso: string | null };
 };
+
+/**
+ * La riga salvata prima che un passo successivo si fermasse (servizi rifiutati, rete caduta):
+ * il modulo riparte da qui, così un nuovo invio non crea un secondo barbiere.
+ */
+export function barbiereSalvatoDa(
+  errore: unknown,
+): { id: string; fotoPercorso: string | null } | null {
+  const salvato = (errore as ErroreGrezzo | null)?.barbiereSalvato;
+  return salvato && typeof salvato.id === 'string' ? salvato : null;
+}
 
 /** Il dettaglio di `appuntamenti_futuri`: `{"quanti": 12, "ultimo": "<fine dell'ultimo>"}`. */
 function dettaglioFuturi(dettaglio: unknown): { quanti: number; ultimo: string | null } {
@@ -390,7 +452,6 @@ export function erroreBarbiere(errore: unknown): ErroreBarbiere {
       azione: 'conferma',
       quanti: Number.isFinite(quanti) && quanti > 0 ? quanti : 1,
       codice: hint,
-      salvato: e.barbiereSalvato ?? null,
     };
   }
   if (hint === 'appuntamenti_futuri') {
@@ -529,4 +590,26 @@ export function useRiordinaBarbieri() {
       await client.refetchQueries({ queryKey: chiaviGestionale.servizi(idUtente), type: 'active' });
     },
   });
+}
+
+/** Gli account per cui la pulizia delle foto orfane è già partita in questa sessione dell'app. */
+const fotoGiaPulite = new Set<string>();
+
+/**
+ * All'apertura dell'elenco dei barbieri, una volta per sessione dell'app e solo con la rete:
+ * toglie in silenzio le foto che nessun barbiere indica (`pulisciFotoOrfane`). Non blocca e non
+ * mostra niente; se non riesce si riprova alla prossima sessione dell'app.
+ */
+export function usePuliziaFotoOrfane(attiva: boolean) {
+  const idUtente = useSessione().sessione?.user.id ?? null;
+  useEffect(() => {
+    if (!attiva || !idUtente || fotoGiaPulite.has(idUtente)) return;
+    fotoGiaPulite.add(idUtente);
+    void pulisciFotoOrfane(supabase());
+  }, [attiva, idUtente]);
+}
+
+/** Per i test: la prossima apertura dell'elenco pulisce di nuovo. */
+export function azzeraPuliziaFotoOrfane() {
+  fotoGiaPulite.clear();
 }

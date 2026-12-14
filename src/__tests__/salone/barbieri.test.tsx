@@ -13,7 +13,7 @@ import BarbiereDelSalone from '@/app/(gestionale)/salone/barbieri/[id]';
 import BarbieriSalone from '@/app/(gestionale)/salone/barbieri/index';
 import NuovoBarbiere from '@/app/(gestionale)/salone/barbieri/nuovo';
 import { creaClientDati } from '@/lib/dati/client';
-import { azzeraStatoRete, segnaEsitoLettura } from '@/lib/gestionale';
+import { azzeraPuliziaFotoOrfane, azzeraStatoRete, segnaEsitoLettura } from '@/lib/gestionale';
 import { scegliFoto } from '@/lib/gestionale/foto-barbiere';
 import { vociSalone } from '@/lib/navigazione/voci-salone';
 import { useRuolo, type StatoRuolo } from '@/lib/ruolo';
@@ -148,14 +148,16 @@ const righeInOrdine = () =>
 beforeEach(() => {
   jest.clearAllMocks();
   azzeraStatoRete();
+  azzeraPuliziaFotoOrfane();
   proprietario();
   mockParametri.id = 'b1';
   jest.spyOn(global, 'fetch').mockResolvedValue({
     arrayBuffer: () => Promise.resolve(new ArrayBuffer(8)),
   } as unknown as Response);
-  jest
-    .mocked(scegliFoto)
-    .mockResolvedValue({ tipo: 'foto', foto: { uri: 'file:///cache/nuova.webp' } });
+  jest.mocked(scegliFoto).mockResolvedValue({
+    tipo: 'foto',
+    foto: { uri: 'file:///cache/nuova.webp', formato: 'webp' },
+  });
 });
 
 describe('la riga di Salone', () => {
@@ -467,6 +469,63 @@ describe('modulo del barbiere', () => {
       ],
       conferma: false,
     });
+  });
+
+  it('nuovo barbiere, i servizi falliscono dopo la riga: il nuovo invio non crea un secondo barbiere', async () => {
+    const servizi = jest
+      .fn()
+      .mockReturnValueOnce({ data: null, error: { code: 'XX000', message: 'errore del server' } })
+      .mockReturnValue({ data: 0, error: null });
+    const upload = jest.fn(() => ({ data: { path: 'x' }, error: null }));
+    const finto = backend({ servizi_barbiere: servizi, upload });
+    await apri(<NuovoBarbiere />);
+    await fireEvent.changeText(await screen.findByLabelText('Nome'), 'Vincenzo V.');
+    await fireEvent.press(screen.getByRole('button', { name: 'Scegli dalla galleria' }));
+    await waitFor(() => expect(scegliFoto).toHaveBeenCalled());
+    await fireEvent.press(screen.getByRole('button', { name: 'Aggiungi barbiere' }));
+    await waitFor(() => expect(servizi).toHaveBeenCalledTimes(1));
+    expect(router.back).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Aggiungi barbiere' }));
+    await waitFor(() => expect(router.back).toHaveBeenCalledTimes(1));
+    // Una sola riga e una sola foto caricata; il secondo invio manda solo i servizi.
+    expect(finto.chiamate.filter((c) => c.metodo === 'insert')).toHaveLength(1);
+    expect(finto.chiamate.filter((c) => c.metodo === 'update')).toHaveLength(0);
+    expect(upload).toHaveBeenCalledTimes(1);
+    expect(servizi).toHaveBeenCalledTimes(2);
+    expect(servizi.mock.calls[1]?.[0]).toMatchObject({ barbiere: 'b9' });
+    expect(finto.chiamate.some((c) => c.tabella === 'storage:remove')).toBe(false);
+  });
+
+  it('aprendo l’elenco toglie le foto che nessuno indica, una volta per sessione', async () => {
+    const vecchia = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
+    const remove = jest.fn(() => ({ data: [{ name: 'barbieri/orfana.webp' }], error: null }));
+    jest.mocked(supabase).mockReturnValue(
+      clientFinto({
+        servizi: { data: righeServizi, error: null },
+        barbieri: { data: righeBarbieri, error: null },
+        'storage:list': {
+          data: [
+            { name: 'luigi.webp', id: 'f1', created_at: vecchia },
+            { name: 'orfana.webp', id: 'f2', created_at: vecchia },
+          ],
+          error: null,
+        },
+        'storage:remove': remove,
+      }).client,
+    );
+    await apri(<BarbieriSalone />);
+    await screen.findByTestId('barbiere-b1');
+    await waitFor(() => expect(remove).toHaveBeenCalledTimes(1));
+    // Riaprire l'elenco nella stessa sessione non pulisce di nuovo.
+    await screen.unmount();
+    await apri(<BarbieriSalone />);
+    await screen.findByTestId('barbiere-b1');
+    expect(remove).toHaveBeenCalledTimes(1);
+    expect(remove.mock.calls[0]).toEqual([
+      expect.objectContaining({
+        valori: { bucket: 'salone-pubblico', argomenti: [['barbieri/orfana.webp']] },
+      }),
+    ]);
   });
 
   it('senza rete: "Salva" spento, niente parte', async () => {

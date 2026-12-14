@@ -3,7 +3,7 @@
 // del barbiere, così il selettore delle foto non entra nel resto dell'app.
 // Sul telefono si scatta o si sceglie dalla galleria con il ritaglio quadrato del sistema; sul sito
 // il selettore non ritaglia, quindi il quadrato al centro lo taglia sempre `preparaFoto`. Poi la
-// foto si riduce a 1024 pixel e diventa WebP: pesa poco (circa 100–200 KB) anche se arriva da una
+// foto si riduce a 1024 pixel e diventa WebP (JPEG su Safari, che non scrive WebP): pesa poco (circa 100–200 KB) anche se arriva da una
 // fotocamera da 50 megapixel. Ogni foto ha un nome nuovo: Cloudflare tiene in cache i percorsi
 // pubblici e un nome riusato mostrerebbe a lungo la foto vecchia.
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
@@ -20,6 +20,9 @@ const latoDecodifica = 2048;
 
 /** Qualità del WebP: a 1024 pixel non si vede differenza con l'originale. */
 const qualita = 0.8;
+
+/** Qualità del JPEG di ripiego (Safari): un po' più alta, il JPEG perde di più a pari peso. */
+const qualitaJpeg = 0.85;
 
 /** Da dove arriva la foto. Sul sito c'è solo il selettore dei file. */
 export type OrigineFoto = 'fotocamera' | 'galleria';
@@ -94,6 +97,14 @@ export async function preparaFoto(uri: string): Promise<FotoScelta> {
     contesto.resize({ width: latoFotoCaricata, height: latoFotoCaricata });
   }
   const pronta = await contesto.renderAsync();
-  const salvata = await pronta.saveAsync({ format: SaveFormat.WEBP, compress: qualita });
-  return { uri: salvata.uri };
+  try {
+    const salvata = await pronta.saveAsync({ format: SaveFormat.WEBP, compress: qualita });
+    return { uri: salvata.uri, formato: 'webp' };
+  } catch (errore) {
+    // Safari (iPhone, iPad, Mac) non scrive WebP da un canvas e il manipolatore lo rifiuta: sul
+    // sito si ripiega su JPEG, che il bucket accetta. Sul telefono WebP c'è sempre.
+    if (Platform.OS !== 'web') throw errore;
+    const salvata = await pronta.saveAsync({ format: SaveFormat.JPEG, compress: qualitaJpeg });
+    return { uri: salvata.uri, formato: 'jpeg' };
+  }
 }

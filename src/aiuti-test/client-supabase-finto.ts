@@ -100,10 +100,14 @@ export function clientFinto(risposte: Record<string, Risposta>) {
       return costruttore;
     },
   };
-  // Lo Storage: `storage:upload` e `storage:remove` (argomenti: bucket, percorso o percorsi, opzioni).
+  // Lo Storage: `storage:upload`, `storage:remove` e `storage:list` (argomenti: bucket, percorso o
+  // percorsi o cartella, opzioni).
   const storage = {
     from(bucket: string) {
-      const chiama = (metodo: 'upload' | 'remove', argomenti: unknown[]): Promise<Esito> => {
+      const chiama = (
+        metodo: 'upload' | 'remove' | 'list',
+        argomenti: unknown[],
+      ): Promise<Esito> => {
         chiamate.push({ tabella: `storage:${metodo}`, metodo, argomenti: [bucket, ...argomenti] });
         const r = risposte[`storage:${metodo}`];
         if (!r)
@@ -119,6 +123,7 @@ export function clientFinto(risposte: Record<string, Risposta>) {
         upload: (percorso: string, dati: unknown, opzioni?: unknown) =>
           chiama('upload', [percorso, dati, opzioni]),
         remove: (percorsi: string[]) => chiama('remove', [percorsi]),
+        list: (cartella: string, opzioni?: unknown) => chiama('list', [cartella, opzioni]),
       };
     },
   };

@@ -9,6 +9,8 @@ import { preparaFoto, quadratoAlCentro, scegliFoto } from '@/lib/gestionale/foto
 type Passo = [string, unknown];
 const mockPassi: Passo[] = [];
 let mockMisure = { width: 4000, height: 3000 };
+// Come Safari: il canvas non scrive WebP e il manipolatore rifiuta.
+let mockSenzaWebp = false;
 
 jest.mock('expo-image-manipulator', () => {
   const contesto = (sorgente: unknown) => {
@@ -18,10 +20,13 @@ jest.mock('expo-image-manipulator', () => {
       renderAsync: () =>
         Promise.resolve({
           ...mockMisure,
-          saveAsync: (o: unknown) => (
-            mockPassi.push(['save', o]),
-            Promise.resolve({ uri: 'file:///cache/pronta.webp' })
-          ),
+          saveAsync: (o: { format: string }) => {
+            mockPassi.push(['save', o]);
+            if (mockSenzaWebp && o.format === 'webp') {
+              return Promise.reject(new Error('The browser does not support encoding image/webp'));
+            }
+            return Promise.resolve({ uri: `file:///cache/pronta.${o.format}` });
+          },
         }),
     };
     mockPassi.push(['manipulate', sorgente]);
@@ -33,7 +38,7 @@ jest.mock('expo-image-manipulator', () => {
         (s: unknown, o?: unknown) => (o && mockPassi.push(['carica', o]), contesto(s)),
       ),
     },
-    SaveFormat: { WEBP: 'webp' },
+    SaveFormat: { WEBP: 'webp', JPEG: 'jpeg' },
   };
 });
 jest.mock('expo-image-picker', () => ({
@@ -49,6 +54,7 @@ const scelta = {
 
 beforeEach(() => {
   mockPassi.length = 0;
+  mockSenzaWebp = false;
   mockMisure = { width: 2048, height: 1536 };
   jest.mocked(ImagePicker.requestCameraPermissionsAsync).mockResolvedValue({
     granted: true,
@@ -91,7 +97,7 @@ describe('quadrato al centro', () => {
 describe('preparare la foto', () => {
   it('decodifica ridotta, quadrato sulle mockMisure vere, 1024, WebP', async () => {
     const foto = await preparaFoto('file:///foto.heic');
-    expect(foto).toEqual({ uri: 'file:///cache/pronta.webp' });
+    expect(foto).toEqual({ uri: 'file:///cache/pronta.webp', formato: 'webp' });
     expect(mockPassi.find((p) => p[0] === 'carica')?.[1]).toEqual({
       maxWidth: 2048,
       maxHeight: 2048,
@@ -112,6 +118,26 @@ describe('preparare la foto', () => {
     expect(mockPassi.some((p) => p[0] === 'resize')).toBe(false);
   });
 
+  it('sul sito senza WebP (Safari) ripiega su JPEG; sul telefono l’errore resta', async () => {
+    mockSenzaWebp = true;
+    await expect(preparaFoto('file:///foto.jpg')).rejects.toThrow(/webp/);
+    const prima = Platform.OS;
+    Object.defineProperty(Platform, 'OS', { value: 'web', configurable: true });
+    try {
+      mockPassi.length = 0;
+      await expect(preparaFoto('blob:foto')).resolves.toEqual({
+        uri: 'file:///cache/pronta.jpeg',
+        formato: 'jpeg',
+      });
+      expect(mockPassi.filter((p) => p[0] === 'save').map((p) => p[1])).toEqual([
+        { format: 'webp', compress: 0.8 },
+        { format: 'jpeg', compress: 0.85 },
+      ]);
+    } finally {
+      Object.defineProperty(Platform, 'OS', { value: prima, configurable: true });
+    }
+  });
+
   it('un’immagine vuota non passa', async () => {
     mockMisure = { width: 0, height: 0 };
     await expect(preparaFoto('file:///vuota.png')).rejects.toThrow();
@@ -121,7 +147,10 @@ describe('preparare la foto', () => {
 describe('scegliere', () => {
   it('galleria: nessun permesso chiesto, ritaglio quadrato del sistema', async () => {
     const esito = await scegliFoto('galleria');
-    expect(esito).toEqual({ tipo: 'foto', foto: { uri: 'file:///cache/pronta.webp' } });
+    expect(esito).toEqual({
+      tipo: 'foto',
+      foto: { uri: 'file:///cache/pronta.webp', formato: 'webp' },
+    });
     expect(ImagePicker.requestCameraPermissionsAsync).not.toHaveBeenCalled();
     expect(ImagePicker.launchImageLibraryAsync).toHaveBeenCalledWith(
       expect.objectContaining({

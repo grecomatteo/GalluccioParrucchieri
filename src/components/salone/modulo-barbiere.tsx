@@ -21,6 +21,7 @@ import { CampoDurata, useLarghezzaRegolatore } from '@/components/regolatore';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Etichetta, Testo, Titolo } from '@/components/testo';
 import {
+  barbiereSalvatoDa,
   erroreBarbiere,
   lunghezzaNomeBarbiere,
   ordineNuovo,
@@ -179,21 +180,24 @@ function Modulo({
       setPannello(null);
       torna();
     } catch (errore) {
+      // La riga è salvata e si è fermato il passo dei servizi (conferma chiesta, rete caduta,
+      // errore del server): il prossimo invio parte da qui e manda solo i servizi, senza creare
+      // un secondo barbiere né caricare di nuovo la foto.
+      const salvato = barbiereSalvatoDa(errore);
+      if (salvato) {
+        id.current = salvato.id;
+        prima.current = {
+          nome: esito.dati.nome,
+          attivo: esito.dati.attivo,
+          fotoPercorso: salvato.fotoPercorso,
+          servizi: prima.current?.servizi ?? [],
+        };
+        const percorso = salvato.fotoPercorso;
+        setValori((v) => ({ ...v, foto: { tipo: 'percorso', percorso } }));
+        da = { ...da, foto: { tipo: 'percorso', percorso } };
+      }
       const e = erroreBarbiere(errore);
       if (e.azione === 'conferma') {
-        // La riga è salvata: il prossimo invio parte da qui e manda solo i servizi.
-        if (e.salvato) {
-          id.current = e.salvato.id;
-          prima.current = {
-            nome: esito.dati.nome,
-            attivo: esito.dati.attivo,
-            fotoPercorso: e.salvato.fotoPercorso,
-            servizi: prima.current?.servizi ?? [],
-          };
-          const percorso = e.salvato.fotoPercorso;
-          setValori((v) => ({ ...v, foto: { tipo: 'percorso', percorso } }));
-          da = { ...da, foto: { tipo: 'percorso', percorso } };
-        }
         setPannello({ tipo: 'conferma', quanti: e.quanti, valori: da });
         return;
       }

@@ -22,6 +22,7 @@ import {
   testoServiziDelBarbiere,
   useRiordinaBarbieri,
   useServiziDelSalone,
+  usePuliziaFotoOrfane,
   useSoloLettura,
   type BarbiereDelSalone,
   type ServiziDelSalone,
@@ -64,6 +65,7 @@ function inOrdine(barbieri: readonly BarbiereDelSalone[], ids: readonly string[]
 
 function Elenco({ dati }: { dati: ServiziDelSalone }) {
   const soloLettura = useSoloLettura();
+  usePuliziaFotoOrfane(!soloLettura);
   const riordina = useRiordinaBarbieri();
   // L'ordine appena scelto, finché la rilettura non lo conferma (o lo smentisce).
   const [ordine, setOrdine] = useState<readonly string[] | null>(null);
