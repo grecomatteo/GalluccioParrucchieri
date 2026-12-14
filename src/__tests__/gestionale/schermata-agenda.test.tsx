@@ -1,6 +1,6 @@
-// La schermata dell'agenda con il router vero: giorno e barbiere nell'indirizzo, frecce, "Oggi",
-// striscia dei giorni, pillole dei barbieri, colonne affiancate su schermo largo, caricamento,
-// errore, giorno chiuso, dati non aggiornati.
+// La schermata dell'agenda con il router vero: giorno, vista e barbiere nell'indirizzo, frecce,
+// "Oggi", striscia dei giorni, pillole dei barbieri, colonne affiancate su schermo largo,
+// settimana di un barbiere, caricamento, errore, giorno chiuso, dati non aggiornati.
 import { Slot } from 'expo-router';
 import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -17,13 +17,16 @@ type Lettura = {
 };
 
 const mockRichieste: unknown[] = [];
-let mockLettura: (dal: string) => Lettura = () => ({ isError: false, refetch: jest.fn() });
+let mockLettura: (dal: string, giorni: number) => Lettura = () => ({
+  isError: false,
+  refetch: jest.fn(),
+});
 let mockSoloLettura = false;
 jest.mock('@/lib/gestionale', () => ({
   ...jest.requireActual('@/lib/gestionale'),
-  useAgenda: (r: { dal: string } | null) => {
+  useAgenda: (r: { dal: string; giorni?: number } | null) => {
     mockRichieste.push(r);
-    return r ? mockLettura(r.dal) : { isError: false, refetch: jest.fn() };
+    return r ? mockLettura(r.dal, r.giorni ?? 1) : { isError: false, refetch: jest.fn() };
   },
   useSoloLettura: () => mockSoloLettura,
 }));
@@ -88,6 +91,38 @@ function agendaDel(dal: string, chiuso = false) {
   });
 }
 
+/** La settimana da lunedì `dal`: Dario lavora martedì, giovedì e sabato; Luigi solo giovedì. */
+function agendaSettimana(dal: string, vuota = false) {
+  const giorno = (n: number) => {
+    const d = new Date(`${dal}T12:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + n);
+    return d.toISOString().slice(0, 10);
+  };
+  const [mar, gio, sab] = [giorno(1), giorno(3), giorno(5)];
+  return daJsonAgenda({
+    dal,
+    giorni: 7,
+    fuso_orario: 'Europe/Rome',
+    barbieri: [
+      { id: 'b1', nome: 'Luigi', foto_percorso: null, ordine: 1, attivo: true },
+      { id: 'b2', nome: 'Dario', foto_percorso: null, ordine: 2, attivo: true },
+    ],
+    appuntamenti: vuota
+      ? []
+      : [
+          app('m1', 'b2', `${mar}T08:00:00Z`, `${mar}T08:30:00Z`, 'Marta S.'),
+          app('a2', 'b2', `${gio}T10:30:00Z`, `${gio}T11:00:00Z`, 'Paolo G.'),
+          app('a1', 'b1', `${gio}T09:00:00Z`, `${gio}T09:30:00Z`, 'Luca B.'),
+          app('s1', 'b2', `${sab}T09:00:00Z`, `${sab}T09:45:00Z`, 'Sara P.'),
+        ],
+    fasce: (vuota ? [] : [mar, gio, sab])
+      .map((g) => ({ barbiere_id: 'b2', giorno: g, inizio: '09:00:00', fine: '19:00:00' }))
+      .concat({ barbiere_id: 'b1', giorno: gio, inizio: '09:00:00', fine: '13:00:00' }),
+    chiusure: [],
+    liberi: [{ barbiere_id: 'b2', inizio: `${gio}T14:00:00Z` }],
+  });
+}
+
 // Come nel layout di base dell'app: i gesti (scorrimento tra i giorni) vogliono la radice.
 function Radice() {
   return (
@@ -107,7 +142,11 @@ beforeEach(() => {
   mockFascia.mockReturnValue('compatta');
   mockSoloLettura = false;
   mockRichieste.length = 0;
-  mockLettura = (dal) => ({ data: agendaDel(dal), isError: false, refetch: jest.fn() });
+  mockLettura = (dal, giorni) => ({
+    data: giorni === 7 ? agendaSettimana(dal) : agendaDel(dal),
+    isError: false,
+    refetch: jest.fn(),
+  });
 });
 
 describe('agenda, vista Giorno', () => {
@@ -115,7 +154,7 @@ describe('agenda, vista Giorno', () => {
     await renderRouter(rotte, { initialUrl: '/agenda' });
     expect(screen.getByText('Oggi · Giovedì 10 dicembre')).toBeOnTheScreen();
     expect(screen.getByText('2 appuntamenti')).toBeOnTheScreen();
-    expect(mockRichieste).toContainEqual({ dal: '2026-12-10' });
+    expect(mockRichieste).toContainEqual({ dal: '2026-12-10', giorni: 1 });
     // Sul telefono una colonna sola: quella del barbiere che usa l'app.
     expect(screen.getByTestId('blocco-a2')).toBeOnTheScreen();
     expect(screen.queryByTestId('blocco-a1')).toBeNull();
@@ -190,5 +229,74 @@ describe('agenda, vista Giorno', () => {
     await renderRouter(rotte, { initialUrl: '/agenda' });
     expect(screen.getByText(/Dati non aggiornati/)).toBeOnTheScreen();
     expect(screen.getByTestId('blocco-a2')).toBeOnTheScreen();
+  });
+});
+
+describe('agenda, vista Settimana', () => {
+  beforeEach(() => mockFascia.mockReturnValue('media'));
+
+  it('i segmenti aprono la settimana del mio barbiere, dal lunedì', async () => {
+    await renderRouter(rotte, { initialUrl: '/agenda' });
+    await fireEvent.press(screen.getByRole('tab', { name: 'Settimana' }));
+    expect(screen).toHaveSearchParams({ vista: 'settimana' });
+    expect(mockRichieste).toContainEqual({ dal: '2026-12-07', giorni: 7 });
+    expect(screen.getByText('Questa settimana · 7 – 13 dicembre')).toBeOnTheScreen();
+    expect(screen.getByRole('tab', { name: 'Settimana' })).toBeSelected();
+    // Solo Dario, solo i giorni in cui lavora: martedì, giovedì e sabato.
+    expect(screen.getByText('3 appuntamenti')).toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: 'Dario' })).toBeChecked();
+    expect(screen.getByTestId('settimana-giorno-2026-12-08')).toBeOnTheScreen();
+    expect(screen.queryByTestId('settimana-giorno-2026-12-09')).toBeNull();
+    expect(screen.getByTestId('blocco-s1')).toBeOnTheScreen();
+    expect(screen.queryByTestId('blocco-a1')).toBeNull();
+    // Oggi: "libero alle" solo sul giovedì, e la linea dell'ora.
+    expect(screen.getByText('1 oggi · libero alle 15:00')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Adesso, 11:40')).toBeTruthy();
+  });
+
+  it('un altro barbiere, le frecce di sette giorni e il tocco su un giorno', async () => {
+    await renderRouter(rotte, { initialUrl: '/agenda?vista=settimana' });
+    await fireEvent.press(screen.getByRole('radio', { name: 'Luigi' }));
+    expect(screen.getByTestId('blocco-a1')).toBeOnTheScreen();
+    expect(screen.queryByTestId('settimana-giorno-2026-12-08')).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Settimana dopo' }));
+    expect(screen).toHaveSearchParams({ giorno: '2026-12-17', vista: 'settimana', barbiere: 'b1' });
+    expect(screen.getByText('Settimana · 14 – 20 dicembre')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Adesso, 11:40')).toBeNull();
+
+    await fireEvent.press(screen.getByTestId('settimana-giorno-2026-12-17'));
+    expect(screen).toHaveSearchParams({ giorno: '2026-12-17', vista: 'giorno', barbiere: 'b1' });
+    expect(screen.getByText('Giovedì 17 dicembre')).toBeOnTheScreen();
+  });
+
+  it('la lettura di un giorno solo non vale come settimana', async () => {
+    mockLettura = (dal, giorni) => ({
+      data: giorni === 7 ? agendaDel(dal, true) : agendaDel(dal),
+      isError: false,
+      refetch: jest.fn(),
+    });
+    await renderRouter(rotte, { initialUrl: '/agenda?vista=settimana' });
+    expect(screen.getByLabelText("Caricamento dell'agenda")).toBeOnTheScreen();
+  });
+
+  it('una settimana senza orari né appuntamenti del barbiere lo dice', async () => {
+    mockLettura = (dal) => ({
+      data: agendaSettimana(dal, true),
+      isError: false,
+      refetch: jest.fn(),
+    });
+    await renderRouter(rotte, { initialUrl: '/agenda?vista=settimana' });
+    expect(
+      screen.getByText('Nessun orario e nessun appuntamento in questa settimana.'),
+    ).toBeOnTheScreen();
+  });
+
+  it('sul telefono in verticale la settimana non c è: si vede il giorno', async () => {
+    mockFascia.mockReturnValue('compatta');
+    await renderRouter(rotte, { initialUrl: '/agenda?vista=settimana' });
+    expect(screen.queryByRole('tab', { name: 'Settimana' })).toBeNull();
+    expect(screen.getByText('Oggi · Giovedì 10 dicembre')).toBeOnTheScreen();
+    expect(mockRichieste).not.toContainEqual({ dal: '2026-12-07', giorni: 7 });
   });
 });

@@ -288,6 +288,37 @@ function agendaDelGiorno(dal) {
   };
 }
 
+// La settimana (agenda_salone con `giorni` 7): la giornata tipo da martedì a sabato, con qualche
+// appuntamento in meno a giorni alterni; lunedì e domenica il salone è chiuso.
+function agendaDellaSettimana(dal, giorni) {
+  const giorniVeri = Array.from({ length: giorni }, (_, n) => {
+    const d = new Date(`${dal}T12:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + n);
+    return d.toISOString().slice(0, 10);
+  });
+  const base = agendaDelGiorno(dal);
+  const lavorativi = giorniVeri.filter(
+    (g) => ![0, 1].includes(new Date(`${g}T12:00:00Z`).getUTCDay()),
+  );
+  const giornate = lavorativi.map((g, n) => {
+    const a = agendaDelGiorno(g);
+    return {
+      ...a,
+      appuntamenti: a.appuntamenti
+        .filter((_, k) => (k + n) % 3 !== 0 || g === '2026-12-09')
+        .map((x, k) => ({ ...x, id: `c${String(n * 100 + k).padStart(7, '0')}${x.id.slice(8)}` })),
+    };
+  });
+  return {
+    ...base,
+    giorni,
+    appuntamenti: giornate.flatMap((a) => a.appuntamenti),
+    fasce: giornate.flatMap((a) => a.fasce),
+    chiusure: giornate.flatMap((a) => a.chiusure),
+    liberi: giornate.flatMap((a) => a.liberi),
+  };
+}
+
 function tokenFinto(email = emailCliente) {
   const base64 = (valore) => Buffer.from(JSON.stringify(valore)).toString('base64url');
   const scadenza = Math.floor(adesso.getTime() / 1000) + 3600 * 24 * 365;
@@ -410,6 +441,11 @@ const schermate = [
   {
     nome: 'gestionale-agenda-barbiere',
     percorso: '/agenda?giorno=2026-12-10',
+    staff: 'barbiere',
+  },
+  {
+    nome: 'gestionale-agenda-settimana',
+    percorso: '/agenda?vista=settimana',
     staff: 'barbiere',
   },
   {
@@ -616,8 +652,13 @@ async function backendFinto(contesto, stato, ruolo) {
       if (stato === 'errore-agenda') {
         return rispondiJson(route, { message: 'non disponibile' }, 503);
       }
-      const { dal } = richiesta.postDataJSON() ?? {};
-      return rispondiJson(route, agendaDelGiorno(dal ?? '2026-12-09'));
+      const { dal, giorni } = richiesta.postDataJSON() ?? {};
+      return rispondiJson(
+        route,
+        giorni > 1
+          ? agendaDellaSettimana(dal ?? '2026-12-07', giorni)
+          : agendaDelGiorno(dal ?? '2026-12-09'),
+      );
     }
     const unoSolo = (richiesta.headers().accept ?? '').includes('vnd.pgrst.object');
     const righe = {
