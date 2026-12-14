@@ -8,6 +8,8 @@ import { useCallback, useEffect, useMemo, useRef, type ComponentRef, type RefObj
 import { ScrollView, View } from 'react-native';
 
 import {
+  ElencoAgenda,
+  ElencoAgendaSkeleton,
   GrigliaGiorno,
   GrigliaSettimana,
   GrigliaSkeleton,
@@ -27,9 +29,11 @@ import {
   grigliaDellaSettimana,
   minutiNelGiorno,
   useAgenda,
+  useAnnullati,
   useSoloLettura,
 } from '@/lib/gestionale';
 import { giornoDallaRotta, oggiNelSalone, settimanaDi } from '@/lib/gestionale/giorni';
+import { useLettoreSchermo } from '@/lib/lettore-schermo';
 import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
 import { aggiungiGiorni } from '@/lib/prenotazione/orari';
 import { useRuolo } from '@/lib/ruolo';
@@ -43,15 +47,31 @@ export function generateMetadata() {
   return metadatiPrivati;
 }
 
-type Vista = 'giorno' | 'settimana';
+type Vista = 'giorno' | 'settimana' | 'elenco';
 
 const viste: readonly Segmento<Vista>[] = [
   { valore: 'giorno', titolo: 'Giorno' },
   { valore: 'settimana', titolo: 'Settimana' },
+  { valore: 'elenco', titolo: 'Elenco' },
 ];
+// Sul telefono in verticale la settimana non sta: "Giorno · Elenco".
+const visteCompatte = viste.filter((v) => v.valore !== 'settimana');
+
+/** La vista dell'indirizzo; senza, l'elenco con lo screen reader acceso, altrimenti il giorno. */
+function vistaDa(valore: string | undefined, compatta: boolean, lettore: boolean | null): Vista {
+  if (valore === 'elenco') return 'elenco';
+  if (valore === 'settimana' && !compatta) return 'settimana';
+  if (valore === 'giorno' || valore === 'settimana') return 'giorno';
+  return lettore ? 'elenco' : 'giorno';
+}
 
 export default function Agenda() {
-  const parametri = useLocalSearchParams<{ giorno?: string; barbiere?: string; vista?: string }>();
+  const parametri = useLocalSearchParams<{
+    giorno?: string;
+    barbiere?: string;
+    vista?: string;
+    filtro?: string;
+  }>();
   const attiva = useIsFocused();
   const fascia = useLarghezza();
   const compatta = fascia === 'compatta';
@@ -64,8 +84,10 @@ export default function Agenda() {
   const giorno = giornoDallaRotta(parametri.giorno) ?? oggi;
   // La settimana di un barbiere non sta sul telefono in verticale: lì l'indirizzo con
   // `vista=settimana` (da un tablet, o girando il telefono) mostra il giorno.
-  const vista: Vista = parametri.vista === 'settimana' && !compatta ? 'settimana' : 'giorno';
+  const lettore = useLettoreSchermo();
+  const vista = vistaDa(parametri.vista, compatta, lettore);
   const settimana = vista === 'settimana';
+  const elenco = vista === 'elenco';
   const giorni = useMemo(() => (giorno ? settimanaDi(giorno) : []), [giorno]);
   const dal = settimana ? giorni[0] : giorno;
   const quantiGiorni = settimana ? 7 : 1;
@@ -88,6 +110,46 @@ export default function Agenda() {
     return ids[0] ?? null;
   }, [barbieri, parametri.barbiere, mio]);
   const mostrati = useMemo(() => (compatta && scelto ? [scelto] : undefined), [compatta, scelto]);
+
+  // Il filtro dell'elenco: "tutti", "annullati" o un barbiere dell'agenda (altro = tutti).
+  const filtro =
+    parametri.filtro === 'annullati' ||
+    (parametri.filtro && barbieri?.some((b) => b.id === parametri.filtro))
+      ? parametri.filtro
+      : 'tutti';
+  const letturaAnnullati = useAnnullati(giorno, {
+    attiva,
+    abilitata: elenco && filtro === 'annullati',
+  });
+  const {
+    data: datiAnnullati,
+    isError: erroreAnnullati,
+    refetch: rileggiAnnullati,
+  } = letturaAnnullati;
+  const annullati = useMemo(
+    () => ({
+      dati: datiAnnullati?.dal === giorno ? datiAnnullati.annullati : undefined,
+      errore: erroreAnnullati,
+      onRiprova: () => void rileggiAnnullati(),
+    }),
+    [datiAnnullati, erroreAnnullati, rileggiAnnullati, giorno],
+  );
+  const filtri = useMemo(
+    () =>
+      barbieri
+        ? [
+            { id: 'tutti', nome: 'Tutti' },
+            ...barbieri.map((b) => ({ id: b.id, nome: b.nome })),
+            { id: 'annullati', nome: 'Annullati' },
+          ]
+        : [],
+    [barbieri],
+  );
+  // Sul telefono, nel giorno, "Tutti" prima dei barbieri apre l'elenco (specifica).
+  const pilloleGiorno = useMemo(
+    () => (barbieri ? [{ id: 'tutti', nome: 'Tutti' }, ...barbieri] : []),
+    [barbieri],
+  );
 
   const vaiAl = useCallback((nuovo: string) => router.setParams({ giorno: nuovo }), []);
   const sposta = useCallback(
@@ -156,9 +218,9 @@ export default function Agenda() {
               compatta={compatta}
               settimana={settimana}
               viste={
-                compatta ? null : (
+                lettore === null && !parametri.vista ? null : (
                   <Segmenti
-                    voci={viste}
+                    voci={compatta ? visteCompatte : viste}
                     scelto={vista}
                     onCambia={cambiaVista}
                     etichetta="Vista dell'agenda"
@@ -168,11 +230,23 @@ export default function Agenda() {
               }
             />
           ) : null}
-          {(compatta || settimana) && barbieri && barbieri.length > 1 ? (
+          {elenco && barbieri ? (
             <PilloleBarbieri
-              barbieri={barbieri}
+              barbieri={filtri}
+              scelto={filtro}
+              onScegli={(id) => router.setParams({ filtro: id })}
+              margine={margine}
+              nome="Filtro"
+            />
+          ) : (compatta || settimana) && barbieri && barbieri.length > 1 ? (
+            <PilloleBarbieri
+              barbieri={settimana ? barbieri : pilloleGiorno}
               scelto={scelto}
-              onScegli={(id) => router.setParams({ barbiere: id })}
+              onScegli={(id) =>
+                router.setParams(
+                  id === 'tutti' ? { vista: 'elenco', filtro: 'tutti' } : { barbiere: id },
+                )
+              }
               margine={margine}
             />
           ) : null}
@@ -187,9 +261,24 @@ export default function Agenda() {
             ) : salone.isError && !fuso ? (
               <ErroreSezione onRiprova={() => void salone.refetch()} testID="agenda-errore" />
             ) : !agenda || !giorno ? (
-              <GruppoSkeleton etichetta="Caricamento dell'agenda">
-                <GrigliaSkeleton colonne={compatta ? 1 : settimana ? 5 : 3} />
-              </GruppoSkeleton>
+              elenco ? (
+                <ElencoAgendaSkeleton />
+              ) : (
+                <GruppoSkeleton etichetta="Caricamento dell'agenda">
+                  <GrigliaSkeleton colonne={compatta ? 1 : settimana ? 5 : 3} />
+                </GruppoSkeleton>
+              )
+            ) : elenco ? (
+              <ScorriGiorni attivo={compatta} onCambia={sposta}>
+                <ElencoAgenda
+                  agenda={agenda}
+                  giorno={giorno}
+                  filtro={filtro}
+                  oggi={giorno === oggi}
+                  attiva={attiva}
+                  annullati={annullati}
+                />
+              </ScorriGiorni>
             ) : settimana ? (
               <GrigliaSettimana
                 agenda={agenda}

@@ -3,6 +3,7 @@
 // settimana di un barbiere, caricamento, errore, giorno chiuso, dati non aggiornati.
 import { Slot } from 'expo-router';
 import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { AccessibilityInfo } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import * as LayoutAgenda from '@/app/(gestionale)/agenda/_layout';
@@ -22,6 +23,14 @@ let mockLettura: (dal: string, giorni: number) => Lettura = () => ({
   refetch: jest.fn(),
 });
 let mockSoloLettura = false;
+const mockLettureAnnullati: { dal: string | null; abilitata: boolean }[] = [];
+let mockAnnullati: (dal: string) => { data?: unknown; isError: boolean; refetch: jest.Mock } = (
+  dal,
+) => ({
+  data: { dal, giorni: 1, fuso: 'Europe/Rome', annullati: [] },
+  isError: false,
+  refetch: jest.fn(),
+});
 jest.mock('@/lib/gestionale', () => ({
   ...jest.requireActual('@/lib/gestionale'),
   useAgenda: (r: { dal: string; giorni?: number } | null) => {
@@ -29,6 +38,10 @@ jest.mock('@/lib/gestionale', () => ({
     return r ? mockLettura(r.dal, r.giorni ?? 1) : { isError: false, refetch: jest.fn() };
   },
   useSoloLettura: () => mockSoloLettura,
+  useAnnullati: (dal: string | null, o: { abilitata: boolean }) => {
+    mockLettureAnnullati.push({ dal, abilitata: o.abilitata });
+    return o.abilitata && dal ? mockAnnullati(dal) : { isError: false, refetch: jest.fn() };
+  },
 }));
 jest.mock('@/lib/orologio', () => ({
   ...jest.requireActual('@/lib/orologio'),
@@ -142,6 +155,12 @@ beforeEach(() => {
   mockFascia.mockReturnValue('compatta');
   mockSoloLettura = false;
   mockRichieste.length = 0;
+  mockLettureAnnullati.length = 0;
+  mockAnnullati = (dal) => ({
+    data: { dal, giorni: 1, fuso: 'Europe/Rome', annullati: [] },
+    isError: false,
+    refetch: jest.fn(),
+  });
   mockLettura = (dal, giorni) => ({
     data: giorni === 7 ? agendaSettimana(dal) : agendaDel(dal),
     isError: false,
@@ -298,5 +317,119 @@ describe('agenda, vista Settimana', () => {
     expect(screen.queryByRole('tab', { name: 'Settimana' })).toBeNull();
     expect(screen.getByText('Oggi · Giovedì 10 dicembre')).toBeOnTheScreen();
     expect(mockRichieste).not.toContainEqual({ dal: '2026-12-07', giorni: 7 });
+  });
+});
+
+describe('agenda, vista Elenco', () => {
+  function annullato(id: string, ora: string, motivo: string | null) {
+    return {
+      id,
+      barbiereId: 'b1',
+      barbiere: 'Luigi',
+      servizio: 'Barba',
+      inizio: new Date(`2026-12-10T${ora}:00Z`),
+      ora,
+      cliente: 'Sara P.',
+      tipoCliente: 'app',
+      motivo,
+    };
+  }
+
+  it('i segmenti del telefono sono Giorno ed Elenco; l elenco ha tutti in ordine di ora', async () => {
+    await renderRouter(rotte, { initialUrl: '/agenda' });
+    expect(screen.queryByRole('tab', { name: 'Settimana' })).toBeNull();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Elenco' }));
+    expect(screen).toHaveSearchParams({ vista: 'elenco' });
+    const righe = screen.getAllByTestId(/^elenco-a\d/);
+    expect(righe.map((r) => r.props.testID)).toEqual(['elenco-a1', 'elenco-a2']);
+    expect(screen.getByLabelText('11:30, Paolo G., Taglio, con Dario, In corso')).toBeTruthy();
+    expect(screen.getByLabelText('10:00, Luca B., Taglio, con Luigi, Passato')).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Tutti' })).toBeChecked();
+  });
+
+  it('il filtro di un barbiere tiene solo i suoi e sta nell indirizzo', async () => {
+    await renderRouter(rotte, { initialUrl: '/agenda?vista=elenco' });
+    await fireEvent.press(screen.getByRole('radio', { name: 'Luigi' }));
+    expect(screen).toHaveSearchParams({ vista: 'elenco', filtro: 'b1' });
+    expect(screen.getByTestId('elenco-a1')).toBeOnTheScreen();
+    expect(screen.queryByTestId('elenco-a2')).toBeNull();
+  });
+
+  it('un filtro sconosciuto nell indirizzo vale come "Tutti"', async () => {
+    await renderRouter(rotte, { initialUrl: '/agenda?vista=elenco&filtro=nessuno' });
+    expect(screen.getByRole('radio', { name: 'Tutti' })).toBeChecked();
+    expect(screen.getAllByTestId(/^elenco-a\d/)).toHaveLength(2);
+  });
+
+  it('"Annullati" legge gli annullati solo quando è scelto e dice il motivo', async () => {
+    mockAnnullati = (dal) => ({
+      data: {
+        dal,
+        giorni: 1,
+        fuso: 'Europe/Rome',
+        annullati: [annullato('x1', '9:00', 'disdetta_cliente'), annullato('x2', '12:00', null)],
+      },
+      isError: false,
+      refetch: jest.fn(),
+    });
+    await renderRouter(rotte, { initialUrl: '/agenda?vista=elenco' });
+    expect(mockLettureAnnullati.some((l) => l.abilitata)).toBe(false);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Annullati' }));
+    expect(mockLettureAnnullati.at(-1)).toEqual({ dal: '2026-12-10', abilitata: true });
+    expect(
+      screen.getByLabelText('9:00, Sara P., Barba, con Luigi, Disdetto dal cliente'),
+    ).toBeTruthy();
+    expect(screen.getByLabelText('12:00, Sara P., Barba, con Luigi, Annullato')).toBeTruthy();
+    expect(screen.queryByTestId('elenco-a1')).toBeNull();
+  });
+
+  it('annullati: nessuno, poi errore con "Riprova"', async () => {
+    await renderRouter(rotte, { initialUrl: '/agenda?vista=elenco&filtro=annullati' });
+    expect(screen.getByText('Nessun appuntamento annullato in questo giorno.')).toBeOnTheScreen();
+
+    const refetch = jest.fn();
+    mockAnnullati = () => ({ isError: true, refetch });
+    await renderRouter(rotte, { initialUrl: '/agenda?vista=elenco&filtro=annullati' });
+    await fireEvent.press(screen.getByRole('button', { name: 'Riprova' }));
+    expect(refetch).toHaveBeenCalled();
+  });
+
+  it('gli annullati di un altro giorno (segnaposto) non si mostrano: skeleton', async () => {
+    mockAnnullati = () => ({
+      data: {
+        dal: '2026-12-09',
+        giorni: 1,
+        fuso: 'Europe/Rome',
+        annullati: [annullato('x1', '9:00', 'salone')],
+      },
+      isError: false,
+      refetch: jest.fn(),
+    });
+    await renderRouter(rotte, { initialUrl: '/agenda?vista=elenco&filtro=annullati' });
+    expect(screen.getByLabelText("Caricamento dell'elenco")).toBeOnTheScreen();
+    expect(screen.queryByTestId('elenco-x1')).toBeNull();
+  });
+
+  it('un barbiere senza appuntamenti quel giorno lo dice', async () => {
+    mockLettura = (dal) => ({ data: agendaDel(dal, true), isError: false, refetch: jest.fn() });
+    await renderRouter(rotte, { initialUrl: '/agenda?vista=elenco&filtro=b2' });
+    expect(screen.getByText('Nessun appuntamento per Dario in questo giorno.')).toBeOnTheScreen();
+  });
+
+  it('sul telefono "Tutti" tra le pillole del giorno apre l elenco', async () => {
+    await renderRouter(rotte, { initialUrl: '/agenda' });
+    await fireEvent.press(screen.getByRole('radio', { name: 'Tutti' }));
+    expect(screen).toHaveSearchParams({ vista: 'elenco', filtro: 'tutti' });
+    expect(screen.getByTestId('elenco-agenda')).toBeOnTheScreen();
+  });
+
+  it('con lo screen reader acceso l agenda si apre sull elenco, e la griglia resta raggiungibile', async () => {
+    const spia = jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
+    await renderRouter(rotte, { initialUrl: '/agenda' });
+    expect(await screen.findByTestId('elenco-agenda')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Giorno' }));
+    expect(screen).toHaveSearchParams({ vista: 'giorno' });
+    expect(screen.getByTestId('blocco-a2')).toBeOnTheScreen();
+    spia.mockRestore();
   });
 });

@@ -177,15 +177,18 @@ export function PilloleBarbieri({
   scelto,
   onScegli,
   margine = tema.spazio.margineSchermata,
+  nome = 'Barbiere',
 }: {
   barbieri: readonly { id: string; nome: string }[];
   scelto: string | null;
   onScegli: (id: string) => void;
   /** Il margine laterale della schermata: le pillole scorrono fino al bordo. */
   margine?: number;
+  /** Nome del gruppo per lo screen reader: "Barbiere", o "Filtro" nell'elenco. */
+  nome?: string;
 }) {
   return (
-    <GruppoScelte nome="Barbiere">
+    <GruppoScelte nome={nome}>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}

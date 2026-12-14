@@ -312,6 +312,35 @@ function agendaDellaSettimana(dal, giorni) {
   };
 }
 
+// Gli annullati del giorno (annullati_salone): uno per ogni motivo che l'elenco sa dire.
+function annullatiDelGiorno(dal) {
+  const istante = (ora) => new Date(`${dal}T${ora}:00+01:00`).toISOString();
+  const voce = ([b, ora, cliente, s, motivo], i) => ({
+    id: `e${String(i).padStart(7, '0')}-0000-4000-8000-000000000000`,
+    barbiere_id: barbieri[b].id,
+    barbiere: barbieri[b].nome,
+    servizio_id: servizi[s].id,
+    servizio: servizi[s].nome,
+    inizio: istante(ora),
+    fine: new Date(new Date(istante(ora)).getTime() + 30 * 60_000).toISOString(),
+    cliente,
+    tipo_cliente: 'app',
+    motivo,
+    annullato_il: istante('08:00'),
+  });
+  return {
+    dal,
+    giorni: 1,
+    fuso_orario: 'Europe/Rome',
+    annullati: [
+      [1, '09:30', 'Mattia F.', 0, 'disdetta_cliente'],
+      [0, '14:00', 'Davide C.', 1, 'spostato'],
+      [3, '16:00', 'Stefano M.', 0, 'chiusura'],
+      [2, '17:00', 'Fabio R.', 3, 'salone'],
+    ].map(voce),
+  };
+}
+
 function tokenFinto(email = emailCliente) {
   const base64 = (valore) => Buffer.from(JSON.stringify(valore)).toString('base64url');
   const scadenza = Math.floor(adesso.getTime() / 1000) + 3600 * 24 * 365;
@@ -440,6 +469,12 @@ const schermate = [
     nome: 'gestionale-agenda-settimana',
     percorso: '/agenda?vista=settimana',
     staff: 'barbiere',
+  },
+  { nome: 'gestionale-agenda-elenco', percorso: '/agenda?vista=elenco', staff: 'proprietario' },
+  {
+    nome: 'gestionale-agenda-annullati',
+    percorso: '/agenda?vista=elenco&filtro=annullati',
+    staff: 'proprietario',
   },
   {
     nome: 'gestionale-agenda-caricamento',
@@ -603,6 +638,10 @@ async function backendFinto(contesto, stato, ruolo) {
     }
 
     const tabella = url.pathname.replace('/rest/v1/', '');
+    if (tabella === 'rpc/annullati_salone') {
+      const { dal } = richiesta.postDataJSON() ?? {};
+      return rispondiJson(route, annullatiDelGiorno(dal ?? '2026-12-09'));
+    }
     if (tabella === 'rpc/agenda_salone') {
       // Solo l'agenda in lettura (il ruolo è già arrivato): si vede lo skeleton della griglia.
       if (stato === 'attesa-agenda') return;
