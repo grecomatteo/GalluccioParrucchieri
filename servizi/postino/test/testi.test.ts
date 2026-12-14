@@ -71,9 +71,98 @@ test('i testi di ogni tipo', () => {
       titolo: "Il salone ha annullato l'appuntamento",
       corpo: "Taglio con Luigi, domani alle 17:30. Apri l'app per scegliere un altro orario.",
     },
+    annullata_per_chiusura: {
+      titolo: 'Appuntamento annullato',
+      corpo:
+        "Domani Luigi non c'è: salta il tuo appuntamento delle 17:30 (Taglio). Riprenota dall'app o chiamaci.",
+    },
+    modificata_dal_salone: {
+      titolo: "Il salone ha cambiato l'appuntamento",
+      corpo: 'Taglio con Luigi, domani alle 17:30.',
+    },
     promemoria_giorno_prima: { titolo: 'Ci vediamo domani', corpo: 'Taglio con Luigi alle 17:30.' },
     promemoria_ora_prima: { titolo: 'Ci vediamo domani', corpo: 'Taglio con Luigi alle 17:30.' },
+    staff_nuova: { titolo: 'Nuova prenotazione', corpo: 'Un cliente, domani alle 17:30, Taglio.' },
+    staff_spostata: { titolo: 'Spostato da Un cliente', corpo: 'Taglio, ora è domani alle 17:30.' },
+    staff_disdetta: { titolo: 'Disdetto da Un cliente', corpo: 'Taglio, domani alle 17:30.' },
+    serie_creata: {
+      titolo: 'Appuntamento fisso',
+      corpo: 'Ogni sabato alle 17:30 con Luigi (Taglio). Il primo: domani.',
+    },
+    serie_cambiata: {
+      titolo: 'Appuntamento fisso cambiato',
+      corpo: 'Ora è ogni sabato alle 17:30 con Luigi (Taglio). Il primo: domani.',
+    },
+    serie_fermata: {
+      titolo: 'Appuntamento fisso finito',
+      corpo:
+        "Il salone ha tolto i tuoi appuntamenti di ogni sabato alle 17:30 con Luigi, da domani. Per prenotare apri l'app o chiamaci.",
+    },
   });
+});
+
+test('appuntamento fisso: cadenza, fine nello stesso anno o in un altro, ora legale', () => {
+  const adesso = d('2026-12-11T09:00:00Z');
+  const base = {
+    tipo: 'serie_creata' as const,
+    inizio: d('2026-12-17T11:30:00Z'),
+    servizio: 'Taglio',
+    barbiere: 'Luigi',
+    fusoOrario: ROMA,
+  };
+  assert.equal(
+    testoPush({ ...base, serie: { ogniSettimane: 1, finoAl: '2027-06-24' } }, adesso).corpo,
+    'Ogni giovedì alle 12:30 con Luigi (Taglio), fino al 24 giugno 2027. Il primo: giovedì 17 dicembre.',
+  );
+  assert.equal(
+    testoPush(
+      { ...base, tipo: 'serie_cambiata', serie: { ogniSettimane: 2, finoAl: '2026-12-31' } },
+      adesso,
+    ).corpo,
+    'Ora è ogni 2 settimane, il giovedì alle 12:30 con Luigi (Taglio), fino al 31 dicembre. Il primo: giovedì 17 dicembre.',
+  );
+  // In estate l'ora UTC è un'altra, quella del salone no.
+  assert.equal(
+    testoPush(
+      {
+        ...base,
+        inizio: d('2027-06-24T10:30:00Z'),
+        serie: { ogniSettimane: 1, finoAl: '2027-06-24' },
+      },
+      adesso,
+    ).corpo,
+    'Ogni giovedì alle 12:30 con Luigi (Taglio), fino al 24 giugno 2027. Il primo: giovedì 24 giugno 2027.',
+  );
+});
+
+test('notifiche ai barbieri: nome breve del cliente, senza il nome del barbiere', () => {
+  const adesso = d('2026-12-11T09:00:00Z');
+  const base = {
+    inizio: d('2026-12-17T16:30:00Z'),
+    servizio: 'Sfumatura + barba',
+    barbiere: 'Luigi',
+    fusoOrario: ROMA,
+    cliente: 'Marco R.',
+  };
+  assert.deepEqual(testoPush({ ...base, tipo: 'staff_nuova' }, adesso), {
+    titolo: 'Nuova prenotazione',
+    corpo: 'Marco R., giovedì 17 dicembre alle 17:30, Sfumatura + barba.',
+  });
+  assert.equal(
+    testoPush({ ...base, tipo: 'staff_spostata' }, adesso).titolo,
+    'Spostato da Marco R.',
+  );
+  assert.equal(
+    testoPush({ ...base, tipo: 'staff_disdetta' }, adesso).titolo,
+    'Disdetto da Marco R.',
+  );
+  for (const tipo of ['staff_nuova', 'staff_spostata', 'staff_disdetta'] as const) {
+    assert.doesNotMatch(JSON.stringify(testoPush({ ...base, tipo }, adesso)), /Luigi/);
+    assert.match(
+      JSON.stringify(testoPush({ ...base, cliente: '   ', tipo }, adesso)),
+      /Un cliente/,
+    );
+  }
 });
 
 test('nessun testo supera i limiti del servizio push, anche con nomi lunghi', () => {
@@ -91,4 +180,22 @@ test('nessun testo supera i limiti del servizio push, anche con nomi lunghi', ()
     );
     assert.ok(Buffer.byteLength(JSON.stringify(t)) < 1000);
   }
+});
+
+test("chiusura: all'una, giorno lontano, mai il motivo", () => {
+  const adesso = d('2026-12-11T09:00:00Z');
+  const t = testoPush(
+    {
+      tipo: 'annullata_per_chiusura',
+      inizio: d('2026-12-17T00:30:00Z'),
+      servizio: 'Sfumatura + barba',
+      barbiere: 'Luigi',
+      fusoOrario: ROMA,
+    },
+    adesso,
+  );
+  assert.equal(
+    t.corpo,
+    "Giovedì 17 dicembre Luigi non c'è: salta il tuo appuntamento dell'1:30 (Sfumatura + barba). Riprenota dall'app o chiamaci.",
+  );
 });

@@ -1,4 +1,6 @@
 import {
+  durateAllInizio,
+  testoDurata,
   aggiungiGiorni,
   dataLocale,
   leggiOrariLiberi,
@@ -9,6 +11,7 @@ import {
 } from '@/lib/prenotazione';
 
 import { clientFinto } from '@/aiuti-test/client-supabase-finto';
+import * as fusoSalone from '@/lib/salone/fuso';
 
 const ROMA = 'Europe/Rome';
 
@@ -162,6 +165,23 @@ describe('lettura degli orari liberi', () => {
     expect(giorniDi(orari)[0]).toBe('2026-12-16');
   });
 
+  it('una risposta piena conta i giorni solo in fondo, una volta per orario (velocità)', async () => {
+    // Ogni giorno contato è una chiamata a Intl, lenta sui telefoni Android economici: con 1000
+    // righe se ne facevano 1000 per risposta piena, a ogni rilettura di ogni minuto.
+    const conteggio = jest.spyOn(fusoSalone, 'partiNelFuso');
+    const { client } = clientFinto({ 'rpc:orari_liberi': serverFinto() });
+    const orari = await leggiOrariLiberi(client, {
+      servizio: 's',
+      barbiere: null,
+      dal: null,
+      fuso: ROMA,
+    });
+    expect(orari).toHaveLength(14 * 192);
+    // Due risposte piene: in ognuna il primo orario, gli orari distinti dell'ultimo giorno (al
+    // più 48) e quello del giorno prima, che ferma la ricerca.
+    expect(conteggio.mock.calls.length).toBeLessThanOrEqual(2 * (48 + 2));
+  });
+
   it('una risposta piena con un orario illeggibile in fondo è un errore chiaro', async () => {
     const righe = orariDelGiorno('2026-12-15')
       .concat(orariDelGiorno('2026-12-16'))
@@ -295,6 +315,29 @@ describe('raggruppamento per giorno', () => {
     expect(giorni[0]?.totale).toBe(2);
   });
 
+  it('rileggendo gli stessi orari non ricalcola le date (rilettura di ogni minuto)', () => {
+    const molti = Array.from({ length: 200 }, (_, i) => ({
+      barbiereId: `b${i % 4}`,
+      inizio: new Date(Date.parse('2026-12-22T07:30:00Z') + Math.floor(i / 4) * 15 * 60_000),
+    }));
+    const prima = raggruppaPerGiorno(molti, ROMA);
+    const conteggio = jest.spyOn(fusoSalone, 'partiNelFuso');
+    // Una rilettura crea Date nuove con gli stessi istanti.
+    const dopo = raggruppaPerGiorno(
+      molti.map((o) => ({ ...o, inizio: new Date(o.inizio.getTime()) })),
+      ROMA,
+    );
+    expect(conteggio).not.toHaveBeenCalled();
+    expect(dopo).toEqual(prima);
+  });
+
+  it('la memoria delle date tiene separati i fusi', () => {
+    const o = [{ barbiereId: 'b1', inizio: new Date('2026-12-15T23:30:00Z') }];
+    expect(raggruppaPerGiorno(o, ROMA)[0]?.chiave).toBe('2026-12-16');
+    expect(raggruppaPerGiorno(o, 'America/New_York')[0]?.chiave).toBe('2026-12-15');
+    expect(raggruppaPerGiorno(o, ROMA)[0]?.parti.ore).toBe(0);
+  });
+
   it('pagine che si toccano non danno orari doppi', () => {
     const o = { barbiereId: 'b1', inizio: new Date('2026-12-15T08:00:00Z') };
     expect(
@@ -303,5 +346,65 @@ describe('raggruppamento per giorno', () => {
         { dal: '2026-12-15', orari: [{ ...o, inizio: new Date(o.inizio) }] },
       ]),
     ).toHaveLength(1);
+  });
+});
+
+describe('durata del barbiere (0040)', () => {
+  it('legge la fine del server, e la scarta se è illeggibile o non viene dopo l’inizio', async () => {
+    const { client } = clientFinto({
+      'rpc:orari_liberi': {
+        data: [
+          { barbiere_id: 'b1', inizio: '2026-12-15T08:00:00Z', fine: '2026-12-15T08:45:00Z' },
+          { barbiere_id: 'b2', inizio: '2026-12-15T08:00:00Z', fine: 'dopo' },
+          { barbiere_id: 'b3', inizio: '2026-12-15T08:00:00Z', fine: '2026-12-15T08:00:00Z' },
+          { barbiere_id: 'b4', inizio: '2026-12-15T08:00:00Z' },
+        ],
+        error: null,
+      },
+    });
+    const orari = await leggiOrariLiberi(client, {
+      servizio: 's',
+      barbiere: null,
+      dal: null,
+      fuso: ROMA,
+    });
+    expect(orari.map((o) => o.fine?.toISOString() ?? null)).toEqual([
+      '2026-12-15T08:45:00.000Z',
+      null,
+      null,
+      null,
+    ]);
+  });
+
+  it('le durate dei barbieri a un inizio, solo dove c’è la fine', () => {
+    const t = new Date('2026-12-15T08:00:00Z');
+    const durate = durateAllInizio(
+      [
+        { barbiereId: 'b1', inizio: t, fine: new Date('2026-12-15T08:30:00Z') },
+        { barbiereId: 'b2', inizio: t, fine: new Date('2026-12-15T08:45:00Z') },
+        { barbiereId: 'b3', inizio: t },
+        {
+          barbiereId: 'b1',
+          inizio: new Date('2026-12-15T09:00:00Z'),
+          fine: new Date('2026-12-15T10:00:00Z'),
+        },
+      ],
+      t,
+    );
+    expect([...durate]).toEqual([
+      ['b1', 30],
+      ['b2', 45],
+    ]);
+  });
+
+  it('il testo: una durata, o l’intervallo con "Chiunque" e durate diverse', () => {
+    const durate = new Map([
+      ['veloce', 30],
+      ['lento', 45],
+    ]);
+    expect(testoDurata(['lento'], durate, 30)).toBe('45\u00a0min');
+    expect(testoDurata(['veloce', 'lento'], durate, 30)).toBe('30\u2013\u206045\u00a0min');
+    expect(testoDurata(['veloce', 'altro'], durate, 30)).toBe('30\u00a0min');
+    expect(testoDurata([], durate, 30)).toBe('30\u00a0min');
   });
 });

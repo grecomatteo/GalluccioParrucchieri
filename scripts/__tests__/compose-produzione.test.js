@@ -192,6 +192,11 @@ describe('pulizia del registro degli accessi', () => {
     expect(testo).toMatch(/avvisi_in_ritardo/);
   });
 
+  test('ogni notte toglie dal registro degli accessi dello staff le righe oltre i 24 mesi (T3-13)', () => {
+    const testo = fs.readFileSync(script, 'utf8');
+    expect(testo).toMatch(/select private\.pulisci_storico_staff\(\)/);
+  });
+
   test('ogni notte toglie le schede dei clienti senza app oltre i 24 mesi (T2-12)', () => {
     const testo = fs.readFileSync(script, 'utf8');
     expect(testo).toMatch(/select private\.pulisci_clienti_senza_app\(\)/);
@@ -200,6 +205,16 @@ describe('pulizia del registro degli accessi', () => {
   test('ogni notte toglie le voci del registro delle modifiche oltre i 24 mesi (T3-08)', () => {
     const testo = fs.readFileSync(script, 'utf8');
     expect(testo).toMatch(/select private\.pulisci_storico_appuntamenti\(\)/);
+  });
+
+  test('ogni notte toglie chiusure e periodi di orario finiti da più di 12 mesi (T3-02)', () => {
+    const testo = fs.readFileSync(script, 'utf8');
+    expect(testo).toMatch(/from private\.pulisci_chiusure_e_periodi\(\) as c/);
+  });
+
+  test('ogni notte toglie gli appuntamenti fissi finiti da più di 24 mesi o senza cliente (T3-07)', () => {
+    const testo = fs.readFileSync(script, 'utf8');
+    expect(testo).toMatch(/select private\.pulisci_serie\(\)/);
   });
 
   test.each(['', 'forse', 'NO', 'true; drop table x'])(

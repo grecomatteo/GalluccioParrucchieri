@@ -171,6 +171,22 @@ describe('Pillola e SceltaBarbiere', () => {
     expect(tocco).not.toHaveBeenCalled();
   });
 
+  it('pillola di una scelta: opzione con lo stato, quella scelta chiara', async () => {
+    const tocco = jest.fn();
+    await render(
+      <>
+        <Pillola titolo="Luigi" selezionata onPress={tocco} testID="scelta" />
+        <Pillola titolo="Dario" selezionata={false} onPress={tocco} testID="altra" />
+      </>,
+    );
+    expect(screen.getByRole('radio', { name: 'Luigi' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Dario' })).not.toBeChecked();
+    expect(screen.getByTestId('scelta')).toHaveStyle({ backgroundColor: tema.colori.testo });
+    expect(screen.getByTestId('altra')).toHaveStyle({ borderColor: tema.colori.bordoForte });
+    await fireEvent.press(screen.getByRole('radio', { name: 'Dario' }));
+    expect(tocco).toHaveBeenCalledTimes(1);
+  });
+
   it('il barbiere è una scelta con il nome; "Chiunque" ha l’icona', async () => {
     await render(
       <>

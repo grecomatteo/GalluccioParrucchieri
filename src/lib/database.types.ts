@@ -8,6 +8,7 @@ export type Database = {
           aggiornato_il: string;
           annullato_il: string | null;
           barbiere_id: string;
+          chiusura_id: string | null;
           cliente_id: string | null;
           cliente_senza_app_id: string | null;
           creato_da: string | null;
@@ -18,6 +19,7 @@ export type Database = {
           nome_cliente: string | null;
           periodo: unknown;
           prezzo_centesimi: number;
+          serie_id: string | null;
           servizio_id: string;
           sostituisce_id: string | null;
           stato: Database['public']['Enums']['stato_appuntamento'];
@@ -28,6 +30,7 @@ export type Database = {
           aggiornato_il?: string;
           annullato_il?: string | null;
           barbiere_id: string;
+          chiusura_id?: string | null;
           cliente_id?: string | null;
           cliente_senza_app_id?: string | null;
           creato_da?: string | null;
@@ -38,6 +41,7 @@ export type Database = {
           nome_cliente?: string | null;
           periodo: unknown;
           prezzo_centesimi: number;
+          serie_id?: string | null;
           servizio_id: string;
           sostituisce_id?: string | null;
           stato?: Database['public']['Enums']['stato_appuntamento'];
@@ -47,6 +51,7 @@ export type Database = {
           aggiornato_il?: string;
           annullato_il?: string | null;
           barbiere_id?: string;
+          chiusura_id?: string | null;
           cliente_id?: string | null;
           cliente_senza_app_id?: string | null;
           creato_da?: string | null;
@@ -57,6 +62,7 @@ export type Database = {
           nome_cliente?: string | null;
           periodo?: unknown;
           prezzo_centesimi?: number;
+          serie_id?: string | null;
           servizio_id?: string;
           sostituisce_id?: string | null;
           stato?: Database['public']['Enums']['stato_appuntamento'];
@@ -71,6 +77,13 @@ export type Database = {
             referencedColumns: ['id'];
           },
           {
+            foreignKeyName: 'appuntamenti_chiusura_id_fkey';
+            columns: ['chiusura_id'];
+            isOneToOne: false;
+            referencedRelation: 'chiusure';
+            referencedColumns: ['id'];
+          },
+          {
             foreignKeyName: 'appuntamenti_cliente_id_fkey';
             columns: ['cliente_id'];
             isOneToOne: false;
@@ -82,6 +95,13 @@ export type Database = {
             columns: ['cliente_senza_app_id'];
             isOneToOne: false;
             referencedRelation: 'clienti_senza_app';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'appuntamenti_serie_id_fkey';
+            columns: ['serie_id'];
+            isOneToOne: false;
+            referencedRelation: 'serie_appuntamenti';
             referencedColumns: ['id'];
           },
           {
@@ -134,15 +154,18 @@ export type Database = {
       barbieri_servizi: {
         Row: {
           barbiere_id: string;
+          durata_minuti: number | null;
           servizio_id: string;
         };
         ComputedFields: never;
         Insert: {
           barbiere_id: string;
+          durata_minuti?: number | null;
           servizio_id: string;
         };
         Update: {
           barbiere_id?: string;
+          durata_minuti?: number | null;
           servizio_id?: string;
         };
         Relationships: [
@@ -275,6 +298,7 @@ export type Database = {
         Row: {
           aggiornato_il: string;
           citta: string | null;
+          email_al_giorno: number;
           fuso_orario: string;
           giorni_prenotabili: number;
           id: boolean;
@@ -288,6 +312,9 @@ export type Database = {
           ora_promemoria_giorno_prima: string;
           ore_limite_modifica: number | null;
           passo_minuti: number;
+          patrono_giorno: number | null;
+          patrono_mese: number | null;
+          patrono_nome: string | null;
           telefono: string | null;
           whatsapp: string | null;
         };
@@ -295,6 +322,7 @@ export type Database = {
         Insert: {
           aggiornato_il?: string;
           citta?: string | null;
+          email_al_giorno?: number;
           fuso_orario?: string;
           giorni_prenotabili?: number;
           id?: boolean;
@@ -308,12 +336,16 @@ export type Database = {
           ora_promemoria_giorno_prima?: string;
           ore_limite_modifica?: number | null;
           passo_minuti?: number;
+          patrono_giorno?: number | null;
+          patrono_mese?: number | null;
+          patrono_nome?: string | null;
           telefono?: string | null;
           whatsapp?: string | null;
         };
         Update: {
           aggiornato_il?: string;
           citta?: string | null;
+          email_al_giorno?: number;
           fuso_orario?: string;
           giorni_prenotabili?: number;
           id?: boolean;
@@ -327,6 +359,9 @@ export type Database = {
           ora_promemoria_giorno_prima?: string;
           ore_limite_modifica?: number | null;
           passo_minuti?: number;
+          patrono_giorno?: number | null;
+          patrono_mese?: number | null;
+          patrono_nome?: string | null;
           telefono?: string | null;
           whatsapp?: string | null;
         };
@@ -411,6 +446,8 @@ export type Database = {
       profili: {
         Row: {
           aggiornato_il: string;
+          avvisi_staff_modifiche: boolean;
+          avvisi_staff_prenotazioni: boolean;
           cognome: string;
           cognome_normalizzato: string | null;
           consenso_promozioni: boolean;
@@ -428,6 +465,8 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           aggiornato_il?: string;
+          avvisi_staff_modifiche?: boolean;
+          avvisi_staff_prenotazioni?: boolean;
           cognome?: string;
           cognome_normalizzato?: never;
           consenso_promozioni?: boolean;
@@ -444,6 +483,8 @@ export type Database = {
         };
         Update: {
           aggiornato_il?: string;
+          avvisi_staff_modifiche?: boolean;
+          avvisi_staff_prenotazioni?: boolean;
           cognome?: string;
           cognome_normalizzato?: never;
           consenso_promozioni?: boolean;
@@ -478,6 +519,94 @@ export type Database = {
           utente_id?: string;
         };
         Relationships: [];
+      };
+      serie_appuntamenti: {
+        Row: {
+          barbiere_id: string;
+          cliente_id: string | null;
+          cliente_senza_app_id: string | null;
+          creata_da: string | null;
+          creata_il: string;
+          dal: string;
+          fermata_il: string | null;
+          fino_al: string;
+          giorno_settimana: number;
+          id: string;
+          ogni_settimane: number;
+          ora: string;
+          servizio_id: string;
+          sostituisce_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          barbiere_id: string;
+          cliente_id?: string | null;
+          cliente_senza_app_id?: string | null;
+          creata_da?: string | null;
+          creata_il?: string;
+          dal: string;
+          fermata_il?: string | null;
+          fino_al: string;
+          giorno_settimana: number;
+          id?: string;
+          ogni_settimane: number;
+          ora: string;
+          servizio_id: string;
+          sostituisce_id?: string | null;
+        };
+        Update: {
+          barbiere_id?: string;
+          cliente_id?: string | null;
+          cliente_senza_app_id?: string | null;
+          creata_da?: string | null;
+          creata_il?: string;
+          dal?: string;
+          fermata_il?: string | null;
+          fino_al?: string;
+          giorno_settimana?: number;
+          id?: string;
+          ogni_settimane?: number;
+          ora?: string;
+          servizio_id?: string;
+          sostituisce_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'serie_appuntamenti_barbiere_id_fkey';
+            columns: ['barbiere_id'];
+            isOneToOne: false;
+            referencedRelation: 'barbieri';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'serie_appuntamenti_cliente_id_fkey';
+            columns: ['cliente_id'];
+            isOneToOne: false;
+            referencedRelation: 'profili';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'serie_appuntamenti_cliente_senza_app_id_fkey';
+            columns: ['cliente_senza_app_id'];
+            isOneToOne: false;
+            referencedRelation: 'clienti_senza_app';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'serie_appuntamenti_servizio_id_fkey';
+            columns: ['servizio_id'];
+            isOneToOne: false;
+            referencedRelation: 'servizi';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'serie_appuntamenti_sostituisce_id_fkey';
+            columns: ['sostituisce_id'];
+            isOneToOne: false;
+            referencedRelation: 'serie_appuntamenti';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       servizi: {
         Row: {
@@ -519,9 +648,31 @@ export type Database = {
     };
     Functions: {
       agenda_salone: { Args: { barbieri?: string[]; dal: string; giorni?: number }; Returns: Json };
+      aggiungi_staff: {
+        Args: { barbiere?: string; email: string; proprietario: boolean };
+        Returns: string;
+      };
       annulla_appuntamento: { Args: { appuntamento_id: string }; Returns: undefined };
+      annullati_salone: { Args: { dal: string; giorni?: number }; Returns: Json };
+      anteprima_chiusura: {
+        Args: { barbiere_id: string; fine: string; inizio: string };
+        Returns: Json;
+      };
+      anteprima_serie: {
+        Args: {
+          barbiere_id: string;
+          cliente_id: string;
+          cliente_senza_app_id: string;
+          fino_al: string;
+          inizio: string;
+          ogni_settimane: number;
+          servizio_id: string;
+          sostituisce?: string;
+        };
+        Returns: Json;
+      };
       appuntamenti_fuori_orario: {
-        Args: { giorni?: number };
+        Args: { dopo_id?: string; dopo_inizio?: string; giorni?: number; quanti?: number };
         Returns: {
           appuntamento_id: string;
           barbiere_id: string;
@@ -531,6 +682,19 @@ export type Database = {
         }[];
       };
       appuntamento_salone: { Args: { appuntamento_id: string }; Returns: Json };
+      cambia_serie: {
+        Args: {
+          barbiere_id: string;
+          da_data: string;
+          fino_al: string;
+          fuori_orario_ok?: boolean;
+          inizio: string;
+          ogni_settimane: number;
+          serie_id: string;
+          servizio_id: string;
+        };
+        Returns: Json;
+      };
       cerca_clienti: {
         Args: { limite?: number; testo: string };
         Returns: {
@@ -543,19 +707,31 @@ export type Database = {
           ultimo_appuntamento: string;
         }[];
       };
-      chiusure_salone: {
-        Args: { al: string; dal: string };
-        Returns: {
+      chiudi_e_annulla: {
+        Args: { barbiere_id: string; fine: string; inizio: string; motivo?: string };
+        Returns: string;
+      };
+      chiusure_salone: { Args: { al: string; dal: string }; Returns: Json };
+      crea_serie: {
+        Args: {
           barbiere_id: string;
-          fine: string;
-          id: string;
+          cliente_id: string;
+          cliente_senza_app_id: string;
+          fino_al: string;
+          fuori_orario_ok?: boolean;
           inizio: string;
-          motivo: string;
-        }[];
+          ogni_settimane: number;
+          servizio_id: string;
+        };
+        Returns: Json;
       };
       elimina_account: { Args: Record<PropertyKey, never>; Returns: undefined };
       elimina_cliente_senza_app: { Args: { cliente_senza_app_id: string }; Returns: undefined };
+      elimina_periodo: { Args: { conferma?: boolean; periodo: string }; Returns: number };
+      elimina_servizio: { Args: { servizio: string }; Returns: undefined };
       esporta_miei_dati: { Args: Record<PropertyKey, never>; Returns: Json };
+      ferma_serie: { Args: { da_data?: string; serie_id: string }; Returns: number };
+      festivita_proposte: { Args: { anno: number }; Returns: Json };
       miei_appuntamenti: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -592,6 +768,7 @@ export type Database = {
         };
         Returns: {
           barbiere_id: string;
+          fine: string;
           inizio: string;
         }[];
       };
@@ -599,7 +776,9 @@ export type Database = {
         Args: { barbiere: string; giorno: string; ignora?: string; servizio: string };
         Returns: {
           barbiere_id: string;
+          fine: string;
           inizio: string;
+          lascia_buco: boolean;
         }[];
       };
       orari_salone: {
@@ -615,6 +794,7 @@ export type Database = {
         Args: { barbiere?: string; ignora?: string; servizio: string };
         Returns: {
           barbiere_id: string;
+          fine: string;
           inizio: string;
         }[];
       };
@@ -625,8 +805,24 @@ export type Database = {
         };
         Returns: undefined;
       };
+      riapri_chiusura: { Args: { chiusura_id: string }; Returns: string };
+      riepilogo_chiusura: { Args: { chiusura_id: string }; Returns: Json };
+      riordina_barbieri: { Args: { barbieri: string[] }; Returns: undefined };
+      riordina_servizi: { Args: { servizi: string[] }; Returns: undefined };
+      ripeti_periodo: { Args: { conferma?: boolean; periodo: string }; Returns: Json };
       salone_annulla_appuntamento: {
         Args: { appuntamento_id: string; versione: string };
+        Returns: undefined;
+      };
+      salone_modifica_appuntamento: {
+        Args: {
+          appuntamento_id: string;
+          barbiere_id: string;
+          fuori_orario_ok: boolean;
+          inizio: string;
+          servizio_id: string;
+          versione: string;
+        };
         Returns: undefined;
       };
       salone_nuovo_appuntamento: {
@@ -645,13 +841,61 @@ export type Database = {
         Args: { appuntamento_id: string; mancato: boolean };
         Returns: undefined;
       };
+      salva_orario: {
+        Args: { barbiere: string; conferma?: boolean; fasce: Json; periodo: string };
+        Returns: number;
+      };
+      salva_periodo: {
+        Args: {
+          al: string;
+          barbiere: string;
+          conferma?: boolean;
+          dal: string;
+          fasce: Json;
+          nome: string;
+          periodo: string;
+        };
+        Returns: Json;
+      };
+      salva_servizi_barbiere: {
+        Args: { barbiere: string; conferma?: boolean; servizi: Json };
+        Returns: number;
+      };
+      salva_servizio: {
+        Args: {
+          attivo: boolean;
+          barbieri: Json;
+          conferma?: boolean;
+          descrizione: string;
+          durata_minuti: number;
+          nome: string;
+          prezzo_centesimi: number;
+          servizio: string;
+        };
+        Returns: string;
+      };
       sposta_appuntamento: {
         Args: { appuntamento_id: string; nuovo_barbiere?: string; nuovo_inizio: string };
         Returns: string;
       };
+      staff: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          barbiere: string;
+          barbiere_id: string;
+          cognome: string;
+          email: string;
+          nome: string;
+          proprietario: boolean;
+          utente_id: string;
+        }[];
+      };
+      tieni_fuori_orario: { Args: { appuntamento_id: string }; Returns: undefined };
+      togli_staff: { Args: { utente: string }; Returns: undefined };
     };
     Enums: {
-      motivo_annullamento: 'disdetta_cliente' | 'spostato' | 'salone' | 'account_eliminato';
+      motivo_annullamento:
+        'disdetta_cliente' | 'spostato' | 'salone' | 'account_eliminato' | 'chiusura' | 'serie';
       piattaforma_dispositivo: 'ios' | 'android';
       ruolo_staff: 'proprietario' | 'barbiere';
       stato_appuntamento: 'prenotato' | 'annullato' | 'svolto' | 'mancato';
@@ -766,7 +1010,14 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      motivo_annullamento: ['disdetta_cliente', 'spostato', 'salone', 'account_eliminato'],
+      motivo_annullamento: [
+        'disdetta_cliente',
+        'spostato',
+        'salone',
+        'account_eliminato',
+        'chiusura',
+        'serie',
+      ],
       piattaforma_dispositivo: ['ios', 'android'],
       ruolo_staff: ['proprietario', 'barbiere'],
       stato_appuntamento: ['prenotato', 'annullato', 'svolto', 'mancato'],

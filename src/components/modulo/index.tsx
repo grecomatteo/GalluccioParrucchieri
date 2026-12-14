@@ -2,7 +2,7 @@
 // principale sta in basso e sale con la tastiera, alla sua stessa velocità (ne segue la posizione
 // fotogramma per fotogramma con react-native-keyboard-controller).
 import type { ReactNode } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -18,9 +18,14 @@ export type PropsModulo = {
    * posto del solo margine di sistema. Con la tastiera aperta il menu è coperto e non conta.
    */
   spazioInFondo?: number;
+  /**
+   * Niente da toccare dentro (lo skeleton durante la lettura): sul sito la zona che scorre si
+   * raggiunge con Tab (WCAG 2.1.1), come in `ColonnaGestionale`.
+   */
+  soloTesto?: boolean;
 };
 
-export function SchermataModulo({ children, piede, spazioInFondo }: PropsModulo) {
+export function SchermataModulo({ children, piede, spazioInFondo, soloTesto }: PropsModulo) {
   const margini = useSafeAreaInsets();
   const inFondo = spazioInFondo ?? margini.bottom;
   // I campi scorrono sotto il bordo della barra di stato, non sotto l'ora (src/components/zona-sicura).
@@ -30,6 +35,7 @@ export function SchermataModulo({ children, piede, spazioInFondo }: PropsModulo)
       <KeyboardAwareScrollView
         bottomOffset={tema.misura.pulsantePrincipale + tema.spazio.xl}
         keyboardShouldPersistTaps="handled"
+        tabIndex={soloTesto && Platform.OS === 'web' ? 0 : undefined}
         contentContainerStyle={{
           // Sul sito e sul tablet il modulo resta una colonna da leggere, centrata (DESIGN.md).
           width: '100%',

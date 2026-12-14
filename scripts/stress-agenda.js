@@ -6,7 +6,8 @@
 //    l'altro riceve ultimo_proprietario; nessuno stallo, nessun errore inatteso; la scheda del
 //    barbiere eliminato e i suoi appuntamenti restano al salone.
 // 2. Tempi di agenda_salone con lo storico della prova (21.000 appuntamenti): un giorno sotto
-//    30 ms, una settimana sotto 60 ms (specifica della tappa 3, regola 16).
+//    30 ms, una settimana sotto 60 ms (specifica della tappa 3, regola 16); annullati_salone (0039)
+//    di una settimana con 200 annullati sotto 30 ms.
 'use strict';
 
 const { randomUUID } = require('node:crypto');
@@ -36,6 +37,7 @@ async function staffInParallelo({ dati, psql, query, come, q, verifica, conta })
 insert into public.barbieri (nome, attivo) values ('Stress Agenda', true) returning id;`);
     query(`
 insert into public.barbieri_servizi (barbiere_id, servizio_id) values (${q(barbiere)}, ${q(dati.servizi[1])});
+delete from public.orari_settimanali where barbiere_id = ${q(barbiere)};
 insert into public.orari_settimanali (barbiere_id, giorno_settimana, inizio, fine)
 select ${q(barbiere)}, g, '08:00', '20:00' from generate_series(1, 7) g;`);
     for (let giro = 0; giro < GIRI; giro += 1) {
@@ -189,6 +191,25 @@ on conflict do nothing;`);
     settimana < soglia(60),
     'agenda_salone di una settimana sotto i 60 ms',
     `soglia ${soglia(60)} ms`,
+  );
+
+  // annullati_salone (0039): 3.000 annullati nello storico e 200 in questa settimana (una chiusura
+  // del salone), letti con l'indice parziale. Gli annullati non pesano sui vincoli: si sovrappongono.
+  query(`
+insert into public.appuntamenti (cliente_senza_app_id, barbiere_id, servizio_id, periodo, stato)
+select ${q(dati.banco)}, ${q(dati.barbieri[0])}, ${q(dati.servizi[1])},
+       tstzrange(t, t + interval '30 minutes'), 'annullato'
+from generate_series(0, 3199) i,
+     lateral (select case when i < 200 then date_trunc('day', now()) + (i % 7) * interval '1 day'
+                                            + interval '9 hours' + (i % 20) * interval '30 minutes'
+                          else date_trunc('day', now()) - (i % 900) * interval '1 day' + interval '10 hours'
+                     end as t) x;`);
+  const annullatiSettimana = misura(`select public.annullati_salone(${oggi}, 7)`);
+  console.log(`     annullati_salone di una settimana con 200 annullati: ${annullatiSettimana} ms`);
+  verifica(
+    annullatiSettimana < soglia(30),
+    'annullati_salone di una settimana sotto i 30 ms',
+    `soglia ${soglia(30)} ms`,
   );
 }
 

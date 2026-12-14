@@ -1,12 +1,18 @@
 // Orari liberi: li calcola il server (`orari_liberi`, `primi_posti_liberi`, migrazione 0020), che
-// restituisce solo coppie barbiere e inizio. Qui si leggono e si raggruppano per giorno e per
-// mattina/pomeriggio nel fuso del salone, mai in quello del telefono.
+// restituisce barbiere, inizio e (dalla 0040) fine: con la durata per barbiere la fine non si
+// ricava più dal servizio. Qui si leggono e si raggruppano per giorno e per mattina/pomeriggio nel
+// fuso del salone, mai in quello del telefono.
 import { partiNelFuso, type PartiData } from '@/lib/salone/fuso';
 import type { ClientSupabase } from '@/lib/supabase';
 
 import { leggiIstante } from '@/lib/salone/appuntamento';
 
-export type OrarioLibero = { barbiereId: string; inizio: Date };
+export type OrarioLibero = {
+  barbiereId: string;
+  inizio: Date;
+  /** Fine con la durata di quel barbiere (0040); assente se il server non la dà. */
+  fine?: Date;
+};
 
 /** Giorni per chiamata: il massimo che `orari_liberi` accetta. */
 export const giorniPerBlocco = 14;
@@ -27,11 +33,17 @@ type Richiesta = {
   fuso: string;
 };
 
-function daRighe(righe: { barbiere_id: string; inizio: string }[] | null): OrarioLibero[] {
+function daRighe(righe: Riga[] | null): OrarioLibero[] {
   const orari: OrarioLibero[] = [];
   for (const riga of righe ?? []) {
     const inizio = leggiIstante(riga.inizio);
-    if (inizio && riga.barbiere_id) orari.push({ barbiereId: riga.barbiere_id, inizio });
+    if (!inizio || !riga.barbiere_id) continue;
+    const fine = typeof riga.fine === 'string' ? leggiIstante(riga.fine) : null;
+    orari.push(
+      fine && fine > inizio
+        ? { barbiereId: riga.barbiere_id, inizio, fine }
+        : { barbiereId: riga.barbiere_id, inizio },
+    );
   }
   return orari.sort((a, b) => a.inizio.getTime() - b.inizio.getTime());
 }
@@ -45,7 +57,7 @@ function daRighe(righe: { barbiere_id: string; inizio: string }[] | null): Orari
  */
 export const righePerRichiesta = 1000;
 
-type Riga = { barbiere_id: string; inizio: string };
+type Riga = { barbiere_id: string; inizio: string; fine?: string | null };
 
 /**
  * Orari liberi di un blocco di giorni. Se il server restituisce una risposta piena (forse
@@ -92,7 +104,7 @@ export async function leggiOrariLiberi(
       // più di 20 barbieri). Meglio un errore che un calendario a metà senza dirlo.
       throw new Error('orari_liberi: troppi orari in un giorno');
     }
-    righe.push(...risposta.filter((r) => giornoDi(r) !== ultimo));
+    righe.push(...risposta.slice(0, inizioUltimoGiorno(risposta, ultimo, giornoDi)));
     // I giorni rimasti del blocco, contati dal primo giorno letto: con `dal` vuoto il server parte
     // dal suo oggi, che il telefono non conosce, e si leggono tanti giorni in più quanti ne
     // passano fra quell'oggi e il primo giorno con orari (sera tardi, chiusure). È innocuo: il
@@ -107,6 +119,32 @@ export async function leggiOrariLiberi(
     }
   }
   return daRighe(righe);
+}
+
+/**
+ * Dove comincia l'ultimo giorno di una risposta in ordine di inizio: si cerca dal fondo e il giorno
+ * si calcola una volta per orario, non per riga. Contare il giorno vuol dire chiamare Intl, lento
+ * sui telefoni Android economici: con 1000 righe erano 1000 chiamate per risposta piena, a ogni
+ * rilettura di ogni minuto; così sono al più gli orari dell'ultimo giorno. Un orario illeggibile
+ * in mezzo non ferma la ricerca: verrebbe scartato comunque (`daRighe`).
+ */
+function inizioUltimoGiorno(
+  risposta: Riga[],
+  ultimo: string,
+  giornoDi: (r: Riga) => string | null,
+): number {
+  let taglio = risposta.length - 1;
+  let inizioVisto = (risposta[taglio] as Riga).inizio;
+  while (taglio > 0) {
+    const riga = risposta[taglio - 1] as Riga;
+    if (riga.inizio !== inizioVisto) {
+      const giorno = giornoDi(riga);
+      if (giorno !== null && giorno !== ultimo) break;
+      inizioVisto = riga.inizio;
+    }
+    taglio -= 1;
+  }
+  return taglio;
 }
 
 /** Giorni da `a` a `b` (date AAAA-MM-GG del calendario). */
@@ -171,6 +209,32 @@ export type GiornoLibero = {
 };
 
 /**
+ * Data e ora nel fuso del salone, ricordate per istante. Con "Chiunque" e 60 giorni gli orari
+ * distinti sono qualche migliaio, ognuno una chiamata a Intl (lenta sui telefoni Android
+ * economici), e il passo 2 li raggruppa di nuovo a ogni rilettura di ogni minuto: gli istanti sono
+ * quasi sempre gli stessi, e così si calcolano una volta. Le parti sono congelate perché condivise.
+ * Oltre `massimoInMemoria` istanti per fuso la memoria riparte da zero.
+ */
+const partiRicordate = new Map<string, Map<number, PartiData>>();
+const massimoInMemoria = 6000;
+
+function partiInMemoria(istante: Date, fuso: string): PartiData {
+  let delFuso = partiRicordate.get(fuso);
+  if (!delFuso) {
+    delFuso = new Map();
+    partiRicordate.set(fuso, delFuso);
+  }
+  const t = istante.getTime();
+  let parti = delFuso.get(t);
+  if (!parti) {
+    if (delFuso.size >= massimoInMemoria) delFuso.clear();
+    parti = Object.freeze(partiNelFuso(istante, fuso));
+    delFuso.set(t, parti);
+  }
+  return parti;
+}
+
+/**
  * Giorni con almeno un orario, in ordine; dentro ogni giorno gli orari divisi tra mattina e
  * pomeriggio. Orari ripetuti (blocchi sovrapposti) contano una volta. `ordineBarbieri` mette i
  * barbieri di ogni orario nell'ordine del salone: con "Chiunque" si prova prima il primo.
@@ -195,7 +259,7 @@ export function raggruppaPerGiorno(
   for (const t of [...perIstante.keys()].sort((a, b) => a - b)) {
     const voce = perIstante.get(t);
     if (!voce) continue;
-    const parti = partiNelFuso(voce.inizio, fuso);
+    const parti = partiInMemoria(voce.inizio, fuso);
     const chiave = chiaveGiorno(parti);
     const giorno = giorni.get(chiave) ?? { chiave, parti, mattina: [], pomeriggio: [], totale: 0 };
     const orario: OrarioDelGiorno = {
@@ -209,4 +273,40 @@ export function raggruppaPerGiorno(
     giorni.set(chiave, giorno);
   }
   return [...giorni.values()];
+}
+
+/**
+ * Le durate in minuti dei barbieri liberi a un inizio, dalle fini che dà il server: con la durata
+ * per barbiere (0040) lo stesso servizio può durare 30 minuti con uno e 45 con un altro. Un
+ * barbiere senza fine letta non c'è: chi la usa ripiega sulla durata del servizio.
+ */
+export function durateAllInizio(
+  orari: Iterable<OrarioLibero>,
+  inizio: Date,
+): ReadonlyMap<string, number> {
+  const t = inizio.getTime();
+  const durate = new Map<string, number>();
+  for (const o of orari) {
+    if (o.fine && o.inizio.getTime() === t) {
+      durate.set(o.barbiereId, Math.round((o.fine.getTime() - t) / 60_000));
+    }
+  }
+  return durate;
+}
+
+/**
+ * La durata da mostrare per una scelta: "45 min", o "30–45 min" con "Chiunque" se i barbieri liberi
+ * a quell'ora hanno durate diverse (il barbiere lo assegna la prenotazione). Spazio unificatore e
+ * trattino legato: non va mai a capo a metà.
+ */
+export function testoDurata(
+  barbieri: readonly string[],
+  durate: ReadonlyMap<string, number>,
+  ripiego: number,
+): string {
+  if (barbieri.length === 0) return `${ripiego} min`;
+  const minuti = barbieri.map((b) => durate.get(b) ?? ripiego);
+  const min = Math.min(...minuti);
+  const max = Math.max(...minuti);
+  return min === max ? `${min} min` : `${min}–⁠${max} min`;
 }

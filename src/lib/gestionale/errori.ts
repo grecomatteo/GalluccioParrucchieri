@@ -1,0 +1,199 @@
+// Gli errori delle operazioni del salone (migrazioni 0030–0033), tradotti una volta sola per
+// tutte le schermate del gestionale. Il server rifiuta con P0001 e un codice stabile nell'hint
+// (docs/guida/backend.md, "Operazioni del salone"), con 23P01 e il nome del vincolo, o con 42501
+// "Solo il salone". A schermo mai il messaggio del server né dettagli tecnici: i testi sono qui.
+// Gli altri thread del gestionale aggiungono le righe dei loro hint a `perHint`.
+import { problemaDiRete } from '@/lib/accesso/errori';
+import { vincoloViolato, type ErroreLike } from '@/lib/prenotazione/errori';
+
+/**
+ * Cosa fa la schermata dopo l'errore:
+ * - `conferma_fuori_orario`: chiede "Lo segno lo stesso?" e riprova con `fuoriOrarioOk`;
+ * - `scegli_orario`: l'orario non va (preso, chiuso, passato, non valido): orari riletti, si
+ *   sceglie di nuovo;
+ * - `cliente_occupato`: il cliente ha già un appuntamento a quell'ora ("Vedi");
+ * - `telefono_esistente`: il telefono del nome nuovo è già di qualcuno ("È Franco P.?");
+ * - `scegli_di_nuovo`: il servizio o il barbiere non c'è più o non si abbinano;
+ * - `ricarica`: i dati sullo schermo sono vecchi (cambiato da un altro, sparito, non più da fare):
+ *   l'app li ha già riletti, si mostra com'è adesso;
+ * - `gia_iniziato`: non si annulla né si sposta più, si segna "non venuto";
+ * - `non_ancora_iniziato`: "non venuto" si segna da un'ora prima dell'inizio;
+ * - `ruolo`: il database non riconosce più lo staff (ruolo tolto, barbiere disattivato): l'app
+ *   rilegge il ruolo e torna al menu del cliente;
+ * - `accesso`: la sessione non vale più;
+ * - `rete` e `generico`: messaggio con "Riprova".
+ */
+export type AzioneErroreSalone =
+  | 'conferma_fuori_orario'
+  | 'scegli_orario'
+  | 'cliente_occupato'
+  | 'telefono_esistente'
+  | 'scegli_di_nuovo'
+  | 'ricarica'
+  | 'gia_iniziato'
+  | 'non_ancora_iniziato'
+  | 'ruolo'
+  | 'accesso'
+  | 'rete'
+  | 'generico';
+
+export type ErroreSalone = {
+  azione: AzioneErroreSalone;
+  titolo: string;
+  testo: string;
+  /** Il codice del server (hint, vincolo o codice SQL), per i test e i log; mai a schermo. */
+  codice: string;
+};
+
+/** I nomi che rendono il testo più chiaro ("Marco è assente"); senza, un testo generico. */
+export type ContestoErrore = { barbiere?: string | null; cliente?: string | null };
+
+type Testo = Omit<ErroreSalone, 'codice'>;
+
+const perHint: Record<string, (c: ContestoErrore) => Testo> = {
+  fuori_orario: ({ barbiere }) => ({
+    azione: 'conferma_fuori_orario',
+    titolo: barbiere ? `È fuori dall’orario di ${barbiere}` : 'È fuori dall’orario del barbiere',
+    testo: 'Lo segno lo stesso?',
+  }),
+  chiuso: ({ barbiere }) => ({
+    azione: 'scegli_orario',
+    titolo: barbiere
+      ? `${barbiere} è assente in quell’orario`
+      : 'Il salone è chiuso in quell’orario',
+    testo: 'Scegli un altro orario. Per lavorare in un giorno chiuso, prima riapri la chiusura.',
+  }),
+  nel_passato: () => ({
+    azione: 'scegli_orario',
+    titolo: 'Questo orario è già passato',
+    testo: 'Scegli un orario da adesso in poi.',
+  }),
+  orario_non_valido: () => ({
+    azione: 'scegli_orario',
+    titolo: 'Questo orario non è valido',
+    testo: 'Gli appuntamenti cominciano ogni 5 minuti, in un’ora che esiste quel giorno.',
+  }),
+  servizio_non_disponibile: () => ({
+    azione: 'scegli_di_nuovo',
+    titolo: 'Questo servizio non è disponibile',
+    testo:
+      'Il servizio o il barbiere è stato disattivato, o il barbiere non lo fa. Scegli di nuovo.',
+  }),
+  telefono_esistente: () => ({
+    azione: 'telefono_esistente',
+    titolo: 'Questo telefono c’è già',
+    testo: 'È di un cliente che il salone conosce: controlla se è la stessa persona.',
+  }),
+  appuntamento_cambiato: () => ({
+    azione: 'ricarica',
+    titolo: 'Qualcuno ha appena cambiato questo appuntamento',
+    testo: 'Ti mostriamo com’è adesso: controlla e, se serve, riprova.',
+  }),
+  non_modificabile: () => ({
+    azione: 'ricarica',
+    titolo: 'Questo appuntamento non è più da fare',
+    testo: 'Nel frattempo è stato annullato o segnato. Ti mostriamo com’è adesso.',
+  }),
+  non_trovato: () => ({
+    azione: 'ricarica',
+    titolo: 'Questo appuntamento non c’è più',
+    testo: 'Ricarichiamo l’agenda.',
+  }),
+  gia_iniziato: () => ({
+    azione: 'gia_iniziato',
+    titolo: 'È già iniziato',
+    testo: 'Non si sposta né si annulla più. Se non è venuto, segnalo come non venuto.',
+  }),
+  non_ancora_iniziato: () => ({
+    azione: 'non_ancora_iniziato',
+    titolo: 'Non è ancora l’ora',
+    testo: 'Si segna come non venuto da un’ora prima dell’inizio.',
+  }),
+  impostazioni_cambiate: () => ({
+    azione: 'ricarica',
+    titolo: 'Qualcuno ha appena cambiato queste impostazioni',
+    testo: 'Ti mostriamo i valori di adesso: controlla e, se serve, salva di nuovo.',
+  }),
+  parametri_non_validi: () => ({
+    azione: 'ricarica',
+    titolo: 'Richiesta non valida',
+    testo: 'I dati sullo schermo non sono più validi. Ricarichiamo.',
+  }),
+};
+
+export function erroreDelSalone(errore: unknown, contesto: ContestoErrore = {}): ErroreSalone {
+  const e = (errore ?? {}) as ErroreLike;
+  if (e.code === '23P01') {
+    const vincolo = vincoloViolato(e);
+    if (vincolo === 'niente_sovrapposizioni_cliente') {
+      return {
+        azione: 'cliente_occupato',
+        titolo: contesto.cliente
+          ? `${contesto.cliente} ha già un appuntamento a quell’ora`
+          : 'Il cliente ha già un appuntamento a quell’ora',
+        testo: 'Scegli un altro orario, o guarda l’altro appuntamento.',
+        codice: vincolo,
+      };
+    }
+    // Il vincolo del barbiere, o un 23P01 senza nome: in tutti e due i casi l'orario è occupato.
+    return {
+      azione: 'scegli_orario',
+      titolo: 'Questo orario è appena stato preso',
+      testo: 'Ti mostriamo gli orari ancora liberi: scegline un altro.',
+      codice: vincolo ?? '23P01',
+    };
+  }
+  if (e.code === '42501') {
+    return {
+      azione: 'ruolo',
+      titolo: 'Non hai più accesso al gestionale',
+      testo: 'Il tuo ruolo nel salone è cambiato. Se è un errore, chiedi al proprietario.',
+      codice: '42501',
+    };
+  }
+  // PGRST301/PGRST303: token non valido o scaduto (PostgREST).
+  if (e.code === 'PGRST301' || e.code === 'PGRST303') {
+    return {
+      azione: 'accesso',
+      titolo: 'Devi accedere di nuovo',
+      testo: 'La sessione è scaduta. Accedi e riprova.',
+      codice: String(e.code),
+    };
+  }
+  if (e.code === 'P0001' && typeof e.hint === 'string') {
+    const noto = perHint[e.hint];
+    if (noto) return { ...noto(contesto), codice: e.hint };
+  }
+  if (problemaDiRete(e) || e.code === 'senza_rete') {
+    return {
+      azione: 'rete',
+      titolo: 'Connessione assente o lenta',
+      testo: 'Senza rete l’agenda si può solo guardare. Riprova quando torna la connessione.',
+      codice: 'rete',
+    };
+  }
+  return {
+    azione: 'generico',
+    titolo: 'Qualcosa non ha funzionato',
+    testo: 'Riprova tra poco.',
+    codice: typeof e.hint === 'string' && e.hint ? e.hint : 'sconosciuto',
+  };
+}
+
+/** Un rifiuto deciso dall'app prima di partire, con la stessa forma di quelli del server. */
+export function rifiutoLocale(codice: string, messaggio: string): Error & ErroreLike {
+  const errore = new Error(messaggio) as Error & ErroreLike;
+  if (codice === 'senza_rete') {
+    errore.code = 'senza_rete';
+  } else {
+    errore.code = 'P0001';
+    errore.hint = codice;
+  }
+  return errore;
+}
+
+/** Errori dopo cui i dati sullo schermo sono di sicuro vecchi: l'app rilegge. */
+export function datiVecchi(errore: unknown): boolean {
+  const a = erroreDelSalone(errore).azione;
+  return a === 'ricarica' || a === 'gia_iniziato' || a === 'scegli_orario';
+}

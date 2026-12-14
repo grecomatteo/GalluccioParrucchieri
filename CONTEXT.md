@@ -17,7 +17,7 @@ Persona a cui il salone segna un appuntamento con solo nome e cognome (telefono 
 _Avoid_: ospite, anonimo
 
 **Operazione del salone**:
-Un appuntamento segnato, annullato o segnato "non venuto" dallo staff dal gestionale, sempre con una funzione `salone_*`. Lo staff salta le regole del cliente (preavviso, giorni prenotabili) ma non le sovrapposizioni né le chiusure; un barbiere che prenota per sé dall'app è un cliente come gli altri.
+Un appuntamento segnato, spostato, cambiato di servizio, annullato o segnato "non venuto" dallo staff dal gestionale, sempre con una funzione `salone_*`. Lo staff salta le regole del cliente (preavviso, giorni prenotabili) ma non le sovrapposizioni né le chiusure; un barbiere che prenota per sé dall'app è un cliente come gli altri.
 _Avoid_: prenotazione manuale, inserimento diretto
 
 **Registro delle modifiche**:
@@ -60,8 +60,23 @@ Un servizio prenotato da un cliente con un barbiere, in un giorno e un orario.
 _Avoid_: prenotazione (per la cosa prenotata), booking, slot
 
 **Chiusura**:
-Un periodo in cui un barbiere o tutto il salone non lavora (ferie, malattia, chiusura straordinaria). Nel gestionale la chiusura di un solo barbiere si mostra con la parola "assenza"; nel codice e nel database resta chiusura.
+Un periodo in cui un barbiere o tutto il salone non lavora (ferie, malattia, chiusura straordinaria). Nel gestionale la chiusura di un solo barbiere si mostra con la parola "assenza"; nel codice e nel database resta chiusura. Chiudere annulla gli appuntamenti da fare dentro il periodo e avvisa i clienti ("annullato per chiusura"); riaprire non li fa tornare.
 _Avoid_: ferie (come nome generico)
+
+**Durata del barbiere**:
+Il tempo che un servizio prende con un certo barbiere: di solito la durata del servizio, ma un barbiere può averne una sua (per esempio il taglio in 45 minuti invece di 30). Il prezzo non cambia. Nel database è `barbieri_servizi.durata_minuti`, vuota = durata del servizio.
+
+**Buco**:
+Uno spazio libero nell'agenda di un barbiere più corto del suo servizio più breve: nessun cliente lo può prenotare. L'app non offre ai clienti gli orari che ne lascerebbero uno; lo staff li vede segnalati e può prenotarli lo stesso.
+_Avoid_: slot vuoto, gap
+
+**Appuntamento fisso**:
+Un appuntamento che si ripete ogni 1–4 settimane, stesso giorno e stessa ora locale, fino a una data entro 12 mesi. Nel codice e nel database è una **serie** (`serie_appuntamenti`); ogni data è un appuntamento normale con `serie_id`. "Solo questo" cambia una data, "Questo e i successivi" chiude la serie e ne fa una nuova.
+_Avoid_: ricorrenza, abbonamento
+
+**Festività proposte**:
+Le feste dell'anno (nazionali, Pasqua e Pasquetta, santo patrono) che il gestionale propone come chiusure del salone: il proprietario sceglie quali chiudere. Sono dati, non regole: nessuna festa chiude il salone da sola.
+_Avoid_: calendario festivo
 
 **Orario libero**:
 Un inizio in cui un barbiere può fare un servizio per il cliente che lo chiede: dentro una sua fascia, sul passo, dopo il preavviso, entro i giorni prenotabili, senza chiusure né altri appuntamenti suoi o del barbiere. Lo calcola sempre il server, che lo restituisce come barbiere e inizio, senza dati degli altri.
@@ -82,6 +97,14 @@ _Avoid_: notifica (quando si parla anche delle email), comunicazione
 **Promemoria**:
 Il messaggio di servizio che ricorda un appuntamento: il giorno prima a un'ora fissa e poco prima dell'inizio. Solo sul telefono; il cliente può spegnerlo dal profilo.
 _Avoid_: reminder, avviso
+
+**Notifica al barbiere**:
+La notifica che arriva sul telefono del barbiere (all'account collegato alla sua scheda) quando un cliente prenota, sposta o disdice dall'app un appuntamento con lui. Solo notifica, mai email; non parte per le azioni dello staff. Si spegne dal profilo dello staff ("Nuove prenotazioni", "Spostamenti e disdette"). Non è un avviso: va allo staff, non al cliente.
+_Avoid_: avviso (riservato ai messaggi del salone ai clienti), alert
+
+**Segnale dell'agenda**:
+Il messaggio senza dati personali (giorni e barbieri toccati) che il database manda in tempo reale allo staff quando cambiano gli appuntamenti; l'agenda aperta rilegge solo quel pezzo.
+_Avoid_: evento, aggiornamento live
 
 **Postino**:
 Il servizio a parte che prende i messaggi dalla coda del database e li spedisce (notifiche push ed email). Ha un ruolo Postgres che può solo le sue funzioni.

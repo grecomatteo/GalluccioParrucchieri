@@ -62,6 +62,22 @@ describe('prenota con "Chiunque"', () => {
     expect(provati).toEqual(['b1', 'b2']);
   });
 
+  it('con lascia_buco (0040) prova il successivo: con lui resterebbe un buco, con l’altro no', async () => {
+    const buco = {
+      code: 'P0001',
+      hint: 'lascia_buco',
+      message: 'Questo orario non è più disponibile',
+    };
+    const { client, provati } = clientCon({ b1: buco });
+    const esito = await prenotaConChiunque(client, {
+      servizio: 's',
+      inizio,
+      barbieri: ['b1', 'b2'],
+    });
+    expect(esito).toEqual({ id: 'a-b2', barbiere: 'b2' });
+    expect(provati).toEqual(['b1', 'b2']);
+  });
+
   it('con il 23P01 del cliente si ferma subito', async () => {
     const { client, provati } = clientCon({ b1: mio });
     await expect(

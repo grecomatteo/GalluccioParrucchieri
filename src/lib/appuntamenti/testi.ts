@@ -123,8 +123,10 @@ export function statoTesto(
       return 'Non presentato';
     case 'annullato':
       if (a.motivo === 'disdetta_cliente') return 'Disdetto';
-      if (a.motivo === 'salone') return 'Annullato dal salone';
+      if (a.motivo === 'salone' || a.motivo === 'chiusura') return 'Annullato dal salone';
       if (a.motivo === 'spostato') return 'Spostato';
+      // Appuntamento fisso cambiato o fermato dal salone (0036).
+      if (a.motivo === 'serie') return 'Annullato dal salone';
       return 'Annullato';
     default:
       return null;
