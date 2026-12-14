@@ -8,6 +8,8 @@ import { inizioDelGiorno, testoPush } from './testi.ts';
 /** Canali Android: li crea l'app (PR 10) con questi id; un id sconosciuto non mostra niente. */
 export const CANALE_APPUNTAMENTI = 'appuntamenti';
 export const CANALE_PROMEMORIA = 'promemoria';
+/** Gli avvisi ai barbieri: canale che l'app crea solo per lo staff (tappa 3, PR 15). */
+export const CANALE_SALONE = 'salone';
 
 const TTL_MINIMO_S = 60;
 
@@ -25,6 +27,8 @@ export function messaggiPush(n: Notifica, adesso: Date): MessaggioPush[] {
     adesso,
   );
   const promemoria = n.tipo === 'promemoria_giorno_prima' || n.tipo === 'promemoria_ora_prima';
+  const staff =
+    n.tipo === 'staff_nuova' || n.tipo === 'staff_spostata' || n.tipo === 'staff_disdetta';
   // Dopo l'inizio dell'appuntamento il messaggio non serve più: il servizio push non lo
   // consegna a un telefono rimasto spento fino ad allora. "Ci vediamo domani" scade a mezzanotte
   // del giorno prima: consegnato il giorno stesso direbbe il falso.
@@ -45,7 +49,7 @@ export function messaggiPush(n: Notifica, adesso: Date): MessaggioPush[] {
     // Solo tipo e appuntamento: l'app li riconosce da un elenco chiuso (spec, "Notifiche").
     data: { tipo: n.tipo, appuntamento_id: n.appuntamentoId },
     sound: 'default',
-    channelId: promemoria ? CANALE_PROMEMORIA : CANALE_APPUNTAMENTI,
+    channelId: staff ? CANALE_SALONE : promemoria ? CANALE_PROMEMORIA : CANALE_APPUNTAMENTI,
     // Un messaggio nuovo sullo stesso appuntamento sostituisce il precedente: in viaggio
     // (collapseId) e, su Android, anche quello già mostrato (tag; su iPhone lo fa collapseId).
     collapseId: n.appuntamentoId,

@@ -31,12 +31,15 @@ import {
   useAgenda,
   useAgendaInTempoReale,
   useAnnullati,
+  useApriAppuntamento,
+  useDettaglioAppuntamento,
   useSoloLettura,
 } from '@/lib/gestionale';
 import { useOggiNelSalone } from '@/lib/gestionale/adesso';
 import { giornoDallaRotta, settimanaDi } from '@/lib/gestionale/giorni';
 import { useLettoreSchermo } from '@/lib/lettore-schermo';
 import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
+import { parametroUuid } from '@/lib/prenotazione/parametri';
 import { aggiungiGiorni } from '@/lib/prenotazione/orari';
 import { useRuolo } from '@/lib/ruolo';
 import { adessoServer } from '@/lib/orologio';
@@ -73,6 +76,7 @@ export default function Agenda() {
     barbiere?: string;
     vista?: string;
     filtro?: string;
+    apri?: string;
   }>();
   const attiva = useIsFocused();
   const fascia = useLarghezza();
@@ -85,6 +89,10 @@ export default function Agenda() {
   // Cambia da solo a mezzanotte: l'agenda lasciata aperta di notte passa al giorno nuovo.
   const oggi = useOggiNelSalone(fuso, attiva);
   const giorno = giornoDallaRotta(parametri.giorno) ?? oggi;
+  // Dal tocco su un avviso dello staff: giorno e barbiere dell'appuntamento.
+  const daAprire = parametroUuid(parametri.apri);
+  const letturaDaAprire = useDettaglioAppuntamento(daAprire, { attiva: false });
+  useApriAppuntamento(parametri.apri, daAprire, fuso, letturaDaAprire);
   // La settimana di un barbiere non sta sul telefono in verticale: lì l'indirizzo con
   // `vista=settimana` (da un tablet, o girando il telefono) mostra il giorno.
   const lettore = useLettoreSchermo();

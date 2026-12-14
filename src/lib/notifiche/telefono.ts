@@ -24,6 +24,13 @@ export const canaliAndroid = [
   { id: 'promemoria', nome: 'Promemoria', descrizione: 'Prima dei tuoi appuntamenti' },
 ] as const;
 
+/** Il canale degli avvisi ai barbieri: solo sui telefoni dove c'è qualcuno dello staff. */
+export const canaleSalone = {
+  id: 'salone',
+  nome: 'Salone',
+  descrizione: 'Prenotazioni, spostamenti e disdette dei clienti con te',
+} as const;
+
 export type StatoPermesso = 'concesso' | 'da_chiedere' | 'negato';
 
 /** Tempo massimo per togliere il token all'uscita: uscire non deve mai restare appeso. */
@@ -51,6 +58,28 @@ export async function preparaCanali(): Promise<void> {
       }),
     ),
   );
+}
+
+/**
+ * Il canale "Salone" c'è solo se chi usa il telefono è dello staff: un cliente non lo vede nelle
+ * impostazioni del sistema, e se lo staff esce o perde il ruolo il canale si toglie. Non ferma mai
+ * l'app: un errore resta un avviso in sviluppo.
+ */
+export async function preparaCanaleSalone(staff: boolean): Promise<void> {
+  if (Platform.OS !== 'android') return;
+  try {
+    if (staff) {
+      await Notifications.setNotificationChannelAsync(canaleSalone.id, {
+        name: canaleSalone.nome,
+        description: canaleSalone.descrizione,
+        importance: AndroidImportance.DEFAULT,
+      });
+    } else {
+      await Notifications.deleteNotificationChannelAsync(canaleSalone.id);
+    }
+  } catch (errore) {
+    avvisa('canale del salone non aggiornato', errore);
+  }
 }
 
 /**

@@ -63,7 +63,9 @@ Una riga senza schermata è spenta: niente freccia e, sotto il titolo, "Arriva n
 
 ### Il mio account
 
-Nome e ruolo ("Proprietario e barbiere" per Luigi), notifiche dello staff (dalla PR 15, oggi spenta), scarica i miei dati, informativa, termini, esci, elimina l'account.
+Nome e ruolo ("Proprietario e barbiere" per Luigi), notifiche dello staff, scarica i miei dati, informativa, termini, esci, elimina l'account.
+
+- **Notifiche** (PR 15b, T3-11): solo per chi ha una colonna in agenda (gli avvisi vanno all'account collegato a un barbiere; un proprietario senza scheda non riceverebbe niente e non vede la sezione). Stato del permesso del telefono (`StatoDelTelefono`, lo stesso componente del profilo del cliente, con testi suoi) e due interruttori, accesi di partenza: "Nuove prenotazioni" (`avvisi_staff_prenotazioni`) e "Spostamenti e disdette" (`avvisi_staff_modifiche`). Si salvano con `cambiaPromemoria` (un salvataggio alla volta, il valore mostrato è quello restituito dal database). Sul sito una nota: gli avvisi arrivano solo sull'app. Solo notifica, mai email. Come arrivano e cosa apre il tocco: [notifiche](notifiche.md).
 
 - **Eliminare l'account** chiama `elimina_account()` come per il cliente. Per un barbiere il database toglie ruolo e collegamento alla scheda; la scheda e gli appuntamenti del salone restano. Gli appuntamenti personali futuri dell'account (quelli presi da cliente) si annullano. Dopo, la Home dice "Account eliminato… tolto il tuo accesso al gestionale".
 - **L'ultimo proprietario** non si elimina: il database risponde `ultimo_proprietario` e l'app scrive "Sei l'unico proprietario: prima dai il ruolo a un'altra persona." (da "Chi può entrare"). La Home non mostra l'avviso dell'eliminazione.

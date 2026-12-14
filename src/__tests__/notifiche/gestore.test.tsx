@@ -6,8 +6,9 @@ import { router } from 'expo-router';
 import { AppState } from 'react-native';
 
 import { GestoreNotifiche } from '@/lib/notifiche/gestore';
-import { registraTelefono, statoPermesso } from '@/lib/notifiche/telefono';
+import { preparaCanaleSalone, registraTelefono, statoPermesso } from '@/lib/notifiche/telefono';
 import { dimenticaEsitiMostrati, ricordaEsitoMostrato } from '@/lib/notifiche/tipi';
+import { useRuolo } from '@/lib/ruolo';
 import { useSessione } from '@/lib/sessione';
 
 const ID = 'c0000000-0000-4000-8000-000000000001';
@@ -23,7 +24,9 @@ jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('@/lib/notifiche/telefono', () => ({
   registraTelefono: jest.fn(() => Promise.resolve('registrato')),
   statoPermesso: jest.fn(() => Promise.resolve('concesso')),
+  preparaCanaleSalone: jest.fn(() => Promise.resolve()),
 }));
+jest.mock('@/lib/ruolo', () => ({ ...jest.requireActual('@/lib/ruolo'), useRuolo: jest.fn() }));
 
 // Con la cache vera: il gestore rilegge gli appuntamenti quando arriva o si tocca una notifica.
 let cache = new QueryClient();
@@ -54,6 +57,7 @@ function risposta(data: unknown, identifier = 'n1', azione?: string, date = 1) {
 beforeEach(() => {
   jest.clearAllMocks();
   cache = new QueryClient();
+  jest.mocked(useRuolo).mockReturnValue({ stato: 'cliente' } as never);
   jest.mocked(statoPermesso).mockResolvedValue('concesso');
   // Il preset di jest-expo finge già AppState.addEventListener, condiviso fra i test: si rimette a
   // posto (docs/guida/controlli-automatici.md).
@@ -198,3 +202,56 @@ describe('in primo piano', () => {
     expect(mostrata).toMatchObject({ shouldShowBanner: true, shouldShowList: true });
   });
 });
+
+describe('avvisi dello staff', () => {
+  const avviso = { tipo: 'staff_nuova', appuntamento_id: ID };
+
+  it('per lo staff il tocco apre l agenda sull appuntamento e il canale "Salone" c è', async () => {
+    jest.mocked(useRuolo).mockReturnValue({ stato: 'staff' } as never);
+    jest.mocked(Notifications.useLastNotificationResponse).mockReturnValue(risposta(avviso));
+    await render(<GestoreNotifiche />);
+    expect(router.push).toHaveBeenCalledWith(`/agenda?apri=${ID}`, { withAnchor: true });
+    expect(preparaCanaleSalone).toHaveBeenLastCalledWith(true);
+    expect(
+      gestorePrimoPiano && (await gestorePrimoPiano.handleNotification(notificaDi(avviso))),
+    ).toMatchObject({ shouldShowBanner: true });
+  });
+
+  it('all avvio il tocco aspetta il ruolo, poi apre', async () => {
+    jest.mocked(useRuolo).mockReturnValue({ stato: 'attesa' } as never);
+    jest.mocked(Notifications.useLastNotificationResponse).mockReturnValue(risposta(avviso));
+    const schermata = await render(<GestoreNotifiche />);
+    expect(router.push).not.toHaveBeenCalled();
+    expect(preparaCanaleSalone).not.toHaveBeenCalled();
+    jest.mocked(useRuolo).mockReturnValue({ stato: 'staff' } as never);
+    await schermata.rerender(<GestoreNotifiche />);
+    expect(router.push).toHaveBeenCalledTimes(1);
+  });
+
+  it('su un telefono dove ora c è un cliente: niente banner, il tocco non apre niente, canale tolto', async () => {
+    jest.mocked(useRuolo).mockReturnValue({ stato: 'cliente' } as never);
+    jest.mocked(Notifications.useLastNotificationResponse).mockReturnValue(risposta(avviso));
+    await render(<GestoreNotifiche />);
+    expect(router.push).not.toHaveBeenCalled();
+    expect(preparaCanaleSalone).toHaveBeenLastCalledWith(false);
+    expect(
+      gestorePrimoPiano && (await gestorePrimoPiano.handleNotification(notificaDi(avviso))),
+    ).toMatchObject({ shouldShowBanner: false, shouldPlaySound: false });
+  });
+
+  it('l arrivo di un avviso segna vecchia l agenda, non gli appuntamenti del cliente', async () => {
+    jest.mocked(useRuolo).mockReturnValue({ stato: 'staff' } as never);
+    const rileggi = jest.spyOn(cache, 'invalidateQueries');
+    await render(<GestoreNotifiche />);
+    const arrivo = jest
+      .mocked(Notifications.addNotificationReceivedListener)
+      .mock.calls.at(-1)?.[0];
+    await act(async () => arrivo?.(notificaDi(avviso)));
+    expect(rileggi).toHaveBeenCalledWith({ queryKey: ['gestionale', 'utente-1', 'agenda'] });
+    expect(rileggi).not.toHaveBeenCalledWith({ queryKey: ['appuntamenti'] });
+  });
+});
+
+function notificaDi(data: unknown) {
+  return { request: { content: { data } } } as never;
+}

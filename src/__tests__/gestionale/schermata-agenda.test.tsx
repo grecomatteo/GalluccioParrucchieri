@@ -39,6 +39,8 @@ jest.mock('@/lib/gestionale', () => ({
     return r ? mockLettura(r.dal, r.giorni ?? 1) : { isError: false, refetch: jest.fn() };
   },
   useSoloLettura: () => mockSoloLettura,
+  useApriAppuntamento: () => undefined,
+  useDettaglioAppuntamento: () => ({ isError: false }),
   useAgendaInTempoReale: (attiva: boolean) => mockTempoReale.push(attiva),
   useAnnullati: (dal: string | null, o: { abilitata: boolean }) => {
     mockLettureAnnullati.push({ dal, abilitata: o.abilitata });

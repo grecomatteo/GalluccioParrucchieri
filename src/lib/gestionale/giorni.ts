@@ -6,13 +6,18 @@ import { aggiungiGiorni } from '@/lib/prenotazione/orari';
 import { adessoServer } from '@/lib/orologio';
 import { nomeGiorno, nomeMese, partiNelFuso, type Giorno } from '@/lib/salone/fuso';
 
-/** Oggi nel fuso del salone; `null` se il fuso non si legge. */
-export function oggiNelSalone(fuso: string): string | null {
+/** Il giorno di un istante nel fuso del salone; `null` se il fuso non si legge. */
+export function giornoNelSalone(istante: Date, fuso: string): string | null {
   try {
-    return testoData(partiNelFuso(adessoServer(), fuso));
+    return testoData(partiNelFuso(istante, fuso));
   } catch {
     return null;
   }
+}
+
+/** Oggi nel fuso del salone; `null` se il fuso non si legge. */
+export function oggiNelSalone(fuso: string): string | null {
+  return giornoNelSalone(adessoServer(), fuso);
 }
 
 /** Il giorno dell'indirizzo se è una data vera, altrimenti `null` (la schermata usa oggi). */
