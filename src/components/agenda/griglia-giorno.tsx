@@ -24,6 +24,7 @@ import {
   type ZonaGriglia,
 } from '@/lib/gestionale';
 import { useMinuto } from '@/lib/gestionale/adesso';
+import { quartoToccato, type SpazioToccato } from '@/lib/gestionale/nuovo';
 import { giornoSettimana, numeroGiorno, titoloGiorno } from '@/lib/gestionale/giorni';
 import { alleOra, partiNelFuso, siglaGiorno } from '@/lib/salone/fuso';
 import { tema } from '@/theme';
@@ -52,6 +53,8 @@ export type PropsGrigliaGiorno = {
   vuota?: ReactNode;
   /** Tocco su un blocco: apre il dettaglio. Va memorizzato da chi lo passa. */
   onApriAppuntamento?: (id: string) => void;
+  /** Tocco su uno spazio senza blocchi: il nuovo appuntamento lì. Va memorizzato. */
+  onSpazio?: (spazio: SpazioToccato) => void;
 };
 
 export function GrigliaGiorno({
@@ -63,6 +66,7 @@ export function GrigliaGiorno({
   intestazioni,
   vuota = null,
   onApriAppuntamento,
+  onSpazio,
 }: PropsGrigliaGiorno) {
   const griglia = useMemo(
     () => grigliaDelGiorno(agenda, giorno, barbieri),
@@ -76,6 +80,7 @@ export function GrigliaGiorno({
       oggi={oggi ? giorno : null}
       attiva={attiva}
       onApri={onApriAppuntamento}
+      onSpazio={onSpazio}
       intestazioni={
         intestazioni ? (
           <Intestazioni colonne={griglia.colonne} oggi={oggi} fuso={agenda.fuso} />
@@ -98,6 +103,8 @@ export type PropsGrigliaSettimana = {
   vuota?: ReactNode;
   /** Tocco su un blocco: apre il dettaglio. Va memorizzato da chi lo passa. */
   onApriAppuntamento?: (id: string) => void;
+  /** Tocco su uno spazio senza blocchi: il nuovo appuntamento lì. Va memorizzato. */
+  onSpazio?: (spazio: SpazioToccato) => void;
 };
 
 /** La settimana di un barbiere (schermata 23): una colonna per ogni giorno in cui lavora. */
@@ -110,6 +117,7 @@ export function GrigliaSettimana({
   onApriGiorno,
   vuota = null,
   onApriAppuntamento,
+  onSpazio,
 }: PropsGrigliaSettimana) {
   const griglia = useMemo(
     () => grigliaDellaSettimana(agenda, barbiere, giorni, oggi),
@@ -123,6 +131,7 @@ export function GrigliaSettimana({
       oggi={oggi}
       attiva={attiva}
       onApri={onApriAppuntamento}
+      onSpazio={onSpazio}
       intestazioni={
         <IntestazioniGiorni
           colonne={griglia.colonne}
@@ -142,6 +151,7 @@ function CorpoGriglia({
   attiva,
   intestazioni,
   onApri,
+  onSpazio,
 }: {
   griglia: DatiGriglia;
   fuso: string;
@@ -150,6 +160,7 @@ function CorpoGriglia({
   attiva: boolean;
   intestazioni: ReactNode;
   onApri?: (id: string) => void;
+  onSpazio?: (spazio: SpazioToccato) => void;
 }) {
   const scala = useScalaTesto();
   const minuto = (tema.agenda.quarto * scala) / quartoDOra;
@@ -218,6 +229,7 @@ function CorpoGriglia({
                 linea={!unGiorno && diOggi ? visibile : null}
                 altezza={altezza}
                 onApri={onApri}
+                onSpazio={onSpazio}
               />
             );
           })}
@@ -413,6 +425,7 @@ const Colonna = memo(function Colonna({
   linea,
   altezza,
   onApri,
+  onSpazio,
 }: {
   colonna: ColonnaGriglia;
   griglia: DatiGriglia;
@@ -422,9 +435,29 @@ const Colonna = memo(function Colonna({
   linea: number | null;
   altezza: number;
   onApri?: (id: string) => void;
+  onSpazio?: (spazio: SpazioToccato) => void;
 }) {
   return (
     <View style={{ flex: 1, minWidth: 0, height: altezza }}>
+      {/* Sotto zone e blocchi: un tocco sul vuoto è un nuovo appuntamento in quel quarto d'ora.
+        Lo screen reader e la tastiera non lo raggiungono: per loro c'è il "+" dell'agenda. */}
+      {onSpazio ? (
+        <Pressable
+          testID={`spazio-${colonna.chiave}`}
+          accessible={false}
+          importantForAccessibility="no"
+          focusable={false}
+          tabIndex={-1}
+          onPress={(e) =>
+            onSpazio({
+              barbiereId: colonna.barbiere.id,
+              giorno: colonna.giorno,
+              minuti: quartoToccato(e.nativeEvent.locationY, minuto, griglia.da, griglia.a),
+            })
+          }
+          style={StyleSheet.absoluteFill}
+        />
+      ) : null}
       {colonna.zone.map((z) => (
         <Zona key={`${z.tipo}-${z.da}`} zona={z} da={griglia.da} minuto={minuto} />
       ))}

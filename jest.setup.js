@@ -33,3 +33,22 @@ jest.mock('expo-notifications', () => ({
   PermissionStatus: { GRANTED: 'granted', DENIED: 'denied', UNDETERMINED: 'undetermined' },
   DEFAULT_ACTION_IDENTIFIER: 'expo.modules.notifications.actions.DEFAULT',
 }));
+
+// TanStack Query tiene in vita per 5 minuti (gcTime) i dati di una lettura smontata: con un timer
+// normale Jest non si chiudeva finché il timer non scadeva, nei file che non svuotano il client a
+// fine test (revisione del Salone, M6). Gli stessi timer, ma che non tengono aperto il processo.
+// `globalThis.setTimeout` si legge a ogni chiamata, così i timer finti di Jest restano validi.
+require('@tanstack/react-query').timeoutManager.setTimeoutProvider({
+  setTimeout: (fn, ms) => {
+    const timer = globalThis.setTimeout(fn, ms);
+    timer?.unref?.();
+    return timer;
+  },
+  clearTimeout: (timer) => globalThis.clearTimeout(timer),
+  setInterval: (fn, ms) => {
+    const timer = globalThis.setInterval(fn, ms);
+    timer?.unref?.();
+    return timer;
+  },
+  clearInterval: (timer) => globalThis.clearInterval(timer),
+});
