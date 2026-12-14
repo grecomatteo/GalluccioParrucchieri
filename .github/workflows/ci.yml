@@ -118,6 +118,10 @@ jobs:
           node scripts/riprova-infra.js -- npm audit --omit=dev --audit-level=high && exit 0
           if [ "$BLOCCA" = "true" ]; then exit 1; fi
           echo "::warning title=npm audit::vulnerabilità alta in una dipendenza di produzione che questa PR non tocca: va aggiornata in una PR dedicata"
+      # Nel job Verify, che gira a ogni PR con codice: un avviso di sicurezza nuovo può uscire in
+      # qualsiasi momento, anche quando il job Postino salta (PR che toccano solo l'app).
+      - name: Dipendenze del postino senza vulnerabilità alte
+        run: npm audit --prefix servizi/postino --omit=dev --audit-level=high
       - name: Dipendenze compatibili con l'SDK Expo
         env:
           BLOCCA: ${{ needs.changes.outputs.dipendenze }}
@@ -218,8 +222,6 @@ jobs:
         run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - run: node scripts/riprova-infra.js -- npm ci
       - run: node scripts/riprova-infra.js -- npm ci --prefix servizi/postino --ignore-scripts
-      - name: Dipendenze del postino senza vulnerabilità alte
-        run: npm audit --prefix servizi/postino --omit=dev --audit-level=high
       # Lo Storage serve alle migrazioni (bucket delle foto); il resto dello stack no.
       - name: Avvia Supabase locale e applica le migrazioni
         run: >-
