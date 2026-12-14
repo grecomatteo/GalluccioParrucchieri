@@ -25,9 +25,10 @@ values (${q(id)}, '00000000-0000-0000-0000-000000000000', 'authenticated', 'auth
 // Errori che le corse possono dare: orario preso (23P01), appuntamento cambiato o sparito sotto
 // le mani, cliente eliminato un istante prima (chiave esterna); e il barbiere che si segna da sé
 // dal secondo giro ha già un taglio futuro: la regola del cliente vale anche per lui; il barbiere
-// che ha appena eliminato l'account non è più del salone.
+// che ha appena eliminato l'account non è più del salone. Dalla 0040 un cliente può anche trovare
+// il suo orario diventato un buco per un appuntamento vicino appena segnato ("non è più disponibile").
 const AMMESSI =
-  /exclusion constraint|appena cambiato|Appuntamento non trovato|Cliente non trovato|non è più da fare|foreign key constraint|Hai già un appuntamento per questo servizio|Solo il salone/;
+  /exclusion constraint|appena cambiato|Appuntamento non trovato|Cliente non trovato|non è più da fare|foreign key constraint|Hai già un appuntamento per questo servizio|Solo il salone|non è più disponibile/;
 
 async function operazioniSalone({ dati, psql, query, come, q, verifica, conta }) {
   const servizio = dati.servizi[1];

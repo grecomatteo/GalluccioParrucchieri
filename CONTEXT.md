@@ -63,6 +63,13 @@ _Avoid_: prenotazione (per la cosa prenotata), booking, slot
 Un periodo in cui un barbiere o tutto il salone non lavora (ferie, malattia, chiusura straordinaria). Nel gestionale la chiusura di un solo barbiere si mostra con la parola "assenza"; nel codice e nel database resta chiusura. Chiudere annulla gli appuntamenti da fare dentro il periodo e avvisa i clienti ("annullato per chiusura"); riaprire non li fa tornare.
 _Avoid_: ferie (come nome generico)
 
+**Durata del barbiere**:
+Il tempo che un servizio prende con un certo barbiere: di solito la durata del servizio, ma un barbiere può averne una sua (per esempio il taglio in 45 minuti invece di 30). Il prezzo non cambia. Nel database è `barbieri_servizi.durata_minuti`, vuota = durata del servizio.
+
+**Buco**:
+Uno spazio libero nell'agenda di un barbiere più corto del suo servizio più breve: nessun cliente lo può prenotare. L'app non offre ai clienti gli orari che ne lascerebbero uno; lo staff li vede segnalati e può prenotarli lo stesso.
+_Avoid_: slot vuoto, gap
+
 **Appuntamento fisso**:
 Un appuntamento che si ripete ogni 1–4 settimane, stesso giorno e stessa ora locale, fino a una data entro 12 mesi. Nel codice e nel database è una **serie** (`serie_appuntamenti`); ogni data è un appuntamento normale con `serie_id`. "Solo questo" cambia una data, "Questo e i successivi" chiude la serie e ne fa una nuova.
 _Avoid_: ricorrenza, abbonamento
