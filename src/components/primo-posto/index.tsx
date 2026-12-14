@@ -5,10 +5,8 @@ import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { Icona } from '@/components/icona';
 import { Pillola } from '@/components/pillola';
 import { Etichetta, Testo } from '@/components/testo';
-import { scalaTestoInColonna, useScalaTesto } from '@/theme/scala-sito';
+import { useInColonna } from '@/theme/scala-sito';
 import { tema } from '@/theme';
-
-export { scalaTestoInColonna } from '@/theme/scala-sito';
 
 export type PropsPrimoPosto = {
   /** "Luigi". */
@@ -31,7 +29,7 @@ export function PrimoPosto({
   style,
   testID,
 }: PropsPrimoPosto) {
-  const inColonna = useScalaTesto() > scalaTestoInColonna;
+  const inColonna = useInColonna();
   return (
     <View
       testID={testID}

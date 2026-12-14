@@ -1,0 +1,430 @@
+// Il nuovo appuntamento del gestionale (`agenda/nuovo`, schermate 27 e 46) con il router vero:
+// salvataggio completo, pezzi mancanti, doppio tocco, fuori orario confermato o no, orario appena
+// preso, cliente già occupato, telefono già noto (è lui / è un altro), indirizzo dal tocco su uno
+// spazio libero (anche manipolato), ora a mano, cambio di servizio, senza rete.
+import { Slot, useLocalSearchParams } from 'expo-router';
+import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { Text } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+
+import * as LayoutAgenda from '@/app/(gestionale)/agenda/_layout';
+import * as Nuovo from '@/app/(gestionale)/agenda/nuovo';
+import type { ClienteTrovato, NuovoAppuntamentoSalone, ServiziDelSalone } from '@/lib/gestionale';
+
+const mockLuigi = '1b6c3f8e-6a5e-4c3a-9a4e-2f1d0c9b8a71';
+const mockDario = '2c7d4a9f-7b6f-4d4b-8b5f-3a2e1d0c9b82';
+
+const mockCatalogo: ServiziDelSalone = {
+  servizi: [
+    {
+      id: 'taglio',
+      nome: 'Taglio',
+      descrizione: '',
+      durataMinuti: 30,
+      prezzoCentesimi: 1800,
+      attivo: true,
+      barbieri: [
+        { id: mockLuigi, durataMinuti: null },
+        { id: mockDario, durataMinuti: 45 },
+      ],
+    },
+    {
+      id: 'barba',
+      nome: 'Barba',
+      descrizione: '',
+      durataMinuti: 20,
+      prezzoCentesimi: 1000,
+      attivo: true,
+      barbieri: [{ id: mockDario, durataMinuti: null }],
+    },
+    {
+      id: 'spento',
+      nome: 'Colore',
+      descrizione: '',
+      durataMinuti: 60,
+      prezzoCentesimi: 4000,
+      attivo: false,
+      barbieri: [{ id: mockLuigi, durataMinuti: null }],
+    },
+  ],
+  barbieri: [
+    { id: mockLuigi, nome: 'Luigi', fotoPercorso: null, attivo: true, ordine: 1 },
+    { id: mockDario, nome: 'Dario', fotoPercorso: null, attivo: true, ordine: 2 },
+  ],
+};
+
+const mockTrovati: ClienteTrovato[] = [
+  {
+    tipo: 'app',
+    id: 'cliente-franco',
+    nome: 'Franco',
+    cognome: 'Di Stefano',
+    telefonoFinale: '000',
+    tagli: 22,
+    ultimo: null,
+  },
+  {
+    tipo: 'senza_app',
+    id: 'scheda-gino',
+    nome: 'Gino',
+    cognome: null,
+    telefonoFinale: null,
+    tagli: 3,
+    ultimo: null,
+  },
+];
+
+const mockSalva = jest.fn<Promise<string>, [NuovoAppuntamentoSalone]>();
+let mockInCorso = false;
+let mockSoloLettura = false;
+jest.mock('@/lib/gestionale', () => ({
+  ...jest.requireActual('@/lib/gestionale'),
+  useServiziDelSalone: () => ({ data: mockCatalogo, isError: false, refetch: jest.fn() }),
+  useNuovoAppuntamentoSalone: () => ({ mutateAsync: mockSalva, isPending: mockInCorso }),
+  useSoloLettura: () => mockSoloLettura,
+  // Il tempo reale (nel layout dell'agenda) ha i suoi test.
+  useAgendaInTempoReale: () => undefined,
+  useCercaClienti: (scritto: string) => ({
+    cercato: scritto.length >= 2 ? scritto : null,
+    inAttesa: false,
+    lettura: {
+      data: scritto.length >= 2 ? mockTrovati : undefined,
+      isError: false,
+      refetch: jest.fn(),
+    },
+    attiva: scritto.length >= 2,
+  }),
+  useOrariLiberiSalone: () => ({
+    data: [
+      { barbiereId: mockLuigi, inizio: new Date('2026-12-17T16:30:00Z') },
+      { barbiereId: mockLuigi, inizio: new Date('2026-12-17T17:00:00Z') },
+    ],
+    isError: false,
+    refetch: jest.fn(),
+  }),
+}));
+jest.mock('@/lib/ruolo', () => ({
+  ...jest.requireActual('@/lib/ruolo'),
+  useRuolo: () => ({ stato: 'staff', ruolo: { proprietario: true, barbiereId: null } }),
+}));
+// Lunedì 14 dicembre 2026, 11:00 a Roma.
+jest.mock('@/lib/orologio', () => ({
+  ...jest.requireActual('@/lib/orologio'),
+  adessoServer: () => new Date('2026-12-14T10:00:00Z'),
+}));
+jest.mock('@/lib/salone', () => ({
+  ...jest.requireActual('@/lib/salone'),
+  useSalone: () => ({ data: { fuso: 'Europe/Rome' }, isError: false, refetch: jest.fn() }),
+}));
+
+function Radice() {
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <Slot />
+    </GestureHandlerRootView>
+  );
+}
+
+function AgendaFinta() {
+  const p = useLocalSearchParams();
+  return <Text testID="agenda-finta">{JSON.stringify(p)}</Text>;
+}
+
+const rotte = {
+  _layout: Radice,
+  '(gestionale)/agenda/_layout': LayoutAgenda,
+  '(gestionale)/agenda/index': AgendaFinta,
+  '(gestionale)/agenda/nuovo': Nuovo,
+};
+
+async function apri(indirizzo = '/agenda/nuovo') {
+  await renderRouter(rotte, { initialUrl: indirizzo });
+}
+
+function errore(campi: Record<string, unknown>) {
+  return Object.assign(new Error('rifiuto'), campi);
+}
+
+async function scegliFranco() {
+  await fireEvent.changeText(screen.getByLabelText('Chi viene'), 'Fr');
+  await fireEvent.press(screen.getByTestId('suggerimento-app:cliente-franco'));
+}
+
+async function scegliTutto() {
+  await scegliFranco();
+  await fireEvent.press(screen.getByTestId('riga-servizio'));
+  await fireEvent.press(screen.getByTestId('servizio-taglio'));
+  await fireEvent.press(screen.getByTestId('riga-barbiere'));
+  await fireEvent.press(screen.getByTestId(`barbiere-${mockLuigi}`));
+  await fireEvent.press(screen.getByTestId('riga-quando'));
+  await fireEvent.press(screen.getByTestId('orario-17:30'));
+}
+
+async function salva() {
+  await act(async () => {
+    fireEvent.press(screen.getByTestId('salva-appuntamento'));
+    await Promise.resolve();
+  });
+}
+
+beforeEach(() => {
+  mockSalva.mockReset();
+  mockSalva.mockResolvedValue('nuovo-id');
+  mockInCorso = false;
+  mockSoloLettura = false;
+});
+
+it('scelto tutto, salva con i valori giusti e torna all’agenda di quel giorno sul barbiere', async () => {
+  await apri();
+  await scegliTutto();
+  expect(screen.getByText('Taglio · 30 min · 18 €')).toBeOnTheScreen();
+  expect(screen.getByText('Giovedì 17 dicembre · 17:30')).toBeOnTheScreen();
+  await salva();
+  expect(mockSalva).toHaveBeenCalledTimes(1);
+  expect(mockSalva.mock.calls[0]?.[0]).toEqual({
+    chi: { tipo: 'app', clienteId: 'cliente-franco' },
+    servizioId: 'taglio',
+    barbiereId: mockLuigi,
+    inizio: new Date('2026-12-17T16:30:00Z'),
+    fuoriOrarioOk: undefined,
+  });
+  expect(await screen.findByTestId('agenda-finta')).toHaveTextContent(
+    JSON.stringify({ giorno: '2026-12-17', barbiere: mockLuigi }),
+  );
+});
+
+it('la durata è quella del barbiere scelto', async () => {
+  await apri();
+  await fireEvent.press(screen.getByTestId('riga-servizio'));
+  await fireEvent.press(screen.getByTestId('servizio-taglio'));
+  await fireEvent.press(screen.getByTestId('riga-barbiere'));
+  await fireEvent.press(screen.getByTestId(`barbiere-${mockDario}`));
+  expect(screen.getByText('Taglio · 45 min · 18 €')).toBeOnTheScreen();
+});
+
+it('i servizi spenti non si scelgono', async () => {
+  await apri();
+  await fireEvent.press(screen.getByTestId('riga-servizio'));
+  expect(screen.queryByTestId('servizio-spento')).toBeNull();
+});
+
+it('senza tutti i pezzi non salva e dice cosa manca', async () => {
+  await apri();
+  await salva();
+  expect(mockSalva).not.toHaveBeenCalled();
+  expect(screen.getByText('Scegli chi viene.')).toBeOnTheScreen();
+  await scegliFranco();
+  await salva();
+  expect(screen.getByText('Scegli il servizio.')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Giorno e ora: Prima scegli servizio e barbiere')).toBeDisabled();
+});
+
+it('un doppio tocco salva una volta sola', async () => {
+  let finisci: (id: string) => void = () => undefined;
+  mockSalva.mockImplementation(() => new Promise((r) => (finisci = r)));
+  await apri();
+  await scegliTutto();
+  await act(async () => {
+    fireEvent.press(screen.getByTestId('salva-appuntamento'));
+    fireEvent.press(screen.getByTestId('salva-appuntamento'));
+    await Promise.resolve();
+  });
+  expect(mockSalva).toHaveBeenCalledTimes(1);
+  await act(async () => finisci('id'));
+});
+
+it('fuori orario: chiede conferma e, confermato, riprova con fuoriOrarioOk', async () => {
+  mockSalva.mockRejectedValueOnce(errore({ code: 'P0001', hint: 'fuori_orario' }));
+  await apri();
+  await scegliTutto();
+  await salva();
+  expect(screen.getByText('È fuori dall’orario di Luigi')).toBeOnTheScreen();
+  await act(async () => {
+    fireEvent.press(screen.getByTestId('conferma-fuori-orario'));
+    await Promise.resolve();
+  });
+  expect(mockSalva).toHaveBeenCalledTimes(2);
+  expect(mockSalva.mock.calls[1]?.[0].fuoriOrarioOk).toBe(true);
+});
+
+it('fuori orario non confermato: si torna a scegliere l’ora', async () => {
+  mockSalva.mockRejectedValueOnce(errore({ code: 'P0001', hint: 'fuori_orario' }));
+  await apri();
+  await scegliTutto();
+  await salva();
+  await fireEvent.press(screen.getByText('Scelgo un’altra ora'));
+  expect(mockSalva).toHaveBeenCalledTimes(1);
+  expect(screen.getByLabelText('Giorno e ora: Scegli')).toBeOnTheScreen();
+});
+
+it('orario appena preso: lo dice e toglie l’ora scelta', async () => {
+  mockSalva.mockRejectedValueOnce(
+    errore({ code: '23P01', message: 'niente_sovrapposizioni_barbiere' }),
+  );
+  await apri();
+  await scegliTutto();
+  await salva();
+  expect(screen.getByText(/Questo orario è appena stato preso/)).toBeOnTheScreen();
+  expect(screen.getByLabelText('Giorno e ora: Scegli')).toBeOnTheScreen();
+});
+
+it('cliente già occupato: il suo nome e "Vedi" porta all’elenco del giorno', async () => {
+  mockSalva.mockRejectedValueOnce(
+    errore({
+      code: '23P01',
+      message:
+        'conflicting key value violates exclusion constraint "niente_sovrapposizioni_cliente"',
+    }),
+  );
+  await apri();
+  await scegliTutto();
+  await salva();
+  expect(screen.getByText(/Franco D\. ha già un appuntamento a quell’ora/)).toBeOnTheScreen();
+  await fireEvent.press(screen.getByTestId('vedi-occupato'));
+  expect(await screen.findByTestId('agenda-finta')).toHaveTextContent(
+    JSON.stringify({ giorno: '2026-12-17', vista: 'elenco' }),
+  );
+});
+
+describe('telefono già noto', () => {
+  const rifiuto = () =>
+    errore({
+      code: 'P0001',
+      hint: 'telefono_esistente',
+      details: JSON.stringify([{ tipo: 'app', id: 'cliente-franco', nome: 'Franco P.' }]),
+    });
+
+  async function nomeNuovoConTelefono() {
+    await fireEvent.changeText(screen.getByLabelText('Chi viene'), 'Antonio Ferrante');
+    await fireEvent.press(screen.getByTestId('suggerimento-nuovo'));
+    await fireEvent.changeText(screen.getByLabelText('Telefono, se lo hai'), '333 000 0000');
+    await fireEvent.press(screen.getByTestId('riga-servizio'));
+    await fireEvent.press(screen.getByTestId('servizio-taglio'));
+    await fireEvent.press(screen.getByTestId('riga-barbiere'));
+    await fireEvent.press(screen.getByTestId(`barbiere-${mockLuigi}`));
+    await fireEvent.press(screen.getByTestId('riga-quando'));
+    await fireEvent.press(screen.getByTestId('orario-17:30'));
+  }
+
+  it('"Sì, è Franco P." salva per il cliente che c’è già', async () => {
+    mockSalva.mockRejectedValueOnce(rifiuto());
+    await apri();
+    await nomeNuovoConTelefono();
+    await salva();
+    expect(mockSalva.mock.calls[0]?.[0].chi).toEqual({
+      tipo: 'nuovo',
+      nome: 'Antonio',
+      cognome: 'Ferrante',
+      telefono: '+393330000000',
+      creaComunque: false,
+    });
+    await act(async () => {
+      fireEvent.press(screen.getByText('Sì, è Franco P.'));
+      await Promise.resolve();
+    });
+    expect(mockSalva.mock.calls[1]?.[0].chi).toEqual({
+      tipo: 'app',
+      clienteId: 'cliente-franco',
+    });
+  });
+
+  it('"No, è un’altra persona" crea il nome nuovo lo stesso', async () => {
+    mockSalva.mockRejectedValueOnce(rifiuto());
+    await apri();
+    await nomeNuovoConTelefono();
+    await salva();
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('altra-persona'));
+      await Promise.resolve();
+    });
+    expect(mockSalva.mock.calls[1]?.[0].chi).toMatchObject({ tipo: 'nuovo', creaComunque: true });
+  });
+});
+
+it('dal tocco su uno spazio libero: barbiere e ora già scelti', async () => {
+  await apri(`/agenda/nuovo?barbiere=${mockLuigi}&inizio=2026-12-17T16:30:00.000Z`);
+  expect(screen.getByLabelText('Barbiere: Luigi')).toBeOnTheScreen();
+  expect(screen.getByText('Giovedì 17 dicembre · 17:30')).toBeOnTheScreen();
+});
+
+it('un indirizzo manipolato non sceglie niente', async () => {
+  await apri('/agenda/nuovo?barbiere=nessuno&inizio=ieri');
+  expect(screen.getByLabelText('Barbiere: Scegli')).toBeOnTheScreen();
+});
+
+it('cambiando servizio, il barbiere che non lo fa si toglie', async () => {
+  await apri(`/agenda/nuovo?barbiere=${mockLuigi}`);
+  await fireEvent.press(screen.getByTestId('riga-servizio'));
+  await fireEvent.press(screen.getByTestId('servizio-barba'));
+  expect(screen.getByLabelText('Barbiere: Scegli')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByTestId('riga-barbiere'));
+  expect(screen.queryByTestId(`barbiere-${mockLuigi}`)).toBeNull();
+  expect(screen.getByTestId(`barbiere-${mockDario}`)).toBeOnTheScreen();
+});
+
+it('ora a mano: rifiuta i minuti storti e accetta un’ora ogni 5 minuti', async () => {
+  await apri(`/agenda/nuovo?barbiere=${mockLuigi}`);
+  await fireEvent.press(screen.getByTestId('riga-servizio'));
+  await fireEvent.press(screen.getByTestId('servizio-taglio'));
+  await fireEvent.press(screen.getByTestId('riga-quando'));
+  await fireEvent.changeText(screen.getByLabelText('Un’altra ora'), '9:32');
+  await fireEvent.press(screen.getByTestId('usa-ora'));
+  expect(screen.getByText(/Gli appuntamenti cominciano ogni 5 minuti/)).toBeOnTheScreen();
+  // Oggi alle 9:00 è già passato (sono le 11).
+  await fireEvent.changeText(screen.getByLabelText('Un’altra ora'), '900');
+  await fireEvent.press(screen.getByTestId('usa-ora'));
+  expect(screen.getByText(/già passata/)).toBeOnTheScreen();
+  await fireEvent.changeText(screen.getByLabelText('Un’altra ora'), '18.45');
+  await fireEvent.press(screen.getByTestId('usa-ora'));
+  expect(screen.getByText('Lunedì 14 dicembre · 18:45')).toBeOnTheScreen();
+});
+
+it('cliente senza app: la nota sugli avvisi', async () => {
+  await apri();
+  await fireEvent.changeText(screen.getByLabelText('Chi viene'), 'Gi');
+  await fireEvent.press(screen.getByTestId('suggerimento-senza_app:scheda-gino'));
+  expect(screen.getByTestId('nota-senza-app')).toHaveTextContent(/Senza l’app non riceve avvisi/);
+});
+
+it('senza rete il salvataggio è spento', async () => {
+  mockSoloLettura = true;
+  await apri();
+  expect(screen.getByTestId('salva-appuntamento')).toBeDisabled();
+  expect(screen.getByText('Senza rete l’agenda si può solo guardare.')).toBeOnTheScreen();
+});
+
+it('fuori orario confermato e poi telefono già noto: "è un altro" non richiede la conferma', async () => {
+  mockSalva
+    .mockRejectedValueOnce(errore({ code: 'P0001', hint: 'fuori_orario' }))
+    .mockRejectedValueOnce(
+      errore({
+        code: 'P0001',
+        hint: 'telefono_esistente',
+        details: JSON.stringify([{ tipo: 'senza_app', id: 'scheda-gino', nome: 'Gino' }]),
+      }),
+    );
+  await apri();
+  await fireEvent.changeText(screen.getByLabelText('Chi viene'), 'Antonio');
+  await fireEvent.press(screen.getByTestId('suggerimento-nuovo'));
+  await fireEvent.changeText(screen.getByLabelText('Telefono, se lo hai'), '333 000 0000');
+  await fireEvent.press(screen.getByTestId('riga-servizio'));
+  await fireEvent.press(screen.getByTestId('servizio-taglio'));
+  await fireEvent.press(screen.getByTestId('riga-barbiere'));
+  await fireEvent.press(screen.getByTestId(`barbiere-${mockLuigi}`));
+  await fireEvent.press(screen.getByTestId('riga-quando'));
+  await fireEvent.press(screen.getByTestId('orario-17:30'));
+  await salva();
+  await act(async () => {
+    fireEvent.press(screen.getByTestId('conferma-fuori-orario'));
+    await Promise.resolve();
+  });
+  await act(async () => {
+    fireEvent.press(screen.getByTestId('altra-persona'));
+    await Promise.resolve();
+  });
+  expect(mockSalva).toHaveBeenCalledTimes(3);
+  expect(mockSalva.mock.calls[2]?.[0]).toMatchObject({
+    fuoriOrarioOk: true,
+    chi: { tipo: 'nuovo', creaComunque: true },
+  });
+});

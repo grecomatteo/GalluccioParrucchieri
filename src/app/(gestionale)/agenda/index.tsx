@@ -17,6 +17,8 @@ import {
   PilloleBarbieri,
   ScorriGiorni,
   TestataAgenda,
+  diametroPulsanteNuovo,
+  PulsanteNuovo,
 } from '@/components/agenda';
 import { AvvisoInLinea } from '@/components/avviso';
 import { ErroreSezione } from '@/components/home/sezione';
@@ -180,6 +182,16 @@ export default function Agenda() {
     (id: string) => router.push({ pathname: '/agenda/[id]', params: { id } }),
     [],
   );
+  // Il "+": il nuovo appuntamento parte dal barbiere della colonna (sul telefono) o della settimana.
+  const barbiereNuovo = compatta || settimana ? scelto : null;
+  const apriNuovo = useCallback(
+    () =>
+      router.push({
+        pathname: '/agenda/nuovo',
+        params: barbiereNuovo ? { barbiere: barbiereNuovo } : {},
+      }),
+    [barbiereNuovo],
+  );
 
   // Il conteggio della testata segue ciò che si vede: nell'elenco filtrato solo quel barbiere, con
   // "Annullati" gli annullati del giorno.
@@ -232,7 +244,8 @@ export default function Agenda() {
           contentContainerStyle={{
             gap: tema.spazio.m,
             paddingTop: compatta ? tema.spazio.m : tema.spazio.xl,
-            paddingBottom: spazioSotto,
+            // Sotto l'ultima riga c'è posto per il "+", che non copre mai un blocco.
+            paddingBottom: spazioSotto + diametroPulsanteNuovo + tema.spazio.m,
             paddingHorizontal: margine,
           }}
         >
@@ -344,6 +357,12 @@ export default function Agenda() {
             )}
           </View>
         </ScrollView>
+        <PulsanteNuovo
+          onPress={apriNuovo}
+          disattivato={soloLettura}
+          inBasso={spazioSotto + tema.spazio.s}
+          aDestra={margine}
+        />
       </View>
     </>
   );

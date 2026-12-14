@@ -100,8 +100,11 @@ export function Logo({
     <View
       ref={vista}
       testID={testID}
+      // Mai più largo del suo contenitore: su uno schermo strettissimo (il sito con lo zoom al
+      // 200%, 195 punti) il logo del benvenuto, largo 200, usciva dai bordi (prova 0.2.0, P4).
+      // Si restringe intero, nelle sue proporzioni.
       style={[
-        { width: larghezza, height: altezza },
+        { width: larghezza, maxWidth: '100%', aspectRatio: larghezza / altezza },
         style,
         arrivoApertura && aperturaInCorso ? { opacity: 0 } : null,
       ]}
@@ -112,11 +115,7 @@ export function Logo({
       importantForAccessibility={decorativo ? 'no-hide-descendants' : 'yes'}
       accessibilityElementsHidden={decorativo}
     >
-      <Svg
-        width={larghezza}
-        height={altezza}
-        viewBox={`0 0 ${datiLogo.larghezza} ${datiLogo.altezza}`}
-      >
+      <Svg width="100%" height="100%" viewBox={`0 0 ${datiLogo.larghezza} ${datiLogo.altezza}`}>
         <G fill={tema.colori[variantiLogo[variante]]}>
           {gruppiLogo.map((gruppo) => (
             <G key={gruppo}>

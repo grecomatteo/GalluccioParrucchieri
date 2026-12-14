@@ -64,7 +64,7 @@ import {
 import { collegamentiContatti, urlFoto, useBarbieri, useSalone, type Barbiere } from '@/lib/salone';
 import { formattaOra, nomeMese, partiNelFuso, siglaGiorno } from '@/lib/salone/fuso';
 import { tema } from '@/theme';
-import { scalaTestoInColonna, useScalaTesto } from '@/theme/scala-sito';
+import { useInColonna } from '@/theme/scala-sito';
 
 import { PannelloErrore, type PulsanteVedi } from './pannello-errore';
 import { SchermataPasso } from './schermata-passo';
@@ -954,7 +954,7 @@ function GrigliaOrari({
   onOrario: (o: OrarioDelGiorno) => void;
 }) {
   const gap = tema.spazio.s;
-  const perRiga = useScalaTesto() > scalaTestoInColonna ? orariPerRigaTestoGrande : orariPerRiga;
+  const perRiga = useInColonna() ? orariPerRigaTestoGrande : orariPerRiga;
   // Righe esplicite con tessere `flex: 1`, non una larghezza calcolata: con la larghezza divisa
   // in parti esatte (125,33 punti) gli arrotondamenti del telefono mandavano a capo la terza
   // tessera, e su iPhone grandi gli orari stavano su due colonne (report di prova 0.2.0, P16).

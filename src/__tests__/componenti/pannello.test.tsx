@@ -56,7 +56,13 @@ describe('PannelloDalBasso', () => {
         </MarginiLaterali>
       </SafeAreaProvider>,
     );
-    expect(screen.getByTestId('pannello')).toHaveStyle({
+    // I margini stanno dentro la zona che scorre: un contenuto ai bordi non viene tagliato.
+    expect(
+      Object.assign(
+        {},
+        ...[screen.getByTestId('pannello-contenuto').props.contentContainerStyle].flat(),
+      ),
+    ).toMatchObject({
       paddingLeft: 47 + tema.spazio.margineSchermata,
       paddingRight: 47 + tema.spazio.margineSchermata,
     });
