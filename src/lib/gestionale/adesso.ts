@@ -3,7 +3,7 @@
 // ridisegnano solo se il loro stato cambia davvero (da futuro a in corso, da in corso a passato).
 // Accanto, `useOggiNelSalone`: il giorno di oggi che cambia da solo a mezzanotte, anche con
 // l'agenda lasciata aperta tutta la notte (il tablet sul banco del salone).
-import { useEffect, useReducer, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { adessoServer } from '@/lib/orologio';
@@ -39,14 +39,23 @@ export function useMinuto(attivo: boolean): number {
  * ogni scatto del minuto e al ritorno dell'app in primo piano se il giorno è cambiato, e solo
  * allora fa ridisegnare: dopo mezzanotte l'agenda aperta su "oggi" passa al giorno nuovo invece
  * di restare su ieri con la scritta "Oggi". Negli altri minuti non ridisegna niente.
+ *
+ * Il giorno sta in uno stato, non si calcola a ogni disegno: il React Compiler tratta le funzioni
+ * chiamate durante il disegno come pure e ne terrebbe il primo risultato finché non cambia il fuso,
+ * quindi un "ridisegna" non basterebbe a vedere il giorno nuovo.
  */
 export function useOggiNelSalone(fuso: string | undefined, attiva: boolean): string | null {
-  const [, ridisegna] = useReducer((n: number) => n + 1, 0);
-  const oggi = fuso ? oggiNelSalone(fuso) : null;
+  const [letto, setLetto] = useState(() => leggiOggi(fuso));
+  // Il fuso arriva dopo il primo disegno (dati del salone): si rilegge subito, senza un passaggio
+  // con il giorno vuoto.
+  const corrente = letto.fuso === fuso ? letto : leggiOggi(fuso);
+  if (corrente !== letto) setLetto(corrente);
+  const oggi = corrente.oggi;
   useEffect(() => {
     if (!attiva || !fuso) return;
     const controlla = () => {
-      if (oggiNelSalone(fuso) !== oggi) ridisegna();
+      const adesso = oggiNelSalone(fuso);
+      if (adesso !== oggi) setLetto({ fuso, oggi: adesso });
     };
     let timer: ReturnType<typeof setTimeout>;
     const ogniMinuto = () => {
@@ -63,6 +72,10 @@ export function useOggiNelSalone(fuso: string | undefined, attiva: boolean): str
     };
   }, [fuso, attiva, oggi]);
   return oggi;
+}
+
+function leggiOggi(fuso: string | undefined): { fuso: string | undefined; oggi: string | null } {
+  return { fuso, oggi: fuso ? oggiNelSalone(fuso) : null };
 }
 
 function arrotonda(ms: number): number {

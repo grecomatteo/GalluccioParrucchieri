@@ -8,14 +8,8 @@ import { View } from 'react-native';
 import { AvvisoInLinea } from '@/components/avviso';
 import { CardEvidenziata } from '@/components/card-evidenziata';
 import { Pillola } from '@/components/pillola';
-import {
-  giornoEstesoEOra,
-  giornoNumeroEOra,
-  siPuoSpostare,
-  useRidisegnaAl,
-} from '@/lib/appuntamenti';
+import { giornoEstesoEOra, giornoNumeroEOra, siPuoSpostare, useAdessoAl } from '@/lib/appuntamenti';
 import { useAggiungiAlCalendario } from '@/lib/calendario/usa';
-import { adessoServer } from '@/lib/orologio';
 import {
   cosaAppuntamento,
   prezzoBreve,
@@ -53,9 +47,8 @@ export function CardProssimoAppuntamento({
   testID,
 }: PropsCardProssimoAppuntamento) {
   const calendario = useAggiungiAlCalendario(fuso, contatti, { annuncia: false });
-  const adesso = adessoServer();
   // Al limite "Sposta" diventa "Dettagli" anche se nel frattempo non cambia nient'altro.
-  useRidisegnaAl(pillola === 'sposta' ? [a.modificabileFino] : [], adesso);
+  const adesso = useAdessoAl(pillola === 'sposta' ? [a.modificabileFino] : []);
   const siSposta =
     pillola === 'sposta' &&
     onSposta !== undefined &&
