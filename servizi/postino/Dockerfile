@@ -1,13 +1,14 @@
 # Immagine del postino (ADR 0005). Node esegue il TypeScript direttamente (type stripping):
 # niente passo di build, niente sorgenti compilati da tenere allineati.
-# Versione di Node bloccata come le altre immagini del compose; la aggiorna Renovate.
+# Node bloccato per versione e per digest (indice multi-architettura: amd64 e arm64), così una
+# ripubblicazione dello stesso tag non cambia la base senza una PR; li aggiorna Renovate insieme.
 
-FROM node:24.24.0-alpine AS dipendenze
+FROM node:24.24.0-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS dipendenze
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 
-FROM node:24.24.0-alpine
+FROM node:24.24.0-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=dipendenze /app/node_modules ./node_modules

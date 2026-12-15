@@ -1,5 +1,6 @@
 import { focusManager, onlineManager, QueryObserver, useQuery } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react-native';
+import { act, useSyncExternalStore } from 'react';
 import { AppState, Platform, Text } from 'react-native';
 
 import { creaClientDati, DatiProvider, durataFreschezza } from '@/lib/dati';
@@ -8,12 +9,34 @@ import { useSessione } from '@/lib/sessione';
 
 jest.mock('@/lib/sessione', () => ({ useSessione: jest.fn() }));
 
+// Nell'app la sessione è un'iscrizione: quando cambia, il componente che la legge si ridisegna da
+// solo. Il finto qui restituisce solo un valore, e con il React Compiler un componente già
+// disegnato non si ridisegna perché il genitore lo fa: ogni cambio passa quindi da questo piccolo
+// negozio, che fa ridisegnare chi legge il finto come farebbe l'iscrizione vera.
+const ascoltatori = new Set<() => void>();
+let versione = 0;
+function useVersioneFinta() {
+  return useSyncExternalStore(
+    (avvisa) => {
+      ascoltatori.add(avvisa);
+      return () => ascoltatori.delete(avvisa);
+    },
+    () => versione,
+  );
+}
+
 function sessioneDi(id: string | null, caricamento = false) {
-  jest.mocked(useSessione).mockReturnValue({
+  const valore = {
     sessione: id ? ({ user: { id } } as never) : null,
     caricamento,
     configurato: true,
+  };
+  jest.mocked(useSessione).mockImplementation(function useSessioneFinta() {
+    useVersioneFinta();
+    return valore;
   });
+  versione += 1;
+  if (ascoltatori.size > 0) void act(() => ascoltatori.forEach((avvisa) => avvisa()));
 }
 
 // Nel preset di jest-expo AppState.addEventListener è già una funzione finta, condivisa da tutto
