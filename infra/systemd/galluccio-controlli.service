@@ -1,0 +1,13 @@
+# Allarmi della VPS: un giro dei controlli, avvisi su Telegram (vedi docs/guida/produzione.md).
+[Unit]
+Description=Galluccio: controlli del backend e allarmi su Telegram
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+# Qui lo script ricorda quali problemi ha già segnalato (/var/lib/galluccio-controlli).
+StateDirectory=galluccio-controlli
+StateDirectoryMode=0700
+TimeoutStartSec=3min
+ExecStart=/bin/sh /opt/apps/galluccio/infra/scripts/controlli.sh

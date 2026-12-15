@@ -1,0 +1,155 @@
+#!/bin/sh
+# Allarmi della VPS (T3-14): controlla il backend e manda un avviso su Telegram, lo stesso canale
+# che la VPS usa già per gli altri servizi. La lancia galluccio-controlli.timer ogni 5 minuti.
+# Controlli:
+#   postino     il container del postino non è acceso e healthy
+#   database    il database non risponde alla query dei controlli
+#   coda        un messaggio da spedire aspetta da più di CODA_MINUTI minuti (predefinito 15)
+#   email       email del giorno (postino + codici di Auth) all'80% della quota di Sweego
+#               (SWEEGO_EMAIL_AL_GIORNO nel file dei segreti, predefinito 100)
+#   disco       spazio libero sotto il 15% (cartella CONTROLLI_DISCO, predefinita /)
+#   errore_*    un evento di livello "errore" nel registro del postino degli ultimi 6 minuti, o
+#               tetto_email (tetto giornaliero delle email del postino pieno)
+# Un avviso per problema, ripetuto al più ogni 6 ore finché resta, e uno quando torna a posto
+# (gli eventi di errore non hanno "torna a posto": sono fatti puntuali). Negli avvisi solo nomi di
+# eventi e numeri: mai email, nomi o testi dei messaggi.
+# Segreti: TELEGRAM_BOT_TOKEN e TELEGRAM_CHAT_ID nel file dei segreti. Senza, gli avvisi finiscono
+# solo nel journal del servizio e lo script esce con errore.
+# Uso: sudo sh infra/scripts/controlli.sh           (un giro)
+#      sudo sh infra/scripts/controlli.sh --prova   (manda solo un messaggio di prova)
+set -eu
+INFRA="$(cd "$(dirname "$0")/.." && pwd)"
+ENV_FILE="${GALLUCCIO_ENV:-/etc/galluccio/secrets/supabase.env}"
+STATO="${CONTROLLI_STATO:-/var/lib/galluccio-controlli}"
+DISCO="${CONTROLLI_DISCO:-/}"
+CODA_MINUTI="${CODA_MINUTI:-15}"
+RIPETI_SECONDI=21600
+[ -r "$ENV_FILE" ] || { echo "File dei segreti non leggibile: $ENV_FILE" >&2; exit 1; }
+. "$INFRA/scripts/valore-env.sh"
+TOKEN="$(valore_env "$ENV_FILE" TELEGRAM_BOT_TOKEN)"
+CHAT="$(valore_env "$ENV_FILE" TELEGRAM_CHAT_ID)"
+QUOTA="$(valore_env "$ENV_FILE" SWEEGO_EMAIL_AL_GIORNO)"
+QUOTA="${QUOTA:-100}"
+case "$QUOTA" in '' | *[!0-9]* | 0) echo "SWEEGO_EMAIL_AL_GIORNO deve essere un intero positivo: '$QUOTA'" >&2; exit 1 ;; esac
+case "$CODA_MINUTI" in '' | *[!0-9]*) echo "CODA_MINUTI deve essere un intero: '$CODA_MINUTI'" >&2; exit 1 ;; esac
+# Il token finisce in un file di configurazione di curl: solo il formato di Telegram, niente
+# virgolette o a capo che cambierebbero la configurazione.
+if [ -n "$TOKEN" ] && ! printf '%s' "$TOKEN" | grep -Eqx '[0-9]+:[A-Za-z0-9_-]+'; then
+  echo "TELEGRAM_BOT_TOKEN non ha il formato di un token di Telegram (numero:chiave)" >&2; exit 1
+fi
+if [ -n "$CHAT" ] && ! printf '%s' "$CHAT" | grep -Eqx -- '-?[0-9]+|@[A-Za-z0-9_]+'; then
+  echo "TELEGRAM_CHAT_ID deve essere un numero (anche negativo, per un gruppo) o @canale" >&2; exit 1
+fi
+
+invii_falliti=0
+manda() { # testo
+  echo "$1" >&2
+  if [ -z "$TOKEN" ] || [ -z "$CHAT" ]; then
+    echo "Telegram non configurato (TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID): avviso solo nel journal" >&2
+    invii_falliti=1; return 1
+  fi
+  # Token passato a curl dallo standard input, non sulla riga di comando (che `ps` mostra).
+  if printf 'url = "https://api.telegram.org/bot%s/sendMessage"\n' "$TOKEN" |
+    curl -sS --fail --max-time 20 --retry 2 -o /dev/null -K - \
+      --data-urlencode "chat_id=$CHAT" --data-urlencode "text=$1"; then
+    return 0
+  fi
+  echo "Invio su Telegram non riuscito" >&2
+  invii_falliti=1; return 1
+}
+
+if [ "${1:-}" = --prova ]; then
+  manda "Galluccio ($(hostname)): messaggio di prova degli allarmi. Se lo leggi, il canale funziona."
+  exit "$invii_falliti"
+fi
+[ $# -eq 0 ] || { echo "Uso: controlli.sh [--prova]" >&2; exit 1; }
+
+umask 077
+mkdir -p "$STATO"
+ora="$(date +%s)"
+presenti=" "
+# Secondi dall'ultimo avviso registrato nel file (un file rovinato conta come molto vecchio).
+eta() { _t="$(cat "$1" 2>/dev/null || true)"; case "$_t" in '' | *[!0-9]*) _t=0 ;; esac; echo $((ora - _t)); }
+# problema <chiave> <testo>: avvisa se è nuovo o se l'ultimo avviso ha più di 6 ore.
+problema() {
+  presenti="$presenti$1 "
+  file="$STATO/$1"
+  if [ -f "$file" ] && [ "$(eta "$file")" -lt "$RIPETI_SECONDI" ]; then return 0; fi
+  if manda "Galluccio ($(hostname)): $2"; then echo "$ora" > "$file"; fi
+}
+
+COMPOSE="sh $INFRA/scripts/compose.sh"
+
+# 1. Postino acceso e in salute. Docker non riavvia un container unhealthy, e un postino che si
+#    riavvia di continuo resta "restarting".
+salute="$($COMPOSE ps -a --format '{{.State}} {{.Health}}' postino 2>/dev/null || true)"
+[ "$salute" = "running healthy" ] ||
+  problema postino "il postino non è in salute (stato: ${salute:-assente}). Notifiche ferme: vedi 'Se le notifiche non arrivano' in docs/guida/produzione.md."
+
+# 2. Coda ed email del giorno, con una sola query. Messaggio più vecchio da spedire: in attesa e
+#    già dovuto, oppure preso e mai chiuso (dopo 10 minuti torna in coda da solo). Email: quelle del
+#    postino (stesso conteggio del tetto giornaliero) più quelle di Auth (conferme, codici, cambio
+#    password) dal registro degli accessi, dalla mezzanotte del salone.
+numeri="$($COMPOSE exec -T db psql -U postgres -h localhost -d postgres -v ON_ERROR_STOP=1 -X -q -At -F ' ' -c "
+  with i as (select fuso_orario from public.impostazioni_salone limit 1),
+  giorno as (select (now() at time zone i.fuso_orario)::date as g, i.fuso_orario as f from i)
+  select
+    coalesce(floor(extract(epoch from now() - least(
+      (select min(invia_dopo) from private.coda_notifiche where stato = 'in_attesa' and invia_dopo <= now()),
+      (select min(preso_il) from private.coda_notifiche where stato = 'in_invio'))) / 60)::int, 0),
+    coalesce((select private.email_inviate_il(g) from giorno), 0)
+    + (select count(*) from auth.audit_log_entries, giorno
+       where created_at >= g::timestamp at time zone f
+         and payload ->> 'action' in ('user_confirmation_requested', 'user_recovery_requested',
+           'user_reauthenticate_requested', 'user_invited', 'user_updated_password'))" 2>/dev/null || true)"
+if printf '%s' "$numeri" | grep -Eqx '[0-9]+ [0-9]+'; then
+  attesa="${numeri% *}"; email="${numeri#* }"
+  [ "$attesa" -le "$CODA_MINUTI" ] ||
+    problema coda "un messaggio aspetta in coda da $attesa minuti. Postino bloccato o Expo/Sweego che rifiutano: guarda il registro del postino."
+  [ $((email * 100)) -lt $((QUOTA * 80)) ] ||
+    problema email "oggi sono partite $email email su $QUOTA della quota di Sweego. Oltre la quota non partono nemmeno i codici di registrazione: valuta il piano a pagamento (guida di produzione, Email: Sweego)."
+else
+  problema database "il database non risponde ai controlli. Guarda 'compose.sh ps' e 'compose.sh logs db'."
+fi
+
+# 3. Spazio su disco.
+usato="$(df -P "$DISCO" | awk 'NR == 2 { sub("%", "", $5); print $5 }')"
+case "$usato" in
+  '' | *[!0-9]*) problema disco "non riesco a leggere lo spazio libero di $DISCO." ;;
+  *) [ "$usato" -le 85 ] || problema disco "spazio libero sotto il 15% su $DISCO (usato $usato%). Pulisci i backup vecchi o le immagini Docker inutili." ;;
+esac
+
+# 4. Eventi di errore del postino negli ultimi 6 minuti (il giro è ogni 5: nessun buco). Solo il
+#    nome dell'evento, che è un identificativo fisso del codice.
+log_postino="$($COMPOSE logs --since 6m --no-log-prefix postino 2>/dev/null || true)"
+# Le righe del postino iniziano sempre con ora, livello ed evento (servizi/postino/src/log.ts):
+# l'espressione guarda solo l'inizio, così un testo d'errore non può fingere un evento.
+eventi="$(printf '%s\n' "$log_postino" |
+  sed -n 's/^{"ora":"[^"]*","livello":"errore","evento":"\([a-z_]*\)".*/\1/p' | sort -u || true)"
+for evento in $eventi; do
+  problema "errore_$evento" "il postino ha scritto l'errore '$evento'. Cosa fare: 'Se le notifiche non arrivano' in docs/guida/produzione.md."
+done
+# Tetto giornaliero delle email del postino pieno (evento tetto_email, livello avviso): le email in
+# più partono domani alle 8, le push subito.
+if [ -n "$log_postino" ] && printf '%s\n' "$log_postino" | grep -q '"evento":"tetto_email"'; then
+  problema errore_tetto_email "il tetto giornaliero delle email del postino è pieno: le email in più partono domani alle 8 (le notifiche push subito). Se succede spesso, alza email_al_giorno con il piano di Sweego."
+fi
+
+a_posto() { if manda "Galluccio ($(hostname)): tutto a posto, $1."; then rm -f "$file"; fi; }
+# Problemi chiusi: un avviso "torna a posto" per gli stati; gli errori puntuali scadono dopo 6 ore.
+for file in "$STATO"/*; do
+  [ -f "$file" ] || continue
+  chiave="$(basename "$file")"
+  case "$presenti" in *" $chiave "*) continue ;; esac
+  case "$chiave" in
+    errore_*) [ "$(eta "$file")" -lt "$RIPETI_SECONDI" ] || rm -f "$file" ;;
+    postino) a_posto "il postino è di nuovo in salute" ;;
+    database) a_posto "il database risponde di nuovo" ;;
+    coda) a_posto "la coda dei messaggi è di nuovo in pari" ;;
+    email) a_posto "è cominciato un giorno nuovo per la quota delle email" ;;
+    disco) a_posto "lo spazio su disco è tornato sopra il 15%" ;;
+    *) rm -f "$file" ;;
+  esac
+done
+
+exit "$invii_falliti"
