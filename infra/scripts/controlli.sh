@@ -1,6 +1,6 @@
 #!/bin/sh
-# Allarmi della VPS (T3-14): controlla il backend e manda un avviso su Telegram, lo stesso canale
-# che la VPS usa già per gli altri servizi. La lancia galluccio-controlli.timer ogni 5 minuti.
+# Allarmi della VPS (T3-14): controlla il backend e manda un avviso su Telegram (il canale che la
+# VPS usa già), con un bot solo per Galluccio. La lancia galluccio-controlli.timer ogni 5 minuti.
 # Controlli:
 #   postino     il container del postino non è acceso e healthy (o starting, dopo un riavvio)
 #   database    il database non risponde alla query dei controlli
