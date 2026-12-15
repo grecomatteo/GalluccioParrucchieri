@@ -99,6 +99,7 @@ describe('righe di Salone', () => {
       'regole',
       'contatti',
       'accessi',
+      'avvisi-telegram',
       'account',
     ]);
   });

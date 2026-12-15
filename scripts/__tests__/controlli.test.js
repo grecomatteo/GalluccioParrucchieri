@@ -33,25 +33,44 @@ suPosix('controlli.sh', () => {
       { mode: 0o600 },
     );
     // compose.sh lancia: docker compose --project-directory X --env-file Y -f Z <comando> ...
+    // Per psql risponde secondo la query (l'ultimo argomento) e scrive le chiamate in sql.
     scriviEseguibile(
       'docker',
       [
         'shift 7',
+        'for a in "$@"; do ultimo="$a"; done',
         'case "$1" in',
         '  ps) printf "%s\\n" "$FINTO_PS" ;;',
-        '  exec) [ -n "$FINTO_PSQL" ] || exit 2; printf "%s\\n" "$FINTO_PSQL" ;;',
         '  logs) printf "%s\\n" "$FINTO_LOGS" ;;',
+        '  exec)',
+        `    case "$ultimo" in *_avvisi*) printf '%s\\n' "$ultimo" >> "${path.join(dir, 'sql')}" ;; esac`,
+        '    case "$ultimo" in',
+        '      *chat_avvisi_salone*) [ -n "$FINTO_PSQL" ] || exit 2; printf "%s\\n" "$FINTO_CHAT_SALONE" ;;',
+        '      *imposta_bot_avvisi*) [ -n "$FINTO_PSQL" ] || exit 2 ;;',
+        '      *togli_chat_avvisi*) echo 1 ;;',
+        '      *collega_chat_avvisi*) [ -n "$FINTO_COLLEGA" ] || exit 2; printf "%s\\n" "$FINTO_COLLEGA" ;;',
+        '      *) [ -n "$FINTO_PSQL" ] || exit 2; printf "%s\\n" "$FINTO_PSQL" ;;',
+        '    esac ;;',
         'esac',
       ].join('\n'),
     );
-    // curl: la configurazione arriva dallo standard input, il testo dagli argomenti.
+    // curl: la configurazione (con il token) arriva dallo standard input, il resto dagli argomenti.
+    // sendMessage scrive "chat|testo" in messaggi e risponde con il codice HTTP: FINTO_HTTP per la
+    // chat del tecnico (negativa), FINTO_HTTP_SALONE per quelle dei proprietari.
     scriviEseguibile(
       'curl',
       [
-        `cat >> "${path.join(dir, 'config-curl')}"`,
-        `for a in "$@"; do case "$a" in text=*) printf '%s\\n' "\${a#text=}" >> "${path.join(dir, 'messaggi')}" ;; esac; done`,
+        'conf="$(cat)"',
+        `printf '%s\\n' "$conf" >> "${path.join(dir, 'config-curl')}"`,
         `printf '%s\\n' "$*" >> "${path.join(dir, 'argomenti-curl')}"`,
-        'exit "${FINTO_CURL:-0}"',
+        'case "$conf" in',
+        '  */getMe\\"*) printf "%s" "$FINTO_GETME" ;;',
+        '  */getUpdates\\"*) printf "%s" "$FINTO_UPDATES" ;;',
+        '  */sendMessage\\"*)',
+        '    for a in "$@"; do case "$a" in chat_id=*) chat="${a#chat_id=}" ;; text=*) testo="${a#text=}" ;; esac; done',
+        `    printf '%s|%s\\n' "$chat" "$testo" >> "${path.join(dir, 'messaggi')}"`,
+        '    case "$chat" in -*) printf "%s" "${FINTO_HTTP:-200}" ;; *) printf "%s" "${FINTO_HTTP_SALONE:-200}" ;; esac ;;',
+        'esac',
       ].join('\n'),
     );
     scriviEseguibile(
@@ -72,13 +91,36 @@ suPosix('controlli.sh', () => {
         FINTO_PS: 'running healthy',
         FINTO_PSQL: '0 10',
         FINTO_LOGS: '{"ora":"x","livello":"info","evento":"giro"}',
+        FINTO_GETME: '{"ok":true,"result":{"id":1,"is_bot":true,"username":"GalluccioAllarmiBot"}}',
+        FINTO_CHAT_SALONE: '',
+        FINTO_UPDATES: '{"ok":true,"result":[]}',
+        FINTO_COLLEGA: 'collegato',
         ...finti,
       },
       encoding: 'utf8',
     });
-  const messaggi = () => {
+  const tutti = () => {
     const file = path.join(dir, 'messaggi');
-    return fs.existsSync(file) ? fs.readFileSync(file, 'utf8').trim().split('\n') : [];
+    return fs.existsSync(file)
+      ? fs
+          .readFileSync(file, 'utf8')
+          .trim()
+          .split('\n')
+          .map((r) => ({ chat: r.slice(0, r.indexOf('|')), testo: r.slice(r.indexOf('|') + 1) }))
+      : [];
+  };
+  // Quelli arrivati al tecnico (la chat del file dei segreti) e a una chat del salone.
+  const messaggi = () =>
+    tutti()
+      .filter((m) => m.chat === '-100123')
+      .map((m) => m.testo);
+  const alSalone = (chat) =>
+    tutti()
+      .filter((m) => m.chat === chat)
+      .map((m) => m.testo);
+  const sqlFatte = () => {
+    const file = path.join(dir, 'sql');
+    return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
   };
   const stato = (chiave) => path.join(dir, 'stato', chiave);
   const invecchia = (chiave) =>
@@ -221,14 +263,14 @@ suPosix('controlli.sh', () => {
   test('il token non è mai sulla riga di comando di curl: arriva dallo standard input', () => {
     lancia({ FINTO_PS: 'exited ' });
     expect(fs.readFileSync(path.join(dir, 'argomenti-curl'), 'utf8')).not.toContain(TOKEN);
-    expect(fs.readFileSync(path.join(dir, 'config-curl'), 'utf8')).toBe(
+    expect(fs.readFileSync(path.join(dir, 'config-curl'), 'utf8')).toContain(
       `url = "https://api.telegram.org/bot${TOKEN}/sendMessage"\n`,
     );
     expect(fs.readFileSync(path.join(dir, 'argomenti-curl'), 'utf8')).toContain('chat_id=-100123');
   });
 
   test('invio non riuscito: esce con errore e riprova al giro dopo', () => {
-    const esito = lancia({ FINTO_PS: 'exited ', FINTO_CURL: '22' });
+    const esito = lancia({ FINTO_PS: 'exited ', FINTO_HTTP: '500' });
     expect(esito.status).toBe(1);
     expect(esito.stderr).toMatch(/Invio su Telegram non riuscito/);
     expect(fs.existsSync(stato('postino'))).toBe(false);
@@ -267,6 +309,154 @@ suPosix('controlli.sh', () => {
     expect(messaggi()).toEqual([]);
   });
 
+  test('il nome del bot si scrive nel database a ogni giro, solo se valido', () => {
+    lancia();
+    expect(sqlFatte()).toContain("select private.imposta_bot_avvisi('GalluccioAllarmiBot')");
+    fs.rmSync(path.join(dir, 'sql'));
+    lancia({ FINTO_GETME: `{"ok":true,"result":{"username":"x'); drop table y; --bot"}}` });
+    expect(sqlFatte()).not.toContain('imposta_bot_avvisi');
+    lancia({ FINTO_GETME: 'non json' });
+    expect(sqlFatte()).not.toContain('imposta_bot_avvisi');
+  });
+
+  describe('proprietari collegati', () => {
+    test('ricevono con parole semplici solo gli avvisi che li riguardano, anche "tutto a posto"', () => {
+      const salone = { FINTO_CHAT_SALONE: '111 222' };
+      lancia({ ...salone, FINTO_PS: 'exited ', FINTO_DF: '95' });
+      expect(messaggi()).toHaveLength(2);
+      expect(alSalone('111')).toEqual([
+        'Galluccio: le notifiche ai clienti sono ferme. Il tecnico è già avvisato. Se hai appuntamenti a breve, conviene avvisare i clienti a voce.',
+      ]);
+      expect(alSalone('222')).toEqual(alSalone('111'));
+      // Niente disco, niente stato tecnico, niente nome della macchina.
+      expect(alSalone('111').join()).not.toMatch(/disco|exited|\(/);
+      lancia(salone);
+      expect(alSalone('111')[1]).toBe('Galluccio: le notifiche ai clienti sono ripartite.');
+    });
+
+    test.each([
+      ['coda', { FINTO_PSQL: '40 0' }, /in ritardo di 40 minuti/],
+      ['email', { FINTO_PSQL: '0 85' }, /oggi sono partite 85 email su 100 disponibili/],
+      [
+        'tetto',
+        { FINTO_LOGS: '{"ora":"x","livello":"avviso","evento":"tetto_email","rimandate":3}' },
+        /partono domani alle 8/,
+      ],
+    ])('%s: arriva anche al proprietario', (_, finti, testo) => {
+      lancia({ FINTO_CHAT_SALONE: '111', ...finti });
+      expect(alSalone('111')).toHaveLength(1);
+      expect(alSalone('111')[0]).toMatch(testo);
+    });
+
+    test('gli errori tecnici del postino non arrivano al proprietario', () => {
+      lancia({
+        FINTO_CHAT_SALONE: '111',
+        FINTO_LOGS: '{"ora":"x","livello":"errore","evento":"smtp_configurazione"}',
+      });
+      expect(messaggi()).toHaveLength(1);
+      expect(alSalone('111')).toEqual([]);
+    });
+
+    test('chi ha bloccato il bot (403) si toglie; un altro errore no', () => {
+      lancia({ FINTO_CHAT_SALONE: '111', FINTO_PS: 'exited ', FINTO_HTTP_SALONE: '403' });
+      expect(sqlFatte()).toContain('select private.togli_chat_avvisi(111)');
+      fs.rmSync(path.join(dir, 'sql'));
+      fs.rmSync(path.join(dir, 'stato'), { recursive: true });
+      const esito = lancia({
+        FINTO_CHAT_SALONE: '111',
+        FINTO_PS: 'exited ',
+        FINTO_HTTP_SALONE: '500',
+      });
+      expect(sqlFatte()).not.toContain('togli_chat_avvisi');
+      expect(esito.status).toBe(0);
+      expect(esito.stderr).toMatch(/Avviso al salone non consegnato/);
+    });
+
+    test('un elenco di chat strano dal database non arriva a curl', () => {
+      lancia({ FINTO_CHAT_SALONE: '111; rm -rf /', FINTO_PS: 'exited ' });
+      expect(tutti().filter((m) => m.chat !== '-100123')).toEqual([]);
+    });
+  });
+
+  describe('--collega', () => {
+    const codice = 'a'.repeat(32);
+    const aggiornamenti = (...messaggi) =>
+      JSON.stringify({
+        ok: true,
+        result: messaggi.map((m, i) => ({ update_id: 500 + i, message: m })),
+      });
+    const privato = (id, text) => ({ chat: { id, type: 'private' }, text });
+
+    test('"/start <codice>" collega la chat, risponde, e l\'offset va avanti', () => {
+      const esito = lancia({ FINTO_UPDATES: aggiornamenti(privato(42, `/start ${codice}`)) }, [
+        '--collega',
+      ]);
+      expect(esito.status).toBe(0);
+      expect(sqlFatte()).toContain(`select private.collega_chat_avvisi('${codice}', 42)`);
+      expect(alSalone('42')[0]).toMatch(/^Fatto: qui riceverai gli avvisi/);
+      expect(fs.readFileSync(stato('offset'), 'utf8').trim()).toBe('501');
+      expect(fs.readFileSync(path.join(dir, 'argomenti-curl'), 'utf8')).toContain('offset=0');
+      lancia({ FINTO_UPDATES: '{"ok":true,"result":[]}' }, ['--collega']);
+      expect(fs.readFileSync(path.join(dir, 'argomenti-curl'), 'utf8')).toContain('offset=501');
+    });
+
+    test.each([
+      ['codice_non_valido', /scaduto o è già stato usato/],
+      ['non_proprietario', /solo per i proprietari/],
+    ])('esito %s: lo dice alla chat', (esito, testo) => {
+      lancia(
+        { FINTO_UPDATES: aggiornamenti(privato(42, `/start ${codice}`)), FINTO_COLLEGA: esito },
+        ['--collega'],
+      );
+      expect(alSalone('42')).toHaveLength(1);
+      expect(alSalone('42')[0]).toMatch(testo);
+    });
+
+    test('database giù: niente risposta e il messaggio si rilegge al giro dopo', () => {
+      const updates = aggiornamenti(
+        privato(41, 'ciao'),
+        privato(42, `/start ${codice}`),
+        privato(43, 'altro'),
+      );
+      const esito = lancia({ FINTO_UPDATES: updates, FINTO_COLLEGA: '' }, ['--collega']);
+      expect(esito.status).toBe(0);
+      expect(esito.stderr).toMatch(/rimandato/);
+      expect(alSalone('42')).toEqual([]);
+      expect(alSalone('43')).toEqual([]);
+      expect(fs.readFileSync(stato('offset'), 'utf8').trim()).toBe('501');
+    });
+
+    test('codici malformati, gruppi e altri messaggi non arrivano al database', () => {
+      const updates = aggiornamenti(
+        privato(42, `/start ${codice}'); drop table x; --`),
+        privato(43, `/start ${'A'.repeat(32)}`),
+        { chat: { id: -100555, type: 'group' }, text: `/start ${codice}` },
+        privato(44, 'ciao'),
+        { chat: { id: 45, type: 'private' } },
+      );
+      lancia({ FINTO_UPDATES: updates }, ['--collega']);
+      expect(sqlFatte()).not.toContain('collega_chat_avvisi');
+      expect(alSalone('42')[0]).toMatch(/Per collegarti apri il gestionale/);
+      expect(alSalone('44')[0]).toMatch(/Per collegarti apri il gestionale/);
+      expect(alSalone('-100555')).toEqual([]);
+      expect(fs.readFileSync(stato('offset'), 'utf8').trim()).toBe('505');
+    });
+
+    test('risposta di Telegram rotta o vuota: niente da fare, offset fermo', () => {
+      for (const risposta of ['', 'non json', '{"ok":false}', '[1,2]']) {
+        expect(lancia({ FINTO_UPDATES: risposta }, ['--collega']).status).toBe(0);
+      }
+      expect(fs.existsSync(stato('offset'))).toBe(false);
+      expect(tutti()).toEqual([]);
+    });
+
+    test('senza token non fa niente', () => {
+      fs.writeFileSync(env, fs.readFileSync(env, 'utf8').replace(/^TELEGRAM_BOT_TOKEN=.*$/m, ''));
+      expect(lancia({}, ['--collega']).status).toBe(0);
+      expect(fs.existsSync(path.join(dir, 'argomenti-curl'))).toBe(false);
+    });
+  });
+
   test('--prova manda solo il messaggio di prova', () => {
     const esito = lancia({ FINTO_PS: 'exited ' }, ['--prova']);
     expect(esito.status).toBe(0);
@@ -299,6 +489,15 @@ describe('unità di systemd degli allarmi', () => {
     const timer = unita('galluccio-controlli.timer');
     expect(timer).toMatch(/^OnUnitActiveSec=5min$/m);
     expect(timer).toMatch(/^OnBootSec=/m);
+  });
+
+  test('il collegamento delle chat gira ogni 20 secondi con --collega, nella stessa cartella di stato', () => {
+    const servizio = unita('galluccio-collega-telegram.service');
+    expect(servizio).toMatch(
+      /^ExecStart=\/bin\/sh \/opt\/apps\/galluccio\/infra\/scripts\/controlli\.sh --collega$/m,
+    );
+    expect(servizio).toMatch(/^StateDirectory=galluccio-controlli$/m);
+    expect(unita('galluccio-collega-telegram.timer')).toMatch(/^OnUnitActiveSec=20s$/m);
   });
 
   test('ogni comando verso Docker e il database ha un tempo massimo', () => {

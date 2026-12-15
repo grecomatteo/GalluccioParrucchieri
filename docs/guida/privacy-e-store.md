@@ -42,6 +42,7 @@ Per l'avviso Sweego riceve indirizzo, nome e data di eliminazione (riga qui sott
 | Apple (APNs), Google (FCM)           | la notifica da consegnare al telefono                                                                                                                                 | secondo i loro termini                                         | T2-01         |
 | Sweego, email                        | indirizzo email, servizio, barbiere, data e ora; per l'avviso di inattività nome e data di eliminazione; mai il telefono                                              | Unione Europea; tempi dei registri da leggere nel DPA          | T2-11, VPS-02 |
 | Google e Apple, accesso              | il cliente che sceglie "Continua con Google/Apple" riceve da loro nome ed email                                                                                       | secondo i loro termini                                         | tappa 1       |
+| Telegram, avvisi allo staff          | solo per il proprietario che si collega dal gestionale: id della sua chat e testi degli avvisi del salone (nessun dato dei clienti)                                   | fuori dall'UE, secondo i loro termini                          | T3-14         |
 
 Il calendario del telefono: l'app non lo legge e non invia niente. L'evento lo crea il modulo di sistema, e sul sito il file `.ics` nasce sul dispositivo (T2-09).
 

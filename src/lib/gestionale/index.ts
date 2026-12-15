@@ -29,6 +29,7 @@ export * from './agenda';
 export * from './apri';
 export * from './annullati';
 export * from './appuntamento';
+export * from './avvisi-telegram';
 export * from './barbieri';
 export * from './dettaglio';
 export * from './chiavi';

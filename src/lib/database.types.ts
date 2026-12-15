@@ -682,6 +682,7 @@ export type Database = {
         }[];
       };
       appuntamento_salone: { Args: { appuntamento_id: string }; Returns: Json };
+      avvisi_telegram: { Args: Record<PropertyKey, never>; Returns: Json };
       cambia_serie: {
         Args: {
           barbiere_id: string;
@@ -712,6 +713,7 @@ export type Database = {
         Returns: string;
       };
       chiusure_salone: { Args: { al: string; dal: string }; Returns: Json };
+      collega_avvisi_telegram: { Args: Record<PropertyKey, never>; Returns: Json };
       crea_serie: {
         Args: {
           barbiere_id: string;
@@ -874,6 +876,7 @@ export type Database = {
         };
         Returns: string;
       };
+      scollega_avvisi_telegram: { Args: Record<PropertyKey, never>; Returns: undefined };
       sposta_appuntamento: {
         Args: { appuntamento_id: string; nuovo_barbiere?: string; nuovo_inizio: string };
         Returns: string;

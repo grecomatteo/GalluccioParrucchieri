@@ -44,7 +44,8 @@ Le fanno le guardie nei layout dei gruppi (`src/lib/ruolo/guardie.tsx`), quindi 
                            /agenda/<id>: dettaglio (schermata 26); /agenda/nuovo?barbiere=…&inizio=…: nuovo appuntamento (27, 46)
   clienti.tsx              /clienti: "Arriva con la prossima versione" (tappa 4, scheda cliente)
   avvisi.tsx               /avvisi: "Arriva con la prossima versione" (tappa 5); solo proprietario
-  salone/                  /salone: elenco (schermata 35); /salone/account, /contatti, /regole, /accessi, /persona;
+  salone/                  /salone: elenco (schermata 35); /salone/account, /contatti, /regole, /accessi, /persona,
+                           /salone/avvisi (avvisi su Telegram, solo proprietario);
                            /salone/servizi (36), /servizi/nuovo e /servizi/<id> (37)
                            /salone/barbieri, /barbieri/nuovo e /barbieri/<id> (un barbiere e la sua foto)
                            /salone/orari (schermata 38), /salone/orari/settimana?chi=salone|<id> (cambia l'orario base),
@@ -164,6 +165,16 @@ Solo il proprietario (`SoloProprietario`): l'elenco (`salone/accessi.tsx`) e la 
 - **Ultimo proprietario**: il database non lo toglie né lo fa diventare solo barbiere (`ultimo_proprietario`); l'app spiega di dare prima il ruolo a un'altra persona.
 - **Dopo ogni cambio** si rileggono l'elenco e il proprio ruolo. Una persona tolta nel frattempo da un altro proprietario (`non_trovato`) fa rileggere l'elenco; la sua pagina dice che non ha più un accesso e riporta all'elenco. Doppio tocco: una richiesta sola. Senza rete l'elenco si guarda e i pulsanti sono spenti.
 - **Privacy**: le email dello staff le vede solo il proprietario (`staff()` controlla il ruolo nel database); ogni aggiunta, cambio e rimozione finisce nel registro `private.storico_staff` (24 mesi, decisione T3-13).
+
+### Avvisi su Telegram
+
+Solo il proprietario (`SoloProprietario`, voce "Avvisi su Telegram" dopo "Chi può entrare"): `salone/avvisi.tsx`, codice in `src/lib/gestionale/avvisi-telegram.ts`, funzioni della migrazione 0049 ([backend](backend.md#avvisi-su-telegram-migrazione-0049)). Il proprietario collega la sua chat di Telegram e riceve, a parole sue, gli avvisi che lo riguardano: notifiche ai clienti ferme o in ritardo, email quasi finite. L'elenco è nella pagina; cosa parte e quando è in [produzione](produzione.md#avvisi-ai-proprietari).
+
+- **Stati**: skeleton mentre legge (`avvisi_telegram()`); "non ancora attivi sul server" se il bot non c'è (la VPS non ha ancora girato i controlli con il token); "Collega Telegram" se la chat non c'è; "Collegato dal …" con "Scollega" se c'è; "Riprova" se la lettura non riesce.
+- **Collegare**: "Collega Telegram" chiede un codice (`collega_avvisi_telegram()`), controlla nome del bot e codice e apre `t.me/<bot>?start=<codice>` con `Linking.openURL`. Su Telegram si preme Avvia. Nel frattempo la pagina dice "Su Telegram premi Avvia…", rilegge lo stato ogni 3 secondi e mostra "Collegato" appena la VPS ha collegato la chat (al più 20 secondi). "Apri di nuovo Telegram" riusa lo stesso link per 14 minuti (il codice vale 15), poi ne chiede uno nuovo.
+- **Scollegare**: "Scollega" toglie la chat e un codice ancora aperto; gli avvisi smettono subito.
+- **Errori**: senza rete i pulsanti sono spenti; `avvisi_non_attivi` diventa il messaggio del bot non attivo; se il database risponde che non si è più proprietari (42501) si rilegge il ruolo e la guardia porta via. Doppio tocco: una richiesta sola.
+- **Privacy**: la pagina dice cosa si salva (l'id della chat, nient'altro) e che gli avvisi non contengono dati dei clienti. La chat compare nello scarico dei dati del proprietario.
 
 ## Dati dell'agenda
 
