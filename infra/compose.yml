@@ -28,7 +28,7 @@ x-comune: &comune
 services:
   db:
     <<: *comune
-    image: supabase/postgres:17.6.1.136
+    image: supabase/postgres:17.12.0.006
     mem_limit: 768m
     cpus: 1.0
     networks: [interna]
@@ -151,7 +151,7 @@ services:
 
   realtime:
     <<: *comune
-    image: supabase/realtime:v2.181.0
+    image: supabase/realtime:v2.190.10
     mem_limit: 384m
     cpus: 0.5
     cap_drop: [ALL]
@@ -198,7 +198,7 @@ services:
 
   storage:
     <<: *comune
-    image: supabase/storage-api:v1.98.7
+    image: supabase/storage-api:v1.109.2
     mem_limit: 256m
     cpus: 0.5
     cap_drop: [ALL]
