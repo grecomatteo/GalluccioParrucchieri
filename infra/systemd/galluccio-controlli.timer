@@ -1,0 +1,11 @@
+# Lancia galluccio-controlli.service ogni 5 minuti, a partire da 2 minuti dopo l'avvio.
+[Unit]
+Description=Galluccio: controlli del backend ogni 5 minuti
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target
