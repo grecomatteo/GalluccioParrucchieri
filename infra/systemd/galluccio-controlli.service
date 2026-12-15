@@ -9,5 +9,6 @@ Type=oneshot
 # Qui lo script ricorda quali problemi ha già segnalato (/var/lib/galluccio-controlli).
 StateDirectory=galluccio-controlli
 StateDirectoryMode=0700
-TimeoutStartSec=3min
+# Caso peggiore: tre comandi da 35 s e qualche invio da 20 s.
+TimeoutStartSec=5min
 ExecStart=/bin/sh /opt/apps/galluccio/infra/scripts/controlli.sh

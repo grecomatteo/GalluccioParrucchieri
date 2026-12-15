@@ -92,6 +92,21 @@ suPosix('controlli.sh', () => {
     expect(fs.readdirSync(path.join(dir, 'stato'))).toEqual([]);
   });
 
+  test('postino "starting" nel minuto dopo un riavvio: nessun allarme', () => {
+    lancia({ FINTO_PS: 'running starting' });
+    expect(messaggi()).toEqual([]);
+  });
+
+  test('con il database giù gli avvisi di coda ed email restano, senza un falso "tutto a posto"', () => {
+    lancia({ FINTO_PSQL: '40 90' });
+    expect(messaggi()).toHaveLength(2);
+    lancia({ FINTO_PSQL: '' });
+    expect(messaggi()).toHaveLength(3);
+    expect(messaggi()[2]).toMatch(/database non risponde/);
+    expect(fs.existsSync(stato('coda'))).toBe(true);
+    expect(fs.existsSync(stato('email'))).toBe(true);
+  });
+
   test.each([
     ['restarting ', 'restarting'],
     ['running unhealthy', 'running unhealthy'],
@@ -231,6 +246,13 @@ suPosix('controlli.sh', () => {
     expect(messaggi()).toEqual([]);
   });
 
+  test('senza Telegram configurato il servizio fallisce anche quando va tutto bene', () => {
+    fs.writeFileSync(env, fs.readFileSync(env, 'utf8').replace(/^TELEGRAM_CHAT_ID=.*$/m, ''));
+    const esito = lancia();
+    expect(esito.status).toBe(1);
+    expect(esito.stderr).toMatch(/Telegram non configurato/);
+  });
+
   test.each([
     ['TELEGRAM_BOT_TOKEN=123:abc"\nurl = "http://altro', /TELEGRAM_BOT_TOKEN/],
     ['TELEGRAM_BOT_TOKEN=senza-numero', /TELEGRAM_BOT_TOKEN/],
@@ -277,6 +299,12 @@ describe('unità di systemd degli allarmi', () => {
     const timer = unita('galluccio-controlli.timer');
     expect(timer).toMatch(/^OnUnitActiveSec=5min$/m);
     expect(timer).toMatch(/^OnBootSec=/m);
+  });
+
+  test('ogni comando verso Docker e il database ha un tempo massimo', () => {
+    const testo = fs.readFileSync(script, 'utf8');
+    expect(testo).toMatch(/^COMPOSE="timeout -k 5 30 sh /m);
+    expect(testo).toMatch(/set statement_timeout = '20s'; set lock_timeout = '5s';/);
   });
 
   test("l'immagine del postino è bloccata per versione e per digest", () => {

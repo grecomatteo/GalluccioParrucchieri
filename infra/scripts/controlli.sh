@@ -2,19 +2,19 @@
 # Allarmi della VPS (T3-14): controlla il backend e manda un avviso su Telegram, lo stesso canale
 # che la VPS usa già per gli altri servizi. La lancia galluccio-controlli.timer ogni 5 minuti.
 # Controlli:
-#   postino     il container del postino non è acceso e healthy
+#   postino     il container del postino non è acceso e healthy (o starting, dopo un riavvio)
 #   database    il database non risponde alla query dei controlli
 #   coda        un messaggio da spedire aspetta da più di CODA_MINUTI minuti (predefinito 15)
 #   email       email del giorno (postino + codici di Auth) all'80% della quota di Sweego
 #               (SWEEGO_EMAIL_AL_GIORNO nel file dei segreti, predefinito 100)
 #   disco       spazio libero sotto il 15% (cartella CONTROLLI_DISCO, predefinita /)
-#   errore_*    un evento di livello "errore" nel registro del postino degli ultimi 6 minuti, o
+#   errore_*    un evento di livello "errore" nel registro del postino degli ultimi 10 minuti, o
 #               tetto_email (tetto giornaliero delle email del postino pieno)
 # Un avviso per problema, ripetuto al più ogni 6 ore finché resta, e uno quando torna a posto
 # (gli eventi di errore non hanno "torna a posto": sono fatti puntuali). Negli avvisi solo nomi di
 # eventi e numeri: mai email, nomi o testi dei messaggi.
 # Segreti: TELEGRAM_BOT_TOKEN e TELEGRAM_CHAT_ID nel file dei segreti. Senza, gli avvisi finiscono
-# solo nel journal del servizio e lo script esce con errore.
+# solo nel journal del servizio e lo script esce con errore a ogni giro.
 # Uso: sudo sh infra/scripts/controlli.sh           (un giro)
 #      sudo sh infra/scripts/controlli.sh --prova   (manda solo un messaggio di prova)
 set -eu
@@ -50,7 +50,7 @@ manda() { # testo
   fi
   # Token passato a curl dallo standard input, non sulla riga di comando (che `ps` mostra).
   if printf 'url = "https://api.telegram.org/bot%s/sendMessage"\n' "$TOKEN" |
-    curl -sS --fail --max-time 20 --retry 2 -o /dev/null -K - \
+    curl -sS --fail --max-time 10 --retry 1 -o /dev/null -K - \
       --data-urlencode "chat_id=$CHAT" --data-urlencode "text=$1"; then
     return 0
   fi
@@ -63,6 +63,12 @@ if [ "${1:-}" = --prova ]; then
   exit "$invii_falliti"
 fi
 [ $# -eq 0 ] || { echo "Uso: controlli.sh [--prova]" >&2; exit 1; }
+# Senza canale il servizio fallisce a ogni giro, anche quando va tutto bene: un token mancante si
+# scopre subito, non il giorno in cui serve.
+if [ -z "$TOKEN" ] || [ -z "$CHAT" ]; then
+  echo "Telegram non configurato (TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID): gli allarmi non arrivano" >&2
+  invii_falliti=1
+fi
 
 umask 077
 mkdir -p "$STATO"
@@ -78,19 +84,25 @@ problema() {
   if manda "Galluccio ($(hostname)): $2"; then echo "$ora" > "$file"; fi
 }
 
-COMPOSE="sh $INFRA/scripts/compose.sh"
+# Ogni comando ha un tempo massimo: un Docker o un database bloccati non devono far scadere il
+# servizio (TimeoutStartSec) prima che l'avviso parta.
+COMPOSE="timeout -k 5 30 sh $INFRA/scripts/compose.sh"
 
 # 1. Postino acceso e in salute. Docker non riavvia un container unhealthy, e un postino che si
 #    riavvia di continuo resta "restarting".
 salute="$($COMPOSE ps -a --format '{{.State}} {{.Health}}' postino 2>/dev/null || true)"
-[ "$salute" = "running healthy" ] ||
-  problema postino "il postino non è in salute (stato: ${salute:-assente}). Notifiche ferme: vedi 'Se le notifiche non arrivano' in docs/guida/produzione.md."
+# "starting" è il minuto dopo un riavvio (aggiornamento o guardiano interno, che ha già il suo
+# evento postino_fermo): non è un allarme.
+case "$salute" in "running healthy" | "running starting") ;; *)
+  problema postino "il postino non è in salute (stato: ${salute:-assente}). Notifiche ferme: vedi 'Se le notifiche non arrivano' in docs/guida/produzione.md." ;;
+esac
 
 # 2. Coda ed email del giorno, con una sola query. Messaggio più vecchio da spedire: in attesa e
 #    già dovuto, oppure preso e mai chiuso (dopo 10 minuti torna in coda da solo). Email: quelle del
 #    postino (stesso conteggio del tetto giornaliero) più quelle di Auth (conferme, codici, cambio
 #    password) dal registro degli accessi, dalla mezzanotte del salone.
 numeri="$($COMPOSE exec -T db psql -U postgres -h localhost -d postgres -v ON_ERROR_STOP=1 -X -q -At -F ' ' -c "
+  set statement_timeout = '20s'; set lock_timeout = '5s';
   with i as (select fuso_orario from public.impostazioni_salone limit 1),
   giorno as (select (now() at time zone i.fuso_orario)::date as g, i.fuso_orario as f from i)
   select
@@ -109,6 +121,8 @@ if printf '%s' "$numeri" | grep -Eqx '[0-9]+ [0-9]+'; then
   [ $((email * 100)) -lt $((QUOTA * 80)) ] ||
     problema email "oggi sono partite $email email su $QUOTA della quota di Sweego. Oltre la quota non partono nemmeno i codici di registrazione: valuta il piano a pagamento (guida di produzione, Email: Sweego)."
 else
+  # Coda ed email non si sono potute guardare: restano come erano, senza un falso "tutto a posto".
+  presenti="${presenti}coda email "
   problema database "il database non risponde ai controlli. Guarda 'compose.sh ps' e 'compose.sh logs db'."
 fi
 
@@ -119,9 +133,10 @@ case "$usato" in
   *) [ "$usato" -le 85 ] || problema disco "spazio libero sotto il 15% su $DISCO (usato $usato%). Pulisci i backup vecchi o le immagini Docker inutili." ;;
 esac
 
-# 4. Eventi di errore del postino negli ultimi 6 minuti (il giro è ogni 5: nessun buco). Solo il
+# 4. Eventi di errore del postino degli ultimi 10 minuti (il giro è ogni 5: la sovrapposizione copre
+#    i ritardi tra un giro e l'altro, e l'avviso non si ripete per 6 ore). Solo il
 #    nome dell'evento, che è un identificativo fisso del codice.
-log_postino="$($COMPOSE logs --since 6m --no-log-prefix postino 2>/dev/null || true)"
+log_postino="$($COMPOSE logs --since 10m --no-log-prefix postino 2>/dev/null || true)"
 # Le righe del postino iniziano sempre con ora, livello ed evento (servizi/postino/src/log.ts):
 # l'espressione guarda solo l'inizio, così un testo d'errore non può fingere un evento.
 eventi="$(printf '%s\n' "$log_postino" |
