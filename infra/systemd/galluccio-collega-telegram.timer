@@ -1,0 +1,12 @@
+# Lancia galluccio-collega-telegram.service ogni 20 secondi: chi preme "Avvia" su Telegram vede il
+# collegamento nel gestionale entro mezzo minuto.
+[Unit]
+Description=Galluccio: collegamento delle chat di Telegram ogni 20 secondi
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=20s
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target
