@@ -523,7 +523,28 @@ function agendaDelGiorno(dal) {
 // Il dettaglio di un appuntamento dell'agenda (appuntamento_salone): quello della giornata tipo con
 // lo stesso id, con il cliente e lo storico. Marco R. è un cliente dell'app con un fisso; Piero A.
 // è senza app e senza telefono; gli altri sono clienti dell'app senza fisso.
-function dettaglioSalone(id) {
+// Il fisso di Marco R. è ogni mercoledì fino a giugno; con `idMarcoRinnovo` è lo stesso
+// appuntamento con il fisso che finisce la settimana dopo (per "Finisce il …: rinnova").
+const idMarco = 'c0000003-0000-4000-8000-000000000000';
+const idMarcoRinnovo = 'c0000003-0000-4000-8000-00000000000f';
+function serieFinta(a, rinnovo) {
+  return {
+    id: a.serie_id,
+    ogni_settimane: 1,
+    giorno_settimana: 3,
+    ora: '11:15',
+    dal: '2026-11-25',
+    fino_al: rinnovo ? '2026-12-16' : '2027-06-09',
+    fermata_il: null,
+    sostituita_da: null,
+    prossimi: rinnovo ? 2 : 27,
+    ultimo: rinnovo ? '2026-12-16T10:15:00Z' : '2027-06-09T09:15:00Z',
+  };
+}
+
+function dettaglioSalone(idChiesto) {
+  const rinnovo = idChiesto === idMarcoRinnovo;
+  const id = rinnovo ? idMarco : idChiesto;
   const a = agendaDelGiorno('2026-12-09').appuntamenti.find((x) => x.id === id);
   if (!a) return null;
   const servizio = servizi.find((x) => x.id === a.servizio_id);
@@ -538,7 +559,8 @@ function dettaglioSalone(id) {
     annullato_il: null,
     creato_il: '2026-12-02T17:04:00Z',
     aggiornato_il: '2026-12-02T17:04:05.123456+00:00',
-    serie: a.serie_id ? { id: a.serie_id, ogni_settimane: 1, giorno_settimana: 3 } : null,
+    id: idChiesto,
+    serie: a.serie_id ? serieFinta(a, rinnovo) : null,
     fuori_orario_ok: a.fuori_orario,
     cliente: senzaApp
       ? { tipo: 'senza_app', id: 'k1', nome, cognome, telefono: null, tagli: 3, mancati: 0 }
@@ -799,6 +821,38 @@ const schermate = [
     nome: 'gestionale-agenda-dettaglio',
     percorso: '/agenda/c0000003-0000-4000-8000-000000000000',
     staff: 'proprietario',
+  },
+  // Il dettaglio di un fisso (PR 17): la domanda di "Sposta", la conferma di "Ferma" e il rinnovo
+  // dieci giorni prima dell'ultima data; poi "Questo e i successivi" e il rinnovo.
+  {
+    nome: 'gestionale-dettaglio-fisso-quale',
+    percorso: `/agenda/${idMarco}`,
+    staff: 'proprietario',
+    azione: (pagina) => toccaEAttendi(pagina, 'Sposta l’appuntamento', 'Cosa sposti?'),
+  },
+  {
+    nome: 'gestionale-dettaglio-fisso-ferma',
+    percorso: `/agenda/${idMarco}`,
+    staff: 'proprietario',
+    azione: (pagina) =>
+      toccaEAttendi(pagina, 'Ferma l’appuntamento fisso', 'Fermare l’appuntamento fisso?'),
+  },
+  {
+    nome: 'gestionale-dettaglio-fisso-rinnova',
+    percorso: `/agenda/${idMarcoRinnovo}`,
+    staff: 'proprietario',
+  },
+  {
+    nome: 'gestionale-fisso-cambia',
+    percorso: `/agenda/nuovo?fisso=${idMarco}&modo=cambia`,
+    staff: 'proprietario',
+    azione: (pagina) => pagina.getByText(/^\d+ date:/).waitFor(),
+  },
+  {
+    nome: 'gestionale-fisso-rinnova',
+    percorso: `/agenda/nuovo?fisso=${idMarcoRinnovo}&modo=rinnova`,
+    staff: 'proprietario',
+    azione: (pagina) => pagina.getByText(/^\d+ date:/).waitFor(),
   },
   {
     nome: 'gestionale-agenda-dettaglio-in-corso',
@@ -1157,6 +1211,14 @@ async function nomeNuovoCompilato(pagina) {
   await pagina.getByRole('radio', { name: /^Taglio/ }).click();
   await pagina.waitForTimeout(600);
   await pagina.evaluate(() => document.activeElement?.blur());
+}
+
+/** Tocca il pulsante e aspetta il testo che compare al suo posto. */
+async function toccaEAttendi(pagina, pulsante, testo) {
+  await pagina.getByText(/Storico/).waitFor();
+  await pagina.getByRole('button', { name: pulsante }).click();
+  await pagina.getByText(testo).waitFor();
+  await pagina.waitForTimeout(600);
 }
 
 async function apriCadenza(pagina) {

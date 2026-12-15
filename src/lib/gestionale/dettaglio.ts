@@ -66,7 +66,9 @@ export function quandoTesto(inizio: Date, fine: Date, fuso: string, adesso: Date
 }
 
 /** "Ogni giovedì", "Ogni 2 settimane, il giovedì". */
-export function fissoTesto(serie: NonNullable<DettaglioAppuntamento['serie']>): string {
+export function fissoTesto(
+  serie: Pick<NonNullable<DettaglioAppuntamento['serie']>, 'ogniSettimane' | 'giornoSettimana'>,
+): string {
   const giorno = nomeGiorno(serie.giornoSettimana as Giorno).toLowerCase();
   return serie.ogniSettimane === 1
     ? `Ogni ${giorno}`

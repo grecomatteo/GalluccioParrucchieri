@@ -13,6 +13,10 @@ import { nomeGiorno, nomeMese, type Giorno } from '@/lib/salone/fuso';
 import { supabase, type ClientSupabase } from '@/lib/supabase';
 
 import { dataValida } from './agenda';
+import type { DettaglioAppuntamento, SerieDelDettaglio } from './appuntamento';
+import { azioniDettaglio } from './dettaglio';
+import { giornoNelSalone } from './giorni';
+import { istanteNelFuso } from './nuovo';
 import { chiaviGestionale } from './chiavi';
 import { segnaEsitoLettura, useOperazione, type ChiViene } from './operazioni';
 
@@ -344,11 +348,185 @@ export async function creaSerie(client: ClientSupabase, p: CreaSerie): Promise<E
   return esitoSerie(data);
 }
 
+// --- Dal dettaglio: cambiare, fermare, rinnovare ----------------------------------------------
+
+/** Dieci giorni prima dell'ultima data il dettaglio propone di rinnovare (spec, T3-07). */
+export const giorniPrimaDelRinnovo = 10;
+
+/** `giorno` più `n` giorni (AAAA-MM-GG). */
+function piuGiorni(giorno: string, n: number): string | null {
+  const d = leggiData(giorno);
+  if (!d || !Number.isInteger(n)) return null;
+  const t = new Date(Date.UTC(d.anno, d.mese - 1, d.giorno + n));
+  return testoData({ anno: t.getUTCFullYear(), mese: t.getUTCMonth() + 1, giorno: t.getUTCDate() });
+}
+
+/**
+ * Attiva (ci sono date da fare), finita (non ne restano), fermata dallo staff o cambiata con
+ * "Questo e i successivi" (le date nuove sono di un'altra serie).
+ */
+export type StatoSerie = 'attiva' | 'finita' | 'fermata' | 'cambiata';
+
+export function statoSerie(s: SerieDelDettaglio): StatoSerie {
+  if (s.sostituitaDa) return 'cambiata';
+  if (s.fermata) return 'fermata';
+  return s.prossimi > 0 ? 'attiva' : 'finita';
+}
+
+/** La riga "Fisso" del dettaglio: "Ogni giovedì · fino al 10 giu", "… · fermato". */
+export function rigaFisso(s: SerieDelDettaglio, annoDiAdesso: number): string {
+  const cadenza = testoCadenza(s.ogniSettimane, s.giornoSettimana);
+  // Senza id la risposta è rovinata: conteggi e fine non sono affidabili, solo la cadenza.
+  if (!s.id) return cadenza;
+  switch (statoSerie(s)) {
+    case 'cambiata':
+      return `${cadenza} · cambiato`;
+    case 'fermata':
+      return `${cadenza} · fermato`;
+    case 'finita':
+      return `${cadenza} · finito`;
+    default:
+      return s.finoAl
+        ? `${cadenza} · fino al ${testoGiornoBreve(s.finoAl, annoDiAdesso)}`
+        : cadenza;
+  }
+}
+
+/** I minuti dalla mezzanotte di "HH:MM". */
+function minutiDi(ora: string): number | null {
+  const m = /^(\d{2}):(\d{2})$/.exec(ora);
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+}
+
+/**
+ * Dove riparte il rinnovo: la data dopo l'ultima con la stessa cadenza e la stessa ora, e se è già
+ * passata (serie finita da un pezzo) la prima ancora davanti. null se mancano i dati o l'ora quel
+ * giorno non esiste (cambio dell'ora): la si sceglie a mano.
+ */
+export function inizioRinnovo(s: SerieDelDettaglio, adesso: Date, fuso: string): Date | null {
+  const minuti = s.ora ? minutiDi(s.ora) : null;
+  const ultimo = s.ultimo ? giornoNelSalone(s.ultimo, fuso) : null;
+  if (minuti === null || !ultimo) return null;
+  const passo = s.ogniSettimane * 7;
+  let giorno = piuGiorni(ultimo, passo);
+  // Al più un anno e mezzo di passi: una serie vecchia non fa girare il ciclo all'infinito.
+  for (let i = 0; giorno && i < 80; i += 1) {
+    const istante = istanteNelFuso(giorno, minuti, fuso);
+    if (!istante) return null;
+    if (istante > adesso) return istante;
+    giorno = piuGiorni(giorno, passo);
+  }
+  return null;
+}
+
+/**
+ * Il giorno dell'ultima data, se va proposto il rinnovo: serie attiva o appena finita (non fermata
+ * né cambiata) e oggi a dieci giorni o meno dall'ultima data. Nessun rinnovo automatico (spec).
+ */
+export function rinnovoDa(s: SerieDelDettaglio, adesso: Date, fuso: string): string | null {
+  const stato = statoSerie(s);
+  if ((stato !== 'attiva' && stato !== 'finita') || !s.id || !s.ultimo) return null;
+  const ultimo = giornoNelSalone(s.ultimo, fuso);
+  const oggi = giornoNelSalone(adesso, fuso);
+  const soglia = oggi ? piuGiorni(oggi, giorniPrimaDelRinnovo) : null;
+  return ultimo && soglia && ultimo <= soglia ? ultimo : null;
+}
+
+/** Dal dettaglio di un appuntamento fisso: "Questo e i successivi" o il rinnovo. */
+export type ModoFisso = 'cambia' | 'rinnova';
+
+/** La serie su cui si può agire: attiva (o finita, per il rinnovo), con id e un cliente. */
+function serieDi(d: DettaglioAppuntamento): SerieDelDettaglio | null {
+  return d.serie && d.serie.id && d.cliente.tipo !== 'anonimo' ? d.serie : null;
+}
+
+/** "Questo e i successivi": serie attiva e questo appuntamento ancora da fare. */
+export function puoCambiareSerie(d: DettaglioAppuntamento, adesso: Date): boolean {
+  const s = serieDi(d);
+  return s !== null && statoSerie(s) === 'attiva' && azioniDettaglio(d, adesso).modifica;
+}
+
+/** "Ferma l'appuntamento fisso": serie attiva (anche da un appuntamento passato). */
+export function puoFermareSerie(d: DettaglioAppuntamento): boolean {
+  return Boolean(d.serie?.id) && d.serie !== null && statoSerie(d.serie) === 'attiva';
+}
+
+/** Il rinnovo: dieci giorni prima dell'ultima data (`rinnovoDa`) e con una data da cui ripartire. */
+export function puoRinnovare(d: DettaglioAppuntamento, adesso: Date, fuso: string): boolean {
+  const s = serieDi(d);
+  return (
+    s !== null && rinnovoDa(s, adesso, fuso) !== null && inizioRinnovo(s, adesso, fuso) !== null
+  );
+}
+
+/** "Finisce il 25 giugno", "È finito il 25 giugno" (con l'anno se non è `annoDiAdesso`). */
+export function testoRinnovo(ultimo: string, oggi: string, annoDiAdesso: number): string {
+  const d = leggiData(ultimo);
+  if (!d) return 'Finisce presto';
+  const quando = `il ${d.giorno} ${nomeMese(d.mese)}${d.anno === annoDiAdesso ? '' : ` ${d.anno}`}`;
+  return ultimo < oggi ? `È finito ${quando}` : `Finisce ${quando}`;
+}
+
+/**
+ * Da che giorno cambia la serie con "Questo e i successivi": quello dell'appuntamento aperto, o
+ * quello della prima data nuova se viene prima (il server vuole la prima data nuova non prima del
+ * giorno del cambio). Le date della serie vecchia da quel giorno in poi si annullano.
+ */
+export function giornoDelCambio(vecchio: Date, nuovo: Date, fuso: string): string | null {
+  const a = giornoNelSalone(vecchio, fuso);
+  const b = giornoNelSalone(nuovo, fuso);
+  if (!a || !b) return null;
+  return b < a ? b : a;
+}
+
+export type CambiaSerie = RichiestaSerie & {
+  serieId: string;
+  /** AAAA-MM-GG: `giornoDelCambio`. */
+  daData: string;
+  /** Il dettaglio da cui si è partiti, da rileggere dopo. */
+  appuntamentoId: string;
+  fuoriOrarioOk?: boolean;
+};
+
+export async function cambiaSerie(client: ClientSupabase, p: CambiaSerie): Promise<EsitoSerie> {
+  const { data, error } = await client.rpc('cambia_serie', {
+    serie_id: p.serieId,
+    da_data: p.daData,
+    servizio_id: p.servizioId,
+    barbiere_id: p.barbiereId,
+    inizio: p.inizio.toISOString(),
+    ogni_settimane: p.ogniSettimane,
+    fino_al: p.finoAl,
+    fuori_orario_ok: p.fuoriOrarioOk === true,
+  });
+  if (error) throw error;
+  return esitoSerie(data);
+}
+
+export type FermaSerie = { serieId: string; appuntamentoId: string };
+
+/** Ferma la serie da oggi: annulla le date da fare con un messaggio solo. Quante ne annulla. */
+export async function fermaSerie(client: ClientSupabase, p: FermaSerie): Promise<number> {
+  const { data, error } = await client.rpc('ferma_serie', { serie_id: p.serieId });
+  if (error) throw error;
+  return typeof data === 'number' && Number.isInteger(data) && data >= 0 ? data : 0;
+}
+
 // --- Gli hook -------------------------------------------------------------------------------
 
 /** Crea l'appuntamento fisso; dopo, come ogni modifica, si rileggono agenda e anteprime. */
 export function useCreaSerie() {
   return useOperazione(creaSerie, { id: () => null });
+}
+
+/** "Questo e i successivi"; dopo si rilegge anche il dettaglio da cui si è partiti. */
+export function useCambiaSerie() {
+  return useOperazione(cambiaSerie, { id: (p) => p.appuntamentoId });
+}
+
+/** "Ferma l'appuntamento fisso". */
+export function useFermaSerie() {
+  return useOperazione(fermaSerie, { id: (p) => p.appuntamentoId });
 }
 
 /**

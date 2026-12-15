@@ -98,6 +98,7 @@ jest.mock('@/lib/gestionale', () => ({
   useModificaAppuntamentoSalone: () => ({ mutateAsync: mockModifica, isPending: false }),
   // L'appuntamento fisso ha i suoi test (schermata-appuntamento-fisso).
   useCreaSerie: () => ({ mutateAsync: jest.fn(), isPending: false }),
+  useCambiaSerie: () => ({ mutateAsync: jest.fn(), isPending: false }),
   useAnteprimaSerie: () => ({
     data: undefined,
     isError: false,

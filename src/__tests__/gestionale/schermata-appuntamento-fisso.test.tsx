@@ -109,6 +109,7 @@ jest.mock('@/lib/gestionale', () => ({
   useNuovoAppuntamentoSalone: () => ({ mutateAsync: mockSalva, isPending: mockInCorso }),
   useModificaAppuntamentoSalone: () => ({ mutateAsync: mockModifica, isPending: false }),
   useCreaSerie: () => ({ mutateAsync: mockCreaSerie, isPending: false }),
+  useCambiaSerie: () => ({ mutateAsync: jest.fn(), isPending: false }),
   useAnteprimaSerie: (chi: ChiViene | null, r: RichiestaSerie | null) => {
     if (r) mockRichiesteAnteprima.push({ chi, r });
     return { ...mockAnteprima, data: r ? mockAnteprima.data : undefined, refetch: jest.fn() };

@@ -32,6 +32,7 @@ jest.mock('@/lib/gestionale', () => ({
     return { ...mockLettura, refetch: jest.fn() };
   },
   useAnnullaAppuntamentoSalone: () => ({ mutate: mockAnnulla, isPending: false }),
+  useFermaSerie: () => ({ mutate: jest.fn(), isPending: false }),
   useSegnaMancatoSalone: () => ({ mutate: mockMancato, isPending: false }),
   useSoloLettura: () => mockSoloLettura,
 }));

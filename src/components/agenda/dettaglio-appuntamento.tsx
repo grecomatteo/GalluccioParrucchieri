@@ -2,7 +2,9 @@
 // finestra centrata da 900 punti. Cliente con i suoi conteggi, quando, servizio con il prezzo,
 // barbiere, fisso e fuori orario; Chiama e WhatsApp se c'è un telefono, Sposta (apre lo spostamento),
 // Annulla con la conferma che dice chi viene avvisato, "Segna come non venuto" da un'ora prima
-// dell'inizio ed "Era venuto"; sotto, lo storico. Il server ricontrolla ogni azione: se rifiuta
+// dell'inizio ed "Era venuto"; sotto, lo storico. Per un appuntamento fisso (PR 17) Sposta chiede
+// "Solo questo" o "Questo e i successivi", "Ferma l'appuntamento fisso" chiede conferma e, dieci
+// giorni prima dell'ultima data, "Finisce il …" offre il rinnovo. Il server ricontrolla ogni azione: se rifiuta
 // (cambiato da un altro, già iniziato) il dettaglio è già stato riletto e lo dice.
 import { useIsFocused } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -11,6 +13,7 @@ import { AccessibilityInfo, Linking, Pressable, View } from 'react-native';
 import { spazioSuSito } from '@/components/accessibilita';
 import { Avatar, ingombroAvatar } from '@/components/avatar';
 import { AvvisoInLinea } from '@/components/avviso';
+import { AzioneTesto } from '@/components/azione-testo';
 import { CardValori, CardValoriSkeleton, type VoceValore } from '@/components/card-valori';
 import { ErroreSezione } from '@/components/home/sezione';
 import { Icona, type NomeIcona } from '@/components/icona';
@@ -27,6 +30,14 @@ import {
   erroreDelSalone,
   fissoTesto,
   fraseStorico,
+  giornoNelSalone,
+  puoCambiareSerie,
+  puoFermareSerie,
+  puoRinnovare,
+  rigaFisso,
+  rinnovoDa,
+  testoRinnovo,
+  useFermaSerie,
   nomeCliente,
   quandoTesto,
   rigaCliente,
@@ -40,6 +51,7 @@ import {
 } from '@/lib/gestionale';
 import { prezzoEsteso } from '@/lib/prenotazione';
 import { telefonoLeggibile, useSalone } from '@/lib/salone';
+import { partiNelFuso } from '@/lib/salone/fuso';
 import { tema } from '@/theme';
 import { useInColonna } from '@/theme/scala-sito';
 
@@ -48,23 +60,39 @@ export type PropsDettaglioAgenda = {
   id: string | null;
   /** A pannello chiuso e sparito: la schermata torna all'agenda. */
   onChiuso: () => void;
-  /** "Sposta": a pannello chiuso, il selettore dello spostamento. */
+  /** "Sposta" ("Solo questo" per un fisso): a pannello chiuso, il selettore dello spostamento. */
   onSposta: (id: string) => void;
+  /** "Questo e i successivi": a pannello chiuso, il modulo del fisso con i valori di adesso. */
+  onCambiaSerie: (id: string) => void;
+  /** "Rinnova": a pannello chiuso, il modulo del fisso con le date dopo l'ultima. */
+  onRinnova: (id: string) => void;
 };
 
-export function DettaglioAgenda({ id, onChiuso, onSposta }: PropsDettaglioAgenda) {
+type AzioniFuori = Pick<PropsDettaglioAgenda, 'onSposta' | 'onCambiaSerie' | 'onRinnova'>;
+
+export function DettaglioAgenda({
+  id,
+  onChiuso,
+  onSposta,
+  onCambiaSerie,
+  onRinnova,
+}: PropsDettaglioAgenda) {
   const [aperto, setAperto] = useState(true);
   const [occupato, setOccupato] = useState(false);
-  // "Sposta" chiude prima il pannello (sul telefono è una finestra sopra tutto, che coprirebbe la
-  // schermata dopo) e solo a pannello sparito apre lo spostamento.
-  const daSpostare = useRef<string | null>(null);
+  // Sposta, "Questo e i successivi" e Rinnova chiudono prima il pannello (sul telefono è una
+  // finestra sopra tutto, che coprirebbe la schermata dopo) e solo a pannello sparito la aprono.
+  const daAprire = useRef<(() => void) | null>(null);
   const chiudi = () => setAperto(false);
+  const poi = (apri: () => void) => {
+    daAprire.current = apri;
+    chiudi();
+  };
   return (
     <PannelloDalBasso
       visibile={aperto}
       onChiudi={chiudi}
       onChiuso={() => {
-        if (daSpostare.current) onSposta(daSpostare.current);
+        if (daAprire.current) daAprire.current();
         else onChiuso();
       }}
       chiudibile={!occupato}
@@ -74,10 +102,9 @@ export function DettaglioAgenda({ id, onChiuso, onSposta }: PropsDettaglioAgenda
         id={id}
         onChiudi={chiudi}
         onOccupato={setOccupato}
-        onSposta={(daId) => {
-          daSpostare.current = daId;
-          chiudi();
-        }}
+        onSposta={(daId) => poi(() => onSposta(daId))}
+        onCambiaSerie={(daId) => poi(() => onCambiaSerie(daId))}
+        onRinnova={(daId) => poi(() => onRinnova(daId))}
       />
     </PannelloDalBasso>
   );
@@ -87,13 +114,12 @@ function Contenuto({
   id,
   onChiudi,
   onOccupato,
-  onSposta,
+  ...fuori
 }: {
   id: string | null;
   onChiudi: () => void;
   onOccupato: (occupato: boolean) => void;
-  onSposta: (id: string) => void;
-}) {
+} & AzioniFuori) {
   const attiva = useIsFocused();
   const lettura = useDettaglioAppuntamento(id, { attiva });
   const salone = useSalone();
@@ -128,7 +154,7 @@ function Contenuto({
       fuso={fuso}
       onChiudi={onChiudi}
       onOccupato={onOccupato}
-      onSposta={onSposta}
+      {...fuori}
     />
   );
 }
@@ -137,25 +163,30 @@ function apri(url: string) {
   void Linking.openURL(url).catch(() => undefined);
 }
 
+/** Il dettaglio o, al suo posto nello stesso pannello, una domanda. */
+type Vista = 'dettaglio' | 'annulla' | 'quale' | 'ferma';
+
 function Dettaglio({
   d,
   fuso,
   onChiudi,
   onOccupato,
   onSposta,
+  onCambiaSerie,
+  onRinnova,
 }: {
   d: DettaglioAppuntamento;
   fuso: string;
   onChiudi: () => void;
   onOccupato: (occupato: boolean) => void;
-  onSposta: (id: string) => void;
-}) {
+} & AzioniFuori) {
   // Le azioni cambiano da sole a un'ora dall'inizio, all'inizio e alla fine.
   const adesso = useAdessoAl([new Date(d.inizio.getTime() - anticipoNonVenuto), d.inizio, d.fine]);
   const soloLettura = useSoloLettura();
   const annulla = useAnnullaAppuntamentoSalone();
   const mancato = useSegnaMancatoSalone();
-  const [conferma, setConferma] = useState(false);
+  const ferma = useFermaSerie();
+  const [vista, setVista] = useState<Vista>('dettaglio');
   const [rifiuto, setRifiuto] = useState<ErroreSalone | null>(null);
   const inviando = useRef(false);
   // Se il dettaglio sparisce a metà di un'azione (l'appuntamento non si legge più) le risposte di
@@ -169,6 +200,15 @@ function Dettaglio({
     azioni.contatti && d.cliente.tipo !== 'anonimo' && d.cliente.telefono
       ? collegamentiCliente(d.cliente.telefono)
       : null;
+  // L'appuntamento fisso: le azioni sulla serie solo se è ancora attiva (fermarla) e ha un cliente
+  // (cambiarla, rinnovarla: la serie di un account eliminato no).
+  const serie = d.serie;
+  const serieAttiva = puoFermareSerie(d);
+  const cambiaSerie = puoCambiareSerie(d, adesso);
+  const oggi = giornoNelSalone(adesso, fuso) ?? '';
+  const annoAdesso = partiNelFuso(adesso, fuso).anno;
+  const ultimoDaRinnovare =
+    serie && puoRinnovare(d, adesso, fuso) ? rinnovoDa(serie, adesso, fuso) : null;
 
   function esito(
     chiamata: (opzioni: { onSuccess: () => void; onError: (e: unknown) => void }) => void,
@@ -188,7 +228,7 @@ function Dettaglio({
         inviando.current = false;
         onOccupato(false);
         setRifiuto(erroreDelSalone(e, { barbiere: d.barbiere, cliente: nome }));
-        setConferma(false);
+        setVista('dettaglio');
       },
     });
   }
@@ -207,7 +247,78 @@ function Dettaglio({
       () => undefined,
     );
 
-  if (conferma) {
+  const confermaFerma = (serieId: string) =>
+    esito(
+      (o) => ferma.mutate({ serieId, appuntamentoId: d.id }, o),
+      () => {
+        AccessibilityInfo.announceForAccessibility('Appuntamento fisso fermato');
+        onChiudi();
+      },
+    );
+
+  if (vista === 'quale' && serie) {
+    return (
+      <View style={{ gap: tema.spazio.m }} testID="sposta-quale">
+        <Titolo livello="s">Cosa sposti?</Titolo>
+        <Testo colore="testoSecondario">{`${fissoTesto(serie)}, con ${d.barbiere}${d.barbiere.endsWith('.') ? '' : '.'}`}</Testo>
+        <Pulsante
+          titolo="Solo questo"
+          variante="secondario"
+          onPress={() => onSposta(d.id)}
+          testID="solo-questo"
+        />
+        <Pulsante
+          titolo="Questo e i successivi"
+          variante="secondario"
+          onPress={() => onCambiaSerie(d.id)}
+          testID="questo-e-successivi"
+        />
+        <AzioneTesto
+          titolo="Indietro"
+          etichetta="Torna al dettaglio"
+          onPress={() => setVista('dettaglio')}
+          testID="quale-indietro"
+        />
+      </View>
+    );
+  }
+
+  if (vista === 'ferma' && serie?.id) {
+    const serieId = serie.id;
+    const quanti = serie.prossimi;
+    const avviso =
+      d.cliente.tipo === 'app'
+        ? `Avvisiamo ${d.cliente.nome} con un messaggio solo.`
+        : d.cliente.tipo === 'senza_app'
+          ? `${d.cliente.nome} non ha l’app: per avvisare, chiama tu.`
+          : 'I posti si liberano subito.';
+    const annullati =
+      quanti === 1
+        ? 'Annullo l’appuntamento che resta da fare.'
+        : `Annullo i ${quanti} appuntamenti che restano da fare.`;
+    return (
+      <View style={{ gap: tema.spazio.m }} testID="conferma-ferma">
+        <Titolo livello="s">Fermare l’appuntamento fisso?</Titolo>
+        <Testo colore="testoSecondario">{`${fissoTesto(serie)}. ${annullati} Quelli passati restano nello storico. ${avviso}`}</Testo>
+        <Pulsante
+          titolo="Sì, ferma"
+          variante="pericolo"
+          inCaricamento={ferma.isPending}
+          disattivato={soloLettura}
+          onPress={() => confermaFerma(serieId)}
+          testID="conferma-ferma-serie"
+        />
+        <Pulsante
+          titolo="No, lo tengo"
+          variante="secondario"
+          disattivato={ferma.isPending}
+          onPress={() => setVista('dettaglio')}
+        />
+      </View>
+    );
+  }
+
+  if (vista === 'annulla') {
     const avviso =
       d.cliente.tipo === 'app'
         ? `Avvisiamo ${d.cliente.nome} con una notifica e un’email.`
@@ -217,7 +328,9 @@ function Dettaglio({
     return (
       <View style={{ gap: tema.spazio.m }} testID="conferma-annulla">
         <Titolo livello="s">Annullare l’appuntamento?</Titolo>
-        <Testo colore="testoSecondario">{`${quandoTesto(d.inizio, d.fine, fuso, adesso)} con ${d.barbiere}. ${avviso}`}</Testo>
+        <Testo colore="testoSecondario">{`${quandoTesto(d.inizio, d.fine, fuso, adesso)} con ${d.barbiere}. ${avviso}${
+          serieAttiva ? ' Gli altri appuntamenti fissi restano.' : ''
+        }`}</Testo>
         <Pulsante
           titolo="Sì, annulla"
           variante="pericolo"
@@ -230,7 +343,7 @@ function Dettaglio({
           titolo="No, lo tengo"
           variante="secondario"
           disattivato={annulla.isPending}
-          onPress={() => setConferma(false)}
+          onPress={() => setVista('dettaglio')}
         />
       </View>
     );
@@ -242,14 +355,14 @@ function Dettaglio({
     { etichetta: 'Barbiere', valore: d.barbiere },
   ];
   if (d.serieId) {
-    voci.push({ etichetta: 'Fisso', valore: d.serie ? fissoTesto(d.serie) : 'Sì' });
+    voci.push({ etichetta: 'Fisso', valore: serie ? rigaFisso(serie, annoAdesso) : 'Sì' });
   }
   if (d.fuoriOrario) voci.push({ etichetta: 'Orario', valore: 'Fuori orario' });
   if (d.cliente.tipo !== 'anonimo' && d.cliente.telefono) {
     voci.push({ etichetta: 'Telefono', valore: telefonoLeggibile(d.cliente.telefono) });
   }
 
-  const scrive = azioni.modifica || azioni.nonVenuto || azioni.eraVenuto;
+  const scrive = azioni.modifica || azioni.nonVenuto || azioni.eraVenuto || serieAttiva;
   return (
     <View style={{ gap: tema.spazio.m }} testID="dettaglio-agenda">
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: tema.spazio.m }}>
@@ -307,7 +420,7 @@ function Dettaglio({
                 icona="data"
                 etichetta="Sposta l’appuntamento"
                 disattivato={soloLettura}
-                onPress={() => onSposta(d.id)}
+                onPress={() => (cambiaSerie ? setVista('quale') : onSposta(d.id))}
                 testID="sposta"
               />
               <Azione
@@ -318,7 +431,7 @@ function Dettaglio({
                 disattivato={soloLettura}
                 onPress={() => {
                   setRifiuto(null);
-                  setConferma(true);
+                  setVista('annulla');
                 }}
                 testID="annulla"
               />
@@ -343,6 +456,30 @@ function Dettaglio({
           disattivato={soloLettura}
           onPress={() => segna(false)}
           testID="era-venuto"
+        />
+      ) : null}
+      {ultimoDaRinnovare ? (
+        <View style={{ gap: tema.spazio.xs }} testID="rinnova">
+          <Testo stile="secondario">{`${testoRinnovo(ultimoDaRinnovare, oggi, annoAdesso)}.`}</Testo>
+          <Pulsante
+            titolo="Rinnova l’appuntamento fisso"
+            variante="secondario"
+            disattivato={soloLettura}
+            onPress={() => onRinnova(d.id)}
+            testID="rinnova-serie"
+          />
+        </View>
+      ) : null}
+      {serieAttiva ? (
+        <Pulsante
+          titolo="Ferma l’appuntamento fisso"
+          variante="secondario"
+          disattivato={soloLettura}
+          onPress={() => {
+            setRifiuto(null);
+            setVista('ferma');
+          }}
+          testID="ferma-serie"
         />
       ) : null}
       {d.storico.length > 0 ? (

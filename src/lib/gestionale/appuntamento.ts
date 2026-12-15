@@ -77,13 +77,37 @@ export type DettaglioAppuntamento = {
    */
   versione: string;
   serieId: string | null;
-  /** L'appuntamento fisso di cui fa parte (0036): ogni quante settimane e in che giorno. */
-  serie: { ogniSettimane: number; giornoSettimana: number } | null;
+  /** L'appuntamento fisso di cui fa parte (0036). */
+  serie: SerieDelDettaglio | null;
   fuoriOrario: boolean;
   fuoriOrarioOk: boolean;
   cliente: ClienteDettaglio;
   /** Dal più vecchio. */
   storico: VoceStorico[];
+};
+
+/**
+ * L'appuntamento fisso visto dal dettaglio (0036): cadenza e giorno sono obbligatori, il resto
+ * può mancare in una risposta rovinata e spegne solo le azioni che ne hanno bisogno.
+ */
+export type SerieDelDettaglio = {
+  id: string | null;
+  ogniSettimane: number;
+  /** 1 = lunedì. */
+  giornoSettimana: number;
+  /** "HH:MM" nel fuso del salone. */
+  ora: string | null;
+  /** AAAA-MM-GG. */
+  dal: string | null;
+  finoAl: string | null;
+  /** Fermata dallo staff ("Ferma"): niente più azioni sulla serie. */
+  fermata: boolean;
+  /** Cambiata con "Questo e i successivi": le azioni stanno sulla serie nuova. */
+  sostituitaDa: string | null;
+  /** Quanti appuntamenti della serie restano da fare. */
+  prossimi: number;
+  /** L'inizio dell'ultimo appuntamento da fare della serie. */
+  ultimo: Date | null;
 };
 
 type Oggetto = Record<string, unknown>;
@@ -156,7 +180,23 @@ function serie(v: unknown): DettaglioAppuntamento['serie'] {
   if (typeof giorno !== 'number' || !Number.isInteger(giorno) || giorno < 1 || giorno > 7) {
     return null;
   }
-  return { ogniSettimane: ogni, giornoSettimana: giorno };
+  const ora = testo(o?.ora);
+  return {
+    id: testo(o?.id),
+    ogniSettimane: ogni,
+    giornoSettimana: giorno,
+    ora: ora && /^([01]\d|2[0-3]):[0-5]\d$/.test(ora) ? ora : null,
+    dal: giornoValido(o?.dal),
+    finoAl: giornoValido(o?.fino_al),
+    fermata: typeof o?.fermata_il === 'string' && o.fermata_il.length > 0,
+    sostituitaDa: testo(o?.sostituita_da),
+    prossimi: numero(o?.prossimi),
+    ultimo: istante(o?.ultimo),
+  };
+}
+
+function giornoValido(v: unknown): string | null {
+  return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
 }
 
 function voce(v: unknown): VoceStorico | null {
