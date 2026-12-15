@@ -18,6 +18,7 @@ export type VoceSalone = {
     | '/salone/orari'
     | '/salone/regole'
     | '/salone/accessi'
+    | '/salone/avvisi'
     | '/salone/servizi'
     | '/salone/barbieri'
     | null;
@@ -75,6 +76,14 @@ const gruppi: readonly (readonly VoceSalone[])[] = [
       descrizione: 'Proprietari e barbieri con l’accesso al gestionale',
       icona: 'scudo',
       rotta: '/salone/accessi',
+      barbiere: false,
+    },
+    {
+      chiave: 'avvisi-telegram',
+      titolo: 'Avvisi su Telegram',
+      descrizione: 'Se le notifiche ai clienti si fermano',
+      icona: 'campanella',
+      rotta: '/salone/avvisi',
       barbiere: false,
     },
   ],

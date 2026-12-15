@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
+import { act, useSyncExternalStore } from 'react';
 
 import Carta from '@/app/(cliente)/carta';
 import Informativa from '@/app/informativa';
@@ -11,7 +12,37 @@ import { useSessione } from '@/lib/sessione';
 import type { Fascia } from '@/theme';
 import { larghezzaColonna, spazioTraSezioni } from '@/lib/navigazione/colonna-cliente';
 
-const mockInVista = jest.fn(() => true);
+// Nell'app sessione e vista sono iscrizioni: quando cambiano, il componente che le legge si
+// ridisegna da solo. I finti qui restituiscono solo un valore, e con il React Compiler un
+// componente già disegnato non si ridisegna perché il genitore lo fa: ogni cambio passa quindi da
+// questo piccolo negozio, che fa ridisegnare chi legge i finti come farebbe l'iscrizione vera.
+const ascoltatori = new Set<() => void>();
+let versione = 0;
+function useVersioneFinta() {
+  return useSyncExternalStore(
+    (avvisa) => {
+      ascoltatori.add(avvisa);
+      return () => ascoltatori.delete(avvisa);
+    },
+    () => versione,
+  );
+}
+function avvisaCambio() {
+  versione += 1;
+  if (ascoltatori.size > 0) void act(() => ascoltatori.forEach((avvisa) => avvisa()));
+}
+let inVista = true;
+function useInVistaFinta() {
+  useVersioneFinta();
+  return inVista;
+}
+/** La schermata entra o esce di vista mentre è montata. */
+function inVistaFinta(si: boolean) {
+  inVista = si;
+  avvisaCambio();
+}
+
+const mockInVista = jest.fn<boolean, []>(() => true);
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: jest.fn() },
   useCanGoBack: () => true,
@@ -31,11 +62,16 @@ jest.mock('@/theme', () => ({
 }));
 
 function collegato(si: boolean, caricamento = false) {
-  jest.mocked(useSessione).mockReturnValue({
+  const valore = {
     sessione: si ? ({ user: { id: 'anna', email: 'anna@example.com' } } as never) : null,
     caricamento,
     configurato: true,
+  };
+  jest.mocked(useSessione).mockImplementation(function useSessioneFinta() {
+    useVersioneFinta();
+    return valore;
   });
+  avvisaCambio();
 }
 
 const schede = ['index', 'prenota', 'carta', 'profilo'] as const;
@@ -56,7 +92,8 @@ async function mostraMenu(attiva: (typeof schede)[number]) {
 
 beforeEach(() => {
   jest.clearAllMocks();
-  mockInVista.mockReturnValue(true);
+  inVista = true;
+  mockInVista.mockImplementation(useInVistaFinta);
   mockFascia.mockReturnValue('compatta');
   dimenticaRitorno();
 });
@@ -175,7 +212,7 @@ describe('guardia delle schede', () => {
 describe('guardia delle schede rimaste montate', () => {
   it('fuori vista non sposta nessuno quando l’account esce', async () => {
     collegato(true);
-    mockInVista.mockReturnValue(false);
+    inVistaFinta(false);
     const vista = await render(<Carta />);
 
     collegato(false);
@@ -186,12 +223,12 @@ describe('guardia delle schede rimaste montate', () => {
 
   it('tornata in vista dopo un’uscita avvenuta altrove porta al benvenuto, non allo skeleton', async () => {
     collegato(true);
-    mockInVista.mockReturnValue(false);
+    inVistaFinta(false);
     const vista = await render(<Carta />);
     collegato(false);
     await vista.rerender(<Carta />);
 
-    mockInVista.mockReturnValue(true);
+    inVistaFinta(true);
     await vista.rerender(<Carta />);
 
     expect(router.replace).toHaveBeenCalledWith('/accesso');
@@ -205,9 +242,9 @@ describe('guardia delle schede rimaste montate', () => {
     await vista.rerender(<Carta />);
     expect(router.replace).toHaveBeenLastCalledWith('/');
 
-    mockInVista.mockReturnValue(false);
+    inVistaFinta(false);
     await vista.rerender(<Carta />);
-    mockInVista.mockReturnValue(true);
+    inVistaFinta(true);
     await vista.rerender(<Carta />);
 
     expect(router.replace).toHaveBeenLastCalledWith('/accesso');

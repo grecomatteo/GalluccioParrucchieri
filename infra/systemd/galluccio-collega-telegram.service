@@ -1,0 +1,14 @@
+# Avvisi su Telegram: legge i messaggi arrivati al bot e collega le chat dei proprietari che hanno
+# premuto "Avvia" dal gestionale (vedi docs/guida/produzione.md, Allarmi).
+[Unit]
+Description=Galluccio: collegamento delle chat di Telegram dei proprietari
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+# Stessa cartella dei controlli: qui c'è l'offset dei messaggi già letti.
+StateDirectory=galluccio-controlli
+StateDirectoryMode=0700
+TimeoutStartSec=2min
+ExecStart=/bin/sh /opt/apps/galluccio/infra/scripts/controlli.sh --collega

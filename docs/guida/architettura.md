@@ -77,6 +77,20 @@ termini.tsx               /termini, pubblica
 - **Pagina che non esiste**: `src/app/+not-found.tsx` mostra "Questa pagina non c'è." con "Torna alla Home", nello stile dell'app e non indicizzata. Prima compariva la pagina di Expo Router in inglese ("Unmatched Route", "Sitemap"; report di prova 0.2.0, P6). È nella prova delle schermate come `pagina-non-trovata`.
 - **Niente `/_sitemap`**: il plugin `expo-router` in `app.config.ts` ha `sitemap: false`, così né il sito né l'app mostrano la pagina di Expo Router con l'elenco di tutte le rotte.
 
+## React Compiler e ora corrente
+
+L'app gira con il React Compiler acceso (`experiments.reactCompiler` in `app.config.ts`): memorizza da solo valori e componenti, quindi niente `useMemo` e `memo` scritti a mano dove non servono. Il compilatore tratta ogni funzione chiamata durante il disegno come pura: ne tiene il risultato finché non cambiano i suoi argomenti. Per quasi tutto va bene, non per l'ora corrente.
+
+Regola: **l'ora e il giorno di adesso si leggono da uno stato, mai con `adessoServer()` o `new Date()` durante il disegno**, se la schermata deve cambiare da sola col passare del tempo. Una chiamata durante il disegno resta ferma al primo disegno: un "ridisegna" non basta. Gli strumenti pronti:
+
+| Serve                                                                                                       | Hook                                                          |
+| ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Adesso, che cambia agli istanti che contano (limite per spostare, inizio, fine) e al ritorno in primo piano | `useAdessoAl(istanti)` in `src/lib/appuntamenti/ridisegna.ts` |
+| Adesso arrotondato al minuto, con un timer solo                                                             | `useMinuto(attivo)` in `src/lib/gestionale/adesso.ts`         |
+| Oggi nel fuso del salone, che passa al giorno dopo a mezzanotte                                             | `useOggiNelSalone(fuso, attiva)`, stesso file                 |
+
+Leggere l'ora dentro un gestore (`onPress`, `useCallback` chiamato da un evento) va bene: lì si legge a ogni chiamata. I test girano con il compilatore acceso (`babel.config.js`, solo quando a trasformare è Jest), così provano lo stesso codice dell'app: prima della revisione finale della tappa 3 i test passavano mentre nell'app vera l'agenda lasciata accesa di notte restava su ieri. Nei test, un finto che sostituisce un'iscrizione (sessione, schermata in vista) deve far ridisegnare chi lo legge quando cambia valore (esempio in `src/__tests__/navigazione/menu.test.tsx`), perché un componente già disegnato non si ridisegna solo perché lo fa il genitore.
+
 ## Livello dati
 
 Le schermate leggono i dati con TanStack Query (`@tanstack/react-query`), con un solo client in `src/lib/dati/`, montato da `DatiProvider` in `src/app/_layout.tsx`.

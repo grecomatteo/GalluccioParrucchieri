@@ -26,7 +26,7 @@ import {
   statoTesto,
   useAnnulla,
   useMieiAppuntamenti,
-  useRidisegnaAl,
+  useAdessoAl,
   useRileggiSeManca,
   type Appuntamento,
 } from '@/lib/appuntamenti';
@@ -162,8 +162,7 @@ function Contenuto({
   // Con il testo grande "Calendario" e "Indicazioni" vanno uno sotto l'altro se non stanno.
   const inColonna = useInColonna();
   const collegamenti = contattiLetti ?? {};
-  const adesso = adessoServer();
-  useRidisegnaAl([a.modificabileFino, a.inizio, a.fine], adesso);
+  const adesso = useAdessoAl([a.modificabileFino, a.inizio, a.fine]);
   const futuro = a.stato === 'prenotato' && a.fine > adesso;
   const iniziato = a.inizio <= adesso;
   const siDisdice = modificabile(a, adesso);

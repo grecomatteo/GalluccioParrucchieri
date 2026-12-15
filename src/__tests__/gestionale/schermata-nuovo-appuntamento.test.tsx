@@ -96,6 +96,15 @@ jest.mock('@/lib/gestionale', () => ({
   useServiziDelSalone: () => ({ data: mockCatalogo, isError: false, refetch: jest.fn() }),
   useNuovoAppuntamentoSalone: () => ({ mutateAsync: mockSalva, isPending: mockInCorso }),
   useModificaAppuntamentoSalone: () => ({ mutateAsync: mockModifica, isPending: false }),
+  // L'appuntamento fisso ha i suoi test (schermata-appuntamento-fisso).
+  useCreaSerie: () => ({ mutateAsync: jest.fn(), isPending: false }),
+  useCambiaSerie: () => ({ mutateAsync: jest.fn(), isPending: false }),
+  useAnteprimaSerie: () => ({
+    data: undefined,
+    isError: false,
+    isPlaceholderData: false,
+    refetch: jest.fn(),
+  }),
   useDettaglioAppuntamento: () => ({
     ...jest.requireActual<typeof import('react')>('react').useSyncExternalStore(
       (a: () => void) => {
@@ -538,6 +547,8 @@ describe('sposta', () => {
     expect(screen.getByTestId('stai-spostando')).toHaveTextContent(/Marco Rossi/);
     expect(screen.getByText('Dove lo sposti?')).toBeOnTheScreen();
     expect(screen.queryByLabelText('Chi viene')).toBeNull();
+    // Spostando si sposta solo questa data: niente "Si ripete".
+    expect(screen.queryByTestId('riga-ripete')).toBeNull();
     expect(screen.getByLabelText('Barbiere: Luigi')).toBeOnTheScreen();
     expect(screen.getByLabelText('Giorno e ora: Giovedì 17 dicembre · 17:30')).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('riga-quando'));

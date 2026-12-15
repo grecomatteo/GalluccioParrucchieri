@@ -32,6 +32,7 @@ jest.mock('@/lib/gestionale', () => ({
     return { ...mockLettura, refetch: jest.fn() };
   },
   useAnnullaAppuntamentoSalone: () => ({ mutate: mockAnnulla, isPending: false }),
+  useFermaSerie: () => ({ mutate: jest.fn(), isPending: false }),
   useSegnaMancatoSalone: () => ({ mutate: mockMancato, isPending: false }),
   useSoloLettura: () => mockSoloLettura,
 }));
@@ -217,6 +218,32 @@ it('da un’ora prima: "Segna come non venuto"; poi "Era venuto" torna indietro'
   expect(screen.queryByTestId('annulla')).toBeNull();
   await fireEvent.press(screen.getByTestId('era-venuto'));
   expect(mockMancato).toHaveBeenLastCalledWith({ id, mancato: false }, expect.anything());
+});
+
+it('aperto prima, le azioni cambiano da sole all’ora giusta (anche con il React Compiler)', async () => {
+  jest.useFakeTimers();
+  try {
+    // 16:29:30 a Roma: l'appuntamento è alle 17:30, "non venuto" si può segnare dalle 16:30.
+    mockAdesso = '2026-12-10T15:29:30Z';
+    await apri();
+    expect(screen.queryByTestId('non-venuto')).toBeNull();
+    expect(screen.getByTestId('annulla')).toBeOnTheScreen();
+
+    mockAdesso = '2026-12-10T15:30:01Z';
+    await act(async () => {
+      jest.advanceTimersByTime(31_000);
+    });
+    expect(screen.getByTestId('non-venuto')).toBeOnTheScreen();
+
+    // All'inizio "Annulla" sparisce.
+    mockAdesso = '2026-12-10T16:30:01Z';
+    await act(async () => {
+      jest.advanceTimersByTime(60 * 60_000);
+    });
+    expect(screen.queryByTestId('annulla')).toBeNull();
+  } finally {
+    jest.useRealTimers();
+  }
 });
 
 it('passato e fatto, o annullato: dati e storico, nessuna azione', async () => {

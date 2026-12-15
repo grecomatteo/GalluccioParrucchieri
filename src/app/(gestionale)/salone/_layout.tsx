@@ -69,6 +69,7 @@ export default function LayoutSalone() {
       <Stack.Screen name="chiusure/nuova" {...sottopagina('Nuova chiusura')} />
       <Stack.Screen name="chiusure/[id]" {...sottopagina('Chiusura')} />
       <Stack.Screen name="accessi" {...sottopagina('Chi può entrare')} />
+      <Stack.Screen name="avvisi" {...sottopagina('Avvisi su Telegram')} />
       {/* Una pagina per persona: da "Collegata a Dario" si apre una pagina nuova, non quella di
           prima con i valori scelti per un altro. Il doppio tocco sulla stessa persona resta una. */}
       <Stack.Screen
