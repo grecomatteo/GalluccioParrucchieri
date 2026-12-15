@@ -344,6 +344,39 @@ const orariLiberiSalone = ['10:00', '10:30', '11:15', '13:00', '14:30', '15:30',
     lascia_buco: ora === '11:15' || ora === '14:30',
   }),
 );
+// L'anteprima di un appuntamento fisso (anteprima_serie, 0036): le date dalla prima alla fine ogni
+// N settimane, con un esito per tipo nelle prime settimane (come la schermata 28: Natale chiuso).
+function anteprimaSerie({ inizio, ogni_settimane: ogni = 1, fino_al: fino } = {}) {
+  const primo = new Date(inizio ?? '2026-12-10T11:30:00Z');
+  const ultimo = new Date(`${fino ?? '2027-06-10'}T23:59:59Z`);
+  const esiti = { 2: ['chiuso', null], 3: ['occupato', 'Bruno V.'], 5: ['fuori_orario', null] };
+  const date = [];
+  for (let t = primo.getTime(), i = 0; t <= ultimo.getTime(); t += ogni * 7 * 86_400_000, i += 1) {
+    const [esito, con] = esiti[i] ?? ['libero', null];
+    const giorno = new Date(t).toISOString().slice(0, 10);
+    date.push({
+      giorno,
+      inizio: new Date(t).toISOString(),
+      fine: new Date(t + 1_800_000).toISOString(),
+      esito,
+      con,
+    });
+  }
+  const conta = (e) => date.filter((d) => d.esito === e).length;
+  return {
+    giorno_settimana: ((primo.getUTCDay() + 6) % 7) + 1,
+    ora: '12:30',
+    ogni_settimane: ogni,
+    dal: date[0]?.giorno,
+    fino_al: fino,
+    conteggi: {
+      libero: conta('libero'),
+      fuori_orario: conta('fuori_orario'),
+      saltate: date.length - conta('libero') - conta('fuori_orario'),
+    },
+    date,
+  };
+}
 // Per "I tuoi appuntamenti" (miei_appuntamenti): un prossimo e qualche passato.
 const mieiAppuntamenti = [
   ['a0000001', '2026-12-10T16:30:00Z', 60, 'prenotato', null, 3, 0],
@@ -797,6 +830,26 @@ const schermate = [
     staff: 'proprietario',
     azione: apriSceltaOra,
   },
+  // L'appuntamento fisso (schermata 28): "Si ripete" ogni settimana con le prossime date, la scelta
+  // della cadenza e quella della fine.
+  {
+    nome: 'gestionale-nuovo-fisso',
+    percorso: `/agenda/nuovo?barbiere=${barbieri[0].id}&inizio=2026-12-10T11:30:00.000Z`,
+    staff: 'proprietario',
+    azione: fissoCompilato,
+  },
+  {
+    nome: 'gestionale-nuovo-fisso-cadenza',
+    percorso: `/agenda/nuovo?barbiere=${barbieri[0].id}&inizio=2026-12-10T11:30:00.000Z`,
+    staff: 'proprietario',
+    azione: apriCadenza,
+  },
+  {
+    nome: 'gestionale-nuovo-fisso-fino',
+    percorso: `/agenda/nuovo?barbiere=${barbieri[0].id}&inizio=2026-12-10T11:30:00.000Z`,
+    staff: 'proprietario',
+    azione: apriFino,
+  },
   {
     nome: 'gestionale-sposta',
     percorso: '/agenda/nuovo?sposta=c0000003-0000-4000-8000-000000000000',
@@ -1106,6 +1159,32 @@ async function nomeNuovoCompilato(pagina) {
   await pagina.evaluate(() => document.activeElement?.blur());
 }
 
+async function apriCadenza(pagina) {
+  await pagina.getByRole('button', { name: /^Servizio/ }).click();
+  await pagina.getByRole('radio', { name: /^Taglio/ }).click();
+  await pagina.waitForTimeout(600);
+  await pagina.getByRole('button', { name: /^Si ripete/ }).click();
+  await pagina.getByRole('radio', { name: /^Ogni 2 settimane/ }).waitFor();
+  await pagina.waitForTimeout(600);
+}
+
+async function fissoCompilato(pagina) {
+  await nomeNuovoCompilato(pagina);
+  await apriCadenza(pagina);
+  await pagina.getByRole('radio', { name: /^Ogni settimana/ }).click();
+  await pagina.getByText(/^\d+ date:/).waitFor();
+  await pagina.waitForTimeout(600);
+}
+
+async function apriFino(pagina) {
+  await apriCadenza(pagina);
+  await pagina.getByRole('radio', { name: /^Ogni settimana/ }).click();
+  await pagina.waitForTimeout(600);
+  await pagina.getByRole('button', { name: /^Fino al/ }).click();
+  await pagina.getByText(/Al massimo fino a/).waitFor();
+  await pagina.waitForTimeout(600);
+}
+
 async function apriSceltaOra(pagina) {
   await pagina.getByRole('button', { name: /^Servizio/ }).click();
   await pagina.getByRole('radio', { name: /^Taglio/ }).click();
@@ -1330,6 +1409,9 @@ async function backendFinto(contesto, stato, ruolo) {
     if (tabella === 'rpc/riepilogo_chiusura') return rispondiJson(route, riepilogoChiusura);
     if (tabella === 'rpc/festivita_proposte') return rispondiJson(route, festivitaProposte);
     if (tabella === 'rpc/orari_liberi_salone') return rispondiJson(route, orariLiberiSalone);
+    if (tabella === 'rpc/anteprima_serie') {
+      return rispondiJson(route, anteprimaSerie(richiesta.postDataJSON() ?? {}));
+    }
     if (tabella === 'rpc/agenda_salone') {
       // Solo l'agenda in lettura (il ruolo è già arrivato): si vede lo skeleton della griglia.
       if (stato === 'attesa-agenda') return;
