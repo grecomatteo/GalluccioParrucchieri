@@ -19,7 +19,7 @@ import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Etichetta, Testo, Titolo } from '@/components/testo';
-import { useRidisegnaAl } from '@/lib/appuntamenti';
+import { useAdessoAl } from '@/lib/appuntamenti';
 import {
   anticipoNonVenuto,
   azioniDettaglio,
@@ -38,7 +38,6 @@ import {
   type DettaglioAppuntamento,
   type ErroreSalone,
 } from '@/lib/gestionale';
-import { adessoServer } from '@/lib/orologio';
 import { prezzoEsteso } from '@/lib/prenotazione';
 import { telefonoLeggibile, useSalone } from '@/lib/salone';
 import { tema } from '@/theme';
@@ -151,9 +150,8 @@ function Dettaglio({
   onOccupato: (occupato: boolean) => void;
   onSposta: (id: string) => void;
 }) {
-  const adesso = adessoServer();
   // Le azioni cambiano da sole a un'ora dall'inizio, all'inizio e alla fine.
-  useRidisegnaAl([new Date(d.inizio.getTime() - anticipoNonVenuto), d.inizio, d.fine], adesso);
+  const adesso = useAdessoAl([new Date(d.inizio.getTime() - anticipoNonVenuto), d.inizio, d.fine]);
   const soloLettura = useSoloLettura();
   const annulla = useAnnullaAppuntamentoSalone();
   const mancato = useSegnaMancatoSalone();

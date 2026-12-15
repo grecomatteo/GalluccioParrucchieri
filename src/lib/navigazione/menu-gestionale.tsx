@@ -11,13 +11,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BarraLaterale } from '@/components/barra-laterale';
 import { BarraMenu, type VoceMenu } from '@/components/barra-menu';
 import { Logo } from '@/components/logo';
-import { MiniCalendario, type DataCalendario, type Mese } from '@/components/mini-calendario';
+import { MiniCalendario, type Mese } from '@/components/mini-calendario';
 import { leggiData, testoData } from '@/components/mini-calendario/mese';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { sfumaturaVelo, VeloInFondo } from '@/components/zona-sicura';
-import { adessoServer } from '@/lib/orologio';
+import { useOggiNelSalone } from '@/lib/gestionale/adesso';
 import { nessunRuolo, useRuolo, type Ruolo } from '@/lib/ruolo';
-import { partiNelFuso, useSalone } from '@/lib/salone';
+import { useSalone } from '@/lib/salone';
 import { tema } from '@/theme';
 
 import { useMenuInAlto } from './menu-cliente';
@@ -106,7 +106,7 @@ function CalendarioLaterale() {
     barbiere?: string;
   }>();
   const fuso = salone.data?.fuso;
-  const oggi = fuso ? oggiNelFuso(fuso) : null;
+  const oggi = leggiData(useOggiNelSalone(fuso, true));
   // Il mese scelto con le frecce vale finché non cambia il giorno dell'agenda: un giorno nuovo
   // (dal calendario o dall'agenda) riporta il calendario sul suo mese.
   const [sfogliato, setSfogliato] = useState<{ perGiorno: string | undefined; mese: Mese } | null>(
@@ -148,13 +148,4 @@ function CalendarioLaterale() {
       }
     />
   );
-}
-
-function oggiNelFuso(fuso: string): DataCalendario | null {
-  try {
-    const { anno, mese, giorno } = partiNelFuso(adessoServer(), fuso);
-    return { anno, mese, giorno };
-  } catch {
-    return null;
-  }
 }
