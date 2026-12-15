@@ -69,3 +69,29 @@ it('id malformato o appuntamento che non si legge: toglie solo il parametro', as
   expect(router.setParams).toHaveBeenCalledWith({ apri: undefined });
   expect(router.push).not.toHaveBeenCalled();
 });
+
+it('con il dettaglio vecchio in cache aspetta la rilettura: va al giorno nuovo', async () => {
+  // Visto ieri, spostato da un altro: in cache c'è ancora il 10, la rilettura dice 12.
+  lettura({
+    data: { inizio: new Date('2026-12-10T10:00:00Z'), barbiereId: 'b1' },
+    isError: false,
+    isFetching: true,
+  });
+  const { rerender } = await renderHook(() => useComeLaSchermata(ID, 'Europe/Rome'));
+  expect(router.setParams).not.toHaveBeenCalled();
+  expect(router.push).not.toHaveBeenCalled();
+
+  lettura({
+    data: { inizio: new Date('2026-12-12T15:00:00Z'), barbiereId: 'b2' },
+    isError: false,
+    isFetching: false,
+  });
+  await rerender({});
+  expect(router.setParams).toHaveBeenCalledWith({
+    giorno: '2026-12-12',
+    barbiere: 'b2',
+    vista: 'giorno',
+    apri: undefined,
+  });
+  expect(router.push).toHaveBeenCalledTimes(1);
+});

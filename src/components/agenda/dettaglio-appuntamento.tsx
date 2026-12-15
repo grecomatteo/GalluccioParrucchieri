@@ -206,7 +206,11 @@ function Dettaglio({
   const segna = (nonVenuto: boolean) =>
     esito(
       (o) => mancato.mutate({ id: d.id, mancato: nonVenuto }, o),
-      () => undefined,
+      // Il pannello resta aperto e cambia: chi usa lo screen reader sente com'è andata.
+      () =>
+        AccessibilityInfo.announceForAccessibility(
+          nonVenuto ? 'Segnato come non venuto' : 'Segnato come venuto',
+        ),
     );
 
   if (conferma) {

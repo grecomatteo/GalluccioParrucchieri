@@ -492,6 +492,33 @@ describe('modifiche del salone', () => {
     expect(inCache?.appuntamenti).toHaveLength(0);
   });
 
+  it('con gli annullati del giorno in cache annulla e non venuto riescono (niente errore finto)', async () => {
+    const finto = clientFinto({
+      'rpc:salone_annulla_appuntamento': { data: null, error: null },
+      'rpc:salone_segna_mancato': { data: null, error: null },
+    });
+    jest.mocked(supabase).mockReturnValue(finto.client);
+    const { client, Contenitore } = contenitore();
+    // Il filtro "Annullati" dell'elenco tiene la sua lettura sotto le agende, con un'altra forma.
+    client.setQueryData(chiaviGestionale.annullati('u1', '2026-12-10'), {
+      dal: '2026-12-10',
+      annullati: [],
+    });
+    const chiave = chiaviGestionale.agenda('u1', { dal: '2026-12-10' });
+    client.setQueryData(chiave, { dal: '2026-12-10', appuntamenti: [{ id, stato: 'prenotato' }] });
+    const { result } = await renderHook(
+      () => ({ annulla: useAnnullaAppuntamentoSalone(), mancato: useSegnaMancatoSalone() }),
+      { wrapper: Contenitore },
+    );
+    await act(() => result.current.mancato.mutateAsync({ id, mancato: true }));
+    await act(() => result.current.annulla.mutateAsync({ id, versione }));
+    expect(client.getQueryData<Agenda>(chiave)?.appuntamenti).toEqual([]);
+    expect(client.getQueryData(chiaviGestionale.annullati('u1', '2026-12-10'))).toEqual({
+      dal: '2026-12-10',
+      annullati: [],
+    });
+  });
+
   it('non venuto ed era venuto cambiano lo stato nella cache subito', async () => {
     const finto = clientFinto({ 'rpc:salone_segna_mancato': { data: null, error: null } });
     jest.mocked(supabase).mockReturnValue(finto.client);

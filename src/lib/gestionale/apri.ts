@@ -13,6 +13,12 @@ import { giornoNelSalone } from './giorni';
 export type LetturaDaAprire = {
   data?: { inizio: Date; barbiereId: string } | undefined;
   isError: boolean;
+  /**
+   * Una rilettura in corso: il dettaglio già in cache (tenuto 5 minuti) può essere di prima
+   * dell'avviso, per esempio con il giorno vecchio di un appuntamento appena spostato. Si aspetta
+   * la lettura nuova, poi si va al giorno.
+   */
+  isFetching?: boolean;
 };
 
 /**
@@ -27,13 +33,14 @@ export function useApriAppuntamento(
 ) {
   const dati = lettura.data;
   const errore = lettura.isError;
+  const inLettura = lettura.isFetching === true;
   useEffect(() => {
     if (parametro === undefined) return;
     if (id === null || errore) {
       router.setParams({ apri: undefined });
       return;
     }
-    if (!dati || !fuso) return;
+    if (!dati || !fuso || inLettura) return;
     const giorno = giornoNelSalone(dati.inizio, fuso);
     router.setParams({
       ...(giorno ? { giorno } : {}),
@@ -42,5 +49,5 @@ export function useApriAppuntamento(
       apri: undefined,
     });
     router.push({ pathname: '/agenda/[id]', params: { id } });
-  }, [parametro, id, dati, errore, fuso]);
+  }, [parametro, id, dati, errore, fuso, inLettura]);
 }
