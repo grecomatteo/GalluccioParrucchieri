@@ -75,11 +75,14 @@ export const erroriOraAMano: Record<'vuota' | 'non_valida' | 'cinque_minuti', st
   cinque_minuti: 'Gli appuntamenti cominciano ogni 5 minuti: per esempio 9:30 o 9:35.',
 };
 
-/** "9", "930", "0930", "9.30", "9:30" → minuti dalla mezzanotte, a passi di 5 minuti. */
+/**
+ * "9", "930", "0930", "9.30", "9:30", "9,30" → minuti dalla mezzanotte, a passi di 5 minuti. La
+ * virgola perché la tastiera dei numeri di Android in italiano spesso ha solo quella.
+ */
 export function leggiOraAMano(testo: string): OraAMano {
   const t = testo.trim();
   if (!t) return { errore: 'vuota' };
-  const parti = /^(\d{1,2})(?:[:.]?(\d{2}))?$/.exec(t);
+  const parti = /^(\d{1,2})(?:[:.,]?(\d{2}))?$/.exec(t);
   if (!parti) return { errore: 'non_valida' };
   const ore = Number(parti[1]);
   const min = parti[2] === undefined ? 0 : Number(parti[2]);

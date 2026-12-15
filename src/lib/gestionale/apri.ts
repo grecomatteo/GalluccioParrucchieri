@@ -13,6 +13,12 @@ import { giornoNelSalone } from './giorni';
 export type LetturaDaAprire = {
   data?: { inizio: Date; barbiereId: string } | undefined;
   isError: boolean;
+  /**
+   * Una rilettura in corso: il dettaglio già in cache (tenuto 5 minuti) può essere di prima
+   * dell'avviso, per esempio con il giorno vecchio di un appuntamento appena spostato. Si aspetta
+   * la lettura nuova, poi si va al giorno.
+   */
+  isFetching?: boolean;
 };
 
 /**
@@ -27,9 +33,17 @@ export function useApriAppuntamento(
 ) {
   const dati = lettura.data;
   const errore = lettura.isError;
+  const inLettura = lettura.isFetching === true;
   useEffect(() => {
     if (parametro === undefined) return;
-    if (id === null || errore) {
+    if (id === null) {
+      router.setParams({ apri: undefined });
+      return;
+    }
+    if (inLettura) return;
+    // Rilettura fallita (rete) con una copia in cache: si apre quella, e il dettaglio riprova da
+    // solo. Senza nessuna copia l'id non si legge: l'agenda resta dov'è.
+    if (errore && !dati) {
       router.setParams({ apri: undefined });
       return;
     }
@@ -42,5 +56,5 @@ export function useApriAppuntamento(
       apri: undefined,
     });
     router.push({ pathname: '/agenda/[id]', params: { id } });
-  }, [parametro, id, dati, errore, fuso]);
+  }, [parametro, id, dati, errore, fuso, inLettura]);
 }

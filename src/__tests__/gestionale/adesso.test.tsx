@@ -51,6 +51,20 @@ describe('useOggiNelSalone', () => {
     expect(result.current).toBe('2026-12-10');
   });
 
+  it('tornata attiva dopo la mezzanotte passa subito al giorno nuovo', async () => {
+    jest.useFakeTimers({ now: new Date('2026-12-10T22:59:30Z') });
+    const { result, rerender } = await renderHook(
+      ({ attiva }: { attiva: boolean }) => useOggiNelSalone('Europe/Rome', attiva),
+      { initialProps: { attiva: false } },
+    );
+    await act(async () => {
+      jest.advanceTimersByTime(2 * 60_000);
+    });
+    expect(result.current).toBe('2026-12-10');
+    await rerender({ attiva: true });
+    expect(result.current).toBe('2026-12-11');
+  });
+
   it('al ritorno in primo piano dopo la notte si rilegge subito', async () => {
     let ascolta: ((s: AppStateStatus) => void) | undefined;
     jest.spyOn(AppState, 'addEventListener').mockImplementation((_tipo, f) => {
