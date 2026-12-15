@@ -722,6 +722,7 @@ export type Database = {
           fino_al: string;
           fuori_orario_ok?: boolean;
           inizio: string;
+          nuovo_cliente?: Json;
           ogni_settimane: number;
           servizio_id: string;
         };

@@ -7,6 +7,10 @@
 // - Cambio e stop: "questo e i successivi" e "ferma" sulle serie appena create mentre i clienti
 //   prenotano gli orari che si liberano. Poi: nessun appuntamento da fare oltre la fine della sua
 //   serie, un solo messaggio di cambio o di stop per serie.
+// - Nome nuovo (0048): nello stesso istante una serie per un nome nuovo, un appuntamento singolo
+//   per un nome nuovo con lo stesso telefono e una seconda serie con lo stesso telefono, sullo
+//   stesso barbiere. Poi: mai 40P01 (ordine dei lock: staff, telefono, barbiere), al più una
+//   scheda per telefono (nessuno ha detto "è un'altra persona"), nessuna serie senza cliente.
 // - Prestazioni: anteprima di 53 date sotto 150 ms (soglia della spec, doppia in CI).
 'use strict';
 
@@ -20,7 +24,9 @@ const uuid = (r) => /^[0-9a-f-]{36}$/.test(r);
 // Rifiuti attesi: orario preso (23P01), una prenotazione già fatta per il servizio, nessuna data
 // libera per la seconda serie, serie appena cambiata o già fermata.
 const AMMESSI =
-  /violates exclusion constraint|Hai già un appuntamento|Nessuna data libera|appena cambiato|già finito/;
+  /violates exclusion constraint|Hai già un appuntamento|Nessuna data libera|appena cambiato|già finito|ce l'ha già un cliente/;
+
+const GIRI_NUOVO = 8;
 
 async function serieSottoCarico({ dati, psql, query, come, q, verifica, conta }) {
   const servizio = dati.servizi[1]; // 30 minuti
@@ -127,6 +133,62 @@ values (${q(barbieri[0])}, ${q(servizio)}, tstzrange(${istante(giorno, 10 * 60 +
     }
     somma(await Promise.all(lavori));
 
+    // --- Nome nuovo: serie e appuntamento singolo con lo stesso telefono, nello stesso istante
+    const nuovo = (n) =>
+      q(
+        JSON.stringify({
+          nome: 'Stress Nuovo',
+          cognome: `N${n}`,
+          telefono: `+3934700${String(n).padStart(5, '0')}`,
+        }),
+      );
+    const viaNuovo = attesa();
+    const lavoriNuovo = [];
+    for (let n = 0; n < GIRI_NUOVO; n += 1) {
+      const giorno = 40 + n;
+      const serieNuova = (minuti) =>
+        psql(
+          viaNuovo +
+            come(
+              proprietario,
+              `select public.crea_serie(null, null, ${q(servizio)}, ${q(barbieri[1])}, ${istante(giorno, minuti)}, 1, current_date + ${giorno} + 56, nuovo_cliente => ${nuovo(n)}) \\g /dev/null`,
+            ),
+        );
+      lavoriNuovo.push(
+        serieNuova(18 * 60),
+        serieNuova(18 * 60 + 30),
+        psql(
+          viaNuovo +
+            come(
+              proprietario,
+              `select public.salone_nuovo_appuntamento(null, null, ${nuovo(n)}, ${q(servizio)}, ${q(barbieri[1])}, ${istante(giorno, 18 * 60)}) \\g /dev/null`,
+            ),
+        ),
+      );
+    }
+    somma(await Promise.all(lavoriNuovo));
+    const [schede, schedeDoppie, serieSenzaCliente] = query(`
+select
+  (select count(*) from public.clienti_senza_app where nome = 'Stress Nuovo'),
+  (select count(*) from (select telefono from public.clienti_senza_app where nome = 'Stress Nuovo'
+                         group by telefono having count(*) > 1) d),
+  (select count(*) from public.serie_appuntamenti s
+   where s.barbiere_id in (${lista}) and s.cliente_id is null and s.cliente_senza_app_id is null);`)[0]
+      .split('|')
+      .map(Number);
+    // Su un barbiere libero alle 18 almeno una delle tre richieste per telefono riesce: una scheda
+    // per telefono, mai due (nessuno ha detto "è un'altra persona"), mai zero.
+    verifica(
+      schede === GIRI_NUOVO && schedeDoppie === 0,
+      'serie: nome nuovo, una sola scheda per telefono',
+      `${schede} schede per ${GIRI_NUOVO} telefoni`,
+    );
+    verifica(
+      serieSenzaCliente === 0,
+      'serie: nome nuovo, nessuna serie senza cliente',
+      `${serieSenzaCliente}`,
+    );
+
     console.log('     serie, rifiuti per motivo:');
     for (const [motivo, n] of Object.entries(errori).sort((x, y) => y[1] - x[1]))
       console.log(`       ${n}\t${motivo}`);
@@ -188,7 +250,8 @@ rollback;`)
       const lista = barbieri.map(q).join(',');
       query(`delete from public.appuntamenti where barbiere_id in (${lista});
 delete from public.serie_appuntamenti where barbiere_id in (${lista});
-delete from public.barbieri where id in (${lista});`);
+delete from public.barbieri where id in (${lista});
+delete from public.clienti_senza_app where nome = 'Stress Nuovo';`);
     }
     query(`create temporary table serie_via as select id from auth.users where email like 'serie-%@stress.test';
 delete from auth.users where id in (select id from serie_via);

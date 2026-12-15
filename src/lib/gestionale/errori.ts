@@ -132,6 +132,22 @@ const perHint: Record<string, (c: ContestoErrore) => Testo> = {
     titolo: 'Questa chiusura è già finita',
     testo: 'Non c’è più niente da riaprire. Ti mostriamo com’è adesso.',
   }),
+  // Appuntamenti fissi (0036).
+  nessuna_data: () => ({
+    azione: 'ricarica',
+    titolo: 'Nessuna data è più libera',
+    testo: 'Nel frattempo sono state prese o chiuse: guarda le date aggiornate.',
+  }),
+  serie_finita: () => ({
+    azione: 'ricarica',
+    titolo: 'Questo appuntamento fisso è già finito',
+    testo: 'Nel frattempo è stato fermato. Ti mostriamo com’è adesso.',
+  }),
+  serie_sostituita: () => ({
+    azione: 'ricarica',
+    titolo: 'Questo appuntamento fisso è stato appena cambiato',
+    testo: 'Ti mostriamo com’è adesso: riapri una data della serie nuova e riprova.',
+  }),
   parametri_non_validi: () => ({
     azione: 'ricarica',
     titolo: 'Richiesta non valida',

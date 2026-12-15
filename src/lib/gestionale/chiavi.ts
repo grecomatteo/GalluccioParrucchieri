@@ -64,6 +64,10 @@ export const chiaviGestionale = {
   clienti: (idUtente: string, testo: string) => ['gestionale', idUtente, 'clienti', testo] as const,
   /** Tutte le ricerche di "Chi viene?", da rileggere dopo un appuntamento segnato o rifiutato. */
   tuttiClienti: (idUtente: string) => ['gestionale', idUtente, 'clienti'] as const,
+  /** Le anteprime degli appuntamenti fissi: da rileggere dopo ogni modifica all'agenda. */
+  tutteAnteprimeSerie: (idUtente: string) => ['gestionale', idUtente, 'anteprima-serie'] as const,
+  anteprimaSerie: (idUtente: string, parti: readonly (string | number | null)[]) =>
+    ['gestionale', idUtente, 'anteprima-serie', ...parti] as const,
   tuttiOrariLiberi: (idUtente: string) => ['gestionale', idUtente, 'orari-liberi'] as const,
   orariLiberi: (idUtente: string, r: RichiestaOrariLiberi) =>
     [

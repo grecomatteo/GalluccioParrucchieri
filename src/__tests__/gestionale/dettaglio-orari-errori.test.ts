@@ -117,7 +117,7 @@ describe('daJsonDettaglio', () => {
   it('legge il fisso (cadenza e giorno); uno rovinato o assente è null', () => {
     expect(daJsonDettaglio(dettaglio()).serie).toBeNull();
     const fisso = { id: 'f1', ogni_settimane: 2, giorno_settimana: 4, ora: '17:30' };
-    expect(daJsonDettaglio(dettaglio({ serie_id: 'f1', serie: fisso })).serie).toEqual({
+    expect(daJsonDettaglio(dettaglio({ serie_id: 'f1', serie: fisso })).serie).toMatchObject({
       ogniSettimane: 2,
       giornoSettimana: 4,
     });

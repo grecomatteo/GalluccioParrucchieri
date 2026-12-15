@@ -344,6 +344,39 @@ const orariLiberiSalone = ['10:00', '10:30', '11:15', '13:00', '14:30', '15:30',
     lascia_buco: ora === '11:15' || ora === '14:30',
   }),
 );
+// L'anteprima di un appuntamento fisso (anteprima_serie, 0036): le date dalla prima alla fine ogni
+// N settimane, con un esito per tipo nelle prime settimane (come la schermata 28: Natale chiuso).
+function anteprimaSerie({ inizio, ogni_settimane: ogni = 1, fino_al: fino } = {}) {
+  const primo = new Date(inizio ?? '2026-12-10T11:30:00Z');
+  const ultimo = new Date(`${fino ?? '2027-06-10'}T23:59:59Z`);
+  const esiti = { 2: ['chiuso', null], 3: ['occupato', 'Bruno V.'], 5: ['fuori_orario', null] };
+  const date = [];
+  for (let t = primo.getTime(), i = 0; t <= ultimo.getTime(); t += ogni * 7 * 86_400_000, i += 1) {
+    const [esito, con] = esiti[i] ?? ['libero', null];
+    const giorno = new Date(t).toISOString().slice(0, 10);
+    date.push({
+      giorno,
+      inizio: new Date(t).toISOString(),
+      fine: new Date(t + 1_800_000).toISOString(),
+      esito,
+      con,
+    });
+  }
+  const conta = (e) => date.filter((d) => d.esito === e).length;
+  return {
+    giorno_settimana: ((primo.getUTCDay() + 6) % 7) + 1,
+    ora: '12:30',
+    ogni_settimane: ogni,
+    dal: date[0]?.giorno,
+    fino_al: fino,
+    conteggi: {
+      libero: conta('libero'),
+      fuori_orario: conta('fuori_orario'),
+      saltate: date.length - conta('libero') - conta('fuori_orario'),
+    },
+    date,
+  };
+}
 // Per "I tuoi appuntamenti" (miei_appuntamenti): un prossimo e qualche passato.
 const mieiAppuntamenti = [
   ['a0000001', '2026-12-10T16:30:00Z', 60, 'prenotato', null, 3, 0],
@@ -490,7 +523,28 @@ function agendaDelGiorno(dal) {
 // Il dettaglio di un appuntamento dell'agenda (appuntamento_salone): quello della giornata tipo con
 // lo stesso id, con il cliente e lo storico. Marco R. è un cliente dell'app con un fisso; Piero A.
 // è senza app e senza telefono; gli altri sono clienti dell'app senza fisso.
-function dettaglioSalone(id) {
+// Il fisso di Marco R. è ogni mercoledì fino a giugno; con `idMarcoRinnovo` è lo stesso
+// appuntamento con il fisso che finisce la settimana dopo (per "Finisce il …: rinnova").
+const idMarco = 'c0000003-0000-4000-8000-000000000000';
+const idMarcoRinnovo = 'c0000003-0000-4000-8000-00000000000f';
+function serieFinta(a, rinnovo) {
+  return {
+    id: a.serie_id,
+    ogni_settimane: 1,
+    giorno_settimana: 3,
+    ora: '11:15',
+    dal: '2026-11-25',
+    fino_al: rinnovo ? '2026-12-16' : '2027-06-09',
+    fermata_il: null,
+    sostituita_da: null,
+    prossimi: rinnovo ? 2 : 27,
+    ultimo: rinnovo ? '2026-12-16T10:15:00Z' : '2027-06-09T09:15:00Z',
+  };
+}
+
+function dettaglioSalone(idChiesto) {
+  const rinnovo = idChiesto === idMarcoRinnovo;
+  const id = rinnovo ? idMarco : idChiesto;
   const a = agendaDelGiorno('2026-12-09').appuntamenti.find((x) => x.id === id);
   if (!a) return null;
   const servizio = servizi.find((x) => x.id === a.servizio_id);
@@ -505,7 +559,8 @@ function dettaglioSalone(id) {
     annullato_il: null,
     creato_il: '2026-12-02T17:04:00Z',
     aggiornato_il: '2026-12-02T17:04:05.123456+00:00',
-    serie: a.serie_id ? { id: a.serie_id, ogni_settimane: 1, giorno_settimana: 3 } : null,
+    id: idChiesto,
+    serie: a.serie_id ? serieFinta(a, rinnovo) : null,
     fuori_orario_ok: a.fuori_orario,
     cliente: senzaApp
       ? { tipo: 'senza_app', id: 'k1', nome, cognome, telefono: null, tagli: 3, mancati: 0 }
@@ -767,6 +822,38 @@ const schermate = [
     percorso: '/agenda/c0000003-0000-4000-8000-000000000000',
     staff: 'proprietario',
   },
+  // Il dettaglio di un fisso (PR 17): la domanda di "Sposta", la conferma di "Ferma" e il rinnovo
+  // dieci giorni prima dell'ultima data; poi "Questo e i successivi" e il rinnovo.
+  {
+    nome: 'gestionale-dettaglio-fisso-quale',
+    percorso: `/agenda/${idMarco}`,
+    staff: 'proprietario',
+    azione: (pagina) => toccaEAttendi(pagina, 'Sposta l’appuntamento', 'Cosa sposti?'),
+  },
+  {
+    nome: 'gestionale-dettaglio-fisso-ferma',
+    percorso: `/agenda/${idMarco}`,
+    staff: 'proprietario',
+    azione: (pagina) =>
+      toccaEAttendi(pagina, 'Ferma l’appuntamento fisso', 'Fermare l’appuntamento fisso?'),
+  },
+  {
+    nome: 'gestionale-dettaglio-fisso-rinnova',
+    percorso: `/agenda/${idMarcoRinnovo}`,
+    staff: 'proprietario',
+  },
+  {
+    nome: 'gestionale-fisso-cambia',
+    percorso: `/agenda/nuovo?fisso=${idMarco}&modo=cambia`,
+    staff: 'proprietario',
+    azione: (pagina) => pagina.getByText(/^\d+ date:/).waitFor(),
+  },
+  {
+    nome: 'gestionale-fisso-rinnova',
+    percorso: `/agenda/nuovo?fisso=${idMarcoRinnovo}&modo=rinnova`,
+    staff: 'proprietario',
+    azione: (pagina) => pagina.getByText(/^\d+ date:/).waitFor(),
+  },
   {
     nome: 'gestionale-agenda-dettaglio-in-corso',
     percorso: '/agenda/c0000001-0000-4000-8000-000000000000',
@@ -796,6 +883,26 @@ const schermate = [
     percorso: `/agenda/nuovo?barbiere=${barbieri[0].id}`,
     staff: 'proprietario',
     azione: apriSceltaOra,
+  },
+  // L'appuntamento fisso (schermata 28): "Si ripete" ogni settimana con le prossime date, la scelta
+  // della cadenza e quella della fine.
+  {
+    nome: 'gestionale-nuovo-fisso',
+    percorso: `/agenda/nuovo?barbiere=${barbieri[0].id}&inizio=2026-12-10T11:30:00.000Z`,
+    staff: 'proprietario',
+    azione: fissoCompilato,
+  },
+  {
+    nome: 'gestionale-nuovo-fisso-cadenza',
+    percorso: `/agenda/nuovo?barbiere=${barbieri[0].id}&inizio=2026-12-10T11:30:00.000Z`,
+    staff: 'proprietario',
+    azione: apriCadenza,
+  },
+  {
+    nome: 'gestionale-nuovo-fisso-fino',
+    percorso: `/agenda/nuovo?barbiere=${barbieri[0].id}&inizio=2026-12-10T11:30:00.000Z`,
+    staff: 'proprietario',
+    azione: apriFino,
   },
   {
     nome: 'gestionale-sposta',
@@ -1113,6 +1220,40 @@ async function nomeNuovoCompilato(pagina) {
   await pagina.evaluate(() => document.activeElement?.blur());
 }
 
+/** Tocca il pulsante e aspetta il testo che compare al suo posto. */
+async function toccaEAttendi(pagina, pulsante, testo) {
+  await pagina.getByText(/Storico/).waitFor();
+  await pagina.getByRole('button', { name: pulsante }).click();
+  await pagina.getByText(testo).waitFor();
+  await pagina.waitForTimeout(600);
+}
+
+async function apriCadenza(pagina) {
+  await pagina.getByRole('button', { name: /^Servizio/ }).click();
+  await pagina.getByRole('radio', { name: /^Taglio/ }).click();
+  await pagina.waitForTimeout(600);
+  await pagina.getByRole('button', { name: /^Si ripete/ }).click();
+  await pagina.getByRole('radio', { name: /^Ogni 2 settimane/ }).waitFor();
+  await pagina.waitForTimeout(600);
+}
+
+async function fissoCompilato(pagina) {
+  await nomeNuovoCompilato(pagina);
+  await apriCadenza(pagina);
+  await pagina.getByRole('radio', { name: /^Ogni settimana/ }).click();
+  await pagina.getByText(/^\d+ date:/).waitFor();
+  await pagina.waitForTimeout(600);
+}
+
+async function apriFino(pagina) {
+  await apriCadenza(pagina);
+  await pagina.getByRole('radio', { name: /^Ogni settimana/ }).click();
+  await pagina.waitForTimeout(600);
+  await pagina.getByRole('button', { name: /^Fino al/ }).click();
+  await pagina.getByText(/Al massimo fino a/).waitFor();
+  await pagina.waitForTimeout(600);
+}
+
 async function apriSceltaOra(pagina) {
   await pagina.getByRole('button', { name: /^Servizio/ }).click();
   await pagina.getByRole('radio', { name: /^Taglio/ }).click();
@@ -1337,6 +1478,9 @@ async function backendFinto(contesto, stato, ruolo) {
     if (tabella === 'rpc/riepilogo_chiusura') return rispondiJson(route, riepilogoChiusura);
     if (tabella === 'rpc/festivita_proposte') return rispondiJson(route, festivitaProposte);
     if (tabella === 'rpc/orari_liberi_salone') return rispondiJson(route, orariLiberiSalone);
+    if (tabella === 'rpc/anteprima_serie') {
+      return rispondiJson(route, anteprimaSerie(richiesta.postDataJSON() ?? {}));
+    }
     if (tabella === 'rpc/agenda_salone') {
       // Solo l'agenda in lettura (il ruolo è già arrivato): si vede lo skeleton della griglia.
       if (stato === 'attesa-agenda') return;
