@@ -36,11 +36,18 @@ export function useApriAppuntamento(
   const inLettura = lettura.isFetching === true;
   useEffect(() => {
     if (parametro === undefined) return;
-    if (id === null || errore) {
+    if (id === null) {
       router.setParams({ apri: undefined });
       return;
     }
-    if (!dati || !fuso || inLettura) return;
+    if (inLettura) return;
+    // Rilettura fallita (rete) con una copia in cache: si apre quella, e il dettaglio riprova da
+    // solo. Senza nessuna copia l'id non si legge: l'agenda resta dov'è.
+    if (errore && !dati) {
+      router.setParams({ apri: undefined });
+      return;
+    }
+    if (!dati || !fuso) return;
     const giorno = giornoNelSalone(dati.inizio, fuso);
     router.setParams({
       ...(giorno ? { giorno } : {}),

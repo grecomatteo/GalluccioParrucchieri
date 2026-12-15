@@ -24,12 +24,16 @@ export function useAdessoAl(istanti: (Date | null | undefined)[]): Date {
       (min, d) => (min === null ? d.getTime() : Math.min(min, d.getTime())),
       null,
     );
-  const attesa = prossimo === null ? null : prossimo - adesso.getTime();
   useEffect(() => {
-    if (attesa === null || attesa > attesaMassima) return;
+    if (prossimo === null) return;
+    // L'ora si rilegge qui: gli istanti possono essere cambiati (appuntamento spostato da un altro,
+    // riletto in tempo reale) dopo l'ultimo aggiornamento di `adesso`. Se il prossimo è già passato
+    // si aggiorna subito (fra 50 ms), invece di aspettare un timer calcolato su un'ora vecchia.
+    const attesa = Math.max(0, prossimo - adessoServer().getTime());
+    if (attesa > attesaMassima) return;
     const t = setTimeout(() => setAdesso(adessoServer()), attesa + 50);
     return () => clearTimeout(t);
-  }, [attesa]);
+  }, [prossimo]);
   useEffect(() => {
     const iscrizione = AppState.addEventListener('change', (stato) => {
       if (stato === 'active') setAdesso(adessoServer());

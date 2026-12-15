@@ -95,3 +95,22 @@ it('con il dettaglio vecchio in cache aspetta la rilettura: va al giorno nuovo',
   });
   expect(router.push).toHaveBeenCalledTimes(1);
 });
+
+it('rilettura fallita per la rete con una copia in cache: apre la copia', async () => {
+  lettura({
+    data: { inizio: new Date('2026-12-10T10:00:00Z'), barbiereId: 'b1' },
+    isError: true,
+    isFetching: false,
+  });
+  await renderHook(() => useComeLaSchermata(ID, 'Europe/Rome'));
+  expect(router.setParams).toHaveBeenCalledWith(
+    expect.objectContaining({ giorno: '2026-12-10', barbiere: 'b1', apri: undefined }),
+  );
+  expect(router.push).toHaveBeenCalledTimes(1);
+});
+
+it('errore in cache ma una nuova lettura in corso: aspetta, non toglie apri', async () => {
+  lettura({ data: undefined, isError: true, isFetching: true });
+  await renderHook(() => useComeLaSchermata(ID, 'Europe/Rome'));
+  expect(router.setParams).not.toHaveBeenCalled();
+});
