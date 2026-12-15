@@ -120,6 +120,13 @@ const perHint: Record<string, (c: ContestoErrore) => Testo> = {
     titolo: 'Stanno arrivando prenotazioni in quei giorni',
     testo: 'Niente è stato chiuso. Riprova tra qualche secondo.',
   }),
+  // Rete caduta mentre si chiudeva, e nemmeno la verifica è riuscita (src/lib/gestionale/chiusure.ts).
+  esito_incerto: () => ({
+    azione: 'generico',
+    titolo: 'Non sappiamo se la chiusura è stata fatta',
+    testo:
+      'La connessione si è interrotta durante l’invio. Prima di riprovare guarda l’elenco delle chiusure: se c’è già, non rifarla.',
+  }),
   gia_finita: () => ({
     azione: 'ricarica',
     titolo: 'Questa chiusura è già finita',

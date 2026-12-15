@@ -143,10 +143,13 @@ function Modulo({ dati, parametri }: { dati: OrariDelSalone; parametri: Parametr
       router.replace({ pathname: '/salone/chiusure/[id]', params: { id } });
     } catch (errore) {
       const e = erroreDelSalone(errore, { barbiere: chi === null ? null : nomeChi });
+      // Rete: chiudiEAnnulla ha già guardato che la chiusura non ci fosse (vedi `esito_incerto`).
       setAvviso(
         e.azione === 'rete'
           ? 'Senza rete non si chiude. Riprova quando torna la connessione: niente è stato chiuso.'
-          : `${e.titolo}. ${e.testo}`,
+          : e.codice === 'non_trovato'
+            ? 'Questo barbiere non c’è più. Scegli di nuovo chi manca.'
+            : `${e.titolo}. ${e.testo}`,
       );
     } finally {
       occupato.current = false;

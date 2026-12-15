@@ -11,6 +11,7 @@ import {
   type QueryClient,
 } from '@tanstack/react-query';
 
+import { problemaDiRete } from '@/lib/accesso/errori';
 import { riprovaSeServe } from '@/lib/appuntamenti';
 import { aggiungiGiorni } from '@/lib/prenotazione/orari';
 import { chiaviRuolo } from '@/lib/ruolo';
@@ -200,10 +201,37 @@ export async function leggiAnteprima(
 /** Il motivo: facoltativo, al massimo 200 caratteri (`chiusure.motivo`). */
 export const lunghezzaMotivo = 200;
 
+/** Il giorno (AAAA-MM-GG, in UTC) di un istante spostato di `giorni`: basta per un intervallo largo. */
+function giornoUtc(d: Date, giorni: number): string {
+  return new Date(d.getTime() + giorni * 86_400_000).toISOString().slice(0, 10);
+}
+
+/**
+ * L'id di una chiusura uguale a `c` (stesso barbiere o salone, stesso inizio e stessa fine), se
+ * c'è già. Serve dopo una risposta persa: la richiesta può essere arrivata al server e la
+ * chiusura essere stata fatta anche se l'app ha visto solo l'errore di rete.
+ */
+async function chiusuraUguale(client: ClientSupabase, c: ChiusuraDaCreare): Promise<string | null> {
+  // Un giorno in più per parte copre qualunque fuso: il confronto vero è sugli istanti.
+  const righe = await leggiChiusure(client, giornoUtc(c.inizio, -1), giornoUtc(c.fine, 1));
+  const uguale = righe.find(
+    (r) =>
+      r.barbiereId === c.barbiere &&
+      r.inizio.getTime() === c.inizio.getTime() &&
+      r.fine.getTime() === c.fine.getTime(),
+  );
+  return uguale?.id ?? null;
+}
+
 /**
  * Chiude e annulla con avviso; restituisce l'id della chiusura. Uno stallo (`40P01`) tra la
  * chiusura e una prenotazione o un'eliminazione dell'account si ripete una volta in silenzio: la
  * transazione intera è stata annullata, quindi ripeterla non chiude due volte.
+ *
+ * Un errore di rete o il tempo massimo (20 secondi) non dicono se il server ha chiuso: la risposta
+ * può essersi persa dopo il commit. L'app guarda allora se la chiusura c'è: se sì è fatta (niente
+ * doppione al nuovo tentativo), se no l'errore di rete resta; se non riesce nemmeno a guardare,
+ * `esito_incerto` dice di controllare l'elenco prima di riprovare.
  */
 export async function chiudiEAnnulla(client: ClientSupabase, c: ChiusuraDaCreare): Promise<string> {
   const argomenti = {
@@ -218,7 +246,16 @@ export async function chiudiEAnnulla(client: ClientSupabase, c: ChiusuraDaCreare
       if (typeof data !== 'string' || !data) throw rifiutoLocale('generico', 'Risposta vuota');
       return data;
     }
-    if (error.code !== '40P01' || tentativo >= 2) throw error;
+    if (error.code === '40P01' && tentativo < 2) continue;
+    if (!problemaDiRete(error)) throw error;
+    let fatta: string | null;
+    try {
+      fatta = await chiusuraUguale(client, c);
+    } catch {
+      throw rifiutoLocale('esito_incerto', 'Non si sa se la chiusura è stata fatta');
+    }
+    if (fatta) return fatta;
+    throw error;
   }
 }
 
@@ -511,20 +548,23 @@ export function dividiChiusure(
 }
 
 /**
- * L'anno delle festività da proporre e se proporle (specifica, "Festività"): a dicembre sempre;
- * negli altri mesi solo se l'anno dopo non ha ancora nessuna chiusura del salone.
+ * L'anno delle festività da proporre e se proporle (specifica, "Festività"): a dicembre sempre
+ * l'anno dopo. Negli altri mesi prima quest'anno, se da oggi a fine anno non c'è ancora nessuna
+ * chiusura del salone (l'app usata per la prima volta a metà anno: senza, le feste che restano non
+ * si proporrebbero mai); il server toglie quelle passate. Altrimenti l'anno dopo, solo se non ha
+ * ancora nessuna chiusura del salone. `chiusure`: quelle da oggi in poi.
  */
 export function festivitaDaProporre(
   oggi: string,
   chiusure: readonly Chiusura[],
   fuso: string,
 ): number | null {
-  const anno = Number(oggi.slice(0, 4)) + 1;
-  if (oggi.slice(5, 7) === '12') return anno;
-  const giaChiuso = chiusure.some(
-    (c) => c.barbiereId === null && partiNelFuso(c.inizio, fuso).anno === anno,
-  );
-  return giaChiuso ? null : anno;
+  const anno = Number(oggi.slice(0, 4));
+  if (oggi.slice(5, 7) === '12') return anno + 1;
+  const salone = (a: number) =>
+    chiusure.some((c) => c.barbiereId === null && partiNelFuso(c.inizio, fuso).anno === a);
+  if (!salone(anno)) return anno;
+  return salone(anno + 1) ? null : anno + 1;
 }
 
 /** Le chiusure si leggono da oggi per questi giorni avanti (`chiusure_salone` ne accetta 400). */

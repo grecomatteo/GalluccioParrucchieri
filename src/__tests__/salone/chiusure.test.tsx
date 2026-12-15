@@ -18,6 +18,7 @@ import { creaClientDati } from '@/lib/dati/client';
 import {
   azzeraStatoRete,
   chiudiEAnnulla,
+  erroreDelSalone,
   festivitaDaProporre,
   messaggioChiusura,
   periodoChiusura,
@@ -28,6 +29,7 @@ import {
 } from '@/lib/gestionale';
 import { useRuolo, type StatoRuolo } from '@/lib/ruolo';
 import { supabase, type ClientSupabase } from '@/lib/supabase';
+import { tema } from '@/theme';
 
 const mockNavigazione = { isFocused: jest.fn(() => true) };
 const mockParametri: Record<string, string | undefined> = {};
@@ -199,7 +201,7 @@ describe('periodi e testi', () => {
     );
   });
 
-  it('festività: a dicembre sempre, negli altri mesi solo se l’anno dopo non ha chiusure del salone', () => {
+  it('festività: a dicembre l’anno dopo; negli altri mesi prima quest’anno, poi l’anno dopo se non ha chiusure del salone', () => {
     const salone2027: Chiusura = {
       id: 'x',
       barbiereId: null,
@@ -208,12 +210,74 @@ describe('periodi e testi', () => {
       motivo: null,
       conteggi: null,
     };
+    const salone2026: Chiusura = {
+      ...salone2027,
+      id: 'y',
+      inizio: new Date('2026-08-15T00:00:00+02:00'),
+      fine: new Date('2026-08-16T00:00:00+02:00'),
+    };
     expect(festivitaDaProporre('2026-12-14', [salone2027], fuso)).toBe(2027);
-    expect(festivitaDaProporre('2026-06-14', [], fuso)).toBe(2027);
-    expect(festivitaDaProporre('2026-06-14', [salone2027], fuso)).toBeNull();
-    expect(festivitaDaProporre('2026-06-14', [{ ...salone2027, barbiereId: 'b' }], fuso)).toBe(
-      2027,
+    expect(festivitaDaProporre('2026-12-14', [], fuso)).toBe(2027);
+    // App usata per la prima volta a giugno: le feste che restano di quest'anno.
+    expect(festivitaDaProporre('2026-06-14', [], fuso)).toBe(2026);
+    expect(festivitaDaProporre('2026-06-14', [salone2027], fuso)).toBe(2026);
+    expect(festivitaDaProporre('2026-06-14', [{ ...salone2026, barbiereId: 'b' }], fuso)).toBe(
+      2026,
     );
+    // Quest'anno già chiuso: l'anno dopo, finché non ha chiusure del salone.
+    expect(festivitaDaProporre('2026-06-14', [salone2026], fuso)).toBe(2027);
+    expect(festivitaDaProporre('2026-06-14', [salone2026, salone2027], fuso)).toBeNull();
+    expect(
+      festivitaDaProporre('2026-06-14', [salone2026, { ...salone2027, barbiereId: 'b' }], fuso),
+    ).toBe(2027);
+  });
+
+  it('rete caduta mentre chiude: se la chiusura c’è già è fatta, niente doppione', async () => {
+    const inizio = new Date('2026-12-09T23:00:00Z');
+    const fine = new Date('2026-12-11T23:00:00Z');
+    const rete = { data: null, error: { message: 'TypeError: Network request failed' } };
+    const trovata = {
+      data: [
+        {
+          id: 'altra',
+          barbiere_id: 'b',
+          inizio: inizio.toISOString(),
+          fine: '2026-12-12T23:00:00Z',
+        },
+        { id: 'fatta', barbiere_id: 'b', inizio: inizio.toISOString(), fine: fine.toISOString() },
+      ],
+      error: null,
+    };
+    const rpc = jest.fn().mockResolvedValueOnce(rete).mockResolvedValueOnce(trovata);
+    const c = { rpc } as unknown as ClientSupabase;
+    await expect(chiudiEAnnulla(c, { barbiere: 'b', inizio, fine })).resolves.toBe('fatta');
+    expect(rpc).toHaveBeenCalledTimes(2);
+    expect(rpc).toHaveBeenLastCalledWith('chiusure_salone', {
+      dal: '2026-12-08',
+      al: '2026-12-12',
+    });
+
+    // Non c'è: resta l'errore di rete (niente è stato chiuso).
+    rpc.mockReset().mockResolvedValueOnce(rete).mockResolvedValueOnce({ data: [], error: null });
+    await expect(chiudiEAnnulla(c, { barbiere: null, inizio, fine })).rejects.toBe(rete.error);
+
+    // Nemmeno la verifica riesce: non si sa, lo si dice.
+    rpc.mockReset().mockResolvedValueOnce(rete).mockResolvedValueOnce(rete);
+    const errore = await chiudiEAnnulla(c, { barbiere: 'b', inizio, fine }).catch((e) => e);
+    expect(erroreDelSalone(errore)).toMatchObject({
+      codice: 'esito_incerto',
+      titolo: 'Non sappiamo se la chiusura è stata fatta',
+    });
+
+    // Un rifiuto del server non si verifica: è sicuro che non ha chiuso.
+    rpc.mockReset().mockResolvedValueOnce({
+      data: null,
+      error: { code: 'P0001', hint: 'riprova', message: 'x' },
+    });
+    await expect(chiudiEAnnulla(c, { barbiere: 'b', inizio, fine })).rejects.toMatchObject({
+      hint: 'riprova',
+    });
+    expect(rpc).toHaveBeenCalledTimes(1);
   });
 
   it('uno stallo (40P01) si ripete una volta in silenzio, il secondo no', async () => {
@@ -541,6 +605,41 @@ describe('nuova chiusura', () => {
     expect(router.replace).not.toHaveBeenCalled();
   });
 
+  it('risposta persa: se la chiusura c’è già si va al riepilogo; se non si sa, lo dice', async () => {
+    const rete = { data: null, error: { message: 'TempoScaduto: Tempo massimo superato' } };
+    let elenco: Esito = { data: [], error: null };
+    backend({
+      anteprima_chiusura: () => anteprima([]),
+      chiudi_e_annulla: () => rete,
+      chiusure_salone: (a) => (a.dal === '2026-12-08' ? elenco : { data: [], error: null }),
+    });
+    elenco = rete;
+    await apri(<NuovaChiusuraPagina />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Chiudi 2 giorni' }));
+    await screen.findByText(/Non sappiamo se la chiusura è stata fatta/);
+    expect(screen.queryByText(/niente è stato chiuso/)).toBeNull();
+    expect(router.replace).not.toHaveBeenCalled();
+
+    elenco = {
+      data: [
+        {
+          id: 'fatta',
+          barbiere_id: luigi,
+          inizio: '2026-12-09T23:00:00.000Z',
+          fine: '2026-12-11T23:00:00.000Z',
+        },
+      ],
+      error: null,
+    };
+    await fireEvent.press(screen.getByRole('button', { name: 'Chiudi 2 giorni' }));
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith({
+        pathname: '/salone/chiusure/[id]',
+        params: { id: 'fatta' },
+      }),
+    );
+  });
+
   it('solo alcune ore: parte dall’ultima fascia di quel giorno; ore già passate rifiutate', async () => {
     mockParametri.dal = '2026-12-09';
     mockParametri.al = '2026-12-09';
@@ -608,6 +707,28 @@ describe('riepilogo della chiusura', () => {
     expect(screen.queryByTestId('chiama-a2')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Chiama Cliente 1' }));
     expect(apriUrl).toHaveBeenCalledWith('tel:+393331234567');
+    // Il numero sotto il nome solo per chi è da chiamare (anteprima 42), e il riquadro rosso.
+    expect(screen.getByTestId('recapito-a1')).toHaveTextContent('+39 333 123 4567');
+    expect(screen.queryByTestId('recapito-a0')).toBeNull();
+    expect(screen.queryByTestId('recapito-a2')).toBeNull();
+    expect(screen.getByTestId('numero-da-chiamare')).toHaveStyle({
+      borderColor: tema.colori.pericolo,
+    });
+    expect(screen.getByTestId('numero-avvisati')).toHaveStyle({ borderColor: tema.colori.bordo });
+  });
+
+  it('da chiamare senza telefono: lo dice, senza "Chiama"; ore sole: "in quelle ore"', async () => {
+    const r = riepilogo(['da_chiamare'], '2026-12-10T18:30:00+00:00', '2026-12-10T14:00:00+00:00');
+    r.data.appuntamenti[0]!.telefono = null as unknown as string;
+    backend({ riepilogo_chiusura: () => r });
+    await apri(<RiepilogoChiusuraPagina />);
+    await screen.findByText('Avvisati.');
+    expect(screen.getByTestId('recapito-a0')).toHaveTextContent('Nessun telefono');
+    expect(screen.queryByTestId('chiama-a0')).toBeNull();
+    expect(screen.getByTestId('riepilogo-frase')).toHaveTextContent(
+      'Luigi assente: gio 10 dicembre, 15:00 – 19:30. In quelle ore non si prenota con Luigi.',
+    );
+    expect(screen.getByRole('button', { name: 'Riapri i giorni di Luigi' })).toBeOnTheScreen();
   });
 
   it('in corso da riaprire: si accorcia fino ad adesso e resta', async () => {
@@ -618,7 +739,7 @@ describe('riepilogo della chiusura', () => {
     });
     await apri(<RiepilogoChiusuraPagina />);
     await fireEvent.press(
-      await screen.findByRole('button', { name: 'Luigi è tornato: riapri i giorni' }),
+      await screen.findByRole('button', { name: 'Riapri i giorni di Luigi da adesso' }),
     );
     await screen.findByText(/Da adesso gli orari tornano prenotabili/);
     await fireEvent.press(screen.getByTestId('conferma-riapri'));
