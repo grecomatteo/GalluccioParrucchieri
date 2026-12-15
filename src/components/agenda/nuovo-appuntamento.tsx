@@ -4,9 +4,11 @@
 // Le risposte del server che chiedono qualcosa (fuori orario, telefono già noto) aprono un
 // pannello di conferma e riprovano con la risposta; le altre restano scritte sopra il pulsante.
 // Il salvataggio non parte due volte (doppio tocco) e mentre è in corso non si esce.
+// "Si ripete" (schermata 28) trasforma l'appuntamento in un fisso: cadenza, fine, l'anteprima delle
+// date dal server e "Salva 28 appuntamenti" con `crea_serie`, che crea solo le date libere.
 import { router, usePreventRemove } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { AccessibilityInfo, View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
 import { AzioneTesto } from '@/components/azione-testo';
@@ -22,6 +24,16 @@ import {
   chiLoFa,
   chiPerIlServer,
   cosaManca,
+  finoEffettivo,
+  giornoSettimanaDi,
+  quantiDaCreare,
+  testoCadenza,
+  testoGiornoLungo,
+  titoloSalvaSerie,
+  useAnteprimaSerie,
+  useCreaSerie,
+  type Cadenza,
+  type RichiestaSerie,
   erroreDelSalone,
   giaRegistrati,
   giornoNelSalone,
@@ -34,17 +46,20 @@ import {
   useSoloLettura,
   type DettaglioAppuntamento,
   type ErroreSalone,
+  type ChiViene as ChiVieneServer,
   type GiaRegistrato,
   type SceltaChi,
 } from '@/lib/gestionale';
 import { tornaIndietro } from '@/lib/navigazione/indietro';
 import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
 import { adessoServer } from '@/lib/orologio';
+import { formattaOra, partiNelFuso } from '@/lib/salone/fuso';
 import { useSalone } from '@/lib/salone';
 import { tema } from '@/theme';
 
 import { ChiViene } from './chi-viene';
 import { SceltaBarbiere, SceltaQuando, SceltaServizio } from './scelte-nuovo';
+import { ProssimeDate, SceltaCadenza, SceltaFino } from './si-ripete';
 
 export type PropsNuovoAppuntamento = {
   /** Dal tocco su uno spazio libero, o il barbiere di chi è collegato. */
@@ -59,8 +74,10 @@ export type PropsNuovoAppuntamento = {
 };
 
 type Pannello =
-  | { tipo: 'servizio' | 'barbiere' | 'quando' }
+  | { tipo: 'servizio' | 'barbiere' | 'quando' | 'ripete' | 'fino' }
   | { tipo: 'fuori_orario'; titolo: string }
+  /** L'appuntamento fisso con date fuori orario: tutte o solo quelle in orario. */
+  | { tipo: 'fuori_orario_serie'; fuori: number; libere: number }
   | { tipo: 'telefono'; gia: GiaRegistrato[] };
 
 type Opzioni = { fuoriOrarioOk?: boolean; creaComunque?: boolean; chi?: SceltaChi };
@@ -76,7 +93,12 @@ export function NuovoAppuntamento({
   const soloLettura = useSoloLettura();
   const nuovoAppuntamento = useNuovoAppuntamentoSalone();
   const modifica = useModificaAppuntamentoSalone();
-  const salvataggio = spostando ? modifica : nuovoAppuntamento;
+  const nuovaSerie = useCreaSerie();
+  // "Si ripete": null è "Mai". Spostando non c'è (si sposta solo quella data).
+  const [ripete, setRipete] = useState<Cadenza | null>(null);
+  const [finoScelto, setFinoScelto] = useState<string | null>(null);
+  const serie = !spostando && ripete !== null;
+  const salvataggio = spostando ? modifica : serie ? nuovaSerie : nuovoAppuntamento;
   const sbloccaUscita = usePreventRemove(salvataggio.isPending);
   // Il pulsante sta sopra il menu del gestionale, che galleggia in basso.
   const spazioSotto = useSpazioSottoIlMenu();
@@ -115,7 +137,7 @@ export function NuovoAppuntamento({
   const confermate = useRef<Opzioni>({});
   useEffect(() => {
     confermate.current = {};
-  }, [chi, servizioId, barbiereId, inizio]);
+  }, [chi, servizioId, barbiereId, inizio, ripete, finoScelto]);
 
   const servizi = useMemo(
     () =>
@@ -135,6 +157,25 @@ export function NuovoAppuntamento({
     [servizio, catalogo.data],
   );
   const barbiere = chiFa.find((c) => c.barbiere.id === barbiereId) ?? null;
+  // La serie: il primo giorno è quello dell'appuntamento scelto, la fine quella scelta se vale
+  // ancora per quel giorno, altrimenti sei mesi dopo.
+  const primoGiorno = fuso && inizio ? giornoNelSalone(inizio, fuso) : null;
+  const fino = primoGiorno ? finoEffettivo(finoScelto, primoGiorno) : null;
+  const giornoSettimana = primoGiorno ? giornoSettimanaDi(primoGiorno) : null;
+  const richiestaSerie: RichiestaSerie | null =
+    serie && servizio && barbiere && inizio && fino
+      ? {
+          servizioId: servizio.id,
+          barbiereId: barbiere.barbiere.id,
+          inizio,
+          ogniSettimane: ripete,
+          finoAl: fino,
+        }
+      : null;
+  // Per un nome nuovo nessun cliente: non ha ancora appuntamenti suoi che occupano una data.
+  const chiAnteprima = chi && chi.tipo !== 'nuovo' ? chiPerIlServer(chi) : null;
+  const anteprima = useAnteprimaSerie(chiAnteprima, richiestaSerie);
+  const annoAdesso = fuso ? partiNelFuso(adessoServer(), fuso).anno : 0;
   // Il giorno del calendario: quello scelto, poi quello dell'ora già scelta, poi oggi.
   const giornoMostrato =
     giorno ??
@@ -156,6 +197,77 @@ export function NuovoAppuntamento({
     setPannello(null);
   }
 
+  /**
+   * L'appuntamento fisso: aspetta l'anteprima, chiede delle date fuori orario (tutte o solo quelle
+   * in orario) e crea la serie. Il server rifà il calcolo: se nel frattempo una data è stata
+   * presa, la salta (`creati` lo dice), e se non ne resta nessuna risponde `nessuna_data`.
+   */
+  async function salvaSerie(chiServer: ChiVieneServer, opzioni: Opzioni) {
+    const a = anteprima.data;
+    if (!richiestaSerie || !barbiere || !a || anteprima.isPlaceholderData) {
+      setAvviso({ titolo: 'Un attimo', testo: 'Stiamo controllando quali date sono libere.' });
+      return;
+    }
+    if (a.fuoriOrario > 0 && opzioni.fuoriOrarioOk === undefined) {
+      setPannello({ tipo: 'fuori_orario_serie', fuori: a.fuoriOrario, libere: a.libere });
+      return;
+    }
+    if (quantiDaCreare(a, opzioni.fuoriOrarioOk === true) === 0) {
+      setPannello(null);
+      setAvviso({
+        titolo: 'Nessuna data è libera',
+        testo: 'Cambia ora, barbiere o fino a quando.',
+      });
+      return;
+    }
+    inviando.current = true;
+    setAvviso(null);
+    try {
+      const esito = await nuovaSerie.mutateAsync({
+        ...richiestaSerie,
+        chi: chiServer,
+        fuoriOrarioOk: opzioni.fuoriOrarioOk,
+      });
+      setPannello(null);
+      sbloccaUscita();
+      AccessibilityInfo.announceForAccessibility(
+        esito.creati === 1
+          ? 'Salvato 1 appuntamento fisso'
+          : `Salvati ${esito.creati} appuntamenti fissi`,
+      );
+      router.dismissTo({
+        pathname: '/agenda',
+        params: {
+          ...(primoGiorno ? { giorno: primoGiorno } : {}),
+          barbiere: barbiere.barbiere.id,
+        },
+      });
+    } catch (errore) {
+      const nome = chi?.tipo === 'nuovo' ? chi.campi.nome.trim() : (chi?.nome ?? null);
+      const e = messaggioDopoErrore(
+        erroreDelSalone(errore, { barbiere: barbiere.barbiere.nome, cliente: nome }),
+        false,
+      );
+      if (e.azione === 'telefono_esistente') {
+        const gia = giaRegistrati(errore);
+        if (gia.length > 0) {
+          setPannello({ tipo: 'telefono', gia });
+          return;
+        }
+      }
+      setPannello(null);
+      if (e.azione === 'scegli_orario') setInizio(null);
+      if (e.azione === 'scegli_di_nuovo') {
+        setServizioId(null);
+        setBarbiereId(null);
+      }
+      if (e.codice === 'non_trovato') setChi(null);
+      setAvviso(e);
+    } finally {
+      inviando.current = false;
+    }
+  }
+
   async function salva(nuove: Opzioni = {}) {
     if (inviando.current) return;
     const { chi: _chi, ...daRicordare } = nuove;
@@ -173,6 +285,10 @@ export function NuovoAppuntamento({
     const chiServer = base ? null : chiPerIlServer(scelta, opzioni.creaComunque);
     if (manca || (!base && !chiServer) || !servizio || !barbiere || !inizio) {
       setAvviso({ titolo: manca ?? 'Controlla i dati del cliente', testo: '' });
+      return;
+    }
+    if (serie && chiServer) {
+      await salvaSerie(chiServer, opzioni);
       return;
     }
     inviando.current = true;
@@ -268,7 +384,21 @@ export function NuovoAppuntamento({
   const pronto = catalogo.data && fuso;
   const senzaApp = !spostando && chi !== null && chi.tipo !== 'app';
   const pannelloScelte =
-    pannello?.tipo === 'servizio' || pannello?.tipo === 'barbiere' || pannello?.tipo === 'quando';
+    pannello?.tipo === 'servizio' ||
+    pannello?.tipo === 'barbiere' ||
+    pannello?.tipo === 'quando' ||
+    pannello?.tipo === 'ripete' ||
+    pannello?.tipo === 'fino';
+  // Il pulsante della serie dice quanti appuntamenti nascono, a date lette (mai le vecchie).
+  const anteprimaPronta = serie && anteprima.data && !anteprima.isPlaceholderData;
+  const daCreare = anteprimaPronta && anteprima.data ? quantiDaCreare(anteprima.data, true) : null;
+  const titoloSalva = spostando
+    ? 'Sposta appuntamento'
+    : serie
+      ? daCreare !== null
+        ? titoloSalvaSerie(daCreare)
+        : 'Salva appuntamenti'
+      : 'Salva appuntamento';
 
   return (
     <SchermataModulo
@@ -300,10 +430,10 @@ export function NuovoAppuntamento({
             </AvvisoInLinea>
           ) : null}
           <Pulsante
-            titolo={spostando ? 'Sposta appuntamento' : 'Salva appuntamento'}
+            titolo={titoloSalva}
             onPress={() => void salva()}
             inCaricamento={salvataggio.isPending && pannello === null}
-            disattivato={soloLettura || !pronto}
+            disattivato={soloLettura || !pronto || (serie && daCreare === 0)}
             testID="salva-appuntamento"
           />
         </View>
@@ -352,11 +482,49 @@ export function NuovoAppuntamento({
             valore={inizio ? testoQuando(inizio, fuso, adessoServer()) : null}
             onPress={() => setPannello({ tipo: 'quando' })}
             motivo={servizio && barbiere ? undefined : 'Prima scegli servizio e barbiere'}
-            separatore={false}
+            separatore={Boolean(!spostando)}
             testID="riga-quando"
           />
+          {spostando ? null : (
+            <RigaScelta
+              icona="sincronizza"
+              nome="Si ripete"
+              valore={
+                !inizio
+                  ? null
+                  : ripete === null
+                    ? 'Mai'
+                    : giornoSettimana
+                      ? testoCadenza(ripete, giornoSettimana)
+                      : null
+              }
+              onPress={() => setPannello({ tipo: 'ripete' })}
+              motivo={inizio ? undefined : 'Prima scegli giorno e ora'}
+              separatore={serie}
+              testID="riga-ripete"
+            />
+          )}
+          {serie && primoGiorno && fino ? (
+            <RigaScelta
+              icona="data"
+              nome="Fino al"
+              valore={testoGiornoLungo(fino, annoAdesso)}
+              onPress={() => setPannello({ tipo: 'fino' })}
+              separatore={false}
+              testID="riga-fino"
+            />
+          ) : null}
         </View>
       )}
+
+      {serie && richiestaSerie && barbiere && inizio && fuso ? (
+        <ProssimeDate
+          lettura={anteprima}
+          barbiere={barbiere.barbiere.nome}
+          ora={oraNelSalone(inizio, fuso)}
+          anno={annoAdesso}
+        />
+      ) : null}
 
       {senzaApp ? (
         <Testo stile="secondario" testID="nota-senza-app">
@@ -372,7 +540,11 @@ export function NuovoAppuntamento({
             ? 'Servizio'
             : pannello?.tipo === 'barbiere'
               ? 'Barbiere'
-              : 'Giorno e ora'
+              : pannello?.tipo === 'ripete'
+                ? 'Si ripete'
+                : pannello?.tipo === 'fino'
+                  ? 'Fino al'
+                  : 'Giorno e ora'
         }
       >
         {pannello?.tipo === 'servizio' ? (
@@ -403,6 +575,65 @@ export function NuovoAppuntamento({
               setPannello(null);
             }}
           />
+        ) : pannello?.tipo === 'ripete' && giornoSettimana ? (
+          <SceltaCadenza
+            giornoSettimana={giornoSettimana}
+            scelta={ripete}
+            onScegli={(c) => {
+              setRipete(c);
+              setAvviso(null);
+              setPannello(null);
+            }}
+          />
+        ) : pannello?.tipo === 'fino' && primoGiorno && fino ? (
+          <SceltaFino
+            primo={primoGiorno}
+            fino={fino}
+            anno={annoAdesso}
+            onScegli={(g) => {
+              setFinoScelto(g);
+              setAvviso(null);
+              setPannello(null);
+            }}
+          />
+        ) : null}
+      </PannelloDalBasso>
+
+      <PannelloDalBasso
+        visibile={pannello?.tipo === 'fuori_orario_serie'}
+        onChiudi={() => setPannello(null)}
+        chiudibile={!salvataggio.isPending}
+        titolo={
+          pannello?.tipo === 'fuori_orario_serie'
+            ? pannello.fuori === 1
+              ? `1 data è fuori dall’orario di ${barbiere?.barbiere.nome ?? 'questo barbiere'}`
+              : `${pannello.fuori} date sono fuori dall’orario di ${barbiere?.barbiere.nome ?? 'questo barbiere'}`
+            : undefined
+        }
+      >
+        {pannello?.tipo === 'fuori_orario_serie' ? (
+          <View style={{ gap: tema.spazio.m }}>
+            <Testo>Le segno lo stesso? Il barbiere le vede in agenda come fuori orario.</Testo>
+            <Pulsante
+              titolo={`Sì, segnale tutte (${pannello.libere + pannello.fuori})`}
+              onPress={() => void salva({ fuoriOrarioOk: true })}
+              inCaricamento={salvataggio.isPending}
+              testID="serie-tutte"
+            />
+            {pannello.libere > 0 ? (
+              <Pulsante
+                titolo={
+                  pannello.libere === 1
+                    ? 'Solo quella in orario'
+                    : `Solo le ${pannello.libere} in orario`
+                }
+                variante="secondario"
+                disattivato={salvataggio.isPending}
+                onPress={() => void salva({ fuoriOrarioOk: false })}
+                testID="serie-in-orario"
+              />
+            ) : null}
+          </View>
         ) : null}
       </PannelloDalBasso>
 
@@ -454,6 +685,12 @@ export function NuovoAppuntamento({
                       riga: g.tipo === 'app' ? 'Cliente con l’app' : 'Senza app',
                     };
                     setChi(scelta);
+                    if (serie) {
+                      // Per un fisso le date cambiano con il cliente (le sue ore già prese):
+                      // prima l'anteprima nuova, poi si salva.
+                      setPannello(null);
+                      return;
+                    }
                     void salva({ chi: scelta });
                   }}
                   testID={`e-lui-${g.id}`}
@@ -532,4 +769,10 @@ export function messaggioDopoErrore(e: ErroreSalone, spostando: boolean): Errore
     };
   }
   return e;
+}
+
+/** "12:30": l'ora dell'appuntamento nel fuso del salone, uguale per tutte le date della serie. */
+function oraNelSalone(istante: Date, fuso: string): string {
+  const p = partiNelFuso(istante, fuso);
+  return formattaOra(p.ore, p.minuti);
 }

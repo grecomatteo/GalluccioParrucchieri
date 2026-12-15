@@ -206,6 +206,7 @@ function cambiaNelleAgende(
 function rileggiDopo(client: QueryClient, idUtente: string, id: string | null, errore: unknown) {
   void client.invalidateQueries({ queryKey: chiaviGestionale.agende(idUtente) });
   void client.invalidateQueries({ queryKey: chiaviGestionale.tuttiOrariLiberi(idUtente) });
+  void client.invalidateQueries({ queryKey: chiaviGestionale.tutteAnteprimeSerie(idUtente) });
   // "Chi viene?": i tagli contati cambiano, e un cliente sparito (`non_trovato`) non va riproposto.
   void client.invalidateQueries({ queryKey: chiaviGestionale.tuttiClienti(idUtente) });
   if (id) void client.invalidateQueries({ queryKey: chiaviGestionale.appuntamento(idUtente, id) });
@@ -225,7 +226,11 @@ type Effetti<P> = {
   subito?: (client: QueryClient, idUtente: string, p: P) => void;
 };
 
-function useOperazione<P, R>(chiama: (c: ClientSupabase, p: P) => Promise<R>, effetti: Effetti<P>) {
+/** Una modifica del gestionale: ferma senza rete e, dopo, rilegge quello che serve. */
+export function useOperazione<P, R>(
+  chiama: (c: ClientSupabase, p: P) => Promise<R>,
+  effetti: Effetti<P>,
+) {
   const client = useQueryClient();
   const idUtente = useSessione().sessione?.user.id ?? null;
   return useMutation({
