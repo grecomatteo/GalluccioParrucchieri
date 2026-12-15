@@ -28,11 +28,16 @@ import {
   giornoSettimanaDi,
   quantiDaCreare,
   testoCadenza,
+  cadenze,
+  giornoDelCambio,
+  inizioRinnovo,
   testoGiornoLungo,
   titoloSalvaSerie,
   useAnteprimaSerie,
+  useCambiaSerie,
   useCreaSerie,
   type Cadenza,
+  type ModoFisso,
   type RichiestaSerie,
   erroreDelSalone,
   giaRegistrati,
@@ -71,7 +76,37 @@ export type PropsNuovoAppuntamento = {
    * come libero (`ignora`) e `salone_modifica_appuntamento` con la versione letta.
    */
   spostando?: DettaglioAppuntamento;
+  /**
+   * L'appuntamento fisso di `d` (dal dettaglio): "Questo e i successivi" (`cambia`, con
+   * `cambia_serie` e le date vecchie contate come libere) o il rinnovo (`rinnova`, una serie nuova
+   * dopo l'ultima data). Cliente fisso, cadenza senza "Mai".
+   */
+  fisso?: { modo: ModoFisso; d: DettaglioAppuntamento };
 };
+
+/** Da dove parte il modulo di un fisso: i valori della serie, o le date dopo l'ultima. */
+function partenzaFisso(
+  fisso: NonNullable<PropsNuovoAppuntamento['fisso']>,
+  fuso: string | null,
+): { inizio: Date | null; ripete: Cadenza | null; fino: string | null } {
+  const s = fisso.d.serie;
+  const ripete =
+    s && cadenze.includes(s.ogniSettimane as Cadenza) ? (s.ogniSettimane as Cadenza) : 1;
+  if (fisso.modo === 'cambia') return { inizio: fisso.d.inizio, ripete, fino: s?.finoAl ?? null };
+  return {
+    inizio: s && fuso ? inizioRinnovo(s, adessoServer(), fuso) : null,
+    ripete,
+    fino: null,
+  };
+}
+
+/** Il cliente della serie come scelta di "Chi viene?". */
+function chiDelFisso(d: DettaglioAppuntamento): SceltaChi | null {
+  const c = d.cliente;
+  return c.tipo === 'anonimo'
+    ? null
+    : { tipo: c.tipo, id: c.id, nome: nomeDelCliente(c), riga: '' };
+}
 
 type Pannello =
   | { tipo: 'servizio' | 'barbiere' | 'quando' | 'ripete' | 'fino' }
@@ -86,29 +121,42 @@ export function NuovoAppuntamento({
   barbiereIniziale,
   inizioIniziale,
   spostando,
+  fisso,
 }: PropsNuovoAppuntamento) {
   const salone = useSalone();
   const fuso = salone.data?.fuso ?? null;
+  const [partenza] = useState(() => (fisso ? partenzaFisso(fisso, fuso) : null));
+  const cambiando = fisso?.modo === 'cambia' ? fisso.d : null;
   const catalogo = useServiziDelSalone();
   const soloLettura = useSoloLettura();
   const nuovoAppuntamento = useNuovoAppuntamentoSalone();
   const modifica = useModificaAppuntamentoSalone();
   const nuovaSerie = useCreaSerie();
+  const cambioSerie = useCambiaSerie();
   // "Si ripete": null è "Mai". Spostando non c'è (si sposta solo quella data).
-  const [ripete, setRipete] = useState<Cadenza | null>(null);
-  const [finoScelto, setFinoScelto] = useState<string | null>(null);
+  const [ripete, setRipete] = useState<Cadenza | null>(partenza?.ripete ?? null);
+  const [finoScelto, setFinoScelto] = useState<string | null>(partenza?.fino ?? null);
   const serie = !spostando && ripete !== null;
-  const salvataggio = spostando ? modifica : serie ? nuovaSerie : nuovoAppuntamento;
+  const salvataggio = spostando
+    ? modifica
+    : cambiando
+      ? cambioSerie
+      : serie
+        ? nuovaSerie
+        : nuovoAppuntamento;
   const sbloccaUscita = usePreventRemove(salvataggio.isPending);
   // Il pulsante sta sopra il menu del gestionale, che galleggia in basso.
   const spazioSotto = useSpazioSottoIlMenu();
 
-  const [chi, setChi] = useState<SceltaChi | null>(null);
-  const [servizioId, setServizioId] = useState<string | null>(spostando?.servizioId ?? null);
+  const [chi, setChi] = useState<SceltaChi | null>(() => (fisso ? chiDelFisso(fisso.d) : null));
+  const partito = spostando ?? fisso?.d;
+  const [servizioId, setServizioId] = useState<string | null>(partito?.servizioId ?? null);
   const [barbiereId, setBarbiereId] = useState<string | null>(
-    spostando?.barbiereId ?? barbiereIniziale,
+    partito?.barbiereId ?? barbiereIniziale,
   );
-  const [inizio, setInizio] = useState<Date | null>(spostando?.inizio ?? inizioIniziale);
+  const [inizio, setInizio] = useState<Date | null>(
+    partenza ? partenza.inizio : (spostando?.inizio ?? inizioIniziale),
+  );
   const [giorno, setGiorno] = useState<string | null>(null);
   const [pannello, setPannello] = useState<Pannello | null>(null);
   const [avviso, setAvviso] = useState<
@@ -174,7 +222,8 @@ export function NuovoAppuntamento({
       : null;
   // Per un nome nuovo nessun cliente: non ha ancora appuntamenti suoi che occupano una data.
   const chiAnteprima = chi && chi.tipo !== 'nuovo' ? chiPerIlServer(chi) : null;
-  const anteprima = useAnteprimaSerie(chiAnteprima, richiestaSerie);
+  // "Questo e i successivi": le date della serie vecchia contano come libere (le annulla il cambio).
+  const anteprima = useAnteprimaSerie(chiAnteprima, richiestaSerie, cambiando?.serie?.id ?? null);
   const annoAdesso = fuso ? partiNelFuso(adessoServer(), fuso).anno : 0;
   // Il giorno del calendario: quello scelto, poi quello dell'ora già scelta, poi oggi.
   const giornoMostrato =
@@ -220,14 +269,33 @@ export function NuovoAppuntamento({
       });
       return;
     }
+    const daData =
+      cambiando && fuso ? giornoDelCambio(cambiando.inizio, richiestaSerie.inizio, fuso) : null;
+    const serieId = cambiando?.serie?.id ?? null;
+    if (cambiando && (!daData || !serieId)) {
+      setAvviso({
+        titolo: 'Non riesco a cambiarlo',
+        testo: 'Torna all’agenda e riapri l’appuntamento.',
+      });
+      return;
+    }
     inviando.current = true;
     setAvviso(null);
     try {
-      const esito = await nuovaSerie.mutateAsync({
-        ...richiestaSerie,
-        chi: chiServer,
-        fuoriOrarioOk: opzioni.fuoriOrarioOk,
-      });
+      const esito =
+        cambiando && daData && serieId
+          ? await cambioSerie.mutateAsync({
+              ...richiestaSerie,
+              serieId,
+              daData,
+              appuntamentoId: cambiando.id,
+              fuoriOrarioOk: opzioni.fuoriOrarioOk,
+            })
+          : await nuovaSerie.mutateAsync({
+              ...richiestaSerie,
+              chi: chiServer,
+              fuoriOrarioOk: opzioni.fuoriOrarioOk,
+            });
       setPannello(null);
       sbloccaUscita();
       AccessibilityInfo.announceForAccessibility(
@@ -369,7 +437,7 @@ export function NuovoAppuntamento({
   if ((catalogo.isError && !catalogo.data) || (salone.isError && !fuso)) {
     return (
       <SchermataModulo spazioInFondo={spazioSotto}>
-        <Intestazione spostando={Boolean(spostando)} />
+        <Intestazione spostando={Boolean(spostando)} fisso={fisso?.modo} />
         <ErroreSezione
           onRiprova={() => {
             void catalogo.refetch();
@@ -382,7 +450,7 @@ export function NuovoAppuntamento({
   }
 
   const pronto = catalogo.data && fuso;
-  const senzaApp = !spostando && chi !== null && chi.tipo !== 'app';
+  const senzaApp = !spostando && !fisso && chi !== null && chi.tipo !== 'app';
   const pannelloScelte =
     pannello?.tipo === 'servizio' ||
     pannello?.tipo === 'barbiere' ||
@@ -394,11 +462,15 @@ export function NuovoAppuntamento({
   const daCreare = anteprimaPronta && anteprima.data ? quantiDaCreare(anteprima.data, true) : null;
   const titoloSalva = spostando
     ? 'Sposta appuntamento'
-    : serie
-      ? daCreare !== null
-        ? titoloSalvaSerie(daCreare)
-        : 'Salva appuntamenti'
-      : 'Salva appuntamento';
+    : cambiando && daCreare !== null
+      ? daCreare === 1
+        ? 'Cambia: 1 appuntamento'
+        : `Cambia: ${daCreare} appuntamenti`
+      : serie
+        ? daCreare !== null
+          ? titoloSalvaSerie(daCreare)
+          : 'Salva appuntamenti'
+        : 'Salva appuntamento';
 
   return (
     <SchermataModulo
@@ -439,9 +511,11 @@ export function NuovoAppuntamento({
         </View>
       }
     >
-      <Intestazione spostando={Boolean(spostando)} />
+      <Intestazione spostando={Boolean(spostando)} fisso={fisso?.modo} />
       {base && fuso ? (
         <StaiSpostando d={base} fuso={fuso} />
+      ) : fisso && fuso ? (
+        <StaiSpostando d={fisso.d} fuso={fuso} modo={fisso.modo} />
       ) : (
         <ChiViene scelta={chi} onCambia={setChi} mostraErrori={mostraErrori} />
       )}
@@ -567,7 +641,7 @@ export function NuovoAppuntamento({
             fuso={fuso}
             giorno={giornoMostrato}
             inizio={inizio}
-            ignora={spostando?.id ?? null}
+            ignora={spostando?.id ?? cambiando?.id ?? null}
             onGiorno={setGiorno}
             onScegli={(istante) => {
               setInizio(istante);
@@ -578,6 +652,7 @@ export function NuovoAppuntamento({
         ) : pannello?.tipo === 'ripete' && giornoSettimana ? (
           <SceltaCadenza
             giornoSettimana={giornoSettimana}
+            senzaMai={Boolean(fisso)}
             scelta={ripete}
             onScegli={(c) => {
               setRipete(c);
@@ -710,27 +785,51 @@ export function NuovoAppuntamento({
   );
 }
 
-function Intestazione({ spostando }: { spostando: boolean }) {
+function Intestazione({ spostando, fisso }: { spostando: boolean; fisso?: ModoFisso }) {
+  const [etichetta, titolo] = spostando
+    ? ['Sposta appuntamento', 'Dove lo sposti?']
+    : fisso === 'cambia'
+      ? ['Appuntamento fisso', 'Cosa cambia?']
+      : fisso === 'rinnova'
+        ? ['Appuntamento fisso', 'Rinnova']
+        : ['Nuovo appuntamento', 'Chi viene?'];
   return (
     <View style={{ gap: tema.spazio.s }}>
-      <Testata
-        etichetta={spostando ? 'Sposta appuntamento' : 'Nuovo appuntamento'}
-        onIndietro={() => tornaIndietro('/agenda')}
-      />
-      <Titolo livello="l">{spostando ? 'Dove lo sposti?' : 'Chi viene?'}</Titolo>
+      <Testata etichetta={etichetta} onIndietro={() => tornaIndietro('/agenda')} />
+      <Titolo livello="l">{titolo}</Titolo>
     </View>
   );
 }
 
-/** "Stai spostando": per chi è e quando è adesso, perché resti chiaro cosa si sta cambiando. */
-function StaiSpostando({ d, fuso }: { d: DettaglioAppuntamento; fuso: string }) {
+/**
+ * "Stai spostando": per chi è e quando è adesso, perché resti chiaro cosa si sta cambiando. Per un
+ * fisso: "Cambi da questo in poi" (con l'appuntamento da cui parte) o "Rinnovi" (con la cadenza).
+ */
+function StaiSpostando({
+  d,
+  fuso,
+  modo,
+}: {
+  d: DettaglioAppuntamento;
+  fuso: string;
+  modo?: ModoFisso;
+}) {
   const nome = nomeDelCliente(d.cliente);
-  const quando = testoQuando(d.inizio, fuso, adessoServer());
+  const quando =
+    modo === 'rinnova' && d.serie
+      ? testoCadenza(d.serie.ogniSettimane, d.serie.giornoSettimana)
+      : testoQuando(d.inizio, fuso, adessoServer());
+  const cosa =
+    modo === 'cambia'
+      ? 'Cambi da questo in poi'
+      : modo === 'rinnova'
+        ? 'Rinnovi'
+        : 'Stai spostando';
   return (
     <View
       testID="stai-spostando"
       accessible
-      accessibilityLabel={`Stai spostando l’appuntamento di ${nome}, ${quando}, ${d.servizio} con ${d.barbiere}`}
+      accessibilityLabel={`${cosa} l’appuntamento ${modo ? 'fisso ' : ''}di ${nome}, ${quando}, ${d.servizio} con ${d.barbiere}`}
       style={{
         gap: tema.spazio.xxs,
         padding: tema.spazio.m,
@@ -740,7 +839,7 @@ function StaiSpostando({ d, fuso }: { d: DettaglioAppuntamento; fuso: string }) 
         backgroundColor: tema.colori.superficie,
       }}
     >
-      <Testo stile="secondario">Stai spostando</Testo>
+      <Testo stile="secondario">{cosa}</Testo>
       <Testo stile="riga">{nome}</Testo>
       <Testo stile="secondario">{`${quando} · ${d.servizio} con ${d.barbiere}`}</Testo>
     </View>

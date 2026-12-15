@@ -36,20 +36,29 @@ export type PropsSceltaCadenza = {
   giornoSettimana: number;
   scelta: Cadenza | null;
   onScegli: (c: Cadenza | null) => void;
+  /** Cambiando o rinnovando un fisso "Mai" non c'è: per fermarlo c'è "Ferma". */
+  senzaMai?: boolean;
 };
 
 /** "Mai" e le quattro cadenze, con il giorno ("il giovedì") sotto. */
-export function SceltaCadenza({ giornoSettimana, scelta, onScegli }: PropsSceltaCadenza) {
+export function SceltaCadenza({
+  giornoSettimana,
+  scelta,
+  onScegli,
+  senzaMai = false,
+}: PropsSceltaCadenza) {
   const giorno = `il ${nomeGiorno(giornoSettimana as Giorno).toLowerCase()}`;
   return (
     <GruppoScelte nome="Si ripete" style={{ gap: tema.spazio.s }}>
-      <RigaSelezionabile
-        titolo="Mai"
-        dettaglio="Solo questa volta"
-        selezionata={scelta === null}
-        onPress={() => onScegli(null)}
-        testID="cadenza-mai"
-      />
+      {senzaMai ? null : (
+        <RigaSelezionabile
+          titolo="Mai"
+          dettaglio="Solo questa volta"
+          selezionata={scelta === null}
+          onPress={() => onScegli(null)}
+          testID="cadenza-mai"
+        />
+      )}
       {cadenze.map((c) => (
         <RigaSelezionabile
           key={c}
