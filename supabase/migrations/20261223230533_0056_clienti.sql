@@ -553,5 +553,9 @@ revoke all on function public.elenco_clienti(text, text, jsonb, integer), public
 grant execute on function public.elenco_clienti(text, text, jsonb, integer), public.scheda_cliente(uuid),
   public.storico_cliente(uuid, timestamptz, integer) to authenticated;
 revoke all on function private.telefono_per(text, timestamptz), private.telefono_finale(text),
-  private.ricerca_cliente(text), private.chiave_nome(text, text), private.carta_salone(uuid)
+  private.ricerca_cliente(text), private.carta_salone(uuid)
   from public, anon, authenticated;
+-- L'indice su profili la calcola con i permessi di chi modifica il proprio profilo dall'API, come
+-- private.normalizza (0031). Non legge niente.
+revoke all on function private.chiave_nome(text, text) from public, anon;
+grant execute on function private.chiave_nome(text, text) to authenticated;
