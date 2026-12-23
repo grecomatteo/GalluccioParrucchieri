@@ -8,7 +8,7 @@ select tests.svuota_salone();
 delete from public.clienti_senza_app;
 update public.impostazioni_salone set carta_timbri = 4, giorni_conferma = 7, fuso_orario = 'Europe/Rome';
 
-select plan(56);
+select plan(58);
 
 create function pg_temp.errore(comando text)
 returns text
@@ -111,6 +111,13 @@ select is((select array_agg(pg_temp.pagine(t, 'tutti', n) = pg_temp.pagine(t, 't
 select is(public.elenco_clienti('', 'tutti', null, 2) -> 'totale', '9'::jsonb, 'la prima pagina dice quanti sono');
 select ok(not public.elenco_clienti('', 'tutti', public.elenco_clienti('', 'tutti', null, 2) -> 'dopo', 2) ? 'totale', 'le altre no');
 select is(public.elenco_clienti('', 'tutti', null, 9) -> 'dopo', 'null'::jsonb, 'una pagina piena giusta giusta è l''ultima');
+select tests.come(:'elodie');
+select lives_ok(format('update public.profili set nome = ''Zoe'' where id = %L', :'elodie'), 'chi cambia il proprio nome');
+select tests.come(:'marco');
+select is((pg_temp.pagine('', 'tutti', 3))[8], 'zoe d''angelo', 'cambia posto nell''elenco');
+select tests.come(:'elodie');
+update public.profili set nome = 'Élodie' where id = :'elodie';
+select tests.come(:'marco');
 
 -- Un cliente nuovo tra una pagina e l'altra.
 select public.elenco_clienti('', 'tutti', null, 5) -> 'dopo' as dopo5 \gset
