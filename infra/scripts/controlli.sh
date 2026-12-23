@@ -223,6 +223,8 @@ if [ "${1:-}" = --collega ]; then
         salva_offset $((corrente + 1))
         case "$esito" in
           collegato | collegato:*)
+            # Questa chat riceve di nuovo gli avvisi: un vecchio promemoria per lei non è più vero.
+            rm -f "$TG/da_avvisare/$numero"
             rispondi "$numero" "Fatto: qui riceverai gli avvisi del salone Galluccio, per esempio se le notifiche ai clienti si fermano. Nel gestionale vedrai la chat che finisce con $(printf '%s' "$numero" | tail -c 4). Per smettere: Salone, Avvisi su Telegram, Scollega." sempre
             vecchia="${esito#collegato:}"
             case "$vecchia" in collegato | '' | *[!0-9]*) ;; *)

@@ -736,6 +736,34 @@ suPosix('controlli.sh', () => {
       expect(alSalone('98765')).toHaveLength(2);
     });
 
+    test('chat A, poi B, poi di nuovo A: il promemoria rimasto per A non parte più', () => {
+      const start = (chat) => aggiornamenti(privato(chat, `/start ${codice}`));
+      // B sostituisce A, ma l'avviso ad A non parte.
+      lancia(
+        {
+          FINTO_UPDATES: start(222),
+          FINTO_COLLEGA: 'collegato:111',
+          FINTO_HTTP_SALONE: '500',
+        },
+        ['--collega'],
+      );
+      expect(fs.existsSync(stato('telegram/da_avvisare/111'))).toBe(true);
+      // A si ricollega mentre Telegram non risponde ancora: resta da avvisare solo B.
+      lancia(
+        {
+          FINTO_UPDATES: start(111),
+          FINTO_COLLEGA: 'collegato:222',
+          FINTO_HTTP_SALONE: '500',
+        },
+        ['--collega'],
+      );
+      expect(fs.readdirSync(stato('telegram/da_avvisare'))).toEqual(['222']);
+      const primaDi = alSalone('111').length;
+      lancia({}, ['--collega']);
+      expect(alSalone('111')).toHaveLength(primaDi);
+      expect(alSalone('222').at(-1)).toMatch(/arrivano a un'altra chat/);
+    });
+
     test('un promemoria vecchio di un giorno o con un nome strano si butta', () => {
       fs.mkdirSync(path.join(dir, 'stato', 'telegram', 'da_avvisare'), { recursive: true });
       fs.writeFileSync(
