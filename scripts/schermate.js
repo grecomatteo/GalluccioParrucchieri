@@ -530,6 +530,8 @@ const idMarcoRinnovo = 'c0000003-0000-4000-8000-00000000000f';
 function serieFinta(a, rinnovo) {
   return {
     id: a.serie_id,
+    barbiere_id: a.barbiere_id,
+    servizio_id: a.servizio_id,
     ogni_settimane: 1,
     giorno_settimana: 3,
     ora: '11:15',
@@ -537,6 +539,8 @@ function serieFinta(a, rinnovo) {
     fino_al: rinnovo ? '2026-12-16' : '2027-06-09',
     fermata_il: null,
     sostituita_da: null,
+    rinnovata_da: null,
+    precedente: '2026-12-02T10:15:00Z',
     prossimi: rinnovo ? 2 : 27,
     ultimo: rinnovo ? '2026-12-16T10:15:00Z' : '2027-06-09T09:15:00Z',
   };
@@ -847,6 +851,13 @@ const schermate = [
     percorso: `/agenda/nuovo?fisso=${idMarco}&modo=cambia`,
     staff: 'proprietario',
     azione: (pagina) => pagina.getByText(/^\d+ date:/).waitFor(),
+  },
+  // Il cambio salvato con una data in meno di quelle promesse (presa nel frattempo).
+  {
+    nome: 'gestionale-fisso-date-prese',
+    percorso: `/agenda/nuovo?fisso=${idMarco}&modo=cambia`,
+    staff: 'proprietario',
+    azione: salvaConUnaDataPresa,
   },
   {
     nome: 'gestionale-fisso-rinnova',
@@ -1245,6 +1256,14 @@ async function fissoCompilato(pagina) {
   await pagina.waitForTimeout(600);
 }
 
+async function salvaConUnaDataPresa(pagina) {
+  await pagina.getByText(/^\d+ date:/).waitFor();
+  await pagina.getByRole('button', { name: /^Cambia: \d+ appuntamenti/ }).click();
+  await pagina.getByRole('button', { name: /^Sì, segnale tutte/ }).click();
+  await pagina.getByText(/presa nel frattempo/).waitFor();
+  await pagina.waitForTimeout(600);
+}
+
 async function apriFino(pagina) {
   await apriCadenza(pagina);
   await pagina.getByRole('radio', { name: /^Ogni settimana/ }).click();
@@ -1480,6 +1499,16 @@ async function backendFinto(contesto, stato, ruolo) {
     if (tabella === 'rpc/orari_liberi_salone') return rispondiJson(route, orariLiberiSalone);
     if (tabella === 'rpc/anteprima_serie') {
       return rispondiJson(route, anteprimaSerie(richiesta.postDataJSON() ?? {}));
+    }
+    // Il cambio crea una data in meno di quelle dell'anteprima: qualcuno l'ha presa nel frattempo.
+    if (tabella === 'rpc/cambia_serie') {
+      const p = richiesta.postDataJSON() ?? {};
+      const { libero, fuori_orario: fuori } = anteprimaSerie(p).conteggi;
+      return rispondiJson(route, {
+        serie_id: 'f0000002-0000-4000-8000-000000000000',
+        creati: libero + fuori - 1,
+        primo_inizio: p.inizio,
+      });
     }
     if (tabella === 'rpc/agenda_salone') {
       // Solo l'agenda in lettura (il ruolo è già arrivato): si vede lo skeleton della griglia.

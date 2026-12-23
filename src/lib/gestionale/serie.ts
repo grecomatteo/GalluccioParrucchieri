@@ -341,9 +341,10 @@ function esitoSerie(data: unknown): EsitoSerie {
 export function testoDatePrese(creati: number, promessi: number): string | null {
   const prese = promessi - creati;
   if (!Number.isInteger(prese) || prese <= 0) return null;
+  const salvati = `${creati === 1 ? 'Salvato' : 'Salvati'} ${creati} su ${promessi}`;
   return prese === 1
-    ? `Salvati ${creati} su ${promessi}: 1 data è stata presa nel frattempo.`
-    : `Salvati ${creati} su ${promessi}: ${prese} date sono state prese nel frattempo.`;
+    ? `${salvati}: 1 data è stata presa nel frattempo.`
+    : `${salvati}: ${prese} date sono state prese nel frattempo.`;
 }
 
 export async function creaSerie(client: ClientSupabase, p: CreaSerie): Promise<EsitoSerie> {

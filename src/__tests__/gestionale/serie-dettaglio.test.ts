@@ -295,6 +295,7 @@ describe('prossima mezzanotte e date prese', () => {
   it('dice quante date sono state prese, solo se ne mancano', () => {
     expect(testoDatePrese(24, 26)).toBe('Salvati 24 su 26: 2 date sono state prese nel frattempo.');
     expect(testoDatePrese(25, 26)).toBe('Salvati 25 su 26: 1 data è stata presa nel frattempo.');
+    expect(testoDatePrese(1, 2)).toBe('Salvato 1 su 2: 1 data è stata presa nel frattempo.');
     expect(testoDatePrese(26, 26)).toBeNull();
     // Più di quelle promesse (fuori orario confermato dopo): niente avviso.
     expect(testoDatePrese(27, 26)).toBeNull();
