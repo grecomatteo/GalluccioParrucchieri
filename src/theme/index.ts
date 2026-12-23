@@ -62,7 +62,16 @@ const movimento = {
 
 const { nota: _notaLogo, ...logo } = token.logo;
 const { nota: _notaOpacita, ...opacita } = token.opacita;
-const { larga: cartaLarga, ...cartaSenzaLarga } = token['carta-fedelta'];
+const {
+  larga: cartaLarga,
+  margine: cartaMargine,
+  'distanza-timbri': cartaDistanzaTimbri,
+  riflesso: cartaRiflesso,
+  fondo: _fondoCarta,
+  retro: _retroCarta,
+  nota: _notaCarta,
+  ...cartaMisure
+} = token['carta-fedelta'];
 const { nota: _notaAgenda, ...agenda } = token.agenda;
 
 export const tema = {
@@ -75,7 +84,13 @@ export const tema = {
   ombra: { sospeso: [ombraCss(token.ombra.sospeso)] },
   opacita: mappaChiavi(opacita, (valore) => valore),
   logo: mappaChiavi(logo, (valore) => valore),
-  cartaFedelta: { ...mappaChiavi(cartaSenzaLarga, (valore) => valore), larga: cartaLarga },
+  cartaFedelta: {
+    ...mappaChiavi(cartaMisure, (valore) => valore),
+    margine: cartaMargine,
+    distanzaTimbri: cartaDistanzaTimbri,
+    riflesso: mappaChiavi(cartaRiflesso, (valore) => valore),
+    larga: cartaLarga,
+  },
   agenda: mappaChiavi(agenda, (valore) => valore),
   larghezza: {
     compattaFinoA: token.larghezza.compatta['fino-a'],
