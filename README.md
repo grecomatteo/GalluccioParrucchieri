@@ -2,7 +2,7 @@
 
 App di prenotazione del salone Galluccio Parrucchieri, per iOS, Android e web, con gestionale per il proprietario, carta fedeltà e notifiche.
 
-**Stato:** versione **0.2.0** (tappa 2, prenotazione) chiusa il 12/12/2026: il cliente prenota in tre passi, vede, sposta e disdice i suoi appuntamenti, riceve conferme, promemoria e avvisi sul telefono o per email. Prima, la **0.1.0** (tappa 1): design system, accesso, Home del salone, profilo. Prossima: **0.3.0** (tappa 3, agenda del salone). Cosa c'è in ogni versione: [`CHANGELOG.md`](CHANGELOG.md); tutte le versioni previste: [piano](docs/piano/README.md#versioni). Per provarla: [guida di prova della 0.2.0](docs/guida/prova-tappa-2.md).
+**Stato:** versione **0.3.0** (tappa 3, agenda del salone) chiusa il 23/12/2026: il salone vede l'agenda che si aggiorna da sola, segna e sposta gli appuntamenti anche per chi non ha l'app, li ripete ogni settimana, chiude giorni e ore avvisando i clienti, e cambia da sé servizi, prezzi, barbieri, orari, contatti, regole e accessi. Prima, la **0.2.0** (tappa 2): prenotazione, appuntamenti del cliente, notifiche ed email; la **0.1.0** (tappa 1): design system, accesso, Home del salone, profilo. Prossima: **0.4.0** (tappa 4, fedeltà). Cosa c'è in ogni versione: [`CHANGELOG.md`](CHANGELOG.md); tutte le versioni previste: [piano](docs/piano/README.md#versioni). Per provarla: [guida di prova della 0.3.0](docs/guida/prova-tappa-3.md).
 
 Per capire come funziona tutto senza leggere il codice: [guida al progetto](docs/guida/README.md).
 

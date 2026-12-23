@@ -34,7 +34,7 @@ Le fanno le guardie nei layout dei gruppi (`src/lib/ruolo/guardie.tsx`), quindi 
 
 - **Mentre si legge il ruolo** il cliente vede subito la sua schermata (la Home non aspetta il ruolo, che di solito arriva mentre l'apertura animata copre ancora lo schermo); il gestionale mostra uno skeleton. Lo staff che apre l'app vede quindi la Home sotto l'apertura e poi l'agenda: l'apertura si posa sul logo della Home solo se è ancora lì, altrimenti svanisce.
 - **Dopo l'accesso** l'app torna alla Home o alla scheda di prima ([ritorno dopo l'accesso](accesso.md#ritorno-dopo-laccesso)); per lo staff la guardia della scheda lo porta subito all'agenda.
-- **Staff che è anche cliente.** Lo staff non vede il menu del cliente: un appuntamento personale lo segna dall'agenda come per chiunque (dalla PR 16).
+- **Staff che è anche cliente.** Lo staff non vede il menu del cliente: un appuntamento personale lo segna dall'agenda come per chiunque.
 
 ## Rotte e menu
 
@@ -270,7 +270,7 @@ Un "Solo il salone" su una lettura o su una modifica fa rileggere il ruolo: se L
 - **Giorno chiuso** (nessuna fascia e nessun appuntamento): "Il salone è chiuso: nessun orario e nessun appuntamento in questo giorno."
 - **Segmenti** sotto il conteggio (`?vista=`): "Giorno · Settimana · Elenco" da 600 punti in su, "Giorno · Elenco" sul telefono in verticale; larghi al massimo `larghezza.segmenti`. Sul telefono la prima pillola, "Tutti", apre l'elenco.
 - **Tocco su un blocco**: apre il [dettaglio](#dettaglio-dellappuntamento) (`agenda/<id>`), nel giorno e nella settimana.
-- **Non ancora**: tocco su uno spazio libero (nuovo appuntamento, PR 16).
+- **Tocco su uno spazio libero**: apre il nuovo appuntamento con barbiere, giorno e ora già scelti.
 
 ## Agenda: vista "Settimana"
 

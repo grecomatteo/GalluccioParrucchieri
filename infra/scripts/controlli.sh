@@ -191,7 +191,8 @@ if [ "${1:-}" = --collega ]; then
   while read -r tipo numero codice; do
     case "$tipo" in
       U)
-        if [ $(($(date +%s) - ora)) -ge "$BUDGET_SECONDI" ]; then
+        # Almeno un messaggio a giro, anche se l'avvio ha già consumato il tempo: così si va avanti.
+        if [ -n "$corrente" ] && [ $(($(date +%s) - ora)) -ge "$BUDGET_SECONDI" ]; then
           echo "Collegamento a Telegram: tempo del giro finito, il resto al giro dopo" >&2
           fermo=1; break
         fi
