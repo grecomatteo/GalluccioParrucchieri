@@ -1,4 +1,5 @@
 import { View } from 'react-native';
+import type { SharedValue } from 'react-native-reanimated';
 
 import { tema } from '@/theme';
 import { misuraMinimaTesto } from '@/theme/testo';
@@ -14,6 +15,7 @@ type Props = {
   premio: { sconto: number; testo: string } | null;
   /** C'è il QR accanto: le scritte tengono la larghezza che resta. */
   conQr: boolean;
+  luce?: SharedValue<number>;
 };
 
 /** Sotto queste larghezze la frase non sta sulla carta: si legge sotto, in testo normale. */
@@ -22,7 +24,7 @@ const LARGA_PER_LA_FRASE_CON_QR = 300;
 /** Larghezza di "-20%" nel font dei titoli, in misure del font. */
 const LARGHEZZA_SCONTO = 2.4;
 
-export function Retro({ misure, mancano, premio, conQr }: Props) {
+export function Retro({ misure, mancano, premio, conQr, luce }: Props) {
   const { scala, margine, larghezza } = misure;
   const carta = tema.cartaFedelta;
   const piccola = Math.max(misuraMinimaTesto, misuraMinimaTesto * scala);
@@ -50,7 +52,7 @@ export function Retro({ misure, mancano, premio, conQr }: Props) {
         justifyContent: 'center',
       }}
     >
-      <Riflesso misure={misure} lato="retro" />
+      <Riflesso misure={misure} lato="retro" luce={luce} />
       <View
         // Il filo sta sopra il riflesso e non ruba spazio al contenuto.
         style={{

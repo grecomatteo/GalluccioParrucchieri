@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
+import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 
 import { tema } from '@/theme';
 import { misuraMinimaTesto } from '@/theme/testo';
 
 import { Forbici } from './disegni';
+import { avanzamentoTimbro, battito } from './movimento';
 import { Scritta } from './scritta';
 
 /** Del tratteggio, sulla carta da 350. */
@@ -55,6 +57,30 @@ export function Timbro({ misura, preso, sconto }: Props) {
       }}
     >
       {dentro}
+    </View>
+  );
+}
+
+type PropsNuovo = {
+  misura: number;
+  sconto?: string;
+  /** Il suo turno tra i timbri nuovi, da 0. */
+  indice: number;
+  orologio: SharedValue<number>;
+};
+
+/** Un timbro appena preso: batte sul suo posto tratteggiato. */
+export function TimbroNuovo({ misura, sconto, indice, orologio }: PropsNuovo) {
+  const stile = useAnimatedStyle(() => {
+    const { scala, gradi, opacita } = battito(avanzamentoTimbro(orologio.get(), indice));
+    return { opacity: opacita, transform: [{ rotate: `${gradi}deg` }, { scale: scala }] };
+  });
+  return (
+    <View>
+      <Timbro misura={misura} preso={false} sconto={sconto} />
+      <Animated.View testID="timbro-nuovo" style={[{ position: 'absolute' }, stile]}>
+        <Timbro misura={misura} preso sconto={sconto} />
+      </Animated.View>
     </View>
   );
 }

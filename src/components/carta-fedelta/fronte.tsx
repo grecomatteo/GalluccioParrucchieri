@@ -1,4 +1,5 @@
 import { View } from 'react-native';
+import type { SharedValue } from 'react-native-reanimated';
 
 import { tema } from '@/theme';
 import { misuraMinimaTesto } from '@/theme/testo';
@@ -8,7 +9,7 @@ import { righeTimbri, spaziaturaNome, type MisureCarta } from './disposizione';
 import { Riflesso } from './riflesso';
 import { Scritta } from './scritta';
 import { numeroCarta } from './testi';
-import { Timbro } from './timbro';
+import { Timbro, TimbroNuovo } from './timbro';
 
 /** Il file del logo ha un po' di vuoto attorno: così le forme si allineano ai timbri. */
 const RIENTRO_LOGO = { sinistra: 6, alto: 4 };
@@ -20,9 +21,23 @@ type Props = {
   timbri: number;
   totale: number;
   sconto?: string;
+  luce?: SharedValue<number>;
+  /** Quanti degli ultimi timbri battono sulla carta, al ritmo di `orologio` (ms). */
+  nuovi?: number;
+  orologio?: SharedValue<number>;
 };
 
-export function Fronte({ misure, nome, numero, timbri, totale, sconto }: Props) {
+export function Fronte({
+  misure,
+  nome,
+  numero,
+  timbri,
+  totale,
+  sconto,
+  luce,
+  nuovi = 0,
+  orologio,
+}: Props) {
   const { scala, margine, logo, timbro, distanza } = misure;
   const carta = tema.cartaFedelta;
   // I nomi restano leggibili anche sulla carta più stretta: non scendono sotto il testo minimo.
@@ -58,7 +73,7 @@ export function Fronte({ misure, nome, numero, timbri, totale, sconto }: Props) 
       >
         {timbri}
       </Scritta>
-      <Riflesso misure={misure} lato="fronte" />
+      <Riflesso misure={misure} lato="fronte" luce={luce} />
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
         <View
           style={{
@@ -103,13 +118,18 @@ export function Fronte({ misure, nome, numero, timbri, totale, sconto }: Props) 
           <View key={riga} style={{ flexDirection: 'row', gap: distanza.orizzontale }}>
             {Array.from({ length: quanti }, (_, i) => {
               const posto = (riga === 0 ? 0 : (righe[0] ?? 0)) + i;
-              return (
-                <Timbro
+              const scritta = posto === totale - 1 ? sconto : undefined;
+              const battuta = posto - (timbri - nuovi);
+              return orologio && battuta >= 0 && posto < timbri ? (
+                <TimbroNuovo
                   key={posto}
                   misura={timbro}
-                  preso={posto < timbri}
-                  sconto={posto === totale - 1 ? sconto : undefined}
+                  sconto={scritta}
+                  indice={battuta}
+                  orologio={orologio}
                 />
+              ) : (
+                <Timbro key={posto} misura={timbro} preso={posto < timbri} sconto={scritta} />
               );
             })}
           </View>
