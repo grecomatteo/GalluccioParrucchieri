@@ -182,9 +182,10 @@ where barbiere_id in (${tutti.map(q).join(',')});
     for (let a = 0; a < intero(0, 12); a += 1) {
       const delCliente = Math.random() < 0.3;
       const altroServizio = caso(servizi.filter((s) => s !== servizio));
+      const conChi = caso(attivi);
       sql += `do $a$ begin
 insert into public.appuntamenti (cliente_id, cliente_senza_app_id, barbiere_id, servizio_id, periodo)
-select ${delCliente ? q(cliente) : 'null'}, ${delCliente ? 'null' : q(dati.banco)}, ${q(caso(attivi))}, ${q(delCliente ? altroServizio : caso(servizi))},
+select ${delCliente ? q(cliente) : 'null'}, ${delCliente ? 'null' : q(dati.bancoDi(conChi))}, ${q(conChi)}, ${q(delCliente ? altroServizio : caso(servizi))},
        tstzrange(t, t + interval '${caso([15, 30, 45, 60, 90])} minutes')
 from (select (${q(giorno)}::date::timestamp + interval '${intero(0, 287) * 5} minutes') at time zone ${q(fuso)} as t) x;
 exception when exclusion_violation then null; end $a$;\n`;
@@ -291,6 +292,7 @@ function prestazioniOrari({ dati, query, come, q, verifica }) {
   // giorni già presi; lo storico di 20.000 appuntamenti c'è già (prestazioni di stress-db.js).
   const nuovi = query(`
 insert into public.barbieri (nome, attivo) values ('Stress E', true), ('Stress F', true) returning id;`);
+  [...dati.barbieri, ...nuovi].forEach((b) => dati.bancoDi(b));
   query(`
 insert into public.barbieri_servizi (barbiere_id, servizio_id)
 select b, s from unnest(array[${nuovi.map(q).join(',')}]::uuid[]) b, unnest(array[${dati.servizi
@@ -303,8 +305,8 @@ select b, g, f.i, f.f
 from unnest(array[${nuovi.map(q).join(',')}]::uuid[]) b, generate_series(2, 6) g,
      (values (time '09:00', time '13:00'), (time '15:00', time '19:00')) f (i, f);
 insert into public.appuntamenti (cliente_senza_app_id, barbiere_id, servizio_id, periodo)
-select ${q(dati.banco)}, b.id, ${q(dati.servizi[1])}, tstzrange(t, t + interval '30 minutes')
-from public.barbieri b,
+select k.id, b.id, ${q(dati.servizi[1])}, tstzrange(t, t + interval '30 minutes')
+from public.barbieri b join public.clienti_senza_app k on k.nome = 'Stress banco' and k.cognome = b.id::text,
      generate_series(date_trunc('day', now()) + interval '1 day 9 hours',
                      date_trunc('day', now()) + interval '14 days 9 hours', interval '1 hour') t
 where b.nome in ('Stress A', 'Stress B', 'Stress C', 'Stress D', 'Stress E', 'Stress F')

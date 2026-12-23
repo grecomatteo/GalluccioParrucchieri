@@ -55,7 +55,7 @@ insert into private.account_barbieri (barbiere_id, utente_id) values (${q(barbie
         come(
           a,
           `insert into public.appuntamenti (cliente_senza_app_id, barbiere_id, servizio_id, periodo)
-values (${q(dati.banco)}, ${q(barbiere)}, ${q(dati.servizi[1])}, tstzrange((((current_date + ${3 + giro})::timestamp + time '16:00') at time zone (select fuso_orario from public.impostazioni_salone)), null, '[)'))
+values (${q(dati.bancoDi(barbiere))}, ${q(barbiere)}, ${q(dati.servizi[1])}, tstzrange((((current_date + ${3 + giro})::timestamp + time '16:00') at time zone (select fuso_orario from public.impostazioni_salone)), null, '[)'))
 returning id, aggiornato_il;`,
         ),
         ['-tA'],
@@ -149,13 +149,17 @@ where exists (select 1 from auth.users where id = u) on conflict do nothing;`);
 
 function prestazioniAgenda({ dati, query, come, q, verifica }) {
   // Una settimana piena davanti (4 barbieri, ogni mezz'ora 9–19) sopra lo storico della prova.
+  dati.barbieri.slice(0, 4).forEach((b) => dati.bancoDi(b));
   query(`
 insert into public.appuntamenti (cliente_senza_app_id, barbiere_id, servizio_id, periodo)
-select ${q(dati.banco)}, b, ${q(dati.servizi[1])}, tstzrange(t, t + interval '30 minutes')
+select sch.id, b, ${q(dati.servizi[1])}, tstzrange(t, t + interval '30 minutes')
 from unnest(array[${dati.barbieri
     .slice(0, 4)
     .map(q)
-    .join(',')}]::uuid[]) b, generate_series(0, 6) g, generate_series(0, 19) k,
+    .join(
+      ',',
+    )}]::uuid[]) b join public.clienti_senza_app sch on sch.nome = 'Stress banco' and sch.cognome = b::text,
+     generate_series(0, 6) g, generate_series(0, 19) k,
      lateral (select ((current_date + g)::timestamp + time '09:00' + k * interval '30 minutes')
                      at time zone (select fuso_orario from public.impostazioni_salone) as t) x
 where t > now()
@@ -164,7 +168,10 @@ on conflict do nothing;`);
   // quelli che mancano, svolti, tra 750 e 1.000 giorni fa.
   query(`
 insert into public.appuntamenti (cliente_senza_app_id, barbiere_id, servizio_id, periodo, stato)
-select ${q(dati.banco)}, (array[${dati.barbieri
+select (array[${dati.barbieri
+    .slice(0, 4)
+    .map((b) => q(dati.bancoDi(b)))
+    .join(',')}]::uuid[])[1 + (i % 4)], (array[${dati.barbieri
     .slice(0, 4)
     .map(q)
     .join(
@@ -197,7 +204,7 @@ on conflict do nothing;`);
   // del salone), letti con l'indice parziale. Gli annullati non pesano sui vincoli: si sovrappongono.
   query(`
 insert into public.appuntamenti (cliente_senza_app_id, barbiere_id, servizio_id, periodo, stato)
-select ${q(dati.banco)}, ${q(dati.barbieri[0])}, ${q(dati.servizi[1])},
+select ${q(dati.bancoDi(dati.barbieri[0]))}, ${q(dati.barbieri[0])}, ${q(dati.servizi[1])},
        tstzrange(t, t + interval '30 minutes'), 'annullato'
 from generate_series(0, 3199) i,
      lateral (select case when i < 200 then date_trunc('day', now()) + (i % 7) * interval '1 day'
