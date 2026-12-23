@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { allOra, giorno, quando, testoPush, TIPI_NOTIFICA } from '../src/testi.ts';
+import { allOra, finoAl, giorno, quando, testoPush, TIPI_NOTIFICA } from '../src/testi.ts';
 
 const ROMA = 'Europe/Rome';
 const d = (iso: string) => new Date(iso);
@@ -34,7 +34,7 @@ test('un altro anno si scrive per intero', () => {
 
 test("all'una, alle undici, a mezzanotte", () => {
   assert.equal(allOra(d('2026-12-11T00:30:00Z'), ROMA), "all'1:30");
-  assert.equal(allOra(d('2026-12-11T10:00:00Z'), ROMA), 'alle 11:00');
+  assert.equal(allOra(d('2026-12-11T10:00:00Z'), ROMA), "all'11:00");
   assert.equal(allOra(d('2026-12-10T23:00:00Z'), ROMA), 'alle 0:00');
 });
 
@@ -96,7 +96,7 @@ test('i testi di ogni tipo', () => {
     serie_fermata: {
       titolo: 'Appuntamento fisso finito',
       corpo:
-        "Il salone ha tolto i tuoi appuntamenti di ogni sabato alle 17:30 con Luigi, da domani. Per prenotare apri l'app o chiamaci.",
+        "Il salone ha tolto il tuo appuntamento fisso con Luigi (ogni sabato alle 17:30), da domani in poi. Per prenotare apri l'app o chiamaci.",
     },
   });
 });
@@ -132,6 +132,39 @@ test('appuntamento fisso: cadenza, fine nello stesso anno o in un altro, ora leg
       adesso,
     ).corpo,
     'Ogni giovedì alle 12:30 con Luigi (Taglio), fino al 24 giugno 2027. Il primo: giovedì 24 giugno 2027.',
+  );
+});
+
+test("elisioni: all'8, all'11, all'1, anche nella fine dell'appuntamento fisso", () => {
+  const adesso = d('2026-12-11T09:00:00Z');
+  const ora = (iso: string) => allOra(d(iso), ROMA);
+  assert.equal(ora('2026-12-17T00:30:00Z'), "all'1:30");
+  assert.equal(ora('2026-12-17T07:00:00Z'), "all'8:00");
+  assert.equal(ora('2026-12-17T10:15:00Z'), "all'11:15");
+  assert.equal(ora('2026-12-17T08:00:00Z'), 'alle 9:00');
+  assert.equal(ora('2026-12-17T17:00:00Z'), 'alle 18:00');
+  assert.equal(finoAl('2027-06-11', adesso, ROMA), "all'11 giugno 2027");
+  assert.equal(finoAl('2027-06-08', adesso, ROMA), "all'8 giugno 2027");
+  assert.equal(finoAl('2027-06-01', adesso, ROMA), "all'1 giugno 2027");
+  assert.equal(finoAl('2026-12-31', adesso, ROMA), 'al 31 dicembre');
+  assert.equal(finoAl('2027-01-18', adesso, ROMA), 'al 18 gennaio 2027');
+});
+
+test('appuntamento fisso tolto: la frase regge anche ogni più settimane', () => {
+  const adesso = d('2026-12-11T09:00:00Z');
+  assert.equal(
+    testoPush(
+      {
+        tipo: 'serie_fermata',
+        inizio: d('2026-12-17T10:00:00Z'),
+        servizio: 'Taglio',
+        barbiere: 'Luigi',
+        fusoOrario: ROMA,
+        serie: { ogniSettimane: 2, finoAl: '2027-06-11' },
+      },
+      adesso,
+    ).corpo,
+    "Il salone ha tolto il tuo appuntamento fisso con Luigi (ogni 2 settimane, il giovedì all'11:00), da giovedì 17 dicembre in poi. Per prenotare apri l'app o chiamaci.",
   );
 });
 

@@ -137,10 +137,6 @@ _Avoid_: eccezione, turno speciale
 **Appuntamento fuori orario**:
 Un appuntamento prenotato che non sta più dentro l'orario del suo barbiere, perché l'orario è cambiato dopo o perché il salone l'ha messo fuori orario di proposito. Resta valido; il gestionale lo segnala.
 
-**Appuntamento fisso**:
-Appuntamento che si ripete a cadenza regolare per lo stesso cliente, impostato dal proprietario.
-_Avoid_: ricorrenza, abbonamento
-
 ## Fedeltà
 
 **Carta fedeltà**:

@@ -24,6 +24,21 @@ describe('informativa privacy', () => {
     expect(screen.getByText(/non è mai stato confermato o non esiste più/)).toBeTruthy();
   });
 
+  // Tappa 3: lo staff lavora sull'agenda e riceve gli avvisi delle prenotazioni (T3-05, T3-11).
+  it('dice chi vede i dati nel salone e che il nome passa nelle notifiche ai barbieri', async () => {
+    await render(<Informativa />);
+    expect(screen.getByRole('header', { name: 'Chi li vede nel salone' })).toBeTruthy();
+    expect(screen.getByText(/solo per gli appuntamenti futuri o dell’ultimo mese/)).toBeTruthy();
+    expect(screen.getByText(/contiene anche il tuo nome con l’iniziale del cognome/)).toBeTruthy();
+  });
+
+  it('dice cosa si tiene di chi non ha l’app e degli appuntamenti fissi (T3-06, T3-07)', async () => {
+    await render(<Informativa />);
+    expect(screen.getByText(/Se prenoti in salone o al telefono senza avere l’app/)).toBeTruthy();
+    expect(screen.getByText(/fino a 24 mesi dopo l’ultimo appuntamento/)).toBeTruthy();
+    expect(screen.getByText(/Se hai un appuntamento fisso/)).toBeTruthy();
+  });
+
   it("tra i motivi c'è l'email di avviso prima dell'eliminazione", async () => {
     await render(<Informativa />);
     expect(screen.getByText(/l’email che ti avvisa prima di eliminare un account/)).toBeTruthy();

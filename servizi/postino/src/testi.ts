@@ -112,7 +112,10 @@ function giorniDiDistanza(da: Date, a: Date, fuso: string): number {
   );
 }
 
-/** "alle 17:30", "all'1:30" (all'una), "alle 9:05". */
+/** Ore e giorni che in italiano si leggono con una vocale davanti: l'una, l'otto, l'undici. */
+const conElisione = (n: number): boolean => n === 1 || n === 8 || n === 11;
+
+/** "alle 17:30", "all'1:30", "all'8:00", "all'11:15" (come `alleOra` nell'app). */
 export function allOra(istante: Date, fuso: string): string {
   const parti = new Intl.DateTimeFormat('it-IT', {
     timeZone: fuso,
@@ -122,7 +125,7 @@ export function allOra(istante: Date, fuso: string): string {
   }).formatToParts(istante);
   const ora = Number(parti.find((p) => p.type === 'hour')?.value);
   const minuti = parti.find((p) => p.type === 'minute')?.value ?? '00';
-  return `${ora === 1 ? "all'" : 'alle '}${ora}:${minuti}`;
+  return `${conElisione(ora) ? "all'" : 'alle '}${ora}:${minuti}`;
 }
 
 /** "oggi", "domani", "lunedì 14 dicembre" o, in un altro anno, "lunedì 4 gennaio 2027". */
@@ -157,23 +160,24 @@ export function cadenza(inizio: Date, fuso: string, ogni: number): string {
     : `ogni ${ogni} settimane, il ${giornoSettimana} ${ora}`;
 }
 
-/** "25 giugno", o "25 giugno 2027" se l'anno non è quello di `riferimento`. */
+/** "al 25 giugno", "all'11 giugno", con l'anno se non è quello di `riferimento`. */
 export function finoAl(giorno: string, riferimento: Date, fuso: string): string {
   const [anno, mese, g] = giorno.split('-').map(Number);
   const data = new Date(Date.UTC(anno!, mese! - 1, g!, 12));
   const stessoAnno = anno === dataLocale(riferimento, fuso).anno;
-  return new Intl.DateTimeFormat('it-IT', {
+  const testo = new Intl.DateTimeFormat('it-IT', {
     timeZone: 'UTC',
     day: 'numeric',
     month: 'long',
     ...(stessoAnno ? {} : { year: 'numeric' }),
   }).format(data);
+  return `${conElisione(g!) ? "all'" : 'al '}${testo}`;
 }
 
 /** "ogni giovedì alle 12:30 con Luigi (Taglio), fino al 25 giugno", senza la fine se manca. */
 function frase(d: DatiTesto, adesso: Date): string {
   const base = `${cadenza(d.inizio, d.fusoOrario, d.serie?.ogniSettimane ?? 1)} con ${d.barbiere} (${d.servizio})`;
-  return d.serie ? `${base}, fino al ${finoAl(d.serie.finoAl, adesso, d.fusoOrario)}` : base;
+  return d.serie ? `${base}, fino ${finoAl(d.serie.finoAl, adesso, d.fusoOrario)}` : base;
 }
 
 function maiuscola(t: string): string {
@@ -238,7 +242,7 @@ export function testoPush(d: DatiTesto, adesso: Date): Testo {
     case 'serie_fermata':
       return {
         titolo: 'Appuntamento fisso finito',
-        corpo: `Il salone ha tolto i tuoi appuntamenti di ${cadenza(d.inizio, d.fusoOrario, d.serie?.ogniSettimane ?? 1)} con ${d.barbiere}, da ${giorno(d.inizio, adesso, d.fusoOrario)}. Per prenotare apri l'app o chiamaci.`,
+        corpo: `Il salone ha tolto il tuo appuntamento fisso con ${d.barbiere} (${cadenza(d.inizio, d.fusoOrario, d.serie?.ogniSettimane ?? 1)}), da ${giorno(d.inizio, adesso, d.fusoOrario)} in poi. Per prenotare apri l'app o chiamaci.`,
       };
   }
 }
@@ -385,7 +389,7 @@ export function testoEmail(d: DatiEmail, adesso: Date): TestoEmail {
     case 'serie_fermata':
       return {
         oggetto: 'Appuntamento fisso finito',
-        apertura: `il salone ha tolto i tuoi appuntamenti fissi di ${cadenza(d.inizio, d.fusoOrario, d.serie?.ogniSettimane ?? 1)}, da questo in poi.`,
+        apertura: `il salone ha tolto il tuo appuntamento fisso (${cadenza(d.inizio, d.fusoOrario, d.serie?.ogniSettimane ?? 1)}), da questo in poi.`,
         appuntamento,
         quando: data,
         chiusura: `Quando vuoi, prenoti di nuovo ${app}, oppure chiamaci.`,
