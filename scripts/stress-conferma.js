@@ -39,15 +39,26 @@ select 'Stress Conferma ${giro}-' || i, true from generate_series(1, 4) i return
   return { barbieri, staff, proprietario: dati.proprietario };
 }
 
+/** Otto clienti: i primi con l'app, gli altri solo con la scheda. */
+function ottoClienti({ query, q }, nome, conApp) {
+  return [
+    ...Array.from({ length: conApp }, (_, i) => nuovoAccount(query, q, `${nome}-${i}`)),
+    ...query(
+      `insert into public.clienti_senza_app (nome) select 'Stress ${nome} ' || i from generate_series(1, ${8 - conApp}) i returning id;`,
+    ),
+  ];
+}
+
 /** Un'agenda piena: otto clienti, ognuno da ogni barbiere, in un ordine diverso per barbiere. */
 function giornata({ dati, query, q }, barbieri, clienti, giorno) {
   return barbieri.map((b, i) =>
-    query(`insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo)
-select c, ${q(b)}, ${q(dati.servizi[0])}, tstzrange(t, t + interval '15 minutes', '[)')
-from unnest(${elenco(q, clienti)}) with ordinality x (c, n),
+    query(`insert into public.appuntamenti (cliente_id, cliente_senza_app_id, barbiere_id, servizio_id, periodo)
+select p.id, case when p.id is null then c end, ${q(b)}, ${q(dati.servizi[0])}, tstzrange(t, t + interval '15 minutes', '[)')
+from unnest(${elenco(q, clienti)}) with ordinality x (c, n) left join public.profili p on p.id = c,
   lateral (select ((${OGGI} - ${giorno})::timestamp + interval '8 hours'
              + ((n * ${2 * i + 1} + ${i}) % ${clienti.length}) * interval '1 hour' + ${i} * interval '15 minutes')
            at time zone (select fuso_orario from public.impostazioni_salone) as t) y
+order by n ${i % 2 === 0 ? 'asc' : 'desc'}
 returning id;`),
   );
 }
@@ -57,15 +68,32 @@ async function tuttiInsieme(aiuti) {
   const problemi = [];
   for (let giro = 0; giro < GIRI; giro += 1) {
     const { barbieri, staff, proprietario } = preparaStaff(aiuti, `a${giro}`);
-    const clienti = Array.from({ length: 8 }, (_, i) =>
-      nuovoAccount(query, q, `conferma-${giro}-${i}`),
-    );
+    // Nell'ultimo giro nessuno ha l'app: chi ce l'ha è già in fila sul lock del cliente, le schede
+    // no, e lì lo stallo si evita solo prendendo tutte le carte in ordine prima dell'update.
+    const soloSchede = giro === GIRI - 1;
+    const clienti = ottoClienti(aiuti, `conferma-${giro}`, soloSchede ? 0 : 4);
     const perBarbiere = giornata(aiuti, barbieri, clienti, 1);
     const tutti = perBarbiere.flat();
     const via = tra(1200);
     const risposte = await Promise.all([
+      // Una carta a metà dell'elenco è occupata mentre partono: chi le prendesse riga per riga si
+      // fermerebbe lì con metà delle carte in mano, dalle due parti, e alla riapertura sarebbe stallo.
+      psql(
+        `begin;
+select id from public.carte where cliente_senza_app_id = ${q(clienti[5])} for update \\g /dev/null
+${alVia(q, via)}select pg_sleep(0.6) \\g /dev/null
+commit;`,
+      ),
       // Ognuno due volte: la seconda è la risposta persa.
-      ...[0, 1].map(() => psql(alVia(q, via) + come(proprietario, conferma(q, 1, tutti)))),
+      // Il proprietario prende il lock di tutti i barbieri: in quel giro arriva dopo, o li metterebbe
+      // in fila lui.
+      ...[0, 1].map(() =>
+        psql(
+          alVia(q, via) +
+            (soloSchede ? 'select pg_sleep(0.3) \\g /dev/null\n' : '') +
+            come(proprietario, conferma(q, 1, tutti)),
+        ),
+      ),
       ...staff.flatMap((s, i) =>
         [0, 1].map(() => psql(alVia(q, via) + come(s, conferma(q, 1, perBarbiere[i])))),
       ),
@@ -76,7 +104,9 @@ async function tuttiInsieme(aiuti) {
 select count(*) from public.appuntamenti where id = any (${elenco(q, tutti)}) and stato = 'svolto' and confermato_il is not null
 union all
 select sum(timbri + coalesce((select sum(timbri_spesi) from public.premi p where p.carta_id = c.id), 0))
-from public.carte c where cliente_id = any (${elenco(q, clienti)})`).map(Number);
+from public.carte c where coalesce(cliente_id, cliente_senza_app_id) = any (${elenco(q, clienti)})`).map(
+      Number,
+    );
     problemi.push(...righeErrore(risposte));
     if (
       esiti.length !== 10 ||
@@ -105,9 +135,7 @@ async function controTutti(aiuti) {
   const visti = [];
   for (let giro = 0; giro < GIRI; giro += 1) {
     const { barbieri, staff, proprietario } = preparaStaff(aiuti, `b${giro}`);
-    const clienti = Array.from({ length: 8 }, (_, i) =>
-      nuovoAccount(query, q, `conferma-corsa-${giro}-${i}`),
-    );
+    const clienti = ottoClienti(aiuti, `conferma-corsa-${giro}`, 4);
     const perBarbiere = giornata(aiuti, barbieri, clienti, 2);
     const tutti = perBarbiere.flat();
     const versione = (id) => `(select v.v from pg_temp.versioni v where v.id = ${q(id)})`;
@@ -160,12 +188,12 @@ grant select on versioni to authenticated;\n`;
           clienti
             .map(
               (c) =>
-                `select private.muovi_carta(id, 'a_mano', 3) from public.carte where cliente_id = ${q(c)} \\g /dev/null`,
+                `select private.muovi_carta(id, 'a_mano', 3) from public.carte where coalesce(cliente_id, cliente_senza_app_id) = ${q(c)} \\g /dev/null`,
             )
             .join('\n'),
       ),
       psql(alVia(q, via) + come(clienti[0], 'select public.elimina_account() \\g /dev/null')),
-      psql(alVia(q, via) + come(clienti[7], 'select public.elimina_account() \\g /dev/null')),
+      psql(alVia(q, via) + come(clienti[1], 'select public.elimina_account() \\g /dev/null')),
       psql(alVia(q, via) + come(staff[3], 'select public.elimina_account() \\g /dev/null')),
     ]);
     const errori = righeErrore(risposte);
