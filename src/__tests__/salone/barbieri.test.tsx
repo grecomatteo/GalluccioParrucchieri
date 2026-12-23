@@ -14,7 +14,7 @@ import BarbieriSalone from '@/app/(gestionale)/salone/barbieri/index';
 import NuovoBarbiere from '@/app/(gestionale)/salone/barbieri/nuovo';
 import { creaClientDati } from '@/lib/dati/client';
 import { azzeraPuliziaFotoOrfane, azzeraStatoRete, segnaEsitoLettura } from '@/lib/gestionale';
-import { scegliFoto } from '@/lib/gestionale/foto-barbiere';
+import { fotocameraDisponibile, scegliFoto } from '@/lib/gestionale/foto-barbiere';
 import { vociSalone } from '@/lib/navigazione/voci-salone';
 import { useRuolo, type StatoRuolo } from '@/lib/ruolo';
 import { supabase } from '@/lib/supabase';
@@ -48,7 +48,10 @@ jest.mock('@/lib/salone', () => ({
   useSalone: () => ({ data: { fuso: 'Europe/Rome' } }),
 }));
 // Solo la scelta: il selettore e il ritaglio veri sono provati in gestionale/foto-barbiere.test.ts.
-jest.mock('@/lib/gestionale/foto-barbiere', () => ({ scegliFoto: jest.fn() }));
+jest.mock('@/lib/gestionale/foto-barbiere', () => ({
+  scegliFoto: jest.fn(),
+  fotocameraDisponibile: jest.fn(() => true),
+}));
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee' }));
 
 const righeServizi = [
@@ -103,7 +106,7 @@ function backend(r: Risposte = {}, barbieri: unknown = righeBarbieri) {
     barbieri: (q: Richiesta) =>
       q.metodi.includes('update') || q.metodi.includes('insert')
         ? (r.barbieri?.(q) ?? {
-            data: q.metodi.includes('insert') ? { id: 'b9' } : [{ id: 'b1' }],
+            data: q.metodi.includes('insert') ? null : [{ id: 'b1' }],
             error: null,
           })
         : { data: barbieri, error: null },
@@ -521,13 +524,14 @@ describe('modulo del barbiere', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Aggiungi barbiere' }));
     await waitFor(() => expect(router.back).toHaveBeenCalledTimes(1));
     expect(finto.chiamate.find((c) => c.metodo === 'insert')?.argomenti[0]).toEqual({
+      id: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
       nome: 'Vincenzo V.',
       attivo: true,
       foto_percorso: null,
       ordine: 4,
     });
     expect(servizi).toHaveBeenCalledWith({
-      barbiere: 'b9',
+      barbiere: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
       servizi: [
         { id: 's1', durata_minuti: null },
         { id: 's2', durata_minuti: null },
@@ -557,8 +561,38 @@ describe('modulo del barbiere', () => {
     expect(finto.chiamate.filter((c) => c.metodo === 'update')).toHaveLength(0);
     expect(upload).toHaveBeenCalledTimes(1);
     expect(servizi).toHaveBeenCalledTimes(2);
-    expect(servizi.mock.calls[1]?.[0]).toMatchObject({ barbiere: 'b9' });
+    expect(servizi.mock.calls[1]?.[0]).toMatchObject({
+      barbiere: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+    });
     expect(finto.chiamate.some((c) => c.tabella === 'storage:remove')).toBe(false);
+  });
+
+  it('nuovo barbiere: ogni invio dello stesso modulo usa lo stesso id', async () => {
+    const finto = backend({
+      barbieri: () => ({ data: null, error: { message: 'TypeError: Network request failed' } }),
+    });
+    await apri(<NuovoBarbiere />);
+    await fireEvent.changeText(await screen.findByLabelText('Nome'), 'Vincenzo V.');
+    await fireEvent.press(screen.getByRole('button', { name: 'Aggiungi barbiere' }));
+    const invii = () => finto.chiamate.filter((c) => c.metodo === 'insert');
+    await waitFor(() => expect(invii()).toHaveLength(1));
+    // La rete è tornata: si riprova.
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Aggiungi barbiere' })).toBeEnabled(),
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Aggiungi barbiere' }));
+    await waitFor(() => expect(invii()).toHaveLength(2));
+    const id = (i: number) => (invii()[i]?.argomenti[0] as { id: string }).id;
+    expect(id(0)).toBe(id(1));
+  });
+
+  it('su un telefono che non può scattare (Android 7–9) resta solo la galleria', async () => {
+    jest.mocked(fotocameraDisponibile).mockReturnValue(false);
+    backend();
+    await apri(<NuovoBarbiere />);
+    await screen.findByRole('button', { name: 'Scegli dalla galleria' });
+    expect(screen.queryByRole('button', { name: 'Scatta una foto' })).toBeNull();
+    jest.mocked(fotocameraDisponibile).mockReturnValue(true);
   });
 
   it('aprendo l’elenco toglie le foto che nessuno indica, una volta per sessione', async () => {

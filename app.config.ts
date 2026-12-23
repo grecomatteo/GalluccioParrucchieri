@@ -21,7 +21,9 @@ const config: ExpoConfig = {
   name: 'Galluccio Parrucchieri',
   slug: 'galluccio-parrucchieri',
   version: '0.2.0',
-  orientation: 'portrait',
+  // Verticale e orizzontale, su telefono e tablet: le schermate si adattano a ogni larghezza
+  // (DESIGN.md, "Larghezze") e bloccarle in verticale toglierebbe l'agenda larga all'iPad.
+  orientation: 'default',
   // Icona di iPhone e di base: logo completo su nero, senza trasparenza (T1-04, `npm run icone`).
   icon: './assets/images/icon.png',
   scheme: 'galluccioparrucchieri',
@@ -30,6 +32,9 @@ const config: ExpoConfig = {
   // Fondo della finestra nativa (expo-system-ui): niente lampi bianchi tra le schermate.
   backgroundColor: sfondo,
   ios: {
+    // App vera per iPad, non quella dell'iPhone ingrandita. Per l'App Store servono anche le
+    // schermate dell'iPad.
+    supportsTablet: true,
     infoPlist: {
       // L'app è solo in italiano: anche i testi di sistema dentro l'app (il tasto "Fine" sopra la
       // tastiera dei numeri, i menu di copia e incolla) in italiano, non in inglese (prova 0.2.0, P14).

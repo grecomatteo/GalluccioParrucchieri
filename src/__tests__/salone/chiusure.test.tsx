@@ -470,7 +470,7 @@ describe('elenco delle chiusure', () => {
           : { data: null, error: { code: 'P0001', hint: 'riprova', message: 'riprova' } },
     });
     await apri(<Chiusure />);
-    await fireEvent.press(await screen.findByRole('button', { name: 'Chiudi 2 giorni di festa' }));
+    await fireEvent.press(await pulsanteAcceso('Chiudi 2 giorni di festa'));
     await screen.findByText(/Ne abbiamo chiusi 1: riprova per gli altri\./);
   });
 });
@@ -501,6 +501,13 @@ const coinvolto = (id: string, avviso: string, conApp = true) => ({
   con_app: conApp,
   avviso,
 });
+
+// Il pulsante c'è già, spento e con lo stesso titolo, mentre l'anteprima si legge: toccarlo in quel
+// momento non fa niente, quindi si aspetta che sia acceso.
+async function pulsanteAcceso(name: string) {
+  await waitFor(() => expect(screen.getByRole('button', { name })).toBeEnabled());
+  return screen.getByRole('button', { name });
+}
 
 describe('nuova chiusura', () => {
   beforeEach(() => {
@@ -586,7 +593,7 @@ describe('nuova chiusura', () => {
           : { data: 'c-2', error: null },
     });
     await apri(<NuovaChiusuraPagina />);
-    await fireEvent.press(await screen.findByRole('button', { name: 'Chiudi 2 giorni' }));
+    await fireEvent.press(await pulsanteAcceso('Chiudi 2 giorni'));
     await waitFor(() => expect(router.replace).toHaveBeenCalled());
     expect(screen.queryByText(/Qualcosa non ha funzionato/)).toBeNull();
   });
@@ -600,7 +607,7 @@ describe('nuova chiusura', () => {
       }),
     });
     await apri(<NuovaChiusuraPagina />);
-    await fireEvent.press(await screen.findByRole('button', { name: 'Chiudi 2 giorni' }));
+    await fireEvent.press(await pulsanteAcceso('Chiudi 2 giorni'));
     await screen.findByText(/Stanno arrivando prenotazioni in quei giorni/);
     expect(router.replace).not.toHaveBeenCalled();
   });
@@ -615,7 +622,7 @@ describe('nuova chiusura', () => {
     });
     elenco = rete;
     await apri(<NuovaChiusuraPagina />);
-    await fireEvent.press(await screen.findByRole('button', { name: 'Chiudi 2 giorni' }));
+    await fireEvent.press(await pulsanteAcceso('Chiudi 2 giorni'));
     await screen.findByText(/Non sappiamo se la chiusura è stata fatta/);
     expect(screen.queryByText(/niente è stato chiuso/)).toBeNull();
     expect(router.replace).not.toHaveBeenCalled();
@@ -779,5 +786,22 @@ describe('riepilogo della chiusura', () => {
     });
     await apri(<RiepilogoChiusuraPagina />);
     await screen.findByText('Chiusura non trovata.');
+  });
+
+  it('un indirizzo rovinato (non è un uuid, 22P02): "non trovata", senza riprovare', async () => {
+    let letture = 0;
+    backend({
+      riepilogo_chiusura: () => {
+        letture += 1;
+        return {
+          data: null,
+          error: { code: '22P02', message: 'invalid input syntax for type uuid: "ciao"' },
+        };
+      },
+    });
+    mockParametri.id = 'ciao';
+    await apri(<RiepilogoChiusuraPagina />);
+    await screen.findByText('Chiusura non trovata.');
+    expect(letture).toBe(1);
   });
 });

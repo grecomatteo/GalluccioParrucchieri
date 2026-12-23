@@ -41,6 +41,7 @@ import type { NomeColore } from '@/theme';
 export function RiepilogoDellaChiusura({ id }: { id: string }) {
   const orari = useOrariDelSalone();
   const lettura = useRiepilogoChiusura(id);
+  if (id === '') return <NonTrovata />;
   if (orari.data !== undefined && lettura.data !== undefined) {
     return lettura.data === null ? (
       <NonTrovata />

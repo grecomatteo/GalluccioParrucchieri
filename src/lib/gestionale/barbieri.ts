@@ -6,6 +6,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import * as Crypto from 'expo-crypto';
 
+import { problemaDiRete } from '@/lib/accesso/errori';
+import type { ErroreLike } from '@/lib/prenotazione/errori';
 import { useSessione } from '@/lib/sessione';
 import { supabase, type ClientSupabase } from '@/lib/supabase';
 
@@ -299,7 +301,9 @@ export type EsitoSalvataggioBarbiere = {
  * Salva in tre passi, ognuno solo se serve:
  * 1. la foto nuova si carica con un nome nuovo;
  * 2. la riga di `barbieri` (nuova in fondo all'elenco, o solo le colonne cambiate); se il database
- *    rifiuta (nome, `appuntamenti_futuri`), la foto appena caricata si cancella e non resta niente;
+ *    rifiuta (nome, `appuntamenti_futuri`), la foto appena caricata si cancella e non resta niente.
+ *    La riga nuova ha l'id scelto dal modulo (`idNuovo`, sempre lo stesso): se la rete cade e la
+ *    risposta si perde, il nuovo invio trova la riga e la aggiorna, senza un secondo barbiere;
  *    Appena la riga è salvata la foto vecchia si cancella: nessuno la indica più, e così non
  *    resta pubblica nemmeno se il passo dopo si ferma (lo Storage la lascia cancellare solo
  *    quando nessun barbiere la indica);
@@ -311,29 +315,30 @@ export async function salvaBarbiere(
   client: ClientSupabase,
   dati: DatiBarbiere,
   prima: BarbiereSalvato | null,
-  opzioni: { conferma: boolean; ordine: number },
+  opzioni: { conferma: boolean; ordine: number; idNuovo: string },
 ): Promise<EsitoSalvataggioBarbiere> {
   let caricata: string | null = null;
   if (dati.foto.tipo === 'nuova') caricata = await caricaFoto(client, dati.foto.foto);
   const fotoPercorso =
     dati.foto.tipo === 'nuova' ? caricata : dati.foto.tipo === 'tolta' ? null : dati.foto.percorso;
 
-  let id = dati.id;
+  const id = dati.id ?? opzioni.idNuovo;
   try {
-    if (id === null) {
-      const { data, error } = await client
-        .from('barbieri')
-        .insert({
-          nome: dati.nome,
-          attivo: dati.attivo,
-          foto_percorso: fotoPercorso,
-          ordine: opzioni.ordine,
-        })
-        .select('id')
-        .single();
-      if (error) throw error;
-      id = data.id;
-    } else {
+    let creato = false;
+    if (dati.id === null) {
+      const { error } = await client.from('barbieri').insert({
+        id,
+        nome: dati.nome,
+        attivo: dati.attivo,
+        foto_percorso: fotoPercorso,
+        ordine: opzioni.ordine,
+      });
+      // L'id c'è già: l'invio di prima era riuscito e si era persa la risposta. Si aggiorna quella
+      // riga con i valori di adesso, invece di creare un secondo barbiere.
+      if (error && error.code !== '23505') throw error;
+      creato = !error;
+    }
+    if (!creato) {
       const cambi: { nome?: string; attivo?: boolean; foto_percorso?: string | null } = {};
       if (!prima || prima.nome !== dati.nome) cambi.nome = dati.nome;
       if (!prima || prima.attivo !== dati.attivo) cambi.attivo = dati.attivo;
@@ -350,7 +355,9 @@ export async function salvaBarbiere(
       }
     }
   } catch (errore) {
-    if (caricata) await cancellaFoto(client, caricata);
+    // Con la rete caduta la riga può essere stata scritta lo stesso, con questa foto: si lascia (se
+    // nessuno la usa la toglie `pulisciFotoOrfane`), altrimenti il barbiere resterebbe senza.
+    if (caricata && !problemaDiRete(errore as ErroreLike)) await cancellaFoto(client, caricata);
     throw errore;
   }
 
@@ -368,6 +375,11 @@ export async function salvaBarbiere(
     if (error) throw Object.assign(error, { barbiereSalvato: { id, fotoPercorso } });
   }
   return { id, fotoPercorso, fotoVecchiaRimasta };
+}
+
+/** L'id di un barbiere nuovo, scelto dal modulo una volta sola: vedi `salvaBarbiere`. */
+export function idBarbiereNuovo(): string {
+  return Crypto.randomUUID();
 }
 
 /** Il posto di un barbiere nuovo: dopo l'ultimo. */
@@ -564,14 +576,16 @@ export function useSalvaBarbiere() {
       prima,
       conferma,
       ordine,
+      idNuovo,
     }: {
       dati: DatiBarbiere;
       prima: BarbiereSalvato | null;
       conferma: boolean;
       ordine: number;
+      idNuovo: string;
     }) => {
       controllaRete();
-      return salvaBarbiere(supabase(), dati, prima, { conferma, ordine });
+      return salvaBarbiere(supabase(), dati, prima, { conferma, ordine, idNuovo });
     },
     onSettled: (_r, errore) => {
       // Anche dopo una richiesta di conferma: la riga del barbiere può essere già salvata.
