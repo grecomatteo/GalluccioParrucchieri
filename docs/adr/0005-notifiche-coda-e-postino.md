@@ -22,4 +22,4 @@ I messaggi al cliente (conferme, spostamenti, disdette, avvisi del salone, prome
 - Il postino è un servizio in più da tenere in vita: controllo di salute nel compose e messaggio in attesa più vecchio nel controllo della VPS (PR 4c). Aggiornamento della revisione finale della tappa 2 (12/12/2026): Docker non riavvia un container `unhealthy`, quindi il postino ha un guardiano interno che esce dopo 5 minuti senza un giro riuscito e si fa riavviare; la query del messaggio più vecchio in attesa e il conteggio delle email del giorno sono nella guida di produzione, l'allarme automatico su Telegram è `infra/scripts/controlli.sh` (tappa 3, T3-14, [produzione](../guida/produzione.md#allarmi)).
 - Passare da Expo a FCM e APNs diretti tocca solo il postino.
 
-Dettagli: [guida del backend](../guida/backend.md#coda-delle-notifiche-e-postino-private-coda_notifiche-migrazione-0023).
+Dettagli: [guida del backend](../guida/backend.md#coda-delle-notifiche-e-postino-privatecoda_notifiche-migrazione-0023).

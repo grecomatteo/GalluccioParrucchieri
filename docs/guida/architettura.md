@@ -4,7 +4,13 @@ Come è fatto il sistema e dove sta ogni cosa. Le ragioni delle scelte sono negl
 
 ## Stato attuale
 
-Un progetto Expo con le fondamenta del backend (Supabase in Docker in locale, con tabelle di ruoli, profili, salone e appuntamenti, permessi e test), il design system nel codice, il menu del cliente e il login con schermate segnaposto (sostituite nella tappa 1). Ogni tappa aggiorna questa pagina. Backend in [backend](backend.md), login in [accesso](accesso.md).
+Tre tappe chiuse, una sola base di codice per iOS, Android e sito:
+
+- **Tappa 1**: design system, [accesso](accesso.md), [Home del salone](home.md), profilo con scarico ed eliminazione dei dati.
+- **Tappa 2**: [prenotazione](prenotazione.md) in tre passi, appuntamenti del cliente, [notifiche](notifiche.md) push ed email spedite dal postino.
+- **Tappa 3**: [gestionale](gestionale.md) per proprietario e barbieri, con agenda in tempo reale, nuovo appuntamento e Sposta, appuntamenti fissi, chiusure con avviso ai clienti, servizi, barbieri, orari, contatti, accessi e avvisi su Telegram.
+
+Le tabelle, le funzioni e i permessi sono in [backend](backend.md). Non è ancora in produzione: come ci si arriva è in [messa in produzione](produzione.md). Le tappe che mancano (fedeltà, contenuti, pubblicazione) sono nel [piano](../piano/README.md#versioni).
 
 ## Visione d'insieme
 

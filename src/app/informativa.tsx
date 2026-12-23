@@ -1,5 +1,5 @@
 // Informativa privacy, pagina pubblica. Testo provvisorio (ST-09): riassume ciò che l'app fa oggi
-// (tappe 1 e 2: account, prenotazioni, notifiche); l'elenco completo dei dati da dichiarare è in
+// (tappe 1, 2 e 3: account, prenotazioni, notifiche, agenda del salone); l'elenco completo dei dati da dichiarare è in
 // docs/guida/privacy-e-store.md. Quello definitivo lo scrive il salone con chi lo assiste e
 // sostituisce questo prima di qualsiasi invio agli store. Questo testo non va usato come
 // informativa nella scheda degli store.
@@ -24,6 +24,8 @@ export default function Informativa() {
         paragrafi={[
           'Per il tuo account: nome, cognome, email e, se li indichi, la data di nascita e il numero di telefono, che non sono obbligatori. Se entri con Google o Apple, il nome e l’email che ci passano loro.',
           'Per gli appuntamenti: servizio, barbiere, giorno, ora, prezzo e stato, e se un appuntamento è stato spostato o disdetto, da chi e quando.',
+          'Se hai un appuntamento fisso: ogni quante settimane, giorno, ora, servizio, barbiere e fino a quando.',
+          'Se prenoti in salone o al telefono senza avere l’app: nome, cognome e, se lo lasci, il numero di telefono, insieme ai tuoi appuntamenti.',
           'Per le notifiche: un codice del tuo telefono che serve solo a mandargli le notifiche (non contiene il tuo numero), il tipo di telefono, quando l’app l’ha usato l’ultima volta e le tue scelte sui promemoria. Teniamo anche un registro dei messaggi spediti (tipo, stato e date), senza il testo.',
           'Per la sicurezza: le sessioni aperte (dispositivo e indirizzo IP) e un registro degli accessi al tuo account, tenuto per 90 giorni.',
         ]}
@@ -37,10 +39,18 @@ export default function Informativa() {
         ]}
       />
       <SezioneLegale
+        titolo="Chi li vede nel salone"
+        paragrafi={[
+          'Chi lavora nel salone vede nell’agenda il tuo nome con l’iniziale del cognome, il servizio e l’orario. Aprendo un appuntamento vede nome e cognome, da quando sei cliente, quanti tagli hai fatto e a quanti appuntamenti non sei venuto; il telefono i barbieri lo vedono solo per gli appuntamenti futuri o dell’ultimo mese, per poterti chiamare.',
+          'Solo il proprietario può vedere anche gli altri dati del tuo profilo. Gli altri clienti non vedono niente di te.',
+        ]}
+      />
+      <SezioneLegale
         titolo="Per quanto tempo"
         paragrafi={[
           'I dati dell’account e lo storico degli appuntamenti finché hai l’account. Quando lo elimini, gli appuntamenti restano solo come dato anonimo per le statistiche del salone, senza nome né telefono.',
           'Se per 24 mesi non usi l’app e non hai appuntamenti, l’account si elimina come se lo facessi tu. Circa un mese prima ti scriviamo un’email con la data: se rientri entro quel giorno, l’account resta. Se il tuo indirizzo email non è mai stato confermato o non esiste più, l’account si elimina alla stessa scadenza senza avviso.',
+          'Se non hai l’app, il salone tiene nome, telefono e appuntamenti fino a 24 mesi dopo l’ultimo appuntamento, o meno se chiedi di toglierli. Un appuntamento fisso si cancella entro 24 mesi dalla fine; il registro di chi ha spostato o annullato un appuntamento dopo 24 mesi.',
           'Il registro dei messaggi 30 giorni; il codice del telefono finché esci dall’account, disinstalli l’app o per 180 giorni senza uso; il registro degli accessi 90 giorni.',
         ]}
       />
@@ -54,7 +64,7 @@ export default function Informativa() {
         titolo="Dove"
         paragrafi={[
           'I dati sono conservati su un server nell’Unione Europea, e le email partono da un fornitore nell’Unione Europea.',
-          'Le notifiche passano dal servizio di Expo, negli Stati Uniti, e da quelli di Apple o Google: ricevono il codice del telefono e il testo della notifica (servizio, barbiere, giorno e ora). Le garanzie per questo trasferimento saranno indicate nel testo definitivo.',
+          'Le notifiche passano dal servizio di Expo, negli Stati Uniti, e da quelli di Apple o Google: ricevono il codice del telefono e il testo della notifica (servizio, barbiere, giorno e ora). Quando prenoti, sposti o disdici, la notifica al telefono del tuo barbiere passa dagli stessi servizi e contiene anche il tuo nome con l’iniziale del cognome. Le garanzie per questo trasferimento saranno indicate nel testo definitivo.',
           'Se aggiungi un appuntamento al calendario, l’evento lo crea il tuo telefono: l’app non legge il tuo calendario.',
         ]}
       />
