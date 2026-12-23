@@ -154,6 +154,10 @@ _Avoid_: transazione, operazione
 **Premio pronto**:
 Un premio guadagnato riempiendo la carta e non ancora usato. Tiene lo sconto promesso quando è nato. Una correzione può disfarlo (**premio tolto**): i suoi timbri tornano sulla carta.
 
+**Codice del premio**:
+Gli 8 caratteri, nel QR e scritti sotto, con cui il cliente usa un premio pronto. Vale due minuti e una volta sola; aprirne uno nuovo spegne quello di prima.
+_Avoid_: coupon, buono, token
+
 **Premio**:
 Ciò che il cliente ottiene a carta piena, riscattato in salone con un QR; oggi uno sconto su un prodotto, impostabile dal gestionale.
 _Avoid_: sconto (come nome generico), bonus

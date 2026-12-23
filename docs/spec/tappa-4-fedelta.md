@@ -153,7 +153,7 @@ private.movimenti_carta            (si aggiunge soltanto)
 ```
 private.codici_premio
   premio_id uuid pk → premi on delete cascade
-  codice text unico (8 caratteri) · creato_il · scade_il · letto_da · letto_il
+  codice text unico (8 caratteri) · creato_il · scade_il · letto_il
 ```
 
 - **Il codice** sono 8 caratteri casuali (`extensions.gen_random_bytes`) da un alfabeto di 32 senza 0, O, 1, I: 40 bit, validi 2 minuti e provabili solo da un account dello staff. È lo stesso nel QR (`galluccio:XXXXXXXX`) e scritto sotto. Nessun dato personale. Una riga per premio: riaprire la carta la sovrascrive, quindi la tabella non cresce. **Unica eccezione:** se lo staff l'ha letto da meno di 5 minuti, `mio_codice_premio` restituisce lo stesso codice, con `scade_il` a 5 minuti dalla lettura. Senza, il rinnovo automatico del telefono del cliente spegnerebbe il codice mentre in salone si sta toccando "Applica il premio". Sta in chiaro perché vive 2 minuti in uno schema che l'API non legge.
