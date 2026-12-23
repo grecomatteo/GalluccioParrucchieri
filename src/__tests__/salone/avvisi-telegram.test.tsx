@@ -1,6 +1,6 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { Linking } from 'react-native';
+import { Linking, Platform } from 'react-native';
 
 import { clientFinto } from '@/aiuti-test/client-supabase-finto';
 import AvvisiTelegram from '@/app/(gestionale)/salone/avvisi';
@@ -83,15 +83,19 @@ beforeEach(() => {
 
 describe('dati degli avvisi su Telegram', () => {
   it('lo stato si legge con ogni campo controllato', () => {
-    expect(statoDa({ bot, collegato_il: '2026-12-15T13:00:00Z' })).toEqual({
+    expect(statoDa({ bot, collegato_il: '2026-12-15T13:00:00Z', chat_finale: '4821' })).toEqual({
       bot,
       collegatoIl: '2026-12-15T13:00:00Z',
+      chatFinale: '4821',
     });
-    expect(statoDa({ bot: 'evil.com/x', collegato_il: 5 })).toEqual({
+    expect(statoDa({ bot: 'evil.com/x', collegato_il: 5, chat_finale: '12345' })).toEqual({
       bot: null,
       collegatoIl: null,
+      chatFinale: null,
     });
-    expect(statoDa(null)).toEqual({ bot: null, collegatoIl: null });
+    expect(statoDa({ chat_finale: '<b>' }).chatFinale).toBeNull();
+    expect(statoDa({ chat_finale: 4821 }).chatFinale).toBeNull();
+    expect(statoDa(null)).toEqual({ bot: null, collegatoIl: null, chatFinale: null });
   });
 
   it('il link si costruisce solo con nome del bot e codice validi', () => {
@@ -162,6 +166,51 @@ describe('schermata Avvisi su Telegram', () => {
       await screen.findByText(/Collegato dal 15 dicembre/, {}, { timeout: 8000 }),
     ).toBeTruthy();
   }, 15000);
+
+  it('collegato: dice anche le ultime cifre della chat', async () => {
+    backend([{ bot, collegato_il: '2026-12-15T13:00:00Z', chat_finale: '4821' }]);
+    await apri();
+    expect(
+      await screen.findByText(
+        'Collegato dal 15 dicembre, alla chat di Telegram che finisce con 4821.',
+      ),
+    ).toBeTruthy();
+  });
+
+  it('prima di collegare dice che Telegram è fuori dall’UE e cosa riceve', async () => {
+    backend([{ bot, collegato_il: null }]);
+    await apri();
+    expect(await screen.findByTestId('trasferimento-telegram')).toBeTruthy();
+    expect(screen.getByText(/fuori dall’Unione europea/)).toBeTruthy();
+    expect(screen.getByText(/numero della tua chat e il testo degli avvisi/)).toBeTruthy();
+  });
+
+  it('le righe dell’elenco non fanno leggere il punto al lettore di schermo', async () => {
+    backend([{ bot, collegato_il: null }]);
+    await apri();
+    await screen.findByTestId('collega-telegram');
+    for (const punto of screen.getAllByText('·', { includeHiddenElements: true })) {
+      expect(punto.props['aria-hidden']).toBe(true);
+    }
+    expect(screen.getByText('le email del giorno stanno per finire;')).toBeTruthy();
+  });
+
+  it('sul sito il link si apre con un secondo tocco, dentro il tocco', async () => {
+    const os = jest.replaceProperty(Platform, 'OS', 'web');
+    try {
+      const finto = backend([{ bot, collegato_il: null }]);
+      await apri();
+      fireEvent.press(await screen.findByTestId('collega-telegram'));
+      expect(await screen.findByText('Apri Telegram')).toBeTruthy();
+      expect(Linking.openURL).not.toHaveBeenCalled();
+      fireEvent.press(screen.getByTestId('collega-telegram'));
+      expect(Linking.openURL).toHaveBeenCalledWith(`https://t.me/${bot}?start=${codice}`);
+      expect(rpc(finto, 'collega_avvisi_telegram')).toBe(1);
+      expect(await screen.findByText('Apri di nuovo Telegram')).toBeTruthy();
+    } finally {
+      os.restore();
+    }
+  });
 
   it('collegato: scollega e torna il pulsante per collegare', async () => {
     const finto = backend([

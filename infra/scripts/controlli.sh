@@ -10,16 +10,21 @@
 #   disco       spazio libero sotto il 15% (cartella CONTROLLI_DISCO, predefinita /)
 #   errore_*    un evento di livello "errore" nel registro del postino degli ultimi 10 minuti, o
 #               tetto_email (tetto giornaliero delle email del postino pieno)
-# Un avviso per problema, ripetuto al più ogni 6 ore finché resta, e uno quando torna a posto
-# (gli eventi di errore non hanno "torna a posto": sono fatti puntuali). Negli avvisi solo nomi di
-# eventi e numeri: mai email, nomi o testi dei messaggi.
+# Al tecnico: un avviso per problema, ripetuto al più ogni 6 ore finché resta, e uno quando torna a
+# posto (gli eventi di errore non hanno "torna a posto": sono fatti puntuali). Negli avvisi solo
+# nomi di eventi e numeri: mai email, nomi o testi dei messaggi.
 # Segreti: TELEGRAM_BOT_TOKEN e TELEGRAM_CHAT_ID (la chat del tecnico, che riceve tutto) nel file
 # dei segreti. Senza, gli avvisi finiscono solo nel journal del servizio e lo script esce con
 # errore a ogni giro.
-# Proprietari (migrazione 0049): chi ha collegato la sua chat dal gestionale riceve, con parole
-# semplici, solo gli avvisi su cui può fare qualcosa: notifiche ai clienti ferme o in ritardo, email
-# del giorno quasi finite, tetto delle email pieno. Il collegamento ("/start <codice>") lo legge
-# `--collega`, lanciato ogni 20 secondi da galluccio-collega-telegram.timer.
+# Proprietari (migrazioni 0049 e 0052): chi ha collegato la sua chat dal gestionale riceve, con
+# parole semplici, solo gli avvisi su cui può fare qualcosa: notifiche ai clienti ferme o in
+# ritardo, email del giorno quasi finite, tetto delle email pieno. Un messaggio quando il problema
+# comincia (mai ripetuto) e uno quando è a posto da 15 minuti, niente nella fascia di silenzio
+# (AVVISI_SILENZIO_DALLE e AVVISI_SILENZIO_ALLE nel file dei segreti, ore nel fuso del salone,
+# predefinite 21 e 8): un problema ancora aperto arriva alla fine della fascia, uno nato e chiuso
+# di notte non arriva. L'invio al proprietario non dipende da quello al tecnico. Il collegamento
+# ("/start <codice>") lo legge `--collega`, lanciato ogni 20 secondi da
+# galluccio-collega-telegram.timer.
 # Uso: sudo sh infra/scripts/controlli.sh             (un giro)
 #      sudo sh infra/scripts/controlli.sh --prova     (manda solo un messaggio di prova)
 #      sudo sh infra/scripts/controlli.sh --collega   (legge i messaggi arrivati al bot)
@@ -30,14 +35,26 @@ STATO="${CONTROLLI_STATO:-/var/lib/galluccio-controlli}"
 DISCO="${CONTROLLI_DISCO:-/}"
 CODA_MINUTI="${CODA_MINUTI:-15}"
 RIPETI_SECONDI=21600
+# Un problema del salone è chiuso dopo 15 minuti di calma: niente raffiche "ferme / ripartite".
+CALMA_SECONDI=900
 [ -r "$ENV_FILE" ] || { echo "File dei segreti non leggibile: $ENV_FILE" >&2; exit 1; }
 . "$INFRA/scripts/valore-env.sh"
 TOKEN="$(valore_env "$ENV_FILE" TELEGRAM_BOT_TOKEN)"
 CHAT="$(valore_env "$ENV_FILE" TELEGRAM_CHAT_ID)"
 QUOTA="$(valore_env "$ENV_FILE" SWEEGO_EMAIL_AL_GIORNO)"
 QUOTA="${QUOTA:-100}"
+# Fascia di silenzio per i proprietari, nel fuso del salone (non è un segreto, ma sta con il resto
+# della configurazione della VPS).
+SILENZIO_DALLE="$(valore_env "$ENV_FILE" AVVISI_SILENZIO_DALLE)"
+SILENZIO_DALLE="${SILENZIO_DALLE:-21}"
+SILENZIO_ALLE="$(valore_env "$ENV_FILE" AVVISI_SILENZIO_ALLE)"
+SILENZIO_ALLE="${SILENZIO_ALLE:-8}"
 case "$QUOTA" in '' | *[!0-9]* | 0) echo "SWEEGO_EMAIL_AL_GIORNO deve essere un intero positivo: '$QUOTA'" >&2; exit 1 ;; esac
 case "$CODA_MINUTI" in '' | *[!0-9]*) echo "CODA_MINUTI deve essere un intero: '$CODA_MINUTI'" >&2; exit 1 ;; esac
+for _ora in "$SILENZIO_DALLE" "$SILENZIO_ALLE"; do
+  printf '%s' "$_ora" | grep -Eqx '[0-9]|1[0-9]|2[0-3]' ||
+    { echo "AVVISI_SILENZIO_DALLE e AVVISI_SILENZIO_ALLE devono essere ore da 0 a 23: '$_ora'" >&2; exit 1; }
+done
 # Il token finisce in un file di configurazione di curl: solo il formato di Telegram, niente
 # virgolette o a capo che cambierebbero la configurazione.
 if [ -n "$TOKEN" ] && ! printf '%s' "$TOKEN" | grep -Eqx '[0-9]+:[A-Za-z0-9_-]+'; then
@@ -48,18 +65,24 @@ if [ -n "$CHAT" ] && ! printf '%s' "$CHAT" | grep -Eqx -- '-?[0-9]+|@[A-Za-z0-9_
 fi
 
 invii_falliti=0
+ora="$(date +%s)"
+# Secondi dall'ultimo avviso registrato nel file (un file rovinato conta come molto vecchio).
+eta() { _t="$(cat "$1" 2>/dev/null || true)"; case "$_t" in '' | *[!0-9]*) _t=0 ;; esac; echo $((ora - _t)); }
+# Tempi di curl: nel giro un tentativo in più; nel collegamento, che può ricevere raffiche, no.
+TEMPI_CURL="--max-time 10 --retry 1"
 # api <metodo> [opzioni di curl]: chiama l'API del bot. Il token arriva a curl dallo standard input,
 # non sulla riga di comando (che `ps` mostra).
 api() {
   _metodo="$1"; shift
   printf 'url = "https://api.telegram.org/bot%s/%s"\n' "$TOKEN" "$_metodo" |
-    curl -sS --max-time 10 --retry 1 -K - "$@"
+    curl -sS $TEMPI_CURL -K - "$@"
 }
-# manda_a <chat> <testo>: 0 consegnato, 2 la chat ha bloccato il bot (403), 1 altro errore.
+# manda_a <chat> <testo>: 0 consegnato, 2 la chat ha bloccato il bot (403), 3 troppi messaggi
+# (429), 1 altro errore.
 manda_a() {
   _http="$(api sendMessage -o /dev/null -w '%{http_code}' \
     --data-urlencode "chat_id=$1" --data-urlencode "text=$2" 2>/dev/null || true)"
-  case "$_http" in 200) return 0 ;; 403) return 2 ;; *) return 1 ;; esac
+  case "$_http" in 200) return 0 ;; 403) return 2 ;; 429) return 3 ;; *) return 1 ;; esac
 }
 manda() { # testo, alla chat del tecnico
   echo "$1" >&2
@@ -89,34 +112,136 @@ fi
 if [ "${1:-}" = --collega ]; then
   # Senza bot non c'è niente da leggere: il giro normale dice già che manca il canale.
   [ -n "$TOKEN" ] || exit 0
+  # Il nome del bot è pubblico: chiunque può mandargli una raffica di messaggi. Il servizio ha 2
+  # minuti (TimeoutStartSec) e non deve mai fermarsi prima di aver salvato dove è arrivato:
+  #   - l'offset si salva dopo ogni messaggio, prima della risposta;
+  #   - al più RISPOSTE_PER_GIRO risposte a giro, e a chi non si collega una ogni 10 minuti;
+  #   - curl senza nuovi tentativi e al più 5 secondi; al primo 429 (o errore) il bot tace fino
+  #     al giro dopo;
+  #   - dopo BUDGET_SECONDI il giro si ferma e il resto lo legge il giro dopo (30 secondi: anche
+  #     l'ultimo messaggio, con due query lente e due risposte, sta nei 2 minuti);
+  #   - "Fatto" e l'avviso alla chat sostituita non contano nel tetto e non tacciono: l'avviso che
+  #     non parte resta in telegram/da_avvisare/ e si riprova ai giri dopo (per un giorno).
+  RISPOSTE_PER_GIRO=10
+  RISPOSTA_SECONDI=600
+  BUDGET_SECONDI="${COLLEGA_BUDGET_SECONDI:-30}"
+  case "$BUDGET_SECONDI" in '' | *[!0-9]*) BUDGET_SECONDI=30 ;; esac
+  TENTATIVI_SQL=3
+  TEMPI_CURL="--max-time 5"
   umask 077
-  mkdir -p "$STATO"
-  offset="$(cat "$STATO/offset" 2>/dev/null || true)"
+  # Lo stato del collegamento sta in una sottocartella: il giro dei controlli pulisce solo i file
+  # della cartella principale.
+  TG="$STATO/telegram"
+  mkdir -p "$TG/risposte" "$TG/da_avvisare"
+  # L'offset della 0049 stava nella cartella principale: si sposta una volta.
+  if [ -f "$STATO/offset" ]; then
+    [ -f "$TG/offset" ] || mv "$STATO/offset" "$TG/offset"
+    rm -f "$STATO/offset"
+  fi
+  find "$TG/risposte" -type f -mmin +10 -exec rm -f {} + 2>/dev/null || true
+  offset="$(cat "$TG/offset" 2>/dev/null || true)"
   case "$offset" in '' | *[!0-9]*) offset=0 ;; esac
+  # salva_offset <numero>: il primo aggiornamento ancora da leggere (scrittura atomica).
+  salva_offset() { echo "$1" > "$TG/offset.nuovo" && mv "$TG/offset.nuovo" "$TG/offset"; }
   righe="$(api getUpdates --data-urlencode "offset=$offset" --data-urlencode timeout=0 \
-    --data-urlencode 'allowed_updates=["message"]' 2>/dev/null |
+    --data-urlencode limit=50 --data-urlencode 'allowed_updates=["message"]' 2>/dev/null |
     python3 -I "$INFRA/scripts/telegram.py" aggiornamenti || true)"
-  prossimo=""
+  risposte=0
+  muto=0
+  # rispondi <chat> <testo> [sempre]: senza "sempre", al più una risposta ogni 10 minuti alla
+  # stessa chat, dentro il tetto del giro e mai dopo un 429; con "sempre" ("Fatto") parte comunque.
+  rispondi() {
+    if [ "${3:-}" = sempre ]; then
+      manda_a "$1" "$2" || true
+      return 0
+    fi
+    [ "$muto" -eq 0 ] && [ "$risposte" -lt "$RISPOSTE_PER_GIRO" ] || return 0
+    if [ -f "$TG/risposte/$1" ] && [ "$(eta "$TG/risposte/$1")" -lt "$RISPOSTA_SECONDI" ]; then
+      return 0
+    fi
+    echo "$ora" > "$TG/risposte/$1"
+    risposte=$((risposte + 1))
+    if manda_a "$1" "$2"; then return 0; else _esito=$?; fi
+    # 403: quella persona ha bloccato il bot, gli altri si possono ancora servire.
+    if [ "$_esito" -ne 2 ]; then
+      muto=1
+      echo "Telegram non accetta altre risposte in questo giro (errore o troppi messaggi)" >&2
+    fi
+    return 0
+  }
+  # avvisa_sostituita <chat>: la chat di prima sa che gli avvisi vanno altrove. Consegnato (o chat
+  # che ha bloccato il bot): il promemoria si toglie; altrimenti resta per il giro dopo.
+  avvisa_sostituita() {
+    if manda_a "$1" "Da adesso gli avvisi del salone Galluccio arrivano a un'altra chat di Telegram, collegata dal tuo account. Se non sei stato tu, apri il gestionale (Salone, Avvisi su Telegram) e collega di nuovo questa chat."; then
+      rm -f "$TG/da_avvisare/$1"
+    else
+      [ $? -ne 2 ] || rm -f "$TG/da_avvisare/$1"
+    fi
+    return 0
+  }
+  for _f in "$TG"/da_avvisare/*; do
+    [ -f "$_f" ] || continue
+    _chat="$(basename "$_f")"
+    case "$_chat" in *[!0-9]*) rm -f "$_f"; continue ;; esac
+    if [ "$(eta "$_f")" -ge 86400 ]; then rm -f "$_f"; continue; fi
+    avvisa_sostituita "$_chat"
+  done
   corrente=""
+  fermo=0
   while read -r tipo numero codice; do
     case "$tipo" in
-      U) corrente="$numero"; prossimo=$((numero + 1)) ;;
+      U)
+        if [ $(($(date +%s) - ora)) -ge "$BUDGET_SECONDI" ]; then
+          echo "Collegamento a Telegram: tempo del giro finito, il resto al giro dopo" >&2
+          fermo=1; break
+        fi
+        corrente="$numero"; salva_offset "$numero" ;;
       C)
         esito="$(sql "select private.collega_chat_avvisi('$codice', $numero)" || true)"
+        if [ -z "$esito" ]; then
+          # Database giù: il messaggio si rilegge al giro dopo. Database su: è un errore di
+          # questo messaggio, che dopo TENTATIVI_SQL giri si salta per non fermare gli altri.
+          if [ "$(sql "select 'database_vivo'" || true)" != database_vivo ]; then
+            echo "Collegamento a Telegram rimandato: il database non risponde" >&2
+            fermo=1; break
+          fi
+          prima="$(cat "$TG/tentativi" 2>/dev/null || true)"
+          volte=1
+          case "$prima" in "$corrente "*)
+            case "${prima#* }" in '' | *[!0-9]*) ;; *) volte=$((${prima#* } + 1)) ;; esac ;;
+          esac
+          if [ "$volte" -lt "$TENTATIVI_SQL" ]; then
+            echo "$corrente $volte" > "$TG/tentativi"
+            echo "Collegamento a Telegram: errore del database su un messaggio ($volte di $TENTATIVI_SQL)" >&2
+            fermo=1; break
+          fi
+          echo "Collegamento a Telegram: messaggio saltato dopo $TENTATIVI_SQL errori del database" >&2
+          rm -f "$TG/tentativi"
+          salva_offset $((corrente + 1))
+          continue
+        fi
+        salva_offset $((corrente + 1))
         case "$esito" in
-          collegato) testo="Fatto: qui riceverai gli avvisi del salone Galluccio, per esempio se le notifiche ai clienti si fermano. Per smettere: Salone, Avvisi su Telegram, Scollega." ;;
-          non_proprietario) testo="Gli avvisi su Telegram sono solo per i proprietari del salone." ;;
-          codice_non_valido) testo="Questo collegamento è scaduto o è già stato usato. Riprova dal gestionale: Salone, Avvisi su Telegram." ;;
-          # Database che non risponde: questo messaggio si rilegge al giro dopo.
-          *) prossimo="$corrente"; echo "Collegamento a Telegram rimandato: il database non risponde" >&2; break ;;
-        esac
-        manda_a "$numero" "$testo" || true ;;
-      A) manda_a "$numero" "Questo bot manda gli avvisi del salone Galluccio al suo staff. Per collegarti apri il gestionale: Salone, Avvisi su Telegram." || true ;;
+          collegato | collegato:*)
+            # Questa chat riceve di nuovo gli avvisi: un vecchio promemoria per lei non è più vero.
+            rm -f "$TG/da_avvisare/$numero"
+            rispondi "$numero" "Fatto: qui riceverai gli avvisi del salone Galluccio, per esempio se le notifiche ai clienti si fermano. Nel gestionale vedrai la chat che finisce con $(printf '%s' "$numero" | tail -c 4). Per smettere: Salone, Avvisi su Telegram, Scollega." sempre
+            vecchia="${esito#collegato:}"
+            case "$vecchia" in collegato | '' | *[!0-9]*) ;; *)
+              echo "$ora" > "$TG/da_avvisare/$vecchia"
+              avvisa_sostituita "$vecchia" ;;
+            esac ;;
+          non_proprietario) rispondi "$numero" "Gli avvisi su Telegram sono solo per i proprietari del salone." ;;
+          *) rispondi "$numero" "Questo collegamento è scaduto o è già stato usato. Riprova dal gestionale: Salone, Avvisi su Telegram." ;;
+        esac ;;
+      A)
+        salva_offset $((corrente + 1))
+        rispondi "$numero" "Questo bot manda gli avvisi del salone Galluccio al suo staff. Per collegarti apri il gestionale: Salone, Avvisi su Telegram." ;;
     esac
   done <<FINE
 $righe
 FINE
-  [ -z "$prossimo" ] || echo "$prossimo" > "$STATO/offset"
+  [ "$fermo" -eq 1 ] || [ -z "$corrente" ] || salva_offset $((corrente + 1))
   exit 0
 fi
 [ $# -eq 0 ] || { echo "Uso: controlli.sh [--prova | --collega]" >&2; exit 1; }
@@ -128,18 +253,36 @@ if [ -z "$TOKEN" ] || [ -z "$CHAT" ]; then
 fi
 
 umask 077
-mkdir -p "$STATO"
-ora="$(date +%s)"
+mkdir -p "$STATO/salone"
 presenti=" "
-# Secondi dall'ultimo avviso registrato nel file (un file rovinato conta come molto vecchio).
-eta() { _t="$(cat "$1" 2>/dev/null || true)"; case "$_t" in '' | *[!0-9]*) _t=0 ;; esac; echo $((ora - _t)); }
-# Chat dei proprietari collegati (solo numeri). Con il database giù resta vuoto.
-CHAT_SALONE="$(sql "select string_agg(c::text, ' ') from private.chat_avvisi_salone() c" || true)"
-printf '%s' "$CHAT_SALONE" | grep -Eqx '[0-9 ]*' || CHAT_SALONE=""
+# Ora del salone (nel suo fuso) e chat dei proprietari collegati, con una sola query: "<ora>
+# <chat> <chat>...". SALONE_NOTO=0 se il database non risponde: allora ai proprietari non si
+# manda e non si chiude niente, perché non si sa chi c'è.
+SALONE_NOTO=0
+ORA_SALONE=""
+CHAT_SALONE=""
+if salone="$(sql "select extract(hour from now() at time zone coalesce(
+      (select fuso_orario from public.impostazioni_salone limit 1), 'Europe/Rome'))::int
+    || ' ' || coalesce((select string_agg(c::text, ' ') from private.chat_avvisi_salone() c), '')")" &&
+  printf '%s' "$salone" | grep -Eqx '([0-9]|1[0-9]|2[0-3]) [0-9 ]*'; then
+  SALONE_NOTO=1
+  ORA_SALONE="${salone%% *}"
+  CHAT_SALONE="${salone#* }"
+fi
+# Vero nella fascia di silenzio dei proprietari (anche quando passa la mezzanotte).
+in_silenzio() {
+  if [ "$SILENZIO_DALLE" -gt "$SILENZIO_ALLE" ]; then
+    [ "$ORA_SALONE" -ge "$SILENZIO_DALLE" ] || [ "$ORA_SALONE" -lt "$SILENZIO_ALLE" ]
+  else
+    [ "$ORA_SALONE" -ge "$SILENZIO_DALLE" ] && [ "$ORA_SALONE" -lt "$SILENZIO_ALLE" ]
+  fi
+}
 # al_salone <testo>: ai proprietari collegati. Chi ha bloccato il bot si toglie dall'elenco.
+# Esce con 0 se almeno un proprietario l'ha ricevuto.
 al_salone() {
+  _ricevuto=1
   for _chat in $CHAT_SALONE; do
-    if manda_a "$_chat" "Galluccio: $1"; then continue; else _esito=$?; fi
+    if manda_a "$_chat" "Galluccio: $1"; then _ricevuto=0; continue; else _esito=$?; fi
     if [ "$_esito" -eq 2 ]; then
       sql "select private.togli_chat_avvisi($_chat)" >/dev/null || true
       echo "Una chat del salone ha bloccato il bot: tolta dagli avvisi" >&2
@@ -147,17 +290,25 @@ al_salone() {
       echo "Avviso al salone non consegnato" >&2
     fi
   done
+  return "$_ricevuto"
 }
-# problema <chiave> <testo> [testo per il salone]: avvisa se è nuovo o se l'ultimo avviso ha più di
-# 6 ore. Il salone riceve il suo testo insieme al tecnico.
+# problema <chiave> <testo> [testo per il salone]: al tecnico se è nuovo o se l'ultimo avviso ha
+# più di 6 ore. Al salone, per conto suo (anche se l'invio al tecnico non è riuscito), una volta
+# sola finché il problema non è chiuso: il file in salone/ dice che i proprietari lo sanno.
 problema() {
   presenti="$presenti$1 "
   file="$STATO/$1"
-  if [ -f "$file" ] && [ "$(eta "$file")" -lt "$RIPETI_SECONDI" ]; then return 0; fi
-  if manda "Galluccio ($(hostname)): $2"; then
-    echo "$ora" > "$file"
-    [ -z "${3:-}" ] || al_salone "$3"
+  if ! { [ -f "$file" ] && [ "$(eta "$file")" -lt "$RIPETI_SECONDI" ]; }; then
+    if manda "Galluccio ($(hostname)): $2"; then echo "$ora" > "$file"; fi
   fi
+  [ -n "${3:-}" ] && [ "$SALONE_NOTO" -eq 1 ] || return 0
+  if [ -f "$STATO/salone/$1" ]; then
+    # Tornato prima di 15 minuti di calma: per i proprietari è lo stesso problema.
+    echo aperto > "$STATO/salone/$1"
+  elif [ -n "$CHAT_SALONE" ] && ! in_silenzio && al_salone "$3"; then
+    echo aperto > "$STATO/salone/$1"
+  fi
+  return 0
 }
 
 # Nome utente del bot per il link del gestionale (t.me/<bot>): si riscrive a ogni giro, così vale
@@ -174,7 +325,7 @@ salute="$($COMPOSE ps -a --format '{{.State}} {{.Health}}' postino 2>/dev/null |
 # evento postino_fermo): non è un allarme.
 case "$salute" in "running healthy" | "running starting") ;; *)
   problema postino "il postino non è in salute (stato: ${salute:-assente}). Notifiche ferme: vedi 'Se le notifiche non arrivano' in docs/guida/produzione.md." \
-    "le notifiche ai clienti sono ferme. Il tecnico è già avvisato. Se hai appuntamenti a breve, conviene avvisare i clienti a voce." ;;
+    "le notifiche ai clienti sono ferme. Il tecnico riceve lo stesso avviso. Se hai appuntamenti a breve, conviene avvisare i clienti a voce." ;;
 esac
 
 # 2. Coda ed email del giorno, con una sola query. Messaggio più vecchio da spedire: in attesa e
@@ -198,7 +349,7 @@ if printf '%s' "$numeri" | grep -Eqx '[0-9]+ [0-9]+'; then
   attesa="${numeri% *}"; email="${numeri#* }"
   [ "$attesa" -le "$CODA_MINUTI" ] ||
     problema coda "un messaggio aspetta in coda da $attesa minuti. Postino bloccato o Expo/Sweego che rifiutano: guarda il registro del postino." \
-      "le notifiche ai clienti sono in ritardo di $attesa minuti. Il tecnico è già avvisato."
+      "le notifiche ai clienti sono in ritardo di $attesa minuti. Il tecnico riceve lo stesso avviso."
   [ $((email * 100)) -lt $((QUOTA * 80)) ] ||
     problema email "oggi sono partite $email email su $QUOTA della quota di Sweego. Oltre la quota non partono nemmeno i codici di registrazione: valuta il piano a pagamento (guida di produzione, Email: Sweego)." \
       "oggi sono partite $email email su $QUOTA disponibili. Quando finiscono, chi si registra non riceve il codice fino a domani."
@@ -233,26 +384,57 @@ if [ -n "$log_postino" ] && printf '%s\n' "$log_postino" | grep -q '"evento":"te
     "le email delle notifiche di oggi sono finite: le altre partono domani alle 8. Chi ha l'app riceve comunque la notifica sul telefono."
 fi
 
-a_posto() { # testo [testo per il salone]
-  if manda "Galluccio ($(hostname)): tutto a posto, $1."; then
-    rm -f "$file"
-    [ -z "${2:-}" ] || al_salone "$2"
-  fi
+a_posto() { # testo
+  if manda "Galluccio ($(hostname)): tutto a posto, $1."; then rm -f "$file"; fi
 }
-# Problemi chiusi: un avviso "torna a posto" per gli stati; gli errori puntuali scadono dopo 6 ore.
+# Problemi chiusi, per il tecnico: un avviso "torna a posto" per gli stati; gli errori puntuali
+# scadono dopo 6 ore. "offset" è il file del collegamento prima della 0052: lo sposta --collega.
 for file in "$STATO"/*; do
   [ -f "$file" ] || continue
   chiave="$(basename "$file")"
   case "$presenti" in *" $chiave "*) continue ;; esac
   case "$chiave" in
+    offset) ;;
     errore_*) [ "$(eta "$file")" -lt "$RIPETI_SECONDI" ] || rm -f "$file" ;;
-    postino) a_posto "il postino è di nuovo in salute" "le notifiche ai clienti sono ripartite." ;;
+    postino) a_posto "il postino è di nuovo in salute" ;;
     database) a_posto "il database risponde di nuovo" ;;
-    coda) a_posto "la coda dei messaggi è di nuovo in pari" "le notifiche ai clienti sono di nuovo puntuali." ;;
-    email) a_posto "è cominciato un giorno nuovo per la quota delle email" "le email sono di nuovo disponibili." ;;
+    coda) a_posto "la coda dei messaggi è di nuovo in pari" ;;
+    email) a_posto "è cominciato un giorno nuovo per la quota delle email" ;;
     disco) a_posto "lo spazio su disco è tornato sopra il 15%" ;;
     *) rm -f "$file" ;;
   esac
 done
+
+# Problemi chiusi, per i proprietari: il primo giro senza il problema fa partire la calma (il file
+# passa da "aperto" all'ora); dopo 15 minuti di calma, fuori dalla fascia di silenzio, il messaggio
+# "a posto". Gli errori puntuali (tetto delle email) non hanno "a posto" e si dimenticano dopo 6
+# ore, come per il tecnico. Senza proprietari collegati non c'è nessuno a cui dirlo.
+if [ "$SALONE_NOTO" -eq 0 ]; then
+  # Database giù: non si sa se i problemi sono davvero chiusi. La calma riparte quando torna.
+  for _f in "$STATO"/salone/*; do
+    [ -f "$_f" ] || continue
+    echo aperto > "$_f"
+  done
+else
+  for _f in "$STATO"/salone/*; do
+    [ -f "$_f" ] || continue
+    chiave="$(basename "$_f")"
+    case "$presenti" in *" $chiave "*) continue ;; esac
+    case "$(cat "$_f" 2>/dev/null || true)" in '' | *[!0-9]*) echo "$ora" > "$_f"; continue ;; esac
+    if [ -z "$CHAT_SALONE" ]; then rm -f "$_f"; continue; fi
+    case "$chiave" in
+      postino) testo="le notifiche ai clienti sono ripartite." ;;
+      coda) testo="le notifiche ai clienti sono di nuovo puntuali." ;;
+      email) testo="le email sono di nuovo disponibili." ;;
+      *) testo="" ;;
+    esac
+    if [ -z "$testo" ]; then
+      [ "$(eta "$_f")" -lt "$RIPETI_SECONDI" ] || rm -f "$_f"
+      continue
+    fi
+    [ "$(eta "$_f")" -ge "$CALMA_SECONDI" ] && ! in_silenzio || continue
+    if al_salone "$testo"; then rm -f "$_f"; fi
+  done
+fi
 
 exit "$invii_falliti"
