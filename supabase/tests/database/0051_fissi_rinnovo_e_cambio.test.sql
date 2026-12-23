@@ -16,7 +16,7 @@ set local timezone = 'Europe/Rome';
 \ir ../aiuti.psql
 select tests.svuota_salone();
 
-select plan(47);
+select plan(50);
 
 create function pg_temp.errore(comando text)
 returns jsonb
@@ -234,6 +234,16 @@ select is((select count(distinct to_char(lower(a.periodo) at time zone 'UTC', 'H
 select tests.come(:'luigi');
 select lives_ok(format($$select public.anteprima_serie(null, null, %L, %L, %L, 1, %L, sostituisce => %L)$$,
   :'taglio', :'marco', pg_temp.alle((:'d0')::date + 50, '12:30'), (:'d0')::date + 60, :'s1'), 'anteprima di un nome nuovo con sostituisce');
+
+-- La stessa scheda ha già un appuntamento con un altro barbiere: quella data è occupata e si salta,
+-- non arriva al vincolo niente_sovrapposizioni_scheda (0050), che annullerebbe tutto.
+select public.crea_serie(null, :'bruno', :'taglio', :'gino', pg_temp.alle((:'d0')::date + 56, '16:00'), 1, (:'d0')::date + 56) as e3 \gset
+select is(((:'e3')::json ->> 'creati')::int, 1, 'Bruno con Gino tra otto settimane');
+select is((select string_agg(d ->> 'esito', ',' order by d ->> 'giorno') from jsonb_array_elements(
+    (public.anteprima_serie(null, :'bruno', :'taglio', :'marco', pg_temp.alle((:'d0')::date + 49, '16:00'), 1, (:'d0')::date + 63))::jsonb -> 'date') d),
+  'libero,occupato,libero', 'con Marco alla stessa ora la data di mezzo è occupata');
+select is((public.crea_serie(null, :'bruno', :'taglio', :'marco', pg_temp.alle((:'d0')::date + 49, '16:00'), 1, (:'d0')::date + 63) ->> 'creati')::int,
+  2, 'e il fisso nasce con le altre due');
 
 select * from finish();
 rollback;
