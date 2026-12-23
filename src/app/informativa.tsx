@@ -26,7 +26,7 @@ export default function Informativa() {
           'Per gli appuntamenti: servizio, barbiere, giorno, ora, prezzo e stato, e se un appuntamento è stato spostato o disdetto, da chi e quando.',
           'Se hai un appuntamento fisso: ogni quante settimane, giorno, ora, servizio, barbiere e fino a quando.',
           'Per la carta fedeltà: il numero della carta, i timbri presi, aggiunti o tolti con la data, e gli sconti guadagnati e usati. Non teniamo importi né prodotti.',
-          'Se prenoti in salone o al telefono senza avere l’app: nome, cognome e, se lo lasci, il numero di telefono, insieme ai tuoi appuntamenti e ai timbri della tua carta.',
+          'Se prenoti in salone o al telefono senza avere l’app: nome, cognome e, se lo lasci, il numero di telefono, insieme ai tuoi appuntamenti e ai timbri della tua carta. Se poi ti registri, puoi chiedere in salone di passarli sul tuo account.',
           'Per le notifiche: un codice del tuo telefono che serve solo a mandargli le notifiche (non contiene il tuo numero), il tipo di telefono, quando l’app l’ha usato l’ultima volta e le tue scelte sui promemoria. Teniamo anche un registro dei messaggi spediti (tipo, stato e date), senza il testo.',
           'Per la sicurezza: le sessioni aperte (dispositivo e indirizzo IP) e un registro degli accessi al tuo account, tenuto per 90 giorni.',
         ]}

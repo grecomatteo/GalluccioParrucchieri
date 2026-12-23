@@ -20,7 +20,8 @@
 // proprietario in scripts/stress-avvisi.js, l'account dello staff eliminato mentre si annulla ciò che
 // aveva scritto (revisione finale della tappa 3) in scripts/stress-fine-tappa-3.js, la carta fedeltà
 // (tappa 4) in scripts/stress-fedelta.js, la conferma di fine giornata in scripts/stress-conferma.js, i codici
-// dello sconto in scripts/stress-premio.js.
+// dello sconto in scripts/stress-premio.js, il collegamento di una scheda in
+// scripts/stress-collegamento.js.
 // Lavora solo su dati suoi (barbieri "Stress …", utenti @stress.test) e li cancella alla fine.
 // Mentre si lavora su uno scenario: STRESS_SOLO=<parti del nome della funzione, con la virgola>, per esempio
 // STRESS_SOLO=fedelta npm run db:stress. Prima del push si lancia sempre tutto.
@@ -57,6 +58,7 @@ const { budgetEmailSottoCarico } = require('./stress-budget-email');
 const { avvisiSottoCarico } = require('./stress-avvisi');
 const { staffEliminatoInCorsa } = require('./stress-fine-tappa-3');
 const { fedeltaSottoCarico, prestazioniFedelta } = require('./stress-fedelta');
+const { collegamentoInCorsa, prestazioniCollegamento } = require('./stress-collegamento');
 const { premioSottoCarico, prestazioniPremio } = require('./stress-premio');
 const { confermaSottoCarico, prestazioniConferma } = require('./stress-conferma');
 
@@ -637,6 +639,7 @@ async function main() {
       fedeltaSottoCarico,
       confermaSottoCarico,
       premioSottoCarico,
+      collegamentoInCorsa,
       invarianti,
       prestazioni,
       prestazioniOrari,
@@ -646,6 +649,7 @@ async function main() {
       prestazioniSalvaOrario,
       prestazioniConferma,
       prestazioniPremio,
+      prestazioniCollegamento,
       prestazioniFedelta,
     ];
     const scelti = scenari.filter(

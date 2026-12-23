@@ -169,6 +169,10 @@ _Avoid_: chiusura cassa
 **Da confermare**:
 Un appuntamento prenotato il cui orario è finito e che la conferma di fine giornata non ha ancora toccato.
 
+**Collegare un cliente**:
+Passare all'account di una persona la storia della sua scheda senza app: appuntamenti, timbri e premi. Lo fa solo il proprietario e non si annulla.
+_Avoid_: unire, fondere, migrare
+
 **Confermato**:
 Un appuntamento svolto o non venuto passato dalla conferma di fine giornata. Si cambia ancora, uno alla volta, con una correzione.
 _Avoid_: chiuso, validato

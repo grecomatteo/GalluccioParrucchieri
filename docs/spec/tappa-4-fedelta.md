@@ -190,7 +190,8 @@ private.codici_premio
 4. La scheda si cancella, con la sua carta.
 5. Nessuna "Prenotazione confermata" per appuntamenti che la persona ha già: il trigger della coda riconosce il passaggio (scheda prima, account dopo, dentro un'operazione del salone) e crea solo i promemoria ancora futuri.
 6. Il registro delle modifiche scrive `collegato` su ogni appuntamento passato di mano. Lo scrive la funzione: il trigger del registro non scatta sul cambio di cliente, e il vincolo su `azione` va allargato.
-7. Un appuntamento nuovo sulla scheda che aspettava il lock trova la scheda cancellata: `salone_nuovo_appuntamento` e `crea_serie` traducono quel `23503` in `non_trovato`.
+7. Un appuntamento nuovo sulla scheda che aspettava il lock trova la scheda cancellata: `salone_nuovo_appuntamento` e `crea_serie` bloccano la scheda (`for key share`, dopo il barbiere) e rispondono `non_trovato` invece di un `23503`.
+8. Un appuntamento entrato mentre il collegamento aspettava, con un barbiere non ancora bloccato: `appuntamento_cambiato`, si riprova.
 
 Il telefono scritto in un profilo non è verificato: lo stesso numero è un suggerimento, non una prova. L'app lo dice prima della conferma: chi collega deve avere davanti la persona.
 
