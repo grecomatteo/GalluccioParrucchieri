@@ -780,4 +780,21 @@ describe('riepilogo della chiusura', () => {
     await apri(<RiepilogoChiusuraPagina />);
     await screen.findByText('Chiusura non trovata.');
   });
+
+  it('un indirizzo rovinato (non è un uuid, 22P02): "non trovata", senza riprovare', async () => {
+    let letture = 0;
+    backend({
+      riepilogo_chiusura: () => {
+        letture += 1;
+        return {
+          data: null,
+          error: { code: '22P02', message: 'invalid input syntax for type uuid: "ciao"' },
+        };
+      },
+    });
+    mockParametri.id = 'ciao';
+    await apri(<RiepilogoChiusuraPagina />);
+    await screen.findByText('Chiusura non trovata.');
+    expect(letture).toBe(1);
+  });
 });

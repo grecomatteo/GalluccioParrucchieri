@@ -211,7 +211,7 @@ Non esistono una versione per telefono e una per iPad: ogni schermata è una sol
 | Media    | 600 – 899  | In basso         | Colonne affiancate per barbiere, senza pannello laterale                     |
 | Larga    | da 900     | Barra in alto    | Pannello a sinistra (mese e barbieri) e colonne affiancate per ogni barbiere |
 
-Girare il telefono o affiancare due app su iPad cambia fascia e la schermata si ridispone da sola. La tabella completa è in `DESIGN.md`, sezione "Schermate che si adattano".
+Girare il telefono o affiancare due app su iPad cambia fascia e la schermata si ridispone da sola. L'app installata lo permette: `app.config.ts` ha `orientation: 'default'` e `ios.supportsTablet` (un test controlla che restino così). La tabella completa è in `DESIGN.md`, sezione "Schermate che si adattano".
 
 Ogni schermata si prova su 24 dispositivi (`scripts/dispositivi.js`): dal telefono con lo zoom del browser al 200% (195 punti) e dal pieghevole chiuso largo 280 al monitor da 27", con il testo di sistema al 200% e al 310%, la tastiera aperta e i telefoni girati. Le regole per i componenti sono in `DESIGN.md`, "Ogni dispositivo, sempre"; nel codice:
 

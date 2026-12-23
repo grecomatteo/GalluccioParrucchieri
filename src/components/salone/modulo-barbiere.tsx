@@ -24,6 +24,7 @@ import {
   barbiereSalvatoDa,
   erroreBarbiere,
   lunghezzaNomeBarbiere,
+  idBarbiereNuovo,
   ordineNuovo,
   serviziSalvati,
   testoAppuntamentiDaAdesso,
@@ -42,7 +43,11 @@ import {
   type ServizioDelSalone,
   type ValoriModuloBarbiere,
 } from '@/lib/gestionale';
-import { scegliFoto, type OrigineFoto } from '@/lib/gestionale/foto-barbiere';
+import {
+  fotocameraDisponibile,
+  scegliFoto,
+  type OrigineFoto,
+} from '@/lib/gestionale/foto-barbiere';
 import { giornoNelSalone, oggiNelSalone } from '@/lib/gestionale/giorni';
 import { dataPerEsteso, partiNelFuso, urlFoto, useSalone } from '@/lib/salone';
 import { tema } from '@/theme';
@@ -108,6 +113,9 @@ function Modulo({
   // L'id e lo stato nel database: dopo un salvataggio a metà (conferma chiesta, riga già salvata)
   // il secondo invio manda solo quello che manca.
   const id = useRef<string | null>(barbiere?.id ?? null);
+  // L'id di un barbiere nuovo, lo stesso a ogni invio: se si perde la risposta, riprovare aggiorna
+  // la riga già creata invece di farne una seconda.
+  const [idNuovo] = useState(idBarbiereNuovo);
   const prima = useRef<BarbiereSalvato | null>(salvatoDa(barbiere, dati.servizi));
   const campoNome = useRef<RiferimentoCampo>(null);
   const attivi = dati.servizi.filter((s) => s.attivo);
@@ -177,6 +185,7 @@ function Modulo({
         prima: prima.current,
         conferma,
         ordine: ordineNuovo(dati.barbieri),
+        idNuovo,
       });
       setPannello(null);
       torna();
@@ -419,7 +428,7 @@ function FotoDelBarbiere({
         </View>
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: tema.spazio.s }}>
-        {web ? null : (
+        {fotocameraDisponibile() ? (
           <View style={{ flexGrow: 1, flexBasis: 160 }}>
             <Pulsante
               titolo="Scatta una foto"
@@ -430,7 +439,7 @@ function FotoDelBarbiere({
               testID="scatta-foto"
             />
           </View>
-        )}
+        ) : null}
         <View style={{ flexGrow: 1, flexBasis: 160 }}>
           <Pulsante
             titolo={web ? 'Scegli una foto' : 'Scegli dalla galleria'}

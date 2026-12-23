@@ -27,6 +27,20 @@ const qualitaJpeg = 0.85;
 /** Da dove arriva la foto. Sul sito c'è solo il selettore dei file. */
 export type OrigineFoto = 'fotocamera' | 'galleria';
 
+/** Android 10: da qui la fotocamera del sistema non vuole il permesso di scrivere in memoria. */
+const androidDieci = 29;
+
+/**
+ * Se si può proporre "Scatta una foto". Non sul sito (c'è solo il selettore dei file) e non su
+ * Android 7–9: lì expo-image-picker chiede anche `WRITE_EXTERNAL_STORAGE`, che l'app toglie dal
+ * manifest (app.config.ts) per non dichiararlo agli store, e la fotocamera non si aprirebbe mai.
+ * Su quei telefoni la foto si scatta con la fotocamera e si sceglie dalla galleria.
+ */
+export function fotocameraDisponibile(): boolean {
+  if (Platform.OS === 'android') return Number(Platform.Version) >= androidDieci;
+  return Platform.OS === 'ios';
+}
+
 /**
  * Esito della scelta:
  * - `foto`: pronta da mostrare e caricare;

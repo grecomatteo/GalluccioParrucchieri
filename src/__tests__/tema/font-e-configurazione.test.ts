@@ -90,3 +90,10 @@ describe('permessi Android', () => {
     );
   });
 });
+
+describe('ogni schermo', () => {
+  it('l’app gira in orizzontale e su iPad è un’app da iPad', () => {
+    expect(config.orientation).toBe('default');
+    expect(config.ios?.supportsTablet).toBe(true);
+  });
+});
