@@ -238,7 +238,7 @@ Sul telefono nessuno dice all'app se la rete c'è: lo dice l'ultima lettura del 
 | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | `fuori_orario`                                                                     | `conferma_fuori_orario`: "È fuori dall'orario di Luigi. Lo segno lo stesso?" |
 | `chiuso`, `nel_passato`, `orario_non_valido`, `23P01` del barbiere                 | `scegli_orario`: orari riletti, se ne sceglie un altro                       |
-| `23P01` del cliente (`niente_sovrapposizioni_cliente`)                             | `cliente_occupato`: "Franco ha già un appuntamento a quell'ora"              |
+| `23P01` del cliente (`niente_sovrapposizioni_cliente` o `..._scheda`)              | `cliente_occupato`: "Franco ha già un appuntamento a quell'ora"              |
 | `telefono_esistente`                                                               | `telefono_esistente`: "È Franco P.?" (PR 16)                                 |
 | `servizio_non_disponibile`                                                         | `scegli_di_nuovo`                                                            |
 | `appuntamento_cambiato`, `non_modificabile`, `non_trovato`, `parametri_non_validi` | `ricarica`: i dati sono già stati riletti, si mostra com'è adesso            |

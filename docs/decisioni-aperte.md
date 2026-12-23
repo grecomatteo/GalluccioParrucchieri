@@ -712,3 +712,15 @@ Voci del thread "Organizzare le prove della 0.2" (report in `docs/prove/report/`
 - **Origine:** revisione critica di fine tappa 3 (`/mnt/project-files/handoff/tappa-3/REVISIONE-finale.md`). Le schermate si adattavano già a tablet e telefono girato, ma la configurazione bloccava l'app in verticale e su iPad la faceva girare come app da iPhone ingrandita: l'agenda larga si vedeva solo sul sito.
 - **Opzioni:** lasciare il blocco in verticale · orizzontale e iPad veri (`orientation: 'default'`, `ios.supportsTablet`).
 - **Stato:** Deciso (23/12/2026) con la seconda, per la regola di Matteo su ogni dispositivo. Le prove automatiche coprono già queste grandezze; resta la prova su un iPad e un telefono veri girati. **Per gli store:** l'App Store chiede anche le schermate dell'iPad. **Per l'informativa:** nessun dato personale.
+
+### T3-27 · Casi del database accettati alla fine della tappa 3
+
+- **Origine:** revisione critica di fine tappa 3 (`/mnt/project-files/handoff/tappa-3/REVISIONE-finale.md`). La migrazione 0050 corregge i problemi veri; questi restano come sono, con il motivo.
+- **Opzioni:** correggerli tutti · tenere quelli rari o senza danno, scritti qui.
+- **Stato:** Deciso (tecnico, 23/12/2026) con la seconda.
+  - **Modifica diretta del proprietario durante una chiusura.** L'app non scrive mai direttamente sulla tabella: succede solo da Studio. Un lock preso dal trigger invertirebbe l'ordine dei lock e creerebbe stalli tra le funzioni vere.
+  - **Telefono visibile al barbiere per 30 giorni.** Chi crea e annulla un appuntamento per un cliente rivede il suo telefono. È staff autorizzato e l'operazione resta nel registro delle modifiche (T3-08).
+  - **Riepilogo di una chiusura.** Un cliente che ha riprenotato non compare tra quelli da chiamare, anche se l'avviso non gli è arrivato: ha già un appuntamento nuovo.
+  - **Scarico dei dati dello staff.** Non elenca le schede e le serie che la persona ha creato: contengono dati di altri clienti.
+  - **Elenchi oltre 1000 righe.** `annullati_salone` (un giorno) e `miei_appuntamenti` (un cliente) si fermano a 1000: numeri che il salone non raggiunge.
+  - **Per l'informativa:** nessun dato personale nuovo. **Store:** nessun impatto.
