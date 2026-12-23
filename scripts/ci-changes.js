@@ -13,7 +13,8 @@
 // Su main (push) gira sempre tutto: ogni merge ripassa ogni controllo.
 // Uso in CI: node scripts/ci-changes.js <base-sha> <head-sha>
 //   stampa "code=true|false", "renovate=true|false" (renovate.json modificato),
-//   "dipendenze=true|false" (package.json o package-lock.json modificati) e
+//   "dipendenze=true|false" (package.json o package-lock.json modificati, oltre al numero di
+//   versione dell'app) e
 //   "schermate", "database", "postino" (true|false, vedi sopra)
 'use strict';
 
@@ -90,8 +91,26 @@ function needsFullCi(files) {
 
 // La PR cambia le dipendenze? Solo allora npm audit ed expo-doctor la fermano: un avviso di
 // sicurezza o una versione consigliata nuova, uscite dopo, non sono colpa di una PR che non le tocca.
-function changesDependencies(files) {
-  return files.some((file) => file === 'package.json' || file === 'package-lock.json');
+// Cambiare solo il numero di versione dell'app (chiusura di una tappa) non tocca nessuna dipendenza:
+// `leggi(file)` dà il contenuto prima e dopo, e senza quello il dubbio conta come un cambio.
+function changesDependencies(files, leggi = () => null) {
+  return files.some((file) => {
+    if (file !== 'package.json' && file !== 'package-lock.json') return false;
+    const contenuti = leggi(file);
+    if (!contenuti) return true;
+    try {
+      return senzaVersione(contenuti.prima) !== senzaVersione(contenuti.dopo);
+    } catch {
+      return true;
+    }
+  });
+}
+
+function senzaVersione(testo) {
+  const dati = JSON.parse(testo);
+  delete dati.version;
+  if (dati.packages?.['']) delete dati.packages[''].version;
+  return JSON.stringify(dati);
 }
 
 function main([base, head]) {
@@ -105,7 +124,17 @@ function main([base, head]) {
   const files = output.split('\n').filter(Boolean);
   console.log(`code=${needsFullCi(files)}`);
   console.log(`renovate=${files.includes('renovate.json')}`);
-  console.log(`dipendenze=${changesDependencies(files)}`);
+  const git = (...argomenti) =>
+    execFileSync('git', argomenti, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const comune = git('merge-base', base, head).trim();
+  const leggi = (file) => {
+    try {
+      return { prima: git('show', `${comune}:${file}`), dopo: git('show', `${head}:${file}`) };
+    } catch {
+      return null; // aggiunto o tolto
+    }
+  };
+  console.log(`dipendenze=${changesDependencies(files, leggi)}`);
   for (const [job, serve] of Object.entries(jobsNeeded(files))) console.log(`${job}=${serve}`);
   return 0;
 }
