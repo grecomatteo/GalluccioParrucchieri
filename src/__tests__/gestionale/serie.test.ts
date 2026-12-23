@@ -236,7 +236,7 @@ describe('le chiamate', () => {
       },
       fuoriOrarioOk: true,
     });
-    expect(esito).toEqual({ serieId: 's1', creati: 12 });
+    expect(esito).toEqual({ serieId: 's1', creati: 12, primoInizio: null });
     expect(rpc).toHaveBeenCalledWith('crea_serie', {
       cliente_id: null,
       cliente_senza_app_id: null,

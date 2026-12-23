@@ -276,6 +276,20 @@ it('rinnovo anche dopo l’ultima data, se non è stata fermata', async () => {
   expect(screen.queryByTestId('ferma-serie')).toBeNull();
 });
 
+it('già rinnovato: la riga lo dice e il rinnovo non si offre più', async () => {
+  mockAdesso = '2027-05-20T08:00:00Z';
+  await apri({
+    ...ultimoMaggio,
+    serie: serie({ prossimi: 1, rinnovata_da: 'a1b2c3d4-0000-4000-8000-000000000009' }),
+  });
+  expect(
+    screen.getByLabelText('Fisso: Ogni 2 settimane, il giovedì · rinnovato'),
+  ).toBeOnTheScreen();
+  expect(screen.queryByTestId('rinnova-serie')).toBeNull();
+  // Fermare resta possibile: ferma anche il rinnovo.
+  expect(screen.getByTestId('ferma-serie')).toBeOnTheScreen();
+});
+
 it('account eliminato: si può fermare, ma non cambiare né rinnovare', async () => {
   mockAdesso = '2027-05-20T08:00:00Z';
   await apri({

@@ -22,6 +22,7 @@ import {
   type RichiestaSerie,
   type ServiziDelSalone,
 } from '@/lib/gestionale';
+import { tema } from '@/theme';
 
 const mockLuigi = '1b6c3f8e-6a5e-4c3a-9a4e-2f1d0c9b8a71';
 const mockDario = '2c7d4a9f-7b6f-4d4b-8b5f-3a2e1d0c9b82';
@@ -259,7 +260,7 @@ beforeEach(() => {
   mockSalva.mockReset();
   mockSalva.mockResolvedValue('nuovo-id');
   mockCreaSerie.mockReset();
-  mockCreaSerie.mockResolvedValue({ serieId: 'serie-1', creati: 3 });
+  mockCreaSerie.mockResolvedValue({ serieId: 'serie-1', creati: 3, primoInizio: null });
   mockAnteprima = { data: tutteLibere, isError: false, isPlaceholderData: false };
   mockInCorso = false;
   mockSoloLettura = false;
@@ -320,6 +321,9 @@ it('anteprima con ogni esito, il riepilogo e "Mostra tutte"', async () => {
     screen.getByLabelText('Gio 7 gen 2027 · 17:30: Occupato da Bruno V.: non lo creo'),
   ).toBeOnTheScreen();
   expect(screen.getByLabelText('Gio 14 gen 2027 · 17:30: Fuori orario')).toBeOnTheScreen();
+  // Fuori orario è un avviso: in oro, come nel resto del gestionale; le saltate restano nel testo.
+  expect(screen.getByText('Fuori orario')).toHaveStyle({ color: tema.colori.oro });
+  expect(screen.getByText('Salone chiuso: salta')).toHaveStyle({ color: tema.colori.testo });
   // Le prime sei; le altre con "Mostra tutte".
   expect(screen.queryByTestId('data-2027-02-04')).toBeNull();
   await fireEvent.press(screen.getByTestId('tutte-le-date'));
@@ -361,7 +365,7 @@ it('un doppio tocco crea una serie sola', async () => {
     await Promise.resolve();
   });
   expect(mockCreaSerie).toHaveBeenCalledTimes(1);
-  await act(async () => finisci({ serieId: 's', creati: 3 }));
+  await act(async () => finisci({ serieId: 's', creati: 3, primoInizio: null }));
 });
 
 describe('date fuori orario', () => {

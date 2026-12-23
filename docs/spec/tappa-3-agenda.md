@@ -125,7 +125,7 @@ Oggi nome e telefono di chi non ha l'app stanno solo sull'appuntamento (`nome_cl
 - Il cliente con l'app riceve **un solo messaggio** per la serie ("Appuntamento fisso: ogni giovedì alle 12:30 con Luigi, fino al 25 giugno"), non uno per data; i promemoria arrivano per ogni appuntamento come sempre. Il database riconosce gli appuntamenti della serie dai dati (`serie_id`, motivo `serie`), non da variabili di sessione.
 - **Modificare**: dal dettaglio di un appuntamento della serie, "Solo questo" (lo sposta o lo annulla come un appuntamento qualunque, e resta nella serie) oppure "Questo e i successivi" (cambia ora, barbiere, servizio o cadenza: la serie vecchia finisce il giorno prima, i suoi futuri si annullano con motivo `serie` e ne nasce una nuova con la stessa anteprima, in una transazione; un solo messaggio al cliente). **Fermare la serie**: annulla gli appuntamenti futuri della serie con un solo messaggio.
 - Una chiusura creata dopo la serie annulla anche gli appuntamenti fissi che cadono dentro, come gli altri.
-- Dieci giorni prima dell'ultima data, il dettaglio della serie mostra "Finisce il 25 giugno: rinnova" (stesso modulo con le date successive). Nessun rinnovo automatico.
+- Dieci giorni prima dell'ultima data, il dettaglio della serie mostra "Finisce il 25 giugno: rinnova" (stesso modulo con le date successive). Nessun rinnovo automatico. Il rinnovo si fa una volta sola e resta collegato alla serie che continua: fermare o cambiare quella vecchia vale anche per lui (migrazione 0051).
 
 ## Chiusure e assenze (schermate 38, 41, 42)
 
