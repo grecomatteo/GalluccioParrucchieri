@@ -1045,6 +1045,12 @@ const schermate = [
   },
   { nome: 'gestionale-avvisi-telegram', percorso: '/salone/avvisi', staff: 'proprietario' },
   {
+    nome: 'gestionale-avvisi-telegram-collegato',
+    percorso: '/salone/avvisi',
+    staff: 'proprietario',
+    stato: 'telegram-collegato',
+  },
+  {
     nome: 'gestionale-avvisi-telegram-caricamento',
     percorso: '/salone/avvisi',
     staff: 'proprietario',
@@ -1550,7 +1556,14 @@ async function backendFinto(contesto, stato, ruolo) {
       'rpc/appuntamenti_fuori_orario': fuoriOrario,
       'rpc/orari_salone': orariSalone,
       'rpc/staff': personeStaff,
-      'rpc/avvisi_telegram': { bot: 'GalluccioAllarmiBot', collegato_il: null },
+      'rpc/avvisi_telegram':
+        stato === 'telegram-collegato'
+          ? {
+              bot: 'GalluccioAllarmiBot',
+              collegato_il: '2026-12-15T13:00:00Z',
+              chat_finale: '4821',
+            }
+          : { bot: 'GalluccioAllarmiBot', collegato_il: null },
       'rpc/miei_appuntamenti': mieiAppuntamenti,
       'rpc/orari_liberi': orariLiberi,
       'rpc/primi_posti_liberi': orariLiberi.slice(0, 2),

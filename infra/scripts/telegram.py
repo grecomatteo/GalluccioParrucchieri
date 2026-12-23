@@ -44,7 +44,8 @@ def aggiornamenti(risposta):
         if not isinstance(chat, dict) or chat.get("type") != "private":
             continue
         numero = intero(chat.get("id"))
-        if numero is None or numero <= 0:
+        # Le chat private sono numeri positivi che stanno in un bigint del database.
+        if numero is None or numero <= 0 or numero >= 2**63:
             continue
         testo = messaggio.get("text")
         trovato = CODICE.fullmatch(testo.strip()) if isinstance(testo, str) else None

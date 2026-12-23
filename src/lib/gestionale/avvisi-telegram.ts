@@ -2,10 +2,12 @@
 // semplici, gli avvisi del salone su cui può fare qualcosa (notifiche ai clienti ferme, email del
 // giorno quasi finite). Collegamento: un codice dal database, il link t.me/<bot>?start=<codice>
 // aperto sul telefono, "Avvia" su Telegram; lo script della VPS legge il messaggio e collega la
-// chat entro mezzo minuto, e questa pagina lo vede rileggendo lo stato. Guida:
+// chat entro mezzo minuto, e questa pagina lo vede rileggendo lo stato (al più per la durata del
+// codice, 15 minuti). Con la 0052 lo stato porta anche le ultime cifre della chat, che il
+// proprietario confronta con quelle del messaggio "Fatto" su Telegram. Guida:
 // docs/guida/gestionale.md, "Avvisi su Telegram"; il lato server in docs/guida/produzione.md.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Linking } from 'react-native';
+import { Linking, Platform } from 'react-native';
 
 import { riprovaSeServe } from '@/lib/appuntamenti';
 import { chiaviRuolo } from '@/lib/ruolo';
@@ -21,10 +23,16 @@ export type StatoAvvisiTelegram = {
   bot: string | null;
   /** Quando la propria chat è stata collegata; `null` se non lo è. */
   collegatoIl: string | null;
+  /** Ultime cifre (al più quattro) della chat collegata, per riconoscerla. */
+  chatFinale: string | null;
 };
+
+/** Quanto vale un link aperto: 15 minuti sul server, qui 14 per sicurezza. */
+export const validitaLinkTelegram = 14 * 60 * 1000;
 
 const nomeBot = /^[A-Za-z][A-Za-z0-9_]{3,30}[Bb][Oo][Tt]$/;
 const codiceValido = /^[0-9a-f]{32}$/;
+const cifreFinali = /^[0-9]{1,4}$/;
 
 /** Lo stato come arriva da `avvisi_telegram()`, con ogni campo controllato. */
 export function statoDa(json: unknown): StatoAvvisiTelegram {
@@ -32,6 +40,8 @@ export function statoDa(json: unknown): StatoAvvisiTelegram {
   return {
     bot: typeof o.bot === 'string' && nomeBot.test(o.bot) ? o.bot : null,
     collegatoIl: typeof o.collegato_il === 'string' ? o.collegato_il : null,
+    chatFinale:
+      typeof o.chat_finale === 'string' && cifreFinali.test(o.chat_finale) ? o.chat_finale : null,
   };
 }
 
@@ -95,7 +105,8 @@ export function erroreAvvisiTelegram(errore: unknown): ErroreSalone {
 
 /**
  * Lo stato della propria chat. `inAttesa`: dopo aver aperto Telegram si rilegge ogni 3 secondi,
- * finché il collegamento arriva (lo script della VPS lo fa entro mezzo minuto).
+ * finché il collegamento arriva (lo script della VPS lo fa entro mezzo minuto). Chi chiama lo
+ * spegne quando il link scade; qui si ferma da sé appena la chat risulta collegata.
  */
 export function useAvvisiTelegram({ inAttesa }: { inAttesa: boolean }) {
   const idUtente = useSessione().sessione?.user.id ?? null;
@@ -118,18 +129,27 @@ export function useAvvisiTelegram({ inAttesa }: { inAttesa: boolean }) {
     },
     enabled: idUtente !== null,
     staleTime: 0,
-    refetchInterval: inAttesa ? 3000 : false,
+    refetchInterval: (query) => (inAttesa && !query.state.data?.collegatoIl ? 3000 : false),
     retry: riprovaSeServe,
   });
 }
 
-/** Chiede il codice e apre Telegram. Restituisce il link, per riaprirlo senza un codice nuovo. */
+/**
+ * Il link si apre da solo solo nell'app: sul sito il browser blocca una finestra aperta dopo
+ * l'attesa della risposta (non è più "il tocco" della persona), e il link si apre con un secondo
+ * tocco su "Apri Telegram".
+ */
+export function apreDaSolo(): boolean {
+  return Platform.OS !== 'web';
+}
+
+/** Chiede il codice e, nell'app, apre Telegram. Restituisce il link, da riaprire senza un codice nuovo. */
 export function useCollegaTelegram() {
   return useMutation({
     mutationFn: async () => {
       if (soloLettura()) throw rifiutoLocale('senza_rete', 'Senza rete');
       const link = await chiediLinkTelegram(supabase());
-      await Linking.openURL(link).catch(() => undefined);
+      if (apreDaSolo()) await Linking.openURL(link).catch(() => undefined);
       return link;
     },
   });
