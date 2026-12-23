@@ -22,13 +22,13 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** documento dello stack, punti aperti.
 - **Opzioni:** legata alla scelta di ST-01 (three.js con expo-gl, Rive, Skia).
-- **Stato:** Aperto.
+- **Stato:** Deciso (tecnico, 23/12/2026, [specifica della tappa 4](spec/tappa-4-fedelta.md)): nessun motore 3D. Reanimated e Gesture Handler con trasformazioni e opacità di `View`, come l'apertura ([ADR 0004](adr/0004-animazioni-dell-apertura.md)). Vedi T4-08.
 
 ### ST-03 · QR della carta fedeltà
 
 - **Origine:** documento dello stack, punti aperti.
 - **Opzioni:** confermare che serve solo al riscatto dello sconto e chi lo inquadra (proprietario o barbiere).
-- **Stato:** Aperto.
+- **Stato:** Deciso (23/12/2026, [specifica della tappa 4](spec/tappa-4-fedelta.md)): il QR serve solo a usare il premio e lo leggono barbiere e proprietario (tabella dei permessi dei requisiti). Vedi T4-05.
 
 ### ST-04 · Wallet Apple e Google
 
@@ -58,7 +58,7 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** documento dello stack, punti aperti.
 - **Opzioni:** arrivano con i requisiti.
-- **Stato:** Aperto.
+- **Stato:** Deciso: disdetta in F1-04, sconto in F1-05 e T4-01, mancata presentazione in F1-06.
 
 ### ST-09 · Privacy policy, termini e consenso per le comunicazioni promozionali
 
@@ -186,7 +186,7 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** Fase 1, richiesta di Matteo (10/12/2026): poter confermare anche dopo qualche giorno.
 - **Opzioni:** quanti giorni a ritroso · chi riceve il promemoria.
-- **Stato:** In corso. Proposta in specifica: si conferma fino a 7 giorni dopo (valore impostabile); il promemoria arriva al proprietario, e ogni barbiere può confermare i propri appuntamenti. Il limite lo conferma Luigi.
+- **Stato:** In corso. Proposta in specifica: si conferma fino a 7 giorni dopo (valore impostabile); il promemoria arriva al proprietario, e ogni barbiere può confermare i propri appuntamenti. Il limite lo conferma Luigi. Regole di dettaglio nella [specifica della tappa 4](spec/tappa-4-fedelta.md): l'ultimo giorno utile è compreso, oltre il limite interviene solo il proprietario, un appuntamento alla volta.
 
 ### F1-15 · Foto e video dei lavori caricati dal telefono
 
@@ -729,3 +729,61 @@ Voci del thread "Organizzare le prove della 0.2" (report in `docs/prove/report/`
   - **Scarico dei dati dello staff.** Non elenca le schede e le serie che la persona ha creato: contengono dati di altri clienti.
   - **Elenchi oltre 1000 righe.** `annullati_salone` (un giorno) e `miei_appuntamenti` (un cliente) si fermano a 1000: numeri che il salone non raggiunge.
   - **Per l'informativa:** nessun dato personale nuovo. **Store:** nessun impatto.
+
+## Tappa 4 (fedeltà)
+
+Dalla [specifica](spec/tappa-4-fedelta.md) e dal [piano](piano/tappa-4-fedelta.md) del 23/12/2026.
+
+### T4-01 · Tagli fatti con il premio non ancora usato
+
+- **Origine:** specifica della tappa 4. I requisiti dicono "la carta riparte da zero" ma non cosa succede a chi torna a tagliarsi i capelli con la carta già piena.
+- **Opzioni:** contano per la carta successiva (consigliata: nessuno perde timbri perché ha aspettato) · si perdono finché il premio non è usato.
+- **Stato:** Aperto. Chiesto a Matteo il 23/12/2026. Si costruisce la prima; passare all'altra cambia una condizione in `private.muovi_carta` e un testo.
+
+### T4-02 · Come si contano i timbri
+
+- **Origine:** specifica della tappa 4.
+- **Opzioni:** un numero solo da aumentare e diminuire · contare ogni volta gli appuntamenti svolti · registro dei movimenti più il totale.
+- **Stato:** Deciso (tecnico, 23/12/2026) con la terza. Il numero solo non spiega le correzioni e si sbaglia con due conferme insieme; contare ogni volta non regge timbri a mano, premi usati e cambi del numero di timbri. Il premio è una riga a parte con lo sconto promesso, così un cambio nelle impostazioni non tocca chi l'ha già guadagnato. **Per l'informativa:** movimenti della carta (tipo, quantità, data), conservati quanto l'account o la scheda.
+
+### T4-03 · Chi aggiunge e toglie timbri a mano
+
+- **Origine:** i requisiti si contraddicevano: la tabella dei permessi dice barbiere e proprietario, il testo solo il proprietario.
+- **Opzioni:** solo il proprietario · tutti e due, con chi l'ha fatto scritto nel registro.
+- **Stato:** Deciso (23/12/2026) con la seconda, come la tabella e come il QR del premio. Vale anche per "Usa il premio senza QR", che serve a chi non ha l'app o ha il telefono scarico. **Per l'informativa dello staff:** il registro dice chi ha dato, tolto o usato, per 24 mesi (come T3-08).
+
+### T4-04 · Chi collega una scheda senza app a un account
+
+- **Origine:** F1-16, specifica della tappa 4.
+- **Opzioni:** barbiere e proprietario · solo il proprietario · automatico quando il telefono è lo stesso.
+- **Stato:** Deciso (23/12/2026) con la seconda. Passa la storia di una persona a un account e non si annulla. Automatico no: il telefono scritto nel profilo non è verificato, chiunque potrebbe scrivere quello di un altro. **Per l'informativa:** gli appuntamenti segnati dal salone prima della registrazione possono passare sull'account, a cura del salone.
+
+### T4-05 · Codice del premio
+
+- **Origine:** ST-03, requisiti ("firmato dal server").
+- **Opzioni:** gettone firmato che si verifica da solo · codice casuale tenuto nel database.
+- **Stato:** Deciso (tecnico, 23/12/2026) con la seconda: "una volta sola" e "riaprire spegne quello di prima" chiedono comunque il database, quindi la firma non aggiunge niente. Otto caratteri, gli stessi nel QR e scritti sotto, 2 minuti, 5 dalla lettura per applicarlo. **Per l'informativa:** nessun dato personale nel QR; codici cancellati dopo un giorno.
+
+### T4-06 · Messaggi non legati a un appuntamento
+
+- **Origine:** specifica della tappa 4: "premio pronto" e promemoria di fine giornata non hanno un appuntamento, e la coda lo chiede.
+- **Opzioni:** una seconda coda · la stessa coda con l'appuntamento facoltativo.
+- **Stato:** Deciso (tecnico, 23/12/2026) con la seconda ([ADR 0005](adr/0005-notifiche-coda-e-postino.md)): tentativi, ricevute, telefoni non validi e tetto delle email valgono già. I test di oggi della coda devono passare senza modifiche. Il premio non si annuncia tra le 21 e le 9.
+
+### T4-07 · Leggere il QR dal sito
+
+- **Origine:** specifica della tappa 4. Nel browser `expo-camera` scarica il lettore da una CDN esterna quando il browser non ne ha uno, contro SW-04.
+- **Opzioni:** lettore ospitato da noi (circa 1 MB) · sul sito solo il codice scritto a mano.
+- **Stato:** Deciso (tecnico, 23/12/2026) con la seconda: in salone il QR si legge con il telefono o l'iPad. La prima resta possibile. **Per gli store:** su Android il lettore è ML Kit, che manda a Google dati tecnici e d'uso: va in "Sicurezza dei dati" e nell'informativa. Niente microfono nel manifest.
+
+### T4-08 · Movimento della carta
+
+- **Origine:** ST-02, T1-03.
+- **Opzioni:** Reanimated e Gesture Handler · Skia · three.js con expo-gl.
+- **Stato:** Deciso (tecnico, 23/12/2026) con la prima. Il prototipo approvato (F1-17) è fatto così, il sito non carica niente in più. Misure nella PR 10; resta aperta la conferma su un telefono Android vero. Sotto soglia si tolgono riflesso e ombra mobile, poi Skia sui telefoni.
+
+### T4-09 · Operazioni a premio
+
+- **Origine:** compliance della tappa 4 (DPR 430/2001).
+- **Opzioni:** sconto in percentuale su un prodotto a scelta · premi liberi (omaggi), con regolamento e cauzione.
+- **Stato:** In corso. Costruiamo solo la prima. L'art. 6 esclude gli sconti, anche su un prodotto diverso da quello comprato se lo sconto non serve a promuoverlo; per il ministero ([FAQ 62](https://www.mimit.gov.it/images/stories/FAQ_a_gennaio_2024-2.pdf)) un buono per prodotti specifici di altro genere può invece rientrare. È la nostra lettura: la conferma, prima della pubblicazione (tappa 6), chi segue la contabilità del salone.

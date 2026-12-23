@@ -17,7 +17,7 @@ Ogni tappa è una versione dell'app, così si sa sempre a che punto siamo (decis
 | 1     | 0.1.0    | Fondamenta e aspetto: design system, logo e icona, accesso (email, codice, password; Google e Apple pronti), Home del salone, profilo con dati, scarico e cancellazione | Chiusa l'11/12/2026 dopo la revisione finale; rimandate l'apertura animata (PR 15) e la build e il sito di prova (PR 17) |
 | 2     | 0.2.0    | Prenotazione: orari liberi, i tre passi, appuntamenti del cliente, spostare e disdire, notifiche push e promemoria                                                      | Chiusa il 12/12/2026 dopo la revisione finale; rimandate la prova su telefono vero e gli allarmi del postino (tappa 3)   |
 | 3     | 0.3.0    | Agenda del salone: calendario, appuntamenti anche per chi non ha l'app, chiusure con avviso, permessi dei barbieri, dati del salone                                     | Chiusa il 23/12/2026 dopo la revisione finale; rimandate le prove su telefoni e iPad veri                                |
-| 4     | 0.4.0    | Fedeltà: conferma di fine giornata, carta animata, premio e QR, scheda cliente                                                                                          | Da fare                                                                                                                  |
+| 4     | 0.4.0    | Fedeltà: conferma di fine giornata, carta animata, premio e QR, scheda cliente                                                                                          | Pianificata il 23/12/2026, piano da rivedere prima dello sviluppo                                                        |
 | 5     | 0.5.0    | Avvisi e contenuti: avvisi ai clienti, lavori e vetrina, numeri del salone, calendari collegati                                                                         | Da fare                                                                                                                  |
 | 6     | 1.0.0    | Pubblicazione: controlli degli store, dati veri del salone, prova completa, invio ad App Store e Google Play                                                            | Da fare                                                                                                                  |
 
@@ -30,6 +30,7 @@ Come si chiude una versione: revisione critica di fine tappa con le correzioni u
 | 1     | [Fondamenta e aspetto](tappa-1-fondamenta.md) | Chiusa, 11/12, versione 0.1.0 |
 | 2     | [Prenotazione](tappa-2-prenotazione.md)       | Chiusa, 12/12, versione 0.2.0 |
 | 3     | [Agenda del salone](tappa-3-agenda.md)        | Chiusa, 23/12, versione 0.3.0 |
+| 4     | [Fedeltà](tappa-4-fedelta.md)                 | Scritto il 23/12, da rivedere |
 
 ## Mappa delle tappe
 
@@ -46,7 +47,7 @@ Le tappe vengono dalla [proposta dei requisiti](../spec/requisiti-prodotto.md#pr
 | Collegare dopo il cliente non registrato al suo account                            | F1-16  | 4     | Funzione di collegamento dalla scheda cliente che sposta appuntamenti e timbri sull'account, con conferma                                                     |
 | Chiusure con annullamento in blocco e avviso ai clienti                            | F1-13  | 3     | Funzione che chiude e annulla in una transazione, coda degli avvisi, riepilogo di chi è da chiamare; solo annulla e avvisa (T3-02)                            |
 | Conferma di fine giornata anche a ritroso, fino a 7 giorni                         | F1-14  | 4     | Funzione di conferma con limite in `impostazioni_salone`, timbri assegnati alla conferma, storico delle correzioni                                            |
-| Premio della carta: 20% su un prodotto, impostabile                                | F1-05  | 4     | Impostazioni della carta, QR firmato dal server, valido 2 minuti e una volta sola                                                                             |
+| Premio della carta: 20% su un prodotto, impostabile                                | F1-05  | 4     | Impostazioni della carta, QR con un codice del server, valido 2 minuti e una volta sola                                                                       |
 | Consenso foto e video facoltativo per chi compare nei lavori                       | F1-15  | 5     | Campo del consenso obbligatorio per pubblicare un lavoro con un cliente riconoscibile, rimozione su richiesta                                                 |
 | Numeri del salone senza incassi                                                    | F1-09  | 5     | Funzioni di conteggio per periodo, barbiere e servizio, senza importi, solo per il proprietario                                                               |
 | Fornitore email: Sweego                                                            | VPS-02 | 1     | Configurazione SMTP in `infra/`; nessuna migrazione                                                                                                           |

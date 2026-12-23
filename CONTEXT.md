@@ -9,7 +9,7 @@ Chi apre l'app senza account: vede Home, barbieri, contatti, lavori e vetrina; p
 _Avoid_: ospite, utente anonimo
 
 **Cliente**:
-Persona registrata nell'app che prenota appuntamenti e accumula punti fedeltà.
+Persona registrata nell'app che prenota appuntamenti e accumula timbri sulla carta fedeltà.
 _Avoid_: utente, account
 
 **Cliente senza app**:
@@ -25,7 +25,7 @@ Chi ha fatto cosa a un appuntamento e quando (creato, spostato, annullato, non v
 _Avoid_: log, audit
 
 **Proprietario**:
-Chi gestisce il salone dal gestionale: calendario, barbieri, servizi, orari, avvisi e punti. È l'unico che cambia le impostazioni.
+Chi gestisce il salone dal gestionale: calendario, barbieri, servizi, orari, avvisi e carta fedeltà. È l'unico che cambia le impostazioni.
 _Avoid_: admin, titolare
 
 **Barbiere**:
@@ -140,16 +140,26 @@ Un appuntamento prenotato che non sta più dentro l'orario del suo barbiere, per
 ## Fedeltà
 
 **Carta fedeltà**:
-La carta del cliente nell'app, che mostra i punti accumulati: un punto (timbro) per ogni appuntamento svolto.
+La carta di ogni cliente, che mostra i timbri accumulati. Ce l'ha anche un cliente senza app: la vede solo il salone.
 _Avoid_: tessera, card
+
+**Timbro**:
+Quello che un appuntamento svolto aggiunge alla carta fedeltà, uno per appuntamento. Lo assegna la conferma di fine giornata; il salone può aggiungerne o toglierne a mano.
+_Avoid_: punto
+
+**Premio pronto**:
+Un premio guadagnato riempiendo la carta e non ancora usato. Tiene lo sconto promesso quando è nato.
 
 **Premio**:
 Ciò che il cliente ottiene a carta piena, riscattato in salone con un QR; oggi uno sconto su un prodotto, impostabile dal gestionale.
 _Avoid_: sconto (come nome generico), bonus
 
 **Conferma di fine giornata**:
-L'operazione con cui il salone conferma gli appuntamenti svolti in un giorno, segna chi non è venuto e assegna i punti; si può fare anche nei giorni seguenti.
+L'operazione con cui il salone conferma gli appuntamenti svolti in un giorno, segna chi non è venuto e assegna i timbri; si può fare anche nei giorni seguenti.
 _Avoid_: chiusura cassa
+
+**Da confermare**:
+Un appuntamento prenotato il cui orario è finito e che la conferma di fine giornata non ha ancora toccato.
 
 ## Salone
 
