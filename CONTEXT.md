@@ -165,6 +165,10 @@ _Avoid_: chiusura cassa
 **Da confermare**:
 Un appuntamento prenotato il cui orario è finito e che la conferma di fine giornata non ha ancora toccato.
 
+**Confermato**:
+Un appuntamento svolto o non venuto passato dalla conferma di fine giornata. Si cambia ancora, uno alla volta, con una correzione.
+_Avoid_: chiuso, validato
+
 ## Salone
 
 **Gestionale**:
