@@ -2,6 +2,10 @@
 // valori di partenza della serie, anteprima che conta come libere le date vecchie, `cambia_serie`
 // dal giorno dell'appuntamento, doppio tocco, rifiuti, serie che non si cambia più (fermata,
 // cambiata, già iniziato), rinnovo dalla data dopo l'ultima con la stessa cadenza, scheda senza app.
+// Dalla revisione finale (0051): cambio e rinnovo dai valori della serie anche dopo un "Solo
+// questo", rinnovo collegato alla serie vecchia, niente rinnovo dopo un rinnovo, cambio che non
+// torna fino alla data precedente (prima e dal server), `non_trovato` che non blocca il modulo,
+// risposta persa, date prese nel frattempo con il ritorno al giorno del primo creato.
 import { Slot, useLocalSearchParams } from 'expo-router';
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import { Text } from 'react-native';
@@ -231,9 +235,9 @@ beforeEach(() => {
   mockSalva.mockReset();
   mockSalva.mockResolvedValue('nuovo-id');
   mockCreaSerie.mockReset();
-  mockCreaSerie.mockResolvedValue({ serieId: 'serie-1', creati: 3 });
+  mockCreaSerie.mockResolvedValue({ serieId: 'serie-1', creati: 3, primoInizio: null });
   mockCambiaSerie.mockReset();
-  mockCambiaSerie.mockResolvedValue({ serieId: 'serie-2', creati: 3 });
+  mockCambiaSerie.mockResolvedValue({ serieId: 'serie-2', creati: 3, primoInizio: null });
   mockAnteprima = { data: tutteLibere, isError: false, isPlaceholderData: false };
   mockInCorso = false;
   mockSoloLettura = false;
@@ -339,7 +343,7 @@ describe('questo e i successivi', () => {
       await Promise.resolve();
     });
     expect(mockCambiaSerie).toHaveBeenCalledTimes(1);
-    await act(async () => finisci({ serieId: 's', creati: 3 }));
+    await act(async () => finisci({ serieId: 's', creati: 3, primoInizio: null }));
   });
 
   it('la serie cambiata nel frattempo da un altro: lo dice e non esce', async () => {
@@ -412,11 +416,166 @@ describe('rinnovo', () => {
     });
   });
 
-  it('troppo presto (ultima data a più di dieci giorni) o serie fermata: non si rinnova', async () => {
+  // Un test per caso: smontare e rimontare il router nello stesso test lascia vuoti i test dopo.
+  it('troppo presto (ultima data a più di dieci giorni): non si rinnova', async () => {
     await apriFisso('rinnova', dettaglio());
     expect(screen.getByText('Non si cambia più.')).toBeOnTheScreen();
-    screen.unmount();
+  });
+
+  it('serie fermata: non si rinnova', async () => {
     await apriFisso('rinnova', dettaglio({}, { ...vicina, fermata_il: '2026-12-10T10:00:00Z' }));
     expect(screen.getByText('Non si cambia più.')).toBeOnTheScreen();
+  });
+});
+
+describe('dopo la revisione finale (0051)', () => {
+  // L'appuntamento di giovedì 17 spostato con "Solo questo" alle 10 con Dario, per la barba.
+  const spostato = {
+    inizio: '2026-12-17T09:00:00+00:00',
+    fine: '2026-12-17T09:20:00+00:00',
+    barbiere_id: mockDario,
+    barbiere: 'Dario',
+    servizio_id: 'barba',
+    servizio: 'Barba',
+  };
+  const dellaSerie = { barbiere_id: mockLuigi, servizio_id: 'taglio' };
+
+  it('il cambio parte da barbiere, servizio e ora della serie, non dalla data spostata', async () => {
+    await apriFisso('cambia', dettaglio(spostato, dellaSerie));
+    expect(mockRichiesteAnteprima.at(-1)?.r).toEqual({
+      servizioId: 'taglio',
+      barbiereId: mockLuigi,
+      inizio: new Date('2026-12-17T16:30:00Z'),
+      ogniSettimane: 2,
+      finoAl: '2027-05-27',
+    });
+    await salva();
+    expect(mockCambiaSerie.mock.calls[0]?.[0]).toMatchObject({
+      daData: '2026-12-17',
+      barbiereId: mockLuigi,
+      servizioId: 'taglio',
+    });
+  });
+
+  it('il rinnovo parte dalla griglia e dai valori della serie, ed è collegato a quella vecchia', async () => {
+    // L'ultima data (17 dicembre) spostata a sabato 19 alle 10 con Dario: il rinnovo resta giovedì
+    // 31 alle 17:30 con Luigi, e porta l'id della serie che continua.
+    await apriFisso(
+      'rinnova',
+      dettaglio(spostato, {
+        ...dellaSerie,
+        prossimi: 1,
+        ultimo: '2026-12-19T09:00:00+00:00',
+        fino_al: '2026-12-17',
+      }),
+    );
+    expect(mockRichiesteAnteprima.at(-1)?.r).toMatchObject({
+      servizioId: 'taglio',
+      barbiereId: mockLuigi,
+      inizio: new Date('2026-12-31T16:30:00Z'),
+    });
+    await salva();
+    expect(mockCreaSerie.mock.calls[0]?.[0]).toMatchObject({
+      inizio: new Date('2026-12-31T16:30:00Z'),
+      barbiereId: mockLuigi,
+      rinnova: serieId,
+    });
+  });
+
+  it('una serie già rinnovata non si rinnova più (da qui si cambia ancora)', async () => {
+    const rinnovata = {
+      prossimi: 5,
+      ultimo: '2026-12-17T16:30:00+00:00',
+      fino_al: '2026-12-17',
+      rinnovata_da: 'a1b2c3d4-0000-4000-8000-000000000009',
+    };
+    await apriFisso('rinnova', dettaglio({}, rinnovata));
+    expect(screen.getByText('Non si cambia più.')).toBeOnTheScreen();
+    expect(mockRichiesteAnteprima).toHaveLength(0);
+  });
+
+  it('una serie già rinnovata si cambia ancora', async () => {
+    await apriFisso(
+      'cambia',
+      dettaglio(
+        {},
+        { rinnovata_da: 'a1b2c3d4-0000-4000-8000-000000000009', fino_al: '2026-12-17' },
+      ),
+    );
+    expect(screen.getByText('Cosa cambia?')).toBeOnTheScreen();
+  });
+
+  it('non torna fino alla data precedente: lo dice prima di salvare', async () => {
+    // La data precedente della serie è lo stesso giovedì 17, alle 9 (spostata con "Solo questo").
+    await apriFisso('cambia', dettaglio({}, { precedente: '2026-12-17T08:00:00+00:00' }));
+    await salva();
+    expect(mockCambiaSerie).not.toHaveBeenCalled();
+    expect(screen.getByText(/Scegli un giorno più avanti/)).toBeOnTheScreen();
+    expect(screen.getByText(/Giovedì 17 dicembre c’è già un appuntamento fisso/)).toBeOnTheScreen();
+  });
+
+  it('e se lo rifiuta il server, si sceglie di nuovo giorno e ora', async () => {
+    mockCambiaSerie.mockRejectedValue(rifiutoLocale('prima_della_precedente', 'Prima'));
+    await apriFisso('cambia');
+    await salva();
+    expect(screen.getByText(/Scegli un giorno dopo la data precedente/)).toBeOnTheScreen();
+    expect(screen.getByLabelText('Giorno e ora: Scegli')).toBeOnTheScreen();
+  });
+
+  it('`non_trovato` nel cambio: lo dice, non svuota il cliente e offre il ritorno all’agenda', async () => {
+    mockCambiaSerie.mockRejectedValue(rifiutoLocale('non_trovato', 'Sparito'));
+    await apriFisso('cambia');
+    await salva();
+    expect(screen.getByText(/Questo appuntamento fisso non c’è più/)).toBeOnTheScreen();
+    expect(screen.getByTestId('stai-spostando')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Chi viene')).toBeNull();
+    expect(screen.getByTestId('salva-appuntamento')).toBeDisabled();
+    await fireEvent.press(screen.getByTestId('torna-agenda'));
+    expect(await screen.findByTestId('agenda-finta')).toBeOnTheScreen();
+  });
+
+  it('rinnovato da un altro nel frattempo: lo dice e porta all’agenda', async () => {
+    mockCreaSerie.mockRejectedValue(rifiutoLocale('serie_rinnovata', 'Già rinnovata'));
+    await apriFisso(
+      'rinnova',
+      dettaglio({}, { prossimi: 1, ultimo: '2026-12-17T16:30:00+00:00', fino_al: '2026-12-17' }),
+    );
+    await salva();
+    expect(screen.getByText(/già stato rinnovato/)).toBeOnTheScreen();
+    expect(screen.getByTestId('torna-agenda')).toBeOnTheScreen();
+  });
+
+  it('risposta persa: avverte che il cambio potrebbe essere arrivato', async () => {
+    mockCambiaSerie.mockRejectedValue(
+      Object.assign(new Error('rifiuto'), { message: 'Network request failed' }),
+    );
+    await apriFisso('cambia');
+    await salva();
+    expect(screen.getByText(/potrebbe essere arrivato lo stesso/)).toBeOnTheScreen();
+    expect(screen.queryByTestId('agenda-finta')).toBeNull();
+  });
+
+  it('date prese nel frattempo: lo dice e torna al giorno del primo creato', async () => {
+    // L'anteprima prometteva 3 date; nel frattempo è stata presa la prima.
+    mockCambiaSerie.mockResolvedValue({
+      serieId: 'serie-2',
+      creati: 2,
+      primoInizio: new Date('2026-12-24T16:30:00Z'),
+    });
+    await apriFisso('cambia');
+    await fireEvent.press(screen.getByTestId('riga-ripete'));
+    await fireEvent.press(screen.getByTestId('cadenza-1'));
+    await salva();
+    expect(screen.getByTestId('fisso-salvato')).toHaveTextContent(
+      /Salvati 2 su 3: 1 data è stata presa nel frattempo\./,
+    );
+    expect(screen.queryByTestId('agenda-finta')).toBeNull();
+    // Da qui non si salva una seconda volta.
+    await salva();
+    expect(mockCambiaSerie).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByTestId('vai-agenda'));
+    expect(await screen.findByTestId('agenda-finta')).toHaveTextContent(
+      JSON.stringify({ giorno: '2026-12-24', barbiere: mockLuigi }),
+    );
   });
 });

@@ -33,6 +33,7 @@ import {
   giornoNelSalone,
   puoCambiareSerie,
   puoFermareSerie,
+  prossimaMezzanotte,
   puoRinnovare,
   rigaFisso,
   rinnovoDa,
@@ -180,8 +181,18 @@ function Dettaglio({
   onChiudi: () => void;
   onOccupato: (occupato: boolean) => void;
 } & AzioniFuori) {
-  // Le azioni cambiano da sole a un'ora dall'inizio, all'inizio e alla fine.
-  const adesso = useAdessoAl([new Date(d.inizio.getTime() - anticipoNonVenuto), d.inizio, d.fine]);
+  // Le azioni cambiano da sole a un'ora dall'inizio, all'inizio e alla fine; "Rinnova" alla
+  // mezzanotte del salone (si conta in giorni). La mezzanotte dopo la lettura di prima: passata
+  // quella, `adesso` cambia e si calcola la successiva.
+  const [mezzanotte, setMezzanotte] = useState<Date | null>(null);
+  const adesso = useAdessoAl([
+    new Date(d.inizio.getTime() - anticipoNonVenuto),
+    d.inizio,
+    d.fine,
+    d.serie ? mezzanotte : null,
+  ]);
+  const dopo = prossimaMezzanotte(adesso, fuso);
+  if (dopo?.getTime() !== mezzanotte?.getTime()) setMezzanotte(dopo);
   const soloLettura = useSoloLettura();
   const annulla = useAnnullaAppuntamentoSalone();
   const mancato = useSegnaMancatoSalone();

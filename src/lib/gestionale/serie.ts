@@ -311,15 +311,39 @@ export async function leggiAnteprimaSerie(
   return daJsonAnteprima(data);
 }
 
-export type CreaSerie = RichiestaSerie & { chi: ChiViene; fuoriOrarioOk?: boolean };
-export type EsitoSerie = { serieId: string; creati: number };
+export type CreaSerie = RichiestaSerie & {
+  chi: ChiViene;
+  fuoriOrarioOk?: boolean;
+  /** Il rinnovo: la serie che continua (0051). */
+  rinnova?: string | null;
+};
+export type EsitoSerie = {
+  serieId: string;
+  creati: number;
+  /** L'inizio del primo appuntamento creato: si torna all'agenda di quel giorno (0051). */
+  primoInizio: Date | null;
+};
 
 function esitoSerie(data: unknown): EsitoSerie {
   const o = oggetto(data);
   const serieId = typeof o?.serie_id === 'string' ? o.serie_id : null;
   const creati = intero(o?.creati);
   if (!serieId || creati === null) throw new Error('Appuntamento fisso senza risposta');
-  return { serieId, creati };
+  const primoInizio = typeof o?.primo_inizio === 'string' ? leggiIstante(o.primo_inizio) : null;
+  return { serieId, creati, primoInizio };
+}
+
+/**
+ * Le date prese nel frattempo: l'anteprima ne prometteva `promessi`, il server ne ha creati
+ * `creati` (le altre le ha saltate perché prese o chiuse tra l'anteprima e il salvataggio). Il
+ * testo dell'avviso, o null se sono nati tutti.
+ */
+export function testoDatePrese(creati: number, promessi: number): string | null {
+  const prese = promessi - creati;
+  if (!Number.isInteger(prese) || prese <= 0) return null;
+  return prese === 1
+    ? `Salvati ${creati} su ${promessi}: 1 data è stata presa nel frattempo.`
+    : `Salvati ${creati} su ${promessi}: ${prese} date sono state prese nel frattempo.`;
 }
 
 export async function creaSerie(client: ClientSupabase, p: CreaSerie): Promise<EsitoSerie> {
@@ -343,6 +367,7 @@ export async function creaSerie(client: ClientSupabase, p: CreaSerie): Promise<E
     ogni_settimane: p.ogniSettimane,
     fino_al: p.finoAl,
     fuori_orario_ok: p.fuoriOrarioOk === true,
+    ...(p.rinnova ? { rinnova: p.rinnova } : {}),
   });
   if (error) throw error;
   return esitoSerie(data);
@@ -373,7 +398,7 @@ export function statoSerie(s: SerieDelDettaglio): StatoSerie {
   return s.prossimi > 0 ? 'attiva' : 'finita';
 }
 
-/** La riga "Fisso" del dettaglio: "Ogni giovedì · fino al 10 giu", "… · fermato". */
+/** La riga "Fisso" del dettaglio: "Ogni giovedì · fino al 10 giu", "… · fermato", "… · rinnovato". */
 export function rigaFisso(s: SerieDelDettaglio, annoDiAdesso: number): string {
   const cadenza = testoCadenza(s.ogniSettimane, s.giornoSettimana);
   // Senza id la risposta è rovinata: conteggi e fine non sono affidabili, solo la cadenza.
@@ -384,8 +409,9 @@ export function rigaFisso(s: SerieDelDettaglio, annoDiAdesso: number): string {
     case 'fermata':
       return `${cadenza} · fermato`;
     case 'finita':
-      return `${cadenza} · finito`;
+      return s.rinnovataDa ? `${cadenza} · rinnovato` : `${cadenza} · finito`;
     default:
+      if (s.rinnovataDa) return `${cadenza} · rinnovato`;
       return s.finoAl
         ? `${cadenza} · fino al ${testoGiornoBreve(s.finoAl, annoDiAdesso)}`
         : cadenza;
@@ -398,17 +424,29 @@ function minutiDi(ora: string): number | null {
   return m ? Number(m[1]) * 60 + Number(m[2]) : null;
 }
 
+/** I giorni da `da` ad `a` (AAAA-MM-GG); null se una delle due non è una data. */
+function giorniTra(da: string, a: string): number | null {
+  const x = leggiData(da);
+  const y = leggiData(a);
+  if (!x || !y) return null;
+  return Math.round(
+    (Date.UTC(y.anno, y.mese - 1, y.giorno) - Date.UTC(x.anno, x.mese - 1, x.giorno)) / 86_400_000,
+  );
+}
+
 /**
- * Dove riparte il rinnovo: la data dopo l'ultima con la stessa cadenza e la stessa ora, e se è già
- * passata (serie finita da un pezzo) la prima ancora davanti. null se mancano i dati o l'ora quel
- * giorno non esiste (cambio dell'ora): la si sceglie a mano.
+ * Dove riparte il rinnovo: la prima data della griglia della serie (dal, ogni N settimane, alla
+ * sua ora) dopo la fine, e se è già passata (serie finita da un pezzo) la prima ancora davanti.
+ * Dalla griglia e non dall'ultimo appuntamento, che può essere stato spostato con "Solo questo" o
+ * annullato: il server vuole il rinnovo dopo la fine della serie (0051). null se mancano i dati o
+ * l'ora quel giorno non esiste (cambio dell'ora): la si sceglie a mano.
  */
 export function inizioRinnovo(s: SerieDelDettaglio, adesso: Date, fuso: string): Date | null {
   const minuti = s.ora ? minutiDi(s.ora) : null;
-  const ultimo = s.ultimo ? giornoNelSalone(s.ultimo, fuso) : null;
-  if (minuti === null || !ultimo) return null;
+  const durata = s.dal && s.finoAl ? giorniTra(s.dal, s.finoAl) : null;
+  if (minuti === null || !s.dal || durata === null || durata < 0) return null;
   const passo = s.ogniSettimane * 7;
-  let giorno = piuGiorni(ultimo, passo);
+  let giorno = piuGiorni(s.dal, (Math.floor(durata / passo) + 1) * passo);
   // Al più un anno e mezzo di passi: una serie vecchia non fa girare il ciclo all'infinito.
   for (let i = 0; giorno && i < 80; i += 1) {
     const istante = istanteNelFuso(giorno, minuti, fuso);
@@ -420,16 +458,41 @@ export function inizioRinnovo(s: SerieDelDettaglio, adesso: Date, fuso: string):
 }
 
 /**
- * Il giorno dell'ultima data, se va proposto il rinnovo: serie attiva o appena finita (non fermata
- * né cambiata) e oggi a dieci giorni o meno dall'ultima data. Nessun rinnovo automatico (spec).
+ * Da dove parte "Questo e i successivi": il giorno dell'appuntamento aperto all'ora della serie,
+ * anche se questa data era stata spostata con "Solo questo" a un'altra ora (0051). Se quell'ora
+ * quel giorno non c'è (cambio dell'ora) o è già passata, l'ora dell'appuntamento.
+ */
+export function inizioDelCambio(d: DettaglioAppuntamento, adesso: Date, fuso: string): Date {
+  const minuti = d.serie?.ora ? minutiDi(d.serie.ora) : null;
+  const giorno = giornoNelSalone(d.inizio, fuso);
+  const istante = minuti !== null && giorno ? istanteNelFuso(giorno, minuti, fuso) : null;
+  return istante && istante > adesso ? istante : d.inizio;
+}
+
+/**
+ * Il giorno dell'ultima data, se va proposto il rinnovo: serie attiva o appena finita (non fermata,
+ * cambiata o già rinnovata) e oggi a dieci giorni o meno dall'ultima data. Nessun rinnovo
+ * automatico (spec).
  */
 export function rinnovoDa(s: SerieDelDettaglio, adesso: Date, fuso: string): string | null {
   const stato = statoSerie(s);
-  if ((stato !== 'attiva' && stato !== 'finita') || !s.id || !s.ultimo) return null;
+  if ((stato !== 'attiva' && stato !== 'finita') || !s.id || !s.ultimo || s.rinnovataDa) {
+    return null;
+  }
   const ultimo = giornoNelSalone(s.ultimo, fuso);
   const oggi = giornoNelSalone(adesso, fuso);
   const soglia = oggi ? piuGiorni(oggi, giorniPrimaDelRinnovo) : null;
   return ultimo && soglia && ultimo <= soglia ? ultimo : null;
+}
+
+/**
+ * La prossima mezzanotte del salone dopo `adesso`: il dettaglio si ridisegna anche lì, perché
+ * "Rinnova" compare a dieci giorni dall'ultima data contati in giorni del salone (0051).
+ */
+export function prossimaMezzanotte(adesso: Date, fuso: string): Date | null {
+  const oggi = giornoNelSalone(adesso, fuso);
+  const domani = oggi ? piuGiorni(oggi, 1) : null;
+  return domani ? istanteNelFuso(domani, 0, fuso) : null;
 }
 
 /** Dal dettaglio di un appuntamento fisso: "Questo e i successivi" o il rinnovo. */
@@ -468,20 +531,27 @@ export function testoRinnovo(ultimo: string, oggi: string, annoDiAdesso: number)
 }
 
 /**
- * Da che giorno cambia la serie con "Questo e i successivi": quello dell'appuntamento aperto, o
- * quello della prima data nuova se viene prima (il server vuole la prima data nuova non prima del
- * giorno del cambio). Le date della serie vecchia da quel giorno in poi si annullano.
+ * Da che giorno cambia la serie con "Questo e i successivi": quello dell'appuntamento aperto. La
+ * prima data nuova può venire prima, ma dopo la data precedente (`primoGiornoDelCambio`): il
+ * server annulla dal primo dei due giorni, quindi mai una data che sta prima di "questo" (0051).
  */
-export function giornoDelCambio(vecchio: Date, nuovo: Date, fuso: string): string | null {
-  const a = giornoNelSalone(vecchio, fuso);
-  const b = giornoNelSalone(nuovo, fuso);
-  if (!a || !b) return null;
-  return b < a ? b : a;
+export function giornoDelCambio(questo: Date, fuso: string): string | null {
+  return giornoNelSalone(questo, fuso);
+}
+
+/**
+ * Il primo giorno che "Questo e i successivi" accetta come prima data nuova: il giorno dopo la
+ * data precedente del fisso (`SerieDelDettaglio.precedente`), o null se non ce n'è una. Il server
+ * rifiuta un giorno prima con `prima_della_precedente`.
+ */
+export function primoGiornoDelCambio(s: SerieDelDettaglio, fuso: string): string | null {
+  const precedente = s.precedente ? giornoNelSalone(s.precedente, fuso) : null;
+  return precedente ? piuGiorni(precedente, 1) : null;
 }
 
 export type CambiaSerie = RichiestaSerie & {
   serieId: string;
-  /** AAAA-MM-GG: `giornoDelCambio`. */
+  /** AAAA-MM-GG: `giornoDelCambio`, il giorno dell'appuntamento da cui si cambia. */
   daData: string;
   /** Il dettaglio da cui si è partiti, da rileggere dopo. */
   appuntamentoId: string;

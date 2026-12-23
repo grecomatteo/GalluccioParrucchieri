@@ -148,6 +148,18 @@ const perHint: Record<string, (c: ContestoErrore) => Testo> = {
     titolo: 'Questo appuntamento fisso è stato appena cambiato',
     testo: 'Ti mostriamo com’è adesso: riapri una data della serie nuova e riprova.',
   }),
+  // Appuntamenti fissi (0051): un altro l'ha appena rinnovato; "Questo e i successivi" verso un
+  // giorno che non viene dopo la data precedente (l'app lo controlla prima, il server comunque).
+  serie_rinnovata: () => ({
+    azione: 'ricarica',
+    titolo: 'Questo appuntamento fisso è già stato rinnovato',
+    testo: 'Qualcuno l’ha appena fatto: le date nuove sono già in agenda.',
+  }),
+  prima_della_precedente: () => ({
+    azione: 'scegli_orario',
+    titolo: 'Scegli un giorno dopo la data precedente',
+    testo: 'Le date prima di questo appuntamento restano: la prima data nuova viene dopo.',
+  }),
   parametri_non_validi: () => ({
     azione: 'ricarica',
     titolo: 'Richiesta non valida',

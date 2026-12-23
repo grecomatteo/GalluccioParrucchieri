@@ -92,6 +92,9 @@ export type DettaglioAppuntamento = {
  */
 export type SerieDelDettaglio = {
   id: string | null;
+  /** Barbiere e servizio della serie (0051): il cambio e il rinnovo partono da questi. */
+  barbiereId: string | null;
+  servizioId: string | null;
   ogniSettimane: number;
   /** 1 = lunedì. */
   giornoSettimana: number;
@@ -104,10 +107,17 @@ export type SerieDelDettaglio = {
   fermata: boolean;
   /** Cambiata con "Questo e i successivi": le azioni stanno sulla serie nuova. */
   sostituitaDa: string | null;
-  /** Quanti appuntamenti della serie restano da fare. */
+  /** Rinnovata (0051): il rinnovo continua questa serie, non se ne propone un altro. */
+  rinnovataDa: string | null;
+  /** Quanti appuntamenti restano da fare in tutto il fisso, rinnovo compreso: li annulla "Ferma". */
   prossimi: number;
   /** L'inizio dell'ultimo appuntamento da fare della serie. */
   ultimo: Date | null;
+  /**
+   * L'inizio dell'ultima data del fisso ancora in agenda in un giorno prima di questo
+   * appuntamento: "Questo e i successivi" non può cominciare quel giorno o prima (0051).
+   */
+  precedente: Date | null;
 };
 
 type Oggetto = Record<string, unknown>;
@@ -183,6 +193,8 @@ function serie(v: unknown): DettaglioAppuntamento['serie'] {
   const ora = testo(o?.ora);
   return {
     id: testo(o?.id),
+    barbiereId: testo(o?.barbiere_id),
+    servizioId: testo(o?.servizio_id),
     ogniSettimane: ogni,
     giornoSettimana: giorno,
     ora: ora && /^([01]\d|2[0-3]):[0-5]\d$/.test(ora) ? ora : null,
@@ -190,8 +202,10 @@ function serie(v: unknown): DettaglioAppuntamento['serie'] {
     finoAl: giornoValido(o?.fino_al),
     fermata: typeof o?.fermata_il === 'string' && o.fermata_il.length > 0,
     sostituitaDa: testo(o?.sostituita_da),
+    rinnovataDa: testo(o?.rinnovata_da),
     prossimi: numero(o?.prossimi),
     ultimo: istante(o?.ultimo),
+    precedente: istante(o?.precedente),
   };
 }
 
