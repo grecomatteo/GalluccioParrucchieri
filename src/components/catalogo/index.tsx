@@ -17,6 +17,8 @@ import { CampoCodice } from '@/components/campo-codice';
 import { RigaScelta } from '@/components/riga-scelta';
 import { CampoSuggerimenti } from '@/components/campo-suggerimenti';
 import { CampoPrezzo } from '@/components/campo-prezzo';
+import { CartaFedelta } from '@/components/carta-fedelta';
+import { misureCarta } from '@/components/carta-fedelta/disposizione';
 import { CardEvidenziata, CardEvidenziataSkeleton } from '@/components/card-evidenziata';
 import { Casella } from '@/components/casella';
 import { Icona, icone, type NomeIcona } from '@/components/icona';
@@ -502,6 +504,10 @@ export function Catalogo() {
         <Logo posto="fondoHome" variante="bianco" />
       </Sezione>
 
+      <Sezione nome="Carta fedeltà">
+        <CarteDiProva />
+      </Sezione>
+
       <Sezione nome="Icone">
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: tema.spazio.m }}>
           {(Object.keys(icone) as NomeIcona[]).map((nome) => (
@@ -551,6 +557,59 @@ export function Catalogo() {
         </View>
       </Sezione>
     </ScrollView>
+  );
+}
+
+/** La carta in ogni stato: quanti timbri servono, lo sconto e il nome arrivano dal database. */
+function CarteDiProva() {
+  const premio = { sconto: 20, testo: 'su un prodotto a scelta tra quelli in salone' };
+  const { larghezza } = tema.cartaFedelta;
+  const base = { larghezza, nome: 'Marco Rossi', numero: 482, totale: 10, premio } as const;
+  // Un quadrato al posto del QR: quello vero arriva con il codice del salone.
+  const quadrato = (misura: number) => {
+    const lato = misureCarta(misura).qr;
+    return lato === null ? undefined : (
+      <View style={{ width: lato, height: lato, backgroundColor: tema.colori.testo }} />
+    );
+  };
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: tema.spazio.m }}>
+      <CartaFedelta {...base} timbri={8} lato="fronte" />
+      <CartaFedelta {...base} timbri={8} lato="retro" />
+      <CartaFedelta {...base} timbri={10} lato="fronte" />
+      <CartaFedelta {...base} timbri={10} lato="retro" retro={quadrato(larghezza)} />
+      <CartaFedelta {...base} timbri={0} lato="fronte" />
+      <CartaFedelta {...base} timbri={0} totale={12} lato="retro" />
+      <CartaFedelta {...base} timbri={3} totale={4} lato="fronte" />
+      <CartaFedelta {...base} timbri={7} totale={12} lato="fronte" />
+      <CartaFedelta {...base} timbri={5} totale={7} premio={null} lato="fronte" />
+      {/* Le due larghezze estreme: pieghevole chiuso e schermo largo. */}
+      <CartaFedelta
+        {...base}
+        larghezza={240}
+        nome="Massimiliano Della Valle Di Montecorvino"
+        timbri={9}
+        totale={12}
+        lato="fronte"
+      />
+      <CartaFedelta {...base} larghezza={240} timbri={0} totale={12} lato="retro" />
+      <CartaFedelta {...base} larghezza={240} timbri={10} lato="retro" retro={quadrato(240)} />
+      <CartaFedelta {...base} larghezza={155} timbri={8} lato="fronte" />
+      <CartaFedelta {...base} larghezza={155} timbri={8} lato="retro" />
+      <CartaFedelta
+        {...base}
+        larghezza={tema.cartaFedelta.larga.larghezza}
+        timbri={8}
+        lato="fronte"
+      />
+      <CartaFedelta
+        {...base}
+        larghezza={tema.cartaFedelta.larga.larghezza}
+        timbri={10}
+        lato="retro"
+        retro={quadrato(tema.cartaFedelta.larga.larghezza)}
+      />
+    </View>
   );
 }
 

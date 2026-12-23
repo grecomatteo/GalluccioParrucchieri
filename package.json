@@ -94,6 +94,7 @@
     "logo": "node scripts/logo-svg.js",
     "icone": "node scripts/icone-app.js",
     "apertura": "node scripts/apertura-png.js",
+    "carta": "node scripts/carta-png.js",
     "schermate": "node scripts/schermate.js"
   },
   "private": true,
