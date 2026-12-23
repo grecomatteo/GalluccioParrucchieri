@@ -73,16 +73,16 @@ select tests.come(:'nuova');
 create temp table scarico_nuova as select public.esporta_miei_dati() as j;
 select tests.come_amministratore();
 select is((select array_agg(k order by k) from scarico_nuova, jsonb_object_keys(j) k),
-  array['account', 'appuntamenti', 'appuntamenti_fissi', 'avvisi_telegram', 'avviso_inattivita', 'dispositivi', 'fuso_orario', 'generato_il', 'messaggi',
-        'modi_di_accesso', 'profilo', 'registro_accessi', 'registro_accessi_staff', 'registro_modifiche', 'ruoli_nel_salone', 'scheda_barbiere', 'sessioni_aperte',
+  array['account', 'appuntamenti', 'appuntamenti_fissi', 'avvisi_telegram', 'avviso_inattivita', 'carta', 'dispositivi', 'fuso_orario', 'generato_il', 'messaggi',
+        'modi_di_accesso', 'profilo', 'registro_accessi', 'registro_accessi_staff', 'registro_carte', 'registro_modifiche', 'ruoli_nel_salone', 'scheda_barbiere', 'sessioni_aperte',
         'versione'],
-  'le sezioni del file sono sempre queste (formato versione 3, migrazioni 0022, 0023, 0029, 0030, 0032, 0036, 0037 e 0049)');
+  'le sezioni del file sono sempre queste (formato versione 3, migrazioni 0022, 0023, 0029, 0030, 0032, 0036, 0037, 0049 e 0053)');
 select is((select j -> 'versione' from scarico_nuova), '3'::jsonb, 'il formato ha la versione 3 (0030)');
 select is((select j #>> '{account,email}' from scarico_nuova), 'nuova@example.com', 'l''email è nel file');
 select is((select jsonb_array_length(j -> 'appuntamenti') + jsonb_array_length(j -> 'modi_di_accesso')
   + jsonb_array_length(j -> 'sessioni_aperte') + jsonb_array_length(j -> 'registro_accessi')
   + jsonb_array_length(j -> 'ruoli_nel_salone') + jsonb_array_length(j -> 'registro_modifiche')
-  + jsonb_array_length(j -> 'registro_accessi_staff') from scarico_nuova), 0,
+  + jsonb_array_length(j -> 'registro_accessi_staff') + jsonb_array_length(j -> 'registro_carte') from scarico_nuova), 0,
   'un account appena creato ha gli elenchi vuoti (mai null)');
 select ok((select j -> 'profilo' ->> 'nome' = '' and j -> 'scheda_barbiere' = 'null'::jsonb from scarico_nuova),
   'profilo presente anche se vuoto, nessuna scheda da barbiere');

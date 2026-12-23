@@ -147,8 +147,12 @@ _Avoid_: tessera, card
 Quello che un appuntamento svolto aggiunge alla carta fedeltà, uno per appuntamento. Lo assegna la conferma di fine giornata; il salone può aggiungerne o toglierne a mano.
 _Avoid_: punto
 
+**Movimento della carta**:
+Una riga del registro della carta: un timbro dato o tolto, a mano o da un appuntamento, la carta che si riempie, un premio disfatto. Il totale della carta è sempre la loro somma.
+_Avoid_: transazione, operazione
+
 **Premio pronto**:
-Un premio guadagnato riempiendo la carta e non ancora usato. Tiene lo sconto promesso quando è nato.
+Un premio guadagnato riempiendo la carta e non ancora usato. Tiene lo sconto promesso quando è nato. Una correzione può disfarlo (**premio tolto**): i suoi timbri tornano sulla carta.
 
 **Premio**:
 Ciò che il cliente ottiene a carta piena, riscattato in salone con un QR; oggi uno sconto su un prodotto, impostabile dal gestionale.
