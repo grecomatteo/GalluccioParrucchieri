@@ -49,6 +49,32 @@ describe('changesDependencies', () => {
       expect(changesDependencies(files)).toBe(false);
     },
   );
+
+  const lock = (version, expo = '58.0.0') =>
+    JSON.stringify({
+      version,
+      packages: { '': { version }, 'node_modules/expo': { version: expo } },
+    });
+  const pacchetto = (version, expo = '~58.0.0') =>
+    JSON.stringify({ version, dependencies: { expo } });
+  const cambio = (coppie) => (file) => coppie[file] ?? null;
+
+  test("solo il numero di versione dell'app: dipendenze invariate", () => {
+    const leggi = cambio({
+      'package.json': { prima: pacchetto('0.2.0'), dopo: pacchetto('0.3.0') },
+      'package-lock.json': { prima: lock('0.2.0'), dopo: lock('0.3.0') },
+    });
+    expect(changesDependencies(['package.json', 'package-lock.json'], leggi)).toBe(false);
+  });
+
+  test.each([
+    ['una dipendenza', { 'package.json': [pacchetto('0.2.0'), pacchetto('0.3.0', '~59.0.0')] }],
+    ['solo il lockfile', { 'package-lock.json': [lock('0.2.0'), lock('0.2.0', '58.0.1')] }],
+    ['un file illeggibile', { 'package.json': [pacchetto('0.2.0'), '{'] }],
+  ])('%s: dipendenze cambiate', (_, file) => {
+    const leggi = (nome) => ({ prima: file[nome][0], dopo: file[nome][1] });
+    expect(changesDependencies(Object.keys(file), leggi)).toBe(true);
+  });
 });
 
 describe('jobsNeeded', () => {

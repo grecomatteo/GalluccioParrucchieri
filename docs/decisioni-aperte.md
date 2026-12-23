@@ -86,7 +86,7 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** `npm audit` sullo scaffold Expo SDK 58.
 - **Opzioni:** `glob` e `minimatch` dentro gli strumenti di Expo e Jest, usati solo in sviluppo e build, non nell'app. Correggerle a mano vorrebbe dire forzare versioni non supportate dall'SDK. La CI blocca le vulnerabilità alte nelle dipendenze di produzione; le altre si risolvono con gli aggiornamenti di Expo e Jest.
-- **Stato:** Deciso: monitorate, nessuna azione manuale.
+- **Stato:** Deciso: monitorate, nessuna azione manuale. Il 23/12/2026 sono usciti avvisi di gravità alta su `domutils` (arriva con `react-native-svg`) e `plist` (arriva con gli strumenti di Expo): le versioni corrette sono incompatibili con quelle richieste. Controllato sui pacchetti esportati per il sito e per Android: quel codice non c'è (`domutils` serve solo a `react-native-svg/css`, che non usiamo; `plist` solo a costruire l'app). Si aspettano gli aggiornamenti di Expo e di `react-native-svg`; finché non escono, `npm audit` ferma le PR che cambiano le dipendenze, comprese quelle di Renovate.
 
 ### F0-04 · Gestore dei pacchetti
 
