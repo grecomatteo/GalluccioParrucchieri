@@ -338,7 +338,10 @@ export async function leggiRiepilogo(
   const { data, error } = await client.rpc('riepilogo_chiusura', { chiusura_id: id });
   if (error) {
     // Cancellata da un altro dispositivo (riaperta prima di cominciare): "non trovata".
-    if (error.code === 'P0001' && error.hint === 'non_trovato') return null;
+    // Lo stesso per un indirizzo scritto a mano o rovinato, che non è un uuid (22P02): riprovare non
+    // serve.
+    if (error.code === '22P02' || (error.code === 'P0001' && error.hint === 'non_trovato'))
+      return null;
     throw error;
   }
   return leggiRispostaRiepilogo(data);

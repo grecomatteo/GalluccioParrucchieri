@@ -4,7 +4,12 @@ import * as ImageManipulator from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { Platform } from 'react-native';
 
-import { preparaFoto, quadratoAlCentro, scegliFoto } from '@/lib/gestionale/foto-barbiere';
+import {
+  fotocameraDisponibile,
+  preparaFoto,
+  quadratoAlCentro,
+  scegliFoto,
+} from '@/lib/gestionale/foto-barbiere';
 
 type Passo = [string, unknown];
 const mockPassi: Passo[] = [];
@@ -204,5 +209,24 @@ describe('scegliere', () => {
     } finally {
       Object.defineProperty(Platform, 'OS', { value: prima, configurable: true });
     }
+  });
+});
+
+describe('fotocameraDisponibile', () => {
+  const su = (os: typeof Platform.OS, versione: number | string) => {
+    jest.replaceProperty(Platform, 'OS', os);
+    jest.spyOn(Platform, 'Version', 'get').mockReturnValue(versione as never);
+    return fotocameraDisponibile();
+  };
+  afterEach(() => jest.restoreAllMocks());
+
+  it('su iPhone e da Android 10 sì; su Android 7–9 e sul sito no', () => {
+    expect(su('ios', '18.2')).toBe(true);
+    expect(su('android', 29)).toBe(true);
+    expect(su('android', 36)).toBe(true);
+    // Lì il selettore chiede WRITE_EXTERNAL_STORAGE, che il manifest non ha più.
+    expect(su('android', 28)).toBe(false);
+    expect(su('android', 24)).toBe(false);
+    expect(su('web', 0)).toBe(false);
   });
 });
