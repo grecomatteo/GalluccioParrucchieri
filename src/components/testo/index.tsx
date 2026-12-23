@@ -6,6 +6,7 @@ import { conScalaDelSito, larghezzaInColonna, scalaTestoSito } from '@/theme/sca
 import {
   propsTesto,
   riduzioneTitolo,
+  senzaSpaziatura,
   stileTestoRidotto,
   tema,
   useFinestra,
@@ -52,7 +53,7 @@ export function Etichetta({ style, ...props }: Omit<PropsTesto, 'stile'>) {
   // Con lo zoom al 200% la spaziatura larga spezzava "appuntamento" a metà: lì si toglie.
   const { larghezza } = useFinestra();
   const stretta = larghezza !== null && larghezza < larghezzaInColonna;
-  return <Testo {...props} stile="etichetta" style={[stretta && { letterSpacing: 0 }, style]} />;
+  return <Testo {...props} stile="etichetta" style={[stretta && senzaSpaziatura, style]} />;
 }
 
 const stiliTitolo = { xl: 'titoloXl', l: 'titoloL', m: 'titoloM', s: 'titoloS' } as const;
