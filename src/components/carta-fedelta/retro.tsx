@@ -6,7 +6,7 @@ import { misuraMinimaTesto } from '@/theme/testo';
 import type { MisureCarta } from './disposizione';
 import { Riflesso } from './riflesso';
 import { Scritta } from './scritta';
-import { fraseSconto } from './testi';
+import { fraseSconto, testoSconto } from './testi';
 
 type Props = {
   misure: MisureCarta;
@@ -36,7 +36,7 @@ export function Retro({ misure, mancano, premio, conQr }: Props) {
       misura={Math.max(misuraMinimaTesto, carta.retroTesto * scala)}
       numberOfLines={5}
     >
-      {pronto ? fraseSconto(premio.testo) : `${premio.sconto}% di sconto ${premio.testo}.`}
+      {pronto ? testoSconto(premio.testo) : fraseSconto(premio)}
     </Scritta>
   );
   return (

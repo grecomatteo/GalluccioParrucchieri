@@ -1,5 +1,10 @@
 import { misureCarta, righeTimbri, spaziaturaNome } from '@/components/carta-fedelta/disposizione';
-import { etichettaCarta, numeroCarta, timbriMancanti } from '@/components/carta-fedelta/testi';
+import {
+  etichettaCarta,
+  fraseSconto,
+  numeroCarta,
+  timbriMancanti,
+} from '@/components/carta-fedelta/testi';
 import { dispositivi } from '../../../scripts/dispositivi';
 import { tema } from '@/theme';
 
@@ -88,6 +93,15 @@ describe('testi della carta', () => {
   it('i timbri che mancano non vanno sotto zero', () => {
     expect(timbriMancanti(12, 10)).toBe(0);
     expect(timbriMancanti(0, 4)).toBe(4);
+  });
+
+  it('il testo dello sconto finisce con un punto solo, comunque lo scriva il salone', () => {
+    for (const testo of ['su un prodotto', 'su un prodotto.', ' su un prodotto. ']) {
+      expect(fraseSconto({ sconto: 20, testo })).toBe('20% di sconto su un prodotto.');
+    }
+    expect(fraseSconto({ sconto: 20, testo: 'su un prodotto!' })).toBe(
+      '20% di sconto su un prodotto!',
+    );
   });
 
   it('il numero ha almeno quattro cifre', () => {

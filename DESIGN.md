@@ -335,7 +335,7 @@ Sono in `design/tokens.json` e nel tema (`tema.colori.oroAcceso`, `tema.larghezz
 
 - **Quanti timbri lo decide il salone** (da 4 a 12, dal database): una riga fino a 5, due da 6 in su, la prima mai più corta. Con una riga sola i timbri stanno al centro dello spazio di due, così la carta non cambia equilibrio.
 - **È un disegno: scala tutto insieme** con la larghezza (155 – 420 punti), non con il testo di sistema. Per questo ciò che dice si ritrova sempre fuori dalla carta, in testo normale che cresce. Nome, numero ed etichette non scendono sotto i 12 punti; "-20%" dentro un timbro segue la carta.
-- **Nome lungo:** due righe, poi i puntini. Se la parola più lunga non sta accanto al logo si stringe la spaziatura tra le lettere, per non spezzarla.
+- **Nome lungo:** due righe, poi i puntini. Se la parola più lunga non sta accanto al logo si stringe la spaziatura tra le lettere, per non spezzarla (dai 240 punti in su; sulla carta da 155 una parola come "Massimiliano" va a capo).
 - **Retro, timbri mancanti:** il numero in oro, "Timbri allo sconto" e la frase dello sconto (sotto i 220 punti di larghezza la frase si legge solo sotto la carta).
 - **Retro, sconto pronto:** "Sconto pronto", la percentuale e a destra il QR, mai sotto 132 punti di lato, margine bianco compreso. Sotto i 300 punti la frase lascia il posto al QR; dove nemmeno il QR sta sulla carta (il sito con lo zoom al 200%, carta da 155) va sotto.
 - **Parole:** "timbro" e "sconto", mai "punto", "premio" o "regalo".
