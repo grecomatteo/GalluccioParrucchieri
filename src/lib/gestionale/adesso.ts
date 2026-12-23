@@ -83,3 +83,22 @@ function leggiOggi(fuso: string | undefined): { fuso: string | undefined; oggi: 
 function arrotonda(ms: number): number {
   return ms - (ms % minuto);
 }
+
+/**
+ * Oggi nel salone e un "adesso" riletto solo quando cambia il giorno: per i testi che dicono
+ * "oggi", "domani" e l'anno, senza ridisegnare ogni minuto e senza leggere l'ora a ogni disegno
+ * (il React Compiler terrebbe il primo valore, vedi `useOggiNelSalone`).
+ */
+export function useAdessoDelGiorno(
+  fuso: string | undefined,
+  attiva: boolean,
+): { oggi: string | null; adesso: Date } {
+  const oggi = useOggiNelSalone(fuso, attiva);
+  const [letto, setLetto] = useState(() => ({ oggi, adesso: adessoServer() }));
+  if (letto.oggi !== oggi) {
+    const nuovo = { oggi, adesso: adessoServer() };
+    setLetto(nuovo);
+    return nuovo;
+  }
+  return letto;
+}
