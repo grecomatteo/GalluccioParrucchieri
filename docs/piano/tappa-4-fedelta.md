@@ -175,7 +175,7 @@ Per ognuna: titolo (diventa il commit su `main`), area, dipendenze, contenuto, p
 - **Area:** componente. **Dipende da:** 9. **Decisioni:** ST-02, SW-03, T4-08.
 - `movimento.ts` (funzioni pure: freno, inclinazione, lato visibile), `carta-viva.tsx` con gesti, molle, giro, riflesso, ombra, timbro che batte; mouse e tastiera sul sito; riduci movimento.
 - Test: freno e limiti uguali al prototipo (valori presi da lì), lato nascosto fuori dallo screen reader, trascinamento verticale che lascia scorrere, contatore dei ridisegni a zero, Invio e spazio.
-- Misure: sito con processore rallentato 4 volte (script accanto a quelli dell'apertura) ed emulatore Android con GPU con versioni alternate. Sotto soglia si segue l'ordine della specifica.
+- Misure: sito con processore rallentato 4 volte (script accanto a quelli dell'apertura) ed emulatore Android con GPU con versioni alternate. Sotto soglia si segue l'ordine della specifica. La misura sull'emulatore è rinviata a prima della chiusura della tappa: serve un computer con GPU.
 - Documentazione: ADR 0004 (sezione carta con le misure), `docs/guida/carta.md` (pagina nuova), decisioni ST-02, T4-08.
 
 ### 11 · `feat(carta): mostra al cliente timbri e tagli`
