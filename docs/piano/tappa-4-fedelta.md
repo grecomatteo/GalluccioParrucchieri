@@ -95,8 +95,8 @@ Per ognuna: titolo (diventa il commit su `main`), area, dipendenze, contenuto, p
 - `carte`, `premi`, `private.movimenti_carta`, RLS senza accessi diretti, `private.muovi_carta`, `private.timbra_appuntamento`, nascita della carta con profilo e scheda, riempimento per chi c'è già, impostazioni nuove, `mia_carta`, `esporta_miei_dati_base`, `blocca_appuntamenti_cliente`.
 - Se passa le 500 righe si divide: prima tabelle, movimenti, trigger e stress; poi `mia_carta` e scarico dei dati, con il primo numero libero del blocco.
 - La migrazione gira con il trigger della coda acceso: riempire i timbri non tocca `appuntamenti`, quindi non manda niente. Un test lo prova.
-- Se la risposta di Matteo su T4-01 è arrivata, si costruisce quella; se no "contano". Dopo questa PR cambiare strada costa una migrazione (specifica, "Se i tagli a carta piena si perdono").
-- Test `0053_carta_e_timbri.test.sql`: elenco "Carta" della specifica. `a_dieci_timbri_nasce_un_premio`, `il_premio_tiene_lo_sconto_promesso`, `un_appuntamento_un_timbro`, `mai_sotto_zero`, `dodici_tolti_disfano_tre_premi`, `il_timbro_si_toglie_dalla_carta_che_l_ha_avuto`, `il_cliente_non_legge_carte_altrui`.
+- A carta piena i tagli valgono zero e i timbri in più si perdono, con il legame al premio che permette di riprenderli (T4-01, deciso da Matteo il 24/12/2026).
+- Test `0053_carta_e_timbri.test.sql`: elenco "Carta" della specifica. `a_dieci_timbri_nasce_un_premio`, `il_premio_tiene_lo_sconto_promesso`, `un_appuntamento_un_timbro`, `mai_sotto_zero`, `a_carta_piena_il_taglio_vale_zero`, `un_errore_a_mano_si_annulla_per_intero`, `tolti_con_due_premi_pronti`, `il_timbro_si_toglie_dalla_carta_che_l_ha_avuto`, `il_cliente_non_legge_carte_altrui`.
 - Stress: `scripts/stress-fedelta.js` con le invarianti, usate da tutte le PR dopo; 20 sessioni sulla stessa carta; account dello staff eliminato mentre un altro muove le carte che aveva toccato.
 - Documentazione: ADR 0007 (registro più totale, alternative scartate: contatore solo, somma al volo), `backend.md`, `CONTEXT.md`, informativa.
 
@@ -114,7 +114,7 @@ Per ognuna: titolo (diventa il commit su `main`), area, dipendenze, contenuto, p
 - **Area:** database e pulizia notturna. **Dipende da:** 2. **Decisioni:** ST-03, T4-03, T4-05.
 - `private.codici_premio`, le sei funzioni della specifica, `private.pulisci_fedelta()` e la sua riga in `pulizia-registro.sh`.
 - L'ora dei test arriva da un codice con `scade_il` scritto a mano, non da attese vere.
-- Test `0055_premio_e_codici.test.sql`: elenco "Codici". `riaprire_spegne_il_codice_di_prima`, `letto_in_tempo_si_applica_fino_a_cinque_minuti`, `il_rinnovo_non_spegne_un_codice_letto`, `ripetuta_dalla_stessa_persona`, `usato_da_un_altro_dice_quando`, `stessa_richiesta_un_timbro`.
+- Test `0055_premio_e_codici.test.sql`: elenco "Codici". `riaprire_spegne_il_codice_di_prima`, `letto_in_tempo_si_applica_fino_a_cinque_minuti`, `il_rinnovo_non_spegne_un_codice_letto`, `ripetuta_dalla_stessa_persona`, `usato_da_un_altro_dice_quando`, `rimesso_la_carta_torna_piena`, `a_carta_piena_niente_timbri_a_mano`, `stessa_richiesta_un_timbro`.
 - Stress: 20 sessioni sullo stesso codice (un uso), codice nuovo contro uso del vecchio, correzione che toglie il premio mentre si applica.
 - Documentazione: `backend.md`, `privacy-e-store.md`, `produzione.md` (pulizia).
 
@@ -151,7 +151,7 @@ Per ognuna: titolo (diventa il commit su `main`), area, dipendenze, contenuto, p
 
 - **Area:** database. **Dipende da:** 6.
 - `salva_carta_fedelta`, `anteprima_carta_fedelta`.
-- Test `0059_impostazioni_carta.test.sql`: limiti, versione vecchia, abbassare a 4 con carte a 3, 4 e 9, rialzare a 12 con premi pronti, barbiere rifiutato, testo di soli spazi.
+- Test `0059_impostazioni_carta.test.sql`: limiti, versione vecchia, abbassare a 4 con carte a 3, 4 e 9 (un premio e 5 persi), rialzare a 12 con premi pronti, barbiere rifiutato, testo di soli spazi.
 - Stress: cambio con 8.000 carte sotto 2 secondi mentre si conferma una giornata, e nessuna carta resta con `timbri ≥ N` (senza la serratura succede); le notifiche dei premi nascono tutte ma non toccano il tetto delle email.
 - Documentazione: `backend.md`.
 
@@ -183,7 +183,7 @@ Per ognuna: titolo (diventa il commit su `main`), area, dipendenze, contenuto, p
 - **Area:** carta del cliente. **Dipende da:** 1, 10.
 - Sezione "Carta fedeltà" nei termini d'uso (`src/app/termini.tsx`), con i numeri letti dalle impostazioni e non scritti nel testo.
 - `src/lib/carta/` (`useMiaCarta()`, `leggiCarta(json: unknown): Carta | null`, testi), schermata con elenco virtualizzato e Riprenota, skeleton, errori, senza rete, ultimo numero visto, riga nella conferma della prenotazione.
-- Test: carta che si riempie dall'ultima visita (i timbri battono lo stesso), righe illeggibili, 0 timbri, 1 taglio al premio (singolare), premio pronto più timbri nuovi, servizio disattivato nello storico, uscita dall'account che toglie l'ultimo numero visto, conferma della prenotazione con la carta che non risponde.
+- Test: carta che si riempie dall'ultima visita (i timbri battono lo stesso), righe illeggibili, 0 timbri, 1 taglio al premio (singolare), carta piena con la riga che spiega i tagli senza timbro, due sconti pronti, servizio disattivato nello storico, uscita dall'account che toglie l'ultimo numero visto, conferma della prenotazione con la carta che non risponde.
 - Documentazione: `carta.md`, `prenotazione.md`, `architettura.md`, informativa ("Carta fedeltà").
 
 ### 12 · `feat(carta): mostra il QR del premio`
@@ -198,7 +198,7 @@ Per ognuna: titolo (diventa il commit su `main`), area, dipendenze, contenuto, p
 
 - **Area:** fine giornata. **Dipende da:** 2. **Decisione:** F1-14.
 - `useGiornateDaConfermare`, `useFineGiornata(giorno)`, `useConfermaGiornata`, `useCorreggiPresenza`; schermata, card della barra laterale, avviso in cima all'agenda, elenco oltre il limite (il collegamento alla scheda lo accende la 14).
-- Test: 0, 1 e 60 righe; filtro per barbiere che manda solo i suoi; riga nuova arrivata a metà che conserva le scelte; saltati mostrati; risposta persa e ripetuta; giorno nell'indirizzo falso, futuro, oltre il limite; barbiere senza appuntamenti; doppio tocco.
+- Test: 0, 1 e 60 righe; carte piene fuori dal conto dei timbri; filtro per barbiere che manda solo i suoi; riga nuova arrivata a metà che conserva le scelte; saltati mostrati; risposta persa e ripetuta; giorno nell'indirizzo falso, futuro, oltre il limite; barbiere senza appuntamenti; doppio tocco.
 - Documentazione: `gestionale.md`, `DESIGN.md` (riga venuto e non venuto).
 
 ### 14 · `feat(clienti): apre l'elenco e la scheda dei clienti`
@@ -213,7 +213,7 @@ Per ognuna: titolo (diventa il commit su `main`), area, dipendenze, contenuto, p
 
 - **Area:** clienti. **Dipende da:** 3, 14. **Decisione:** T4-03.
 - "Aggiungi o togli timbri", "Usa il premio senza QR", "Rimetti il premio".
-- Test: `richiesta` nuova a ogni apertura del pannello e uguale tra i tentativi, togliere più di quanto c'è, premio usato intanto da un altro.
+- Test: `richiesta` nuova a ogni apertura del pannello e uguale tra i tentativi, togliere più di quanto c'è, carta piena (si può solo togliere), timbri persi detti prima della conferma, premio usato intanto da un altro.
 - Documentazione: `gestionale.md`.
 
 ### 16 · `feat(clienti): legge il QR del premio`
@@ -228,14 +228,14 @@ Per ognuna: titolo (diventa il commit su `main`), area, dipendenze, contenuto, p
 ### 17 · `feat(clienti): collega un cliente senza app al suo account`
 
 - **Area:** clienti. **Dipende da:** 5, R1, 14. **Decisione:** F1-16.
-- Candidati, ricerca tra chi ha l'app (`elenco_clienti` con `con_app`), conferma con i due nomi, sovrapposti con il collegamento all'appuntamento da spostare.
+- Candidati, ricerca tra chi ha l'app (`elenco_clienti` con `con_app`), conferma con i due nomi e i timbri che si perdono, sovrapposti con il collegamento all'appuntamento da spostare.
 - Test: barbiere che apre l'indirizzo, nessun candidato, account eliminato tra scelta e conferma, sovrapposti, scheda che dopo non c'è più (si va su quella dell'account).
 - Documentazione: `gestionale.md`, `privacy-e-store.md`.
 
 ### 18 · `feat(salone): imposta timbri, premio e fine giornata`
 
 - **Area:** Salone. **Dipende da:** 7, 9.
-- `/salone/carta` con anteprima viva, conto di chi riceve subito il premio, riga accesa in `voci-salone.ts`.
+- `/salone/carta` con anteprima viva, conto di chi riceve subito il premio e dei timbri che si perdono, riga accesa in `voci-salone.ts`.
 - Test: limiti, testo vuoto, anteprima lenta che arriva dopo un altro numero (si scarta), versione vecchia, uscita con modifiche non salvate come gli altri moduli.
 - Documentazione: `gestionale.md`.
 
@@ -279,7 +279,6 @@ Per ognuna: titolo (diventa il commit su `main`), area, dipendenze, contenuto, p
 
 | Serve                                                         | Per                          | Chi                                                          |
 | ------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------ |
-| Scelta sui tagli fatti a carta piena (T4-01)                  | 1                            | Matteo; intanto si costruisce la consigliata                 |
 | Prova della 0.3.0                                             | 13, 14                       | Matteo; non blocca, ma prima arriva meno si rifà             |
 | Telefono Android, meglio economico, con una build di sviluppo | movimento (10), QR (16)      | come nella tappa 3; senza, valgono emulatore e sito          |
 | Limite di 7 giorni e nessun blocco per chi manca              | niente: sono già impostabili | Luigi, quando capita (F1-14, F1-06)                          |
@@ -287,20 +286,20 @@ Per ognuna: titolo (diventa il commit su `main`), area, dipendenze, contenuto, p
 
 ## Rischi
 
-| Rischio                                                                    | Cosa si fa                                                                                     |
-| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Timbri doppi o persi con più persone che confermano                        | Indice unico, una strada sola per muovere la carta, invariante nello stress da subito (1)      |
-| Una prenotazione che fallisce dopo aver tolto le colonne vecchie           | Elenco delle quattro funzioni, test su `pg_proc` e prenotazione vera nella 8                   |
-| Stallo tra conferme, correzioni, collegamento ed eliminazione dell'account | Carte prese tutte insieme in ordine di id, ordine unico nella specifica, scenari in 1, 2, 3, 5 |
-| La coda smette di mandare i messaggi di oggi                               | Test esistenti intoccabili nella 6, elenco delle funzioni toccate, revisione finale            |
-| `agenda_salone` oltre i 30 ms                                              | Non si tocca; misura prima e dopo nella 2; se serve spazio, una PR di ottimizzazione a parte   |
-| Carta a scatti sui telefoni economici                                      | Solo trasformazioni e opacità, immagini pronte, misure nella 10, rinunce in ordine già scritto |
-| Trascinare la carta impedisce di scorrere                                  | Il gesto parte solo in orizzontale; prova sul telefono girato                                  |
-| QR illeggibile su schermi piccoli o con luce bassa                         | Misura minima, fondo bianco, decodifica automatica dagli screenshot, codice scritto sotto      |
-| Storia di una persona data a un'altra                                      | Solo il proprietario, due nomi a confronto, mai in automatico                                  |
-| Permesso del microfono o richieste esterne portati da `expo-camera`        | Test sulla configurazione e sul pacchetto del sito (16)                                        |
-| Correzioni della 0.3.0 sulle stesse funzioni e schermate                   | Passano davanti, numeri dal 0070, definizioni rilette prima del merge                          |
-| Matteo sceglie che i timbri in più si perdono                              | Una condizione in `muovi_carta` e un testo; test già divisi per comportamento                  |
+| Rischio                                                                    | Cosa si fa                                                                                        |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Timbri doppi o persi con più persone che confermano                        | Indice unico, una strada sola per muovere la carta, invariante nello stress da subito (1)         |
+| Una prenotazione che fallisce dopo aver tolto le colonne vecchie           | Elenco delle quattro funzioni, test su `pg_proc` e prenotazione vera nella 8                      |
+| Stallo tra conferme, correzioni, collegamento ed eliminazione dell'account | Carte prese tutte insieme in ordine di id, ordine unico nella specifica, scenari in 1, 2, 3, 5    |
+| La coda smette di mandare i messaggi di oggi                               | Test esistenti intoccabili nella 6, elenco delle funzioni toccate, revisione finale               |
+| `agenda_salone` oltre i 30 ms                                              | Non si tocca; misura prima e dopo nella 2; se serve spazio, una PR di ottimizzazione a parte      |
+| Carta a scatti sui telefoni economici                                      | Solo trasformazioni e opacità, immagini pronte, misure nella 10, rinunce in ordine già scritto    |
+| Trascinare la carta impedisce di scorrere                                  | Il gesto parte solo in orizzontale; prova sul telefono girato                                     |
+| QR illeggibile su schermi piccoli o con luce bassa                         | Misura minima, fondo bianco, decodifica automatica dagli screenshot, codice scritto sotto         |
+| Storia di una persona data a un'altra                                      | Solo il proprietario, due nomi a confronto, mai in automatico                                     |
+| Permesso del microfono o richieste esterne portati da `expo-camera`        | Test sulla configurazione e sul pacchetto del sito (16)                                           |
+| Correzioni della 0.3.0 sulle stesse funzioni e schermate                   | Passano davanti, numeri dal 0070, definizioni rilette prima del merge                             |
+| Un cliente scopre tardi che i tagli a carta piena non contano              | Lo dicono notifica, schermata della carta e termini; al banco lo dicono dettaglio e fine giornata |
 
 ## Da ricordare per la tappa 5
 
