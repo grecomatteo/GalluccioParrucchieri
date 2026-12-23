@@ -780,7 +780,7 @@ Dalla [specifica](spec/tappa-4-fedelta.md) e dal [piano](piano/tappa-4-fedelta.m
 
 - **Origine:** ST-02, T1-03.
 - **Opzioni:** Reanimated e Gesture Handler · Skia · three.js con expo-gl.
-- **Stato:** Deciso (tecnico, 23/12/2026) con la prima. Il prototipo approvato (F1-17) è fatto così, il sito non carica niente in più. Misure nella PR 10; resta aperta la conferma su un telefono Android vero. Sotto soglia si tolgono riflesso e ombra mobile, poi Skia sui telefoni.
+- **Stato:** Deciso (tecnico, 23/12/2026) con la prima. Il prototipo approvato (F1-17) è fatto così, il sito non carica niente in più. Sul sito, con il processore rallentato 4 volte, tiene 60 fotogrammi al secondo ([misure](adr/0004-animazioni-dell-apertura.md#carta-fedeltà)); resta aperta la conferma sull'emulatore e su un telefono Android vero. Sotto soglia si tolgono riflesso e ombra mobile, poi Skia sui telefoni.
 
 ### T4-09 · Operazioni a premio
 

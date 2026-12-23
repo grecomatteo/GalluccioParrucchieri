@@ -33,10 +33,20 @@ export function testoSconto(testo: string): string {
 
 /** La carta intera in una frase, per lo screen reader. */
 export function etichettaCarta(timbri: number, totale: number): string {
-  const mancano = timbriMancanti(timbri, totale);
-  const stato =
-    mancano === 0
-      ? 'Lo sconto è pronto.'
-      : `${mancano === 1 ? 'Manca' : 'Mancano'} ${contaTimbri(mancano)} allo sconto.`;
+  const stato = statoCarta(timbriMancanti(timbri, totale));
   return `Carta fedeltà, ${contaTimbri(timbri)} su ${totale}. ${stato}`;
+}
+
+/** Il retro, per lo screen reader: cosa manca e che cosa si ottiene. */
+export function etichettaRetro(
+  mancano: number,
+  premio: { sconto: number; testo: string } | null,
+): string {
+  const frase = premio ? ` ${fraseSconto(premio)}` : '';
+  return `Retro della carta. ${statoCarta(mancano)}${frase}`;
+}
+
+function statoCarta(mancano: number): string {
+  if (mancano === 0) return 'Lo sconto è pronto.';
+  return `${mancano === 1 ? 'Manca' : 'Mancano'} ${contaTimbri(mancano)} allo sconto.`;
 }
