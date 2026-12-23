@@ -20,7 +20,7 @@ const oro = token.colore.oro.valore;
 const config: ExpoConfig = {
   name: 'Galluccio Parrucchieri',
   slug: 'galluccio-parrucchieri',
-  version: '0.2.0',
+  version: '0.3.0',
   // Verticale e orizzontale, su telefono e tablet: le schermate si adattano a ogni larghezza
   // (DESIGN.md, "Larghezze") e bloccarle in verticale toglierebbe l'agenda larga all'iPad.
   orientation: 'default',

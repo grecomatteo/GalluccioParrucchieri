@@ -2,11 +2,39 @@
 
 Cosa cambia in ogni versione dell'app, scritto per chi la usa e per chi la prova. Ogni tappa del piano è una versione: la tappa 1 è la 0.1.0, la tappa 2 la 0.2.0, e così via fino alla 1.0.0, la prima pubblicata sugli store. La tabella completa delle versioni è nel [piano](docs/piano/README.md#versioni).
 
-## 0.3.0 · Agenda del salone (in lavorazione)
+## 0.3.0 · Agenda del salone (23 dicembre 2026)
 
-**Prova**
+Il salone lavora dall'app: agenda, appuntamenti anche per chi non ha l'app, chiusure con avviso ai clienti, servizi, barbieri, orari e accessi.
 
-- Nella prova sul computer i servizi hanno un listino indicativo (Taglio, Sfumatura, Barba, Sfumatura + barba, Taglio bambino, con durate e prezzi), fatti da tutti i barbieri, finché il salone non manda quello ufficiale.
+**Agenda**
+
+- Chi lavora nel salone entra con il suo account e trova l'agenda di oggi: il giorno con una colonna per barbiere, la settimana di un barbiere (da tablet e computer), l'elenco con gli annullati e il motivo.
+- Si aggiorna da sola in pochi secondi quando un cliente prenota, sposta o disdice, o quando un collega cambia qualcosa.
+- Toccando un appuntamento: cliente, telefono, Chiama, WhatsApp, Sposta, Annulla, "Segna come non venuto" e lo storico di chi l'ha cambiato. Se due persone cambiano lo stesso appuntamento insieme, la seconda lo scopre prima di salvare.
+- I barbieri ricevono sul telefono le nuove prenotazioni, gli spostamenti e le disdette dei loro clienti, e possono spegnerle.
+
+**Nuovo appuntamento**
+
+- Dal "+" o toccando uno spazio vuoto della griglia. "Chi viene?" trova i clienti dell'app e quelli già segnati; per una persona nuova bastano nome e, se c'è, telefono.
+- Il salone può prenotare anche fuori orario, con una conferma. Gli orari che lascerebbero un buco troppo corto sono segnati.
+- La stessa persona non può avere due appuntamenti alla stessa ora, nemmeno senza app: per padre e figlio si segnano due nomi.
+- **Appuntamenti fissi**: ogni 1, 2, 3 o 4 settimane fino a 12 mesi, con l'anteprima di tutte le date. Il cliente riceve un solo messaggio. Si cambia "solo questo" o "questo e i successivi", si ferma e si rinnova.
+
+**Chiusure e assenze**
+
+- Si chiude tutto il salone o un barbiere, per giorni interi o alcune ore. Prima si vede chi ha prenotato e cosa leggerà; poi i clienti ricevono notifica ed email con "Riprenota", e il riepilogo dice chi è da chiamare.
+- Le festività dell'anno si chiudono con un tocco.
+
+**Impostazioni del salone**
+
+- Servizi e prezzi, con una durata diversa per barbiere; barbieri con foto e ordine; orari del salone e di ognuno, anche per periodi (Natale, estate); regole delle prenotazioni; contatti; chi può entrare.
+- Se un cambio lascia appuntamenti fuori orario, l'app dice quali sono prima di salvare.
+- Luigi può ricevere su Telegram gli avvisi se le notifiche ai clienti si fermano.
+
+**Per i clienti**
+
+- Con un barbiere più lento o più veloce si vede la sua durata vera. Gli orari che lascerebbero buchi inutilizzabili non si vedono più.
+- L'app gira anche in orizzontale e su iPad.
 
 **Correzioni dalla prova della 0.2.0**
 
@@ -30,6 +58,10 @@ Cosa cambia in ogni versione dell'app, scritto per chi la usa e per chi la prova
 - Gli account dei clienti che non usano l'app da 24 mesi non restano per sempre: arriva un'email di avviso e, se il cliente non rientra entro la data indicata (almeno 30 giorni dopo), l'account si elimina come se lo facesse lui. Se le nostre email hanno un guasto non si elimina nessuno; l'avviso è nello scarico dei dati e l'informativa lo dice.
 - Ogni accesso al gestionale dato, cambiato o tolto dal proprietario resta in un registro per 24 mesi; chi lavora nel salone ritrova le righe che lo riguardano nello scarico dei propri dati.
 - Nel gestionale un barbiere vede il telefono di un cliente solo per gli appuntamenti futuri o di questo ultimo mese: per quelli vecchi non gli serve, e così l'agenda di anni non diventa una rubrica. Il proprietario lo vede sempre.
+
+**Prova**
+
+- Nella prova sul computer i servizi hanno un listino indicativo (Taglio, Sfumatura, Barba, Sfumatura + barba, Taglio bambino, con durate e prezzi), fatti da tutti i barbieri, finché il salone non manda quello ufficiale.
 
 ## 0.2.0 · Prenotazione (12 dicembre 2026)
 
