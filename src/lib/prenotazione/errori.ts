@@ -112,12 +112,13 @@ const PER_HINT: Record<string, Omit<ErrorePrenotazione, 'codice'>> = {
 
 export type ErroreLike = { code?: unknown; hint?: unknown; message?: unknown; details?: unknown };
 
-/** Il nome del vincolo di un 23P01, se c'è: `niente_sovrapposizioni` o `..._cliente`. */
+/**
+ * Il nome del vincolo di un 23P01, se c'è: `niente_sovrapposizioni` (il barbiere),
+ * `..._cliente` (cliente dell'app) o `..._scheda` (cliente senza app, 0050).
+ */
 export function vincoloViolato(e: ErroreLike): string | undefined {
   const testo = [e.message, e.details].filter((t) => typeof t === 'string').join(' ');
-  return (
-    /niente_sovrapposizioni_cliente/.exec(testo)?.[0] ?? /niente_sovrapposizioni/.exec(testo)?.[0]
-  );
+  return /niente_sovrapposizioni(?:_cliente|_scheda)?\b/.exec(testo)?.[0];
 }
 
 /**

@@ -87,7 +87,7 @@ insert into private.account_barbieri (barbiere_id, utente_id) values (${q(barbie
       const suoStaff = query(
         come(
           passaggio,
-          `select public.salone_nuovo_appuntamento(null, ${q(dati.banco)}, null, ${q(servizio)}, ${q(barbieri[4])}, ${ora(giorno, 16, 0)});`,
+          `select public.salone_nuovo_appuntamento(null, ${q(dati.bancoDi(barbieri[4]))}, null, ${q(servizio)}, ${q(barbieri[4])}, ${ora(giorno, 16, 0)});`,
         ),
       ).find((r) => /^[0-9a-f-]{36}$/.test(r));
       const [versioneStaff] = query(
@@ -112,7 +112,7 @@ values (${q(bersaglio)}, ${q(servizio)}, tstzrange(${slot(i)}, null, '[)'));`,
             attesa +
               come(
                 s,
-                `select public.salone_nuovo_appuntamento(null, ${q(dati.banco)}, null, ${q(servizio)}, ${q(bersaglio)}, ${slot(i + 1)}) \\g /dev/null`,
+                `select public.salone_nuovo_appuntamento(null, ${q(dati.bancoDi(bersaglio))}, null, ${q(servizio)}, ${q(bersaglio)}, ${slot(i + 1)}) \\g /dev/null`,
               ),
           ),
         ),
@@ -138,7 +138,7 @@ values (${q(barbieri[2])}, ${q(servizio)}, tstzrange(${ora(giorno, 15, 0)}, ${or
           attesa +
             come(
               passaggio,
-              `select public.salone_nuovo_appuntamento(null, ${q(dati.banco)}, null, ${q(servizio)}, ${q(barbieri[4])}, ${ora(giorno, 17, 0)}) \\g /dev/null`,
+              `select public.salone_nuovo_appuntamento(null, ${q(dati.bancoDi(barbieri[4]))}, null, ${q(servizio)}, ${q(barbieri[4])}, ${ora(giorno, 17, 0)}) \\g /dev/null`,
             ),
         ),
         psql(

@@ -222,7 +222,7 @@ select is((select e ->> 'serie_id' from json_array_elements(public.agenda_salone
 select public.cambia_serie(:'s1', (:'d0')::date + 7, :'taglio', :'gino', pg_temp.alle((:'d0')::date + 7, '10:00'), 1,
   (:'d0')::date + 21) as c3 \gset
 select (:'c3')::json ->> 'serie_id' as s2 \gset
-select is((:'c3')::jsonb - 'serie_id' - 'saltate', '{"creati": 2, "annullati": 2}'::jsonb, 'due annullati e due nuovi');
+select is((:'c3')::jsonb - 'serie_id' - 'saltate' - 'primo' - 'primo_inizio', '{"creati": 2, "annullati": 2}'::jsonb, 'due annullati e due nuovi');
 select tests.come_amministratore();
 select is((select fino_al from public.serie_appuntamenti where id = :'s1'), (:'d0')::date + 6, 'la serie vecchia finisce il giorno prima');
 select is((select sostituisce_id from public.serie_appuntamenti where id = :'s2'), (:'s1')::uuid, 'la nuova la sostituisce');

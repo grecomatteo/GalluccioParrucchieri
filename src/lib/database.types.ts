@@ -534,6 +534,7 @@ export type Database = {
           id: string;
           ogni_settimane: number;
           ora: string;
+          rinnova_id: string | null;
           servizio_id: string;
           sostituisce_id: string | null;
         };
@@ -551,6 +552,7 @@ export type Database = {
           id?: string;
           ogni_settimane: number;
           ora: string;
+          rinnova_id?: string | null;
           servizio_id: string;
           sostituisce_id?: string | null;
         };
@@ -567,6 +569,7 @@ export type Database = {
           id?: string;
           ogni_settimane?: number;
           ora?: string;
+          rinnova_id?: string | null;
           servizio_id?: string;
           sostituisce_id?: string | null;
         };
@@ -590,6 +593,13 @@ export type Database = {
             columns: ['cliente_senza_app_id'];
             isOneToOne: false;
             referencedRelation: 'clienti_senza_app';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'serie_appuntamenti_rinnova_id_fkey';
+            columns: ['rinnova_id'];
+            isOneToOne: false;
+            referencedRelation: 'serie_appuntamenti';
             referencedColumns: ['id'];
           },
           {
@@ -724,6 +734,7 @@ export type Database = {
           inizio: string;
           nuovo_cliente?: Json;
           ogni_settimane: number;
+          rinnova?: string;
           servizio_id: string;
         };
         Returns: Json;

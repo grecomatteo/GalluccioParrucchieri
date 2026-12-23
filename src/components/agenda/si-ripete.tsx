@@ -180,7 +180,13 @@ export function ProssimeDate({ lettura, barbiere, ora, anno }: PropsProssimeDate
                   </Testo>
                   <Testo
                     stile="secondario"
-                    colore={esito.tono === 'libero' ? 'testoSecondario' : 'testo'}
+                    colore={
+                      esito.tono === 'libero'
+                        ? 'testoSecondario'
+                        : esito.tono === 'avviso'
+                          ? 'oro'
+                          : 'testo'
+                    }
                   >
                     {esito.testo}
                   </Testo>

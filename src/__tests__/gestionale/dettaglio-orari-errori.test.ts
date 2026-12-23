@@ -258,6 +258,27 @@ describe('erroreDelSalone', () => {
     });
   });
 
+  it('23P01 della scheda (cliente senza app, 0050): il cliente è occupato, non l’orario', () => {
+    expect(
+      erroreDelSalone(
+        {
+          code: '23P01',
+          message:
+            'conflicting key value violates exclusion constraint "niente_sovrapposizioni_scheda"',
+        },
+        { cliente: 'Franco P.' },
+      ),
+    ).toMatchObject({
+      azione: 'cliente_occupato',
+      titolo: 'Franco P. ha già un appuntamento a quell’ora',
+      codice: 'niente_sovrapposizioni_scheda',
+    });
+    // Un nome che comincia allo stesso modo ma non è un vincolo nostro: non si indovina.
+    expect(
+      erroreDelSalone({ code: '23P01', message: 'constraint "niente_sovrapposizioni_altro"' }),
+    ).toMatchObject({ azione: 'scegli_orario', codice: '23P01' });
+  });
+
   it('23P01 del barbiere o senza nome: orario preso', () => {
     expect(
       erroreDelSalone({

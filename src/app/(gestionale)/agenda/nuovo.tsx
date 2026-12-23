@@ -24,9 +24,9 @@ import {
   useDettaglioAppuntamento,
   type ModoFisso,
 } from '@/lib/gestionale';
+import { useMinuto } from '@/lib/gestionale/adesso';
 import { tornaIndietro } from '@/lib/navigazione/indietro';
 import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
-import { adessoServer } from '@/lib/orologio';
 import { parametroUuid } from '@/lib/prenotazione/parametri';
 import { useRuolo } from '@/lib/ruolo';
 import { useSalone } from '@/lib/salone';
@@ -99,7 +99,10 @@ export default function NuovoAppuntamentoAgenda() {
  * dettaglio (`puoCambiareSerie`, `puoRinnovare`).
  */
 function Spostamento({ id, modo }: { id: string | null; modo?: ModoFisso }) {
-  const lettura = useDettaglioAppuntamento(id, { attiva: useIsFocused() });
+  const attiva = useIsFocused();
+  const lettura = useDettaglioAppuntamento(id, { attiva });
+  // Adesso dal timer del minuto, non letto durante il disegno (React Compiler).
+  const minuto = useMinuto(attiva);
   const fuso = useSalone().data?.fuso ?? null;
   const spazioSotto = useSpazioSottoIlMenu();
   const d = lettura.data;
@@ -108,7 +111,7 @@ function Spostamento({ id, modo }: { id: string | null; modo?: ModoFisso }) {
   // Il selettore resta montato anche se una rilettura (dopo un rifiuto) lo rende non più
   // spostabile: il rifiuto del server lo dice sopra il pulsante.
   const [montato, setMontato] = useState(false);
-  const adesso = adessoServer();
+  const adesso = new Date(minuto);
   const spostabile = d
     ? modo === 'rinnova'
       ? fuso !== null && puoRinnovare(d, adesso, fuso)
