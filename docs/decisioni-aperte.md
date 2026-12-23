@@ -738,19 +738,19 @@ Dalla [specifica](spec/tappa-4-fedelta.md) e dal [piano](piano/tappa-4-fedelta.m
 
 - **Origine:** specifica della tappa 4. I requisiti dicono "la carta riparte da zero" ma non cosa succede a chi torna a tagliarsi i capelli con la carta già piena.
 - **Opzioni:** contano per la carta successiva (consigliata: nessuno perde timbri perché ha aspettato) · si perdono finché il premio non è usato.
-- **Stato:** Aperto. Chiesto a Matteo il 23/12/2026. Si costruisce la prima; passare all'altra cambia una condizione in `private.muovi_carta` e un testo.
+- **Stato:** Aperto. Chiesto a Matteo il 23/12/2026. Si costruisce la prima. Il modello regge anche l'altra (revisione del piano): serve qualcosa in più di una condizione e un testo, elencato nella specifica ("Se i tagli a carta piena si perdono"); dopo il merge della PR 1 costa una migrazione.
 
 ### T4-02 · Come si contano i timbri
 
 - **Origine:** specifica della tappa 4.
 - **Opzioni:** un numero solo da aumentare e diminuire · contare ogni volta gli appuntamenti svolti · registro dei movimenti più il totale.
-- **Stato:** Deciso (tecnico, 23/12/2026) con la terza. Il numero solo non spiega le correzioni e si sbaglia con due conferme insieme; contare ogni volta non regge timbri a mano, premi usati e cambi del numero di timbri. Il premio è una riga a parte con lo sconto promesso, così un cambio nelle impostazioni non tocca chi l'ha già guadagnato. **Per l'informativa:** movimenti della carta (tipo, quantità, data), conservati quanto l'account o la scheda.
+- **Stato:** Deciso (tecnico, 23/12/2026) con la terza. Il numero solo non spiega le correzioni e si sbaglia con due conferme insieme; contare ogni volta non regge timbri a mano, premi usati e cambi del numero di timbri. Il premio è una riga a parte con lo sconto promesso, così un cambio nelle impostazioni non tocca chi l'ha già guadagnato. **Per l'informativa:** movimenti della carta (tipo, quantità, data), conservati quanto l'account o la scheda; base giuridica il contratto per chi ha l'account, il legittimo interesse del salone per chi non ha l'app, che lo legge nel testo breve in salone (T3-06). La carta entra anche nei termini d'uso (PR 11).
 
 ### T4-03 · Chi aggiunge e toglie timbri a mano
 
 - **Origine:** i requisiti si contraddicevano: la tabella dei permessi dice barbiere e proprietario, il testo solo il proprietario.
 - **Opzioni:** solo il proprietario · tutti e due, con chi l'ha fatto scritto nel registro.
-- **Stato:** Deciso (23/12/2026) con la seconda, come la tabella e come il QR del premio. Vale anche per "Usa il premio senza QR", che serve a chi non ha l'app o ha il telefono scarico. **Per l'informativa dello staff:** il registro dice chi ha dato, tolto o usato, per 24 mesi (come T3-08).
+- **Stato:** Deciso (23/12/2026) con la seconda, come la tabella e come il QR del premio. Vale anche per "Usa il premio senza QR", che serve a chi non ha l'app o ha il telefono scarico. **Per l'informativa dello staff:** il registro dice chi ha dato, tolto o usato, per 24 mesi (come T3-08), e ognuno ritrova le proprie operazioni nello scarico dei dati.
 
 ### T4-04 · Chi collega una scheda senza app a un account
 
@@ -762,13 +762,13 @@ Dalla [specifica](spec/tappa-4-fedelta.md) e dal [piano](piano/tappa-4-fedelta.m
 
 - **Origine:** ST-03, requisiti ("firmato dal server").
 - **Opzioni:** gettone firmato che si verifica da solo · codice casuale tenuto nel database.
-- **Stato:** Deciso (tecnico, 23/12/2026) con la seconda: "una volta sola" e "riaprire spegne quello di prima" chiedono comunque il database, quindi la firma non aggiunge niente. Otto caratteri, gli stessi nel QR e scritti sotto, 2 minuti, 5 dalla lettura per applicarlo. **Per l'informativa:** nessun dato personale nel QR; codici cancellati dopo un giorno.
+- **Stato:** Deciso (tecnico, 23/12/2026) con la seconda: "una volta sola" e "riaprire spegne quello di prima" chiedono comunque il database, quindi la firma non aggiunge niente. Otto caratteri, gli stessi nel QR e scritti sotto, 2 minuti, 5 dalla lettura per applicarlo; dentro quei 5 minuti il rinnovo sul telefono del cliente tiene lo stesso codice. **Per l'informativa:** nessun dato personale nel QR; codici cancellati dopo un giorno.
 
 ### T4-06 · Messaggi non legati a un appuntamento
 
 - **Origine:** specifica della tappa 4: "premio pronto" e promemoria di fine giornata non hanno un appuntamento, e la coda lo chiede.
 - **Opzioni:** una seconda coda · la stessa coda con l'appuntamento facoltativo.
-- **Stato:** Deciso (tecnico, 23/12/2026) con la seconda ([ADR 0005](adr/0005-notifiche-coda-e-postino.md)): tentativi, ricevute, telefoni non validi e tetto delle email valgono già. I test di oggi della coda devono passare senza modifiche. Il premio non si annuncia tra le 21 e le 9.
+- **Stato:** Deciso (tecnico, 23/12/2026) con la seconda ([ADR 0005](adr/0005-notifiche-coda-e-postino.md)): tentativi, ricevute, telefoni non validi e tetto delle email valgono già. I test di oggi della coda devono passare senza modifiche, elenchi dei permessi a parte. Il premio non si annuncia tra le 21 e le 9, e la notifica non nomina lo sconto (App Store 4.5.4).
 
 ### T4-07 · Leggere il QR dal sito
 
@@ -786,4 +786,4 @@ Dalla [specifica](spec/tappa-4-fedelta.md) e dal [piano](piano/tappa-4-fedelta.m
 
 - **Origine:** compliance della tappa 4 (DPR 430/2001).
 - **Opzioni:** sconto in percentuale su un prodotto a scelta · premi liberi (omaggi), con regolamento e cauzione.
-- **Stato:** In corso. Costruiamo solo la prima. L'art. 6 esclude gli sconti, anche su un prodotto diverso da quello comprato se lo sconto non serve a promuoverlo; per il ministero ([FAQ 62](https://www.mimit.gov.it/images/stories/FAQ_a_gennaio_2024-2.pdf)) un buono per prodotti specifici di altro genere può invece rientrare. È la nostra lettura: la conferma, prima della pubblicazione (tappa 6), chi segue la contabilità del salone.
+- **Stato:** In corso. Costruiamo solo la prima. Tesi riletta sulle fonti ufficiali nella revisione del piano (23/12/2026) e confermata, con due appigli all'art. 6, comma 1: la lettera c) (sconti su un prodotto di genere diverso, se non servono a promuoverlo) e la c-bis) (buoni per una spesa successiva nello stesso punto vendita, limitabili solo per categorie e con ampia scelta: [FAQ 62](https://www.mimit.gov.it/images/stories/FAQ_a_gennaio_2024-2.pdf)). Per questo il prodotto lo sceglie il cliente, l'app non accosta mai lo sconto a un prodotto della vetrina (vale per la tappa 5) e ai clienti dice "sconto", non "premio". È la nostra lettura: la conferma, prima della pubblicazione (tappa 6), chi segue la contabilità del salone. Se dicesse di no, l'alternativa più sicura è lo sconto su un taglio, che cambierebbe F1-05 e quindi lo decide Matteo.

@@ -2,7 +2,7 @@
 
 Come si costruisce la [specifica della tappa 4](../spec/tappa-4-fedelta.md): diciannove PR rivedibili (meno di ~500 righe scritte a mano ciascuna) in tre corsie, due revisioni critiche a metà strada, la revisione critica finale e la chiusura. Le regole di lavoro sono quelle di [`../flusso-git.md`](../flusso-git.md) e di [`../../AGENTS.md`](../../AGENTS.md).
 
-Stato: scritto il 23/12/2026 con effort alto (regola 18). **Da rivedere in un thread separato prima dello sviluppo** (regola 10, report `handoff/tappa-4/REVISIONE-piano.md` nella cartella del progetto). Migrazioni riservate alla tappa: blocco **0053–0069** (0053–0060 previste qui; il resto per le correzioni delle revisioni). Le correzioni della prova della 0.3.0 usano numeri dal **0070**, assegnati dal coordinatore.
+Stato: scritto il 23/12/2026 con effort alto (regola 18) e rivisto lo stesso giorno in un thread separato (regola 10, report `handoff/tappa-4/REVISIONE-piano.md` nella cartella del progetto), con le correzioni già qui e nella specifica. Migrazioni riservate alla tappa: blocco **0053–0069** (0053–0060 previste qui; il resto per le correzioni delle revisioni). Le correzioni della prova della 0.3.0 usano numeri dal **0070**, assegnati dal coordinatore.
 
 ## Le correzioni della 0.3.0
 
@@ -39,24 +39,29 @@ Due PR vanno in parallelo solo se non toccano la stessa area.
 
 File e funzioni condivisi, sempre in questo ordine:
 
-| File o funzione                                             | PR che lo toccano, in ordine                                            |
-| ----------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `src/lib/database.types.ts`, `0006_permessi.test.sql`       | 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 (generati o riallineati, mai fusi a mano) |
-| `0028_revisione_r1_database.test.sql` (elenco R6)           | ogni PR con una funzione o tabella nuova leggibile dall'API             |
-| `esporta_miei_dati`                                         | 1 → 6 (preferenze) → 8                                                  |
-| `cancella_account`                                          | 1 (`fatto_da`, `usato_da`) → 8                                          |
-| `salone_segna_mancato`                                      | 2                                                                       |
-| `appuntamento_salone`                                       | 4                                                                       |
-| `accoda_notifiche`                                          | 5                                                                       |
-| `prendi_lotto`, `chiudi_ricevuta`, `togli_token`, `rimanda` | 6                                                                       |
-| `infra/scripts/pulizia-registro.sh`                         | 3                                                                       |
-| `servizi/postino/src/testi.ts`, `esiti.ts`, `ciclo.ts`      | 6                                                                       |
-| `design/tokens.json`, `DESIGN.md`                           | 9 → 13 (riga venuto e non venuto)                                       |
-| `src/lib/gestionale/chiavi.ts`, `errori.ts`                 | 13 → 14 → 15 → 16 → 17 → 18                                             |
-| `scripts/schermate.js` e il suo backend finto               | 9 → 11 → 12 → 13 → 14 → 15 → 16 → 17 → 18, nell'ordine di arrivo        |
-| `src/components/agenda/dettaglio-appuntamento.tsx`          | 14                                                                      |
-| `app.config.ts`, `package.json`, `package-lock.json`        | 12 (`uqr`) → 16 (`expo-camera`) → 20                                    |
-| `src/app/informativa.tsx`, `docs/guida/privacy-e-store.md`  | 1 → 3 → 5 → 6 → 11 → 16                                                 |
+| File o funzione                                            | PR che lo toccano, in ordine                                            |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `src/lib/database.types.ts`, `0006_permessi.test.sql`      | 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 (generati o riallineati, mai fusi a mano) |
+| `0028_revisione_r1_database.test.sql` (elenco R6)          | ogni PR con una funzione o tabella nuova leggibile dall'API             |
+| `private.esporta_miei_dati_base`                           | 1 → 6 (preferenze) → 8                                                  |
+| `private.blocca_appuntamenti_cliente`                      | 1 (`fatto_da`, `usato_da`)                                              |
+| `private.appuntamento_prima_di_aggiornare`                 | 2 (vuota `confermato_il`)                                               |
+| `cancella_account`, `annulla_prima_di_cancellare_profilo`  | 8                                                                       |
+| `private.prepara_appuntamento`                             | 8 (è il trigger di ogni prenotazione)                                   |
+| `salone_nuovo_appuntamento`, `crea_serie`                  | 5 (scheda appena collegata)                                             |
+| `salone_segna_mancato`                                     | 2                                                                       |
+| `appuntamento_salone`                                      | 4                                                                       |
+| `accoda_notifiche`                                         | 5                                                                       |
+| `prendi_lotto`, `prenota_email`                            | 6                                                                       |
+| `infra/scripts/pulizia-registro.sh`                        | 3                                                                       |
+| `servizi/postino/src/testi.ts`, `esiti.ts`, `ciclo.ts`     | 6                                                                       |
+| `design/tokens.json`, `DESIGN.md`                          | 9 → 13 (riga venuto e non venuto)                                       |
+| `src/lib/gestionale/chiavi.ts`, `errori.ts`                | 13 → 14 → 15 → 16 → 17 → 18                                             |
+| `scripts/schermate.js` e il suo backend finto              | 9 → 11 → 12 → 13 → 14 → 15 → 16 → 17 → 18, nell'ordine di arrivo        |
+| `src/components/agenda/dettaglio-appuntamento.tsx`         | 14                                                                      |
+| `app.config.ts`, `package.json`, `package-lock.json`       | 12 (`uqr`) → 16 (`expo-camera`) → 20                                    |
+| `src/app/informativa.tsx`, `docs/guida/privacy-e-store.md` | 1 → 3 → 5 → 6 → 11 → 16                                                 |
+| `src/app/termini.tsx`                                      | 11                                                                      |
 
 ## Corsie e ordine
 
@@ -87,11 +92,12 @@ Per ognuna: titolo (diventa il commit su `main`), area, dipendenze, contenuto, p
 ### 1 · `feat(backend): dà una carta con i timbri a ogni cliente` (migrazione 0053)
 
 - **Area:** database. **Dipende da:** niente. **Decisioni:** T4-01, T4-02, F1-05.
-- `carte`, `premi`, `private.movimenti_carta`, RLS senza accessi diretti, `private.muovi_carta`, `private.timbra_appuntamento`, nascita della carta con profilo e scheda, riempimento per chi c'è già, impostazioni nuove, `mia_carta`, `esporta_miei_dati`, `cancella_account`.
+- `carte`, `premi`, `private.movimenti_carta`, RLS senza accessi diretti, `private.muovi_carta`, `private.timbra_appuntamento`, nascita della carta con profilo e scheda, riempimento per chi c'è già, impostazioni nuove, `mia_carta`, `esporta_miei_dati_base`, `blocca_appuntamenti_cliente`.
+- Se passa le 500 righe si divide: prima tabelle, movimenti, trigger e stress; poi `mia_carta` e scarico dei dati, con il primo numero libero del blocco.
 - La migrazione gira con il trigger della coda acceso: riempire i timbri non tocca `appuntamenti`, quindi non manda niente. Un test lo prova.
-- Se la risposta di Matteo su T4-01 è arrivata, si costruisce quella; se no "contano".
-- Test `0053_carta_e_timbri.test.sql`: elenco "Carta" della specifica. `a_dieci_timbri_nasce_un_premio`, `il_premio_tiene_lo_sconto_promesso`, `un_appuntamento_un_timbro`, `mai_sotto_zero`, `il_cliente_non_legge_carte_altrui`.
-- Stress: `scripts/stress-fedelta.js` con le invarianti, usate da tutte le PR dopo; 20 sessioni sulla stessa carta.
+- Se la risposta di Matteo su T4-01 è arrivata, si costruisce quella; se no "contano". Dopo questa PR cambiare strada costa una migrazione (specifica, "Se i tagli a carta piena si perdono").
+- Test `0053_carta_e_timbri.test.sql`: elenco "Carta" della specifica. `a_dieci_timbri_nasce_un_premio`, `il_premio_tiene_lo_sconto_promesso`, `un_appuntamento_un_timbro`, `mai_sotto_zero`, `dodici_tolti_disfano_tre_premi`, `il_timbro_si_toglie_dalla_carta_che_l_ha_avuto`, `il_cliente_non_legge_carte_altrui`.
+- Stress: `scripts/stress-fedelta.js` con le invarianti, usate da tutte le PR dopo; 20 sessioni sulla stessa carta; account dello staff eliminato mentre un altro muove le carte che aveva toccato.
 - Documentazione: ADR 0007 (registro più totale, alternative scartate: contatore solo, somma al volo), `backend.md`, `CONTEXT.md`, informativa.
 
 ### 2 · `feat(backend): conferma la giornata e assegna i timbri` (migrazione 0054)
@@ -99,7 +105,7 @@ Per ognuna: titolo (diventa il commit su `main`), area, dipendenze, contenuto, p
 - **Area:** database. **Dipende da:** 1. **Decisioni:** F1-14, T3-09.
 - `confermato_il`, indice parziale, `giornate_da_confermare`, `fine_giornata`, `conferma_giornata`, `salone_correggi_presenza`, `salone_segna_mancato` che rispetta conferma e limite.
 - Una funzione sola dice se una persona può agire su un appuntamento in quel giorno (`private.puo_confermare(barbiere uuid, giorno date)`): conferma, correzione e "Rimetti il premio" usano quella.
-- Test `0054_conferma_giornata.test.sql`: elenco "Conferma". `chi_e_arrivato_dopo_resta_da_confermare`, `ripetere_non_cambia_niente`, `ultimo_giorno_utile_compreso`, `giorno_del_cambio_dell_ora`, `il_barbiere_non_conferma_per_un_altro`.
+- Test `0054_conferma_giornata.test.sql`: elenco "Conferma". `chi_e_arrivato_dopo_resta_da_confermare`, `ripetere_non_cambia_niente`, `ultimo_giorno_utile_compreso`, `giorno_del_cambio_dell_ora`, `uno_svolto_confermato_si_puo_annullare`, `il_barbiere_non_conferma_per_un_altro`.
 - Stress: cinque persone sullo stesso giorno, conferma contro annullamento, spostamento, correzione, eliminazione dei due account. 60 e 200 appuntamenti nei tempi. `agenda_salone` di un giorno misurata prima e dopo: se peggiora di più di 1 ms la PR si ferma lì.
 - Documentazione: `backend.md` (ordine dei lock con le carte), `CONTEXT.md` ("Da confermare").
 
@@ -108,7 +114,7 @@ Per ognuna: titolo (diventa il commit su `main`), area, dipendenze, contenuto, p
 - **Area:** database e pulizia notturna. **Dipende da:** 2. **Decisioni:** ST-03, T4-03, T4-05.
 - `private.codici_premio`, le sei funzioni della specifica, `private.pulisci_fedelta()` e la sua riga in `pulizia-registro.sh`.
 - L'ora dei test arriva da un codice con `scade_il` scritto a mano, non da attese vere.
-- Test `0055_premio_e_codici.test.sql`: elenco "Codici". `riaprire_spegne_il_codice_di_prima`, `letto_in_tempo_si_applica_fino_a_cinque_minuti`, `ripetuta_dalla_stessa_persona`, `usato_da_un_altro_dice_quando`, `stessa_richiesta_un_timbro`.
+- Test `0055_premio_e_codici.test.sql`: elenco "Codici". `riaprire_spegne_il_codice_di_prima`, `letto_in_tempo_si_applica_fino_a_cinque_minuti`, `il_rinnovo_non_spegne_un_codice_letto`, `ripetuta_dalla_stessa_persona`, `usato_da_un_altro_dice_quando`, `stessa_richiesta_un_timbro`.
 - Stress: 20 sessioni sullo stesso codice (un uso), codice nuovo contro uso del vecchio, correzione che toglie il premio mentre si applica.
 - Documentazione: `backend.md`, `privacy-e-store.md`, `produzione.md` (pulizia).
 
@@ -128,14 +134,15 @@ Per ognuna: titolo (diventa il commit su `main`), area, dipendenze, contenuto, p
 - Stress: `stress-collegamento.js`, contro nuovo appuntamento sulla scheda, contro un secondo collegamento, contro l'eliminazione dell'account che riceve, contro la pulizia notturna delle schede.
 - Documentazione: `backend.md`, `privacy-e-store.md`, informativa (la storia passa sull'account).
 
-**Dopo la 5: revisione critica del database (R1).** Thread separato su `claude-opus-5-6`, effort alto (regola 10): registro e totale, trigger su ogni strada che cambia lo stato, ordine dei lock con carte e premi, codici (scadenza, sostituzione, ripetizione), permessi e minimizzazione, collegamento e sue corse. Report in `/mnt/project-files/handoff/tappa-4/REVISIONE-database.md`. Le correzioni entrano prima della 6 e della 17.
+**Dopo la 5: revisione critica del database (R1).** Thread separato su `claude-opus-5-6`, effort alto (regola 10): registro e totale, trigger su ogni strada che cambia lo stato, ordine dei lock con carte e premi, codici (scadenza, sostituzione, ripetizione), permessi e minimizzazione, collegamento e sue corse. Report in `/mnt/project-files/handoff/tappa-4/REVISIONE-database.md`. Le correzioni entrano prima della 6 e della 17. Le PR 6 (che cambia la coda), 7 e 8 vengono dopo: le rivede la R2 se sono già unite, altrimenti la revisione finale, che comincia da lì.
 
 ### 6 · `feat(notifiche): avvisa del premio pronto e della giornata da confermare` (migrazione 0058)
 
 - **Area:** database e postino. **Dipende da:** R1. **Decisione:** T4-06.
-- **Primo passo:** elencare ogni funzione che legge `coda_notifiche.appuntamento_id` o `periodo_previsto` e scrivere l'elenco nella PR. I test di oggi su coda e postino devono passare **senza modifiche**: se uno va cambiato, è un segnale di comportamento cambiato.
+- **Primo passo:** ricontrollare su `main` l'elenco della specifica: chi legge `coda_notifiche.appuntamento_id` o `periodo_previsto` in `pg_proc`. I test di oggi su coda e postino devono passare **senza modifiche**: se uno va cambiato, è un segnale di comportamento cambiato. Uniche eccezioni gli elenchi chiusi, che si allungano: le funzioni del ruolo `postino` nel test `0014`, permessi e R6.
+- Il tipo nuovo non si può usare in un indice della stessa migrazione (specifica, 0058).
 - Colonne e vincolo della coda, tipi, preferenze `avviso_premio` e `avvisi_staff_fine_giornata` (grant per colonna, scarico dei dati), `accoda_promemoria_conferma`, ore di silenzio, scarti all'invio, testi ed email del postino, chiamata ogni 5 minuti nel ciclo.
-- Test `0058_notifiche_fedelta.test.sql`: elenco "Coda". `corretto_entro_dieci_minuti_non_parte`, `di_sera_slitta_alle_nove`, `un_promemoria_al_giorno`, `niente_da_confermare_niente_messaggio`. Postino: unitari sui testi in quattro fusi, integrazione con telefono ed email finti.
+- Test `0058_notifiche_fedelta.test.sql`: elenco "Coda". `corretto_entro_dieci_minuti_non_parte`, `di_sera_slitta_alle_nove`, `un_promemoria_al_giorno`, `niente_da_confermare_niente_messaggio`, `tetto_pieno_rinuncia_all_email`, `ultimo_appuntamento_oltre_mezzanotte`. Postino: unitari sui testi in quattro fusi, integrazione con telefono ed email finti.
 - Stress: `stress-notifiche.js` e `stress-budget-email.js` con i tipi nuovi in mezzo ai vecchi; `prendi_lotto` non rallenta.
 - Rilascio: migrazione e postino insieme (un postino vecchio chiude un tipo sconosciuto come fallito).
 - Documentazione: `notifiche.md`, ADR 0005 (aggiornamento), `backend.md`, `produzione.md`, informativa.
@@ -145,14 +152,14 @@ Per ognuna: titolo (diventa il commit su `main`), area, dipendenze, contenuto, p
 - **Area:** database. **Dipende da:** 6.
 - `salva_carta_fedelta`, `anteprima_carta_fedelta`.
 - Test `0059_impostazioni_carta.test.sql`: limiti, versione vecchia, abbassare a 4 con carte a 3, 4 e 9, rialzare a 12 con premi pronti, barbiere rifiutato, testo di soli spazi.
-- Stress: cambio con 8.000 carte sotto 2 secondi mentre si conferma una giornata; le notifiche dei premi nascono tutte ma non toccano il tetto delle email.
+- Stress: cambio con 8.000 carte sotto 2 secondi mentre si conferma una giornata, e nessuna carta resta con `timbri ≥ N` (senza la serratura succede); le notifiche dei premi nascono tutte ma non toccano il tetto delle email.
 - Documentazione: `backend.md`.
 
 ### 8 · `chore(backend): toglie nome e telefono scritti negli appuntamenti` (migrazione 0060)
 
 - **Area:** database. **Dipende da:** 7. **Decisione:** T3-06.
-- Colonne e vincolo via, con il controllo che siano vuote; `cancella_account`, `esporta_miei_dati`, seed, script, tipi.
-- Test: quelli di eliminazione e scarico senza le colonne; la migrazione che si ferma con una riga ancora piena.
+- Colonne e vincolo via, con il controllo che siano vuote; `prepara_appuntamento`, `cancella_account`, `annulla_prima_di_cancellare_profilo`, `esporta_miei_dati_base`, tipi, test `0021` e `0027`.
+- Test: prenotazione di un cliente, eliminazione dall'app e dal pannello, scarico; nessuna funzione che nomina ancora le colonne (`pg_proc`); la migrazione che si ferma con una riga ancora piena.
 - Documentazione: `backend.md`, `CONTEXT.md`.
 
 ### 9 · `feat(carta): disegna la carta fedeltà`
@@ -174,8 +181,9 @@ Per ognuna: titolo (diventa il commit su `main`), area, dipendenze, contenuto, p
 ### 11 · `feat(carta): mostra al cliente timbri e tagli`
 
 - **Area:** carta del cliente. **Dipende da:** 1, 10.
+- Sezione "Carta fedeltà" nei termini d'uso (`src/app/termini.tsx`), con i numeri letti dalle impostazioni e non scritti nel testo.
 - `src/lib/carta/` (`useMiaCarta()`, `leggiCarta(json: unknown): Carta | null`, testi), schermata con elenco virtualizzato e Riprenota, skeleton, errori, senza rete, ultimo numero visto, riga nella conferma della prenotazione.
-- Test: righe illeggibili, 0 timbri, 1 taglio al premio (singolare), premio pronto più timbri nuovi, servizio disattivato nello storico, uscita dall'account che toglie l'ultimo numero visto, conferma della prenotazione con la carta che non risponde.
+- Test: carta che si riempie dall'ultima visita (i timbri battono lo stesso), righe illeggibili, 0 timbri, 1 taglio al premio (singolare), premio pronto più timbri nuovi, servizio disattivato nello storico, uscita dall'account che toglie l'ultimo numero visto, conferma della prenotazione con la carta che non risponde.
 - Documentazione: `carta.md`, `prenotazione.md`, `architettura.md`, informativa ("Carta fedeltà").
 
 ### 12 · `feat(carta): mostra il QR del premio`
@@ -211,16 +219,16 @@ Per ognuna: titolo (diventa il commit su `main`), area, dipendenze, contenuto, p
 ### 16 · `feat(clienti): legge il QR del premio`
 
 - **Area:** clienti e configurazione nativa. **Dipende da:** 3, 14. **Decisione:** T4-07.
-- `expo-camera` con `npx expo install`, plugin senza microfono (`microphonePermission: false`, `recordAudioAndroid: false`), testo della fotocamera uguale nei due plugin; inquadratura in `lettore.native.tsx`, `lettore.tsx` per il sito con il solo codice a mano.
+- `expo-camera` con `npx expo install`, plugin senza microfono (`microphonePermission: false`, `recordAudioAndroid: false`), testo della fotocamera uguale nei due plugin; lettore di documenti di Google spento (`expo.camera.document-scanner-enabled=false` in Gradle: è acceso di partenza e non serve); inquadratura in `lettore.native.tsx`, `lettore.tsx` per il sito con il solo codice a mano.
 - Test: `expo prebuild` in CI o test sulla configurazione: `NSCameraUsageDescription` con i due usi, nessun `RECORD_AUDIO` nel manifest, nessun `expo-camera` né richiesta esterna nel pacchetto del sito. QR estraneo, letture ripetute, permesso negato per sempre, uscita e ritorno (fotocamera spenta e riaccesa), esito perso.
 - Documentazione: `gestionale.md`, `privacy-e-store.md` (ML Kit in "Sicurezza dei dati"), informativa, `sviluppo-locale.md` (serve una build nuova; Expo Go ha già la fotocamera).
 
-**Dopo la 12 e la 16: revisione critica delle schermate (R2).** Thread separato, stesso modello ed effort: movimento e prestazioni, accessibilità della carta, ogni dispositivo, testi, flusso QR tra due telefoni, fine giornata con molti appuntamenti. Report in `REVISIONE-schermate.md`. Poi un punto di prova facoltativo per Matteo.
+**Dopo la 12 e la 16: revisione critica delle schermate (R2).** Thread separato, stesso modello ed effort: movimento e prestazioni, accessibilità della carta, ogni dispositivo, testi, flusso QR tra due telefoni, fine giornata con molti appuntamenti; e il database arrivato dopo la R1 (6, 7, 8). Report in `REVISIONE-schermate.md`. Poi un punto di prova facoltativo per Matteo.
 
 ### 17 · `feat(clienti): collega un cliente senza app al suo account`
 
 - **Area:** clienti. **Dipende da:** 5, R1, 14. **Decisione:** F1-16.
-- Candidati, ricerca tra chi ha l'app, conferma con i due nomi, sovrapposti con il collegamento all'appuntamento da spostare.
+- Candidati, ricerca tra chi ha l'app (`elenco_clienti` con `con_app`), conferma con i due nomi, sovrapposti con il collegamento all'appuntamento da spostare.
 - Test: barbiere che apre l'indirizzo, nessun candidato, account eliminato tra scelta e conferma, sovrapposti, scheda che dopo non c'è più (si va su quella dell'account).
 - Documentazione: `gestionale.md`, `privacy-e-store.md`.
 
@@ -234,7 +242,7 @@ Per ognuna: titolo (diventa il commit su `main`), area, dipendenze, contenuto, p
 ### 19 · `feat(notifiche): apre la carta e la fine giornata dal telefono`
 
 - **Area:** notifiche dell'app. **Dipende da:** 6, 11, 13.
-- `datiNotifica` con i tipi senza appuntamento (unione chiusa: `appuntamentoId` o `giornata` o niente), percorsi `/carta` e `/agenda/fine-giornata`, canali Android (`promemoria` per il premio, `salone` per la giornata), i due interruttori.
+- `datiNotifica` con i tipi senza appuntamento (unione chiusa: `appuntamentoId` o `giornata` o niente), percorsi `/carta` e `/agenda/fine-giornata`, canali Android (`promemoria` per il premio, `salone` per la giornata; `fine_giornata` è un avviso dello staff anche per `eAvvisoStaff`), i due interruttori.
 - Test: `giornata` falsa, avviso dello staff su un telefono dove ora c'è un cliente, app chiusa, tipo sconosciuto.
 - Documentazione: `notifiche.md`.
 
@@ -282,6 +290,7 @@ Per ognuna: titolo (diventa il commit su `main`), area, dipendenze, contenuto, p
 | Rischio                                                                    | Cosa si fa                                                                                     |
 | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | Timbri doppi o persi con più persone che confermano                        | Indice unico, una strada sola per muovere la carta, invariante nello stress da subito (1)      |
+| Una prenotazione che fallisce dopo aver tolto le colonne vecchie           | Elenco delle quattro funzioni, test su `pg_proc` e prenotazione vera nella 8                   |
 | Stallo tra conferme, correzioni, collegamento ed eliminazione dell'account | Carte prese tutte insieme in ordine di id, ordine unico nella specifica, scenari in 1, 2, 3, 5 |
 | La coda smette di mandare i messaggi di oggi                               | Test esistenti intoccabili nella 6, elenco delle funzioni toccate, revisione finale            |
 | `agenda_salone` oltre i 30 ms                                              | Non si tocca; misura prima e dopo nella 2; se serve spazio, una PR di ottimizzazione a parte   |
