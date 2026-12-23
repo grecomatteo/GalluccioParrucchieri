@@ -3,6 +3,7 @@
 // Niente "aperto ora": le chiusure straordinarie le legge solo lo staff (specifica, "Home").
 import { Platform, View } from 'react-native';
 
+import { ariaSito } from '@/components/accessibilita';
 import { Pulsante } from '@/components/pulsante';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Testo, Titolo } from '@/components/testo';
@@ -45,7 +46,9 @@ export function DoveSiamo({ salone }: { salone: DatiSalone }) {
   const bloccoIndirizzo = indirizzoPresente ? (
     <View style={{ gap: tema.spazio.m, flex: larga ? 1 : undefined }} testID="indirizzo">
       <View style={{ gap: tema.spazio.xxs }}>
-        <Titolo livello={larga ? 'l' : 'm'}>{indirizzo ?? citta ?? ''}</Titolo>
+        <Titolo livello={larga ? 'l' : 'm'} {...ariaSito({ 'aria-level': 3 })}>
+          {indirizzo ?? citta ?? ''}
+        </Titolo>
         {indirizzo && citta ? <Testo colore="testoSecondario">{citta}</Testo> : null}
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: tema.spazio.s }}>

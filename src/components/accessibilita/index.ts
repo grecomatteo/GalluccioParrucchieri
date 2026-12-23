@@ -11,6 +11,8 @@ export type AriaSito = {
   /** `id` (nativeID) del testo che descrive il campo: errore o aiuto. */
   'aria-describedby'?: string;
   'aria-invalid'?: boolean;
+  /** Nome di un pannello: sul telefono `Modal` non lo prende. */
+  'aria-label'?: string;
   /** Livello dell'intestazione: 1 per il titolo della schermata, 2 per le sezioni. */
   'aria-level'?: number;
 };

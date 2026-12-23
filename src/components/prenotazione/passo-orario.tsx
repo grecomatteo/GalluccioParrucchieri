@@ -63,6 +63,7 @@ import {
 } from '@/lib/prenotazione';
 import { collegamentiContatti, urlFoto, useBarbieri, useSalone, type Barbiere } from '@/lib/salone';
 import { formattaOra, nomeMese, partiNelFuso, siglaGiorno } from '@/lib/salone/fuso';
+import { conPunto } from '@/lib/testi-comuni';
 import { tema } from '@/theme';
 import { useInColonna } from '@/theme/scala-sito';
 
@@ -549,9 +550,7 @@ export function PassoOrario({
     >
       {spostando && fuso ? (
         <AvvisoInLinea tipo="informazione">
-          {`Stai spostando l’appuntamento di ${giornoEOraInFrase(spostando.inizio, fuso)} con ${
-            spostando.barbiere.nome
-          }${spostando.barbiere.nome.endsWith('.') ? '' : '.'}`}
+          {`Stai spostando l’appuntamento di ${giornoEOraInFrase(spostando.inizio, fuso)} con ${conPunto(spostando.barbiere.nome)}`}
         </AvvisoInLinea>
       ) : null}
       {barbiereNonDisponibile && pronti ? (

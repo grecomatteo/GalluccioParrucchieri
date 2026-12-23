@@ -53,6 +53,7 @@ import {
 import { prezzoEsteso } from '@/lib/prenotazione';
 import { telefonoLeggibile, useSalone } from '@/lib/salone';
 import { partiNelFuso } from '@/lib/salone/fuso';
+import { conArticolo, conPunto } from '@/lib/testi-comuni';
 import { tema } from '@/theme';
 import { useInColonna } from '@/theme/scala-sito';
 
@@ -97,6 +98,7 @@ export function DettaglioAgenda({
         else onChiuso();
       }}
       chiudibile={!occupato}
+      nome="Appuntamento"
       etichettaChiudi="Chiudi l’appuntamento"
     >
       <Contenuto
@@ -275,7 +277,7 @@ function Dettaglio({
     return (
       <View style={{ gap: tema.spazio.m }} testID="sposta-quale">
         <Titolo livello="s">Cosa sposti?</Titolo>
-        <Testo colore="testoSecondario">{`${fissoTesto(serie)}, con ${d.barbiere}${d.barbiere.endsWith('.') ? '' : '.'}`}</Testo>
+        <Testo colore="testoSecondario">{`${fissoTesto(serie)}, con ${conPunto(d.barbiere)}`}</Testo>
         <Pulsante
           titolo="Solo questo"
           variante="secondario"
@@ -310,7 +312,7 @@ function Dettaglio({
     const annullati =
       quanti === 1
         ? 'Annullo l’appuntamento che resta da fare.'
-        : `Annullo i ${quanti} appuntamenti che restano da fare.`;
+        : `Annullo ${conArticolo(quanti)} appuntamenti che restano da fare.`;
     return (
       <View style={{ gap: tema.spazio.m }} testID="conferma-ferma">
         <Titolo livello="s">Fermare l’appuntamento fisso?</Titolo>
@@ -343,7 +345,7 @@ function Dettaglio({
     return (
       <View style={{ gap: tema.spazio.m }} testID="conferma-annulla">
         <Titolo livello="s">Annullare l’appuntamento?</Titolo>
-        <Testo colore="testoSecondario">{`${quandoTesto(d.inizio, d.fine, fuso, adesso)} con ${d.barbiere}. ${avviso}${
+        <Testo colore="testoSecondario">{`${quandoTesto(d.inizio, d.fine, fuso, adesso)} con ${conPunto(d.barbiere)} ${avviso}${
           serieAttiva ? ' Gli altri appuntamenti fissi restano.' : ''
         }`}</Testo>
         <Pulsante

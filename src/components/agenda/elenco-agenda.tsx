@@ -24,7 +24,7 @@ import {
 } from '@/lib/gestionale';
 import { useMinuto } from '@/lib/gestionale/adesso';
 import { tema, type NomeColore } from '@/theme';
-import { useScalaTesto } from '@/theme/scala-sito';
+import { useFinestraStrettissima, useScalaTesto } from '@/theme/scala-sito';
 
 import { larghezzaOre } from './riga-ora';
 
@@ -223,11 +223,12 @@ function Riga({
 }) {
   // Le ore in colonna, larghe come quelle della griglia: "9:00" e "10:30" si allineano.
   const scala = useScalaTesto();
+  const inColonna = useFinestraStrettissima();
   const etichetta = [ora, cliente, servizio, `con ${barbiere}`, stato].filter(Boolean).join(', ');
   const stile = {
-    flexDirection: 'row' as const,
+    flexDirection: inColonna ? ('column' as const) : ('row' as const),
     alignItems: 'flex-start' as const,
-    gap: tema.spazio.m,
+    gap: inColonna ? tema.spazio.xxs : tema.spazio.m,
     minHeight: tema.misura.areaToccabileMinima,
     paddingVertical: tema.spazio.s,
     borderBottomWidth: ultima ? 0 : 1,
@@ -259,7 +260,13 @@ function Riga({
       >
         {ora}
       </Testo>
-      <View style={{ flex: 1, minWidth: 0, gap: tema.spazio.xxs }}>
+      <View
+        style={{
+          ...(inColonna ? { alignSelf: 'stretch' } : { flex: 1 }),
+          minWidth: 0,
+          gap: tema.spazio.xxs,
+        }}
+      >
         <Testo stile="riga" colore={attenuata ? 'testoSecondario' : 'testo'}>
           {cliente}
         </Testo>
