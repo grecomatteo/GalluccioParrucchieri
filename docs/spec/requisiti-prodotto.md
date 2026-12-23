@@ -47,7 +47,7 @@ Fuori, per scelta:
 | Vedere tutti gli appuntamenti del salone                            | no         | no      | sì       | sì           |
 | Inserire, spostare, annullare appuntamenti di chiunque, anche fissi | no         | no      | sì       | sì           |
 | Confermare la fine giornata                                         | no         | no      | i propri | tutti        |
-| Leggere il QR del premio e aggiungere o togliere un punto a mano    | no         | no      | sì       | sì           |
+| Leggere il QR del premio e aggiungere o togliere un timbro a mano   | no         | no      | sì       | sì           |
 | Vedere l'elenco dei clienti e la scheda cliente                     | no         | no      | sì       | sì           |
 | Cambiare servizi, prezzi, barbieri, orari, chiusure, contatti       | no         | no      | no       | sì           |
 | Creare e inviare avvisi                                             | no         | no      | no       | sì           |
@@ -102,11 +102,11 @@ Regole:
 
 ### Carta fedeltà (schermate 19, 20)
 
-- Carta oro con logo, nome, numero e 10 timbri. Segue il dito quando la si trascina e si gira con un tocco (regia in `DESIGN.md`).
+- Carta oro con logo, nome, numero e i timbri (oggi 10). Segue il dito quando la si trascina e si gira con un tocco (regia in `DESIGN.md`).
 - Un timbro per ogni appuntamento svolto, assegnato alla conferma di fine giornata, mai alla prenotazione. Chi non si presenta non lo prende.
 - A carta piena il cliente ha il premio: oggi 20% di sconto su un prodotto del salone (F1-05). Numero di timbri, percentuale e testo del premio sono impostabili.
 - A carta piena il retro mostra un QR da far leggere in salone. Il QR cambia a ogni apertura, scade dopo 2 minuti e vale una volta sola: uno screenshot non serve.
-- Letto il QR, la carta riparte da zero.
+- Usato il premio, la carta riparte. I tagli fatti a carta già piena contano per la carta successiva (T4-01, da confermare con Matteo).
 - Sotto la carta, lo storico dei tagli con "Riprenota".
 
 ### Lavori e vetrina (schermate 8, 9)
@@ -146,7 +146,7 @@ L'agenda si aggiorna da sola quando un cliente prenota o disdice.
 - Poi servizio, barbiere, giorno e ora, ed eventuale ripetizione.
 - Il salone può inserire anche fuori orario. Non può sovrapporre due appuntamenti dello stesso barbiere.
 - Un cliente con account riceve conferma e promemoria come se avesse prenotato da solo.
-- Dalla scheda cliente, un cliente senza app si può collegare a un account: da quel momento i suoi appuntamenti e i suoi timbri sono sulla sua carta.
+- Dalla scheda cliente, il proprietario può collegare un cliente senza app a un account (T4-04): da quel momento i suoi appuntamenti e i suoi timbri sono sulla sua carta.
 
 ### Appuntamento fisso (schermata 28)
 
@@ -167,7 +167,7 @@ L'agenda si aggiorna da sola quando un cliente prenota o disdice.
 - A fine giornata gli appuntamenti del giorno sono già segnati come svolti: si toglie chi non è venuto e si conferma. La conferma assegna i timbri.
 - Il promemoria arriva al proprietario, per notifica ed email. Ogni barbiere può confermare i propri appuntamenti; il proprietario quelli di tutti (F1-14).
 - Si può confermare anche nei giorni seguenti: un avviso in alto dice quali giorni sono rimasti da confermare. Limite proposto: 7 giorni, impostabile. Oltre il limite gli appuntamenti restano "da confermare" e non danno timbri finché il proprietario non interviene dalla scheda cliente.
-- Una conferma sbagliata si corregge: il proprietario toglie o aggiunge un timbro a mano, e la modifica resta nello storico.
+- Una conferma sbagliata si corregge: chi può confermare quell'appuntamento cambia venuto in non venuto o viceversa, e il timbro segue. Barbiere e proprietario possono anche aggiungere o togliere timbri a mano (T4-03). Tutto resta nello storico con chi l'ha fatto.
 
 ### Clienti (schermate 30, 31)
 
@@ -196,7 +196,7 @@ L'agenda si aggiorna da sola quando un cliente prenota o disdice.
 
 ### Lettura del QR (schermata 32)
 
-Dal gestionale si inquadra il QR sul telefono del cliente. Se è valido compaiono nome e premio, con "Applica il premio": la carta riparte da zero. Se è scaduto o già usato, lo dice e chiede al cliente di riaprire la carta.
+Dal gestionale si inquadra il QR sul telefono del cliente. Se è valido compaiono nome e premio, con "Applica il premio". Sul sito si scrive il codice che sta sotto il QR (T4-07). Se è scaduto o già usato, lo dice e chiede al cliente di riaprire la carta.
 
 ## Notifiche ed email
 
@@ -225,7 +225,7 @@ Dal gestionale si inquadra il QR sul telefono del cliente. Se è valido compaion
 - Con l'accesso tramite Google serve un'alternativa equivalente che limiti i dati raccolti: Accedi con Apple (linea guida 4.8).
 - Le foto e i video con un cliente riconoscibile si pubblicano solo con il suo permesso, registrato al caricamento, e si tolgono su richiesta.
 - L'indirizzo di un calendario collegato è segreto e rigenerabile; può nascondere i nomi dei clienti.
-- Il QR del premio è firmato dal server, vale 2 minuti e una volta sola.
+- Il QR del premio è un codice casuale creato dal server, senza dati personali: vale 2 minuti e una volta sola.
 - Informativa privacy, termini e scheda privacy degli store vanno scritti prima della pubblicazione (ST-09).
 - Nessun segreto nell'app: la chiave segreta di Supabase non esce dal server.
 
@@ -248,7 +248,7 @@ La prima versione è pronta quando, su iPhone, Android e sito:
 6. Un appuntamento fisso salta le chiusure.
 7. Chiudendo due giorni di un barbiere, i suoi clienti con account ricevono l'avviso e il riepilogo mostra chi è da chiamare.
 8. La conferma di fine giornata, anche fatta due giorni dopo, assegna i timbri; chi è segnato come non venuto non lo riceve.
-9. A dieci timbri il cliente mostra il QR, il salone lo legge una volta e la carta riparte da zero; uno screenshot del QR dopo due minuti viene rifiutato.
+9. A dieci timbri il cliente mostra il QR, il salone lo legge una volta e la carta riparte; uno screenshot del QR dopo due minuti viene rifiutato.
 10. Con il consenso alle promozioni spento, il cliente non riceve auguri né sconti ma riceve l'avviso se il salone annulla il suo appuntamento.
 11. Un barbiere vede tutti gli appuntamenti e non riesce a cambiare un prezzo, neanche modificando l'app.
 12. Durate, prezzi, orari, limite di disdetta e premio cambiano dal gestionale senza un aggiornamento dell'app.
@@ -282,18 +282,18 @@ Da trasformare in piani in [`../piano/`](../piano/). Ogni tappa è una versione 
 1. **Fondamenta e aspetto.** Tema e componenti del design system, apertura con il logo, accesso con le schermate vere, Home con dati reali, profilo. Specifica: [`tappa-1-fondamenta.md`](tappa-1-fondamenta.md).
 2. **Prenotazione.** Orari liberi, i tre passi, appuntamenti del cliente, spostare e disdire, notifiche push con la schermata che le spiega, promemoria. Specifica: [`tappa-2-prenotazione.md`](tappa-2-prenotazione.md).
 3. **Agenda del salone.** Calendario adattivo, nuovo appuntamento (anche senza app), appuntamento fisso, chiusure con avviso, permessi dei barbieri, schermate del salone per servizi, barbieri, orari e contatti.
-4. **Fedeltà.** Conferma di fine giornata, carta animata, premio e QR, scheda cliente.
+4. **Fedeltà.** Conferma di fine giornata, carta animata, premio e QR, scheda cliente. Specifica: [`tappa-4-fedelta.md`](tappa-4-fedelta.md).
 5. **Avvisi e contenuti.** Avvisi pronti e personalizzati, lavori e vetrina dal telefono, numeri del salone, calendari collegati.
 6. **Pubblicazione.** Informativa e termini, controlli degli store, dati veri del salone (F1-10), prova completa.
 
 ## Ancora aperto
 
-| Decisione    | Cosa manca                                       | Proposta in vigore                                  |
-| ------------ | ------------------------------------------------ | --------------------------------------------------- |
-| F1-06        | Cosa fare con chi non si presenta più volte      | Nessun blocco, si vede nella scheda                 |
-| F1-08        | Chi usa i calendari collegati                    | Ogni barbiere il suo, in sola lettura               |
-| F1-10        | Dati veri del salone                             | Segnaposto fino alla tappa 6                        |
-| F1-13        | Chiusura: annullare o proporre un altro barbiere | Si sceglie ogni volta; predefinito annulla e avvisa |
-| F1-14        | Fine giornata: limite a ritroso                  | 7 giorni                                            |
-| F1-15        | Foto e video: durata e permesso                  | 30 secondi, permesso segnato al caricamento         |
-| ST-01, ST-02 | Tecnica per costruire le due animazioni          | Si sceglie nel piano                                |
+| Decisione | Cosa manca                                       | Proposta in vigore                                  |
+| --------- | ------------------------------------------------ | --------------------------------------------------- |
+| F1-06     | Cosa fare con chi non si presenta più volte      | Nessun blocco, si vede nella scheda                 |
+| F1-08     | Chi usa i calendari collegati                    | Ogni barbiere il suo, in sola lettura               |
+| F1-10     | Dati veri del salone                             | Segnaposto fino alla tappa 6                        |
+| F1-13     | Chiusura: annullare o proporre un altro barbiere | Si sceglie ogni volta; predefinito annulla e avvisa |
+| F1-14     | Fine giornata: limite a ritroso                  | 7 giorni                                            |
+| F1-15     | Foto e video: durata e permesso                  | 30 secondi, permesso segnato al caricamento         |
+| T4-01     | Tagli fatti con il premio non ancora usato       | Contano per la carta successiva                     |
