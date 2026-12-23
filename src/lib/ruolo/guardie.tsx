@@ -2,8 +2,8 @@
 // non è staff non vede il gestionale. Valgono per chi ci arriva dal menu, da un indirizzo, da un
 // collegamento o con "indietro". Decidono solo cosa mostrare: i dati del gestionale li dà il
 // database solo allo staff, qualunque schermata si apra.
-import { Redirect, useRouter } from 'expo-router';
-import { useEffect, useState, type ReactNode } from 'react';
+import { Redirect, useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState, type ReactNode } from 'react';
 
 import { accessoPerSessioneFinita, consumaUscitaVoluta } from '@/lib/accesso/uscita';
 
@@ -56,9 +56,13 @@ export function SoloStaff({ attesa, errore, children }: PropsSoloStaff) {
 /** Lo staff era dentro e la sessione non c'è più: alla Home se è uscito, se no all'accesso. */
 function SessioneFinita() {
   const router = useRouter();
-  useEffect(() => {
-    router.replace(consumaUscitaVoluta() ? '/' : accessoPerSessioneFinita);
-  }, [router]);
+  // Come `Redirect`, solo quando il gestionale è in vista: chi sta leggendo una pagina pubblica
+  // aperta sopra (l'informativa) ci resta, e trova l'accesso tornando indietro.
+  useFocusEffect(
+    useCallback(() => {
+      router.replace(consumaUscitaVoluta() ? '/' : accessoPerSessioneFinita);
+    }, [router]),
+  );
   return null;
 }
 
