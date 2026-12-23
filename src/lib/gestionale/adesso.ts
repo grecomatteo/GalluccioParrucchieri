@@ -57,6 +57,8 @@ export function useOggiNelSalone(fuso: string | undefined, attiva: boolean): str
       const adesso = oggiNelSalone(fuso);
       if (adesso !== oggi) setLetto({ fuso, oggi: adesso });
     };
+    // Subito: l'agenda che torna attiva dopo la mezzanotte non aspetta lo scatto del minuto.
+    controlla();
     let timer: ReturnType<typeof setTimeout>;
     const ogniMinuto = () => {
       controlla();

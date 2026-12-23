@@ -185,8 +185,12 @@ function cambiaNelleAgende(
   id: string,
   cambia: (stato: StatoAppuntamento) => StatoAppuntamento | null,
 ) {
+  // Sotto le agende ci sono anche gli annullati del giorno (`chiaviGestionale.annullati`), che
+  // hanno un'altra forma: si saltano, altrimenti l'errore qui farebbe dire "Qualcosa non ha
+  // funzionato" a un annullamento già riuscito.
   client.setQueriesData<Agenda>({ queryKey: chiaviGestionale.agende(idUtente) }, (agenda) => {
-    if (!agenda?.appuntamenti.some((a) => a.id === id)) return agenda;
+    if (!Array.isArray(agenda?.appuntamenti)) return agenda;
+    if (!agenda.appuntamenti.some((a) => a.id === id)) return agenda;
     const appuntamenti = agenda.appuntamenti.flatMap((a) => {
       if (a.id !== id) return [a];
       const stato = cambia(a.stato);
