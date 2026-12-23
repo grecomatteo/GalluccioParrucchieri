@@ -4,7 +4,7 @@
  * telefono, dove un PNG già pronto si decodifica fuori dal thread dell'interfaccia
  * (docs/adr/0004-animazioni-dell-apertura.md), e la sfumatura del riflesso, usata anche dal sito.
  * Densità 3 sulla carta larga (420): nitido sul telefono, dove la carta è più piccola.
- * Uso: npm run carta (dopo `npm run logo` se cambia il disegno). Serve Chromium di Playwright:
+ * Uso: node scripts/carta-png.js (dopo `npm run logo` se cambia il disegno). Serve Chromium di Playwright:
  * npx playwright install chromium
  */
 'use strict';
