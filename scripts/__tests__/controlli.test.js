@@ -703,6 +703,17 @@ suPosix('controlli.sh', () => {
       expect(tutti()).toHaveLength(letti);
     });
 
+    test('avvio lento, tempo già finito: un messaggio a giro si legge comunque', () => {
+      const raffica = Array.from({ length: 3 }, (_, i) => privato(1000 + i, 'spam'));
+      const esito = lancia(
+        { FINTO_UPDATES: aggiornamenti(...raffica), COLLEGA_BUDGET_SECONDI: '0' },
+        ['--collega'],
+      );
+      expect(esito.stderr).toMatch(/tempo del giro finito/);
+      expect(offset()).toBe('501');
+      expect(tutti()).toHaveLength(1);
+    });
+
     test('una chat fuori dal bigint del database non arriva al database', () => {
       lancia({ FINTO_UPDATES: aggiornamenti(privato(2 ** 64, `/start ${codice}`)) }, ['--collega']);
       expect(sqlFatte()).not.toContain('collega_chat_avvisi');
