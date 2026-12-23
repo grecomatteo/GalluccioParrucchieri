@@ -2,8 +2,10 @@
 // non è staff non vede il gestionale. Valgono per chi ci arriva dal menu, da un indirizzo, da un
 // collegamento o con "indietro". Decidono solo cosa mostrare: i dati del gestionale li dà il
 // database solo allo staff, qualunque schermata si apra.
-import { Redirect } from 'expo-router';
-import type { ReactNode } from 'react';
+import { Redirect, useRouter } from 'expo-router';
+import { useEffect, useState, type ReactNode } from 'react';
+
+import { accessoPerSessioneFinita, consumaUscitaVoluta } from '@/lib/accesso/uscita';
 
 import { useRuolo, type Ruolo } from './index';
 
@@ -30,10 +32,13 @@ type PropsSoloStaff = {
 
 /**
  * Il gestionale: chi non ha un ruolo (cliente, visitatore, account uscito o eliminato, barbiere
- * disattivato, ruolo tolto mentre l'app era aperta) va alla Home.
+ * disattivato, ruolo tolto mentre l'app era aperta) va alla Home. Se la sessione dello staff
+ * finisce da sola mentre lavora, va all'accesso, che dice perché.
  */
 export function SoloStaff({ attesa, errore, children }: PropsSoloStaff) {
   const ruolo = useRuolo();
+  const [eraDentro, setEraDentro] = useState(false);
+  if (ruolo.stato === 'staff' && !eraDentro) setEraDentro(true);
   switch (ruolo.stato) {
     case 'attesa':
       return attesa;
@@ -41,9 +46,20 @@ export function SoloStaff({ attesa, errore, children }: PropsSoloStaff) {
       return errore(ruolo.riprova);
     case 'staff':
       return children(ruolo.ruolo);
+    case 'visitatore':
+      return eraDentro ? <SessioneFinita /> : <Redirect href="/" />;
     default:
       return <Redirect href="/" />;
   }
+}
+
+/** Lo staff era dentro e la sessione non c'è più: alla Home se è uscito, se no all'accesso. */
+function SessioneFinita() {
+  const router = useRouter();
+  useEffect(() => {
+    router.replace(consumaUscitaVoluta() ? '/' : accessoPerSessioneFinita);
+  }, [router]);
+  return null;
 }
 
 /** Dove torna un barbiere che apre una schermata di Salone del solo proprietario. */

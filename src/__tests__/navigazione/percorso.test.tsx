@@ -4,9 +4,10 @@ import { router, Stack } from 'expo-router';
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import { Pressable, Text } from 'react-native';
 
+import { segnaUscitaVoluta } from '@/lib/accesso/uscita';
 import { MenuCliente } from '@/lib/navigazione/menu-cliente';
 import { RichiedeAccesso } from '@/lib/navigazione/richiede-accesso';
-import { dimenticaRitorno, ricordaRitorno, vaiDopoAccesso } from '@/lib/ritorno';
+import { consumaRitorno, dimenticaRitorno, ricordaRitorno, vaiDopoAccesso } from '@/lib/ritorno';
 import { useSessione } from '@/lib/sessione';
 
 jest.mock('@/lib/sessione', () => ({ useSessione: jest.fn() }));
@@ -118,4 +119,31 @@ it('da un indirizzo diretto senza accesso: benvenuto, email, poi la scheda, senz
   expect(await screen.findByText('schermata Carta')).toBeOnTheScreen();
   const pila = vista.getRouterState()?.routes[0]?.state;
   expect(pila?.routes.map((rotta) => rotta.name)).toEqual(['(cliente)']);
+});
+
+describe('la sessione finisce con la scheda aperta', () => {
+  async function apriCartaEPerdiLaSessione(prima?: () => void) {
+    collegato(true);
+    await renderRouter(app, { initialUrl: '/carta' });
+    expect(await screen.findByText('schermata Carta')).toBeOnTheScreen();
+    prima?.();
+    collegato(false);
+    // Un cambio qualsiasi ridisegna la guardia, come fa il contesto della sessione.
+    await act(() => router.setParams({ giro: '1' }));
+  }
+
+  it('scaduta: accesso con il motivo, poi si torna alla scheda (prova 0.3.0, P4)', async () => {
+    await apriCartaEPerdiLaSessione();
+    expect(screen).toHavePathnameWithParams('/accesso?motivo=sessione');
+
+    await act(() => router.push('/accesso/email'));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Accedi' }));
+    expect(screen).toHavePathname('/carta');
+  });
+
+  it('chiusa dal cliente: alla Home, senza passare dall’accesso', async () => {
+    await apriCartaEPerdiLaSessione(segnaUscitaVoluta);
+    expect(screen).toHavePathname('/');
+    expect(consumaRitorno()).toBeNull();
+  });
 });

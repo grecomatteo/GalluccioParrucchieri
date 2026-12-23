@@ -4,6 +4,7 @@
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import { Text } from 'react-native';
 
+import { segnaUscitaVoluta } from '@/lib/accesso/uscita';
 import * as LayoutCliente from '@/app/(cliente)/_layout';
 import * as LayoutGestionale from '@/app/(gestionale)/_layout';
 import * as LayoutAgenda from '@/app/(gestionale)/agenda/_layout';
@@ -76,6 +77,7 @@ const app = {
   '(cliente)/profilo': schermata('schermata Profilo'),
   'appuntamenti/_layout': LayoutAppuntamenti,
   'appuntamenti/index': schermata('schermata Appuntamenti'),
+  'accesso/index': schermata('schermata Benvenuto'),
   '(gestionale)/_layout': LayoutGestionale,
   '(gestionale)/agenda/_layout': LayoutAgenda,
   '(gestionale)/agenda/index': schermata('schermata Agenda'),
@@ -121,6 +123,26 @@ describe('chi non è staff', () => {
     await renderRouter(app, { initialUrl: '/salone' });
     await fireEvent.press(screen.getByRole('button', { name: 'Riprova' }));
     expect(riprova).toHaveBeenCalled();
+  });
+});
+
+describe('la sessione dello staff finisce con il gestionale aperto', () => {
+  it('da sola: accesso, con il motivo (prova 0.3.0, P4)', async () => {
+    ruolo(barbiere);
+    await renderRouter(app, { initialUrl: '/agenda' });
+    expect(await screen.findByText('schermata Agenda')).toBeOnTheScreen();
+    await act(async () => ruolo({ stato: 'visitatore' }));
+    expect(await screen.findByText('schermata Benvenuto')).toBeOnTheScreen();
+    expect(screen).toHavePathnameWithParams('/accesso?motivo=sessione');
+  });
+
+  it('perché è uscito: alla Home', async () => {
+    ruolo(proprietario);
+    await renderRouter(app, { initialUrl: '/agenda' });
+    expect(await screen.findByText('schermata Agenda')).toBeOnTheScreen();
+    segnaUscitaVoluta();
+    await act(async () => ruolo({ stato: 'visitatore' }));
+    expect(await screen.findByText('schermata Home')).toBeOnTheScreen();
   });
 });
 
