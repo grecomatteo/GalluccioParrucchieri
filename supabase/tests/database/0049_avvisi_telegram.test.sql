@@ -39,7 +39,7 @@ select tests.assegna_ruolo(:'marco', 'barbiere');
 
 -- Senza bot configurato sul server.
 select tests.come(:'luigi');
-select is(public.avvisi_telegram(), '{"bot": null, "collegato_il": null}'::jsonb,
+select is(public.avvisi_telegram(), '{"bot": null, "collegato_il": null, "chat_finale": null}'::jsonb,
   'senza bot: lo stato lo dice e non c''è niente di collegato');
 select throws_ok($$ select public.collega_avvisi_telegram() $$, 'P0001',
   'Gli avvisi su Telegram non sono ancora attivi sul server', 'senza bot non si chiede un codice');
