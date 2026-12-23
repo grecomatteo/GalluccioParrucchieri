@@ -558,4 +558,4 @@ revoke all on function private.telefono_per(text, timestamptz), private.telefono
 -- L'indice su profili la calcola con i permessi di chi modifica il proprio profilo dall'API, come
 -- private.normalizza (0031). Non legge niente.
 revoke all on function private.chiave_nome(text, text) from public, anon;
-grant execute on function private.chiave_nome(text, text) to authenticated;
+grant execute on function private.chiave_nome(text, text) to authenticated, service_role;
