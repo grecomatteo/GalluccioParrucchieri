@@ -46,6 +46,8 @@ import { OrariSkeleton, TesseraOrario } from '@/components/tessera-orario';
 import { Etichetta, Testo, Titolo } from '@/components/testo';
 import { tema, type NomeStile } from '@/theme';
 
+import { CartaVivaDiProva } from './carta-viva-di-prova';
+
 function Sezione({ nome, children }: { nome: string; children: ReactNode }) {
   return (
     <View style={{ gap: tema.spazio.s, marginTop: tema.spazio.sopraUnTitoloDiSezione }}>
@@ -505,6 +507,7 @@ export function Catalogo() {
       </Sezione>
 
       <Sezione nome="Carta fedeltà">
+        <CartaVivaDiProva />
         <CarteDiProva />
       </Sezione>
 

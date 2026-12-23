@@ -57,7 +57,14 @@ const movimento = {
     riflesso: mappaChiavi(apertura.riflesso, (valore) => valore),
     caricamento: mappaChiavi(apertura.caricamento, (valore) => valore),
   },
-  carta: mappaChiavi(carta, (valore) => valore),
+  carta: {
+    spostamentoMassimo: carta['spostamento-massimo'],
+    inclinazioneMassima: carta['inclinazione-massima'],
+    mollaRilascio: carta['molla-rilascio'],
+    mollaTrascinamento: carta['molla-trascinamento'],
+    mollaGiro: carta['molla-giro'],
+    timbro: carta.timbro,
+  },
 };
 
 const { nota: _notaLogo, ...logo } = token.logo;
