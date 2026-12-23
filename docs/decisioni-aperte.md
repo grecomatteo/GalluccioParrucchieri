@@ -707,6 +707,12 @@ Voci del thread "Organizzare le prove della 0.2" (report in `docs/prove/report/`
 - **Opzioni (festività):** solo l'anno dopo · prima quest'anno se da oggi a fine anno non c'è nessuna chiusura del salone, poi l'anno dopo. **Opzioni (risposta persa):** messaggio prudente · verifica nell'app (rilegge le chiusure e cerca quella uguale) · chiusura idempotente nel database (migrazione).
 - **Stato:** Deciso (tecnico, 14/12/2026): festività di quest'anno prima, con la stessa regola dell'anno dopo; verifica nell'app, senza migrazione (una chiusura identica già presente vuol dire comunque che quei giorni sono chiusi), con `esito_incerto` quando non si riesce a guardare. **Per l'informativa:** nessun dato personale nuovo (il riepilogo mostra al proprietario il telefono che riceveva già dalla 0035). **Store:** nessun impatto.
 
+### T3-28 · App in orizzontale e su iPad
+
+- **Origine:** revisione critica di fine tappa 3 (`/mnt/project-files/handoff/tappa-3/REVISIONE-finale.md`). Le schermate si adattavano già a tablet e telefono girato, ma la configurazione bloccava l'app in verticale e su iPad la faceva girare come app da iPhone ingrandita: l'agenda larga si vedeva solo sul sito.
+- **Opzioni:** lasciare il blocco in verticale · orizzontale e iPad veri (`orientation: 'default'`, `ios.supportsTablet`).
+- **Stato:** Deciso (23/12/2026) con la seconda, per la regola di Matteo su ogni dispositivo. Le prove automatiche coprono già queste grandezze; resta la prova su un iPad e un telefono veri girati. **Per gli store:** l'App Store chiede anche le schermate dell'iPad. **Per l'informativa:** nessun dato personale.
+
 ### T3-27 · Casi del database accettati alla fine della tappa 3
 
 - **Origine:** revisione critica di fine tappa 3 (`/mnt/project-files/handoff/tappa-3/REVISIONE-finale.md`). La migrazione 0050 corregge i problemi veri; questi restano come sono, con il motivo.

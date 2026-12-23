@@ -198,7 +198,8 @@ beforeEach(() => {
 });
 afterEach(() => jest.restoreAllMocks());
 
-const opzioni = { conferma: false, ordine: 5 };
+const idNuovo = 'aaaaaaaa-1111-4222-8333-bbbbbbbbbbbb';
+const opzioni = { conferma: false, ordine: 5, idNuovo };
 
 describe('salvare', () => {
   it('niente di cambiato: nessuna chiamata', async () => {
@@ -355,7 +356,7 @@ describe('salvare', () => {
 
   it('la rete cade sui servizi di un barbiere nuovo: l’errore porta la riga già salvata', async () => {
     const finto = backend({
-      barbieri: () => ({ data: { id: 'b9' }, error: null }),
+      barbieri: () => ({ data: null, error: null }),
       rpc: () => ({ data: null, error: { message: 'TypeError: Failed to fetch' } }),
     });
     const errore = await salvaBarbiere(
@@ -364,7 +365,7 @@ describe('salvare', () => {
       null,
       opzioni,
     ).catch((e: unknown) => e);
-    expect(barbiereSalvatoDa(errore)).toEqual({ id: 'b9', fotoPercorso: percorsoAtteso });
+    expect(barbiereSalvatoDa(errore)).toEqual({ id: idNuovo, fotoPercorso: percorsoAtteso });
     expect(erroreBarbiere(errore).azione).toBe('rete');
     // La foto appena caricata resta: la riga salvata la indica.
     expect(finto.chiamate.some((c) => c.tabella === 'storage:remove')).toBe(false);
@@ -402,7 +403,7 @@ describe('salvare', () => {
   });
 
   it('barbiere nuovo: insert in fondo all’elenco, poi i servizi; senza servizi niente rpc', async () => {
-    const finto = backend({ barbieri: () => ({ data: { id: 'b9' }, error: null }) });
+    const finto = backend({ barbieri: () => ({ data: null, error: null }) });
     const esito = await salvaBarbiere(
       finto.client,
       dati({ id: null, foto: fotoNuova }),
@@ -410,6 +411,7 @@ describe('salvare', () => {
       opzioni,
     );
     expect(finto.chiamate.find((c) => c.metodo === 'insert')?.argomenti[0]).toEqual({
+      id: idNuovo,
       nome: 'Luigi',
       attivo: true,
       foto_percorso: percorsoAtteso,
@@ -417,11 +419,46 @@ describe('salvare', () => {
     });
     expect(
       finto.chiamate.find((c) => c.tabella === 'rpc:salva_servizi_barbiere')?.argomenti[0],
-    ).toMatchObject({ barbiere: 'b9' });
-    expect(esito.id).toBe('b9');
-    const vuoto = backend({ barbieri: () => ({ data: { id: 'b8' }, error: null }) });
+    ).toMatchObject({ barbiere: idNuovo });
+    expect(esito.id).toBe(idNuovo);
+    const vuoto = backend({ barbieri: () => ({ data: null, error: null }) });
     await salvaBarbiere(vuoto.client, dati({ id: null, servizi: [] }), null, opzioni);
     expect(vuoto.chiamate.some((c) => c.tabella.startsWith('rpc:'))).toBe(false);
+  });
+
+  it('barbiere nuovo, risposta persa: la foto resta e il secondo invio aggiorna la stessa riga', async () => {
+    const senzaRete = backend({
+      barbieri: () => ({ data: null, error: { message: 'TypeError: Network request failed' } }),
+    });
+    const errore = await salvaBarbiere(
+      senzaRete.client,
+      dati({ id: null, foto: fotoNuova }),
+      null,
+      opzioni,
+    ).catch((e: unknown) => e);
+    expect(erroreBarbiere(errore).azione).toBe('rete');
+    // Il server può aver scritto la riga con questa foto: non si cancella.
+    expect(senzaRete.chiamate.some((c) => c.tabella === 'storage:remove')).toBe(false);
+
+    const finto = backend({
+      barbieri: (r) =>
+        r.metodi.includes('insert')
+          ? { data: null, error: { code: '23505', message: 'barbieri_pkey' } }
+          : { data: [{ id: idNuovo }], error: null },
+    });
+    const esito = await salvaBarbiere(
+      finto.client,
+      dati({ id: null, nome: 'Luigi G.', foto: fotoNuova }),
+      null,
+      opzioni,
+    );
+    expect(finto.chiamate.find((c) => c.metodo === 'update')?.argomenti[0]).toEqual({
+      nome: 'Luigi G.',
+      attivo: true,
+      foto_percorso: percorsoAtteso,
+    });
+    expect(finto.chiamate.filter((c) => c.metodo === 'insert')).toHaveLength(1);
+    expect(esito.id).toBe(idNuovo);
   });
 
   it('nessuna riga aggiornata (barbiere sparito): si rilegge; la foto caricata non resta', async () => {
