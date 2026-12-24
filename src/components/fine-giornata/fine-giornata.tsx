@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { useAnnuncioSuIphone } from '@/components/accessibilita/annuncio';
 import { PilloleBarbieri } from '@/components/agenda/testata-agenda';
 import { AvvisoInLinea } from '@/components/avviso';
 import { ErroreSezione, Sezione } from '@/components/home/sezione';
@@ -16,6 +17,7 @@ import { GruppoRighe, RigaDiElenco } from '@/components/riga';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Testata } from '@/components/testata';
 import { Testo, Titolo } from '@/components/testo';
+import { TestoVivo } from '@/components/testo/vivo';
 import {
   contoFineGiornata,
   daMandare,
@@ -173,14 +175,14 @@ export function FineGiornata({ giorno, oggi, fuso, proprietario, attiva }: Props
             ) : null}
             {daFare ? (
               <>
-                <Testo
+                <TestoVivo
                   stile="secondario"
-                  accessibilityLiveRegion="polite"
+                  soloSeCambia
                   style={{ textAlign: 'center' }}
                   testID="fine-giornata-conto"
                 >
                   {testoConto(conto)}
-                </Testo>
+                </TestoVivo>
                 <Pulsante
                   titolo={scelto ? `Conferma ${scelto.nome}` : 'Conferma la giornata'}
                   onPress={invia}
@@ -309,14 +311,14 @@ function GiornoConFrecce({
         columnGap: tema.spazio.xs,
       }}
     >
-      <Testo
+      <TestoVivo
         stile="riga"
         style={{ flexGrow: 1, flexShrink: 1 }}
-        accessibilityLiveRegion="polite"
+        soloSeCambia
         testID="fine-giornata-giorno"
       >
         {giorno === oggi ? `Oggi · ${titoloGiorno(giorno)}` : titoloGiorno(giorno)}
-      </Testo>
+      </TestoVivo>
       {prima || dopo ? (
         <View style={{ flexDirection: 'row', gap: tema.spazio.xs }}>
           <Freccia icona="indietro" verso={prima} etichetta="Giorno prima" />
@@ -427,6 +429,9 @@ function EsitoGiornata({
       : esito.restano === 1
         ? 'Resta 1 appuntamento da confermare.'
         : `Restano ${esito.restano} appuntamenti da confermare.`;
+  const titolo = restano || altriDopo ? 'Confermati.' : 'Giornata confermata.';
+  const righe = [conto, ...saltati, restano].filter(Boolean);
+  useAnnuncioSuIphone([titolo, ...righe].join(' '), { appenaCompare: true });
   return (
     <View
       testID="fine-giornata-esito"
@@ -438,8 +443,8 @@ function EsitoGiornata({
       }}
     >
       <View accessible accessibilityLiveRegion="polite" style={{ gap: tema.spazio.xxs }}>
-        <Testo stile="riga">{restano || altriDopo ? 'Confermati.' : 'Giornata confermata.'}</Testo>
-        {[conto, ...saltati, restano].filter(Boolean).map((riga) => (
+        <Testo stile="riga">{titolo}</Testo>
+        {righe.map((riga) => (
           <Testo key={riga} stile="secondario">
             {riga}
           </Testo>

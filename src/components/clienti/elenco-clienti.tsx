@@ -3,6 +3,7 @@
 import { memo, useCallback, useMemo, useState } from 'react';
 import { FlatList, Platform, Pressable, View, type ListRenderItemInfo } from 'react-native';
 
+import { useAnnuncioSuIphone } from '@/components/accessibilita/annuncio';
 import { ariaSito, spazioSuSito } from '@/components/accessibilita';
 import { PilloleBarbieri } from '@/components/agenda/testata-agenda';
 import { Avatar } from '@/components/avatar';
@@ -50,6 +51,7 @@ export function ElencoClienti({ attiva, scelto = null, onApri }: PropsElencoClie
   const pagine = lettura.data?.pages;
   const clienti = useMemo(() => (pagine ? unisciClienti(pagine) : null), [pagine]);
   const totale = pagine?.[0]?.totale ?? null;
+  useAnnuncioSuIphone(totale === null ? null : testoTotale(totale));
 
   const altri = useCallback(() => {
     // Con i risultati di prima ancora sullo schermo la "pagina dopo" sarebbe quella sbagliata.

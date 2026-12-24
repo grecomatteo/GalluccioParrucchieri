@@ -20,6 +20,7 @@ import {
 } from '@/components/salone/modulo-impostazioni';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Etichetta, Testo, Titolo } from '@/components/testo';
+import { TestoVivo } from '@/components/testo/vivo';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import {
   cartaDaMostrare,
@@ -197,13 +198,7 @@ function Modulo({ iniziali, rileggi }: PropsModulo) {
         titolo={`Passare a ${contaTimbri(carta.timbri)}?`}
       >
         <View style={{ gap: tema.spazio.m }}>
-          {conseguenze ? (
-            <Testo accessibilityLiveRegion="polite" testID="conseguenze-carta">
-              {conseguenze}
-            </Testo>
-          ) : (
-            contando
-          )}
+          {conseguenze ? <TestoVivo testID="conseguenze-carta">{conseguenze}</TestoVivo> : contando}
           <Testo colore="testoSecondario">Non si può tornare indietro.</Testo>
           <Pulsante
             titolo="Sì, cambia la carta"

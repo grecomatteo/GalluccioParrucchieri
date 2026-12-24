@@ -12,6 +12,7 @@ import { Pulsante } from '@/components/pulsante';
 import { RigaSelezionabile, RigaSelezionabileSkeleton } from '@/components/riga-selezionabile';
 import { GruppoSkeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
+import { TestoVivo } from '@/components/testo/vivo';
 import {
   giornoNumeroEOra,
   prenotatiPerServizio,
@@ -93,9 +94,9 @@ export function PassoServizio({
           ))}
         </GruppoSkeleton>
       ) : prenotabili.length === 0 ? (
-        <Testo colore="testoSecondario" accessibilityLiveRegion="polite">
+        <TestoVivo colore="testoSecondario">
           Al momento non ci sono servizi da prenotare. Chiama o scrivi al salone.
-        </Testo>
+        </TestoVivo>
       ) : (
         <GruppoScelte nome="Servizio" style={{ gap: tema.spazio.s }}>
           {prenotabili.map((s) => (

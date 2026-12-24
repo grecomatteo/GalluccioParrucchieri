@@ -5,6 +5,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
+import { useAnnuncioSuIphone } from '@/components/accessibilita/annuncio';
 import { GruppoScelte } from '@/components/gruppo-scelte';
 import { Icona } from '@/components/icona';
 import { Pillola } from '@/components/pillola';
@@ -52,6 +53,8 @@ export function TestataAgenda({
       ? `Oggi · ${titoloGiorno(giorno)}`
       : titoloGiorno(giorno);
   const passo = settimana ? 'Settimana' : 'Giorno';
+  const conteggio = typeof quanti === 'number' ? testoConteggio(quanti, annullati) : null;
+  useAnnuncioSuIphone(conteggio);
   return (
     <View style={{ gap: tema.spazio.s }}>
       <View style={{ gap: tema.spazio.xxs }}>
@@ -72,13 +75,7 @@ export function TestataAgenda({
           <Skeleton larghezza="40%" altezza={tema.testo.secondario.stile.fontSize ?? 0} />
         ) : (
           <Testo stile="secondario" accessibilityLiveRegion="polite">
-            {annullati
-              ? quanti === 1
-                ? '1 annullato'
-                : `${quanti} annullati`
-              : quanti === 1
-                ? '1 appuntamento'
-                : `${quanti} appuntamenti`}
+            {conteggio}
           </Testo>
         )}
         <View style={{ flexDirection: 'row', alignItems: 'center', marginLeft: 'auto' }}>
@@ -172,4 +169,9 @@ function VociBarbieri({
       onPress={() => onScegli(b.id)}
     />
   ));
+}
+
+function testoConteggio(quanti: number, annullati: boolean): string {
+  if (annullati) return quanti === 1 ? '1 annullato' : `${quanti} annullati`;
+  return quanti === 1 ? '1 appuntamento' : `${quanti} appuntamenti`;
 }
