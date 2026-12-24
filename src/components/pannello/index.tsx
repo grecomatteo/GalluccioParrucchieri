@@ -2,7 +2,7 @@
 // velo, trascinandolo giù, con il tasto indietro di Android o con il gesto "indietro" di VoiceOver.
 // Con "riduci movimento" non scorre: compare e scompare in dissolvenza.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, {
   Easing,
@@ -11,6 +11,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { ariaSito } from '@/components/accessibilita';
@@ -24,6 +25,10 @@ export const sogliaChiusura = 1 / 3;
 export const velocitaChiusura = 800;
 /** Misure della maniglia: un segno, non un controllo. */
 const maniglia = { larghezza: 36, altezza: 4 };
+/** Una finestra `pieno` su schermo largo: alta una volta e mezza la sua larghezza, se ci sta. */
+const altezzaFinestraPiena = tema.misura.finestra * 1.5;
+/** Lo spazio in vista sotto il campo in cui si scrive: il suo aiuto e il pulsante che lo usa. */
+const sottoAlCampo = tema.misura.pulsantePrincipale * 2 + tema.spazio.l;
 const curva = Easing.bezier(...tema.movimento.curva);
 
 export type PropsPannello = {
@@ -44,6 +49,11 @@ export type PropsPannello = {
    * (dettaglio dell'agenda), che torna indietro solo ora, senza tagliare l'animazione.
    */
   onChiuso?: () => void;
+  /**
+   * Alto quanto lo schermo permette, qualunque sia il contenuto: per un pannello in cui una scelta
+   * cambia ciò che c'è sotto (il giorno e i suoi orari), così quello che si tocca resta fermo.
+   */
+  pieno?: boolean;
   children: ReactNode;
 };
 
@@ -55,6 +65,7 @@ export function PannelloDalBasso({
   etichettaChiudi = 'Chiudi',
   chiudibile = true,
   onChiuso,
+  pieno = false,
   children,
 }: PropsPannello) {
   // Su schermo largo (da 900, DESIGN.md "Sito web e schermi larghi") è una finestra centrata larga
@@ -68,9 +79,15 @@ export function PannelloDalBasso({
   // girato) il contenuto scorre dentro il pannello, e trascinarlo giù non lo chiude più (il dito
   // fa scorrere); restano il velo, il tasto indietro e i pulsanti.
   const { height: altezzaFinestra } = useWindowDimensions();
-  const [altezzaVista, setAltezzaVista] = useState(0);
-  const [altezzaContenuto, setAltezzaContenuto] = useState(0);
-  const scorre = altezzaVista > 0 && altezzaContenuto > altezzaVista + 1;
+  const alMassimo = finestra ? altezzaFinestra - tema.spazio.xl * 2 : altezzaFinestra - margini.top;
+  // Le misure stanno in un riferimento e non nello stato: mentre la tastiera sale il contenuto
+  // cresce a ogni fotogramma, e il pannello si ridisegna solo quando comincia o smette di scorrere.
+  const misure = useRef({ vista: 0, contenuto: 0 });
+  const [scorre, setScorre] = useState(false);
+  function misura(nuova: Partial<typeof misure.current>) {
+    const { vista, contenuto } = Object.assign(misure.current, nuova);
+    setScorre(vista > 0 && contenuto > vista + 1);
+  }
   // Resta montato anche durante l'animazione di chiusura; si smonta quando è finita.
   const [montato, setMontato] = useState(visibile);
   if (visibile && !montato) setMontato(true);
@@ -188,7 +205,8 @@ export function PannelloDalBasso({
                     maxWidth: tema.misura.finestra,
                     padding: tema.spazio.l,
                     gap: tema.spazio.m,
-                    maxHeight: altezzaFinestra - tema.spazio.xl * 2,
+                    maxHeight: alMassimo,
+                    ...(pieno && { height: Math.min(alMassimo, altezzaFinestraPiena) }),
                   }
                 : {
                     backgroundColor: tema.colori.superficie,
@@ -197,7 +215,8 @@ export function PannelloDalBasso({
                     paddingTop: tema.spazio.s,
                     paddingBottom: margini.bottom + tema.spazio.l,
                     gap: tema.spazio.m,
-                    maxHeight: altezzaFinestra - margini.top,
+                    maxHeight: alMassimo,
+                    ...(pieno && { height: alMassimo }),
                   },
               stilePannello,
             ]}
@@ -216,8 +235,14 @@ export function PannelloDalBasso({
                 }}
               />
             )}
-            <ScrollView
+            {/* Con la tastiera aperta il contenuto si allunga di quanto è alta: il pannello sale
+                finché può, poi scorre, e il campo in cui si scrive resta in vista con quello che ha
+                sotto (0.3.0-P19). `layout` perché lo spazio deve contare nell'altezza del pannello. */}
+            <KeyboardAwareScrollView
               testID="pannello-contenuto"
+              mode="layout"
+              bottomOffset={sottoAlCampo}
+              keyboardShouldPersistTaps="handled"
               style={{ flexShrink: 1 }}
               // I margini ai lati stanno dentro la zona che scorre, non intorno: così un contenuto
               // che va fino ai bordi (il calendario sotto i 240 punti) non viene tagliato. Col
@@ -229,12 +254,12 @@ export function PannelloDalBasso({
               }}
               scrollEnabled={scorre}
               bounces={false}
-              onLayout={(e) => setAltezzaVista(e.nativeEvent.layout.height)}
-              onContentSizeChange={(_, alta) => setAltezzaContenuto(alta)}
+              onLayout={(e) => misura({ vista: e.nativeEvent.layout.height })}
+              onContentSizeChange={(_, alta) => misura({ contenuto: alta })}
             >
               {titolo ? <Titolo livello="s">{titolo}</Titolo> : null}
               <ColoreSkeleton value="superficieAlta">{children}</ColoreSkeleton>
-            </ScrollView>
+            </KeyboardAwareScrollView>
           </Animated.View>
         </GestureDetector>
       </GestureHandlerRootView>

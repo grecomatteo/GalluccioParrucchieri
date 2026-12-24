@@ -224,7 +224,8 @@ Ogni schermata si prova su 24 dispositivi (`scripts/dispositivi.js`): dal telefo
 
 - `src/theme/scala-sito.ts`: `useScalaTesto()` (la dimensione del testo di sistema, anche nella prova sul sito), `scalaTestoInColonna` (1,3: oltre, una riga con un'azione diventa colonna), `larghezzaInColonna` (240 punti: sotto, idem) e `useInColonna()`, che unisce le due regole ed è quello da usare nei componenti, `useFinestraStrettissima()` (solo la larghezza: per le righe di elenco con icona e freccia, che con il testo grande restano in riga), `scalaMassimaControlli` (2: tetto al testo di pulsanti, pillole e segmenti) e `conScalaDelSito`, che `Testo` e `Campo` usano per far crescere il testo sul sito come sul telefono durante la prova (fuori dalla prova non fa nulla);
 - `MarginiLaterali` (`src/components/zona-sicura`), alla radice: col telefono girato l'app sta tra la tacca e i tasti di sistema;
-- `PannelloDalBasso` non supera l'altezza dello schermo e, se serve, scorre dentro;
+- `PannelloDalBasso` non supera l'altezza dello schermo e, se serve, scorre dentro; con la tastiera aperta sale con lei e il campo in cui si scrive resta in vista (`KeyboardAwareScrollView` in modo `layout`). Con `pieno` è sempre alto quanto può, per i pannelli in cui una scelta cambia ciò che c'è sotto;
+- un campo di testo sta in `SchermataModulo` o in un pannello, mai in una `ScrollView` semplice: lo controlla `src/__tests__/componenti/campi-e-tastiera.test.ts`;
 - `completamentoDataNascita` (`src/components/campo`): il valore giusto del completamento automatico sul telefono e sul sito.
 
 ### Sito su computer

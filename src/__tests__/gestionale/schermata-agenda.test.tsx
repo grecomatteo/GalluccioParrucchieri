@@ -3,8 +3,15 @@
 // settimana di un barbiere, caricamento, errore, giorno chiuso, dati non aggiornati.
 import { router, Slot } from 'expo-router';
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
-import { AccessibilityInfo, AppState, Platform, type AppStateStatus } from 'react-native';
+import {
+  AccessibilityInfo,
+  AppState,
+  Platform,
+  ScrollView,
+  type AppStateStatus,
+} from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 
 import * as LayoutAgenda from '@/app/(gestionale)/agenda/_layout';
 import * as Agenda from '@/app/(gestionale)/agenda/index';
@@ -334,6 +341,86 @@ describe('agenda, vista Giorno', () => {
     await renderRouter(rotte, { initialUrl: '/agenda' });
     expect(screen.getByText(/Dati non aggiornati/)).toBeOnTheScreen();
     expect(screen.getByTestId('blocco-a2')).toBeOnTheScreen();
+  });
+});
+
+// 0.3.0-P18: la pagina che scorre è una sola per tutte le viste e tutti i giorni.
+describe('agenda, da dove comincia la pagina', () => {
+  const vaiA = jest.spyOn(
+    (ScrollView as unknown as { prototype: { scrollTo: (a: { y: number }) => void } }).prototype,
+    'scrollTo',
+  );
+  beforeEach(() => vaiA.mockClear());
+  const posizioni = () => vaiA.mock.calls.map(([a]) => a.y);
+  // La griglia dice dove comincia: solo allora la pagina può scorrere fino ad adesso.
+  const misuraGriglia = () =>
+    fireEvent(screen.getByTestId('agenda-contenuto'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 400, width: 390, height: 1000 } },
+    });
+
+  it('la vista Giorno di oggi scorre fino ad adesso una volta sola, poi si torna dall alto', async () => {
+    // Le 18 a Roma: la griglia comincia alle 9, un'ora prima di adesso è sotto.
+    mockAdesso = '2026-12-10T17:00:00Z';
+    await renderRouter(rotte, { initialUrl: '/agenda' });
+    await misuraGriglia();
+    expect(posizioni()).toHaveLength(1);
+    expect(posizioni()[0]).toBeGreaterThan(400);
+    vaiA.mockClear();
+    await fireEvent.press(screen.getByTestId('agenda-avanti'));
+    expect(posizioni()).toEqual([0]);
+    await fireEvent.press(screen.getByTestId('agenda-indietro'));
+    expect(posizioni()).toEqual([0, 0]);
+  });
+
+  it('l elenco comincia dall alto, anche oggi, e a ogni filtro', async () => {
+    mockAdesso = '2026-12-10T17:00:00Z';
+    await renderRouter(rotte, { initialUrl: '/agenda?vista=elenco' });
+    await misuraGriglia();
+    expect(posizioni()).toEqual([]);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Dario' }));
+    expect(posizioni()).toEqual([0]);
+  });
+
+  it('aprire un appuntamento e tornare lascia la pagina dov era', async () => {
+    await renderRouter(rotte, { initialUrl: '/agenda?vista=elenco' });
+    await fireEvent.press(screen.getByTestId('elenco-a2'));
+    await act(async () => router.back());
+    expect(posizioni()).toEqual([]);
+  });
+});
+
+// 0.3.0-P17
+describe('agenda, striscia dei giorni', () => {
+  type Mano = Record<'onStart' | 'onEnd', (e: { translationX: number; velocityX: number }) => void>;
+  async function trascina(dx: number, da = 0) {
+    const striscia = screen.getByTestId('agenda-striscia');
+    await fireEvent(striscia, 'layout', { nativeEvent: { layout: { width: 360 } } });
+    await fireEvent(striscia, 'contentSizeChange', 409, 62);
+    await fireEvent.scroll(striscia, { nativeEvent: { contentOffset: { x: da, y: 0 } } });
+    const mano = (getByGestureTestId('scorri-settimana') as unknown as { handlers: Mano }).handlers;
+    // Il gesto torna al codice dell'app con un giro del thread: `renderRouter` ferma l'orologio.
+    const unGiro = () => act(async () => jest.advanceTimersByTime(50));
+    await unGiro();
+    await act(async () => {
+      mano.onStart({ translationX: 0, velocityX: 0 });
+      mano.onEnd({ translationX: dx, velocityX: 0 });
+    });
+    await unGiro();
+  }
+
+  it('trascinata dal bordo passa alla settimana prima o dopo', async () => {
+    await renderRouter(rotte, { initialUrl: '/agenda' });
+    await trascina(120);
+    expect(screen).toHaveSearchParams({ giorno: '2026-12-03' });
+    await trascina(-120, 49);
+    expect(screen).toHaveSearchParams({ giorno: '2026-12-10' });
+  });
+
+  it('se ha ancora tessere da mostrare scorre e basta; un gesto corto non cambia niente', async () => {
+    await renderRouter(rotte, { initialUrl: '/agenda' });
+    await trascina(-120, 0);
+    await trascina(30);
+    expect(screen).toHaveSearchParams({});
   });
 });
 

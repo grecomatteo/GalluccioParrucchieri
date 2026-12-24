@@ -18,8 +18,11 @@ import {
   titoloGiorno,
   titoloSettimana,
 } from '@/lib/gestionale/giorni';
+import { aggiungiGiorni } from '@/lib/prenotazione/orari';
 import { siglaGiorno } from '@/lib/salone/fuso';
 import { tema } from '@/theme';
+
+import { ScorriSettimana } from './scorri-giorni';
 
 export type PropsTestataAgenda = {
   giorno: string;
@@ -142,18 +145,9 @@ function StrisciaSettimana({
 }) {
   return (
     <GruppoScelte nome="Giorno">
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={{ marginHorizontal: -tema.spazio.margineSchermata }}
-        contentContainerStyle={{
-          paddingHorizontal: tema.spazio.margineSchermata,
-          gap: tema.spazio.xs,
-          flexGrow: 1,
-        }}
-      >
+      <ScorriSettimana onCambia={(verso) => onGiorno(aggiungiGiorni(giorno, verso * 7))}>
         <GiorniDellaSettimana giorno={giorno} oggi={oggi} onGiorno={onGiorno} />
-      </ScrollView>
+      </ScorriSettimana>
     </GruppoScelte>
   );
 }
