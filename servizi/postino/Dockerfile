@@ -3,12 +3,12 @@
 # Node bloccato per versione e per digest (indice multi-architettura: amd64 e arm64), così una
 # ripubblicazione dello stesso tag non cambia la base senza una PR; li aggiorna Renovate insieme.
 
-FROM node:24.24.0-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS dipendenze
+FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS dipendenze
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 
-FROM node:24.24.0-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4
+FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=dipendenze /app/node_modules ./node_modules

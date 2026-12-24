@@ -5,7 +5,7 @@
   "description": "Spedisce i messaggi della coda delle notifiche (ADR 0005).",
   "type": "module",
   "engines": {
-    "node": "^22.18.0 || ^24.3.0"
+    "node": "^22.18.0 || ^24.3.0 || ^26.0.0"
   },
   "scripts": {
     "avvia": "node src/main.ts",
@@ -20,7 +20,7 @@
     "pg": "8.23.1"
   },
   "devDependencies": {
-    "@types/node": "22.20.8",
+    "@types/node": "26.6.12",
     "@types/pg": "8.23.1",
     "typescript": "6.0.3"
   }
