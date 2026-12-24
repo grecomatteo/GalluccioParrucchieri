@@ -14,6 +14,7 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { ariaSito } from '@/components/accessibilita';
+import { ColoreSkeleton } from '@/components/skeleton';
 import { Titolo } from '@/components/testo';
 import { useMarginiDelloSchermo } from '@/components/zona-sicura';
 import { tema, useLarghezza } from '@/theme';
@@ -232,7 +233,7 @@ export function PannelloDalBasso({
               onContentSizeChange={(_, alta) => setAltezzaContenuto(alta)}
             >
               {titolo ? <Titolo livello="s">{titolo}</Titolo> : null}
-              {children}
+              <ColoreSkeleton value="superficieAlta">{children}</ColoreSkeleton>
             </ScrollView>
           </Animated.View>
         </GestureDetector>

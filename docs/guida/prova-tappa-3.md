@@ -167,6 +167,8 @@ Queste cose il computer non le può provare. Pannello, tastiera, caratteri, agen
 | ------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | Il pannello del dettaglio che si chiude prima di Sposta | iPhone e Android                             | Il pannello scende, poi si apre la pagina; mai uno schermo bloccato o due pannelli insieme        |
 | Titoli di Home, accesso, agenda e Salone                | iPhone e Android, testo normale e al massimo | Le lettere sono intere, anche in alto sulla prima riga e negli accenti (È)                        |
+| Pause e zone chiuse dell'agenda                         | iPhone e Android                             | Righe oblique sottili, non un blocco nero                                                         |
+| Cambiare giorno in "Giorno e ora"                       | iPhone e Android, rete lenta                 | Il pannello resta fermo, con le sagome grigie al posto degli orari                                |
 | La tastiera di "Un'altra ora"                           | Android in italiano, iPhone                  | Il campo resta visibile sopra la tastiera; la virgola vale come i due punti                       |
 | I caratteri veri                                        | iPhone e Android                             | Titoli e testi con i font del marchio, niente parole tagliate                                     |
 | L'agenda piena su un Android economico                  | un telefono da 100 – 150 €                   | Scorrere la griglia e passare da un giorno all'altro senza scatti                                 |

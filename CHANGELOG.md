@@ -9,6 +9,8 @@ Dal [report di prova della 0.3.0](docs/prove/report/REPORT-0.3.0-2026-12-23.md).
 - **Home senza rete**: "Dati non aggiornati" compare subito sul sito e, sul telefono, appena si torna sulla Home, anche se i dati hanno meno di 5 minuti (P2).
 - **Sessione finita**: "Accedi di nuovo" porta davvero all'accesso; se la sessione finisce mentre si usa l'app, l'accesso dice perché e poi si torna dov'era. Vale anche per il gestionale (P4).
 - **Titoli su iPhone**: la prima riga dei titoli non è più tagliata in alto (P13, trovato da Matteo sul telefono).
+- **Agenda su iPhone**: pause, assenze e zone chiuse mostrano di nuovo le righe oblique invece di un blocco nero (P14).
+- **Giorno e ora**: cambiando giorno il pannello resta fermo, con le sagome al posto degli orari; le sagome ora si vedono in tutti i pannelli (P15). Negli orari l'ultima riga ha le tessere larghe come le altre.
 - **Agenda da tastiera**: chiuso un appuntamento, il fuoco torna dov'era e non all'inizio della pagina (P3).
 - **Indirizzi**: chiuso un dettaglio aperto da un collegamento, l'indirizzo torna pulito (P5).
 - **Testi**: niente doppio punto dopo "Luigi G.", "gli 8 appuntamenti", "1 avvisato" (P6).

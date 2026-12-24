@@ -24,7 +24,7 @@ import { RigaPostoLibero, RigaPostoLiberoSkeleton } from '@/components/riga-post
 import { SceltaBarbiere, SceltaBarbiereSkeleton } from '@/components/scelta-barbiere';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { GiorniSkeleton, TesseraGiorno } from '@/components/tessera-giorno';
-import { OrariSkeleton, TesseraOrario } from '@/components/tessera-orario';
+import { OrariSkeleton, PostoVuoto, TesseraOrario } from '@/components/tessera-orario';
 import { Etichetta, Testo } from '@/components/testo';
 import {
   appuntamentoCheBlocca,
@@ -1002,7 +1002,7 @@ function GrigliaOrari({
                 />
               ))}
               {Array.from({ length: perRiga - riga.length }, (_, i) => (
-                <View key={`vuoto-${i}`} style={{ flex: 1 }} />
+                <PostoVuoto key={`vuoto-${i}`} />
               ))}
             </View>
           ))}

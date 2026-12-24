@@ -204,6 +204,8 @@ export function useOrariLiberiSalone(r: RichiestaOrariLiberi | null, { attiva }:
         leggiOrariLiberiSalone(supabase(), richiesta),
       ),
     enabled: idUtente !== null && r !== null,
+    // Solo per sapere quanto era alta la lista: sono gli orari di un altro giorno, non da toccare.
+    placeholderData: keepPreviousData,
     staleTime: intervalloAgenda,
     refetchInterval: attiva ? intervalloAgenda : false,
     refetchOnWindowFocus: attiva ? 'always' : false,
