@@ -38,6 +38,10 @@ export type SchedaCliente = {
 export type RigaStoria = { chiave: string; quando: string } & (
   | {
       tipo: 'appuntamento';
+      id: string;
+      /** Null se non si legge: la riga si vede e basta, senza "Correggi". */
+      versione: string | null;
+      confermato: boolean;
       barbiere: string;
       servizio: string;
       stato: StatoAppuntamento;
@@ -45,7 +49,13 @@ export type RigaStoria = { chiave: string; quando: string } & (
     }
   | { tipo: 'timbri_a_mano'; quantita: number; chi: string | null }
   | { tipo: 'premio_pronto'; sconto: number; stato: 'pronto' | 'usato' | 'tolto' }
-  | { tipo: 'premio_usato'; sconto: number; modo: 'qr' | 'a_mano'; chi: string | null }
+  | {
+      tipo: 'premio_usato';
+      premioId: string;
+      sconto: number;
+      modo: 'qr' | 'a_mano';
+      chi: string | null;
+    }
   | { tipo: 'premio_tolto'; sconto: number; chi: string | null }
 );
 
@@ -132,6 +142,9 @@ function riga(v: unknown): RigaStoria | null {
       tipo: o.tipo,
       chiave: `a-${id}`,
       quando,
+      id,
+      versione: istante(o.versione),
+      confermato: o.confermato === true,
       barbiere: testo(o.barbiere) ?? 'Barbiere',
       servizio: testo(o.servizio) ?? 'Servizio',
       stato,
@@ -154,7 +167,7 @@ function riga(v: unknown): RigaStoria | null {
     }
     case 'premio_usato': {
       const modo = unoDi(['qr', 'a_mano'] as const, o.modo);
-      return modo && { ...base, tipo: o.tipo, modo, chi };
+      return modo && { ...base, tipo: o.tipo, premioId: premio, modo, chi };
     }
     case 'premio_tolto':
       return { ...base, tipo: o.tipo, chi };

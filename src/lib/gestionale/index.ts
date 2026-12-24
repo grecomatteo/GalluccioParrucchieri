@@ -60,6 +60,7 @@ export * from './serie';
 export * from './servizi';
 export * from './settimana';
 export * from './tempo-reale';
+export * from './timbri';
 export * from './valori-salone';
 
 /**

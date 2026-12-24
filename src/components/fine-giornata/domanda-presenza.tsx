@@ -1,12 +1,18 @@
 // Cambiare idea su un appuntamento solo: già confermato ("Correggi", anche dal dettaglio
 // dell'appuntamento) o rimasto indietro oltre il limite ("Segna", solo il proprietario). Sta dentro
 // un pannello già aperto; il timbro segue la risposta (migrazione 0054).
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 
+import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
 import { Testo, Titolo } from '@/components/testo';
-import { erroreDelSalone, testoCorrezione, useCorreggiPresenza } from '@/lib/gestionale';
+import {
+  erroreDelSalone,
+  testoCorrezione,
+  useCorreggiPresenza,
+  type RigaFineGiornata,
+} from '@/lib/gestionale';
 import { tema } from '@/theme';
 
 type Domanda = { cliente: string; confermato: boolean; eraVenuto: boolean };
@@ -66,7 +72,14 @@ export function DomandaPresenza({
       { id, venuto, versione, giorno },
       {
         onSuccess: (e) => onEsito(testoCorrezione(cliente, venuto, e.timbro), false),
-        onError: (errore) => onEsito(testoErroreConferma(errore), true),
+        onError: (errore) =>
+          onEsito(
+            // Qui è un appuntamento solo, non una lista in cui uno è passato a un altro.
+            erroreDelSalone(errore).codice === 'non_tuo'
+              ? 'È di un altro barbiere: può cambiarlo solo chi lo ha fatto o il proprietario.'
+              : testoErroreConferma(errore),
+            true,
+          ),
         onSettled: () => {
           inVolo.current = false;
           onOccupato(false);
@@ -118,5 +131,50 @@ export function DomandaPresenza({
         disattivato={correggi.isPending}
       />
     </View>
+  );
+}
+
+export type DaCorreggere = Pick<
+  RigaFineGiornata,
+  'id' | 'versione' | 'cliente' | 'confermato' | 'stato'
+>;
+
+/** La domanda su un appuntamento solo, nel suo pannello: fine giornata e storico del cliente. */
+export function PannelloCorrezione({
+  riga,
+  giorno,
+  onChiudi,
+  onEsito,
+}: {
+  riga: DaCorreggere | null;
+  giorno: string;
+  onChiudi: () => void;
+  onEsito: (testo: string, errore: boolean) => void;
+}) {
+  const [occupato, setOccupato] = useState(false);
+  const domanda = riga && {
+    cliente: riga.cliente ?? 'Cliente',
+    confermato: riga.confermato,
+    eraVenuto: riga.stato === 'svolto',
+  };
+  return (
+    <PannelloDalBasso
+      visibile={riga !== null}
+      onChiudi={onChiudi}
+      chiudibile={!occupato}
+      titolo={domanda ? titoloDomanda(domanda) : undefined}
+    >
+      {riga && domanda ? (
+        <DomandaPresenza
+          {...domanda}
+          id={riga.id}
+          versione={riga.versione}
+          giorno={giorno}
+          onOccupato={setOccupato}
+          onChiudi={onChiudi}
+          onEsito={onEsito}
+        />
+      ) : null}
+    </PannelloDalBasso>
   );
 }
