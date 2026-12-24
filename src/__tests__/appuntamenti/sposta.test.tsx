@@ -564,7 +564,16 @@ describe('spostare', () => {
 describe('conferma dello spostamento', () => {
   it('dice dov’era, il prezzo cambiato e "Fine" torna agli appuntamenti', async () => {
     parametri({ id: NUOVO, da: VECCHIO });
-    const { Contenitore } = prepara({
+    const carta = {
+      numero: 1,
+      timbri: 8,
+      timbri_totali: 10,
+      sconto_percento: 20,
+      premio_testo: 'su un prodotto',
+      premi_pronti: [],
+      timbri_ricevuti: 8,
+    };
+    const { client, Contenitore } = prepara({
       'rpc:miei_appuntamenti': {
         data: [
           riga({ stato: 'annullato', motivo_annullamento: 'spostato' }),
@@ -579,12 +588,16 @@ describe('conferma dello spostamento', () => {
         ],
         error: null,
       },
+      'rpc:mia_carta': { data: carta, error: null },
     });
     await render(<Spostato />, { wrapper: Contenitore });
     expect(await screen.findByRole('image', { name: 'Spostamento confermato' })).toBeTruthy();
     expect(screen.getByTestId('conferma-spostato')).toHaveTextContent(
       'Spostato da giovedì 10 dicembre alle 17:30. Il prezzo ora è 22,00 €. Se l’avevi nel calendario, togli l’evento vecchio.',
     );
+    // I timbri si dicono prenotando: uno spostamento non ne aggiunge.
+    await waitFor(() => expect(client.getQueryState(['carta', 'u1'])?.status).toBe('success'));
+    expect(screen.queryByTestId('conferma-carta')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Fine, torna ai tuoi appuntamenti' }));
     expect(router.dismissTo).toHaveBeenCalledWith('/appuntamenti');
   });
