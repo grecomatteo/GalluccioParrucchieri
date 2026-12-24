@@ -167,13 +167,13 @@ export default function Home() {
       )}
 
       {barbieri.isError && !barbieri.data ? (
-        <Sezione titolo="I barbieri">
+        <Sezione titolo="I barbieri.">
           <ErroreSezione onRiprova={() => void barbieri.refetch()} testID="errore-barbieri" />
         </Sezione>
       ) : !barbieri.data ? (
         <BarbieriSkeleton />
       ) : barbieri.data.length > 0 ? (
-        <Sezione titolo="I barbieri">
+        <Sezione titolo="I barbieri.">
           <Barbieri barbieri={barbieri.data} />
         </Sezione>
       ) : null}

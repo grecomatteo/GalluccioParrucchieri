@@ -16,7 +16,7 @@ Dal [report di prova della 0.3.0](docs/prove/report/REPORT-0.3.0-2026-12-23.md).
 - **Indirizzi**: chiuso un dettaglio aperto da un collegamento, l'indirizzo torna pulito (P5).
 - **Testi**: niente doppio punto dopo "Luigi G.", "gli 8 appuntamenti", "1 avvisato" (P6).
 - **Home e accesso più puliti**: niente frase sotto il titolo, e "Prenota" è un pulsante grande su tutta la riga.
-- **Barra in basso di vetro**: si intravede la pagina che scorre sotto, con le sole icone. Su iPhone con iOS 26 è il vetro di Apple. Vale anche per il gestionale.
+- **Barra in basso di vetro**: si intravede la pagina che scorre sotto, con le sole icone. Su iPhone con iOS 26 è il vetro di Apple; su Android e sugli iPhone meno recenti per ora la barra è piena. Vale anche per il gestionale.
 - **Zoom e testo grande**: negli orari le date non si spezzano più; con lo zoom al 200% gli elenchi mettono icona e testo uno sotto l'altro, e i nomi non vanno più a capo a metà (P7).
 - **Lettore di schermo**: ogni pagina ha la sua area principale, i titoli il livello giusto e i pannelli un nome (P8).
 
