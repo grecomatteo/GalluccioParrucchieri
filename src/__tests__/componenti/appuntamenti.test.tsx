@@ -42,12 +42,12 @@ describe('CardValori', () => {
       <CardValori
         voci={[
           { etichetta: 'Servizio', valore: 'Sfumatura' },
-          { etichetta: 'Da pagare in salone', valore: '22,00 €' },
+          { etichetta: 'Da pagare in salone', valore: '22 €' },
         ]}
       />,
     );
     expect(screen.getByLabelText('Servizio: Sfumatura')).toBeTruthy();
-    expect(screen.getByLabelText('Da pagare in salone: 22,00 €')).toBeTruthy();
+    expect(screen.getByLabelText('Da pagare in salone: 22 €')).toBeTruthy();
   });
 
   it('sul fondo oro la card è scura e senza filo', async () => {
@@ -63,6 +63,19 @@ describe('CardValori', () => {
   it('lo skeleton dice cosa sta caricando', async () => {
     await render(<CardValoriSkeleton />);
     expect(screen.getByRole('progressbar')).toBeTruthy();
+  });
+});
+
+describe('Pillola di una scelta', () => {
+  it('scelta o no è larga uguale: il filo c’è sempre', async () => {
+    await render(
+      <>
+        <Pillola testID="scelta" titolo="Tutti" selezionata onPress={() => {}} />
+        <Pillola testID="altra" titolo="Tutti" selezionata={false} onPress={() => {}} />
+      </>,
+    );
+    expect(screen.getByTestId('scelta')).toHaveStyle({ borderWidth: 1 });
+    expect(screen.getByTestId('altra')).toHaveStyle({ borderWidth: 1 });
   });
 });
 

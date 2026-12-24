@@ -413,7 +413,7 @@ describe('intervallo di date', () => {
       mese: 1,
       giorno: 1,
     });
-    expect(giornoBreve({ anno: 2026, mese: 12, giorno: 10 })).toBe('Gio 10 dicembre');
+    expect(giornoBreve({ anno: 2026, mese: 12, giorno: 10 })).toBe('Gio 10 dic');
   });
 
   it('"Al" segue "Dal" quando l’intervallo non varrebbe più', () => {
@@ -439,7 +439,7 @@ describe('intervallo di date', () => {
 
   it('mostra i due giorni e quanti sono, letti per esteso', async () => {
     await render(<IntervalloDiProva />);
-    expect(screen.getByText('Gio 24 dicembre')).toBeTruthy();
+    expect(screen.getByText('Gio 24 dic')).toBeTruthy();
     expect(screen.getByText('5 giorni')).toBeTruthy();
     expect(screen.getByLabelText('Dal, giovedì 24 dicembre 2026')).toBeTruthy();
     expect(screen.getByLabelText('Al, lunedì 28 dicembre 2026')).toBeTruthy();

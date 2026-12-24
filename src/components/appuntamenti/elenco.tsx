@@ -61,7 +61,7 @@ export function ElencoAppuntamenti({
       testID="elenco-appuntamenti"
       etichetta="I tuoi appuntamenti"
       onIndietro={onIndietro}
-      titolo="Appuntamenti"
+      titolo="Appuntamenti."
       piede={<Pulsante titolo="Nuova prenotazione" icona="prenota" onPress={onNuova} />}
     >
       {avviso ? <AvvisoInLinea tipo="informazione">{avviso}</AvvisoInLinea> : null}
@@ -190,7 +190,11 @@ export function ElencoAppuntamentiSkeleton({
   onIndietro,
 }: Pick<PropsElencoAppuntamenti, 'onIndietro'>) {
   return (
-    <SchermataTestata etichetta="I tuoi appuntamenti" onIndietro={onIndietro} titolo="Appuntamenti">
+    <SchermataTestata
+      etichetta="I tuoi appuntamenti"
+      onIndietro={onIndietro}
+      titolo="Appuntamenti."
+    >
       <ElencoSkeleton />
     </SchermataTestata>
   );

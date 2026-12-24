@@ -26,13 +26,13 @@ import {
   giorniAvantiStaff,
   istanteNelFuso,
   leggiOraAMano,
-  testoPrezzoServizio,
   useOrariLiberiSalone,
   type BarbiereDelSalone,
   type ServizioDelSalone,
 } from '@/lib/gestionale';
 import { useOggiNelSalone } from '@/lib/gestionale/adesso';
 import { adessoServer } from '@/lib/orologio';
+import { prezzoDiListino } from '@/lib/prezzo';
 import { formattaOra, partiNelFuso } from '@/lib/salone/fuso';
 import { tema } from '@/theme';
 import { scalaTestoInColonna, useScalaTesto } from '@/theme/scala-sito';
@@ -51,7 +51,7 @@ export function SceltaServizio({ servizi, scelto, onScegli }: PropsSceltaServizi
           key={s.id}
           titolo={s.nome}
           dettaglio={testoDurata(s.durataMinuti)}
-          valore={testoPrezzoServizio(s.prezzoCentesimi)}
+          valore={prezzoDiListino(s.prezzoCentesimi)}
           selezionata={s.id === scelto}
           onPress={() => onScegli(s.id)}
           testID={`servizio-${s.id}`}

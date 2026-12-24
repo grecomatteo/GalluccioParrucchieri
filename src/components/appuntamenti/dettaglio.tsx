@@ -35,12 +35,8 @@ import {
 import { useAggiungiAlCalendario } from '@/lib/calendario/usa';
 import { ricordaEsitoMostrato } from '@/lib/notifiche/tipi';
 import { adessoServer } from '@/lib/orologio';
-import {
-  erroreDiPrenotazione,
-  prezzoEsteso,
-  useRegole,
-  type ErrorePrenotazione,
-} from '@/lib/prenotazione';
+import { erroreDiPrenotazione, useRegole, type ErrorePrenotazione } from '@/lib/prenotazione';
+import { prezzoInEuro } from '@/lib/prezzo';
 import { collegamentiContatti, useSalone, type Collegamenti } from '@/lib/salone';
 import { tema } from '@/theme';
 import { useInColonna } from '@/theme/scala-sito';
@@ -261,7 +257,7 @@ function Contenuto({
           { etichetta: 'Durata', valore: durataTesto(a) },
           {
             etichetta: futuro ? 'Da pagare in salone' : 'Prezzo',
-            valore: prezzoEsteso(a.prezzoCentesimi),
+            valore: prezzoInEuro(a.prezzoCentesimi),
           },
         ]}
       />

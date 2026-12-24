@@ -71,11 +71,3 @@ export function cosaAppuntamento(app: Pick<ProssimoAppuntamento, 'servizio' | 'b
   const servizio = app.servizio ?? 'Il tuo appuntamento';
   return app.barbiere ? `${servizio} con ${app.barbiere}` : servizio;
 }
-
-/** "28€" per il numero grande in trasparenza; senza decimali se sono zero. */
-export function prezzoBreve(centesimi: number): string | undefined {
-  if (!Number.isFinite(centesimi) || centesimi <= 0) return undefined;
-  const euro = centesimi / 100;
-  const testo = Number.isInteger(euro) ? String(euro) : euro.toFixed(2).replace('.', ',');
-  return `${testo}€`;
-}

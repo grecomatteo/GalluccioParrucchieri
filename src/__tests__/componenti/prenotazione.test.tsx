@@ -25,14 +25,16 @@ describe('RigaSelezionabile', () => {
         titolo="Sfumatura"
         dettaglio="40 min"
         sottotitolo="Bassa, media o alta"
-        valore="22€"
+        valore="22 €"
         selezionata={false}
         onPress={tocco}
       />,
     );
-    const riga = screen.getByRole('radio', { name: 'Sfumatura, 40 min, 22€, Bassa, media o alta' });
+    const riga = screen.getByRole('radio', {
+      name: 'Sfumatura, 40 min, 22 €, Bassa, media o alta',
+    });
     expect(riga).not.toBeChecked();
-    expect(screen.getByText('22€')).toHaveStyle({ fontVariant: ['tabular-nums'] });
+    expect(screen.getByText('22 €')).toHaveStyle({ fontVariant: ['tabular-nums'] });
     await fireEvent.press(riga);
     expect(tocco).toHaveBeenCalledTimes(1);
   });

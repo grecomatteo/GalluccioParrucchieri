@@ -216,7 +216,7 @@ function Riepilogo({ dati, r }: { dati: OrariDelSalone; r: RiepilogoChiusura }) 
             testID="conferma-riapri"
           />
           <Pulsante
-            titolo="Annulla"
+            titolo="No, lascia chiuso"
             variante="secondario"
             disattivato={riapertura.isPending}
             onPress={() => setPannello(false)}

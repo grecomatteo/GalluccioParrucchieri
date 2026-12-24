@@ -19,6 +19,20 @@ describe('RigaDiElenco', () => {
     expect(screen.queryByTestId('icona-avanti', { includeHiddenElements: true })).toBeNull();
   });
 
+  it('un’azione che non apre una pagina non ha la freccia', async () => {
+    await render(<RigaDiElenco titolo="Esci" onPress={() => {}} freccia={false} />);
+    expect(screen.getByRole('button', { name: 'Esci' })).toBeOnTheScreen();
+    expect(screen.queryByTestId('icona-avanti', { includeHiddenElements: true })).toBeNull();
+  });
+
+  it('il marchio occupa lo stesso posto di un’icona: i testi restano in colonna', async () => {
+    await render(<RigaDiElenco titolo="WhatsApp" marchio="whatsapp" onPress={() => {}} />);
+    const marchio = screen.getByTestId('marchio-whatsapp', { includeHiddenElements: true });
+    const { width } = StyleSheet.flatten(marchio.props.style);
+    const { margin } = StyleSheet.flatten(marchio.parent?.props.style);
+    expect(width + margin * 2).toBe(tema.misura.icona);
+  });
+
   it('con azione: pulsante con freccia decorativa, area toccabile di almeno 44', async () => {
     const tocco = jest.fn();
     await render(<RigaDiElenco titolo="Notifiche" onPress={tocco} />);

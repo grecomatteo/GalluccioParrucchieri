@@ -925,7 +925,7 @@ function Intestazione({ spostando, fisso }: { spostando: boolean; fisso?: ModoFi
     : fisso === 'cambia'
       ? ['Appuntamento fisso', 'Cosa cambia?']
       : fisso === 'rinnova'
-        ? ['Appuntamento fisso', 'Rinnova']
+        ? ['Appuntamento fisso', 'Rinnova.']
         : ['Nuovo appuntamento', 'Chi viene?'];
   return (
     <View style={{ gap: tema.spazio.s }}>

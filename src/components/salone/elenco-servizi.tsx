@@ -21,7 +21,6 @@ import {
   testoChiLoFa,
   testoDurataServizio,
   testoErroreServizio,
-  testoPrezzoServizio,
   useRiordinaServizi,
   useServiziDelSalone,
   useSoloLettura,
@@ -30,6 +29,7 @@ import {
   type ServizioDelSalone,
 } from '@/lib/gestionale';
 import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
+import { prezzoDiListino } from '@/lib/prezzo';
 import { tema } from '@/theme';
 import { useFinestraStrettissima } from '@/theme/scala-sito';
 
@@ -39,7 +39,7 @@ export const testoSenzaReteServizi =
 const spiegazione =
   Platform.OS === 'web'
     ? 'I clienti li vedono in quest’ordine. Tocca un servizio per cambiarlo, usa le frecce per spostarlo.'
-    : 'I clienti li vedono in quest’ordine. Tocca un servizio per cambiarlo, tieni premuta la maniglia per spostarlo.';
+    : 'I clienti li vedono in quest’ordine. Tocca un servizio per cambiarlo, trascina la maniglia o toccala per spostarlo.';
 
 export function ElencoServizi() {
   const lettura = useServiziDelSalone();
@@ -106,6 +106,7 @@ function Elenco({ dati }: { dati: ServiziDelSalone }) {
       piede={
         <Pulsante
           titolo="Aggiungi servizio"
+          icona="piu"
           onPress={() => router.push('/salone/servizi/nuovo')}
           testID="aggiungi-servizio"
         />
@@ -154,7 +155,7 @@ function RigaServizio({
 }) {
   const dettagli = [
     testoDurataServizio(servizio, barbieri),
-    testoPrezzoServizio(servizio.prezzoCentesimi),
+    prezzoDiListino(servizio.prezzoCentesimi),
     testoChiLoFa(servizio, barbieri),
   ].join(' · ');
   const nascosto = motivoNascosto(servizio, barbieri);

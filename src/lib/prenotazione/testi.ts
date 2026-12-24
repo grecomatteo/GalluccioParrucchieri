@@ -9,8 +9,8 @@ import {
   partiNelFuso,
   type PartiData,
 } from '@/lib/salone/fuso';
+import { prezzoInEuro } from '@/lib/prezzo';
 
-import { prezzoEsteso } from './catalogo';
 import { aggiungiGiorni, chiaveGiorno, dataLocale } from './orari';
 
 type Vicinanza = 'oggi' | 'domani' | null;
@@ -127,7 +127,7 @@ export function rigaSpostamento(
 ): string {
   const parti = [`Spostato da ${giornoEOraInFrase(vecchio.inizio, fuso)}.`];
   if (vecchio.prezzoCentesimi !== nuovo.prezzoCentesimi) {
-    parti.push(`Il prezzo ora è ${prezzoEsteso(nuovo.prezzoCentesimi)}.`);
+    parti.push(`Il prezzo ora è ${prezzoInEuro(nuovo.prezzoCentesimi)}.`);
   }
   parti.push('Se l’avevi nel calendario, togli l’evento vecchio.');
   return parti.join(' ');
