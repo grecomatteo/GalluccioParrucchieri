@@ -1,7 +1,8 @@
 // Sul sito react-native-web scrive nell'HTML solo gli attributi aria-*: qui si prova che i
 // componenti li danno quando girano nel browser (Platform.OS = 'web').
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Platform } from 'react-native';
+import { Platform, View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ariaSito } from '@/components/accessibilita';
 import { BarraAlta } from '@/components/barra-alta';
@@ -10,7 +11,9 @@ import { Campo } from '@/components/campo';
 import { Casella } from '@/components/casella';
 import { CampoCodice } from '@/components/campo-codice';
 import { Interruttore } from '@/components/interruttore';
-import { Titolo } from '@/components/testo';
+import { PannelloDalBasso } from '@/components/pannello';
+import { Testo, Titolo } from '@/components/testo';
+import { areaPrincipale } from '@/lib/navigazione/area-principale';
 
 const voci = [
   { chiave: 'home', nome: 'Home', icona: 'home' },
@@ -115,6 +118,53 @@ describe('sul sito', () => {
     const [schermata, sezione] = screen.getAllByRole('header');
     expect(schermata?.props['aria-level']).toBe(1);
     expect(sezione?.props['aria-level']).toBe(2);
+  });
+
+  it('un’intestazione senza livello è di secondo: di primo c’è solo il titolo della schermata', async () => {
+    await render(
+      <>
+        <Testo accessibilityRole="header">Orari</Testo>
+        <Testo accessibilityRole="header" {...ariaSito({ 'aria-level': 3 })}>
+          Lunedì
+        </Testo>
+        <Testo>Aperto</Testo>
+      </>,
+    );
+    expect(screen.getByText('Orari').props['aria-level']).toBe(2);
+    expect(screen.getByText('Lunedì').props['aria-level']).toBe(3);
+    expect(screen.getByText('Aperto').props['aria-level']).toBeUndefined();
+  });
+
+  it('il pannello ha un nome: il titolo, o `nome` quando il titolo non c’è', async () => {
+    const nomeCon = async (props: { titolo?: string; nome?: string }) => {
+      const { unmount } = await render(
+        <SafeAreaProvider
+          initialMetrics={{
+            frame: { x: 0, y: 0, width: 390, height: 844 },
+            insets: { top: 0, left: 0, right: 0, bottom: 0 },
+          }}
+        >
+          <PannelloDalBasso visibile onChiudi={() => {}} {...props}>
+            <View />
+          </PannelloDalBasso>
+        </SafeAreaProvider>,
+      );
+      const nome = /"aria-label":"([^"]*)"/.exec(JSON.stringify(screen.toJSON()))?.[1];
+      await unmount();
+      return nome;
+    };
+    expect(await nomeCon({ titolo: 'Spostare?' })).toBe('Spostare?');
+    expect(await nomeCon({ nome: 'Appuntamento' })).toBe('Appuntamento');
+  });
+
+  it('ogni schermata sta nell’area principale; i gruppi con un menu loro no', () => {
+    const children = <View />;
+    expect(areaPrincipale({ children, route: { name: 'accesso' } }).props).toMatchObject({
+      role: 'main',
+    });
+    expect(areaPrincipale({ children, route: { name: '(gestionale)' } })).toBe(children);
+    jest.replaceProperty(Platform, 'OS', 'ios');
+    expect(areaPrincipale({ children, route: { name: 'accesso' } })).toBe(children);
   });
 
   it("l'errore di un campo è collegato al campo e lo segna non valido", async () => {

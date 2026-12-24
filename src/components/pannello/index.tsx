@@ -13,6 +13,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { ariaSito } from '@/components/accessibilita';
 import { Titolo } from '@/components/testo';
 import { useMarginiDelloSchermo } from '@/components/zona-sicura';
 import { tema, useLarghezza } from '@/theme';
@@ -28,6 +29,8 @@ export type PropsPannello = {
   visibile: boolean;
   onChiudi: () => void;
   titolo?: string;
+  /** Nome del pannello per lo screen reader, se non ha `titolo` (il dettaglio dell'agenda). */
+  nome?: string;
   /** Nome del velo per lo screen reader, che lo usa per chiudere. */
   etichettaChiudi?: string;
   /**
@@ -47,6 +50,7 @@ export function PannelloDalBasso({
   visibile,
   onChiudi,
   titolo,
+  nome = titolo,
   etichettaChiudi = 'Chiudi',
   chiudibile = true,
   onChiuso,
@@ -140,6 +144,7 @@ export function PannelloDalBasso({
 
   return (
     <Modal
+      {...ariaSito({ 'aria-label': nome })}
       visible={montato}
       transparent
       animationType="none"
