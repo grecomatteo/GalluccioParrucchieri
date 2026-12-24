@@ -126,5 +126,10 @@
       "eslint --max-warnings 0 --no-warn-ignored --fix"
     ],
     "!(*.{js,jsx,ts,tsx,cjs,mjs})": "prettier --write --ignore-unknown"
+  },
+  "overrides": {
+    "react-native-svg": {
+      "css-select": "7.0.0"
+    }
   }
 }
