@@ -4,8 +4,9 @@
 //
 // Una prova si salta solo se è passata con la stessa impronta, fatta di:
 //   - il contenuto dei file che quella prova guarda, com'è nella cartella (anche non nel commit);
-//   - le migrazioni applicate davvero al database locale, con il loro testo: una migrazione
-//     corretta e riapplicata con `npm run db:reset` cambia l'impronta anche a file uguali.
+//   - il database locale di adesso: quale contenitore, quando è partito e le migrazioni applicate
+//     davvero, con il loro testo. Un riavvio o un `npm run db:reset` fa rifare le prove.
+// Non si vede una funzione cambiata a mano con psql: lo schema si cambia solo con le migrazioni.
 // Nel dubbio (impronta che non si può calcolare, segni illeggibili) la prova si fa.
 // I segni stanno nella cartella .git: non si condividono e la CI non li usa, rifà sempre tutto.
 'use strict';
@@ -16,12 +17,12 @@ const fs = require('node:fs');
 const DIPENDENZE = ['package.json', 'package-lock.json'];
 
 /**
- * Impronta dei file che contano (`riguarda`) e delle migrazioni applicate; null se queste non si
- * conoscono. `leggi(file)` dà il contenuto, o null se il file non c'è più.
+ * Impronta dei file che contano (`riguarda`) e del database locale; null se questo non si conosce.
+ * `leggi(file)` dà il contenuto, o null se il file non c'è più.
  */
-function impronta({ file, riguarda, leggi, migrazioni }) {
-  if (!migrazioni) return null;
-  const hash = createHash('sha256').update(`migrazioni\0${migrazioni}\0`);
+function impronta({ file, riguarda, leggi, database }) {
+  if (!database) return null;
+  const hash = createHash('sha256').update(`database\0${database}\0`);
   const scelti = file.filter((f) => riguarda(f) || DIPENDENZE.includes(f));
   for (const nome of [...new Set(scelti)].sort()) {
     const contenuto = leggi(nome);

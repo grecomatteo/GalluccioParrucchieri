@@ -144,26 +144,35 @@ function supabaseAcceso() {
   );
 }
 
-/** Le migrazioni applicate al database locale, testo compreso; null se non si leggono. */
-function migrazioniApplicate() {
+/**
+ * Il database locale di adesso: il contenitore, quando è partito (configurazione, immagini e dati
+ * nuovi entrano con un riavvio o un db:reset) e le migrazioni applicate, testo compreso.
+ * null se non si legge.
+ */
+function databaseLocale() {
   const config = fs.readFileSync(path.join('supabase', 'config.jsonc'), 'utf8');
   const progetto = /"project_id"\s*:\s*"([^"]+)"/.exec(config)?.[1];
-  const contenitore = process.env.DB_CONTAINER ?? `supabase_db_${progetto}`;
+  const contenitore = `supabase_db_${progetto}`;
   const sql = `select md5(string_agg(version || ':' || coalesce(array_to_string(statements, ';'), ''), '|' order by version))
 from supabase_migrations.schema_migrations`;
-  const { status, stdout } = spawnSync(
-    'docker',
-    ['exec', '-i', contenitore, 'psql', '-U', 'postgres', '-XtA', '-c', sql],
-    { encoding: 'utf8' },
-  );
-  return status === 0 && stdout.trim() ? stdout.trim() : null;
+  const docker = (...argomenti) => {
+    const { status, stdout } = spawnSync('docker', argomenti, { encoding: 'utf8' });
+    return status === 0 ? stdout.trim() : '';
+  };
+  const avvio = docker('inspect', '-f', '{{.Id}} {{.State.StartedAt}}', contenitore);
+  const migrazioni = docker('exec', contenitore, 'psql', '-U', 'postgres', '-XtA', '-c', sql);
+  return avvio && migrazioni ? `${avvio} ${migrazioni}` : null;
 }
+
+/** Variabili che cambiano le prove: soglie doppie (CI), un altro database, giri in più o in meno. */
+const provaSuMisura = (env) =>
+  Object.keys(env).some(
+    (nome) => nome === 'CI' || nome === 'DB_CONTAINER' || nome.startsWith('STRESS_'),
+  );
 
 /** Lancia una prova lunga, se non è già passata su questi file e questo database. */
 function provaLunga(prova) {
-  // Una prova ridotta o allungata con STRESS_… non vale come quella intera, e chi la chiede la vuole.
-  if (Object.keys(process.env).some((nome) => nome.startsWith('STRESS_')))
-    return esegui(`npm run ${prova}`);
+  if (provaSuMisura(process.env)) return esegui(`npm run ${prova}`);
   const elenco = () =>
     git(['ls-files', '-z', '--cached', '--others', '--exclude-standard'])
       .split('\0')
@@ -176,7 +185,7 @@ function provaLunga(prova) {
         file: elenco(),
         riguarda: (file) => proveConDatabase([file]).database,
         leggi,
-        migrazioni: migrazioniApplicate(),
+        database: databaseLocale(),
       }),
     registro: segni(path.join(git(['rev-parse', '--git-dir']), 'prove-database-ok.json')),
     lancia: (nome) => esegui(`npm run ${nome}`),
@@ -303,4 +312,11 @@ function main([modo]) {
 
 if (require.main === module) process.exit(main(process.argv.slice(2)));
 
-module.exports = { commitDaControllare, branchRemoti, proveConDatabase, ASPETTO, EXPO_DOCTOR };
+module.exports = {
+  commitDaControllare,
+  branchRemoti,
+  proveConDatabase,
+  provaSuMisura,
+  ASPETTO,
+  EXPO_DOCTOR,
+};

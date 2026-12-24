@@ -15,7 +15,7 @@ describe('impronta', () => {
       file: Object.keys(tutti),
       riguarda: (file) => file.startsWith('supabase/'),
       leggi: (file) => (tutti[file] === null ? null : Buffer.from(tutti[file])),
-      migrazioni: 'abc',
+      database: 'abc',
       ...altro,
     });
   };
@@ -33,12 +33,12 @@ describe('impronta', () => {
     expect(calcola(cambi)).not.toBe(calcola());
   });
 
-  it('cambia se il database ha altre migrazioni applicate, a file uguali', () => {
-    expect(calcola({}, { migrazioni: 'def' })).not.toBe(calcola());
+  it('cambia se il database è un altro, a file uguali', () => {
+    expect(calcola({}, { database: 'def' })).not.toBe(calcola());
   });
 
-  it('senza sapere le migrazioni applicate non c’è impronta', () => {
-    expect(calcola({}, { migrazioni: null })).toBeNull();
+  it('senza conoscere il database non c’è impronta', () => {
+    expect(calcola({}, { database: null })).toBeNull();
   });
 });
 
