@@ -9,7 +9,8 @@ export const filtriClienti = [
   { id: 'premio_pronto', nome: 'Premio pronto' },
   { id: 'senza_app', nome: 'Senza app' },
 ] as const;
-export type FiltroClienti = (typeof filtriClienti)[number]['id'];
+/** `con_app` non è una pillola: serve a scegliere l'account a cui collegare una scheda. */
+export type FiltroClienti = (typeof filtriClienti)[number]['id'] | 'con_app';
 
 /** Quanto si aspetta dopo l'ultima lettera: di più che in "Chi viene?", qui si rilegge una pagina. */
 export const attesaElenco = 300;

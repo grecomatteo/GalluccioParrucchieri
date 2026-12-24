@@ -43,7 +43,7 @@ Le fanno le guardie nei layout dei gruppi (`src/lib/ruolo/guardie.tsx`), quindi 
   agenda/                  /agenda: viste "Giorno", "Settimana" ed "Elenco" (?giorno=AAAA-MM-GG, ?vista=settimana|elenco, ?barbiere=…, ?filtro=…)
                            /agenda/<id>: dettaglio (schermata 26); /agenda/nuovo?barbiere=…&inizio=…: nuovo appuntamento (27, 46)
                            /agenda/fine-giornata?giorno=AAAA-MM-GG: chi è venuto (29)
-  clienti/                 /clienti: elenco (schermata 30); /clienti/leggi-qr: QR del premio (32); /clienti/<id>: scheda (31);
+  clienti/                 /clienti: elenco (schermata 30); /clienti/leggi-qr: QR del premio (32); /clienti/collega?scheda=<id>: un account per chi era senza app; /clienti/<id>: scheda (31);
                            /clienti/prenota?cliente=<id>: nuovo appuntamento con il cliente già scelto
   avvisi.tsx               /avvisi: "Arriva con la prossima versione" (tappa 5); solo proprietario
   salone/                  /salone: elenco (schermata 35); /salone/account, /contatti, /regole, /accessi, /persona,
@@ -386,6 +386,18 @@ Schermata 32 (tappa 4): `/clienti/leggi-qr`, dall'elenco e dalla scheda di chi h
 - **"Prenota per Marco"**: `/clienti/prenota?cliente=<id>` è il [nuovo appuntamento](#nuovo-appuntamento) con il cliente già scelto. Salvato, si torna alla scheda, dove il riquadro "Prossimo" è già aggiornato. Nell'indirizzo c'è solo l'id, mai il nome.
 - **Casi rari**: un id che non è un uuid non chiede niente al server; un cliente che sparisce con la scheda aperta (account eliminato) diventa "Non lo trovo" e i suoi dati escono dallo schermo; una carta che non si legge per intero è un errore, mai numeri inventati; una riga dello storico di un tipo sconosciuto si salta; un errore sulla pagina dopo si riprova senza perdere quelle lette. Senza rete si guarda e basta.
 - **Prova**: `scheda-cliente.test.ts` (lettura e testi), `schermata-scheda-cliente.test.tsx` (router, schede del menu e cache veri), le schermate `gestionale-cliente…` e `gestionale-agenda-dettaglio-confermato` su tutti i dispositivi.
+
+## Collegare un cliente senza app
+
+`/clienti/collega?scheda=<id>` (tappa 4, F1-16, T4-04), da "Collega a un account" nella scheda di chi non ha l'app. Chi veniva già in salone si registra: appuntamenti, timbri e premi passano sul suo account e la scheda sparisce. Non si annulla. `CollegaCliente` (`src/components/clienti/collega-cliente.tsx`), regole e testi in `src/lib/gestionale/collega.ts`, funzione `salone_collega_cliente` ([backend](backend.md)).
+
+- **Chi**: solo il proprietario. Il pulsante c'è quando `scheda_cliente` manda `candidati` (anche vuoto); un barbiere che apre l'indirizzo legge che non può, e il database rifiuta comunque.
+- **Scelta**: prima gli account con lo stesso telefono, poi la ricerca tra chi ha l'app (`elenco_clienti` con `con_app`, al più 20 righe). La ricerca parte solo quando si scrive.
+- **Conferma**: le due persone una accanto all'altra e cosa succede alla carta (`anteprimaCollega`, le stesse regole di `regola_premi`): dove arriva, se si riempie, quanti timbri si perdono. Ricorda di farlo con la persona davanti, perché il telefono uguale non è una prova.
+- **Due appuntamenti futuri alla stessa ora** (`appuntamenti_sovrapposti`): non cambia niente; compaiono giorno e ora, e il tocco apre l'appuntamento da spostare. Quelli del passato restano senza cliente e l'esito lo dice.
+- **Risposta persa**: l'app ripete da sola. Se la seconda volta la scheda non c'è più e l'account sì, il collegamento era arrivato: lo dice senza numeri. Se la rete non torna non dà per fatto niente; quando la scheda risulta sparita porta all'account.
+- **Dopo**: si apre la scheda dell'account e "indietro" torna all'elenco, mai alla scheda che non c'è più.
+- **Prova**: `schermata-collega.test.tsx` (router vero, doppio tocco, account eliminato tra scelta e conferma, chi non può, anteprime e testi) e le schermate `gestionale-collega…`.
 
 ## Nuovo appuntamento: "Chi viene?"
 

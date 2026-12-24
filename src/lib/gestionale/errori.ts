@@ -179,6 +179,12 @@ const perHint: Record<string, (c: ContestoErrore) => Testo> = {
     titolo: 'Questo codice non vale',
     testo: 'Fai girare di nuovo la carta al cliente.',
   }),
+  // Collegare una scheda a un account (0057): lo decide il proprietario, spostandone uno.
+  appuntamenti_sovrapposti: () => ({
+    azione: 'ricarica',
+    titolo: 'Ha due appuntamenti alla stessa ora',
+    testo: 'Spostane uno e riprova. Non è cambiato niente.',
+  }),
   // Appuntamenti fissi (0036).
   nessuna_data: () => ({
     azione: 'ricarica',

@@ -1,0 +1,165 @@
+// Collegare un cliente senza app al suo account (migrazione 0057): appuntamenti, timbri e premi della
+// scheda passano sull'account e la scheda sparisce. Non si annulla: solo il proprietario, con la
+// persona davanti. Il telefono uguale è un suggerimento, non una prova.
+import type { ClientSupabase } from '@/lib/supabase';
+import { leggiIstante } from '@/lib/salone/appuntamento';
+
+import { erroreDelSalone } from './errori';
+import { useOperazione } from './operazioni';
+import { leggiScheda, type CartaCliente } from './scheda-cliente';
+import { esitoIncerto } from './timbri';
+
+export type EsitoCollega = {
+  appuntamenti: number;
+  /** Restano senza cliente: nel passato si sovrapponevano a uno dell'account. */
+  staccati: number;
+  timbri: number;
+  premi: number;
+  persi: number;
+};
+
+const numero = (v: unknown): number | null =>
+  typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 ? v : null;
+
+function esito(json: unknown): EsitoCollega | null {
+  const o = (json ?? {}) as Record<string, unknown>;
+  const [appuntamenti, timbri, premi] = [numero(o.appuntamenti), numero(o.timbri), numero(o.premi)];
+  // Riuscito ma illeggibile: non è un errore, la scheda è già passata.
+  if (appuntamenti === null || timbri === null || premi === null) return null;
+  return {
+    appuntamenti,
+    timbri,
+    premi,
+    staccati: numero(o.staccati) ?? 0,
+    persi: numero(o.persi) ?? 0,
+  };
+}
+
+export type Collega = {
+  scheda: string;
+  cliente: string;
+  /** Un tentativo di prima, per gli stessi due, è finito senza risposta. */
+  incerto?: boolean;
+};
+
+/** Quanto si aspetta prima di riprovare da soli, dopo una risposta persa. */
+const attese = [600, 1500];
+
+/**
+ * Collega. Se la risposta si perde ripete da sola: la seconda volta il server dice `non_trovato`,
+ * perché la scheda è già passata. Se l'account c'è ancora vuol dire fatto (`null`: senza numeri).
+ */
+export async function collegaCliente(
+  client: ClientSupabase,
+  { scheda, cliente, incerto = false }: Collega,
+): Promise<EsitoCollega | null> {
+  let perso = incerto;
+  for (const attesa of [...attese, null]) {
+    const { data, error } = await client.rpc('salone_collega_cliente', { scheda, cliente });
+    if (!error) return esito(data);
+    if (perso && erroreDelSalone(error).codice === 'non_trovato') {
+      await leggiScheda(client, cliente);
+      return null;
+    }
+    if (attesa === null || !esitoIncerto(error)) throw error;
+    perso = true;
+    await new Promise((fatto) => setTimeout(fatto, attesa));
+  }
+  return null;
+}
+
+export function useCollegaCliente() {
+  return useOperazione(collegaCliente, { id: () => null });
+}
+
+// --- Testi --------------------------------------------------------------------------------
+
+const quanti = (n: number, uno: string, molti: string) => (n === 1 ? `1 ${uno}` : `${n} ${molti}`);
+const persi = (n: number) =>
+  n === 0 ? '' : n === 1 ? ' 1 timbro in più si perde.' : ` ${n} timbri in più si perdono.`;
+
+/** Come sarà la carta dell'account, con le regole del database (`regola_premi`). */
+export function anteprimaCollega(scheda: CartaCliente, account: CartaCliente): string {
+  const premi = scheda.pronti.length + account.pronti.length;
+  const insieme = scheda.timbri + account.timbri;
+  if (premi > 0) {
+    const inizio =
+      account.pronti.length === 0
+        ? `Passa anche ${quanti(premi, 'premio pronto', 'premi pronti')}: la carta diventa piena.`
+        : scheda.pronti.length === 0
+          ? 'La sua carta è già piena.'
+          : `Le due carte sono piene: avrà ${premi} premi da usare, uno alla volta.`;
+    if (insieme === 0) return inizio;
+    return `${inizio} ${insieme === 1 ? '1 timbro si perde.' : `${insieme} timbri si perdono.`}`;
+  }
+  if (insieme >= account.totale) {
+    return `La carta si riempie e il premio è pronto.${persi(insieme - account.totale)}`;
+  }
+  return scheda.timbri === 0
+    ? `La carta resta a ${insieme} su ${account.totale}.`
+    : `La carta passa da ${account.timbri} a ${insieme} su ${account.totale}.`;
+}
+
+export function testoEsitoCollega(e: EsitoCollega | null, totale: number): string {
+  if (!e) return 'La sua storia è sulla sua carta.';
+  const passati =
+    e.appuntamenti === 0
+      ? 'Non c’erano appuntamenti da passare.'
+      : e.appuntamenti === 1
+        ? 'È passato 1 appuntamento.'
+        : `Sono passati ${e.appuntamenti} appuntamenti.`;
+  const staccati =
+    e.staccati === 0
+      ? ''
+      : e.staccati === 1
+        ? ' 1 del passato era alla stessa ora di un altro e resta senza cliente.'
+        : ` ${e.staccati} del passato erano alla stessa ora di altri e restano senza cliente.`;
+  const carta =
+    e.premi === 0
+      ? ` La carta è a ${e.timbri} su ${totale}.`
+      : e.premi === 1
+        ? ' La carta è piena e il premio è pronto.'
+        : ` La carta è piena, con ${e.premi} premi da usare.`;
+  const andati =
+    e.persi === 0
+      ? ''
+      : e.persi === 1
+        ? ' 1 timbro in più è andato perso.'
+        : ` ${e.persi} timbri in più sono andati persi.`;
+  return `${passati}${staccati}${carta}${andati}`;
+}
+
+/** Gli appuntamenti futuri della scheda alla stessa ora di uno dell'account: uno va spostato. */
+export type Sovrapposto = { id: string; inizio: string };
+
+export function sovrappostiDaErrore(errore: unknown): Sovrapposto[] {
+  if (erroreDelSalone(errore).codice !== 'appuntamenti_sovrapposti') return [];
+  try {
+    const voci: unknown = JSON.parse(String((errore as { details?: unknown }).details));
+    if (!Array.isArray(voci)) return [];
+    const letti = voci.flatMap((v): Sovrapposto[] => {
+      const { scheda, inizio } = (v ?? {}) as Record<string, unknown>;
+      return typeof scheda === 'string' && typeof inizio === 'string' && leggiIstante(inizio)
+        ? [{ id: scheda, inizio }]
+        : [];
+    });
+    // Uno della scheda può toccarne due dell'account: si mostra una volta.
+    return [...new Map(letti.map((s) => [s.id, s])).values()];
+  } catch {
+    return [];
+  }
+}
+
+/** I rifiuti, detti per il collegamento. */
+export function testoErroreCollega(errore: unknown): string {
+  if (esitoIncerto(errore)) {
+    return 'Non sappiamo se è arrivato. Tocca di nuovo: non può succedere due volte.';
+  }
+  const e = erroreDelSalone(errore);
+  if (e.codice === '42501') return 'Può collegare un cliente solo il proprietario.';
+  if (e.codice === 'non_trovato') return 'La scheda o l’account non ci sono più.';
+  if (e.codice === 'appuntamento_cambiato') {
+    return 'Qualcuno ha appena cambiato questa scheda. Non è cambiato niente: riprova.';
+  }
+  return `${e.titolo}. ${e.testo}`;
+}
