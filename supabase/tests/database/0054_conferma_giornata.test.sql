@@ -11,7 +11,7 @@ set local timezone = 'Europe/Rome';
 select tests.svuota_salone();
 update public.impostazioni_salone set carta_timbri = 10, giorni_conferma = 7, fuso_orario = 'Europe/Rome';
 
-select plan(70);
+select plan(81);
 
 create function pg_temp.errore(comando text)
 returns text
@@ -121,18 +121,18 @@ select tests.come(:'luigi');
 select is(public.giornate_da_confermare() #>> '{giornate,0,da_confermare}', '5', 'il proprietario vede tutti');
 select tests.come(:'marco_utente');
 select is(pg_temp.conferma(1, array[:'m1', :'m2']::uuid[]),
-  '{"venuti": 2, "non_venuti": 0, "timbri": 2, "premi": 0, "restano": 1, "saltati": []}'::jsonb,
+  '{"venuti": 2, "non_venuti": 0, "timbri": 2, "carta_piena": 0, "premi": 0, "restano": 1, "saltati": []}'::jsonb,
   'chi_e_arrivato_dopo_resta_da_confermare: ciò che non è in lista si conta e basta');
 select is(array[pg_temp.stato(:'m1'), pg_temp.stato(:'m2'), pg_temp.stato(:'m3')], array['svolto+', 'svolto+', 'prenotato'], 'stati');
 select is(array[pg_temp.timbri(:'anna'), pg_temp.timbri(:'franco')], array[1, 1], 'un timbro anche a chi non ha l''app');
 select is(pg_temp.conferma(1, array[:'m1', :'m2']::uuid[]) - 'saltati',
-  '{"venuti": 0, "non_venuti": 0, "timbri": 0, "premi": 0, "restano": 1}'::jsonb, 'ripetere_non_cambia_niente');
+  '{"venuti": 0, "non_venuti": 0, "timbri": 0, "carta_piena": 0, "premi": 0, "restano": 1}'::jsonb, 'ripetere_non_cambia_niente');
 select is(pg_temp.motivi(pg_temp.conferma(1, array[:'m1', :'m2']::uuid[])), 'gia_confermato,gia_confermato', 'e dice perché');
 select is(pg_temp.timbri(:'anna'), 1, 'nessun timbro doppio');
 
 select tests.come(:'luigi');
 select is(pg_temp.conferma(1, array[:'g2', :'m3']::uuid[], array[:'g1']::uuid[]) - 'saltati',
-  '{"venuti": 2, "non_venuti": 1, "timbri": 1, "premi": 0, "restano": 0}'::jsonb, 'il proprietario conferma per tutti');
+  '{"venuti": 2, "non_venuti": 1, "timbri": 1, "carta_piena": 0, "premi": 0, "restano": 0}'::jsonb, 'il proprietario conferma per tutti');
 select is(pg_temp.stato(:'g1'), 'mancato+', 'non venuto, confermato');
 select is(pg_temp.timbri(:'bruno'), 0, 'e senza timbro');
 select is(public.giornate_da_confermare() -> 'giornate', '[]'::jsonb, 'niente più da confermare');
@@ -148,7 +148,7 @@ select public.salone_segna_mancato(:'n2', true);
 select is(jsonb_path_query_array(public.fine_giornata(pg_temp.oggi() - 2), '$.appuntamenti[*].confermato'), '[false, false]'::jsonb,
   'segnati non venuti durante il giorno: ancora da confermare');
 select is(pg_temp.conferma(2, array[:'n2']::uuid[], array[:'n1']::uuid[]) - 'saltati',
-  '{"venuti": 1, "non_venuti": 1, "timbri": 1, "premi": 0, "restano": 0}'::jsonb, 'conferma e ribalta');
+  '{"venuti": 1, "non_venuti": 1, "timbri": 1, "carta_piena": 0, "premi": 0, "restano": 0}'::jsonb, 'conferma e ribalta');
 select tests.come_amministratore();
 select is((select count(*)::int from private.storico_appuntamenti where appuntamento_id = :'n1' and azione = 'mancato'), 1,
   'confermare un non venuto già segnato non aggiunge voci al registro');
@@ -212,6 +212,35 @@ select tests.come(:'marco_utente');
 select is(pg_temp.correggi(:'decimo', false), 'consumato', 'premio già usato: il timbro resta consumato');
 select is(public.fine_giornata(pg_temp.oggi() - 3) #>> '{appuntamenti,0,prende_timbro}', 'false', 'e non ne prenderà un altro');
 select is(pg_temp.correggi(:'decimo', true), 'consumato', 'tornato venuto non ne prende un altro');
+
+-- a_carta_piena_niente_timbro: si vede prima, lo dice la conferma, e correggere non toglie niente.
+select tests.come_amministratore();
+select private.muovi_carta((select id from public.carte where cliente_id = :'bruno'), 'a_mano', 10 - pg_temp.timbri(:'bruno')) \g /dev/null
+select pg_temp.app(:'marco', :'bruno', pg_temp.ora(3, '10:00')) as pieno \gset
+select pg_temp.app(:'marco', :'anna', pg_temp.ora(3, '11:00')) as normale \gset
+create function pg_temp.riga(app uuid) returns jsonb language sql as $$
+  select jsonb_build_array(x -> 'prende_timbro', x -> 'carta_piena')
+  from jsonb_array_elements(public.fine_giornata(pg_temp.oggi() - 3) -> 'appuntamenti') x where x ->> 'id' = app::text
+$$;
+grant execute on function pg_temp.riga(uuid) to authenticated;
+select tests.come(:'marco_utente');
+select is(array[pg_temp.riga(:'pieno'), pg_temp.riga(:'normale')], array['[false, true]', '[true, false]']::jsonb[],
+  'fine_giornata dice chi ha la carta piena');
+select is(pg_temp.riga(:'decimo'), '[true, false]'::jsonb, 'chi il timbro l''ha già avuto non cambia');
+select is(pg_temp.conferma(3, array[:'pieno', :'normale']::uuid[]) - 'saltati',
+  '{"venuti": 2, "non_venuti": 0, "timbri": 1, "carta_piena": 1, "premi": 0, "restano": 0}'::jsonb,
+  'a_carta_piena_niente_timbro, e la conferma lo conta a parte');
+select is(pg_temp.riga(:'pieno'), '[false, true]'::jsonb, 'resta scritto anche dopo');
+select is(pg_temp.correggi(:'pieno', false), 'nessuno', 'corretto: non c''era un timbro da togliere');
+select is(pg_temp.correggi(:'pieno', true), 'carta_piena', 'e tornato venuto la carta è ancora piena');
+select tests.come_amministratore();
+update public.premi set stato = 'usato', usato_il = now(), modo = 'a_mano' where stato = 'pronto';
+select tests.come(:'marco_utente');
+select is(pg_temp.riga(:'pieno'), '[false, true]'::jsonb, 'usato il premio, quel taglio resta senza timbro');
+select is(pg_temp.correggi(:'pieno', false), 'nessuno', 'e correggerlo non tocca la carta nuova');
+select is(pg_temp.riga(:'pieno'), '[true, false]'::jsonb, 'da qui un timbro lo prenderebbe');
+select is(pg_temp.correggi(:'pieno', true), 'dato', 'conta la carta com''è alla conferma, non l''ora del taglio');
+select is(pg_temp.timbri(:'bruno'), 1, 'primo timbro della carta nuova');
 
 -- uno_svolto_confermato_si_puo_annullare (il proprietario, da Studio)
 select tests.come(:'luigi');

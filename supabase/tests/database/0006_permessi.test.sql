@@ -197,7 +197,7 @@ select is_empty($$
                       'durata', 'durata_minima', 'buco_inutile', 'fascia_istanti', 'lascia_buco', 'istante_locale',
                       'blocca_numero_timbri', 'regola_premi', 'muovi_carta', 'timbra_appuntamento',
                       'crea_carta', 'riempi_carte', 'giorni_per_confermare', 'puo_confermare',
-                      'rifiuta_conferma', 'nome_breve_scheda')
+                      'rifiuta_conferma', 'nome_breve_scheda', 'persi_per')
     and (case when r.rolname = 'public'
               then exists (select 1 from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
                            where a.grantee = 0 and a.privilege_type = 'EXECUTE')
