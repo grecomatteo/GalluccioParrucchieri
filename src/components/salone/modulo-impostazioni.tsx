@@ -1,4 +1,4 @@
-// L'ossatura comune di "Contatti e mappa" e "Regole delle prenotazioni": legge le impostazioni del
+// L'ossatura comune di "Contatti e mappa", "Regole delle prenotazioni" e "Carta fedeltà": legge le impostazioni del
 // salone, tiene il testo dei campi, controlla prima di partire con gli stessi limiti del database,
 // scrive solo i valori cambiati e torna a Salone. Gli errori vanno sotto il campo giusto (anche
 // quelli del database, dal nome del vincolo); se un altro proprietario ha salvato nel frattempo, il
@@ -15,15 +15,16 @@ import { SchermataModulo } from '@/components/modulo';
 import { Pulsante } from '@/components/pulsante';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import {
+  campoDellaCarta,
   campoDelVincolo,
-  cambiDaScrivere,
   erroreDelSalone,
   useImpostazioniSalone,
   useSalvaImpostazioni,
   useSoloLettura,
-  type CambiImpostazioni,
+  type EsitoCarta,
   type EsitoValidazione,
   type ImpostazioniSalone,
+  type SalvataggioImpostazioni,
 } from '@/lib/gestionale';
 import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
 import { inizioSalone } from '@/lib/ruolo/guardie';
@@ -32,12 +33,16 @@ import { tema } from '@/theme';
 export const testoSenzaRete =
   'Senza rete le impostazioni si possono solo guardare. Salva quando torna la connessione.';
 
-export type ConfigModulo<C extends string, V extends CambiImpostazioni> = {
+const testoIncerto =
+  'Non sappiamo se il salvataggio è arrivato. Ricontrolliamo appena torna la connessione.';
+const testoArrivato = 'Il salvataggio era arrivato: questi sono i valori di adesso.';
+
+export type ConfigModulo<C extends string, V> = {
   /** I campi nell'ordine dello schermo: il primo con un errore prende il fuoco. */
   campi: readonly C[];
   grezziDa: (dati: ImpostazioniSalone) => Record<C, string>;
-  /** I valori letti, per scrivere solo quelli cambiati. */
-  valoriDa: (dati: ImpostazioniSalone) => V;
+  /** Cosa scrivere, dai valori controllati e da quelli letti; `null` se non è cambiato niente. */
+  daScrivere: (valori: V, dati: ImpostazioniSalone) => SalvataggioImpostazioni | null;
   valida: (grezzi: Record<C, string>) => EsitoValidazione<V, C>;
 };
 
@@ -85,7 +90,7 @@ export function uniscitiAllaLettura<C extends string>(
  * finché la persona non ha cambiato niente; dopo, non cancella quello che si sta scrivendo e il
  * salvataggio scopre il conflitto e lo dice.
  */
-export function useModuloImpostazioni<C extends string, V extends CambiImpostazioni>(
+export function useModuloImpostazioni<C extends string, V>(
   config: ConfigModulo<C, V>,
   iniziali: ImpostazioniSalone,
   rileggi: Rileggi,
@@ -94,16 +99,24 @@ export function useModuloImpostazioni<C extends string, V extends CambiImpostazi
   const [valori, setValori] = useState(() => config.grezziDa(iniziali));
   // Aggiornamento durante il render (non in un effetto): niente passaggio con i valori vecchi.
   const [ultimaLettura, setUltimaLettura] = useState(iniziali.versione);
+  const [errori, setErrori] = useState<Partial<Record<C, string>>>({});
+  const [avviso, setAvviso] = useState<Avviso | null>(null);
+  /** I valori nel modulo sono già quelli del database (per esempio dopo una risposta persa). */
+  const giaSalvati = (dati: ImpostazioniSalone) => {
+    const letti = config.valida(valori).valori;
+    return letti !== null && config.daScrivere(letti, dati) === null;
+  };
   if (iniziali.versione !== ultimaLettura) {
     setUltimaLettura(iniziali.versione);
     const intatto = config.campi.every((c) => valori[c] === config.grezziDa(base)[c]);
     if (intatto && iniziali.versione !== base.versione) {
       setBase(iniziali);
       setValori(config.grezziDa(iniziali));
+    } else if (!intatto && giaSalvati(iniziali)) {
+      setBase(iniziali);
+      if (avviso?.testo === testoIncerto) setAvviso({ testo: testoArrivato, tipo: 'informazione' });
     }
   }
-  const [errori, setErrori] = useState<Partial<Record<C, string>>>({});
-  const [avviso, setAvviso] = useState<Avviso | null>(null);
   const salvataggio = useSalvaImpostazioni();
   // Il pulsante si blocca da solo, "Fatto" sulla tastiera no: un ref ferma il secondo invio subito
   // (lo stato di React arriverebbe al render dopo).
@@ -122,7 +135,14 @@ export function useModuloImpostazioni<C extends string, V extends CambiImpostazi
     if (primo) riferimenti.current.get(primo)?.focus();
   }
 
-  async function salva() {
+  function esci() {
+    // Si torna a Salone solo se la pagina è ancora quella in vista.
+    if (!navigazione.isFocused()) return;
+    if (router.canGoBack()) router.back();
+    else router.replace(inizioSalone);
+  }
+
+  async function salva({ ferma, daDire }: Passi<V> = {}) {
     if (occupato.current) return;
     setAvviso(null);
     const esito = config.valida(valori);
@@ -131,16 +151,16 @@ export function useModuloImpostazioni<C extends string, V extends CambiImpostazi
       return;
     }
     setErrori({});
-    const riga = cambiDaScrivere(config.valoriDa(base), esito.valori);
+    if (ferma?.(esito.valori)) return;
+    const daScrivere = config.daScrivere(esito.valori, base);
     occupato.current = true;
     try {
-      await salvataggio.mutateAsync({ versione: base.versione, riga });
-      // Si torna a Salone solo se la pagina è ancora quella in vista.
-      if (!navigazione.isFocused()) return;
-      if (router.canGoBack()) router.back();
-      else router.replace(inizioSalone);
+      const risposta = daScrivere ? await salvataggio.mutateAsync(daScrivere) : null;
+      const testo = daDire?.(risposta);
+      if (testo) setAvviso({ testo, tipo: 'informazione' });
+      else esci();
     } catch (errore) {
-      const campo = campoDelVincolo(errore) as C | null;
+      const campo = (campoDelVincolo(errore) ?? campoDellaCarta(errore)) as C | null;
       if (campo && config.campi.includes(campo)) {
         mostraErrori({ [campo]: 'Il salone non accetta questo valore.' } as Partial<
           Record<C, string>
@@ -150,6 +170,12 @@ export function useModuloImpostazioni<C extends string, V extends CambiImpostazi
       const e = erroreDelSalone(errore);
       if (e.codice === 'impostazioni_cambiate') {
         const { data } = await rileggi();
+        // Era arrivato il nostro salvataggio di prima, con la risposta persa.
+        if (data && giaSalvati(data)) {
+          setBase(data);
+          esci();
+          return;
+        }
         if (data) {
           // I campi cambiati qui restano come li ha scritti la persona, gli altri sono quelli di
           // adesso: al prossimo "Salva" si scrive solo quello che ha cambiato lei.
@@ -161,7 +187,12 @@ export function useModuloImpostazioni<C extends string, V extends CambiImpostazi
         return;
       }
       setAvviso({
-        testo: e.azione === 'rete' ? testoSenzaRete : `${e.titolo}. ${e.testo}`,
+        testo:
+          e.azione !== 'rete'
+            ? `${e.titolo}. ${e.testo}`
+            : (errore as { code?: unknown } | null)?.code === 'senza_rete'
+              ? testoSenzaRete
+              : testoIncerto,
         tipo: 'errore',
       });
     } finally {
@@ -187,9 +218,16 @@ export function useModuloImpostazioni<C extends string, V extends CambiImpostazi
       if (dopo) riferimenti.current.get(dopo)?.focus();
       else void salva();
     },
-    salva: () => void salva(),
+    salva: (passi?: Passi<V>) => void salva(passi),
   };
 }
+
+type Passi<V> = {
+  /** Con i valori controllati: `true` se prima serve un sì della persona. */
+  ferma?: (valori: V) => boolean;
+  /** Dopo il salvataggio: cosa dire restando sulla pagina; senza niente da dire si torna a Salone. */
+  daDire?: (risposta: EsitoCarta | null) => string | null;
+};
 
 type Avviso = { testo: string; tipo: 'errore' | 'informazione' };
 
@@ -211,7 +249,7 @@ export function PaginaImpostazioni({
       piede={
         <Pulsante
           titolo="Salva"
-          onPress={onSalva}
+          onPress={() => onSalva()}
           inCaricamento={inCorso}
           disattivato={soloLettura}
           testID="salva-impostazioni"

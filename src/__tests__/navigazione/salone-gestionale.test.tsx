@@ -101,6 +101,7 @@ describe('righe di Salone', () => {
       'contatti',
       'accessi',
       'avvisi-telegram',
+      'carta',
       'account',
     ]);
   });
