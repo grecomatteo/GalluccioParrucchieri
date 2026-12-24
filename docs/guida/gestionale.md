@@ -43,7 +43,7 @@ Le fanno le guardie nei layout dei gruppi (`src/lib/ruolo/guardie.tsx`), quindi 
   agenda/                  /agenda: viste "Giorno", "Settimana" ed "Elenco" (?giorno=AAAA-MM-GG, ?vista=settimana|elenco, ?barbiere=…, ?filtro=…)
                            /agenda/<id>: dettaglio (schermata 26); /agenda/nuovo?barbiere=…&inizio=…: nuovo appuntamento (27, 46)
                            /agenda/fine-giornata?giorno=AAAA-MM-GG: chi è venuto (29)
-  clienti/                 /clienti: elenco (schermata 30); /clienti/<id>: scheda (31);
+  clienti/                 /clienti: elenco (schermata 30); /clienti/leggi-qr: QR del premio (32); /clienti/<id>: scheda (31);
                            /clienti/prenota?cliente=<id>: nuovo appuntamento con il cliente già scelto
   avvisi.tsx               /avvisi: "Arriva con la prossima versione" (tappa 5); solo proprietario
   salone/                  /salone: elenco (schermata 35); /salone/account, /contatti, /regole, /accessi, /persona,
@@ -362,6 +362,16 @@ Schermata 30 (tappa 4): `ElencoClienti` (`src/components/clienti/elenco-clienti.
 - **Due colonne**: l'elenco sta a sinistra e la scheda a destra quando, tolti la barra laterale e i margini del dispositivo, alla scheda restano almeno 360 punti (`colonneClienti` in `src/components/clienti/colonne.ts`: da 920 punti di finestra senza margini; lo spazio si misura nel layout). Un telefono grande girato supera i 900 ma ne ha meno, e resta a una colonna. Il titolo della scheda si misura sulla sua colonna, non sulla finestra. Le disegna il layout (`clienti/_layout.tsx`), quindi ricerca e scorrimento restano passando da un cliente all'altro. Il cliente scelto è quello dell'indirizzo. Da una scheda all'altra si sostituisce la pagina, così "indietro" torna all'elenco e non a venti clienti prima. Senza cliente: "Scegli un cliente per vedere la sua scheda."
 - **Prestazioni**: `FlatList` con righe `memo` e un `onApri` stabile; la rilettura riusa gli oggetti rimasti uguali. Si legge solo con la schermata in primo piano, senza rilettura a tempo; dopo ogni scrittura dello staff le liste diventano vecchie e si rilegge solo quella sullo schermo.
 - **Testo grande**: la scritta a destra va sotto e l'avatar sparisce, così un nome lungo non si spezza.
+
+## Leggere il QR del premio
+
+Schermata 32 (tappa 4): `/clienti/leggi-qr`, dall'elenco e dalla scheda di chi ha un premio pronto. `LeggiQr` (`src/components/clienti/leggi-qr.tsx`), codice e letture in `src/lib/gestionale/codice-premio.ts`, funzioni `salone_leggi_codice` e `salone_usa_codice` della migrazione 0055.
+
+- **Fotocamera solo nell'app** (T4-07): `lettore.native.tsx` usa `expo-camera`; `lettore.tsx`, per il sito, non mostra niente e resta il codice scritto a mano, che c'è sempre. Così il sito non scarica il lettore da un servizio esterno.
+- **Permesso**: prima una riga dice a cosa serve, la domanda del sistema arriva al tocco su "Usa la fotocamera". Negato per sempre: "Apri le impostazioni"; al ritorno nell'app si rilegge.
+- **Lettura**: solo QR, solo con il prefisso `galluccio:`; un altro QR dice "Non è una carta del salone" senza chiamare il server. La stessa carta inquadrata trenta volte al secondo è una richiesta sola; un codice rifiutato non si richiede, quello nuovo sì. Senza rete lo stesso codice si riprova dopo 3 secondi. Fuori vista o dopo una lettura l'inquadratura si smonta e la fotocamera si spegne.
+- **Applica il premio**: nome breve e sconto, poi il tocco. Se la risposta si perde l'app ripete da sola la stessa chiamata, che non conta due volte (`ripetuta`). Scaduto o già usato ("Premio già usato oggi alle 17:32") si torna a leggere.
+- **Prova sul telefono**: Expo Go ha già la fotocamera; un'app installata prima di questa versione va ricompilata.
 
 ## Scheda del cliente
 

@@ -68,6 +68,7 @@ export default function Informativa() {
         paragrafi={[
           'I dati sono conservati su un server nell’Unione Europea, e le email partono da un fornitore nell’Unione Europea.',
           'Le notifiche passano dal servizio di Expo, negli Stati Uniti, e da quelli di Apple o Google: ricevono il codice del telefono e il testo della notifica (servizio, barbiere, giorno e ora, oppure che la tua carta fedeltà è piena). Quando prenoti, sposti o disdici, la notifica al telefono del tuo barbiere passa dagli stessi servizi e contiene anche il tuo nome con l’iniziale del cognome. Le garanzie per questo trasferimento saranno indicate nel testo definitivo.',
+          'Quando il salone legge il QR della tua carta, l’immagine resta sul suo telefono: non si salva e non si manda a nessuno.',
           'Se aggiungi un appuntamento al calendario, l’evento lo crea il tuo telefono: l’app non legge il tuo calendario.',
         ]}
       />

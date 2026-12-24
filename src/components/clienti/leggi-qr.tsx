@@ -1,0 +1,237 @@
+// "Leggi il QR" (schermata 32): il QR del cliente con la fotocamera (solo app) o il codice scritto a
+// mano, poi di chi è, che sconto dà e "Applica il premio".
+import { useRef, useState } from 'react';
+import { View } from 'react-native';
+
+import { AvvisoInLinea } from '@/components/avviso';
+import { Campo } from '@/components/campo';
+import { fraseSconto } from '@/components/carta-fedelta/testi';
+import { SchermataModulo } from '@/components/modulo';
+import { Pulsante } from '@/components/pulsante';
+import { Testata } from '@/components/testata';
+import { Testo, Titolo } from '@/components/testo';
+import {
+  codiceDalQr,
+  codiceScritto,
+  esitoIncerto,
+  testoErroreCarta,
+  useLeggiCodicePremio,
+  useSoloLettura,
+  useUsaCodicePremio,
+  type PremioLetto,
+} from '@/lib/gestionale';
+import { adessoServer } from '@/lib/orologio';
+import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
+import { tema } from '@/theme';
+
+import { conFotocamera, Lettore } from './lettore';
+
+export type PropsLeggiQr = {
+  /** Con la schermata non in vista la fotocamera si spegne. */
+  attiva: boolean;
+  fuso: string;
+  onIndietro: () => void;
+};
+
+type Fase =
+  | { tipo: 'cerca' }
+  | { tipo: 'letto'; premio: PremioLetto }
+  | { tipo: 'usato'; premio: PremioLetto };
+
+/** Quanto si aspetta prima di richiedere da soli lo stesso codice, dopo un errore di rete. */
+const pausaDopoErrore = 3000;
+
+const nonNostro = 'Non è una carta del salone.';
+
+export function LeggiQr({ attiva, fuso, onIndietro }: PropsLeggiQr) {
+  const spazioSotto = useSpazioSottoIlMenu();
+  const soloLettura = useSoloLettura();
+  const leggi = useLeggiCodicePremio();
+  const usa = useUsaCodicePremio();
+  const [fase, setFase] = useState<Fase>({ tipo: 'cerca' });
+  const [scritto, setScritto] = useState('');
+  const [errore, setErrore] = useState<string | null>(null);
+  const [erroreCampo, setErroreCampo] = useState<string | null>(null);
+  // La fotocamera legge lo stesso QR decine di volte al secondo: parte una richiesta sola.
+  const inVolo = useRef(false);
+  // Un codice rifiutato è ancora davanti alla fotocamera: non si richiede da solo. Se invece è
+  // mancata la rete si riprova, ma non subito.
+  const daSaltare = useRef<{ codice: string; finoA: number } | null>(null);
+
+  function cerca(codice: string) {
+    if (inVolo.current) return;
+    inVolo.current = true;
+    setErrore(null);
+    setErroreCampo(null);
+    leggi.mutate(
+      { codice },
+      {
+        onSuccess: (premio) => setFase({ tipo: 'letto', premio }),
+        onError: (e) => {
+          const senzaEsito = esitoIncerto(e) || (e as { code?: unknown }).code === 'senza_rete';
+          daSaltare.current = {
+            codice,
+            finoA: senzaEsito ? Date.now() + pausaDopoErrore : Infinity,
+          };
+          setErrore(
+            esitoIncerto(e)
+              ? 'Connessione assente o lenta. Riprova.'
+              : testoErroreCarta(e, fuso, adessoServer()),
+          );
+        },
+        onSettled: () => {
+          inVolo.current = false;
+        },
+      },
+    );
+  }
+
+  function inquadrato(contenuto: string) {
+    if (inVolo.current) return;
+    const codice = codiceDalQr(contenuto);
+    if (!codice) setErrore(nonNostro);
+    else {
+      const salta = daSaltare.current;
+      if (salta?.codice !== codice || Date.now() > salta.finoA) cerca(codice);
+    }
+  }
+
+  function cercaScritto() {
+    const codice = codiceScritto(scritto);
+    if (codice) cerca(codice);
+    else setErroreCampo('Il codice ha 8 tra lettere e numeri, senza 0, O, 1 e I.');
+  }
+
+  function applica(premio: PremioLetto) {
+    if (inVolo.current) return;
+    inVolo.current = true;
+    setErrore(null);
+    usa.mutate(
+      { codice: premio.codice },
+      {
+        onSuccess: () => setFase({ tipo: 'usato', premio }),
+        onError: (e) => {
+          setErrore(testoErroreCarta(e, fuso, adessoServer()));
+          // Un rifiuto è definitivo (scaduto, già usato): si torna a leggere.
+          if (!esitoIncerto(e) && (e as { code?: unknown }).code !== 'senza_rete') {
+            daSaltare.current = { codice: premio.codice, finoA: Infinity };
+            setFase({ tipo: 'cerca' });
+          }
+        },
+        onSettled: () => {
+          inVolo.current = false;
+        },
+      },
+    );
+  }
+
+  function daCapo() {
+    daSaltare.current = null;
+    setScritto('');
+    setErrore(null);
+    setErroreCampo(null);
+    setFase({ tipo: 'cerca' });
+  }
+
+  return (
+    <SchermataModulo spazioInFondo={spazioSotto} inCimaQuando={fase.tipo}>
+      <Testata etichetta="Clienti" onIndietro={onIndietro} />
+      {fase.tipo === 'cerca' ? (
+        <View style={{ gap: tema.spazio.l }}>
+          <View style={{ gap: tema.spazio.xs }}>
+            <Titolo livello="m">{conFotocamera ? 'Leggi il QR.' : 'Scrivi il codice.'}</Titolo>
+            <Testo colore="testoSecondario">
+              {conFotocamera
+                ? 'Il cliente gira la sua carta e ti mostra il retro.'
+                : 'È sul retro della carta del cliente, sotto il QR. Dal telefono puoi anche inquadrarlo.'}
+            </Testo>
+          </View>
+          {soloLettura ? (
+            <AvvisoInLinea tipo="informazione">
+              Senza rete il premio non si può usare.
+            </AvvisoInLinea>
+          ) : null}
+          {attiva ? <Lettore onLetto={inquadrato} /> : null}
+          {errore ? <AvvisoInLinea>{errore}</AvvisoInLinea> : null}
+          <Campo
+            etichetta={conFotocamera ? 'Oppure scrivi il codice' : 'Codice'}
+            placeholder="ABCD 2345"
+            value={scritto}
+            onChangeText={(t) => {
+              setScritto(t);
+              setErroreCampo(null);
+            }}
+            errore={erroreCampo}
+            autoCapitalize="characters"
+            autoComplete="off"
+            autoCorrect={false}
+            spellCheck={false}
+            maxLength={24}
+            returnKeyType="search"
+            onSubmitEditing={cercaScritto}
+            testID="codice-scritto"
+          />
+          <Pulsante
+            titolo="Controlla il codice"
+            onPress={cercaScritto}
+            inCaricamento={leggi.isPending}
+            disattivato={soloLettura}
+            testID="controlla-codice"
+          />
+        </View>
+      ) : (
+        <View style={{ gap: tema.spazio.l }} testID={`premio-${fase.tipo}`}>
+          <Titolo livello="m">
+            {fase.tipo === 'usato' ? 'Premio applicato.' : fase.premio.cliente}
+          </Titolo>
+          <View
+            style={{
+              gap: tema.spazio.xs,
+              padding: tema.spazio.l,
+              borderRadius: tema.raggio.card,
+              borderWidth: 1,
+              borderColor: tema.colori.oro,
+              backgroundColor: tema.colori.superficie,
+            }}
+          >
+            {fase.tipo === 'usato' ? <Testo stile="riga">{fase.premio.cliente}</Testo> : null}
+            <Testo stile="riga">{fraseSconto(fase.premio)}</Testo>
+            <Testo stile="secondario">
+              {fase.tipo === 'usato'
+                ? 'Fai lo sconto alla cassa. La carta riparte.'
+                : 'Dopo, il codice non vale più.'}
+            </Testo>
+          </View>
+          {errore ? <AvvisoInLinea>{errore}</AvvisoInLinea> : null}
+          {fase.tipo === 'letto' ? (
+            <>
+              <Pulsante
+                titolo="Applica il premio"
+                onPress={() => applica(fase.premio)}
+                inCaricamento={usa.isPending}
+                disattivato={soloLettura && !errore}
+                testID="applica-premio"
+              />
+              <Pulsante
+                titolo="Non adesso"
+                variante="secondario"
+                onPress={daCapo}
+                disattivato={usa.isPending}
+              />
+            </>
+          ) : (
+            <>
+              <Pulsante titolo="Fatto" onPress={onIndietro} testID="fatto" />
+              <Pulsante
+                titolo={conFotocamera ? 'Leggi un altro QR' : 'Scrivi un altro codice'}
+                variante="secondario"
+                onPress={daCapo}
+                testID="leggi-un-altro"
+              />
+            </>
+          )}
+        </View>
+      )}
+    </SchermataModulo>
+  );
+}

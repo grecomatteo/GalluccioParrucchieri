@@ -794,7 +794,7 @@ Dalla [specifica](spec/tappa-4-fedelta.md) e dal [piano](piano/tappa-4-fedelta.m
 
 - **Origine:** specifica della tappa 4. Nel browser `expo-camera` scarica il lettore da una CDN esterna quando il browser non ne ha uno, contro SW-04.
 - **Opzioni:** lettore ospitato da noi (circa 1 MB) · sul sito solo il codice scritto a mano.
-- **Stato:** Deciso (tecnico, 23/12/2026) con la seconda: in salone il QR si legge con il telefono o l'iPad. La prima resta possibile. **Per gli store:** su Android il lettore è ML Kit, che manda a Google dati tecnici e d'uso: va in "Sicurezza dei dati" e nell'informativa. Niente microfono nel manifest.
+- **Stato:** Deciso (tecnico, 23/12/2026) con la seconda: in salone il QR si legge con il telefono o l'iPad. La prima resta possibile. **Per gli store:** su Android il lettore è ML Kit, che manda a Google dati tecnici e d'uso: va in "Sicurezza dei dati" ([cosa dichiarare](guida/privacy-e-store.md#schede-degli-store)) e nell'informativa. Niente microfono nel manifest; il lettore di documenti di Google, acceso di partenza, è spento.
 
 ### T4-08 · Movimento della carta
 

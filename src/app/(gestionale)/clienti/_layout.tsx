@@ -27,6 +27,10 @@ export default function LayoutClienti() {
     },
     [inUnaPagina],
   );
+  const leggiQr = useCallback(() => {
+    if (inUnaPagina) router.replace('/clienti/leggi-qr');
+    else router.push('/clienti/leggi-qr');
+  }, [inUnaPagina]);
   return (
     <View
       testID="colonne-clienti"
@@ -41,7 +45,7 @@ export default function LayoutClienti() {
             borderRightColor: tema.colori.bordo,
           }}
         >
-          <ElencoClienti attiva={attiva} scelto={scelto} onApri={apri} />
+          <ElencoClienti attiva={attiva} scelto={scelto} onApri={apri} onLeggiQr={leggiQr} />
         </View>
       ) : null}
       <View style={{ flex: 1 }}>
@@ -54,6 +58,7 @@ export default function LayoutClienti() {
           >
             <Stack.Screen name="index" options={{ title: 'Clienti' }} />
             <Stack.Screen name="[id]" dangerouslySingular options={{ title: 'Cliente' }} />
+            <Stack.Screen name="leggi-qr" dangerouslySingular options={{ title: 'Leggi il QR' }} />
             <Stack.Screen
               name="prenota"
               dangerouslySingular
