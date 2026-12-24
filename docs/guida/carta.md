@@ -2,7 +2,21 @@
 
 Come funziona la carta fedeltà nell'app del cliente e sul sito: il disegno, il movimento, dove mettere le mani. Le regole visive sono in [`DESIGN.md`](../../DESIGN.md#carta-fedeltà-il-disegno), le regole dei timbri nella [specifica della tappa 4](../spec/tappa-4-fedelta.md).
 
-Per ora ci sono i due componenti, con dati di prova nel catalogo di sviluppo (`/catalogo`). La schermata del cliente arriva con la PR 11 del [piano](../piano/tappa-4-fedelta.md), il QR con la 12.
+Il QR dello sconto arriva con la PR 12 del [piano](../piano/tappa-4-fedelta.md): fino ad allora a carta piena il cliente legge che lo sconto è pronto, ma non ha un codice da mostrare.
+
+## La schermata
+
+La scheda "Carta" (`src/app/(cliente)/carta.tsx`, componenti in `src/components/carta/`) ha la carta viva, la frase con quanto manca, "I tuoi tagli" (gli appuntamenti `svolto`, dal più recente) con "Riprenota".
+
+- **Disposizione** (`disposizione-carta.tsx`). Fino a 900 punti è un solo elenco virtualizzato con la carta come testata; la carta è larga quanto lo spazio, al massimo 420. Da 900 punti la carta sta a sinistra (420 × 283), ferma, e l'elenco a destra scorre da solo.
+- **Due letture indipendenti.** `useMiaCarta()` (`mia_carta()`) e `useMieiAppuntamenti()`: se una fallisce ha il suo "Riprova" e l'altra resta. Il nome viene dal profilo; se non si legge la carta c'è, senza nome. Se fallisce una rilettura resta l'ultima carta con "Dati non aggiornati".
+- **Una carta illeggibile è un errore.** `leggiCarta()` (`src/lib/carta/lettura.ts`) controlla ogni campo del json: un numero assurdo o uno sconto pronto rovinato danno "Riprova", mai una carta con numeri inventati.
+- **Carta piena.** Con uno sconto pronto il database dà zero timbri: `timbriMostrati()` disegna la carta piena, `scontoMostrato()` lo sconto promesso allora, e sotto c'è scritto che i nuovi tagli non danno timbri finché non lo si usa (T4-01).
+- **Timbri nuovi.** `useCartaInVista()` confronta `timbri_ricevuti`, che cresce anche quando la carta si riempie, con il numero dell'ultima visita ([dove si salva](architettura.md#livello-dati)). La carta mostrata cambia solo con la scheda in vista: un timbro arrivato mentre il cliente è altrove batte quando torna, una volta sola: finita la battuta `nuovi` torna a zero, così girare il tablet (la carta si rimonta) non la ripete. Alla prima visita su un dispositivo non batte niente.
+- **Quando si rilegge.** A ogni ritorno sulla scheda, trascinando in giù, al ritorno in primo piano dopo 5 minuti. Nessuna rilettura a tempo.
+- **"Riprenota"** usa `comeRiprenotare()` e `rottaRiprenota()`, le stesse del dettaglio di un appuntamento: passo 2 con servizio e barbiere, o passo 1 se il servizio non c'è più o ce n'è già uno in programma.
+
+Le stesse letture servono altrove: la riga nella [conferma della prenotazione](prenotazione.md) e la sezione "Carta fedeltà" dei termini d'uso, che prende numero di timbri e sconto da `impostazioni_salone` (`useRegoleCarta()`). Se non si leggono, i termini rimandano alla carta.
 
 ## I due componenti
 
@@ -49,7 +63,8 @@ Sopra le facce c'è un pulsante trasparente, l'unica cosa che lo screen reader t
 
 ## Come si prova
 
-- Test in `src/__tests__/carta/`: misure, movimento (valori attesi presi dal prototipo), gesti, giro, riduci movimento.
+- Test in `src/__tests__/carta/`: misure, movimento (valori attesi presi dal prototipo), gesti, giro, riduci movimento; lettura, frasi e schermata.
+- `npm run schermate -- --nomi carta`: vuota, a metà, 4 e 12 timbri, piena davanti e dietro, due sconti, senza rete, caricamento, errore, su ogni dispositivo.
 - A mano: `npx expo start --web`, poi `/catalogo`, sezione "Carta fedeltà".
 - Fluidità: `node scripts/fluidita-carta.js` misura mouse, trascinamento e giro su `/prova-carta`, la carta da sola, con il processore rallentato 4 volte. Vale solo con il codice di produzione (`npx expo start --web --no-dev --minify --port 8099`): in sviluppo salta fotogrammi anche la pagina ferma. In produzione `/prova-carta` rimanda alla Home, quindi per la misura si toglie a mano il rimando in `src/app/(sviluppo)/_layout.tsx`, e poi lo si rimette. Chi tocca il movimento rifà la misura; soglie e risultati sono nell'[ADR 0004](../adr/0004-animazioni-dell-apertura.md#carta-fedeltà).
 
