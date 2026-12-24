@@ -30,6 +30,7 @@ Lavori come un senior developer e QA che deve dare il via libera a un'uscita sug
 - **Pensa da attaccante e da cliente distratto.** Oltre alle prove scritte, inventa i casi che romperebbero l'app: sequenze strane di indietro e avanti, due schede aperte sullo stesso account, sessione scaduta a metà, orologio vicino alla mezzanotte o al cambio dell'ora, campi incollati con spazi, tocchi durante il caricamento.
 - **Guarda anche la qualità.** Accessibilità (nomi dei controlli, contrasto, navigazione da tastiera sul sito), velocità (tempi, scatti, caricamenti inutili), coerenza con il design system (`DESIGN.md`), conformità (informativa, dati scaricabili, eliminazione dell'account, niente richieste a terzi). Un difetto qui è un problema come gli altri.
 - **Documentazione contro realtà.** Se la guida o il copione dicono una cosa e l'app ne fa un'altra, riportalo, indicando quale dei due secondo te è giusto.
+- **Date relative negli script.** Le prove scritte da te calcolano i giorni da oggi e partono da un database appena azzerato: con le date fisse, la sessione dopo non le può riusare.
 - **Ripeti prima di riportare.** Un problema si prova almeno due volte; se succede solo a volte, scrivi quante volte su quante.
 
 ## 2. Dove si prova
@@ -60,6 +61,7 @@ Se esiste già, controlla che sia la copia della repo (`git remote -v`) e lavora
    git checkout v0.3.0
    ```
    Se il tag non esiste ancora, usa `git checkout main && git pull` e scrivi nel report il commit provato (`git log -1 --oneline`): `main` può contenere già pezzi della versione dopo, e alcune righe della guida di prova potrebbero non corrispondere (annotalo, non è un errore della versione).
+   Poi cancella `.expo/types` (la cartella intera): sono tipi generati per la versione di prima e fanno fallire il controllo dei tipi. Expo li rifà da solo.
 4. **Installa e avvia**:
    ```bash
    npm ci
@@ -84,7 +86,7 @@ Lancia questi comandi uno alla volta, con il backend acceso. Per ognuno scrivi e
 | `npm run postino:integrazione` | il postino delle notifiche contro il database vero e un servizio finto                                   |
 | `npm run schermate`            | ogni schermata su tutti i dispositivi di `scripts/dispositivi.js`: impaginazione, accessibilità, privacy |
 
-Dopo `db:stress` e `postino:integrazione` rilancia `npm run db:reset`, così le prove della fase C partono da dati puliti. Di `schermate` riporta il riepilogo di `schermate/rapporto.json` (errori e avvisi per dispositivo) e copia in `prove-locali/<versione>/schermate/` le immagini delle schermate con un errore. Su Windows `verify` può dire `Forbidden` per la rete di Expo: rilancialo con `EXPO_OFFLINE=1`. Lancia questi comandi con `npm run web` **spento**: il server di sviluppo acceso insieme a build, test e schermate rallenta tutto e fa fallire pagine a caso.
+Dopo `db:stress` e `postino:integrazione` rilancia `npm run db:reset`, così le prove della fase C partono da dati puliti. Di `schermate` riporta il riepilogo di `schermate/rapporto.json` (errori e avvisi per dispositivo) e copia in `prove-locali/<versione>/schermate/` le immagini delle schermate con un errore. Su Windows `verify` può dire `Forbidden` per la rete di Expo: rilancialo con `EXPO_OFFLINE=1`. Lancia `npm run schermate` **da solo**, senza altri controlli in corso: con il computer carico il browser di prova può chiudersi a metà. Lancia questi comandi con `npm run web` **spento**: il server di sviluppo acceso insieme a build, test e schermate rallenta tutto e fa fallire pagine a caso.
 
 ## 5. Fase C: prove dell'app nel browser (automatiche)
 
@@ -117,6 +119,7 @@ Arrivi qui solo quando hai fatto tutto quello che potevi da solo. Chiama Matteo 
 
 1. **Sul telefono con Expo Go** (Android, e iPhone se ce l'ha): prepara tu l'indirizzo giusto (`ipconfig` per l'IP del computer, `EXPO_PUBLIC_SUPABASE_URL=http://<IP>:54321` in `.env.local`, poi `npx expo start`) e digli solo di inquadrare il codice QR con Expo Go. Alla fine rimetti `127.0.0.1` in `.env.local`. I font in Expo Go sono quelli veri (si scaricano dal computer); le notifiche no: non è un errore. Il tasto sopra la tastiera dei numeri in Expo Go può essere in inglese: nell'app vera è in italiano. Su **iPhone** Expo Go apre il progetto solo se telefono e computer sono entrati con lo stesso account Expo (gratuito): fai entrare il computer con `npx expo login` e chiedi a Matteo di entrare con lo stesso account in Expo Go (la password la scrive lui, mai nel report).
 2. **Il giro completo sul telefono**: entra, prenota, apri l'appuntamento, spostalo, disdicilo. Chiedi: _è fluido o scatta? Qualcosa è lento? Qualcosa non si capisce? I tocchi rispondono subito?_
+   **Su un iPhone vero, a ogni sessione**: fatti mandare una registrazione dello schermo di Home, accesso, agenda, un pannello e la carta fedeltà, e guardala fotogramma per fotogramma. Le prove automatiche girano in Chromium, che disegna testi e motivi SVG in modo diverso: titoli tagliati e zone nere della 0.3.0 (P13, P14) lì non si vedevano.
 3. **Tastiera e gesti**: nella registrazione la tastiera copre qualche campo? Il gesto "indietro" di Android o lo scorrimento da sinistra su iPhone riporta dove ti aspetti?
 4. **Testo grande**: con il testo del telefono al massimo, si legge tutto e si tocca tutto?
 5. **Le prove legate all'ora** rimaste dalla fase C, se adesso si possono fare.

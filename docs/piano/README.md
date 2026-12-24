@@ -21,7 +21,7 @@ Ogni tappa è una versione dell'app, così si sa sempre a che punto siamo (decis
 | 5     | 0.5.0    | Avvisi e contenuti: avvisi ai clienti, lavori e vetrina, numeri del salone, calendari collegati                                                                         | Da fare                                                                                                                  |
 | 6     | 1.0.0    | Pubblicazione: controlli degli store, dati veri del salone, prova completa, invio ad App Store e Google Play                                                            | Da fare                                                                                                                  |
 
-Come si chiude una versione: revisione critica di fine tappa con le correzioni unite, numero aggiornato in `package.json` e `app.config.ts` (`version`), voce nel `CHANGELOG.md`, tabella qui sopra aggiornata, poi tag `v0.<tappa>.0` su `main` con la release su GitHub che riprende il testo del changelog. Il numero di build degli store (`buildNumber`, `versionCode`) lo gestirà EAS con `eas.json` (PR 17 della tappa 1) e non segue questa tabella.
+Come si chiude una versione: revisione critica di fine tappa con le correzioni unite, numero aggiornato in `package.json`, `app.config.ts` e `servizi/postino/package.json` (`version`, con i due `package-lock.json`: se ne resta uno indietro un test fallisce), voce nel `CHANGELOG.md`, tabella qui sopra aggiornata, poi tag `v0.<tappa>.0` su `main` con la release su GitHub che riprende il testo del changelog. Il numero di build degli store (`buildNumber`, `versionCode`) lo gestirà EAS con `eas.json` (PR 17 della tappa 1) e non segue questa tabella.
 
 ## Piani scritti
 

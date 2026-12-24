@@ -64,7 +64,7 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** documento dello stack, punti aperti.
 - **Opzioni:** da scrivere prima della pubblicazione sugli store.
-- **Stato:** Aperto.
+- **Stato:** Aperto. Da tenere nel testo definitivo dei termini: il limite giornaliero conta prenotazioni, spostamenti **e disdette** del cliente (5 prenotazioni e 5 disdette fanno 10); il testo provvisorio lo dice dalla 0.3.1 (report di prova 0.3.0, P10).
 
 ---
 

@@ -1,13 +1,15 @@
 # Report di prova · versione 0.3.0 · 23/12/2026
 
-> Stato: parte automatica completa (fasi A, B, C). Le prove a mano con Matteo (fase D) sono ancora da fare e verranno aggiunte qui.
+> Stato: parte automatica completa (fasi A, B, C). Prove a mano con Matteo (fase D) in corso dal 24/12, su iPhone con Expo Go.
 
 ## In breve
 
-La versione è quasi pronta: nel sito e nel gestionale funziona tutto quello che la guida chiede e si può provare al computer, tranne un avviso sulla Home. Nessun problema bloccante o grave: 3 medi, 6 piccoli, 3 idee. Restano le prove sul telefono vero. Numero di prove (tabelle della fase C): ✅ 61 · ❌ 1 · ⚠️ 7 · ⏭️ 1.
+La versione è quasi pronta: nel sito e nel gestionale funziona tutto quello che la guida chiede e si può provare al computer, tranne un avviso sulla Home. Nessun problema bloccante o grave: 5 medi, 7 piccoli, 3 idee. Le prove sul telefono vero sono iniziate. Numero di prove (tabelle della fase C): ✅ 61 · ❌ 1 · ⚠️ 7 · ⏭️ 1.
 
 I più importanti (medi):
 
+- **P13**: su iPhone tutti i titoli grandi hanno la prima riga tagliata in alto. Da correggere per primo.
+- **P14**: su iPhone le zone chiuse dell'agenda sono un blocco nero: il tratteggio non si vede.
 - **P1**: `npm run verify` non può passare su Windows, per un test che confronta male i percorsi dei file.
 - **P2**: Home del cliente senza rete: l'avviso "Dati non aggiornati" non compare finché i dati hanno meno di 5 minuti.
 - **P3**: gestionale da tastiera: chiuso il dettaglio con Esc, si perde il punto dell'agenda in cui si era.
@@ -16,12 +18,44 @@ I più importanti (medi):
 
 - Commit `3477485` (tag v0.3.0), dalle 22:29 alle 23:45 del 23/12/2026
 - Windows 11 Home, Ryzen 9 4900HS, 31,4 GB di memoria; Node 24.19.0, Docker 29.3.0; browser Chromium di Playwright
-- Sito compilato su localhost:8082, giri principali anche con `npm run web`; backend locale in Docker. Nessun telefono, nessun server vero
+- Sito compilato su localhost:8082, giri principali anche con `npm run web`; backend locale in Docker. Telefono (fase D, dal 24/12): iPhone 17 Pro Max con Expo Go, testo standard. Nessun server vero
 - Database azzerato, con account di prova: un proprietario, un barbiere e molti clienti
 
 Schermate, log, script e diario citati sotto sono sul computer di Matteo, in `Documenti\GalluccioParrucchieri-TEST\prove-locali\0.3.0\`.
 
 ## Problemi trovati
+
+### 0.3.0-P13 · Su iPhone i titoli sono tagliati in alto · Medio, da correggere per primo
+
+- **Dove**: iPhone 17 Pro Max di Matteo, dimensione del testo standard, Expo Go, tutti i titoli visti con il font Saira: Home da visitatore ("Prenota il tuo taglio.", "I barbieri", "Dove siamo.", "Via Vanvitelli 2"), benvenuto ("Prenota in tre tocchi.") e accesso ("Rieccoti.")
+- **Passi**: 1. apri l'app; 2. guarda la Home da visitatore, poi la pagina di accesso
+- **Atteso** (guida, sezione 5): titoli e testi con i font del marchio, niente parole tagliate
+- **Successo invece**: manca la parte alta della prima riga di ogni titolo; nei titoli di una riga sola si legge a fatica. Le righe successive e i testi in Barlow sono interi. I font del marchio ci sono
+- **Prove**: `immagini-iphone-0.3.0/titoli-tagliati-home-accesso.png`, fotogrammi della registrazione di Matteo (24/12, 01:03)
+- **Ripetibile**: sempre, in tutti i titoli dei fotogrammi guardati (uno ogni 2 secondi)
+- **Causa probabile** (non ancora verificata con una prova): i titoli hanno un'interlinea più bassa della misura (0,88-0,92 nei token) e iOS taglia ciò che esce sopra la prima riga. La compensazione `spazioPerGliAccenti` in `src/components/testo/index.tsx` vale solo per Android (`Platform.OS !== 'android'`). Su iPhone lo spazio che serve può essere maggiore di quello di Android: va misurato sul telefono. Il P14 della 0.2.0 dava la colpa ai font di sistema: con i font giusti il taglio resta
+- **Analisi successiva** (dal codice, correzione non provata su iPhone): React Native 0.88.2 su iOS non ricentra il testo quando l'interlinea è più bassa dell'altezza naturale del font (Saira: 1,574 × misura). Sono a rischio tutti i titoli, anche nel gestionale, e lo stile `numero`. Compenso proposto: P = 1,574 × misura − interlinea, con `paddingTop` P e margini sopra e sotto di −P/2, meglio in `Testo` che solo in `Titolo`
+- **Perché le prove automatiche non l'hanno visto**: girano in Chromium, che disegna anche fuori dalla riga. Serve un controllo che valga per iPhone
+
+### 0.3.0-P14 · Su iPhone il tratteggio dell'agenda non si vede · Medio
+
+- **Dove**: iPhone 17 Pro Max, Expo Go, Agenda, vista Giorno, prima dell'apertura (8:00-8:30)
+- **Passi**: 1. entra come proprietario; 2. guarda la griglia sopra le 8:30
+- **Atteso** (guida): pause e zone chiuse tratteggiate
+- **Successo invece**: un blocco nero pieno. Schiarendo il fotogramma si vedono solo puntini a distanza regolare al posto delle righe oblique
+- **Prove**: `immagini-iphone-0.3.0/agenda-zona-chiusa-nera.png` e `agenda-zona-chiusa-schiarita.png`
+- **Ripetibile**: in tutti i fotogrammi guardati, il 24 e il 25 dicembre
+- **Causa probabile** (non verificata): `src/components/agenda/zona.tsx`, il `Pattern` di react-native-svg con `patternTransform="rotate(45)"` su iOS disegna solo un punto per riquadro. Da controllare anche su Android e con le altre zone (pausa, assenza)
+
+### 0.3.0-P15 · Cambiando giorno, il pannello "Giorno e ora" salta · Piccolo
+
+- **Dove**: iPhone 17 Pro Max, Sposta, pannello "Giorno e ora" (lo stesso di Nuovo appuntamento)
+- **Passi**: 1. apri "Giorno e ora"; 2. tocca un altro giorno
+- **Atteso**: il pannello resta fermo e al posto degli orari ci sono le sagome grigie
+- **Successo invece**: per circa un quarto di secondo gli orari spariscono, il pannello si accorcia e poi torna alto
+- **Prove**: `immagini-iphone-0.3.0/giorno-e-ora-salto.png` (prima, durante, dopo)
+- **Ripetibile**: visto una volta, l'unico cambio di giorno del video. Da fuori casa l'attesa è più lunga
+- **Causa probabile** (non verificata): `src/components/agenda/scelte-nuovo.tsx`, durante l'attesa le sagome non si vedono ancora e occupano meno spazio degli orari
 
 ### 0.3.0-P1 · `npm run verify` non passa su Windows · Medio (solo sviluppo)
 
@@ -281,18 +315,18 @@ Nessuna richiesta doppia e nessuna verso siti esterni nelle 16 pagine del gestio
 
 Da fare con Matteo, con Expo Go sul telefono:
 
-| #   | Prova                                                                                            | Risposta di Matteo | Esito   |
-| --- | ------------------------------------------------------------------------------------------------ | ------------------ | ------- |
-| 1   | Agenda: tocca un appuntamento, poi Sposta. Il pannello scende e si apre la pagina, senza blocchi |                    | da fare |
-| 2   | Nuovo appuntamento, "Un'altra ora": il campo resta visibile sopra la tastiera; prova 19,35       |                    | da fare |
-| 3   | Titoli e testi: caratteri del marchio, niente parole tagliate                                    |                    | da fare |
-| 4   | Agenda piena: scorri e cambia giorno, meglio anche su un Android economico. Va a scatti?         |                    | da fare |
-| 5   | Barbieri: foto con la fotocamera. Chiede il permesso solo al tocco, poi il ritaglio              |                    | da fare |
-| 6   | Screen reader acceso: l'agenda si apre sull'elenco                                               |                    | da fare |
-| 7   | Senza rete (modalità aereo): prova Sposta e Disdici                                              |                    | da fare |
-| 8   | Prenota: gli orari sono su tre colonne?                                                          |                    | da fare |
-| 9   | Di giorno, a salone aperto: sotto i nomi c'è "libero alle…" e la linea dell'ora è giusta         |                    | da fare |
-| 10  | Impressioni: cosa è scomodo, lento o poco chiaro per Luigi e i barbieri?                         |                    | da fare |
+| #   | Prova                                                                                            | Risposta di Matteo           | Esito                                                                                                                     |
+| --- | ------------------------------------------------------------------------------------------------ | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Agenda: tocca un appuntamento, poi Sposta. Il pannello scende e si apre la pagina, senza blocchi | video del 24/12, 01:22       | ✅ il pannello scende, poi si apre la pagina; spostato al 25/12 alle 8:45 e l'agenda va sul giorno nuovo. Visti P14 e P15 |
+| 2   | Nuovo appuntamento, "Un'altra ora": il campo resta visibile sopra la tastiera; prova 19,35       |                              | da fare                                                                                                                   |
+| 3   | Titoli e testi: caratteri del marchio, niente parole tagliate                                    | "molti titoli sono tagliati" | ❌ P13                                                                                                                    |
+| 4   | Agenda piena: scorri e cambia giorno, meglio anche su un Android economico. Va a scatti?         |                              | da fare                                                                                                                   |
+| 5   | Barbieri: foto con la fotocamera. Chiede il permesso solo al tocco, poi il ritaglio              |                              | da fare                                                                                                                   |
+| 6   | Screen reader acceso: l'agenda si apre sull'elenco                                               |                              | da fare                                                                                                                   |
+| 7   | Senza rete (modalità aereo): prova Sposta e Disdici                                              |                              | da fare                                                                                                                   |
+| 8   | Prenota: gli orari sono su tre colonne?                                                          |                              | da fare                                                                                                                   |
+| 9   | Di giorno, a salone aperto: sotto i nomi c'è "libero alle…" e la linea dell'ora è giusta         |                              | da fare                                                                                                                   |
+| 10  | Impressioni: cosa è scomodo, lento o poco chiaro per Luigi e i barbieri?                         |                              | da fare                                                                                                                   |
 
 ## Non provato e perché
 
