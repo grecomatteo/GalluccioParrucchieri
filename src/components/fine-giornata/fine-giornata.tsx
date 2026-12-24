@@ -10,7 +10,6 @@ import { AvvisoInLinea } from '@/components/avviso';
 import { ErroreSezione, Sezione } from '@/components/home/sezione';
 import { Icona } from '@/components/icona';
 import { SchermataModulo } from '@/components/modulo';
-import { PannelloDalBasso } from '@/components/pannello';
 import { Pillola } from '@/components/pillola';
 import { Pulsante } from '@/components/pulsante';
 import { GruppoRighe, RigaDiElenco } from '@/components/riga';
@@ -41,7 +40,7 @@ import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
 import { formattaOra, partiNelFuso } from '@/lib/salone/fuso';
 import { tema } from '@/theme';
 
-import { DomandaPresenza, testoErroreConferma, titoloDomanda } from './domanda-presenza';
+import { PannelloCorrezione, testoErroreConferma } from './domanda-presenza';
 import { RigaPresenza } from './riga-presenza';
 
 export type PropsFineGiornata = {
@@ -275,7 +274,7 @@ export function FineGiornata({ giorno, oggi, fuso, proprietario, attiva }: Props
 
       {oltre.length > 0 ? <OltreIlLimite righe={oltre} fuso={fuso} /> : null}
 
-      <Correzione
+      <PannelloCorrezione
         riga={rigaAperta}
         giorno={giorno}
         onChiudi={() => setAperta(null)}
@@ -450,46 +449,6 @@ function EsitoGiornata({
         <Pillola titolo="Rivedi" onPress={onRivedi} style={{ alignSelf: 'flex-start' }} />
       ) : null}
     </View>
-  );
-}
-
-/** La domanda su un appuntamento solo, nel suo pannello. */
-function Correzione({
-  riga,
-  giorno,
-  onChiudi,
-  onEsito,
-}: {
-  riga: RigaFineGiornata | null;
-  giorno: string;
-  onChiudi: () => void;
-  onEsito: (testo: string, errore: boolean) => void;
-}) {
-  const [occupato, setOccupato] = useState(false);
-  const domanda = riga && {
-    cliente: riga.cliente ?? 'Cliente',
-    confermato: riga.confermato,
-    eraVenuto: riga.stato === 'svolto',
-  };
-  return (
-    <PannelloDalBasso
-      visibile={riga !== null}
-      onChiudi={onChiudi}
-      chiudibile={!occupato}
-      titolo={domanda ? titoloDomanda(domanda) : undefined}
-    >
-      {riga && domanda ? (
-        <DomandaPresenza
-          {...domanda}
-          id={riga.id}
-          versione={riga.versione}
-          giorno={giorno}
-          onOccupato={setOccupato}
-          onChiudi={onChiudi}
-          onEsito={onEsito}
-        />
-      ) : null}
-    </PannelloDalBasso>
   );
 }
 

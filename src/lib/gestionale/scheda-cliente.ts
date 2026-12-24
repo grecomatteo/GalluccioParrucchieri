@@ -38,6 +38,10 @@ export type SchedaCliente = {
 export type RigaStoria = { chiave: string; quando: string } & (
   | {
       tipo: 'appuntamento';
+      id: string;
+      /** Null se non si legge: la riga si vede e basta, senza "Correggi". */
+      versione: string | null;
+      confermato: boolean;
       barbiere: string;
       servizio: string;
       stato: StatoAppuntamento;
@@ -45,7 +49,15 @@ export type RigaStoria = { chiave: string; quando: string } & (
     }
   | { tipo: 'timbri_a_mano'; quantita: number; chi: string | null }
   | { tipo: 'premio_pronto'; sconto: number; stato: 'pronto' | 'usato' | 'tolto' }
-  | { tipo: 'premio_usato'; sconto: number; modo: 'qr' | 'a_mano'; chi: string | null }
+  | {
+      tipo: 'premio_usato';
+      premioId: string;
+      sconto: number;
+      modo: 'qr' | 'a_mano';
+      chi: string | null;
+      /** Un uso di prima, già rimesso: si legge ma non si rimette un'altra volta. */
+      rimesso: boolean;
+    }
   | { tipo: 'premio_tolto' | 'premio_rimesso'; sconto: number; chi: string | null }
   | { tipo: 'scheda_collegata'; chi: string | null }
 );
@@ -133,6 +145,9 @@ function riga(v: unknown): RigaStoria | null {
       tipo: o.tipo,
       chiave: `a-${id}`,
       quando,
+      id,
+      versione: istante(o.versione),
+      confermato: o.confermato === true,
       barbiere: testo(o.barbiere) ?? 'Barbiere',
       servizio: testo(o.servizio) ?? 'Servizio',
       stato,
@@ -158,7 +173,9 @@ function riga(v: unknown): RigaStoria | null {
     }
     case 'premio_usato': {
       const modo = unoDi(['qr', 'a_mano'] as const, o.modo);
-      return modo && { ...base, tipo: o.tipo, modo, chi };
+      return (
+        modo && { ...base, tipo: o.tipo, premioId: premio, modo, chi, rimesso: o.rimesso === true }
+      );
     }
     case 'premio_tolto':
     case 'premio_rimesso':
@@ -294,9 +311,9 @@ export function testoStoria(r: RigaStoria, adesso: Date): TestoRiga {
     case 'premio_usato':
       return {
         titolo: 'Premio usato',
-        dettaglio: [r.modo === 'qr' ? 'con il QR' : 'senza QR', da(r.chi)]
-          .filter(Boolean)
-          .join(' '),
+        dettaglio:
+          [r.modo === 'qr' ? 'con il QR' : 'senza QR', da(r.chi)].filter(Boolean).join(' ') +
+          (r.rimesso ? ', poi rimesso' : ''),
         valore: `${r.sconto}%`,
       };
     case 'premio_tolto':

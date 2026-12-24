@@ -134,9 +134,10 @@ begin
         from public.premi r where r.carta_id = carta and r.stato = 'usato'
         union all
         -- Tolto da una correzione, oppure usato per sbaglio e rimesso: tutte e due le mosse restano.
+        -- "rimesso" distingue un uso di prima da quello che vale adesso, l'unico che si può rimettere.
         select m.creato_il, m.id::text, jsonb_build_object('tipo', m.tipo, 'premio_id', m.premio_id,
           'sconto_percento', r.sconto_percento, 'testo', r.testo)
-          || case when m.tipo = 'premio_usato' then jsonb_build_object('modo', m.modo) else '{}'::jsonb end, m.fatto_da
+          || case when m.tipo = 'premio_usato' then jsonb_build_object('modo', m.modo, 'rimesso', true) else '{}'::jsonb end, m.fatto_da
         from private.movimenti_carta m join public.premi r on r.id = m.premio_id
         where m.carta_id = carta and m.tipo in ('premio_tolto', 'premio_usato', 'premio_rimesso')
         union all

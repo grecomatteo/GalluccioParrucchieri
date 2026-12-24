@@ -50,7 +50,7 @@ select pg_temp.usato_da_tempo(:'p1', interval '2 days');
 select tests.come(:'luigi');
 select public.salone_rimetti_premio(:'p1');
 select is(pg_temp.storia(:'anna', array['premio_usato', 'premio_rimesso']),
-  '[{"tipo": "premio_usato", "modo": "a_mano", "chi": "Marco N."}, {"tipo": "premio_rimesso", "chi": "Luigi"}]'::jsonb,
+  '[{"tipo": "premio_usato", "modo": "a_mano", "rimesso": true, "chi": "Marco N."}, {"tipo": "premio_rimesso", "chi": "Luigi"}]'::jsonb,
   'un premio rimesso lascia chi lo aveva usato e chi lo ha rimesso');
 select is((select (x ->> 'quando')::timestamptz from jsonb_array_elements(public.storico_cliente(:'anna') -> 'righe') x where x ->> 'tipo' = 'premio_usato'),
   now() - interval '2 days', 'ognuno alla sua ora');
@@ -63,7 +63,8 @@ select public.salone_usa_premio(:'p1');
 select is(jsonb_array_length(pg_temp.storia(:'anna', array['premio_usato', 'premio_rimesso'])), 3, 'usarlo di nuovo è un''altra riga');
 select public.salone_rimetti_premio(:'p1');
 select public.salone_usa_premio(:'p1');
-select is(jsonb_array_length(pg_temp.storia(:'anna', array['premio_usato'])), 3, 'tre usi dello stesso premio: si vedono tutti e tre');
+select is((select array_agg((x ->> 'rimesso')::boolean order by x ->> 'rimesso') from jsonb_array_elements(pg_temp.storia(:'anna', array['premio_usato'])) x),
+  array[true, true, null], 'tre usi dello stesso premio: si vedono tutti, e uno solo vale adesso');
 select is(public.storico_cliente(:'anna') -> 'prima_di', 'null'::jsonb, 'e stanno in una pagina sola');
 
 -- Il codice QR: il modo resta quello.

@@ -26,6 +26,8 @@ jest.mock('@/lib/supabase', () => ({
 jest.mock('@/lib/sessione', () => ({
   useSessione: () => ({ sessione: { user: { id: 'u1' } }, caricamento: false, configurato: true }),
 }));
+let mockId = 0;
+jest.mock('expo-crypto', () => ({ randomUUID: () => `uuid-${++mockId}` }));
 // Giovedì 10 dicembre 2026, 11:00 a Roma.
 jest.mock('@/lib/orologio', () => ({
   ...jest.requireActual('@/lib/orologio'),
@@ -100,6 +102,7 @@ let scheda: Json;
 let rottaScheda: Json | null;
 let pagine: (p: Json) => Risposta;
 let appuntamento: Json;
+let risposte: Record<string, (p: Json) => Risposta | Promise<Risposta>>;
 const ok = (data: unknown): Risposta => ({ data, error: null });
 const rifiuto = (hint: string): Json => ({ code: 'P0001', hint, message: hint });
 const chiamate = (nome: string) => mockRpc.mock.calls.filter(([n]) => n === nome).map(([, p]) => p);
@@ -107,6 +110,7 @@ const chiamate = (nome: string) => mockRpc.mock.calls.filter(([n]) => n === nome
 beforeEach(() => {
   azzeraStatoRete();
   rottaScheda = null;
+  risposte = {};
   scheda = {
     id: marco,
     tipo: 'app',
@@ -151,9 +155,11 @@ beforeEach(() => {
     if (nome === 'storico_cliente') return pagine(p as Json);
     if (nome === 'appuntamento_salone') return ok(appuntamento);
     if (nome === 'salone_correggi_presenza') {
+      if (risposte[nome]) return risposte[nome](p as Json);
       return ok({ timbro: 'tolto', versione: '2026-12-10T10:00:00+00:00' });
     }
     if (nome === 'salone_nuovo_appuntamento') return ok('nuovo1');
+    if (nome in risposte) return risposte[nome]!(p as Json);
     return { data: null, error: new Error(`funzione ${nome} non prevista`) };
   });
 });
@@ -355,5 +361,154 @@ describe('dal dettaglio di un appuntamento', () => {
     await apri(`/agenda/${visita}`);
     expect(await screen.findByTestId('dettaglio-agenda')).toBeOnTheScreen();
     expect(screen.queryByTestId('riga-carta')).toBeNull();
+  });
+});
+
+describe('timbri e premi a mano', () => {
+  const rete = { data: null, error: new TypeError('Failed to fetch') };
+  const piena = () => ({ ...carta, timbri: 0, premi_pronti: [premio] });
+  const apriTimbri = async () => {
+    await apri(`/clienti/${marco}`);
+    await fireEvent.press(await screen.findByTestId('muovi-timbri'));
+  };
+
+  it('dice cosa succederà, poi com’è andata; un doppio tocco manda una richiesta', async () => {
+    let arriva = (_: Risposta) => {};
+    risposte.salone_muovi_timbri = () => new Promise((fatto) => (arriva = fatto));
+    await apriTimbri();
+    expect(screen.getByTestId('anteprima-timbri')).toHaveTextContent(
+      'La carta passa da 8 a 9 su 10.',
+    );
+    await fireEvent.press(screen.getByTestId('passo-piu'));
+    expect(screen.getByTestId('anteprima-timbri')).toHaveTextContent(/si riempie/);
+    const conferma = screen.getByTestId('conferma-timbri');
+    await fireEvent.press(conferma);
+    await fireEvent.press(conferma);
+    const letture = chiamate('scheda_cliente').length;
+    await act(async () => arriva(ok({ timbri: 0, premi_pronti: 1, persi: 0 })));
+    expect(
+      await screen.findByText('2 timbri aggiunti. La carta è piena e il premio è pronto.'),
+    ).toBeOnTheScreen();
+    expect(chiamate('salone_muovi_timbri')).toEqual([
+      { cliente: marco, quanti: 2, richiesta: expect.stringMatching(/^uuid-/) },
+    ]);
+    expect(chiamate('scheda_cliente').length).toBeGreaterThan(letture);
+    expect(screen.queryByTestId('pannello-timbri')).toBeNull();
+  });
+
+  it('risposta persa: si ripete solo uguale, con lo stesso id; riaprendo l’id è nuovo', async () => {
+    let persa = true;
+    risposte.salone_muovi_timbri = () =>
+      persa ? rete : ok({ timbri: 7, premi_pronti: 0, persi: 0 });
+    await apriTimbri();
+    await fireEvent.press(screen.getByText('Togli'));
+    await fireEvent.press(screen.getByTestId('conferma-timbri'));
+    expect(await screen.findByText(/Non sappiamo se è arrivato/)).toBeOnTheScreen();
+    expect(screen.queryByTestId('quanti-timbri')).toBeNull();
+    persa = false;
+    await fireEvent.press(screen.getByTestId('conferma-timbri'));
+    expect(await screen.findByText('1 timbro tolto. La carta è a 7 su 10.')).toBeOnTheScreen();
+    const [prima, seconda] = chiamate('salone_muovi_timbri');
+    expect(seconda).toEqual(prima);
+    expect(prima).toMatchObject({ quanti: -1 });
+    await fireEvent.press(screen.getByTestId('muovi-timbri'));
+    await fireEvent.press(screen.getByTestId('conferma-timbri'));
+    expect(chiamate('salone_muovi_timbri')[2]!.richiesta).not.toBe(prima!.richiesta);
+  });
+
+  it('chi esce senza sapere com’è andata legge di controllare', async () => {
+    risposte.salone_muovi_timbri = () => rete;
+    await apriTimbri();
+    await fireEvent.press(screen.getByTestId('conferma-timbri'));
+    await screen.findByText(/Non sappiamo se è arrivato/);
+    await fireEvent.press(screen.getByText('Lascia com’è'));
+    expect(await screen.findByText(/Prima di riprovare guarda la carta/)).toBeOnTheScreen();
+  });
+
+  it('a carta piena si può solo togliere; un rifiuto si legge e si può cambiare numero', async () => {
+    scheda = { ...scheda, carta: piena() };
+    risposte.salone_muovi_timbri = () => ({ data: null, error: rifiuto('nessun_timbro') });
+    await apriTimbri();
+    expect(screen.queryByText('Aggiungi')).toBeNull();
+    await fireEvent.press(screen.getByTestId('conferma-timbri'));
+    expect(await screen.findByText(/non ci sono abbastanza timbri/)).toBeOnTheScreen();
+    expect(screen.getByTestId('quanti-timbri')).toBeOnTheScreen();
+  });
+
+  it('la carta si riempie con il pannello aperto: resta solo "Togli"', async () => {
+    await apriTimbri();
+    expect(screen.getByText('Aggiungi 1 timbro')).toBeOnTheScreen();
+    scheda = { ...scheda, carta: piena() };
+    await act(async () => {
+      await client.invalidateQueries({ queryKey: chiaviGestionale.schede('u1') });
+    });
+    expect(await screen.findByText('Togli 1 timbro')).toBeOnTheScreen();
+  });
+
+  it('"Usa il premio senza QR": chiede, usa quel premio e lo dice', async () => {
+    scheda = { ...scheda, carta: piena() };
+    risposte.salone_usa_premio = () => ok({ usato_il: 'x', ripetuta: false });
+    await apri(`/clienti/${marco}`);
+    await fireEvent.press(await screen.findByTestId('usa-premio'));
+    expect(screen.getByText('20% di sconto su un prodotto a scelta.')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('conferma-premio'));
+    expect(await screen.findByText('Premio usato: applica lo sconto a Marco.')).toBeOnTheScreen();
+    expect(chiamate('salone_usa_premio')).toEqual([{ premio_id: 'premio1' }]);
+  });
+
+  it('dallo storico: "Rimetti il premio" dice cosa si perde, "Correggi" cambia l’appuntamento', async () => {
+    pagine = () =>
+      ok({
+        righe: [
+          {
+            tipo: 'premio_usato',
+            premio_id: 'premio9',
+            quando: '2026-12-01T10:00:00+00:00',
+            sconto_percento: 20,
+            testo: 'x',
+            modo: 'qr',
+            chi: 'Dario R.',
+          },
+          // Un uso di prima, già rimesso: si legge, ma non si tocca (rimetterebbe quello sopra).
+          {
+            tipo: 'premio_usato',
+            premio_id: 'premio9',
+            quando: '2026-11-30T10:00:00+00:00',
+            sconto_percento: 20,
+            testo: 'x',
+            modo: 'a_mano',
+            chi: 'Dario R.',
+            rimesso: true,
+          },
+          taglio('a1', '2026-11-19T10:00:00+00:00'),
+          taglio('a2', '2026-11-12T10:00:00+00:00', { stato: 'annullato', confermato: false }),
+          taglio('a3', '2026-11-05T10:00:00+00:00', { versione: null }),
+        ],
+        prima_di: null,
+      });
+    risposte.salone_rimetti_premio = () => ({ data: null, error: rifiuto('oltre_limite') });
+    await apri(`/clienti/${marco}`);
+    expect(await screen.findByText(/poi rimesso/)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: /Premio usato.*Rimetti/ }));
+    expect(screen.getByTestId('anteprima-rimetti')).toHaveTextContent(/Gli 8 timbri presi dopo/);
+    await fireEvent.press(screen.getByTestId('conferma-premio'));
+    expect(await screen.findByText(/può rimetterlo solo il proprietario/)).toBeOnTheScreen();
+    expect(chiamate('salone_rimetti_premio')).toEqual([{ premio_id: 'premio9' }]);
+
+    const correggibili = screen.getAllByRole('button', { name: /Correggi$/ });
+    expect(correggibili).toHaveLength(1);
+    await fireEvent.press(correggibili[0]!);
+    await fireEvent.press(screen.getByTestId('correzione-conferma'));
+    expect(
+      await screen.findByText('Marco: segnato come non venuto, timbro tolto.'),
+    ).toBeOnTheScreen();
+  });
+
+  it('"Correggi" su un appuntamento di un altro barbiere: dice chi può farlo', async () => {
+    risposte.salone_correggi_presenza = () => ({ data: null, error: rifiuto('non_tuo') });
+    await apri(`/clienti/${marco}`);
+    await fireEvent.press(await screen.findByRole('button', { name: /Correggi$/ }));
+    await fireEvent.press(screen.getByTestId('correzione-conferma'));
+    expect(await screen.findByText(/^È di un altro barbiere/)).toBeOnTheScreen();
   });
 });

@@ -69,6 +69,15 @@ describe('storico', () => {
       sconto_percento: 20,
     },
     { tipo: 'premio_tolto', quando, premio_id: 'p', chi: 'Dario R.', sconto_percento: 20 },
+    {
+      tipo: 'premio_usato',
+      quando: '2026-12-15T09:00:00Z',
+      premio_id: 'p',
+      modo: 'a_mano',
+      chi: 'Dario R.',
+      sconto_percento: 20,
+      rimesso: true,
+    },
     { tipo: 'premio_rimesso', quando, premio_id: 'p', chi: 'Luigi G.', sconto_percento: 20 },
     { tipo: 'scheda_collegata', quando, chi: 'Luigi G.' },
   ];
@@ -88,6 +97,7 @@ describe('storico', () => {
       'Premio usato | con il QR da Luigi G. | 20%',
       'Premio usato | senza QR | 20%',
       'Premio tolto | da Dario R. | 20%',
+      'Premio usato | senza QR da Dario R., poi rimesso | 20%',
       'Premio rimesso | da Luigi G. | 20%',
       'Scheda collegata all’account | da Luigi G.',
     ]);
