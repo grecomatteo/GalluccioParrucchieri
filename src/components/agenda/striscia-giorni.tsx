@@ -78,16 +78,21 @@ function Fila({
   const centro = Math.max(0, scelto - prima);
 
   const lista = useRef<FlatList<number>>(null);
-  const [inizio] = useState(centro);
+  // Con una pagina aperta sopra dall'indirizzo la fila nasce senza misure, e la posizione iniziale
+  // vale solo quando si vede: finché non succede segue il giorno, poi si scorre.
+  const [misurata, setMisurata] = useState(false);
+  const [inizio, setInizio] = useState(centro);
+  if (!misurata && inizio !== centro) setInizio(centro);
   const centrato = useRef(inizio);
   const aSchermo = useIsFocused();
   useEffect(() => {
     // Un giorno cambiato mentre l'agenda è coperta (un appuntamento appena segnato) si centra al
     // ritorno: sul sito una pagina nascosta non scorre.
-    if (!aSchermo || centrato.current === centro) return;
+    if (misurata && (!aSchermo || centrato.current === centro)) return;
     centrato.current = centro;
+    if (!misurata) return;
     lista.current?.scrollToIndex({ index: centro, animated: !riduciMovimento });
-  }, [centro, aSchermo, riduciMovimento]);
+  }, [centro, aSchermo, misurata, riduciMovimento]);
 
   // Il mese del giorno aperto finché si vede, poi quello al centro della fila.
   const aperto = useRef(scelto);
@@ -123,6 +128,8 @@ function Fila({
       <GruppoScelte nome="Giorno">
         <FlatList
           ref={lista}
+          key={inizio}
+          onLayout={(e) => setMisurata((gia) => gia || e.nativeEvent.layout.width > 0)}
           testID="agenda-striscia"
           horizontal
           data={posti}
