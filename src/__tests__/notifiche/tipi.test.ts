@@ -124,3 +124,45 @@ describe('avvisi dello staff', () => {
     );
   });
 });
+
+describe('messaggi senza appuntamento', () => {
+  const giornata = { tipo: 'fine_giornata', giornata: '2027-01-12' };
+  const premio = { tipo: 'premio_pronto' };
+
+  it('la carta piena apre la carta, e si mostra con l app aperta', () => {
+    expect(datiNotifica(premio)).toEqual(premio);
+    expect(percorsoDellaNotifica(premio, false)).toBe('/carta');
+    expect(mostraInPrimoPiano(premio)).toBe(true);
+    // Campi in più non contano; chi è dello staff nel gestionale non ha la carta.
+    expect(percorsoDellaNotifica({ ...premio, appuntamento_id: ID, url: '/x' }, false)).toBe(
+      '/carta',
+    );
+    expect(percorsoDellaNotifica(premio, true)).toBeNull();
+  });
+
+  it('la fine giornata apre quel giorno, solo per lo staff', () => {
+    expect(datiNotifica(giornata)).toEqual(giornata);
+    expect(percorsoDellaNotifica(giornata, true)).toBe('/agenda/fine-giornata?giorno=2027-01-12');
+    expect(percorsoDellaNotifica(giornata, false)).toBeNull();
+    expect(mostraInPrimoPiano(giornata, undefined, true)).toBe(true);
+    expect(mostraInPrimoPiano(giornata, undefined, false)).toBe(false);
+  });
+
+  it('una giornata falsa non apre niente', () => {
+    for (const falsa of [
+      undefined,
+      null,
+      '',
+      '2027-02-30',
+      '2027-13-01',
+      '12/01/2027',
+      '2027-01-12T10:00:00Z',
+      '2027-01-12&apri=x',
+      '../../profilo',
+      ['2027-01-12'],
+      20270112,
+    ]) {
+      expect(percorsoDellaNotifica({ tipo: 'fine_giornata', giornata: falsa }, true)).toBeNull();
+    }
+  });
+});
