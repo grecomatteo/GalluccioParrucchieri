@@ -10,6 +10,7 @@ import { Platform } from 'react-native';
 
 import { supabase, type ClientSupabase } from '../supabase';
 import { messaggioErrore } from './errori';
+import { segnaUscitaVoluta } from './uscita';
 import type { DatiRegistrazione } from './validazione';
 
 export type Esito =
@@ -203,6 +204,7 @@ export async function eliminaAccount(sb: ClientSupabase = supabase()): Promise<E
   // L'account non esiste più: i suoi telefoni sono spariti in cascata, e basta togliere la sessione
   // da questo dispositivo (e le notifiche già arrivate dallo schermo).
   await dimenticaTelefono();
+  segnaUscitaVoluta();
   await sb.auth.signOut({ scope: 'local' }).catch(() => undefined);
   return OK;
 }

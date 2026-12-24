@@ -40,7 +40,10 @@ export default function Benvenuto() {
   const centrato = useLarghezza() !== 'compatta';
   // Sul web, se Google o Apple non completano l'accesso, tornano qui con ?error=… nell'indirizzo:
   // si mostra un messaggio generico, mai il testo tecnico del provider.
-  const { error: erroreRitorno } = useLocalSearchParams<{ error?: string }>();
+  const { error: erroreRitorno, motivo } = useLocalSearchParams<{
+    error?: string;
+    motivo?: string;
+  }>();
   const [appleNativo, setAppleNativo] = useState(false);
   const [errore, setErrore] = useState<string | null>(erroreRitorno ? erroreDiRitorno : null);
   const [inCorso, setInCorso] = useState<ModoInCorso>(null);
@@ -95,6 +98,9 @@ export default function Benvenuto() {
   // Sul telefono si tocca, al computer si clicca: il titolo dice "passi" sul sito.
   const titolo = Platform.OS === 'web' ? 'Prenota in tre passi.' : 'Prenota in tre tocchi.';
 
+  // Mandati qui da una schermata la cui sessione è finita (src/lib/accesso/uscita.ts).
+  const sessioneFinita = motivo === 'sessione' && !sessione;
+
   return (
     <>
       <Stack.Screen options={{ headerShown: false, title: 'Accedi' }} />
@@ -137,6 +143,11 @@ export default function Benvenuto() {
             <View style={{ alignItems: 'center', gap: tema.spazio.l }}>
               {configurato ? (
                 <>
+                  {sessioneFinita ? (
+                    <AvvisoInLinea tipo="informazione">
+                      La sessione è terminata: accedi di nuovo per continuare.
+                    </AvvisoInLinea>
+                  ) : null}
                   <Etichetta>Entra o registrati con</Etichetta>
                   {inAttesa ? (
                     <PulsantiInAttesa />

@@ -4,6 +4,7 @@
 import { registraTelefono, togliTelefono } from '@/lib/notifiche/telefono';
 import type { Esito } from '@/lib/accesso/azioni';
 import { messaggioErrore } from '@/lib/accesso/errori';
+import { dimenticaUscitaVoluta, segnaUscitaVoluta } from '@/lib/accesso/uscita';
 import type { CampoPreferenza } from '@/lib/notifiche/preferenze';
 import type { ClientSupabase } from '@/lib/supabase';
 
@@ -129,6 +130,7 @@ export async function esciDalDispositivo(
 ): Promise<Esito> {
   // Prima di chiudere la sessione il telefono smette di ricevere le notifiche dell'account.
   await togliTelefono(client);
+  segnaUscitaVoluta();
   const limite = scadenza(attesa);
   try {
     const globale = await Promise.race([client.auth.signOut(), limite.promessa]);
@@ -149,6 +151,7 @@ export async function esciDalDispositivo(
   } catch {
     // sessione illeggibile: meglio dirlo che fingere di essere usciti
   }
+  dimenticaUscitaVoluta();
   // Ancora dentro: il telefono torna a ricevere le notifiche di questo account.
   void registraTelefono(client);
   return { ok: false, messaggio: 'Non riesco a uscire. Riprova tra poco.' };
