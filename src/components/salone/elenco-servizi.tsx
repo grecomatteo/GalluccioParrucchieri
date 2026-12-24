@@ -31,6 +31,7 @@ import {
 } from '@/lib/gestionale';
 import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
 import { tema } from '@/theme';
+import { useFinestraStrettissima } from '@/theme/scala-sito';
 
 export const testoSenzaReteServizi =
   'Senza rete i servizi si possono solo guardare. Le modifiche si fanno quando torna la connessione.';
@@ -157,6 +158,8 @@ function RigaServizio({
     testoChiLoFa(servizio, barbieri),
   ].join(' · ');
   const nascosto = motivoNascosto(servizio, barbieri);
+  // Con lo zoom al 200% la freccia toglie posto al nome ("Trattamento" si spezzava).
+  const strettissima = useFinestraStrettissima();
   return (
     <Pressable
       onPress={() => router.push({ pathname: '/salone/servizi/[id]', params: { id: servizio.id } })}
@@ -186,7 +189,7 @@ function RigaServizio({
           </View>
         ) : null}
       </View>
-      <Icona nome="avanti" colore="testoSecondario" decorativa />
+      {strettissima ? null : <Icona nome="avanti" colore="testoSecondario" decorativa />}
     </Pressable>
   );
 }

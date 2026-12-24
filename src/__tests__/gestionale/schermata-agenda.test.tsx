@@ -534,6 +534,12 @@ describe('agenda, vista Elenco', () => {
   });
 });
 
+it('chiuso un dettaglio aperto da un indirizzo, quello dell’agenda resta pulito (prova 0.3.0, P5)', async () => {
+  await renderRouter(rotte, { initialUrl: '/agenda?id=c0000000-0000-4000-8000-000000000001' });
+  expect(await screen.findByRole('header', { name: 'Agenda.' })).toBeOnTheScreen();
+  expect(screen).toHaveSearchParams({});
+});
+
 describe('agenda in tempo reale', () => {
   it('la schermata in primo piano tiene acceso il tempo reale', async () => {
     mockTempoReale.length = 0;

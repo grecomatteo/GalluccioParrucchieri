@@ -6,7 +6,7 @@
 // I dati e le loro regole sono in src/lib/gestionale (vedi docs/guida/gestionale.md).
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, type ComponentRef, type RefObject } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Platform, ScrollView, View } from 'react-native';
 
 import {
   ElencoAgenda,
@@ -42,7 +42,9 @@ import {
 import { useOggiNelSalone } from '@/lib/gestionale/adesso';
 import { giornoDallaRotta, settimanaDi } from '@/lib/gestionale/giorni';
 import { useLettoreSchermo } from '@/lib/lettore-schermo';
+import { useSenzaIdDiTroppo } from '@/lib/navigazione/id-di-troppo';
 import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
+import { useRitornoDelFuoco } from '@/lib/navigazione/ritorno-del-fuoco';
 import { parametroUuid } from '@/lib/prenotazione/parametri';
 import { aggiungiGiorni } from '@/lib/prenotazione/orari';
 import { useRuolo } from '@/lib/ruolo';
@@ -83,6 +85,10 @@ export default function Agenda() {
     apri?: string;
   }>();
   const attiva = useIsFocused();
+  useSenzaIdDiTroppo();
+  const vistaScorrevole = useRef<ComponentRef<typeof ScrollView>>(null);
+  // Da tastiera, chiuso il dettaglio o il nuovo appuntamento, si torna dov'era il fuoco.
+  const ricordaFuoco = useRitornoDelFuoco(attiva, vistaScorrevole);
   const fascia = useLarghezza();
   const compatta = fascia === 'compatta';
   const top = useMargineInAlto();
@@ -181,8 +187,11 @@ export default function Agenda() {
   );
   const cambiaVista = useCallback((nuova: Vista) => router.setParams({ vista: nuova }), []);
   const apriAppuntamento = useCallback(
-    (id: string) => router.push({ pathname: '/agenda/[id]', params: { id } }),
-    [],
+    (id: string) => {
+      ricordaFuoco();
+      router.push({ pathname: '/agenda/[id]', params: { id } });
+    },
+    [ricordaFuoco],
   );
   // Tocco su uno spazio vuoto della griglia: il nuovo appuntamento con barbiere e ora già scelti.
   // Un quarto d'ora già passato non fa niente; senza rete nemmeno (si legge e basta).
@@ -192,24 +201,24 @@ export default function Agenda() {
       if (!fusoAgenda) return;
       const inizio = inizioDelloSpazio(spazio, fusoAgenda, adessoServer());
       if (!inizio) return;
+      ricordaFuoco();
       router.push({
         pathname: '/agenda/nuovo',
         params: { barbiere: spazio.barbiereId, inizio: inizio.toISOString() },
       });
     },
-    [fusoAgenda],
+    [fusoAgenda, ricordaFuoco],
   );
   const suSpazio = soloLettura ? undefined : apriSpazio;
   // Il "+": il nuovo appuntamento parte dal barbiere della colonna (sul telefono) o della settimana.
   const barbiereNuovo = compatta || settimana ? scelto : null;
-  const apriNuovo = useCallback(
-    () =>
-      router.push({
-        pathname: '/agenda/nuovo',
-        params: barbiereNuovo ? { barbiere: barbiereNuovo } : {},
-      }),
-    [barbiereNuovo],
-  );
+  const apriNuovo = useCallback(() => {
+    ricordaFuoco();
+    router.push({
+      pathname: '/agenda/nuovo',
+      params: barbiereNuovo ? { barbiere: barbiereNuovo } : {},
+    });
+  }, [barbiereNuovo, ricordaFuoco]);
 
   // Il conteggio della testata segue ciò che si vede: nell'elenco filtrato solo quel barbiere, con
   // "Annullati" gli annullati del giorno.
@@ -242,7 +251,6 @@ export default function Agenda() {
     return g.vuota ? null : g.da;
   }, [agenda, oggi, settimana, scelto, giorni, giorno, mostrati]);
 
-  const vistaScorrevole = useRef<ComponentRef<typeof ScrollView>>(null);
   const allaGriglia = useScorriAdesso(
     vistaScorrevole,
     inizioOggi !== null && oggi ? `${vista}:${oggi}` : null,
@@ -259,6 +267,7 @@ export default function Agenda() {
         <ScrollView
           ref={vistaScorrevole}
           testID="agenda"
+          tabIndex={Platform.OS === 'web' ? -1 : undefined}
           contentContainerStyle={{
             gap: tema.spazio.m,
             paddingTop: compatta ? tema.spazio.m : tema.spazio.xl,

@@ -9,7 +9,7 @@ import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BarraAlta } from '@/components/barra-alta';
-import { BarraMenu, type VoceMenu } from '@/components/barra-menu';
+import { BarraMenu, useMargineBarraMenu, type VoceMenu } from '@/components/barra-menu';
 import { Logo } from '@/components/logo';
 import { Pulsante } from '@/components/pulsante';
 import { sfumaturaVelo, VeloInFondo } from '@/components/zona-sicura';
@@ -51,6 +51,7 @@ function distanzaDalBordo(margineDiSistema: number): number {
 }
 
 export function MenuCliente({ state, navigateToTab, insets }: BottomTabBarProps) {
+  const margine = useMargineBarraMenu();
   const { sessione, caricamento } = useSessione();
   const { bottom } = useSafeAreaInsets();
   const inAlto = useMenuInAlto();
@@ -108,7 +109,7 @@ export function MenuCliente({ state, navigateToTab, insets }: BottomTabBarProps)
           right: 0,
           bottom: distanzaDalBordo(bottom),
           alignItems: 'center',
-          paddingHorizontal: tema.spazio.margineSchermata,
+          paddingHorizontal: margine,
         }}
       >
         <BarraMenu

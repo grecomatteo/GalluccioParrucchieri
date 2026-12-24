@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useState } from 'react';
-import { AccessibilityInfo, Platform } from 'react-native';
+import { AccessibilityInfo, Dimensions, Platform } from 'react-native';
 import { GestureHandlerRootView, State } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 
@@ -11,6 +11,7 @@ import {
   scostamento,
   sposta,
 } from '@/components/elenco-riordinabile';
+import { RigaDiElenco } from '@/components/riga';
 import { Testo } from '@/components/testo';
 
 describe('conti dell’ordine', () => {
@@ -217,5 +218,28 @@ describe('ElencoRiordinabile sul sito', () => {
     // Lo screen reader del computer legge la posizione nuova dalla regione "live".
     expect(screen.getByText('Taglio: 2 di 3')).toBeTruthy();
     expect(screen.queryByLabelText('Sposta Taglio')).toBeNull();
+  });
+});
+
+describe('finestra strettissima (sito con lo zoom al 200%, prova 0.3.0, P7)', () => {
+  const vera = Dimensions.get('window');
+  afterEach(() => Dimensions.set({ window: vera, screen: vera }));
+
+  it.each([
+    [195, 'column'],
+    [390, 'row'],
+  ] as const)('a %d punti i comandi stanno in %s', async (width, direzione) => {
+    Dimensions.set({ window: { ...vera, width, fontScale: 1 }, screen: { ...vera, width } });
+    await render(<ElencoDiProva />);
+    expect(screen.getByTestId('riga-riordinabile-0')).toHaveStyle({ flexDirection: direzione });
+  });
+
+  it('la riga di elenco mette l’icona sopra il testo, senza freccia', async () => {
+    Dimensions.set({ window: { ...vera, width: 195 }, screen: { ...vera, width: 195 } });
+    await render(
+      <RigaDiElenco testID="riga" titolo="Barbieri" icona="profilo" onPress={() => {}} />,
+    );
+    expect(screen.getByTestId('riga')).toHaveStyle({ flexDirection: 'column' });
+    expect(screen.getByRole('button', { name: 'Barbieri' })).toBeOnTheScreen();
   });
 });

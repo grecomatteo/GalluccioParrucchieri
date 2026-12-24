@@ -53,7 +53,7 @@ Sul telefono le altre schermate del cliente non ripetono il logo: lo si vede all
 
 - Interfaccia: **Phosphor** (licenza MIT), nell'app con `phosphor-react-native`. Peso `regular` di base, `bold` dentro i pulsanti piccoli, `fill` per la voce attiva del menu e per le icone grandi senza scritta.
 - Marchi (Apple, Google, WhatsApp, Instagram): il segno originale del marchio, mai un'icona che gli somiglia. Apple è nera su bianco o bianca su nero, con l'artwork ufficiale; la "G" di Google resta nei suoi quattro colori su fondo bianco; WhatsApp e Instagram sono il glifo ufficiale bianco: le loro regole vietano di cambiarne il colore, quindi niente `testo`. File, fonti e regole in [`assets/marchi/`](assets/marchi/README.md).
-- Un'icona senza scritta è ammessa solo se il segno è universale (telefono, mappa, WhatsApp, Instagram, chiudi, indietro). Ha sempre un nome per lo screen reader e un'area toccabile di almeno 44 × 44.
+- Un'icona senza scritta è ammessa solo se il segno è universale (telefono, mappa, WhatsApp, Instagram, chiudi, indietro). Unica eccezione: la barra del menu quando i nomi non stanno in riga (sotto i 240 punti a testo normale). Ha sempre un nome per lo screen reader e un'area toccabile di almeno 44 × 44.
 - Misure: 22 nelle righe, 26 nel menu, 30 nelle tessere a sola icona.
 
 ## Colori

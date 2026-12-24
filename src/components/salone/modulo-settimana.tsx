@@ -31,6 +31,7 @@ import {
   type OrariDelSalone,
 } from '@/lib/gestionale';
 import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
+import { conPunto } from '@/lib/testi-comuni';
 import { tema } from '@/theme';
 
 /** Dall'indirizzo: "salone" o l'id di un barbiere. */
@@ -47,7 +48,7 @@ export function ModuloSettimana({ parametro }: { parametro: string | undefined }
         key={chiave(chi)}
         chi={chi}
         // "Luigi G." finisce già con il punto: il titolo non ne aggiunge un altro.
-        titolo={chi === null ? 'Salone.' : nome.endsWith('.') ? nome : `${nome}.`}
+        titolo={chi === null ? 'Salone.' : conPunto(nome)}
         dati={lettura.data}
       />
     );
