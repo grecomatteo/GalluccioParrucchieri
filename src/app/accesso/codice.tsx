@@ -42,6 +42,7 @@ export default function Codice() {
         <Stack.Screen options={{ headerShown: false, title: 'Conferma email' }} />
         <TitoloPagina titolo="Conferma email" />
         <SchermataModulo
+          conTestata
           piede={
             <Pulsante titolo="Vai all'accesso" onPress={() => router.replace('/accesso/email')} />
           }
@@ -85,6 +86,7 @@ export default function Codice() {
       <Stack.Screen options={{ headerShown: false, title: 'Conferma email' }} />
       <TitoloPagina titolo="Conferma email" />
       <SchermataModulo
+        conTestata
         piede={
           <Pulsante
             titolo="Conferma"

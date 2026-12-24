@@ -59,6 +59,7 @@ export default function AccessoEmail() {
       <Stack.Screen options={{ headerShown: false, title: 'Accedi con l’email' }} />
       <TitoloPagina titolo="Accedi con l’email" />
       <SchermataModulo
+        conTestata
         piede={
           <>
             <Pulsante titolo="Accedi" onPress={invia} inCaricamento={inCorso} />

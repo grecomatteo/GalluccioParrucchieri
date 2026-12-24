@@ -27,6 +27,7 @@ import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { GiorniSkeleton, TesseraGiorno } from '@/components/tessera-giorno';
 import { OrariSkeleton, PostoVuoto, TesseraOrario } from '@/components/tessera-orario';
 import { Etichetta, Testo } from '@/components/testo';
+import { TestoVivo } from '@/components/testo/vivo';
 import {
   appuntamentoCheBlocca,
   giornoNumeroEOra,
@@ -717,9 +718,9 @@ function PrimiPosti({
           ))}
         </GruppoSkeleton>
       ) : posti.length === 0 ? (
-        <Testo colore="testoSecondario" accessibilityLiveRegion="polite">
+        <TestoVivo colore="testoSecondario">
           {`${nessunPosto} Chiama o scrivi al salone: a volte si libera un posto.`}
-        </Testo>
+        </TestoVivo>
       ) : (
         <View>
           {posti.map((o, i) => {
@@ -789,11 +790,11 @@ function Calendario({
   if (!caricamento && giorni.length === 0 && !stato.hasNextPage) {
     return (
       <View style={{ gap: tema.spazio.s, alignItems: 'flex-start' }}>
-        <Testo colore="testoSecondario" accessibilityLiveRegion="polite">
+        <TestoVivo colore="testoSecondario">
           {barbiere
             ? `${nessunPosto} Prova con un altro barbiere o con Chiunque.`
             : `${nessunPosto} Chiama o scrivi al salone: a volte si libera un posto.`}
-        </Testo>
+        </TestoVivo>
         {barbiere ? <Pillola titolo="Prova con Chiunque" onPress={onChiunque} /> : null}
       </View>
     );
