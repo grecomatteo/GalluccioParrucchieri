@@ -48,13 +48,23 @@ describe('BloccoAgenda', () => {
   });
 
   it.each([1, 1.5, 2, 3.1])(
-    'testo al %s: due righe da 45 minuti in su, una sola fino a 30',
+    'testo al %s: due righe da 30 minuti in su, una sola fino a 20',
     (fattore) => {
       const q = tema.agenda.quarto * fattore;
-      expect(q * 3).toBeGreaterThanOrEqual(altezzaDueRighe(fattore));
-      expect(q * 2).toBeLessThan(altezzaDueRighe(fattore));
+      const alto = (minuti: number) => (q / 15) * minuti - tema.agenda.distacco;
+      expect(alto(30)).toBeGreaterThanOrEqual(altezzaDueRighe(fattore));
+      expect(alto(20)).toBeLessThan(altezzaDueRighe(fattore));
     },
   );
+
+  // 0.3.0-P23: la barba da 20 minuti si deve toccare senza sbagliare (WCAG 2.5.8: almeno 24).
+  it('anche 20 minuti sono abbastanza alti da toccare', () => {
+    const minuto = tema.agenda.quarto / 15;
+    expect(20 * minuto - tema.agenda.distacco).toBeGreaterThanOrEqual(24);
+    expect(30 * minuto - tema.agenda.distacco).toBeGreaterThanOrEqual(
+      tema.misura.areaToccabileMinima,
+    );
+  });
 
   it('più basso della soglia: una riga sola', async () => {
     await render(<BloccoAgenda {...base} stato="futuro" altezza={altezzaDueRighe(scala) - 1} />);

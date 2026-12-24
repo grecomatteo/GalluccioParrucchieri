@@ -18,6 +18,7 @@ Dal [report di prova della 0.3.0](docs/prove/report/REPORT-0.3.0-2026-12-23.md).
 - **Schermate più coerenti**: "Fotocamera" e "Galleria" alti uguali, Chiama e WhatsApp con la stessa misura, le azioni per eliminare sempre rosse e larghe uguali, "Aggiungi" sempre con il "+", i prezzi scritti ovunque "22 €" e i pulsanti dei pannelli più visibili (P22, P23).
 - **Freccia indietro**: nella stessa posizione in tutte le pagine, in linea con il titolo, con scritto dove porta; un servizio aperto dal suo indirizzo torna all'elenco dei servizi.
 - **VoiceOver su iPhone**: legge da solo i conteggi che cambiano e i messaggi come "Nessun posto libero", come già succedeva su Android.
+- **Appuntamenti più alti in agenda**: quelli da 20 minuti si toccano senza sbagliare e quelli da 30 mostrano nome e servizio su due righe (P23).
 - **Ordine di servizi e barbieri**: chi non riesce a trascinare tocca la maniglia e usa "Sposta su" e "Sposta giù".
 - **Rete assente o lenta**: Conferma, Sposta e Disdici avvisano entro 15 secondi invece di 40, e dopo 4 dicono che la rete è lenta (P21).
 - **Meno scatti**: scegliendo un barbiere giorni e orari non si spostano più a fine caricamento; uscendo dall'account non si vedono più le sagome del Profilo; dopo l'accesso la tastiera non ricompare; tornando su Prenota non si rivede la vecchia conferma (P25).

@@ -108,7 +108,9 @@ function BloccoAgendaBase({
         <View
           style={{
             position: 'absolute',
-            top: tema.spazio.xxs,
+            // Con una riga sola le icone stanno in linea con il testo.
+            ...(dueRighe ? { top: tema.spazio.xxs } : { top: 0, bottom: 0 }),
+            alignItems: 'center',
             right: tema.spazio.xxs,
             flexDirection: 'row',
             gap: tema.spazio.xxs,
