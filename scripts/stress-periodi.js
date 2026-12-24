@@ -139,7 +139,8 @@ delete from public.barbieri where id = ${q(barbiere)};`);
 
 // Tempi con cinque anni di periodi accumulati (revisione, M1): per ogni barbiere di prova un
 // periodo al mese e una vigilia all'anno, ognuno con sei fasce, da quattro anni fa a un anno avanti.
-// I periodi si mettono in una transazione annullata e si misura dentro, come proprietario e
+// E per un anno intero un appuntamento al giorno a testa, uno su due fuori orario: senza, il fuori
+// orario non avrebbe niente da giudicare. Tutto si mette in una transazione annullata e si misura dentro, come proprietario e
 // come cliente.
 function prestazioniPeriodi({ dati, query, q, verifica }) {
   const barbieri = dati.barbieri.slice(0, 4);
@@ -157,7 +158,14 @@ insert into public.orari_settimanali (barbiere_id, periodo_id, giorno_settimana,
 select p.barbiere_id, p.id, g, f.i, f.f
 from public.periodi_orario p, generate_series(1, 6) g,
      (values (time '09:00', time '13:00'), (time '14:00', time '19:00')) f (i, f)
-where p.nome like 'Stress %' and (p.nome = 'Stress mese' or g = extract(isodow from lower(p.validita)));`;
+where p.nome like 'Stress %' and (p.nome = 'Stress mese' or g = extract(isodow from lower(p.validita)));
+insert into public.appuntamenti (cliente_senza_app_id, barbiere_id, servizio_id, periodo)
+select v.scheda, v.b, ${q(dati.servizi[1])}, tstzrange(t, t + interval '30 minutes')
+from (values ${barbieri.map((b) => `(${q(dati.bancoDi(b))}::uuid, ${q(b)}::uuid)`).join(', ')}) v (scheda, b),
+     generate_series(1, 365) g,
+     lateral (select ((current_date + g)::timestamp + case when g % 2 = 0 then time '10:00' else time '21:00' end)
+                     at time zone (select fuso_orario from public.impostazioni_salone) as t) x
+on conflict do nothing;`;
   const misura = (utente, sql) =>
     mediana(
       tempiDa(

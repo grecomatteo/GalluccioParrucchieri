@@ -7,6 +7,8 @@
 -- 2. private.orari_liberi_periodo: in SQL si pianifica da capo a ogni chiamata, e per un giorno solo
 --    il piano costa due terzi del tempo. In PL/pgSQL il piano, lo stesso, resta nella sessione:
 --    PostgREST le riusa, quindi agenda di oggi e orari liberi di pochi giorni rispondono prima.
+-- 3. appuntamenti_fuori_orario: calcolava un anno di orari per ogni barbiere mai esistito, anche
+--    disattivato. Ora solo per chi ha appuntamenti futuri, e nei giorni in cui li ha.
 
 create or replace function public.fine_giornata(giorno date)
 returns jsonb
@@ -264,6 +266,79 @@ begin
   from con_buco c
   where p_salone or not c.buco
   order by c.t, c.ordine, c.barbiere_id;
+end;
+$$;
+
+-- Come la 0043, ma legge gli orari solo dove servono.
+create or replace function public.appuntamenti_fuori_orario(
+  giorni integer default 60,
+  dopo_inizio timestamptz default null,
+  dopo_id uuid default null,
+  quanti integer default 500
+)
+returns table (appuntamento_id uuid, barbiere_id uuid, inizio timestamptz, fine timestamptz,
+               dal_salone boolean)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  fuso text;
+  oggi date;
+  -- Null per il proprietario (anche se è pure barbiere): vede tutti. Per il barbiere, lui solo.
+  solo uuid;
+begin
+  if not (select private.e_staff()) then
+    raise exception 'Solo il salone' using errcode = '42501';
+  end if;
+  if giorni is null or giorni not between 1 and 366
+     or quanti is null or quanti not between 1 and 1000
+     or (dopo_inizio is null) <> (dopo_id is null) then
+    perform private.rifiuta('parametri_non_validi', 'Richiesta non valida');
+  end if;
+  if not (select private.e_proprietario()) then
+    solo := private.barbiere_corrente();
+    -- Staff senza scheda attiva (barbiere disattivato con il ruolo ancora dato): niente righe.
+    if solo is null then
+      return;
+    end if;
+  end if;
+  select i.fuso_orario into fuso from public.impostazioni_salone i;
+  oggi := (now() at time zone fuso)::date;
+
+  return query
+    with da_giudicare as materialized (
+      select a.id, a.barbiere_id, a.periodo, a.cliente_id, a.creato_da,
+             (lower(a.periodo) at time zone fuso)::date as giorno
+      from public.appuntamenti a
+      where a.stato = 'prenotato'
+        and not a.fuori_orario_ok
+        and (solo is null or a.barbiere_id = solo)
+        and upper(a.periodo) > now()
+        and lower(a.periodo) < (oggi + giorni)::timestamp at time zone fuso
+        and (appuntamenti_fuori_orario.dopo_inizio is null
+             or (lower(a.periodo), a.id) > (appuntamenti_fuori_orario.dopo_inizio, appuntamenti_fuori_orario.dopo_id))
+    ),
+    -- Gli orari solo di chi ha appuntamenti da giudicare e solo per i loro giorni: con tutti i
+    -- barbieri su un anno intero, anche chi non lavora più qui costava quanto gli altri.
+    fasce as (
+      select f.* from private.fasce_effettive(
+        (select coalesce(array_agg(distinct d.barbiere_id), '{}') from da_giudicare d),
+        (select min(d.giorno) from da_giudicare d), (select max(d.giorno) from da_giudicare d)) f
+    )
+    select a.id, a.barbiere_id, lower(a.periodo), upper(a.periodo),
+           (a.cliente_id is null or a.creato_da is distinct from a.cliente_id)
+    from da_giudicare a
+    where not exists (
+        select 1 from fasce f
+        where f.barbiere_id = a.barbiere_id
+          and f.giorno = a.giorno
+          and f.inizio <= (lower(a.periodo) at time zone fuso)::time
+          and (upper(a.periodo) at time zone fuso) <= f.giorno + f.fine
+      )
+    order by lower(a.periodo), a.id
+    limit quanti;
 end;
 $$;
 
