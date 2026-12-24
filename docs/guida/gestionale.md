@@ -371,7 +371,7 @@ Schermata 32 (tappa 4): `/clienti/leggi-qr`, dall'elenco e dalla scheda di chi h
 - **Permesso**: prima una riga dice a cosa serve, la domanda del sistema arriva al tocco su "Usa la fotocamera". Negato per sempre: "Apri le impostazioni"; al ritorno nell'app si rilegge.
 - **Lettura**: solo QR, solo con il prefisso `galluccio:`; un altro QR dice "Non è una carta del salone" senza chiamare il server. La stessa carta inquadrata trenta volte al secondo è una richiesta sola; un codice rifiutato non si richiede, quello nuovo sì. Senza rete lo stesso codice si riprova dopo 3 secondi. Fuori vista o dopo una lettura l'inquadratura si smonta e la fotocamera si spegne.
 - **Applica il premio**: nome breve e sconto, poi il tocco. Se la risposta si perde l'app ripete da sola la stessa chiamata, che non conta due volte (`ripetuta`). Scaduto o già usato ("Premio già usato oggi alle 17:32") si torna a leggere.
-- **Prova sul telefono**: Expo Go ha già la fotocamera; un'app installata prima di questa versione va ricompilata.
+- **Prova sul telefono**: basta Expo Go, che ha già la fotocamera; un'app installata prima di questa versione va invece ricompilata. I passi sono nella [guida di prova](prova-tappa-4.md).
 
 ## Scheda del cliente
 
