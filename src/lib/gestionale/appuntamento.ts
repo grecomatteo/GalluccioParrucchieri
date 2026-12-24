@@ -39,7 +39,8 @@ export type AzioneStorico =
   | 'mancato'
   | 'svolto'
   | 'era_venuto'
-  | 'riattivato';
+  | 'riattivato'
+  | 'collegato';
 
 export type FotoStorico = {
   barbiere: string | null;
@@ -137,6 +138,7 @@ const azioni: readonly AzioneStorico[] = [
   'svolto',
   'era_venuto',
   'riattivato',
+  'collegato',
 ];
 const autori = ['cliente', 'staff', 'sistema'] as const;
 

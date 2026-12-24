@@ -952,6 +952,7 @@ export type Database = {
         Args: { appuntamento_id: string; versione: string };
         Returns: undefined;
       };
+      salone_collega_cliente: { Args: { cliente: string; scheda: string }; Returns: Json };
       salone_correggi_presenza: {
         Args: { appuntamento_id: string; venuto: boolean; versione: string };
         Returns: Json;

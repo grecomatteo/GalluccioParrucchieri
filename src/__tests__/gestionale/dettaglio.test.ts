@@ -241,6 +241,10 @@ describe('fraseStorico', () => {
       { azione: 'era_venuto', autore: 'staff', chi: 'Dario R.' },
       'Segnato come venuto da Dario R. · 2 dic 18:04',
     ],
+    [
+      { azione: 'collegato', autore: 'staff', chi: 'Luigi G.' },
+      'Passato sull’account del cliente da Luigi G. · 2 dic 18:04',
+    ],
     [{ quando: new Date('2025-11-20T09:00:00Z') }, 'Prenotato dall’app · 20 nov 2025 10:00'],
   ] as [Partial<VoceStorico>, string][])('%j', (campi, atteso) => {
     expect(fraseStorico(voce(campi), fuso, adesso)).toBe(atteso);

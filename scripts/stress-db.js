@@ -20,7 +20,8 @@
 // proprietario in scripts/stress-avvisi.js, l'account dello staff eliminato mentre si annulla ciò che
 // aveva scritto (revisione finale della tappa 3) in scripts/stress-fine-tappa-3.js, la carta fedeltà
 // (tappa 4) in scripts/stress-fedelta.js, la conferma di fine giornata in scripts/stress-conferma.js, i codici
-// dello sconto in scripts/stress-premio.js.
+// dello sconto in scripts/stress-premio.js, il collegamento di una scheda in
+// scripts/stress-collegamento.js.
 // Lavora solo su dati suoi (barbieri "Stress …", utenti @stress.test) e li cancella alla fine.
 // Mentre si lavora su uno scenario: STRESS_SOLO=<parti del nome della funzione, con la virgola>, per esempio
 // STRESS_SOLO=fedelta npm run db:stress. Prima del push si lancia sempre tutto.
@@ -57,6 +58,7 @@ const { budgetEmailSottoCarico } = require('./stress-budget-email');
 const { avvisiSottoCarico } = require('./stress-avvisi');
 const { staffEliminatoInCorsa } = require('./stress-fine-tappa-3');
 const { fedeltaSottoCarico, prestazioniFedelta } = require('./stress-fedelta');
+const { collegamentoInCorsa, prestazioniCollegamento } = require('./stress-collegamento');
 const { premioSottoCarico, prestazioniPremio } = require('./stress-premio');
 const { confermaSottoCarico, prestazioniConferma } = require('./stress-conferma');
 
@@ -550,6 +552,18 @@ select count(*) from public.appuntamenti where cliente_id is null and cliente_se
   }
 }
 
+/**
+ * Le corse della fedeltà creano barbieri propri a ogni giro. Prima dei tempi escono dal salone: con
+ * decine di colonne in più si misurerebbe un salone che non esiste.
+ */
+function congedaBarbieriFedelta() {
+  query(`
+create temporary table congedati as select id from public.barbieri
+where nome like 'Stress Fedeltà%' or nome like 'Stress Conferma%' or nome like 'Stress Collega%';
+update public.barbieri set attivo = false where id in (select id from congedati);
+delete from public.orari_settimanali where barbiere_id in (select id from congedati);`);
+}
+
 function prestazioni({ dati }) {
   // Quasi due anni di storico (20.000 appuntamenti passati) e i tempi delle query più frequenti.
   query(`
@@ -637,7 +651,9 @@ async function main() {
       fedeltaSottoCarico,
       confermaSottoCarico,
       premioSottoCarico,
+      collegamentoInCorsa,
       invarianti,
+      congedaBarbieriFedelta,
       prestazioni,
       prestazioniOrari,
       prestazioniPeriodi,
@@ -646,6 +662,7 @@ async function main() {
       prestazioniSalvaOrario,
       prestazioniConferma,
       prestazioniPremio,
+      prestazioniCollegamento,
       prestazioniFedelta,
     ];
     const scelti = scenari.filter(
