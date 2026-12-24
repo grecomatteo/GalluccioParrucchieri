@@ -256,6 +256,7 @@ select public.salone_rimetti_premio(:'p3');
 select is(pg_temp.conto(:'franco'), '0 p2 u0 t1', 'rimesso con un altro premio già pronto: restano tutti e due');
 select public.salone_usa_premio(:'p3');
 select is(pg_temp.conto(:'franco'), '0 p1 u1 t1', 'usato il più vecchio, la carta è ancora piena');
+select public.salone_rimetti_premio(:'p3');
 
 -- ---------------------------------------------------------------------------------------------
 -- Generatore, pulizia, eliminazione
