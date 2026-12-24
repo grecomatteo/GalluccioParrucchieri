@@ -95,4 +95,5 @@ Funzioni (`src/lib/salone/index.ts`): `useSalone()`, `useBarbieri()`, `useProssi
 
 ## Limiti noti
 
+- Sui telefoni larghi 320 punti l'iniziale del cognome dei barbieri va a capo ("Vincenzo" e sotto "V."). Lì, e sull'iPhone SE, per vedere i barbieri si scorre un po' in giù: titolo, "Prenota" e contatti (o l'appuntamento del cliente) riempiono la prima schermata.
 - Sul sito i contatti rapidi sono pulsanti che aprono il collegamento, non elementi `<a href>`: il clic con il tasto destro ("copia indirizzo") non c'è. Da rivedere con la pagina pubblica definitiva.
