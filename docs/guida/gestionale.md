@@ -42,6 +42,7 @@ Le fanno le guardie nei layout dei gruppi (`src/lib/ruolo/guardie.tsx`), quindi 
 (gestionale)/_layout.tsx   guardia dello staff e schede con il menu del gestionale
   agenda/                  /agenda: viste "Giorno", "Settimana" ed "Elenco" (?giorno=AAAA-MM-GG, ?vista=settimana|elenco, ?barbiere=…, ?filtro=…)
                            /agenda/<id>: dettaglio (schermata 26); /agenda/nuovo?barbiere=…&inizio=…: nuovo appuntamento (27, 46)
+                           /agenda/fine-giornata?giorno=AAAA-MM-GG: chi è venuto (29)
   clienti.tsx              /clienti: "Arriva con la prossima versione" (tappa 4, scheda cliente)
   avvisi.tsx               /avvisi: "Arriva con la prossima versione" (tappa 5); solo proprietario
   salone/                  /salone: elenco (schermata 35); /salone/account, /contatti, /regole, /accessi, /persona,
@@ -54,7 +55,7 @@ Le fanno le guardie nei layout dei gruppi (`src/lib/ruolo/guardie.tsx`), quindi 
                            /chiusure/<id> (riepilogo, 42)
 ```
 
-- **Menu** (`src/lib/navigazione/menu-gestionale.tsx`): sotto i 900 punti la `BarraMenu` in basso, come per il cliente, con il velo dietro; da 900 punti la `BarraLaterale` del design system a sinistra, con il logo, le voci una sotto l'altra e il `MiniCalendario` del mese. Il proprietario ha Agenda, Clienti, Avvisi, Salone; il barbiere non ha Avvisi. Il nuovo appuntamento si apre dal "+" dell'agenda; la card "Fine giornata" arriva con la tappa 4.
+- **Menu** (`src/lib/navigazione/menu-gestionale.tsx`): sotto i 900 punti la `BarraMenu` in basso, come per il cliente, con il velo dietro; da 900 punti la `BarraLaterale` del design system a sinistra, con il logo, le voci una sotto l'altra e il `MiniCalendario` del mese. Il proprietario ha Agenda, Clienti, Avvisi, Salone; il barbiere non ha Avvisi. Il nuovo appuntamento si apre dal "+" dell'agenda; sotto il calendario c'è la card ["Fine giornata"](#fine-giornata-chi-è-venuto).
 - **Mini calendario**: oggi è il giorno nel fuso del salone (`impostazioni_salone.fuso_orario`, con l'ora del server), anche da un computer in un altro fuso. Le frecce sfogliano i mesi; quando cambia il giorno dell'agenda il calendario torna sul suo mese. Toccando un giorno si apre `/agenda?giorno=AAAA-MM-GG`, con la vista e il barbiere dell'agenda aperta (dalla settimana si apre la settimana di quel giorno); il giorno dell'indirizzo si rilegge con `leggiData()` (`src/components/mini-calendario/mese.ts`), che scarta date inesistenti, anni fuori da 2000 – 2100 e qualsiasi altro testo. Finché il salone non è letto c'è lo skeleton; senza rete al primo avvio il calendario non c'è e il menu resta.
 - **Colonna**: le schermate da leggere del gestionale usano `ColonnaGestionale`, come la colonna del cliente ma con il margine della barra di stato anche su schermo largo, perché lì il menu è a sinistra e non in alto.
 - Tutte le pagine del gestionale sono fuori dai motori di ricerca (`metadatiPrivati`).
@@ -243,6 +244,7 @@ Sul telefono nessuno dice all'app se la rete c'è: lo dice l'ultima lettura del 
 | `telefono_esistente`                                                               | `telefono_esistente`: "È Franco P.?" (PR 16)                                 |
 | `servizio_non_disponibile`                                                         | `scegli_di_nuovo`                                                            |
 | `appuntamento_cambiato`, `non_modificabile`, `non_trovato`, `parametri_non_validi` | `ricarica`: i dati sono già stati riletti, si mostra com'è adesso            |
+| `oltre_limite`, `non_tuo`, `gia_confermato`                                        | `ricarica`: conferma di fine giornata, la lista è già stata riletta          |
 | `gia_iniziato`                                                                     | `gia_iniziato`: non si annulla più, si segna non venuto                      |
 | `non_ancora_iniziato`                                                              | `non_ancora_iniziato`: non venuto da un'ora prima dell'inizio                |
 | `42501` "Solo il salone"                                                           | `ruolo`: il ruolo si rilegge da solo e la guardia porta al menu del cliente  |
@@ -314,6 +316,24 @@ Gli appuntamenti del giorno in ordine di ora, a ogni larghezza: `?vista=elenco` 
 - **Storico** (T3-08), dal più recente: "Prenotato dall'app · 2 dic 18:04", "Spostato da Dario R. · ieri 18:02", "Servizio cambiato da Luigi B. · oggi 10:00", "Segnato come non venuto da …". Solo nomi dello staff e "il cliente"; uno staff che non c'è più diventa "dal salone".
 - **Indirizzo sbagliato**: un id che non è un uuid mostra "Non lo trovo" senza chiedere niente al server; un id che il server non trova (cancellato, inventato) lo stesso; ogni altro errore "Riprova". In caricamento lo skeleton nella forma del dettaglio.
 - **Prestazioni**: la lettura del dettaglio si ripete solo con il pannello in primo piano; l'agenda sotto non si rilegge (non è in primo piano). I blocchi ricevono un `onPress` stabile (`useMemo` per id), così il `memo` dei blocchi regge.
+
+## Fine giornata: "Chi è venuto?"
+
+Schermata 29 (tappa 4, F1-14): lo staff dice chi è venuto e chi no; chi è venuto prende il timbro. Lettura, conti e testi puri in `src/lib/gestionale/fine-giornata.ts`; schermata e avvisi in `src/components/fine-giornata/`; rotta `/agenda/fine-giornata?giorno=AAAA-MM-GG`. Le regole stanno nel [database](backend.md#conferma-di-fine-giornata-migrazione-0054): l'app non decide mai chi prende un timbro.
+
+**Come ci si arriva.** Sopra le pillole dell'agenda compare `AvvisoGiornate` ("Sabato 5: 8 da confermare", "2 giorni da confermare", con la scadenza quando manca poco) e, su schermo largo, la `CardFineGiornata` della barra laterale, che resta anche quando non c'è niente. Oggi entra nell'avviso solo a giornata finita: nessun appuntamento da cominciare e l'ultimo già terminato (`giornataFinita`). Senza giorno nell'indirizzo, o con un giorno che non esiste, si apre il più vecchio da confermare, altrimenti oggi. Le frecce passano tra i giorni da confermare e oggi.
+
+**La lista.** Tutti partono "venuti" (`venuto`): si toglie chi è mancato. Due cerchi per riga (`SceltaPresenza`, una scelta sola per lo screen reader). "Carta piena" vuol dire che quel taglio non dà timbro (T4-01). In fondo il conto di cosa succederà ("5 timbri · 1 carta piena · 1 senza timbro · 1 non venuto"; "senza timbro" è chi ha eliminato l'account; chi non ha l'app il timbro lo prende) e "Conferma la giornata". Il proprietario filtra per barbiere: il pulsante diventa "Conferma Luigi" e parte solo la sua parte (`daMandare`). Il barbiere vede solo i suoi, li filtra il server.
+
+- **Cosa parte**: `conferma_giornata` con i soli appuntamenti sullo schermo e ancora da confermare. Una riga arrivata intanto si aggiunge segnata "Nuovo" e le scelte già fatte restano (sono tenute per id, anche cambiando giorno).
+- **L'esito** sta in cima (la schermata ci torna da sola): timbri dati, premi pronti, chi è stato saltato con il motivo ("annullato nel frattempo") e quanti restano, con "Rivedi". Il pulsante in fondo porta al prossimo giorno da confermare o all'agenda.
+- **Risposta persa**: le scelte restano e si riprova; il server salta chi è già confermato, quindi nessuno prende due timbri. Il doppio tocco manda una richiesta sola.
+- **Correggi**: su una riga confermata cambia idea un appuntamento alla volta (`salone_correggi_presenza`, con la `versione` letta: se un collega l'ha cambiato intanto la schermata lo dice e rilegge). Il timbro si dà o si toglie di conseguenza.
+- **Oltre il limite** (7 giorni): la giornata non si conferma più intera. Il barbiere legge soltanto; il proprietario ha l'elenco "Oltre il limite" e "Segna" su ogni riga.
+- **Senza rete** si guarda e basta, le scelte restano finché non si esce.
+- **Aggiornamento**: le due letture stanno sotto `agende`, quindi si rileggono dopo ogni modifica dell'agenda e a ogni segnale del tempo reale che riguarda quel giorno. Gli istanti restano testo ISO: una rilettura uguale non ridisegna nessuna riga (`RigaPresenza` è `memo`).
+- **Dati personali**: nessun dato nuovo. La schermata mostra nome, servizio e ora, solo allo staff, e non salva niente sul telefono.
+- **Prova**: `fine-giornata.test.ts` (lettura, conti, testi), `schermata-fine-giornata.test.tsx` (router e cache veri: 0 e 60 righe, filtro, riga nuova, saltati, risposta persa, doppio tocco, limite, giorno falso, avviso e card), un giro con il Supabase locale (conferma del barbiere e del proprietario, doppio tocco, tempo reale, carta piena, cliente senza app, correzioni di fila, versione vecchia, risposta persa), dieci schermate `gestionale-fine-giornata…` e `gestionale-agenda-avviso-giornate` su tutti i dispositivi.
 
 ## Nuovo appuntamento: "Chi viene?"
 
