@@ -325,7 +325,7 @@ describe('notifiche del profilo', () => {
 
   it('spegne la carta piena senza toccare i promemoria', async () => {
     const finto = await mostra(<NotificheProfilo />);
-    expect(await screen.findByText('Quando il tuo premio è pronto')).toBeTruthy();
+    expect(await screen.findByText('Quando il tuo sconto è pronto')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('avviso-premio'));
     await waitFor(() =>
       expect(screen.getByTestId('avviso-premio').props.accessibilityState).toMatchObject({

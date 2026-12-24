@@ -768,7 +768,7 @@ Dalla [specifica](spec/tappa-4-fedelta.md) e dal [piano](piano/tappa-4-fedelta.m
 
 - **Origine:** specifica della tappa 4: "premio pronto" e promemoria di fine giornata non hanno un appuntamento, e la coda lo chiede.
 - **Opzioni:** una seconda coda · la stessa coda con l'appuntamento facoltativo.
-- **Stato:** Deciso (tecnico, 23/12/2026) con la seconda ([ADR 0005](adr/0005-notifiche-coda-e-postino.md)): tentativi, ricevute, telefoni non validi e tetto delle email valgono già. I test di oggi della coda devono passare senza modifiche, elenchi dei permessi a parte. Il premio non si annuncia tra le 21 e le 9, e la notifica non nomina lo sconto (App Store 4.5.4).
+- **Stato:** Deciso (tecnico, 23/12/2026) con la seconda ([ADR 0005](adr/0005-notifiche-coda-e-postino.md)): tentativi, ricevute, telefoni non validi e tetto delle email valgono già. I test di oggi della coda devono passare senza modifiche, elenchi dei permessi a parte. Il premio non si annuncia tra le 21 e le 9, e la notifica non nomina lo sconto (App Store 4.5.4). **Per l'informativa (ST-09):** Expo riceve anche che la carta fedeltà del cliente è piena (numero di timbri, mai lo sconto); è un messaggio di servizio che si spegne dal profilo (`avviso_premio`), e la scelta si conserva finché c'è l'account. Il promemoria di fine giornata va solo al proprietario (Expo e Sweego) e porta solo un numero.
 
 ### T4-07 · Leggere il QR dal sito
 
