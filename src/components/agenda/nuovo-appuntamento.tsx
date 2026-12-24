@@ -544,7 +544,7 @@ export function NuovoAppuntamento({
 
   if ((catalogo.isError && !catalogo.data) || (salone.isError && !fuso)) {
     return (
-      <SchermataModulo spazioInFondo={spazioSotto}>
+      <SchermataModulo conTestata spazioInFondo={spazioSotto}>
         <Intestazione spostando={Boolean(spostando)} fisso={fisso?.modo} />
         <ErroreSezione
           onRiprova={() => {
@@ -576,6 +576,7 @@ export function NuovoAppuntamento({
 
   return (
     <SchermataModulo
+      conTestata
       spazioInFondo={spazioSotto}
       piede={
         <View style={{ gap: tema.spazio.s }}>

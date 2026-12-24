@@ -53,7 +53,7 @@ export default function FineGiornataAgenda() {
           attiva={attiva}
         />
       ) : (
-        <SchermataModulo spazioInFondo={spazioSotto}>
+        <SchermataModulo conTestata spazioInFondo={spazioSotto}>
           <Testata etichetta="Fine giornata" onIndietro={() => tornaIndietro('/agenda')} />
           <Titolo livello="l">Chi è venuto?</Titolo>
           {errore ? (

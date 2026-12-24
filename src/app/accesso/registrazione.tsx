@@ -102,6 +102,7 @@ export default function Registrazione() {
       <Stack.Screen options={{ headerShown: false, title: 'Nuovo account' }} />
       <TitoloPagina titolo="Nuovo account" />
       <SchermataModulo
+        conTestata
         piede={<Pulsante titolo="Crea account" onPress={invia} inCaricamento={inCorso} />}
       >
         <Testata etichetta="Nuovo account" onIndietro={() => tornaIndietro('/accesso/email')} />

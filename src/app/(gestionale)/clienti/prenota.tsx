@@ -51,7 +51,11 @@ export default function PrenotaPerCliente() {
   return (
     <>
       <TitoloPagina titolo="Nuovo appuntamento" />
-      <SchermataModulo spazioInFondo={spazioSotto} soloTesto={!nonTrovato && !lettura.isError}>
+      <SchermataModulo
+        conTestata
+        spazioInFondo={spazioSotto}
+        soloTesto={!nonTrovato && !lettura.isError}
+      >
         <Testata etichetta="Nuovo appuntamento" onIndietro={() => tornaIndietro('/clienti')} />
         {nonTrovato ? (
           <ClienteNonTrovato onIndietro={() => tornaIndietro('/clienti')} />

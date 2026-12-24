@@ -162,6 +162,7 @@ export function FineGiornata({ giorno, oggi, fuso, proprietario, attiva }: Props
 
   return (
     <SchermataModulo
+      conTestata
       spazioInFondo={spazioSotto}
       // L'esito sta in cima: chi ha confermato dal fondo di una lista lunga lo vede subito.
       inCimaQuando={esito?.esito}

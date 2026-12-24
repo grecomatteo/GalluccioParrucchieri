@@ -23,6 +23,8 @@ export type PropsModulo = {
    * raggiunge con Tab (WCAG 2.1.1), come in `ColonnaGestionale`.
    */
   soloTesto?: boolean;
+  /** Comincia con la `Testata`: la freccia sta alla stessa altezza delle altre schermate. */
+  conTestata?: boolean;
   /** Quando cambia (e c'è), la pagina torna in cima: lì è comparso l'esito di un'azione. */
   inCimaQuando?: unknown;
 };
@@ -32,6 +34,7 @@ export function SchermataModulo({
   piede,
   spazioInFondo,
   soloTesto,
+  conTestata = false,
   inCimaQuando,
 }: PropsModulo) {
   const scorrevole = useRef<ComponentRef<typeof KeyboardAwareScrollView>>(null);
@@ -55,7 +58,7 @@ export function SchermataModulo({
           maxWidth: tema.larghezza.lettura,
           alignSelf: 'center',
           paddingHorizontal: tema.spazio.margineSchermata,
-          paddingTop: tema.spazio.l,
+          paddingTop: conTestata ? tema.spazio.xs : tema.spazio.l,
           paddingBottom: tema.spazio.xl + (piede ? 0 : (spazioInFondo ?? 0)),
           gap: tema.spazio.m,
         }}
