@@ -136,11 +136,17 @@ commit;
 const alVia = (istante) =>
   `select pg_sleep(greatest(0, extract(epoch from (${q(istante)}::timestamptz - clock_timestamp())))) \\g /dev/null\n`;
 
+/**
+ * Gli errori di una o più sessioni, contati per testo. "Transazione interrotta" è solo la coda di un
+ * errore già contato (le istruzioni dopo, spesso un pg_sleep): da sola non esiste, e chi confronta
+ * con i rifiuti previsti falliva o no secondo chi arrivava prima.
+ */
 function conta(errori) {
   const conteggio = {};
   for (const riga of errori.split('\n')) {
     const m = /^(?:psql:[^E]*)?ERROR:\s+(.*)$/.exec(riga.trim());
-    if (m) conteggio[m[1]] = (conteggio[m[1]] ?? 0) + 1;
+    if (m && !/^current transaction is aborted/.test(m[1]))
+      conteggio[m[1]] = (conteggio[m[1]] ?? 0) + 1;
   }
   return conteggio;
 }

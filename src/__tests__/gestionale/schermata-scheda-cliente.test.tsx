@@ -469,6 +469,17 @@ describe('timbri e premi a mano', () => {
             modo: 'qr',
             chi: 'Dario R.',
           },
+          // Un uso di prima, già rimesso: si legge, ma non si tocca (rimetterebbe quello sopra).
+          {
+            tipo: 'premio_usato',
+            premio_id: 'premio9',
+            quando: '2026-11-30T10:00:00+00:00',
+            sconto_percento: 20,
+            testo: 'x',
+            modo: 'a_mano',
+            chi: 'Dario R.',
+            rimesso: true,
+          },
           taglio('a1', '2026-11-19T10:00:00+00:00'),
           taglio('a2', '2026-11-12T10:00:00+00:00', { stato: 'annullato', confermato: false }),
           taglio('a3', '2026-11-05T10:00:00+00:00', { versione: null }),
@@ -477,7 +488,8 @@ describe('timbri e premi a mano', () => {
       });
     risposte.salone_rimetti_premio = () => ({ data: null, error: rifiuto('oltre_limite') });
     await apri(`/clienti/${marco}`);
-    await fireEvent.press(await screen.findByRole('button', { name: /Premio usato.*Rimetti/ }));
+    expect(await screen.findByText(/poi rimesso/)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: /Premio usato.*Rimetti/ }));
     expect(screen.getByTestId('anteprima-rimetti')).toHaveTextContent(/Gli 8 timbri presi dopo/);
     await fireEvent.press(screen.getByTestId('conferma-premio'));
     expect(await screen.findByText(/può rimetterlo solo il proprietario/)).toBeOnTheScreen();

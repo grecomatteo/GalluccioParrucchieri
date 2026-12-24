@@ -17,7 +17,8 @@
 #   script lo scrive sull'errore standard (finisce nel journal del servizio come avviso).
 # - Schede dei clienti senza app (private.pulisci_clienti_senza_app, T2-12, migrazione 0031): via
 #   quelle il cui appuntamento più lontano nel tempo è finito da più di 24 mesi; mai con un
-#   appuntamento futuro. Al massimo 1000 per notte.
+#   appuntamento futuro, né con timbri a mano o premi usati negli ultimi 24 mesi (0061). Al massimo
+#   1000 per notte.
 # - Registro delle modifiche agli appuntamenti (private.pulisci_storico_appuntamenti, T3-08,
 #   migrazione 0032): via le voci più vecchie di 24 mesi.
 # - Registro degli accessi dello staff (private.pulisci_storico_staff, T3-13): righe più vecchie

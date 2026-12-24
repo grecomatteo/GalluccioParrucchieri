@@ -372,7 +372,8 @@ function CartaEStorico({
 
 /** Cosa apre una riga dello storico: un appuntamento confermato si corregge, un premio si rimette. */
 function daRiga(r: RigaStoria, cliente: string, fuso: string): Aperto | null {
-  if (r.tipo === 'premio_usato') {
+  // Solo l'uso che vale adesso: toccando uno già rimesso si toglierebbe quello di dopo.
+  if (r.tipo === 'premio_usato' && !r.rimesso) {
     return { tipo: 'premio', premio: { azione: 'rimetti', id: r.premioId, sconto: r.sconto } };
   }
   if (r.tipo !== 'appuntamento' || !r.confermato || !r.versione) return null;

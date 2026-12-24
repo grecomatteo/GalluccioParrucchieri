@@ -73,6 +73,10 @@ trap 'rm -f "$esito"' EXIT
 riapplicate="$(sed -n 's/^RIAPPLICATE=//p' "$esito")"
 [ -n "$riapplicate" ] || { echo "Ripristino senza esito delle eliminazioni: controlla a mano." >&2; exit 1; }
 
+# Il dump non porta le statistiche: finché l'autovacuum non passa, Postgres crede vuote le tabelle
+# appena caricate e può scegliere letture cento volte più lente (revisione R1 della tappa 4).
+psql_db -c "set client_min_messages = error; analyze;"
+
 if [ -r "$SRC/storage.tar.gz" ]; then
   gzip -t "$SRC/storage.tar.gz"
   $COMPOSE exec -T storage tar -C /var/lib/storage -xzf - < "$SRC/storage.tar.gz"

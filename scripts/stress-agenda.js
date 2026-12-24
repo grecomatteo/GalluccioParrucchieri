@@ -148,11 +148,22 @@ where exists (select 1 from auth.users where id = u) on conflict do nothing;`);
 }
 
 function prestazioniAgenda({ dati, query, come, q, verifica }) {
-  // Una settimana piena davanti (4 barbieri, ogni mezz'ora 9–19) sopra lo storico della prova.
+  const oggi = `(now() at time zone (select fuso_orario from public.impostazioni_salone))::date`;
+  // Una settimana piena (4 barbieri, ogni mezz'ora 9–19) sopra lo storico della prova. Anche le ore di
+  // oggi già passate, da svolte, e con un orario per oggi anche la domenica e il lunedì: la misura di
+  // un giorno pesa uguale a qualunque ora e giorno si lanci (di sera la giornata era quasi vuota).
+  const orarioDiOggi =
+    query(`insert into public.orari_settimanali (barbiere_id, giorno_settimana, inizio, fine)
+select b, extract(isodow from ${oggi})::int, '09:00', '19:00'
+from unnest(array[${dati.barbieri.slice(0, 4).map(q).join(',')}]::uuid[]) b
+where not exists (select 1 from public.orari_settimanali o
+                  where o.barbiere_id = b and o.giorno_settimana = extract(isodow from ${oggi}))
+returning id;`);
   dati.barbieri.slice(0, 4).forEach((b) => dati.bancoDi(b));
   query(`
-insert into public.appuntamenti (cliente_senza_app_id, barbiere_id, servizio_id, periodo)
-select sch.id, b, ${q(dati.servizi[1])}, tstzrange(t, t + interval '30 minutes')
+insert into public.appuntamenti (cliente_senza_app_id, barbiere_id, servizio_id, periodo, stato)
+select sch.id, b, ${q(dati.servizi[1])}, tstzrange(t, t + interval '30 minutes'),
+       case when t > now() then 'prenotato' else 'svolto' end::public.stato_appuntamento
 from unnest(array[${dati.barbieri
     .slice(0, 4)
     .map(q)
@@ -160,9 +171,8 @@ from unnest(array[${dati.barbieri
       ',',
     )}]::uuid[]) b join public.clienti_senza_app sch on sch.nome = 'Stress banco' and sch.cognome = b::text,
      generate_series(0, 6) g, generate_series(0, 19) k,
-     lateral (select ((current_date + g)::timestamp + time '09:00' + k * interval '30 minutes')
+     lateral (select ((${oggi} + g)::timestamp + time '09:00' + k * interval '30 minutes')
                      at time zone (select fuso_orario from public.impostazioni_salone) as t) x
-where t > now()
 on conflict do nothing;`);
   // Lo storico arriva a 21.000 appuntamenti anche se gli scenari prima ne hanno lasciati pochi:
   // quelli che mancano, svolti, tra 750 e 1.000 giorni fa.
@@ -183,9 +193,12 @@ from generate_series(0, greatest(0, 21000 - (select count(*) from public.appunta
 on conflict do nothing;`);
   const totale = Number(query(`select count(*) from public.appuntamenti`)[0]);
   const misura = (sql) => mediana(tempiDa(query(come(dati.proprietario, copioneTempi(sql)))));
-  const oggi = `(now() at time zone (select fuso_orario from public.impostazioni_salone))::date`;
   const giorno = misura(`select public.agenda_salone(${oggi})`);
   const settimana = misura(`select public.agenda_salone(${oggi}, 7)`);
+  // Le misure dopo contano gli appuntamenti fuori orario: si torna agli orari di prima.
+  if (orarioDiOggi.length > 0) {
+    query(`delete from public.orari_settimanali where id in (${orarioDiOggi.map(q).join(',')});`);
+  }
   console.log(
     `     agenda_salone con ${totale} appuntamenti: un giorno ${giorno} ms, una settimana ${settimana} ms`,
   );

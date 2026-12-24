@@ -64,6 +64,10 @@ left join (select carta_id, sum(timbri_spesi) as spesi from public.premi where s
 left join (select carta_id, sum(quantita) as ricevuti from private.movimenti_carta
            where tipo in ('taglio', 'taglio_tolto', 'a_mano', 'persi') group by carta_id) m on m.carta_id = c.id
 where c.timbri + coalesce(p.spesi, 0) <> coalesce(m.ricevuti, 0)`,
+    'ogni premio rimesso lascia un uso e una rimessa': `
+select count(*) from (select premio_id from private.movimenti_carta where tipo in ('premio_usato', 'premio_rimesso')
+                      group by premio_id having count(*) filter (where tipo = 'premio_usato')
+                                            <> count(*) filter (where tipo = 'premio_rimesso')) x`,
     'uno svolto con un cliente ha sempre il suo movimento, uno solo': `
 select count(*) from public.appuntamenti a
 where a.stato = 'svolto' and num_nonnulls(a.cliente_id, a.cliente_senza_app_id) = 1

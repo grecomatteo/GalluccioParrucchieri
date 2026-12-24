@@ -55,8 +55,11 @@ export type RigaStoria = { chiave: string; quando: string } & (
       sconto: number;
       modo: 'qr' | 'a_mano';
       chi: string | null;
+      /** Un uso di prima, già rimesso: si legge ma non si rimette un'altra volta. */
+      rimesso: boolean;
     }
-  | { tipo: 'premio_tolto'; sconto: number; chi: string | null }
+  | { tipo: 'premio_tolto' | 'premio_rimesso'; sconto: number; chi: string | null }
+  | { tipo: 'scheda_collegata'; chi: string | null }
 );
 
 export type PaginaStoria = { righe: RigaStoria[]; primaDi: string | null };
@@ -156,6 +159,9 @@ function riga(v: unknown): RigaStoria | null {
     if (!quantita) return null;
     return { tipo: o.tipo, chiave: `t-${quando}-${quantita}`, quando, quantita, chi };
   }
+  if (o.tipo === 'scheda_collegata') {
+    return { tipo: o.tipo, chiave: `c-${quando}`, quando, chi };
+  }
   const premio = testo(o.premio_id);
   const sconto = intero(o.sconto_percento, 1);
   if (!premio || sconto === null) return null;
@@ -167,9 +173,12 @@ function riga(v: unknown): RigaStoria | null {
     }
     case 'premio_usato': {
       const modo = unoDi(['qr', 'a_mano'] as const, o.modo);
-      return modo && { ...base, tipo: o.tipo, premioId: premio, modo, chi };
+      return (
+        modo && { ...base, tipo: o.tipo, premioId: premio, modo, chi, rimesso: o.rimesso === true }
+      );
     }
     case 'premio_tolto':
+    case 'premio_rimesso':
       return { ...base, tipo: o.tipo, chi };
     default:
       return null;
@@ -302,12 +311,16 @@ export function testoStoria(r: RigaStoria, adesso: Date): TestoRiga {
     case 'premio_usato':
       return {
         titolo: 'Premio usato',
-        dettaglio: [r.modo === 'qr' ? 'con il QR' : 'senza QR', da(r.chi)]
-          .filter(Boolean)
-          .join(' '),
+        dettaglio:
+          [r.modo === 'qr' ? 'con il QR' : 'senza QR', da(r.chi)].filter(Boolean).join(' ') +
+          (r.rimesso ? ', poi rimesso' : ''),
         valore: `${r.sconto}%`,
       };
     case 'premio_tolto':
       return { titolo: 'Premio tolto', dettaglio: da(r.chi), valore: `${r.sconto}%` };
+    case 'premio_rimesso':
+      return { titolo: 'Premio rimesso', dettaglio: da(r.chi), valore: `${r.sconto}%` };
+    case 'scheda_collegata':
+      return { titolo: 'Scheda collegata all’account', dettaglio: da(r.chi) };
   }
 }
