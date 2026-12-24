@@ -51,6 +51,8 @@ function dettaglio(campi: Partial<DettaglioAppuntamento> = {}): DettaglioAppunta
     fuoriOrario: false,
     fuoriOrarioOk: false,
     cliente: app,
+    confermato: false,
+    carta: null,
     storico: [],
     ...campi,
   };
@@ -135,6 +137,7 @@ describe('azioniDettaglio', () => {
       modifica: true,
       nonVenuto: false,
       eraVenuto: false,
+      correggi: false,
     });
     const traPoco = dettaglio({ inizio: new Date(adesso.getTime() + anticipoNonVenuto) });
     expect(azioniDettaglio(traPoco, adesso).nonVenuto).toBe(true);
@@ -155,6 +158,7 @@ describe('azioniDettaglio', () => {
       modifica: false,
       nonVenuto: false,
       eraVenuto: true,
+      correggi: false,
     });
     for (const stato of ['annullato', 'svolto'] as const) {
       expect(azioniDettaglio(dettaglio({ stato }), adesso)).toEqual({
@@ -162,6 +166,7 @@ describe('azioniDettaglio', () => {
         modifica: false,
         nonVenuto: false,
         eraVenuto: false,
+        correggi: false,
       });
     }
   });

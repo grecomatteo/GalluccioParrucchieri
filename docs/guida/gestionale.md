@@ -43,7 +43,8 @@ Le fanno le guardie nei layout dei gruppi (`src/lib/ruolo/guardie.tsx`), quindi 
   agenda/                  /agenda: viste "Giorno", "Settimana" ed "Elenco" (?giorno=AAAA-MM-GG, ?vista=settimana|elenco, ?barbiere=…, ?filtro=…)
                            /agenda/<id>: dettaglio (schermata 26); /agenda/nuovo?barbiere=…&inizio=…: nuovo appuntamento (27, 46)
                            /agenda/fine-giornata?giorno=AAAA-MM-GG: chi è venuto (29)
-  clienti.tsx              /clienti: "Arriva con la prossima versione" (tappa 4, scheda cliente)
+  clienti/                 /clienti: "Arriva con la prossima versione" (tappa 4, elenco); /clienti/<id>: scheda (31);
+                           /clienti/prenota?cliente=<id>: nuovo appuntamento con il cliente già scelto
   avvisi.tsx               /avvisi: "Arriva con la prossima versione" (tappa 5); solo proprietario
   salone/                  /salone: elenco (schermata 35); /salone/account, /contatti, /regole, /accessi, /persona,
                            /salone/avvisi (avvisi su Telegram, solo proprietario);
@@ -312,6 +313,8 @@ Gli appuntamenti del giorno in ordine di ora, a ogni larghezza: `?vista=elenco` 
   - **Rinnovo**: dieci giorni prima dell'ultima data (`giorniPrimaDelRinnovo`, a mezzanotte del salone) "Finisce il 27 maggio." con "Rinnova l'appuntamento fisso", che apre `agenda/nuovo?fisso=<id>&modo=rinnova`. Anche dopo l'ultima data ("È finito il …"), mai per una serie fermata, cambiata, già rinnovata ("· rinnovato": il rinnovo si fa una volta sola, la serie nuova continua quella vecchia) né senza cliente (`puoRinnovare`). Nessun rinnovo automatico (spec).
   - Senza rete Ferma e Rinnova sono spenti come le altre azioni. Una serie fermata o cambiata mostra solo la riga.
 - **Annulla**: chiede conferma nello stesso pannello, con chi viene avvisato: "Avvisiamo Marco con una notifica e un'email" (cliente dell'app), "Antonio non ha l'app: per avvisare, chiama tu" (senza app; frase neutra, il cliente può essere una donna), "Il posto si libera subito" (anonimo). "Sì, annulla" passa la `versione` letta; riuscito, il pannello si chiude e il blocco è già sparito dall'agenda (cache). Mentre la richiesta è in corso il pannello non si chiude e un secondo tocco non parte.
+- **Carta fedeltà** (tappa 4): la riga dice "8 di 10" o "Piena: 20% da usare" (`testoCarta`), così chi è al banco lo ricorda al cliente, e apre la [scheda](#scheda-del-cliente). Senza cliente non c'è. Prima di cambiare scheda del menu si toglie il dettaglio (`agenda/[id].tsx`): è trasparente e resterebbe sopra l'agenda al ritorno.
+- **Correggi**: a giornata confermata (`confermato_il`) prende il posto di "Segna come non venuto" ed "Era venuto". La domanda è la stessa della fine giornata (`DomandaPresenza`, `src/components/fine-giornata/domanda-presenza.tsx`) e l'esito dice che fine ha fatto il timbro. I limiti (il barbiere solo i suoi, entro i giorni previsti) li applica il server.
 - **Rifiuti**: il testo di `erroreDelSalone` sopra le azioni, e il dettaglio è già riletto: "Qualcuno ha appena cambiato questo appuntamento" (versione vecchia), "È già iniziato", "Non è ancora l'ora". Senza rete le azioni che scrivono sono spente con "Senza rete il dettaglio si può solo guardare."
 - **Storico** (T3-08), dal più recente: "Prenotato dall'app · 2 dic 18:04", "Spostato da Dario R. · ieri 18:02", "Servizio cambiato da Luigi B. · oggi 10:00", "Segnato come non venuto da …". Solo nomi dello staff e "il cliente"; uno staff che non c'è più diventa "dal salone".
 - **Indirizzo sbagliato**: un id che non è un uuid mostra "Non lo trovo" senza chiedere niente al server; un id che il server non trova (cancellato, inventato) lo stesso; ogni altro errore "Riprova". In caricamento lo skeleton nella forma del dettaglio.
@@ -334,6 +337,17 @@ Schermata 29 (tappa 4, F1-14): lo staff dice chi è venuto e chi no; chi è venu
 - **Aggiornamento**: le due letture stanno sotto `agende`, quindi si rileggono dopo ogni modifica dell'agenda e a ogni segnale del tempo reale che riguarda quel giorno. Gli istanti restano testo ISO: una rilettura uguale non ridisegna nessuna riga (`RigaPresenza` è `memo`).
 - **Dati personali**: nessun dato nuovo. La schermata mostra nome, servizio e ora, solo allo staff, e non salva niente sul telefono.
 - **Prova**: `fine-giornata.test.ts` (lettura, conti, testi), `schermata-fine-giornata.test.tsx` (router e cache veri: 0 e 60 righe, filtro, riga nuova, saltati, risposta persa, doppio tocco, limite, giorno falso, avviso e card), un giro con il Supabase locale (conferma del barbiere e del proprietario, doppio tocco, tempo reale, carta piena, cliente senza app, correzioni di fila, versione vecchia, risposta persa), dieci schermate `gestionale-fine-giornata…` e `gestionale-agenda-avviso-giornate` su tutti i dispositivi.
+
+## Scheda del cliente
+
+`/clienti/<id>` (schermata 31, tappa 4): chi è un cliente, con o senza app, e com'è messa la sua carta. Rotta `src/app/(gestionale)/clienti/[id].tsx`, contenuto in `SchedaCliente` (`src/components/clienti/scheda-cliente.tsx`), lettura e testi puri in `src/lib/gestionale/scheda-cliente.ts`. Si apre dalla riga "Carta fedeltà" di un appuntamento; l'elenco dei clienti arriva con la PR dopo. Da un'altra scheda del menu si usa `apriScheda` (`src/lib/navigazione/clienti.ts`), che mette sotto l'elenco: "indietro" porta lì.
+
+- **Letture**: `useSchedaCliente` (`scheda_cliente`) e `useStoriaCliente` (`storico_cliente`, a pagine di 30 dal più recente, "Mostra i più vecchi"). Stanno sotto `chiaviGestionale.schede`: ogni modifica del gestionale le rilegge, oltre alla rilettura ogni minuto e a ogni apertura. Gli istanti restano testo ISO, così una rilettura uguale non ridisegna niente.
+- **Cosa mostra**: nome, "Cliente dal 2023 · 14 tagli" o "Senza app"; tre riquadri (prossimo appuntamento, timbri, volte che non è venuto); la carta ferma, larga 240; lo storico con appuntamenti, timbri dati o tolti a mano e premi. A carta piena dice il premio e che i tagli non danno timbri finché non lo usa (T4-01).
+- **Telefono**: chi può vederlo ha il numero, Chiama e WhatsApp; un barbiere che non ha più motivo di vederlo legge "Telefono che finisce con 567". Lo decide il [database](backend.md), non l'app.
+- **"Prenota per Marco"**: `/clienti/prenota?cliente=<id>` è il [nuovo appuntamento](#nuovo-appuntamento) con il cliente già scelto. Salvato, si torna alla scheda, dove il riquadro "Prossimo" è già aggiornato. Nell'indirizzo c'è solo l'id, mai il nome.
+- **Casi rari**: un id che non è un uuid non chiede niente al server; un cliente che sparisce con la scheda aperta (account eliminato) diventa "Non lo trovo" e i suoi dati escono dallo schermo; una carta che non si legge per intero è un errore, mai numeri inventati; una riga dello storico di un tipo sconosciuto si salta; un errore sulla pagina dopo si riprova senza perdere quelle lette. Senza rete si guarda e basta.
+- **Prova**: `scheda-cliente.test.ts` (lettura e testi), `schermata-scheda-cliente.test.tsx` (router, schede del menu e cache veri), otto schermate `gestionale-cliente…` e `gestionale-agenda-dettaglio-confermato` su tutti i dispositivi.
 
 ## Nuovo appuntamento: "Chi viene?"
 

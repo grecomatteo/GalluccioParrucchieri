@@ -8,6 +8,7 @@ import type { Database } from '@/lib/database.types';
 
 import type { StatoAppuntamento } from './agenda';
 import { rifiutoLocale } from './errori';
+import { daJsonCarta, type CartaCliente } from './scheda-cliente';
 
 /**
  * I motivi noti oggi; uno nuovo del database (chiusura, serie: 0035 e 0036) arriva come testo
@@ -83,6 +84,10 @@ export type DettaglioAppuntamento = {
   fuoriOrario: boolean;
   fuoriOrarioOk: boolean;
   cliente: ClienteDettaglio;
+  /** La giornata è stata confermata: da qui si corregge, non si segna (0054). */
+  confermato: boolean;
+  /** La carta fedeltà del cliente; null senza cliente. */
+  carta: CartaCliente | null;
   /** Dal più vecchio. */
   storico: VoceStorico[];
 };
@@ -268,6 +273,8 @@ export function daJsonDettaglio(json: unknown): DettaglioAppuntamento {
     fuoriOrario: o.fuori_orario === true,
     fuoriOrarioOk: o.fuori_orario_ok === true,
     cliente: cliente(o.cliente),
+    confermato: istante(o.confermato_il) !== null,
+    carta: daJsonCarta(o.carta),
     storico: (Array.isArray(o.storico) ? o.storico : [])
       .map(voce)
       .filter((x): x is VoceStorico => x !== null),

@@ -668,6 +668,8 @@ function dettaglioSalone(idChiesto) {
     id: idChiesto,
     serie: a.serie_id ? serieFinta(a, rinnovo) : null,
     fuori_orario_ok: a.fuori_orario,
+    confermato_il: a.stato === 'svolto' ? '2026-12-09T08:40:00Z' : null,
+    carta: cartaFinta(senzaApp ? schedaSenzaApp : schedaMarco),
     cliente: senzaApp
       ? { tipo: 'senza_app', id: 'k1', nome, cognome, telefono: null, tagli: 3, mancati: 0 }
       : {
@@ -707,6 +709,92 @@ function dettaglioSalone(idChiesto) {
             },
           ]),
     ],
+  };
+}
+
+// La scheda di un cliente (scheda_cliente, storico_cliente, migrazione 0056): Marco Rossi con 8 timbri
+// su 10; Massimiliano con la carta piena, un nome lungo e uno storico di tutti i tipi; Piero senza
+// app né telefono; per il barbiere le ultime tre cifre.
+const schedaMarco = 'd1000001-0000-4000-8000-000000000000';
+const schedaPiena = 'd1000002-0000-4000-8000-000000000000';
+const schedaSenzaApp = 'd1000003-0000-4000-8000-000000000000';
+const premioFinto = {
+  id: 'e1000001-0000-4000-8000-000000000000',
+  sconto_percento: 20,
+  testo: 'su un prodotto a scelta tra quelli in salone',
+  pronto_il: '2026-11-25T18:00:00+00:00',
+};
+function cartaFinta(id) {
+  return {
+    numero: id === schedaPiena ? '1207' : '482',
+    timbri: id === schedaPiena ? 0 : id === schedaSenzaApp ? 3 : 8,
+    timbri_totali: 10,
+    premi_pronti: id === schedaPiena ? [premioFinto] : [],
+  };
+}
+function schedaCliente(id, ruolo) {
+  const senzaApp = id === schedaSenzaApp;
+  const piena = id === schedaPiena;
+  if (!senzaApp && !piena && id !== schedaMarco) return null;
+  return {
+    id,
+    tipo: senzaApp ? 'senza_app' : 'app',
+    nome: senzaApp ? 'Piero' : piena ? 'Massimiliano' : 'Marco',
+    cognome: senzaApp ? 'Amato' : piena ? 'Della Valle Montefusco' : 'Rossi',
+    telefono: senzaApp || ruolo === 'barbiere' ? null : '+393331234567',
+    telefono_finale: senzaApp ? null : '567',
+    cliente_dal: '2023-05-01T10:00:00+00:00',
+    tagli: senzaApp ? 3 : 14,
+    mancati: piena ? 2 : 0,
+    prossimo: senzaApp
+      ? null
+      : {
+          id: idMarco,
+          inizio: '2026-12-16T10:15:00+00:00',
+          barbiere: barbieri[0].nome,
+          servizio: servizi[0].nome,
+        },
+    carta: cartaFinta(id),
+    candidati: null,
+  };
+}
+function storicoCliente(id, primaDi) {
+  const visita = (quando, stato, timbro, n) => ({
+    tipo: 'appuntamento',
+    quando,
+    id: `f100000${n}-0000-4000-8000-000000000000`,
+    barbiere: barbieri[n % 2].nome,
+    servizio: servizi[n % 3].nome,
+    stato,
+    confermato: stato !== 'prenotato',
+    timbro,
+    versione: quando,
+  });
+  if (primaDi)
+    return { righe: [visita('2025-10-01T09:00:00Z', 'svolto', 'dato', 9)], prima_di: null };
+  const premio = { premio_id: premioFinto.id, sconto_percento: 20, testo: premioFinto.testo };
+  return {
+    righe: [
+      visita('2026-12-16T10:15:00Z', 'prenotato', 'no', 1),
+      visita('2026-12-02T10:15:00Z', 'svolto', id === schedaPiena ? 'carta_piena' : 'dato', 2),
+      ...(id === schedaPiena
+        ? [
+            { tipo: 'premio_pronto', quando: '2026-11-25T18:00:00Z', stato: 'pronto', ...premio },
+            { tipo: 'timbri_a_mano', quando: '2026-11-25T17:59:00Z', quantita: 2, chi: 'Luigi G.' },
+            {
+              ...premio,
+              tipo: 'premio_usato',
+              premio_id: 'e1000002-0000-4000-8000-000000000000',
+              quando: '2026-06-10T16:00:00Z',
+              modo: 'qr',
+              chi: 'Dario R.',
+            },
+          ]
+        : []),
+      visita('2026-11-18T10:15:00Z', 'mancato', 'no', 3),
+      visita('2026-11-04T10:15:00Z', 'annullato', 'no', 4),
+    ],
+    prima_di: '2026-11-04T10:15:00Z',
   };
 }
 
@@ -988,6 +1076,12 @@ const schermate = [
     percorso: '/agenda/c0000001-0000-4000-8000-000000000000',
     staff: 'proprietario',
   },
+  // A giornata confermata: "Correggi" al posto di "non venuto".
+  {
+    nome: 'gestionale-agenda-dettaglio-confermato',
+    percorso: '/agenda/c0000000-0000-4000-8000-000000000000',
+    staff: 'proprietario',
+  },
   {
     nome: 'gestionale-agenda-dettaglio-senza-app',
     percorso: '/agenda/c0000009-0000-4000-8000-000000000000',
@@ -1115,6 +1209,34 @@ const schermate = [
     stato: 'errore-giornata',
   },
   { nome: 'gestionale-clienti', percorso: '/clienti', staff: 'proprietario' },
+  // La scheda di un cliente (schermata 31): normale, piena con il nome lungo, vista da un barbiere,
+  // senza app, non trovata, caricamento, errore; poi "Prenota per Marco".
+  { nome: 'gestionale-cliente', percorso: `/clienti/${schedaMarco}`, staff: 'proprietario' },
+  { nome: 'gestionale-cliente-piena', percorso: `/clienti/${schedaPiena}`, staff: 'proprietario' },
+  { nome: 'gestionale-cliente-barbiere', percorso: `/clienti/${schedaMarco}`, staff: 'barbiere' },
+  {
+    nome: 'gestionale-cliente-senza-app',
+    percorso: `/clienti/${schedaSenzaApp}`,
+    staff: 'proprietario',
+  },
+  { nome: 'gestionale-cliente-non-trovato', percorso: '/clienti/boh', staff: 'proprietario' },
+  {
+    nome: 'gestionale-cliente-caricamento',
+    percorso: `/clienti/${schedaMarco}`,
+    staff: 'proprietario',
+    stato: 'attesa-cliente',
+  },
+  {
+    nome: 'gestionale-cliente-errore',
+    percorso: `/clienti/${schedaMarco}`,
+    staff: 'proprietario',
+    stato: 'errore-cliente',
+  },
+  {
+    nome: 'gestionale-cliente-prenota',
+    percorso: `/clienti/prenota?cliente=${schedaMarco}`,
+    staff: 'proprietario',
+  },
   { nome: 'gestionale-avvisi', percorso: '/avvisi', staff: 'proprietario' },
   { nome: 'gestionale-salone', percorso: '/salone', staff: 'proprietario' },
   { nome: 'gestionale-salone-barbiere', percorso: '/salone', staff: 'barbiere' },
@@ -1694,6 +1816,20 @@ async function backendFinto(contesto, stato, ruolo) {
       return dettaglio
         ? rispondiJson(route, dettaglio)
         : rispondiJson(route, { code: 'P0001', hint: 'non_trovato', message: 'non trovato' }, 400);
+    }
+    if (tabella === 'rpc/scheda_cliente') {
+      if (stato === 'attesa-cliente') return;
+      if (stato === 'errore-cliente') {
+        return rispondiJson(route, { message: 'non disponibile' }, 503);
+      }
+      const scheda = schedaCliente(richiesta.postDataJSON()?.cliente, ruolo);
+      return scheda
+        ? rispondiJson(route, scheda)
+        : rispondiJson(route, { code: 'P0001', hint: 'non_trovato', message: 'non trovato' }, 400);
+    }
+    if (tabella === 'rpc/storico_cliente') {
+      const { cliente, prima_di: primaDi } = richiesta.postDataJSON() ?? {};
+      return rispondiJson(route, storicoCliente(cliente, primaDi));
     }
     if (tabella === 'rpc/cerca_clienti') {
       const { testo } = richiesta.postDataJSON() ?? {};

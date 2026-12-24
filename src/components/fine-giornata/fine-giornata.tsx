@@ -20,15 +20,12 @@ import { Testo, Titolo } from '@/components/testo';
 import {
   contoFineGiornata,
   daMandare,
-  erroreDelSalone,
   giornoBreve,
   testoConto,
-  testoCorrezione,
   testoEsitoConferma,
   testoGiorniRimasti,
   testoSaltati,
   useConfermaGiornata,
-  useCorreggiPresenza,
   useFineGiornata,
   useGiornateDaConfermare,
   useSoloLettura,
@@ -44,6 +41,7 @@ import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
 import { formattaOra, partiNelFuso } from '@/lib/salone/fuso';
 import { tema } from '@/theme';
 
+import { DomandaPresenza, testoErroreConferma, titoloDomanda } from './domanda-presenza';
 import { RigaPresenza } from './riga-presenza';
 
 export type PropsFineGiornata = {
@@ -137,7 +135,8 @@ export function FineGiornata({ giorno, oggi, fuso, proprietario, attiva }: Props
       { giorno, ...daMandare(mostrate, scelte) },
       {
         onSuccess: (e) => setFatta({ giorno, esito: e, nomi }),
-        onError: (errore) => setMessaggio({ giorno, errore: true, testo: testoErrore(errore) }),
+        onError: (errore) =>
+          setMessaggio({ giorno, errore: true, testo: testoErroreConferma(errore) }),
         onSettled: () => {
           inVolo.current = false;
         },
@@ -288,18 +287,6 @@ export function FineGiornata({ giorno, oggi, fuso, proprietario, attiva }: Props
       />
     </SchermataModulo>
   );
-}
-
-function testoErrore(errore: unknown): string {
-  const e = erroreDelSalone(errore);
-  // Il testo comune parla del "non venuto" segnato prima dell'ora: qui è un orario spostato intanto.
-  if (e.codice === 'non_ancora_iniziato') {
-    return 'Un appuntamento è stato spostato e non è ancora iniziato. Guarda la lista aggiornata e riprova.';
-  }
-  if (e.azione === 'rete') {
-    return 'Connessione assente o lenta. Riprova: se la conferma era già arrivata, non cambia niente.';
-  }
-  return `${e.titolo}. ${e.testo}`;
 }
 
 function GiornoConFrecce({
@@ -466,10 +453,7 @@ function EsitoGiornata({
   );
 }
 
-/**
- * Cambiare idea su un appuntamento solo: già confermato ("Correggi") o rimasto indietro oltre il
- * limite ("Segna", solo il proprietario).
- */
+/** La domanda su un appuntamento solo, nel suo pannello. */
 function Correzione({
   riga,
   giorno,
@@ -481,81 +465,29 @@ function Correzione({
   onChiudi: () => void;
   onEsito: (testo: string, errore: boolean) => void;
 }) {
-  const correggi = useCorreggiPresenza();
-  const inVolo = useRef(false);
-  const cliente = riga?.cliente ?? 'Cliente';
-
-  function manda(eVenuto: boolean) {
-    if (!riga || inVolo.current) return;
-    inVolo.current = true;
-    correggi.mutate(
-      { id: riga.id, venuto: eVenuto, versione: riga.versione, giorno },
-      {
-        onSuccess: (e) => onEsito(testoCorrezione(cliente, eVenuto, e.timbro), false),
-        onError: (errore) => onEsito(testoErrore(errore), true),
-        onSettled: () => {
-          inVolo.current = false;
-        },
-      },
-    );
-  }
-
-  const eraVenuto = riga?.stato === 'svolto';
+  const [occupato, setOccupato] = useState(false);
+  const domanda = riga && {
+    cliente: riga.cliente ?? 'Cliente',
+    confermato: riga.confermato,
+    eraVenuto: riga.stato === 'svolto',
+  };
   return (
     <PannelloDalBasso
       visibile={riga !== null}
       onChiudi={onChiudi}
-      chiudibile={!correggi.isPending}
-      titolo={
-        !riga
-          ? undefined
-          : !riga.confermato
-            ? `${cliente} è venuto?`
-            : eraVenuto
-              ? 'Non è venuto?'
-              : 'Era venuto?'
-      }
+      chiudibile={!occupato}
+      titolo={domanda ? titoloDomanda(domanda) : undefined}
     >
-      {riga ? (
-        <View style={{ gap: tema.spazio.m }}>
-          <Testo>
-            {!riga.confermato
-              ? 'Se è venuto prende il timbro, a meno che la carta sia già piena.'
-              : eraVenuto
-                ? `${cliente} è segnato come venuto. Se ha preso il timbro, lo togliamo dalla carta.`
-                : `${cliente} è segnato come non venuto. Se la carta non è piena, prende il timbro.`}
-          </Testo>
-          {riga.confermato ? (
-            <Pulsante
-              titolo={eraVenuto ? 'Segna come non venuto' : 'Segna come venuto'}
-              onPress={() => manda(!eraVenuto)}
-              inCaricamento={correggi.isPending}
-              testID="correzione-conferma"
-            />
-          ) : (
-            <>
-              <Pulsante
-                titolo="Sì, è venuto"
-                onPress={() => manda(true)}
-                inCaricamento={correggi.isPending}
-                testID="correzione-venuto"
-              />
-              <Pulsante
-                titolo="No, è mancato"
-                variante="secondario"
-                onPress={() => manda(false)}
-                disattivato={correggi.isPending}
-                testID="correzione-mancato"
-              />
-            </>
-          )}
-          <Pulsante
-            titolo="Lascia com’è"
-            variante="secondario"
-            onPress={onChiudi}
-            disattivato={correggi.isPending}
-          />
-        </View>
+      {riga && domanda ? (
+        <DomandaPresenza
+          {...domanda}
+          id={riga.id}
+          versione={riga.versione}
+          giorno={giorno}
+          onOccupato={setOccupato}
+          onChiudi={onChiudi}
+          onEsito={onEsito}
+        />
       ) : null}
     </PannelloDalBasso>
   );
