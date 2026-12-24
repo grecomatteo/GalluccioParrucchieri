@@ -12,7 +12,7 @@ import { PannelloDalBasso } from '@/components/pannello';
 import { CardCompleanno } from '@/components/profilo/compleanno';
 import { SaloneNelProfilo } from '@/components/profilo/salone';
 import { Pulsante } from '@/components/pulsante';
-import { RigaDiElenco } from '@/components/riga';
+import { GruppoRighe, RigaDiElenco } from '@/components/riga';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Etichetta, Testo, Titolo } from '@/components/testo';
 import { TitoloPagina } from '@/components/titolo-pagina';
@@ -166,7 +166,7 @@ function ContenutoProfilo() {
         />
       ) : null}
 
-      <View>
+      <GruppoRighe>
         <RigaDiElenco
           titolo="I tuoi appuntamenti"
           sottotitolo="Prossimi e passati"
@@ -187,7 +187,7 @@ function ContenutoProfilo() {
           separatore={false}
           testID="apri-notifiche"
         />
-      </View>
+      </GruppoRighe>
 
       <Sezione titolo="Il salone">
         {salone.isError ? (
@@ -206,7 +206,7 @@ function ContenutoProfilo() {
       </Sezione>
 
       <Sezione titolo="Privacy e dati">
-        <View>
+        <GruppoRighe>
           <RigaDiElenco
             titolo="Scarica i miei dati"
             sottotitolo={
@@ -232,19 +232,21 @@ function ContenutoProfilo() {
             onPress={() => router.push('/termini')}
             separatore={false}
           />
-        </View>
+        </GruppoRighe>
       </Sezione>
 
       <View style={{ gap: tema.spazio.m }}>
-        <RigaDiElenco
-          titolo="Esci"
-          sottotitolo={inCorso === 'esci' ? 'Esco…' : undefined}
-          inCorso={inCorso !== null}
-          icona="esci"
-          onPress={() => void esegui('esci', () => esciDalDispositivo(supabase()))}
-          separatore={false}
-          freccia={false}
-        />
+        <GruppoRighe>
+          <RigaDiElenco
+            titolo="Esci"
+            sottotitolo={inCorso === 'esci' ? 'Esco…' : undefined}
+            inCorso={inCorso !== null}
+            icona="esci"
+            onPress={() => void esegui('esci', () => esciDalDispositivo(supabase()))}
+            separatore={false}
+            freccia={false}
+          />
+        </GruppoRighe>
         <Pulsante
           titolo="Elimina l'account"
           variante="pericolo"

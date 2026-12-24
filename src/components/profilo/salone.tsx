@@ -4,7 +4,7 @@ import { Platform, View } from 'react-native';
 
 import { apriCollegamento } from '@/components/home/apri';
 import { Orari } from '@/components/home/dove-siamo';
-import { RigaDiElenco } from '@/components/riga';
+import { GruppoRighe, RigaDiElenco } from '@/components/riga';
 import {
   collegamentiContatti,
   indirizzoCompleto,
@@ -54,7 +54,7 @@ export function SaloneNelProfilo({ salone }: { salone: DatiSalone }) {
   return (
     <View style={{ gap: tema.spazio.m }} testID="salone-profilo">
       {righe.length > 0 ? (
-        <View>
+        <GruppoRighe>
           {righe.map((r, i) => (
             <RigaDiElenco
               key={r.titolo}
@@ -66,7 +66,7 @@ export function SaloneNelProfilo({ salone }: { salone: DatiSalone }) {
               separatore={i < righe.length - 1}
             />
           ))}
-        </View>
+        </GruppoRighe>
       ) : null}
       <Orari salone={salone} />
     </View>

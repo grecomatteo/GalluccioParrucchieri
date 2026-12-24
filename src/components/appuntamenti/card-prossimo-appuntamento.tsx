@@ -69,7 +69,8 @@ export function CardProssimoAppuntamento({
         titolo={giornoNumeroEOra(a.inizio, fuso)}
         etichettaTitolo={giornoEstesoEOra(a.inizio, fuso, adesso)}
         sottotitolo={prezzo ? `${cosa} · ${prezzo}` : cosa}
-        numeroDiSfondo={prezzo}
+        // Grande e tagliato dal bordo: senza lo spazio, o il simbolo uscirebbe tutto.
+        numeroDiSfondo={prezzo?.replace(/\s/, '')}
       >
         <Pillola
           titolo="Aggiungi al calendario"
