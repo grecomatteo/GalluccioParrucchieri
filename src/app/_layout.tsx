@@ -10,6 +10,7 @@ import { TitoloDelSito } from '@/components/titolo-pagina';
 import { MarginiLaterali } from '@/components/zona-sicura';
 import { attesaMassimaMs } from '@/lib/avvio/scelta';
 import { DatiProvider } from '@/lib/dati';
+import { areaPrincipale } from '@/lib/navigazione/area-principale';
 import { GestoreNotifiche } from '@/lib/notifiche/gestore';
 import { svuotaScarichi } from '@/lib/profilo/consegna';
 import { SessioneProvider } from '@/lib/sessione';
@@ -72,7 +73,7 @@ export default function RootLayout() {
                   <>
                     {/* Registrazione del telefono e tocco sulle notifiche (sul sito niente). */}
                     <GestoreNotifiche />
-                    <Stack>
+                    <Stack screenLayout={areaPrincipale}>
                       <Stack.Screen name="(cliente)" options={{ headerShown: false }} />
                       {/* Il gestionale, solo per chi ha un ruolo (src/lib/ruolo/guardie.tsx). */}
                       <Stack.Screen name="(gestionale)" options={{ headerShown: false }} />

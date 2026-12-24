@@ -163,3 +163,16 @@ describe('Titolo su schermi stretti e con il testo ingrandito', () => {
     }
   });
 });
+
+it.each([
+  [195, 0],
+  [390, tema.testo.etichetta.stile.letterSpacing],
+])(
+  'etichetta a %d punti: con lo zoom al 200%% niente spaziatura larga',
+  async (larghezza, atteso) => {
+    jest.mocked(useFinestra).mockReturnValue({ larghezza, scalaTesto: 1 });
+    await render(<Etichetta>Prossimo appuntamento</Etichetta>);
+    expect(screen.getByText('Prossimo appuntamento')).toHaveStyle({ letterSpacing: atteso });
+    jest.mocked(useFinestra).mockReturnValue({ larghezza: null, scalaTesto: 1 });
+  },
+);

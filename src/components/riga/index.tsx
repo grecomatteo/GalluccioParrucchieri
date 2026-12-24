@@ -5,6 +5,7 @@ import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Icona, type NomeIcona } from '@/components/icona';
 import { Testo } from '@/components/testo';
 import { tema } from '@/theme';
+import { useFinestraStrettissima } from '@/theme/scala-sito';
 
 export type PropsRiga = {
   titolo: string;
@@ -40,13 +41,17 @@ export function RigaDiElenco({
   style,
   testID,
 }: PropsRiga) {
+  // Con lo zoom al 200% icona e testo vanno uno sotto l'altro: accanto, le parole si spezzavano.
+  const inColonna = useFinestraStrettissima();
   const nome = etichetta ?? [titolo, sottotitolo, valore].filter(Boolean).join(', ');
   const contenuto = (
     <>
       {icona ? (
         <Icona nome={icona} colore={pericolo ? 'pericolo' : 'testoSecondario'} decorativa />
       ) : null}
-      <View style={{ flex: 1, gap: tema.spazio.xxs }}>
+      <View
+        style={{ ...(inColonna ? { alignSelf: 'stretch' } : { flex: 1 }), gap: tema.spazio.xxs }}
+      >
         <Testo stile="riga" colore={pericolo ? 'pericolo' : undefined}>
           {titolo}
         </Testo>
@@ -57,12 +62,12 @@ export function RigaDiElenco({
           {valore}
         </Testo>
       ) : null}
-      {onPress ? <Icona nome="avanti" colore="testoSecondario" decorativa /> : null}
+      {onPress && !inColonna ? <Icona nome="avanti" colore="testoSecondario" decorativa /> : null}
     </>
   );
   const stileRiga = {
-    flexDirection: 'row' as const,
-    alignItems: 'center' as const,
+    flexDirection: inColonna ? ('column' as const) : ('row' as const),
+    alignItems: inColonna ? ('flex-start' as const) : ('center' as const),
     gap: tema.spazio.s,
     minHeight: tema.misura.areaToccabileMinima,
     paddingVertical: tema.spazio.s,

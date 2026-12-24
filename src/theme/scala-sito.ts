@@ -60,12 +60,17 @@ export function useScalaTesto(): number {
   return Platform.OS === 'web' ? scalaSito : fontScale;
 }
 
+/** Vero sotto `larghezzaInColonna`: il sito su un telefono con lo zoom del browser al 200%. */
+export function useFinestraStrettissima(): boolean {
+  return useWindowDimensions().width < larghezzaInColonna;
+}
+
 /**
  * Vero quando le righe "testo a sinistra, azione a destra" vanno messe in colonna: testo grande
  * (oltre `scalaTestoInColonna`) o finestra strettissima (sotto `larghezzaInColonna`).
  */
 export function useInColonna(): boolean {
   const scala = useScalaTesto();
-  const { width } = useWindowDimensions();
-  return scala > scalaTestoInColonna || width < larghezzaInColonna;
+  const strettissima = useFinestraStrettissima();
+  return scala > scalaTestoInColonna || strettissima;
 }

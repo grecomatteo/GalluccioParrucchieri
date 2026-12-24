@@ -738,7 +738,7 @@ Dalla [specifica](spec/tappa-4-fedelta.md) e dal [piano](piano/tappa-4-fedelta.m
 
 - **Origine:** specifica della tappa 4. I requisiti dicono "la carta riparte da zero" ma non cosa succede a chi torna a tagliarsi i capelli con la carta già piena.
 - **Opzioni:** contano per la carta successiva (consigliata: nessuno perde timbri perché ha aspettato) · si perdono finché il premio non è usato.
-- **Stato:** Aperto. Chiesto a Matteo il 23/12/2026. Si costruisce la prima. Il modello regge anche l'altra (revisione del piano): serve qualcosa in più di una condizione e un testo, elencato nella specifica ("Se i tagli a carta piena si perdono"); dopo il merge della PR 1 costa una migrazione.
+- **Stato:** Deciso da Matteo (24/12/2026) con la seconda: si perdono e, usato il premio, si riparte da zero. Tre conseguenze decise da noi: vale il momento della conferma e non l'ora del taglio, quindi chi usa lo sconto in salone e viene confermato la sera prende il primo timbro della carta nuova; i timbri persi restano nel registro legati al premio, così un errore si annulla per intero; il cliente lo legge prima, nella notifica, sulla carta e nei termini d'uso. **Per i termini:** a carta piena i tagli non danno timbri finché lo sconto non è usato (PR 11).
 
 ### T4-02 · Come si contano i timbri
 
