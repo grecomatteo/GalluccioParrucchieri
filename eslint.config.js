@@ -25,6 +25,7 @@ module.exports = defineConfig([
       'schermate/*',
       '.expo/*',
       'coverage/*',
+      'prove-locali/*',
       '.claude/skills/*',
       '.agents/*',
       'servizi/*',

@@ -11,6 +11,7 @@ export type Database = {
           chiusura_id: string | null;
           cliente_id: string | null;
           cliente_senza_app_id: string | null;
+          confermato_il: string | null;
           creato_da: string | null;
           creato_il: string;
           fuori_orario_ok: boolean;
@@ -33,6 +34,7 @@ export type Database = {
           chiusura_id?: string | null;
           cliente_id?: string | null;
           cliente_senza_app_id?: string | null;
+          confermato_il?: string | null;
           creato_da?: string | null;
           creato_il?: string;
           fuori_orario_ok?: boolean;
@@ -54,6 +56,7 @@ export type Database = {
           chiusura_id?: string | null;
           cliente_id?: string | null;
           cliente_senza_app_id?: string | null;
+          confermato_il?: string | null;
           creato_da?: string | null;
           creato_il?: string;
           fuori_orario_ok?: boolean;
@@ -833,6 +836,10 @@ export type Database = {
       };
       chiusure_salone: { Args: { al: string; dal: string }; Returns: Json };
       collega_avvisi_telegram: { Args: Record<PropertyKey, never>; Returns: Json };
+      conferma_giornata: {
+        Args: { giorno: string; non_venuti: string[]; venuti: string[] };
+        Returns: Json;
+      };
       crea_serie: {
         Args: {
           barbiere_id: string;
@@ -855,6 +862,8 @@ export type Database = {
       esporta_miei_dati: { Args: Record<PropertyKey, never>; Returns: Json };
       ferma_serie: { Args: { da_data?: string; serie_id: string }; Returns: number };
       festivita_proposte: { Args: { anno: number }; Returns: Json };
+      fine_giornata: { Args: { giorno: string }; Returns: Json };
+      giornate_da_confermare: { Args: Record<PropertyKey, never>; Returns: Json };
       mia_carta: { Args: Record<PropertyKey, never>; Returns: Json };
       miei_appuntamenti: {
         Args: Record<PropertyKey, never>;
@@ -937,6 +946,10 @@ export type Database = {
       salone_annulla_appuntamento: {
         Args: { appuntamento_id: string; versione: string };
         Returns: undefined;
+      };
+      salone_correggi_presenza: {
+        Args: { appuntamento_id: string; venuto: boolean; versione: string };
+        Returns: Json;
       };
       salone_modifica_appuntamento: {
         Args: {

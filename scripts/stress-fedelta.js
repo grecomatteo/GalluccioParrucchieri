@@ -246,6 +246,9 @@ function prestazioniFedelta(aiuti) {
 }
 
 module.exports = {
+  alVia,
+  tra,
+  righeErrore,
   fedeltaSottoCarico,
   prestazioniFedelta,
   invariantiFedelta,
