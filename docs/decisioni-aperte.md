@@ -734,7 +734,7 @@ Voci del thread "Organizzare le prove della 0.2" (report in `docs/prove/report/`
 
 - **Origine:** revisione grafica e di accessibilità della 0.3.0 (0.3.0-P23): nella vista Giorno un appuntamento da 20 minuti è alto 22 punti, sotto i 24 di WCAG 2.5.8 e i nostri 44.
 - **Opzioni:** più alti (quarto d'ora di 24 punti) · un po' più alti (20) · come sono (18).
-- **Stato:** Deciso (Matteo, 24/12/2026) con la terza: contano più ore a schermo insieme. Chi ha difficoltà a toccarli usa la vista Elenco, che apre gli stessi appuntamenti con righe grandi. Per cambiare idea basta il token `agenda.quarto`.
+- **Stato:** Deciso (Matteo, 24/12/2026) con la terza: si vedono più ore insieme. Chi ha difficoltà a toccarli usa la vista Elenco, che apre gli stessi appuntamenti con righe grandi. Per cambiare idea basta il token `agenda.quarto`.
 
 ## Tappa 4 (fedeltà)
 
