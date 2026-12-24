@@ -50,6 +50,7 @@ import {
 } from '@/lib/gestionale/foto-barbiere';
 import { giornoNelSalone, oggiNelSalone } from '@/lib/gestionale/giorni';
 import { dataPerEsteso, partiNelFuso, urlFoto, useSalone } from '@/lib/salone';
+import { conPunto } from '@/lib/testi-comuni';
 import { tema } from '@/theme';
 import { useInColonna } from '@/theme/scala-sito';
 
@@ -254,9 +255,7 @@ function Modulo({
       }
     >
       <View style={{ gap: tema.spazio.xs }}>
-        <Titolo livello="m">
-          {nuovo ? 'Nuovo barbiere.' : nome.endsWith('.') ? nome : `${nome}.`}
-        </Titolo>
+        <Titolo livello="m">{nuovo ? 'Nuovo barbiere.' : conPunto(nome)}</Titolo>
         {nuovo ? (
           <Testo colore="testoSecondario">
             Parte con l’orario del salone: lo cambi dopo in Orari. Per entrare nel gestionale gli

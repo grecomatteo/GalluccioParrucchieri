@@ -4,6 +4,7 @@ import { router, Stack } from 'expo-router';
 import { Platform } from 'react-native';
 
 import { PulsanteIndietro } from '@/components/testata';
+import { nessunTitolo } from '@/lib/navigazione/nessun-titolo';
 import { tema } from '@/theme';
 
 // Aperta da un indirizzo, sotto una pagina di Salone c'è comunque l'elenco: "indietro" torna lì.
@@ -35,7 +36,7 @@ function sottopagina(title: string, singola: Singola = true) {
     options: {
       title,
       headerShown: true,
-      headerTitle: '',
+      headerTitle: nessunTitolo,
       headerStyle: { backgroundColor: tema.colori.sfondo },
       headerTintColor: tema.colori.testo,
       headerShadowVisible: false,

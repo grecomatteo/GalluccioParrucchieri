@@ -8,6 +8,11 @@ Dal [report di prova della 0.3.0](docs/prove/report/REPORT-0.3.0-2026-12-23.md).
 
 - **Home senza rete**: "Dati non aggiornati" compare subito sul sito e, sul telefono, appena si torna sulla Home, anche se i dati hanno meno di 5 minuti (P2).
 - **Sessione finita**: "Accedi di nuovo" porta davvero all'accesso; se la sessione finisce mentre si usa l'app, l'accesso dice perché e poi si torna dov'era. Vale anche per il gestionale (P4).
+- **Agenda da tastiera**: chiuso un appuntamento, il fuoco torna dov'era e non all'inizio della pagina (P3).
+- **Indirizzi**: chiuso un dettaglio aperto da un collegamento, l'indirizzo torna pulito (P5).
+- **Testi**: niente doppio punto dopo "Luigi G.", "gli 8 appuntamenti", "1 avvisato" (P6).
+- **Zoom e testo grande**: nel menu in basso restano le icone quando i nomi non stanno in riga; negli orari le date non si spezzano più; con lo zoom al 200% gli elenchi mettono icona e testo uno sotto l'altro, e i nomi non vanno più a capo a metà (P7).
+- **Lettore di schermo**: ogni pagina ha la sua area principale, i titoli il livello giusto e i pannelli un nome (P8).
 
 ## 0.3.0 · Agenda del salone (23 dicembre 2026)
 

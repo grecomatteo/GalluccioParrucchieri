@@ -412,6 +412,62 @@ begin
 end;
 $$;
 
+-- Con la scheda ora si cancellano anche carta, premi e movimenti: la pulizia notturna della 0031
+-- resta la stessa, ma stacca gli appuntamenti in una volta sola per restare veloce.
+create or replace function private.pulisci_clienti_senza_app()
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  tolte integer;
+  candidate uuid[];
+begin
+  -- La prima istruzione sceglie e blocca le candidate, con una passata sola sugli appuntamenti
+  -- raggruppati (una lettura per scheda costava secondi quando una scheda ne ha migliaia). La
+  -- seconda ricontrolla con una fotografia nuova: un appuntamento confermato tra la fotografia
+  -- della prima e il suo lock non si vedrebbe, e la scheda sparirebbe lasciandolo senza nome.
+  -- Dopo il lock nessun nuovo appuntamento può più agganciarsi (la chiave esterna aspetta).
+  with ultimi as (
+    select a.cliente_senza_app_id as id, max(upper(a.periodo)) as fine
+    from public.appuntamenti a
+    where a.cliente_senza_app_id is not null
+    group by a.cliente_senza_app_id
+  )
+  select coalesce(array_agg(v.id), '{}') into candidate
+  from (
+    select s.id
+    from public.clienti_senza_app s
+    left join ultimi u on u.id = s.id
+    where coalesce(u.fine, s.creato_il) < now() - interval '24 months'
+    order by s.id
+    limit 1000
+    for update of s skip locked
+  ) v;
+
+  with ultimi as (
+    select a.cliente_senza_app_id as id, max(upper(a.periodo)) as fine
+    from public.appuntamenti a
+    where a.cliente_senza_app_id = any (candidate)
+    group by a.cliente_senza_app_id
+  )
+  select coalesce(array_agg(s.id order by s.id), '{}') into candidate
+  from public.clienti_senza_app s
+  where s.id = any (candidate)
+    and coalesce((select u.fine from ultimi u where u.id = s.id), s.creato_il)
+        < now() - interval '24 months';
+
+  -- Gli appuntamenti si staccano tutti insieme: lasciarlo fare alla chiave esterna, una scheda per
+  -- volta, ripete per ognuna anche l'avviso all'agenda e raddoppia il tempo.
+  update public.appuntamenti a set cliente_senza_app_id = null
+  where a.cliente_senza_app_id = any (candidate);
+  delete from public.clienti_senza_app s where s.id = any (candidate);
+  get diagnostics tolte = row_count;
+  return tolte;
+end;
+$$;
+
 revoke all on function public.mio_codice_premio(), public.salone_leggi_codice(text),
   public.salone_usa_codice(text), public.salone_usa_premio(uuid), public.salone_rimetti_premio(uuid),
   public.salone_muovi_timbri(uuid, integer, uuid) from public, anon;

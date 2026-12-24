@@ -4,6 +4,7 @@
 // cliente: lo staff che apre un indirizzo o una notifica di qui va al gestionale.
 import { Stack } from 'expo-router';
 
+import { areaPrincipale } from '@/lib/navigazione/area-principale';
 import { BarraAltaFuoriDalleSchede, useMenuInAlto } from '@/lib/navigazione/menu-cliente';
 import { SoloCliente } from '@/lib/ruolo/guardie';
 import { tema } from '@/theme';
@@ -17,6 +18,7 @@ export default function LayoutAppuntamenti() {
   return (
     <SoloCliente>
       <Stack
+        screenLayout={areaPrincipale}
         screenOptions={{
           headerShown: inAlto,
           header: () => <BarraAltaFuoriDalleSchede attiva="profilo" />,

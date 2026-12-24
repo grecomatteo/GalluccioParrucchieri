@@ -30,7 +30,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { Icona } from '@/components/icona';
 import { Testo } from '@/components/testo';
 import { tema } from '@/theme';
-import { scalaMassimaControlli, useScalaTesto } from '@/theme/scala-sito';
+import { scalaMassimaControlli, useFinestraStrettissima, useScalaTesto } from '@/theme/scala-sito';
 
 import { destinazione, distanza, scostamento, sposta } from './ordine';
 
@@ -253,8 +253,11 @@ function RigaRiordinabile({
   children,
 }: PropsRiga) {
   const durata = riduciMovimento ? 0 : tema.movimento.rapido;
-  // Con il testo molto grande i comandi vanno sotto il contenuto: accanto spezzerebbero le parole.
-  const inColonna = useScalaTesto() >= scalaMassimaControlli;
+  // Con il testo molto grande, o nella finestra strettissima, i comandi vanno sotto il contenuto:
+  // accanto spezzerebbero le parole (nomi scritti una lettera per riga con lo zoom al 200%).
+  const testoGrande = useScalaTesto() >= scalaMassimaControlli;
+  const strettissima = useFinestraStrettissima();
+  const inColonna = testoGrande || strettissima;
 
   const trascina = Gesture.Pan()
     .enabled(!disattivato && Platform.OS !== 'web')

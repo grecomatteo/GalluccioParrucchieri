@@ -118,3 +118,6 @@ export function stileTestoRidotto(nome: NomeStile, fattore: number): StileTesto 
     ...(letterSpacing !== undefined && { letterSpacing: letterSpacing * fattore }),
   };
 }
+
+/** L'etichetta senza la spaziatura larga, per la finestra strettissima (zoom del sito al 200%). */
+export const senzaSpaziatura = { letterSpacing: 0 } as const;

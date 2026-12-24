@@ -1015,6 +1015,62 @@ describe('passo 3: la conferma', () => {
     expect(screen.queryByRole('button', { name: 'Indicazioni per il salone' })).toBeNull();
   });
 
+  it('dice quanti timbri mancano allo sconto, o che lo sconto è pronto', async () => {
+    const carta = {
+      numero: 482,
+      timbri: 8,
+      timbri_totali: 10,
+      sconto_percento: 20,
+      premio_testo: 'su un prodotto',
+      premi_pronti: [] as unknown[],
+      timbri_ricevuti: 8,
+    };
+    const conCarta = (data: unknown) =>
+      prepara({
+        'rpc:miei_appuntamenti': { data: [prenotata], error: null },
+        'rpc:mia_carta': { data, error: null },
+      });
+    parametri({ id: ID });
+    const vista = await render(<Confermato />, { wrapper: conCarta(carta).Contenitore });
+    expect(await screen.findByText('Ancora 2 timbri allo sconto.')).toBeTruthy();
+    await vista.unmount();
+    const premi_pronti = [{ id: 'p', sconto_percento: 20, testo: 'su un prodotto' }];
+    const piena = conCarta({ ...carta, timbri: 0, premi_pronti });
+    await render(<Confermato />, { wrapper: piena.Contenitore });
+    expect(await screen.findByText('Hai uno sconto pronto: usalo in salone.')).toBeTruthy();
+  });
+
+  it('non aspetta la carta: se non risponde o non si legge, la riga non c’è', async () => {
+    parametri({ id: ID });
+    const { client, Contenitore } = prepara({
+      'rpc:miei_appuntamenti': { data: [prenotata], error: null },
+    });
+    jest.mocked(supabase).mockReturnValue(
+      new Proxy(supabase(), {
+        get: (vero, nome) =>
+          nome === 'rpc'
+            ? (funzione: string, ...resto: []) =>
+                funzione === 'mia_carta'
+                  ? new Promise(() => undefined)
+                  : vero.rpc(funzione as never, ...resto)
+            : Reflect.get(vero, nome),
+      }),
+    );
+    const vista = await render(<Confermato />, { wrapper: Contenitore });
+    expect(await screen.findByRole('button', { name: 'Aggiungi al calendario' })).toBeTruthy();
+    expect(client.getQueryState(['carta', 'u1'])?.fetchStatus).toBe('fetching');
+    expect(screen.queryByTestId('conferma-carta')).toBeNull();
+    await vista.unmount();
+    const rotta = prepara({
+      'rpc:miei_appuntamenti': { data: [prenotata], error: null },
+      'rpc:mia_carta': { data: { numero: 'x' }, error: null },
+    });
+    await render(<Confermato />, { wrapper: rotta.Contenitore });
+    await waitFor(() => expect(rotta.client.getQueryState(['carta', 'u1'])?.status).toBe('error'));
+    expect(screen.getByRole('button', { name: 'Aggiungi al calendario' })).toBeTruthy();
+    expect(screen.queryByTestId('conferma-carta')).toBeNull();
+  });
+
   it('un appuntamento altrui, inesistente o già annullato non si mostra', async () => {
     parametri({ id: ID });
     const { Contenitore } = prepara({

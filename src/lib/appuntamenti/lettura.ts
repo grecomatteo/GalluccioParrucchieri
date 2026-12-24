@@ -172,3 +172,29 @@ export function appuntamentoCheBlocca(
   }
   return null;
 }
+
+/**
+ * Come si riprenota un appuntamento già fatto: lo stesso servizio con lo stesso barbiere. Senza
+ * servizio si riparte dal passo 1: non si prenota più, oppure ce n'è già uno in programma e il
+ * server rifiuterebbe (`gia_prenotato`); il passo 1 lo segna con "Ne hai già uno".
+ */
+export function comeRiprenotare(
+  a: Pick<Appuntamento, 'servizio' | 'barbiere'>,
+  miei: Appuntamento[],
+  adesso: Date,
+): { servizio: string | null; barbiere: string } {
+  const giaInProgramma = miei.some(
+    (x) => x.stato === 'prenotato' && x.servizio.id === a.servizio.id && x.fine > adesso,
+  );
+  return {
+    servizio: a.servizio.attivo && !giaInProgramma ? a.servizio.id : null,
+    barbiere: a.barbiere.id,
+  };
+}
+
+/** I tagli fatti, dal più recente: lo storico sotto la carta fedeltà. */
+export function tagliFatti(appuntamenti: Appuntamento[]): Appuntamento[] {
+  return appuntamenti
+    .filter((a) => a.stato === 'svolto')
+    .sort((a, b) => b.inizio.getTime() - a.inizio.getTime());
+}

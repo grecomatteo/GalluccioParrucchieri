@@ -9,7 +9,7 @@ import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BarraLaterale } from '@/components/barra-laterale';
-import { BarraMenu, type VoceMenu } from '@/components/barra-menu';
+import { BarraMenu, useMargineBarraMenu, type VoceMenu } from '@/components/barra-menu';
 import { Logo } from '@/components/logo';
 import { MiniCalendario, type Mese } from '@/components/mini-calendario';
 import { leggiData, testoData } from '@/components/mini-calendario/mese';
@@ -40,6 +40,7 @@ export function vociGestionale(ruolo: Ruolo): readonly VoceMenu<SchedaGestionale
 export const useBarraLaterale = useMenuInAlto;
 
 export function MenuGestionale({ state, navigateToTab, insets }: BottomTabBarProps) {
+  const margine = useMargineBarraMenu();
   const ruolo = useRuolo();
   const laterale = useBarraLaterale();
   const { bottom } = useSafeAreaInsets();
@@ -80,7 +81,7 @@ export function MenuGestionale({ state, navigateToTab, insets }: BottomTabBarPro
           right: 0,
           bottom: dalBordo,
           alignItems: 'center',
-          paddingHorizontal: tema.spazio.margineSchermata,
+          paddingHorizontal: margine,
         }}
       >
         <BarraMenu
