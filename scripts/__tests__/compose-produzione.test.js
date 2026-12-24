@@ -261,6 +261,140 @@ describe('pulizia del registro degli accessi', () => {
 // 0.2.0, P5); la CI, su Linux, li prova sempre.
 const suPosix = process.platform === 'win32' ? describe.skip : describe;
 
+// Un backup si carica solo sullo schema da cui viene (revisione R2 della tappa 4): gli script veri con
+// un `compose.sh` finto, che risponde come il database e annota quello che gli arriva.
+suPosix('schema del backup e del database', () => {
+  const { spawnSync } = require('node:child_process');
+  const os = require('node:os');
+  const zlib = require('node:zlib');
+  const PRIMA = ['20261215165000', '20261215170000'];
+  const PRIMA_0_4 = [...PRIMA, '20261223220815'];
+  const cartelle = [];
+  afterAll(() => cartelle.forEach((d) => fs.rmSync(d, { recursive: true, force: true })));
+
+  const prepara = (applicate) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'schema-backup-'));
+    cartelle.push(dir);
+    const scripts = path.join(dir, 'infra/scripts');
+    const migrazioni = path.join(dir, 'supabase/migrations');
+    fs.mkdirSync(scripts, { recursive: true });
+    fs.mkdirSync(migrazioni, { recursive: true });
+    for (const nome of ['ripristina.sh', 'migrazioni.sh', 'backup.sh'])
+      fs.copyFileSync(path.join(infra, 'scripts', nome), path.join(scripts, nome));
+    for (const [i, versione] of PRIMA_0_4.entries())
+      fs.writeFileSync(path.join(migrazioni, `${versione}_${i}.sql`), `-- file ${versione}\n`);
+    fs.writeFileSync(path.join(dir, 'applicate'), applicate.map((v) => `${v}\n`).join(''));
+    fs.writeFileSync(
+      path.join(scripts, 'compose.sh'),
+      `case "$*" in
+  *"select version from supabase_migrations"*) cat "${dir}/applicate" ;;
+  *"count(*) from auth.users"* | *"count(*) from pg_roles"*) echo 0 ;;
+  *pg_dump*) echo "-- PostgreSQL database dump complete" ;;
+  *"-czf"*) printf '' | gzip -c ;;
+  *"--single-transaction"*) cat >> "${dir}/caricato"; echo "RIAPPLICATE=0" ;;
+esac
+`,
+    );
+    const copia = path.join(dir, 'backup/20261224T000000Z');
+    fs.mkdirSync(copia, { recursive: true });
+    fs.writeFileSync(
+      path.join(copia, 'dati.sql.gz'),
+      zlib.gzipSync('-- PostgreSQL database dump complete\n'),
+    );
+    return {
+      dir,
+      copia,
+      elenco: (versioni) =>
+        fs.writeFileSync(
+          path.join(copia, 'migrazioni.txt'),
+          versioni.map((v) => `${v}\n`).join(''),
+        ),
+      lancia: (nome, ...argomenti) =>
+        spawnSync('sh', [path.join(scripts, nome), ...argomenti], {
+          env: { PATH: process.env.PATH },
+          encoding: 'utf8',
+        }),
+      caricato: () =>
+        fs.existsSync(path.join(dir, 'caricato'))
+          ? fs.readFileSync(path.join(dir, 'caricato'), 'utf8')
+          : '',
+    };
+  };
+
+  test('stesse migrazioni: carica', () => {
+    const p = prepara(PRIMA_0_4);
+    p.elenco(PRIMA_0_4);
+    const esito = p.lancia('ripristina.sh', p.copia);
+    expect(esito.stderr).not.toMatch(/Schema diverso|senza migrazioni\.txt/);
+    expect(esito.status).toBe(0);
+    expect(p.caricato()).toMatch(/dump complete/);
+  });
+
+  test.each([
+    ['più nuovo', PRIMA_0_4, PRIMA],
+    ['più vecchio', PRIMA, PRIMA_0_4],
+    ['con una migrazione in mezzo che manca', PRIMA_0_4, [PRIMA_0_4[0], PRIMA_0_4[2]]],
+  ])('database %s: si ferma, non carica niente e dice come fare', (_caso, qui, la) => {
+    const p = prepara(qui);
+    p.elenco(la);
+    const esito = p.lancia('ripristina.sh', p.copia);
+    expect(esito.status).toBe(1);
+    expect(esito.stderr).toMatch(/Schema diverso/);
+    expect(esito.stderr).toContain(`migrazioni.sh --fino-a ${la.at(-1)}`);
+    expect(p.caricato()).toBe('');
+  });
+
+  test('backup senza elenco (0.3.0 o prima): si ferma sullo schema della 0.4.0, avvisa su quello vecchio', () => {
+    const nuovo = prepara(PRIMA_0_4);
+    const rifiutato = nuovo.lancia('ripristina.sh', nuovo.copia);
+    expect(rifiutato.status).toBe(1);
+    expect(rifiutato.stderr).toMatch(/senza migrazioni\.txt/);
+    expect(nuovo.caricato()).toBe('');
+
+    const vecchio = prepara(PRIMA);
+    const accettato = vecchio.lancia('ripristina.sh', vecchio.copia);
+    expect(accettato.status).toBe(0);
+    expect(accettato.stderr).toMatch(/Attenzione: backup senza migrazioni\.txt/);
+  });
+
+  test('il backup salva le migrazioni applicate, e senza elenco non riesce', () => {
+    const p = prepara(PRIMA_0_4);
+    const base = path.join(p.dir, 'nuovi');
+    expect(p.lancia('backup.sh', base).status).toBe(0);
+    const [cartella] = fs.readdirSync(base);
+    expect(fs.readFileSync(path.join(base, cartella, 'migrazioni.txt'), 'utf8')).toBe(
+      PRIMA_0_4.map((v) => `${v}\n`).join(''),
+    );
+    const vuoto = prepara([]).lancia('backup.sh', path.join(p.dir, 'altri'));
+    expect(vuoto.status).toBe(1);
+    expect(vuoto.stderr).toMatch(/elenco delle migrazioni vuoto/);
+  });
+
+  test('migrazioni.sh --fino-a si ferma dopo quella indicata, anche con --prova', () => {
+    const p = prepara([PRIMA[0]]);
+    const prova = p.lancia('migrazioni.sh', '--prova', '--fino-a', PRIMA[1]);
+    expect(prova.stdout).toContain(`da applicare: ${PRIMA[1]}`);
+    expect(prova.stdout).not.toContain(PRIMA_0_4[2]);
+    expect(p.caricato()).toBe('');
+    expect(p.lancia('migrazioni.sh', '--fino-a', PRIMA[1]).status).toBe(0);
+    expect(p.caricato()).toContain(`-- file ${PRIMA[1]}`);
+    expect(p.caricato()).not.toContain(PRIMA_0_4[2]);
+  });
+
+  test.each([
+    [['--fino-a'], /Uso:/],
+    [['--fino-a', '0053'], /Uso:/],
+    [['--fino-a', '20990101000000'], /Nessuna migrazione 20990101000000/],
+    [['--provaa'], /Uso:/],
+  ])('migrazioni.sh %j: rifiuta prima di toccare il database', (argomenti, messaggio) => {
+    const p = prepara([]);
+    const esito = p.lancia('migrazioni.sh', ...argomenti);
+    expect(esito.status).toBe(1);
+    expect(esito.stderr).toMatch(messaggio);
+    expect(p.caricato()).toBe('');
+  });
+});
+
 suPosix('segreti del postino', () => {
   const { spawnSync } = require('node:child_process');
   const os = require('node:os');

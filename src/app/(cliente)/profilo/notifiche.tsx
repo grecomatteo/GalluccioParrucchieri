@@ -165,7 +165,7 @@ function Promemoria({
       <Interruttore
         testID="avviso-premio"
         etichetta="Carta piena"
-        descrizione="Quando il tuo premio è pronto"
+        descrizione="Quando il tuo sconto è pronto"
         acceso={dati.avvisoPremio}
         onCambia={(acceso) => void cambia('avviso_premio', acceso)}
         disattivato={inCorso}

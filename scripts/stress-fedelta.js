@@ -3,6 +3,7 @@
 // - 20 sessioni sulla stessa carta: timbri a mano in più e in meno mentre altri appuntamenti
 //   diventano svolti e tornano indietro.
 // - Il numero di timbri cambia (serratura esclusiva, come farà il gestionale) mentre si timbra.
+// - Pulizia notturna delle schede vecchie durante un cambio del numero di timbri.
 // - Account dello staff eliminato mentre un altro muove le carte che aveva toccato, con l'incrocio
 //   forzato a ogni giro; cliente che elimina l'account mentre riceve timbri.
 // Le invarianti (invariantiFedelta) valgono dopo ogni scenario, anche per le PR successive.
@@ -291,6 +292,52 @@ select private.muovi_carta(c.id, 'a_mano', 1) from public.carte c where c.client
   invariantiFedelta(aiuti, 'dopo le eliminazioni');
 }
 
+/**
+ * La pulizia notturna toglie due schede mentre un cambio del numero di timbri ha già in mano la carta
+ * di una e poi vuole l'altra. Nei due ordini, perché quello della pulizia non è garantito: senza la
+ * serratura presa dalla 0068 uno dei due è sempre uno stallo.
+ */
+async function puliziaDuranteIlCambio(aiuti) {
+  const { psql, query, q, verifica } = aiuti;
+  const giri = [];
+  for (const verso of ['asc', 'desc']) {
+    const schede = query(`insert into public.clienti_senza_app (nome, creato_il)
+select 'Stress vecchia ' || g, now() - interval '30 months' from generate_series(1, 2) g returning id;`);
+    const suaCarta = `cliente_senza_app_id in (${schede.map(q).join(',')})`;
+    const [prima, dopo] = query(
+      `select id from public.carte where ${suaCarta} order by cliente_senza_app_id ${verso};`,
+    );
+    const via = tra(700);
+    const errori = righeErrore(
+      await Promise.all([
+        psql(
+          alVia(q, via) +
+            `begin;
+select private.blocca_numero_timbri(true) \\g /dev/null
+select id from public.carte where id = ${q(prima)} for update \\g /dev/null
+select pg_sleep(0.6) \\g /dev/null
+select id from public.carte where id = ${q(dopo)} for update \\g /dev/null
+commit;`,
+        ),
+        psql(
+          alVia(q, via) +
+            'select pg_sleep(0.2) \\g /dev/null\nselect private.pulisci_clienti_senza_app() \\g /dev/null',
+        ),
+      ]),
+    );
+    const [rimaste] = query(
+      `select count(*) from public.clienti_senza_app where id in (${schede.map(q).join(',')})`,
+    );
+    giri.push({ errori, rimaste: Number(rimaste) });
+  }
+  const errori = giri.flatMap((g) => g.errori);
+  verifica(
+    errori.length === 0 && giri.every((g) => g.rimaste === 0),
+    'pulizia delle schede vecchie durante un cambio del numero di timbri: nessuno stallo',
+    errori.join(' | ') || `schede rimaste ${giri.map((g) => g.rimaste).join(', ')}`,
+  );
+}
+
 async function fedeltaSottoCarico(aiuti) {
   const { query, q } = aiuti;
   const [numero] = query('select carta_timbri from public.impostazioni_salone');
@@ -298,6 +345,7 @@ async function fedeltaSottoCarico(aiuti) {
   try {
     await unaCartaDaVentiSessioni(aiuti);
     await numeroCheCambia(aiuti);
+    await puliziaDuranteIlCambio(aiuti);
     await ottomilaCarte(aiuti);
     await accountEliminati(aiuti);
   } finally {

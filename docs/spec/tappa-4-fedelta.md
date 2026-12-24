@@ -217,6 +217,10 @@ Il telefono scritto in un profilo non è verificato: lo stesso numero è un sugg
 
 Toglie `appuntamenti.nome_cliente`, `telefono_cliente` e il vincolo `senza_nomi_scritti`. Prima si ferma con un errore se una riga ha ancora un valore. Ridefinisce **tutte e quattro** le funzioni che le nominano: `prepara_appuntamento`, `cancella_account`, `annulla_prima_di_cancellare_profilo`, `esporta_miei_dati_base` (le due chiavi dello scarico restano, vuote). Postgres non avvisa: senza la prima, ogni prenotazione di un cliente fallisce con `record "new" has no field "nome_cliente"` (provato). Un test cerca i due nomi in `pg_proc` e vuole zero risultati. Aggiorna seed, script, tipi e fotografia dei permessi.
 
+### 0068 · Correzioni della revisione R2
+
+Tre funzioni con un punto cambiato: `prendi_lotto` chiude `inviata` un messaggio già arrivato su un canale quando l'altro è superato; `pulisci_clienti_senza_app` prende la serratura (condivisa) prima delle carte; `cancella_account` riscrive solo gli appuntamenti che hanno `sostituisce_id`. Con la 0067 un backup più vecchio non si carica più sullo schema nuovo: `ripristina.sh` lo controlla e `migrazioni.sh --fino-a` porta il database allo schema giusto.
+
 ### Ordine dei lock
 
 Profili dei clienti coinvolti (`for key share`, in ordine di id) → lock consultivo del cliente → `blocca_staff` → telefono → lock dei barbieri → scheda senza app → appuntamenti (`for update`, in ordine di id) → **serratura del numero di timbri → carte (in ordine di id) → premi → codici** → coda.
