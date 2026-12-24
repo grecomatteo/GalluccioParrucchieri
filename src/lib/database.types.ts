@@ -782,6 +782,7 @@ export type Database = {
       };
       annulla_appuntamento: { Args: { appuntamento_id: string }; Returns: undefined };
       annullati_salone: { Args: { dal: string; giorni?: number }; Returns: Json };
+      anteprima_carta_fedelta: { Args: { timbri: number }; Returns: Json };
       anteprima_chiusura: {
         Args: { barbiere_id: string; fine: string; inizio: string };
         Returns: Json;
@@ -998,6 +999,17 @@ export type Database = {
       };
       salone_usa_codice: { Args: { codice: string }; Returns: Json };
       salone_usa_premio: { Args: { premio_id: string }; Returns: Json };
+      salva_carta_fedelta: {
+        Args: {
+          giorni_conferma: number;
+          ora_promemoria: string;
+          premio_testo: string;
+          sconto_percento: number;
+          timbri: number;
+          versione: string;
+        };
+        Returns: Json;
+      };
       salva_orario: {
         Args: { barbiere: string; conferma?: boolean; fasce: Json; periodo: string };
         Returns: number;
