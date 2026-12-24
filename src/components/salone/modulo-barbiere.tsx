@@ -430,7 +430,7 @@ function FotoDelBarbiere({
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: tema.spazio.s }}>
         {fotocameraDisponibile() ? (
-          <View style={{ flexGrow: 1, flexBasis: larghezzaPulsante }}>
+          <View style={{ flexGrow: 1, flexBasis: larghezzaPulsante, maxWidth: '100%' }}>
             <Pulsante
               titolo="Fotocamera"
               etichetta="Scatta una foto con la fotocamera"
@@ -442,7 +442,7 @@ function FotoDelBarbiere({
             />
           </View>
         ) : null}
-        <View style={{ flexGrow: 1, flexBasis: larghezzaPulsante }}>
+        <View style={{ flexGrow: 1, flexBasis: larghezzaPulsante, maxWidth: '100%' }}>
           <Pulsante
             titolo={web ? 'Scegli una foto' : 'Galleria'}
             etichetta={web ? undefined : 'Scegli una foto dalla galleria'}

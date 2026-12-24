@@ -15,8 +15,10 @@ export type PropsRiga = {
   valore?: string;
   /** Icona a sinistra, decorativa: il nome lo dicono titolo e sottotitolo. */
   icona?: NomeIcona;
-  /** Marchio al posto dell'icona (WhatsApp, Instagram): centrato sulle icone delle altre righe. */
+  /** Marchio al posto dell'icona (WhatsApp, Instagram): i testi restano in colonna. */
   marchio?: 'whatsapp' | 'instagram';
+  /** Icona grande e piena come un marchio, per le righe di un elenco che ne ha (i contatti). */
+  iconaPiena?: boolean;
   /** Riga di pericolo (per esempio "Elimina account"): titolo e icona in rosso. */
   pericolo?: boolean;
   /** Se c'è, la riga si tocca e mostra la freccia. */
@@ -42,6 +44,7 @@ export function RigaDiElenco({
   valore,
   icona,
   marchio,
+  iconaPiena = false,
   pericolo = false,
   onPress,
   freccia = true,
@@ -59,7 +62,11 @@ export function RigaDiElenco({
   const nome = etichetta ?? [titolo, sottotitolo, valore].filter(Boolean).join(', ');
   const contenuto = (
     <>
-      {icona ? (
+      {icona && iconaPiena ? (
+        <View style={{ margin: sporgenzaMarchio }}>
+          <Icona nome={icona} misura="tessera" peso="fill" decorativa />
+        </View>
+      ) : icona ? (
         <Icona nome={icona} colore={pericolo ? 'pericolo' : 'testoSecondario'} decorativa />
       ) : marchio ? (
         <View style={{ margin: sporgenzaMarchio }}>

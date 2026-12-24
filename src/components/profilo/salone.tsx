@@ -61,6 +61,7 @@ export function SaloneNelProfilo({ salone }: { salone: DatiSalone }) {
               titolo={r.titolo}
               sottotitolo={r.sottotitolo}
               icona={'icona' in r ? r.icona : undefined}
+              iconaPiena
               marchio={'marchio' in r ? r.marchio : undefined}
               onPress={() => apriCollegamento(r.url)}
               separatore={i < righe.length - 1}
