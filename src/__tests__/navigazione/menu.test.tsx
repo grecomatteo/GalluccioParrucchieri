@@ -56,6 +56,15 @@ jest.mock(
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
 jest.mock('@/lib/sessione', () => ({ useSessione: jest.fn() }));
+// Qui si prova la guardia: la schermata della carta e i dati dei termini hanno i loro test.
+jest.mock('@/components/carta/schermata', () => {
+  const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
+  return {
+    SchermataCarta: () => <Text>La tua carta</Text>,
+    SchermataCartaSkeleton: () => <Text>Sagoma della carta</Text>,
+  };
+});
+jest.mock('@/lib/carta', () => ({ useRegoleCarta: () => ({ data: undefined }) }));
 const mockFascia = jest.fn<Fascia, []>(() => 'compatta');
 jest.mock('@/theme', () => ({
   ...jest.requireActual('@/theme'),
@@ -177,7 +186,7 @@ describe('guardia delle schede', () => {
     collegato(true);
     await render(<Carta />);
 
-    expect(screen.getByText(/carta fedeltà/)).toBeOnTheScreen();
+    expect(screen.getByText('La tua carta')).toBeOnTheScreen();
     expect(router.replace).not.toHaveBeenCalled();
   });
 
@@ -185,7 +194,7 @@ describe('guardia delle schede', () => {
     collegato(false, true);
     await render(<Carta />);
 
-    expect(screen.getByTestId('attesa-scheda')).toBeOnTheScreen();
+    expect(screen.getByText('Sagoma della carta')).toBeOnTheScreen();
     expect(router.replace).not.toHaveBeenCalled();
   });
 

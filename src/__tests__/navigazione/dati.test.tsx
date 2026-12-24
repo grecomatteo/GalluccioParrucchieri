@@ -3,11 +3,13 @@ import { render, screen, waitFor } from '@testing-library/react-native';
 import { act, useSyncExternalStore } from 'react';
 import { AppState, Platform, Text } from 'react-native';
 
+import { dimenticaTimbriVisti } from '@/lib/carta/memoria';
 import { creaClientDati, DatiProvider, durataFreschezza } from '@/lib/dati';
 import { collegaPrimoPiano } from '@/lib/dati/client';
 import { useSessione } from '@/lib/sessione';
 
 jest.mock('@/lib/sessione', () => ({ useSessione: jest.fn() }));
+jest.mock('@/lib/carta/memoria', () => ({ dimenticaTimbriVisti: jest.fn() }));
 
 // Nell'app la sessione è un'iscrizione: quando cambia, il componente che la legge si ridisegna da
 // solo. Il finto qui restituisce solo un valore, e con il React Compiler un componente già
@@ -236,5 +238,23 @@ describe('cache e account', () => {
     await vista.rerender(<DatiProvider client={client}>{null}</DatiProvider>);
 
     expect(client.getQueryData(['profilo'])).toEqual({ nome: 'Anna' });
+  });
+
+  it('all’uscita toglie dal dispositivo i timbri visti, anche se la sessione è finita ad app chiusa', async () => {
+    const dimentica = jest.mocked(dimenticaTimbriVisti);
+    dimentica.mockClear();
+    const { client, vista } = await conDatiDi('anna');
+    expect(dimentica).not.toHaveBeenCalled();
+    sessioneDi('bruno');
+    await vista.rerender(<DatiProvider client={client}>{null}</DatiProvider>);
+    expect(dimentica).toHaveBeenCalledTimes(1);
+    sessioneDi(null);
+    await vista.rerender(<DatiProvider client={client}>{null}</DatiProvider>);
+    expect(dimentica).toHaveBeenCalledTimes(2);
+    await vista.unmount();
+    await conDatiDi(null, true);
+    expect(dimentica).toHaveBeenCalledTimes(2);
+    sessioneDi(null);
+    await waitFor(() => expect(dimentica).toHaveBeenCalledTimes(3));
   });
 });

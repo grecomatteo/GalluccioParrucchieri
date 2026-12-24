@@ -16,6 +16,7 @@ import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Etichetta, Testo } from '@/components/testo';
 import {
   comeContattare,
+  comeRiprenotare,
   durataTesto,
   fraseLimite,
   frasePostoLiberato,
@@ -116,19 +117,7 @@ export function DettaglioAppuntamento({
       onDisdetto={onDisdetto}
       onAccesso={onAccesso}
       onSposta={() => onSposta(trovato.id)}
-      onRiprenota={() => {
-        // Un altro appuntamento in programma per lo stesso servizio: il server rifiuterebbe
-        // (`gia_prenotato`). Il passo 1 lo segna già ("Ne hai già uno"), con il collegamento.
-        const adesso = adessoServer();
-        const giaInProgramma = (miei.data ?? []).some(
-          (x) =>
-            x.stato === 'prenotato' && x.servizio.id === trovato.servizio.id && x.fine > adesso,
-        );
-        onRiprenota({
-          servizio: trovato.servizio.attivo && !giaInProgramma ? trovato.servizio.id : null,
-          barbiere: trovato.barbiere.id,
-        });
-      }}
+      onRiprenota={() => onRiprenota(comeRiprenotare(trovato, miei.data ?? [], adessoServer()))}
     />
   );
 }
