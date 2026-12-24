@@ -758,6 +758,45 @@ function schedaCliente(id, ruolo) {
     candidati: null,
   };
 }
+// L'elenco dei clienti (elenco_clienti): 412 in tutto, una pagina di 50 con premi, mancati, senza
+// app e un nome lungo.
+function elencoClienti({ testo, filtro }) {
+  const nomi = ['Andrea Pace', 'Antonio Ricci', 'Bruno Neri', 'Carlo Troisi', 'Dario Esposito'];
+  const primi = [
+    { id: schedaMarco, nome: 'Marco', cognome: 'Rossi', timbri: 8 },
+    { id: schedaPiena, nome: 'Massimiliano', cognome: 'Della Valle Montefusco', premi_pronti: 1 },
+    { id: schedaSenzaApp, nome: 'Piero', cognome: 'Amato', tipo: 'senza_app', tagli: 3, timbri: 3 },
+    { nome: 'Vito', cognome: 'Esposito', mancati: 2 },
+  ];
+  const altri = Array.from({ length: 46 }, (_, i) => {
+    const [nome, cognome] = nomi[i % nomi.length].split(' ');
+    return { nome, cognome, tagli: i, timbri: i % 10, mancati: i % 9 === 4 ? 1 : 0 };
+  });
+  const tutti = [...primi, ...altri].map((c, i) => ({
+    id: `d2${String(i).padStart(6, '0')}-0000-4000-8000-000000000000`,
+    tipo: 'app',
+    telefono_finale: c.tipo === 'senza_app' ? null : String(100 + i * 7),
+    tagli: 14,
+    mancati: 0,
+    timbri: 0,
+    premi_pronti: 0,
+    prossimo: null,
+    ...c,
+  }));
+  const cercato = String(testo ?? '').toLowerCase();
+  const trovati = tutti.filter(
+    (c) =>
+      `${c.nome} ${c.cognome}`.toLowerCase().includes(cercato) &&
+      (filtro !== 'premio_pronto' || c.premi_pronti > 0) &&
+      (filtro !== 'senza_app' || c.tipo === 'senza_app'),
+  );
+  const intero = !cercato && filtro === 'tutti';
+  return {
+    clienti: trovati,
+    dopo: intero ? { nome: 'z', id: trovati[49].id } : null,
+    totale: intero ? 412 : trovati.length,
+  };
+}
 function storicoCliente(id, primaDi) {
   const visita = (quando, stato, timbro, n) => ({
     tipo: 'appuntamento',
@@ -1209,6 +1248,48 @@ const schermate = [
     stato: 'errore-giornata',
   },
   { nome: 'gestionale-clienti', percorso: '/clienti', staff: 'proprietario' },
+  {
+    nome: 'gestionale-clienti-ricerca',
+    percorso: '/clienti',
+    staff: 'barbiere',
+    azione: async (pagina) => {
+      await pagina.getByTestId('cerca-cliente').fill('esp');
+      await pagina
+        .getByText(/^\d+ clienti$/)
+        .filter({ hasNotText: '412' })
+        .waitFor();
+    },
+  },
+  {
+    nome: 'gestionale-clienti-vuoto',
+    percorso: '/clienti',
+    staff: 'proprietario',
+    azione: async (pagina) => {
+      await pagina.getByTestId('cerca-cliente').fill('zzz');
+      await pagina.getByTestId('clienti-vuoto').waitFor();
+    },
+  },
+  {
+    nome: 'gestionale-clienti-premio',
+    percorso: '/clienti',
+    staff: 'proprietario',
+    azione: async (pagina) => {
+      await pagina.getByRole('radio', { name: 'Premio pronto' }).click();
+      await pagina.getByText('1 cliente', { exact: true }).waitFor();
+    },
+  },
+  {
+    nome: 'gestionale-clienti-caricamento',
+    percorso: '/clienti',
+    staff: 'proprietario',
+    stato: 'attesa-clienti',
+  },
+  {
+    nome: 'gestionale-clienti-errore',
+    percorso: '/clienti',
+    staff: 'proprietario',
+    stato: 'errore-clienti',
+  },
   // La scheda di un cliente (schermata 31): normale, piena con il nome lungo, vista da un barbiere,
   // senza app, non trovata, caricamento, errore; poi "Prenota per Marco".
   { nome: 'gestionale-cliente', percorso: `/clienti/${schedaMarco}`, staff: 'proprietario' },
@@ -1816,6 +1897,14 @@ async function backendFinto(contesto, stato, ruolo) {
       return dettaglio
         ? rispondiJson(route, dettaglio)
         : rispondiJson(route, { code: 'P0001', hint: 'non_trovato', message: 'non trovato' }, 400);
+    }
+    if (tabella === 'rpc/elenco_clienti') {
+      if (stato === 'attesa-clienti') return;
+      if (stato === 'errore-clienti') {
+        return rispondiJson(route, { message: 'non disponibile' }, 503);
+      }
+      const p = richiesta.postDataJSON() ?? {};
+      return rispondiJson(route, p.dopo ? { clienti: [], dopo: null } : elencoClienti(p));
     }
     if (tabella === 'rpc/scheda_cliente') {
       if (stato === 'attesa-cliente') return;

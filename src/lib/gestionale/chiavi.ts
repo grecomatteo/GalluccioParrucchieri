@@ -71,6 +71,10 @@ export const chiaviGestionale = {
   clienti: (idUtente: string, testo: string) => ['gestionale', idUtente, 'clienti', testo] as const,
   /** Tutte le ricerche di "Chi viene?", da rileggere dopo un appuntamento segnato o rifiutato. */
   tuttiClienti: (idUtente: string) => ['gestionale', idUtente, 'clienti'] as const,
+  /** L'elenco dei clienti, per ogni filtro e ricerca. */
+  elenchiClienti: (idUtente: string) => ['gestionale', idUtente, 'elenco-clienti'] as const,
+  elencoClienti: (idUtente: string, filtro: string, testo: string) =>
+    ['gestionale', idUtente, 'elenco-clienti', filtro, testo] as const,
   /** Schede e storici dei clienti: da rileggere dopo ogni modifica (timbri, tagli, prossimo). */
   schede: (idUtente: string) => ['gestionale', idUtente, 'scheda-cliente'] as const,
   scheda: (idUtente: string, cliente: string) =>
