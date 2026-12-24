@@ -14,6 +14,7 @@ import {
 import { adessoServer } from '@/lib/orologio';
 import { useSessione } from '@/lib/sessione';
 import { supabase } from '@/lib/supabase';
+import { entro, secondiInvio } from '@/lib/tempo-massimo';
 
 import {
   leggiBarbieriServizi,
@@ -29,7 +30,7 @@ import {
   leggiPrimiPostiLiberi,
   type OrarioLibero,
 } from './orari';
-import { erroreDaVerificare, prenota, prenotaConChiunque, prenotazioneRegistrata } from './prenota';
+import { erroreDaVerificare, prenotaConChiunque, prenotazioneRegistrata } from './prenota';
 
 /** Oltre queste pagine lette, l'aggiornamento ogni minuto si ferma (restano primo piano e cambi). */
 const pagineAggiornateOgniMinuto = 3;
@@ -123,7 +124,7 @@ export function useOrariLiberi(
     queryKey: chiaviPrenotazione.orari(idUtente ?? '', scelta ?? { servizio: '', barbiere: null }),
     enabled: idUtente !== null && scelta !== null && regole !== undefined,
     initialPageParam: null as string | null,
-    queryFn: async ({ pageParam }): Promise<Pagina> => {
+    queryFn: async ({ pageParam, signal }): Promise<Pagina> => {
       const s = scelta as Scelta;
       const r = regole as RegolePrenotazione;
       const richiesta = {
@@ -133,11 +134,11 @@ export function useOrariLiberi(
         fuso: r.fuso,
       };
       if (pageParam === null) {
-        const orari = await leggiOrariLiberi(supabase(), { ...richiesta, dal: null });
+        const orari = await leggiOrariLiberi(supabase(), { ...richiesta, dal: null }, signal);
         return { dal: oggiSalone(r.fuso), orari };
       }
       try {
-        const orari = await leggiOrariLiberi(supabase(), { ...richiesta, dal: pageParam });
+        const orari = await leggiOrariLiberi(supabase(), { ...richiesta, dal: pageParam }, signal);
         return { dal: pageParam, orari };
       } catch (errore) {
         if ((errore as { hint?: unknown } | null)?.hint === 'parametri_non_validi') {
@@ -168,13 +169,13 @@ export function usePrimiPostiLiberi(scelta: Scelta | null, opzioni: { aggiorna?:
   return useQuery({
     queryKey: chiaviPrenotazione.primi(idUtente ?? '', scelta ?? { servizio: '', barbiere: null }),
     enabled: idUtente !== null && scelta !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       const s = scelta as Scelta;
-      return leggiPrimiPostiLiberi(supabase(), {
-        servizio: s.servizio,
-        barbiere: s.barbiere,
-        ignora: s.ignora ?? null,
-      });
+      return leggiPrimiPostiLiberi(
+        supabase(),
+        { servizio: s.servizio, barbiere: s.barbiere, ignora: s.ignora ?? null },
+        signal,
+      );
     },
     refetchInterval: opzioni.aggiorna ? intervalloOrari : false,
     staleTime: intervalloOrari,
@@ -213,16 +214,7 @@ export function usePrenota() {
   return useMutation({
     mutationFn: async (r: RichiestaPrenotazione) => {
       try {
-        if (r.barbieri.length === 1) {
-          const barbiere = r.barbieri[0] as string;
-          const id = await prenota(supabase(), {
-            servizio: r.servizio,
-            barbiere,
-            inizio: r.inizio,
-          });
-          return { id, barbiere };
-        }
-        return await prenotaConChiunque(supabase(), r);
+        return await entro(secondiInvio, (segnale) => prenotaConChiunque(supabase(), r, segnale));
       } catch (errore) {
         // Risposta persa dopo un inserimento riuscito: il cliente deve vedere il successo.
         if (erroreDaVerificare(errore)) {

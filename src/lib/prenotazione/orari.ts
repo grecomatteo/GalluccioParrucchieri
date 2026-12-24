@@ -70,6 +70,7 @@ type Riga = { barbiere_id: string; inizio: string; fine?: string | null };
 export async function leggiOrariLiberi(
   client: ClientSupabase,
   richiesta: Richiesta,
+  segnale?: AbortSignal,
 ): Promise<OrarioLibero[]> {
   const base = {
     servizio: richiesta.servizio,
@@ -80,11 +81,12 @@ export async function leggiOrariLiberi(
   let dal = richiesta.dal;
   let giorni = richiesta.giorni ?? giorniPerBlocco;
   for (;;) {
-    const { data, error } = await client
+    const lettura = client
       .rpc('orari_liberi', { ...base, ...(dal ? { dal } : {}), giorni })
       .order('inizio')
       .order('barbiere_id')
       .limit(righePerRichiesta);
+    const { data, error } = await (segnale ? lettura.abortSignal(segnale) : lettura);
     if (error) throw error;
     const risposta = (data ?? []) as Riga[];
     if (risposta.length < righePerRichiesta) {
@@ -160,12 +162,14 @@ export function giorniTra(a: string, b: string): number {
 export async function leggiPrimiPostiLiberi(
   client: ClientSupabase,
   richiesta: Pick<Richiesta, 'servizio' | 'barbiere' | 'ignora'>,
+  segnale?: AbortSignal,
 ): Promise<OrarioLibero[]> {
-  const { data, error } = await client.rpc('primi_posti_liberi', {
+  const lettura = client.rpc('primi_posti_liberi', {
     servizio: richiesta.servizio,
     ...(richiesta.barbiere ? { barbiere: richiesta.barbiere } : {}),
     ...(richiesta.ignora ? { ignora: richiesta.ignora } : {}),
   });
+  const { data, error } = await (segnale ? lettura.abortSignal(segnale) : lettura);
   if (error) throw error;
   return daRighe(data);
 }
