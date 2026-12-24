@@ -239,7 +239,7 @@ Profili dei clienti coinvolti (`for key share`, in ordine di id) → lock consul
 ### Il codice
 
 - Si chiede quando il retro è in vista, non all'apertura della schermata. Allo scadere, se la carta è ancora girata e l'app è davanti, se ne prende uno nuovo; dopo 5 rinnovi (10 minuti) compare "Mostra di nuovo".
-- Il tempo che resta si calcola con l'ora del server (`src/lib/orologio.ts`): un telefono con l'ora sbagliata mostra il conto giusto.
+- Il tempo che resta si calcola con le due ore della risposta (`scade_il` meno `adesso`): un telefono con l'ora sbagliata mostra il conto giusto.
 - Con il QR in vista l'app rilegge la carta ogni 4 secondi. Quando il premio risulta usato la carta si gira sul fronte, torna vuota e dice "Sconto usato". Fuori da quel momento nessuna rilettura a tempo.
 - **Senza rete:** la carta mostra l'ultima lettura in memoria con l'avviso di sempre; al posto del QR "Serve la rete per mostrare il codice" con "Riprova". Nessuna copia sul telefono (T1-22).
 

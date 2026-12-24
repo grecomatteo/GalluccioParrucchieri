@@ -19,6 +19,7 @@ import { CampoSuggerimenti } from '@/components/campo-suggerimenti';
 import { CampoPrezzo } from '@/components/campo-prezzo';
 import { CartaFedelta } from '@/components/carta-fedelta';
 import { misureCarta } from '@/components/carta-fedelta/disposizione';
+import { QrSconto } from '@/components/carta/qr';
 import { CardEvidenziata, CardEvidenziataSkeleton } from '@/components/card-evidenziata';
 import { Casella } from '@/components/casella';
 import { Icona, icone, type NomeIcona } from '@/components/icona';
@@ -568,19 +569,16 @@ function CarteDiProva() {
   const premio = { sconto: 20, testo: 'su un prodotto a scelta tra quelli in salone' };
   const { larghezza } = tema.cartaFedelta;
   const base = { larghezza, nome: 'Marco Rossi', numero: 482, totale: 10, premio } as const;
-  // Un quadrato al posto del QR: quello vero arriva con il codice del salone.
-  const quadrato = (misura: number) => {
+  const qr = (misura: number) => {
     const lato = misureCarta(misura).qr;
-    return lato === null ? undefined : (
-      <View style={{ width: lato, height: lato, backgroundColor: tema.colori.testo }} />
-    );
+    return lato === null ? undefined : <QrSconto codice="ABCD2345" lato={lato} />;
   };
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: tema.spazio.m }}>
       <CartaFedelta {...base} timbri={8} lato="fronte" />
       <CartaFedelta {...base} timbri={8} lato="retro" />
       <CartaFedelta {...base} timbri={10} lato="fronte" />
-      <CartaFedelta {...base} timbri={10} lato="retro" retro={quadrato(larghezza)} />
+      <CartaFedelta {...base} timbri={10} lato="retro" retro={qr(larghezza)} />
       <CartaFedelta {...base} timbri={0} lato="fronte" />
       <CartaFedelta {...base} timbri={0} totale={12} lato="retro" />
       <CartaFedelta {...base} timbri={3} totale={4} lato="fronte" />
@@ -596,7 +594,7 @@ function CarteDiProva() {
         lato="fronte"
       />
       <CartaFedelta {...base} larghezza={240} timbri={0} totale={12} lato="retro" />
-      <CartaFedelta {...base} larghezza={240} timbri={10} lato="retro" retro={quadrato(240)} />
+      <CartaFedelta {...base} larghezza={240} timbri={10} lato="retro" retro={qr(240)} />
       <CartaFedelta {...base} larghezza={155} timbri={8} lato="fronte" />
       <CartaFedelta {...base} larghezza={155} timbri={8} lato="retro" />
       <CartaFedelta
@@ -610,7 +608,7 @@ function CarteDiProva() {
         larghezza={tema.cartaFedelta.larga.larghezza}
         timbri={10}
         lato="retro"
-        retro={quadrato(tema.cartaFedelta.larga.larghezza)}
+        retro={qr(tema.cartaFedelta.larga.larghezza)}
       />
     </View>
   );

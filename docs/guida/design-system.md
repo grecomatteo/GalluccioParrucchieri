@@ -172,6 +172,7 @@ Misurato con `npx expo export --platform web` (dicembre 2026). Il codice dei com
 | --------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------- |
 | Reanimated e worklets | circa 710 KB      | Usato dallo skeleton e poi da apertura, carta e pannelli (decisione T1-03). Metro non scarta le parti non usate |
 | `react-native-svg`    | circa 55 KB       | Disegna le icone e il logo (i tracciati del logo pesano circa 40 KB)                                            |
+| `uqr`                 | circa 13 KB       | Calcola i quadratini del QR dello sconto                                                                        |
 | Icone Phosphor (28)   | circa 59 KB       | Solo quelle importate, non tutto il set                                                                         |
 
 Oggi questo peso è tutto nel pezzo del catalogo, che si scarica solo aprendolo (862 KB, 180 KB compressi); il pezzo iniziale del sito non è cambiato (1,13 MB). Quando una schermata vera userà lo skeleton, Reanimated passerà nel codice comune: è un costo previsto, da tenere d'occhio con la stessa misura.
