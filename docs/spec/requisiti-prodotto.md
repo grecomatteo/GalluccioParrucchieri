@@ -106,7 +106,7 @@ Regole:
 - Un timbro per ogni appuntamento svolto, assegnato alla conferma di fine giornata, mai alla prenotazione. Chi non si presenta non lo prende.
 - A carta piena il cliente ha il premio: oggi 20% di sconto su un prodotto del salone (F1-05). Numero di timbri, percentuale e testo del premio sono impostabili.
 - A carta piena il retro mostra un QR da far leggere in salone. Il QR cambia a ogni apertura, scade dopo 2 minuti e vale una volta sola: uno screenshot non serve.
-- Usato il premio, la carta riparte. I tagli fatti a carta già piena contano per la carta successiva (T4-01, da confermare con Matteo).
+- Usato il premio, la carta riparte da zero. Finché non è usato, i nuovi tagli non danno timbri (T4-01, scelta di Matteo), e l'app lo dice.
 - Sotto la carta, lo storico dei tagli con "Riprenota".
 
 ### Lavori e vetrina (schermate 8, 9)
@@ -296,4 +296,4 @@ Da trasformare in piani in [`../piano/`](../piano/). Ogni tappa è una versione 
 | F1-13     | Chiusura: annullare o proporre un altro barbiere | Si sceglie ogni volta; predefinito annulla e avvisa |
 | F1-14     | Fine giornata: limite a ritroso                  | 7 giorni                                            |
 | F1-15     | Foto e video: durata e permesso                  | 30 secondi, permesso segnato al caricamento         |
-| T4-01     | Tagli fatti con il premio non ancora usato       | Contano per la carta successiva                     |
+| T4-01     | Tagli fatti con il premio non ancora usato       | Si perdono: si riparte da zero dopo l'uso           |
