@@ -216,12 +216,14 @@ export function PassoOrario({
   const richiesta =
     pronti && !spostato ? { servizio: idServizio, barbiere, ignora: spostando?.id ?? null } : null;
   // Con un barbiere scelto il primo posto è il primo orario del calendario: niente seconda lettura.
-  const primi = usePrimiPostiLiberi(barbiere ? null : richiesta, { aggiorna: inVista });
+  // Durante l'invio niente riletture: arriverebbero al server a cosa fatta.
+  const aggiorna = inVista && !prenotazione.isPending;
+  const primi = usePrimiPostiLiberi(barbiere ? null : richiesta, { aggiorna });
   // Spostando, il proprio orario torna libero (si legge "ignorandolo") ma non è uno spostamento:
   // con lo stesso barbiere non si mostra, né fra gli orari né come primo posto libero.
   const inizioDiAdesso = spostando?.inizio.getTime();
   const barbiereDiAdesso = spostando?.barbiere.id;
-  const orari = useOrariLiberi(vistaPrimi ? null : richiesta, regole.data, { aggiorna: inVista });
+  const orari = useOrariLiberi(vistaPrimi ? null : richiesta, regole.data, { aggiorna });
 
   // Con "Chiunque" e 60 giorni sono migliaia di orari: si raggruppano solo quando cambiano.
   const giorni: GiornoLibero[] = useMemo(

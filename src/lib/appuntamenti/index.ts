@@ -260,6 +260,10 @@ export function useSposta() {
         throw errore;
       }
     },
+    // Una lettura degli orari in corso (o che riproverebbe tra poco, tornata la rete) arriverebbe
+    // al server a spostamento fatto, e lui la rifiuterebbe (0.3.0-P24): si ferma prima di spostare.
+    // Se lo spostamento non riesce, `onSettled` rilegge tutto.
+    onMutate: (p) => client.cancelQueries({ predicate: (q) => ignora(q, p.id) }),
     // Le letture degli orari fatte "ignorando" il vecchio appuntamento non valgono più: ora è
     // annullato e il server le rifiuterebbe (`non_trovato`). Quelle del passo ancora aperto restano
     // ferme: tolte sotto i suoi occhi, il primo disegno le farebbe ripartire (0.3.0-P24). Il

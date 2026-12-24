@@ -124,7 +124,7 @@ export function useOrariLiberi(
     queryKey: chiaviPrenotazione.orari(idUtente ?? '', scelta ?? { servizio: '', barbiere: null }),
     enabled: idUtente !== null && scelta !== null && regole !== undefined,
     initialPageParam: null as string | null,
-    queryFn: async ({ pageParam }): Promise<Pagina> => {
+    queryFn: async ({ pageParam, signal }): Promise<Pagina> => {
       const s = scelta as Scelta;
       const r = regole as RegolePrenotazione;
       const richiesta = {
@@ -134,11 +134,11 @@ export function useOrariLiberi(
         fuso: r.fuso,
       };
       if (pageParam === null) {
-        const orari = await leggiOrariLiberi(supabase(), { ...richiesta, dal: null });
+        const orari = await leggiOrariLiberi(supabase(), { ...richiesta, dal: null }, signal);
         return { dal: oggiSalone(r.fuso), orari };
       }
       try {
-        const orari = await leggiOrariLiberi(supabase(), { ...richiesta, dal: pageParam });
+        const orari = await leggiOrariLiberi(supabase(), { ...richiesta, dal: pageParam }, signal);
         return { dal: pageParam, orari };
       } catch (errore) {
         if ((errore as { hint?: unknown } | null)?.hint === 'parametri_non_validi') {
@@ -169,13 +169,13 @@ export function usePrimiPostiLiberi(scelta: Scelta | null, opzioni: { aggiorna?:
   return useQuery({
     queryKey: chiaviPrenotazione.primi(idUtente ?? '', scelta ?? { servizio: '', barbiere: null }),
     enabled: idUtente !== null && scelta !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       const s = scelta as Scelta;
-      return leggiPrimiPostiLiberi(supabase(), {
-        servizio: s.servizio,
-        barbiere: s.barbiere,
-        ignora: s.ignora ?? null,
-      });
+      return leggiPrimiPostiLiberi(
+        supabase(),
+        { servizio: s.servizio, barbiere: s.barbiere, ignora: s.ignora ?? null },
+        signal,
+      );
     },
     refetchInterval: opzioni.aggiorna ? intervalloOrari : false,
     staleTime: intervalloOrari,
