@@ -36,7 +36,9 @@ import {
 } from '@/lib/gestionale';
 import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
 import { nessunRuolo, useRuolo, type Ruolo } from '@/lib/ruolo';
+import { conPunto } from '@/lib/testi-comuni';
 import { tema } from '@/theme';
+import { useInColonna } from '@/theme/scala-sito';
 
 export function OrariSalone() {
   const lettura = useOrariDelSalone();
@@ -129,7 +131,7 @@ function Orari({ dati, ruolo }: { dati: OrariDelSalone; ruolo: Ruolo }) {
           <Testo stile="secondario" testID="periodi-vuoti">
             {salone
               ? 'Nessun periodo. Un periodo cambia l’orario per qualche giorno o settimana, per esempio a Natale.'
-              : `Nessun periodo per ${nome}.`}
+              : `Nessun periodo per ${conPunto(nome)}`}
           </Testo>
         ) : (
           <View testID="periodi">
@@ -167,6 +169,7 @@ function FuoriOrarioInCima({ dati, ruolo }: { dati: OrariDelSalone; ruolo: Ruolo
   const lettura = useFuoriOrario();
   const tieni = useTieniFuoriOrario();
   const soloLettura = useSoloLettura();
+  const inColonna = useInColonna();
   const [avviso, setAvviso] = useState<string | null>(null);
   // Il tocco su "Tieni" di una riga: le altre restano usabili, la stessa non parte due volte.
   const [inCorso, setInCorso] = useState<string | null>(null);
@@ -215,10 +218,12 @@ function FuoriOrarioInCima({ dati, ruolo }: { dati: OrariDelSalone; ruolo: Ruolo
           return (
             <View
               key={r.id}
+              // Con il testo grande "Tieni" va sotto: accanto, "dicembre" si spezzava a metà.
               style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: tema.spazio.s,
+                flexDirection: inColonna ? 'column' : 'row',
+                alignItems: inColonna ? 'stretch' : 'center',
+                gap: inColonna ? 0 : tema.spazio.s,
+                paddingBottom: inColonna ? tema.spazio.s : 0,
                 borderBottomWidth: i < righe.length - 1 ? 1 : 0,
                 borderBottomColor: tema.colori.bordo,
               }}
@@ -231,7 +236,7 @@ function FuoriOrarioInCima({ dati, ruolo }: { dati: OrariDelSalone; ruolo: Ruolo
                 accessibilityLabel={`${data}, ${ore}, ${chi}, ${origine}. Apri nell’agenda`}
                 testID={`fuori-orario-${r.id}`}
                 style={({ pressed }) => ({
-                  flex: 1,
+                  flex: inColonna ? undefined : 1,
                   gap: tema.spazio.xxs,
                   paddingVertical: tema.spazio.s,
                   opacity: pressed ? tema.opacita.premuto : 1,

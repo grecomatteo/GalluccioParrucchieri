@@ -32,6 +32,7 @@ import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
 import { SoloProprietario } from '@/lib/ruolo/guardie';
 import { metadatiPrivati } from '@/lib/salone';
 import { useSessione } from '@/lib/sessione';
+import { conPunto } from '@/lib/testi-comuni';
 import { tema } from '@/theme';
 
 export function generateMetadata() {
@@ -237,7 +238,7 @@ function Modulo({
     }
   }
 
-  const titolo = persona ? `${persona.nome}.` : 'Aggiungi una persona.';
+  const titolo = persona ? conPunto(persona.nome) : 'Aggiungi una persona.';
   return (
     <SchermataModulo
       spazioInFondo={useSpazioSottoIlMenu()}

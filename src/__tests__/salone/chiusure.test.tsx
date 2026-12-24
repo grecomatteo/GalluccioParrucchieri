@@ -706,8 +706,8 @@ describe('riepilogo della chiusura', () => {
     backend({ riepilogo_chiusura: () => riepilogo(['riprenotato', 'da_chiamare', 'avvisato']) });
     await apri(<RiepilogoChiusuraPagina />);
     await screen.findByText('Avvisati.');
-    expect(screen.getByLabelText('1 avvisati')).toBeOnTheScreen();
-    expect(screen.getByLabelText('1 hanno riprenotato')).toBeOnTheScreen();
+    expect(screen.getByLabelText('1 avvisato')).toBeOnTheScreen();
+    expect(screen.getByLabelText('1 ha riprenotato')).toBeOnTheScreen();
     expect(screen.getByLabelText('1 da chiamare')).toBeOnTheScreen();
     expect(screen.queryByText(/l’ha letto/i)).toBeNull();
     expect(screen.queryByTestId('chiama-a0')).toBeNull();

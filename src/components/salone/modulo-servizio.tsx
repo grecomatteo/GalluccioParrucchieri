@@ -36,6 +36,7 @@ import {
   type ServizioDelSalone,
   type ValoriModuloServizio,
 } from '@/lib/gestionale';
+import { conPunto } from '@/lib/testi-comuni';
 import { tema } from '@/theme';
 
 import { Contenitore, testoSenzaReteServizi } from './elenco-servizi';
@@ -199,7 +200,7 @@ function Modulo({
       }
     >
       <View style={{ gap: tema.spazio.xs }}>
-        <Titolo livello="m">{nuovo ? 'Nuovo servizio.' : `${servizio.nome}.`}</Titolo>
+        <Titolo livello="m">{nuovo ? 'Nuovo servizio.' : conPunto(servizio.nome)}</Titolo>
         {nuovo ? (
           <Testo colore="testoSecondario">
             I clienti lo vedono appena lo aggiungi, alla fine dell’elenco.

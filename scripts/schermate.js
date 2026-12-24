@@ -1918,6 +1918,12 @@ async function controllaAccessibilita(pagina) {
         runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
         resultTypes: ['violations'],
         rules: {
+          // Oltre alle WCAG, quattro buone pratiche che la prova della 0.3.0 ha trovato saltate
+          // (P8): intestazioni vuote, pannelli senza nome, area principale mancante o doppia.
+          'empty-heading': { enabled: true },
+          'aria-dialog-name': { enabled: true },
+          'landmark-one-main': { enabled: true },
+          'landmark-no-duplicate-main': { enabled: true },
           // react-native-web scrive ogni pezzo di testo in un elemento suo, senza spazi tra uno e
           // l'altro: axe legge "datiIl file…" e non lo ritrova nel nome ("Scarica i miei dati, Il
           // file…"), anche se il nome comincia con il testo visibile come chiede WCAG 2.5.3.

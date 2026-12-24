@@ -115,7 +115,7 @@ export const tema = {
 export type Tema = typeof tema;
 export type NomeColore = keyof Tema['colori'];
 export type { NomeStile } from './testo';
-export { riduzioneTitolo, stileTestoRidotto } from './testo';
+export { riduzioneTitolo, senzaSpaziatura, stileTestoRidotto } from './testo';
 
 export type Fascia = 'compatta' | 'media' | 'larga';
 

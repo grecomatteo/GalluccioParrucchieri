@@ -48,6 +48,7 @@ import {
   type Periodo,
 } from '@/lib/gestionale';
 import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
+import { conPunto } from '@/lib/testi-comuni';
 import { tema } from '@/theme';
 
 export const aiutoNomePeriodo =
@@ -222,13 +223,7 @@ function Modulo({
     >
       <View style={{ gap: tema.spazio.xs }}>
         <Etichetta>{`Periodo · ${nomeDiChi}`}</Etichetta>
-        <Titolo livello="m">
-          {periodo
-            ? /[.?!]$/.test(periodo.nome)
-              ? periodo.nome
-              : `${periodo.nome}.`
-            : 'Nuovo periodo.'}
-        </Titolo>
+        <Titolo livello="m">{periodo ? conPunto(periodo.nome) : 'Nuovo periodo.'}</Titolo>
         <Testo colore="testoSecondario">
           Nei giorni del periodo vale questa settimana al posto dell’orario base.
         </Testo>

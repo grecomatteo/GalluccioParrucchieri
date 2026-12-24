@@ -9,6 +9,7 @@ import { Icona, type NomeIcona } from '@/components/icona';
 import { Skeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
 import { tema } from '@/theme';
+import { useFinestraStrettissima } from '@/theme/scala-sito';
 
 type StatoPressione = PressableStateCallbackType & { hovered?: boolean };
 
@@ -38,6 +39,8 @@ export function RigaScelta({
   separatore = true,
   testID,
 }: PropsRigaScelta) {
+  // Con lo zoom al 200% icona e testo vanno uno sotto l'altro: accanto, le parole si spezzavano.
+  const inColonna = useFinestraStrettissima();
   const spenta = motivo !== undefined;
   // Spenta con un valore (l'ora dal tocco su uno spazio libero, prima del servizio): il valore
   // resta scritto, il motivo lo dice lo screen reader.
@@ -55,9 +58,9 @@ export function RigaScelta({
       aria-disabled={spenta}
       style={(stato: StatoPressione) => [
         {
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: tema.spazio.m,
+          flexDirection: inColonna ? 'column' : 'row',
+          alignItems: inColonna ? 'flex-start' : 'center',
+          gap: inColonna ? tema.spazio.xs : tema.spazio.m,
           minHeight: tema.misura.areaToccabileMinima,
           paddingVertical: tema.spazio.s,
           borderBottomWidth: separatore ? 1 : 0,
@@ -85,13 +88,15 @@ export function RigaScelta({
       >
         <Icona nome={icona} colore="oro" decorativa />
       </View>
-      <View style={{ flex: 1, gap: tema.spazio.xxs }}>
+      <View
+        style={{ ...(inColonna ? { alignSelf: 'stretch' } : { flex: 1 }), gap: tema.spazio.xxs }}
+      >
         <Testo stile="secondario">{nome}</Testo>
         <Testo stile="riga" colore={valore && !spenta ? 'testo' : 'testoSecondario'}>
           {testo}
         </Testo>
       </View>
-      {spenta ? null : <Icona nome="avanti" colore="testoSecondario" decorativa />}
+      {spenta || inColonna ? null : <Icona nome="avanti" colore="testoSecondario" decorativa />}
     </Pressable>
   );
 }
