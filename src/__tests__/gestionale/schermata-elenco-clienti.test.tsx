@@ -4,11 +4,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { router, Slot } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
+import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import * as Scheda from '@/app/(gestionale)/clienti/[id]';
 import * as LayoutClienti from '@/app/(gestionale)/clienti/_layout';
 import * as Elenco from '@/app/(gestionale)/clienti/index';
+import { colonneClienti } from '@/components/clienti/colonne';
 import {
   azzeraStatoRete,
   daJsonElenco,
@@ -18,7 +20,7 @@ import {
   testoTotale,
   unisciClienti,
 } from '@/lib/gestionale';
-import type { Fascia } from '@/theme';
+import { tema, type Fascia } from '@/theme';
 
 type Json = Record<string, unknown>;
 type Risposta = { data: unknown; error: unknown };
@@ -46,8 +48,14 @@ jest.mock('@/lib/carta', () => ({
   ...jest.requireActual('@/lib/carta'),
   useRegoleCarta: () => ({ data: undefined }),
 }));
+let nomeScheda = 'Anna';
 let mockFascia: Fascia = 'compatta';
-jest.mock('@/theme', () => ({ ...jest.requireActual('@/theme'), useLarghezza: () => mockFascia }));
+let mockFinestra = 390;
+jest.mock('@/theme', () => ({
+  ...jest.requireActual('@/theme'),
+  useLarghezza: () => mockFascia,
+  useFinestra: () => ({ larghezza: mockFinestra, scalaTesto: 1 }),
+}));
 
 const uuid = (n: number) => `7d1f0a52-3c1e-4c55-9d0b-${String(n).padStart(12, '0')}`;
 const cliente = (n: number, nome: string, campi: Json = {}): Json => ({
@@ -71,12 +79,14 @@ let elenco: (p: Json) => Risposta | Promise<Risposta>;
 beforeEach(() => {
   azzeraStatoRete();
   mockFascia = 'compatta';
+  mockFinestra = 390;
+  nomeScheda = 'Anna';
   elenco = () => ok({ clienti: [cliente(1, 'Anna'), cliente(2, 'Bruno')], dopo: null, totale: 2 });
   mockRpc.mockReset().mockImplementation(async (nome, p) => {
     if (nome === 'elenco_clienti') return elenco(p);
     if (nome === 'scheda_cliente') {
       return ok({
-        ...cliente(1, p.cliente === uuid(1) ? 'Anna' : 'Bruno'),
+        ...cliente(1, p.cliente === uuid(1) ? nomeScheda : 'Bruno'),
         id: p.cliente,
         carta: { numero: '1', timbri: 1, timbri_totali: 10, premi_pronti: [] },
       });
@@ -205,8 +215,9 @@ it('se non si carica lo dice e si riprova', async () => {
   expect(await screen.findByText('Anna Rossi')).toBeOnTheScreen();
 });
 
-it('da 900 punti: elenco a sinistra, scheda a destra, il cliente scelto è quello dell’indirizzo', async () => {
+it('su schermo largo: elenco a sinistra, scheda a destra, il cliente scelto è quello dell’indirizzo', async () => {
   mockFascia = 'larga';
+  mockFinestra = 1180;
   await apri();
   expect(await screen.findByTestId('scegli-cliente')).toBeOnTheScreen();
   await fireEvent.press(await screen.findByTestId(`cliente-${uuid(1)}`));
@@ -218,6 +229,40 @@ it('da 900 punti: elenco a sinistra, scheda a destra, il cliente scelto è quell
   // Un cliente dopo l'altro non si impilano: indietro torna all'elenco.
   await act(async () => router.back());
   expect(screen).toHavePathname('/clienti');
+});
+
+it('due colonne solo se alla scheda resta un telefono: misure ai confini', () => {
+  expect(colonneClienti(0)).toBeNull();
+  expect(colonneClienti(639)).toBeNull();
+  expect(colonneClienti(640)).toEqual({ elenco: 280, scheda: 360 });
+  expect(colonneClienti(2280)).toEqual({ elenco: 420, scheda: 1860 });
+});
+
+it('iPhone grande girato: tolte le tacche resta poco, quindi una colonna sola', async () => {
+  mockFascia = 'larga';
+  mockFinestra = 956;
+  await apri();
+  expect(await screen.findByTestId('scegli-cliente')).toBeOnTheScreen();
+  const misura = (width: number) => ({
+    nativeEvent: { layout: { x: 0, y: 0, width, height: 400 } },
+  });
+  await fireEvent(screen.getByTestId('colonne-clienti'), 'layout', misura(552));
+  expect(screen.queryByTestId('scegli-cliente')).toBeNull();
+  expect(screen.getAllByTestId('elenco-clienti')).toHaveLength(1);
+});
+
+it('in una colonna stretta il nome lungo si rimpicciolisce invece di spezzarsi', async () => {
+  mockFascia = 'larga';
+  mockFinestra = 920;
+  elenco = () => ok({ clienti: [cliente(1, 'Massimiliano')], dopo: null, totale: 1 });
+  nomeScheda = 'Massimiliano';
+  await apri();
+  await fireEvent.press(await screen.findByTestId(`cliente-${uuid(1)}`));
+  await screen.findByTestId('scheda-riga');
+  const titolo = screen.getByRole('header', { name: /Massimiliano/ });
+  expect(StyleSheet.flatten(titolo.props.style).fontSize).toBeLessThan(
+    tema.testo.titoloM.stile.fontSize!,
+  );
 });
 
 describe('lettura e testi', () => {

@@ -35,8 +35,10 @@ import {
 import { useMinuto } from '@/lib/gestionale/adesso';
 import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
 import { telefonoLeggibile, useSalone } from '@/lib/salone';
-import { tema } from '@/theme';
+import { tema, useFinestra } from '@/theme';
 import { useInColonna } from '@/theme/scala-sito';
+
+import { useColonneClienti } from './colonne';
 
 export type PropsSchedaCliente = {
   /** L'id dell'indirizzo già controllato; null se non è un uuid ("Non lo trovo"). */
@@ -118,11 +120,15 @@ export function ClienteNonTrovato({ onIndietro }: { onIndietro: () => void }) {
 
 function Intestazione({ scheda, fuso }: { scheda: Scheda; fuso: string }) {
   const nome = nomeIntero(scheda);
+  const { larghezza } = useFinestra();
+  const colonne = useColonneClienti();
+  // In due colonne il titolo ha solo la sua: il resto della finestra è già occupato.
+  const fuori = colonne && larghezza !== null ? larghezza - colonne.scheda : 0;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: tema.spazio.m }}>
       <Avatar nome={nome} decorativo />
       <View style={{ flex: 1, minWidth: 0, gap: tema.spazio.xxs }}>
-        <Titolo livello="m" accanto={ingombroAvatar() + tema.spazio.m}>
+        <Titolo livello="m" accanto={fuori + ingombroAvatar() + tema.spazio.m}>
           {nome}
         </Titolo>
         <Testo stile="secondario" testID="scheda-riga">

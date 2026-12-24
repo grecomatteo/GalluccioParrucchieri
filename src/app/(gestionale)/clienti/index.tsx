@@ -1,15 +1,15 @@
-// L'elenco dei clienti (schermata 30). Da 900 punti l'elenco è già a sinistra (layout): qui, dove si
+// L'elenco dei clienti (schermata 30). In due colonne l'elenco è già a sinistra (layout): qui, dove si
 // aprirebbe la scheda, si dice cosa fare.
 import { router, useIsFocused } from 'expo-router';
 import { useCallback } from 'react';
 import { View } from 'react-native';
 
-import { ElencoClienti } from '@/components/clienti';
+import { ElencoClienti, useColonneClienti } from '@/components/clienti';
 import { Testo } from '@/components/testo';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import { useSenzaIdDiTroppo } from '@/lib/navigazione/id-di-troppo';
 import { metadatiPrivati } from '@/lib/salone/sito';
-import { tema, useLarghezza } from '@/theme';
+import { tema } from '@/theme';
 
 export function generateMetadata() {
   return metadatiPrivati;
@@ -18,7 +18,7 @@ export function generateMetadata() {
 export default function Clienti() {
   useSenzaIdDiTroppo();
   const attiva = useIsFocused();
-  const larga = useLarghezza() === 'larga';
+  const inDueColonne = useColonneClienti() !== null;
   const apri = useCallback(
     (id: string) => router.push({ pathname: '/clienti/[id]', params: { id } }),
     [],
@@ -26,7 +26,7 @@ export default function Clienti() {
   return (
     <>
       <TitoloPagina titolo="Clienti" />
-      {larga ? (
+      {inDueColonne ? (
         <View
           style={{
             flex: 1,

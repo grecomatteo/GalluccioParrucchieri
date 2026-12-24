@@ -1,5 +1,5 @@
 // L'elenco dei clienti (schermata 30): totale, ricerca, filtri e una riga per cliente, virtualizzata.
-// Sul telefono è la schermata; da 900 punti la colonna a sinistra della scheda (layout di Clienti).
+// Sul telefono è la schermata; dove c'è posto la colonna a sinistra della scheda (layout di Clienti).
 import { memo, useCallback, useMemo, useState } from 'react';
 import { FlatList, Platform, Pressable, View, type ListRenderItemInfo } from 'react-native';
 
@@ -29,10 +29,13 @@ import { useInColonna } from '@/theme/scala-sito';
 
 export type PropsElencoClienti = {
   attiva: boolean;
-  /** Il cliente aperto a destra, da 900 punti. */
+  /** Il cliente aperto a destra, in due colonne. */
   scelto?: string | null;
   onApri: (id: string) => void;
 };
+
+/** Sotto, un nome lungo si spezza: la scritta a destra va a capo e gli lascia la riga. */
+const nomeMinimo = 140;
 
 const sulSito = Platform.OS === 'web';
 const chiave = (c: ClienteInElenco) => c.id;
@@ -185,11 +188,18 @@ const RigaCliente = memo(function RigaCliente({
           flex: 1,
           minWidth: 0,
           flexDirection: inColonna ? 'column' : 'row',
+          flexWrap: inColonna ? 'nowrap' : 'wrap',
           alignItems: inColonna ? 'stretch' : 'center',
-          gap: inColonna ? tema.spazio.xxs : tema.spazio.s,
+          rowGap: tema.spazio.xxs,
+          columnGap: tema.spazio.s,
         }}
       >
-        <View style={{ ...(inColonna ? null : { flex: 1 }), gap: tema.spazio.xxs }}>
+        <View
+          style={{
+            ...(inColonna ? null : { flexGrow: 1, flexShrink: 1, flexBasis: nomeMinimo }),
+            gap: tema.spazio.xxs,
+          }}
+        >
           <Testo stile="riga">{cliente.nome}</Testo>
           <Testo stile="secondario">{sotto}</Testo>
         </View>
