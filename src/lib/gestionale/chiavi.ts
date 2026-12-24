@@ -36,6 +36,13 @@ export const chiaviGestionale = {
   /** Gli annullati di un giorno, per il filtro "Annullati" dell'elenco. */
   annullati: (idUtente: string, dal: string) =>
     ['gestionale', idUtente, 'agenda', 'annullati', dal] as const,
+  /**
+   * I giorni da confermare e la fine giornata stanno sotto le agende: ogni modifica e ogni segnale
+   * del tempo reale che rilegge l'agenda rilegge anche loro.
+   */
+  daConfermare: (idUtente: string) => ['gestionale', idUtente, 'agenda', 'da-confermare'] as const,
+  fineGiornata: (idUtente: string, giorno: string) =>
+    ['gestionale', idUtente, 'agenda', 'fine-giornata', giorno] as const,
   dettagli: (idUtente: string) => ['gestionale', idUtente, 'appuntamento'] as const,
   appuntamento: (idUtente: string, id: string) =>
     ['gestionale', idUtente, 'appuntamento', id] as const,

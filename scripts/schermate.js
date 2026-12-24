@@ -482,6 +482,66 @@ const staff = {
   },
 };
 
+// La conferma di fine giornata (giornate_da_confermare, fine_giornata, migrazione 0054). Il 4 è già
+// confermato, il 6 è vuoto, il 3 ha 60 righe, il 28 novembre è oltre il limite di 7 giorni.
+const giornateDaConfermare = {
+  giornate: [
+    { giorno: '2026-12-05', da_confermare: 8, giorni_rimasti: 3 },
+    { giorno: '2026-12-08', da_confermare: 2, giorni_rimasti: 6 },
+  ],
+  oltre_limite: [
+    {
+      appuntamento_id: 'd0000099-0000-4000-8000-000000000000',
+      inizio: '2026-11-28T10:00:00+00:00',
+      cliente: 'Ivo Tedeschi',
+      cliente_id: 'e0000099-0000-4000-8000-000000000000',
+    },
+  ],
+};
+
+function fineGiornata(giorno, ruolo, confermata) {
+  const base = [
+    [0, '09:00', 'Luca Bianchi', 0],
+    [0, '09:30', 'Andrea Pellegrino', 3],
+    [1, '10:00', 'Tommaso Longobardi', 0, { prende_timbro: false, carta_piena: true }],
+    [0, '10:30', 'Massimiliano Alessandro Buonanotte', 0],
+    [2, '11:15', null, 2, { prende_timbro: false, cliente_id: null }], // account eliminato
+    [1, '12:00', 'Franco Pace', 3],
+    [3, '15:00', 'Gabriele Napolitano', 1],
+    [0, '18:30', 'Enzo Capuano', 1],
+  ];
+  const oltre = giorno < '2026-12-02';
+  const quante = { '2026-12-03': 60, '2026-12-06': 0, '2026-11-28': 1 }[giorno] ?? base.length;
+  const fatta = confermata || giorno === '2026-12-04';
+  const righe = Array.from({ length: quante }, (_, i) => {
+    const [b, ora, cliente, s, extra = {}] = base[i % base.length];
+    const inizio = new Date(`${giorno}T${ora}:00+01:00`);
+    return {
+      id: `d${String(i).padStart(7, '0')}-0000-4000-8000-000000000000`,
+      inizio: inizio.toISOString(),
+      fine: new Date(inizio.getTime() + 30 * 60_000).toISOString(),
+      barbiere_id: barbieri[b].id,
+      barbiere: barbieri[b].nome,
+      cliente_id: `e${String(i).padStart(7, '0')}-0000-4000-8000-000000000000`,
+      cliente,
+      servizio: servizi[s].nome,
+      stato: fatta ? (i === 3 ? 'mancato' : 'svolto') : 'prenotato',
+      confermato: fatta,
+      prende_timbro: true,
+      carta_piena: false,
+      versione: '2026-12-01T10:00:00.123456+00:00',
+      ...extra,
+    };
+  }).filter((r) => ruolo !== 'barbiere' || r.barbiere_id === staff.barbiere.ruolo.barbiere_id);
+  return {
+    giorno,
+    si_puo: !oltre && giorno <= '2026-12-09',
+    giorni_rimasti: oltre ? -4 : 3,
+    non_iniziati: 0,
+    appuntamenti: righe,
+  };
+}
+
 // L'agenda del salone (agenda_salone) per un giorno qualsiasi: la stessa giornata tipo, con un
 // appuntamento in corso alle 9:41 di mercoledì 9, uno da un quarto d'ora (una riga), un fisso, un
 // non venuto, uno fuori orario e un'assenza tratteggiata. Ore locali di Roma (UTC+1 a dicembre).
@@ -990,6 +1050,70 @@ const schermate = [
     staff: 'proprietario',
     stato: 'errore-agenda',
   },
+  // La conferma di fine giornata (schermata 29): sabato 5 da confermare, con l'avviso in agenda;
+  // poi un barbiere, la giornata confermata, la correzione, il giorno vuoto, il giorno oltre
+  // il limite, una giornata di 60 righe, caricamento ed errore.
+  {
+    nome: 'gestionale-agenda-avviso-giornate',
+    percorso: '/agenda',
+    staff: 'proprietario',
+    stato: 'da-confermare',
+  },
+  {
+    nome: 'gestionale-fine-giornata',
+    percorso: '/agenda/fine-giornata',
+    staff: 'proprietario',
+    stato: 'da-confermare',
+    azione: unoNonVenuto,
+  },
+  {
+    nome: 'gestionale-fine-giornata-barbiere',
+    percorso: '/agenda/fine-giornata?giorno=2026-12-05',
+    staff: 'barbiere',
+    stato: 'da-confermare',
+  },
+  {
+    nome: 'gestionale-fine-giornata-confermata',
+    percorso: '/agenda/fine-giornata?giorno=2026-12-05',
+    staff: 'proprietario',
+    stato: 'da-confermare',
+    azione: confermaGiornata,
+  },
+  {
+    nome: 'gestionale-fine-giornata-correzione',
+    percorso: '/agenda/fine-giornata?giorno=2026-12-04',
+    staff: 'proprietario',
+    azione: apriCorrezione,
+  },
+  {
+    nome: 'gestionale-fine-giornata-vuota',
+    percorso: '/agenda/fine-giornata?giorno=2026-12-06',
+    staff: 'proprietario',
+  },
+  {
+    nome: 'gestionale-fine-giornata-oltre-limite',
+    percorso: '/agenda/fine-giornata?giorno=2026-11-28',
+    staff: 'proprietario',
+    stato: 'da-confermare',
+  },
+  {
+    nome: 'gestionale-fine-giornata-piena',
+    percorso: '/agenda/fine-giornata?giorno=2026-12-03',
+    staff: 'proprietario',
+    stato: 'da-confermare',
+  },
+  {
+    nome: 'gestionale-fine-giornata-caricamento',
+    percorso: '/agenda/fine-giornata?giorno=2026-12-05',
+    staff: 'proprietario',
+    stato: 'attesa-giornata',
+  },
+  {
+    nome: 'gestionale-fine-giornata-errore',
+    percorso: '/agenda/fine-giornata?giorno=2026-12-05',
+    staff: 'proprietario',
+    stato: 'errore-giornata',
+  },
   { nome: 'gestionale-clienti', percorso: '/clienti', staff: 'proprietario' },
   { nome: 'gestionale-avvisi', percorso: '/avvisi', staff: 'proprietario' },
   { nome: 'gestionale-salone', percorso: '/salone', staff: 'proprietario' },
@@ -1304,6 +1428,24 @@ async function toccaEAttendi(pagina, pulsante, testo) {
   await pagina.waitForTimeout(600);
 }
 
+async function unoNonVenuto(pagina) {
+  await pagina.getByRole('radio', { name: 'Non venuto' }).nth(1).click();
+}
+
+async function confermaGiornata(pagina) {
+  await pagina.getByRole('button', { name: 'Conferma la giornata' }).click();
+  await pagina.locator('[data-testid="fine-giornata-esito"]').waitFor();
+}
+
+async function apriCorrezione(pagina) {
+  await pagina
+    .getByRole('button', { name: /^Correggi/ })
+    .first()
+    .click();
+  await pagina.locator('[data-testid="correzione-conferma"]').waitFor();
+  await pagina.waitForTimeout(600);
+}
+
 async function apriCadenza(pagina) {
   await pagina.getByRole('button', { name: /^Servizio/ }).click();
   await pagina.getByRole('radio', { name: /^Taglio/ }).click();
@@ -1480,6 +1622,7 @@ function rispondiJson(route, corpo, stato = 200) {
 }
 
 async function backendFinto(contesto, stato, ruolo) {
+  let confermata = false; // dopo `conferma_giornata` la rilettura trova la giornata confermata
   await contesto.route(`${backend}/**`, async (route) => {
     const richiesta = route.request();
     const url = new URL(richiesta.url());
@@ -1586,6 +1729,35 @@ async function backendFinto(contesto, stato, ruolo) {
         serie_id: 'f0000002-0000-4000-8000-000000000000',
         creati: libero + fuori - 1,
         primo_inizio: p.inizio,
+      });
+    }
+    if (tabella === 'rpc/giornate_da_confermare') {
+      const { giornate, oltre_limite: oltre } = giornateDaConfermare;
+      if (stato !== 'da-confermare') return rispondiJson(route, { giornate: [], oltre_limite: [] });
+      return rispondiJson(route, {
+        giornate: ruolo === 'barbiere' ? [{ ...giornate[0], da_confermare: 2 }] : giornate,
+        oltre_limite: ruolo === 'barbiere' ? [] : oltre,
+      });
+    }
+    if (tabella === 'rpc/fine_giornata') {
+      if (stato === 'attesa-giornata') return;
+      if (stato === 'errore-giornata') {
+        return rispondiJson(route, { message: 'non disponibile' }, 503);
+      }
+      return rispondiJson(route, fineGiornata(richiesta.postDataJSON()?.giorno, ruolo, confermata));
+    }
+    // Uno è stato annullato mentre si confermava.
+    if (tabella === 'rpc/conferma_giornata') {
+      const { venuti = [] } = richiesta.postDataJSON() ?? {};
+      confermata = true;
+      return rispondiJson(route, {
+        venuti: venuti.length - 1,
+        non_venuti: 0,
+        timbri: venuti.length - 3,
+        premi: 1,
+        carta_piena: 1,
+        restano: 0,
+        saltati: [{ id: venuti[1], motivo: 'annullato' }],
       });
     }
     if (tabella === 'rpc/agenda_salone') {
@@ -2273,7 +2445,7 @@ async function main() {
         .waitFor({ state: 'detached', timeout: 15000 });
       await pagina.waitForTimeout(800);
       // Gli errori arrivano dopo i nuovi tentativi automatici (src/lib/dati/client.ts).
-      if (schermata.stato === 'errore' || schermata.stato === 'errore-agenda') {
+      if (schermata.stato?.startsWith('errore')) {
         await pagina.getByText('Non riesco a caricare').first().waitFor({ timeout: 20000 });
       }
       if (schermata.azione) await schermata.azione(pagina);
