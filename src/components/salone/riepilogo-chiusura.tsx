@@ -35,8 +35,10 @@ import { useMinuto } from '@/lib/gestionale/adesso';
 import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
 import { telefonoLeggibile } from '@/lib/salone/contatti';
 import { partiNelFuso, siglaGiorno } from '@/lib/salone/fuso';
+import { conPunto } from '@/lib/testi-comuni';
 import { tema } from '@/theme';
 import type { NomeColore } from '@/theme';
+import { useFinestraStrettissima } from '@/theme/scala-sito';
 
 export function RiepilogoDellaChiusura({ id }: { id: string }) {
   const orari = useOrariDelSalone();
@@ -99,7 +101,7 @@ function Riepilogo({ dati, r }: { dati: OrariDelSalone; r: RiepilogoChiusura }) 
   const frase =
     nome === null
       ? `Salone chiuso: ${periodo.charAt(0).toLowerCase()}${periodo.slice(1)}. ${quando} nessuno può prenotare.`
-      : `${nome} assente: ${periodo.charAt(0).toLowerCase()}${periodo.slice(1)}. ${quando} non si prenota con ${nome}${nome.endsWith('.') ? '' : '.'}`;
+      : `${nome} assente: ${periodo.charAt(0).toLowerCase()}${periodo.slice(1)}. ${quando} non si prenota con ${conPunto(nome)}`;
   // Senza "è tornato": vale per chiunque, come nell'anteprima 42 (v3).
   const titoloRiapri =
     nome === null
@@ -231,8 +233,18 @@ function Riepilogo({ dati, r }: { dati: OrariDelSalone; r: RiepilogoChiusura }) 
  */
 function Numeri({ r }: { r: RiepilogoChiusura }) {
   const voci = [
-    { n: r.conteggi.avvisati, testo: 'avvisati', id: 'avvisati', evidenzia: false },
-    { n: r.conteggi.riprenotato, testo: 'hanno riprenotato', id: 'riprenotato', evidenzia: false },
+    {
+      n: r.conteggi.avvisati,
+      testo: r.conteggi.avvisati === 1 ? 'avvisato' : 'avvisati',
+      id: 'avvisati',
+      evidenzia: false,
+    },
+    {
+      n: r.conteggi.riprenotato,
+      testo: r.conteggi.riprenotato === 1 ? 'ha riprenotato' : 'hanno riprenotato',
+      id: 'riprenotato',
+      evidenzia: false,
+    },
     {
       n: r.conteggi.daChiamare,
       testo: 'da chiamare',
@@ -283,6 +295,7 @@ function RigaAnnullato({
   salone: boolean;
   ultima: boolean;
 }) {
+  const inColonna = useFinestraStrettissima();
   const p = partiNelFuso(a.inizio, fuso);
   const giorno = `${siglaGiorno(p.giornoSettimana)} ${p.giorno}`;
   const ora = `${p.ore}:${String(p.minuti).padStart(2, '0')}`;
@@ -304,9 +317,9 @@ function RigaAnnullato({
     <View
       testID={`annullato-${a.id}`}
       style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: tema.spazio.m,
+        flexDirection: inColonna ? 'column' : 'row',
+        alignItems: inColonna ? 'flex-start' : 'center',
+        gap: inColonna ? tema.spazio.xs : tema.spazio.m,
         paddingVertical: tema.spazio.s,
         borderBottomWidth: ultima ? 0 : 1,
         borderBottomColor: tema.colori.bordo,
@@ -317,7 +330,12 @@ function RigaAnnullato({
         accessibilityLabel={[giorno, ora, nome, dettagli, stato.testo, recapito]
           .filter(Boolean)
           .join(', ')}
-        style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: tema.spazio.m }}
+        style={{
+          ...(inColonna ? { alignSelf: 'stretch' } : { flex: 1 }),
+          flexDirection: inColonna ? 'column' : 'row',
+          alignItems: inColonna ? 'flex-start' : 'center',
+          gap: inColonna ? tema.spazio.xxs : tema.spazio.m,
+        }}
       >
         <View style={{ minWidth: 48 }}>
           <Testo stile="secondario" cifreFisse>
@@ -327,7 +345,9 @@ function RigaAnnullato({
             {ora}
           </Testo>
         </View>
-        <View style={{ flex: 1, gap: tema.spazio.xxs }}>
+        <View
+          style={{ ...(inColonna ? { alignSelf: 'stretch' } : { flex: 1 }), gap: tema.spazio.xxs }}
+        >
           <Testo stile="riga">{nome}</Testo>
           <Testo stile="secondario">
             {dettagli}

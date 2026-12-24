@@ -144,7 +144,8 @@ Per ogni prova: cosa fare e cosa deve succedere. Se succede altro, segnalalo (ve
 | Fai                                                                                                                                   | Deve succedere                                                                                       |
 | ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | Prova agenda, nuovo appuntamento e chiusure su un telefono piccolo, girato in orizzontale, su un tablet in verticale e in orizzontale | Niente esce dallo schermo e tutto si tocca; su schermo largo i pannelli diventano finestre al centro |
-| Ingrandisci il testo al massimo (o lo zoom del browser al 200%)                                                                       | Le scritte vanno a capo, i pulsanti restano toccabili                                                |
+| Ingrandisci il testo al massimo (o lo zoom del browser al 200%)                                                                       | Le scritte vanno a capo, i pulsanti restano toccabili; nel menu in basso restano le icone            |
+| Sul computer, con la tastiera: Tab fino a un appuntamento, Invio, poi Esc                                                             | Il dettaglio si apre e si chiude, e il riquadro del fuoco torna su quell'appuntamento                |
 | Con lo screen reader acceso apri l'agenda sul telefono                                                                                | Si apre sull'elenco, che si legge riga per riga                                                      |
 
 ## 4. Le prove del cliente da rifare

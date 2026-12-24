@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 
 import { render } from '@testing-library/react-native';
 
@@ -55,7 +55,8 @@ describe('titolo e indicizzazione delle pagine', () => {
     const senzaTitolo = ['(cliente)/index.tsx', '(sviluppo)/catalogo.tsx', '+html.tsx'];
     const mancanti = file(app)
       .filter((f) => f.endsWith('.tsx') && !f.endsWith('_layout.tsx'))
-      .map((f) => relative(app, f))
+      // Su Windows i percorsi hanno `\`: si confrontano sempre con `/` (prova 0.3.0, P1).
+      .map((f) => relative(app, f).split(sep).join('/'))
       .filter((f) => !senzaTitolo.includes(f))
       .filter((f) => !/<TitoloPagina |<PaginaLegale /.test(readFileSync(join(app, f), 'utf8')));
     expect(mancanti).toEqual([]);

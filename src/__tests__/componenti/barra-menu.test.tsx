@@ -1,7 +1,12 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Platform, StyleSheet } from 'react-native';
+import { fireEvent, render, renderHook, screen } from '@testing-library/react-native';
+import { Dimensions, Platform, StyleSheet } from 'react-native';
 
-import { BarraMenu, scalaMassimaNomeVoce, type VoceMenu } from '@/components/barra-menu';
+import {
+  BarraMenu,
+  scalaMassimaNomeVoce,
+  useMargineBarraMenu,
+  type VoceMenu,
+} from '@/components/barra-menu';
 import { Icona } from '@/components/icona';
 import { tema } from '@/theme';
 
@@ -69,5 +74,36 @@ describe('BarraMenu', () => {
     const nome = screen.getByText('Prenota');
     expect(nome.props.maxFontSizeMultiplier).toBe(scalaMassimaNomeVoce);
     expect(nome.props.numberOfLines).toBe(1);
+  });
+
+  describe('quando i nomi non stanno in riga (prova 0.3.0, P7)', () => {
+    const vera = Dimensions.get('window');
+    const finestra = (width: number, fontScale: number) =>
+      Dimensions.set({ window: { ...vera, width, fontScale }, screen: { ...vera, width } });
+    afterEach(() => Dimensions.set({ window: vera, screen: vera }));
+
+    it.each([
+      ['sito con lo zoom al 200%', 195, 1, false],
+      ['telefono stretto con il testo al massimo', 320, 3.1, false],
+      ['telefono di 360 con il testo al massimo', 360, 3.1, true],
+      ['telefono di 280 a testo normale', 280, 1, true],
+    ])('%s', async (_caso, larghezza, scala, visibili) => {
+      finestra(larghezza, scala);
+      await render(<BarraMenu voci={voci} attiva="home" onSeleziona={() => {}} />);
+      expect(screen.queryAllByText('Prenota')).toHaveLength(visibili ? 1 : 0);
+      // Lo screen reader legge comunque ogni voce.
+      expect(screen.getByRole('tab', { name: 'Prenota' })).toBeOnTheScreen();
+    });
+
+    it('sotto i 240 punti ogni voce resta larga almeno 44', async () => {
+      finestra(195, 1);
+      const { result } = await renderHook(() => useMargineBarraMenu());
+      await render(<BarraMenu voci={voci} attiva="home" onSeleziona={() => {}} />);
+      const { paddingHorizontal, borderWidth } = StyleSheet.flatten(
+        screen.getByTestId('barra-menu').props.style,
+      );
+      const perVoce = (195 - 2 * (result.current + paddingHorizontal + borderWidth)) / voci.length;
+      expect(perVoce).toBeGreaterThanOrEqual(tema.misura.areaToccabileMinima);
+    });
   });
 });

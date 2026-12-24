@@ -1,5 +1,6 @@
 // Come l'elenco e il dettaglio degli appuntamenti scrivono giorni, ore, limite e stato: sempre nel
 // fuso del salone, con l'ora del server per "oggi" e "domani" (src/lib/orologio.ts).
+import { conPunto } from '@/lib/testi-comuni';
 import { aggiungiGiorni, chiaveGiorno, dataLocale } from '@/lib/prenotazione/orari';
 import {
   alleOra,
@@ -136,9 +137,7 @@ export function statoTesto(
 /** "Liberi il posto di giovedì alle 17:30 con Luigi. Qualcun altro potrà prenderlo." */
 export function frasePostoLiberato(a: Appuntamento, fuso: string, adesso: Date): string {
   const p = partiNelFuso(a.inizio, fuso);
-  // "con Luigi G." non prende un secondo punto.
-  const punto = a.barbiere.nome.endsWith('.') ? '' : '.';
-  return `Liberi il posto ${diQualeGiorno(a.inizio, fuso, adesso)} ${alleOra(p.ore, p.minuti)} con ${a.barbiere.nome}${punto} Qualcun altro potrà prenderlo.`;
+  return `Liberi il posto ${diQualeGiorno(a.inizio, fuso, adesso)} ${alleOra(p.ore, p.minuti)} con ${conPunto(a.barbiere.nome)} Qualcun altro potrà prenderlo.`;
 }
 
 /**

@@ -2,6 +2,7 @@
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, type ReactNode } from 'react';
 
+import { dimenticaTimbriVisti } from '@/lib/carta/memoria';
 import { useSessione } from '@/lib/sessione';
 
 import { clientDati, collegaPrimoPiano } from './client';
@@ -27,7 +28,9 @@ export function DatiProvider({ children, client = clientDati }: Props) {
  * lo skeleton, non i dati di prima) e si rileggono. In più, ogni dato personale ha l'id
  * dell'account nella chiave (`['profilo', idUtente]`), così un account non legge mai la voce di un
  * altro nemmeno nell'attimo prima di questo effetto. Chi entra da visitatore tiene i dati pubblici
- * già letti (orari, contatti).
+ * già letti (orari, contatti). Con la cache se ne va dal
+ * dispositivo il numero di timbri visto (src/lib/carta/memoria.ts), anche quando la sessione è
+ * finita ad app chiusa.
  */
 function SvuotaAlCambioDiAccount({ client }: { client: QueryClient }) {
   const { sessione, caricamento } = useSessione();
@@ -38,6 +41,7 @@ function SvuotaAlCambioDiAccount({ client }: { client: QueryClient }) {
     if (caricamento) return;
     const prima = precedente.current;
     precedente.current = utente;
+    if (utente === null || (prima && prima !== utente)) dimenticaTimbriVisti();
     if (!prima || prima === utente) return;
     client.removeQueries({ type: 'inactive' });
     void client.resetQueries();

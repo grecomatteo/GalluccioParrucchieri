@@ -153,7 +153,7 @@ describe('schermata degli orari', () => {
     await fireEvent.press(screen.getByRole('radio', { name: 'Luigi G.' }));
     expect(screen.getByText('9:00 – 13:00 · 14:00 – 19:30')).toBeOnTheScreen();
     expect(screen.getAllByText('Riposo')).toHaveLength(2);
-    expect(screen.getByText('Nessun periodo per Luigi G..')).toBeOnTheScreen();
+    expect(screen.getByText('Nessun periodo per Luigi G.')).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByLabelText('Cambia l’orario di Luigi G.'));
     expect(router.push).toHaveBeenCalledWith({

@@ -77,6 +77,9 @@ const impostazioni = {
   patrono_nome: null,
   patrono_giorno: null,
   patrono_mese: null,
+  carta_timbri: 10,
+  carta_sconto_percento: 20,
+  carta_premio_testo: 'su un prodotto a scelta tra quelli in salone',
 };
 
 // Da martedì a sabato, 8:30-20:30.
@@ -382,6 +385,12 @@ const mieiAppuntamenti = [
   ['a0000001', '2026-12-10T16:30:00Z', 60, 'prenotato', null, 3, 0],
   ['a0000002', '2026-11-28T10:00:00Z', 40, 'svolto', null, 1, 0],
   ['a0000003', '2026-11-14T11:00:00Z', 20, 'annullato', 'disdetta_cliente', 2, 1],
+  // Lo storico sotto la carta fedeltà: abbastanza righe da scorrere, una di un altro anno.
+  ['a0000004', '2026-11-07T15:00:00Z', 60, 'svolto', null, 3, 1],
+  ['a0000005', '2026-10-17T09:30:00Z', 40, 'svolto', null, 1, 2],
+  ['a0000006', '2026-09-26T08:00:00Z', 20, 'svolto', null, 2, 0],
+  ['a0000007', '2026-09-05T16:00:00Z', 60, 'svolto', null, 3, 0],
+  ['a0000008', '2025-12-23T10:00:00Z', 40, 'svolto', null, 1, 0],
 ].map(([id, inizio, minuti, stato, motivo, s, b]) => ({
   id: `${id}-0000-4000-8000-000000000000`,
   inizio,
@@ -401,6 +410,39 @@ const mieiAppuntamenti = [
       ? new Date(new Date(inizio).getTime() - 3 * 3_600_000).toISOString()
       : null,
 }));
+
+// La carta fedeltà (mia_carta): `stato` della schermata sceglie quale. Con uno sconto pronto il
+// database dà zero timbri: la carta piena la disegna l'app.
+const scontoPronto = (id) => ({
+  id,
+  sconto_percento: 20,
+  testo: impostazioni.carta_premio_testo,
+  pronto_il: '2026-11-28T18:00:00Z',
+});
+function miaCarta(stato) {
+  const {
+    timbri = 8,
+    totale = 10,
+    pronti = [],
+  } = {
+    'carta-vuota': { timbri: 0 },
+    'carta-quattro': { timbri: 3, totale: 4 },
+    'carta-dodici': { timbri: 7, totale: 12 },
+    'carta-piena': { timbri: 0, pronti: [scontoPronto('p1')] },
+    'carta-due-sconti': { timbri: 0, pronti: [scontoPronto('p1'), scontoPronto('p2')] },
+  }[stato] ?? {};
+  return {
+    numero: 482,
+    timbri,
+    timbri_totali: totale,
+    sconto_percento: impostazioni.carta_sconto_percento,
+    premio_testo: impostazioni.carta_premio_testo,
+    premi_pronti: pronti,
+    ultimo_uso: null,
+    timbri_ricevuti: timbri + pronti.length * totale,
+    adesso: adesso.toISOString(),
+  };
+}
 
 const appuntamenti = [
   {
@@ -796,6 +838,22 @@ const schermate = [
     cliente: true,
   },
   { nome: 'carta', percorso: '/carta', cliente: true },
+  { nome: 'carta-retro', percorso: '/carta', cliente: true, azione: giraLaCarta },
+  { nome: 'carta-vuota', percorso: '/carta', cliente: true, stato: 'carta-vuota' },
+  { nome: 'carta-quattro-timbri', percorso: '/carta', cliente: true, stato: 'carta-quattro' },
+  { nome: 'carta-dodici-timbri', percorso: '/carta', cliente: true, stato: 'carta-dodici' },
+  { nome: 'carta-piena', percorso: '/carta', cliente: true, stato: 'carta-piena' },
+  {
+    nome: 'carta-piena-retro',
+    percorso: '/carta',
+    cliente: true,
+    stato: 'carta-piena',
+    azione: giraLaCarta,
+  },
+  { nome: 'carta-due-sconti', percorso: '/carta', cliente: true, stato: 'carta-due-sconti' },
+  { nome: 'carta-senza-rete', percorso: '/carta', cliente: true, azione: restaSenzaRete },
+  { nome: 'carta-caricamento', percorso: '/carta', cliente: true, stato: 'attesa' },
+  { nome: 'carta-errore', percorso: '/carta', cliente: true, stato: 'errore' },
   { nome: 'profilo', percorso: '/profilo', cliente: true },
   { nome: 'profilo-caricamento', percorso: '/profilo', cliente: true, stato: 'attesa' },
   { nome: 'profilo-elimina', percorso: '/profilo', cliente: true, azione: apriEliminazione },
@@ -1397,6 +1455,18 @@ async function datiSbagliati(pagina) {
   await pagina.evaluate(() => document.activeElement?.blur());
 }
 
+async function giraLaCarta(pagina) {
+  await pagina.getByRole('button', { name: /^Carta fedeltà/ }).click();
+  await pagina.getByRole('button', { name: /^Retro della carta/ }).waitFor();
+  // Il giro finisce con una molla.
+  await pagina.waitForTimeout(1200);
+}
+
+async function restaSenzaRete(pagina) {
+  await pagina.context().setOffline(true);
+  await pagina.getByText('Dati non aggiornati').waitFor();
+}
+
 // ---------------------------------------------------------------------------------------------
 // Risposte del backend finto
 
@@ -1462,6 +1532,7 @@ async function backendFinto(contesto, stato, ruolo) {
     }
 
     const tabella = url.pathname.replace('/rest/v1/', '');
+    if (tabella === 'rpc/mia_carta') return rispondiJson(route, miaCarta(stato));
     if (tabella === 'rpc/annullati_salone') {
       const { dal } = richiesta.postDataJSON() ?? {};
       return rispondiJson(route, annullatiDelGiorno(dal ?? '2026-12-09'));
@@ -1918,6 +1989,12 @@ async function controllaAccessibilita(pagina) {
         runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
         resultTypes: ['violations'],
         rules: {
+          // Oltre alle WCAG, quattro buone pratiche che la prova della 0.3.0 ha trovato saltate
+          // (P8): intestazioni vuote, pannelli senza nome, area principale mancante o doppia.
+          'empty-heading': { enabled: true },
+          'aria-dialog-name': { enabled: true },
+          'landmark-one-main': { enabled: true },
+          'landmark-no-duplicate-main': { enabled: true },
           // react-native-web scrive ogni pezzo di testo in un elemento suo, senza spazi tra uno e
           // l'altro: axe legge "datiIl file…" e non lo ritrova nel nome ("Scarica i miei dati, Il
           // file…"), anche se il nome comincia con il testo visibile come chiede WCAG 2.5.3.

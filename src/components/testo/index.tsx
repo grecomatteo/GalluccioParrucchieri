@@ -2,10 +2,11 @@
 import { Platform, Text, type TextProps } from 'react-native';
 
 import { ariaSito } from '@/components/accessibilita';
-import { conScalaDelSito, scalaTestoSito } from '@/theme/scala-sito';
+import { conScalaDelSito, larghezzaInColonna, scalaTestoSito } from '@/theme/scala-sito';
 import {
   propsTesto,
   riduzioneTitolo,
+  senzaSpaziatura,
   stileTestoRidotto,
   tema,
   useFinestra,
@@ -30,6 +31,9 @@ export function Testo({ stile = 'corpo', colore, cifreFisse, style, ...props }: 
   return (
     <Text
       maxFontSizeMultiplier={maxFontSizeMultiplier}
+      // Un'intestazione è di secondo livello se non dice altro: di primo, sul sito, c'è solo il
+      // titolo della schermata (senza livello react-native-web scrive un `h1`).
+      {...(props.accessibilityRole === 'header' && ariaSito({ 'aria-level': 2 }))}
       {...props}
       style={conScalaDelSito(
         [
@@ -45,8 +49,11 @@ export function Testo({ stile = 'corpo', colore, cifreFisse, style, ...props }: 
 }
 
 /** Scritta piccola in maiuscolo sopra un titolo o un gruppo. Una per gruppo. */
-export function Etichetta(props: Omit<PropsTesto, 'stile'>) {
-  return <Testo {...props} stile="etichetta" />;
+export function Etichetta({ style, ...props }: Omit<PropsTesto, 'stile'>) {
+  // Con lo zoom al 200% la spaziatura larga spezzava "appuntamento" a metà: lì si toglie.
+  const { larghezza } = useFinestra();
+  const stretta = larghezza !== null && larghezza < larghezzaInColonna;
+  return <Testo {...props} stile="etichetta" style={[stretta && senzaSpaziatura, style]} />;
 }
 
 const stiliTitolo = { xl: 'titoloXl', l: 'titoloL', m: 'titoloM', s: 'titoloS' } as const;

@@ -30,6 +30,7 @@ import {
 } from '@/lib/gestionale';
 import { urlFoto } from '@/lib/salone';
 import { tema } from '@/theme';
+import { useFinestraStrettissima } from '@/theme/scala-sito';
 
 import { Contenitore } from './elenco-servizi';
 
@@ -161,6 +162,8 @@ function RigaBarbiere({
   barbiere: BarbiereDelSalone;
   servizi: readonly ServizioDelSalone[];
 }) {
+  // Con lo zoom al 200% la foto va sopra: accanto, il nome si spezzava a metà.
+  const inColonna = useFinestraStrettissima();
   const dettagli = testoServiziDelBarbiere(barbiere.id, servizi);
   const motivo = motivoNonPrenotabile(barbiere, servizi);
   const foto = urlFoto(barbiere.fotoPercorso, PixelRatio.getPixelSizeForLayoutSize(latoFotoRiga));
@@ -173,8 +176,8 @@ function RigaBarbiere({
       accessibilityLabel={[barbiere.nome, dettagli, motivo].filter(Boolean).join(', ')}
       testID={`barbiere-${barbiere.id}`}
       style={({ pressed }) => ({
-        flexDirection: 'row',
-        alignItems: 'center',
+        flexDirection: inColonna ? 'column' : 'row',
+        alignItems: inColonna ? 'flex-start' : 'center',
         gap: tema.spazio.s,
         minHeight: tema.misura.areaToccabileMinima,
         paddingVertical: tema.spazio.xs,
@@ -184,7 +187,9 @@ function RigaBarbiere({
       <View style={{ opacity: barbiere.attivo ? 1 : tema.opacita.disattivato }}>
         <Avatar nome={barbiere.nome} foto={foto} misura={latoFotoRiga} decorativo />
       </View>
-      <View style={{ flex: 1, gap: tema.spazio.xxs }}>
+      <View
+        style={{ ...(inColonna ? { alignSelf: 'stretch' } : { flex: 1 }), gap: tema.spazio.xxs }}
+      >
         <Testo stile="riga" colore={barbiere.attivo ? undefined : 'testoSecondario'}>
           {barbiere.nome}
         </Testo>
@@ -198,7 +203,7 @@ function RigaBarbiere({
           </View>
         ) : null}
       </View>
-      <Icona nome="avanti" colore="testoSecondario" decorativa />
+      {inColonna ? null : <Icona nome="avanti" colore="testoSecondario" decorativa />}
     </Pressable>
   );
 }

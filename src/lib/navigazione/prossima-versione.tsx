@@ -1,8 +1,7 @@
-// Schermata delle schede che arrivano con la prossima versione (Prenota e Carta nella tappa 1,
-// Carta del cliente e Clienti e Avvisi del gestionale nella tappa 3).
+// Schermata delle schede che arrivano con la prossima versione (oggi Clienti e Avvisi del
+// gestionale).
 import { View } from 'react-native';
 
-import { Skeleton } from '@/components/skeleton';
 import { Etichetta, Testo, Titolo } from '@/components/testo';
 import { tema } from '@/theme';
 
@@ -30,18 +29,5 @@ export function ProssimaVersione({ scheda, descrizione, gestionale = false }: Pr
         </Testo>
       </View>
     </Colonna>
-  );
-}
-
-/** Sagoma della stessa schermata, mentre si legge la sessione salvata. */
-export function AttesaProssimaVersione() {
-  return (
-    <ColonnaCliente tipo="lettura" centrata>
-      <View style={{ gap: tema.spazio.dentroUnGruppo }} testID="attesa-scheda">
-        <Skeleton larghezza="30%" altezza={tema.spazio.s} />
-        <Skeleton larghezza="70%" altezza={tema.spazio.xxl} />
-        <Skeleton larghezza="90%" altezza={tema.spazio.l} />
-      </View>
-    </ColonnaCliente>
   );
 }
