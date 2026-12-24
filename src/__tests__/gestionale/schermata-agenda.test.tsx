@@ -39,6 +39,8 @@ jest.mock('@/lib/gestionale', () => ({
     return r ? mockLettura(r.dal, r.giorni ?? 1) : { isError: false, refetch: jest.fn() };
   },
   useSoloLettura: () => mockSoloLettura,
+  // L'avviso dei giorni da confermare ha i suoi test (schermata-fine-giornata.test.tsx).
+  useAvvisoGiornate: () => null,
   useApriAppuntamento: () => undefined,
   useDettaglioAppuntamento: () => ({ isError: false }),
   useAgendaInTempoReale: (attiva: boolean) => mockTempoReale.push(attiva),

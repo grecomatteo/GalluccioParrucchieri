@@ -20,6 +20,14 @@ import { condividiAgenda, dataValida, leggiAgenda, type Agenda } from './agenda'
 import { leggiAnnullati } from './annullati';
 import { leggiDettaglio } from './appuntamento';
 import { attesaRicerca, cercaClienti, testoDaCercare } from './clienti';
+import {
+  giornataFinita,
+  avvisoGiornate,
+  leggiFineGiornata,
+  leggiGiornateDaConfermare,
+  type AvvisoGiornata,
+} from './fine-giornata';
+import { useMinuto, useOggiNelSalone } from './adesso';
 import { chiaviGestionale, type RichiestaAgenda, type RichiestaOrariLiberi } from './chiavi';
 import { segnaEsitoLettura } from './operazioni';
 import { leggiOrariLiberiSalone } from './orari';
@@ -36,6 +44,7 @@ export * from './chiavi';
 export * from './chiusure';
 export * from './clienti';
 export * from './errori';
+export * from './fine-giornata';
 export * from './griglia';
 export * from './impostazioni';
 export * from './operazioni';
@@ -171,6 +180,57 @@ export function useAnnullati(
     refetchInterval: attiva && abilitata ? intervalloAgenda : false,
     refetchOnWindowFocus: attiva && abilitata ? 'always' : false,
   });
+}
+
+/** I giorni ancora da confermare (e, per il proprietario, gli appuntamenti oltre il limite). */
+export function useGiornateDaConfermare({ attiva }: OpzioniLettura) {
+  const client = useQueryClient();
+  const idUtente = useSessione().sessione?.user.id ?? null;
+  return useQuery({
+    queryKey: chiaviGestionale.daConfermare(idUtente ?? ''),
+    queryFn: () =>
+      leggiERegistra(client, idUtente as string, () => leggiGiornateDaConfermare(supabase())),
+    enabled: idUtente !== null,
+    staleTime: intervalloAgenda,
+    refetchInterval: attiva ? intervalloAgenda : false,
+    refetchOnWindowFocus: attiva ? 'always' : false,
+    retry: riprovaSeServe,
+  });
+}
+
+/** Gli appuntamenti già iniziati di un giorno, per dire chi è venuto. */
+export function useFineGiornata(giorno: string | null, { attiva }: OpzioniLettura) {
+  const client = useQueryClient();
+  const idUtente = useSessione().sessione?.user.id ?? null;
+  return useQuery({
+    queryKey: chiaviGestionale.fineGiornata(idUtente ?? '', giorno ?? ''),
+    queryFn: () =>
+      leggiERegistra(client, idUtente as string, () =>
+        leggiFineGiornata(supabase(), giorno as string),
+      ),
+    enabled: idUtente !== null && giorno !== null && dataValida(giorno),
+    staleTime: intervalloAgenda,
+    refetchInterval: attiva ? intervalloAgenda : false,
+    refetchOnWindowFocus: attiva ? 'always' : false,
+    retry: riprovaSeServe,
+  });
+}
+
+/**
+ * L'avviso dei giorni da confermare, `null` se non c'è niente da dire (o non si sa ancora). La
+ * giornata di oggi si legge solo se ha già qualcosa da confermare: serve a sapere se è finita.
+ */
+export function useAvvisoGiornate(
+  fuso: string | undefined,
+  attiva: boolean,
+): AvvisoGiornata | null {
+  const oggi = useOggiNelSalone(fuso, attiva);
+  const adesso = useMinuto(attiva);
+  const giornate = useGiornateDaConfermare({ attiva }).data?.giornate;
+  const oggiAperta = oggi !== null && giornate?.some((g) => g.giorno === oggi) === true;
+  const diOggi = useFineGiornata(oggiAperta ? oggi : null, { attiva }).data;
+  if (!giornate || !oggi) return null;
+  return avvisoGiornate(giornate, oggi, oggiAperta && giornataFinita(diOggi, adesso));
 }
 
 /**
