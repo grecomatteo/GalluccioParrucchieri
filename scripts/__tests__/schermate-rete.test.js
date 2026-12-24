@@ -55,4 +55,23 @@ describe('seguiRete', () => {
     await jest.advanceTimersByTimeAsync(31000);
     expect(esito()).toMatch(/rete mai ferma in 30 secondi: \/persa/);
   });
+
+  it('in caricamento aspetta che la prima lettura dell’app parta, anche dopo un silenzio', async () => {
+    const { pagina, inSospeso, parti, esito } = prova({ caricamento: true });
+    parti();
+    await jest.advanceTimersByTimeAsync(3000);
+    expect(esito()).toBe('in attesa');
+    const appesa = richiesta('/barbieri');
+    pagina.emit('request', appesa);
+    inSospeso.add(appesa);
+    await jest.advanceTimersByTimeAsync(600);
+    expect(esito()).toBe('ferma');
+  });
+
+  it('in caricamento, se nessuna richiesta resta in sospeso, fallisce', async () => {
+    const { parti, esito } = prova({ caricamento: true });
+    parti();
+    await jest.advanceTimersByTimeAsync(31000);
+    expect(esito()).toMatch(/nessuna richiesta in attesa/);
+  });
 });

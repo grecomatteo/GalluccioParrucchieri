@@ -28,7 +28,9 @@ const {
   lettore,
   jobsNeeded,
   isSoloBackend,
+  TIPI_DATABASE,
 } = require('./ci-changes');
+const { findBranchProblems } = require('./check-attribution');
 
 const ZERI = /^0+$/;
 // Gli stessi comandi della CI (lo controlla scripts/__tests__/controllo-push.test.js).
@@ -40,6 +42,17 @@ function git(args) {
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'ignore'],
   }).trim();
+}
+
+/** Nomi dei branch con cui arrivano su GitHub (terzo campo): possono non essere quello locale. */
+function branchRemoti(stdin) {
+  return stdin
+    .split('\n')
+    .map((riga) => riga.trim().split(/\s+/))
+    .filter((campi) => campi.length === 4 && !ZERI.test(campi[1]))
+    .map((campi) => campi[2])
+    .filter((ref) => ref.startsWith('refs/heads/'))
+    .map((ref) => ref.slice('refs/heads/'.length));
 }
 
 function prova(args) {
@@ -80,14 +93,16 @@ function fileCambiati(sha) {
 }
 
 /**
- * Quali controlli con il database servono: gli stessi file che li farebbero fallire in CI, comprese
- * le prove di robustezza (scripts/stress-*.js). "(tutto)" vuol dire che i file non si conoscono.
+ * Quali controlli con il database servono: file del backend, comprese le prove di robustezza
+ * (scripts/stress-*.js), e tipi generati. Per gli altri file (dipendenze, CI) li fa la CI. "(tutto)" vuol dire che i file non si conoscono.
  */
 function proveConDatabase(cambiati) {
   const delPostino = (file) => file.startsWith('servizi/postino/');
   const tutto = cambiati.includes('(tutto)');
   return {
-    database: tutto || cambiati.some((file) => isSoloBackend(file) && !delPostino(file)),
+    database:
+      tutto ||
+      cambiati.some((file) => file === TIPI_DATABASE || (isSoloBackend(file) && !delPostino(file))),
     postino: tutto || cambiati.some((file) => file.startsWith('supabase/') || delPostino(file)),
   };
 }
@@ -95,12 +110,14 @@ function proveConDatabase(cambiati) {
 /** Controlli della CI che non stanno in `npm run verify` e non vogliono il database. */
 function controllaComeInCi(sha, cambiati, completa) {
   const base = prova(['rev-parse', 'origin/main']);
-  if (!base) {
-    console.warn('\nAttenzione: manca origin/main, i controlli sulle differenze li farà la CI.');
+  if (!base || !cambiati) {
+    console.warn(
+      '\nAttenzione: non trovo il punto di partenza da origin/main (manca, o la copia è parziale). ' +
+        'I controlli sulle differenze li farà la CI.',
+    );
     return true;
   }
-  const branch = prova(['symbolic-ref', '--short', 'HEAD']) ?? '';
-  const ambiente = { BASE_SHA: base, HEAD_SHA: sha, BRANCH: branch };
+  const ambiente = { BASE_SHA: base, HEAD_SHA: sha };
   if (!esegui('node scripts/check-attribution.js ci', ambiente)) return false;
   if (!esegui(`node scripts/ordine-migrazioni.js ${base} ${sha}`)) return false;
   if (!completa) return true;
@@ -172,8 +189,12 @@ function hook(stdin) {
     return 1;
   }
 
+  if (branchRemoti(stdin).some((nome) => findBranchProblems(nome).length > 0)) {
+    console.error('\nPush fermato: il nome del branch non è ammesso (docs/flusso-git.md).');
+    return 1;
+  }
   for (const sha of commit) {
-    if (!controllaComeInCi(sha, fileCambiati(sha) ?? [], completa)) {
+    if (!controllaComeInCi(sha, fileCambiati(sha), completa)) {
       console.error('\nPush fermato: un controllo che gira anche in CI non è passato (sopra).');
       return 1;
     }
@@ -232,4 +253,4 @@ function main([modo]) {
 
 if (require.main === module) process.exit(main(process.argv.slice(2)));
 
-module.exports = { commitDaControllare, proveConDatabase, ASPETTO, EXPO_DOCTOR };
+module.exports = { commitDaControllare, branchRemoti, proveConDatabase, ASPETTO, EXPO_DOCTOR };

@@ -16,73 +16,174 @@ const {
 // Solo le chiamate che scrivono una PR: `gh api` verso `.../pulls` o `.../pulls/<n>`.
 const SCRIVE_UNA_PR = /\bgh\s+api\b[^\n]*\/pulls(?:\/\d+)?(?=["'\s]|$)/;
 
-function togliVirgolette(valore) {
-  const v = valore.trim();
-  if (v.length >= 2 && (v[0] === '"' || v[0] === "'") && v.at(-1) === v[0]) return v.slice(1, -1);
-  return v;
-}
+// Comandi che leggono soltanto: nominare il file della descrizione qui non lo cambia.
+const SOLO_LETTURA = new Set(['cat', 'head', 'tail', 'less', 'grep', 'wc', 'ls', 'test', '[']);
 
 function leggiFile(percorso, cartella) {
   try {
-    return fs.readFileSync(path.resolve(cartella, togliVirgolette(percorso)), 'utf8');
+    return fs.readFileSync(path.resolve(cartella, percorso), 'utf8');
   } catch {
     return null;
   }
 }
 
-// I testi che finiranno nella PR: `-f/-F/--field/--raw-field title=` e `body=` (anche `body=@file`)
-// e il JSON passato con `--input file`.
-function testiDellaPr(comando, cartella) {
-  const testi = [];
-  const campo =
-    /(?:^|\s)(?:-f|-F|--field|--raw-field)\s+(title|body)=("(?:[^"\\]|\\.)*"|'[^']*'|\S+)/g;
-  for (const [, nome, grezzo] of comando.matchAll(campo)) {
-    const valore = togliVirgolette(grezzo);
-    if (nome === 'body' && valore.startsWith('@')) {
-      const contenuto = leggiFile(valore.slice(1), cartella);
-      testi.push({ dove: `descrizione (${valore.slice(1)})`, testo: contenuto ?? '' });
+/**
+ * Divide il comando nei suoi comandi semplici, e ognuno in parole come fa la shell: virgolette
+ * tolte, `;` `&` `|` `(` `)` e a capo come separatori. `espande` dice se nella parola c'è una
+ * variabile o un `$(…)`, il cui valore qui non si conosce. `scrive`: i file dopo `>` e `>>`.
+ */
+function dividi(testo) {
+  const comandi = [];
+  let comando = { parole: [], scrive: [] };
+  let parola = null;
+  let dopoFreccia = false;
+  const chiudiParola = () => {
+    if (!parola) return;
+    if (dopoFreccia) comando.scrive.push(parola.testo);
+    else comando.parole.push(parola);
+    dopoFreccia = false;
+    parola = null;
+  };
+  const chiudiComando = () => {
+    chiudiParola();
+    if (comando.parole.length || comando.scrive.length) comandi.push(comando);
+    comando = { parole: [], scrive: [] };
+  };
+  const aggiungi = (c) => {
+    parola ??= { testo: '', espande: false };
+    parola.testo += c;
+  };
+  const espansione = (i) => testo[i] === '`' || /^\$[({A-Za-z_]/.test(testo.slice(i, i + 2));
+  let virgolette = null;
+  for (let i = 0; i < testo.length; i += 1) {
+    const c = testo[i];
+    if (virgolette === "'") {
+      if (c === "'") virgolette = null;
+      else aggiungi(c);
+    } else if (c === '\\') {
+      i += 1;
+      if (testo[i] !== '\n') aggiungi(testo[i] ?? '');
+    } else if (c === '"') {
+      virgolette = virgolette ? null : '"';
+      aggiungi('');
+    } else if (c === "'" && !virgolette) {
+      virgolette = "'";
+      aggiungi('');
+    } else if (espansione(i)) {
+      aggiungi(c);
+      parola.espande = true;
+    } else if (virgolette) {
+      aggiungi(c);
+    } else if (/[;&|()\n]/.test(c)) {
+      chiudiComando();
+    } else if (c === '>') {
+      chiudiParola();
+      dopoFreccia = true;
+    } else if (/\s/.test(c)) {
+      chiudiParola();
     } else {
-      testi.push({ dove: nome === 'title' ? 'titolo' : 'descrizione', testo: valore });
+      aggiungi(c);
     }
   }
-  const input = comando.match(/(?:^|\s)--input\s+("[^"]*"|'[^']*'|\S+)/);
-  if (input && togliVirgolette(input[1]) !== '-') {
-    const contenuto = leggiFile(input[1], cartella);
-    try {
-      const dati = JSON.parse(contenuto ?? '{}');
-      if (typeof dati.title === 'string') testi.push({ dove: 'titolo', testo: dati.title });
-      if (typeof dati.body === 'string') testi.push({ dove: 'descrizione', testo: dati.body });
-    } catch {
-      // Non è JSON: lo controlla la CI.
-    }
-  }
-  return testi;
+  chiudiComando();
+  return comandi;
 }
 
-// L'hook legge i file prima che il comando parta: un file che manca, o che lo stesso comando scrive
-// o cambia, non è quello che arriverebbe su GitHub. Il 24/12/2026 una descrizione scritta così è
-// passata senza controllo e la CI è fallita.
-function fileNonControllabili(comando, cartella) {
-  const usi = /(?:\bbody=@|--input\s+)("[^"]*"|'[^']*'|\S+)/g;
-  const file = [...comando.matchAll(usi)]
-    .map(([, f]) => togliVirgolette(f))
-    .filter((f) => f !== '-');
-  const resto = comando.replace(usi, ' ');
-  return [...new Set(file)]
-    .filter((f) => resto.includes(f) || leggiFile(f, cartella) === null)
-    .map(
-      (f) =>
-        `${f}: non si può controllare prima dell'invio. Scrivi il file con un comando a parte, poi ripeti questo da solo`,
-    );
+// Il testo di un heredoc non è un comando: si toglie, ma si ricorda (può essere uno script che
+// scrive il file della descrizione).
+function separaHeredoc(comando) {
+  const corpi = [];
+  const resto = comando.replace(
+    /(<<-?\s*(['"]?)(\w+)\2[^\n]*\n)([\s\S]*?\n)?\s*\3(?=\n|$)/g,
+    (_, apertura, _v, _nome, corpo = '') => {
+      corpi.push(corpo);
+      return apertura;
+    },
+  );
+  return { resto, corpi };
 }
+
+const scriveUnaPr = ({ parole }) => {
+  const testi = parole.map((p) => p.testo);
+  const gh = testi.indexOf('gh');
+  return gh >= 0 && testi[gh + 1] === 'api' && testi.some((t) => /\/pulls(?:\/\d+)?$/.test(t));
+};
+
+/** Campi e file che `gh api` manderebbe: `-f title=…`, `-Fbody=@file`, `--field=…`, `--input file`. */
+function argomentiDellaPr({ parole }) {
+  const campi = [];
+  const input = [];
+  for (let i = 0; i < parole.length; i += 1) {
+    const { testo } = parole[i];
+    const prossima = parole[i + 1];
+    if (/^(-f|-F|--field|--raw-field)$/.test(testo) && prossima) campi.push(prossima);
+    else if (testo === '--input' && prossima) input.push(prossima);
+    else {
+      const unito = /^(?:-[fF]|--(?:raw-)?field=)(\w+=[\s\S]*)$/.exec(testo);
+      if (unito) campi.push({ ...parole[i], testo: unito[1] });
+      if (testo.startsWith('--input=')) input.push({ ...parole[i], testo: testo.slice(8) });
+    }
+  }
+  return { campi, input };
+}
+
+const DA_SOLO =
+  "non si può controllare prima dell'invio. Scrivi il testo in un file con un comando a parte, poi ripeti questo da solo con -F body=@file";
 
 function problemiDellaPr(comando, cartella = process.cwd()) {
   if (!SCRIVE_UNA_PR.test(comando)) return [];
-  const nonControllabili = fileNonControllabili(comando, cartella);
-  if (nonControllabili.length > 0) return nonControllabili;
-  return testiDellaPr(comando, cartella).flatMap(({ dove, testo }) =>
-    findAttributionProblems(withoutPlatformFooter(testo)).map((p) => `${dove}, ${p}`),
-  );
+  const { resto, corpi } = separaHeredoc(comando);
+  const comandi = dividi(resto);
+  // L'hook legge i file prima che il comando parta: un file che lo stesso comando scrive o cambia
+  // non è quello che arriverebbe su GitHub. Il 24/12/2026 una descrizione è passata così.
+  const cambiaQui = (file) => {
+    const nome = path.basename(file);
+    const nomina = (testi) => testi.some((t) => t.includes(nome));
+    return (
+      nomina(corpi) ||
+      comandi.some(
+        (c) =>
+          nomina(c.scrive) ||
+          (!scriveUnaPr(c) &&
+            !SOLO_LETTURA.has(c.parole[0]?.testo) &&
+            nomina(c.parole.map((p) => p.testo))),
+      )
+    );
+  };
+  const problemi = [];
+  const controlla = (dove, testo) =>
+    problemi.push(
+      ...findAttributionProblems(withoutPlatformFooter(testo)).map((p) => `${dove}, ${p}`),
+    );
+  const contenuto = ({ testo: file }) => {
+    const letto = cambiaQui(file) ? null : leggiFile(file, cartella);
+    if (letto === null) problemi.push(`${file}: ${DA_SOLO}`);
+    return letto;
+  };
+
+  for (const { campi, input } of comandi.filter(scriveUnaPr).map(argomentiDellaPr)) {
+    for (const campo of campi) {
+      const [, nome, valore] = /^(title|body)=([\s\S]*)$/.exec(campo.testo) ?? [];
+      if (!nome) continue;
+      const dove = nome === 'title' ? 'titolo' : 'descrizione';
+      if (nome === 'body' && valore.startsWith('@')) {
+        const testo = contenuto({ testo: valore.slice(1) });
+        if (testo !== null) controlla(`${dove} (${valore.slice(1)})`, testo);
+      } else if (campo.espande) problemi.push(`${dove}: ${DA_SOLO}`);
+      else controlla(dove, valore);
+    }
+    for (const file of input.filter(({ testo }) => testo !== '-')) {
+      const testo = contenuto(file);
+      try {
+        const dati = JSON.parse(testo ?? '{}');
+        if (typeof dati.title === 'string') controlla('titolo', dati.title);
+        if (typeof dati.body === 'string') controlla('descrizione', dati.body);
+      } catch {
+        // Non è JSON: lo controlla la CI.
+      }
+    }
+  }
+  return problemi;
 }
 
 function decide(input) {

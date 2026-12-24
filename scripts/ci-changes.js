@@ -152,4 +152,5 @@ module.exports = {
   jobsNeeded,
   isSoloApp,
   isSoloBackend,
+  TIPI_DATABASE,
 };

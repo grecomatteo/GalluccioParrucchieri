@@ -14,6 +14,7 @@
   "internalChecksFilter": "strict",
   "prConcurrentLimit": 5,
   "rangeStrategy": "auto",
+  "osvVulnerabilityAlerts": true,
   "vulnerabilityAlerts": {
     "enabled": true,
     "schedule": ["at any time"],

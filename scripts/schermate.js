@@ -2154,9 +2154,11 @@ async function backendFinto(contesto, stato, ruolo, inSospeso) {
  * contare quelle in sospeso apposta. È `networkidle` di Playwright, che però le conta: negli stati
  * di caricamento si fermava solo se l'app annullava la richiesta e riprovava dopo una pausa
  * abbastanza lunga, e quando non capitava entro 30 secondi la CI diventava rossa per caso.
+ * Con `caricamento` aspetta anche che una richiesta sia in sospeso: su una macchina carica, tra la
+ * pagina scaricata e la prima lettura dell'app passa anche più di mezzo secondo di silenzio.
  * Si chiama prima di aprire la pagina, per vedere tutte le richieste.
  */
-function seguiRete(pagina, inSospeso, { ferma = 500, limite = 30000 } = {}) {
+function seguiRete(pagina, inSospeso, { caricamento = false, ferma = 500, limite = 30000 } = {}) {
   const inCorso = new Set();
   let ultimaAttivita = Date.now();
   const attiva = () => (ultimaAttivita = Date.now());
@@ -2174,8 +2176,14 @@ function seguiRete(pagina, inSospeso, { ferma = 500, limite = 30000 } = {}) {
     const scadenza = Date.now() + limite;
     for (;;) {
       const attese = [...inCorso].filter((richiesta) => !inSospeso.has(richiesta));
-      if (attese.length === 0 && Date.now() - ultimaAttivita >= ferma) return;
+      const partita = !caricamento || inSospeso.size > 0;
+      if (partita && attese.length === 0 && Date.now() - ultimaAttivita >= ferma) return;
       if (Date.now() > scadenza) {
+        if (!partita) {
+          throw new Error(
+            'nessuna richiesta in attesa: la schermata non sta provando il caricamento',
+          );
+        }
         const quali = attese.map((richiesta) => richiesta.url()).join(', ') || 'richieste continue';
         throw new Error(`rete mai ferma in ${limite / 1000} secondi: ${quali}`);
       }
@@ -2772,18 +2780,15 @@ async function main() {
       if (origin !== indirizzo && origin !== backend) terzi.add(origin);
     });
     await simulaDispositivo(contesto, grandezza, errori);
-    const aspettaRete = seguiRete(pagina, inSospeso);
+    const aspettaRete = seguiRete(pagina, inSospeso, {
+      caricamento: Boolean(schermata.stato?.startsWith('attesa')),
+    });
 
     let fallita = null;
     let tastiera = null;
     try {
       await pagina.goto(indirizzo + schermata.percorso, { waitUntil: 'load' });
       await aspettaRete();
-      if (schermata.stato?.startsWith('attesa') && inSospeso.size === 0) {
-        throw new Error(
-          'nessuna richiesta in attesa: la schermata non sta provando il caricamento',
-        );
-      }
       // L'apertura animata copre la pagina all'avvio (con "riduci movimento" circa un secondo):
       // si fotografa la pagina, non l'apertura (docs/guida/apertura.md).
       await pagina
