@@ -7,7 +7,7 @@ set local timezone = 'Europe/Rome';
 select tests.svuota_salone();
 update public.impostazioni_salone set carta_timbri = 4, carta_sconto_percento = 20, giorni_conferma = 7, fuso_orario = 'Europe/Rome';
 
-select plan(77);
+select plan(76);
 
 create function pg_temp.errore(comando text)
 returns text
