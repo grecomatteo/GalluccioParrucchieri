@@ -7,6 +7,7 @@ import {
   profiloNonTrovato,
   salvaDatiPersonali,
 } from '@/lib/profilo/azioni';
+import { consumaUscitaVoluta } from '@/lib/accesso/uscita';
 import { togliTelefono } from '@/lib/notifiche/telefono';
 import type { ClientSupabase } from '@/lib/supabase';
 
@@ -118,6 +119,7 @@ describe('uscita', () => {
     expect(await esciDalDispositivo(clientAuth(signOut))).toEqual({ ok: true });
     expect(signOut).toHaveBeenCalledTimes(1);
     expect(signOut).toHaveBeenCalledWith();
+    expect(consumaUscitaVoluta()).toBe(true);
   });
 
   it('senza rete (supabase-js restituisce l’errore, non lo lancia) esce da questo dispositivo', async () => {
@@ -155,5 +157,7 @@ describe('uscita', () => {
     const signOut = jest.fn().mockResolvedValue({ error: new Error('storage') });
     const esito = await esciDalDispositivo(clientAuth(signOut, { access_token: 'x' }));
     expect(esito.ok).toBe(false);
+    // È rimasto dentro: se la sessione scade più tardi, non è lui che è uscito.
+    expect(consumaUscitaVoluta()).toBe(false);
   });
 });

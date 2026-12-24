@@ -13,7 +13,6 @@ import { aggiungiAlCalendario } from '@/lib/calendario';
 import { daRigaMiei } from '@/lib/appuntamenti';
 import { creaClientDati } from '@/lib/dati/client';
 import { dimenticaEsitiMostrati, mostraInPrimoPiano } from '@/lib/notifiche/tipi';
-import { consumaRitorno } from '@/lib/ritorno';
 import { supabase } from '@/lib/supabase';
 import { tema } from '@/theme';
 
@@ -499,16 +498,18 @@ describe('dettaglio e disdetta', () => {
     await waitFor(() => expect(router.dismissTo).toHaveBeenCalledTimes(1));
   });
 
-  it('con la sessione scaduta porta all’accesso e ricorda di tornare agli appuntamenti', async () => {
+  it('con la sessione scaduta la chiude qui, e la guardia porta all’accesso', async () => {
     parametri({ id: PROSSIMO });
     const { Contenitore } = prepara({
       'rpc:annulla_appuntamento': { data: null, error: { code: 'PGRST303', message: 'jwt' } },
     });
+    const signOut = jest.fn(async () => ({ error: null }));
+    Object.assign(supabase(), { auth: { signOut } });
     await render(<Appuntamento />, { wrapper: Contenitore });
     await fireEvent.press(await screen.findByTestId('disdici'));
     await fireEvent.press(screen.getByTestId('conferma-disdetta'));
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/accesso'));
-    expect(consumaRitorno()).toBe('appuntamenti');
+    await waitFor(() => expect(signOut).toHaveBeenCalledWith({ scope: 'local' }));
+    expect(router.replace).not.toHaveBeenCalledWith('/accesso');
   });
 
   it('oltre il limite niente "Disdici": i contatti del salone', async () => {

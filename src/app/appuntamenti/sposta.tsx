@@ -18,11 +18,11 @@ import {
   type Appuntamento,
 } from '@/lib/appuntamenti';
 import { TitoloPagina } from '@/components/titolo-pagina';
+import { chiudiSessioneRifiutata } from '@/lib/accesso/uscita';
 import { tornaIndietro } from '@/lib/navigazione/indietro';
 import { RichiedeAccesso } from '@/lib/navigazione/richiede-accesso';
 import { adessoServer } from '@/lib/orologio';
 import { parametroId, parametroUuid } from '@/lib/prenotazione/parametri';
-import { ricordaRitorno } from '@/lib/ritorno';
 import { metadatiPrivati } from '@/lib/salone/sito';
 
 export function generateMetadata() {
@@ -85,10 +85,7 @@ export default function Sposta() {
             onVediAppuntamento={(altro) => {
               if (altro) router.push(`/appuntamenti/${altro}`);
             }}
-            onAccesso={() => {
-              ricordaRitorno('appuntamenti');
-              router.replace('/accesso');
-            }}
+            onAccesso={() => void chiudiSessioneRifiutata()}
           />
         )}
       </RichiedeAccesso>
