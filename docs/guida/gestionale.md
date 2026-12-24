@@ -43,7 +43,7 @@ Le fanno le guardie nei layout dei gruppi (`src/lib/ruolo/guardie.tsx`), quindi 
   agenda/                  /agenda: viste "Giorno", "Settimana" ed "Elenco" (?giorno=AAAA-MM-GG, ?vista=settimana|elenco, ?barbiere=…, ?filtro=…)
                            /agenda/<id>: dettaglio (schermata 26); /agenda/nuovo?barbiere=…&inizio=…: nuovo appuntamento (27, 46)
                            /agenda/fine-giornata?giorno=AAAA-MM-GG: chi è venuto (29)
-  clienti/                 /clienti: "Arriva con la prossima versione" (tappa 4, elenco); /clienti/<id>: scheda (31);
+  clienti/                 /clienti: elenco (schermata 30); /clienti/<id>: scheda (31);
                            /clienti/prenota?cliente=<id>: nuovo appuntamento con il cliente già scelto
   avvisi.tsx               /avvisi: "Arriva con la prossima versione" (tappa 5); solo proprietario
   salone/                  /salone: elenco (schermata 35); /salone/account, /contatti, /regole, /accessi, /persona,
@@ -337,6 +337,17 @@ Schermata 29 (tappa 4, F1-14): lo staff dice chi è venuto e chi no; chi è venu
 - **Aggiornamento**: le due letture stanno sotto `agende`, quindi si rileggono dopo ogni modifica dell'agenda e a ogni segnale del tempo reale che riguarda quel giorno. Gli istanti restano testo ISO: una rilettura uguale non ridisegna nessuna riga (`RigaPresenza` è `memo`).
 - **Dati personali**: nessun dato nuovo. La schermata mostra nome, servizio e ora, solo allo staff, e non salva niente sul telefono.
 - **Prova**: `fine-giornata.test.ts` (lettura, conti, testi), `schermata-fine-giornata.test.tsx` (router e cache veri: 0 e 60 righe, filtro, riga nuova, saltati, risposta persa, doppio tocco, limite, giorno falso, avviso e card), un giro con il Supabase locale (conferma del barbiere e del proprietario, doppio tocco, tempo reale, carta piena, cliente senza app, correzioni di fila, versione vecchia, risposta persa), dieci schermate `gestionale-fine-giornata…` e `gestionale-agenda-avviso-giornate` su tutti i dispositivi.
+
+## Elenco dei clienti
+
+Schermata 30 (tappa 4): `ElencoClienti` (`src/components/clienti/elenco-clienti.tsx`), letture e testi in `src/lib/gestionale/elenco-clienti.ts`, hook `useElencoClienti(scritto, filtro, { attiva })`, funzione `elenco_clienti` della migrazione 0056. La vede tutto lo staff.
+
+- **Riga**: nome, "Senza app · …567 · 14 tagli · 8 timbri" e a destra "Premio pronto" in oro o, se non c'è, "2 mancati" in rosso (`segnoElenco`: il premio vince, si usa adesso). Del telefono solo le ultime tre cifre, per distinguere due omonimi. Il tocco apre la [scheda](#scheda-del-cliente).
+- **Ricerca**: pulita come in "Chi viene?" (`testoDaCercare`), parte 300 ms dopo l'ultima lettera; con una lettera o due cifre valgono tutti. Mentre arriva la risposta restano i risultati di prima, attenuati. **Filtri**: Tutti, Premio pronto, Senza app; cambiando filtro c'è lo skeleton, mai i clienti del filtro di prima. Il numero in alto è quello di chi corrisponde.
+- **Pagine** da 50: `dopo` è il segno del server e si ripassa com'è; `totale` arriva solo con la prima. La pagina dopo parte prima della fine della lista, mai mentre sullo schermo ci sono i risultati di prima (sarebbe la pagina di un'altra ricerca). Un cliente che cambia nome tra due pagine non compare due volte (`unisciClienti`). Se una pagina non arriva le righe restano, con "Riprova" in fondo.
+- **Da 900 punti** l'elenco sta a sinistra e la scheda a destra: lo disegna il layout (`clienti/_layout.tsx`), quindi ricerca e scorrimento restano passando da un cliente all'altro. Il cliente scelto è quello dell'indirizzo. Da una scheda all'altra si sostituisce la pagina, così "indietro" torna all'elenco e non a venti clienti prima. Senza cliente: "Scegli un cliente per vedere la sua scheda."
+- **Prestazioni**: `FlatList` con righe `memo` e un `onApri` stabile; la rilettura riusa gli oggetti rimasti uguali. Si legge solo con la schermata in primo piano, senza rilettura a tempo; dopo ogni scrittura dello staff le liste diventano vecchie e si rilegge solo quella sullo schermo.
+- **Testo grande**: la scritta a destra va sotto e l'avatar sparisce, così un nome lungo non si spezza.
 
 ## Scheda del cliente
 

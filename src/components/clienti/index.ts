@@ -1,3 +1,4 @@
+export { ElencoClienti, type PropsElencoClienti } from './elenco-clienti';
 export {
   ClienteNonTrovato,
   SchedaCliente,

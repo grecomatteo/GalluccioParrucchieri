@@ -1,23 +1,66 @@
 // Clienti è una pila: dall'elenco (schermata 30) si aprono la scheda di un cliente (31) e, da lì,
-// "Prenota per…". Le pagine hanno la loro testata.
-import { Stack } from 'expo-router';
+// "Prenota per…". Da 900 punti l'elenco resta a sinistra, con la ricerca e lo scorrimento di prima,
+// e la pila sta a destra; il cliente scelto è quello dell'indirizzo.
+import { router, Stack, useIsFocused, usePathname } from 'expo-router';
+import { useCallback } from 'react';
+import { View } from 'react-native';
 
-import { tema } from '@/theme';
+import { ElencoClienti } from '@/components/clienti';
+import { parametroUuid } from '@/lib/prenotazione/parametri';
+import { tema, useLarghezza } from '@/theme';
 
 // Aperta da un indirizzo o da un appuntamento, sotto la scheda c'è comunque l'elenco.
 export const unstable_settings = { anchor: 'index' };
 
+/** Oltre, le righe si allungano senza dire di più: lo spazio va alla scheda. */
+const larghezzaElenco = 420;
+
 export default function LayoutClienti() {
+  const larga = useLarghezza() === 'larga';
+  const attiva = useIsFocused();
+  const percorso = usePathname();
+  const scelto = parametroUuid(percorso.split('/')[2]);
+  const inUnaPagina = percorso !== '/clienti';
+  // Da un cliente all'altro si cambia pagina, non se ne impilano venti.
+  const apri = useCallback(
+    (id: string) => {
+      const scheda = { pathname: '/clienti/[id]', params: { id } } as const;
+      if (inUnaPagina) router.replace(scheda);
+      else router.push(scheda);
+    },
+    [inUnaPagina],
+  );
   return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        contentStyle: { backgroundColor: tema.colori.sfondo },
-      }}
-    >
-      <Stack.Screen name="index" options={{ title: 'Clienti' }} />
-      <Stack.Screen name="[id]" dangerouslySingular options={{ title: 'Cliente' }} />
-      <Stack.Screen name="prenota" dangerouslySingular options={{ title: 'Nuovo appuntamento' }} />
-    </Stack>
+    <View style={{ flex: 1, flexDirection: 'row', backgroundColor: tema.colori.sfondo }}>
+      {larga ? (
+        <View
+          style={{
+            width: '42%',
+            minWidth: tema.larghezza.barraLaterale,
+            maxWidth: larghezzaElenco,
+            borderRightWidth: 1,
+            borderRightColor: tema.colori.bordo,
+          }}
+        >
+          <ElencoClienti attiva={attiva} scelto={scelto} onApri={apri} />
+        </View>
+      ) : null}
+      <View style={{ flex: 1 }}>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: tema.colori.sfondo },
+          }}
+        >
+          <Stack.Screen name="index" options={{ title: 'Clienti' }} />
+          <Stack.Screen name="[id]" dangerouslySingular options={{ title: 'Cliente' }} />
+          <Stack.Screen
+            name="prenota"
+            dangerouslySingular
+            options={{ title: 'Nuovo appuntamento' }}
+          />
+        </Stack>
+      </View>
+    </View>
   );
 }

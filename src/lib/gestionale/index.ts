@@ -16,11 +16,13 @@ import { aggiungiGiorni } from '@/lib/prenotazione/orari';
 import { chiaviRuolo } from '@/lib/ruolo';
 import { useSessione } from '@/lib/sessione';
 import { supabase } from '@/lib/supabase';
+import type { Json } from '@/lib/database.types';
 
 import { condividiAgenda, dataValida, leggiAgenda, type Agenda } from './agenda';
 import { leggiAnnullati } from './annullati';
 import { leggiDettaglio } from './appuntamento';
 import { attesaRicerca, cercaClienti, testoDaCercare } from './clienti';
+import { attesaElenco, leggiElenco, type FiltroClienti } from './elenco-clienti';
 import {
   giornataFinita,
   avvisoGiornate,
@@ -45,6 +47,7 @@ export * from './dettaglio';
 export * from './chiavi';
 export * from './chiusure';
 export * from './clienti';
+export * from './elenco-clienti';
 export * from './errori';
 export * from './fine-giornata';
 export * from './griglia';
@@ -253,6 +256,45 @@ export function useDettaglioAppuntamento(id: string | null, { attiva }: OpzioniL
     refetchOnWindowFocus: attiva ? 'always' : false,
     retry: riprovaSeServe,
   });
+}
+
+/**
+ * L'elenco dei clienti a pagine. Il testo si cerca 300 ms dopo l'ultima lettera, pulito come in
+ * "Chi viene?"; se non basta (una lettera, due cifre) valgono tutti. Mentre si scrive restano i
+ * risultati di prima (`isPlaceholderData`), cambiando filtro no: chi non c'entra non si vede mai
+ * sotto il filtro nuovo. Letto solo con la schermata in primo piano.
+ */
+export function useElencoClienti(
+  scritto: string,
+  filtro: FiltroClienti,
+  { attiva }: OpzioniLettura,
+) {
+  const client = useQueryClient();
+  const idUtente = useSessione().sessione?.user.id ?? null;
+  const pulito = testoDaCercare(scritto);
+  const [cercato, setCercato] = useState(pulito);
+  useEffect(() => {
+    // Svuotato il campo, tutti subito.
+    const t = setTimeout(() => setCercato(pulito), pulito === null ? 0 : attesaElenco);
+    return () => clearTimeout(t);
+  }, [pulito]);
+  const lettura = useInfiniteQuery({
+    queryKey: chiaviGestionale.elencoClienti(idUtente ?? '', filtro, cercato ?? ''),
+    queryFn: ({ pageParam, signal }) =>
+      leggiERegistra(client, idUtente as string, () =>
+        leggiElenco(supabase(), { testo: cercato, filtro, dopo: pageParam }, signal),
+      ),
+    initialPageParam: null as Json,
+    getNextPageParam: (ultima) => ultima.dopo,
+    enabled: idUtente !== null && attiva,
+    staleTime: intervalloAgenda,
+    retry: riprovaSeServe,
+    placeholderData: (prima, letturaPrima) =>
+      letturaPrima?.queryKey[1] === idUtente && letturaPrima.queryKey[3] === filtro
+        ? prima
+        : undefined,
+  });
+  return { lettura, cercato };
 }
 
 /**
