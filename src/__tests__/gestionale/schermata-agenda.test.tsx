@@ -373,6 +373,13 @@ describe('agenda, da dove comincia la pagina', () => {
     expect(posizioni()).toEqual([0, 0]);
   });
 
+  it('a giornata finita si apre dall alto, con titolo e giorni in vista', async () => {
+    mockAdesso = '2026-12-10T21:30:00Z';
+    await renderRouter(rotte, { initialUrl: '/agenda' });
+    await misuraGriglia();
+    expect(posizioni()).toEqual([]);
+  });
+
   it('l elenco comincia dall alto, anche oggi, e a ogni filtro', async () => {
     mockAdesso = '2026-12-10T17:00:00Z';
     await renderRouter(rotte, { initialUrl: '/agenda?vista=elenco' });
@@ -428,6 +435,12 @@ describe('agenda, striscia dei giorni', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Giorno dopo' }));
     expect(vai).toHaveBeenCalledTimes(1);
     vai.mockRestore();
+  });
+
+  it('il mese segue subito il giorno aperto, anche se la fila non può ancora scorrere', async () => {
+    await renderRouter(rotte, { initialUrl: '/agenda' });
+    await act(async () => router.setParams({ giorno: '2027-01-15' }));
+    expect(screen.getByText('gennaio 2027')).toBeOnTheScreen();
   });
 
   it('con lo screen reader resta la settimana: due anni di giorni in fila non finirebbero mai', async () => {

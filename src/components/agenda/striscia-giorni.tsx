@@ -4,6 +4,7 @@
 // la griglia; sopra c'è il mese dei giorni in vista, che scorrendo può non essere più quello aperto.
 // Le tessere hanno tutte la stessa larghezza: la lista sa dove sta ogni giorno senza misurarlo e
 // disegna solo quelli vicini, quindi un anno avanti e uno indietro non pesano.
+import { useIsFocused } from 'expo-router';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, useWindowDimensions, View, type ListViewToken } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
@@ -79,11 +80,14 @@ function Fila({
   const lista = useRef<FlatList<number>>(null);
   const [inizio] = useState(centro);
   const centrato = useRef(inizio);
+  const aSchermo = useIsFocused();
   useEffect(() => {
-    if (centrato.current === centro) return;
+    // Un giorno cambiato mentre l'agenda è coperta (un appuntamento appena segnato) si centra al
+    // ritorno: sul sito una pagina nascosta non scorre.
+    if (!aSchermo || centrato.current === centro) return;
     centrato.current = centro;
     lista.current?.scrollToIndex({ index: centro, animated: !riduciMovimento });
-  }, [centro, riduciMovimento]);
+  }, [centro, aSchermo, riduciMovimento]);
 
   // Il mese del giorno aperto finché si vede, poi quello al centro della fila.
   const aperto = useRef(scelto);
@@ -91,6 +95,11 @@ function Fila({
     aperto.current = scelto;
   }, [scelto]);
   const [mese, setMese] = useState(() => meseDi(giorno));
+  const [giornoDelMese, setGiornoDelMese] = useState(giorno);
+  if (giornoDelMese !== giorno) {
+    setGiornoDelMese(giorno);
+    setMese(meseDi(giorno));
+  }
   const suVista = useCallback(
     ({ viewableItems }: { viewableItems: ListViewToken[] }) => {
       const visti = viewableItems.map((v) => v.item as number);

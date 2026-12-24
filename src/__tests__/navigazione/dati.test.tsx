@@ -222,6 +222,37 @@ describe('cache e account', () => {
     expect(screen.queryByText('Ciao Anna')).toBeNull();
   });
 
+  it('all’uscita non rilegge i dati personali senza sessione; quelli pubblici restano in vista', async () => {
+    sessioneDi('anna');
+    const client = creaClientDati();
+    clienti.push(client);
+    client.setQueryData(['profilo', 'anna'], 'Ciao Anna');
+    client.setQueryData(['salone', 'impostazioni'], 'Aperto');
+    const mio = jest.fn(async () => 'mio');
+    const pubblico = jest.fn(async () => 'Chiuso');
+    // Come le schermate vere: la chiave e `enabled` seguono la sessione.
+    function Schermata() {
+      const id = useSessione().sessione?.user.id ?? null;
+      useQuery({ queryKey: ['profilo', id ?? ''], queryFn: mio, enabled: id !== null });
+      const { data } = useQuery({ queryKey: ['salone', 'impostazioni'], queryFn: pubblico });
+      return <Text>{data ?? 'in caricamento'}</Text>;
+    }
+    const albero = () => (
+      <DatiProvider client={client}>
+        <Schermata />
+      </DatiProvider>
+    );
+    const vista = await render(albero());
+
+    sessioneDi(null);
+    expect(screen.queryByText('in caricamento')).toBeNull();
+    await vista.rerender(albero());
+
+    expect(await screen.findByText('Chiuso')).toBeOnTheScreen();
+    expect(mio).not.toHaveBeenCalled();
+    expect(client.getQueryData(['profilo', 'anna'])).toBeUndefined();
+  });
+
   it('tiene la cache se l’account resta lo stesso', async () => {
     const { client, vista } = await conDatiDi('anna');
 

@@ -6,6 +6,7 @@
 import { useRef, useState } from 'react';
 import { Linking, Platform, View } from 'react-native';
 
+import { AvvisoAttesaLunga, useAttesaLunga } from '@/components/attesa-lunga';
 import { AvvisoInLinea } from '@/components/avviso';
 import { CardValori, CardValoriSkeleton } from '@/components/card-valori';
 import { ErroreSezione } from '@/components/home/sezione';
@@ -162,6 +163,7 @@ function Contenuto({
   const [conferma, setConferma] = useState(false);
   const [rifiuto, setRifiuto] = useState<ErrorePrenotazione | null>(null);
   const annulla = useAnnulla();
+  const attesaLunga = useAttesaLunga(annulla.isPending);
   const inviando = useRef(false);
 
   function disdici() {
@@ -310,6 +312,7 @@ function Contenuto({
         <View style={{ gap: tema.spazio.m }}>
           <Testo colore="testoSecondario">{frasePostoLiberato(a, fuso, adesso)}</Testo>
           {rifiuto ? <AvvisoInLinea>{`${rifiuto.titolo}. ${rifiuto.testo}`}</AvvisoInLinea> : null}
+          {attesaLunga ? <AvvisoAttesaLunga /> : null}
           {rifiuto?.azione === 'contatti' ? (
             <>
               {contatti}
