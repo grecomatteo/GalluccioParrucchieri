@@ -256,7 +256,7 @@ select is(public.salva_orario(:'luigi', null,
 select is(pg_temp.errore(format($$select public.salva_orario(%L, null, '[{"giorno": 7, "inizio": "03:00", "fine": "04:00"}]')$$, :'luigi')),
   'lascia_fuori 2', 'cambio dell''ora: con 3–4 restano fuori tutti e due, uno per giorno del cambio');
 select tests.come_amministratore();
-delete from public.appuntamenti where barbiere_id = :'luigi' and nome_cliente is null and cliente_id is null;
+delete from public.appuntamenti where barbiere_id = :'luigi' and cliente_id is null and cliente_senza_app_id is null;
 select tests.come(:'luigi_utente');
 select is(public.salva_orario(:'luigi', null, pg_temp.settimana(0, '[]')), 0, 'cambio dell''ora: Luigi torna all''orario di partenza');
 
