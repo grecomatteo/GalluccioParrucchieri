@@ -11,6 +11,7 @@ import { chiaviRuolo } from '@/lib/ruolo';
 import { useSessione } from '@/lib/sessione';
 import { supabase, type ClientSupabase } from '@/lib/supabase';
 
+import { salvaCarta, type CampoCarta, type ValoriCarta } from './carta';
 import { chiaviGestionale } from './chiavi';
 import { rifiutoLocale } from './errori';
 import { segnaEsitoLettura, soloLettura } from './operazioni';
@@ -23,10 +24,11 @@ export type ImpostazioniSalone = {
   fuso: string;
   contatti: ValoriContatti;
   regole: ValoriRegole;
+  carta: ValoriCarta;
 };
 
 const colonne =
-  'aggiornato_il, fuso_orario, indirizzo, citta, telefono, whatsapp, instagram, latitudine, longitudine, passo_minuti, giorni_prenotabili, minuti_preavviso, ore_limite_modifica, max_modifiche_giornaliere, ora_promemoria_giorno_prima, minuti_promemoria_prima, patrono_nome, patrono_giorno, patrono_mese';
+  'aggiornato_il, fuso_orario, indirizzo, citta, telefono, whatsapp, instagram, latitudine, longitudine, passo_minuti, giorni_prenotabili, minuti_preavviso, ore_limite_modifica, max_modifiche_giornaliere, ora_promemoria_giorno_prima, minuti_promemoria_prima, patrono_nome, patrono_giorno, patrono_mese, carta_timbri, carta_sconto_percento, carta_premio_testo, giorni_conferma, ora_promemoria_conferma';
 
 export async function leggiImpostazioni(client: ClientSupabase): Promise<ImpostazioniSalone> {
   const { data, error } = await client.from('impostazioni_salone').select(colonne).maybeSingle();
@@ -56,6 +58,13 @@ export async function leggiImpostazioni(client: ClientSupabase): Promise<Imposta
       // Il database la dà con i secondi ("18:00:00").
       oraPromemoriaGiornoPrima: data.ora_promemoria_giorno_prima.slice(0, 5),
       minutiPromemoriaPrima: data.minuti_promemoria_prima,
+    },
+    carta: {
+      timbri: data.carta_timbri,
+      sconto: data.carta_sconto_percento,
+      premio: data.carta_premio_testo,
+      giorniConferma: data.giorni_conferma,
+      oraPromemoria: data.ora_promemoria_conferma.slice(0, 5),
     },
   };
 }
@@ -96,6 +105,16 @@ export function cambiDaScrivere(prima: CambiImpostazioni, dopo: CambiImpostazion
   return riga;
 }
 
+/** Il salvataggio di un modulo per colonne; `null` se non è cambiato niente. */
+export function salvataggioDi(
+  versione: string,
+  prima: CambiImpostazioni,
+  dopo: CambiImpostazioni,
+): { versione: string; riga: Riga } | null {
+  const riga = cambiDaScrivere(prima, dopo);
+  return Object.keys(riga).length > 0 ? { versione, riga } : null;
+}
+
 /**
  * Scrive le colonne cambiate se la riga è ancora quella letta (`versione`). Restituisce la
  * versione nuova (o quella di prima se non c'era niente da scrivere). Nessuna riga toccata vuol
@@ -122,6 +141,22 @@ export async function salvaImpostazioni(
     throw rifiutoLocale('impostazioni_cambiate', 'Impostazioni cambiate da un altro');
   }
   throw Object.assign(new Error('Solo il proprietario'), { code: '42501' });
+}
+
+const campiCarta: Record<string, CampoCarta> = {
+  timbri_non_validi: 'timbri',
+  sconto_non_valido: 'sconto',
+  premio_non_valido: 'premio',
+  giorni_non_validi: 'giorniConferma',
+  ora_non_valida: 'oraPromemoria',
+};
+
+/** Il campo della carta rifiutato da `salva_carta_fedelta` (0066), dal suggerimento dell'errore. */
+export function campoDellaCarta(errore: unknown): CampoCarta | null {
+  const hint = (errore as { hint?: unknown } | null)?.hint;
+  return typeof hint === 'string' && Object.hasOwn(campiCarta, hint)
+    ? (campiCarta[hint] ?? null)
+    : null;
 }
 
 /** Il campo del modulo di un controllo del database violato (23514), per l'errore sotto il campo. */
@@ -173,28 +208,42 @@ export function useImpostazioniSalone() {
 }
 
 /** Le letture del salone da rifare dopo un salvataggio: la Home, la prenotazione, il gestionale. */
-function rileggiSalone(client: QueryClient, idUtente: string, errore: unknown) {
+function rileggiSalone(client: QueryClient, idUtente: string, errore: unknown, carta: boolean) {
   void client.invalidateQueries({ queryKey: chiaviGestionale.impostazioni(idUtente) });
   void client.invalidateQueries({ queryKey: ['salone'] });
+  // Cambiando la carta nascono premi e si muovono i timbri di molti clienti; la fine giornata ne
+  // dipende per chi prende il timbro e per i giorni rimasti.
+  if (carta) {
+    void client.invalidateQueries({ queryKey: chiaviGestionale.anteprimeCarta(idUtente) });
+    void client.invalidateQueries({ queryKey: chiaviGestionale.agende(idUtente) });
+    void client.invalidateQueries({ queryKey: chiaviGestionale.elenchiClienti(idUtente) });
+    void client.invalidateQueries({ queryKey: chiaviGestionale.schede(idUtente) });
+  }
   void client.invalidateQueries({ queryKey: ['prenotazione'] });
   if ((errore as { code?: unknown } | null)?.code === '42501') {
     void client.invalidateQueries({ queryKey: chiaviRuolo.ruolo(idUtente) });
   }
 }
 
-export type SalvataggioImpostazioni = { versione: string; riga: Riga };
+/** Le colonne cambiate, o tutta la carta (che ha la sua funzione). */
+export type SalvataggioImpostazioni = { versione: string } & (
+  { riga: Riga; carta?: undefined } | { carta: ValoriCarta }
+);
 
 export function useSalvaImpostazioni() {
   const client = useQueryClient();
   const idUtente = useSessione().sessione?.user.id ?? null;
   return useMutation({
-    mutationFn: ({ versione, riga }: SalvataggioImpostazioni) => {
+    /** L'esito della carta; `null` per i salvataggi per colonne. */
+    mutationFn: async (s: SalvataggioImpostazioni) => {
       // Senza rete nessuna scrittura in coda: si salva quando la connessione c'è.
       if (soloLettura()) throw rifiutoLocale('senza_rete', 'Senza rete');
-      return salvaImpostazioni(supabase(), versione, riga);
+      if (s.carta) return salvaCarta(supabase(), s.versione, s.carta);
+      await salvaImpostazioni(supabase(), s.versione, s.riga);
+      return null;
     },
-    onSettled: (_r, errore) => {
-      if (idUtente) rileggiSalone(client, idUtente, errore ?? null);
+    onSettled: (_r, errore, s) => {
+      if (idUtente) rileggiSalone(client, idUtente, errore ?? null, s.carta !== undefined);
     },
   });
 }
