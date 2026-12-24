@@ -5,22 +5,23 @@
 // dell'inizio ed "Era venuto"; sotto, lo storico. Per un appuntamento fisso (PR 17) Sposta chiede
 // "Solo questo" o "Questo e i successivi", "Ferma l'appuntamento fisso" chiede conferma e, dieci
 // giorni prima dell'ultima data, "Finisce il …" offre il rinnovo. Il server ricontrolla ogni azione: se rifiuta
-// (cambiato da un altro, già iniziato) il dettaglio è già stato riletto e lo dice.
+// (cambiato da un altro, già iniziato) il dettaglio è già stato riletto e lo dice. "Carta fedeltà"
+// apre la scheda del cliente; a giornata confermata c'è "Correggi" al posto di "non venuto".
 import { useIsFocused } from 'expo-router';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Linking, Pressable, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, Linking, View } from 'react-native';
 
-import { spazioSuSito } from '@/components/accessibilita';
 import { Avatar, ingombroAvatar } from '@/components/avatar';
 import { AvvisoInLinea } from '@/components/avviso';
 import { AzioneTesto } from '@/components/azione-testo';
 import { CardValori, CardValoriSkeleton, type VoceValore } from '@/components/card-valori';
 import { ErroreSezione } from '@/components/home/sezione';
-import { Icona, type NomeIcona } from '@/components/icona';
-import { Marchio } from '@/components/marchio';
+import { DomandaPresenza } from '@/components/fine-giornata/domanda-presenza';
 import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
+import { GruppoRighe, RigaDiElenco } from '@/components/riga';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
+import { RigaAzioni, TesseraAzione } from '@/components/tessera/azione';
 import { Etichetta, Testo, Titolo } from '@/components/testo';
 import { useAdessoAl } from '@/lib/appuntamenti';
 import {
@@ -43,10 +44,12 @@ import {
   quandoTesto,
   rigaCliente,
   statoDettaglio,
+  testoCarta,
   useAnnullaAppuntamentoSalone,
   useDettaglioAppuntamento,
   useSegnaMancatoSalone,
   useSoloLettura,
+  type CartaCliente,
   type DettaglioAppuntamento,
   type ErroreSalone,
 } from '@/lib/gestionale';
@@ -55,7 +58,6 @@ import { telefonoLeggibile, useSalone } from '@/lib/salone';
 import { partiNelFuso } from '@/lib/salone/fuso';
 import { conArticolo, conPunto } from '@/lib/testi-comuni';
 import { tema } from '@/theme';
-import { useInColonna } from '@/theme/scala-sito';
 
 export type PropsDettaglioAgenda = {
   /** L'id dell'indirizzo già controllato; null se non è un uuid ("Non lo trovo"). */
@@ -68,9 +70,14 @@ export type PropsDettaglioAgenda = {
   onCambiaSerie: (id: string) => void;
   /** "Rinnova": a pannello chiuso, il modulo del fisso con le date dopo l'ultima. */
   onRinnova: (id: string) => void;
+  /** La riga "Carta fedeltà": a pannello chiuso, la scheda del cliente. */
+  onScheda: (clienteId: string) => void;
 };
 
-type AzioniFuori = Pick<PropsDettaglioAgenda, 'onSposta' | 'onCambiaSerie' | 'onRinnova'>;
+type AzioniFuori = Pick<
+  PropsDettaglioAgenda,
+  'onSposta' | 'onCambiaSerie' | 'onRinnova' | 'onScheda'
+>;
 
 export function DettaglioAgenda({
   id,
@@ -78,6 +85,7 @@ export function DettaglioAgenda({
   onSposta,
   onCambiaSerie,
   onRinnova,
+  onScheda,
 }: PropsDettaglioAgenda) {
   const [aperto, setAperto] = useState(true);
   const [occupato, setOccupato] = useState(false);
@@ -108,6 +116,7 @@ export function DettaglioAgenda({
         onSposta={(daId) => poi(() => onSposta(daId))}
         onCambiaSerie={(daId) => poi(() => onCambiaSerie(daId))}
         onRinnova={(daId) => poi(() => onRinnova(daId))}
+        onScheda={(clienteId) => poi(() => onScheda(clienteId))}
       />
     </PannelloDalBasso>
   );
@@ -167,7 +176,7 @@ function apri(url: string) {
 }
 
 /** Il dettaglio o, al suo posto nello stesso pannello, una domanda. */
-type Vista = 'dettaglio' | 'annulla' | 'quale' | 'ferma';
+type Vista = 'dettaglio' | 'annulla' | 'quale' | 'ferma' | 'correggi';
 
 function Dettaglio({
   d,
@@ -177,6 +186,7 @@ function Dettaglio({
   onSposta,
   onCambiaSerie,
   onRinnova,
+  onScheda,
 }: {
   d: DettaglioAppuntamento;
   fuso: string;
@@ -200,6 +210,7 @@ function Dettaglio({
   const mancato = useSegnaMancatoSalone();
   const ferma = useFermaSerie();
   const [vista, setVista] = useState<Vista>('dettaglio');
+  const [correzione, setCorrezione] = useState<{ testo: string; errore: boolean } | null>(null);
   const [rifiuto, setRifiuto] = useState<ErroreSalone | null>(null);
   const inviando = useRef(false);
   // Se il dettaglio sparisce a metà di un'azione (l'appuntamento non si legge più) le risposte di
@@ -335,6 +346,27 @@ function Dettaglio({
     );
   }
 
+  if (vista === 'correggi') {
+    return (
+      <DomandaPresenza
+        id={d.id}
+        versione={d.versione}
+        giorno={giornoNelSalone(d.inizio, fuso) ?? oggi}
+        cliente={nome}
+        confermato
+        eraVenuto={d.stato === 'svolto'}
+        conTitolo
+        disattivata={soloLettura}
+        onOccupato={onOccupato}
+        onChiudi={() => setVista('dettaglio')}
+        onEsito={(testo, errore) => {
+          setCorrezione({ testo, errore });
+          setVista('dettaglio');
+        }}
+      />
+    );
+  }
+
   if (vista === 'annulla') {
     const avviso =
       d.cliente.tipo === 'app'
@@ -379,7 +411,8 @@ function Dettaglio({
     voci.push({ etichetta: 'Telefono', valore: telefonoLeggibile(d.cliente.telefono) });
   }
 
-  const scrive = azioni.modifica || azioni.nonVenuto || azioni.eraVenuto || serieAttiva;
+  const scrive =
+    azioni.modifica || azioni.nonVenuto || azioni.eraVenuto || azioni.correggi || serieAttiva;
   return (
     <View style={{ gap: tema.spazio.m }} testID="dettaglio-agenda">
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: tema.spazio.m }}>
@@ -403,7 +436,18 @@ function Dettaglio({
         </Testo>
       ) : null}
       <CardValori voci={voci} />
-      {rifiuto ? (
+      {d.carta && d.cliente.tipo !== 'anonimo' ? (
+        <CartaDelCliente
+          carta={d.carta}
+          nome={nome}
+          onPress={() => d.cliente.tipo !== 'anonimo' && onScheda(d.cliente.id)}
+        />
+      ) : null}
+      {correzione ? (
+        <AvvisoInLinea tipo={correzione.errore ? 'errore' : 'informazione'}>
+          {correzione.testo}
+        </AvvisoInLinea>
+      ) : rifiuto ? (
         <AvvisoInLinea>{`${rifiuto.titolo}. ${rifiuto.testo}`}</AvvisoInLinea>
       ) : soloLettura && scrive ? (
         <AvvisoInLinea tipo="informazione">
@@ -413,7 +457,7 @@ function Dettaglio({
       {contatti || azioni.modifica ? (
         <RigaAzioni>
           {contatti ? (
-            <Azione
+            <TesseraAzione
               titolo="Chiama"
               icona="telefono"
               etichetta={`Chiama ${nome}`}
@@ -422,7 +466,7 @@ function Dettaglio({
             />
           ) : null}
           {contatti?.whatsapp ? (
-            <Azione
+            <TesseraAzione
               titolo="WhatsApp"
               marchio
               etichetta={`Scrivi a ${nome} su WhatsApp`}
@@ -432,7 +476,7 @@ function Dettaglio({
           ) : null}
           {azioni.modifica ? (
             <>
-              <Azione
+              <TesseraAzione
                 titolo="Sposta"
                 icona="data"
                 etichetta="Sposta l’appuntamento"
@@ -440,7 +484,7 @@ function Dettaglio({
                 onPress={() => (cambiaSerie ? setVista('quale') : onSposta(d.id))}
                 testID="sposta"
               />
-              <Azione
+              <TesseraAzione
                 titolo="Annulla"
                 icona="chiudi"
                 etichetta="Annulla l’appuntamento"
@@ -473,6 +517,18 @@ function Dettaglio({
           disattivato={soloLettura}
           onPress={() => segna(false)}
           testID="era-venuto"
+        />
+      ) : azioni.correggi ? (
+        <Pulsante
+          titolo="Correggi"
+          variante="secondario"
+          disattivato={soloLettura}
+          onPress={() => {
+            setRifiuto(null);
+            setCorrezione(null);
+            setVista('correggi');
+          }}
+          testID="correggi"
         />
       ) : null}
       {ultimoDaRinnovare ? (
@@ -513,70 +569,27 @@ function Dettaglio({
   );
 }
 
-/** Quattro tessere in fila; con il testo grande una per riga, così "WhatsApp" non si taglia. */
-function RigaAzioni({ children }: { children: ReactNode }) {
-  return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: tema.spazio.xs }}>{children}</View>
-  );
-}
-
-function Azione({
-  titolo,
-  icona,
-  marchio = false,
-  etichetta,
-  pericolo = false,
-  disattivato = false,
+/** "Carta fedeltà · 8 di 10": chi è al banco lo ricorda al cliente; un tocco apre la scheda. */
+function CartaDelCliente({
+  carta,
+  nome,
   onPress,
-  testID,
 }: {
-  titolo: string;
-  icona?: NomeIcona;
-  marchio?: boolean;
-  etichetta: string;
-  pericolo?: boolean;
-  disattivato?: boolean;
-  onPress?: () => void;
-  testID: string;
+  carta: CartaCliente;
+  nome: string;
+  onPress: () => void;
 }) {
-  const grande = useInColonna();
-  const spento = disattivato || !onPress;
-  const colore = pericolo ? 'pericolo' : 'testo';
   return (
-    <Pressable
-      testID={testID}
-      onPress={spento ? undefined : onPress}
-      onKeyDown={spento || !onPress ? undefined : spazioSuSito(onPress)}
-      disabled={spento}
-      accessibilityRole="button"
-      accessibilityLabel={etichetta}
-      aria-disabled={spento}
-      style={({ pressed }) => ({
-        flexGrow: 1,
-        flexBasis: grande ? '100%' : 0,
-        minWidth: tema.misura.tesseraIcona,
-        minHeight: tema.misura.tesseraIcona,
-        paddingVertical: tema.spazio.s,
-        paddingHorizontal: tema.spazio.xxs,
-        gap: tema.spazio.xxs,
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderRadius: tema.raggio.riga,
-        borderWidth: 1,
-        borderColor: tema.colori.bordo,
-        backgroundColor: pressed ? tema.colori.superficieAlta : tema.colori.superficie,
-        opacity: spento ? tema.opacita.disattivato : 1,
-      })}
-    >
-      {marchio ? (
-        <Marchio nome="whatsapp" />
-      ) : icona ? (
-        <Icona nome={icona} colore={colore} decorativa />
-      ) : null}
-      <Testo stile="secondario" colore={colore} numberOfLines={1}>
-        {titolo}
-      </Testo>
-    </Pressable>
+    <GruppoRighe>
+      <RigaDiElenco
+        titolo="Carta fedeltà"
+        sottotitolo={testoCarta(carta)}
+        etichetta={`Carta fedeltà, ${testoCarta(carta)}. Apri la scheda di ${nome}`}
+        onPress={onPress}
+        separatore={false}
+        testID="riga-carta"
+      />
+    </GruppoRighe>
   );
 }
 
