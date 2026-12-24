@@ -4,6 +4,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 
+import { stileCampo, tema } from '@/theme';
+
 const radice = join(__dirname, '..', '..');
 
 /** Perché qui va bene lo stesso. */
@@ -22,6 +24,27 @@ const campo = /<(Campo\w*|TextInput)\b/;
 const aRischio = file.filter((f) => {
   const testo = readFileSync(join(radice, f), 'utf8');
   return semplice.test(testo) && campo.test(testo);
+});
+
+// 0.3.0-P20: su iPhone l'interlinea abbassa il testo di un campo a riga singola. Nel browser non si
+// vede, quindi si controlla che ogni `TextInput` scritto a mano prenda lo stile da `stileCampo`.
+describe('testo al centro dei campi', () => {
+  /** Qui il testo del campo è trasparente: si vedono le caselle. */
+  const senzaTesto = ['components/campo-codice/index.tsx'];
+
+  it('ogni TextInput usa stileCampo', () => {
+    const senzaStile = file.filter((f) => {
+      const testo = readFileSync(join(radice, f), 'utf8');
+      return /<TextInput\b/.test(testo) && !/\bstileCampo\(/.test(testo);
+    });
+    expect(senzaStile).toEqual(senzaTesto);
+  });
+
+  it('stileCampo toglie solo l interlinea', () => {
+    const { lineHeight, ...resto } = tema.testo.corpo.stile;
+    expect(lineHeight).toBeDefined();
+    expect(stileCampo('corpo')).toEqual(resto);
+  });
 });
 
 describe('campi e tastiera', () => {

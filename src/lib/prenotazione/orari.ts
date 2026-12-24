@@ -148,7 +148,7 @@ function inizioUltimoGiorno(
 }
 
 /** Giorni da `a` a `b` (date AAAA-MM-GG del calendario). */
-function giorniTra(a: string, b: string): number {
+export function giorniTra(a: string, b: string): number {
   const utc = (d: string) => {
     const [anno, mese, giorno] = d.split('-').map(Number);
     return Date.UTC(anno ?? 0, (mese ?? 1) - 1, giorno ?? 1);

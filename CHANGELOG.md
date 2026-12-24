@@ -12,7 +12,8 @@ Dal [report di prova della 0.3.0](docs/prove/report/REPORT-0.3.0-2026-12-23.md).
 - **Agenda su iPhone**: pause, assenze e zone chiuse mostrano di nuovo le righe oblique invece di un blocco nero (P14).
 - **Numero di appuntamenti**: sul telefono, nella vista Giorno, conta quelli del barbiere scelto e non di tutto il salone (P16).
 - **Tastiera nei pannelli**: il pannello sale con la tastiera e il campo in cui si scrive resta in vista, come in "Un'altra ora" (P19).
-- **Agenda**: un altro giorno, vista o filtro comincia dall'alto invece che a metà pagina (P18); trascinando la fila dei giorni si cambia settimana (P17).
+- **Agenda**: un altro giorno, vista o filtro comincia dall'alto invece che a metà pagina (P18); la fila dei giorni scorre con il dito come le date di Prenota, anche oltre la settimana (P17).
+- **Campi su iPhone**: il testo che si scrive sta al centro del campo, in linea con l'icona (P20).
 - **Giorno e ora**: cambiando giorno il pannello resta fermo, anche se quel giorno non ha orari, con le sagome al posto degli orari; le sagome ora si vedono in tutti i pannelli (P15). Negli orari l'ultima riga ha le tessere larghe come le altre.
 - **Agenda da tastiera**: chiuso un appuntamento, il fuoco torna dov'era e non all'inizio della pagina (P3).
 - **Indirizzi**: chiuso un dettaglio aperto da un collegamento, l'indirizzo torna pulito (P5).
