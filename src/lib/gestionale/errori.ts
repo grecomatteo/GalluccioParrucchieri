@@ -132,6 +132,43 @@ const perHint: Record<string, (c: ContestoErrore) => Testo> = {
     titolo: 'Questa chiusura è già finita',
     testo: 'Non c’è più niente da riaprire. Ti mostriamo com’è adesso.',
   }),
+  // Conferma di fine giornata (0054).
+  oltre_limite: () => ({
+    azione: 'ricarica',
+    titolo: 'È passato troppo tempo per confermare questo giorno',
+    testo: 'Gli appuntamenti rimasti li sistema il proprietario, uno alla volta.',
+  }),
+  non_tuo: () => ({
+    azione: 'ricarica',
+    titolo: 'Puoi confermare solo i tuoi appuntamenti',
+    testo: 'Uno è passato a un altro barbiere. Ti mostriamo com’è adesso.',
+  }),
+  gia_confermato: () => ({
+    azione: 'ricarica',
+    titolo: 'Questa giornata è già confermata',
+    testo: 'Per cambiare idea su un appuntamento usa Correggi, in Fine giornata.',
+  }),
+  // Timbri e premi dalla scheda (0055).
+  nessun_timbro: () => ({
+    azione: 'ricarica',
+    titolo: 'Su questa carta non ci sono abbastanza timbri',
+    testo: 'Ti mostriamo com’è adesso.',
+  }),
+  carta_piena: () => ({
+    azione: 'ricarica',
+    titolo: 'La carta è già piena',
+    testo: 'Prima va usato il premio.',
+  }),
+  premio_gia_usato: () => ({
+    azione: 'ricarica',
+    titolo: 'Questo premio è già stato usato',
+    testo: 'Ti mostriamo com’è adesso.',
+  }),
+  premio_non_pronto: () => ({
+    azione: 'ricarica',
+    titolo: 'Questo premio non c’è più',
+    testo: 'Una correzione lo ha tolto dalla carta.',
+  }),
   // Appuntamenti fissi (0036).
   nessuna_data: () => ({
     azione: 'ricarica',

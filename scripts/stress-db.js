@@ -9,7 +9,7 @@
 // foto del salone sono in scripts/stress-salone.js, quelli
 // dell'elenco degli account eliminati in scripts/stress-eliminati.js, quelli degli orari liberi
 // in scripts/stress-prenotazione.js, quelli dello spostamento in scripts/stress-spostamento.js, quelli dei telefoni per le notifiche
-// in scripts/stress-dispositivi.js, quelli della coda delle notifiche in scripts/stress-notifiche.js, quelli della registrazione con Auth vero in scripts/stress-registrazione.js, quelli
+// in scripts/stress-dispositivi.js, quelli della coda delle notifiche in scripts/stress-notifiche.js (quelle della fedeltà in scripts/stress-notifiche-fedelta.js), quelli della registrazione con Auth vero in scripts/stress-registrazione.js, quelli
 // dell'ordine dei lock dei telefoni (revisione della tappa 2) in scripts/stress-revisione.js, quelli
 // degli account inattivi (T2-13) in scripts/stress-inattivi.js, quelli dell'agenda dello staff
 // (tappa 3) in scripts/stress-agenda.js, i clienti senza app e la ricerca in scripts/stress-clienti.js,
@@ -19,7 +19,9 @@
 // dal gestionale in scripts/stress-servizi.js, il tetto giornaliero delle email in scripts/stress-budget-email.js, gli avvisi su Telegram del
 // proprietario in scripts/stress-avvisi.js, l'account dello staff eliminato mentre si annulla ciò che
 // aveva scritto (revisione finale della tappa 3) in scripts/stress-fine-tappa-3.js, la carta fedeltà
-// (tappa 4) in scripts/stress-fedelta.js.
+// (tappa 4) in scripts/stress-fedelta.js, la conferma di fine giornata in scripts/stress-conferma.js, i codici
+// dello sconto in scripts/stress-premio.js, il collegamento di una scheda in
+// scripts/stress-collegamento.js.
 // Lavora solo su dati suoi (barbieri "Stress …", utenti @stress.test) e li cancella alla fine.
 // Mentre si lavora su uno scenario: STRESS_SOLO=<parti del nome della funzione, con la virgola>, per esempio
 // STRESS_SOLO=fedelta npm run db:stress. Prima del push si lancia sempre tutto.
@@ -35,10 +37,11 @@ const { scaricoDeiDati } = require('./stress-scarico');
 const { contattiConcorrenti, salvataggiConVersione, fotoInParallelo } = require('./stress-salone');
 const { eliminazioniInParallelo } = require('./stress-eliminati');
 const { equivalenza, orariSottoCarico, prestazioniOrari } = require('./stress-prenotazione');
-const { copioneTempi, tempiDa, mediana, soglia } = require('./stress-tempi');
+const { copioneTempi, tempiDa, mediana, soglia, misuraEntro } = require('./stress-tempi');
 const { spostamentiInParallelo } = require('./stress-spostamento');
 const { dispositiviInParallelo } = require('./stress-dispositivi');
 const { codaInParallelo } = require('./stress-notifiche');
+const { notificheFedelta } = require('./stress-notifiche-fedelta');
 const { registrazioneConAuth } = require('./stress-registrazione');
 const { ordineLockTelefoni } = require('./stress-revisione');
 const { inattiviInParallelo } = require('./stress-inattivi');
@@ -56,6 +59,9 @@ const { budgetEmailSottoCarico } = require('./stress-budget-email');
 const { avvisiSottoCarico } = require('./stress-avvisi');
 const { staffEliminatoInCorsa } = require('./stress-fine-tappa-3');
 const { fedeltaSottoCarico, prestazioniFedelta } = require('./stress-fedelta');
+const { collegamentoInCorsa, prestazioniCollegamento } = require('./stress-collegamento');
+const { premioSottoCarico, prestazioniPremio } = require('./stress-premio');
+const { confermaSottoCarico, prestazioniConferma } = require('./stress-conferma');
 
 const {
   orarioSottoCarico,
@@ -106,8 +112,10 @@ function psql(sql, extra = []) {
 }
 
 /** Esegue SQL e restituisce le righe (valori separati da |), fallendo su qualunque errore. */
-function query(sql) {
-  const r = spawnSync('docker', [...PSQL, '-tA', '-v', 'ON_ERROR_STOP=1'], { input: sql });
+function query(sql, extra = []) {
+  const r = spawnSync('docker', [...PSQL, '-tA', '-v', 'ON_ERROR_STOP=1', ...extra], {
+    input: sql,
+  });
   if (r.status !== 0) throw new Error(`SQL fallito:\n${r.stderr}\n${sql.slice(0, 500)}`);
   return String(r.stdout)
     .split('\n')
@@ -131,11 +139,17 @@ commit;
 const alVia = (istante) =>
   `select pg_sleep(greatest(0, extract(epoch from (${q(istante)}::timestamptz - clock_timestamp())))) \\g /dev/null\n`;
 
+/**
+ * Gli errori di una o più sessioni, contati per testo. "Transazione interrotta" è solo la coda di un
+ * errore già contato (le istruzioni dopo, spesso un pg_sleep): da sola non esiste, e chi confronta
+ * con i rifiuti previsti falliva o no secondo chi arrivava prima.
+ */
 function conta(errori) {
   const conteggio = {};
   for (const riga of errori.split('\n')) {
     const m = /^(?:psql:[^E]*)?ERROR:\s+(.*)$/.exec(riga.trim());
-    if (m) conteggio[m[1]] = (conteggio[m[1]] ?? 0) + 1;
+    if (m && !/^current transaction is aborted/.test(m[1]))
+      conteggio[m[1]] = (conteggio[m[1]] ?? 0) + 1;
   }
   return conteggio;
 }
@@ -547,6 +561,18 @@ select count(*) from public.appuntamenti where cliente_id is null and cliente_se
   }
 }
 
+/**
+ * Le corse della fedeltà creano barbieri propri a ogni giro. Prima dei tempi escono dal salone: con
+ * decine di colonne in più si misurerebbe un salone che non esiste.
+ */
+function congedaBarbieriFedelta() {
+  query(`
+create temporary table congedati as select id from public.barbieri
+where nome like 'Stress Fedeltà%' or nome like 'Stress Conferma%' or nome like 'Stress Collega%';
+update public.barbieri set attivo = false where id in (select id from congedati);
+delete from public.orari_settimanali where barbiere_id in (select id from congedati);`);
+}
+
 function prestazioni({ dati }) {
   // Quasi due anni di storico (20.000 appuntamenti passati) e i tempi delle query più frequenti.
   query(`
@@ -559,25 +585,26 @@ select (array[${dati.clienti.slice(0, 40).map(q).join(',')}]::uuid[])[1 + (i % 4
 from (select i, date_trunc('day', now()) - interval '700 days' + (i / 32) * interval '1 day'
              + interval '9 hours' + ((i % 32) / 4) * interval '30 minutes' as t
       from generate_series(0, 19999) i) x;`);
-  const misura = (utente, sql) => mediana(tempiDa(query(come(utente, copioneTempi(sql)))));
+  const misura = (utente, sql) =>
+    misuraEntro(soglia(100), () => mediana(tempiDa(query(come(utente, copioneTempi(sql))))));
   const cliente = dati.clienti[1];
-  const ms1 = misura(
+  const delCliente = misura(
     cliente,
     `select id, periodo, stato from public.appuntamenti where cliente_id = '${cliente}' order by periodo desc limit 20`,
   );
-  const ms2 = misura(
+  const settimana = misura(
     dati.proprietario,
     `select count(*) from public.appuntamenti where periodo && tstzrange(now(), now() + interval '7 days')`,
   );
-  const ms3 = misura(dati.proprietario, `select count(*) from public.profili`);
+  const profili = misura(dati.proprietario, `select count(*) from public.profili`);
   console.log(`     storico: ${query(`select count(*) from public.appuntamenti`)[0]} appuntamenti`);
   console.log(
-    `     appuntamenti del cliente: ${ms1} ms; agenda di una settimana (proprietario): ${ms2} ms; elenco profili: ${ms3} ms`,
+    `     appuntamenti del cliente: ${delCliente.ms} ms; agenda di una settimana (proprietario): ${settimana.ms} ms; elenco profili: ${profili.ms} ms`,
   );
   verifica(
-    Math.max(ms1, ms2, ms3) < soglia(100),
+    delCliente.ok && settimana.ok && profili.ok,
     'query frequenti sotto i 100 ms con 20.000 appuntamenti di storico',
-    `soglia ${soglia(100)} ms`,
+    [delCliente, settimana, profili].map((t) => t.dettaglio).join('; '),
   );
 }
 
@@ -628,17 +655,25 @@ async function main() {
       serieSottoCarico,
       durataSottoCarico,
       budgetEmailSottoCarico,
+      notificheFedelta,
       avvisiSottoCarico,
       staffEliminatoInCorsa,
       registrazioneConAuth,
       fedeltaSottoCarico,
+      confermaSottoCarico,
+      premioSottoCarico,
+      collegamentoInCorsa,
       invarianti,
+      congedaBarbieriFedelta,
       prestazioni,
       prestazioniOrari,
       prestazioniPeriodi,
       prestazioniAgenda,
       prestazioniRicerca,
       prestazioniSalvaOrario,
+      prestazioniConferma,
+      prestazioniPremio,
+      prestazioniCollegamento,
       prestazioniFedelta,
     ];
     const scelti = scenari.filter(

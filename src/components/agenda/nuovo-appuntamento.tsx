@@ -80,6 +80,8 @@ export type PropsNuovoAppuntamento = {
    * come libero (`ignora`) e `salone_modifica_appuntamento` con la versione letta.
    */
   spostando?: DettaglioAppuntamento;
+  /** Dalla scheda di un cliente ("Prenota per Marco"): già scelto, e dopo si torna alla scheda. */
+  cliente?: Exclude<SceltaChi, { tipo: 'nuovo' }>;
   /**
    * L'appuntamento fisso di `d` (dal dettaglio): "Questo e i successivi" (`cambia`, con
    * `cambia_serie` e le date vecchie contate come libere) o il rinnovo (`rinnova`, una serie nuova
@@ -153,6 +155,7 @@ export function NuovoAppuntamento({
   barbiereIniziale,
   inizioIniziale,
   spostando,
+  cliente,
   fisso,
 }: PropsNuovoAppuntamento) {
   const salone = useSalone();
@@ -180,7 +183,9 @@ export function NuovoAppuntamento({
   // Il pulsante sta sopra il menu del gestionale, che galleggia in basso.
   const spazioSotto = useSpazioSottoIlMenu();
 
-  const [chi, setChi] = useState<SceltaChi | null>(() => (fisso ? chiDelFisso(fisso.d) : null));
+  const [chi, setChi] = useState<SceltaChi | null>(() =>
+    fisso ? chiDelFisso(fisso.d) : (cliente ?? null),
+  );
   const [servizioId, setServizioId] = useState<string | null>(
     partenza?.servizioId ?? spostando?.servizioId ?? null,
   );
@@ -272,7 +277,11 @@ export function NuovoAppuntamento({
   // Il giorno del calendario: quello scelto, poi quello dell'ora già scelta, poi oggi.
   const giornoMostrato = giorno ?? (fuso && inizio ? giornoNelSalone(inizio, fuso) : null) ?? oggi;
 
-  function tornaAllAgenda(r: Ritorno) {
+  function dopoIlSalvataggio(r: Ritorno) {
+    if (cliente) {
+      tornaIndietro({ pathname: '/clienti/[id]', params: { id: cliente.id } });
+      return;
+    }
     router.dismissTo({
       pathname: '/agenda',
       params: { ...(r.giorno ? { giorno: r.giorno } : {}), barbiere: r.barbiere },
@@ -387,7 +396,7 @@ export function NuovoAppuntamento({
         return;
       }
       setPannello(null);
-      tornaAllAgenda(ritorno);
+      dopoIlSalvataggio(ritorno);
     } catch (errore) {
       const nome = chi?.tipo === 'nuovo' ? chi.campi.nome.trim() : (chi?.nome ?? null);
       const e = messaggioDopoErrore(
@@ -478,10 +487,7 @@ export function NuovoAppuntamento({
       setPannello(null);
       sbloccaUscita();
       // L'agenda del giorno dell'appuntamento, sulla colonna del barbiere: il blocco nuovo è lì.
-      router.dismissTo({
-        pathname: '/agenda',
-        params: { ...(giornoFatto ? { giorno: giornoFatto } : {}), barbiere: barbiere.barbiere.id },
-      });
+      dopoIlSalvataggio({ giorno: giornoFatto, barbiere: barbiere.barbiere.id });
     } catch (errore) {
       const nomeCliente = base
         ? nomeDelCliente(base.cliente)
@@ -587,12 +593,16 @@ export function NuovoAppuntamento({
                 <AzioneTesto
                   titolo="Vedi"
                   etichetta="Vedi l’altro appuntamento nell’elenco del giorno"
-                  onPress={() =>
-                    router.dismissTo({
+                  onPress={() => {
+                    const giorno = avviso.vedi as string;
+                    const agenda = {
                       pathname: '/agenda',
-                      params: { giorno: avviso.vedi as string, vista: 'elenco' },
-                    })
-                  }
+                      params: { giorno, vista: 'elenco' },
+                    } as const;
+                    // Dalla scheda di un cliente l'agenda è un'altra scheda del menu.
+                    if (cliente) router.navigate(agenda);
+                    else router.dismissTo(agenda);
+                  }}
                   testID="vedi-occupato"
                 />
               ) : null}
@@ -887,15 +897,15 @@ export function NuovoAppuntamento({
 
       <PannelloDalBasso
         visibile={salvato !== null}
-        onChiudi={() => salvato && tornaAllAgenda(salvato)}
+        onChiudi={() => salvato && dopoIlSalvataggio(salvato)}
         titolo="Appuntamento fisso salvato"
       >
         {salvato ? (
           <View style={{ gap: tema.spazio.m }} testID="fisso-salvato">
             <Testo>{salvato.testo}</Testo>
             <Pulsante
-              titolo="Vai all’agenda"
-              onPress={() => tornaAllAgenda(salvato)}
+              titolo={cliente ? 'Torna alla scheda' : 'Vai all’agenda'}
+              onPress={() => dopoIlSalvataggio(salvato)}
               testID="vai-agenda"
             />
           </View>

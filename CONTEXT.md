@@ -13,7 +13,7 @@ Persona registrata nell'app che prenota appuntamenti e accumula timbri sulla car
 _Avoid_: utente, account
 
 **Cliente senza app**:
-Persona a cui il salone segna un appuntamento con solo nome e cognome (telefono facoltativo). Ha una scheda (`clienti_senza_app`) che il salone ritrova con la ricerca; non riceve avvisi, la scheda si cancella 24 mesi dopo l'ultimo appuntamento e dalla tappa 4 si potrà collegare al suo account se poi si registra.
+Persona a cui il salone segna un appuntamento con solo nome e cognome (telefono facoltativo). Ha una scheda (`clienti_senza_app`) che il salone ritrova con la ricerca; non riceve avvisi, la scheda si cancella 24 mesi dopo l'ultimo appuntamento e il proprietario la può collegare al suo account se poi si registra.
 _Avoid_: ospite, anonimo
 
 **Operazione del salone**:
@@ -154,6 +154,10 @@ _Avoid_: transazione, operazione
 **Premio pronto**:
 Un premio guadagnato riempiendo la carta e non ancora usato: finché c'è, la **carta è piena** e i tagli non contano; usato il premio si riparte da zero. Tiene lo sconto promesso quando è nato. Una correzione può disfarlo (**premio tolto**): i suoi timbri tornano sulla carta.
 
+**Codice del premio**:
+Gli 8 caratteri, nel QR e scritti sotto, con cui il cliente usa un premio pronto. Vale due minuti e una volta sola; aprirne uno nuovo spegne quello di prima.
+_Avoid_: coupon, buono, token
+
 **Premio**:
 Ciò che il cliente ottiene a carta piena, riscattato in salone con un QR; oggi uno sconto su un prodotto, impostabile dal gestionale.
 _Avoid_: sconto (come nome generico), bonus
@@ -164,6 +168,14 @@ _Avoid_: chiusura cassa
 
 **Da confermare**:
 Un appuntamento prenotato il cui orario è finito e che la conferma di fine giornata non ha ancora toccato.
+
+**Collegare un cliente**:
+Passare all'account di una persona la storia della sua scheda senza app: appuntamenti, timbri e premi. Lo fa solo il proprietario e non si annulla.
+_Avoid_: unire, fondere, migrare
+
+**Confermato**:
+Un appuntamento svolto o non venuto passato dalla conferma di fine giornata. Si cambia ancora, uno alla volta, con una correzione.
+_Avoid_: chiuso, validato
 
 ## Salone
 

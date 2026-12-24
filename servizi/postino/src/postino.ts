@@ -2,7 +2,7 @@
 // ogni tanto controlla le ricevute del servizio push. Non sa niente di timer e collegamenti:
 // quelli stanno in ciclo.ts e main.ts.
 
-import type { Coda, Notifica, RigaSconosciuta } from './coda.ts';
+import type { Coda, Messaggio, RigaSconosciuta } from './coda.ts';
 import {
   decidi,
   ERRORI_DI_CONFIGURAZIONE,
@@ -36,7 +36,7 @@ export type Dipendenze = {
   push: ServizioPush;
   log: Log;
   /** Spedizione email (PR 4b). Senza, un messaggio che va per email non può partire. */
-  email?: (n: Notifica, adesso: Date) => Promise<EsitoEmail>;
+  email?: (n: Messaggio, adesso: Date) => Promise<EsitoEmail>;
   adesso?: () => Date;
   /** Per i test: tempo massimo delle email di un giro e attesa tra i nuovi tentativi sul database. */
   budgetEmailMs?: number;
@@ -44,9 +44,9 @@ export type Dipendenze = {
 };
 
 /** Divide i messaggi in gruppi di al massimo 100 notifiche push, senza spezzare un messaggio. */
-export function aGruppi(lotto: Notifica[], massimo = MASSIMO_PER_INVIO): Notifica[][] {
-  const gruppi: Notifica[][] = [];
-  let gruppo: Notifica[] = [];
+export function aGruppi(lotto: Messaggio[], massimo = MASSIMO_PER_INVIO): Messaggio[][] {
+  const gruppi: Messaggio[][] = [];
+  let gruppo: Messaggio[] = [];
   let conteggio = 0;
   for (const n of lotto) {
     const quanti = n.dispositivi.length;
@@ -68,7 +68,7 @@ export function creaPostino(dip: Dipendenze) {
   const budgetEmailMs = dip.budgetEmailMs ?? BUDGET_EMAIL_MS;
   const ritenta = dip.attesaRitentativi ?? ((ms: number) => new Promise((r) => setTimeout(r, ms)));
 
-  async function spedisciEmail(n: Notifica, ora: Date): Promise<EsitoEmail> {
+  async function spedisciEmail(n: Messaggio, ora: Date): Promise<EsitoEmail> {
     if (n.email === null) return { tipo: 'non_richiesta' };
     if (!dip.email) return { tipo: 'definitivo', errore: 'email non configurata' };
     try {
@@ -95,7 +95,7 @@ export function creaPostino(dip: Dipendenze) {
   }
 
   /** Chiude una riga. Un errore qui non ferma le altre: la riga resta in invio e torna dopo 10 minuti. */
-  async function chiudi(n: Notifica, esitoPush: EsitoPush, esitoEmail: EsitoEmail) {
+  async function chiudi(n: Messaggio, esitoPush: EsitoPush, esitoEmail: EsitoEmail) {
     const d = decidi(n, esitoPush, esitoEmail);
     if (d.configurazionePush) {
       // Credenziali push del progetto sbagliate: va sistemato subito, è l'evento su cui allarmarsi.
@@ -172,7 +172,7 @@ export function creaPostino(dip: Dipendenze) {
     fermato: () => boolean;
   };
 
-  async function emailDelGiro(n: Notifica, ora: Date, giro: Email): Promise<EsitoEmail> {
+  async function emailDelGiro(n: Messaggio, ora: Date, giro: Email): Promise<EsitoEmail> {
     if (n.email === null) return { tipo: 'non_richiesta' };
     // Con il server lento o giù, le email rimaste del giro si rimandano senza provarle: ognuna
     // costerebbe fino a un minuto, e intanto le push degli altri aspetterebbero.
@@ -213,11 +213,11 @@ export function creaPostino(dip: Dipendenze) {
     return esito;
   }
 
-  async function spedisciGruppo(gruppo: Notifica[], giro: Email) {
+  async function spedisciGruppo(gruppo: Messaggio[], giro: Email) {
     const ora = adesso();
     // Un messaggio che non si riesce a comporre (dati strani) non ferma il gruppo: si chiude da
     // solo, senza nuovi tentativi, e gli altri partono.
-    const validi: Notifica[] = [];
+    const validi: Messaggio[] = [];
     const perNotifica: MessaggioPush[][] = [];
     for (const n of gruppo) {
       try {
@@ -285,7 +285,7 @@ export function creaPostino(dip: Dipendenze) {
       for (let presa = 0; presa < PRESE_PER_GIRO && !fermato(); presa += 1) {
         const lotto = await coda.prendiLotto(LOTTO);
         totale += lotto.length;
-        const note: Notifica[] = [];
+        const note: Messaggio[] = [];
         for (const r of lotto) {
           if ('tipoSconosciuto' in r) await chiudiSconosciuta(r);
           else note.push(r);

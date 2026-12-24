@@ -16,9 +16,13 @@ export type Profilo = {
   /** Promemoria del giorno prima e di poco prima, accesi di partenza (schermata "Notifiche"). */
   promemoriaGiornoPrima: boolean;
   promemoriaOraPrima: boolean;
+  /** Un messaggio quando la carta fedeltà è piena. */
+  avvisoPremio: boolean;
   /** Solo per lo staff ("Il mio account"): avvisi quando un cliente prenota, sposta o disdice. */
   avvisiStaffPrenotazioni: boolean;
   avvisiStaffModifiche: boolean;
+  /** Solo per il proprietario: la sera, se resta qualcuno da confermare. */
+  avvisiStaffFineGiornata: boolean;
   creatoIl: string;
 };
 
@@ -34,7 +38,7 @@ export async function leggiProfilo(
   const { data, error } = await client
     .from('profili')
     .select(
-      'nome, cognome, data_nascita, telefono, consenso_promozioni, consenso_promozioni_il, promemoria_giorno_prima, promemoria_ora_prima, avvisi_staff_prenotazioni, avvisi_staff_modifiche, creato_il',
+      'nome, cognome, data_nascita, telefono, consenso_promozioni, consenso_promozioni_il, promemoria_giorno_prima, promemoria_ora_prima, avviso_premio, avvisi_staff_prenotazioni, avvisi_staff_modifiche, avvisi_staff_fine_giornata, creato_il',
     )
     .eq('id', idUtente)
     .maybeSingle();
@@ -49,8 +53,10 @@ export async function leggiProfilo(
     consensoPromozioniIl: data.consenso_promozioni_il,
     promemoriaGiornoPrima: data.promemoria_giorno_prima,
     promemoriaOraPrima: data.promemoria_ora_prima,
+    avvisoPremio: data.avviso_premio,
     avvisiStaffPrenotazioni: data.avvisi_staff_prenotazioni,
     avvisiStaffModifiche: data.avvisi_staff_modifiche,
+    avvisiStaffFineGiornata: data.avvisi_staff_fine_giornata,
     creatoIl: data.creato_il,
   };
 }

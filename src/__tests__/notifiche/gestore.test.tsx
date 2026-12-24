@@ -20,7 +20,11 @@ jest.mock('expo-notifications', () => ({
   clearLastNotificationResponse: jest.fn(),
   addNotificationReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
 }));
-jest.mock('expo-router', () => ({ router: { push: jest.fn(), dismissTo: jest.fn() } }));
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn(), dismissTo: jest.fn(), navigate: jest.fn() },
+  useSegments: jest.fn(() => ['(gestionale)']),
+  useNavigationContainerRef: () => ({ getRootState: () => undefined }),
+}));
 jest.mock('@/lib/notifiche/telefono', () => ({
   registraTelefono: jest.fn(() => Promise.resolve('registrato')),
   statoPermesso: jest.fn(() => Promise.resolve('concesso')),
@@ -252,6 +256,52 @@ describe('avvisi dello staff', () => {
     await act(async () => arrivo?.(notificaDi(avviso)));
     expect(rileggi).toHaveBeenCalledWith({ queryKey: ['gestionale', 'utente-1', 'agenda'] });
     expect(rileggi).not.toHaveBeenCalledWith({ queryKey: ['appuntamenti'] });
+  });
+});
+
+describe('carta piena e fine giornata', () => {
+  const premio = { tipo: 'premio_pronto' };
+  const giornata = { tipo: 'fine_giornata', giornata: '2027-01-12' };
+  const percorso = '/agenda/fine-giornata?giorno=2027-01-12';
+  const toccata = (data: unknown) =>
+    jest.mocked(Notifications.useLastNotificationResponse).mockReturnValue(risposta(data));
+
+  it('la carta piena torna alle schede e rilegge la carta, non gli appuntamenti', async () => {
+    const rileggi = jest.spyOn(cache, 'invalidateQueries');
+    toccata(premio);
+    await render(<GestoreNotifiche />);
+    expect(router.dismissTo).toHaveBeenCalledWith('/carta');
+    expect(router.push).not.toHaveBeenCalled();
+    expect(rileggi.mock.calls).toEqual([[{ queryKey: ['carta', 'utente-1'] }]]);
+  });
+
+  it('l arrivo della carta piena la rilegge', async () => {
+    const rileggi = jest.spyOn(cache, 'invalidateQueries');
+    await render(<GestoreNotifiche />);
+    const arrivo = jest
+      .mocked(Notifications.addNotificationReceivedListener)
+      .mock.calls.at(-1)?.[0];
+    await act(async () => arrivo?.(notificaDi(premio)));
+    expect(rileggi.mock.calls).toEqual([[{ queryKey: ['carta', 'utente-1'] }]]);
+  });
+
+  it('la fine giornata, ad app chiusa, aspetta il ruolo e si apre sopra l agenda', async () => {
+    jest.mocked(useRuolo).mockReturnValue({ stato: 'attesa' } as never);
+    toccata(giornata);
+    const schermata = await render(<GestoreNotifiche />);
+    expect(router.navigate).not.toHaveBeenCalled();
+    jest.mocked(useRuolo).mockReturnValue({ stato: 'staff' } as never);
+    await schermata.rerender(<GestoreNotifiche />);
+    await schermata.rerender(<GestoreNotifiche />);
+    expect(jest.mocked(router.dismissTo).mock.calls).toEqual([['/agenda']]);
+    expect(jest.mocked(router.navigate).mock.calls).toEqual([[percorso, { withAnchor: true }]]);
+  });
+
+  it('dove ora c è un cliente la fine giornata non apre niente', async () => {
+    toccata(giornata);
+    await render(<GestoreNotifiche />);
+    expect(router.navigate).not.toHaveBeenCalled();
+    expect(router.dismissTo).not.toHaveBeenCalled();
   });
 });
 

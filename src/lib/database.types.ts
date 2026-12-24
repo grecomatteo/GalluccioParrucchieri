@@ -11,19 +11,18 @@ export type Database = {
           chiusura_id: string | null;
           cliente_id: string | null;
           cliente_senza_app_id: string | null;
+          confermato_il: string | null;
           creato_da: string | null;
           creato_il: string;
           fuori_orario_ok: boolean;
           id: string;
           motivo_annullamento: Database['public']['Enums']['motivo_annullamento'] | null;
-          nome_cliente: string | null;
           periodo: unknown;
           prezzo_centesimi: number;
           serie_id: string | null;
           servizio_id: string;
           sostituisce_id: string | null;
           stato: Database['public']['Enums']['stato_appuntamento'];
-          telefono_cliente: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -33,19 +32,18 @@ export type Database = {
           chiusura_id?: string | null;
           cliente_id?: string | null;
           cliente_senza_app_id?: string | null;
+          confermato_il?: string | null;
           creato_da?: string | null;
           creato_il?: string;
           fuori_orario_ok?: boolean;
           id?: string;
           motivo_annullamento?: Database['public']['Enums']['motivo_annullamento'] | null;
-          nome_cliente?: string | null;
           periodo: unknown;
           prezzo_centesimi: number;
           serie_id?: string | null;
           servizio_id: string;
           sostituisce_id?: string | null;
           stato?: Database['public']['Enums']['stato_appuntamento'];
-          telefono_cliente?: string | null;
         };
         Update: {
           aggiornato_il?: string;
@@ -54,19 +52,18 @@ export type Database = {
           chiusura_id?: string | null;
           cliente_id?: string | null;
           cliente_senza_app_id?: string | null;
+          confermato_il?: string | null;
           creato_da?: string | null;
           creato_il?: string;
           fuori_orario_ok?: boolean;
           id?: string;
           motivo_annullamento?: Database['public']['Enums']['motivo_annullamento'] | null;
-          nome_cliente?: string | null;
           periodo?: unknown;
           prezzo_centesimi?: number;
           serie_id?: string | null;
           servizio_id?: string;
           sostituisce_id?: string | null;
           stato?: Database['public']['Enums']['stato_appuntamento'];
-          telefono_cliente?: string | null;
         };
         Relationships: [
           {
@@ -555,8 +552,10 @@ export type Database = {
       profili: {
         Row: {
           aggiornato_il: string;
+          avvisi_staff_fine_giornata: boolean;
           avvisi_staff_modifiche: boolean;
           avvisi_staff_prenotazioni: boolean;
+          avviso_premio: boolean;
           cognome: string;
           cognome_normalizzato: string | null;
           consenso_promozioni: boolean;
@@ -574,8 +573,10 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           aggiornato_il?: string;
+          avvisi_staff_fine_giornata?: boolean;
           avvisi_staff_modifiche?: boolean;
           avvisi_staff_prenotazioni?: boolean;
+          avviso_premio?: boolean;
           cognome?: string;
           cognome_normalizzato?: never;
           consenso_promozioni?: boolean;
@@ -592,8 +593,10 @@ export type Database = {
         };
         Update: {
           aggiornato_il?: string;
+          avvisi_staff_fine_giornata?: boolean;
           avvisi_staff_modifiche?: boolean;
           avvisi_staff_prenotazioni?: boolean;
+          avviso_premio?: boolean;
           cognome?: string;
           cognome_normalizzato?: never;
           consenso_promozioni?: boolean;
@@ -773,6 +776,7 @@ export type Database = {
       };
       annulla_appuntamento: { Args: { appuntamento_id: string }; Returns: undefined };
       annullati_salone: { Args: { dal: string; giorni?: number }; Returns: Json };
+      anteprima_carta_fedelta: { Args: { timbri: number }; Returns: Json };
       anteprima_chiusura: {
         Args: { barbiere_id: string; fine: string; inizio: string };
         Returns: Json;
@@ -833,6 +837,10 @@ export type Database = {
       };
       chiusure_salone: { Args: { al: string; dal: string }; Returns: Json };
       collega_avvisi_telegram: { Args: Record<PropertyKey, never>; Returns: Json };
+      conferma_giornata: {
+        Args: { giorno: string; non_venuti: string[]; venuti: string[] };
+        Returns: Json;
+      };
       crea_serie: {
         Args: {
           barbiere_id: string;
@@ -848,6 +856,10 @@ export type Database = {
         };
         Returns: Json;
       };
+      elenco_clienti: {
+        Args: { dopo: Json; filtro: string; quanti?: number; testo: string };
+        Returns: Json;
+      };
       elimina_account: { Args: Record<PropertyKey, never>; Returns: undefined };
       elimina_cliente_senza_app: { Args: { cliente_senza_app_id: string }; Returns: undefined };
       elimina_periodo: { Args: { conferma?: boolean; periodo: string }; Returns: number };
@@ -855,6 +867,8 @@ export type Database = {
       esporta_miei_dati: { Args: Record<PropertyKey, never>; Returns: Json };
       ferma_serie: { Args: { da_data?: string; serie_id: string }; Returns: number };
       festivita_proposte: { Args: { anno: number }; Returns: Json };
+      fine_giornata: { Args: { giorno: string }; Returns: Json };
+      giornate_da_confermare: { Args: Record<PropertyKey, never>; Returns: Json };
       mia_carta: { Args: Record<PropertyKey, never>; Returns: Json };
       miei_appuntamenti: {
         Args: Record<PropertyKey, never>;
@@ -875,6 +889,7 @@ export type Database = {
           stato: Database['public']['Enums']['stato_appuntamento'];
         }[];
       };
+      mio_codice_premio: { Args: Record<PropertyKey, never>; Returns: Json };
       mio_ruolo: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -938,6 +953,12 @@ export type Database = {
         Args: { appuntamento_id: string; versione: string };
         Returns: undefined;
       };
+      salone_collega_cliente: { Args: { cliente: string; scheda: string }; Returns: Json };
+      salone_correggi_presenza: {
+        Args: { appuntamento_id: string; venuto: boolean; versione: string };
+        Returns: Json;
+      };
+      salone_leggi_codice: { Args: { codice: string }; Returns: Json };
       salone_modifica_appuntamento: {
         Args: {
           appuntamento_id: string;
@@ -948,6 +969,10 @@ export type Database = {
           versione: string;
         };
         Returns: undefined;
+      };
+      salone_muovi_timbri: {
+        Args: { cliente: string; quanti: number; richiesta: string };
+        Returns: Json;
       };
       salone_nuovo_appuntamento: {
         Args: {
@@ -961,9 +986,23 @@ export type Database = {
         };
         Returns: string;
       };
+      salone_rimetti_premio: { Args: { premio_id: string }; Returns: undefined };
       salone_segna_mancato: {
         Args: { appuntamento_id: string; mancato: boolean };
         Returns: undefined;
+      };
+      salone_usa_codice: { Args: { codice: string }; Returns: Json };
+      salone_usa_premio: { Args: { premio_id: string }; Returns: Json };
+      salva_carta_fedelta: {
+        Args: {
+          giorni_conferma: number;
+          ora_promemoria: string;
+          premio_testo: string;
+          sconto_percento: number;
+          timbri: number;
+          versione: string;
+        };
+        Returns: Json;
       };
       salva_orario: {
         Args: { barbiere: string; conferma?: boolean; fasce: Json; periodo: string };
@@ -998,6 +1037,7 @@ export type Database = {
         };
         Returns: string;
       };
+      scheda_cliente: { Args: { cliente: string }; Returns: Json };
       scollega_avvisi_telegram: { Args: Record<PropertyKey, never>; Returns: undefined };
       sposta_appuntamento: {
         Args: { appuntamento_id: string; nuovo_barbiere?: string; nuovo_inizio: string };
@@ -1014,6 +1054,10 @@ export type Database = {
           proprietario: boolean;
           utente_id: string;
         }[];
+      };
+      storico_cliente: {
+        Args: { cliente: string; prima_di?: string; quanti?: number };
+        Returns: Json;
       };
       tieni_fuori_orario: { Args: { appuntamento_id: string }; Returns: undefined };
       togli_staff: { Args: { utente: string }; Returns: undefined };

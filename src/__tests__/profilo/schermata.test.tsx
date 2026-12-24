@@ -74,6 +74,7 @@ const profilo = {
   consenso_promozioni_il: null as string | null,
   promemoria_giorno_prima: true,
   promemoria_ora_prima: true,
+  avviso_premio: true,
   creato_il: '2026-03-02T10:00:00.123456+00:00',
 };
 
@@ -320,6 +321,24 @@ describe('notifiche del profilo', () => {
     expect(screen.getByTestId('promemoria-ora-prima').props.accessibilityState).toMatchObject({
       checked: true,
     });
+  });
+
+  it('spegne la carta piena senza toccare i promemoria', async () => {
+    const finto = await mostra(<NotificheProfilo />);
+    expect(await screen.findByText('Quando il tuo sconto è pronto')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('avviso-premio'));
+    await waitFor(() =>
+      expect(screen.getByTestId('avviso-premio').props.accessibilityState).toMatchObject({
+        checked: false,
+      }),
+    );
+    expect(finto.chiamate).toContainEqual({
+      tabella: 'profili',
+      metodo: 'update',
+      argomenti: [{ avviso_premio: false }],
+    });
+    for (const altro of ['promemoria-giorno-prima', 'promemoria-ora-prima'])
+      expect(screen.getByTestId(altro).props.accessibilityState).toMatchObject({ checked: true });
   });
 
   it('se il promemoria non si salva lo dice e lascia l’interruttore com’era', async () => {

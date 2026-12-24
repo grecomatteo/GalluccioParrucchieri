@@ -36,11 +36,22 @@ export const chiaviGestionale = {
   /** Gli annullati di un giorno, per il filtro "Annullati" dell'elenco. */
   annullati: (idUtente: string, dal: string) =>
     ['gestionale', idUtente, 'agenda', 'annullati', dal] as const,
+  /**
+   * I giorni da confermare e la fine giornata stanno sotto le agende: ogni modifica e ogni segnale
+   * del tempo reale che rilegge l'agenda rilegge anche loro.
+   */
+  daConfermare: (idUtente: string) => ['gestionale', idUtente, 'agenda', 'da-confermare'] as const,
+  fineGiornata: (idUtente: string, giorno: string) =>
+    ['gestionale', idUtente, 'agenda', 'fine-giornata', giorno] as const,
   dettagli: (idUtente: string) => ['gestionale', idUtente, 'appuntamento'] as const,
   appuntamento: (idUtente: string, id: string) =>
     ['gestionale', idUtente, 'appuntamento', id] as const,
   /** Contatti e regole delle prenotazioni, come li vede il proprietario nel gestionale. */
   impostazioni: (idUtente: string) => ['gestionale', idUtente, 'impostazioni'] as const,
+  /** Chi avrebbe subito il premio con quel numero di timbri (schermata "Carta fedeltà"). */
+  anteprimeCarta: (idUtente: string) => ['gestionale', idUtente, 'anteprima-carta'] as const,
+  anteprimaCarta: (idUtente: string, timbri: number) =>
+    ['gestionale', idUtente, 'anteprima-carta', timbri] as const,
   /** Servizi e barbieri del salone per "Servizi e prezzi" (anche quelli nascosti ai clienti). */
   servizi: (idUtente: string) => ['gestionale', idUtente, 'servizi'] as const,
   /** Settimane tipo e periodi del salone e dei barbieri (schermata 38). */
@@ -64,6 +75,16 @@ export const chiaviGestionale = {
   clienti: (idUtente: string, testo: string) => ['gestionale', idUtente, 'clienti', testo] as const,
   /** Tutte le ricerche di "Chi viene?", da rileggere dopo un appuntamento segnato o rifiutato. */
   tuttiClienti: (idUtente: string) => ['gestionale', idUtente, 'clienti'] as const,
+  /** L'elenco dei clienti, per ogni filtro e ricerca. */
+  elenchiClienti: (idUtente: string) => ['gestionale', idUtente, 'elenco-clienti'] as const,
+  elencoClienti: (idUtente: string, filtro: string, testo: string) =>
+    ['gestionale', idUtente, 'elenco-clienti', filtro, testo] as const,
+  /** Schede e storici dei clienti: da rileggere dopo ogni modifica (timbri, tagli, prossimo). */
+  schede: (idUtente: string) => ['gestionale', idUtente, 'scheda-cliente'] as const,
+  scheda: (idUtente: string, cliente: string) =>
+    ['gestionale', idUtente, 'scheda-cliente', cliente] as const,
+  storia: (idUtente: string, cliente: string) =>
+    ['gestionale', idUtente, 'scheda-cliente', cliente, 'storia'] as const,
   /** Le anteprime degli appuntamenti fissi: da rileggere dopo ogni modifica all'agenda. */
   tutteAnteprimeSerie: (idUtente: string) => ['gestionale', idUtente, 'anteprima-serie'] as const,
   anteprimaSerie: (idUtente: string, parti: readonly (string | number | null)[]) =>

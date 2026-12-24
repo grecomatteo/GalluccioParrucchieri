@@ -7,6 +7,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 
 import { DettaglioAgenda } from '@/components/agenda';
 import { TitoloPagina } from '@/components/titolo-pagina';
+import { apriScheda } from '@/lib/navigazione/clienti';
 import { tornaIndietro } from '@/lib/navigazione/indietro';
 import { parametroUuid } from '@/lib/prenotazione/parametri';
 import { metadatiPrivati } from '@/lib/salone/sito';
@@ -26,6 +27,11 @@ export default function AppuntamentoAgenda() {
         // Il dettaglio lascia il posto allo spostamento: "indietro" da lì torna all'agenda.
         onSposta={(id) => router.replace(`/agenda/nuovo?sposta=${id}`)}
         onCambiaSerie={(id) => router.replace(`/agenda/nuovo?fisso=${id}&modo=cambia`)}
+        onScheda={(clienteId) => {
+          // Prima si toglie il dettaglio, o resterebbe trasparente sopra l'agenda al ritorno.
+          tornaIndietro('/agenda');
+          apriScheda(clienteId);
+        }}
         onRinnova={(id) => router.replace(`/agenda/nuovo?fisso=${id}&modo=rinnova`)}
       />
     </>

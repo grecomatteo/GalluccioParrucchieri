@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BarraLaterale } from '@/components/barra-laterale';
 import { BarraMenu, useMargineBarraMenu, type VoceMenu } from '@/components/barra-menu';
+import { CardFineGiornata } from '@/components/fine-giornata';
 import { Logo } from '@/components/logo';
 import { MiniCalendario, type Mese } from '@/components/mini-calendario';
 import { leggiData, testoData } from '@/components/mini-calendario/mese';
@@ -63,6 +64,7 @@ export function MenuGestionale({ state, navigateToTab, insets }: BottomTabBarPro
         marchio={<Logo posto="barraLaterale" />}
       >
         <CalendarioLaterale />
+        <CardFineGiornata />
       </BarraLaterale>
     );
   }

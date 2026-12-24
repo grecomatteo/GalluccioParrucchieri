@@ -64,7 +64,7 @@ _layout.tsx               pila principale; monta sessione e livello dati; ErrorB
 (cliente)/_layout.tsx     schede del cliente con la Barra del menu: Home · Prenota · Carta · Profilo
   index.tsx               Home (/), aperta a tutti ([Home](home.md)); è anche la pagina pubblica del sito
   prenota/                passi della prenotazione: servizio (/prenota), barbiere e orario (/prenota/orario), conferma (/prenota/confermato); richiede l'accesso ([prenotazione](prenotazione.md))
-  carta.tsx               "Arriva con la prossima versione"; richiede l'accesso
+  carta.tsx               carta fedeltà e storico dei tagli; richiede l'accesso ([carta fedeltà](carta.md))
   profilo/                profilo (/profilo) e dati personali (/profilo/dati); richiede l'accesso
 accesso/…                 benvenuto, email, registrazione, codice, password
 (gestionale)/_layout.tsx  gestionale dello staff, solo per chi ha un ruolo: Agenda · Clienti · Avvisi · Salone ([gestionale](gestionale.md))
@@ -115,6 +115,8 @@ Nei test ogni client si crea con `creaClientDati()` e `retry: false` (e si svuot
 
 **Copia sul telefono dei dati pubblici del salone** (`src/lib/salone/copia.ts`, `archivio.ts`, decisione T1-22). Impostazioni (contatti, orari) e barbieri attivi si salvano nel salvataggio locale di expo-sqlite a ogni lettura riuscita; all'apertura successiva `useSalone` e `useBarbieri` partono da quella copia, così la Home è piena dal primo disegno e il logo dell'apertura non aspetta il server, e intanto rileggono dal server (la copia vale sempre come vecchia). Una copia di oltre 30 giorni, rovinata o di un'altra versione (`versioneCopia`, da aumentare se cambia la forma dei dati) si ignora. Solo dati uguali per tutti: mai orari liberi, appuntamenti o dati dell'account, che restano legati all'id dell'account come dice la regola qui sotto. Sul sito non c'è (`archivio.web.ts`): il primo disegno deve coincidere con l'HTML statico.
 
+**I timbri visti all'ultima visita della carta** stanno anche loro sul dispositivo (`src/lib/carta/memoria.ts`, eccezione voluta a T1-22): il totale dei timbri ricevuti, in una chiave sola con l'account accanto al numero, così un altro account non lo legge. Lo toglie `DatiProvider` quando l'account esce, cambia, o all'apertura se la sessione non c'è più.
+
 Regola per chi aggiunge una lettura: **ogni dato personale ha l'id dell'account nella chiave** (`['profilo', idUtente]`), così un account non legge mai la voce di un altro, nemmeno nell'attimo prima che la cache si svuoti. I dati pubblici del salone non ce l'hanno.
 
-Ogni gruppo di dati ha le sue funzioni di lettura nella sua cartella (`src/lib/salone/`, `src/lib/profilo/`, `src/lib/prenotazione/`, `src/lib/appuntamenti/`, `src/lib/gestionale/`) e usa questo client; la cache è condivisa, così Home e profilo leggono i dati del salone una volta sola. Le letture del salone, le loro chiavi e le regole su fuso, contatti e foto sono in [Home](home.md#dati).
+Ogni gruppo di dati ha le sue funzioni di lettura nella sua cartella (`src/lib/salone/`, `src/lib/profilo/`, `src/lib/prenotazione/`, `src/lib/appuntamenti/`, `src/lib/carta/`, `src/lib/gestionale/`) e usa questo client; la cache è condivisa, così Home e profilo leggono i dati del salone una volta sola. Le letture del salone, le loro chiavi e le regole su fuso, contatti e foto sono in [Home](home.md#dati).

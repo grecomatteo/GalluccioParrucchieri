@@ -18,6 +18,7 @@ import {
 import { Etichetta, Testo, Titolo } from '@/components/testo';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import {
+  salvataggioDi,
   testoGiornoEMese,
   testoPosizione,
   validaContatti,
@@ -54,7 +55,7 @@ const config: ConfigModulo<CampoContatti, ValoriContatti> = {
     patronoNome: c.patronoNome ?? '',
     patronoGiorno: testoGiornoEMese(c.patronoGiorno, c.patronoMese),
   }),
-  valoriDa: (d) => d.contatti,
+  daScrivere: (valori, d) => salvataggioDi(d.versione, d.contatti, valori),
   valida: validaContatti,
 };
 

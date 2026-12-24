@@ -30,6 +30,18 @@ function senzaAccenti(testo: string): string {
 }
 
 /**
+ * Quante lettere restano al database, che toglie gli apostrofi e legge punti e trattini come spazi
+ * (`private.normalizza`) e sotto le due rifiuta la richiesta: "D'" di D'Angelo è una sola.
+ */
+function lettereCheContano(testo: string): number {
+  const resta = testo
+    .replace(/['’`´]/g, '')
+    .replace(/[-.,_/\s]+/g, ' ')
+    .trim();
+  return [...resta].length;
+}
+
+/**
  * Il testo da cercare, o null se non basta: dalla seconda lettera per un nome, dalla terza cifra
  * per un telefono (le cifre nazionali: "+39 3" non basta ancora), mai oltre 60 caratteri.
  */
@@ -41,7 +53,7 @@ export function testoDaCercare(grezzo: string): string | null {
     const nazionali = t.replace(/^(\+|00)39/, '').replace(/\D/g, '');
     return nazionali.length >= 3 ? t : null;
   }
-  return t;
+  return lettereCheContano(t) >= 2 ? t : null;
 }
 
 /** "Franco D."; solo il nome se il cognome non c'è. */

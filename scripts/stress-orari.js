@@ -24,7 +24,7 @@
 'use strict';
 
 const { randomUUID } = require('node:crypto');
-const { copioneTempi, tempiDa, mediana, soglia } = require('./stress-tempi');
+const { copioneTempi, tempiDa, mediana, soglia, misuraEntro } = require('./stress-tempi');
 
 const CLIENTI = 30;
 const SALVATAGGI = 20;
@@ -371,7 +371,9 @@ function prestazioniOrari({ dati, query, q, verifica }) {
     const sql = `select public.salva_orario(${q(barbiere)}, null,
   case when exists (select 1 from public.orari_settimanali where barbiere_id = ${q(barbiere)} and inizio = '15:00')
        then ${q(SENZA_PAUSA)} else ${q(CON_PAUSA)} end::jsonb, true)`;
-    const righe = query(`
+    const conteggi = [];
+    const misura = () => {
+      const righe = query(`
 begin;
 with scheda as (insert into public.clienti_senza_app (nome) values ('Stress Orari') returning id)
 insert into public.appuntamenti (cliente_senza_app_id, barbiere_id, servizio_id, periodo)
@@ -383,15 +385,17 @@ select 'lasciati:' || public.salva_orario(${q(barbiere)}, null, ${q(CON_PAUSA)},
 select public.salva_orario(${q(barbiere)}, null, ${q(SENZA_PAUSA)}, true) \\g /dev/null
 ${copioneTempi(sql, { volte: 9, riscaldamento: 2 })}
 rollback;`);
-    const lasciati = Number(righe.find((r) => r.startsWith('lasciati:'))?.slice(9));
-    const tempo = mediana(tempiDa(righe));
+      conteggi.push(Number(righe.find((r) => r.startsWith('lasciati:'))?.slice(9)));
+      return mediana(tempiDa(righe));
+    };
+    const tempo = misuraEntro(soglia(100), misura);
     console.log(
-      `     salva_orario con ${lasciati} appuntamenti lasciati fuori in 60 giorni: ${tempo} ms (mediana)`,
+      `     salva_orario con ${conteggi[0]} appuntamenti lasciati fuori in 60 giorni: ${tempo.ms} ms (mediana)`,
     );
     verifica(
-      lasciati === 240 && tempo < soglia(100),
+      conteggi.every((n) => n === 240) && tempo.ok,
       'salva_orario con 60 giorni di fuori orario sotto i 100 ms',
-      `${tempo} ms, soglia ${soglia(100)} ms`,
+      tempo.dettaglio,
     );
   } finally {
     togliBarbiere(query, q, barbiere);
