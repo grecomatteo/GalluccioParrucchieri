@@ -8,7 +8,8 @@ import { Platform, Pressable, View, type StyleProp, type ViewStyle } from 'react
 import { ariaSito } from '@/components/accessibilita';
 import { Icona, type NomeIcona } from '@/components/icona';
 import { Testo } from '@/components/testo';
-import { tema } from '@/theme';
+import { tema, useFinestra } from '@/theme';
+import { larghezzaInColonna, useScalaTesto } from '@/theme/scala-sito';
 
 export type VoceMenu<Chiave extends string = string> = {
   chiave: Chiave;
@@ -30,6 +31,8 @@ export function BarraMenu<Chiave extends string>({
   style,
 }: PropsBarraMenu<Chiave>) {
   const sulSito = Platform.OS === 'web';
+  const soloIcone = useSoloIcone();
+  const strettissima = useBarraStrettissima();
   return (
     <View
       testID="barra-menu"
@@ -43,7 +46,7 @@ export function BarraMenu<Chiave extends string>({
           backgroundColor: tema.colori.superficie,
           borderWidth: 1,
           borderColor: tema.colori.bordo,
-          paddingHorizontal: tema.spazio.xs,
+          paddingHorizontal: strettissima ? 0 : tema.spazio.xs,
           boxShadow: tema.ombra.sospeso,
         },
         style,
@@ -83,14 +86,16 @@ export function BarraMenu<Chiave extends string>({
               colore={eAttiva ? 'testo' : 'testoSecondario'}
               decorativa
             />
-            <Testo
-              stile="secondario"
-              colore={eAttiva ? 'testo' : 'testoSecondario'}
-              numberOfLines={1}
-              maxFontSizeMultiplier={scalaMassimaNomeVoce}
-            >
-              {voce.nome}
-            </Testo>
+            {soloIcone ? null : (
+              <Testo
+                stile="secondario"
+                colore={eAttiva ? 'testo' : 'testoSecondario'}
+                numberOfLines={1}
+                maxFontSizeMultiplier={scalaMassimaNomeVoce}
+              >
+                {voce.nome}
+              </Testo>
+            )}
           </Pressable>
         );
       })}
@@ -103,3 +108,26 @@ export function BarraMenu<Chiave extends string>({
  * più grandi ha comunque l'icona e il nome letto dallo screen reader (come fa iOS nella barra delle schede).
  */
 export const scalaMassimaNomeVoce = 1.5;
+
+/**
+ * Vero quando i quattro nomi non stanno in riga: con meno di 240 punti di finestra a testo
+ * normale (sito con lo zoom al 200%, o telefono stretto con il testo ingrandito) si toccavano o
+ * finivano con i puntini (report di prova 0.3.0, P7). Restano le icone, che lo screen reader
+ * legge con il loro nome.
+ */
+function useSoloIcone(): boolean {
+  const { larghezza } = useFinestra();
+  const scala = Math.min(useScalaTesto(), scalaMassimaNomeVoce);
+  return larghezza !== null && larghezza / scala < larghezzaInColonna;
+}
+
+// Dopo la ripresa dell'HTML statico, a differenza di quella di scala-sito: il menu è in ogni pagina.
+function useBarraStrettissima(): boolean {
+  const { larghezza } = useFinestra();
+  return larghezza !== null && larghezza < larghezzaInColonna;
+}
+
+/** Margine ai lati della barra: più piccolo nella finestra strettissima, così ogni voce resta di 44 punti. */
+export function useMargineBarraMenu(): number {
+  return useBarraStrettissima() ? tema.spazio.xs : tema.spazio.margineSchermata;
+}
