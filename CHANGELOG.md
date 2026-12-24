@@ -17,6 +17,10 @@ Dal [report di prova della 0.3.0](docs/prove/report/REPORT-0.3.0-2026-12-23.md).
 - **Giorno e ora**: cambiando giorno il pannello resta fermo, anche se quel giorno non ha orari, con le sagome al posto degli orari; le sagome ora si vedono in tutti i pannelli (P15). Negli orari l'ultima riga ha le tessere larghe come le altre.
 - **Schermate più coerenti**: "Fotocamera" e "Galleria" alti uguali, Chiama e WhatsApp con la stessa misura, le azioni per eliminare sempre rosse e larghe uguali, "Aggiungi" sempre con il "+", i prezzi scritti ovunque "22 €" e i pulsanti dei pannelli più visibili (P22, P23).
 - **Ordine di servizi e barbieri**: chi non riesce a trascinare tocca la maniglia e usa "Sposta su" e "Sposta giù".
+- **Rete assente o lenta**: Conferma, Sposta e Disdici avvisano entro 15 secondi invece di 40, e dopo 4 dicono che la rete è lenta (P21).
+- **Meno scatti**: scegliendo un barbiere giorni e orari non si spostano più a fine caricamento; uscendo dall'account non si vedono più le sagome del Profilo; dopo l'accesso la tastiera non ricompare; tornando su Prenota non si rivede la vecchia conferma (P25).
+- **Agenda la sera**: a giornata finita si apre dall'alto, con titolo e giorni in vista.
+- **Uscita**: niente più letture senza account, che il server rifiutava (P24).
 - **Agenda da tastiera**: chiuso un appuntamento, il fuoco torna dov'era e non all'inizio della pagina (P3).
 - **Indirizzi**: chiuso un dettaglio aperto da un collegamento, l'indirizzo torna pulito (P5).
 - **Testi**: niente doppio punto dopo "Luigi G.", "gli 8 appuntamenti", "1 avvisato" (P6).

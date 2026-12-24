@@ -62,6 +62,8 @@ export function clientFinto(risposte: Record<string, Risposta>) {
         if (!r) return { data: null, error: new Error(`tabella ${tabella} non prevista`) };
         return typeof r === 'function' ? r({ metodi, valori, filtri }) : r;
       };
+      // Il segnale non si registra: i test confrontano i filtri.
+      costruttore.abortSignal = () => costruttore;
       costruttore.maybeSingle = () => Promise.resolve(esito());
       costruttore.single = () => Promise.resolve(esito());
       costruttore.then = (ok: (v: Esito) => unknown, ko: (e: unknown) => unknown) =>

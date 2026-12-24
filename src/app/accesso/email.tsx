@@ -2,6 +2,7 @@
 // alla schermata del codice.
 import { router, Stack } from 'expo-router';
 import { useRef, useState } from 'react';
+import { Keyboard } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
 import { AzioneTesto } from '@/components/azione-testo';
@@ -33,6 +34,8 @@ export default function AccessoEmail() {
     if (inCorso) return;
     setErrore(null);
     setInCorso(true);
+    // Se resta aperta, su iPhone ricompare un attimo mentre l'accesso si chiude (0.3.0-P25).
+    Keyboard.dismiss();
     const esito = await accedi(email, password);
     if (esito.ok) return vaiDopoAccesso();
     // Email non ancora confermata: il codice della registrazione può essere scaduto,

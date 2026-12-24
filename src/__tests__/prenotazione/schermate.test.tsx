@@ -33,6 +33,7 @@ jest.mock('expo-router', () => ({
   useFocusEffect: (effetto: () => void | (() => void)) =>
     jest.requireActual<typeof import('react')>('react').useEffect(effetto, [effetto]),
   useRouter: () => jest.requireMock('expo-router').router,
+  useNavigation: () => ({ setOptions: jest.fn() }),
 }));
 jest.mock(
   'react-native-safe-area-context',

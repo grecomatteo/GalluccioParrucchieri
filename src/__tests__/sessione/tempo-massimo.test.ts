@@ -1,4 +1,4 @@
-import { fetchConTempoMassimo, TempoScaduto } from '@/lib/tempo-massimo';
+import { entro, fetchConTempoMassimo, TempoScaduto } from '@/lib/tempo-massimo';
 
 /** Una fetch finta che non risponde mai, ma si interrompe col segnale come quella vera. */
 function fetchAppesa() {
@@ -69,5 +69,31 @@ describe('fetch con tempo massimo e Request', () => {
     )(new Request('https://x.it/rest/v1/profili', { signal: esterno.signal }));
     esterno.abort();
     await expect(promessa).rejects.toMatchObject({ name: 'AbortError' });
+  });
+});
+
+// 0.3.0-P21
+describe('entro', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it('rifiuta allo scadere e interrompe la richiesta, che così non parte più tardi', async () => {
+    let segnale: AbortSignal | undefined;
+    const attesa = entro(10, (s) => {
+      segnale = s;
+      return new Promise<string>(() => undefined);
+    });
+    jest.advanceTimersByTime(9_999);
+    expect(segnale?.aborted).toBe(false);
+    jest.advanceTimersByTime(1);
+    await expect(attesa).rejects.toBeInstanceOf(TempoScaduto);
+    expect(segnale?.aborted).toBe(true);
+  });
+
+  it('passa risposta ed errore dell’azione e ferma il timer', async () => {
+    await expect(entro(10, async () => 'fatto')).resolves.toBe('fatto');
+    const errore = new Error('no');
+    await expect(entro(10, () => Promise.reject(errore))).rejects.toBe(errore);
+    expect(jest.getTimerCount()).toBe(0);
   });
 });

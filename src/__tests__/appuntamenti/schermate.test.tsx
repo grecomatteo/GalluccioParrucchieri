@@ -408,11 +408,7 @@ describe('dettaglio e disdetta', () => {
       }),
     );
     expect(chiamate.filter((c) => c.tabella === 'rpc:annulla_appuntamento')).toEqual([
-      {
-        tabella: 'rpc:annulla_appuntamento',
-        metodo: 'rpc',
-        argomenti: [{ appuntamento_id: PROSSIMO }],
-      },
+      expect.objectContaining({ argomenti: [{ appuntamento_id: PROSSIMO }] }),
     ]);
     // L'esito si è visto: la notifica "disdetta" con l'app aperta non lo ripete.
     expect(mostraInPrimoPiano({ tipo: 'disdetta', appuntamento_id: PROSSIMO })).toBe(false);
@@ -438,9 +434,10 @@ describe('dettaglio e disdetta', () => {
       rpc: (nome: string, argomenti?: Record<string, unknown>) => {
         chiamate.push({ tabella: `rpc:${nome}`, metodo: 'rpc', argomenti: [argomenti] });
         if (nome === 'annulla_appuntamento') {
-          return new Promise((r) => {
+          const richiesta = new Promise((r) => {
             risolvi = r;
           });
+          return Object.assign(richiesta, { abortSignal: () => richiesta });
         }
         return Promise.resolve({ data: tutti, error: null });
       },

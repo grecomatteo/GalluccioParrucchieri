@@ -250,23 +250,23 @@ export default function Agenda() {
 
   // Dove comincia la griglia di oggi, per scorrere fino a un'ora prima di adesso.
   // L'elenco parte sempre dall'alto: le misure della griglia lì non valgono (0.3.0-P18).
-  const inizioOggi = useMemo(() => {
+  const griglia = useMemo(() => {
     if (!agenda || !oggi || elenco) return null;
     if (settimana) {
       if (!scelto || !giorni.includes(oggi)) return null;
       const g = grigliaDellaSettimana(agenda, scelto, giorni, oggi);
-      return g.vuota ? null : g.da;
+      return g.vuota ? null : { da: g.da, a: g.a };
     }
     if (giorno !== oggi) return null;
     const g = grigliaDelGiorno(agenda, oggi, mostrati);
-    return g.vuota ? null : g.da;
+    return g.vuota ? null : { da: g.da, a: g.a };
   }, [agenda, oggi, elenco, settimana, scelto, giorni, giorno, mostrati]);
 
   useDallAlto(vistaScorrevole, giorno ? `${vista}:${dal}:${elenco ? filtro : ''}` : null);
   const allaGriglia = useScorriAdesso(
     vistaScorrevole,
-    inizioOggi !== null && oggi ? `${vista}:${oggi}` : null,
-    inizioOggi,
+    griglia !== null && oggi ? `${vista}:${oggi}` : null,
+    griglia,
     oggi,
     agenda?.fuso ?? null,
   );
@@ -429,14 +429,15 @@ function useDallAlto(
 }
 
 /**
- * All'apertura di oggi la griglia scorre piano fino a un'ora prima di adesso, una volta per `chiave`
+ * All'apertura di oggi la griglia scorre piano fino a un'ora prima di adesso (a salone già chiuso
+ * resta in alto), una volta per `chiave`
  * (vista e giorno): una rilettura ogni 60 secondi non sposta chi sta guardando un altro pezzo
  * della giornata.
  */
 function useScorriAdesso(
   ref: RefObject<ComponentRef<typeof ScrollView> | null>,
   chiave: string | null,
-  inizio: number | null,
+  griglia: { da: number; a: number } | null,
   oggi: string | null,
   fuso: string | null,
 ) {
@@ -446,18 +447,19 @@ function useScorriAdesso(
   const scala = useScalaTesto();
 
   const scorri = useCallback(() => {
-    if (!chiave || inizio === null || !oggi || !fuso) return;
+    if (!chiave || !griglia || !oggi || !fuso) return;
     if (fatte.current.has(chiave) || inizioGriglia.current === null) return;
     const adesso = minutiNelGiorno(adessoServer(), oggi, fuso);
     const minuto = (tema.agenda.quarto * scala) / 15;
-    const minuti = Math.max(0, adesso - 60 - inizio);
+    // A giornata finita non c'è un "adesso" da mostrare: si resta in alto, con titolo e giorni.
+    const minuti = adesso >= griglia.a ? 0 : Math.max(0, adesso - 60 - griglia.da);
     fatte.current.add(chiave);
     if (minuti === 0) return;
     ref.current?.scrollTo({
       y: inizioGriglia.current + minuti * minuto,
       animated: !riduciMovimento,
     });
-  }, [ref, chiave, inizio, oggi, fuso, scala, riduciMovimento]);
+  }, [ref, chiave, griglia, oggi, fuso, scala, riduciMovimento]);
 
   useEffect(scorri, [scorri]);
 

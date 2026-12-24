@@ -117,7 +117,7 @@ La sessione (token di accesso e di rinnovo) resta sul telefono tra un'apertura e
 
 Su Android in più l'app esclude i propri dati dal backup di Google (`android.allowBackup: false` in `app.config.ts`). Sul sito la sessione resta nel localStorage del browser, come fa Supabase di base.
 
-Le richieste ad Auth (`/auth/v1/`) e al database (`/rest/v1/`) hanno un tempo massimo di 20 secondi (`src/lib/tempo-massimo.ts`, passato a Supabase come `global.fetch`): dopo, il cliente legge "Connessione assente o lenta". Gli invii di foto e il tempo reale non hanno il limite, per non interrompere un caricamento lento ma in corso.
+Le richieste ad Auth (`/auth/v1/`) e al database (`/rest/v1/`) hanno un tempo massimo di 20 secondi (`src/lib/tempo-massimo.ts`, passato a Supabase come `global.fetch`): dopo, il cliente legge "Connessione assente o lenta". Prenota, sposta e disdici aspettano meno ([prenotazione](prenotazione.md)). Gli invii di foto e il tempo reale non hanno il limite, per non interrompere un caricamento lento ma in corso.
 
 ### Accendere Google
 
