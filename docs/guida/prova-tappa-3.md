@@ -163,17 +163,18 @@ Il gestionale cambia quello che vede il cliente. Rifai almeno: prenotare con "Ch
 
 Queste cose il computer non le può provare. Pannello, tastiera, caratteri, agenda e fotocamera si provano con Expo Go, come nella [prova della 0.1.0](prova-tappa-1.md); per la rotazione e l'iPad serve l'app installata, per le notifiche e Telegram anche il server.
 
-| Cosa                                                    | Dove                                  | Cosa guardare                                                                                     |
-| ------------------------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Il pannello del dettaglio che si chiude prima di Sposta | iPhone e Android                      | Il pannello scende, poi si apre la pagina; mai uno schermo bloccato o due pannelli insieme        |
-| La tastiera di "Un'altra ora"                           | Android in italiano, iPhone           | Il campo resta visibile sopra la tastiera; la virgola vale come i due punti                       |
-| I caratteri veri                                        | iPhone e Android                      | Titoli e testi con i font del marchio, niente parole tagliate                                     |
-| L'agenda piena su un Android economico                  | un telefono da 100 – 150 €            | Scorrere la griglia e passare da un giorno all'altro senza scatti                                 |
-| La fotocamera per la foto di un barbiere                | iPhone, Android 10 e successivi       | Chiede il permesso solo al tocco, poi il ritaglio; su Android 9 e precedenti c'è solo la galleria |
-| iPad e telefono girato                                  | iPad, telefono                        | L'app gira con il dispositivo e resta usabile                                                     |
-| Gli avvisi al barbiere                                  | telefono del barbiere                 | "Nuova prenotazione" quando un cliente prenota; il tocco apre l'agenda su quell'appuntamento      |
-| La disdetta nel calendario                              | Google Calendar, Calendario di iPhone | Dopo un annullamento per chiusura l'allegato dell'email toglie l'evento                           |
-| Il collegamento a Telegram                              | telefono di Luigi, con la VPS accesa  | "Collega Telegram", Avvia, e la pagina dice "Collegato" con le ultime cifre della chat            |
+| Cosa                                                    | Dove                                         | Cosa guardare                                                                                     |
+| ------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Il pannello del dettaglio che si chiude prima di Sposta | iPhone e Android                             | Il pannello scende, poi si apre la pagina; mai uno schermo bloccato o due pannelli insieme        |
+| Titoli di Home, accesso, agenda e Salone                | iPhone e Android, testo normale e al massimo | Le lettere sono intere, anche in alto sulla prima riga e negli accenti (È)                        |
+| La tastiera di "Un'altra ora"                           | Android in italiano, iPhone                  | Il campo resta visibile sopra la tastiera; la virgola vale come i due punti                       |
+| I caratteri veri                                        | iPhone e Android                             | Titoli e testi con i font del marchio, niente parole tagliate                                     |
+| L'agenda piena su un Android economico                  | un telefono da 100 – 150 €                   | Scorrere la griglia e passare da un giorno all'altro senza scatti                                 |
+| La fotocamera per la foto di un barbiere                | iPhone, Android 10 e successivi              | Chiede il permesso solo al tocco, poi il ritaglio; su Android 9 e precedenti c'è solo la galleria |
+| iPad e telefono girato                                  | iPad, telefono                               | L'app gira con il dispositivo e resta usabile                                                     |
+| Gli avvisi al barbiere                                  | telefono del barbiere                        | "Nuova prenotazione" quando un cliente prenota; il tocco apre l'agenda su quell'appuntamento      |
+| La disdetta nel calendario                              | Google Calendar, Calendario di iPhone        | Dopo un annullamento per chiusura l'allegato dell'email toglie l'evento                           |
+| Il collegamento a Telegram                              | telefono di Luigi, con la VPS accesa         | "Collega Telegram", Avvia, e la pagina dice "Collegato" con le ultime cifre della chat            |
 
 ## 6. Cosa non c'è ancora (non è un errore)
 
