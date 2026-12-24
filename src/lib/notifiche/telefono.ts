@@ -21,14 +21,18 @@ export const canaliAndroid = [
     descrizione: 'Conferme, spostamenti e annullamenti dei tuoi appuntamenti',
   },
   // Le ore dei promemoria si cambiano dal gestionale (T2-07): qui nessun orario.
-  { id: 'promemoria', nome: 'Promemoria', descrizione: 'Prima dei tuoi appuntamenti' },
+  {
+    id: 'promemoria',
+    nome: 'Promemoria',
+    descrizione: 'Prima dei tuoi appuntamenti e quando la carta è piena',
+  },
 ] as const;
 
 /** Il canale degli avvisi ai barbieri: solo sui telefoni dove c'è qualcuno dello staff. */
 export const canaleSalone = {
   id: 'salone',
   nome: 'Salone',
-  descrizione: 'Prenotazioni, spostamenti e disdette dei clienti con te',
+  descrizione: 'Prenotazioni, spostamenti e disdette dei clienti, giornata da confermare',
 } as const;
 
 export type StatoPermesso = 'concesso' | 'da_chiedere' | 'negato';
