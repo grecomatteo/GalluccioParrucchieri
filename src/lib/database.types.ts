@@ -855,6 +855,10 @@ export type Database = {
         };
         Returns: Json;
       };
+      elenco_clienti: {
+        Args: { dopo: Json; filtro: string; quanti?: number; testo: string };
+        Returns: Json;
+      };
       elimina_account: { Args: Record<PropertyKey, never>; Returns: undefined };
       elimina_cliente_senza_app: { Args: { cliente_senza_app_id: string }; Returns: undefined };
       elimina_periodo: { Args: { conferma?: boolean; periodo: string }; Returns: number };
@@ -1020,6 +1024,7 @@ export type Database = {
         };
         Returns: string;
       };
+      scheda_cliente: { Args: { cliente: string }; Returns: Json };
       scollega_avvisi_telegram: { Args: Record<PropertyKey, never>; Returns: undefined };
       sposta_appuntamento: {
         Args: { appuntamento_id: string; nuovo_barbiere?: string; nuovo_inizio: string };
@@ -1036,6 +1041,10 @@ export type Database = {
           proprietario: boolean;
           utente_id: string;
         }[];
+      };
+      storico_cliente: {
+        Args: { cliente: string; prima_di?: string; quanti?: number };
+        Returns: Json;
       };
       tieni_fuori_orario: { Args: { appuntamento_id: string }; Returns: undefined };
       togli_staff: { Args: { utente: string }; Returns: undefined };

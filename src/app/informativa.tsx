@@ -43,7 +43,7 @@ export default function Informativa() {
       <SezioneLegale
         titolo="Chi li vede nel salone"
         paragrafi={[
-          'Chi lavora nel salone vede nell’agenda il tuo nome con l’iniziale del cognome, il servizio e l’orario. Aprendo un appuntamento vede nome e cognome, da quando sei cliente, quanti tagli hai fatto e a quanti appuntamenti non sei venuto; il telefono i barbieri lo vedono solo per gli appuntamenti futuri o dell’ultimo mese, per poterti chiamare.',
+          'Chi lavora nel salone vede nell’agenda il tuo nome con l’iniziale del cognome, il servizio e l’orario. Aprendo un appuntamento vede nome e cognome, da quando sei cliente, quanti tagli hai fatto e a quanti appuntamenti non sei venuto; il telefono i barbieri lo vedono solo per gli appuntamenti futuri o dell’ultimo mese, per poterti chiamare. Nella tua scheda vede anche i timbri, gli sconti e i tuoi appuntamenti, per tenere la carta e prenotare con te.',
           'Solo il proprietario può vedere anche gli altri dati del tuo profilo. Gli altri clienti non vedono niente di te.',
         ]}
       />

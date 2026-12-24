@@ -5,18 +5,18 @@
 begin;
 \ir ../aiuti.psql
 
-select plan(135);
+select plan(141);
 
 select tables_are('public', array[
   'appuntamenti', 'barbieri', 'barbieri_servizi', 'carte', 'chiusure', 'clienti_senza_app', 'dispositivi_notifiche', 'impostazioni_salone',
   'orari_settimanali', 'periodi_orario', 'premi', 'profili', 'ruoli_utente', 'serie_appuntamenti', 'servizi'
 ], 'le tabelle esposte dall''API sono solo queste');
 select functions_are('public', array['agenda_salone', 'aggiungi_staff', 'annulla_appuntamento', 'annullati_salone', 'anteprima_chiusura', 'anteprima_serie',
-  'appuntamenti_fuori_orario', 'appuntamento_salone', 'avvisi_telegram', 'cambia_serie', 'cerca_clienti', 'chiudi_e_annulla', 'chiusure_salone', 'collega_avvisi_telegram', 'conferma_giornata', 'crea_serie', 'elimina_account',
+  'appuntamenti_fuori_orario', 'appuntamento_salone', 'avvisi_telegram', 'cambia_serie', 'cerca_clienti', 'chiudi_e_annulla', 'chiusure_salone', 'collega_avvisi_telegram', 'conferma_giornata', 'crea_serie', 'elenco_clienti', 'elimina_account',
   'elimina_cliente_senza_app', 'elimina_periodo', 'elimina_servizio', 'esporta_miei_dati', 'ferma_serie', 'festivita_proposte', 'fine_giornata', 'giornate_da_confermare', 'mia_carta', 'miei_appuntamenti', 'mio_codice_premio', 'mio_ruolo',
   'orari_liberi', 'orari_liberi_salone', 'orari_salone', 'primi_posti_liberi', 'registra_dispositivo',
   'riapri_chiusura', 'riepilogo_chiusura', 'riordina_barbieri', 'riordina_servizi', 'ripeti_periodo', 'salone_annulla_appuntamento', 'salone_correggi_presenza', 'salone_leggi_codice', 'salone_modifica_appuntamento', 'salone_muovi_timbri', 'salone_nuovo_appuntamento', 'salone_rimetti_premio', 'salone_segna_mancato', 'salone_usa_codice', 'salone_usa_premio', 'salva_orario',
-  'salva_periodo', 'salva_servizi_barbiere', 'salva_servizio', 'scollega_avvisi_telegram', 'sposta_appuntamento', 'staff', 'tieni_fuori_orario', 'togli_staff'],
+  'salva_periodo', 'salva_servizi_barbiere', 'salva_servizio', 'scheda_cliente', 'scollega_avvisi_telegram', 'sposta_appuntamento', 'staff', 'storico_cliente', 'tieni_fuori_orario', 'togli_staff'],
   'le funzioni esposte dall''API sono solo queste');
 
 -- Visitatore: legge solo i dati pubblici del salone.
@@ -182,6 +182,13 @@ select function_privs_are('public', 'salone_rimetti_premio', array['uuid'], 'ano
 select function_privs_are('public', 'salone_rimetti_premio', array['uuid'], 'authenticated', array['EXECUTE']);
 select function_privs_are('public', 'salone_muovi_timbri', array['uuid', 'integer', 'uuid'], 'anon', array[]::text[]);
 select function_privs_are('public', 'salone_muovi_timbri', array['uuid', 'integer', 'uuid'], 'authenticated', array['EXECUTE']);
+-- Elenco e scheda dei clienti (0056).
+select function_privs_are('public', 'elenco_clienti', array['text', 'text', 'jsonb', 'integer'], 'anon', array[]::text[]);
+select function_privs_are('public', 'elenco_clienti', array['text', 'text', 'jsonb', 'integer'], 'authenticated', array['EXECUTE']);
+select function_privs_are('public', 'scheda_cliente', array['uuid'], 'anon', array[]::text[]);
+select function_privs_are('public', 'scheda_cliente', array['uuid'], 'authenticated', array['EXECUTE']);
+select function_privs_are('public', 'storico_cliente', array['uuid', 'timestamp with time zone', 'integer'], 'anon', array[]::text[]);
+select function_privs_are('public', 'storico_cliente', array['uuid', 'timestamp with time zone', 'integer'], 'authenticated', array['EXECUTE']);
 -- Le funzioni interne (orari liberi 0020, spostamento 0021, coda 0023) non si chiamano da fuori: solo
 -- tramite orari_liberi, primi_posti_liberi e il trigger, che girano come proprietario.
 -- Motivo dell'annullamento e appuntamento sostituito li scrivono solo funzioni e trigger (R-19).
@@ -213,7 +220,8 @@ select is_empty($$
                       'crea_carta', 'riempi_carte', 'giorni_per_confermare', 'puo_confermare',
                       'rifiuta_conferma', 'nome_breve_scheda',
                       'codice_casuale', 'codice_pulito', 'blocca_carta', 'rifiuta_premio_usato', 'blocca_codice',
-                      'usa_premio', 'blocca_premio', 'pulisci_fedelta', 'persi_per')
+                      'usa_premio', 'blocca_premio', 'pulisci_fedelta',
+                      'telefono_per', 'telefono_finale', 'ricerca_cliente', 'carta_salone', 'persi_per')
     and (case when r.rolname = 'public'
               then exists (select 1 from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
                            where a.grantee = 0 and a.privilege_type = 'EXECUTE')
