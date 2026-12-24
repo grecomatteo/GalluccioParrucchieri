@@ -113,6 +113,20 @@ function senzaVersione(testo) {
   return JSON.stringify(dati);
 }
 
+/** `leggi(file)` per changesDependencies: il contenuto prima e dopo la PR. */
+function lettore(base, head) {
+  const git = (...argomenti) =>
+    execFileSync('git', argomenti, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const comune = git('merge-base', base, head).trim();
+  return (file) => {
+    try {
+      return { prima: git('show', `${comune}:${file}`), dopo: git('show', `${head}:${file}`) };
+    } catch {
+      return null; // aggiunto o tolto
+    }
+  };
+}
+
 function main([base, head]) {
   if (!base || !head) {
     console.error('Uso: ci-changes.js <base-sha> <head-sha>');
@@ -124,21 +138,19 @@ function main([base, head]) {
   const files = output.split('\n').filter(Boolean);
   console.log(`code=${needsFullCi(files)}`);
   console.log(`renovate=${files.includes('renovate.json')}`);
-  const git = (...argomenti) =>
-    execFileSync('git', argomenti, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-  const comune = git('merge-base', base, head).trim();
-  const leggi = (file) => {
-    try {
-      return { prima: git('show', `${comune}:${file}`), dopo: git('show', `${head}:${file}`) };
-    } catch {
-      return null; // aggiunto o tolto
-    }
-  };
-  console.log(`dipendenze=${changesDependencies(files, leggi)}`);
+  console.log(`dipendenze=${changesDependencies(files, lettore(base, head))}`);
   for (const [job, serve] of Object.entries(jobsNeeded(files))) console.log(`${job}=${serve}`);
   return 0;
 }
 
 if (require.main === module) process.exit(main(process.argv.slice(2)));
 
-module.exports = { needsFullCi, changesDependencies, jobsNeeded, isSoloApp, isSoloBackend };
+module.exports = {
+  needsFullCi,
+  changesDependencies,
+  lettore,
+  jobsNeeded,
+  isSoloApp,
+  isSoloBackend,
+  TIPI_DATABASE,
+};

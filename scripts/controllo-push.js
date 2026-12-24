@@ -10,22 +10,49 @@
 //      il commit dei file sistemati);
 //   2. se la PR tocca codice o configurazione: `npm run verify`, saltato se è appena passato sullo
 //      stesso commit con la cartella pulita;
-//   3. se tocca supabase/ e il Supabase locale è acceso: test pgTAP, controlli, prova di robustezza
-//      e tipi TypeScript aggiornati. Se è spento lo dice e lascia fare alla CI.
+//   3. nome del branch, autori e messaggi dei commit, ordine delle migrazioni rispetto a main;
+//   4. con codice o configurazione: detector dell'aspetto e `npm audit` del postino; se cambiano le
+//      dipendenze anche `npm audit` dell'app ed `expo-doctor`, che in CI fermano solo quelle PR;
+//   5. se tocca il database, le sue prove o il postino e il Supabase locale è acceso: test pgTAP,
+//      controlli, prova di robustezza, tipi TypeScript aggiornati, integrazione del postino. Se è
+//      spento lo dice e lascia fare alla CI.
+// Resta solo alla CI la prova delle schermate su tutti i dispositivi, troppo lunga: l'hook lo ricorda.
 'use strict';
 
 const { execFileSync, spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
-const { needsFullCi } = require('./ci-changes');
+const {
+  needsFullCi,
+  changesDependencies,
+  lettore,
+  jobsNeeded,
+  isSoloBackend,
+  TIPI_DATABASE,
+} = require('./ci-changes');
+const { findBranchProblems } = require('./check-attribution');
 
 const ZERI = /^0+$/;
+// Gli stessi comandi della CI (lo controlla scripts/__tests__/controllo-push.test.js).
+const ASPETTO = 'node .claude/skills/unslop-anything/scripts/detect.js --fail-on noticeable src/';
+const EXPO_DOCTOR = 'expo-doctor@1.21.9';
 
 function git(args) {
   return execFileSync('git', args, {
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'ignore'],
   }).trim();
+}
+
+/** Nomi dei branch con cui arrivano su GitHub (terzo campo): possono non essere quello locale. */
+function branchRemoti(stdin) {
+  return stdin
+    .split('\n')
+    .map((riga) => riga.trim().split(/\s+/))
+    .filter((campi) => campi.length === 4 && !ZERI.test(campi[1]))
+    .map((campi) => campi[2])
+    .filter((ref) => ref.startsWith('refs/heads/'))
+    .map((ref) => ref.slice('refs/heads/'.length));
 }
 
 function prova(args) {
@@ -36,9 +63,10 @@ function prova(args) {
   }
 }
 
-function esegui(comando) {
+function esegui(comando, ambiente = {}) {
   console.log(`\n> ${comando}`);
-  return spawnSync(comando, { shell: true, stdio: 'inherit' }).status === 0;
+  const env = { ...process.env, ...ambiente };
+  return spawnSync(comando, { shell: true, stdio: 'inherit', env }).status === 0;
 }
 
 function fileSegno() {
@@ -64,6 +92,47 @@ function fileCambiati(sha) {
   return elenco.split('\n').filter(Boolean);
 }
 
+/**
+ * Quali controlli con il database servono: file del backend, comprese le prove di robustezza
+ * (scripts/stress-*.js), e tipi generati. Per gli altri file (dipendenze, CI) li fa la CI. "(tutto)" vuol dire che i file non si conoscono.
+ */
+function proveConDatabase(cambiati) {
+  const delPostino = (file) => file.startsWith('servizi/postino/');
+  const tutto = cambiati.includes('(tutto)');
+  return {
+    database:
+      tutto ||
+      cambiati.some((file) => file === TIPI_DATABASE || (isSoloBackend(file) && !delPostino(file))),
+    postino: tutto || cambiati.some((file) => file.startsWith('supabase/') || delPostino(file)),
+  };
+}
+
+/** Controlli della CI che non stanno in `npm run verify` e non vogliono il database. */
+function controllaComeInCi(sha, cambiati, completa) {
+  const base = prova(['rev-parse', 'origin/main']);
+  if (!base || !cambiati) {
+    console.warn(
+      '\nAttenzione: non trovo il punto di partenza da origin/main (manca, o la copia è parziale). ' +
+        'I controlli sulle differenze li farà la CI.',
+    );
+    return true;
+  }
+  const ambiente = { BASE_SHA: base, HEAD_SHA: sha };
+  if (!esegui('node scripts/check-attribution.js ci', ambiente)) return false;
+  if (!esegui(`node scripts/ordine-migrazioni.js ${base} ${sha}`)) return false;
+  if (!completa) return true;
+  if (!esegui(ASPETTO)) return false;
+  const riprova = 'node scripts/riprova-infra.js --';
+  if (!esegui(`${riprova} npm audit --prefix servizi/postino --omit=dev --audit-level=high`))
+    return false;
+  // Come in CI: avvisi di sicurezza e versioni dell'SDK fermano solo chi cambia le dipendenze.
+  if (!changesDependencies(cambiati, lettore(base, sha))) return true;
+  return (
+    esegui(`${riprova} npm audit --omit=dev --audit-level=high`) &&
+    esegui(`${riprova} npx --yes ${EXPO_DOCTOR}`)
+  );
+}
+
 function supabaseAcceso() {
   return (
     spawnSync(process.execPath, [path.join(__dirname, 'supabase.js'), 'status'], {
@@ -72,14 +141,16 @@ function supabaseAcceso() {
   );
 }
 
-function controllaDatabase() {
+function controllaDatabase({ database, postino }) {
   if (!supabaseAcceso()) {
     console.warn(
-      '\nAttenzione: la PR tocca supabase/ ma il Supabase locale è spento. Test pgTAP, controlli e ' +
+      '\nAttenzione: la PR tocca il backend ma il Supabase locale è spento. Test pgTAP, controlli e ' +
         'prova di robustezza li farà la CI; per farli ora: npm run db:avvia, poi ripeti il push.',
     );
     return true;
   }
+  if (postino && !esegui('npm run postino:integrazione')) return false;
+  if (!database) return true;
   if (!esegui('npm run db:test') || !esegui('npm run db:controlli') || !esegui('npm run db:stress'))
     return false;
   if (!esegui('npm run db:tipi')) return false;
@@ -96,6 +167,8 @@ function controllaDatabase() {
 function hook(stdin) {
   const commit = commitDaControllare(stdin);
   if (commit.length === 0) return 0; // solo cancellazioni di branch
+  // Migrazioni e differenze si confrontano con il main di adesso, come fa la CI.
+  prova(['fetch', '--quiet', 'origin', 'main']);
   const head = git(['rev-parse', 'HEAD']);
   const pulita = cartellaPulita();
   if (!pulita)
@@ -116,6 +189,17 @@ function hook(stdin) {
     return 1;
   }
 
+  if (branchRemoti(stdin).some((nome) => findBranchProblems(nome).length > 0)) {
+    console.error('\nPush fermato: il nome del branch non è ammesso (docs/flusso-git.md).');
+    return 1;
+  }
+  for (const sha of commit) {
+    if (!controllaComeInCi(sha, fileCambiati(sha), completa)) {
+      console.error('\nPush fermato: un controllo che gira anche in CI non è passato (sopra).');
+      return 1;
+    }
+  }
+
   if (completa) {
     let segno = null;
     try {
@@ -131,11 +215,17 @@ function hook(stdin) {
     }
   }
 
-  if (cambiati.some((file) => file === '(tutto)' || file.startsWith('supabase/'))) {
-    if (!controllaDatabase()) {
-      console.error('\nPush fermato: i controlli del database non sono passati.');
-      return 1;
-    }
+  const prove = proveConDatabase(cambiati);
+  if ((prove.database || prove.postino) && !controllaDatabase(prove)) {
+    console.error('\nPush fermato: i controlli del backend non sono passati.');
+    return 1;
+  }
+
+  if (completa && jobsNeeded(cambiati).schermate) {
+    console.warn(
+      '\nLe schermate su tutti i dispositivi le prova la CI (qui durano troppo). Se hai cambiato la ' +
+        'UI, prima della PR prova le schermate toccate: npm run schermate -- --nomi <inizio del nome>',
+    );
   }
   return 0;
 }
@@ -163,4 +253,4 @@ function main([modo]) {
 
 if (require.main === module) process.exit(main(process.argv.slice(2)));
 
-module.exports = { commitDaControllare };
+module.exports = { commitDaControllare, branchRemoti, proveConDatabase, ASPETTO, EXPO_DOCTOR };
