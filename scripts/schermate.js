@@ -463,8 +463,8 @@ function fineGiornata(giorno, ruolo, confermata) {
     [0, '09:30', 'Andrea Pellegrino', 3],
     [1, '10:00', 'Tommaso Longobardi', 0, { prende_timbro: false, carta_piena: true }],
     [0, '10:30', 'Massimiliano Alessandro Buonanotte', 0],
-    [2, '11:15', 'Marco Rossi', 2],
-    [1, '12:00', 'Franco (senza app)', 3, { prende_timbro: false, cliente_id: null }],
+    [2, '11:15', null, 2, { prende_timbro: false, cliente_id: null }], // account eliminato
+    [1, '12:00', 'Franco Pace', 3],
     [3, '15:00', 'Gabriele Napolitano', 1],
     [0, '18:30', 'Enzo Capuano', 1],
   ];
