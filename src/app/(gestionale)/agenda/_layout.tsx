@@ -22,6 +22,7 @@ export default function LayoutAgenda() {
       <Stack.Screen name="index" options={{ title: 'Agenda' }} />
       {/* Il nuovo appuntamento è una pagina intera, con la sua testata (freccia e nome). */}
       <Stack.Screen name="nuovo" dangerouslySingular options={{ title: 'Nuovo appuntamento' }} />
+      <Stack.Screen name="fine-giornata" dangerouslySingular options={{ title: 'Fine giornata' }} />
       {/* Il dettaglio è un pannello (o una finestra da 900 punti) sopra l'agenda, che resta visibile
         sotto il velo: la schermata è trasparente e senza animazione, anima il pannello. Un doppio
         tocco su un blocco non apre due volte lo stesso appuntamento. */}

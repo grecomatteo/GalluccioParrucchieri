@@ -21,6 +21,7 @@ import {
   PulsanteNuovo,
 } from '@/components/agenda';
 import { AvvisoInLinea } from '@/components/avviso';
+import { AvvisoGiornate } from '@/components/fine-giornata';
 import { ErroreSezione } from '@/components/home/sezione';
 import { Segmenti, type Segmento } from '@/components/segmenti';
 import { GruppoSkeleton } from '@/components/skeleton';
@@ -299,6 +300,7 @@ export default function Agenda() {
               }
             />
           ) : null}
+          <AvvisoGiornate attiva={attiva} />
           {elenco && barbieri ? (
             <PilloleBarbieri
               barbieri={filtri}

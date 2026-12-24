@@ -132,6 +132,22 @@ const perHint: Record<string, (c: ContestoErrore) => Testo> = {
     titolo: 'Questa chiusura è già finita',
     testo: 'Non c’è più niente da riaprire. Ti mostriamo com’è adesso.',
   }),
+  // Conferma di fine giornata (0054).
+  oltre_limite: () => ({
+    azione: 'ricarica',
+    titolo: 'È passato troppo tempo per confermare questo giorno',
+    testo: 'Gli appuntamenti rimasti li sistema il proprietario, uno alla volta.',
+  }),
+  non_tuo: () => ({
+    azione: 'ricarica',
+    titolo: 'Puoi confermare solo i tuoi appuntamenti',
+    testo: 'Uno è passato a un altro barbiere. Ti mostriamo com’è adesso.',
+  }),
+  gia_confermato: () => ({
+    azione: 'ricarica',
+    titolo: 'Questa giornata è già confermata',
+    testo: 'Per cambiare idea su un appuntamento usa Correggi, in Fine giornata.',
+  }),
   // Appuntamenti fissi (0036).
   nessuna_data: () => ({
     azione: 'ricarica',

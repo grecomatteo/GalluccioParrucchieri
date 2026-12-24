@@ -39,11 +39,12 @@ export function giorniDelSegnale(payload: unknown): string[] {
 
 /**
  * La lettura in cache con questa chiave contiene il giorno? Agenda: `dal` e i `giorni` dopo;
- * annullati: solo `dal`. Le altre chiavi sotto `agende` (nessuna, per ora) no.
+ * annullati e fine giornata: solo il loro giorno. L'elenco dei giorni da confermare li riguarda tutti.
  */
 export function chiaveContieneGiorno(chiave: readonly unknown[], giorno: string): boolean {
   const [, , , primo, secondo] = chiave;
-  if (primo === 'annullati') return secondo === giorno;
+  if (primo === 'da-confermare') return true;
+  if (primo === 'annullati' || primo === 'fine-giornata') return secondo === giorno;
   if (typeof primo !== 'string' || !dataValida(primo)) return false;
   const quanti = typeof secondo === 'number' ? secondo : 1;
   return primo <= giorno && giorno < aggiungiGiorni(primo, quanti);

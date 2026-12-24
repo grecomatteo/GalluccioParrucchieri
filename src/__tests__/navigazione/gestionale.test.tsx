@@ -38,6 +38,8 @@ jest.mock('@/lib/ruolo', () => {
       ),
   };
 });
+// La card "Fine giornata" ha i suoi test (schermata-fine-giornata.test.tsx).
+jest.mock('@/components/fine-giornata', () => ({ CardFineGiornata: () => null }));
 jest.mock('@/lib/accesso/provider', () => ({ usePrecaricaProvider: () => undefined }));
 jest.mock('@/lib/sessione', () => ({
   useSessione: () => ({ sessione: { user: { id: 'u' } }, caricamento: false, configurato: true }),
