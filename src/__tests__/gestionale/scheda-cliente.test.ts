@@ -69,6 +69,8 @@ describe('storico', () => {
       sconto_percento: 20,
     },
     { tipo: 'premio_tolto', quando, premio_id: 'p', chi: 'Dario R.', sconto_percento: 20 },
+    { tipo: 'premio_rimesso', quando, premio_id: 'p', chi: 'Luigi G.', sconto_percento: 20 },
+    { tipo: 'scheda_collegata', quando, chi: 'Luigi G.' },
   ];
 
   it('ogni tipo ha le sue parole', () => {
@@ -86,6 +88,8 @@ describe('storico', () => {
       'Premio usato | con il QR da Luigi G. | 20%',
       'Premio usato | senza QR | 20%',
       'Premio tolto | da Dario R. | 20%',
+      'Premio rimesso | da Luigi G. | 20%',
+      'Scheda collegata all’account | da Luigi G.',
     ]);
     expect(new Set(lette.map((r) => r.chiave)).size).toBe(righe.length);
   });

@@ -129,6 +129,34 @@ select public.salone_rimetti_premio(${q(p)}) \\g /dev/null`,
             )
             .join(''),
       ),
+      // Li usa un barbiere e li rimette il proprietario, mentre l'account del barbiere si elimina
+      // dal pannello o dall'app: la riga del registro porta il suo nome solo se c'è ancora, senza stalli.
+      psql(
+        alVia(q, via) +
+          premi
+            .map((p) =>
+              come(staff[1], `select public.salone_usa_premio(${q(p)}) \\g /dev/null`).concat(
+                'select pg_sleep(0.02) \\g /dev/null\n',
+              ),
+            )
+            .join(''),
+      ),
+      psql(
+        alVia(q, via) +
+          ripeti(
+            3,
+            () =>
+              'select pg_sleep(0.08) \\g /dev/null\n' +
+              premi
+                .map((p) =>
+                  come(
+                    dati.proprietario,
+                    `select public.salone_rimetti_premio(${q(p)}) \\g /dev/null`,
+                  ),
+                )
+                .join(''),
+          ),
+      ),
       psql(
         alVia(q, via) +
           ripeti(16, (i) =>
@@ -156,7 +184,9 @@ select public.salone_rimetti_premio(${q(p)}) \\g /dev/null`,
       psql(
         alVia(q, via) +
           'select pg_sleep(0.3) \\g /dev/null\n' +
-          come(staff[1], 'select public.elimina_account() \\g /dev/null'),
+          (giro % 2 === 0
+            ? `delete from auth.users where id = ${q(staff[1])};`
+            : come(staff[1], 'select public.elimina_account() \\g /dev/null')),
       ),
     ]);
     inattesi.push(
