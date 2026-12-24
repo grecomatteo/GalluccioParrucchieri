@@ -103,6 +103,31 @@ describe('PannelloDalBasso', () => {
     expect(screen.getByTestId('pannello-contenuto').props.scrollEnabled).toBe(true);
   });
 
+  // 0.3.0-P19: nel browser e nei test la tastiera del telefono non c'è. Qui si controlla che il
+  // contenuto stia nello scorrevole che la segue, nel modo che fa salire anche il pannello.
+  it('il contenuto segue la tastiera, e i pulsanti si toccano senza chiuderla prima', async () => {
+    await render(<Pannello visibile />);
+    expect(screen.getByTestId('pannello-contenuto').props).toMatchObject({
+      mode: 'layout',
+      keyboardShouldPersistTaps: 'handled',
+    });
+    expect(screen.getByTestId('pannello-contenuto').props.bottomOffset).toBeGreaterThan(
+      tema.misura.pulsantePrincipale,
+    );
+  });
+
+  it('pieno: alto quanto si può, qualunque sia il contenuto', async () => {
+    await render(
+      conMargini(
+        <PannelloDalBasso visibile pieno onChiudi={() => {}}>
+          <Testo>Contenuto</Testo>
+        </PannelloDalBasso>,
+      ),
+    );
+    const { height } = ReactNative.Dimensions.get('window');
+    expect(screen.getByTestId('pannello')).toHaveStyle({ height: height - metriche.insets.top });
+  });
+
   it('aperto: titolo, contenuto, raggio in alto e margine sopra la barra di sistema', async () => {
     await render(<Pannello visibile />);
     expect(screen.getByRole('header', { name: 'Spostare?' })).toBeTruthy();

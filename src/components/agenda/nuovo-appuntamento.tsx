@@ -197,6 +197,15 @@ export function NuovoAppuntamento({
   );
   const [giorno, setGiorno] = useState<string | null>(null);
   const [pannello, setPannello] = useState<Pannello | null>(null);
+  const pannelloScelte =
+    pannello?.tipo === 'servizio' ||
+    pannello?.tipo === 'barbiere' ||
+    pannello?.tipo === 'quando' ||
+    pannello?.tipo === 'ripete' ||
+    pannello?.tipo === 'fino';
+  // Mentre scende il pannello tiene il suo contenuto: svuotarlo subito lo farebbe accorciare.
+  const [sceltaAperta, setSceltaAperta] = useState<Pannello | null>(null);
+  if (pannelloScelte && pannello !== sceltaAperta) setSceltaAperta(pannello);
   const [avviso, setAvviso] = useState<
     | (Pick<ErroreSalone, 'titolo' | 'testo'> & {
         vedi?: string | null;
@@ -550,12 +559,6 @@ export function NuovoAppuntamento({
 
   const pronto = catalogo.data && fuso;
   const senzaApp = !spostando && !fisso && chi !== null && chi.tipo !== 'app';
-  const pannelloScelte =
-    pannello?.tipo === 'servizio' ||
-    pannello?.tipo === 'barbiere' ||
-    pannello?.tipo === 'quando' ||
-    pannello?.tipo === 'ripete' ||
-    pannello?.tipo === 'fino';
   // Il pulsante della serie dice quanti appuntamenti nascono, a date lette (mai le vecchie).
   const anteprimaPronta = serie && anteprima.data && !anteprima.isPlaceholderData;
   const daCreare = anteprimaPronta && anteprima.data ? quantiDaCreare(anteprima.data, true) : null;
@@ -721,22 +724,23 @@ export function NuovoAppuntamento({
 
       <PannelloDalBasso
         visibile={pannelloScelte}
+        pieno={sceltaAperta?.tipo === 'quando'}
         onChiudi={() => setPannello(null)}
         titolo={
-          pannello?.tipo === 'servizio'
+          sceltaAperta?.tipo === 'servizio'
             ? 'Servizio'
-            : pannello?.tipo === 'barbiere'
+            : sceltaAperta?.tipo === 'barbiere'
               ? 'Barbiere'
-              : pannello?.tipo === 'ripete'
+              : sceltaAperta?.tipo === 'ripete'
                 ? 'Si ripete'
-                : pannello?.tipo === 'fino'
+                : sceltaAperta?.tipo === 'fino'
                   ? 'Fino al'
                   : 'Giorno e ora'
         }
       >
-        {pannello?.tipo === 'servizio' ? (
+        {sceltaAperta?.tipo === 'servizio' ? (
           <SceltaServizio servizi={servizi} scelto={servizioId} onScegli={scegliServizio} />
-        ) : pannello?.tipo === 'barbiere' ? (
+        ) : sceltaAperta?.tipo === 'barbiere' ? (
           <SceltaBarbiere
             barbieri={chiFa}
             scelto={barbiereId}
@@ -746,7 +750,7 @@ export function NuovoAppuntamento({
               setPannello(null);
             }}
           />
-        ) : pannello?.tipo === 'quando' && servizio && barbiere && fuso && giornoMostrato ? (
+        ) : sceltaAperta?.tipo === 'quando' && servizio && barbiere && fuso && giornoMostrato ? (
           <SceltaQuando
             servizioId={servizio.id}
             barbiereId={barbiere.barbiere.id}
@@ -762,7 +766,7 @@ export function NuovoAppuntamento({
               setPannello(null);
             }}
           />
-        ) : pannello?.tipo === 'ripete' && giornoSettimana ? (
+        ) : sceltaAperta?.tipo === 'ripete' && giornoSettimana ? (
           <SceltaCadenza
             giornoSettimana={giornoSettimana}
             senzaMai={Boolean(fisso)}
@@ -773,7 +777,7 @@ export function NuovoAppuntamento({
               setPannello(null);
             }}
           />
-        ) : pannello?.tipo === 'fino' && primoGiorno && fino ? (
+        ) : sceltaAperta?.tipo === 'fino' && primoGiorno && fino ? (
           <SceltaFino
             primo={primoGiorno}
             fino={fino}
