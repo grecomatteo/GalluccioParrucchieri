@@ -730,7 +730,11 @@ Voci del thread "Organizzare le prove della 0.2" (report in `docs/prove/report/`
   - **Elenchi oltre 1000 righe.** `annullati_salone` (un giorno) e `miei_appuntamenti` (un cliente) si fermano a 1000: numeri che il salone non raggiunge.
   - **Per l'informativa:** nessun dato personale nuovo. **Store:** nessun impatto.
 
-<<<<<<< HEAD
+### T3-29 · Altezza degli appuntamenti brevi in agenda
+
+- **Origine:** revisione grafica e di accessibilità della 0.3.0 (0.3.0-P23): nella vista Giorno un appuntamento da 20 minuti è alto 22 punti, sotto i 24 di WCAG 2.5.8 e i nostri 44.
+- **Opzioni:** più alti (quarto d'ora di 24 punti) · un po' più alti (20) · come sono (18).
+- **Stato:** Deciso (Matteo, 24/12/2026) con la terza: si vedono più ore insieme. Chi ha difficoltà a toccarli usa la vista Elenco, che apre gli stessi appuntamenti con righe grandi. Per cambiare idea basta il token `agenda.quarto`.
 
 ## Home e barra del menu (24/12/2026)
 
@@ -745,15 +749,6 @@ Voci del thread "Organizzare le prove della 0.2" (report in `docs/prove/report/`
 - **Origine:** il Liquid Glass esiste solo su iOS 26 e successivi.
 - **Opzioni:** sfocatura su tutti gli Android; sfocatura solo da Android 12; mai.
 - **Stato:** Scelta la sfocatura solo da Android 12 e sugli iPhone precedenti a iOS 26 (`expo-blur`); sugli Android più vecchi fondo pieno, perché lì sfocare è lento. **Da fare:** oggi c'è il fondo pieno ovunque non ci sia iOS 26, perché `npm audit` ferma ogni PR che aggiunge un pacchetto (F0-03). Il codice è pronto in `/mnt/project-files/handoff/home-e-barra/con-expo-blur.patch`; poi va misurato lo scorrimento su un Android economico vero, e se scatta si resta sul fondo pieno. Nessun dato personale coinvolto: il vetro è disegnato sul telefono.
-  \=======
-
-### T3-29 · Altezza degli appuntamenti brevi in agenda
-
-- **Origine:** revisione grafica e di accessibilità della 0.3.0 (0.3.0-P23): nella vista Giorno un appuntamento da 20 minuti è alto 22 punti, sotto i 24 di WCAG 2.5.8 e i nostri 44.
-- **Opzioni:** più alti (quarto d'ora di 24 punti) · un po' più alti (20) · come sono (18).
-- **Stato:** Deciso (Matteo, 24/12/2026) con la terza: si vedono più ore insieme. Chi ha difficoltà a toccarli usa la vista Elenco, che apre gli stessi appuntamenti con righe grandi. Per cambiare idea basta il token `agenda.quarto`.
-
-> > > > > > > origin/main
 
 ## Tappa 4 (fedeltà)
 
