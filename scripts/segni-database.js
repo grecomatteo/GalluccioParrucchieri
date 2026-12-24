@@ -1,6 +1,6 @@
 // Ricorda quali prove con il database sono già passate, per non ripeterle a ogni push: rifarle
 // costa più di dieci minuti anche quando il commit nuovo cambia solo un testo o una schermata.
-// Lo usano l'hook pre-push e `npm run db:verifica` (scripts/controllo-push.js).
+// Lo usano l'hook pre-push e `node scripts/controllo-push.js database` (scripts/controllo-push.js).
 //
 // Una prova si salta solo se è passata con la stessa impronta, fatta di:
 //   - il contenuto dei file che quella prova guarda, com'è nella cartella (anche non nel commit);

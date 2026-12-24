@@ -40,7 +40,7 @@ npm run verify
 
 Esegue in ordine: controllo formato (Prettier), lint (ESLint, zero warning), typecheck (TypeScript), test (Jest), build (export Expo per iOS, Android e web). Se fallisce, non si fa push.
 
-Se la PR tocca `supabase/`, con il backend locale avviato lancia anche `npm run db:verifica`, che fa tutte le prove con il database (in CI le eseguono i job Database e Postino).
+Se la PR tocca `supabase/`, con il backend locale avviato lancia anche `node scripts/controllo-push.js database`, che fa tutte le prove con il database (in CI le eseguono i job Database e Postino).
 
 Al commit gira già l'hook `pre-commit`: formatta e controlla i file toccati, poi typecheck e test.
 

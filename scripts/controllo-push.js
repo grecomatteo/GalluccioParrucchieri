@@ -4,7 +4,7 @@
 //
 //   node scripts/controllo-push.js hook    dall'hook .husky/pre-push (riceve i ref su stdin)
 //   node scripts/controllo-push.js segna   in fondo a `npm run verify`: annota il commit verificato
-//   node scripts/controllo-push.js database   `npm run db:verifica`: le prove con il database del punto 5
+//   node scripts/controllo-push.js database   `node scripts/controllo-push.js database`: le prove con il database del punto 5
 //
 // Cosa fa l'hook, con la stessa regola della CI (scripts/ci-changes.js):
 //   1. formato: se Prettier trova file non formattati li formatta e ferma il push (resta da fare
