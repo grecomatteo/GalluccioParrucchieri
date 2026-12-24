@@ -18,6 +18,7 @@ import { Testo, Titolo } from '@/components/testo';
 import { useMargineInAlto } from '@/components/zona-sicura';
 import { useMieiAppuntamenti, useRileggiSeManca, type Appuntamento } from '@/lib/appuntamenti';
 import { useAggiungiAlCalendario } from '@/lib/calendario/usa';
+import { rigaConfermaCarta, useMiaCarta } from '@/lib/carta';
 import { larghezzaColonna } from '@/lib/navigazione/colonna-cliente';
 import { useMenuInAlto } from '@/lib/navigazione/menu-cliente';
 import { adessoServer } from '@/lib/orologio';
@@ -82,6 +83,7 @@ export function PassoConferma({ id, onFine, onAppuntamenti, da }: PropsPassoConf
           oreLimite={regole.data.oreLimiteModifica}
           salone={salone.data ?? null}
           vecchio={vecchio}
+          spostamento={da !== undefined}
         />
       ) : (
         <NonTrovata
@@ -188,6 +190,7 @@ function Contenuto({
   oreLimite,
   salone,
   vecchio,
+  spostamento,
 }: {
   appuntamento: Appuntamento;
   fuso: string;
@@ -195,9 +198,12 @@ function Contenuto({
   salone: DatiSalone | null;
   /** L'appuntamento spostato, se è uno spostamento e si trova fra i suoi. */
   vecchio?: Appuntamento;
+  spostamento: boolean;
 }) {
   const collegamenti = salone ? collegamentiContatti(salone.contatti, Platform.OS) : {};
   const calendario = useAggiungiAlCalendario(fuso, salone?.contatti ?? null);
+  // La conferma non aspetta la carta: se non si legge, la riga non c'è e nessuno se ne accorge.
+  const carta = useMiaCarta().data;
   // Già dentro il limite secondo il server (prenotato poco prima): come il server, dentro solo
   // dopo `modificabile_fino`. Spostare o disdire si fa solo con il salone.
   const bloccato = a.modificabileFino !== null && a.modificabileFino < adessoServer();
@@ -244,6 +250,11 @@ function Contenuto({
           style={{ alignSelf: 'flex-start' }}
           testID="conferma-contatto"
         />
+      ) : null}
+      {carta && !spostamento ? (
+        <Testo colore="suOro" testID="conferma-carta">
+          {rigaConfermaCarta(carta)}
+        </Testo>
       ) : null}
       <View style={{ flex: 1 }} />
       <View style={{ gap: tema.spazio.xs }}>

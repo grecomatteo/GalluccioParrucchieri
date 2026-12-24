@@ -9,7 +9,7 @@ import { TitoloPagina } from '@/components/titolo-pagina';
 import { chiudiSessioneRifiutata } from '@/lib/accesso/uscita';
 import { tornaIndietro } from '@/lib/navigazione/indietro';
 import { RichiedeAccesso } from '@/lib/navigazione/richiede-accesso';
-import { parametroUuid } from '@/lib/prenotazione/parametri';
+import { parametroUuid, rottaRiprenota } from '@/lib/prenotazione/parametri';
 import { metadatiPrivati } from '@/lib/salone/sito';
 
 export function generateMetadata() {
@@ -44,13 +44,7 @@ export default function Appuntamento() {
             onSposta={(daSpostare) =>
               router.push({ pathname: '/appuntamenti/sposta', params: { id: daSpostare } })
             }
-            // Riprenotare è una prenotazione nuova: si va nella scheda Prenota (passo 2, o passo 1
-            // se il servizio non c'è più o ce n'è già uno in programma).
-            onRiprenota={({ servizio, barbiere }) =>
-              servizio
-                ? router.navigate({ pathname: '/prenota/orario', params: { servizio, barbiere } })
-                : router.navigate('/prenota')
-            }
+            onRiprenota={(come) => router.navigate(rottaRiprenota(come))}
           />
         )}
       </RichiedeAccesso>
