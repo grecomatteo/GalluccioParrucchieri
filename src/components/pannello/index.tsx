@@ -19,6 +19,8 @@ import { Titolo } from '@/components/testo';
 import { useMarginiDelloSchermo } from '@/components/zona-sicura';
 import { tema, useLarghezza } from '@/theme';
 
+import { ProviderDentroPannello } from './tono';
+
 /** Si chiude se trascinato oltre un terzo della sua altezza, o con un colpo deciso verso il basso. */
 export const sogliaChiusura = 1 / 3;
 export const velocitaChiusura = 800;
@@ -233,7 +235,9 @@ export function PannelloDalBasso({
               onContentSizeChange={(_, alta) => setAltezzaContenuto(alta)}
             >
               {titolo ? <Titolo livello="s">{titolo}</Titolo> : null}
-              <ColoreSkeleton value="superficieAlta">{children}</ColoreSkeleton>
+              <ColoreSkeleton value="superficieAlta">
+                <ProviderDentroPannello value={true}>{children}</ProviderDentroPannello>
+              </ColoreSkeleton>
             </ScrollView>
           </Animated.View>
         </GestureDetector>

@@ -430,7 +430,8 @@ function FotoDelBarbiere({
         {fotocameraDisponibile() ? (
           <View style={{ flexGrow: 1, flexBasis: 160 }}>
             <Pulsante
-              titolo="Scatta una foto"
+              titolo="Fotocamera"
+              etichetta="Scatta una foto con la fotocamera"
               variante="secondario"
               icona="fotocamera"
               onPress={() => onScegli('fotocamera')}
@@ -441,7 +442,8 @@ function FotoDelBarbiere({
         ) : null}
         <View style={{ flexGrow: 1, flexBasis: 160 }}>
           <Pulsante
-            titolo={web ? 'Scegli una foto' : 'Scegli dalla galleria'}
+            titolo={web ? 'Scegli una foto' : 'Galleria'}
+            etichetta={web ? undefined : 'Scegli una foto dalla galleria'}
             variante="secondario"
             icona="immagine"
             onPress={() => onScegli('galleria')}
@@ -597,7 +599,7 @@ function PannelloDelBarbiere({
           </>
         ) : null}
         <Pulsante
-          titolo="Annulla"
+          titolo="Lascia com’è"
           variante="secondario"
           disattivato={salvataggio}
           onPress={onChiudi}

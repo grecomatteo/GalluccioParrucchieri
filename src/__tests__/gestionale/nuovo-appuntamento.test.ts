@@ -214,8 +214,8 @@ describe('testi delle righe', () => {
   const adesso = new Date('2026-12-14T10:00:00Z');
 
   it('servizio con durata e prezzo', () => {
-    expect(testoServizio('Taglio', 30, 1800)).toBe('Taglio · 30 min · 18 €');
-    expect(testoServizio('Colore', 90, 4550)).toBe('Colore · 1 h 30 min · 45,50 €');
+    expect(testoServizio('Taglio', 30, 1800)).toBe('Taglio · 30 min · 18\u00a0€');
+    expect(testoServizio('Colore', 90, 4550)).toBe('Colore · 1 h 30 min · 45,50\u00a0€');
   });
 
   it('quando, con l’anno solo se cambia', () => {

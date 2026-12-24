@@ -217,6 +217,7 @@ function ContenutoProfilo() {
             icona="scarica"
             onPress={() => void scarica()}
             inCorso={scarico === 'in-corso'}
+            freccia={false}
             testID="scarica-dati"
           />
           {avvisoScarico ? <AvvisoInLinea>{avvisoScarico}</AvvisoInLinea> : null}
@@ -234,7 +235,7 @@ function ContenutoProfilo() {
         </View>
       </Sezione>
 
-      <View style={{ gap: tema.spazio.m, alignItems: 'flex-start' }}>
+      <View style={{ gap: tema.spazio.m }}>
         <RigaDiElenco
           titolo="Esci"
           sottotitolo={inCorso === 'esci' ? 'Esco…' : undefined}
@@ -242,7 +243,7 @@ function ContenutoProfilo() {
           icona="esci"
           onPress={() => void esegui('esci', () => esciDalDispositivo(supabase()))}
           separatore={false}
-          style={{ alignSelf: 'stretch' }}
+          freccia={false}
         />
         <Pulsante
           titolo="Elimina l'account"

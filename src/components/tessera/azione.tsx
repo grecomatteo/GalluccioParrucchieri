@@ -68,7 +68,7 @@ export function TesseraAzione({
       {marchio ? (
         <Marchio nome="whatsapp" />
       ) : icona ? (
-        <Icona nome={icona} colore={colore} decorativa />
+        <Icona nome={icona} misura="tessera" colore={colore} decorativa />
       ) : null}
       <Testo stile="secondario" colore={colore} numberOfLines={1}>
         {titolo}

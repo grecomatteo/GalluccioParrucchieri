@@ -149,7 +149,7 @@ export default function IlMioAccount() {
           />
         </GruppoRighe>
 
-        <View style={{ gap: tema.spazio.m, alignItems: 'flex-start' }}>
+        <View style={{ gap: tema.spazio.m }}>
           <RigaDiElenco
             titolo="Esci"
             sottotitolo={inCorso === 'esci' ? 'Esco…' : undefined}
@@ -157,7 +157,7 @@ export default function IlMioAccount() {
             icona="esci"
             onPress={() => void esegui('esci', () => esciDalDispositivo(supabase()))}
             separatore={false}
-            style={{ alignSelf: 'stretch' }}
+            freccia={false}
           />
           <Pulsante
             titolo="Elimina l'account"

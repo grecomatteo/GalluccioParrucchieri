@@ -9,7 +9,7 @@ import { Testo } from '@/components/testo';
 import type { Appuntamento } from '@/lib/appuntamenti';
 import { etichettaRiprenota, quandoTaglio } from '@/lib/carta';
 import { adessoServer } from '@/lib/orologio';
-import { prezzoBreve } from '@/lib/salone/appuntamento';
+import { prezzoSeCe } from '@/lib/prezzo';
 import { tema } from '@/theme';
 import { useInColonna } from '@/theme/scala-sito';
 
@@ -26,7 +26,7 @@ const larghezzaMinima = tema.misura.avatar * 2;
 export const RigaTaglio = memo(function RigaTaglio({ taglio, fuso, onRiprenota }: PropsRigaTaglio) {
   const inColonna = useInColonna();
   const adesso = adessoServer();
-  const prezzo = prezzoBreve(taglio.prezzoCentesimi);
+  const prezzo = prezzoSeCe(taglio.prezzoCentesimi);
   return (
     <View
       testID={`taglio-${taglio.id}`}

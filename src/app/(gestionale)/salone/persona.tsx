@@ -362,15 +362,13 @@ function Modulo({
       {avviso ? <AvvisoInLinea>{avviso}</AvvisoInLinea> : null}
 
       {persona ? (
-        <View style={{ alignItems: 'flex-start' }}>
-          <Pulsante
-            titolo={sonoIo ? 'Togli il mio accesso' : 'Togli l’accesso'}
-            variante="pericolo"
-            disattivato={soloLettura || aggiungi.isPending}
-            onPress={() => setConferma(true)}
-            testID="togli-accesso"
-          />
-        </View>
+        <Pulsante
+          titolo={sonoIo ? 'Togli il mio accesso' : 'Togli l’accesso'}
+          variante="pericolo"
+          disattivato={soloLettura || aggiungi.isPending}
+          onPress={() => setConferma(true)}
+          testID="togli-accesso"
+        />
       ) : null}
 
       {persona ? (

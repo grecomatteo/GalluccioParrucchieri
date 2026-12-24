@@ -85,15 +85,6 @@ export async function leggiServiziDelSalone(client: ClientSupabase): Promise<Ser
 // ---------------------------------------------------------------------------------------------
 // Testi delle righe
 
-/** "Gratis", "18 €", "22,50 €". */
-export function testoPrezzoServizio(centesimi: number): string {
-  if (centesimi <= 0) return 'Gratis';
-  const euro = Math.trunc(centesimi / 100);
-  const cent = centesimi % 100;
-  const intero = String(euro).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  return cent === 0 ? `${intero} €` : `${intero},${String(cent).padStart(2, '0')} €`;
-}
-
 /** I barbieri attivi che lo fanno, nell'ordine del salone, con la durata che vale per ognuno. */
 export function chiLoFa(
   servizio: ServizioDelSalone,

@@ -593,7 +593,7 @@ describe('conferma dello spostamento', () => {
     await render(<Spostato />, { wrapper: Contenitore });
     expect(await screen.findByRole('image', { name: 'Spostamento confermato' })).toBeTruthy();
     expect(screen.getByTestId('conferma-spostato')).toHaveTextContent(
-      'Spostato da giovedì 10 dicembre alle 17:30. Il prezzo ora è 22,00 €. Se l’avevi nel calendario, togli l’evento vecchio.',
+      'Spostato da giovedì 10 dicembre alle 17:30. Il prezzo ora è 22 €. Se l’avevi nel calendario, togli l’evento vecchio.',
     );
     // I timbri si dicono prenotando: uno spostamento non ne aggiunge.
     await waitFor(() => expect(client.getQueryState(['carta', 'u1'])?.status).toBe('success'));

@@ -12,6 +12,8 @@ Dal [report di prova della 0.3.0](docs/prove/report/REPORT-0.3.0-2026-12-23.md).
 - **Agenda su iPhone**: pause, assenze e zone chiuse mostrano di nuovo le righe oblique invece di un blocco nero (P14).
 - **Numero di appuntamenti**: sul telefono, nella vista Giorno, conta quelli del barbiere scelto e non di tutto il salone (P16).
 - **Giorno e ora**: cambiando giorno il pannello resta fermo, con le sagome al posto degli orari; le sagome ora si vedono in tutti i pannelli (P15). Negli orari l'ultima riga ha le tessere larghe come le altre.
+- **Schermate più coerenti**: "Fotocamera" e "Galleria" alti uguali, Chiama e WhatsApp con la stessa misura, le azioni per eliminare sempre rosse e larghe uguali, "Aggiungi" sempre con il "+", i prezzi scritti ovunque "22 €" e i pulsanti dei pannelli più visibili (P22, P23).
+- **Ordine di servizi e barbieri**: chi non riesce a trascinare tocca la maniglia e usa "Sposta su" e "Sposta giù".
 - **Agenda da tastiera**: chiuso un appuntamento, il fuoco torna dov'era e non all'inizio della pagina (P3).
 - **Indirizzi**: chiuso un dettaglio aperto da un collegamento, l'indirizzo torna pulito (P5).
 - **Testi**: niente doppio punto dopo "Luigi G.", "gli 8 appuntamenti", "1 avvisato" (P6).

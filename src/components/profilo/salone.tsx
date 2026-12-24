@@ -35,10 +35,20 @@ export function SaloneNelProfilo({ salone }: { salone: DatiSalone }) {
         }
       : null,
     c.whatsapp && collegamenti.whatsapp
-      ? { titolo: 'WhatsApp', sottotitolo: 'Scrivi al salone', url: collegamenti.whatsapp }
+      ? {
+          titolo: 'WhatsApp',
+          sottotitolo: 'Scrivi al salone',
+          marchio: 'whatsapp' as const,
+          url: collegamenti.whatsapp,
+        }
       : null,
     c.instagram && collegamenti.instagram
-      ? { titolo: 'Instagram', sottotitolo: `@${c.instagram}`, url: collegamenti.instagram }
+      ? {
+          titolo: 'Instagram',
+          sottotitolo: `@${c.instagram}`,
+          marchio: 'instagram' as const,
+          url: collegamenti.instagram,
+        }
       : null,
   ].filter((r) => r !== null);
   return (
@@ -51,6 +61,7 @@ export function SaloneNelProfilo({ salone }: { salone: DatiSalone }) {
               titolo={r.titolo}
               sottotitolo={r.sottotitolo}
               icona={'icona' in r ? r.icona : undefined}
+              marchio={'marchio' in r ? r.marchio : undefined}
               onPress={() => apriCollegamento(r.url)}
               separatore={i < righe.length - 1}
             />
