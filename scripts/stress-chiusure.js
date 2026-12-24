@@ -11,7 +11,7 @@
 //   della spec, doppia in CI), in transazioni annullate.
 'use strict';
 
-const { soglia } = require('./stress-tempi');
+const { mediana, soglia, misuraEntro } = require('./stress-tempi');
 
 const GIRI = 5;
 const CLIENTI_GIRO = 30;
@@ -242,28 +242,24 @@ select public.chiudi_e_annulla(${q(barbieri[2])}::uuid, (current_date + 200)::ti
 select 'ms:' || extract(epoch from (clock_timestamp() - :'t0'::timestamptz)) * 1000;
 select 'annullati:' || count(*) from public.appuntamenti where chiusura_id = :'cid'::uuid;
 rollback;`;
+    const annullatiPerProva = [];
     const misura = () => {
       const righe = query(lotto);
-      return {
-        ms: Number(righe.find((r) => r.startsWith('ms:')).slice(3)),
-        annullati: Number(righe.find((r) => r.startsWith('annullati:')).slice(10)),
-      };
+      annullatiPerProva.push(Number(righe.find((r) => r.startsWith('annullati:')).slice(10)));
+      return Number(Number(righe.find((r) => r.startsWith('ms:')).slice(3)).toFixed(1));
     };
     misura(); // riscaldamento
-    const prove = [misura(), misura(), misura()];
-    const tempi = prove.map((p) => p.ms).sort((a, b) => a - b);
-    console.log(
-      `     chiusura di 200 appuntamenti: ${tempi.map((t) => t.toFixed(1)).join(' / ')} ms (${prove[0].annullati} annullati)`,
-    );
+    const tempo = misuraEntro(soglia(500), () => mediana([misura(), misura(), misura()]));
+    console.log(`     chiusura di 200 appuntamenti: ${tempo.ms} ms (mediana)`);
     verifica(
-      prove.every((p) => p.annullati === 200),
+      annullatiPerProva.every((n) => n === 200),
       'chiusure: la chiusura annulla tutti i 200 appuntamenti',
-      `${prove.map((p) => p.annullati).join(',')}`,
+      annullatiPerProva.join(','),
     );
     verifica(
-      tempi[1] < soglia(500),
+      tempo.ok,
       'chiusure: 200 appuntamenti annullati con i messaggi sotto 500 ms',
-      `soglia ${soglia(500)} ms`,
+      tempo.dettaglio,
     );
   } finally {
     if (barbieri.length > 0) {

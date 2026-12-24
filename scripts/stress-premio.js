@@ -9,7 +9,7 @@
 'use strict';
 
 const { randomUUID } = require('node:crypto');
-const { copioneTempi, tempiDa, mediana, soglia } = require('./stress-tempi');
+const { copioneTempi, tempiDa, mediana, soglia, misuraEntro } = require('./stress-tempi');
 const { alVia, tra, righeErrore, nuovoAccount, invariantiFedelta } = require('./stress-fedelta');
 
 const conPremi = (query, q, nome, timbri) => {
@@ -232,23 +232,24 @@ function prestazioniPremio(aiuti) {
   query(`insert into private.codici_premio (premio_id, codice, scade_il)
 select r.id, private.codice_casuale(), now() + interval '2 minutes' from public.premi r where r.stato = 'pronto' limit 5000 on conflict do nothing;`);
   const cliente = conPremi(query, q, 'premio-tempi', 12);
-  const misura = (chi, sql) => mediana(tempiDa(query(come(chi, copioneTempi(sql)))));
-  const mio = misura(cliente, 'select public.mio_codice_premio()');
+  const misura = (limite, chi, sql) =>
+    misuraEntro(soglia(limite), () => mediana(tempiDa(query(come(chi, copioneTempi(sql))))));
+  const mio = misura(10, cliente, 'select public.mio_codice_premio()');
   const codice = codiceDi(aiuti, cliente);
-  for (const [nome, ms, limite] of [
-    ['mio_codice_premio', mio, 10],
+  for (const [nome, limite, tempo] of [
+    ['mio_codice_premio', 10, mio],
     [
       'salone_leggi_codice',
-      misura(dati.proprietario, `select public.salone_leggi_codice(${q(codice)})`),
       15,
+      misura(15, dati.proprietario, `select public.salone_leggi_codice(${q(codice)})`),
     ],
     [
       'salone_usa_codice',
-      misura(dati.proprietario, `select public.salone_usa_codice(${q(codice)})`),
       15,
+      misura(15, dati.proprietario, `select public.salone_usa_codice(${q(codice)})`),
     ],
   ]) {
-    verifica(ms < soglia(limite), `${nome} sotto i ${soglia(limite)} ms`, `${ms} ms`);
+    verifica(tempo.ok, `${nome} sotto i ${soglia(limite)} ms`, tempo.dettaglio);
   }
 }
 

@@ -10,7 +10,7 @@
 'use strict';
 
 const { randomUUID } = require('node:crypto');
-const { copioneTempi, tempiDa, mediana, soglia } = require('./stress-tempi');
+const { copioneTempi, tempiDa, mediana, soglia, misuraEntro } = require('./stress-tempi');
 
 const alVia = (q, istante) =>
   `select pg_sleep(greatest(0, extract(epoch from (${q(istante)}::timestamptz - clock_timestamp())))) \\g /dev/null\n`;
@@ -363,13 +363,13 @@ function prestazioniFedelta(aiuti) {
   const [movimenti] = query(
     `select count(*) from private.movimenti_carta where carta_id = ${carta(q, cliente)}`,
   );
-  const ms = mediana(
-    tempiDa(query(come(cliente, copioneTempi('select public.mia_carta() as carta')))),
+  const tempo = misuraEntro(soglia(10), () =>
+    mediana(tempiDa(query(come(cliente, copioneTempi('select public.mia_carta() as carta'))))),
   );
   verifica(
-    ms < soglia(10),
+    tempo.ok,
     `mia_carta sotto i ${soglia(10)} ms`,
-    `${ms} ms, ${movimenti} movimenti`,
+    `${tempo.dettaglio}, ${movimenti} movimenti`,
   );
 }
 

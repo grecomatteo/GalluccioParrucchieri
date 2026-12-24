@@ -40,7 +40,7 @@ npm run verify
 
 Esegue in ordine: controllo formato (Prettier), lint (ESLint, zero warning), typecheck (TypeScript), test (Jest), build (export Expo per iOS, Android e web). Se fallisce, non si fa push.
 
-Se la PR tocca `supabase/`, con il backend locale avviato lancia anche `npm run db:test` e `npm run db:controlli` (in CI li esegue il job Database).
+Se la PR tocca `supabase/`, con il backend locale avviato lancia anche `node scripts/controllo-push.js database`, che fa tutte le prove con il database (in CI le eseguono i job Database e Postino).
 
 Al commit gira già l'hook `pre-commit`: formatta e controlla i file toccati, poi typecheck e test.
 
@@ -50,7 +50,7 @@ Al push gira l'hook `pre-push` (`scripts/controllo-push.js`), con la stessa rego
 - `npm run verify` se il branch tocca codice o configurazione; non lo ripete se è appena passato sullo stesso commit con la cartella pulita;
 - nome del branch, autori e messaggi dei commit, ordine delle migrazioni rispetto al `main` di adesso;
 - se il branch tocca codice o configurazione: detector dell'aspetto e `npm audit` del postino; se cambia le dipendenze anche `npm audit` dell'app ed `expo-doctor`;
-- se il Supabase locale è acceso: `db:test`, `db:controlli`, `db:stress` e tipi del database aggiornati quando il branch tocca `supabase/`, `infra/` o le prove di robustezza (`scripts/stress-*.js`); `postino:integrazione` quando tocca `supabase/` o il postino. Se è spento avvisa e lascia fare alla CI.
+- se il Supabase locale è acceso: `db:test`, `db:controlli`, `db:stress` e tipi del database aggiornati quando il branch tocca `supabase/`, `infra/` o le prove di robustezza (`scripts/stress-*.js`); `postino:integrazione` quando tocca `supabase/` o il postino. `db:test` e `db:stress`, le più lunghe (circa 12 minuti insieme), non si ripetono se sono già passate con gli stessi file del backend e sullo stesso database, non riavviato né ricostruito nel frattempo: chi cambia solo documenti o schermate dopo averle fatte non le aspetta di nuovo. Se è spento avvisa e lascia fare alla CI.
 
 Resta solo alla CI la prova delle schermate su tutti i dispositivi, troppo lunga per un push. Chi cambia la UI prova prima le schermate toccate, su ogni dispositivo: `npm run schermate -- --nomi <inizio del nome>`.
 

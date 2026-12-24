@@ -11,7 +11,7 @@
 'use strict';
 
 const { randomUUID } = require('node:crypto');
-const { copioneTempi, tempiDa, mediana, soglia } = require('./stress-tempi');
+const { copioneTempi, tempiDa, mediana, soglia, misuraEntro } = require('./stress-tempi');
 
 const GIRI = 8;
 
@@ -192,26 +192,25 @@ from generate_series(0, greatest(0, 21000 - (select count(*) from public.appunta
                      + interval '9 hours' + ((i % 32) / 4) * interval '30 minutes' as t) x
 on conflict do nothing;`);
   const totale = Number(query(`select count(*) from public.appuntamenti`)[0]);
-  const misura = (sql) => mediana(tempiDa(query(come(dati.proprietario, copioneTempi(sql)))));
-  const giorno = misura(`select public.agenda_salone(${oggi})`);
-  const settimana = misura(`select public.agenda_salone(${oggi}, 7)`);
+  const misura = (limite, sql) =>
+    misuraEntro(soglia(limite), () =>
+      mediana(tempiDa(query(come(dati.proprietario, copioneTempi(sql))))),
+    );
+  const giorno = misura(30, `select public.agenda_salone(${oggi})`);
+  const settimana = misura(60, `select public.agenda_salone(${oggi}, 7)`);
   // Le misure dopo contano gli appuntamenti fuori orario: si torna agli orari di prima.
   if (orarioDiOggi.length > 0) {
     query(`delete from public.orari_settimanali where id in (${orarioDiOggi.map(q).join(',')});`);
   }
   console.log(
-    `     agenda_salone con ${totale} appuntamenti: un giorno ${giorno} ms, una settimana ${settimana} ms`,
+    `     agenda_salone con ${totale} appuntamenti: un giorno ${giorno.ms} ms, una settimana ${settimana.ms} ms`,
   );
   verifica(
-    totale >= 21000 && giorno < soglia(30),
+    totale >= 21000 && giorno.ok,
     'agenda_salone di un giorno sotto i 30 ms con 21.000 appuntamenti',
-    `soglia ${soglia(30)} ms`,
+    giorno.dettaglio,
   );
-  verifica(
-    settimana < soglia(60),
-    'agenda_salone di una settimana sotto i 60 ms',
-    `soglia ${soglia(60)} ms`,
-  );
+  verifica(settimana.ok, 'agenda_salone di una settimana sotto i 60 ms', settimana.dettaglio);
 
   // annullati_salone (0039): 3.000 annullati nello storico e 200 in questa settimana (una chiusura
   // del salone), letti con l'indice parziale. Gli annullati non pesano sui vincoli: si sovrappongono.
@@ -224,12 +223,14 @@ from generate_series(0, 3199) i,
                                             + interval '9 hours' + (i % 20) * interval '30 minutes'
                           else date_trunc('day', now()) - (i % 900) * interval '1 day' + interval '10 hours'
                      end as t) x;`);
-  const annullatiSettimana = misura(`select public.annullati_salone(${oggi}, 7)`);
-  console.log(`     annullati_salone di una settimana con 200 annullati: ${annullatiSettimana} ms`);
+  const annullatiSettimana = misura(30, `select public.annullati_salone(${oggi}, 7)`);
+  console.log(
+    `     annullati_salone di una settimana con 200 annullati: ${annullatiSettimana.ms} ms`,
+  );
   verifica(
-    annullatiSettimana < soglia(30),
+    annullatiSettimana.ok,
     'annullati_salone di una settimana sotto i 30 ms',
-    `soglia ${soglia(30)} ms`,
+    annullatiSettimana.dettaglio,
   );
 }
 

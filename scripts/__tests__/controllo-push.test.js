@@ -4,6 +4,7 @@ const {
   commitDaControllare,
   branchRemoti,
   proveConDatabase,
+  provaSuMisura,
   ASPETTO,
   EXPO_DOCTOR,
 } = require('../controllo-push');
@@ -38,6 +39,23 @@ describe('proveConDatabase', () => {
   ])('%j', (file, database, postino) => {
     expect(proveConDatabase(file)).toEqual({ database, postino });
   });
+});
+
+it('ogni prova di robustezza conta per il database, qualunque nome abbia', () => {
+  const prove = fs
+    .readdirSync(path.join(__dirname, '..'))
+    .filter((file) => file.startsWith('stress-'));
+  expect(prove.length).toBeGreaterThan(25);
+  expect(prove.filter((file) => !proveConDatabase([`scripts/${file}`]).database)).toEqual([]);
+});
+
+it.each([
+  [{ PATH: '/bin' }, false],
+  [{ CI: 'true' }, true],
+  [{ DB_CONTAINER: 'altro' }, true],
+  [{ STRESS_SOLO: 'fedelta' }, true],
+])('con %j la prova è su misura: %s', (env, atteso) => {
+  expect(provaSuMisura(env)).toBe(atteso);
 });
 
 it('aspetto ed expo-doctor sono gli stessi comandi della CI', () => {

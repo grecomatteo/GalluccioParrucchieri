@@ -20,7 +20,7 @@ ESLint (`scripts/eslint-design.js`, inclusa in `eslint.config.js`) vieta in `src
 
 Un test (`scripts/__tests__/eslint-design.test.js`) prova ogni regola su esempi e controlla che ogni `eslint-disable` in `src/` abbia il motivo.
 | `commit-msg` | rifiuta il messaggio se contiene attribuzioni a strumenti di IA | `.husky/commit-msg` → `scripts/check-attribution.js` |
-| `pre-push` | formato di tutta la repo (sistema e ferma il push), `npm run verify` se il branch tocca codice, i controlli della CI fuori da `verify` (attribuzioni, migrazioni, aspetto, dipendenze), quelli del backend con lo stack acceso; dettagli in [`../flusso-git.md`](../flusso-git.md#prima-di-ogni-push) | `.husky/pre-push` → `scripts/controllo-push.js` |
+| `pre-push` | formato di tutta la repo (sistema e ferma il push), `npm run verify` se il branch tocca codice, i controlli della CI fuori da `verify` (attribuzioni, migrazioni, aspetto, dipendenze), quelli del backend con lo stack acceso (le prove lunghe già passate non si ripetono: `scripts/segni-database.js`); dettagli in [`../flusso-git.md`](../flusso-git.md#prima-di-ogni-push) | `.husky/pre-push` → `scripts/controllo-push.js` |
 
 ## A ogni PR (su GitHub)
 

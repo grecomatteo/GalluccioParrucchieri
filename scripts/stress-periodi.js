@@ -10,7 +10,7 @@
 //   nella pausa (gli appuntamenti già presi restano, scelta di Matteo dell'11/12/2026).
 'use strict';
 
-const { copioneTempi, tempiDa, mediana, soglia } = require('./stress-tempi');
+const { copioneTempi, tempiDa, mediana, soglia, misuraEntro } = require('./stress-tempi');
 
 const CLIENTI = 30;
 const CAMBI = 20;
@@ -166,38 +166,47 @@ from (values ${barbieri.map((b) => `(${q(dati.bancoDi(b))}::uuid, ${q(b)}::uuid)
      lateral (select ((current_date + g)::timestamp + case when g % 2 = 0 then time '10:00' else time '21:00' end)
                      at time zone (select fuso_orario from public.impostazioni_salone) as t) x
 on conflict do nothing;`;
-  const misura = (utente, sql) =>
-    mediana(
-      tempiDa(
-        query(`
+  const misura = (limite, utente, sql) =>
+    misuraEntro(soglia(limite), () =>
+      mediana(
+        tempiDa(
+          query(`
 begin;
 ${preparazione}
 select set_config('request.jwt.claims', ${q(JSON.stringify({ sub: utente, role: 'authenticated' }))}, true), set_config('role', 'authenticated', true) \\g /dev/null
 ${copioneTempi(sql)}
 rollback;`),
+        ),
       ),
     );
   const fuori = misura(
+    60,
     dati.proprietario,
     'select count(*) from public.appuntamenti_fuori_orario(366)',
   );
   const chiunque = misura(
+    150,
     dati.clienti[61],
     `select count(*) from public.orari_liberi(${q(dati.servizi[1])}, null, null, 14)`,
   );
-  const home = misura(dati.clienti[61], 'select count(*) from public.orari_salone(null, 31)');
+  // Solo per saperlo: non ha una soglia.
+  const home = misura(
+    Infinity,
+    dati.clienti[61],
+    'select count(*) from public.orari_salone(null, 31)',
+  );
   console.log(
-    `     con cinque anni di periodi: appuntamenti fuori orario su 366 giorni ${fuori} ms, "Chiunque" 14 giorni ${chiunque} ms, orario del salone 31 giorni ${home} ms (mediane)`,
+    `     con cinque anni di periodi: appuntamenti fuori orario su 366 giorni ${fuori.ms} ms, "Chiunque" 14 giorni ${chiunque.ms} ms, orario del salone 31 giorni ${home.ms} ms (mediane)`,
   );
   verifica(
-    fuori < soglia(60),
+    fuori.ok,
     'appuntamenti_fuori_orario(366) con cinque anni di periodi sotto i 60 ms',
-    `${fuori} ms, soglia ${soglia(60)} ms`,
+    fuori.dettaglio,
   );
   verifica(
-    chiunque < soglia(150),
+    chiunque.ok,
     '"Chiunque" per 14 giorni con cinque anni di periodi sotto i 150 ms',
-    `${chiunque} ms, soglia ${soglia(150)} ms`,
+    chiunque.dettaglio,
   );
 }
 

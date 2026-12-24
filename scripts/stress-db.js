@@ -37,7 +37,7 @@ const { scaricoDeiDati } = require('./stress-scarico');
 const { contattiConcorrenti, salvataggiConVersione, fotoInParallelo } = require('./stress-salone');
 const { eliminazioniInParallelo } = require('./stress-eliminati');
 const { equivalenza, orariSottoCarico, prestazioniOrari } = require('./stress-prenotazione');
-const { copioneTempi, tempiDa, mediana, soglia } = require('./stress-tempi');
+const { copioneTempi, tempiDa, mediana, soglia, misuraEntro } = require('./stress-tempi');
 const { spostamentiInParallelo } = require('./stress-spostamento');
 const { dispositiviInParallelo } = require('./stress-dispositivi');
 const { codaInParallelo } = require('./stress-notifiche');
@@ -112,8 +112,10 @@ function psql(sql, extra = []) {
 }
 
 /** Esegue SQL e restituisce le righe (valori separati da |), fallendo su qualunque errore. */
-function query(sql) {
-  const r = spawnSync('docker', [...PSQL, '-tA', '-v', 'ON_ERROR_STOP=1'], { input: sql });
+function query(sql, extra = []) {
+  const r = spawnSync('docker', [...PSQL, '-tA', '-v', 'ON_ERROR_STOP=1', ...extra], {
+    input: sql,
+  });
   if (r.status !== 0) throw new Error(`SQL fallito:\n${r.stderr}\n${sql.slice(0, 500)}`);
   return String(r.stdout)
     .split('\n')
@@ -583,25 +585,26 @@ select (array[${dati.clienti.slice(0, 40).map(q).join(',')}]::uuid[])[1 + (i % 4
 from (select i, date_trunc('day', now()) - interval '700 days' + (i / 32) * interval '1 day'
              + interval '9 hours' + ((i % 32) / 4) * interval '30 minutes' as t
       from generate_series(0, 19999) i) x;`);
-  const misura = (utente, sql) => mediana(tempiDa(query(come(utente, copioneTempi(sql)))));
+  const misura = (utente, sql) =>
+    misuraEntro(soglia(100), () => mediana(tempiDa(query(come(utente, copioneTempi(sql))))));
   const cliente = dati.clienti[1];
-  const ms1 = misura(
+  const delCliente = misura(
     cliente,
     `select id, periodo, stato from public.appuntamenti where cliente_id = '${cliente}' order by periodo desc limit 20`,
   );
-  const ms2 = misura(
+  const settimana = misura(
     dati.proprietario,
     `select count(*) from public.appuntamenti where periodo && tstzrange(now(), now() + interval '7 days')`,
   );
-  const ms3 = misura(dati.proprietario, `select count(*) from public.profili`);
+  const profili = misura(dati.proprietario, `select count(*) from public.profili`);
   console.log(`     storico: ${query(`select count(*) from public.appuntamenti`)[0]} appuntamenti`);
   console.log(
-    `     appuntamenti del cliente: ${ms1} ms; agenda di una settimana (proprietario): ${ms2} ms; elenco profili: ${ms3} ms`,
+    `     appuntamenti del cliente: ${delCliente.ms} ms; agenda di una settimana (proprietario): ${settimana.ms} ms; elenco profili: ${profili.ms} ms`,
   );
   verifica(
-    Math.max(ms1, ms2, ms3) < soglia(100),
+    delCliente.ok && settimana.ok && profili.ok,
     'query frequenti sotto i 100 ms con 20.000 appuntamenti di storico',
-    `soglia ${soglia(100)} ms`,
+    [delCliente, settimana, profili].map((t) => t.dettaglio).join('; '),
   );
 }
 

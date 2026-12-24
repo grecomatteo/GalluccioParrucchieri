@@ -52,7 +52,7 @@ const SOLO_BACKEND_PATTERNS = [
   /^supabase\//,
   /^servizi\/postino\//,
   /^infra\//,
-  /^scripts\/(stress-[a-z-]+|supabase|db-staff|ordine-migrazioni)\.js$/,
+  /^scripts\/(stress-[a-z0-9-]+|supabase|db-staff|ordine-migrazioni)\.js$/,
 ];
 
 function isSoloApp(file) {
