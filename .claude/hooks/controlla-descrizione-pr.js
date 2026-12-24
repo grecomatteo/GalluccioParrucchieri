@@ -59,8 +59,27 @@ function testiDellaPr(comando, cartella) {
   return testi;
 }
 
+// L'hook legge i file prima che il comando parta: un file che manca, o che lo stesso comando scrive
+// o cambia, non è quello che arriverebbe su GitHub. Il 24/12/2026 una descrizione scritta così è
+// passata senza controllo e la CI è fallita.
+function fileNonControllabili(comando, cartella) {
+  const usi = /(?:\bbody=@|--input\s+)("[^"]*"|'[^']*'|\S+)/g;
+  const file = [...comando.matchAll(usi)]
+    .map(([, f]) => togliVirgolette(f))
+    .filter((f) => f !== '-');
+  const resto = comando.replace(usi, ' ');
+  return [...new Set(file)]
+    .filter((f) => resto.includes(f) || leggiFile(f, cartella) === null)
+    .map(
+      (f) =>
+        `${f}: non si può controllare prima dell'invio. Scrivi il file con un comando a parte, poi ripeti questo da solo`,
+    );
+}
+
 function problemiDellaPr(comando, cartella = process.cwd()) {
   if (!SCRIVE_UNA_PR.test(comando)) return [];
+  const nonControllabili = fileNonControllabili(comando, cartella);
+  if (nonControllabili.length > 0) return nonControllabili;
   return testiDellaPr(comando, cartella).flatMap(({ dove, testo }) =>
     findAttributionProblems(withoutPlatformFooter(testo)).map((p) => `${dove}, ${p}`),
   );
@@ -87,7 +106,7 @@ function main() {
     if (problemi.length > 0) {
       console.error(
         'BLOCCATO: la PR avrebbe fatto fallire il controllo "Nessuna attribuzione" ' +
-          '(regola di Matteo, docs/flusso-git.md). Togli dal titolo e dalla descrizione:',
+          '(regola di Matteo, docs/flusso-git.md). Correggi:',
       );
       for (const problema of problemi) console.error(`  - ${problema}`);
       console.error(
