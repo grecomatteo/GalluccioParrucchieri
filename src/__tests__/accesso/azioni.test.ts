@@ -8,6 +8,7 @@ import {
   verificaCodiceRecupero,
   registrati,
 } from '@/lib/accesso/azioni';
+import { consumaUscitaVoluta } from '@/lib/accesso/uscita';
 import type { ClientSupabase } from '@/lib/supabase';
 
 jest.mock('expo-apple-authentication', () => ({
@@ -184,6 +185,9 @@ describe('eliminaAccount', () => {
     expect(await eliminaAccount(sb)).toEqual({ ok: true });
     expect(rpc).toHaveBeenCalledWith('elimina_account');
     expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
+    // La guardia della schermata porta alla Home, non all'accesso.
+    expect(consumaUscitaVoluta()).toBe(true);
+    expect(consumaUscitaVoluta()).toBe(false);
   });
 
   it("non chiude la sessione se il server non ha eliminato l'account", async () => {
@@ -198,6 +202,7 @@ describe('eliminaAccount', () => {
       codice: 'P0001',
     });
     expect(auth.signOut).not.toHaveBeenCalled();
+    expect(consumaUscitaVoluta()).toBe(false);
   });
 });
 

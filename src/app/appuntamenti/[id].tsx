@@ -6,10 +6,10 @@ import { useEffect } from 'react';
 
 import { DettaglioAppuntamento, DettaglioSkeleton } from '@/components/appuntamenti/dettaglio';
 import { TitoloPagina } from '@/components/titolo-pagina';
+import { chiudiSessioneRifiutata } from '@/lib/accesso/uscita';
 import { tornaIndietro } from '@/lib/navigazione/indietro';
 import { RichiedeAccesso } from '@/lib/navigazione/richiede-accesso';
 import { parametroUuid } from '@/lib/prenotazione/parametri';
-import { ricordaRitorno } from '@/lib/ritorno';
 import { metadatiPrivati } from '@/lib/salone/sito';
 
 export function generateMetadata() {
@@ -40,10 +40,7 @@ export default function Appuntamento() {
             onDisdetto={() =>
               router.dismissTo({ pathname: '/appuntamenti', params: { disdetto: id } })
             }
-            onAccesso={() => {
-              ricordaRitorno('appuntamenti');
-              router.replace('/accesso');
-            }}
+            onAccesso={() => void chiudiSessioneRifiutata()}
             onSposta={(daSpostare) =>
               router.push({ pathname: '/appuntamenti/sposta', params: { id: daSpostare } })
             }

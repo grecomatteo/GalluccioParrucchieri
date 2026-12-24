@@ -4,12 +4,15 @@
 -- numero N (impostazioni_salone.carta_timbri) nasce un premio e la carta riparte da zero.
 --
 -- - public.carte ha il totale (per elenchi e filtri), private.movimenti_carta spiega ogni numero:
---   carte.timbri = somma di quantita, e sempre 0 <= timbri < N (scripts/stress-fedelta.js).
+--   carte.timbri = somma di quantita, sempre 0 <= timbri < N, e zero con un premio pronto
+--   (scripts/stress-fedelta.js).
 -- - public.premi tiene lo sconto e il testo del momento in cui il premio è nato.
 -- - Una strada sola per muovere i timbri: private.muovi_carta. I premi nascono in
 --   private.regola_premi, usata anche dove non c'è un timbro nuovo (collegamento, impostazioni).
 -- - Il timbro lo dà un trigger sullo stato dell'appuntamento, così vale per ogni strada.
--- - Con un premio pronto non ancora usato i timbri contano per la carta dopo (T4-01).
+-- - Con un premio pronto non ancora usato i tagli non danno timbri: la carta resta piena e, usato il
+--   premio, riparte da zero (T4-01, scelta di Matteo). Il taglio resta scritto con quantita 0; i
+--   timbri di troppo di un'altra strada diventano 'persi', legati al premio che li ha fatti perdere.
 --
 -- Ordine dei lock (guida del backend): ... appuntamenti -> serratura del numero di timbri ->
 -- carte (in ordine di id) -> premi -> coda delle notifiche.
@@ -87,13 +90,17 @@ create table private.movimenti_carta (
   -- Solo sui 'taglio' corretti: l'unica colonna del registro che cambia dopo.
   annullato_il timestamptz,
   constraint quantita_del_tipo check (case tipo
-    when 'taglio' then quantita = 1
-    when 'taglio_tolto' then quantita = -1
+    -- 0: un taglio fatto a carta piena.
+    when 'taglio' then quantita in (0, 1)
+    when 'taglio_tolto' then quantita in (0, -1)
     when 'a_mano' then quantita <> 0 and quantita between -12 and 12
     when 'carta_piena' then quantita < 0
     when 'premio_tolto' then quantita > 0
+    -- Sotto zero quando si perdono, sopra quando una correzione li riprende.
+    when 'persi' then quantita <> 0
     else false end),
-  constraint premio_del_tipo check ((tipo in ('carta_piena', 'premio_tolto')) = (premio_id is not null)),
+  constraint premio_del_tipo check (
+    (tipo in ('carta_piena', 'premio_tolto', 'persi')) = (premio_id is not null)),
   constraint annullato_solo_un_taglio check (annullato_il is null or tipo = 'taglio')
 );
 -- Un appuntamento non dà mai due timbri, qualunque strada lo tocchi.
@@ -133,8 +140,21 @@ begin
 end;
 $$;
 
--- Fa nascere i premi finché la carta è piena, e scrive il totale. p_timbri è il totale nuovo quando
--- chi chiama lo sta cambiando (muovi_carta); senza, vale quello della carta. Restituisce i premi nati.
+-- I timbri persi per un premio e non ancora ripresi, come somma dei movimenti (zero o negativa).
+create function private.persi_per(p_premio uuid)
+returns integer
+language sql
+stable
+set search_path = ''
+as $$
+  select coalesce(sum(m.quantita), 0)::integer from private.movimenti_carta m
+  where m.premio_id = p_premio and m.tipo = 'persi'
+$$;
+
+-- Applica le regole a una carta e scrive il totale: se è piena nasce un premio, uno solo, e ciò che
+-- avanza si perde; se un premio pronto c'è già, si perde tutto. p_timbri è il totale nuovo quando
+-- chi chiama lo sta cambiando (muovi_carta); senza, vale quello della carta. Restituisce i premi
+-- nati (0 o 1).
 --
 -- Il totale si scrive una volta sola per movimento, di proposito: al secondo update della stessa
 -- riga nella stessa transazione Postgres ricontrolla la chiave esterna verso il profilo e ne
@@ -148,37 +168,50 @@ set search_path = ''
 as $$
 declare
   regole record;
+  prima integer;
   sulla_carta integer;
   premio uuid;
   nati integer := 0;
 begin
   perform private.blocca_numero_timbri();
-  select coalesce(p_timbri, c.timbri) into sulla_carta
-  from public.carte c where c.id = p_carta for no key update;
+  select c.timbri into prima from public.carte c where c.id = p_carta for no key update;
+  sulla_carta := coalesce(p_timbri, prima);
   select i.carta_timbri, i.carta_sconto_percento, i.carta_premio_testo into strict regole
   from public.impostazioni_salone i;
 
-  while sulla_carta >= regole.carta_timbri loop
+  select r.id into premio from public.premi r
+  where r.carta_id = p_carta and r.stato = 'pronto' order by r.pronto_il, r.id limit 1;
+  if premio is null and sulla_carta >= regole.carta_timbri then
     insert into public.premi (carta_id, sconto_percento, testo, timbri_spesi)
     values (p_carta, regole.carta_sconto_percento, regole.carta_premio_testo, regole.carta_timbri)
     returning id into premio;
     insert into private.movimenti_carta (carta_id, tipo, quantita, premio_id)
     values (p_carta, 'carta_piena', -regole.carta_timbri, premio);
     sulla_carta := sulla_carta - regole.carta_timbri;
-    nati := nati + 1;
-  end loop;
+    nati := 1;
+  end if;
+  if premio is not null and sulla_carta > 0 then
+    insert into private.movimenti_carta (carta_id, tipo, quantita, premio_id)
+    values (p_carta, 'persi', -sulla_carta, premio);
+    sulla_carta := 0;
+  end if;
 
-  if nati > 0 or p_timbri is not null then
+  if sulla_carta <> prima or p_timbri is not null or nati > 0 then
     update public.carte c set timbri = sulla_carta, aggiornata_il = now() where c.id = p_carta;
   end if;
   return nati;
 end;
 $$;
 
--- L'unica strada che aggiunge o toglie timbri. Per togliere conta prima quanto c'è: i timbri sulla
--- carta più quelli spesi nei premi ancora pronti. Se non basta non scrive niente e restituisce
--- false; se basta disfa i premi pronti dal più recente, quanti ne servono, e poi toglie i timbri.
--- Un premio usato non si tocca mai.
+-- L'unica strada che aggiunge o toglie timbri.
+--
+-- Aggiungere con un premio pronto: un taglio si scrive con quantita 0, a mano si rifiuta
+-- (carta_piena). Conta la carta com'è adesso, non l'ora del taglio.
+--
+-- Togliere: prima conta quanto c'è, cioè i timbri sulla carta più quelli spesi o persi nei premi
+-- ancora pronti. Se non basta non scrive niente e restituisce false. Se basta riprende prima i
+-- persi, e il premio resta; poi disfa i premi pronti dal più recente, quanti ne servono. Un premio
+-- usato non si tocca mai, e nemmeno i timbri persi per lui.
 create function private.muovi_carta(
   p_carta uuid, p_tipo text, p_quantita integer, p_appuntamento uuid default null, p_richiesta uuid default null
 )
@@ -189,8 +222,9 @@ set search_path = ''
 as $$
 declare
   sulla_carta integer;
-  in_premi integer;
+  nei_premi integer;
   premio record;
+  ripresi integer;
   autore uuid;
 begin
   if p_tipo not in ('taglio', 'taglio_tolto', 'a_mano') then
@@ -204,12 +238,34 @@ begin
   -- Chi l'ha fatto, solo se il suo account c'è ancora (come il registro delle modifiche).
   select u.id into autore from auth.users u where u.id = (select auth.uid());
 
-  if p_quantita < 0 then
-    select coalesce(sum(r.timbri_spesi), 0) into in_premi
+  if p_quantita > 0 and exists (
+    select 1 from public.premi r where r.carta_id = p_carta and r.stato = 'pronto'
+  ) then
+    if p_tipo = 'a_mano' then
+      perform private.rifiuta('carta_piena', 'La carta è già piena: prima va usato il premio');
+    end if;
+    p_quantita := 0;
+  end if;
+
+  if sulla_carta + p_quantita < 0 then
+    -- I persi sono movimenti sotto zero: la somma si sottrae.
+    select coalesce(sum(r.timbri_spesi - private.persi_per(r.id)), 0) into nei_premi
     from public.premi r where r.carta_id = p_carta and r.stato = 'pronto';
-    if sulla_carta + in_premi + p_quantita < 0 then
+    if sulla_carta + nei_premi + p_quantita < 0 then
       return false;
     end if;
+    for premio in
+      select r.id, -private.persi_per(r.id) as persi from public.premi r
+      where r.carta_id = p_carta and r.stato = 'pronto'
+      order by r.pronto_il desc, r.id desc
+    loop
+      ripresi := least(premio.persi, -(sulla_carta + p_quantita));
+      continue when ripresi <= 0;
+      insert into private.movimenti_carta (carta_id, tipo, quantita, premio_id, fatto_da)
+      values (p_carta, 'persi', ripresi, premio.id, autore);
+      sulla_carta := sulla_carta + ripresi;
+    end loop;
+    -- Se qui manca ancora qualcosa, di persi non ne restano su nessun premio.
     for premio in
       select r.id, r.timbri_spesi from public.premi r
       where r.carta_id = p_carta and r.stato = 'pronto'
@@ -228,7 +284,8 @@ begin
   values (p_carta, p_tipo, p_quantita, p_appuntamento, p_richiesta, autore);
 
   -- Anche dopo una correzione: un premio nato quando ne servivano 12, disfatto ora che ne servono
-  -- 4, rimette sulla carta più timbri di quanti ne stanno.
+  -- 4, rimette sulla carta più timbri di quanti ne stanno; e con due premi pronti (due carte unite)
+  -- ciò che torna dal secondo si perde per il primo.
   perform private.regola_premi(p_carta, sulla_carta + p_quantita);
   return true;
 end;
@@ -236,7 +293,7 @@ $$;
 
 -- Il timbro segue lo stato dell'appuntamento: entra in "svolto" e lo prende, ne esce e lo perde.
 -- Si toglie dalla carta che l'ha avuto, che dopo un cambio di cliente può non essere quella del
--- cliente di adesso. Se non resta niente da togliere (il premio è già stato usato) il timbro
+-- cliente di adesso, e solo se l'ha avuto: a carta piena il movimento è a 0. Se non resta niente da togliere (il premio è già stato usato) il timbro
 -- resta consumato: il suo movimento resta vivo, e tornare a "svolto" non ne dà un secondo.
 create function private.timbra_appuntamento()
 returns trigger
@@ -248,7 +305,7 @@ declare
   carta uuid;
   dato record;
 begin
-  select m.id, m.carta_id into dato
+  select m.id, m.carta_id, m.quantita into dato
   from private.movimenti_carta m
   where m.appuntamento_id = new.id and m.tipo = 'taglio' and m.annullato_il is null;
 
@@ -263,7 +320,7 @@ begin
       perform private.muovi_carta(carta, 'taglio', 1, new.id);
     end if;
   elsif dato.id is not null then
-    if private.muovi_carta(dato.carta_id, 'taglio_tolto', -1, new.id) then
+    if private.muovi_carta(dato.carta_id, 'taglio_tolto', -dato.quantita, new.id) then
       update private.movimenti_carta m set annullato_il = now() where m.id = dato.id;
     end if;
   end if;
@@ -304,7 +361,8 @@ create trigger crea_carta after insert on public.profili
 create trigger crea_carta after insert on public.clienti_senza_app
   for each row execute function private.crea_carta();
 
--- Per chi c'è già: la carta e un timbro per ogni appuntamento svolto, dal più vecchio. Non tocca
+-- Per chi c'è già: la carta e un movimento per ogni appuntamento svolto, dal più vecchio, con la
+-- regola di sempre: nasce un premio solo, poi i tagli sono a 0. Non tocca
 -- gli appuntamenti, quindi non accoda messaggi. Si può ripetere: salta ciò che c'è.
 create function private.riempi_carte()
 returns integer
@@ -398,7 +456,7 @@ $$;
 revoke all on function public.mia_carta() from public, anon;
 grant execute on function public.mia_carta() to authenticated;
 revoke all on function private.blocca_numero_timbri(boolean), private.regola_premi(uuid, integer),
-  private.muovi_carta(uuid, text, integer, uuid, uuid), private.timbra_appuntamento(),
+  private.persi_per(uuid), private.muovi_carta(uuid, text, integer, uuid, uuid), private.timbra_appuntamento(),
   private.crea_carta(), private.riempi_carte() from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------------------------

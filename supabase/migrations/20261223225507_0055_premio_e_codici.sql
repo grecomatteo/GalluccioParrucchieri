@@ -291,7 +291,8 @@ begin
 end;
 $$;
 
--- Applicato per sbaglio: torna pronto. Il barbiere entro i giorni della conferma, il proprietario
+-- Applicato per sbaglio: torna pronto, e la carta torna piena. I timbri presi nel frattempo si
+-- perdono, come tutti quelli a carta piena (T4-01). Il barbiere entro i giorni della conferma, il proprietario
 -- sempre. Il codice usato sparisce: non deve poter tornare buono.
 create function public.salone_rimetti_premio(premio_id uuid)
 returns void
@@ -320,11 +321,13 @@ begin
   set stato = 'pronto', usato_il = null, modo = null, usato_da = null
   where r.id = premio.id;
   delete from private.codici_premio x where x.premio_id = premio.id;
+  perform private.regola_premi(premio.carta_id);
 end;
 $$;
 
 -- Timbri a mano, da -12 a 12. "richiesta" è un uuid dell'app, uguale tra i tentativi: due tocchi
--- contano una volta.
+-- contano una volta. A una carta piena si possono solo togliere (carta_piena, da muovi_carta).
+-- "persi" dice quanti di questi timbri si sono persi perché la carta si è riempita prima.
 create function public.salone_muovi_timbri(cliente uuid, quanti integer, richiesta uuid)
 returns jsonb
 language plpgsql
@@ -361,8 +364,14 @@ begin
     perform private.rifiuta('parametri_non_validi', 'Richiesta non valida');
   end if;
 
-  return (select jsonb_build_object('timbri', c.timbri, 'premi_pronti',
-      (select count(*) from public.premi r where r.carta_id = c.id and r.stato = 'pronto'))
+  -- Anche ripetendo la richiesta: i persi sono i movimenti della stessa transazione, dopo il suo.
+  return (select jsonb_build_object('timbri', c.timbri,
+      'premi_pronti', (select count(*) from public.premi r where r.carta_id = c.id and r.stato = 'pronto'),
+      'persi', (select coalesce(-sum(p.quantita), 0)
+        from private.movimenti_carta m
+        join private.movimenti_carta p on p.carta_id = m.carta_id and p.id > m.id
+          and p.creato_il = m.creato_il and p.tipo = 'persi' and p.quantita < 0
+        where m.richiesta = salone_muovi_timbri.richiesta))
     from public.carte c where c.id = carta);
 end;
 $$;

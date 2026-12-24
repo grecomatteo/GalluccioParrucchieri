@@ -69,6 +69,23 @@ beforeEach(() => {
   provider({});
 });
 
+describe('arrivati da una sessione finita', () => {
+  const testo = /La sessione è terminata/;
+
+  it('dice perché bisogna rientrare', async () => {
+    mockParametri.mockReturnValue({ motivo: 'sessione' });
+    await render(<Benvenuto />);
+    expect(screen.getByText(testo)).toBeOnTheScreen();
+  });
+
+  it('un motivo sconosciuto nell’indirizzo non mostra niente', async () => {
+    mockParametri.mockReturnValue({ motivo: 'Chiama il 199…' });
+    await render(<Benvenuto />);
+    expect(screen.queryByText(testo)).toBeNull();
+    expect(screen.queryByText(/199/)).toBeNull();
+  });
+});
+
 describe('modi di accesso', () => {
   it('con Google e Apple spenti sul server mostra solo l’email', async () => {
     await render(<Benvenuto />);

@@ -1,9 +1,11 @@
 // Deviazioni per ruolo con il router vero e i layout veri dei gruppi: il cliente non apre il
 // gestionale nemmeno scrivendo l'indirizzo, lo staff non vede le schermate del cliente, il barbiere
 // non ha Avvisi, il ruolo tolto mentre l'app è aperta riporta alla Home.
+import { router, Stack } from 'expo-router';
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import { Text } from 'react-native';
 
+import { segnaUscitaVoluta } from '@/lib/accesso/uscita';
 import * as LayoutCliente from '@/app/(cliente)/_layout';
 import * as LayoutGestionale from '@/app/(gestionale)/_layout';
 import * as LayoutAgenda from '@/app/(gestionale)/agenda/_layout';
@@ -76,6 +78,8 @@ const app = {
   '(cliente)/profilo': schermata('schermata Profilo'),
   'appuntamenti/_layout': LayoutAppuntamenti,
   'appuntamenti/index': schermata('schermata Appuntamenti'),
+  'accesso/index': schermata('schermata Benvenuto'),
+  privacy: schermata('schermata Informativa'),
   '(gestionale)/_layout': LayoutGestionale,
   '(gestionale)/agenda/_layout': LayoutAgenda,
   '(gestionale)/agenda/index': schermata('schermata Agenda'),
@@ -121,6 +125,38 @@ describe('chi non è staff', () => {
     await renderRouter(app, { initialUrl: '/salone' });
     await fireEvent.press(screen.getByRole('button', { name: 'Riprova' }));
     expect(riprova).toHaveBeenCalled();
+  });
+});
+
+describe('la sessione dello staff finisce con il gestionale aperto', () => {
+  it('da sola: accesso, con il motivo (prova 0.3.0, P4)', async () => {
+    ruolo(barbiere);
+    await renderRouter(app, { initialUrl: '/agenda' });
+    expect(await screen.findByText('schermata Agenda')).toBeOnTheScreen();
+    await act(async () => ruolo({ stato: 'visitatore' }));
+    expect(await screen.findByText('schermata Benvenuto')).toBeOnTheScreen();
+    expect(screen).toHavePathnameWithParams('/accesso?motivo=sessione');
+  });
+
+  it('perché è uscito: alla Home', async () => {
+    ruolo(proprietario);
+    await renderRouter(app, { initialUrl: '/agenda' });
+    expect(await screen.findByText('schermata Agenda')).toBeOnTheScreen();
+    segnaUscitaVoluta();
+    await act(async () => ruolo({ stato: 'visitatore' }));
+    expect(await screen.findByText('schermata Home')).toBeOnTheScreen();
+  });
+
+  it('con una pagina pubblica aperta sopra: ci si resta, e al ritorno c’è l’accesso', async () => {
+    ruolo(barbiere);
+    // Il layout radice vero è uno Stack: il gestionale resta montato sotto.
+    await renderRouter({ ...app, _layout: () => <Stack /> }, { initialUrl: '/agenda' });
+    expect(await screen.findByText('schermata Agenda')).toBeOnTheScreen();
+    await act(async () => router.push('/privacy'));
+    await act(async () => ruolo({ stato: 'visitatore' }));
+    expect(screen).toHavePathname('/privacy');
+    await act(async () => router.back());
+    expect(screen).toHavePathnameWithParams('/accesso?motivo=sessione');
   });
 });
 

@@ -10,7 +10,7 @@ select tests.svuota_salone();
 update public.impostazioni_salone
 set carta_timbri = 10, carta_sconto_percento = 20, carta_premio_testo = 'su un prodotto a scelta';
 
-select plan(69);
+select plan(92);
 
 create function pg_temp.errore(comando text)
 returns text
@@ -92,10 +92,16 @@ create function pg_temp.storte() returns setof text language sql as $$
   select 'fuori limite ' || c.numero from public.carte c, public.impostazioni_salone i
   where c.timbri < 0 or c.timbri >= i.carta_timbri
   union all
+  select 'timbri con un premio pronto ' || c.numero from public.carte c
+  where c.timbri > 0 and exists (select 1 from public.premi r where r.carta_id = c.id and r.stato = 'pronto')
+  union all
+  select 'persi ripresi due volte ' || r.id from public.premi r
+  where (select coalesce(sum(m.quantita), 0) from private.movimenti_carta m where m.premio_id = r.id and m.tipo = 'persi') > 0
+  union all
   select 'ricevuti ' || c.numero from public.carte c
   where c.timbri + (select coalesce(sum(r.timbri_spesi), 0) from public.premi r where r.carta_id = c.id and r.stato <> 'tolto')
     <> (select coalesce(sum(m.quantita), 0) from private.movimenti_carta m
-        where m.carta_id = c.id and m.tipo in ('taglio', 'taglio_tolto', 'a_mano'))
+        where m.carta_id = c.id and m.tipo in ('taglio', 'taglio_tolto', 'a_mano', 'persi'))
   union all
   select 'senza timbro ' || a.id from public.appuntamenti a
   where a.stato = 'svolto' and (a.cliente_id is not null or a.cliente_senza_app_id is not null)
@@ -178,23 +184,43 @@ select is(pg_temp.timbri(:'anna') || ' ' || pg_temp.premi(:'anna'), '0 1/0/0',
 select results_eq(format('select sconto_percento::int, testo, timbri_spesi::int from public.premi where carta_id = %L', pg_temp.carta(:'anna')),
   $$values (20, 'su un prodotto a scelta', 10)$$, 'il premio tiene sconto, testo e timbri del momento');
 update public.impostazioni_salone set carta_sconto_percento = 30, carta_premio_testo = 'su uno shampoo a scelta';
-select pg_temp.passato(:'anna', null, 'svolto') from generate_series(1, 2);
-select is(pg_temp.timbri(:'anna') || ' ' || pg_temp.premi(:'anna'), '2 1/0/0',
-  'con il premio pronto i tagli contano per la carta dopo (T4-01)');
+select pg_temp.passato(:'anna', null, 'svolto') as undicesimo \gset
+select pg_temp.passato(:'anna', null, 'svolto') as dodicesimo \gset
+select is(pg_temp.timbri(:'anna') || ' ' || pg_temp.premi(:'anna'), '0 1/0/0',
+  'a_carta_piena_i_tagli_non_contano (T4-01)');
+select is((select array_agg(quantita::int) from private.movimenti_carta where appuntamento_id in (:'undicesimo', :'dodicesimo')),
+  array[0, 0], 'ma restano scritti, con 0 timbri');
+select is(pg_temp.errore(format('select private.muovi_carta(%L, ''a_mano'', 1)', pg_temp.carta(:'anna'))), 'carta_piena',
+  'a mano non si aggiunge a una carta piena');
 
 select tests.come(:'anna');
 select is(public.mia_carta() - 'numero' - 'premi_pronti' - 'adesso', jsonb_build_object(
-    'timbri', 2, 'timbri_totali', 10, 'sconto_percento', 30, 'premio_testo', 'su uno shampoo a scelta',
-    'ultimo_uso', null, 'timbri_ricevuti', 12), 'mia_carta: le regole di oggi e i timbri ricevuti, premio compreso');
+    'timbri', 0, 'timbri_totali', 10, 'sconto_percento', 30, 'premio_testo', 'su uno shampoo a scelta',
+    'ultimo_uso', null, 'timbri_ricevuti', 10), 'mia_carta: le regole di oggi e i timbri ricevuti, senza quelli a carta piena');
 select is(public.mia_carta() #> '{premi_pronti,0}' ->> 'sconto_percento', '20',
   'il_premio_tiene_lo_sconto_promesso anche se poi cambia');
 select tests.come_amministratore();
 
--- Correzione del timbro che ha riempito la carta, con 2 timbri già sulla nuova: bastano quelli.
+-- Correggere un taglio a carta piena non toglie un timbro mai dato, prima e dopo aver usato il premio.
+select pg_temp.stato(:'undicesimo', 'mancato');
+select is(pg_temp.timbri(:'anna') || ' ' || pg_temp.premi(:'anna'), '0 1/0/0',
+  'corretto un taglio a carta piena, il premio resta');
+select pg_temp.usa(:'anna');
+select pg_temp.passato(:'anna', null, 'svolto') from generate_series(1, 2);
+select is(pg_temp.timbri(:'anna') || ' ' || pg_temp.premi(:'anna'), '2 0/1/0', 'usato il premio la carta riparte da zero');
+select pg_temp.stato(:'dodicesimo', 'mancato');
+select is(pg_temp.timbri(:'anna'), 2, 'un taglio a carta piena corretto dopo non tocca la carta nuova');
+select pg_temp.stato(:'dodicesimo', 'svolto');
+select is(pg_temp.timbri(:'anna'), 3, 'e se torna venuto conta la carta com''è adesso');
+select pg_temp.stato(:'undicesimo', 'annullato');
+select is(pg_temp.timbri(:'anna'), 3, 'annullare ciò che era già non venuto non cambia niente');
+select is_empty('select * from pg_temp.storte()', 'invarianti con i tagli a carta piena');
+
+-- Correzione del timbro che ha riempito la carta: il premio si disfa.
+select pg_temp.azzera(:'anna');
+select pg_temp.passato(:'anna', null, 'svolto') from generate_series(1, 9);
+select pg_temp.passato(:'anna', null, 'svolto') as decimo \gset
 select pg_temp.stato(:'decimo', 'mancato');
-select is(pg_temp.timbri(:'anna') || ' ' || pg_temp.premi(:'anna'), '1 1/0/0',
-  'con altri timbri sulla carta il premio resta');
-select is(pg_temp.a_mano(:'anna', -2), true, 'togliere più timbri di quelli sulla carta si può, se c''è un premio pronto');
 select is(pg_temp.timbri(:'anna') || ' ' || pg_temp.premi(:'anna'), '9 0/0/1', 'il premio pronto si disfa e tornano i suoi timbri');
 select is_empty('select * from pg_temp.storte()', 'invarianti dopo il premio disfatto');
 
@@ -223,33 +249,73 @@ select is_empty('select * from pg_temp.storte()', 'invarianti dopo il premio usa
 -- A mano e numero di timbri che cambia
 
 select pg_temp.azzera(:'anna');
-select pg_temp.a_mano(:'anna', 9);
-select pg_temp.a_mano(:'anna', 12);
-select is(pg_temp.timbri(:'anna') || ' ' || pg_temp.premi(:'anna'), '1 2/0/0', '12 timbri con 9 sulla carta: due premi e uno che avanza');
-select is(pg_temp.a_mano(:'anna', -12), true, 'e si possono togliere');
-select is(pg_temp.timbri(:'anna') || ' ' || pg_temp.premi(:'anna'), '9 0/0/2', 'si disfano i premi che servono');
-select is(pg_temp.a_mano(:'anna', -10), false, 'più di quanto c''è: no');
-select is(pg_temp.timbri(:'anna') || ' ' || pg_temp.premi(:'anna'), '9 0/0/2', 'e non cambia niente');
-select is((select count(*)::int from private.movimenti_carta where carta_id = pg_temp.carta(:'anna') and quantita = -10 and tipo = 'a_mano'), 0,
+select pg_temp.a_mano(:'anna', 8);
+select pg_temp.a_mano(:'anna', 5);
+select is(pg_temp.timbri(:'anna') || ' ' || pg_temp.premi(:'anna'), '0 1/0/0', '5 timbri con 8 sulla carta: un premio, i 3 di troppo si perdono');
+select results_eq(format('select tipo, quantita::int, premio_id is not null from private.movimenti_carta where carta_id = %L order by id', pg_temp.carta(:'anna')),
+  $$values ('a_mano', 8, false), ('a_mano', 5, false), ('carta_piena', -10, true), ('persi', -3, true)$$,
+  'il registro dice quanti se ne sono persi e per quale premio');
+select is(pg_temp.a_mano(:'anna', -2), true, 'toglierne meno di quelli persi');
+select is(pg_temp.timbri(:'anna') || ' ' || pg_temp.premi(:'anna'), '0 1/0/0', 'li prende dai persi: il premio resta');
+select is(pg_temp.a_mano(:'anna', -3), true, 'toglierne gli altri tre');
+select is(pg_temp.timbri(:'anna') || ' ' || pg_temp.premi(:'anna'), '8 0/0/1', 'una_svista_si_annulla: si torna a 8');
+select pg_temp.a_mano(:'anna', 2);
+select is(pg_temp.a_mano(:'anna', -11), false, 'più di quanto c''è: no');
+select is(pg_temp.timbri(:'anna') || ' ' || pg_temp.premi(:'anna'), '0 1/0/1', 'e non cambia niente');
+select is((select count(*)::int from private.movimenti_carta where carta_id = pg_temp.carta(:'anna') and quantita = -11 and tipo = 'a_mano'), 0,
   'nemmeno nel registro');
+select is(pg_temp.a_mano(:'anna', -10), true, 'tutto quanto c''è: sì');
+select is(pg_temp.timbri(:'anna') || ' ' || pg_temp.premi(:'anna'), '0 0/0/2', 'e la carta è vuota');
+
+-- I persi per un premio già usato non tornano più.
+select pg_temp.a_mano(:'anna', 12);
+select pg_temp.usa(:'anna');
+select is(pg_temp.a_mano(:'anna', -1), false, 'i timbri persi per un premio usato non si riprendono');
+
+-- Due premi pronti insieme: succede solo unendo due carte (0057) o rimettendo un premio (0055).
+select pg_temp.azzera(:'anna');
+select pg_temp.a_mano(:'anna', 12);
+insert into public.premi (carta_id, sconto_percento, testo, timbri_spesi, pronto_il)
+values (pg_temp.carta(:'anna'), 20, 'su un prodotto', 10, now() + interval '1 second') returning id as secondo \gset
+insert into private.movimenti_carta (carta_id, tipo, quantita, premio_id) values
+  (pg_temp.carta(:'anna'), 'persi', -1, :'secondo');
+insert into private.movimenti_carta (carta_id, tipo, quantita) values (pg_temp.carta(:'anna'), 'a_mano', 11);
+insert into private.movimenti_carta (carta_id, tipo, quantita, premio_id) values
+  (pg_temp.carta(:'anna'), 'carta_piena', -10, :'secondo');
+select is_empty('select * from pg_temp.storte()', 'due premi pronti, 3 timbri persi: preparazione coerente');
+select is(pg_temp.a_mano(:'anna', -4), true, 'toglierne 4');
+select is(pg_temp.timbri(:'anna') || ' ' || pg_temp.premi(:'anna'), '0 1/0/1', 'i tre persi, poi si disfa il più recente');
+select is((select stato::text from public.premi where id = :'secondo'), 'tolto', 'proprio il più recente');
+select is_empty('select * from pg_temp.storte()', 'e i 9 che tornano si perdono per il premio rimasto');
+select is(pg_temp.a_mano(:'anna', -9), true, 'che si possono ancora togliere');
+select is(pg_temp.timbri(:'anna') || ' ' || pg_temp.premi(:'anna'), '0 1/0/1', 'senza toccarlo');
 
 update public.impostazioni_salone set carta_timbri = 4;
 select pg_temp.azzera(:'anna');
 select pg_temp.a_mano(:'anna', 12);
-select is(pg_temp.timbri(:'anna') || ' ' || pg_temp.premi(:'anna'), '0 3/0/0', 'con 4 timbri per carta, 12 fanno tre premi');
+select is(pg_temp.timbri(:'anna') || ' ' || pg_temp.premi(:'anna'), '0 1/0/0', 'con 4 timbri per carta, 12 fanno un premio solo');
 select pg_temp.a_mano(:'anna', -12);
-select is(pg_temp.timbri(:'anna') || ' ' || pg_temp.premi(:'anna'), '0 0/0/3', 'dodici_tolti_disfano_tre_premi');
+select is(pg_temp.timbri(:'anna') || ' ' || pg_temp.premi(:'anna'), '0 0/0/1', 'dodici_tolti_riportano_a_zero');
 
 -- Il numero cambia mentre un premio è pronto: si restituiscono i timbri spesi allora.
 select pg_temp.a_mano(:'anna', 4);
 update public.impostazioni_salone set carta_timbri = 12;
 select pg_temp.a_mano(:'anna', -1);
-select is(pg_temp.timbri(:'anna') || ' ' || pg_temp.premi(:'anna'), '3 0/0/4', 'premio da 4 disfatto ora che ne servono 12: tornano 4');
+select is(pg_temp.timbri(:'anna') || ' ' || pg_temp.premi(:'anna'), '3 0/0/2', 'premio da 4 disfatto ora che ne servono 12: tornano 4');
 select pg_temp.a_mano(:'anna', 9);
 update public.impostazioni_salone set carta_timbri = 4;
 select pg_temp.a_mano(:'anna', -1);
-select is(pg_temp.timbri(:'anna') || ' ' || pg_temp.premi(:'anna'), '3 2/0/5',
-  'premio da 12 disfatto ora che ne servono 4: 11 timbri sono due premi e tre timbri');
+select is(pg_temp.timbri(:'anna') || ' ' || pg_temp.premi(:'anna'), '0 1/0/3',
+  'premio da 12 disfatto ora che ne servono 4: 11 timbri sono un premio, gli altri si perdono');
+
+-- Abbassare il numero: chi ha già abbastanza timbri riceve un premio solo.
+update public.impostazioni_salone set carta_timbri = 12;
+select pg_temp.azzera(:'anna');
+select pg_temp.a_mano(:'anna', 11);
+update public.impostazioni_salone set carta_timbri = 5;
+select is(private.regola_premi(pg_temp.carta(:'anna')), 1, 'da 12 a 5 con 11 timbri: nasce un premio solo');
+select is(pg_temp.timbri(:'anna') || ' ' || pg_temp.premi(:'anna'), '0 1/0/0', 'e gli altri 6 si perdono');
+select is(private.regola_premi(pg_temp.carta(:'anna')), 0, 'ripeterlo non cambia niente');
 select is_empty('select * from pg_temp.storte()', 'invarianti dopo i cambi del numero');
 update public.impostazioni_salone set carta_timbri = 10;
 
@@ -288,10 +354,12 @@ select is(jsonb_path_query_array(public.esporta_miei_dati(), '$.registro_carte[*
 select tests.come_amministratore();
 
 -- Come per chi c'era prima della migrazione: carte e timbri si ricostruiscono, senza messaggi.
+select pg_temp.passato(null, :'franco', 'svolto') from generate_series(1, 24);
 delete from public.carte;
 select count(*) as in_coda from private.coda_notifiche \gset
 select is(private.riempi_carte(), (select count(*)::int from public.appuntamenti
-  where stato = 'svolto' and num_nonnulls(cliente_id, cliente_senza_app_id) = 1), 'riempimento: un timbro per ogni svolto con un cliente');
+  where stato = 'svolto' and num_nonnulls(cliente_id, cliente_senza_app_id) = 1), 'riempimento: un movimento per ogni svolto con un cliente');
+select is(pg_temp.timbri(:'franco') || ' ' || pg_temp.premi(:'franco'), '0 1/0/0', 'chi ha 25 tagli alle spalle parte con un premio solo');
 select is(array[private.riempi_carte(), (select count(*)::int from private.coda_notifiche) - :in_coda], array[0, 0],
   'ripeterlo non cambia niente e nessun messaggio parte');
 

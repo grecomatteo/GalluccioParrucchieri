@@ -3,6 +3,7 @@
 import { useIsFocused, useRouter } from 'expo-router';
 import { useEffect, useRef, type ReactNode } from 'react';
 
+import { accessoPerSessioneFinita, consumaUscitaVoluta } from '@/lib/accesso/uscita';
 import { ricordaRitorno, type ChiaveRitorno } from '@/lib/ritorno';
 import { useSessione } from '@/lib/sessione';
 
@@ -22,8 +23,9 @@ export function RichiedeAccesso({ scheda, attesa, children }: Props) {
   // Il router del contesto, non quello importato: aperta da un indirizzo, la scheda si disegna
   // prima che il router importato sia pronto a navigare.
   const router = useRouter();
-  // Vero se l'account è uscito mentre questa scheda era in vista (uscita, account eliminato,
-  // sessione scaduta): si torna alla Home, senza benvenuto e senza ritorno da ricordare.
+  // Vero se la sessione è finita mentre questa scheda era in vista. Chi è uscito o ha eliminato
+  // l'account torna alla Home, senza benvenuto e senza ritorno da ricordare; se invece è scaduta
+  // (o l'ha chiusa un altro dispositivo) si va all'accesso, che dice perché, e poi si torna qui.
   const eraDentro = useRef(false);
 
   useEffect(() => {
@@ -38,7 +40,12 @@ export function RichiedeAccesso({ scheda, attesa, children }: Props) {
     }
     if (eraDentro.current) {
       eraDentro.current = false;
-      router.replace('/');
+      if (consumaUscitaVoluta()) {
+        router.replace('/');
+        return;
+      }
+      ricordaRitorno(scheda);
+      router.replace(accessoPerSessioneFinita);
       return;
     }
     ricordaRitorno(scheda);
