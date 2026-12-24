@@ -203,7 +203,8 @@ Due controlli che fanno la stessa cosa hanno la stessa altezza, la stessa forma 
 - **Aggiungere** a un elenco: pulsante principale con l'icona "+" in fondo alla pagina; dentro una sezione, azione scritta in oro "Aggiungi" accanto al titolo.
 - **Eliminare**: sempre il pulsante di pericolo, e sempre con conferma.
 - **Mostrare altre righe** nello stesso posto ("Mostra i più vecchi"): pillola a contorno a sinistra. Aprire un'altra pagina: azione scritta in oro.
-- **Freccia** solo su ciò che apre una pagina o un pannello, mai su un'azione ("Esci").
+- **Tornare indietro**: una sola testata (`Testata`), con la freccia alla stessa altezza e in linea con il titolo, e al centro da dove si arriva ("Salone", "Profilo").
+- **Freccia** a destra solo su ciò che apre una pagina o un pannello, mai su un'azione ("Esci").
 - **"Annulla"** vuol dire solo annullare un appuntamento. Per uscire da un pannello senza cambiare niente si dice cosa resta: "Lascia com'è", "No, lo tengo".
 - **Titoli**: `titolo-m` per le pagine, `titolo-l` per i passi di un percorso (prenotare, accedere, segnare un appuntamento), sempre con il punto finale o il punto di domanda.
 
