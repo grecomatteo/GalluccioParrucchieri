@@ -221,8 +221,9 @@ export default function Agenda() {
     });
   }, [barbiereNuovo, ricordaFuoco]);
 
-  // Il conteggio della testata segue ciò che si vede: nell'elenco filtrato solo quel barbiere, con
-  // "Annullati" gli annullati del giorno.
+  // Il conteggio della testata segue ciò che si vede: nel giorno sul telefono il barbiere della
+  // colonna, nell'elenco filtrato quel barbiere, con "Annullati" gli annullati del giorno.
+  const contato = elenco ? (filtro === 'tutti' ? null : filtro) : compatta ? scelto : null;
   const quanti = !agenda
     ? null
     : settimana
@@ -235,8 +236,7 @@ export default function Agenda() {
             ? undefined
             : null
         : agenda.appuntamenti.filter(
-            (a) =>
-              a.giorno === giorno && (!elenco || filtro === 'tutti' || a.barbiereId === filtro),
+            (a) => a.giorno === giorno && (contato === null || a.barbiereId === contato),
           ).length;
 
   // Dove comincia la griglia di oggi, per scorrere fino a un'ora prima di adesso.

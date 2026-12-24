@@ -10,6 +10,7 @@ import {
   ZonaTratteggiata,
   type StatoBlocco,
 } from '@/components/agenda';
+import { righeOblique } from '@/components/agenda/zona';
 import { tema } from '@/theme';
 
 // L'ambiente dei test di React Native ha il testo di sistema al 200%: come fa la schermata, le
@@ -134,16 +135,36 @@ describe('ZonaTratteggiata', () => {
     expect(screen.queryByText('Pausa', { includeHiddenElements: true })).toBeNull();
   });
 
-  it('due zone nella stessa pagina hanno motivi con id diversi', async () => {
-    const { toJSON } = await render(
-      <>
-        <ZonaTratteggiata altezza={quarto} />
-        <ZonaTratteggiata altezza={quarto} />
-      </>,
-    );
-    const ids = JSON.stringify(toJSON()).match(/"name":"tratteggio[A-Za-z0-9]+"/g) ?? [];
-    expect(ids).toHaveLength(2);
-    expect(new Set(ids).size).toBe(2);
+  // 0.3.0-P14: su iPhone un `Pattern` girato lascia solo puntini, e in Chromium non si vede.
+  it('le righe sono un tracciato, non un motivo ripetuto', async () => {
+    const { toJSON } = await render(<ZonaTratteggiata altezza={quarto} />);
+    const disegno = JSON.stringify(toJSON());
+    expect(disegno).toContain('RNSVGPath');
+    expect(disegno).not.toContain('RNSVGPattern');
+  });
+
+  it('le righe oblique coprono tutto il rettangolo, alla distanza chiesta', () => {
+    const passo = 8;
+    for (const [larghezza, altezza] of [
+      [430, 72],
+      [40, 900],
+      [2560, 7],
+    ] as const) {
+      const righe = [
+        ...righeOblique(larghezza, altezza, passo).matchAll(/M([\d.]+) 0l-(\d+) (\d+)/g),
+      ];
+      const inizi = righe.map((r) => Number(r[1]));
+      expect(righe.every((r) => Number(r[2]) === altezza && Number(r[3]) === altezza)).toBe(true);
+      // La prima è a un passo dall'angolo in alto a sinistra, l'ultima da quello in basso a destra.
+      const distanza = passo * Math.SQRT2;
+      expect(inizi[0]).toBeCloseTo(distanza, 1);
+      expect(larghezza + altezza - (inizi.at(-1) as number)).toBeLessThanOrEqual(distanza + 0.01);
+      inizi.slice(1).forEach((x, i) => expect(x - (inizi[i] as number)).toBeCloseTo(distanza, 1));
+    }
+  });
+
+  it('una zona senza altezza non disegna righe storte', () => {
+    expect(righeOblique(20, -2, 8)).toBe('M11.31 0l0 0');
   });
 
   it('senza etichetta è nascosta allo screen reader', async () => {

@@ -6,6 +6,7 @@ import * as Reanimated from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { PannelloDalBasso } from '@/components/pannello';
+import { Skeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
 import { MarginiLaterali } from '@/components/zona-sicura';
 import { tema } from '@/theme';
@@ -39,6 +40,23 @@ function Pannello({ visibile, onChiudi = () => {} }: { visibile: boolean; onChiu
 
 describe('PannelloDalBasso', () => {
   beforeEach(() => riduciMovimento.mockReturnValue(false));
+
+  // 0.3.0-P15: le sagome erano dello stesso colore del pannello e l'attesa sembrava un vuoto.
+  it('le sagome del caricamento si distinguono dal fondo del pannello', async () => {
+    await render(
+      conMargini(
+        <PannelloDalBasso visibile onChiudi={() => {}}>
+          <Skeleton altezza={10} />
+        </PannelloDalBasso>,
+      ),
+    );
+    expect(screen.getByTestId('pannello')).toHaveStyle({
+      backgroundColor: tema.colori.superficie,
+    });
+    expect(screen.getByTestId('skeleton', { includeHiddenElements: true })).toHaveStyle({
+      backgroundColor: tema.colori.superficieAlta,
+    });
+  });
 
   it('mai più alto dello schermo sotto la barra di stato; col telefono girato fuori dalla tacca', async () => {
     await render(

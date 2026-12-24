@@ -18,7 +18,7 @@ import { leggiData, testoData } from '@/components/mini-calendario/mese';
 import { Pulsante } from '@/components/pulsante';
 import { RigaSelezionabile } from '@/components/riga-selezionabile';
 import { GruppoSkeleton } from '@/components/skeleton';
-import { OrariSkeleton, TesseraOrario } from '@/components/tessera-orario';
+import { OrariSkeleton, PostoVuoto, TesseraOrario } from '@/components/tessera-orario';
 import { Testo } from '@/components/testo';
 import { testoDurata } from '@/components/regolatore/valori';
 import {
@@ -140,9 +140,12 @@ export function SceltaQuando({
     { servizio: servizioId, barbiere: barbiereId, giorno, ignora },
     { attiva: true },
   );
-  const orari = lettura.data;
+  // Cambiando giorno la lettura ha ancora gli orari del giorno di prima: non si mostrano, ma le
+  // sagome occupano lo stesso spazio e il pannello non salta (0.3.0-P15).
+  const orari = lettura.isPlaceholderData ? undefined : lettura.data;
   // Tre orari per riga; due con il testo ingrandito, come nella prenotazione del cliente.
   const perRiga = useScalaTesto() > scalaTestoInColonna ? 2 : 3;
+  const righeInAttesa = Math.max(2, Math.ceil((lettura.data?.length ?? 0) / perRiga));
 
   return (
     <View style={{ gap: tema.spazio.l }}>
@@ -164,7 +167,7 @@ export function SceltaQuando({
           <ErroreSezione onRiprova={() => void lettura.refetch()} testID="orari-errore" />
         ) : !orari ? (
           <GruppoSkeleton etichetta="Caricamento degli orari">
-            <OrariSkeleton />
+            <OrariSkeleton righe={righeInAttesa} perRiga={perRiga} spazio={tema.spazio.s} />
           </GruppoSkeleton>
         ) : orari.length === 0 ? (
           <Testo stile="secondario" testID="orari-vuoti">
@@ -194,15 +197,14 @@ export function SceltaQuando({
                     />
                   );
                 })}
-                {/* L'ultima riga tiene le tessere larghe come le altre. */}
                 {Array.from({ length: perRiga - riga.length }, (_, i) => (
-                  <View key={`vuoto-${i}`} style={{ flex: 1 }} />
+                  <PostoVuoto key={`vuoto-${i}`} />
                 ))}
               </View>
             ))}
           </GruppoScelte>
         )}
-        {orari?.some((o) => o.lasciaBuco) ? (
+        {lettura.data?.some((o) => o.lasciaBuco) ? (
           <Testo stile="secondario" testID="legenda-buco">
             Tratteggiati: lasciano prima o dopo uno spazio troppo corto per un cliente. Puoi
             segnarli lo stesso.

@@ -1,7 +1,8 @@
 // Testo, Titolo ed Etichetta: gli unici modi di scrivere nell'app. Stile e colore vengono dal tema.
-import { Platform, Text, type TextProps } from 'react-native';
+import { Platform, StyleSheet, Text, useWindowDimensions, type TextProps } from 'react-native';
 
 import { ariaSito } from '@/components/accessibilita';
+import { letterePerRiga, spazioRigaStretta } from '@/theme/riga-stretta';
 import { conScalaDelSito, larghezzaInColonna, scalaTestoSito } from '@/theme/scala-sito';
 import {
   propsTesto,
@@ -26,7 +27,33 @@ const coloreDiBase: Partial<Record<NomeStile, NomeColore>> = {
   etichetta: 'testoSecondario',
 };
 
-export function Testo({ stile = 'corpo', colore, cifreFisse, style, ...props }: PropsTesto) {
+export function Testo(props: PropsTesto) {
+  // Solo gli stili con la riga più bassa del font seguono la dimensione del testo di sistema.
+  return Platform.OS !== 'web' && conRigaStretta(props.stile ?? 'corpo') ? (
+    <TestoRigaStretta {...props} />
+  ) : (
+    <TestoSemplice {...props} />
+  );
+}
+
+function conRigaStretta(stile: NomeStile): boolean {
+  return letterePerRiga(tema.testo[stile].stile, Platform.OS) !== null;
+}
+
+/** Titoli e numeri su iPhone e Android: con lo spazio che serve perché le lettere non si taglino. */
+function TestoRigaStretta({ style, ...props }: PropsTesto) {
+  const { fontScale } = useWindowDimensions();
+  const { stile = 'corpo' } = props;
+  const tetto = props.maxFontSizeMultiplier ?? tema.testo[stile].scalaMassima;
+  const scala =
+    props.allowFontScaling === false ? 1 : tetto ? Math.min(fontScale, tetto) : fontScale;
+  const finale = { ...tema.testo[stile].stile, ...StyleSheet.flatten(style) };
+  return (
+    <TestoSemplice {...props} style={[style, spazioRigaStretta(finale, Platform.OS, scala)]} />
+  );
+}
+
+function TestoSemplice({ stile = 'corpo', colore, cifreFisse, style, ...props }: PropsTesto) {
   const { style: stileTesto, maxFontSizeMultiplier } = propsTesto(stile);
   return (
     <Text
@@ -105,11 +132,7 @@ export function Titolo({
       {...props}
       stile={stile}
       colore={colore}
-      style={[
-        spazioPerGliAccenti(stile, fattore),
-        fattore < 1 && stileTestoRidotto(stile, fattore),
-        style,
-      ]}
+      style={[fattore < 1 && stileTestoRidotto(stile, fattore), style]}
     >
       {corpo}
       {finale ? (
@@ -120,19 +143,4 @@ export function Titolo({
       ) : null}
     </Testo>
   );
-}
-
-/**
- * Su Android un'interlinea più bassa della misura taglia la parte alta delle lettere accentate
- * maiuscole ("È"): si dà al testo lo spazio che manca sopra e lo si toglie fuori, così
- * l'ingombro resta quello voluto.
- */
-function spazioPerGliAccenti(stile: NomeStile, fattore = 1) {
-  if (Platform.OS !== 'android') return undefined;
-  const { fontSize = 0, lineHeight } = tema.testo[stile].stile;
-  const mancante =
-    lineHeight === undefined
-      ? 0
-      : Math.ceil(Math.floor(fontSize * fattore) - Math.floor(lineHeight * fattore));
-  return mancante > 0 ? { paddingTop: mancante, marginTop: -mancante } : undefined;
 }
