@@ -117,6 +117,7 @@ export default function PasswordDimenticata() {
   if (!codiceInviato) {
     return (
       <SchermataModulo
+        conTestata
         piede={
           <Pulsante titolo="Mandami il codice" onPress={inviaCodice} inCaricamento={inCorso} />
         }
@@ -151,6 +152,7 @@ export default function PasswordDimenticata() {
 
   return (
     <SchermataModulo
+      conTestata
       piede={<Pulsante titolo="Salva la nuova password" onPress={salva} inCaricamento={inCorso} />}
     >
       {testata}

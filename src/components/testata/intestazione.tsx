@@ -15,6 +15,8 @@ type Props = {
   etichetta: string;
   /** Dove porta la freccia se la pagina è aperta da un indirizzo, senza niente dietro. */
   altrimenti: Href;
+  /** Al posto del ritorno normale, se la freccia deve andare altrove. */
+  onIndietro?: () => void;
   /** Come si chiama quel posto per lo screen reader, se non è la schermata di prima. */
   nomeAltrimenti?: string;
   /** Dentro il gestionale da 900 punti non c'è la barra in alto: il margine di sistema serve. */
@@ -27,6 +29,7 @@ export function IntestazionePagina({
   etichetta,
   altrimenti,
   nomeAltrimenti,
+  onIndietro = () => tornaIndietro(altrimenti),
   gestionale = false,
   larghezza = tema.larghezza.lettura,
 }: Props) {
@@ -39,7 +42,8 @@ export function IntestazionePagina({
       style={{
         alignItems: 'center',
         backgroundColor: tema.colori.sfondo,
-        paddingTop: (barraInAlto ? 0 : margine) + tema.spazio.xs,
+        // Gli stessi spazi di `SchermataTestata`.
+        paddingTop: barraInAlto ? tema.spazio.xl : margine + tema.spazio.xs,
         paddingHorizontal: tema.spazio.margineSchermata,
       }}
     >
@@ -47,7 +51,7 @@ export function IntestazionePagina({
         <Testata
           etichetta={etichetta}
           nomeIndietro={puoTornare ? undefined : nomeAltrimenti}
-          onIndietro={() => tornaIndietro(altrimenti)}
+          onIndietro={onIndietro}
         />
       </View>
     </View>

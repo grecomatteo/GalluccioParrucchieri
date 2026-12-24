@@ -69,6 +69,7 @@ export function SchedaCliente({ id, attiva, onIndietro, onPrenota }: PropsScheda
 
   return (
     <SchermataModulo
+      conTestata
       spazioInFondo={spazioSotto}
       soloTesto={!pronta && !nonTrovato && !errore}
       piede={
