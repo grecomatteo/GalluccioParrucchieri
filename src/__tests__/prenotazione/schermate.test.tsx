@@ -663,18 +663,22 @@ describe('passo 2: barbiere e orario', () => {
     );
   });
 
-  it('sessione scaduta (token rifiutato): porta all’accesso', async () => {
+  it('sessione scaduta (token rifiutato): la chiude qui, e la guardia porta all’accesso', async () => {
     parametri({ servizio: S_SFUMATURA, barbiere: LUIGI });
     const { Contenitore } = prepara({
       appuntamenti: { data: null, error: { code: 'PGRST303', message: 'JWT expired' } },
     });
+    const signOut = jest.fn(async () => ({ error: null }));
+    Object.assign(supabase(), { auth: { signOut } });
     await render(<Orario />, { wrapper: Contenitore });
     await fireEvent.press(
       await screen.findByRole('radio', { name: 'Giovedì 10 dicembre, 17:30, libero' }),
     );
     await fireEvent.press(screen.getByRole('button', { name: 'Conferma' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Accedi di nuovo' }));
-    expect(router.replace).toHaveBeenCalledWith('/accesso');
+    // Con la sessione ancora lì l'accesso rimandava indietro (report di prova 0.3.0, P4).
+    expect(signOut).toHaveBeenCalledWith({ scope: 'local' });
+    expect(router.replace).not.toHaveBeenCalledWith('/accesso');
   });
 
   it('se i barbieri non si caricano non dice "nessun posto libero"', async () => {

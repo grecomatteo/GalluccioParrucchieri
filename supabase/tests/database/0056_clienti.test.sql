@@ -8,7 +8,7 @@ select tests.svuota_salone();
 delete from public.clienti_senza_app;
 update public.impostazioni_salone set carta_timbri = 4, giorni_conferma = 7, fuso_orario = 'Europe/Rome';
 
-select plan(58);
+select plan(59);
 
 create function pg_temp.errore(comando text)
 returns text
@@ -150,7 +150,7 @@ select public.salone_muovi_timbri(:'bruno', 9, gen_random_uuid()), public.salone
 select is(pg_temp.pagine('', 'premio_pronto', 1), array['bruno', 'élodie d''angelo'], 'chi ha uno sconto pronto, con e senza app');
 select is(pg_temp.pagine('br', 'premio_pronto', 1), array['bruno'], 'filtro e ricerca insieme');
 select is(pg_temp.cliente('bruno') - 'id', '{"tipo": "senza_app", "nome": "Bruno", "cognome": null, "telefono_finale": null, "tagli": 0,
-  "mancati": 0, "timbri": 1, "premi_pronti": 2, "prossimo": null}'::jsonb, 'timbri e sconti nella riga');
+  "mancati": 0, "timbri": 0, "premi_pronti": 1, "prossimo": null}'::jsonb, 'timbri e sconti nella riga');
 
 -- ---------------------------------------------------------------------------------------------
 -- Il telefono: 29, 30 e 31 giorni
@@ -185,9 +185,9 @@ select is(public.scheda_cliente(:'anna3') ->> 'telefono', '+393331112223', 'un a
 select is(public.scheda_cliente(:'anna3') -> 'prossimo', (select jsonb_build_object('id', :'x2'::uuid, 'inizio', now() + interval '3 days',
   'barbiere', 'Marco', 'servizio', 'Taglio')), 'il prossimo appuntamento');
 select is(public.scheda_cliente(:'anna3') -> 'candidati', 'null'::jsonb, 'il barbiere non vede gli account con lo stesso telefono');
-select is((public.scheda_cliente(:'bruno') -> 'carta') - 'numero' #- '{premi_pronti,0,id}' #- '{premi_pronti,1,id}' #- '{premi_pronti,0,pronto_il}' #- '{premi_pronti,1,pronto_il}',
-  '{"timbri": 1, "timbri_totali": 4, "premi_pronti": [{"sconto_percento": 20, "testo": "su un prodotto a scelta tra quelli in salone"},
-    {"sconto_percento": 20, "testo": "su un prodotto a scelta tra quelli in salone"}]}'::jsonb, 'la carta');
+select is((public.scheda_cliente(:'bruno') -> 'carta') - 'numero' #- '{premi_pronti,0,id}' #- '{premi_pronti,0,pronto_il}',
+  '{"timbri": 0, "timbri_totali": 4, "premi_pronti": [{"sconto_percento": 20, "testo": "su un prodotto a scelta tra quelli in salone"}]}'::jsonb,
+  'la carta');
 select tests.come(:'luigi');
 select is(jsonb_path_query_array(public.scheda_cliente(:'anna3'), '$.candidati[*].id'), jsonb_build_array(:'anna1'::uuid),
   'il proprietario sì, anche se il numero è scritto in un altro modo');
@@ -215,7 +215,7 @@ select is((public.storico_cliente(:'anna1') #> '{righe,3}') - 'quando', '{"tipo"
   'chi ha tolto i timbri');
 select is((select array_agg((x ->> 'stato') || ' ' || (x ->> 'confermato') || ' ' || (x ->> 'timbro') order by n)
   from jsonb_array_elements(public.storico_cliente(:'anna1') -> 'righe') with ordinality y (x, n) where x ->> 'tipo' = 'appuntamento'),
-  array['prenotato false false', 'svolto true true', 'svolto true true', 'mancato false false', 'annullato false false', 'svolto true true', 'svolto true true'],
+  array['prenotato false no', 'svolto true dato', 'svolto true dato', 'mancato false no', 'annullato false no', 'svolto true dato', 'svolto true dato'],
   'stato, conferma e timbro di ogni appuntamento');
 select is(jsonb_array_length(public.storico_cliente(:'anna1', null, 2) -> 'righe'), 4, 'le righe dello stesso istante non si dividono tra due pagine');
 create function pg_temp.storia(persona uuid, quanti integer) returns integer language plpgsql as $$
@@ -238,6 +238,13 @@ select is(array[pg_temp.errore(format('select public.storico_cliente(%L, null, 0
   pg_temp.errore(format('select public.storico_cliente(%L, null, 101)', :'anna1')), pg_temp.errore(format('select public.storico_cliente(%L, null, null)', :'anna1'))],
   array_fill('parametri_non_validi'::text, array[3]), 'pagine assurde');
 select is(public.storico_cliente(:'anna1', '-infinity') -> 'righe', '[]'::jsonb, 'prima dell''inizio del tempo non c''è niente');
+
+-- Un taglio a carta piena si distingue da chi non ha avuto il timbro.
+select tests.come_amministratore();
+select pg_temp.app(:'marco_b', null, now() - interval '9 days', :'bruno', 'svolto');
+select tests.come(:'marco');
+select is((select x ->> 'timbro' from jsonb_array_elements(public.storico_cliente(:'bruno') -> 'righe') x where x ->> 'tipo' = 'appuntamento'),
+  'carta_piena', 'un taglio a carta piena si riconosce nello storico');
 
 -- Un premio usato, poi l'account di chi l'ha applicato sparisce.
 select tests.come_amministratore();

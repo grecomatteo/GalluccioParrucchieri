@@ -304,8 +304,10 @@ begin
         select lower(a.periodo) as quando, a.id::text as chiave, jsonb_build_object(
             'tipo', 'appuntamento', 'id', a.id, 'barbiere', b.nome, 'servizio', s.nome, 'stato', a.stato,
             'confermato', a.stato = 'svolto' or a.confermato_il is not null,
-            'timbro', exists (select 1 from private.movimenti_carta m
-              where m.appuntamento_id = a.id and m.tipo = 'taglio' and m.annullato_il is null),
+            -- A carta piena il movimento c'è, ma vale 0 (T4-01).
+            'timbro', coalesce((select case m.quantita when 0 then 'carta_piena' else 'dato' end
+              from private.movimenti_carta m
+              where m.appuntamento_id = a.id and m.tipo = 'taglio' and m.annullato_il is null), 'no'),
             'versione', a.aggiornato_il) as dati, null::uuid as fatto_da
         -- La pagina si taglia qui, dall'indice, prima di leggere barbieri, servizi e timbri: chi
         -- viene da dieci anni costa come chi è appena arrivato.

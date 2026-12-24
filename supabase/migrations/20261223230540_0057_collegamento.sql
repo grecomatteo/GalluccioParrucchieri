@@ -28,6 +28,7 @@ declare
   carta_scheda uuid;
   carta_account uuid;
   timbri_insieme integer;
+  ultimo_movimento bigint;
 begin
   if not (select private.e_proprietario()) then
     raise exception 'Solo il proprietario' using errcode = '42501';
@@ -103,7 +104,8 @@ begin
   perform private.finisci_operazione_salone();
 
   -- Movimenti e premi cambiano carta così come sono: nessun movimento nuovo, o i timbri
-  -- conterebbero due volte. Se la somma riempie la carta nasce il premio.
+  -- conterebbero due volte. Poi le regole di sempre: se la somma riempie la carta nasce il premio, e
+  -- i timbri oltre il numero, o accanto a un premio pronto, si perdono. Due premi pronti restano.
   perform private.blocca_numero_timbri();
   perform 1 from public.carte c
   where c.cliente_id = salone_collega_cliente.cliente or c.cliente_senza_app_id = scheda
@@ -114,6 +116,7 @@ begin
   select c.id into carta_account from public.carte c where c.cliente_id = salone_collega_cliente.cliente;
   update public.premi r set carta_id = carta_account where r.carta_id = carta_scheda;
   update private.movimenti_carta m set carta_id = carta_account where m.carta_id = carta_scheda;
+  select coalesce(max(m.id), 0) into ultimo_movimento from private.movimenti_carta m where m.carta_id = carta_account;
   perform private.regola_premi(carta_account, timbri_insieme);
 
   delete from public.clienti_senza_app k where k.id = scheda;
@@ -122,7 +125,10 @@ begin
       'appuntamenti', cardinality(passati),
       'staccati', staccati,
       'timbri', c.timbri,
-      'premi', (select count(*) from public.premi r where r.carta_id = c.id and r.stato = 'pronto'))
+      'premi', (select count(*) from public.premi r where r.carta_id = c.id and r.stato = 'pronto'),
+      -- La carta è nostra: i movimenti nuovi li ha scritti regola_premi.
+      'persi', (select coalesce(-sum(m.quantita), 0) from private.movimenti_carta m
+                where m.carta_id = c.id and m.id > ultimo_movimento and m.tipo = 'persi'))
     from public.carte c where c.id = carta_account);
 end;
 $$;

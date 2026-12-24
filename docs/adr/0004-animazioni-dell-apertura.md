@@ -71,6 +71,22 @@ Quello che l'apertura costa davvero è l'attesa voluta: l'app è pronta molto pr
 
 **Dal 12/12/2026 la breve non c'è più.** Matteo vuole le forbici in ogni apertura: alle aperture successive c'è la **media**, la stessa regia a velocità doppia con il caricamento a forbici (1,6 s, cioè 0,5 s più della breve). Insieme il logo ha smesso di uscire prima dei dati della Home: esce quando la Home ha il suo contenuto (o al primo tentativo fallito, o al massimo 1 s dopo la fine dell'animazione), così l'attesa voluta copre il caricamento invece di aggiungersi. Le tabelle sopra con la breve restano come misura storica: la media muove gli stessi strati della completa, quindi vale la misura della completa.
 
+## Carta fedeltà
+
+Dal 23/12/2026 (tappa 4) anche la carta fedeltà segue questa regola: due facce, luce e ombra sono disegni fermi, il dito cambia quattro valori condivisi, il giro un quinto, e si muovono solo trasformazioni e opacità di `View`. Nessun motore 3D. Come funziona è in [`docs/guida/carta.md`](../guida/carta.md).
+
+Misura sul sito, Chromium, schermo 390 × 844, processore rallentato 4 volte, codice di produzione, carta da sola. Soglia: 55 fotogrammi al secondo di media, nessuno oltre 32 ms.
+
+| Movimento               | Senza strati (`will-change`) | Con facce e luce su strati propri                                                  |
+| ----------------------- | ---------------------------- | ---------------------------------------------------------------------------------- |
+| Mouse che passa sopra   | 59,6 fps, peggiore 33,3 ms   | 60,0 fps, peggiore 16,8 ms                                                         |
+| Trascinamento e ritorno | 59,8 fps, peggiore 33,4 ms   | 60,0 fps, peggiore 16,8 ms                                                         |
+| Quattro giri            | 60,0 fps, peggiore 16,8 ms   | 60,0 fps, peggiore 16,8 ms; in una serie su tre 59,7 fps, un fotogramma da 33,3 ms |
+
+Quel fotogramma da 33 ms supera la soglia di 1 ms ed è stato accettato: nelle stesse serie ne è capitato uno anche alla pagina ferma, quindi è il rumore della macchina di prova. Con il processore rallentato 6 volte salta qualche fotogramma anche la pagina ferma: lì il limite è la macchina di prova, non la carta.
+
+**Resta da misurare su Android**, sull'emulatore (almeno il 90% dei fotogrammi della schermata ferma) e su un telefono economico vero. Sotto soglia si tolgono prima la luce e l'ombra mobili, poi si passa a Skia sui telefoni.
+
 ## Opzioni considerate
 
 - **Skia (`@shopify/react-native-skia`)**: disegna su una tela, quindi non dipende dal numero di elementi animati. Scartato come scelta di partenza: sul sito pesa alcuni MB (CanvasKit) e porterebbe due implementazioni; resta il **ripiego sui telefoni** se la misura su un telefono vero scende sotto la soglia.

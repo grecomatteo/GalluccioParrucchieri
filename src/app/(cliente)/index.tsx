@@ -1,7 +1,8 @@
 // Home: aperta a tutti. Il cliente collegato vede il saluto e il prossimo appuntamento; il
 // visitatore la presentazione pubblica del salone (SW-02). Ogni sezione ha il suo skeleton e il
 // suo errore con "Riprova"; trascinando in giù si ricarica tutto (docs/guida/home.md).
-import { useEffect, useState } from 'react';
+import { useIsFocused } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
 import { Platform, View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
@@ -14,6 +15,7 @@ import { ProssimoAppuntamento } from '@/components/home/prossimo-appuntamento';
 import { PresentazionePubblica, SalutoCliente } from '@/components/home/saluto';
 import { ErroreSezione, Sezione } from '@/components/home/sezione';
 import { Logo } from '@/components/logo';
+import { useSenzaRete } from '@/lib/dati/rete';
 import { ColonnaCliente } from '@/lib/navigazione/colonna-cliente';
 import { useMenuInAlto } from '@/lib/navigazione/menu-cliente';
 import { useProfilo } from '@/lib/profilo';
@@ -54,10 +56,26 @@ export default function Home() {
   // Senza rete una rilettura fallita lascia sullo schermo i dati che ci sono (anche la copia sul
   // telefono) e lo dice; l'errore con "Riprova" solo dove un dato manca del tutto.
   const saloneMancante = salone.isError && !salone.data;
+  // Sul sito lo dice anche il browser, senza aspettare una rilettura (report di prova 0.3.0, P2).
+  const senzaRete = useSenzaRete();
   const nonAggiornati =
+    (senzaRete && Boolean(salone.data)) ||
     salone.isRefetchError ||
     barbieri.isRefetchError ||
     (Boolean(sessione) && (appuntamento.isRefetchError || profilo.isRefetchError));
+
+  // Tornando sulla Home il prossimo appuntamento si rilegge sempre, anche se ha meno di 5 minuti:
+  // il salone può averlo spostato, e senza rete la rilettura fallita fa comparire l'avviso anche
+  // sul telefono, dove nessuno dice all'app se la rete c'è. I dati di prima restano in vista.
+  const inVista = useIsFocused();
+  const eraInVista = useRef(inVista);
+  const collegato = Boolean(sessione);
+  const rileggiAppuntamento = appuntamento.refetch;
+  useEffect(() => {
+    const ritorno = inVista && !eraInVista.current;
+    eraInVista.current = inVista;
+    if (ritorno && collegato) void rileggiAppuntamento({ cancelRefetch: false });
+  }, [inVista, collegato, rileggiAppuntamento]);
 
   async function aggiorna() {
     setAggiornando(true);

@@ -6,10 +6,10 @@ import { useCallback, useEffect } from 'react';
 import { chiunque, PassoOrario } from '@/components/prenotazione/passo-orario';
 import { SchermataPassoSkeleton } from '@/components/prenotazione/schermata-passo';
 import { TitoloPagina } from '@/components/titolo-pagina';
+import { chiudiSessioneRifiutata } from '@/lib/accesso/uscita';
 import { tornaIndietro } from '@/lib/navigazione/indietro';
 import { RichiedeAccesso } from '@/lib/navigazione/richiede-accesso';
 import { parametroId } from '@/lib/prenotazione/parametri';
-import { ricordaRitorno } from '@/lib/ritorno';
 import { metadatiPrivati } from '@/lib/salone/sito';
 
 export function generateMetadata() {
@@ -54,10 +54,7 @@ export default function Orario() {
                 ? router.push(`/appuntamenti/${id}`, { withAnchor: true })
                 : router.push('/appuntamenti')
             }
-            onAccesso={() => {
-              ricordaRitorno('prenota');
-              router.replace('/accesso');
-            }}
+            onAccesso={() => void chiudiSessioneRifiutata()}
             // Il passo 2 lascia il posto alla conferma: "indietro" da lì non torna a un orario
             // ormai preso.
             onPrenotato={({ id }) =>

@@ -168,7 +168,9 @@ describe('spazi, raggi, misure, movimento, ombre, opacità', () => {
     expect(tema.misura.areaToccabileMinima).toBe(44);
     expect(tema.misura.pulsantePrincipale).toBeGreaterThanOrEqual(tema.misura.areaToccabileMinima);
     expect(tema.logo.benvenuto).toEqual({ larghezza: 200 });
-    expect(tema.cartaFedelta.timbri).toBe(10);
+    // Quanti timbri servono lo decide il salone nel database: nel codice non c'è.
+    expect(tema.cartaFedelta).not.toHaveProperty('timbri');
+    expect(tema.cartaFedelta.riflesso.aRiposo).toBe(0.22);
   });
 
   it('ogni passo con un nome è nella scala degli spazi', () => {
@@ -201,6 +203,9 @@ describe('spazi, raggi, misure, movimento, ombre, opacità', () => {
       premuto: token.opacita.premuto,
       premutoPieno: token.opacita['premuto-pieno'],
       numeroDiSfondo: token.opacita['numero-di-sfondo'],
+      timbroDaPrendere: token.opacita['timbro-da-prendere'],
+      riflessoFronte: token.opacita['riflesso-fronte'],
+      riflessoRetro: token.opacita['riflesso-retro'],
     });
     for (const valore of Object.values(tema.opacita)) {
       expect(valore).toBeGreaterThan(0);

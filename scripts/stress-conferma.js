@@ -100,26 +100,29 @@ commit;`,
     ]);
     const esiti = esitiDi(risposte);
     const somma = (chiave) => esiti.reduce((tot, e) => tot + e[chiave], 0);
-    const [svolti, timbri] = query(`
+    // A carta piena il taglio vale 0: si conta a parte, ma il suo movimento c'è sempre.
+    const [svolti, movimenti] = query(`
 select count(*) from public.appuntamenti where id = any (${elenco(q, tutti)}) and stato = 'svolto' and confermato_il is not null
 union all
-select sum(timbri + coalesce((select sum(timbri_spesi) from public.premi p where p.carta_id = c.id), 0))
-from public.carte c where coalesce(cliente_id, cliente_senza_app_id) = any (${elenco(q, clienti)})`).map(
+select count(*) from private.movimenti_carta m join public.carte c on c.id = m.carta_id
+where m.tipo = 'taglio' and coalesce(c.cliente_id, c.cliente_senza_app_id) = any (${elenco(q, clienti)})`).map(
       Number,
     );
     problemi.push(...righeErrore(risposte));
     if (
       esiti.length !== 10 ||
-      [somma('venuti'), somma('timbri'), svolti, timbri].some((n) => n !== tutti.length)
+      [somma('venuti'), somma('timbri') + somma('carta_piena'), svolti, movimenti].some(
+        (n) => n !== tutti.length,
+      )
     ) {
       problemi.push(
-        `giro ${giro}: esiti ${esiti.length}, venuti ${somma('venuti')}, timbri ${somma('timbri')}, svolti ${svolti}, sulle carte ${timbri}`,
+        `giro ${giro}: esiti ${esiti.length}, venuti ${somma('venuti')}, timbri ${somma('timbri')}, svolti ${svolti}, movimenti ${movimenti}`,
       );
     }
   }
   verifica(
     problemi.length === 0,
-    'cinque persone confermano insieme lo stesso giorno, due volte: ogni appuntamento una volta, un timbro ciascuno',
+    'cinque persone confermano insieme lo stesso giorno, due volte: ogni appuntamento una volta, un movimento ciascuno',
     problemi.slice(0, 3).join(' | '),
   );
   invariantiFedelta(aiuti, 'dopo le conferme insieme');
@@ -127,7 +130,7 @@ from public.carte c where coalesce(cliente_id, cliente_senza_app_id) = any (${el
 
 // Rifiuti giusti in queste corse: la riga è cambiata o già confermata, l'account non c'è più.
 const AMMESSI =
-  /appena cambiato|già confermata|Appuntamento non trovato|Solo il salone|Carta non trovata|è annullato|non è più da fare|non venuto solo un appuntamento da fare/;
+  /appena cambiato|già piena|già confermata|Appuntamento non trovato|Solo il salone|Carta non trovata|è annullato|non è più da fare|non venuto solo un appuntamento da fare/;
 
 async function controTutti(aiuti) {
   const { psql, query, come, q, verifica } = aiuti;

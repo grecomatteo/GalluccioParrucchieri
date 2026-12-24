@@ -69,7 +69,7 @@ async function unUsoSolo(aiuti) {
 
 // Rifiuti giusti in queste corse. "Accesso richiesto" non c'è: chi elimina l'account ha finito.
 const AMMESSI =
-  /già stato usato|Questo codice non vale|codice è scaduto|non è ancora piena|ha tolto questo premio|non ci sono abbastanza timbri|Solo il salone|Cliente non trovato|Premio non trovato/;
+  /già stato usato|Questo codice non vale|codice è scaduto|non è ancora piena|già piena|ha tolto questo premio|non ci sono abbastanza timbri|Solo il salone|Cliente non trovato|Premio non trovato/;
 
 async function controTutto(aiuti) {
   const { dati, psql, query, come, q, verifica } = aiuti;
@@ -85,6 +85,8 @@ async function controTutto(aiuti) {
       `select r.id from public.premi r join public.carte c on c.id = r.carta_id where c.cliente_id in (${clienti.map(q).join(',')})`,
     );
     const richiesta = randomUUID();
+    // La sua carta non si riempie: la richiesta ripetuta deve contare una volta, non zero.
+    const vuota = nuovoAccount(query, q, `premio-corsa-vuota-${giro}`);
     const via = tra(1200);
     const ripeti = (n, sql) => Array.from({ length: n }, (_, i) => sql(i)).join('');
     // Il codice di adesso, letto da amministratore: lo staff lo riceve dalla fotocamera.
@@ -141,7 +143,7 @@ select public.salone_rimetti_premio(${q(p)}) \\g /dev/null`,
           alVia(q, via) +
             come(
               [...staff, dati.proprietario][i % 3],
-              `select public.salone_muovi_timbri(${q(clienti[1])}, 2, ${q(richiesta)}) \\g /dev/null`,
+              `select public.salone_muovi_timbri(${q(vuota)}, 2, ${q(richiesta)}) \\g /dev/null`,
             ),
         ),
       ),

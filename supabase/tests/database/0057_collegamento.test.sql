@@ -7,7 +7,7 @@ set local timezone = 'Europe/Rome';
 select tests.svuota_salone();
 update public.impostazioni_salone set carta_timbri = 4, fuso_orario = 'Europe/Rome';
 
-select plan(37);
+select plan(41);
 
 create function pg_temp.errore(comando text)
 returns text
@@ -112,10 +112,10 @@ delete from private.coda_notifiche;
 select is(array[pg_temp.conto(:'s1'), pg_temp.conto(:'anna')], array['3 p0 u0 t0', '2 p0 u0 t0'], 'prima: tre timbri sulla scheda, due sull''account');
 
 select tests.come(:'luigi');
-select is(pg_temp.collega(:'s1', :'anna'), '{"appuntamenti": 7, "staccati": 0, "timbri": 1, "premi": 1}'::jsonb,
-  'somma_che_riempie_la_carta: tre più due fanno uno sconto e un timbro');
+select is(pg_temp.collega(:'s1', :'anna'), '{"appuntamenti": 7, "staccati": 0, "timbri": 0, "premi": 1, "persi": 1}'::jsonb,
+  'somma_che_riempie_la_carta: tre più due fanno uno sconto, il timbro che avanza si perde');
 select tests.come_amministratore();
-select is(pg_temp.conto(:'anna'), '1 p1 u0 t0', 'il totale è la somma dei movimenti, nessun timbro contato due volte');
+select is(pg_temp.conto(:'anna'), '0 p1 u0 t0', 'il totale è la somma dei movimenti, nessun timbro contato due volte');
 select is((select count(*)::int from public.appuntamenti where cliente_id = :'anna'), 9, 'tutti gli appuntamenti, anche annullati e mancati');
 select is((select array_agg(stato::text order by stato::text) from public.appuntamenti where id in (:'mancato', :'annullato', :'futuro')),
   array['annullato', 'mancato', 'prenotato'], 'gli stati non cambiano');
@@ -137,7 +137,7 @@ select is(pg_temp.errore(format($$select public.salone_nuovo_appuntamento(null, 
 select is(pg_temp.errore(format($$select public.crea_serie(null, %L, (select id from public.servizi limit 1), %L, now() + interval '9 days', 1, current_date + 60)$$, :'s1', :'b1')),
   'non_trovato', 'né appuntamenti fissi');
 select tests.come(:'anna');
-select is(public.mia_carta() ->> 'timbri', '1', 'la cliente vede la sua carta nuova');
+select is(public.mia_carta() ->> 'timbri', '0', 'la cliente vede la sua carta nuova');
 
 -- Una correzione su un appuntamento passato di mano toglie il timbro dalla carta giusta.
 select tests.come_amministratore();
@@ -155,14 +155,28 @@ select r.id as usato from public.premi r join public.carte c on c.id = r.carta_i
 update public.premi set sconto_percento = 35 where id = :'usato';
 select tests.come(:'luigi');
 select public.salone_usa_premio(:'usato');
-select is(pg_temp.collega(:'s2', :'bruno'), '{"appuntamenti": 0, "staccati": 0, "timbri": 0, "premi": 3}'::jsonb,
-  'una scheda senza appuntamenti; i premi pronti si sommano e ne nasce uno');
+select is(pg_temp.collega(:'s2', :'bruno'), '{"appuntamenti": 0, "staccati": 0, "timbri": 0, "premi": 1, "persi": 0}'::jsonb,
+  'una scheda senza appuntamenti; quello usato passa e il pronto resta uno');
 select tests.come_amministratore();
-select is(pg_temp.conto(:'bruno'), '0 p3 u1 t0', 'anche quello usato resta nella storia');
+select is(pg_temp.conto(:'bruno'), '0 p1 u1 t0', 'anche quello usato resta nella storia');
 select tests.come(:'luigi');
 select lives_ok(format('select public.salone_rimetti_premio(%L)', :'usato'), 'e si può rimettere');
 select is((select x ->> 'sconto_percento' from jsonb_array_elements(public.storico_cliente(:'bruno') -> 'righe') x
   where x ->> 'premio_id' = :'usato' and x ->> 'tipo' = 'premio_pronto'), '35', 'con lo sconto promesso allora');
+select is(pg_temp.conto(:'bruno'), '0 p2 u0 t0', 'con un altro già pronto restano due');
+
+-- carta_piena_e_scheda_con_timbri: si perdono, e chi collega lo sa. Due carte piene: due premi.
+select tests.come_amministratore();
+select pg_temp.scheda('Carla Vecchia') as s4 \gset
+select pg_temp.scheda('Dario Vecchio') as s5 \gset
+select tests.come(:'luigi');
+select pg_temp.dai(:'s4', 3), pg_temp.dai(:'s5', 4);
+select is(pg_temp.collega(:'s4', :'bruno'), '{"appuntamenti": 0, "staccati": 0, "timbri": 0, "premi": 2, "persi": 3}'::jsonb,
+  'carta_piena_e_scheda_con_timbri: i tre timbri si perdono');
+select is(pg_temp.collega(:'s5', :'bruno'), '{"appuntamenti": 0, "staccati": 0, "timbri": 0, "premi": 3, "persi": 0}'::jsonb,
+  'due_carte_piene: i premi già guadagnati restano tutti');
+select tests.come_amministratore();
+select is(pg_temp.conto(:'bruno'), '0 p3 u0 t0', 'e il totale torna');
 
 -- ---------------------------------------------------------------------------------------------
 -- Sovrapposti
@@ -183,11 +197,13 @@ select is(array[pg_temp.conto(:'s3'), pg_temp.conto(:'anna')], array['2 p0 u0 t0
 select tests.come_amministratore();
 update public.appuntamenti set periodo = tstzrange(lower(periodo) + interval '1 minute', upper(periodo) + interval '1 minute', '[)') where id = :'f2';
 select tests.come(:'luigi');
-select is(pg_temp.collega(:'s3', :'anna') - 'timbri' - 'premi', '{"appuntamenti": 2, "staccati": 1}'::jsonb,
+-- Usato lo sconto, la carta di Anna è vuota: i timbri della scheda contano.
+select public.salone_usa_premio((public.scheda_cliente(:'anna') #>> '{carta,premi_pronti,0,id}')::uuid) \g /dev/null
+select is(pg_temp.collega(:'s3', :'anna') - 'timbri' - 'premi' - 'persi', '{"appuntamenti": 2, "staccati": 1}'::jsonb,
   'uno attaccato all''altro va bene; sovrapposti_passati_restano_senza_cliente');
 select tests.come_amministratore();
 select is((select num_nonnulls(cliente_id, cliente_senza_app_id) from public.appuntamenti where id = :'p2'), 0, 'il doppione resta senza cliente');
-select is(pg_temp.conto(:'anna'), '3 p1 u0 t0', 'ma il suo timbro passa');
+select is(pg_temp.conto(:'anna'), '2 p0 u1 t0', 'ma il suo timbro passa');
 select is((select cliente_id = :'anna' from public.appuntamenti where id = :'p1'), true, 'quello dell''account resta suo');
 
 -- Un annullato alla stessa ora non è un doppione.

@@ -41,7 +41,7 @@ commit;`).filter((r) => UUID.test(r));
 
 // Rifiuti giusti: la scheda o l'account sono appena spariti, o sono cambiati sotto le mani.
 const AMMESSI =
-  /non trovat|appena cambiat|Solo il salone|Solo il proprietario|non ci sono abbastanza timbri|Hai già|exclusion constraint/i;
+  /non trovat|appena cambiat|Solo il salone|Solo il proprietario|non ci sono abbastanza timbri|già piena|Hai già|exclusion constraint/i;
 
 async function collegamentoInCorsa(aiuti) {
   const { dati, psql, query, come, q, verifica } = aiuti;
