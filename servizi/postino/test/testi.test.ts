@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { allOra, finoAl, giorno, quando, testoPush, TIPI_NOTIFICA } from '../src/testi.ts';
+import {
+  allOra,
+  finoAl,
+  giorno,
+  quando,
+  testoPush,
+  TIPI_NOTIFICA,
+  testoEmailGiornata,
+  testoGiornata,
+  testoPremio,
+} from '../src/testi.ts';
 
 const ROMA = 'Europe/Rome';
 const d = (iso: string) => new Date(iso);
@@ -231,4 +241,42 @@ test("chiusura: all'una, giorno lontano, mai il motivo", () => {
     t.corpo,
     "Giovedì 17 dicembre Luigi non c'è: salta il tuo appuntamento dell'1:30 (Sfumatura + barba). Riprenota dall'app o chiamaci.",
   );
+});
+
+// Messaggi senza appuntamento (migrazione 0065). Girano anche con il server in quattro fusi.
+test('la carta è piena: il numero di timbri è quello della carta', () => {
+  assert.deepEqual(testoPremio(10), {
+    titolo: 'La carta è piena',
+    corpo:
+      'Hai completato i 10 timbri. Finché non la usi in salone, i nuovi tagli non danno timbri.',
+  });
+});
+
+test('la giornata da confermare: oggi, ieri dopo mezzanotte, uno e tanti', () => {
+  const base = { giornata: '2027-01-12', daConfermare: 12, fusoOrario: ROMA };
+  assert.deepEqual(testoGiornata(base, d('2027-01-12T18:30:00Z')), {
+    titolo: 'Chi è venuto oggi?',
+    corpo: 'Hai 12 appuntamenti da confermare.',
+  });
+  // 23:59 e 00:00 di Roma, d'inverno; mezzanotte di una notte d'estate.
+  assert.equal(testoGiornata(base, d('2027-01-12T22:59:00Z')).titolo, 'Chi è venuto oggi?');
+  assert.equal(testoGiornata(base, d('2027-01-12T23:00:00Z')).titolo, 'Chi è venuto ieri?');
+  assert.equal(
+    testoGiornata({ ...base, giornata: '2027-07-01' }, d('2027-07-01T22:00:00Z')).titolo,
+    'Chi è venuto ieri?',
+  );
+  assert.equal(
+    testoGiornata({ ...base, daConfermare: 1 }, d('2027-01-12T18:30:00Z')).corpo,
+    'Hai 1 appuntamento da confermare.',
+  );
+});
+
+test("l'email della giornata ha la data completa e il sito solo se c'è", () => {
+  const t = testoEmailGiornata({ giornata: '2027-01-12', daConfermare: 12, sito: null });
+  assert.equal(t.oggetto, 'Da confermare: martedì 12 gennaio 2027');
+  assert.equal(t.apertura, 'ci sono 12 appuntamenti di martedì 12 gennaio 2027 da confermare.');
+  assert.doesNotMatch(t.chiusura, / o su /);
+  const uno = testoEmailGiornata({ giornata: '2027-02-28', daConfermare: 1, sito: 'https://x.it' });
+  assert.match(uno.apertura, /^c'è 1 appuntamento di domenica 28 febbraio 2027/);
+  assert.match(uno.chiusura, /nell'app o su https:\/\/x\.it:/);
 });

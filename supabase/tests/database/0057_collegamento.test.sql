@@ -122,7 +122,8 @@ select is((select array_agg(stato::text order by stato::text) from public.appunt
 select is((select cliente_id = :'anna' and cliente_senza_app_id is null from public.serie_appuntamenti where id = :'serie'), true, 'anche l''appuntamento fisso');
 select is((select count(*)::int from public.clienti_senza_app where id = :'s1') + (select count(*)::int from public.carte where cliente_senza_app_id = :'s1'), 0,
   'la scheda e la sua carta non ci sono più');
-select is((select count(*)::int from private.coda_notifiche where tipo::text not like 'promemoria%'), 0, 'nessuna_conferma_falsa');
+-- L'unico messaggio è vero: i timbri delle due carte insieme la riempiono (0065).
+select is((select array_agg(tipo::text) from private.coda_notifiche where tipo::text not like 'promemoria%'), array['premio_pronto'], 'nessuna_conferma_falsa');
 select is((select array_agg(tipo::text order by tipo::text) from private.coda_notifiche where destinatario_id = :'anna' and appuntamento_id = :'futuro'),
   array['promemoria_giorno_prima', 'promemoria_ora_prima'], 'i_promemoria_futuri_ci_sono');
 select is((select count(*)::int from private.coda_notifiche where appuntamento_id = :'tra_poco'), 0, 'quelli già passati no');

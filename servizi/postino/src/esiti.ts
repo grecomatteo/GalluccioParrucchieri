@@ -1,9 +1,15 @@
 // Dal messaggio della coda alle notifiche push, e dagli esiti dell'invio alla decisione su come
 // chiudere la riga. Funzioni pure: tutte le regole di "inviata, fallita, riprova" stanno qui.
 
-import type { Notifica, RicevutaDaSalvare } from './coda.ts';
+import type {
+  Messaggio,
+  Notifica,
+  NotificaGiornata,
+  NotificaPremio,
+  RicevutaDaSalvare,
+} from './coda.ts';
 import type { MessaggioPush, Ticket } from './expo.ts';
-import { inizioDelGiorno, testoPush } from './testi.ts';
+import { inizioDelGiorno, testoGiornata, testoPremio, testoPush } from './testi.ts';
 
 /** Canali Android: li crea l'app (PR 10) con questi id; un id sconosciuto non mostra niente. */
 export const CANALE_APPUNTAMENTI = 'appuntamenti';
@@ -12,8 +18,35 @@ export const CANALE_PROMEMORIA = 'promemoria';
 export const CANALE_SALONE = 'salone';
 
 const TTL_MINIMO_S = 60;
+/** Quanto vale un messaggio senza appuntamento per un telefono spento (migrazione 0065). */
+const TTL_PREMIO_S = 24 * 3600;
+const TTL_GIORNATA_S = 3 * 3600;
 
-export function messaggiPush(n: Notifica, adesso: Date): MessaggioPush[] {
+/** La carta piena e la giornata da confermare: nessun appuntamento da cui prendere chiave e scadenza. */
+function messaggiFedelta(n: NotificaPremio | NotificaGiornata, adesso: Date): MessaggioPush[] {
+  const premio = n.tipo === 'premio_pronto';
+  const testo = premio ? testoPremio(n.timbri) : testoGiornata(n, adesso);
+  const chiave = premio ? n.premioId : `fine-giornata-${n.giornata}`;
+  return n.dispositivi.map((d) => ({
+    to: d.token,
+    title: testo.titolo,
+    body: testo.corpo,
+    data: premio ? { tipo: n.tipo } : { tipo: n.tipo, giornata: n.giornata },
+    sound: 'default',
+    channelId: premio ? CANALE_PROMEMORIA : CANALE_SALONE,
+    collapseId: chiave,
+    tag: chiave,
+    priority: 'default',
+    ttl: premio ? TTL_PREMIO_S : TTL_GIORNATA_S,
+  }));
+}
+
+export function messaggiPush(n: Messaggio, adesso: Date): MessaggioPush[] {
+  if (n.tipo === 'premio_pronto' || n.tipo === 'fine_giornata') return messaggiFedelta(n, adesso);
+  return messaggiAppuntamento(n, adesso);
+}
+
+function messaggiAppuntamento(n: Notifica, adesso: Date): MessaggioPush[] {
   const testo = testoPush(
     {
       tipo: n.tipo,
@@ -126,7 +159,7 @@ export const ERRORI_DI_CONFIGURAZIONE = new Set([
  *   tolti token non più validi: al giro dopo il database sceglie di nuovo il canale (email se non
  *   restano telefoni) o scarta il messaggio se non c'è più modo di consegnarlo.
  */
-export function decidi(n: Notifica, push: EsitoPush, email: EsitoEmail): Decisione {
+export function decidi(n: Messaggio, push: EsitoPush, email: EsitoEmail): Decisione {
   const ricevute: RicevutaDaSalvare[] = [];
   const tokenDaTogliere: string[] = [];
   const errori: string[] = [];

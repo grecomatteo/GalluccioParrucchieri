@@ -5,7 +5,7 @@
 import { writeFile } from 'node:fs/promises';
 import pg from 'pg';
 import { creaCiclo, senzaGiriMassimoMs } from './ciclo.ts';
-import { creaCoda } from './coda.ts';
+import { accodaPromemoriaConferma, creaCoda } from './coda.ts';
 import { leggiConfigurazione, type Configurazione } from './configurazione.ts';
 import { creaSpedizioneAvvisi, creaSpedizioneEmail } from './email.ts';
 import { creaServizioExpo } from './expo.ts';
@@ -17,6 +17,8 @@ const CANALE = 'coda_notifiche';
 const ATTESA_CHIUSURA_MS = 25_000;
 /** Il collegamento TCP morto si scopre in secondi, non nelle 2 ore del sistema operativo. */
 const KEEPALIVE_MS = 10_000;
+/** Ogni quanto si guarda se la giornata è finita e va confermata (migrazione 0065). */
+const INTERVALLO_CONFERMA_MS = 5 * 60_000;
 /** Nessuna query aspetta più di così dal lato del postino (il database ne ha già uno suo, 30 s). */
 const QUERY_MASSIMA_MS = 45_000;
 
@@ -122,11 +124,22 @@ async function main() {
 
   let ultimeRicevute = 0;
   let ultimiAvvisi = 0;
+  let ultimaConferma = 0;
   let chiusura = false;
   let ultimoGiroBuono = Date.now();
   let ciclo: ReturnType<typeof creaCiclo> | null = null;
   async function lavora() {
     try {
+      // Prima del giro, così il promemoria parte subito. Un errore qui non ferma le notifiche.
+      if (!chiusura && Date.now() - ultimaConferma >= INTERVALLO_CONFERMA_MS) {
+        ultimaConferma = Date.now();
+        try {
+          const quanti = await accodaPromemoriaConferma(pool);
+          if (quanti > 0) log('info', 'promemoria_conferma', { quanti });
+        } catch (e) {
+          log('errore', 'promemoria_conferma_non_riuscito', { errore: pulisciErrore(e) });
+        }
+      }
       const { presi, ancora } = await postino.giro(() => chiusura);
       if (!chiusura && Date.now() - ultimeRicevute >= config.intervalloRicevuteMs) {
         ultimeRicevute = Date.now();

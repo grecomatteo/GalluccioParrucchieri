@@ -3,20 +3,20 @@
 // presa del lotto in una, poi ogni messaggio chiuso nella sua, come chiede la guida del backend.
 
 import type { Pool } from 'pg';
-import { TIPI_NOTIFICA, type Salone, type Serie, type TipoNotifica } from './testi.ts';
+import {
+  TIPI_FEDELTA,
+  TIPI_NOTIFICA,
+  type Salone,
+  type Serie,
+  type TipoNotifica,
+} from './testi.ts';
 
 export type Dispositivo = { dispositivoId: string; token: string };
 
-/** Una riga presa con prendi_lotto. */
-export type Notifica = {
+/** Quello che ha ogni riga presa con prendi_lotto. */
+type RigaPresa = {
   id: string;
   presa: string;
-  tipo: TipoNotifica;
-  appuntamentoId: string;
-  inizio: Date;
-  fine: Date;
-  servizio: string;
-  barbiere: string;
   fusoOrario: string;
   tentativi: number;
   dispositivi: Dispositivo[];
@@ -24,11 +24,40 @@ export type Notifica = {
   email: string | null;
   /** Contatti del salone, per le email (migrazione 0027). */
   salone: Salone;
+};
+
+/** Un messaggio su un appuntamento. */
+export type Notifica = RigaPresa & {
+  tipo: TipoNotifica;
+  appuntamentoId: string;
+  inizio: Date;
+  fine: Date;
+  servizio: string;
+  barbiere: string;
   /** Nome breve del cliente, solo negli avvisi ai barbieri (migrazione 0034). */
   cliente?: string | null;
   /** Cadenza e fine, solo nei messaggi degli appuntamenti fissi (migrazione 0036). */
   serie?: Serie | null;
 };
+
+/** La carta fedeltà è piena: al cliente, solo sul telefono (migrazione 0065). */
+export type NotificaPremio = RigaPresa & {
+  tipo: 'premio_pronto';
+  premioId: string;
+  /** Quanti timbri aveva la carta quando si è riempita. */
+  timbri: number;
+};
+
+/** La giornata da confermare: al proprietario, telefono ed email (migrazione 0065). */
+export type NotificaGiornata = RigaPresa & {
+  tipo: 'fine_giornata';
+  /** AAAA-MM-GG, giorno del salone. */
+  giornata: string;
+  daConfermare: number;
+};
+
+/** Una riga presa con prendi_lotto. */
+export type Messaggio = Notifica | NotificaPremio | NotificaGiornata;
 
 export type RicevutaDaSalvare = { dispositivo_id: string; ticket: string };
 export type StatoNotifica = 'in_attesa' | 'in_invio' | 'inviata' | 'fallita' | 'annullata';
@@ -43,7 +72,7 @@ export type PrenotazioneEmail =
 export type RigaSconosciuta = { id: string; presa: string; tipoSconosciuto: string };
 
 export type Coda = {
-  prendiLotto(quanti: number): Promise<(Notifica | RigaSconosciuta)[]>;
+  prendiLotto(quanti: number): Promise<(Messaggio | RigaSconosciuta)[]>;
   /** false se la presa non vale più (scaduta, o promemoria tolto perché l'appuntamento è cambiato). */
   segnaInviata(id: string, presa: string, ricevute: RicevutaDaSalvare[]): Promise<boolean>;
   /** Il nuovo stato, o null se la presa non vale più. */
@@ -90,11 +119,12 @@ type RigaLotto = {
   id: string;
   presa: string;
   tipo: string;
-  appuntamento_id: string;
-  inizio: Date;
-  fine: Date;
-  servizio: string;
-  barbiere: string;
+  // Vuoti nei messaggi senza appuntamento, come gli ultimi quattro negli altri.
+  appuntamento_id: string | null;
+  inizio: Date | null;
+  fine: Date | null;
+  servizio: string | null;
+  barbiere: string | null;
   fuso_orario: string;
   tentativi: number;
   dispositivi: unknown;
@@ -104,6 +134,10 @@ type RigaLotto = {
   salone_telefono: string | null;
   cliente: string | null;
   serie: unknown;
+  premio_id: string | null;
+  premio_timbri: number | null;
+  giornata_testo: string | null;
+  da_confermare: number | null;
 };
 
 function serie(valore: unknown): Serie | null {
@@ -138,43 +172,71 @@ function dispositivi(valore: unknown): Dispositivo[] {
   return lista;
 }
 
-function tipo(valore: string): TipoNotifica | null {
-  return TIPI_NOTIFICA.find((t) => t === valore) ?? null;
+/** Dalla riga del database al messaggio; un tipo sconosciuto torna a parte. */
+function messaggio(r: RigaLotto): Messaggio | RigaSconosciuta {
+  const riga: RigaPresa = {
+    id: String(r.id),
+    presa: r.presa,
+    fusoOrario: r.fuso_orario,
+    tentativi: Number(r.tentativi),
+    dispositivi: dispositivi(r.dispositivi),
+    email: r.email,
+    salone: {
+      indirizzo: r.salone_indirizzo,
+      citta: r.salone_citta,
+      telefono: r.salone_telefono,
+    },
+  };
+  const fedelta = TIPI_FEDELTA.find((t) => t === r.tipo);
+  // I "!" qui sotto li garantisce il vincolo oggetto_del_messaggio della coda.
+  if (fedelta === 'premio_pronto') {
+    return { ...riga, tipo: fedelta, premioId: r.premio_id!, timbri: Number(r.premio_timbri) };
+  }
+  if (fedelta === 'fine_giornata') {
+    return {
+      ...riga,
+      tipo: fedelta,
+      giornata: r.giornata_testo!,
+      daConfermare: Number(r.da_confermare),
+    };
+  }
+  const tipo = TIPI_NOTIFICA.find((t) => t === r.tipo);
+  if (!tipo) return { id: riga.id, presa: riga.presa, tipoSconosciuto: r.tipo };
+  return {
+    ...riga,
+    tipo,
+    appuntamentoId: r.appuntamento_id!,
+    inizio: r.inizio!,
+    fine: r.fine!,
+    servizio: r.servizio!,
+    barbiere: r.barbiere!,
+    cliente: r.cliente,
+    serie: serie(r.serie),
+  };
+}
+
+/**
+ * Mette in coda "Chi è venuto oggi?" per i proprietari, se la giornata è finita e resta qualcosa
+ * da confermare (migrazione 0065). Si può chiamare quante volte si vuole: al massimo un messaggio
+ * per persona e giorno. Restituisce quanti ne ha creati.
+ */
+export async function accodaPromemoriaConferma(pool: Pick<Pool, 'query'>): Promise<number> {
+  const { rows } = await pool.query<{ quanti: number }>(
+    'select private.accoda_promemoria_conferma() as quanti',
+  );
+  return Number(rows[0]?.quanti ?? 0);
 }
 
 export function creaCoda(pool: Pick<Pool, 'query'>): Coda {
   return {
     async prendiLotto(quanti) {
       const { rows } = await pool.query<RigaLotto>(
-        'select * from private.prendi_lotto($1::integer)',
+        // Il giorno come testo: il driver ne farebbe una data nel fuso del server.
+        'select *, giornata::text as giornata_testo from private.prendi_lotto($1::integer)',
         [quanti],
       );
       // Un tipo sconosciuto non deve bloccare il lotto: la riga torna a parte e il postino la chiude.
-      return rows.map((r) => {
-        const t = tipo(r.tipo);
-        if (t === null) return { id: String(r.id), presa: r.presa, tipoSconosciuto: r.tipo };
-        return {
-          id: String(r.id),
-          presa: r.presa,
-          tipo: t,
-          appuntamentoId: r.appuntamento_id,
-          inizio: r.inizio,
-          fine: r.fine,
-          servizio: r.servizio,
-          barbiere: r.barbiere,
-          fusoOrario: r.fuso_orario,
-          tentativi: Number(r.tentativi),
-          dispositivi: dispositivi(r.dispositivi),
-          email: r.email,
-          salone: {
-            indirizzo: r.salone_indirizzo,
-            citta: r.salone_citta,
-            telefono: r.salone_telefono,
-          },
-          cliente: r.cliente,
-          serie: serie(r.serie),
-        };
-      });
+      return rows.map(messaggio);
     },
 
     async segnaInviata(id, presa, ricevute) {

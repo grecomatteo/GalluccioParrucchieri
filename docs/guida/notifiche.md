@@ -1,6 +1,6 @@
 # Notifiche: dalla coda al telefono
 
-Come arrivano al cliente i messaggi di servizio (conferma, spostamento, disdetta, annullamento del salone, promemoria). Il database decide **cosa** mandare e **a chi**; il **postino**, un piccolo servizio Node a parte, lo spedisce. Perché è fatto così: [ADR 0005](../adr/0005-notifiche-coda-e-postino.md). Decisioni: T2-01 (Expo Push Service), T2-02 (postino), T2-11 (quando anche l'email).
+Come arrivano al cliente i messaggi di servizio (conferma, spostamento, disdetta, annullamento del salone, promemoria, carta fedeltà piena) e al proprietario il promemoria della giornata da confermare. Il database decide **cosa** mandare e **a chi**; il **postino**, un piccolo servizio Node a parte, lo spedisce. Perché è fatto così: [ADR 0005](../adr/0005-notifiche-coda-e-postino.md). Decisioni: T2-01 (Expo Push Service), T2-02 (postino), T2-11 (quando anche l'email).
 
 ## Il flusso
 
@@ -29,7 +29,7 @@ Tutto in `servizi/postino/`, un pacchetto a sé (dipendenze, lockfile, test e im
 | `src/esiti.ts`          | dal messaggio alle notifiche push, e dagli esiti alla decisione (inviata, fallita, riprova)                            |
 | `src/testi.ts`          | i testi delle notifiche e le date nel fuso del salone                                                                  |
 | `src/expo.ts`           | client dell'API push di Expo: invio, ricevute, errori temporanei o definitivi. Passare a FCM e APNs cambia solo questo |
-| `src/coda.ts`           | le sei funzioni del ruolo `postino` che usa (la settima, `pulisci_notifiche`, la chiama la pulizia notturna)           |
+| `src/coda.ts`           | le funzioni del ruolo `postino` per le notifiche                                                                       |
 | `src/inattivi.ts`       | avvisi agli account inattivi (0029): presa, spedizione e chiusura, un avviso per volta, al massimo 10 e 30 s per giro  |
 | `src/configurazione.ts` | impostazioni e segreti dall'ambiente                                                                                   |
 | `src/log.ts`            | log JSON senza dati personali                                                                                          |
@@ -67,6 +67,22 @@ Tutto in `servizi/postino/`, un pacchetto a sé (dipendenze, lockfile, test e im
 - **Durata**: Expo e i servizi di Apple e Google tengono una notifica non consegnata (telefono spento) al massimo fino all'inizio dell'appuntamento; dopo non serve. Il promemoria del giorno prima scade già alla mezzanotte del giorno dell'appuntamento (ora del salone): consegnato dopo, "domani" sarebbe falso.
 - **Sostituzione**: tutte le notifiche dello stesso appuntamento hanno lo stesso `collapseId` (iOS) e lo stesso `tag` (Android), così sul telefono l'ultima sostituisce la precedente.
 - **Priorità**: `high` per il promemoria dell'ora prima e per l'annullamento del salone (devono arrivare subito anche con il telefono in risparmio energetico), `default` per le altre.
+
+### Messaggi senza appuntamento (migrazione 0065)
+
+Due tipi non parlano di un appuntamento ma stanno nella stessa coda (T4-06): tentativi, ricevute, telefoni non validi e tetto delle email valgono anche per loro.
+
+| Tipo            | A chi        | Come                        | Titolo             | Testo                                                                                    |
+| --------------- | ------------ | --------------------------- | ------------------ | ---------------------------------------------------------------------------------------- |
+| `premio_pronto` | cliente      | solo telefono               | La carta è piena   | Hai completato i 10 timbri. Finché non la usi in salone, i nuovi tagli non danno timbri. |
+| `fine_giornata` | proprietario | telefono ed email (insieme) | Chi è venuto oggi? | Hai 12 appuntamenti da confermare.                                                       |
+
+- **La carta piena** nasce insieme al premio (trigger su `premi`), solo per chi ha un account. Parte dopo **10 minuti**: se una conferma sbagliata si corregge subito, il premio sparisce e il messaggio si scarta (`premio non più pronto`). **Mai tra le 21 e le 9**, ora del salone: slitta alle 9, anche quando è il postino a essere in ritardo. Un messaggio per premio: un premio rimesso o passato con il collegamento di una scheda non si annuncia di nuovo. Non nomina lo sconto (App Store 4.5.4) e si spegne con `profili.avviso_premio`. Canale Android `promemoria`, vale 24 ore per un telefono spento.
+- **La giornata da confermare** non nasce da un cambiamento ma dall'orologio: ogni 5 minuti `main.ts` chiama `private.accoda_promemoria_conferma()` (meno di 1 ms a vuoto; un errore finisce nel registro come `promemoria_conferma_non_riuscito` e non ferma il giro). Parte dopo il più tardi tra `ora_promemoria_conferma` (19:30) e la fine dell'ultimo appuntamento non annullato, entro tre ore, se resta qualcosa da confermare. Guarda anche ieri: un ultimo appuntamento che passa la mezzanotte non lo fa saltare, e il titolo diventa "Chi è venuto ieri?". Un messaggio per proprietario e giorno. All'invio si scarta se la giornata è già confermata, se la persona non è più proprietaria, se ha spento `profili.avvisi_staff_fine_giornata` o dopo tre ore. Canale Android `salone`, vale tre ore.
+- **Email della giornata**: "Da confermare: martedì 12 gennaio 2027", quanti sono e dove si fa; mai i nomi dei clienti, nessun allegato. Con il tetto delle email pieno si **rinuncia** (domani non serve), la notifica parte lo stesso.
+- **Dati per l'app**: `tipo` e, per la giornata, `giornata` (AAAA-MM-GG). Le app 0.3 non conoscono i due tipi: il tocco apre l'app e basta. `collapseId` e `tag` vengono dal premio o dal giorno.
+- **Nel codice** sono due tipi a parte (`NotificaPremio`, `NotificaGiornata` in `coda.ts`): `Messaggio` è l'unione di tutti, `Notifica` resta il messaggio su un appuntamento. Il giorno arriva dal database come testo, perché il driver ne farebbe una data nel fuso del server.
+- **Rilascio**: migrazione e postino insieme. Un postino vecchio chiude un tipo che non conosce come fallito.
 
 ## Esiti, tentativi e telefoni non validi
 
@@ -140,7 +156,7 @@ POSTINO_DB_HOST=127.0.0.1 POSTINO_DB_PORT=54322 POSTINO_DB_PASSWORD=… EXPO_ACC
 
 ## Email
 
-Le email partono da Sweego (VPS-02) solo quando il database le chiede (T2-11): conferma, spostamento e disdetta a chi non ha telefoni registrati, gli avvisi del salone sempre. I promemoria mai.
+Le email partono da Sweego (VPS-02) solo quando il database le chiede (T2-11): conferma, spostamento e disdetta a chi non ha telefoni registrati, gli avvisi del salone sempre. I promemoria degli appuntamenti mai; quello della giornata da confermare, al proprietario, sì ([qui sopra](#messaggi-senza-appuntamento-migrazione-0065)).
 
 | Tipo                     | Oggetto                                                     | Allegato           |
 | ------------------------ | ----------------------------------------------------------- | ------------------ |
@@ -172,7 +188,7 @@ Sweego gratuito spedisce 100 email al giorno, condivise con i codici di Auth (re
 - **Prenotazione**: subito prima di provare un'email il postino chiama `private.prenota_email(id, presa)`. Sotto un lock consultivo conta le email del giorno e, se c'è posto, scrive `email_inviata_il = now()`: due postini insieme (durante un aggiornamento) non sforano mai il tetto. La prenotazione resta anche se l'invio poi fallisce (l'email potrebbe essere partita lo stesso dopo un tempo scaduto): contarla in più tiene al sicuro la quota di Auth. Un nuovo tentativo dello stesso messaggio nello stesso giorno riusa la sua prenotazione, il giorno dopo ne prende una nuova.
 - **Priorità**: il tetto si riempie nell'ordine della coda, e `prendi_lotto` (dalla 0042), fra i messaggi pronti alla stessa ora (quelli di una chiusura nascono tutti insieme), mette **prima chi non ha telefoni** (l'email è il suo unico avviso) e poi **l'appuntamento più vicino**. Così, se il tetto si riempie, slittano le email di chi ha già avuto la notifica e ha l'appuntamento più lontano.
 - **Oltre il tetto**: la push parte subito; l'email torna in coda per **domani alle 8 ora del salone** con `rimanda(…, dopo)`, senza consumare un tentativo. Il giorno dopo parte con le altre nell'ordine della coda, entro il tetto di quel giorno. Le righe solo push non chiedono niente.
-- **Rinuncia**: l'email si chiude come non spedita (`email non spedita: tetto del giorno pieno`) se domani alle 8 l'appuntamento sarà già iniziato (arriverebbe tardi e consumerebbe il tetto di domani prima degli avvisi che servono) o se il messaggio aspetta da più di tre giorni (tetto a zero, coda enorme). La riga è `inviata` se la push era arrivata, `fallita` se no: per una chiusura il cliente finisce fra quelli da chiamare nel riepilogo.
+- **Rinuncia**: l'email si chiude come non spedita (`email non spedita: tetto del giorno pieno`) se è il promemoria della giornata da confermare (0065), se domani alle 8 l'appuntamento sarà già iniziato (arriverebbe tardi e consumerebbe il tetto di domani prima degli avvisi che servono) o se il messaggio aspetta da più di tre giorni (tetto a zero, coda enorme). La riga è `inviata` se la push era arrivata, `fallita` se no: per una chiusura il cliente finisce fra quelli da chiamare nel riepilogo.
 - **Chiusure**: l'anteprima usa le stesse regole e dice per ogni appuntamento come arriva l'avviso (`notifica`, `email` oggi, `email_domani`, `nessuno`) e quante persone chiamare (`da_chiamare`); il riepilogo conta "in invio" solo i messaggi che possono ancora arrivare prima dell'appuntamento. Vedi [backend](backend.md#chiusure-con-avvisi-migrazione-0035).
 - **Database che non risponde** alla prenotazione: l'email aspetta un minuto, senza tentativo. Mai un invio senza prenotazione.
 - **Log**: `email_rimandata` con `tetto: true` per ogni email rimandata a domani e, una volta per giro, `tetto_email` (livello `avviso`) con quante: fa partire l'allarme "tetto giornaliero delle email pieno" su Telegram ([produzione](produzione.md#allarmi)).
