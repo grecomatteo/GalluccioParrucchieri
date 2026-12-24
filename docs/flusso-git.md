@@ -50,7 +50,7 @@ Al push gira l'hook `pre-push` (`scripts/controllo-push.js`), con la stessa rego
 - `npm run verify` se il branch tocca codice o configurazione; non lo ripete se è appena passato sullo stesso commit con la cartella pulita;
 - nome del branch, autori e messaggi dei commit, ordine delle migrazioni rispetto al `main` di adesso;
 - se il branch tocca codice o configurazione: detector dell'aspetto e `npm audit` del postino; se cambia le dipendenze anche `npm audit` dell'app ed `expo-doctor`;
-- se il Supabase locale è acceso: `db:test`, `db:controlli`, `db:stress` e tipi del database aggiornati quando il branch tocca `supabase/`, `infra/` o le prove di robustezza (`scripts/stress-*.js`); `postino:integrazione` quando tocca `supabase/` o il postino. Se è spento avvisa e lascia fare alla CI.
+- se il Supabase locale è acceso: `db:test`, `db:controlli`, `db:stress` e tipi del database aggiornati quando il branch tocca `supabase/`, `infra/` o le prove di robustezza (`scripts/stress-*.js`); `postino:integrazione` quando tocca `supabase/` o il postino. `db:test` e `db:stress`, le più lunghe (circa 12 minuti insieme), non si ripetono se sono già passate con gli stessi file del backend e le stesse migrazioni applicate: chi cambia solo documenti o schermate dopo averle fatte non le aspetta di nuovo. Se è spento avvisa e lascia fare alla CI.
 
 Resta solo alla CI la prova delle schermate su tutti i dispositivi, troppo lunga per un push. Chi cambia la UI prova prima le schermate toccate, su ogni dispositivo: `npm run schermate -- --nomi <inizio del nome>`.
 
@@ -110,7 +110,7 @@ gh api -X PUT repos/grecomatteo/galluccioparrucchieri/pulls/<numero>/merge -f me
 | cancellazione dei branch remoti `feat/`, `fix/`, `docs/`, `chore/` già uniti (`gh api -X DELETE .../git/refs/heads/<branch>`) | pulizia dopo lo squash merge               |
 | `git fetch origin`                                                                                                            | aggiornarsi con `main`                     |
 | `git push -u origin` su `feat/`, `fix/`, `docs/`, `chore/`                                                                    | pubblicare il proprio branch di lavoro     |
-| `npm run verify`, `format`, `lint`, `typecheck`, `test`, `build`, `db:test`, `db:controlli`, `db:stress`                      | controlli prima del push                   |
+| `npm run verify`, `format`, `lint`, `typecheck`, `test`, `build`, `db:test`, `db:controlli`, `db:stress`, `db:verifica`       | controlli prima del push                   |
 
 Vietati sempre: merge con `merge_method=merge` o `rebase`, push verso `main` e cancellazione di `main`. Un branch si cancella solo dopo che la sua PR è unita. Restano in piedi anche l'hook dei comandi vietati (sezione sotto) e la protezione di `main` su GitHub, che accetta solo squash merge con la CI verde. Per aggiungere un permesso serve una PR che aggiorni anche questa tabella.
 

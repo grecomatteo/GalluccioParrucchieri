@@ -8,7 +8,7 @@
 // Alla fine la storia è tutta da una parte sola: niente perso, niente doppio, nessuno stallo.
 'use strict';
 
-const { copioneTempi, tempiDa, mediana, soglia } = require('./stress-tempi');
+const { copioneTempi, tempiDa, mediana, soglia, misuraEntro } = require('./stress-tempi');
 const { alVia, tra, righeErrore, nuovoAccount, invariantiFedelta } = require('./stress-fedelta');
 
 const GIRI = 4;
@@ -186,25 +186,27 @@ function prestazioniCollegamento(aiuti) {
   const barbieri = preparaBarbieri(aiuti, 'Collega tempi', dati.servizi[0]);
   const { scheda } = schedaPiena(aiuti, barbieri, dati.servizi[0], 'collega tempi', 200);
   const account = nuovoAccount(query, q, 'collega-tempi');
-  const ms = mediana(
-    tempiDa(
-      query(
-        Array.from({ length: 3 }, () =>
-          come(
-            dati.proprietario,
-            copioneTempi(`select public.salone_collega_cliente(${q(scheda)}, ${q(account)})`, {
-              volte: 1,
-              riscaldamento: 0,
-            }),
-          ).replace(/commit;\s*$/, 'rollback;\n'),
-        ).join(''),
+  const tempo = misuraEntro(soglia(300), () =>
+    mediana(
+      tempiDa(
+        query(
+          Array.from({ length: 3 }, () =>
+            come(
+              dati.proprietario,
+              copioneTempi(`select public.salone_collega_cliente(${q(scheda)}, ${q(account)})`, {
+                volte: 1,
+                riscaldamento: 0,
+              }),
+            ).replace(/commit;\s*$/, 'rollback;\n'),
+          ).join(''),
+        ),
       ),
     ),
   );
   verifica(
-    ms < soglia(300),
+    tempo.ok,
     `salone_collega_cliente con 200 appuntamenti sotto i ${soglia(300)} ms`,
-    `${ms} ms`,
+    tempo.dettaglio,
   );
 }
 

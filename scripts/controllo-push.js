@@ -4,6 +4,7 @@
 //
 //   node scripts/controllo-push.js hook    dall'hook .husky/pre-push (riceve i ref su stdin)
 //   node scripts/controllo-push.js segna   in fondo a `npm run verify`: annota il commit verificato
+//   node scripts/controllo-push.js database   `npm run db:verifica`: le prove con il database del punto 5
 //
 // Cosa fa l'hook, con la stessa regola della CI (scripts/ci-changes.js):
 //   1. formato: se Prettier trova file non formattati li formatta e ferma il push (resta da fare
@@ -14,8 +15,9 @@
 //   4. con codice o configurazione: detector dell'aspetto e `npm audit` del postino; se cambiano le
 //      dipendenze anche `npm audit` dell'app ed `expo-doctor`, che in CI fermano solo quelle PR;
 //   5. se tocca il database, le sue prove o il postino e il Supabase locale è acceso: test pgTAP,
-//      controlli, prova di robustezza, tipi TypeScript aggiornati, integrazione del postino. Se è
-//      spento lo dice e lascia fare alla CI.
+//      controlli, prova di robustezza, tipi TypeScript aggiornati, integrazione del postino. Le
+//      prove lunghe già passate con gli stessi file e lo stesso database non si ripetono
+//      (scripts/segni-database.js). Se Supabase è spento lo dice e lascia fare alla CI.
 // Resta solo alla CI la prova delle schermate su tutti i dispositivi, troppo lunga: l'hook lo ricorda.
 'use strict';
 
@@ -31,6 +33,7 @@ const {
   TIPI_DATABASE,
 } = require('./ci-changes');
 const { findBranchProblems } = require('./check-attribution');
+const { impronta, segni, unaVoltaSola } = require('./segni-database');
 
 const ZERI = /^0+$/;
 // Gli stessi comandi della CI (lo controlla scripts/__tests__/controllo-push.test.js).
@@ -141,7 +144,47 @@ function supabaseAcceso() {
   );
 }
 
-function controllaDatabase({ database, postino }) {
+/** Le migrazioni applicate al database locale, testo compreso; null se non si leggono. */
+function migrazioniApplicate() {
+  const config = fs.readFileSync(path.join('supabase', 'config.jsonc'), 'utf8');
+  const progetto = /"project_id"\s*:\s*"([^"]+)"/.exec(config)?.[1];
+  const contenitore = process.env.DB_CONTAINER ?? `supabase_db_${progetto}`;
+  const sql = `select md5(string_agg(version || ':' || coalesce(array_to_string(statements, ';'), ''), '|' order by version))
+from supabase_migrations.schema_migrations`;
+  const { status, stdout } = spawnSync(
+    'docker',
+    ['exec', '-i', contenitore, 'psql', '-U', 'postgres', '-XtA', '-c', sql],
+    { encoding: 'utf8' },
+  );
+  return status === 0 && stdout.trim() ? stdout.trim() : null;
+}
+
+/** Lancia una prova lunga, se non è già passata su questi file e questo database. */
+function provaLunga(prova) {
+  // Una prova ridotta o allungata con STRESS_… non vale come quella intera, e chi la chiede la vuole.
+  if (Object.keys(process.env).some((nome) => nome.startsWith('STRESS_')))
+    return esegui(`npm run ${prova}`);
+  const elenco = () =>
+    git(['ls-files', '-z', '--cached', '--others', '--exclude-standard'])
+      .split('\0')
+      .filter(Boolean);
+  const leggi = (file) => (fs.existsSync(file) ? fs.readFileSync(file) : null);
+  return unaVoltaSola({
+    prova,
+    calcola: () =>
+      impronta({
+        file: elenco(),
+        riguarda: (file) => proveConDatabase([file]).database,
+        leggi,
+        migrazioni: migrazioniApplicate(),
+      }),
+    registro: segni(path.join(git(['rev-parse', '--git-dir']), 'prove-database-ok.json')),
+    lancia: (nome) => esegui(`npm run ${nome}`),
+  });
+}
+
+/** `fermaSeTipiVecchi`: false mentre si lavora, quando i tipi nuovi non sono ancora in un commit. */
+function controllaDatabase({ database, postino, fermaSeTipiVecchi = true }) {
   if (!supabaseAcceso()) {
     console.warn(
       '\nAttenzione: la PR tocca il backend ma il Supabase locale è spento. Test pgTAP, controlli e ' +
@@ -149,19 +192,19 @@ function controllaDatabase({ database, postino }) {
     );
     return true;
   }
+  // Prima le prove di pochi secondi, poi le lunghe: un errore semplice non aspetta dieci minuti, e i
+  // tipi rigenerati (che contano nell'impronta) sono già a posto quando le lunghe cominciano.
   if (postino && !esegui('npm run postino:integrazione')) return false;
   if (!database) return true;
-  if (!esegui('npm run db:test') || !esegui('npm run db:controlli') || !esegui('npm run db:stress'))
-    return false;
-  if (!esegui('npm run db:tipi')) return false;
-  if (!esegui('git diff --exit-code --stat src/lib/database.types.ts')) {
+  if (!esegui('npm run db:controlli') || !esegui('npm run db:tipi')) return false;
+  if (fermaSeTipiVecchi && !esegui('git diff --exit-code --stat src/lib/database.types.ts')) {
     console.error(
       '\nI tipi del database erano vecchi: li ho rigenerati in src/lib/database.types.ts. ' +
         'Fai il commit e ripeti il push.',
     );
     return false;
   }
-  return true;
+  return provaLunga('db:test') && provaLunga('db:stress');
 }
 
 function hook(stdin) {
@@ -238,6 +281,13 @@ function segna() {
 
 function main([modo]) {
   if (modo === 'segna') return segna();
+  if (modo === 'database') {
+    if (!supabaseAcceso()) {
+      console.error('Il Supabase locale è spento: npm run db:avvia, poi ripeti.');
+      return 1;
+    }
+    return controllaDatabase({ database: true, postino: true, fermaSeTipiVecchi: false }) ? 0 : 1;
+  }
   if (modo === 'hook') {
     let stdin = '';
     try {
@@ -247,7 +297,7 @@ function main([modo]) {
     }
     return hook(stdin);
   }
-  console.error('Uso: controllo-push.js hook | segna');
+  console.error('Uso: controllo-push.js hook | segna | database');
   return 2;
 }
 

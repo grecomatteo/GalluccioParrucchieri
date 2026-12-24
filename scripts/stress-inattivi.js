@@ -9,6 +9,8 @@
 // La lancia scripts/stress-db.js.
 'use strict';
 
+const { copioneTempi, tempiDa, mediana, misuraEntro } = require('./stress-tempi');
+
 async function inattiviInParallelo({ dati, psql, query, come, q, verifica }) {
   // Clienti 160–171: solo di questo scenario.
   const clienti = dati.clienti.slice(160, 172);
@@ -174,17 +176,16 @@ select (select count(*) from auth.users where id in (${lista})),
 
   // 4. Tempo della pulizia, con le eliminazioni sospese (non cambia niente): misura il costo di
   //    ultima_attivita su tutti gli account, che cresce con il salone.
-  const ms = Number(
-    query(`
-do $$ begin perform set_config('stress.inizio', clock_timestamp()::text, false); end $$;
-select private.gestisci_account_inattivi(false) \\g /dev/null
-select round(extract(epoch from clock_timestamp() - current_setting('stress.inizio')::timestamptz) * 1000);`).pop(),
+  const tempo = misuraEntro(1000, () =>
+    mediana(
+      tempiDa(query(copioneTempi('select private.gestisci_account_inattivi(false)', { volte: 3 }))),
+    ),
   );
   const utenti = Number(query('select count(*) from auth.users;')[0]);
   verifica(
-    ms < 1000,
-    `account inattivi: la pulizia notturna su ${utenti} account sotto 1 s (${ms} ms, soglia 1000 ms)`,
-    `${ms} ms`,
+    tempo.ok,
+    `account inattivi: la pulizia notturna su ${utenti} account sotto 1 s`,
+    tempo.dettaglio,
   );
 }
 

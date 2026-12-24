@@ -8,7 +8,7 @@
 //   futuro resta senza scheda.
 'use strict';
 
-const { copioneTempi, tempiDa, mediana, soglia } = require('./stress-tempi');
+const { copioneTempi, tempiDa, mediana, soglia, misuraEntro } = require('./stress-tempi');
 
 const GIRI = 10;
 const NOMI = [
@@ -219,12 +219,14 @@ vacuum (analyze) public.profili;
 vacuum (analyze) public.clienti_senza_app;
 vacuum (analyze) public.appuntamenti;`);
     const misura = (testo) =>
-      mediana(
-        tempiDa(
-          query(
-            come(
-              dati.proprietario,
-              copioneTempi(`select * from public.cerca_clienti(${q(testo)})`, { volte: 9 }),
+      misuraEntro(soglia(20), () =>
+        mediana(
+          tempiDa(
+            query(
+              come(
+                dati.proprietario,
+                copioneTempi(`select * from public.cerca_clienti(${q(testo)})`, { volte: 9 }),
+              ),
             ),
           ),
         ),
@@ -239,31 +241,31 @@ vacuum (analyze) public.appuntamenti;`);
     };
     console.log(
       `     cerca_clienti con 5.000 clienti dell'app e 3.000 senza app: ${Object.entries(casi)
-        .map(([t, ms]) => `"${t}" ${ms} ms`)
+        .map(([t, { ms }]) => `"${t}" ${ms} ms`)
         .join(', ')} (mediane)`,
     );
     // La pulizia notturna con lo storico sbilanciato (migliaia di appuntamenti sulla scheda del
     // banco): una lettura degli appuntamenti per scheda costerebbe secondi. Annullata ogni volta.
-    const pulizia = mediana(
-      tempiDa(
-        query(
-          copioneTempi('begin;\nselect private.pulisci_clienti_senza_app();\nrollback', {
-            volte: 5,
-          }),
+    // La ricerca costa circa 6 ms: il resto è togliere davvero le 300 schede con lo storico vecchio.
+    const pulizia = misuraEntro(soglia(100), () =>
+      mediana(
+        tempiDa(
+          query(
+            copioneTempi('begin;\nselect private.pulisci_clienti_senza_app();\nrollback', {
+              volte: 5,
+            }),
+          ),
         ),
       ),
     );
-    console.log(`     pulizia notturna delle schede con 3.000 schede: ${pulizia} ms (mediana)`);
+    console.log(`     pulizia notturna delle schede con 3.000 schede: ${pulizia.ms} ms (mediana)`);
+    verifica(pulizia.ok, 'pulizia notturna delle schede sotto i 100 ms', pulizia.dettaglio);
+    const lente = Object.entries(casi).filter(([, tempo]) => !tempo.ok);
     verifica(
-      pulizia < soglia(100),
-      'pulizia notturna delle schede sotto i 100 ms',
-      `${pulizia} ms, soglia ${soglia(100)} ms`,
-    );
-    const peggiore = Math.max(...Object.values(casi));
-    verifica(
-      peggiore < soglia(20),
+      lente.length === 0,
       'cerca_clienti sotto i 20 ms con 8.000 persone',
-      `peggiore ${peggiore} ms, soglia ${soglia(20)} ms`,
+      lente.map(([testo, { dettaglio }]) => `"${testo}" ${dettaglio}`).join('; ') ||
+        `peggiore ${Math.max(...Object.values(casi).map(({ ms }) => ms))} ms, soglia ${soglia(20)} ms`,
     );
     prestazioniElenco({ dati, query, come, q, verifica }, schede);
   } finally {
@@ -312,8 +314,10 @@ vacuum (analyze) public.premi;`);
       25,
     ],
   ]) {
-    const ms = mediana(tempiDa(query(come(dati.proprietario, copioneTempi(sql)))));
-    verifica(ms < soglia(limite), `${nome} sotto i ${soglia(limite)} ms`, `${ms} ms`);
+    const tempo = misuraEntro(soglia(limite), () =>
+      mediana(tempiDa(query(come(dati.proprietario, copioneTempi(sql))))),
+    );
+    verifica(tempo.ok, `${nome} sotto i ${soglia(limite)} ms`, tempo.dettaglio);
   }
 }
 

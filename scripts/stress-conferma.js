@@ -9,7 +9,7 @@
 // Dopo ogni scenario valgono le invarianti della carta (scripts/stress-fedelta.js).
 'use strict';
 
-const { copioneTempi, tempiDa, mediana, soglia } = require('./stress-tempi');
+const { copioneTempi, tempiDa, mediana, soglia, misuraEntro } = require('./stress-tempi');
 const { alVia, tra, righeErrore, nuovoAccount, invariantiFedelta } = require('./stress-fedelta');
 
 const GIRI = 3;
@@ -226,7 +226,7 @@ async function confermaSottoCarico(aiuti) {
  * ripristino di un backup: prima della 0062 Postgres rileggeva tutti i movimenti per ogni
  * appuntamento (400-600 ms). Le statistiche finte valgono solo in questa transazione, annullata.
  */
-async function fineGiornataSenzaStatistiche({ dati, psql, come, verifica }) {
+function fineGiornataSenzaStatistiche({ dati, query, come, verifica }) {
   const finte = `update pg_class set reltuples = -1, relpages = 0
 where oid in ('private.movimenti_carta'::regclass, 'public.appuntamenti'::regclass, 'public.premi'::regclass, 'public.carte'::regclass);
 delete from pg_statistic
@@ -236,22 +236,18 @@ where starelid in ('private.movimenti_carta'::regclass, 'public.appuntamenti'::r
     copioneTempi(`select public.fine_giornata(${OGGI} - 3)`),
   ).replace(/^begin;/, `begin;\n${finte}`);
   // Solo l'amministratore del server può toccare le statistiche.
-  const { out, err } = await psql(copione.replace(/commit;\s*$/, 'rollback;\n'), [
-    '-tA',
-    '-U',
-    'supabase_admin',
-    '-d',
-    'postgres',
-  ]);
-  const ms = /ERROR|FATAL/.test(err) ? NaN : mediana(tempiDa(out.split('\n')));
+  const annullato = copione.replace(/commit;\s*$/, 'rollback;\n');
+  const tempo = misuraEntro(soglia(40), () =>
+    mediana(tempiDa(query(annullato, ['-U', 'supabase_admin', '-d', 'postgres']))),
+  );
   verifica(
-    ms < soglia(40),
+    tempo.ok,
     `fine_giornata appena riempite le tabelle, senza statistiche, sotto i ${soglia(40)} ms`,
-    `${ms} ms ${err.trim().slice(0, 200)}`,
+    tempo.dettaglio,
   );
 }
 
-async function prestazioniConferma(aiuti) {
+function prestazioniConferma(aiuti) {
   const { dati, query, come, q, verifica } = aiuti;
   const [barbiere] = query(
     `insert into public.barbieri (nome, attivo) values ('Stress Conferma tempi', true) returning id;`,
@@ -271,40 +267,45 @@ from (select l.id, row_number() over (order by l.id) as n from (${liberi}) l ord
   lateral (select ((${OGGI} - 3)::timestamp + interval '5 hours' + p.n * interval '5 minutes')
            at time zone (select fuso_orario from public.impostazioni_salone) as t) x
 returning id;`);
-  const leggi = (sql) => mediana(tempiDa(query(come(dati.proprietario, copioneTempi(sql)))));
-  const giornate = leggi('select public.giornate_da_confermare()');
+  const leggi = (limite, sql) =>
+    misuraEntro(soglia(limite), () =>
+      mediana(tempiDa(query(come(dati.proprietario, copioneTempi(sql))))),
+    );
+  const giornate = leggi(15, 'select public.giornate_da_confermare()');
   // Ogni misura conferma davvero e poi torna indietro.
-  const tempoConferma = (quanti) =>
-    mediana(
-      tempiDa(
-        query(
-          Array.from({ length: 5 }, () =>
-            come(
-              dati.proprietario,
-              copioneTempi(conferma(q, 3, ids.slice(0, quanti)).replace(/;$/, ''), {
-                volte: 1,
-                riscaldamento: 0,
-              }),
-            ).replace(/commit;\s*$/, 'rollback;\n'),
-          ).join(''),
+  const tempoConferma = (limite, quanti) =>
+    misuraEntro(soglia(limite), () =>
+      mediana(
+        tempiDa(
+          query(
+            Array.from({ length: 5 }, () =>
+              come(
+                dati.proprietario,
+                copioneTempi(conferma(q, 3, ids.slice(0, quanti)).replace(/;$/, ''), {
+                  volte: 1,
+                  riscaldamento: 0,
+                }),
+              ).replace(/commit;\s*$/, 'rollback;\n'),
+            ).join(''),
+          ),
         ),
       ),
     );
-  const sessanta = tempoConferma(60);
-  const duecento = tempoConferma(200);
+  const sessanta = tempoConferma(150, 60);
+  const duecento = tempoConferma(500, 200);
   query(`delete from public.appuntamenti where id = any (${elenco(q, ids.slice(60))});`);
-  const giorno = leggi(`select public.fine_giornata(${OGGI} - 3)`);
-  await fineGiornataSenzaStatistiche(aiuti);
-  for (const [nome, ms, limite] of [
-    ['giornate_da_confermare', giornate, 15],
-    ['fine_giornata con 60 appuntamenti', giorno, 25],
-    ['conferma_giornata con 60 appuntamenti', sessanta, 150],
-    ['conferma_giornata con 200 appuntamenti', duecento, 500],
+  const giorno = leggi(25, `select public.fine_giornata(${OGGI} - 3)`);
+  fineGiornataSenzaStatistiche(aiuti);
+  for (const [nome, limite, tempo] of [
+    ['giornate_da_confermare', 15, giornate],
+    ['fine_giornata con 60 appuntamenti', 25, giorno],
+    ['conferma_giornata con 60 appuntamenti', 150, sessanta],
+    ['conferma_giornata con 200 appuntamenti', 500, duecento],
   ]) {
     verifica(
-      ids.length === 200 && ms < soglia(limite),
+      ids.length === 200 && tempo.ok,
       `${nome} sotto i ${soglia(limite)} ms`,
-      `${ms} ms, ${ids.length} appuntamenti${ids.length === 200 ? '' : ' invece di 200: mancano clienti liberi'}`,
+      `${tempo.dettaglio}, ${ids.length} appuntamenti${ids.length === 200 ? '' : ' invece di 200: mancano clienti liberi'}`,
     );
   }
 }

@@ -10,6 +10,8 @@
 // altri scenari.
 'use strict';
 
+const { copioneTempi, tempiDa, mediana, misuraEntro } = require('./stress-tempi');
+
 const CLIENTI = 12;
 const GIRI = 25;
 
@@ -126,17 +128,15 @@ select pg_sleep(0.02) \\g /dev/null
     );
 
     // 3. Il giro a vuoto.
-    const tempi = query(`\\timing on
-${'select private.accoda_promemoria_conferma();\n'.repeat(21)}`)
-      .map((r) => /^Time: ([\d.]+) ms/.exec(r)?.[1])
-      .filter(Boolean)
-      .map(Number)
-      .sort((x, y) => x - y);
-    const mediana = tempi[10] ?? Infinity;
+    const tempo = misuraEntro(5, () =>
+      mediana(
+        tempiDa(query(copioneTempi('select private.accoda_promemoria_conferma()', { volte: 21 }))),
+      ),
+    );
     verifica(
-      mediana < 5,
+      tempo.ok,
       'accoda_promemoria_conferma, giro ogni 5 minuti: sotto 5 ms',
-      `mediana ${mediana} ms`,
+      tempo.dettaglio,
     );
   } finally {
     query(`update public.impostazioni_salone set fuso_orario = ${q(fuso)};
