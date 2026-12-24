@@ -88,11 +88,15 @@ export function cartaDaMostrare(g: CartaGrezza, salvata: ValoriCarta) {
   };
 }
 
+/** Quanti premi sono nati e quanti timbri si sono persi davvero, abbassando i timbri. */
+export type EsitoCarta = { nati: number; persi: number };
+
+/** `null`: salvata, ma l'esito non si legge (non è un errore, la carta è già cambiata). */
 export async function salvaCarta(
   client: ClientSupabase,
   versione: string,
   c: ValoriCarta,
-): Promise<string> {
+): Promise<EsitoCarta | null> {
   const { data, error } = await client.rpc('salva_carta_fedelta', {
     timbri: c.timbri,
     sconto_percento: c.sconto,
@@ -102,9 +106,8 @@ export async function salvaCarta(
     versione,
   });
   if (error) throw error;
-  const nuova = (data as { versione?: unknown } | null)?.versione;
-  // Salvata ma illeggibile: non è un errore, la rilettura dopo porta la versione giusta.
-  return typeof nuova === 'string' ? nuova : versione;
+  const { premi_nati: nati, timbri_persi: persi } = (data ?? {}) as Record<string, unknown>;
+  return typeof nati === 'number' && typeof persi === 'number' ? { nati, persi } : null;
 }
 
 // --- Cosa succede abbassando i timbri ---------------------------------------------------------
@@ -165,4 +168,24 @@ export function testoAnteprimaCarta({ conApp, senzaApp, persi }: AnteprimaCarta)
       ),
     );
   return frasi.join(' ');
+}
+
+/**
+ * Dopo il salvataggio: cosa è successo davvero, se non è quello che la persona ha confermato (il
+ * conto mancava, o nel frattempo qualcuno ha preso un timbro). Altrimenti `null`.
+ */
+export function testoEsitoCarta(
+  esito: EsitoCarta | null,
+  confermato: AnteprimaCarta | undefined,
+): string | null {
+  if (!esito) return null;
+  const { nati, persi } = esito;
+  const attesi = confermato ?? { conApp: 0, senzaApp: 0, persi: 0 };
+  if (nati === attesi.conApp + attesi.senzaApp && persi === attesi.persi) return null;
+  const premi =
+    nati === 0
+      ? 'nessun cliente ha ricevuto il premio.'
+      : una(nati, 'cliente ha ricevuto il premio.', 'clienti hanno ricevuto il premio.');
+  const timbri = persi > 0 ? ` ${una(persi, 'timbro si è perso.', 'timbri si sono persi.')}` : '';
+  return `Carta cambiata: ${premi}${timbri}`;
 }

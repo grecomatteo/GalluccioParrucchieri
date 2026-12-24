@@ -112,6 +112,15 @@ beforeEach(() => {
   jest.mocked(supabase).mockReturnValue(finto.client);
 });
 
+const conto = (con_app: number, timbri_persi = 0): Risposta => ({
+  data: { con_app, senza_app: 0, timbri_persi },
+  error: null,
+});
+const salvata = (premi_nati: number, timbri_persi = 0): Risposta => ({
+  data: { versione: 'v2', premi_nati, timbri_persi },
+  error: null,
+});
+
 describe('regole della carta', () => {
   it('accetta i confini del database e rifiuta quello che c è fuori', () => {
     const ok = (cambio: Partial<typeof buoni>) => validaCarta({ ...buoni, ...cambio }).errori;
@@ -250,7 +259,8 @@ describe('Salone → Carta fedeltà', () => {
   });
 
   it('abbassando i timbri dice chi riceve il premio e chiede conferma prima di salvare', async () => {
-    anteprima.mockReturnValue({ data: { con_app: 2, senza_app: 0, timbri_persi: 3 }, error: null });
+    anteprima.mockReturnValue(conto(2, 3));
+    salva.mockReturnValue(salvata(2, 3));
     await apri();
     await timbri('8');
     expect(await screen.findByText(/2 clienti hanno già abbastanza timbri/)).toBeOnTheScreen();
@@ -268,12 +278,91 @@ describe('Salone → Carta fedeltà', () => {
     expect(salva.mock.calls[0]?.[0]).toMatchObject({ timbri: 8 });
   });
 
-  it('se nessuno ci arriva salva senza chiedere', async () => {
+  it('uno zero vecchio non basta: prima di salvare riconta, e chiede', async () => {
     await apri();
     await timbri('8');
     await screen.findByText(/^Nessun cliente/);
+    // Intanto tre clienti sono arrivati a 8.
+    let rispondi: (r: Risposta) => void = () => undefined;
+    anteprima.mockReturnValue(new Promise((ok) => (rispondi = ok)));
     await premiSalva();
-    await waitFor(() => expect(salva).toHaveBeenCalledTimes(1));
+    expect(await screen.findByTestId('conferma-carta')).toBeDisabled();
+    expect(screen.queryByText(/^Nessun cliente/)).toBeNull();
+    await act(async () => rispondi(conto(3)));
+    expect(await screen.findByTestId('conseguenze-carta')).toHaveTextContent(/^3 clienti/);
+    expect(salva).not.toHaveBeenCalled();
+  });
+
+  it('se la rilettura del conto non riesce non mostra quello di prima', async () => {
+    await apri();
+    await timbri('8');
+    await screen.findByText(/^Nessun cliente/);
+    anteprima.mockReturnValue({ data: null, error: { code: '42501', message: 'rotto' } });
+    await premiSalva();
+    expect(await screen.findByTestId('conseguenze-carta')).toHaveTextContent(/^Non riesco/);
+  });
+
+  it('se i premi nati non sono quelli confermati lo dice e resta sulla pagina', async () => {
+    anteprima.mockReturnValue(conto(2));
+    salva.mockReturnValue(salvata(3, 1));
+    await apri();
+    await timbri('8');
+    await premiSalva();
+    await fireEvent.press(await screen.findByTestId('conferma-carta'));
+    expect(
+      await screen.findByText(
+        'Carta cambiata: 3 clienti hanno ricevuto il premio. 1 timbro si è perso.',
+      ),
+    ).toBeOnTheScreen();
+    expect(router.back).not.toHaveBeenCalled();
+  });
+
+  it('"Fatto" sulla tastiera dall ultimo campo chiede conferma come "Salva"', async () => {
+    anteprima.mockReturnValue(conto(2));
+    await apri();
+    await timbri('8');
+    await fireEvent(screen.getByLabelText('A che ora ricordarti di confermare'), 'submitEditing');
+    expect(await screen.findByText('Passare a 8 timbri?')).toBeOnTheScreen();
+    expect(salva).not.toHaveBeenCalled();
+  });
+
+  it('risposta persa: dice che non si sa, poi che era arrivato, e non salva due volte', async () => {
+    salva.mockImplementationOnce(() => {
+      letta = { ...riga, aggiornato_il: 'v2', carta_sconto_percento: 25 };
+      return { data: null, error: { message: 'TypeError: Network request failed' } };
+    });
+    await apri();
+    await scrivi('Sconto, in percentuale', '25');
+    await premiSalva();
+    expect(await screen.findByText(/^Il salvataggio era arrivato/)).toBeOnTheScreen();
+    await premiSalva();
+    await waitFor(() => expect(router.back).toHaveBeenCalled());
+    expect(salva).toHaveBeenCalledTimes(1);
+  });
+
+  it('un rifiuto del server va sotto il campo', async () => {
+    salva.mockReturnValue({ data: null, error: { code: 'P0001', hint: 'premio_non_valido' } });
+    await apri();
+    await scrivi('Su cosa vale lo sconto', 'sui prodotti');
+    await premiSalva();
+    expect(await screen.findByText('Il salone non accetta questo valore.')).toBeOnTheScreen();
+    expect(router.back).not.toHaveBeenCalled();
+  });
+
+  it('se l altro proprietario ha alzato i timbri, il secondo salvataggio che li abbassa chiede', async () => {
+    anteprima.mockReturnValue(conto(2));
+    salva.mockReturnValueOnce({
+      data: null,
+      error: { code: 'P0001', hint: 'impostazioni_cambiate', message: 'x' },
+    });
+    await apri();
+    await timbri('11');
+    letta = { ...riga, aggiornato_il: 'v9', carta_timbri: 12 };
+    await premiSalva();
+    await screen.findByText(/Qualcuno ha appena cambiato/);
+    await premiSalva();
+    expect(await screen.findByText('Passare a 11 timbri?')).toBeOnTheScreen();
+    expect(salva).toHaveBeenCalledTimes(1);
   });
 
   it('il conto lento di un altro numero non si mostra; finché manca non si conferma', async () => {
@@ -284,10 +373,6 @@ describe('Salone → Carta fedeltà', () => {
     await timbri('6');
     await premiSalva();
     expect(await screen.findByTestId('conferma-carta')).toBeDisabled();
-    const conto = (con_app: number) => ({
-      data: { con_app, senza_app: 0, timbri_persi: 0 },
-      error: null,
-    });
     await act(async () => risposte.get(8)?.(conto(2)));
     expect(screen.queryByText(/2 clienti/)).toBeNull();
     expect(screen.getByTestId('conferma-carta')).toBeDisabled();

@@ -211,8 +211,11 @@ export function useImpostazioniSalone() {
 function rileggiSalone(client: QueryClient, idUtente: string, errore: unknown, carta: boolean) {
   void client.invalidateQueries({ queryKey: chiaviGestionale.impostazioni(idUtente) });
   void client.invalidateQueries({ queryKey: ['salone'] });
-  // Cambiando la carta nascono premi e si muovono i timbri di molti clienti.
+  // Cambiando la carta nascono premi e si muovono i timbri di molti clienti; la fine giornata ne
+  // dipende per chi prende il timbro e per i giorni rimasti.
   if (carta) {
+    void client.invalidateQueries({ queryKey: chiaviGestionale.anteprimeCarta(idUtente) });
+    void client.invalidateQueries({ queryKey: chiaviGestionale.agende(idUtente) });
     void client.invalidateQueries({ queryKey: chiaviGestionale.elenchiClienti(idUtente) });
     void client.invalidateQueries({ queryKey: chiaviGestionale.schede(idUtente) });
   }
@@ -231,12 +234,13 @@ export function useSalvaImpostazioni() {
   const client = useQueryClient();
   const idUtente = useSessione().sessione?.user.id ?? null;
   return useMutation({
-    mutationFn: (s: SalvataggioImpostazioni) => {
+    /** L'esito della carta; `null` per i salvataggi per colonne. */
+    mutationFn: async (s: SalvataggioImpostazioni) => {
       // Senza rete nessuna scrittura in coda: si salva quando la connessione c'è.
       if (soloLettura()) throw rifiutoLocale('senza_rete', 'Senza rete');
-      return s.carta
-        ? salvaCarta(supabase(), s.versione, s.carta)
-        : salvaImpostazioni(supabase(), s.versione, s.riga);
+      if (s.carta) return salvaCarta(supabase(), s.versione, s.carta);
+      await salvaImpostazioni(supabase(), s.versione, s.riga);
+      return null;
     },
     onSettled: (_r, errore, s) => {
       if (idUtente) rileggiSalone(client, idUtente, errore ?? null, s.carta !== undefined);

@@ -1769,9 +1769,8 @@ async function regoleSbagliate(pagina) {
 
 async function abbassaITimbri(pagina) {
   await campo(pagina, 'Timbri per riempire la carta').fill('8');
-  await pagina.getByTestId('conseguenze-carta').first().waitFor();
   await pagina.getByRole('button', { name: 'Salva' }).click();
-  await pagina.getByTestId('conferma-carta').waitFor();
+  await pagina.getByTestId('conseguenze-carta').waitFor();
 }
 
 async function cartaSbagliata(pagina) {

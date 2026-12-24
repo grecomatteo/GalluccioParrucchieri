@@ -27,6 +27,7 @@ import {
   leggiCampiCarta,
   limitiCarta,
   testoAnteprimaCarta,
+  testoEsitoCarta,
   useAnteprimaCarta,
   validaCarta,
   type CampoCarta,
@@ -54,6 +55,9 @@ const config: ConfigModulo<CampoCarta, ValoriCarta> = {
 const larghezzaCarta = 240;
 /** Timbri presi sulla carta di prova: abbastanza da vedere com'è, mai piena (almeno 4 posti). */
 const timbriDiProva = 3;
+
+const contoNonRiuscito =
+  'Non riesco a contare i clienti. Chi ha già abbastanza timbri riceve subito il premio, e i timbri in più si perdono.';
 
 const daA = (campo: keyof typeof limitiCarta) =>
   `Da ${limitiCarta[campo].min} a ${limitiCarta[campo].max}.`;
@@ -86,17 +90,20 @@ function Modulo({ iniziali, rileggi }: PropsModulo) {
   const abbassati = letti.timbri !== null && letti.timbri < salvata.timbri;
   const alzati = letti.timbri !== null && letti.timbri > salvata.timbri;
   const anteprima = useAnteprimaCarta(abbassati ? letti.timbri : null);
-  const conto = anteprima.data;
-  const nessunoTocca =
-    conto !== undefined && !anteprima.isFetching && conto.conApp + conto.senzaApp === 0;
+  // Vale solo il conto appena arrivato: uno in rilettura o non riletto può essere di prima.
+  const conto = anteprima.isFetching || anteprima.isError ? undefined : anteprima.data;
+  const nonRiuscito = anteprima.isError && !anteprima.isFetching;
   const premioCambiato = carta.sconto !== salvata.sconto || carta.premio !== salvata.premio;
 
-  // Un conto già arrivato e vuoto non ha niente da confermare; senza conto si chiede.
+  // Abbassare i timbri non si annulla: si chiede sempre, con il conto rifatto in quel momento.
   const salvaOChiedi = () =>
-    salva((nuovi) => {
-      if (nuovi.timbri >= salvata.timbri || nessunoTocca) return false;
-      setConferma(true);
-      return true;
+    salva({
+      ferma: (nuovi) => {
+        if (nuovi.timbri >= salvata.timbri) return false;
+        void anteprima.refetch({ cancelRefetch: false });
+        setConferma(true);
+        return true;
+      },
     });
 
   const numero = (campo: CampoCarta) => ({
@@ -108,14 +115,8 @@ function Modulo({ iniziali, rileggi }: PropsModulo) {
     returnKeyType: 'next' as const,
     onSubmitEditing: () => avanti(campo),
   });
-  const conseguenze = conto ? (
-    <Testo testID="conseguenze-carta">{testoAnteprimaCarta(conto)}</Testo>
-  ) : anteprima.isError ? (
-    <Testo testID="conseguenze-carta">
-      Non riesco a contare i clienti. Chi ha già abbastanza timbri riceve subito il premio, e i
-      timbri in più si perdono.
-    </Testo>
-  ) : (
+  const conseguenze = conto ? testoAnteprimaCarta(conto) : nonRiuscito ? contoNonRiuscito : null;
+  const contando = (
     <GruppoSkeleton etichetta="Conto i clienti">
       <Skeleton larghezza="90%" altezza={tema.spazio.l} />
     </GruppoSkeleton>
@@ -148,7 +149,11 @@ function Modulo({ iniziali, rileggi }: PropsModulo) {
 
       <Etichetta>Il premio</Etichetta>
       <Campo {...numero('timbri')} etichetta="Timbri per riempire la carta" aiuto={daA('timbri')} />
-      {abbassati ? conseguenze : null}
+      {/* L'avviso si annuncia da solo allo screen reader, anche quando il conto arriva dopo. */}
+      {abbassati && conseguenze ? (
+        <AvvisoInLinea tipo="informazione">{conseguenze}</AvvisoInLinea>
+      ) : null}
+      {abbassati && !conseguenze ? contando : null}
       {alzati ? (
         <AvvisoInLinea tipo="informazione">
           I premi già pronti restano. Chi sta riempiendo la carta tiene i suoi timbri e deve
@@ -192,17 +197,21 @@ function Modulo({ iniziali, rileggi }: PropsModulo) {
         titolo={`Passare a ${contaTimbri(carta.timbri)}?`}
       >
         <View style={{ gap: tema.spazio.m }}>
-          {conseguenze}
-          {nessunoTocca ? null : (
-            <Testo colore="testoSecondario">Non si può tornare indietro.</Testo>
+          {conseguenze ? (
+            <Testo accessibilityLiveRegion="polite" testID="conseguenze-carta">
+              {conseguenze}
+            </Testo>
+          ) : (
+            contando
           )}
+          <Testo colore="testoSecondario">Non si può tornare indietro.</Testo>
           <Pulsante
             titolo="Sì, cambia la carta"
-            disattivato={!conto && !anteprima.isError}
+            disattivato={!conseguenze}
             onPress={() => {
               if (!conferma) return;
               setConferma(false);
-              salva();
+              salva({ daDire: (esito) => testoEsitoCarta(esito, conto) });
             }}
             testID="conferma-carta"
           />

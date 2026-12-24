@@ -94,9 +94,10 @@ Due moduli del solo proprietario (con quello della [carta](#carta-fedeltà-del-s
 
 - **Campi**: timbri (4–12), sconto (5–50), su cosa vale (3–80 caratteri, su una riga), giorni in cui i barbieri possono confermare (1–30), ora del promemoria di fine giornata. Sotto il testo del premio c'è l'invito a scrivere "a scelta": uno sconto su un prodotto solo segue altre regole (specifica, "Compliance").
 - **Anteprima viva**: la carta vera (`CartaFedelta`) con i valori che si stanno scrivendo e la frase "Con 10 timbri: 20% di sconto…". Un campo a metà ("1" prima di "12") lascia il valore salvato, così la carta non salta.
-- **Abbassare i timbri** non si annulla: chi ci arriva ha subito il premio e i timbri in più si perdono (T4-01). Sotto il campo compare quanti sono (`anteprima_carta_fedelta`, con chi non ha l'app, che non riceve la notifica) e "Salva" chiede conferma. Se il conto dice che non tocca nessuno si salva senza domande; se non riesce lo si dice e si può confermare lo stesso. Il numero sta nella chiave della cache: una risposta lenta per 8 non si mostra se intanto si è scritto 6.
+- **Abbassare i timbri** non si annulla: chi ci arriva ha subito il premio e i timbri in più si perdono (T4-01). Sotto il campo compare quanti sono (`anteprima_carta_fedelta`, con chi non ha l'app, che non riceve la notifica) e "Salva" chiede sempre conferma, rifacendo il conto in quel momento: uno di prima, in rilettura o non riletto non si mostra mai. Se non riesce lo si dice e si può confermare lo stesso. Se alla fine i premi nati non sono quelli confermati (qualcuno ha preso un timbro nel frattempo) la pagina resta aperta e lo dice. Il numero sta nella chiave della cache: una risposta lenta per 8 non si mostra se intanto si è scritto 6.
 - **Alzarli, o cambiare sconto e testo**: una nota dice che i premi già pronti restano com'erano.
-- **Dopo il salvataggio** si rileggono impostazioni, salone (la carta del cliente e i termini mostrano le regole nuove), elenco e schede dei clienti.
+- **Dopo il salvataggio** si rileggono impostazioni, salone (la carta del cliente e i termini mostrano le regole nuove), elenco e schede dei clienti, agenda e fine giornata.
+- **Risposta persa** (vale per i tre moduli): "Non sappiamo se il salvataggio è arrivato"; alla rilettura, se i valori sono già quelli scritti, il modulo lo dice e un altro "Salva" non scrive niente.
 
 ### Servizi e prezzi
 

@@ -49,6 +49,7 @@ export const chiaviGestionale = {
   /** Contatti e regole delle prenotazioni, come li vede il proprietario nel gestionale. */
   impostazioni: (idUtente: string) => ['gestionale', idUtente, 'impostazioni'] as const,
   /** Chi avrebbe subito il premio con quel numero di timbri (schermata "Carta fedeltà"). */
+  anteprimeCarta: (idUtente: string) => ['gestionale', idUtente, 'anteprima-carta'] as const,
   anteprimaCarta: (idUtente: string, timbri: number) =>
     ['gestionale', idUtente, 'anteprima-carta', timbri] as const,
   /** Servizi e barbieri del salone per "Servizi e prezzi" (anche quelli nascosti ai clienti). */
