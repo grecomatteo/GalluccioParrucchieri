@@ -53,8 +53,8 @@ Sul telefono le altre schermate del cliente non ripetono il logo: lo si vede all
 
 - Interfaccia: **Phosphor** (licenza MIT), nell'app con `phosphor-react-native`. Peso `regular` di base, `bold` dentro i pulsanti piccoli, `fill` per la voce attiva del menu e per le icone grandi senza scritta.
 - Marchi (Apple, Google, WhatsApp, Instagram): il segno originale del marchio, mai un'icona che gli somiglia. Apple è nera su bianco o bianca su nero, con l'artwork ufficiale; la "G" di Google resta nei suoi quattro colori su fondo bianco; WhatsApp e Instagram sono il glifo ufficiale bianco: le loro regole vietano di cambiarne il colore, quindi niente `testo`. File, fonti e regole in [`assets/marchi/`](assets/marchi/README.md).
-- Un'icona senza scritta è ammessa solo se il segno è universale (telefono, mappa, WhatsApp, Instagram, chiudi, indietro). Unica eccezione: la barra del menu quando i nomi non stanno in riga (sotto i 240 punti a testo normale). Ha sempre un nome per lo screen reader e un'area toccabile di almeno 44 × 44.
-- Misure: 22 nelle righe, 26 nel menu, 30 nelle tessere a sola icona.
+- Un'icona senza scritta è ammessa solo se il segno è universale (telefono, mappa, WhatsApp, Instagram, chiudi, indietro). Unica eccezione: la barra del menu in basso, sempre con le sole icone (Matteo, 24/12/2026; HB-01). Ha sempre un nome per lo screen reader e un'area toccabile di almeno 44 × 44.
+- Misure: 22 nelle righe, 28 nel menu, 30 nelle tessere a sola icona.
 
 ## Colori
 
@@ -63,7 +63,7 @@ Tema unico scuro. Valori e uso in `design/tokens.json`, gruppo `colore`.
 | Token              | Valore    | Contrasto sul fondo | Uso                                              |
 | ------------------ | --------- | ------------------- | ------------------------------------------------ |
 | `sfondo`           | `#0E0E0E` |                     | Fondo delle schermate                            |
-| `superficie`       | `#1A1A1A` |                     | Card, righe, campi, barra del menu               |
+| `superficie`       | `#1A1A1A` |                     | Card, righe, campi                               |
 | `superficie-alta`  | `#242424` |                     | Avatar, tessere, blocchi del calendario          |
 | `bordo`            | `#2B2B2B` | 1,4:1 (decorativo)  | Filo di card e separatori                        |
 | `bordo-forte`      | `#6B6964` | 3,5:1               | Contorno di campi, radio, caselle                |
@@ -74,6 +74,8 @@ Tema unico scuro. Valori e uso in `design/tokens.json`, gruppo `colore`.
 | `pericolo`         | `#FF7A6B` | 7,6:1               | Disdire, eliminare, non venuto                   |
 | `fondo-marchi`     | `#FFFFFF` | 19,3:1              | Solo dietro i marchi di Apple e Google           |
 | `bordo-marchi`     | `#747775` | 4,3:1               | Filo dei pulsanti con i marchi di Apple e Google |
+
+Il vetro della barra del menu ha tre colori trasparenti: `vetro` (`#242424` al 55%), la tinta che tiene leggibili le icone (almeno 3:1) anche con l'oro o un titolo chiaro che passa sotto; `vetro-liquido` (`sfondo` al 45%), la tinta del Liquid Glass di iOS 26, che di suo è già grigio; `bordo-vetro` (`testo` al 16%), il filo di luce sul bordo. Le icone non attive hanno lo stesso colore `testo` di quella attiva, che si riconosce perché piena: in `testo-secondario` sopra l'oro sparivano.
 
 Regole:
 
@@ -106,6 +108,7 @@ Stili di testo (misure in punti, token `testo`):
 | `numero`           | titoli | 26     | 900  | Prezzi, giorno del mese                                         |
 | `riga`             | testo  | 18     | 800  | Nome in una riga o in una card                                  |
 | `pulsante`         | testo  | 17     | 800  | Testo dei pulsanti                                              |
+| `pulsante-grande`  | testo  | 22     | 800  | Testo del pulsante grande                                       |
 | `corpo`            | testo  | 16     | 500  | Frasi                                                           |
 | `secondario`       | testo  | 14     | 500  | Descrizione sotto un nome, in `testo-secondario`                |
 | `blocco`           | testo  | 13     | 700  | Nome del cliente in un blocco dell'agenda                       |
@@ -134,8 +137,8 @@ Il cambio arriva agli utenti con un normale aggiornamento dell'app.
 
 - Scala degli spazi: 4, 8, 12, 16, 20, 24, 32, 40, 48, 64. Margine laterale delle schermate: 20.
 - Stretto dentro un gruppo (8 – 12), largo tra gruppi (24 – 32). Sopra un titolo di sezione c'è più spazio che sotto.
-- Raggi: 8 i blocchi del calendario, 14 campi, orari e pulsanti piccoli, 18 righe e pulsanti, 24 le card grandi, 28 barra del menu e pannelli. Un elemento dentro un altro ha il raggio più piccolo del contenitore.
-- Area toccabile minima 44 × 44. Pulsante principale alto 54, secondario 48, campo 52, avatar 60 (96 `avatar-grande` per la foto nel modulo di un barbiere, dove si controlla il ritaglio; 40 `avatar-piccolo` nelle righe dei suggerimenti, dove la riga intera è l'area toccabile).
+- Raggi: 8 i blocchi del calendario, 14 campi, orari e pulsanti piccoli, 18 righe e pulsanti, 24 le card grandi, 28 pannelli; la barra del menu è una pillola piena. Un elemento dentro un altro ha il raggio più piccolo del contenitore.
+- Area toccabile minima 44 × 44. Pulsante principale alto 54 (68 `pulsante-grande`, a tutta larghezza, quando è l'unica cosa da fare: "Prenota" sulla pagina pubblica; su schermo largo al massimo 480), secondario 48, campo 52, avatar 60 (96 `avatar-grande` per la foto nel modulo di un barbiere, dove si controlla il ritaglio; 40 `avatar-piccolo` nelle righe dei suggerimenti, dove la riga intera è l'area toccabile).
 - L'azione principale sta in basso, dove arriva il pollice.
 - Ombre solo per ciò che galleggia sopra la pagina (barra del menu, barra di riepilogo, pulsante "+"). Le card non hanno ombra: si staccano per colore.
 
@@ -175,7 +178,7 @@ Ogni componente esiste una volta sola e legge i token. Stati da prevedere per tu
 | Intervallo di date     | "Dal" e "Al": due campi con l'icona del calendario e "Gio 10 dicembre"; sotto "2 giorni". Toccandoli si apre il pannello con il calendario del mese, giorni alti 44                                                                                                                                                      | Chiusure (schermata 41) e periodi degli orari. I giorni che non si possono scegliere sono spenti; "Al" segue "Dal" se l'intervallo non vale più                                                                                                                       |
 | Casella                | Quadrato 24 con filo `bordo-forte`; spuntata: fondo oro e spunta `su-oro`                                                                                                                                                                                                                                                | Consensi e scelte sì/no; tutta la riga si tocca                                                                                                                                                                                                                       |
 | Interruttore           | Acceso in oro; spento, binario `bordo-forte`                                                                                                                                                                                                                                                                             |                                                                                                                                                                                                                                                                       |
-| Barra del menu         | Pillola galleggiante in basso, raggio 28, 4 voci con icona e nome; la voce attiva ha l'icona piena                                                                                                                                                                                                                       | Cliente: Home, Prenota, Carta, Profilo; da 900 punti diventa la barra in alto; sul telefono non c'è durante i passi della prenotazione. Gestionale: Agenda, Clienti, Avvisi, Salone; da 900 diventa barra laterale                                                    |
+| Barra del menu         | Pillola di vetro che galleggia in basso, alta 62, 4 voci con la sola icona (28); la voce attiva ha l'icona piena; il nome lo legge lo screen reader                                                                                                                                                                      | Cliente: Home, Prenota, Carta, Profilo; da 900 punti diventa la barra in alto; sul telefono non c'è durante i passi della prenotazione. Gestionale: Agenda, Clienti, Avvisi, Salone; da 900 diventa barra laterale                                                    |
 | Barra di riepilogo     | Galleggiante in basso: riepilogo a sinistra, pulsante principale a destra; con il testo grande il pulsante va sotto                                                                                                                                                                                                      | Passi della prenotazione                                                                                                                                                                                                                                              |
 | Barra in alto          | Fondo `sfondo`, filo `bordo` sotto, alta 84; logo a sinistra, a destra le 4 voci (icona e nome) e la campanella o "Accedi"; voce attiva con fondo `superficie` e icona piena                                                                                                                                             | Solo cliente, da 900 punti. Resta ferma in cima quando si scorre                                                                                                                                                                                                      |
 | Riepilogo laterale     | Card `superficie`, raggio 28, a destra del contenuto: orario in `titolo-m`, righe servizio, barbiere, durata, prezzo, pulsante principale                                                                                                                                                                                | Sostituisce la barra di riepilogo da 900 punti; resta fermo mentre si scorre                                                                                                                                                                                          |
@@ -212,10 +215,11 @@ La fascia dipende dalla larghezza della finestra, non dal dispositivo: un iPad i
 Sul telefono la barra di stato (ora, batteria) e la barra dei gesti o dei tasti di Android stanno sopra l'app, che disegna a tutto schermo. Due regole, controllate in CI dalla grandezza "android" di `npm run schermate`:
 
 - **In alto**: la zona che scorre comincia sotto la barra di stato. Il contenuto sparisce al suo bordo e non passa mai sotto l'ora. Dove la schermata ha l'intestazione del navigatore, è lei a occupare quella zona.
-- **In basso, sotto ciò che galleggia**: dietro la barra del menu c'è un velo, fondo `sfondo` pieno dal bordo dello schermo fino a metà della barra e sopra una sfumatura alta metà barra più 24 (`spazio.xl`). Tra la barra e il bordo, e ai suoi lati, non affiora mai mezzo contenuto (come il logo del piè di pagina, che sembrava un secondo logo). A fine pagina l'ultima riga si ferma dove comincia il velo. Sotto la sola barra dei gesti, senza niente che galleggi, il contenuto può passare: è il comportamento normale delle app a tutto schermo.
+- **In basso, sotto ciò che galleggia**: dietro la barra del menu c'è un velo: fondo `sfondo` pieno dal bordo dello schermo fino al bordo basso della barra, poi una sfumatura alta quanto la barra, trasparente al suo bordo alto. Così nel vetro il contenuto si intravede e tra la barra e il bordo dello schermo non affiora mai mezzo contenuto (come il logo del piè di pagina, che sembrava un secondo logo). A fine pagina l'ultima riga si ferma 24 (`spazio.xl`) sopra la barra. Sotto la sola barra dei gesti, senza niente che galleggi, il contenuto può passare: è il comportamento normale delle app a tutto schermo.
 
 - **Ai lati, col telefono girato**: la tacca, la Dynamic Island, la fotocamera e i tre tasti di Android finiscono di lato. Tutta l'app sta tra le due zone (`MarginiLaterali` alla radice, che dentro dà margini laterali zero, così nessun componente li aggiunge una seconda volta; il pannello dal basso, che si apre sopra l'app, aggiunge i margini al suo spazio interno); il fondo arriva fino al bordo.
-- **Ogni pulsante che galleggia** (il pulsante dei passi della prenotazione, "Disdici", "Nuova prenotazione") ha dietro lo stesso velo della barra del menu (`SchermataTestata`).
+- **Il vetro della barra del menu** (`src/components/vetro/`): su iPhone con iOS 26 o più recente è il Liquid Glass del sistema; sul sito una sfocatura con la tinta `vetro`; su iPhone precedenti e su Android per ora fondo `superficie` pieno (la sfocatura arriva con HB-02). Il vetro si usa solo qui: card, pannelli e pulsanti restano pieni.
+- **Ogni pulsante che galleggia** (il pulsante dei passi della prenotazione, "Disdici", "Nuova prenotazione") ha dietro un velo più coperto, perché non è di vetro: pieno fino a metà del pulsante e sfumato fino a 24 sopra (`SchermataTestata`).
 
 Nel codice: `src/components/zona-sicura` (`useMargineInAlto`, `VeloInFondo`, `MarginiLaterali`).
 

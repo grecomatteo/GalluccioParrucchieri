@@ -38,6 +38,19 @@ describe('colori', () => {
     },
   );
 
+  it.each(['oro', 'testo'] as const)(
+    'le icone sul vetro si leggono (3:1) anche con %s pieno che passa sotto',
+    (sotto) => {
+      const [r = 0, g = 0, b = 0, a = 1] = (tema.colori.vetro.match(/[\d.]+/g) ?? []).map(Number);
+      const fondo = [1, 3, 5].map((i) => parseInt(tema.colori[sotto].slice(i, i + 2), 16));
+      const misto = [r, g, b]
+        .map((v, i) => Math.round(v * a + (fondo[i] ?? 0) * (1 - a)))
+        .map((v) => v.toString(16).padStart(2, '0'))
+        .join('');
+      expect(contrasto(tema.colori.testo, `#${misto}`)).toBeGreaterThanOrEqual(3);
+    },
+  );
+
   // Testo normale almeno 4,5:1, elementi grafici (contorni) almeno 3:1 (WCAG 2.1 AA).
   it.each([
     ['testo', 'sfondo', 4.5],
@@ -81,6 +94,7 @@ describe('stili di testo', () => {
         'numero',
         'riga',
         'pulsante',
+        'pulsanteGrande',
         'corpo',
         'secondario',
         'blocco',

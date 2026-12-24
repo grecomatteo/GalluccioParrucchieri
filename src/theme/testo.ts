@@ -26,6 +26,7 @@ const nomiStili = [
   'numero',
   'riga',
   'pulsante',
+  'pulsante-grande',
   'corpo',
   'secondario',
   'blocco',

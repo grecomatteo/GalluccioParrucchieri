@@ -730,6 +730,20 @@ Voci del thread "Organizzare le prove della 0.2" (report in `docs/prove/report/`
   - **Elenchi oltre 1000 righe.** `annullati_salone` (un giorno) e `miei_appuntamenti` (un cliente) si fermano a 1000: numeri che il salone non raggiunge.
   - **Per l'informativa:** nessun dato personale nuovo. **Store:** nessun impatto.
 
+## Home e barra del menu (24/12/2026)
+
+### HB-01 · Barra del menu con le sole icone
+
+- **Origine:** Matteo, prova della 0.3.0 sull'iPhone: barra di vetro come nelle app aggiornate a iOS 26, "proviamo a togliere le scritte".
+- **Opzioni:** sole icone; icone e nomi; sole icone con il nome sotto la voce aperta.
+- **Stato:** In prova con le sole icone, per il cliente e per il gestionale. Il punto debole è "Carta", la meno ovvia. Lo screen reader legge sempre il nome. Si chiude quando Matteo l'ha vista sull'iPhone.
+
+### HB-02 · Vetro su Android
+
+- **Origine:** il Liquid Glass esiste solo su iOS 26 e successivi.
+- **Opzioni:** sfocatura su tutti gli Android; sfocatura solo da Android 12; mai.
+- **Stato:** Scelta la sfocatura solo da Android 12 e sugli iPhone precedenti a iOS 26 (`expo-blur`); sugli Android più vecchi fondo pieno, perché lì sfocare è lento. **Da fare:** oggi c'è il fondo pieno ovunque non ci sia iOS 26, perché `npm audit` ferma ogni PR che aggiunge un pacchetto (F0-03). Il codice è pronto in `/mnt/project-files/handoff/home-e-barra/con-expo-blur.patch`; poi va misurato lo scorrimento su un Android economico vero, e se scatta si resta sul fondo pieno. Nessun dato personale coinvolto: il vetro è disegnato sul telefono.
+
 ## Tappa 4 (fedeltà)
 
 Dalla [specifica](spec/tappa-4-fedelta.md) e dal [piano](piano/tappa-4-fedelta.md) del 23/12/2026.
