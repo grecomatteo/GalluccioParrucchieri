@@ -23,6 +23,14 @@ describe('testoDaCercare', () => {
     ['+39 333', '+39 333'],
     ['0039 33', null],
     ['(333) 12', '(333) 12'],
+    // Contano le lettere che restano al database: "D'" di D'Angelo è ancora una lettera sola.
+    ["D'", null],
+    ['D’', null],
+    ["D'A", "D'A"],
+    ['M.', null],
+    ['%_', null],
+    ['🙂', null],
+    ['李明', '李明'],
     ['x'.repeat(61), null],
     ['x'.repeat(60), 'x'.repeat(60)],
   ])('%j → %j', (scritto, atteso) => {
