@@ -28,7 +28,7 @@ import {
   scalaMassimaControlli,
   useScalaTesto,
 } from '@/theme/scala-sito';
-import { propsTesto, tema } from '@/theme';
+import { stileCampo, tema } from '@/theme';
 
 import {
   aPasso,
@@ -251,7 +251,7 @@ export function Regolatore({
       keyboardAppearance="dark"
       maxFontSizeMultiplier={scalaMassimaControlli}
       style={[
-        conScalaDelSito(propsTesto('riga').style, scalaMassimaControlli),
+        conScalaDelSito(stileCampo('riga'), scalaMassimaControlli),
         {
           flex: strettissimo ? undefined : 1,
           minWidth: minimoValore,

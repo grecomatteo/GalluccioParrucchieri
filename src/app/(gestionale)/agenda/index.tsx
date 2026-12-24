@@ -5,8 +5,17 @@
 // dettaglio (`agenda/[id]`), il nuovo appuntamento arriva con la 16.
 // I dati e le loro regole sono in src/lib/gestionale (vedi docs/guida/gestionale.md).
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, type ComponentRef, type RefObject } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  type ComponentRef,
+  type RefObject,
+} from 'react';
 import { Platform, ScrollView, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 
 import {
   ElencoAgenda,
@@ -240,8 +249,9 @@ export default function Agenda() {
           ).length;
 
   // Dove comincia la griglia di oggi, per scorrere fino a un'ora prima di adesso.
+  // L'elenco parte sempre dall'alto: le misure della griglia lì non valgono (0.3.0-P18).
   const inizioOggi = useMemo(() => {
-    if (!agenda || !oggi) return null;
+    if (!agenda || !oggi || elenco) return null;
     if (settimana) {
       if (!scelto || !giorni.includes(oggi)) return null;
       const g = grigliaDellaSettimana(agenda, scelto, giorni, oggi);
@@ -250,8 +260,9 @@ export default function Agenda() {
     if (giorno !== oggi) return null;
     const g = grigliaDelGiorno(agenda, oggi, mostrati);
     return g.vuota ? null : g.da;
-  }, [agenda, oggi, settimana, scelto, giorni, giorno, mostrati]);
+  }, [agenda, oggi, elenco, settimana, scelto, giorni, giorno, mostrati]);
 
+  useDallAlto(vistaScorrevole, giorno ? `${vista}:${dal}:${elenco ? filtro : ''}` : null);
   const allaGriglia = useScorriAdesso(
     vistaScorrevole,
     inizioOggi !== null && oggi ? `${vista}:${oggi}` : null,
@@ -326,7 +337,7 @@ export default function Agenda() {
               Dati non aggiornati: controlla la connessione. Le modifiche sono ferme.
             </AvvisoInLinea>
           ) : null}
-          <View onLayout={allaGriglia}>
+          <View testID="agenda-contenuto" onLayout={allaGriglia}>
             {lettura.isError && !agenda ? (
               <ErroreSezione onRiprova={() => void lettura.refetch()} testID="agenda-errore" />
             ) : salone.isError && !fuso ? (
@@ -400,7 +411,25 @@ export default function Agenda() {
 }
 
 /**
- * All'apertura di oggi la griglia scorre fino a un'ora prima di adesso, una volta per `chiave`
+ * Un altro giorno, un'altra vista o un altro filtro cominciano dall'alto, con titolo e giorni in
+ * vista: la pagina che scorre è una sola, e terrebbe la posizione del contenuto di prima. Non vale
+ * per una rilettura né chiudendo un appuntamento: lì si resta dove si era.
+ */
+function useDallAlto(
+  ref: RefObject<ComponentRef<typeof ScrollView> | null>,
+  contenuto: string | null,
+) {
+  const prima = useRef(contenuto);
+  useLayoutEffect(() => {
+    if (prima.current === contenuto) return;
+    // All'apertura il contenuto passa da niente a oggi: la pagina è già in alto.
+    if (prima.current !== null) ref.current?.scrollTo({ y: 0, animated: false });
+    prima.current = contenuto;
+  }, [ref, contenuto]);
+}
+
+/**
+ * All'apertura di oggi la griglia scorre piano fino a un'ora prima di adesso, una volta per `chiave`
  * (vista e giorno): una rilettura ogni 60 secondi non sposta chi sta guardando un altro pezzo
  * della giornata.
  */
@@ -412,19 +441,23 @@ function useScorriAdesso(
   fuso: string | null,
 ) {
   const inizioGriglia = useRef<number | null>(null);
-  const fatto = useRef<string | null>(null);
+  const fatte = useRef(new Set<string>());
+  const riduciMovimento = useReducedMotion();
   const scala = useScalaTesto();
 
   const scorri = useCallback(() => {
     if (!chiave || inizio === null || !oggi || !fuso) return;
-    if (fatto.current === chiave || inizioGriglia.current === null) return;
+    if (fatte.current.has(chiave) || inizioGriglia.current === null) return;
     const adesso = minutiNelGiorno(adessoServer(), oggi, fuso);
     const minuto = (tema.agenda.quarto * scala) / 15;
     const minuti = Math.max(0, adesso - 60 - inizio);
-    fatto.current = chiave;
+    fatte.current.add(chiave);
     if (minuti === 0) return;
-    ref.current?.scrollTo({ y: inizioGriglia.current + minuti * minuto, animated: false });
-  }, [ref, chiave, inizio, oggi, fuso, scala]);
+    ref.current?.scrollTo({
+      y: inizioGriglia.current + minuti * minuto,
+      animated: !riduciMovimento,
+    });
+  }, [ref, chiave, inizio, oggi, fuso, scala, riduciMovimento]);
 
   useEffect(scorri, [scorri]);
 
