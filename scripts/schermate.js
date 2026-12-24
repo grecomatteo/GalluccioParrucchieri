@@ -1897,7 +1897,9 @@ function rispondiJson(route, corpo, stato = 200) {
   });
 }
 
-async function backendFinto(contesto, stato, ruolo) {
+async function backendFinto(contesto, stato, ruolo, inSospeso) {
+  // Negli stati `attesa…` la richiesta resta senza risposta, apposta: la pagina mostra lo skeleton.
+  const lasciaInSospeso = (richiesta) => void inSospeso.add(richiesta);
   let confermata = false; // dopo `conferma_giornata` la rilettura trova la giornata confermata
   await contesto.route(`${backend}/**`, async (route) => {
     const richiesta = route.request();
@@ -1939,7 +1941,7 @@ async function backendFinto(contesto, stato, ruolo) {
     if (url.pathname.startsWith('/auth/v1/')) return rispondiJson(route, {});
 
     // Database: in attesa (caricamento) o in errore, se lo chiede la schermata.
-    if (stato === 'attesa') return; // nessuna risposta: resta lo skeleton
+    if (stato === 'attesa') return lasciaInSospeso(richiesta); // nessuna risposta: resta lo skeleton
     if (stato === 'errore') return rispondiJson(route, { message: 'non disponibile' }, 503);
 
     // Il ruolo (mio_ruolo): in caricamento e in errore resta la guardia del gestionale, con lo
@@ -1972,7 +1974,7 @@ async function backendFinto(contesto, stato, ruolo) {
         : rispondiJson(route, { code: 'P0001', hint: 'non_trovato', message: 'non trovato' }, 400);
     }
     if (tabella === 'rpc/elenco_clienti') {
-      if (stato === 'attesa-clienti') return;
+      if (stato === 'attesa-clienti') return lasciaInSospeso(richiesta);
       if (stato === 'errore-clienti') {
         return rispondiJson(route, { message: 'non disponibile' }, 503);
       }
@@ -1980,7 +1982,7 @@ async function backendFinto(contesto, stato, ruolo) {
       return rispondiJson(route, p.dopo ? { clienti: [], dopo: null } : elencoClienti(p));
     }
     if (tabella === 'rpc/scheda_cliente') {
-      if (stato === 'attesa-cliente') return;
+      if (stato === 'attesa-cliente') return lasciaInSospeso(richiesta);
       if (stato === 'errore-cliente') {
         return rispondiJson(route, { message: 'non disponibile' }, 503);
       }
@@ -2041,7 +2043,7 @@ async function backendFinto(contesto, stato, ruolo) {
       });
     }
     if (tabella === 'rpc/fine_giornata') {
-      if (stato === 'attesa-giornata') return;
+      if (stato === 'attesa-giornata') return lasciaInSospeso(richiesta);
       if (stato === 'errore-giornata') {
         return rispondiJson(route, { message: 'non disponibile' }, 503);
       }
@@ -2063,7 +2065,7 @@ async function backendFinto(contesto, stato, ruolo) {
     }
     if (tabella === 'rpc/agenda_salone') {
       // Solo l'agenda in lettura (il ruolo è già arrivato): si vede lo skeleton della griglia.
-      if (stato === 'attesa-agenda') return;
+      if (stato === 'attesa-agenda') return lasciaInSospeso(richiesta);
       if (stato === 'errore-agenda') {
         return rispondiJson(route, { message: 'non disponibile' }, 503);
       }
@@ -2082,7 +2084,7 @@ async function backendFinto(contesto, stato, ruolo) {
       (tabella === 'servizi' &&
         (url.searchParams.get('select') ?? '').includes('barbieri_servizi')) ||
       (tabella === 'barbieri' && (url.searchParams.get('select') ?? '').includes('ordine'));
-    if (stato === 'attesa-salone' && letturaDelSalone) return;
+    if (stato === 'attesa-salone' && letturaDelSalone) return lasciaInSospeso(richiesta);
     if (
       tabella === 'servizi' &&
       (url.searchParams.get('select') ?? '').includes('barbieri_servizi')
@@ -2145,6 +2147,49 @@ async function backendFinto(contesto, stato, ruolo) {
     if (righe) return rispondiJson(route, unoSolo ? righe[0] : righe);
     return rispondiJson(route, []);
   });
+}
+
+/**
+ * Aspetta che la rete della pagina sia ferma: nessuna richiesta in corso per mezzo secondo, senza
+ * contare quelle in sospeso apposta. È `networkidle` di Playwright, che però le conta: negli stati
+ * di caricamento si fermava solo se l'app annullava la richiesta e riprovava dopo una pausa
+ * abbastanza lunga, e quando non capitava entro 30 secondi la CI diventava rossa per caso.
+ * Con `caricamento` aspetta anche che una richiesta sia in sospeso: su una macchina carica, tra la
+ * pagina scaricata e la prima lettura dell'app passa anche più di mezzo secondo di silenzio.
+ * Si chiama prima di aprire la pagina, per vedere tutte le richieste.
+ */
+function seguiRete(pagina, inSospeso, { caricamento = false, ferma = 500, limite = 30000 } = {}) {
+  const inCorso = new Set();
+  let ultimaAttivita = Date.now();
+  const attiva = () => (ultimaAttivita = Date.now());
+  const finita = (richiesta) => {
+    // Una richiesta in sospeso che l'app annulla non è attività della pagina.
+    if (inCorso.delete(richiesta) && !inSospeso.has(richiesta)) attiva();
+  };
+  pagina.on('request', (richiesta) => {
+    inCorso.add(richiesta);
+    attiva();
+  });
+  pagina.on('requestfinished', finita);
+  pagina.on('requestfailed', finita);
+  return async () => {
+    const scadenza = Date.now() + limite;
+    for (;;) {
+      const attese = [...inCorso].filter((richiesta) => !inSospeso.has(richiesta));
+      const partita = !caricamento || inSospeso.size > 0;
+      if (partita && attese.length === 0 && Date.now() - ultimaAttivita >= ferma) return;
+      if (Date.now() > scadenza) {
+        if (!partita) {
+          throw new Error(
+            'nessuna richiesta in attesa: la schermata non sta provando il caricamento',
+          );
+        }
+        const quali = attese.map((richiesta) => richiesta.url()).join(', ') || 'richieste continue';
+        throw new Error(`rete mai ferma in ${limite / 1000} secondi: ${quali}`);
+      }
+      await new Promise((r) => setTimeout(r, 50));
+    }
+  };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -2714,7 +2759,8 @@ async function main() {
       timezoneId: 'Europe/Rome',
       reducedMotion: 'reduce',
     });
-    await backendFinto(contesto, schermata.stato, schermata.staff);
+    const inSospeso = new Set(); // richieste lasciate apposta senza risposta (stati `attesa…`)
+    await backendFinto(contesto, schermata.stato, schermata.staff, inSospeso);
     if (schermata.cliente || schermata.staff) {
       await contesto.addInitScript(
         ([nome, valore]) => localStorage.setItem(nome, valore),
@@ -2734,11 +2780,15 @@ async function main() {
       if (origin !== indirizzo && origin !== backend) terzi.add(origin);
     });
     await simulaDispositivo(contesto, grandezza, errori);
+    const aspettaRete = seguiRete(pagina, inSospeso, {
+      caricamento: Boolean(schermata.stato?.startsWith('attesa')),
+    });
 
     let fallita = null;
     let tastiera = null;
     try {
-      await pagina.goto(indirizzo + schermata.percorso, { waitUntil: 'networkidle' });
+      await pagina.goto(indirizzo + schermata.percorso, { waitUntil: 'load' });
+      await aspettaRete();
       // L'apertura animata copre la pagina all'avvio (con "riduci movimento" circa un secondo):
       // si fotografa la pagina, non l'apertura (docs/guida/apertura.md).
       await pagina
@@ -2854,6 +2904,6 @@ async function main() {
   process.exit(problemi > 0 ? 1 : 0);
 }
 
-module.exports = { schermate, grandezze, rotteSenzaSchermata };
+module.exports = { schermate, grandezze, rotteSenzaSchermata, seguiRete };
 
 if (require.main === module) void main();

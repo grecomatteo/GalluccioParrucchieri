@@ -48,7 +48,11 @@ Al push gira l'hook `pre-push` (`scripts/controllo-push.js`), con la stessa rego
 
 - formato di tutta la repo: se un file non è formattato lo sistema e ferma il push (resta da fare il commit);
 - `npm run verify` se il branch tocca codice o configurazione; non lo ripete se è appena passato sullo stesso commit con la cartella pulita;
-- se il branch tocca `supabase/` e il Supabase locale è acceso: `db:test`, `db:controlli`, `db:stress` e tipi del database aggiornati. Se è spento avvisa e lascia fare alla CI.
+- nome del branch, autori e messaggi dei commit, ordine delle migrazioni rispetto al `main` di adesso;
+- se il branch tocca codice o configurazione: detector dell'aspetto e `npm audit` del postino; se cambia le dipendenze anche `npm audit` dell'app ed `expo-doctor`;
+- se il Supabase locale è acceso: `db:test`, `db:controlli`, `db:stress` e tipi del database aggiornati quando il branch tocca `supabase/`, `infra/` o le prove di robustezza (`scripts/stress-*.js`); `postino:integrazione` quando tocca `supabase/` o il postino. Se è spento avvisa e lascia fare alla CI.
+
+Resta solo alla CI la prova delle schermate su tutti i dispositivi, troppo lunga per un push. Chi cambia la UI prova prima le schermate toccate, su ogni dispositivo: `npm run schermate -- --nomi <inizio del nome>`.
 
 L'hook non si salta (`--no-verify` è vietato agli agenti): serve a non far mai arrivare una CI rossa per un errore che si vede già sul computer.
 
@@ -112,18 +116,22 @@ Vietati sempre: merge con `merge_method=merge` o `rebase`, push verso `main` e c
 
 ## Dipendenze (Renovate)
 
-Renovate apre le PR di aggiornamento il lunedì mattina, dopo almeno 3 giorni dall'uscita di ogni versione:
+Renovate apre e aggiorna le sue PR solo il lunedì prima delle 7, dopo almeno 3 giorni dall'uscita di ogni versione:
 
-| Gruppo                                | Merge                           |
-| ------------------------------------- | ------------------------------- |
-| devDependencies minori e patch        | automatico con la CI verde      |
-| patch di produzione                   | automatico con la CI verde      |
-| minori di produzione                  | dopo revisione                  |
-| azioni GitHub (digest, patch, minori) | automatico con la CI verde      |
-| aggiornamenti maggiori                | dopo revisione, una PR ciascuno |
-| SDK Expo (patch)                      | dopo revisione                  |
+| Gruppo                                | Merge                                                   |
+| ------------------------------------- | ------------------------------------------------------- |
+| devDependencies minori e patch        | automatico con la CI verde                              |
+| patch di produzione                   | automatico con la CI verde                              |
+| minori di produzione                  | dopo revisione                                          |
+| azioni GitHub (digest, patch, minori) | automatico con la CI verde                              |
+| aggiornamenti maggiori                | PR solo su richiesta, poi revisione                     |
+| SDK Expo (patch)                      | PR solo su richiesta; di norma `npx expo install --fix` |
 
-I pacchetti legati all'SDK Expo (expo, react, react-native e simili) non ricevono aggiornamenti minori o maggiori da Renovate: si aggiornano solo insieme all'SDK, con la skill `expo-upgrade`, in una PR dedicata. Gli avvisi di sicurezza arrivano subito.
+I pacchetti legati all'SDK Expo (expo, react, react-native e simili) non ricevono aggiornamenti minori o maggiori da Renovate: si aggiornano solo insieme all'SDK, con la skill `expo-upgrade`, in una PR dedicata. Le correzioni di sicurezza arrivano subito, anche fuori orario, anche per versioni maggiori ed Expo: Renovate le cerca nell'archivio OSV (`osvVulnerabilityAlerts`), perché gli avvisi Dependabot di GitHub sulla repo sono spenti. Vale per le dipendenze dirette; per quelle indirette avvisa `npm audit` in CI.
+
+- **Fuori dal lunedì mattina le PR aperte non si toccano** (`updateNotScheduled: false`): prima ogni merge su `main` le riportava tutte in pari e rilanciava la CI di ognuna. Nella notte tra il 23 e il 24/12/2026 sono state 223 delle 233 esecuzioni fallite. Fallivano per la firma di Renovate (127, "Nessuna attribuzione") e in CI (96: soprattutto `npm audit`, poi il lockfile dell'SDK Expo). Finché `npm audit` trova una vulnerabilità alta su `main`, le PR di Renovate che cambiano le dipendenze npm restano rosse (F0-03). La manutenzione mensile del lockfile fa eccezione al lunedì: gira il primo del mese prima delle 4.
+- **"Solo su richiesta"** vuol dire che l'aggiornamento compare nella Dependency Dashboard (issue #3) e la PR nasce quando si spunta la sua casella, cioè quando qualcuno ci lavora. Così una PR ferma non occupa uno dei 5 posti e non lascia fuori le patch.
+- **SDK Expo**: le versioni giuste le decide l'SDK (`expo-doctor`), non l'ultima uscita. La PR di Renovate non poteva diventare verde: aggiornava `expo-router` senza `@expo/ui`, che è un aggiornamento minore, e npm rifiutava il lockfile.
 
 ## Comandi vietati agli agenti
 
