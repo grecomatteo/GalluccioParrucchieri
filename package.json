@@ -59,9 +59,9 @@
     "jest": "^30.5.2",
     "jest-expo": "~58.0.16",
     "lint-staged": "^17.7.0",
-    "playwright": "1.63.0",
+    "playwright": "1.66.1",
     "prettier": "^3.10.2",
-    "supabase": "3.5.0",
+    "supabase": "3.7.0",
     "typescript": "~6.0.3",
     "yaml": "2.9.1"
   },
