@@ -1300,6 +1300,47 @@ const schermate = [
     percorso: `/clienti/${schedaSenzaApp}`,
     staff: 'proprietario',
   },
+  // I pannelli della carta: timbri a mano (che la riempiono), solo togliere, usa e rimetti il premio.
+  {
+    nome: 'gestionale-cliente-timbri',
+    percorso: `/clienti/${schedaMarco}`,
+    staff: 'proprietario',
+    azione: async (pagina) => {
+      await pagina.getByTestId('muovi-timbri').click();
+      for (let i = 0; i < 4; i++) await pagina.getByTestId('passo-piu').click();
+      await pagina.getByText('Aggiungi 5 timbri').waitFor();
+    },
+  },
+  {
+    nome: 'gestionale-cliente-timbri-piena',
+    percorso: `/clienti/${schedaPiena}`,
+    staff: 'barbiere',
+    azione: async (pagina) => {
+      await pagina.getByTestId('muovi-timbri').click();
+      await pagina.getByTestId('anteprima-timbri').waitFor();
+    },
+  },
+  {
+    nome: 'gestionale-cliente-usa-premio',
+    percorso: `/clienti/${schedaPiena}`,
+    staff: 'proprietario',
+    azione: async (pagina) => {
+      await pagina.getByTestId('usa-premio').click();
+      await pagina.getByTestId('conferma-premio').waitFor();
+    },
+  },
+  {
+    nome: 'gestionale-cliente-rimetti-premio',
+    percorso: `/clienti/${schedaPiena}`,
+    staff: 'proprietario',
+    azione: async (pagina) => {
+      await pagina
+        .getByRole('button', { name: /Rimetti il premio$/ })
+        .first()
+        .click();
+      await pagina.getByTestId('conferma-premio').waitFor();
+    },
+  },
   { nome: 'gestionale-cliente-non-trovato', percorso: '/clienti/boh', staff: 'proprietario' },
   {
     nome: 'gestionale-cliente-caricamento',

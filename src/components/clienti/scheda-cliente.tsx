@@ -1,12 +1,14 @@
 // La scheda di un cliente (schermata 31): chi è, Chiama e WhatsApp se il telefono si può vedere, tre
 // riquadri (prossimo, timbri, non venuto), la carta ferma e in piccolo, lo storico a pagine e
 // "Prenota per…". I dati e i testi stanno in src/lib/gestionale/scheda-cliente.ts.
+import { useState, type ReactNode } from 'react';
 import { Linking, View } from 'react-native';
 
 import { Avatar, AvatarSkeleton, ingombroAvatar } from '@/components/avatar';
 import { AvvisoInLinea } from '@/components/avviso';
 import { CartaFedelta } from '@/components/carta-fedelta';
 import { fraseSconto } from '@/components/carta-fedelta/testi';
+import { PannelloCorrezione, type DaCorreggere } from '@/components/fine-giornata/domanda-presenza';
 import { ErroreSezione, Sezione } from '@/components/home/sezione';
 import { SchermataModulo } from '@/components/modulo';
 import { Pillola } from '@/components/pillola';
@@ -30,15 +32,18 @@ import {
   useSoloLettura,
   useStoriaCliente,
   type CartaCliente,
+  type RigaStoria,
   type SchedaCliente as Scheda,
 } from '@/lib/gestionale';
 import { useMinuto } from '@/lib/gestionale/adesso';
+import { giornoNelSalone } from '@/lib/gestionale/giorni';
 import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
 import { telefonoLeggibile, useSalone } from '@/lib/salone';
 import { tema, useFinestra } from '@/theme';
 import { useInColonna } from '@/theme/scala-sito';
 
 import { useColonneClienti } from './colonne';
+import { PannelloPremio, PannelloTimbri, type AzionePremio } from './pannelli-carta';
 
 export type PropsSchedaCliente = {
   /** L'id dell'indirizzo già controllato; null se non è un uuid ("Non lo trovo"). */
@@ -90,8 +95,14 @@ export function SchedaCliente({ id, attiva, onIndietro, onPrenota }: PropsScheda
           ) : null}
           <Contatti scheda={scheda} />
           <Riquadri scheda={scheda} fuso={fuso} adesso={new Date(minuto)} />
-          <CartaInPiccolo carta={scheda.carta} nome={nomeIntero(scheda)} />
-          <Storia id={scheda.id} fuso={fuso} adesso={new Date(minuto)} attiva={attiva} />
+          <CartaEStorico
+            key={scheda.id}
+            scheda={scheda}
+            fuso={fuso}
+            adesso={new Date(minuto)}
+            attiva={attiva}
+            soloLettura={soloLettura}
+          />
         </View>
       ) : errore ? (
         <ErroreSezione
@@ -248,6 +259,130 @@ function Riquadro({
   );
 }
 
+type Messaggio = { dove: 'carta' | 'storico'; testo: string; errore: boolean };
+/** Il pannello aperto; `correggi` porta anche il giorno dell'appuntamento. */
+type Aperto =
+  | { tipo: 'timbri' }
+  | { tipo: 'premio'; premio: AzionePremio }
+  | { tipo: 'correggi'; riga: DaCorreggere; giorno: string };
+
+/** La carta, lo storico e i pannelli che li cambiano. L'esito compare dove si è toccato. */
+function CartaEStorico({
+  scheda,
+  fuso,
+  adesso,
+  attiva,
+  soloLettura,
+}: {
+  scheda: Scheda;
+  fuso: string;
+  adesso: Date;
+  attiva: boolean;
+  soloLettura: boolean;
+}) {
+  const [aperto, setAperto] = useState<Aperto | null>(null);
+  const [messaggio, setMessaggio] = useState<Messaggio | null>(null);
+  const { carta } = scheda;
+
+  function apriPannello(nuovo: Aperto) {
+    setMessaggio(null);
+    setAperto(nuovo);
+  }
+  const chiudi = () => setAperto(null);
+  const esito = (dove: Messaggio['dove']) => (testo: string, errore: boolean) => {
+    setMessaggio({ dove, testo, errore });
+    setAperto(null);
+  };
+  const avviso = (dove: Messaggio['dove']) =>
+    messaggio?.dove === dove ? (
+      <AvvisoInLinea tipo={messaggio.errore ? 'errore' : 'informazione'}>
+        {messaggio.testo}
+      </AvvisoInLinea>
+    ) : null;
+  const daUsare = carta.pronti[0];
+
+  return (
+    <>
+      <Sezione titolo="Carta fedeltà" testID="scheda-carta">
+        <CartaInPiccolo carta={carta} nome={nomeIntero(scheda)} />
+        {avviso('carta')}
+        {daUsare ? (
+          <Pulsante
+            titolo="Usa il premio senza QR"
+            variante="secondario"
+            disattivato={soloLettura}
+            onPress={() =>
+              apriPannello({ tipo: 'premio', premio: { azione: 'usa', premio: daUsare } })
+            }
+            testID="usa-premio"
+          />
+        ) : null}
+        <Pulsante
+          titolo={daUsare ? 'Togli timbri' : 'Aggiungi o togli timbri'}
+          variante="secondario"
+          disattivato={soloLettura}
+          onPress={() => apriPannello({ tipo: 'timbri' })}
+          testID="muovi-timbri"
+        />
+      </Sezione>
+      <Storia
+        id={scheda.id}
+        fuso={fuso}
+        adesso={adesso}
+        attiva={attiva}
+        avviso={avviso('storico')}
+        onRiga={
+          soloLettura
+            ? undefined
+            : (r) => {
+                const nuovo = daRiga(r, scheda.nome, fuso);
+                if (nuovo) apriPannello(nuovo);
+              }
+        }
+      />
+      <PannelloTimbri
+        visibile={aperto?.tipo === 'timbri'}
+        cliente={scheda.id}
+        carta={carta}
+        fuso={fuso}
+        adesso={adesso}
+        onChiudi={chiudi}
+        onEsito={esito('carta')}
+      />
+      <PannelloPremio
+        azione={aperto?.tipo === 'premio' ? aperto.premio : null}
+        nome={scheda.nome}
+        carta={carta}
+        fuso={fuso}
+        adesso={adesso}
+        onChiudi={chiudi}
+        onEsito={esito(
+          aperto?.tipo === 'premio' && aperto.premio.azione === 'rimetti' ? 'storico' : 'carta',
+        )}
+      />
+      <PannelloCorrezione
+        riga={aperto?.tipo === 'correggi' ? aperto.riga : null}
+        giorno={aperto?.tipo === 'correggi' ? aperto.giorno : ''}
+        onChiudi={chiudi}
+        onEsito={esito('storico')}
+      />
+    </>
+  );
+}
+
+/** Cosa apre una riga dello storico: un appuntamento confermato si corregge, un premio si rimette. */
+function daRiga(r: RigaStoria, cliente: string, fuso: string): Aperto | null {
+  if (r.tipo === 'premio_usato') {
+    return { tipo: 'premio', premio: { azione: 'rimetti', id: r.premioId, sconto: r.sconto } };
+  }
+  if (r.tipo !== 'appuntamento' || !r.confermato || !r.versione) return null;
+  if (r.stato !== 'svolto' && r.stato !== 'mancato') return null;
+  const giorno = giornoNelSalone(new Date(r.quando), fuso);
+  if (!giorno) return null;
+  const { id, versione, confermato, stato } = r;
+  return { tipo: 'correggi', riga: { id, versione, confermato, stato, cliente }, giorno };
+}
+
 /** Larga come serve a leggere i timbri, non quanto la carta del cliente. */
 const larghezzaCarta = 240;
 
@@ -256,7 +391,7 @@ function CartaInPiccolo({ carta, nome }: { carta: CartaCliente; nome: string }) 
   const pronto = carta.pronti[0];
   const premio = pronto ?? regole.data?.sconto ?? null;
   return (
-    <Sezione titolo="Carta fedeltà" testID="scheda-carta">
+    <>
       <CartaFedelta
         larghezza={larghezzaCarta}
         nome={nome}
@@ -271,7 +406,7 @@ function CartaInPiccolo({ carta, nome }: { carta: CartaCliente; nome: string }) 
           {`Premio pronto: ${fraseSconto(pronto)} Finché non lo usa, i tagli non danno timbri.`}
         </Testo>
       ) : null}
-    </Sezione>
+    </>
   );
 }
 
@@ -280,16 +415,22 @@ function Storia({
   fuso,
   adesso,
   attiva,
+  avviso,
+  onRiga,
 }: {
   id: string;
   fuso: string;
   adesso: Date;
   attiva: boolean;
+  avviso: ReactNode;
+  /** Assente senza rete: le righe si leggono e basta. */
+  onRiga?: (r: RigaStoria) => void;
 }) {
   const lettura = useStoriaCliente(id, { attiva });
   const righe = lettura.data ? unisciStoria(lettura.data.pages) : null;
   return (
     <Sezione titolo="Storico" testID="scheda-storia">
+      {avviso}
       {righe ? (
         righe.length === 0 ? (
           <Testo colore="testoSecondario">Ancora nessun appuntamento.</Testo>
@@ -298,12 +439,22 @@ function Storia({
             {righe.map((r, i) => {
               const t = testoStoria(r, adesso);
               const quando = quandoScheda(r.quando, fuso, adesso, r.tipo === 'appuntamento');
+              const sotto = [quando, t.dettaglio].filter(Boolean).join(' · ');
+              const siTocca = onRiga && daRiga(r, '', fuso) !== null;
+              const cosaFa = r.tipo === 'premio_usato' ? 'Rimetti il premio' : 'Correggi';
               return (
                 <RigaDiElenco
                   key={r.chiave}
                   titolo={t.titolo}
-                  sottotitolo={[quando, t.dettaglio].filter(Boolean).join(' · ')}
+                  sottotitolo={sotto}
                   valore={t.valore}
+                  onPress={siTocca ? () => onRiga(r) : undefined}
+                  etichetta={
+                    siTocca
+                      ? [t.titolo, sotto, t.valore, cosaFa].filter(Boolean).join(', ')
+                      : undefined
+                  }
+                  testID={`storia-${r.chiave}`}
                   separatore={i < righe.length - 1}
                 />
               );
