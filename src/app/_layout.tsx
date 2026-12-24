@@ -8,6 +8,7 @@ import { Apertura } from '@/components/apertura';
 import { ErroreApp } from '@/components/errore-app';
 import { TitoloDelSito } from '@/components/titolo-pagina';
 import { MarginiLaterali } from '@/components/zona-sicura';
+import { IntestazionePagina } from '@/components/testata/intestazione';
 import { attesaMassimaMs } from '@/lib/avvio/scelta';
 import { DatiProvider } from '@/lib/dati';
 import { areaPrincipale } from '@/lib/navigazione/area-principale';
@@ -17,17 +18,18 @@ import { SessioneProvider } from '@/lib/sessione';
 import { tema } from '@/theme';
 import { useFontPronti } from '@/theme/caricamento-font';
 import { temaNavigazione } from '@/theme/navigazione';
-import { nessunTitolo } from '@/lib/navigazione/nessun-titolo';
 
 // La schermata di avvio di sistema resta finché l'apertura animata non ha disegnato il suo primo
 // fotogramma: lo stesso fondo `sfondo-profondo`, senza lampi (src/components/apertura/).
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 // Intestazione delle pagine fuori dal menu (informativa, termini) nei colori del tema.
-const intestazioneScura = {
-  headerStyle: { backgroundColor: tema.colori.sfondo },
-  headerTintColor: tema.colori.testo,
-  headerShadowVisible: false,
+const paginaLegale = {
+  // Aperta da un collegamento (per esempio dalla scheda dello store) è l'unica pagina della pila:
+  // la freccia porta alla Home.
+  header: () => (
+    <IntestazionePagina etichetta="Note legali" altrimenti="/" nomeAltrimenti="Vai alla Home" />
+  ),
   contentStyle: { backgroundColor: tema.colori.sfondo },
 } as const;
 
@@ -87,17 +89,15 @@ export default function RootLayout() {
                       <Stack.Screen
                         name="informativa"
                         options={{
-                          ...intestazioneScura,
+                          ...paginaLegale,
                           title: 'Informativa privacy',
-                          headerTitle: nessunTitolo,
                         }}
                       />
                       <Stack.Screen
                         name="termini"
                         options={{
-                          ...intestazioneScura,
+                          ...paginaLegale,
                           title: 'Termini',
-                          headerTitle: nessunTitolo,
                         }}
                       />
                       {/* "Ti avvisiamo noi" dopo il primo accesso. Il gesto indietro di iPhone resta:

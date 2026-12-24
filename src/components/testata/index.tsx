@@ -11,13 +11,15 @@ export type PropsTestata = {
   /** "Nuovo account", "Conferma email"… Il maiuscolo lo fa lo stile. */
   etichetta: string;
   onIndietro: () => void;
+  /** Per lo screen reader, se la freccia non torna alla schermata di prima ("Vai alla Home"). */
+  nomeIndietro?: string;
 };
 
-export function Testata({ etichetta, onIndietro }: PropsTestata) {
+export function Testata({ etichetta, onIndietro, nomeIndietro }: PropsTestata) {
   const lato = tema.misura.areaToccabileMinima;
   return (
     <View testID="testata" style={{ flexDirection: 'row', alignItems: 'center', minHeight: lato }}>
-      <PulsanteIndietro onPress={onIndietro} />
+      <PulsanteIndietro onPress={onIndietro} nome={nomeIndietro} />
       <Etichetta numberOfLines={1} style={{ flex: 1, textAlign: 'center' }}>
         {etichetta}
       </Etichetta>
@@ -27,30 +29,19 @@ export function Testata({ etichetta, onIndietro }: PropsTestata) {
   );
 }
 
-/**
- * La freccia "Indietro", con l'area toccabile minima (44 punti). Anche nell'intestazione delle
- * sottopagine del profilo sul sito, dove quella di React Navigation era di 30 (report di prova
- * 0.2.0, P7).
- */
-export function PulsanteIndietro({
-  onPress,
-  rientro = true,
-}: {
-  onPress: () => void;
-  /** Rientra a sinistra del margine della schermata; non nell'intestazione, che ha il suo. */
-  rientro?: boolean;
-}) {
+/** La freccia "Indietro", con l'area toccabile minima (44 punti), in linea con il margine. */
+function PulsanteIndietro({ onPress, nome = 'Indietro' }: { onPress: () => void; nome?: string }) {
   const lato = tema.misura.areaToccabileMinima;
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel="Indietro"
+      accessibilityLabel={nome}
       hitSlop={tema.spazio.xs}
       style={({ pressed }) => ({
         width: lato,
         height: lato,
-        marginLeft: rientro ? -tema.spazio.s : 0,
+        marginLeft: -tema.spazio.s,
         alignItems: 'center',
         justifyContent: 'center',
         opacity: pressed ? tema.opacita.premuto : 1,
