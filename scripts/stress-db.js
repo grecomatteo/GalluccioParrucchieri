@@ -552,6 +552,18 @@ select count(*) from public.appuntamenti where cliente_id is null and cliente_se
   }
 }
 
+/**
+ * Le corse della fedeltà creano barbieri propri a ogni giro. Prima dei tempi escono dal salone: con
+ * decine di colonne in più si misurerebbe un salone che non esiste.
+ */
+function congedaBarbieriFedelta() {
+  query(`
+create temporary table congedati as select id from public.barbieri
+where nome like 'Stress Fedeltà%' or nome like 'Stress Conferma%' or nome like 'Stress Collega%';
+update public.barbieri set attivo = false where id in (select id from congedati);
+delete from public.orari_settimanali where barbiere_id in (select id from congedati);`);
+}
+
 function prestazioni({ dati }) {
   // Quasi due anni di storico (20.000 appuntamenti passati) e i tempi delle query più frequenti.
   query(`
@@ -641,6 +653,7 @@ async function main() {
       premioSottoCarico,
       collegamentoInCorsa,
       invarianti,
+      congedaBarbieriFedelta,
       prestazioni,
       prestazioniOrari,
       prestazioniPeriodi,

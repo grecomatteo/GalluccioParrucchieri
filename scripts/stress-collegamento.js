@@ -161,6 +161,24 @@ union all select count(*) from public.clienti_senza_app where id = ${q(scheda)}`
     persi.slice(0, 3).join(' | ') || `collegati ${collegati} su ${GIRI * 2}`,
   );
   invariantiFedelta(aiuti, 'dopo i collegamenti');
+
+  // Chi viene collegato i suoi appuntamenti li conosce già: nessun messaggio di conferma. Poi quelli
+  // futuri si tolgono: le invarianti finali parlano di chi prenota da solo, che ne ha uno per
+  // servizio e riceve la conferma.
+  const barbieriProva = `(select id from public.barbieri where nome like 'Stress Collega %')`;
+  const futuri = `from public.appuntamenti a where a.barbiere_id in ${barbieriProva}
+  and a.stato = 'prenotato' and lower(a.periodo) > now()`;
+  const [arrivati, falsi] = query(`select count(*) ${futuri} and a.cliente_id is not null
+union all select count(*) ${futuri} and exists (
+  select 1 from private.coda_notifiche c where c.appuntamento_id = a.id and c.tipo = 'confermata')`).map(
+    Number,
+  );
+  verifica(
+    arrivati > 0 && falsi === 0,
+    'gli appuntamenti futuri passano al cliente collegato senza messaggi di conferma falsi',
+    `passati ${arrivati}, conferme false ${falsi}`,
+  );
+  query(`delete ${futuri};`);
 }
 
 function prestazioniCollegamento(aiuti) {
