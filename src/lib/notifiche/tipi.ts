@@ -1,14 +1,16 @@
-// Il tocco su una notifica: il messaggio porta solo `tipo` e `appuntamento_id` (postino,
-// servizi/postino/src/esiti.ts). L'app riconosce i tipi da un elenco chiuso e apre solo il dettaglio
-// di un appuntamento (cliente) o l'agenda su quell'appuntamento (staff): mai un percorso preso
-// dalla notifica (specifica, "Notifiche"). Un avviso dello staff su un telefono dove ora c'è un
+// Il tocco su una notifica: il messaggio porta solo `tipo` e `appuntamento_id`, oppure `giornata`
+// (la fine giornata) o niente altro (la carta piena): postino, servizi/postino/src/esiti.ts. L'app
+// riconosce i tipi da un elenco chiuso e apre solo il dettaglio di un appuntamento o la carta
+// (cliente), l'agenda su quell'appuntamento o la fine giornata (staff): mai un percorso preso dalla
+// notifica (specifica, "Notifiche"). Un avviso dello staff su un telefono dove ora c'è un
 // cliente (o nessuno) si ignora: non si mostra con l'app aperta e il tocco non apre niente.
 import type { Href } from 'expo-router';
 
+import { giornoDallaRotta } from '@/lib/gestionale/giorni';
 import { parametroUuid } from '@/lib/prenotazione/parametri';
 
-/** I tipi per il cliente di `private.tipo_notifica` (migrazioni 0023, 0033, 0035 e 0036). */
-export const tipiNotifica = [
+/** I tipi su un appuntamento di `private.tipo_notifica` (migrazioni 0023, 0033, 0035 e 0036). */
+const tipiAppuntamento = [
   'confermata',
   'spostata',
   'disdetta',
@@ -26,11 +28,18 @@ export const tipiNotifica = [
   'staff_disdetta',
 ] as const;
 
-export type TipoNotifica = (typeof tipiNotifica)[number];
+type TipoAppuntamento = (typeof tipiAppuntamento)[number];
+/** Con i due della fedeltà, senza appuntamento (migrazione 0065). */
+export type TipoNotifica = TipoAppuntamento | 'premio_pronto' | 'fine_giornata';
 
-const tipiStaff: readonly TipoNotifica[] = ['staff_nuova', 'staff_spostata', 'staff_disdetta'];
+const tipiStaff: readonly TipoNotifica[] = [
+  'staff_nuova',
+  'staff_spostata',
+  'staff_disdetta',
+  'fine_giornata',
+];
 
-/** L'avviso è per lo staff (si apre nell'agenda, solo se chi usa il telefono è dello staff)? */
+/** L'avviso è per lo staff (si apre nel gestionale, solo se chi usa il telefono è dello staff)? */
 export function eAvvisoStaff(tipo: TipoNotifica): boolean {
   return tipiStaff.includes(tipo);
 }
@@ -46,23 +55,36 @@ export function ricordaStaffSulTelefono(staff: boolean): void {
 /** I messaggi che rispondono a un'azione del cliente: l'app ha già detto l'esito. */
 const esitiDelCliente: readonly TipoNotifica[] = ['confermata', 'spostata', 'disdetta'];
 
-export type DatiNotifica = { tipo: TipoNotifica; appuntamentoId: string };
+export type DatiNotifica =
+  | { tipo: TipoAppuntamento; appuntamentoId: string }
+  /** `giornata`: AAAA-MM-GG nel calendario del salone. */
+  | { tipo: 'fine_giornata'; giornata: string }
+  | { tipo: 'premio_pronto' };
+
+const eTipoAppuntamento = (tipo: unknown): tipo is TipoAppuntamento =>
+  (tipiAppuntamento as readonly unknown[]).includes(tipo);
 
 /** I dati di una notifica se sono nostri e ben fatti, altrimenti null (si ignora). */
 export function datiNotifica(data: unknown): DatiNotifica | null {
   if (typeof data !== 'object' || data === null) return null;
-  const { tipo, appuntamento_id } = data as Record<string, unknown>;
-  if (typeof tipo !== 'string' || !(tipiNotifica as readonly string[]).includes(tipo)) return null;
+  const { tipo, appuntamento_id, giornata: giorno } = data as Record<string, unknown>;
+  if (tipo === 'premio_pronto') return { tipo };
+  if (tipo === 'fine_giornata') {
+    const giornata = giornoDallaRotta(giorno);
+    return giornata === null ? null : { tipo, giornata };
+  }
+  if (!eTipoAppuntamento(tipo)) return null;
   const appuntamentoId =
     typeof appuntamento_id === 'string' ? parametroUuid(appuntamento_id) : null;
   if (appuntamentoId === null) return null;
-  return { tipo: tipo as TipoNotifica, appuntamentoId };
+  return { tipo, appuntamentoId };
 }
 
 /**
  * Dove porta il tocco: il dettaglio dell'appuntamento per il cliente; per lo staff l'agenda, che
- * si apre sul giorno e sul barbiere dell'appuntamento (`?apri=`); niente per un avviso dello staff
- * se chi usa il telefono non lo è più.
+ * si apre sul giorno e sul barbiere dell'appuntamento (`?apri=`), o la fine giornata di quel giorno;
+ * la carta per il premio (lo staff non ce l'ha nel gestionale). Niente per un avviso dello staff se
+ * chi usa il telefono non lo è più.
  */
 export function percorsoDellaNotifica(
   data: unknown,
@@ -70,6 +92,9 @@ export function percorsoDellaNotifica(
 ): Href | null {
   const dati = datiNotifica(data);
   if (!dati) return null;
+  if (dati.tipo === 'premio_pronto') return staff ? null : '/carta';
+  if (dati.tipo === 'fine_giornata')
+    return staff ? `/agenda/fine-giornata?giorno=${dati.giornata}` : null;
   if (eAvvisoStaff(dati.tipo)) return staff ? `/agenda?apri=${dati.appuntamentoId}` : null;
   return `/appuntamenti/${dati.appuntamentoId}`;
 }
@@ -95,7 +120,7 @@ export function mostraInPrimoPiano(
 ): boolean {
   const dati = datiNotifica(data);
   if (dati && eAvvisoStaff(dati.tipo)) return staff;
-  if (!dati || !esitiDelCliente.includes(dati.tipo)) return true;
+  if (!dati || !('appuntamentoId' in dati) || !esitiDelCliente.includes(dati.tipo)) return true;
   const quando = appenaFatti.get(dati.appuntamentoId);
   return quando === undefined || adesso - quando > finestraMs;
 }

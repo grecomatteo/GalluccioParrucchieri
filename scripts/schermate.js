@@ -463,8 +463,10 @@ const profilo = {
   consenso_promozioni_il: '2026-11-02T10:00:00+00:00',
   promemoria_giorno_prima: true,
   promemoria_ora_prima: false,
+  avviso_premio: true,
   avvisi_staff_prenotazioni: true,
   avvisi_staff_modifiche: false,
+  avvisi_staff_fine_giornata: true,
   creato_il: '2025-03-14T10:00:00.123456+00:00',
 };
 
@@ -1365,6 +1367,7 @@ const schermate = [
   { nome: 'gestionale-caricamento', percorso: '/salone', staff: 'barbiere', stato: 'attesa' },
   { nome: 'gestionale-errore', percorso: '/salone', staff: 'barbiere', stato: 'errore' },
   { nome: 'gestionale-account', percorso: '/salone/account', staff: 'barbiere' },
+  { nome: 'gestionale-account-proprietario', percorso: '/salone/account', staff: 'proprietario' },
   { nome: 'gestionale-contatti', percorso: '/salone/contatti', staff: 'proprietario' },
   {
     nome: 'gestionale-contatti-errori',
