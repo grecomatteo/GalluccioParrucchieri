@@ -108,11 +108,11 @@ describe('Titolo su schermi stretti e con il testo ingrandito', () => {
     });
   });
 
-  it('a 320 punti si rimpicciolisce perché "PRENOTA" stia nella riga', async () => {
-    finestra(320);
+  it('su uno schermo strettissimo si rimpicciolisce perché "PRENOTA" stia nella riga', async () => {
+    finestra(280);
     await render(<Titolo livello="xl">Prenota in tre tocchi.</Titolo>);
     const { fontSize, lineHeight } = StyleSheet.flatten(screen.getByRole('header').props.style);
-    const disponibile = 320 - 2 * tema.spazio.margineSchermata;
+    const disponibile = 280 - 2 * tema.spazio.margineSchermata;
     expect(fontSize).toBeLessThan(tema.testo.titoloXl.stile.fontSize ?? 0);
     expect('PRENOTA'.length * 0.6 * fontSize).toBeLessThanOrEqual(disponibile);
     // L'interlinea scende in proporzione: le righe non si sovrappongono.

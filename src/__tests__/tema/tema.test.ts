@@ -97,6 +97,7 @@ describe('stili di testo', () => {
         'pulsanteGrande',
         'corpo',
         'secondario',
+        'nomeInFila',
         'blocco',
         'bloccoDettaglio',
         'etichetta',

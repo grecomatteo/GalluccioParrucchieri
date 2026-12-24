@@ -29,6 +29,7 @@ const nomiStili = [
   'pulsante-grande',
   'corpo',
   'secondario',
+  'nome-in-fila',
   'blocco',
   'blocco-dettaglio',
   'etichetta',

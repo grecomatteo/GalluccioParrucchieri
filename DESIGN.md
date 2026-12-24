@@ -101,7 +101,7 @@ Stili di testo (misure in punti, token `testo`):
 
 | Stile              | Font   | Misura | Peso | Uso                                                             |
 | ------------------ | ------ | ------ | ---- | --------------------------------------------------------------- |
-| `titolo-xl`        | titoli | 82     | 900  | Titoli d'apertura (accesso, Home di chi non è entrato)          |
+| `titolo-xl`        | titoli | 64     | 900  | Titoli d'apertura (accesso, Home di chi non è entrato)          |
 | `titolo-l`         | titoli | 60     | 900  | Titolo su due righe                                             |
 | `titolo-m`         | titoli | 46     | 900  | Titolo di schermata                                             |
 | `titolo-s`         | titoli | 28     | 900  | Titolo di sezione                                               |
@@ -111,6 +111,7 @@ Stili di testo (misure in punti, token `testo`):
 | `pulsante-grande`  | testo  | 22     | 800  | Testo del pulsante grande                                       |
 | `corpo`            | testo  | 16     | 500  | Frasi                                                           |
 | `secondario`       | testo  | 14     | 500  | Descrizione sotto un nome, in `testo-secondario`                |
+| `nome-in-fila`     | testo  | 14     | 800  | Nome sotto la foto dei barbieri in Home                         |
 | `blocco`           | testo  | 13     | 700  | Nome del cliente in un blocco dell'agenda                       |
 | `blocco-dettaglio` | testo  | 13     | 500  | Ora e servizio in un blocco dell'agenda; scritte delle pause    |
 | `etichetta`        | testo  | 12     | 700  | Scritta piccola sopra un titolo: maiuscolo, lettere distanziate |
@@ -138,7 +139,7 @@ Il cambio arriva agli utenti con un normale aggiornamento dell'app.
 - Scala degli spazi: 4, 8, 12, 16, 20, 24, 32, 40, 48, 64. Margine laterale delle schermate: 20.
 - Stretto dentro un gruppo (8 – 12), largo tra gruppi (24 – 32). Sopra un titolo di sezione c'è più spazio che sotto.
 - Raggi: 8 i blocchi del calendario, 14 campi, orari e pulsanti piccoli, 18 righe e pulsanti, 24 le card grandi, 28 pannelli; la barra del menu è una pillola piena. Un elemento dentro un altro ha il raggio più piccolo del contenitore.
-- Area toccabile minima 44 × 44. Pulsante principale alto 54 (68 `pulsante-grande`, a tutta larghezza, quando è l'unica cosa da fare: "Prenota" sulla pagina pubblica; su schermo largo al massimo 480), secondario 48, campo 52, avatar 60 (96 `avatar-grande` per la foto nel modulo di un barbiere, dove si controlla il ritaglio; 40 `avatar-piccolo` nelle righe dei suggerimenti, dove la riga intera è l'area toccabile).
+- Area toccabile minima 44 × 44. Pulsante principale alto 54 (68 `pulsante-grande`, a tutta larghezza, quando è l'unica cosa da fare: "Prenota" sulla pagina pubblica; su schermo largo al massimo 480), secondario 48, campo 52, avatar 60 (96 `avatar-grande` per la foto nel modulo di un barbiere, dove si controlla il ritaglio; 72 `avatar-in-fila` per i barbieri in Home, che si stringe perché quattro stiano in una riga; 40 `avatar-piccolo` nelle righe dei suggerimenti, dove la riga intera è l'area toccabile).
 - L'azione principale sta in basso, dove arriva il pollice.
 - Ombre solo per ciò che galleggia sopra la pagina (barra del menu, barra di riepilogo, pulsante "+"). Le card non hanno ombra: si staccano per colore.
 
