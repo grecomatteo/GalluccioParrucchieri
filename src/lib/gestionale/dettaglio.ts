@@ -187,6 +187,8 @@ function cosa(v: VoceStorico): string {
       return 'Segnato come fatto';
     case 'riattivato':
       return `Riattivato ${daChi(v)}`;
+    case 'collegato':
+      return `Passato sull’account del cliente ${daChi(v)}`;
   }
 }
 
