@@ -45,14 +45,16 @@ Fuori:
 
 ### Timbri
 
-- **Un appuntamento svolto, un timbro**, qualunque servizio. Lo assegna la conferma, mai la prenotazione. Chi è segnato "non venuto" non lo prende.
+- **Un appuntamento svolto, un timbro**, qualunque servizio, tranne a carta piena (sotto). Lo assegna la conferma, mai la prenotazione. Chi è segnato "non venuto" non lo prende.
 - Un appuntamento non dà mai due timbri: lo garantisce un indice unico, non solo il codice.
 - Un appuntamento senza cliente (account eliminato, scheda tolta) si conferma lo stesso e non dà timbri.
 - **Anche i clienti senza app hanno una carta**, che vede solo il salone: è ciò che passa sull'account al momento del collegamento.
-- **Carta piena.** Al timbro numero N (oggi 10) nasce un **premio pronto** con lo sconto e il testo di quel momento, e la carta riparte da zero per i timbri dopo. Se lo sconto cambia, chi ha già il premio pronto tiene quello promesso.
-- **Tagli fatti con il premio pronto e non ancora usato** (T4-01, scelta di Matteo in arrivo): contano per la carta successiva. Così si costruisce; cosa cambia con l'altra strada è in [Se i tagli a carta piena si perdono](#se-i-tagli-a-carta-piena-si-perdono).
-- Ci possono essere più premi pronti insieme: si usa prima il più vecchio, uno per QR.
-- **Cambio del numero di timbri.** Vale da subito per tutti. Se si abbassa, chi ha già abbastanza timbri riceve il premio nella stessa operazione, e il gestionale dice prima a quanti succede. Se si alza, nessuno perde un premio già pronto.
+- **Carta piena.** Al timbro numero N (oggi 10) nasce un **premio pronto** con lo sconto e il testo di quel momento. Se lo sconto cambia, chi ha già il premio pronto tiene quello promesso.
+- **Finché il premio non è usato la carta resta piena e non prende altri timbri** (T4-01, scelta di Matteo). I tagli fatti nel frattempo non danno timbri; usato il premio, si riparte da zero.
+- **Vale il momento della conferma, non l'ora del taglio.** Chi viene, usa lo sconto e viene confermato la sera prende il primo timbro della carta nuova. Così basta guardare la carta, e la regola è la stessa per ogni strada.
+- **I timbri in più si perdono** anche quando la carta si riempie in un colpo solo: con 8 timbri su 10, aggiungerne 5 a mano dà un premio e 3 timbri persi. Lo stesso con un collegamento e abbassando il numero di timbri. Chi lo fa legge prima quanti se ne perdono.
+- **Di regola il premio pronto è uno solo.** Due insieme capitano in due casi: un collegamento tra due carte piene e un premio rimesso quando la carta si è già riempita di nuovo. Sono già guadagnati e restano tutti e due: si usa prima il più vecchio, uno per QR, e la carta riparte quando non ce ne sono più.
+- **Cambio del numero di timbri.** Vale da subito per tutti. Se si abbassa, chi ha già abbastanza timbri riceve il premio nella stessa operazione, e il gestionale dice prima a quanti succede e quanti timbri si perdono in tutto. Se si alza, nessuno perde un premio già pronto.
 
 ### Conferma
 
@@ -66,26 +68,17 @@ Fuori:
 ### Correzioni
 
 - Dopo la conferma si può cambiare idea su un singolo appuntamento, con le stesse regole di persona e di limite.
-- **Da venuto a non venuto** toglie il timbro. Se con quel timbro la carta si era riempita e il premio non è ancora stato usato, il premio torna indietro. Se il premio è già stato usato e sulla carta non resta niente da togliere, lo stato cambia ma il timbro resta consumato: la carta non va mai sotto zero e il cliente non ha debiti.
+- **Da venuto a non venuto** toglie il timbro. Se con quel timbro la carta si era riempita e il premio non è ancora stato usato, il premio torna indietro. Se il premio è già stato usato e sulla carta non resta niente da togliere, lo stato cambia ma il timbro resta consumato: la carta non va mai sotto zero e il cliente non ha debiti. Se quel taglio era stato fatto a carta piena non c'è niente da togliere.
 - Il timbro si toglie dalla carta **che l'ha ricevuto** (quella scritta nel movimento), non da quella del cliente di adesso: dopo un collegamento o un cambio di cliente possono essere diverse.
-- **Da non venuto a venuto** dà il timbro, a meno che quell'appuntamento ne abbia già uno consumato.
-- **A mano**: barbiere e proprietario aggiungono o tolgono timbri dalla scheda (da 1 a 12 per volta, utile per chi porta la vecchia carta di carta). I requisiti si contraddicevano: la tabella dei permessi lo dava anche al barbiere, il testo solo al proprietario. Vale la tabella (T4-03); resta scritto chi l'ha fatto e quando.
-
-### Se i tagli a carta piena si perdono
-
-Le regole sopra seguono "contano" (T4-01). Se Matteo sceglie "si perdono", il modello regge con questi cambi. Prima del merge della 0053 costano poche righe; dopo, una migrazione del blocco:
-
-- `private.timbra_appuntamento` con un premio pronto scrive comunque il movimento `taglio`, con `quantita = 0` (il vincolo ammette lo zero solo per `taglio` e `taglio_tolto`): ogni appuntamento svolto resta spiegato e correggerlo non toglie un timbro mai dato.
-- Quando nasce il premio, i timbri in più si tolgono con un movimento nuovo, `persi`: succede con i timbri a mano, con il collegamento e abbassando il numero di timbri. Di premi ne nasce uno solo.
-- A mano non si aggiungono timbri a una carta con il premio pronto (`carta_piena`). Collegando due carte di cui una piena resta il premio, e la conferma dice quanti timbri si perdono.
-- Spariscono "2 timbri già sulla prossima carta" e "2 premi pronti" (salvo due premi uniti da un collegamento). La fine giornata dice quanti venuti non prendono il timbro perché hanno la carta piena.
-- Cambiano i test su carta piena, collegamento e impostazioni, e il criterio di accettazione 4 ("riparte da zero").
+- **Da non venuto a venuto** dà il timbro, a meno che la carta sia piena o che quell'appuntamento ne abbia già uno consumato.
+- **Caso raro accettato:** se si corregge un timbro della carta piena e dopo c'era stato un taglio senza timbro, quel taglio non torna a contare da solo. Lo staff lo aggiunge a mano: la carta non è più piena e si può.
+- **A mano**: barbiere e proprietario aggiungono o tolgono timbri dalla scheda (da 1 a 12 per volta, utile per chi porta la vecchia carta di carta). A una carta piena non se ne aggiungono. I requisiti si contraddicevano: la tabella dei permessi lo dava anche al barbiere, il testo solo al proprietario. Vale la tabella (T4-03); resta scritto chi l'ha fatto e quando.
 
 ### Premio
 
 - **Con l'app o dal sito** il cliente gira la carta e mostra il QR. Il codice cambia a ogni apertura, vale 2 minuti e una volta sola; aprirne uno nuovo spegne quello di prima, anche su un altro telefono.
 - **Senza QR** (cliente senza app, telefono scarico) lo staff usa il premio dalla scheda, con una conferma. Resta scritto che è stato usato a mano e da chi.
-- **Applicato per sbaglio**: "Rimetti il premio" dallo storico della scheda, il barbiere entro il limite dei giorni, il proprietario sempre.
+- **Applicato per sbaglio**: "Rimetti il premio" dallo storico della scheda, il barbiere entro il limite dei giorni, il proprietario sempre. La carta torna piena, quindi i timbri presi nel frattempo si perdono: la conferma dice quanti sono.
 
 ## Database
 
@@ -110,24 +103,25 @@ public.premi
 
 private.movimenti_carta            (si aggiunge soltanto)
   id bigint identity · carta_id → carte on delete cascade
-  tipo ('taglio', 'taglio_tolto', 'a_mano', 'carta_piena', 'premio_tolto')
-  quantita smallint ≠ 0 · appuntamento_id → appuntamenti on delete set null
+  tipo ('taglio', 'taglio_tolto', 'a_mano', 'carta_piena', 'premio_tolto', 'persi')
+  quantita smallint (0 solo per 'taglio' e 'taglio_tolto') · appuntamento_id → appuntamenti on delete set null
   premio_id → premi on delete cascade · richiesta uuid unica
   fatto_da → auth.users on delete set null · creato_il · annullato_il
 ```
 
-- **Perché un registro e un totale.** Il registro spiega ogni numero e regge le correzioni; il totale in `carte.timbri` serve a elenchi e filtri senza sommare. Invariante, controllata dallo stress: `carte.timbri` = somma di `quantita`, e sempre `0 ≤ timbri < N`.
+- **Perché un registro e un totale.** Il registro spiega ogni numero e regge le correzioni; il totale in `carte.timbri` serve a elenchi e filtri senza sommare. Invariante, controllata dallo stress: `carte.timbri` = somma di `quantita`, sempre `0 ≤ timbri < N`, e **con un premio pronto `timbri = 0`**.
 - **Un timbro per appuntamento:** indice unico parziale su `appuntamento_id` dove `tipo = 'taglio' and annullato_il is null`. La correzione scrive `taglio_tolto` e segna `annullato_il` sulla riga di prima: è l'unica colonna del registro che cambia.
-- **Una strada sola:** `private.muovi_carta(carta uuid, tipo text, quantita integer, appuntamento uuid, richiesta uuid)` prende la serratura della carta (sotto), blocca la carta, scrive il movimento e aggiorna il totale. Per togliere conta prima quanto c'è, timbri più `timbri_spesi` dei premi pronti: se non basta non scrive niente e lo dice a chi chiama; se basta toglie i premi pronti dal più recente, **quanti ne servono** (`premio_tolto`, + i suoi `timbri_spesi`), e poi i timbri. Uno solo non basta sempre: con premi da 4 timbri, toglierne 12 a mano ne disfa tre.
-- `private.regola_premi(carta uuid)` crea un premio finché `timbri ≥ N` (`carta_piena`, −N). La chiamano `muovi_carta`, il collegamento (0057) e il cambio delle impostazioni (0059), dove i premi nascono senza un timbro nuovo.
+- **Una strada sola:** `private.muovi_carta(carta uuid, tipo text, quantita integer, appuntamento uuid, richiesta uuid)` prende la serratura della carta (sotto), blocca la carta, scrive il movimento e aggiorna il totale. Per togliere conta prima quanto c'è: i timbri, più `timbri_spesi` e timbri persi dei premi pronti. Se non basta non scrive niente e lo dice a chi chiama. Se basta riprende nell'ordine: i timbri; i persi dei premi pronti (`persi` con quantità positiva: il premio resta); poi i premi pronti, dal più recente (`premio_tolto`, che ridà i suoi `timbri_spesi`), **quanti ne servono**. Uno solo non basta sempre: con due premi da 4 timbri dopo un collegamento, toglierne 6 a mano li disfa tutti e due.
+- **I timbri persi** sono movimenti `persi` negativi con il `premio_id` del premio che li ha fatti perdere, quindi si possono riprendere. Senza quel legame una svista non si annullerebbe: 8 timbri, 5 aggiunti per errore (un premio e 3 persi), 5 tolti, e ne resterebbero 5 invece di 8.
+- `private.regola_premi(carta uuid)` rimette in ordine la carta. Se c'è già un premio pronto, i timbri che ci sono diventano `persi` sul più vecchio. Se no, con `timbri ≥ N` nasce un premio solo (`carta_piena`, −N) e il resto diventa `persi`. La chiamano `muovi_carta`, il collegamento (0057), "Rimetti il premio" (0055) e il cambio delle impostazioni (0059), dove la carta cambia senza un timbro nuovo.
 - **Serratura del numero di timbri.** Chi muove una carta prende `pg_advisory_xact_lock_shared` su una chiave fissa prima di leggere `carta_timbri`; `salva_carta_fedelta` prende la stessa in esclusiva. Senza, una conferma partita con N = 10 può lasciare 5 timbri su una carta che nel frattempo è diventata da 5, senza premio (riprodotto nella revisione del piano).
-- **Trigger su `appuntamenti`** (`private.timbra_appuntamento`, dopo inserimento e dopo il cambio di `stato`): entra in `svolto` → `taglio` +1; esce da `svolto` → `taglio_tolto` −1. Sta nel trigger e non nella funzione di conferma perché così vale per ogni strada, anche una correzione da SQL. Il cambio di cliente non lo fa scattare: del collegamento si occupa la 0057.
+- **Trigger su `appuntamenti`** (`private.timbra_appuntamento`, dopo inserimento e dopo il cambio di `stato`): entra in `svolto` → `taglio` +1, oppure `taglio` con quantità **0** se c'è un premio pronto; esce da `svolto` → `taglio_tolto`, l'opposto di quello che aveva dato. Il movimento a zero si scrive lo stesso: ogni appuntamento svolto resta spiegato e correggerlo non toglie un timbro mai dato. Sta nel trigger e non nella funzione di conferma perché così vale per ogni strada, anche una correzione da SQL. Il cambio di cliente non lo fa scattare: del collegamento si occupa la 0057.
 - Indici per ogni chiave esterna (`premi.carta_id`, `premi.usato_da`, `movimenti_carta.carta_id`, `premio_id`, `appuntamento_id`, `fatto_da`): l'indice unico parziale dei timbri non serve a `on delete set null`.
 - `private.blocca_appuntamenti_cliente` blocca anche le righe di `premi` e `movimenti_carta` con `usato_da` o `fatto_da` dell'account che si elimina, con lo stesso `nowait` e in ordine di id: è la regola scritta nella guida, e vale per tutte e due le strade (app e pannello).
 - Un appuntamento svolto cancellato dal proprietario lascia il timbro sulla carta, senza più il collegamento.
-- La carta nasce con il profilo e con la scheda senza app (trigger dopo inserimento) e, nella migrazione, per chi c'è già. Gli appuntamenti già `svolto` ricevono il loro timbro.
+- La carta nasce con il profilo e con la scheda senza app (trigger dopo inserimento) e, nella migrazione, per chi c'è già. Gli appuntamenti già `svolto` ricevono il loro movimento in ordine di inizio e con la stessa regola: al decimo nasce il premio, i successivi valgono zero.
 - **Impostazioni** nuove in `impostazioni_salone`: `carta_timbri` (4–12, 10), `carta_sconto_percento` (5–50, 20), `carta_premio_testo` (3–80 caratteri, "su un prodotto a scelta tra quelli in salone"), `giorni_conferma` (1–30, 7), `ora_promemoria_conferma` (`time`, 19:30). Nessun grant di scrittura diretta: le cambia la 0059.
-- `mia_carta()` → `jsonb`: `numero`, `timbri`, `timbri_totali`, `sconto_percento`, `premio_testo`, `premi_pronti` (id, sconto, testo, pronto_il, dal più vecchio), `ultimo_uso` (quando e quale sconto), `timbri_ricevuti` (timbri sulla carta più `timbri_spesi` dei premi pronti e usati: cresce anche quando la carta si riempie e riparte) e `adesso` del server.
+- `mia_carta()` → `jsonb`: `numero`, `timbri`, `timbri_totali`, `sconto_percento`, `premio_testo`, `premi_pronti` (id, sconto, testo, pronto_il, dal più vecchio), `ultimo_uso` (quando e quale sconto), `timbri_ricevuti` (timbri sulla carta più `timbri_spesi` dei premi pronti e usati: cresce anche quando la carta si riempie e riparte; i persi non contano) e `adesso` del server.
 - `private.esporta_miei_dati_base` aggiunge la chiave `carta` (numero, timbri, movimenti con tipo, quantità e data, premi). Non dice chi dello staff l'ha fatto. Chi è dello staff ritrova anche le proprie operazioni sulle carte (`registro_carte`: quando, tipo, quantità; niente dati del cliente), come `registro_modifiche` (art. 15). La versione dello scarico resta 3: si aggiunge soltanto.
 
 ### 0054 · Conferma di fine giornata
@@ -135,12 +129,12 @@ private.movimenti_carta            (si aggiunge soltanto)
 - `appuntamenti.confermato_il timestamptz`, pieno solo con stato `svolto` o `mancato`. `private.appuntamento_prima_di_aggiornare` lo vuota quando lo stato ne esce: senza, un annullamento fatto dal proprietario su uno svolto fallirebbe sul vincolo. Gli `svolto` che ci sono già restano senza data e valgono come confermati (`stato = 'svolto' or confermato_il is not null`): riempirli con un `update` cambierebbe `aggiornato_il`, la versione che l'agenda confronta, su tutto lo storico. Chi ha dato il timbro lo dice il registro delle modifiche (T3-08), nessuna colonna nuova verso un account; la conferma di un "non venuto" già segnato non aggiunge una voce.
 - Indice parziale su `appuntamenti` per i `prenotato` ordinati per fine: serve a trovare i giorni da confermare senza leggere l'agenda.
 
-| Funzione                                                                                         | Cosa fa                                                                                                                                                                                                                                       |
-| ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `giornate_da_confermare()` → `jsonb`                                                             | `giornate` (giorno, da_confermare, giorni_rimasti), dal più vecchio; per il proprietario anche `oltre_limite`, al più 50 (appuntamento, cliente, nome breve, inizio). Il barbiere vede solo i suoi                                            |
-| `fine_giornata(giorno date)` → `jsonb`                                                           | `appuntamenti` già iniziati (id, inizio, fine, barbiere_id, barbiere, cliente_id, cliente con nome breve, servizio, stato, confermato, prende_timbro, versione), `non_iniziati` (quanti), `si_puo` (falso oltre il limite) e `giorni_rimasti` |
-| `conferma_giornata(giorno date, venuti uuid[], non_venuti uuid[])` → `jsonb`                     | Conferma in una transazione. Risponde `venuti`, `non_venuti`, `timbri`, `premi`, `restano`, `saltati` (id e motivo)                                                                                                                           |
-| `salone_correggi_presenza(appuntamento_id uuid, venuto boolean, versione timestamptz)` → `jsonb` | Cambia un appuntamento solo, confermato o no. Risponde `timbro` (`dato`, `tolto`, `consumato`, `nessuno`) e `versione`                                                                                                                        |
+| Funzione                                                                                         | Cosa fa                                                                                                                                                                                                                                                    |
+| ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `giornate_da_confermare()` → `jsonb`                                                             | `giornate` (giorno, da_confermare, giorni_rimasti), dal più vecchio; per il proprietario anche `oltre_limite`, al più 50 (appuntamento, cliente, nome breve, inizio). Il barbiere vede solo i suoi                                                         |
+| `fine_giornata(giorno date)` → `jsonb`                                                           | `appuntamenti` già iniziati (id, inizio, fine, barbiere_id, barbiere, cliente_id, cliente con nome breve, servizio, stato, confermato, prende_timbro, carta_piena, versione), `non_iniziati` (quanti), `si_puo` (falso oltre il limite) e `giorni_rimasti` |
+| `conferma_giornata(giorno date, venuti uuid[], non_venuti uuid[])` → `jsonb`                     | Conferma in una transazione. Risponde `venuti`, `non_venuti`, `timbri`, `premi`, `carta_piena` (venuti senza timbro), `restano`, `saltati` (id e motivo)                                                                                                   |
+| `salone_correggi_presenza(appuntamento_id uuid, venuto boolean, versione timestamptz)` → `jsonb` | Cambia un appuntamento solo, confermato o no. Risponde `timbro` (`dato`, `tolto`, `consumato`, `carta_piena`, `nessuno`) e `versione`                                                                                                                      |
 
 - **`conferma_giornata` tocca solo ciò che l'app ha mostrato.** Un appuntamento del giorno che non è in nessuna delle due liste resta com'è e finisce in `restano`: qualcuno aggiunto mentre la schermata era aperta non viene confermato di nascosto.
 - **Si salta senza fermare gli altri** chi nel frattempo è stato annullato, spostato a un altro giorno (`cambiato`) o confermato da un altro (`gia_confermato`), o ha cambiato cliente tra la lettura e i lock, per esempio perché la sua scheda è appena stata collegata (`cambiato`). Ripetere la stessa chiamata dopo una risposta persa non cambia niente.
@@ -158,14 +152,14 @@ private.codici_premio
 
 - **Il codice** sono 8 caratteri casuali (`extensions.gen_random_bytes`) da un alfabeto di 32 senza 0, O, 1, I: 40 bit, validi 2 minuti e provabili solo da un account dello staff. È lo stesso nel QR (`galluccio:XXXXXXXX`) e scritto sotto. Nessun dato personale. Una riga per premio: riaprire la carta la sovrascrive, quindi la tabella non cresce. **Unica eccezione:** se lo staff l'ha letto da meno di 5 minuti, `mio_codice_premio` restituisce lo stesso codice, con `scade_il` a 5 minuti dalla lettura. Senza, il rinnovo automatico del telefono del cliente spegnerebbe il codice mentre in salone si sta toccando "Applica il premio". Sta in chiaro perché vive 2 minuti in uno schema che l'API non legge.
 
-| Funzione                                                                      | Chi     | Cosa fa                                                                                                                                                                        |
-| ----------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `mio_codice_premio()` → `jsonb`                                               | cliente | Codice nuovo per il premio pronto più vecchio: `codice`, `scade_il`, `adesso`, `premio_id`. Senza premi: `premio_non_pronto`                                                   |
-| `salone_leggi_codice(codice text)` → `jsonb`                                  | staff   | `premio_id`, sconto, testo, nome breve, numero della carta. Dalla lettura chi l'ha letto ha 5 minuti per applicarlo, così un codice letto all'ultimo secondo non scade in mano |
-| `salone_usa_codice(codice text)` → `jsonb`                                    | staff   | Usa il premio. `usato_il`, `ripetuta`                                                                                                                                          |
-| `salone_usa_premio(premio_id uuid)` → `jsonb`                                 | staff   | Lo stesso dalla scheda, `modo = 'a_mano'`                                                                                                                                      |
-| `salone_rimetti_premio(premio_id uuid)`                                       | staff   | Da `usato` a `pronto`, e toglie il codice usato; il barbiere entro `giorni_conferma`                                                                                           |
-| `salone_muovi_timbri(cliente uuid, quanti integer, richiesta uuid)` → `jsonb` | staff   | Da −12 a 12, mai 0. `timbri`, `premi_pronti`. `nessun_timbro` se si toglie più di quanto c'è, premi pronti compresi                                                            |
+| Funzione                                                                      | Chi     | Cosa fa                                                                                                                                                                                 |
+| ----------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mio_codice_premio()` → `jsonb`                                               | cliente | Codice nuovo per il premio pronto più vecchio: `codice`, `scade_il`, `adesso`, `premio_id`. Senza premi: `premio_non_pronto`                                                            |
+| `salone_leggi_codice(codice text)` → `jsonb`                                  | staff   | `premio_id`, sconto, testo, nome breve, numero della carta. Dalla lettura chi l'ha letto ha 5 minuti per applicarlo, così un codice letto all'ultimo secondo non scade in mano          |
+| `salone_usa_codice(codice text)` → `jsonb`                                    | staff   | Usa il premio. `usato_il`, `ripetuta`                                                                                                                                                   |
+| `salone_usa_premio(premio_id uuid)` → `jsonb`                                 | staff   | Lo stesso dalla scheda, `modo = 'a_mano'`                                                                                                                                               |
+| `salone_rimetti_premio(premio_id uuid)`                                       | staff   | Da `usato` a `pronto`, toglie il codice usato e fa perdere i timbri presi dopo (`regola_premi`); il barbiere entro `giorni_conferma`                                                    |
+| `salone_muovi_timbri(cliente uuid, quanti integer, richiesta uuid)` → `jsonb` | staff   | Da −12 a 12, mai 0. `timbri`, `premi_pronti`, `persi`. `carta_piena` se si aggiunge con un premio pronto; `nessun_timbro` se si toglie più di quanto c'è, premi pronti e persi compresi |
 
 - **Tre rifiuti diversi per il codice**, perché chi è in salone deve sapere cosa dire: `premio_gia_usato` (con l'ora), `codice_scaduto`, `codice_non_valido` (mai esistito o sostituito da uno più nuovo).
 - **Risposta persa.** Se la stessa persona ripete `salone_usa_codice` entro 5 minuti dall'uso, riceve l'esito di prima con `ripetuta: true`, non un errore. `richiesta` fa lo stesso per i timbri a mano: due tocchi con lo stesso uuid contano una volta, e lo stesso uuid su un altro cliente è rifiutato.
@@ -176,17 +170,17 @@ private.codici_premio
 
 - `elenco_clienti(testo text, filtro text, dopo jsonb, quanti integer default 50)` → `jsonb`: `clienti` (id, tipo, nome, cognome, ultime tre cifre, tagli, timbri, premi_pronti, mancati, prossimo) e `dopo` per la pagina seguente; `totale` solo nella prima. `filtro`: `tutti`, `premio_pronto`, `senza_app`, `con_app` (per il collegamento: filtrare nell'app gli 8 risultati di `cerca_clienti` nasconderebbe chi viene dopo). Ordine per nome e cognome normalizzati e id, pagine per chiave e non per scarto. `testo` con le stesse regole di `cerca_clienti`; vuoto vuol dire tutti. I conteggi si fanno solo sulle righe della pagina.
 - `scheda_cliente(cliente uuid)` → `jsonb`: tipo, nome, cognome, telefono (null se non si può vedere) e ultime tre cifre, cliente_dal, tagli, mancati, `carta` (numero, timbri, timbri_totali, premi pronti), prossimo appuntamento e, per il proprietario, `candidati` se la scheda è senza app (account con lo stesso telefono: id, nome, cognome, ultime tre cifre).
-- `storico_cliente(cliente uuid, prima_di timestamptz, quanti integer default 30)` → `jsonb`: appuntamenti (con stato, confermato, timbro), timbri a mano, premi pronti, usati e tolti, in un ordine solo, con chi l'ha fatto (nome e iniziale) per le azioni dello staff. Risponde `righe` e `prima_di` per la pagina seguente; ogni riga ha l'id o la `versione` che serve alle azioni ("Correggi", "Rimetti il premio").
+- `storico_cliente(cliente uuid, prima_di timestamptz, quanti integer default 30)` → `jsonb`: appuntamenti (con stato, confermato, timbro: `dato`, `no` o `carta_piena`), timbri a mano, premi pronti, usati e tolti, in un ordine solo, con chi l'ha fatto (nome e iniziale) per le azioni dello staff. Risponde `righe` e `prima_di` per la pagina seguente; ogni riga ha l'id o la `versione` che serve alle azioni ("Correggi", "Rimetti il premio").
 - **Telefono al barbiere** con la regola di T3-05: intero solo se il cliente ha un appuntamento futuro o finito da al più 30 giorni, altrimenti le ultime tre cifre. Mai email, data di nascita o consenso, neanche al proprietario: la scheda non ne ha bisogno.
 - `appuntamento_salone` aggiunge `carta` (timbri, totale, premi pronti) e `confermato_il`. `agenda_salone` **non cambia**: di un giorno ha poco margine sulla soglia di 30 ms.
 
 ### 0057 · Collegare un cliente senza app
 
-`salone_collega_cliente(scheda uuid, cliente uuid)` → `jsonb` (`appuntamenti`, `timbri`, `premi`, `staccati`), solo il proprietario: sposta dati personali su un altro account e non si annulla (T4-04).
+`salone_collega_cliente(scheda uuid, cliente uuid)` → `jsonb` (`appuntamenti`, `timbri`, `premi`, `persi`, `staccati`), solo il proprietario: sposta dati personali su un altro account e non si annulla (T4-04).
 
 1. Lock nell'ordine sotto, con la scheda `for update`. Appuntamenti (anche annullati) e serie passano all'account, con il marcatore delle operazioni del salone.
 2. Se due appuntamenti **futuri** si sovrappongono si ferma tutto (`appuntamenti_sovrapposti`, con l'elenco): il proprietario ne sposta uno. Se si sovrappongono nel **passato** quello della scheda resta senza cliente e conta in `staccati`: non si può più spostare e bloccherebbe il collegamento per sempre. Il suo timbro passa comunque.
-3. Movimenti e premi della scheda cambiano carta e il totale dell'account diventa la somma dei due: nessun movimento nuovo, altrimenti i timbri conterebbero due volte. Se la somma riempie la carta nasce il premio (`private.regola_premi`). I premi già pronti che passano non mandano "La carta è piena": la persona è lì davanti.
+3. Movimenti e premi della scheda cambiano carta e il totale dell'account diventa la somma dei due: il passaggio non scrive movimenti, altrimenti i timbri conterebbero due volte. Poi `private.regola_premi`: se la somma riempie la carta nasce il premio, e i timbri oltre il numero, o accanto a un premio pronto, si perdono. Due premi pronti restano tutti e due. I premi già pronti che passano non mandano "La carta è piena": la persona è lì davanti.
 4. La scheda si cancella, con la sua carta.
 5. Nessuna "Prenotazione confermata" per appuntamenti che la persona ha già: il trigger della coda riconosce il passaggio (scheda prima, account dopo, dentro un'operazione del salone) e crea solo i promemoria ancora futuri.
 6. Il registro delle modifiche scrive `collegato` su ogni appuntamento passato di mano. Lo scrive la funzione: il trigger del registro non scatta sul cambio di cliente, e il vincolo su `azione` va allargato.
@@ -210,13 +204,13 @@ Il telefono scritto in un profilo non è verificato: lo stesso numero è un sugg
 
 | Tipo            | Titolo             | Testo                                                                                            |
 | --------------- | ------------------ | ------------------------------------------------------------------------------------------------ |
-| `premio_pronto` | La carta è piena   | Hai completato i 10 timbri. Aprila per vedere come usarla in salone.                             |
+| `premio_pronto` | La carta è piena   | Hai completato i 10 timbri. Finché non la usi in salone, i nuovi tagli non danno timbri.         |
 | `fine_giornata` | Chi è venuto oggi? | Hai 12 appuntamenti da confermare. (email: "Da confermare: martedì 12 gennaio 2027", senza nomi) |
 
 ### 0059 · Impostazioni della carta
 
-- `salva_carta_fedelta(timbri, sconto_percento, premio_testo, giorni_conferma, ora_promemoria, versione)` → `jsonb`, solo proprietario. Se il numero di timbri scende, nella stessa transazione nascono i premi di chi ci arriva. Prende per prima la serratura del numero di timbri, in esclusiva, poi le carte in ordine di id. Con una versione vecchia rifiuta (`impostazioni_cambiate`): due proprietari non si sovrascrivono.
-- `anteprima_carta_fedelta(timbri)` → quanti clienti avrebbero subito un premio, con e senza app.
+- `salva_carta_fedelta(timbri, sconto_percento, premio_testo, giorni_conferma, ora_promemoria, versione)` → `jsonb`, solo proprietario. Se il numero di timbri scende, nella stessa transazione nascono i premi di chi ci arriva, uno per carta, e i timbri in più si perdono. Prende per prima la serratura del numero di timbri, in esclusiva, poi le carte in ordine di id. Con una versione vecchia rifiuta (`impostazioni_cambiate`): due proprietari non si sovrascrivono.
+- `anteprima_carta_fedelta(timbri)` → quanti clienti avrebbero subito un premio, con e senza app, e quanti timbri si perderebbero in tutto.
 
 ### 0060 · Colonne vecchie
 
@@ -239,14 +233,14 @@ Profili dei clienti coinvolti (`for key share`, in ordine di id) → lock consul
 - **Fronte:** logo, nome, "N° 0482", timbri, numero grande in trasparenza. **Retro**, nero con filo oro: quanti timbri mancano e il premio; con un premio pronto, sconto e QR.
 - **Il QR sta sul retro della carta** (requisiti e `DESIGN.md`), non in una card sotto come nella schermata 20. Modulo nero su fondo bianco con il suo margine, almeno 132 punti di lato. **Sotto** la carta, fuori dal disegno e quindi libere di crescere con il testo ingrandito: il premio, il codice a gruppi di quattro, il tempo che resta.
 - **Numero di timbri dal database** (4–12): una riga fino a 5, due righe da 6 in su, la prima mai più corta. Il timbro è di 40 punti sulla carta da 350 e scala con lei; sulla carta più stretta (240, pieghevole chiuso) resta riconoscibile. Il token `carta-fedelta.timbri` si toglie: il 10 non deve stare nel codice.
-- **Con un premio pronto** la carta è piena. Se ci sono già timbri per la prossima, sotto c'è "2 timbri già sulla prossima carta". Con più premi: "2 sconti pronti".
+- **Con un premio pronto** la carta è piena e sotto c'è scritto cosa succede: "La carta è piena. Finché non usi lo sconto, i nuovi tagli non danno timbri." Va detto prima, non scoperto dopo. Nel caso raro di due premi: "2 sconti pronti".
 - **Parole:** "timbro" ovunque, mai "punto". Al cliente si dice "sconto", mai "premio", "regalo" o "omaggio" (vedi [Compliance](#compliance)); "premio" resta nel gestionale, nel codice e nel glossario.
 
 ### Il codice
 
 - Si chiede quando il retro è in vista, non all'apertura della schermata. Allo scadere, se la carta è ancora girata e l'app è davanti, se ne prende uno nuovo; dopo 5 rinnovi (10 minuti) compare "Mostra di nuovo".
 - Il tempo che resta si calcola con l'ora del server (`src/lib/orologio.ts`): un telefono con l'ora sbagliata mostra il conto giusto.
-- Con il QR in vista l'app rilegge la carta ogni 4 secondi. Quando il premio risulta usato la carta si gira sul fronte, mostra i timbri rimasti e dice "Sconto usato". Fuori da quel momento nessuna rilettura a tempo.
+- Con il QR in vista l'app rilegge la carta ogni 4 secondi. Quando il premio risulta usato la carta si gira sul fronte, torna vuota e dice "Sconto usato". Fuori da quel momento nessuna rilettura a tempo.
 - **Senza rete:** la carta mostra l'ultima lettura in memoria con l'avviso di sempre; al posto del QR "Serve la rete per mostrare il codice" con "Riprova". Nessuna copia sul telefono (T1-22).
 
 ### Movimento
@@ -262,7 +256,7 @@ Profili dei clienti coinvolti (`for key share`, in ordine di id) → lock consul
 
 ### Altrove
 
-- **Conferma della prenotazione:** una riga con i timbri che mancano ("Ancora 2 timbri allo sconto") o lo sconto pronto. Se la carta non si legge, la riga non c'è: la conferma non aspetta.
+- **Conferma della prenotazione:** una riga con i timbri che mancano ("Ancora 2 timbri allo sconto") o, a carta piena, "Hai uno sconto pronto: usalo in salone". Se la carta non si legge, la riga non c'è: la conferma non aspetta.
 - **Profilo → Notifiche:** interruttore "Carta piena" accanto ai promemoria.
 
 ## Schermate del gestionale
@@ -270,9 +264,9 @@ Profili dei clienti coinvolti (`for key share`, in ordine di id) → lock consul
 ### Fine giornata (29)
 
 - `/agenda/fine-giornata?giorno=AAAA-MM-GG`. Ci si arriva dalla card della barra laterale, dall'avviso in cima all'agenda, dalla notifica. L'avviso compare quando c'è un giorno passato da confermare, o oggi quando tutti gli appuntamenti sono finiti: "Mercoledì 9: 2 da confermare · Apri", e con più giorni "3 giorni da confermare". Dice i giorni che restano solo quando sono 2 o meno.
-- "Chi è venuto?" · giorno con le frecce tra quelli da confermare · per il proprietario le pillole Tutti e i barbieri · una riga per appuntamento (ora, cliente, servizio, barbiere) con un interruttore a due stati, venuto e non venuto · barra ferma in basso con "25 timbri · 1 non venuto" e "Conferma la giornata".
+- "Chi è venuto?" · giorno con le frecce tra quelli da confermare · per il proprietario le pillole Tutti e i barbieri · una riga per appuntamento (ora, cliente, servizio, barbiere) con un interruttore a due stati, venuto e non venuto · barra ferma in basso con "25 timbri · 1 non venuto" e "Conferma la giornata". Chi ha la carta piena ha scritto "Carta piena" sulla riga e non entra nel conto dei timbri: "24 timbri · 1 carta piena · 1 non venuto".
 - Il filtro cambia cosa si vede e cosa si conferma: con "Luigi" scelto il pulsante dice "Conferma Luigi" e manda solo i suoi.
-- Dopo la conferma: quanti timbri, quanti premi, chi è rimasto fuori e perché, con "Rivedi". Le righe confermate restano in vista con "Correggi".
+- Dopo la conferma: quanti timbri, quanti premi, quanti con la carta piena, chi è rimasto fuori e perché, con "Rivedi". Le righe confermate restano in vista con "Correggi".
 - Con l'agenda cambiata mentre la schermata è aperta (tempo reale) si rilegge; le scelte fatte restano, le righe nuove arrivano spuntate e segnate "nuovo".
 - Senza rete si guarda e non si conferma.
 - `Oltre il limite` (proprietario): elenco con il collegamento alla scheda di ogni cliente.
@@ -282,9 +276,9 @@ Profili dei clienti coinvolti (`for key share`, in ordine di id) → lock consul
 - `/clienti`: titolo con il totale, ricerca (gli stessi 300 ms e la stessa pulizia di "Chi viene?"), filtri Tutti, Premio pronto, Senza app, "Leggi QR". I filtri "Oggi", "Fissi" e "Mancati" dell'anteprima non sono nei requisiti e non si fanno. Elenco virtualizzato, pagina dopo quando mancano 10 righe.
 - `/clienti/[id]`: sotto 900 punti una schermata; da 900 elenco a sinistra e scheda a destra, con il cliente scelto nell'indirizzo.
 - **Scheda:** nome, "Cliente dal 2023" o "Senza app"; Chiama e WhatsApp se il telefono c'è; tre riquadri (prossimo, timbri, non venuto); la carta in piccolo e ferma; storico; "Prenota per Marco", che apre il nuovo appuntamento con il cliente già scelto.
-- **Azioni:** "Aggiungi o togli timbri" (regolatore da 1 a 12, conferma che dice il risultato), "Usa il premio senza QR", "Collega a un account" (proprietario, scheda senza app), "Rimetti il premio" e "Correggi" sulle righe dello storico.
-- **Collegamento:** candidati con lo stesso telefono per primi, poi la ricerca tra i soli clienti con l'app (`elenco_clienti` con `con_app`). La conferma mostra i due nomi uno accanto all'altro e cosa passa: "3 appuntamenti e 2 timbri passano sulla carta di Franco Pace. Non si può annullare. Fallo solo con la persona davanti."
-- Dal dettaglio dell'appuntamento, la riga "Carta fedeltà" dice "8 di 10" e apre la scheda; un appuntamento confermato mostra "Correggi" al posto di "Segna come non venuto".
+- **Azioni:** "Aggiungi o togli timbri" (regolatore da 1 a 12, conferma che dice il risultato e i timbri che si perdono; a carta piena si può solo togliere), "Usa il premio senza QR", "Collega a un account" (proprietario, scheda senza app), "Rimetti il premio" e "Correggi" sulle righe dello storico.
+- **Collegamento:** candidati con lo stesso telefono per primi, poi la ricerca tra i soli clienti con l'app (`elenco_clienti` con `con_app`). La conferma mostra i due nomi uno accanto all'altro e cosa passa: "3 appuntamenti e 2 timbri passano sulla carta di Franco Pace. Non si può annullare. Fallo solo con la persona davanti." Se se ne perdono lo dice: "La carta di Franco è già piena: i 2 timbri si perdono."
+- Dal dettaglio dell'appuntamento, la riga "Carta fedeltà" dice "8 di 10", o "Piena: 20% da usare" così chi è al banco lo ricorda al cliente, e apre la scheda; un appuntamento confermato mostra "Correggi" al posto di "Segna come non venuto".
 
 ### Leggere il QR (32)
 
@@ -297,7 +291,7 @@ Profili dei clienti coinvolti (`for key share`, in ordine di id) → lock consul
 ### Salone → Carta fedeltà
 
 - `/salone/carta`, solo proprietario: anteprima della carta che cambia mentre si scrive, timbri, sconto, testo, giorni per confermare, ora del promemoria.
-- Abbassando i timbri: "14 clienti hanno già abbastanza timbri e ricevono subito il premio."
+- Abbassando i timbri: "14 clienti hanno già abbastanza timbri e ricevono subito il premio. I 9 timbri in più si perdono."
 - Sotto il testo: "Scrivi 'a scelta': uno sconto su un prodotto solo segue altre regole." (vedi [Compliance](#compliance)).
 - In Salone → Account (`/salone/account`), accanto agli altri avvisi, l'interruttore "Promemoria di fine giornata", solo per il proprietario.
 
@@ -334,7 +328,7 @@ Tutte le schermate nuove entrano in `npm run schermate` su ogni voce di `scripts
 - **Conservazione.** Carta, timbri e premi quanto l'account o la scheda, poi via insieme. Codici: un giorno. Chi dello staff ha fatto un'operazione: 24 mesi. I messaggi in coda: 30 giorni.
 - **Diritti.** Carta e movimenti nello scarico; tutto si cancella con l'account; il salone corregge i timbri sbagliati.
 - **Collegamento.** Dà a un account la storia di una scheda: solo il proprietario, con la persona davanti, mai in automatico per uguaglianza del telefono.
-- **Prima della carta, l'informativa.** Il Garante la vuole prima del rilascio: la sezione "Carta fedeltà" sta nell'informativa e nei **termini** (`src/app/termini.tsx`: un timbro per taglio, quanti ne servono, cosa si ottiene, che il salone può cambiare le regole senza toccare uno sconto già guadagnato, che la carta finisce con l'account). Per chi non ha l'app la carta è solo il conto dei suoi tagli, tenuto dal salone (legittimo interesse, art. 6.1.f): entra nel testo breve da dare in salone (T3-06).
+- **Prima della carta, l'informativa.** Il Garante la vuole prima del rilascio: la sezione "Carta fedeltà" sta nell'informativa e nei **termini** (`src/app/termini.tsx`: un timbro per taglio, quanti ne servono, cosa si ottiene, che a carta piena i tagli non danno timbri finché lo sconto non è usato, che il salone può cambiare le regole senza toccare uno sconto già guadagnato, che la carta finisce con l'account). Per chi non ha l'app la carta è solo il conto dei suoi tagli, tenuto dal salone (legittimo interesse, art. 6.1.f): entra nel testo breve da dare in salone (T3-06).
 - **Operazioni a premio ([DPR 430/2001](https://prefettura.interno.gov.it/sites/default/files/5/2024-06/dpr_26_ottobre_2001_n430.pdf)).** Riletto sulle fonti ufficiali nella revisione del piano: la tesi regge, con due appigli all'art. 6, comma 1. La lettera c) esclude gli sconti "su un prodotto o servizio di genere diverso rispetto a quello acquistato", se non servono a promuovere quel prodotto. La lettera c-bis) esclude i buoni da usare su una spesa successiva nello stesso punto vendita; per il ministero ([FAQ 62](https://www.mimit.gov.it/images/stories/FAQ_a_gennaio_2024-2.pdf)) si possono limitare solo per categorie e lasciando "ampia facoltà di scelta", mentre un buono per prodotti specifici di altro genere rientra negli obblighi. Quindi:
   - il premio è **sempre uno sconto in percentuale**, su un prodotto **scelto dal cliente**. Il testo di partenza è "a scelta tra quelli in salone": "a scelta del salone" si leggeva al contrario;
   - lo sconto non si mostra mai accanto a un prodotto o a una marca della vetrina (tappa 5): sembrerebbe fatto per promuoverlo;
@@ -351,22 +345,22 @@ Tutte le schermate nuove entrano in `npm run schermate` su ogni voce di `scripts
 
 **pgTAP**, un file per migrazione. Oltre alle strade normali:
 
-- **Carta:** appuntamento che diventa `svolto` due volte; `svolto` → `mancato` → `svolto` con il premio pronto, usato, assente; carta che si riempie con un timbro a mano; 12 timbri aggiunti con 9 sulla carta; numero di timbri abbassato e rialzato; 12 timbri tolti con tre premi da 4; svolto annullato dal proprietario; timbro tolto dopo un cambio di cliente; premio tolto quando il numero nel frattempo è cambiato; cliente senza carta impossibile; cliente che prova a leggere o scrivere carte, premi e movimenti altrui dall'API.
+- **Carta:** appuntamento che diventa `svolto` due volte; `svolto` → `mancato` → `svolto` con il premio pronto, usato, assente; carta che si riempie con un timbro a mano; 12 timbri aggiunti con 9 sulla carta (un premio, 11 persi) e poi ritolti (di nuovo 9); timbro a mano a carta piena; taglio a carta piena, poi corretto prima e dopo l'uso del premio; decimo timbro corretto con un taglio a zero dopo; numero di timbri abbassato e rialzato; timbri tolti con due premi pronti; premio rimesso con 0 e con 3 timbri nuovi, e con un altro premio già pronto; svolto annullato dal proprietario; timbro tolto dopo un cambio di cliente; premio tolto quando il numero nel frattempo è cambiato; cliente senza carta impossibile; cliente che prova a leggere o scrivere carte, premi e movimenti altrui dall'API.
 - **Conferma:** le due domeniche del cambio dell'ora; appuntamento a cavallo della mezzanotte; ultimo giorno utile e primo oltre; barbiere con un id altrui in lista; id inesistente, doppio, annullato, spostato, di domani; liste vuote; giorno senza appuntamenti; barbiere disattivato o scollegato; cliente eliminato; fuso del salone diverso da Roma.
 - **Codici:** al limite esatto dei 2 minuti; sostituito; rinnovo automatico del cliente tra lettura e applicazione; letto a 1:59 e applicato a 2:30; applicato due volte dalla stessa persona e da due; premio tolto da una correzione tra lettura e uso; testo sporco, vuoto, lunghissimo, con caratteri Unicode simili.
-- **Collegamento:** sovrapposti nel futuro e nel passato, serie attiva, entrambi con premio pronto, scheda già collegata da un altro, account dello staff, cliente uguale, somma che riempie la carta, coda senza conferme false.
+- **Collegamento:** sovrapposti nel futuro e nel passato, serie attiva, uno solo o entrambi con premio pronto, scheda già collegata da un altro, account dello staff, cliente uguale, somma che riempie la carta, coda senza conferme false.
 - **Coda:** ogni tipo vecchio si comporta come prima (i test di oggi passano senza modifiche), ricevuta non valida su un messaggio senza appuntamento, tetto delle email pieno, promemoria a cavallo della mezzanotte.
 
-**Stress** (`scripts/stress-fedelta.js`, `stress-collegamento.js`): proprietario e quattro barbieri che confermano insieme lo stesso giorno; conferma contro correzione, contro annullamento, contro spostamento, contro eliminazione dell'account del cliente e del barbiere; lo stesso codice da 20 sessioni (un solo uso); codice nuovo mentre si applica quello vecchio; timbri a mano contro conferma sulla stessa carta; collegamento contro nuovo appuntamento sulla scheda; cambio del numero di timbri contro conferma. Invarianti: totale = somma dei movimenti, `0 ≤ timbri < N`, timbri più quelli spesi in premi pronti e usati = timbri ricevuti, al più un timbro vivo per appuntamento, uno `svolto` con cliente ha sempre il suo timbro, un premio usato una volta, mai `40P01`.
+**Stress** (`scripts/stress-fedelta.js`, `stress-collegamento.js`): proprietario e quattro barbieri che confermano insieme lo stesso giorno; conferma contro correzione, contro annullamento, contro spostamento, contro eliminazione dell'account del cliente e del barbiere; lo stesso codice da 20 sessioni (un solo uso); codice nuovo mentre si applica quello vecchio; timbri a mano contro conferma sulla stessa carta; conferma contro uso del premio (il taglio vale 0 o 1, mai altro); collegamento contro nuovo appuntamento sulla scheda; cambio del numero di timbri contro conferma. Invarianti: totale = somma dei movimenti, `0 ≤ timbri < N`, timbri a zero con un premio pronto, timbri più quelli spesi e persi = timbri dati meno quelli tolti, al più un timbro vivo per appuntamento, uno `svolto` con cliente ha sempre il suo movimento (1, o 0 a carta piena), un premio usato una volta, mai `40P01`.
 
 **App:** test dei moduli puri (disposizione dei timbri da 4 a 12, testi al singolare e al plurale, conto alla rovescia con l'ora del telefono sbagliata, codice nel QR letto e scritto), RNTL sulle schermate, prova con il backend vero dall'inizio alla fine (prenota → svolto → timbro → carta piena → QR → usato → zero).
 
 ## Criteri di accettazione
 
-1. Il proprietario conferma una giornata di 26 appuntamenti con un tocco dopo averne tolto uno: 25 clienti hanno un timbro in più, uno no.
+1. Il proprietario conferma una giornata di 26 appuntamenti con un tocco dopo averne tolto uno, senza carte piene: 25 clienti hanno un timbro in più, uno no.
 2. Lo stesso vale due giorni dopo; l'ottavo giorno la conferma è rifiutata e il proprietario sistema l'appuntamento dalla scheda.
 3. Un barbiere vede e conferma solo i suoi appuntamenti; i due che confermano insieme non si bloccano e nessun timbro è doppio.
-4. Al decimo timbro il cliente riceve la notifica, gira la carta e mostra il QR; il salone lo legge una volta e la carta riparte dai timbri fatti dopo il decimo.
+4. Al decimo timbro il cliente riceve la notifica, gira la carta e mostra il QR; il salone lo legge una volta e la carta riparte da zero. Un taglio confermato prima di usarlo non dà timbri, uno confermato dopo sì.
 5. Uno screenshot del QR è rifiutato dopo 2 minuti, o prima se la carta è stata riaperta o il premio usato.
 6. Una conferma sbagliata si corregge e la carta torna giusta, anche se si era già riempita.
 7. Un cliente senza app con 3 tagli si registra; il proprietario lo collega e lui vede 3 timbri e 3 tagli, senza ricevere messaggi falsi.
@@ -378,7 +372,7 @@ Tutte le schermate nuove entrano in `npm run schermate` su ogni voce di `scripts
 
 | Codice | Punto                                      | Stato                                                        |
 | ------ | ------------------------------------------ | ------------------------------------------------------------ |
-| T4-01  | Tagli fatti con il premio non ancora usato | Scelta di Matteo in arrivo; si costruisce "contano"          |
+| T4-01  | Tagli fatti con il premio non ancora usato | Deciso da Matteo: si perdono, si riparte da zero             |
 | T4-02  | Registro dei timbri e premi a parte        | Deciso (tecnico)                                             |
 | T4-03  | Chi aggiunge e toglie timbri a mano        | Deciso: barbiere e proprietario, con il nome nel registro    |
 | T4-04  | Chi collega una scheda a un account        | Deciso: solo il proprietario                                 |
