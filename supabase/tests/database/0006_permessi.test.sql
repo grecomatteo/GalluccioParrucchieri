@@ -5,15 +5,15 @@
 begin;
 \ir ../aiuti.psql
 
-select plan(107);
+select plan(114);
 
 select tables_are('public', array[
-  'appuntamenti', 'barbieri', 'barbieri_servizi', 'chiusure', 'clienti_senza_app', 'dispositivi_notifiche', 'impostazioni_salone',
-  'orari_settimanali', 'periodi_orario', 'profili', 'ruoli_utente', 'serie_appuntamenti', 'servizi'
+  'appuntamenti', 'barbieri', 'barbieri_servizi', 'carte', 'chiusure', 'clienti_senza_app', 'dispositivi_notifiche', 'impostazioni_salone',
+  'orari_settimanali', 'periodi_orario', 'premi', 'profili', 'ruoli_utente', 'serie_appuntamenti', 'servizi'
 ], 'le tabelle esposte dall''API sono solo queste');
 select functions_are('public', array['agenda_salone', 'aggiungi_staff', 'annulla_appuntamento', 'annullati_salone', 'anteprima_chiusura', 'anteprima_serie',
   'appuntamenti_fuori_orario', 'appuntamento_salone', 'avvisi_telegram', 'cambia_serie', 'cerca_clienti', 'chiudi_e_annulla', 'chiusure_salone', 'collega_avvisi_telegram', 'crea_serie', 'elimina_account',
-  'elimina_cliente_senza_app', 'elimina_periodo', 'elimina_servizio', 'esporta_miei_dati', 'ferma_serie', 'festivita_proposte', 'miei_appuntamenti', 'mio_ruolo',
+  'elimina_cliente_senza_app', 'elimina_periodo', 'elimina_servizio', 'esporta_miei_dati', 'ferma_serie', 'festivita_proposte', 'mia_carta', 'miei_appuntamenti', 'mio_ruolo',
   'orari_liberi', 'orari_liberi_salone', 'orari_salone', 'primi_posti_liberi', 'registra_dispositivo',
   'riapri_chiusura', 'riepilogo_chiusura', 'riordina_barbieri', 'riordina_servizi', 'ripeti_periodo', 'salone_annulla_appuntamento', 'salone_modifica_appuntamento', 'salone_nuovo_appuntamento', 'salone_segna_mancato', 'salva_orario',
   'salva_periodo', 'salva_servizi_barbiere', 'salva_servizio', 'scollega_avvisi_telegram', 'sposta_appuntamento', 'staff', 'tieni_fuori_orario', 'togli_staff'],
@@ -151,6 +151,14 @@ select function_privs_are('public', 'salva_servizi_barbiere', array['uuid', 'jso
 select function_privs_are('public', 'riordina_servizi', array['uuid[]'], 'authenticated', array['EXECUTE']);
 select function_privs_are('public', 'riordina_barbieri', array['uuid[]'], 'authenticated', array['EXECUTE']);
 select function_privs_are('public', 'elimina_servizio', array['uuid'], 'authenticated', array['EXECUTE']);
+-- Carta fedeltà (0053): le tabelle non si leggono dall'API; il cliente ha solo mia_carta().
+select table_privs_are('public', 'carte', 'anon', array[]::text[]);
+select table_privs_are('public', 'carte', 'authenticated', array[]::text[]);
+select table_privs_are('public', 'premi', 'anon', array[]::text[]);
+select table_privs_are('public', 'premi', 'authenticated', array[]::text[]);
+select table_privs_are('private', 'movimenti_carta', 'authenticated', array[]::text[]);
+select function_privs_are('public', 'mia_carta', array[]::text[], 'anon', array[]::text[]);
+select function_privs_are('public', 'mia_carta', array[]::text[], 'authenticated', array['EXECUTE']);
 -- Le funzioni interne (orari liberi 0020, spostamento 0021, coda 0023) non si chiamano da fuori: solo
 -- tramite orari_liberi, primi_posti_liberi e il trigger, che girano come proprietario.
 -- Motivo dell'annullamento e appuntamento sostituito li scrivono solo funzioni e trigger (R-19).
@@ -177,7 +185,9 @@ select is_empty($$
                       'scrivi_fasce', 'solo_proprietario', 'periodo_del_barbiere', 'controlla_barbiere',
                       'validita_periodo', 'controlla_disattivazione_barbiere', 'copia_orario_salone',
                       'accesso_staff', 'resta_un_proprietario', 'pulisci_storico_staff',
-                      'durata', 'durata_minima', 'buco_inutile', 'fascia_istanti', 'lascia_buco', 'istante_locale')
+                      'durata', 'durata_minima', 'buco_inutile', 'fascia_istanti', 'lascia_buco', 'istante_locale',
+                      'blocca_numero_timbri', 'regola_premi', 'muovi_carta', 'timbra_appuntamento',
+                      'crea_carta', 'riempi_carte', 'persi_per')
     and (case when r.rolname = 'public'
               then exists (select 1 from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
                            where a.grantee = 0 and a.privilege_type = 'EXECUTE')
