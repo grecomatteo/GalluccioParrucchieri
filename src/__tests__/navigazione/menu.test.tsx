@@ -6,6 +6,7 @@ import { act, useSyncExternalStore } from 'react';
 import Carta from '@/app/(cliente)/carta';
 import Informativa from '@/app/informativa';
 import Termini from '@/app/termini';
+import { segnaUscitaVoluta } from '@/lib/accesso/uscita';
 import { MenuCliente } from '@/lib/navigazione/menu-cliente';
 import { consumaRitorno, dimenticaRitorno } from '@/lib/ritorno';
 import { useSessione } from '@/lib/sessione';
@@ -200,6 +201,7 @@ describe('guardia delle schede', () => {
     collegato(true);
     const vista = await render(<Carta />);
 
+    segnaUscitaVoluta();
     collegato(false);
     await vista.rerender(<Carta />);
 
@@ -238,6 +240,7 @@ describe('guardia delle schede rimaste montate', () => {
   it('dopo un’uscita in vista, un nuovo arrivo senza accesso porta al benvenuto', async () => {
     collegato(true);
     const vista = await render(<Carta />);
+    segnaUscitaVoluta();
     collegato(false);
     await vista.rerender(<Carta />);
     expect(router.replace).toHaveBeenLastCalledWith('/');

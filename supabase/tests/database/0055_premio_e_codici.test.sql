@@ -7,7 +7,7 @@ set local timezone = 'Europe/Rome';
 select tests.svuota_salone();
 update public.impostazioni_salone set carta_timbri = 4, carta_sconto_percento = 20, giorni_conferma = 7, fuso_orario = 'Europe/Rome';
 
-select plan(65);
+select plan(77);
 
 create function pg_temp.errore(comando text)
 returns text
@@ -78,9 +78,9 @@ select is(pg_temp.errore('select public.salone_usa_codice(''ABCDEFGH'')'), '4250
 -- Timbri a mano
 
 select tests.come(:'marco');
-select is(pg_temp.dai(:'anna', 3), '{"timbri": 3, "premi_pronti": 0}'::jsonb, 'tre timbri a mano');
-select is(pg_temp.dai(:'franco', 4), '{"timbri": 0, "premi_pronti": 1}'::jsonb, 'anche a chi non ha l''app: carta piena');
-select is(pg_temp.dai(:'franco', -1), '{"timbri": 3, "premi_pronti": 0}'::jsonb, 'toglierne uno disfa il premio pronto');
+select is(pg_temp.dai(:'anna', 3), '{"timbri": 3, "premi_pronti": 0, "persi": 0}'::jsonb, 'tre timbri a mano');
+select is(pg_temp.dai(:'franco', 4), '{"timbri": 0, "premi_pronti": 1, "persi": 0}'::jsonb, 'anche a chi non ha l''app: carta piena');
+select is(pg_temp.dai(:'franco', -1), '{"timbri": 3, "premi_pronti": 0, "persi": 0}'::jsonb, 'toglierne uno disfa il premio pronto');
 select is(pg_temp.errore(format('select pg_temp.dai(%L, -4)', :'anna')), 'nessun_timbro', 'non più di quanti ce ne sono');
 select is(pg_temp.conto(:'anna'), '3 p0 u0 t0', 'e il rifiuto non cambia niente');
 select is(array[pg_temp.errore(format('select pg_temp.dai(%L, 0)', :'anna')),
@@ -96,12 +96,20 @@ select is(pg_temp.errore('select pg_temp.dai(gen_random_uuid(), 1)'), 'non_trova
 
 select gen_random_uuid() as r1 \gset
 select is(public.salone_muovi_timbri(:'bruno', 2, :'r1') || public.salone_muovi_timbri(:'bruno', 2, :'r1'),
-  '{"timbri": 2, "premi_pronti": 0}'::jsonb, 'stessa_richiesta_un_timbro');
+  '{"timbri": 2, "premi_pronti": 0, "persi": 0}'::jsonb, 'stessa_richiesta_un_timbro');
 select is(array[pg_temp.errore(format('select public.salone_muovi_timbri(%L, 2, %L)', :'anna', :'r1')),
   pg_temp.errore(format('select public.salone_muovi_timbri(%L, 1, %L)', :'bruno', :'r1'))],
   array['parametri_non_validi', 'parametri_non_validi'], 'la stessa richiesta con un altro cliente o un altro numero no');
-select is(pg_temp.dai(:'bruno', 12), '{"timbri": 2, "premi_pronti": 3}'::jsonb, 'dodici timbri in una volta: tre premi');
-select is(pg_temp.dai(:'bruno', -12), '{"timbri": 2, "premi_pronti": 0}'::jsonb, 'e si tolgono tutti');
+select gen_random_uuid() as r2 \gset
+select is(public.salone_muovi_timbri(:'bruno', 12, :'r2'), '{"timbri": 0, "premi_pronti": 1, "persi": 10}'::jsonb,
+  'dodici timbri con 2 sulla carta: un premio, gli altri dieci si perdono');
+select is(public.salone_muovi_timbri(:'bruno', 12, :'r2'), '{"timbri": 0, "premi_pronti": 1, "persi": 10}'::jsonb,
+  'la stessa richiesta risponde uguale, anche se ormai la carta è piena');
+select is(pg_temp.errore(format('select pg_temp.dai(%L, 1)', :'bruno')), 'carta_piena', 'a_carta_piena_niente_timbri_a_mano');
+select is(pg_temp.dai(:'bruno', -3), '{"timbri": 0, "premi_pronti": 1, "persi": 0}'::jsonb, 'toglierne tre: erano tra i persi');
+select is(pg_temp.dai(:'bruno', -9), '{"timbri": 2, "premi_pronti": 0, "persi": 0}'::jsonb, 'e togliendo gli altri nove si torna a due');
+select is(pg_temp.conto(:'bruno') || ' ' || (pg_temp.dai(:'bruno', 3) ->> 'persi'), '2 p0 u0 t1 1', 'aggiungerne tre: uno si perde');
+select is(pg_temp.dai(:'bruno', -3), '{"timbri": 2, "premi_pronti": 0, "persi": 0}'::jsonb, 'di nuovo due');
 
 -- ---------------------------------------------------------------------------------------------
 -- Il codice del cliente
@@ -160,7 +168,7 @@ select public.salone_leggi_codice(:'c3') as letto \gset
 select pg_temp.passa(:'p1', interval '4 minutes 59 seconds');
 select is(public.salone_usa_codice(:'c3'), jsonb_build_object('usato_il', now(), 'ripetuta', false),
   'letto_in_tempo_si_applica_fino_a_cinque_minuti');
-select is(pg_temp.conto(:'anna'), '1 p1 u1 t0', 'un premio usato, l''altro resta');
+select is(pg_temp.conto(:'anna'), '0 p0 u1 t0', 'premio usato: la carta riparte da zero');
 select is(public.salone_usa_codice(:'c3'), jsonb_build_object('usato_il', now(), 'ripetuta', true), 'ripetuta_dalla_stessa_persona');
 select pg_temp.passa(:'p1', interval '1 hour');
 select is(public.salone_usa_codice(:'c3') ->> 'ripetuta', 'true', 'anche se intanto il codice è scaduto');
@@ -184,6 +192,10 @@ select is((pg_temp.dettaglio(:'c3')::jsonb ->> 'usato_il')::timestamptz, now(), 
 select tests.come(:'marco');
 select pg_temp.usato_da_tempo(:'p1', interval '5 minutes');
 select is(pg_temp.errore(format('select public.salone_usa_codice(%L)', :'c3')), 'premio_gia_usato', 'dopo cinque minuti non è più una ripetizione');
+select tests.come(:'anna');
+select is(pg_temp.errore('select public.mio_codice_premio()'), 'premio_non_pronto', 'e finché non si riempie di nuovo non c''è un codice');
+select tests.come(:'marco');
+select pg_temp.dai(:'anna', 4);
 select tests.come(:'anna');
 select isnt(public.mio_codice_premio() ->> 'premio_id', :'p1', 'il codice dopo è per il premio dopo');
 
@@ -229,6 +241,21 @@ select pg_temp.usato_da_tempo(:'p3', interval '9 days');
 select is(pg_temp.errore(format('select public.salone_rimetti_premio(%L)', :'p3')), 'oltre_limite', 'il barbiere dopo una settimana no');
 select tests.come(:'luigi');
 select lives_ok(format('select public.salone_rimetti_premio(%L)', :'p3'), 'il proprietario sì');
+
+-- rimesso_la_carta_torna_piena: i timbri presi dopo si perdono, anche se intanto è nato un altro premio.
+select public.salone_usa_premio(:'p3');
+select pg_temp.dai(:'franco', 3);
+select public.salone_rimetti_premio(:'p3');
+select is(pg_temp.conto(:'franco'), '0 p1 u0 t1', 'rimesso_la_carta_torna_piena');
+select is(pg_temp.errore(format('select pg_temp.dai(%L, 1)', :'franco')), 'carta_piena', 'e non ne prende altri');
+select pg_temp.dai(:'franco', -3);
+select is(pg_temp.conto(:'franco'), '0 p1 u0 t1', 'quei tre si possono ancora togliere');
+select public.salone_usa_premio(:'p3');
+select pg_temp.dai(:'franco', 5);
+select public.salone_rimetti_premio(:'p3');
+select is(pg_temp.conto(:'franco'), '0 p2 u0 t1', 'rimesso con un altro premio già pronto: restano tutti e due');
+select public.salone_usa_premio(:'p3');
+select is(pg_temp.conto(:'franco'), '0 p1 u1 t1', 'usato il più vecchio, la carta è ancora piena');
 
 -- ---------------------------------------------------------------------------------------------
 -- Generatore, pulizia, eliminazione

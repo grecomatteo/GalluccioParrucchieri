@@ -1157,6 +1157,7 @@ const schermate = [
 // schermata: lo controlla scripts/__tests__/schermate-copertura.test.js (anche per le future).
 const rotteSenzaSchermata = {
   '/catalogo': 'catalogo dei componenti, solo in sviluppo: non arriva sul sito né negli store',
+  '/prova-carta': 'carta fedeltà da sola per misurarne la fluidità, solo in sviluppo',
   '/notifiche':
     'solo sul telefono, dopo il primo accesso: sul sito porta alla Home (T2-03); test in src/__tests__/notifiche/',
 };

@@ -199,10 +199,13 @@ begin
           'servizio', s.nome,
           'stato', m.stato,
           'confermato', m.stato = 'svolto' or m.confermato_il is not null,
-          -- Venuto, dà un timbro? No senza cliente, e no se il suo timbro è già stato consumato.
-          'prende_timbro', coalesce(p.id, k.id) is not null and (m.stato = 'svolto' or not exists (
-            select 1 from private.movimenti_carta t
-            where t.appuntamento_id = m.id and t.tipo = 'taglio' and t.annullato_il is null)),
+          -- Venuto, dà un timbro? No senza cliente, no a carta piena (T4-01), e no se il suo
+          -- timbro è già stato consumato. Per chi è già svolto vale quello che è successo.
+          'prende_timbro', coalesce(p.id, k.id) is not null
+            and case when m.stato = 'svolto' then coalesce(t.quantita = 1, true)
+                     else t.quantita is null and piena.si is null end,
+          'carta_piena', case when m.stato = 'svolto' then coalesce(t.quantita = 0, false)
+                              else t.quantita is null and piena.si is not null end,
           'versione', m.aggiornato_il)
         order by m.inizio, b.ordine, m.id) filter (where m.inizio <= now()), '[]'::jsonb))
     from miei m
@@ -210,6 +213,15 @@ begin
     join public.servizi s on s.id = m.servizio_id
     left join public.profili p on p.id = m.cliente_id
     left join public.clienti_senza_app k on k.id = m.cliente_senza_app_id
+    -- Il movimento vivo di questo appuntamento, uno al più (indice unico).
+    left join private.movimenti_carta t
+      on t.appuntamento_id = m.id and t.tipo = 'taglio' and t.annullato_il is null
+    left join public.carte cp on cp.cliente_id = p.id
+    left join public.carte ck on ck.cliente_senza_app_id = k.id
+    left join lateral (
+      select true as si from public.premi r
+      where r.carta_id = coalesce(cp.id, ck.id) and r.stato = 'pronto' limit 1
+    ) piena on true
   );
 end;
 $$;
@@ -328,7 +340,8 @@ begin
     'venuti', cardinality(si),
     'non_venuti', cardinality(no),
     -- Le carte sono nostre fino alla fine: i movimenti nuovi su di loro li ha fatti questa conferma.
-    'timbri', count(*) filter (where m.tipo = 'taglio'),
+    'timbri', count(*) filter (where m.tipo = 'taglio' and m.quantita = 1),
+    'carta_piena', count(*) filter (where m.tipo = 'taglio' and m.quantita = 0),
     'premi', count(*) filter (where m.tipo = 'carta_piena'),
     'restano', (
       select count(*) from public.appuntamenti a
@@ -353,8 +366,8 @@ as $$
 declare
   a public.appuntamenti;
   verso public.stato_appuntamento := case when venuto then 'svolto' else 'mancato' end;
-  prima bigint;
-  dopo bigint;
+  prima smallint;
+  dopo smallint;
 begin
   if not (select private.e_staff()) then
     raise exception 'Solo il salone' using errcode = '42501';
@@ -375,8 +388,9 @@ begin
     perform private.rifiuta_conferma('non_ancora_iniziato');
   end if;
 
-  -- Il timbro vivo di questo appuntamento, prima e dopo: dice cosa è successo alla carta.
-  select m.id into prima from private.movimenti_carta m
+  -- Il movimento vivo di questo appuntamento, prima e dopo: dice cosa è successo alla carta. Vale 1,
+  -- o 0 se il taglio è stato fatto a carta piena.
+  select m.quantita into prima from private.movimenti_carta m
   where m.appuntamento_id = a.id and m.tipo = 'taglio' and m.annullato_il is null;
   if a.stato <> verso or a.confermato_il is null then
     perform private.inizia_operazione_salone();
@@ -386,13 +400,15 @@ begin
     returning x.aggiornato_il into a.aggiornato_il;
     perform private.finisci_operazione_salone();
   end if;
-  select m.id into dopo from private.movimenti_carta m
+  select m.quantita into dopo from private.movimenti_carta m
   where m.appuntamento_id = a.id and m.tipo = 'taglio' and m.annullato_il is null;
 
   return jsonb_build_object(
     'timbro', case
       when a.stato = verso then 'nessuno'
-      when prima is null and dopo is not null then 'dato'
+      when prima is null and dopo = 0 then 'carta_piena'
+      when prima is null and dopo = 1 then 'dato'
+      when prima = 0 then 'nessuno'
       when prima is not null and dopo is null then 'tolto'
       when prima is not null then 'consumato'
       else 'nessuno' end,

@@ -213,7 +213,7 @@ select is_empty($$
                       'crea_carta', 'riempi_carte', 'giorni_per_confermare', 'puo_confermare',
                       'rifiuta_conferma', 'nome_breve_scheda',
                       'codice_casuale', 'codice_pulito', 'blocca_carta', 'rifiuta_premio_usato', 'blocca_codice',
-                      'usa_premio', 'blocca_premio', 'pulisci_fedelta')
+                      'usa_premio', 'blocca_premio', 'pulisci_fedelta', 'persi_per')
     and (case when r.rolname = 'public'
               then exists (select 1 from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
                            where a.grantee = 0 and a.privilege_type = 'EXECUTE')

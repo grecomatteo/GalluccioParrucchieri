@@ -1,4 +1,4 @@
-import { QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { Linking } from 'react-native';
@@ -13,7 +13,9 @@ import { useSessione } from '@/lib/sessione';
 import { supabase } from '@/lib/supabase';
 import type { Fascia } from '@/theme';
 
+const mockInVista = jest.fn(() => true);
 jest.mock('expo-router', () => ({
+  useIsFocused: () => mockInVista(),
   router: { push: jest.fn(), replace: jest.fn() },
   Link: ({ children }: { children: unknown }) => children,
 }));
@@ -102,16 +104,28 @@ async function mostraHome(r: Record<string, Esito> = risposte(), rilegge = false
     queries: { retry: false, ...(rilegge ? {} : { staleTime: Infinity }) },
   });
   clienti.push(client);
-  await render(
+  const vista = await render(
     <QueryClientProvider client={client}>
       <Home />
     </QueryClientProvider>,
   );
-  return finto;
+  /** Va su un'altra scheda e torna: la Home resta montata, cambia solo se è in vista. */
+  async function escieTorna() {
+    for (const inVista of [false, true]) {
+      mockInVista.mockReturnValue(inVista);
+      await vista.rerender(
+        <QueryClientProvider client={client}>
+          <Home />
+        </QueryClientProvider>,
+      );
+    }
+  }
+  return { ...finto, escieTorna };
 }
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockInVista.mockReturnValue(true);
   mockArchivio.clear();
   mockFascia.mockReturnValue('compatta');
   dimenticaRitorno();
@@ -299,6 +313,52 @@ describe('dati parziali e rete assente', () => {
     expect(screen.getByLabelText('Martedì: 9:00 – 13:00')).toBeTruthy();
     expect(screen.queryByTestId('errore-salone')).toBeNull();
     expect(screen.queryByTestId('errore-barbieri')).toBeNull();
+  });
+
+  describe('con dati letti da poco (prova 0.3.0, P2)', () => {
+    const avviso = 'Dati non aggiornati: controlla la connessione.';
+    const letture = (c: { tabella: string; metodo: string }[]) =>
+      c.filter((x) => x.tabella === 'appuntamenti' && x.metodo === 'select').length;
+
+    it('tornando sulla Home senza rete lo dice, e smette quando la rete torna', async () => {
+      collegato(true);
+      const r = risposte();
+      const { escieTorna } = await mostraHome(r);
+      expect(await screen.findByText('Ciao, Marco')).toBeTruthy();
+      r.appuntamenti = rete;
+      await escieTorna();
+      expect(await screen.findByText(avviso)).toBeTruthy();
+      expect(screen.getByText('Ciao, Marco')).toBeTruthy();
+      r.appuntamenti = { data: [], error: null };
+      await escieTorna();
+      await waitFor(() => expect(screen.queryByText(avviso)).toBeNull());
+    });
+
+    it('il visitatore che torna non rilegge niente', async () => {
+      collegato(false);
+      const { chiamate, escieTorna } = await mostraHome();
+      expect(await screen.findByTestId('contatto-telefono')).toBeTruthy();
+      const prima = chiamate.length;
+      await escieTorna();
+      expect(chiamate).toHaveLength(prima);
+    });
+
+    it('all’apertura l’appuntamento si legge una volta sola', async () => {
+      collegato(true);
+      const { chiamate } = await mostraHome();
+      expect(await screen.findByText('Ciao, Marco')).toBeTruthy();
+      expect(letture(chiamate)).toBe(1);
+    });
+
+    it('se il browser dice "senza rete" l’avviso compare subito', async () => {
+      collegato(false);
+      await mostraHome();
+      expect(await screen.findByTestId('contatto-telefono')).toBeTruthy();
+      await act(async () => onlineManager.setOnline(false));
+      expect(screen.getByText(avviso)).toBeTruthy();
+      await act(async () => onlineManager.setOnline(true));
+      await waitFor(() => expect(screen.queryByText(avviso)).toBeNull());
+    });
   });
 
   it('mentre carica mostra gli skeleton, non uno schermo vuoto', async () => {
