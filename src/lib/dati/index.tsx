@@ -1,5 +1,5 @@
 // Provider del livello dati, montato una volta in src/app/_layout.tsx.
-import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
+import { QueryClientProvider, type Query, type QueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, type ReactNode } from 'react';
 
 import { dimenticaTimbriVisti } from '@/lib/carta/memoria';
@@ -22,10 +22,13 @@ export function DatiProvider({ children, client = clientDati }: Props) {
   );
 }
 
+/** Tutto ha l'id dell'account nella chiave tranne i dati pubblici del salone (`['salone', …]`). */
+const personale = (q: Query) => q.queryKey[0] !== 'salone';
+
 /**
  * Quando un account esce o al suo posto ne entra un altro, i suoi dati lasciano la cache: le letture
  * non in uso si tolgono, quelle in uso tornano allo stato iniziale (le schermate montate mostrano
- * lo skeleton, non i dati di prima) e si rileggono. In più, ogni dato personale ha l'id
+ * lo skeleton, non i dati di prima). In più, ogni dato personale ha l'id
  * dell'account nella chiave (`['profilo', idUtente]`), così un account non legge mai la voce di un
  * altro nemmeno nell'attimo prima di questo effetto. Chi entra da visitatore tiene i dati pubblici
  * già letti (orari, contatti). Con la cache se ne va dal
@@ -44,7 +47,15 @@ function SvuotaAlCambioDiAccount({ client }: { client: QueryClient }) {
     if (utente === null || (prima && prima !== utente)) dimenticaTimbriVisti();
     if (!prima || prima === utente) return;
     client.removeQueries({ type: 'inactive' });
-    void client.resetQueries();
+    // Questo effetto gira prima di quelli delle schermate, che stanno ancora leggendo con la
+    // chiave di prima: un `resetQueries` rifarebbe quelle letture senza sessione, e il server
+    // risponde 401 (0.3.0-P24). Si svuotano senza rileggere; i dati pubblici invece si rileggono,
+    // ma restano in vista.
+    for (const lettura of client.getQueryCache().findAll({ predicate: personale })) {
+      void lettura.cancel({ silent: true });
+      lettura.reset();
+    }
+    void client.invalidateQueries({ predicate: (q) => !personale(q) });
   }, [caricamento, client, utente]);
 
   return null;

@@ -10,12 +10,8 @@ import { CardEvidenziata } from '@/components/card-evidenziata';
 import { Pillola } from '@/components/pillola';
 import { giornoEstesoEOra, giornoNumeroEOra, siPuoSpostare, useAdessoAl } from '@/lib/appuntamenti';
 import { useAggiungiAlCalendario } from '@/lib/calendario/usa';
-import {
-  cosaAppuntamento,
-  prezzoBreve,
-  type Contatti,
-  type ProssimoAppuntamento,
-} from '@/lib/salone';
+import { prezzoSeCe } from '@/lib/prezzo';
+import { cosaAppuntamento, type Contatti, type ProssimoAppuntamento } from '@/lib/salone';
 import { tema } from '@/theme';
 
 export type DatiCardProssimo = Omit<ProssimoAppuntamento, 'servizioAttivo'> & {
@@ -63,7 +59,7 @@ export function CardProssimoAppuntamento({
 
   // Il prezzo grande in trasparenza è decorativo: scritto anche accanto al servizio, così si
   // legge e lo screen reader lo dice.
-  const prezzo = prezzoBreve(a.prezzoCentesimi);
+  const prezzo = prezzoSeCe(a.prezzoCentesimi);
   const cosa = cosaAppuntamento(a);
   return (
     <View style={{ gap: tema.spazio.xs }}>
@@ -73,7 +69,8 @@ export function CardProssimoAppuntamento({
         titolo={giornoNumeroEOra(a.inizio, fuso)}
         etichettaTitolo={giornoEstesoEOra(a.inizio, fuso, adesso)}
         sottotitolo={prezzo ? `${cosa} · ${prezzo}` : cosa}
-        numeroDiSfondo={prezzo}
+        // Grande e tagliato dal bordo: senza lo spazio, o il simbolo uscirebbe tutto.
+        numeroDiSfondo={prezzo?.replace(/\s/, '')}
       >
         <Pillola
           titolo="Aggiungi al calendario"

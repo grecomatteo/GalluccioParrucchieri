@@ -8,7 +8,7 @@ import { ariaSito } from '@/components/accessibilita';
 import { Icona, type NomeIcona } from '@/components/icona';
 import { Testo } from '@/components/testo';
 import { conScalaDelSito } from '@/theme/scala-sito';
-import { propsTesto, tema } from '@/theme';
+import { propsTesto, stileCampo, tema } from '@/theme';
 
 /** Riferimento a un campo, per spostare il cursore: `useRef<RiferimentoCampo>(null)`. */
 export type RiferimentoCampo = ComponentRef<typeof TextInput>;
@@ -80,7 +80,7 @@ export function Campo({
           }}
           {...props}
           style={[
-            conScalaDelSito(propsTesto('corpo').style),
+            conScalaDelSito(props.multiline ? propsTesto('corpo').style : stileCampo('corpo')),
             {
               color: tema.colori.testo,
               minHeight: tema.misura.campo,

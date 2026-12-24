@@ -1,7 +1,7 @@
 // Azioni con icona e scritta in fila: Chiama, WhatsApp, Sposta, Annulla. Nel dettaglio di un
 // appuntamento e nella scheda del cliente.
 import type { ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 
 import { spazioSuSito } from '@/components/accessibilita';
 import { Icona, type NomeIcona } from '@/components/icona';
@@ -16,6 +16,10 @@ export function RigaAzioni({ children }: { children: ReactNode }) {
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: tema.spazio.xs }}>{children}</View>
   );
 }
+
+/** Sotto questa larghezza quattro tessere in fila non ci stanno: due per riga, tutte uguali. */
+const larghezzaPerQuattro =
+  tema.misura.tesseraIcona * 4 + tema.spazio.xs * 3 + tema.spazio.margineSchermata * 2;
 
 export function TesseraAzione({
   titolo,
@@ -37,6 +41,7 @@ export function TesseraAzione({
   testID: string;
 }) {
   const grande = useInColonna();
+  const stretta = useWindowDimensions().width < larghezzaPerQuattro;
   const spento = disattivato || !onPress;
   const colore = pericolo ? 'pericolo' : 'testo';
   return (
@@ -50,7 +55,7 @@ export function TesseraAzione({
       aria-disabled={spento}
       style={({ pressed }) => ({
         flexGrow: 1,
-        flexBasis: grande ? '100%' : 0,
+        flexBasis: grande ? '100%' : stretta ? '40%' : 0,
         minWidth: tema.misura.tesseraIcona,
         minHeight: tema.misura.tesseraIcona,
         paddingVertical: tema.spazio.s,
@@ -68,7 +73,7 @@ export function TesseraAzione({
       {marchio ? (
         <Marchio nome="whatsapp" />
       ) : icona ? (
-        <Icona nome={icona} colore={colore} decorativa />
+        <Icona nome={icona} misura="tessera" colore={colore} decorativa />
       ) : null}
       <Testo stile="secondario" colore={colore} numberOfLines={1}>
         {titolo}

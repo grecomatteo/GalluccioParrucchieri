@@ -53,7 +53,7 @@ import {
   type DettaglioAppuntamento,
   type ErroreSalone,
 } from '@/lib/gestionale';
-import { prezzoEsteso } from '@/lib/prenotazione';
+import { prezzoInEuro } from '@/lib/prezzo';
 import { telefonoLeggibile, useSalone } from '@/lib/salone';
 import { partiNelFuso } from '@/lib/salone/fuso';
 import { conArticolo, conPunto } from '@/lib/testi-comuni';
@@ -400,7 +400,7 @@ function Dettaglio({
 
   const voci: VoceValore[] = [
     { etichetta: 'Quando', valore: quandoTesto(d.inizio, d.fine, fuso, adesso) },
-    { etichetta: 'Servizio', valore: `${d.servizio} · ${prezzoEsteso(d.prezzoCentesimi)}` },
+    { etichetta: 'Servizio', valore: `${d.servizio} · ${prezzoInEuro(d.prezzoCentesimi)}` },
     { etichetta: 'Barbiere', valore: d.barbiere },
   ];
   if (d.serieId) {
@@ -546,7 +546,7 @@ function Dettaglio({
       {serieAttiva ? (
         <Pulsante
           titolo="Ferma l’appuntamento fisso"
-          variante="secondario"
+          variante="pericolo"
           disattivato={soloLettura}
           onPress={() => {
             setRifiuto(null);

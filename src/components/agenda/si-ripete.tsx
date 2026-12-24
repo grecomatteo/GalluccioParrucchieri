@@ -5,7 +5,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { AzioneTesto } from '@/components/azione-testo';
 import { GruppoScelte } from '@/components/gruppo-scelte';
 import { ErroreSezione } from '@/components/home/sezione';
 import {
@@ -15,6 +14,7 @@ import {
   type Mese,
 } from '@/components/mini-calendario';
 import { leggiData, testoData } from '@/components/mini-calendario/mese';
+import { Pillola } from '@/components/pillola';
 import { RigaSelezionabile } from '@/components/riga-selezionabile';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Etichetta, Testo } from '@/components/testo';
@@ -195,9 +195,10 @@ export function ProssimeDate({ lettura, barbiere, ora, anno }: PropsProssimeDate
             })}
           </View>
           {a.date.length > dateVisibili ? (
-            <AzioneTesto
+            <Pillola
               titolo={tutte ? 'Mostra meno date' : `Mostra tutte le ${a.date.length} date`}
               onPress={() => setTutte((t) => !t)}
+              style={{ alignSelf: 'flex-start' }}
               testID="tutte-le-date"
             />
           ) : null}

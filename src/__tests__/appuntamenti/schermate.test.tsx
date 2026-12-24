@@ -210,7 +210,7 @@ describe('elenco degli appuntamenti', () => {
     expect(screen.getByText('Gio 10 · 17:30')).toBeTruthy();
     // La stessa card della Home: lo screen reader sente la data per esteso, come nelle righe.
     expect(screen.getByLabelText('Giovedì 10 dicembre alle 17:30')).toBeTruthy();
-    expect(screen.getByText(/^Sfumatura con Luigi · \d+(,\d{2})?€$/)).toBeTruthy();
+    expect(screen.getByText(/^Sfumatura con Luigi · \d+(,\d{2})? €$/)).toBeTruthy();
     // Qui la pillola di destra è sempre "Dettagli", anche quando si potrebbe spostare.
     expect(screen.queryByTestId('primo-prossimo-sposta')).toBeNull();
     await fireEvent.press(screen.getByTestId('primo-prossimo-dettagli'));
@@ -386,7 +386,7 @@ describe('dettaglio e disdetta', () => {
     ).toBeTruthy();
     expect(screen.getByLabelText('Servizio: Sfumatura')).toBeTruthy();
     expect(screen.getByLabelText('Durata: 40 minuti')).toBeTruthy();
-    expect(screen.getByLabelText('Da pagare in salone: 22,00 €')).toBeTruthy();
+    expect(screen.getByLabelText('Da pagare in salone: 22 €')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Disdici l’appuntamento' })).toBeTruthy();
   });
 
@@ -408,11 +408,7 @@ describe('dettaglio e disdetta', () => {
       }),
     );
     expect(chiamate.filter((c) => c.tabella === 'rpc:annulla_appuntamento')).toEqual([
-      {
-        tabella: 'rpc:annulla_appuntamento',
-        metodo: 'rpc',
-        argomenti: [{ appuntamento_id: PROSSIMO }],
-      },
+      expect.objectContaining({ argomenti: [{ appuntamento_id: PROSSIMO }] }),
     ]);
     // L'esito si è visto: la notifica "disdetta" con l'app aperta non lo ripete.
     expect(mostraInPrimoPiano({ tipo: 'disdetta', appuntamento_id: PROSSIMO })).toBe(false);
@@ -438,9 +434,10 @@ describe('dettaglio e disdetta', () => {
       rpc: (nome: string, argomenti?: Record<string, unknown>) => {
         chiamate.push({ tabella: `rpc:${nome}`, metodo: 'rpc', argomenti: [argomenti] });
         if (nome === 'annulla_appuntamento') {
-          return new Promise((r) => {
+          const richiesta = new Promise((r) => {
             risolvi = r;
           });
+          return Object.assign(richiesta, { abortSignal: () => richiesta });
         }
         return Promise.resolve({ data: tutti, error: null });
       },
@@ -551,7 +548,7 @@ describe('dettaglio e disdetta', () => {
     const { Contenitore } = prepara();
     await render(<Appuntamento />, { wrapper: Contenitore });
     expect(await screen.findByTestId('stato')).toHaveTextContent('Fatto');
-    expect(screen.getByLabelText('Prezzo: 22,00 €')).toBeTruthy();
+    expect(screen.getByLabelText('Prezzo: 22 €')).toBeTruthy();
     expect(screen.queryByTestId('disdici')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Aggiungi al calendario' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Chiama il salone' })).toBeNull();

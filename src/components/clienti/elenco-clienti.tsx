@@ -7,6 +7,7 @@ import { ariaSito, spazioSuSito } from '@/components/accessibilita';
 import { PilloleBarbieri } from '@/components/agenda/testata-agenda';
 import { Avatar } from '@/components/avatar';
 import { Campo } from '@/components/campo';
+import { Icona } from '@/components/icona';
 import { ErroreSezione } from '@/components/home/sezione';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Etichetta, Testo, Titolo } from '@/components/testo';
@@ -95,6 +96,7 @@ export function ElencoClienti({ attiva, scelto = null, onApri }: PropsElencoClie
             </View>
             <Campo
               etichetta="Cerca un cliente"
+              icona="cerca"
               placeholder="Nome, cognome o telefono"
               value={scritto}
               onChangeText={setScritto}
@@ -209,6 +211,7 @@ const RigaCliente = memo(function RigaCliente({
           </Testo>
         ) : null}
       </View>
+      {inColonna ? null : <Icona nome="avanti" colore="testoSecondario" decorativa />}
     </Pressable>
   );
 });

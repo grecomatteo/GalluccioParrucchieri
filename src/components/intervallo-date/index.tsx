@@ -52,7 +52,7 @@ export type PropsIntervalloDate = {
 
 /** "Gio 10 dicembre": il giorno scritto nel campo. */
 export function giornoBreve(data: DataCalendario): string {
-  return `${siglaGiorno(giornoDellaSettimana(data) as Giorno)} ${data.giorno} ${nomeMese(data.mese)}`;
+  return `${siglaGiorno(giornoDellaSettimana(data) as Giorno)} ${data.giorno} ${nomeMese(data.mese).slice(0, 3)}`;
 }
 
 /**

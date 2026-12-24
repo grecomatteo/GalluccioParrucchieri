@@ -281,8 +281,7 @@ function Modulo({
           />
           <Pulsante
             titolo="Elimina il periodo"
-            variante="secondario"
-            icona="elimina"
+            variante="pericolo"
             onPress={() => setPannello({ tipo: 'elimina' })}
             disattivato={soloLettura || modificato || inCorso}
             testID="elimina-periodo"
@@ -330,7 +329,7 @@ function Modulo({
               testID="conferma-elimina-periodo"
             />
             <Pulsante
-              titolo="Annulla"
+              titolo="No, lo tengo"
               variante="secondario"
               disattivato={eliminazione.isPending}
               onPress={() => setPannello(null)}

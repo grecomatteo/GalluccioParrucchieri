@@ -149,16 +149,18 @@ export default function IlMioAccount() {
           />
         </GruppoRighe>
 
-        <View style={{ gap: tema.spazio.m, alignItems: 'flex-start' }}>
-          <RigaDiElenco
-            titolo="Esci"
-            sottotitolo={inCorso === 'esci' ? 'Esco…' : undefined}
-            inCorso={inCorso !== null}
-            icona="esci"
-            onPress={() => void esegui('esci', () => esciDalDispositivo(supabase()))}
-            separatore={false}
-            style={{ alignSelf: 'stretch' }}
-          />
+        <View style={{ gap: tema.spazio.m }}>
+          <GruppoRighe>
+            <RigaDiElenco
+              titolo="Esci"
+              sottotitolo={inCorso === 'esci' ? 'Esco…' : undefined}
+              inCorso={inCorso !== null}
+              icona="esci"
+              onPress={() => void esegui('esci', () => esciDalDispositivo(supabase()))}
+              separatore={false}
+              freccia={false}
+            />
+          </GruppoRighe>
           <Pulsante
             titolo="Elimina l'account"
             variante="pericolo"

@@ -2,7 +2,7 @@
 // passo 2 sostituisce sé stesso con questa rotta, quindi "indietro" non riporta a un orario già
 // preso). "Fine" e il tasto indietro di Android portano alla Home; un id che non è un uuid porta
 // al passo 1.
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef } from 'react';
 import { BackHandler } from 'react-native';
 
@@ -20,6 +20,7 @@ export default function Confermato() {
   // Il router del contesto: aperta da un indirizzo, la schermata si disegna prima che il router
   // importato sia pronto a navigare (come in RichiedeAccesso).
   const router = useRouter();
+  const navigazione = useNavigation();
   const parametri = useLocalSearchParams<{ id?: string | string[] }>();
   const id = parametroUuid(parametri.id);
 
@@ -31,11 +32,14 @@ export default function Confermato() {
     (dove: '/' | '/appuntamenti') => {
       if (uscita.current) return;
       uscita.current = true;
+      // Senza animazione: si cambia scheda nello stesso momento, e l'uscita lasciata a metà si
+      // rivedeva tornando su Prenota (0.3.0-P25).
+      navigazione.setOptions({ animation: 'none' });
       if (router.canDismiss()) router.dismissAll();
       else router.replace('/prenota');
       router.navigate(dove);
     },
-    [router],
+    [router, navigazione],
   );
   const fine = useCallback(() => esci('/'), [esci]);
 

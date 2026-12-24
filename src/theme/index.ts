@@ -1,7 +1,7 @@
 // Unico punto di ingresso del design system nel codice: `import { tema } from '@/theme'`.
 // Riprende design/tokens.json (mai copiato a mano) e lo espone con nomi in camelCase.
 import { useSyncExternalStore } from 'react';
-import { Platform, useWindowDimensions } from 'react-native';
+import { Platform, useWindowDimensions, type TextStyle } from 'react-native';
 
 import { curvaBezier, mappaChiavi, ombraCss } from './conversioni';
 import { testo, type NomeStile } from './testo';
@@ -163,4 +163,14 @@ export function propsTesto(nome: NomeStile) {
   return scalaMassima === undefined
     ? { style: stile }
     : { style: stile, maxFontSizeMultiplier: scalaMassima };
+}
+
+/**
+ * Lo stile per un campo a riga singola: senza interlinea. Su iPhone un `TextInput` con `lineHeight`
+ * più alta del carattere scrive in fondo alla riga invece che al centro (0.3.0-P20); l'altezza del
+ * campo la dà già `minHeight`. Nei campi a più righe l'interlinea serve: lì va `propsTesto`.
+ */
+export function stileCampo(nome: NomeStile): TextStyle {
+  const { lineHeight: _, ...stile } = tema.testo[nome].stile;
+  return stile;
 }

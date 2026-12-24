@@ -296,7 +296,7 @@ describe('i tuoi tagli', () => {
       'taglio-t1',
     ]);
     expect(screen.getByText('con Luigi · Gio 19 nov')).toBeTruthy();
-    expect(screen.getAllByText('22€')).toHaveLength(2);
+    expect(screen.getAllByText('22 €')).toHaveLength(2);
   });
 
   it('"Riprenota" apre il passo 2 con lo stesso servizio e barbiere', async () => {

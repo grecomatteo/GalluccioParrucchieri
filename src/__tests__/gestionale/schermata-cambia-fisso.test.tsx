@@ -382,7 +382,7 @@ describe('rinnovo', () => {
 
   it('riparte dalla data dopo l’ultima, stessa ora e cadenza, fine a sei mesi', async () => {
     await apriFisso('rinnova', dettaglio({}, vicina));
-    expect(screen.getByText('Rinnova')).toBeOnTheScreen();
+    expect(screen.getByText('Rinnova.')).toBeOnTheScreen();
     expect(screen.getByTestId('stai-spostando')).toHaveTextContent(/Rinnovi/);
     expect(screen.getByLabelText('Fino al: Mercoledì 30 giugno 2027')).toBeOnTheScreen();
     expect(mockRichiesteAnteprima.at(-1)).toEqual({

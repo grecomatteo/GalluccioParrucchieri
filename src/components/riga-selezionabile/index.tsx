@@ -28,7 +28,7 @@ export type PropsRigaSelezionabile = {
   /** Accanto al nome, più piccolo ("30 min"). */
   dettaglio?: string;
   sottotitolo?: string;
-  /** A destra, nel font dei numeri ("22€"). */
+  /** A destra, nel font dei numeri ("22 €"). */
   valore?: string;
   selezionata: boolean;
   onPress: () => void;

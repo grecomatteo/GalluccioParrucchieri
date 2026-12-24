@@ -4,22 +4,22 @@
 import { ActivityIndicator, Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Icona, type NomeIcona } from '@/components/icona';
+import { useDentroPannello } from '@/components/pannello/tono';
 import { Testo } from '@/components/testo';
 import { scalaMassimaControlli } from '@/theme/scala-sito';
 import { tema, type NomeColore } from '@/theme';
 
 export type VariantePulsante = 'principale' | 'secondario' | 'pericolo' | 'suOro';
 
-const aspetto: Record<
-  VariantePulsante,
-  {
-    fondo: NomeColore | 'trasparente';
-    premuto: NomeColore;
-    bordo?: NomeColore;
-    testo: NomeColore;
-    altezza: number;
-  }
-> = {
+type Aspetto = {
+  fondo: NomeColore | 'trasparente';
+  premuto: NomeColore;
+  bordo?: NomeColore;
+  testo: NomeColore;
+  altezza: number;
+};
+
+const aspetto: Record<VariantePulsante, Aspetto> = {
   principale: {
     fondo: 'oro',
     premuto: 'oro',
@@ -46,6 +46,14 @@ const aspetto: Record<
     testo: 'pericolo',
     altezza: tema.misura.pulsanteSecondario,
   },
+};
+
+/** Dentro un pannello, che ha già il fondo `superficie`. */
+const secondarioNelPannello: Aspetto = {
+  ...aspetto.secondario,
+  fondo: 'superficieAlta',
+  premuto: 'bordoForte',
+  bordo: 'bordoForte',
 };
 
 export type PropsPulsante = {
@@ -76,7 +84,8 @@ export function Pulsante({
   style,
   testID,
 }: PropsPulsante) {
-  const a = aspetto[variante];
+  const nelPannello = useDentroPannello();
+  const a = nelPannello && variante === 'secondario' ? secondarioNelPannello : aspetto[variante];
   const fermo = disattivato || inCaricamento;
   const coloreFondo = (nome: NomeColore | 'trasparente') =>
     nome === 'trasparente' ? 'transparent' : tema.colori[nome];

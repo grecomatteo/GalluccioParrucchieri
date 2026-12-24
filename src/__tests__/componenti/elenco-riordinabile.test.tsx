@@ -113,6 +113,47 @@ describe('ElencoRiordinabile sul telefono', () => {
     annuncia.mockRestore();
   });
 
+  it('senza trascinare: un tocco sulla maniglia apre "Sposta su" e "Sposta giù", un altro li chiude', async () => {
+    await render(<ElencoDiProva />);
+    const tocca = (indice: number) =>
+      act(() =>
+        fireGestureHandler(getByGestureTestId(`tocca-${indice}`), [
+          { state: State.BEGAN },
+          { state: State.ACTIVE },
+          { state: State.END },
+        ]),
+      );
+    expect(screen.queryByRole('button', { name: 'Sposta giù Taglio' })).toBeNull();
+    await tocca(0);
+    expect(screen.getByRole('button', { name: 'Sposta su Taglio' })).toBeDisabled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Sposta giù Taglio' }));
+    expect(ordine()).toEqual(['Barba', 'Taglio', 'Sfumatura']);
+    // I pulsanti seguono la voce: si può spostare ancora senza ritoccare la maniglia.
+    await fireEvent.press(screen.getByRole('button', { name: 'Sposta giù Taglio' }));
+    expect(ordine()).toEqual(['Barba', 'Sfumatura', 'Taglio']);
+    expect(screen.getByRole('button', { name: 'Sposta giù Taglio' })).toBeDisabled();
+    // Una riga alla volta.
+    await tocca(0);
+    expect(screen.queryByRole('button', { name: 'Sposta su Taglio' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Sposta giù Barba' })).toBeEnabled();
+    await tocca(0);
+    expect(screen.queryByRole('button', { name: 'Sposta giù Barba' })).toBeNull();
+  });
+
+  it('un tocco lento, che prende la riga senza trascinarla, vale come un tocco', async () => {
+    const onRiordina = jest.fn();
+    await render(<ElencoDiProva onRiordina={onRiordina} />);
+    await act(() =>
+      fireGestureHandler(getByGestureTestId('trascina-1'), [
+        { state: State.BEGAN, translationY: 0 },
+        { state: State.ACTIVE, translationY: 0 },
+        { state: State.END, translationY: 2 },
+      ]),
+    );
+    expect(await screen.findByRole('button', { name: 'Sposta su Barba' })).toBeEnabled();
+    expect(onRiordina).not.toHaveBeenCalled();
+  });
+
   it('trascinata e lasciata più giù, la voce cambia posto (righe misurate)', async () => {
     const onRiordina = jest.fn();
     await render(<ElencoDiProva onRiordina={onRiordina} />);

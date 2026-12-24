@@ -112,8 +112,10 @@ export function Pillola({
           paddingHorizontal: tema.spazio.s,
           paddingVertical: tema.spazio.xxs,
           borderRadius: tema.raggio.controllo,
-          borderWidth: a.filo ? 1 : 0,
-          borderColor: a.filo ?? undefined,
+          // Il filo c'è sempre, del colore del fondo se non si vede: scelta o no, la pillola è larga
+          // uguale e le vicine non si spostano.
+          borderWidth: 1,
+          borderColor: a.filo ?? (stato.hovered && !fermo ? a.fondoSopra : a.fondo),
           backgroundColor: stato.hovered && !fermo ? a.fondoSopra : a.fondo,
           alignItems: 'center',
           justifyContent: 'center',

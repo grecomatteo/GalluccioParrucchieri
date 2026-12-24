@@ -40,7 +40,7 @@ export const latoFotoRiga = tema.misura.areaToccabileMinima;
 const spiegazione =
   Platform.OS === 'web'
     ? 'I clienti li vedono in quest’ordine. Tocca un barbiere per cambiarlo, usa le frecce per spostarlo.'
-    : 'I clienti li vedono in quest’ordine. Tocca un barbiere per cambiarlo, tieni premuta la maniglia per spostarlo.';
+    : 'I clienti li vedono in quest’ordine. Tocca un barbiere per cambiarlo, trascina la maniglia o toccala per spostarlo.';
 
 export function ElencoBarbieri() {
   const lettura = useServiziDelSalone();
@@ -116,6 +116,7 @@ function Elenco({ dati }: { dati: ServiziDelSalone }) {
       piede={
         <Pulsante
           titolo="Aggiungi barbiere"
+          icona="piu"
           onPress={() => router.push('/salone/barbieri/nuovo')}
           testID="aggiungi-barbiere"
         />

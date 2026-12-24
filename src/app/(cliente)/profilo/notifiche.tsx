@@ -63,7 +63,7 @@ function Contenuto() {
 
   return (
     <ColonnaCliente tipo="lettura" testID="notifiche-profilo">
-      <Titolo livello="l">Notifiche.</Titolo>
+      <Titolo livello="m">Notifiche.</Titolo>
       {sulSito ? (
         <AvvisoInLinea tipo="informazione">
           Sul sito non arrivano notifiche: i promemoria arrivano solo sull’app del telefono. Se non

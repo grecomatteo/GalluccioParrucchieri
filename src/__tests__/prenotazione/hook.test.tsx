@@ -269,6 +269,61 @@ describe('useSposta', () => {
   });
 });
 
+// 0.3.0-P24: tornata la rete, gli orari si rileggono mentre lo spostamento parte.
+it('spostando, una lettura degli orari ancora in corso si ferma', async () => {
+  let segnale: AbortSignal | undefined;
+  const finto = clientFinto({ 'rpc:sposta_appuntamento': { data: 'nuovo', error: null } });
+  jest.mocked(supabase).mockReturnValue(finto.client);
+  const { client, Contenitore } = contenitore();
+  void client
+    .fetchQuery({
+      queryKey: ['prenotazione', 'orari', 'u1', 's1', 'b1', 'vecchio'],
+      queryFn: ({ signal }) => {
+        segnale = signal;
+        return new Promise(() => undefined);
+      },
+    })
+    .catch(() => undefined);
+  const { result } = await renderHook(() => useSposta(), { wrapper: Contenitore });
+  await act(async () => {
+    await result.current.mutateAsync({
+      id: 'vecchio',
+      inizio: new Date('2026-12-15T09:00:00Z'),
+      barbieri: ['b1'],
+    });
+  });
+  expect(segnale?.aborted).toBe(true);
+});
+
+// 0.3.0-P21: senza rete l'avviso arrivava dopo 40 secondi (20 per l'invio, 20 per la verifica).
+describe('tempo massimo di un cambio', () => {
+  it('invio e verifica che non rispondono: errore di rete dopo 15 secondi in tutto', async () => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
+    const appesa = Object.assign(new Promise(() => undefined), { abortSignal: () => appesa });
+    const chiamate: string[] = [];
+    jest.mocked(supabase).mockReturnValue({
+      rpc: (nome: string) => {
+        chiamate.push(nome);
+        return appesa;
+      },
+    } as never);
+    const { Contenitore } = contenitore();
+    const { result } = await renderHook(() => useSposta(), { wrapper: Contenitore });
+    const esito = jest.fn();
+    await act(async () => {
+      result.current
+        .mutateAsync({ id: 'vecchio', inizio: new Date('2026-12-15T09:00:00Z'), barbieri: ['b1'] })
+        .catch((e: Error) => esito(e.name));
+    });
+    await act(async () => jest.advanceTimersByTimeAsync(10_000));
+    expect(chiamate).toEqual(['sposta_appuntamento', 'miei_appuntamenti']);
+    expect(esito).not.toHaveBeenCalled();
+    await act(async () => jest.advanceTimersByTimeAsync(5_000));
+    expect(esito).toHaveBeenCalledWith('TempoScaduto');
+    jest.useRealTimers();
+  });
+});
+
 describe('nuovi tentativi', () => {
   it('solo per rete e server occupato, mai per un rifiuto del database', () => {
     expect(riprovaSeServe(0, { message: 'TypeError: Network request failed' })).toBe(true);

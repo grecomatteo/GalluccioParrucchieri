@@ -82,15 +82,12 @@ function Elenco() {
           ))}
         </GruppoRighe>
       </View>
-      <View style={{ alignItems: 'flex-start' }}>
-        <Pulsante
-          titolo="Aggiungi una persona"
-          icona="profilo"
-          variante="secondario"
-          disattivato={soloLettura}
-          onPress={() => router.push('/salone/persona')}
-        />
-      </View>
+      <Pulsante
+        titolo="Aggiungi una persona"
+        icona="piu"
+        disattivato={soloLettura}
+        onPress={() => router.push('/salone/persona')}
+      />
     </>
   );
 }
