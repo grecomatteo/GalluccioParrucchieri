@@ -52,7 +52,7 @@ import { giornoNelSalone, oggiNelSalone } from '@/lib/gestionale/giorni';
 import { dataPerEsteso, partiNelFuso, urlFoto, useSalone } from '@/lib/salone';
 import { conPunto } from '@/lib/testi-comuni';
 import { tema } from '@/theme';
-import { useInColonna } from '@/theme/scala-sito';
+import { useInColonna, useScalaTesto } from '@/theme/scala-sito';
 
 import { Contenitore } from './elenco-servizi';
 
@@ -403,6 +403,8 @@ function FotoDelBarbiere({
   const web = Platform.OS === 'web';
   // Con il testo grande o la finestra strettissima la spiegazione va sotto la foto: accanto resterebbe una parola per riga.
   const inColonna = useInColonna();
+  // Con il testo ingrandito i due pulsanti vanno uno sotto l'altro, prima che la scritta si tagli.
+  const larghezzaPulsante = 160 * Math.max(1, useScalaTesto());
   return (
     <View style={{ gap: tema.spazio.s }} testID="foto-barbiere">
       <View
@@ -428,7 +430,7 @@ function FotoDelBarbiere({
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: tema.spazio.s }}>
         {fotocameraDisponibile() ? (
-          <View style={{ flexGrow: 1, flexBasis: 160 }}>
+          <View style={{ flexGrow: 1, flexBasis: larghezzaPulsante }}>
             <Pulsante
               titolo="Fotocamera"
               etichetta="Scatta una foto con la fotocamera"
@@ -440,7 +442,7 @@ function FotoDelBarbiere({
             />
           </View>
         ) : null}
-        <View style={{ flexGrow: 1, flexBasis: 160 }}>
+        <View style={{ flexGrow: 1, flexBasis: larghezzaPulsante }}>
           <Pulsante
             titolo={web ? 'Scegli una foto' : 'Galleria'}
             etichetta={web ? undefined : 'Scegli una foto dalla galleria'}
