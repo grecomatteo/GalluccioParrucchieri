@@ -194,7 +194,8 @@ describe('agenda, vista Giorno', () => {
   it('si apre su oggi nel fuso del salone, con il mio barbiere', async () => {
     await renderRouter(rotte, { initialUrl: '/agenda' });
     expect(screen.getByText('Oggi · Giovedì 10 dicembre')).toBeOnTheScreen();
-    expect(screen.getByText('2 appuntamenti')).toBeOnTheScreen();
+    // Il numero è quello della colonna, non di tutto il salone (0.3.0-P16).
+    expect(screen.getByText('1 appuntamento')).toBeOnTheScreen();
     expect(mockRichieste).toContainEqual({ dal: '2026-12-10', giorni: 1 });
     // Sul telefono una colonna sola: quella del barbiere che usa l'app.
     expect(screen.getByTestId('blocco-a2')).toBeOnTheScreen();
@@ -320,6 +321,12 @@ describe('agenda, vista Giorno', () => {
     await renderRouter(rotte, { initialUrl: '/agenda?giorno=2026-12-13' });
     expect(screen.getByTestId('agenda-chiuso')).toBeOnTheScreen();
     expect(screen.getByText('0 appuntamenti')).toBeOnTheScreen();
+  });
+
+  it('su schermo largo, con tutte le colonne, conta gli appuntamenti di tutti', async () => {
+    mockFascia.mockReturnValue('media');
+    await renderRouter(rotte, { initialUrl: '/agenda' });
+    expect(screen.getByText('2 appuntamenti')).toBeOnTheScreen();
   });
 
   it('senza rete: dati vecchi con l avviso', async () => {
