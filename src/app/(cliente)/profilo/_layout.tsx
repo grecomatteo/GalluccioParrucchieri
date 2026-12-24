@@ -20,7 +20,7 @@ const intestazione = {
   ...(Platform.OS === 'web'
     ? {
         headerLeft: () => (
-          // Sotto c'è sempre il profilo (initialRouteName): "indietro" torna lì.
+          // Sotto c'è sempre il profilo (anchor): "indietro" torna lì.
           <PulsanteIndietro onPress={() => tornaIndietro('/profilo')} rientro={false} />
         ),
       }
@@ -29,7 +29,7 @@ const intestazione = {
 
 // Aperta da un indirizzo (sul sito, o ricaricando /profilo/dati), sotto la pagina c'è
 // comunque il profilo: "indietro" e "Salva" tornano lì e non alla Home.
-export const unstable_settings = { initialRouteName: 'index' };
+export const unstable_settings = { anchor: 'index' };
 
 export default function LayoutProfilo() {
   return (
