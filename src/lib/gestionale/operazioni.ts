@@ -213,6 +213,7 @@ function rileggiDopo(client: QueryClient, idUtente: string, id: string | null, e
   void client.invalidateQueries({ queryKey: chiaviGestionale.tutteAnteprimeSerie(idUtente) });
   // "Chi viene?": i tagli contati cambiano, e un cliente sparito (`non_trovato`) non va riproposto.
   void client.invalidateQueries({ queryKey: chiaviGestionale.tuttiClienti(idUtente) });
+  void client.invalidateQueries({ queryKey: chiaviGestionale.schede(idUtente) });
   if (id) void client.invalidateQueries({ queryKey: chiaviGestionale.appuntamento(idUtente, id) });
   // "Solo il salone": il ruolo è cambiato mentre l'app era aperta. Riletto il ruolo, la guardia
   // del gestionale porta al menu del cliente.

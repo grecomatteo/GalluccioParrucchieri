@@ -5,7 +5,7 @@ import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Icona, type NomeIcona } from '@/components/icona';
 import { Testo } from '@/components/testo';
 import { tema } from '@/theme';
-import { useFinestraStrettissima } from '@/theme/scala-sito';
+import { useFinestraStrettissima, useInColonna } from '@/theme/scala-sito';
 
 export type PropsRiga = {
   titolo: string;
@@ -42,7 +42,10 @@ export function RigaDiElenco({
   testID,
 }: PropsRiga) {
   // Con lo zoom al 200% icona e testo vanno uno sotto l'altro: accanto, le parole si spezzavano.
-  const inColonna = useFinestraStrettissima();
+  // Con il testo grande succede anche accanto a un valore di parole ("Non venuto").
+  const strettissima = useFinestraStrettissima();
+  const testoGrande = useInColonna();
+  const inColonna = strettissima || (testoGrande && valore !== undefined);
   const nome = etichetta ?? [titolo, sottotitolo, valore].filter(Boolean).join(', ');
   const contenuto = (
     <>

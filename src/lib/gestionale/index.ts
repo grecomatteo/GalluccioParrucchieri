@@ -4,6 +4,7 @@
 // docs/guida/gestionale.md, "Dati dell'agenda".
 import {
   keepPreviousData,
+  useInfiniteQuery,
   useQuery,
   useQueryClient,
   type QueryClient,
@@ -31,6 +32,7 @@ import { useMinuto, useOggiNelSalone } from './adesso';
 import { chiaviGestionale, type RichiestaAgenda, type RichiestaOrariLiberi } from './chiavi';
 import { segnaEsitoLettura } from './operazioni';
 import { leggiOrariLiberiSalone } from './orari';
+import { leggiScheda, leggiStoria } from './scheda-cliente';
 
 export * from './accessi';
 export * from './agenda';
@@ -50,6 +52,7 @@ export * from './impostazioni';
 export * from './operazioni';
 export * from './nuovo';
 export * from './orari';
+export * from './scheda-cliente';
 export * from './serie';
 export * from './servizi';
 export * from './settimana';
@@ -244,6 +247,45 @@ export function useDettaglioAppuntamento(id: string | null, { attiva }: OpzioniL
     queryKey: chiaviGestionale.appuntamento(idUtente ?? '', id ?? ''),
     queryFn: () =>
       leggiERegistra(client, idUtente as string, () => leggiDettaglio(supabase(), id as string)),
+    enabled: idUtente !== null && id !== null,
+    staleTime: 0,
+    refetchInterval: attiva ? intervalloAgenda : false,
+    refetchOnWindowFocus: attiva ? 'always' : false,
+    retry: riprovaSeServe,
+  });
+}
+
+/**
+ * La scheda di un cliente. Come il dettaglio, si rilegge a ogni apertura mostrando subito quella
+ * già letta; `non_trovato` con i dati in cache vuol dire che nel frattempo il cliente è sparito.
+ */
+export function useSchedaCliente(id: string | null, { attiva }: OpzioniLettura) {
+  const client = useQueryClient();
+  const idUtente = useSessione().sessione?.user.id ?? null;
+  return useQuery({
+    queryKey: chiaviGestionale.scheda(idUtente ?? '', id ?? ''),
+    queryFn: () =>
+      leggiERegistra(client, idUtente as string, () => leggiScheda(supabase(), id as string)),
+    enabled: idUtente !== null && id !== null,
+    staleTime: 0,
+    refetchInterval: attiva ? intervalloAgenda : false,
+    refetchOnWindowFocus: attiva ? 'always' : false,
+    retry: riprovaSeServe,
+  });
+}
+
+/** Lo storico del cliente a pagine, dal più recente. */
+export function useStoriaCliente(id: string | null, { attiva }: OpzioniLettura) {
+  const client = useQueryClient();
+  const idUtente = useSessione().sessione?.user.id ?? null;
+  return useInfiniteQuery({
+    queryKey: chiaviGestionale.storia(idUtente ?? '', id ?? ''),
+    queryFn: ({ pageParam }) =>
+      leggiERegistra(client, idUtente as string, () =>
+        leggiStoria(supabase(), id as string, pageParam),
+      ),
+    initialPageParam: null as string | null,
+    getNextPageParam: (ultima) => ultima.primaDi,
     enabled: idUtente !== null && id !== null,
     staleTime: 0,
     refetchInterval: attiva ? intervalloAgenda : false,
