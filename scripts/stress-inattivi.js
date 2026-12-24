@@ -35,6 +35,8 @@ select c, b.id, s.id,
 from unnest(array[${lista}]::uuid[]) with ordinality as x (c, n), public.barbieri b, public.servizi s
 where b.nome = 'Stress A' and s.nome = 'Stress 30';
 set session_replication_role = origin;
+-- Con i trigger spenti gli appuntamenti svolti sono nati senza timbro: lo recupera la funzione della 0053.
+select private.riempi_carte();
 create table if not exists private.stress_invii (utente_id uuid not null);
 truncate private.stress_invii;`);
 

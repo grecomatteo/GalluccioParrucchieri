@@ -26,7 +26,7 @@ export default function Termini() {
         paragrafi={[
           'Prenoti un servizio con un barbiere in un orario libero; si paga in salone.',
           'Puoi spostare o disdire dall’app fino al limite di ore che l’app ti mostra; dopo, chiama o scrivi al salone.',
-          'Per proteggere gli orari degli altri clienti, oltre un certo numero di prenotazioni e spostamenti in un giorno l’app ti chiede di contattare il salone.',
+          'Per proteggere gli orari degli altri clienti, oltre un certo numero di prenotazioni, spostamenti e disdette in un giorno l’app ti chiede di contattare il salone.',
           'Il salone può spostare o annullare un appuntamento per cause sue: in quel caso ti avvisa con una notifica e per email.',
         ]}
       />

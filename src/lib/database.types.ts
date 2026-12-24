@@ -185,6 +185,52 @@ export type Database = {
           },
         ];
       };
+      carte: {
+        Row: {
+          aggiornata_il: string;
+          cliente_id: string | null;
+          cliente_senza_app_id: string | null;
+          creata_il: string;
+          id: string;
+          numero: number;
+          timbri: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          aggiornata_il?: string;
+          cliente_id?: string | null;
+          cliente_senza_app_id?: string | null;
+          creata_il?: string;
+          id?: string;
+          numero?: never;
+          timbri?: number;
+        };
+        Update: {
+          aggiornata_il?: string;
+          cliente_id?: string | null;
+          cliente_senza_app_id?: string | null;
+          creata_il?: string;
+          id?: string;
+          numero?: never;
+          timbri?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'carte_cliente_id_fkey';
+            columns: ['cliente_id'];
+            isOneToOne: true;
+            referencedRelation: 'profili';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'carte_cliente_senza_app_id_fkey';
+            columns: ['cliente_senza_app_id'];
+            isOneToOne: true;
+            referencedRelation: 'clienti_senza_app';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       chiusure: {
         Row: {
           barbiere_id: string | null;
@@ -297,9 +343,13 @@ export type Database = {
       impostazioni_salone: {
         Row: {
           aggiornato_il: string;
+          carta_premio_testo: string;
+          carta_sconto_percento: number;
+          carta_timbri: number;
           citta: string | null;
           email_al_giorno: number;
           fuso_orario: string;
+          giorni_conferma: number;
           giorni_prenotabili: number;
           id: boolean;
           indirizzo: string | null;
@@ -309,6 +359,7 @@ export type Database = {
           max_modifiche_giornaliere: number;
           minuti_preavviso: number;
           minuti_promemoria_prima: number;
+          ora_promemoria_conferma: string;
           ora_promemoria_giorno_prima: string;
           ore_limite_modifica: number | null;
           passo_minuti: number;
@@ -321,9 +372,13 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           aggiornato_il?: string;
+          carta_premio_testo?: string;
+          carta_sconto_percento?: number;
+          carta_timbri?: number;
           citta?: string | null;
           email_al_giorno?: number;
           fuso_orario?: string;
+          giorni_conferma?: number;
           giorni_prenotabili?: number;
           id?: boolean;
           indirizzo?: string | null;
@@ -333,6 +388,7 @@ export type Database = {
           max_modifiche_giornaliere?: number;
           minuti_preavviso?: number;
           minuti_promemoria_prima?: number;
+          ora_promemoria_conferma?: string;
           ora_promemoria_giorno_prima?: string;
           ore_limite_modifica?: number | null;
           passo_minuti?: number;
@@ -344,9 +400,13 @@ export type Database = {
         };
         Update: {
           aggiornato_il?: string;
+          carta_premio_testo?: string;
+          carta_sconto_percento?: number;
+          carta_timbri?: number;
           citta?: string | null;
           email_al_giorno?: number;
           fuso_orario?: string;
+          giorni_conferma?: number;
           giorni_prenotabili?: number;
           id?: boolean;
           indirizzo?: string | null;
@@ -356,6 +416,7 @@ export type Database = {
           max_modifiche_giornaliere?: number;
           minuti_preavviso?: number;
           minuti_promemoria_prima?: number;
+          ora_promemoria_conferma?: string;
           ora_promemoria_giorno_prima?: string;
           ore_limite_modifica?: number | null;
           passo_minuti?: number;
@@ -439,6 +500,54 @@ export type Database = {
             columns: ['barbiere_id'];
             isOneToOne: false;
             referencedRelation: 'barbieri';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      premi: {
+        Row: {
+          carta_id: string;
+          id: string;
+          modo: string | null;
+          pronto_il: string;
+          sconto_percento: number;
+          stato: Database['public']['Enums']['stato_premio'];
+          testo: string;
+          timbri_spesi: number;
+          usato_da: string | null;
+          usato_il: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          carta_id: string;
+          id?: string;
+          modo?: string | null;
+          pronto_il?: string;
+          sconto_percento: number;
+          stato?: Database['public']['Enums']['stato_premio'];
+          testo: string;
+          timbri_spesi: number;
+          usato_da?: string | null;
+          usato_il?: string | null;
+        };
+        Update: {
+          carta_id?: string;
+          id?: string;
+          modo?: string | null;
+          pronto_il?: string;
+          sconto_percento?: number;
+          stato?: Database['public']['Enums']['stato_premio'];
+          testo?: string;
+          timbri_spesi?: number;
+          usato_da?: string | null;
+          usato_il?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'premi_carta_id_fkey';
+            columns: ['carta_id'];
+            isOneToOne: false;
+            referencedRelation: 'carte';
             referencedColumns: ['id'];
           },
         ];
@@ -746,6 +855,7 @@ export type Database = {
       esporta_miei_dati: { Args: Record<PropertyKey, never>; Returns: Json };
       ferma_serie: { Args: { da_data?: string; serie_id: string }; Returns: number };
       festivita_proposte: { Args: { anno: number }; Returns: Json };
+      mia_carta: { Args: Record<PropertyKey, never>; Returns: Json };
       miei_appuntamenti: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -914,6 +1024,7 @@ export type Database = {
       piattaforma_dispositivo: 'ios' | 'android';
       ruolo_staff: 'proprietario' | 'barbiere';
       stato_appuntamento: 'prenotato' | 'annullato' | 'svolto' | 'mancato';
+      stato_premio: 'pronto' | 'usato' | 'tolto';
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -1036,6 +1147,7 @@ export const Constants = {
       piattaforma_dispositivo: ['ios', 'android'],
       ruolo_staff: ['proprietario', 'barbiere'],
       stato_appuntamento: ['prenotato', 'annullato', 'svolto', 'mancato'],
+      stato_premio: ['pronto', 'usato', 'tolto'],
     },
   },
 } as const;
