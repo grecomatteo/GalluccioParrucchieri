@@ -1,6 +1,6 @@
 // Le righe di Salone (schermata 35), in gruppi. Una riga senza rotta è spenta: c'è, con "Arriva
 // nella prossima versione", e si accende nella PR che porta la sua schermata (piano della tappa 3,
-// PR 18 – 21; tappe 4 e 5 per carta, foto, vetrina, numeri e calendari).
+// PR 18 – 21, e della tappa 4, PR 18, per la carta; tappa 5 per foto, vetrina, numeri e calendari).
 // Il barbiere vede solo gli orari (in sola lettura) e il suo account (F1-07).
 import type { NomeIcona } from '@/components/icona';
 import type { Ruolo } from '@/lib/ruolo';
@@ -21,6 +21,7 @@ export type VoceSalone = {
     | '/salone/avvisi'
     | '/salone/servizi'
     | '/salone/barbieri'
+    | '/salone/carta'
     | null;
   /** Anche il barbiere la vede. */
   barbiere: boolean;
@@ -91,9 +92,9 @@ const gruppi: readonly (readonly VoceSalone[])[] = [
     {
       chiave: 'carta',
       titolo: 'Carta fedeltà',
-      descrizione: 'Tagli per il premio e premio',
+      descrizione: 'Timbri, sconto e promemoria della sera',
       icona: 'carta',
-      rotta: null,
+      rotta: '/salone/carta',
       barbiere: false,
     },
     {

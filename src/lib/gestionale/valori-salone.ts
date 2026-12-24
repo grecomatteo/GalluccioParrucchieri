@@ -255,7 +255,7 @@ export type ValoriRegole = {
   minutiPromemoriaPrima: number;
 };
 
-function intero(testo: string): number | null {
+export function intero(testo: string): number | null {
   const t = testo.trim();
   return /^\d{1,6}$/.test(t) ? Number(t) : null;
 }

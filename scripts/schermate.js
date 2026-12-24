@@ -80,6 +80,8 @@ const impostazioni = {
   carta_timbri: 10,
   carta_sconto_percento: 20,
   carta_premio_testo: 'su un prodotto a scelta tra quelli in salone',
+  giorni_conferma: 7,
+  ora_promemoria_conferma: '19:30:00',
 };
 
 // Da martedì a sabato, 8:30-20:30.
@@ -1388,6 +1390,19 @@ const schermate = [
     staff: 'proprietario',
     azione: regoleSbagliate,
   },
+  { nome: 'gestionale-carta', percorso: '/salone/carta', staff: 'proprietario' },
+  {
+    nome: 'gestionale-carta-conferma',
+    percorso: '/salone/carta',
+    staff: 'proprietario',
+    azione: abbassaITimbri,
+  },
+  {
+    nome: 'gestionale-carta-errori',
+    percorso: '/salone/carta',
+    staff: 'proprietario',
+    azione: cartaSbagliata,
+  },
   { nome: 'gestionale-orari', percorso: '/salone/orari', staff: 'proprietario' },
   { nome: 'gestionale-orari-barbiere', percorso: '/salone/orari', staff: 'barbiere' },
   {
@@ -1752,6 +1767,20 @@ async function regoleSbagliate(pagina) {
   await pagina.evaluate(() => document.activeElement?.blur());
 }
 
+async function abbassaITimbri(pagina) {
+  await campo(pagina, 'Timbri per riempire la carta').fill('8');
+  await pagina.getByRole('button', { name: 'Salva' }).click();
+  await pagina.getByTestId('conseguenze-carta').waitFor();
+}
+
+async function cartaSbagliata(pagina) {
+  await campo(pagina, 'Timbri per riempire la carta').fill('3');
+  await campo(pagina, 'Su cosa vale lo sconto').fill('');
+  await pagina.getByRole('button', { name: 'Salva' }).click();
+  await pagina.locator('[role=alert]:visible').first().waitFor();
+  await pagina.evaluate(() => document.activeElement?.blur());
+}
+
 async function servizioVuoto(pagina) {
   await pagina.getByRole('button', { name: 'Aggiungi servizio' }).click();
   await pagina.locator('[role=alert]:visible').first().waitFor();
@@ -1982,6 +2011,9 @@ async function backendFinto(contesto, stato, ruolo) {
           ? chiusureSalone.map((c) => ({ ...c, motivo: null, conteggi: null }))
           : chiusureSalone,
       );
+    }
+    if (tabella === 'rpc/anteprima_carta_fedelta') {
+      return rispondiJson(route, { con_app: 11, senza_app: 3, timbri_persi: 9 });
     }
     if (tabella === 'rpc/anteprima_chiusura') return rispondiJson(route, anteprimaChiusura);
     if (tabella === 'rpc/riepilogo_chiusura') return rispondiJson(route, riepilogoChiusura);

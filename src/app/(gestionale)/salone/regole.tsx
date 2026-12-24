@@ -14,6 +14,7 @@ import {
 import { Etichetta, Testo, Titolo } from '@/components/testo';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import {
+  salvataggioDi,
   limitiRegole,
   validaRegole,
   type CampoRegole,
@@ -47,7 +48,7 @@ const config: ConfigModulo<CampoRegole, ValoriRegole> = {
     oraPromemoriaGiornoPrima: r.oraPromemoriaGiornoPrima,
     minutiPromemoriaPrima: String(r.minutiPromemoriaPrima),
   }),
-  valoriDa: (d) => d.regole,
+  daScrivere: (valori, d) => salvataggioDi(d.versione, d.regole, valori),
   valida: validaRegole,
 };
 
