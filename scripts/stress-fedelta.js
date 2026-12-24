@@ -25,10 +25,17 @@ ${ruolo ? `insert into public.ruoli_utente (utente_id, ruolo) values (${q(id)}, 
   return id;
 }
 
-/** Appuntamenti passati (uno al giorno) di un cliente, da prenotati. */
+/**
+ * Appuntamenti passati (uno al giorno) di un cliente, da prenotati. Con un barbiere tutto loro: le
+ * altre prove riempiono lo storico dei barbieri comuni a partire dall'ora in cui girano, e verso le
+ * tre di notte UTC si scontravano con questi.
+ */
 function passati(query, q, dati, cliente, quanti, giorni = 800) {
+  const [barbiere] = query(
+    `insert into public.barbieri (nome, attivo) values ('Stress Fedeltà', true) returning id;`,
+  );
   return query(`insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo)
-select ${q(cliente)}, ${q(dati.barbieri[0])}, ${q(dati.servizi[0])},
+select ${q(cliente)}, ${q(barbiere)}, ${q(dati.servizi[0])},
   tstzrange(t, t + interval '15 minutes', '[)')
 from (select date_trunc('day', now()) - make_interval(days => ${giorni} + g) + interval '3 hours' as t
       from generate_series(1, ${quanti}) g) x returning id;`);
