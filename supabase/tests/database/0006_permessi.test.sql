@@ -211,6 +211,8 @@ select is_empty($$
                       'orari_liberi_periodo', 'controlla_richiesta_orari',
                       'modifiche_recenti', 'controlla_modificabile', 'cancella_account',
                       'togli_promemoria', 'crea_promemoria', 'accoda_notifiche', 'pulisci_errore',
+                      'fuori_silenzio', 'accoda_premio_pronto', 'da_confermare',
+                      'accoda_promemoria_conferma', 'accoda_promemoria_conferma_alle',
                       'prendi_lotto', 'segna_inviata', 'segna_fallita', 'ricevute_da_controllare',
                       'chiudi_ricevuta', 'togli_token', 'pulisci_notifiche',
                       'fasce_effettive', 'controlla_periodo_orario', 'controlla_fascia_periodo',

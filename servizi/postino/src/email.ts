@@ -6,13 +6,19 @@
 
 import { readFileSync } from 'node:fs';
 import nodemailer from 'nodemailer';
-import type { Notifica } from './coda.ts';
+import type { Messaggio, NotificaGiornata } from './coda.ts';
 import type { ConfigurazioneEmail } from './configurazione.ts';
 import type { EsitoEmail } from './esiti.ts';
 import { creaIcs } from './ics.ts';
 import { logMuto, pulisciErrore, type Log } from './log.ts';
 import type { AvvisoInattivita, EsitoSpedizioneAvviso } from './inattivi.ts';
-import { indirizzoSalone, testoEmail, testoEmailInattivita, type TipoNotifica } from './testi.ts';
+import {
+  indirizzoSalone,
+  testoEmail,
+  testoEmailGiornata,
+  testoEmailInattivita,
+  type TipoNotifica,
+} from './testi.ts';
 
 const LOGO_CID = 'logo@galluccio-parrucchieri';
 const LOGO = readFileSync(new URL('../risorse/logo.png', import.meta.url));
@@ -63,11 +69,13 @@ const CALENDARIO: Record<TipoNotifica, 'pubblica' | 'annulla' | null> = {
 
 /** Compone l'email di un messaggio della coda. */
 export function componiEmail(
-  n: Notifica,
+  n: Messaggio,
   config: Pick<ConfigurazioneEmail, 'nomeMittente' | 'sito' | 'mittente'>,
   adesso: Date,
 ): Email {
   if (!n.email) throw new Error('Messaggio senza indirizzo email');
+  if (n.tipo === 'premio_pronto') throw new Error('La carta piena si annuncia solo sul telefono');
+  if (n.tipo === 'fine_giornata') return componiEmailGiornata(n, n.email, config);
   const t = testoEmail(
     {
       tipo: n.tipo,
@@ -139,6 +147,31 @@ export function componiEmail(
       : null,
     icsAnnullato: calendario === 'annulla',
   };
+}
+
+/** Il promemoria al proprietario: data e numero, mai i nomi dei clienti (migrazione 0065). */
+function componiEmailGiornata(
+  n: NotificaGiornata,
+  a: string,
+  config: Pick<ConfigurazioneEmail, 'nomeMittente' | 'sito'>,
+): Email {
+  const t = testoEmailGiornata({ ...n, sito: config.sito });
+  const piede =
+    "Ricevi questa email perché gestisci il salone: puoi spegnerla dalle notifiche, nell'app.";
+  const testo = ['Ciao,', t.apertura, '', t.chiusura, '', config.nomeMittente, '', piede].join(
+    '\n',
+  );
+  const corpo = `<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${html(t.oggetto)}</title></head>
+<body style="margin:0;padding:24px;background:#ffffff;color:#1a1a1a;font-family:Helvetica,Arial,sans-serif;font-size:16px;line-height:1.5">
+<div style="max-width:520px;margin:0 auto">
+<img src="cid:${LOGO_CID}" width="180" height="118" alt="${html(config.nomeMittente)}" style="display:block;margin:0 0 24px">
+<p style="margin:0 0 16px">Ciao,<br>${html(t.apertura)}</p>
+<p style="margin:0 0 24px">${html(t.chiusura)}</p>
+<p style="margin:0 0 24px">${html(config.nomeMittente)}</p>
+<p style="margin:0;color:#595959;font-size:13px">${html(piede)}</p>
+</div></body></html>`;
+  return { a, oggetto: t.oggetto, testo, html: corpo, ics: null };
 }
 
 /** Compone l'email di avviso a un account inattivo (T2-13, migrazione 0029). */
@@ -275,7 +308,7 @@ export function creaSpedizioneEmail(
   invia: InviaEmail = creaInvioSmtp(config),
   log: Log = logMuto,
 ) {
-  return async (n: Notifica, adesso: Date): Promise<EsitoEmail> => {
+  return async (n: Messaggio, adesso: Date): Promise<EsitoEmail> => {
     try {
       await invia(componiEmail(n, config, adesso));
       return { tipo: 'inviata' };

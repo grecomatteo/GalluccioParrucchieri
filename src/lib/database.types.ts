@@ -558,8 +558,10 @@ export type Database = {
       profili: {
         Row: {
           aggiornato_il: string;
+          avvisi_staff_fine_giornata: boolean;
           avvisi_staff_modifiche: boolean;
           avvisi_staff_prenotazioni: boolean;
+          avviso_premio: boolean;
           cognome: string;
           cognome_normalizzato: string | null;
           consenso_promozioni: boolean;
@@ -577,8 +579,10 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           aggiornato_il?: string;
+          avvisi_staff_fine_giornata?: boolean;
           avvisi_staff_modifiche?: boolean;
           avvisi_staff_prenotazioni?: boolean;
+          avviso_premio?: boolean;
           cognome?: string;
           cognome_normalizzato?: never;
           consenso_promozioni?: boolean;
@@ -595,8 +599,10 @@ export type Database = {
         };
         Update: {
           aggiornato_il?: string;
+          avvisi_staff_fine_giornata?: boolean;
           avvisi_staff_modifiche?: boolean;
           avvisi_staff_prenotazioni?: boolean;
+          avviso_premio?: boolean;
           cognome?: string;
           cognome_normalizzato?: never;
           consenso_promozioni?: boolean;

@@ -9,7 +9,7 @@
 // foto del salone sono in scripts/stress-salone.js, quelli
 // dell'elenco degli account eliminati in scripts/stress-eliminati.js, quelli degli orari liberi
 // in scripts/stress-prenotazione.js, quelli dello spostamento in scripts/stress-spostamento.js, quelli dei telefoni per le notifiche
-// in scripts/stress-dispositivi.js, quelli della coda delle notifiche in scripts/stress-notifiche.js, quelli della registrazione con Auth vero in scripts/stress-registrazione.js, quelli
+// in scripts/stress-dispositivi.js, quelli della coda delle notifiche in scripts/stress-notifiche.js (quelle della fedeltà in scripts/stress-notifiche-fedelta.js), quelli della registrazione con Auth vero in scripts/stress-registrazione.js, quelli
 // dell'ordine dei lock dei telefoni (revisione della tappa 2) in scripts/stress-revisione.js, quelli
 // degli account inattivi (T2-13) in scripts/stress-inattivi.js, quelli dell'agenda dello staff
 // (tappa 3) in scripts/stress-agenda.js, i clienti senza app e la ricerca in scripts/stress-clienti.js,
@@ -41,6 +41,7 @@ const { copioneTempi, tempiDa, mediana, soglia } = require('./stress-tempi');
 const { spostamentiInParallelo } = require('./stress-spostamento');
 const { dispositiviInParallelo } = require('./stress-dispositivi');
 const { codaInParallelo } = require('./stress-notifiche');
+const { notificheFedelta } = require('./stress-notifiche-fedelta');
 const { registrazioneConAuth } = require('./stress-registrazione');
 const { ordineLockTelefoni } = require('./stress-revisione');
 const { inattiviInParallelo } = require('./stress-inattivi');
@@ -651,6 +652,7 @@ async function main() {
       serieSottoCarico,
       durataSottoCarico,
       budgetEmailSottoCarico,
+      notificheFedelta,
       avvisiSottoCarico,
       staffEliminatoInCorsa,
       registrazioneConAuth,
