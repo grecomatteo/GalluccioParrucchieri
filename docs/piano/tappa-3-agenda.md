@@ -325,5 +325,5 @@ Per ognuna: titolo della PR (diventa il commit su `main`), area, dipendenze, cos
 ## Da ricordare per la tappa 4
 
 - La conferma di fine giornata parte dagli appuntamenti `prenotato` già iniziati (venuti di partenza) e da quelli `mancato` segnati in questa tappa.
-- Le colonne `nome_cliente` e `telefono_cliente` di `appuntamenti` si tolgono dopo la 0.3.0, con la scheda cliente e il collegamento a un account (F1-16).
+- Le colonne `nome_cliente` e `telefono_cliente` di `appuntamenti` si tolgono dopo la 0.3.0, con la scheda cliente e il collegamento a un account (F1-16). Fatto nella 0067.
 - La card "Fine giornata" della barra laterale e la riga "Carta fedeltà" del dettaglio hanno già il loro posto.

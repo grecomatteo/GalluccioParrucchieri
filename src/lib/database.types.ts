@@ -17,14 +17,12 @@ export type Database = {
           fuori_orario_ok: boolean;
           id: string;
           motivo_annullamento: Database['public']['Enums']['motivo_annullamento'] | null;
-          nome_cliente: string | null;
           periodo: unknown;
           prezzo_centesimi: number;
           serie_id: string | null;
           servizio_id: string;
           sostituisce_id: string | null;
           stato: Database['public']['Enums']['stato_appuntamento'];
-          telefono_cliente: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -40,14 +38,12 @@ export type Database = {
           fuori_orario_ok?: boolean;
           id?: string;
           motivo_annullamento?: Database['public']['Enums']['motivo_annullamento'] | null;
-          nome_cliente?: string | null;
           periodo: unknown;
           prezzo_centesimi: number;
           serie_id?: string | null;
           servizio_id: string;
           sostituisce_id?: string | null;
           stato?: Database['public']['Enums']['stato_appuntamento'];
-          telefono_cliente?: string | null;
         };
         Update: {
           aggiornato_il?: string;
@@ -62,14 +58,12 @@ export type Database = {
           fuori_orario_ok?: boolean;
           id?: string;
           motivo_annullamento?: Database['public']['Enums']['motivo_annullamento'] | null;
-          nome_cliente?: string | null;
           periodo?: unknown;
           prezzo_centesimi?: number;
           serie_id?: string | null;
           servizio_id?: string;
           sostituisce_id?: string | null;
           stato?: Database['public']['Enums']['stato_appuntamento'];
-          telefono_cliente?: string | null;
         };
         Relationships: [
           {
