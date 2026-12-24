@@ -18,8 +18,11 @@
 // scripts/stress-modifiche.js, agenda in tempo reale e notifiche ai barbieri in scripts/stress-tempo-reale.js, servizi e prezzi
 // dal gestionale in scripts/stress-servizi.js, il tetto giornaliero delle email in scripts/stress-budget-email.js, gli avvisi su Telegram del
 // proprietario in scripts/stress-avvisi.js, l'account dello staff eliminato mentre si annulla ciò che
-// aveva scritto (revisione finale della tappa 3) in scripts/stress-fine-tappa-3.js.
+// aveva scritto (revisione finale della tappa 3) in scripts/stress-fine-tappa-3.js, la carta fedeltà
+// (tappa 4) in scripts/stress-fedelta.js.
 // Lavora solo su dati suoi (barbieri "Stress …", utenti @stress.test) e li cancella alla fine.
+// Mentre si lavora su uno scenario: STRESS_SOLO=<parti del nome della funzione, con la virgola>, per esempio
+// STRESS_SOLO=fedelta npm run db:stress. Prima del push si lancia sempre tutto.
 // Opzioni: STRESS_GIRI (operazioni per sessione, default 300), STRESS_SESSIONI (default 8),
 // DB_CONTAINER (default supabase_db_<project_id>).
 'use strict';
@@ -52,6 +55,7 @@ const { durataSottoCarico } = require('./stress-durata');
 const { budgetEmailSottoCarico } = require('./stress-budget-email');
 const { avvisiSottoCarico } = require('./stress-avvisi');
 const { staffEliminatoInCorsa } = require('./stress-fine-tappa-3');
+const { fedeltaSottoCarico, prestazioniFedelta } = require('./stress-fedelta');
 
 const {
   orarioSottoCarico,
@@ -63,6 +67,7 @@ const {
 
 const GIRI = Number(process.env.STRESS_GIRI ?? 300);
 const SESSIONI = Number(process.env.STRESS_SESSIONI ?? 8);
+const SOLO = process.env.STRESS_SOLO?.toLowerCase().split(',');
 
 function container() {
   if (process.env.DB_CONTAINER) return process.env.DB_CONTAINER;
@@ -233,7 +238,7 @@ function orarioCasuale() {
 // ---------------------------------------------------------------------------------------------
 // Scenari
 
-async function garaStessoOrario(dati) {
+async function garaStessoOrario({ dati }) {
   // Tutti i clienti vogliono lo stesso orario dello stesso barbiere nello stesso istante.
   const barbiere = dati.barbieri[0];
   const servizio = dati.servizi[1];
@@ -272,7 +277,7 @@ async function garaStessoOrario(dati) {
   );
 }
 
-async function garaStessoCliente(dati) {
+async function garaStessoCliente({ dati }) {
   // Lo stesso cliente, da 20 sessioni insieme, prenota lo stesso servizio con barbieri e orari diversi.
   const cliente = dati.clienti[45];
   const servizio = dati.servizi[0];
@@ -328,7 +333,7 @@ async function garaStessoCliente(dati) {
   );
 }
 
-async function disdettaDoppia(dati) {
+async function disdettaDoppia({ dati }) {
   // Il cliente preme "disdici" su 10 dispositivi nello stesso istante.
   const cliente = dati.clienti[47];
   const id = query(`
@@ -351,7 +356,7 @@ returning id;`)[0];
   );
 }
 
-async function eliminaMentrePrenota(dati) {
+async function eliminaMentrePrenota({ dati }) {
   // Il cliente elimina l'account mentre (da un altro dispositivo) sta prenotando. Alla fine non
   // deve restare nessun appuntamento attivo senza cliente: occuperebbe un orario per nessuno.
   let orfani = 0;
@@ -388,7 +393,7 @@ where b.nome like 'Stress %' and a.cliente_id is null and a.cliente_senza_app_id
   );
 }
 
-async function fuzzConcorrente(dati) {
+async function fuzzConcorrente({ dati }) {
   // SESSIONI sessioni in parallelo, ognuna con GIRI operazioni a caso: prenotazioni (anche con dati
   // sbagliati), disdette, inserimenti del salone.
   const servizi = dati.servizi;
@@ -448,7 +453,7 @@ async function fuzzConcorrente(dati) {
   );
 }
 
-function invarianti(dati) {
+function invarianti({ dati }) {
   // Le regole che devono valere sempre, qualunque cosa sia successa prima.
   const controlli = {
     'nessuna sovrapposizione per barbiere': `
@@ -542,7 +547,7 @@ select count(*) from public.appuntamenti where cliente_id is null and cliente_se
   }
 }
 
-function prestazioni(dati) {
+function prestazioni({ dati }) {
   // Quasi due anni di storico (20.000 appuntamenti passati) e i tempi delle query più frequenti.
   query(`
 insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo, stato)
@@ -587,52 +592,61 @@ async function main() {
   const limite = query('select max_modifiche_giornaliere from public.impostazioni_salone')[0];
   query('update public.impostazioni_salone set max_modifiche_giornaliere = 100;');
   try {
-    await garaStessoOrario(dati);
-    await garaStessoCliente(dati);
-    await disdettaDoppia(dati);
-    await eliminaMentrePrenota(dati);
-    await fuzzConcorrente(dati);
     const aiuti = { dati, psql, query, come, q, verifica, conta, contenitore: CONTAINER };
-    await contattiConcorrenti(aiuti);
-    await salvataggiConVersione(aiuti);
-    await fotoInParallelo(aiuti);
-    await scaricoDeiDati(aiuti);
-    await eliminazioniInParallelo(aiuti);
-    await equivalenza(aiuti);
-    await orariSottoCarico(aiuti);
-    await periodiSottoCarico(aiuti);
-    await spostamentiInParallelo(aiuti);
-    await dispositiviInParallelo(aiuti);
-    await codaInParallelo(aiuti);
-    await ordineLockTelefoni(aiuti);
-    await inattiviInParallelo(aiuti);
-    await staffInParallelo(aiuti);
-    await schedeInParallelo(aiuti);
-    await puliziaEPrenotazioni(aiuti);
-    await operazioniSalone(aiuti);
-
-    await orarioSottoCarico(aiuti);
-    await tieniSottoCarico(aiuti);
-    await disattivazioneSottoCarico(aiuti);
-    await accessiInParallelo(aiuti);
-    await modificheSalone(aiuti);
-    await tempoRealeSottoCarico(aiuti);
-    await chiusureSottoCarico(aiuti);
-    await serviziSottoCarico(aiuti);
-    await serieSottoCarico(aiuti);
-    await durataSottoCarico(aiuti);
-    await budgetEmailSottoCarico(aiuti);
-    await avvisiSottoCarico(aiuti);
-    await staffEliminatoInCorsa(aiuti);
-    await registrazioneConAuth(aiuti);
-    invarianti(dati);
-    prestazioni(dati);
-    prestazioniOrari(aiuti);
-    prestazioniPeriodi(aiuti);
-    prestazioniAgenda(aiuti);
-    prestazioniRicerca(aiuti);
-
-    prestazioniSalvaOrario(aiuti);
+    // Uno alla volta, in quest'ordine: le invarianti e i tempi leggono ciò che lasciano gli altri.
+    const scenari = [
+      garaStessoOrario,
+      garaStessoCliente,
+      disdettaDoppia,
+      eliminaMentrePrenota,
+      fuzzConcorrente,
+      contattiConcorrenti,
+      salvataggiConVersione,
+      fotoInParallelo,
+      scaricoDeiDati,
+      eliminazioniInParallelo,
+      equivalenza,
+      orariSottoCarico,
+      periodiSottoCarico,
+      spostamentiInParallelo,
+      dispositiviInParallelo,
+      codaInParallelo,
+      ordineLockTelefoni,
+      inattiviInParallelo,
+      staffInParallelo,
+      schedeInParallelo,
+      puliziaEPrenotazioni,
+      operazioniSalone,
+      orarioSottoCarico,
+      tieniSottoCarico,
+      disattivazioneSottoCarico,
+      accessiInParallelo,
+      modificheSalone,
+      tempoRealeSottoCarico,
+      chiusureSottoCarico,
+      serviziSottoCarico,
+      serieSottoCarico,
+      durataSottoCarico,
+      budgetEmailSottoCarico,
+      avvisiSottoCarico,
+      staffEliminatoInCorsa,
+      registrazioneConAuth,
+      fedeltaSottoCarico,
+      invarianti,
+      prestazioni,
+      prestazioniOrari,
+      prestazioniPeriodi,
+      prestazioniAgenda,
+      prestazioniRicerca,
+      prestazioniSalvaOrario,
+      prestazioniFedelta,
+    ];
+    const scelti = scenari.filter(
+      (s) => !SOLO || SOLO.some((parte) => s.name.toLowerCase().includes(parte)),
+    );
+    if (scelti.length === 0)
+      throw new Error(`nessuno scenario contiene "${process.env.STRESS_SOLO}"`);
+    for (const scenario of scelti) await scenario(aiuti);
   } finally {
     query(`update public.impostazioni_salone set max_modifiche_giornaliere = ${Number(limite)};`);
     pulisci(dati);
