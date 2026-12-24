@@ -884,6 +884,7 @@ export type Database = {
           stato: Database['public']['Enums']['stato_appuntamento'];
         }[];
       };
+      mio_codice_premio: { Args: Record<PropertyKey, never>; Returns: Json };
       mio_ruolo: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -951,6 +952,7 @@ export type Database = {
         Args: { appuntamento_id: string; venuto: boolean; versione: string };
         Returns: Json;
       };
+      salone_leggi_codice: { Args: { codice: string }; Returns: Json };
       salone_modifica_appuntamento: {
         Args: {
           appuntamento_id: string;
@@ -961,6 +963,10 @@ export type Database = {
           versione: string;
         };
         Returns: undefined;
+      };
+      salone_muovi_timbri: {
+        Args: { cliente: string; quanti: number; richiesta: string };
+        Returns: Json;
       };
       salone_nuovo_appuntamento: {
         Args: {
@@ -974,10 +980,13 @@ export type Database = {
         };
         Returns: string;
       };
+      salone_rimetti_premio: { Args: { premio_id: string }; Returns: undefined };
       salone_segna_mancato: {
         Args: { appuntamento_id: string; mancato: boolean };
         Returns: undefined;
       };
+      salone_usa_codice: { Args: { codice: string }; Returns: Json };
+      salone_usa_premio: { Args: { premio_id: string }; Returns: Json };
       salva_orario: {
         Args: { barbiere: string; conferma?: boolean; fasce: Json; periodo: string };
         Returns: number;

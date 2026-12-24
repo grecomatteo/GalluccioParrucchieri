@@ -52,7 +52,7 @@ export default function Informativa() {
         paragrafi={[
           'I dati dell’account e lo storico degli appuntamenti finché hai l’account. Quando lo elimini, gli appuntamenti restano solo come dato anonimo per le statistiche del salone, senza nome né telefono.',
           'Se per 24 mesi non usi l’app e non hai appuntamenti, l’account si elimina come se lo facessi tu. Circa un mese prima ti scriviamo un’email con la data: se rientri entro quel giorno, l’account resta. Se il tuo indirizzo email non è mai stato confermato o non esiste più, l’account si elimina alla stessa scadenza senza avviso.',
-          'Se non hai l’app, il salone tiene nome, telefono e appuntamenti fino a 24 mesi dopo l’ultimo appuntamento, o meno se chiedi di toglierli. Un appuntamento fisso si cancella entro 24 mesi dalla fine; il registro di chi ha spostato o annullato un appuntamento dopo 24 mesi.',
+          'Se non hai l’app, il salone tiene nome, telefono e appuntamenti fino a 24 mesi dopo l’ultimo appuntamento, o meno se chiedi di toglierli. Un appuntamento fisso si cancella entro 24 mesi dalla fine; il registro di chi ha spostato o annullato un appuntamento, e di chi in salone ti ha dato timbri o sconti, dopo 24 mesi.',
           'La carta fedeltà, con timbri e sconti, quanto il tuo account; se non hai l’app, quanto i tuoi dati in salone. Sul telefono o nel browser l’app ricorda quanti timbri avevi ricevuto in tutto all’ultima visita, insieme al codice del tuo account, per mostrarti quelli nuovi: quando esci si cancella.',
           'Il registro dei messaggi 30 giorni; il codice del telefono finché esci dall’account, disinstalli l’app o per 180 giorni senza uso; il registro degli accessi 90 giorni.',
         ]}
