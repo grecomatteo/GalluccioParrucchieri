@@ -80,8 +80,6 @@ export function datiNotifica(data: unknown): DatiNotifica | null {
   return { tipo, appuntamentoId };
 }
 
-export const percorsoFineGiornata = '/agenda/fine-giornata';
-
 /**
  * Dove porta il tocco: il dettaglio dell'appuntamento per il cliente; per lo staff l'agenda, che
  * si apre sul giorno e sul barbiere dell'appuntamento (`?apri=`), o la fine giornata di quel giorno;
@@ -96,7 +94,7 @@ export function percorsoDellaNotifica(
   if (!dati) return null;
   if (dati.tipo === 'premio_pronto') return staff ? null : '/carta';
   if (dati.tipo === 'fine_giornata')
-    return staff ? `${percorsoFineGiornata}?giorno=${dati.giornata}` : null;
+    return staff ? `/agenda/fine-giornata?giorno=${dati.giornata}` : null;
   if (eAvvisoStaff(dati.tipo)) return staff ? `/agenda?apri=${dati.appuntamentoId}` : null;
   return `/appuntamenti/${dati.appuntamentoId}`;
 }

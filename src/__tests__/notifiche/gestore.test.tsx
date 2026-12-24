@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render as renderRNTL } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import * as Notifications from 'expo-notifications';
-import { router, usePathname } from 'expo-router';
+import { router } from 'expo-router';
 import { AppState } from 'react-native';
 
 import { GestoreNotifiche } from '@/lib/notifiche/gestore';
@@ -22,7 +22,8 @@ jest.mock('expo-notifications', () => ({
 }));
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), dismissTo: jest.fn(), navigate: jest.fn() },
-  usePathname: jest.fn(() => '/'),
+  useSegments: jest.fn(() => ['(gestionale)']),
+  useNavigationContainerRef: () => ({ getRootState: () => undefined }),
 }));
 jest.mock('@/lib/notifiche/telefono', () => ({
   registraTelefono: jest.fn(() => Promise.resolve('registrato')),
@@ -61,7 +62,6 @@ beforeEach(() => {
   jest.clearAllMocks();
   cache = new QueryClient();
   jest.mocked(useRuolo).mockReturnValue({ stato: 'cliente' } as never);
-  jest.mocked(usePathname).mockReturnValue('/');
   jest.mocked(statoPermesso).mockResolvedValue('concesso');
   // Il preset di jest-expo finge già AppState.addEventListener, condiviso fra i test: si rimette a
   // posto (docs/guida/controlli-automatici.md).
@@ -295,15 +295,6 @@ describe('carta piena e fine giornata', () => {
     await schermata.rerender(<GestoreNotifiche />);
     expect(jest.mocked(router.dismissTo).mock.calls).toEqual([['/agenda']]);
     expect(jest.mocked(router.navigate).mock.calls).toEqual([[percorso, { withAnchor: true }]]);
-  });
-
-  it('con la fine giornata già aperta non la chiude: le scelte fatte restano', async () => {
-    jest.mocked(useRuolo).mockReturnValue({ stato: 'staff' } as never);
-    jest.mocked(usePathname).mockReturnValue('/agenda/fine-giornata');
-    toccata(giornata);
-    await render(<GestoreNotifiche />);
-    expect(router.dismissTo).not.toHaveBeenCalled();
-    expect(router.navigate).toHaveBeenCalledWith(percorso, { withAnchor: true });
   });
 
   it('dove ora c è un cliente la fine giornata non apre niente', async () => {

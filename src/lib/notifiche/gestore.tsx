@@ -12,7 +12,7 @@
 //   avviso dello staff arrivato a chi ora non lo è si ignora (tipi.ts).
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import * as Notifications from 'expo-notifications';
-import { router, usePathname } from 'expo-router';
+import { router, useNavigationContainerRef, useSegments } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 
@@ -35,7 +35,6 @@ import {
   eAvvisoStaff,
   mostraInPrimoPiano,
   percorsoDellaNotifica,
-  percorsoFineGiornata,
   ricordaStaffSulTelefono,
   type DatiNotifica,
 } from './tipi';
@@ -66,6 +65,15 @@ function rileggi(client: QueryClient, idUtente: string | null, dati: DatiNotific
   } else if (dati && eAvvisoStaff(dati.tipo)) {
     if (idUtente) void client.invalidateQueries({ queryKey: chiaviGestionale.agende(idUtente) });
   } else void invalidaDopoModifica(client);
+}
+
+type StatoPila = { routes: readonly { name: string; state?: unknown }[] };
+
+/** La fine giornata è aperta, anche coperta da un'altra scheda del menu? */
+function fineGiornataAperta(stato: unknown): boolean {
+  return ((stato as StatoPila | undefined)?.routes ?? []).some(
+    (rotta) => rotta.name === 'fine-giornata' || fineGiornataAperta(rotta.state),
+  );
 }
 
 export function GestoreNotifiche() {
@@ -139,7 +147,10 @@ export function GestoreNotifiche() {
   // dell'appuntamento come collapse id), e il tocco su un secondo messaggio va aperto anche lui.
   const risposta = Notifications.useLastNotificationResponse();
   const gestita = useRef<string | null>(null);
-  const inFineGiornata = usePathname() === percorsoFineGiornata;
+  const navigazione = useNavigationContainerRef();
+  // Le parti dell'app da cui lo staff è mandato all'agenda (SoloCliente, src/lib/ruolo/guardie.tsx).
+  const parte: string | undefined = useSegments()[0];
+  const parteDelCliente = parte === '(cliente)' || parte === 'appuntamenti';
   useEffect(() => {
     if (!risposta || risposta.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
     const chiave = `${risposta.notification.request.identifier}|${risposta.notification.date}`;
@@ -148,17 +159,23 @@ export function GestoreNotifiche() {
     const dati = datiNotifica(data);
     const avvisoStaff = dati !== null && eAvvisoStaff(dati.tipo);
     // All'avvio dal tocco il ruolo può non essere ancora letto: l'avviso dello staff aspetta.
-    if (avvisoStaff && staff === null) return;
+    // Letto il ruolo, aspetta anche la deviazione dalla Home del cliente all'agenda, che parte nello
+    // stesso momento: arrivando dopo, metterebbe l'agenda al posto di quello che il tocco ha aperto.
+    if (avvisoStaff && (staff === null || (staff && parteDelCliente))) return;
     gestita.current = chiave;
     Notifications.clearLastNotificationResponse();
     const percorso = percorsoDellaNotifica(data, staff === true);
     if (!percorso) return;
     rileggi(client, idUtente, dati);
     // La fine giornata sta sopra l'agenda (il tasto indietro torna lì): prima si chiude quello che
-    // c'è sopra il giorno. Se è già aperta cambia solo il giorno: le scelte fatte restano.
+    // c'è sopra il giorno. Se è già aperta, anche sotto un'altra scheda, si torna a quella: le
+    // scelte non ancora confermate restano.
     if (dati?.tipo === 'fine_giornata') {
-      if (!inFineGiornata) router.dismissTo('/agenda');
-      router.navigate(percorso, { withAnchor: true });
+      if (fineGiornataAperta(navigazione.getRootState())) router.dismissTo(percorso);
+      else {
+        router.dismissTo('/agenda');
+        router.navigate(percorso, { withAnchor: true });
+      }
       return;
     }
     // La carta è una scheda del menu: si torna alle schede che ci sono, senza impilarne altre.
@@ -176,7 +193,7 @@ export function GestoreNotifiche() {
     // Il dettaglio controlla da sé accesso e proprietà dell'appuntamento. Sotto c'è l'elenco: dopo
     // uno spostamento non resta il dettaglio del vecchio (come dai pannelli di Prenota).
     router.push(percorso, { withAnchor: true });
-  }, [risposta, client, idUtente, staff, inFineGiornata]);
+  }, [risposta, client, idUtente, staff, parteDelCliente, navigazione]);
 
   return null;
 }

@@ -205,17 +205,21 @@ export default function IlMioAccount() {
  */
 function AvvisiStaff({ idUtente, dati, ruolo }: { idUtente: string; dati: Profilo; ruolo: Ruolo }) {
   const { inCorso, avviso, cambia } = useCambiaPreferenza(idUtente);
+  // L'unico avviso che arriva comunque, anche senza notifiche.
+  const perEmail = ruolo.proprietario
+    ? ' Il promemoria di fine giornata arriva anche per email.'
+    : '';
 
   return (
     <Sezione titolo="Notifiche">
       {Platform.OS === 'web' ? (
         <AvvisoInLinea tipo="informazione">
-          Sul sito non arrivano notifiche: gli avvisi arrivano sull’app del telefono.
+          {`Sul sito non arrivano notifiche: gli avvisi arrivano sull’app del telefono.${perEmail}`}
         </AvvisoInLinea>
       ) : (
         <StatoDelTelefono
-          daChiedere="Le notifiche non sono attive: senza, gli avvisi non arrivano."
-          negato="Le notifiche sono spente nelle impostazioni del telefono: qui gli avvisi non arrivano."
+          daChiedere={`Le notifiche non sono attive: qui gli avvisi non arrivano.${perEmail}`}
+          negato={`Le notifiche sono spente nelle impostazioni del telefono: qui gli avvisi non arrivano.${perEmail}`}
         />
       )}
       <View>
@@ -243,7 +247,7 @@ function AvvisiStaff({ idUtente, dati, ruolo }: { idUtente: string; dati: Profil
           <Interruttore
             testID="avvisi-fine-giornata"
             etichetta="Promemoria di fine giornata"
-            descrizione="La sera, se resta qualcuno da confermare. Anche per email"
+            descrizione="La sera, se resta qualcuno da confermare"
             acceso={dati.avvisiStaffFineGiornata}
             onCambia={(acceso) => void cambia('avvisi_staff_fine_giornata', acceso)}
             disattivato={inCorso}
