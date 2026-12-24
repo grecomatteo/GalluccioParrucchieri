@@ -221,17 +221,53 @@ async function confermaSottoCarico(aiuti) {
   await controTutti(aiuti);
 }
 
-function prestazioniConferma({ dati, query, come, q, verifica }) {
+/**
+ * fine_giornata con le statistiche di una tabella vuota, come dopo un grosso inserimento o il
+ * ripristino di un backup: prima della 0062 Postgres rileggeva tutti i movimenti per ogni
+ * appuntamento (400-600 ms). Le statistiche finte valgono solo in questa transazione, annullata.
+ */
+async function fineGiornataSenzaStatistiche({ dati, psql, come, verifica }) {
+  const finte = `update pg_class set reltuples = -1, relpages = 0
+where oid in ('private.movimenti_carta'::regclass, 'public.appuntamenti'::regclass, 'public.premi'::regclass, 'public.carte'::regclass);
+delete from pg_statistic
+where starelid in ('private.movimenti_carta'::regclass, 'public.appuntamenti'::regclass, 'public.premi'::regclass, 'public.carte'::regclass);`;
+  const copione = come(
+    dati.proprietario,
+    copioneTempi(`select public.fine_giornata(${OGGI} - 3)`),
+  ).replace(/^begin;/, `begin;\n${finte}`);
+  // Solo l'amministratore del server può toccare le statistiche.
+  const { out, err } = await psql(copione.replace(/commit;\s*$/, 'rollback;\n'), [
+    '-tA',
+    '-U',
+    'supabase_admin',
+    '-d',
+    'postgres',
+  ]);
+  const ms = /ERROR|FATAL/.test(err) ? NaN : mediana(tempiDa(out.split('\n')));
+  verifica(
+    ms < soglia(40),
+    `fine_giornata appena riempite le tabelle, senza statistiche, sotto i ${soglia(40)} ms`,
+    `${ms} ms ${err.trim().slice(0, 200)}`,
+  );
+}
+
+async function prestazioniConferma(aiuti) {
+  const { dati, query, come, q, verifica } = aiuti;
   const [barbiere] = query(
     `insert into public.barbieri (nome, attivo) values ('Stress Conferma tempi', true) returning id;`,
   );
-  // 200 clienti diversi tre giorni fa: il caso peggiore, una carta e un account per riga.
+  // 200 clienti diversi tre giorni fa: il caso peggiore, una carta e un account per riga. Lanciata da
+  // sola (STRESS_SOLO) la prova trova meno account liberi: se li crea.
+  const liberi = `select id from public.profili
+      where id not in (select cliente_id from public.appuntamenti where cliente_id is not null
+                       and periodo && tstzrange(now() - interval '5 days', now() - interval '2 days'))`;
+  query(`insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, raw_app_meta_data, created_at, updated_at)
+select gen_random_uuid(), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+       'conferma-tempi-' || g || '@stress.test', '{"nome":"Stress"}', '{}', now(), now()
+from generate_series(1, 200 - (select count(*)::int from (${liberi}) l)) g;`);
   const ids = query(`insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo)
 select p.id, ${q(barbiere)}, ${q(dati.servizi[0])}, tstzrange(t, t + interval '5 minutes', '[)')
-from (select id, row_number() over (order by id) as n from public.profili
-      where id not in (select cliente_id from public.appuntamenti where cliente_id is not null
-                       and periodo && tstzrange(now() - interval '5 days', now() - interval '2 days'))
-      order by id limit 200) p,
+from (select l.id, row_number() over (order by l.id) as n from (${liberi}) l order by l.id limit 200) p,
   lateral (select ((${OGGI} - 3)::timestamp + interval '5 hours' + p.n * interval '5 minutes')
            at time zone (select fuso_orario from public.impostazioni_salone) as t) x
 returning id;`);
@@ -258,6 +294,7 @@ returning id;`);
   const duecento = tempoConferma(200);
   query(`delete from public.appuntamenti where id = any (${elenco(q, ids.slice(60))});`);
   const giorno = leggi(`select public.fine_giornata(${OGGI} - 3)`);
+  await fineGiornataSenzaStatistiche(aiuti);
   for (const [nome, ms, limite] of [
     ['giornate_da_confermare', giornate, 15],
     ['fine_giornata con 60 appuntamenti', giorno, 25],
@@ -267,7 +304,7 @@ returning id;`);
     verifica(
       ids.length === 200 && ms < soglia(limite),
       `${nome} sotto i ${soglia(limite)} ms`,
-      `${ms} ms, ${ids.length} appuntamenti`,
+      `${ms} ms, ${ids.length} appuntamenti${ids.length === 200 ? '' : ' invece di 200: mancano clienti liberi'}`,
     );
   }
 }
