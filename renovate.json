@@ -8,6 +8,7 @@
   ],
   "timezone": "Europe/Rome",
   "schedule": ["before 7am on monday"],
+  "updateNotScheduled": false,
   "labels": ["dipendenze"],
   "minimumReleaseAge": "3 days",
   "internalChecksFilter": "strict",
@@ -70,7 +71,7 @@
       "enabled": false
     },
     {
-      "description": "Patch dell'SDK Expo raggruppate a parte, merge dopo revisione",
+      "description": "Patch dell'SDK Expo: PR solo su richiesta dalla Dependency Dashboard. Le versioni giuste le decide l'SDK (expo-doctor), non l'ultima uscita: si allineano con `npx expo install --fix` in una PR dedicata",
       "matchPackageNames": [
         "expo",
         "expo-*",
@@ -85,7 +86,13 @@
       "matchUpdateTypes": ["patch"],
       "groupName": "SDK Expo (patch)",
       "groupSlug": "expo-sdk-patch",
+      "dependencyDashboardApproval": true,
       "automerge": false
+    },
+    {
+      "description": "Aggiornamenti maggiori: PR solo su richiesta dalla Dependency Dashboard, quando qualcuno ci lavora. Aperte e ferme occupavano i posti di prConcurrentLimit e facevano ripartire la CI",
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
     },
     {
       "description": "Backend di produzione (infra/compose.yml): le immagini di Supabase si aggiornano insieme, dopo revisione e confronto con la release ufficiale (docs/guida/produzione.md)",

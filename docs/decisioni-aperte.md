@@ -80,7 +80,7 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** Fase 0. Renovate funziona solo con la sua app GitHub installata sulla repo.
 - **Opzioni:** app Mend Renovate (gratuita) limitata a questa repo.
-- **Stato:** Deciso: app installata il 9/12/2026, Dependency Dashboard aperta (issue #3).
+- **Stato:** Deciso: app installata il 9/12/2026, Dependency Dashboard aperta (issue #3). Dal 24/12/2026 tocca le PR solo il lunedì mattina, e apre quelle maggiori e dell'SDK Expo solo su richiesta dalla dashboard ([perché](flusso-git.md#dipendenze-renovate)). Gli avvisi di sicurezza arrivano ancora subito.
 
 ### F0-03 · Vulnerabilità moderate nelle dipendenze di sviluppo
 
