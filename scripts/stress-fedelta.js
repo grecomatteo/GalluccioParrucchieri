@@ -45,13 +45,19 @@ left join (select carta_id, sum(quantita) as somma from private.movimenti_carta 
 where c.timbri <> coalesce(m.somma, 0)`,
     'mai sotto zero né una carta piena senza premio': `
 select count(*) from public.carte c, public.impostazioni_salone i where c.timbri < 0 or c.timbri >= i.carta_timbri`,
-    'timbri più quelli spesi nei premi pronti e usati = timbri ricevuti': `
+    'con un premio pronto la carta è a zero': `
+select count(*) from public.carte c
+where c.timbri > 0 and exists (select 1 from public.premi r where r.carta_id = c.id and r.stato = 'pronto')`,
+    'di timbri persi non se ne riprendono più di quanti erano': `
+select count(*) from (select premio_id from private.movimenti_carta where tipo = 'persi'
+                      group by premio_id having sum(quantita) > 0) x`,
+    'timbri più quelli spesi nei premi pronti e usati = timbri ricevuti meno i persi': `
 select count(*) from public.carte c
 left join (select carta_id, sum(timbri_spesi) as spesi from public.premi where stato <> 'tolto' group by carta_id) p on p.carta_id = c.id
 left join (select carta_id, sum(quantita) as ricevuti from private.movimenti_carta
-           where tipo in ('taglio', 'taglio_tolto', 'a_mano') group by carta_id) m on m.carta_id = c.id
+           where tipo in ('taglio', 'taglio_tolto', 'a_mano', 'persi') group by carta_id) m on m.carta_id = c.id
 where c.timbri + coalesce(p.spesi, 0) <> coalesce(m.ricevuti, 0)`,
-    'uno svolto con un cliente ha sempre il suo timbro, uno solo': `
+    'uno svolto con un cliente ha sempre il suo movimento, uno solo': `
 select count(*) from public.appuntamenti a
 where a.stato = 'svolto' and num_nonnulls(a.cliente_id, a.cliente_senza_app_id) = 1
   and (select count(*) from private.movimenti_carta m
@@ -85,7 +91,8 @@ async function unaCartaDaVentiSessioni(aiuti) {
       return psql(alVia(q, via) + passi.join('\n'));
     }),
   );
-  const errori = righeErrore(esiti);
+  // "La carta è già piena": a mano non si aggiunge finché c'è un premio pronto. Risposta giusta.
+  const errori = righeErrore(esiti).filter((e) => !/già piena/.test(e));
   verifica(
     errori.length === 0,
     '20 sessioni sulla stessa carta (timbri a mano, svolti e corretti): nessun errore né stallo',
@@ -184,8 +191,11 @@ select private.muovi_carta(c.id, 'a_mano', 1) from public.carte c where c.client
       ),
       psql(alVia(q, via2) + come(clienti[0], 'select public.elimina_account() \\g /dev/null')),
     ]);
-    // "Carta non trovata": la carta è sparita tra la lettura e il lock. È la risposta giusta.
-    const errori = righeErrore([...esiti, ...altri]).filter((e) => !/Carta non trovata/.test(e));
+    // "Carta non trovata": la carta è sparita tra la lettura e il lock. "Già piena": un premio
+    // pronto. Sono le risposte giuste.
+    const errori = righeErrore([...esiti, ...altri]).filter(
+      (e) => !/Carta non trovata|già piena/.test(e),
+    );
     const [rimasti] = query(
       `select count(*) from auth.users where id in (${q(staff)}, ${q(clienti[0])})`,
     );
