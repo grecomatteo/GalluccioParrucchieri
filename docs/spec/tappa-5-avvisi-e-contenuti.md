@@ -249,7 +249,7 @@ impostazioni_salone.avvisi_per_cliente smallint (1–2, 2) · email_promozionali
   4. Per ogni cliente ammesso e sotto il limite: riga in `avvisi_ricevuti` e riga in coda. Gli altri contano in `saltati`.
 - I profili si prendono con `for key share skip locked`: un account che si sta eliminando si salta, invece di far fallire tutto il lotto sulla chiave esterna.
 - Chi si registra a invio iniziato può restare fuori: accettato.
-- **Fermare un avviso partito** (`annulla_avviso`): prende la riga dell'avviso, poi le sue righe in coda ancora `in_attesa` (`skip locked`: una già presa dal postino è partita), le cancella con le loro `avvisi_ricevuti` non lette, cancella anche quelle non lette che una riga in coda non l'hanno mai avuta, e ricalcola `inviati`.
+- **Fermare un avviso partito** (`annulla_avviso`): prende la riga dell'avviso, poi le sue `avvisi_ricevuti` non lette e solo dopo le loro righe in coda ancora `in_attesa`, sempre con `skip locked`: una già presa dal postino è partita, una presa dal cliente è letta, una di un account che si elimina va via da sola. Cancella quelle prese e quelle non lette che una riga in coda non l'hanno mai avuta, e ricalcola `inviati`.
 - Un barbiere con un avviso a suo nome non si elimina, si spegne: in cascata sparirebbero gli avvisi ricevuti, e con loro il conto dei due in 30 giorni.
 
 | Funzione                                                                       | Chi          | Cosa fa                                                                                                       |
@@ -305,7 +305,7 @@ private.calendari_collegati
 
 ### Ordine dei lock
 
-Motore: serratura del motore → `avvisi` → `profili` (`key share`) → `avvisi_ricevuti` → coda. Eliminazione dell'account: come oggi, poi `lavori.consenso_da` in ordine di id. Nessuna funzione della tappa prende righe di `appuntamenti` per scrivere.
+Motore: serratura del motore → `avvisi` → `profili` (`key share`) → `avvisi_ricevuti` → coda. Fermare un avviso segue lo stesso ordine, `avvisi` → `avvisi_ricevuti` → coda: è anche quello dell'eliminazione dell'account, e al contrario le due si bloccherebbero a vicenda. Eliminazione dell'account: come oggi, poi `lavori.consenso_da` in ordine di id. Nessuna funzione della tappa prende righe di `appuntamenti` per scrivere.
 
 ## Schermate del cliente
 
@@ -411,7 +411,7 @@ Tutte le schermate nuove entrano in `npm run schermate` su ogni voce di `scripts
 | Tempo       | 29 febbraio; Pasqua di dieci anni; acceso alle 8:59 e alle 9:01; notte del cambio dell'ora; postino fermo un'ora, un giorno, tre giorni; invio alle 20:30                                                                                                                               |
 | Testi       | `[nome]` in testa, in coda, due volte, senza nome; nome di 100 caratteri, con emoji, con accenti; caratteri invisibili; 160 caratteri esatti                                                                                                                                            |
 | Coda        | Conferma in mezzo a 8.000 avvisi; consenso tolto tra accodamento e invio; avviso fermato a metà (via anche dalla campanella e dal conto dei due); tetto degli avvisi pieno e generale no; tutti e due pieni; i test di oggi passano senza modifiche                                     |
-| Corse       | Due motori insieme; motore contro eliminazione dell'account; annulla contro partenza; due proprietari sullo stesso avviso; consenso spento e acceso di continuo                                                                                                                         |
+| Corse       | Due motori insieme; motore contro eliminazione dell'account; annulla contro partenza, contro il postino che prende il lotto e contro l'eliminazione di un account che ha ricevuto l'avviso; due proprietari sullo stesso avviso; consenso spento e acceso di continuo                   |
 | Contenuti   | Cliente e barbiere che provano a scrivere; percorso con `../`; file di un'altra cartella; categoria usata che si elimina; due richieste uguali; riordino con un prodotto appena aggiunto; colonne del permesso lette da `anon`                                                          |
 | Numeri      | Periodo vuoto; settimana del cambio dell'ora; 31 marzo contro febbraio; anno bisestile; cliente collegato a metà periodo; premio disfatto; nessuna giornata confermata                                                                                                                  |
 | Calendari   | Gettone rigenerato, ruolo tolto, scheda staccata; nome con virgola, punto e virgola, a capo, emoji; riga lunga con accenti; rotta senza chiave e le altre ancora a 401; lettura del file con un vero lettore iCalendar; `POST` e `HEAD`; il gettone che non compare nei log             |
