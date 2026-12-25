@@ -457,6 +457,7 @@ export type Database = {
         Row: {
           aggiornato_il: string;
           altezza: number;
+          ambito: string;
           barbiere_id: string | null;
           categoria_id: string;
           consenso_da: string | null;
@@ -476,6 +477,7 @@ export type Database = {
         Insert: {
           aggiornato_il?: string;
           altezza: number;
+          ambito?: never;
           barbiere_id?: string | null;
           categoria_id: string;
           consenso_da?: string | null;
@@ -494,6 +496,7 @@ export type Database = {
         Update: {
           aggiornato_il?: string;
           altezza?: number;
+          ambito?: never;
           barbiere_id?: string | null;
           categoria_id?: string;
           consenso_da?: string | null;
@@ -518,11 +521,11 @@ export type Database = {
             referencedColumns: ['id'];
           },
           {
-            foreignKeyName: 'lavori_categoria_id_fkey';
-            columns: ['categoria_id'];
+            foreignKeyName: 'lavori_categoria_fkey';
+            columns: ['categoria_id', 'ambito'];
             isOneToOne: false;
             referencedRelation: 'categorie';
-            referencedColumns: ['id'];
+            referencedColumns: ['id', 'ambito'];
           },
         ];
       };
@@ -654,6 +657,7 @@ export type Database = {
         Row: {
           aggiornato_il: string;
           altezza: number;
+          ambito: string;
           categoria_id: string;
           descrizione: string;
           foto: string;
@@ -671,6 +675,7 @@ export type Database = {
         Insert: {
           aggiornato_il?: string;
           altezza: number;
+          ambito?: never;
           categoria_id: string;
           descrizione?: string;
           foto: string;
@@ -687,6 +692,7 @@ export type Database = {
         Update: {
           aggiornato_il?: string;
           altezza?: number;
+          ambito?: never;
           categoria_id?: string;
           descrizione?: string;
           foto?: string;
@@ -702,11 +708,11 @@ export type Database = {
         };
         Relationships: [
           {
-            foreignKeyName: 'prodotti_categoria_id_fkey';
-            columns: ['categoria_id'];
+            foreignKeyName: 'prodotti_categoria_fkey';
+            columns: ['categoria_id', 'ambito'];
             isOneToOne: false;
             referencedRelation: 'categorie';
-            referencedColumns: ['id'];
+            referencedColumns: ['id', 'ambito'];
           },
         ];
       };
