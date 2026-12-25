@@ -18,6 +18,8 @@ export type Carta = {
   pronti: (Sconto & { id: string })[];
   /** Tutti i timbri mai ricevuti: non riparte da zero quando la carta si riempie. */
   ricevuti: number;
+  /** Quando è stato usato l'ultimo sconto (ora del server), o `null`. */
+  ultimoUso: string | null;
 };
 
 function oggetto(valore: unknown): valore is Record<string, unknown> {
@@ -50,7 +52,9 @@ export function leggiCarta(json: unknown): Carta | null {
     if (!pronto) return null;
     pronti.push({ id: riga.id, ...pronto });
   }
-  return { numero, timbri, totale, sconto, pronti, ricevuti };
+  const uso = json.ultimo_uso;
+  const ultimoUso = oggetto(uso) && typeof uso.usato_il === 'string' ? uso.usato_il : null;
+  return { numero, timbri, totale, sconto, pronti, ricevuti, ultimoUso };
 }
 
 export async function leggiMiaCarta(client: ClientSupabase): Promise<Carta> {
@@ -83,6 +87,16 @@ export function timbriMostrati(carta: Carta): number {
 /** Lo sconto scritto sulla carta: quello pronto, con le condizioni di allora, o il prossimo. */
 export function scontoMostrato(carta: Carta): Sconto {
   return carta.pronti[0] ?? carta.sconto;
+}
+
+/**
+ * Tra due letture lo sconto in cima è stato usato. Se è solo sparito l'ha tolto una correzione del
+ * salone: dire "Sconto usato" sarebbe falso.
+ */
+export function scontoAppenaUsato(prima: Carta, dopo: Carta): boolean {
+  const era = prima.pronti[0];
+  if (!era || dopo.pronti.some((p) => p.id === era.id)) return false;
+  return dopo.ultimoUso !== null && dopo.ultimoUso !== prima.ultimoUso;
 }
 
 /**

@@ -427,11 +427,16 @@ function miaCarta(stato) {
     timbri = 8,
     totale = 10,
     pronti = [],
+    usato = false,
   } = {
     'carta-vuota': { timbri: 0 },
     'carta-quattro': { timbri: 3, totale: 4 },
     'carta-dodici': { timbri: 7, totale: 12 },
     'carta-piena': { timbri: 0, pronti: [scontoPronto('p1')] },
+    'carta-senza-codice': { timbri: 0, pronti: [scontoPronto('p1')] },
+    'carta-usata': { timbri: 0, pronti: [scontoPronto('p1')] },
+    // Dopo il codice: lo sconto è stato usato in salone.
+    'carta-appena-usata': { timbri: 0, usato: true },
     'carta-due-sconti': { timbri: 0, pronti: [scontoPronto('p1'), scontoPronto('p2')] },
   }[stato] ?? {};
   return {
@@ -441,8 +446,8 @@ function miaCarta(stato) {
     sconto_percento: impostazioni.carta_sconto_percento,
     premio_testo: impostazioni.carta_premio_testo,
     premi_pronti: pronti,
-    ultimo_uso: null,
-    timbri_ricevuti: timbri + pronti.length * totale,
+    ultimo_uso: usato ? { usato_il: adesso.toISOString(), sconto_percento: 20 } : null,
+    timbri_ricevuti: timbri + (pronti.length + (usato ? 1 : 0)) * totale,
     adesso: adesso.toISOString(),
   };
 }
@@ -1040,7 +1045,21 @@ const schermate = [
     percorso: '/carta',
     cliente: true,
     stato: 'carta-piena',
-    azione: giraLaCarta,
+    azione: mostraIlCodice,
+  },
+  {
+    nome: 'carta-codice-senza-rete',
+    percorso: '/carta',
+    cliente: true,
+    stato: 'carta-senza-codice',
+    azione: codiceSenzaRete,
+  },
+  {
+    nome: 'carta-sconto-usato',
+    percorso: '/carta',
+    cliente: true,
+    stato: 'carta-usata',
+    azione: scontoUsato,
   },
   { nome: 'carta-due-sconti', percorso: '/carta', cliente: true, stato: 'carta-due-sconti' },
   { nome: 'carta-senza-rete', percorso: '/carta', cliente: true, azione: restaSenzaRete },
@@ -1881,6 +1900,43 @@ async function giraLaCarta(pagina) {
   await pagina.waitForTimeout(1200);
 }
 
+// Il QR si legge davvero, dalla stessa immagine che vedrebbe la fotocamera (jsQR gira nella pagina,
+// che sa già aprire un PNG).
+const codiceSconto = 'H7KQ9XWN';
+const sorgenteJsQr = fs.readFileSync(require.resolve('jsqr'), 'utf8');
+async function mostraIlCodice(pagina) {
+  await giraLaCarta(pagina);
+  const qr = pagina.locator('[data-testid="qr-sconto"]');
+  await qr.waitFor();
+  // In cima, non sotto la barra del menu: come fa chi lo mostra.
+  await qr.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  const foto = (await pagina.screenshot()).toString('base64');
+  await pagina.evaluate(sorgenteJsQr);
+  const letto = await pagina.evaluate(async (png) => {
+    const immagine = new Image();
+    immagine.src = `data:image/png;base64,${png}`;
+    await immagine.decode();
+    const { width, height } = immagine;
+    const tela = Object.assign(document.createElement('canvas'), { width, height });
+    const disegno = tela.getContext('2d');
+    disegno.drawImage(immagine, 0, 0);
+    return globalThis.jsQR(disegno.getImageData(0, 0, width, height).data, width, height)?.data;
+  }, foto);
+  if (letto !== `galluccio:${codiceSconto}`) throw new Error(`QR illeggibile: ${letto}`);
+}
+
+async function codiceSenzaRete(pagina) {
+  await giraLaCarta(pagina);
+  await pagina.getByText('Serve la rete per mostrare il codice').waitFor();
+}
+
+async function scontoUsato(pagina) {
+  await giraLaCarta(pagina);
+  // La carta si rilegge ogni 4 secondi.
+  await pagina.getByLabel('Sconto usato.').waitFor({ timeout: 15000 });
+  await pagina.waitForTimeout(1200);
+}
+
 async function restaSenzaRete(pagina) {
   await pagina.context().setOffline(true);
   await pagina.getByText('Dati non aggiornati').waitFor();
@@ -1902,6 +1958,7 @@ async function backendFinto(contesto, stato, ruolo, inSospeso) {
   // Negli stati `attesa…` la richiesta resta senza risposta, apposta: la pagina mostra lo skeleton.
   const lasciaInSospeso = (richiesta) => void inSospeso.add(richiesta);
   let confermata = false; // dopo `conferma_giornata` la rilettura trova la giornata confermata
+  let codiceChiesto = false;
   await contesto.route(`${backend}/**`, async (route) => {
     const richiesta = route.request();
     const url = new URL(richiesta.url());
@@ -1954,7 +2011,20 @@ async function backendFinto(contesto, stato, ruolo, inSospeso) {
     }
 
     const tabella = url.pathname.replace('/rest/v1/', '');
-    if (tabella === 'rpc/mia_carta') return rispondiJson(route, miaCarta(stato));
+    if (tabella === 'rpc/mia_carta') {
+      const usata = stato === 'carta-usata' && codiceChiesto;
+      return rispondiJson(route, miaCarta(usata ? 'carta-appena-usata' : stato));
+    }
+    if (tabella === 'rpc/mio_codice_premio') {
+      codiceChiesto = true;
+      if (stato === 'carta-senza-codice') return route.abort('internetdisconnected');
+      return rispondiJson(route, {
+        codice: codiceSconto,
+        adesso: adesso.toISOString(),
+        scade_il: new Date(adesso.getTime() + 2 * 60_000).toISOString(),
+        premio_id: 'p1',
+      });
+    }
     if (tabella === 'rpc/annullati_salone') {
       const { dal } = richiesta.postDataJSON() ?? {};
       return rispondiJson(route, annullatiDelGiorno(dal ?? '2026-12-09'));
