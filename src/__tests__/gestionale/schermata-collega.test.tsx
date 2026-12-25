@@ -1,6 +1,6 @@
 // "Collega a un account": scelta, conferma, sovrapposti, risposta persa, chi non può.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Slot } from 'expo-router';
+import { router, Slot } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 import { Text } from 'react-native';
@@ -75,6 +75,8 @@ const persona = (id: string, campi: Json = {}): Json => ({
 let schede: Record<string, Json | null>;
 let collega: () => Risposta;
 let trovati: Json[];
+let storia: Json[];
+const collegataOra = { tipo: 'scheda_collegata', quando: '2026-12-10T08:59:30+00:00', chi: null };
 const chiamate = (nome: string) => mockRpc.mock.calls.filter(([n]) => n === nome).map(([, p]) => p);
 
 beforeEach(() => {
@@ -91,6 +93,7 @@ beforeEach(() => {
     [franco]: persona(franco),
   };
   trovati = [persona(franco, { timbri: 2, premi_pronti: 0 })];
+  storia = [];
   collega = () => {
     schede[piero] = null;
     return ok({ appuntamenti: 3, staccati: 0, timbri: 5, premi: 0, persi: 0 });
@@ -102,7 +105,7 @@ beforeEach(() => {
     }
     if (nome === 'elenco_clienti')
       return ok({ clienti: trovati, dopo: null, totale: trovati.length });
-    if (nome === 'storico_cliente') return ok({ righe: [], prima_di: null });
+    if (nome === 'storico_cliente') return ok({ righe: storia, prima_di: null });
     if (nome === 'salone_collega_cliente') return collega();
     return { data: null, error: new Error(`funzione ${nome} non prevista`) };
   });
@@ -154,7 +157,6 @@ it('dalla scheda: candidato, conferma, doppio tocco, poi la scheda dell’accoun
   expect(chiamate('salone_collega_cliente')).toEqual([{ scheda: piero, cliente: franco }]);
   await fireEvent.press(screen.getByTestId('apri-account'));
   await waitFor(() => expect(screen).toHavePathname(`/clienti/${franco}`));
-  const { router } = jest.requireActual('expo-router');
   await act(async () => router.back());
   expect(screen).toHavePathname('/clienti');
 });
@@ -205,6 +207,7 @@ it('sovrapposti: non cambia niente e si apre l’appuntamento da spostare', asyn
 it('risposta persa: riprova da sola e «non trovato» vuol dire già collegato', async () => {
   let volte = 0;
   collega = () => (++volte === 1 ? rete : rifiuto('non_trovato'));
+  storia = [collegataOra];
   await apri();
   await scegli();
   await fireEvent.press(await screen.findByTestId('collega'));
@@ -229,6 +232,98 @@ it('la rete non torna: non dà per fatto niente; se la scheda è sparita porta a
   await fireEvent.press(await screen.findByTestId('apri-account'));
   await waitFor(() => expect(screen).toHavePathname(`/clienti/${franco}`));
 }, 10000);
+
+it('dopo «Collegato.» il gesto indietro va all’elenco, non alla scheda sparita', async () => {
+  await apri(`/clienti/${piero}`);
+  await fireEvent.press(await screen.findByTestId('collega-account'));
+  await scegli();
+  await fireEvent.press(await screen.findByTestId('collega'));
+  await screen.findByTestId('collegato');
+  await act(async () => router.back());
+  expect(screen).toHavePathname('/clienti');
+});
+
+it('mentre collega non si esce, e l’esito si legge', async () => {
+  let rispondi!: (r: Risposta) => void;
+  await apri(`/clienti/${piero}`);
+  await fireEvent.press(await screen.findByTestId('collega-account'));
+  await scegli();
+  const si = await screen.findByTestId('collega');
+  const altre = mockRpc.getMockImplementation()!;
+  mockRpc.mockImplementation((nome, p) =>
+    nome === 'salone_collega_cliente' ? new Promise((fatto) => (rispondi = fatto)) : altre(nome, p),
+  );
+  await fireEvent.press(si);
+  await waitFor(() => expect(screen.getByTestId('collega')).toBeBusy());
+  await act(async () => router.back());
+  expect(screen).toHavePathname('/clienti/collega');
+  await act(async () => router.replace(`/clienti/${franco}`));
+  expect(screen).toHavePathname('/clienti/collega');
+  await act(async () => rispondi(collega()));
+  expect(await screen.findByTestId('collegato')).toBeOnTheScreen();
+});
+
+it('scheda sparita per mano di un altro dopo una risposta persa: non dice «Collegato»', async () => {
+  let volte = 0;
+  collega = () => {
+    if (++volte === 1) return rete;
+    schede[piero] = null;
+    return rifiuto('non_trovato');
+  };
+  storia = [{ ...collegataOra, quando: '2026-12-01T08:00:00+00:00' }];
+  await apri();
+  await scegli();
+  await fireEvent.press(await screen.findByTestId('collega'));
+  expect(await screen.findByTestId('scheda-tolta', {}, { timeout: 4000 })).toHaveTextContent(
+    /Da qui non è cambiato niente/,
+  );
+  expect(screen.queryByTestId('collegato')).toBeNull();
+});
+
+it('senza risposta per Franco, poi si guarda Zeno: la scheda sparita porta a Franco', async () => {
+  const zeno = '7d1f0a52-3c1e-4c55-9d0b-000000000009';
+  schede[zeno] = persona(zeno, { nome: 'Zeno' });
+  schede[piero] = {
+    ...schede[piero],
+    candidati: [franco, zeno].map((id) => ({ id, nome: 'X', cognome: null })),
+  };
+  collega = () => rete;
+  await apri();
+  await scegli();
+  await fireEvent.press(await screen.findByTestId('collega'));
+  await screen.findByText(/Non sappiamo se è arrivato/, {}, { timeout: 5000 });
+  await fireEvent.press(screen.getByTestId('scegli-altro'));
+  await fireEvent.press(await screen.findByTestId(`account-${zeno}`));
+  await screen.findByTestId('conferma-collega');
+  schede[piero] = null;
+  await act(async () => {
+    await client.invalidateQueries();
+  });
+  await fireEvent.press(await screen.findByTestId('apri-account'));
+  await waitFor(() => expect(screen).toHavePathname(`/clienti/${franco}`));
+}, 10000);
+
+it('l’anteprima aspetta i timbri di adesso, non mostra quelli in memoria', async () => {
+  await apri(`/clienti/${franco}`);
+  await screen.findByTestId('scheda-carta');
+  schede[franco] = persona(franco, {
+    carta: { numero: '9', timbri: 9, timbri_totali: 10, premi_pronti: [] },
+  });
+  let lascia!: () => void;
+  const attesa = new Promise<void>((fatto) => (lascia = fatto));
+  const rispondi = mockRpc.getMockImplementation()!;
+  mockRpc.mockImplementation(async (nome, p) => {
+    if (nome === 'scheda_cliente' && p.cliente === franco) await attesa;
+    return rispondi(nome, p);
+  });
+  await act(async () => router.push(`/clienti/collega?scheda=${piero}`));
+  await scegli();
+  expect(screen.queryByTestId('collega')).toBeNull();
+  await act(async () => lascia());
+  expect(await screen.findByTestId('anteprima-collega')).toHaveTextContent(
+    /si riempie e il premio è pronto\. 2 timbri in più si perdono/,
+  );
+});
 
 it('l’account si elimina tra la scelta e la conferma', async () => {
   collega = () => {
@@ -285,6 +380,14 @@ describe('testi', () => {
       testoEsitoCollega({ appuntamenti: 1, staccati: 1, timbri: 0, premi: 2, persi: 3 }, 10),
     ).toBe(
       'È passato 1 appuntamento. 1 del passato era alla stessa ora di un altro e resta senza cliente. La carta è piena, con 2 premi da usare. 3 timbri in più sono andati persi.',
+    );
+  });
+
+  it('nessun passato e uno staccato: l’esito non si contraddice', () => {
+    expect(
+      testoEsitoCollega({ appuntamenti: 0, staccati: 1, timbri: 2, premi: 0, persi: 0 }, 10),
+    ).toBe(
+      'Nessun appuntamento è passato. 1 del passato era alla stessa ora di un altro e resta senza cliente. La carta è a 2 su 10.',
     );
   });
 
