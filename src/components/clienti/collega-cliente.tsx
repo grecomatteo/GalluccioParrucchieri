@@ -20,6 +20,7 @@ import {
   anteprimaCollega,
   erroreDelSalone,
   esitoIncerto,
+  giornoNelSalone,
   lunghezzaMassimaRicerca,
   nomeIntero,
   quandoScheda,
@@ -40,6 +41,7 @@ import {
 } from '@/lib/gestionale';
 import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
 import { adessoServer } from '@/lib/orologio';
+import { leggiIstante } from '@/lib/salone/appuntamento';
 import { TempoScaduto } from '@/lib/tempo-massimo';
 import { tema } from '@/theme';
 import { useInColonna } from '@/theme/scala-sito';
@@ -53,6 +55,8 @@ export type PropsCollegaCliente = {
   fuso: string;
   onIndietro: () => void;
   onAppuntamento: (id: string) => void;
+  /** La fine giornata del giorno (AAAA-MM-GG), dove si dice se è venuto. */
+  onPresenza: (giorno: string) => void;
   /** Appena collegato: la scheda di prima non c'è più, e "indietro" non deve tornarci. */
   onCollegato: () => void;
   /** Si apre la scheda dell'account. */
@@ -191,10 +195,13 @@ export function CollegaCliente(props: PropsCollegaCliente) {
           setErrore(null);
           setScelto(null);
         }}
-        onAppuntamento={(a) => {
+        onSovrapposto={(s) => {
           // Al ritorno l'appuntamento può essere già spostato.
           setErrore(null);
-          props.onAppuntamento(a);
+          if (s.cosaFare === 'sposta') return props.onAppuntamento(s.id);
+          const inizio = leggiIstante(s.inizio);
+          const giorno = inizio && giornoNelSalone(inizio, props.fuso);
+          if (giorno) props.onPresenza(giorno);
         }}
       />
     );
@@ -325,7 +332,7 @@ function Conferma({
   incerto,
   onConferma,
   onCambia,
-  onAppuntamento,
+  onSovrapposto,
 }: {
   scheda: SchedaCliente;
   account: string;
@@ -340,7 +347,7 @@ function Conferma({
   incerto: boolean;
   onConferma: (account: SchedaCliente) => void;
   onCambia: () => void;
-  onAppuntamento: (id: string) => void;
+  onSovrapposto: (s: Sovrapposto) => void;
 }) {
   const lettura = useSchedaCliente(idAccount, { attiva });
   const soloLettura = useSoloLettura();
@@ -392,9 +399,9 @@ function Conferma({
             <RigaDiElenco
               key={s.id}
               titolo={quandoScheda(s.inizio, fuso, adesso, true)}
-              sottotitolo="Apri e sposta"
+              sottotitolo={s.cosaFare === 'presenza' ? 'Segna se è venuto' : 'Apri e sposta'}
               separatore={i < errore.sovrapposti.length - 1}
-              onPress={() => onAppuntamento(s.id)}
+              onPress={() => onSovrapposto(s)}
               testID={`sovrapposto-${s.id}`}
             />
           ))}

@@ -144,18 +144,23 @@ export function testoEsitoCollega(e: EsitoCollega | null, totale: number): strin
   return `${passati}${staccati}${carta}${andati}`;
 }
 
-/** Gli appuntamenti futuri della scheda alla stessa ora di uno dell'account: uno va spostato. */
-export type Sovrapposto = { id: string; inizio: string };
+/**
+ * Gli appuntamenti della scheda alla stessa ora di uno dell'account. I futuri si spostano; di quelli
+ * già iniziati prima si dice se la persona è venuta (0069).
+ */
+export type Sovrapposto = { id: string; inizio: string; cosaFare: 'sposta' | 'presenza' };
 
 export function sovrappostiDaErrore(errore: unknown): Sovrapposto[] {
-  if (erroreDelSalone(errore).codice !== 'appuntamenti_sovrapposti') return [];
+  const { codice } = erroreDelSalone(errore);
+  if (codice !== 'appuntamenti_sovrapposti' && codice !== 'presenza_da_confermare') return [];
+  const cosaFare = codice === 'presenza_da_confermare' ? 'presenza' : 'sposta';
   try {
     const voci: unknown = JSON.parse(String((errore as { details?: unknown }).details));
     if (!Array.isArray(voci)) return [];
     const letti = voci.flatMap((v): Sovrapposto[] => {
       const { scheda, inizio } = (v ?? {}) as Record<string, unknown>;
       return typeof scheda === 'string' && typeof inizio === 'string' && leggiIstante(inizio)
-        ? [{ id: scheda, inizio }]
+        ? [{ id: scheda, inizio, cosaFare }]
         : [];
     });
     // Uno della scheda può toccarne due dell'account: si mostra una volta.

@@ -49,6 +49,12 @@ export default function CollegaIlCliente() {
         onAppuntamento={(a) =>
           router.push({ pathname: '/agenda/[id]', params: { id: a } }, { withAnchor: true })
         }
+        onPresenza={(giorno) =>
+          router.push(
+            { pathname: '/agenda/fine-giornata', params: { giorno } },
+            { withAnchor: true },
+          )
+        }
         onCollegato={togliLaScheda}
         onFatto={apriAccount}
       />
