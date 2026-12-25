@@ -89,6 +89,13 @@ export function ElencoRiordinabile<T>({
   const [sollevata, setSollevata] = useState<{ id: string; firma: string } | null>(null);
   // La riga con i pulsanti "Sposta su" e "Sposta giù" aperti (telefono): una alla volta.
   const [aperta, setAperta] = useState<string | null>(null);
+  // Al rilascio la riga nell'ordine nuovo e il suo scostamento arrivano per due strade (React e il
+  // thread dell'interfaccia), quasi mai nello stesso fotogramma: azzerando lo scostamento si
+  // rivedeva per un attimo l'ordine di prima (0.3.0-P29). Quindi non si azzera: resta com'è (`basi`)
+  // e il ridisegno con l'ordine nuovo lo compensa con un `top` uguale e contrario (`compensi`).
+  // Ferme, le righe hanno sempre `top` + scostamento = 0.
+  const basi = useSharedValue<Record<string, number>>({});
+  const [compensi, setCompensi] = useState<Record<string, number>>({});
   // Cresce a ogni rilascio: dopo il ridisegno con il nuovo ordine la presa si azzera.
   const [rilasci, setRilasci] = useState(0);
 
@@ -102,10 +109,11 @@ export function ElencoRiordinabile<T>({
     for (const k of [...misure.current.keys()]) if (!elenco.includes(k)) misure.current.delete(k);
     chiavi.set(elenco);
     altezze.set(elenco.map((k) => misure.current.get(k) ?? 0));
+    basi.set(compensi);
     presa.set('');
     arrivo.set(-1);
     spostamento.set(0);
-  }, [firma, rilasci, chiavi, altezze, presa, arrivo, spostamento]);
+  }, [firma, rilasci, compensi, basi, chiavi, altezze, presa, arrivo, spostamento]);
 
   // iPhone e Android non leggono da soli la posizione nuova; sul sito la legge la regione "live".
   const [annuncio, setAnnuncio] = useState<string | null>(null);
@@ -146,7 +154,20 @@ export function ElencoRiordinabile<T>({
   }
 
   function lascia(id: string, a: number) {
-    muovi(ordine.indexOf(id), a);
+    const da = ordine.indexOf(id);
+    if (da >= 0 && a >= 0 && a < voci.length && a !== da) {
+      const alte = ordine.map((k) => misure.current.get(k) ?? 0);
+      setCompensi((prima) =>
+        Object.fromEntries(
+          ordine.map((k, i) => [
+            k,
+            (prima[k] ?? 0) +
+              (i === da ? distanza(alte, spazio, da, a) : scostamento(alte, spazio, da, a, i)),
+          ]),
+        ),
+      );
+    }
+    muovi(da, a);
     setSollevata(null);
     setRilasci((n) => n + 1);
   }
@@ -176,6 +197,8 @@ export function ElencoRiordinabile<T>({
             sollevata={sollevata?.id === id && sollevata.firma === firma}
             disattivato={disattivato}
             riduciMovimento={riduciMovimento}
+            compenso={compensi[id] ?? 0}
+            basi={basi}
             presa={presa}
             chiavi={chiavi}
             arrivo={arrivo}
@@ -231,6 +254,9 @@ type PropsRiga = {
   sollevata: boolean;
   disattivato: boolean;
   riduciMovimento: boolean;
+  /** Di quanto è scostata la riga da ferma: il `top` lo annulla. */
+  compenso: number;
+  basi: SharedValue<Record<string, number>>;
   presa: SharedValue<string>;
   chiavi: SharedValue<string[]>;
   arrivo: SharedValue<number>;
@@ -255,6 +281,8 @@ function RigaRiordinabile({
   sollevata,
   disattivato,
   riduciMovimento,
+  compenso,
+  basi,
   presa,
   chiavi,
   arrivo,
@@ -350,11 +378,14 @@ function RigaRiordinabile({
       scosta.set(withTiming(ora.dove, { duration: durata, easing: curva }));
     },
   );
-  const stile = useAnimatedStyle(() =>
-    presa.get() === id
-      ? { transform: [{ translateY: spostamento.get() }], zIndex: 1 }
-      : { transform: [{ translateY: scosta.get() }], zIndex: 0 },
-  );
+  const stile = useAnimatedStyle(() => {
+    const base = basi.get()[id] ?? 0;
+    const chi = presa.get();
+    if (chi === '') return { transform: [{ translateY: base }], zIndex: 0 };
+    return chi === id
+      ? { transform: [{ translateY: base + spostamento.get() }], zIndex: 1 }
+      : { transform: [{ translateY: base + scosta.get() }], zIndex: 0 };
+  });
   const primo = indice === 0;
   const ultimo = indice === totale - 1;
   return (
@@ -363,6 +394,7 @@ function RigaRiordinabile({
       onLayout={(evento) => onAltezza(evento.nativeEvent.layout.height)}
       style={[
         {
+          top: -compenso,
           flexDirection: inColonna ? 'column' : 'row',
           flexWrap: inColonna ? 'nowrap' : 'wrap',
           alignItems: inColonna ? 'stretch' : 'center',

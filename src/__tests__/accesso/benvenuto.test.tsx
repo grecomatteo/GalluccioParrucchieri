@@ -36,6 +36,9 @@ jest.mock('@/lib/accesso/azioni', () => ({
   accediConProvider: jest.fn(async () => ({ ok: true })),
 }));
 jest.mock('@/lib/accesso/provider', () => ({ useProvider: jest.fn() }));
+jest.mock('@/lib/navigazione/dopo-accesso', () => ({
+  useEsciDallAccesso: () => jest.requireMock('@/lib/ritorno').vaiDopoAccesso,
+}));
 jest.mock('@/lib/ritorno', () => ({ vaiDopoAccesso: jest.fn(), dimenticaRitorno: jest.fn() }));
 jest.mock('@/lib/sessione', () => ({ useSessione: jest.fn() }));
 

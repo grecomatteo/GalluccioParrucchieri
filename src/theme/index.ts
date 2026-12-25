@@ -169,8 +169,13 @@ export function propsTesto(nome: NomeStile) {
  * Lo stile per un campo a riga singola: senza interlinea. Su iPhone un `TextInput` con `lineHeight`
  * più alta del carattere scrive in fondo alla riga invece che al centro (0.3.0-P20); l'altezza del
  * campo la dà già `minHeight`. Nei campi a più righe l'interlinea serve: lì va `propsTesto`.
+ *
+ * Su iPhone il cursore si appoggia all'ultima lettera, e questo carattere non ha quasi margine: un
+ * filo di spazio tra le lettere lo stacca (0.3.0-P27).
  */
 export function stileCampo(nome: NomeStile): TextStyle {
   const { lineHeight: _, ...stile } = tema.testo[nome].stile;
-  return stile;
+  return Platform.OS === 'ios' ? { ...stile, letterSpacing: staccoCursore } : stile;
 }
+
+const staccoCursore = 0.5;

@@ -16,9 +16,9 @@ import { cambiaPassword, recuperaPassword, verificaCodiceRecupero } from '@/lib/
 import { durataCodiceMinuti, useAttesa } from '@/lib/accesso/attesa';
 import { RigaNuovoCodice } from '@/lib/accesso/riga-nuovo-codice';
 import { validaEmail, validaPassword } from '@/lib/accesso/validazione';
+import { useEsciDallAccesso } from '@/lib/navigazione/dopo-accesso';
 import { metadatiNascosti } from '@/lib/navigazione/metadati';
 import { tornaIndietro } from '@/lib/navigazione/indietro';
-import { vaiDopoAccesso } from '@/lib/ritorno';
 
 // Nell'HTML statico: titolo e niente motori di ricerca (src/lib/navigazione/metadati.ts).
 export function generateMetadata() {
@@ -38,6 +38,7 @@ export default function PasswordDimenticata() {
   const [informazione, setInformazione] = useState<string | null>(null);
   const [inCorso, setInCorso] = useState(false);
   const { rimasti, riparti } = useAttesa();
+  const esciDallAccesso = useEsciDallAccesso();
   const campoPassword = useRef<RiferimentoCampo>(null);
 
   function azzeraMessaggi() {
@@ -92,9 +93,9 @@ export default function PasswordDimenticata() {
       setCodiceVerificato(true);
     }
     const esito = await cambiaPassword(password);
+    if (esito.ok) return esciDallAccesso();
     setInCorso(false);
-    if (!esito.ok) return setErrore(esito.messaggio);
-    vaiDopoAccesso();
+    setErrore(esito.messaggio);
   }
 
   const testata = (

@@ -173,6 +173,15 @@ describe('vaiDopoAccesso', () => {
     expect(replace).toHaveBeenCalledWith('/profilo');
   });
 
+  it('lo staff va dove gli si dice, e la scheda del cliente si dimentica', () => {
+    ricordaRitorno('profilo');
+
+    vaiDopoAccesso('/agenda');
+
+    expect(replace).toHaveBeenCalledWith('/agenda');
+    expect(consumaRitorno()).toBeNull();
+  });
+
   it('senza chiave va alla Home', () => {
     vaiDopoAccesso();
 
