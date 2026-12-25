@@ -224,7 +224,7 @@ public.avvisi
   id uuid pk · titolo · testo · azione null · email boolean
   a_chi ('tutti' | 'assenti' | 'barbiere') · settimane smallint null · barbiere_id → barbieri on delete restrict
   invia_il timestamptz · stato public.stato_avviso ('programmato', 'in_invio', 'inviato', 'annullato', 'non_inviato')
-  fatti_fino_a uuid · inviati integer · saltati integer · concluso_il · creato_il · aggiornato_il
+  fatti_fino_a uuid · accodati_il · inviati integer · saltati integer · concluso_il · creato_il · aggiornato_il
   richiesta uuid unica
   settimane piena se e solo se a_chi = 'assenti'; barbiere_id se e solo se a_chi = 'barbiere'
 
@@ -249,7 +249,8 @@ impostazioni_salone.avvisi_per_cliente smallint (1–2, 2) · email_promozionali
   4. Per ogni cliente ammesso e sotto il limite: riga in `avvisi_ricevuti` e riga in coda. Gli altri contano in `saltati`.
 - I profili si prendono con `for key share skip locked`: un account che si sta eliminando si salta, invece di far fallire tutto il lotto sulla chiave esterna.
 - Chi si registra a invio iniziato può restare fuori: accettato.
-- **Fermare un avviso partito** (`annulla_avviso`): prende la riga dell'avviso, poi le sue `avvisi_ricevuti` non lette e solo dopo le loro righe in coda ancora `in_attesa`, sempre con `skip locked`: una già presa dal postino è partita, una presa dal cliente è letta, una di un account che si elimina va via da sola. Cancella quelle prese e quelle non lette che una riga in coda non l'hanno mai avuta, e ricalcola `inviati`.
+- **Da "in invio" a "inviato"** lo porta il motore, all'inizio di ogni giro: quando i clienti sono stati scorsi tutti (`accodati_il` pieno) e l'avviso non ha più righe in coda `in_attesa` o `in_invio`. Fino ad allora resta "in invio" e si può fermare, anche per i tre giorni in cui un'email aspetta il suo turno. Se passasse a "inviato" appena accodato, dopo pochi secondi non si fermerebbe più niente.
+- **Fermare un avviso partito** (`annulla_avviso`): prende la riga dell'avviso, poi le sue `avvisi_ricevuti` non lette e solo dopo le loro righe in coda ancora `in_attesa` e senza nessun canale già arrivato (`not push_fatta and not email_fatta`: con la notifica consegnata e l'email da riprovare l'avviso è già sul telefono), sempre con `skip locked`: una già presa dal postino è partita, una presa dal cliente è letta, una di un account che si elimina va via da sola. Cancella solo quelle prese in tutte e due le tabelle, più quelle non lette che una riga in coda non l'hanno mai avuta, e ricalcola `inviati`.
 - Un barbiere con un avviso a suo nome non si elimina, si spegne: in cascata sparirebbero gli avvisi ricevuti, e con loro il conto dei due in 30 giorni.
 
 | Funzione                                                                       | Chi          | Cosa fa                                                                                                       |
@@ -297,7 +298,7 @@ private.calendari_collegati
 ```
 
 - `miei_calendari()`, `collega_calendario(nome text, tutto boolean, mostra_nome boolean)`, `rigenera_calendario(id uuid)`, `cambia_calendario(id uuid, nome text, mostra_nome boolean)`, `scollega_calendario(id uuid)`. Il gettone (32 byte casuali) esce solo da `collega` e `rigenera`.
-- **`calendario(g text)`** risponde il file `.ics`, per `anon`, `stable`. È un indirizzo `GET` di PostgREST: con un dominio per il tipo `*/*` la funzione decide l'intestazione `Content-Type: text/calendar` ([documentazione](https://docs.postgrest.org/en/v14/references/api/media_type_handlers.html)). Nessun servizio in più da tenere acceso (T5-11). Il parametro `apikey` serve perché il gateway la accetta nell'indirizzo ma può lasciarla passare fino alla funzione.
+- **`calendario(g text)`** risponde il file `.ics`, per `anon`, `stable`. È un indirizzo `GET` di PostgREST: con un dominio per il tipo `*/*` la funzione decide l'intestazione `Content-Type: text/calendar` ([documentazione](https://docs.postgrest.org/en/v14/references/api/media_type_handlers.html)). Nessun servizio in più da tenere acceso (T5-11).
 - Gettone sbagliato, ruolo perso, scheda staccata: sempre lo stesso 404 (`PT404`), senza distinguere.
 - Appuntamenti non annullati da 30 giorni fa a 12 mesi avanti, ore in UTC, `UID` uguale all'id dell'appuntamento (uno spostamento dal gestionale sposta l'evento), righe spezzate a 75 byte senza tagliare una lettera accentata, virgole e a capo protetti. `Cache-Control: no-store`.
 - **Rotta sua nel gateway**, `/rest/v1/rpc/calendario`, prima di `rest-v1-protected` e senza chiave: l'indirizzo è più corto e non si spegne il giorno in cui cambia la chiave pubblica. Le altre funzioni senza chiave restano a 401. Il log del gateway per questo percorso si scrive senza indirizzo: oggi terrebbe il gettone in chiaro.
