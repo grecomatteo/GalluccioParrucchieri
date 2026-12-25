@@ -193,10 +193,11 @@ jobs:
         run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - run: node scripts/riprova-infra.js -- npm ci
       # Con lo Storage: la prova carica le foto del salone via HTTP.
+      # Con mailpit: la registrazione vera (/signup) manda il codice via email e senza posta risponde 500.
       - name: Avvia Supabase locale (database, API, Storage) e applica le migrazioni
         run: >-
           node scripts/riprova-infra.js --pulizia "node scripts/supabase.js stop --no-backup"
-          -- node scripts/supabase.js start -x studio,edge-runtime,logflare,vector,realtime,supavisor,mailpit
+          -- node scripts/supabase.js start -x studio,edge-runtime,logflare,vector,realtime,supavisor
       - name: Prova di robustezza (sessioni in parallelo, dati casuali, invarianti)
         run: npm run db:stress
 

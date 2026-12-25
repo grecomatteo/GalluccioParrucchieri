@@ -12,6 +12,7 @@ import {
   scontoMostrato,
   timbriMostrati,
   timbriNuovi,
+  scontoAppenaUsato,
   type Carta,
 } from '@/lib/carta';
 import { leggiVisti, scriviVisti } from '@/lib/carta/visti';
@@ -47,7 +48,21 @@ describe('leggere la carta', () => {
       sconto: { sconto: 20, testo },
       pronti: [],
       ricevuti: 28,
+      ultimoUso: null,
     });
+  });
+
+  it('dice se tra due letture lo sconto è stato usato, non se è stato tolto', () => {
+    const uso = { usato_il: '2026-12-09T10:00:00Z', sconto_percento: 15 };
+    const prima = carta({ premi_pronti: [pronto(), pronto({ id: 'p2' })] });
+    const resta = { premi_pronti: [pronto({ id: 'p2' })] };
+    expect(scontoAppenaUsato(prima, carta({ ...resta, ultimo_uso: uso }))).toBe(true);
+    expect(scontoAppenaUsato(prima, carta(resta))).toBe(false);
+    expect(scontoAppenaUsato(prima, prima)).toBe(false);
+    // Un uso di mesi fa non c'entra con lo sconto tolto adesso.
+    const conUso = carta({ premi_pronti: [pronto()], ultimo_uso: uso });
+    expect(scontoAppenaUsato(conUso, carta({ ultimo_uso: uso }))).toBe(false);
+    expect(scontoAppenaUsato(carta(), carta({ ultimo_uso: uso }))).toBe(false);
   });
 
   it.each([

@@ -189,7 +189,7 @@ Per ognuna: titolo (diventa il commit su `main`), area, dipendenze, contenuto, p
 ### 12 · `feat(carta): mostra il QR del premio`
 
 - **Area:** carta del cliente. **Dipende da:** 3, 11. **Decisione:** T4-05.
-- `uqr` (MIT, nessuna dipendenza, versione bloccata, rilettura del pacchetto prima di installarlo) disegnato come un solo tracciato fermo; `useCodicePremio(attivo: boolean)` con rinnovi, scadenza, rilettura ogni 4 secondi; "Premio usato".
+- `uqr` (MIT, nessuna dipendenza, versione bloccata, rilettura del pacchetto prima di installarlo) disegnato come un solo tracciato fermo; `useCodicePremio(premio, rileggiCarta)` con rinnovi, scadenza, rilettura ogni 4 secondi; "Sconto usato".
 - Test: ora del telefono avanti e indietro di un giorno, app in secondo piano allo scadere, sei rinnovi, premio usato mentre si guarda, rete persa e ritrovata, QR decodificato uguale al codice.
 - Prestazioni: disegno del QR fuori dal giro della carta, pacchetto del sito entro il tetto.
 - Documentazione: `carta.md`, decisione ST-03.

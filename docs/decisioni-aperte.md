@@ -782,7 +782,7 @@ Dalla [specifica](spec/tappa-4-fedelta.md) e dal [piano](piano/tappa-4-fedelta.m
 
 - **Origine:** ST-03, requisiti ("firmato dal server").
 - **Opzioni:** gettone firmato che si verifica da solo · codice casuale tenuto nel database.
-- **Stato:** Deciso (tecnico, 23/12/2026) con la seconda: "una volta sola" e "riaprire spegne quello di prima" chiedono comunque il database, quindi la firma non aggiunge niente. Otto caratteri, gli stessi nel QR e scritti sotto, 2 minuti, 5 dalla lettura per applicarlo; dentro quei 5 minuti il rinnovo sul telefono del cliente tiene lo stesso codice. **Per l'informativa:** nessun dato personale nel QR; codici cancellati dopo un giorno.
+- **Stato:** Deciso (tecnico, 23/12/2026) con la seconda: "una volta sola" e "riaprire spegne quello di prima" chiedono comunque il database, quindi la firma non aggiunge niente. Otto caratteri, gli stessi nel QR e scritti sotto, 2 minuti, 5 dalla lettura per applicarlo; dentro quei 5 minuti il rinnovo sul telefono del cliente tiene lo stesso codice. **Per l'informativa:** nessun dato personale nel QR; codici cancellati dopo un giorno. **Nell'app (PR 12, 24/12/2026):** cinque rinnovi da soli, poi "Mostra di nuovo"; il tempo si conta con le due ore della risposta del server.
 
 ### T4-06 · Messaggi non legati a un appuntamento
 
