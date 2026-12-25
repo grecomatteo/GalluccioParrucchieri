@@ -404,6 +404,34 @@ describe('agenda, da dove comincia la pagina', () => {
   });
 });
 
+// 0.3.0-P32: con Luigi ultimo sembrava che nessun barbiere fosse scelto.
+describe('agenda, pillole dei barbieri', () => {
+  const misura = (testID: string, x: number, width: number) =>
+    fireEvent(screen.getByTestId(testID), 'layout', {
+      nativeEvent: { layout: { x, y: 0, width, height: 44 } },
+    });
+
+  it.each([
+    ['fuori dallo schermo: la fila scorre fino a lui', 500, 1],
+    ['già in vista: la fila sta ferma', 100, 0],
+  ])('il barbiere scelto è %s', async (_nome, x, volte) => {
+    const scorri = jest
+      .spyOn(ScrollView.prototype as unknown as { scrollTo: () => void }, 'scrollTo')
+      .mockImplementation(() => undefined);
+    try {
+      await renderRouter(rotte, { initialUrl: '/agenda' });
+      const scelta = screen.getByRole('radio', { name: 'Dario' }).props.testID as string;
+      scorri.mockClear();
+      await misura('pillole-barbieri', 0, 390);
+      await misura(scelta.replace('agenda-barbiere-', 'posto-'), x, 90);
+      expect(scorri).toHaveBeenCalledTimes(volte);
+      if (volte) expect(scorri).toHaveBeenCalledWith({ x: 350, animated: false });
+    } finally {
+      scorri.mockRestore();
+    }
+  });
+});
+
 // 0.3.0-P17: la fila scorre libera con il dito, come le date di Prenota.
 describe('agenda, striscia dei giorni', () => {
   const giorniDisegnati = () => {
