@@ -1,8 +1,8 @@
 // Pannello dal basso: conferme e dettagli rapidi. Sale dal basso con il velo dietro; si chiude con il
 // velo, trascinandolo giù, con il tasto indietro di Android o con il gesto "indietro" di VoiceOver.
 // Con "riduci movimento" non scorre: compare e scompare in dissolvenza.
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Modal, Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, {
   Easing,
@@ -11,7 +11,11 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import {
+  KeyboardAwareScrollView,
+  KeyboardEvents,
+  type KeyboardAwareScrollViewRef,
+} from 'react-native-keyboard-controller';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { ariaSito } from '@/components/accessibilita';
@@ -90,6 +94,38 @@ export function PannelloDalBasso({
     const { vista, contenuto } = Object.assign(misure.current, nuova);
     setScorre(vista > 0 && contenuto > vista + 1);
   }
+  // Lo scorrevole porta in vista il campo mentre la tastiera sale, ma su iPhone, dentro un pannello,
+  // a volte non lo faceva: il campo restava coperto fino alla prima lettera (0.3.0-P19). A tastiera
+  // aperta, e di nuovo quando il contenuto si è allungato, si misura e si scorre di quanto manca.
+  const scorrevole = useRef<KeyboardAwareScrollViewRef>(null);
+  const scorsoDi = useRef(0);
+  const tastiera = useRef(0);
+  const mostraCampo = useCallback(() => {
+    const campo = TextInput.State.currentlyFocusedInput();
+    if (!campo || tastiera.current === 0) return;
+    campo.measureInWindow((_x, y, _larghezza, alto) => {
+      const manca = y + alto + sottoAlCampo - (altezzaFinestra - tastiera.current);
+      // Con poco spazio (telefono girato, testo grande) prima di tutto si vede il campo.
+      const spazioSopra = y - margini.top - tema.misura.campo;
+      const quanto = Math.min(manca, spazioSopra);
+      if (quanto > 1) scorrevole.current?.scrollTo({ y: scorsoDi.current + quanto });
+    });
+  }, [altezzaFinestra, margini.top]);
+  useEffect(() => {
+    if (!visibile) return;
+    const aperta = KeyboardEvents.addListener('keyboardDidShow', (evento) => {
+      tastiera.current = evento.height;
+      mostraCampo();
+    });
+    const chiusa = KeyboardEvents.addListener('keyboardWillHide', () => {
+      tastiera.current = 0;
+    });
+    return () => {
+      aperta.remove();
+      chiusa.remove();
+      tastiera.current = 0;
+    };
+  }, [visibile, mostraCampo]);
   // Resta montato anche durante l'animazione di chiusura; si smonta quando è finita.
   const [montato, setMontato] = useState(visibile);
   if (visibile && !montato) setMontato(true);
@@ -241,7 +277,11 @@ export function PannelloDalBasso({
                 finché può, poi scorre, e il campo in cui si scrive resta in vista con quello che ha
                 sotto (0.3.0-P19). `layout` perché lo spazio deve contare nell'altezza del pannello. */}
             <KeyboardAwareScrollView
+              ref={scorrevole}
               testID="pannello-contenuto"
+              onScroll={(e) => {
+                scorsoDi.current = e.nativeEvent.contentOffset.y;
+              }}
               mode="layout"
               bottomOffset={sottoAlCampo}
               keyboardShouldPersistTaps="handled"
@@ -257,7 +297,10 @@ export function PannelloDalBasso({
               scrollEnabled={scorre}
               bounces={false}
               onLayout={(e) => misura({ vista: e.nativeEvent.layout.height })}
-              onContentSizeChange={(_, alta) => misura({ contenuto: alta })}
+              onContentSizeChange={(_, alta) => {
+                misura({ contenuto: alta });
+                mostraCampo();
+              }}
             >
               {titolo ? <Titolo livello="s">{titolo}</Titolo> : null}
               <ColoreSkeleton value="superficieAlta">

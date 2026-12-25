@@ -445,6 +445,27 @@ describe('agenda, striscia dei giorni', () => {
     vai.mockRestore();
   });
 
+  // 0.3.0-P28: il riquadro saltava sul giorno toccato e poi la fila scorreva per centrarlo.
+  it('un giorno che si vede già non muove la fila; ai bordi la fila lo riporta al centro', async () => {
+    const vai = jest.spyOn(FlatList.prototype, 'scrollToIndex').mockImplementation(() => undefined);
+    await renderRouter(rotte, { initialUrl: '/agenda' });
+    await misuraFila();
+    // In vista dal 7 al 14 dicembre: oggi, il 10, è al posto 371.
+    await act(() =>
+      screen.getByTestId('agenda-striscia').props.onViewableItemsChanged?.({
+        viewableItems: [368, 369, 370, 371, 372, 373, 374, 375].map((item) => ({ item })),
+        changed: [],
+      }),
+    );
+    await fireEvent.press(screen.getByTestId('agenda-giorno-2026-12-12'));
+    await fireEvent.press(screen.getByTestId('agenda-giorno-2026-12-08'));
+    expect(screen).toHaveSearchParams({ giorno: '2026-12-08' });
+    expect(vai).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('agenda-giorno-2026-12-14'));
+    expect(vai).toHaveBeenCalledTimes(1);
+    vai.mockRestore();
+  });
+
   it('il mese segue subito il giorno aperto, anche se la fila non può ancora scorrere', async () => {
     await renderRouter(rotte, { initialUrl: '/agenda' });
     await act(async () => router.setParams({ giorno: '2027-01-15' }));

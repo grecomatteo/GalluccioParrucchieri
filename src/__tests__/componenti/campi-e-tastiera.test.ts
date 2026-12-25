@@ -40,10 +40,10 @@ describe('testo al centro dei campi', () => {
     expect(senzaStile).toEqual(senzaTesto);
   });
 
-  it('stileCampo toglie solo l interlinea', () => {
+  it('stileCampo toglie l interlinea e su iPhone stacca il cursore', () => {
     const { lineHeight, ...resto } = tema.testo.corpo.stile;
     expect(lineHeight).toBeDefined();
-    expect(stileCampo('corpo')).toEqual(resto);
+    expect(stileCampo('corpo')).toEqual({ ...resto, letterSpacing: expect.any(Number) });
   });
 });
 

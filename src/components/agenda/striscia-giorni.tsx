@@ -1,7 +1,8 @@
 // La fila dei giorni dell'agenda (telefono in verticale): scorre libera con il dito, come le date di
 // Prenota, anche oltre la settimana. Scorrerla non cambia giorno: lo fa il tocco su una tessera. Il
-// giorno aperto torna al centro ogni volta che cambia, anche da "Oggi", dalle frecce o trascinando
-// la griglia; sopra c'è il mese dei giorni in vista, che scorrendo può non essere più quello aperto.
+// giorno aperto resta sempre in vista: se la sua tessera e le due vicine si vedono già la fila sta
+// ferma (0.3.0-P28), altrimenti torna al centro, anche da "Oggi", dalle frecce o trascinando la
+// griglia; sopra c'è il mese dei giorni in vista, che scorrendo può non essere più quello aperto.
 // Le tessere hanno tutte la stessa larghezza: la lista sa dove sta ogni giorno senza misurarlo e
 // disegna solo quelli vicini, quindi un anno avanti e uno indietro non pesano.
 import { useIsFocused } from 'expo-router';
@@ -85,14 +86,18 @@ function Fila({
   if (!misurata && inizio !== centro) setInizio(centro);
   const centrato = useRef(inizio);
   const aSchermo = useIsFocused();
+  /** La prima e l'ultima tessera in vista. */
+  const vista = useRef<{ da: number; a: number } | null>(null);
   useEffect(() => {
     // Un giorno cambiato mentre l'agenda è coperta (un appuntamento appena segnato) si centra al
     // ritorno: sul sito una pagina nascosta non scorre.
     if (misurata && (!aSchermo || centrato.current === centro)) return;
     centrato.current = centro;
     if (!misurata) return;
+    const v = vista.current;
+    if (v && scelto > v.da && scelto < v.a) return;
     lista.current?.scrollToIndex({ index: centro, animated: !riduciMovimento });
-  }, [centro, aSchermo, misurata, riduciMovimento]);
+  }, [centro, scelto, aSchermo, misurata, riduciMovimento]);
 
   // Il mese del giorno aperto finché si vede, poi quello al centro della fila.
   const aperto = useRef(scelto);
@@ -108,6 +113,8 @@ function Fila({
   const suVista = useCallback(
     ({ viewableItems }: { viewableItems: ListViewToken[] }) => {
       const visti = viewableItems.map((v) => v.item as number);
+      const [da, a] = [visti[0], visti.at(-1)];
+      if (da !== undefined && a !== undefined) vista.current = { da, a };
       const posto = visti.includes(aperto.current)
         ? aperto.current
         : visti[Math.floor(visti.length / 2)];

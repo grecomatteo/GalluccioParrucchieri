@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useState } from 'react';
-import { AccessibilityInfo, Dimensions, Platform } from 'react-native';
+import { AccessibilityInfo, Dimensions, Platform, StyleSheet } from 'react-native';
 import { GestureHandlerRootView, State } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 
@@ -176,6 +176,15 @@ describe('ElencoRiordinabile sul telefono', () => {
     });
     expect(onRiordina).toHaveBeenCalledWith([servizi[1], servizi[0], servizi[2]]);
     expect(ordine()).toEqual(['Barba', 'Taglio', 'Sfumatura']);
+    // 0.3.0-P29: lo scostamento non si azzera (non arriverebbe insieme al nuovo ordine), lo annulla
+    // il `top` della riga: da ferme la somma è zero.
+    const riga = (i: number) => screen.getByTestId(`riga-riordinabile-${i}`);
+    const posto = (i: number) => [
+      StyleSheet.flatten(riga(i).props.style).top,
+      riga(i).props.jestAnimatedStyle.value.transform[0].translateY,
+    ];
+    expect(posto(0)).toEqual([68, -68]);
+    expect(posto(1)).toEqual([-68, 68]);
   });
 
   it('lasciata quasi al suo posto, l’ordine non cambia', async () => {

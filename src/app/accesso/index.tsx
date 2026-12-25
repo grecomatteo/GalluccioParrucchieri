@@ -20,6 +20,7 @@ import { TitoloPagina } from '@/components/titolo-pagina';
 import { accediConAppleIos, accediConProvider, type Esito } from '@/lib/accesso/azioni';
 import { useProvider } from '@/lib/accesso/provider';
 import { metadatiNascosti } from '@/lib/navigazione/metadati';
+import { useEsciDallAccesso } from '@/lib/navigazione/dopo-accesso';
 import { dimenticaRitorno, vaiDopoAccesso } from '@/lib/ritorno';
 import { useSessione } from '@/lib/sessione';
 import { tema, useLarghezza } from '@/theme';
@@ -55,11 +56,12 @@ export default function Benvenuto() {
   const inVista = useIsFocused();
   const utente = sessione?.user.id;
   const giaPartito = useRef(false);
+  const esciDallAccesso = useEsciDallAccesso();
   useEffect(() => {
     if (!utente || !inVista || giaPartito.current) return;
     giaPartito.current = true;
-    vaiDopoAccesso();
-  }, [utente, inVista]);
+    void esciDallAccesso();
+  }, [utente, inVista, esciDallAccesso]);
 
   // Chi chiude il benvenuto senza entrare non lascia una scheda da ricordare a un accesso futuro.
   const collegato = useRef(false);

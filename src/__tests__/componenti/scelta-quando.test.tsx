@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { SceltaQuando } from '@/components/agenda/scelte-nuovo';
 
@@ -16,17 +16,17 @@ const orari = Array.from({ length: 7 }, (_, i) => ({
   lasciaBuco: false,
 }));
 
-function pannello() {
+function pannello(onScegli = jest.fn(), giorno = '2026-12-24') {
   return (
     <SceltaQuando
       servizioId="s"
       barbiereId="b"
       nomeBarbiere="Luigi G."
       fuso="Europe/Rome"
-      giorno="2026-12-24"
+      giorno={giorno}
       inizio={null}
       onGiorno={jest.fn()}
-      onScegli={jest.fn()}
+      onScegli={onScegli}
     />
   );
 }
@@ -53,5 +53,39 @@ describe('SceltaQuando, cambiando giorno (0.3.0-P15)', () => {
     await render(pannello());
     expect(screen.getByRole('radio', { name: '9:00, libero' })).toBeTruthy();
     expect(sagome()).toHaveLength(0);
+  });
+});
+
+// 0.3.0-P30: cambiando mese il calendario non mostra più il giorno scelto.
+it('accanto agli orari c’è scritto di che giorno sono', async () => {
+  mockLettura.mockReturnValue({ data: orari, isPlaceholderData: false, isError: false });
+  await render(pannello(undefined, '2026-12-30'));
+  expect(screen.getByText('Liberi per Luigi G., mercoledì 30 dicembre')).toBeTruthy();
+});
+
+// Video del 24/12: domenica a salone chiuso, ora scritta a mano e inviata dalla tastiera.
+describe('l’ora scritta a mano, inviata dalla tastiera', () => {
+  it.each([
+    ['19', '2027-01-03T18:00:00.000Z'],
+    ['19,35', '2027-01-03T18:35:00.000Z'],
+  ])('"%s" si usa subito', async (testo, istante) => {
+    const onScegli = jest.fn();
+    mockLettura.mockReturnValue({ data: [], isPlaceholderData: false, isError: false });
+    await render(pannello(onScegli, '2027-01-03'));
+    const campo = screen.getByLabelText('Un’altra ora');
+    await fireEvent.changeText(campo, testo);
+    await fireEvent(campo, 'submitEditing');
+    expect(onScegli).toHaveBeenCalledWith(new Date(istante));
+  });
+
+  it('un’ora che non va dà un errore', async () => {
+    const onScegli = jest.fn();
+    mockLettura.mockReturnValue({ data: [], isPlaceholderData: false, isError: false });
+    await render(pannello(onScegli, '2027-01-03'));
+    const campo = screen.getByLabelText('Un’altra ora');
+    await fireEvent.changeText(campo, '19.91');
+    await fireEvent(campo, 'submitEditing');
+    expect(onScegli).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toBeTruthy();
   });
 });

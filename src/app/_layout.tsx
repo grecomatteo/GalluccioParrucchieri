@@ -78,7 +78,12 @@ export default function RootLayout() {
                     <Stack screenLayout={areaPrincipale}>
                       <Stack.Screen name="(cliente)" options={{ headerShown: false }} />
                       {/* Il gestionale, solo per chi ha un ruolo (src/lib/ruolo/guardie.tsx). */}
-                      <Stack.Screen name="(gestionale)" options={{ headerShown: false }} />
+                      <Stack.Screen
+                        name="(gestionale)"
+                        // Senza animazione: dentro c'è un'altra pila, che su iPhone montata a metà
+                        // di un'animazione può restare vuota (0.3.0-P26).
+                        options={{ headerShown: false, animation: 'none' }}
+                      />
                       {/* Un solo elenco degli appuntamenti nella pila: un doppio tocco su "I tuoi
                       appuntamenti" non ne apre due uno sopra l'altro. */}
                       <Stack.Screen

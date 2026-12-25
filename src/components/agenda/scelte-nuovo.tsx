@@ -31,6 +31,7 @@ import {
   type ServizioDelSalone,
 } from '@/lib/gestionale';
 import { useOggiNelSalone } from '@/lib/gestionale/adesso';
+import { titoloGiorno } from '@/lib/gestionale/giorni';
 import { adessoServer } from '@/lib/orologio';
 import { prezzoDiListino } from '@/lib/prezzo';
 import { formattaOra, partiNelFuso } from '@/lib/salone/fuso';
@@ -160,8 +161,10 @@ export function SceltaQuando({
         grande
       />
       <View style={{ gap: tema.spazio.s }}>
+        {/* Il giorno è scritto anche qui: cambiando mese il calendario non mostra più quello scelto
+            (0.3.0-P30). */}
         <Testo stile="secondario" colore="testo">
-          {`Liberi per ${nomeBarbiere}`}
+          {`Liberi per ${nomeBarbiere}, ${titoloGiorno(giorno).toLowerCase()}`}
         </Testo>
         {lettura.isError && !orari ? (
           <ErroreSezione onRiprova={() => void lettura.refetch()} testID="orari-errore" />
