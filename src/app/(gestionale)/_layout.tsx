@@ -7,7 +7,7 @@ import { View } from 'react-native';
 
 import { ErroreSezione } from '@/components/home/sezione';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { areaPrincipale } from '@/lib/navigazione/area-principale';
+import { schedaSottoIlMenu } from '@/lib/navigazione/area-principale';
 import { ColonnaGestionale } from '@/lib/navigazione/colonna-gestionale';
 import { MenuGestionale, useBarraLaterale } from '@/lib/navigazione/menu-gestionale';
 import { SoloStaff } from '@/lib/ruolo/guardie';
@@ -26,7 +26,7 @@ export default function LayoutGestionale() {
     >
       {() => (
         <Tabs
-          screenLayout={areaPrincipale}
+          screenLayout={schedaSottoIlMenu}
           tabBar={(props) => <MenuGestionale {...props} />}
           screenOptions={{
             headerShown: false,

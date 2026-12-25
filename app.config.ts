@@ -1,6 +1,7 @@
 // Configurazione di Expo. I colori di splash, sfondo e barre di sistema vengono da design/tokens.json:
 // anche la parte nativa ha una sola fonte. I font sono inclusi nell'app con il plugin expo-font
 // (gli stessi file e pesi di src/theme/font.ts; un test controlla che le due liste coincidano).
+import { withGradleProperties, type ConfigPlugin } from 'expo/config-plugins';
 import type { ExpoConfig } from 'expo/config';
 
 import token from './design/tokens.json';
@@ -16,6 +17,23 @@ export const fileDeiFont = [
 const sfondo = token.colore.sfondo.valore;
 const sfondoProfondo = token.colore['sfondo-profondo'].valore;
 const oro = token.colore.oro.valore;
+
+/** Un testo solo per i due usi: i plugin di fotocamera e foto scrivono la stessa chiave di iOS. */
+const testoFotocamera =
+  'Serve per leggere il QR del premio di un cliente e per scattare la foto di un barbiere.';
+
+/**
+ * Spegne il lettore di documenti di Google, che expo-camera accende di partenza su Android: l'app
+ * legge solo i QR, e una libreria in meno è un dato in meno da dichiarare a Google Play. Vale solo se il
+ * modulo si compila dai sorgenti: per questo sta in `buildFromSource` nel package.json.
+ */
+const senzaLettoreDocumenti: ConfigPlugin = (c) =>
+  withGradleProperties(c, (g) => {
+    const key = 'expo.camera.document-scanner-enabled';
+    g.modResults = g.modResults.filter((r) => r.type !== 'property' || r.key !== key);
+    g.modResults.push({ type: 'property', key, value: 'false' });
+    return g;
+  });
 
 const config: ExpoConfig = {
   name: 'Galluccio Parrucchieri',
@@ -96,11 +114,15 @@ const config: ExpoConfig = {
         // partenza aggiunge RECORD_AUDIO su Android, che l'app non usa (dichiarazioni degli store).
         photosPermission:
           'Serve per scegliere dalla galleria la foto di un barbiere, che i clienti vedono nell’app.',
-        cameraPermission:
-          'Serve per scattare la foto di un barbiere, che i clienti vedono nell’app.',
+        cameraPermission: testoFotocamera,
         microphonePermission: false,
       },
     ],
+    [
+      'expo-camera',
+      { cameraPermission: testoFotocamera, microphonePermission: false, recordAudioAndroid: false },
+    ],
+    senzaLettoreDocumenti as unknown as string,
     [
       'expo-notifications',
       {
