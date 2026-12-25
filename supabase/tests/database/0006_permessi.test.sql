@@ -5,7 +5,7 @@
 begin;
 \ir ../aiuti.psql
 
-select plan(172);
+select plan(173);
 
 select tables_are('public', array[
   'appuntamenti', 'avvisi', 'avvisi_automatici', 'avvisi_ricevuti', 'barbieri', 'barbieri_servizi', 'carte', 'categorie', 'chiusure', 'clienti_senza_app', 'dispositivi_notifiche', 'impostazioni_salone', 'lavori',
@@ -55,6 +55,7 @@ select column_privs_are('public', 'profili', 'consenso_abitudini_il', 'authentic
 select table_privs_are('private', 'registro_consensi', 'authenticated', array[]::text[]);
 select table_privs_are('private', 'registro_consensi', 'service_role', array[]::text[]);
 select table_privs_are('private', 'disiscrizioni', 'authenticated', array[]::text[]);
+select table_privs_are('private', 'auguri_compleanno', 'authenticated', array[]::text[]);
 select table_privs_are('private', 'disiscrizioni', 'anon', array[]::text[]);
 -- Lavori, prodotti e categorie (0081): tutti leggono le colonne da mostrare, nessuno scrive. Il permesso
 -- di chi compare non ha nessun privilegio.

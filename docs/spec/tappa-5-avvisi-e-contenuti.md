@@ -81,7 +81,7 @@ Fuori:
 - **Acceso dopo l'ora di oggi, comincia domani.** Senza questa regola accendere "Compleanno" alle 18 farebbe partire subito gli auguri del mattino.
 - **"Non ti vediamo" guarda una finestra di sette giorni**: l'ultima visita è tra N settimane e N settimane più 7 giorni fa. Così accenderlo il primo giorno non scrive a tutti quelli che mancano da anni, e un giorno di postino fermo non perde nessuno. Una visita, un avviso.
 - È una **visita** ogni appuntamento `svolto` e anche ogni `prenotato` già iniziato: una giornata non ancora confermata non deve far dire "non ti vediamo" a chi è venuto ieri. Chi ha un appuntamento futuro è escluso. Serve almeno uno `svolto`.
-- **Compleanno una volta l'anno**: la data dell'ultimo augurio resta sul profilo (`auguri_il`) e ne blocca un altro per 300 giorni. Senza, chi cambia la data di nascita ogni mese ha uno sconto ogni mese.
+- **Compleanno una volta l'anno**: la data dell'ultimo augurio resta in `private.auguri_compleanno` e ne blocca un altro per 300 giorni. Senza, chi cambia la data di nascita ogni mese ha uno sconto ogni mese.
 - **Onomastico**: si guarda il nome intero, poi la prima parola ("Maria Teresa", poi "Maria"), senza accenti né maiuscole. Un nome che non c'è nell'elenco non riceve niente. L'elenco è una tabella, non codice.
 
 ### Avvisi scritti a mano
@@ -240,7 +240,7 @@ public.avvisi_ricevuti
   unico (avviso_id, cliente_id) · unico (automatico, cliente_id, occorrenza) · indice (cliente_id, creato_il)
 
 private.onomastici (nome text pk, mese smallint, giorno smallint)
-profili.auguri_il date (la scrive solo il motore)
+private.auguri_compleanno (cliente_id pk → profili on delete cascade, il date)   (la scrive solo il motore)
 impostazioni_salone.avvisi_per_cliente smallint (1–2, 2) · email_promozionali_al_giorno smallint (0–30, 0)
 ```
 
@@ -264,10 +264,10 @@ impostazioni_salone.avvisi_per_cliente smallint (1–2, 2) · email_promozionali
 | `salva_avviso(...)`, `annulla_avviso(id uuid, versione timestamptz)`           | proprietario | Crea, cambia, ferma. Un avviso partito non si cambia (`avviso_partito`)                                       |
 | `anteprima_avviso(a_chi text, settimane int, barbiere_id uuid, email boolean)` | proprietario | `destinatari`, `con_notifica`, `solo_email`, `email_in_tempo`, `gia_al_limite`, `senza_consenso`. Solo numeri |
 | `miei_avvisi()` → `jsonb`                                                      | cliente      | Ultimi 90 giorni, al più 50, con `letto` e `adesso` del server                                                |
-| `segna_avvisi_letti(fino_a timestamptz)`                                       | cliente      | Segna letti i propri fino a quel momento: uno arrivato mentre si guarda resta da leggere                      |
+| `segna_avvisi_letti(ids uuid[])`                                               | cliente      | Segna letti quelli mostrati: uno arrivato mentre si guarda resta da leggere                                   |
 
 - L'anteprima usa **la stessa funzione** che sceglie i destinatari nel motore (`private.destinatari_avviso`): due query diverse darebbero prima o poi due numeri diversi. Il conto dei 30 giorni è un raggruppamento solo, non una lettura per ogni cliente: così misurato è già al limite della soglia.
-- **Scelte fatte costruendo la 0083.** `invia_il` vuoto in `salva_avviso` vuol dire tra cinque minuti: un ripensamento non deve inseguire un invio già partito. Accendere un avviso pronto, o cambiarne l'ora, fa ripartire `attivo_da`. La `versione` è `aggiornato_il`, che il motore non tocca.
+- **Scelte fatte costruendo la 0083.** `invia_il` vuoto in `salva_avviso` vuol dire tra cinque minuti: un ripensamento non deve inseguire un invio già partito. Accendere un avviso pronto, o cambiarne l'ora, fa ripartire `attivo_da`. La `versione` è `aggiornato_il`, che il motore non tocca. Dalla revisione: l'ultimo augurio non sta sul profilo, che il proprietario legge; gli avvisi si segnano letti per id; uno con lo sconto resta nella campanella finché vale.
 - Pulizia notturna: `avvisi_ricevuti` dopo 90 giorni. Gli `avvisi` non hanno dati personali e restano.
 - `esporta_miei_dati` aggiunge `avvisi_ricevuti` e `ultimi_auguri_il`.
 - Testi con caratteri di controllo o invisibili rifiutati, come il testo del premio (0066). Il segnaposto si sostituisce una volta sola: un cliente che si chiama "[nome]" non manda in giro niente.

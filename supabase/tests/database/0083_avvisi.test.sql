@@ -192,21 +192,39 @@ select tests.come(:'anna');
 select is(jsonb_array_length(public.miei_avvisi() -> 'avvisi'), 50, 'al più cinquanta');
 select is((public.miei_avvisi() #> '{avvisi,0}') - 'id' - 'creato_il' - 'sconto_fino_al', '{"tipo": "natale", "titolo": "Avviso 0", "testo": "Un testo qualunque.", "azione": null, "sconto_percento": 15, "letto": false}'::jsonb, 'dal più recente');
 select ok(public.miei_avvisi()::text !~ 'Bea', 'solo i propri');
-select public.segna_avvisi_letti(now() - interval '10 days');
-select is((public.miei_avvisi() ->> 'da_leggere')::int, 10, 'letti fino a quel momento: quelli dopo restano da leggere');
-select is(pg_temp.errore('select public.segna_avvisi_letti(null)'), 'parametri_non_validi', 'senza un momento');
+select array_agg(a ->> 'id') as mostrati from (select a from jsonb_array_elements(public.miei_avvisi() -> 'avvisi') with ordinality x (a, n) where n > 10) x \gset
+select public.segna_avvisi_letti(:'mostrati');
+select is((public.miei_avvisi() ->> 'da_leggere')::int, 10, 'letti quelli mostrati: gli altri, anche più vecchi, restano da leggere');
+select is(pg_temp.errore('select public.segna_avvisi_letti(null)'), 'parametri_non_validi', 'senza elenco');
+select is(pg_temp.errore('select public.segna_avvisi_letti(array_fill(gen_random_uuid(), array[101]))'), 'parametri_non_validi', 'né con più di cento');
+select tests.come_amministratore();
+select id as di_bea from public.avvisi_ricevuti where titolo = 'Per Bea' \gset
+select tests.come(:'anna');
+select public.segna_avvisi_letti(array[:'di_bea']::uuid[]);
 select tests.come(:'bea');
 select is(jsonb_path_query_array(public.miei_avvisi(), '$.avvisi[*].titolo'), '["Per Bea"]', 'oltre 90 giorni non si vede più');
 select is((public.miei_avvisi() ->> 'da_leggere')::int, 1, 'e quelli di Anna non segnano i suoi');
 select is(jsonb_path_query_array(public.esporta_miei_dati(), '$.avvisi_ricevuti[*].titolo'), '["Vecchio", "Per Bea"]', 'nello scarico dei dati ci sono tutti i propri');
+select is(public.esporta_miei_dati() #>> '{avvisi_ricevuti,1,giorno}', current_date::text, 'con il giorno a cui si riferiscono');
 select ok(public.esporta_miei_dati() ?& array['ultimi_auguri_il', 'avvisi_telegram', 'consensi'], 'con l''ultimo augurio, e il resto dov''era');
 select tests.come_amministratore();
 select is(private.pulisci_avvisi_ricevuti(), 1, 'la pulizia toglie quelli oltre i 90 giorni');
 select is(private.pulisci_avvisi_ricevuti(), 0, 'e basta');
+-- Lo sconto di 90 giorni vale fino a sera dell'ultimo giorno: l'avviso da mostrare resta fino ad allora.
+insert into public.avvisi_ricevuti (cliente_id, automatico, occorrenza, titolo, testo, scade_il, creato_il, sconto_percento, sconto_fino_al)
+select :'bea', 'compleanno', o, 'Auguri ' || o, 'Un testo qualunque.', now(), now() - interval '90 days 1 minute', 15, f
+from (values (current_date - 90, current_date + 1), (current_date - 91, current_date - 3)) x (o, f);
+select tests.come(:'bea');
+select is(jsonb_array_length(public.miei_avvisi() -> 'avvisi'), 2, 'uno sconto ancora valido si vede anche dopo 90 giorni, uno finito no');
+select tests.come_amministratore();
+select is(private.pulisci_avvisi_ricevuti(), 1, 'e la pulizia toglie solo quello finito');
+insert into private.auguri_compleanno values (:'bea', current_date);
+select tests.come(:'bea');
+select is(public.esporta_miei_dati() ->> 'ultimi_auguri_il', current_date::text, 'la persona ritrova il suo ultimo augurio');
 select tests.come(:'bea');
 select lives_ok('select public.elimina_account()', 'chi ha degli avvisi elimina l''account');
 select tests.come_amministratore();
-select is((select count(*)::int from public.avvisi_ricevuti where cliente_id = :'bea'), 0, 'e gli avvisi con lui');
+select is((select count(*)::int from public.avvisi_ricevuti where cliente_id = :'bea') + (select count(*)::int from private.auguri_compleanno), 0, 'e gli avvisi con lui');
 
 -- ---------------------------------------------------------------------------------------------
 -- Permessi
@@ -220,14 +238,14 @@ insert into comandi values
   ('annulla_avviso', 'select public.annulla_avviso(gen_random_uuid(), now())'),
   ('avvisi', 'select 1 from public.avvisi'), ('avvisi_automatici', 'update public.avvisi_automatici set attivo = true'),
   ('avvisi_ricevuti', 'select 1 from public.avvisi_ricevuti'), ('scrittura', 'delete from public.avvisi_ricevuti'),
-  ('auguri_il', 'update public.profili set auguri_il = null');
+  ('chi ha avuto gli auguri', 'select 1 from private.auguri_compleanno');
 select tests.come(:'anna');
 select is(pg_temp.errore(c), '42501', 'cliente rifiutato: ' || n) from comandi;
 select tests.come(:'marco_utente');
 select is(pg_temp.errore(c), '42501', 'barbiere rifiutato: ' || n) from comandi;
 select tests.come_anonimo();
 select is(pg_temp.errore(c), '42501', 'visitatore rifiutato: ' || n) from comandi;
-select is(pg_temp.errore(c), '42501', 'visitatore rifiutato: ' || c) from unnest(array['select public.miei_avvisi()', 'select public.segna_avvisi_letti(now())']) c;
+select is(pg_temp.errore(c), '42501', 'visitatore rifiutato: ' || c) from unnest(array['select public.miei_avvisi()', $$select public.segna_avvisi_letti('{}')$$]) c;
 select tests.come(:'luigi');
 select is(pg_temp.errore(c), '42501', 'nemmeno il proprietario tocca le tabelle: ' || n) from comandi where c !~ 'public.sal|annulla';
 

@@ -914,7 +914,6 @@ export type Database = {
       profili: {
         Row: {
           aggiornato_il: string;
-          auguri_il: string | null;
           avvisi_staff_fine_giornata: boolean;
           avvisi_staff_modifiche: boolean;
           avvisi_staff_prenotazioni: boolean;
@@ -938,7 +937,6 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           aggiornato_il?: string;
-          auguri_il?: string | null;
           avvisi_staff_fine_giornata?: boolean;
           avvisi_staff_modifiche?: boolean;
           avvisi_staff_prenotazioni?: boolean;
@@ -961,7 +959,6 @@ export type Database = {
         };
         Update: {
           aggiornato_il?: string;
-          auguri_il?: string | null;
           avvisi_staff_fine_giornata?: boolean;
           avvisi_staff_modifiche?: boolean;
           avvisi_staff_prenotazioni?: boolean;
@@ -1501,7 +1498,7 @@ export type Database = {
       };
       scheda_cliente: { Args: { cliente: string }; Returns: Json };
       scollega_avvisi_telegram: { Args: Record<PropertyKey, never>; Returns: undefined };
-      segna_avvisi_letti: { Args: { fino_a: string }; Returns: undefined };
+      segna_avvisi_letti: { Args: { ids: string[] }; Returns: undefined };
       sposta_appuntamento: {
         Args: { appuntamento_id: string; nuovo_barbiere?: string; nuovo_inizio: string };
         Returns: string;
