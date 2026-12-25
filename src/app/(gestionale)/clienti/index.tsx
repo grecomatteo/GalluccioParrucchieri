@@ -40,7 +40,11 @@ export default function Clienti() {
           </Testo>
         </View>
       ) : (
-        <ElencoClienti attiva={attiva} onApri={apri} />
+        <ElencoClienti
+          attiva={attiva}
+          onApri={apri}
+          onLeggiQr={() => router.push('/clienti/leggi-qr')}
+        />
       )}
     </>
   );

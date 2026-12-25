@@ -33,6 +33,7 @@ import { MinusIcon } from 'phosphor-react-native/src/icons/Minus';
 import { NavigationArrowIcon } from 'phosphor-react-native/src/icons/NavigationArrow';
 import { PhoneIcon } from 'phosphor-react-native/src/icons/Phone';
 import { PlusIcon } from 'phosphor-react-native/src/icons/Plus';
+import { QrCodeIcon } from 'phosphor-react-native/src/icons/QrCode';
 import { ScissorsIcon } from 'phosphor-react-native/src/icons/Scissors';
 import { ShieldCheckIcon } from 'phosphor-react-native/src/icons/ShieldCheck';
 import { ShoppingBagIcon } from 'phosphor-react-native/src/icons/ShoppingBag';
@@ -92,6 +93,7 @@ export const icone = {
   piu: PlusIcon,
   prezzo: CurrencyEurIcon,
   fotocamera: CameraIcon,
+  qr: QrCodeIcon,
   cerca: MagnifyingGlassIcon,
 } as const;
 

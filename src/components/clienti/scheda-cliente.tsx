@@ -43,6 +43,7 @@ import { tema, useFinestra } from '@/theme';
 import { useInColonna } from '@/theme/scala-sito';
 
 import { useColonneClienti } from './colonne';
+import { conFotocamera } from './lettore';
 import { PannelloPremio, PannelloTimbri, type AzionePremio } from './pannelli-carta';
 
 export type PropsSchedaCliente = {
@@ -51,9 +52,16 @@ export type PropsSchedaCliente = {
   attiva: boolean;
   onIndietro: () => void;
   onPrenota: (id: string) => void;
+  onLeggiQr: () => void;
 };
 
-export function SchedaCliente({ id, attiva, onIndietro, onPrenota }: PropsSchedaCliente) {
+export function SchedaCliente({
+  id,
+  attiva,
+  onIndietro,
+  onPrenota,
+  onLeggiQr,
+}: PropsSchedaCliente) {
   const lettura = useSchedaCliente(id, { attiva });
   const salone = useSalone();
   const soloLettura = useSoloLettura();
@@ -103,6 +111,7 @@ export function SchedaCliente({ id, attiva, onIndietro, onPrenota }: PropsScheda
             adesso={new Date(minuto)}
             attiva={attiva}
             soloLettura={soloLettura}
+            onLeggiQr={onLeggiQr}
           />
         </View>
       ) : errore ? (
@@ -274,12 +283,14 @@ function CartaEStorico({
   adesso,
   attiva,
   soloLettura,
+  onLeggiQr,
 }: {
   scheda: Scheda;
   fuso: string;
   adesso: Date;
   attiva: boolean;
   soloLettura: boolean;
+  onLeggiQr: () => void;
 }) {
   const [aperto, setAperto] = useState<Aperto | null>(null);
   const [messaggio, setMessaggio] = useState<Messaggio | null>(null);
@@ -307,6 +318,15 @@ function CartaEStorico({
       <Sezione titolo="Carta fedeltà" testID="scheda-carta">
         <CartaInPiccolo carta={carta} nome={nomeIntero(scheda)} />
         {avviso('carta')}
+        {daUsare && scheda.tipo === 'app' ? (
+          <Pulsante
+            titolo={conFotocamera ? 'Leggi il suo QR' : 'Scrivi il suo codice'}
+            variante="secondario"
+            disattivato={soloLettura}
+            onPress={onLeggiQr}
+            testID="leggi-qr-scheda"
+          />
+        ) : null}
         {daUsare ? (
           <Pulsante
             titolo="Usa il premio senza QR"
