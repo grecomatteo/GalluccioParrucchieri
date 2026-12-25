@@ -160,6 +160,18 @@ describe('PannelloDalBasso', () => {
     }
   });
 
+  // Sul sito `currentlyFocusedInput` non esiste: senza tastiera aperta non si chiama (0.3.0-P31).
+  it('senza tastiera aperta non cerca il campo, anche se il contenuto si allunga', async () => {
+    const attivo = jest.spyOn(ReactNative.TextInput.State, 'currentlyFocusedInput');
+    try {
+      await render(<Pannello visibile />);
+      await fireEvent(screen.getByTestId('pannello-contenuto'), 'contentSizeChange', 390, 900);
+      expect(attivo).not.toHaveBeenCalled();
+    } finally {
+      attivo.mockRestore();
+    }
+  });
+
   it('pieno: alto quanto si può, qualunque sia il contenuto', async () => {
     await render(
       conMargini(

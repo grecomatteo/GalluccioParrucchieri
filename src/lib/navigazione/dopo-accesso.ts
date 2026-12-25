@@ -14,8 +14,12 @@ import { inizioGestionale } from '@/lib/ruolo/guardie';
 import { supabase } from '@/lib/supabase';
 import { entro } from '@/lib/tempo-massimo';
 
-/** Oltre, si va avanti come un cliente: se poi è staff ci pensa la guardia della Home. */
-export const secondiRuolo = 2;
+/**
+ * Oltre, si va avanti come un cliente: se poi è staff ci pensa la guardia della Home. Con meno, su una
+ * rete lenta chi lavora nel salone vedeva per qualche secondo la Home del cliente; intanto il pulsante
+ * resta in caricamento. Se la lettura fallisce non si aspetta.
+ */
+export const secondiRuolo = 5;
 
 /** Vero se chi è appena entrato è dello staff. La lettura serve comunque: le guardie la riusano. */
 export async function appenaEntratoStaff(): Promise<boolean> {

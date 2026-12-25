@@ -33,7 +33,7 @@ Le fanno le guardie nei layout dei gruppi (`src/lib/ruolo/guardie.tsx`), quindi 
 | Barbiere (non proprietario)                            | `/avvisi`                                                | `/agenda`  |
 
 - **Mentre si legge il ruolo** il cliente vede subito la sua schermata (la Home non aspetta il ruolo, che di solito arriva mentre l'apertura animata copre ancora lo schermo); il gestionale mostra uno skeleton. Lo staff che apre l'app vede quindi la Home sotto l'apertura e poi l'agenda: l'apertura si posa sul logo della Home solo se è ancora lì, altrimenti svanisce.
-- **Dopo l'accesso** lo staff va dritto all'agenda, senza passare dalla Home ([ritorno dopo l'accesso](accesso.md#ritorno-dopo-laccesso)); la guardia della scheda resta per chi ci arriva da un'altra strada, o se il ruolo tarda oltre 2 secondi.
+- **Dopo l'accesso** lo staff va dritto all'agenda, senza passare dalla Home ([ritorno dopo l'accesso](accesso.md#ritorno-dopo-laccesso)); la guardia della scheda resta per chi ci arriva da un'altra strada, o se il ruolo tarda oltre 5 secondi.
 - **Staff che è anche cliente.** Lo staff non vede il menu del cliente: un appuntamento personale lo segna dall'agenda come per chiunque.
 
 ## Rotte e menu

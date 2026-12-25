@@ -101,8 +101,10 @@ export function PannelloDalBasso({
   const scorsoDi = useRef(0);
   const tastiera = useRef(0);
   const mostraCampo = useCallback(() => {
+    // Prima la tastiera: sul sito non si annuncia mai, e lì `currentlyFocusedInput` non esiste.
+    if (tastiera.current === 0) return;
     const campo = TextInput.State.currentlyFocusedInput();
-    if (!campo || tastiera.current === 0) return;
+    if (!campo) return;
     campo.measureInWindow((_x, y, _larghezza, alto) => {
       const manca = y + alto + sottoAlCampo - (altezzaFinestra - tastiera.current);
       // Con poco spazio (telefono girato, testo grande) prima di tutto si vede il campo.
