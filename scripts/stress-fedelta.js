@@ -3,13 +3,14 @@
 // - 20 sessioni sulla stessa carta: timbri a mano in più e in meno mentre altri appuntamenti
 //   diventano svolti e tornano indietro.
 // - Il numero di timbri cambia (serratura esclusiva, come farà il gestionale) mentre si timbra.
+// - Pulizia notturna delle schede vecchie durante un cambio del numero di timbri.
 // - Account dello staff eliminato mentre un altro muove le carte che aveva toccato, con l'incrocio
 //   forzato a ogni giro; cliente che elimina l'account mentre riceve timbri.
 // Le invarianti (invariantiFedelta) valgono dopo ogni scenario, anche per le PR successive.
 'use strict';
 
 const { randomUUID } = require('node:crypto');
-const { copioneTempi, tempiDa, mediana, soglia } = require('./stress-tempi');
+const { copioneTempi, tempiDa, mediana, soglia, misuraEntro } = require('./stress-tempi');
 
 const alVia = (q, istante) =>
   `select pg_sleep(greatest(0, extract(epoch from (${q(istante)}::timestamptz - clock_timestamp())))) \\g /dev/null\n`;
@@ -64,6 +65,10 @@ left join (select carta_id, sum(timbri_spesi) as spesi from public.premi where s
 left join (select carta_id, sum(quantita) as ricevuti from private.movimenti_carta
            where tipo in ('taglio', 'taglio_tolto', 'a_mano', 'persi') group by carta_id) m on m.carta_id = c.id
 where c.timbri + coalesce(p.spesi, 0) <> coalesce(m.ricevuti, 0)`,
+    'ogni premio rimesso lascia un uso e una rimessa': `
+select count(*) from (select premio_id from private.movimenti_carta where tipo in ('premio_usato', 'premio_rimesso')
+                      group by premio_id having count(*) filter (where tipo = 'premio_usato')
+                                            <> count(*) filter (where tipo = 'premio_rimesso')) x`,
     'uno svolto con un cliente ha sempre il suo movimento, uno solo': `
 select count(*) from public.appuntamenti a
 where a.stato = 'svolto' and num_nonnulls(a.cliente_id, a.cliente_senza_app_id) = 1
@@ -109,7 +114,7 @@ async function unaCartaDaVentiSessioni(aiuti) {
 }
 
 async function numeroCheCambia(aiuti) {
-  const { dati, psql, query, q, verifica } = aiuti;
+  const { dati, psql, query, come, q, verifica } = aiuti;
   const clienti = Array.from({ length: 6 }, (_, i) =>
     nuovoAccount(query, q, `fedelta-numero-${i}`),
   );
@@ -123,25 +128,92 @@ async function numeroCheCambia(aiuti) {
           .join('\n'),
     );
   });
-  // Come farà salva_carta_fedelta: serratura esclusiva, numero nuovo, premi di chi ci arriva.
-  const cambia = psql(
-    alVia(q, via) +
-      Array.from(
-        { length: 12 },
-        (_, i) => `begin;
-select private.blocca_numero_timbri(true) \\g /dev/null
-update public.impostazioni_salone set carta_timbri = ${[4, 12, 5, 10][i % 4]};
-select private.regola_premi(id) from public.carte order by id \\g /dev/null
-commit;`,
-      ).join('\n'),
+  // Due proprietari (0066) che salvano insieme: chi arriva con la versione vecchia è rifiutato.
+  const cambia = [0, 1].map((chi) =>
+    psql(
+      alVia(q, via) +
+        Array.from({ length: 12 }, (_, i) =>
+          come(
+            dati.proprietario,
+            `select aggiornato_il as versione from public.impostazioni_salone \\gset
+select public.salva_carta_fedelta(${[4, 12, 5, 10][(i + chi) % 4]}, 20, 'prova', 7, '19:30', :'versione') \\g /dev/null`,
+          ),
+        ).join('\n'),
+    ),
   );
-  const errori = righeErrore(await Promise.all([...timbra, cambia]));
+  const errori = righeErrore(await Promise.all([...timbra, ...cambia])).filter(
+    (e) => !/cambiate nel frattempo/.test(e),
+  );
   verifica(
     errori.length === 0,
-    'il numero di timbri cambia 12 volte mentre sei clienti ne ricevono 25: nessun errore né stallo',
+    'due proprietari cambiano il numero di timbri 24 volte mentre sei clienti ne ricevono 25: nessun errore né stallo',
     errori.slice(0, 3).join(' | '),
   );
   invariantiFedelta(aiuti, 'dopo i cambi del numero di timbri');
+}
+
+/** Il caso peggiore: 8.000 carte che si riempiono tutte insieme, mentre un cliente prende timbri. */
+async function ottomilaCarte(aiuti) {
+  const { dati, psql, query, come, q, verifica } = aiuti;
+  const cliente = nuovoAccount(query, q, 'fedelta-ottomila');
+  const app = passati(query, q, dati, cliente, 10, 1020);
+  query(`insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, raw_app_meta_data, created_at, updated_at)
+select gen_random_uuid(), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'fedelta-mille-' || g || '@stress.test', '{"nome":"Stress"}', '{}', now(), now()
+from generate_series(1, 8000) g;
+update public.impostazioni_salone set carta_timbri = 10;
+update public.carte set timbri = 9 where cliente_id in (select id from auth.users where email like 'fedelta-mille-%@stress.test');
+insert into private.movimenti_carta (carta_id, tipo, quantita)
+select id, 'a_mano', 9 from public.carte where cliente_id in (select id from auth.users where email like 'fedelta-mille-%@stress.test');`);
+  const suoi = `(select id from auth.users where email like 'fedelta-mille-%@stress.test')`;
+  try {
+    const [email] = query(
+      'select count(*) from private.coda_notifiche where email_inviata_il is not null',
+    );
+    const via = tra(1000);
+    const [cambio, timbri] = await Promise.all([
+      psql(
+        alVia(q, via) +
+          come(
+            dati.proprietario,
+            `select aggiornato_il as versione from public.impostazioni_salone \\gset
+select clock_timestamp() as t0 \\gset
+select public.salva_carta_fedelta(4, 20, 'prova', 7, '19:30', :'versione') \\g /dev/null
+select 'ms ' || round(extract(epoch from (clock_timestamp() - :'t0'::timestamptz)) * 1000);`,
+          ),
+        ['-tA'],
+      ),
+      psql(
+        alVia(q, via) +
+          app
+            .map(
+              (id) =>
+                `update public.appuntamenti set stato = 'svolto' where id = ${q(id)};\nselect pg_sleep(0.05) \\g /dev/null`,
+            )
+            .join('\n'),
+      ),
+    ]);
+    const ms = Number(/ms (\d+)/.exec(cambio.out)?.[1] ?? Infinity);
+    const errori = righeErrore([cambio, timbri]);
+    const [premi, messaggi, contate] = query(`select concat_ws('|',
+  (select count(*) from public.premi p join public.carte c on c.id = p.carta_id where c.cliente_id in ${suoi} and p.stato = 'pronto'),
+  (select count(*) from private.coda_notifiche where destinatario_id in ${suoi} and tipo::text = 'premio_pronto' and canale = 'push'),
+  (select count(*) from private.coda_notifiche where email_inviata_il is not null))`)[0].split('|');
+    verifica(
+      errori.length === 0 && ms < soglia(2000),
+      `8.000 carte che si riempiono insieme, mentre si danno timbri: sotto ${soglia(2000)} ms`,
+      `${ms} ms ${errori.slice(0, 3).join(' | ')}`,
+    );
+    verifica(
+      premi === '8000' && messaggi === '8000' && contate === email,
+      'un premio e un annuncio per ciascuno, senza toccare il tetto delle email',
+      `premi ${premi}, annunci ${messaggi}, email contate ${contate} (prima ${email})`,
+    );
+    invariantiFedelta(aiuti, 'dopo le 8.000 carte');
+  } finally {
+    // La coda per prima: la pulizia per profilo, riga per riga, la rileggerebbe ogni volta.
+    query(`delete from private.coda_notifiche where destinatario_id in ${suoi};
+delete from auth.users where id in ${suoi};`);
+  }
 }
 
 async function accountEliminati(aiuti) {
@@ -220,16 +292,65 @@ select private.muovi_carta(c.id, 'a_mano', 1) from public.carte c where c.client
   invariantiFedelta(aiuti, 'dopo le eliminazioni');
 }
 
+/**
+ * La pulizia notturna toglie due schede mentre un cambio del numero di timbri ha già in mano la carta
+ * di una e poi vuole l'altra. Nei due ordini, perché quello della pulizia non è garantito: senza la
+ * serratura presa dalla 0068 uno dei due è sempre uno stallo.
+ */
+async function puliziaDuranteIlCambio(aiuti) {
+  const { psql, query, q, verifica } = aiuti;
+  const giri = [];
+  for (const verso of ['asc', 'desc']) {
+    const schede = query(`insert into public.clienti_senza_app (nome, creato_il)
+select 'Stress vecchia ' || g, now() - interval '30 months' from generate_series(1, 2) g returning id;`);
+    const suaCarta = `cliente_senza_app_id in (${schede.map(q).join(',')})`;
+    const [prima, dopo] = query(
+      `select id from public.carte where ${suaCarta} order by cliente_senza_app_id ${verso};`,
+    );
+    const via = tra(700);
+    const errori = righeErrore(
+      await Promise.all([
+        psql(
+          alVia(q, via) +
+            `begin;
+select private.blocca_numero_timbri(true) \\g /dev/null
+select id from public.carte where id = ${q(prima)} for update \\g /dev/null
+select pg_sleep(0.6) \\g /dev/null
+select id from public.carte where id = ${q(dopo)} for update \\g /dev/null
+commit;`,
+        ),
+        psql(
+          alVia(q, via) +
+            'select pg_sleep(0.2) \\g /dev/null\nselect private.pulisci_clienti_senza_app() \\g /dev/null',
+        ),
+      ]),
+    );
+    const [rimaste] = query(
+      `select count(*) from public.clienti_senza_app where id in (${schede.map(q).join(',')})`,
+    );
+    giri.push({ errori, rimaste: Number(rimaste) });
+  }
+  const errori = giri.flatMap((g) => g.errori);
+  verifica(
+    errori.length === 0 && giri.every((g) => g.rimaste === 0),
+    'pulizia delle schede vecchie durante un cambio del numero di timbri: nessuno stallo',
+    errori.join(' | ') || `schede rimaste ${giri.map((g) => g.rimaste).join(', ')}`,
+  );
+}
+
 async function fedeltaSottoCarico(aiuti) {
-  const { query } = aiuti;
+  const { query, q } = aiuti;
   const [numero] = query('select carta_timbri from public.impostazioni_salone');
+  const [testo] = query('select carta_premio_testo from public.impostazioni_salone');
   try {
     await unaCartaDaVentiSessioni(aiuti);
     await numeroCheCambia(aiuti);
+    await puliziaDuranteIlCambio(aiuti);
+    await ottomilaCarte(aiuti);
     await accountEliminati(aiuti);
   } finally {
     // Il numero torna quello di prima, con i premi di chi intanto ci arriva.
-    query(`update public.impostazioni_salone set carta_timbri = ${Number(numero)};
+    query(`update public.impostazioni_salone set carta_timbri = ${Number(numero)}, carta_premio_testo = ${q(testo)};
 select private.regola_premi(id) from public.carte where timbri >= ${Number(numero)} order by id;`);
   }
 }
@@ -242,13 +363,13 @@ function prestazioniFedelta(aiuti) {
   const [movimenti] = query(
     `select count(*) from private.movimenti_carta where carta_id = ${carta(q, cliente)}`,
   );
-  const ms = mediana(
-    tempiDa(query(come(cliente, copioneTempi('select public.mia_carta() as carta')))),
+  const tempo = misuraEntro(soglia(10), () =>
+    mediana(tempiDa(query(come(cliente, copioneTempi('select public.mia_carta() as carta'))))),
   );
   verifica(
-    ms < soglia(10),
+    tempo.ok,
     `mia_carta sotto i ${soglia(10)} ms`,
-    `${ms} ms, ${movimenti} movimenti`,
+    `${tempo.dettaglio}, ${movimenti} movimenti`,
   );
 }
 

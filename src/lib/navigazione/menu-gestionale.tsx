@@ -5,22 +5,20 @@
 import { router, useGlobalSearchParams } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { useState } from 'react';
-import { View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BarraLaterale } from '@/components/barra-laterale';
-import { BarraMenu, useMargineBarraMenu, type VoceMenu } from '@/components/barra-menu';
+import type { VoceMenu } from '@/components/barra-menu';
+import { CardFineGiornata } from '@/components/fine-giornata';
 import { Logo } from '@/components/logo';
 import { MiniCalendario, type Mese } from '@/components/mini-calendario';
 import { leggiData, testoData } from '@/components/mini-calendario/mese';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { sfumaturaVelo, VeloInFondo } from '@/components/zona-sicura';
 import { useOggiNelSalone } from '@/lib/gestionale/adesso';
 import { nessunRuolo, useRuolo, type Ruolo } from '@/lib/ruolo';
 import { useSalone } from '@/lib/salone';
 import { tema } from '@/theme';
 
-import { useMenuInAlto } from './menu-cliente';
+import { MenuInBasso, useMenuInAlto } from './menu-cliente';
 
 export type SchedaGestionale = 'agenda' | 'clienti' | 'avvisi' | 'salone';
 
@@ -40,10 +38,8 @@ export function vociGestionale(ruolo: Ruolo): readonly VoceMenu<SchedaGestionale
 export const useBarraLaterale = useMenuInAlto;
 
 export function MenuGestionale({ state, navigateToTab, insets }: BottomTabBarProps) {
-  const margine = useMargineBarraMenu();
   const ruolo = useRuolo();
   const laterale = useBarraLaterale();
-  const { bottom } = useSafeAreaInsets();
   const attiva = (state.routes[state.index]?.name ?? 'agenda') as SchedaGestionale;
   // Il menu si disegna solo dentro la guardia dello staff: il ruolo c'è già.
   const voci = vociGestionale(ruolo.stato === 'staff' ? ruolo.ruolo : nessunRuolo);
@@ -63,36 +59,12 @@ export function MenuGestionale({ state, navigateToTab, insets }: BottomTabBarPro
         marchio={<Logo posto="barraLaterale" />}
       >
         <CalendarioLaterale />
+        <CardFineGiornata />
       </BarraLaterale>
     );
   }
 
-  // Il velo copre il contenuto tra il menu e il bordo, e ai suoi lati (src/components/zona-sicura).
-  const metaMenu = tema.misura.barraMenu / 2;
-  const dalBordo = Math.max(bottom, tema.spazio.m);
-  return (
-    <>
-      <VeloInFondo pieno={dalBordo + metaMenu} sfumato={metaMenu + sfumaturaVelo} />
-      <View
-        pointerEvents="box-none"
-        style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          bottom: dalBordo,
-          alignItems: 'center',
-          paddingHorizontal: margine,
-        }}
-      >
-        <BarraMenu
-          voci={voci}
-          attiva={attiva}
-          onSeleziona={seleziona}
-          style={{ width: '100%', maxWidth: tema.larghezza.menuInBasso }}
-        />
-      </View>
-    </>
-  );
+  return <MenuInBasso voci={voci} attiva={attiva} onSeleziona={seleziona} />;
 }
 
 /**

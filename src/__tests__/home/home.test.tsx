@@ -196,7 +196,7 @@ describe('Home del cliente', () => {
     // Lo stesso formato della card dell'elenco; lo screen reader sente la data per esteso.
     expect(await screen.findByText('Gio 10 · 17:30')).toBeTruthy();
     expect(screen.getByLabelText('Giovedì 10 gennaio 2030 alle 17:30')).toBeTruthy();
-    expect(screen.getByText('Sfumatura + barba con Luigi · 28€')).toBeTruthy();
+    expect(screen.getByText('Sfumatura + barba con Luigi · 28 €')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Sposta il prossimo appuntamento' })).toBeTruthy();
     expect(screen.queryByText(/Prenota il tuo taglio/)).toBeNull();
   });
@@ -263,7 +263,7 @@ describe('dati parziali e rete assente', () => {
       }),
     );
     expect(await screen.findByText('Orari non disponibili.')).toBeTruthy();
-    expect(screen.queryByText('I barbieri')).toBeNull();
+    expect(screen.queryByText(/I barbieri/)).toBeNull();
   });
 
   it('senza rete ogni sezione mostra "Riprova" e la riprova rilegge', async () => {

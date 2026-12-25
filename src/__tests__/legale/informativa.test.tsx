@@ -35,7 +35,11 @@ describe('informativa privacy', () => {
   it('dice cosa si tiene di chi non ha l’app e degli appuntamenti fissi (T3-06, T3-07)', async () => {
     await render(<Informativa />);
     expect(screen.getByText(/Se prenoti in salone o al telefono senza avere l’app/)).toBeTruthy();
-    expect(screen.getByText(/fino a 24 mesi dopo l’ultimo appuntamento/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        /fino a 24 mesi dopo l’ultimo appuntamento o l’ultima volta che hai usato la carta/,
+      ),
+    ).toBeTruthy();
     expect(screen.getByText(/Se hai un appuntamento fisso/)).toBeTruthy();
   });
 

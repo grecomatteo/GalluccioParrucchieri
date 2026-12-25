@@ -62,6 +62,11 @@ const riga = {
   patrono_nome: null,
   patrono_giorno: null,
   patrono_mese: null,
+  carta_timbri: 10,
+  carta_sconto_percento: 20,
+  carta_premio_testo: 'su un prodotto a scelta',
+  giorni_conferma: 7,
+  ora_promemoria_conferma: '19:30:00',
 };
 
 function proprietario(si = true) {
@@ -452,6 +457,7 @@ describe('righe di Salone', () => {
       'contatti',
       'accessi',
       'avvisi-telegram',
+      'carta',
       'account',
     ]);
   });

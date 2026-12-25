@@ -3,13 +3,13 @@
 // a mano si legge come la scrive chi è in negozio ("930", "9.30", "9:30"), e la scelta di "Chi
 // viene?" diventa uno dei tre modi che accetta `salone_nuovo_appuntamento`.
 import { leggiData, testoData } from '@/components/mini-calendario/mese';
+import { prezzoDiListino } from '@/lib/prezzo';
 import { leggiIstante } from '@/lib/salone/appuntamento';
 import { formattaOra, nomeGiorno, nomeMese, partiNelFuso } from '@/lib/salone/fuso';
 import { testoDurata } from '@/components/regolatore/valori';
 import { parametroUuid } from '@/lib/prenotazione/parametri';
 
 import { controllaNomeNuovo, type SceltaChi } from './clienti';
-import { testoPrezzoServizio } from './servizi';
 import type { ChiViene } from './operazioni';
 
 /**
@@ -140,7 +140,7 @@ export function parametriNuovo(p: { barbiere?: unknown; inizio?: unknown }): {
 
 /** "Taglio · 30 min · 18 €": la durata è quella del barbiere scelto, se ne ha una sua. */
 export function testoServizio(nome: string, durataMinuti: number, prezzoCentesimi: number): string {
-  return `${nome} · ${testoDurata(durataMinuti)} · ${testoPrezzoServizio(prezzoCentesimi)}`;
+  return `${nome} · ${testoDurata(durataMinuti)} · ${prezzoDiListino(prezzoCentesimi)}`;
 }
 
 /** "Giovedì 17 dicembre · 17:30" nel fuso del salone; con l'anno se non è quello di adesso. */

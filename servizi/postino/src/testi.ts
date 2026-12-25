@@ -248,6 +248,58 @@ export function testoPush(d: DatiTesto, adesso: Date): Testo {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Messaggi senza appuntamento (migrazione 0065): la carta piena e la giornata da confermare.
+
+export type TipoFedelta = 'premio_pronto' | 'fine_giornata';
+export const TIPI_FEDELTA: readonly TipoFedelta[] = ['premio_pronto', 'fine_giornata'];
+
+/** AAAA-MM-GG → mezzogiorno UTC di quel giorno: il calendario, senza fusi di mezzo. */
+function giornoUtc(data: string): Date {
+  const [anno, mese, g] = data.split('-').map(Number);
+  return new Date(Date.UTC(anno!, mese! - 1, g!, 12));
+}
+
+/** "12 appuntamenti", "1 appuntamento". */
+function appuntamenti(quanti: number): string {
+  return `${quanti} ${quanti === 1 ? 'appuntamento' : 'appuntamenti'}`;
+}
+
+/** "La carta è piena": dice subito che i nuovi tagli non danno timbri finché non si usa (T4-01). */
+export function testoPremio(timbri: number): Testo {
+  return {
+    titolo: 'La carta è piena',
+    corpo: `Hai completato i ${timbri} timbri. Finché non la usi in salone, i nuovi tagli non danno timbri.`,
+  };
+}
+
+/** Al proprietario, a giornata finita. Dopo mezzanotte la giornata è quella di ieri. */
+export function testoGiornata(
+  d: { giornata: string; daConfermare: number; fusoOrario: string },
+  adesso: Date,
+): Testo {
+  const { anno, mese, giorno: g } = dataLocale(adesso, d.fusoOrario);
+  const oggi = giornoUtc(d.giornata).getTime() === Date.UTC(anno, mese - 1, g, 12);
+  return {
+    titolo: `Chi è venuto ${oggi ? 'oggi' : 'ieri'}?`,
+    corpo: `Hai ${appuntamenti(d.daConfermare)} da confermare.`,
+  };
+}
+
+/** L'email dello stesso promemoria: la data è completa, i nomi dei clienti non ci sono mai. */
+export function testoEmailGiornata(d: {
+  giornata: string;
+  daConfermare: number;
+  sito: string | null;
+}): { oggetto: string; apertura: string; chiusura: string } {
+  const data = giornoCompleto(giornoUtc(d.giornata), 'UTC');
+  return {
+    oggetto: `Da confermare: ${data}`,
+    apertura: `${d.daConfermare === 1 ? "c'è" : 'ci sono'} ${appuntamenti(d.daConfermare)} di ${data} da confermare.`,
+    chiusura: `Segna chi è venuto dall'agenda, nell'app${d.sito ? ` o su ${d.sito}` : ''}: i timbri della carta arrivano con la conferma.`,
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
 // Email di servizio (PR 4b). Le leggono anche giorni dopo: la data è sempre completa, con l'anno.
 
 export type Salone = { indirizzo: string | null; citta: string | null; telefono: string | null };

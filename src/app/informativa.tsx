@@ -26,8 +26,8 @@ export default function Informativa() {
           'Per gli appuntamenti: servizio, barbiere, giorno, ora, prezzo e stato, e se un appuntamento è stato spostato o disdetto, da chi e quando.',
           'Se hai un appuntamento fisso: ogni quante settimane, giorno, ora, servizio, barbiere e fino a quando.',
           'Per la carta fedeltà: il numero della carta, i timbri presi, aggiunti o tolti con la data, e gli sconti guadagnati e usati. Non teniamo importi né prodotti.',
-          'Se prenoti in salone o al telefono senza avere l’app: nome, cognome e, se lo lasci, il numero di telefono, insieme ai tuoi appuntamenti e ai timbri della tua carta.',
-          'Per le notifiche: un codice del tuo telefono che serve solo a mandargli le notifiche (non contiene il tuo numero), il tipo di telefono, quando l’app l’ha usato l’ultima volta e le tue scelte sui promemoria. Teniamo anche un registro dei messaggi spediti (tipo, stato e date), senza il testo.',
+          'Se prenoti in salone o al telefono senza avere l’app: nome, cognome e, se lo lasci, il numero di telefono, insieme ai tuoi appuntamenti e ai timbri della tua carta. Se poi ti registri, puoi chiedere in salone di passarli sul tuo account.',
+          'Per le notifiche: un codice del tuo telefono che serve solo a mandargli le notifiche (non contiene il tuo numero), il tipo di telefono, quando l’app l’ha usato l’ultima volta e le tue scelte su promemoria e avvisi. Teniamo anche un registro dei messaggi spediti (tipo, stato e date), senza il testo.',
           'Per la sicurezza: le sessioni aperte (dispositivo e indirizzo IP) e un registro degli accessi al tuo account, tenuto per 90 giorni.',
         ]}
       />
@@ -35,7 +35,7 @@ export default function Informativa() {
         titolo="Perché"
         paragrafi={[
           'Per gestire il tuo account e i tuoi appuntamenti, e per mandarti i messaggi su di essi: conferme, spostamenti, disdette, promemoria e avvisi del salone, sul telefono o per email se non ricevi le notifiche, e l’email che ti avvisa prima di eliminare un account non usato da quasi due anni. Fanno parte del servizio, non sono pubblicità; i promemoria si spengono dal profilo. Per proteggere gli orari degli altri clienti contiamo quante prenotazioni e quanti spostamenti fai in un giorno, usando solo le date degli appuntamenti.',
-          'Per contare i tagli della carta fedeltà e darti lo sconto quando è piena. Fa parte del servizio: non usiamo la carta per pubblicità né per studiare le tue abitudini.',
+          'Per contare i tagli della carta fedeltà e darti lo sconto quando è piena. Quando si riempie te lo diciamo con una notifica, che puoi spegnere dal profilo. Fa parte del servizio: non usiamo la carta per pubblicità né per studiare le tue abitudini.',
           'Offerte e sorprese dal salone, via email o notifica, solo se lo scegli tu: tra queste gli auguri nel giorno del tuo compleanno, se ci hai dato la data di nascita, che serve solo a questo. Puoi cambiare idea quando vuoi dal profilo.',
           'Base giuridica, tempi di conservazione e fornitori che ci aiutano (accesso con Google e Apple, invio delle email) saranno indicati nel testo definitivo.',
         ]}
@@ -43,7 +43,7 @@ export default function Informativa() {
       <SezioneLegale
         titolo="Chi li vede nel salone"
         paragrafi={[
-          'Chi lavora nel salone vede nell’agenda il tuo nome con l’iniziale del cognome, il servizio e l’orario. Aprendo un appuntamento vede nome e cognome, da quando sei cliente, quanti tagli hai fatto e a quanti appuntamenti non sei venuto; il telefono i barbieri lo vedono solo per gli appuntamenti futuri o dell’ultimo mese, per poterti chiamare.',
+          'Chi lavora nel salone vede nell’agenda il tuo nome con l’iniziale del cognome, il servizio e l’orario. Aprendo un appuntamento vede nome e cognome, da quando sei cliente, quanti tagli hai fatto e a quanti appuntamenti non sei venuto; il telefono i barbieri lo vedono solo per gli appuntamenti futuri o dell’ultimo mese, per poterti chiamare. Nella tua scheda vede anche i timbri, gli sconti e i tuoi appuntamenti, per tenere la carta e prenotare con te.',
           'Solo il proprietario può vedere anche gli altri dati del tuo profilo. Gli altri clienti non vedono niente di te.',
         ]}
       />
@@ -52,7 +52,7 @@ export default function Informativa() {
         paragrafi={[
           'I dati dell’account e lo storico degli appuntamenti finché hai l’account. Quando lo elimini, gli appuntamenti restano solo come dato anonimo per le statistiche del salone, senza nome né telefono.',
           'Se per 24 mesi non usi l’app e non hai appuntamenti, l’account si elimina come se lo facessi tu. Circa un mese prima ti scriviamo un’email con la data: se rientri entro quel giorno, l’account resta. Se il tuo indirizzo email non è mai stato confermato o non esiste più, l’account si elimina alla stessa scadenza senza avviso.',
-          'Se non hai l’app, il salone tiene nome, telefono e appuntamenti fino a 24 mesi dopo l’ultimo appuntamento, o meno se chiedi di toglierli. Un appuntamento fisso si cancella entro 24 mesi dalla fine; il registro di chi ha spostato o annullato un appuntamento, e di chi in salone ti ha dato timbri o sconti, dopo 24 mesi.',
+          'Se non hai l’app, il salone tiene nome, telefono e appuntamenti fino a 24 mesi dopo l’ultimo appuntamento o l’ultima volta che hai usato la carta fedeltà, o meno se chiedi di toglierli. Un appuntamento fisso si cancella entro 24 mesi dalla fine; il registro di chi ha spostato o annullato un appuntamento, e di chi in salone ti ha dato timbri o sconti, dopo 24 mesi.',
           'La carta fedeltà, con timbri e sconti, quanto il tuo account; se non hai l’app, quanto i tuoi dati in salone. Sul telefono o nel browser l’app ricorda quanti timbri avevi ricevuto in tutto all’ultima visita, insieme al codice del tuo account, per mostrarti quelli nuovi: quando esci si cancella.',
           'Il registro dei messaggi 30 giorni; il codice del telefono finché esci dall’account, disinstalli l’app o per 180 giorni senza uso; il registro degli accessi 90 giorni.',
         ]}
@@ -67,7 +67,7 @@ export default function Informativa() {
         titolo="Dove"
         paragrafi={[
           'I dati sono conservati su un server nell’Unione Europea, e le email partono da un fornitore nell’Unione Europea.',
-          'Le notifiche passano dal servizio di Expo, negli Stati Uniti, e da quelli di Apple o Google: ricevono il codice del telefono e il testo della notifica (servizio, barbiere, giorno e ora). Quando prenoti, sposti o disdici, la notifica al telefono del tuo barbiere passa dagli stessi servizi e contiene anche il tuo nome con l’iniziale del cognome. Le garanzie per questo trasferimento saranno indicate nel testo definitivo.',
+          'Le notifiche passano dal servizio di Expo, negli Stati Uniti, e da quelli di Apple o Google: ricevono il codice del telefono e il testo della notifica (servizio, barbiere, giorno e ora, oppure che la tua carta fedeltà è piena). Quando prenoti, sposti o disdici, la notifica al telefono del tuo barbiere passa dagli stessi servizi e contiene anche il tuo nome con l’iniziale del cognome. Le garanzie per questo trasferimento saranno indicate nel testo definitivo.',
           'Se aggiungi un appuntamento al calendario, l’evento lo crea il tuo telefono: l’app non legge il tuo calendario.',
         ]}
       />

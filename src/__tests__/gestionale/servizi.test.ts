@@ -15,7 +15,6 @@ import {
   testoChiLoFa,
   testoDurataServizio,
   testoErroreServizio,
-  testoPrezzoServizio,
   validaServizio,
   valoriIniziali,
   type BarbiereDelSalone,
@@ -64,14 +63,6 @@ function valori(p: Partial<ValoriModuloServizio> = {}): ValoriModuloServizio {
 }
 
 describe('testi delle righe', () => {
-  it('prezzo: gratis, euro tondi, centesimi, migliaia', () => {
-    expect(testoPrezzoServizio(0)).toBe('Gratis');
-    expect(testoPrezzoServizio(1800)).toBe('18 €');
-    expect(testoPrezzoServizio(2250)).toBe('22,50 €');
-    expect(testoPrezzoServizio(2205)).toBe('22,05 €');
-    expect(testoPrezzoServizio(100000)).toBe('1.000 €');
-  });
-
   it('chi lo fa: solo gli attivi, nell’ordine del salone, con la loro durata', () => {
     expect(chiLoFa(servizio(), barbieri).map((c) => [c.barbiere.nome, c.durataMinuti])).toEqual([
       ['Luigi', 30],

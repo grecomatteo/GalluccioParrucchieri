@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
+import { ProviderDentroPannello } from '@/components/pannello/tono';
 import { Pulsante } from '@/components/pulsante';
 import { tema } from '@/theme';
 import { scalaMassimaControlli } from '@/theme/scala-sito';
@@ -11,6 +12,21 @@ function stileDi(nome: string) {
 }
 
 describe('Pulsante', () => {
+  it('secondario in un pannello: un gradino più chiaro del fondo, stessa altezza', async () => {
+    await render(
+      <ProviderDentroPannello value={true}>
+        <Pulsante titolo="Chiudi" variante="secondario" onPress={() => {}} />
+        <Pulsante titolo="Salva" onPress={() => {}} />
+      </ProviderDentroPannello>,
+    );
+    expect(stileDi('Chiudi').stile).toMatchObject({
+      backgroundColor: tema.colori.superficieAlta,
+      borderColor: tema.colori.bordoForte,
+      minHeight: tema.misura.pulsanteSecondario,
+    });
+    expect(stileDi('Salva').stile.backgroundColor).toBe(tema.colori.oro);
+  });
+
   it('principale: oro, testo scuro, alto almeno 54, raggio delle righe', async () => {
     await render(<Pulsante titolo="Conferma" onPress={() => {}} />);
     const { stile } = stileDi('Conferma');
@@ -21,6 +37,15 @@ describe('Pulsante', () => {
     });
     expect(stile.height).toBeUndefined();
     expect(screen.getByText('Conferma')).toHaveStyle({ color: tema.colori.suOro });
+  });
+
+  it('grande: a tutta larghezza, più alto e con la scritta più grande', async () => {
+    await render(<Pulsante titolo="Prenota" grande onPress={() => {}} />);
+    const { stile } = stileDi('Prenota');
+    expect(stile).toMatchObject({ width: '100%', minHeight: tema.misura.pulsanteGrande });
+    expect(screen.getByText('Prenota')).toHaveStyle({
+      fontSize: tema.testo.pulsanteGrande.stile.fontSize,
+    });
   });
 
   it('suOro: il principale scuro per il fondo oro, testo chiaro, alto 54', async () => {

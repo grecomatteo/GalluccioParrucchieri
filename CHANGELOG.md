@@ -8,10 +8,29 @@ Dal [report di prova della 0.3.0](docs/prove/report/REPORT-0.3.0-2026-12-23.md).
 
 - **Home senza rete**: "Dati non aggiornati" compare subito sul sito e, sul telefono, appena si torna sulla Home, anche se i dati hanno meno di 5 minuti (P2).
 - **Sessione finita**: "Accedi di nuovo" porta davvero all'accesso; se la sessione finisce mentre si usa l'app, l'accesso dice perché e poi si torna dov'era. Vale anche per il gestionale (P4).
+- **Titoli su iPhone**: la prima riga dei titoli non è più tagliata in alto (P13, trovato da Matteo sul telefono).
+- **Agenda su iPhone**: pause, assenze e zone chiuse mostrano di nuovo le righe oblique invece di un blocco nero (P14).
+- **Numero di appuntamenti**: sul telefono, nella vista Giorno, conta quelli del barbiere scelto e non di tutto il salone (P16).
+- **Tastiera nei pannelli**: il pannello sale con la tastiera e il campo in cui si scrive resta in vista, come in "Un'altra ora", già prima di scrivere (P19).
+- **Agenda**: un altro giorno, vista o filtro comincia dall'alto invece che a metà pagina (P18); la fila dei giorni scorre con il dito come le date di Prenota, anche oltre la settimana (P17), e resta ferma se il giorno toccato si vede già (P28).
+- **Campi su iPhone**: il testo che si scrive sta al centro del campo, in linea con l'icona (P20), e il cursore non tocca più le lettere (P27).
+- **Giorno e ora**: cambiando giorno il pannello resta fermo, anche se quel giorno non ha orari, con le sagome al posto degli orari; le sagome ora si vedono in tutti i pannelli (P15). Negli orari l'ultima riga ha le tessere larghe come le altre. Accanto agli orari liberi c'è scritto di che giorno sono (P30).
+- **Schermate più coerenti**: "Fotocamera" e "Galleria" alti uguali, Chiama e WhatsApp con la stessa misura, le azioni per eliminare sempre rosse e larghe uguali, "Aggiungi" sempre con il "+", i prezzi scritti ovunque "22 €" e i pulsanti dei pannelli più visibili (P22, P23).
+- **Freccia indietro**: nella stessa posizione in tutte le pagine, in linea con il titolo, con scritto dove porta; un servizio aperto dal suo indirizzo torna all'elenco dei servizi.
+- **VoiceOver su iPhone**: legge da solo i conteggi che cambiano e i messaggi come "Nessun posto libero", come già succedeva su Android.
+- **Ordine di servizi e barbieri**: chi non riesce a trascinare tocca la maniglia e usa "Sposta su" e "Sposta giù". Lasciando una riga trascinata non si rivede più per un attimo l'ordine di prima (P29).
+- **Rete assente o lenta**: Conferma, Sposta e Disdici avvisano entro 15 secondi invece di 40, e dopo 4 dicono che la rete è lenta (P21).
+- **Meno scatti**: scegliendo un barbiere giorni e orari non si spostano più a fine caricamento; uscendo dall'account non si vedono più le sagome del Profilo; dopo l'accesso la tastiera non ricompare; tornando su Prenota non si rivede la vecchia conferma (P25).
+- **Accesso di chi lavora nel salone**: si arriva dritti all'agenda, con un solo cambio di schermata; su iPhone una volta era rimasta vuota (P26).
+- **Agenda la sera**: a giornata finita si apre dall'alto, con titolo e giorni in vista.
+- **Uscita**: niente più letture senza account, che il server rifiutava (P24).
 - **Agenda da tastiera**: chiuso un appuntamento, il fuoco torna dov'era e non all'inizio della pagina (P3).
 - **Indirizzi**: chiuso un dettaglio aperto da un collegamento, l'indirizzo torna pulito (P5).
 - **Testi**: niente doppio punto dopo "Luigi G.", "gli 8 appuntamenti", "1 avvisato" (P6).
-- **Zoom e testo grande**: nel menu in basso restano le icone quando i nomi non stanno in riga; negli orari le date non si spezzano più; con lo zoom al 200% gli elenchi mettono icona e testo uno sotto l'altro, e i nomi non vanno più a capo a metà (P7).
+- **Home e accesso più puliti**: niente frase sotto il titolo, titolo un po' più piccolo e "Prenota" è un pulsante grande su tutta la riga.
+- **I barbieri in Home**: si vedono subito tutti e quattro, con il nome sotto, senza scorrere di lato.
+- **Barra in basso di vetro**: si intravede la pagina che scorre sotto, con le sole icone. Su iPhone con iOS 26 è il vetro di Apple; su Android e sugli iPhone meno recenti per ora la barra è piena. Vale anche per il gestionale.
+- **Zoom e testo grande**: negli orari le date non si spezzano più; con lo zoom al 200% gli elenchi mettono icona e testo uno sotto l'altro, e i nomi non vanno più a capo a metà (P7).
 - **Lettore di schermo**: ogni pagina ha la sua area principale, i titoli il livello giusto e i pannelli un nome (P8).
 
 ## 0.3.0 · Agenda del salone (23 dicembre 2026)

@@ -12,8 +12,9 @@
 // - nessun elemento esce di lato dallo schermo (WCAG 1.4.10, riflusso) → errore;
 // - nessun errore della pagina (eccezioni non gestite) → errore;
 // - con le barre di sistema simulate (grandezza "android"), scorrendo la pagina dall'inizio alla
-//   fine: nessun contenuto che scorre visibile sotto la barra di stato, né sotto o ai lati della
-//   barra del menu che galleggia (DESIGN.md, "Zone di sistema") → errore;
+//   fine: nessun contenuto che scorre visibile sotto la barra di stato, né sotto ciò che galleggia
+//   in basso (né ai suoi lati, tranne la barra del menu, che è di vetro: DESIGN.md, "Zone di
+//   sistema") → errore;
 // - aree toccabili sotto i 44 punti (DESIGN.md) e testi tagliati con i puntini → avviso.
 // Il riepilogo va in console e in `schermate/rapporto.json`; con un errore il comando esce con 1.
 //
@@ -80,6 +81,8 @@ const impostazioni = {
   carta_timbri: 10,
   carta_sconto_percento: 20,
   carta_premio_testo: 'su un prodotto a scelta tra quelli in salone',
+  giorni_conferma: 7,
+  ora_promemoria_conferma: '19:30:00',
 };
 
 // Da martedì a sabato, 8:30-20:30.
@@ -468,8 +471,10 @@ const profilo = {
   consenso_promozioni_il: '2026-11-02T10:00:00+00:00',
   promemoria_giorno_prima: true,
   promemoria_ora_prima: false,
+  avviso_premio: true,
   avvisi_staff_prenotazioni: true,
   avvisi_staff_modifiche: false,
+  avvisi_staff_fine_giornata: true,
   creato_il: '2025-03-14T10:00:00.123456+00:00',
 };
 
@@ -486,6 +491,66 @@ const staff = {
     profilo: { ...profilo, nome: 'Vincenzo', cognome: 'Vitale', creato_il: '2024-01-10T10:00:00Z' },
   },
 };
+
+// La conferma di fine giornata (giornate_da_confermare, fine_giornata, migrazione 0054). Il 4 è già
+// confermato, il 6 è vuoto, il 3 ha 60 righe, il 28 novembre è oltre il limite di 7 giorni.
+const giornateDaConfermare = {
+  giornate: [
+    { giorno: '2026-12-05', da_confermare: 8, giorni_rimasti: 3 },
+    { giorno: '2026-12-08', da_confermare: 2, giorni_rimasti: 6 },
+  ],
+  oltre_limite: [
+    {
+      appuntamento_id: 'd0000099-0000-4000-8000-000000000000',
+      inizio: '2026-11-28T10:00:00+00:00',
+      cliente: 'Ivo Tedeschi',
+      cliente_id: 'e0000099-0000-4000-8000-000000000000',
+    },
+  ],
+};
+
+function fineGiornata(giorno, ruolo, confermata) {
+  const base = [
+    [0, '09:00', 'Luca Bianchi', 0],
+    [0, '09:30', 'Andrea Pellegrino', 3],
+    [1, '10:00', 'Tommaso Longobardi', 0, { prende_timbro: false, carta_piena: true }],
+    [0, '10:30', 'Massimiliano Alessandro Buonanotte', 0],
+    [2, '11:15', null, 2, { prende_timbro: false, cliente_id: null }], // account eliminato
+    [1, '12:00', 'Franco Pace', 3],
+    [3, '15:00', 'Gabriele Napolitano', 1],
+    [0, '18:30', 'Enzo Capuano', 1],
+  ];
+  const oltre = giorno < '2026-12-02';
+  const quante = { '2026-12-03': 60, '2026-12-06': 0, '2026-11-28': 1 }[giorno] ?? base.length;
+  const fatta = confermata || giorno === '2026-12-04';
+  const righe = Array.from({ length: quante }, (_, i) => {
+    const [b, ora, cliente, s, extra = {}] = base[i % base.length];
+    const inizio = new Date(`${giorno}T${ora}:00+01:00`);
+    return {
+      id: `d${String(i).padStart(7, '0')}-0000-4000-8000-000000000000`,
+      inizio: inizio.toISOString(),
+      fine: new Date(inizio.getTime() + 30 * 60_000).toISOString(),
+      barbiere_id: barbieri[b].id,
+      barbiere: barbieri[b].nome,
+      cliente_id: `e${String(i).padStart(7, '0')}-0000-4000-8000-000000000000`,
+      cliente,
+      servizio: servizi[s].nome,
+      stato: fatta ? (i === 3 ? 'mancato' : 'svolto') : 'prenotato',
+      confermato: fatta,
+      prende_timbro: true,
+      carta_piena: false,
+      versione: '2026-12-01T10:00:00.123456+00:00',
+      ...extra,
+    };
+  }).filter((r) => ruolo !== 'barbiere' || r.barbiere_id === staff.barbiere.ruolo.barbiere_id);
+  return {
+    giorno,
+    si_puo: !oltre && giorno <= '2026-12-09',
+    giorni_rimasti: oltre ? -4 : 3,
+    non_iniziati: 0,
+    appuntamenti: righe,
+  };
+}
 
 // L'agenda del salone (agenda_salone) per un giorno qualsiasi: la stessa giornata tipo, con un
 // appuntamento in corso alle 9:41 di mercoledì 9, uno da un quarto d'ora (una riga), un fisso, un
@@ -613,6 +678,8 @@ function dettaglioSalone(idChiesto) {
     id: idChiesto,
     serie: a.serie_id ? serieFinta(a, rinnovo) : null,
     fuori_orario_ok: a.fuori_orario,
+    confermato_il: a.stato === 'svolto' ? '2026-12-09T08:40:00Z' : null,
+    carta: cartaFinta(senzaApp ? schedaSenzaApp : schedaMarco),
     cliente: senzaApp
       ? { tipo: 'senza_app', id: 'k1', nome, cognome, telefono: null, tagli: 3, mancati: 0 }
       : {
@@ -652,6 +719,131 @@ function dettaglioSalone(idChiesto) {
             },
           ]),
     ],
+  };
+}
+
+// La scheda di un cliente (scheda_cliente, storico_cliente, migrazione 0056): Marco Rossi con 8 timbri
+// su 10; Massimiliano con la carta piena, un nome lungo e uno storico di tutti i tipi; Piero senza
+// app né telefono; per il barbiere le ultime tre cifre.
+const schedaMarco = 'd1000001-0000-4000-8000-000000000000';
+const schedaPiena = 'd1000002-0000-4000-8000-000000000000';
+const schedaSenzaApp = 'd1000003-0000-4000-8000-000000000000';
+const premioFinto = {
+  id: 'e1000001-0000-4000-8000-000000000000',
+  sconto_percento: 20,
+  testo: 'su un prodotto a scelta tra quelli in salone',
+  pronto_il: '2026-11-25T18:00:00+00:00',
+};
+function cartaFinta(id) {
+  return {
+    numero: id === schedaPiena ? '1207' : '482',
+    timbri: id === schedaPiena ? 0 : id === schedaSenzaApp ? 3 : 8,
+    timbri_totali: 10,
+    premi_pronti: id === schedaPiena ? [premioFinto] : [],
+  };
+}
+function schedaCliente(id, ruolo) {
+  const senzaApp = id === schedaSenzaApp;
+  const piena = id === schedaPiena;
+  if (!senzaApp && !piena && id !== schedaMarco) return null;
+  return {
+    id,
+    tipo: senzaApp ? 'senza_app' : 'app',
+    nome: senzaApp ? 'Piero' : piena ? 'Massimiliano' : 'Marco',
+    cognome: senzaApp ? 'Amato' : piena ? 'Della Valle Montefusco' : 'Rossi',
+    telefono: senzaApp || ruolo === 'barbiere' ? null : '+393331234567',
+    telefono_finale: senzaApp ? null : '567',
+    cliente_dal: '2023-05-01T10:00:00+00:00',
+    tagli: senzaApp ? 3 : 14,
+    mancati: piena ? 2 : 0,
+    prossimo: senzaApp
+      ? null
+      : {
+          id: idMarco,
+          inizio: '2026-12-16T10:15:00+00:00',
+          barbiere: barbieri[0].nome,
+          servizio: servizi[0].nome,
+        },
+    carta: cartaFinta(id),
+    candidati: null,
+  };
+}
+// L'elenco dei clienti (elenco_clienti): 412 in tutto, una pagina di 50 con premi, mancati, senza
+// app e un nome lungo.
+function elencoClienti({ testo, filtro }) {
+  const nomi = ['Andrea Pace', 'Antonio Ricci', 'Bruno Neri', 'Carlo Troisi', 'Dario Esposito'];
+  const primi = [
+    { id: schedaMarco, nome: 'Marco', cognome: 'Rossi', timbri: 8 },
+    { id: schedaPiena, nome: 'Massimiliano', cognome: 'Della Valle Montefusco', premi_pronti: 1 },
+    { id: schedaSenzaApp, nome: 'Piero', cognome: 'Amato', tipo: 'senza_app', tagli: 3, timbri: 3 },
+    { nome: 'Vito', cognome: 'Esposito', mancati: 2 },
+  ];
+  const altri = Array.from({ length: 46 }, (_, i) => {
+    const [nome, cognome] = nomi[i % nomi.length].split(' ');
+    return { nome, cognome, tagli: i, timbri: i % 10, mancati: i % 9 === 4 ? 1 : 0 };
+  });
+  const tutti = [...primi, ...altri].map((c, i) => ({
+    id: `d2${String(i).padStart(6, '0')}-0000-4000-8000-000000000000`,
+    tipo: 'app',
+    telefono_finale: c.tipo === 'senza_app' ? null : String(100 + i * 7),
+    tagli: 14,
+    mancati: 0,
+    timbri: 0,
+    premi_pronti: 0,
+    prossimo: null,
+    ...c,
+  }));
+  const cercato = String(testo ?? '').toLowerCase();
+  const trovati = tutti.filter(
+    (c) =>
+      `${c.nome} ${c.cognome}`.toLowerCase().includes(cercato) &&
+      (filtro !== 'premio_pronto' || c.premi_pronti > 0) &&
+      (filtro !== 'senza_app' || c.tipo === 'senza_app'),
+  );
+  const intero = !cercato && filtro === 'tutti';
+  return {
+    clienti: trovati,
+    dopo: intero ? { nome: 'z', id: trovati[49].id } : null,
+    totale: intero ? 412 : trovati.length,
+  };
+}
+function storicoCliente(id, primaDi) {
+  const visita = (quando, stato, timbro, n) => ({
+    tipo: 'appuntamento',
+    quando,
+    id: `f100000${n}-0000-4000-8000-000000000000`,
+    barbiere: barbieri[n % 2].nome,
+    servizio: servizi[n % 3].nome,
+    stato,
+    confermato: stato !== 'prenotato',
+    timbro,
+    versione: quando,
+  });
+  if (primaDi)
+    return { righe: [visita('2025-10-01T09:00:00Z', 'svolto', 'dato', 9)], prima_di: null };
+  const premio = { premio_id: premioFinto.id, sconto_percento: 20, testo: premioFinto.testo };
+  return {
+    righe: [
+      visita('2026-12-16T10:15:00Z', 'prenotato', 'no', 1),
+      visita('2026-12-02T10:15:00Z', 'svolto', id === schedaPiena ? 'carta_piena' : 'dato', 2),
+      ...(id === schedaPiena
+        ? [
+            { tipo: 'premio_pronto', quando: '2026-11-25T18:00:00Z', stato: 'pronto', ...premio },
+            { tipo: 'timbri_a_mano', quando: '2026-11-25T17:59:00Z', quantita: 2, chi: 'Luigi G.' },
+            {
+              ...premio,
+              tipo: 'premio_usato',
+              premio_id: 'e1000002-0000-4000-8000-000000000000',
+              quando: '2026-06-10T16:00:00Z',
+              modo: 'qr',
+              chi: 'Dario R.',
+            },
+          ]
+        : []),
+      visita('2026-11-18T10:15:00Z', 'mancato', 'no', 3),
+      visita('2026-11-04T10:15:00Z', 'annullato', 'no', 4),
+    ],
+    prima_di: '2026-11-04T10:15:00Z',
   };
 }
 
@@ -947,6 +1139,12 @@ const schermate = [
     percorso: '/agenda/c0000001-0000-4000-8000-000000000000',
     staff: 'proprietario',
   },
+  // A giornata confermata: "Correggi" al posto di "non venuto".
+  {
+    nome: 'gestionale-agenda-dettaglio-confermato',
+    percorso: '/agenda/c0000000-0000-4000-8000-000000000000',
+    staff: 'proprietario',
+  },
   {
     nome: 'gestionale-agenda-dettaglio-senza-app',
     percorso: '/agenda/c0000009-0000-4000-8000-000000000000',
@@ -1009,13 +1207,189 @@ const schermate = [
     staff: 'proprietario',
     stato: 'errore-agenda',
   },
+  // La conferma di fine giornata (schermata 29): sabato 5 da confermare, con l'avviso in agenda;
+  // poi un barbiere, la giornata confermata, la correzione, il giorno vuoto, il giorno oltre
+  // il limite, una giornata di 60 righe, caricamento ed errore.
+  {
+    nome: 'gestionale-agenda-avviso-giornate',
+    percorso: '/agenda',
+    staff: 'proprietario',
+    stato: 'da-confermare',
+  },
+  {
+    nome: 'gestionale-fine-giornata',
+    percorso: '/agenda/fine-giornata',
+    staff: 'proprietario',
+    stato: 'da-confermare',
+    azione: unoNonVenuto,
+  },
+  {
+    nome: 'gestionale-fine-giornata-barbiere',
+    percorso: '/agenda/fine-giornata?giorno=2026-12-05',
+    staff: 'barbiere',
+    stato: 'da-confermare',
+  },
+  {
+    nome: 'gestionale-fine-giornata-confermata',
+    percorso: '/agenda/fine-giornata?giorno=2026-12-05',
+    staff: 'proprietario',
+    stato: 'da-confermare',
+    azione: confermaGiornata,
+  },
+  {
+    nome: 'gestionale-fine-giornata-correzione',
+    percorso: '/agenda/fine-giornata?giorno=2026-12-04',
+    staff: 'proprietario',
+    azione: apriCorrezione,
+  },
+  {
+    nome: 'gestionale-fine-giornata-vuota',
+    percorso: '/agenda/fine-giornata?giorno=2026-12-06',
+    staff: 'proprietario',
+  },
+  {
+    nome: 'gestionale-fine-giornata-oltre-limite',
+    percorso: '/agenda/fine-giornata?giorno=2026-11-28',
+    staff: 'proprietario',
+    stato: 'da-confermare',
+  },
+  {
+    nome: 'gestionale-fine-giornata-piena',
+    percorso: '/agenda/fine-giornata?giorno=2026-12-03',
+    staff: 'proprietario',
+    stato: 'da-confermare',
+  },
+  {
+    nome: 'gestionale-fine-giornata-caricamento',
+    percorso: '/agenda/fine-giornata?giorno=2026-12-05',
+    staff: 'proprietario',
+    stato: 'attesa-giornata',
+  },
+  {
+    nome: 'gestionale-fine-giornata-errore',
+    percorso: '/agenda/fine-giornata?giorno=2026-12-05',
+    staff: 'proprietario',
+    stato: 'errore-giornata',
+  },
   { nome: 'gestionale-clienti', percorso: '/clienti', staff: 'proprietario' },
+  {
+    nome: 'gestionale-clienti-ricerca',
+    percorso: '/clienti',
+    staff: 'barbiere',
+    azione: async (pagina) => {
+      await pagina.getByTestId('cerca-cliente').fill('esp');
+      await pagina
+        .getByText(/^\d+ clienti$/)
+        .filter({ hasNotText: '412' })
+        .waitFor();
+    },
+  },
+  {
+    nome: 'gestionale-clienti-vuoto',
+    percorso: '/clienti',
+    staff: 'proprietario',
+    azione: async (pagina) => {
+      await pagina.getByTestId('cerca-cliente').fill('zzz');
+      await pagina.getByTestId('clienti-vuoto').waitFor();
+    },
+  },
+  {
+    nome: 'gestionale-clienti-premio',
+    percorso: '/clienti',
+    staff: 'proprietario',
+    azione: async (pagina) => {
+      await pagina.getByRole('radio', { name: 'Premio pronto' }).click();
+      await pagina.getByText('1 cliente', { exact: true }).waitFor();
+    },
+  },
+  {
+    nome: 'gestionale-clienti-caricamento',
+    percorso: '/clienti',
+    staff: 'proprietario',
+    stato: 'attesa-clienti',
+  },
+  {
+    nome: 'gestionale-clienti-errore',
+    percorso: '/clienti',
+    staff: 'proprietario',
+    stato: 'errore-clienti',
+  },
+  // La scheda di un cliente (schermata 31): normale, piena con il nome lungo, vista da un barbiere,
+  // senza app, non trovata, caricamento, errore; poi "Prenota per Marco".
+  { nome: 'gestionale-cliente', percorso: `/clienti/${schedaMarco}`, staff: 'proprietario' },
+  { nome: 'gestionale-cliente-piena', percorso: `/clienti/${schedaPiena}`, staff: 'proprietario' },
+  { nome: 'gestionale-cliente-barbiere', percorso: `/clienti/${schedaMarco}`, staff: 'barbiere' },
+  {
+    nome: 'gestionale-cliente-senza-app',
+    percorso: `/clienti/${schedaSenzaApp}`,
+    staff: 'proprietario',
+  },
+  // I pannelli della carta: timbri a mano (che la riempiono), solo togliere, usa e rimetti il premio.
+  {
+    nome: 'gestionale-cliente-timbri',
+    percorso: `/clienti/${schedaMarco}`,
+    staff: 'proprietario',
+    azione: async (pagina) => {
+      await pagina.getByTestId('muovi-timbri').click();
+      for (let i = 0; i < 4; i++) await pagina.getByTestId('passo-piu').click();
+      await pagina.getByText('Aggiungi 5 timbri').waitFor();
+    },
+  },
+  {
+    nome: 'gestionale-cliente-timbri-piena',
+    percorso: `/clienti/${schedaPiena}`,
+    staff: 'barbiere',
+    azione: async (pagina) => {
+      await pagina.getByTestId('muovi-timbri').click();
+      await pagina.getByTestId('anteprima-timbri').waitFor();
+    },
+  },
+  {
+    nome: 'gestionale-cliente-usa-premio',
+    percorso: `/clienti/${schedaPiena}`,
+    staff: 'proprietario',
+    azione: async (pagina) => {
+      await pagina.getByTestId('usa-premio').click();
+      await pagina.getByTestId('conferma-premio').waitFor();
+    },
+  },
+  {
+    nome: 'gestionale-cliente-rimetti-premio',
+    percorso: `/clienti/${schedaPiena}`,
+    staff: 'proprietario',
+    azione: async (pagina) => {
+      await pagina
+        .getByRole('button', { name: /Rimetti il premio$/ })
+        .first()
+        .click();
+      await pagina.getByTestId('conferma-premio').waitFor();
+    },
+  },
+  { nome: 'gestionale-cliente-non-trovato', percorso: '/clienti/boh', staff: 'proprietario' },
+  {
+    nome: 'gestionale-cliente-caricamento',
+    percorso: `/clienti/${schedaMarco}`,
+    staff: 'proprietario',
+    stato: 'attesa-cliente',
+  },
+  {
+    nome: 'gestionale-cliente-errore',
+    percorso: `/clienti/${schedaMarco}`,
+    staff: 'proprietario',
+    stato: 'errore-cliente',
+  },
+  {
+    nome: 'gestionale-cliente-prenota',
+    percorso: `/clienti/prenota?cliente=${schedaMarco}`,
+    staff: 'proprietario',
+  },
   { nome: 'gestionale-avvisi', percorso: '/avvisi', staff: 'proprietario' },
   { nome: 'gestionale-salone', percorso: '/salone', staff: 'proprietario' },
   { nome: 'gestionale-salone-barbiere', percorso: '/salone', staff: 'barbiere' },
   { nome: 'gestionale-caricamento', percorso: '/salone', staff: 'barbiere', stato: 'attesa' },
   { nome: 'gestionale-errore', percorso: '/salone', staff: 'barbiere', stato: 'errore' },
   { nome: 'gestionale-account', percorso: '/salone/account', staff: 'barbiere' },
+  { nome: 'gestionale-account-proprietario', percorso: '/salone/account', staff: 'proprietario' },
   { nome: 'gestionale-contatti', percorso: '/salone/contatti', staff: 'proprietario' },
   {
     nome: 'gestionale-contatti-errori',
@@ -1035,6 +1409,19 @@ const schermate = [
     percorso: '/salone/regole',
     staff: 'proprietario',
     azione: regoleSbagliate,
+  },
+  { nome: 'gestionale-carta', percorso: '/salone/carta', staff: 'proprietario' },
+  {
+    nome: 'gestionale-carta-conferma',
+    percorso: '/salone/carta',
+    staff: 'proprietario',
+    azione: abbassaITimbri,
+  },
+  {
+    nome: 'gestionale-carta-errori',
+    percorso: '/salone/carta',
+    staff: 'proprietario',
+    azione: cartaSbagliata,
   },
   { nome: 'gestionale-orari', percorso: '/salone/orari', staff: 'proprietario' },
   { nome: 'gestionale-orari-barbiere', percorso: '/salone/orari', staff: 'barbiere' },
@@ -1323,6 +1710,24 @@ async function toccaEAttendi(pagina, pulsante, testo) {
   await pagina.waitForTimeout(600);
 }
 
+async function unoNonVenuto(pagina) {
+  await pagina.getByRole('radio', { name: 'Non venuto' }).nth(1).click();
+}
+
+async function confermaGiornata(pagina) {
+  await pagina.getByRole('button', { name: 'Conferma la giornata' }).click();
+  await pagina.locator('[data-testid="fine-giornata-esito"]').waitFor();
+}
+
+async function apriCorrezione(pagina) {
+  await pagina
+    .getByRole('button', { name: /^Correggi/ })
+    .first()
+    .click();
+  await pagina.locator('[data-testid="correzione-conferma"]').waitFor();
+  await pagina.waitForTimeout(600);
+}
+
 async function apriCadenza(pagina) {
   await pagina.getByRole('button', { name: /^Servizio/ }).click();
   await pagina.getByRole('radio', { name: /^Taglio/ }).click();
@@ -1377,6 +1782,20 @@ async function contattiSbagliati(pagina) {
 async function regoleSbagliate(pagina) {
   await campo(pagina, 'Un orario ogni quanti minuti').fill('90');
   await campo(pagina, 'Il giorno prima, a che ora').fill('25:00');
+  await pagina.getByRole('button', { name: 'Salva' }).click();
+  await pagina.locator('[role=alert]:visible').first().waitFor();
+  await pagina.evaluate(() => document.activeElement?.blur());
+}
+
+async function abbassaITimbri(pagina) {
+  await campo(pagina, 'Timbri per riempire la carta').fill('8');
+  await pagina.getByRole('button', { name: 'Salva' }).click();
+  await pagina.getByTestId('conseguenze-carta').waitFor();
+}
+
+async function cartaSbagliata(pagina) {
+  await campo(pagina, 'Timbri per riempire la carta').fill('3');
+  await campo(pagina, 'Su cosa vale lo sconto').fill('');
   await pagina.getByRole('button', { name: 'Salva' }).click();
   await pagina.locator('[role=alert]:visible').first().waitFor();
   await pagina.evaluate(() => document.activeElement?.blur());
@@ -1535,7 +1954,10 @@ function rispondiJson(route, corpo, stato = 200) {
   });
 }
 
-async function backendFinto(contesto, stato, ruolo) {
+async function backendFinto(contesto, stato, ruolo, inSospeso) {
+  // Negli stati `attesa…` la richiesta resta senza risposta, apposta: la pagina mostra lo skeleton.
+  const lasciaInSospeso = (richiesta) => void inSospeso.add(richiesta);
+  let confermata = false; // dopo `conferma_giornata` la rilettura trova la giornata confermata
   let codiceChiesto = false;
   await contesto.route(`${backend}/**`, async (route) => {
     const richiesta = route.request();
@@ -1577,7 +1999,7 @@ async function backendFinto(contesto, stato, ruolo) {
     if (url.pathname.startsWith('/auth/v1/')) return rispondiJson(route, {});
 
     // Database: in attesa (caricamento) o in errore, se lo chiede la schermata.
-    if (stato === 'attesa') return; // nessuna risposta: resta lo skeleton
+    if (stato === 'attesa') return lasciaInSospeso(richiesta); // nessuna risposta: resta lo skeleton
     if (stato === 'errore') return rispondiJson(route, { message: 'non disponibile' }, 503);
 
     // Il ruolo (mio_ruolo): in caricamento e in errore resta la guardia del gestionale, con lo
@@ -1622,6 +2044,28 @@ async function backendFinto(contesto, stato, ruolo) {
         ? rispondiJson(route, dettaglio)
         : rispondiJson(route, { code: 'P0001', hint: 'non_trovato', message: 'non trovato' }, 400);
     }
+    if (tabella === 'rpc/elenco_clienti') {
+      if (stato === 'attesa-clienti') return lasciaInSospeso(richiesta);
+      if (stato === 'errore-clienti') {
+        return rispondiJson(route, { message: 'non disponibile' }, 503);
+      }
+      const p = richiesta.postDataJSON() ?? {};
+      return rispondiJson(route, p.dopo ? { clienti: [], dopo: null } : elencoClienti(p));
+    }
+    if (tabella === 'rpc/scheda_cliente') {
+      if (stato === 'attesa-cliente') return lasciaInSospeso(richiesta);
+      if (stato === 'errore-cliente') {
+        return rispondiJson(route, { message: 'non disponibile' }, 503);
+      }
+      const scheda = schedaCliente(richiesta.postDataJSON()?.cliente, ruolo);
+      return scheda
+        ? rispondiJson(route, scheda)
+        : rispondiJson(route, { code: 'P0001', hint: 'non_trovato', message: 'non trovato' }, 400);
+    }
+    if (tabella === 'rpc/storico_cliente') {
+      const { cliente, prima_di: primaDi } = richiesta.postDataJSON() ?? {};
+      return rispondiJson(route, storicoCliente(cliente, primaDi));
+    }
     if (tabella === 'rpc/cerca_clienti') {
       const { testo } = richiesta.postDataJSON() ?? {};
       const t = String(testo ?? '').toLowerCase();
@@ -1641,6 +2085,9 @@ async function backendFinto(contesto, stato, ruolo) {
           : chiusureSalone,
       );
     }
+    if (tabella === 'rpc/anteprima_carta_fedelta') {
+      return rispondiJson(route, { con_app: 11, senza_app: 3, timbri_persi: 9 });
+    }
     if (tabella === 'rpc/anteprima_chiusura') return rispondiJson(route, anteprimaChiusura);
     if (tabella === 'rpc/riepilogo_chiusura') return rispondiJson(route, riepilogoChiusura);
     if (tabella === 'rpc/festivita_proposte') return rispondiJson(route, festivitaProposte);
@@ -1658,9 +2105,38 @@ async function backendFinto(contesto, stato, ruolo) {
         primo_inizio: p.inizio,
       });
     }
+    if (tabella === 'rpc/giornate_da_confermare') {
+      const { giornate, oltre_limite: oltre } = giornateDaConfermare;
+      if (stato !== 'da-confermare') return rispondiJson(route, { giornate: [], oltre_limite: [] });
+      return rispondiJson(route, {
+        giornate: ruolo === 'barbiere' ? [{ ...giornate[0], da_confermare: 2 }] : giornate,
+        oltre_limite: ruolo === 'barbiere' ? [] : oltre,
+      });
+    }
+    if (tabella === 'rpc/fine_giornata') {
+      if (stato === 'attesa-giornata') return lasciaInSospeso(richiesta);
+      if (stato === 'errore-giornata') {
+        return rispondiJson(route, { message: 'non disponibile' }, 503);
+      }
+      return rispondiJson(route, fineGiornata(richiesta.postDataJSON()?.giorno, ruolo, confermata));
+    }
+    // Uno è stato annullato mentre si confermava.
+    if (tabella === 'rpc/conferma_giornata') {
+      const { venuti = [] } = richiesta.postDataJSON() ?? {};
+      confermata = true;
+      return rispondiJson(route, {
+        venuti: venuti.length - 1,
+        non_venuti: 0,
+        timbri: venuti.length - 3,
+        premi: 1,
+        carta_piena: 1,
+        restano: 0,
+        saltati: [{ id: venuti[1], motivo: 'annullato' }],
+      });
+    }
     if (tabella === 'rpc/agenda_salone') {
       // Solo l'agenda in lettura (il ruolo è già arrivato): si vede lo skeleton della griglia.
-      if (stato === 'attesa-agenda') return;
+      if (stato === 'attesa-agenda') return lasciaInSospeso(richiesta);
       if (stato === 'errore-agenda') {
         return rispondiJson(route, { message: 'non disponibile' }, 503);
       }
@@ -1679,7 +2155,7 @@ async function backendFinto(contesto, stato, ruolo) {
       (tabella === 'servizi' &&
         (url.searchParams.get('select') ?? '').includes('barbieri_servizi')) ||
       (tabella === 'barbieri' && (url.searchParams.get('select') ?? '').includes('ordine'));
-    if (stato === 'attesa-salone' && letturaDelSalone) return;
+    if (stato === 'attesa-salone' && letturaDelSalone) return lasciaInSospeso(richiesta);
     if (
       tabella === 'servizi' &&
       (url.searchParams.get('select') ?? '').includes('barbieri_servizi')
@@ -1742,6 +2218,49 @@ async function backendFinto(contesto, stato, ruolo) {
     if (righe) return rispondiJson(route, unoSolo ? righe[0] : righe);
     return rispondiJson(route, []);
   });
+}
+
+/**
+ * Aspetta che la rete della pagina sia ferma: nessuna richiesta in corso per mezzo secondo, senza
+ * contare quelle in sospeso apposta. È `networkidle` di Playwright, che però le conta: negli stati
+ * di caricamento si fermava solo se l'app annullava la richiesta e riprovava dopo una pausa
+ * abbastanza lunga, e quando non capitava entro 30 secondi la CI diventava rossa per caso.
+ * Con `caricamento` aspetta anche che una richiesta sia in sospeso: su una macchina carica, tra la
+ * pagina scaricata e la prima lettura dell'app passa anche più di mezzo secondo di silenzio.
+ * Si chiama prima di aprire la pagina, per vedere tutte le richieste.
+ */
+function seguiRete(pagina, inSospeso, { caricamento = false, ferma = 500, limite = 30000 } = {}) {
+  const inCorso = new Set();
+  let ultimaAttivita = Date.now();
+  const attiva = () => (ultimaAttivita = Date.now());
+  const finita = (richiesta) => {
+    // Una richiesta in sospeso che l'app annulla non è attività della pagina.
+    if (inCorso.delete(richiesta) && !inSospeso.has(richiesta)) attiva();
+  };
+  pagina.on('request', (richiesta) => {
+    inCorso.add(richiesta);
+    attiva();
+  });
+  pagina.on('requestfinished', finita);
+  pagina.on('requestfailed', finita);
+  return async () => {
+    const scadenza = Date.now() + limite;
+    for (;;) {
+      const attese = [...inCorso].filter((richiesta) => !inSospeso.has(richiesta));
+      const partita = !caricamento || inSospeso.size > 0;
+      if (partita && attese.length === 0 && Date.now() - ultimaAttivita >= ferma) return;
+      if (Date.now() > scadenza) {
+        if (!partita) {
+          throw new Error(
+            'nessuna richiesta in attesa: la schermata non sta provando il caricamento',
+          );
+        }
+        const quali = attese.map((richiesta) => richiesta.url()).join(', ') || 'richieste continue';
+        throw new Error(`rete mai ferma in ${limite / 1000} secondi: ${quali}`);
+      }
+      await new Promise((r) => setTimeout(r, 50));
+    }
+  };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1971,7 +2490,8 @@ async function simulaDispositivo(contesto, grandezza, errori) {
 // - a metà della barra di stato: lì il contenuto che scorre non deve mai passare (si sovrappone
 //   all'ora e alle icone di sistema);
 // - sotto e ai lati di ciò che galleggia in basso (la barra del menu): lì un pezzo di contenuto
-//   che affiora sembra un elemento fuori posto (il logo del piè di pagina sotto il menu).
+//   che affiora sembra un elemento fuori posto (il logo del piè di pagina sotto il menu). Ai lati
+//   della barra del menu no: è di vetro e il contenuto ci passa dietro sfumando.
 // Sotto la sola barra dei gesti di Android, senza niente che galleggi, il contenuto può passare:
 // è il comportamento normale delle app a tutto schermo.
 async function controllaZoneDiSistema({ alto, sinistra, destra }) {
@@ -1996,8 +2516,11 @@ async function controllaZoneDiSistema({ alto, sinistra, destra }) {
     .filter((el) => ['absolute', 'fixed'].includes(getComputedStyle(el).position))
     .filter((el) => !dentroUnaZona(el) && (el.checkVisibility?.() ?? true))
     .filter((el) => el.querySelector('button, a, [role=button], [role=link], [role=tab]'))
-    .map((el) => el.getBoundingClientRect())
-    .filter((r) => r.height > 0 && r.height < altezza / 3 && r.bottom > altezza - 120);
+    .map((el) => ({
+      r: el.getBoundingClientRect(),
+      vetro: Boolean(el.querySelector('[data-testid=barra-menu]')),
+    }))
+    .filter(({ r }) => r.height > 0 && r.height < altezza / 3 && r.bottom > altezza - 120);
   // Punti da guardare: la riga a metà della barra di stato; per ogni elemento che galleggia, la
   // riga tra il suo bordo basso e lo schermo e la riga a metà della sua altezza ai suoi lati.
   const punti = [];
@@ -2014,9 +2537,10 @@ async function controllaZoneDiSistema({ alto, sinistra, destra }) {
   };
   if (sinistra > 0) colonna(sinistra / 2, 'tacca a sinistra');
   if (destra > 0) colonna(larghezza - destra / 2, 'zona di sistema a destra');
-  for (const r of galleggianti) {
+  for (const { r, vetro } of galleggianti) {
     if (altezza - r.bottom >= 2) riga((r.bottom + altezza) / 2, 'barra del menu, sotto');
-    riga(r.top + r.height / 2, 'barra del menu, ai lati', (x) => x >= r.left && x <= r.right);
+    if (!vetro)
+      riga(r.top + r.height / 2, 'ciò che galleggia, ai lati', (x) => x >= r.left && x <= r.right);
   }
   const sotto = new Set();
   for (const { x, y, nome, ovunque } of punti) {
@@ -2311,7 +2835,8 @@ async function main() {
       timezoneId: 'Europe/Rome',
       reducedMotion: 'reduce',
     });
-    await backendFinto(contesto, schermata.stato, schermata.staff);
+    const inSospeso = new Set(); // richieste lasciate apposta senza risposta (stati `attesa…`)
+    await backendFinto(contesto, schermata.stato, schermata.staff, inSospeso);
     if (schermata.cliente || schermata.staff) {
       await contesto.addInitScript(
         ([nome, valore]) => localStorage.setItem(nome, valore),
@@ -2331,11 +2856,15 @@ async function main() {
       if (origin !== indirizzo && origin !== backend) terzi.add(origin);
     });
     await simulaDispositivo(contesto, grandezza, errori);
+    const aspettaRete = seguiRete(pagina, inSospeso, {
+      caricamento: Boolean(schermata.stato?.startsWith('attesa')),
+    });
 
     let fallita = null;
     let tastiera = null;
     try {
-      await pagina.goto(indirizzo + schermata.percorso, { waitUntil: 'networkidle' });
+      await pagina.goto(indirizzo + schermata.percorso, { waitUntil: 'load' });
+      await aspettaRete();
       // L'apertura animata copre la pagina all'avvio (con "riduci movimento" circa un secondo):
       // si fotografa la pagina, non l'apertura (docs/guida/apertura.md).
       await pagina
@@ -2343,7 +2872,7 @@ async function main() {
         .waitFor({ state: 'detached', timeout: 15000 });
       await pagina.waitForTimeout(800);
       // Gli errori arrivano dopo i nuovi tentativi automatici (src/lib/dati/client.ts).
-      if (schermata.stato === 'errore' || schermata.stato === 'errore-agenda') {
+      if (schermata.stato?.startsWith('errore')) {
         await pagina.getByText('Non riesco a caricare').first().waitFor({ timeout: 20000 });
       }
       if (schermata.azione) await schermata.azione(pagina);
@@ -2451,6 +2980,6 @@ async function main() {
   process.exit(problemi > 0 ? 1 : 0);
 }
 
-module.exports = { schermate, grandezze, rotteSenzaSchermata };
+module.exports = { schermate, grandezze, rotteSenzaSchermata, seguiRete };
 
 if (require.main === module) void main();

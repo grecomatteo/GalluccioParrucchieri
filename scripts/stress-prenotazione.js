@@ -14,7 +14,7 @@
 
 const { randomUUID } = require('node:crypto');
 
-const { copioneTempi, tempiDa, mediana, soglia } = require('./stress-tempi');
+const { copioneTempi, tempiDa, mediana, soglia, misuraEntro } = require('./stress-tempi');
 
 const EQUIVALENZE = Number(process.env.STRESS_EQUIVALENZE ?? 30);
 
@@ -317,7 +317,8 @@ on conflict do nothing;`);
   // il caso normale.
   query('vacuum (analyze) public.appuntamenti;');
   const cliente = dati.clienti[61];
-  const misura = (sql) => mediana(tempiDa(query(come(cliente, copioneTempi(sql)))));
+  const misura = (limite, sql) =>
+    misuraEntro(limite, () => mediana(tempiDa(query(come(cliente, copioneTempi(sql))))));
   const quanti = query(
     come(
       cliente,
@@ -325,50 +326,52 @@ on conflict do nothing;`);
     ),
   ).at(-1);
   const chiunque = misura(
+    soglia(150),
     `select count(*) from public.orari_liberi(${q(dati.servizi[1])}, null, null, 14)`,
   );
-  const primi = misura(`select * from public.primi_posti_liberi(${q(dati.servizi[1])})`);
+  // Solo per saperlo: la soglia è sul caso peggiore, qui sotto.
+  const primi = misura(Infinity, `select * from public.primi_posti_liberi(${q(dati.servizi[1])})`);
   // Caso peggiore: nessun posto in tutti i giorni prenotabili (salone chiuso per 61 giorni).
   // Chiusure e impostazioni si cambiano in una transazione annullata, poi si misura come cliente.
   const claims = q(JSON.stringify({ sub: cliente, role: 'authenticated' }));
-  const senzaPosti = (preparazione, volte) =>
-    mediana(
-      tempiDa(
-        query(`
+  const senzaPosti = (limite, preparazione, volte) =>
+    misuraEntro(soglia(limite), () =>
+      mediana(
+        tempiDa(
+          query(`
 begin;
 ${preparazione}
 select set_config('request.jwt.claims', ${claims}, true), set_config('role', 'authenticated', true) \\g /dev/null
 ${copioneTempi(`select * from public.primi_posti_liberi(${q(dati.servizi[1])})`, { volte })}
 rollback;`),
+        ),
       ),
     );
   const peggiore = senzaPosti(
+    300,
     `insert into public.chiusure (barbiere_id, periodo) values (null, tstzrange(now(), now() + interval '61 days'));`,
     7,
   );
   // Ancora peggio: giorni prenotabili al massimo (365) e salone chiuso per tutto l'anno.
   const anno = senzaPosti(
+    1000,
     `update public.impostazioni_salone set giorni_prenotabili = 365;
 insert into public.chiusure (barbiere_id, periodo) values (null, tstzrange(now(), now() + interval '367 days'));`,
     5,
   );
   console.log(
-    `     orari liberi con "Chiunque" (${quanti.replace('|', ' orari, ')} barbieri, 14 giorni): ${chiunque} ms; primi posti liberi: ${primi} ms; senza nessun posto: ${peggiore} ms (60 giorni), ${anno} ms (365 giorni) (mediane)`,
+    `     orari liberi con "Chiunque" (${quanti.replace('|', ' orari, ')} barbieri, 14 giorni): ${chiunque.ms} ms; primi posti liberi: ${primi.ms} ms; senza nessun posto: ${peggiore.ms} ms (60 giorni), ${anno.ms} ms (365 giorni) (mediane)`,
   );
+  verifica(chiunque.ok, '"Chiunque" per 14 giorni sotto i 150 ms', chiunque.dettaglio);
   verifica(
-    chiunque < soglia(150),
-    '"Chiunque" per 14 giorni sotto i 150 ms',
-    `${chiunque} ms, soglia ${soglia(150)} ms`,
-  );
-  verifica(
-    peggiore < soglia(300),
+    peggiore.ok,
     'primi_posti_liberi senza nessun posto libero sotto i 300 ms',
-    `${peggiore} ms, soglia ${soglia(300)} ms`,
+    peggiore.dettaglio,
   );
   verifica(
-    anno < soglia(1000),
+    anno.ok,
     'primi_posti_liberi senza posti in 365 giorni prenotabili sotto il secondo',
-    `${anno} ms, soglia ${soglia(1000)} ms`,
+    anno.dettaglio,
   );
 }
 

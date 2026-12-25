@@ -14,7 +14,7 @@
 
 const { spawnSync } = require('node:child_process');
 const { randomUUID } = require('node:crypto');
-const { soglia } = require('./stress-tempi');
+const { mediana, soglia, misuraEntro } = require('./stress-tempi');
 
 const SESSIONI = 8;
 const PER_SESSIONE = 60;
@@ -170,21 +170,23 @@ rollback;`;
           .slice(3),
       );
     misura(true); // riscaldamento
-    const con = [];
-    const senza = [];
-    for (let i = 0; i < 5; i += 1) {
-      senza.push(misura(false));
-      con.push(misura(true));
-    }
-    const med = (v) => [...v].sort((a, b) => a - b)[2];
-    const perAppuntamento = (med(con) - med(senza)) / 200;
-    console.log(
-      `     segnale: 200 prenotazioni ${med(senza).toFixed(1)} ms senza, ${med(con).toFixed(1)} ms con (${perAppuntamento.toFixed(3)} ms ad appuntamento)`,
-    );
+    const costo = misuraEntro(soglia(1), () => {
+      const con = [];
+      const senza = [];
+      for (let i = 0; i < 5; i += 1) {
+        senza.push(misura(false));
+        con.push(misura(true));
+      }
+      const perAppuntamento = (mediana(con) - mediana(senza)) / 200;
+      console.log(
+        `     segnale: 200 prenotazioni ${mediana(senza).toFixed(1)} ms senza, ${mediana(con).toFixed(1)} ms con (${perAppuntamento.toFixed(3)} ms ad appuntamento)`,
+      );
+      return Number(perAppuntamento.toFixed(3));
+    });
     verifica(
-      perAppuntamento < soglia(1),
+      costo.ok,
       'tempo reale: il segnale costa meno di 1 ms ad appuntamento',
-      `soglia ${soglia(1)} ms`,
+      costo.dettaglio,
     );
 
     // --- Una chiusura che annulla 200 appuntamenti: un segnale solo

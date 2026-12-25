@@ -15,6 +15,7 @@
 'use strict';
 
 const { randomUUID } = require('node:crypto');
+const { copioneTempi, tempiDa, mediana, misuraEntro } = require('./stress-tempi');
 
 /**
  * Gli errori di psql per intero: la riga ERROR con DETAIL, HINT e CONTEXT che la seguono. Per
@@ -243,21 +244,18 @@ select ${q(secondo)}, 'confermata', 'push_o_email', ${q(app)}, (select periodo f
        case when g <= 20000 then null else now() - make_interval(mins => g) end
 from generate_series(1, 100000) g;
 analyze private.coda_notifiche;`);
-  const tempi = [];
-  for (let i = 0; i < 7; i += 1) {
-    const r = query(`begin;
-select clock_timestamp() as t0 \\gset
-select count(*) from private.prendi_lotto(100) \\g /dev/null
-select round(extract(epoch from (clock_timestamp() - :'t0'::timestamptz)) * 1000, 2);
-rollback;`);
-    tempi.push(Number(r.at(-1)));
-  }
-  tempi.sort((x, y) => x - y);
-  const mediana = tempi[3];
-  console.log(
-    `     presa di un lotto di 100 con 100.000 righe in coda: ${mediana} ms (mediana di 7)`,
+  // Ogni presa in una sessione nuova e senza riscaldamento, come il postino appena partito.
+  const presa = `begin;
+${copioneTempi('select count(*) from private.prendi_lotto(100)', { volte: 1, riscaldamento: 0 })}
+rollback;`;
+  const lotto = misuraEntro(50, () =>
+    mediana(Array.from({ length: 7 }, () => tempiDa(query(presa))[0])),
   );
-  verifica(mediana < 50, 'presa di un lotto di 100 sotto i 50 ms con 100.000 righe in coda');
+  verifica(
+    lotto.ok,
+    'presa di un lotto di 100 sotto i 50 ms con 100.000 righe in coda',
+    lotto.dettaglio,
+  );
   query(`delete from private.coda_notifiche where appuntamento_id = ${q(app)};
 delete from public.appuntamenti where id = ${q(app)};`);
 
@@ -270,18 +268,21 @@ select ${q(secondo)}, ${q(spento)}, ${q(s30)},
        'svolto'
 from generate_series(1, 1000) g;`);
   const claims = JSON.stringify({ sub: secondo, role: 'authenticated' });
-  const r = query(`begin;
+  const leggi = 'select count(*) from public.miei_appuntamenti()';
+  const comeSecondo = (corpo) =>
+    query(`begin;
 select set_config('request.jwt.claims', ${q(claims)}, true), set_config('role', 'authenticated', true) \\g /dev/null
-select count(*) from public.miei_appuntamenti() \\g /dev/null
-select clock_timestamp() as t0 \\gset
-${'select count(*) from public.miei_appuntamenti() \\g /dev/null\n'.repeat(20)}
-select round(extract(epoch from (clock_timestamp() - :'t0'::timestamptz)) * 1000 / 20, 2);
-select count(*) from public.miei_appuntamenti();
+${corpo}
 rollback;`);
-  const ms = Number(r.at(-2));
-  const quanti = Number(r.at(-1));
-  console.log(`     miei_appuntamenti con ${quanti} appuntamenti: ${ms} ms`);
-  verifica(quanti === 1000 && ms < 50, 'miei_appuntamenti con 1.000 appuntamenti sotto i 50 ms');
+  const tempo = misuraEntro(50, () =>
+    mediana(tempiDa(comeSecondo(copioneTempi(leggi, { volte: 19 })))),
+  );
+  const quanti = Number(comeSecondo(`${leggi};`).at(-1));
+  verifica(
+    quanti === 1000 && tempo.ok,
+    'miei_appuntamenti con 1.000 appuntamenti sotto i 50 ms',
+    `${tempo.dettaglio}, ${quanti} appuntamenti`,
+  );
   query(`delete from public.appuntamenti where cliente_id = ${q(secondo)};`);
 }
 

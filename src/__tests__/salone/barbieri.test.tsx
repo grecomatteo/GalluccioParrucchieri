@@ -362,7 +362,7 @@ describe('modulo del barbiere', () => {
     const finto = backend({ remove });
     await apri(<BarbiereDelSalone />);
     await screen.findByDisplayValue('Luigi G.');
-    await fireEvent.press(screen.getByRole('button', { name: 'Scegli dalla galleria' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Scegli una foto dalla galleria' }));
     await waitFor(() => expect(scegliFoto).toHaveBeenCalledWith('galleria'));
     await fireEvent.press(screen.getByRole('button', { name: 'Salva' }));
     await waitFor(() => expect(router.back).toHaveBeenCalledTimes(1));
@@ -389,7 +389,9 @@ describe('modulo del barbiere', () => {
     backend();
     await apri(<BarbiereDelSalone />);
     await screen.findByDisplayValue('Luigi G.');
-    await fireEvent.press(screen.getByRole('button', { name: 'Scatta una foto' }));
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Scatta una foto con la fotocamera' }),
+    );
     expect(await screen.findByText(/lo dai dalle impostazioni del telefono/)).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Apri le impostazioni' }));
     expect(impostazioni).toHaveBeenCalled();
@@ -400,10 +402,10 @@ describe('modulo del barbiere', () => {
     await apri(<BarbiereDelSalone />);
     await screen.findByDisplayValue('Luigi G.');
     jest.mocked(scegliFoto).mockResolvedValueOnce({ tipo: 'non_letta' });
-    await fireEvent.press(screen.getByRole('button', { name: 'Scegli dalla galleria' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Scegli una foto dalla galleria' }));
     expect(await screen.findByText('La foto non si apre: scegline un’altra.')).toBeOnTheScreen();
     jest.mocked(scegliFoto).mockResolvedValueOnce({ tipo: 'annullata' });
-    await fireEvent.press(screen.getByRole('button', { name: 'Scegli dalla galleria' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Scegli una foto dalla galleria' }));
     await waitFor(() => expect(scegliFoto).toHaveBeenCalledTimes(2));
     expect(screen.queryByTestId('permesso-fotocamera')).toBeNull();
   });
@@ -417,7 +419,7 @@ describe('modulo del barbiere', () => {
     });
     await apri(<BarbiereDelSalone />);
     await screen.findByDisplayValue('Luigi G.');
-    await fireEvent.press(screen.getByRole('button', { name: 'Scegli dalla galleria' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Scegli una foto dalla galleria' }));
     await waitFor(() => expect(scegliFoto).toHaveBeenCalled());
     await fireEvent.press(screen.getByRole('button', { name: 'Salva' }));
     expect(await screen.findByText('La foto è troppo grande: al massimo 5 MB.')).toBeOnTheScreen();
@@ -549,7 +551,7 @@ describe('modulo del barbiere', () => {
     const finto = backend({ servizi_barbiere: servizi, upload });
     await apri(<NuovoBarbiere />);
     await fireEvent.changeText(await screen.findByLabelText('Nome'), 'Vincenzo V.');
-    await fireEvent.press(screen.getByRole('button', { name: 'Scegli dalla galleria' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Scegli una foto dalla galleria' }));
     await waitFor(() => expect(scegliFoto).toHaveBeenCalled());
     await fireEvent.press(screen.getByRole('button', { name: 'Aggiungi barbiere' }));
     await waitFor(() => expect(servizi).toHaveBeenCalledTimes(1));
@@ -590,8 +592,8 @@ describe('modulo del barbiere', () => {
     jest.mocked(fotocameraDisponibile).mockReturnValue(false);
     backend();
     await apri(<NuovoBarbiere />);
-    await screen.findByRole('button', { name: 'Scegli dalla galleria' });
-    expect(screen.queryByRole('button', { name: 'Scatta una foto' })).toBeNull();
+    await screen.findByRole('button', { name: 'Scegli una foto dalla galleria' });
+    expect(screen.queryByRole('button', { name: 'Scatta una foto con la fotocamera' })).toBeNull();
     jest.mocked(fotocameraDisponibile).mockReturnValue(true);
   });
 

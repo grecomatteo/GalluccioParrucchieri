@@ -17,6 +17,9 @@ import { messaggioErrore } from '@/lib/accesso/errori';
 import { vaiDopoAccesso } from '@/lib/ritorno';
 import { emailRicordata, ricordaEmail } from '@/lib/accesso/email-in-attesa';
 
+jest.mock('@/lib/navigazione/dopo-accesso', () => ({
+  useEsciDallAccesso: () => jest.requireMock('@/lib/ritorno').vaiDopoAccesso,
+}));
 jest.mock('@/lib/ritorno', () => ({
   ...jest.requireActual('@/lib/ritorno'),
   vaiDopoAccesso: jest.fn(),

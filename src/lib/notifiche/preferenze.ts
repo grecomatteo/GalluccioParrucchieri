@@ -1,7 +1,7 @@
 // Le scelte delle notifiche nel profilo (schermata 18): i due promemoria del cliente (`profili`,
 // colonne aperte all'`update` dalla migrazione 0022) e le loro ore, che decide il salone
 // (`impostazioni_salone`, T2-07): le frasi le scrivono queste funzioni, mai ore fisse nel codice.
-// Per lo staff anche i due avvisi di "Il mio account" (T3-11).
+// Con loro la carta piena; per lo staff gli avvisi di "Il mio account" (T3-11, migrazione 0065).
 import { useQuery } from '@tanstack/react-query';
 
 import type { ClientSupabase } from '@/lib/supabase';
@@ -14,9 +14,14 @@ export type OrePromemoria = {
   minutiPrima: number;
 };
 
-export type CampoPromemoria = 'promemoria_giorno_prima' | 'promemoria_ora_prima';
-/** Gli avvisi dello staff (migrazione 0034): cliente che prenota, cliente che sposta o disdice. */
-export type CampoAvvisoStaff = 'avvisi_staff_prenotazioni' | 'avvisi_staff_modifiche';
+/** I due promemoria e la carta piena (migrazione 0065). */
+export type CampoPromemoria = 'promemoria_giorno_prima' | 'promemoria_ora_prima' | 'avviso_premio';
+/**
+ * Gli avvisi dello staff: cliente che prenota, cliente che sposta o disdice (migrazione 0034) e,
+ * solo per il proprietario, la giornata da confermare (0065).
+ */
+export type CampoAvvisoStaff =
+  'avvisi_staff_prenotazioni' | 'avvisi_staff_modifiche' | 'avvisi_staff_fine_giornata';
 export type CampoPreferenza = CampoPromemoria | CampoAvvisoStaff;
 
 export const chiaviPreferenze = { ore: ['notifiche', 'ore-promemoria'] as const };

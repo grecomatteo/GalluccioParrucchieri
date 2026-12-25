@@ -51,6 +51,8 @@ function dettaglio(campi: Partial<DettaglioAppuntamento> = {}): DettaglioAppunta
     fuoriOrario: false,
     fuoriOrarioOk: false,
     cliente: app,
+    confermato: false,
+    carta: null,
     storico: [],
     ...campi,
   };
@@ -135,6 +137,7 @@ describe('azioniDettaglio', () => {
       modifica: true,
       nonVenuto: false,
       eraVenuto: false,
+      correggi: false,
     });
     const traPoco = dettaglio({ inizio: new Date(adesso.getTime() + anticipoNonVenuto) });
     expect(azioniDettaglio(traPoco, adesso).nonVenuto).toBe(true);
@@ -155,6 +158,7 @@ describe('azioniDettaglio', () => {
       modifica: false,
       nonVenuto: false,
       eraVenuto: true,
+      correggi: false,
     });
     for (const stato of ['annullato', 'svolto'] as const) {
       expect(azioniDettaglio(dettaglio({ stato }), adesso)).toEqual({
@@ -162,6 +166,7 @@ describe('azioniDettaglio', () => {
         modifica: false,
         nonVenuto: false,
         eraVenuto: false,
+        correggi: false,
       });
     }
   });
@@ -235,6 +240,10 @@ describe('fraseStorico', () => {
     [
       { azione: 'era_venuto', autore: 'staff', chi: 'Dario R.' },
       'Segnato come venuto da Dario R. · 2 dic 18:04',
+    ],
+    [
+      { azione: 'collegato', autore: 'staff', chi: 'Luigi G.' },
+      'Passato sull’account del cliente da Luigi G. · 2 dic 18:04',
     ],
     [{ quando: new Date('2025-11-20T09:00:00Z') }, 'Prenotato dall’app · 20 nov 2025 10:00'],
   ] as [Partial<VoceStorico>, string][])('%j', (campi, atteso) => {

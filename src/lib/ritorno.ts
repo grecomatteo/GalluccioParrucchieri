@@ -77,8 +77,10 @@ export function consumaRitorno(): ChiaveRitorno | null {
 /**
  * Dopo un accesso riuscito: torna alla scheda da cui si era partiti, o alla Home. Le schermate
  * dell'accesso si chiudono tutte, così "indietro" non riporta al modulo di accesso.
+ *
+ * `staff` è l'inizio del gestionale, per chi ci lavora: la scheda del cliente da ricordare non vale.
  */
-export function vaiDopoAccesso(): void {
+export function vaiDopoAccesso(staff?: Href): void {
   const chiave = consumaRitorno();
   // Dopo il primo accesso su questo telefono, prima la schermata che spiega le notifiche (una volta
   // per installazione, mai sul sito): la chiave si rimette da parte e la usa lei, uscendo.
@@ -88,7 +90,7 @@ export function vaiDopoAccesso(): void {
     router.replace('/notifiche');
     return;
   }
-  const percorso = percorsoDopoAccesso(chiave);
+  const percorso = staff ?? percorsoDopoAccesso(chiave);
   // Si torna al primo elemento della pila, poi lo si sostituisce: se la pila partiva dal menu era
   // la scheda di prima, se partiva dall'accesso (indirizzo diretto, ritorno da Google o Apple sul
   // sito) era il benvenuto. In tutti e due i casi non resta nessuna schermata dell'accesso.

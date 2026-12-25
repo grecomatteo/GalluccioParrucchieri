@@ -1,25 +1,20 @@
 // Intestazione dell'agenda (schermate 22, 23 e 25): occhiello con il giorno o la settimana, titolo,
 // conteggio degli appuntamenti, frecce per il giorno (o la settimana) prima e dopo, "Oggi" per
 // tornarci, segmenti delle viste. Sul telefono in verticale
-// sotto ci sono anche la striscia dei giorni della settimana e le pillole dei barbieri.
+// sotto ci sono anche la striscia dei giorni e le pillole dei barbieri.
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
+import { useAnnuncioSuIphone } from '@/components/accessibilita/annuncio';
 import { GruppoScelte } from '@/components/gruppo-scelte';
 import { Icona } from '@/components/icona';
 import { Pillola } from '@/components/pillola';
 import { Skeleton } from '@/components/skeleton';
-import { TesseraGiorno } from '@/components/tessera-giorno';
 import { Etichetta, Testo, Titolo } from '@/components/testo';
-import {
-  giornoSettimana,
-  numeroGiorno,
-  settimanaDi,
-  titoloGiorno,
-  titoloSettimana,
-} from '@/lib/gestionale/giorni';
-import { siglaGiorno } from '@/lib/salone/fuso';
+import { settimanaDi, titoloGiorno, titoloSettimana } from '@/lib/gestionale/giorni';
 import { tema } from '@/theme';
+
+import { StrisciaGiorni } from './striscia-giorni';
 
 export type PropsTestataAgenda = {
   giorno: string;
@@ -58,6 +53,8 @@ export function TestataAgenda({
       ? `Oggi · ${titoloGiorno(giorno)}`
       : titoloGiorno(giorno);
   const passo = settimana ? 'Settimana' : 'Giorno';
+  const conteggio = typeof quanti === 'number' ? testoConteggio(quanti, annullati) : null;
+  useAnnuncioSuIphone(conteggio);
   return (
     <View style={{ gap: tema.spazio.s }}>
       <View style={{ gap: tema.spazio.xxs }}>
@@ -78,13 +75,7 @@ export function TestataAgenda({
           <Skeleton larghezza="40%" altezza={tema.testo.secondario.stile.fontSize ?? 0} />
         ) : (
           <Testo stile="secondario" accessibilityLiveRegion="polite">
-            {annullati
-              ? quanti === 1
-                ? '1 annullato'
-                : `${quanti} annullati`
-              : quanti === 1
-                ? '1 appuntamento'
-                : `${quanti} appuntamenti`}
+            {conteggio}
           </Testo>
         )}
         <View style={{ flexDirection: 'row', alignItems: 'center', marginLeft: 'auto' }}>
@@ -96,7 +87,7 @@ export function TestataAgenda({
         </View>
       </View>
       {viste}
-      {compatta ? <StrisciaSettimana giorno={giorno} oggi={oggi} onGiorno={onGiorno} /> : null}
+      {compatta ? <StrisciaGiorni giorno={giorno} oggi={oggi} onGiorno={onGiorno} /> : null}
     </View>
   );
 }
@@ -128,57 +119,6 @@ function Freccia({
       <Icona nome={icona} decorativa />
     </Pressable>
   );
-}
-
-/** I sette giorni della settimana: sette tessere che stanno nella larghezza, o scorrono. */
-function StrisciaSettimana({
-  giorno,
-  oggi,
-  onGiorno,
-}: {
-  giorno: string;
-  oggi: string | null;
-  onGiorno: (giorno: string) => void;
-}) {
-  return (
-    <GruppoScelte nome="Giorno">
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={{ marginHorizontal: -tema.spazio.margineSchermata }}
-        contentContainerStyle={{
-          paddingHorizontal: tema.spazio.margineSchermata,
-          gap: tema.spazio.xs,
-          flexGrow: 1,
-        }}
-      >
-        <GiorniDellaSettimana giorno={giorno} oggi={oggi} onGiorno={onGiorno} />
-      </ScrollView>
-    </GruppoScelte>
-  );
-}
-
-function GiorniDellaSettimana({
-  giorno,
-  oggi,
-  onGiorno,
-}: {
-  giorno: string;
-  oggi: string | null;
-  onGiorno: (giorno: string) => void;
-}) {
-  return settimanaDi(giorno).map((g) => (
-    <TesseraGiorno
-      key={g}
-      testID={`agenda-giorno-${g}`}
-      sigla={siglaGiorno(giornoSettimana(g))}
-      numero={numeroGiorno(g)}
-      selezionato={g === giorno}
-      onPress={() => onGiorno(g)}
-      etichetta={g === oggi ? `${titoloGiorno(g)}, oggi` : titoloGiorno(g)}
-      style={{ flex: 1 }}
-    />
-  ));
 }
 
 /** Le pillole dei barbieri: sul telefono in verticale una colonna alla volta, e nella settimana. */
@@ -229,4 +169,9 @@ function VociBarbieri({
       onPress={() => onScegli(b.id)}
     />
   ));
+}
+
+function testoConteggio(quanti: number, annullati: boolean): string {
+  if (annullati) return quanti === 1 ? '1 annullato' : `${quanti} annullati`;
+  return quanti === 1 ? '1 appuntamento' : `${quanti} appuntamenti`;
 }

@@ -1,7 +1,7 @@
 // Unico punto di ingresso del design system nel codice: `import { tema } from '@/theme'`.
 // Riprende design/tokens.json (mai copiato a mano) e lo espone con nomi in camelCase.
 import { useSyncExternalStore } from 'react';
-import { Platform, useWindowDimensions } from 'react-native';
+import { Platform, useWindowDimensions, type TextStyle } from 'react-native';
 
 import { curvaBezier, mappaChiavi, ombraCss } from './conversioni';
 import { testo, type NomeStile } from './testo';
@@ -80,6 +80,7 @@ const {
   ...cartaMisure
 } = token['carta-fedelta'];
 const { nota: _notaAgenda, ...agenda } = token.agenda;
+const { nota: _notaVetro, ...vetro } = token.vetro;
 
 export const tema = {
   colori,
@@ -99,6 +100,7 @@ export const tema = {
     larga: cartaLarga,
   },
   agenda: mappaChiavi(agenda, (valore) => valore),
+  vetro: mappaChiavi(vetro, (valore) => valore),
   larghezza: {
     compattaFinoA: token.larghezza.compatta['fino-a'],
     mediaDa: token.larghezza.media.da,
@@ -162,3 +164,18 @@ export function propsTesto(nome: NomeStile) {
     ? { style: stile }
     : { style: stile, maxFontSizeMultiplier: scalaMassima };
 }
+
+/**
+ * Lo stile per un campo a riga singola: senza interlinea. Su iPhone un `TextInput` con `lineHeight`
+ * più alta del carattere scrive in fondo alla riga invece che al centro (0.3.0-P20); l'altezza del
+ * campo la dà già `minHeight`. Nei campi a più righe l'interlinea serve: lì va `propsTesto`.
+ *
+ * Su iPhone il cursore si appoggia all'ultima lettera, e questo carattere non ha quasi margine: un
+ * filo di spazio tra le lettere lo stacca (0.3.0-P27).
+ */
+export function stileCampo(nome: NomeStile): TextStyle {
+  const { lineHeight: _, ...stile } = tema.testo[nome].stile;
+  return Platform.OS === 'ios' ? { ...stile, letterSpacing: staccoCursore } : stile;
+}
+
+const staccoCursore = 0.5;

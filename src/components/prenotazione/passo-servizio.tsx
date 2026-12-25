@@ -1,5 +1,5 @@
 // Passo 1 (schermata 10): "Cosa facciamo?". I servizi attivi del salone in una scelta sola, con
-// durata e prezzo; "Continua · 22€" si accende quando ne è scelto uno. Un servizio per cui il
+// durata e prezzo; "Continua · 22 €" si accende quando ne è scelto uno. Un servizio per cui il
 // cliente ha già un appuntamento futuro lo dice ("Ne hai già uno: Gio 10 · 17:30") e non porta al
 // passo 2: il server lo rifiuterebbe (`gia_prenotato`).
 import { useState } from 'react';
@@ -12,6 +12,7 @@ import { Pulsante } from '@/components/pulsante';
 import { RigaSelezionabile, RigaSelezionabileSkeleton } from '@/components/riga-selezionabile';
 import { GruppoSkeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
+import { TestoVivo } from '@/components/testo/vivo';
 import {
   giornoNumeroEOra,
   prenotatiPerServizio,
@@ -20,7 +21,7 @@ import {
 } from '@/lib/appuntamenti';
 import { adessoServer } from '@/lib/orologio';
 import { useBarbieriServizi, useRegole, useServizi, type Servizio } from '@/lib/prenotazione';
-import { prezzoBreve } from '@/lib/salone/appuntamento';
+import { prezzoDiListino } from '@/lib/prezzo';
 import { tema } from '@/theme';
 
 import { SchermataPasso } from './schermata-passo';
@@ -67,7 +68,7 @@ export function PassoServizio({
   const errore =
     (servizi.isError && !servizi.data) || (barbieriServizi.isError && !barbieriServizi.data);
 
-  const prezzo = servizio ? prezzoBreve(servizio.prezzoCentesimi) : undefined;
+  const prezzo = servizio ? prezzoDiListino(servizio.prezzoCentesimi) : undefined;
   const piede = (
     <Pulsante
       titolo={prezzo ? `Continua · ${prezzo}` : 'Continua'}
@@ -93,9 +94,9 @@ export function PassoServizio({
           ))}
         </GruppoSkeleton>
       ) : prenotabili.length === 0 ? (
-        <Testo colore="testoSecondario" accessibilityLiveRegion="polite">
+        <TestoVivo colore="testoSecondario">
           Al momento non ci sono servizi da prenotare. Chiama o scrivi al salone.
-        </Testo>
+        </TestoVivo>
       ) : (
         <GruppoScelte nome="Servizio" style={{ gap: tema.spazio.s }}>
           {prenotabili.map((s) => (
@@ -165,7 +166,7 @@ function RigaServizio({
       titolo={servizio.nome}
       dettaglio={`${servizio.durataMinuti} min`}
       sottotitolo={servizio.descrizione || undefined}
-      valore={prezzoBreve(servizio.prezzoCentesimi)}
+      valore={prezzoDiListino(servizio.prezzoCentesimi)}
       nota={nota}
       selezionata={selezionata}
       onPress={gia ? () => onGia(quando ?? '', gia.id) : onScegli}

@@ -1,6 +1,6 @@
 // Barra laterale del gestionale su schermo largo (da 900 punti, schermate 22 – 23): il logo in
 // alto, un'azione (dalla PR del nuovo appuntamento, "Nuovo appuntamento"), le voci del menu una
-// sotto l'altra e, in fondo, ciò che chi la usa ci mette (il mini calendario, poi "Fine giornata").
+// sotto l'altra e, in fondo, ciò che chi la usa ci mette (il mini calendario e la card "Fine giornata").
 // Come la Barra del menu non sa nulla della navigazione: riceve le voci e dice quale è stata
 // toccata. Sta ferma a sinistra; se lo schermo è basso o il testo è grande, scorre da sola.
 // Per lo screen reader le voci sono schede su iPad e collegamenti con aria-current sul sito.
@@ -54,13 +54,15 @@ export function BarraLaterale<Chiave extends string>({
         backgroundColor: tema.colori.sfondo,
         borderRightWidth: 1,
         borderRightColor: tema.colori.bordo,
+        // Fuori da ciò che scorre: niente passa sotto l'orologio e la batteria.
+        paddingTop: margini.top,
       }}
     >
       <ScrollView
         contentContainerStyle={{
           flexGrow: 1,
           gap: tema.spazio.l,
-          paddingTop: margini.top + tema.spazio.l,
+          paddingTop: tema.spazio.l,
           paddingBottom: margini.bottom + tema.spazio.l,
           paddingLeft: margini.left + tema.spazio.m,
           paddingRight: tema.spazio.m,

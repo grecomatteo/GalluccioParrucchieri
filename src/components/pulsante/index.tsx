@@ -4,22 +4,22 @@
 import { ActivityIndicator, Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Icona, type NomeIcona } from '@/components/icona';
+import { useDentroPannello } from '@/components/pannello/tono';
 import { Testo } from '@/components/testo';
 import { scalaMassimaControlli } from '@/theme/scala-sito';
 import { tema, type NomeColore } from '@/theme';
 
 export type VariantePulsante = 'principale' | 'secondario' | 'pericolo' | 'suOro';
 
-const aspetto: Record<
-  VariantePulsante,
-  {
-    fondo: NomeColore | 'trasparente';
-    premuto: NomeColore;
-    bordo?: NomeColore;
-    testo: NomeColore;
-    altezza: number;
-  }
-> = {
+type Aspetto = {
+  fondo: NomeColore | 'trasparente';
+  premuto: NomeColore;
+  bordo?: NomeColore;
+  testo: NomeColore;
+  altezza: number;
+};
+
+const aspetto: Record<VariantePulsante, Aspetto> = {
   principale: {
     fondo: 'oro',
     premuto: 'oro',
@@ -48,11 +48,21 @@ const aspetto: Record<
   },
 };
 
+/** Dentro un pannello, che ha già il fondo `superficie`. */
+const secondarioNelPannello: Aspetto = {
+  ...aspetto.secondario,
+  fondo: 'superficieAlta',
+  premuto: 'bordoForte',
+  bordo: 'bordoForte',
+};
+
 export type PropsPulsante = {
   titolo: string;
   onPress: () => void;
   variante?: VariantePulsante;
   icona?: NomeIcona;
+  /** Più alto, a tutta larghezza e con la scritta più grande: l'unica cosa da fare nella pagina. */
+  grande?: boolean;
   disattivato?: boolean;
   /** Mostra l'attesa al posto della scritta e non risponde ai tocchi; la misura non cambia. */
   inCaricamento?: boolean;
@@ -67,13 +77,15 @@ export function Pulsante({
   onPress,
   variante = 'principale',
   icona,
+  grande = false,
   disattivato = false,
   inCaricamento = false,
   etichetta,
   style,
   testID,
 }: PropsPulsante) {
-  const a = aspetto[variante];
+  const nelPannello = useDentroPannello();
+  const a = nelPannello && variante === 'secondario' ? secondarioNelPannello : aspetto[variante];
   const fermo = disattivato || inCaricamento;
   const coloreFondo = (nome: NomeColore | 'trasparente') =>
     nome === 'trasparente' ? 'transparent' : tema.colori[nome];
@@ -89,7 +101,8 @@ export function Pulsante({
       aria-busy={inCaricamento}
       style={({ pressed }) => [
         {
-          minHeight: a.altezza,
+          minHeight: grande ? tema.misura.pulsanteGrande : a.altezza,
+          width: grande ? '100%' : undefined,
           minWidth: tema.misura.areaToccabileMinima,
           // Mai più largo del suo spazio: con il testo grande il titolo va a capo.
           maxWidth: '100%',
@@ -116,9 +129,17 @@ export function Pulsante({
           opacity: inCaricamento ? 0 : 1,
         }}
       >
-        {icona ? <Icona nome={icona} peso="bold" colore={a.testo} decorativa /> : null}
+        {icona ? (
+          <Icona
+            nome={icona}
+            misura={grande ? 'menu' : 'riga'}
+            peso="bold"
+            colore={a.testo}
+            decorativa
+          />
+        ) : null}
         <Testo
-          stile="pulsante"
+          stile={grande ? 'pulsanteGrande' : 'pulsante'}
           colore={a.testo}
           maxFontSizeMultiplier={scalaMassimaControlli}
           style={{ textAlign: 'center', flexShrink: 1 }}

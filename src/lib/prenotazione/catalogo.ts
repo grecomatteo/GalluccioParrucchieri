@@ -78,14 +78,3 @@ export async function leggiRegole(client: ClientSupabase): Promise<RegolePrenota
     oreLimiteModifica: data.ore_limite_modifica,
   };
 }
-
-/** "22,00 €" per riepilogo e conferma (l'elenco usa `prezzoBreve`, "22€"). */
-export function prezzoEsteso(centesimi: number): string {
-  // Il segno a parte: con -50 centesimi gli euro sono 0 e il meno andrebbe perso.
-  const segno = centesimi < 0 ? '-' : '';
-  const assoluti = Math.abs(centesimi);
-  const euro = Math.trunc(assoluti / 100);
-  const cent = String(assoluti % 100).padStart(2, '0');
-  const migliaia = String(euro).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  return `${segno}${migliaia},${cent} €`;
-}

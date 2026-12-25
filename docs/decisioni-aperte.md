@@ -80,7 +80,7 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** Fase 0. Renovate funziona solo con la sua app GitHub installata sulla repo.
 - **Opzioni:** app Mend Renovate (gratuita) limitata a questa repo.
-- **Stato:** Deciso: app installata il 9/12/2026, Dependency Dashboard aperta (issue #3).
+- **Stato:** Deciso: app installata il 9/12/2026, Dependency Dashboard aperta (issue #3). Dal 24/12/2026 tocca le PR solo il lunedì mattina, e apre quelle maggiori e dell'SDK Expo solo su richiesta dalla dashboard ([perché](flusso-git.md#dipendenze-renovate)). Le correzioni di sicurezza arrivano subito, cercate nell'archivio OSV: gli avvisi Dependabot sulla repo sono spenti, quindi prima non arrivavano.
 
 ### F0-03 · Vulnerabilità moderate nelle dipendenze di sviluppo
 
@@ -478,7 +478,7 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** revisione critica del database della tappa 2 (regola 13, GDPR art. 5.1.e, limitazione della conservazione). Messaggi, ricevute, telefoni e registro degli accessi hanno un tempo di conservazione (T2-08, T1-10); gli appuntamenti no. Restano per sempre: quelli dei clienti con account (data, barbiere, servizio, prezzo, motivo dell'annullamento) finché l'account esiste, e quelli segnati dal salone per chi non ha l'app con **nome e telefono** (F1-16), che non spariscono mai perché non c'è un account da eliminare. Dopo l'eliminazione dell'account restano anonimi (senza cliente, nome, telefono e collegamenti).
 - **Opzioni:** storico del cliente con account finché l'account esiste, nome e telefono di chi non ha l'app tolti 24 mesi dopo il suo ultimo appuntamento, appuntamenti anonimi tenuti per le statistiche del salone · come la prima, ma tutto lo storico cancellato dopo 24 mesi anche per chi ha l'account (la carta fedeltà e "Riprenota" perdono i tagli vecchi) · nessun limite (da motivare nell'informativa: difficile da sostenere per nome e telefono di chi non ha l'app).
-- **Stato:** Deciso da Matteo (11/12/2026): la prima. Lo storico del cliente con account resta finché esiste l'account (dopo l'eliminazione resta solo anonimo); per chi prenota dal salone senza app, nome e telefono si cancellano 24 mesi dopo il suo ultimo appuntamento; gli appuntamenti anonimi restano per le statistiche del salone. **Per l'informativa (ST-09):** "lo storico degli appuntamenti si conserva finché hai l'account; se prenoti dal salone senza app, nome e telefono si cancellano 24 mesi dopo l'ultimo appuntamento". Fatto nella tappa 3 (migrazione 0031): nome e telefono di chi non ha l'app stanno in una scheda (`clienti_senza_app`, T3-06), che `private.pulisci_clienti_senza_app()` toglie ogni notte 24 mesi dopo la fine del suo appuntamento più lontano nel tempo (mai con un appuntamento futuro); gli appuntamenti restano anonimi. Test sui confini (il giorno esatto resta, un giorno dopo si toglie).
+- **Stato:** Deciso da Matteo (11/12/2026): la prima. Lo storico del cliente con account resta finché esiste l'account (dopo l'eliminazione resta solo anonimo); per chi prenota dal salone senza app, nome e telefono si cancellano 24 mesi dopo il suo ultimo appuntamento; gli appuntamenti anonimi restano per le statistiche del salone. **Per l'informativa (ST-09):** "lo storico degli appuntamenti si conserva finché hai l'account; se prenoti dal salone senza app, nome e telefono si cancellano 24 mesi dopo l'ultimo appuntamento". Fatto nella tappa 3 (migrazione 0031): nome e telefono di chi non ha l'app stanno in una scheda (`clienti_senza_app`, T3-06), che `private.pulisci_clienti_senza_app()` toglie ogni notte 24 mesi dopo la fine del suo appuntamento più lontano nel tempo (mai con un appuntamento futuro); gli appuntamenti restano anonimi. Test sui confini (il giorno esatto resta, un giorno dopo si toglie). Dalla tappa 4 (0061, revisione R1) contano anche i timbri dati a mano e i premi usati: chi viene senza prenotare perdeva scheda, carta e sconti due anni dopo la creazione, anche se era venuto il giorno prima. **Per l'informativa:** "24 mesi dopo l'ultimo appuntamento o l'ultima volta che hai usato la carta fedeltà" (fatto).
 
 ### T2-13 · Account dei clienti che non usano più l'app
 
@@ -730,6 +730,26 @@ Voci del thread "Organizzare le prove della 0.2" (report in `docs/prove/report/`
   - **Elenchi oltre 1000 righe.** `annullati_salone` (un giorno) e `miei_appuntamenti` (un cliente) si fermano a 1000: numeri che il salone non raggiunge.
   - **Per l'informativa:** nessun dato personale nuovo. **Store:** nessun impatto.
 
+### T3-29 · Altezza degli appuntamenti brevi in agenda
+
+- **Origine:** revisione grafica e di accessibilità della 0.3.0 (0.3.0-P23): nella vista Giorno un appuntamento da 20 minuti è alto 22 punti, sotto i 24 di WCAG 2.5.8 e i nostri 44.
+- **Opzioni:** più alti (quarto d'ora di 24 punti) · un po' più alti (20) · come sono (18).
+- **Stato:** Deciso (Matteo, 24/12/2026) con la terza: si vedono più ore insieme. Chi ha difficoltà a toccarli usa la vista Elenco, che apre gli stessi appuntamenti con righe grandi. Per cambiare idea basta il token `agenda.quarto`.
+
+## Home e barra del menu (24/12/2026)
+
+### HB-01 · Barra del menu con le sole icone
+
+- **Origine:** Matteo, prova della 0.3.0 sull'iPhone: barra di vetro come nelle app aggiornate a iOS 26, "proviamo a togliere le scritte".
+- **Opzioni:** sole icone; icone e nomi; sole icone con il nome sotto la voce aperta.
+- **Stato:** Unita con le sole icone, che a Matteo piacciono (24/12/2026), per il cliente e per il gestionale. Il punto debole è "Carta", la meno ovvia. Lo screen reader legge sempre il nome. **Aperto:** se nel gestionale servono anche i nomi sotto (sceglie Matteo; andrebbero in una PR a parte). Il vetro, visto sull'iPhone, gli va bene così.
+
+### HB-02 · Vetro su Android
+
+- **Origine:** il Liquid Glass esiste solo su iOS 26 e successivi.
+- **Opzioni:** sfocatura su tutti gli Android; sfocatura solo da Android 12; mai.
+- **Stato:** Scelta la sfocatura solo da Android 12 e sugli iPhone precedenti a iOS 26 (`expo-blur`); sugli Android più vecchi fondo pieno, perché lì sfocare è lento. **Da fare:** oggi c'è il fondo pieno ovunque non ci sia iOS 26, perché `npm audit` ferma ogni PR che aggiunge un pacchetto (F0-03). Il codice è pronto in `/mnt/project-files/handoff/home-e-barra/con-expo-blur.patch`; poi va misurato lo scorrimento su un Android economico vero, e se scatta si resta sul fondo pieno. Nessun dato personale coinvolto: il vetro è disegnato sul telefono.
+
 ## Tappa 4 (fedeltà)
 
 Dalla [specifica](spec/tappa-4-fedelta.md) e dal [piano](piano/tappa-4-fedelta.md) del 23/12/2026.
@@ -750,7 +770,7 @@ Dalla [specifica](spec/tappa-4-fedelta.md) e dal [piano](piano/tappa-4-fedelta.m
 
 - **Origine:** i requisiti si contraddicevano: la tabella dei permessi dice barbiere e proprietario, il testo solo il proprietario.
 - **Opzioni:** solo il proprietario · tutti e due, con chi l'ha fatto scritto nel registro.
-- **Stato:** Deciso (23/12/2026) con la seconda, come la tabella e come il QR del premio. Vale anche per "Usa il premio senza QR", che serve a chi non ha l'app o ha il telefono scarico. **Per l'informativa dello staff:** il registro dice chi ha dato, tolto o usato, per 24 mesi (come T3-08), e ognuno ritrova le proprie operazioni nello scarico dei dati.
+- **Stato:** Deciso (23/12/2026) con la seconda, come la tabella e come il QR del premio. Vale anche per "Usa il premio senza QR", che serve a chi non ha l'app o ha il telefono scarico. **Per l'informativa dello staff:** il registro dice chi ha dato, tolto o usato, per 24 mesi (come T3-08), e ognuno ritrova le proprie operazioni nello scarico dei dati. Dalla 0061 (revisione R1) restano anche gli usi poi rimessi: prima "Rimetti il premio" cancellava chi lo aveva usato, e lo stesso sconto si poteva dare più volte senza lasciare traccia.
 
 ### T4-04 · Chi collega una scheda senza app a un account
 
@@ -768,7 +788,7 @@ Dalla [specifica](spec/tappa-4-fedelta.md) e dal [piano](piano/tappa-4-fedelta.m
 
 - **Origine:** specifica della tappa 4: "premio pronto" e promemoria di fine giornata non hanno un appuntamento, e la coda lo chiede.
 - **Opzioni:** una seconda coda · la stessa coda con l'appuntamento facoltativo.
-- **Stato:** Deciso (tecnico, 23/12/2026) con la seconda ([ADR 0005](adr/0005-notifiche-coda-e-postino.md)): tentativi, ricevute, telefoni non validi e tetto delle email valgono già. I test di oggi della coda devono passare senza modifiche, elenchi dei permessi a parte. Il premio non si annuncia tra le 21 e le 9, e la notifica non nomina lo sconto (App Store 4.5.4).
+- **Stato:** Deciso (tecnico, 23/12/2026) con la seconda ([ADR 0005](adr/0005-notifiche-coda-e-postino.md)): tentativi, ricevute, telefoni non validi e tetto delle email valgono già. I test di oggi della coda devono passare senza modifiche, elenchi dei permessi a parte. Il premio non si annuncia tra le 21 e le 9, e la notifica non nomina lo sconto (App Store 4.5.4). **Per l'informativa (ST-09):** Expo riceve anche che la carta fedeltà del cliente è piena (numero di timbri, mai lo sconto); è un messaggio di servizio che si spegne dal profilo (`avviso_premio`), e la scelta si conserva finché c'è l'account. Il promemoria di fine giornata va solo al proprietario (Expo e Sweego) e porta solo un numero.
 
 ### T4-07 · Leggere il QR dal sito
 

@@ -13,7 +13,7 @@ Persona registrata nell'app che prenota appuntamenti e accumula timbri sulla car
 _Avoid_: utente, account
 
 **Cliente senza app**:
-Persona a cui il salone segna un appuntamento con solo nome e cognome (telefono facoltativo). Ha una scheda (`clienti_senza_app`) che il salone ritrova con la ricerca; non riceve avvisi, la scheda si cancella 24 mesi dopo l'ultimo appuntamento e dalla tappa 4 si potrà collegare al suo account se poi si registra.
+Persona a cui il salone segna un appuntamento con solo nome e cognome (telefono facoltativo). Ha una scheda (`clienti_senza_app`) che il salone ritrova con la ricerca; non riceve avvisi, la scheda si cancella 24 mesi dopo l'ultimo appuntamento e il proprietario la può collegare al suo account se poi si registra.
 _Avoid_: ospite, anonimo
 
 **Operazione del salone**:
@@ -168,6 +168,10 @@ _Avoid_: chiusura cassa
 
 **Da confermare**:
 Un appuntamento prenotato il cui orario è finito e che la conferma di fine giornata non ha ancora toccato.
+
+**Collegare un cliente**:
+Passare all'account di una persona la storia della sua scheda senza app: appuntamenti, timbri e premi. Lo fa solo il proprietario e non si annulla.
+_Avoid_: unire, fondere, migrare
 
 **Confermato**:
 Un appuntamento svolto o non venuto passato dalla conferma di fine giornata. Si cambia ancora, uno alla volta, con una correzione.

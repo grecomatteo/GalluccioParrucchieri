@@ -9,7 +9,12 @@ import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BarraAlta } from '@/components/barra-alta';
-import { BarraMenu, useMargineBarraMenu, type VoceMenu } from '@/components/barra-menu';
+import {
+  BarraMenu,
+  useMargineBarraMenu,
+  type PropsBarraMenu,
+  type VoceMenu,
+} from '@/components/barra-menu';
 import { Logo } from '@/components/logo';
 import { Pulsante } from '@/components/pulsante';
 import { sfumaturaVelo, VeloInFondo } from '@/components/zona-sicura';
@@ -36,8 +41,37 @@ export function useMenuInAlto(): boolean {
 }
 
 /**
+ * La Barra del menu al suo posto, per il cliente e per il gestionale. Dietro ha il velo: comincia
+ * trasparente al bordo alto della barra, così il contenuto si intravede nel vetro, ed è pieno dal
+ * suo bordo basso in giù, così sotto la barra non affiora niente (src/components/zona-sicura).
+ */
+export function MenuInBasso<Chiave extends string>(props: PropsBarraMenu<Chiave>) {
+  const margine = useMargineBarraMenu();
+  const { bottom } = useSafeAreaInsets();
+  const dalBordo = distanzaDalBordo(bottom);
+  return (
+    <>
+      <VeloInFondo pieno={dalBordo} sfumato={tema.misura.barraMenu} />
+      <View
+        pointerEvents="box-none"
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          bottom: dalBordo,
+          alignItems: 'center',
+          paddingHorizontal: margine,
+        }}
+      >
+        <BarraMenu {...props} style={{ width: '100%', maxWidth: tema.larghezza.menuInBasso }} />
+      </View>
+    </>
+  );
+}
+
+/**
  * Spazio da lasciare in fondo alle schermate del cliente perché il menu non copra il contenuto:
- * a fine pagina l'ultima riga si ferma dove comincia il velo dietro il menu, mai dentro.
+ * a fine pagina l'ultima riga si ferma sopra la barra, mai dietro il vetro.
  */
 export function useSpazioSottoIlMenu(): number {
   const { bottom } = useSafeAreaInsets();
@@ -51,9 +85,7 @@ function distanzaDalBordo(margineDiSistema: number): number {
 }
 
 export function MenuCliente({ state, navigateToTab, insets }: BottomTabBarProps) {
-  const margine = useMargineBarraMenu();
   const { sessione, caricamento } = useSessione();
-  const { bottom } = useSafeAreaInsets();
   const inAlto = useMenuInAlto();
   const attiva = (state.routes[state.index]?.name ?? 'index') as SchedaCliente;
 
@@ -96,31 +128,7 @@ export function MenuCliente({ state, navigateToTab, insets }: BottomTabBarProps)
   // (DESIGN.md, schermate 10 – 12): si esce con la freccia della testata.
   if (attiva === 'prenota') return null;
 
-  // Il velo copre il contenuto tra il menu e il bordo, e ai suoi lati (src/components/zona-sicura).
-  const metaMenu = tema.misura.barraMenu / 2;
-  return (
-    <>
-      <VeloInFondo pieno={distanzaDalBordo(bottom) + metaMenu} sfumato={metaMenu + sfumaturaVelo} />
-      <View
-        pointerEvents="box-none"
-        style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          bottom: distanzaDalBordo(bottom),
-          alignItems: 'center',
-          paddingHorizontal: margine,
-        }}
-      >
-        <BarraMenu
-          voci={vociMenuCliente}
-          attiva={attiva}
-          onSeleziona={seleziona}
-          style={{ width: '100%', maxWidth: tema.larghezza.menuInBasso }}
-        />
-      </View>
-    </>
-  );
+  return <MenuInBasso voci={vociMenuCliente} attiva={attiva} onSeleziona={seleziona} />;
 }
 
 const percorsiSchede = {

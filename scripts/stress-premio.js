@@ -9,7 +9,7 @@
 'use strict';
 
 const { randomUUID } = require('node:crypto');
-const { copioneTempi, tempiDa, mediana, soglia } = require('./stress-tempi');
+const { copioneTempi, tempiDa, mediana, soglia, misuraEntro } = require('./stress-tempi');
 const { alVia, tra, righeErrore, nuovoAccount, invariantiFedelta } = require('./stress-fedelta');
 
 const conPremi = (query, q, nome, timbri) => {
@@ -129,6 +129,34 @@ select public.salone_rimetti_premio(${q(p)}) \\g /dev/null`,
             )
             .join(''),
       ),
+      // Li usa un barbiere e li rimette il proprietario, mentre l'account del barbiere si elimina
+      // dal pannello o dall'app: la riga del registro porta il suo nome solo se c'è ancora, senza stalli.
+      psql(
+        alVia(q, via) +
+          premi
+            .map((p) =>
+              come(staff[1], `select public.salone_usa_premio(${q(p)}) \\g /dev/null`).concat(
+                'select pg_sleep(0.02) \\g /dev/null\n',
+              ),
+            )
+            .join(''),
+      ),
+      psql(
+        alVia(q, via) +
+          ripeti(
+            3,
+            () =>
+              'select pg_sleep(0.08) \\g /dev/null\n' +
+              premi
+                .map((p) =>
+                  come(
+                    dati.proprietario,
+                    `select public.salone_rimetti_premio(${q(p)}) \\g /dev/null`,
+                  ),
+                )
+                .join(''),
+          ),
+      ),
       psql(
         alVia(q, via) +
           ripeti(16, (i) =>
@@ -156,7 +184,9 @@ select public.salone_rimetti_premio(${q(p)}) \\g /dev/null`,
       psql(
         alVia(q, via) +
           'select pg_sleep(0.3) \\g /dev/null\n' +
-          come(staff[1], 'select public.elimina_account() \\g /dev/null'),
+          (giro % 2 === 0
+            ? `delete from auth.users where id = ${q(staff[1])};`
+            : come(staff[1], 'select public.elimina_account() \\g /dev/null')),
       ),
     ]);
     inattesi.push(
@@ -202,23 +232,24 @@ function prestazioniPremio(aiuti) {
   query(`insert into private.codici_premio (premio_id, codice, scade_il)
 select r.id, private.codice_casuale(), now() + interval '2 minutes' from public.premi r where r.stato = 'pronto' limit 5000 on conflict do nothing;`);
   const cliente = conPremi(query, q, 'premio-tempi', 12);
-  const misura = (chi, sql) => mediana(tempiDa(query(come(chi, copioneTempi(sql)))));
-  const mio = misura(cliente, 'select public.mio_codice_premio()');
+  const misura = (limite, chi, sql) =>
+    misuraEntro(soglia(limite), () => mediana(tempiDa(query(come(chi, copioneTempi(sql))))));
+  const mio = misura(10, cliente, 'select public.mio_codice_premio()');
   const codice = codiceDi(aiuti, cliente);
-  for (const [nome, ms, limite] of [
-    ['mio_codice_premio', mio, 10],
+  for (const [nome, limite, tempo] of [
+    ['mio_codice_premio', 10, mio],
     [
       'salone_leggi_codice',
-      misura(dati.proprietario, `select public.salone_leggi_codice(${q(codice)})`),
       15,
+      misura(15, dati.proprietario, `select public.salone_leggi_codice(${q(codice)})`),
     ],
     [
       'salone_usa_codice',
-      misura(dati.proprietario, `select public.salone_usa_codice(${q(codice)})`),
       15,
+      misura(15, dati.proprietario, `select public.salone_usa_codice(${q(codice)})`),
     ],
   ]) {
-    verifica(ms < soglia(limite), `${nome} sotto i ${soglia(limite)} ms`, `${ms} ms`);
+    verifica(tempo.ok, `${nome} sotto i ${soglia(limite)} ms`, tempo.dettaglio);
   }
 }
 

@@ -8,7 +8,7 @@ import { ariaSito } from '@/components/accessibilita';
 import { Icona, type NomeIcona } from '@/components/icona';
 import { Testo } from '@/components/testo';
 import { conScalaDelSito } from '@/theme/scala-sito';
-import { propsTesto, tema } from '@/theme';
+import { propsTesto, stileCampo, tema } from '@/theme';
 
 /** Riferimento a un campo, per spostare il cursore: `useRef<RiferimentoCampo>(null)`. */
 export type RiferimentoCampo = ComponentRef<typeof TextInput>;
@@ -79,8 +79,9 @@ export function Campo({
             onBlur?.(evento);
           }}
           {...props}
+          placeholder={staccaDalCursore(props.placeholder)}
           style={[
-            conScalaDelSito(propsTesto('corpo').style),
+            conScalaDelSito(props.multiline ? propsTesto('corpo').style : stileCampo('corpo')),
             {
               color: tema.colori.testo,
               minHeight: tema.misura.campo,
@@ -137,6 +138,15 @@ export function Campo({
     </View>
   );
 }
+
+/**
+ * Su iPhone il cursore del campo vuoto copre il bordo della prima lettera del segnaposto: uno spazio
+ * sottilissimo davanti la scosta (0.3.0-P27).
+ */
+function staccaDalCursore(segnaposto: string | undefined): string | undefined {
+  return segnaposto && Platform.OS === 'ios' ? `\u200A${segnaposto}` : segnaposto;
+}
+
 /** Spazio a sinistra del testo quando c'è l'icona: margine, icona e distacco. */
 const rientroConIcona = tema.spazio.m + tema.misura.icona + tema.spazio.xs;
 

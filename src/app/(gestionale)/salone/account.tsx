@@ -4,9 +4,9 @@
 // appuntamenti restano al salone (App Store 5.1.1(v), GDPR art. 17). L'ultimo proprietario no: il
 // database lo rifiuta (`ultimo_proprietario`) e qui si legge cosa fare.
 // Per chi ha una colonna in agenda, gli avvisi sul telefono quando un cliente prenota, sposta o
-// disdice con lui (T3-11, migrazione 0034): accesi di partenza, solo notifica, mai email.
+// disdice con lui (T3-11, migrazione 0034): accesi di partenza, solo notifica, mai email. Per il
+// proprietario anche il promemoria di fine giornata (migrazione 0065), notifica ed email.
 import { router } from 'expo-router';
-import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { Platform, View } from 'react-native';
 
@@ -23,14 +23,14 @@ import { Etichetta, Testo, Titolo } from '@/components/testo';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import { eliminaAccount, type Esito } from '@/lib/accesso/azioni';
 import { ColonnaGestionale } from '@/lib/navigazione/colonna-gestionale';
-import type { CampoAvvisoStaff } from '@/lib/notifiche/preferenze';
-import { chiaviProfilo, useProfilo, type Profilo } from '@/lib/profilo';
+import { useProfilo, type Profilo } from '@/lib/profilo';
 import {
   chiudiAvvisoHome,
   mostraAvvisoHome,
   testoAccountStaffEliminato,
 } from '@/lib/profilo/avviso-home';
-import { cambiaPromemoria, esciDalDispositivo } from '@/lib/profilo/azioni';
+import { esciDalDispositivo } from '@/lib/profilo/azioni';
+import { useCambiaPreferenza } from '@/lib/profilo/preferenza';
 import { scaricaMieiDati } from '@/lib/profilo/scarica';
 import { useRuolo, type Ruolo } from '@/lib/ruolo';
 import { metadatiPrivati } from '@/lib/salone/sito';
@@ -122,8 +122,8 @@ export default function IlMioAccount() {
           </View>
         )}
 
-        {ruolo.stato === 'staff' && ruolo.ruolo.barbiereId && dati ? (
-          <AvvisiStaff idUtente={sessione?.user.id ?? ''} dati={dati} />
+        {ruolo.stato === 'staff' && dati ? (
+          <AvvisiStaff idUtente={sessione?.user.id ?? ''} dati={dati} ruolo={ruolo.ruolo} />
         ) : null}
 
         <GruppoRighe>
@@ -149,16 +149,18 @@ export default function IlMioAccount() {
           />
         </GruppoRighe>
 
-        <View style={{ gap: tema.spazio.m, alignItems: 'flex-start' }}>
-          <RigaDiElenco
-            titolo="Esci"
-            sottotitolo={inCorso === 'esci' ? 'Esco…' : undefined}
-            inCorso={inCorso !== null}
-            icona="esci"
-            onPress={() => void esegui('esci', () => esciDalDispositivo(supabase()))}
-            separatore={false}
-            style={{ alignSelf: 'stretch' }}
-          />
+        <View style={{ gap: tema.spazio.m }}>
+          <GruppoRighe>
+            <RigaDiElenco
+              titolo="Esci"
+              sottotitolo={inCorso === 'esci' ? 'Esco…' : undefined}
+              inCorso={inCorso !== null}
+              icona="esci"
+              onPress={() => void esegui('esci', () => esciDalDispositivo(supabase()))}
+              separatore={false}
+              freccia={false}
+            />
+          </GruppoRighe>
           <Pulsante
             titolo="Elimina l'account"
             variante="pericolo"
@@ -199,68 +201,60 @@ export default function IlMioAccount() {
 }
 
 /**
- * "Notifiche" dello staff: lo stato del permesso del telefono e i due avvisi. Sul sito una nota:
- * gli avvisi arrivano solo sull'app. Un salvataggio alla volta, come i promemoria del cliente.
+ * "Notifiche" dello staff: lo stato del permesso del telefono, i due avvisi sui clienti (chi ha una
+ * colonna in agenda) e il promemoria di fine giornata (il proprietario). Sul sito una nota: gli
+ * avvisi arrivano solo sull'app.
  */
-function AvvisiStaff({ idUtente, dati }: { idUtente: string; dati: Profilo }) {
-  const client = useQueryClient();
-  const [inCorso, setInCorso] = useState<CampoAvvisoStaff | null>(null);
-  const [avviso, setAvviso] = useState<string | null>(null);
-  const occupato = useRef(false);
-
-  async function cambia(campo: CampoAvvisoStaff, acceso: boolean) {
-    if (occupato.current) return;
-    occupato.current = true;
-    setAvviso(null);
-    setInCorso(campo);
-    const esito = await cambiaPromemoria(supabase(), idUtente, campo, acceso);
-    if (esito.ok) {
-      client.setQueryData<Profilo | null>(chiaviProfilo.profilo(idUtente), (vecchio) =>
-        vecchio
-          ? {
-              ...vecchio,
-              ...(campo === 'avvisi_staff_prenotazioni'
-                ? { avvisiStaffPrenotazioni: esito.acceso }
-                : { avvisiStaffModifiche: esito.acceso }),
-            }
-          : vecchio,
-      );
-      void client.invalidateQueries({ queryKey: chiaviProfilo.profilo(idUtente) });
-    } else setAvviso(esito.messaggio);
-    setInCorso(null);
-    occupato.current = false;
-  }
+function AvvisiStaff({ idUtente, dati, ruolo }: { idUtente: string; dati: Profilo; ruolo: Ruolo }) {
+  const { inCorso, avviso, cambia } = useCambiaPreferenza(idUtente);
+  // L'unico avviso che arriva comunque, anche senza notifiche.
+  const perEmail = ruolo.proprietario
+    ? ' Il promemoria di fine giornata arriva anche per email.'
+    : '';
 
   return (
     <Sezione titolo="Notifiche">
       {Platform.OS === 'web' ? (
         <AvvisoInLinea tipo="informazione">
-          Sul sito non arrivano notifiche: gli avvisi sui tuoi clienti arrivano sull’app del
-          telefono.
+          {`Sul sito non arrivano notifiche: gli avvisi arrivano sull’app del telefono.${perEmail}`}
         </AvvisoInLinea>
       ) : (
         <StatoDelTelefono
-          daChiedere="Le notifiche non sono attive: senza, gli avvisi sui tuoi clienti non arrivano."
-          negato="Le notifiche sono spente nelle impostazioni del telefono: qui gli avvisi sui tuoi clienti non arrivano."
+          daChiedere={`Le notifiche non sono attive: qui gli avvisi non arrivano.${perEmail}`}
+          negato={`Le notifiche sono spente nelle impostazioni del telefono: qui gli avvisi non arrivano.${perEmail}`}
         />
       )}
       <View>
-        <Interruttore
-          testID="avvisi-prenotazioni"
-          etichetta="Nuove prenotazioni"
-          descrizione="Quando un cliente prenota con te dall’app"
-          acceso={dati.avvisiStaffPrenotazioni}
-          onCambia={(acceso) => void cambia('avvisi_staff_prenotazioni', acceso)}
-          disattivato={inCorso !== null}
-        />
-        <Interruttore
-          testID="avvisi-modifiche"
-          etichetta="Spostamenti e disdette"
-          descrizione="Quando un cliente sposta o disdice un appuntamento con te"
-          acceso={dati.avvisiStaffModifiche}
-          onCambia={(acceso) => void cambia('avvisi_staff_modifiche', acceso)}
-          disattivato={inCorso !== null}
-        />
+        {ruolo.barbiereId ? (
+          <>
+            <Interruttore
+              testID="avvisi-prenotazioni"
+              etichetta="Nuove prenotazioni"
+              descrizione="Quando un cliente prenota con te dall’app"
+              acceso={dati.avvisiStaffPrenotazioni}
+              onCambia={(acceso) => void cambia('avvisi_staff_prenotazioni', acceso)}
+              disattivato={inCorso}
+            />
+            <Interruttore
+              testID="avvisi-modifiche"
+              etichetta="Spostamenti e disdette"
+              descrizione="Quando un cliente sposta o disdice un appuntamento con te"
+              acceso={dati.avvisiStaffModifiche}
+              onCambia={(acceso) => void cambia('avvisi_staff_modifiche', acceso)}
+              disattivato={inCorso}
+            />
+          </>
+        ) : null}
+        {ruolo.proprietario ? (
+          <Interruttore
+            testID="avvisi-fine-giornata"
+            etichetta="Promemoria di fine giornata"
+            descrizione="La sera, se resta qualcuno da confermare"
+            acceso={dati.avvisiStaffFineGiornata}
+            onCambia={(acceso) => void cambia('avvisi_staff_fine_giornata', acceso)}
+            disattivato={inCorso}
+          />
+        ) : null}
         {avviso ? <AvvisoInLinea>{avviso}</AvvisoInLinea> : null}
       </View>
     </Sezione>

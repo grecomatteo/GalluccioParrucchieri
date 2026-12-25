@@ -185,7 +185,7 @@ function cambiaNelleAgende(
   id: string,
   cambia: (stato: StatoAppuntamento) => StatoAppuntamento | null,
 ) {
-  // Sotto le agende ci sono anche gli annullati del giorno (`chiaviGestionale.annullati`), che
+  // Sotto le agende ci sono anche gli annullati del giorno e la fine giornata, che
   // hanno un'altra forma: si saltano, altrimenti l'errore qui farebbe dire "Qualcosa non ha
   // funzionato" a un annullamento già riuscito.
   client.setQueriesData<Agenda>({ queryKey: chiaviGestionale.agende(idUtente) }, (agenda) => {
@@ -213,6 +213,8 @@ function rileggiDopo(client: QueryClient, idUtente: string, id: string | null, e
   void client.invalidateQueries({ queryKey: chiaviGestionale.tutteAnteprimeSerie(idUtente) });
   // "Chi viene?": i tagli contati cambiano, e un cliente sparito (`non_trovato`) non va riproposto.
   void client.invalidateQueries({ queryKey: chiaviGestionale.tuttiClienti(idUtente) });
+  void client.invalidateQueries({ queryKey: chiaviGestionale.elenchiClienti(idUtente) });
+  void client.invalidateQueries({ queryKey: chiaviGestionale.schede(idUtente) });
   if (id) void client.invalidateQueries({ queryKey: chiaviGestionale.appuntamento(idUtente, id) });
   // "Solo il salone": il ruolo è cambiato mentre l'app era aperta. Riletto il ruolo, la guardia
   // del gestionale porta al menu del cliente.
@@ -225,15 +227,15 @@ function fermaSenzaRete() {
   if (soloLettura()) throw rifiutoLocale('senza_rete', 'Senza rete');
 }
 
-type Effetti<P> = {
+type Effetti<P, R> = {
   id: (p: P) => string | null;
-  subito?: (client: QueryClient, idUtente: string, p: P) => void;
+  subito?: (client: QueryClient, idUtente: string, p: P, risposta: R) => void;
 };
 
 /** Una modifica del gestionale: ferma senza rete e, dopo, rilegge quello che serve. */
 export function useOperazione<P, R>(
   chiama: (c: ClientSupabase, p: P) => Promise<R>,
-  effetti: Effetti<P>,
+  effetti: Effetti<P, R>,
 ) {
   const client = useQueryClient();
   const idUtente = useSessione().sessione?.user.id ?? null;
@@ -242,8 +244,8 @@ export function useOperazione<P, R>(
       fermaSenzaRete();
       return chiama(supabase(), p);
     },
-    onSuccess: (_r, p) => {
-      if (idUtente) effetti.subito?.(client, idUtente, p);
+    onSuccess: (r, p) => {
+      if (idUtente) effetti.subito?.(client, idUtente, p, r);
     },
     onSettled: (_r, errore, p) => {
       // Anche dopo un rifiuto "senza rete" prima di partire: se la rete è tornata, la rilettura

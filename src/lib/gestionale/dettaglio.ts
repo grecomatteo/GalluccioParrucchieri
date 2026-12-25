@@ -109,6 +109,8 @@ export type AzioniDettaglio = {
   nonVenuto: boolean;
   /** "Era venuto": segnato come non venuto, per tornare indietro. */
   eraVenuto: boolean;
+  /** "Correggi": la giornata è confermata, il timbro segue la correzione. */
+  correggi: boolean;
 };
 
 export function azioniDettaglio(d: DettaglioAppuntamento, adesso: Date): AzioniDettaglio {
@@ -117,8 +119,10 @@ export function azioniDettaglio(d: DettaglioAppuntamento, adesso: Date): AzioniD
   return {
     contatti: telefono && (prenotato || d.stato === 'mancato'),
     modifica: prenotato && d.inizio > adesso,
-    nonVenuto: prenotato && d.inizio.getTime() - anticipoNonVenuto <= adesso.getTime(),
-    eraVenuto: d.stato === 'mancato',
+    nonVenuto:
+      !d.confermato && prenotato && d.inizio.getTime() - anticipoNonVenuto <= adesso.getTime(),
+    eraVenuto: !d.confermato && d.stato === 'mancato',
+    correggi: d.confermato && (d.stato === 'svolto' || d.stato === 'mancato'),
   };
 }
 
@@ -183,6 +187,8 @@ function cosa(v: VoceStorico): string {
       return 'Segnato come fatto';
     case 'riattivato':
       return `Riattivato ${daChi(v)}`;
+    case 'collegato':
+      return `Passato sull’account del cliente ${daChi(v)}`;
   }
 }
 

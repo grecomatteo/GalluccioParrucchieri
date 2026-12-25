@@ -52,7 +52,7 @@ import { giornoNelSalone, oggiNelSalone } from '@/lib/gestionale/giorni';
 import { dataPerEsteso, partiNelFuso, urlFoto, useSalone } from '@/lib/salone';
 import { conPunto } from '@/lib/testi-comuni';
 import { tema } from '@/theme';
-import { useInColonna } from '@/theme/scala-sito';
+import { useInColonna, useScalaTesto } from '@/theme/scala-sito';
 
 import { Contenitore } from './elenco-servizi';
 
@@ -403,6 +403,8 @@ function FotoDelBarbiere({
   const web = Platform.OS === 'web';
   // Con il testo grande o la finestra strettissima la spiegazione va sotto la foto: accanto resterebbe una parola per riga.
   const inColonna = useInColonna();
+  // Con il testo ingrandito i due pulsanti vanno uno sotto l'altro, prima che la scritta si tagli.
+  const larghezzaPulsante = 160 * Math.max(1, useScalaTesto());
   return (
     <View style={{ gap: tema.spazio.s }} testID="foto-barbiere">
       <View
@@ -428,9 +430,10 @@ function FotoDelBarbiere({
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: tema.spazio.s }}>
         {fotocameraDisponibile() ? (
-          <View style={{ flexGrow: 1, flexBasis: 160 }}>
+          <View style={{ flexGrow: 1, flexBasis: larghezzaPulsante, maxWidth: '100%' }}>
             <Pulsante
-              titolo="Scatta una foto"
+              titolo="Fotocamera"
+              etichetta="Scatta una foto con la fotocamera"
               variante="secondario"
               icona="fotocamera"
               onPress={() => onScegli('fotocamera')}
@@ -439,9 +442,10 @@ function FotoDelBarbiere({
             />
           </View>
         ) : null}
-        <View style={{ flexGrow: 1, flexBasis: 160 }}>
+        <View style={{ flexGrow: 1, flexBasis: larghezzaPulsante, maxWidth: '100%' }}>
           <Pulsante
-            titolo={web ? 'Scegli una foto' : 'Scegli dalla galleria'}
+            titolo={web ? 'Scegli una foto' : 'Galleria'}
+            etichetta={web ? undefined : 'Scegli una foto dalla galleria'}
             variante="secondario"
             icona="immagine"
             onPress={() => onScegli('galleria')}
@@ -597,7 +601,7 @@ function PannelloDelBarbiere({
           </>
         ) : null}
         <Pulsante
-          titolo="Annulla"
+          titolo="Lascia com’è"
           variante="secondario"
           disattivato={salvataggio}
           onPress={onChiudi}

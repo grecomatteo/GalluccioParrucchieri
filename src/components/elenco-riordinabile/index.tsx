@@ -1,7 +1,9 @@
 // Elenco riordinabile: le righe in un ordine che il proprietario sceglie (servizi, barbieri).
 // Ogni riga è una card `superficie`; a destra i comandi per spostarla:
 // - sul telefono la maniglia: tenuta premuta un attimo, la riga si solleva e si trascina; le altre
-//   fanno posto mentre passa (Reanimated, sul thread dell'interfaccia). Per lo screen reader la
+//   fanno posto mentre passa (Reanimated, sul thread dell'interfaccia). Toccata senza trascinare
+//   apre sotto la riga "Sposta su" e "Sposta giù", per chi non riesce a trascinare (WCAG 2.5.7): si
+//   richiudono con un altro tocco, o aprendo quelli di un'altra riga. Per lo screen reader la
 //   maniglia è "regolabile": scorrendo su e giù con un dito (o dal menu delle azioni) la riga
 //   sale o scende di un posto;
 // - sul sito, dove si usa il mouse o la tastiera, due pulsanti "Sposta su" e "Sposta giù".
@@ -28,6 +30,7 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { Icona } from '@/components/icona';
+import { Pillola } from '@/components/pillola';
 import { Testo } from '@/components/testo';
 import { tema } from '@/theme';
 import { scalaMassimaControlli, useFinestraStrettissima, useScalaTesto } from '@/theme/scala-sito';
@@ -84,6 +87,15 @@ export function ElencoRiordinabile<T>({
   // La riga sollevata, per il fondo e l'ombra (un ridisegno all'inizio e uno alla fine). Vale
   // solo per l'ordine in cui è stata presa: se l'elenco cambia, la presa è annullata.
   const [sollevata, setSollevata] = useState<{ id: string; firma: string } | null>(null);
+  // La riga con i pulsanti "Sposta su" e "Sposta giù" aperti (telefono): una alla volta.
+  const [aperta, setAperta] = useState<string | null>(null);
+  // Al rilascio la riga nell'ordine nuovo e il suo scostamento arrivano per due strade (React e il
+  // thread dell'interfaccia), quasi mai nello stesso fotogramma: azzerando lo scostamento si
+  // rivedeva per un attimo l'ordine di prima (0.3.0-P29). Quindi non si azzera: resta com'è (`basi`)
+  // e il ridisegno con l'ordine nuovo lo compensa con un `top` uguale e contrario (`compensi`).
+  // Ferme, le righe hanno sempre `top` + scostamento = 0.
+  const basi = useSharedValue<Record<string, number>>({});
+  const [compensi, setCompensi] = useState<Record<string, number>>({});
   // Cresce a ogni rilascio: dopo il ridisegno con il nuovo ordine la presa si azzera.
   const [rilasci, setRilasci] = useState(0);
 
@@ -97,10 +109,11 @@ export function ElencoRiordinabile<T>({
     for (const k of [...misure.current.keys()]) if (!elenco.includes(k)) misure.current.delete(k);
     chiavi.set(elenco);
     altezze.set(elenco.map((k) => misure.current.get(k) ?? 0));
+    basi.set(compensi);
     presa.set('');
     arrivo.set(-1);
     spostamento.set(0);
-  }, [firma, rilasci, chiavi, altezze, presa, arrivo, spostamento]);
+  }, [firma, rilasci, compensi, basi, chiavi, altezze, presa, arrivo, spostamento]);
 
   // iPhone e Android non leggono da soli la posizione nuova; sul sito la legge la regione "live".
   const [annuncio, setAnnuncio] = useState<string | null>(null);
@@ -141,9 +154,26 @@ export function ElencoRiordinabile<T>({
   }
 
   function lascia(id: string, a: number) {
-    muovi(ordine.indexOf(id), a);
+    const da = ordine.indexOf(id);
+    if (da >= 0 && a >= 0 && a < voci.length && a !== da) {
+      const alte = ordine.map((k) => misure.current.get(k) ?? 0);
+      setCompensi((prima) =>
+        Object.fromEntries(
+          ordine.map((k, i) => [
+            k,
+            (prima[k] ?? 0) +
+              (i === da ? distanza(alte, spazio, da, a) : scostamento(alte, spazio, da, a, i)),
+          ]),
+        ),
+      );
+    }
+    muovi(da, a);
     setSollevata(null);
     setRilasci((n) => n + 1);
+  }
+
+  function tocca(id: string) {
+    setAperta((prima) => (prima === id ? null : id));
   }
 
   function misura(id: string, altezza: number) {
@@ -167,6 +197,8 @@ export function ElencoRiordinabile<T>({
             sollevata={sollevata?.id === id && sollevata.firma === firma}
             disattivato={disattivato}
             riduciMovimento={riduciMovimento}
+            compenso={compensi[id] ?? 0}
+            basi={basi}
             presa={presa}
             chiavi={chiavi}
             arrivo={arrivo}
@@ -181,6 +213,8 @@ export function ElencoRiordinabile<T>({
             onSposta={(direzione, annuncia) => muovi(indice, indice + direzione, annuncia)}
             onPrendi={prendi}
             onLascia={lascia}
+            aperta={aperta === id}
+            onTocca={tocca}
           >
             {disegna(voce, indice)}
           </RigaRiordinabile>
@@ -197,6 +231,9 @@ export function ElencoRiordinabile<T>({
     </View>
   );
 }
+
+/** Lasciata entro questi punti da dove è stata presa, la maniglia è stata toccata e non trascinata. */
+const distanzaTocco = tema.spazio.xs;
 
 /** Basta poterci rimettere il fuoco. */
 type NodoPulsante = { focus: () => void };
@@ -217,6 +254,9 @@ type PropsRiga = {
   sollevata: boolean;
   disattivato: boolean;
   riduciMovimento: boolean;
+  /** Di quanto è scostata la riga da ferma: il `top` lo annulla. */
+  compenso: number;
+  basi: SharedValue<Record<string, number>>;
   presa: SharedValue<string>;
   chiavi: SharedValue<string[]>;
   arrivo: SharedValue<number>;
@@ -228,6 +268,8 @@ type PropsRiga = {
   onSposta: (direzione: 1 | -1, annuncia: boolean) => void;
   onPrendi: (id: string) => void;
   onLascia: (id: string, a: number) => void;
+  aperta: boolean;
+  onTocca: (id: string) => void;
   children: ReactNode;
 };
 
@@ -239,6 +281,8 @@ function RigaRiordinabile({
   sollevata,
   disattivato,
   riduciMovimento,
+  compenso,
+  basi,
   presa,
   chiavi,
   arrivo,
@@ -250,6 +294,8 @@ function RigaRiordinabile({
   onSposta,
   onPrendi,
   onLascia,
+  aperta,
+  onTocca,
   children,
 }: PropsRiga) {
   const durata = riduciMovimento ? 0 : tema.movimento.rapido;
@@ -283,6 +329,8 @@ function RigaRiordinabile({
       if (presa.get() !== id) return;
       const da = chiavi.get().indexOf(id);
       const a = arrivo.get();
+      // Un tocco lento, senza trascinare: vale come un tocco.
+      if (a === da && Math.abs(spostamento.get()) < distanzaTocco) scheduleOnRN(onTocca, id);
       if (da < 0) {
         // La voce è sparita mentre la si trascinava: niente da spostare.
         scheduleOnRN(onLascia, id, -1);
@@ -299,6 +347,13 @@ function RigaRiordinabile({
           },
         ),
       );
+    });
+
+  const tocco = Gesture.Tap()
+    .enabled(!disattivato && Platform.OS !== 'web')
+    .withTestId(`tocca-${indice}`)
+    .onEnd((_, riuscito) => {
+      if (riuscito) scheduleOnRN(onTocca, id);
     });
 
   // Di quanto fa posto questa riga: cambia solo quando la riga trascinata passa sopra un'altra,
@@ -323,11 +378,14 @@ function RigaRiordinabile({
       scosta.set(withTiming(ora.dove, { duration: durata, easing: curva }));
     },
   );
-  const stile = useAnimatedStyle(() =>
-    presa.get() === id
-      ? { transform: [{ translateY: spostamento.get() }], zIndex: 1 }
-      : { transform: [{ translateY: scosta.get() }], zIndex: 0 },
-  );
+  const stile = useAnimatedStyle(() => {
+    const base = basi.get()[id] ?? 0;
+    const chi = presa.get();
+    if (chi === '') return { transform: [{ translateY: base }], zIndex: 0 };
+    return chi === id
+      ? { transform: [{ translateY: base + spostamento.get() }], zIndex: 1 }
+      : { transform: [{ translateY: base + scosta.get() }], zIndex: 0 };
+  });
   const primo = indice === 0;
   const ultimo = indice === totale - 1;
   return (
@@ -336,7 +394,9 @@ function RigaRiordinabile({
       onLayout={(evento) => onAltezza(evento.nativeEvent.layout.height)}
       style={[
         {
+          top: -compenso,
           flexDirection: inColonna ? 'column' : 'row',
+          flexWrap: inColonna ? 'nowrap' : 'wrap',
           alignItems: inColonna ? 'stretch' : 'center',
           gap: tema.spazio.xs,
           paddingLeft: tema.spazio.m,
@@ -356,7 +416,7 @@ function RigaRiordinabile({
         {children}
       </View>
       {Platform.OS === 'web' ? (
-        <View style={{ flexDirection: 'row', alignSelf: 'flex-end' }}>
+        <View style={{ flexDirection: 'row', alignSelf: inColonna ? 'flex-end' : 'center' }}>
           <PulsanteSposta
             icona="su"
             etichetta={`Sposta su ${nome}`}
@@ -373,7 +433,7 @@ function RigaRiordinabile({
           />
         </View>
       ) : (
-        <GestureDetector gesture={trascina}>
+        <GestureDetector gesture={Gesture.Exclusive(trascina, tocco)}>
           <View
             testID={`maniglia-${indice}`}
             accessible
@@ -394,7 +454,7 @@ function RigaRiordinabile({
             style={{
               width: tema.misura.areaToccabileMinima,
               minHeight: tema.misura.areaToccabileMinima,
-              alignSelf: 'flex-end',
+              alignSelf: inColonna ? 'flex-end' : 'center',
               alignItems: 'center',
               justifyContent: 'center',
               opacity: disattivato ? tema.opacita.disattivato : 1,
@@ -404,6 +464,31 @@ function RigaRiordinabile({
           </View>
         </GestureDetector>
       )}
+      {aperta && Platform.OS !== 'web' ? (
+        <View
+          testID={`sposta-senza-trascinare-${indice}`}
+          style={{
+            width: '100%',
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            gap: tema.spazio.xs,
+            paddingBottom: tema.spazio.xs,
+          }}
+        >
+          <Pillola
+            titolo="Sposta su"
+            etichetta={`Sposta su ${nome}`}
+            disattivata={disattivato || primo}
+            onPress={() => onSposta(-1, true)}
+          />
+          <Pillola
+            titolo="Sposta giù"
+            etichetta={`Sposta giù ${nome}`}
+            disattivata={disattivato || ultimo}
+            onPress={() => onSposta(1, true)}
+          />
+        </View>
+      ) : null}
     </Animated.View>
   );
 }

@@ -218,7 +218,7 @@ describe('spostare', () => {
     expect(conIlVecchio).toEqual([]);
   });
 
-  it('il proprio orario con lo stesso barbiere non si mostra, né come primo posto', async () => {
+  it('il proprio orario con lo stesso barbiere non si mostra: il primo posto è quello dopo', async () => {
     parametri({ id: VECCHIO });
     const { Contenitore } = prepara({
       // Il primo posto di Luigi sarebbe proprio l'orario di adesso.
@@ -230,7 +230,9 @@ describe('spostare', () => {
     await render(<Sposta />, { wrapper: Contenitore });
     expect(await screen.findByRole('radio', { name: orarioNuovo })).toBeTruthy();
     expect(screen.queryByRole('radio', { name: orarioVecchio })).toBeNull();
-    expect(screen.queryByText(/Primo posto libero/i)).toBeNull();
+    // Il riquadro c'è lo stesso: giorni e orari non salgono a fine caricamento (0.3.0-P25).
+    expect(screen.getByText(/Primo posto libero/i)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Prendilo: Luigi, .*17:30/ })).toBeNull();
   });
 
   it('si apre sul giorno dell’appuntamento, non sul primo giorno libero (prova 0.2.0, P14)', async () => {
@@ -593,7 +595,7 @@ describe('conferma dello spostamento', () => {
     await render(<Spostato />, { wrapper: Contenitore });
     expect(await screen.findByRole('image', { name: 'Spostamento confermato' })).toBeTruthy();
     expect(screen.getByTestId('conferma-spostato')).toHaveTextContent(
-      'Spostato da giovedì 10 dicembre alle 17:30. Il prezzo ora è 22,00 €. Se l’avevi nel calendario, togli l’evento vecchio.',
+      'Spostato da giovedì 10 dicembre alle 17:30. Il prezzo ora è 22 €. Se l’avevi nel calendario, togli l’evento vecchio.',
     );
     // I timbri si dicono prenotando: uno spostamento non ne aggiunge.
     await waitFor(() => expect(client.getQueryState(['carta', 'u1'])?.status).toBe('success'));
