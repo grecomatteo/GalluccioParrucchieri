@@ -156,6 +156,15 @@ Sul primo telefono entra un cliente con la carta piena, sul secondo un barbiere 
 
 Se la carta o la barra scattano, segnala il modello del telefono: c'è già una versione più leggera pronta per tutte e due.
 
+### I barbieri in ordine
+
+Correzione della 0.3.1 provata nel browser e nei test, non ancora con il dito su un telefono (0.3.0-P29).
+
+| Cosa                                                              | Dove             | Cosa guardare                                                                                 |
+| ----------------------------------------------------------------- | ---------------- | --------------------------------------------------------------------------------------------- |
+| In Salone → Barbieri trascina un nome dalla maniglia, 4 o 5 volte | iPhone e Android | Lasciandolo, l'elenco resta nel nuovo ordine: quello di prima non ricompare nemmeno un attimo |
+| Lo stesso in Salone → Servizi e prezzi                            | iPhone e Android | Come sopra                                                                                    |
+
 ### Le notifiche
 
 Servono l'app installata (build di sviluppo) e il postino acceso, come in [notifiche](notifiche.md), sezione "Come si prova". Prova ogni tocco due volte: con l'app aperta dietro e con l'app chiusa del tutto.
