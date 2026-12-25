@@ -218,6 +218,11 @@ describe('pulizia del registro degli accessi', () => {
     expect(testo).toMatch(/select private\.pulisci_fedelta\(\)/);
   });
 
+  test('ogni notte toglie gli avvisi ricevuti da più di 90 giorni (tappa 5)', () => {
+    const testo = fs.readFileSync(script, 'utf8');
+    expect(testo).toMatch(/select private\.pulisci_avvisi_ricevuti\(\)/);
+  });
+
   test.each(['', 'forse', 'NO', 'true; drop table x'])(
     'rifiuta ACCOUNT_INATTIVI_ELIMINA=%p prima di toccare il database',
     (valore) => {

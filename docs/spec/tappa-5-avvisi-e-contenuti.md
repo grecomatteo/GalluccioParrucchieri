@@ -267,8 +267,9 @@ impostazioni_salone.avvisi_per_cliente smallint (1–2, 2) · email_promozionali
 | `segna_avvisi_letti(fino_a timestamptz)`                                       | cliente      | Segna letti i propri fino a quel momento: uno arrivato mentre si guarda resta da leggere                      |
 
 - L'anteprima usa **la stessa funzione** che sceglie i destinatari nel motore (`private.destinatari_avviso`): due query diverse darebbero prima o poi due numeri diversi. Il conto dei 30 giorni è un raggruppamento solo, non una lettura per ogni cliente: così misurato è già al limite della soglia.
+- **Scelte fatte costruendo la 0083.** `invia_il` vuoto in `salva_avviso` vuol dire tra cinque minuti: un ripensamento non deve inseguire un invio già partito. Accendere un avviso pronto, o cambiarne l'ora, fa ripartire `attivo_da`. La `versione` è `aggiornato_il`, che il motore non tocca.
 - Pulizia notturna: `avvisi_ricevuti` dopo 90 giorni. Gli `avvisi` non hanno dati personali e restano.
-- `private.esporta_miei_dati_base` aggiunge `avvisi_ricevuti` e `auguri_il`.
+- `esporta_miei_dati` aggiunge `avvisi_ricevuti` e `ultimi_auguri_il`.
 - Testi con caratteri di controllo o invisibili rifiutati, come il testo del premio (0066). Il segnaposto si sostituisce una volta sola: un cliente che si chiama "[nome]" non manda in giro niente.
 
 ### 0086 · Avvisi nella coda

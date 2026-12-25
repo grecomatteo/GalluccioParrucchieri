@@ -32,6 +32,8 @@
 # - Carta fedeltà (private.pulisci_fedelta, tappa 4, migrazione 0055): via i codici dello sconto
 #   scaduti da un giorno; dopo 24 mesi si toglie il nome di chi dello staff ha mosso i timbri o
 #   applicato uno sconto. Timbri e sconti restano finché c'è l'account o la scheda.
+# - Avvisi ricevuti (private.pulisci_avvisi_ricevuti, tappa 5, migrazione 0083): via dopo 90
+#   giorni.
 # Uso: sudo sh infra/scripts/pulizia-registro.sh
 set -eu
 GIORNI="${PULIZIA_GIORNI:-90}"
@@ -101,3 +103,7 @@ echo "Appuntamenti fissi: tolte $serie serie finite da più di 24 mesi o rimaste
 fedelta="$(sh "$INFRA/scripts/compose.sh" exec -T db psql -U postgres -h localhost -d postgres \
   -v ON_ERROR_STOP=1 -X -q -At -c "select private.pulisci_fedelta()")"
 echo "Carta fedeltà: $fedelta righe tra codici scaduti e nomi dello staff oltre i 24 mesi."
+
+avvisi="$(sh "$INFRA/scripts/compose.sh" exec -T db psql -U postgres -h localhost -d postgres \
+  -v ON_ERROR_STOP=1 -X -q -At -c "select private.pulisci_avvisi_ricevuti()")"
+echo "Avvisi ricevuti: tolti $avvisi più vecchi di 90 giorni."
