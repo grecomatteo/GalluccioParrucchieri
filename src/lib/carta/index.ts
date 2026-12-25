@@ -9,6 +9,8 @@ import { supabase } from '@/lib/supabase';
 import { leggiMiaCarta, leggiRegoleCarta, timbriNuovi, type Carta } from './lettura';
 import { ricordaTimbriVisti, timbriVisti } from './memoria';
 
+export * from './codice';
+export * from './codice-premio';
 export * from './lettura';
 export * from './testi';
 
