@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
+import { useAnnuncioSuIphone } from '@/components/accessibilita/annuncio';
 import { AvvisoInLinea } from '@/components/avviso';
 import { Campo } from '@/components/campo';
 import { fraseSconto } from '@/components/carta-fedelta/testi';
@@ -43,6 +44,14 @@ const pausaDopoErrore = 3000;
 
 const nonNostro = 'Non è una carta del salone.';
 
+function esitoDaLeggere(fase: Fase): string | null {
+  if (fase.tipo === 'cerca') return null;
+  const { cliente } = fase.premio;
+  return fase.tipo === 'usato'
+    ? `Premio applicato. ${cliente}`
+    : `${cliente}. ${fraseSconto(fase.premio)}`;
+}
+
 export function LeggiQr({ attiva, fuso, onIndietro }: PropsLeggiQr) {
   const spazioSotto = useSpazioSottoIlMenu();
   const soloLettura = useSoloLettura();
@@ -57,6 +66,8 @@ export function LeggiQr({ attiva, fuso, onIndietro }: PropsLeggiQr) {
   // Un codice rifiutato è ancora davanti alla fotocamera: non si richiede da solo. Se invece è
   // mancata la rete si riprova, ma non subito.
   const daSaltare = useRef<{ codice: string; finoA: number } | null>(null);
+  // L'esito prende il posto dell'inquadratura: chi usa lo screen reader deve sentirlo.
+  useAnnuncioSuIphone(esitoDaLeggere(fase), { appenaCompare: true });
 
   function cerca(codice: string) {
     if (inVolo.current) return;
@@ -134,7 +145,7 @@ export function LeggiQr({ attiva, fuso, onIndietro }: PropsLeggiQr) {
   }
 
   return (
-    <SchermataModulo spazioInFondo={spazioSotto} inCimaQuando={fase.tipo}>
+    <SchermataModulo conTestata spazioInFondo={spazioSotto} inCimaQuando={fase.tipo}>
       <Testata etichetta="Clienti" onIndietro={onIndietro} />
       {fase.tipo === 'cerca' ? (
         <View style={{ gap: tema.spazio.l }}>
@@ -180,7 +191,11 @@ export function LeggiQr({ attiva, fuso, onIndietro }: PropsLeggiQr) {
           />
         </View>
       ) : (
-        <View style={{ gap: tema.spazio.l }} testID={`premio-${fase.tipo}`}>
+        <View
+          style={{ gap: tema.spazio.l }}
+          accessibilityLiveRegion="polite"
+          testID={`premio-${fase.tipo}`}
+        >
           <Titolo livello="m">
             {fase.tipo === 'usato' ? 'Premio applicato.' : fase.premio.cliente}
           </Titolo>

@@ -5,6 +5,7 @@ import { AppState, Linking } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { LeggiQr } from '@/components/clienti/leggi-qr';
+import { codiceAGruppi, testoQr } from '@/lib/carta';
 import { azzeraStatoRete, codiceDalQr, codiceScritto, leggiCodicePremio } from '@/lib/gestionale';
 
 type Json = Record<string, unknown>;
@@ -227,6 +228,11 @@ it('il codice a mano: incompleto si ferma qui, minuscole e spazi vanno bene', as
 });
 
 describe('codice e risposta', () => {
+  it('legge quello che scrive la carta del cliente', () => {
+    expect(codiceDalQr(testoQr('ABCD2345'))).toBe('ABCD2345');
+    expect(codiceScritto(codiceAGruppi('WXYZ6789'))).toBe('WXYZ6789');
+  });
+
   it('dal QR serve il prefisso, a mano no', () => {
     expect(codiceDalQr('GALLUCCIO:abcd2345')).toBe('ABCD2345');
     expect(codiceDalQr('galluccio:galluccio:ABCD2345')).toBeNull();
