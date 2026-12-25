@@ -21,6 +21,8 @@ export type PropsBarraMenu<Chiave extends string> = {
   voci: readonly VoceMenu<Chiave>[];
   attiva: Chiave;
   onSeleziona: (chiave: Chiave) => void;
+  /** La scheda che le scorre sotto, da sfocare su Android (`SottoIlVetro`). */
+  sopra?: string;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -28,6 +30,7 @@ export function BarraMenu<Chiave extends string>({
   voci,
   attiva,
   onSeleziona,
+  sopra,
   style,
 }: PropsBarraMenu<Chiave>) {
   const sulSito = Platform.OS === 'web';
@@ -48,7 +51,7 @@ export function BarraMenu<Chiave extends string>({
         style,
       ]}
     >
-      <Vetro />
+      <Vetro sopra={sopra} />
       {voci.map((voce, indice) => {
         const eAttiva = voce.chiave === attiva;
         return (

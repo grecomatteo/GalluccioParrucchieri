@@ -1314,6 +1314,27 @@ const schermate = [
     staff: 'proprietario',
     stato: 'errore-clienti',
   },
+  // Il QR del premio (schermata 32). Sul sito c'è solo il codice scritto a mano; l'inquadratura e il
+  // permesso si provano sul telefono.
+  { nome: 'gestionale-leggi-qr', percorso: '/clienti/leggi-qr', staff: 'barbiere' },
+  ...[
+    ['gestionale-leggi-qr-valido', 'ABCD2345', 'premio-letto'],
+    ['gestionale-leggi-qr-scaduto', 'WXYZ6789', null],
+    ['gestionale-leggi-qr-usato', 'ABCD2345', 'premio-usato'],
+  ].map(([nome, codice, arriva]) => ({
+    nome,
+    percorso: '/clienti/leggi-qr',
+    staff: 'proprietario',
+    azione: async (pagina) => {
+      await pagina.getByTestId('codice-scritto').fill(codice);
+      await pagina.getByTestId('controlla-codice').click();
+      if (!arriva) return pagina.getByRole('alert').first().waitFor();
+      await pagina.getByTestId('premio-letto').waitFor();
+      if (arriva === 'premio-letto') return;
+      await pagina.getByTestId('applica-premio').click();
+      await pagina.getByTestId(arriva).waitFor();
+    },
+  })),
   // La scheda di un cliente (schermata 31): normale, piena con il nome lungo, vista da un barbiere,
   // senza app, non trovata, caricamento, errore; poi "Prenota per Marco".
   { nome: 'gestionale-cliente', percorso: `/clienti/${schedaMarco}`, staff: 'proprietario' },
@@ -2043,6 +2064,25 @@ async function backendFinto(contesto, stato, ruolo, inSospeso) {
       return dettaglio
         ? rispondiJson(route, dettaglio)
         : rispondiJson(route, { code: 'P0001', hint: 'non_trovato', message: 'non trovato' }, 400);
+    }
+    if (tabella === 'rpc/salone_leggi_codice') {
+      if (richiesta.postDataJSON()?.codice !== 'ABCD2345') {
+        return rispondiJson(
+          route,
+          { code: 'P0001', hint: 'codice_scaduto', message: 'Il codice è scaduto', details: null },
+          400,
+        );
+      }
+      return rispondiJson(route, {
+        premio_id: premioFinto.id,
+        sconto_percento: 20,
+        testo: premioFinto.testo,
+        cliente: 'Massimiliano D.',
+        numero: 1207,
+      });
+    }
+    if (tabella === 'rpc/salone_usa_codice') {
+      return rispondiJson(route, { usato_il: '2026-12-09T08:41:00Z', ripetuta: false });
     }
     if (tabella === 'rpc/elenco_clienti') {
       if (stato === 'attesa-clienti') return lasciaInSospeso(richiesta);

@@ -6,6 +6,7 @@ import { formattaOra, partiNelFuso } from '@/lib/salone/fuso';
 import { leggiIstante } from '@/lib/salone/appuntamento';
 
 import { erroreDelSalone } from './errori';
+import { giornoNelSalone } from './giorni';
 import { useOperazione } from './operazioni';
 import { quandoScheda, timbriDellaCarta, type CartaCliente } from './scheda-cliente';
 
@@ -130,7 +131,9 @@ export function testoErroreCarta(errore: unknown, fuso: string, adesso: Date): s
     const quando = usatoIl(errore);
     if (!quando) return 'Questo premio è già stato usato.';
     const p = partiNelFuso(quando, fuso);
-    return `Questo premio è già stato usato: ${quandoScheda(quando.toISOString(), fuso, adesso)} alle ${formattaOra(p.ore, p.minuti)}.`;
+    const oggi = giornoNelSalone(quando, fuso) === giornoNelSalone(adesso, fuso);
+    const giorno = oggi ? 'oggi' : quandoScheda(quando.toISOString(), fuso, adesso).toLowerCase();
+    return `Premio già usato ${giorno} alle ${formattaOra(p.ore, p.minuti)}.`;
   }
   return `${e.titolo}. ${e.testo}`;
 }

@@ -5,6 +5,8 @@
 import type { ReactElement } from 'react';
 import { Platform, View } from 'react-native';
 
+import { SottoIlVetro } from '@/components/vetro';
+
 type Schermata = { children: ReactElement; route: { name: string } };
 
 /** Navigatori con il loro menu: l'area principale la mettono loro, intorno alle loro schermate. */
@@ -17,4 +19,9 @@ export function areaPrincipale({ children, route }: Schermata): ReactElement {
       {children}
     </View>
   );
+}
+
+/** Per le schede con la barra del menu in basso: il contenuto è anche ciò che si vede nel vetro. */
+export function schedaSottoIlMenu(scheda: Schermata & { route: { key: string } }): ReactElement {
+  return <SottoIlVetro chiave={scheda.route.key}>{areaPrincipale(scheda)}</SottoIlVetro>;
 }

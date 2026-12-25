@@ -5,7 +5,7 @@
 import { Tabs } from 'expo-router/js-tabs';
 
 import { usePrecaricaProvider } from '@/lib/accesso/provider';
-import { areaPrincipale } from '@/lib/navigazione/area-principale';
+import { schedaSottoIlMenu } from '@/lib/navigazione/area-principale';
 import { MenuCliente, useMenuInAlto } from '@/lib/navigazione/menu-cliente';
 import { SoloCliente } from '@/lib/ruolo/guardie';
 
@@ -15,7 +15,7 @@ export default function LayoutCliente() {
   return (
     <SoloCliente>
       <Tabs
-        screenLayout={areaPrincipale}
+        screenLayout={schedaSottoIlMenu}
         tabBar={(props) => <MenuCliente {...props} />}
         screenOptions={{
           headerShown: false,
