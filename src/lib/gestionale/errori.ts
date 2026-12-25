@@ -169,6 +169,16 @@ const perHint: Record<string, (c: ContestoErrore) => Testo> = {
     titolo: 'Questo premio non c’è più',
     testo: 'Una correzione lo ha tolto dalla carta.',
   }),
+  codice_scaduto: () => ({
+    azione: 'ricarica',
+    titolo: 'Il codice è scaduto',
+    testo: 'Fai girare di nuovo la carta al cliente.',
+  }),
+  codice_non_valido: () => ({
+    azione: 'ricarica',
+    titolo: 'Questo codice non vale',
+    testo: 'Fai girare di nuovo la carta al cliente.',
+  }),
   // Appuntamenti fissi (0036).
   nessuna_data: () => ({
     azione: 'ricarica',

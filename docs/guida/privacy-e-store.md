@@ -111,12 +111,13 @@ Un membro dello staff può eliminare il proprio account dall'app come un cliente
 - ID dispositivo o altri ID: il token push.
 - Tutto cifrato in transito. Il cliente può chiedere l'eliminazione dall'app.
 - Nessuna condivisione per pubblicità.
-- Permessi bloccati nel manifest (`app.config.ts`): calendario, finestre sopra le altre app, memoria esterna; il microfono non c'è (`microphonePermission: false`). La fotocamera (`CAMERA`) c'è per la foto dei barbieri e si chiede solo al tocco; per la galleria niente `READ_MEDIA_IMAGES`: il selettore di foto di sistema non lo richiede (regola di Google Play sui permessi di foto e video).
+- ML Kit (il lettore del QR su Android, solo nel gestionale; il cliente non lo apre mai): Google riceve per diagnostica e statistiche d'uso modello e versione del telefono, versione dell'app, tempi ed errori, e un identificativo dell'installazione; mai l'immagine né il codice ([dichiarazione di Google](https://developers.google.com/ml-kit/android-data-disclosure)). Da dichiarare come "Informazioni e prestazioni dell'app" (diagnostica) e "ID dispositivo o altri ID", cifrati in transito. Il lettore di documenti, che `expo-camera` porta con sé, è spento (`expo.camera.document-scanner-enabled=false`, con il modulo compilato dai sorgenti).
+- Permessi bloccati nel manifest (`app.config.ts`): calendario, finestre sopra le altre app, memoria esterna; il microfono non c'è (`microphonePermission: false`). La fotocamera (`CAMERA`) c'è per leggere il QR del premio e per la foto dei barbieri e si chiede solo al tocco; per la galleria niente `READ_MEDIA_IMAGES`: il selettore di foto di sistema non lo richiede (regola di Google Play sui permessi di foto e video).
 
 **Testi dei permessi su iPhone.**
 
 - Calendario: solo con iOS 16, al tocco su "Aggiungi al calendario".
-- Fotocamera (`NSCameraUsageDescription`): "Serve per scattare la foto di un barbiere, che i clienti vedono nell’app.", solo al tocco su "Fotocamera" nel gestionale.
+- Fotocamera (`NSCameraUsageDescription`): "Serve per leggere il QR del premio di un cliente e per scattare la foto di un barbiere.", solo al tocco su "Usa la fotocamera" o "Fotocamera" nel gestionale. I due plugin (`expo-camera` ed `expo-image-picker`) scrivono la stessa chiave: il testo sta una volta sola in `app.config.ts`.
 - Foto (`NSPhotoLibraryUsageDescription`): "Serve per scegliere dalla galleria la foto di un barbiere, che i clienti vedono nell’app." La galleria usa il selettore di sistema, che non chiede il permesso: la chiave c'è perché la scrive il plugin.
 - Promemoria: la chiave c'è perché la scrive il plugin; l'app non li usa.
 - Notifiche: spiegazione propria prima della richiesta di sistema ("Ti avvisiamo noi").
