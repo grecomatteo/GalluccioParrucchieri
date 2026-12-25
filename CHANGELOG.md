@@ -2,6 +2,35 @@
 
 Cosa cambia in ogni versione dell'app, scritto per chi la usa e per chi la prova. Ogni tappa del piano è una versione: la tappa 1 è la 0.1.0, la tappa 2 la 0.2.0, e così via fino alla 1.0.0, la prima pubblicata sugli store. La tabella completa delle versioni è nel [piano](docs/piano/README.md#versioni).
 
+## 0.4.0 · Fedeltà (26 dicembre 2026)
+
+Ogni taglio dà un timbro e la carta piena vale uno sconto in salone.
+
+**La carta del cliente**
+
+- La scheda Carta mostra la carta del salone, che si muove con il dito e si gira. I timbri nuovi si posano uno alla volta. Sotto ci sono i tagli fatti, con "Riprenota".
+- A carta piena, sul retro compare un QR con un codice che vale due minuti e si usa una volta sola. Finché lo sconto non è usato i nuovi tagli non danno timbri, e l'app lo dice prima. Dopo, si riparte da zero.
+- Una notifica avvisa quando la carta è piena, mai di notte. Si spegne dal profilo.
+
+**Fine giornata**
+
+- "Chi è venuto?": tutti partono come venuti, si toglie chi è mancato e si conferma con un tocco. Il barbiere conferma i suoi, il proprietario tutti.
+- Il proprietario riceve un promemoria la sera. Un errore si corregge anche dopo, e il timbro segue la correzione.
+
+**Clienti**
+
+- Elenco con ricerca, e per ognuno la scheda: prossimo appuntamento, timbri, volte che è mancato, storico. I timbri si aggiungono e si tolgono anche a mano.
+- Lo sconto si applica inquadrando il QR, scrivendo il codice o, per chi non ha l'app, dalla scheda.
+- Chi veniva senza app e poi si registra può ritrovare appuntamenti e timbri sul suo account: lo collega il proprietario.
+
+**Carta fedeltà in Salone**
+
+- Quanti timbri servono, quale sconto e per cosa, con l'anteprima della carta. Prima di abbassare i timbri l'app dice chi riceve subito il premio.
+
+**Correzioni**
+
+- Nelle pagine lunghe di Salone, se un salvataggio non riesce la pagina va all'avviso, che prima restava nascosto in fondo.
+
 ## 0.3.1 · Correzioni dopo la prova (26 dicembre 2026)
 
 Dal [report di prova della 0.3.0](docs/prove/report/REPORT-0.3.0-2026-12-23.md). Sul telefono resta da rivedere una cosa: il trascinamento dei barbieri con il dito (P29), nella [prova della 0.4.0](docs/guida/prova-tappa-4.md#i-barbieri-in-ordine). Nel codice ci sono già parti della fedeltà: si raccontano nella 0.4.0.
