@@ -10,6 +10,7 @@ import { Avatar } from '@/components/avatar';
 import { Campo } from '@/components/campo';
 import { Icona } from '@/components/icona';
 import { ErroreSezione } from '@/components/home/sezione';
+import { Pillola } from '@/components/pillola';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Etichetta, Testo, Titolo } from '@/components/testo';
 import { useMargineInAlto } from '@/components/zona-sicura';
@@ -29,11 +30,14 @@ import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
 import { tema } from '@/theme';
 import { useInColonna } from '@/theme/scala-sito';
 
+import { conFotocamera } from './lettore';
+
 export type PropsElencoClienti = {
   attiva: boolean;
   /** Il cliente aperto a destra, in due colonne. */
   scelto?: string | null;
   onApri: (id: string) => void;
+  onLeggiQr: () => void;
 };
 
 /** Sotto, un nome lungo si spezza: la scritta a destra va a capo e gli lascia la riga. */
@@ -42,7 +46,7 @@ const nomeMinimo = 140;
 const sulSito = Platform.OS === 'web';
 const chiave = (c: ClienteInElenco) => c.id;
 
-export function ElencoClienti({ attiva, scelto = null, onApri }: PropsElencoClienti) {
+export function ElencoClienti({ attiva, scelto = null, onApri, onLeggiQr }: PropsElencoClienti) {
   const [scritto, setScritto] = useState('');
   const [filtro, setFiltro] = useState<FiltroClienti>('tutti');
   const { lettura, cercato } = useElencoClienti(scritto, filtro, { attiva });
@@ -90,11 +94,27 @@ export function ElencoClienti({ attiva, scelto = null, onApri }: PropsElencoClie
         }}
         ListHeaderComponent={
           <View style={{ gap: tema.spazio.m, paddingBottom: tema.spazio.s }}>
-            <View style={{ gap: tema.spazio.xxs }}>
-              <Etichetta accessibilityLiveRegion="polite" testID="clienti-totale">
-                {totale === null ? 'Il salone' : testoTotale(totale)}
-              </Etichetta>
-              <Titolo livello="m">Clienti.</Titolo>
+            <View
+              style={{
+                flexDirection: 'row',
+                flexWrap: 'wrap',
+                alignItems: 'flex-end',
+                justifyContent: 'space-between',
+                gap: tema.spazio.s,
+              }}
+            >
+              <View style={{ gap: tema.spazio.xxs }}>
+                <Etichetta accessibilityLiveRegion="polite" testID="clienti-totale">
+                  {totale === null ? 'Il salone' : testoTotale(totale)}
+                </Etichetta>
+                <Titolo livello="m">Clienti.</Titolo>
+              </View>
+              <Pillola
+                titolo={conFotocamera ? 'Leggi QR' : 'Scrivi il codice'}
+                etichetta="Usa il premio di un cliente"
+                onPress={onLeggiQr}
+                testID="leggi-qr"
+              />
             </View>
             <Campo
               etichetta="Cerca un cliente"

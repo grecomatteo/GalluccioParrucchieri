@@ -60,7 +60,11 @@ const { budgetEmailSottoCarico } = require('./stress-budget-email');
 const { avvisiSottoCarico } = require('./stress-avvisi');
 const { staffEliminatoInCorsa } = require('./stress-fine-tappa-3');
 const { fedeltaSottoCarico, prestazioniFedelta } = require('./stress-fedelta');
-const { collegamentoInCorsa, prestazioniCollegamento } = require('./stress-collegamento');
+const {
+  collegamentoInCorsa,
+  collegaInPoltrona,
+  prestazioniCollegamento,
+} = require('./stress-collegamento');
 const { premioSottoCarico, prestazioniPremio } = require('./stress-premio');
 const { confermaSottoCarico, prestazioniConferma } = require('./stress-conferma');
 
@@ -665,6 +669,7 @@ async function main() {
       confermaSottoCarico,
       premioSottoCarico,
       collegamentoInCorsa,
+      collegaInPoltrona,
       invarianti,
       congedaBarbieriFedelta,
       prestazioni,

@@ -79,9 +79,9 @@ describe('errori', () => {
 
   it('premio già usato: dice quando, nel fuso del salone; dettagli rovinati non rompono', () => {
     const quando = JSON.stringify({ usato_il: '2026-12-10T08:05:00.123456+00:00' });
-    expect(dice(rifiuto('premio_gia_usato', quando))).toBe(
-      'Questo premio è già stato usato: Gio 10 dic alle 9:05.',
-    );
+    expect(dice(rifiuto('premio_gia_usato', quando))).toBe('Premio già usato oggi alle 9:05.');
+    const ieri = JSON.stringify({ usato_il: '2026-12-09T22:59:00+00:00' });
+    expect(dice(rifiuto('premio_gia_usato', ieri))).toBe('Premio già usato mer 9 dic alle 23:59.');
     for (const d of [undefined, '{', 'null', '{"usato_il":7}', '{"usato_il":"boh"}']) {
       expect(dice(rifiuto('premio_gia_usato', d))).toBe('Questo premio è già stato usato.');
     }
