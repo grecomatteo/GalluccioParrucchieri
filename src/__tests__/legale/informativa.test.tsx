@@ -43,6 +43,12 @@ describe('informativa privacy', () => {
     expect(screen.getByText(/Se hai un appuntamento fisso/)).toBeTruthy();
   });
 
+  it('dice che si tiene la storia delle scelte sulle offerte, e per quanto (T5-02)', async () => {
+    await render(<Informativa />);
+    expect(screen.getByText(/se le hai scelte o no, quando l’hai deciso, da dove/)).toBeTruthy();
+    expect(screen.getByText(/La storia delle tue scelte .* quanto il tuo account/)).toBeTruthy();
+  });
+
   it("tra i motivi c'è l'email di avviso prima dell'eliminazione", async () => {
     await render(<Informativa />);
     expect(screen.getByText(/l’email che ti avvisa prima di eliminare un account/)).toBeTruthy();
