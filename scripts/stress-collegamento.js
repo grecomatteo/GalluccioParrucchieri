@@ -5,6 +5,9 @@
 // - un secondo collegamento, verso un altro account;
 // - la conferma della giornata, i timbri a mano e gli spostamenti sulla scheda;
 // - l'eliminazione dell'account che riceve, della scheda, e la pulizia notturna.
+//
+// collegaInPoltrona: il cliente è seduto adesso e il suo account ha un appuntamento alla stessa ora
+// (0069): collegamenti a raffica contro la presenza segnata e la conferma della giornata.
 // Alla fine la storia è tutta da una parte sola: niente perso, niente doppio, nessuno stallo.
 'use strict';
 
@@ -181,6 +184,69 @@ union all select count(*) ${futuri} and exists (
   query(`delete ${futuri};`);
 }
 
+async function collegaInPoltrona(aiuti) {
+  const { dati, psql, query, come, q, verifica } = aiuti;
+  const proprietario = dati.proprietario;
+  const servizio = dati.servizi[0];
+  const inattesi = [];
+  const persi = [];
+  let rifiutati = 0;
+  for (let giro = 0; giro < GIRI * 3; giro += 1) {
+    const barbieri = preparaBarbieri(aiuti, `Poltrona ${giro}`, servizio);
+    const account = nuovoAccount(query, q, `poltrona-${giro}`);
+    const [scheda] = query(
+      `insert into public.clienti_senza_app (nome) values ('Stress poltrona ${giro}') returning id;`,
+    );
+    const [inCorso] = query(`insert into public.appuntamenti
+  (cliente_senza_app_id, cliente_id, barbiere_id, servizio_id, periodo)
+values (${q(scheda)}, null, ${q(barbieri[0])}, ${q(servizio)}, tstzrange(now() - interval '10 minutes', now() + interval '20 minutes', '[)')),
+  (null, ${q(account)}, ${q(barbieri[1])}, ${q(servizio)}, tstzrange(now() + interval '15 minutes', now() + interval '45 minutes', '[)'))
+returning id;`);
+    const collega = come(
+      proprietario,
+      `select 'fatto:' || (public.salone_collega_cliente(${q(scheda)}, ${q(account)}))::text;`,
+    );
+    // Metà dei giri segna la presenza di uno, metà conferma la giornata dell'appuntamento.
+    const venuto =
+      giro % 2 === 0
+        ? `select public.salone_correggi_presenza(id, true, aggiornato_il) from public.appuntamenti where id = ${q(inCorso)} \\g /dev/null`
+        : `select public.conferma_giornata((lower(periodo) at time zone (select fuso_orario from public.impostazioni_salone))::date, array[id], '{}') from public.appuntamenti where id = ${q(inCorso)} \\g /dev/null`;
+    const via = tra(800);
+    const risposte = await Promise.all(
+      [collega.repeat(6), collega.repeat(6), come(proprietario, venuto)].map((sql) =>
+        psql(alVia(q, via) + sql),
+      ),
+    );
+    const errori = righeErrore(risposte);
+    rifiutati += errori.filter((e) => /Segna prima/.test(e)).length;
+    inattesi.push(
+      ...errori.filter((e) => !/Segna prima|non trovat|transaction is aborted/i.test(e)),
+    );
+    // Se la presenza è arrivata per ultima, il collegamento adesso riesce.
+    const [rimasta] = query(`select id from public.clienti_senza_app where id = ${q(scheda)}`);
+    if (rimasta) query(collega);
+    const [esito] =
+      query(`select a.stato || ' ' || num_nonnulls(a.cliente_id, a.cliente_senza_app_id) || ' '
+  || coalesce((select c.timbri from public.carte c where c.cliente_id = ${q(account)}), 0)
+from public.appuntamenti a where a.id = ${q(inCorso)};`);
+    if (esito !== 'svolto 0 1') persi.push(`giro ${giro}: ${esito}`);
+  }
+  verifica(
+    inattesi.length === 0 && rifiutati > 0,
+    'collegare chi è in poltrona contro la sua presenza: rifiutato finché non si sa se è venuto',
+    inattesi.slice(0, 3).join(' | ') || `rifiuti ${rifiutati}`,
+  );
+  verifica(
+    persi.length === 0,
+    "e il timbro arriva sempre sulla carta dell'account",
+    persi.slice(0, 3).join(' | '),
+  );
+  query(
+    `delete from public.appuntamenti where barbiere_id in (select id from public.barbieri where nome like 'Stress Poltrona %');`,
+  );
+  invariantiFedelta(aiuti, 'dopo i collegamenti in poltrona');
+}
+
 function prestazioniCollegamento(aiuti) {
   const { dati, query, come, q, verifica } = aiuti;
   const barbieri = preparaBarbieri(aiuti, 'Collega tempi', dati.servizi[0]);
@@ -210,4 +276,4 @@ function prestazioniCollegamento(aiuti) {
   );
 }
 
-module.exports = { collegamentoInCorsa, prestazioniCollegamento };
+module.exports = { collegamentoInCorsa, collegaInPoltrona, prestazioniCollegamento };
