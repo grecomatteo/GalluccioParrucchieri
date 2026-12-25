@@ -178,15 +178,15 @@ L'agenda si aggiorna da sola quando un cliente prenota o disdice.
 ### Avvisi (schermate 33, 34)
 
 - Un gruppo di avvisi già pronti, che il proprietario accende o spegne: auguri di compleanno con sconto, Natale, Pasqua, onomastico, "non ti vediamo da 5 settimane".
-- Avvisi personalizzati: testo, giorno e ora, a chi (tutti, chi non viene da un po', i clienti di un barbiere), per notifica, email o entrambe. Anteprima di come lo vedrà il cliente.
-- Auguri, sconti e novità partono solo verso chi ha dato il consenso. Al massimo due messaggi promozionali al mese per cliente: oltre, l'app avvisa il proprietario e non invia.
+- Avvisi personalizzati: testo, giorno e ora, a chi (tutti, chi non viene da un po', i clienti di un barbiere). Arrivano con una notifica e, se il proprietario lo accende, per email a chi non riceve le notifiche (T5-04). Anteprima di come lo vedrà il cliente.
+- Auguri, sconti e novità partono solo verso chi ha dato il consenso. Gli avvisi scelti in base agli appuntamenti (chi non viene da un po', i clienti di un barbiere) vogliono in più un secondo consenso facoltativo, nel profilo (T5-01). Al massimo due messaggi promozionali in 30 giorni per cliente: oltre, l'app avvisa il proprietario e non invia.
 
 ### Salone (schermate 35 – 39, 43 – 45, 47)
 
 - **Servizi e prezzi:** nome, descrizione, durata, prezzo, chi lo fa, attivo o no. Un servizio spento sparisce dalla prenotazione ma resta nello storico.
 - **Barbieri:** nome, foto, ordine, attivo o no (niente specialità, decisione T1-20).
 - **Orari:** fasce per giorno, per il salone e per ogni barbiere; due fasce nello stesso giorno fanno la pausa. Orari diversi per un periodo (Natale senza pausa, orario estivo, un giorno solo): un periodo con date di inizio e fine, per un barbiere o per il salone; vince il periodo più corto. Gli appuntamenti già presi restano quando l'orario cambia: il gestionale elenca quelli finiti fuori orario e il proprietario decide (ADR 0006).
-- **Calendari collegati:** ogni barbiere ottiene un indirizzo privato da aggiungere a Google Calendar, Calendario Apple o Outlook; gli appuntamenti compaiono lì in sola lettura e si aggiornano da soli. Si può nascondere il nome del cliente. L'indirizzo si può rigenerare, e quello vecchio smette di funzionare (F1-08).
+- **Calendari collegati:** ogni barbiere ottiene un indirizzo privato da aggiungere a Google Calendar, Calendario Apple o Outlook; gli appuntamenti compaiono lì in sola lettura e si aggiornano da soli. Il nome del cliente è nascosto finché non si sceglie di mostrarlo (T5-11). L'indirizzo si può rigenerare, e quello vecchio smette di funzionare (F1-08).
 - **Carta fedeltà:** numero di timbri, premio, testo.
 - **Foto dei lavori:** si scatta o si sceglie dalla galleria, foto o video fino a 30 secondi; si indica chi l'ha fatto e che taglio è; si segna che il cliente è d'accordo a comparire, altrimenti non si pubblica (F1-15).
 - **Vetrina:** foto, nome, descrizione breve, prezzo, reparto, visibile o no.
@@ -200,16 +200,16 @@ Dal gestionale si inquadra il QR sul telefono del cliente. Se è valido compaion
 
 ## Notifiche ed email
 
-| Messaggio                                        | A chi                | Canale          | Si può spegnere          | Serve il consenso |
-| ------------------------------------------------ | -------------------- | --------------- | ------------------------ | ----------------- |
-| Codice di conferma, recupero password            | Cliente              | Email           | no                       | no                |
-| Conferma di prenotazione, spostamento, disdetta  | Cliente              | Notifica, email | no                       | no                |
-| Il salone ha spostato o annullato l'appuntamento | Cliente              | Notifica, email | no                       | no                |
-| Promemoria il giorno prima e un'ora prima        | Cliente              | Notifica        | sì, dal profilo          | no                |
-| Premio pronto                                    | Cliente              | Notifica        | sì, con i promemoria     | no                |
-| Auguri, sconti, novità                           | Cliente              | Notifica, email | sì, un solo interruttore | sì                |
-| Promemoria della conferma di fine giornata       | Proprietario         | Notifica, email | sì                       | no                |
-| Nuova prenotazione o disdetta di un cliente      | Barbiere interessato | Notifica        | sì                       | no                |
+| Messaggio                                        | A chi                | Canale          | Si può spegnere         | Serve il consenso |
+| ------------------------------------------------ | -------------------- | --------------- | ----------------------- | ----------------- |
+| Codice di conferma, recupero password            | Cliente              | Email           | no                      | no                |
+| Conferma di prenotazione, spostamento, disdetta  | Cliente              | Notifica, email | no                      | no                |
+| Il salone ha spostato o annullato l'appuntamento | Cliente              | Notifica, email | no                      | no                |
+| Promemoria il giorno prima e un'ora prima        | Cliente              | Notifica        | sì, dal profilo         | no                |
+| Premio pronto                                    | Cliente              | Notifica        | sì, con i promemoria    | no                |
+| Auguri, sconti, novità                           | Cliente              | Notifica, email | sì, dal profilo (T5-01) | sì                |
+| Promemoria della conferma di fine giornata       | Proprietario         | Notifica, email | sì                      | no                |
+| Nuova prenotazione o disdetta di un cliente      | Barbiere interessato | Notifica        | sì                      | no                |
 
 - Gli orari dei promemoria sono impostabili dal salone.
 - Gli avvisi sull'appuntamento sono messaggi di servizio: partono anche se il cliente ha negato le notifiche promozionali, e per email se ha spento le notifiche del telefono.
@@ -283,8 +283,8 @@ Da trasformare in piani in [`../piano/`](../piano/). Ogni tappa è una versione 
 2. **Prenotazione.** Orari liberi, i tre passi, appuntamenti del cliente, spostare e disdire, notifiche push con la schermata che le spiega, promemoria. Specifica: [`tappa-2-prenotazione.md`](tappa-2-prenotazione.md).
 3. **Agenda del salone.** Calendario adattivo, nuovo appuntamento (anche senza app), appuntamento fisso, chiusure con avviso, permessi dei barbieri, schermate del salone per servizi, barbieri, orari e contatti.
 4. **Fedeltà.** Conferma di fine giornata, carta animata, premio e QR, scheda cliente. Specifica: [`tappa-4-fedelta.md`](tappa-4-fedelta.md).
-5. **Avvisi e contenuti.** Avvisi pronti e personalizzati, lavori e vetrina dal telefono, numeri del salone, calendari collegati.
-6. **Pubblicazione.** Informativa e termini, controlli degli store, dati veri del salone (F1-10), prova completa.
+5. **Avvisi e contenuti.** Avvisi pronti e personalizzati, lavori e vetrina dal telefono, numeri del salone, calendari collegati. Specifica: [`tappa-5-avvisi-e-contenuti.md`](tappa-5-avvisi-e-contenuti.md).
+6. **Pubblicazione.** Informativa e termini, controlli degli store, dati veri del salone (F1-10), prova completa, poi la revisione di tutta l'app da parte di Matteo prima dell'invio ([passaggio obbligatorio](../piano/README.md#tappa-6-passaggio-obbligatorio-prima-dellinvio)).
 
 ## Ancora aperto
 
