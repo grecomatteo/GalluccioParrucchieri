@@ -807,3 +807,79 @@ Dalla [specifica](spec/tappa-4-fedelta.md) e dal [piano](piano/tappa-4-fedelta.m
 - **Origine:** compliance della tappa 4 (DPR 430/2001).
 - **Opzioni:** sconto in percentuale su un prodotto a scelta · premi liberi (omaggi), con regolamento e cauzione.
 - **Stato:** In corso. Costruiamo solo la prima. Tesi riletta sulle fonti ufficiali nella revisione del piano (23/12/2026) e confermata, con due appigli all'art. 6, comma 1: la lettera c) (sconti su un prodotto di genere diverso, se non servono a promuoverlo) e la c-bis) (buoni per una spesa successiva nello stesso punto vendita, limitabili solo per categorie e con ampia scelta: [FAQ 62](https://www.mimit.gov.it/images/stories/FAQ_a_gennaio_2024-2.pdf)). Per questo il prodotto lo sceglie il cliente, l'app non accosta mai lo sconto a un prodotto della vetrina (vale per la tappa 5) e ai clienti dice "sconto", non "premio". È la nostra lettura: la conferma, prima della pubblicazione (tappa 6), chi segue la contabilità del salone. Se dicesse di no, l'alternativa più sicura è lo sconto su un taglio, che cambierebbe F1-05 e quindi lo decide Matteo.
+
+## Tappa 5 (avvisi e contenuti)
+
+Dalla [specifica](spec/tappa-5-avvisi-e-contenuti.md) e dal [piano](piano/tappa-5-avvisi-e-contenuti.md) del 25/12/2026.
+
+### T5-01 · Avvisi scelti in base agli appuntamenti
+
+- **Origine:** requisiti, "non ti vediamo da 5 settimane" e "clienti di un barbiere". Scegliere le persone da quando vengono e con chi è profilazione: il Garante vuole un consenso specifico, distinto da quello per la pubblicità ([24/2/2005](https://www.garanteprivacy.it/home/docweb/-/docweb-display/docweb/1103045), [linee guida 4/7/2013](https://www.garanteprivacy.it/home/docweb/-/docweb-display/docweb/2542348)). Il testo di oggi non lo copre, di proposito (T1-19).
+- **Opzioni:** un secondo consenso facoltativo · solo avvisi uguali per tutti · un consenso unico più ampio, da richiedere a chi è già iscritto.
+- **Stato:** Deciso da Matteo (25/12/2026) con la prima. Spento di partenza, solo nel profilo, sotto "Offerte e sorprese". Senza, il cliente riceve solo avvisi per tutti e auguri. **Per l'informativa (ST-09):** finalità a parte, base il consenso, dati usati (date degli appuntamenti e barbiere, al più degli ultimi 12 mesi), come si spegne.
+
+### T5-02 · Prova dei consensi
+
+- **Origine:** specifica della tappa 5. Oggi il profilo tiene solo la data dell'ultimo cambio; il GDPR (art. 7.1) chiede di poter dimostrare il consenso.
+- **Opzioni:** solo la data, come ora · un registro a cui si aggiunge soltanto.
+- **Stato:** Deciso (tecnico, 25/12/2026) con la seconda, da costruire nella PR 1. Chi ha già scelto parte da una riga con la data che c'è. Ogni riga dice anche quale versione del testo era sullo schermo; l'email confermata con il codice lega la scelta a una persona. **Per l'informativa (ST-09):** storia dei consensi (quale, quando, da dove, con quale testo), conservata quanto l'account. Da chiedere a chi segue la privacy: se tenerla per un periodo anche dopo l'eliminazione, a difesa del salone.
+
+### T5-03 · Come si contano i due avvisi al mese
+
+- **Origine:** requisiti, "al massimo due messaggi promozionali al mese per cliente".
+- **Opzioni:** mese del calendario · 30 giorni che scorrono; auguri dentro o fuori dal conto.
+- **Stato:** Deciso (25/12/2026): 30 giorni che scorrono, auguri compresi, perché portano uno sconto o invitano a tornare. Chi è al limite si salta e il proprietario lo legge prima di inviare. Gli avvisi pronti passano davanti a quelli scritti a mano.
+
+### T5-04 · Canali degli avvisi e tetto delle email
+
+- **Origine:** requisiti, "per notifica, email o entrambe". Sweego gratuito ha 100 email al giorno, codici di accesso compresi (VPS-02), e sospende l'account oltre lo 0,08% di segnalazioni di spam ([politica d'uso](https://www.sweego.io/?p=4529)): con i nostri numeri basta una segnalazione.
+- **Opzioni:** le tre scelte dei requisiti · notifica sempre, email in più solo a chi non riceve le notifiche.
+- **Stato:** Deciso (25/12/2026) con la seconda, che è la regola delle conferme (T2-11): nessuno riceve lo stesso avviso due volte. Mai a un indirizzo non confermato: chiunque può scrivere quello di un altro nella registrazione. Tetto proprio di 10 email al giorno, a zero finché sito e disiscrizione non sono raggiungibili (tappa 6), e fuori dal conto delle 60 di servizio: al massimo 70 su 100, 30 restano ai codici. Nella coda gli avvisi passano sempre dopo i messaggi di servizio. Se le email crescono, la strada è un account separato per le promozioni.
+
+### T5-05 · Smettere di ricevere dalle email
+
+- **Origine:** requisiti, "ogni email promozionale ha il collegamento per non riceverne più".
+- **Opzioni:** il collegamento smette appena si apre · il collegamento porta a una pagina con un pulsante · bisogna accedere.
+- **Stato:** Deciso (tecnico, 25/12/2026) con la seconda. I filtri antispam aprono i collegamenti da soli, e con la prima toglierebbero il consenso al posto del cliente; chiedere la password rende la revoca più difficile del consenso (GDPR art. 7.3). Spegne tutti e due i consensi, anche a chi ha l'accesso aperto sul sito.
+
+### T5-06 · Sconto di compleanno
+
+- **Origine:** requisiti, "auguri di compleanno con sconto".
+- **Opzioni:** un codice che il salone legge e consuma, come il QR della carta · l'avviso mostrato in salone, con una scadenza.
+- **Stato:** Deciso (25/12/2026) con la seconda: niente da imparare per lo staff e nessuna data di nascita davanti ai barbieri. Caso accettato: si può mostrare due volte entro la scadenza. Un augurio l'anno anche cambiando la data di nascita. Entra nella verifica sulle operazioni a premio (T4-09).
+
+### T5-07 · Video dei lavori
+
+- **Origine:** F1-15 (foto e video fino a 30 secondi). Cloudflare [vieta](https://developers.cloudflare.com/fundamentals/reference/policies-compliances/delivering-videos-with-cloudflare/) di servire video con i piani di base, tunnel compreso, senza un suo servizio a pagamento.
+- **Opzioni:** video nella 0.5.0 solo se per allora è deciso da dove partono i file · solo foto, e i video su Instagram.
+- **Stato:** In corso. Proposta: la prima. La PR dei video è l'ultima, si può togliere dalla tappa e il database è già pronto a riceverli. Da dove, si decide con la messa online (tappa 6). La strada da guardare per prima è un servizio di Cloudflare che le sue [condizioni](https://www.cloudflare.com/service-specific-terms-application-services/) ammettono per i video: R2 (archivio di file), Images o Stream. Un dominio fuori da Cloudflare vorrebbe dire aprire una porta sulla VPS, perché il tunnel ci passa sempre.
+
+### T5-08 · Permesso di chi compare nelle foto
+
+- **Origine:** F1-15, GDPR art. 7, legge 633/1941 art. 96.
+- **Opzioni:** una spunta "è d'accordo" · una scelta obbligatoria tra "non si riconosce nessuno" e "si riconosce, ed è d'accordo".
+- **Stato:** Deciso (25/12/2026) con la seconda: con una spunta sola la foto di una nuca costringerebbe a dichiarare un permesso mai chiesto. Resta scritto chi l'ha segnato e quando. **Prima della pubblicazione (ST-09):** un foglio da firmare in salone, con il genitore per i minorenni, e la frase nell'informativa: la foto non lascia il telefono prima della scelta, si toglie su richiesta, una copia può restare 24 ore nella cache.
+
+### T5-09 · Prezzi in vetrina
+
+- **Origine:** specifica della tappa 5, Codice del consumo (art. 14 e seguenti, art. 17-bis).
+- **Opzioni:** solo il prezzo · quantità facoltativa · scelta obbligatoria tra quantità (con il prezzo per litro o chilo) e "si vende a pezzo".
+- **Stato:** Deciso (25/12/2026) con la terza, senza prezzi barrati. L'art. 14, comma 4, lo chiede anche nella pubblicità con il prezzo, e tra le esenzioni dell'art. 16 non ci sono i negozi piccoli, ma c'è il prodotto non alimentare venduto solo a pezzo. Lo conferma chi segue la contabilità prima della pubblicazione.
+
+### T5-10 · Cosa contano i numeri del salone
+
+- **Origine:** F1-09, requisiti "per giorno della settimana, per barbiere e per servizio".
+- **Opzioni:** tutti i conteggi anche per barbiere · per barbiere solo quanti appuntamenti.
+- **Stato:** Deciso (25/12/2026) con la seconda: mancati e clienti nuovi per persona sarebbero una misura del lavoro (art. 4 dello Statuto dei lavoratori, come T3-08). Confronto a parità di tempo trascorso; le giornate non confermate si dicono a parte. **Per l'informativa dello staff:** il proprietario vede quanti appuntamenti ha avuto ognuno.
+
+### T5-11 · Calendari collegati: chi, cosa si vede e da dove partono
+
+- **Origine:** F1-08 e schermata 39, che mostra il nome del cliente acceso e "aggiornato 2 minuti fa".
+- **Opzioni:** solo il proprietario · ogni barbiere il suo. File servito da un servizio nuovo · dal postino · dal database, attraverso il gateway che c'è già.
+- **Stato:** Deciso (25/12/2026): ogni barbiere il suo, il proprietario anche tutto il salone (la proposta di F1-08, che Luigi può restringere); nome del cliente nascosto finché non lo si accende, perché finirebbe nei server di Google o Microsoft; indirizzo mostrato una volta sola e conservato come impronta. Il file parte dal database: la memoria dei servizi accesi è già tutta impegnata. Provato nella revisione del piano sul gateway di produzione, con una rotta sua senza chiave e il gettone fuori dal log. Quando rileggere lo decide il calendario esterno, e la schermata lo dice. **Per l'informativa (clienti e staff):** orari e servizio, e il nome breve se acceso, possono arrivare al calendario scelto dal barbiere.
+
+### T5-12 · A chi va un avviso su una chiusura scritto a mano
+
+- **Origine:** schermata 33, "Chiusura per ferie" tra gli avvisi programmati.
+- **Opzioni:** a tutti, come messaggio di servizio · solo a chi ha acceso "Offerte e sorprese".
+- **Stato:** Deciso (25/12/2026) con la seconda. Chi ha un appuntamento in quei giorni è già avvisato dalla chiusura (F1-13), con o senza consenso; agli altri è una comunicazione del salone come le altre, e una casella "è di servizio" finirebbe per mandare pubblicità a chi l'ha rifiutata.

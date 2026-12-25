@@ -198,3 +198,23 @@ _Avoid_: push, campagna, newsletter
 **Numeri del salone**:
 I conteggi del gestionale (appuntamenti, clienti nuovi, non venuti), senza importi.
 _Avoid_: incassi, statistiche di vendita, dashboard
+
+**Avviso pronto**:
+Un avviso con testo e regola già preparati (compleanno, Natale, Pasqua, onomastico, "non ti vediamo da un po'") che il proprietario accende, spegne e cambia. Parte da solo nel suo giorno. Nel codice e nel database è un avviso automatico (`avvisi_automatici`). Specifica della tappa 5, ancora da costruire.
+_Avoid_: automazione, trigger
+
+**Avviso ricevuto**:
+La copia di un avviso arrivata a un cliente, con il suo nome dentro: è ciò che legge nella campanella. Il proprietario ne vede solo il numero.
+_Avoid_: notifica, consegna
+
+**Consenso sugli appuntamenti**:
+La seconda spunta facoltativa, accanto a "Offerte e sorprese": permette al salone di scegliere a chi scrivere guardando quando viene e con quale barbiere (T5-01). Senza, il cliente riceve solo gli avvisi per tutti e gli auguri.
+_Avoid_: profilazione (nei testi dell'app), consenso personalizzato
+
+**Prodotto**:
+Una voce della vetrina: foto, nome, prezzo, reparto. Si compra solo in salone.
+_Avoid_: articolo
+
+**Calendario collegato**:
+Un indirizzo privato, in sola lettura, che mostra gli appuntamenti di un barbiere (o del salone) in Google Calendar, Calendario Apple o Outlook. È altra cosa da "Aggiungi al calendario" del cliente, che copia un appuntamento solo.
+_Avoid_: sincronizzazione, integrazione
