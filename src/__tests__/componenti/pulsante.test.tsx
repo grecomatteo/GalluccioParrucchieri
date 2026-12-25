@@ -39,6 +39,15 @@ describe('Pulsante', () => {
     expect(screen.getByText('Conferma')).toHaveStyle({ color: tema.colori.suOro });
   });
 
+  it('grande: a tutta larghezza, più alto e con la scritta più grande', async () => {
+    await render(<Pulsante titolo="Prenota" grande onPress={() => {}} />);
+    const { stile } = stileDi('Prenota');
+    expect(stile).toMatchObject({ width: '100%', minHeight: tema.misura.pulsanteGrande });
+    expect(screen.getByText('Prenota')).toHaveStyle({
+      fontSize: tema.testo.pulsanteGrande.stile.fontSize,
+    });
+  });
+
   it('suOro: il principale scuro per il fondo oro, testo chiaro, alto 54', async () => {
     await render(<Pulsante titolo="Aggiungi al calendario" variante="suOro" onPress={() => {}} />);
     const { stile } = stileDi('Aggiungi al calendario');

@@ -263,7 +263,7 @@ describe('dati parziali e rete assente', () => {
       }),
     );
     expect(await screen.findByText('Orari non disponibili.')).toBeTruthy();
-    expect(screen.queryByText('I barbieri')).toBeNull();
+    expect(screen.queryByText(/I barbieri/)).toBeNull();
   });
 
   it('senza rete ogni sezione mostra "Riprova" e la riprova rilegge', async () => {

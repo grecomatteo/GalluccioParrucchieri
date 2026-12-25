@@ -105,17 +105,15 @@ describe('ColonnaCliente', () => {
 });
 
 describe('velo dietro il menu in basso', () => {
-  const metaMenu = tema.misura.barraMenu / 2;
-
-  it('fondo pieno dal bordo dello schermo a metà del menu, nascosto ai lettori di schermo', async () => {
+  it('fondo pieno solo sotto il menu, così nel vetro il contenuto si intravede', async () => {
     await menu('index');
-    // Il menu sta a 24 dal bordo (la barra dei gesti): il pieno arriva a metà del menu.
+    // Il menu sta a 24 dal bordo (la barra dei gesti): il pieno finisce dove comincia il menu.
     const pieno = screen.getByTestId('velo-in-fondo', { includeHiddenElements: true });
-    expect(pieno).toHaveStyle({ height: 24 + metaMenu, backgroundColor: tema.colori.sfondo });
+    expect(pieno).toHaveStyle({ height: 24, backgroundColor: tema.colori.sfondo });
     expect(screen.queryByTestId('velo-in-fondo')).toBeNull();
   });
 
-  it("l'ultima riga si ferma dove comincia la sfumatura del velo", async () => {
+  it("l'ultima riga si ferma sopra il menu, con un po' d'aria", async () => {
     const { result } = await renderHook(() => useSpazioSottoIlMenu(), { wrapper: conBarre });
     expect(result.current).toBe(24 + tema.misura.barraMenu + sfumaturaVelo);
   });

@@ -61,6 +61,8 @@ export type PropsPulsante = {
   onPress: () => void;
   variante?: VariantePulsante;
   icona?: NomeIcona;
+  /** Più alto, a tutta larghezza e con la scritta più grande: l'unica cosa da fare nella pagina. */
+  grande?: boolean;
   disattivato?: boolean;
   /** Mostra l'attesa al posto della scritta e non risponde ai tocchi; la misura non cambia. */
   inCaricamento?: boolean;
@@ -75,6 +77,7 @@ export function Pulsante({
   onPress,
   variante = 'principale',
   icona,
+  grande = false,
   disattivato = false,
   inCaricamento = false,
   etichetta,
@@ -98,7 +101,8 @@ export function Pulsante({
       aria-busy={inCaricamento}
       style={({ pressed }) => [
         {
-          minHeight: a.altezza,
+          minHeight: grande ? tema.misura.pulsanteGrande : a.altezza,
+          width: grande ? '100%' : undefined,
           minWidth: tema.misura.areaToccabileMinima,
           // Mai più largo del suo spazio: con il testo grande il titolo va a capo.
           maxWidth: '100%',
@@ -125,9 +129,17 @@ export function Pulsante({
           opacity: inCaricamento ? 0 : 1,
         }}
       >
-        {icona ? <Icona nome={icona} peso="bold" colore={a.testo} decorativa /> : null}
+        {icona ? (
+          <Icona
+            nome={icona}
+            misura={grande ? 'menu' : 'riga'}
+            peso="bold"
+            colore={a.testo}
+            decorativa
+          />
+        ) : null}
         <Testo
-          stile="pulsante"
+          stile={grande ? 'pulsanteGrande' : 'pulsante'}
           colore={a.testo}
           maxFontSizeMultiplier={scalaMassimaControlli}
           style={{ textAlign: 'center', flexShrink: 1 }}
