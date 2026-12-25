@@ -145,8 +145,14 @@ alter table public.avvisi enable row level security;
 alter table public.avvisi_ricevuti enable row level security;
 revoke all on public.avvisi_automatici, public.avvisi, public.avvisi_ricevuti from anon, authenticated;
 
-alter table public.profili add column auguri_il date;
-comment on column public.profili.auguri_il is
+-- In private e non sul profilo: il proprietario legge tutti i profili, e saprebbe chi l'ha ricevuto.
+create table private.auguri_compleanno (
+  cliente_id uuid primary key references public.profili (id) on delete cascade,
+  il date not null
+);
+alter table private.auguri_compleanno enable row level security;
+revoke all on private.auguri_compleanno from public, anon, authenticated;
+comment on table private.auguri_compleanno is
   'Ultimo augurio di compleanno: per 300 giorni non ne parte un altro, anche cambiando la data di nascita (0083, T5-06). La scrive solo il motore.';
 
 alter table public.impostazioni_salone
@@ -437,6 +443,7 @@ set search_path = ''
 as $$
 declare
   utente uuid := (select auth.uid());
+  oggi date := (select (now() at time zone i.fuso_orario)::date from public.impostazioni_salone i);
 begin
   if utente is null then
     raise exception 'Accesso richiesto' using errcode = '42501';
@@ -452,7 +459,8 @@ begin
         order by r.creato_il desc, r.id), '[]'))
     from (
       select x.* from public.avvisi_ricevuti x
-      where x.cliente_id = utente and x.creato_il > now() - interval '90 days'
+      -- Uno sconto si usa mostrando l'avviso: resta fino all'ultimo giorno in cui vale.
+      where x.cliente_id = utente and (x.creato_il > now() - interval '90 days' or x.sconto_fino_al >= oggi)
       order by x.creato_il desc, x.id
       limit 50
     ) r);
@@ -460,9 +468,9 @@ end;
 $$;
 
 comment on function public.miei_avvisi() is
-  'La campanella del cliente: i suoi avvisi degli ultimi 90 giorni, al più 50, e quanti da leggere (0083). "adesso" è l''ora del server, da rimandare a segna_avvisi_letti.';
+  'La campanella del cliente: i suoi avvisi degli ultimi 90 giorni, o con uno sconto ancora valido, al più 50, e quanti da leggere (0083). "adesso" è l''ora del server.';
 
-create function public.segna_avvisi_letti(fino_a timestamptz)
+create function public.segna_avvisi_letti(ids uuid[])
 returns void
 language plpgsql
 security definer
@@ -472,16 +480,16 @@ begin
   if (select auth.uid()) is null then
     raise exception 'Accesso richiesto' using errcode = '42501';
   end if;
-  if fino_a is null then
-    perform private.rifiuta('parametri_non_validi', 'Manca fino a quando');
+  if ids is null or cardinality(ids) > 100 then
+    perform private.rifiuta('parametri_non_validi', 'Quali avvisi?');
   end if;
   update public.avvisi_ricevuti r set letto_il = now()
-  where r.cliente_id = (select auth.uid()) and r.letto_il is null and r.creato_il <= fino_a;
+  where r.cliente_id = (select auth.uid()) and r.letto_il is null and r.id = any (ids);
 end;
 $$;
 
-comment on function public.segna_avvisi_letti(timestamptz) is
-  'Segna letti i propri avvisi arrivati fino a quel momento: uno arrivato mentre si guarda resta da leggere (0083).';
+comment on function public.segna_avvisi_letti(uuid[]) is
+  'Segna letti i propri avvisi mostrati, per id: con un orario diventerebbe letto anche uno scritto un attimo prima e arrivato dopo (0083). Gli id di altri si ignorano.';
 
 -- Lo scarico dei dati (GDPR artt. 15 e 20): gli avvisi ricevuti e l'ultimo augurio.
 create or replace function public.esporta_miei_dati()
@@ -503,12 +511,13 @@ begin
       select jsonb_agg(jsonb_build_object('file', l.file, 'il', l.consenso_il) order by l.consenso_il, l.id)
       from public.lavori l
       where l.consenso_da = utente), '[]'),
-    'ultimi_auguri_il', (select p.auguri_il from public.profili p where p.id = utente),
+    'ultimi_auguri_il', (select g.il from private.auguri_compleanno g where g.cliente_id = utente),
     'avvisi_ricevuti', coalesce((
       select jsonb_agg(jsonb_build_object(
           'tipo', coalesce(r.automatico, 'avviso'), 'titolo', r.titolo, 'testo', r.testo,
           'sconto_percento', r.sconto_percento, 'sconto_fino_al', r.sconto_fino_al,
-          'ricevuto_il', r.creato_il, 'letto_il', r.letto_il)
+          -- Per "non ti vediamo" è il giorno dell'ultima visita, quello su cui l'avviso si basa.
+          'giorno', r.occorrenza, 'ricevuto_il', r.creato_il, 'letto_il', r.letto_il)
         order by r.creato_il, r.id)
       from public.avvisi_ricevuti r where r.cliente_id = utente), '[]'));
 end;
@@ -529,6 +538,7 @@ begin
   delete from public.avvisi_ricevuti r where r.id in (
     select y.id from public.avvisi_ricevuti y
     where y.creato_il < now() - interval '90 days'
+      and (y.sconto_fino_al is null or y.sconto_fino_al < current_date - 1)
     order by y.id for update skip locked);
   get diagnostics n = row_count;
   return n;
@@ -536,7 +546,7 @@ end;
 $$;
 
 comment on function private.pulisci_avvisi_ricevuti() is
-  'Toglie gli avvisi ricevuti da più di 90 giorni (0083). La lancia infra/scripts/pulizia-registro.sh ogni notte.';
+  'Toglie gli avvisi ricevuti da più di 90 giorni, con lo sconto finito (0083). La lancia infra/scripts/pulizia-registro.sh ogni notte.';
 
 -- ---------------------------------------------------------------------------------------------
 -- Permessi
@@ -549,11 +559,11 @@ revoke all on function
   public.salone_avvisi(),
   public.salva_avviso_automatico(text, boolean, text, text, text, time, boolean, integer, integer, integer, timestamptz),
   public.salva_avviso(uuid, text, text, text, boolean, text, integer, uuid, timestamptz, uuid, timestamptz),
-  public.annulla_avviso(uuid, timestamptz), public.miei_avvisi(), public.segna_avvisi_letti(timestamptz)
+  public.annulla_avviso(uuid, timestamptz), public.miei_avvisi(), public.segna_avvisi_letti(uuid[])
 from public, anon;
 grant execute on function
   public.salone_avvisi(),
   public.salva_avviso_automatico(text, boolean, text, text, text, time, boolean, integer, integer, integer, timestamptz),
   public.salva_avviso(uuid, text, text, text, boolean, text, integer, uuid, timestamptz, uuid, timestamptz),
-  public.annulla_avviso(uuid, timestamptz), public.miei_avvisi(), public.segna_avvisi_letti(timestamptz)
+  public.annulla_avviso(uuid, timestamptz), public.miei_avvisi(), public.segna_avvisi_letti(uuid[])
 to authenticated;

@@ -77,7 +77,7 @@ $$;
 create function pg_temp.pulito() returns void language sql as $$
   delete from public.avvisi_ricevuti; delete from public.avvisi; delete from public.appuntamenti;
   update public.avvisi_automatici set attivo = false, attivo_da = null;
-  update public.profili set auguri_il = null where auguri_il is not null;
+  delete from private.auguri_compleanno;
 $$;
 
 -- ---------------------------------------------------------------------------------------------

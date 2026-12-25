@@ -58,7 +58,7 @@ async function avvisiClientiSottoCarico({ dati, psql, query, come, q, verifica, 
     query(`select
       (select count(*) from (select 1 from public.avvisi_ricevuti where cliente_id in ${NOSTRI} group by cliente_id having count(*) > 2) x)
       || ' ' || (select count(*) from public.avvisi a where a.titolo like 'Stress %' and a.stato <> 'annullato'
-                 and a.inviati < (select count(*) from public.avvisi_ricevuti r where r.avviso_id = a.id))`)[0];
+                 and a.inviati <> (select count(*) from public.avvisi_ricevuti r where r.avviso_id = a.id))`)[0];
 
   pulisci(query, q);
   let clienti = [];
@@ -115,10 +115,24 @@ async function avvisiClientiSottoCarico({ dati, psql, query, come, q, verifica, 
       'avvisi: il motore mentre 200 account si eliminano e altri spengono il consenso: nessuno stallo, l’invio finisce',
       JSON.stringify(corsa.errori),
     );
+    // Il quattro ha contato anche chi poi ha eliminato l'account: i suoi totali non tornano per forza.
+    query(`delete from public.avvisi where titolo = 'Stress quattro'`);
+    query(scritto('quinto') + motore(1000).repeat(3));
+    const [senza, con] =
+      query(`select count(*) filter (where not p.consenso_promozioni) || ' ' || count(*) filter (where p.consenso_promozioni)
+      from public.avvisi_ricevuti r join public.avvisi a on a.id = r.avviso_id join public.profili p on p.id = r.cliente_id where a.titolo = 'Stress quinto'`)[0].split(
+        ' ',
+      );
+    verifica(
+      senza === '0' && Number(con) > 0 && invarianti() === '0 0',
+      'avvisi: chi ha spento il consenso durante un invio non riceve più niente, gli altri sì',
+      `senza consenso ${senza}, con ${con}`,
+    );
 
     // 3. Il proprietario ferma l'avviso mentre il motore spedisce e i clienti leggono.
     query(`delete from public.avvisi where titolo like 'Stress %'`);
     let storti = 0;
+    let fermati = 0;
     const visti = {};
     const restano = query(
       `select id from public.profili where id in ${NOSTRI} and consenso_promozioni order by id limit 40`,
@@ -132,21 +146,27 @@ async function avvisiClientiSottoCarico({ dati, psql, query, come, q, verifica, 
         `select pg_sleep(0.0${giro + 1}) \\g /dev/null\n${come(dati.proprietario, `select public.annulla_avviso(${q(avviso)}, ${q(versione)}) \\g /dev/null`)}`,
         restano
           .map((c) =>
-            come(c, "select public.segna_avvisi_letti(now() + interval '1 day') \\g /dev/null"),
+            come(
+              c,
+              "select public.segna_avvisi_letti(array(select (a ->> 'id')::uuid from jsonb_array_elements(public.miei_avvisi() -> 'avvisi') a)) \\g /dev/null",
+            ),
           )
           .join(''),
       ]);
       for (const [m, n] of Object.entries(ferma.errori)) visti[m] = (visti[m] ?? 0) + n;
-      const [resto] =
-        query(`select (a.stato = 'annullato' and a.inviati = (select count(*) from public.avvisi_ricevuti r where r.avviso_id = a.id))
-        or a.stato in ('in_invio', 'inviato') from public.avvisi a where a.id = ${q(avviso)}`);
-      if (resto !== 't' || !soli(ferma.errori, ["L'avviso è già concluso"])) storti += 1;
+      // Il motore ripassa: un avviso fermato non deve aggiungere nessuno.
+      query(motore(1000).repeat(2));
+      const [stato, torna] =
+        query(`select a.stato || ' ' || (a.inviati = (select count(*) from public.avvisi_ricevuti r where r.avviso_id = a.id))
+        from public.avvisi a where a.id = ${q(avviso)}`)[0].split(' ');
+      if (stato === 'annullato') fermati += 1;
+      if (torna !== 'true' || !soli(ferma.errori, ["L'avviso è già concluso"])) storti += 1;
       query(`delete from public.avvisi where id = ${q(avviso)}`);
     }
     verifica(
-      storti === 0,
+      storti === 0 && fermati > 0,
       'avvisi: fermato mentre parte e mentre i clienti leggono: nessuno stallo, dopo non parte più, il conto torna',
-      JSON.stringify(visti),
+      `fermati ${fermati} su 4; ${JSON.stringify(visti)}`,
     );
 
     // 4. Lo stesso avviso salvato dieci volte insieme, e venti nuovi con 15 posti liberi su 20.
@@ -197,9 +217,15 @@ analyze public.profili; analyze public.appuntamenti; analyze public.avvisi_ricev
       `select (select count(*) from public.profili) || ' clienti, ' || (select count(*) from public.appuntamenti) || ' appuntamenti, ' || (select count(*) from public.avvisi_ricevuti) || ' avvisi ricevuti'`,
     );
     console.log(`     avvisi: ${quanti}`);
-    const prova = (nome, limite, sql, chi) => {
+    const prova = (nome, limite, sql, chi, opzioni) => {
       const esito = misuraEntro(soglia(limite), () =>
-        mediana(tempiDa(query(chi ? come(chi, copioneTempi(sql)) : copioneTempi(sql), ['-tA']))),
+        mediana(
+          tempiDa(
+            query(chi ? come(chi, copioneTempi(sql, opzioni)) : copioneTempi(sql, opzioni), [
+              '-tA',
+            ]),
+          ),
+        ),
       );
       verifica(esito.ok, `avvisi: ${nome} sotto ${soglia(limite)} ms`, esito.dettaglio);
     };
@@ -222,7 +248,10 @@ analyze public.profili; analyze public.appuntamenti; analyze public.avvisi_ricev
     query(
       `update public.avvisi_automatici set attivo = true, attivo_da = '2020-01-01' where tipo = 'natale'`,
     );
-    prova('un lotto da 500', 400, `select private.accoda_avvisi_alle(500, ${natale})`);
+    // Dodici lotti sulla stessa connessione, come il postino: dal sesto Postgres può cambiare piano.
+    prova('un lotto da 500', 400, `select private.accoda_avvisi_alle(500, ${natale})`, null, {
+      volte: 11,
+    });
     query(`select private.accoda_avvisi_alle(20000, ${natale})`);
     query('analyze public.avvisi_ricevuti;');
     prova(

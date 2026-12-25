@@ -202,6 +202,7 @@ begin
   from (
     select p.id, case when a.tipo = 'assenza' then v.giorno else oggi end as occorrenza
     from public.profili p
+    left join private.auguri_compleanno g on a.tipo = 'compleanno' and g.cliente_id = p.id
     left join private.ultime_visite(adesso) v on a.tipo = 'assenza' and v.cliente_id = p.id
     -- Il nome intero ("Maria Teresa") vince sulla prima parola ("Maria").
     left join private.onomastici o on a.tipo = 'onomastico'
@@ -213,7 +214,7 @@ begin
         -- Prima il mese, che costa poco: gli auguri cadono sempre nel mese di nascita.
         when 'compleanno' then extract(month from p.data_nascita) = extract(month from oggi)
           and private.giorno_auguri(p.data_nascita, extract(year from oggi)::integer) = oggi
-          and (p.auguri_il is null or p.auguri_il < oggi - 300)
+          and (g.il is null or g.il < oggi - 300)
         when 'onomastico' then o.mese = extract(month from oggi) and o.giorno = extract(day from oggi)
         -- Sette giorni di finestra: accenderlo non scrive a chi manca da anni, e un giorno di fermo
         -- non perde nessuno.
@@ -231,8 +232,10 @@ begin
     select p.id, p.nome
     from public.profili p
     where p.id in (
+      -- Un join e non "= any": con il piano generico l'elenco si scorrerebbe tutto per ogni cliente.
       select m.cliente_id from private.clienti_ammessi(a.tipo = 'assenza', adesso) m
-      where not m.al_limite and m.cliente_id = any (nuovi))
+      join unnest(nuovi) n (id) on n.id = m.cliente_id
+      where not m.al_limite)
     order by p.id
     limit quanti
     -- Un account che si sta eliminando si salta, invece di far fallire tutto il lotto.
@@ -249,10 +252,10 @@ begin
   select count(*) into scritti from scritte;
 
   if a.tipo = 'compleanno' and scritti > 0 then
-    update public.profili p set auguri_il = oggi
-    where p.auguri_il is distinct from oggi and p.id in (
-      select r.cliente_id from public.avvisi_ricevuti r
-      where r.automatico = 'compleanno' and r.occorrenza = oggi);
+    insert into private.auguri_compleanno (cliente_id, il)
+    select r.cliente_id, oggi from public.avvisi_ricevuti r
+    where r.automatico = 'compleanno' and r.occorrenza = oggi
+    on conflict (cliente_id) do update set il = excluded.il;
   end if;
   return scritti;
 end;
