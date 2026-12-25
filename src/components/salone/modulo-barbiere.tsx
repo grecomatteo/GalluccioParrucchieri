@@ -244,6 +244,7 @@ function Modulo({
 
   return (
     <Contenitore
+      avviso={avviso}
       piede={
         <Pulsante
           titolo={nuovo ? 'Aggiungi barbiere' : 'Salva'}
