@@ -1,6 +1,8 @@
+import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
+import pacchetto from '../../../package.json';
 import config, { fileDeiFont } from '../../../app.config';
 import { fontDelSito } from '@/theme/caricamento-font.web';
 import { fileFont, nomeFont } from '@/theme/font';
@@ -88,6 +90,41 @@ describe('permessi Android', () => {
         'android.permission.WRITE_EXTERNAL_STORAGE',
       ]),
     );
+  });
+});
+
+describe('fotocamera', () => {
+  // La configurazione nativa come la scriverebbe il prebuild, dopo tutti i plugin.
+  const nativa = JSON.parse(
+    execFileSync('npx', ['expo', 'config', '--type', 'introspect', '--json'], {
+      cwd: radice,
+      encoding: 'utf8',
+      maxBuffer: 32 * 1024 * 1024,
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }),
+  );
+  const { android } = nativa._internal.modResults;
+
+  it('iPhone: un testo solo con i due usi, niente microfono', () => {
+    const { infoPlist } = nativa.ios;
+    expect(infoPlist.NSCameraUsageDescription).toMatch(/QR del premio.*foto di un barbiere/);
+    expect(infoPlist.NSMicrophoneUsageDescription).toBeUndefined();
+  });
+
+  it('Android: fotocamera sì, microfono tolto, lettore di documenti di Google spento', () => {
+    type Voce = { $: Record<string, string> };
+    const permessi = android.manifest.manifest['uses-permission'] as Voce[];
+    const voce = (nome: string) =>
+      permessi.filter((p) => p.$['android:name'] === `android.permission.${nome}`);
+    expect(voce('CAMERA')).toHaveLength(1);
+    for (const p of voce('RECORD_AUDIO')) expect(p.$['tools:node']).toBe('remove');
+    expect(android.gradleProperties).toContainEqual({
+      type: 'property',
+      key: 'expo.camera.document-scanner-enabled',
+      value: 'false',
+    });
+    // Già compilato il modulo porta con sé il lettore di documenti e ignora la proprietà.
+    expect(pacchetto.expo.autolinking.android.buildFromSource).toContain('expo-camera');
   });
 });
 

@@ -64,7 +64,14 @@ export function MenuGestionale({ state, navigateToTab, insets }: BottomTabBarPro
     );
   }
 
-  return <MenuInBasso voci={voci} attiva={attiva} onSeleziona={seleziona} />;
+  return (
+    <MenuInBasso
+      voci={voci}
+      attiva={attiva}
+      onSeleziona={seleziona}
+      sopra={state.routes[state.index]?.key}
+    />
+  );
 }
 
 /**
