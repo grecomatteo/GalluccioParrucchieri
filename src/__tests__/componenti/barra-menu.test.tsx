@@ -1,12 +1,7 @@
 import { fireEvent, render, renderHook, screen } from '@testing-library/react-native';
 import { Dimensions, Platform, StyleSheet } from 'react-native';
 
-import {
-  BarraMenu,
-  scalaMassimaNomeVoce,
-  useMargineBarraMenu,
-  type VoceMenu,
-} from '@/components/barra-menu';
+import { BarraMenu, useMargineBarraMenu, type VoceMenu } from '@/components/barra-menu';
 import { Icona } from '@/components/icona';
 import { tema } from '@/theme';
 
@@ -39,12 +34,14 @@ describe('BarraMenu', () => {
     jest.restoreAllMocks();
   });
 
-  it("la voce attiva ha l'icona piena e il nome chiaro, le altre no", async () => {
+  it('solo icone: niente scritte, piena quella attiva; i nomi li legge lo screen reader', async () => {
     await render(<BarraMenu voci={voci} attiva="home" onSeleziona={() => {}} />);
     const pesi = jest.mocked(Icona).mock.calls.map(([props]) => props.peso);
     expect(pesi.slice(-4)).toEqual(['fill', 'regular', 'regular', 'regular']);
-    expect(screen.getByText('Home')).toHaveStyle({ color: tema.colori.testo });
-    expect(screen.getByText('Profilo')).toHaveStyle({ color: tema.colori.testoSecondario });
+    for (const { nome } of voci) {
+      expect(screen.queryByText(nome)).toBeNull();
+      expect(screen.getByRole('tab', { name: nome })).toBeOnTheScreen();
+    }
   });
 
   it('toccare una voce dice quale', async () => {
@@ -54,11 +51,11 @@ describe('BarraMenu', () => {
     expect(seleziona).toHaveBeenCalledWith('prenota');
   });
 
-  it('pillola galleggiante: raggio 28, ombra, alta almeno 70; ogni voce almeno 44', async () => {
+  it('pillola galleggiante: ombra, alta almeno 62; ogni voce almeno 44', async () => {
     await render(<BarraMenu voci={voci} attiva="home" onSeleziona={() => {}} />);
     const barra = screen.getByTestId('barra-menu');
     expect(StyleSheet.flatten(barra.props.style)).toMatchObject({
-      borderRadius: tema.raggio.pannello,
+      borderRadius: tema.raggio.pillola,
       minHeight: tema.misura.barraMenu,
       boxShadow: tema.ombra.sospeso,
     });
@@ -69,40 +66,20 @@ describe('BarraMenu', () => {
     }
   });
 
-  it('il nome della voce cresce con il sistema fino al 150%, poi resta su una riga', async () => {
-    await render(<BarraMenu voci={voci} attiva="home" onSeleziona={() => {}} />);
-    const nome = screen.getByText('Prenota');
-    expect(nome.props.maxFontSizeMultiplier).toBe(scalaMassimaNomeVoce);
-    expect(nome.props.numberOfLines).toBe(1);
-  });
-
-  describe('quando i nomi non stanno in riga (prova 0.3.0, P7)', () => {
+  describe('finestra strettissima (sito con lo zoom al 200%)', () => {
     const vera = Dimensions.get('window');
     const finestra = (width: number, fontScale: number) =>
       Dimensions.set({ window: { ...vera, width, fontScale }, screen: { ...vera, width } });
     afterEach(() => Dimensions.set({ window: vera, screen: vera }));
 
-    it.each([
-      ['sito con lo zoom al 200%', 195, 1, false],
-      ['telefono stretto con il testo al massimo', 320, 3.1, false],
-      ['telefono di 360 con il testo al massimo', 360, 3.1, true],
-      ['telefono di 280 a testo normale', 280, 1, true],
-    ])('%s', async (_caso, larghezza, scala, visibili) => {
-      finestra(larghezza, scala);
-      await render(<BarraMenu voci={voci} attiva="home" onSeleziona={() => {}} />);
-      expect(screen.queryAllByText('Prenota')).toHaveLength(visibili ? 1 : 0);
-      // Lo screen reader legge comunque ogni voce.
-      expect(screen.getByRole('tab', { name: 'Prenota' })).toBeOnTheScreen();
-    });
-
     it('sotto i 240 punti ogni voce resta larga almeno 44', async () => {
       finestra(195, 1);
       const { result } = await renderHook(() => useMargineBarraMenu());
       await render(<BarraMenu voci={voci} attiva="home" onSeleziona={() => {}} />);
-      const { paddingHorizontal, borderWidth } = StyleSheet.flatten(
+      const { paddingHorizontal } = StyleSheet.flatten(
         screen.getByTestId('barra-menu').props.style,
       );
-      const perVoce = (195 - 2 * (result.current + paddingHorizontal + borderWidth)) / voci.length;
+      const perVoce = (195 - 2 * (result.current + paddingHorizontal)) / voci.length;
       expect(perVoce).toBeGreaterThanOrEqual(tema.misura.areaToccabileMinima);
     });
   });

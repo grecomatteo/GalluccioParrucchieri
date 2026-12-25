@@ -24,12 +24,12 @@ import { useMenuInAlto } from '@/lib/navigazione/menu-cliente';
 import { adessoServer } from '@/lib/orologio';
 import {
   limiteModifica,
-  prezzoEsteso,
   rigaConferma,
   rigaSpostamento,
   titoloConferma,
   useRegole,
 } from '@/lib/prenotazione';
+import { prezzoInEuro } from '@/lib/prezzo';
 import { collegamentiContatti, useSalone, type DatiSalone } from '@/lib/salone';
 import { tema, useLarghezza } from '@/theme';
 
@@ -235,7 +235,7 @@ function Contenuto({
       <CardValori
         tono="suOro"
         voci={[
-          { etichetta: 'Da pagare in salone', valore: prezzoEsteso(a.prezzoCentesimi) },
+          { etichetta: 'Da pagare in salone', valore: prezzoInEuro(a.prezzoCentesimi) },
           {
             etichetta: 'Disdici o sposta',
             valore: bloccato ? 'solo contattando il salone' : limiteModifica(oreLimite),

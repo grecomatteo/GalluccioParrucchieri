@@ -1,7 +1,7 @@
 // Schermata con un modulo: i campi scorrono e restano visibili sopra la tastiera, il pulsante
 // principale sta in basso e sale con la tastiera, alla sua stessa velocità (ne segue la posizione
 // fotogramma per fotogramma con react-native-keyboard-controller).
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
 import { Platform, View } from 'react-native';
 import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -23,9 +23,24 @@ export type PropsModulo = {
    * raggiunge con Tab (WCAG 2.1.1), come in `ColonnaGestionale`.
    */
   soloTesto?: boolean;
+  /** Comincia con la `Testata`: la freccia sta alla stessa altezza delle altre schermate. */
+  conTestata?: boolean;
+  /** Quando cambia (e c'è), la pagina torna in cima: lì è comparso l'esito di un'azione. */
+  inCimaQuando?: unknown;
 };
 
-export function SchermataModulo({ children, piede, spazioInFondo, soloTesto }: PropsModulo) {
+export function SchermataModulo({
+  children,
+  piede,
+  spazioInFondo,
+  soloTesto,
+  conTestata = false,
+  inCimaQuando,
+}: PropsModulo) {
+  const scorrevole = useRef<ComponentRef<typeof KeyboardAwareScrollView>>(null);
+  useEffect(() => {
+    if (inCimaQuando) scorrevole.current?.scrollTo({ y: 0, animated: false });
+  }, [inCimaQuando]);
   const margini = useSafeAreaInsets();
   const inFondo = spazioInFondo ?? margini.bottom;
   // I campi scorrono sotto il bordo della barra di stato, non sotto l'ora (src/components/zona-sicura).
@@ -33,6 +48,7 @@ export function SchermataModulo({ children, piede, spazioInFondo, soloTesto }: P
   return (
     <View style={{ flex: 1, backgroundColor: tema.colori.sfondo, paddingTop: inAlto }}>
       <KeyboardAwareScrollView
+        ref={scorrevole}
         bottomOffset={tema.misura.pulsantePrincipale + tema.spazio.xl}
         keyboardShouldPersistTaps="handled"
         tabIndex={soloTesto && Platform.OS === 'web' ? 0 : undefined}
@@ -42,7 +58,7 @@ export function SchermataModulo({ children, piede, spazioInFondo, soloTesto }: P
           maxWidth: tema.larghezza.lettura,
           alignSelf: 'center',
           paddingHorizontal: tema.spazio.margineSchermata,
-          paddingTop: tema.spazio.l,
+          paddingTop: conTestata ? tema.spazio.xs : tema.spazio.l,
           paddingBottom: tema.spazio.xl + (piede ? 0 : (spazioInFondo ?? 0)),
           gap: tema.spazio.m,
         }}

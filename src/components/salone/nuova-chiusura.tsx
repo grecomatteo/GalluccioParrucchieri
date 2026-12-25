@@ -380,7 +380,10 @@ function Anteprima({
                   <Testo stile="riga" cifreFisse>{`${quando} · ${x.cliente}`}</Testo>
                   <Testo stile="secondario">
                     {dettagli}
-                    <Testo stile="secondario" colore={x.avviso === 'nessuno' ? 'oro' : undefined}>
+                    <Testo
+                      stile="secondario"
+                      colore={x.avviso === 'nessuno' ? 'pericolo' : undefined}
+                    >
                       {` · ${testiAvviso[x.avviso]}`}
                     </Testo>
                   </Testo>

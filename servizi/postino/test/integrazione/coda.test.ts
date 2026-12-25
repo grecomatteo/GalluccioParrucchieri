@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, beforeEach, test } from 'node:test';
 import pg from 'pg';
-import { creaCoda } from '../../src/coda.ts';
+import { accodaPromemoriaConferma, creaCoda } from '../../src/coda.ts';
 import { creaSpedizioneEmail } from '../../src/email.ts';
 import { creaServizioExpo } from '../../src/expo.ts';
 import { logMuto } from '../../src/log.ts';
@@ -608,4 +608,79 @@ test('tetto del giorno: prima chi non ha telefoni, poi l’appuntamento più vic
   } finally {
     await q('update public.impostazioni_salone set email_al_giorno = $1', [tetto]);
   }
+});
+
+// ---------------------------------------------------------------------------------------------
+// Messaggi senza appuntamento (migrazione 0065)
+
+test('carta piena: arriva sul telefono con i timbri, e la riga si chiude', async () => {
+  const c = await cliente(1);
+  const [carta] = await q<{ id: string }>('select id from public.carte where cliente_id = $1', [
+    c.id,
+  ]);
+  await q(
+    `insert into public.premi (carta_id, sconto_percento, testo, timbri_spesi)
+     values ($1, 20, 'prova', 10)`,
+    [carta!.id],
+  );
+  // I dieci minuti passati, e un fuso in cui adesso è mezzogiorno: niente ore di silenzio.
+  await q(
+    `update private.coda_notifiche set invia_dopo = now(), previsto_il = now() where destinatario_id = $1`,
+    [c.id],
+  );
+  const [prima] = await q<{ fuso_orario: string }>(
+    'select fuso_orario from public.impostazioni_salone',
+  );
+  const scarto = 12 - new Date().getUTCHours();
+  try {
+    await q('update public.impostazioni_salone set fuso_orario = $1', [
+      `Etc/GMT${scarto > 0 ? '-' : '+'}${Math.abs(scarto)}`,
+    ]);
+    await postino().giro();
+  } finally {
+    await q('update public.impostazioni_salone set fuso_orario = $1', [prima!.fuso_orario]);
+  }
+  const arrivati = finto.messaggi().filter((m) => m.to === c.token[0]);
+  assert.equal(arrivati.length, 1);
+  assert.match(arrivati[0]!.body, /^Hai completato i 10 timbri\./);
+  assert.deepEqual(arrivati[0]!.data, { tipo: 'premio_pronto' });
+  const [riga] = await q(
+    'select stato::text from private.coda_notifiche where destinatario_id = $1',
+    [c.id],
+  );
+  assert.equal(riga!.stato, 'inviata');
+});
+
+test('giornata da confermare: telefono ed email al proprietario, una volta sola', async () => {
+  const p = await cliente(1);
+  const c = await cliente(0);
+  await q(`insert into public.ruoli_utente (utente_id, ruolo) values ($1, 'proprietario')`, [p.id]);
+  await q(
+    `insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo)
+     values ($1, $2, $3, tstzrange(now() - interval '2 hours', null, '[)'))`,
+    [c.id, barbiere, servizio],
+  );
+  await q(`delete from private.coda_notifiche`);
+  await q(
+    `insert into private.coda_notifiche (destinatario_id, tipo, canale, giornata, previsto_il)
+     select $1, 'fine_giornata', 'push_e_email',
+            ((now() - interval '2 hours') at time zone fuso_orario)::date, now()
+     from public.impostazioni_salone`,
+    [p.id],
+  );
+  const pool = poolPostino();
+  await postino(pool).giro();
+  await postino(pool).giro();
+  const arrivati = finto.messaggi().filter((m) => m.to === p.token[0]);
+  assert.equal(arrivati.length, 1);
+  assert.match(arrivati[0]!.body, /^Hai \d+ appuntament[io] da confermare\.$/);
+  const [riga] = await q(
+    'select stato::text, errore from private.coda_notifiche where destinatario_id = $1',
+    [p.id],
+  );
+  assert.deepEqual(riga, { stato: 'inviata', errore: null });
+  assert.equal(smtp.ricevute.length, 1);
+  // Il ruolo del postino può davvero accodare da solo.
+  assert.equal(typeof (await accodaPromemoriaConferma(pool)), 'number');
+  await q('delete from public.ruoli_utente where utente_id = $1', [p.id]);
 });

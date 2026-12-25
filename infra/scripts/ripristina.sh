@@ -1,6 +1,7 @@
 #!/bin/sh
 # Ripristina un backup di backup.sh (dati di auth, storage, public, private e file) su un backend NUOVO (volumi vuoti), già avviato con
-# compose.sh up -d e con le migrazioni applicate (migrazioni.sh). Si ferma se trova utenti.
+# compose.sh up -d e con le stesse migrazioni del backup (migrazioni.sh --fino-a <ultima del backup>).
+# Si ferma se trova utenti o uno schema diverso. Dopo, migrazioni.sh applica quelle più nuove.
 # Poi rifà l'eliminazione degli account eliminati dopo quel backup (VPS-05): legge gli elenchi
 # account_eliminati.csv del backup stesso e di tutti i backup più recenti nella stessa cartella,
 # più gli elenchi passati a mano (per esempio esportati dal database vecchio, se si legge ancora).
@@ -38,6 +39,32 @@ done
 utenti="$(psql_db -At -c 'select count(*) from auth.users')"
 [ "$utenti" = "0" ] || { echo "Il database ha già $utenti utenti: ripristino solo su un backend nuovo." >&2; exit 1; }
 
+# Lo schema dev'essere quello del backup (revisione R2 della tappa 4). Su uno più nuovo una colonna
+# tolta ferma il caricamento (la 0067), e quando il caricamento riesce è peggio: le conversioni dei
+# dati fatte dalle migrazioni in mezzo restano saltate per sempre, senza nessun errore.
+# I backup senza elenco vengono dagli script fino alla 0.3.0, quindi da prima della 0053.
+PRIMA_DELLA_0_4_0=20261223220815
+qui="$(psql_db -At -c 'select version from supabase_migrations.schema_migrations order by version')"
+ultima_qui="$(printf '%s\n' "$qui" | tail -n 1)"
+ultima_la=""
+if [ -r "$SRC/migrazioni.txt" ]; then
+  if [ "$qui" != "$(cat "$SRC/migrazioni.txt")" ]; then
+    ultima_la="$(tail -n 1 "$SRC/migrazioni.txt")"
+    echo "Schema diverso: il backup arriva alla migrazione $ultima_la, questo database alla $ultima_qui." >&2
+  fi
+elif printf '%s\n' "$qui" | grep -qx "$PRIMA_DELLA_0_4_0"; then
+  ultima_la="<versione>"
+  echo "Backup senza migrazioni.txt, fatto dalla 0.3.0 o prima: questo database è più nuovo." >&2
+  echo "<versione> è l'ultima migrazione del tag di allora: git ls-tree --name-only <tag> supabase/migrations/" >&2
+else
+  echo "Attenzione: backup senza migrazioni.txt (0.3.0 o prima): non posso controllare che lo schema sia lo stesso." >&2
+fi
+if [ -n "$ultima_la" ]; then
+  echo "Non ho caricato niente. Su volumi vuoti: compose.sh up -d, migrazioni.sh --fino-a $ultima_la," >&2
+  echo "di nuovo ripristina.sh, poi migrazioni.sh (docs/guida/produzione.md, Backup e ripristino)." >&2
+  exit 1
+fi
+
 # Le migrazioni possono aver inserito righe (le impostazioni del salone, dalla 0013 il bucket
 # delle foto): si svuotano public, private e le tabelle di storage (non il suo registro delle
 # migrazioni, che il backup non contiene) e si caricano i dati salvati. Poi, con i trigger di nuovo attivi
@@ -73,9 +100,13 @@ trap 'rm -f "$esito"' EXIT
 riapplicate="$(sed -n 's/^RIAPPLICATE=//p' "$esito")"
 [ -n "$riapplicate" ] || { echo "Ripristino senza esito delle eliminazioni: controlla a mano." >&2; exit 1; }
 
+# Il dump non porta le statistiche: finché l'autovacuum non passa, Postgres crede vuote le tabelle
+# appena caricate e può scegliere letture cento volte più lente (revisione R1 della tappa 4).
+psql_db -c "set client_min_messages = error; analyze;"
+
 if [ -r "$SRC/storage.tar.gz" ]; then
   gzip -t "$SRC/storage.tar.gz"
   $COMPOSE exec -T storage tar -C /var/lib/storage -xzf - < "$SRC/storage.tar.gz"
 fi
 echo "Account eliminati dopo il backup e tolti di nuovo: $riapplicate."
-echo "Ripristino completato: utenti $(psql_db -At -c 'select count(*) from auth.users'). Prova un login dall'app."
+echo "Ripristino completato: utenti $(psql_db -At -c 'select count(*) from auth.users'). Ora migrazioni.sh, poi prova un login dall'app."

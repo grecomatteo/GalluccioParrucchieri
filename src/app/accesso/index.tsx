@@ -20,6 +20,7 @@ import { TitoloPagina } from '@/components/titolo-pagina';
 import { accediConAppleIos, accediConProvider, type Esito } from '@/lib/accesso/azioni';
 import { useProvider } from '@/lib/accesso/provider';
 import { metadatiNascosti } from '@/lib/navigazione/metadati';
+import { useEsciDallAccesso } from '@/lib/navigazione/dopo-accesso';
 import { dimenticaRitorno, vaiDopoAccesso } from '@/lib/ritorno';
 import { useSessione } from '@/lib/sessione';
 import { tema, useLarghezza } from '@/theme';
@@ -55,11 +56,12 @@ export default function Benvenuto() {
   const inVista = useIsFocused();
   const utente = sessione?.user.id;
   const giaPartito = useRef(false);
+  const esciDallAccesso = useEsciDallAccesso();
   useEffect(() => {
     if (!utente || !inVista || giaPartito.current) return;
     giaPartito.current = true;
-    vaiDopoAccesso();
-  }, [utente, inVista]);
+    void esciDallAccesso();
+  }, [utente, inVista, esciDallAccesso]);
 
   // Chi chiude il benvenuto senza entrare non lascia una scheda da ricordare a un accesso futuro.
   const collegato = useRef(false);
@@ -94,7 +96,6 @@ export default function Benvenuto() {
   // Mentre si legge la sessione, o si sta già andando via perché c'è, e mentre arrivano i
   // provider: al posto dei pulsanti le loro sagome, così la schermata non cambia forma.
   const inAttesa = caricamento || Boolean(sessione) || (configurato && inLettura);
-  const allineamento = centrato ? 'center' : 'flex-start';
   // Sul telefono si tocca, al computer si clicca: il titolo dice "passi" sul sito.
   const titolo = Platform.OS === 'web' ? 'Prenota in tre passi.' : 'Prenota in tre tocchi.';
 
@@ -131,14 +132,9 @@ export default function Benvenuto() {
               <Logo posto="benvenuto" />
             </View>
 
-            <View style={{ gap: tema.spazio.s, alignItems: allineamento }}>
-              <Titolo livello="xl" style={centrato && { textAlign: 'center' }}>
-                {titolo}
-              </Titolo>
-              <Testo stile="secondario" style={centrato && { textAlign: 'center' }}>
-                Scegli il servizio, il barbiere e l&apos;orario. Niente telefonate.
-              </Testo>
-            </View>
+            <Titolo livello="xl" style={centrato && { textAlign: 'center' }}>
+              {titolo}
+            </Titolo>
 
             <View style={{ alignItems: 'center', gap: tema.spazio.l }}>
               {configurato ? (

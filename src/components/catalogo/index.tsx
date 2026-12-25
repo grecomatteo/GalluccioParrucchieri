@@ -106,7 +106,7 @@ export function Catalogo() {
       <Sezione nome="Testo">
         {stili.map((stile) => (
           <Testo key={stile} stile={stile} cifreFisse={stile === 'numero'}>
-            {stile === 'numero' ? '17:30 · 22€' : `Stile ${stile}: Sfumatura con Luigi`}
+            {stile === 'numero' ? '17:30 · 22 €' : `Stile ${stile}: Sfumatura con Luigi`}
           </Testo>
         ))}
         <Etichetta>Prossimo appuntamento</Etichetta>
@@ -114,6 +114,7 @@ export function Catalogo() {
 
       <Sezione nome="Pulsanti">
         <Pulsante titolo="Conferma" onPress={nulla} />
+        <Pulsante titolo="Prenota" icona="prenota" grande onPress={nulla} />
         <Pulsante titolo="Conferma" onPress={nulla} inCaricamento />
         <Pulsante titolo="Conferma" onPress={nulla} disattivato />
         <Pulsante titolo="Indicazioni" icona="indicazioni" variante="secondario" onPress={nulla} />
@@ -126,7 +127,7 @@ export function Catalogo() {
           etichetta="Prossimo appuntamento"
           titolo="Gio · 17:30"
           sottotitolo="Sfumatura e barba con Luigi"
-          numeroDiSfondo="28€"
+          numeroDiSfondo="28 €"
         >
           <Pulsante titolo="Aggiungi al calendario" variante="secondario" onPress={nulla} />
         </CardEvidenziata>
@@ -203,13 +204,13 @@ export function Catalogo() {
               nome: 'Taglio',
               durata: '30 min',
               descrizione: 'Forbici o macchinetta',
-              prezzo: '18€',
+              prezzo: '18 €',
             },
             {
               nome: 'Sfumatura',
               durata: '40 min',
               descrizione: 'Bassa, media o alta',
-              prezzo: '22€',
+              prezzo: '22 €',
             },
           ].map((s) => (
             <RigaSelezionabile
@@ -225,7 +226,7 @@ export function Catalogo() {
           <RigaSelezionabile
             titolo="Barba"
             dettaglio="20 min"
-            valore="12€"
+            valore="12 €"
             nota="Ne hai già uno: Gio 10 · 17:30"
             selezionata={false}
             onPress={nulla}

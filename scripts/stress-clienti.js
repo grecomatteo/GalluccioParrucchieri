@@ -8,7 +8,7 @@
 //   futuro resta senza scheda.
 'use strict';
 
-const { copioneTempi, tempiDa, mediana, soglia } = require('./stress-tempi');
+const { copioneTempi, tempiDa, mediana, soglia, misuraEntro } = require('./stress-tempi');
 
 const GIRI = 10;
 const NOMI = [
@@ -219,12 +219,14 @@ vacuum (analyze) public.profili;
 vacuum (analyze) public.clienti_senza_app;
 vacuum (analyze) public.appuntamenti;`);
     const misura = (testo) =>
-      mediana(
-        tempiDa(
-          query(
-            come(
-              dati.proprietario,
-              copioneTempi(`select * from public.cerca_clienti(${q(testo)})`, { volte: 9 }),
+      misuraEntro(soglia(20), () =>
+        mediana(
+          tempiDa(
+            query(
+              come(
+                dati.proprietario,
+                copioneTempi(`select * from public.cerca_clienti(${q(testo)})`, { volte: 9 }),
+              ),
             ),
           ),
         ),
@@ -239,38 +241,83 @@ vacuum (analyze) public.appuntamenti;`);
     };
     console.log(
       `     cerca_clienti con 5.000 clienti dell'app e 3.000 senza app: ${Object.entries(casi)
-        .map(([t, ms]) => `"${t}" ${ms} ms`)
+        .map(([t, { ms }]) => `"${t}" ${ms} ms`)
         .join(', ')} (mediane)`,
     );
     // La pulizia notturna con lo storico sbilanciato (migliaia di appuntamenti sulla scheda del
     // banco): una lettura degli appuntamenti per scheda costerebbe secondi. Annullata ogni volta.
-    const pulizia = mediana(
-      tempiDa(
-        query(
-          copioneTempi('begin;\nselect private.pulisci_clienti_senza_app();\nrollback', {
-            volte: 5,
-          }),
+    // La ricerca costa circa 6 ms: il resto è togliere davvero le 300 schede con lo storico vecchio.
+    const pulizia = misuraEntro(soglia(100), () =>
+      mediana(
+        tempiDa(
+          query(
+            copioneTempi('begin;\nselect private.pulisci_clienti_senza_app();\nrollback', {
+              volte: 5,
+            }),
+          ),
         ),
       ),
     );
-    console.log(`     pulizia notturna delle schede con 3.000 schede: ${pulizia} ms (mediana)`);
+    console.log(`     pulizia notturna delle schede con 3.000 schede: ${pulizia.ms} ms (mediana)`);
+    verifica(pulizia.ok, 'pulizia notturna delle schede sotto i 100 ms', pulizia.dettaglio);
+    const lente = Object.entries(casi).filter(([, tempo]) => !tempo.ok);
     verifica(
-      pulizia < soglia(100),
-      'pulizia notturna delle schede sotto i 100 ms',
-      `${pulizia} ms, soglia ${soglia(100)} ms`,
-    );
-    const peggiore = Math.max(...Object.values(casi));
-    verifica(
-      peggiore < soglia(20),
+      lente.length === 0,
       'cerca_clienti sotto i 20 ms con 8.000 persone',
-      `peggiore ${peggiore} ms, soglia ${soglia(20)} ms`,
+      lente.map(([testo, { dettaglio }]) => `"${testo}" ${dettaglio}`).join('; ') ||
+        `peggiore ${Math.max(...Object.values(casi).map(({ ms }) => ms))} ms, soglia ${soglia(20)} ms`,
     );
+    prestazioniElenco({ dati, query, come, q, verifica }, schede);
   } finally {
     query(`delete from public.appuntamenti where cliente_senza_app_id = any (array[${schede.map(q).join(',')}]::uuid[]);
 delete from public.clienti_senza_app where id = any (array[${schede.map(q).join(',')}]::uuid[]);
 create temporary table ricerca_via as select id from auth.users where email like 'ricerca%@stress.test';
 delete from auth.users where id in (select id from ricerca_via);
 delete from private.account_eliminati where id in (select id from ricerca_via);`);
+  }
+}
+
+/** Elenco, scheda e storico (0056), con le 8.000 persone di prestazioniRicerca. */
+function prestazioniElenco({ dati, query, come, q, verifica }, schede) {
+  // Uno su dieci con uno sconto pronto.
+  query(`select private.muovi_carta(c.id, 'a_mano', 12) from public.carte c
+where c.cliente_senza_app_id = any (array[${schede
+    .filter((_, i) => i % 10 === 0)
+    .map(q)
+    .join(',')}]::uuid[]) \\g /dev/null
+vacuum (analyze) public.carte;
+vacuum (analyze) public.premi;`);
+  // Dove comincia la pagina 50: la chiave della riga 2.450.
+  const [pagina50] = query(`select jsonb_build_object('nome', x.chiave, 'id', x.id) from (
+  select private.chiave_nome(nome_normalizzato, cognome_normalizzato) collate "C" as chiave, id from public.profili
+  union all
+  select private.chiave_nome(nome_normalizzato, cognome_normalizzato), id from public.clienti_senza_app
+) x order by x.chiave, x.id offset 2449 limit 1`);
+  // La scheda del banco: migliaia di appuntamenti, molto oltre un cliente vero.
+  const banco = dati.bancoDi(dati.barbieri[0]);
+  const [quanti] = query(
+    `select count(*) from public.appuntamenti where cliente_senza_app_id = ${q(banco)}`,
+  );
+  const elenco = (testo, filtro, dopo = 'null') =>
+    `select public.elenco_clienti(${q(testo)}, ${q(filtro)}, ${dopo})`;
+  for (const [nome, sql, limite] of [
+    ['elenco_clienti, prima pagina', elenco('', 'tutti'), 30],
+    ['elenco_clienti, pagina 50', elenco('', 'tutti', `${q(pagina50)}::jsonb`), 30],
+    ['elenco_clienti, sconto pronto', elenco('', 'premio_pronto'), 30],
+    ['elenco_clienti, "mar" senza app', elenco('mar', 'senza_app'), 30],
+    ['scheda_cliente', `select public.scheda_cliente(${q(schede[9])})`, 20],
+    ['storico_cliente', `select public.storico_cliente(${q(schede[9])})`, 25],
+    [`scheda_cliente con ${quanti} appuntamenti`, `select public.scheda_cliente(${q(banco)})`, 20],
+    [
+      `storico_cliente con ${quanti} appuntamenti`,
+      `select public.storico_cliente(${q(banco)})`,
+      25,
+    ],
+  ]) {
+    const tempo = misuraEntro(soglia(limite), () =>
+      mediana(tempiDa(query(come(dati.proprietario, copioneTempi(sql))))),
+    );
+    verifica(tempo.ok, `${nome} sotto i ${soglia(limite)} ms`, tempo.dettaglio);
   }
 }
 

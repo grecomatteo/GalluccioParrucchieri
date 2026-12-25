@@ -45,6 +45,7 @@ export function TesseraOrario({
   testID,
 }: PropsTesseraOrario) {
   const fondo = tono === 'superficie' ? tema.colori.superficieAlta : tema.colori.superficie;
+  const filo = buco && !selezionato;
   return (
     <Pressable
       testID={testID}
@@ -57,7 +58,8 @@ export function TesseraOrario({
         {
           minHeight: tema.misura.tesseraOrario,
           minWidth: tema.misura.areaToccabileMinima,
-          paddingHorizontal: tema.spazio.s,
+          // Il filo sta dentro la misura: con o senza, le tessere della riga sono larghe uguali.
+          paddingHorizontal: tema.spazio.s - (filo ? 1 : 0),
           borderRadius: tema.raggio.controllo,
           backgroundColor: selezionato
             ? stato.hovered
@@ -71,12 +73,11 @@ export function TesseraOrario({
           alignItems: 'center',
           justifyContent: 'center',
         },
-        buco &&
-          !selezionato && {
-            borderWidth: 1,
-            borderStyle: 'dashed',
-            borderColor: tema.colori.bordoForte,
-          },
+        filo && {
+          borderWidth: 1,
+          borderStyle: 'dashed',
+          borderColor: tema.colori.bordoForte,
+        },
         stato.pressed && selezionato && { opacity: tema.opacita.premutoPieno },
         style,
       ]}
@@ -88,13 +89,27 @@ export function TesseraOrario({
   );
 }
 
-/** Griglia di orari in caricamento: la stessa forma, tre per riga. Va in un `GruppoSkeleton`. */
-export function OrariSkeleton({ righe = 2 }: { righe?: number }) {
+/** Il posto vuoto a fine griglia: largo come una tessera, così l'ultima riga è uguale alle altre. */
+export function PostoVuoto() {
+  return <View style={{ flex: 1, paddingHorizontal: tema.spazio.s }} />;
+}
+
+/** Griglia di orari in caricamento: la stessa forma. Va in un `GruppoSkeleton`. */
+export function OrariSkeleton({
+  righe = 2,
+  perRiga = 3,
+  spazio = tema.spazio.xs,
+}: {
+  righe?: number;
+  perRiga?: number;
+  /** Lo stesso spazio tra le tessere della griglia che arriva. */
+  spazio?: number;
+}) {
   return (
-    <View style={{ gap: tema.spazio.xs }}>
+    <View style={{ gap: spazio }}>
       {Array.from({ length: righe }, (_, r) => (
-        <View key={r} style={{ flexDirection: 'row', gap: tema.spazio.xs }}>
-          {[0, 1, 2].map((c) => (
+        <View key={r} style={{ flexDirection: 'row', gap: spazio }}>
+          {Array.from({ length: perRiga }, (_, c) => (
             <Skeleton
               key={c}
               altezza={tema.misura.tesseraOrario}

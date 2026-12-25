@@ -3,7 +3,14 @@
 // settimana di un barbiere, caricamento, errore, giorno chiuso, dati non aggiornati.
 import { router, Slot } from 'expo-router';
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
-import { AccessibilityInfo, AppState, Platform, type AppStateStatus } from 'react-native';
+import {
+  AccessibilityInfo,
+  AppState,
+  FlatList,
+  Platform,
+  ScrollView,
+  type AppStateStatus,
+} from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import * as LayoutAgenda from '@/app/(gestionale)/agenda/_layout';
@@ -39,6 +46,8 @@ jest.mock('@/lib/gestionale', () => ({
     return r ? mockLettura(r.dal, r.giorni ?? 1) : { isError: false, refetch: jest.fn() };
   },
   useSoloLettura: () => mockSoloLettura,
+  // L'avviso dei giorni da confermare ha i suoi test (schermata-fine-giornata.test.tsx).
+  useAvvisoGiornate: () => null,
   useApriAppuntamento: () => undefined,
   useDettaglioAppuntamento: () => ({ isError: false }),
   useAgendaInTempoReale: (attiva: boolean) => mockTempoReale.push(attiva),
@@ -188,11 +197,18 @@ beforeEach(() => {
   });
 });
 
+/** La fila dei giorni è a schermo: da qui in poi, cambiando giorno, scorre. */
+const misuraFila = () =>
+  fireEvent(screen.getByTestId('agenda-striscia'), 'layout', {
+    nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 62 } },
+  });
+
 describe('agenda, vista Giorno', () => {
   it('si apre su oggi nel fuso del salone, con il mio barbiere', async () => {
     await renderRouter(rotte, { initialUrl: '/agenda' });
     expect(screen.getByText('Oggi · Giovedì 10 dicembre')).toBeOnTheScreen();
-    expect(screen.getByText('2 appuntamenti')).toBeOnTheScreen();
+    // Il numero è quello della colonna, non di tutto il salone (0.3.0-P16).
+    expect(screen.getByText('1 appuntamento')).toBeOnTheScreen();
     expect(mockRichieste).toContainEqual({ dal: '2026-12-10', giorni: 1 });
     // Sul telefono una colonna sola: quella del barbiere che usa l'app.
     expect(screen.getByTestId('blocco-a2')).toBeOnTheScreen();
@@ -270,6 +286,7 @@ describe('agenda, vista Giorno', () => {
 
   it('frecce, striscia dei giorni e "Oggi" cambiano il giorno nell indirizzo', async () => {
     await renderRouter(rotte, { initialUrl: '/agenda' });
+    await misuraFila();
     await fireEvent.press(screen.getByRole('button', { name: 'Giorno dopo' }));
     expect(screen).toHaveSearchParams({ giorno: '2026-12-11' });
     expect(screen.getByText('Venerdì 11 dicembre')).toBeOnTheScreen();
@@ -320,11 +337,162 @@ describe('agenda, vista Giorno', () => {
     expect(screen.getByText('0 appuntamenti')).toBeOnTheScreen();
   });
 
+  it('su schermo largo, con tutte le colonne, conta gli appuntamenti di tutti', async () => {
+    mockFascia.mockReturnValue('media');
+    await renderRouter(rotte, { initialUrl: '/agenda' });
+    expect(screen.getByText('2 appuntamenti')).toBeOnTheScreen();
+  });
+
   it('senza rete: dati vecchi con l avviso', async () => {
     mockSoloLettura = true;
     await renderRouter(rotte, { initialUrl: '/agenda' });
     expect(screen.getByText(/Dati non aggiornati/)).toBeOnTheScreen();
     expect(screen.getByTestId('blocco-a2')).toBeOnTheScreen();
+  });
+});
+
+// 0.3.0-P18: la pagina che scorre è una sola per tutte le viste e tutti i giorni.
+describe('agenda, da dove comincia la pagina', () => {
+  const vaiA = jest.spyOn(
+    (ScrollView as unknown as { prototype: { scrollTo: (a: { y?: number }) => void } }).prototype,
+    'scrollTo',
+  );
+  beforeEach(() => vaiA.mockClear());
+  // Anche la fila dei giorni è uno scorrevole, ma di lato: qui conta solo la pagina.
+  const posizioni = () => vaiA.mock.calls.flatMap(([a]) => (a.y === undefined ? [] : [a.y]));
+  // La griglia dice dove comincia: solo allora la pagina può scorrere fino ad adesso.
+  const misuraGriglia = () =>
+    fireEvent(screen.getByTestId('agenda-contenuto'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 400, width: 390, height: 1000 } },
+    });
+
+  it('la vista Giorno di oggi scorre fino ad adesso una volta sola, poi si torna dall alto', async () => {
+    // Le 18 a Roma: la griglia comincia alle 9, un'ora prima di adesso è sotto.
+    mockAdesso = '2026-12-10T17:00:00Z';
+    await renderRouter(rotte, { initialUrl: '/agenda' });
+    await misuraGriglia();
+    expect(posizioni()).toHaveLength(1);
+    expect(posizioni()[0]).toBeGreaterThan(400);
+    vaiA.mockClear();
+    await fireEvent.press(screen.getByTestId('agenda-avanti'));
+    expect(posizioni()).toEqual([0]);
+    await fireEvent.press(screen.getByTestId('agenda-indietro'));
+    expect(posizioni()).toEqual([0, 0]);
+  });
+
+  it('a giornata finita si apre dall alto, con titolo e giorni in vista', async () => {
+    mockAdesso = '2026-12-10T21:30:00Z';
+    await renderRouter(rotte, { initialUrl: '/agenda' });
+    await misuraGriglia();
+    expect(posizioni()).toEqual([]);
+  });
+
+  it('l elenco comincia dall alto, anche oggi, e a ogni filtro', async () => {
+    mockAdesso = '2026-12-10T17:00:00Z';
+    await renderRouter(rotte, { initialUrl: '/agenda?vista=elenco' });
+    await misuraGriglia();
+    expect(posizioni()).toEqual([]);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Dario' }));
+    expect(posizioni()).toEqual([0]);
+  });
+
+  it('aprire un appuntamento e tornare lascia la pagina dov era', async () => {
+    await renderRouter(rotte, { initialUrl: '/agenda?vista=elenco' });
+    await fireEvent.press(screen.getByTestId('elenco-a2'));
+    await act(async () => router.back());
+    expect(posizioni()).toEqual([]);
+  });
+});
+
+// 0.3.0-P17: la fila scorre libera con il dito, come le date di Prenota.
+describe('agenda, striscia dei giorni', () => {
+  const giorniDisegnati = () => {
+    const tessere = screen.getAllByTestId(/^agenda-giorno-/);
+    return tessere.map((t) => String(t.props.testID).slice('agenda-giorno-'.length));
+  };
+
+  it('comincia vicino al giorno aperto e va oltre la settimana', async () => {
+    await renderRouter(rotte, { initialUrl: '/agenda' });
+    const giorni = giorniDisegnati();
+    expect(giorni).toContain('2026-12-10');
+    expect(giorni).toContain('2026-12-14');
+    expect(screen.getByRole('radio', { name: 'Giovedì 10 dicembre, oggi' })).toBeChecked();
+    await fireEvent.press(screen.getByTestId('agenda-giorno-2026-12-14'));
+    expect(screen).toHaveSearchParams({ giorno: '2026-12-14' });
+  });
+
+  it('scorrere non cambia giorno, ma il mese scritto sopra segue i giorni in vista', async () => {
+    await renderRouter(rotte, { initialUrl: '/agenda' });
+    expect(screen.getByText('dicembre')).toBeOnTheScreen();
+    const vedi = (posto: number) =>
+      act(() =>
+        screen
+          .getByTestId('agenda-striscia')
+          .props.onViewableItemsChanged?.({ viewableItems: [{ item: posto }], changed: [] }),
+      );
+    await vedi(371 + 40);
+    expect(screen.getByText('gennaio 2027')).toBeOnTheScreen();
+    expect(screen).toHaveSearchParams({});
+  });
+
+  it('cambiando giorno con le frecce la fila torna al giorno aperto', async () => {
+    const vai = jest.spyOn(FlatList.prototype, 'scrollToIndex').mockImplementation(() => undefined);
+    await renderRouter(rotte, { initialUrl: '/agenda' });
+    await misuraFila();
+    expect(vai).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Giorno dopo' }));
+    expect(vai).toHaveBeenCalledTimes(1);
+    vai.mockRestore();
+  });
+
+  // 0.3.0-P28: il riquadro saltava sul giorno toccato e poi la fila scorreva per centrarlo.
+  it('un giorno che si vede già non muove la fila; ai bordi la fila lo riporta al centro', async () => {
+    const vai = jest.spyOn(FlatList.prototype, 'scrollToIndex').mockImplementation(() => undefined);
+    await renderRouter(rotte, { initialUrl: '/agenda' });
+    await misuraFila();
+    // In vista dal 7 al 14 dicembre: oggi, il 10, è al posto 371.
+    await act(() =>
+      screen.getByTestId('agenda-striscia').props.onViewableItemsChanged?.({
+        viewableItems: [368, 369, 370, 371, 372, 373, 374, 375].map((item) => ({ item })),
+        changed: [],
+      }),
+    );
+    await fireEvent.press(screen.getByTestId('agenda-giorno-2026-12-12'));
+    await fireEvent.press(screen.getByTestId('agenda-giorno-2026-12-08'));
+    expect(screen).toHaveSearchParams({ giorno: '2026-12-08' });
+    expect(vai).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('agenda-giorno-2026-12-14'));
+    expect(vai).toHaveBeenCalledTimes(1);
+    vai.mockRestore();
+  });
+
+  it('il mese segue subito il giorno aperto, anche se la fila non può ancora scorrere', async () => {
+    await renderRouter(rotte, { initialUrl: '/agenda' });
+    await act(async () => router.setParams({ giorno: '2027-01-15' }));
+    expect(screen.getByText('gennaio 2027')).toBeOnTheScreen();
+  });
+
+  it('con lo screen reader resta la settimana: due anni di giorni in fila non finirebbero mai', async () => {
+    const spia = jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
+    await renderRouter(rotte, { initialUrl: '/agenda' });
+    expect(giorniDisegnati()).toEqual(
+      ['07', '08', '09', '10', '11', '12', '13'].map((g) => `2026-12-${g}`),
+    );
+    spia.mockResolvedValue(false);
+  });
+
+  it('coperta da un altra pagina, prima di avere una misura, riparte dal giorno nuovo', async () => {
+    await renderRouter(rotte, { initialUrl: '/agenda' });
+    await act(async () => router.setParams({ giorno: '2027-02-10' }));
+    expect(giorniDisegnati()).toContain('2027-02-10');
+    expect(screen.getByRole('radio', { name: 'Mercoledì 10 febbraio' })).toBeChecked();
+  });
+
+  it('un giorno lontano dall indirizzo fa ripartire la fila da lì', async () => {
+    await renderRouter(rotte, { initialUrl: '/agenda' });
+    await act(async () => router.setParams({ giorno: '2030-02-28' }));
+    expect(screen.getByRole('radio', { name: 'Giovedì 28 febbraio' })).toBeChecked();
+    expect(screen.getByText('febbraio 2030')).toBeOnTheScreen();
   });
 });
 

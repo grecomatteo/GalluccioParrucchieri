@@ -17,7 +17,8 @@
 #   script lo scrive sull'errore standard (finisce nel journal del servizio come avviso).
 # - Schede dei clienti senza app (private.pulisci_clienti_senza_app, T2-12, migrazione 0031): via
 #   quelle il cui appuntamento più lontano nel tempo è finito da più di 24 mesi; mai con un
-#   appuntamento futuro. Al massimo 1000 per notte.
+#   appuntamento futuro, né con timbri a mano o premi usati negli ultimi 24 mesi (0061). Al massimo
+#   1000 per notte.
 # - Registro delle modifiche agli appuntamenti (private.pulisci_storico_appuntamenti, T3-08,
 #   migrazione 0032): via le voci più vecchie di 24 mesi.
 # - Registro degli accessi dello staff (private.pulisci_storico_staff, T3-13): righe più vecchie
@@ -28,6 +29,9 @@
 # - Appuntamenti fissi (private.pulisci_serie, T3-07, migrazione 0036): via le serie finite da più
 #   di 24 mesi e quelle rimaste senza cliente (account o scheda eliminati). Al massimo 1000 per
 #   notte; gli appuntamenti restano, senza il collegamento.
+# - Carta fedeltà (private.pulisci_fedelta, tappa 4, migrazione 0055): via i codici dello sconto
+#   scaduti da un giorno; dopo 24 mesi si toglie il nome di chi dello staff ha mosso i timbri o
+#   applicato uno sconto. Timbri e sconti restano finché c'è l'account o la scheda.
 # Uso: sudo sh infra/scripts/pulizia-registro.sh
 set -eu
 GIORNI="${PULIZIA_GIORNI:-90}"
@@ -93,3 +97,7 @@ echo "Chiusure e orari passati: tolte $1 chiusure e $2 periodi di orario finiti 
 serie="$(sh "$INFRA/scripts/compose.sh" exec -T db psql -U postgres -h localhost -d postgres \
   -v ON_ERROR_STOP=1 -X -q -At -c "select private.pulisci_serie()")"
 echo "Appuntamenti fissi: tolte $serie serie finite da più di 24 mesi o rimaste senza cliente."
+
+fedelta="$(sh "$INFRA/scripts/compose.sh" exec -T db psql -U postgres -h localhost -d postgres \
+  -v ON_ERROR_STOP=1 -X -q -At -c "select private.pulisci_fedelta()")"
+echo "Carta fedeltà: $fedelta righe tra codici scaduti e nomi dello staff oltre i 24 mesi."

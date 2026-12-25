@@ -1,4 +1,12 @@
-const { copioneTempi, tempiDa, mediana, soglia, MARGINE_CI } = require('../stress-tempi');
+const {
+  copioneTempi,
+  tempiDa,
+  mediana,
+  soglia,
+  misuraEntro,
+  MARGINE_CI,
+  TENTATIVI,
+} = require('../stress-tempi');
 
 describe('copioneTempi', () => {
   it('lancia la query prima a vuoto e poi la misura volta per volta', () => {
@@ -55,5 +63,68 @@ describe('soglia', () => {
   it('in CI concede il margine dichiarato', () => {
     expect(soglia(300, { CI: 'true' })).toBe(300 * MARGINE_CI);
     expect(MARGINE_CI).toBe(2);
+  });
+});
+
+describe('misuraEntro', () => {
+  const sequenza = (...tempi) => jest.fn(() => tempi.shift());
+  let pausa;
+
+  beforeEach(() => {
+    pausa = jest.fn();
+    jest.spyOn(console, 'log').mockImplementation(() => {});
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it('sotto il limite misura una volta sola, senza pause', () => {
+    const misura = sequenza(64);
+    expect(misuraEntro(100, misura, { pausa })).toEqual({
+      ok: true,
+      ms: 64,
+      dettaglio: '64 ms, soglia 100 ms',
+    });
+    expect(misura).toHaveBeenCalledTimes(1);
+    expect(pausa).not.toHaveBeenCalled();
+  });
+
+  it('un momento lento passa: rifà la misura e lo racconta', () => {
+    const misura = sequenza(112, 87);
+    expect(misuraEntro(100, misura, { pausa })).toEqual({
+      ok: true,
+      ms: 87,
+      dettaglio: '112 ms, poi 87 ms, soglia 100 ms',
+    });
+    expect(misura).toHaveBeenCalledTimes(2);
+    expect(console.log).toHaveBeenCalledWith(expect.stringContaining('112 ms, poi 87 ms'));
+  });
+
+  it('una lentezza vera ferma: oltre il limite tutte le volte', () => {
+    const misura = sequenza(130, 121, 125, 1);
+    const esito = misuraEntro(100, misura, { pausa });
+    expect(esito.ok).toBe(false);
+    expect(esito.ms).toBe(121);
+    expect(misura).toHaveBeenCalledTimes(TENTATIVI);
+  });
+
+  it('aspetta tra un tentativo e il successivo, sempre di più', () => {
+    misuraEntro(1, sequenza(5, 5, 5), { pausa });
+    const [[prima], [seconda]] = pausa.mock.calls;
+    expect(pausa).toHaveBeenCalledTimes(TENTATIVI - 1);
+    expect(prima).toBeGreaterThan(0);
+    expect(seconda).toBeGreaterThan(prima);
+  });
+
+  it('un tempo uguale al limite non passa', () => {
+    expect(misuraEntro(10, () => 10, { pausa }).ok).toBe(false);
+  });
+
+  it('un tempo non misurato non conta mai come veloce', () => {
+    expect(() => misuraEntro(100, () => NaN, { pausa })).toThrow('tempo non valido');
+    expect(() => misuraEntro(100, () => undefined, { pausa })).toThrow('tempo non valido');
+  });
+
+  it('rifiuta un limite che manca o che non ha senso', () => {
+    expect(() => misuraEntro(NaN, () => 1, { pausa })).toThrow('limite non valido');
+    expect(() => misuraEntro(0, () => 1, { pausa })).toThrow('limite non valido');
   });
 });

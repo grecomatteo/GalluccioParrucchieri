@@ -4,6 +4,7 @@
 // docs/guida/gestionale.md, "Dati dell'agenda".
 import {
   keepPreviousData,
+  useInfiniteQuery,
   useQuery,
   useQueryClient,
   type QueryClient,
@@ -15,14 +16,25 @@ import { aggiungiGiorni } from '@/lib/prenotazione/orari';
 import { chiaviRuolo } from '@/lib/ruolo';
 import { useSessione } from '@/lib/sessione';
 import { supabase } from '@/lib/supabase';
+import type { Json } from '@/lib/database.types';
 
 import { condividiAgenda, dataValida, leggiAgenda, type Agenda } from './agenda';
 import { leggiAnnullati } from './annullati';
 import { leggiDettaglio } from './appuntamento';
 import { attesaRicerca, cercaClienti, testoDaCercare } from './clienti';
+import { attesaElenco, leggiElenco, type FiltroClienti } from './elenco-clienti';
+import {
+  giornataFinita,
+  avvisoGiornate,
+  leggiFineGiornata,
+  leggiGiornateDaConfermare,
+  type AvvisoGiornata,
+} from './fine-giornata';
+import { useMinuto, useOggiNelSalone } from './adesso';
 import { chiaviGestionale, type RichiestaAgenda, type RichiestaOrariLiberi } from './chiavi';
 import { segnaEsitoLettura } from './operazioni';
 import { leggiOrariLiberiSalone } from './orari';
+import { leggiScheda, leggiStoria } from './scheda-cliente';
 
 export * from './accessi';
 export * from './agenda';
@@ -31,20 +43,25 @@ export * from './annullati';
 export * from './appuntamento';
 export * from './avvisi-telegram';
 export * from './barbieri';
+export * from './carta';
 export * from './dettaglio';
 export * from './chiavi';
 export * from './chiusure';
 export * from './clienti';
+export * from './elenco-clienti';
 export * from './errori';
+export * from './fine-giornata';
 export * from './griglia';
 export * from './impostazioni';
 export * from './operazioni';
 export * from './nuovo';
 export * from './orari';
+export * from './scheda-cliente';
 export * from './serie';
 export * from './servizi';
 export * from './settimana';
 export * from './tempo-reale';
+export * from './timbri';
 export * from './valori-salone';
 
 /**
@@ -173,6 +190,57 @@ export function useAnnullati(
   });
 }
 
+/** I giorni ancora da confermare (e, per il proprietario, gli appuntamenti oltre il limite). */
+export function useGiornateDaConfermare({ attiva }: OpzioniLettura) {
+  const client = useQueryClient();
+  const idUtente = useSessione().sessione?.user.id ?? null;
+  return useQuery({
+    queryKey: chiaviGestionale.daConfermare(idUtente ?? ''),
+    queryFn: () =>
+      leggiERegistra(client, idUtente as string, () => leggiGiornateDaConfermare(supabase())),
+    enabled: idUtente !== null,
+    staleTime: intervalloAgenda,
+    refetchInterval: attiva ? intervalloAgenda : false,
+    refetchOnWindowFocus: attiva ? 'always' : false,
+    retry: riprovaSeServe,
+  });
+}
+
+/** Gli appuntamenti già iniziati di un giorno, per dire chi è venuto. */
+export function useFineGiornata(giorno: string | null, { attiva }: OpzioniLettura) {
+  const client = useQueryClient();
+  const idUtente = useSessione().sessione?.user.id ?? null;
+  return useQuery({
+    queryKey: chiaviGestionale.fineGiornata(idUtente ?? '', giorno ?? ''),
+    queryFn: () =>
+      leggiERegistra(client, idUtente as string, () =>
+        leggiFineGiornata(supabase(), giorno as string),
+      ),
+    enabled: idUtente !== null && giorno !== null && dataValida(giorno),
+    staleTime: intervalloAgenda,
+    refetchInterval: attiva ? intervalloAgenda : false,
+    refetchOnWindowFocus: attiva ? 'always' : false,
+    retry: riprovaSeServe,
+  });
+}
+
+/**
+ * L'avviso dei giorni da confermare, `null` se non c'è niente da dire (o non si sa ancora). La
+ * giornata di oggi si legge solo se ha già qualcosa da confermare: serve a sapere se è finita.
+ */
+export function useAvvisoGiornate(
+  fuso: string | undefined,
+  attiva: boolean,
+): AvvisoGiornata | null {
+  const oggi = useOggiNelSalone(fuso, attiva);
+  const adesso = useMinuto(attiva);
+  const giornate = useGiornateDaConfermare({ attiva }).data?.giornate;
+  const oggiAperta = oggi !== null && giornate?.some((g) => g.giorno === oggi) === true;
+  const diOggi = useFineGiornata(oggiAperta ? oggi : null, { attiva }).data;
+  if (!giornate || !oggi) return null;
+  return avvisoGiornate(giornate, oggi, oggiAperta && giornataFinita(diOggi, adesso));
+}
+
 /**
  * Il dettaglio di un appuntamento. Si rilegge a ogni apertura (la versione deve essere quella di
  * adesso, o la modifica torna `appuntamento_cambiato`), mostrando subito quello già letto.
@@ -184,6 +252,84 @@ export function useDettaglioAppuntamento(id: string | null, { attiva }: OpzioniL
     queryKey: chiaviGestionale.appuntamento(idUtente ?? '', id ?? ''),
     queryFn: () =>
       leggiERegistra(client, idUtente as string, () => leggiDettaglio(supabase(), id as string)),
+    enabled: idUtente !== null && id !== null,
+    staleTime: 0,
+    refetchInterval: attiva ? intervalloAgenda : false,
+    refetchOnWindowFocus: attiva ? 'always' : false,
+    retry: riprovaSeServe,
+  });
+}
+
+/**
+ * L'elenco dei clienti a pagine. Il testo si cerca 300 ms dopo l'ultima lettera, pulito come in
+ * "Chi viene?"; se non basta (una lettera, due cifre) valgono tutti. Mentre si scrive restano i
+ * risultati di prima (`isPlaceholderData`), cambiando filtro no: chi non c'entra non si vede mai
+ * sotto il filtro nuovo. Letto solo con la schermata in primo piano.
+ */
+export function useElencoClienti(
+  scritto: string,
+  filtro: FiltroClienti,
+  { attiva }: OpzioniLettura,
+) {
+  const client = useQueryClient();
+  const idUtente = useSessione().sessione?.user.id ?? null;
+  const pulito = testoDaCercare(scritto);
+  const [cercato, setCercato] = useState(pulito);
+  useEffect(() => {
+    // Svuotato il campo, tutti subito.
+    const t = setTimeout(() => setCercato(pulito), pulito === null ? 0 : attesaElenco);
+    return () => clearTimeout(t);
+  }, [pulito]);
+  const lettura = useInfiniteQuery({
+    queryKey: chiaviGestionale.elencoClienti(idUtente ?? '', filtro, cercato ?? ''),
+    queryFn: ({ pageParam, signal }) =>
+      leggiERegistra(client, idUtente as string, () =>
+        leggiElenco(supabase(), { testo: cercato, filtro, dopo: pageParam }, signal),
+      ),
+    initialPageParam: null as Json,
+    getNextPageParam: (ultima) => ultima.dopo,
+    enabled: idUtente !== null && attiva,
+    staleTime: intervalloAgenda,
+    retry: riprovaSeServe,
+    placeholderData: (prima, letturaPrima) =>
+      letturaPrima?.queryKey[1] === idUtente && letturaPrima.queryKey[3] === filtro
+        ? prima
+        : undefined,
+  });
+  return { lettura, cercato };
+}
+
+/**
+ * La scheda di un cliente. Come il dettaglio, si rilegge a ogni apertura mostrando subito quella
+ * già letta; `non_trovato` con i dati in cache vuol dire che nel frattempo il cliente è sparito.
+ */
+export function useSchedaCliente(id: string | null, { attiva }: OpzioniLettura) {
+  const client = useQueryClient();
+  const idUtente = useSessione().sessione?.user.id ?? null;
+  return useQuery({
+    queryKey: chiaviGestionale.scheda(idUtente ?? '', id ?? ''),
+    queryFn: () =>
+      leggiERegistra(client, idUtente as string, () => leggiScheda(supabase(), id as string)),
+    enabled: idUtente !== null && id !== null,
+    staleTime: 0,
+    refetchInterval: attiva ? intervalloAgenda : false,
+    refetchOnWindowFocus: attiva ? 'always' : false,
+    retry: riprovaSeServe,
+  });
+}
+
+/** Lo storico del cliente a pagine, dal più recente. */
+export function useStoriaCliente(id: string | null, { attiva }: OpzioniLettura) {
+  const client = useQueryClient();
+  const idUtente = useSessione().sessione?.user.id ?? null;
+  return useInfiniteQuery({
+    queryKey: chiaviGestionale.storia(idUtente ?? '', id ?? ''),
+    queryFn: ({ pageParam }) =>
+      leggiERegistra(client, idUtente as string, () =>
+        leggiStoria(supabase(), id as string, pageParam),
+      ),
+    initialPageParam: null as string | null,
+    getNextPageParam: (ultima) => ultima.primaDi,
     enabled: idUtente !== null && id !== null,
     staleTime: 0,
     refetchInterval: attiva ? intervalloAgenda : false,
@@ -204,6 +350,8 @@ export function useOrariLiberiSalone(r: RichiestaOrariLiberi | null, { attiva }:
         leggiOrariLiberiSalone(supabase(), richiesta),
       ),
     enabled: idUtente !== null && r !== null,
+    // Solo per sapere quanto era alta la lista: sono gli orari di un altro giorno, non da toccare.
+    placeholderData: keepPreviousData,
     staleTime: intervalloAgenda,
     refetchInterval: attiva ? intervalloAgenda : false,
     refetchOnWindowFocus: attiva ? 'always' : false,

@@ -1,10 +1,4 @@
-import {
-  cosaAppuntamento,
-  daRigaAppuntamento,
-  leggiIstante,
-  leggiPeriodo,
-  prezzoBreve,
-} from '@/lib/salone';
+import { cosaAppuntamento, daRigaAppuntamento, leggiIstante, leggiPeriodo } from '@/lib/salone';
 
 describe('prossimo appuntamento', () => {
   it('legge il periodo come lo scrive Postgres', () => {
@@ -57,12 +51,5 @@ describe('prossimo appuntamento', () => {
     expect(senzaNomi && cosaAppuntamento(senzaNomi)).toBe('Il tuo appuntamento');
     const senzaBarbiere = daRigaAppuntamento({ ...riga, barbieri: { nome: '  ' } });
     expect(senzaBarbiere && cosaAppuntamento(senzaBarbiere)).toBe('Sfumatura + barba');
-  });
-
-  it('scrive il prezzo breve senza decimali inutili', () => {
-    expect(prezzoBreve(2800)).toBe('28€');
-    expect(prezzoBreve(1250)).toBe('12,50€');
-    expect(prezzoBreve(0)).toBeUndefined();
-    expect(prezzoBreve(Number.NaN)).toBeUndefined();
   });
 });

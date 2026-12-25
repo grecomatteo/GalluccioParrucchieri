@@ -2,7 +2,7 @@
 
 Specifica della quarta tappa. Riprende [`requisiti-prodotto.md`](requisiti-prodotto.md) (sezioni "Carta fedeltà", "Conferma di fine giornata", "Clienti", "Lettura del QR", "Notifiche ed email") e non la ripete: qui c'è solo ciò che serve per costruire e provare la tappa. Regole visive in [`../../DESIGN.md`](../../DESIGN.md), parole in [`../../CONTEXT.md`](../../CONTEXT.md), schermate 19, 20, 29–32 in [`../../design/riferimenti/`](../../design/riferimenti/) (`cliente-carta-profilo.jpg`, `sito-cliente-carta.jpg`, `proprietario-chiusure-fine-giornata.jpg`, `proprietario-appuntamenti-avvisi.jpg`, `sito-gestionale-clienti.jpg`), movimento in [`../../design/prototipi/movimento/`](../../design/prototipi/movimento/). Il piano con le PR è in [`../piano/tappa-4-fedelta.md`](../piano/tappa-4-fedelta.md).
 
-Stato: scritta e rivista il 23/12/2026 in un thread separato (regole 10 e 18), con le correzioni già qui dentro. Migrazioni riservate: blocco **0053–0069** (0053–0060 previste qui, il resto per le correzioni delle revisioni). Le correzioni che arrivano dalla prova della 0.3.0 usano numeri dal **0070**, assegnati dal coordinatore.
+Stato: scritta e rivista il 23/12/2026 in un thread separato (regole 10 e 18), con le correzioni già qui dentro. Migrazioni riservate: blocco **0053–0069** (0053–0057 e 0065–0067 previste qui, il resto per le correzioni delle revisioni). Le correzioni che arrivano dalla prova della 0.3.0 usano numeri dal **0070**, assegnati dal coordinatore.
 
 ## Obiettivo
 
@@ -113,14 +113,14 @@ private.movimenti_carta            (si aggiunge soltanto)
 - **Un timbro per appuntamento:** indice unico parziale su `appuntamento_id` dove `tipo = 'taglio' and annullato_il is null`. La correzione scrive `taglio_tolto` e segna `annullato_il` sulla riga di prima: è l'unica colonna del registro che cambia.
 - **Una strada sola:** `private.muovi_carta(carta uuid, tipo text, quantita integer, appuntamento uuid, richiesta uuid)` prende la serratura della carta (sotto), blocca la carta, scrive il movimento e aggiorna il totale. Per togliere conta prima quanto c'è: i timbri, più `timbri_spesi` e timbri persi dei premi pronti. Se non basta non scrive niente e lo dice a chi chiama. Se basta riprende nell'ordine: i timbri; i persi dei premi pronti (`persi` con quantità positiva: il premio resta); poi i premi pronti, dal più recente (`premio_tolto`, che ridà i suoi `timbri_spesi`), **quanti ne servono**. Uno solo non basta sempre: con due premi da 4 timbri dopo un collegamento, toglierne 6 a mano li disfa tutti e due.
 - **I timbri persi** sono movimenti `persi` negativi con il `premio_id` del premio che li ha fatti perdere, quindi si possono riprendere. Senza quel legame una svista non si annullerebbe: 8 timbri, 5 aggiunti per errore (un premio e 3 persi), 5 tolti, e ne resterebbero 5 invece di 8.
-- `private.regola_premi(carta uuid)` rimette in ordine la carta. Se c'è già un premio pronto, i timbri che ci sono diventano `persi` sul più vecchio. Se no, con `timbri ≥ N` nasce un premio solo (`carta_piena`, −N) e il resto diventa `persi`. La chiamano `muovi_carta`, il collegamento (0057), "Rimetti il premio" (0055) e il cambio delle impostazioni (0059), dove la carta cambia senza un timbro nuovo.
+- `private.regola_premi(carta uuid)` rimette in ordine la carta. Se c'è già un premio pronto, i timbri che ci sono diventano `persi` sul più vecchio. Se no, con `timbri ≥ N` nasce un premio solo (`carta_piena`, −N) e il resto diventa `persi`. La chiamano `muovi_carta`, il collegamento (0057), "Rimetti il premio" (0055) e il cambio delle impostazioni (0066), dove la carta cambia senza un timbro nuovo.
 - **Serratura del numero di timbri.** Chi muove una carta prende `pg_advisory_xact_lock_shared` su una chiave fissa prima di leggere `carta_timbri`; `salva_carta_fedelta` prende la stessa in esclusiva. Senza, una conferma partita con N = 10 può lasciare 5 timbri su una carta che nel frattempo è diventata da 5, senza premio (riprodotto nella revisione del piano).
 - **Trigger su `appuntamenti`** (`private.timbra_appuntamento`, dopo inserimento e dopo il cambio di `stato`): entra in `svolto` → `taglio` +1, oppure `taglio` con quantità **0** se c'è un premio pronto; esce da `svolto` → `taglio_tolto`, l'opposto di quello che aveva dato. Il movimento a zero si scrive lo stesso: ogni appuntamento svolto resta spiegato e correggerlo non toglie un timbro mai dato. Sta nel trigger e non nella funzione di conferma perché così vale per ogni strada, anche una correzione da SQL. Il cambio di cliente non lo fa scattare: del collegamento si occupa la 0057.
 - Indici per ogni chiave esterna (`premi.carta_id`, `premi.usato_da`, `movimenti_carta.carta_id`, `premio_id`, `appuntamento_id`, `fatto_da`): l'indice unico parziale dei timbri non serve a `on delete set null`.
 - `private.blocca_appuntamenti_cliente` blocca anche le righe di `premi` e `movimenti_carta` con `usato_da` o `fatto_da` dell'account che si elimina, con lo stesso `nowait` e in ordine di id: è la regola scritta nella guida, e vale per tutte e due le strade (app e pannello).
 - Un appuntamento svolto cancellato dal proprietario lascia il timbro sulla carta, senza più il collegamento.
 - La carta nasce con il profilo e con la scheda senza app (trigger dopo inserimento) e, nella migrazione, per chi c'è già. Gli appuntamenti già `svolto` ricevono il loro movimento in ordine di inizio e con la stessa regola: al decimo nasce il premio, i successivi valgono zero.
-- **Impostazioni** nuove in `impostazioni_salone`: `carta_timbri` (4–12, 10), `carta_sconto_percento` (5–50, 20), `carta_premio_testo` (3–80 caratteri, "su un prodotto a scelta tra quelli in salone"), `giorni_conferma` (1–30, 7), `ora_promemoria_conferma` (`time`, 19:30). Nessun grant di scrittura diretta: le cambia la 0059.
+- **Impostazioni** nuove in `impostazioni_salone`: `carta_timbri` (4–12, 10), `carta_sconto_percento` (5–50, 20), `carta_premio_testo` (3–80 caratteri, "su un prodotto a scelta tra quelli in salone"), `giorni_conferma` (1–30, 7), `ora_promemoria_conferma` (`time`, 19:30). Nessun grant di scrittura diretta: le cambia la 0066.
 - `mia_carta()` → `jsonb`: `numero`, `timbri`, `timbri_totali`, `sconto_percento`, `premio_testo`, `premi_pronti` (id, sconto, testo, pronto_il, dal più vecchio), `ultimo_uso` (quando e quale sconto), `timbri_ricevuti` (timbri sulla carta più `timbri_spesi` dei premi pronti e usati: cresce anche quando la carta si riempie e riparte; i persi non contano) e `adesso` del server.
 - `private.esporta_miei_dati_base` aggiunge la chiave `carta` (numero, timbri, movimenti con tipo, quantità e data, premi). Non dice chi dello staff l'ha fatto. Chi è dello staff ritrova anche le proprie operazioni sulle carte (`registro_carte`: quando, tipo, quantità; niente dati del cliente), come `registro_modifiche` (art. 15). La versione dello scarico resta 3: si aggiunge soltanto.
 
@@ -147,7 +147,7 @@ private.movimenti_carta            (si aggiunge soltanto)
 ```
 private.codici_premio
   premio_id uuid pk → premi on delete cascade
-  codice text unico (8 caratteri) · creato_il · scade_il · letto_da · letto_il
+  codice text unico (8 caratteri) · creato_il · scade_il · letto_il
 ```
 
 - **Il codice** sono 8 caratteri casuali (`extensions.gen_random_bytes`) da un alfabeto di 32 senza 0, O, 1, I: 40 bit, validi 2 minuti e provabili solo da un account dello staff. È lo stesso nel QR (`galluccio:XXXXXXXX`) e scritto sotto. Nessun dato personale. Una riga per premio: riaprire la carta la sovrascrive, quindi la tabella non cresce. **Unica eccezione:** se lo staff l'ha letto da meno di 5 minuti, `mio_codice_premio` restituisce lo stesso codice, con `scade_il` a 5 minuti dalla lettura. Senza, il rinnovo automatico del telefono del cliente spegnerebbe il codice mentre in salone si sta toccando "Applica il premio". Sta in chiaro perché vive 2 minuti in uno schema che l'API non legge.
@@ -169,8 +169,8 @@ private.codici_premio
 ### 0056 · Elenco e scheda dei clienti
 
 - `elenco_clienti(testo text, filtro text, dopo jsonb, quanti integer default 50)` → `jsonb`: `clienti` (id, tipo, nome, cognome, ultime tre cifre, tagli, timbri, premi_pronti, mancati, prossimo) e `dopo` per la pagina seguente; `totale` solo nella prima. `filtro`: `tutti`, `premio_pronto`, `senza_app`, `con_app` (per il collegamento: filtrare nell'app gli 8 risultati di `cerca_clienti` nasconderebbe chi viene dopo). Ordine per nome e cognome normalizzati e id, pagine per chiave e non per scarto. `testo` con le stesse regole di `cerca_clienti`; vuoto vuol dire tutti. I conteggi si fanno solo sulle righe della pagina.
-- `scheda_cliente(cliente uuid)` → `jsonb`: tipo, nome, cognome, telefono, cliente_dal, tagli, mancati, numero della carta, timbri, timbri_totali, premi pronti, prossimo appuntamento e, per il proprietario, `candidati` se la scheda è senza app (account con lo stesso telefono: id, nome, cognome, ultime tre cifre).
-- `storico_cliente(cliente uuid, prima_di timestamptz, quanti integer default 30)` → `jsonb`: appuntamenti (con stato, confermato, timbro: dato, no o carta piena), timbri a mano, premi pronti, usati e tolti, in un ordine solo, con chi l'ha fatto (nome e iniziale) per le azioni dello staff.
+- `scheda_cliente(cliente uuid)` → `jsonb`: tipo, nome, cognome, telefono (null se non si può vedere) e ultime tre cifre, cliente_dal, tagli, mancati, `carta` (numero, timbri, timbri_totali, premi pronti), prossimo appuntamento e, per il proprietario, `candidati` se la scheda è senza app (account con lo stesso telefono: id, nome, cognome, ultime tre cifre).
+- `storico_cliente(cliente uuid, prima_di timestamptz, quanti integer default 30)` → `jsonb`: appuntamenti (con stato, confermato, timbro: `dato`, `no` o `carta_piena`), timbri a mano, premi pronti, usati e tolti, in un ordine solo, con chi l'ha fatto (nome e iniziale) per le azioni dello staff. Risponde `righe` e `prima_di` per la pagina seguente; ogni riga ha l'id o la `versione` che serve alle azioni ("Correggi", "Rimetti il premio").
 - **Telefono al barbiere** con la regola di T3-05: intero solo se il cliente ha un appuntamento futuro o finito da al più 30 giorni, altrimenti le ultime tre cifre. Mai email, data di nascita o consenso, neanche al proprietario: la scheda non ne ha bisogno.
 - `appuntamento_salone` aggiunge `carta` (timbri, totale, premi pronti) e `confermato_il`. `agenda_salone` **non cambia**: di un giorno ha poco margine sulla soglia di 30 ms.
 
@@ -184,11 +184,12 @@ private.codici_premio
 4. La scheda si cancella, con la sua carta.
 5. Nessuna "Prenotazione confermata" per appuntamenti che la persona ha già: il trigger della coda riconosce il passaggio (scheda prima, account dopo, dentro un'operazione del salone) e crea solo i promemoria ancora futuri.
 6. Il registro delle modifiche scrive `collegato` su ogni appuntamento passato di mano. Lo scrive la funzione: il trigger del registro non scatta sul cambio di cliente, e il vincolo su `azione` va allargato.
-7. Un appuntamento nuovo sulla scheda che aspettava il lock trova la scheda cancellata: `salone_nuovo_appuntamento` e `crea_serie` traducono quel `23503` in `non_trovato`.
+7. Un appuntamento nuovo sulla scheda che aspettava il lock trova la scheda cancellata: `salone_nuovo_appuntamento` e `crea_serie` bloccano la scheda (`for key share`, dopo il barbiere) e rispondono `non_trovato` invece di un `23503`.
+8. Un appuntamento entrato mentre il collegamento aspettava, con un barbiere non ancora bloccato: `appuntamento_cambiato`, si riprova.
 
 Il telefono scritto in un profilo non è verificato: lo stesso numero è un suggerimento, non una prova. L'app lo dice prima della conferma: chi collega deve avere davanti la persona.
 
-### 0058 · Notifiche della fedeltà
+### 0065 · Notifiche della fedeltà
 
 - Tipi nuovi `premio_pronto` e `fine_giornata`. Sono i primi messaggi **non legati a un appuntamento**: in `private.coda_notifiche` `appuntamento_id` e `periodo_previsto` diventano facoltativi, con `premio_id` e `giornata` al loro posto e un vincolo che dice per ogni tipo quale c'è. Una coda sola, come nell'[ADR 0005](../adr/0005-notifiche-coda-e-postino.md): tentativi, ricevute, telefoni non validi e tetto delle email valgono già. Una seconda coda copierebbe tutto questo. Serve anche agli avvisi della tappa 5.
 - **Funzioni da ridefinire**, lette dalle definizioni di oggi:
@@ -198,7 +199,7 @@ Il telefono scritto in un profilo non è verificato: lo stesso numero è un sugg
 - **Nel postino** `esiti.ts` calcola scadenza, `collapseId`, `tag` e dati della notifica dall'appuntamento: i tipi nuovi hanno i loro (premio: 24 ore; fine giornata: 3 ore; chiave dal premio o dal giorno, mai vuota).
 - **Vincoli e indici.** `solo_push_promemoria_e_staff` comprende `premio_pronto`. Un valore appena aggiunto a un tipo non si può usare nella stessa migrazione, e `tipo::text` non è ammesso in un indice: l'indice unico del promemoria è su `(destinatario_id, giornata) where giornata is not null`, i vincoli confrontano `tipo::text`.
 - Il ruolo `postino` riceve l'esecuzione di `accoda_promemoria_conferma`.
-- **`premio_pronto`**: nasce con il premio, solo per chi ha un account, solo notifica. Parte dopo 10 minuti, così una conferma corretta subito non manda un messaggio falso, e mai tra le 21 e le 9 (ora del salone): slitta alle 9. All'invio si scarta se il premio non è più pronto o la preferenza `avviso_premio` è spenta. I premi nati prima di questa migrazione non si annunciano.
+- **`premio_pronto`**: nasce con il premio, solo per chi ha un account, solo notifica. Parte dopo 10 minuti, così una conferma corretta subito non manda un messaggio falso, e mai tra le 21 e le 9 (ora del salone): slitta alle 9, anche se è il postino ad arrivare dopo le 21. All'invio si scarta se il premio non è più pronto o la preferenza `avviso_premio` è spenta. I premi nati prima di questa migrazione non si annunciano.
 - **`fine_giornata`**: `private.accoda_promemoria_conferma()`, chiamata dal postino ogni 5 minuti. Per oggi, dopo il più tardi tra `ora_promemoria_conferma` e la fine dell'ultimo appuntamento, se c'è qualcosa da confermare, una riga per ogni proprietario con `avvisi_staff_fine_giornata` accesa. Guarda anche ieri, entro 3 ore dalla fine: un ultimo appuntamento che passa la mezzanotte non fa saltare il promemoria. Notifica ed email. Un solo messaggio per persona e giorno (indice unico). All'invio si scarta se il giorno è già confermato, se la persona non è più proprietario o dopo 3 ore di ritardo. Con il tetto delle email pieno si rinuncia all'email invece di spostarla a domani. I giorni dimenticati li ricorda l'avviso nell'agenda, non altre email.
 - Un messaggio senza appuntamento porta all'app `tipo` e, per la fine giornata, `giornata`. Le app 0.3 ignorano un tipo che non conoscono: il tocco apre l'app e basta.
 
@@ -207,14 +208,18 @@ Il telefono scritto in un profilo non è verificato: lo stesso numero è un sugg
 | `premio_pronto` | La carta è piena   | Hai completato i 10 timbri. Finché non la usi in salone, i nuovi tagli non danno timbri.         |
 | `fine_giornata` | Chi è venuto oggi? | Hai 12 appuntamenti da confermare. (email: "Da confermare: martedì 12 gennaio 2027", senza nomi) |
 
-### 0059 · Impostazioni della carta
+### 0066 · Impostazioni della carta
 
 - `salva_carta_fedelta(timbri, sconto_percento, premio_testo, giorni_conferma, ora_promemoria, versione)` → `jsonb`, solo proprietario. Se il numero di timbri scende, nella stessa transazione nascono i premi di chi ci arriva, uno per carta, e i timbri in più si perdono. Prende per prima la serratura del numero di timbri, in esclusiva, poi le carte in ordine di id. Con una versione vecchia rifiuta (`impostazioni_cambiate`): due proprietari non si sovrascrivono.
 - `anteprima_carta_fedelta(timbri)` → quanti clienti avrebbero subito un premio, con e senza app, e quanti timbri si perderebbero in tutto.
 
-### 0060 · Colonne vecchie
+### 0067 · Colonne vecchie
 
 Toglie `appuntamenti.nome_cliente`, `telefono_cliente` e il vincolo `senza_nomi_scritti`. Prima si ferma con un errore se una riga ha ancora un valore. Ridefinisce **tutte e quattro** le funzioni che le nominano: `prepara_appuntamento`, `cancella_account`, `annulla_prima_di_cancellare_profilo`, `esporta_miei_dati_base` (le due chiavi dello scarico restano, vuote). Postgres non avvisa: senza la prima, ogni prenotazione di un cliente fallisce con `record "new" has no field "nome_cliente"` (provato). Un test cerca i due nomi in `pg_proc` e vuole zero risultati. Aggiorna seed, script, tipi e fotografia dei permessi.
+
+### 0068 · Correzioni della revisione R2
+
+Tre funzioni con un punto cambiato: `prendi_lotto` chiude `inviata` un messaggio già arrivato su un canale quando l'altro è superato; `pulisci_clienti_senza_app` prende la serratura (condivisa) prima delle carte; `cancella_account` riscrive solo gli appuntamenti che hanno `sostituisce_id`. Con la 0067 un backup più vecchio non si carica più sullo schema nuovo: `ripristina.sh` lo controlla e `migrazioni.sh --fino-a` porta il database allo schema giusto.
 
 ### Ordine dei lock
 

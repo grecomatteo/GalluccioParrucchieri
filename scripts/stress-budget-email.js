@@ -12,6 +12,8 @@
 // Tempo: una prenotazione sotto 5 ms con il tetto pieno e 10.000 email nel giorno.
 'use strict';
 
+const { copioneTempi, tempiDa, mediana, misuraEntro } = require('./stress-tempi');
+
 const alVia = (q, istante) =>
   `select pg_sleep(greatest(0, extract(epoch from (${q(istante)}::timestamptz - clock_timestamp())))) \\g /dev/null\n`;
 
@@ -219,17 +221,14 @@ from generate_series(1, 10000);
 update public.impostazioni_salone set email_al_giorno = 60;
 analyze private.coda_notifiche;`);
     const [[id, presa]] = righe(1);
-    const tempi = query(`\\timing on
-${`select esito from private.prenota_email(${id}, ${q(presa)});\n`.repeat(20)}`)
-      .map((r) => /^Time: ([\d.]+) ms/.exec(r)?.[1])
-      .filter(Boolean)
-      .map(Number)
-      .sort((x, y) => x - y);
-    const mediana = tempi[Math.floor(tempi.length / 2)] ?? Infinity;
+    const prenota = `select esito from private.prenota_email(${id}, ${q(presa)})`;
+    const tempo = misuraEntro(5, () =>
+      mediana(tempiDa(query(copioneTempi(prenota, { volte: 19 })))),
+    );
     verifica(
-      mediana < 5,
+      tempo.ok,
       'prenota_email con il tetto pieno e 10.000 email nel giorno: sotto 5 ms',
-      `mediana ${mediana} ms`,
+      tempo.dettaglio,
     );
   } finally {
     query(`delete from private.ricevute_push where notifica_id in (select id from private.coda_notifiche where appuntamento_id = ${q(app)});

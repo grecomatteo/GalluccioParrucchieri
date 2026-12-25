@@ -1,13 +1,20 @@
 // Gli appuntamenti del cliente con TanStack Query. Dopo una prenotazione, uno spostamento o una
 // disdetta si invalida tutto ciò che parla di appuntamenti (elenco, card della Home) e gli orari
 // liberi: l'orario lasciato torna libero, quello preso sparisce.
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type Query,
+  type QueryClient,
+} from '@tanstack/react-query';
 import { useEffect } from 'react';
 
 import { adessoServer } from '@/lib/orologio';
 import { chiaviSalone, type ProssimoAppuntamento } from '@/lib/salone';
 import { useSessione } from '@/lib/sessione';
 import { supabase } from '@/lib/supabase';
+import { entro, secondiInvio, secondiVerifica } from '@/lib/tempo-massimo';
 
 import {
   annullaAppuntamento,
@@ -28,13 +35,22 @@ export const chiaviAppuntamenti = {
   miei: (idUtente: string) => ['appuntamenti', 'miei', idUtente] as const,
 };
 
-/** Dopo ogni cambio: elenco, card della Home e orari liberi si rileggono. */
-export function invalidaDopoModifica(client: QueryClient): Promise<void> {
+/**
+ * Dopo ogni cambio: elenco, card della Home e orari liberi si rileggono. `spostato`: il vecchio
+ * appuntamento di uno spostamento riuscito, le cui letture il server ormai rifiuta.
+ */
+export function invalidaDopoModifica(client: QueryClient, spostato?: string): Promise<void> {
   return Promise.all([
     client.invalidateQueries({ queryKey: chiaviAppuntamenti.tutti }),
-    client.invalidateQueries({ queryKey: ['prenotazione'] }),
+    client.invalidateQueries({
+      queryKey: ['prenotazione'],
+      ...(spostato && { predicate: (q) => !ignora(q, spostato) }),
+    }),
   ]).then(() => undefined);
 }
+
+/** Una lettura di orari liberi fatta "ignorando" quell'appuntamento (`chiaviPrenotazione`). */
+const ignora = (q: Query, id: string) => q.queryKey[0] === 'prenotazione' && q.queryKey[5] === id;
 
 /**
  * Subito dopo una prenotazione riuscita: il nuovo appuntamento entra nella cache dei miei
@@ -188,10 +204,12 @@ export function useAnnulla() {
   return useMutation({
     mutationFn: async (id: string) => {
       try {
-        await annullaAppuntamento(supabase(), id);
+        await entro(secondiInvio, (segnale) => annullaAppuntamento(supabase(), id, segnale));
       } catch (errore) {
         if (!forseArrivata(errore)) throw errore;
-        const letti = await leggiMieiAppuntamenti(supabase()).catch(() => null);
+        const letti = await entro(secondiVerifica, () => leggiMieiAppuntamenti(supabase())).catch(
+          () => null,
+        );
         const ora = letti?.find((a) => a.id === id);
         if (ora?.stato === 'annullato' && ora.motivo === 'disdetta_cliente') return;
         throw errore;
@@ -232,7 +250,7 @@ export function useSposta() {
       perCache?: DatiPerCache;
     }) => {
       try {
-        return await spostaConChiunque(supabase(), p);
+        return await entro(secondiInvio, (segnale) => spostaConChiunque(supabase(), p, segnale));
       } catch (errore) {
         // Risposta persa dopo uno spostamento riuscito: il cliente deve vedere il successo.
         if (spostamentoDaVerificare(errore)) {
@@ -242,14 +260,20 @@ export function useSposta() {
         throw errore;
       }
     },
+    // Una lettura degli orari in corso (o che riproverebbe tra poco, tornata la rete) arriverebbe
+    // al server a spostamento fatto, e lui la rifiuterebbe (0.3.0-P24): si ferma prima di spostare.
+    // Se lo spostamento non riesce, `onSettled` rilegge tutto.
+    onMutate: (p) => client.cancelQueries({ predicate: (q) => ignora(q, p.id) }),
     // Le letture degli orari fatte "ignorando" il vecchio appuntamento non valgono più: ora è
-    // annullato e il server le rifiuterebbe (`non_trovato`). Si tolgono prima di rileggere. Il
+    // annullato e il server le rifiuterebbe (`non_trovato`). Quelle del passo ancora aperto restano
+    // ferme: tolte sotto i suoi occhi, il primo disegno le farebbe ripartire (0.3.0-P24). Il
     // vecchio si segna subito come spostato: l'elenco non lo mostra anche se la rilettura fallisce.
     // Il nuovo entra subito nella cache (anche quella della Home), anche se la schermata è già
     // smontata. La notifica "spostato" si zittisce solo nella callback di `mutate` del passo.
     onSuccess: (nuovo, p) => {
       client.removeQueries({
-        predicate: (q) => q.queryKey[0] === 'prenotazione' && q.queryKey[5] === p.id,
+        type: 'inactive',
+        predicate: (q) => ignora(q, p.id),
       });
       if (!idUtente) return;
       client.setQueryData<Appuntamento[]>(chiaviAppuntamenti.miei(idUtente), (vecchi) =>
@@ -267,8 +291,8 @@ export function useSposta() {
         );
       }
     },
-    onSettled: () => {
-      void invalidaDopoModifica(client);
+    onSettled: (nuovo, _errore, p) => {
+      void invalidaDopoModifica(client, nuovo ? p.id : undefined);
     },
   });
 }

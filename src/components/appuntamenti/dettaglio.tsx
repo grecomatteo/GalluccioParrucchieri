@@ -6,6 +6,7 @@
 import { useRef, useState } from 'react';
 import { Linking, Platform, View } from 'react-native';
 
+import { AvvisoAttesaLunga, useAttesaLunga } from '@/components/attesa-lunga';
 import { AvvisoInLinea } from '@/components/avviso';
 import { CardValori, CardValoriSkeleton } from '@/components/card-valori';
 import { ErroreSezione } from '@/components/home/sezione';
@@ -34,12 +35,8 @@ import {
 import { useAggiungiAlCalendario } from '@/lib/calendario/usa';
 import { ricordaEsitoMostrato } from '@/lib/notifiche/tipi';
 import { adessoServer } from '@/lib/orologio';
-import {
-  erroreDiPrenotazione,
-  prezzoEsteso,
-  useRegole,
-  type ErrorePrenotazione,
-} from '@/lib/prenotazione';
+import { erroreDiPrenotazione, useRegole, type ErrorePrenotazione } from '@/lib/prenotazione';
+import { prezzoInEuro } from '@/lib/prezzo';
 import { collegamentiContatti, useSalone, type Collegamenti } from '@/lib/salone';
 import { tema } from '@/theme';
 import { useInColonna } from '@/theme/scala-sito';
@@ -162,6 +159,7 @@ function Contenuto({
   const [conferma, setConferma] = useState(false);
   const [rifiuto, setRifiuto] = useState<ErrorePrenotazione | null>(null);
   const annulla = useAnnulla();
+  const attesaLunga = useAttesaLunga(annulla.isPending);
   const inviando = useRef(false);
 
   function disdici() {
@@ -259,7 +257,7 @@ function Contenuto({
           { etichetta: 'Durata', valore: durataTesto(a) },
           {
             etichetta: futuro ? 'Da pagare in salone' : 'Prezzo',
-            valore: prezzoEsteso(a.prezzoCentesimi),
+            valore: prezzoInEuro(a.prezzoCentesimi),
           },
         ]}
       />
@@ -310,6 +308,7 @@ function Contenuto({
         <View style={{ gap: tema.spazio.m }}>
           <Testo colore="testoSecondario">{frasePostoLiberato(a, fuso, adesso)}</Testo>
           {rifiuto ? <AvvisoInLinea>{`${rifiuto.titolo}. ${rifiuto.testo}`}</AvvisoInLinea> : null}
+          {attesaLunga ? <AvvisoAttesaLunga /> : null}
           {rifiuto?.azione === 'contatti' ? (
             <>
               {contatti}

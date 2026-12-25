@@ -126,7 +126,7 @@ it('cliente dell’app: nome, conteggi, righe, contatti, sposta e storico', asyn
   expect(screen.getByText('Marco Rossi')).toBeOnTheScreen();
   expect(screen.getByText('Cliente dal 2023 · 14 tagli · mai mancato')).toBeOnTheScreen();
   expect(screen.getByLabelText('Quando: Oggi · 17:30 – 18:30')).toBeOnTheScreen();
-  expect(screen.getByLabelText('Servizio: Sfumatura + barba · 28,00 €')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Servizio: Sfumatura + barba · 28 €')).toBeOnTheScreen();
   expect(screen.getByLabelText('Barbiere: Luigi')).toBeOnTheScreen();
   expect(screen.getByLabelText('Fisso: Ogni giovedì')).toBeOnTheScreen();
   expect(screen.getByLabelText('Telefono: +39 333 123 4567')).toBeOnTheScreen();

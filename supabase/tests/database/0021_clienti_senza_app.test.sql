@@ -11,7 +11,7 @@ set local timezone = 'Europe/Rome';
 \ir ../aiuti.psql
 select tests.svuota_salone();
 
-select plan(62);
+select plan(63);
 
 -- Codice, hint e dettaglio di un errore, per guardare dentro telefono_esistente.
 create function pg_temp.errore(comando text)
@@ -121,7 +121,11 @@ select tests.come_amministratore();
 
 select throws_ok(format($$insert into public.appuntamenti (nome_cliente, barbiere_id, servizio_id, periodo)
   values ('Vecchio modo', %L, %L, tstzrange(now() + interval '3 days', null))$$, :'marco', :'taglio'),
-  '23514', null, 'nome scritto sull''appuntamento: non più (vincolo senza_nomi_scritti)');
+  '42703', null, 'nome scritto sull''appuntamento: la colonna non c''è più (0067)');
+-- Postgres non avvisa se una funzione nomina una colonna tolta: fallirebbe alla prima chiamata.
+select is_empty($$
+  select p.oid::regprocedure from pg_proc p where p.prosrc ~ 'nome_cliente|telefono_cliente' and p.pronamespace <> 'tests'::regnamespace$$,
+  'e nessuna funzione la nomina ancora');
 select throws_ok(format($$insert into public.appuntamenti (cliente_id, cliente_senza_app_id, barbiere_id, servizio_id, periodo)
   values (%L, %L, %L, %L, tstzrange(now() + interval '3 days', null))$$, :'anna', :'franco', :'marco', :'taglio'),
   '23514', null, 'mai un cliente dell''app e una scheda insieme');

@@ -36,6 +36,7 @@ jest.mock('@/lib/profilo', () => ({
       cognome: 'Esposito',
       avvisiStaffPrenotazioni: true,
       avvisiStaffModifiche: false,
+      avvisiStaffFineGiornata: true,
     },
     isError: false,
   }),
@@ -100,6 +101,7 @@ describe('righe di Salone', () => {
       'contatti',
       'accessi',
       'avvisi-telegram',
+      'carta',
       'account',
     ]);
   });
@@ -179,10 +181,28 @@ describe('Il mio account: avvisi dello staff', () => {
     expect(screen.getByRole('switch', { name: /Spostamenti e disdette/ })).not.toBeChecked();
   });
 
-  it('il proprietario senza colonna in agenda non li vede: non gli arriverebbe niente', async () => {
+  it('il proprietario senza colonna in agenda vede solo il promemoria di fine giornata', async () => {
     ruolo({ proprietario: true, barbiereId: null } as never);
     await render(<IlMioAccount />);
     expect(screen.queryByRole('switch', { name: /Nuove prenotazioni/ })).toBeNull();
+    expect(screen.getByRole('switch', { name: /Promemoria di fine giornata/ })).toBeChecked();
+  });
+
+  it('il promemoria di fine giornata c è solo per il proprietario, e si spegne', async () => {
+    ruolo(dario);
+    const barbiere = await render(<IlMioAccount />);
+    expect(screen.queryByTestId('avvisi-fine-giornata')).toBeNull();
+    await barbiere.unmount();
+    ruolo(luigi);
+    jest.mocked(cambiaPromemoria).mockResolvedValue({ ok: true, acceso: false });
+    await render(<IlMioAccount />);
+    expect(screen.getAllByRole('switch')).toHaveLength(3);
+    await fireEvent.press(screen.getByTestId('avvisi-fine-giornata'));
+    expect(jest.mocked(cambiaPromemoria).mock.calls[0]?.slice(1)).toEqual([
+      'u1',
+      'avvisi_staff_fine_giornata',
+      false,
+    ]);
   });
 
   it('cambia un avviso una volta anche con il doppio tocco', async () => {

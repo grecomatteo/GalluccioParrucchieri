@@ -1,6 +1,6 @@
 // Card di valori: righe "etichetta · valore" separate da un filo (servizio, barbiere, durata,
 // prezzo), come nel dettaglio dell'appuntamento e nella conferma. `tono="suOro"` per il fondo oro
-// (card scura). Ogni riga è letta come un pezzo solo: "Da pagare in salone: 22,00 €".
+// (card scura). Ogni riga è letta come un pezzo solo: "Da pagare in salone: 22 €".
 import type { ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 

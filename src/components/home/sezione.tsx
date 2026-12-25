@@ -3,7 +3,8 @@ import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { Pulsante } from '@/components/pulsante';
-import { Testo, Titolo } from '@/components/testo';
+import { Titolo } from '@/components/testo';
+import { TestoVivo } from '@/components/testo/vivo';
 import { tema } from '@/theme';
 
 export function Sezione({
@@ -39,9 +40,9 @@ export function ErroreSezione({ onRiprova, testID }: { onRiprova: () => void; te
         backgroundColor: tema.colori.superficie,
       }}
     >
-      <Testo colore="testoSecondario" accessibilityLiveRegion="polite" style={{ flexShrink: 1 }}>
+      <TestoVivo colore="testoSecondario" style={{ flexShrink: 1 }}>
         Non riesco a caricare, riprova.
-      </Testo>
+      </TestoVivo>
       <Pulsante titolo="Riprova" variante="secondario" onPress={onRiprova} />
     </View>
   );

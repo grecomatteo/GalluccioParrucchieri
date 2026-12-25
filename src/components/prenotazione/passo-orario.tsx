@@ -12,6 +12,7 @@ import { useIsFocused, usePreventRemove } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, FlatList, PixelRatio, Platform, ScrollView, View } from 'react-native';
 
+import { AvvisoAttesaLunga, useAttesaLunga } from '@/components/attesa-lunga';
 import { AvvisoInLinea } from '@/components/avviso';
 import { BarraRiepilogo } from '@/components/barra-riepilogo';
 import { GruppoScelte } from '@/components/gruppo-scelte';
@@ -24,8 +25,9 @@ import { RigaPostoLibero, RigaPostoLiberoSkeleton } from '@/components/riga-post
 import { SceltaBarbiere, SceltaBarbiereSkeleton } from '@/components/scelta-barbiere';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { GiorniSkeleton, TesseraGiorno } from '@/components/tessera-giorno';
-import { OrariSkeleton, TesseraOrario } from '@/components/tessera-orario';
+import { OrariSkeleton, PostoVuoto, TesseraOrario } from '@/components/tessera-orario';
 import { Etichetta, Testo } from '@/components/testo';
+import { TestoVivo } from '@/components/testo/vivo';
 import {
   appuntamentoCheBlocca,
   giornoNumeroEOra,
@@ -149,6 +151,7 @@ export function PassoOrario({
   // Mentre l'invio è in corso non si esce dal passo (freccia, tasto indietro di Android, gesto di
   // iPhone): uscendo, l'esito non arriverebbe mai alla schermata e il cliente non saprebbe se ha
   // prenotato. Il blocco si toglie prima di andare alla conferma.
+  const attesaLunga = useAttesaLunga(prenotazione.isPending);
   const sbloccaUscita = usePreventRemove(prenotazione.isPending);
   // Gli appuntamenti del cliente per "Vedi l'appuntamento" (già in cache dal passo 1 e dalla Home,
   // si rileggono dopo ogni rifiuto); il salone per i contatti nei pannelli d'errore.
@@ -213,12 +216,15 @@ export function PassoOrario({
   const spostato = spostando !== undefined && spostamento.isSuccess;
   const richiesta =
     pronti && !spostato ? { servizio: idServizio, barbiere, ignora: spostando?.id ?? null } : null;
-  const primi = usePrimiPostiLiberi(richiesta, { aggiorna: inVista });
+  // Con un barbiere scelto il primo posto è il primo orario del calendario: niente seconda lettura.
+  // Durante l'invio niente riletture: arriverebbero al server a cosa fatta.
+  const aggiorna = inVista && !prenotazione.isPending;
+  const primi = usePrimiPostiLiberi(barbiere ? null : richiesta, { aggiorna });
   // Spostando, il proprio orario torna libero (si legge "ignorandolo") ma non è uno spostamento:
   // con lo stesso barbiere non si mostra, né fra gli orari né come primo posto libero.
   const inizioDiAdesso = spostando?.inizio.getTime();
   const barbiereDiAdesso = spostando?.barbiere.id;
-  const orari = useOrariLiberi(vistaPrimi ? null : richiesta, regole.data, { aggiorna: inVista });
+  const orari = useOrariLiberi(vistaPrimi ? null : richiesta, regole.data, { aggiorna });
 
   // Con "Chiunque" e 60 giorni sono migliaia di orari: si raggruppano solo quando cambiano.
   const giorni: GiornoLibero[] = useMemo(
@@ -267,6 +273,14 @@ export function PassoOrario({
         .sort((a, b) => a.inizio.getTime() - b.inizio.getTime()),
     [primi.data, nomi, barbiereDiAdesso, inizioDiAdesso],
   );
+
+  // Il primo posto del barbiere scelto viene dal calendario: il riquadro compare insieme a giorni e
+  // orari, che così non si spostano sotto il dito quando arriva una seconda lettura (0.3.0-P25).
+  const primoDelBarbiere = useMemo(() => {
+    if (!barbiere) return undefined;
+    const o = giorni[0]?.mattina[0] ?? giorni[0]?.pomeriggio[0];
+    return o && { inizio: o.inizio, barbiereId: barbiere };
+  }, [barbiere, giorni]);
 
   // Un orario scelto che dopo una rilettura non è più libero si toglie, e lo si dice.
   const sceltaLibera =
@@ -502,6 +516,7 @@ export function PassoOrario({
       </View>
     ) : sceltaValida && servizio && fuso ? (
       <View style={{ gap: tema.spazio.xs }}>
+        {attesaLunga ? <AvvisoAttesaLunga /> : null}
         {oreLimite != null && dentroIlLimite(sceltaValida.inizio, oreLimite, adessoServer()) ? (
           <View
             style={{ borderRadius: tema.raggio.controllo, backgroundColor: tema.colori.superficie }}
@@ -625,8 +640,7 @@ export function PassoOrario({
               barbiere={barbiere}
               nomi={nomi}
               fuso={fuso}
-              primo={barbiere ? primiOrdinati[0] : undefined}
-              primoInCaricamento={barbiere !== null && primi.isPending}
+              primo={primoDelBarbiere}
               giorni={giorni}
               giornoAperto={giornoAperto}
               stato={orari}
@@ -704,9 +718,9 @@ function PrimiPosti({
           ))}
         </GruppoSkeleton>
       ) : posti.length === 0 ? (
-        <Testo colore="testoSecondario" accessibilityLiveRegion="polite">
+        <TestoVivo colore="testoSecondario">
           {`${nessunPosto} Chiama o scrivi al salone: a volte si libera un posto.`}
-        </Testo>
+        </TestoVivo>
       ) : (
         <View>
           {posti.map((o, i) => {
@@ -745,7 +759,6 @@ function Calendario({
   nomi,
   fuso,
   primo,
-  primoInCaricamento,
   giorni,
   giornoAperto,
   stato,
@@ -760,7 +773,6 @@ function Calendario({
   nomi: Map<string, string>;
   fuso: string | undefined;
   primo: { inizio: Date; barbiereId: string } | undefined;
-  primoInCaricamento: boolean;
   giorni: GiornoLibero[];
   giornoAperto: GiornoLibero | null;
   stato: ReturnType<typeof useOrariLiberi>;
@@ -778,11 +790,11 @@ function Calendario({
   if (!caricamento && giorni.length === 0 && !stato.hasNextPage) {
     return (
       <View style={{ gap: tema.spazio.s, alignItems: 'flex-start' }}>
-        <Testo colore="testoSecondario" accessibilityLiveRegion="polite">
+        <TestoVivo colore="testoSecondario">
           {barbiere
             ? `${nessunPosto} Prova con un altro barbiere o con Chiunque.`
             : `${nessunPosto} Chiama o scrivi al salone: a volte si libera un posto.`}
-        </Testo>
+        </TestoVivo>
         {barbiere ? <Pillola titolo="Prova con Chiunque" onPress={onChiunque} /> : null}
       </View>
     );
@@ -791,7 +803,7 @@ function Calendario({
   return (
     <View style={{ gap: tema.spazio.traGruppi }}>
       {barbiere ? (
-        primoInCaricamento ? (
+        caricamento ? (
           <Skeleton altezza={tema.misura.pulsantePrincipale + tema.spazio.xl} raggio="riga" />
         ) : primo && fuso ? (
           <PrimoPosto
@@ -1002,7 +1014,7 @@ function GrigliaOrari({
                 />
               ))}
               {Array.from({ length: perRiga - riga.length }, (_, i) => (
-                <View key={`vuoto-${i}`} style={{ flex: 1 }} />
+                <PostoVuoto key={`vuoto-${i}`} />
               ))}
             </View>
           ))}

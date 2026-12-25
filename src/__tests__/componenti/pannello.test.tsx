@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { KeyboardEvents } from 'react-native-keyboard-controller';
 import * as ReactNative from 'react-native';
 import type { ReactElement } from 'react';
 import { getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
@@ -6,6 +7,7 @@ import * as Reanimated from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { PannelloDalBasso } from '@/components/pannello';
+import { Skeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
 import { MarginiLaterali } from '@/components/zona-sicura';
 import { tema } from '@/theme';
@@ -17,6 +19,20 @@ jest.mock('react-native-reanimated', () => {
     __esModule: true,
     default: vero.default,
     useReducedMotion: jest.fn(() => false),
+  };
+});
+// Lo scorrevole finto dà al pannello uno `scrollTo` da controllare.
+const mockScrollTo = jest.fn();
+jest.mock('react-native-keyboard-controller', () => {
+  const React = jest.requireActual('react');
+  const { ScrollView } = jest.requireActual('react-native');
+  function Finto({ ref, ...props }: { ref?: unknown }) {
+    React.useImperativeHandle(ref, () => ({ scrollTo: mockScrollTo }));
+    return React.createElement(ScrollView, props);
+  }
+  return {
+    ...jest.requireActual('react-native-keyboard-controller/jest'),
+    KeyboardAwareScrollView: Finto,
   };
 });
 const riduciMovimento = jest.mocked(Reanimated.useReducedMotion);
@@ -39,6 +55,23 @@ function Pannello({ visibile, onChiudi = () => {} }: { visibile: boolean; onChiu
 
 describe('PannelloDalBasso', () => {
   beforeEach(() => riduciMovimento.mockReturnValue(false));
+
+  // 0.3.0-P15: le sagome erano dello stesso colore del pannello e l'attesa sembrava un vuoto.
+  it('le sagome del caricamento si distinguono dal fondo del pannello', async () => {
+    await render(
+      conMargini(
+        <PannelloDalBasso visibile onChiudi={() => {}}>
+          <Skeleton altezza={10} />
+        </PannelloDalBasso>,
+      ),
+    );
+    expect(screen.getByTestId('pannello')).toHaveStyle({
+      backgroundColor: tema.colori.superficie,
+    });
+    expect(screen.getByTestId('skeleton', { includeHiddenElements: true })).toHaveStyle({
+      backgroundColor: tema.colori.superficieAlta,
+    });
+  });
 
   it('mai più alto dello schermo sotto la barra di stato; col telefono girato fuori dalla tacca', async () => {
     await render(
@@ -83,6 +116,72 @@ describe('PannelloDalBasso', () => {
       fireEvent(zona, 'contentSizeChange', 390, 900);
     });
     expect(screen.getByTestId('pannello-contenuto').props.scrollEnabled).toBe(true);
+  });
+
+  // 0.3.0-P19: nel browser e nei test la tastiera del telefono non c'è. Qui si controlla che il
+  // contenuto stia nello scorrevole che la segue, nel modo che fa salire anche il pannello.
+  it('il contenuto segue la tastiera, e i pulsanti si toccano senza chiuderla prima', async () => {
+    await render(<Pannello visibile />);
+    expect(screen.getByTestId('pannello-contenuto').props).toMatchObject({
+      mode: 'layout',
+      keyboardShouldPersistTaps: 'handled',
+    });
+    expect(screen.getByTestId('pannello-contenuto').props.bottomOffset).toBeGreaterThan(
+      tema.misura.pulsantePrincipale,
+    );
+  });
+
+  // Su iPhone il campo restava coperto fino alla prima lettera: a tastiera aperta si misura e si scorre.
+  it.each([
+    ['coperto', 700, true],
+    ['già in vista', 100, false],
+  ])('a tastiera aperta, con il campo %s', async (_nome, y, scorre) => {
+    const { height } = ReactNative.Dimensions.get('window');
+    const campo = {
+      measureInWindow: (f: (...m: number[]) => void) => f(16, (y * height) / 844, 358, 52),
+    };
+    const attivo = jest
+      .spyOn(ReactNative.TextInput.State, 'currentlyFocusedInput')
+      .mockReturnValue(campo as never);
+    const ascolta = jest.mocked(KeyboardEvents.addListener);
+    ascolta.mockClear();
+    try {
+      await render(<Pannello visibile />);
+      const zona = screen.getByTestId('pannello-contenuto');
+      mockScrollTo.mockClear();
+      const aperta = ascolta.mock.calls.find(([nome]) => nome === 'keyboardDidShow')?.[1];
+      await act(async () => aperta?.({ height: height * 0.4 } as never));
+      expect(mockScrollTo).toHaveBeenCalledTimes(scorre ? 1 : 0);
+      // Il contenuto si allunga dopo: si ricontrolla.
+      await fireEvent(zona, 'contentSizeChange', 390, 900);
+      expect(mockScrollTo).toHaveBeenCalledTimes(scorre ? 2 : 0);
+    } finally {
+      attivo.mockRestore();
+    }
+  });
+
+  // Sul sito `currentlyFocusedInput` non esiste: senza tastiera aperta non si chiama (0.3.0-P31).
+  it('senza tastiera aperta non cerca il campo, anche se il contenuto si allunga', async () => {
+    const attivo = jest.spyOn(ReactNative.TextInput.State, 'currentlyFocusedInput');
+    try {
+      await render(<Pannello visibile />);
+      await fireEvent(screen.getByTestId('pannello-contenuto'), 'contentSizeChange', 390, 900);
+      expect(attivo).not.toHaveBeenCalled();
+    } finally {
+      attivo.mockRestore();
+    }
+  });
+
+  it('pieno: alto quanto si può, qualunque sia il contenuto', async () => {
+    await render(
+      conMargini(
+        <PannelloDalBasso visibile pieno onChiudi={() => {}}>
+          <Testo>Contenuto</Testo>
+        </PannelloDalBasso>,
+      ),
+    );
+    const { height } = ReactNative.Dimensions.get('window');
+    expect(screen.getByTestId('pannello')).toHaveStyle({ height: height - metriche.insets.top });
   });
 
   it('aperto: titolo, contenuto, raggio in alto e margine sopra la barra di sistema', async () => {

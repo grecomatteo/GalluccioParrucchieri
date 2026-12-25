@@ -17,7 +17,6 @@ import { Interruttore } from '@/components/interruttore';
 import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
 import { CampoDurata, useLarghezzaRegolatore } from '@/components/regolatore';
-import { RigaDiElenco } from '@/components/riga';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Etichetta, Testo, Titolo } from '@/components/testo';
 import {
@@ -304,15 +303,12 @@ function Modulo({
       {avviso ? <AvvisoInLinea tipo="errore">{avviso}</AvvisoInLinea> : null}
 
       {nuovo ? null : (
-        <RigaDiElenco
+        <Pulsante
           titolo="Elimina il servizio"
-          icona="elimina"
-          pericolo
-          separatore={false}
-          inCorso={eliminazione.isPending}
-          onPress={() => {
-            if (!soloLettura && !inCorso) setPannello({ tipo: 'elimina' });
-          }}
+          variante="pericolo"
+          inCaricamento={eliminazione.isPending && pannello === null}
+          disattivato={soloLettura || inCorso}
+          onPress={() => setPannello({ tipo: 'elimina' })}
           testID="elimina-servizio"
         />
       )}
@@ -476,7 +472,7 @@ function PannelloDelServizio({
           </>
         )}
         <Pulsante
-          titolo={mostrato?.tipo === 'ha_appuntamenti' && !attivo ? 'Ho capito' : 'Annulla'}
+          titolo={mostrato?.tipo === 'ha_appuntamenti' && !attivo ? 'Ho capito' : 'Lascia com’è'}
           variante="secondario"
           disattivato={occupato}
           onPress={onChiudi}

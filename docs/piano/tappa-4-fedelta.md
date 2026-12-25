@@ -2,7 +2,7 @@
 
 Come si costruisce la [specifica della tappa 4](../spec/tappa-4-fedelta.md): diciannove PR rivedibili (meno di ~500 righe scritte a mano ciascuna) in tre corsie, due revisioni critiche a metà strada, la revisione critica finale e la chiusura. Le regole di lavoro sono quelle di [`../flusso-git.md`](../flusso-git.md) e di [`../../AGENTS.md`](../../AGENTS.md).
 
-Stato: scritto il 23/12/2026 con effort alto (regola 18) e rivisto lo stesso giorno in un thread separato (regola 10, report `handoff/tappa-4/REVISIONE-piano.md` nella cartella del progetto), con le correzioni già qui e nella specifica. Migrazioni riservate alla tappa: blocco **0053–0069** (0053–0060 previste qui; il resto per le correzioni delle revisioni). Le correzioni della prova della 0.3.0 usano numeri dal **0070**, assegnati dal coordinatore.
+Stato: scritto il 23/12/2026 con effort alto (regola 18) e rivisto lo stesso giorno in un thread separato (regola 10, report `handoff/tappa-4/REVISIONE-piano.md` nella cartella del progetto), con le correzioni già qui e nella specifica. Migrazioni riservate alla tappa: blocco **0053–0069** (0053–0057 e 0065–0067 previste qui; il resto per le correzioni delle revisioni). Le correzioni della prova della 0.3.0 usano numeri dal **0070**, assegnati dal coordinatore.
 
 ## Le correzioni della 0.3.0
 
@@ -136,26 +136,26 @@ Per ognuna: titolo (diventa il commit su `main`), area, dipendenze, contenuto, p
 
 **Dopo la 5: revisione critica del database (R1).** Thread separato su `claude-opus-5-6`, effort alto (regola 10): registro e totale, trigger su ogni strada che cambia lo stato, ordine dei lock con carte e premi, codici (scadenza, sostituzione, ripetizione), permessi e minimizzazione, collegamento e sue corse. Report in `/mnt/project-files/handoff/tappa-4/REVISIONE-database.md`. Le correzioni entrano prima della 6 e della 17. Le PR 6 (che cambia la coda), 7 e 8 vengono dopo: le rivede la R2 se sono già unite, altrimenti la revisione finale, che comincia da lì.
 
-### 6 · `feat(notifiche): avvisa del premio pronto e della giornata da confermare` (migrazione 0058)
+### 6 · `feat(notifiche): avvisa del premio pronto e della giornata da confermare` (migrazione 0065)
 
 - **Area:** database e postino. **Dipende da:** R1. **Decisione:** T4-06.
 - **Primo passo:** ricontrollare su `main` l'elenco della specifica: chi legge `coda_notifiche.appuntamento_id` o `periodo_previsto` in `pg_proc`. I test di oggi su coda e postino devono passare **senza modifiche**: se uno va cambiato, è un segnale di comportamento cambiato. Uniche eccezioni gli elenchi chiusi, che si allungano: le funzioni del ruolo `postino` nel test `0014`, permessi e R6.
-- Il tipo nuovo non si può usare in un indice della stessa migrazione (specifica, 0058).
+- Il tipo nuovo non si può usare in un indice della stessa migrazione (specifica, 0065).
 - Colonne e vincolo della coda, tipi, preferenze `avviso_premio` e `avvisi_staff_fine_giornata` (grant per colonna, scarico dei dati), `accoda_promemoria_conferma`, ore di silenzio, scarti all'invio, testi ed email del postino, chiamata ogni 5 minuti nel ciclo.
-- Test `0058_notifiche_fedelta.test.sql`: elenco "Coda". `corretto_entro_dieci_minuti_non_parte`, `di_sera_slitta_alle_nove`, `un_promemoria_al_giorno`, `niente_da_confermare_niente_messaggio`, `tetto_pieno_rinuncia_all_email`, `ultimo_appuntamento_oltre_mezzanotte`. Postino: unitari sui testi in quattro fusi, integrazione con telefono ed email finti.
+- Test `0065_notifiche_fedelta.test.sql`: elenco "Coda". `corretto_entro_dieci_minuti_non_parte`, `di_sera_slitta_alle_nove`, `un_promemoria_al_giorno`, `niente_da_confermare_niente_messaggio`, `tetto_pieno_rinuncia_all_email`, `ultimo_appuntamento_oltre_mezzanotte`. Postino: unitari sui testi in quattro fusi, integrazione con telefono ed email finti.
 - Stress: `stress-notifiche.js` e `stress-budget-email.js` con i tipi nuovi in mezzo ai vecchi; `prendi_lotto` non rallenta.
 - Rilascio: migrazione e postino insieme (un postino vecchio chiude un tipo sconosciuto come fallito).
 - Documentazione: `notifiche.md`, ADR 0005 (aggiornamento), `backend.md`, `produzione.md`, informativa.
 
-### 7 · `feat(backend): fa cambiare la carta dal gestionale` (migrazione 0059)
+### 7 · `feat(backend): fa cambiare la carta dal gestionale` (migrazione 0066)
 
 - **Area:** database. **Dipende da:** 6.
 - `salva_carta_fedelta`, `anteprima_carta_fedelta`.
-- Test `0059_impostazioni_carta.test.sql`: limiti, versione vecchia, abbassare a 4 con carte a 3, 4 e 9 (un premio e 5 persi), rialzare a 12 con premi pronti, barbiere rifiutato, testo di soli spazi.
+- Test `0066_impostazioni_carta.test.sql`: limiti, versione vecchia, abbassare a 4 con carte a 3, 4 e 9 (un premio e 5 persi), rialzare a 12 con premi pronti, barbiere rifiutato, testo di soli spazi.
 - Stress: cambio con 8.000 carte sotto 2 secondi mentre si conferma una giornata, e nessuna carta resta con `timbri ≥ N` (senza la serratura succede); le notifiche dei premi nascono tutte ma non toccano il tetto delle email.
 - Documentazione: `backend.md`.
 
-### 8 · `chore(backend): toglie nome e telefono scritti negli appuntamenti` (migrazione 0060)
+### 8 · `chore(backend): toglie nome e telefono scritti negli appuntamenti` (migrazione 0067)
 
 - **Area:** database. **Dipende da:** 7. **Decisione:** T3-06.
 - Colonne e vincolo via, con il controllo che siano vuote; `prepara_appuntamento`, `cancella_account`, `annulla_prima_di_cancellare_profilo`, `esporta_miei_dati_base`, tipi, test `0021` e `0027`.

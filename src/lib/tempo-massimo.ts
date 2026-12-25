@@ -11,6 +11,15 @@ import { registraOraServer } from './orologio';
 /** Secondi oltre i quali una richiesta ad Auth o al database si abbandona. */
 export const secondiTempoMassimo = 20;
 
+/**
+ * I cambi del cliente (prenota, sposta, disdici) aspettano meno: chi ha toccato il pulsante guarda
+ * lo schermo. Dopo un invio senza risposta si rilegge per sapere se è arrivato lo stesso, e i due
+ * tempi si sommano: al massimo 15 secondi in tutto. Con 20 e 20 l'avviso arrivava dopo 40
+ * (0.3.0-P21).
+ */
+export const secondiInvio = 10;
+export const secondiVerifica = 5;
+
 const percorsiConLimite = ['/auth/v1/', '/rest/v1/'];
 
 export class TempoScaduto extends Error {
@@ -62,4 +71,28 @@ export function fetchConTempoMassimo(
       esterno?.removeEventListener('abort', segui);
     }
   };
+}
+
+/**
+ * Aspetta `azione` al massimo `secondi`, qualunque cosa faccia (anche il rinnovo del token prima
+ * della richiesta), poi rifiuta con `TempoScaduto`. Il segnale interrompe la richiesta, così un
+ * invio abbandonato non parte più tardi da solo.
+ */
+export async function entro<T>(
+  secondi: number,
+  azione: (segnale: AbortSignal) => Promise<T>,
+): Promise<T> {
+  const interruttore = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const scadenza = new Promise<never>((_, rifiuta) => {
+    timer = setTimeout(() => {
+      rifiuta(new TempoScaduto());
+      interruttore.abort();
+    }, secondi * 1000);
+  });
+  try {
+    return await Promise.race([azione(interruttore.signal), scadenza]);
+  } finally {
+    clearTimeout(timer);
+  }
 }

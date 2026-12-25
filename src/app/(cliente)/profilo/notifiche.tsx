@@ -1,9 +1,7 @@
-// "Notifiche" del profilo (schermata 18 delle anteprime): i due promemoria (si spengono), gli avvisi
-// sull'appuntamento (arrivano sempre: T2-11), lo stato del permesso del telefono con il
+// "Notifiche" del profilo (schermata 18 delle anteprime): i due promemoria e la carta piena (si
+// spengono), gli avvisi sull'appuntamento (arrivano sempre: T2-11), lo stato del permesso del telefono con il
 // collegamento alle impostazioni, "Offerte e sorprese" (dal profilo, stesso comportamento).
 // Sul sito niente notifiche push (T2-03): una nota dice dove arrivano i messaggi.
-import { useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
 import { Platform, View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
@@ -21,13 +19,12 @@ import {
   testoGiornoPrima,
   titoloPrimaDellInizio,
   useOrePromemoria,
-  type CampoPromemoria,
 } from '@/lib/notifiche/preferenze';
-import { chiaviProfilo, useProfilo, type Profilo } from '@/lib/profilo';
-import { cambiaPromemoria, profiloNonTrovato } from '@/lib/profilo/azioni';
+import { useProfilo, type Profilo } from '@/lib/profilo';
+import { profiloNonTrovato } from '@/lib/profilo/azioni';
+import { useCambiaPreferenza } from '@/lib/profilo/preferenza';
 import { metadatiPrivati } from '@/lib/salone/sito';
 import { useSessione } from '@/lib/sessione';
-import { supabase } from '@/lib/supabase';
 import { tema } from '@/theme';
 
 export function generateMetadata() {
@@ -44,11 +41,6 @@ export default function NotificheProfilo() {
     </>
   );
 }
-
-const campoDi = {
-  giorno: 'promemoria_giorno_prima',
-  ora: 'promemoria_ora_prima',
-} as const satisfies Record<string, CampoPromemoria>;
 
 function Contenuto() {
   const { sessione } = useSessione();
@@ -71,7 +63,7 @@ function Contenuto() {
 
   return (
     <ColonnaCliente tipo="lettura" testID="notifiche-profilo">
-      <Titolo livello="l">Notifiche.</Titolo>
+      <Titolo livello="m">Notifiche.</Titolo>
       {sulSito ? (
         <AvvisoInLinea tipo="informazione">
           Sul sito non arrivano notifiche: i promemoria arrivano solo sull’app del telefono. Se non
@@ -98,7 +90,7 @@ function Contenuto() {
           ) : (
             <GruppoSkeleton etichetta="Caricamento dei promemoria">
               <View style={{ gap: tema.spazio.s }}>
-                {[0, 1].map((i) => (
+                {[0, 1, 2].map((i) => (
                   <Skeleton key={i} altezza={tema.misura.campo} raggio="riga" />
                 ))}
               </View>
@@ -150,34 +142,7 @@ function Promemoria({
   descrizioneGiorno: string;
   titoloOra: string;
 }) {
-  const client = useQueryClient();
-  const [inCorso, setInCorso] = useState<CampoPromemoria | null>(null);
-  const [avviso, setAvviso] = useState<string | null>(null);
-  // Un salvataggio alla volta: due tocchi veloci (anche sui due interruttori) non si accavallano.
-  const occupato = useRef(false);
-
-  async function cambia(campo: CampoPromemoria, acceso: boolean) {
-    if (occupato.current) return;
-    occupato.current = true;
-    setAvviso(null);
-    setInCorso(campo);
-    const esito = await cambiaPromemoria(supabase(), idUtente, campo, acceso);
-    if (esito.ok) {
-      client.setQueryData<Profilo | null>(chiaviProfilo.profilo(idUtente), (vecchio) =>
-        vecchio
-          ? {
-              ...vecchio,
-              ...(campo === campoDi.giorno
-                ? { promemoriaGiornoPrima: esito.acceso }
-                : { promemoriaOraPrima: esito.acceso }),
-            }
-          : vecchio,
-      );
-      void client.invalidateQueries({ queryKey: chiaviProfilo.profilo(idUtente) });
-    } else setAvviso(esito.messaggio);
-    setInCorso(null);
-    occupato.current = false;
-  }
+  const { inCorso, avviso, cambia } = useCambiaPreferenza(idUtente);
 
   return (
     <View>
@@ -186,16 +151,24 @@ function Promemoria({
         etichetta="Il giorno prima"
         descrizione={descrizioneGiorno}
         acceso={dati.promemoriaGiornoPrima}
-        onCambia={(acceso) => void cambia(campoDi.giorno, acceso)}
-        disattivato={inCorso !== null}
+        onCambia={(acceso) => void cambia('promemoria_giorno_prima', acceso)}
+        disattivato={inCorso}
       />
       <Interruttore
         testID="promemoria-ora-prima"
         etichetta={titoloOra}
         descrizione="Sul telefono"
         acceso={dati.promemoriaOraPrima}
-        onCambia={(acceso) => void cambia(campoDi.ora, acceso)}
-        disattivato={inCorso !== null}
+        onCambia={(acceso) => void cambia('promemoria_ora_prima', acceso)}
+        disattivato={inCorso}
+      />
+      <Interruttore
+        testID="avviso-premio"
+        etichetta="Carta piena"
+        descrizione="Quando il tuo sconto è pronto"
+        acceso={dati.avvisoPremio}
+        onCambia={(acceso) => void cambia('avviso_premio', acceso)}
+        disattivato={inCorso}
       />
       {avviso ? <AvvisoInLinea>{avviso}</AvvisoInLinea> : null}
     </View>
@@ -208,7 +181,7 @@ function NotificheSkeleton() {
       <GruppoSkeleton etichetta="Caricamento delle notifiche">
         <View style={{ gap: tema.spazio.s }}>
           <Skeleton larghezza="50%" altezza={tema.spazio.xl} />
-          {[0, 1, 2, 3, 4].map((i) => (
+          {[0, 1, 2, 3, 4, 5].map((i) => (
             <Skeleton key={i} altezza={tema.misura.campo} raggio="riga" />
           ))}
         </View>

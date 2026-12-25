@@ -21,7 +21,7 @@
 // - Prestazioni: anteprima di 53 date sotto 150 ms (soglia della spec, doppia in CI).
 'use strict';
 
-const { soglia } = require('./stress-tempi');
+const { mediana, soglia, misuraEntro } = require('./stress-tempi');
 
 const GIRI = 3;
 const CLIENTI_GIRO = 30;
@@ -371,25 +371,19 @@ select
     );
 
     // --- Prestazioni dell'anteprima: 53 date
-    const misura = () =>
-      Number(
-        query(`begin;
+    const misura = () => {
+      const riga = query(`begin;
 select set_config('request.jwt.claims', ${q(JSON.stringify({ sub: proprietario, role: 'authenticated' }))}, true), set_config('role', 'authenticated', true) \\g /dev/null
 select clock_timestamp() as t0 \\gset
 select public.anteprima_serie(${q(clienti[clienti.length - 1])}, null, ${q(servizio)}, ${q(barbieri[0])}, ${istante(3, 10 * 60)}, 1, current_date + 3 + 364) \\g /dev/null
 select 'ms:' || extract(epoch from (clock_timestamp() - :'t0'::timestamptz)) * 1000;
-rollback;`)
-          .find((r) => r.startsWith('ms:'))
-          .slice(3),
-      );
-    misura();
-    const tempi = [misura(), misura(), misura(), misura(), misura()].sort((x, y) => x - y);
-    console.log(`     anteprima di 53 date: ${tempi.map((t) => t.toFixed(1)).join(' / ')} ms`);
-    verifica(
-      tempi[2] < soglia(150),
-      'serie: anteprima di 53 date sotto 150 ms',
-      `soglia ${soglia(150)} ms`,
-    );
+rollback;`).find((r) => r.startsWith('ms:'));
+      return Number(Number(riga.slice(3)).toFixed(1));
+    };
+    misura(); // riscaldamento
+    const tempo = misuraEntro(soglia(150), () => mediana(Array.from({ length: 5 }, misura)));
+    console.log(`     anteprima di 53 date: ${tempo.ms} ms (mediana)`);
+    verifica(tempo.ok, 'serie: anteprima di 53 date sotto 150 ms', tempo.dettaglio);
   } finally {
     if (barbieri.length > 0) {
       const lista = barbieri.map(q).join(',');

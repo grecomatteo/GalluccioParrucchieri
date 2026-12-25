@@ -2,6 +2,7 @@
 // alla schermata del codice.
 import { router, Stack } from 'expo-router';
 import { useRef, useState } from 'react';
+import { Keyboard } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
 import { AzioneTesto } from '@/components/azione-testo';
@@ -13,9 +14,9 @@ import { TitoloPagina } from '@/components/titolo-pagina';
 import { Titolo } from '@/components/testo';
 import { accedi, reinviaCodice } from '@/lib/accesso/azioni';
 import { passaEmail, ricordaEmail } from '@/lib/accesso/email-in-attesa';
+import { useEsciDallAccesso } from '@/lib/navigazione/dopo-accesso';
 import { metadatiNascosti } from '@/lib/navigazione/metadati';
 import { tornaIndietro } from '@/lib/navigazione/indietro';
-import { vaiDopoAccesso } from '@/lib/ritorno';
 
 // Nell'HTML statico: titolo e niente motori di ricerca (src/lib/navigazione/metadati.ts).
 export function generateMetadata() {
@@ -27,14 +28,17 @@ export default function AccessoEmail() {
   const [password, setPassword] = useState('');
   const [errore, setErrore] = useState<string | null>(null);
   const [inCorso, setInCorso] = useState(false);
+  const esciDallAccesso = useEsciDallAccesso();
   const campoPassword = useRef<RiferimentoCampo>(null);
 
   async function invia() {
     if (inCorso) return;
     setErrore(null);
     setInCorso(true);
+    // Se resta aperta, su iPhone ricompare un attimo mentre l'accesso si chiude (0.3.0-P25).
+    Keyboard.dismiss();
     const esito = await accedi(email, password);
-    if (esito.ok) return vaiDopoAccesso();
+    if (esito.ok) return esciDallAccesso();
     // Email non ancora confermata: il codice della registrazione può essere scaduto,
     // quindi se ne manda uno nuovo e si va a inserirlo.
     if (esito.codice === 'email_not_confirmed') {
@@ -56,6 +60,7 @@ export default function AccessoEmail() {
       <Stack.Screen options={{ headerShown: false, title: 'Accedi con l’email' }} />
       <TitoloPagina titolo="Accedi con l’email" />
       <SchermataModulo
+        conTestata
         piede={
           <>
             <Pulsante titolo="Accedi" onPress={invia} inCaricamento={inCorso} />

@@ -33,6 +33,7 @@ jest.mock('expo-router', () => ({
   useFocusEffect: (effetto: () => void | (() => void)) =>
     jest.requireActual<typeof import('react')>('react').useEffect(effetto, [effetto]),
   useRouter: () => jest.requireMock('expo-router').router,
+  useNavigation: () => ({ setOptions: jest.fn() }),
 }));
 jest.mock(
   'react-native-safe-area-context',
@@ -180,7 +181,7 @@ describe('passo 1: il servizio', () => {
     expect(screen.getByLabelText('Caricamento dei servizi')).toBeTruthy();
 
     const sfumatura = await screen.findByRole('radio', {
-      name: 'Sfumatura, 40 min, 22€, Bassa, media o alta',
+      name: 'Sfumatura, 40 min, 22 €, Bassa, media o alta',
     });
     expect(screen.queryByText('Colore')).toBeNull();
     const continua = screen.getByTestId('continua');
@@ -188,8 +189,8 @@ describe('passo 1: il servizio', () => {
 
     await fireEvent.press(sfumatura);
     expect(sfumatura).toBeChecked();
-    expect(screen.getByRole('button', { name: 'Continua · 22€' })).toBeEnabled();
-    await fireEvent.press(screen.getByRole('button', { name: 'Continua · 22€' }));
+    expect(screen.getByRole('button', { name: 'Continua · 22 €' })).toBeEnabled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Continua · 22 €' }));
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/prenota/orario',
       params: { servizio: S_SFUMATURA, barbiere: 'chiunque' },
@@ -212,7 +213,7 @@ describe('passo 1: il servizio', () => {
     });
     await render(<Prenota />, { wrapper: Contenitore });
     const barba = await screen.findByRole('button', {
-      name: 'Barba, 20 min, 12€, Ne hai già uno: Gio 10 · 17:30',
+      name: 'Barba, 20 min, 12 €, Ne hai già uno: Gio 10 · 17:30',
     });
     await fireEvent.press(barba);
     expect(await screen.findByText('Ne hai già uno')).toBeTruthy();
@@ -899,7 +900,7 @@ describe('passo 3: la conferma', () => {
     // La spunta non è decorativa: è la prima cosa che lo screen reader dice.
     expect(screen.getByRole('image', { name: 'Prenotazione confermata' })).toBeTruthy();
     expect(screen.getByText('Barba con Luigi, giovedì 10 dicembre alle 17:30.')).toBeTruthy();
-    expect(screen.getByLabelText('Da pagare in salone: 12,00 €')).toBeTruthy();
+    expect(screen.getByLabelText('Da pagare in salone: 12 €')).toBeTruthy();
     expect(screen.getByLabelText('Disdici o sposta: fino a 3 ore prima')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Fine, torna alla Home' }));
     expect(router.dismissAll).toHaveBeenCalled();

@@ -17,8 +17,8 @@ import { durataCodiceMinuti, useAttesa } from '@/lib/accesso/attesa';
 import { emailRicordata } from '@/lib/accesso/email-in-attesa';
 import { RigaNuovoCodice } from '@/lib/accesso/riga-nuovo-codice';
 import { metadatiNascosti } from '@/lib/navigazione/metadati';
+import { useEsciDallAccesso } from '@/lib/navigazione/dopo-accesso';
 import { tornaIndietro } from '@/lib/navigazione/indietro';
-import { vaiDopoAccesso } from '@/lib/ritorno';
 
 // Nell'HTML statico: titolo e niente motori di ricerca (src/lib/navigazione/metadati.ts).
 export function generateMetadata() {
@@ -32,6 +32,7 @@ export default function Codice() {
   const [informazione, setInformazione] = useState<string | null>(null);
   const [inCorso, setInCorso] = useState(false);
   const { rimasti, riparti } = useAttesa();
+  const esciDallAccesso = useEsciDallAccesso();
 
   const indietro = () => tornaIndietro('/accesso/email');
 
@@ -42,6 +43,7 @@ export default function Codice() {
         <Stack.Screen options={{ headerShown: false, title: 'Conferma email' }} />
         <TitoloPagina titolo="Conferma email" />
         <SchermataModulo
+          conTestata
           piede={
             <Pulsante titolo="Vai all'accesso" onPress={() => router.replace('/accesso/email')} />
           }
@@ -63,8 +65,8 @@ export default function Codice() {
     setInformazione(null);
     setInCorso(true);
     const esito = await confermaEmail(email!, valore);
+    if (esito.ok) return esciDallAccesso();
     setInCorso(false);
-    if (esito.ok) return vaiDopoAccesso();
     setErrore(esito.messaggio);
   }
 
@@ -85,6 +87,7 @@ export default function Codice() {
       <Stack.Screen options={{ headerShown: false, title: 'Conferma email' }} />
       <TitoloPagina titolo="Conferma email" />
       <SchermataModulo
+        conTestata
         piede={
           <Pulsante
             titolo="Conferma"

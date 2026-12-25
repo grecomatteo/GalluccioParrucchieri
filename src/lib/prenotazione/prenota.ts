@@ -3,24 +3,29 @@
 import { leggiMieiAppuntamenti } from '@/lib/appuntamenti/lettura';
 import type { TablesInsert } from '@/lib/database.types';
 import type { ClientSupabase } from '@/lib/supabase';
+import { entro, secondiVerifica } from '@/lib/tempo-massimo';
 
 import { erroreDiPrenotazione, orarioPresoDaAltri } from './errori';
 
 type Prenotazione = { servizio: string; barbiere: string; inizio: Date };
 
-export async function prenota(client: ClientSupabase, p: Prenotazione): Promise<string> {
+export async function prenota(
+  client: ClientSupabase,
+  p: Prenotazione,
+  segnale?: AbortSignal,
+): Promise<string> {
   const riga: Omit<TablesInsert<'appuntamenti'>, 'prezzo_centesimi'> = {
     barbiere_id: p.barbiere,
     servizio_id: p.servizio,
     periodo: `[${p.inizio.toISOString()},)`,
   };
-  const { data, error } = await client
+  const richiesta = client
     .from('appuntamenti')
     // Il prezzo lo mette il trigger dal listino, qualunque cosa mandi l'app: non si manda. Nei
     // tipi generati è obbligatorio perché la colonna non è vuota; il cast toglie solo quello.
     .insert(riga as TablesInsert<'appuntamenti'>)
-    .select('id')
-    .single();
+    .select('id');
+  const { data, error } = await (segnale ? richiesta.abortSignal(segnale) : richiesta).single();
   if (error) throw error;
   return data.id;
 }
@@ -34,12 +39,17 @@ export async function prenota(client: ClientSupabase, p: Prenotazione): Promise<
 export async function prenotaConChiunque(
   client: ClientSupabase,
   p: { servizio: string; inizio: Date; barbieri: string[] },
+  segnale?: AbortSignal,
 ): Promise<{ id: string; barbiere: string }> {
   if (p.barbieri.length === 0) throw new Error('Nessun barbiere libero a quell’ora');
   let ultimo: unknown;
   for (const barbiere of p.barbieri) {
     try {
-      const id = await prenota(client, { servizio: p.servizio, barbiere, inizio: p.inizio });
+      const id = await prenota(
+        client,
+        { servizio: p.servizio, barbiere, inizio: p.inizio },
+        segnale,
+      );
       return { id, barbiere };
     } catch (errore) {
       if (!orarioPresoDaAltri(errore)) throw errore;
@@ -54,14 +64,14 @@ export async function prenotaConChiunque(
  * quando l'inserimento arriva al server ma la risposta si perde (rete che cade): l'app vede un
  * errore e, al "Riprova", il server rifiuta con `gia_prenotato` o con la sovrapposizione del
  * cliente. Se tra gli appuntamenti del cliente c'è uno prenotato con lo stesso servizio e lo
- * stesso inizio, la prenotazione è riuscita. Se anche questa lettura fallisce, resta l'errore.
+ * stesso inizio, la prenotazione è riuscita. Se anche questa lettura fallisce, o non risponde in fretta, resta l'errore.
  */
 export async function prenotazioneRegistrata(
   client: ClientSupabase,
   p: { servizio: string; inizio: Date },
 ): Promise<{ id: string; barbiere: string } | null> {
   try {
-    const miei = await leggiMieiAppuntamenti(client);
+    const miei = await entro(secondiVerifica, () => leggiMieiAppuntamenti(client));
     const trovato = miei.find(
       (a) =>
         a.stato === 'prenotato' &&

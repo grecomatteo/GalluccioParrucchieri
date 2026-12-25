@@ -4,7 +4,7 @@ import { Platform, View } from 'react-native';
 
 import { apriCollegamento } from '@/components/home/apri';
 import { Orari } from '@/components/home/dove-siamo';
-import { RigaDiElenco } from '@/components/riga';
+import { GruppoRighe, RigaDiElenco } from '@/components/riga';
 import {
   collegamentiContatti,
   indirizzoCompleto,
@@ -35,27 +35,39 @@ export function SaloneNelProfilo({ salone }: { salone: DatiSalone }) {
         }
       : null,
     c.whatsapp && collegamenti.whatsapp
-      ? { titolo: 'WhatsApp', sottotitolo: 'Scrivi al salone', url: collegamenti.whatsapp }
+      ? {
+          titolo: 'WhatsApp',
+          sottotitolo: 'Scrivi al salone',
+          marchio: 'whatsapp' as const,
+          url: collegamenti.whatsapp,
+        }
       : null,
     c.instagram && collegamenti.instagram
-      ? { titolo: 'Instagram', sottotitolo: `@${c.instagram}`, url: collegamenti.instagram }
+      ? {
+          titolo: 'Instagram',
+          sottotitolo: `@${c.instagram}`,
+          marchio: 'instagram' as const,
+          url: collegamenti.instagram,
+        }
       : null,
   ].filter((r) => r !== null);
   return (
     <View style={{ gap: tema.spazio.m }} testID="salone-profilo">
       {righe.length > 0 ? (
-        <View>
+        <GruppoRighe>
           {righe.map((r, i) => (
             <RigaDiElenco
               key={r.titolo}
               titolo={r.titolo}
               sottotitolo={r.sottotitolo}
               icona={'icona' in r ? r.icona : undefined}
+              iconaPiena
+              marchio={'marchio' in r ? r.marchio : undefined}
               onPress={() => apriCollegamento(r.url)}
               separatore={i < righe.length - 1}
             />
           ))}
-        </View>
+        </GruppoRighe>
       ) : null}
       <Orari salone={salone} />
     </View>

@@ -3,7 +3,7 @@
 // sistema; "Non ora" (e il tasto indietro di Android) va avanti senza chiedere nulla: l'app funziona
 // anche senza notifiche (App Store 4.5.4, Android 13 `POST_NOTIFICATIONS`). Sul sito non c'è.
 import { Redirect } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, Platform, View } from 'react-native';
 
 import { AzioneTesto } from '@/components/azione-testo';
@@ -16,7 +16,8 @@ import { TitoloPagina } from '@/components/titolo-pagina';
 import { metadatiNascosti } from '@/lib/navigazione/metadati';
 import { memoriaNotifiche } from '@/lib/notifiche/memoria';
 import { chiediPermesso, registraTelefono, statoPermesso } from '@/lib/notifiche/telefono';
-import { dimenticaRitorno, vaiDopoAccesso } from '@/lib/ritorno';
+import { useEsciDallAccesso } from '@/lib/navigazione/dopo-accesso';
+import { dimenticaRitorno } from '@/lib/ritorno';
 import { useSessione } from '@/lib/sessione';
 import { supabase } from '@/lib/supabase';
 import { tema } from '@/theme';
@@ -39,13 +40,14 @@ function SpiegaNotifiche() {
   // niente da chiedere: si va avanti senza mostrare nulla.
   const [daChiedere, setDaChiedere] = useState<boolean | null>(null);
   const uscito = useRef(false);
+  const esciDallAccesso = useEsciDallAccesso();
 
-  function avanti() {
+  const avanti = useCallback(() => {
     if (uscito.current) return;
     uscito.current = true;
     memoriaNotifiche.ricordaSpiegazioneVista();
-    vaiDopoAccesso();
-  }
+    void esciDallAccesso();
+  }, [esciDallAccesso]);
 
   useEffect(() => {
     let attiva = true;
@@ -60,7 +62,7 @@ function SpiegaNotifiche() {
     return () => {
       attiva = false;
     };
-  }, []);
+  }, [avanti]);
 
   // Il gesto indietro di iPhone (o un'altra uscita non dai pulsanti) vale "Non ora": la schermata
   // si segna come vista quando si chiude, così non ricompare a ogni accesso.
@@ -82,7 +84,7 @@ function SpiegaNotifiche() {
       return true;
     });
     return () => sotto.remove();
-  }, []);
+  }, [avanti]);
 
   const [inCorso, setInCorso] = useState(false);
   // Il ref ferma anche due tocchi nello stesso fotogramma, prima che lo stato si aggiorni.

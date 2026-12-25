@@ -3,9 +3,10 @@ import type { ReactNode } from 'react';
 import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Icona, type NomeIcona } from '@/components/icona';
+import { Marchio } from '@/components/marchio';
 import { Testo } from '@/components/testo';
 import { tema } from '@/theme';
-import { useFinestraStrettissima } from '@/theme/scala-sito';
+import { useFinestraStrettissima, useInColonna } from '@/theme/scala-sito';
 
 export type PropsRiga = {
   titolo: string;
@@ -14,10 +15,16 @@ export type PropsRiga = {
   valore?: string;
   /** Icona a sinistra, decorativa: il nome lo dicono titolo e sottotitolo. */
   icona?: NomeIcona;
+  /** Marchio al posto dell'icona (WhatsApp, Instagram): i testi restano in colonna. */
+  marchio?: 'whatsapp' | 'instagram';
+  /** Icona grande e piena come un marchio, per le righe di un elenco che ne ha (i contatti). */
+  iconaPiena?: boolean;
   /** Riga di pericolo (per esempio "Elimina account"): titolo e icona in rosso. */
   pericolo?: boolean;
   /** Se c'è, la riga si tocca e mostra la freccia. */
   onPress?: () => void;
+  /** `false` per un'azione che non apre un'altra pagina ("Esci", "Scarica i miei dati"). */
+  freccia?: boolean;
   /** Azione in corso: la riga non si tocca e lo screen reader la dice occupata. */
   inCorso?: boolean;
   /** Separatore sotto la riga; l'ultima di un elenco non lo ha. */
@@ -28,13 +35,19 @@ export type PropsRiga = {
   testID?: string;
 };
 
+/** Il marchio è più grande delle icone: sporge uguale da ogni lato, così i testi restano in colonna. */
+const sporgenzaMarchio = (tema.misura.icona - tema.misura.iconaTessera) / 2;
+
 export function RigaDiElenco({
   titolo,
   sottotitolo,
   valore,
   icona,
+  marchio,
+  iconaPiena = false,
   pericolo = false,
   onPress,
+  freccia = true,
   inCorso = false,
   separatore = true,
   etichetta,
@@ -42,12 +55,23 @@ export function RigaDiElenco({
   testID,
 }: PropsRiga) {
   // Con lo zoom al 200% icona e testo vanno uno sotto l'altro: accanto, le parole si spezzavano.
-  const inColonna = useFinestraStrettissima();
+  // Con il testo grande succede anche accanto a un valore di parole ("Non venuto").
+  const strettissima = useFinestraStrettissima();
+  const testoGrande = useInColonna();
+  const inColonna = strettissima || (testoGrande && valore !== undefined);
   const nome = etichetta ?? [titolo, sottotitolo, valore].filter(Boolean).join(', ');
   const contenuto = (
     <>
-      {icona ? (
+      {icona && iconaPiena ? (
+        <View style={{ margin: sporgenzaMarchio }}>
+          <Icona nome={icona} misura="tessera" peso="fill" decorativa />
+        </View>
+      ) : icona ? (
         <Icona nome={icona} colore={pericolo ? 'pericolo' : 'testoSecondario'} decorativa />
+      ) : marchio ? (
+        <View style={{ margin: sporgenzaMarchio }}>
+          <Marchio nome={marchio} />
+        </View>
       ) : null}
       <View
         style={{ ...(inColonna ? { alignSelf: 'stretch' } : { flex: 1 }), gap: tema.spazio.xxs }}
@@ -62,7 +86,9 @@ export function RigaDiElenco({
           {valore}
         </Testo>
       ) : null}
-      {onPress && !inColonna ? <Icona nome="avanti" colore="testoSecondario" decorativa /> : null}
+      {onPress && freccia && !inColonna ? (
+        <Icona nome="avanti" colore="testoSecondario" decorativa />
+      ) : null}
     </>
   );
   const stileRiga = {

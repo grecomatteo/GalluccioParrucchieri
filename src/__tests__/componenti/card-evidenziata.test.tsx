@@ -26,8 +26,8 @@ describe('CardEvidenziata', () => {
   });
 
   it('il numero di sfondo è decorativo: si vede appena e lo screen reader lo salta', async () => {
-    await render(<CardEvidenziata etichetta="Prossimo" titolo="Gio" numeroDiSfondo="28€" />);
-    expect(screen.queryByText('28€')).toBeNull();
+    await render(<CardEvidenziata etichetta="Prossimo" titolo="Gio" numeroDiSfondo="28 €" />);
+    expect(screen.queryByText('28 €')).toBeNull();
     const numero = screen.getByTestId('numero-di-sfondo', { includeHiddenElements: true });
     expect(numero).toHaveStyle({ position: 'absolute' });
     expect(numero.props.numberOfLines).toBe(1);
