@@ -52,6 +52,12 @@ export function SchermataModulo({
         bottomOffset={tema.misura.pulsantePrincipale + tema.spazio.xl}
         keyboardShouldPersistTaps="handled"
         tabIndex={soloTesto && Platform.OS === 'web' ? 0 : undefined}
+        // Sul sito il campo attivo si ferma sopra la barra del menu, che galleggia in basso.
+        style={
+          Platform.OS === 'web' && spazioInFondo && !piede
+            ? ({ scrollPaddingBottom: spazioInFondo } as object)
+            : undefined
+        }
         contentContainerStyle={{
           // Sul sito e sul tablet il modulo resta una colonna da leggere, centrata (DESIGN.md).
           width: '100%',
