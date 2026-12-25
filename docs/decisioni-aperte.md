@@ -816,13 +816,13 @@ Dalla [specifica](spec/tappa-5-avvisi-e-contenuti.md) e dal [piano](piano/tappa-
 
 - **Origine:** requisiti, "non ti vediamo da 5 settimane" e "clienti di un barbiere". Scegliere le persone da quando vengono e con chi è profilazione: il Garante vuole un consenso specifico, distinto da quello per la pubblicità ([24/2/2005](https://www.garanteprivacy.it/home/docweb/-/docweb-display/docweb/1103045), [linee guida 4/7/2013](https://www.garanteprivacy.it/home/docweb/-/docweb-display/docweb/2542348)). Il testo di oggi non lo copre, di proposito (T1-19).
 - **Opzioni:** un secondo consenso facoltativo · solo avvisi uguali per tutti · un consenso unico più ampio, da richiedere a chi è già iscritto.
-- **Stato:** Deciso da Matteo (25/12/2026) con la prima. Spento di partenza, solo nel profilo, sotto "Offerte e sorprese". Senza, il cliente riceve solo avvisi per tutti e auguri. **Per l'informativa (ST-09):** finalità a parte, base il consenso, dati usati (date degli appuntamenti e barbiere), come si spegne.
+- **Stato:** Deciso da Matteo (25/12/2026) con la prima. Spento di partenza, solo nel profilo, sotto "Offerte e sorprese". Senza, il cliente riceve solo avvisi per tutti e auguri. **Per l'informativa (ST-09):** finalità a parte, base il consenso, dati usati (date degli appuntamenti e barbiere, al più degli ultimi 12 mesi), come si spegne.
 
 ### T5-02 · Prova dei consensi
 
 - **Origine:** specifica della tappa 5. Oggi il profilo tiene solo la data dell'ultimo cambio; il GDPR (art. 7.1) chiede di poter dimostrare il consenso.
 - **Opzioni:** solo la data, come ora · un registro a cui si aggiunge soltanto.
-- **Stato:** Deciso (tecnico, 25/12/2026) con la seconda, da costruire nella PR 1. Chi ha già scelto parte da una riga con la data che c'è. **Per l'informativa (ST-09):** storia dei consensi (quale, quando, da dove), conservata quanto l'account. Da chiedere a chi segue la privacy: se tenerla per un periodo anche dopo l'eliminazione, a difesa del salone.
+- **Stato:** Deciso (tecnico, 25/12/2026) con la seconda, da costruire nella PR 1. Chi ha già scelto parte da una riga con la data che c'è. Ogni riga dice anche quale versione del testo era sullo schermo; l'email confermata con il codice lega la scelta a una persona. **Per l'informativa (ST-09):** storia dei consensi (quale, quando, da dove, con quale testo), conservata quanto l'account. Da chiedere a chi segue la privacy: se tenerla per un periodo anche dopo l'eliminazione, a difesa del salone.
 
 ### T5-03 · Come si contano i due avvisi al mese
 
@@ -834,13 +834,13 @@ Dalla [specifica](spec/tappa-5-avvisi-e-contenuti.md) e dal [piano](piano/tappa-
 
 - **Origine:** requisiti, "per notifica, email o entrambe". Sweego gratuito ha 100 email al giorno, codici di accesso compresi (VPS-02), e sospende l'account oltre lo 0,08% di segnalazioni di spam ([politica d'uso](https://www.sweego.io/?p=4529)): con i nostri numeri basta una segnalazione.
 - **Opzioni:** le tre scelte dei requisiti · notifica sempre, email in più solo a chi non riceve le notifiche.
-- **Stato:** Deciso (25/12/2026) con la seconda, che è la regola delle conferme (T2-11): nessuno riceve lo stesso avviso due volte. Tetto proprio di 20 email al giorno, a zero finché sito e disiscrizione non sono raggiungibili (tappa 6). Nella coda gli avvisi passano sempre dopo i messaggi di servizio. Se le email crescono, la strada è un account separato per le promozioni.
+- **Stato:** Deciso (25/12/2026) con la seconda, che è la regola delle conferme (T2-11): nessuno riceve lo stesso avviso due volte. Mai a un indirizzo non confermato: chiunque può scrivere quello di un altro nella registrazione. Tetto proprio di 10 email al giorno, a zero finché sito e disiscrizione non sono raggiungibili (tappa 6), e fuori dal conto delle 60 di servizio: al massimo 70 su 100, 30 restano ai codici. Nella coda gli avvisi passano sempre dopo i messaggi di servizio. Se le email crescono, la strada è un account separato per le promozioni.
 
 ### T5-05 · Smettere di ricevere dalle email
 
 - **Origine:** requisiti, "ogni email promozionale ha il collegamento per non riceverne più".
 - **Opzioni:** il collegamento smette appena si apre · il collegamento porta a una pagina con un pulsante · bisogna accedere.
-- **Stato:** Deciso (tecnico, 25/12/2026) con la seconda. I filtri antispam aprono i collegamenti da soli, e con la prima toglierebbero il consenso al posto del cliente; chiedere la password rende la revoca più difficile del consenso (GDPR art. 7.3). Spegne tutti e due i consensi.
+- **Stato:** Deciso (tecnico, 25/12/2026) con la seconda. I filtri antispam aprono i collegamenti da soli, e con la prima toglierebbero il consenso al posto del cliente; chiedere la password rende la revoca più difficile del consenso (GDPR art. 7.3). Spegne tutti e due i consensi, anche a chi ha l'accesso aperto sul sito.
 
 ### T5-06 · Sconto di compleanno
 
@@ -851,20 +851,20 @@ Dalla [specifica](spec/tappa-5-avvisi-e-contenuti.md) e dal [piano](piano/tappa-
 ### T5-07 · Video dei lavori
 
 - **Origine:** F1-15 (foto e video fino a 30 secondi). Cloudflare [vieta](https://developers.cloudflare.com/fundamentals/reference/policies-compliances/delivering-videos-with-cloudflare/) di servire video con i piani di base, tunnel compreso, senza un suo servizio a pagamento.
-- **Opzioni:** video nella 0.5.0 solo se per allora è deciso da dove partono i file · un servizio video a pagamento · solo foto, e i video su Instagram.
-- **Stato:** In corso. Proposta: la prima. La PR dei video è l'ultima, si può togliere dalla tappa e il database è già pronto a riceverli. Si decide con la messa online (tappa 6): dominio dei file fuori da Cloudflare, oppure servizio a pagamento.
+- **Opzioni:** video nella 0.5.0 solo se per allora è deciso da dove partono i file · solo foto, e i video su Instagram.
+- **Stato:** In corso. Proposta: la prima. La PR dei video è l'ultima, si può togliere dalla tappa e il database è già pronto a riceverli. Da dove, si decide con la messa online (tappa 6). La strada da guardare per prima è un servizio di Cloudflare che le sue [condizioni](https://www.cloudflare.com/service-specific-terms-application-services/) ammettono per i video: R2 (archivio di file), Images o Stream. Un dominio fuori da Cloudflare vorrebbe dire aprire una porta sulla VPS, perché il tunnel ci passa sempre.
 
 ### T5-08 · Permesso di chi compare nelle foto
 
 - **Origine:** F1-15, GDPR art. 7, legge 633/1941 art. 96.
 - **Opzioni:** una spunta "è d'accordo" · una scelta obbligatoria tra "non si riconosce nessuno" e "si riconosce, ed è d'accordo".
-- **Stato:** Deciso (25/12/2026) con la seconda: con una spunta sola la foto di una nuca costringerebbe a dichiarare un permesso mai chiesto. Resta scritto chi l'ha segnato e quando. **Prima della pubblicazione (ST-09):** un foglio da firmare in salone, con il genitore per i minorenni, e la frase nell'informativa: si toglie su richiesta, una copia può restare 24 ore nella cache.
+- **Stato:** Deciso (25/12/2026) con la seconda: con una spunta sola la foto di una nuca costringerebbe a dichiarare un permesso mai chiesto. Resta scritto chi l'ha segnato e quando. **Prima della pubblicazione (ST-09):** un foglio da firmare in salone, con il genitore per i minorenni, e la frase nell'informativa: la foto non lascia il telefono prima della scelta, si toglie su richiesta, una copia può restare 24 ore nella cache.
 
 ### T5-09 · Prezzi in vetrina
 
 - **Origine:** specifica della tappa 5, Codice del consumo (art. 14 e seguenti, art. 17-bis).
-- **Opzioni:** solo il prezzo · prezzo con quantità facoltativa e prezzo per litro o chilo.
-- **Stato:** Deciso (25/12/2026) con la seconda, senza prezzi barrati. Che al salone serva davvero il prezzo per unità, viste le esenzioni per i negozi piccoli, è una nostra lettura: lo conferma chi segue la contabilità prima della pubblicazione.
+- **Opzioni:** solo il prezzo · quantità facoltativa · scelta obbligatoria tra quantità (con il prezzo per litro o chilo) e "si vende a pezzo".
+- **Stato:** Deciso (25/12/2026) con la terza, senza prezzi barrati. L'art. 14, comma 4, lo chiede anche nella pubblicità con il prezzo, e tra le esenzioni dell'art. 16 non ci sono i negozi piccoli, ma c'è il prodotto non alimentare venduto solo a pezzo. Lo conferma chi segue la contabilità prima della pubblicazione.
 
 ### T5-10 · Cosa contano i numeri del salone
 
@@ -876,7 +876,7 @@ Dalla [specifica](spec/tappa-5-avvisi-e-contenuti.md) e dal [piano](piano/tappa-
 
 - **Origine:** F1-08 e schermata 39, che mostra il nome del cliente acceso e "aggiornato 2 minuti fa".
 - **Opzioni:** solo il proprietario · ogni barbiere il suo. File servito da un servizio nuovo · dal postino · dal database, attraverso il gateway che c'è già.
-- **Stato:** Deciso (25/12/2026): ogni barbiere il suo, il proprietario anche tutto il salone (la proposta di F1-08, che Luigi può restringere); nome del cliente nascosto finché non lo si accende, perché finirebbe nei server di Google o Microsoft; indirizzo mostrato una volta sola e conservato come impronta. Il file parte dal database: la memoria dei servizi accesi è già tutta impegnata. Va provato sul gateway vero come primo passo della PR 6. Quando rileggere lo decide il calendario esterno, e la schermata lo dice. **Per l'informativa (clienti e staff):** orari e servizio, e il nome breve se acceso, possono arrivare al calendario scelto dal barbiere.
+- **Stato:** Deciso (25/12/2026): ogni barbiere il suo, il proprietario anche tutto il salone (la proposta di F1-08, che Luigi può restringere); nome del cliente nascosto finché non lo si accende, perché finirebbe nei server di Google o Microsoft; indirizzo mostrato una volta sola e conservato come impronta. Il file parte dal database: la memoria dei servizi accesi è già tutta impegnata. Provato nella revisione del piano sul gateway di produzione, con una rotta sua senza chiave e il gettone fuori dal log. Quando rileggere lo decide il calendario esterno, e la schermata lo dice. **Per l'informativa (clienti e staff):** orari e servizio, e il nome breve se acceso, possono arrivare al calendario scelto dal barbiere.
 
 ### T5-12 · A chi va un avviso su una chiusura scritto a mano
 
