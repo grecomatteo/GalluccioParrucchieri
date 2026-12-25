@@ -45,7 +45,7 @@ describe('informativa privacy', () => {
 
   it('dice che si tiene la storia delle scelte sulle offerte, e per quanto (T5-02)', async () => {
     await render(<Informativa />);
-    expect(screen.getByText(/se le hai scelte o no, quando l’hai deciso, da dove/)).toBeTruthy();
+    expect(screen.getByText(/se le hai scelte o no, quando l’hai deciso e da dove/)).toBeTruthy();
     expect(screen.getByText(/La storia delle tue scelte .* quanto il tuo account/)).toBeTruthy();
   });
 

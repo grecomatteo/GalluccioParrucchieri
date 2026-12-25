@@ -176,6 +176,34 @@ async function consensiConApi({ query, q, verifica }) {
       `${storia(cliente.id)}; ${storia(altro.id)}`,
     );
 
+    // La registrazione dell'app (/signup) copia i metadati anche nell'identità: /admin/users no.
+    const iscritto = await chiama('/auth/v1/signup', {
+      corpo: {
+        email: `consensi-${randomUUID().slice(0, 8)}@stress.test`,
+        password: PASSWORD,
+        data: {
+          nome: 'Iscritto',
+          cognome: 'Stress',
+          data_nascita: '1991-02-03',
+          consenso_promozioni: true,
+          testo_consenso: 2,
+        },
+      },
+    });
+    if (iscritto.stato !== 200)
+      throw new Error(`Registrazione: ${iscritto.stato} ${JSON.stringify(iscritto.json)}`);
+    const nuovo = iscritto.json.user?.id ?? iscritto.json.id;
+    creati.push(nuovo);
+    const [rimasti] = query(`select count(*) from (
+        select raw_user_meta_data as dati from auth.users where id = ${q(nuovo)}
+        union all select identity_data from auth.identities where user_id = ${q(nuovo)}) x
+      where dati ?| array['nome', 'cognome', 'data_nascita', 'consenso_promozioni', 'testo_consenso']`);
+    verifica(
+      rimasti === '0' && storia(nuovo) === 'promozioni t registrazione 2',
+      'registrazione vera: i dati vanno nel profilo e non restano nell’account né nella sua identità',
+      `copie rimaste ${rimasti}; ${storia(nuovo)}`,
+    );
+
     const acceso = await chiama('/rest/v1/rpc/cambia_consenso', {
       token: cliente.token,
       corpo: { quale: 'abitudini', valore: true, testo: 3 },

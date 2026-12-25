@@ -193,8 +193,8 @@ Per ognuna: titolo (diventa il commit su `main`), area, dipendenze, contenuto, p
 ### 12 · `feat(profilo): chiede il secondo consenso e fa smettere dalle email`
 
 - **Area:** avvisi cliente. **Dipende da:** 1. **Decisioni:** T5-01, T5-05.
-- Seconda riga in `/profilo/notifiche`, `src/lib/consensi/testi.ts` con le versioni, `cambia_consenso` per tutti e due gli interruttori e versione nei metadati della registrazione, pagina `/disiscrizione` del sito, testi nell'informativa (compresi nome per l'onomastico e 12 mesi).
-- Test: spegnere la prima con la seconda accesa; disiscriversi con l'accesso aperto sul sito; rete persa a metà (l'interruttore torna dov'era); pagina senza gettone; **aprire la pagina non chiama il server**; doppio tocco; pagina esclusa dai motori di ricerca.
+- Seconda riga in `/profilo/notifiche`, `src/lib/consensi/testi.ts` con le versioni, `cambia_consenso` per tutti e due gli interruttori e versione nei metadati della registrazione, **`cambia_consenso` con la spunta mostrata appena il codice dell'email è confermato** (chi ha registrato prima quell'indirizzo può averla accesa al posto suo: revisione della PR 1), pagina `/disiscrizione` del sito, testi nell'informativa (compresi nome per l'onomastico e 12 mesi).
+- Test: indirizzo registrato da un altro con la spunta accesa, poi dal titolare senza (dopo il codice è spenta); spegnere la prima con la seconda accesa; disiscriversi con l'accesso aperto sul sito; rete persa a metà (l'interruttore torna dov'era); pagina senza gettone; **aprire la pagina non chiama il server**; doppio tocco; pagina esclusa dai motori di ricerca.
 - Documentazione: `notifiche.md`, `privacy-e-store.md`.
 
 ### 13 · `feat(avvisi): accende e cambia gli avvisi pronti`

@@ -4,7 +4,7 @@
 begin;
 \ir ../aiuti.psql
 
-select plan(72);
+select plan(82);
 
 -- La storia di un account, dal primo cambio all'ultimo: consenso, valore, origine, testo.
 create function pg_temp.storia(utente uuid)
@@ -55,6 +55,42 @@ select is((select count(*)::int from auth.users where email like 'strana%'), 9, 
 
 -- La versione di una registrazione non passa a quella dopo, nella stessa transazione.
 select is(current_setting('galluccio.testo_consenso', true), '', 'la versione dichiarata non resta in giro');
+
+-- L'identità "email": Auth ci copia i metadati della richiesta. Quelle di Google restano intere.
+insert into auth.identities (provider_id, user_id, identity_data, provider, created_at, updated_at)
+values (:'anna', :'anna', '{"sub": "x", "email": "anna@example.com", "nome": "Anna", "cognome": "Rossi", "data_nascita": "1990-01-01", "consenso_promozioni": true, "testo_consenso": 2}', 'email', now(), now());
+select is((select identity_data from auth.identities where user_id = :'anna'), '{"sub": "x", "email": "anna@example.com"}'::jsonb,
+  'i dati della registrazione non restano nemmeno nell''identità');
+update auth.identities set identity_data = identity_data || '{"email_verified": true, "data_nascita": "1990-01-01"}' where user_id = :'anna';
+select is((select identity_data from auth.identities where user_id = :'anna'), '{"sub": "x", "email": "anna@example.com", "email_verified": true}'::jsonb,
+  'e non tornano quando Auth la riscrive');
+insert into auth.identities (provider_id, user_id, identity_data, provider, created_at, updated_at)
+values ('g-gina', :'gina', '{"sub": "g-gina", "given_name": "Gina", "nome": "dal fornitore"}', 'google', now(), now());
+select is((select identity_data ->> 'nome' from auth.identities where user_id = :'gina'), 'dal fornitore', 'l''identità di Google non si tocca');
+select is(pg_temp.storia(:'gina'), 'promozioni no registrazione -', 'e un account nuovo di Google ha ancora una riga sola');
+
+-- Uno sconosciuto registra l'indirizzo di Ivo con la spunta; Ivo entra con Google.
+select tests.crea_utente('ivo@example.com', '{"nome": "X", "consenso_promozioni": true, "testo_consenso": 1}') as ivo \gset
+insert into auth.identities (provider_id, user_id, identity_data, provider, created_at, updated_at)
+values ('g-ivo', :'ivo', '{"sub": "g-ivo"}', 'google', now(), now());
+select is(pg_temp.storia(:'ivo'), 'promozioni sì registrazione v1, promozioni no registrazione -',
+  'consenso di un indirizzo mai confermato: spento quando il titolare entra con Google');
+-- Chi ha confermato l'indirizzo e poi collega Google tiene la sua scelta.
+update auth.users set email_confirmed_at = now() where id = :'anna';
+insert into auth.identities (provider_id, user_id, identity_data, provider, created_at, updated_at)
+values ('g-anna', :'anna', '{"sub": "g-anna"}', 'google', now(), now());
+select is(pg_temp.consensi(:'anna'), 't f', 'indirizzo confermato: collegare Google non cambia il consenso');
+
+-- Il server: niente date ritoccate, niente consensi senza traccia.
+update public.profili set consenso_promozioni_il = '2020-01-01', consenso_abitudini_il = '2020-01-01' where id = :'anna';
+select is((select consenso_promozioni_il from public.profili where id = :'anna'),
+  (select quando from private.registro_consensi where profilo_id = :'anna'), 'la data del consenso non si ritocca, nemmeno dal server');
+select is((select consenso_abitudini_il from public.profili where id = :'anna'), null, 'né quella del secondo');
+select tests.crea_utente('server@example.com') as server \gset
+delete from public.profili where id = :'server';
+insert into public.profili (id, consenso_promozioni, consenso_abitudini) values (:'server', true, true);
+select is(pg_temp.storia(:'server'), 'promozioni sì registrazione -, abitudini sì registrazione -', 'un profilo inserito dal server lascia traccia di tutti e due');
+select is((select count(*)::int from private.registro_consensi where profilo_id = :'server' and quando is null), 0, 'con la data');
 
 -- ---------------------------------------------------------------------------------------------
 -- L'app: cambia_consenso

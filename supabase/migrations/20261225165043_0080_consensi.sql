@@ -43,7 +43,7 @@ create table private.registro_consensi (
 comment on table private.registro_consensi is
   'Storia dei consensi (0080, GDPR art. 7.1): la scrive solo il trigger su profili, si aggiunge soltanto e sparisce con l''account.';
 comment on column private.registro_consensi.testo is
-  'Versione del testo mostrato (src/lib/consensi/testi.ts); vuota = non dichiarata.';
+  'Versione del testo mostrato, dichiarata dall''app; vuota = non dichiarata.';
 
 create index registro_consensi_profilo_idx on private.registro_consensi (profilo_id, id);
 alter table private.registro_consensi enable row level security;
@@ -73,6 +73,11 @@ begin
     insert into private.registro_consensi (profilo_id, consenso, valore, quando, origine, testo)
     values (new.id, 'promozioni', new.consenso_promozioni,
             coalesce(new.consenso_promozioni_il, clock_timestamp()), 'registrazione', versione);
+    -- La registrazione non lo accende mai; se lo facesse il server, non resterebbe senza traccia.
+    if new.consenso_abitudini then
+      insert into private.registro_consensi (profilo_id, consenso, valore, quando, origine, testo)
+      values (new.id, 'abitudini', true, coalesce(new.consenso_abitudini_il, clock_timestamp()), 'registrazione', versione);
+    end if;
     return null;
   end if;
 
@@ -122,6 +127,9 @@ begin
     if not new.consenso_promozioni then
       new.consenso_abitudini := false;
     end if;
+  else
+    -- La data cambia solo con il valore, anche per chi scrive dal server: è una prova.
+    new.consenso_promozioni_il := old.consenso_promozioni_il;
   end if;
   if new.consenso_abitudini is distinct from old.consenso_abitudini then
     if new.consenso_abitudini then
@@ -134,6 +142,8 @@ begin
       end if;
     end if;
     new.consenso_abitudini_il := clock_timestamp();
+  else
+    new.consenso_abitudini_il := old.consenso_abitudini_il;
   end if;
   if new.data_nascita is not null and new.data_nascita > current_date then
     raise exception 'La data di nascita non può essere nel futuro'
@@ -179,8 +189,8 @@ begin
 end;
 $$;
 
--- Come la 0024, con la chiave nuova. L'elenco è in quattro punti (due funzioni, due trigger): una
--- chiave dimenticata resterebbe nei token di accesso.
+-- Come la 0024, con la chiave nuova. L'elenco è negli stessi punti (funzioni e condizioni dei
+-- trigger): una chiave dimenticata resterebbe nei token di accesso.
 create or replace function private.togli_metadati_registrazione()
 returns trigger
 language plpgsql
@@ -222,6 +232,68 @@ for each row
 when (jsonb_typeof(new.raw_user_meta_data) = 'object'
       and new.raw_user_meta_data ?| array['nome', 'cognome', 'data_nascita', 'consenso_promozioni', 'testo_consenso'])
 execute function private.svuota_metadati_registrazione();
+
+-- Auth copia i metadati della registrazione anche nell'identità "email" (auth.identities), dalla
+-- richiesta e non da auth.users: la 0024 non li toglieva da lì, e una data di nascita corretta o un
+-- consenso tolto restavano nella copia (T1-18) e nello scarico dei dati. Le identità di Google e
+-- Apple non si toccano: quelle chiavi non sono le loro.
+create function private.togli_dati_registrazione_identita()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  new.identity_data := new.identity_data
+    - array['nome', 'cognome', 'data_nascita', 'consenso_promozioni', 'testo_consenso'];
+  return new;
+end;
+$$;
+
+revoke all on function private.togli_dati_registrazione_identita() from public, anon, authenticated;
+
+create trigger togli_dati_registrazione_identita
+before insert or update of identity_data on auth.identities
+for each row
+when (new.provider = 'email' and jsonb_typeof(new.identity_data) = 'object'
+      and new.identity_data ?| array['nome', 'cognome', 'data_nascita', 'consenso_promozioni', 'testo_consenso'])
+execute function private.togli_dati_registrazione_identita();
+
+update auth.identities
+set identity_data = identity_data - array['nome', 'cognome', 'data_nascita', 'consenso_promozioni', 'testo_consenso']
+where provider = 'email'
+  and jsonb_typeof(identity_data) = 'object'
+  and identity_data ?| array['nome', 'cognome', 'data_nascita', 'consenso_promozioni', 'testo_consenso'];
+
+-- Chiunque può registrare l'indirizzo di un altro, spunta compresa, senza mai confermarlo. Se poi il
+-- titolare entra con Google o Apple, Auth aggancia il fornitore a quell'account e lo conferma: il
+-- consenso scelto da uno sconosciuto diventerebbe suo. Si spegne, e lui sceglie dal profilo. Un
+-- account nuovo di Google passa di qui con il consenso già spento: niente da scrivere.
+create function private.togli_consenso_mai_confermato()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform set_config('galluccio.origine_consenso', 'registrazione', true);
+  update public.profili p
+  set consenso_promozioni = false
+  where p.id = new.user_id
+    and p.consenso_promozioni
+    and exists (select 1 from auth.users u where u.id = p.id and u.email_confirmed_at is null);
+  perform set_config('galluccio.origine_consenso', '', true);
+  return null;
+end;
+$$;
+
+revoke all on function private.togli_consenso_mai_confermato() from public, anon, authenticated;
+
+create trigger togli_consenso_mai_confermato
+after insert on auth.identities
+for each row
+when (new.provider <> 'email')
+execute function private.togli_consenso_mai_confermato();
 
 -- ---------------------------------------------------------------------------------------------
 -- La strada dell'app

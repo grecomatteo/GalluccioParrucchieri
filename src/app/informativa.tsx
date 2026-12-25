@@ -28,7 +28,7 @@ export default function Informativa() {
           'Per la carta fedeltà: il numero della carta, i timbri presi, aggiunti o tolti con la data, e gli sconti guadagnati e usati. Non teniamo importi né prodotti.',
           'Se prenoti in salone o al telefono senza avere l’app: nome, cognome e, se lo lasci, il numero di telefono, insieme ai tuoi appuntamenti e ai timbri della tua carta. Se poi ti registri, puoi chiedere in salone di passarli sul tuo account.',
           'Per le notifiche: un codice del tuo telefono che serve solo a mandargli le notifiche (non contiene il tuo numero), il tipo di telefono, quando l’app l’ha usato l’ultima volta e le tue scelte su promemoria e avvisi. Teniamo anche un registro dei messaggi spediti (tipo, stato e date), senza il testo.',
-          'Per le offerte e sorprese: se le hai scelte o no, quando l’hai deciso, da dove (registrazione, app, salone o collegamento in un’email) e quale testo avevi davanti. Ci serve per dimostrare che ti scriviamo solo se l’hai voluto tu.',
+          'Per le offerte e sorprese: se le hai scelte o no, quando l’hai deciso e da dove (registrazione, app, salone o collegamento in un’email). Ci serve per dimostrare che ti scriviamo solo se l’hai voluto tu.',
           'Per la sicurezza: le sessioni aperte (dispositivo e indirizzo IP) e un registro degli accessi al tuo account, tenuto per 90 giorni.',
         ]}
       />
