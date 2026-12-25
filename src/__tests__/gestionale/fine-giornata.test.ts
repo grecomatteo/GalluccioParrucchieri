@@ -264,6 +264,19 @@ describe('conferma e correzione', () => {
     );
   });
 
+  it('un appuntamento senza cliente non dà timbri, e il testo lo dice', () => {
+    expect(testoCorrezione('Cliente', true, 'nessuno', true)).toBe(
+      'Cliente: segnato come venuto. Qui non c’è più il cliente, quindi niente timbro: se gli spetta, aggiungilo dalla sua scheda.',
+    );
+    // Il timbro dato prima di perdere il cliente si toglie ancora, e chi manca non ne aspetta uno.
+    expect(testoCorrezione('Cliente', false, 'tolto', true)).toBe(
+      'Cliente: segnato come non venuto, timbro tolto.',
+    );
+    expect(testoCorrezione('Cliente', false, 'nessuno', true)).toBe(
+      'Cliente: segnato come non venuto.',
+    );
+  });
+
   it('una risposta illeggibile è un errore, non una conferma a zero', async () => {
     const { client } = clientFinto({ 'rpc:conferma_giornata': { data: null, error: null } });
     await expect(

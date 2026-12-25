@@ -27,6 +27,11 @@ export type PropsModulo = {
   conTestata?: boolean;
   /** Quando cambia (e c'è), la pagina torna in cima: lì è comparso l'esito di un'azione. */
   inCimaQuando?: unknown;
+  /**
+   * Quando cambia (e c'è), la pagina va in fondo: lì è comparso perché il salvataggio non è
+   * riuscito, e chi ha toccato il pulsante da metà pagina non lo vedrebbe.
+   */
+  inFondoQuando?: unknown;
 };
 
 export function SchermataModulo({
@@ -36,11 +41,15 @@ export function SchermataModulo({
   soloTesto,
   conTestata = false,
   inCimaQuando,
+  inFondoQuando,
 }: PropsModulo) {
   const scorrevole = useRef<ComponentRef<typeof KeyboardAwareScrollView>>(null);
   useEffect(() => {
     if (inCimaQuando) scorrevole.current?.scrollTo({ y: 0, animated: false });
   }, [inCimaQuando]);
+  useEffect(() => {
+    if (inFondoQuando) scorrevole.current?.scrollToEnd({ animated: false });
+  }, [inFondoQuando]);
   const margini = useSafeAreaInsets();
   const inFondo = spazioInFondo ?? margini.bottom;
   // I campi scorrono sotto il bordo della barra di stato, non sotto l'ora (src/components/zona-sicura).

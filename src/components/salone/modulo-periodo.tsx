@@ -211,6 +211,7 @@ function Modulo({
 
   return (
     <Contenitore
+      avviso={avviso}
       piede={
         <Pulsante
           titolo="Salva"
@@ -360,9 +361,18 @@ function NonTrovato({ testo }: { testo: string }) {
 }
 
 /** Il menu del gestionale sotto i 900 punti resta visibile: il pulsante Salva sta sopra di lui. */
-function Contenitore({ children, piede }: { children: ReactNode; piede?: ReactNode }) {
+function Contenitore({
+  children,
+  piede,
+  avviso,
+}: {
+  children: ReactNode;
+  piede?: ReactNode;
+  /** L'avviso in fondo alla pagina: quando compare ci si va. */
+  avviso?: unknown;
+}) {
   return (
-    <SchermataModulo spazioInFondo={useSpazioSottoIlMenu()} piede={piede}>
+    <SchermataModulo spazioInFondo={useSpazioSottoIlMenu()} piede={piede} inFondoQuando={avviso}>
       {children}
     </SchermataModulo>
   );
