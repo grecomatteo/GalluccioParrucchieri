@@ -103,6 +103,11 @@ from unnest(array['prodotti/altro.webp', 'barbieri/faccia.webp', 'lavori/../barb
   'https://example.com/lavori/due.webp', 'lavori/due.webp ', E'lavori/due.webp\n', '', null]) p;
 select is(pg_temp.errore(format('select public.salva_lavoro(null, %L, 100, 100, %L, null, %L, true, %L, null)', 'lavori/mai-caricata.webp', :'sfumature', 'nessuno', gen_random_uuid())),
   'file_mancante', 'mai una riga senza il suo file');
+-- Un file vecchio potrebbe sparire in questo istante con la pulizia degli orfani: vale sotto i 55 minuti.
+select pg_temp.carica('lavori/vecchia.webp', '56 minutes'), pg_temp.carica('prodotti/vecchia.webp', '56 minutes'),
+  pg_temp.carica('lavori/in-tempo.webp', '54 minutes'), pg_temp.carica('prodotti/in-tempo.webp', '54 minutes') \g /dev/null
+select is(pg_temp.errore(format('select public.salva_lavoro(null, %L, 100, 100, %L, null, %L, true, %L, null)', 'lavori/vecchia.webp', :'sfumature', 'nessuno', gen_random_uuid())),
+  'file_mancante', 'un file di 56 minuti non si pubblica');
 select is(pg_temp.errore(format('select public.salva_lavoro(null, %L, %s, %s, %L, null, %L, true, %L, null)', 'lavori/due.webp', l, a, :'sfumature', 'nessuno', gen_random_uuid())),
   'misure_non_valide', format('misure %s × %s', l, a))
 from (values ('0', '100'), ('100', '-1'), ('null', '100'), ('100', '10001'), ('2147483647', '1')) m (l, a);
@@ -332,6 +337,30 @@ select is(pg_temp.errore(format('select public.salva_lavoro(null, %L, 1, 1, %L, 
 select is(pg_temp.errore(format('select public.salva_prodotto(null, %L, 1, 1, %L, null, 100, null, %L, %L, true, %L, null)', 'prodotti/cera.webp', 'Di troppo', 'pezzo', :'r_barba', gen_random_uuid())), 'troppi_prodotti', 'il prodotto 101');
 select is((select string_agg(pg_temp.errore(format('select public.salva_categoria(null, %L, %L, true, null)', 'lavori', 'Tipo ' || i)), ',' order by i) from generate_series(3, 31) i),
   repeat('nessuno,', 28) || 'troppe_categorie', 'la categoria 31');
+
+-- ---------------------------------------------------------------------------------------------
+-- La regola dei 55 minuti nei tre modi di usare un file, e lo scarico dei dati
+
+select tests.come_amministratore();
+delete from public.prodotti;
+delete from public.lavori;
+select tests.come(:'luigi');
+select is(pg_temp.errore(format('select public.salva_prodotto(null, %L, 9, 9, %L, %L, 100, null, %L, %L, true, %L)', 'prodotti/vecchia.webp', 'Pettine', '', 'pezzo', :'r_barba', gen_random_uuid())),
+  'file_mancante', 'nemmeno per un prodotto nuovo');
+select public.salva_prodotto(null, 'prodotti/in-tempo.webp', 9, 9, 'Pettine', '', 100, null, 'pezzo', :'r_barba', true, gen_random_uuid()) as pettine \gset
+select is(:'pettine'::jsonb ->> 'foto', 'prodotti/in-tempo.webp', 'uno di 54 minuti sì');
+select is(pg_temp.errore(format('select public.salva_prodotto(%L, %L, 9, 9, %L, %L, 100, null, %L, %L, true, null, %L)', :'pettine'::jsonb ->> 'id', 'prodotti/vecchia.webp', 'Pettine', '', 'pezzo', :'r_barba', :'pettine'::jsonb ->> 'versione')),
+  'file_mancante', 'né cambiando la foto di un prodotto');
+select tests.come_amministratore();
+insert into storage.buckets (id, name) values ('altro', 'altro');
+select pg_temp.carica('lavori/altrove.webp', '0', 'altro') \g /dev/null
+select tests.come(:'luigi');
+select is(pg_temp.errore(format('select public.salva_lavoro(null, %L, 9, 9, %L, null, %L, true, %L)', 'lavori/altrove.webp', :'sfumature', 'nessuno', gen_random_uuid())),
+  'file_mancante', 'un file con lo stesso nome in un altro bucket non vale');
+select public.salva_lavoro(null, 'lavori/in-tempo.webp', 9, 9, :'sfumature', null, 'consenso', true, gen_random_uuid()) as segnato \gset
+select ok(public.esporta_miei_dati() -> 'permessi_segnati' @> '[{"file": "lavori/in-tempo.webp"}]', 'scarico dei dati: chi ha segnato un permesso lo ritrova');
+select tests.come(:'anna');
+select is(public.esporta_miei_dati() -> 'permessi_segnati', '[]'::jsonb, 'gli altri non vedono niente');
 
 select * from finish();
 rollback;

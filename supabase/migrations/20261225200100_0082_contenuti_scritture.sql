@@ -584,6 +584,31 @@ comment on function public.ordina_prodotti(uuid[]) is
   'Il nuovo ordine di tutti i prodotti, anche nascosti (0082); elenco_cambiato se non sono quelli di adesso. Solo proprietario.';
 
 -- ---------------------------------------------------------------------------------------------
+-- Lo scarico dei dati (GDPR art. 15): chi lavora nel salone ritrova anche i permessi che ha segnato.
+
+create or replace function public.esporta_miei_dati()
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  dati jsonb := private.esporta_miei_dati_base();
+  utente uuid := (select auth.uid());
+begin
+  return dati || jsonb_build_object(
+    'avvisi_telegram', (
+      select jsonb_build_object('chat', d.chat_id, 'collegato_il', d.collegato_il)
+      from private.destinatari_avvisi d
+      where d.utente_id = utente),
+    'permessi_segnati', coalesce((
+      select jsonb_agg(jsonb_build_object('file', l.file, 'il', l.consenso_il) order by l.consenso_il, l.id)
+      from public.lavori l
+      where l.consenso_da = utente), '[]'));
+end;
+$$;
+
+-- ---------------------------------------------------------------------------------------------
 -- Permessi
 
 revoke all on function
