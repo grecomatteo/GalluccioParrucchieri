@@ -5,7 +5,7 @@
 -- deve essere d'accordo: chi ha segnato il permesso e quando resta scritto qui e non esce mai dalle
 -- letture pubbliche (grant per colonna).
 --
--- Si scrive solo dalle funzioni del proprietario (0087).
+-- Si scrive solo dalle funzioni del proprietario (0082).
 
 -- ---------------------------------------------------------------------------------------------
 -- Regole comuni
@@ -52,7 +52,9 @@ create table public.categorie (
   nome text not null constraint nome_valido check (private.testo_leggibile(nome, 2, 30)),
   ordine smallint not null default 0,
   attiva boolean not null default true,
-  aggiornata_il timestamptz not null default now()
+  aggiornata_il timestamptz not null default now(),
+  -- Per le chiavi esterne qui sotto: un tipo di taglio non diventa un reparto, né il contrario.
+  constraint categorie_id_ambito_unico unique (id, ambito)
 );
 create unique index categorie_nome_unico on public.categorie (ambito, lower(nome));
 
@@ -67,7 +69,8 @@ create table public.lavori (
   larghezza integer not null constraint larghezza_valida check (larghezza between 1 and 10000),
   altezza integer not null constraint altezza_valida check (altezza between 1 and 10000),
   durata_secondi smallint,
-  categoria_id uuid not null references public.categorie (id) on delete restrict,
+  categoria_id uuid not null,
+  ambito text not null generated always as ('lavori') stored,
   barbiere_id uuid references public.barbieri (id) on delete set null,
   persona text not null constraint persona_valida check (persona in ('nessuno', 'consenso')),
   consenso_da uuid references auth.users (id) on delete set null,
@@ -76,6 +79,8 @@ create table public.lavori (
   creato_il timestamptz not null default now(),
   aggiornato_il timestamptz not null default now(),
   richiesta uuid not null unique,
+  constraint lavori_categoria_fkey foreign key (categoria_id, ambito)
+    references public.categorie (id, ambito) on delete restrict,
   constraint file_valido check (case tipo
     when 'foto' then private.percorso_pubblico_valido(file) and file like 'lavori/%'
                      and copertina is null and durata_secondi is null
@@ -88,7 +93,7 @@ create table public.lavori (
     (persona = 'consenso') = (consenso_il is not null) and (persona = 'consenso' or consenso_da is null))
 );
 create index lavori_recenti_idx on public.lavori (creato_il desc, id desc);
-create index lavori_categoria_idx on public.lavori (categoria_id);
+create index lavori_categoria_idx on public.lavori (categoria_id, ambito);
 create index lavori_barbiere_idx on public.lavori (barbiere_id);
 create index lavori_consenso_da_idx on public.lavori (consenso_da);
 
@@ -113,17 +118,20 @@ create table public.prodotti (
   prezzo_centesimi integer not null constraint prezzo_valido check (prezzo_centesimi between 1 and 99999),
   quantita numeric(8, 2) constraint quantita_valida check (quantita between 0.01 and 99999.99),
   unita text not null constraint unita_valida check (unita in ('ml', 'g', 'pezzo')),
-  categoria_id uuid not null references public.categorie (id) on delete restrict,
+  categoria_id uuid not null,
+  ambito text not null generated always as ('vetrina') stored,
   visibile boolean not null default true,
   ordine smallint not null default 0,
   aggiornato_il timestamptz not null default now(),
   richiesta uuid not null unique,
   -- Il prezzo per litro o per chilo si scrive sempre, tranne per ciò che si vende a pezzo
   -- (Codice del consumo, artt. 14 e 16; T5-09).
-  constraint quantita_o_pezzo check ((unita = 'pezzo') = (quantita is null))
+  constraint quantita_o_pezzo check ((unita = 'pezzo') = (quantita is null)),
+  constraint prodotti_categoria_fkey foreign key (categoria_id, ambito)
+    references public.categorie (id, ambito) on delete restrict
 );
 create index prodotti_ordine_idx on public.prodotti (ordine, id);
-create index prodotti_categoria_idx on public.prodotti (categoria_id);
+create index prodotti_categoria_idx on public.prodotti (categoria_id, ambito);
 
 comment on table public.prodotti is
   'I prodotti in vetrina (0081): solo da guardare, si comprano in salone. Si scrive solo dalle funzioni del proprietario.';
@@ -330,7 +338,9 @@ begin
       from public.categorie c
       where exists (select 1 from public.lavori l
                     where l.categoria_id = c.id
-                      and (elenco_lavori.barbiere is null or l.barbiere_id = elenco_lavori.barbiere))) end,
+                      and (elenco_lavori.barbiere is null or exists (
+                        select 1 from public.barbieri b
+                        where b.id = l.barbiere_id and b.id = elenco_lavori.barbiere and b.attivo)))) end,
     'barbieri', case when prima_pagina then (
       select coalesce(jsonb_agg(jsonb_build_object('id', b.id, 'nome', b.nome) order by b.ordine, b.nome, b.id), '[]')
       from public.barbieri b

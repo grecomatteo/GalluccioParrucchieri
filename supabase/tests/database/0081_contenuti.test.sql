@@ -91,6 +91,7 @@ select is((public.elenco_lavori(null, null, null) #> '{lavori,1}') - 'id' - 'cre
 select is(public.elenco_lavori(null, null, null) #> '{lavori,0,barbiere}', 'null'::jsonb, 'barbiere spento: il lavoro si vede senza il suo nome');
 select is(jsonb_path_query_array(public.elenco_lavori(null, null, null), '$.barbieri[*].nome'), '["Andrea", "Marco"]', 'e non è un filtro');
 select is(public.elenco_lavori(null, :'ex', null) -> 'lavori', '[]'::jsonb, 'nemmeno chiedendolo per id');
+select is(public.elenco_lavori(null, :'ex', null) -> 'categorie', '[]'::jsonb, 'e non si offrono categorie che sarebbero vuote');
 select is(jsonb_path_query_array(public.elenco_lavori(null, :'marco', null), '$.categorie[*].nome'), '["Sfumature"]', 'filtri: solo le categorie che hanno lavori visibili di quel barbiere');
 select is(jsonb_path_query_array(public.elenco_vetrina(), '$.prodotti[*].nome'), '["Spazzola", "Cera", "Olio"]', 'la vetrina nell''ordine del salone, senza i nascosti');
 select is((public.elenco_vetrina() #> '{prodotti,1}') - 'id', jsonb_build_object('foto', 'prodotti/cera.webp', 'larghezza', 900, 'altezza', 900, 'nome', 'Cera', 'descrizione', '',
@@ -130,6 +131,17 @@ update public.categorie set attiva = true;
 delete from public.barbieri where id = :'marco';
 select is((select barbiere_id from public.lavori where file = 'lavori/uno.webp'), null, 'barbiere eliminato: il lavoro resta senza autore');
 select ok(pg_temp.errore(format('delete from public.categorie where id = %L', :'sfumature')) in ('23503', '23001'), 'categoria_usata_non_si_elimina, nemmeno dal server');
+
+-- Un tipo di taglio non è un reparto; il permesso di chi compare va sempre scelto.
+create function pg_temp.lavoro(valori text) returns text language sql as $$
+  select pg_temp.errore('insert into public.lavori (file, larghezza, altezza, richiesta, categoria_id' || valori || ')')
+$$;
+select is(pg_temp.lavoro(format(', persona) values (''lavori/a.webp'', 1, 1, gen_random_uuid(), %L, ''nessuno''', :'capelli')), '23503', 'un lavoro non sta in un reparto');
+select is(pg_temp.errore(format('update public.prodotti set categoria_id = %L', :'sfumature')), '23503', 'un prodotto non sta in un tipo di taglio');
+select ok(pg_temp.errore(format($$update public.categorie set ambito = 'vetrina', nome = 'Altro' where id = %L$$, :'sfumature')) in ('23503', '23001'), 'una categoria usata non cambia ambito');
+select is(pg_temp.lavoro(format(') values (''lavori/a.webp'', 1, 1, gen_random_uuid(), %L', :'sfumature')), '23502', 'senza_scelta_sul_permesso_non_si_pubblica');
+select is(pg_temp.lavoro(format(', persona) values (''lavori/a.webp'', 1, 1, gen_random_uuid(), %L, ''forse''', :'sfumature')), '23514', 'né con una scelta inventata');
+select ok(not private.testo_leggibile(repeat(chr(160), 2), 2, 30), 'due spazi non separabili non sono un nome');
 
 -- ---------------------------------------------------------------------------------------------
 -- File
