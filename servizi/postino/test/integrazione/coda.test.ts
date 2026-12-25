@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, beforeEach, test } from 'node:test';
 import pg from 'pg';
-import { accodaPromemoriaConferma, creaCoda } from '../../src/coda.ts';
+import { accodaAvvisi, accodaPromemoriaConferma, creaCoda } from '../../src/coda.ts';
 import { creaSpedizioneEmail } from '../../src/email.ts';
 import { creaServizioExpo } from '../../src/expo.ts';
 import { logMuto } from '../../src/log.ts';
@@ -47,7 +47,7 @@ function poolPostino() {
   return pool;
 }
 
-function postino(pool = poolPostino()) {
+function postino(pool = poolPostino(), sito: string | null = null) {
   const email = creaSpedizioneEmail({
     host: '127.0.0.1',
     port: smtp.porta,
@@ -56,7 +56,7 @@ function postino(pool = poolPostino()) {
     password: 'p',
     mittente: 'noreply@salone.test',
     nomeMittente: 'Salone di prova',
-    sito: null,
+    sito,
   });
   return creaPostino({
     coda: creaCoda(pool),
@@ -66,12 +66,12 @@ function postino(pool = poolPostino()) {
   });
 }
 
-async function cliente(telefoni: number) {
+async function cliente(telefoni: number, promozioni = false) {
   const id = randomUUID();
   await q(
     `insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, raw_app_meta_data, created_at, updated_at)
-     values ($1, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', $2, '{"nome":"Prova"}', '{}', now(), now())`,
-    [id, `${id}@postino.test`],
+     values ($1, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', $2, $3, '{}', now(), now())`,
+    [id, `${id}@postino.test`, { nome: 'Prova', consenso_promozioni: promozioni }],
   );
   const token: string[] = [];
   for (let i = 0; i < telefoni; i += 1) {
@@ -683,4 +683,62 @@ test('giornata da confermare: telefono ed email al proprietario, una volta sola'
   // Il ruolo del postino può davvero accodare da solo.
   assert.equal(typeof (await accodaPromemoriaConferma(pool)), 'number');
   await q('delete from public.ruoli_utente where utente_id = $1', [p.id]);
+});
+
+// ---------------------------------------------------------------------------------------------
+// Avvisi ai clienti (migrazione 0086)
+
+test('avviso: notifica a chi ha il telefono, email con il collegamento a chi non ce l’ha', async () => {
+  const conTelefono = await cliente(1, true);
+  const senza = await cliente(0, true);
+  const senzaConsenso = await cliente(1);
+  await q(`update auth.users set email_confirmed_at = now() where id = any ($1::uuid[])`, [
+    [conTelefono.id, senza.id, senzaConsenso.id],
+  ]);
+  const [prima] = await q<{ fuso_orario: string; tetto: number }>(
+    'select fuso_orario, email_promozionali_al_giorno as tetto from public.impostazioni_salone',
+  );
+  const scarto = 12 - new Date().getUTCHours();
+  const [a] = await q<{ id: string }>(
+    `insert into public.avvisi (titolo, testo, azione, email, a_chi, invia_il, richiesta)
+     values ('Novità & <sorprese>', 'Ciao [nome], ti aspettiamo.', 'prenota', true, 'tutti', now(), gen_random_uuid())
+     returning id`,
+  );
+  try {
+    await q(
+      'update public.impostazioni_salone set fuso_orario = $1, email_promozionali_al_giorno = 30',
+      [`Etc/GMT${scarto > 0 ? '-' : '+'}${Math.abs(scarto)}`],
+    );
+    const pool = poolPostino();
+    assert.ok((await accodaAvvisi(pool)) >= 2);
+    await postino(pool, 'https://salone.test').giro();
+    await accodaAvvisi(pool);
+    await postino(pool, 'https://salone.test').giro();
+
+    const push = finto.messaggi().filter((m) => m.to === conTelefono.token[0]);
+    assert.equal(push.length, 1);
+    assert.equal(push[0]!.body, 'Ciao Prova, ti aspettiamo.');
+    assert.equal(push[0]!.channelId, 'novita');
+    assert.equal(finto.messaggi().filter((m) => m.to === senzaConsenso.token[0]).length, 0);
+
+    const email = smtp.ricevute.filter((e) => e.a.some((x) => x.includes(senza.id)));
+    assert.equal(email.length, 1);
+    const [g] = await q<{ gettone: string }>(
+      'select gettone from private.disiscrizioni where cliente_id = $1',
+      [senza.id],
+    );
+    assert.ok(
+      email[0]!.grezza
+        .replace(/\r\n\s+/g, ' ')
+        .includes(`List-Unsubscribe: <https://salone.test/disiscrizione#g=${g!.gettone}>`),
+    );
+    const [stato] = await q('select stato::text from public.avvisi where id = $1', [a!.id]);
+    assert.equal(stato!.stato, 'inviato');
+  } finally {
+    await q('delete from public.avvisi where id = $1', [a!.id]);
+    await q(
+      'update public.impostazioni_salone set fuso_orario = $1, email_promozionali_al_giorno = $2',
+      [prima!.fuso_orario, prima!.tetto],
+    );
+  }
 });

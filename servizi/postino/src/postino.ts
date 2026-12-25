@@ -169,6 +169,8 @@ export function creaPostino(dip: Dipendenze) {
     provate: number;
     /** Email rimandate a domani per il tetto del giorno: una riga di registro per giro. */
     oltreTetto: number;
+    /** Lo stesso per gli avvisi ai clienti, che hanno un tetto loro (0086). */
+    avvisiOltreTetto: number;
     fermato: () => boolean;
   };
 
@@ -194,7 +196,8 @@ export function creaPostino(dip: Dipendenze) {
       };
     }
     if (prenotazione.esito === 'domani') {
-      giro.oltreTetto += 1;
+      if (n.tipo === 'avviso') giro.avvisiOltreTetto += 1;
+      else giro.oltreTetto += 1;
       return {
         tipo: 'rimandata',
         errore: 'email rimandata: tetto del giorno',
@@ -279,6 +282,7 @@ export function creaPostino(dip: Dipendenze) {
         rimandate: null,
         provate: 0,
         oltreTetto: 0,
+        avvisiOltreTetto: 0,
         fermato,
       };
       // Con la chiusura in corso (SIGTERM) non si prendono altri lotti: si finisce solo quello preso.
@@ -296,6 +300,9 @@ export function creaPostino(dip: Dipendenze) {
       }
       // Un avviso per giro, senza dati personali: dice che il tetto è pieno (allarmi della PR 9).
       if (email.oltreTetto > 0) log('avviso', 'tetto_email', { rimandate: email.oltreTetto });
+      // Un evento suo, che non fa suonare l'allarme: il tetto degli avvisi è basso apposta (T5-04).
+      if (email.avvisiOltreTetto > 0)
+        log('info', 'tetto_email_avvisi', { rimandate: email.avvisiOltreTetto });
       // Coda lunga: il giro dopo parte subito, senza aspettare il timer.
       return { presi: totale, ancora: pieno && !fermato() };
     },

@@ -1,12 +1,12 @@
 // Email di servizio (PR 4b): conferma, spostamento, disdetta e avvisi del salone, più l'avviso agli
-// account inattivi (migrazione 0029), via SMTP di Sweego (VPS-02). Testo semplice più HTML minimo
+// account inattivi (migrazione 0029) e gli avvisi promozionali (migrazione 0086), via SMTP di Sweego (VPS-02). Testo semplice più HTML minimo
 // con il logo; allegato .ics per conferma e spostamento. L'indirizzo arriva da prendi_lotto (o da
 // prendi_avvisi_inattivita) al momento dell'invio e non si salva da nessuna parte: né nella coda,
 // né nei log, né negli errori (pulisciErrore).
 
 import { readFileSync } from 'node:fs';
 import nodemailer from 'nodemailer';
-import type { Messaggio, NotificaGiornata } from './coda.ts';
+import type { Messaggio, NotificaAvviso, NotificaGiornata } from './coda.ts';
 import type { ConfigurazioneEmail } from './configurazione.ts';
 import type { EsitoEmail } from './esiti.ts';
 import { creaIcs } from './ics.ts';
@@ -31,6 +31,8 @@ export type Email = {
   ics: string | null;
   /** true se il .ics cancella l'evento (METHOD:CANCEL). */
   icsAnnullato?: boolean;
+  /** Indirizzo per smettere (List-Unsubscribe), solo negli avvisi. */
+  disiscrizione?: string;
 };
 
 /** Spedisce un'email; lancia l'errore del server SMTP (con responseCode e code di nodemailer). */
@@ -76,6 +78,7 @@ export function componiEmail(
   if (!n.email) throw new Error('Messaggio senza indirizzo email');
   if (n.tipo === 'premio_pronto') throw new Error('La carta piena si annuncia solo sul telefono');
   if (n.tipo === 'fine_giornata') return componiEmailGiornata(n, n.email, config);
+  if (n.tipo === 'avviso') return componiEmailAvviso(n, n.email, config);
   const t = testoEmail(
     {
       tipo: n.tipo,
@@ -172,6 +175,59 @@ function componiEmailGiornata(
 <p style="margin:0;color:#595959;font-size:13px">${html(piede)}</p>
 </div></body></html>`;
   return { a, oggetto: t.oggetto, testo, html: corpo, ics: null };
+}
+
+const PULSANTI = {
+  prenota: { testo: 'Prenota', percorso: '/prenota' },
+  vetrina: { testo: 'Guarda la vetrina', percorso: '/vetrina' },
+} as const;
+
+/**
+ * Un avviso del salone (migrazione 0086). È pubblicità: senza il collegamento per smettere non
+ * parte. Il gettone sta dopo "#", così non arriva nei registri del sito (T5-05).
+ */
+function componiEmailAvviso(
+  n: NotificaAvviso,
+  a: string,
+  config: Pick<ConfigurazioneEmail, 'nomeMittente' | 'sito'>,
+): Email {
+  if (!config.sito || !n.gettone) throw new Error('Avviso senza collegamento per smettere');
+  const sito = config.sito.replace(/\/+$/, '');
+  const disiscrizione = `${sito}/disiscrizione#g=${n.gettone}`;
+  const pulsante = n.azione ? PULSANTI[n.azione] : null;
+  const luogo = indirizzoSalone(n.salone);
+  const telefono = n.salone.telefono;
+  const contatti = [luogo, telefono ? `Telefono ${telefono}` : null].filter(
+    (x): x is string => x !== null,
+  );
+  const piede = 'Ricevi questa email perché hai scelto offerte e sorprese dal salone.';
+  const smetti = 'Non riceverne più';
+  const testo = [
+    n.testo,
+    '',
+    ...(pulsante ? [`${pulsante.testo}: ${sito}${pulsante.percorso}`, ''] : []),
+    config.nomeMittente,
+    ...contatti,
+    '',
+    piede,
+    `${smetti}: ${disiscrizione}`,
+  ].join('\n');
+  const corpo = `<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${html(n.titolo)}</title></head>
+<body style="margin:0;padding:24px;background:#ffffff;color:#1a1a1a;font-family:Helvetica,Arial,sans-serif;font-size:16px;line-height:1.5">
+<div style="max-width:520px;margin:0 auto">
+<img src="cid:${LOGO_CID}" width="180" height="118" alt="${html(config.nomeMittente)}" style="display:block;margin:0 0 24px">
+<h1 style="margin:0 0 16px;font-size:22px;line-height:1.3">${html(n.titolo)}</h1>
+<p style="margin:0 0 24px">${html(n.testo)}</p>${
+    pulsante
+      ? `
+<p style="margin:0 0 24px"><a href="${html(sito + pulsante.percorso)}" style="display:inline-block;padding:14px 24px;background:#1a1a1a;color:#ffffff;border-radius:8px;text-decoration:none">${html(pulsante.testo)}</a></p>`
+      : ''
+  }
+<p style="margin:0 0 24px">${html(config.nomeMittente)}${contatti.map((c) => `<br>${html(c)}`).join('')}</p>
+<p style="margin:0;color:#595959;font-size:13px">${html(piede)}<br><a href="${html(disiscrizione)}" style="color:#595959">${smetti}</a></p>
+</div></body></html>`;
+  return { a, oggetto: n.titolo, testo, html: corpo, ics: null, disiscrizione };
 }
 
 /** Compone l'email di avviso a un account inattivo (T2-13, migrazione 0029). */
@@ -279,6 +335,7 @@ export function creaInvioSmtp(config: ConfigurazioneEmail): InviaEmail {
       subject: e.oggetto,
       text: e.testo,
       html: e.html,
+      ...(e.disiscrizione ? { list: { unsubscribe: e.disiscrizione } } : {}),
       attachments: [
         { filename: 'logo.png', content: LOGO, contentType: 'image/png', cid: LOGO_CID },
       ],
@@ -309,6 +366,11 @@ export function creaSpedizioneEmail(
   log: Log = logMuto,
 ) {
   return async (n: Messaggio, adesso: Date): Promise<EsitoEmail> => {
+    // Definitivo, non un errore da riprovare: quello fermerebbe anche le conferme del giro.
+    if (n.tipo === 'avviso' && (!config.sito || !n.gettone)) {
+      log('errore', 'avviso_senza_disiscrizione', { id: n.id });
+      return { tipo: 'definitivo', errore: 'avviso senza collegamento per smettere' };
+    }
     try {
       await invia(componiEmail(n, config, adesso));
       return { tipo: 'inviata' };

@@ -1,6 +1,7 @@
 // Prova di robustezza degli avvisi ai clienti (migrazioni 0083 e 0084, T5-03): due motori insieme, il
 // motore contro account che si eliminano, consensi che cambiano e un proprietario che ferma l'avviso,
-// salvataggi ripetuti; poi i tempi con 8.000 clienti, 30.000 appuntamenti e 50.000 avvisi ricevuti. Il
+// salvataggi ripetuti; la spedizione (0086) contro chi ferma l'avviso, elimina l'account, legge o cambia
+// idea; poi i tempi con 8.000 clienti, 30.000 appuntamenti e 50.000 avvisi ricevuti. Il
 // motore gira a un'ora scelta (accoda_avvisi_alle), così la prova vale a qualunque ora. La lancia
 // scripts/stress-db.js.
 'use strict';
@@ -21,7 +22,7 @@ delete from public.avvisi where titolo like 'Stress %';
 delete from public.appuntamenti where cliente_id in ${NOSTRI};
 delete from auth.users where email like '%@avvisi.stress.test';
 delete from public.barbieri where nome = 'Stress avvisi';
-update public.avvisi_automatici set attivo = false, attivo_da = null;
+update public.avvisi_automatici set attivo = false, attivo_da = null, email = false;
 ${ids.length ? `delete from private.account_eliminati where id in (${ids.map(q).join(',')});` : ''}`);
 }
 
@@ -192,9 +193,125 @@ async function avvisiClientiSottoCarico({ dati, psql, query, come, q, verifica, 
   }
 }
 
+// Un fuso in cui adesso è mezzogiorno: la presa del postino usa l'orologio vero, e di notte gli avvisi
+// aspettano le 9.
+const FUSO_MEZZOGIORNO = `(select 'Etc/GMT' || case when x.s > 0 then '-' else '+' end || abs(x.s)
+  from (select 12 - extract(hour from now() at time zone 'UTC')::integer as s) x)`;
+
+/** La spedizione (0086): motore, postini, proprietario che ferma, clienti che leggono o se ne vanno. */
+async function avvisiInCodaSottoCarico({ dati, psql, query, come, q, verifica, conta }) {
+  pulisci(query, q);
+  const [prima] = query(
+    `select fuso_orario || ' ' || email_promozionali_al_giorno || ' ' || email_al_giorno from public.impostazioni_salone`,
+  );
+  const [fuso, promozionali, tetto] = prima.split(' ');
+  let clienti = [];
+  try {
+    query(`${crea(400)}
+insert into public.dispositivi_notifiche (utente_id, token, piattaforma)
+select id, 'ExponentPushToken[' || left(md5(id::text), 22) || ']', 'ios' from ${NOSTRI} x where id::text < 'c';
+update public.impostazioni_salone set fuso_orario = ${FUSO_MEZZOGIORNO}, email_promozionali_al_giorno = 10, email_al_giorno = 1000;`);
+    clienti = query(`select id from ${NOSTRI} x order by id`);
+    const [emailPrima] = query(
+      `select private.email_inviate_il((now() at time zone fuso_orario)::date) - private.email_di_servizio_il((now() at time zone fuso_orario)::date) from public.impostazioni_salone`,
+    );
+    const accoda = 'select private.accoda_avvisi_alle(20, now()) \\g /dev/null\n';
+    // Un giro del postino, ogni passo nella sua transazione. Gli id spediti escono, per i doppioni.
+    const giro = `create temp table if not exists lotto (id bigint, presa uuid, email text);
+truncate lotto;
+insert into lotto select l.id, l.presa, l.email from private.prendi_lotto(13) l;
+select l.id from lotto l where l.email is null and private.segna_inviata(l.id, l.presa);
+select l.id from lotto l, lateral private.prenota_email(l.id, l.presa) e where l.email is not null
+  and case e.esito when 'invia' then private.segna_inviata(l.id, l.presa)
+                   when 'domani' then private.rimanda(l.id, l.presa, '[]', false, e.riprova_il) is null
+                   else private.segna_fallita(l.id, l.presa, 'tetto', false) is null end;
+`;
+    const righeDi = (esiti) =>
+      esiti.flatMap((e) => e.out.split('\n').filter((x) => /^\d+$/.test(x)));
+    const errori = {};
+    const spediti = [];
+    let fermati = 0;
+    let storti = '';
+    for (let volta = 0; volta < 4; volta += 1) {
+      const [avviso, versione] = query(
+        `insert into public.avvisi (titolo, testo, a_chi, email, invia_il, richiesta) values ('Stress coda ${volta}', 'Ciao [nome], ti aspettiamo.', 'tutti', true, now(), gen_random_uuid()) returning id || '|' || aggiornato_il;`,
+      )[0].split('|');
+      const quota = clienti.filter((_c, i) => i % 4 === volta);
+      const alVia = `select pg_sleep(greatest(0, extract(epoch from (${q(new Date(Date.now() + 1500).toISOString())}::timestamptz - clock_timestamp())))) \\g /dev/null\n`;
+      const persone = (elenco, sql) => elenco.map((c) => come(c, `${sql} \\g /dev/null`)).join('');
+      const esiti = await Promise.all(
+        [
+          accoda.repeat(40),
+          giro.repeat(25),
+          giro.repeat(25),
+          giro.repeat(25),
+          `select pg_sleep(0.${1 + volta}) \\g /dev/null\n${come(dati.proprietario, `select public.annulla_avviso(${q(avviso)}, ${q(versione)}) \\g /dev/null`)}`,
+          persone(quota.slice(0, 20), 'select public.elimina_account()'),
+          persone(
+            quota.slice(20, 40),
+            "select public.cambia_consenso('promozioni', false, 1::smallint)",
+          ),
+          persone(
+            quota.slice(40, 70),
+            "select public.segna_avvisi_letti(array(select (a ->> 'id')::uuid from jsonb_array_elements(public.miei_avvisi() -> 'avvisi') a))",
+          ),
+        ].map((c) => psql(alVia + c, ['-tA', '-q'])),
+      );
+      for (const [m, n] of Object.entries(conta(esiti.map((e) => e.err).join('\n'))))
+        errori[m] = (errori[m] ?? 0) + n;
+      spediti.push(...righeDi(esiti));
+      // Si svuota quello che resta: niente deve poter partire di un avviso fermato.
+      query(accoda.repeat(3));
+      const stato = query(`select stato from public.avvisi where id = ${q(avviso)}`)[0];
+      const dopo = await psql(giro.repeat(12), ['-tA', '-q']);
+      spediti.push(...righeDi([dopo]));
+      if (stato === 'annullato') {
+        fermati += 1;
+        if (righeDi([dopo]).length > 0) storti += ` ${volta}: partiti dopo lo stop`;
+      }
+      const [aperte] =
+        query(`select count(*) from private.coda_notifiche c join public.avvisi_ricevuti r on r.id = c.avviso_ricevuto_id
+        where r.avviso_id = ${q(avviso)} and (c.stato = 'in_invio' or (c.stato = 'in_attesa' and c.invia_dopo <= now()))`);
+      if (aperte !== '0') storti += ` ${volta}: ${aperte} righe ferme`;
+      query(
+        `delete from public.avvisi_ricevuti where avviso_id = ${q(avviso)} and not exists (select 1 from private.coda_notifiche c where c.avviso_ricevuto_id = avvisi_ricevuti.id and c.email_inviata_il is not null);`,
+      );
+    }
+    verifica(
+      Object.keys(errori).every((m) => m === "L'avviso è già concluso") &&
+        storti === '' &&
+        fermati > 0,
+      'avvisi in coda: tre postini, il motore, chi ferma, chi legge, chi elimina l’account: nessuno stallo, dopo lo stop non parte niente',
+      `fermati ${fermati} su 4;${storti} ${JSON.stringify(errori)}`,
+    );
+    verifica(
+      new Set(spediti).size === spediti.length && spediti.length > 0,
+      'avvisi in coda: nessuno spedito due volte',
+      `${spediti.length} spediti, ${new Set(spediti).size} diversi`,
+    );
+    const [emailDopo] = query(
+      `select private.email_inviate_il((now() at time zone fuso_orario)::date) - private.email_di_servizio_il((now() at time zone fuso_orario)::date) from public.impostazioni_salone`,
+    );
+    verifica(
+      Number(emailDopo) - Number(emailPrima) <= 10,
+      'avvisi in coda: mai più email del loro tetto, con tre postini',
+      `${emailDopo - emailPrima} su 10`,
+    );
+  } finally {
+    query(
+      `update public.impostazioni_salone set fuso_orario = ${q(fuso)}, email_promozionali_al_giorno = ${promozionali}, email_al_giorno = ${tetto};`,
+    );
+    pulisci(query, q, clienti);
+  }
+}
+
 /** Le soglie della specifica, con i numeri della specifica. */
 async function prestazioniAvvisiClienti({ dati, query, come, q, verifica }) {
   pulisci(query, q);
+  const [prima] = query(
+    `select fuso_orario || ' ' || email_promozionali_al_giorno from public.impostazioni_salone`,
+  );
+  const [fuso, promozionali] = prima.split(' ');
   try {
     query(`begin;
 ${crea(8000)}
@@ -211,8 +328,11 @@ where g * 8000 + c.n <= 30000;
 insert into public.avvisi_ricevuti (cliente_id, automatico, occorrenza, titolo, testo, scade_il, creato_il)
 select c.id, 'pasqua', date '2020-01-01' + g, 'Stress', 'Un testo qualunque.', now(), now() - (g * 14 + 1) * interval '1 day'
 from public.profili c, generate_series(0, 7) g where c.id in ${NOSTRI} and (g > 1 or c.id::text < '4');
+insert into public.dispositivi_notifiche (utente_id, token, piattaforma)
+select id, 'ExponentPushToken[' || left(md5(id::text), 22) || ']', 'ios' from ${NOSTRI} x where id::text < 'c';
+update public.impostazioni_salone set email_promozionali_al_giorno = 10;
 commit;
-analyze public.profili; analyze public.appuntamenti; analyze public.avvisi_ricevuti; analyze auth.users;`);
+analyze public.profili; analyze public.appuntamenti; analyze public.avvisi_ricevuti; analyze auth.users; analyze public.dispositivi_notifiche;`);
     const [quanti] = query(
       `select (select count(*) from public.profili) || ' clienti, ' || (select count(*) from public.appuntamenti) || ' appuntamenti, ' || (select count(*) from public.avvisi_ricevuti) || ' avvisi ricevuti'`,
     );
@@ -246,7 +366,7 @@ analyze public.profili; analyze public.appuntamenti; analyze public.avvisi_ricev
       prova(`anteprima, ${nome},`, 100, sql, dati.proprietario);
     prova('il motore senza niente da fare', 5, `select private.accoda_avvisi_alle(500, ${natale})`);
     query(
-      `update public.avvisi_automatici set attivo = true, attivo_da = '2020-01-01' where tipo = 'natale'`,
+      `update public.avvisi_automatici set attivo = true, email = true, attivo_da = '2020-01-01' where tipo = 'natale'`,
     );
     // Dodici lotti sulla stessa connessione, come il postino: dal sesto Postgres può cambiare piano.
     prova('un lotto da 500', 400, `select private.accoda_avvisi_alle(500, ${natale})`, null, {
@@ -258,6 +378,45 @@ analyze public.profili; analyze public.appuntamenti; analyze public.avvisi_ricev
       'il motore il giorno di Natale, dopo l’invio,',
       15,
       `select private.accoda_avvisi_alle(500, ${natale})`,
+    );
+    // La presa del postino con gli 8.000 avvisi tutti pronti (0086): prima e con le conferme in mezzo.
+    // Ogni misura in una transazione annullata, così le righe restano; senza riscaldamento, come il
+    // postino appena partito.
+    query(`update public.impostazioni_salone set fuso_orario = ${FUSO_MEZZOGIORNO};
+update private.coda_notifiche set invia_dopo = now(), previsto_il = now() where avviso_ricevuto_id is not null;
+analyze private.coda_notifiche;`);
+    const [pronti] = query(
+      `select count(*) from private.coda_notifiche where avviso_ricevuto_id is not null and stato = 'in_attesa'`,
+    );
+    const presa = (nome, limite, prepara = '') => {
+      const esito = misuraEntro(soglia(limite), () =>
+        mediana(
+          Array.from(
+            { length: 7 },
+            () =>
+              tempiDa(
+                query(
+                  `begin;\n${prepara}${copioneTempi('select count(*) from private.prendi_lotto(100)', { volte: 1, riscaldamento: 0 })}\nrollback;`,
+                ),
+              )[0],
+          ),
+        ),
+      );
+      verifica(
+        esito.ok && Number(pronti) >= 8000,
+        `avvisi: ${nome} con 8.000 avvisi pronti sotto ${soglia(limite)} ms`,
+        `${esito.dettaglio}; pronti ${pronti}`,
+      );
+    };
+    presa('un lotto di 100', 50);
+    // Cento messaggi di servizio arrivati dopo: il lotto è tutto loro.
+    presa(
+      'un lotto di 100 di servizio',
+      50,
+      `insert into private.coda_notifiche (destinatario_id, tipo, canale, giornata, invia_dopo) select id, 'fine_giornata', 'push_e_email', current_date, now() from public.profili where id in ${NOSTRI} limit 100;\n`,
+    );
+    query(
+      `update public.impostazioni_salone set fuso_orario = ${q(fuso)}; delete from private.coda_notifiche where avviso_ricevuto_id is not null;`,
     );
     // Oggi: gli appuntamenti di prova sono degli ultimi mesi, quindi "non ti vediamo" lavora davvero.
     query(`update public.avvisi_automatici set attivo = true, attivo_da = '2020-01-01'`);
@@ -275,6 +434,9 @@ analyze public.profili; analyze public.appuntamenti; analyze public.avvisi_ricev
       `select private.accoda_avvisi_alle(500, ${MEZZOGIORNO})`,
     );
   } finally {
+    query(
+      `update public.impostazioni_salone set fuso_orario = ${q(fuso)}, email_promozionali_al_giorno = ${promozionali};`,
+    );
     pulisci(query, q);
     query(
       'analyze public.profili; analyze public.appuntamenti; analyze public.avvisi_ricevuti; analyze auth.users;',
@@ -282,4 +444,4 @@ analyze public.profili; analyze public.appuntamenti; analyze public.avvisi_ricev
   }
 }
 
-module.exports = { avvisiClientiSottoCarico, prestazioniAvvisiClienti };
+module.exports = { avvisiClientiSottoCarico, avvisiInCodaSottoCarico, prestazioniAvvisiClienti };

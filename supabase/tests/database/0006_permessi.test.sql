@@ -280,7 +280,7 @@ select is_empty($$
                       'file_orfani', 'controlla_ordine', 'categoria_json', 'lavoro_json', 'prodotto_json',
                       'con_nome', 'testo_avviso_valido', 'avviso_automatico_json', 'avviso_json', 'controlla_testi_avviso',
                       'pulisci_avvisi_ricevuti', 'giorno_auguri', 'clienti_ammessi', 'ultime_visite', 'destinatari_avviso',
-                      'accoda_automatico', 'accoda_avvisi', 'accoda_avvisi_alle')
+                      'accoda_automatico', 'accoda_avvisi', 'accoda_avvisi_alle', 'accoda_consegna', 'email_di_servizio_il')
     and (case when r.rolname = 'public'
               then exists (select 1 from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
                            where a.grantee = 0 and a.privilege_type = 'EXECUTE')
