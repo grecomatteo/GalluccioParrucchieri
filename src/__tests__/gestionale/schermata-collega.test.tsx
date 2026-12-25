@@ -126,6 +126,7 @@ async function apri(initialUrl = `/clienti/collega?scheda=${piero}`) {
       ),
       '(gestionale)/_layout': () => <Slot />,
       '(gestionale)/agenda/[id]': () => <Text>appuntamento</Text>,
+      '(gestionale)/agenda/fine-giornata': () => <Text>fine giornata</Text>,
       '(gestionale)/clienti/_layout': LayoutClienti,
       '(gestionale)/clienti/index': () => <Text>elenco</Text>,
       '(gestionale)/clienti/[id]': Scheda,
@@ -202,6 +203,21 @@ it('sovrapposti: non cambia niente e si apre l’appuntamento da spostare', asyn
   ).toBeOnTheScreen();
   await fireEvent.press(screen.getByTestId(`sovrapposto-${visita}`));
   expect(screen).toHavePathname(`/agenda/${visita}`);
+});
+
+it('uno già iniziato senza presenza: si apre la fine giornata di quel giorno, a Roma', async () => {
+  collega = () =>
+    rifiuto(
+      'presenza_da_confermare',
+      JSON.stringify([{ scheda: visita, cliente: 'x', inizio: '2026-12-09T23:30:00+00:00' }]),
+    );
+  await apri();
+  await scegli();
+  await fireEvent.press(await screen.findByTestId('collega'));
+  expect(await screen.findByText(/Segna prima se è venuto, poi riprova/)).toBeOnTheScreen();
+  await fireEvent.press(screen.getByText('Segna se è venuto'));
+  expect(screen).toHavePathname('/agenda/fine-giornata');
+  expect(screen).toHaveSearchParams({ giorno: '2026-12-10' });
 });
 
 it('risposta persa: riprova da sola e «non trovato» vuol dire già collegato', async () => {

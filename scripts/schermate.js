@@ -1426,6 +1426,17 @@ const schermate = [
     },
   },
   {
+    nome: 'gestionale-collega-presenza',
+    percorso: `/clienti/collega?scheda=${schedaSenzaApp}`,
+    staff: 'proprietario',
+    stato: 'presenza',
+    azione: async (pagina) => {
+      await pagina.getByTestId(`account-${schedaPiena}`).click();
+      await pagina.getByTestId('collega').click();
+      await pagina.getByText('Segna se è venuto').first().waitFor();
+    },
+  },
+  {
     nome: 'gestionale-collega-fatto',
     percorso: `/clienti/collega?scheda=${schedaSenzaApp}`,
     staff: 'proprietario',
@@ -2152,15 +2163,22 @@ async function backendFinto(contesto, stato, ruolo, inSospeso) {
         : rispondiJson(route, { code: 'P0001', hint: 'non_trovato', message: 'non trovato' }, 400);
     }
     if (tabella === 'rpc/salone_collega_cliente') {
-      return stato === 'sovrapposti'
+      return stato === 'sovrapposti' || stato === 'presenza'
         ? rispondiJson(
             route,
             {
               code: 'P0001',
-              hint: 'appuntamenti_sovrapposti',
+              hint: stato === 'presenza' ? 'presenza_da_confermare' : 'appuntamenti_sovrapposti',
               message: 'Ha due appuntamenti alla stessa ora',
               details: JSON.stringify([
-                { scheda: idMarco, cliente: idMarco, inizio: '2026-12-16T10:15:00+00:00' },
+                {
+                  scheda: idMarco,
+                  cliente: idMarco,
+                  inizio:
+                    stato === 'presenza'
+                      ? '2026-12-09T08:15:00+00:00'
+                      : '2026-12-16T10:15:00+00:00',
+                },
               ]),
             },
             400,

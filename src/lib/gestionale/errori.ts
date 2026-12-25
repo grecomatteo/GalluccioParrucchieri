@@ -185,6 +185,12 @@ const perHint: Record<string, (c: ContestoErrore) => Testo> = {
     titolo: 'Ha due appuntamenti alla stessa ora',
     testo: 'Spostane uno e riprova. Non è cambiato niente.',
   }),
+  // Uno è già iniziato e nessuno ha detto se è venuto (0069): collegando si perderebbe il timbro.
+  presenza_da_confermare: () => ({
+    azione: 'ricarica',
+    titolo: 'Ha un appuntamento già iniziato alla stessa ora di un altro',
+    testo: 'Segna prima se è venuto, poi riprova. Non è cambiato niente.',
+  }),
   // Appuntamenti fissi (0036).
   nessuna_data: () => ({
     azione: 'ricarica',
