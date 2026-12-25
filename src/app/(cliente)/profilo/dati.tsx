@@ -134,6 +134,7 @@ function Modulo({ iniziale }: { iniziale: Profilo | null }) {
 
   return (
     <ModuloSopraIlMenu
+      inFondoQuando={avviso}
       piede={
         <View style={{ width: '100%', maxWidth: tema.larghezza.lettura, alignSelf: 'center' }}>
           <Pulsante titolo="Salva" onPress={() => void salva()} inCaricamento={inCorso} />

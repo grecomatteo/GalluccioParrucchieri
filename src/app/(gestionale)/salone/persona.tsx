@@ -242,6 +242,7 @@ function Modulo({
   return (
     <SchermataModulo
       spazioInFondo={useSpazioSottoIlMenu()}
+      inFondoQuando={avviso ?? (cambiatoDaAltri || null)}
       piede={
         <Pulsante
           titolo={persona ? 'Salva' : 'Dai l’accesso'}
