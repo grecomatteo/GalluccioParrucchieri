@@ -267,6 +267,7 @@ impostazioni_salone.avvisi_per_cliente smallint (1–2, 2) · email_promozionali
 | `segna_avvisi_letti(fino_a timestamptz)`                                       | cliente      | Segna letti i propri fino a quel momento: uno arrivato mentre si guarda resta da leggere                      |
 
 - L'anteprima usa **la stessa funzione** che sceglie i destinatari nel motore (`private.destinatari_avviso`): due query diverse darebbero prima o poi due numeri diversi. Il conto dei 30 giorni è un raggruppamento solo, non una lettura per ogni cliente: così misurato è già al limite della soglia.
+- **Scelte fatte costruendo la 0084.** Il motore riceve l'ora da fuori (`accoda_avvisi_alle`) per le prove; ancora nessuno lo chiama, e il permesso al postino arriva con la 0086. `senza_consenso` conta tutti quelli senza il consenso che serve, non solo chi rientrerebbe nella scelta: guardare i loro appuntamenti sarebbe usarli senza quel consenso. Chi è nato il 29 febbraio riceve gli auguri il 28 negli anni che non ce l'hanno.
 - **Scelte fatte costruendo la 0083.** `invia_il` vuoto in `salva_avviso` vuol dire tra cinque minuti: un ripensamento non deve inseguire un invio già partito. Accendere un avviso pronto, o cambiarne l'ora, fa ripartire `attivo_da`. La `versione` è `aggiornato_il`, che il motore non tocca.
 - Pulizia notturna: `avvisi_ricevuti` dopo 90 giorni. Gli `avvisi` non hanno dati personali e restano.
 - `esporta_miei_dati` aggiunge `avvisi_ricevuti` e `ultimi_auguri_il`.
@@ -372,21 +373,22 @@ Motore: serratura del motore → `avvisi` → `profili` (`key share`) → `avvis
 
 Soglie sul database locale con 30.000 appuntamenti, 8.000 clienti, 500 lavori, 100 prodotti e 50.000 avvisi ricevuti; in CI il doppio. Le larghezze delle miniature sono fisse perché ogni misura nuova è un'immagine nuova da fare per `imgproxy`, che ha mezza CPU: chiedere i pixel esatti di ogni telefono, come oggi per quattro barbieri, vanificherebbe la cache.
 
-| Cosa                                                  | Soglia                                                                                                             |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `contenuti_home`, `elenco_vetrina`, `miei_avvisi`     | 10 ms                                                                                                              |
-| `elenco_lavori`, prima e ventesima pagina, con filtro | 15 ms                                                                                                              |
-| `accoda_avvisi` quando non c'è niente                 | 5 ms con gli avvisi pronti spenti; 15 ms il giorno di una festa, dopo l'invio (gira ogni 5 minuti)                 |
-| `accoda_avvisi`, un lotto da 500                      | 400 ms (prototipo senza le regole vere: 16 ms)                                                                     |
-| `anteprima_avviso`                                    | 100 ms (prototipo: 107 ms con una lettura per cliente, da qui il raggruppamento)                                   |
-| `prendi_lotto` con 8.000 avvisi in attesa             | invariato: la misura di oggi, con i messaggi di servizio nel primo lotto                                           |
-| Conferma di una prenotazione durante un invio a tutti | parte nel giro dopo, come oggi                                                                                     |
-| `numeri_salone` settimana, anno                       | 40 ms, 150 ms                                                                                                      |
-| `calendario`, un barbiere, 12 mesi                    | 80 ms                                                                                                              |
-| Home, primo contenuto                                 | invariato: lavori e vetrina arrivano dopo e sotto la prima schermata                                               |
-| Griglia dei lavori, processore rallentato 4 volte     | 55 fotogrammi al secondo di media scorrendo 200 foto                                                               |
-| Miniature                                             | cinque larghezze fisse (240, 360, 480, 720, 1080), la prima sopra la misura della tessera; al più 40 kB fino a 480 |
-| Peso del sito                                         | non più di 20 kB compressi in più, video escluso                                                                   |
+| Cosa                                                    | Soglia                                                                                                             |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `contenuti_home`, `elenco_vetrina`, `miei_avvisi`       | 10 ms                                                                                                              |
+| `elenco_lavori`, prima e ventesima pagina, con filtro   | 15 ms                                                                                                              |
+| `accoda_avvisi` quando non c'è niente                   | 5 ms con gli avvisi pronti spenti; 15 ms il giorno di una festa, dopo l'invio (gira ogni 5 minuti)                 |
+| `accoda_avvisi` con tutti i pronti accesi, dopo l'invio | 150 ms (misurato 90)                                                                                               |
+| `accoda_avvisi`, un lotto da 500                        | 400 ms (misurato 56 con gli auguri, 21 con un avviso scritto a mano)                                               |
+| `anteprima_avviso`                                      | 100 ms (prototipo: 107 ms con una lettura per cliente, da qui il raggruppamento)                                   |
+| `prendi_lotto` con 8.000 avvisi in attesa               | invariato: la misura di oggi, con i messaggi di servizio nel primo lotto                                           |
+| Conferma di una prenotazione durante un invio a tutti   | parte nel giro dopo, come oggi                                                                                     |
+| `numeri_salone` settimana, anno                         | 40 ms, 150 ms                                                                                                      |
+| `calendario`, un barbiere, 12 mesi                      | 80 ms                                                                                                              |
+| Home, primo contenuto                                   | invariato: lavori e vetrina arrivano dopo e sotto la prima schermata                                               |
+| Griglia dei lavori, processore rallentato 4 volte       | 55 fotogrammi al secondo di media scorrendo 200 foto                                                               |
+| Miniature                                               | cinque larghezze fisse (240, 360, 480, 720, 1080), la prima sopra la misura della tessera; al più 40 kB fino a 480 |
+| Peso del sito                                           | non più di 20 kB compressi in più, video escluso                                                                   |
 
 ## Dispositivi (regola 17)
 

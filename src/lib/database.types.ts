@@ -1148,6 +1148,10 @@ export type Database = {
       annulla_appuntamento: { Args: { appuntamento_id: string }; Returns: undefined };
       annulla_avviso: { Args: { avviso: string; versione: string }; Returns: Json };
       annullati_salone: { Args: { dal: string; giorni?: number }; Returns: Json };
+      anteprima_avviso: {
+        Args: { a_chi: string; barbiere: string; email: boolean; settimane: number };
+        Returns: Json;
+      };
       anteprima_carta_fedelta: { Args: { timbri: number }; Returns: Json };
       anteprima_chiusura: {
         Args: { barbiere_id: string; fine: string; inizio: string };
