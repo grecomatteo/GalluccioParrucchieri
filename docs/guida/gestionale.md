@@ -393,11 +393,12 @@ Schermata 32 (tappa 4): `/clienti/leggi-qr`, dall'elenco e dalla scheda di chi h
 
 - **Chi**: solo il proprietario. Il pulsante c'è quando `scheda_cliente` manda `candidati` (anche vuoto); un barbiere che apre l'indirizzo legge che non può, e il database rifiuta comunque.
 - **Scelta**: prima gli account con lo stesso telefono, poi la ricerca tra chi ha l'app (`elenco_clienti` con `con_app`, al più 20 righe). La ricerca parte solo quando si scrive.
-- **Conferma**: le due persone una accanto all'altra e cosa succede alla carta (`anteprimaCollega`, le stesse regole di `regola_premi`): dove arriva, se si riempie, quanti timbri si perdono. Ricorda di farlo con la persona davanti, perché il telefono uguale non è una prova.
+- **Conferma**: le due persone una accanto all'altra e cosa succede alla carta (`anteprimaCollega`, le stesse regole di `regola_premi`): dove arriva, se si riempie, quanti timbri si perdono. I numeri sono sempre quelli appena letti dal server: finché non arrivano c'è lo skeleton, mai quelli in memoria. Ricorda di farlo con la persona davanti, perché il telefono uguale non è una prova.
 - **Due appuntamenti futuri alla stessa ora** (`appuntamenti_sovrapposti`): non cambia niente; compaiono giorno e ora, e il tocco apre l'appuntamento da spostare. Quelli del passato restano senza cliente e l'esito lo dice.
-- **Risposta persa**: l'app ripete da sola. Se la seconda volta la scheda non c'è più e l'account sì, il collegamento era arrivato: lo dice senza numeri. Se la rete non torna non dà per fatto niente; quando la scheda risulta sparita porta all'account.
-- **Dopo**: si apre la scheda dell'account e "indietro" torna all'elenco, mai alla scheda che non c'è più.
-- **Prova**: `schermata-collega.test.tsx` (router vero, doppio tocco, account eliminato tra scelta e conferma, chi non può, anteprime e testi) e le schermate `gestionale-collega…`.
+- **Risposta persa**: l'app ripete da sola, per 20 secondi in tutto (`insisti()`). Se la seconda volta la scheda non c'è più e nella storia dell'account c'è un collegamento di pochi minuti fa, era arrivato: lo dice senza numeri. Altrimenti l'ha tolta qualcun altro e lo dice. Se la rete non torna non dà per fatto niente; quando la scheda risulta sparita porta all'account di quel tentativo, anche se intanto se ne guardava un altro.
+- **Mentre collega non si esce** (`usePreventRemove`): freccia, gesto, tasto indietro ed elenco a sinistra aspettano l'esito.
+- **Dopo**: la scheda sparita esce subito dalla pila. Si apre quella dell'account e "indietro", da qualunque parte, torna all'elenco, mai alla scheda che non c'è più.
+- **Prova**: `schermata-collega.test.tsx` (router vero, doppio tocco, uscita durante l'invio, indietro dopo l'esito, risposta persa, anteprima con numeri vecchi, account eliminato tra scelta e conferma, chi non può, anteprime e testi) e le schermate `gestionale-collega…`.
 
 ## Nuovo appuntamento: "Chi viene?"
 

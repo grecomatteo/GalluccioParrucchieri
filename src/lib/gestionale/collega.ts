@@ -1,12 +1,14 @@
 // Collegare un cliente senza app al suo account (migrazione 0057): appuntamenti, timbri e premi della
 // scheda passano sull'account e la scheda sparisce. Non si annulla: solo il proprietario, con la
 // persona davanti. Il telefono uguale è un suggerimento, non una prova.
+import { adessoServer } from '@/lib/orologio';
 import type { ClientSupabase } from '@/lib/supabase';
 import { leggiIstante } from '@/lib/salone/appuntamento';
 
 import { erroreDelSalone } from './errori';
+import { insisti } from './insisti';
 import { useOperazione } from './operazioni';
-import { leggiScheda, type CartaCliente } from './scheda-cliente';
+import { leggiStoria, type CartaCliente } from './scheda-cliente';
 import { esitoIncerto } from './timbri';
 
 export type EsitoCollega = {
@@ -42,30 +44,41 @@ export type Collega = {
   incerto?: boolean;
 };
 
-/** Quanto si aspetta prima di riprovare da soli, dopo una risposta persa. */
-const attese = [600, 1500];
+/** Più di così tra un tentativo senza risposta e il successivo non passa, neanche a mano. */
+const collegamentoRecente = 15 * 60 * 1000;
+
+/**
+ * La scheda è sparita dopo un tentativo senza risposta: era arrivato quello, o l'ha tolta o
+ * collegata altrove qualcun altro? Lo dice la storia dell'account.
+ */
+async function appenaCollegata(client: ClientSupabase, cliente: string): Promise<boolean> {
+  const { righe } = await leggiStoria(client, cliente, null);
+  const dopo = adessoServer().getTime() - collegamentoRecente;
+  return righe.some((r) => r.tipo === 'scheda_collegata' && Date.parse(r.quando) >= dopo);
+}
 
 /**
  * Collega. Se la risposta si perde ripete da sola: la seconda volta il server dice `non_trovato`,
- * perché la scheda è già passata. Se l'account c'è ancora vuol dire fatto (`null`: senza numeri).
+ * perché la scheda è già passata. Allora si guarda la storia dell'account: `null` vuol dire fatto,
+ * senza numeri.
  */
 export async function collegaCliente(
   client: ClientSupabase,
   { scheda, cliente, incerto = false }: Collega,
 ): Promise<EsitoCollega | null> {
-  let perso = incerto;
-  for (const attesa of [...attese, null]) {
-    const { data, error } = await client.rpc('salone_collega_cliente', { scheda, cliente });
+  let volte = 0;
+  return insisti(async (segnale) => {
+    // Si ripete solo dopo un esito che non si sa.
+    const diNuovo = volte++ > 0 || incerto;
+    const { data, error } = await client
+      .rpc('salone_collega_cliente', { scheda, cliente })
+      .abortSignal(segnale);
     if (!error) return esito(data);
-    if (perso && erroreDelSalone(error).codice === 'non_trovato') {
-      await leggiScheda(client, cliente);
-      return null;
+    if (diNuovo && erroreDelSalone(error).codice === 'non_trovato') {
+      if (await appenaCollegata(client, cliente)) return null;
     }
-    if (attesa === null || !esitoIncerto(error)) throw error;
-    perso = true;
-    await new Promise((fatto) => setTimeout(fatto, attesa));
-  }
-  return null;
+    throw error;
+  });
 }
 
 export function useCollegaCliente() {
@@ -104,7 +117,9 @@ export function testoEsitoCollega(e: EsitoCollega | null, totale: number): strin
   if (!e) return 'La sua storia è sulla sua carta.';
   const passati =
     e.appuntamenti === 0
-      ? 'Non c’erano appuntamenti da passare.'
+      ? e.staccati === 0
+        ? 'Non c’erano appuntamenti da passare.'
+        : 'Nessun appuntamento è passato.'
       : e.appuntamenti === 1
         ? 'È passato 1 appuntamento.'
         : `Sono passati ${e.appuntamenti} appuntamenti.`;
@@ -157,6 +172,7 @@ export function testoErroreCollega(errore: unknown): string {
   }
   const e = erroreDelSalone(errore);
   if (e.codice === '42501') return 'Può collegare un cliente solo il proprietario.';
+  if (e.codice === 'rete') return 'Senza rete non si può collegare. Non è cambiato niente.';
   if (e.codice === 'non_trovato') return 'La scheda o l’account non ci sono più.';
   if (e.codice === 'appuntamento_cambiato') {
     return 'Qualcuno ha appena cambiato questa scheda. Non è cambiato niente: riprova.';
