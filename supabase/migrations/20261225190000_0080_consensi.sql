@@ -345,7 +345,7 @@ grant execute on function public.cambia_consenso(text, boolean, smallint) to aut
 -- Smettere dal collegamento di un'email
 
 -- Il gettone è in chiaro perché serve al postino a ogni email; permette solo di smettere. La riga
--- nasce con la prima email promozionale (0083): chi non ne riceve non ne ha bisogno.
+-- nasce con la prima email promozionale (0086): chi non ne riceve non ne ha bisogno.
 create table private.disiscrizioni (
   cliente_id uuid primary key references public.profili (id) on delete cascade,
   gettone uuid not null unique default gen_random_uuid()

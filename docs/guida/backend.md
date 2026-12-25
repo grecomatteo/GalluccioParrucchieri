@@ -108,7 +108,7 @@ Il profilo dice com'è il consenso adesso; il registro dice com'era il giorno di
 | `cambia_consenso(quale, valore, testo)` | ogni account, per sé      | `quale` è `promozioni` o `abitudini`, `testo` la versione mostrata (facoltativa). Risponde `promozioni`, `promozioni_il`, `abitudini`, `abitudini_il` come sono salvati. Errori: `serve_il_primo_consenso`, `parametri_non_validi`                                                  |
 | `disiscrivi(gettone)`                   | tutti, anche i visitatori | spegne tutti e due i consensi dell'account a cui era indirizzata l'email, chiunque sia collegato. Risponde sempre `{"fatto": true}`, anche per un gettone inventato (un testo che non è un uuid dà 400). Solo `POST`: aprire l'indirizzo non fa niente (lo fanno i filtri antispam) |
 
-Il gettone sta in `private.disiscrizioni`, in chiaro perché serve al postino a ogni email; permette solo di smettere, e vale finché c'è l'account. La riga nasce con la prima email promozionale (arriva con gli avvisi in coda, 0083).
+Il gettone sta in `private.disiscrizioni`, in chiaro perché serve al postino a ogni email; permette solo di smettere, e vale finché c'è l'account. La riga nasce con la prima email promozionale (arriva con gli avvisi in coda, 0086).
 
 Nessuno crea o cancella profili dall'API: nascono con l'account e spariscono con lui.
 
