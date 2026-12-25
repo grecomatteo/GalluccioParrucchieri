@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 import { clientFinto, type Risposta } from '@/aiuti-test/client-supabase-finto';
 import Carta from '@/app/(cliente)/carta';
 import type { PropsCartaViva } from '@/components/carta-fedelta/carta-viva';
-import { battutaFinita } from '@/lib/carta';
+import { battutaFinita, ogniQuantoRileggere } from '@/lib/carta';
 import { ricordaTimbriVisti, timbriVisti } from '@/lib/carta/memoria';
 import { creaClientDati } from '@/lib/dati/client';
 import { supabase } from '@/lib/supabase';
@@ -277,6 +277,114 @@ describe('timbri nuovi', () => {
     await inVista(true);
     await waitFor(() => expect(quante('mia_carta')).toBe(2));
     expect(quante('miei_appuntamenti')).toBe(2);
+  });
+});
+
+describe('il codice dello sconto', () => {
+  const piena = mia({ timbri: 0, premi_pronti: [pronto('p1')] });
+  const codice = () =>
+    ok({
+      codice: 'ABCD2345',
+      adesso: '2026-12-09T10:00:00Z',
+      scade_il: '2026-12-09T10:02:00Z',
+      premio_id: 'p1',
+    });
+  const gira = (lato: 'fronte' | 'retro') => act(async () => cartaVista().onGira(lato));
+
+  it('si chiede girando la carta: QR sul retro, codice e tempo sotto', async () => {
+    const { chiamate } = await apri({
+      'rpc:mia_carta': ok(piena),
+      'rpc:mio_codice_premio': codice,
+    });
+    const chieste = () => chiamate.filter((c) => c.tabella === 'rpc:mio_codice_premio').length;
+    expect(chieste()).toBe(0);
+    expect(screen.queryByTestId('codice-sconto')).toBeNull();
+    await gira('retro');
+    expect(await screen.findByLabelText('Codice: A, B, C, D, 2, 3, 4, 5')).toBeTruthy();
+    expect(screen.getByText(/^Vale ancora (2:00|1:59)$/)).toBeTruthy();
+    expect(cartaVista().retro).toMatchObject({ props: { codice: { codice: 'ABCD2345' } } });
+    await gira('fronte');
+    expect(screen.queryByTestId('codice-sconto')).toBeNull();
+    expect(chieste()).toBe(1);
+  });
+
+  it('a carta non piena girarla non chiede niente', async () => {
+    const { chiamate } = await apri();
+    await gira('retro');
+    expect(cartaVista().retro).toBeUndefined();
+    expect(chiamate.some((c) => c.tabella === 'rpc:mio_codice_premio')).toBe(false);
+  });
+
+  it('senza rete c’è "Riprova" e nessun quadrato vuoto sulla carta', async () => {
+    let giu = true;
+    await apri({
+      'rpc:mia_carta': ok(piena),
+      'rpc:mio_codice_premio': () => (giu ? rete : codice()),
+    });
+    await gira('retro');
+    expect(await screen.findByText('Serve la rete per mostrare il codice.')).toBeTruthy();
+    expect(cartaVista().retro).toBeUndefined();
+    giu = false;
+    await fireEvent.press(screen.getByRole('button', { name: 'Riprova' }));
+    expect(await screen.findByTestId('codice-sconto')).toBeTruthy();
+  });
+
+  const uso = { usato_il: '2026-12-09T10:01:00Z', sconto_percento: 20 };
+  const alMassimo = { timeout: ogniQuantoRileggere + 2000 };
+
+  it.each([
+    ['usato', uso, 'fronte'],
+    ['tolto da una correzione', null, 'retro'],
+  ])(
+    '%s mentre si mostra: se ne accorge da sola',
+    async (_, ultimoUso, lato) => {
+      let carta = piena;
+      await apri({ 'rpc:mia_carta': () => ok(carta), 'rpc:mio_codice_premio': codice });
+      await gira('retro');
+      await screen.findByTestId('codice-sconto');
+      carta = mia({ timbri: 0, ultimo_uso: ultimoUso });
+      await waitFor(() => expect(cartaVista()).toMatchObject({ lato, timbri: 0 }), alMassimo);
+      expect(screen.queryByTestId('codice-sconto')).toBeNull();
+      expect(screen.queryAllByText('Sconto usato.')).toHaveLength(ultimoUso ? 1 : 0);
+      // Rigirando la carta il messaggio se ne va.
+      await gira('retro');
+      expect(screen.queryByText('Sconto usato.')).toBeNull();
+    },
+    10_000,
+  );
+
+  /** Il database dice che lo sconto non c'è più: la carta si rilegge subito. */
+  async function usatoAltrove(dopo: Record<string, unknown>) {
+    let carta = piena;
+    const nonPronto = { data: null, error: { code: 'P0001', hint: 'premio_non_pronto' } };
+    await apri({ 'rpc:mia_carta': () => ok(carta), 'rpc:mio_codice_premio': nonPronto });
+    carta = mia({ timbri: 0, ultimo_uso: uso, ...dopo });
+    await gira('retro');
+    expect(await screen.findByText('Sconto usato.')).toBeTruthy();
+    expect(cartaVista().lato).toBe('fronte');
+    return (nuova: Record<string, unknown>) => {
+      carta = mia({ ultimo_uso: uso, ...nuova });
+      return act(async () => void (await client.refetchQueries({ queryKey: ['carta'] })));
+    };
+  }
+
+  it('usato il primo di due sconti, la carta resta piena con il secondo', async () => {
+    await usatoAltrove({ premi_pronti: [pronto('p2')] });
+    expect(cartaVista().timbri).toBe(10);
+  });
+
+  it('"Sconto usato" va via uscendo dalla scheda', async () => {
+    await usatoAltrove({});
+    await inVista(false);
+    await inVista(true);
+    expect(screen.queryByText('Sconto usato.')).toBeNull();
+  });
+
+  it('"Sconto usato" va via se il salone rimette lo sconto', async () => {
+    const diventa = await usatoAltrove({});
+    await diventa({ timbri: 0, ultimo_uso: null, premi_pronti: [pronto('p1')] });
+    await waitFor(() => expect(cartaVista().timbri).toBe(10));
+    expect(screen.queryByText('Sconto usato.')).toBeNull();
   });
 });
 

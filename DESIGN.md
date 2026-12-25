@@ -60,20 +60,21 @@ Sul telefono le altre schermate del cliente non ripetono il logo: lo si vede all
 
 Tema unico scuro. Valori e uso in `design/tokens.json`, gruppo `colore`.
 
-| Token              | Valore    | Contrasto sul fondo | Uso                                              |
-| ------------------ | --------- | ------------------- | ------------------------------------------------ |
-| `sfondo`           | `#0E0E0E` |                     | Fondo delle schermate                            |
-| `superficie`       | `#1A1A1A` |                     | Card, righe, campi                               |
-| `superficie-alta`  | `#242424` |                     | Avatar, tessere, blocchi del calendario          |
-| `bordo`            | `#2B2B2B` | 1,4:1 (decorativo)  | Filo di card e separatori                        |
-| `bordo-forte`      | `#6B6964` | 3,5:1               | Contorno di campi, radio, caselle                |
-| `testo`            | `#F4F1EA` | 17,1:1              | Testo principale; fondo del selezionato          |
-| `testo-secondario` | `#A8A6A0` | 7,9:1               | Descrizioni, etichette, menu non attivo          |
-| `testo-tenue`      | `#85837D` | 5,1:1               | Segnaposto, ore del calendario                   |
-| `oro`              | `#EBB526` | 10,3:1              | Azione principale e stato "adesso"               |
-| `pericolo`         | `#FF7A6B` | 7,6:1               | Disdire, eliminare, non venuto                   |
-| `fondo-marchi`     | `#FFFFFF` | 19,3:1              | Solo dietro i marchi di Apple e Google           |
-| `bordo-marchi`     | `#747775` | 4,3:1               | Filo dei pulsanti con i marchi di Apple e Google |
+| Token              | Valore    | Contrasto sul fondo | Uso                                                          |
+| ------------------ | --------- | ------------------- | ------------------------------------------------------------ |
+| `sfondo`           | `#0E0E0E` |                     | Fondo delle schermate                                        |
+| `superficie`       | `#1A1A1A` |                     | Card, righe, campi                                           |
+| `superficie-alta`  | `#242424` |                     | Avatar, tessere, blocchi del calendario                      |
+| `bordo`            | `#2B2B2B` | 1,4:1 (decorativo)  | Filo di card e separatori                                    |
+| `bordo-forte`      | `#6B6964` | 3,5:1               | Contorno di campi, radio, caselle                            |
+| `testo`            | `#F4F1EA` | 17,1:1              | Testo principale; fondo del selezionato                      |
+| `testo-secondario` | `#A8A6A0` | 7,9:1               | Descrizioni, etichette, menu non attivo                      |
+| `testo-tenue`      | `#85837D` | 5,1:1               | Segnaposto, ore del calendario                               |
+| `oro`              | `#EBB526` | 10,3:1              | Azione principale e stato "adesso"                           |
+| `pericolo`         | `#FF7A6B` | 7,6:1               | Disdire, eliminare, non venuto                               |
+| `fondo-marchi`     | `#FFFFFF` | 19,3:1              | Solo dietro i marchi di Apple e Google                       |
+| `fondo-qr`         | `#FFFFFF` | 19,3:1              | Solo dietro al QR dello sconto, quadratini `sfondo-profondo` |
+| `bordo-marchi`     | `#747775` | 4,3:1               | Filo dei pulsanti con i marchi di Apple e Google             |
 
 Il vetro della barra del menu ha tre colori trasparenti: `vetro` (`#242424` al 55%), la tinta che tiene leggibili le icone (almeno 3:1) anche con l'oro o un titolo chiaro che passa sotto; `vetro-liquido` (`sfondo` al 45%), la tinta del Liquid Glass di iOS 26, che di suo è già grigio; `bordo-vetro` (`testo` al 16%), il filo di luce sul bordo. Le icone non attive hanno lo stesso colore `testo` di quella attiva, che si riconosce perché piena: in `testo-secondario` sopra l'oro sparivano.
 
@@ -232,7 +233,7 @@ Sul telefono la barra di stato (ora, batteria) e la barra dei gesti o dei tasti 
 - **In basso, sotto ciò che galleggia**: dietro la barra del menu c'è un velo: fondo `sfondo` pieno dal bordo dello schermo fino al bordo basso della barra, poi una sfumatura alta quanto la barra, trasparente al suo bordo alto. Così nel vetro il contenuto si intravede e tra la barra e il bordo dello schermo non affiora mai mezzo contenuto (come il logo del piè di pagina, che sembrava un secondo logo). A fine pagina l'ultima riga si ferma 24 (`spazio.xl`) sopra la barra. Sotto la sola barra dei gesti, senza niente che galleggi, il contenuto può passare: è il comportamento normale delle app a tutto schermo.
 
 - **Ai lati, col telefono girato**: la tacca, la Dynamic Island, la fotocamera e i tre tasti di Android finiscono di lato. Tutta l'app sta tra le due zone (`MarginiLaterali` alla radice, che dentro dà margini laterali zero, così nessun componente li aggiunge una seconda volta; il pannello dal basso, che si apre sopra l'app, aggiunge i margini al suo spazio interno); il fondo arriva fino al bordo.
-- **Il vetro della barra del menu** (`src/components/vetro/`): su iPhone con iOS 26 o più recente è il Liquid Glass del sistema; sul sito una sfocatura con la tinta `vetro`; su iPhone precedenti e su Android per ora fondo `superficie` pieno (la sfocatura arriva con HB-02). Il vetro si usa solo qui: card, pannelli e pulsanti restano pieni.
+- **Il vetro della barra del menu** (`src/components/vetro/`): su iPhone con iOS 26 o più recente è il Liquid Glass del sistema; sul sito una sfocatura con la tinta `vetro`; su iPhone precedenti e su Android da 12 una sfocatura di sistema con la stessa tinta; su Android fino a 11 fondo `superficie` pieno, perché lì sfocare fa scattare la pagina (HB-02). Il vetro si usa solo qui: card, pannelli e pulsanti restano pieni.
 - **Ogni pulsante che galleggia** (il pulsante dei passi della prenotazione, "Disdici", "Nuova prenotazione") ha dietro un velo più coperto, perché non è di vetro: pieno fino a metà del pulsante e sfumato fino a 24 sopra (`SchermataTestata`).
 
 Nel codice: `src/components/zona-sicura` (`useMargineInAlto`, `VeloInFondo`, `MarginiLaterali`).
@@ -357,7 +358,7 @@ Sono in `design/tokens.json` e nel tema (`tema.colori.oroAcceso`, `tema.larghezz
 - **È un disegno: scala tutto insieme** con la larghezza (155 – 420 punti), non con il testo di sistema. Per questo ciò che dice si ritrova sempre fuori dalla carta, in testo normale che cresce. Nome, numero ed etichette non scendono sotto i 12 punti; "-20%" dentro un timbro segue la carta.
 - **Nome lungo:** due righe, poi i puntini. Se la parola più lunga non sta accanto al logo si stringe la spaziatura tra le lettere, per non spezzarla (dai 240 punti in su; sulla carta da 155 una parola come "Massimiliano" va a capo).
 - **Retro, timbri mancanti:** il numero in oro, "Timbri allo sconto" e la frase dello sconto (sotto i 220 punti di larghezza la frase si legge solo sotto la carta).
-- **Retro, sconto pronto:** "Sconto pronto", la percentuale e a destra il QR, mai sotto 132 punti di lato, margine bianco compreso. Sotto i 300 punti la frase lascia il posto al QR; dove nemmeno il QR sta sulla carta (il sito con lo zoom al 200%, carta da 155) va sotto.
+- **Retro, sconto pronto:** "Sconto pronto", la percentuale e a destra il QR, mai sotto 132 punti di lato, margine bianco compreso. Sotto i 300 punti la frase lascia il posto al QR; dove nemmeno il QR sta sulla carta (il sito con lo zoom al 200%, carta da 155) va sotto. Il codice scritto e il tempo che resta stanno sotto la carta; senza codice il quadrato del QR sparisce e le scritte prendono il suo spazio.
 - **Parole:** "timbro" e "sconto", mai "punto", "premio" o "regalo".
 - Lo screen reader legge una frase sola: "Carta fedeltà, 8 timbri su 10. Mancano 2 timbri allo sconto."
 

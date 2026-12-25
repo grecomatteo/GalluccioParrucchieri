@@ -2,8 +2,6 @@
 
 Come funziona la carta fedeltà nell'app del cliente e sul sito: il disegno, il movimento, dove mettere le mani. Le regole visive sono in [`DESIGN.md`](../../DESIGN.md#carta-fedeltà-il-disegno), le regole dei timbri nella [specifica della tappa 4](../spec/tappa-4-fedelta.md).
 
-Il QR dello sconto arriva con la PR 12 del [piano](../piano/tappa-4-fedelta.md): fino ad allora a carta piena il cliente legge che lo sconto è pronto, ma non ha un codice da mostrare.
-
 ## La schermata
 
 La scheda "Carta" (`src/app/(cliente)/carta.tsx`, componenti in `src/components/carta/`) ha la carta viva, la frase con quanto manca, "I tuoi tagli" (gli appuntamenti `svolto`, dal più recente) con "Riprenota".
@@ -13,10 +11,29 @@ La scheda "Carta" (`src/app/(cliente)/carta.tsx`, componenti in `src/components/
 - **Una carta illeggibile è un errore.** `leggiCarta()` (`src/lib/carta/lettura.ts`) controlla ogni campo del json: un numero assurdo o uno sconto pronto rovinato danno "Riprova", mai una carta con numeri inventati.
 - **Carta piena.** Con uno sconto pronto il database dà zero timbri: `timbriMostrati()` disegna la carta piena, `scontoMostrato()` lo sconto promesso allora, e sotto c'è scritto che i nuovi tagli non danno timbri finché non lo si usa (T4-01).
 - **Timbri nuovi.** `useCartaInVista()` confronta `timbri_ricevuti`, che cresce anche quando la carta si riempie, con il numero dell'ultima visita ([dove si salva](architettura.md#livello-dati)). La carta mostrata cambia solo con la scheda in vista: un timbro arrivato mentre il cliente è altrove batte quando torna, una volta sola: finita la battuta `nuovi` torna a zero, così girare il tablet (la carta si rimonta) non la ripete. Alla prima visita su un dispositivo non batte niente.
-- **Quando si rilegge.** A ogni ritorno sulla scheda, trascinando in giù, al ritorno in primo piano dopo 5 minuti. Nessuna rilettura a tempo.
+- **Quando si rilegge.** A ogni ritorno sulla scheda, trascinando in giù, al ritorno in primo piano dopo 5 minuti. Nessuna rilettura a tempo, tranne mentre si mostra il [codice dello sconto](#il-codice-dello-sconto).
 - **"Riprenota"** usa `comeRiprenotare()` e `rottaRiprenota()`, le stesse del dettaglio di un appuntamento: passo 2 con servizio e barbiere, o passo 1 se il servizio non c'è più o ce n'è già uno in programma.
 
 Le stesse letture servono altrove: la riga nella [conferma della prenotazione](prenotazione.md) e la sezione "Carta fedeltà" dei termini d'uso, che prende numero di timbri e sconto da `impostazioni_salone` (`useRegoleCarta()`). Se non si leggono, i termini rimandano alla carta.
+
+## Il codice dello sconto
+
+A carta piena il cliente gira la carta e mostra il QR in salone. Le regole del database sono in [Backend](backend.md); qui c'è cosa fa l'app.
+
+| File                              | Cosa fa                                                                          |
+| --------------------------------- | -------------------------------------------------------------------------------- |
+| `src/lib/carta/codice.ts`         | Legge `mio_codice_premio()`, testo del QR, codice a gruppi e lettera per lettera |
+| `src/lib/carta/codice-premio.ts`  | `useCodicePremio(premio, rileggiCarta)`: quando chiedere, rinnovare e smettere   |
+| `src/components/carta/qr.tsx`     | Il QR: `uqr` calcola i quadratini, il disegno è un solo tracciato                |
+| `src/components/carta/codice.tsx` | Sotto la carta: codice, tempo che resta, "Riprova", "Mostra di nuovo"            |
+
+- **Si chiede solo con la carta girata e la scheda in vista**, non all'apertura. Ogni giro chiede un codice nuovo, che spegne quello di prima. Non si salva da nessuna parte (T1-22). Rigirandola in fretta vale la richiesta già partita: due insieme potrebbero arrivare al server in ordine inverso e lasciare a schermo un codice spento.
+- **Il tempo che resta** è `scade_il` meno `adesso`, tutte e due del server, contato da quando parte la richiesta. L'ora del telefono può essere sbagliata di un giorno; se viene corretta a codice aperto, al ritorno nell'app se ne prende uno nuovo. Con la rete lenta il codice sparisce un po' prima di scadere, mai dopo. Non si usa `src/lib/orologio.ts` perché sul sito non vede l'ora del server.
+- **Allo scadere** se ne prende uno nuovo, cinque volte; poi "Il codice è scaduto" e "Mostra di nuovo". Finché arriva quello nuovo al posto del QR c'è la sagoma: chiederlo prima della scadenza spegnerebbe quello che in salone stanno inquadrando. Con l'app nello sfondo non si chiede niente; al ritorno un codice ancora buono resta quello.
+- **Usato in salone.** Con il codice in vista, e per i 5 minuti dopo in cui il salone può ancora applicarlo, la carta si rilegge ogni 4 secondi. Se lo sconto non c'è più e `ultimo_uso` è cambiato, la carta torna sul fronte, vuota (o piena, se c'è un secondo sconto), e dice "Sconto usato" finché non la si gira, si cambia scheda o la carta cambia ancora. Se l'ha tolto una correzione del salone, `ultimo_uso` non cambia e il messaggio non c'è (`scontoAppenaUsato()`).
+- **Senza rete** il quadrato del QR sparisce e sotto la carta c'è "Serve la rete per mostrare il codice" con "Riprova". Sul sito riprova da solo quando la rete torna. Un codice già in vista resta: in salone vale ancora.
+- **Il QR** è nero su bianco con 4 quadratini di margine, correzione "Q" (regge un quarto del disegno coperto) e quadratini su pixel interi. "Inverti colori" di iPhone non lo tocca. Dove non sta sulla carta va sotto.
+- **Ogni secondo si ridisegna solo la riga del tempo**, non la carta né il QR.
 
 ## I due componenti
 
@@ -59,12 +76,12 @@ Con uno sconto pronto chi la usa passa `timbri` uguale a `totale`: la carta è p
 
 ## Accessibilità
 
-Sopra le facce c'è un pulsante trasparente, l'unica cosa che lo screen reader trova: dice timbri e cosa manca sul fronte, lo sconto sul retro, e ha l'azione "Gira la carta". Invio e spazio la girano. Il disegno è nascosto allo screen reader; il QR no, ma si legge solo con il retro in vista.
+Sopra le facce c'è un pulsante trasparente, l'unica cosa che lo screen reader trova: dice timbri e cosa manca sul fronte, lo sconto sul retro, e ha l'azione "Gira la carta". Invio e spazio la girano. Il disegno è nascosto allo screen reader; il QR no, ma si legge solo con il retro in vista. Il codice sotto la carta si legge lettera per lettera e si annuncia quando cambia (`useAnnuncioCodice()`), come il motivo quando non c'è; il tempo che resta non si annuncia.
 
 ## Come si prova
 
-- Test in `src/__tests__/carta/`: misure, movimento (valori attesi presi dal prototipo), gesti, giro, riduci movimento; lettura, frasi e schermata.
-- `npm run schermate -- --nomi carta`: vuota, a metà, 4 e 12 timbri, piena davanti e dietro, due sconti, senza rete, caricamento, errore, su ogni dispositivo.
+- Test in `src/__tests__/carta/`: misure, movimento (valori attesi presi dal prototipo), gesti, giro, riduci movimento; lettura, frasi e schermata; codice (scadenze, rinnovi, sfondo, rete, QR decodificato con `jsqr`).
+- `npm run schermate -- --nomi carta`: vuota, a metà, 4 e 12 timbri, piena davanti e dietro, due sconti, senza rete, codice senza rete, sconto usato, caricamento, errore, su ogni dispositivo. Il QR di `carta-piena-retro` si decodifica dall'immagine della pagina: se non dà il codice, la prova fallisce.
 - A mano: `npx expo start --web`, poi `/catalogo`, sezione "Carta fedeltà".
 - Fluidità: `node scripts/fluidita-carta.js` misura mouse, trascinamento e giro su `/prova-carta`, la carta da sola, con il processore rallentato 4 volte. Vale solo con il codice di produzione (`npx expo start --web --no-dev --minify --port 8099`): in sviluppo salta fotogrammi anche la pagina ferma. In produzione `/prova-carta` rimanda alla Home, quindi per la misura si toglie a mano il rimando in `src/app/(sviluppo)/_layout.tsx`, e poi lo si rimette. Chi tocca il movimento rifà la misura; soglie e risultati sono nell'[ADR 0004](../adr/0004-animazioni-dell-apertura.md#carta-fedeltà).
 
