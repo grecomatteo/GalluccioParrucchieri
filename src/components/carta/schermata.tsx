@@ -7,6 +7,7 @@ import { View, type ListRenderItemInfo } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
 import { CartaViva } from '@/components/carta-fedelta/carta-viva';
+import { misureCarta } from '@/components/carta-fedelta/disposizione';
 import { ErroreSezione } from '@/components/home/sezione';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Testo, Titolo } from '@/components/testo';
@@ -19,11 +20,14 @@ import {
 import {
   fraseCarta,
   frasePiena,
+  scontoAppenaUsato,
   scontoMostrato,
   timbriMostrati,
   useCartaInVista,
+  useCodicePremio,
   useMiaCarta,
   type Carta,
+  type StatoCodice,
 } from '@/lib/carta';
 import { useSenzaRete } from '@/lib/dati/rete';
 import { adessoServer } from '@/lib/orologio';
@@ -31,7 +35,9 @@ import { useProfilo } from '@/lib/profilo';
 import { useSalone } from '@/lib/salone';
 import { tema } from '@/theme';
 
+import { CodiceSconto, useAnnuncioCodice } from './codice';
 import { DisposizioneCarta } from './disposizione-carta';
+import { QrSconto } from './qr';
 import { RigaTaglio, RigaTaglioSkeleton } from './riga-taglio';
 
 export type PropsSchermataCarta = {
@@ -74,6 +80,36 @@ export function SchermataCarta({ idUtente, onRiprenota }: PropsSchermataCarta) {
     void rileggiCarta({ cancelRefetch: false });
     void rileggiMiei({ cancelRefetch: false });
   }, [inVista, rileggiCarta, rileggiMiei]);
+
+  // Il codice si chiede solo con la carta girata e in vista.
+  const cartaMostrata = mostrata?.carta;
+  const scontoPronto = cartaMostrata?.pronti[0]?.id ?? null;
+  const rileggiPerIlCodice = useCallback(
+    () => rileggiCarta({ cancelRefetch: false }),
+    [rileggiCarta],
+  );
+  const codice = useCodicePremio(
+    inVista && lato === 'retro' ? scontoPronto : null,
+    rileggiPerIlCodice,
+  );
+  useAnnuncioCodice(inVista && lato === 'retro' && scontoPronto ? codice.stato : null);
+
+  // Usato in salone mentre il cliente lo mostra: la carta torna da sola sul fronte, e lo dice.
+  const [usato, setUsato] = useState(false);
+  const [prima, setPrima] = useState(cartaMostrata);
+  if (cartaMostrata && cartaMostrata !== prima) {
+    setPrima(cartaMostrata);
+    const appenaUsato =
+      lato === 'retro' && prima !== undefined && scontoAppenaUsato(prima, cartaMostrata);
+    if (appenaUsato) setLato('fronte');
+    // Con la carta dopo (timbri nuovi, sconto rimesso dal salone) il messaggio non è più vero.
+    setUsato(appenaUsato);
+  }
+  if (usato && !inVista) setUsato(false);
+  function gira(nuovo: Lato) {
+    setUsato(false);
+    setLato(nuovo);
+  }
 
   async function aggiorna() {
     setAggiornando(true);
@@ -125,7 +161,10 @@ export function SchermataCarta({ idUtente, onRiprenota }: PropsSchermataCarta) {
             {...mostrata}
             larghezza={larghezza}
             lato={lato}
-            onGira={setLato}
+            onGira={gira}
+            codice={codice.stato}
+            onRiprovaCodice={codice.riprova}
+            usato={usato}
             // Senza profilo la carta c'è lo stesso: manca solo il nome stampato.
             nome={`${profilo.data?.nome ?? ''} ${profilo.data?.cognome ?? ''}`.trim()}
           />
@@ -166,6 +205,9 @@ function LaCarta({
   nome,
   lato,
   onGira,
+  codice,
+  onRiprovaCodice,
+  usato,
 }: {
   carta: Carta;
   nuovi: number;
@@ -173,7 +215,15 @@ function LaCarta({
   nome: string;
   lato: Lato;
   onGira: (lato: Lato) => void;
+  codice: StatoCodice;
+  onRiprovaCodice: () => void;
+  usato: boolean;
 }) {
+  const latoQr = misureCarta(larghezza).qr;
+  const piena = carta.pronti.length > 0;
+  const mostraCodice = piena && lato === 'retro';
+  // Senza codice niente quadrato vuoto: le scritte del retro prendono tutto lo spazio.
+  const senzaCodice = mostraCodice && (codice.tipo === 'errore' || codice.tipo === 'fermo');
   return (
     <View style={{ gap: tema.spazio.m }}>
       {titoloCarta}
@@ -187,7 +237,16 @@ function LaCarta({
         nuovi={nuovi}
         lato={lato}
         onGira={onGira}
+        retro={
+          piena && latoQr !== null && !senzaCodice ? (
+            <PostoDelQr lato={latoQr} codice={codice} girata={lato === 'retro'} />
+          ) : undefined
+        }
       />
+      {usato ? <AvvisoInLinea tipo="informazione">Sconto usato.</AvvisoInLinea> : null}
+      {mostraCodice ? (
+        <CodiceSconto stato={codice} onRiprova={onRiprovaCodice} conQr={latoQr === null} />
+      ) : null}
       <View style={{ gap: tema.spazio.xs }}>
         <Testo testID="carta-frase">{fraseCarta(carta)}</Testo>
         {carta.pronti.length > 0 ? (
@@ -196,10 +255,39 @@ function LaCarta({
           </Testo>
         ) : null}
         <Testo stile="secondario" colore="testoSecondario">
-          Tocca la carta per girarla.
+          {piena && lato === 'fronte'
+            ? 'Tocca la carta per girarla e mostrare il codice in salone.'
+            : 'Tocca la carta per girarla.'}
         </Testo>
       </View>
     </View>
+  );
+}
+
+/** Sul retro, a destra: il QR, o la sua sagoma. Ferma finché la carta non è girata. */
+function PostoDelQr({
+  lato,
+  codice,
+  girata,
+}: {
+  lato: number;
+  codice: StatoCodice;
+  girata: boolean;
+}) {
+  if (girata && codice.tipo === 'pronto') return <QrSconto codice={codice.codice} lato={lato} />;
+  if (girata && codice.tipo === 'attesa') {
+    return <Skeleton altezza={lato} larghezza={lato} colore="superficieAlta" />;
+  }
+  return (
+    <View
+      testID="posto-qr"
+      style={{
+        width: lato,
+        height: lato,
+        borderRadius: tema.raggio.controllo,
+        backgroundColor: tema.colori.superficieAlta,
+      }}
+    />
   );
 }
 

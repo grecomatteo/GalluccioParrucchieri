@@ -18,9 +18,10 @@ Dal [report di prova della 0.3.0](docs/prove/report/REPORT-0.3.0-2026-12-23.md).
 - **Schermate più coerenti**: "Fotocamera" e "Galleria" alti uguali, Chiama e WhatsApp con la stessa misura, le azioni per eliminare sempre rosse e larghe uguali, "Aggiungi" sempre con il "+", i prezzi scritti ovunque "22 €" e i pulsanti dei pannelli più visibili (P22, P23).
 - **Freccia indietro**: nella stessa posizione in tutte le pagine, in linea con il titolo, con scritto dove porta; un servizio aperto dal suo indirizzo torna all'elenco dei servizi.
 - **VoiceOver su iPhone**: legge da solo i conteggi che cambiano e i messaggi come "Nessun posto libero", come già succedeva su Android.
-- **Ordine di servizi e barbieri**: chi non riesce a trascinare tocca la maniglia e usa "Sposta su" e "Sposta giù". Lasciando una riga trascinata non si rivede più per un attimo l'ordine di prima (P29).
+- **Ordine di servizi e barbieri**: chi non riesce a trascinare tocca la maniglia e usa "Sposta su" e "Sposta giù". Dopo uno spostamento non si rivede più per un attimo l'ordine di prima (P29).
 - **Rete assente o lenta**: Conferma, Sposta e Disdici avvisano entro 15 secondi invece di 40, e dopo 4 dicono che la rete è lenta (P21).
 - **Meno scatti**: scegliendo un barbiere giorni e orari non si spostano più a fine caricamento; uscendo dall'account non si vedono più le sagome del Profilo; dopo l'accesso la tastiera non ricompare; tornando su Prenota non si rivede la vecchia conferma (P25).
+- **Barbiere scelto in agenda**: la sua pillola è sempre in vista, anche se è l'ultimo della fila (P32).
 - **Accesso di chi lavora nel salone**: si arriva dritti all'agenda, con un solo cambio di schermata; su iPhone una volta era rimasta vuota (P26).
 - **Agenda la sera**: a giornata finita si apre dall'alto, con titolo e giorni in vista.
 - **Uscita**: niente più letture senza account, che il server rifiutava (P24).

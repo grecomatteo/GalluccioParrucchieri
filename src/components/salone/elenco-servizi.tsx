@@ -3,7 +3,7 @@
 // si vede subito e si salva dopo. "Aggiungi servizio" in basso. Solo il proprietario; senza rete si
 // guarda e basta.
 import { router } from 'expo-router';
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
@@ -33,6 +33,8 @@ import { prezzoDiListino } from '@/lib/prezzo';
 import { tema } from '@/theme';
 import { useFinestraStrettissima } from '@/theme/scala-sito';
 
+import { useOrdineScelto } from './ordine-scelto';
+
 export const testoSenzaReteServizi =
   'Senza rete i servizi si possono solo guardare. Le modifiche si fanno quando torna la connessione.';
 
@@ -57,48 +59,20 @@ export function ElencoServizi() {
 function Elenco({ dati }: { dati: ServiziDelSalone }) {
   const soloLettura = useSoloLettura();
   const riordina = useRiordinaServizi();
-  // L'ordine appena scelto, finché la rilettura non lo conferma (o lo smentisce).
-  const [ordine, setOrdine] = useState<readonly string[] | null>(null);
-  const giro = useRef(0);
   const [avviso, setAvviso] = useState<string | null>(null);
+  const { ordine, scegli } = useOrdineScelto(riordina.mutateAsync, (errore) => {
+    const e = erroreServizio(errore);
+    setAvviso(
+      e.azione === 'rete' || e.azione === 'ricarica'
+        ? testoErroreServizio(e)
+        : `L’ordine non si è salvato. ${testoErroreServizio(e)}`,
+    );
+  });
   const servizi = useMemo(() => inOrdine(dati.servizi, ordine), [dati.servizi, ordine]);
 
-  // Una richiesta alla volta: spostamenti rapidi (tre "Sposta giù" di fila, VoiceOver) mandati
-  // insieme potrebbero arrivare al server in un altro ordine e lasciare salvato uno vecchio. Mentre
-  // una è in volo si tiene solo l'ultimo ordine scelto, che parte appena quella finisce.
-  const inVolo = useRef(false);
-  const prossimo = useRef<string[] | null>(null);
-
-  function manda(ids: string[]) {
-    const questo = ++giro.current;
-    inVolo.current = true;
-    riordina
-      .mutateAsync(ids)
-      .catch((errore: unknown) => {
-        // Un ordine più nuovo in coda prende il suo posto: l'errore di questo non conta più.
-        if (prossimo.current !== null || questo !== giro.current) return;
-        const e = erroreServizio(errore);
-        setAvviso(
-          e.azione === 'rete' || e.azione === 'ricarica'
-            ? testoErroreServizio(e)
-            : `L’ordine non si è salvato. ${testoErroreServizio(e)}`,
-        );
-      })
-      .finally(() => {
-        inVolo.current = false;
-        const dopo = prossimo.current;
-        prossimo.current = null;
-        if (dopo !== null) manda(dopo);
-        else if (questo === giro.current) setOrdine(null);
-      });
-  }
-
   function onRiordina(nuovi: ServizioDelSalone[]) {
-    const ids = nuovi.map((s) => s.id);
-    setOrdine(ids);
     setAvviso(null);
-    if (inVolo.current) prossimo.current = ids;
-    else manda(ids);
+    scegli(nuovi.map((s) => s.id));
   }
 
   return (

@@ -3,7 +3,7 @@
 // subito e si salva dopo (`riordina_barbieri`). "Aggiungi barbiere" in basso. Solo il proprietario;
 // senza rete si guarda e basta. Legge gli stessi dati di "Servizi e prezzi".
 import { router } from 'expo-router';
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { PixelRatio, Platform, Pressable, View } from 'react-native';
 
 import { Avatar, AvatarSkeleton } from '@/components/avatar';
@@ -33,6 +33,7 @@ import { tema } from '@/theme';
 import { useFinestraStrettissima } from '@/theme/scala-sito';
 
 import { Contenitore } from './elenco-servizi';
+import { useOrdineScelto } from './ordine-scelto';
 
 /** La foto nelle righe: piccola come un'area toccabile, così la riga resta bassa. */
 export const latoFotoRiga = tema.misura.areaToccabileMinima;
@@ -68,47 +69,20 @@ function Elenco({ dati }: { dati: ServiziDelSalone }) {
   const soloLettura = useSoloLettura();
   usePuliziaFotoOrfane(!soloLettura);
   const riordina = useRiordinaBarbieri();
-  // L'ordine appena scelto, finché la rilettura non lo conferma (o lo smentisce).
-  const [ordine, setOrdine] = useState<readonly string[] | null>(null);
-  const giro = useRef(0);
   const [avviso, setAvviso] = useState<string | null>(null);
+  const { ordine, scegli } = useOrdineScelto(riordina.mutateAsync, (errore) => {
+    const e = erroreBarbiere(errore);
+    setAvviso(
+      e.azione === 'rete' || e.azione === 'ricarica'
+        ? testoErroreBarbiere(e)
+        : `L’ordine non si è salvato. ${testoErroreBarbiere(e)}`,
+    );
+  });
   const barbieri = useMemo(() => inOrdine(dati.barbieri, ordine), [dati.barbieri, ordine]);
 
-  // Una richiesta alla volta: gli spostamenti fatti mentre una è in volo si accumulano e parte solo
-  // l'ultimo ordine, dopo. Così il server non riceve mai due ordini in corsa tra loro.
-  const inVolo = useRef(false);
-  const prossimo = useRef<string[] | null>(null);
-
-  function manda(ids: string[]) {
-    const questo = ++giro.current;
-    inVolo.current = true;
-    riordina
-      .mutateAsync(ids)
-      .catch((errore: unknown) => {
-        // Un ordine più nuovo è già in coda: l'errore di questo non conta più.
-        if (prossimo.current !== null || questo !== giro.current) return;
-        const e = erroreBarbiere(errore);
-        setAvviso(
-          e.azione === 'rete' || e.azione === 'ricarica'
-            ? testoErroreBarbiere(e)
-            : `L’ordine non si è salvato. ${testoErroreBarbiere(e)}`,
-        );
-      })
-      .finally(() => {
-        inVolo.current = false;
-        const dopo = prossimo.current;
-        prossimo.current = null;
-        if (dopo !== null) manda(dopo);
-        else if (questo === giro.current) setOrdine(null);
-      });
-  }
-
   function onRiordina(nuovi: BarbiereDelSalone[]) {
-    const ids = nuovi.map((b) => b.id);
-    setOrdine(ids);
     setAvviso(null);
-    if (inVolo.current) prossimo.current = ids;
-    else manda(ids);
+    scegli(nuovi.map((b) => b.id));
   }
 
   return (

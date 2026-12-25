@@ -11,9 +11,10 @@
 // letture). Se Realtime è giù resta il ripiego: la rilettura ogni 60 secondi di `useAgenda` e al
 // ritorno in primo piano. Guida: docs/guida/gestionale.md, "Agenda in tempo reale".
 import type { RealtimeChannel } from '@supabase/supabase-js';
-import { focusManager, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { useEffect, useSyncExternalStore } from 'react';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
 
+import { useInPrimoPiano } from '@/lib/dati/primo-piano';
 import { aggiungiGiorni } from '@/lib/prenotazione/orari';
 import { useRuolo } from '@/lib/ruolo';
 import { useSessione } from '@/lib/sessione';
@@ -115,15 +116,6 @@ export function creaRiletture(
       inAttesa.clear();
     },
   };
-}
-
-/** App attiva sul telefono, pagina visibile sul sito (lo stesso stato che usa TanStack Query). */
-function useInPrimoPiano(): boolean {
-  return useSyncExternalStore(
-    (avvisa) => focusManager.subscribe(avvisa),
-    () => focusManager.isFocused(),
-    () => true,
-  );
 }
 
 /**
