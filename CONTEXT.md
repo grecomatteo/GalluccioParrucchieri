@@ -181,6 +181,20 @@ _Avoid_: unire, fondere, migrare
 Un appuntamento svolto o non venuto passato dalla conferma di fine giornata. Si cambia ancora, uno alla volta, con una correzione.
 _Avoid_: chiuso, validato
 
+## Lavori e vetrina
+
+**Lavoro**:
+La foto di un taglio fatto in salone, pubblicata dal proprietario, con il tipo di taglio e, se si vuole, il barbiere che l'ha fatto. Se nella foto si riconosce una persona serve il suo permesso, e resta scritto chi l'ha segnato e quando.
+_Avoid_: post, foto della galleria, opera
+
+**Prodotto**:
+Un articolo in vendita in salone che la vetrina fa vedere, con il prezzo. Nell'app non si compra e non si prenota.
+_Avoid_: articolo, servizio
+
+**Categoria**:
+Una voce scelta dal salone per raggruppare: "tipo di taglio" per i lavori, "reparto" per i prodotti, e così si chiamano nei testi dell'app. Spenta, nasconde quello che contiene; usata, non si elimina.
+_Avoid_: tag, etichetta
+
 ## Salone
 
 **Gestionale**:

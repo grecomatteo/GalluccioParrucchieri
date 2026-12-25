@@ -2,7 +2,7 @@
 
 Come si costruisce la [specifica della tappa 5](../spec/tappa-5-avvisi-e-contenuti.md): diciassette PR rivedibili (meno di ~500 righe scritte a mano ciascuna) in tre corsie, due revisioni critiche a metà strada, la revisione critica finale e la chiusura. Le regole di lavoro sono quelle di [`../flusso-git.md`](../flusso-git.md) e di [`../../AGENTS.md`](../../AGENTS.md).
 
-Stato: scritto il 25/12/2026 con effort alto (regola 18). Rivisto lo stesso giorno in un thread separato (regola 10, report `handoff/tappa-5/REVISIONE-piano.md` nella cartella del progetto), con le correzioni già qui e nella specifica. Migrazioni riservate alla tappa: blocco **0080–0095** (0080–0085 per le PR 1–6, 0086 per i video se si fanno, 0087–0095 per le correzioni delle revisioni). Il 25/12 l'ultima su `main` è la 0068 e nessun ramo aperto usa numeri più alti; i 0070–0079 restano alle correzioni della prova della 0.3.0.
+Stato: scritto il 25/12/2026 con effort alto (regola 18). Rivisto lo stesso giorno in un thread separato (regola 10, report `handoff/tappa-5/REVISIONE-piano.md` nella cartella del progetto), con le correzioni già qui e nella specifica. Migrazioni riservate alla tappa: blocco **0080–0095** (0080–0085 per le PR 1–6, 0086 per i video se si fanno, 0087 per le scritture della PR 2, 0088–0095 per le correzioni delle revisioni). Il 25/12 l'ultima su `main` è la 0068 e nessun ramo aperto usa numeri più alti; i 0070–0079 restano alle correzioni della prova della 0.3.0.
 
 ## Cosa resta della tappa 4
 
@@ -113,7 +113,7 @@ Per ognuna: titolo (diventa il commit su `main`), area, dipendenze, contenuto, p
 
 - **Area:** database. **Dipende da:** 1 (stessa area). **Decisioni:** F1-15, T5-08, T5-09.
 - `categorie`, `lavori`, `prodotti`, le funzioni di lettura e di scrittura della specifica, `private.percorso_pubblico_valido`, policy del bucket per le due cartelle, `blocca_appuntamenti_cliente`.
-- Se passa le 500 righe si divide: prima tabelle, permessi e letture; poi le scritture.
+- Passava le 500 righe, quindi è divisa: prima tabelle, permessi e letture (0081); poi le scritture del proprietario (migrazione 0087, PR `feat(backend): fa pubblicare lavori e prodotti al proprietario`).
 - Test `contenuti`: `anon_non_legge_il_permesso`, `senza_scelta_sul_permesso_non_si_pubblica`, `barbiere_e_cliente_non_scrivono`, `percorso_fuori_cartella_rifiutato`, `richiesta_ripetuta_un_lavoro`, `categoria_usata_non_si_elimina`, `prodotto_senza_quantita_ne_pezzo_rifiutato`, `riordino_su_elenco_vecchio_rifiutato`, `lavoro_nascosto_o_categoria_spenta_non_si_vede`, `pagine_senza_doppioni_ne_buchi`. I test di oggi sulle foto dei barbieri passano senza modifiche.
 - Stress: 500 lavori e 100 prodotti nei tempi; due proprietari che riordinano insieme; pubblicazione mentre si elimina la categoria.
 - Documentazione: `backend.md`, `CONTEXT.md` (Lavoro, Prodotto, Categoria).
