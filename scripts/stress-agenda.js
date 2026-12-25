@@ -191,6 +191,9 @@ from generate_series(0, greatest(0, 21000 - (select count(*) from public.appunta
      lateral (select date_trunc('day', now()) - interval '1000 days' + (i / 32) * interval '1 day'
                      + interval '9 hours' + ((i % 32) / 4) * interval '30 minutes' as t) x
 on conflict do nothing;`);
+  // Come in stress-clienti.js: dopo aver caricato tutto insieme si aggiornano le statistiche, come fa
+  // Postgres da solo in esercizio. Senza, il tempo dipendeva da quando passava l'autovacuum.
+  query('vacuum (analyze) public.appuntamenti;');
   const totale = Number(query(`select count(*) from public.appuntamenti`)[0]);
   const misura = (limite, sql) =>
     misuraEntro(soglia(limite), () =>
