@@ -45,7 +45,7 @@ const { codaInParallelo } = require('./stress-notifiche');
 const { notificheFedelta } = require('./stress-notifiche-fedelta');
 const { registrazioneConAuth } = require('./stress-registrazione');
 const { consensiSottoCarico } = require('./stress-consensi');
-const { prestazioniContenuti } = require('./stress-contenuti');
+const { contenutiSottoCarico, prestazioniContenuti } = require('./stress-contenuti');
 const { ordineLockTelefoni } = require('./stress-revisione');
 const { inattiviInParallelo } = require('./stress-inattivi');
 const { periodiSottoCarico, prestazioniPeriodi } = require('./stress-periodi');
@@ -663,6 +663,7 @@ async function main() {
       staffEliminatoInCorsa,
       registrazioneConAuth,
       consensiSottoCarico,
+      contenutiSottoCarico,
       fedeltaSottoCarico,
       confermaSottoCarico,
       premioSottoCarico,
