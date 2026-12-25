@@ -742,13 +742,13 @@ Voci del thread "Organizzare le prove della 0.2" (report in `docs/prove/report/`
 
 - **Origine:** Matteo, prova della 0.3.0 sull'iPhone: barra di vetro come nelle app aggiornate a iOS 26, "proviamo a togliere le scritte".
 - **Opzioni:** sole icone; icone e nomi; sole icone con il nome sotto la voce aperta.
-- **Stato:** Unita con le sole icone, che a Matteo piacciono (24/12/2026), per il cliente e per il gestionale. Il punto debole è "Carta", la meno ovvia. Lo screen reader legge sempre il nome. **Aperto:** se nel gestionale servono anche i nomi sotto (sceglie Matteo; andrebbero in una PR a parte). Il vetro, visto sull'iPhone, gli va bene così.
+- **Stato:** Unita con le sole icone, che a Matteo piacciono (24/12/2026), per il cliente e per il gestionale. Il punto debole è "Carta", la meno ovvia. Lo screen reader legge sempre il nome. **Chiuso (Matteo, 25/12/2026):** solo icone anche nel gestionale, per continuità; i nomi si aggiungono se li chiede il salone. Il vetro, visto sull'iPhone, gli va bene così.
 
 ### HB-02 · Vetro su Android
 
 - **Origine:** il Liquid Glass esiste solo su iOS 26 e successivi.
 - **Opzioni:** sfocatura su tutti gli Android; sfocatura solo da Android 12; mai.
-- **Stato:** Scelta la sfocatura solo da Android 12 e sugli iPhone precedenti a iOS 26 (`expo-blur`); sugli Android più vecchi fondo pieno, perché lì sfocare è lento. **Da fare:** oggi c'è il fondo pieno ovunque non ci sia iOS 26, perché `npm audit` ferma ogni PR che aggiunge un pacchetto (F0-03). Il codice è pronto in `/mnt/project-files/handoff/home-e-barra/con-expo-blur.patch`; poi va misurato lo scorrimento su un Android economico vero, e se scatta si resta sul fondo pieno. Nessun dato personale coinvolto: il vetro è disegnato sul telefono.
+- **Stato:** Scelta la sfocatura solo da Android 12 e sugli iPhone precedenti a iOS 26 (`expo-blur`); sugli Android più vecchi fondo pieno, perché lì sfocare è lento. Fatto (25/12/2026). **Da fare:** non è ancora stato visto su un telefono vero. Alla prima prova su Android va misurato lo scorrimento di Home e Agenda su un telefono economico con Android 12 o più recente; se scatta si torna al fondo pieno alzando `androidCheSfoca` in `src/components/vetro/index.tsx`. Nessun dato personale coinvolto: il vetro è disegnato sul telefono.
 
 ## Tappa 4 (fedeltà)
 

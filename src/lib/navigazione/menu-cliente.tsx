@@ -128,7 +128,14 @@ export function MenuCliente({ state, navigateToTab, insets }: BottomTabBarProps)
   // (DESIGN.md, schermate 10 – 12): si esce con la freccia della testata.
   if (attiva === 'prenota') return null;
 
-  return <MenuInBasso voci={vociMenuCliente} attiva={attiva} onSeleziona={seleziona} />;
+  return (
+    <MenuInBasso
+      voci={vociMenuCliente}
+      attiva={attiva}
+      onSeleziona={seleziona}
+      sopra={state.routes[state.index]?.key}
+    />
+  );
 }
 
 const percorsiSchede = {
