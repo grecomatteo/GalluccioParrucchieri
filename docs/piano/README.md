@@ -12,25 +12,26 @@ Per ogni task il piano indica: area del codice toccata (schermate, moduli, tabel
 
 Ogni tappa è una versione dell'app, così si sa sempre a che punto siamo (decisione di Matteo dell'11/12/2026). Numeri nella forma `0.<tappa>.<correzione>`: la tappa 1 è la 0.1.0, una correzione dopo la chiusura sarebbe la 0.1.1. La prima versione pubblicata sugli store è la 1.0.0, alla fine della tappa 6. Cosa cambia in parole semplici: [`CHANGELOG.md`](../../CHANGELOG.md).
 
-| Tappa | Versione | Contenuto                                                                                                                                                               | Stato                                                                                                                    |
-| ----- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| 1     | 0.1.0    | Fondamenta e aspetto: design system, logo e icona, accesso (email, codice, password; Google e Apple pronti), Home del salone, profilo con dati, scarico e cancellazione | Chiusa l'11/12/2026 dopo la revisione finale; rimandate l'apertura animata (PR 15) e la build e il sito di prova (PR 17) |
-| 2     | 0.2.0    | Prenotazione: orari liberi, i tre passi, appuntamenti del cliente, spostare e disdire, notifiche push e promemoria                                                      | Chiusa il 12/12/2026 dopo la revisione finale; rimandate la prova su telefono vero e gli allarmi del postino (tappa 3)   |
-| 3     | 0.3.0    | Agenda del salone: calendario, appuntamenti anche per chi non ha l'app, chiusure con avviso, permessi dei barbieri, dati del salone                                     | Chiusa il 23/12/2026 dopo la revisione finale; rimandate le prove su telefoni e iPad veri                                |
-| 4     | 0.4.0    | Fedeltà: conferma di fine giornata, carta animata, premio e QR, scheda cliente                                                                                          | Pianificata e rivista il 23/12/2026, sviluppo da iniziare                                                                |
-| 5     | 0.5.0    | Avvisi e contenuti: avvisi ai clienti, lavori e vetrina, numeri del salone, calendari collegati                                                                         | Da fare                                                                                                                  |
-| 6     | 1.0.0    | Pubblicazione: controlli degli store, dati veri del salone, prova completa, invio ad App Store e Google Play                                                            | Da fare                                                                                                                  |
+| Tappa | Versione | Contenuto                                                                                                                                                                                                    | Stato                                                                                                                    |
+| ----- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| 1     | 0.1.0    | Fondamenta e aspetto: design system, logo e icona, accesso (email, codice, password; Google e Apple pronti), Home del salone, profilo con dati, scarico e cancellazione                                      | Chiusa l'11/12/2026 dopo la revisione finale; rimandate l'apertura animata (PR 15) e la build e il sito di prova (PR 17) |
+| 2     | 0.2.0    | Prenotazione: orari liberi, i tre passi, appuntamenti del cliente, spostare e disdire, notifiche push e promemoria                                                                                           | Chiusa il 12/12/2026 dopo la revisione finale; rimandate la prova su telefono vero e gli allarmi del postino (tappa 3)   |
+| 3     | 0.3.0    | Agenda del salone: calendario, appuntamenti anche per chi non ha l'app, chiusure con avviso, permessi dei barbieri, dati del salone                                                                          | Chiusa il 23/12/2026 dopo la revisione finale; rimandate le prove su telefoni e iPad veri                                |
+| 4     | 0.4.0    | Fedeltà: conferma di fine giornata, carta animata, premio e QR, scheda cliente                                                                                                                               | Pianificata e rivista il 23/12/2026, sviluppo da iniziare                                                                |
+| 5     | 0.5.0    | Avvisi e contenuti: avvisi ai clienti, lavori e vetrina, numeri del salone, calendari collegati                                                                                                              | Pianificata il 25/12/2026, da rivedere prima dello sviluppo                                                              |
+| 6     | 1.0.0    | Pubblicazione: controlli degli store, dati veri del salone, prova completa, [revisione di tutta l'app da parte di Matteo](#tappa-6-passaggio-obbligatorio-prima-dellinvio), invio ad App Store e Google Play | Da fare                                                                                                                  |
 
 Come si chiude una versione: revisione critica di fine tappa con le correzioni unite, numero aggiornato in `package.json`, `app.config.ts` e `servizi/postino/package.json` (`version`, con i due `package-lock.json`: se ne resta uno indietro un test fallisce), voce nel `CHANGELOG.md`, tabella qui sopra aggiornata, poi tag `v0.<tappa>.0` su `main` con la release su GitHub che riprende il testo del changelog. Il numero di build degli store (`buildNumber`, `versionCode`) lo gestirà EAS con `eas.json` (PR 17 della tappa 1) e non segue questa tabella.
 
 ## Piani scritti
 
-| Tappa | Piano                                         | Stato                         |
-| ----- | --------------------------------------------- | ----------------------------- |
-| 1     | [Fondamenta e aspetto](tappa-1-fondamenta.md) | Chiusa, 11/12, versione 0.1.0 |
-| 2     | [Prenotazione](tappa-2-prenotazione.md)       | Chiusa, 12/12, versione 0.2.0 |
-| 3     | [Agenda del salone](tappa-3-agenda.md)        | Chiusa, 23/12, versione 0.3.0 |
-| 4     | [Fedeltà](tappa-4-fedelta.md)                 | Scritto e rivisto il 23/12    |
+| Tappa | Piano                                               | Stato                         |
+| ----- | --------------------------------------------------- | ----------------------------- |
+| 1     | [Fondamenta e aspetto](tappa-1-fondamenta.md)       | Chiusa, 11/12, versione 0.1.0 |
+| 2     | [Prenotazione](tappa-2-prenotazione.md)             | Chiusa, 12/12, versione 0.2.0 |
+| 3     | [Agenda del salone](tappa-3-agenda.md)              | Chiusa, 23/12, versione 0.3.0 |
+| 4     | [Fedeltà](tappa-4-fedelta.md)                       | Scritto e rivisto il 23/12    |
+| 5     | [Avvisi e contenuti](tappa-5-avvisi-e-contenuti.md) | Scritto il 25/12, da rivedere |
 
 ## Mappa delle tappe
 
@@ -55,3 +56,14 @@ Le tappe vengono dalla [proposta dei requisiti](../spec/requisiti-prodotto.md#pr
 | Appuntamenti già presi quando cambia l'orario: restano, il gestionale li elenca    | OR-02  | 3     | Funzione fatta nella 0026; nella tappa 3 l'elenco nel gestionale con sposta, annulla o tieni, e l'avviso prima di salvare un orario che ne lascia fuori       |
 
 In più, rispetto alla proposta dei requisiti: le schermate del gestionale per servizi, barbieri, orari e contatti entrano nella tappa 3 con l'agenda, perché fino ad allora i dati del salone si inseriscono dal database. La schermata che spiega le notifiche entra nella tappa 2 con le notifiche push.
+
+## Tappa 6: passaggio obbligatorio prima dell'invio
+
+Richiesta di Matteo del 25/12/2026. Prima di mandare l'app agli store, in quest'ordine:
+
+1. i nostri test completi: funzioni, percorsi, stress e tutti i casi della verifica totale (regola 15);
+2. **Matteo rivede tutta l'app, schermata per schermata**: testi, aspetto, cosa migliorerebbe;
+3. si correggono i suoi appunti;
+4. si riprova tutto quello che le correzioni hanno toccato, e Matteo riguarda le schermate cambiate.
+
+Senza questo passaggio non si invia niente. Come organizzarlo si decide con il piano della tappa 6.
