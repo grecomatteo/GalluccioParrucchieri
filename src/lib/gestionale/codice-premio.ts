@@ -1,9 +1,13 @@
 // Il codice del premio letto in salone (schermata 32, migrazione 0055): dal QR della carta o scritto
 // a mano. `salone_leggi_codice` dice di chi è e che sconto dà, `salone_usa_codice` lo applica.
-import type { ClientSupabase } from '@/lib/supabase';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { useOperazione } from './operazioni';
-import { esitoIncerto } from './timbri';
+import { chiaviRuolo } from '@/lib/ruolo';
+import { useSessione } from '@/lib/sessione';
+import { supabase, type ClientSupabase } from '@/lib/supabase';
+
+import { insisti } from './insisti';
+import { segnaEsitoLettura, useOperazione } from './operazioni';
 
 /** Lo stesso alfabeto del database: 32 caratteri, senza 0, O, 1 e I. */
 const FORMA = /^[2-9A-HJ-NP-Z]{8}$/;
@@ -38,27 +42,38 @@ export async function leggiCodicePremio(
   return { codice: p.codice, cliente, sconto, testo: o.testo };
 }
 
-/** Quanto si aspetta prima di riprovare da soli, dopo una risposta persa. */
-const attese = [600, 1500];
-
 /**
  * Applica il premio. Se la risposta si perde ripete da sola la stessa chiamata: chi l'ha appena
  * usato riceve lo stesso esito (`ripetuta`), non "già usato".
  */
-export async function usaCodicePremio(
-  client: ClientSupabase,
-  p: { codice: string },
-): Promise<void> {
-  for (const attesa of [...attese, null]) {
-    const { error } = await client.rpc('salone_usa_codice', { codice: p.codice });
-    if (!error) return;
-    if (attesa === null || !esitoIncerto(error)) throw error;
-    await new Promise((fatto) => setTimeout(fatto, attesa));
-  }
+export function usaCodicePremio(client: ClientSupabase, p: { codice: string }): Promise<void> {
+  return insisti(async (segnale) => {
+    const { error } = await client
+      .rpc('salone_usa_codice', { codice: p.codice })
+      .abortSignal(segnale);
+    if (error) throw error;
+  });
 }
 
+/**
+ * È una lettura: parte anche con "senza rete" acceso, che qui nessun'altra lettura spegnerebbe, e
+ * non rilegge le agende (la fotocamera riprova da sola ogni pochi secondi).
+ */
 export function useLeggiCodicePremio() {
-  return useOperazione(leggiCodicePremio, { id: () => null });
+  const client = useQueryClient();
+  const idUtente = useSessione().sessione?.user.id ?? null;
+  return useMutation({
+    networkMode: 'always',
+    mutationFn: (p: { codice: string }) => leggiCodicePremio(supabase(), p),
+    onSuccess: () => segnaEsitoLettura(null),
+    onError: (errore) => {
+      segnaEsitoLettura(errore);
+      // Non è più dello staff: riletto il ruolo, la guardia porta al menu del cliente.
+      if (idUtente && (errore as { code?: unknown }).code === '42501') {
+        void client.invalidateQueries({ queryKey: chiaviRuolo.ruolo(idUtente) });
+      }
+    },
+  });
 }
 export function useUsaCodicePremio() {
   return useOperazione(usaCodicePremio, { id: () => null });

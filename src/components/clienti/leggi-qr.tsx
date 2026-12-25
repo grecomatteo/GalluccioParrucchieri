@@ -1,9 +1,11 @@
 // "Leggi il QR" (schermata 32): il QR del cliente con la fotocamera (solo app) o il codice scritto a
 // mano, poi di chi è, che sconto dà e "Applica il premio".
+import { usePreventRemove } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { useAnnuncioSuIphone } from '@/components/accessibilita/annuncio';
+import { AvvisoAttesaLunga, useAttesaLunga } from '@/components/attesa-lunga';
 import { AvvisoInLinea } from '@/components/avviso';
 import { Campo } from '@/components/campo';
 import { fraseSconto } from '@/components/carta-fedelta/testi';
@@ -22,6 +24,7 @@ import {
   type PremioLetto,
 } from '@/lib/gestionale';
 import { adessoServer } from '@/lib/orologio';
+import { TempoScaduto } from '@/lib/tempo-massimo';
 import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
 import { tema } from '@/theme';
 
@@ -43,6 +46,9 @@ type Fase =
 const pausaDopoErrore = 3000;
 
 const nonNostro = 'Non è una carta del salone.';
+const senzaRete = 'Senza rete il premio non si può usare. Riprova quando torna la connessione.';
+
+const codiceErrore = (e: unknown) => (e as { code?: unknown } | null)?.code;
 
 function esitoDaLeggere(fase: Fase): string | null {
   if (fase.tipo === 'cerca') return null;
@@ -65,30 +71,40 @@ export function LeggiQr({ attiva, fuso, onIndietro }: PropsLeggiQr) {
   const inVolo = useRef(false);
   // Un codice rifiutato è ancora davanti alla fotocamera: non si richiede da solo. Se invece è
   // mancata la rete si riprova, ma non subito.
-  const daSaltare = useRef<{ codice: string; finoA: number } | null>(null);
+  const daSaltare = useRef<{ codice: string; finoA: number; errore: string } | null>(null);
+  // Un "Applica" senza risposta: finché non si sa, un secondo tocco non può dire che non è partito.
+  const incerto = useRef(false);
+  // Uscendo adesso nessuno saprebbe se lo sconto è stato applicato.
+  usePreventRemove(usa.isPending);
+  const attesaLunga = useAttesaLunga(usa.isPending);
   // L'esito prende il posto dell'inquadratura: chi usa lo screen reader deve sentirlo.
   useAnnuncioSuIphone(esitoDaLeggere(fase), { appenaCompare: true });
 
   function cerca(codice: string) {
     if (inVolo.current) return;
     inVolo.current = true;
-    setErrore(null);
+    // L'errore di prima resta finché non c'è un esito: la fotocamera riprova da sola, e toglierlo e
+    // rimetterlo lo farebbe rileggere ogni volta allo screen reader.
     setErroreCampo(null);
     leggi.mutate(
       { codice },
       {
-        onSuccess: (premio) => setFase({ tipo: 'letto', premio }),
+        onSuccess: (premio) => {
+          incerto.current = false;
+          setErrore(null);
+          setFase({ tipo: 'letto', premio });
+        },
         onError: (e) => {
-          const senzaEsito = esitoIncerto(e) || (e as { code?: unknown }).code === 'senza_rete';
+          const senzaEsito = esitoIncerto(e);
+          const testo = senzaEsito
+            ? 'Connessione assente o lenta. Riprova.'
+            : testoErroreCarta(e, fuso, adessoServer());
           daSaltare.current = {
             codice,
             finoA: senzaEsito ? Date.now() + pausaDopoErrore : Infinity,
+            errore: testo,
           };
-          setErrore(
-            esitoIncerto(e)
-              ? 'Connessione assente o lenta. Riprova.'
-              : testoErroreCarta(e, fuso, adessoServer()),
-          );
+          setErrore(testo);
         },
         onSettled: () => {
           inVolo.current = false;
@@ -104,6 +120,8 @@ export function LeggiQr({ attiva, fuso, onIndietro }: PropsLeggiQr) {
     else {
       const salta = daSaltare.current;
       if (salta?.codice !== codice || Date.now() > salta.finoA) cerca(codice);
+      // In mezzo può esserci stato un altro QR: si rimette il motivo di questo.
+      else setErrore(salta.errore);
     }
   }
 
@@ -122,10 +140,17 @@ export function LeggiQr({ attiva, fuso, onIndietro }: PropsLeggiQr) {
       {
         onSuccess: () => setFase({ tipo: 'usato', premio }),
         onError: (e) => {
-          setErrore(testoErroreCarta(e, fuso, adessoServer()));
+          if (codiceErrore(e) === 'senza_rete') {
+            // Non è partito, ma quello di prima può essere arrivato: vale ancora il suo messaggio.
+            if (!incerto.current) return setErrore(senzaRete);
+            return setErrore(testoErroreCarta(new TempoScaduto(), fuso, adessoServer()));
+          }
+          const testo = testoErroreCarta(e, fuso, adessoServer());
+          setErrore(testo);
+          incerto.current = esitoIncerto(e);
           // Un rifiuto è definitivo (scaduto, già usato): si torna a leggere.
-          if (!esitoIncerto(e) && (e as { code?: unknown }).code !== 'senza_rete') {
-            daSaltare.current = { codice: premio.codice, finoA: Infinity };
+          if (!incerto.current) {
+            daSaltare.current = { codice: premio.codice, finoA: Infinity, errore: testo };
             setFase({ tipo: 'cerca' });
           }
         },
@@ -186,7 +211,6 @@ export function LeggiQr({ attiva, fuso, onIndietro }: PropsLeggiQr) {
             titolo="Controlla il codice"
             onPress={cercaScritto}
             inCaricamento={leggi.isPending}
-            disattivato={soloLettura}
             testID="controlla-codice"
           />
         </View>
@@ -218,6 +242,7 @@ export function LeggiQr({ attiva, fuso, onIndietro }: PropsLeggiQr) {
             </Testo>
           </View>
           {errore ? <AvvisoInLinea>{errore}</AvvisoInLinea> : null}
+          {attesaLunga ? <AvvisoAttesaLunga /> : null}
           {fase.tipo === 'letto' ? (
             <>
               <Pulsante

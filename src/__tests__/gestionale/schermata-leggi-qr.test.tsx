@@ -6,7 +6,13 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { LeggiQr } from '@/components/clienti/leggi-qr';
 import { codiceAGruppi, testoQr } from '@/lib/carta';
-import { azzeraStatoRete, codiceDalQr, codiceScritto, leggiCodicePremio } from '@/lib/gestionale';
+import {
+  azzeraStatoRete,
+  codiceDalQr,
+  codiceScritto,
+  leggiCodicePremio,
+  segnaEsitoLettura,
+} from '@/lib/gestionale';
 
 type Json = Record<string, unknown>;
 type Risposta = { data: unknown; error: unknown };
@@ -14,7 +20,12 @@ type Risposta = { data: unknown; error: unknown };
 const mockRpc = jest.fn<Promise<Risposta>, [string, Json]>();
 jest.mock('@/lib/supabase', () => ({
   ...jest.requireActual('@/lib/supabase'),
-  supabase: () => ({ rpc: (nome: string, p: Json) => mockRpc(nome, p) }),
+  supabase: () => ({
+    rpc: (nome: string, p: Json) => {
+      const risposta = mockRpc(nome, p);
+      return Object.assign(risposta, { abortSignal: () => risposta });
+    },
+  }),
 }));
 jest.mock('@/lib/sessione', () => ({
   useSessione: () => ({ sessione: { user: { id: 'u1' } }, caricamento: false, configurato: true }),
@@ -22,6 +33,11 @@ jest.mock('@/lib/sessione', () => ({
 jest.mock('@/lib/orologio', () => ({
   ...jest.requireActual('@/lib/orologio'),
   adessoServer: () => new Date('2026-12-10T17:00:00Z'),
+}));
+const mockBloccaUscita = jest.fn();
+jest.mock('expo-router', () => ({
+  ...jest.requireActual('expo-router'),
+  usePreventRemove: (blocca: boolean) => mockBloccaUscita(blocca),
 }));
 type Permesso = { granted: boolean; canAskAgain: boolean } | null;
 let mockPermesso: Permesso;
@@ -81,6 +97,7 @@ beforeEach(() => {
   risposte = { salone_leggi_codice: () => letto, salone_usa_codice: () => ok({ ripetuta: false }) };
   mockRpc.mockReset().mockImplementation(async (nome) => risposte[nome]!());
   onIndietro.mockReset();
+  mockBloccaUscita.mockClear();
 });
 afterEach(() => client.clear());
 
@@ -174,6 +191,52 @@ it('esito perso anche dopo i tentativi: resta lì e si ripete a mano', async () 
   risposte.salone_usa_codice = () => ok({ ripetuta: true });
   await fireEvent.press(screen.getByTestId('applica-premio'));
   expect(await screen.findByText('Premio applicato.')).toBeOnTheScreen();
+});
+
+it('mentre applica non si esce: l’esito si legge sempre', async () => {
+  let rispondi!: (r: Risposta) => void;
+  await render(pagina());
+  await inquadra('galluccio:ABCD2345');
+  await screen.findByTestId('applica-premio');
+  expect(mockBloccaUscita).not.toHaveBeenCalledWith(true);
+  mockRpc.mockImplementationOnce(() => new Promise((fatto) => (rispondi = fatto)));
+  await fireEvent.press(screen.getByTestId('applica-premio'));
+  expect(mockBloccaUscita).toHaveBeenLastCalledWith(true);
+  await act(async () => rispondi(ok({ ripetuta: false })));
+  expect(await screen.findByText('Premio applicato.')).toBeOnTheScreen();
+  expect(mockBloccaUscita).toHaveBeenLastCalledWith(false);
+});
+
+it('esito incerto, poi senza rete: non dice che non è partito', async () => {
+  risposte.salone_usa_codice = () => rete;
+  await render(pagina());
+  await inquadra('galluccio:ABCD2345');
+  await fireEvent.press(await screen.findByTestId('applica-premio'));
+  await screen.findByText(/Non sappiamo se è arrivato/, {}, { timeout: 5000 });
+  await act(async () => segnaEsitoLettura(new TypeError('Failed to fetch')));
+  await fireEvent.press(screen.getByTestId('applica-premio'));
+  expect(chiamate('salone_usa_codice')).toHaveLength(3);
+  expect(screen.getByText(/Non sappiamo se è arrivato/)).toBeOnTheScreen();
+});
+
+it('con «senza rete» acceso la lettura parte lo stesso e, riuscita, lo spegne', async () => {
+  await act(async () => segnaEsitoLettura(new TypeError('Failed to fetch')));
+  await render(pagina());
+  await inquadra('galluccio:ABCD2345');
+  await fireEvent.press(await screen.findByTestId('applica-premio'));
+  expect(await screen.findByText('Premio applicato.')).toBeOnTheScreen();
+});
+
+it('dopo un QR estraneo torna il motivo del codice rifiutato', async () => {
+  risposte.salone_leggi_codice = () => rifiuto('codice_scaduto');
+  await render(pagina());
+  await inquadra('galluccio:ABCD2345');
+  await screen.findByText(/Il codice è scaduto/);
+  await inquadra('https://example.com');
+  expect(screen.getByText('Non è una carta del salone.')).toBeOnTheScreen();
+  await inquadra('galluccio:ABCD2345');
+  expect(screen.getByText(/Il codice è scaduto/)).toBeOnTheScreen();
+  expect(chiamate('salone_leggi_codice')).toHaveLength(1);
 });
 
 describe('fotocamera', () => {

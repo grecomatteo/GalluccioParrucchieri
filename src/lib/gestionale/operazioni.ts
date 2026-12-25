@@ -215,7 +215,13 @@ function rileggiDopo(client: QueryClient, idUtente: string, id: string | null, e
   void client.invalidateQueries({ queryKey: chiaviGestionale.tuttiClienti(idUtente) });
   void client.invalidateQueries({ queryKey: chiaviGestionale.elenchiClienti(idUtente) });
   void client.invalidateQueries({ queryKey: chiaviGestionale.schede(idUtente) });
-  if (id) void client.invalidateQueries({ queryKey: chiaviGestionale.appuntamento(idUtente, id) });
+  // Senza un appuntamento preciso (timbri, premi, collegamenti) può essere cambiato qualunque
+  // dettaglio: la carta e il nome del cliente si leggono lì.
+  void client.invalidateQueries({
+    queryKey: id
+      ? chiaviGestionale.appuntamento(idUtente, id)
+      : chiaviGestionale.dettagli(idUtente),
+  });
   // "Solo il salone": il ruolo è cambiato mentre l'app era aperta. Riletto il ruolo, la guardia
   // del gestionale porta al menu del cliente.
   if ((errore as { code?: unknown } | null)?.code === '42501') {
