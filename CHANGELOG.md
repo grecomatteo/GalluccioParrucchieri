@@ -2,9 +2,9 @@
 
 Cosa cambia in ogni versione dell'app, scritto per chi la usa e per chi la prova. Ogni tappa del piano è una versione: la tappa 1 è la 0.1.0, la tappa 2 la 0.2.0, e così via fino alla 1.0.0, la prima pubblicata sugli store. La tabella completa delle versioni è nel [piano](docs/piano/README.md#versioni).
 
-## 0.3.1 · Correzioni dopo la prova (in corso)
+## 0.3.1 · Correzioni dopo la prova (26 dicembre 2026)
 
-Dal [report di prova della 0.3.0](docs/prove/report/REPORT-0.3.0-2026-12-23.md).
+Dal [report di prova della 0.3.0](docs/prove/report/REPORT-0.3.0-2026-12-23.md). Sul telefono resta da rivedere una cosa: il trascinamento dei barbieri con il dito (P29), nella [prova della 0.4.0](docs/guida/prova-tappa-4.md#i-barbieri-in-ordine). Nel codice ci sono già parti della fedeltà: si raccontano nella 0.4.0.
 
 - **Home senza rete**: "Dati non aggiornati" compare subito sul sito e, sul telefono, appena si torna sulla Home, anche se i dati hanno meno di 5 minuti (P2).
 - **Sessione finita**: "Accedi di nuovo" porta davvero all'accesso; se la sessione finisce mentre si usa l'app, l'accesso dice perché e poi si torna dov'era. Vale anche per il gestionale (P4).
