@@ -4,7 +4,7 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
+import { Profiler, type ReactNode } from 'react';
 import { Linking } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
@@ -109,7 +109,7 @@ function backend(r: Risposte = {}, barbieri: unknown = righeBarbieri) {
             data: q.metodi.includes('insert') ? null : [{ id: 'b1' }],
             error: null,
           })
-        : { data: barbieri, error: null },
+        : { data: typeof barbieri === 'function' ? barbieri() : barbieri, error: null },
     'storage:upload': () => (r.upload?.() as Esito) ?? { data: { path: 'x' }, error: null },
     'storage:remove': () => (r.remove?.() as Esito) ?? { data: [], error: null },
     'rpc:salva_servizi_barbiere': (q: Richiesta) =>
@@ -221,6 +221,33 @@ describe('elenco dei barbieri', () => {
     expect(righeInOrdine()).toEqual(['barbiere-b2', 'barbiere-b1', 'barbiere-b3']);
     expect(riordina).toHaveBeenCalledWith({ barbieri: ['b2', 'b1', 'b3'] });
     await act(async () => finisci());
+  });
+
+  // 0.3.0-P29: la promessa si chiude prima che i dati riletti arrivino alla schermata.
+  it('salvato l’ordine, quello di prima non ricompare nemmeno per un ridisegno', async () => {
+    let salvato = false;
+    let guarda = false;
+    const riordina = jest.fn(() => {
+      salvato = true;
+      return { data: null, error: null };
+    });
+    const [luigi, marco, dario] = righeBarbieri;
+    backend({ riordina }, () => (salvato ? [marco, luigi, dario] : righeBarbieri));
+    const visti: string[][] = [];
+    await apri(
+      <Profiler id="elenco" onRender={() => guarda && visti.push(righeInOrdine())}>
+        <BarbieriSalone />
+      </Profiler>,
+    );
+    await screen.findByTestId('barbiere-b1');
+    guarda = true;
+    await fireEvent(screen.getByLabelText('Sposta Luigi G.'), 'accessibilityAction', {
+      nativeEvent: { actionName: 'increment' },
+    });
+    await act(() => new Promise((fine) => setTimeout(fine, 100)));
+    expect(visti.length).toBeGreaterThan(1);
+    for (const ordine of visti)
+      expect(ordine).toEqual(['barbiere-b2', 'barbiere-b1', 'barbiere-b3']);
   });
 
   it('spostamenti rapidi: una richiesta alla volta, l’ultimo ordine parte per ultimo', async () => {
