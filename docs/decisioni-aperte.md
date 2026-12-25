@@ -742,7 +742,7 @@ Voci del thread "Organizzare le prove della 0.2" (report in `docs/prove/report/`
 
 - **Origine:** Matteo, prova della 0.3.0 sull'iPhone: barra di vetro come nelle app aggiornate a iOS 26, "proviamo a togliere le scritte".
 - **Opzioni:** sole icone; icone e nomi; sole icone con il nome sotto la voce aperta.
-- **Stato:** Unita con le sole icone, che a Matteo piacciono (24/12/2026), per il cliente e per il gestionale. Il punto debole è "Carta", la meno ovvia. Lo screen reader legge sempre il nome. **Aperto:** se nel gestionale servono anche i nomi sotto, e se il vetro va reso più scuro o più trasparente; lo dice Matteo dopo la prova sull'iPhone, e i ritocchi vanno in una PR a parte.
+- **Stato:** Unita con le sole icone, che a Matteo piacciono (24/12/2026), per il cliente e per il gestionale. Il punto debole è "Carta", la meno ovvia. Lo screen reader legge sempre il nome. **Aperto:** se nel gestionale servono anche i nomi sotto (sceglie Matteo; andrebbero in una PR a parte). Il vetro, visto sull'iPhone, gli va bene così.
 
 ### HB-02 · Vetro su Android
 

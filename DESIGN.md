@@ -138,15 +138,8 @@ Il cambio arriva agli utenti con un normale aggiornamento dell'app.
 
 - Scala degli spazi: 4, 8, 12, 16, 20, 24, 32, 40, 48, 64. Margine laterale delle schermate: 20.
 - Stretto dentro un gruppo (8 – 12), largo tra gruppi (24 – 32). Sopra un titolo di sezione c'è più spazio che sotto.
-  <<<<<<< HEAD
 - Raggi: 8 i blocchi del calendario, 14 campi, orari e pulsanti piccoli, 18 righe e pulsanti, 24 le card grandi, 28 pannelli; la barra del menu è una pillola piena. Un elemento dentro un altro ha il raggio più piccolo del contenitore.
-- Area toccabile minima 44 × 44. Pulsante principale alto 54 (68 `pulsante-grande`, a tutta larghezza, quando è l'unica cosa da fare: "Prenota" sulla pagina pubblica; su schermo largo al massimo 480), secondario 48, campo 52, avatar 60 (96 `avatar-grande` per la foto nel modulo di un barbiere, dove si controlla il ritaglio; 72 `avatar-in-fila` per i barbieri in Home, che si stringe perché quattro stiano in una riga; 40 `avatar-piccolo` nelle righe dei suggerimenti, dove la riga intera è l'area toccabile).
-  \=======
-- Raggi: 8 i blocchi del calendario, 14 campi, orari e pulsanti piccoli, 18 righe e pulsanti, 24 le card grandi, 28 barra del menu e pannelli. Un elemento dentro un altro ha il raggio più piccolo del contenitore.
-- Area toccabile minima 44 × 44. Unica eccezione gli appuntamenti brevi nella griglia dell'agenda, per scelta: la vista Elenco li apre con righe grandi (T3-29). Pulsante principale alto 54, secondario 48, campo 52, avatar 60 (96 `avatar-grande` per la foto nel modulo di un barbiere, dove si controlla il ritaglio; 40 `avatar-piccolo` nelle righe dei suggerimenti, dove la riga intera è l'area toccabile).
-
-> > > > > > > origin/main
-
+- Area toccabile minima 44 × 44. Unica eccezione gli appuntamenti brevi nella griglia dell'agenda, per scelta: la vista Elenco li apre con righe grandi (T3-29). Pulsante principale alto 54 (68 `pulsante-grande`, a tutta larghezza, quando è l'unica cosa da fare: "Prenota" sulla pagina pubblica; su schermo largo al massimo 480), secondario 48, campo 52, avatar 60 (96 `avatar-grande` per la foto nel modulo di un barbiere, dove si controlla il ritaglio; 72 `avatar-in-fila` per i barbieri in Home, che si stringe perché quattro stiano in una riga; 40 `avatar-piccolo` nelle righe dei suggerimenti, dove la riga intera è l'area toccabile).
 - L'azione principale sta in basso, dove arriva il pollice.
 - Ombre solo per ciò che galleggia sopra la pagina (barra del menu, barra di riepilogo, pulsante "+"). Le card non hanno ombra: si staccano per colore.
 
