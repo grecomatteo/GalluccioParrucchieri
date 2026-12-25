@@ -80,6 +80,7 @@ const {
   ...cartaMisure
 } = token['carta-fedelta'];
 const { nota: _notaAgenda, ...agenda } = token.agenda;
+const { nota: _notaVetro, ...vetro } = token.vetro;
 
 export const tema = {
   colori,
@@ -99,6 +100,7 @@ export const tema = {
     larga: cartaLarga,
   },
   agenda: mappaChiavi(agenda, (valore) => valore),
+  vetro: mappaChiavi(vetro, (valore) => valore),
   larghezza: {
     compattaFinoA: token.larghezza.compatta['fino-a'],
     mediaDa: token.larghezza.media.da,

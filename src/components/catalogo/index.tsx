@@ -114,6 +114,7 @@ export function Catalogo() {
 
       <Sezione nome="Pulsanti">
         <Pulsante titolo="Conferma" onPress={nulla} />
+        <Pulsante titolo="Prenota" icona="prenota" grande onPress={nulla} />
         <Pulsante titolo="Conferma" onPress={nulla} inCaricamento />
         <Pulsante titolo="Conferma" onPress={nulla} disattivato />
         <Pulsante titolo="Indicazioni" icona="indicazioni" variante="secondario" onPress={nulla} />

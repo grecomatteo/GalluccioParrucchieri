@@ -12,8 +12,9 @@
 // - nessun elemento esce di lato dallo schermo (WCAG 1.4.10, riflusso) → errore;
 // - nessun errore della pagina (eccezioni non gestite) → errore;
 // - con le barre di sistema simulate (grandezza "android"), scorrendo la pagina dall'inizio alla
-//   fine: nessun contenuto che scorre visibile sotto la barra di stato, né sotto o ai lati della
-//   barra del menu che galleggia (DESIGN.md, "Zone di sistema") → errore;
+//   fine: nessun contenuto che scorre visibile sotto la barra di stato, né sotto ciò che galleggia
+//   in basso (né ai suoi lati, tranne la barra del menu, che è di vetro: DESIGN.md, "Zone di
+//   sistema") → errore;
 // - aree toccabili sotto i 44 punti (DESIGN.md) e testi tagliati con i puntini → avviso.
 // Il riepilogo va in console e in `schermate/rapporto.json`; con un errore il comando esce con 1.
 //
@@ -2419,7 +2420,8 @@ async function simulaDispositivo(contesto, grandezza, errori) {
 // - a metà della barra di stato: lì il contenuto che scorre non deve mai passare (si sovrappone
 //   all'ora e alle icone di sistema);
 // - sotto e ai lati di ciò che galleggia in basso (la barra del menu): lì un pezzo di contenuto
-//   che affiora sembra un elemento fuori posto (il logo del piè di pagina sotto il menu).
+//   che affiora sembra un elemento fuori posto (il logo del piè di pagina sotto il menu). Ai lati
+//   della barra del menu no: è di vetro e il contenuto ci passa dietro sfumando.
 // Sotto la sola barra dei gesti di Android, senza niente che galleggi, il contenuto può passare:
 // è il comportamento normale delle app a tutto schermo.
 async function controllaZoneDiSistema({ alto, sinistra, destra }) {
@@ -2444,8 +2446,11 @@ async function controllaZoneDiSistema({ alto, sinistra, destra }) {
     .filter((el) => ['absolute', 'fixed'].includes(getComputedStyle(el).position))
     .filter((el) => !dentroUnaZona(el) && (el.checkVisibility?.() ?? true))
     .filter((el) => el.querySelector('button, a, [role=button], [role=link], [role=tab]'))
-    .map((el) => el.getBoundingClientRect())
-    .filter((r) => r.height > 0 && r.height < altezza / 3 && r.bottom > altezza - 120);
+    .map((el) => ({
+      r: el.getBoundingClientRect(),
+      vetro: Boolean(el.querySelector('[data-testid=barra-menu]')),
+    }))
+    .filter(({ r }) => r.height > 0 && r.height < altezza / 3 && r.bottom > altezza - 120);
   // Punti da guardare: la riga a metà della barra di stato; per ogni elemento che galleggia, la
   // riga tra il suo bordo basso e lo schermo e la riga a metà della sua altezza ai suoi lati.
   const punti = [];
@@ -2462,9 +2467,10 @@ async function controllaZoneDiSistema({ alto, sinistra, destra }) {
   };
   if (sinistra > 0) colonna(sinistra / 2, 'tacca a sinistra');
   if (destra > 0) colonna(larghezza - destra / 2, 'zona di sistema a destra');
-  for (const r of galleggianti) {
+  for (const { r, vetro } of galleggianti) {
     if (altezza - r.bottom >= 2) riga((r.bottom + altezza) / 2, 'barra del menu, sotto');
-    riga(r.top + r.height / 2, 'barra del menu, ai lati', (x) => x >= r.left && x <= r.right);
+    if (!vetro)
+      riga(r.top + r.height / 2, 'ciò che galleggia, ai lati', (x) => x >= r.left && x <= r.right);
   }
   const sotto = new Set();
   for (const { x, y, nome, ovunque } of punti) {
