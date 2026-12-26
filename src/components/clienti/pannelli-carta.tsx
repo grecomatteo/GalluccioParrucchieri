@@ -119,6 +119,7 @@ function ModuloTimbri({
   const quanti = Math.min(numero, massimo);
   const conSegno = mandati ?? (verso === 'aggiungi' ? quanti : -quanti);
   const n = Math.abs(conSegno);
+  const spento = soloLettura && mandati === null;
 
   function manda() {
     if (inVolo.current) return;
@@ -180,11 +181,16 @@ function ModuloTimbri({
         </>
       ) : null}
       {errore ? <AvvisoInLinea>{errore}</AvvisoInLinea> : null}
+      {spento && !errore && !muovi.isPending ? (
+        <AvvisoInLinea tipo="informazione">
+          Senza rete i timbri non si possono cambiare.
+        </AvvisoInLinea>
+      ) : null}
       <Pulsante
         titolo={`${conSegno > 0 ? 'Aggiungi' : 'Togli'} ${quantiTimbri(n)}`}
         onPress={manda}
         inCaricamento={muovi.isPending}
-        disattivato={soloLettura && mandati === null}
+        disattivato={spento}
         testID="conferma-timbri"
       />
       <Pulsante
@@ -242,6 +248,7 @@ function DomandaPremio({
   const siUsa = azione.azione === 'usa';
   const operazione = siUsa ? usa : rimetti;
   const altri = carta.pronti.length - 1;
+  const spento = soloLettura && !errore;
 
   function manda() {
     if (inVolo.current) return;
@@ -288,11 +295,18 @@ function DomandaPremio({
         <Testo testID="anteprima-rimetti">{anteprimaRimetti(carta)}</Testo>
       )}
       {errore ? <AvvisoInLinea>{errore}</AvvisoInLinea> : null}
+      {spento && !operazione.isPending ? (
+        <AvvisoInLinea tipo="informazione">
+          {siUsa
+            ? 'Senza rete il premio non si può usare.'
+            : 'Senza rete il premio non si può rimettere.'}
+        </AvvisoInLinea>
+      ) : null}
       <Pulsante
         titolo={siUsa ? 'Sì, usa il premio' : 'Sì, rimetti il premio'}
         onPress={manda}
         inCaricamento={operazione.isPending}
-        disattivato={soloLettura && !errore}
+        disattivato={spento}
         testID="conferma-premio"
       />
       <Pulsante

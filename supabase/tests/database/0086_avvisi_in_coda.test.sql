@@ -74,6 +74,7 @@ end;
 $$;
 create function pg_temp.pulito() returns void language sql as $$
   delete from private.coda_notifiche; delete from public.avvisi; delete from public.avvisi_ricevuti; delete from private.disiscrizioni;
+  delete from private.email_di_righe_tolte;
 $$;
 create function pg_temp.campanella(chi text) returns integer language sql as $$
   select count(*)::integer from public.avvisi_ricevuti where cliente_id = pg_temp.di(chi)

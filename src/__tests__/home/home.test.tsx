@@ -212,8 +212,9 @@ describe('Home del cliente', () => {
       }),
     );
     expect(await screen.findByText('Ciao, Marco')).toBeTruthy();
-    // Lo stesso formato della card dell'elenco; lo screen reader sente la data per esteso.
-    expect(await screen.findByText('Gio 10 · 17:30')).toBeTruthy();
+    // Lo stesso formato della card dell'elenco, con il mese perché non è quello in corso; lo screen
+    // reader sente la data per esteso.
+    expect(await screen.findByText('Gio 10 gen · 17:30')).toBeTruthy();
     expect(screen.getByLabelText('Giovedì 10 gennaio 2030 alle 17:30')).toBeTruthy();
     expect(screen.getByText('Sfumatura + barba con Luigi · 28 €')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Sposta il prossimo appuntamento' })).toBeTruthy();
