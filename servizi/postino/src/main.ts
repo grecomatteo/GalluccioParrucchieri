@@ -5,9 +5,9 @@
 import { writeFile } from 'node:fs/promises';
 import pg from 'pg';
 import { creaCiclo, senzaGiriMassimoMs } from './ciclo.ts';
-import { accodaPromemoriaConferma, creaCoda } from './coda.ts';
+import { accodaAvvisi, accodaPromemoriaConferma, creaCoda } from './coda.ts';
 import { leggiConfigurazione, type Configurazione } from './configurazione.ts';
-import { creaSpedizioneAvvisi, creaSpedizioneEmail } from './email.ts';
+import { creaSpedizioneAvvisi, creaSpedizioneEmail, senzaCollegamento } from './email.ts';
 import { creaServizioExpo } from './expo.ts';
 import { creaAvvisiInattivita, creaCodaAvvisi, TEMPO_AVVISI_MS } from './inattivi.ts';
 import { creaLog, pulisciErrore, type Log } from './log.ts';
@@ -17,8 +17,11 @@ const CANALE = 'coda_notifiche';
 const ATTESA_CHIUSURA_MS = 25_000;
 /** Il collegamento TCP morto si scopre in secondi, non nelle 2 ore del sistema operativo. */
 const KEEPALIVE_MS = 10_000;
-/** Ogni quanto si guarda se la giornata è finita e va confermata (migrazione 0065). */
-const INTERVALLO_CONFERMA_MS = 5 * 60_000;
+/**
+ * Ogni quanto si guarda se la giornata è finita e va confermata (migrazione 0065) e se ci sono
+ * avvisi da mandare ai clienti (migrazione 0086).
+ */
+const INTERVALLO_ACCODA_MS = 5 * 60_000;
 /** Nessuna query aspetta più di così dal lato del postino (il database ne ha già uno suo, 30 s). */
 const QUERY_MASSIMA_MS = 45_000;
 
@@ -104,13 +107,22 @@ async function main() {
   // Un collegamento inattivo che cade non deve far cadere il processo: il pool ne apre un altro.
   pool.on('error', (e) => log('avviso', 'collegamento_perso', { errore: pulisciErrore(e) }));
 
+  const { email } = config;
   const postino = creaPostino({
     coda: creaCoda(pool),
     push: creaServizioExpo(config.expo.url, config.expo.tokenAccesso),
     log,
-    ...(config.email ? { email: creaSpedizioneEmail(config.email, undefined, log) } : {}),
+    ...(email
+      ? {
+          email: creaSpedizioneEmail(email, undefined, log),
+          emailImpossibile: (n) => senzaCollegamento(n, email),
+        }
+      : {}),
   });
-  if (!config.email) log('avviso', 'email_spente', { motivo: 'POSTINO_SMTP_HOST non impostato' });
+  if (!email) log('avviso', 'email_spente', { motivo: 'POSTINO_SMTP_HOST non impostato' });
+  // Le conferme partono lo stesso; gli avvisi per email no, senza la pagina per smettere (T5-05).
+  else if (!email.sito)
+    log('avviso', 'avvisi_senza_email', { motivo: 'POSTINO_SITO_URL non impostato' });
   // Avvisi agli account inattivi (0029): solo con le email accese. Spente, gli avvisi restano in
   // attesa e quegli account non si eliminano (si eliminano solo quelli con l'indirizzo non
   // confermato, che l'email non la riceverebbero comunque).
@@ -124,20 +136,26 @@ async function main() {
 
   let ultimeRicevute = 0;
   let ultimiAvvisi = 0;
-  let ultimaConferma = 0;
+  let ultimaAccodata = 0;
   let chiusura = false;
   let ultimoGiroBuono = Date.now();
   let ciclo: ReturnType<typeof creaCiclo> | null = null;
   async function lavora() {
     try {
       // Prima del giro, così il promemoria parte subito. Un errore qui non ferma le notifiche.
-      if (!chiusura && Date.now() - ultimaConferma >= INTERVALLO_CONFERMA_MS) {
-        ultimaConferma = Date.now();
+      if (!chiusura && Date.now() - ultimaAccodata >= INTERVALLO_ACCODA_MS) {
+        ultimaAccodata = Date.now();
         try {
           const quanti = await accodaPromemoriaConferma(pool);
           if (quanti > 0) log('info', 'promemoria_conferma', { quanti });
         } catch (e) {
           log('errore', 'promemoria_conferma_non_riuscito', { errore: pulisciErrore(e) });
+        }
+        try {
+          const quanti = await accodaAvvisi(pool, () => chiusura);
+          if (quanti > 0) log('info', 'avvisi_accodati', { clienti: quanti });
+        } catch (e) {
+          log('errore', 'avvisi_non_accodati', { errore: pulisciErrore(e) });
         }
       }
       const { presi, ancora } = await postino.giro(() => chiusura);

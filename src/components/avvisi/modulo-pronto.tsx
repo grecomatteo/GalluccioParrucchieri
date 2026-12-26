@@ -25,6 +25,7 @@ import {
   testoCambiatoSenzaValori,
   testoDaQuando,
   testoEsclusi,
+  testoEsclusiAppuntamenti,
   testoLimiteAvvisi,
   testoQuandoParte,
   testoSenzaReteAvvisi,
@@ -330,7 +331,7 @@ function Modulo({ letto, emailAccese, perCliente }: PropsModulo) {
       <View style={{ gap: tema.spazio.xs }}>
         <Etichetta>A chi arriva</Etichetta>
         <Testo>{testoAChi[base.tipo]}</Testo>
-        <Testo stile="secondario">{`${testoEsclusi} ${testoLimiteAvvisi(perCliente)}`}</Testo>
+        <Testo stile="secondario">{`${base.tipo === 'assenza' ? testoEsclusiAppuntamenti : testoEsclusi} ${testoLimiteAvvisi(perCliente)}`}</Testo>
       </View>
       {emailAccese ? (
         <Interruttore

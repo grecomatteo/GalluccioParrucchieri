@@ -1,6 +1,6 @@
 // La vetrina dei clienti: letture prudenti, prezzo per unità, reparti, nessun acquisto.
 import { QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import PaginaVetrina from '@/app/vetrina/index';
 import { creaClientDati } from '@/lib/dati/client';
@@ -86,8 +86,12 @@ describe('righe', () => {
 
 describe('pagina', () => {
   it('sagome, poi i prodotti con prezzo e prezzo al litro; niente da comprare', async () => {
+    // La risposta aspetta: su una macchina lenta arriverebbe prima di guardare le sagome.
+    let arriva: (v: unknown) => void = () => undefined;
+    elenco.mockReturnValue(new Promise((r) => (arriva = r)));
     await monta();
     expect(screen.getByTestId('attesa-vetrina')).toBeOnTheScreen();
+    await act(async () => arriva({ data: { reparti, prodotti: [riga(), olio] }, error: null }));
     expect(await screen.findByTestId('prodotto-p1')).toBeOnTheScreen();
     expect(screen.getAllByText(/140.€\/l/)).toHaveLength(2);
     // Solo la freccia per tornare indietro.

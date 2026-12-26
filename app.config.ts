@@ -1,6 +1,7 @@
 // Configurazione di Expo. I colori di splash, sfondo e barre di sistema vengono da design/tokens.json:
 // anche la parte nativa ha una sola fonte. I font sono inclusi nell'app con il plugin expo-font
-// (gli stessi file e pesi di src/theme/font.ts; un test controlla che le due liste coincidano).
+// (gli stessi file e pesi di src/theme/font.ts; un test controlla che le due liste coincidano). Quelli del
+// testo sono in assets/font: li prepara scripts/font.js perché le lettere stiano al centro della riga.
 import { withGradleProperties, type ConfigPlugin } from 'expo/config-plugins';
 import type { ExpoConfig } from 'expo/config';
 
@@ -8,10 +9,10 @@ import token from './design/tokens.json';
 
 export const fileDeiFont = [
   'node_modules/@expo-google-fonts/saira-semi-condensed/900Black/SairaSemiCondensed_900Black.ttf',
-  'node_modules/@expo-google-fonts/barlow/500Medium/Barlow_500Medium.ttf',
-  'node_modules/@expo-google-fonts/barlow/600SemiBold/Barlow_600SemiBold.ttf',
-  'node_modules/@expo-google-fonts/barlow/700Bold/Barlow_700Bold.ttf',
-  'node_modules/@expo-google-fonts/barlow/800ExtraBold/Barlow_800ExtraBold.ttf',
+  'assets/font/Barlow_500Medium.ttf',
+  'assets/font/Barlow_600SemiBold.ttf',
+  'assets/font/Barlow_700Bold.ttf',
+  'assets/font/Barlow_800ExtraBold.ttf',
 ];
 
 const sfondo = token.colore.sfondo.valore;

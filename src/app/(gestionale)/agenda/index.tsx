@@ -311,7 +311,7 @@ export default function Agenda() {
               }
             />
           ) : null}
-          <AvvisoGiornate attiva={attiva} />
+          <AvvisoGiornate attiva={attiva} scelto={giornoDallaRotta(parametri.giorno)} />
           {elenco && barbieri ? (
             <PilloleBarbieri
               barbieri={filtri}

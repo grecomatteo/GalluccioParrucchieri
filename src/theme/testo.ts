@@ -2,10 +2,11 @@
 // da solo con la dimensione del testo scelta nel sistema (le converte in "sp" e le moltiplica per la
 // scala, entrambe allo stesso modo), quindi qui non si moltiplica per la scala: si raddoppierebbe.
 // Il tetto alla crescita (maxFontSizeMultiplier) c'è solo sui titoli grandi.
-import type { TextStyle } from 'react-native';
+import { Platform, type TextStyle } from 'react-native';
 
 import { emInPunti, inCammello, type InCammello } from './conversioni';
 import { fontTesto, fontTitoli, type PesoTesto } from './font';
+import { misureVerticali } from './riga-stretta';
 import { token } from './token';
 
 type VoceTesto = {
@@ -40,7 +41,12 @@ export type NomeStile = InCammello<NomeStileToken>;
 
 export type StileTesto = Pick<
   TextStyle,
-  'fontFamily' | 'fontSize' | 'lineHeight' | 'letterSpacing' | 'textTransform'
+  | 'fontFamily'
+  | 'fontSize'
+  | 'lineHeight'
+  | 'letterSpacing'
+  | 'textTransform'
+  | 'includeFontPadding'
 >;
 
 export type DefinizioneTesto = {
@@ -49,6 +55,13 @@ export type DefinizioneTesto = {
   scalaMassima?: number;
 };
 
+/**
+ * Android, senza un'interlinea, dà alla riga lo spazio della lettera più alta e più bassa di tutto il
+ * font: più sopra che sotto, e il testo di pulsanti e campi scendeva. Spento, la riga è quella del
+ * font, come su iPhone e sul sito.
+ */
+const soloAndroid = Platform.OS === 'android' ? { includeFontPadding: false } : undefined;
+
 export function definizioneTesto(voce: VoceTesto): DefinizioneTesto {
   const titoli = voce.font === 'titoli';
   const spaziatura =
@@ -56,6 +69,7 @@ export function definizioneTesto(voce: VoceTesto): DefinizioneTesto {
   const stile: StileTesto = {
     fontFamily: titoli ? fontTitoli : fontTesto(voce.peso ?? 'normale'),
     fontSize: voce.misura,
+    ...soloAndroid,
     ...(voce.interlinea !== undefined && { lineHeight: Math.round(voce.misura * voce.interlinea) }),
     ...(spaziatura && { letterSpacing: emInPunti(spaziatura, voce.misura) }),
     ...((voce.maiuscolo || (titoli && token.font.titoli.maiuscolo)) && {
@@ -72,6 +86,14 @@ const voci = token.testo as unknown as Record<NomeStileToken, VoceTesto>;
 export const testo = Object.fromEntries(
   nomiStili.map((nome) => [inCammello(nome), definizioneTesto(voci[nome])]),
 ) as Record<NomeStile, DefinizioneTesto>;
+
+/** Quanto è alta una riga dello stile `nome`, in punti, con il testo di sistema normale. */
+export function altezzaRiga(nome: NomeStile): number {
+  const { fontFamily, fontSize = 0, lineHeight } = testo[nome].stile;
+  const { ascendente, discendente } =
+    misureVerticali[fontFamily === fontTitoli ? 'titoli' : 'testo'];
+  return lineHeight ?? fontSize * (ascendente + discendente);
+}
 
 /** Misura minima del testo: nessuno stile scende sotto. */
 export const misuraMinimaTesto = token.testo.minimo.misura;
@@ -121,5 +143,5 @@ export function stileTestoRidotto(nome: NomeStile, fattore: number): StileTesto 
   };
 }
 
-/** L'etichetta senza la spaziatura larga, per la finestra strettissima (zoom del sito al 200%). */
+/** L'etichetta senza la spaziatura larga, per la finestra strettissima (zoom al 200%, testo molto grande). */
 export const senzaSpaziatura = { letterSpacing: 0 } as const;

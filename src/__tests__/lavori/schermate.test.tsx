@@ -99,8 +99,12 @@ const misura = (altezza: number) =>
 
 describe('elenco', () => {
   it('sagome, poi le foto con il loro nome; un tocco apre la foto', async () => {
+    // La risposta aspetta: su una macchina lenta arriverebbe prima di guardare le sagome.
+    let arriva: (v: { data: unknown; error: null }) => void = () => undefined;
+    elenco.mockImplementation(() => new Promise((r) => (arriva = r)));
     await monta(<Lavori />);
     expect(screen.getByTestId('attesa-lavori')).toBeOnTheScreen();
+    await act(async () => arriva({ data: pagina([riga(ID)]), error: null }));
     const foto = await screen.findByRole('link', { name: /Sfumature, Andrea/ });
     await fireEvent.press(foto);
     expect(router.push).toHaveBeenCalledWith({ pathname: '/lavori/[id]', params: { id: ID } });

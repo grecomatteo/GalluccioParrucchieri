@@ -77,9 +77,11 @@ function TestoSemplice({ stile = 'corpo', colore, cifreFisse, style, ...props }:
 
 /** Scritta piccola in maiuscolo sopra un titolo o un gruppo. Una per gruppo. */
 export function Etichetta({ style, ...props }: Omit<PropsTesto, 'stile'>) {
-  // Con lo zoom al 200% la spaziatura larga spezzava "appuntamento" a metà: lì si toglie.
-  const { larghezza } = useFinestra();
-  const stretta = larghezza !== null && larghezza < larghezzaInColonna;
+  // Con lo zoom al 200%, o con il testo molto grande su un telefono, la spaziatura larga spezzava
+  // "appuntamento" a metà: lì si toglie.
+  const { larghezza, scalaTesto } = useFinestra();
+  const scala = Math.max(Platform.OS === 'web' ? scalaTestoSito : scalaTesto, 1);
+  const stretta = larghezza !== null && larghezza / scala < larghezzaInColonna;
   return <Testo {...props} stile="etichetta" style={[stretta && senzaSpaziatura, style]} />;
 }
 

@@ -60,27 +60,27 @@ Le schermate nuove su un telefono di 390 punti (giro di `npm run schermate`, dat
 
 ### Fine giornata
 
-| Fai                                                        | Deve succedere                                                                       |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Con il proprietario apri l'agenda                          | In cima, il giorno di ieri con "3 da confermare"; "Apri" porta a "Chi è venuto?"     |
-| Con il barbiere apri la stessa pagina                      | Vede solo il suo appuntamento                                                        |
-| Con il proprietario segna la croce su uno e conferma       | L'esito dice "2 timbri · 1 non venuto"; un doppio tocco non dà timbri doppi          |
-| Con il cliente apri Carta                                  | Due timbri, che si posano uno dopo l'altro; più sotto "I tuoi tagli" con "Riprenota" |
-| Tocca "Correggi" su chi non è venuto e segnalo come venuto | "…segnato come venuto, timbro dato."; sulla carta i timbri diventano tre             |
-| Correggi ancora, al contrario                              | "…segnato come non venuto, timbro tolto."                                            |
-| Spegni la rete e apri la pagina                            | Si guarda e basta: niente parte più tardi da solo                                    |
+| Fai                                                        | Deve succedere                                                                                                                                      |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Con il proprietario apri l'agenda                          | In cima, il giorno di ieri con "3 da confermare"; "Apri" porta a "Chi è venuto?". Con più giorni da confermare porta a quello scelto nella striscia |
+| Con il barbiere apri la stessa pagina                      | Vede solo il suo appuntamento                                                                                                                       |
+| Con il proprietario segna la croce su uno e conferma       | L'esito dice "2 timbri · 1 non venuto"; un doppio tocco non dà timbri doppi                                                                         |
+| Con il cliente apri Carta                                  | Due timbri, che si posano uno dopo l'altro; più sotto "I tuoi tagli" con "Riprenota"                                                                |
+| Tocca "Correggi" su chi non è venuto e segnalo come venuto | "…segnato come venuto, timbro dato."; sulla carta i timbri diventano tre                                                                            |
+| Correggi ancora, al contrario                              | "…segnato come non venuto, timbro tolto."                                                                                                           |
+| Spegni la rete e apri la pagina                            | Si guarda e basta: niente parte più tardi da solo                                                                                                   |
 
 Dopo 7 giorni il barbiere non conferma più; il proprietario segna ancora, un appuntamento alla volta, da "Oltre il limite".
 
 ### Clienti e timbri a mano
 
-| Fai                                                              | Deve succedere                                                                                        |
-| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Apri Clienti e cerca il cliente per nome, cognome o ultime cifre | Compare mentre scrivi; del telefono si vedono solo le ultime tre cifre                                |
-| Apri la sua scheda                                               | Prossimo appuntamento, timbri, mancati, la carta e lo storico                                         |
-| "Aggiungi o togli timbri" fino a riempire la carta               | "Premio pronto" nella scheda e nell'elenco; i timbri oltre il decimo si perdono e l'app lo dice prima |
-| Tocca di nuovo il pulsante dei timbri                            | Ora è "Togli timbri": a carta piena non se ne aggiungono                                              |
-| Togline uno                                                      | Il premio sparisce e la carta torna a nove                                                            |
+| Fai                                                              | Deve succedere                                                                                                                                              |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Apri Clienti e cerca il cliente per nome, cognome o ultime cifre | Compare mentre scrivi; del telefono si vedono solo le ultime tre cifre                                                                                      |
+| Apri la sua scheda                                               | Prossimo appuntamento, timbri, mancati, la carta e lo storico                                                                                               |
+| "Aggiungi o togli timbri" fino a riempire la carta               | "Premio pronto" nella scheda e nell'elenco; i timbri oltre il decimo si perdono e l'app lo dice prima                                                       |
+| Tocca di nuovo il pulsante dei timbri                            | Ora è "Togli timbri": a carta piena non se ne aggiungono                                                                                                    |
+| Togline uno                                                      | Il premio sparisce e la carta torna a nove. Se riempiendola qualche timbro si è perso, si tolgono prima quelli persi e il premio resta: l'app lo dice prima |
 
 ### Lo sconto
 
@@ -131,11 +131,11 @@ Riempi di nuovo la carta e tieni aperte tutte e due le finestre.
 
 ### I barbieri in ordine
 
-Correzione della 0.3.1 provata nel browser e nei test, non ancora con il dito su un telefono (0.3.0-P29).
+Correzione della 0.3.1 (0.3.0-P29). I barbieri sono a posto su iPhone, provati con il dito il 26/12/2026. Restano i servizi, che usano lo stesso elenco, e Android.
 
 | Cosa                                                              | Dove             | Cosa guardare                                                                                 |
 | ----------------------------------------------------------------- | ---------------- | --------------------------------------------------------------------------------------------- |
-| In Salone → Barbieri trascina un nome dalla maniglia, 4 o 5 volte | iPhone e Android | Lasciandolo, l'elenco resta nel nuovo ordine: quello di prima non ricompare nemmeno un attimo |
+| In Salone → Barbieri trascina un nome dalla maniglia, 4 o 5 volte | Android          | Lasciandolo, l'elenco resta nel nuovo ordine: quello di prima non ricompare nemmeno un attimo |
 | Lo stesso in Salone → Servizi e prezzi                            | iPhone e Android | Come sopra                                                                                    |
 
 ### La fotocamera
