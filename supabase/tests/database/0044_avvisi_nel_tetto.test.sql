@@ -6,6 +6,7 @@
 begin;
 set local timezone = 'Europe/Rome';
 \ir ../aiuti.psql
+delete from private.email_di_righe_tolte;
 select tests.svuota_salone();
 
 select plan(14);
