@@ -5,6 +5,7 @@ import { memo, useCallback, useMemo } from 'react';
 import { FlatList, Platform, View, type ListRenderItemInfo } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
+import { AzioneTesto } from '@/components/azione-testo';
 import { ErroreSezione } from '@/components/home/sezione';
 import { GruppoSkeleton } from '@/components/skeleton';
 import { Etichetta, Testo, Titolo } from '@/components/testo';
@@ -27,6 +28,7 @@ import { GrigliaSkeleton, TesseraAggiungi, TesseraFoto, useGriglia } from './gri
 type Voce = LavoroSalone | 'aggiungi';
 const chiave = (v: Voce) => (v === 'aggiungi' ? v : v.id);
 const aggiungi = () => router.push('/salone/foto/nuova');
+const tipi = () => router.push('/salone/foto/tipi');
 const apri = (id: string) => router.push({ pathname: '/salone/foto/[id]', params: { id } });
 
 export function ElencoLavori() {
@@ -103,6 +105,13 @@ export function ElencoLavori() {
                   ? 'Ancora nessuna foto. Aggiungi la prima: i clienti vedono i vostri tagli prima di prenotare.'
                   : 'Le vedono i clienti nell’app e sul sito, dalla più recente. Tocca una foto per cambiarla o toglierla.'}
               </Testo>
+              <AzioneTesto
+                titolo="Tipi di taglio"
+                colore="oro"
+                onPress={tipi}
+                style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }}
+                testID="apri-tipi"
+              />
             </View>
             {soloLettura ? (
               <AvvisoInLinea tipo="informazione">{testoSenzaReteContenuti}</AvvisoInLinea>

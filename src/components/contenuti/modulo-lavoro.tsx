@@ -217,6 +217,7 @@ function Modulo({
 
   const inCorso = salvataggio.isPending || cancellazione.isPending;
   const segnato = lavoro ? testoPermesso(lavoro, fuso) : null;
+  const tipi = categorieSceglibili(categorie, lavoro?.categoriaId ?? null);
   const nomiBarbieri = barbieri.filter((b) => b.attivo || b.id === lavoro?.barbiereId);
 
   return (
@@ -289,10 +290,23 @@ function Modulo({
           <Domanda titolo="Che taglio è" errore={errori.categoria}>
             <Pillole
               nome="Che taglio è"
-              voci={categorieSceglibili(categorie, lavoro?.categoriaId ?? null)}
+              voci={tipi}
               scelta={categoriaId}
               onScegli={(c) => cambia({ categoriaId: c }, 'categoria')}
             />
+            {tipi.length === 0 ? (
+              <>
+                <Testo colore="testoSecondario">
+                  Non c’è nessun tipo di taglio da scegliere: aggiungine uno, qui resta tutto com’è.
+                </Testo>
+                <Pulsante
+                  titolo="Tipi di taglio"
+                  variante="secondario"
+                  onPress={() => router.push('/salone/foto/tipi')}
+                  testID="apri-tipi"
+                />
+              </>
+            ) : null}
           </Domanda>
 
           <Domanda titolo="Chi l’ha fatto" errore={errori.barbiere}>

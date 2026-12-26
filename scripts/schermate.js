@@ -926,10 +926,10 @@ const categorieSalone = {
     id: `ca000001-0000-4000-8000-00000000000${i}`,
     ambito: 'lavori',
     nome,
-    attiva: true,
+    attiva: i !== 3,
     ordine: i + 1,
     versione: versioneFinta,
-    usata: 3,
+    usata: [12, 1, 0, 3][i],
   })),
   vetrina: [],
 };
@@ -1773,6 +1773,31 @@ const schermate = [
     staff: 'proprietario',
     azione: apriTogliFoto,
   },
+  { nome: 'gestionale-foto-tipi', percorso: '/salone/foto/tipi', staff: 'proprietario' },
+  {
+    nome: 'gestionale-foto-tipi-caricamento',
+    percorso: '/salone/foto/tipi',
+    staff: 'proprietario',
+    stato: 'attesa-categorie',
+  },
+  {
+    nome: 'gestionale-foto-tipi-errore',
+    percorso: '/salone/foto/tipi',
+    staff: 'proprietario',
+    stato: 'errore-categorie',
+  },
+  {
+    nome: 'gestionale-foto-tipi-spento',
+    percorso: '/salone/foto/tipi',
+    staff: 'proprietario',
+    azione: spegniTipo,
+  },
+  {
+    nome: 'gestionale-foto-tipi-nuovo',
+    percorso: '/salone/foto/tipi',
+    staff: 'proprietario',
+    azione: tipoDoppio,
+  },
   {
     nome: 'gestionale-account-elimina',
     percorso: '/salone/account',
@@ -2025,6 +2050,22 @@ async function scegliFotoLavoro(pagina) {
 async function apriTogliFoto(pagina) {
   await pagina.locator('[data-testid="togli-lavoro"]:visible').click();
   await pagina.locator('[data-testid="conferma-togli"]').waitFor();
+  await pagina.waitForTimeout(600);
+}
+
+/** Un tipo di taglio con delle foto: spento, e il pannello dice che cosa succede. */
+async function spegniTipo(pagina) {
+  await pagina.locator(`[data-testid="categoria-${categorieSalone.lavori[0].id}"]:visible`).click();
+  await pagina.locator('[data-testid="interruttore-categoria"]').click();
+  await pagina.waitForTimeout(600);
+}
+
+/** Un tipo nuovo con un nome che c'è già. */
+async function tipoDoppio(pagina) {
+  await pagina.locator('[data-testid="aggiungi-categoria"]:visible').click();
+  await pagina.getByLabel('Nome', { exact: true }).fill('Sfumature');
+  await pagina.locator('[data-testid="salva-categoria"]').click();
+  await pagina.getByText('C’è già una voce con questo nome.').waitFor();
   await pagina.waitForTimeout(600);
 }
 
@@ -2346,7 +2387,15 @@ async function backendFinto(contesto, stato, ruolo, inSospeso) {
           : chiusureSalone,
       );
     }
-    if (tabella === 'rpc/salone_categorie') return rispondiJson(route, categorieSalone);
+    if (tabella === 'rpc/salone_categorie') {
+      if (stato === 'attesa-categorie') return lasciaInSospeso(richiesta);
+      if (stato === 'errore-categorie')
+        return rispondiJson(route, { message: 'non disponibile' }, 503);
+      return rispondiJson(route, categorieSalone);
+    }
+    if (tabella === 'rpc/salva_categoria') {
+      return rispondiJson(route, { code: 'P0001', hint: 'nome_doppio', message: 'doppio' }, 400);
+    }
     if (tabella === 'rpc/salone_lavori') {
       if (stato === 'attesa-lavori') return lasciaInSospeso(richiesta);
       if (stato === 'errore-lavori')
