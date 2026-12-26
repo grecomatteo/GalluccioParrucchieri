@@ -22,6 +22,11 @@ export const testiConsensi = {
       descrizione:
         'Il salone può scriverti, via email o notifica, guardando quando vieni e da quale barbiere, per esempio se non ti vede da un po’. Facoltativo.',
     },
+    2: {
+      etichetta: 'Avvisi in base ai tuoi appuntamenti',
+      descrizione:
+        'Il salone può scriverti, via email o notifica, guardando quando vieni e da quale barbiere, per esempio se non ti vede da un po’. Facoltativo. Chi ha meno di 18 anni non li riceve.',
+    },
   },
 } as const;
 
@@ -31,7 +36,7 @@ export const versioneInUso = {
   registrazione: 1,
   /** I due interruttori di "Notifiche". */
   promozioni: 2,
-  abitudini: 1,
+  abitudini: 2,
 } as const;
 
 export const testoRegistrazione = testiConsensi.promozioni[versioneInUso.registrazione];

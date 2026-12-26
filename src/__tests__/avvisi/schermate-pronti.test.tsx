@@ -37,12 +37,6 @@ jest.mock('@/lib/sessione', () => ({
   useSessione: () => ({ sessione: { user: { id: 'u1' } }, caricamento: false, configurato: true }),
 }));
 jest.mock('@/lib/supabase', () => ({ supabase: jest.fn() }));
-const mockAttivi = { si: true };
-jest.mock('@/lib/gestionale/avvisi-attivi', () => ({
-  get avvisiAttivi() {
-    return mockAttivi.si;
-  },
-}));
 jest.mock('@/lib/salone', () => ({
   ...jest.requireActual('@/lib/salone'),
   useSalone: () => ({ data: { fuso: 'Europe/Rome' } }),
@@ -82,7 +76,6 @@ let erroreLettura: unknown = null;
 beforeEach(() => {
   jest.useFakeTimers({ now: new Date('2026-12-26T17:00:00Z') });
   jest.clearAllMocks();
-  mockAttivi.si = true;
   azzeraStatoRete();
   emailAlGiorno = 0;
   perCliente = undefined;
@@ -179,17 +172,6 @@ describe('elenco', () => {
       versione: 'v1',
     });
     expect(levetta('compleanno').props.value).toBe(true);
-  });
-
-  it('finché la spedizione non è pronta non si accende niente', async () => {
-    mockAttivi.si = false;
-    await apri(<ElencoAvvisi />);
-    await screen.findByTestId('avvisi-pronti');
-    await fireEvent(levetta('compleanno'), 'valueChange', true);
-    expect(screen.getByText(/Si potrà accendere con il prossimo aggiornamento/)).toBeTruthy();
-    expect(screen.getByTestId('conferma-accendi')).toBeDisabled();
-    await fireEvent.press(screen.getByTestId('conferma-accendi'));
-    expect(salva).not.toHaveBeenCalled();
   });
 
   it('spegnere è subito', async () => {
@@ -467,10 +449,11 @@ describe('modulo', () => {
   it('dice a chi non arriva e quanti al mese, come nel database', async () => {
     await apriModulo('assenza');
     expect(screen.getByText(/chi manca già da più tempo non lo riceve/)).toBeTruthy();
-    expect(screen.getByText(/Lo staff e chi ha meno di 14 anni.*al massimo 2 avvisi/)).toBeTruthy();
+    expect(screen.getByText(/Lo staff e chi ha meno di 18 anni.*al massimo 2 avvisi/)).toBeTruthy();
     await screen.unmount();
     perCliente = 1;
-    await apriModulo('assenza');
+    await apriModulo('compleanno');
+    expect(screen.getByText(/Lo staff e chi ha meno di 14 anni/)).toBeTruthy();
     expect(screen.getByText(/al massimo un avviso in 30 giorni/)).toBeTruthy();
   });
 

@@ -8,7 +8,7 @@ Questa pagina raccoglie in un posto solo quello che l'app fa con i dati, fino al
 - Account, appuntamenti e messaggi di servizio: esecuzione del servizio chiesto dal cliente (GDPR art. 6.1.b). Non serve un consenso.
 - Carta fedeltà: esecuzione del servizio chiesto dal cliente (art. 6.1.b); per chi non ha l'app, legittimo interesse del salone (art. 6.1.f), detto nel testo breve da dare in salone. Nessuna profilazione e nessuna pubblicità con questi dati.
 - Offerte e sorprese, compresi gli auguri di compleanno: consenso facoltativo, non preselezionato e revocabile dal profilo (F1-12).
-- Avvisi scelti in base agli appuntamenti (quando la persona viene e da quale barbiere): è profilazione, quindi un secondo consenso, distinto, facoltativo e spento di partenza (T5-01, migrazione 0080). Si chiede nel profilo, in Notifiche (PR 12); nessun avviso di questo tipo parte ancora.
+- Avvisi scelti in base agli appuntamenti (quando la persona viene e da quale barbiere): è profilazione, quindi un secondo consenso, distinto, facoltativo e spento di partenza (T5-01, migrazione 0080). Si chiede nel profilo, in Notifiche. Non vanno a chi ha una data di nascita sotto i 18 anni (0092; considerando 38 del GDPR): lo dicono il profilo, l'informativa e il gestionale.
 - Storia dei consensi: obbligo di dimostrare il consenso (GDPR art. 7.1, T5-02).
 - Registro degli accessi ed elenco degli account eliminati: legittimo interesse e obbligo di rispettare la cancellazione (T1-10, VPS-05).
 - Età minima: 14 anni (T1-11).
