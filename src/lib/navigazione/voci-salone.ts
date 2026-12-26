@@ -24,6 +24,7 @@ export type VoceSalone = {
     | '/salone/carta'
     | '/salone/foto'
     | '/salone/vetrina'
+    | '/salone/numeri'
     | null;
   /** Anche il barbiere la vede. */
   barbiere: boolean;
@@ -120,7 +121,7 @@ const gruppi: readonly (readonly VoceSalone[])[] = [
       titolo: 'Numeri del salone',
       descrizione: 'Appuntamenti, clienti nuovi, mancati',
       icona: 'grafico',
-      rotta: null,
+      rotta: '/salone/numeri',
       barbiere: false,
     },
     {

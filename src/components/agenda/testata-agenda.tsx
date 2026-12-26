@@ -3,12 +3,12 @@
 // tornarci, segmenti delle viste. Sul telefono in verticale
 // sotto ci sono anche la striscia dei giorni e le pillole dei barbieri.
 import { useCallback, useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
 import { useAnnuncioSuIphone } from '@/components/accessibilita/annuncio';
+import { Freccia } from '@/components/freccia';
 import { GruppoScelte } from '@/components/gruppo-scelte';
-import { Icona } from '@/components/icona';
 import { Pillola } from '@/components/pillola';
 import { Skeleton } from '@/components/skeleton';
 import { Etichetta, Testo, Titolo } from '@/components/testo';
@@ -83,42 +83,23 @@ export function TestataAgenda({
           {oggi && !eOggi ? (
             <Pillola titolo="Oggi" onPress={() => onGiorno(oggi)} testID="agenda-oggi" />
           ) : null}
-          <Freccia icona="indietro" etichetta={`${passo} prima`} onPress={() => onSposta(-1)} />
-          <Freccia icona="avanti" etichetta={`${passo} dopo`} onPress={() => onSposta(1)} />
+          <Freccia
+            icona="indietro"
+            etichetta={`${passo} prima`}
+            onPress={() => onSposta(-1)}
+            testID="agenda-indietro"
+          />
+          <Freccia
+            icona="avanti"
+            etichetta={`${passo} dopo`}
+            onPress={() => onSposta(1)}
+            testID="agenda-avanti"
+          />
         </View>
       </View>
       {viste}
       {compatta ? <StrisciaGiorni giorno={giorno} oggi={oggi} onGiorno={onGiorno} /> : null}
     </View>
-  );
-}
-
-function Freccia({
-  icona,
-  etichetta,
-  onPress,
-}: {
-  icona: 'indietro' | 'avanti';
-  etichetta: string;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={etichetta}
-      testID={`agenda-${icona}`}
-      style={({ pressed }) => ({
-        width: tema.misura.areaToccabileMinima,
-        height: tema.misura.areaToccabileMinima,
-        borderRadius: tema.raggio.controllo,
-        alignItems: 'center',
-        justifyContent: 'center',
-        opacity: pressed ? tema.opacita.premuto : 1,
-      })}
-    >
-      <Icona nome={icona} decorativa />
-    </Pressable>
   );
 }
 

@@ -228,23 +228,39 @@ async function misuraCentratura(pagina, scala) {
     });
     return data;
   };
-  const prima = await foto();
-  await pagina.addStyleTag({
-    content:
-      '*, *::placeholder { caret-color: transparent !important; color: transparent !important; -webkit-text-fill-color: transparent !important; transition: none !important }',
-  });
-  const dopo = await foto();
-  const centri = await pagina.evaluate(misuraDifferenze, {
-    prima,
-    dopo,
-    posti: testi.map(({ r }) => r && { ...r, y: r.y - alto }),
-    scala,
-  });
-  return testi.flatMap(({ tipo, nome, misura, atteso }, i) =>
-    centri[i] === null
-      ? []
-      : [{ tipo, nome, misura, scarto: Math.round((centri[i] + alto - atteso) * 100) / 100 }],
-  );
+  const misura = async () => {
+    const prima = await foto();
+    const trasparenti = await pagina.addStyleTag({
+      content:
+        '*, *::placeholder { caret-color: transparent !important; color: transparent !important; -webkit-text-fill-color: transparent !important; transition: none !important }',
+    });
+    const dopo = await foto();
+    await trasparenti.evaluate((stile) => stile.remove());
+    const centri = await pagina.evaluate(misuraDifferenze, {
+      prima,
+      dopo,
+      posti: testi.map(({ r }) => r && { ...r, y: r.y - alto }),
+      scala,
+    });
+    return testi.flatMap(({ tipo, nome, misura: punti, atteso }, i) =>
+      centri[i] === null
+        ? []
+        : [
+            {
+              tipo,
+              nome,
+              misura: punti,
+              scarto: Math.round((centri[i] + alto - atteso) * 100) / 100,
+            },
+          ],
+    );
+  };
+  // Con il computer carico una foto può arrivare con un pezzo non ancora disegnato, e la differenza
+  // prende il pezzo che manca per una lettera. Uno scarto vero c'è in tutte le misure: prima di dirlo
+  // si rimisura, e basta una misura giusta. Le schermate a posto si misurano una volta sola.
+  let misure = await misura();
+  for (let altre = 0; altre < 5 && fuoriCentro(misure).length > 0; altre++) misure = await misura();
+  return misure;
 }
 
 /** I testi fuori centro oltre lo scarto ammesso, già scritti per il riepilogo. */
