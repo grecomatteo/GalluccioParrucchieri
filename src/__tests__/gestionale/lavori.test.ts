@@ -227,14 +227,28 @@ describe('pubblicare', () => {
   });
 });
 
+describe('a modulo chiuso', () => {
+  it('una foto preparata dopo l’uscita non parte', async () => {
+    const b = backend(() => reteCaduta);
+    b.invio.chiudi();
+    b.invio.scegli(foto);
+    b.invio.parti();
+    expect(b.invio.stato()).toBe('fermo');
+    await expect(b.invio.arrivata()).rejects.toBeTruthy();
+    expect(b.cancellati()).toEqual([]);
+  });
+});
+
 describe('togliere', () => {
+  const tolto = { id: 'l1', file: 'lavori/a.webp', foto: 'lavori/a.webp' };
+
   it('cancella subito i file detti dal database, riprovando una volta', async () => {
     let volta = 0;
     const { client, chiamate } = clientFinto({
       'rpc:togli_lavoro': { data: { file: ['lavori/a.webp', 'lavori/b.webp'] }, error: null },
       'storage:remove': () => (++volta === 1 ? reteCaduta : { data: [], error: null }),
     });
-    expect(await togliLavoro(client, 'l1')).toEqual([]);
+    expect(await togliLavoro(client, tolto)).toEqual([]);
     const rimossi = chiamate.filter((c) => c.tabella === 'storage:remove');
     expect(rimossi.map((c) => c.argomenti[1])).toEqual([
       ['lavori/a.webp', 'lavori/b.webp'],
@@ -242,12 +256,13 @@ describe('togliere', () => {
     ]);
   });
 
-  it('già tolto da un altro: nessun file, nessun errore', async () => {
+  it('se la prima risposta si era persa la seconda è vuota: cancella il file che conosce', async () => {
     const { client, chiamate } = clientFinto({
       'rpc:togli_lavoro': { data: { file: [] }, error: null },
+      'storage:remove': { data: [], error: null },
     });
-    expect(await togliLavoro(client, 'l1')).toEqual([]);
-    expect(chiamate).toHaveLength(1);
+    expect(await togliLavoro(client, tolto)).toEqual([]);
+    expect(chiamate[1]?.argomenti[1]).toEqual(['lavori/a.webp']);
   });
 
   it('se i file non si cancellano dice quali restano', async () => {
@@ -255,7 +270,7 @@ describe('togliere', () => {
       'rpc:togli_lavoro': { data: { file: ['lavori/a.webp'] }, error: null },
       'storage:remove': reteCaduta,
     });
-    expect(await togliLavoro(client, 'l1')).toEqual(['lavori/a.webp']);
+    expect(await togliLavoro(client, tolto)).toEqual(['lavori/a.webp']);
   });
 });
 

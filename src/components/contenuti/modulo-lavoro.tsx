@@ -210,7 +210,7 @@ function Modulo({
     occupato.current = true;
     setAvviso(null);
     try {
-      const ancora = await cancellazione.mutateAsync({ id: lavoro.id, rimasti });
+      const ancora = await cancellazione.mutateAsync({ lavoro, rimasti });
       setTogliere(false);
       setRimasti(ancora);
       if (ancora.length === 0) torna();
@@ -243,7 +243,7 @@ function Modulo({
       piede={
         <Pulsante
           // Il pulsante dice da solo che cosa manca.
-          titolo={manca ?? (nuovo ? 'Pubblica' : 'Salva')}
+          titolo={manca ?? (nuovo && visibile ? 'Pubblica' : 'Salva')}
           onPress={() => void salva()}
           inCaricamento={salvataggio.isPending}
           disattivato={manca !== null || soloLettura || preparando || cancellazione.isPending}
@@ -327,7 +327,9 @@ function Modulo({
             descrizione={
               visibile
                 ? 'La vedono tutti, nell’app e sul sito.'
-                : 'Non compare più, ma chi ha già il suo indirizzo può ancora aprirla. Se una persona non vuole più esserci, toglila.'
+                : nuovo
+                  ? 'Per ora la vedi solo nel gestionale. La mostri quando vuoi.'
+                  : 'Non compare, ma chi ha già il suo indirizzo può ancora aprirla. Se una persona non vuole più esserci, toglila.'
             }
             acceso={visibile}
             onCambia={(v) => cambia({ visibile: v })}

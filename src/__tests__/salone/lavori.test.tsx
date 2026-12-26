@@ -277,6 +277,19 @@ describe('foto nuova', () => {
     expect(quante('storage:remove')).toHaveLength(2);
   });
 
+  it('una foto nuova nascosta si salva, e non dice che era già uscita', async () => {
+    backend();
+    await apri(<NuovaFoto />);
+    await tocca('scegli-foto');
+    await tocca('persona-nessuno');
+    await tocca('scelta-c1');
+    expect(screen.getByText('Pubblica')).toBeOnTheScreen();
+    await tocca('interruttore-visibile');
+    expect(screen.getByText('Salva')).toBeOnTheScreen();
+    expect(screen.getByText(/Per ora la vedi solo nel gestionale/)).toBeOnTheScreen();
+    expect(screen.queryByText(/ha già il suo indirizzo/)).toBeNull();
+  });
+
   it('la foto non sale: "Pubblica" la rimanda', async () => {
     const upload = jest
       .fn()

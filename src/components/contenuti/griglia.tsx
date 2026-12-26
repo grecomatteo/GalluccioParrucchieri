@@ -7,7 +7,7 @@ import { Icona, type NomeIcona } from '@/components/icona';
 import { Skeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
 import { tema } from '@/theme';
-import { scalaMassimaControlli, useInColonna } from '@/theme/scala-sito';
+import { scalaMassimaControlli, useInColonna, useScalaTesto } from '@/theme/scala-sito';
 
 /**
  * Tre tessere per riga; due con il testo grande o la finestra strettissima, quattro dove c'è posto.
@@ -29,6 +29,9 @@ export function useGriglia() {
     misura: (e: LayoutChangeEvent) => setMisurata(e.nativeEvent.layout.width),
   };
 }
+
+/** Lato (con il testo normale) sotto cui "Nascosto" non sta nella tessera: resta la sola icona. */
+const latoPerScritta = 100;
 
 const stileTessera = {
   aspectRatio: 1,
@@ -97,6 +100,7 @@ export function TesseraFoto({
   onPress: () => void;
   testID: string;
 }) {
+  const scala = Math.min(useScalaTesto(), scalaMassimaControlli);
   return (
     <Pressable
       onPress={onPress}
@@ -125,14 +129,16 @@ export function TesseraFoto({
         }}
       >
         {scritta ? <Targhetta testo={scritta} /> : null}
-        {nascosta ? <Targhetta testo="Nascosto" icona="nascondi" /> : null}
+        {nascosta ? (
+          <Targhetta testo={lato < latoPerScritta * scala ? null : 'Nascosto'} icona="nascondi" />
+        ) : null}
       </View>
     </Pressable>
   );
 }
 
 /** Una scritta sopra una foto: ha un fondo pieno suo, così si legge su qualunque foto. */
-function Targhetta({ testo, icona }: { testo: string; icona?: NomeIcona }) {
+function Targhetta({ testo, icona }: { testo: string | null; icona?: NomeIcona }) {
   return (
     <View
       style={{
@@ -146,14 +152,16 @@ function Targhetta({ testo, icona }: { testo: string; icona?: NomeIcona }) {
       }}
     >
       {icona ? <Icona nome={icona} misura="blocco" colore="testoSecondario" decorativa /> : null}
-      <Testo
-        stile="bloccoDettaglio"
-        numberOfLines={2}
-        maxFontSizeMultiplier={scalaMassimaControlli}
-        style={{ flexShrink: 1 }}
-      >
-        {testo}
-      </Testo>
+      {testo === null ? null : (
+        <Testo
+          stile="bloccoDettaglio"
+          numberOfLines={1}
+          maxFontSizeMultiplier={scalaMassimaControlli}
+          style={{ flexShrink: 1 }}
+        >
+          {testo}
+        </Testo>
+      )}
     </View>
   );
 }

@@ -209,12 +209,16 @@ export async function pubblicaLavoro(
  * Toglie il lavoro e poi il suo file. Risponde i file rimasti: il lavoro non si vede più, ma il loro
  * indirizzo è ancora aperto, e chi compare può averne chiesto la cancellazione.
  */
-export async function togliLavoro(client: ClientSupabase, id: string): Promise<string[]> {
-  const { data, error } = await client.rpc('togli_lavoro', { lavoro: id });
+export async function togliLavoro(
+  client: ClientSupabase,
+  lavoro: Pick<LavoroSalone, 'id' | 'file' | 'foto'>,
+): Promise<string[]> {
+  const { data, error } = await client.rpc('togli_lavoro', { lavoro: lavoro.id });
   if (error) throw error;
   const file = oggetto(data)?.file;
-  const percorsi = Array.isArray(file) ? file.filter((f) => typeof f === 'string') : [];
-  return cancellaFileRimasti(client, percorsi);
+  const detti = Array.isArray(file) ? file.filter((f) => typeof f === 'string') : [];
+  // Anche i file che l'app conosce già: se la prima risposta si è persa, la seconda è vuota.
+  return cancellaFileRimasti(client, [...new Set([...detti, lavoro.file, lavoro.foto])]);
 }
 
 /** Due tentativi. Se non bastano lo si dice, e li riprova anche la pulizia degli orfani. */
@@ -326,14 +330,14 @@ export function useTogliLavoro() {
   const idUtente = useSessione().sessione?.user.id ?? null;
   return useMutation({
     /** `rimasti`: il lavoro è già tolto, mancano solo questi file. */
-    mutationFn: async ({ id, rimasti }: { id: string; rimasti: string[] }) => {
+    mutationFn: async ({ lavoro, rimasti }: { lavoro: LavoroSalone; rimasti: string[] }) => {
       controllaRete();
       return rimasti.length > 0
         ? cancellaFileRimasti(supabase(), rimasti)
-        : togliLavoro(supabase(), id);
+        : togliLavoro(supabase(), lavoro);
     },
-    onSettled: (rimasti, errore, { id }) => {
-      dopoLaScrittura(client, idUtente, errore, (pagine) => senzaLavoro(pagine, id));
+    onSettled: (rimasti, errore, { lavoro }) => {
+      dopoLaScrittura(client, idUtente, errore, (pagine) => senzaLavoro(pagine, lavoro.id));
       // Rileggendo l'elenco parte anche la pulizia degli orfani.
       if (rimasti && rimasti.length > 0 && idUtente) {
         void client.invalidateQueries({ queryKey: chiaviGestionale.lavori(idUtente) });
