@@ -140,7 +140,6 @@ export function useLavori(filtro: FiltroLavori) {
   });
 }
 
-/** Dall'elenco la foto si vede subito; si rilegge comunque, perché può essere stata tolta. */
 /** Tolto o nascosto: sparisce subito anche dagli elenchi già letti, senza rileggere le pagine. */
 function dimenticaLavoro(client: QueryClient, id: string) {
   client.setQueriesData<InfiniteData<PaginaLavoriPubblici>>(
@@ -153,6 +152,7 @@ function dimenticaLavoro(client: QueryClient, id: string) {
   );
 }
 
+/** Dall'elenco la foto si vede subito; si rilegge comunque, perché può essere stata tolta. */
 export function useLavoro(id: string | null) {
   const client = useQueryClient();
   return useQuery({

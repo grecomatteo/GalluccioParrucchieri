@@ -29,7 +29,7 @@ Si apre subito con i dati dell'elenco e si rilegge comunque: una foto tolta, nas
 
 Apre `/prenota?barbiere=<uuid>`: il passo 1 dice "Con Andrea" e offre "Va bene chiunque", il passo 2 parte con lui già scelto. Un barbiere che non fa quel servizio vale "Chiunque" e la schermata lo dice ([prenotazione](prenotazione.md)). Chi non è entrato passa dall'accesso e ritrova il barbiere: `ritorno.ts` ricorda solo l'uuid, mai un indirizzo ([accesso](accesso.md)).
 
-Prenota si apre in schede nuove sopra la foto, con sotto la Home: la freccia del passo 1 e il tasto indietro di Android chiudono quelle schede e riportano alla foto (`useTornaDaPrenota`, `src/lib/navigazione/prenota.ts`). Passando a un'altra scheda del menu la scelta del barbiere si scorda (`useScordaCambiandoScheda`).
+Prenota si apre in schede nuove sopra la foto, con sotto la Home: la freccia del passo 1 e il tasto indietro di Android chiudono quelle schede e riportano alla foto (`useTornaDaPrenota`, `src/lib/navigazione/prenota.ts`). Se in mezzo c'è stato l'accesso la foto sotto non c'è più, e la freccia porta alla Home. Passando a un'altra scheda del menu la scelta del barbiere si scorda (`useScordaCambiandoScheda`).
 
 ## Dati personali
 
