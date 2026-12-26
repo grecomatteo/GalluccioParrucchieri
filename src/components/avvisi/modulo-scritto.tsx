@@ -20,7 +20,7 @@ import { Skeleton } from '@/components/skeleton';
 import { Testo, Titolo } from '@/components/testo';
 import {
   aChiDa,
-  conUnaNotifica,
+  comeArriva,
   primaMattina,
   staPerPartire,
   testoEsclusi,
@@ -461,7 +461,7 @@ export function ModuloScritto({
             <AvvisoInLinea tipo="informazione">Adesso non lo riceve nessuno.</AvvisoInLinea>
           ) : null}
           {conto.conto && aChi && conto.conto.destinatari > 0 ? (
-            <Testo>{`${maiuscola(testoGruppo({ aChi, nomeBarbiere }))}. ${conUnaNotifica(conto.conto)}`}</Testo>
+            <Testo>{`${maiuscola(testoGruppo({ aChi, nomeBarbiere }))}. ${comeArriva(conto.conto, emailAccese && valori.email)}`}</Testo>
           ) : null}
           <Testo colore="testoSecondario">
             {`Parte ${alleOre(new Date(adesso.getTime() + minutiPerRipensarci * 60_000), fuso)}. Fino ad allora lo puoi annullare dall’elenco.`}

@@ -10,7 +10,7 @@ import { useAvvisoGiornate } from '@/lib/gestionale';
 import { giornoDallaRotta } from '@/lib/gestionale/giorni';
 import { useSalone } from '@/lib/salone';
 import { tema } from '@/theme';
-import { useInColonna } from '@/theme/scala-sito';
+import { useInColonna, useInColonnaAlMassimo } from '@/theme/scala-sito';
 
 function apri(giorno?: string) {
   router.navigate({ pathname: '/agenda/fine-giornata', params: giorno ? { giorno } : {} });
@@ -20,6 +20,8 @@ function apri(giorno?: string) {
 export function AvvisoGiornate({ attiva, scelto }: { attiva: boolean; scelto: string | null }) {
   const avviso = useAvvisoGiornate(useSalone().data?.fuso, attiva, scelto);
   const inColonna = useInColonna();
+  // Lì "confermare" occupa tutta la riga: accanto all'icona si spezzava.
+  const senzaIcona = useInColonnaAlMassimo();
   if (!avviso) return null;
   return (
     <View
@@ -46,7 +48,7 @@ export function AvvisoGiornate({ attiva, scelto }: { attiva: boolean; scelto: st
           gap: tema.spazio.s,
         }}
       >
-        <Icona nome="orario" colore="oro" decorativa />
+        {senzaIcona ? null : <Icona nome="orario" colore="oro" decorativa />}
         <View accessible style={{ flex: 1, gap: tema.spazio.xxs }}>
           <Testo stile="riga">{avviso.testo}</Testo>
           {avviso.scadenza ? <Testo stile="secondario">{avviso.scadenza}</Testo> : null}

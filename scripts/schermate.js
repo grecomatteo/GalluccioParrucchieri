@@ -10,6 +10,8 @@
 //
 // Su ogni schermata controlla anche:
 // - nessun elemento esce di lato dallo schermo (WCAG 1.4.10, riflusso) → errore;
+// - nessuna parola spezzata a metà su due righe, nei titoli e nei testi → errore (con il testo oltre
+//   il 200% due righe sono un avviso, tre un errore);
 // - nessun errore della pagina (eccezioni non gestite) → errore;
 // - con le barre di sistema simulate (grandezza "android"), scorrendo la pagina dall'inizio alla
 //   fine: nessun contenuto che scorre visibile sotto la barra di stato, né sotto ciò che galleggia
@@ -3436,7 +3438,7 @@ function seguiRete(pagina, inSospeso, { caricamento = false, ferma = 500, limite
 // ---------------------------------------------------------------------------------------------
 // Controlli sulla pagina, eseguiti nel browser
 
-function controllaPagina(telefono) {
+function controllaPagina({ telefono, testoMassimo }) {
   const visibile = (el) =>
     el.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true }) ?? true;
   const larghezza = document.documentElement.clientWidth;
@@ -3469,18 +3471,32 @@ function controllaPagina(telefono) {
     }
   }
 
-  // Titoli: nessuna parola spezzata a metà su due righe ("CONTROLL / A").
+  // Nessuna parola spezzata a metà su due righe ("CONTROLL / A"): né nei titoli né altrove. Fuori dai
+  // titoli contano solo le parole (non email e indirizzi, che si spezzano per forza), e con il testo
+  // oltre il 200%, dove una parola lunga può non stare nemmeno in una riga intera, due righe sono un
+  // avviso; da tre in su, cioè quasi una lettera per riga, è un errore ovunque.
   const spezzate = [];
-  for (const titolo of document.querySelectorAll('[role=heading], h1, h2, h3, h4, h5, h6')) {
-    if (!visibile(titolo) || decorativo(titolo)) continue;
-    const testi = document.createTreeWalker(titolo, NodeFilter.SHOW_TEXT);
+  const quasiSpezzate = [];
+  for (const scritta of document.querySelectorAll(
+    '[role=heading], h1, h2, h3, h4, h5, h6, [dir]',
+  )) {
+    if (!visibile(scritta) || decorativo(scritta)) continue;
+    // I testi annidati si guardano una volta sola, dal più esterno.
+    if (scritta.parentElement?.closest('[role=heading], h1, h2, h3, h4, h5, h6, div[dir]'))
+      continue;
+    const titolo = scritta.matches('[role=heading], h1, h2, h3, h4, h5, h6');
+    const testi = document.createTreeWalker(scritta, NodeFilter.SHOW_TEXT);
     for (let nodo = testi.nextNode(); nodo; nodo = testi.nextNode()) {
       for (const parola of nodo.data.matchAll(/\S+/g)) {
         const intervallo = document.createRange();
         intervallo.setStart(nodo, parola.index);
         intervallo.setEnd(nodo, parola.index + parola[0].length);
         const righe = new Set([...intervallo.getClientRects()].map((r) => Math.round(r.top)));
-        if (righe.size > 1) spezzate.push(`"${parola[0]}" in "${descrivi(titolo)}"`);
+        if (righe.size < 2) continue;
+        if (!titolo && !/^[\p{L}\d.,;'’!?()“”"]+$/u.test(parola[0])) continue;
+        const dove = `"${parola[0]}" in "${descrivi(scritta)}"`;
+        if (titolo || righe.size > 2 || !testoMassimo) spezzate.push(dove);
+        else quasiSpezzate.push(dove);
       }
     }
   }
@@ -3602,7 +3618,7 @@ function controllaPagina(telefono) {
         sovrapposti.add(`controlli "${descrivi(a.el)}" e "${descrivi(b.el)}"`);
     }
   }
-  return { fuori, spezzate, piccole, tagliati, sovrapposti: [...sovrapposti] };
+  return { fuori, spezzate, quasiSpezzate, piccole, tagliati, sovrapposti: [...sovrapposti] };
 }
 
 // Margini di sistema e testo ingrandito finti. Sul sito Expo Router dà sempre margini di sistema
@@ -4068,7 +4084,10 @@ async function main() {
     } catch (e) {
       fallita = e.message.split('\n')[0];
     }
-    const controlli = await pagina.evaluate(controllaPagina, grandezza.telefono);
+    const controlli = await pagina.evaluate(controllaPagina, {
+      telefono: grandezza.telefono,
+      testoMassimo: (grandezza.scalaTesto ?? 1) > 2,
+    });
     controlli.zoneDiSistema =
       grandezza.margini && !grandezza.tastiera
         ? await pagina.evaluate(controllaZoneDiSistema, margini(grandezza))
@@ -4136,7 +4155,8 @@ async function main() {
     if (voce.fallita) righe.push(`  ERRORE nella prova: ${voce.fallita}`);
     for (const e of voce.errori) righe.push(`  ERRORE della pagina: ${e}`);
     for (const f of voce.fuori) righe.push(`  ERRORE esce dallo schermo: ${f}`);
-    for (const p of voce.spezzate) righe.push(`  ERRORE parola spezzata nel titolo: ${p}`);
+    for (const p of voce.spezzate) righe.push(`  ERRORE parola spezzata: ${p}`);
+    for (const p of voce.quasiSpezzate) righe.push(`  avviso, parola spezzata: ${p}`);
     for (const z of voce.zoneDiSistema)
       righe.push(`  ERRORE contenuto che scorre visibile nella ${z}`);
     for (const t of voce.sovrapposti) righe.push(`  ERRORE si sovrappongono: ${t}`);

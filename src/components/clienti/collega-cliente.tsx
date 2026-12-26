@@ -44,7 +44,7 @@ import { adessoServer } from '@/lib/orologio';
 import { leggiIstante } from '@/lib/salone/appuntamento';
 import { TempoScaduto } from '@/lib/tempo-massimo';
 import { tema } from '@/theme';
-import { useInColonna } from '@/theme/scala-sito';
+import { useFinestraPiccola, useInColonna } from '@/theme/scala-sito';
 
 import { ClienteNonTrovato, SchedaClienteSkeleton } from './scheda-cliente';
 
@@ -352,7 +352,9 @@ function Conferma({
   const lettura = useSchedaCliente(idAccount, { attiva });
   const soloLettura = useSoloLettura();
   const attesaLunga = useAttesaLunga(inCorso);
-  const inColonna = useInColonna();
+  const testoGrande = useInColonna();
+  // Due nomi affiancati: su un telefono piccolo "Massimiliano" si spezzava.
+  const inColonna = useFinestraPiccola() || testoGrande;
   const account = lettura.data;
   const sparito = lettura.isError && erroreDelSalone(lettura.error).codice === 'non_trovato';
 

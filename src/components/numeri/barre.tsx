@@ -6,7 +6,7 @@ import { View } from 'react-native';
 import { Testo } from '@/components/testo';
 import { testoNumero } from '@/lib/gestionale';
 import { tema } from '@/theme';
-import { useInColonna, useScalaTesto } from '@/theme/scala-sito';
+import { useFinestraPiccola, useInColonna, useScalaTesto } from '@/theme/scala-sito';
 
 export type Barra = {
   chiave: string;
@@ -27,8 +27,9 @@ const daLeggere = (b: Barra) =>
 
 export function BarreOrizzontali({ barre, testID }: { barre: readonly Barra[]; testID?: string }) {
   const massimo = piuAlta(barre);
-  // Con il testo grande il nome va sopra la barra: accanto, si spezzava lettera per lettera.
-  const inColonna = useInColonna();
+  // Con il testo grande o su un telefono piccolo il nome va sopra la barra: accanto, si spezzava.
+  const testoGrande = useInColonna();
+  const inColonna = useFinestraPiccola() || testoGrande;
   // I numeri occupano tutti lo stesso posto, quello del più largo: così le barre hanno la stessa scala.
   const larghezzaNumero =
     testoNumero(massimo).length *

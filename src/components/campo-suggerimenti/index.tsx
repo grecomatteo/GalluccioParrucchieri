@@ -13,6 +13,7 @@ import { Icona } from '@/components/icona';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
 import { tema } from '@/theme';
+import { useInColonnaAlMassimo } from '@/theme/scala-sito';
 
 export type Pezzo = { testo: string; evidenza: boolean };
 
@@ -163,6 +164,8 @@ function RigaSuggerimento({
   ultima: boolean;
   onPress: () => void;
 }) {
+  // Con il testo al massimo o lo zoom al 200% resta il nome: tra avatar e freccia si spezzava.
+  const soloTesto = useInColonnaAlMassimo();
   return (
     <Pressable
       testID={`suggerimento-${s.id}`}
@@ -181,7 +184,7 @@ function RigaSuggerimento({
         opacity: pressed ? tema.opacita.premuto : 1,
       })}
     >
-      <Avatar nome={s.nome} decorativo misura={tema.misura.avatarPiccolo} />
+      {soloTesto ? null : <Avatar nome={s.nome} decorativo misura={tema.misura.avatarPiccolo} />}
       <View style={{ flex: 1, minWidth: 0, gap: tema.spazio.xxs }}>
         <Testo stile="riga">
           {s.pezzi.map((p, i) =>
@@ -196,7 +199,7 @@ function RigaSuggerimento({
         </Testo>
         <Testo stile="secondario">{s.sottotitolo}</Testo>
       </View>
-      <Icona nome="avanti" colore="testoSecondario" decorativa />
+      {soloTesto ? null : <Icona nome="avanti" colore="testoSecondario" decorativa />}
     </Pressable>
   );
 }

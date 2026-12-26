@@ -1,6 +1,7 @@
 // Avvisi scritti a mano: lettura, limiti dentro e un passo fuori, momento nel fuso del salone, parole.
 import {
   alleOre,
+  comeArriva,
   daRigaScritto,
   erroreScritto,
   giaSalvato,
@@ -228,6 +229,25 @@ describe('parole', () => {
     const email = { ...conto, destinatari: 100, conNotifica: 40, soloEmail: 50, emailInTempo: 20 };
     expect(testoDestinatari(email, tutti, true, 2)).toBe(
       'Adesso lo ricevono 100 clienti. 40 con una notifica. 50 solo per email, ma ne partono in tempo 20. 10 solo aprendo l’app.',
+    );
+  });
+
+  it('la conferma dice anche quante email partono, se sono accese', () => {
+    const conto = {
+      destinatari: 5,
+      conNotifica: 3,
+      soloEmail: 2,
+      emailInTempo: 2,
+      giaAlLimite: 0,
+      senzaConsenso: 1,
+    };
+    expect(comeArriva(conto, true)).toBe('3 con una notifica. 2 per email.');
+    expect(comeArriva({ ...conto, emailInTempo: 1 }, true)).toBe(
+      '3 con una notifica. 2 solo per email, ma ne partono in tempo 1.',
+    );
+    expect(comeArriva(conto, false)).toBe('3 con una notifica.');
+    expect(comeArriva({ ...conto, conNotifica: 0, soloEmail: 0 }, true)).toBe(
+      'Nessuno con una notifica.',
     );
   });
 

@@ -2,7 +2,7 @@
 // venuto, oppure l'azione su un appuntamento solo ("Correggi", "Segna"). `memo` e callback stabili:
 // cambiare una scelta ridisegna una riga, non sessanta.
 import { memo } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { View } from 'react-native';
 
 import { larghezzaOre } from '@/components/agenda/riga-ora';
 import { Pillola } from '@/components/pillola';
@@ -10,12 +10,14 @@ import { Testo } from '@/components/testo';
 import type { RigaFineGiornata } from '@/lib/gestionale';
 import { formattaOra, partiNelFuso } from '@/lib/salone/fuso';
 import { tema, type NomeColore } from '@/theme';
-import { useFinestraStrettissima, useInColonna, useScalaTesto } from '@/theme/scala-sito';
+import {
+  useFinestraPiccola,
+  useFinestraStrettissima,
+  useInColonna,
+  useScalaTesto,
+} from '@/theme/scala-sito';
 
 import { SceltaPresenza } from './scelta-presenza';
-
-/** Sotto questa larghezza (pieghevole chiuso) accanto ai due cerchi un nome non sta intero. */
-const larghezzaPerLaScelta = 340;
 
 export type PropsRigaPresenza = {
   riga: RigaFineGiornata;
@@ -61,7 +63,8 @@ export const RigaPresenza = memo(function RigaPresenza({
   const testoGrande = useInColonna();
   // Stretto o a caratteri grandi l'ora va sopra il nome, che così non si spezza a metà parola.
   const oraSopra = useFinestraStrettissima() || testoGrande;
-  const inColonna = useWindowDimensions().width < larghezzaPerLaScelta || testoGrande;
+  // Su un telefono piccolo accanto ai due cerchi un nome non sta intero.
+  const inColonna = useFinestraPiccola() || testoGrande;
   const cliente = r.cliente ?? 'Cliente';
   const stato = statoRiga(r, venuto, modo === 'scegli');
   const dettaglio = `${r.servizio} · ${r.barbiere}`;

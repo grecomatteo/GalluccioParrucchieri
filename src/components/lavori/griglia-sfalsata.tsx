@@ -9,6 +9,7 @@ import { Targhetta } from '@/components/foto/targhetta';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { descrizioneFoto, disponiInColonne, type Lavoro, type Posto } from '@/lib/salone/lavori';
 import { tema, useFinestra } from '@/theme';
+import { larghezzaInColonna } from '@/theme/scala-sito';
 
 /** Dove si è arrivati scorrendo e quanto si vede. */
 export type Vista = { y: number; altezza: number };
@@ -23,8 +24,10 @@ function usePosti(foto: readonly { larghezza: number; altezza: number }[]) {
   // Finché la griglia non è misurata vale la finestra, per non partire da vuoto.
   const larghezza =
     misurata ?? Math.min(finestra - 2 * tema.spazio.margineSchermata, tema.larghezza.contenuto);
+  // Con lo zoom al 200% sul telefono una foto per riga: in mezza, il nome del barbiere si spezzava.
+  const una = finestra < larghezzaInColonna;
   const colonne =
-    larghezza >= tema.larghezza.largaDa ? 4 : larghezza >= tema.larghezza.mediaDa ? 3 : 2;
+    larghezza >= tema.larghezza.largaDa ? 4 : larghezza >= tema.larghezza.mediaDa ? 3 : una ? 1 : 2;
   const { posti, altezza } = useMemo(
     () => disponiInColonne(foto, { colonne, larghezza, spazio: tema.spazio.xs }),
     [foto, colonne, larghezza],

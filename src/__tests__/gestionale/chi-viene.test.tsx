@@ -4,6 +4,7 @@
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useState, type ReactNode } from 'react';
+import { Dimensions } from 'react-native';
 
 import { clientFinto, type Risposta } from '@/aiuti-test/client-supabase-finto';
 import { ChiViene, type SceltaChi } from '@/components/agenda/chi-viene';
@@ -161,6 +162,30 @@ it('sceglie un cliente: resta la card "Per …" con Cambia', async () => {
   expect(screen.getByLabelText('Per Franco P., Senza app · …000 · 1 taglio')).toBeOnTheScreen();
   expect(screen.queryByLabelText('Chi viene')).toBeNull();
 });
+
+it.each([
+  [1, 'row'],
+  // Tra la spunta e "Cambia" il nome si leggeva una lettera per riga.
+  [2, 'column'],
+] as const)(
+  'con il testo a %d volte la card della scelta è in %s',
+  async (fontScale, flexDirection) => {
+    const vera = Dimensions.get('window');
+    Dimensions.set({ window: { ...vera, width: 390, fontScale }, screen: vera });
+    try {
+      await disegna(
+        <ChiViene
+          scelta={{ tipo: 'nuovo', campi: { nome: 'Massimiliano', cognome: '', telefono: '' } }}
+          onCambia={() => {}}
+          mostraErrori={false}
+        />,
+      );
+      expect(screen.getByTestId('chi-nuovo')).toHaveStyle({ flexDirection });
+    } finally {
+      await act(async () => Dimensions.set({ window: vera, screen: vera }));
+    }
+  },
+);
 
 it('errore della ricerca: "Riprova" rilegge', async () => {
   let volte = 0;

@@ -48,8 +48,8 @@ Le schermate nuove su un telefono di 390 punti (giro di `npm run schermate`, dat
 | --------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------- |
 | ![La carta](immagini/tappa-4/carta.png) | ![Il codice dello sconto](immagini/tappa-4/carta-retro.png) | ![Fine giornata](immagini/tappa-4/fine-giornata.png) |
 
-| Clienti | Scheda del cliente | Il codice, sul sito ||
-| ---------------------------------------- | --------------------------------------------------- | --------------------------------------------- |
+| Clienti                                  | Scheda del cliente                                  | Il codice, sul sito                                   |
+| ---------------------------------------- | --------------------------------------------------- | ----------------------------------------------------- |
 | ![Clienti](immagini/tappa-4/clienti.png) | ![Scheda del cliente](immagini/tappa-4/cliente.png) | ![Il codice, sul sito](immagini/tappa-4/leggi-qr.png) |
 
 | Collega a un account                                  | Carta fedeltà in Salone                                       |
