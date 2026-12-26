@@ -61,6 +61,7 @@ export default function Informativa() {
           'Se non hai l’app, il salone tiene nome, telefono e appuntamenti fino a 24 mesi dopo l’ultimo appuntamento o l’ultima volta che hai usato la carta fedeltà, o meno se chiedi di toglierli. Un appuntamento fisso si cancella entro 24 mesi dalla fine; il registro di chi ha spostato o annullato un appuntamento, e di chi in salone ti ha dato timbri o sconti, dopo 24 mesi.',
           'La storia delle tue scelte sulle offerte e sorprese quanto il tuo account.',
           'La carta fedeltà, con timbri e sconti, quanto il tuo account; se non hai l’app, quanto i tuoi dati in salone. Sul telefono o nel browser l’app ricorda quanti timbri avevi ricevuto in tutto all’ultima visita, insieme al codice del tuo account, per mostrarti quelli nuovi: quando esci si cancella.',
+          'Le offerte e gli auguri che hai ricevuto, con quando li hai letti, 90 giorni, o fino alla scadenza dello sconto se è dopo.',
           'La foto di un tuo taglio finché il salone la tiene o finché chiedi di toglierla, in ogni momento e senza dire perché: il salone la cancella subito. Una copia può restare fino a 24 ore sui server che la distribuiscono e, più a lungo, nella memoria dei telefoni che l’hanno già mostrata, finché il telefono non la elimina.',
           'Il registro dei messaggi 30 giorni; il codice del telefono finché esci dall’account, disinstalli l’app o per 180 giorni senza uso; il registro degli accessi 90 giorni.',
         ]}

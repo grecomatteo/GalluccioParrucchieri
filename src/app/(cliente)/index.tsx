@@ -16,7 +16,9 @@ import { ProssimoAppuntamento } from '@/components/home/prossimo-appuntamento';
 import { PresentazionePubblica, SalutoCliente } from '@/components/home/saluto';
 import { ErroreSezione, Sezione } from '@/components/home/sezione';
 import { Logo } from '@/components/logo';
+import { Campanella } from '@/components/miei-avvisi/campanella';
 import { useSenzaRete } from '@/lib/dati/rete';
+import { useMieiAvvisi } from '@/lib/miei-avvisi';
 import { ColonnaCliente } from '@/lib/navigazione/colonna-cliente';
 import { useMenuInAlto } from '@/lib/navigazione/menu-cliente';
 import { useProfilo } from '@/lib/profilo';
@@ -50,6 +52,7 @@ export default function Home() {
   const contenuti = useContenutiHome();
   const appuntamento = useProssimoAppuntamento();
   const profilo = useProfilo();
+  const rileggiAvvisi = useMieiAvvisi().refetch;
   const [aggiornando, setAggiornando] = useState(false);
 
   // Sul sito l'HTML statico (quello che legge Google) è la pagina pubblica: la sessione salvata si
@@ -87,7 +90,7 @@ export default function Home() {
       salone.refetch(),
       barbieri.refetch(),
       contenuti.refetch(),
-      ...(sessione ? [appuntamento.refetch(), profilo.refetch()] : []),
+      ...(sessione ? [appuntamento.refetch(), profilo.refetch(), rileggiAvvisi()] : []),
     ]);
     setAggiornando(false);
   }
@@ -149,8 +152,14 @@ export default function Home() {
         </AvvisoInLinea>
       ) : null}
       {inAlto ? null : (
-        <View style={{ alignItems: 'center' }}>
+        <View style={{ alignItems: 'center', justifyContent: 'center' }}>
           <Logo posto="intestazioneHome" arrivoApertura />
+          {/* A destra, senza spostare il logo dal centro. */}
+          {sessione ? (
+            <View style={{ position: 'absolute', right: 0 }}>
+              <Campanella />
+            </View>
+          ) : null}
         </View>
       )}
 

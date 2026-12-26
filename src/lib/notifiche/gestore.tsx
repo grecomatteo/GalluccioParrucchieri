@@ -7,7 +7,7 @@
 //   sfondo (il salone ha annullato) non passa dal gestore delle notifiche in arrivo;
 // - una notifica che arriva con l'app aperta si mostra, tranne l'esito appena visto in app;
 // - il tocco su una notifica (anche ad app chiusa) apre il dettaglio dell'appuntamento o la carta
-//   piena; per lo staff l'agenda su quell'appuntamento o la fine giornata;
+//   piena, o un avviso del salone; per lo staff l'agenda su quell'appuntamento o la fine giornata;
 // - il canale Android "Salone" (avvisi ai barbieri) esiste solo con qualcuno dello staff, e un
 //   avviso dello staff arrivato a chi ora non lo è si ignora (tipi.ts).
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
@@ -22,6 +22,7 @@ import { supabase } from '@/lib/supabase';
 import { chiaviAppuntamenti, invalidaDopoModifica } from '@/lib/appuntamenti';
 import { chiaviCarta } from '@/lib/carta';
 import { chiaviGestionale } from '@/lib/gestionale/chiavi';
+import { chiaviMieiAvvisi } from '@/lib/miei-avvisi';
 import { useRuolo } from '@/lib/ruolo';
 
 import {
@@ -62,6 +63,8 @@ Notifications.setNotificationHandler({
 function rileggi(client: QueryClient, idUtente: string | null, dati: DatiNotifica | null) {
   if (dati?.tipo === 'premio_pronto') {
     if (idUtente) void client.invalidateQueries({ queryKey: chiaviCarta.mia(idUtente) });
+  } else if (dati?.tipo === 'avviso') {
+    if (idUtente) void client.invalidateQueries({ queryKey: chiaviMieiAvvisi.miei(idUtente) });
   } else if (dati && eAvvisoStaff(dati.tipo)) {
     if (idUtente) void client.invalidateQueries({ queryKey: chiaviGestionale.agende(idUtente) });
   } else void invalidaDopoModifica(client);
@@ -130,6 +133,8 @@ export function GestoreNotifiche() {
         { queryKey: chiaviAppuntamenti.tutti },
         { cancelRefetch: false },
       );
+      // E la campanella: un avviso arrivato con l'app in sfondo accende il punto subito.
+      void client.invalidateQueries({ queryKey: chiaviMieiAvvisi.tutti }, { cancelRefetch: false });
     });
     return () => sotto.remove();
   }, [idUtente, client]);
@@ -150,7 +155,8 @@ export function GestoreNotifiche() {
   const navigazione = useNavigationContainerRef();
   // Le parti dell'app da cui lo staff è mandato all'agenda (SoloCliente, src/lib/ruolo/guardie.tsx).
   const parte: string | undefined = useSegments()[0];
-  const parteDelCliente = parte === '(cliente)' || parte === 'appuntamenti';
+  const parteDelCliente =
+    parte === '(cliente)' || parte === 'appuntamenti' || parte === 'i-tuoi-avvisi';
   useEffect(() => {
     if (!risposta || risposta.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
     const chiave = `${risposta.notification.request.identifier}|${risposta.notification.date}`;

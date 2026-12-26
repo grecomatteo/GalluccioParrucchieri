@@ -166,3 +166,20 @@ describe('messaggi senza appuntamento', () => {
     }
   });
 });
+
+describe('avviso del salone', () => {
+  const avviso = { tipo: 'avviso', avviso_id: ID };
+
+  it('apre il suo dettaglio al cliente, niente dove ora c è lo staff', () => {
+    ricordaStaffSulTelefono(false);
+    expect(percorsoDellaNotifica(avviso)).toBe(`/i-tuoi-avvisi/${ID}`);
+    expect(mostraInPrimoPiano(avviso, 0)).toBe(true);
+    ricordaStaffSulTelefono(true);
+    expect(percorsoDellaNotifica(avviso)).toBeNull();
+    ricordaStaffSulTelefono(false);
+  });
+
+  it.each([[undefined], [7], ['../profilo'], ['']])('un id rovinato non apre niente: %j', (id) => {
+    expect(percorsoDellaNotifica({ tipo: 'avviso', avviso_id: id })).toBeNull();
+  });
+});

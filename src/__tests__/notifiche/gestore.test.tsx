@@ -308,3 +308,25 @@ describe('carta piena e fine giornata', () => {
 function notificaDi(data: unknown) {
   return { request: { content: { data } } } as never;
 }
+
+describe('avviso del salone', () => {
+  it('al ritorno in primo piano si rileggono anche gli avvisi', async () => {
+    await render(<GestoreNotifiche />);
+    await act(async () => undefined);
+    const segna = jest.spyOn(cache, 'invalidateQueries');
+    const cambio = jest.mocked(AppState.addEventListener).mock.calls.at(-1)?.[1] as (
+      s: string,
+    ) => void;
+    await act(async () => cambio('active'));
+    expect(segna.mock.calls.map((c) => c[0]?.queryKey)).toContainEqual(['miei-avvisi']);
+  });
+
+  it('l arrivo rilegge gli avvisi di chi è entrato, non gli appuntamenti', async () => {
+    const segna = jest.spyOn(cache, 'invalidateQueries');
+    await render(<GestoreNotifiche />);
+    const arrivo = jest.mocked(Notifications.addNotificationReceivedListener).mock.calls[0]?.[0];
+    segna.mockClear();
+    arrivo?.({ request: { content: { data: { tipo: 'avviso', avviso_id: ID } } } } as never);
+    expect(segna.mock.calls.map((c) => c[0]?.queryKey)).toEqual([['miei-avvisi', 'utente-1']]);
+  });
+});
