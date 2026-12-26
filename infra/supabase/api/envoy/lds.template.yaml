@@ -32,9 +32,11 @@ resources:
                   typed_config:
                     '@type': >-
                       type.googleapis.com/envoy.extensions.access_loggers.stream.v3.StdoutAccessLog
+                    # Galluccio: il percorso si scrive senza parametri. Lì passano il gettone dei
+                    # calendari collegati e i codici di conferma di Auth, che aprono qualcosa a chi li legge.
                     log_format:
                       text_format_source:
-                        inline_string: "%DOWNSTREAM_REMOTE_ADDRESS_WITHOUT_PORT% - - [%START_TIME(%d/%b/%Y:%H:%M:%S %z)%] \"%REQ(:METHOD)% %REQ(X-ENVOY-ORIGINAL-PATH?:PATH)% %PROTOCOL%\" %RESPONSE_CODE% %BYTES_SENT% \"%REQ(REFERER)%\" \"%REQ(USER-AGENT)%\"\n"
+                        inline_string: "%DOWNSTREAM_REMOTE_ADDRESS_WITHOUT_PORT% - - [%START_TIME(%d/%b/%Y:%H:%M:%S %z)%] \"%REQ(:METHOD)% %PATH(NQ:ORIG_OR_PATH)% %PROTOCOL%\" %RESPONSE_CODE% %BYTES_SENT% \"%REQ(REFERER)%\" \"%REQ(USER-AGENT)%\"\n"
 
               route_config:
                 name: supabase_route
@@ -485,6 +487,39 @@ resources:
                                           name: apikey
                                           string_match:
                                             exact: '${SERVICE_ROLE_KEY_ASYMMETRIC}'
+
+                      # Galluccio: il file dei calendari collegati (migrazione 0088, ADR 0008). Senza
+                      # chiave, perché i calendari non mandano intestazioni: apre solo il gettone.
+                      # Solo in lettura e solo questo percorso esatto; il resto passa dalla rotta sotto.
+                      - name: rest-v1-calendario-open
+                        match:
+                          path: /rest/v1/rpc/calendario
+                          headers:
+                            - name: ':method'
+                              string_match:
+                                safe_regex:
+                                  regex: GET|HEAD
+                        route:
+                          cluster: rest
+                          prefix_rewrite: /rpc/calendario
+                          timeout: 15s
+                        typed_per_filter_config:
+                          envoy.filters.http.basic_auth:
+                            '@type': >-
+                              type.googleapis.com/envoy.config.route.v3.FilterConfig
+                            disabled: true
+                          envoy.filters.http.rbac:
+                            '@type': >-
+                              type.googleapis.com/envoy.extensions.filters.http.rbac.v3.RBACPerRoute
+                            rbac:
+                              rules:
+                                action: ALLOW
+                                policies:
+                                  allow_all:
+                                    permissions:
+                                      - any: true
+                                    principals:
+                                      - any: true
 
                       - name: rest-v1-protected
                         match:
