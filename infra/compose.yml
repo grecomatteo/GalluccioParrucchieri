@@ -147,6 +147,9 @@ services:
       PGRST_ADMIN_SERVER_HOST: localhost
       PGRST_JWT_SECRET: ${JWT_JWKS}
       PGRST_APP_SETTINGS_JWT_EXP: ${JWT_EXPIRY:-3600}
+      # Il livello di partenza scrive le richieste finite in errore con tutto l'indirizzo: nei
+      # calendari collegati lì c'è il gettone (0088). Gli errori restano nel registro del database.
+      PGRST_LOG_LEVEL: crit
     command: ['postgrest']
 
   realtime:

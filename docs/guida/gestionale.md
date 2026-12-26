@@ -187,6 +187,7 @@ Schermata 39, `salone/calendari.tsx`, per tutto lo staff: ognuno i suoi appuntam
 - **Chiudere il pannello** toccando fuori si può solo dopo aver copiato o aperto l'indirizzo; "Fatto" c'è sempre.
 - **Rigenera e Scollega** chiedono conferma: l'indirizzo in uso smette subito.
 - **Aggiornamento**: lo decide il calendario esterno, anche dopo un giorno, e la schermata lo dice.
+- **Prima del rilascio con questa schermata**: in produzione vanno fatti i controlli di [HTTPS e `webcal://`](produzione.md), o il gettone potrebbe viaggiare in chiaro. L'app non ha un interruttore per spegnerla.
 
 `expo-clipboard` è un modulo nativo: è già in Expo Go, ma una build di sviluppo fatta prima va rifatta.
 

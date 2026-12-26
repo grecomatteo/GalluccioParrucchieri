@@ -1179,6 +1179,7 @@ export type Database = {
       };
       appuntamento_salone: { Args: { appuntamento_id: string }; Returns: Json };
       avvisi_telegram: { Args: Record<PropertyKey, never>; Returns: Json };
+      calendario: { Args: { g?: string }; Returns: unknown };
       cambia_calendario: {
         Args: { id: string; mostra_nome: boolean; nome: string };
         Returns: Json;
