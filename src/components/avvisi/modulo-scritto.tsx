@@ -50,7 +50,6 @@ import {
   type GruppoAvviso,
   type ValoriScritto,
 } from '@/lib/gestionale';
-import { avvisiAttivi } from '@/lib/gestionale/avvisi-attivi';
 import { giornoNelSalone } from '@/lib/gestionale/giorni';
 import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
 import { adessoServer } from '@/lib/orologio';
@@ -70,7 +69,6 @@ const momenti = [
   { valore: 'dopo', titolo: 'Scegli quando' },
   { valore: 'subito', titolo: 'Adesso' },
 ] as const;
-const testoNonAttivi = 'Si potrà inviare con il prossimo aggiornamento.';
 const testoGiaArrivato =
   'Il primo invio era arrivato, con il testo di prima. Le tue modifiche sono ancora qui: salva per cambiarlo.';
 /** I campi scritti: il primo con un errore prende il fuoco. */
@@ -198,12 +196,11 @@ export function ModuloScritto({
       // Il numero della conferma è di adesso, non di quando si è scelto il gruppo.
       conto.riprova();
       setDaConfermare(esito.dati);
-    } else if (!avvisiAttivi) setAvviso({ testo: testoNonAttivi, tipo: 'informazione' });
-    else void invia(esito.dati);
+    } else void invia(esito.dati);
   }
 
   async function invia(dati: DaSalvare) {
-    if (occupato.current || !avvisiAttivi) return;
+    if (occupato.current) return;
     occupato.current = true;
     setInCorso(true);
     try {
@@ -287,12 +284,6 @@ export function ModuloScritto({
       }
     >
       <Titolo livello="m">{base ? 'Avviso.' : 'Nuovo avviso.'}</Titolo>
-      {avvisiAttivi ? null : (
-        <AvvisoInLinea tipo="informazione">
-          Per ora puoi solo provare: il testo non si salva e non parte niente. Si potrà inviare con
-          il prossimo aggiornamento.
-        </AvvisoInLinea>
-      )}
       <AnteprimaAvviso avviso={mostrato} />
       <CampoConNome
         rif={rif('titolo')}
@@ -472,13 +463,10 @@ export function ModuloScritto({
           <Testo colore="testoSecondario">
             {`Parte ${alleOre(new Date(adesso.getTime() + minutiPerRipensarci * 60_000), fuso)}. Fino ad allora lo puoi annullare dall’elenco.`}
           </Testo>
-          {avvisiAttivi ? null : (
-            <AvvisoInLinea tipo="informazione">{testoNonAttivi}</AvvisoInLinea>
-          )}
           <Pulsante
             titolo="Sì, invia"
             inCaricamento={inCorso}
-            disattivato={soloLettura || !avvisiAttivi}
+            disattivato={soloLettura}
             onPress={() => {
               if (daConfermare) void invia(daConfermare);
             }}

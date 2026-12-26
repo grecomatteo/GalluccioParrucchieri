@@ -36,12 +36,6 @@ jest.mock('@/lib/sessione', () => ({
   useSessione: () => ({ sessione: { user: { id: 'u1' } }, caricamento: false, configurato: true }),
 }));
 jest.mock('@/lib/supabase', () => ({ supabase: jest.fn() }));
-const mockAttivi = { si: true };
-jest.mock('@/lib/gestionale/avvisi-attivi', () => ({
-  get avvisiAttivi() {
-    return mockAttivi.si;
-  },
-}));
 jest.mock('@/lib/salone', () => ({
   ...jest.requireActual('@/lib/salone'),
   useSalone: () => ({ data: { fuso: 'Europe/Rome' } }),
@@ -111,7 +105,6 @@ function salvaDavvero(v: Valori): Esito {
 beforeEach(() => {
   jest.useFakeTimers({ now: new Date('2026-12-26T10:00:00Z') });
   jest.clearAllMocks();
-  mockAttivi.si = true;
   mockVista.si = true;
   azzeraStatoRete();
   righe = [riga()];
@@ -168,20 +161,6 @@ async function scrivi(
 }
 
 describe('un avviso nuovo', () => {
-  it('finché la spedizione non è pronta non si programma e non si invia', async () => {
-    mockAttivi.si = false;
-    await apri(<SchermataAvvisoScritto id={null} />);
-    await scrivi();
-    await premi('salva-avviso');
-    expect(screen.getByText('Si potrà inviare con il prossimo aggiornamento.')).toBeTruthy();
-    await premi('quando-subito');
-    await premi('salva-avviso');
-    expect(screen.getByTestId('conferma-invia')).toBeDisabled();
-    await premi('conferma-invia');
-    await passa(0);
-    expect(salva).not.toHaveBeenCalled();
-  });
-
   it('si programma per domani alle 10 e torna all’elenco', async () => {
     await apri(<SchermataAvvisoScritto id={null} />);
     await scrivi();
@@ -420,15 +399,6 @@ describe('uno programmato', () => {
     await premi('salva-avviso');
     await passa(0);
     expect(righe[0]).toMatchObject({ titolo: 'Titolo mio', testo: 'Testo scritto dall’altro.' });
-  });
-
-  it('finché la spedizione non è pronta non si salva nemmeno una modifica', async () => {
-    mockAttivi.si = false;
-    await apri(<SchermataAvvisoScritto id="a1" />);
-    await fireEvent.changeText(await screen.findByTestId('campo-titolo'), 'Titolo mio');
-    await premi('salva-avviso');
-    await passa(0);
-    expect(salva).not.toHaveBeenCalled();
   });
 
   it('partito mentre lo si cambiava: lo dice e mostra il riepilogo', async () => {
