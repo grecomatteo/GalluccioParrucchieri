@@ -67,7 +67,8 @@ export function categorieSceglibili(
 // ---------------------------------------------------------------------------------------------
 // Errori
 
-export type CampoContenuto = 'permesso' | 'foto' | 'categoria' | 'barbiere' | 'nome';
+export type CampoContenuto =
+  'permesso' | 'foto' | 'categoria' | 'barbiere' | 'nome' | 'descrizione' | 'prezzo' | 'quantita';
 
 /**
  * Cosa fa il modulo dopo un errore:
@@ -115,7 +116,30 @@ const perCodice: Record<string, ErroreContenuto> = {
     azione: 'avviso',
     testo: 'Il salone ha già 500 foto, il massimo. Togline qualcuna e riprova.',
   },
-  nome_non_valido: { azione: 'campo', campo: 'nome', testo: 'Scrivi un nome da 2 a 30 caratteri.' },
+  nome_non_valido: {
+    azione: 'campo',
+    campo: 'nome',
+    testo: 'Questo nome non va: controlla le lettere e la lunghezza.',
+  },
+  descrizione_non_valida: {
+    azione: 'campo',
+    campo: 'descrizione',
+    testo: 'La descrizione è al massimo di 140 caratteri, senza simboli strani.',
+  },
+  prezzo_non_valido: {
+    azione: 'campo',
+    campo: 'prezzo',
+    testo: 'Il prezzo va da 0,01 a 999,99 €.',
+  },
+  quantita_non_valida: {
+    azione: 'campo',
+    campo: 'quantita',
+    testo: 'Scrivi quanto contiene, oppure scegli "A pezzo".',
+  },
+  troppi_prodotti: {
+    azione: 'avviso',
+    testo: 'In vetrina ci sono già 100 prodotti, il massimo. Togline qualcuno e riprova.',
+  },
   nome_doppio: { azione: 'campo', campo: 'nome', testo: 'C’è già una voce con questo nome.' },
   troppe_categorie: {
     azione: 'avviso',

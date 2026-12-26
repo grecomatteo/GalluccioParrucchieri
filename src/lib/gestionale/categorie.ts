@@ -77,8 +77,9 @@ async function dopoLaScrittura(client: QueryClient, idUtente: string | null, err
   rileggiPubblici(client);
   if (!idUtente) return;
   if (errore !== null) ruoloSeServe(client, idUtente, errore);
-  // Ogni foto porta il nome del suo tipo di taglio.
+  // Ogni foto porta il nome del suo tipo di taglio, ogni prodotto quello del suo reparto.
   void client.invalidateQueries({ queryKey: chiaviGestionale.lavori(idUtente) });
+  void client.invalidateQueries({ queryKey: chiaviGestionale.vetrina(idUtente) });
   await client.invalidateQueries({ queryKey: chiaviGestionale.categorie(idUtente) });
 }
 

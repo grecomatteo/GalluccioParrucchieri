@@ -69,6 +69,7 @@ export * from './settimana';
 export * from './tempo-reale';
 export * from './timbri';
 export * from './valori-salone';
+export * from './vetrina';
 
 /**
  * Ogni quanto si rilegge l'agenda aperta: il ripiego del tempo reale (T3-03, `tempo-reale.ts`),
