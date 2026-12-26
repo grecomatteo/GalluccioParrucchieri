@@ -75,11 +75,14 @@ insert into auth.identities (provider_id, user_id, identity_data, provider, crea
 values ('g-ivo', :'ivo', '{"sub": "g-ivo"}', 'google', now(), now());
 select is(pg_temp.storia(:'ivo'), 'promozioni sì registrazione v1, promozioni no registrazione -',
   'consenso di un indirizzo mai confermato: spento quando il titolare entra con Google');
--- Chi ha confermato l'indirizzo e poi collega Google tiene la sua scelta.
-update auth.users set email_confirmed_at = now() where id = :'anna';
+-- Chi ha confermato l'indirizzo e poi collega Google tiene la sua scelta. La conferma spegne il
+-- consenso della registrazione (0090); lui lo riaccende.
+select tests.crea_utente('rita@example.com') as rita \gset
+update auth.users set email_confirmed_at = now() where id = :'rita';
+update public.profili set consenso_promozioni = true where id = :'rita';
 insert into auth.identities (provider_id, user_id, identity_data, provider, created_at, updated_at)
-values ('g-anna', :'anna', '{"sub": "g-anna"}', 'google', now(), now());
-select is(pg_temp.consensi(:'anna'), 't f', 'indirizzo confermato: collegare Google non cambia il consenso');
+values ('g-rita', :'rita', '{"sub": "g-rita"}', 'google', now(), now());
+select is(pg_temp.consensi(:'rita'), 't f', 'indirizzo confermato: collegare Google non cambia il consenso');
 
 -- Il server: niente date ritoccate, niente consensi senza traccia.
 update public.profili set consenso_promozioni_il = '2020-01-01', consenso_abitudini_il = '2020-01-01' where id = :'anna';
