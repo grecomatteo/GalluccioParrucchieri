@@ -92,6 +92,16 @@ export default function RootLayout() {
                         options={{ headerShown: false }}
                       />
                       <Stack.Screen
+                        name="lavori"
+                        dangerouslySingular
+                        options={{ headerShown: false }}
+                      />
+                      <Stack.Screen
+                        name="vetrina"
+                        dangerouslySingular
+                        options={{ headerShown: false }}
+                      />
+                      <Stack.Screen
                         name="informativa"
                         options={{
                           ...paginaLegale,

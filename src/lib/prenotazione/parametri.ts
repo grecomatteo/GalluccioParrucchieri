@@ -32,3 +32,8 @@ export function rottaRiprenota({
   if (!servizio) return '/prenota';
   return { pathname: '/prenota/orario', params: { servizio, barbiere } };
 }
+
+/** Prenota dal passo 1, con il barbiere di una foto già scelto ("Prenota con Andrea"). */
+export function rottaPrenotaCon(barbiere: string | null): Href {
+  return barbiere ? { pathname: '/prenota', params: { barbiere } } : '/prenota';
+}

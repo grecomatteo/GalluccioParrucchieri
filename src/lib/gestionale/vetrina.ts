@@ -206,18 +206,24 @@ export async function mandaProdotto(
   }
 }
 
-export async function togliProdotto(client: ClientSupabase, id: string): Promise<void> {
+export async function togliProdotto(
+  client: ClientSupabase,
+  prodotto: Pick<ProdottoSalone, 'id' | 'foto'>,
+): Promise<void> {
   const data = await insisti(
     async (segnale) => {
-      const esito = await client.rpc('togli_prodotto', { prodotto: id }).abortSignal(segnale);
+      const esito = await client
+        .rpc('togli_prodotto', { prodotto: prodotto.id })
+        .abortSignal(segnale);
       if (esito.error) throw esito.error;
       return esito.data;
     },
     (errore) => !rifiutoCerto(errore),
   );
   const file = oggetto(data)?.file;
-  const percorsi = Array.isArray(file) ? file.filter((f) => typeof f === 'string') : [];
-  if (percorsi.length > 0) void cancellaFoto(client, percorsi);
+  const detti = Array.isArray(file) ? file.filter((f) => typeof f === 'string') : [];
+  // Anche la foto che l'app conosce già: se la prima risposta si è persa, la seconda è vuota.
+  void cancellaFoto(client, [...new Set([...detti, prodotto.foto])]);
 }
 
 export function ordinaProdotti(client: ClientSupabase, ids: readonly string[]): Promise<void> {
@@ -294,11 +300,11 @@ export function useTogliProdotto() {
   const client = useQueryClient();
   const idUtente = useSessione().sessione?.user.id ?? null;
   return useMutation({
-    mutationFn: async (id: string) => {
+    mutationFn: async (prodotto: ProdottoSalone) => {
       controllaRete();
-      return togliProdotto(supabase(), id);
+      return togliProdotto(supabase(), prodotto);
     },
-    onSettled: (_r, errore, id) =>
+    onSettled: (_r, errore, { id }) =>
       dopoLaScrittura(client, idUtente, errore, (prodotti) => prodotti.filter((p) => p.id !== id)),
   });
 }
