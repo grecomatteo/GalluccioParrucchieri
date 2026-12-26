@@ -214,6 +214,9 @@ function Modulo({
       const ancora = await cancellazione.mutateAsync({ lavoro, rimasti });
       setTogliere(false);
       setRimasti(ancora);
+      if (ancora.length > 0 && rimasti.length > 0) {
+        setAvviso('Il file non si è ancora cancellato. Controlla la connessione e riprova.');
+      }
       if (ancora.length === 0) torna();
     } catch (errore) {
       setTogliere(false);
@@ -547,9 +550,10 @@ function FileRimasto({
         <Testo colore="testoSecondario">
           La foto non si vede più nell’app e sul sito, ma il suo file non si è ancora cancellato:
           chi ha l’indirizzo può aprirlo. Riprova adesso. Se esci, ci riproviamo quando riapri “Foto
-          dei lavori”.
+          dei lavori”, ma non prima di un’ora.
         </Testo>
       </View>
+      {avviso ? <AvvisoInLinea tipo="errore">{avviso}</AvvisoInLinea> : null}
     </Contenitore>
   );
 }

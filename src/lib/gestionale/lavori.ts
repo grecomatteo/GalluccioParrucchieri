@@ -338,7 +338,7 @@ export function useTogliLavoro() {
     },
     onSettled: (rimasti, errore, { lavoro }) => {
       dopoLaScrittura(client, idUtente, errore, (pagine) => senzaLavoro(pagine, lavoro.id));
-      // Rileggendo l'elenco parte anche la pulizia degli orfani.
+      // Rileggendo l'elenco parte anche la pulizia degli orfani (file caricati da più di un'ora).
       if (rimasti && rimasti.length > 0 && idUtente) {
         void client.invalidateQueries({ queryKey: chiaviGestionale.lavori(idUtente) });
       }

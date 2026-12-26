@@ -9,8 +9,11 @@ import { Testo } from '@/components/testo';
 import { tema } from '@/theme';
 import { scalaMassimaControlli, useInColonna, useScalaTesto } from '@/theme/scala-sito';
 
+/** Lato (con il testo normale) sotto cui il nome del barbiere e "Nascosto" si taglierebbero. */
+const latoMinimo = 100;
+
 /**
- * Tre tessere per riga; due con il testo grande o la finestra strettissima, quattro dove c'è posto.
+ * Tre tessere per riga; due con il testo grande o sui telefoni stretti, quattro dove c'è posto.
  * Si misura il posto vero (`misura`, sulla vista che contiene la griglia): accanto può esserci la
  * barra laterale. Finché non è misurato vale la finestra.
  */
@@ -19,19 +22,20 @@ export function useGriglia() {
   const [misurata, setMisurata] = useState<number | null>(null);
   const width = Math.min(misurata ?? finestra, finestra);
   const grande = useInColonna();
-  const colonne = grande ? 2 : width >= tema.larghezza.lettura ? 4 : 3;
+  const scala = useScalaTesto();
   const contenuto =
     Math.min(width, tema.larghezza.lettura) - 2 * tema.spazio.margineSchermata + tema.spazio.xs;
+  // Per difetto: un decimo di punto in più manderebbe l'ultima tessera fuori dalla riga.
+  const latoCon = (colonne: number) =>
+    Math.max(0, Math.floor(contenuto / colonne - tema.spazio.xs));
+  const colonne =
+    grande || latoCon(3) < latoMinimo * scala ? 2 : width >= tema.larghezza.lettura ? 4 : 3;
   return {
     colonne,
-    // Per difetto: un decimo di punto in più manderebbe l'ultima tessera fuori dalla riga.
-    lato: Math.max(0, Math.floor(contenuto / colonne - tema.spazio.xs)),
+    lato: latoCon(colonne),
     misura: (e: LayoutChangeEvent) => setMisurata(e.nativeEvent.layout.width),
   };
 }
-
-/** Lato (con il testo normale) sotto cui "Nascosto" non sta nella tessera: resta la sola icona. */
-const latoPerScritta = 100;
 
 const stileTessera = {
   aspectRatio: 1,
@@ -100,7 +104,6 @@ export function TesseraFoto({
   onPress: () => void;
   testID: string;
 }) {
-  const scala = Math.min(useScalaTesto(), scalaMassimaControlli);
   return (
     <Pressable
       onPress={onPress}
@@ -129,16 +132,14 @@ export function TesseraFoto({
         }}
       >
         {scritta ? <Targhetta testo={scritta} /> : null}
-        {nascosta ? (
-          <Targhetta testo={lato < latoPerScritta * scala ? null : 'Nascosto'} icona="nascondi" />
-        ) : null}
+        {nascosta ? <Targhetta testo="Nascosto" icona="nascondi" /> : null}
       </View>
     </Pressable>
   );
 }
 
 /** Una scritta sopra una foto: ha un fondo pieno suo, così si legge su qualunque foto. */
-function Targhetta({ testo, icona }: { testo: string | null; icona?: NomeIcona }) {
+function Targhetta({ testo, icona }: { testo: string; icona?: NomeIcona }) {
   return (
     <View
       style={{
@@ -152,16 +153,14 @@ function Targhetta({ testo, icona }: { testo: string | null; icona?: NomeIcona }
       }}
     >
       {icona ? <Icona nome={icona} misura="blocco" colore="testoSecondario" decorativa /> : null}
-      {testo === null ? null : (
-        <Testo
-          stile="bloccoDettaglio"
-          numberOfLines={1}
-          maxFontSizeMultiplier={scalaMassimaControlli}
-          style={{ flexShrink: 1 }}
-        >
-          {testo}
-        </Testo>
-      )}
+      <Testo
+        stile="bloccoDettaglio"
+        numberOfLines={1}
+        maxFontSizeMultiplier={scalaMassimaControlli}
+        style={{ flexShrink: 1 }}
+      >
+        {testo}
+      </Testo>
     </View>
   );
 }

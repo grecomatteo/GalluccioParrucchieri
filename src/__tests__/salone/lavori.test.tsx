@@ -437,7 +437,7 @@ describe('foto pubblicata', () => {
     expect(router.back).not.toHaveBeenCalled();
     await tocca('cancella-file-rimasto');
     await waitFor(() => expect(quante('storage:remove')).toHaveLength(4));
-    expect(screen.getByTestId('file-rimasto')).toBeOnTheScreen();
+    expect(await screen.findByText(/Il file non si è ancora cancellato/)).toBeOnTheScreen();
     funziona = true;
     await tocca('cancella-file-rimasto');
     await waitFor(() => expect(router.back).toHaveBeenCalledTimes(1));
