@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { adessoServer } from '@/lib/orologio';
+import { useSalone } from '@/lib/salone';
 
 import { oggiNelSalone } from './giorni';
 
@@ -101,4 +102,13 @@ export function useAdessoDelGiorno(
     return nuovo;
   }
   return letto;
+}
+
+/**
+ * Il fuso del salone e l'ora del server, al minuto: per dire se un'ora di oggi è già passata. Fermo
+ * se la schermata non è in vista.
+ */
+export function useMinutoSalone(attiva: boolean): { fuso: string | undefined; adesso: Date } {
+  const fuso = useSalone().data?.fuso;
+  return { fuso, adesso: new Date(useMinuto(attiva)) };
 }

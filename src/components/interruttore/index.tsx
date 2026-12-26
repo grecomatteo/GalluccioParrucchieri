@@ -59,24 +59,57 @@ export function Interruttore({
         <Testo stile="riga">{etichetta}</Testo>
         {descrizione ? <Testo stile="secondario">{descrizione}</Testo> : null}
       </View>
-      <Switch
-        testID="interruttore-levetta"
-        value={acceso}
-        onValueChange={onCambia}
-        disabled={disattivato}
-        // Spento, il binario è bordo-forte (3:1 sul fondo): con superficie-alta quasi non si vedeva.
-        trackColor={{ false: tema.colori.bordoForte, true: tema.colori.oro }}
-        thumbColor={tema.colori.testo}
-        ios_backgroundColor={tema.colori.bordoForte}
-        {...(sulSito
-          ? { ...propsSoloSito, accessibilityLabel: nome }
-          : {
-              accessible: false,
-              importantForAccessibility: 'no-hide-descendants' as const,
-              accessibilityElementsHidden: true,
-            })}
+      <Levetta
+        nome={nome}
+        acceso={acceso}
+        onCambia={onCambia}
+        disattivato={disattivato}
+        dentroUnaRiga
       />
     </Pressable>
+  );
+}
+
+type PropsLevetta = {
+  /** Il nome per lo screen reader: accanto la scritta c'è, ma non è collegata. */
+  nome: string;
+  acceso: boolean;
+  onCambia: (acceso: boolean) => void;
+  disattivato?: boolean;
+  /** Su iPhone e Android l'interruttore è la riga intera: la levetta si nasconde allo screen reader. */
+  dentroUnaRiga?: boolean;
+  testID?: string;
+};
+
+/** La sola levetta, per una riga che si apre toccandola e si accende dalla levetta (Avvisi). */
+export function Levetta({
+  nome,
+  acceso,
+  onCambia,
+  disattivato = false,
+  dentroUnaRiga = false,
+  testID = 'interruttore-levetta',
+}: PropsLevetta) {
+  const nascosta = dentroUnaRiga && Platform.OS !== 'web';
+  return (
+    <Switch
+      testID={testID}
+      value={acceso}
+      onValueChange={onCambia}
+      disabled={disattivato}
+      // Spento, il binario è bordo-forte (3:1 sul fondo): con superficie-alta quasi non si vedeva.
+      trackColor={{ false: tema.colori.bordoForte, true: tema.colori.oro }}
+      thumbColor={tema.colori.testo}
+      ios_backgroundColor={tema.colori.bordoForte}
+      {...(Platform.OS === 'web' ? propsSoloSito : {})}
+      {...(nascosta
+        ? {
+            accessible: false,
+            importantForAccessibility: 'no-hide-descendants' as const,
+            accessibilityElementsHidden: true,
+          }
+        : { accessibilityLabel: nome })}
+    />
   );
 }
 

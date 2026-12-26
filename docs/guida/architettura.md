@@ -68,7 +68,7 @@ _layout.tsx               pila principale; monta sessione e livello dati; ErrorB
   profilo/                profilo (/profilo) e dati personali (/profilo/dati); richiede l'accesso
 accesso/…                 benvenuto, email, registrazione, codice, password
 (gestionale)/_layout.tsx  gestionale dello staff, solo per chi ha un ruolo: Agenda · Clienti · Avvisi · Salone ([gestionale](gestionale.md))
-  agenda/, clienti.tsx, avvisi.tsx, salone/
+  agenda/, clienti/, avvisi/, salone/
 informativa.tsx           /informativa, pubblica
 termini.tsx               /termini, pubblica
 (sviluppo)/catalogo.tsx   catalogo dei componenti, solo in sviluppo
