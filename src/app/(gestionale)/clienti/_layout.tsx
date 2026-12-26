@@ -60,6 +60,11 @@ export default function LayoutClienti() {
             <Stack.Screen name="[id]" dangerouslySingular options={{ title: 'Cliente' }} />
             <Stack.Screen name="leggi-qr" dangerouslySingular options={{ title: 'Leggi il QR' }} />
             <Stack.Screen
+              name="collega"
+              dangerouslySingular
+              options={{ title: 'Collega un cliente' }}
+            />
+            <Stack.Screen
               name="prenota"
               dangerouslySingular
               options={{ title: 'Nuovo appuntamento' }}

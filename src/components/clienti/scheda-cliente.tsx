@@ -53,6 +53,8 @@ export type PropsSchedaCliente = {
   onIndietro: () => void;
   onPrenota: (id: string) => void;
   onLeggiQr: () => void;
+  /** Collega a un account: solo il proprietario, su chi non ha l'app. */
+  onCollega: (id: string) => void;
 };
 
 export function SchedaCliente({
@@ -61,6 +63,7 @@ export function SchedaCliente({
   onIndietro,
   onPrenota,
   onLeggiQr,
+  onCollega,
 }: PropsSchedaCliente) {
   const lettura = useSchedaCliente(id, { attiva });
   const salone = useSalone();
@@ -103,6 +106,15 @@ export function SchedaCliente({
             </AvvisoInLinea>
           ) : null}
           <Contatti scheda={scheda} />
+          {scheda.candidati ? (
+            <Pulsante
+              titolo="Collega a un account"
+              variante="secondario"
+              disattivato={soloLettura}
+              onPress={() => onCollega(scheda.id)}
+              testID="collega-account"
+            />
+          ) : null}
           <Riquadri scheda={scheda} fuso={fuso} adesso={new Date(minuto)} />
           <CartaEStorico
             key={scheda.id}
