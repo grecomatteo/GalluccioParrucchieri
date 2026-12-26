@@ -595,7 +595,7 @@ La risposta conta i clienti guardati, **compresi i saltati** di un avviso scritt
 - **Compleanno:** chi è nato il 29 febbraio riceve gli auguri il 28 negli anni che non hanno il 29. `private.auguri_compleanno` blocca un secondo augurio per 300 giorni, anche cambiando la data di nascita.
 - **Onomastici:** `private.onomastici`, 200 nomi con una data sola (dati nella 0085). Vince il nome intero ("maria teresa"), poi la prima parola. Un nome con più date ugualmente comuni non c'è. Per aggiungerne o correggerne uno basta una riga: `insert into private.onomastici values ('nome senza accenti', mese, giorno)`.
 - **Lock:** serratura del motore → `avvisi` → `profili` (`for key share skip locked`: un account che si elimina si salta) → `avvisi_ricevuti`. Fermare un avviso segue lo stesso ordine.
-- **Tempi** con 8.000 clienti: da 55 a 130 ms per 500 auguri, anche con molti lotti di fila sulla stessa connessione, 10 ms il giorno di Natale dopo l'invio, 1 ms quando non c'è niente. Chi ha già avuto l'avviso si toglie con `not in`, non con `not exists`: durante l'invio le statistiche sono ancora ferme a prima, il piano sceglieva un ciclo annidato e ogni lotto era più lento del precedente.
+- **Tempi** con 8.000 clienti: da 55 a 130 ms per 500 auguri, anche con molti lotti di fila sulla stessa connessione, 8 ms il giorno di Natale dopo l'invio, 1 ms quando non c'è niente. Chi ha già avuto l'avviso si toglie con `not in`, non con `not exists`: durante l'invio le statistiche sono ancora ferme a prima, il piano sceglieva un ciclo annidato e ogni lotto era più lento del precedente.
 
 ### Elenchi lunghi (oltre 1000 righe)
 
