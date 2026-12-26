@@ -18,7 +18,7 @@ export default function MioAvviso() {
   const router = useRouter();
   const id = parametroUuid(useLocalSearchParams<{ id?: string | string[] }>().id);
   useEffect(() => {
-    if (id === null) router.replace('/i-tuoi-avvisi');
+    if (id === null) router.dismissTo('/i-tuoi-avvisi');
   }, [id, router]);
 
   const indietro = () => tornaIndietro('/i-tuoi-avvisi');
@@ -33,8 +33,12 @@ export default function MioAvviso() {
           <DettaglioMioAvviso
             id={id}
             onIndietro={indietro}
+            // Prenota è una scheda del menu: si torna alle schede che ci sono, senza impilarne
+            // altre. La vetrina è una pagina a sé e si apre sopra.
             onAzione={(azione) =>
-              router.navigate(azione === 'prenota' ? '/prenota' : ('/vetrina' as Href))
+              azione === 'prenota'
+                ? router.dismissTo('/prenota')
+                : router.navigate('/vetrina' as Href)
             }
           />
         )}

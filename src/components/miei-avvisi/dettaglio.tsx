@@ -10,6 +10,7 @@ import { Pulsante } from '@/components/pulsante';
 import { SchermataTestata } from '@/components/schermata-testata';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
+import { useAdessoDelGiorno } from '@/lib/gestionale/adesso';
 import {
   giornoSconto,
   quandoArrivato,
@@ -36,7 +37,9 @@ export function DettaglioMioAvviso({ id, onIndietro, onAzione }: Props) {
   const fuso = salone.data?.fuso;
   const avviso = miei.data?.avvisi.find((a) => a.id === id);
   useRileggiSeMancaAvviso(miei, avviso !== undefined);
-  useSegnaLetti(avviso && !avviso.letto ? [id] : [], useIsFocused());
+  const inVista = useIsFocused();
+  const { adesso } = useAdessoDelGiorno(fuso, inVista);
+  useSegnaLetti(avviso && !avviso.letto ? [id] : [], inVista);
 
   if ((miei.isError && !avviso) || (salone.isError && !fuso)) {
     return (
@@ -80,9 +83,9 @@ export function DettaglioMioAvviso({ id, onIndietro, onAzione }: Props) {
       }
     >
       {/* Sotto il titolo: sopra, l'accento di una maiuscola ("È da un po’") la toccherebbe. */}
-      <Testo stile="secondario">{quandoArrivato(avviso.arrivatoIl, fuso)}</Testo>
+      <Testo stile="secondario">{quandoArrivato(avviso.arrivatoIl, fuso, adesso)}</Testo>
       <Testo>{avviso.testo}</Testo>
-      {!sconto ? null : scontoValido(sconto.finoAl, fuso) ? (
+      {!sconto ? null : scontoValido(sconto.finoAl, fuso, adesso) ? (
         <CardEvidenziata
           testID="sconto-valido"
           etichetta="Sconto sul prossimo taglio"

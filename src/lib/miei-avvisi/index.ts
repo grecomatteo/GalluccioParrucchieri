@@ -5,7 +5,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
-import { adessoServer } from '@/lib/orologio';
+import { riprovaSeServe } from '@/lib/appuntamenti';
 import { leggiIstante } from '@/lib/salone/appuntamento';
 import { nomeMese, partiNelFuso, stessoGiorno } from '@/lib/salone/fuso';
 import { useSessione } from '@/lib/sessione';
@@ -81,6 +81,7 @@ export function useMieiAvvisi() {
     queryKey: chiaviMieiAvvisi.miei(idUtente ?? ''),
     queryFn: () => leggiMieiAvvisi(supabase()),
     enabled: idUtente !== null,
+    retry: riprovaSeServe,
   });
 }
 
@@ -139,8 +140,12 @@ export function nomeCampanella(daLeggere: number): string {
 const giornoEMese = (giorno: number, mese: number) =>
   `${giorno === 1 ? '1º' : giorno} ${nomeMese(mese)}`;
 
-/** "Oggi", "Ieri", "9 dicembre", "9 dicembre 2025": nel calendario del salone. */
-export function quandoArrivato(arrivatoIl: Date, fuso: string, adesso = adessoServer()): string {
+/**
+ * "Oggi", "Ieri", "9 dicembre", "9 dicembre 2025": nel calendario del salone. `adesso` lo passa chi
+ * disegna, da `useAdessoDelGiorno`: letto qui dentro, il React Compiler terrebbe il primo valore e
+ * uno sconto scaduto resterebbe valido sullo schermo.
+ */
+export function quandoArrivato(arrivatoIl: Date, fuso: string, adesso: Date): string {
   const giorno = partiNelFuso(arrivatoIl, fuso);
   const oggi = partiNelFuso(adesso, fuso);
   if (stessoGiorno(giorno, oggi)) return 'Oggi';
@@ -158,7 +163,7 @@ export function quandoArrivato(arrivatoIl: Date, fuso: string, adesso = adessoSe
 }
 
 /** Vale fino alla fine del giorno, con l'ora del server: un telefono indietro non lo allunga. */
-export function scontoValido(finoAl: string, fuso: string, adesso = adessoServer()): boolean {
+export function scontoValido(finoAl: string, fuso: string, adesso: Date): boolean {
   const { anno, mese, giorno } = partiNelFuso(adesso, fuso);
   const oggi = `${anno}-${String(mese).padStart(2, '0')}-${String(giorno).padStart(2, '0')}`;
   return oggi <= finoAl;

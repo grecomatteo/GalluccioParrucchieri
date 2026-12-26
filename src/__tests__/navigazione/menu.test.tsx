@@ -309,6 +309,7 @@ describe('menu su schermo largo (SW-01)', () => {
     const navigateToTab = await mostraMenu('carta');
 
     expect(screen.queryByRole('button', { name: 'Accedi' })).toBeNull();
+    expect(screen.getByText('Campanella')).toBeOnTheScreen();
     // Il logo è decorativo: il nome lo dice già il collegamento che lo contiene.
     expect(screen.queryByRole('image', { name: 'Galluccio Parrucchieri' })).toBeNull();
     await fireEvent.press(

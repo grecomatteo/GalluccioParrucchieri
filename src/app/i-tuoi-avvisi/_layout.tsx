@@ -23,6 +23,7 @@ export default function LayoutMieiAvvisi() {
         }}
       >
         <Stack.Screen name="index" options={{ title: 'Avvisi' }} />
+        <Stack.Screen name="scelte" options={{ title: 'Cosa ricevi' }} />
         <Stack.Screen name="[id]" dangerouslySingular options={{ title: 'Avviso' }} />
       </Stack>
     </SoloCliente>

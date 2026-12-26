@@ -9,6 +9,7 @@ import { ErroreSezione } from '@/components/home/sezione';
 import { SchermataTestata } from '@/components/schermata-testata';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
+import { useAdessoDelGiorno } from '@/lib/gestionale/adesso';
 import {
   giornoSconto,
   quandoArrivato,
@@ -30,9 +31,12 @@ export function ElencoMieiAvvisi({ onIndietro, onApri, onScelte }: Props) {
   const avvisi = miei.data?.avvisi;
 
   const daLeggere = (avvisi ?? []).filter((a) => !a.letto).map((a) => a.id);
-  useSegnaLetti(daLeggere, useIsFocused());
+  const inVista = useIsFocused();
+  const { adesso } = useAdessoDelGiorno(fuso, inVista);
+  useSegnaLetti(daLeggere, inVista);
   const [nuovi, setNuovi] = useState<readonly string[]>([]);
-  const altri = daLeggere.filter((id) => !nuovi.includes(id));
+  // Fuori vista no: un avviso letto nel dettaglio, sopra questo elenco, non è più nuovo.
+  const altri = inVista ? daLeggere.filter((id) => !nuovi.includes(id)) : [];
   if (altri.length > 0) setNuovi([...nuovi, ...altri]);
 
   const errore = (miei.isError && !avvisi) || (salone.isError && !fuso);
@@ -63,6 +67,7 @@ export function ElencoMieiAvvisi({ onIndietro, onApri, onScelte }: Props) {
               avviso={a}
               nuovo={nuovi.includes(a.id)}
               fuso={fuso}
+              adesso={adesso}
               onPress={() => onApri(a.id)}
             />
           ))}
@@ -74,34 +79,42 @@ export function ElencoMieiAvvisi({ onIndietro, onApri, onScelte }: Props) {
 }
 
 /** Lo sconto in una riga: "15% di sconto, fino al 9 gennaio". */
-function testoSconto(sconto: NonNullable<AvvisoRicevuto['sconto']>, fuso: string): string {
-  return scontoValido(sconto.finoAl, fuso)
+function testoSconto(sconto: NonNullable<AvvisoRicevuto['sconto']>, valido: boolean): string {
+  return valido
     ? `${sconto.percento}% di sconto, ${giornoSconto(sconto.finoAl, 'fino a')}`
     : 'Sconto scaduto';
+}
+
+/** Una frase per parte: il punto si aggiunge solo dove il testo non finisce già con un segno. */
+function frasi(parti: (string | null)[]): string {
+  return parti
+    .filter((p) => p !== null)
+    .map((p) => (/[.!?…]$/.test(p) ? p : `${p}.`))
+    .join(' ');
 }
 
 function Riga({
   avviso: a,
   nuovo,
   fuso,
+  adesso,
   onPress,
 }: {
   avviso: AvvisoRicevuto;
   nuovo: boolean;
   fuso: string;
+  adesso: Date;
   onPress: () => void;
 }) {
-  const quando = quandoArrivato(a.arrivatoIl, fuso);
-  const sconto = a.sconto ? testoSconto(a.sconto, fuso) : null;
-  const valido = a.sconto !== null && scontoValido(a.sconto.finoAl, fuso);
+  const quando = quandoArrivato(a.arrivatoIl, fuso, adesso);
+  const valido = a.sconto !== null && scontoValido(a.sconto.finoAl, fuso, adesso);
+  const sconto = a.sconto ? testoSconto(a.sconto, valido) : null;
   return (
     <Pressable
       testID={`avviso-${a.id}`}
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={[nuovo ? 'Nuovo' : null, a.titolo, a.testo, sconto, quando]
-        .filter(Boolean)
-        .join('. ')}
+      accessibilityLabel={frasi([nuovo ? 'Nuovo' : null, a.titolo, a.testo, sconto, quando])}
       style={({ pressed }) => ({
         gap: tema.spazio.xs,
         padding: tema.spazio.m,
@@ -156,6 +169,15 @@ function Vuoto({ onScelte }: { onScelte: () => void }) {
         testID="scegli-avvisi"
       />
     </View>
+  );
+}
+
+/** Mentre si legge la sessione: la stessa testata dell'elenco. */
+export function ElencoAvvisiSkeleton({ onIndietro }: { onIndietro: () => void }) {
+  return (
+    <SchermataTestata etichetta="Per te" onIndietro={onIndietro} titolo="Avvisi.">
+      <Attesa />
+    </SchermataTestata>
   );
 }
 

@@ -110,6 +110,7 @@ const app = {
   'appuntamenti/[id]': schermata('Appuntamento'),
   'i-tuoi-avvisi/_layout': LayoutMieiAvvisi,
   'i-tuoi-avvisi/index': schermata('I tuoi avvisi'),
+  'i-tuoi-avvisi/scelte': schermata('Cosa ricevi'),
   'i-tuoi-avvisi/[id]': schermata('Avviso ricevuto'),
   '(gestionale)/_layout': LayoutGestionale,
   '(gestionale)/agenda/_layout': LayoutAgenda,
@@ -175,6 +176,23 @@ describe('un avviso del salone', () => {
     expect(screen).toHavePathname(`/i-tuoi-avvisi/${ID}`);
     await act(async () => router.back());
     expect(screen).toHavePathname('/i-tuoi-avvisi');
+  });
+
+  it('dalle scelte si torna all elenco, da Prenota alle stesse schede', async () => {
+    await apri(cliente, '/');
+    await vai('/i-tuoi-avvisi');
+    await vai('/i-tuoi-avvisi/scelte');
+    await act(async () => router.back());
+    expect(screen).toHavePathname('/i-tuoi-avvisi');
+    await vai(`/i-tuoi-avvisi/${ID}`);
+    await act(async () => router.dismissTo('/prenota'));
+    expect(screen).toHavePathname('/prenota');
+    expect(screen.queryByText('Avviso ricevuto')).toBeNull();
+  });
+
+  it('lo staff che apre l indirizzo degli avvisi del cliente va all agenda', async () => {
+    await apri(staff, '/i-tuoi-avvisi');
+    expect(screen).toHavePathname('/agenda');
   });
 
   it('dove ora c è lo staff non apre niente', async () => {

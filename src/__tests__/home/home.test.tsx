@@ -229,6 +229,24 @@ describe('Home del cliente', () => {
   });
 });
 
+describe('campanella', () => {
+  const avvisi = { 'rpc:miei_avvisi': { data: { avvisi: [] }, error: null } };
+
+  it('c è per il cliente collegato', async () => {
+    collegato(true);
+    await mostraHome(risposte(avvisi));
+    expect(await screen.findByRole('button', { name: 'Avvisi' })).toBeOnTheScreen();
+  });
+
+  it('il visitatore non la vede e non si legge niente', async () => {
+    collegato(false);
+    const { chiamate } = await mostraHome(risposte(avvisi));
+    await screen.findByText('Luigi');
+    expect(screen.queryByTestId('campanella')).toBeNull();
+    expect(chiamate.some((c) => c.tabella === 'rpc:miei_avvisi')).toBe(false);
+  });
+});
+
 describe('dati parziali e rete assente', () => {
   it('mostra solo i contatti che ci sono', async () => {
     collegato(false);

@@ -17,6 +17,7 @@ import { ErroreSezione, Sezione } from '@/components/home/sezione';
 import { Logo } from '@/components/logo';
 import { Campanella } from '@/components/miei-avvisi/campanella';
 import { useSenzaRete } from '@/lib/dati/rete';
+import { useMieiAvvisi } from '@/lib/miei-avvisi';
 import { ColonnaCliente } from '@/lib/navigazione/colonna-cliente';
 import { useMenuInAlto } from '@/lib/navigazione/menu-cliente';
 import { useProfilo } from '@/lib/profilo';
@@ -48,6 +49,7 @@ export default function Home() {
   const barbieri = useBarbieri();
   const appuntamento = useProssimoAppuntamento();
   const profilo = useProfilo();
+  const rileggiAvvisi = useMieiAvvisi().refetch;
   const [aggiornando, setAggiornando] = useState(false);
 
   // Sul sito l'HTML statico (quello che legge Google) è la pagina pubblica: la sessione salvata si
@@ -83,7 +85,7 @@ export default function Home() {
     await Promise.allSettled([
       salone.refetch(),
       barbieri.refetch(),
-      ...(sessione ? [appuntamento.refetch(), profilo.refetch()] : []),
+      ...(sessione ? [appuntamento.refetch(), profilo.refetch(), rileggiAvvisi()] : []),
     ]);
     setAggiornando(false);
   }

@@ -1158,6 +1158,7 @@ const schermate = [
     cliente: true,
     stato: 'avvisi-spenti',
   },
+  { nome: 'i-tuoi-avvisi-scelte', percorso: '/i-tuoi-avvisi/scelte', cliente: true },
   {
     nome: 'i-tuoi-avvisi-dettaglio',
     percorso: `/i-tuoi-avvisi/${mieiAvvisi[0].id}`,

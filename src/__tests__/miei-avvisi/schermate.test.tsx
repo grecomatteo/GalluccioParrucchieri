@@ -6,6 +6,7 @@ import type { ReactElement } from 'react';
 import { clientFinto, type Risposta } from '@/aiuti-test/client-supabase-finto';
 import MioAvviso from '@/app/i-tuoi-avvisi/[id]';
 import MieiAvvisi from '@/app/i-tuoi-avvisi/index';
+import ScelteAvvisi from '@/app/i-tuoi-avvisi/scelte';
 import { Campanella } from '@/components/miei-avvisi/campanella';
 import { creaClientDati } from '@/lib/dati/client';
 import { useSessione } from '@/lib/sessione';
@@ -26,6 +27,9 @@ jest.mock('expo-router', () => ({
   useFocusEffect: (effetto: () => void | (() => void)) =>
     jest.requireActual<typeof import('react')>('react').useEffect(effetto, [effetto]),
   useRouter: () => jest.requireMock('expo-router').router,
+  Link: ({ children }: { children: unknown }) => children,
+  navigazione: { setParams: jest.fn() },
+  useNavigation: () => jest.requireMock('expo-router').navigazione,
 }));
 jest.mock(
   'react-native-safe-area-context',
@@ -45,9 +49,12 @@ jest.mock('@/lib/profilo', () => ({
 // L'ora del server, 9 dicembre 2026: quella del telefono non conta.
 jest.mock('@/lib/orologio', () => ({
   ...jest.requireActual('@/lib/orologio'),
-  adessoServer: () => new Date('2026-12-09T10:00:00Z'),
+  adessoServer: () => mockAdesso,
 }));
+let mockAdesso = new Date('2026-12-09T10:00:00Z');
 
+// Rifiutato dal server: non si riprova, quindi l'errore arriva subito.
+const rifiuto = { code: '42501', message: 'giù' };
 const A = '11111111-1111-4111-8111-111111111111';
 const B = '22222222-2222-4222-8222-222222222222';
 const ALTRUI = '33333333-3333-4333-8333-333333333333';
@@ -84,6 +91,7 @@ const mostra = (e: ReactElement) =>
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockAdesso = new Date('2026-12-09T10:00:00Z');
   cache = creaClientDati();
   cache.setDefaultOptions({ queries: { ...cache.getDefaultOptions().queries, retry: false } });
   righe = [avviso(A), avviso(B, { letto: true, creato_il: '2026-12-08T09:00:00+00:00' })];
@@ -108,7 +116,7 @@ describe('campanella', () => {
   });
 
   it('se la lettura non riesce resta, senza punto', async () => {
-    prepara({ 'rpc:miei_avvisi': { data: null, error: new Error('giù') } });
+    prepara({ 'rpc:miei_avvisi': { data: null, error: rifiuto } });
     await mostra(<Campanella />);
     await waitFor(() => expect(letture()).toBe(1));
     expect(screen.getByRole('button', { name: 'Avvisi' })).toBeOnTheScreen();
@@ -154,7 +162,7 @@ describe('elenco', () => {
   });
 
   it('se segnare non riesce non insiste e non dà errore', async () => {
-    prepara({ 'rpc:segna_avvisi_letti': { data: null, error: new Error('giù') } });
+    prepara({ 'rpc:segna_avvisi_letti': { data: null, error: rifiuto } });
     await mostra(<MieiAvvisi />);
     await waitFor(() => expect(segnati()).toHaveLength(1));
     await act(async () => undefined);
@@ -171,24 +179,140 @@ describe('elenco', () => {
     await mostra(<MieiAvvisi />);
     expect(await screen.findByText(testo)).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('scegli-avvisi'));
-    expect(router.push).toHaveBeenCalledWith('/profilo/notifiche');
+    expect(router.push).toHaveBeenCalledWith('/i-tuoi-avvisi/scelte');
   });
 
   it('un errore si può riprovare', async () => {
-    prepara({ 'rpc:miei_avvisi': { data: null, error: new Error('giù') } });
+    prepara({ 'rpc:miei_avvisi': { data: null, error: rifiuto } });
     await mostra(<MieiAvvisi />);
     expect(await screen.findByTestId('errore-avvisi')).toBeOnTheScreen();
   });
 
-  it('dopo l’uscita gli avvisi di prima non si vedono', async () => {
-    await mostra(<MieiAvvisi />);
+  it('a chi entra dopo sullo stesso telefono non si vedono gli avvisi di prima', async () => {
+    const vista = await mostra(<MieiAvvisi />);
     await screen.findByText('Titolo 1');
-    jest
-      .mocked(useSessione)
-      .mockReturnValue({ sessione: null, caricamento: false, configurato: true } as never);
-    await screen.unmount();
+    await vista.unmount();
+    prepara({ 'rpc:miei_avvisi': () => ({ data: { avvisi: [avviso(B)] }, error: null }) });
+    jest.mocked(useSessione).mockReturnValue({
+      sessione: { user: { id: 'u2' } },
+      caricamento: false,
+      configurato: true,
+    } as never);
     await mostra(<MieiAvvisi />);
     expect(screen.queryByText('Titolo 1')).toBeNull();
+    expect(await screen.findByText('Titolo 2')).toBeOnTheScreen();
+  });
+
+  it('una rilettura fallita lascia in vista gli avvisi', async () => {
+    await mostra(<MieiAvvisi />);
+    await waitFor(() => expect(segnati()).toHaveLength(1));
+    prepara({ 'rpc:miei_avvisi': { data: null, error: rifiuto } });
+    await act(async () => cache.invalidateQueries());
+    await waitFor(() => expect(letture()).toBe(1));
+    expect(screen.getByText('Titolo 1')).toBeOnTheScreen();
+    expect(screen.queryByTestId('errore-avvisi')).toBeNull();
+  });
+
+  it('se segnare non riesce la campanella resta accesa', async () => {
+    prepara({ 'rpc:segna_avvisi_letti': { data: null, error: rifiuto } });
+    await mostra(
+      <>
+        <Campanella />
+        <MieiAvvisi />
+      </>,
+    );
+    await waitFor(() => expect(segnati()).toHaveLength(1));
+    await act(async () => undefined);
+    expect(screen.getByTestId('campanella-punto')).toBeOnTheScreen();
+  });
+
+  it('una lettura partita prima di "segna letti" non riaccende la campanella', async () => {
+    // "Segna letti" e la seconda lettura restano in sospeso finché il test non le libera.
+    const letture: ((v: unknown) => void)[] = [];
+    let segnato: (v: unknown) => void = () => undefined;
+    const vecchia = { data: { avvisi: righe }, error: null };
+    const rpc = jest.fn((nome: string) => {
+      if (nome === 'segna_avvisi_letti') return new Promise((r) => (segnato = r));
+      if (letture.length === 0) {
+        letture.push(() => undefined);
+        return Promise.resolve(vecchia);
+      }
+      return new Promise((r) => letture.push(r));
+    });
+    jest.mocked(supabase).mockReturnValue({ rpc } as never);
+    await mostra(
+      <>
+        <Campanella />
+        <MieiAvvisi />
+      </>,
+    );
+    await screen.findByTestId('campanella-punto');
+    await act(async () => void cache.invalidateQueries());
+    await waitFor(() => expect(letture).toHaveLength(2));
+    await act(async () => segnato({ data: null, error: null }));
+    // Annullata, e rifatta dopo.
+    await waitFor(() => expect(letture).toHaveLength(3));
+    // TanStack Query avvisa le schermate un attimo dopo aver cambiato la cache.
+    await waitFor(() => expect(screen.queryByTestId('campanella-punto')).toBeNull());
+    await act(async () => {
+      letture[1]?.(vecchia);
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(screen.queryByTestId('campanella-punto')).toBeNull();
+  });
+
+  it('lo sconto scade sullo schermo aperto quando nel salone passa mezzanotte', async () => {
+    jest.useFakeTimers();
+    try {
+      mockAdesso = new Date('2026-12-09T22:59:30Z');
+      righe = [avviso(A, { sconto_percento: 15, sconto_fino_al: '2026-12-09' })];
+      await mostra(<MieiAvvisi />);
+      await act(async () => jest.advanceTimersByTimeAsync(100));
+      expect(screen.getByText('15% di sconto, fino al 9 dicembre')).toBeOnTheScreen();
+      mockAdesso = new Date('2026-12-09T23:00:01Z');
+      await act(async () => jest.advanceTimersByTimeAsync(61_000));
+      expect(screen.getByText('Sconto scaduto')).toBeOnTheScreen();
+      expect(screen.getByText('Ieri')).toBeOnTheScreen();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('lo screen reader non sente punti doppi', async () => {
+    righe = [avviso(A, { titolo: 'Buon Natale!', testo: 'Ti aspettiamo.' })];
+    await mostra(<MieiAvvisi />);
+    expect(
+      await screen.findByLabelText('Nuovo. Buon Natale! Ti aspettiamo. Oggi.'),
+    ).toBeOnTheScreen();
+  });
+
+  it('il parametro del dettaglio, tornando qui, si toglie dall’indirizzo', async () => {
+    await mostra(<MieiAvvisi />); // `id` è A, come dopo un `replace` dal dettaglio
+    expect(jest.requireMock('expo-router').navigazione.setParams).toHaveBeenCalledWith({
+      id: undefined,
+    });
+  });
+});
+
+describe('scelte', () => {
+  it('mostra gli interruttori degli avvisi e la freccia torna indietro', async () => {
+    mockProfilo.mockReturnValue({
+      data: { consensoPromozioni: true, consensoAbitudini: false },
+      isError: false,
+    });
+    await mostra(<ScelteAvvisi />);
+    expect(screen.getByTestId('consenso')).toBeOnTheScreen();
+    expect(screen.getByTestId('consenso-abitudini')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Indietro' }));
+    expect(router.back).toHaveBeenCalled();
+  });
+
+  it('un profilo che non si legge offre "Riprova"', async () => {
+    const refetch = jest.fn();
+    mockProfilo.mockReturnValue({ data: undefined, isError: true, refetch });
+    await mostra(<ScelteAvvisi />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Riprova' }));
+    expect(refetch).toHaveBeenCalled();
   });
 });
 
@@ -201,7 +325,7 @@ describe('dettaglio', () => {
       screen.getByText('Mostra questo avviso in salone entro il 9 dicembre.'),
     ).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Prenota' }));
-    expect(router.navigate).toHaveBeenCalledWith('/prenota');
+    expect(router.dismissTo).toHaveBeenCalledWith('/prenota');
     expect(segnati()).toEqual([{ ids: [A] }]);
   });
 
@@ -218,6 +342,9 @@ describe('dettaglio', () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({ id: ALTRUI });
     await mostra(<MioAvviso />);
     expect(await screen.findByText(/Questo avviso non c’è più/)).toBeOnTheScreen();
+    // Appena letto: non si rilegge, e non gira a vuoto.
+    await act(async () => undefined);
+    expect(letture()).toBe(1);
     await fireEvent.press(screen.getByRole('button', { name: 'I tuoi avvisi' }));
     expect(segnati()).toEqual([]);
   });
@@ -233,9 +360,49 @@ describe('dettaglio', () => {
     expect(letture()).toBe(2);
   });
 
+  it('se anche rileggendo non c’è, si ferma', async () => {
+    const vista = await mostra(<Campanella />);
+    await screen.findByRole('button', { name: 'Avvisi, 1 da leggere' });
+    await vista.unmount();
+    jest.mocked(useLocalSearchParams).mockReturnValue({ id: ALTRUI });
+    await mostra(<MioAvviso />);
+    expect(await screen.findByText(/Questo avviso non c’è più/)).toBeOnTheScreen();
+    await act(async () => undefined);
+    expect(letture()).toBe(2);
+  });
+
+  it('fuori vista non segna letto niente', async () => {
+    jest.mocked(useIsFocused).mockReturnValue(false);
+    await mostra(<MioAvviso />);
+    expect(await screen.findByText('Testo 1')).toBeOnTheScreen();
+    expect(segnati()).toEqual([]);
+  });
+
+  it('segna solo l’avviso aperto; una rilettura fallita lo lascia in vista', async () => {
+    righe = [avviso(A), avviso(B)];
+    await mostra(
+      <>
+        <Campanella />
+        <MioAvviso />
+      </>,
+    );
+    await waitFor(() => expect(segnati()).toEqual([{ ids: [A] }]));
+    expect(await screen.findByRole('button', { name: 'Avvisi, 1 da leggere' })).toBeOnTheScreen();
+    prepara({ 'rpc:miei_avvisi': { data: null, error: rifiuto } });
+    await act(async () => cache.invalidateQueries());
+    expect(screen.getByText('Testo 1')).toBeOnTheScreen();
+  });
+
+  it('"Guarda la vetrina" apre la vetrina', async () => {
+    righe = [avviso(A, { azione: 'vetrina' })];
+    await mostra(<MioAvviso />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Guarda la vetrina' }));
+    expect(router.navigate).toHaveBeenCalledWith('/vetrina');
+  });
+
   it('un indirizzo rovinato torna all’elenco', async () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({ id: '../x' });
     await mostra(<MioAvviso />);
-    expect(router.replace).toHaveBeenCalledWith('/i-tuoi-avvisi');
+    expect(router.dismissTo).toHaveBeenCalledWith('/i-tuoi-avvisi');
   });
 });

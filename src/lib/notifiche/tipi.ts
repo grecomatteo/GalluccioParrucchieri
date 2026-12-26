@@ -60,7 +60,10 @@ export type DatiNotifica =
   /** `giornata`: AAAA-MM-GG nel calendario del salone. */
   | { tipo: 'fine_giornata'; giornata: string }
   | { tipo: 'premio_pronto' }
-  /** Un avviso del salone, pronto o scritto a mano: la notifica non dice quale (tappa 5). */
+  /**
+   * Un avviso del salone, pronto o scritto a mano. `avviso_id` è l'id della riga di
+   * `avvisi_ricevuti` (quello di `miei_avvisi`), non la sua colonna `avviso_id`.
+   */
   | { tipo: 'avviso'; avvisoId: string };
 
 const eTipoAppuntamento = (tipo: unknown): tipo is TipoAppuntamento =>
