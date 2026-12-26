@@ -213,7 +213,9 @@ insert into public.avvisi_ricevuti (cliente_id, automatico, occorrenza, titolo, 
 select c.id, 'pasqua', date '2020-01-01' + g, 'Stress', 'Un testo qualunque.', now(), now() - (g * 14 + 1) * interval '1 day'
 from public.profili c, generate_series(0, 7) g where c.id in ${NOSTRI} and (g > 1 or c.id::text < '4');
 commit;
-analyze public.profili; analyze public.appuntamenti; analyze public.avvisi_ricevuti; analyze auth.users;`);
+analyze public.profili; analyze public.appuntamenti; analyze auth.users;`);
+    // Mesi di storia, come in produzione: autovacuum li ha già visti. Gli avvisi di oggi invece no.
+    query('vacuum (analyze) public.avvisi_ricevuti');
     const [quanti] = query(
       `select (select count(*) from public.profili) || ' clienti, ' || (select count(*) from public.appuntamenti) || ' appuntamenti, ' || (select count(*) from public.avvisi_ricevuti) || ' avvisi ricevuti'`,
     );
@@ -249,6 +251,11 @@ analyze public.profili; analyze public.appuntamenti; analyze public.avvisi_ricev
     query(
       `update public.avvisi_automatici set attivo = true, attivo_da = '2020-01-01' where tipo = 'natale'`,
     );
+    // Qualcuno col consenso che oggi non può riceverlo c'è sempre (al limite, indirizzo da confermare):
+    // finché resta, ogni passaggio del motore rilegge chi è ammesso. Senza, si misurava il caso facile.
+    query(
+      `update auth.users set email_confirmed_at = null where id in (select id from ${NOSTRI} x order by id limit 100)`,
+    );
     // Dodici lotti sulla stessa connessione, come il postino: dal sesto Postgres può cambiare piano.
     prova('un lotto da 500', 400, `select private.accoda_avvisi_alle(500, ${natale})`, null, {
       volte: 11,
@@ -257,7 +264,7 @@ analyze public.profili; analyze public.appuntamenti; analyze public.avvisi_ricev
     query('analyze public.avvisi_ricevuti;');
     prova(
       'il motore il giorno di Natale, dopo l’invio,',
-      15,
+      50,
       `select private.accoda_avvisi_alle(500, ${natale})`,
     );
     // Oggi: gli appuntamenti di prova sono degli ultimi mesi, quindi "non ti vediamo" lavora davvero.
