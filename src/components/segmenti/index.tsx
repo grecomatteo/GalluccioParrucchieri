@@ -15,6 +15,8 @@ export type PropsSegmenti<T extends string> = {
   onCambia: (valore: T) => void;
   /** Nome del gruppo per lo screen reader ("Appuntamenti"). */
   etichetta: string;
+  /** Una voce sotto l'altra: con tre voci e il testo grande in riga si sovrapporrebbero. */
+  inColonna?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -23,6 +25,7 @@ export function Segmenti<T extends string>({
   scelto,
   onCambia,
   etichetta,
+  inColonna = false,
   style,
 }: PropsSegmenti<T>) {
   return (
@@ -31,7 +34,7 @@ export function Segmenti<T extends string>({
       accessibilityLabel={etichetta}
       style={[
         {
-          flexDirection: 'row',
+          flexDirection: inColonna ? 'column' : 'row',
           padding: tema.spazio.xxs,
           gap: tema.spazio.xxs,
           borderRadius: tema.raggio.riga,
@@ -55,7 +58,7 @@ export function Segmenti<T extends string>({
             accessibilityLabel={v.titolo}
             aria-selected={attivo}
             style={({ pressed }) => ({
-              flex: 1,
+              ...(!inColonna && { flex: 1 }),
               minHeight: tema.misura.areaToccabileMinima,
               alignItems: 'center',
               justifyContent: 'center',

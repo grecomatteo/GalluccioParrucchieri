@@ -56,6 +56,7 @@ Le fanno le guardie nei layout dei gruppi (`src/lib/ruolo/guardie.tsx`), quindi 
                            /chiusure/<id> (riepilogo, 42)
                            /salone/foto (43), /foto/nuova, /foto/<id> (44) e /foto/tipi (tipi di taglio),
                            /salone/vetrina (43), /vetrina/nuovo, /vetrina/<id> (45), /vetrina/ordine e /vetrina/reparti
+                           /salone/numeri (47)
 ```
 
 - **Menu** (`src/lib/navigazione/menu-gestionale.tsx`): sotto i 900 punti la `BarraMenu` in basso, la stessa del cliente (`MenuInBasso`: vetro, sole icone, velo dietro); da 900 punti la `BarraLaterale` del design system a sinistra, con il logo, le voci una sotto l'altra e il `MiniCalendario` del mese. Il proprietario ha Agenda, Clienti, Avvisi, Salone; il barbiere non ha Avvisi. Il nuovo appuntamento si apre dal "+" dell'agenda; sotto il calendario c'è la card ["Fine giornata"](#fine-giornata-chi-è-venuto).
@@ -162,6 +163,18 @@ I prodotti che si comprano in salone, solo per il proprietario. Rotte in `salone
 - **Prezzo**: `CampoPrezzo` con `minimo` 1 e `massimo` 99999 centesimi. Zero non va, perché un prodotto non è gratis.
 - **Ordine**: stesse righe di servizi e barbieri. Se un altro telefono ha aggiunto un prodotto l'ordine è rifiutato (`elenco_cambiato`) e si rilegge.
 - **Rete persa**: per un prodotto nuovo vale la `richiesta`, come per le foto dei lavori. Una modifica non si ripete da sola; se portava un'altra foto quel file non si cancella più dall'app, perché la riga potrebbe già indicarlo: se non è così lo toglie la pulizia degli orfani.
+
+### Numeri del salone
+
+Schermata 47, `salone/numeri.tsx`, solo il proprietario. Il contenuto è in `src/components/numeri/`, periodi, lettura e testi in `src/lib/gestionale/numeri.ts`, l'hook `useNumeriSalone` in `index.ts`. I conti li fa il database (`numeri_salone`, migrazione 0087); l'app calcola solo la quota dei non venuti e le differenze. Mai importi.
+
+- **Periodi**: settimana (da lunedì), mese o anno, come date del salone. Le frecce non vanno oltre oggi né prima del primo appuntamento (`primo_giorno`). Cambiando vista resta il periodo che si guarda; sul periodo di oggi la schermata segue il calendario anche dopo mezzanotte.
+- **Confronto**: a parità di tempo trascorso, detto una volta sola sopra le tessere ("fino a sabato 19 dicembre alle 11:30"). Se prima il salone non usava l'app non c'è, e lo dice.
+- **Non venuti**: mancati diviso svolti più mancati; sotto i 20 si legge "2 su 14", perché una percentuale su pochi inganna.
+- **Clienti nuovi**: nei primi tre mesi con l'app una riga avvisa che tra i nuovi c'è chi veniva già prima.
+- **Da confermare**: una riga porta alla fine giornata, perché finché ce ne sono non venuti e clienti nuovi possono crescere.
+- **Per barbiere** solo quanti appuntamenti (T5-10). Mancati e clienti nuovi per persona sarebbero una misura del lavoro, e il database non li manda.
+- **Dati**: la chiave sta sotto quelle dell'agenda, quindi ogni modifica e ogni segnale del tempo reale rilegge anche i numeri. Mentre arriva un altro periodo si vede lo skeleton, mai i numeri di prima sotto il titolo nuovo. Un conteggio che manca nella risposta è un errore, non uno zero.
 
 ### Orari
 

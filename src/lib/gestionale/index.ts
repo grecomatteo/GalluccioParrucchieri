@@ -32,6 +32,7 @@ import {
 } from './fine-giornata';
 import { useMinuto, useOggiNelSalone } from './adesso';
 import { chiaviGestionale, type RichiestaAgenda, type RichiestaOrariLiberi } from './chiavi';
+import { leggiNumeri, type NumeriSalone, type PeriodoNumeri } from './numeri';
 import { segnaEsitoLettura } from './operazioni';
 import { leggiOrariLiberiSalone } from './orari';
 import { leggiScheda, leggiStoria } from './scheda-cliente';
@@ -62,6 +63,7 @@ export * from './griglia';
 export * from './impostazioni';
 export * from './operazioni';
 export * from './lavori';
+export * from './numeri';
 export * from './nuovo';
 export * from './orari';
 export * from './scheda-cliente';
@@ -212,6 +214,33 @@ export function useGiornateDaConfermare({ attiva }: OpzioniLettura) {
     refetchInterval: attiva ? intervalloAgenda : false,
     refetchOnWindowFocus: attiva ? 'always' : false,
     retry: riprovaSeServe,
+  });
+}
+
+/**
+ * I numeri del salone in un periodo; `dal` è il suo primo giorno (`confiniPeriodo`). Cambiando
+ * periodo resta la risposta di prima (`isPlaceholderData`): la schermata ne usa solo il primo
+ * giorno del salone, per fermare le frecce, mai i conti sotto il titolo di un altro periodo.
+ */
+export function useNumeriSalone(
+  periodo: PeriodoNumeri,
+  dal: string | null,
+  { attiva }: OpzioniLettura,
+) {
+  const client = useQueryClient();
+  const idUtente = useSessione().sessione?.user.id ?? null;
+  return useQuery({
+    queryKey: chiaviGestionale.numeri(idUtente ?? '', periodo, dal ?? ''),
+    queryFn: () =>
+      leggiERegistra(client, idUtente as string, () =>
+        leggiNumeri(supabase(), periodo, dal as string),
+      ),
+    enabled: idUtente !== null && dal !== null && attiva,
+    staleTime: intervalloAgenda,
+    refetchOnWindowFocus: attiva ? 'always' : false,
+    retry: riprovaSeServe,
+    placeholderData: (prima: NumeriSalone | undefined, letturaPrima) =>
+      letturaPrima?.queryKey[1] === idUtente ? prima : undefined,
   });
 }
 

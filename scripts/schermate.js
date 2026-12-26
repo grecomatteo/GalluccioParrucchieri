@@ -511,6 +511,63 @@ const giornateDaConfermare = {
   ],
 };
 
+// I numeri del salone (numeri_salone, migrazione 0087), con un nome di servizio lunghissimo.
+function numeriSalone({ periodo, giorno }, vuoti) {
+  const totali = (n) => ({
+    appuntamenti: n,
+    svolti: Math.round(n * 0.9),
+    mancati: Math.round(n * 0.03),
+    da_confermare: periodo === 'settimana' ? 8 : 0,
+    clienti_nuovi: Math.round(n * 0.06),
+    carte_completate: Math.round(n * 0.04),
+    carte_usate: Math.round(n * 0.03),
+  });
+  const scala = vuoti ? 0 : { settimana: 1, mese: 4, anno: 46 }[periodo];
+  const voci = (valori) => valori.map((n) => ({ appuntamenti: n * scala, prima: n * scala }));
+  const nomi = [
+    ...servizi.slice(0, 3).map((s) => s.nome),
+    'Trattamento ristrutturante alla cheratina',
+  ];
+  const base = {
+    periodo,
+    da: giorno,
+    a: giorno,
+    finito: false,
+    adesso: '2026-12-09T14:00:00+00:00',
+    primo_giorno: vuoti ? null : '2025-03-04',
+    confronto: vuoti
+      ? null
+      : {
+          da: { settimana: '2026-11-30', mese: '2026-11-01', anno: '2025-01-01' }[periodo],
+          a: giorno,
+          fino_a: '2026-12-02T14:00:00+00:00',
+          totali: totali(33 * scala),
+        },
+    per_giorno: voci([0, 7, 6, 8, 9, 8, 0]).map((v, i) => ({ giorno_settimana: i + 1, ...v })),
+    per_mese: null,
+    per_barbiere: voci([14, 11, 8, 5]).map((v, i) => ({
+      barbiere_id: barbieri[i].id,
+      nome: barbieri[i].nome,
+      ...v,
+    })),
+    per_servizio: [
+      ...voci([18, 9, 5, 4]).map((v, i) => ({ servizio_id: `s${i}`, nome: nomi[i], ...v })),
+      { servizio_id: null, nome: null, appuntamenti: 2 * scala, prima: 0 },
+    ],
+    totali: totali(38 * scala),
+  };
+  if (vuoti)
+    return {
+      ...base,
+      totali: { ...totali(0), da_confermare: 0 },
+      per_barbiere: [],
+      per_servizio: [],
+    };
+  if (periodo !== 'anno') return base;
+  const mesi = voci([3, 3, 4, 4, 5, 3, 2, 1, 4, 4, 4, 1]);
+  return { ...base, per_giorno: null, per_mese: mesi.map((v, i) => ({ mese: i + 1, ...v })) };
+}
+
 function fineGiornata(giorno, ruolo, confermata) {
   const base = [
     [0, '09:00', 'Luca Bianchi', 0],
@@ -1980,6 +2037,31 @@ const schermate = [
     staff: 'proprietario',
     azione: tipoDoppio,
   },
+  { nome: 'gestionale-numeri', percorso: '/salone/numeri', staff: 'proprietario' },
+  {
+    nome: 'gestionale-numeri-anno',
+    percorso: '/salone/numeri',
+    staff: 'proprietario',
+    azione: numeriAnno,
+  },
+  {
+    nome: 'gestionale-numeri-vuoti',
+    percorso: '/salone/numeri',
+    staff: 'proprietario',
+    stato: 'senza-numeri',
+  },
+  {
+    nome: 'gestionale-numeri-caricamento',
+    percorso: '/salone/numeri',
+    staff: 'proprietario',
+    stato: 'attesa-numeri',
+  },
+  {
+    nome: 'gestionale-numeri-errore',
+    percorso: '/salone/numeri',
+    staff: 'proprietario',
+    stato: 'errore-numeri',
+  },
   {
     nome: 'gestionale-vetrina',
     percorso: '/salone/vetrina',
@@ -2189,6 +2271,12 @@ async function unoNonVenuto(pagina) {
 async function confermaGiornata(pagina) {
   await pagina.getByRole('button', { name: 'Conferma la giornata' }).click();
   await pagina.locator('[data-testid="fine-giornata-esito"]').waitFor();
+}
+
+/** La vista anno dei numeri del salone: dodici mesi. */
+async function numeriAnno(pagina) {
+  await pagina.getByTestId('segmento-anno').click();
+  await pagina.getByText('Per mese').waitFor();
 }
 
 async function apriCorrezione(pagina) {
@@ -2810,6 +2898,13 @@ async function backendFinto(contesto, stato, ruolo, inSospeso) {
         giornate: ruolo === 'barbiere' ? [{ ...giornate[0], da_confermare: 2 }] : giornate,
         oltre_limite: ruolo === 'barbiere' ? [] : oltre,
       });
+    }
+    if (tabella === 'rpc/numeri_salone') {
+      if (stato === 'attesa-numeri') return lasciaInSospeso(richiesta);
+      if (stato === 'errore-numeri') {
+        return rispondiJson(route, { message: 'non disponibile' }, 503);
+      }
+      return rispondiJson(route, numeriSalone(richiesta.postDataJSON(), stato === 'senza-numeri'));
     }
     if (tabella === 'rpc/fine_giornata') {
       if (stato === 'attesa-giornata') return lasciaInSospeso(richiesta);

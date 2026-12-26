@@ -104,6 +104,7 @@ describe('righe di Salone', () => {
       'carta',
       'foto',
       'vetrina',
+      'numeri',
       'account',
     ]);
   });

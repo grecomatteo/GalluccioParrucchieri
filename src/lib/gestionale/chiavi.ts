@@ -43,6 +43,12 @@ export const chiaviGestionale = {
   daConfermare: (idUtente: string) => ['gestionale', idUtente, 'agenda', 'da-confermare'] as const,
   fineGiornata: (idUtente: string, giorno: string) =>
     ['gestionale', idUtente, 'agenda', 'fine-giornata', giorno] as const,
+  /**
+   * I numeri del salone, sotto le agende: un appuntamento segnato o confermato li cambia. `dal` è
+   * il primo giorno del periodo, così ogni giorno della stessa settimana usa la stessa voce.
+   */
+  numeri: (idUtente: string, periodo: string, dal: string) =>
+    ['gestionale', idUtente, 'agenda', 'numeri', periodo, dal] as const,
   dettagli: (idUtente: string) => ['gestionale', idUtente, 'appuntamento'] as const,
   appuntamento: (idUtente: string, id: string) =>
     ['gestionale', idUtente, 'appuntamento', id] as const,
