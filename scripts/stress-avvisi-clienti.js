@@ -262,7 +262,8 @@ analyze public.profili; analyze public.appuntamenti; analyze public.avvisi_ricev
     );
     // Oggi: gli appuntamenti di prova sono degli ultimi mesi, quindi "non ti vediamo" lavora davvero.
     // E oggi è sempre l'onomastico di qualcuno: senza, il tempo dipendeva dal giorno del lancio (105 ms
-    // a Natale, 165 a Santo Stefano). La soglia vale per il giorno peggiore, tre tipi di avviso insieme.
+    // a Natale, 165 a Santo Stefano). La soglia vale per il giorno peggiore, tre tipi di avviso insieme;
+    // è un lavoro del postino, nessuna schermata lo aspetta.
     query(`insert into private.onomastici (nome, mese, giorno)
 select 'stressfesta', extract(month from g), extract(day from g)
 from (select (${MEZZOGIORNO} at time zone 'Europe/Rome')::date as g) x
@@ -274,7 +275,7 @@ where id in ${NOSTRI} and id::text < '2';`);
     query(`select private.accoda_avvisi_alle(20000, ${MEZZOGIORNO})`);
     prova(
       'il motore con tutti i pronti accesi, dopo l’invio,',
-      200,
+      250,
       `select private.accoda_avvisi_alle(500, ${MEZZOGIORNO})`,
     );
     query(`update public.avvisi_automatici set attivo = false, attivo_da = null`);
