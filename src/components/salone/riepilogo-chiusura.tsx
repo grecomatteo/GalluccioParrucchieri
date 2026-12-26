@@ -19,6 +19,7 @@ import { Sezione } from '@/components/salone/chiusure';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Etichetta, Testo, Titolo } from '@/components/testo';
 import {
+  chiusuraFinita,
   collegamentiCliente,
   erroreDelSalone,
   testoPeriodoChiusura,
@@ -91,7 +92,7 @@ function Riepilogo({ dati, r }: { dati: OrariDelSalone; r: RiepilogoChiusura }) 
         r.appuntamenti[0]?.barbiere ??
         'Il barbiere');
   const periodo = testoPeriodoChiusura(r.inizio, r.fine, fuso, dati.oggi);
-  const daRiaprire = r.fine.getTime() > adesso.getTime();
+  const daRiaprire = !chiusuraFinita(r.fine, adesso);
   const inCorso = daRiaprire && r.inizio.getTime() <= adesso.getTime();
   // Giornate intere (da mezzanotte a mezzanotte) o solo alcune ore: "in quei giorni", "in quelle ore".
   const inizio = partiNelFuso(r.inizio, fuso);

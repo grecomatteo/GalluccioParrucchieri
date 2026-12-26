@@ -536,17 +536,25 @@ export function messaggioChiusura(
   };
 }
 
+/**
+ * Vero se la chiusura è finita, con `adesso` al minuto (`useMinuto`). Riaprendone una in corso il
+ * server mette la fine a quell'istante, secondi compresi: conta il minuto, altrimenti fino allo
+ * scatto dopo sembrerebbe ancora da riaprire.
+ */
+export function chiusuraFinita(fine: Date, adesso: Date): boolean {
+  return Math.floor(fine.getTime() / 60_000) <= Math.floor(adesso.getTime() / 60_000);
+}
+
 /** Le chiusure divise per l'elenco: in corso e prossime (dalla prima), passate (dalla più vicina). */
 export function dividiChiusure(
   chiusure: readonly Chiusura[],
   adesso: Date,
 ): { prossime: Chiusura[]; passate: Chiusura[] } {
-  const t = adesso.getTime();
   const prossime = chiusure
-    .filter((c) => c.fine.getTime() > t)
+    .filter((c) => !chiusuraFinita(c.fine, adesso))
     .sort((a, b) => a.inizio.getTime() - b.inizio.getTime());
   const passate = chiusure
-    .filter((c) => c.fine.getTime() <= t)
+    .filter((c) => chiusuraFinita(c.fine, adesso))
     .sort((a, b) => b.inizio.getTime() - a.inizio.getTime());
   return { prossime, passate };
 }

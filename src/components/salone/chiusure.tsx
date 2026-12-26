@@ -16,6 +16,7 @@ import { Pulsante } from '@/components/pulsante';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Etichetta, Testo, Titolo } from '@/components/testo';
 import {
+  chiusuraFinita,
   dividiChiusure,
   erroreDelSalone,
   festivitaDaProporre,
@@ -71,7 +72,7 @@ export function RigaChiusura({
   const fuso = dati.fuso ?? 'Europe/Rome';
   const quando = testoPeriodoChiusura(chiusura.inizio, chiusura.fine, fuso, dati.oggi);
   const inCorso =
-    chiusura.inizio.getTime() <= adesso.getTime() && chiusura.fine.getTime() > adesso.getTime();
+    chiusura.inizio.getTime() <= adesso.getTime() && !chiusuraFinita(chiusura.fine, adesso);
   const chi = testoRigaChiusura(chiusura, nomeDi(dati, chiusura.barbiereId));
   const daChiamare = (chiusura.conteggi?.daChiamare ?? 0) > 0;
   const nome = [quando, inCorso ? 'in corso' : null, chi].filter(Boolean).join(', ');
