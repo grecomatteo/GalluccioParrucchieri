@@ -365,14 +365,14 @@ export function useRiordinaServizi() {
   });
 }
 
-/** I servizi nell'ordine `ids`; quelli che non ci sono (appena aggiunti da altri) vanno in fondo. */
-export function inOrdine(
-  servizi: readonly ServizioDelSalone[],
+/** Le voci nell'ordine `ids`; quelle che non ci sono (appena aggiunte da altri) vanno in fondo. */
+export function inOrdine<T extends { id: string }>(
+  voci: readonly T[],
   ids: readonly string[] | null,
-): ServizioDelSalone[] {
-  if (!ids) return [...servizi];
+): T[] {
+  if (!ids) return [...voci];
   const posto = new Map(ids.map((id, i) => [id, i]));
-  return [...servizi].sort(
+  return [...voci].sort(
     (a, b) => (posto.get(a.id) ?? ids.length) - (posto.get(b.id) ?? ids.length),
   );
 }
