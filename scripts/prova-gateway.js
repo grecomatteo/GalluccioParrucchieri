@@ -6,9 +6,10 @@
 // "Stress …", utente @stress.test) e alla fine toglie dati, container e rete.
 'use strict';
 
-const { spawnSync } = require('node:child_process');
+const { spawn, spawnSync } = require('node:child_process');
 const { createHash, createHmac, randomBytes, randomUUID } = require('node:crypto');
 const { readFileSync } = require('node:fs');
+const http = require('node:http');
 const path = require('node:path');
 const ICAL = require('ical.js');
 
@@ -48,6 +49,39 @@ function immagine(nome) {
   const trovata = new RegExp(`image: (${nome}:\\S+)`).exec(compose)?.[1];
   if (!trovata) throw new Error(`immagine ${nome} non trovata in infra/compose.yml`);
   return trovata;
+}
+
+// Lo stesso livello del registro della produzione: è quello che tiene fuori il gettone.
+const LIVELLO_REGISTRO = /PGRST_LOG_LEVEL: (\S+)/.exec(compose)?.[1] ?? 'error';
+
+/** fetch riscrive da solo `..`: qui il percorso parte così com'è scritto. */
+const statoGrezzo = (indirizzo, dove) =>
+  new Promise((ok, ko) => {
+    const { hostname, port } = new URL(indirizzo);
+    http
+      .request({ hostname, port, path: dove }, (r) => {
+        r.resume();
+        r.on('end', () => ok(r.statusCode));
+      })
+      .on('error', ko)
+      .end();
+  });
+
+/** Tiene ferma la tabella dei calendari finché non si chiama la funzione restituita. */
+async function fermaCalendari() {
+  const psql = spawn('docker', ['exec', '-i', database, 'psql', '-U', 'postgres', '-XqtA']);
+  const finito = new Promise((ok) => psql.on('close', ok));
+  psql.stdin.write(
+    `begin; lock table private.calendari_collegati in access exclusive mode; select 'ferma';\n`,
+  );
+  await new Promise((ok, ko) => {
+    psql.stdout.once('data', ok);
+    psql.once('close', () => ko(new Error('la tabella dei calendari non si è fermata')));
+  });
+  return () => {
+    psql.stdin.end('rollback;\n');
+    return finito;
+  };
 }
 
 let problemi = 0;
@@ -122,6 +156,8 @@ async function accendi() {
     'PGRST_DB_ANON_ROLE=anon',
     '-e',
     `PGRST_JWT_SECRET=${SEGRETO}`,
+    '-e',
+    `PGRST_LOG_LEVEL=${LIVELLO_REGISTRO}`,
     immagine('postgrest/postgrest'),
   ]);
   docker(['network', 'connect', '--alias', 'rest', RETE, REST]);
@@ -224,13 +260,34 @@ async function main() {
       ['GET', `/rest/v1/rpc/calendario2?g=${gettone}`],
       ['POST', '/rest/v1/rpc/calendario'],
       ['DELETE', `/rest/v1/rpc/calendario?g=${gettone}`],
-      ['GET', '/rest/v1/rpc/calendario/../miei_calendari'],
     ].map(async ([method, dove]) => `${method} ${(await fetch(base + dove, { method })).status}`),
   );
   verifica(
     chiusi.every((r) => r.endsWith(' 401')),
     'senza chiave tutto il resto resta chiuso: altre funzioni, tabelle, altri metodi',
     chiusi.join(', '),
+  );
+
+  const giri = [
+    ['/rest/v1/rpc/calendario/../miei_calendari', 401],
+    ['/rest/v1/rpc/calendario/%2e%2e/miei_calendari', 401],
+    ['/rest/v1/rpc//miei_calendari', 401],
+    ['/rest/v1/rpc/calendario%2f..%2fmiei_calendari', 400],
+  ];
+  const usciti = await Promise.all(giri.map(([dove]) => statoGrezzo(base, dove)));
+  verifica(
+    usciti.every((stato, i) => stato === giri[i][1]),
+    'dalla rotta aperta non si esce con .., // o le loro forme codificate',
+    usciti.join(', '),
+  );
+
+  // Una lettura che scade risponde 500: è il caso in cui PostgREST scriverebbe tutto l'indirizzo.
+  const libera = await fermaCalendari();
+  const scaduta = await fetch(`${file}?g=${gettone}`).finally(libera);
+  verifica(
+    scaduta.status >= 500 && !(await scaduta.text()).includes(gettone),
+    'database fermo: errore del server, senza il gettone nella risposta',
+    String(scaduta.status),
   );
 
   // Envoy scrive il registro a blocchi: si aspetta che ci siano tutte le richieste.

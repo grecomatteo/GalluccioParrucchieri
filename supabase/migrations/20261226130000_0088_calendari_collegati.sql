@@ -24,7 +24,7 @@ revoke all on table private.calendari_collegati from public, anon, authenticated
 -- ---------------------------------------------------------------------------------------------
 -- Il gestionale
 
--- Basta il ruolo: chi ha perso la scheda deve poter ancora scollegare i calendari rimasti.
+-- Basta il ruolo: chi ha la scheda spenta deve poter ancora scollegare i suoi calendari.
 create function private.solo_con_ruolo()
 returns uuid
 language plpgsql
@@ -123,6 +123,10 @@ begin
   perform pg_advisory_xact_lock(hashtextextended('calendari:' || io, 0));
   perform 1 from auth.users u where u.id = io for key share;
   perform 1 from public.ruoli_utente r where r.utente_id = io for share;
+  if not found then
+    -- Mentre si aspettava, public.aggiungi_staff ha riscritto la riga: si tiene ferma quella nuova.
+    perform 1 from public.ruoli_utente r where r.utente_id = io for share;
+  end if;
   perform private.solo_con_ruolo();
   scheda := case when not tutto then private.barbiere_corrente() end;
   perform private.controlla_calendario(tutto, scheda);
@@ -197,9 +201,10 @@ begin
 end;
 $$;
 
--- Ogni lettura controlla già il ruolo. Qui si toglie perché un indirizzo vecchio non torni a
--- funzionare se la persona rientra nello staff.
-create function private.togli_calendari_senza_ruolo()
+-- Ogni lettura controlla già ruolo e scheda. Qui si toglie perché un indirizzo vecchio non torni a
+-- funzionare se la persona riavrà il ruolo o la scheda. Alla conferma della transazione, perché
+-- public.aggiungi_staff cancella e riscrive entrambi: conta com'è alla fine.
+create function private.togli_calendari_senza_permesso()
 returns trigger
 language plpgsql
 security definer
@@ -210,16 +215,23 @@ begin
   where c.persona_id = old.utente_id
     and case when c.barbiere_id is null
           then not exists (select 1 from public.ruoli_utente r where r.utente_id = old.utente_id and r.ruolo = 'proprietario')
-          else not exists (select 1 from public.ruoli_utente r where r.utente_id = old.utente_id) end;
+          else not exists (select 1 from public.ruoli_utente r where r.utente_id = old.utente_id)
+            or not exists (select 1 from private.account_barbieri ab
+                           where ab.utente_id = old.utente_id and ab.barbiere_id = c.barbiere_id) end;
   return null;
 end;
 $$;
-create trigger togli_calendari_senza_ruolo
-after delete or update of ruolo on public.ruoli_utente
-for each row execute function private.togli_calendari_senza_ruolo();
+create constraint trigger togli_calendari_senza_ruolo
+after delete or update on public.ruoli_utente
+deferrable initially deferred
+for each row execute function private.togli_calendari_senza_permesso();
+create constraint trigger togli_calendari_senza_scheda
+after delete or update on private.account_barbieri
+deferrable initially deferred
+for each row execute function private.togli_calendari_senza_permesso();
 
 -- ---------------------------------------------------------------------------------------------
--- Il file (RFC 5545)
+-- Il file (RFC 5545). Senza METHOD, che è per gli inviti: così DTSTAMP è l'ultima modifica.
 
 create function private.testo_ical(testo text)
 returns text
@@ -304,7 +316,7 @@ begin
     and (suo.barbiere_id is null or a.barbiere_id = suo.barbiere_id);
 
   return concat_ws(E'\r\n', 'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Galluccio Parrucchieri//Agenda//IT',
-    'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', private.riga_ical('X-WR-CALNAME:' || private.testo_ical(suo.nome)),
+    'CALSCALE:GREGORIAN', private.riga_ical('X-WR-CALNAME:' || private.testo_ical(suo.nome)),
     'REFRESH-INTERVAL;VALUE=DURATION:PT1H', 'X-PUBLISHED-TTL:PT1H', '')
     || coalesce(eventi, '') || E'END:VCALENDAR\r\n';
 end;
@@ -381,7 +393,7 @@ revoke all on function private.solo_con_ruolo() from public, anon, authenticated
 revoke all on function private.calendario_json(private.calendari_collegati) from public, anon, authenticated;
 revoke all on function private.nome_calendario(text) from public, anon, authenticated;
 revoke all on function private.controlla_calendario(boolean, uuid) from public, anon, authenticated;
-revoke all on function private.togli_calendari_senza_ruolo() from public, anon, authenticated;
+revoke all on function private.togli_calendari_senza_permesso() from public, anon, authenticated;
 revoke all on function private.testo_ical(text) from public, anon, authenticated;
 revoke all on function private.riga_ical(text) from public, anon, authenticated;
 revoke all on function private.calendario_alle(text, timestamptz) from public, anon, authenticated;

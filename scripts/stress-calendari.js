@@ -59,15 +59,17 @@ insert into public.ruoli_utente (utente_id, ruolo) values (${q(id)}, '${ruolo}')
       `${nati.length} ${JSON.stringify(errori)}`,
     );
 
-    // Il ruolo tolto e l'account eliminato nello stesso istante in cui collega.
+    // Il ruolo tolto, l'account eliminato o l'accesso riscritto come fa public.aggiungi_staff (da
+    // proprietario a barbiere) nello stesso istante in cui collega.
     const storti = [];
-    for (let giro = 0; giro < 8; giro += 1) {
+    for (let giro = 0; giro < 9; giro += 1) {
       const chi = persona(`giro-${giro}`, 'proprietario');
       alVia = via();
-      const togli =
-        giro % 2 === 0
-          ? `delete from public.ruoli_utente where utente_id = ${q(chi)};`
-          : `delete from auth.users where id = ${q(chi)};`;
+      const togli = [
+        `delete from public.ruoli_utente where utente_id = ${q(chi)};`,
+        `delete from auth.users where id = ${q(chi)};`,
+        `begin; delete from public.ruoli_utente where utente_id = ${q(chi)}; insert into public.ruoli_utente (utente_id, ruolo) values (${q(chi)}, 'barbiere'); commit;`,
+      ][giro % 3];
       const risposte = await Promise.all([
         ...[0, 1, 2].map((i) => psql(alVia + come(chi, collega(`Giro ${i}`, true)), ['-tA'])),
         psql(alVia + togli),
@@ -76,12 +78,13 @@ insert into public.ruoli_utente (utente_id, ruolo) values (${q(id)}, '${ruolo}')
       const [rimasti] = query(
         `select count(*) from private.calendari_collegati where persona_id = ${q(chi)}`,
       );
-      if (rimasti !== '0' || visti.some((e) => e !== 'Solo il salone'))
+      const attesi = ['Solo il salone', 'Tutto il salone lo vede solo il proprietario'];
+      if (rimasti !== '0' || visti.some((e) => !attesi.includes(e)))
         storti.push(`${giro}: ${rimasti} rimasti, ${visti.join(' / ')}`);
     }
     verifica(
       storti.length === 0,
-      'calendari: ruolo tolto o account eliminato mentre collega, non resta niente e nessuno stallo',
+      'calendari: ruolo tolto o cambiato, o account eliminato, mentre collega: non resta niente e nessuno stallo',
       storti.join('; '),
     );
 
