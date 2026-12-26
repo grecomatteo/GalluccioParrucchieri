@@ -165,8 +165,7 @@ export async function leggiAvvisiSalone(client: ClientSupabase): Promise<AvvisiS
     // Un avviso pronto di una versione futura del database si salta: l'app non saprebbe spiegarlo.
     pronti: r.pronti.flatMap((v) => daRigaPronto(v) ?? []),
     emailAlGiorno: numeroDi(r.email_al_giorno) ?? 0,
-    // Il database lo manda dalla prossima versione della lettura: fino ad allora vale il suo valore
-    // di partenza.
+    // Una lettura senza il campo viene da un database di prima della 0084: vale il valore di partenza.
     perCliente: numeroDi(r.avvisi_per_cliente) ?? 2,
   };
 }
