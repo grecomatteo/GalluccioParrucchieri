@@ -4,11 +4,11 @@ import { useIsFocused, useRouter } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { accessoPerSessioneFinita, consumaUscitaVoluta } from '@/lib/accesso/uscita';
-import { ricordaRitorno, type ChiaveRitorno } from '@/lib/ritorno';
+import { ricordaRitorno, type Ritorno } from '@/lib/ritorno';
 import { useSessione } from '@/lib/sessione';
 
 type Props = {
-  scheda: ChiaveRitorno;
+  scheda: Ritorno;
   /** Cosa mostrare mentre si legge la sessione salvata: lo skeleton della schermata. */
   attesa: ReactNode;
   children: ReactNode;

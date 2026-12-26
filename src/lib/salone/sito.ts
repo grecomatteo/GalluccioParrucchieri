@@ -15,6 +15,11 @@ const descrizione =
 /** Immagine 1200 × 630 con il logo su fondo scuro, in public/ (generata da `npm run icone`). */
 export const immagineSocial = '/anteprima-social.png';
 
+/** L'indirizzo del sito senza la barra finale; `null` se manca o non è https. */
+function radiceDelSito(sito: string | undefined): string | null {
+  return sito && /^https:\/\/[^/]+/.test(sito) ? sito.replace(/\/+$/, '') : null;
+}
+
 /**
  * Metadati della Home, scritti nell'HTML statico (generateMetadata, SDK 58). L'anteprima per i
  * social vuole un indirizzo assoluto: c'è solo se la build conosce l'indirizzo del sito
@@ -23,7 +28,7 @@ export const immagineSocial = '/anteprima-social.png';
 export function metadatiHome(
   sito: string | undefined = process.env.EXPO_PUBLIC_SITO_URL,
 ): Metadata {
-  const radice = sito && /^https:\/\/[^/]+/.test(sito) ? sito.replace(/\/+$/, '') : null;
+  const radice = radiceDelSito(sito);
   return {
     title: `${nomeSalone} · Barbiere`,
     description: descrizione,
@@ -45,6 +50,31 @@ export function metadatiHome(
       title: nomeSalone,
       description: descrizione,
     },
+  };
+}
+
+/** Le altre pagine pubbliche ("I nostri lavori", la vetrina): titolo e descrizione loro. */
+export function metadatiPagina(
+  percorso: `/${string}`,
+  titolo: string,
+  descrizioneSua: string,
+  sito: string | undefined = process.env.EXPO_PUBLIC_SITO_URL,
+): Metadata {
+  const { alternates: _home, ...home } = metadatiHome(sito);
+  const radice = radiceDelSito(sito);
+  const title = `${titolo} · ${nomeSalone}`;
+  return {
+    ...home,
+    title,
+    description: descrizioneSua,
+    ...(radice && { alternates: { canonical: `${radice}${percorso}` } }),
+    openGraph: {
+      ...home.openGraph,
+      title,
+      description: descrizioneSua,
+      ...(radice && { url: `${radice}${percorso}` }),
+    },
+    twitter: { ...home.twitter, title, description: descrizioneSua },
   };
 }
 

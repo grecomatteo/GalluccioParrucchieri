@@ -135,8 +135,7 @@ export function fasciaDiLarghezza(larghezza: number): Fascia {
  */
 export function useLarghezza(): Fascia {
   const { width } = useWindowDimensions();
-  // Durante la ripresa dell'HTML React usa il terzo argomento (falso), poi ridisegna con il vero.
-  const montata = useSyncExternalStore(nessunaIscrizione, sempreVero, () => Platform.OS !== 'web');
+  const montata = usePaginaMontata();
   return montata ? fasciaDiLarghezza(width) : 'compatta';
 }
 
@@ -147,12 +146,21 @@ export function useLarghezza(): Fascia {
  */
 export function useFinestra(): { larghezza: number | null; scalaTesto: number } {
   const { width, fontScale } = useWindowDimensions();
-  const montata = useSyncExternalStore(nessunaIscrizione, sempreVero, () => Platform.OS !== 'web');
+  const montata = usePaginaMontata();
   return { larghezza: montata ? width : null, scalaTesto: fontScale };
 }
 
 const nessunaIscrizione = () => () => undefined;
 const sempreVero = () => true;
+
+/**
+ * Falso solo nell'HTML statico del sito e nel primo disegno che lo riprende (React usa il terzo
+ * argomento, poi ridisegna con il vero). Serve anche alle pagine pubbliche con l'id nell'indirizzo
+ * (`/lavori/<id>`): il loro unico HTML è fatto senza sapere quale id avranno.
+ */
+export function usePaginaMontata(): boolean {
+  return useSyncExternalStore(nessunaIscrizione, sempreVero, () => Platform.OS !== 'web');
+}
 
 /**
  * Proprietà da dare a un `<Text>` per uno stile del tema: lo stile e, solo per i titoli

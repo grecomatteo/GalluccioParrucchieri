@@ -8,6 +8,11 @@ const { randomUUID } = require('node:crypto');
 const { PNG, stackLocale, token } = require('./stress-salone');
 const { copioneTempi, tempiDa, mediana, soglia, misuraEntro } = require('./stress-tempi');
 
+// Le letture dirette di src/lib/salone: un test dell'app controlla che siano le stesse del codice. Il
+// backend finto delle schermate accetta qualunque colonna: solo l'API vera dice se una colonna, o la
+// chiave con cui unisce due tabelle, non si può leggere.
+const letture = require('./letture-pubbliche.json');
+
 const BUCKET = 'salone-pubblico';
 const RICARICA = "L'elenco è cambiato: ricaricalo";
 const VERSIONE = "Qualcuno l'ha cambiato nel frattempo: ricarica";
@@ -248,6 +253,27 @@ async function fileVeri({ dati, query, q, verifica, tipo }) {
     };
     const rifiutato = await chiama(cliente, 'salva_lavoro', corpo);
     const salvato = await chiama(proprietario, 'salva_lavoro', corpo);
+    query(`update public.lavori set visibile = true where file = ${q(nome)}`);
+    const esitiLetture = await Promise.all(
+      [null, dati.clienti[0]].flatMap((chi) =>
+        letture.map(async ({ tabella, colonne }) => {
+          const sua = tabella === 'lavori' ? `&id=eq.${salvato.json?.id}` : '';
+          const r = await fetch(
+            `${stack.API_URL}/rest/v1/${tabella}?select=${encodeURIComponent(colonne)}${sua}`,
+            { headers: intesta(chi) },
+          );
+          const righe = await r.json();
+          const bene = r.ok && (tabella !== 'lavori' || righe.length === 1);
+          return bene ? [] : [`${chi ? 'cliente' : 'visitatore'} ${tabella} ${r.status}`];
+        }),
+      ),
+    );
+    const letturaRotta = esitiLetture.flat();
+    verifica(
+      letture.some((l) => l.tabella === 'lavori') && letturaRotta.length === 0,
+      'API: visitatore e cliente leggono tutto quello che chiede l’app, anche una foto da sola',
+      letturaRotta.join(', '),
+    );
     const cancellatoInUso = await cancella(proprietario, nome);
     const tolto = await chiama(proprietario, 'togli_lavoro', { lavoro: salvato.json?.id });
     const cancellatoCliente = await cancella(cliente, nome);
