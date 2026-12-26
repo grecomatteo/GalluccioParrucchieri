@@ -74,8 +74,8 @@ Funzioni (`src/lib/salone/index.ts`): `useSalone()`, `useBarbieri()`, `useProssi
 
 ### Foto dei barbieri
 
-- `urlFoto(percorso, lato)` (`foto.ts`) chiede al servizio di trasformazione di Storage (`/storage/v1/render/image/public/salone-pubblico/…`) un quadrato della misura giusta (al massimo 800 pixel), compresso, senza i metadati EXIF dello scatto. La misura la sceglie la schermata, in pixel veri (punti × densità dello schermo).
-- Il percorso si ricontrolla con la regola del database (`barbieri/<nome>.jpg|jpeg|png|webp`): un percorso diverso non diventa mai un indirizzo. Senza foto (o senza backend configurato) l'Avatar mostra le iniziali.
+- `urlFoto(percorso, pixel, { proporzione })` (`foto.ts`) chiede al servizio di trasformazione di Storage (`/storage/v1/render/image/public/salone-pubblico/…`) la foto ritagliata nella proporzione del riquadro (un quadrato, se non si dice altro), compressa, senza i metadati EXIF dello scatto. La schermata dice quanti pixel veri le servono (punti × densità dello schermo) e la funzione sceglie la prima di **cinque larghezze fisse** che basta: 240, 360, 480, 720, 1080. Così telefoni diversi chiedono le stesse immagini, che si preparano una volta e poi arrivano dalla cache.
+- Il percorso si ricontrolla con la regola del database (`barbieri/`, `lavori/` o `prodotti/`, poi `<nome>.jpg|jpeg|png|webp`): un percorso diverso non diventa mai un indirizzo. Senza foto (o senza backend configurato) l'Avatar mostra le iniziali.
 
 ### Prossimo appuntamento
 

@@ -7,6 +7,7 @@ import Registrazione from '@/app/accesso/registrazione';
 import {
   accedi,
   cambiaPassword,
+  completaRegistrazione,
   confermaEmail,
   recuperaPassword,
   registrati,
@@ -15,7 +16,11 @@ import {
 } from '@/lib/accesso/azioni';
 import { messaggioErrore } from '@/lib/accesso/errori';
 import { vaiDopoAccesso } from '@/lib/ritorno';
-import { emailRicordata, ricordaEmail } from '@/lib/accesso/email-in-attesa';
+import {
+  emailRicordata,
+  registrazioneRicordata,
+  ricordaEmail,
+} from '@/lib/accesso/email-in-attesa';
 
 jest.mock('@/lib/navigazione/dopo-accesso', () => ({
   useEsciDallAccesso: () => jest.requireMock('@/lib/ritorno').vaiDopoAccesso,
@@ -31,15 +36,16 @@ jest.mock('@/lib/accesso/azioni', () => ({
   verificaCodiceRecupero: jest.fn(async () => ({ ok: true })),
   cambiaPassword: jest.fn(async () => ({ ok: true })),
   confermaEmail: jest.fn(async () => ({ ok: true })),
+  completaRegistrazione: jest.fn(async () => ({ ok: true })),
+  nuovaProva: jest.fn(() => 'prova-1'),
   reinviaCodice: jest.fn(async () => ({ ok: true })),
 }));
+let mockSessione: object | null = null;
 jest.mock('@/lib/sessione', () => ({
-  useSessione: () => ({
-    sessione: { user: { email: 'anna@example.com' } },
-    caricamento: false,
-    configurato: true,
-  }),
+  useSessione: () => ({ sessione: mockSessione, caricamento: false, configurato: true }),
 }));
+const mockSbloccaUscita = jest.fn();
+let mockUscita: { bloccata: boolean; tentata?: () => void } = { bloccata: false };
 jest.mock(
   'react-native-safe-area-context',
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
@@ -61,12 +67,19 @@ jest.mock('expo-router', () => ({
   },
   Redirect: () => null,
   useIsFocused: () => true,
+  usePreventRemove: (bloccata: boolean, tentata?: () => void) => {
+    mockUscita = { bloccata, tentata };
+    return mockSbloccaUscita;
+  },
   useRouter: () => jest.requireMock('expo-router').router,
 }));
 
 const { router } = jest.requireMock('expo-router');
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockSessione = null;
+});
 afterEach(() => jest.useRealTimers());
 
 async function compila(etichetta: string, testo: string) {
@@ -106,11 +119,14 @@ describe('Accesso con email', () => {
     await render(<AccessoEmail />);
 
     await compila('Email', 'anna@example.com');
+    await compila('Password', 'forbici2026');
     await fireEvent.press(screen.getByRole('button', { name: 'Accedi' }));
 
     await waitFor(() => expect(router.push).toHaveBeenCalledWith('/accesso/codice'));
     expect(reinviaCodice).toHaveBeenCalledWith('anna@example.com');
     expect(emailRicordata()).toBe('anna@example.com');
+    // Dopo il codice si salva la password appena scritta (T5-13).
+    expect(registrazioneRicordata()).toMatchObject({ password: 'forbici2026', prova: null });
   });
 
   it('se un codice è partito meno di un minuto fa va comunque a inserirlo', async () => {
@@ -236,6 +252,13 @@ describe('Registrazione', () => {
     );
     // L'email passa alla schermata del codice in memoria, non nell'indirizzo.
     expect(emailRicordata()).toBe('anna@example.com');
+    // Con la password e i dati, da salvare dopo il codice se l'indirizzo era già di un altro.
+    expect(registrati).toHaveBeenCalledWith(expect.objectContaining({ prova: 'prova-1' }));
+    expect(registrazioneRicordata()).toEqual({
+      password: 'forbici2026',
+      prova: 'prova-1',
+      profilo: { nome: 'Anna', cognome: 'Rossi', dataNascita: null, consensoPromozioni: false },
+    });
     expect(router.push).toHaveBeenCalledWith('/accesso/codice');
   });
 
@@ -299,6 +322,120 @@ describe('Codice', () => {
 
     await waitFor(() => expect(vaiDopoAccesso).toHaveBeenCalledTimes(1));
     expect(confermaEmail).toHaveBeenCalledWith('anna@example.com', '123456');
+  });
+
+  describe('dopo il codice, la password (T5-13)', () => {
+    const scritto = { password: 'forbici2026', prova: 'prova-1', profilo: null };
+    async function confermaConReteCaduta() {
+      ricordaEmail('anna@example.com', scritto);
+      jest.mocked(completaRegistrazione).mockResolvedValueOnce({
+        ok: false,
+        messaggio: 'Connessione assente o lenta. Controlla la rete e riprova.',
+      });
+      await render(<Codice />);
+      await fireEvent.changeText(screen.getByLabelText('Codice di 6 cifre'), '123456');
+      await screen.findByText('Manca la password.');
+    }
+
+    it('completa la registrazione prima di entrare, e dimentica la password', async () => {
+      ricordaEmail('anna@example.com', scritto);
+      await render(<Codice />);
+      await fireEvent.changeText(screen.getByLabelText('Codice di 6 cifre'), '123456');
+
+      await waitFor(() => expect(vaiDopoAccesso).toHaveBeenCalledTimes(1));
+      expect(completaRegistrazione).toHaveBeenCalledWith(scritto);
+      expect(registrazioneRicordata()).toBeNull();
+    });
+
+    it('con il codice sbagliato non completa niente', async () => {
+      ricordaEmail('anna@example.com', scritto);
+      jest.mocked(confermaEmail).mockResolvedValueOnce({ ok: false, messaggio: 'Codice scaduto.' });
+      await render(<Codice />);
+      await fireEvent.changeText(screen.getByLabelText('Codice di 6 cifre'), '000000');
+
+      await screen.findByText('Codice scaduto.');
+      expect(completaRegistrazione).not.toHaveBeenCalled();
+    });
+
+    it('se la rete cade in mezzo, "Riprova" ripete solo la password e non il codice', async () => {
+      await confermaConReteCaduta();
+      expect(vaiDopoAccesso).not.toHaveBeenCalled();
+      expect(screen.getByText(/Connessione assente/)).toBeOnTheScreen();
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Riprova' }));
+
+      await waitFor(() => expect(vaiDopoAccesso).toHaveBeenCalledTimes(1));
+      expect(confermaEmail).toHaveBeenCalledTimes(1);
+      expect(completaRegistrazione).toHaveBeenCalledTimes(2);
+    });
+
+    it('"Continua senza" entra lo stesso e dimentica la password', async () => {
+      await confermaConReteCaduta();
+      await fireEvent.press(screen.getByRole('button', { name: 'Continua senza' }));
+
+      await waitFor(() => expect(vaiDopoAccesso).toHaveBeenCalledTimes(1));
+      expect(completaRegistrazione).toHaveBeenCalledTimes(1);
+      expect(registrazioneRicordata()).toBeNull();
+    });
+
+    it('il gesto indietro entra, non torna alla registrazione', async () => {
+      await confermaConReteCaduta();
+      expect(mockUscita.bloccata).toBe(true);
+      await act(async () => mockUscita.tentata?.());
+
+      expect(mockSbloccaUscita).toHaveBeenCalledTimes(1);
+      expect(vaiDopoAccesso).toHaveBeenCalledTimes(1);
+      expect(mockUscita.bloccata).toBe(false);
+      expect(registrazioneRicordata()).toBeNull();
+    });
+  });
+
+  it('pagina ricaricata quando si è già dentro: esce dall’accesso, niente "Ricominciamo"', async () => {
+    ricordaEmail('');
+    mockSessione = { user: { email: 'anna@example.com' } };
+    await render(<Codice />);
+    await waitFor(() => expect(vaiDopoAccesso).toHaveBeenCalledTimes(1));
+  });
+
+  describe('se si perde la risposta alla conferma (T5-13)', () => {
+    const reteCaduta = {
+      ok: false as const,
+      rete: true as const,
+      messaggio: 'Connessione assente.',
+    };
+    const usato = { ok: false as const, codice: 'otp_expired', messaggio: 'Codice scaduto.' };
+    const scrivi = (codice: string) =>
+      fireEvent.changeText(screen.getByLabelText('Codice di 6 cifre'), codice);
+
+    it('al codice già usato propone di scegliere la password, con l’email già scritta', async () => {
+      ricordaEmail('anna@example.com', { password: 'forbici2026', prova: 'p', profilo: null });
+      jest.mocked(confermaEmail).mockResolvedValueOnce(reteCaduta).mockResolvedValueOnce(usato);
+      await render(<Codice />);
+      await scrivi('123456');
+      await screen.findByText('Connessione assente.');
+      expect(screen.queryByRole('button', { name: 'Scegli la password' })).toBeNull();
+      await fireEvent.press(screen.getByRole('button', { name: 'Conferma' }));
+
+      await fireEvent.press(await screen.findByRole('button', { name: 'Scegli la password' }));
+      expect(router.replace).toHaveBeenCalledWith('/accesso/password');
+      expect(registrazioneRicordata()).toBeNull();
+
+      await render(<PasswordDimenticata />);
+      expect(screen.getByDisplayValue('anna@example.com')).toBeOnTheScreen();
+    });
+
+    it('dopo "Invia di nuovo" non promette un codice che non parte', async () => {
+      jest.useFakeTimers();
+      ricordaEmail('anna@example.com');
+      jest.mocked(confermaEmail).mockResolvedValueOnce(reteCaduta);
+      await render(<Codice />);
+      await scrivi('123456');
+      await act(() => jest.advanceTimersByTime(60_000));
+      await fireEvent.press(screen.getByRole('button', { name: 'Invia di nuovo il codice' }));
+
+      expect(await screen.findByText(/Forse la tua email è già confermata/)).toBeOnTheScreen();
+      expect(screen.queryByText(/Ti abbiamo mandato un codice nuovo/)).toBeNull();
+    });
   });
 
   it('un codice sbagliato mostra il messaggio sotto le caselle', async () => {

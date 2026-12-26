@@ -3,6 +3,7 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import {
   accedi,
   accediConAppleIos,
+  completaRegistrazione,
   confermaEmail,
   eliminaAccount,
   verificaCodiceRecupero,
@@ -65,6 +66,7 @@ describe('registrati', () => {
           cognome: 'Rossi',
           data_nascita: '1990-05-12',
           consenso_promozioni: true,
+          testo_consenso: 1,
         },
       },
     });
@@ -114,6 +116,107 @@ it("riconosce un'email già registrata anche quando il server risponde ok", asyn
     ok: false,
     messaggio: expect.stringMatching(/già registrata/),
     codice: 'user_already_exists',
+  });
+});
+
+describe('completaRegistrazione (T5-13)', () => {
+  const scritto = {
+    password: 'forbici2026',
+    prova: 'prova-1',
+    profilo: { nome: 'Anna', cognome: 'Rossi', dataNascita: null, consensoPromozioni: true },
+  };
+  function conEsiti(rimessa: unknown, password: unknown = null, profilo: unknown = null) {
+    const eq = jest.fn(async () => ({ error: profilo }));
+    const update = jest.fn(() => ({ eq }));
+    const updateUser = jest.fn(async () => ({ error: password }));
+    const consenso = jest.fn(async (): Promise<unknown> => ({
+      data: { promozioni: true, promozioni_il: null, abitudini: false, abitudini_il: null },
+      error: null,
+    }));
+    const rpc = jest.fn(async (nome: string, argomenti: unknown) =>
+      nome === 'cambia_consenso' ? (consenso as jest.Mock)(argomenti) : rimessa,
+    );
+    const sb = {
+      rpc,
+      from: jest.fn(() => ({ update })),
+      auth: {
+        updateUser,
+        getSession: jest.fn(async () => ({ data: { session: { user: { id: 'u1' } } } })),
+      },
+    } as unknown as ClientSupabase;
+    return { sb, rpc, consenso, updateUser, update, eq };
+  }
+
+  it('con la prova giusta la password torna da sola: niente altro da salvare', async () => {
+    const f = conEsiti({ data: true, error: null });
+    expect(await completaRegistrazione(scritto, f.sb)).toEqual({ ok: true });
+    expect(f.rpc).toHaveBeenCalledWith('conferma_registrazione', { prova: 'prova-1' });
+    expect(f.updateUser).not.toHaveBeenCalled();
+    expect(f.update).not.toHaveBeenCalled();
+  });
+
+  it('indirizzo registrato prima da un altro: salva password e dati appena scritti', async () => {
+    const f = conEsiti({ data: false, error: null });
+    expect(await completaRegistrazione(scritto, f.sb)).toEqual({ ok: true });
+    expect(f.updateUser).toHaveBeenCalledWith({ password: 'forbici2026' });
+    expect(f.update).toHaveBeenCalledWith({ nome: 'Anna', cognome: 'Rossi', data_nascita: null });
+    expect(f.eq).toHaveBeenCalledWith('id', 'u1');
+  });
+
+  it('se la password è già quella (risposta persa prima) va avanti', async () => {
+    const f = conEsiti({ data: false, error: null }, { code: 'same_password' });
+    expect(await completaRegistrazione(scritto, f.sb)).toEqual({ ok: true });
+    expect(f.update).toHaveBeenCalledTimes(1);
+  });
+
+  it('se non passa il profilo la password non è ancora salvata: "Manca la password." è vero', async () => {
+    const f = conEsiti({ data: false, error: null }, null, { message: 'Failed to fetch' });
+    expect((await completaRegistrazione(scritto, f.sb)).ok).toBe(false);
+    expect(f.updateUser).not.toHaveBeenCalled();
+  });
+
+  it('dopo un accesso con l’email da confermare salva solo la password', async () => {
+    const f = conEsiti({ data: false, error: null });
+    await completaRegistrazione({ password: 'forbici2026', prova: null, profilo: null }, f.sb);
+    expect(f.rpc).toHaveBeenCalledWith('conferma_registrazione', {});
+    expect(f.updateUser).toHaveBeenCalledTimes(1);
+    expect(f.update).not.toHaveBeenCalled();
+  });
+
+  it('salva la spunta che la persona ha appena visto, non quella di chi c’era prima (T5-01)', async () => {
+    const accesa = conEsiti({ data: true, error: null });
+    await completaRegistrazione(scritto, accesa.sb);
+    expect(accesa.consenso).toHaveBeenCalledWith({ quale: 'promozioni', valore: true, testo: 1 });
+
+    const spenta = conEsiti({ data: false, error: null });
+    const profilo = { ...scritto.profilo, consensoPromozioni: false };
+    await completaRegistrazione({ ...scritto, profilo }, spenta.sb);
+    expect(spenta.consenso).toHaveBeenCalledWith(expect.objectContaining({ valore: false }));
+
+    // Rientrato da "Accedi": la casella non l'ha vista, quindi non ha scelto.
+    const rientrato = conEsiti({ data: false, error: null });
+    await completaRegistrazione({ ...scritto, prova: null, profilo: null }, rientrato.sb);
+    expect(rientrato.consenso).toHaveBeenCalledWith({ quale: 'promozioni', valore: false });
+  });
+
+  it('se il consenso non si salva riprova una volta, poi si entra lo stesso', async () => {
+    const f = conEsiti({ data: true, error: null });
+    f.consenso.mockRejectedValue(new TypeError('Network request failed'));
+    expect(await completaRegistrazione(scritto, f.sb)).toEqual({ ok: true });
+    expect(f.consenso).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ['la funzione', { data: null, error: { message: 'Network request failed' } }, null, null],
+    ['la password', { data: false, error: null }, { name: 'AuthRetryableFetchError' }, null],
+    ['il profilo', { data: false, error: null }, null, { message: 'TypeError: Failed to fetch' }],
+  ])('se non passa %s lo dice, e non finge', async (_passo, rimessa, password, profilo) => {
+    const f = conEsiti(rimessa, password, profilo);
+    expect(await completaRegistrazione(scritto, f.sb)).toEqual({
+      ok: false,
+      rete: true,
+      messaggio: expect.stringMatching(/Connessione assente/),
+    });
   });
 });
 
@@ -229,6 +332,7 @@ describe('accedi', () => {
     auth.signInWithPassword.mockRejectedValueOnce(new TypeError('Network request failed'));
     expect(await accedi('anna@example.com', 'forbici2026', sb)).toEqual({
       ok: false,
+      rete: true,
       messaggio: expect.stringMatching(/Connessione/),
     });
   });

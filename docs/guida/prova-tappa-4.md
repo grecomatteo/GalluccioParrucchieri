@@ -131,11 +131,11 @@ Riempi di nuovo la carta e tieni aperte tutte e due le finestre.
 
 ### I barbieri in ordine
 
-Correzione della 0.3.1 provata nel browser e nei test, non ancora con il dito su un telefono (0.3.0-P29).
+Correzione della 0.3.1 (0.3.0-P29). I barbieri sono a posto su iPhone, provati con il dito il 26/12/2026. Restano i servizi, che usano lo stesso elenco, e Android.
 
 | Cosa                                                              | Dove             | Cosa guardare                                                                                 |
 | ----------------------------------------------------------------- | ---------------- | --------------------------------------------------------------------------------------------- |
-| In Salone → Barbieri trascina un nome dalla maniglia, 4 o 5 volte | iPhone e Android | Lasciandolo, l'elenco resta nel nuovo ordine: quello di prima non ricompare nemmeno un attimo |
+| In Salone → Barbieri trascina un nome dalla maniglia, 4 o 5 volte | Android          | Lasciandolo, l'elenco resta nel nuovo ordine: quello di prima non ricompare nemmeno un attimo |
 | Lo stesso in Salone → Servizi e prezzi                            | iPhone e Android | Come sopra                                                                                    |
 
 ### La fotocamera

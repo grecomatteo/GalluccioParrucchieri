@@ -8,8 +8,12 @@ import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { Platform } from 'react-native';
 
+import { versioneInUso } from '@/lib/consensi/testi';
+import { cambiaConsenso } from '@/lib/profilo/azioni';
+
 import { supabase, type ClientSupabase } from '../supabase';
-import { messaggioErrore } from './errori';
+import type { RegistrazioneInAttesa } from './email-in-attesa';
+import { messaggioErrore, problemaDiRete } from './errori';
 import { segnaUscitaVoluta } from './uscita';
 import type { DatiRegistrazione } from './validazione';
 
@@ -21,6 +25,8 @@ export type Esito =
       messaggio: string;
       /** Il codice dell'errore di Auth (`email_not_confirmed`…), per decidere cosa fare dopo. */
       codice?: string;
+      /** Rete caduta o tempo scaduto: il server può averlo fatto lo stesso. */
+      rete?: true;
     };
 
 const OK: Esito = { ok: true };
@@ -32,6 +38,9 @@ function fallito(errore: unknown): Esito {
     ok: false,
     messaggio: messaggioErrore(errore),
     ...(typeof codice === 'string' && codice ? { codice } : {}),
+    ...(problemaDiRete(errore as { name?: unknown; message?: unknown } | null)
+      ? { rete: true }
+      : {}),
   };
 }
 
@@ -44,9 +53,21 @@ async function prova(azione: () => PromiseLike<{ error: unknown }>): Promise<Esi
   }
 }
 
+/**
+ * Il segreto casuale che lega una registrazione a chi l'ha fatta (T5-13): il server ne tiene
+ * l'impronta, l'app lo ripresenta dopo il codice. Senza, si salva di nuovo la password.
+ */
+export function nuovaProva(): string | null {
+  try {
+    return Crypto.randomUUID();
+  } catch {
+    return null;
+  }
+}
+
 /** Crea l'account; il server invia un'email con il codice a 6 cifre da passare a confermaEmail. */
 export async function registrati(
-  dati: DatiRegistrazione,
+  dati: DatiRegistrazione & { prova?: string | null },
   sb: ClientSupabase = supabase(),
 ): Promise<Esito> {
   try {
@@ -60,6 +81,8 @@ export async function registrati(
           cognome: dati.cognome,
           data_nascita: dati.dataNascita,
           consenso_promozioni: dati.consensoPromozioni,
+          testo_consenso: versioneInUso.registrazione,
+          ...(dati.prova ? { prova_registrazione: dati.prova } : {}),
         },
       },
     });
@@ -84,6 +107,60 @@ export function confermaEmail(
   return prova(() =>
     sb.auth.verifyOtp({ email: email.trim().toLowerCase(), token: codice.trim(), type: 'email' }),
   );
+}
+
+/**
+ * Da chiamare appena `confermaEmail` è riuscita. Alla conferma il server toglie la password
+ * dall'account, perché chiunque può aver registrato prima lo stesso indirizzo (T5-13). La rimette
+ * se la prova è quella di questa registrazione; altrimenti si salvano la password e i dati appena
+ * scritti, al posto di quelli di chi era arrivato prima. Si può ripetere dopo un errore.
+ *
+ * Insieme si salva la scelta su offerte e sorprese: vale solo la spunta che questa persona ha appena
+ * visto, mai quella di chi aveva registrato prima l'indirizzo. Chi non l'ha vista (accesso con l'email
+ * da confermare) non ha scelto, quindi spento. Si prova due volte, poi si entra lo stesso: resta il
+ * valore del database, che dalla migrazione 0090 alla conferma dell'indirizzo è sempre spento.
+ */
+export async function completaRegistrazione(
+  scritto: RegistrazioneInAttesa,
+  sb: ClientSupabase = supabase(),
+): Promise<Esito> {
+  try {
+    const [{ data: rimessa, error }] = await Promise.all([
+      sb.rpc('conferma_registrazione', { ...(scritto.prova ? { prova: scritto.prova } : {}) }),
+      salvaSpunta(scritto, sb),
+    ]);
+    if (error) return fallito(error);
+    if (rimessa === true) return OK;
+
+    // La password per ultima: finché manca lei "Manca la password." è vero, e se si continua senza
+    // è più facile che almeno il nome sia già quello giusto.
+    if (scritto.profilo) {
+      const { data } = await sb.auth.getSession();
+      const id = data.session?.user.id;
+      if (!id) return fallito(null);
+      const { nome, cognome, dataNascita } = scritto.profilo;
+      const profilo = await prova(() =>
+        sb.from('profili').update({ nome, cognome, data_nascita: dataNascita }).eq('id', id),
+      );
+      if (!profilo.ok) return profilo;
+    }
+    const salvata = await cambiaPassword(scritto.password, sb);
+    // "È già quella": un tentativo di prima era riuscito e si era persa solo la risposta.
+    return !salvata.ok && salvata.codice === 'same_password' ? OK : salvata;
+  } catch (errore) {
+    return fallito(errore);
+  }
+}
+
+async function salvaSpunta(scritto: RegistrazioneInAttesa, sb: ClientSupabase): Promise<void> {
+  const salva = () =>
+    cambiaConsenso(
+      sb,
+      'promozioni',
+      scritto.profilo?.consensoPromozioni ?? false,
+      scritto.profilo ? versioneInUso.registrazione : null,
+    );
+  if (!(await salva()).ok) await salva();
 }
 
 export function reinviaCodice(email: string, sb: ClientSupabase = supabase()): Promise<Esito> {

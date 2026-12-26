@@ -48,7 +48,7 @@ export default function AccessoEmail() {
       if (!invio.ok && invio.codice !== 'over_email_send_rate_limit') {
         return setErrore(invio.messaggio);
       }
-      ricordaEmail(email);
+      ricordaEmail(email, { password, prova: null, profilo: null });
       return router.push('/accesso/codice');
     }
     setInCorso(false);

@@ -14,7 +14,7 @@ import BarbieriSalone from '@/app/(gestionale)/salone/barbieri/index';
 import NuovoBarbiere from '@/app/(gestionale)/salone/barbieri/nuovo';
 import { creaClientDati } from '@/lib/dati/client';
 import { azzeraPuliziaFotoOrfane, azzeraStatoRete, segnaEsitoLettura } from '@/lib/gestionale';
-import { fotocameraDisponibile, scegliFoto } from '@/lib/gestionale/foto-barbiere';
+import { fotocameraDisponibile, scegliFoto } from '@/lib/gestionale/foto';
 import { vociSalone } from '@/lib/navigazione/voci-salone';
 import { useRuolo, type StatoRuolo } from '@/lib/ruolo';
 import { supabase } from '@/lib/supabase';
@@ -47,8 +47,9 @@ jest.mock('@/lib/salone', () => ({
   ...jest.requireActual('@/lib/salone'),
   useSalone: () => ({ data: { fuso: 'Europe/Rome' } }),
 }));
-// Solo la scelta: il selettore e il ritaglio veri sono provati in gestionale/foto-barbiere.test.ts.
-jest.mock('@/lib/gestionale/foto-barbiere', () => ({
+// Solo la scelta: il selettore e il ritaglio veri sono provati in gestionale/foto.test.ts.
+jest.mock('@/lib/gestionale/foto', () => ({
+  misuraFotoBarbiere: { quadrata: true, massimo: 1024, minimo: 1 },
   scegliFoto: jest.fn(),
   fotocameraDisponibile: jest.fn(() => true),
 }));
@@ -159,7 +160,7 @@ beforeEach(() => {
   } as unknown as Response);
   jest.mocked(scegliFoto).mockResolvedValue({
     tipo: 'foto',
-    foto: { uri: 'file:///cache/nuova.webp', formato: 'webp' },
+    foto: { uri: 'file:///cache/nuova.webp', formato: 'webp', larghezza: 1024, altezza: 1024 },
   });
 });
 
@@ -390,7 +391,7 @@ describe('modulo del barbiere', () => {
     await apri(<BarbiereDelSalone />);
     await screen.findByDisplayValue('Luigi G.');
     await fireEvent.press(screen.getByRole('button', { name: 'Scegli una foto dalla galleria' }));
-    await waitFor(() => expect(scegliFoto).toHaveBeenCalledWith('galleria'));
+    await waitFor(() => expect(scegliFoto).toHaveBeenCalledWith('galleria', expect.anything()));
     await fireEvent.press(screen.getByRole('button', { name: 'Salva' }));
     await waitFor(() => expect(router.back).toHaveBeenCalledTimes(1));
     const posto = (cerca: (c: (typeof finto.chiamate)[number]) => boolean) =>

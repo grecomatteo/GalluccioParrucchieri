@@ -5,9 +5,11 @@ import { registraTelefono, togliTelefono } from '@/lib/notifiche/telefono';
 import type { Esito } from '@/lib/accesso/azioni';
 import { messaggioErrore } from '@/lib/accesso/errori';
 import { dimenticaUscitaVoluta, segnaUscitaVoluta } from '@/lib/accesso/uscita';
+import { versioneInUso, type Consenso } from '@/lib/consensi/testi';
 import type { CampoPreferenza } from '@/lib/notifiche/preferenze';
 import type { ClientSupabase } from '@/lib/supabase';
 
+import type { Profilo } from './index';
 import type { DatiPersonali } from './validazione';
 
 function esito(error: unknown): Esito {
@@ -17,6 +19,10 @@ function esito(error: unknown): Esito {
 /** Quando l'aggiornamento non tocca nessuna riga: profilo assente o account eliminato altrove. */
 export const profiloNonTrovato =
   'Non trovo il tuo profilo. Esci, rientra e riprova; se succede ancora, scrivi al salone.';
+
+/** Il primo consenso è stato tolto altrove (dal salone, da un'email) con la schermata aperta. */
+export const primoConsensoSpento =
+  '“Offerte e sorprese” risulta spento: senza, gli avvisi in base ai tuoi appuntamenti non si accendono.';
 
 export async function salvaDatiPersonali(
   client: ClientSupabase,
@@ -43,33 +49,51 @@ export async function salvaDatiPersonali(
   }
 }
 
+export type ConsensiSalvati = Pick<
+  Profilo,
+  'consensoPromozioni' | 'consensoPromozioniIl' | 'consensoAbitudini' | 'consensoAbitudiniIl'
+>;
 export type EsitoConsenso =
-  | { ok: true; consensoPromozioni: boolean; consensoPromozioniIl: string | null }
-  | { ok: false; messaggio: string };
+  { ok: true; consensi: ConsensiSalvati } | { ok: false; messaggio: string };
 
 /**
- * La data del consenso la scrive il database (trigger della migrazione 0002), non l'app: si
- * restituisce la riga salvata, così la schermata mostra il valore vero anche se la rilettura
- * del profilo dopo non riesce.
+ * Accende o spegne un consenso con `cambia_consenso`, che scrive nella storia anche la versione del
+ * testo mostrato (T5-02). Restituisce tutti e due i valori salvati: spegnere il primo spegne anche il
+ * secondo, e la schermata mostra quello vero anche se la rilettura del profilo dopo non riesce.
  */
 export async function cambiaConsenso(
   client: ClientSupabase,
-  idUtente: string,
+  quale: Consenso,
   acceso: boolean,
+  /** Quella che la persona ha davanti; null se non ha visto nessun testo. */
+  versione: number | null = versioneInUso[quale],
 ): Promise<EsitoConsenso> {
   try {
-    const { data, error } = await client
-      .from('profili')
-      .update({ consenso_promozioni: acceso })
-      .eq('id', idUtente)
-      .select('consenso_promozioni, consenso_promozioni_il');
+    const { data, error } = await client.rpc('cambia_consenso', {
+      quale,
+      valore: acceso,
+      ...(versione === null ? {} : { testo: versione }),
+    });
+    // 42501: sessione valida, ma il profilo non c'è più.
+    if (error?.code === '42501') return { ok: false, messaggio: profiloNonTrovato };
+    if (error?.hint === 'serve_il_primo_consenso') {
+      return { ok: false, messaggio: primoConsensoSpento };
+    }
     if (error) return { ok: false, messaggio: messaggioErrore(error) };
-    const riga = data?.[0];
-    if (!riga) return { ok: false, messaggio: profiloNonTrovato };
+    const salvati = data as {
+      promozioni: boolean;
+      promozioni_il: string | null;
+      abitudini: boolean;
+      abitudini_il: string | null;
+    };
     return {
       ok: true,
-      consensoPromozioni: riga.consenso_promozioni,
-      consensoPromozioniIl: riga.consenso_promozioni_il,
+      consensi: {
+        consensoPromozioni: salvati.promozioni,
+        consensoPromozioniIl: salvati.promozioni_il,
+        consensoAbitudini: salvati.abitudini,
+        consensoAbitudiniIl: salvati.abitudini_il,
+      },
     };
   } catch (errore) {
     return { ok: false, messaggio: messaggioErrore(errore ?? new Error('errore')) };

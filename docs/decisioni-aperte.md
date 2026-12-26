@@ -816,13 +816,13 @@ Dalla [specifica](spec/tappa-5-avvisi-e-contenuti.md) e dal [piano](piano/tappa-
 
 - **Origine:** requisiti, "non ti vediamo da 5 settimane" e "clienti di un barbiere". Scegliere le persone da quando vengono e con chi è profilazione: il Garante vuole un consenso specifico, distinto da quello per la pubblicità ([24/2/2005](https://www.garanteprivacy.it/home/docweb/-/docweb-display/docweb/1103045), [linee guida 4/7/2013](https://www.garanteprivacy.it/home/docweb/-/docweb-display/docweb/2542348)). Il testo di oggi non lo copre, di proposito (T1-19).
 - **Opzioni:** un secondo consenso facoltativo · solo avvisi uguali per tutti · un consenso unico più ampio, da richiedere a chi è già iscritto.
-- **Stato:** Deciso da Matteo (25/12/2026) con la prima. Spento di partenza, solo nel profilo, sotto "Offerte e sorprese". Senza, il cliente riceve solo avvisi per tutti e auguri. **Per l'informativa (ST-09):** finalità a parte, base il consenso, dati usati (date degli appuntamenti e barbiere, al più degli ultimi 12 mesi), come si spegne.
+- **Stato:** Deciso da Matteo (25/12/2026) con la prima. Spento di partenza, solo nel profilo, sotto "Offerte e sorprese". Senza, il cliente riceve solo avvisi per tutti e auguri. **Per l'informativa (ST-09):** finalità a parte, base il consenso, dati usati (date degli appuntamenti e barbiere, al più degli ultimi 12 mesi), come si spegne. **Nell'app (PR 12):** seconda riga in Notifiche, visibile solo con la prima accesa; spegnendo la prima l'app dice che si è spenta anche la seconda. Informativa provvisoria aggiornata.
 
 ### T5-02 · Prova dei consensi
 
 - **Origine:** specifica della tappa 5. Oggi il profilo tiene solo la data dell'ultimo cambio; il GDPR (art. 7.1) chiede di poter dimostrare il consenso.
 - **Opzioni:** solo la data, come ora · un registro a cui si aggiunge soltanto.
-- **Stato:** Deciso (tecnico, 25/12/2026) con la seconda, costruita nella PR 1 (migrazione 0080). Chi ha già scelto parte da una riga con la data che c'è. Ogni riga dice anche quale versione del testo era sullo schermo; l'email confermata con il codice lega la scelta a una persona, quindi la spunta si riscrive subito dopo il codice: resta alla PR 12, **prima che parta qualunque avviso**. **Per l'informativa (ST-09):** storia dei consensi (quale, quando, da dove, con quale testo), conservata quanto l'account. Da chiedere a chi segue la privacy: se tenerla per un periodo anche dopo l'eliminazione, a difesa del salone.
+- **Stato:** Deciso (tecnico, 25/12/2026) con la seconda, costruita nella PR 1 (migrazione 0080). Chi ha già scelto parte da una riga con la data che c'è. Ogni riga dice anche quale versione del testo era sullo schermo; l'email confermata con il codice lega la scelta a una persona, quindi la spunta si riscrive subito dopo il codice: resta alla PR 12, **prima che parta qualunque avviso**. **Per l'informativa (ST-09):** storia dei consensi (quale, quando, da dove, con quale testo), conservata quanto l'account. Da chiedere a chi segue la privacy: se tenerla per un periodo anche dopo l'eliminazione, a difesa del salone. **Nell'app (PR 12, fatto):** testi e versioni in `src/lib/consensi/testi.ts`, bloccati da un test; la spunta si riscrive insieme alla conferma del codice. Se quel passo non riesce decide la migrazione 0090, che va unita **prima del primo avviso**.
 
 ### T5-03 · Come si contano i due avvisi al mese
 
@@ -840,7 +840,7 @@ Dalla [specifica](spec/tappa-5-avvisi-e-contenuti.md) e dal [piano](piano/tappa-
 
 - **Origine:** requisiti, "ogni email promozionale ha il collegamento per non riceverne più".
 - **Opzioni:** il collegamento smette appena si apre · il collegamento porta a una pagina con un pulsante · bisogna accedere.
-- **Stato:** Deciso (tecnico, 25/12/2026) con la seconda. I filtri antispam aprono i collegamenti da soli, e con la prima toglierebbero il consenso al posto del cliente; chiedere la password rende la revoca più difficile del consenso (GDPR art. 7.3). Spegne tutti e due i consensi, anche a chi ha l'accesso aperto sul sito.
+- **Stato:** Deciso (tecnico, 25/12/2026) con la seconda. I filtri antispam aprono i collegamenti da soli, e con la prima toglierebbero il consenso al posto del cliente; chiedere la password rende la revoca più difficile del consenso (GDPR art. 7.3). Spegne tutti e due i consensi, anche a chi ha l'accesso aperto sul sito. **Nell'app (PR 12, fatto):** pagina `/disiscrizione`, che non chiama il server finché non si tocca il pulsante.
 
 ### T5-06 · Sconto di compleanno
 
@@ -883,3 +883,9 @@ Dalla [specifica](spec/tappa-5-avvisi-e-contenuti.md) e dal [piano](piano/tappa-
 - **Origine:** schermata 33, "Chiusura per ferie" tra gli avvisi programmati.
 - **Opzioni:** a tutti, come messaggio di servizio · solo a chi ha acceso "Offerte e sorprese".
 - **Stato:** Deciso (25/12/2026) con la seconda. Chi ha un appuntamento in quei giorni è già avvisato dalla chiusura (F1-13), con o senza consenso; agli altri è una comunicazione del salone come le altre, e una casella "è di servizio" finirebbe per mandare pubblicità a chi l'ha rifiutata.
+
+### T5-13 · Password di chi registra l'indirizzo di un altro
+
+- **Origine:** letta costruendo la PR 12 e provata con Auth vero (2.199.0) il 26/12/2026. Un estraneo registra l'indirizzo di un altro; il titolare si registra e conferma con il codice; nell'account resta la password dell'estraneo, che può entrare e vedere appuntamenti e telefono.
+- **Opzioni:** l'app risalva sempre la password dopo il codice (un'email "password cambiata" a ogni nuovo iscritto, e se la rete cade la porta resta aperta) · l'app controlla la password e la cambia solo se non è la sua (stesso buco se la rete cade) · il database la toglie alla conferma e la rimette solo a chi ha fatto quella registrazione.
+- **Stato:** Fatto con la terza (migrazione 0091), la sola che regge anche se la rete cade, l'app è vecchia o qualcuno chiama l'API a mano: nel caso peggiore l'account resta senza password e si usa "Password dimenticata". **Al rilascio database e app si aggiornano insieme** ([produzione](guida/produzione.md#aggiornamenti)). Con "Password dimenticata", Google e Apple su un indirizzo registrato da altri la password era già al sicuro; può restare il nome scritto dall'estraneo, che il titolare corregge dal profilo. La revisione separata del 26/12 ha confermato la scelta e fatto correggere uno stallo con l'eliminazione dell'account e il caso della risposta persa alla conferma. Scartata anche la strada senza hash da parte (togliere la password solo se è partito più di un codice): più semplice, ma la garanzia dipenderebbe dall'app e dal testo dell'email.

@@ -1015,6 +1015,7 @@ export type Database = {
         Args: { giorno: string; non_venuti: string[]; venuti: string[] };
         Returns: Json;
       };
+      conferma_registrazione: { Args: { prova?: string }; Returns: boolean };
       contenuti_home: { Args: Record<PropertyKey, never>; Returns: Json };
       crea_serie: {
         Args: {
@@ -1110,6 +1111,8 @@ export type Database = {
           inizio: string;
         }[];
       };
+      ordina_categorie: { Args: { ambito: string; ids: string[] }; Returns: undefined };
+      ordina_prodotti: { Args: { ids: string[] }; Returns: undefined };
       primi_posti_liberi: {
         Args: { barbiere?: string; ignora?: string; servizio: string };
         Returns: {
@@ -1134,11 +1137,13 @@ export type Database = {
         Args: { appuntamento_id: string; versione: string };
         Returns: undefined;
       };
+      salone_categorie: { Args: Record<PropertyKey, never>; Returns: Json };
       salone_collega_cliente: { Args: { cliente: string; scheda: string }; Returns: Json };
       salone_correggi_presenza: {
         Args: { appuntamento_id: string; venuto: boolean; versione: string };
         Returns: Json;
       };
+      salone_lavori: { Args: { dopo?: Json }; Returns: Json };
       salone_leggi_codice: { Args: { codice: string }; Returns: Json };
       salone_modifica_appuntamento: {
         Args: {
@@ -1174,6 +1179,7 @@ export type Database = {
       };
       salone_usa_codice: { Args: { codice: string }; Returns: Json };
       salone_usa_premio: { Args: { premio_id: string }; Returns: Json };
+      salone_vetrina: { Args: Record<PropertyKey, never>; Returns: Json };
       salva_carta_fedelta: {
         Args: {
           giorni_conferma: number;
@@ -1182,6 +1188,31 @@ export type Database = {
           sconto_percento: number;
           timbri: number;
           versione: string;
+        };
+        Returns: Json;
+      };
+      salva_categoria: {
+        Args: {
+          ambito: string;
+          attiva: boolean;
+          categoria: string;
+          nome: string;
+          versione?: string;
+        };
+        Returns: Json;
+      };
+      salva_lavoro: {
+        Args: {
+          altezza: number;
+          barbiere: string;
+          categoria: string;
+          file: string;
+          larghezza: number;
+          lavoro: string;
+          persona: string;
+          richiesta?: string;
+          versione?: string;
+          visibile: boolean;
         };
         Returns: Json;
       };
@@ -1198,6 +1229,24 @@ export type Database = {
           fasce: Json;
           nome: string;
           periodo: string;
+        };
+        Returns: Json;
+      };
+      salva_prodotto: {
+        Args: {
+          altezza: number;
+          categoria: string;
+          descrizione: string;
+          foto: string;
+          larghezza: number;
+          nome: string;
+          prezzo_centesimi: number;
+          prodotto: string;
+          quantita: number;
+          richiesta?: string;
+          unita: string;
+          versione?: string;
+          visibile: boolean;
         };
         Returns: Json;
       };
@@ -1241,6 +1290,9 @@ export type Database = {
         Returns: Json;
       };
       tieni_fuori_orario: { Args: { appuntamento_id: string }; Returns: undefined };
+      togli_categoria: { Args: { categoria: string }; Returns: undefined };
+      togli_lavoro: { Args: { lavoro: string }; Returns: Json };
+      togli_prodotto: { Args: { prodotto: string }; Returns: Json };
       togli_staff: { Args: { utente: string }; Returns: undefined };
     };
     Enums: {
