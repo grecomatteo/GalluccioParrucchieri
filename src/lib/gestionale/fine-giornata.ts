@@ -372,7 +372,13 @@ export async function correggiPresenza(
   };
 }
 
-export function testoCorrezione(cliente: string, eVenuto: boolean, timbro: EsitoTimbro): string {
+export function testoCorrezione(
+  cliente: string,
+  eVenuto: boolean,
+  timbro: EsitoTimbro,
+  /** L'appuntamento non ha più un cliente: account eliminato, o doppione di una scheda collegata. */
+  senzaCliente = false,
+): string {
   const inizio = `${cliente}: segnato come ${eVenuto ? 'venuto' : 'non venuto'}`;
   switch (timbro) {
     case 'dato':
@@ -384,7 +390,9 @@ export function testoCorrezione(cliente: string, eVenuto: boolean, timbro: Esito
     case 'carta_piena':
       return `${inizio}. La carta è piena, niente timbro.`;
     case 'nessuno':
-      return `${inizio}.`;
+      return eVenuto && senzaCliente
+        ? `${inizio}. Qui non c’è più il cliente, quindi niente timbro: se gli spetta, aggiungilo dalla sua scheda.`
+        : `${inizio}.`;
   }
 }
 

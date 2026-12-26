@@ -246,8 +246,9 @@ vacuum (analyze) public.appuntamenti;`);
     );
     // La pulizia notturna con lo storico sbilanciato (migliaia di appuntamenti sulla scheda del
     // banco): una lettura degli appuntamenti per scheda costerebbe secondi. Annullata ogni volta.
-    // La ricerca costa circa 6 ms: il resto è togliere davvero le 300 schede con lo storico vecchio.
-    const pulizia = misuraEntro(soglia(100), () =>
+    // La ricerca costa circa 6 ms: il resto è togliere davvero le 300 schede con lo storico vecchio e,
+    // dalla 0053, le loro carte con timbri e premi (80–145 ms in tutto, una volta per notte).
+    const pulizia = misuraEntro(soglia(200), () =>
       mediana(
         tempiDa(
           query(
@@ -259,7 +260,7 @@ vacuum (analyze) public.appuntamenti;`);
       ),
     );
     console.log(`     pulizia notturna delle schede con 3.000 schede: ${pulizia.ms} ms (mediana)`);
-    verifica(pulizia.ok, 'pulizia notturna delle schede sotto i 100 ms', pulizia.dettaglio);
+    verifica(pulizia.ok, 'pulizia notturna delle schede sotto i 200 ms', pulizia.dettaglio);
     const lente = Object.entries(casi).filter(([, tempo]) => !tempo.ok);
     verifica(
       lente.length === 0,
