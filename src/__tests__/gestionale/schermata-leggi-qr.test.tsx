@@ -219,6 +219,20 @@ it('esito incerto, poi senza rete: non dice che non è partito', async () => {
   expect(screen.getByText(/Non sappiamo se è arrivato/)).toBeOnTheScreen();
 });
 
+it('la rete cade a codice già letto: il pulsante spento dice perché, e torna da solo', async () => {
+  const motivo = 'Senza rete il premio non si può usare.';
+  await render(pagina());
+  await inquadra('galluccio:ABCD2345');
+  await screen.findByText('Marco R.');
+  expect(screen.queryByText(motivo)).toBeNull();
+  await act(async () => segnaEsitoLettura(new TypeError('Failed to fetch')));
+  expect(screen.getByText(motivo)).toBeOnTheScreen();
+  expect(screen.getByTestId('applica-premio')).toBeDisabled();
+  await act(async () => segnaEsitoLettura(null));
+  expect(screen.queryByText(motivo)).toBeNull();
+  expect(screen.getByTestId('applica-premio')).toBeEnabled();
+});
+
 it('con «senza rete» acceso la lettura parte lo stesso e, riuscita, lo spegne', async () => {
   await act(async () => segnaEsitoLettura(new TypeError('Failed to fetch')));
   await render(pagina());

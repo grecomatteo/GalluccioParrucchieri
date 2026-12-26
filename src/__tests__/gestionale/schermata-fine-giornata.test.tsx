@@ -1,7 +1,7 @@
 // "Chi è venuto?" con il router vero, la cache vera e il database finto: cosa si vede, cosa parte e
 // cosa resta dopo una conferma, una rilettura, un errore.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { router, Slot } from 'expo-router';
+import { router, Slot, useLocalSearchParams } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
@@ -107,6 +107,16 @@ beforeEach(() => {
   });
 });
 
+function AgendaFinta() {
+  const { giorno } = useLocalSearchParams<{ giorno?: string }>();
+  return (
+    <>
+      <AvvisoGiornate attiva scelto={giorno ?? null} />
+      <CardFineGiornata />
+    </>
+  );
+}
+
 let client: QueryClient;
 async function apri(indirizzo = `/agenda/fine-giornata?giorno=${oggi}`) {
   client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
@@ -116,12 +126,8 @@ async function apri(indirizzo = `/agenda/fine-giornata?giorno=${oggi}`) {
   await renderRouter(
     {
       _layout: () => <Slot />,
-      'agenda/index': () => (
-        <>
-          <AvvisoGiornate attiva />
-          <CardFineGiornata />
-        </>
-      ),
+      'agenda/index': AgendaFinta,
+      clienti: CardFineGiornata,
       'agenda/fine-giornata': Pagina,
     },
     { initialUrl: indirizzo, wrapper },
@@ -342,6 +348,39 @@ describe('avviso in agenda e nella barra laterale', () => {
     await fireEvent.press(within(avviso).getByText('Apri'));
     await screen.findByText('Cliente v');
     expect(router.canGoBack()).toBe(true);
+  });
+
+  describe('con più giorni da confermare', () => {
+    beforeEach(() => {
+      giornate = [
+        { giorno: '2026-12-08', da_confermare: 1, giorni_rimasti: 5 },
+        { giorno: '2026-12-09', da_confermare: 1, giorni_rimasti: 6 },
+      ];
+      righe['2026-12-08'] = [riga('martedi')];
+      righe['2026-12-09'] = [riga('mercoledi')];
+    });
+
+    it.each([
+      ['avviso, giorno scelto', '/agenda?giorno=2026-12-09', 'avviso', 'mercoledi'],
+      ['avviso, nessun giorno scelto', '/agenda', 'avviso', 'martedi'],
+      ['avviso, scelto uno già a posto', '/agenda?giorno=2026-12-05', 'avviso', 'martedi'],
+      ['card, giorno scelto', '/agenda?giorno=2026-12-09', 'card', 'mercoledi'],
+      ['card, da un altra pagina', '/clienti?giorno=2026-12-09', 'card', 'martedi'],
+    ])('%s', async (_, indirizzo, da, cliente) => {
+      await apri(indirizzo);
+      if (da === 'avviso') {
+        const giorno = cliente === 'martedi' ? 'martedì 8' : 'mercoledì 9';
+        await fireEvent.press(
+          await screen.findByRole('button', { name: `Apri ${giorno}. 2 giorni da confermare` }),
+        );
+      } else {
+        await waitFor(() =>
+          expect(screen.getByTestId('card-fine-giornata')).toHaveTextContent(/2 giorni/),
+        );
+        await fireEvent.press(screen.getByTestId('card-fine-giornata'));
+      }
+      expect(await screen.findByText(`Cliente ${cliente}`)).toBeOnTheScreen();
+    });
   });
 
   it('oggi non finito: nessun avviso, la card resta', async () => {

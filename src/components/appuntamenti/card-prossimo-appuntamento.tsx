@@ -1,5 +1,6 @@
 // La card oro del prossimo appuntamento, la stessa in Home e in cima all'elenco (schermata 14):
-// giorno e ora nel fuso del salone ("Gio 10 · 17:30", per lo screen reader la data per esteso),
+// giorno e ora nel fuso del salone ("Gio 10 · 17:30", con il mese se non è quello in corso; per lo
+// screen reader la data per esteso),
 // servizio, barbiere e prezzo, "Aggiungi al calendario" e la pillola di destra. La Home chiede
 // "Sposta", che resta finché l'appuntamento si sposta dall'app (`siPuoSpostare`: limite e servizio
 // attivo) e poi diventa "Dettagli", anche con la schermata aperta; l'elenco chiede "Dettagli".
@@ -66,7 +67,7 @@ export function CardProssimoAppuntamento({
       <CardEvidenziata
         testID={testID}
         etichetta="Prossimo appuntamento"
-        titolo={giornoNumeroEOra(a.inizio, fuso)}
+        titolo={giornoNumeroEOra(a.inizio, fuso, adesso)}
         etichettaTitolo={giornoEstesoEOra(a.inizio, fuso, adesso)}
         sottotitolo={prezzo ? `${cosa} · ${prezzo}` : cosa}
         // Grande e tagliato dal bordo: senza lo spazio, o il simbolo uscirebbe tutto.

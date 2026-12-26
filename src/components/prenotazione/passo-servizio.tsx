@@ -163,7 +163,7 @@ function RigaServizio({
   onGia: (quando: string, id: string) => void;
 }) {
   // Senza il fuso del salone (regole non ancora lette) non si scrive un'ora che potrebbe sbagliare.
-  const quando = gia && fuso ? giornoNumeroEOra(gia.inizio, fuso) : null;
+  const quando = gia && fuso ? giornoNumeroEOra(gia.inizio, fuso, adessoServer()) : null;
   const nota = gia ? (quando ? `Ne hai già uno: ${quando}` : 'Ne hai già uno') : undefined;
   return (
     <RigaSelezionabile

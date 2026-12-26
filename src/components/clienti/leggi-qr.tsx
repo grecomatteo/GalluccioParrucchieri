@@ -48,6 +48,11 @@ const pausaDopoErrore = 3000;
 const nonNostro = 'Non è una carta del salone.';
 const senzaRete = 'Senza rete il premio non si può usare. Riprova quando torna la connessione.';
 
+/** La rete è caduta prima di provarci: il motivo dei pulsanti spenti. */
+const avvisoSenzaRete = (
+  <AvvisoInLinea tipo="informazione">Senza rete il premio non si può usare.</AvvisoInLinea>
+);
+
 const codiceErrore = (e: unknown) => (e as { code?: unknown } | null)?.code;
 
 function esitoDaLeggere(fase: Fase): string | null {
@@ -74,6 +79,8 @@ export function LeggiQr({ attiva, fuso, onIndietro }: PropsLeggiQr) {
   const daSaltare = useRef<{ codice: string; finoA: number; errore: string } | null>(null);
   // Un "Applica" senza risposta: finché non si sa, un secondo tocco non può dire che non è partito.
   const incerto = useRef(false);
+  // Con un errore in vista il pulsante resta acceso: si può riprovare, e il motivo è già scritto.
+  const applicaSpento = fase.tipo === 'letto' && soloLettura && !errore;
   // Uscendo adesso nessuno saprebbe se lo sconto è stato applicato.
   usePreventRemove(usa.isPending);
   const attesaLunga = useAttesaLunga(usa.isPending);
@@ -182,11 +189,7 @@ export function LeggiQr({ attiva, fuso, onIndietro }: PropsLeggiQr) {
                 : 'È sul retro della carta del cliente, sotto il QR. Dal telefono puoi anche inquadrarlo.'}
             </Testo>
           </View>
-          {soloLettura ? (
-            <AvvisoInLinea tipo="informazione">
-              Senza rete il premio non si può usare.
-            </AvvisoInLinea>
-          ) : null}
+          {soloLettura ? avvisoSenzaRete : null}
           {attiva ? <Lettore onLetto={inquadrato} /> : null}
           {errore ? <AvvisoInLinea>{errore}</AvvisoInLinea> : null}
           <Campo
@@ -243,13 +246,14 @@ export function LeggiQr({ attiva, fuso, onIndietro }: PropsLeggiQr) {
           </View>
           {errore ? <AvvisoInLinea>{errore}</AvvisoInLinea> : null}
           {attesaLunga ? <AvvisoAttesaLunga /> : null}
+          {applicaSpento && !usa.isPending ? avvisoSenzaRete : null}
           {fase.tipo === 'letto' ? (
             <>
               <Pulsante
                 titolo="Applica il premio"
                 onPress={() => applica(fase.premio)}
                 inCaricamento={usa.isPending}
-                disattivato={soloLettura && !errore}
+                disattivato={applicaSpento}
                 testID="applica-premio"
               />
               <Pulsante

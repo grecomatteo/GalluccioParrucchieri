@@ -9,6 +9,7 @@ import {
   useQuery,
   useQueryClient,
   type QueryClient,
+  hashKey,
 } from '@tanstack/react-query';
 
 import { problemaDiRete } from '@/lib/accesso/errori';
@@ -535,17 +536,25 @@ export function messaggioChiusura(
   };
 }
 
+/**
+ * Vero se la chiusura è finita, con `adesso` al minuto (`useMinuto`). Riaprendone una in corso il
+ * server mette la fine a quell'istante, secondi compresi: conta il minuto, altrimenti fino allo
+ * scatto dopo sembrerebbe ancora da riaprire.
+ */
+export function chiusuraFinita(fine: Date, adesso: Date): boolean {
+  return Math.floor(fine.getTime() / 60_000) <= Math.floor(adesso.getTime() / 60_000);
+}
+
 /** Le chiusure divise per l'elenco: in corso e prossime (dalla prima), passate (dalla più vicina). */
 export function dividiChiusure(
   chiusure: readonly Chiusura[],
   adesso: Date,
 ): { prossime: Chiusura[]; passate: Chiusura[] } {
-  const t = adesso.getTime();
   const prossime = chiusure
-    .filter((c) => c.fine.getTime() > t)
+    .filter((c) => !chiusuraFinita(c.fine, adesso))
     .sort((a, b) => a.inizio.getTime() - b.inizio.getTime());
   const passate = chiusure
-    .filter((c) => c.fine.getTime() <= t)
+    .filter((c) => chiusuraFinita(c.fine, adesso))
     .sort((a, b) => b.inizio.getTime() - a.inizio.getTime());
   return { prossime, passate };
 }
@@ -674,8 +683,20 @@ export function useFestivita(anno: number | null) {
  * Dopo una chiusura o una riapertura cambiano l'agenda (appuntamenti annullati, chiusure
  * tratteggiate), gli orari liberi del gestionale e della prenotazione, e le chiusure.
  */
-function rileggiDopoChiusure(client: QueryClient, idUtente: string, errore: unknown) {
-  void client.invalidateQueries({ queryKey: chiaviGestionale.tutto(idUtente) });
+function rileggiDopoChiusure(
+  client: QueryClient,
+  idUtente: string,
+  errore: unknown,
+  cancellata: string | null,
+) {
+  // Il riepilogo di una chiusura appena cancellata è ancora sullo schermo mentre si torna indietro:
+  // rileggerlo sarebbe solo un "non trovato" (400) in più.
+  const sparito =
+    cancellata === null ? null : hashKey(chiaviGestionale.riepilogoChiusura(idUtente, cancellata));
+  void client.invalidateQueries({
+    queryKey: chiaviGestionale.tutto(idUtente),
+    predicate: (q) => q.queryHash !== sparito,
+  });
   void client.invalidateQueries({ queryKey: ['salone'] });
   void client.invalidateQueries({ queryKey: ['prenotazione'] });
   if ((errore as { code?: unknown } | null)?.code === '42501') {
@@ -683,7 +704,11 @@ function rileggiDopoChiusure(client: QueryClient, idUtente: string, errore: unkn
   }
 }
 
-function useCambioChiusure<A, R>(cambia: (client: ClientSupabase, argomenti: A) => Promise<R>) {
+function useCambioChiusure<A, R>(
+  cambia: (client: ClientSupabase, argomenti: A) => Promise<R>,
+  /** L'id della chiusura che dopo il cambio non esiste più. */
+  cancellata: (argomenti: A, esito: R | undefined) => string | null = () => null,
+) {
   const client = useQueryClient();
   const idUtente = useIdUtente();
   return useMutation({
@@ -691,8 +716,9 @@ function useCambioChiusure<A, R>(cambia: (client: ClientSupabase, argomenti: A) 
       if (soloLettura()) throw rifiutoLocale('senza_rete', 'Senza rete');
       return cambia(supabase(), argomenti);
     },
-    onSettled: (_r, errore) => {
-      if (idUtente) rileggiDopoChiusure(client, idUtente, errore ?? null);
+    onSettled: (esito, errore, argomenti) => {
+      if (idUtente)
+        rileggiDopoChiusure(client, idUtente, errore ?? null, cancellata(argomenti, esito));
     },
   });
 }
@@ -702,7 +728,7 @@ export function useChiudiEAnnulla() {
 }
 
 export function useRiapriChiusura() {
-  return useCambioChiusure(riapriChiusura);
+  return useCambioChiusure(riapriChiusura, (id, esito) => (esito === 'cancellata' ? id : null));
 }
 
 /**
