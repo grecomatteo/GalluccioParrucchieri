@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { AvvisoInLinea } from '@/components/avviso';
 import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
 import { Testo } from '@/components/testo';
@@ -13,7 +12,6 @@ import {
   type AvvisoPronto,
   type useMinutoSalone,
 } from '@/lib/gestionale';
-import { avvisiAttivi } from '@/lib/gestionale/avvisi-attivi';
 import { tema } from '@/theme';
 
 import { AnteprimaAvviso } from './anteprima';
@@ -61,15 +59,10 @@ export function PannelloAccendi({
               .filter(Boolean)
               .join(' ')}
           </Testo>
-          {avvisiAttivi ? null : (
-            <AvvisoInLinea tipo="informazione">
-              Si potrà accendere con il prossimo aggiornamento. Intanto puoi preparare il testo.
-            </AvvisoInLinea>
-          )}
           <Pulsante
             titolo="Sì, accendi"
             inCaricamento={inCorso}
-            disattivato={fermo || !avvisiAttivi}
+            disattivato={fermo}
             onPress={() => {
               if (avviso) onAccendi(avviso);
             }}
