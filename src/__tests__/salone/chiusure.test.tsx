@@ -5,7 +5,7 @@
 // stallo 40P01 ripetuto una volta in silenzio, prenotazioni in arrivo), riepilogo (Chiama solo
 // per chi è da chiamare, riapertura in corso e futura, chiusura sparita).
 import { QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Linking } from 'react-native';
@@ -18,10 +18,12 @@ import { creaClientDati } from '@/lib/dati/client';
 import {
   azzeraStatoRete,
   chiudiEAnnulla,
+  dividiChiusure,
   erroreDelSalone,
   festivitaDaProporre,
   messaggioChiusura,
   periodoChiusura,
+  segnaEsitoLettura,
   testoPeriodoChiusura,
   testoRigaChiusura,
   titoloChiudi,
@@ -371,6 +373,22 @@ afterEach(() => {
 });
 
 describe('elenco delle chiusure', () => {
+  it('finita in questo minuto è già tra le passate, finisce tra un minuto no', () => {
+    const adesso = new Date('2026-12-09T08:41:00Z');
+    const fino = (id: string, fine: string) =>
+      ({ id, inizio: new Date('2026-12-08T23:00:00Z'), fine: new Date(fine) }) as Chiusura;
+    const { prossime, passate } = dividiChiusure(
+      [
+        fino('scorsa', '2026-12-09T08:41:00Z'),
+        fino('accorciata', '2026-12-09T08:41:59.9Z'),
+        fino('ancora', '2026-12-09T08:42:00Z'),
+      ],
+      adesso,
+    );
+    expect(prossime.map((c) => c.id)).toEqual(['ancora']);
+    expect(passate.map((c) => c.id)).toEqual(['scorsa', 'accorciata']);
+  });
+
   it('proprietario: conteggi, motivo, riepilogo al tocco e "Aggiungi"', async () => {
     backend({
       chiusure_salone: () => ({ data: [chiusuraLuigi], error: null }),
@@ -472,6 +490,20 @@ describe('elenco delle chiusure', () => {
     await apri(<Chiusure />);
     await fireEvent.press(await pulsanteAcceso('Chiudi 2 giorni di festa'));
     await screen.findByText(/Ne abbiamo chiusi 1: riprova per gli altri\./);
+  });
+
+  it('festività: senza rete il pulsante è spento e si legge perché', async () => {
+    backend({
+      festivita_proposte: () => ({
+        data: [{ giorno: '2027-01-01', nome: 'Capodanno' }],
+        error: null,
+      }),
+    });
+    await apri(<Chiusure />);
+    await pulsanteAcceso('Chiudi 1 giorno di festa');
+    await act(async () => segnaEsitoLettura({ message: 'Network request failed' }));
+    expect(screen.getByText('Senza rete non si chiude: si può solo guardare.')).toBeOnTheScreen();
+    expect(screen.getByTestId('chiudi-festivita')).toBeDisabled();
   });
 });
 
@@ -753,11 +785,41 @@ describe('riepilogo della chiusura', () => {
     await waitFor(() =>
       expect(rpc).toHaveBeenCalledWith('riapri_chiusura', { chiusura_id: 'c-luigi' }),
     );
+    // Accorciata esiste ancora: il riepilogo si rilegge.
+    const letture = () => rpc.mock.calls.map(([nome]) => nome);
+    await waitFor(() =>
+      expect(letture().slice(letture().indexOf('riapri_chiusura'))).toContain('riepilogo_chiusura'),
+    );
     expect(router.back).not.toHaveBeenCalled();
   });
 
+  it('riaperta a metà minuto: dice subito che è finita, senza aspettare lo scatto', async () => {
+    // Le 9:41:20 a Roma: l'ora della pagina è 9:41:00, la nuova fine le 9:41:20.
+    jest.setSystemTime(new Date('2026-12-09T08:41:20Z'));
+    let fine = '2026-12-11T23:00:00+00:00';
+    const rpc = backend({
+      riepilogo_chiusura: () => riepilogo([], fine, '2026-12-08T23:00:00+00:00'),
+      riapri_chiusura: () => {
+        fine = '2026-12-09T08:41:20.35+00:00';
+        return { data: 'accorciata', error: null };
+      },
+    });
+    await apri(<RiepilogoChiusuraPagina />);
+    await fireEvent.press(await screen.findByTestId('riapri'));
+    const conferma = await screen.findByTestId('conferma-riapri');
+    // Un secondo tocco nello stesso momento non manda un'altra richiesta.
+    await act(async () => {
+      fireEvent.press(conferma);
+      fireEvent.press(conferma);
+    });
+    expect(await screen.findByTestId('riepilogo-finita')).toBeOnTheScreen();
+    expect(screen.queryByTestId('riapri')).toBeNull();
+    expect(new Date().getTime()).toBeLessThan(new Date('2026-12-09T08:42:00Z').getTime());
+    expect(rpc.mock.calls.filter(([nome]) => nome === 'riapri_chiusura')).toHaveLength(1);
+  });
+
   it('futura: riaperta si cancella e si torna indietro; finita: niente da riaprire', async () => {
-    backend({
+    const rpc = backend({
       riepilogo_chiusura: () => riepilogo([]),
       riapri_chiusura: () => ({ data: 'cancellata', error: null }),
     });
@@ -765,6 +827,18 @@ describe('riepilogo della chiusura', () => {
     await fireEvent.press(await screen.findByTestId('riapri'));
     await fireEvent.press(await screen.findByTestId('conferma-riapri'));
     await waitFor(() => expect(router.back).toHaveBeenCalled());
+    // Il riepilogo appena cancellato non si richiede: il server risponderebbe 400.
+    const letture = rpc.mock.calls.map(([nome]) => nome);
+    expect(letture.slice(letture.indexOf('riapri_chiusura'))).not.toContain('riepilogo_chiusura');
+  });
+
+  it('senza rete non si riapre, e si legge perché', async () => {
+    backend({ riepilogo_chiusura: () => riepilogo([]) });
+    await apri(<RiepilogoChiusuraPagina />);
+    await screen.findByTestId('riapri');
+    await act(async () => segnaEsitoLettura({ message: 'Network request failed' }));
+    expect(screen.getByText('Senza rete non si riapre: si può solo guardare.')).toBeOnTheScreen();
+    expect(screen.getByTestId('riapri')).toBeDisabled();
   });
 
   it('finita: niente "riapri"', async () => {

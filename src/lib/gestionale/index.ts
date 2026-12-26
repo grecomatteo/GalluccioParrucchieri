@@ -238,10 +238,12 @@ export function useFineGiornata(giorno: string | null, { attiva }: OpzioniLettur
 /**
  * L'avviso dei giorni da confermare, `null` se non c'è niente da dire (o non si sa ancora). La
  * giornata di oggi si legge solo se ha già qualcosa da confermare: serve a sapere se è finita.
+ * `scelto` è il giorno scelto in agenda: se è da confermare si apre quello.
  */
 export function useAvvisoGiornate(
   fuso: string | undefined,
   attiva: boolean,
+  scelto?: string | null,
 ): AvvisoGiornata | null {
   const oggi = useOggiNelSalone(fuso, attiva);
   const adesso = useMinuto(attiva);
@@ -249,7 +251,7 @@ export function useAvvisoGiornate(
   const oggiAperta = oggi !== null && giornate?.some((g) => g.giorno === oggi) === true;
   const diOggi = useFineGiornata(oggiAperta ? oggi : null, { attiva }).data;
   if (!giornate || !oggi) return null;
-  return avvisoGiornate(giornate, oggi, oggiAperta && giornataFinita(diOggi, adesso));
+  return avvisoGiornate(giornate, oggi, oggiAperta && giornataFinita(diOggi, adesso), scelto);
 }
 
 /**

@@ -525,7 +525,7 @@ export function PassoOrario({
           </View>
         ) : null}
         <BarraRiepilogo
-          titolo={giornoNumeroEOra(sceltaValida.inizio, fuso)}
+          titolo={giornoNumeroEOra(sceltaValida.inizio, fuso, adessoServer())}
           sottotitolo={[
             servizio.nome,
             nomeScelto || 'Chiunque',

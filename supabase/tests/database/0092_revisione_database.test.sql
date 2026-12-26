@@ -101,6 +101,64 @@ update private.coda_notifiche c set stato = 'in_attesa', presa = null, preso_il 
 select is((select count(*)::int from private.prendi_lotto(100) where titolo = 'Auguri'), 0, 'chi è rimandato aspetta la sua ora, anche se scade prima');
 
 -- ---------------------------------------------------------------------------------------------
+-- Le email rimaste da ieri aspettano gli avvisi pronti di oggi
+
+create function pg_temp.dalle(giorno date) returns text language sql as $$
+  select to_char(private.email_a_mano_dalle(giorno) at time zone fuso_orario, 'YYYY-MM-DD HH24:MI') from public.impostazioni_salone
+$$;
+create function pg_temp.acceso(quale text, alle time, email boolean default true) returns void language sql as $$
+  update public.avvisi_automatici a set attivo = true, attivo_da = '2020-01-01', ora = alle, email = acceso.email where a.tipo = quale
+$$;
+-- L'esito di prenota_email per l'avviso con quel titolo: esito, ora, quanti giorni da oggi.
+create function pg_temp.prenota(quale text) returns text language plpgsql as $$
+declare
+  mia uuid := gen_random_uuid();
+  esito text;
+begin
+  update private.coda_notifiche c set stato = 'in_invio', preso_il = now(), presa = mia, email_inviata_il = null
+  where c.id = (select min(x.id) from private.coda_notifiche x join public.avvisi_ricevuti r on r.id = x.avviso_ricevuto_id where r.titolo = quale);
+  select concat_ws(' ', p.esito, to_char(p.riprova_il at time zone i.fuso_orario, 'HH24:MI'), (p.riprova_il at time zone i.fuso_orario)::date - pg_temp.oggi())
+    into esito from private.coda_notifiche c, private.prenota_email(c.id, mia) p, public.impostazioni_salone i where c.presa = mia;
+  update private.coda_notifiche c set stato = 'in_attesa', preso_il = null, presa = null, email_inviata_il = null where c.presa = mia;
+  return esito;
+end;
+$$;
+select pg_temp.pulito();
+select is(pg_temp.dalle('2027-06-15'), '2027-06-15 09:00', 'nessun pronto acceso: dalle 9');
+select pg_temp.acceso('assenza', '11:00', false);
+select is(pg_temp.dalle('2027-06-15'), '2027-06-15 09:00', 'un pronto senza email non fa aspettare');
+select pg_temp.acceso('assenza', '11:00');
+select pg_temp.acceso('compleanno', '09:00');
+select is(pg_temp.dalle('2027-06-15'), '2027-06-15 11:10', 'dieci minuti dopo l''ultimo pronto acceso: il motore passa ogni cinque');
+select pg_temp.acceso('natale', '20:30');
+select pg_temp.acceso('pasqua', '18:00');
+select is(pg_temp.dalle('2027-06-15'), '2027-06-15 11:10', 'le feste contano solo nel loro giorno');
+select is(pg_temp.dalle('2027-12-25') || ' ' || pg_temp.dalle('2027-03-28'), '2027-12-25 20:40 2027-03-28 18:10', 'a Natale e a Pasqua');
+update public.impostazioni_salone set fuso_orario = 'Europe/Rome';
+select is(private.email_a_mano_dalle('2027-03-28'), timestamptz '2027-03-28 18:10+02', 'ora del salone, anche il giorno in cui cambia');
+
+select pg_temp.sono_le(10);
+select pg_temp.pulito();
+select pg_temp.acceso('assenza', '11:00');
+select pg_temp.scritto('Rimasto') \g /dev/null
+select pg_temp.motore() \g /dev/null
+select is(pg_temp.prenota('Rimasto'), 'invia', 'scritto oggi: parte quando ha deciso il proprietario');
+update public.avvisi_ricevuti set creato_il = now() - interval '1 day';
+select is(pg_temp.prenota('Rimasto'), 'domani 11:10 0', 'rimasto da ieri: aspetta che passino i pronti di oggi');
+update public.avvisi_ricevuti set scade_il = now() + interval '5 minutes';
+select is(pg_temp.prenota('Rimasto'), 'rinuncia', 'se intanto scade, si rinuncia');
+update public.avvisi_ricevuti set scade_il = now() + interval '2 days';
+select pg_temp.sono_le(12);
+select is(pg_temp.prenota('Rimasto'), 'invia', 'passati i pronti, parte');
+insert into private.email_di_righe_tolte (giorno, avviso) select pg_temp.oggi(), true from generate_series(1, 10);
+select is(pg_temp.prenota('Rimasto'), 'domani 11:10 1', 'tetto pieno: domani, ma dopo i pronti');
+update public.avvisi_ricevuti set scade_il = now() + interval '22 hours';
+select is(pg_temp.prenota('Rimasto'), 'rinuncia', 'se domani a quell''ora sarà scaduto, si rinuncia');
+select tests.come(:'bruno');
+select throws_ok('select private.email_a_mano_dalle(current_date)', '42501', null, 'dall''app non si chiama');
+select tests.come_amministratore();
+
+-- ---------------------------------------------------------------------------------------------
 -- Le email spedite restano nel conto
 
 select pg_temp.pulito();

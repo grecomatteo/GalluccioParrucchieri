@@ -268,7 +268,7 @@ Profili dei clienti coinvolti (`for key share`, in ordine di id) → lock consul
 
 ### Fine giornata (29)
 
-- `/agenda/fine-giornata?giorno=AAAA-MM-GG`. Ci si arriva dalla card della barra laterale, dall'avviso in cima all'agenda, dalla notifica. L'avviso compare quando c'è un giorno passato da confermare, o oggi quando tutti gli appuntamenti sono finiti: "Mercoledì 9: 2 da confermare · Apri", e con più giorni "3 giorni da confermare". Dice i giorni che restano solo quando sono 2 o meno.
+- `/agenda/fine-giornata?giorno=AAAA-MM-GG`. Ci si arriva dalla card della barra laterale, dall'avviso in cima all'agenda, dalla notifica. L'avviso compare quando c'è un giorno passato da confermare, o oggi quando tutti gli appuntamenti sono finiti: "Mercoledì 9: 2 da confermare · Apri", e con più giorni "3 giorni da confermare" ("Apri" porta al giorno scelto in agenda se è tra questi, altrimenti al più vecchio). Dice i giorni che restano solo quando sono 2 o meno.
 - "Chi è venuto?" · giorno con le frecce tra quelli da confermare · per il proprietario le pillole Tutti e i barbieri · una riga per appuntamento (ora, cliente, servizio, barbiere) con un interruttore a due stati, venuto e non venuto · barra ferma in basso con "25 timbri · 1 non venuto" e "Conferma la giornata". Chi ha la carta piena ha scritto "Carta piena" sulla riga e non entra nel conto dei timbri: "24 timbri · 1 carta piena · 1 non venuto".
 - Il filtro cambia cosa si vede e cosa si conferma: con "Luigi" scelto il pulsante dice "Conferma Luigi" e manda solo i suoi.
 - Dopo la conferma: quanti timbri, quanti premi, quanti con la carta piena, chi è rimasto fuori e perché, con "Rivedi". Le righe confermate restano in vista con "Correggi".

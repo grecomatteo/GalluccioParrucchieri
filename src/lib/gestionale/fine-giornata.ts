@@ -235,16 +235,25 @@ export function testoGiorniRimasti(rimasti: number): string | null {
     : `Restano ${rimasti} giorni per confermare.`;
 }
 
-export type AvvisoGiornata = { giorno: string; testo: string; scadenza: string | null };
+export type AvvisoGiornata = {
+  /** Il giorno che si apre con "Apri". */
+  giorno: string;
+  testo: string;
+  scadenza: string | null;
+  /** Il nome del pulsante per il lettore di schermo: dice sempre quale giorno si apre. */
+  apri: string;
+};
 
 /**
  * L'avviso in cima all'agenda e nella barra laterale: i giorni passati da confermare, e oggi solo
- * quando i suoi appuntamenti sono finiti. Si apre sempre il più vecchio, che scade per primo.
+ * quando i suoi appuntamenti sono finiti. Si apre il giorno scelto in agenda, se è tra questi:
+ * altrimenti il più vecchio, che scade per primo. La scadenza è sempre quella del più vecchio.
  */
 export function avvisoGiornate(
   giornate: readonly GiornataDaConfermare[],
   oggi: string,
   oggiFinita: boolean,
+  scelto?: string | null,
 ): AvvisoGiornata | null {
   const utili = giornate
     .filter((g) => g.giorno < oggi || (g.giorno === oggi && oggiFinita))
@@ -253,16 +262,20 @@ export function avvisoGiornate(
   if (!prima) return null;
   const scadenza = testoGiorniRimasti(prima.giorniRimasti);
   if (utili.length > 1) {
+    const giorno = utili.find((g) => g.giorno === scelto)?.giorno ?? prima.giorno;
+    const testo = `${utili.length} giorni da confermare`;
     return {
-      giorno: prima.giorno,
-      testo: `${utili.length} giorni da confermare`,
+      giorno,
+      testo,
+      apri: `Apri ${giornoBreve(giorno).toLowerCase()}. ${testo}`,
       scadenza: scadenza
         ? `${giornoBreve(prima.giorno)}: ${scadenza.charAt(0).toLowerCase()}${scadenza.slice(1)}`
         : null,
     };
   }
   const quale = prima.giorno === oggi ? 'Oggi' : giornoBreve(prima.giorno);
-  return { giorno: prima.giorno, testo: `${quale}: ${prima.daConfermare} da confermare`, scadenza };
+  const testo = `${quale}: ${prima.daConfermare} da confermare`;
+  return { giorno: prima.giorno, testo, scadenza, apri: `Apri: ${testo}` };
 }
 
 /** Nessuno deve ancora cominciare e chi è prenotato ha finito. Senza lettura non si sa: no. */
