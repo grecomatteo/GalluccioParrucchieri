@@ -8,7 +8,7 @@ import { AvvisoInLinea } from '@/components/avviso';
 import { ErroreSezione, Sezione } from '@/components/home/sezione';
 import { Interruttore } from '@/components/interruttore';
 import { StatoDelTelefono } from '@/components/notifiche/stato-telefono';
-import { InterruttoreConsenso } from '@/components/profilo/consenso';
+import { InterruttoriConsensi } from '@/components/profilo/consenso';
 import { RigaDiElenco } from '@/components/riga';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Testo, Titolo } from '@/components/testo';
@@ -120,7 +120,7 @@ function Contenuto() {
 
       {dati ? (
         <Sezione titolo="Dal salone">
-          <InterruttoreConsenso idUtente={idUtente} dati={dati} />
+          <InterruttoriConsensi idUtente={idUtente} dati={dati} />
         </Sezione>
       ) : null}
 

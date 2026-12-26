@@ -25,6 +25,7 @@ import {
   type CampoRegistrazione,
   type DatiRegistrazioneGrezzi,
 } from '@/lib/accesso/validazione';
+import { testoRegistrazione } from '@/lib/consensi/testi';
 import { metadatiNascosti } from '@/lib/navigazione/metadati';
 import { tornaIndietro } from '@/lib/navigazione/indietro';
 import { tema } from '@/theme';
@@ -94,8 +95,12 @@ export default function Registrazione() {
     const risposta = await registrati({ ...esito.dati, prova });
     setInCorso(false);
     if (!risposta.ok) return setErrore(risposta.messaggio);
-    const { email, password, nome, cognome, dataNascita } = esito.dati;
-    ricordaEmail(email, { password, prova, profilo: { nome, cognome, dataNascita } });
+    const { email, password, nome, cognome, dataNascita, consensoPromozioni } = esito.dati;
+    ricordaEmail(email, {
+      password,
+      prova,
+      profilo: { nome, cognome, dataNascita, consensoPromozioni },
+    });
     router.push('/accesso/codice');
   }
 
@@ -211,7 +216,7 @@ export default function Registrazione() {
         </View>
         {/* Consenso facoltativo e separato, mai spuntato in partenza (decisione F1-12). */}
         <Casella
-          etichetta="Voglio ricevere offerte e sorprese dal salone, via email o notifica."
+          etichetta={testoRegistrazione.casella}
           selezionata={dati.consensoPromozioni}
           onCambia={cambia('consensoPromozioni')}
         />

@@ -49,6 +49,14 @@ describe('informativa privacy', () => {
     expect(screen.getByText(/La storia delle tue scelte .* quanto il tuo account/)).toBeTruthy();
   });
 
+  it('spiega il secondo consenso, l’onomastico e come si smette (T5-01, T5-05)', async () => {
+    await render(<Informativa />);
+    expect(screen.getByText(/seconda spunta nel profilo, separata dalla prima/)).toBeTruthy();
+    expect(screen.getByText(/negli ultimi 12 mesi/)).toBeTruthy();
+    expect(screen.getByText(/onomastico, che ricaviamo dal nome/)).toBeTruthy();
+    expect(screen.getByText(/collegamento in fondo a ogni email di offerte/)).toBeTruthy();
+  });
+
   it("tra i motivi c'è l'email di avviso prima dell'eliminazione", async () => {
     await render(<Informativa />);
     expect(screen.getByText(/l’email che ti avvisa prima di eliminare un account/)).toBeTruthy();
