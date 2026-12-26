@@ -9,7 +9,7 @@ Il server di produzione non è ancora acceso: l'app si prova **con il backend su
 ```bash
 cd GalluccioParrucchieri
 git fetch --tags
-git checkout v0.4.0      # la versione da provare (finché il tag non c'è: main)
+git checkout v0.4.0      # la versione da provare
 npm ci                   # installa le dipendenze nuove
 npm run db:avvia         # se non è già acceso
 npm run db:reset         # ricarica il database con le migrazioni e i dati di prova
@@ -129,6 +129,15 @@ Riempi di nuovo la carta e tieni aperte tutte e due le finestre.
 
 ## 5. Da provare su un telefono vero
 
+### I barbieri in ordine
+
+Correzione della 0.3.1 provata nel browser e nei test, non ancora con il dito su un telefono (0.3.0-P29).
+
+| Cosa                                                              | Dove             | Cosa guardare                                                                                 |
+| ----------------------------------------------------------------- | ---------------- | --------------------------------------------------------------------------------------------- |
+| In Salone → Barbieri trascina un nome dalla maniglia, 4 o 5 volte | iPhone e Android | Lasciandolo, l'elenco resta nel nuovo ordine: quello di prima non ricompare nemmeno un attimo |
+| Lo stesso in Salone → Servizi e prezzi                            | iPhone e Android | Come sopra                                                                                    |
+
 ### La fotocamera
 
 Bastano due telefoni con Expo Go, avviato come nella [prova della 0.1.0](prova-tappa-1.md): `expo-camera` è già dentro Expo Go ([documentazione della SDK 58](https://docs.expo.dev/versions/v58.0.0/sdk/camera/)), quindi non serve una build nuova. Il simulatore non va bene, perché non ha la fotocamera. In Expo Go la domanda del permesso ha il testo di Expo Go; quello nostro si vede solo nell'app installata.
@@ -155,15 +164,6 @@ Sul primo telefono entra un cliente con la carta piena, sul secondo un barbiere 
 | La barra di vetro in basso                        | Android 12 o più recente, meglio economico; iPhone prima di iOS 26 | Scorrendo Home e Agenda si intravede la pagina sotto, senza scatti; le icone si leggono sempre            |
 
 Se la carta o la barra scattano, segnala il modello del telefono: c'è già una versione più leggera pronta per tutte e due.
-
-### I barbieri in ordine
-
-Correzione della 0.3.1 provata nel browser e nei test, non ancora con il dito su un telefono (0.3.0-P29).
-
-| Cosa                                                              | Dove             | Cosa guardare                                                                                 |
-| ----------------------------------------------------------------- | ---------------- | --------------------------------------------------------------------------------------------- |
-| In Salone → Barbieri trascina un nome dalla maniglia, 4 o 5 volte | iPhone e Android | Lasciandolo, l'elenco resta nel nuovo ordine: quello di prima non ricompare nemmeno un attimo |
-| Lo stesso in Salone → Servizi e prezzi                            | iPhone e Android | Come sopra                                                                                    |
 
 ### Le notifiche
 

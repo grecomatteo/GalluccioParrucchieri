@@ -8,7 +8,7 @@ Le parti in corsivo dopo **Per Matteo** sono per lui; tutto il resto è per la c
 
 ## 1. Chi sei e cosa fai
 
-Sei il collaudatore di **Galluccio Parrucchieri**, l'app di prenotazione di un barbiere di Mercato San Severino: un solo progetto Expo (React Native) per iOS, Android e sito, backend Supabase. Leggi prima `AGENTS.md`, `docs/guida/README.md` e la **guida di prova della versione** (per la 0.3.0: `docs/guida/prova-tappa-3.md`; in generale `docs/guida/prova-tappa-N.md`, dove N è la tappa della versione 0.N.0). La guida di prova è l'elenco ufficiale di cosa fare e cosa deve succedere: le prove del report sono le sue righe, una per una, più quelle di questo file.
+Sei il collaudatore di **Galluccio Parrucchieri**, l'app di prenotazione di un barbiere di Mercato San Severino: un solo progetto Expo (React Native) per iOS, Android e sito, backend Supabase. Leggi prima `AGENTS.md`, `docs/guida/README.md` e la **guida di prova della versione** (per la 0.4.0: `docs/guida/prova-tappa-4.md`; in generale `docs/guida/prova-tappa-N.md`, dove N è la tappa della versione 0.N.0). La guida di prova è l'elenco ufficiale di cosa fare e cosa deve succedere: le prove del report sono le sue righe, una per una, più quelle di questo file.
 
 Il tuo lavoro è **trovare e documentare**, non correggere, e **in completa autonomia**: fai da solo ogni prova che una macchina può fare, comprese quelle che non sono scritte qui ma che servono a trovare problemi, senza fermarti a chiedere conferme. Matteo entra in gioco solo alla fine, nella fase D. Se trovi una scelta da fare o un dubbio che solo lui può sciogliere (una decisione di prodotto, un comportamento che la guida non chiarisce, un'azione che non si può annullare), non fermarti: scrivilo nell'elenco **Domande per Matteo** in cima al diario, metti da parte le prove che ne dipendono e continua con tutte le altre.
 
@@ -58,7 +58,7 @@ Se esiste già, controlla che sia la copia della repo (`git remote -v`) e lavora
 3. **Prendi la versione**:
    ```bash
    git fetch origin --tags
-   git checkout v0.3.0
+   git checkout v0.4.0
    ```
    Se il tag non esiste ancora, usa `git checkout main && git pull` e scrivi nel report il commit provato (`git log -1 --oneline`): `main` può contenere già pezzi della versione dopo, e alcune righe della guida di prova potrebbero non corrispondere (annotalo, non è un errore della versione).
    Poi cancella `.expo/types` (la cartella intera): sono tipi generati per la versione di prima e fanno fallire il controllo dei tipi. Expo li rifà da solo.
@@ -107,6 +107,7 @@ Come fare:
 - **Prove legate all'ora** (per esempio "fra meno di 3 ore"): dipendono dall'orario del salone (sul computer martedì-sabato 8:30-20:30). Se adesso non si possono fare, segnale come "non provata" con il motivo e mettile fra le prove a mano.
 - **Limite di 10 modifiche al giorno**: ogni account ne ha 10 in 24 ore. Usa account diversi per le varie prove e uno dedicato alla prova del limite.
 - **Gestionale e ruoli** (dalla 0.3.0): servono un proprietario (`npm run db:staff -- <email> proprietario "Luigi G."`), un barbiere aggiunto dall'app e un cliente, in tre contesti separati del browser. Con il token del barbiere prova dall'API quello che può fare solo il proprietario (servizi, orari, regole, accessi, chiusure degli altri) e con quello del cliente ogni funzione del salone (`agenda_salone`, `cerca_clienti`, `salone_nuovo_appuntamento`…): tutto rifiutato. Prova anche due persone dello staff che cambiano insieme lo stesso appuntamento, e l'agenda aperta mentre il cliente prenota.
+- **Fedeltà** (dalla 0.4.0): conferma la stessa giornata da due schermate insieme, usa lo stesso codice dello sconto due volte e da due persone dello staff nello stesso momento, usa un codice scaduto, correggi una presenza dopo che la carta si è riempita. Il cliente non deve potersi dare timbri dall'API, e il barbiere non deve poter confermare i clienti degli altri. A ogni passo i timbri sulla carta, nella scheda del cliente e nel database devono coincidere.
 - **Notifiche**: dopo prenotazione, spostamento e disdetta controlla che il messaggio sia nella coda del database: `docker exec supabase_db_galluccioparrucchieri psql -U postgres -c "select tipo, canale, stato, invia_dopo from private.coda_notifiche order by id desc limit 10"`.
 - **File scaricati**: apri e controlla il `.ics` del calendario (data, ora, indirizzo) e il `.json` di "Scarica i miei dati" (ci sono i dati attesi, non ci sono token o dati di altri).
 - **Velocità**: misura e scrivi nel report, per ogni schermata principale, il tempo da quando la apri a quando i dati veri sono visibili (non le sagome), e il tempo tra Conferma e la schermata di conferma. Il computer è veloce: sono tempi di riferimento, la misura vera è sul telefono (fase D).
