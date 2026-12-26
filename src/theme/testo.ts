@@ -2,7 +2,7 @@
 // da solo con la dimensione del testo scelta nel sistema (le converte in "sp" e le moltiplica per la
 // scala, entrambe allo stesso modo), quindi qui non si moltiplica per la scala: si raddoppierebbe.
 // Il tetto alla crescita (maxFontSizeMultiplier) c'è solo sui titoli grandi.
-import type { TextStyle } from 'react-native';
+import { Platform, type TextStyle } from 'react-native';
 
 import { emInPunti, inCammello, type InCammello } from './conversioni';
 import { fontTesto, fontTitoli, type PesoTesto } from './font';
@@ -40,7 +40,12 @@ export type NomeStile = InCammello<NomeStileToken>;
 
 export type StileTesto = Pick<
   TextStyle,
-  'fontFamily' | 'fontSize' | 'lineHeight' | 'letterSpacing' | 'textTransform'
+  | 'fontFamily'
+  | 'fontSize'
+  | 'lineHeight'
+  | 'letterSpacing'
+  | 'textTransform'
+  | 'includeFontPadding'
 >;
 
 export type DefinizioneTesto = {
@@ -49,6 +54,13 @@ export type DefinizioneTesto = {
   scalaMassima?: number;
 };
 
+/**
+ * Android, senza un'interlinea, dà alla riga lo spazio della lettera più alta e più bassa di tutto il
+ * font: più sopra che sotto, e il testo di pulsanti e campi scendeva. Spento, la riga è quella del
+ * font, come su iPhone e sul sito.
+ */
+const soloAndroid = Platform.OS === 'android' ? { includeFontPadding: false } : undefined;
+
 export function definizioneTesto(voce: VoceTesto): DefinizioneTesto {
   const titoli = voce.font === 'titoli';
   const spaziatura =
@@ -56,6 +68,7 @@ export function definizioneTesto(voce: VoceTesto): DefinizioneTesto {
   const stile: StileTesto = {
     fontFamily: titoli ? fontTitoli : fontTesto(voce.peso ?? 'normale'),
     fontSize: voce.misura,
+    ...soloAndroid,
     ...(voce.interlinea !== undefined && { lineHeight: Math.round(voce.misura * voce.interlinea) }),
     ...(spaziatura && { letterSpacing: emInPunti(spaziatura, voce.misura) }),
     ...((voce.maiuscolo || (titoli && token.font.titoli.maiuscolo)) && {

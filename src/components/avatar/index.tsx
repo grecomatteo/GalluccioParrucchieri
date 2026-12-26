@@ -18,6 +18,9 @@ export { iniziali };
 const anello = 2;
 const distacco = 3;
 
+/** Quanto sono larghe due iniziali, al più ("MW"), in misure del testo. */
+const larghezzaIniziali = 1.6;
+
 /** Quanto è largo l'avatar con l'anello: per chi mette qualcosa accanto (un titolo). */
 export function ingombroAvatar(misura: number = tema.misura.avatar): number {
   return misura + 2 * (anello + distacco);
@@ -100,12 +103,16 @@ export function Avatar({
         ) : (
           // Le iniziali sono due ("Vincenzo V." e "Vincenzo I."): nel font dei titoli, stretto e
           // alto, si toccavano. Nel testo delle righe restano leggibili e distinte, come nel mock.
-          // Stanno in un cerchio di misura fissa: con il testo grande crescono fino al 200%.
+          // Stanno in un cerchio di misura fissa: con il testo grande crescono fino al 200%, o finché
+          // il cerchio le contiene (in quello piccolo diventavano "F…").
           <Testo
             stile="riga"
             numberOfLines={1}
             adjustsFontSizeToFit
-            maxFontSizeMultiplier={scalaMassimaControlli}
+            maxFontSizeMultiplier={Math.min(
+              scalaMassimaControlli,
+              misura / (larghezzaIniziali * (tema.testo.riga.stile.fontSize ?? misura)),
+            )}
           >
             {iniziali(nome)}
           </Testo>
