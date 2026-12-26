@@ -257,7 +257,7 @@ describe('Registrazione', () => {
     expect(registrazioneRicordata()).toEqual({
       password: 'forbici2026',
       prova: 'prova-1',
-      profilo: { nome: 'Anna', cognome: 'Rossi', dataNascita: null },
+      profilo: { nome: 'Anna', cognome: 'Rossi', dataNascita: null, consensoPromozioni: false },
     });
     expect(router.push).toHaveBeenCalledWith('/accesso/codice');
   });
