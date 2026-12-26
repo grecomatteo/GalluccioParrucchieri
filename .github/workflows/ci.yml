@@ -263,8 +263,8 @@ jobs:
           if-no-files-found: ignore
 
   schermate:
-    # Ogni schermata su ogni dispositivo dell'elenco unico (scripts/dispositivi.js), divisi tra sei
-    # macchine che girano insieme: ognuna prende un dispositivo ogni sei. Salta solo se la PR
+    # Ogni schermata su ogni dispositivo dell'elenco unico (scripts/dispositivi.js), divisi tra otto
+    # macchine che girano insieme: ognuna prende un dispositivo ogni otto. Salta solo se la PR
     # tocca soltanto il backend (scripts/ci-changes.js): il sito delle schermate ha un backend finto.
     # Il totale dei gruppi viene da strategy.job-total, cioè dalla matrice: un numero solo, così
     # cambiare le macchine non può lasciare fuori dei dispositivi (scripts/__tests__/ci-workflow.test.js).
@@ -276,7 +276,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        gruppo: [1, 2, 3, 4, 5, 6]
+        gruppo: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

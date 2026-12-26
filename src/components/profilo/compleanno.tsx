@@ -4,7 +4,7 @@
 // per sempre su questo dispositivo; la data resta modificabile dai dati personali.
 import { View } from 'react-native';
 
-import { Icona } from '@/components/icona';
+import { IconaPrimaRiga } from '@/components/icona';
 import { Pulsante } from '@/components/pulsante';
 import { Testo } from '@/components/testo';
 import { tema } from '@/theme';
@@ -29,7 +29,7 @@ export function CardCompleanno({
       }}
     >
       <View style={{ flexDirection: 'row', gap: tema.spazio.s, alignItems: 'flex-start' }}>
-        <Icona nome="data" colore="oro" decorativa />
+        <IconaPrimaRiga accanto="riga" nome="data" colore="oro" decorativa />
         <View style={{ flex: 1, gap: tema.spazio.xxs }}>
           <Testo stile="riga" accessibilityRole="header">
             Ti manca la data di nascita

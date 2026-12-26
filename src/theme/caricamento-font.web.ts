@@ -1,17 +1,14 @@
 // Sito: i font si scaricano con useFonts, con il nome del file (lo stesso che usa Android, vedi font.ts).
-// Si importano i pesi uno per uno: l'indice dei pacchetti porterebbe nel sito tutti i pesi.
-import { Barlow_500Medium } from '@expo-google-fonts/barlow/500Medium';
-import { Barlow_600SemiBold } from '@expo-google-fonts/barlow/600SemiBold';
-import { Barlow_700Bold } from '@expo-google-fonts/barlow/700Bold';
-import { Barlow_800ExtraBold } from '@expo-google-fonts/barlow/800ExtraBold';
+// Si importano i pesi uno per uno: l'indice dei pacchetti porterebbe nel sito tutti i pesi. Barlow viene
+// da assets/font, con la riga ribilanciata (scripts/font.js).
 import { SairaSemiCondensed_900Black } from '@expo-google-fonts/saira-semi-condensed/900Black';
-import { useFonts } from 'expo-font';
+import { useFonts, type FontSource } from 'expo-font';
 
 export const fontDelSito = {
-  Barlow_500Medium,
-  Barlow_600SemiBold,
-  Barlow_700Bold,
-  Barlow_800ExtraBold,
+  Barlow_500Medium: require('../../assets/font/Barlow_500Medium.ttf') as FontSource,
+  Barlow_600SemiBold: require('../../assets/font/Barlow_600SemiBold.ttf') as FontSource,
+  Barlow_700Bold: require('../../assets/font/Barlow_700Bold.ttf') as FontSource,
+  Barlow_800ExtraBold: require('../../assets/font/Barlow_800ExtraBold.ttf') as FontSource,
   SairaSemiCondensed_900Black,
 };
 
