@@ -9,7 +9,7 @@ import { segnaUscitaVoluta } from '@/lib/accesso/uscita';
 import * as LayoutCliente from '@/app/(cliente)/_layout';
 import * as LayoutGestionale from '@/app/(gestionale)/_layout';
 import * as LayoutAgenda from '@/app/(gestionale)/agenda/_layout';
-import * as Avvisi from '@/app/(gestionale)/avvisi';
+import * as LayoutAvvisi from '@/app/(gestionale)/avvisi/_layout';
 import * as LayoutSalone from '@/app/(gestionale)/salone/_layout';
 import * as Salone from '@/app/(gestionale)/salone/index';
 import * as LayoutAppuntamenti from '@/app/appuntamenti/_layout';
@@ -86,7 +86,9 @@ const app = {
   '(gestionale)/agenda/_layout': LayoutAgenda,
   '(gestionale)/agenda/index': schermata('schermata Agenda'),
   '(gestionale)/clienti': schermata('schermata Clienti'),
-  '(gestionale)/avvisi': Avvisi,
+  '(gestionale)/avvisi/_layout': LayoutAvvisi,
+  '(gestionale)/avvisi/index': schermata('schermata Avvisi'),
+  '(gestionale)/avvisi/pronti/[tipo]': schermata('schermata Avviso'),
   '(gestionale)/salone/_layout': LayoutSalone,
   '(gestionale)/salone/index': Salone,
   '(gestionale)/salone/account': schermata('schermata Account'),
@@ -182,7 +184,7 @@ describe('lo staff', () => {
       expect(screen.getByRole('tab', { name: voce })).toBeOnTheScreen();
     }
     await fireEvent.press(screen.getByRole('tab', { name: 'Avvisi' }));
-    expect(await screen.findByText('Ci stiamo lavorando.')).toBeOnTheScreen();
+    expect(await screen.findByText('schermata Avvisi')).toBeOnTheScreen();
     expect(screen).toHavePathname('/avvisi');
   });
 
@@ -192,8 +194,11 @@ describe('lo staff', () => {
     expect(await screen.findByRole('tab', { name: 'Salone' })).toBeOnTheScreen();
     expect(screen.queryByRole('tab', { name: 'Avvisi' })).toBeNull();
 
-    await act(() => jest.requireActual('expo-router').router.push('/avvisi'));
-    expect(await screen.findByText('schermata Agenda')).toBeOnTheScreen();
+    for (const indirizzo of ['/avvisi', '/avvisi/pronti/natale']) {
+      await act(() => jest.requireActual('expo-router').router.push(indirizzo));
+      expect(await screen.findByText('schermata Agenda')).toBeOnTheScreen();
+      expect(screen.queryByText(/schermata Avvis/)).toBeNull();
+    }
   });
 
   it('dal menu porta a Salone e da lì al proprio account', async () => {
