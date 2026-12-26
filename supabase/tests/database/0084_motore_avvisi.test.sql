@@ -39,6 +39,12 @@ declare
   nuovo uuid := tests.crea_utente(chi || '@example.com', jsonb_build_object('nome', coalesce(nome, initcap(chi)), 'consenso_promozioni', promozioni));
 begin
   update auth.users set email_confirmed_at = case when confermato then now() end where auth.users.id = nuovo;
+  -- La conferma spegne il consenso della registrazione (0090): come fa l'app, si riaccende dopo.
+  if confermato and promozioni then
+    perform tests.come(nuovo);
+    perform public.cambia_consenso('promozioni', true);
+    perform tests.come_amministratore();
+  end if;
   if nascita is not null then update public.profili set data_nascita = nascita where profili.id = nuovo; end if;
   if promozioni and abitudini then
     perform tests.come(nuovo);
