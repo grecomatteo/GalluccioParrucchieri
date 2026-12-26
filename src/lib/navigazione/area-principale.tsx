@@ -10,7 +10,7 @@ import { SottoIlVetro } from '@/components/vetro';
 type Schermata = { children: ReactElement; route: { name: string } };
 
 /** Navigatori con il loro menu: l'area principale la mettono loro, intorno alle loro schermate. */
-const conIlLoroMenu = ['(cliente)', '(gestionale)', 'appuntamenti'];
+const conIlLoroMenu = ['(cliente)', '(gestionale)', 'appuntamenti', 'lavori', 'vetrina'];
 
 export function areaPrincipale({ children, route }: Schermata): ReactElement {
   if (Platform.OS !== 'web' || conIlLoroMenu.includes(route.name)) return children;

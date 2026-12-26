@@ -36,7 +36,7 @@ jest.mock('expo-router', () => ({
   useFocusEffect: (effetto: () => void | (() => void)) =>
     jest.requireActual<typeof import('react')>('react').useEffect(effetto, [effetto]),
   useRouter: () => jest.requireMock('expo-router').router,
-  navigazione: { setParams: jest.fn() },
+  navigazione: { setParams: jest.fn(), getParent: () => undefined },
   useNavigation: () => jest.requireMock('expo-router').navigazione,
 }));
 jest.mock(

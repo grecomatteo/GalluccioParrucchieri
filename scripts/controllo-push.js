@@ -3,6 +3,7 @@
 // così un push rotto non parte e non arriva l'email di CI fallita.
 //
 //   node scripts/controllo-push.js hook    dall'hook .husky/pre-push (riceve i ref su stdin)
+//   node scripts/controllo-push.js hook-installati   all'inizio di `npm run verify`
 //   node scripts/controllo-push.js segna   in fondo a `npm run verify`: annota il commit verificato
 //   node scripts/controllo-push.js database   mentre si lavora: le prove con il database del punto 5
 //
@@ -282,6 +283,30 @@ function hook(stdin) {
   return 0;
 }
 
+/**
+ * Git salta in silenzio un hook che non c'è. Succede in una cartella di `git worktree`: la
+ * configurazione è condivisa, ma .husky/_ è fuori da git e lì non nasce da sola.
+ * In CI gli hook non servono: i controlli li fanno i job.
+ */
+function hookMancante(percorso, env) {
+  if (env.CI) return false;
+  try {
+    fs.accessSync(percorso, fs.constants.X_OK);
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+function controllaHook() {
+  if (!hookMancante(git(['rev-parse', '--git-path', 'hooks/pre-push']), process.env)) return 0;
+  console.error(
+    'In questa cartella mancano gli hook di git: commit e push partirebbero senza controlli. ' +
+      'Installali con: npx husky',
+  );
+  return 1;
+}
+
 function segna() {
   // Solo con la cartella pulita il verify ha provato esattamente il commit.
   if (cartellaPulita()) fs.writeFileSync(fileSegno(), `${git(['rev-parse', 'HEAD'])}\n`);
@@ -289,6 +314,7 @@ function segna() {
 }
 
 function main([modo]) {
+  if (modo === 'hook-installati') return controllaHook();
   if (modo === 'segna') return segna();
   if (modo === 'database') {
     if (!supabaseAcceso()) {
@@ -306,7 +332,7 @@ function main([modo]) {
     }
     return hook(stdin);
   }
-  console.error('Uso: controllo-push.js hook | segna | database');
+  console.error('Uso: controllo-push.js hook | hook-installati | segna | database');
   return 2;
 }
 
@@ -317,6 +343,7 @@ module.exports = {
   branchRemoti,
   proveConDatabase,
   provaSuMisura,
+  hookMancante,
   ASPETTO,
   EXPO_DOCTOR,
 };

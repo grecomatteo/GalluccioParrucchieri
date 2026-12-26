@@ -333,7 +333,9 @@ insert into public.dispositivi_notifiche (utente_id, token, piattaforma)
 select id, 'ExponentPushToken[' || left(md5(id::text), 22) || ']', 'ios' from ${NOSTRI} x where id::text < 'c';
 update public.impostazioni_salone set email_promozionali_al_giorno = 10;
 commit;
-analyze public.profili; analyze public.appuntamenti; analyze public.avvisi_ricevuti; analyze auth.users; analyze public.dispositivi_notifiche;`);
+analyze public.profili; analyze public.appuntamenti; analyze auth.users; analyze public.dispositivi_notifiche;`);
+    // Mesi di storia, come in produzione: autovacuum li ha già visti. Gli avvisi di oggi invece no.
+    query('vacuum (analyze) public.avvisi_ricevuti');
     const [quanti] = query(
       `select (select count(*) from public.profili) || ' clienti, ' || (select count(*) from public.appuntamenti) || ' appuntamenti, ' || (select count(*) from public.avvisi_ricevuti) || ' avvisi ricevuti'`,
     );
@@ -369,6 +371,11 @@ analyze public.profili; analyze public.appuntamenti; analyze public.avvisi_ricev
     query(
       `update public.avvisi_automatici set attivo = true, email = true, attivo_da = '2020-01-01' where tipo = 'natale'`,
     );
+    // Qualcuno col consenso che oggi non può riceverlo c'è sempre (al limite, indirizzo da confermare):
+    // finché resta, ogni passaggio del motore rilegge chi è ammesso. Senza, si misurava il caso facile.
+    query(
+      `update auth.users set email_confirmed_at = null where id in (select id from ${NOSTRI} x order by id limit 100)`,
+    );
     // Dodici lotti sulla stessa connessione, come il postino: dal sesto Postgres può cambiare piano.
     prova('un lotto da 500', 400, `select private.accoda_avvisi_alle(500, ${natale})`, null, {
       volte: 11,
@@ -377,7 +384,7 @@ analyze public.profili; analyze public.appuntamenti; analyze public.avvisi_ricev
     query('analyze public.avvisi_ricevuti;');
     prova(
       'il motore il giorno di Natale, dopo l’invio,',
-      15,
+      50,
       `select private.accoda_avvisi_alle(500, ${natale})`,
     );
     // La presa del postino con gli 8.000 avvisi tutti pronti (0086): prima e con le conferme in mezzo.

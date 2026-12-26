@@ -1,0 +1,12 @@
+[
+  { "tabella": "barbieri", "colonne": "id,nome,foto_percorso" },
+  { "tabella": "categorie", "colonne": "id,nome" },
+  {
+    "tabella": "impostazioni_salone",
+    "colonne": "fuso_orario,indirizzo,citta,telefono,whatsapp,instagram,latitudine,longitudine"
+  },
+  {
+    "tabella": "lavori",
+    "colonne": "id,file,copertina,larghezza,altezza,creato_il,categoria_id,barbieri(id,nome,attivo)"
+  }
+]
