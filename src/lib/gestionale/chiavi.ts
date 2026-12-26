@@ -72,6 +72,8 @@ export const chiaviGestionale = {
   accessi: (idUtente: string) => ['gestionale', idUtente, 'accessi'] as const,
   /** Le foto dei lavori, a pagine (anche quelle nascoste ai clienti). */
   lavori: (idUtente: string) => ['gestionale', idUtente, 'lavori'] as const,
+  /** I prodotti della vetrina, anche nascosti, nel loro ordine. */
+  vetrina: (idUtente: string) => ['gestionale', idUtente, 'vetrina'] as const,
   /** Tipi di taglio e reparti, anche spenti. */
   categorie: (idUtente: string) => ['gestionale', idUtente, 'categorie'] as const,
   /** Gli avvisi ai clienti: pronti, programmati e conclusi. */

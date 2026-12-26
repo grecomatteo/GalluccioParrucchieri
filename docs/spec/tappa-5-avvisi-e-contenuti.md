@@ -107,8 +107,8 @@ Fuori:
 ### Lavori
 
 - Un lavoro è una foto (o un video breve, sotto) con il tipo di taglio e, se si vuole, il barbiere che l'ha fatto. Li pubblica solo il proprietario.
-- **Permesso di chi compare (F1-15, T5-08).** Prima di pubblicare si sceglie tra "Non si riconosce nessuno" e "Si riconosce, ed è d'accordo". Nessuna delle due è già scelta. Con la seconda l'app ricorda che per un minorenne serve il sì di un genitore, e resta scritto chi l'ha segnato e quando.
-- Si toglie in due tocchi, subito. "Nascosto" leva il lavoro dagli elenchi ma non il file dal suo indirizzo, e l'app lo dice: se una persona chiede di non comparire più, si toglie. Il file sparisce dal server nello stesso momento; una copia può restare al massimo 24 ore nella cache di chi serve le immagini.
+- **Permesso di chi compare (F1-15, T5-08).** Prima di pubblicare si sceglie tra "Non si riconosce nessuno" e "Si riconosce, ed è d'accordo". Nessuna delle due è già scelta. Con la seconda l'app ricorda che per un minorenne serve il sì di tutti e due i genitori, e resta scritto chi l'ha segnato e quando.
+- Si toglie in due tocchi, subito. "Nascosto" leva il lavoro dagli elenchi ma non il file dal suo indirizzo, e l'app lo dice: se una persona chiede di non comparire più, si toglie. Il file sparisce dal server nello stesso momento; una copia può restare al massimo 24 ore nella cache di chi serve le immagini, e più a lungo sui telefoni che l'hanno già mostrata.
 - **Da ogni lavoro si prenota**: con il suo barbiere già scelto, se è attivo e prende prenotazioni; altrimenti "Prenota un taglio".
 - Al massimo 500 lavori.
 
@@ -267,6 +267,7 @@ impostazioni_salone.avvisi_per_cliente smallint (1–2, 2) · email_promozionali
 | `segna_avvisi_letti(ids uuid[])`                                               | cliente      | Segna letti quelli mostrati: uno arrivato mentre si guarda resta da leggere                                   |
 
 - L'anteprima usa **la stessa funzione** che sceglie i destinatari nel motore (`private.destinatari_avviso`): due query diverse darebbero prima o poi due numeri diversi. Il conto dei 30 giorni è un raggruppamento solo, non una lettura per ogni cliente: così misurato è già al limite della soglia.
+- **Scelte fatte costruendo la 0084.** Il motore riceve l'ora da fuori (`accoda_avvisi_alle`) per le prove; ancora nessuno lo chiama, e il permesso al postino arriva con la 0086. `senza_consenso` conta tutti quelli senza il consenso che serve, non solo chi rientrerebbe nella scelta: guardare i loro appuntamenti sarebbe usarli senza quel consenso. Chi è nato il 29 febbraio riceve gli auguri il 28 negli anni che non ce l'hanno.
 - **Scelte fatte costruendo la 0083.** `invia_il` vuoto in `salva_avviso` vuol dire tra cinque minuti: un ripensamento non deve inseguire un invio già partito. Accendere un avviso pronto, o cambiarne l'ora, fa ripartire `attivo_da`. La `versione` è `aggiornato_il`, che il motore non tocca. Dalla revisione: l'ultimo augurio non sta sul profilo, che il proprietario legge; gli avvisi si segnano letti per id; uno con lo sconto resta nella campanella finché vale.
 - Pulizia notturna: `avvisi_ricevuti` dopo 90 giorni. Gli `avvisi` non hanno dati personali e restano.
 - `esporta_miei_dati` aggiunge `avvisi_ricevuti` e `ultimi_auguri_il`.
@@ -372,21 +373,22 @@ Motore: serratura del motore → `avvisi` → `profili` (`key share`) → `avvis
 
 Soglie sul database locale con 30.000 appuntamenti, 8.000 clienti, 500 lavori, 100 prodotti e 50.000 avvisi ricevuti; in CI il doppio. Le larghezze delle miniature sono fisse perché ogni misura nuova è un'immagine nuova da fare per `imgproxy`, che ha mezza CPU: chiedere i pixel esatti di ogni telefono, come oggi per quattro barbieri, vanificherebbe la cache.
 
-| Cosa                                                  | Soglia                                                                                                             |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `contenuti_home`, `elenco_vetrina`, `miei_avvisi`     | 10 ms                                                                                                              |
-| `elenco_lavori`, prima e ventesima pagina, con filtro | 15 ms                                                                                                              |
-| `accoda_avvisi` quando non c'è niente                 | 5 ms con gli avvisi pronti spenti; 15 ms il giorno di una festa, dopo l'invio (gira ogni 5 minuti)                 |
-| `accoda_avvisi`, un lotto da 500                      | 400 ms (prototipo senza le regole vere: 16 ms)                                                                     |
-| `anteprima_avviso`                                    | 100 ms (prototipo: 107 ms con una lettura per cliente, da qui il raggruppamento)                                   |
-| `prendi_lotto` con 8.000 avvisi in attesa             | invariato: la misura di oggi, con i messaggi di servizio nel primo lotto                                           |
-| Conferma di una prenotazione durante un invio a tutti | parte nel giro dopo, come oggi                                                                                     |
-| `numeri_salone` settimana, anno                       | 40 ms, 150 ms                                                                                                      |
-| `calendario`, un barbiere, 12 mesi                    | 80 ms                                                                                                              |
-| Home, primo contenuto                                 | invariato: lavori e vetrina arrivano dopo e sotto la prima schermata                                               |
-| Griglia dei lavori, processore rallentato 4 volte     | 55 fotogrammi al secondo di media scorrendo 200 foto                                                               |
-| Miniature                                             | cinque larghezze fisse (240, 360, 480, 720, 1080), la prima sopra la misura della tessera; al più 40 kB fino a 480 |
-| Peso del sito                                         | non più di 20 kB compressi in più, video escluso                                                                   |
+| Cosa                                                    | Soglia                                                                                                             |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `contenuti_home`, `elenco_vetrina`, `miei_avvisi`       | 10 ms                                                                                                              |
+| `elenco_lavori`, prima e ventesima pagina, con filtro   | 15 ms                                                                                                              |
+| `accoda_avvisi` quando non c'è niente                   | 5 ms con gli avvisi pronti spenti; 15 ms il giorno di una festa, dopo l'invio (gira ogni 5 minuti)                 |
+| `accoda_avvisi` con tutti i pronti accesi, dopo l'invio | 250 ms nel giorno peggiore, con 1.000 onomastici (misurato 180 ms su 8.000 clienti)                                |
+| `accoda_avvisi`, un lotto da 500                        | 400 ms (misurato 55–130 con gli auguri, 26 con un avviso scritto a mano)                                           |
+| `anteprima_avviso`                                      | 100 ms (prototipo: 107 ms con una lettura per cliente, da qui il raggruppamento)                                   |
+| `prendi_lotto` con 8.000 avvisi in attesa               | invariato: la misura di oggi, con i messaggi di servizio nel primo lotto                                           |
+| Conferma di una prenotazione durante un invio a tutti   | parte nel giro dopo, come oggi                                                                                     |
+| `numeri_salone` settimana, anno                         | 40 ms, 150 ms                                                                                                      |
+| `calendario`, un barbiere, 12 mesi                      | 80 ms                                                                                                              |
+| Home, primo contenuto                                   | invariato: lavori e vetrina arrivano dopo e sotto la prima schermata                                               |
+| Griglia dei lavori, processore rallentato 4 volte       | 55 fotogrammi al secondo di media scorrendo 200 foto                                                               |
+| Miniature                                               | cinque larghezze fisse (240, 360, 480, 720, 1080), la prima sopra la misura della tessera; al più 40 kB fino a 480 |
+| Peso del sito                                           | non più di 20 kB compressi in più, video escluso                                                                   |
 
 ## Dispositivi (regola 17)
 
@@ -399,7 +401,7 @@ Tutte le schermate nuove entrano in `npm run schermate` su ogni voce di `scripts
 - **Minimizzazione.** Il proprietario vede quanti, mai chi. Nessuna misura delle letture. La data di nascita non compare a nessuno dello staff. L'informativa dice che la data serve agli auguri di compleanno, il nome a quelli di onomastico, e che per scegliere si guardano al più 12 mesi di appuntamenti.
 - **Fornitori.** Expo, Apple e Google ricevono il testo degli avvisi; Sweego ricevimento e testo delle email. La [politica d'uso di Sweego](https://www.sweego.io/?p=4529) ammette le email di marketing con consenso e disiscrizione, e chiede reclami sotto lo 0,08%: con i nostri numeri **una sola segnalazione come spam supera la soglia**, e l'account è lo stesso che manda i codici di accesso. Da qui email spente di partenza, tetto basso, solo a chi non ha notifiche e ha confermato l'indirizzo (T5-04).
 - **Sconto di compleanno.** Uno sconto in percentuale sul servizio stesso: per noi non è un'operazione a premio, come T4-09. Entra nella stessa verifica prima della pubblicazione.
-- **Foto delle persone.** Consenso alla pubblicazione (GDPR art. 6.1.a, art. 7; legge 633/1941, art. 96), con revoca. La spunta dell'app dice quando, non prova chi: al salone serve un foglio da firmare, con il genitore per i minorenni. Il testo va scritto con l'informativa (T5-08, ST-09).
+- **Foto delle persone.** Consenso alla pubblicazione (GDPR art. 6.1.a, art. 7; legge 633/1941, art. 96), con revoca. La spunta dell'app dice quando, non prova chi: al salone serve un foglio da firmare, con tutti e due i genitori per i minorenni. Il testo va scritto con l'informativa (T5-08, ST-09).
 - **Prezzi in vetrina.** Il prezzo per unità di misura va scritto anche dove si pubblicizza un prodotto con il suo prezzo (Codice del consumo, art. 14, comma 4). Tra le esenzioni dell'art. 16 c'è il prodotto non alimentare venduto solo a pezzo, non il negozio piccolo; l'art. 17 prevede sanzioni. Per questo la scelta nel modulo è obbligatoria (T5-09).
 - **Numeri per barbiere.** Solo quanti appuntamenti. Vanno comunque nell'informativa dello staff e nella verifica con il consulente del lavoro (T3-08).
 - **Calendari.** Scegliendo Google, Apple o Outlook lo staff porta fuori dal nostro server orario e servizio, e il nome breve se lo accende: la schermata lo dice prima.
