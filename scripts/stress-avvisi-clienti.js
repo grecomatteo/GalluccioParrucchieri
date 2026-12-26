@@ -264,7 +264,12 @@ analyze public.profili; analyze public.appuntamenti; analyze public.avvisi_ricev
     // E oggi è sempre l'onomastico di qualcuno: senza, il tempo dipendeva dal giorno del lancio (105 ms
     // a Natale, 165 a Santo Stefano). La soglia vale per il giorno peggiore, tre tipi di avviso insieme.
     query(`insert into private.onomastici (nome, mese, giorno)
-select 'stressfesta', extract(month from ${MEZZOGIORNO} at time zone 'Europe/Rome'), least(28, extract(day from ${MEZZOGIORNO} at time zone 'Europe/Rome'));`);
+select 'stressfesta', extract(month from g), extract(day from g)
+from (select (${MEZZOGIORNO} at time zone 'Europe/Rome')::date as g) x
+where to_char(g, 'MM-DD') <> '02-29';
+-- Uno su otto festeggia, metà con un secondo nome: anche la ricerca del nome intero si misura.
+update public.profili set nome = case when id::text < '1' then 'Stressfesta' else 'Stressfesta Due' end
+where id in ${NOSTRI} and id::text < '2';`);
     query(`update public.avvisi_automatici set attivo = true, attivo_da = '2020-01-01'`);
     query(`select private.accoda_avvisi_alle(20000, ${MEZZOGIORNO})`);
     prova(
