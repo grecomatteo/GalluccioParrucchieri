@@ -7,9 +7,11 @@ const { randomUUID } = require('node:crypto');
 const { copioneTempi, tempiDa, mediana, soglia, misuraEntro } = require('./stress-tempi');
 
 const BARBIERI = `(select id from public.barbieri where nome like 'Stress calendari %')`;
+const CLIENTI = `(select id from public.clienti_senza_app where nome like 'Stress calendari %')`;
 const PULIZIA = `
 create temp table nostri as select id from auth.users where email like '%@calendari.stress.test';
 delete from public.appuntamenti where barbiere_id in ${BARBIERI};
+delete from public.clienti_senza_app where nome like 'Stress calendari %';
 delete from auth.users where id in (select id from nostri);
 delete from public.barbieri where nome like 'Stress calendari %';
 delete from private.account_eliminati where id in (select id from nostri);`;
@@ -88,13 +90,17 @@ insert into public.ruoli_utente (utente_id, ruolo) values (${q(id)}, '${ruolo}')
       storti.join('; '),
     );
 
-    // Tutto il salone, tredici mesi: sei barbieri, circa 12.000 appuntamenti.
+    // Tutto il salone, tredici mesi: sei barbieri, circa 12.000 appuntamenti di 480 clienti.
     query(`begin;
 insert into public.barbieri (nome, attivo) select 'Stress calendari ' || i, false from generate_series(1, 6) i;
+insert into public.clienti_senza_app (nome, cognome) select 'Stress calendari ' || i, 'Rossi' from generate_series(1, 480) i;
 set local session_replication_role = replica;
-insert into public.appuntamenti (barbiere_id, servizio_id, periodo, prezzo_centesimi, stato)
-select b.id, ${q(dati.servizi[1])}, tstzrange(t, t + interval '15 minutes'), 1800, 'prenotato'
-from ${BARBIERI} b, generate_series(0, 1999) g, lateral (select now() - interval '29 days' + g * interval '4 hours 40 minutes') x (t);
+with barbieri as (select id, row_number() over (order by id) - 1 as posto from ${BARBIERI} b),
+  clienti as (select id, row_number() over (order by id) - 1 as posto from ${CLIENTI} c)
+insert into public.appuntamenti (barbiere_id, servizio_id, periodo, prezzo_centesimi, stato, cliente_senza_app_id)
+select b.id, ${q(dati.servizi[1])}, tstzrange(t, t + interval '15 minutes'), 1800, 'prenotato', c.id
+from barbieri b, generate_series(0, 1999) g, clienti c, lateral (select now() - interval '29 days' + g * interval '4 hours 40 minutes') x (t)
+where c.posto = b.posto * 80 + g % 80;
 commit;
 analyze public.appuntamenti;`);
     const gettone = nati[0].gettone;
@@ -123,21 +129,30 @@ analyze public.appuntamenti;`);
       `${rotti} rotti ${JSON.stringify(erroriLettura)}`,
     );
 
-    const esito = misuraEntro(soglia(300), () =>
-      mediana(
-        tempiDa(
-          query(
-            `begin;\nset local role anon;\n${copioneTempi(`select public.calendario('${gettone}')`)}\ncommit;`,
-            ['-tA'],
+    // Con i nomi dei clienti è il caso più lento.
+    for (const [mostra, quale] of [
+      [false, 'senza nomi'],
+      [true, 'con i nomi'],
+    ]) {
+      query(
+        `update private.calendari_collegati set mostra_nome = ${mostra} where persona_id = ${q(luigi)};`,
+      );
+      const esito = misuraEntro(soglia(200), () =>
+        mediana(
+          tempiDa(
+            query(
+              `begin;\nset local role anon;\n${copioneTempi(`select public.calendario('${gettone}')`)}\ncommit;`,
+              ['-tA'],
+            ),
           ),
         ),
-      ),
-    );
-    verifica(
-      esito.ok,
-      `calendari: tutto il salone per 13 mesi sotto ${soglia(300)} ms`,
-      esito.dettaglio,
-    );
+      );
+      verifica(
+        esito.ok,
+        `calendari: tutto il salone per 13 mesi, ${quale}, sotto ${soglia(200)} ms`,
+        esito.dettaglio,
+      );
+    }
 
     query(`delete from public.ruoli_utente where utente_id = ${q(luigi)};`);
     const dopo = await Promise.all(nati.map((n) => psql(leggi(n.gettone), ['-tA'])));

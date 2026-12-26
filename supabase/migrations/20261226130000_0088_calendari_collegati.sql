@@ -295,25 +295,43 @@ begin
     return null;
   end if;
 
+  -- Ogni nome si prepara una volta sola, non a ogni appuntamento: tutto il salone per tredici mesi
+  -- sono migliaia di righe, e tre quarti del tempo andavano lì.
+  with righe as materialized (
+    select a.id, a.aggiornato_il, lower(a.periodo) as inizio, upper(a.periodo) as fine, a.servizio_id, a.barbiere_id,
+           a.cliente_id, a.cliente_senza_app_id
+    from public.appuntamenti a
+    where a.stato <> 'annullato'
+      and lower(a.periodo) >= adesso - interval '30 days' and lower(a.periodo) < adesso + interval '12 months'
+      and (suo.barbiere_id is null or a.barbiere_id = suo.barbiere_id)
+  ), servizi as materialized (
+    select s.id, private.testo_ical(s.nome) as nome from public.servizi s
+  ), barbieri as materialized (
+    select b.id, private.testo_ical(b.nome) as nome from public.barbieri b
+  ), clienti as materialized (
+    select p.id, private.testo_ical(private.nome_breve_scheda(p.nome, p.cognome)) as nome
+    from public.profili p
+    where suo.mostra_nome and p.id in (select r.cliente_id from righe r)
+    union all
+    select k.id, private.testo_ical(private.nome_breve_scheda(k.nome, k.cognome))
+    from public.clienti_senza_app k
+    where suo.mostra_nome and k.id in (select r.cliente_senza_app_id from righe r where r.cliente_id is null)
+  )
   select string_agg(concat_ws(E'\r\n', 'BEGIN:VEVENT',
-           'UID:' || a.id,
-           'DTSTAMP:' || to_char(a.aggiornato_il at time zone 'UTC', 'YYYYMMDD"T"HH24MISS"Z"'),
-           'DTSTART:' || to_char(lower(a.periodo) at time zone 'UTC', 'YYYYMMDD"T"HH24MISS"Z"'),
-           'DTEND:' || to_char(upper(a.periodo) at time zone 'UTC', 'YYYYMMDD"T"HH24MISS"Z"'),
-           private.riga_ical('SUMMARY:' || private.testo_ical(concat_ws(' · ', s.nome,
-             coalesce(case when suo.mostra_nome then nullif(private.nome_breve_scheda(coalesce(p.nome, k.nome), coalesce(p.cognome, k.cognome)), '') end,
-                      (extract(epoch from upper(a.periodo) - lower(a.periodo)) / 60)::integer || ' min'),
-             case when suo.barbiere_id is null then b.nome end))),
-           'END:VEVENT', ''), '' order by lower(a.periodo), a.id)
+           'UID:' || r.id,
+           'DTSTAMP:' || to_char(r.aggiornato_il at time zone 'UTC', 'YYYYMMDD"T"HH24MISS"Z"'),
+           'DTSTART:' || to_char(r.inizio at time zone 'UTC', 'YYYYMMDD"T"HH24MISS"Z"'),
+           'DTEND:' || to_char(r.fine at time zone 'UTC', 'YYYYMMDD"T"HH24MISS"Z"'),
+           case when octet_length(t.titolo) <= 75 then t.titolo else private.riga_ical(t.titolo) end,
+           'END:VEVENT', ''), '' order by r.inizio, r.id)
   into eventi
-  from public.appuntamenti a
-  join public.servizi s on s.id = a.servizio_id
-  join public.barbieri b on b.id = a.barbiere_id
-  left join public.profili p on p.id = a.cliente_id
-  left join public.clienti_senza_app k on k.id = a.cliente_senza_app_id
-  where a.stato <> 'annullato'
-    and lower(a.periodo) >= adesso - interval '30 days' and lower(a.periodo) < adesso + interval '12 months'
-    and (suo.barbiere_id is null or a.barbiere_id = suo.barbiere_id);
+  from righe r
+  join servizi s on s.id = r.servizio_id
+  join barbieri b on b.id = r.barbiere_id
+  left join clienti c on c.id = coalesce(r.cliente_id, r.cliente_senza_app_id)
+  cross join lateral (select 'SUMMARY:' || concat_ws(' · ', s.nome,
+      coalesce(nullif(c.nome, ''), (extract(epoch from r.fine - r.inizio) / 60)::integer || ' min'),
+      case when suo.barbiere_id is null then b.nome end) as titolo offset 0) t;
 
   return concat_ws(E'\r\n', 'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Galluccio Parrucchieri//Agenda//IT',
     'CALSCALE:GREGORIAN', private.riga_ical('X-WR-CALNAME:' || private.testo_ical(suo.nome)),
