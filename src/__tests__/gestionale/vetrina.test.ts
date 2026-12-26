@@ -254,14 +254,15 @@ describe('prodotto cambiato', () => {
   });
 });
 
-it('tolto: il suo file si cancella; già tolto da un altro non è un errore', async () => {
+it('tolto: il suo file si cancella, anche se la prima risposta si era persa', async () => {
   const risposta: Esito = { data: { file: [file(1)] }, error: null };
   const b = backend(() => reteCaduta, { 'rpc:togli_prodotto': risposta });
-  await togliProdotto(b.client, 'p1');
+  const tolto = { id: 'p1', foto: file(1) };
+  await togliProdotto(b.client, tolto);
   expect(b.cancellati()).toEqual([file(1)]);
   risposta.data = { file: [] };
-  await togliProdotto(b.client, 'p1');
-  expect(b.cancellati()).toEqual([file(1)]);
+  await togliProdotto(b.client, tolto);
+  expect(b.cancellati()).toEqual([file(1), file(1)]);
 });
 
 it('in cache: uno nuovo va in fondo, uno cambiato resta al suo posto', () => {
