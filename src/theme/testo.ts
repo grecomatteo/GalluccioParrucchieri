@@ -121,5 +121,5 @@ export function stileTestoRidotto(nome: NomeStile, fattore: number): StileTesto 
   };
 }
 
-/** L'etichetta senza la spaziatura larga, per la finestra strettissima (zoom del sito al 200%). */
+/** L'etichetta senza la spaziatura larga, per la finestra strettissima (zoom al 200%, testo molto grande). */
 export const senzaSpaziatura = { letterSpacing: 0 } as const;

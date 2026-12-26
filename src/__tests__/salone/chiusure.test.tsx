@@ -768,11 +768,16 @@ describe('riepilogo della chiusura', () => {
     await waitFor(() =>
       expect(rpc).toHaveBeenCalledWith('riapri_chiusura', { chiusura_id: 'c-luigi' }),
     );
+    // Accorciata esiste ancora: il riepilogo si rilegge.
+    const letture = () => rpc.mock.calls.map(([nome]) => nome);
+    await waitFor(() =>
+      expect(letture().slice(letture().indexOf('riapri_chiusura'))).toContain('riepilogo_chiusura'),
+    );
     expect(router.back).not.toHaveBeenCalled();
   });
 
   it('futura: riaperta si cancella e si torna indietro; finita: niente da riaprire', async () => {
-    backend({
+    const rpc = backend({
       riepilogo_chiusura: () => riepilogo([]),
       riapri_chiusura: () => ({ data: 'cancellata', error: null }),
     });
@@ -780,6 +785,9 @@ describe('riepilogo della chiusura', () => {
     await fireEvent.press(await screen.findByTestId('riapri'));
     await fireEvent.press(await screen.findByTestId('conferma-riapri'));
     await waitFor(() => expect(router.back).toHaveBeenCalled());
+    // Il riepilogo appena cancellato non si richiede: il server risponderebbe 400.
+    const letture = rpc.mock.calls.map(([nome]) => nome);
+    expect(letture.slice(letture.indexOf('riapri_chiusura'))).not.toContain('riepilogo_chiusura');
   });
 
   it('senza rete non si riapre, e si legge perché', async () => {
