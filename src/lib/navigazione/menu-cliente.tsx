@@ -112,17 +112,7 @@ export function MenuCliente({ state, navigateToTab, insets }: BottomTabBarProps)
         margini={insets}
         // Il logo vettoriale arriva con la PR del logo: fino ad allora il nome del salone.
         marchio={<Logo posto="barraAlta" decorativo arrivoApertura />}
-        azione={
-          sessione ? (
-            <Campanella />
-          ) : caricamento ? null : (
-            <Pulsante
-              titolo="Accedi"
-              variante="secondario"
-              onPress={() => router.push('/accesso')}
-            />
-          )
-        }
+        azione={sessione ? <Campanella /> : caricamento ? null : <Accedi />}
       />
     );
   }
@@ -141,6 +131,10 @@ export function MenuCliente({ state, navigateToTab, insets }: BottomTabBarProps)
   );
 }
 
+function Accedi() {
+  return <Pulsante titolo="Accedi" variante="secondario" onPress={() => router.push('/accesso')} />;
+}
+
 const percorsiSchede = {
   index: '/',
   prenota: '/prenota',
@@ -151,23 +145,29 @@ const percorsiSchede = {
 /**
  * La Barra in alto per le schermate fuori dalle schede (gli appuntamenti): da 900 punti ogni
  * schermata del cliente ha il marchio e le voci in alto (SW-01). Sotto i 900 non c'è niente: lì
- * le schermate fuori dal menu hanno solo la freccia. Si entra già con l'accesso fatto.
+ * le schermate fuori dal menu hanno solo la freccia. Lavori e vetrina li vede anche il visitatore:
+ * per lui c'è "Accedi", e le voci che chiedono l'accesso portano al benvenuto.
  */
 export function BarraAltaFuoriDalleSchede({ attiva }: { attiva: SchedaCliente }) {
   const inAlto = useMenuInAlto();
   const { top, left, right } = useSafeAreaInsets();
-  const { sessione } = useSessione();
+  const { sessione, caricamento } = useSessione();
   if (!inAlto) return null;
   return (
     <BarraAlta
       voci={vociMenuCliente}
       attiva={attiva}
-      onSeleziona={(scheda) => router.navigate(percorsiSchede[scheda])}
+      onSeleziona={(scheda) => {
+        if (richiedeAccesso(scheda) && !sessione && !caricamento) {
+          ricordaRitorno(scheda);
+          router.push('/accesso');
+        } else router.navigate(percorsiSchede[scheda]);
+      }}
       onMarchio={() => router.navigate('/')}
       etichettaMarchio="Galluccio Parrucchieri, vai alla Home"
       margini={{ top, left, right }}
       marchio={<Logo posto="barraAlta" decorativo />}
-      azione={sessione ? <Campanella /> : null}
+      azione={sessione ? <Campanella /> : caricamento ? null : <Accedi />}
     />
   );
 }

@@ -1,7 +1,8 @@
-// Pezzi comuni alle sezioni della Home: il titolo di sezione e l'errore con "Riprova".
+// Pezzi comuni alle sezioni della Home: il titolo di sezione (con "Vedi tutti", se serve) e l'errore con "Riprova".
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
+import { AzioneTesto } from '@/components/azione-testo';
 import { Pulsante } from '@/components/pulsante';
 import { Titolo } from '@/components/testo';
 import { TestoVivo } from '@/components/testo/vivo';
@@ -9,16 +10,34 @@ import { tema } from '@/theme';
 
 export function Sezione({
   titolo,
+  azione,
   children,
   testID,
 }: {
   titolo: string;
+  /** "Vedi tutti", accanto al titolo; `etichetta` dice allo screen reader tutti cosa. */
+  azione?: { titolo: string; etichetta: string; onPress: () => void; testID?: string };
   children: ReactNode;
   testID?: string;
 }) {
   return (
     <View testID={testID} style={{ gap: tema.spazio.dentroUnGruppo }}>
-      <Titolo livello="s">{titolo}</Titolo>
+      {azione ? (
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            columnGap: tema.spazio.m,
+          }}
+        >
+          <Titolo livello="s">{titolo}</Titolo>
+          <AzioneTesto {...azione} style={{ paddingHorizontal: 0, maxWidth: '100%' }} />
+        </View>
+      ) : (
+        <Titolo livello="s">{titolo}</Titolo>
+      )}
       {children}
     </View>
   );

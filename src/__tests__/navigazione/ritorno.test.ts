@@ -7,6 +7,7 @@ import {
   dimenticaRitorno,
   percorsoDopoAccesso,
   ricordaRitorno,
+  ritornoPrenota,
   vaiDopoAccesso,
 } from '@/lib/ritorno';
 
@@ -91,6 +92,23 @@ describe('percorso dopo l’accesso', () => {
   it('senza chiave porta alla Home', () => {
     expect(percorsoDopoAccesso(null)).toBe('/');
   });
+
+  const andrea = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  it('con "Prenota con Andrea" il barbiere resta scelto dopo l’accesso', () => {
+    ricordaRitorno(ritornoPrenota(andrea));
+    expect(percorsoDopoAccesso(consumaRitorno())).toEqual({
+      pathname: '/prenota',
+      params: { barbiere: andrea },
+    });
+    expect(ritornoPrenota(null)).toBe('prenota');
+  });
+
+  it.each(['prenota:', 'prenota:chiunque', 'prenota://cattivo.example', `carta:${andrea}`])(
+    'rifiuta un barbiere che non è un uuid: %s',
+    (valore) => {
+      expect(chiaveRitorno(valore)).toBeNull();
+    },
+  );
 });
 
 describe('sul telefono (in memoria)', () => {

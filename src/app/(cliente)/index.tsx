@@ -8,6 +8,7 @@ import { Platform, View } from 'react-native';
 import { AvvisoInLinea } from '@/components/avviso';
 import { Barbieri, BarbieriSkeleton } from '@/components/home/barbieri';
 import { ContattiRapidi, ContattiRapidiSkeleton } from '@/components/home/contatti-rapidi';
+import { InVetrina, NostriLavori } from '@/components/home/contenuti';
 import { DatiStrutturati } from '@/components/home/dati-strutturati';
 import { DoveSiamo, DoveSiamoSkeleton, Oggi } from '@/components/home/dove-siamo';
 import { Piede } from '@/components/home/piede';
@@ -26,6 +27,7 @@ import {
   metadatiHome,
   nomeSalone,
   useBarbieri,
+  useContenutiHome,
   useProssimoAppuntamento,
   useSalone,
 } from '@/lib/salone';
@@ -47,6 +49,7 @@ export default function Home() {
   const larga = useLarghezza() === 'larga';
   const salone = useSalone();
   const barbieri = useBarbieri();
+  const contenuti = useContenutiHome();
   const appuntamento = useProssimoAppuntamento();
   const profilo = useProfilo();
   const rileggiAvvisi = useMieiAvvisi().refetch;
@@ -65,6 +68,7 @@ export default function Home() {
     (senzaRete && Boolean(salone.data)) ||
     salone.isRefetchError ||
     barbieri.isRefetchError ||
+    contenuti.isRefetchError ||
     (Boolean(sessione) && (appuntamento.isRefetchError || profilo.isRefetchError));
 
   // Tornando sulla Home il prossimo appuntamento si rilegge sempre, anche se ha meno di 5 minuti:
@@ -85,6 +89,7 @@ export default function Home() {
     await Promise.allSettled([
       salone.refetch(),
       barbieri.refetch(),
+      contenuti.refetch(),
       ...(sessione ? [appuntamento.refetch(), profilo.refetch(), rileggiAvvisi()] : []),
     ]);
     setAggiornando(false);
@@ -186,6 +191,18 @@ export default function Home() {
           <Barbieri barbieri={barbieri.data} />
         </Sezione>
       ) : null}
+
+      {/* Una lettura sola per le due sezioni: se fallisce lo dice una volta, e il resto resta. */}
+      {contenuti.isError && !contenuti.data ? (
+        <Sezione titolo="I nostri lavori.">
+          <ErroreSezione onRiprova={() => void contenuti.refetch()} testID="errore-contenuti" />
+        </Sezione>
+      ) : (
+        <>
+          <NostriLavori lavori={contenuti.data?.lavori} fuso={salone.data?.fuso ?? null} />
+          <InVetrina prodotti={contenuti.data?.prodotti} />
+        </>
+      )}
 
       {saloneMancante ? null : salone.data ? (
         <DoveSiamo salone={salone.data} />
