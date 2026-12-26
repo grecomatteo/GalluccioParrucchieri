@@ -2,17 +2,16 @@
 // nascere due calendari) e l'errore resta scritto finché non si riprova.
 import { useRef, useState } from 'react';
 
-import { testoErroreCalendario } from '@/lib/gestionale';
+import { erroreCalendario, type AzioneCalendario, type ErroreCalendario } from '@/lib/gestionale';
 
 export function useAzioneCalendario(onOccupato: (occupato: boolean) => void) {
   const inCorso = useRef(false);
-  const [quale, setQuale] = useState<string | null>(null);
-  const [errore, setErrore] = useState<string | null>(null);
+  const [quale, setQuale] = useState<AzioneCalendario | null>(null);
+  const [errore, setErrore] = useState<ErroreCalendario | null>(null);
   const fai = async <R>(
-    nome: string,
+    nome: AzioneCalendario,
     operazione: () => Promise<R>,
     riuscita: (r: R) => void,
-    { conIndirizzo = false }: { conIndirizzo?: boolean } = {},
   ) => {
     if (inCorso.current) return;
     inCorso.current = true;
@@ -22,12 +21,12 @@ export function useAzioneCalendario(onOccupato: (occupato: boolean) => void) {
     try {
       riuscita(await operazione());
     } catch (e) {
-      setErrore(testoErroreCalendario(e, conIndirizzo));
+      setErrore(erroreCalendario(e, nome));
     } finally {
       inCorso.current = false;
       setQuale(null);
       onOccupato(false);
     }
   };
-  return { fai, quale, errore };
+  return { fai, quale, errore, pulisci: () => setErrore(null) };
 }

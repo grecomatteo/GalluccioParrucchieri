@@ -3,7 +3,7 @@
 // puri. I conti li fa il database; l'app calcola solo la quota dei non venuti e le differenze.
 import { aggiungiGiorni } from '@/lib/prenotazione/orari';
 import { leggiIstante } from '@/lib/salone/appuntamento';
-import { formattaOra, nomeGiorno, nomeMese, partiNelFuso, type Giorno } from '@/lib/salone/fuso';
+import { alleOra, nomeGiorno, nomeMese, partiNelFuso, type Giorno } from '@/lib/salone/fuso';
 import type { ClientSupabase } from '@/lib/supabase';
 
 import { dataValida } from './agenda';
@@ -190,6 +190,9 @@ export function testoNonVenuti({ svolti, mancati }: TotaliNumeri): string | null
   return `${Math.round(quota)}% su ${testoNumero(base)}`;
 }
 
+/** "a marzo", "ad aprile". */
+const conA = (parola: string) => `${/^a/.test(parola) ? 'ad' : 'a'} ${parola}`;
+
 /** Con che cosa si confronta, detto una volta sola sopra le tessere. */
 export function testoConfronto(
   periodo: PeriodoNumeri,
@@ -203,12 +206,15 @@ export function testoConfronto(
     periodo === 'settimana'
       ? `alla settimana ${titoloPeriodo(periodo, da, oggi)}`
       : periodo === 'mese'
-        ? `a ${titoloPeriodo(periodo, da, oggi).toLowerCase()}`
+        ? `${conA(titoloPeriodo(periodo, da, oggi).toLowerCase())}`
         : `al ${titoloPeriodo(periodo, da, oggi)}`;
   if (!finoA) return `In confronto ${nome}.`;
   const p = partiNelFuso(new Date(finoA), fuso);
-  const giorno = titoloGiorno(`${p.anno}-${due(p.mese)}-${due(p.giorno)}`).toLowerCase();
-  return `In confronto ${nome}, fino a ${giorno} alle ${formattaOra(p.ore, p.minuti)}.`;
+  const data = `${p.anno}-${due(p.mese)}-${due(p.giorno)}`;
+  // Il 31 marzo si confronta con tutto febbraio: "fino al 1 marzo alle 0:00" confonderebbe.
+  if (data > confiniPeriodo(periodo, da).al) return `In confronto ${nome}.`;
+  const giorno = titoloGiorno(data).toLowerCase();
+  return `In confronto ${nome}, fino a ${giorno} ${alleOra(p.ore, p.minuti)}.`;
 }
 
 /**

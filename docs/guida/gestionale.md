@@ -174,16 +174,17 @@ Schermata 47, `salone/numeri.tsx`, solo il proprietario. Il contenuto è in `src
 - **Clienti nuovi**: nei primi tre mesi con l'app una riga avvisa che tra i nuovi c'è chi veniva già prima.
 - **Da confermare**: una riga porta alla fine giornata, perché finché ce ne sono non venuti e clienti nuovi possono crescere.
 - **Per barbiere** solo quanti appuntamenti (T5-10). Mancati e clienti nuovi per persona sarebbero una misura del lavoro, e il database non li manda.
-- **Dati**: la chiave sta sotto quelle dell'agenda, quindi ogni modifica fatta da questo telefono rilegge anche i numeri. I segnali del tempo reale no: con la schermata aperta si rileggono ogni 5 minuti e al ritorno in primo piano. Mentre arriva un altro periodo si vede lo skeleton, mai i numeri di prima sotto il titolo nuovo. Un conteggio che manca nella risposta è un errore, non uno zero.
+- **Dati**: la chiave sta sotto quelle dell'agenda, quindi ogni modifica fatta da questo telefono, e ogni notifica dello staff, rilegge anche i numeri. I segnali del tempo reale no: con la schermata aperta si rileggono ogni 5 minuti e al ritorno in primo piano. Mentre arriva un altro periodo si vede lo skeleton, mai i numeri di prima sotto il titolo nuovo. Un conteggio che manca nella risposta è un errore, non uno zero.
 
 ### Calendari collegati
 
 Schermata 39, `salone/calendari.tsx`, per tutto lo staff: ognuno i suoi appuntamenti, il proprietario anche tutto il salone (T5-11). I componenti sono in `src/components/calendari/`, dati e testi in `src/lib/gestionale/calendari.ts`, il database nella migrazione 0088.
 
 - **L'indirizzo è una chiave**: chi ce l'ha legge l'agenda. Il database lo dà una volta sola (`collega_calendario`, `rigenera_calendario`) e ne tiene solo l'impronta. L'app lo tiene nello stato del pannello che lo mostra e lo dimentica alla chiusura: mai in cache, nei log o in un parametro di navigazione. Per questo queste operazioni non usano `useMutation`, che terrebbe la risposta. Su Android la copia è segnata come sensibile.
-- **Nome del cliente** spento di partenza; accenderlo spiega che nome e iniziale finiscono nei server del calendario.
-- **Aprire il calendario**: Apple con `webcal://` da iPhone e dal sito; Google con il suo collegamento solo dal sito, perché le sue app non aggiungono un calendario da un indirizzo ([guida di Google](https://support.google.com/calendar/answer/37100?hl=en)); Outlook e gli altri con l'indirizzo da incollare (`comeAggiungere`).
-- **Risposta persa**: il calendario può essere nato senza che l'indirizzo arrivi. L'app non ripete (ne nascerebbe un altro): rilegge l'elenco e dice di rigenerare quello nuovo.
+- **Nome del cliente** spento di partenza; cosa arriva ai server del calendario si legge prima di scegliere, con la levetta in qualunque posizione.
+- **Aprire il calendario**: Apple con `webcal://` da iPhone e dal sito; Google con il suo collegamento solo dal sito su un computer (`useDispositivo`), perché le sue app non aggiungono un calendario da un indirizzo ([guida di Google](https://support.google.com/calendar/answer/37100?hl=en)); Outlook e gli altri con l'indirizzo da incollare (`comeAggiungere`).
+- **Risposta persa**: il calendario può essere nato senza che l'indirizzo arrivi. L'app non ripete (ne nascerebbe un altro): al posto di "Crea l'indirizzo" mostra "Guarda l'elenco" e dice di rigenerare quello nuovo.
+- **Chiudere il pannello** toccando fuori si può solo dopo aver copiato o aperto l'indirizzo; "Fatto" c'è sempre.
 - **Rigenera e Scollega** chiedono conferma: l'indirizzo in uso smette subito.
 - **Aggiornamento**: lo decide il calendario esterno, anche dopo un giorno, e la schermata lo dice.
 

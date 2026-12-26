@@ -52,10 +52,15 @@ export function GestisciCalendario({
   const [nome, setNome] = useState(calendario.nome);
   const [mostraNome, setMostraNome] = useState(calendario.mostraNome);
   const [chiesto, setChiesto] = useState<keyof typeof conferme | null>(null);
-  const { fai, quale, errore } = useAzioneCalendario(onOccupato);
+  const { fai, quale, errore, pulisci } = useAzioneCalendario(onOccupato);
+  // L'errore di un'azione non resta scritto sotto la conferma di un'altra.
+  const chiedi = (cosa: typeof chiesto) => {
+    pulisci();
+    setChiesto(cosa);
+  };
   const erroreNome = erroreNomeCalendario(nome);
   const cambiato = nome.trim() !== calendario.nome || mostraNome !== calendario.mostraNome;
-  const avviso = errore ? <AvvisoInLinea>{errore}</AvvisoInLinea> : null;
+  const avviso = errore ? <AvvisoInLinea>{errore.testo}</AvvisoInLinea> : null;
 
   if (chiesto) {
     const { testo, titolo } = conferme[chiesto];
@@ -69,9 +74,7 @@ export function GestisciCalendario({
           inCaricamento={occupato}
           onPress={() =>
             chiesto === 'rigenera'
-              ? void fai(chiesto, () => esegui((c) => rigeneraCalendario(c, id)), onPronto, {
-                  conIndirizzo: true,
-                })
+              ? void fai(chiesto, () => esegui((c) => rigeneraCalendario(c, id)), onPronto)
               : void fai(chiesto, () => esegui((c) => scollegaCalendario(c, id)), onFatto)
           }
           testID="calendario-conferma"
@@ -80,7 +83,7 @@ export function GestisciCalendario({
           titolo="Lascia com’è"
           variante="secondario"
           disattivato={occupato}
-          onPress={() => setChiesto(null)}
+          onPress={() => chiedi(null)}
         />
       </View>
     );
@@ -112,14 +115,14 @@ export function GestisciCalendario({
         titolo="Rigenera l’indirizzo"
         variante="secondario"
         disattivato={occupato}
-        onPress={() => setChiesto('rigenera')}
+        onPress={() => chiedi('rigenera')}
         testID="calendario-rigenera"
       />
       <Pulsante
         titolo="Scollega"
         variante="pericolo"
         disattivato={occupato}
-        onPress={() => setChiesto('scollega')}
+        onPress={() => chiedi('scollega')}
         testID="calendario-scollega"
       />
     </View>

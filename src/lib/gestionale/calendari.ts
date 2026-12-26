@@ -91,7 +91,8 @@ export function daJsonNuovo(json: unknown, base: string): CalendarioNuovo {
 // --- Aprire il calendario giusto ----------------------------------------------------------
 
 export type TipoCalendario = 'google' | 'apple' | 'outlook' | 'altro';
-export type Dispositivo = 'ios' | 'android' | 'web';
+/** `web-telefono`: il sito in una finestra stretta, dove Google non offre l'aggiunta. */
+export type Dispositivo = 'ios' | 'android' | 'web' | 'web-telefono';
 
 export const tipiCalendario: readonly {
   tipo: TipoCalendario;
@@ -124,7 +125,9 @@ export function comeAggiungere(
       spiegazione:
         dispositivo === 'ios'
           ? 'Si apre Calendario: conferma l’iscrizione.'
-          : 'Su un Mac si apre Calendario: conferma l’iscrizione. Per l’iPhone fallo dall’app sul telefono.',
+          : dispositivo === 'web-telefono'
+            ? 'Su iPhone si apre Calendario: conferma l’iscrizione.'
+            : 'Su un Mac si apre Calendario: conferma l’iscrizione. Per l’iPhone fallo dall’app sul telefono.',
     };
   }
   if (tipo === 'google' && dispositivo === 'web') {
@@ -212,20 +215,39 @@ export const scollegaCalendario = async (c: ClientSupabase, id: string) => {
   await chiama(c.rpc('scollega_calendario', { id }));
 };
 
+export type AzioneCalendario = 'collega' | 'rigenera' | 'cambia' | 'scollega';
+export type ErroreCalendario = {
+  testo: string;
+  /** Il calendario può essere nato, o l'indirizzo cambiato, senza che la risposta sia arrivata. */
+  incerto: boolean;
+};
+
 /**
- * Il testo di un errore. Un collegamento interrotto può essere riuscito senza che l'indirizzo sia
+ * L'errore di un'operazione. Un collegamento interrotto può essere riuscito senza che l'indirizzo sia
  * arrivato: non si ripete da solo (ne nascerebbe un altro), si guarda l'elenco e si rigenera.
  */
-export function testoErroreCalendario(errore: unknown, conIndirizzo: boolean): string {
+export function erroreCalendario(errore: unknown, azione: AzioneCalendario): ErroreCalendario {
   const e = (errore ?? {}) as Parameters<typeof problemaDiRete>[0] & { code?: unknown };
-  if (e?.code === 'senza_rete') return 'Senza rete non si può. Riprova quando torna.';
+  const certo = (testo: string) => ({ testo, incerto: false });
+  if (e?.code === 'senza_rete') return certo('Senza rete non si può. Riprova quando torna.');
   const definitivo = e?.code === 'P0001' || e?.code === '42501';
-  if (conIndirizzo && !definitivo) {
-    return 'La risposta non è arrivata. Guarda l’elenco: se il calendario c’è, aprilo e tocca Rigenera l’indirizzo.';
+  if (azione === 'collega' && !definitivo) {
+    return {
+      testo:
+        'La risposta non è arrivata e il calendario può essere nato lo stesso. Guarda l’elenco: se c’è, aprilo e tocca Rigenera l’indirizzo.',
+      incerto: true,
+    };
   }
-  if (problemaDiRete(e)) return 'Connessione assente o lenta. Controlla l’elenco e riprova.';
+  if (azione === 'rigenera' && !definitivo) {
+    return {
+      testo:
+        'La risposta non è arrivata: l’indirizzo di prima può aver già smesso di funzionare. Rigeneralo di nuovo per averne uno che vale.',
+      incerto: true,
+    };
+  }
+  if (problemaDiRete(e)) return certo('Connessione assente o lenta. Riprova.');
   const { titolo, testo } = erroreDelSalone(errore);
-  return `${titolo}. ${testo}`;
+  return certo(`${titolo}. ${testo}`);
 }
 
 export function useCalendari({ attiva }: { attiva: boolean }) {
@@ -253,8 +275,9 @@ export function useCalendari({ attiva }: { attiva: boolean }) {
   /** Fa un'operazione e rilegge l'elenco, riuscita o no. La risposta resta solo a chi chiama. */
   const esegui = useCallback(
     async <R>(operazione: (c: ClientSupabase) => Promise<R>): Promise<R> => {
-      if (soloLettura()) throw rifiutoLocale('senza_rete', 'Senza rete');
       try {
+        // Dentro il `try`: anche un rifiuto senza rete rilegge, e se la rete è tornata si riparte.
+        if (soloLettura()) throw rifiutoLocale('senza_rete', 'Senza rete');
         return await operazione(supabase());
       } finally {
         void client.invalidateQueries({ queryKey: chiaviGestionale.calendari(idUtente ?? '') });

@@ -1,6 +1,6 @@
 // Collega un calendario: cosa si vede, il nome, e l'indirizzo che nasce al tocco.
 import { useState } from 'react';
-import { Platform, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
 import { Interruttore } from '@/components/interruttore';
@@ -19,6 +19,7 @@ import { tema } from '@/theme';
 
 import { useAzioneCalendario } from './azione';
 import { CampoNomeCalendario, MostraNome } from './campi';
+import { useDispositivo } from './dispositivo';
 
 export function NuovoCalendario({
   tipo,
@@ -27,6 +28,7 @@ export function NuovoCalendario({
   occupato,
   onOccupato,
   onPronto,
+  onGuarda,
 }: {
   tipo: TipoCalendario;
   dati: MieiCalendari;
@@ -34,7 +36,10 @@ export function NuovoCalendario({
   occupato: boolean;
   onOccupato: (occupato: boolean) => void;
   onPronto: (nuovo: CalendarioNuovo) => void;
+  /** Chiude il pannello sull'elenco riletto. */
+  onGuarda: () => void;
 }) {
+  const dispositivo = useDispositivo();
   const [nome, setNome] = useState(() =>
     nomeLibero(tipiCalendario.find((t) => t.tipo === tipo)?.nome ?? '', dati.calendari),
   );
@@ -45,7 +50,7 @@ export function NuovoCalendario({
   const erroreNome = erroreNomeCalendario(nome);
   return (
     <View style={{ gap: tema.spazio.m }} testID="calendario-nuovo">
-      {tipo === 'google' && Platform.OS !== 'web' ? (
+      {tipo === 'google' && dispositivo !== 'web' ? (
         <AvvisoInLinea tipo="informazione">
           Google aggiunge un calendario solo dal computer. Fai prima se apri lì il gestionale e lo
           colleghi da quello.
@@ -68,22 +73,26 @@ export function NuovoCalendario({
         errore={provato ? erroreNome : null}
         disattivato={occupato}
       />
-      {errore ? <AvvisoInLinea>{errore}</AvvisoInLinea> : null}
-      <Pulsante
-        titolo="Crea l’indirizzo"
-        inCaricamento={occupato}
-        onPress={() => {
-          setProvato(true);
-          if (erroreNome) return;
-          void fai(
-            'collega',
-            () => esegui((c) => collegaCalendario(c, { nome, tutto, mostraNome })),
-            onPronto,
-            { conIndirizzo: true },
-          );
-        }}
-        testID="calendario-crea"
-      />
+      {errore ? <AvvisoInLinea>{errore.testo}</AvvisoInLinea> : null}
+      {/* Dopo una risposta persa un altro tocco farebbe nascere un doppione: si guarda l'elenco. */}
+      {errore?.incerto ? (
+        <Pulsante titolo="Guarda l’elenco" onPress={onGuarda} testID="calendario-guarda" />
+      ) : (
+        <Pulsante
+          titolo="Crea l’indirizzo"
+          inCaricamento={occupato}
+          onPress={() => {
+            setProvato(true);
+            if (erroreNome) return;
+            void fai(
+              'collega',
+              () => esegui((c) => collegaCalendario(c, { nome, tutto, mostraNome })),
+              onPronto,
+            );
+          }}
+          testID="calendario-crea"
+        />
+      )}
     </View>
   );
 }

@@ -32,7 +32,10 @@ export function CampoNomeCalendario({
   );
 }
 
-/** Spento di partenza (GDPR art. 25): acceso, quel nome arriva a un servizio fuori dall'app. */
+/**
+ * Spento di partenza (GDPR art. 25). Cosa esce dall'app si legge prima di scegliere, con la levetta
+ * in qualunque posizione.
+ */
 export function MostraNome({
   acceso,
   onCambia,
@@ -53,9 +56,9 @@ export function MostraNome({
         testID="calendario-mostra-nome"
       />
       <Testo stile="secondario">
-        {acceso
-          ? 'Nome e iniziale dei clienti finiscono anche nei server del calendario che usi. Accendilo solo se ti serve davvero.'
-          : 'Il nome dei clienti resta nell’app.'}
+        Ora, servizio e barbiere arrivano ai server del calendario che usi, anche fuori dall’Unione
+        Europea. Accendendo il nome ci arrivano anche nome e iniziale dei clienti: fallo solo se ti
+        serve davvero. Se lo spegni, quelli già letti restano finché il calendario non si aggiorna.
       </Testo>
     </View>
   );

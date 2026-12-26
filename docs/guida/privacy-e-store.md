@@ -57,7 +57,9 @@ Per l'avviso Sweego riceve indirizzo, nome e data di eliminazione (riga qui sott
 
 Il calendario del telefono: l'app non lo legge e non invia niente. L'evento lo crea il modulo di sistema, e sul sito il file `.ics` nasce sul dispositivo (T2-09).
 
-I **calendari collegati** dello staff (T5-11, migrazione 0088) sono un'altra cosa: il calendario scelto dal barbiere (Google, Apple, Microsoft o altri) legge da un indirizzo privato ora, servizio e barbiere degli appuntamenti. Nome e iniziale del cliente solo se il barbiere li accende: spenti di partenza (art. 25 GDPR). L'indirizzo si vede una volta sola e si spegne con Scollega, o da solo quando chi l'ha creato perde l'accesso. Lo dicono l'informativa dei clienti e, prima di accendere il nome, la schermata.
+I **calendari collegati** dello staff (T5-11, migrazione 0088) sono un'altra cosa: il calendario scelto da chi lavora in salone (Google, Apple, Microsoft o altri, anche fuori dall'Unione Europea) legge da un indirizzo privato ora, servizio e barbiere degli appuntamenti. Nome e iniziale del cliente solo se il barbiere li accende: spenti di partenza (art. 25 GDPR). L'indirizzo si vede una volta sola e si spegne con Scollega, o da solo quando chi l'ha creato perde l'accesso. Lo dicono l'informativa dei clienti e la schermata, prima di creare l'indirizzo.
+
+Nei **Numeri del salone** (T5-10, migrazione 0087) il proprietario vede quanti appuntamenti ha avuto ogni barbiere, e nient'altro per persona: niente mancati né clienti nuovi. Va nell'informativa dello staff.
 
 La quota giornaliera di Sweego è condivisa tra le email delle notifiche e i codici di Auth ([produzione](produzione.md#postino-delle-notifiche)). Non riguarda l'informativa, ma va considerata quando si sceglie il piano.
 

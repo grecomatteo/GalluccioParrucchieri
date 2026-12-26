@@ -591,7 +591,7 @@ function numeriSalone({ periodo, giorno }, vuoti) {
       : {
           da: { settimana: '2026-11-30', mese: '2026-11-01', anno: '2025-01-01' }[periodo],
           a: giorno,
-          fino_a: '2026-12-02T14:00:00+00:00',
+          fino_a: `${{ settimana: '2026-12-02', mese: '2026-11-09', anno: '2025-12-09' }[periodo]}T14:00:00+00:00`,
           totali: totali(33 * scala),
         },
     per_giorno: voci([0, 7, 6, 8, 9, 8, 0]).map((v, i) => ({ giorno_settimana: i + 1, ...v })),

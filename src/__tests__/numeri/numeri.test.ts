@@ -99,7 +99,7 @@ describe('testi', () => {
   it('il confronto dice con cosa e fino a quando, nell’ora del salone', () => {
     const c = { da: '2026-12-14', finoA: '2026-12-19T10:30:00+00:00', totali: totali(1, 1) };
     expect(testoConfronto('settimana', c, oggi, 'Europe/Rome')).toBe(
-      'In confronto alla settimana 14 – 20 dicembre, fino a sabato 19 dicembre alle 11:30.',
+      'In confronto alla settimana 14 – 20 dicembre, fino a sabato 19 dicembre all’11:30.',
     );
     const intero = { ...c, finoA: null };
     expect(testoConfronto('mese', { ...intero, da: '2026-10-01' }, oggi, 'Europe/Rome')).toBe(
@@ -109,6 +109,24 @@ describe('testi', () => {
       'In confronto al 2025.',
     );
     expect(testoConfronto('anno', null, oggi, 'Europe/Rome')).toMatch(/^Prima non c’erano/);
+  });
+
+  it.each([
+    [
+      '2026-04-01',
+      '2026-04-10T06:30:00Z',
+      'In confronto ad aprile 2026, fino a venerdì 10 aprile all’8:30.',
+    ],
+    [
+      '2026-08-01',
+      '2026-08-04T13:00:00Z',
+      'In confronto ad agosto 2026, fino a martedì 4 agosto alle 15:00.',
+    ],
+    // Il 31 marzo si confronta con tutto febbraio.
+    ['2026-02-01', '2026-02-28T23:00:00Z', 'In confronto a febbraio 2026.'],
+  ])('il mese di confronto %s', (da, finoA, atteso) => {
+    const c = { da, finoA, totali: totali(1, 1) };
+    expect(testoConfronto('mese', c, oggi, 'Europe/Rome')).toBe(atteso);
   });
 
   it('i primi tre mesi con l’app', () => {

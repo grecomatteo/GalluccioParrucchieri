@@ -8,6 +8,7 @@ import { View } from 'react-native';
 import { AvvisoInLinea } from '@/components/avviso';
 import { ErroreSezione } from '@/components/home/sezione';
 import { PannelloDalBasso } from '@/components/pannello';
+import { Pulsante } from '@/components/pulsante';
 import { GruppoRighe, RigaDiElenco } from '@/components/riga';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Etichetta, Testo } from '@/components/testo';
@@ -29,7 +30,13 @@ import { NuovoCalendario } from './nuovo';
 type Pannello =
   | { fase: 'nuovo'; tipo: TipoCalendario }
   | { fase: 'gestisci'; calendario: CalendarioCollegato }
-  | { fase: 'pronto'; tipo: TipoCalendario; nuovo: CalendarioNuovo; rigenerato: boolean };
+  | {
+      fase: 'pronto';
+      tipo: TipoCalendario;
+      nuovo: CalendarioNuovo;
+      rigenerato: boolean;
+      usato: boolean;
+    };
 
 export function Calendari() {
   const attiva = useIsFocused();
@@ -55,17 +62,30 @@ export function Calendari() {
     );
   }
   const { calendari, puoTutto, puoSuoi, massimo } = dati;
-  if (!puoTutto && !puoSuoi) {
-    return (
-      <AvvisoInLinea tipo="informazione">
-        Il tuo account non è collegato a un barbiere, quindi non ha appuntamenti da mostrare. Lo
-        collega il proprietario, da Chi può entrare.
-      </AvvisoInLinea>
-    );
-  }
+  // Senza scheda non se ne aggiungono, ma quelli che ci sono si possono sempre scollegare.
+  const siPuo = puoTutto || puoSuoi;
   const pieno = calendari.length >= massimo;
+  const riprova = (
+    <View style={{ alignItems: 'flex-start' }}>
+      <Pulsante
+        titolo="Riprova"
+        variante="secondario"
+        inCaricamento={lettura.isFetching}
+        onPress={() => void lettura.refetch()}
+        testID="calendari-riprova"
+      />
+    </View>
+  );
   return (
     <>
+      {lettura.isError ? (
+        <View style={{ gap: tema.spazio.s }}>
+          <AvvisoInLinea tipo="informazione">
+            Dati non aggiornati: questi sono gli ultimi letti.
+          </AvvisoInLinea>
+          {riprova}
+        </View>
+      ) : null}
       {calendari.length > 0 ? (
         <View style={{ gap: tema.spazio.dentroUnGruppo }}>
           <Etichetta accessibilityRole="header">Collegati</Etichetta>
@@ -88,14 +108,22 @@ export function Calendari() {
         <Etichetta accessibilityRole="header">
           {calendari.length > 0 ? 'Collegane un altro' : 'Quale calendario usi?'}
         </Etichetta>
-        {pieno ? (
+        {!siPuo ? (
+          <AvvisoInLinea tipo="informazione">
+            Il tuo account non è collegato a un barbiere, quindi non ha appuntamenti da mostrare. Lo
+            collega il proprietario, da Chi può entrare.
+          </AvvisoInLinea>
+        ) : pieno ? (
           <AvvisoInLinea tipo="informazione">
             {`Ne hai già ${massimo}, il massimo. Scollegane uno per aggiungerne un altro.`}
           </AvvisoInLinea>
         ) : fermo ? (
-          <AvvisoInLinea tipo="informazione">
-            Senza rete non si collega un calendario. Riprova quando torna.
-          </AvvisoInLinea>
+          <>
+            <AvvisoInLinea tipo="informazione">
+              Senza rete non si collega un calendario.
+            </AvvisoInLinea>
+            {lettura.isError ? null : riprova}
+          </>
         ) : (
           <GruppoRighe>
             {tipiCalendario.map(({ tipo, titolo, dove }, i) => (
@@ -121,12 +149,12 @@ export function Calendari() {
         visibile={aperto}
         onChiudi={chiudi}
         onChiuso={() => setPannello(null)}
-        chiudibile={!occupato}
+        chiudibile={!occupato && (pannello?.fase !== 'pronto' || pannello.usato)}
         titolo={
           pannello?.fase === 'gestisci'
             ? pannello.calendario.nome
             : pannello?.fase === 'pronto'
-              ? 'È pronto'
+              ? 'Indirizzo pronto'
               : 'Cosa si vede'
         }
       >
@@ -138,8 +166,15 @@ export function Calendari() {
             esegui={esegui}
             occupato={occupato}
             onOccupato={setOccupato}
+            onGuarda={chiudi}
             onPronto={(nuovo) =>
-              setPannello({ fase: 'pronto', tipo: pannello.tipo, nuovo, rigenerato: false })
+              setPannello({
+                fase: 'pronto',
+                tipo: pannello.tipo,
+                nuovo,
+                rigenerato: false,
+                usato: false,
+              })
             }
           />
         ) : pannello?.fase === 'gestisci' ? (
@@ -151,7 +186,7 @@ export function Calendari() {
             onOccupato={setOccupato}
             onFatto={chiudi}
             onPronto={(nuovo) =>
-              setPannello({ fase: 'pronto', tipo: 'altro', nuovo, rigenerato: true })
+              setPannello({ fase: 'pronto', tipo: 'altro', nuovo, rigenerato: true, usato: false })
             }
           />
         ) : pannello ? (
@@ -159,6 +194,7 @@ export function Calendari() {
             tipo={pannello.tipo}
             indirizzo={pannello.nuovo.indirizzo}
             rigenerato={pannello.rigenerato}
+            onUsato={() => setPannello((p) => (p?.fase === 'pronto' ? { ...p, usato: true } : p))}
             onFatto={chiudi}
           />
         ) : null}

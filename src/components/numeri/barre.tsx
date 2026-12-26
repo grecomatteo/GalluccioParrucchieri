@@ -6,7 +6,7 @@ import { View } from 'react-native';
 import { Testo } from '@/components/testo';
 import { testoNumero } from '@/lib/gestionale';
 import { tema } from '@/theme';
-import { useInColonna } from '@/theme/scala-sito';
+import { useInColonna, useScalaTesto } from '@/theme/scala-sito';
 
 export type Barra = {
   chiave: string;
@@ -19,6 +19,8 @@ const coloreBarra = (valore: number, massimo: number) =>
   valore === massimo ? tema.colori.oro : tema.colori.testo;
 const quota = (valore: number, massimo: number) =>
   massimo > 0 ? (`${(valore / massimo) * 100}%` as const) : ('0%' as const);
+/** Quanto è larga una cifra fissa rispetto alla sua altezza, con un po' di margine. */
+const larghezzaCifra = 0.62;
 const piuAlta = (barre: readonly Barra[]) => Math.max(0, ...barre.map((b) => b.valore));
 const daLeggere = (b: Barra) =>
   `${b.nome}, ${b.valore} ${b.valore === 1 ? 'appuntamento' : 'appuntamenti'}`;
@@ -27,6 +29,12 @@ export function BarreOrizzontali({ barre, testID }: { barre: readonly Barra[]; t
   const massimo = piuAlta(barre);
   // Con il testo grande il nome va sopra la barra: accanto, si spezzava lettera per lettera.
   const inColonna = useInColonna();
+  // I numeri occupano tutti lo stesso posto, quello del più largo: così le barre hanno la stessa scala.
+  const larghezzaNumero =
+    testoNumero(massimo).length *
+    (tema.testo.riga.stile.fontSize ?? 0) *
+    larghezzaCifra *
+    useScalaTesto();
   return (
     <View testID={testID} style={{ gap: tema.spazio.s }}>
       {barre.map((b) => (
@@ -69,7 +77,11 @@ export function BarreOrizzontali({ barre, testID }: { barre: readonly Barra[]; t
                 }}
               />
             </View>
-            <Testo stile="riga" cifreFisse style={{ minWidth: tema.spazio.xl, textAlign: 'right' }}>
+            <Testo
+              stile="riga"
+              cifreFisse
+              style={{ minWidth: Math.max(tema.spazio.xl, larghezzaNumero), textAlign: 'right' }}
+            >
               {testoNumero(b.valore)}
             </Testo>
           </View>

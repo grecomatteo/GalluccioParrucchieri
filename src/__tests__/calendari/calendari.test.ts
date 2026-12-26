@@ -6,7 +6,7 @@ import {
   erroreNomeCalendario,
   indirizzoCalendario,
   nomeLibero,
-  testoErroreCalendario,
+  erroreCalendario,
 } from '@/lib/gestionale/calendari';
 
 const riga = {
@@ -53,6 +53,8 @@ it('apre il calendario giusto solo dove si può', () => {
   expect(apre('google', 'web', url)).toBe(
     `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(conWebcal)}`,
   );
+  expect(apre('google', 'web-telefono', url)).toBeNull();
+  expect(apre('apple', 'web-telefono', url)).toBe(conWebcal);
   expect(apre('google', 'ios', url)).toBeNull();
   expect(apre('google', 'android', url)).toBeNull();
   expect(apre('outlook', 'web', url)).toBeNull();
@@ -69,13 +71,16 @@ it('il nome: proposto libero, mai vuoto, al massimo 30 caratteri', () => {
   expect(erroreNomeCalendario('a'.repeat(31))).toMatch(/30/);
 });
 
-it('gli errori: se l’indirizzo può essere nato, non dice di riprovare', () => {
+it('gli errori: un esito incerto si riconosce e ha parole sue per ogni azione', () => {
   const rete = { message: 'Network request failed' };
-  expect(testoErroreCalendario(rete, true)).toMatch(/Rigenera l’indirizzo/);
-  expect(testoErroreCalendario({ code: '57014' }, true)).toMatch(/Rigenera l’indirizzo/);
-  expect(testoErroreCalendario(rete, false)).toMatch(/Controlla l’elenco/);
-  expect(testoErroreCalendario({ code: 'senza_rete' }, true)).toMatch(/^Senza rete/);
-  expect(testoErroreCalendario({ code: 'P0001', hint: 'troppi_calendari' }, true)).toMatch(
-    /cinque/,
-  );
+  const collega = erroreCalendario(rete, 'collega');
+  expect(collega).toMatchObject({ incerto: true, testo: expect.stringMatching(/Guarda l’elenco/) });
+  expect(erroreCalendario({ code: '57014' }, 'collega').incerto).toBe(true);
+  const rigenera = erroreCalendario(rete, 'rigenera');
+  expect(rigenera.testo).toMatch(/può aver già smesso/);
+  expect(rigenera.testo).not.toMatch(/elenco/);
+  expect(erroreCalendario(rete, 'scollega')).toMatchObject({ incerto: false });
+  expect(erroreCalendario({ code: 'senza_rete' }, 'collega').testo).toMatch(/^Senza rete/);
+  const troppi = erroreCalendario({ code: 'P0001', hint: 'troppi_calendari' }, 'collega');
+  expect(troppi).toMatchObject({ incerto: false, testo: expect.stringMatching(/cinque/) });
 });

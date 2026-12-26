@@ -6,7 +6,7 @@ import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testi
 import { Linking } from 'react-native';
 
 import * as Pagina from '@/app/(gestionale)/salone/calendari';
-import { azzeraStatoRete } from '@/lib/gestionale';
+import { azzeraStatoRete, segnaEsitoLettura } from '@/lib/gestionale';
 
 type Json = Record<string, unknown>;
 type Risposta = { data: unknown; error: unknown };
@@ -113,11 +113,11 @@ it('collega: nome del cliente spento, solo i suoi, e l’indirizzo si vede una v
   expect(screen.queryByText(indirizzo)).toBeNull();
 });
 
-it('accendere il nome avvisa dove finisce, e parte solo se scelto', async () => {
+it('dice cosa esce dall’app prima di scegliere, e il nome parte solo se acceso', async () => {
   await mostra();
   await premi('collega-altro');
-  await fireEvent.press(await screen.findByTestId('calendario-mostra-nome'));
-  expect(screen.getByText(/nei server del calendario/)).toBeOnTheScreen();
+  expect(await screen.findByText(/Ora, servizio e barbiere arrivano ai server/)).toBeOnTheScreen();
+  await premi('calendario-mostra-nome');
   // Senza nome non parte niente.
   await premi('calendario-crea');
   expect(await screen.findByText('Scrivi un nome per riconoscerlo.')).toBeOnTheScreen();
@@ -152,6 +152,9 @@ it('risposta persa: non ripete, rilegge l’elenco e dice di rigenerare', async 
   expect(screen.getByText(/solo dal computer/)).toBeOnTheScreen();
   await premi('calendario-crea');
   expect(await screen.findByText(/tocca Rigenera/)).toBeOnTheScreen();
+  // Un altro tocco farebbe un doppione: al suo posto si guarda l'elenco.
+  expect(screen.queryByTestId('calendario-crea')).toBeNull();
+  await premi('calendario-guarda');
   expect(chiamate('collega_calendario')).toHaveLength(1);
   expect(await screen.findByTestId('calendario-perso')).toBeOnTheScreen();
 });
@@ -223,4 +226,60 @@ it('a cinque calendari non se ne aggiungono altri', async () => {
   await mostra();
   expect(await screen.findByText(/Ne hai già 5/)).toBeOnTheScreen();
   expect(screen.queryByTestId('collega-apple')).toBeNull();
+});
+
+it('rete caduta e tornata: il tocco rifiutato rilegge e la schermata si riaccende', async () => {
+  calendari = [calendario('k1')];
+  await mostra();
+  await screen.findByTestId('calendario-k1');
+  await act(async () => segnaEsitoLettura({ message: 'Network request failed' }));
+  expect(screen.queryByTestId('collega-apple')).toBeNull();
+  await premi('calendari-riprova');
+  expect(await screen.findByTestId('collega-apple')).toBeOnTheScreen();
+  await act(async () => segnaEsitoLettura({ message: 'Network request failed' }));
+  await premi('calendario-k1');
+  await premi('calendario-scollega');
+  await premi('calendario-conferma');
+  expect(await screen.findByText(/^Senza rete non si può/)).toBeOnTheScreen();
+  await premi('calendario-conferma');
+  await waitFor(() => expect(chiamate('scollega_calendario')).toHaveLength(1));
+});
+
+it('una rilettura fallita dice che l’elenco è vecchio', async () => {
+  calendari = [calendario('k1')];
+  await mostra();
+  await screen.findByTestId('calendario-k1');
+  mockRpc.mockResolvedValue(no({ code: 'P0001' }));
+  await act(() => client.invalidateQueries());
+  expect(await screen.findByText(/Dati non aggiornati/)).toBeOnTheScreen();
+  expect(screen.getByTestId('calendari-riprova')).toBeOnTheScreen();
+});
+
+it('rigenera con la risposta persa avvisa che il vecchio può essere spento', async () => {
+  calendari = [calendario('k1')];
+  risposte.rigenera_calendario = () => no({ message: 'Network request failed' });
+  await mostra();
+  await premi('calendario-k1');
+  await premi('calendario-rigenera');
+  await premi('calendario-conferma');
+  expect(await screen.findByText(/può aver già smesso/)).toBeOnTheScreen();
+  // L'errore non passa alla conferma di un'altra azione.
+  await fireEvent.press(screen.getByText('Lascia com’è'));
+  await premi('calendario-scollega');
+  expect(screen.queryByText(/può aver già smesso/)).toBeNull();
+});
+
+it('permessi spariti: l’indirizzo in vista resta suo e quello collegato si scollega', async () => {
+  await mostra();
+  await premi('collega-apple');
+  await premi('calendario-crea');
+  await screen.findByText(indirizzo);
+  permessi = { puo_tutto: false, puo_suoi: false };
+  await act(() => client.invalidateQueries());
+  await premi('calendario-fatto');
+  await waitFor(() => expect(screen.queryByText(indirizzo)).toBeNull());
+  permessi = { puo_tutto: true, puo_suoi: true };
+  await act(() => client.invalidateQueries());
+  expect(screen.queryByText(indirizzo)).toBeNull();
+  expect(screen.getByTestId('calendario-nuovo')).toBeOnTheScreen();
 });
