@@ -22,7 +22,7 @@
 // (tappa 4) in scripts/stress-fedelta.js, la conferma di fine giornata in scripts/stress-conferma.js, i codici
 // dello sconto in scripts/stress-premio.js, il collegamento di una scheda in
 // scripts/stress-collegamento.js, i consensi (tappa 5) in scripts/stress-consensi.js,
-// lavori e vetrina in scripts/stress-contenuti.js,
+// lavori e vetrina in scripts/stress-contenuti.js, avvisi ai clienti in scripts/stress-avvisi-clienti.js,
 // la password scelta prima della conferma in scripts/stress-password.js.
 // Lavora solo su dati suoi (barbieri "Stress …", utenti @stress.test) e li cancella alla fine.
 // Mentre si lavora su uno scenario: STRESS_SOLO=<parti del nome della funzione, con la virgola>, per esempio
@@ -48,6 +48,7 @@ const { registrazioneConAuth } = require('./stress-registrazione');
 const { consensiSottoCarico } = require('./stress-consensi');
 const { contenutiSottoCarico, prestazioniContenuti } = require('./stress-contenuti');
 const { passwordMaiConfermata } = require('./stress-password');
+const { avvisiClientiSottoCarico, prestazioniAvvisiClienti } = require('./stress-avvisi-clienti');
 const { ordineLockTelefoni } = require('./stress-revisione');
 const { inattiviInParallelo } = require('./stress-inattivi');
 const { periodiSottoCarico, prestazioniPeriodi } = require('./stress-periodi');
@@ -672,6 +673,7 @@ async function main() {
       consensiSottoCarico,
       contenutiSottoCarico,
       passwordMaiConfermata,
+      avvisiClientiSottoCarico,
       fedeltaSottoCarico,
       confermaSottoCarico,
       premioSottoCarico,
@@ -690,6 +692,7 @@ async function main() {
       prestazioniCollegamento,
       prestazioniFedelta,
       prestazioniContenuti,
+      prestazioniAvvisiClienti,
     ];
     const scelti = scenari.filter(
       (s) => !SOLO || SOLO.some((parte) => s.name.toLowerCase().includes(parte)),
