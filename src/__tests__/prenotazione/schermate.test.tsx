@@ -197,6 +197,32 @@ describe('passo 1: il servizio', () => {
     });
   });
 
+  it('da "Prenota con Luigi": lo dice, lo porta al passo 2, e si può cambiare idea', async () => {
+    parametri({ barbiere: LUIGI });
+    const { Contenitore } = prepara();
+    await render(<Prenota />, { wrapper: Contenitore });
+    expect(await screen.findByText('Con Luigi')).toBeTruthy();
+    await fireEvent.press(await screen.findByRole('radio', { name: /^Sfumatura/ }));
+    await fireEvent.press(screen.getByTestId('continua'));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/prenota/orario',
+      params: { servizio: S_SFUMATURA, barbiere: LUIGI },
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Va bene chiunque' }));
+    expect(router.setParams).toHaveBeenCalledWith({ barbiere: undefined });
+  });
+
+  it.each(['chiunque', "' or 1=1", '99999999-9999-4999-8999-999999999999'])(
+    'un barbiere che non c’è nell’indirizzo non si mostra: %s',
+    async (barbiere) => {
+      parametri({ barbiere });
+      const { Contenitore } = prepara();
+      await render(<Prenota />, { wrapper: Contenitore });
+      await screen.findByRole('radio', { name: /^Sfumatura/ });
+      expect(screen.queryByTestId('con-barbiere')).toBeNull();
+    },
+  );
+
   it('due tocchi veloci su "Continua" aprono un solo passo 2', async () => {
     const { Contenitore } = prepara();
     await render(<Prenota />, { wrapper: Contenitore });

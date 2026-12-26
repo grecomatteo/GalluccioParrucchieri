@@ -11,7 +11,7 @@ import {
 
 import { riprovaSeServe } from '@/lib/appuntamenti';
 import type { Json } from '@/lib/database.types';
-import { nomeMese, partiNelFuso } from '@/lib/salone/fuso';
+import { giornoInFrase } from '@/lib/salone/lavori';
 import { useSessione } from '@/lib/sessione';
 import { supabase, type ClientSupabase } from '@/lib/supabase';
 import { entro, secondiInvio } from '@/lib/tempo-massimo';
@@ -328,16 +328,9 @@ export function testoTotaleLavori(quanti: number): string {
   return `${quanti} foto`;
 }
 
-function giornoDi(istante: string, fuso: string | null): string | null {
-  const data = new Date(istante);
-  if (!fuso || Number.isNaN(data.getTime())) return null;
-  const { giorno, mese, anno } = partiNelFuso(data, fuso);
-  return `${giorno} ${nomeMese(mese)} ${anno}`;
-}
-
 /** "Sfumature, Andrea, 12 dicembre 2026, nascosto": lo screen reader non vede la foto. */
 export function descrizioneLavoro(l: LavoroSalone, fuso: string | null): string {
-  return [l.categoria, l.barbiere, giornoDi(l.creatoIl, fuso), l.visibile ? null : 'nascosto']
+  return [l.categoria, l.barbiere, giornoInFrase(l.creatoIl, fuso), l.visibile ? null : 'nascosto']
     .filter(Boolean)
     .join(', ');
 }
@@ -345,7 +338,7 @@ export function descrizioneLavoro(l: LavoroSalone, fuso: string | null): string 
 /** "Permesso segnato il 12 dicembre 2026 da Luigi.", o `null` se non si riconosce nessuno. */
 export function testoPermesso(l: LavoroSalone, fuso: string | null): string | null {
   if (l.persona !== 'consenso' || !l.consensoIl) return null;
-  const giorno = giornoDi(l.consensoIl, fuso);
+  const giorno = giornoInFrase(l.consensoIl, fuso);
   if (!giorno) return null;
   return `Permesso segnato il ${giorno}${l.consensoDa ? ` da ${l.consensoDa}` : ''}.`;
 }

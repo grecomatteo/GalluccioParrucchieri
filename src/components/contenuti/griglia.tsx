@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 
 import { Foto } from '@/components/foto';
+import { Targhetta } from '@/components/foto/targhetta';
 import { Icona, type NomeIcona } from '@/components/icona';
 import { Skeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
@@ -135,33 +136,6 @@ export function TesseraFoto({
         {nascosta ? <Targhetta testo="Nascosto" icona="nascondi" /> : null}
       </View>
     </Pressable>
-  );
-}
-
-/** Una scritta sopra una foto: ha un fondo pieno suo, così si legge su qualunque foto. */
-function Targhetta({ testo, icona }: { testo: string; icona?: NomeIcona }) {
-  return (
-    <View
-      style={{
-        maxWidth: '100%',
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: tema.spazio.xxs,
-        paddingHorizontal: tema.spazio.xs,
-        borderRadius: tema.raggio.blocco,
-        backgroundColor: tema.colori.sfondo,
-      }}
-    >
-      {icona ? <Icona nome={icona} misura="blocco" colore="testoSecondario" decorativa /> : null}
-      <Testo
-        stile="bloccoDettaglio"
-        numberOfLines={2}
-        maxFontSizeMultiplier={scalaMassimaControlli}
-        style={{ flexShrink: 1 }}
-      >
-        {testo}
-      </Testo>
-    </View>
   );
 }
 
