@@ -5,6 +5,7 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
+import { AvvisoInLinea } from '@/components/avviso';
 import { ErroreSezione } from '@/components/home/sezione';
 import { Pulsante } from '@/components/pulsante';
 import { GruppoRighe, RigaDiElenco } from '@/components/riga';
@@ -82,6 +83,11 @@ function Elenco() {
           ))}
         </GruppoRighe>
       </View>
+      {soloLettura ? (
+        <AvvisoInLinea tipo="informazione">
+          Senza rete gli accessi si possono solo guardare.
+        </AvvisoInLinea>
+      ) : null}
       <Pulsante
         titolo="Aggiungi una persona"
         icona="piu"

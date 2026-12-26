@@ -152,8 +152,8 @@ export default function IlMioAccount() {
         <View style={{ gap: tema.spazio.m }}>
           <GruppoRighe>
             <RigaDiElenco
-              titolo="Esci"
-              sottotitolo={inCorso === 'esci' ? 'Esco…' : undefined}
+              // Nel titolo, non sotto: la riga non cresce e quel che segue non si sposta sotto il dito.
+              titolo={inCorso === 'esci' ? 'Esco…' : 'Esci'}
               inCorso={inCorso !== null}
               icona="esci"
               onPress={() => void esegui('esci', () => esciDalDispositivo(supabase()))}

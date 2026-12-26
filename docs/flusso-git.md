@@ -38,7 +38,7 @@ Formato [Conventional Commits](https://www.conventionalcommits.org/it/v1.0.0/): 
 npm run verify
 ```
 
-Esegue in ordine: controllo formato (Prettier), lint (ESLint, zero warning), typecheck (TypeScript), test (Jest), build (export Expo per iOS, Android e web). Se fallisce, non si fa push.
+Esegue in ordine: presenza degli hook di git (non in CI), controllo formato (Prettier), lint (ESLint, zero warning), typecheck (TypeScript), test (Jest), build (export Expo per iOS, Android e web). Se fallisce, non si fa push.
 
 Se la PR tocca `supabase/`, con il backend locale avviato lancia anche `node scripts/controllo-push.js database`, che fa tutte le prove con il database (in CI le eseguono i job Database e Postino).
 
@@ -53,6 +53,8 @@ Al push gira l'hook `pre-push` (`scripts/controllo-push.js`), con la stessa rego
 - se il Supabase locale è acceso: `db:test`, `db:controlli`, `db:stress` e tipi del database aggiornati quando il branch tocca `supabase/`, `infra/` o le prove di robustezza (`scripts/stress-*.js`); `postino:integrazione` quando tocca `supabase/` o il postino. `db:test` e `db:stress`, le più lunghe (circa 12 minuti insieme), non si ripetono se sono già passate con gli stessi file del backend e sullo stesso database, non riavviato né ricostruito nel frattempo: chi cambia solo documenti o schermate dopo averle fatte non le aspetta di nuovo. Se è spento avvisa e lascia fare alla CI.
 
 Resta solo alla CI la prova delle schermate su tutti i dispositivi, troppo lunga per un push. Chi cambia la UI prova prima le schermate toccate, su ogni dispositivo: `npm run schermate -- --nomi <inizio del nome>`.
+
+**Cartelle di lavoro separate (`git worktree`):** gli hook vanno installati anche lì, una volta, con `npx husky` (serve `node_modules`: `npm ci`, o un collegamento a quello della cartella principale). Senza, git non avvisa: commit e push passano senza controlli. `npm run verify` si ferma subito se mancano.
 
 L'hook non si salta (`--no-verify` è vietato agli agenti): serve a non far mai arrivare una CI rossa per un errore che si vede già sul computer.
 

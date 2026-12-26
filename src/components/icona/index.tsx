@@ -51,7 +51,8 @@ import { WarningCircleIcon } from 'phosphor-react-native/src/icons/WarningCircle
 import { XIcon } from 'phosphor-react-native/src/icons/X';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { tema, type NomeColore } from '@/theme';
+import { altezzaRiga, tema, type NomeColore, type NomeStile } from '@/theme';
+import { useScalaTesto } from '@/theme/scala-sito';
 
 export const icone = {
   home: HouseIcon,
@@ -154,4 +155,14 @@ export function Icona({
       <Disegno size={misure[misura]} weight={peso} color={tema.colori[colore]} />
     </View>
   );
+}
+
+/**
+ * L'icona davanti a un testo che può andare a capo: resta al centro della prima riga, anche con il
+ * testo ingrandito. `accanto` è lo stile di quel testo. Allineata solo in alto starebbe più in basso o
+ * più in alto delle lettere, perché icona e riga non sono alte uguali.
+ */
+export function IconaPrimaRiga({ accanto, style, ...props }: PropsIcona & { accanto: NomeStile }) {
+  const riga = altezzaRiga(accanto) * useScalaTesto();
+  return <Icona {...props} style={[{ height: riga, justifyContent: 'center' }, style]} />;
 }

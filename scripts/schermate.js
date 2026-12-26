@@ -15,6 +15,8 @@
 //   fine: nessun contenuto che scorre visibile sotto la barra di stato, né sotto ciò che galleggia
 //   in basso (né ai suoi lati, tranne la barra del menu, che è di vetro: DESIGN.md, "Zone di
 //   sistema") → errore;
+// - le lettere di campi, pulsanti, pillole e righe con un'icona stanno al centro, misurate dai pixel
+//   (scripts/centratura.js) → errore;
 // - aree toccabili sotto i 44 punti (DESIGN.md) e testi tagliati con i puntini → avviso.
 // Il riepilogo va in console e in `schermate/rapporto.json`; con un errore il comando esce con 1.
 //
@@ -49,6 +51,7 @@ const adesso = new Date('2026-12-09T09:41:00+01:00');
 // L'elenco unico dei dispositivi (telefoni, pieghevoli, tablet, computer, testo ingrandito,
 // tastiera aperta, zoom): ogni schermata si prova su ognuno.
 const { dispositivi: grandezze } = require('./dispositivi');
+const { fuoriCentro, misuraCentratura, provaCentratura } = require('./centratura');
 
 // ---------------------------------------------------------------------------------------------
 // Dati di prova del backend
@@ -414,6 +417,13 @@ const mieiAppuntamenti = [
       : null,
 }));
 
+// Stato `altro-mese`: il prossimo appuntamento è fra più di tre mesi e il titolo dice anche il mese
+// ("Mer 24 mar · 17:30", tra i più larghi che possono capitare).
+const altroMese = { inizio: '2027-03-24T16:30:00Z', fine: '2027-03-24T17:30:00Z' };
+const mieiAltroMese = mieiAppuntamenti.map((a) =>
+  a.stato === 'prenotato' ? { ...a, ...altroMese, modificabile_fino: '2027-03-24T13:30:00Z' } : a,
+);
+
 // Per la campanella (miei_avvisi): da leggere, sconto valido, sconto scaduto (l'adesso è il 9 dicembre).
 const mieiAvvisi = [
   {
@@ -500,6 +510,11 @@ const appuntamenti = [
     barbieri: { nome: 'Luigi G.' },
   },
 ];
+
+const appuntamentiAltroMese = appuntamenti.map((a) => ({
+  ...a,
+  periodo: `["${altroMese.inizio}","${altroMese.fine}")`,
+}));
 
 const profilo = {
   nome: 'Marco',
@@ -1354,7 +1369,9 @@ const schermate = [
   { nome: 'home-cliente', percorso: '/', cliente: true },
   { nome: 'home-cliente-caricamento', percorso: '/', cliente: true, stato: 'attesa' },
   { nome: 'home-cliente-errore', percorso: '/', cliente: true, stato: 'errore' },
+  { nome: 'home-cliente-altro-mese', percorso: '/', cliente: true, stato: 'altro-mese' },
   { nome: 'prenota', percorso: '/prenota', cliente: true },
+  { nome: 'prenota-altro-mese', percorso: '/prenota', cliente: true, stato: 'altro-mese' },
   { nome: 'prenota-caricamento', percorso: '/prenota', cliente: true, stato: 'attesa' },
   { nome: 'prenota-con', percorso: `/prenota?barbiere=${barbieri[0].id}`, cliente: true },
   {
@@ -1381,6 +1398,12 @@ const schermate = [
     cliente: true,
   },
   { nome: 'appuntamenti', percorso: '/appuntamenti', cliente: true },
+  {
+    nome: 'appuntamenti-altro-mese',
+    percorso: '/appuntamenti',
+    cliente: true,
+    stato: 'altro-mese',
+  },
   { nome: 'appuntamenti-caricamento', percorso: '/appuntamenti', cliente: true, stato: 'attesa' },
   { nome: 'appuntamenti-errore', percorso: '/appuntamenti', cliente: true, stato: 'errore' },
   { nome: 'i-tuoi-avvisi', percorso: '/i-tuoi-avvisi', cliente: true },
@@ -1725,7 +1748,9 @@ const schermate = [
     ['gestionale-leggi-qr-valido', 'ABCD2345', 'premio-letto'],
     ['gestionale-leggi-qr-scaduto', 'WXYZ6789', null],
     ['gestionale-leggi-qr-usato', 'ABCD2345', 'premio-usato'],
-  ].map(([nome, codice, arriva]) => ({
+    // La rete cade a codice già letto: "Applica il premio" si spegne e si legge perché.
+    ['gestionale-leggi-qr-senza-rete', 'ABCD2345', 'premio-letto', true],
+  ].map(([nome, codice, arriva, cadeLaRete]) => ({
     nome,
     percorso: '/clienti/leggi-qr',
     staff: 'proprietario',
@@ -1734,6 +1759,7 @@ const schermate = [
       await pagina.getByTestId('controlla-codice').click();
       if (!arriva) return pagina.getByRole('alert').first().waitFor();
       await pagina.getByTestId('premio-letto').waitFor();
+      if (cadeLaRete) await pagina.context().setOffline(true);
       if (arriva === 'premio-letto') return;
       await pagina.getByTestId('applica-premio').click();
       await pagina.getByTestId(arriva).waitFor();
@@ -3194,7 +3220,7 @@ async function backendFinto(contesto, stato, ruolo, inSospeso) {
     const righe = {
       impostazioni_salone: [impostazioni],
       barbieri,
-      appuntamenti,
+      appuntamenti: stato === 'altro-mese' ? appuntamentiAltroMese : appuntamenti,
       profili: [
         {
           ...(staff[ruolo]?.profilo ?? profilo),
@@ -3217,7 +3243,7 @@ async function backendFinto(contesto, stato, ruolo, inSospeso) {
               chat_finale: '4821',
             }
           : { bot: 'GalluccioAllarmiBot', collegato_il: null },
-      'rpc/miei_appuntamenti': mieiAppuntamenti,
+      'rpc/miei_appuntamenti': stato === 'altro-mese' ? mieiAltroMese : mieiAppuntamenti,
       'rpc/miei_avvisi': {
         adesso: adesso.toISOString(),
         avvisi: stato === 'avvisi-vuoti' || stato === 'avvisi-spenti' ? [] : mieiAvvisi,
@@ -3803,8 +3829,13 @@ async function main() {
   fs.mkdirSync(cartellaUscita, { recursive: true });
   const server = await servi(cartellaExport);
   const indirizzo = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch();
+  // Le lettere aggiustate ai pixel, come in CI: con un'altra impostazione del computer la centratura
+  // cambia di mezzo punto, e una prova verde qui sarebbe rossa là.
+  const browser = await chromium.launch({
+    args: [`--font-render-hinting=${process.env.LETTERE ?? 'full'}`],
+  });
   const rapporto = [];
+  const centraturaCieca = await provaCentratura(browser);
 
   // `--gruppo 2/3`: in CI i dispositivi si dividono tra più macchine che girano insieme.
   const indiceGruppo = argomenti.indexOf('--gruppo');
@@ -3927,6 +3958,8 @@ async function main() {
     }
     const file = path.join(grandezza.nome, `${schermata.nome}.png`);
     await pagina.screenshot({ path: path.join(cartellaUscita, file) });
+    // Per ultimo: cambia i testi della pagina.
+    const centratura = fallita ? [] : await misuraCentratura(pagina, grandezza.scala);
     rapporto.push({
       grandezza: grandezza.nome,
       schermata: schermata.nome,
@@ -3934,6 +3967,7 @@ async function main() {
       fallita,
       errori,
       ...controlli,
+      centratura,
     });
     await contesto.close();
   };
@@ -3955,9 +3989,11 @@ async function main() {
 
   const segreti = controllaSegreti(cartellaExport);
   for (const s of segreti) console.log(`ERRORE di sicurezza nel sito esportato: ${s}`);
-  let problemi = segreti.length;
+  for (const g of centraturaCieca) console.log(`ERRORE nella prova del testo centrato: ${g}`);
+  let problemi = segreti.length + centraturaCieca.length;
   for (const voce of rapporto) {
     const righe = [];
+    const fuoriPosto = fuoriCentro(voce.centratura);
     if (voce.fallita) righe.push(`  ERRORE nella prova: ${voce.fallita}`);
     for (const e of voce.errori) righe.push(`  ERRORE della pagina: ${e}`);
     for (const f of voce.fuori) righe.push(`  ERRORE esce dallo schermo: ${f}`);
@@ -3969,6 +4005,7 @@ async function main() {
     for (const a of voce.accessibilita) righe.push(`  ERRORE di accessibilità: ${a}`);
     for (const t of voce.sicurezza) righe.push(`  ERRORE di sicurezza: ${t}`);
     for (const t of voce.terzi) righe.push(`  ERRORE richiesta a un sito di terzi: ${t}`);
+    for (const t of fuoriPosto) righe.push(`  ERRORE testo non centrato: ${t}`);
     for (const p of voce.piccole) righe.push(`  avviso, area toccabile piccola: ${p}`);
     for (const t of voce.tagliati) righe.push(`  avviso, testo tagliato: ${t}`);
     problemi +=
@@ -3981,7 +4018,8 @@ async function main() {
       voce.tastiera.length +
       voce.accessibilita.length +
       voce.sicurezza.length +
-      voce.terzi.length;
+      voce.terzi.length +
+      fuoriPosto.length;
     if (righe.length) console.log(`${voce.grandezza} · ${voce.schermata}\n${righe.join('\n')}`);
   }
   console.log(

@@ -48,7 +48,11 @@ const { registrazioneConAuth } = require('./stress-registrazione');
 const { consensiSottoCarico } = require('./stress-consensi');
 const { contenutiSottoCarico, prestazioniContenuti } = require('./stress-contenuti');
 const { passwordMaiConfermata } = require('./stress-password');
-const { avvisiClientiSottoCarico, prestazioniAvvisiClienti } = require('./stress-avvisi-clienti');
+const {
+  avvisiClientiSottoCarico,
+  avvisiInCodaSottoCarico,
+  prestazioniAvvisiClienti,
+} = require('./stress-avvisi-clienti');
 const { ordineLockTelefoni } = require('./stress-revisione');
 const { inattiviInParallelo } = require('./stress-inattivi');
 const { periodiSottoCarico, prestazioniPeriodi } = require('./stress-periodi');
@@ -674,6 +678,7 @@ async function main() {
       contenutiSottoCarico,
       passwordMaiConfermata,
       avvisiClientiSottoCarico,
+      avvisiInCodaSottoCarico,
       fedeltaSottoCarico,
       confermaSottoCarico,
       premioSottoCarico,
@@ -699,10 +704,15 @@ async function main() {
     );
     if (scelti.length === 0)
       throw new Error(`nessuno scenario contiene "${process.env.STRESS_SOLO}"`);
-    for (const scenario of scelti) await scenario(aiuti);
+    for (const scenario of scelti) {
+      // Gli account eliminati dallo scenario prima lasciano le loro email nel conto di oggi (0092).
+      query('delete from private.email_di_righe_tolte;');
+      await scenario(aiuti);
+    }
   } finally {
     query(`update public.impostazioni_salone set max_modifiche_giornaliere = ${Number(limite)};`);
     pulisci(dati);
+    query('delete from private.email_di_righe_tolte;');
   }
   console.log(problemi ? `\n${problemi} controlli falliti` : '\nTutti i controlli sono passati');
   process.exit(problemi ? 1 : 0);

@@ -1,10 +1,12 @@
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const {
   commitDaControllare,
   branchRemoti,
   proveConDatabase,
   provaSuMisura,
+  hookMancante,
   ASPETTO,
   EXPO_DOCTOR,
 } = require('../controllo-push');
@@ -67,4 +69,27 @@ it('aspetto ed expo-doctor sono gli stessi comandi della CI', () => {
 it('branchRemoti guarda il nome con cui il branch arriva su GitHub', () => {
   const sha = 'a'.repeat(40);
   expect(branchRemoti(`HEAD ${sha} refs/heads/claude/x ${'0'.repeat(40)}\n`)).toEqual(['claude/x']);
+});
+
+describe('hookMancante', () => {
+  const cartella = fs.mkdtempSync(path.join(os.tmpdir(), 'hook-'));
+  const hook = path.join(cartella, 'pre-push');
+  afterAll(() => fs.rmSync(cartella, { recursive: true, force: true }));
+
+  it('manca in una cartella di lavoro nuova, ma non conta in CI', () => {
+    expect(hookMancante(hook, {})).toBe(true);
+    expect(hookMancante(hook, { CI: 'true' })).toBe(false);
+  });
+
+  it('c’è solo se git può eseguirlo', () => {
+    fs.writeFileSync(hook, '#!/bin/sh\n', { mode: 0o644 });
+    expect(hookMancante(hook, {})).toBe(true);
+    fs.chmodSync(hook, 0o755);
+    expect(hookMancante(hook, {})).toBe(false);
+  });
+});
+
+it('verify controlla gli hook per prima cosa', () => {
+  const { scripts } = require('../../package.json');
+  expect(scripts.verify).toMatch(/^node scripts\/controllo-push\.js hook-installati && /);
 });

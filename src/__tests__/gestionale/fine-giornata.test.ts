@@ -146,6 +146,7 @@ describe('avviso dei giorni da confermare', () => {
       giorno,
       testo: 'Oggi: 3 da confermare',
       scadenza: null,
+      apri: 'Apri: Oggi: 3 da confermare',
     });
   });
 
@@ -154,6 +155,7 @@ describe('avviso dei giorni da confermare', () => {
       giorno: '2026-12-09',
       testo: 'Mercoledì 9: 2 da confermare',
       scadenza: null,
+      apri: 'Apri: Mercoledì 9: 2 da confermare',
     });
     expect(avvisoGiornate([g('2026-12-05', 2, 2)], giorno, false)?.scadenza).toBe(
       'Restano 2 giorni per confermare.',
@@ -174,7 +176,30 @@ describe('avviso dei giorni da confermare', () => {
       giorno: '2026-12-03',
       testo: '2 giorni da confermare',
       scadenza: 'Giovedì 3: ultimo giorno per confermare.',
+      apri: 'Apri giovedì 3. 2 giorni da confermare',
     });
+  });
+
+  it('con un giorno scelto in agenda si apre quello, se è da confermare', () => {
+    const tre = [g(giorno, 4, 7), g('2026-12-08', 1, 5), g('2026-12-03', 1, 0)];
+    const apre = (scelto: string | null | undefined, oggiFinita = false) =>
+      avvisoGiornate(tre, giorno, oggiFinita, scelto)?.giorno;
+    expect(apre('2026-12-08')).toBe('2026-12-08');
+    // La scadenza resta quella del più vecchio, e dice di quale giorno parla.
+    expect(avvisoGiornate(tre, giorno, false, '2026-12-08')).toMatchObject({
+      testo: '2 giorni da confermare',
+      scadenza: 'Giovedì 3: ultimo giorno per confermare.',
+      apri: 'Apri martedì 8. 2 giorni da confermare',
+    });
+    // Oggi solo a giornata finita; un giorno già confermato, futuro o nessuno: il più vecchio.
+    expect(apre(giorno)).toBe('2026-12-03');
+    expect(apre(giorno, true)).toBe(giorno);
+    for (const altro of ['2026-12-07', '2027-01-04', null, undefined])
+      expect(apre(altro)).toBe('2026-12-03');
+    // Uno solo da confermare: è quello, qualunque sia il giorno scelto.
+    expect(avvisoGiornate([g('2026-12-03', 1, 0)], giorno, false, '2026-12-08')?.giorno).toBe(
+      '2026-12-03',
+    );
   });
 
   it('oggi è finito quando nessuno deve cominciare e chi è prenotato ha finito', () => {

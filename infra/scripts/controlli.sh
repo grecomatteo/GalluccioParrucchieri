@@ -330,7 +330,9 @@ case "$salute" in "running healthy" | "running starting") ;; *)
 esac
 
 # 2. Coda ed email del giorno, con una sola query. Messaggio più vecchio da spedire: in attesa e
-#    già dovuto, oppure preso e mai chiuso (dopo 10 minuti torna in coda da solo). Email: quelle del
+#    già dovuto, oppure preso e mai chiuso (dopo 10 minuti torna in coda da solo). Gli avvisi ai
+#    clienti partono dopo i messaggi di servizio, anche migliaia per volta: contano solo se sono in
+#    ritardo di oltre due ore (0086). Email: quelle del
 #    postino (stesso conteggio del tetto giornaliero) più quelle di Auth (conferme, codici, cambio
 #    password) dal registro degli accessi, dalla mezzanotte del salone.
 numeri="$($COMPOSE exec -T db psql -U postgres -h localhost -d postgres -v ON_ERROR_STOP=1 -X -q -At -F ' ' -c "
@@ -339,7 +341,10 @@ numeri="$($COMPOSE exec -T db psql -U postgres -h localhost -d postgres -v ON_ER
   giorno as (select (now() at time zone i.fuso_orario)::date as g, i.fuso_orario as f from i)
   select
     coalesce(floor(extract(epoch from now() - least(
-      (select min(invia_dopo) from private.coda_notifiche where stato = 'in_attesa' and invia_dopo <= now()),
+      (select min(invia_dopo) from private.coda_notifiche
+       where stato = 'in_attesa' and avviso_ricevuto_id is null and invia_dopo <= now()),
+      (select min(invia_dopo) from private.coda_notifiche
+       where stato = 'in_attesa' and avviso_ricevuto_id is not null and invia_dopo <= now() - interval '2 hours'),
       (select min(preso_il) from private.coda_notifiche where stato = 'in_invio'))) / 60)::int, 0),
     coalesce((select private.email_inviate_il(g) from giorno), 0)
     + (select count(*) from auth.audit_log_entries, giorno
@@ -379,7 +384,8 @@ for evento in $eventi; do
   problema "errore_$evento" "il postino ha scritto l'errore '$evento'. Cosa fare: 'Se le notifiche non arrivano' in docs/guida/produzione.md."
 done
 # Tetto giornaliero delle email del postino pieno (evento tetto_email, livello avviso): le email in
-# più partono domani alle 8, le push subito.
+# più partono domani alle 8, le push subito. Il tetto degli avvisi ha un evento suo
+# (tetto_email_avvisi), che qui non conta: è basso apposta.
 if [ -n "$log_postino" ] && printf '%s\n' "$log_postino" | grep -q '"evento":"tetto_email"'; then
   problema errore_tetto_email "il tetto giornaliero delle email del postino è pieno: le email in più partono domani alle 8 (le notifiche push subito). Se succede spesso, alza email_al_giorno con il piano di Sweego." \
     "le email delle notifiche di oggi sono finite: le altre partono domani alle 8. Chi ha l'app riceve comunque la notifica sul telefono."

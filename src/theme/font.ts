@@ -9,7 +9,10 @@ import { Platform } from 'react-native';
 
 import { token } from './token';
 
-/** I file dei pesi usati, dai pacchetti @expo-google-fonts. Cambiare font = cambiare qui e nei token. */
+/**
+ * I file dei pesi usati: i titoli dal pacchetto @expo-google-fonts, il testo da assets/font, preparato
+ * da scripts/font.js. Cambiare font = cambiare qui e nei token.
+ */
 export const fileFont = {
   titoli: {
     famiglia: 'Saira Semi Condensed',
