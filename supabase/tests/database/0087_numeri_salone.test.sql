@@ -158,6 +158,42 @@ select is(pg_temp.alle('anno', null, '2026-03-31 12:00') -> 'per_mese' -> 2 ->> 
 select is(x.j -> 'confronto' ->> 'da', '2027-01-01', 'il 31 dicembre bisestile si confronta con l''anno prima')
 from (select pg_temp.alle('anno', null, '2028-12-31 12:00') as j) x;
 
+-- Nell'anno si confronta la stessa data, non lo stesso numero di giorni: con il bisestile marzo slitterebbe.
+select is((pg_temp.alle('anno', null, x.adesso) -> 'confronto' ->> 'fino_a')::timestamptz, x.fino at time zone 'Europe/Rome', x.caso)
+from (values (timestamp '2028-03-01 12:00', timestamp '2027-03-01 12:00', 'anno bisestile: il 1° marzo con il 1° marzo'),
+             ('2029-03-01 12:00', '2028-03-01 12:00', 'dopo un bisestile: il 1° marzo con il 1° marzo, non con il 29 febbraio'),
+             ('2028-02-29 12:00', '2027-03-01 00:00', 'il 29 febbraio con tutto febbraio'),
+             ('2028-12-31 12:00', '2027-12-31 12:00', 'il 31 dicembre con il 31 dicembre'),
+             ('2027-01-01 00:00', '2026-01-01 00:00', 'il primo istante dell''anno')) x (adesso, fino, caso);
+
+-- ---------------------------------------------------------------------------------------------
+-- Confini: l'istante esatto, il fuso, il primo giorno
+
+select pg_temp.pulisci();
+-- Lunedì 1 giugno alle 00:15: in UTC è domenica 31 maggio.
+select pg_temp.app('2026-06-01 00:15', 'svolto', :'anna') \g /dev/null
+select is(pg_temp.alle('mese', null, '2026-06-20 12:00') -> 'per_giorno' -> 0 ->> 'appuntamenti', '1', 'il giorno della settimana è quello del salone');
+select is(pg_temp.alle('anno', null, '2026-06-20 12:00') -> 'per_mese' -> 5 ->> 'appuntamenti', '1', 'e anche il mese');
+select pg_temp.app('2026-06-10 15:00', 'svolto', :'bea'), pg_temp.app('2026-06-10 14:30', 'prenotato', :'anna') \g /dev/null
+select is(x.j -> 'totali' ->> 'appuntamenti' || (x.j -> 'totali' ->> 'da_confermare'), '21', 'chi inizia in questo istante conta, chi finisce in questo istante è da confermare')
+from (select pg_temp.alle('settimana', null, '2026-06-10 15:00') as j) x;
+
+select pg_temp.pulisci();
+select pg_temp.app('2026-06-01 10:00', 'annullato', :'anna'), pg_temp.app('2026-06-12 10:00', 'prenotato', :'anna') \g /dev/null
+select is(x.j -> 'primo_giorno', 'null'::jsonb, 'primo giorno: non un annullato né uno che deve ancora iniziare')
+from (select pg_temp.alle('settimana', null, '2026-06-10 15:00') as j) x;
+select is(pg_temp.alle('settimana', null, '2026-06-10 15:00') -> 'confronto', 'null'::jsonb, 'e quindi nessun confronto');
+
+-- Chi la prima volta non si è presentato è nuovo quando viene davvero.
+select pg_temp.app('2026-06-02 10:00', 'mancato', :'bea'), pg_temp.app('2026-06-09 10:00', 'svolto', :'bea') \g /dev/null
+select is(x.j -> 'totali' ->> 'clienti_nuovi' || (x.j -> 'confronto' -> 'totali' ->> 'clienti_nuovi'), '10', 'nuovo dal primo appuntamento svolto, non dal primo preso')
+from (select pg_temp.alle('settimana', null, '2026-06-10 15:00') as j) x;
+
+-- A pari appuntamenti si va per nome, qualunque cosa sia successa nel periodo prima.
+select pg_temp.app('2026-06-09 12:00', 'svolto', :'anna', null, 'Andrea') \g /dev/null
+select is((select string_agg((b ->> 'nome') || ' ' || (b ->> 'appuntamenti') || '/' || (b ->> 'prima'), ', ')
+           from jsonb_array_elements(pg_temp.alle('settimana', null, '2026-06-10 15:00') -> 'per_barbiere') b), 'Andrea 1/0, Marco 1/1', 'barbieri alla pari: per nome');
+
 -- ---------------------------------------------------------------------------------------------
 -- Carte completate
 
@@ -192,9 +228,11 @@ select is(j -> 8, '{"nome": null, "prima": null, "servizio_id": null, "appuntame
 
 select pg_temp.pulisci();
 set local session_replication_role = replica;
+insert into public.clienti_senza_app (nome) select 'Scheda ' || n from generate_series(1, 60) n;
 select setseed(0.87);
 insert into public.appuntamenti (cliente_id, cliente_senza_app_id, barbiere_id, servizio_id, periodo, prezzo_centesimi, stato, motivo_annullamento)
-select case when chi < 0.2 then :'anna'::uuid when chi < 0.4 then :'bea'::uuid when chi < 0.6 then :'carlo_app'::uuid end, null,
+select case when chi < 0.2 then :'anna'::uuid when chi < 0.4 then :'bea'::uuid when chi < 0.6 then :'carlo_app'::uuid end,
+       case when chi between 0.6 and 0.9 then (select c.id from public.clienti_senza_app c where c.nome = 'Scheda ' || (1 + (n * 7) % least(60, 1 + n / 40))) end,
        (select id from public.barbieri where nome = case when n % 3 = 0 then 'Andrea' else 'Marco' end),
        (select id from public.servizi where nome = 'Servizio ' || lpad((1 + n % 10)::text, 2, '0')),
        tstzrange(i, i + interval '30 minutes'), 1800, stato::public.stato_appuntamento,
@@ -205,9 +243,9 @@ from (select n, random() as chi, timestamptz '2025-01-15 00:00 Europe/Rome' + n 
 set local session_replication_role = origin;
 create temp table ingenuo as
 select a.stato::text as stato, to_char(lower(a.periodo) at time zone 'Europe/Rome', 'YYYY-MM-DD HH24:MI:SS') as ora, upper(a.periodo) as fine,
-       a.cliente_id, b.nome as barbiere, s.nome as servizio,
-       a.stato = 'svolto' and a.cliente_id is not null
-         and row_number() over (partition by a.cliente_id, a.stato order by lower(a.periodo)) = 1 as prima_volta
+       b.nome as barbiere, s.nome as servizio,
+       a.stato = 'svolto' and num_nonnulls(a.cliente_id, a.cliente_senza_app_id) = 1
+         and row_number() over (partition by a.cliente_id, a.cliente_senza_app_id, a.stato order by lower(a.periodo)) = 1 as prima_volta
 from public.appuntamenti a join public.barbieri b on b.id = a.barbiere_id join public.servizi s on s.id = a.servizio_id
 where a.stato <> 'annullato';
 create function pg_temp.conta(da text, a text, adesso timestamptz) returns jsonb language sql as $$
@@ -240,15 +278,20 @@ select is((select count(*)::int from esiti e
   where e.j -> 'confronto' <> 'null'
     and e.j -> 'confronto' -> 'totali' is distinct from pg_temp.conta(e.prima::text,
       case when e.dopo::timestamp <= e.adesso then (e.da - 1)::text || ' 23:59:59'
-           else least((e.da - 1)::text || ' 23:59:59', to_char(e.prima::timestamp + (e.adesso - e.da::timestamp), 'YYYY-MM-DD HH24:MI:SS')) end, e.istante)), 0,
+           else least((e.da - 1)::text || ' 23:59:59',
+                      case e.periodo when 'anno' then extract(year from e.prima) || to_char(e.adesso, '-MM-DD HH24:MI:SS')
+                                     else to_char(e.prima::timestamp + (e.adesso - e.da::timestamp), 'YYYY-MM-DD HH24:MI:SS') end) end, e.istante)), 0,
   'ingenuo: e anche i confronti');
 select cmp_ok((select count(*)::int from esiti e where e.j -> 'confronto' <> 'null'), '>', 80, 'e i confronti provati sono tanti');
+select cmp_ok((select count(*)::int from ingenuo where prima_volta), '>', 50, 'e i clienti nuovi sono tanti');
+-- Un elenco per riga: ogni elenco somma al totale del periodo e, con il confronto, al suo.
 select is((select count(*)::int from esiti e
-  where (select sum((x ->> 'appuntamenti')::int) from jsonb_array_elements(coalesce(nullif(e.j -> 'per_giorno', 'null'), e.j -> 'per_mese')) x)
-        is distinct from (e.j -> 'totali' ->> 'appuntamenti')::int
-     or coalesce((select sum((x ->> 'appuntamenti')::int) from jsonb_array_elements(e.j -> 'per_barbiere') x), 0) <> (e.j -> 'totali' ->> 'appuntamenti')::int
-     or coalesce((select sum((x ->> 'appuntamenti')::int) from jsonb_array_elements(e.j -> 'per_servizio') x), 0) <> (e.j -> 'totali' ->> 'appuntamenti')::int), 0,
-  'giorni, mesi, barbieri e servizi sommano sempre al totale');
+  cross join lateral (values (coalesce(nullif(e.j -> 'per_giorno', 'null'), e.j -> 'per_mese')), (e.j -> 'per_barbiere'), (e.j -> 'per_servizio')) l (elenco)
+  cross join lateral (select coalesce(sum((x ->> 'appuntamenti')::int), 0) as ora, coalesce(sum((x ->> 'prima')::int), 0) as prima
+                      from jsonb_array_elements(l.elenco) x) t
+  where t.ora <> (e.j -> 'totali' ->> 'appuntamenti')::int
+     or t.prima <> coalesce((e.j -> 'confronto' -> 'totali' ->> 'appuntamenti')::int, 0)), 0,
+  'giorni, mesi, barbieri e servizi sommano sempre al totale, adesso e prima');
 
 select * from finish();
 rollback;

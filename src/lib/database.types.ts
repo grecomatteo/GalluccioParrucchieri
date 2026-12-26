@@ -1280,7 +1280,7 @@ export type Database = {
           proprietario: boolean;
         }[];
       };
-      numeri_salone: { Args: { giorno: string; periodo: string }; Returns: Json };
+      numeri_salone: { Args: { giorno?: string; periodo: string }; Returns: Json };
       orari_liberi: {
         Args: {
           barbiere?: string;

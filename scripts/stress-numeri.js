@@ -29,7 +29,7 @@ insert into public.barbieri (nome, attivo) select 'Stress numeri ' || i, false f
 set local session_replication_role = replica;
 insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo, prezzo_centesimi, stato)
 select c.id, b.id, (array[${servizi}]::uuid[])[1 + g % 2], tstzrange(t, t + interval '15 minutes'), 1800,
-       (case when t >= (now() at time zone s.fuso_orario)::date::timestamp at time zone s.fuso_orario - ${GIORNI} * interval '1 day' then 'prenotato'
+       (case when t >= ((now() at time zone s.fuso_orario)::date - ${GIORNI})::timestamp at time zone s.fuso_orario then 'prenotato'
              when g % 12 = 0 then 'mancato' else 'svolto' end)::public.stato_appuntamento
 from generate_series(1, 30000) g
 join (select id, row_number() over (order by id) as n from ${NOSTRI} x) c on c.n = 1 + (g * 7) % 3000
@@ -59,16 +59,11 @@ async function numeriSottoCarico({ dati, psql, query, come, q, verifica, conta }
       `select 'numeri:' || public.numeri_salone('${periodo}', ${giorno})::text;`;
     const numeriDi = (righe) =>
       righe.filter((r) => r.startsWith('numeri:')).map((r) => JSON.parse(r.slice(7)));
+    const annoPrima = `(select ((now() at time zone s.fuso_orario) - interval '1 year')::date from public.impostazioni_salone s)`;
     // A gennaio i giorni da confermare stanno in due anni diversi: si sommano.
     const aperti = () =>
       numeriDi(
-        query(
-          come(
-            dati.proprietario,
-            `${leggi('anno')}\n${leggi('anno', "(current_date - interval '1 year')::date")}`,
-          ),
-          ['-tA'],
-        ),
+        query(come(dati.proprietario, `${leggi('anno')}\n${leggi('anno', annoPrima)}`), ['-tA']),
       ).reduce((tot, n) => tot + n.totali.da_confermare, 0);
     const prima = aperti();
     const giornate = query(`

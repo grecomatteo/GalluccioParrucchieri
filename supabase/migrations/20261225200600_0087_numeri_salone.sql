@@ -25,6 +25,8 @@ declare
   t_prima timestamptz;
   -- Fin dove arriva il confronto: la stessa ora della settimana (o del mese) prima.
   fino timestamptz;
+  -- Da dove si conta il tempo trascorso: nell'anno dal mese, o dopo un 29 febbraio slitterebbe di un giorno.
+  inizio timestamp;
   finito boolean;
   primo date;
   confronta boolean;
@@ -50,9 +52,11 @@ begin
   t_dopo := private.istante_locale(dopo::timestamp, fuso);
   t_prima := private.istante_locale(prima::timestamp, fuso);
   finito := t_dopo <= adesso;
+  inizio := case when periodo = 'anno' then date_trunc('month', locale) else da::timestamp end;
   -- Il 31 marzo si confronta con tutto febbraio, non con i primi giorni di marzo.
   fino := case when finito then t_da
-               else least(t_da, private.istante_locale(prima::timestamp + (locale - da::timestamp), fuso)) end;
+               else private.istante_locale(least(inizio - passo + (locale - inizio),
+                 case when periodo = 'anno' then inizio - passo + interval '1 month' else da::timestamp end), fuso) end;
 
   select (min(lower(a.periodo)) at time zone fuso)::date into primo
   from public.appuntamenti a where a.stato <> 'annullato' and lower(a.periodo) <= adesso;
@@ -117,7 +121,7 @@ begin
     'per_barbiere', coalesce((
       select jsonb_agg(jsonb_build_object('barbiere_id', x.barbiere_id, 'nome', b.nome, 'appuntamenti', x.ora,
                                           'prima', case when confronta then x.prima end)
-                       order by x.ora desc, x.prima desc, b.nome, b.id)
+                       order by x.ora desc, b.nome, b.id)
       from (select r.barbiere_id, count(*) filter (where r.ora) as ora, count(*) filter (where not r.ora) as prima
             from righe r group by 1) x
       join public.barbieri b on b.id = x.barbiere_id), '[]'),
@@ -135,7 +139,7 @@ $$;
 comment on function private.numeri_salone_alle(text, date, timestamptz) is
   'I conti di numeri_salone a un istante dato, per le prove (0087).';
 
-create function public.numeri_salone(periodo text, giorno date)
+create function public.numeri_salone(periodo text, giorno date default null)
 returns jsonb
 language plpgsql
 stable
