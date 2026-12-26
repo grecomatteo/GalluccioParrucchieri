@@ -1179,6 +1179,10 @@ export type Database = {
       };
       appuntamento_salone: { Args: { appuntamento_id: string }; Returns: Json };
       avvisi_telegram: { Args: Record<PropertyKey, never>; Returns: Json };
+      cambia_calendario: {
+        Args: { id: string; mostra_nome: boolean; nome: string };
+        Returns: Json;
+      };
       cambia_consenso: { Args: { quale: string; testo?: number; valore: boolean }; Returns: Json };
       cambia_serie: {
         Args: {
@@ -1211,6 +1215,10 @@ export type Database = {
       };
       chiusure_salone: { Args: { al: string; dal: string }; Returns: Json };
       collega_avvisi_telegram: { Args: Record<PropertyKey, never>; Returns: Json };
+      collega_calendario: {
+        Args: { mostra_nome: boolean; nome: string; tutto: boolean };
+        Returns: Json;
+      };
       conferma_giornata: {
         Args: { giorno: string; non_venuti: string[]; venuti: string[] };
         Returns: Json;
@@ -1272,6 +1280,7 @@ export type Database = {
         }[];
       };
       miei_avvisi: { Args: Record<PropertyKey, never>; Returns: Json };
+      miei_calendari: { Args: Record<PropertyKey, never>; Returns: Json };
       mio_codice_premio: { Args: Record<PropertyKey, never>; Returns: Json };
       mio_ruolo: {
         Args: Record<PropertyKey, never>;
@@ -1332,6 +1341,7 @@ export type Database = {
       };
       riapri_chiusura: { Args: { chiusura_id: string }; Returns: string };
       riepilogo_chiusura: { Args: { chiusura_id: string }; Returns: Json };
+      rigenera_calendario: { Args: { id: string }; Returns: Json };
       riordina_barbieri: { Args: { barbieri: string[] }; Returns: undefined };
       riordina_servizi: { Args: { servizi: string[] }; Returns: undefined };
       ripeti_periodo: { Args: { conferma?: boolean; periodo: string }; Returns: Json };
@@ -1504,6 +1514,7 @@ export type Database = {
       };
       scheda_cliente: { Args: { cliente: string }; Returns: Json };
       scollega_avvisi_telegram: { Args: Record<PropertyKey, never>; Returns: undefined };
+      scollega_calendario: { Args: { id: string }; Returns: undefined };
       segna_avvisi_letti: { Args: { ids: string[] }; Returns: undefined };
       sposta_appuntamento: {
         Args: { appuntamento_id: string; nuovo_barbiere?: string; nuovo_inizio: string };

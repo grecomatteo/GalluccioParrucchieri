@@ -87,6 +87,8 @@ export const chiaviGestionale = {
   /** Quanti riceverebbero un avviso, per la scelta di "a chi". */
   anteprimaAvviso: (idUtente: string, scelta: string) =>
     ['gestionale', idUtente, 'anteprima-avviso', scelta] as const,
+  /** I calendari collegati di chi è entrato: mai l'indirizzo, che si vede una volta sola. */
+  calendari: (idUtente: string) => ['gestionale', idUtente, 'calendari'] as const,
   avvisiTelegram: (idUtente: string) => ['gestionale', idUtente, 'avvisi-telegram'] as const,
   /** "Chi viene?": i clienti trovati per un testo (già pulito con `testoDaCercare`). */
   clienti: (idUtente: string, testo: string) => ['gestionale', idUtente, 'clienti', testo] as const,

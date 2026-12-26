@@ -550,6 +550,18 @@ const giornateDaConfermare = {
   ],
 };
 
+// I calendari collegati (miei_calendari, migrazione 0088).
+const calendariCollegati = [
+  ['iPhone', false, false],
+  ['Computer della cassa e tablet', true, true],
+].map(([nome, tutto, mostra_nome], i) => ({
+  id: `a000000${i}-0000-4000-8000-000000000000`,
+  nome,
+  tutto,
+  mostra_nome,
+  creato_il: '2026-12-01T10:00:00+00:00',
+}));
+
 // I numeri del salone (numeri_salone, migrazione 0087), con un nome di servizio lunghissimo.
 function numeriSalone({ periodo, giorno }, vuoti) {
   const totali = (n) => ({
@@ -2207,6 +2219,54 @@ const schermate = [
     staff: 'proprietario',
     azione: tipoDoppio,
   },
+  {
+    nome: 'gestionale-calendari',
+    percorso: '/salone/calendari',
+    staff: 'proprietario',
+  },
+  {
+    nome: 'gestionale-calendari-collegati',
+    percorso: '/salone/calendari',
+    staff: 'proprietario',
+    stato: 'calendari',
+  },
+  {
+    nome: 'gestionale-calendari-nuovo',
+    percorso: '/salone/calendari',
+    staff: 'proprietario',
+    azione: nuovoCalendario,
+  },
+  {
+    nome: 'gestionale-calendari-pronto',
+    percorso: '/salone/calendari',
+    staff: 'proprietario',
+    azione: calendarioPronto,
+  },
+  {
+    nome: 'gestionale-calendari-gestisci',
+    percorso: '/salone/calendari',
+    staff: 'proprietario',
+    stato: 'calendari',
+    azione: gestisciCalendario,
+  },
+  {
+    nome: 'gestionale-calendari-barbiere',
+    percorso: '/salone/calendari',
+    staff: 'barbiere',
+    stato: 'calendari',
+  },
+  {
+    nome: 'gestionale-calendari-caricamento',
+    percorso: '/salone/calendari',
+    staff: 'proprietario',
+    stato: 'attesa-calendari',
+  },
+  {
+    nome: 'gestionale-calendari-errore',
+    percorso: '/salone/calendari',
+    staff: 'proprietario',
+    stato: 'errore-calendari',
+  },
   { nome: 'gestionale-numeri', percorso: '/salone/numeri', staff: 'proprietario' },
   {
     nome: 'gestionale-numeri-anno',
@@ -2464,6 +2524,28 @@ async function unoNonVenuto(pagina) {
 async function confermaGiornata(pagina) {
   await pagina.getByRole('button', { name: 'Conferma la giornata' }).click();
   await pagina.locator('[data-testid="fine-giornata-esito"]').waitFor();
+}
+
+/** "Cosa si vede" per Google, con il nome dei clienti acceso. */
+async function nuovoCalendario(pagina) {
+  await pagina.getByTestId('collega-google').click();
+  await pagina.getByRole('switch', { name: /^Nome del cliente/ }).click();
+  await pagina.getByTestId('calendario-crea').waitFor();
+  await pagina.waitForTimeout(600);
+}
+
+/** L'indirizzo appena nato. */
+async function calendarioPronto(pagina) {
+  await pagina.getByTestId('collega-apple').click();
+  await pagina.getByTestId('calendario-crea').click();
+  await pagina.getByTestId('calendario-pronto').waitFor();
+  await pagina.waitForTimeout(600);
+}
+
+async function gestisciCalendario(pagina) {
+  await pagina.getByTestId(`calendario-${calendariCollegati[1].id}`).click();
+  await pagina.getByTestId('calendario-gestisci').waitFor();
+  await pagina.waitForTimeout(600);
 }
 
 /** La vista anno dei numeri del salone: dodici mesi. */
@@ -3105,6 +3187,21 @@ async function backendFinto(contesto, stato, ruolo, inSospeso) {
         giornate: ruolo === 'barbiere' ? [{ ...giornate[0], da_confermare: 2 }] : giornate,
         oltre_limite: ruolo === 'barbiere' ? [] : oltre,
       });
+    }
+    if (tabella === 'rpc/miei_calendari') {
+      if (stato === 'attesa-calendari') return lasciaInSospeso(richiesta);
+      if (stato === 'errore-calendari') {
+        return rispondiJson(route, { message: 'non disponibile' }, 503);
+      }
+      return rispondiJson(route, {
+        calendari: stato === 'calendari' ? calendariCollegati : [],
+        puo_tutto: ruolo !== 'barbiere',
+        puo_suoi: stato !== 'senza-scheda',
+        massimo: 5,
+      });
+    }
+    if (tabella === 'rpc/collega_calendario') {
+      return rispondiJson(route, { calendario: calendariCollegati[0], gettone: 'x'.repeat(43) });
     }
     if (tabella === 'rpc/numeri_salone') {
       if (stato === 'attesa-numeri') return lasciaInSospeso(richiesta);

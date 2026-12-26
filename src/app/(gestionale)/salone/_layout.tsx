@@ -77,6 +77,7 @@ export default function LayoutSalone() {
       <Stack.Screen name="vetrina/reparti" {...sottopagina('Reparti', vetrina)} />
       <Stack.Screen name="vetrina/[id]" {...sottopagina('Prodotto', vetrina)} />
       <Stack.Screen name="numeri" {...sottopagina('Numeri del salone')} />
+      <Stack.Screen name="calendari" {...sottopagina('Calendari collegati')} />
       <Stack.Screen name="servizi/index" {...sottopagina('Servizi e prezzi')} />
       <Stack.Screen name="servizi/nuovo" {...sottopagina('Nuovo servizio', servizi)} />
       <Stack.Screen name="servizi/[id]" {...sottopagina('Servizio', servizi)} />

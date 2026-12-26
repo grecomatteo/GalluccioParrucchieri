@@ -80,6 +80,7 @@ export default function Informativa() {
           'Quando il salone legge il QR della tua carta, l’immagine resta sul suo telefono: non si salva e non si manda a nessuno.',
           'Se lavori in salone e leggi un QR con un telefono Android, il lettore è di Google e gli manda dati tecnici: modello e versione del telefono, versione dell’app, tempi ed errori e un codice dell’installazione. Mai l’immagine né il contenuto del QR.',
           'Se aggiungi un appuntamento al calendario, l’evento lo crea il tuo telefono: l’app non legge il tuo calendario.',
+          'Il tuo barbiere può collegare l’agenda al calendario che usa, per esempio di Google, Apple o Microsoft: ci arrivano ora, servizio e barbiere, e il tuo nome con l’iniziale del cognome solo se lui lo sceglie.',
         ]}
       />
       <SezioneLegale

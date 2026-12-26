@@ -48,6 +48,7 @@ export * from './avvisi-scritti';
 export * from './avvisi-testo';
 export * from './avvisi-telegram';
 export * from './barbieri';
+export * from './calendari';
 export * from './carta';
 export * from './categorie';
 export * from './codice-premio';

@@ -86,7 +86,7 @@ describe('righe di Salone', () => {
       vociSalone(dario)
         .flat()
         .map((v) => v.chiave),
-    ).toEqual(['orari', 'account']);
+    ).toEqual(['orari', 'calendari', 'account']);
   });
 
   it('le righe senza schermata sono spente: arrivano con le prossime PR', () => {
@@ -105,6 +105,7 @@ describe('righe di Salone', () => {
       'foto',
       'vetrina',
       'numeri',
+      'calendari',
       'account',
     ]);
   });
