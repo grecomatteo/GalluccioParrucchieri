@@ -6,7 +6,7 @@
 // poi il database rifiuta (T3-12) e il pannello spiega di chiudere prima i suoi giorni.
 import { router, useNavigation } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Linking, PixelRatio, Platform, View } from 'react-native';
+import { PixelRatio, View } from 'react-native';
 
 import { Avatar, AvatarSkeleton } from '@/components/avatar';
 import { AvvisoInLinea } from '@/components/avviso';
@@ -43,18 +43,20 @@ import {
   type ServizioDelSalone,
   type ValoriModuloBarbiere,
 } from '@/lib/gestionale';
-import {
-  fotocameraDisponibile,
-  scegliFoto,
-  type OrigineFoto,
-} from '@/lib/gestionale/foto-barbiere';
+import { misuraFotoBarbiere, type OrigineFoto } from '@/lib/gestionale/foto';
 import { giornoNelSalone, oggiNelSalone } from '@/lib/gestionale/giorni';
 import { dataPerEsteso, partiNelFuso, urlFoto, useSalone } from '@/lib/salone';
 import { conPunto } from '@/lib/testi-comuni';
 import { tema } from '@/theme';
-import { useInColonna, useScalaTesto } from '@/theme/scala-sito';
+import { useInColonna } from '@/theme/scala-sito';
 
 import { Contenitore } from './elenco-servizi';
+import {
+  PermessoFotocamera,
+  PulsantiFoto,
+  usePrendiFoto,
+  type PermessoMancante,
+} from './prendi-foto';
 
 const elencoBarbieri = '/salone/barbieri';
 
@@ -102,8 +104,6 @@ function Modulo({
   const [valori, setValori] = useState(() => valoriInizialiBarbiere(barbiere, dati.servizi));
   const [errori, setErrori] = useState<Partial<Record<CampoBarbiere, string>>>({});
   const [avviso, setAvviso] = useState<string | null>(null);
-  const [permesso, setPermesso] = useState<'chiedi' | 'impostazioni' | null>(null);
-  const [preparando, setPreparando] = useState(false);
   const [pannello, setPannello] = useState<Pannello | null>(null);
   const salvataggio = useSalvaBarbiere();
   const soloLettura = useSoloLettura();
@@ -119,6 +119,10 @@ function Modulo({
   const [idNuovo] = useState(idBarbiereNuovo);
   const prima = useRef<BarbiereSalvato | null>(salvatoDa(barbiere, dati.servizi));
   const campoNome = useRef<RiferimentoCampo>(null);
+  const { prendi, preparando, permesso } = usePrendiFoto(misuraFotoBarbiere, (esito) => {
+    if (esito.foto) cambia({ foto: { tipo: 'nuova', foto: esito.foto } }, 'foto');
+    else setErrori((e) => ({ ...e, foto: esito.errore }));
+  });
   const attivi = dati.servizi.filter((s) => s.attivo);
   const nuovo = barbiere === null;
   const nome = barbiere?.nome ?? '';
@@ -143,23 +147,6 @@ function Modulo({
       servizi.set(servizio.id, durata === servizio.durataMinuti ? null : durata);
       return { ...v, servizi };
     });
-  }
-
-  async function prendiFoto(origine: OrigineFoto) {
-    if (preparando || occupato.current) return;
-    setPermesso(null);
-    setPreparando(true);
-    try {
-      const esito = await scegliFoto(origine);
-      if (esito.tipo === 'foto') cambia({ foto: { tipo: 'nuova', foto: esito.foto } }, 'foto');
-      else if (esito.tipo === 'permesso') setPermesso(esito.perSempre ? 'impostazioni' : 'chiedi');
-      else if (esito.tipo === 'non_letta')
-        setErrori((e) => ({ ...e, foto: 'La foto non si apre: scegline un’altra.' }));
-    } catch {
-      setErrori((e) => ({ ...e, foto: 'La foto non si apre: scegline un’altra.' }));
-    } finally {
-      setPreparando(false);
-    }
   }
 
   function torna() {
@@ -273,7 +260,9 @@ function Modulo({
         errore={errori.foto}
         permesso={permesso}
         disattivato={soloLettura || salvataggio.isPending}
-        onScegli={(origine) => void prendiFoto(origine)}
+        onScegli={(origine) => {
+          if (!occupato.current) void prendi(origine);
+        }}
         onTogli={() => cambia({ foto: { tipo: 'tolta' } }, 'foto')}
       />
 
@@ -396,16 +385,13 @@ function FotoDelBarbiere({
   haFoto: boolean;
   preparando: boolean;
   errore: string | undefined;
-  permesso: 'chiedi' | 'impostazioni' | null;
+  permesso: PermessoMancante;
   disattivato: boolean;
   onScegli: (origine: OrigineFoto) => void;
   onTogli: () => void;
 }) {
-  const web = Platform.OS === 'web';
   // Con il testo grande o la finestra strettissima la spiegazione va sotto la foto: accanto resterebbe una parola per riga.
   const inColonna = useInColonna();
-  // Con il testo ingrandito i due pulsanti vanno uno sotto l'altro, prima che la scritta si tagli.
-  const larghezzaPulsante = 160 * Math.max(1, useScalaTesto());
   return (
     <View style={{ gap: tema.spazio.s }} testID="foto-barbiere">
       <View
@@ -429,32 +415,7 @@ function FotoDelBarbiere({
           </Testo>
         </View>
       </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: tema.spazio.s }}>
-        {fotocameraDisponibile() ? (
-          <View style={{ flexGrow: 1, flexBasis: larghezzaPulsante, maxWidth: '100%' }}>
-            <Pulsante
-              titolo="Fotocamera"
-              etichetta="Scatta una foto con la fotocamera"
-              variante="secondario"
-              icona="fotocamera"
-              onPress={() => onScegli('fotocamera')}
-              disattivato={disattivato || preparando}
-              testID="scatta-foto"
-            />
-          </View>
-        ) : null}
-        <View style={{ flexGrow: 1, flexBasis: larghezzaPulsante, maxWidth: '100%' }}>
-          <Pulsante
-            titolo={web ? 'Scegli una foto' : 'Galleria'}
-            etichetta={web ? undefined : 'Scegli una foto dalla galleria'}
-            variante="secondario"
-            icona="immagine"
-            onPress={() => onScegli('galleria')}
-            disattivato={disattivato || preparando}
-            testID="scegli-foto"
-          />
-        </View>
-      </View>
+      <PulsantiFoto disattivati={disattivato || preparando} onScegli={onScegli} />
       {haFoto && !preparando ? (
         <AzioneTesto
           titolo="Togli la foto"
@@ -464,23 +425,7 @@ function FotoDelBarbiere({
         />
       ) : null}
       {errore ? <AvvisoInLinea tipo="errore">{errore}</AvvisoInLinea> : null}
-      {permesso ? (
-        <View style={{ gap: tema.spazio.xs }} testID="permesso-fotocamera">
-          <AvvisoInLinea tipo="informazione">
-            {permesso === 'impostazioni'
-              ? 'Per scattare una foto serve il permesso della fotocamera: lo dai dalle impostazioni del telefono. Intanto puoi sceglierne una dalla galleria.'
-              : 'Per scattare una foto serve il permesso della fotocamera. Puoi anche sceglierne una dalla galleria.'}
-          </AvvisoInLinea>
-          {permesso === 'impostazioni' ? (
-            <AzioneTesto
-              titolo="Apri le impostazioni"
-              colore="oro"
-              onPress={() => void Linking.openSettings()}
-              testID="apri-impostazioni"
-            />
-          ) : null}
-        </View>
-      ) : null}
+      <PermessoFotocamera permesso={permesso} />
     </View>
   );
 }
