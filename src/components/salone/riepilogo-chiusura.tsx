@@ -235,9 +235,12 @@ function Riepilogo({ dati, r }: { dati: OrariDelSalone; r: RiepilogoChiusura }) 
   );
 }
 
+/** Il posto per "riprenotato" intero: dai 376 punti ci stanno tre riquadri, sotto l'ultimo va a capo. */
+const larghezzaRiquadro = 104;
+
 /**
- * Tre riquadri uno accanto all'altro; con il testo grande uno sotto l'altro, con parole intere. "Da chiamare" ha il bordo
- * rosso finché c'è qualcuno da chiamare (anteprima 42): è l'unico che chiede di fare qualcosa.
+ * Tre riquadri uno accanto all'altro; con il testo grande uno sotto l'altro, con parole intere.
+ * "Da chiamare" ha il bordo rosso finché c'è qualcuno da chiamare (anteprima 42): è l'unico che chiede di fare qualcosa.
  */
 function Numeri({ r }: { r: RiepilogoChiusura }) {
   const inColonna = useInColonna();
@@ -274,7 +277,7 @@ function Numeri({ r }: { r: RiepilogoChiusura }) {
           testID={`numero-${v.id}`}
           style={{
             flexGrow: 1,
-            flexBasis: inColonna ? '100%' : 88,
+            flexBasis: inColonna ? '100%' : larghezzaRiquadro,
             gap: tema.spazio.xxs,
             padding: tema.spazio.m,
             borderRadius: tema.raggio.card,
