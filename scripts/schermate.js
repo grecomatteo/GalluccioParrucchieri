@@ -15,6 +15,8 @@
 //   fine: nessun contenuto che scorre visibile sotto la barra di stato, né sotto ciò che galleggia
 //   in basso (né ai suoi lati, tranne la barra del menu, che è di vetro: DESIGN.md, "Zone di
 //   sistema") → errore;
+// - le lettere di campi, pulsanti, pillole e righe con un'icona stanno al centro, misurate dai pixel
+//   (scripts/centratura.js) → errore;
 // - aree toccabili sotto i 44 punti (DESIGN.md) e testi tagliati con i puntini → avviso.
 // Il riepilogo va in console e in `schermate/rapporto.json`; con un errore il comando esce con 1.
 //
@@ -49,6 +51,7 @@ const adesso = new Date('2026-12-09T09:41:00+01:00');
 // L'elenco unico dei dispositivi (telefoni, pieghevoli, tablet, computer, testo ingrandito,
 // tastiera aperta, zoom): ogni schermata si prova su ognuno.
 const { dispositivi: grandezze } = require('./dispositivi');
+const { fuoriCentro, misuraCentratura, provaCentratura } = require('./centratura');
 
 // ---------------------------------------------------------------------------------------------
 // Dati di prova del backend
@@ -1423,6 +1426,14 @@ const schermate = [
   },
   { nome: 'carta-due-sconti', percorso: '/carta', cliente: true, stato: 'carta-due-sconti' },
   { nome: 'carta-senza-rete', percorso: '/carta', cliente: true, azione: restaSenzaRete },
+  {
+    // Riaperta dopo ore con il server che non risponde: il cliente resta dentro e vede "Riprova".
+    nome: 'carta-token-scaduto',
+    percorso: '/carta',
+    cliente: true,
+    scaduta: true,
+    azione: attendiRiprova,
+  },
   { nome: 'carta-caricamento', percorso: '/carta', cliente: true, stato: 'attesa' },
   { nome: 'carta-errore', percorso: '/carta', cliente: true, stato: 'errore' },
   { nome: 'profilo', percorso: '/profilo', cliente: true },
@@ -2705,6 +2716,10 @@ async function restaSenzaRete(pagina) {
   await pagina.getByText('Dati non aggiornati').waitFor();
 }
 
+async function attendiRiprova(pagina) {
+  await pagina.getByText('Non riesco a caricare, riprova.').first().waitFor();
+}
+
 // ---------------------------------------------------------------------------------------------
 // Risposte del backend finto
 
@@ -3731,8 +3746,13 @@ async function main() {
   fs.mkdirSync(cartellaUscita, { recursive: true });
   const server = await servi(cartellaExport);
   const indirizzo = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch();
+  // Le lettere aggiustate ai pixel, come in CI: con un'altra impostazione del computer la centratura
+  // cambia di mezzo punto, e una prova verde qui sarebbe rossa là.
+  const browser = await chromium.launch({
+    args: [`--font-render-hinting=${process.env.LETTERE ?? 'full'}`],
+  });
   const rapporto = [];
+  const centraturaCieca = await provaCentratura(browser);
 
   // `--gruppo 2/3`: in CI i dispositivi si dividono tra più macchine che girano insieme.
   const indiceGruppo = argomenti.indexOf('--gruppo');
@@ -3776,9 +3796,14 @@ async function main() {
     const inSospeso = new Set(); // richieste lasciate apposta senza risposta (stati `attesa…`)
     await backendFinto(contesto, schermata.stato, schermata.staff, inSospeso);
     if (schermata.cliente || schermata.staff) {
+      const sessione = sessioneFinta(staff[schermata.staff]?.email);
+      if (schermata.scaduta) {
+        sessione.expires_at = Math.floor(adesso.getTime() / 1000) - 3600;
+        await contesto.route(`${backend}/auth/v1/token**`, (r) => rispondiJson(r, {}, 503));
+      }
       await contesto.addInitScript(
         ([nome, valore]) => localStorage.setItem(nome, valore),
-        [nomeSessione, JSON.stringify(sessioneFinta(staff[schermata.staff]?.email))],
+        [nomeSessione, JSON.stringify(sessione)],
       );
     }
     const pagina = await contesto.newPage();
@@ -3855,6 +3880,8 @@ async function main() {
     }
     const file = path.join(grandezza.nome, `${schermata.nome}.png`);
     await pagina.screenshot({ path: path.join(cartellaUscita, file) });
+    // Per ultimo: cambia i testi della pagina.
+    const centratura = fallita ? [] : await misuraCentratura(pagina, grandezza.scala);
     rapporto.push({
       grandezza: grandezza.nome,
       schermata: schermata.nome,
@@ -3862,6 +3889,7 @@ async function main() {
       fallita,
       errori,
       ...controlli,
+      centratura,
     });
     await contesto.close();
   };
@@ -3883,9 +3911,11 @@ async function main() {
 
   const segreti = controllaSegreti(cartellaExport);
   for (const s of segreti) console.log(`ERRORE di sicurezza nel sito esportato: ${s}`);
-  let problemi = segreti.length;
+  for (const g of centraturaCieca) console.log(`ERRORE nella prova del testo centrato: ${g}`);
+  let problemi = segreti.length + centraturaCieca.length;
   for (const voce of rapporto) {
     const righe = [];
+    const fuoriPosto = fuoriCentro(voce.centratura);
     if (voce.fallita) righe.push(`  ERRORE nella prova: ${voce.fallita}`);
     for (const e of voce.errori) righe.push(`  ERRORE della pagina: ${e}`);
     for (const f of voce.fuori) righe.push(`  ERRORE esce dallo schermo: ${f}`);
@@ -3897,6 +3927,7 @@ async function main() {
     for (const a of voce.accessibilita) righe.push(`  ERRORE di accessibilità: ${a}`);
     for (const t of voce.sicurezza) righe.push(`  ERRORE di sicurezza: ${t}`);
     for (const t of voce.terzi) righe.push(`  ERRORE richiesta a un sito di terzi: ${t}`);
+    for (const t of fuoriPosto) righe.push(`  ERRORE testo non centrato: ${t}`);
     for (const p of voce.piccole) righe.push(`  avviso, area toccabile piccola: ${p}`);
     for (const t of voce.tagliati) righe.push(`  avviso, testo tagliato: ${t}`);
     problemi +=
@@ -3909,7 +3940,8 @@ async function main() {
       voce.tastiera.length +
       voce.accessibilita.length +
       voce.sicurezza.length +
-      voce.terzi.length;
+      voce.terzi.length +
+      fuoriPosto.length;
     if (righe.length) console.log(`${voce.grandezza} · ${voce.schermata}\n${righe.join('\n')}`);
   }
   console.log(

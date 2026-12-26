@@ -53,6 +53,24 @@ describe('Avatar', () => {
     expect(larghezza('a')).toBe(larghezza('b'));
   });
 
+  it('con il testo grande le iniziali più larghe stanno nel cerchio, anche in quello piccolo', async () => {
+    const { misura, testo } = tema;
+    await render(
+      <>
+        <Avatar nome="Marco Wolf" misura={misura.avatarPiccolo} />
+        <Avatar nome="Luca Galli" misura={misura.avatarGrande} />
+      </>,
+    );
+    const scala = (iniziali: string) =>
+      screen.getByText(iniziali).props.maxFontSizeMultiplier as number;
+    // "MW" è larga 1,6 volte la misura del testo.
+    expect(scala('MW') * (testo.riga.stile.fontSize ?? 0) * 1.6).toBeLessThanOrEqual(
+      misura.avatarPiccolo,
+    );
+    expect(scala('MW')).toBeGreaterThan(1.3);
+    expect(scala('LG')).toBe(2);
+  });
+
   it('decorativo quando il nome è già scritto accanto', async () => {
     await render(<Avatar nome="Kevin" decorativo />);
     expect(screen.queryByLabelText('Kevin')).toBeNull();

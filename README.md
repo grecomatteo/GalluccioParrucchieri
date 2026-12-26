@@ -33,7 +33,7 @@ src/lib/            logica senza interfaccia: accesso, dati del salone, profilo,
                     appuntamenti, notifiche, calendario
 src/theme/          token del design system nel codice (colori, testo, spazi)
 src/__tests__/      test
-assets/             immagini usate dall'app (icone, splash)
+assets/             immagini e font usati dall'app
 design/             token del design system, logo, schermate di riferimento
 docs/guida/         guida al progetto (da tenere sempre aggiornata)
 docs/adr/           decisioni architetturali

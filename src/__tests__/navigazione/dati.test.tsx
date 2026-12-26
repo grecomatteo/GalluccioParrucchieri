@@ -27,9 +27,9 @@ function useVersioneFinta() {
   );
 }
 
-function sessioneDi(id: string | null, caricamento = false) {
+function sessioneDi(id: string | null, caricamento = false, token?: string) {
   const valore = {
-    sessione: id ? ({ user: { id } } as never) : null,
+    sessione: id ? ({ user: { id }, access_token: token } as never) : null,
     caricamento,
     configurato: true,
   };
@@ -287,5 +287,51 @@ describe('cache e account', () => {
     expect(dimentica).toHaveBeenCalledTimes(2);
     sessioneDi(null);
     await waitFor(() => expect(dimentica).toHaveBeenCalledTimes(3));
+  });
+});
+
+describe('quando arriva il token nuovo (P8 della prova 0.4.0)', () => {
+  beforeEach(() => {
+    jest.spyOn(AppState, 'addEventListener').mockReturnValue({ remove: jest.fn() } as never);
+  });
+
+  function Lettura({ nome, leggi }: { nome: string; leggi: () => Promise<string> }) {
+    const { data, isError } = useQuery({ queryKey: [nome], queryFn: leggi, retry: false });
+    return <Text>{`${nome}: ${isError ? 'errore' : (data ?? 'attesa')}`}</Text>;
+  }
+
+  async function apri() {
+    const client = creaClientDati();
+    const fallita = jest.fn().mockRejectedValueOnce(new Error('rete')).mockResolvedValue('letta');
+    const riuscita = jest.fn().mockResolvedValue('letta');
+    sessioneDi('anna', false, 'scaduto');
+    await render(
+      <DatiProvider client={client}>
+        <Lettura nome="carta" leggi={fallita} />
+        <Lettura nome="profilo" leggi={riuscita} />
+      </DatiProvider>,
+    );
+    expect(await screen.findByText('carta: errore')).toBeOnTheScreen();
+    expect(await screen.findByText('profilo: letta')).toBeOnTheScreen();
+    return { fallita, riuscita };
+  }
+
+  it('rifà da sole solo le letture fallite', async () => {
+    const { fallita, riuscita } = await apri();
+
+    sessioneDi('anna', false, 'nuovo');
+
+    expect(await screen.findByText('carta: letta')).toBeOnTheScreen();
+    expect(fallita).toHaveBeenCalledTimes(2);
+    expect(riuscita).toHaveBeenCalledTimes(1);
+  });
+
+  it('con lo stesso token non rilegge niente', async () => {
+    const { fallita } = await apri();
+
+    sessioneDi('anna', false, 'scaduto');
+    await act(async () => {});
+
+    expect(fallita).toHaveBeenCalledTimes(1);
   });
 });

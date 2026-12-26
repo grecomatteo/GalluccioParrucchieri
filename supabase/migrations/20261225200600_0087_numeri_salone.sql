@@ -77,12 +77,18 @@ begin
                  where x.cliente_senza_app_id = c.cliente_senza_app_id and x.stato = 'svolto' order by x.periodo limit 1) end as il
     from (select distinct r.cliente_id, r.cliente_senza_app_id from righe r
           where r.stato = 'svolto' and num_nonnulls(r.cliente_id, r.cliente_senza_app_id) = 1) c
+  ), gruppi as materialized (
+    -- Gli appuntamenti si scorrono una volta sola: i conti sotto sommano poche centinaia di gruppi.
+    select r.ora, r.stato, r.barbiere_id, r.servizio_id, r.stato = 'prenotato' and r.fine <= adesso as da_confermare,
+           case when periodo = 'anno' then date_part('month', r.inizio at time zone fuso)
+                else date_part('isodow', r.inizio at time zone fuso) end::integer as posto, count(*) as quanti
+    from righe r group by 1, 2, 3, 4, 5, 6
   ), totali as (
     select o.ora, jsonb_build_object(
-        'appuntamenti', count(r.stato),
-        'svolti', count(*) filter (where r.stato = 'svolto'),
-        'mancati', count(*) filter (where r.stato = 'mancato'),
-        'da_confermare', count(*) filter (where r.stato = 'prenotato' and r.fine <= adesso),
+        'appuntamenti', coalesce(sum(r.quanti), 0),
+        'svolti', coalesce(sum(r.quanti) filter (where r.stato = 'svolto'), 0),
+        'mancati', coalesce(sum(r.quanti) filter (where r.stato = 'mancato'), 0),
+        'da_confermare', coalesce(sum(r.quanti) filter (where r.da_confermare), 0),
         'clienti_nuovi', (select count(*) from primi p
                           where case when o.ora then p.il >= t_da and p.il < t_dopo else p.il >= t_prima and p.il < t_da and p.il <= fino end))
       || (select jsonb_build_object('carte_completate', count(*), 'carte_usate', count(*) filter (where m.stato = 'usato'))
@@ -90,12 +96,13 @@ begin
           where m.stato <> 'tolto' and m.pronto_il <= adesso
             and m.pronto_il >= case when o.ora then t_da else t_prima end
             and m.pronto_il < case when o.ora then t_dopo else t_da end and (o.ora or m.pronto_il <= fino)) as conti
-    from (values (true), (false)) o (ora) left join righe r on r.ora = o.ora
+    from (values (true), (false)) o (ora) left join gruppi r on r.ora = o.ora
     group by o.ora
   ), servizi as (
-    select r.servizio_id, s.nome, count(*) filter (where r.ora) as ora, count(*) filter (where not r.ora) as prima,
-           row_number() over (order by count(*) filter (where r.ora) desc, count(*) desc, s.nome, r.servizio_id) as posto
-    from righe r join public.servizi s on s.id = r.servizio_id
+    select r.servizio_id, s.nome, coalesce(sum(r.quanti) filter (where r.ora), 0) as ora,
+           coalesce(sum(r.quanti) filter (where not r.ora), 0) as prima,
+           row_number() over (order by coalesce(sum(r.quanti) filter (where r.ora), 0) desc, sum(r.quanti) desc, s.nome, r.servizio_id) as posto
+    from gruppi r join public.servizi s on s.id = r.servizio_id
     group by r.servizio_id, s.nome
   )
   select jsonb_build_object(
@@ -108,22 +115,21 @@ begin
       select jsonb_agg(jsonb_build_object('giorno_settimana', g.n, 'appuntamenti', coalesce(x.ora, 0),
                                           'prima', case when confronta then coalesce(x.prima, 0) end) order by g.n)
       from generate_series(1, 7) g (n)
-      left join (select extract(isodow from r.inizio at time zone fuso)::integer as n,
-                        count(*) filter (where r.ora) as ora, count(*) filter (where not r.ora) as prima
-                 from righe r group by 1) x on x.n = g.n) end,
+      left join (select r.posto as n, sum(r.quanti) filter (where r.ora) as ora, sum(r.quanti) filter (where not r.ora) as prima
+                 from gruppi r group by 1) x on x.n = g.n) end,
     'per_mese', case when periodo = 'anno' then (
       select jsonb_agg(jsonb_build_object('mese', g.n, 'appuntamenti', coalesce(x.ora, 0),
                                           'prima', case when confronta then coalesce(x.prima, 0) end) order by g.n)
       from generate_series(1, 12) g (n)
-      left join (select extract(month from r.inizio at time zone fuso)::integer as n,
-                        count(*) filter (where r.ora) as ora, count(*) filter (where not r.ora) as prima
-                 from righe r group by 1) x on x.n = g.n) end,
+      left join (select r.posto as n, sum(r.quanti) filter (where r.ora) as ora, sum(r.quanti) filter (where not r.ora) as prima
+                 from gruppi r group by 1) x on x.n = g.n) end,
     'per_barbiere', coalesce((
       select jsonb_agg(jsonb_build_object('barbiere_id', x.barbiere_id, 'nome', b.nome, 'appuntamenti', x.ora,
                                           'prima', case when confronta then x.prima end)
                        order by x.ora desc, b.nome, b.id)
-      from (select r.barbiere_id, count(*) filter (where r.ora) as ora, count(*) filter (where not r.ora) as prima
-            from righe r group by 1) x
+      from (select r.barbiere_id, coalesce(sum(r.quanti) filter (where r.ora), 0) as ora,
+                   coalesce(sum(r.quanti) filter (where not r.ora), 0) as prima
+            from gruppi r group by 1) x
       join public.barbieri b on b.id = x.barbiere_id), '[]'),
     -- I primi otto e, se ce ne sono, tutti gli altri insieme (senza id né nome).
     'per_servizio', coalesce((
