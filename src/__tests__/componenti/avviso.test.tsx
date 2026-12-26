@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react-native';
 import { AccessibilityInfo } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
-import { tema } from '@/theme';
+import { altezzaRiga, tema } from '@/theme';
 
 describe('AvvisoInLinea', () => {
   afterEach(() => jest.restoreAllMocks());
@@ -29,5 +29,16 @@ describe('AvvisoInLinea', () => {
     expect(annuncia).toHaveBeenCalledWith('Primo');
     await rerender(<AvvisoInLinea>Secondo</AvvisoInLinea>);
     expect(annuncia).toHaveBeenLastCalledWith('Secondo');
+  });
+
+  it("l'icona sta al centro della prima riga del testo, anche se è più alta della riga", async () => {
+    await render(
+      <AvvisoInLinea>Connessione assente o lenta. Controlla la rete e riprova</AvvisoInLinea>,
+    );
+    expect(screen.getByTestId('icona-errore', { includeHiddenElements: true })).toHaveStyle({
+      // Nei test il testo di sistema è al 200%: la prima riga è alta il doppio.
+      height: 2 * altezzaRiga('secondario'),
+      justifyContent: 'center',
+    });
   });
 });

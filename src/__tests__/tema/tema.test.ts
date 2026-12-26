@@ -84,6 +84,20 @@ describe('stili di testo', () => {
   const nomi = Object.keys(tema.testo) as NomeStile[];
   const titoliGrandi: NomeStile[] = ['titoloXl', 'titoloL', 'titoloM'];
 
+  it('su Android la riga è quella del font, senza lo spazio in più che abbassa il testo', () => {
+    const conSistema = (sistema: 'ios' | 'android' | 'web') => {
+      let stile = {};
+      jest.isolateModules(() => {
+        jest.requireActual('react-native').Platform.OS = sistema;
+        stile = jest.requireActual('@/theme/testo').testo.pulsante.stile;
+      });
+      return stile;
+    };
+    expect(conSistema('android')).toHaveProperty('includeFontPadding', false);
+    expect(conSistema('ios')).not.toHaveProperty('includeFontPadding');
+    expect(conSistema('web')).not.toHaveProperty('includeFontPadding');
+  });
+
   it('ci sono tutti gli stili della tabella di DESIGN.md', () => {
     expect(nomi.sort()).toEqual(
       [

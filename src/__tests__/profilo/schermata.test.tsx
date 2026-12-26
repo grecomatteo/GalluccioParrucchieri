@@ -268,6 +268,14 @@ describe('profilo', () => {
     expect(esciDalDispositivo).toHaveBeenCalled();
   });
 
+  it('mentre esce lo dice nel titolo: sotto non compare una riga che sposta "Elimina l\'account"', async () => {
+    (esciDalDispositivo as jest.Mock).mockImplementationOnce(() => new Promise(() => {}));
+    await mostra(<Profilo />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Esci' }));
+    expect(await screen.findByRole('button', { name: 'Esco…' })).toBeOnTheScreen();
+    expect(screen.queryByText('Esci')).toBeNull();
+  });
+
   it('scarica i miei dati: un tocco solo anche se si insiste', async () => {
     let finisci: (e: EsitoAzione) => void = () => {};
     (scaricaMieiDati as jest.Mock).mockImplementationOnce(

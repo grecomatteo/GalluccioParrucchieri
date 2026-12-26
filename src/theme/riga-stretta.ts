@@ -19,7 +19,7 @@ import { fontTitoli } from './font';
 export const misureVerticali = {
   /** `ascendente` e `discendente` fanno l'altezza naturale; `alto` e `basso` sono le lettere più sporgenti (È, Ç). */
   titoli: { ascendente: 1.135, discendente: 0.439, alto: 0.92, basso: 0.2 },
-  testo: { ascendente: 1, discendente: 0.2, alto: 0.92, basso: 0.2 },
+  testo: { ascendente: 0.96, discendente: 0.24, alto: 0.92, basso: 0.2 },
 } as const;
 
 type Sistema = typeof Platform.OS;

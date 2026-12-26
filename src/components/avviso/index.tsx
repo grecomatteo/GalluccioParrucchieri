@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { AccessibilityInfo, Platform, View } from 'react-native';
 
-import { Icona } from '@/components/icona';
+import { IconaPrimaRiga } from '@/components/icona';
 import { Testo } from '@/components/testo';
 import { tema } from '@/theme';
 
@@ -39,7 +39,8 @@ export function AvvisoInLinea({ tipo = 'errore', children, nativeID }: PropsAvvi
         backgroundColor: errore ? tema.colori.pericoloSfondo : tema.colori.superficie,
       }}
     >
-      <Icona
+      <IconaPrimaRiga
+        accanto="secondario"
         nome={errore ? 'errore' : 'informazione'}
         colore={errore ? 'pericolo' : 'testoSecondario'}
         decorativa
