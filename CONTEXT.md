@@ -181,6 +181,20 @@ _Avoid_: unire, fondere, migrare
 Un appuntamento svolto o non venuto passato dalla conferma di fine giornata. Si cambia ancora, uno alla volta, con una correzione.
 _Avoid_: chiuso, validato
 
+## Lavori e vetrina
+
+**Lavoro**:
+La foto di un taglio fatto in salone, pubblicata dal proprietario, con il tipo di taglio e, se si vuole, il barbiere che l'ha fatto. Se nella foto si riconosce una persona serve il suo permesso, e resta scritto chi l'ha segnato e quando.
+_Avoid_: post, foto della galleria, opera
+
+**Prodotto**:
+Una voce della vetrina: foto, nome, prezzo, reparto. È in vendita in salone. Nell'app non si compra e non si prenota.
+_Avoid_: articolo, servizio
+
+**Categoria**:
+Una voce scelta dal salone per raggruppare: "tipo di taglio" per i lavori, "reparto" per i prodotti, e così si chiamano nei testi dell'app. Spenta, nasconde quello che contiene; usata, non si elimina.
+_Avoid_: tag, etichetta
+
 ## Salone
 
 **Gestionale**:
@@ -214,10 +228,6 @@ _Avoid_: notifica, consegna
 **Consenso sugli appuntamenti**:
 La seconda spunta facoltativa, accanto a "Offerte e sorprese": permette al salone di scegliere a chi scrivere guardando quando viene e con quale barbiere (T5-01). Senza, il cliente riceve solo gli avvisi per tutti e gli auguri.
 _Avoid_: profilazione (nei testi dell'app), consenso personalizzato
-
-**Prodotto**:
-Una voce della vetrina: foto, nome, prezzo, reparto. Si compra solo in salone.
-_Avoid_: articolo
 
 **Calendario collegato**:
 Un indirizzo privato, in sola lettura, che mostra gli appuntamenti di un barbiere (o del salone) in Google Calendar, Calendario Apple o Outlook. È altra cosa da "Aggiungi al calendario" del cliente, che copia un appuntamento solo.

@@ -5,18 +5,23 @@
 begin;
 \ir ../aiuti.psql
 
-select plan(157);
+select plan(172);
 
 select tables_are('public', array[
-  'appuntamenti', 'barbieri', 'barbieri_servizi', 'carte', 'chiusure', 'clienti_senza_app', 'dispositivi_notifiche', 'impostazioni_salone',
-  'orari_settimanali', 'periodi_orario', 'premi', 'profili', 'ruoli_utente', 'serie_appuntamenti', 'servizi'
+  'appuntamenti', 'barbieri', 'barbieri_servizi', 'carte', 'categorie', 'chiusure', 'clienti_senza_app', 'dispositivi_notifiche', 'impostazioni_salone', 'lavori',
+  'orari_settimanali', 'periodi_orario', 'premi', 'prodotti', 'profili', 'ruoli_utente', 'serie_appuntamenti', 'servizi'
 ], 'le tabelle esposte dall''API sono solo queste');
-select functions_are('public', array['agenda_salone', 'aggiungi_staff', 'annulla_appuntamento', 'annullati_salone', 'anteprima_carta_fedelta', 'anteprima_chiusura', 'anteprima_serie',
-  'appuntamenti_fuori_orario', 'appuntamento_salone', 'avvisi_telegram', 'cambia_consenso', 'cambia_serie', 'cerca_clienti', 'chiudi_e_annulla', 'chiusure_salone', 'collega_avvisi_telegram', 'conferma_giornata', 'crea_serie', 'disiscrivi', 'elenco_clienti', 'elimina_account',
-  'elimina_cliente_senza_app', 'elimina_periodo', 'elimina_servizio', 'esporta_miei_dati', 'ferma_serie', 'festivita_proposte', 'fine_giornata', 'giornate_da_confermare', 'mia_carta', 'miei_appuntamenti', 'mio_codice_premio', 'mio_ruolo',
-  'orari_liberi', 'orari_liberi_salone', 'orari_salone', 'primi_posti_liberi', 'registra_dispositivo',
-  'riapri_chiusura', 'riepilogo_chiusura', 'riordina_barbieri', 'riordina_servizi', 'ripeti_periodo', 'salone_annulla_appuntamento', 'salone_collega_cliente', 'salone_correggi_presenza', 'salone_leggi_codice', 'salone_modifica_appuntamento', 'salone_muovi_timbri', 'salone_nuovo_appuntamento', 'salone_rimetti_premio', 'salone_segna_mancato', 'salone_usa_codice', 'salone_usa_premio', 'salva_carta_fedelta', 'salva_orario',
-  'salva_periodo', 'salva_servizi_barbiere', 'salva_servizio', 'scheda_cliente', 'scollega_avvisi_telegram', 'sposta_appuntamento', 'staff', 'storico_cliente', 'tieni_fuori_orario', 'togli_staff'],
+select functions_are('public', array[
+  'agenda_salone', 'aggiungi_staff', 'annulla_appuntamento', 'annullati_salone', 'anteprima_carta_fedelta', 'anteprima_chiusura', 'anteprima_serie',
+  'appuntamenti_fuori_orario', 'appuntamento_salone', 'avvisi_telegram', 'cambia_consenso', 'cambia_serie', 'cerca_clienti', 'chiudi_e_annulla',
+  'chiusure_salone', 'collega_avvisi_telegram', 'conferma_giornata', 'contenuti_home', 'crea_serie', 'disiscrivi', 'elenco_clienti', 'elenco_lavori',
+  'elenco_vetrina', 'elimina_account', 'elimina_cliente_senza_app', 'elimina_periodo', 'elimina_servizio', 'esporta_miei_dati', 'ferma_serie',
+  'festivita_proposte', 'fine_giornata', 'giornate_da_confermare', 'mia_carta', 'miei_appuntamenti', 'mio_codice_premio', 'mio_ruolo', 'orari_liberi',
+  'orari_liberi_salone', 'orari_salone', 'primi_posti_liberi', 'registra_dispositivo', 'riapri_chiusura', 'riepilogo_chiusura', 'riordina_barbieri',
+  'riordina_servizi', 'ripeti_periodo', 'salone_annulla_appuntamento', 'salone_collega_cliente', 'salone_correggi_presenza', 'salone_leggi_codice',
+  'salone_modifica_appuntamento', 'salone_muovi_timbri', 'salone_nuovo_appuntamento', 'salone_rimetti_premio', 'salone_segna_mancato', 'salone_usa_codice',
+  'salone_usa_premio', 'salva_carta_fedelta', 'salva_orario', 'salva_periodo', 'salva_servizi_barbiere', 'salva_servizio', 'scheda_cliente',
+  'scollega_avvisi_telegram', 'sposta_appuntamento', 'staff', 'storico_cliente', 'tieni_fuori_orario', 'togli_staff'],
   'le funzioni esposte dall''API sono solo queste');
 
 -- Visitatore: legge solo i dati pubblici del salone.
@@ -49,6 +54,30 @@ select table_privs_are('private', 'registro_consensi', 'authenticated', array[]:
 select table_privs_are('private', 'registro_consensi', 'service_role', array[]::text[]);
 select table_privs_are('private', 'disiscrizioni', 'authenticated', array[]::text[]);
 select table_privs_are('private', 'disiscrizioni', 'anon', array[]::text[]);
+-- Lavori, prodotti e categorie (0081): tutti leggono le colonne da mostrare, nessuno scrive. Il permesso
+-- di chi compare non ha nessun privilegio.
+select table_privs_are('public', t, r, array[]::text[], format('%s: nessun permesso su tutta la tabella per %s', t, r))
+from unnest(array['lavori', 'prodotti']) t, unnest(array['anon', 'authenticated']) r;
+select table_privs_are('public', 'categorie', r, array['SELECT']) from unnest(array['anon', 'authenticated']) r;
+select results_eq($$
+  select distinct x.* from (
+    select table_name::text collate "C", string_agg(column_name::text, ', ' order by column_name::text)::text collate "C"
+    from information_schema.column_privileges
+    where table_schema = 'public' and table_name in ('lavori', 'prodotti') and grantee in ('anon', 'authenticated')
+    group by table_name, grantee) x order by 1$$,
+  $$values ('lavori' collate "C", 'altezza, barbiere_id, categoria_id, copertina, creato_il, durata_secondi, file, id, larghezza, tipo' collate "C"),
+           ('prodotti', 'altezza, categoria_id, descrizione, foto, id, larghezza, nome, ordine, prezzo_centesimi, quantita, unita')$$,
+  'lavori e prodotti: le colonne da mostrare, le stesse per chi ha un account e chi no');
+select is((select count(*)::int from information_schema.column_privileges
+           where table_schema = 'public' and table_name in ('lavori', 'prodotti', 'categorie') and grantee in ('anon', 'authenticated') and privilege_type <> 'SELECT'),
+  0, 'e nessuna si scrive');
+select function_privs_are('public', 'contenuti_home', array[]::text[], r, array['EXECUTE']) from unnest(array['anon', 'authenticated']) r;
+select function_privs_are('public', 'elenco_vetrina', array[]::text[], r, array['EXECUTE']) from unnest(array['anon', 'authenticated']) r;
+select function_privs_are('public', 'elenco_lavori', array['uuid', 'uuid', 'jsonb'], r, array['EXECUTE']) from unnest(array['anon', 'authenticated']) r;
+select ok(has_function_privilege('authenticated', 'private.file_pubblico_in_uso(text)', 'execute')
+          and not has_function_privilege('anon', 'private.file_pubblico_in_uso(text)', 'execute')
+          and not has_function_privilege('anon', 'private.percorso_pubblico_valido(text)', 'execute'),
+  'i controlli delle policy di Storage: solo gli utenti collegati');
 -- Orari liberi solo con un account (T2-10).
 select function_privs_are('public', 'orari_liberi', array['uuid', 'uuid', 'date', 'integer', 'uuid'], 'anon', array[]::text[]);
 select function_privs_are('public', 'primi_posti_liberi', array['uuid', 'uuid', 'uuid'], 'anon', array[]::text[]);
