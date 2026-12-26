@@ -106,7 +106,7 @@ describe('stato del permesso', () => {
     expect(await statoPermesso()).toBe('da_chiedere');
   });
 
-  it('su Android crea i due canali prima della richiesta del sistema', async () => {
+  it('su Android crea i tre canali prima della richiesta del sistema', async () => {
     Platform.OS = 'android';
     jest
       .mocked(Notifications.requestPermissionsAsync)
@@ -115,7 +115,7 @@ describe('stato del permesso', () => {
     const canali = jest
       .mocked(Notifications.setNotificationChannelAsync)
       .mock.calls.map((c) => c[0]);
-    expect(canali).toEqual(['appuntamenti', 'promemoria']);
+    expect(canali).toEqual(['appuntamenti', 'promemoria', 'novita']);
     const ordineCanale = jest.mocked(Notifications.setNotificationChannelAsync).mock
       .invocationCallOrder[0] as number;
     const ordineRichiesta = jest.mocked(Notifications.requestPermissionsAsync).mock

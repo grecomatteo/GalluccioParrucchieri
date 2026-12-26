@@ -26,6 +26,12 @@ export const canaliAndroid = [
     nome: 'Promemoria',
     descrizione: 'Prima dei tuoi appuntamenti e quando la carta è piena',
   },
+  // A parte, così chi non le vuole più le spegne dal sistema senza perdere i promemoria.
+  {
+    id: 'novita',
+    nome: 'Offerte e novità',
+    descrizione: 'Solo se le hai chieste: offerte, auguri e sorprese dal salone',
+  },
 ] as const;
 
 /** Il canale degli avvisi ai barbieri: solo sui telefoni dove c'è qualcuno dello staff. */
