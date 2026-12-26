@@ -1,8 +1,11 @@
-// Gli avvisi del salone ai clienti (schermate 33 e 34, migrazione 0083): per ora i cinque avvisi
-// pronti, che il proprietario accende, spegne e cambia. Chi li riceve e quando partono lo decide il
+// Gli avvisi del salone ai clienti (schermate 33 e 34, migrazione 0083): la lettura di tutti e i
+// cinque avvisi pronti, che il proprietario accende, spegne e cambia (quelli scritti a mano sono in
+// `avvisi-scritti.ts`). Chi li riceve e quando partono lo decide il
 // database; qui ci sono lettura, controlli prima di partire e parole. Testi, orari e sconti arrivano
 // dal database (regola dei dati di dominio).
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useIsFocused } from 'expo-router';
+import { useEffect, useRef } from 'react';
 
 import { riprovaSeServe } from '@/lib/appuntamenti';
 import { chiaviRuolo } from '@/lib/ruolo';
@@ -11,15 +14,16 @@ import { useSessione } from '@/lib/sessione';
 import { supabase, type ClientSupabase } from '@/lib/supabase';
 import { entro, secondiVerifica } from '@/lib/tempo-massimo';
 
+import { conclusiDa, programmatiDa, ritmoAvvisi, type AvvisoScritto } from './avvisi-scritti';
+import { erroreTesto, limitiAvviso, testoDaSalvare, type AzioneAvviso } from './avvisi-testo';
 import { chiaviGestionale } from './chiavi';
 import { numeroDi, oggetto, testoDi } from './contenuti';
 import { erroreDelSalone, rifiutoLocale } from './errori';
 import { segnaEsitoLettura, soloLettura, useSoloLettura } from './operazioni';
-import { intero, rigaPulita } from './valori-salone';
+import { intero } from './valori-salone';
 
 export const tipiPronti = ['compleanno', 'onomastico', 'natale', 'pasqua', 'assenza'] as const;
 export type TipoPronto = (typeof tipiPronti)[number];
-export type AzioneAvviso = 'prenota' | 'vetrina';
 
 export type AvvisoPronto = {
   tipo: TipoPronto;
@@ -41,6 +45,10 @@ export type AvvisoPronto = {
 
 export type AvvisiSalone = {
   pronti: AvvisoPronto[];
+  /** Scritti a mano, programmati o in invio, dal primo che parte. */
+  programmati: AvvisoScritto[];
+  /** Gli ultimi 50 inviati, annullati o non inviati, dal più recente. */
+  conclusi: AvvisoScritto[];
   /** A zero le email degli avvisi sono spente e non si propongono (T5-04). */
   emailAlGiorno: number;
   /** Quanti ne riceve al massimo un cliente in 30 giorni. */
@@ -54,75 +62,6 @@ export const nomePronto: Record<TipoPronto, string> = {
   pasqua: 'Pasqua',
   assenza: 'Non ti vediamo da un po’',
 };
-
-/** Gli stessi limiti della migrazione 0083. */
-export const limitiAvviso = {
-  titolo: { min: 3, max: 40 },
-  testo: { min: 10, max: 160 },
-  /** Dalle 9:00 alle 20:30. */
-  ora: { min: 9 * 60, max: 20 * 60 + 30 },
-  scontoPercento: { min: 5, max: 50 },
-  scontoGiorni: { min: 7, max: 90 },
-  settimane: { min: 3, max: 26 },
-} as const;
-
-// --- Il nome nel testo --------------------------------------------------------------------------
-
-export const segnaposto = '[nome]';
-
-/**
- * Come `private.con_nome` (0083): il nome al posto di [nome], in un passaggio solo; senza nome si
- * toglie anche la virgola o lo spazio prima. Un test la confronta con i casi del database.
- */
-export function conNome(testo: string, nome: string | null): string {
-  if (!testo.includes(segnaposto)) return testo;
-  const pulito = (nome ?? '').trim();
-  if (pulito) return testo.split(segnaposto).join(pulito);
-  const resto = testo
-    .replace(/[,\s]*\[nome\]/g, '')
-    .replace(/^[\s,;:.!?-]+/, '')
-    .trim();
-  const [prima = '', ...altre] = resto;
-  return prima.toUpperCase() + altre.join('');
-}
-
-/** Il segno di uomo o donna unito a un'emoji ("💇‍♂️"), con il carattere invisibile che li unisce. */
-const GENERE_EMOJI = /\u200d[\u2640\u2642]\ufe0f?/g;
-
-/**
- * Il testo come si salva: una riga pulita, con "[Nome]" o "[ nome ]" scritti nel modo giusto. Il
- * database non accetta caratteri invisibili: "💇‍♂️" diventa "💇", non due segni staccati.
- */
-export function testoDaSalvare(testo: string): string {
-  return (rigaPulita(testo.replace(GENERE_EMOJI, '')) ?? '').replace(
-    /\[\s*nome\s*\]/gi,
-    segnaposto,
-  );
-}
-
-/** Mette [nome] dove c'è il cursore, staccato da quello che ha intorno. */
-export function mettiNome(testo: string, cursore: number): string {
-  const prima = testo.slice(0, cursore);
-  const dopo = testo.slice(cursore);
-  return `${prima}${/\S$/.test(prima) ? ' ' : ''}${segnaposto}${/^[\p{L}\p{N}]/u.test(dopo) ? ' ' : ''}${dopo}`;
-}
-
-const lungo = (testo: string) => [...testo].length;
-
-function erroreTesto(testo: string, campo: 'titolo' | 'testo'): string | null {
-  const { min, max } = limitiAvviso[campo];
-  const pulito = testoDaSalvare(testo);
-  // Anche una parentesi sola: "[nome" lasciato a metà arriverebbe così a tutti.
-  if (/[[\]]/.test(pulito.split(segnaposto).join(''))) {
-    return `Tra parentesi quadre si può scrivere solo ${segnaposto}.`;
-  }
-  if (lungo(pulito) > max) return `Al massimo ${max} caratteri.`;
-  // Chi non ha scritto il nome deve leggere comunque qualcosa.
-  if (lungo(pulito) < min || lungo(conNome(pulito, null)) < min) {
-    return `Almeno ${min} caratteri, oltre al nome.`;
-  }
-  return null;
-}
 
 // --- Lettura e salvataggio ----------------------------------------------------------------------
 
@@ -164,6 +103,8 @@ export async function leggiAvvisiSalone(client: ClientSupabase): Promise<AvvisiS
   return {
     // Un avviso pronto di una versione futura del database si salta: l'app non saprebbe spiegarlo.
     pronti: r.pronti.flatMap((v) => daRigaPronto(v) ?? []),
+    programmati: programmatiDa(r.programmati),
+    conclusi: conclusiDa(r.conclusi),
     emailAlGiorno: numeroDi(r.email_al_giorno) ?? 0,
     // Una lettura senza il campo viene da un database di prima della 0084: vale il valore di partenza.
     perCliente: numeroDi(r.avvisi_per_cliente) ?? 2,
@@ -201,7 +142,8 @@ export function useAvvisiSalone() {
   const idUtente = useSessione().sessione?.user.id ?? null;
   // Letto qui e non solo nell'intervallo: la rete può cadere durante la lettura di un'altra schermata.
   const senzaRete = useSoloLettura();
-  return useQuery({
+  const inVista = useIsFocused();
+  const lettura = useQuery({
     queryKey: chiaviGestionale.avvisi(idUtente ?? ''),
     queryFn: async () => {
       try {
@@ -221,8 +163,23 @@ export function useAvvisiSalone() {
     retry: riprovaSeServe,
     // Caduta la rete si può solo guardare: si riprova da soli, altrimenti chi sta scrivendo un testo
     // non potrebbe più salvarlo anche a rete tornata.
-    refetchInterval: (q) => (q.state.data && senzaRete ? intervalloSenzaRete : false),
+    // Con un avviso che sta per partire o in invio si segue com'è andata.
+    // Solo con la schermata in vista: le altre schede restano montate.
+    refetchInterval: (q) =>
+      !q.state.data || !inVista
+        ? false
+        : senzaRete
+          ? intervalloSenzaRete
+          : ritmoAvvisi(q.state.data),
   });
+  // Tornando alla schermata si vede com'è adesso, senza aspettare il ritmo.
+  const eraInVista = useRef(inVista);
+  const { refetch } = lettura;
+  useEffect(() => {
+    if (inVista && !eraInVista.current) void refetch();
+    eraInVista.current = inVista;
+  }, [inVista, refetch]);
+  return lettura;
 }
 const intervalloSenzaRete = 10_000;
 
@@ -231,13 +188,20 @@ const intervalloSenzaRete = 10_000;
  * si riesce a saperlo in fretta. Un tentativo solo: chi ha toccato il pulsante sta aspettando.
  */
 export function useVerificaAvviso() {
+  const rileggi = useRileggiAvvisi();
+  return async (tipo: TipoPronto): Promise<AvvisoPronto | null> =>
+    (await rileggi())?.pronti.find((p) => p.tipo === tipo) ?? null;
+}
+
+/** Com'è adesso l'elenco, o `null` se non si riesce a saperlo in fretta. */
+export function useRileggiAvvisi() {
   const client = useQueryClient();
   const idUtente = useSessione().sessione?.user.id ?? null;
-  return async (tipo: TipoPronto): Promise<AvvisoPronto | null> => {
+  return async (): Promise<AvvisiSalone | null> => {
     try {
       const dati = await entro(secondiVerifica, () => leggiAvvisiSalone(supabase()));
       if (idUtente) client.setQueryData(chiaviGestionale.avvisi(idUtente), dati);
-      return dati.pronti.find((p) => p.tipo === tipo) ?? null;
+      return dati;
     } catch {
       return null;
     }
@@ -434,13 +398,9 @@ export function stessoAvviso(a: AvvisoPronto, b: AvvisoPronto): boolean {
 }
 
 /** Dopo un conflitto: i campi cambiati qui restano, gli altri prendono i valori di adesso. */
-export function unisciPronto(
-  scritti: ValoriPronto,
-  base: ValoriPronto,
-  nuovi: ValoriPronto,
-): ValoriPronto {
+export function unisciValori<V extends object>(scritti: V, base: V, nuovi: V): V {
   const cambiati = Object.fromEntries(
-    Object.entries(scritti).filter(([k, v]) => v !== base[k as keyof ValoriPronto]),
+    Object.entries(scritti).filter(([k, v]) => v !== base[k as keyof V]),
   );
   return { ...nuovi, ...cambiati };
 }

@@ -1,10 +1,11 @@
-// Avvisi (schermata 33): i cinque avvisi pronti. Toccando la riga si cambiano; la levetta li accende
+// Avvisi (schermata 33): i cinque pronti, quelli scritti a mano e il "+" per scriverne uno. Toccando la riga si cambiano; la levetta li accende
 // e li spegne. Accendere scrive a molte persone, quindi prima si rilegge il testo in un pannello;
 // spegnere è subito. Senza rete si guarda e basta.
 import { router, useIsFocused } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { diametroPulsanteNuovo, PulsanteNuovo } from '@/components/agenda/pulsante-nuovo';
 import { AvvisoInLinea } from '@/components/avviso';
 import { ErroreSezione } from '@/components/home/sezione';
 import { Icona, type NomeIcona } from '@/components/icona';
@@ -28,10 +29,12 @@ import {
   type TipoPronto,
 } from '@/lib/gestionale';
 import { ColonnaGestionale } from '@/lib/navigazione/colonna-gestionale';
+import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
 import { tema } from '@/theme';
 import { useInColonna } from '@/theme/scala-sito';
 
 import { PannelloAccendi } from './accendi';
+import { AvvisiScritti, InPartenza } from './scritti';
 
 const icona: Record<TipoPronto, NomeIcona> = {
   compleanno: 'compleanno',
@@ -47,6 +50,7 @@ export function ElencoAvvisi() {
   const salvataggio = useSalvaAvvisoPronto();
   const orologio = useMinutoSalone(useIsFocused());
   const verifica = useVerificaAvviso();
+  const spazioSotto = useSpazioSottoIlMenu();
   const [daAccendere, setDaAccendere] = useState<AvvisoPronto | null>(null);
   const [esito, setEsito] = useState<{ testo: string; tipo: 'errore' | 'informazione' } | null>(
     null,
@@ -107,65 +111,88 @@ export function ElencoAvvisi() {
   }
 
   return (
-    <ColonnaGestionale testID="avvisi" soloTesto={lettura.data === undefined && !lettura.isError}>
-      <View style={{ gap: tema.spazio.xs }}>
-        <Etichetta>Notifiche ai clienti</Etichetta>
-        <Titolo livello="m">Avvisi.</Titolo>
-        <Testo colore="testoSecondario">
-          Partono da soli, solo per chi ha acceso “Offerte e sorprese”. Rileggili prima di
-          accenderli.
-        </Testo>
-      </View>
-      {soloLettura ? (
-        <AvvisoInLinea tipo="informazione">{testoSenzaReteAvvisi}</AvvisoInLinea>
-      ) : null}
-      {esito ? <AvvisoInLinea tipo={esito.tipo}>{esito.testo}</AvvisoInLinea> : null}
-      {lettura.data ? (
-        <GruppoRighe testID="avvisi-pronti">
-          {lettura.data.pronti.map((avviso, i, tutti) => (
-            <RigaAvviso
-              key={avviso.tipo}
-              avviso={avviso}
-              // Mentre si salva la levetta mostra già la scelta nuova.
-              acceso={inCorso?.tipo === avviso.tipo ? inCorso.attivo : avviso.attivo}
-              // Mentre se ne salva uno le altre restano attive (sul sito perderebbero il fuoco): il
-              // secondo tocco lo ferma `occupato`.
-              ferma={soloLettura}
-              separatore={i < tutti.length - 1}
-              onApri={() => apri(avviso.tipo)}
-              onCambia={(attivo) => {
-                if (occupato.current) return;
-                if (attivo) setDaAccendere(avviso);
-                else void cambia(avviso, false);
-              }}
-            />
-          ))}
-        </GruppoRighe>
-      ) : lettura.isError ? (
-        <ErroreSezione onRiprova={() => void lettura.refetch()} testID="errore-avvisi" />
-      ) : (
-        <GruppoSkeleton etichetta="Caricamento degli avvisi">
-          <View style={{ gap: tema.spazio.xs }} testID="attesa-avvisi">
-            {[0, 1, 2, 3, 4].map((i) => (
-              <Skeleton key={i} altezza={tema.misura.campo + tema.spazio.s} raggio="riga" />
-            ))}
+    <View style={{ flex: 1 }}>
+      <ColonnaGestionale testID="avvisi" soloTesto={lettura.data === undefined && !lettura.isError}>
+        <View style={{ gap: tema.spazio.xs }}>
+          <Etichetta>Notifiche ai clienti</Etichetta>
+          <Titolo livello="m">Avvisi.</Titolo>
+          <Testo colore="testoSecondario">
+            Arrivano solo a chi ha acceso “Offerte e sorprese”.
+          </Testo>
+        </View>
+        {soloLettura ? (
+          <AvvisoInLinea tipo="informazione">{testoSenzaReteAvvisi}</AvvisoInLinea>
+        ) : null}
+        {esito ? <AvvisoInLinea tipo={esito.tipo}>{esito.testo}</AvvisoInLinea> : null}
+        {lettura.data && orologio.fuso ? (
+          <InPartenza avvisi={lettura.data.programmati} orologio={orologio} onEsito={setEsito} />
+        ) : null}
+        {lettura.data ? (
+          <View style={{ gap: tema.spazio.xs }}>
+            <Etichetta>Partono da soli</Etichetta>
+            <GruppoRighe testID="avvisi-pronti">
+              {lettura.data.pronti.map((avviso, i, tutti) => (
+                <RigaAvviso
+                  key={avviso.tipo}
+                  avviso={avviso}
+                  // Mentre si salva la levetta mostra già la scelta nuova.
+                  acceso={inCorso?.tipo === avviso.tipo ? inCorso.attivo : avviso.attivo}
+                  // Mentre se ne salva uno le altre restano attive (sul sito perderebbero il fuoco): il
+                  // secondo tocco lo ferma `occupato`.
+                  ferma={soloLettura}
+                  separatore={i < tutti.length - 1}
+                  onApri={() => apri(avviso.tipo)}
+                  onCambia={(attivo) => {
+                    if (occupato.current) return;
+                    if (attivo) setDaAccendere(avviso);
+                    else void cambia(avviso, false);
+                  }}
+                />
+              ))}
+            </GruppoRighe>
           </View>
-        </GruppoSkeleton>
-      )}
-      <PannelloAccendi
-        avviso={daAccendere}
-        orologio={orologio}
-        inCorso={inCorso !== null}
-        fermo={soloLettura}
-        altro="Cambia il testo"
-        onAccendi={(avviso) => void cambia(avviso, true)}
-        onAltro={(avviso) => {
-          setDaAccendere(null);
-          apri(avviso.tipo);
+        ) : lettura.isError ? (
+          <ErroreSezione onRiprova={() => void lettura.refetch()} testID="errore-avvisi" />
+        ) : (
+          <GruppoSkeleton etichetta="Caricamento degli avvisi">
+            <View style={{ gap: tema.spazio.xs }} testID="attesa-avvisi">
+              {[0, 1, 2, 3, 4].map((i) => (
+                <Skeleton key={i} altezza={tema.misura.campo + tema.spazio.s} raggio="riga" />
+              ))}
+            </View>
+          </GruppoSkeleton>
+        )}
+        {lettura.data && orologio.fuso ? (
+          <AvvisiScritti dati={lettura.data} orologio={orologio} onApri={() => setEsito(null)} />
+        ) : null}
+        {/* L'ultima riga si ferma sopra il "+". */}
+        <View style={{ height: diametroPulsanteNuovo }} />
+        <PannelloAccendi
+          avviso={daAccendere}
+          orologio={orologio}
+          inCorso={inCorso !== null}
+          fermo={soloLettura}
+          altro="Cambia il testo"
+          onAccendi={(avviso) => void cambia(avviso, true)}
+          onAltro={(avviso) => {
+            setDaAccendere(null);
+            apri(avviso.tipo);
+          }}
+          onChiudi={() => setDaAccendere(null)}
+        />
+      </ColonnaGestionale>
+      <PulsanteNuovo
+        etichetta="Scrivi un avviso"
+        testID="nuovo-avviso"
+        onPress={() => {
+          setEsito(null);
+          router.push('/avvisi/nuovo');
         }}
-        onChiudi={() => setDaAccendere(null)}
+        disattivato={soloLettura || lettura.data === undefined}
+        inBasso={spazioSotto + tema.spazio.s}
+        aDestra={tema.spazio.margineSchermata}
       />
-    </ColonnaGestionale>
+    </View>
   );
 }
 

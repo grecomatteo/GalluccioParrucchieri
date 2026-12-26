@@ -84,6 +84,9 @@ export const chiaviGestionale = {
   categorie: (idUtente: string) => ['gestionale', idUtente, 'categorie'] as const,
   /** Gli avvisi ai clienti: pronti, programmati e conclusi. */
   avvisi: (idUtente: string) => ['gestionale', idUtente, 'avvisi'] as const,
+  /** Quanti riceverebbero un avviso, per la scelta di "a chi". */
+  anteprimaAvviso: (idUtente: string, scelta: string) =>
+    ['gestionale', idUtente, 'anteprima-avviso', scelta] as const,
   avvisiTelegram: (idUtente: string) => ['gestionale', idUtente, 'avvisi-telegram'] as const,
   /** "Chi viene?": i clienti trovati per un testo (già pulito con `testoDaCercare`). */
   clienti: (idUtente: string, testo: string) => ['gestionale', idUtente, 'clienti', testo] as const,

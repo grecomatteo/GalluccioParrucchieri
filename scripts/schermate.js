@@ -1113,6 +1113,70 @@ function fotoFinta(url) {
 }
 
 // Chi può entrare (rpc staff, solo proprietario): Luigi con la sua scheda, i barbieri con la loro.
+const idScritto = (n) => `a10000${String(n).padStart(2, '0')}-0000-4000-8000-000000000000`;
+
+/** Un avviso scritto a mano: 0 sta per partire, 1 e 2 programmati, 3 in invio, dal 4 conclusi. */
+function avvisoScritto(n) {
+  const minuti = 60_000;
+  const giorno = 24 * 60 * minuti;
+  const partenza = [4 * minuti, giorno, 12 * giorno, -2 * minuti][n] ?? -(n - 3) * 9 * giorno;
+  const invio = new Date(adesso.getTime() + partenza);
+  const [titolo, testo, altro] = [
+    ['Due posti liberi oggi', 'Si sono liberati due posti nel pomeriggio: scegli il tuo.', {}],
+    [
+      'Novità in vetrina',
+      'Ciao [nome], sono arrivate le cere nuove. Passa a provarle quando vuoi.',
+      { azione: 'vetrina' },
+    ],
+    [
+      'Ti aspettiamo per le feste',
+      'Ciao [nome], le giornate prima di Natale si riempiono in fretta: prenota adesso.',
+      { a_chi: 'assenti', settimane: 5, azione: 'prenota' },
+    ],
+    [
+      'Luigi torna al lavoro',
+      'Da domani Luigi è di nuovo in salone: puoi prenotare con lui.',
+      {
+        a_chi: 'barbiere',
+        barbiere_id: barbieri[0].id,
+        barbiere: 'Luigi G.',
+        stato: 'in_invio',
+        inviati: 80,
+        saltati: 3,
+      },
+    ],
+    [
+      'Aperti anche lunedì',
+      'Questa settimana siamo aperti anche lunedì mattina: ti aspettiamo.',
+      { stato: 'inviato', inviati: 208, saltati: 6 },
+    ],
+    [
+      'Nuovo orario del sabato',
+      'Da questo mese il sabato apriamo alle 8:30, per chi preferisce venire presto.',
+      { stato: 'annullato' },
+    ],
+  ][Math.min(n, 5)];
+  return {
+    id: idScritto(n),
+    titolo,
+    testo,
+    azione: null,
+    email: false,
+    a_chi: 'tutti',
+    settimane: null,
+    barbiere_id: null,
+    barbiere: null,
+    invia_il: invio.toISOString(),
+    stato: 'programmato',
+    inviati: 0,
+    saltati: 0,
+    concluso_il: n >= 4 ? invio.toISOString() : null,
+    creato_il: '2026-11-01T08:00:00.123456+00:00',
+    versione: '2026-12-01T08:00:00.123456+00:00',
+    ...altro,
+  };
+}
+
 /** Gli avvisi pronti come li risponde `salone_avvisi`; `lunghi`: titolo e testo al massimo. */
 function avvisiSalone(lunghi) {
   const pronto = (tipo, titolo, testo, altro = {}) => ({
@@ -1163,8 +1227,12 @@ function avvisiSalone(lunghi) {
         { azione: 'prenota', ora: '11:00', settimane: 5, attivo: lunghi },
       ),
     ],
-    programmati: [],
-    conclusi: [],
+    programmati: lunghi
+      ? [avvisoScritto(0), avvisoScritto(1), avvisoScritto(2), avvisoScritto(3)]
+      : [avvisoScritto(1), avvisoScritto(2)],
+    conclusi: lunghi
+      ? [4, 5, 6, 7, 8, 9, 10].map(avvisoScritto)
+      : [avvisoScritto(4), avvisoScritto(5)],
     email_al_giorno: lunghi ? 10 : 0,
     adesso: adesso.toISOString(),
   };
@@ -1821,6 +1889,43 @@ const schermate = [
     staff: 'proprietario',
     azione: avvisoSbagliato,
   },
+  {
+    nome: 'gestionale-avvisi-scritti',
+    percorso: '/avvisi',
+    staff: 'proprietario',
+    stato: 'avvisi-lunghi',
+  },
+  { nome: 'gestionale-avviso-nuovo', percorso: '/avvisi/nuovo', staff: 'proprietario' },
+  {
+    nome: 'gestionale-avviso-nuovo-errori',
+    percorso: '/avvisi/nuovo',
+    staff: 'proprietario',
+    stato: 'conto-avviso-giu',
+    azione: scrittoSbagliato,
+  },
+  {
+    nome: 'gestionale-avviso-nuovo-conferma',
+    percorso: '/avvisi/nuovo',
+    staff: 'proprietario',
+    azione: inviaAdesso,
+  },
+  {
+    nome: 'gestionale-avviso-programmato',
+    percorso: `/avvisi/${idScritto(2)}`,
+    staff: 'proprietario',
+    stato: 'avvisi-lunghi',
+  },
+  {
+    nome: 'gestionale-avviso-in-invio',
+    percorso: `/avvisi/${idScritto(3)}`,
+    staff: 'proprietario',
+    stato: 'avvisi-lunghi',
+  },
+  {
+    nome: 'gestionale-avviso-concluso',
+    percorso: `/avvisi/${idScritto(4)}`,
+    staff: 'proprietario',
+  },
   { nome: 'gestionale-salone', percorso: '/salone', staff: 'proprietario' },
   { nome: 'gestionale-salone-barbiere', percorso: '/salone', staff: 'barbiere' },
   { nome: 'gestionale-caricamento', percorso: '/salone', staff: 'barbiere', stato: 'attesa' },
@@ -2285,6 +2390,29 @@ async function avvisoSbagliato(pagina) {
     .fill(`Auguri a te e a tutta la tua famiglia. ${'Vieni a trovarci. '.repeat(8)}`);
   await pagina.getByRole('button', { name: 'Salva avviso' }).click();
   await pagina.getByText('Al massimo 160 caratteri.').waitFor();
+}
+
+async function scrittoSbagliato(pagina) {
+  await campo(pagina, 'Titolo').fill('Due posti liberi oggi');
+  await pagina
+    .locator('textarea:visible[aria-label="Testo"]')
+    .fill('Ciao [nome], si sono liberati due posti nel pomeriggio.');
+  await pagina.getByText('Non riusciamo a contare').waitFor({ timeout: 20000 });
+  await pagina.getByRole('radio', { name: 'Clienti di un barbiere' }).click();
+  await pagina.getByRole('button', { name: 'Programma avviso' }).click();
+  await pagina.getByText('Scegli di quale barbiere.').first().waitFor();
+}
+
+async function inviaAdesso(pagina) {
+  await campo(pagina, 'Titolo').fill('Due posti liberi oggi');
+  await pagina
+    .locator('textarea:visible[aria-label="Testo"]')
+    .fill('Ciao [nome], si sono liberati due posti nel pomeriggio.');
+  await pagina.getByRole('radio', { name: 'Adesso' }).click();
+  await pagina.locator('[data-testid="conto-destinatari"]').waitFor();
+  await pagina.getByRole('button', { name: 'Invia adesso' }).click();
+  await pagina.locator('[data-testid="conferma-invia"]').waitFor();
+  await pagina.waitForTimeout(600);
 }
 
 async function apriEliminazione(pagina) {
@@ -2757,6 +2885,19 @@ async function backendFinto(contesto, stato, ruolo, inSospeso) {
       if (stato === 'errore-avvisi') return rispondiJson(route, { message: 'errore' }, 503);
       return rispondiJson(route, avvisiSalone(stato === 'avvisi-lunghi'));
     }
+    if (tabella === 'rpc/anteprima_avviso') {
+      if (stato === 'conto-avviso-giu') return rispondiJson(route, { message: 'errore' }, 503);
+      const { a_chi: aChi } = richiesta.postDataJSON();
+      return rispondiJson(route, {
+        destinatari: aChi === 'tutti' ? 214 : 12,
+        con_notifica: aChi === 'tutti' ? 180 : 9,
+        solo_email: 0,
+        email_in_tempo: 0,
+        gia_al_limite: 6,
+        senza_consenso: aChi === 'tutti' ? 58 : 31,
+      });
+    }
+    if (tabella === 'rpc/salva_avviso') return rispondiJson(route, avvisoScritto(0));
     if (tabella === 'rpc/mia_carta') {
       const usata = stato === 'carta-usata' && codiceChiesto;
       return rispondiJson(route, miaCarta(usata ? 'carta-appena-usata' : stato));
