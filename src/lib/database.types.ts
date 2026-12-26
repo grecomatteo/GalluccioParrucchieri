@@ -1211,6 +1211,7 @@ export type Database = {
         Args: { giorno: string; non_venuti: string[]; venuti: string[] };
         Returns: Json;
       };
+      conferma_registrazione: { Args: { prova?: string }; Returns: boolean };
       contenuti_home: { Args: Record<PropertyKey, never>; Returns: Json };
       crea_serie: {
         Args: {

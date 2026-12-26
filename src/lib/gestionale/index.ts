@@ -52,6 +52,7 @@ export * from './chiusure';
 export * from './clienti';
 export * from './elenco-clienti';
 export * from './errori';
+export * from './file-foto';
 export * from './fine-giornata';
 export * from './griglia';
 export * from './impostazioni';

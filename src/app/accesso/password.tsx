@@ -1,7 +1,7 @@
 // Password dimenticata: prima l'email, poi il codice arrivato per email e la nuova password.
 // Il codice vale una volta sola: dopo averlo verificato, un nuovo tentativo salva solo la password.
 import { Stack } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { AvvisoInLinea } from '@/components/avviso';
 import { AzioneTesto } from '@/components/azione-testo';
@@ -14,6 +14,10 @@ import { TitoloPagina } from '@/components/titolo-pagina';
 import { Testo, Titolo } from '@/components/testo';
 import { cambiaPassword, recuperaPassword, verificaCodiceRecupero } from '@/lib/accesso/azioni';
 import { durataCodiceMinuti, useAttesa } from '@/lib/accesso/attesa';
+import {
+  dimenticaEmailPassata,
+  emailPassataAllaRegistrazione,
+} from '@/lib/accesso/email-in-attesa';
 import { RigaNuovoCodice } from '@/lib/accesso/riga-nuovo-codice';
 import { validaEmail, validaPassword } from '@/lib/accesso/validazione';
 import { useEsciDallAccesso } from '@/lib/navigazione/dopo-accesso';
@@ -26,7 +30,9 @@ export function generateMetadata() {
 }
 
 export default function PasswordDimenticata() {
-  const [email, setEmail] = useState('');
+  // L'email arriva dal codice della registrazione, se si viene da lì: si usa una volta sola.
+  const [email, setEmail] = useState(emailPassataAllaRegistrazione);
+  useEffect(() => dimenticaEmailPassata(), []);
   const [codiceInviato, setCodiceInviato] = useState(false);
   const [codice, setCodice] = useState('');
   const [codiceVerificato, setCodiceVerificato] = useState(false);

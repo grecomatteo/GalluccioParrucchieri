@@ -216,6 +216,7 @@ describe('pulizia del registro degli accessi', () => {
     const testo = fs.readFileSync(script, 'utf8');
     expect(testo).toMatch(/select private\.pulisci_serie\(\)/);
     expect(testo).toMatch(/select private\.pulisci_fedelta\(\)/);
+    expect(testo).toMatch(/select private\.togli_registrazioni_scadute\(\)/);
   });
 
   test('ogni notte toglie gli avvisi ricevuti da più di 90 giorni (tappa 5)', () => {
