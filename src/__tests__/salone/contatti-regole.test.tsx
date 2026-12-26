@@ -461,6 +461,7 @@ describe('righe di Salone', () => {
       'foto',
       'vetrina',
       'numeri',
+      'calendari',
       'account',
     ]);
   });

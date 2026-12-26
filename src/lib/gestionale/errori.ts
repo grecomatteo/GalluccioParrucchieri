@@ -219,6 +219,27 @@ const perHint: Record<string, (c: ContestoErrore) => Testo> = {
     titolo: 'Scegli un giorno dopo la data precedente',
     testo: 'Le date prima di questo appuntamento restano: la prima data nuova viene dopo.',
   }),
+  // Calendari collegati (0088).
+  troppi_calendari: () => ({
+    azione: 'ricarica',
+    titolo: 'Hai già cinque calendari collegati',
+    testo: 'Scollegane uno che non usi più, poi riprova.',
+  }),
+  scheda_mancante: () => ({
+    azione: 'ricarica',
+    titolo: 'Il tuo account non è collegato a un barbiere',
+    testo: 'Lo collega il proprietario, da Chi può entrare.',
+  }),
+  solo_proprietario: () => ({
+    azione: 'ricarica',
+    titolo: 'Tutto il salone lo collega solo il proprietario',
+    testo: 'Puoi collegare i tuoi appuntamenti.',
+  }),
+  calendario_non_trovato: () => ({
+    azione: 'ricarica',
+    titolo: 'Questo calendario non è più collegato',
+    testo: 'Ti mostriamo quelli di adesso.',
+  }),
   parametri_non_validi: () => ({
     azione: 'ricarica',
     titolo: 'Richiesta non valida',

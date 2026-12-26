@@ -59,6 +59,8 @@ Per l'avviso Sweego riceve indirizzo, nome e data di eliminazione (riga qui sott
 
 Il calendario del telefono: l'app non lo legge e non invia niente. L'evento lo crea il modulo di sistema, e sul sito il file `.ics` nasce sul dispositivo (T2-09).
 
+I **calendari collegati** dello staff (T5-11) sono un'altra cosa: li legge un servizio esterno (righe sopra). Lo dicono l'informativa dei clienti e la schermata, prima di creare l'indirizzo. L'indirizzo si vede una volta sola e si spegne con Scollega.
+
 Nei **Numeri del salone** (T5-10, migrazione 0087) il proprietario vede quanti appuntamenti ha avuto ogni barbiere, e nient'altro per persona: niente mancati né clienti nuovi. Va nell'informativa dello staff.
 
 La quota giornaliera di Sweego è condivisa tra le email delle notifiche e i codici di Auth ([produzione](produzione.md#postino-delle-notifiche)). Non riguarda l'informativa, ma va considerata quando si sceglie il piano.

@@ -1,7 +1,7 @@
 // Le righe di Salone (schermata 35), in gruppi. Una riga senza rotta è spenta: c'è, con "Arriva
 // nella prossima versione", e si accende nella PR che porta la sua schermata (piano della tappa 3,
 // PR 18 – 21, e della tappa 4, PR 18, per la carta; tappa 5 per foto, vetrina, numeri e calendari).
-// Il barbiere vede solo gli orari (in sola lettura) e il suo account (F1-07).
+// Il barbiere vede solo gli orari (in sola lettura), i suoi calendari (T5-11) e il suo account (F1-07).
 import type { NomeIcona } from '@/components/icona';
 import type { Ruolo } from '@/lib/ruolo';
 
@@ -25,6 +25,7 @@ export type VoceSalone = {
     | '/salone/foto'
     | '/salone/vetrina'
     | '/salone/numeri'
+    | '/salone/calendari'
     | null;
   /** Anche il barbiere la vede. */
   barbiere: boolean;
@@ -129,8 +130,8 @@ const gruppi: readonly (readonly VoceSalone[])[] = [
       titolo: 'Calendari collegati',
       descrizione: 'Gli appuntamenti nel calendario del telefono',
       icona: 'sincronizza',
-      rotta: null,
-      barbiere: false,
+      rotta: '/salone/calendari',
+      barbiere: true,
     },
   ],
   [
