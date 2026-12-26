@@ -73,6 +73,7 @@ before(async () => {
   await admin.connect();
   await q(`alter role postino login password '${PASSWORD_LOCALE}'`);
   await q(`delete from auth.users where email like '%@inattivi.test'`);
+  await q('delete from private.email_di_righe_tolte');
   const u = new URL(URL_ADMIN);
   pool = new pg.Pool({
     host: u.hostname,
@@ -87,6 +88,7 @@ before(async () => {
 
 after(async () => {
   await q(`delete from auth.users where email like '%@inattivi.test'`);
+  await q('delete from private.email_di_righe_tolte');
   await pool.end();
   await admin.end();
   await smtp.chiudi();

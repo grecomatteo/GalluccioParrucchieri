@@ -665,6 +665,25 @@ test('decidi: email rimandata conta il tentativo solo se anche la push ha avuto 
   assert.equal(d.azione, 'rimandata');
 });
 
+test('decidi: notifica rimandata non conta il tentativo, tranne se l’altro canale è andato o fallito', () => {
+  const push = { tipo: 'rimandata', errore: 'rimandata: HTTP 503' } as const;
+  const n = notifica({ email: 'a@b.it' });
+  const domani = new Date('2027-01-13T07:00:00Z');
+  const sola = decidi(notifica({ email: null }), push, { tipo: 'non_richiesta' });
+  assert.deepEqual([sola.azione, 'dopo' in sola && sola.dopo], ['rimandata', null]);
+  const tutte = decidi(n, push, { tipo: 'rimandata', errore: 'tetto', dopo: domani });
+  assert.deepEqual(
+    [tutte.azione, 'dopo' in tutte && tutte.dopo],
+    ['rimandata', null],
+    'la notifica non aspetta domani per il tetto delle email',
+  );
+  assert.equal(decidi(n, push, { tipo: 'inviata' }).azione, 'parziale');
+  const rinuncia = { tipo: 'definitivo', errore: 'tetto pieno', nonProvata: true } as const;
+  assert.equal(decidi(n, push, rinuncia).azione, 'rimandata', 'nessun canale provato');
+  const persa = decidi(n, push, { tipo: 'definitivo', errore: 'indirizzo rifiutato' });
+  assert.deepEqual([persa.azione, 'riprova' in persa && persa.riprova], ['fallita', true]);
+});
+
 test("guardiano: almeno 5 minuti, e tre intervalli e un minuto se l'intervallo è lungo", () => {
   assert.equal(senzaGiriMassimoMs(30_000), 300_000);
   assert.equal(senzaGiriMassimoMs(600_000), 1_860_000);
