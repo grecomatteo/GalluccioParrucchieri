@@ -13,7 +13,7 @@ import { Pulsante } from '@/components/pulsante';
 import { Testata } from '@/components/testata';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import { Testo, Titolo } from '@/components/testo';
-import { registrati } from '@/lib/accesso/azioni';
+import { nuovaProva, registrati } from '@/lib/accesso/azioni';
 import {
   dimenticaEmailPassata,
   emailPassataAllaRegistrazione,
@@ -90,10 +90,12 @@ export default function Registrazione() {
       return;
     }
     setInCorso(true);
-    const risposta = await registrati(esito.dati);
+    const prova = nuovaProva();
+    const risposta = await registrati({ ...esito.dati, prova });
     setInCorso(false);
     if (!risposta.ok) return setErrore(risposta.messaggio);
-    ricordaEmail(esito.dati.email);
+    const { email, password, nome, cognome, dataNascita } = esito.dati;
+    ricordaEmail(email, { password, prova, profilo: { nome, cognome, dataNascita } });
     router.push('/accesso/codice');
   }
 

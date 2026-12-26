@@ -187,7 +187,12 @@ function backend(r: Risposte = {}) {
 
 const fotoNuova = {
   tipo: 'nuova' as const,
-  foto: { uri: 'file:///cache/pronta.webp', formato: 'webp' as const },
+  foto: {
+    uri: 'file:///cache/pronta.webp',
+    formato: 'webp' as const,
+    larghezza: 1024,
+    altezza: 1024,
+  },
 };
 const percorsoAtteso = 'barbieri/3f2a9c00111142228333444455556666.webp';
 
@@ -223,7 +228,7 @@ describe('salvare', () => {
   it('foto nuova: caricata con un nome nuovo in WebP, poi la riga, poi cancellata la vecchia', async () => {
     const finto = backend();
     const esito = await salvaBarbiere(finto.client, dati({ foto: fotoNuova }), prima, opzioni);
-    expect(percorsoNuovo()).toMatch(/^barbieri\/[0-9a-f]{32}\.webp$/);
+    expect(percorsoNuovo('barbieri')).toMatch(/^barbieri\/[0-9a-f]{32}\.webp$/);
     const ordine = finto.chiamate.map((c) => c.tabella);
     expect(ordine.indexOf('storage:upload')).toBeLessThan(ordine.indexOf('barbieri'));
     expect(ordine.at(-1)).toBe('storage:remove');
@@ -343,7 +348,12 @@ describe('salvare', () => {
     const finto = backend();
     const esito = await salvaBarbiere(
       finto.client,
-      dati({ foto: { tipo: 'nuova', foto: { uri: 'blob:x', formato: 'jpeg' } } }),
+      dati({
+        foto: {
+          tipo: 'nuova',
+          foto: { uri: 'blob:x', formato: 'jpeg', larghezza: 1024, altezza: 1024 },
+        },
+      }),
       prima,
       opzioni,
     );

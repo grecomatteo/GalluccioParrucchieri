@@ -226,21 +226,26 @@ async function consensiConApi({ query, q, verifica }) {
       const verificato = await chiama('/auth/v1/verify', {
         corpo: { type: tipo, email, token: codice.json.email_otp },
       });
+      // La stessa conferma toglie anche la password scelta prima (0091): i due trigger insieme.
+      const [senzaPassword] = query(
+        `select coalesce(encrypted_password, '') = '' from auth.users where id = ${q(id)}`,
+      );
       const riacceso = await chiama('/rest/v1/rpc/cambia_consenso', {
         token: verificato.json.access_token,
         corpo: { quale: 'promozioni', valore: true, testo: 2 },
       });
-      conferme.push({ tipo, prima, stato: riacceso.stato, dopo: storia(id) });
+      conferme.push({ tipo, prima, senzaPassword, stato: riacceso.stato, dopo: storia(id) });
     }
     verifica(
       conferme.every(
         (c) =>
           c.prima === 'promozioni t registrazione 2' &&
+          c.senzaPassword === 't' &&
           c.stato === 200 &&
           c.dopo ===
             'promozioni t registrazione 2, promozioni f registrazione -, promozioni t app 2',
       ),
-      'Auth vero: la conferma con il codice o con “Password dimenticata” spegne la spunta, l’app la riaccende',
+      'Auth vero: la conferma con il codice o con “Password dimenticata” spegne la spunta e toglie la password, l’app riaccende la spunta',
       JSON.stringify(conferme),
     );
 
