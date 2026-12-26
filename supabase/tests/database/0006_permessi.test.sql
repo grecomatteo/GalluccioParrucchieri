@@ -5,7 +5,7 @@
 begin;
 \ir ../aiuti.psql
 
-select plan(172);
+select plan(177);
 
 select tables_are('public', array[
   'appuntamenti', 'barbieri', 'barbieri_servizi', 'carte', 'categorie', 'chiusure', 'clienti_senza_app', 'dispositivi_notifiche', 'impostazioni_salone', 'lavori',
@@ -14,7 +14,7 @@ select tables_are('public', array[
 select functions_are('public', array[
   'agenda_salone', 'aggiungi_staff', 'annulla_appuntamento', 'annullati_salone', 'anteprima_carta_fedelta', 'anteprima_chiusura', 'anteprima_serie',
   'appuntamenti_fuori_orario', 'appuntamento_salone', 'avvisi_telegram', 'cambia_consenso', 'cambia_serie', 'cerca_clienti', 'chiudi_e_annulla',
-  'chiusure_salone', 'collega_avvisi_telegram', 'conferma_giornata', 'contenuti_home', 'crea_serie', 'disiscrivi', 'elenco_clienti', 'elenco_lavori',
+  'chiusure_salone', 'collega_avvisi_telegram', 'conferma_giornata', 'conferma_registrazione', 'contenuti_home', 'crea_serie', 'disiscrivi', 'elenco_clienti', 'elenco_lavori',
   'elenco_vetrina', 'elimina_account', 'elimina_cliente_senza_app', 'elimina_periodo', 'elimina_servizio', 'esporta_miei_dati', 'ferma_serie',
   'festivita_proposte', 'fine_giornata', 'giornate_da_confermare', 'mia_carta', 'miei_appuntamenti', 'mio_codice_premio', 'mio_ruolo', 'orari_liberi',
   'orari_liberi_salone', 'orari_salone', 'ordina_categorie', 'ordina_prodotti', 'primi_posti_liberi', 'registra_dispositivo', 'riapri_chiusura',
@@ -79,6 +79,12 @@ select ok(has_function_privilege('authenticated', 'private.file_pubblico_in_uso(
           and not has_function_privilege('anon', 'private.file_pubblico_in_uso(text)', 'execute')
           and not has_function_privilege('anon', 'private.percorso_pubblico_valido(text)', 'execute'),
   'i controlli delle policy di Storage: solo gli utenti collegati');
+-- Password mai confermata (0091): l'hash messo da parte non lo legge nessun ruolo dell'API.
+select function_privs_are('public', 'conferma_registrazione', array['uuid'], 'anon', array[]::text[]);
+select function_privs_are('public', 'conferma_registrazione', array['uuid'], 'authenticated', array['EXECUTE']);
+select table_privs_are('private', 'registrazioni_da_completare', 'anon', array[]::text[]);
+select table_privs_are('private', 'registrazioni_da_completare', 'authenticated', array[]::text[]);
+select table_privs_are('private', 'registrazioni_da_completare', 'service_role', array[]::text[]);
 -- Orari liberi solo con un account (T2-10).
 select function_privs_are('public', 'orari_liberi', array['uuid', 'uuid', 'date', 'integer', 'uuid'], 'anon', array[]::text[]);
 select function_privs_are('public', 'primi_posti_liberi', array['uuid', 'uuid', 'uuid'], 'anon', array[]::text[]);
