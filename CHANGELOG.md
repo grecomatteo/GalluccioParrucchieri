@@ -33,7 +33,7 @@ Ogni taglio dà un timbro e la carta piena vale uno sconto in salone.
 
 ## 0.3.1 · Correzioni dopo la prova (26 dicembre 2026)
 
-Dal [report di prova della 0.3.0](docs/prove/report/REPORT-0.3.0-2026-12-23.md). Sul telefono resta da rivedere una cosa: il trascinamento dei barbieri con il dito (P29), nella [prova della 0.4.0](docs/guida/prova-tappa-4.md#i-barbieri-in-ordine). Nel codice ci sono già parti della fedeltà: si raccontano nella 0.4.0.
+Dal [report di prova della 0.3.0](docs/prove/report/REPORT-0.3.0-2026-12-23.md). Il trascinamento dei barbieri con il dito (P29) è stato riprovato su iPhone con la 0.4.0: a posto. Nel codice ci sono già parti della fedeltà: si raccontano nella 0.4.0.
 
 - **Home senza rete**: "Dati non aggiornati" compare subito sul sito e, sul telefono, appena si torna sulla Home, anche se i dati hanno meno di 5 minuti (P2).
 - **Sessione finita**: "Accedi di nuovo" porta davvero all'accesso; se la sessione finisce mentre si usa l'app, l'accesso dice perché e poi si torna dov'era. Vale anche per il gestionale (P4).

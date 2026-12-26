@@ -114,7 +114,13 @@ function Stato() {
   }
 
   const { bot, collegatoIl, chatFinale } = stato.data;
-  const avvisoErrore = errore ? <AvvisoInLinea>{testoErrore(errore)}</AvvisoInLinea> : null;
+  const avvisoErrore = errore ? (
+    <AvvisoInLinea>{testoErrore(errore)}</AvvisoInLinea>
+  ) : soloLettura ? (
+    <AvvisoInLinea tipo="informazione">
+      Senza rete il collegamento non si può cambiare.
+    </AvvisoInLinea>
+  ) : null;
 
   if (collegatoIl) {
     const giorno = giornoCollegamento(collegatoIl);
