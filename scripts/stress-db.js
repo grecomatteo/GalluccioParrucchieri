@@ -580,7 +580,8 @@ select count(*) from public.appuntamenti where cliente_id is null and cliente_se
 function congedaBarbieriFedelta() {
   query(`
 create temporary table congedati as select id from public.barbieri
-where nome like 'Stress Fedeltà%' or nome like 'Stress Conferma%' or nome like 'Stress Collega%';
+where nome like 'Stress Fedeltà%' or nome like 'Stress Conferma%' or nome like 'Stress Collega%'
+   or nome like 'Stress Poltrona%';
 update public.barbieri set attivo = false where id in (select id from congedati);
 delete from public.orari_settimanali where barbiere_id in (select id from congedati);`);
 }

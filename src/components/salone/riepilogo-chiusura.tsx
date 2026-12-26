@@ -140,6 +140,7 @@ function Riepilogo({ dati, r }: { dati: OrariDelSalone; r: RiepilogoChiusura }) 
 
   return (
     <Contenitore
+      avviso={avviso}
       piede={
         daRiaprire ? (
           <Pulsante
@@ -402,9 +403,18 @@ function NonTrovata() {
   );
 }
 
-function Contenitore({ children, piede }: { children: ReactNode; piede?: ReactNode }) {
+function Contenitore({
+  children,
+  piede,
+  avviso,
+}: {
+  children: ReactNode;
+  piede?: ReactNode;
+  /** L'avviso in cima alla pagina: quando compare ci si torna. */
+  avviso?: unknown;
+}) {
   return (
-    <SchermataModulo spazioInFondo={useSpazioSottoIlMenu()} piede={piede}>
+    <SchermataModulo spazioInFondo={useSpazioSottoIlMenu()} piede={piede} inCimaQuando={avviso}>
       {children}
     </SchermataModulo>
   );

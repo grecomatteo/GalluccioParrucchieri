@@ -297,6 +297,21 @@ describe('giorni', () => {
     expect(chiamate('conferma_giornata')).toEqual([]);
   });
 
+  it('senza cliente la domanda non promette il timbro e l’esito dice che non c’è stato', async () => {
+    righe[oggi] = [
+      riga('1', { cliente: null, cliente_id: null, stato: 'mancato', confermato: true }),
+    ];
+    correggi = () => ok({ timbro: 'nessuno', versione: '2026-12-10T19:00:00+00:00' });
+    await apri();
+    await fireEvent.press(await screen.findByTestId('correggi-1'));
+    expect(await screen.findByTestId('domanda-presenza')).toHaveTextContent(
+      /Qui non c’è più il cliente: la carta non cambia\./,
+    );
+    expect(screen.queryByText(/prende il timbro/)).toBeNull();
+    await fireEvent.press(screen.getByTestId('correzione-conferma'));
+    expect(await screen.findByText(/quindi niente timbro/)).toBeOnTheScreen();
+  });
+
   it('gli appuntamenti oltre il limite portano al loro giorno', async () => {
     oltre = [
       { appuntamento_id: 'x', inizio: '2026-11-20T09:00:00Z', cliente: 'Ivo T.', cliente_id: 'c' },

@@ -39,7 +39,9 @@ declare
   nuovo uuid := tests.crea_utente(chi || '@example.com', jsonb_build_object('nome', initcap(chi), 'consenso_promozioni', true));
 begin
   update auth.users set email_confirmed_at = now() where auth.users.id = nuovo;
+  -- La conferma spegne il consenso della registrazione (0090): come fa l'app, si riaccende dopo.
   perform tests.come(nuovo);
+  perform public.cambia_consenso('promozioni', true);
   perform public.cambia_consenso('abitudini', true);
   perform tests.come_amministratore();
   if telefono then
@@ -202,6 +204,10 @@ select tests.come_amministratore();
 select is(pg_temp.dopo('select 1', 'assenti'), 'ada:1:-', 'con tutti e due parte');
 select is(pg_temp.dopo(format('update auth.users set email_confirmed_at = null where id = %L', :'ada')), 'annullata indirizzo non confermato', 'indirizzo_non_confermato_scartato');
 update auth.users set email_confirmed_at = now() where id = :'ada';
+select tests.come(:'ada');
+select public.cambia_consenso('promozioni', true) \g /dev/null
+select public.cambia_consenso('abitudini', true) \g /dev/null
+select tests.come_amministratore();
 select is(pg_temp.dopo('update public.avvisi_ricevuti set letto_il = now()'), 'annullata avviso già letto', 'gia_letto_non_si_spedisce');
 select is(pg_temp.dopo('update public.avvisi_ricevuti set scade_il = now()'), 'annullata avviso scaduto', 'scaduto in quest''istante: no');
 select is(pg_temp.dopo('update public.avvisi set stato = ''annullato'', concluso_il = now()'), 'annullata avviso annullato', 'fermato dal proprietario');

@@ -15,11 +15,33 @@ import {
 } from '@/lib/gestionale';
 import { tema } from '@/theme';
 
-type Domanda = { cliente: string; confermato: boolean; eraVenuto: boolean };
+type Domanda = {
+  cliente: string;
+  /** Senza cliente non c'è una carta: nessuna promessa di timbro. */
+  senzaCliente: boolean;
+  confermato: boolean;
+  eraVenuto: boolean;
+};
 
 export function titoloDomanda({ cliente, confermato, eraVenuto }: Domanda): string {
   if (!confermato) return `${cliente} è venuto?`;
   return eraVenuto ? 'Non è venuto?' : 'Era venuto?';
+}
+
+function testoDomanda({ cliente, senzaCliente, confermato, eraVenuto }: Domanda): string {
+  // Anche senza cliente il timbro già dato si toglie: il movimento sa su quale carta è.
+  if (confermato && eraVenuto) {
+    return `${cliente} è segnato come venuto. Se ha preso il timbro, lo togliamo dalla carta.`;
+  }
+  const nessunaCarta = 'Qui non c’è più il cliente: la carta non cambia.';
+  if (!confermato) {
+    return senzaCliente
+      ? nessunaCarta
+      : 'Se è venuto prende il timbro, a meno che la carta sia già piena.';
+  }
+  return `${cliente} è segnato come non venuto. ${
+    senzaCliente ? nessunaCarta : 'Se la carta non è piena, prende il timbro.'
+  }`;
 }
 
 export function testoErroreConferma(errore: unknown): string {
@@ -58,7 +80,7 @@ export function DomandaPresenza({
   onEsito,
   ...domanda
 }: PropsDomandaPresenza) {
-  const { cliente, confermato, eraVenuto } = domanda;
+  const { cliente, senzaCliente, confermato, eraVenuto } = domanda;
   const correggi = useCorreggiPresenza();
   const inVolo = useRef(false);
   // Se la domanda sparisce a metà, il pannello non resta bloccato come "occupato".
@@ -71,7 +93,7 @@ export function DomandaPresenza({
     correggi.mutate(
       { id, venuto, versione, giorno },
       {
-        onSuccess: (e) => onEsito(testoCorrezione(cliente, venuto, e.timbro), false),
+        onSuccess: (e) => onEsito(testoCorrezione(cliente, venuto, e.timbro, senzaCliente), false),
         onError: (errore) =>
           onEsito(
             // Qui è un appuntamento solo, non una lista in cui uno è passato a un altro.
@@ -91,13 +113,7 @@ export function DomandaPresenza({
   return (
     <View style={{ gap: tema.spazio.m }} testID="domanda-presenza">
       {conTitolo ? <Titolo livello="s">{titoloDomanda(domanda)}</Titolo> : null}
-      <Testo>
-        {!confermato
-          ? 'Se è venuto prende il timbro, a meno che la carta sia già piena.'
-          : eraVenuto
-            ? `${cliente} è segnato come venuto. Se ha preso il timbro, lo togliamo dalla carta.`
-            : `${cliente} è segnato come non venuto. Se la carta non è piena, prende il timbro.`}
-      </Testo>
+      <Testo>{testoDomanda(domanda)}</Testo>
       {confermato ? (
         <Pulsante
           titolo={eraVenuto ? 'Segna come non venuto' : 'Segna come venuto'}
@@ -154,6 +170,7 @@ export function PannelloCorrezione({
   const [occupato, setOccupato] = useState(false);
   const domanda = riga && {
     cliente: riga.cliente ?? 'Cliente',
+    senzaCliente: riga.cliente === null,
     confermato: riga.confermato,
     eraVenuto: riga.stato === 'svolto',
   };

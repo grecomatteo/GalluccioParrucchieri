@@ -23,6 +23,7 @@ delete from public.appuntamenti where cliente_id in ${NOSTRI};
 delete from auth.users where email like '%@avvisi.stress.test';
 delete from public.barbieri where nome = 'Stress avvisi';
 update public.avvisi_automatici set attivo = false, attivo_da = null, email = false;
+delete from private.onomastici where nome = 'stressfesta';
 ${ids.length ? `delete from private.account_eliminati where id in (${ids.map(q).join(',')});` : ''}`);
 }
 
@@ -425,11 +426,20 @@ update private.coda_notifiche set invia_dopo = now(), previsto_il = now() where 
       `update public.impostazioni_salone set fuso_orario = ${q(fuso)}; delete from private.coda_notifiche where avviso_ricevuto_id is not null;`,
     );
     // Oggi: gli appuntamenti di prova sono degli ultimi mesi, quindi "non ti vediamo" lavora davvero.
+    // E oggi è sempre l'onomastico di qualcuno: senza, il tempo dipendeva dal giorno del lancio (105 ms
+    // a Natale, 165 a Santo Stefano). La soglia vale per il giorno peggiore, tre tipi di avviso insieme.
+    query(`insert into private.onomastici (nome, mese, giorno)
+select 'stressfesta', extract(month from g), extract(day from g)
+from (select (${MEZZOGIORNO} at time zone 'Europe/Rome')::date as g) x
+where to_char(g, 'MM-DD') <> '02-29';
+-- Uno su otto festeggia, metà con un secondo nome: anche la ricerca del nome intero si misura.
+update public.profili set nome = case when id::text < '1' then 'Stressfesta' else 'Stressfesta Due' end
+where id in ${NOSTRI} and id::text < '2';`);
     query(`update public.avvisi_automatici set attivo = true, attivo_da = '2020-01-01'`);
     query(`select private.accoda_avvisi_alle(20000, ${MEZZOGIORNO})`);
     prova(
       'il motore con tutti i pronti accesi, dopo l’invio,',
-      150,
+      200,
       `select private.accoda_avvisi_alle(500, ${MEZZOGIORNO})`,
     );
     query(`update public.avvisi_automatici set attivo = false, attivo_da = null`);

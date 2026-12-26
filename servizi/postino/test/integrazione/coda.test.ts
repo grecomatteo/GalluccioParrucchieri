@@ -68,10 +68,11 @@ function postino(pool = poolPostino(), sito: string | null = null) {
 
 async function cliente(telefoni: number, promozioni = false) {
   const id = randomUUID();
+  // Con il consenso l'indirizzo nasce già confermato: confermarlo dopo lo spegnerebbe (0090).
   await q(
-    `insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, raw_app_meta_data, created_at, updated_at)
-     values ($1, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', $2, $3, '{}', now(), now())`,
-    [id, `${id}@postino.test`, { nome: 'Prova', consenso_promozioni: promozioni }],
+    `insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, raw_user_meta_data, raw_app_meta_data, created_at, updated_at)
+     values ($1, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', $2, case when $4 then now() end, $3, '{}', now(), now())`,
+    [id, `${id}@postino.test`, { nome: 'Prova', consenso_promozioni: promozioni }, promozioni],
   );
   const token: string[] = [];
   for (let i = 0; i < telefoni; i += 1) {
@@ -692,9 +693,7 @@ test('avviso: notifica a chi ha il telefono, email con il collegamento a chi non
   const conTelefono = await cliente(1, true);
   const senza = await cliente(0, true);
   const senzaConsenso = await cliente(1);
-  await q(`update auth.users set email_confirmed_at = now() where id = any ($1::uuid[])`, [
-    [conTelefono.id, senza.id, senzaConsenso.id],
-  ]);
+  await q(`update auth.users set email_confirmed_at = now() where id = $1`, [senzaConsenso.id]);
   const [prima] = await q<{ fuso_orario: string; tetto: number }>(
     'select fuso_orario, email_promozionali_al_giorno as tetto from public.impostazioni_salone',
   );

@@ -188,11 +188,15 @@ declare
   scritti integer;
   nuovi uuid[];
   occorrenze date[];
+  festeggiati text[];
 begin
+  if a.tipo = 'onomastico' then
+    select array_agg(o.nome) into festeggiati from private.onomastici o
+    where o.mese = extract(month from oggi) and o.giorno = extract(day from oggi);
+  end if;
   if (a.tipo = 'natale' and (extract(month from oggi) <> 12 or extract(day from oggi) <> 25))
      or (a.tipo = 'pasqua' and oggi <> private.pasqua(extract(year from oggi)::integer))
-     or (a.tipo = 'onomastico' and not exists (
-       select 1 from private.onomastici o where o.mese = extract(month from oggi) and o.giorno = extract(day from oggi))) then
+     or (a.tipo = 'onomastico' and festeggiati is null) then
     return 0;
   end if;
 
@@ -204,18 +208,17 @@ begin
     from public.profili p
     left join private.auguri_compleanno g on a.tipo = 'compleanno' and g.cliente_id = p.id
     left join private.ultime_visite(adesso) v on a.tipo = 'assenza' and v.cliente_id = p.id
-    -- Il nome intero ("Maria Teresa") vince sulla prima parola ("Maria").
-    left join private.onomastici o on a.tipo = 'onomastico'
-      and o.nome = coalesce(
-        (select x.nome from private.onomastici x where x.nome = p.nome_normalizzato),
-        split_part(p.nome_normalizzato, ' ', 1))
     where p.consenso_promozioni
       and case a.tipo
         -- Prima il mese, che costa poco: gli auguri cadono sempre nel mese di nascita.
         when 'compleanno' then extract(month from p.data_nascita) = extract(month from oggi)
           and private.giorno_auguri(p.data_nascita, extract(year from oggi)::integer) = oggi
           and (g.il is null or g.il < oggi - 300)
-        when 'onomastico' then o.mese = extract(month from oggi) and o.giorno = extract(day from oggi)
+        -- Il nome intero ("Maria Teresa") vince sulla prima parola ("Maria"). Prima i nomi di oggi, che
+        -- sono pochi: cercare la festa di ogni cliente costava il doppio.
+        when 'onomastico' then p.nome_normalizzato = any (festeggiati)
+          or (split_part(p.nome_normalizzato, ' ', 1) = any (festeggiati)
+              and not exists (select 1 from private.onomastici x where x.nome = p.nome_normalizzato))
         -- Sette giorni di finestra: accenderlo non scrive a chi manca da anni, e un giorno di fermo
         -- non perde nessuno.
         when 'assenza' then v.giorno between oggi - 7 * a.settimane - 6 and oggi - 7 * a.settimane
