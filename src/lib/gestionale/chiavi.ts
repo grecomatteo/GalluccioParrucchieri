@@ -70,6 +70,10 @@ export const chiaviGestionale = {
     ['gestionale', idUtente, 'chiusure', 'festivita', anno] as const,
   /** Chi può entrare: lo staff con le email, e le schede dei barbieri da collegare. */
   accessi: (idUtente: string) => ['gestionale', idUtente, 'accessi'] as const,
+  /** Le foto dei lavori, a pagine (anche quelle nascoste ai clienti). */
+  lavori: (idUtente: string) => ['gestionale', idUtente, 'lavori'] as const,
+  /** Tipi di taglio e reparti, anche spenti. */
+  categorie: (idUtente: string) => ['gestionale', idUtente, 'categorie'] as const,
   avvisiTelegram: (idUtente: string) => ['gestionale', idUtente, 'avvisi-telegram'] as const,
   /** "Chi viene?": i clienti trovati per un testo (già pulito con `testoDaCercare`). */
   clienti: (idUtente: string, testo: string) => ['gestionale', idUtente, 'clienti', testo] as const,
