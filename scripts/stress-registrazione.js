@@ -53,8 +53,8 @@ async function registrazioneConAuth({ query, q, verifica }) {
       `select nome || '|' || cognome || '|' || data_nascita || '|' || consenso_promozioni from public.profili where id = ${q(utente.id)}`,
     )[0];
     verifica(
-      profilo === 'Reg|Stress|1991-02-03|true' && senzaRegistrazione(metadati(utente.id)),
-      'Auth vero: i dati della registrazione vanno nel profilo e non restano nell’account',
+      profilo === 'Reg|Stress|1991-02-03|false' && senzaRegistrazione(metadati(utente.id)),
+      'Auth vero: i dati della registrazione vanno nel profilo, non restano nell’account, e la conferma spegne il consenso',
       `profilo ${profilo}, metadati ${JSON.stringify(metadati(utente.id))}`,
     );
 

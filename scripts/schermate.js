@@ -920,6 +920,89 @@ function annullatiDelGiorno(dal) {
   };
 }
 
+// Foto dei lavori: tipi di taglio di partenza della migrazione 0081, foto di ogni proporzione, una
+// nascosta, una senza barbiere e una con il permesso.
+const versioneFinta = '2026-12-08T17:05:12.123456+00:00';
+const categorieSalone = {
+  lavori: ['Sfumature', 'Barba', 'Classici', 'Disegni'].map((nome, i) => ({
+    id: `ca000001-0000-4000-8000-00000000000${i}`,
+    ambito: 'lavori',
+    nome,
+    attiva: i !== 3,
+    ordine: i + 1,
+    versione: versioneFinta,
+    usata: [12, 1, 0, 3][i],
+  })),
+  vetrina: ['Capelli', 'Barba', 'Cura'].map((nome, i) => ({
+    id: `ca000002-0000-4000-8000-00000000000${i}`,
+    ambito: 'vetrina',
+    nome,
+    attiva: true,
+    ordine: i + 1,
+    versione: versioneFinta,
+    usata: [3, 2, 0][i],
+  })),
+};
+// Vetrina: a millilitri, a grammi e a pezzo, un nome lungo e un prodotto nascosto.
+const prodottiSalone = [
+  ['Cera opaca a tenuta forte', 'Tenuta forte, finitura opaca.', 1400, 100, 'ml', 0],
+  ['Olio da barba', 'Ammorbidisce e profuma.', 1250, 30, 'ml', 1],
+  ['Polvere volumizzante', '', 990, 20.5, 'g', 0],
+  ['Pettine in legno', 'Fatto a mano.', 550, null, 'pezzo', 0],
+  ['Balsamo per barba e baffi al sandalo e cedro', '', 1800, 75, 'g', 1],
+].map(([nome, descrizione, prezzo, quantita, unita, c], i) => ({
+  id: `50000001-0000-4000-8000-00000000000${i}`,
+  foto: `prodotti/prodotto${i}.webp`,
+  larghezza: 1200,
+  altezza: 1200,
+  nome,
+  descrizione,
+  prezzo_centesimi: prezzo,
+  quantita,
+  unita,
+  categoria_id: categorieSalone.vetrina[c].id,
+  categoria: categorieSalone.vetrina[c].nome,
+  visibile: i !== 2,
+  ordine: i + 1,
+  versione: versioneFinta,
+}));
+const lavoriSalone = Array.from({ length: 11 }, (_, i) => {
+  const categoria = categorieSalone.lavori[i % 4];
+  const barbiere = i === 4 ? null : barbieri[i % barbieri.length];
+  const permesso = i % 3 === 1;
+  return {
+    id: `1a000001-0000-4000-8000-0000000000${String(i).padStart(2, '0')}`,
+    tipo: 'foto',
+    file: `lavori/lavoro${i}.webp`,
+    copertina: null,
+    larghezza: [1080, 1440, 1200][i % 3],
+    altezza: [1440, 1080, 1200][i % 3],
+    durata_secondi: null,
+    categoria_id: categoria.id,
+    categoria: categoria.nome,
+    barbiere_id: barbiere?.id ?? null,
+    barbiere: barbiere?.nome ?? null,
+    persona: permesso ? 'consenso' : 'nessuno',
+    consenso_il: permesso ? versioneFinta : null,
+    consenso_da: permesso ? 'Luigi' : null,
+    visibile: i !== 3,
+    creato_il: versioneFinta,
+    versione: versioneFinta,
+  };
+});
+
+/** Scritta nei metadati della foto scelta: il backend finto rifiuta un caricamento che la contiene. */
+const posizioneNellaFoto = 'GPS 40.7812 14.6374 Pixel 9';
+
+/** Una foto finta: due toni diversi per ogni file, nella misura chiesta. */
+function fotoFinta(url) {
+  const largo = Number(url.searchParams.get('width')) || 480;
+  const alto = Number(url.searchParams.get('height')) || 480;
+  const n = [...url.pathname].reduce((somma, c) => somma + c.charCodeAt(0), 0);
+  const tinta = 20 + (n % 30);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${largo}" height="${alto}" viewBox="0 0 100 100" preserveAspectRatio="none"><rect width="100" height="100" fill="hsl(${tinta} 14% ${22 + (n % 14)}%)"/><ellipse cx="50" cy="58" rx="26" ry="36" fill="hsl(${tinta} 18% ${42 + (n % 16)}%)"/></svg>`;
+}
+
 // Chi può entrare (rpc staff, solo proprietario): Luigi con la sua scheda, i barbieri con la loro.
 const personeStaff = [
   ['c0000001', 'Luigi', 'Galluccio', 'luigi@esempio.it', true, 0],
@@ -1720,6 +1803,117 @@ const schermate = [
     staff: 'proprietario',
     azione: disattivaBarbiere,
   },
+  { nome: 'gestionale-foto', percorso: '/salone/foto', staff: 'proprietario' },
+  {
+    nome: 'gestionale-foto-vuota',
+    percorso: '/salone/foto',
+    staff: 'proprietario',
+    stato: 'senza-lavori',
+  },
+  {
+    nome: 'gestionale-foto-caricamento',
+    percorso: '/salone/foto',
+    staff: 'proprietario',
+    stato: 'attesa-lavori',
+  },
+  {
+    nome: 'gestionale-foto-errore',
+    percorso: '/salone/foto',
+    staff: 'proprietario',
+    stato: 'errore-lavori',
+  },
+  { nome: 'gestionale-foto-nuova', percorso: '/salone/foto/nuova', staff: 'proprietario' },
+  {
+    nome: 'gestionale-foto-nuova-pronta',
+    percorso: '/salone/foto/nuova',
+    staff: 'proprietario',
+    azione: scegliFotoLavoro,
+  },
+  {
+    nome: 'gestionale-foto-lavoro',
+    percorso: `/salone/foto/${lavoriSalone[1].id}`,
+    staff: 'proprietario',
+  },
+  {
+    nome: 'gestionale-foto-togli',
+    percorso: `/salone/foto/${lavoriSalone[1].id}`,
+    staff: 'proprietario',
+    azione: apriTogliFoto,
+  },
+  { nome: 'gestionale-foto-tipi', percorso: '/salone/foto/tipi', staff: 'proprietario' },
+  {
+    nome: 'gestionale-foto-tipi-caricamento',
+    percorso: '/salone/foto/tipi',
+    staff: 'proprietario',
+    stato: 'attesa-categorie',
+  },
+  {
+    nome: 'gestionale-foto-tipi-errore',
+    percorso: '/salone/foto/tipi',
+    staff: 'proprietario',
+    stato: 'errore-categorie',
+  },
+  {
+    nome: 'gestionale-foto-tipi-spento',
+    percorso: '/salone/foto/tipi',
+    staff: 'proprietario',
+    azione: spegniTipo,
+  },
+  {
+    nome: 'gestionale-foto-tipi-nuovo',
+    percorso: '/salone/foto/tipi',
+    staff: 'proprietario',
+    azione: tipoDoppio,
+  },
+  {
+    nome: 'gestionale-vetrina',
+    percorso: '/salone/vetrina',
+    staff: 'proprietario',
+  },
+  {
+    nome: 'gestionale-vetrina-vuota',
+    percorso: '/salone/vetrina',
+    staff: 'proprietario',
+    stato: 'senza-prodotti',
+  },
+  {
+    nome: 'gestionale-vetrina-caricamento',
+    percorso: '/salone/vetrina',
+    staff: 'proprietario',
+    stato: 'attesa-prodotti',
+  },
+  {
+    nome: 'gestionale-vetrina-errore',
+    percorso: '/salone/vetrina',
+    staff: 'proprietario',
+    stato: 'errore-prodotti',
+  },
+  {
+    nome: 'gestionale-vetrina-nuovo',
+    percorso: '/salone/vetrina/nuovo',
+    staff: 'proprietario',
+  },
+  {
+    nome: 'gestionale-vetrina-nuovo-pronto',
+    percorso: '/salone/vetrina/nuovo',
+    staff: 'proprietario',
+    azione: compilaProdotto,
+  },
+  {
+    nome: 'gestionale-vetrina-prodotto',
+    percorso: `/salone/vetrina/${prodottiSalone[0].id}`,
+    staff: 'proprietario',
+  },
+  {
+    nome: 'gestionale-vetrina-ordine',
+    percorso: '/salone/vetrina/ordine',
+    staff: 'proprietario',
+  },
+  {
+    nome: 'gestionale-vetrina-reparti',
+    percorso: '/salone/vetrina/reparti',
+    staff: 'proprietario',
+  },
   {
     nome: 'gestionale-account-elimina',
     percorso: '/salone/account',
@@ -1974,6 +2168,71 @@ async function barbiereVuoto(pagina) {
   await pagina.evaluate(() => document.activeElement?.blur());
 }
 
+/** Una foto scelta dal computer, come quella di un telefono. */
+async function scegliUnaFoto(pagina) {
+  const base64 = await pagina.evaluate(() => {
+    const tela = document.createElement('canvas');
+    tela.width = 900;
+    tela.height = 1200;
+    const c = tela.getContext('2d');
+    c.fillStyle = '#4a4038';
+    c.fillRect(0, 0, 900, 1200);
+    c.fillStyle = '#8a7a68';
+    c.fillRect(200, 250, 500, 700);
+    return tela.toDataURL('image/jpeg').split(',')[1];
+  });
+  // Come una foto del telefono: dopo l'inizio del JPEG, un blocco EXIF con la posizione.
+  const jpeg = Buffer.from(base64, 'base64');
+  const exif = Buffer.from(`Exif\0\0${posizioneNellaFoto}`);
+  const testa = Buffer.from([0xff, 0xe1, (exif.length + 2) >> 8, (exif.length + 2) & 0xff]);
+  const buffer = Buffer.concat([jpeg.subarray(0, 2), testa, exif, jpeg.subarray(2)]);
+  const scelta = pagina.waitForEvent('filechooser');
+  await pagina.locator('[data-testid="scegli-foto"]:visible').click();
+  await (await scelta).setFiles({ name: 'foto.jpg', mimeType: 'image/jpeg', buffer });
+}
+
+/** La foto, la risposta sulla persona e il tipo di taglio: manca "Pubblica". */
+async function scegliFotoLavoro(pagina) {
+  await scegliUnaFoto(pagina);
+  await pagina.locator('[data-testid="persona-consenso"]').click();
+  await pagina.getByRole('radio', { name: categorieSalone.lavori[0].nome }).click();
+  await pagina.getByText('Foto pronta.').waitFor();
+}
+
+/** Un prodotto a grammi con tutto scritto: si legge il prezzo al chilo e manca "Metti in vetrina". */
+async function compilaProdotto(pagina) {
+  await scegliUnaFoto(pagina);
+  await pagina.getByText('Foto pronta.').waitFor();
+  await pagina.getByLabel('Nome', { exact: true }).fill('Balsamo per barba');
+  await pagina.getByLabel('Prezzo', { exact: true }).fill('9,90');
+  await pagina.getByRole('radio', { name: 'Grammi' }).click();
+  await pagina.getByLabel('Quanti grammi contiene').fill('75');
+  await pagina.getByRole('radio', { name: categorieSalone.vetrina[1].nome }).click();
+  await pagina.getByText(/132/).waitFor();
+}
+
+async function apriTogliFoto(pagina) {
+  await pagina.locator('[data-testid="togli-lavoro"]:visible').click();
+  await pagina.locator('[data-testid="conferma-togli"]').waitFor();
+  await pagina.waitForTimeout(600);
+}
+
+/** Un tipo di taglio con delle foto: spento, e il pannello dice che cosa succede. */
+async function spegniTipo(pagina) {
+  await pagina.locator(`[data-testid="categoria-${categorieSalone.lavori[0].id}"]:visible`).click();
+  await pagina.locator('[data-testid="interruttore-categoria"]').click();
+  await pagina.waitForTimeout(600);
+}
+
+/** Un tipo nuovo con un nome che c'è già. */
+async function tipoDoppio(pagina) {
+  await pagina.locator('[data-testid="aggiungi-categoria"]:visible').click();
+  await pagina.getByLabel('Nome', { exact: true }).fill('Sfumature');
+  await pagina.locator('[data-testid="salva-categoria"]').click();
+  await pagina.getByText('C’è già una voce con questo nome.').waitFor();
+  await pagina.waitForTimeout(600);
+}
+
 /** Emanuele va disattivato, ma ha appuntamenti da adesso in poi: il database lo ferma. */
 async function disattivaBarbiere(pagina) {
   await pagina.getByRole('switch', { name: /Attivo/ }).click();
@@ -2122,6 +2381,23 @@ async function backendFinto(contesto, stato, ruolo, inSospeso) {
           'access-control-allow-methods': '*',
         },
       });
+    }
+
+    // Storage: le foto in misura ridotta, il caricamento e la cancellazione.
+    if (url.pathname.startsWith('/storage/v1/render/image/')) {
+      return route.fulfill({
+        contentType: 'image/svg+xml',
+        headers: { 'access-control-allow-origin': '*' },
+        body: fotoFinta(url),
+      });
+    }
+    if (url.pathname.startsWith('/storage/v1/')) {
+      // La foto non deve portare con sé dove e con quale telefono è stata scattata: rifiutata, la
+      // schermata non arriva mai a "Foto pronta." e la prova fallisce.
+      if (metodo === 'POST' && richiesta.postDataBuffer()?.includes(posizioneNellaFoto)) {
+        return rispondiJson(route, { message: 'la foto contiene la posizione' }, 400);
+      }
+      return rispondiJson(route, metodo === 'DELETE' ? [] : { Key: 'x', Id: 'x' });
     }
 
     // Auth: impostazioni pubbliche, registrazione, accesso, codice.
@@ -2297,6 +2573,29 @@ async function backendFinto(contesto, stato, ruolo, inSospeso) {
           ? chiusureSalone.map((c) => ({ ...c, motivo: null, conteggi: null }))
           : chiusureSalone,
       );
+    }
+    if (tabella === 'rpc/salone_categorie') {
+      if (stato === 'attesa-categorie') return lasciaInSospeso(richiesta);
+      if (stato === 'errore-categorie')
+        return rispondiJson(route, { message: 'non disponibile' }, 503);
+      return rispondiJson(route, categorieSalone);
+    }
+    if (tabella === 'rpc/salva_categoria') {
+      return rispondiJson(route, { code: 'P0001', hint: 'nome_doppio', message: 'doppio' }, 400);
+    }
+    if (tabella === 'rpc/salone_vetrina') {
+      if (stato === 'attesa-prodotti') return lasciaInSospeso(richiesta);
+      if (stato === 'errore-prodotti')
+        return rispondiJson(route, { message: 'non disponibile' }, 503);
+      const prodotti = stato === 'senza-prodotti' ? [] : prodottiSalone;
+      return rispondiJson(route, { prodotti, orfani: [] });
+    }
+    if (tabella === 'rpc/salone_lavori') {
+      if (stato === 'attesa-lavori') return lasciaInSospeso(richiesta);
+      if (stato === 'errore-lavori')
+        return rispondiJson(route, { message: 'non disponibile' }, 503);
+      const lavori = stato === 'senza-lavori' ? [] : lavoriSalone;
+      return rispondiJson(route, { lavori, dopo: null, totale: lavori.length, orfani: [] });
     }
     if (tabella === 'rpc/anteprima_carta_fedelta') {
       return rispondiJson(route, { con_app: 11, senza_app: 3, timbri_persi: 9 });
