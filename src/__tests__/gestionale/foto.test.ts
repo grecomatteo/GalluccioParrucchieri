@@ -1,15 +1,19 @@
-// La foto di un barbiere sul telefono: permessi, selettore annullato, quadrato al centro anche per
-// le foto storte o enormi, riduzione a 1024 e WebP, file che non si apre.
+// Una foto del salone sul telefono: permessi, selettore annullato, quadrato al centro anche per le
+// foto storte o enormi, foto intera con le sue proporzioni, riduzione e WebP, troppo piccola, file
+// che non si apre.
 import * as ImageManipulator from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { Platform } from 'react-native';
 
 import {
   fotocameraDisponibile,
+  misuraFotoBarbiere,
+  misuraFotoLavoro,
+  misureRidotte,
   preparaFoto,
   quadratoAlCentro,
   scegliFoto,
-} from '@/lib/gestionale/foto-barbiere';
+} from '@/lib/gestionale/foto';
 
 type Passo = [string, unknown];
 const mockPassi: Passo[] = [];
@@ -101,8 +105,13 @@ describe('quadrato al centro', () => {
 
 describe('preparare la foto', () => {
   it('decodifica ridotta, quadrato sulle mockMisure vere, 1024, WebP', async () => {
-    const foto = await preparaFoto('file:///foto.heic');
-    expect(foto).toEqual({ uri: 'file:///cache/pronta.webp', formato: 'webp' });
+    const foto = await preparaFoto('file:///foto.heic', misuraFotoBarbiere);
+    expect(foto).toEqual({
+      uri: 'file:///cache/pronta.webp',
+      formato: 'webp',
+      larghezza: 1024,
+      altezza: 1024,
+    });
     expect(mockPassi.find((p) => p[0] === 'carica')?.[1]).toEqual({
       maxWidth: 2048,
       maxHeight: 2048,
@@ -119,20 +128,22 @@ describe('preparare la foto', () => {
 
   it('una foto piccola non si ingrandisce', async () => {
     mockMisure = { width: 640, height: 480 };
-    await preparaFoto('file:///piccola.jpg');
+    await preparaFoto('file:///piccola.jpg', misuraFotoBarbiere);
     expect(mockPassi.some((p) => p[0] === 'resize')).toBe(false);
   });
 
   it('sul sito senza WebP (Safari) ripiega su JPEG; sul telefono l’errore resta', async () => {
     mockSenzaWebp = true;
-    await expect(preparaFoto('file:///foto.jpg')).rejects.toThrow(/webp/);
+    await expect(preparaFoto('file:///foto.jpg', misuraFotoBarbiere)).rejects.toThrow(/webp/);
     const prima = Platform.OS;
     Object.defineProperty(Platform, 'OS', { value: 'web', configurable: true });
     try {
       mockPassi.length = 0;
-      await expect(preparaFoto('blob:foto')).resolves.toEqual({
+      await expect(preparaFoto('blob:foto', misuraFotoBarbiere)).resolves.toEqual({
         uri: 'file:///cache/pronta.jpeg',
         formato: 'jpeg',
+        larghezza: 1024,
+        altezza: 1024,
       });
       expect(mockPassi.filter((p) => p[0] === 'save').map((p) => p[1])).toEqual([
         { format: 'webp', compress: 0.8 },
@@ -145,16 +156,44 @@ describe('preparare la foto', () => {
 
   it('un’immagine vuota non passa', async () => {
     mockMisure = { width: 0, height: 0 };
-    await expect(preparaFoto('file:///vuota.png')).rejects.toThrow();
+    await expect(preparaFoto('file:///vuota.png', misuraFotoBarbiere)).rejects.toThrow();
+  });
+});
+
+describe('la foto di un lavoro: intera, con le sue proporzioni', () => {
+  it('niente ritaglio, 1440 sul lato lungo, misure del file', async () => {
+    mockMisure = { width: 1536, height: 2048 };
+    expect(await preparaFoto('file:///taglio.jpg', misuraFotoLavoro)).toMatchObject({
+      larghezza: 1080,
+      altezza: 1440,
+    });
+    expect(mockPassi.some((p) => p[0] === 'crop')).toBe(false);
+    expect(mockPassi.find((p) => p[0] === 'resize')?.[1]).toEqual({ width: 1080, height: 1440 });
+    await scegliFoto('galleria', misuraFotoLavoro);
+    expect(ImagePicker.launchImageLibraryAsync).toHaveBeenLastCalledWith(
+      expect.objectContaining({ allowsEditing: false, exif: false }),
+    );
+  });
+
+  it('strettissima, larghissima, già piccola: mai zero pixel, mai ingrandita', () => {
+    expect(misureRidotte(2048, 1, 1440)).toEqual({ width: 1440, height: 1 });
+    expect(misureRidotte(100, 2048, 1440)).toEqual({ width: 70, height: 1440 });
+    expect(misureRidotte(600, 500, 1440)).toEqual({ width: 600, height: 500 });
+  });
+
+  it('troppo piccola: si dice, non si prepara', async () => {
+    mockMisure = { width: 10, height: 10 };
+    expect(await scegliFoto('galleria', misuraFotoLavoro)).toEqual({ tipo: 'troppo_piccola' });
+    expect(mockPassi.some((p) => p[0] === 'save')).toBe(false);
   });
 });
 
 describe('scegliere', () => {
   it('galleria: nessun permesso chiesto, ritaglio quadrato del sistema', async () => {
-    const esito = await scegliFoto('galleria');
+    const esito = await scegliFoto('galleria', misuraFotoBarbiere);
     expect(esito).toEqual({
       tipo: 'foto',
-      foto: { uri: 'file:///cache/pronta.webp', formato: 'webp' },
+      foto: { uri: 'file:///cache/pronta.webp', formato: 'webp', larghezza: 1024, altezza: 1024 },
     });
     expect(ImagePicker.requestCameraPermissionsAsync).not.toHaveBeenCalled();
     expect(ImagePicker.launchImageLibraryAsync).toHaveBeenCalledWith(
@@ -172,12 +211,18 @@ describe('scegliere', () => {
       granted: false,
       canAskAgain: true,
     } as never);
-    expect(await scegliFoto('fotocamera')).toEqual({ tipo: 'permesso', perSempre: false });
+    expect(await scegliFoto('fotocamera', misuraFotoBarbiere)).toEqual({
+      tipo: 'permesso',
+      perSempre: false,
+    });
     jest.mocked(ImagePicker.requestCameraPermissionsAsync).mockResolvedValue({
       granted: false,
       canAskAgain: false,
     } as never);
-    expect(await scegliFoto('fotocamera')).toEqual({ tipo: 'permesso', perSempre: true });
+    expect(await scegliFoto('fotocamera', misuraFotoBarbiere)).toEqual({
+      tipo: 'permesso',
+      perSempre: true,
+    });
     expect(ImagePicker.launchCameraAsync).not.toHaveBeenCalled();
   });
 
@@ -185,22 +230,22 @@ describe('scegliere', () => {
     jest
       .mocked(ImagePicker.launchImageLibraryAsync)
       .mockResolvedValueOnce({ canceled: true, assets: null } as never);
-    expect(await scegliFoto('galleria')).toEqual({ tipo: 'annullata' });
+    expect(await scegliFoto('galleria', misuraFotoBarbiere)).toEqual({ tipo: 'annullata' });
     jest
       .mocked(ImagePicker.launchImageLibraryAsync)
       .mockResolvedValueOnce({ canceled: false, assets: [] } as never);
-    expect(await scegliFoto('galleria')).toEqual({ tipo: 'annullata' });
+    expect(await scegliFoto('galleria', misuraFotoBarbiere)).toEqual({ tipo: 'annullata' });
     jest.mocked(ImageManipulator.ImageManipulator.manipulate).mockImplementationOnce(() => {
       throw new Error('formato sconosciuto');
     });
-    expect(await scegliFoto('galleria')).toEqual({ tipo: 'non_letta' });
+    expect(await scegliFoto('galleria', misuraFotoBarbiere)).toEqual({ tipo: 'non_letta' });
   });
 
   it('sul sito niente fotocamera e niente ritaglio del sistema: lo fa preparaFoto', async () => {
     const prima = Platform.OS;
     Object.defineProperty(Platform, 'OS', { value: 'web', configurable: true });
     try {
-      await scegliFoto('fotocamera');
+      await scegliFoto('fotocamera', misuraFotoBarbiere);
       expect(ImagePicker.launchCameraAsync).not.toHaveBeenCalled();
       expect(ImagePicker.launchImageLibraryAsync).toHaveBeenCalledWith(
         expect.objectContaining({ allowsEditing: false }),

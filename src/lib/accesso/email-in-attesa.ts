@@ -3,8 +3,30 @@
 // Se la pagina si ricarica il valore si perde e la schermata del codice chiede di ripartire.
 let emailInAttesa = '';
 
-export function ricordaEmail(email: string): void {
+/**
+ * Quello che la persona ha appena scritto, da rimettere sull'account dopo il codice se il server
+ * non lo riconosce come suo (T5-13, `completaRegistrazione` in azioni.ts). `prova` e `profilo` ci
+ * sono solo dopo la registrazione, non dopo un accesso con l'email ancora da confermare.
+ */
+export type RegistrazioneInAttesa = {
+  password: string;
+  prova: string | null;
+  profilo: { nome: string; cognome: string; dataNascita: string | null } | null;
+};
+let registrazione: RegistrazioneInAttesa | null = null;
+
+export function ricordaEmail(email: string, inAttesa: RegistrazioneInAttesa | null = null): void {
   emailInAttesa = email.trim().toLowerCase();
+  registrazione = inAttesa;
+}
+
+export function registrazioneRicordata(): RegistrazioneInAttesa | null {
+  return registrazione;
+}
+
+/** Finita la registrazione, la password non resta in memoria. */
+export function dimenticaRegistrazione(): void {
+  registrazione = null;
 }
 
 export function emailRicordata(): string {
