@@ -16,6 +16,7 @@ import {
   type VoceMenu,
 } from '@/components/barra-menu';
 import { Logo } from '@/components/logo';
+import { Campanella } from '@/components/miei-avvisi/campanella';
 import { Pulsante } from '@/components/pulsante';
 import { sfumaturaVelo, VeloInFondo } from '@/components/zona-sicura';
 import { ricordaRitorno, type ChiaveRitorno } from '@/lib/ritorno';
@@ -112,7 +113,9 @@ export function MenuCliente({ state, navigateToTab, insets }: BottomTabBarProps)
         // Il logo vettoriale arriva con la PR del logo: fino ad allora il nome del salone.
         marchio={<Logo posto="barraAlta" decorativo arrivoApertura />}
         azione={
-          sessione || caricamento ? null : (
+          sessione ? (
+            <Campanella />
+          ) : caricamento ? null : (
             <Pulsante
               titolo="Accedi"
               variante="secondario"
@@ -153,6 +156,7 @@ const percorsiSchede = {
 export function BarraAltaFuoriDalleSchede({ attiva }: { attiva: SchedaCliente }) {
   const inAlto = useMenuInAlto();
   const { top, left, right } = useSafeAreaInsets();
+  const { sessione } = useSessione();
   if (!inAlto) return null;
   return (
     <BarraAlta
@@ -163,6 +167,7 @@ export function BarraAltaFuoriDalleSchede({ attiva }: { attiva: SchedaCliente })
       etichettaMarchio="Galluccio Parrucchieri, vai alla Home"
       margini={{ top, left, right }}
       marchio={<Logo posto="barraAlta" decorativo />}
+      azione={sessione ? <Campanella /> : null}
     />
   );
 }

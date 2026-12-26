@@ -13,6 +13,7 @@ import * as LayoutGestionale from '@/app/(gestionale)/_layout';
 import * as LayoutAgenda from '@/app/(gestionale)/agenda/_layout';
 import * as LayoutSalone from '@/app/(gestionale)/salone/_layout';
 import * as LayoutAppuntamenti from '@/app/appuntamenti/_layout';
+import * as LayoutMieiAvvisi from '@/app/i-tuoi-avvisi/_layout';
 import { GestoreNotifiche } from '@/lib/notifiche/gestore';
 import type { StatoRuolo } from '@/lib/ruolo';
 
@@ -95,6 +96,7 @@ const app = {
         <Stack.Screen name="(cliente)" />
         <Stack.Screen name="(gestionale)" />
         <Stack.Screen name="appuntamenti" dangerouslySingular />
+        <Stack.Screen name="i-tuoi-avvisi" dangerouslySingular />
       </Stack>
     </QueryClientProvider>
   ),
@@ -106,6 +108,9 @@ const app = {
   'appuntamenti/_layout': LayoutAppuntamenti,
   'appuntamenti/index': schermata('Appuntamenti'),
   'appuntamenti/[id]': schermata('Appuntamento'),
+  'i-tuoi-avvisi/_layout': LayoutMieiAvvisi,
+  'i-tuoi-avvisi/index': schermata('I tuoi avvisi'),
+  'i-tuoi-avvisi/[id]': schermata('Avviso ricevuto'),
   '(gestionale)/_layout': LayoutGestionale,
   '(gestionale)/agenda/_layout': LayoutAgenda,
   '(gestionale)/agenda/index': schermata('Agenda'),
@@ -157,6 +162,33 @@ describe('ad app chiusa', () => {
     expect(screen).toHavePathname('/');
     await tocca({ tipo: 'premio_pronto' });
     expect(screen).toHavePathname('/carta');
+  });
+});
+
+describe('un avviso del salone', () => {
+  const avviso = { tipo: 'avviso', avviso_id: ID };
+
+  it('ad app chiusa apre il dettaglio, con l elenco sotto', async () => {
+    await apri({ stato: 'attesa' }, '/');
+    await tocca(avviso);
+    await cambia(() => (mockStato = cliente));
+    expect(screen).toHavePathname(`/i-tuoi-avvisi/${ID}`);
+    await act(async () => router.back());
+    expect(screen).toHavePathname('/i-tuoi-avvisi');
+  });
+
+  it('dove ora c è lo staff non apre niente', async () => {
+    await apri(staff, '/agenda');
+    await tocca(avviso);
+    expect(screen).toHavePathname('/agenda');
+  });
+
+  it('la carta piena, da un avviso aperto, torna alle schede', async () => {
+    await apri(cliente, '/');
+    await vai(`/i-tuoi-avvisi/${ID}`);
+    await tocca({ tipo: 'premio_pronto' });
+    expect(screen).toHavePathname('/carta');
+    expect(screen.queryByText('Avviso ricevuto')).toBeNull();
   });
 });
 

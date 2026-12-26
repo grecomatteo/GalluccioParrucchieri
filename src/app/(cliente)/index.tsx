@@ -15,6 +15,7 @@ import { ProssimoAppuntamento } from '@/components/home/prossimo-appuntamento';
 import { PresentazionePubblica, SalutoCliente } from '@/components/home/saluto';
 import { ErroreSezione, Sezione } from '@/components/home/sezione';
 import { Logo } from '@/components/logo';
+import { Campanella } from '@/components/miei-avvisi/campanella';
 import { useSenzaRete } from '@/lib/dati/rete';
 import { ColonnaCliente } from '@/lib/navigazione/colonna-cliente';
 import { useMenuInAlto } from '@/lib/navigazione/menu-cliente';
@@ -144,8 +145,14 @@ export default function Home() {
         </AvvisoInLinea>
       ) : null}
       {inAlto ? null : (
-        <View style={{ alignItems: 'center' }}>
+        <View style={{ alignItems: 'center', justifyContent: 'center' }}>
           <Logo posto="intestazioneHome" arrivoApertura />
+          {/* A destra, senza spostare il logo dal centro. */}
+          {sessione ? (
+            <View style={{ position: 'absolute', right: 0 }}>
+              <Campanella />
+            </View>
+          ) : null}
         </View>
       )}
 

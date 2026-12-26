@@ -1,5 +1,5 @@
 // Il tocco su una notifica: il messaggio porta solo `tipo` e `appuntamento_id`, oppure `giornata`
-// (la fine giornata) o niente altro (la carta piena): postino, servizi/postino/src/esiti.ts. L'app
+// (la fine giornata), `avviso_id` (un avviso del salone) o niente altro (la carta piena): postino, servizi/postino/src/esiti.ts. L'app
 // riconosce i tipi da un elenco chiuso e apre solo il dettaglio di un appuntamento o la carta
 // (cliente), l'agenda su quell'appuntamento o la fine giornata (staff): mai un percorso preso dalla
 // notifica (specifica, "Notifiche"). Un avviso dello staff su un telefono dove ora c'è un
@@ -30,7 +30,7 @@ const tipiAppuntamento = [
 
 type TipoAppuntamento = (typeof tipiAppuntamento)[number];
 /** Con i due della fedeltà, senza appuntamento (migrazione 0065). */
-export type TipoNotifica = TipoAppuntamento | 'premio_pronto' | 'fine_giornata';
+export type TipoNotifica = TipoAppuntamento | 'premio_pronto' | 'fine_giornata' | 'avviso';
 
 const tipiStaff: readonly TipoNotifica[] = [
   'staff_nuova',
@@ -59,7 +59,9 @@ export type DatiNotifica =
   | { tipo: TipoAppuntamento; appuntamentoId: string }
   /** `giornata`: AAAA-MM-GG nel calendario del salone. */
   | { tipo: 'fine_giornata'; giornata: string }
-  | { tipo: 'premio_pronto' };
+  | { tipo: 'premio_pronto' }
+  /** Un avviso del salone, pronto o scritto a mano: la notifica non dice quale (tappa 5). */
+  | { tipo: 'avviso'; avvisoId: string };
 
 const eTipoAppuntamento = (tipo: unknown): tipo is TipoAppuntamento =>
   (tipiAppuntamento as readonly unknown[]).includes(tipo);
@@ -67,11 +69,15 @@ const eTipoAppuntamento = (tipo: unknown): tipo is TipoAppuntamento =>
 /** I dati di una notifica se sono nostri e ben fatti, altrimenti null (si ignora). */
 export function datiNotifica(data: unknown): DatiNotifica | null {
   if (typeof data !== 'object' || data === null) return null;
-  const { tipo, appuntamento_id, giornata: giorno } = data as Record<string, unknown>;
+  const { tipo, appuntamento_id, avviso_id, giornata: giorno } = data as Record<string, unknown>;
   if (tipo === 'premio_pronto') return { tipo };
   if (tipo === 'fine_giornata') {
     const giornata = giornoDallaRotta(giorno);
     return giornata === null ? null : { tipo, giornata };
+  }
+  if (tipo === 'avviso') {
+    const avvisoId = typeof avviso_id === 'string' ? parametroUuid(avviso_id) : null;
+    return avvisoId === null ? null : { tipo, avvisoId };
   }
   if (!eTipoAppuntamento(tipo)) return null;
   const appuntamentoId =
@@ -93,6 +99,8 @@ export function percorsoDellaNotifica(
   const dati = datiNotifica(data);
   if (!dati) return null;
   if (dati.tipo === 'premio_pronto') return staff ? null : '/carta';
+  // Gli avvisi vanno ai soli clienti: su un telefono dove ora c'è lo staff non si aprono.
+  if (dati.tipo === 'avviso') return staff ? null : `/i-tuoi-avvisi/${dati.avvisoId}`;
   if (dati.tipo === 'fine_giornata')
     return staff ? `/agenda/fine-giornata?giorno=${dati.giornata}` : null;
   if (eAvvisoStaff(dati.tipo)) return staff ? `/agenda?apri=${dati.appuntamentoId}` : null;
