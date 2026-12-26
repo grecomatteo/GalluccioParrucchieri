@@ -506,7 +506,7 @@ describe('notifiche del profilo', () => {
     expect(finto.chiamate).toContainEqual({
       tabella: 'rpc:cambia_consenso',
       metodo: 'rpc',
-      argomenti: [{ quale: 'promozioni', valore: true, testo: 1 }],
+      argomenti: [{ quale: 'promozioni', valore: true, testo: 2 }],
     });
     // Acceso il consenso, la card del compleanno compare.
     expect(await screen.findByTestId('card-compleanno')).toBeTruthy();

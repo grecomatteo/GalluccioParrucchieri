@@ -22,7 +22,7 @@ export const profiloNonTrovato =
 
 /** Il primo consenso è stato tolto altrove (dal salone, da un'email) con la schermata aperta. */
 export const primoConsensoSpento =
-  '“Offerte e sorprese” risulta spento: accendilo di nuovo, poi scegli questo.';
+  '“Offerte e sorprese” risulta spento: senza, gli avvisi in base ai tuoi appuntamenti non si accendono.';
 
 export async function salvaDatiPersonali(
   client: ClientSupabase,
@@ -65,12 +65,14 @@ export async function cambiaConsenso(
   client: ClientSupabase,
   quale: Consenso,
   acceso: boolean,
+  /** Quella che la persona ha davanti; null se non ha visto nessun testo. */
+  versione: number | null = versioneInUso[quale],
 ): Promise<EsitoConsenso> {
   try {
     const { data, error } = await client.rpc('cambia_consenso', {
       quale,
       valore: acceso,
-      testo: versioneInUso[quale],
+      ...(versione === null ? {} : { testo: versione }),
     });
     // 42501: sessione valida, ma il profilo non c'è più.
     if (error?.code === '42501') return { ok: false, messaggio: profiloNonTrovato };

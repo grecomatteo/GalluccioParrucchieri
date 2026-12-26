@@ -8,7 +8,7 @@ Questa pagina raccoglie in un posto solo quello che l'app fa con i dati, fino al
 - Account, appuntamenti e messaggi di servizio: esecuzione del servizio chiesto dal cliente (GDPR art. 6.1.b). Non serve un consenso.
 - Carta fedeltà: esecuzione del servizio chiesto dal cliente (art. 6.1.b); per chi non ha l'app, legittimo interesse del salone (art. 6.1.f), detto nel testo breve da dare in salone. Nessuna profilazione e nessuna pubblicità con questi dati.
 - Offerte e sorprese, compresi gli auguri di compleanno: consenso facoltativo, non preselezionato e revocabile dal profilo (F1-12).
-- Avvisi scelti in base agli appuntamenti (quando la persona viene e con chi): è profilazione, quindi un secondo consenso, distinto, facoltativo e spento di partenza (T5-01, migrazione 0080). L'app lo chiederà nel profilo; nessun avviso di questo tipo parte ancora.
+- Avvisi scelti in base agli appuntamenti (quando la persona viene e da quale barbiere): è profilazione, quindi un secondo consenso, distinto, facoltativo e spento di partenza (T5-01, migrazione 0080). Si chiede nel profilo, in Notifiche (PR 12); nessun avviso di questo tipo parte ancora.
 - Storia dei consensi: obbligo di dimostrare il consenso (GDPR art. 7.1, T5-02).
 - Registro degli accessi ed elenco degli account eliminati: legittimo interesse e obbligo di rispettare la cancellazione (T1-10, VPS-05).
 - Età minima: 14 anni (T1-11).
@@ -101,12 +101,14 @@ Un membro dello staff può eliminare il proprio account dall'app come un cliente
 - Contenuto dell'utente: altro, cioè gli appuntamenti; foto, cioè quelle dei barbieri caricate dal proprietario (per la funzionalità dell'app, non collegate al cliente).
 - Identificatori: ID del dispositivo, cioè il token push.
 - Nessun tracciamento. Data di nascita solo se data.
+- Dal primo avviso promozionale (PR 13 della tappa 5): email, ID del dispositivo e appuntamenti anche per "marketing dello sviluppatore", solo con il consenso.
 - Notifiche: solo messaggi di servizio, più le promozionali con consenso esplicito (regola 4.5.4).
 
 **Google Play (Sicurezza dei dati).**
 
 - Informazioni personali: nome, email, telefono, data di nascita (facoltativa).
 - Attività nell'app: appuntamenti.
+- Dal primo avviso promozionale (PR 13 della tappa 5): nome, email, appuntamenti e token anche per "pubblicità o marketing", facoltativi.
 - Foto e video: foto, cioè quelle dei barbieri caricate dal proprietario (funzionalità dell'app, non condivise).
 - ID dispositivo o altri ID: il token push.
 - Tutto cifrato in transito. Il cliente può chiedere l'eliminazione dall'app.

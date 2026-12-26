@@ -1,4 +1,5 @@
-// Informativa privacy, pagina pubblica. Testo provvisorio (ST-09): riassume ciò che l'app fa oggi
+// Informativa privacy, pagina pubblica. Testo provvisorio (ST-09): riassume ciò che l'app fa, e ciò
+// che i consensi già chiesti permettono (offerte, auguri, avvisi in base agli appuntamenti: tappa 5)
 // (account, prenotazioni, notifiche, agenda del salone, carta fedeltà, consensi); l'elenco completo dei dati da dichiarare è in
 // docs/guida/privacy-e-store.md. Quello definitivo lo scrive il salone con chi lo assiste e
 // sostituisce questo prima di qualsiasi invio agli store. Questo testo non va usato come
@@ -37,9 +38,9 @@ export default function Informativa() {
         paragrafi={[
           'Per gestire il tuo account e i tuoi appuntamenti, e per mandarti i messaggi su di essi: conferme, spostamenti, disdette, promemoria e avvisi del salone, sul telefono o per email se non ricevi le notifiche, e l’email che ti avvisa prima di eliminare un account non usato da quasi due anni. Fanno parte del servizio, non sono pubblicità; i promemoria si spengono dal profilo. Per proteggere gli orari degli altri clienti contiamo quante prenotazioni e quanti spostamenti fai in un giorno, usando solo le date degli appuntamenti.',
           'Per contare i tagli della carta fedeltà e darti lo sconto quando è piena. Quando si riempie te lo diciamo con una notifica, che puoi spegnere dal profilo. Fa parte del servizio: non usiamo la carta per pubblicità né per studiare le tue abitudini.',
-          'Offerte e sorprese dal salone, via email o notifica, solo se lo scegli tu: tra queste gli auguri nel giorno del tuo compleanno, se ci hai dato la data di nascita, che serve solo a questo, e del tuo onomastico, che ricaviamo dal nome.',
+          'Offerte e sorprese dal salone, via email o notifica, solo se lo scegli tu: tra queste gli auguri nel giorno del tuo compleanno, se ci hai dato la data di nascita, e del tuo onomastico, che ricaviamo dal nome. La data di nascita serve solo a questo e a non mandare offerte a chi ha meno di 14 anni.',
           'Avvisi in base ai tuoi appuntamenti, solo se li scegli tu con una seconda spunta nel profilo, separata dalla prima e facoltativa: il salone può scegliere a chi scrivere guardando quando sei venuto e con quale barbiere negli ultimi 12 mesi, per esempio se non ti vede da un po’. Non guardiamo più indietro, e da questo non dipende nient’altro: prenoti e usi l’app allo stesso modo.',
-          'Puoi cambiare idea quando vuoi: dal profilo, in Notifiche, spegni gli avvisi in base agli appuntamenti oppure tutte le offerte e sorprese, e con loro anche gli altri. Per smettere del tutto basta anche il collegamento in fondo a ogni email di offerte, senza password, oppure dirlo in salone. Vale da subito, tranne per un messaggio già in partenza.',
+          'Puoi cambiare idea quando vuoi: dal profilo, in Notifiche. Se spegni le offerte e sorprese si spengono anche gli avvisi in base ai tuoi appuntamenti. Per smettere del tutto basta anche il collegamento in fondo a ogni email di offerte, senza password. Vale da subito, tranne per un messaggio già in partenza.',
           'Base giuridica, tempi di conservazione e fornitori che ci aiutano (accesso con Google e Apple, invio delle email) saranno indicati nel testo definitivo.',
         ]}
       />
@@ -71,7 +72,7 @@ export default function Informativa() {
         titolo="Dove"
         paragrafi={[
           'I dati sono conservati su un server nell’Unione Europea, e le email partono da un fornitore nell’Unione Europea.',
-          'Le notifiche passano dal servizio di Expo, negli Stati Uniti, e da quelli di Apple o Google: ricevono il codice del telefono e il testo della notifica (servizio, barbiere, giorno e ora, oppure che la tua carta fedeltà è piena). Quando prenoti, sposti o disdici, la notifica al telefono del tuo barbiere passa dagli stessi servizi e contiene anche il tuo nome con l’iniziale del cognome. Le garanzie per questo trasferimento saranno indicate nel testo definitivo.',
+          'Le notifiche passano dal servizio di Expo, negli Stati Uniti, e da quelli di Apple o Google: ricevono il codice del telefono e il testo della notifica (servizio, barbiere, giorno e ora, che la tua carta fedeltà è piena, oppure, se le hai scelte, un’offerta o un augurio del salone). Quando prenoti, sposti o disdici, la notifica al telefono del tuo barbiere passa dagli stessi servizi e contiene anche il tuo nome con l’iniziale del cognome. Le garanzie per questo trasferimento saranno indicate nel testo definitivo.',
           'Quando il salone legge il QR della tua carta, l’immagine resta sul suo telefono: non si salva e non si manda a nessuno.',
           'Se lavori in salone e leggi un QR con un telefono Android, il lettore è di Google e gli manda dati tecnici: modello e versione del telefono, versione dell’app, tempi ed errori e un codice dell’installazione. Mai l’immagine né il contenuto del QR.',
           'Se aggiungi un appuntamento al calendario, l’evento lo crea il tuo telefono: l’app non legge il tuo calendario.',

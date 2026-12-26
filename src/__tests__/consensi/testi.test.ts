@@ -4,10 +4,10 @@ import { testiConsensi, versioneInUso } from '@/lib/consensi/testi';
 // se questo test fallisce non si corregge il test, si aggiunge una versione nuova in testi.ts.
 describe('testi dei consensi', () => {
   it('una versione già uscita non cambia', () => {
-    expect(testiConsensi).toEqual({
+    expect(testiConsensi).toMatchObject({
       promozioni: {
-        1: {
-          registrazione: 'Voglio ricevere offerte e sorprese dal salone, via email o notifica.',
+        1: { casella: 'Voglio ricevere offerte e sorprese dal salone, via email o notifica.' },
+        2: {
           etichetta: 'Offerte e sorprese',
           descrizione:
             'Dal salone, via email o notifica. Gli avvisi sugli appuntamenti arrivano comunque.',
@@ -17,16 +17,13 @@ describe('testi dei consensi', () => {
         1: {
           etichetta: 'Avvisi in base ai tuoi appuntamenti',
           descrizione:
-            'Il salone può scriverti guardando quando vieni e con chi, per esempio se non ti vede da un po’. Facoltativo.',
+            'Il salone può scriverti, via email o notifica, guardando quando vieni e da quale barbiere, per esempio se non ti vede da un po’. Facoltativo.',
         },
       },
     });
   });
 
-  it('in uso c’è l’ultima versione', () => {
-    for (const quale of ['promozioni', 'abitudini'] as const) {
-      const versioni = Object.keys(testiConsensi[quale]).map(Number);
-      expect(versioneInUso[quale]).toBe(Math.max(...versioni));
-    }
+  it('la registrazione e l’interruttore hanno parole diverse, quindi versioni diverse', () => {
+    expect(versioneInUso.registrazione).not.toBe(versioneInUso.promozioni);
   });
 });

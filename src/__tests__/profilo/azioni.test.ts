@@ -75,7 +75,7 @@ describe('consensi', () => {
       {
         tabella: 'rpc:cambia_consenso',
         metodo: 'rpc',
-        argomenti: [{ quale: 'promozioni', valore: true, testo: 1 }],
+        argomenti: [{ quale: 'promozioni', valore: true, testo: 2 }],
       },
     ]);
   });

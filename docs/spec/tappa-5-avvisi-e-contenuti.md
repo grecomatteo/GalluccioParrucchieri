@@ -323,7 +323,7 @@ Motore: serratura del motore → `avvisi` → `profili` (`key share`) → `avvis
 
 ### Notifiche ed email (18)
 
-- Sotto "Offerte e sorprese" compare la seconda riga quando la prima è accesa: **"Avvisi in base ai tuoi appuntamenti"**, con "Il salone può scriverti guardando quando vieni e con chi, per esempio se non ti vede da un po'. Facoltativo."
+- Sotto "Offerte e sorprese" compare la seconda riga quando la prima è accesa: **"Avvisi in base ai tuoi appuntamenti"**, con "Il salone può scriverti, via email o notifica, guardando quando vieni e da quale barbiere, per esempio se non ti vede da un po'. Facoltativo."
 - Spegnere la prima dice che si spegne anche la seconda. L'effetto è immediato, tranne per un messaggio già in partenza.
 
 ### Disiscrizione

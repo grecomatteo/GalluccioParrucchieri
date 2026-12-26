@@ -108,10 +108,11 @@ export default function Disiscrizione() {
         ) : (
           <>
             <Titolo livello="l">Fatto.</Titolo>
-            <Testo stile="secondario">
+            {/* Un avviso, così lo screen reader dice che è fatta. */}
+            <AvvisoInLinea tipo="informazione">
               Non riceverai più offerte e sorprese, nemmeno sul telefono. I messaggi sui tuoi
               appuntamenti continuano ad arrivare.
-            </Testo>
+            </AvvisoInLinea>
           </>
         )}
       </SchermataModulo>

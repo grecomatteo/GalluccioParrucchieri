@@ -81,7 +81,7 @@ export async function registrati(
           cognome: dati.cognome,
           data_nascita: dati.dataNascita,
           consenso_promozioni: dati.consensoPromozioni,
-          testo_consenso: versioneInUso.promozioni,
+          testo_consenso: versioneInUso.registrazione,
           ...(dati.prova ? { prova_registrazione: dati.prova } : {}),
         },
       },
@@ -117,8 +117,8 @@ export function confermaEmail(
  *
  * Insieme si salva la scelta su offerte e sorprese: vale solo la spunta che questa persona ha appena
  * visto, mai quella di chi aveva registrato prima l'indirizzo. Chi non l'ha vista (accesso con l'email
- * da confermare) non ha scelto, quindi spento. Se questo passo non riesce resta spento e non ferma
- * l'ingresso: si accende dal profilo.
+ * da confermare) non ha scelto, quindi spento. Si prova due volte, poi si entra lo stesso: resta il
+ * valore del database, che dalla migrazione 0090 alla conferma dell'indirizzo è sempre spento.
  */
 export async function completaRegistrazione(
   scritto: RegistrazioneInAttesa,
@@ -127,7 +127,7 @@ export async function completaRegistrazione(
   try {
     const [{ data: rimessa, error }] = await Promise.all([
       sb.rpc('conferma_registrazione', { ...(scritto.prova ? { prova: scritto.prova } : {}) }),
-      cambiaConsenso(sb, 'promozioni', scritto.profilo?.consensoPromozioni ?? false),
+      salvaSpunta(scritto, sb),
     ]);
     if (error) return fallito(error);
     if (rimessa === true) return OK;
@@ -150,6 +150,17 @@ export async function completaRegistrazione(
   } catch (errore) {
     return fallito(errore);
   }
+}
+
+async function salvaSpunta(scritto: RegistrazioneInAttesa, sb: ClientSupabase): Promise<void> {
+  const salva = () =>
+    cambiaConsenso(
+      sb,
+      'promozioni',
+      scritto.profilo?.consensoPromozioni ?? false,
+      scritto.profilo ? versioneInUso.registrazione : null,
+    );
+  if (!(await salva()).ok) await salva();
 }
 
 export function reinviaCodice(email: string, sb: ClientSupabase = supabase()): Promise<Esito> {

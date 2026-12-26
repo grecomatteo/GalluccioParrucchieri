@@ -196,13 +196,14 @@ describe('completaRegistrazione (T5-13)', () => {
     // Rientrato da "Accedi": la casella non l'ha vista, quindi non ha scelto.
     const rientrato = conEsiti({ data: false, error: null });
     await completaRegistrazione({ ...scritto, prova: null, profilo: null }, rientrato.sb);
-    expect(rientrato.consenso).toHaveBeenCalledWith(expect.objectContaining({ valore: false }));
+    expect(rientrato.consenso).toHaveBeenCalledWith({ quale: 'promozioni', valore: false });
   });
 
-  it('se il consenso non si salva si entra lo stesso: resta spento', async () => {
+  it('se il consenso non si salva riprova una volta, poi si entra lo stesso', async () => {
     const f = conEsiti({ data: true, error: null });
-    f.consenso.mockRejectedValueOnce(new TypeError('Network request failed'));
+    f.consenso.mockRejectedValue(new TypeError('Network request failed'));
     expect(await completaRegistrazione(scritto, f.sb)).toEqual({ ok: true });
+    expect(f.consenso).toHaveBeenCalledTimes(2);
   });
 
   it.each([

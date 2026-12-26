@@ -25,7 +25,7 @@ import {
   type CampoRegistrazione,
   type DatiRegistrazioneGrezzi,
 } from '@/lib/accesso/validazione';
-import { testoPromozioni } from '@/lib/consensi/testi';
+import { testoRegistrazione } from '@/lib/consensi/testi';
 import { metadatiNascosti } from '@/lib/navigazione/metadati';
 import { tornaIndietro } from '@/lib/navigazione/indietro';
 import { tema } from '@/theme';
@@ -216,7 +216,7 @@ export default function Registrazione() {
         </View>
         {/* Consenso facoltativo e separato, mai spuntato in partenza (decisione F1-12). */}
         <Casella
-          etichetta={testoPromozioni.registrazione}
+          etichetta={testoRegistrazione.casella}
           selezionata={dati.consensoPromozioni}
           onCambia={cambia('consensoPromozioni')}
         />
