@@ -228,6 +228,34 @@ export type Database = {
           },
         ];
       };
+      categorie: {
+        Row: {
+          aggiornata_il: string;
+          ambito: string;
+          attiva: boolean;
+          id: string;
+          nome: string;
+          ordine: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          aggiornata_il?: string;
+          ambito: string;
+          attiva?: boolean;
+          id?: string;
+          nome: string;
+          ordine?: number;
+        };
+        Update: {
+          aggiornata_il?: string;
+          ambito?: string;
+          attiva?: boolean;
+          id?: string;
+          nome?: string;
+          ordine?: number;
+        };
+        Relationships: [];
+      };
       chiusure: {
         Row: {
           barbiere_id: string | null;
@@ -425,6 +453,82 @@ export type Database = {
         };
         Relationships: [];
       };
+      lavori: {
+        Row: {
+          aggiornato_il: string;
+          altezza: number;
+          ambito: string;
+          barbiere_id: string | null;
+          categoria_id: string;
+          consenso_da: string | null;
+          consenso_il: string | null;
+          copertina: string | null;
+          creato_il: string;
+          durata_secondi: number | null;
+          file: string;
+          id: string;
+          larghezza: number;
+          persona: string;
+          richiesta: string;
+          tipo: string;
+          visibile: boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          aggiornato_il?: string;
+          altezza: number;
+          ambito?: never;
+          barbiere_id?: string | null;
+          categoria_id: string;
+          consenso_da?: string | null;
+          consenso_il?: string | null;
+          copertina?: string | null;
+          creato_il?: string;
+          durata_secondi?: number | null;
+          file: string;
+          id?: string;
+          larghezza: number;
+          persona: string;
+          richiesta: string;
+          tipo?: string;
+          visibile?: boolean;
+        };
+        Update: {
+          aggiornato_il?: string;
+          altezza?: number;
+          ambito?: never;
+          barbiere_id?: string | null;
+          categoria_id?: string;
+          consenso_da?: string | null;
+          consenso_il?: string | null;
+          copertina?: string | null;
+          creato_il?: string;
+          durata_secondi?: number | null;
+          file?: string;
+          id?: string;
+          larghezza?: number;
+          persona?: string;
+          richiesta?: string;
+          tipo?: string;
+          visibile?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'lavori_barbiere_id_fkey';
+            columns: ['barbiere_id'];
+            isOneToOne: false;
+            referencedRelation: 'barbieri';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'lavori_categoria_fkey';
+            columns: ['categoria_id', 'ambito'];
+            isOneToOne: false;
+            referencedRelation: 'categorie';
+            referencedColumns: ['id', 'ambito'];
+          },
+        ];
+      };
       orari_settimanali: {
         Row: {
           barbiere_id: string | null;
@@ -549,6 +653,69 @@ export type Database = {
           },
         ];
       };
+      prodotti: {
+        Row: {
+          aggiornato_il: string;
+          altezza: number;
+          ambito: string;
+          categoria_id: string;
+          descrizione: string;
+          foto: string;
+          id: string;
+          larghezza: number;
+          nome: string;
+          ordine: number;
+          prezzo_centesimi: number;
+          quantita: number | null;
+          richiesta: string;
+          unita: string;
+          visibile: boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          aggiornato_il?: string;
+          altezza: number;
+          ambito?: never;
+          categoria_id: string;
+          descrizione?: string;
+          foto: string;
+          id?: string;
+          larghezza: number;
+          nome: string;
+          ordine?: number;
+          prezzo_centesimi: number;
+          quantita?: number | null;
+          richiesta: string;
+          unita: string;
+          visibile?: boolean;
+        };
+        Update: {
+          aggiornato_il?: string;
+          altezza?: number;
+          ambito?: never;
+          categoria_id?: string;
+          descrizione?: string;
+          foto?: string;
+          id?: string;
+          larghezza?: number;
+          nome?: string;
+          ordine?: number;
+          prezzo_centesimi?: number;
+          quantita?: number | null;
+          richiesta?: string;
+          unita?: string;
+          visibile?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'prodotti_categoria_fkey';
+            columns: ['categoria_id', 'ambito'];
+            isOneToOne: false;
+            referencedRelation: 'categorie';
+            referencedColumns: ['id', 'ambito'];
+          },
+        ];
+      };
       profili: {
         Row: {
           aggiornato_il: string;
@@ -558,6 +725,8 @@ export type Database = {
           avviso_premio: boolean;
           cognome: string;
           cognome_normalizzato: string | null;
+          consenso_abitudini: boolean;
+          consenso_abitudini_il: string | null;
           consenso_promozioni: boolean;
           consenso_promozioni_il: string | null;
           creato_il: string;
@@ -579,6 +748,8 @@ export type Database = {
           avviso_premio?: boolean;
           cognome?: string;
           cognome_normalizzato?: never;
+          consenso_abitudini?: boolean;
+          consenso_abitudini_il?: string | null;
           consenso_promozioni?: boolean;
           consenso_promozioni_il?: string | null;
           creato_il?: string;
@@ -599,6 +770,8 @@ export type Database = {
           avviso_premio?: boolean;
           cognome?: string;
           cognome_normalizzato?: never;
+          consenso_abitudini?: boolean;
+          consenso_abitudini_il?: string | null;
           consenso_promozioni?: boolean;
           consenso_promozioni_il?: string | null;
           creato_il?: string;
@@ -806,6 +979,7 @@ export type Database = {
       };
       appuntamento_salone: { Args: { appuntamento_id: string }; Returns: Json };
       avvisi_telegram: { Args: Record<PropertyKey, never>; Returns: Json };
+      cambia_consenso: { Args: { quale: string; testo?: number; valore: boolean }; Returns: Json };
       cambia_serie: {
         Args: {
           barbiere_id: string;
@@ -841,6 +1015,7 @@ export type Database = {
         Args: { giorno: string; non_venuti: string[]; venuti: string[] };
         Returns: Json;
       };
+      contenuti_home: { Args: Record<PropertyKey, never>; Returns: Json };
       crea_serie: {
         Args: {
           barbiere_id: string;
@@ -856,10 +1031,16 @@ export type Database = {
         };
         Returns: Json;
       };
+      disiscrivi: { Args: { gettone: string }; Returns: Json };
       elenco_clienti: {
         Args: { dopo: Json; filtro: string; quanti?: number; testo: string };
         Returns: Json;
       };
+      elenco_lavori: {
+        Args: { barbiere?: string; categoria?: string; dopo?: Json };
+        Returns: Json;
+      };
+      elenco_vetrina: { Args: Record<PropertyKey, never>; Returns: Json };
       elimina_account: { Args: Record<PropertyKey, never>; Returns: undefined };
       elimina_cliente_senza_app: { Args: { cliente_senza_app_id: string }; Returns: undefined };
       elimina_periodo: { Args: { conferma?: boolean; periodo: string }; Returns: number };

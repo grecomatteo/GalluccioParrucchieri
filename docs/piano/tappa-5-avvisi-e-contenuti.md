@@ -2,7 +2,7 @@
 
 Come si costruisce la [specifica della tappa 5](../spec/tappa-5-avvisi-e-contenuti.md): diciassette PR rivedibili (meno di ~500 righe scritte a mano ciascuna) in tre corsie, due revisioni critiche a metà strada, la revisione critica finale e la chiusura. Le regole di lavoro sono quelle di [`../flusso-git.md`](../flusso-git.md) e di [`../../AGENTS.md`](../../AGENTS.md).
 
-Stato: scritto il 25/12/2026 con effort alto (regola 18). Rivisto lo stesso giorno in un thread separato (regola 10, report `handoff/tappa-5/REVISIONE-piano.md` nella cartella del progetto), con le correzioni già qui e nella specifica. Migrazioni riservate alla tappa: blocco **0080–0095** (0080–0085 per le PR 1–6, 0086 per i video se si fanno, 0087–0095 per le correzioni delle revisioni). Il 25/12 l'ultima su `main` è la 0068 e nessun ramo aperto usa numeri più alti; i 0070–0079 restano alle correzioni della prova della 0.3.0.
+Stato: scritto il 25/12/2026 con effort alto (regola 18). Rivisto lo stesso giorno in un thread separato (regola 10, report `handoff/tappa-5/REVISIONE-piano.md` nella cartella del progetto), con le correzioni già qui e nella specifica. Migrazioni riservate alla tappa: blocco **0080–0095** (PR 1: 0080; PR 2: 0081 e 0082; PR 3: 0083, 0084 e 0085; PR 4: 0086; PR 5: 0087; PR 6: 0088; video, se si fanno: 0089; correzioni delle revisioni: 0090–0095). Il 25/12 l'ultima su `main` è la 0068 e nessun ramo aperto usa numeri più alti; i 0070–0079 restano alle correzioni della prova della 0.3.0.
 
 ## Cosa resta della tappa 4
 
@@ -113,12 +113,12 @@ Per ognuna: titolo (diventa il commit su `main`), area, dipendenze, contenuto, p
 
 - **Area:** database. **Dipende da:** 1 (stessa area). **Decisioni:** F1-15, T5-08, T5-09.
 - `categorie`, `lavori`, `prodotti`, le funzioni di lettura e di scrittura della specifica, `private.percorso_pubblico_valido`, policy del bucket per le due cartelle, `blocca_appuntamenti_cliente`.
-- Se passa le 500 righe si divide: prima tabelle, permessi e letture; poi le scritture.
+- Passava le 500 righe, quindi è divisa: prima tabelle, permessi e letture (0081); poi le scritture del proprietario (migrazione 0082, PR `feat(backend): fa pubblicare lavori e prodotti al proprietario`).
 - Test `contenuti`: `anon_non_legge_il_permesso`, `senza_scelta_sul_permesso_non_si_pubblica`, `barbiere_e_cliente_non_scrivono`, `percorso_fuori_cartella_rifiutato`, `richiesta_ripetuta_un_lavoro`, `categoria_usata_non_si_elimina`, `prodotto_senza_quantita_ne_pezzo_rifiutato`, `riordino_su_elenco_vecchio_rifiutato`, `lavoro_nascosto_o_categoria_spenta_non_si_vede`, `pagine_senza_doppioni_ne_buchi`. I test di oggi sulle foto dei barbieri passano senza modifiche.
-- Stress: 500 lavori e 100 prodotti nei tempi; due proprietari che riordinano insieme; pubblicazione mentre si elimina la categoria.
+- Stress: 500 lavori e 100 prodotti nei tempi; due proprietari che riordinano insieme; pubblicazione mentre si elimina la categoria; account del proprietario eliminato mentre segna un permesso (0082).
 - Documentazione: `backend.md`, `CONTEXT.md` (Lavoro, Prodotto, Categoria).
 
-### 3 · `feat(backend): sceglie a chi mandare gli avvisi e quando` (migrazione 0082)
+### 3 · `feat(backend): sceglie a chi mandare gli avvisi e quando` (migrazioni 0083, 0084 e 0085)
 
 - **Area:** database e pulizia notturna. **Dipende da:** 1, 2 (stessa area). **Decisioni:** T5-01, T5-03, T5-06.
 - `avvisi_automatici`, `avvisi`, `avvisi_ricevuti`, `onomastici`, impostazioni, `private.destinatari_avviso`, `private.accoda_avvisi`, le funzioni della specifica, scarico dei dati, pulizia a 90 giorni.
@@ -128,7 +128,7 @@ Per ognuna: titolo (diventa il commit su `main`), area, dipendenze, contenuto, p
 - Stress `scripts/stress-avvisi-clienti.js`: le invarianti della specifica, due motori insieme, motore contro eliminazione dell'account e contro annullamento, 8.000 clienti.
 - Documentazione: `backend.md`, `CONTEXT.md`, `privacy-e-store.md`.
 
-### 4 · `feat(notifiche): spedisce gli avvisi senza rallentare il resto` (migrazione 0083)
+### 4 · `feat(notifiche): spedisce gli avvisi senza rallentare il resto` (migrazione 0086)
 
 - **Area:** database, postino e infra. **Dipende da:** 3 e dalla revisione finale della tappa 4. **Decisioni:** T5-04, T5-05.
 - **Primo passo:** ricontrollare in `pg_proc` chi legge `coda_notifiche` (il 25/12 sono una ventina di funzioni) e che cosa fa con una riga senza appuntamento, premio né giornata. **I test di oggi su coda e postino passano senza modifiche**, elenchi chiusi a parte (funzioni del ruolo `postino` nel test `0014`, permessi, R6).
@@ -140,7 +140,7 @@ Per ognuna: titolo (diventa il commit su `main`), area, dipendenze, contenuto, p
 
 **Dopo la 4: revisione critica del database (R1).** Thread separato su `claude-opus-5-6`, effort alto (regola 10): consensi e loro prova, destinatari, limite dei due, corse del motore, coda e tetti, permessi sui contenuti, minimizzazione. Report in `/mnt/project-files/handoff/tappa-5/REVISIONE-database.md`. Le correzioni entrano prima della 14 e della 15.
 
-### 5 · `feat(backend): conta appuntamenti, clienti e carte per periodo` (migrazione 0084)
+### 5 · `feat(backend): conta appuntamenti, clienti e carte per periodo` (migrazione 0087)
 
 - **Area:** database. **Dipende da:** R1. **Decisione:** T5-10.
 - `numeri_salone` e gli indici che servono, solo se la misura dice che servono.
@@ -148,7 +148,7 @@ Per ognuna: titolo (diventa il commit su `main`), area, dipendenze, contenuto, p
 - Stress: tempi della specifica con 30.000 appuntamenti mentre si conferma una giornata.
 - Documentazione: `backend.md`, `CONTEXT.md`.
 
-### 6 · `feat(backend): pubblica gli appuntamenti in un calendario privato` (migrazione 0085)
+### 6 · `feat(backend): pubblica gli appuntamenti in un calendario privato` (migrazione 0088)
 
 - **Area:** database e gateway. **Dipende da:** 5. **Decisione:** T5-11.
 - **Primo passo:** rotta dedicata `/rest/v1/rpc/calendario` nel gateway, prima di `rest-v1-protected`, senza chiave e con il log senza indirizzo. Già provata nella revisione del piano con immagini e configurazione di produzione; qui diventa un test che resta: `text/calendar`, 404 per il gettone sbagliato, le altre funzioni senza chiave ancora a 401, gettone assente dal log.
@@ -193,8 +193,8 @@ Per ognuna: titolo (diventa il commit su `main`), area, dipendenze, contenuto, p
 ### 12 · `feat(profilo): chiede il secondo consenso e fa smettere dalle email`
 
 - **Area:** avvisi cliente. **Dipende da:** 1. **Decisioni:** T5-01, T5-05.
-- Seconda riga in `/profilo/notifiche`, `src/lib/consensi/testi.ts` con le versioni, `cambia_consenso` per tutti e due gli interruttori e versione nei metadati della registrazione, pagina `/disiscrizione` del sito, testi nell'informativa (compresi nome per l'onomastico e 12 mesi).
-- Test: spegnere la prima con la seconda accesa; disiscriversi con l'accesso aperto sul sito; rete persa a metà (l'interruttore torna dov'era); pagina senza gettone; **aprire la pagina non chiama il server**; doppio tocco; pagina esclusa dai motori di ricerca.
+- Seconda riga in `/profilo/notifiche`, `src/lib/consensi/testi.ts` con le versioni, `cambia_consenso` per tutti e due gli interruttori e versione nei metadati della registrazione, **`cambia_consenso` con la spunta mostrata appena il codice dell'email è confermato** (chi ha registrato prima quell'indirizzo può averla accesa al posto suo: revisione della PR 1), pagina `/disiscrizione` del sito, testi nell'informativa (compresi nome per l'onomastico e 12 mesi).
+- Test: indirizzo registrato da un altro con la spunta accesa, poi dal titolare senza (dopo il codice è spenta); spegnere la prima con la seconda accesa; disiscriversi con l'accesso aperto sul sito; rete persa a metà (l'interruttore torna dov'era); pagina senza gettone; **aprire la pagina non chiama il server**; doppio tocco; pagina esclusa dai motori di ricerca.
 - Documentazione: `notifiche.md`, `privacy-e-store.md`.
 
 ### 13 · `feat(avvisi): accende e cambia gli avvisi pronti`
@@ -235,7 +235,7 @@ Per ognuna: titolo (diventa il commit su `main`), area, dipendenze, contenuto, p
 - Prova a mano con un account Google e un iPhone veri, con il backend di prova raggiungibile da fuori: senza, si segna rimandata alla tappa 6, come le prove sui telefoni.
 - Documentazione: `gestionale.md`, `privacy-e-store.md`, informativa dello staff.
 
-### 11 · `feat(lavori): aggiunge i video brevi` (migrazione 0086, separabile)
+### 11 · `feat(lavori): aggiunge i video brevi` (migrazione 0089, separabile)
 
 - **Area:** contenuti. **Dipende da:** 10 e dalla scelta T5-07. Il numero resta 11 perché chiude la corsia dei contenuti, ma è l'ultima a partire.
 - **Primo passo, una prova da buttare:** un video di 30 secondi da iPhone e uno da Android economico, scelti, preparati, caricati e rivisti sui due telefoni e sul sito. Si misurano peso, attesa e formato. Se un video di Android non si vede su iPhone o sul sito, la PR si ferma e si torna da Matteo con quello che si è visto.

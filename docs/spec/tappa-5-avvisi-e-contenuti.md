@@ -2,7 +2,7 @@
 
 Specifica della quinta tappa. Riprende [`requisiti-prodotto.md`](requisiti-prodotto.md) (sezioni "Avvisi", "Lavori e vetrina", "Salone", "Notifiche ed email") e non la ripete: qui c'è solo ciò che serve per costruire e provare la tappa. Regole visive in [`../../DESIGN.md`](../../DESIGN.md), parole in [`../../CONTEXT.md`](../../CONTEXT.md), schermate 6–9, 18, 33, 34, 39, 43–45 e 47 in [`../../design/riferimenti/`](../../design/riferimenti/) (`cliente-home.jpg`, `cliente-appuntamenti-notifiche.jpg`, `proprietario-appuntamenti-avvisi.jpg`, `proprietario-salone-foto-numeri.jpg`, `sito-*.jpg`). Il piano con le PR è in [`../piano/tappa-5-avvisi-e-contenuti.md`](../piano/tappa-5-avvisi-e-contenuti.md).
 
-Stato: scritta il 25/12/2026, rivista lo stesso giorno in un thread separato (regole 10 e 18, report `handoff/tappa-5/REVISIONE-piano.md`), con le correzioni già qui dentro. Migrazioni riservate: blocco **0080–0095** (0080–0085 previste qui, 0086 per i video se si fanno, 0087–0095 per le correzioni delle revisioni).
+Stato: scritta il 25/12/2026, rivista lo stesso giorno in un thread separato (regole 10 e 18, report `handoff/tappa-5/REVISIONE-piano.md`), con le correzioni già qui dentro. Migrazioni riservate: blocco **0080–0095** (0080–0088 previste qui, 0089 per i video se si fanno, 0090–0095 per le correzioni delle revisioni).
 
 ## Obiettivo
 
@@ -164,13 +164,16 @@ private.disiscrizioni
 
 - **Perché il registro.** Oggi si conserva solo la data dell'ultimo cambio. Il GDPR (art. 7.1) chiede di poter dimostrare che il consenso c'era il giorno dell'invio: serve la storia.
 - La scrive un trigger su `profili`, alla nascita e a ogni cambio di valore. L'origine è quella dichiarata dalla funzione che scrive (`set_config('galluccio.origine_consenso', …, true)`, vale solo in quella transazione e l'API non la può impostare); senza, inserimento → `registrazione`, `auth.uid()` uguale alla riga → `app`, altro → `salone`. Un salvataggio che non cambia il valore non scrive.
-- **`cambia_consenso(quale text, valore boolean, testo smallint)`** è la strada dell'app: porta la versione del testo che la persona ha davanti, perché un'app vecchia mostra un testo vecchio. Alla registrazione la versione viaggia nei metadati. Un aggiornamento diretto di `consenso_promozioni` funziona ancora e scrive `null`; `consenso_abitudini` e `auguri_il` non hanno `grant`. I testi di ogni versione stanno in un file solo, `src/lib/consensi/testi.ts`, e non si riscrivono: si aggiunge una versione.
+- **`cambia_consenso(quale text, valore boolean, testo smallint)`** è la strada dell'app: porta la versione del testo che la persona ha davanti, perché un'app vecchia mostra un testo vecchio. Risponde i due consensi con le loro date. Alla registrazione la versione viaggia nei metadati (`testo_consenso`). Un aggiornamento diretto di `consenso_promozioni` funziona ancora e scrive `null`; `consenso_abitudini` e `auguri_il` non hanno `grant`. I testi di ogni versione stanno in un file solo, `src/lib/consensi/testi.ts`, e non si riscrivono: si aggiunge una versione.
+- **Il consenso scelto prima di confermare l'indirizzo non prova chi l'ha dato**: chi registra l'indirizzo di un altro può accendere la spunta, e quando il titolare si registra davvero Auth non aggiorna l'account, rimanda solo il codice. Quindi l'app, appena il codice è confermato, richiama `cambia_consenso` con la spunta che la persona ha davanti (PR 12); per chi entra con Google o Apple lo spegne il database.
 - Chi ha già un account riceve una riga con il valore di oggi, la sua `consenso_promozioni_il` e origine `prima_del_registro`.
 - `private.profilo_prima_di_aggiornare` si estende al consenso nuovo con le stesse regole: lo accende solo il cliente, il salone lo può solo togliere. Spegnere `consenso_promozioni` spegne `consenso_abitudini`; accendere il secondo senza il primo è rifiutato (`serve_il_primo_consenso`).
 - `disiscrivi(gettone uuid)` → `jsonb`, per `anon` **e `authenticated`**: chi ha l'accesso aperto sul sito deve poter smettere lo stesso. Spegne tutti e due i consensi dell'account del gettone, chiunque sia collegato, con origine `link_email`. Risponde sempre `{"fatto": true}`, anche per un gettone inventato: non dice se un account esiste. Il gettone è in chiaro perché serve al postino a ogni email, e l'unica cosa che permette è smettere di ricevere.
 - `private.esporta_miei_dati_base` aggiunge `consensi` (storia) e il valore nuovo.
 
-### 0081 · Lavori e vetrina
+### 0081 · Lavori e vetrina (scritture nella 0082)
+
+Nella 0081 le tabelle, i file e le letture di tutti; nella 0082 le funzioni del proprietario.
 
 ```
 public.categorie
@@ -210,7 +213,7 @@ public.prodotti
 - `private.blocca_appuntamenti_cliente` blocca anche le righe di `lavori` con `consenso_da` dell'account che si elimina.
 - La migrazione crea le categorie dell'anteprima come dati di partenza (Sfumature, Barba, Classici, Disegni; Capelli, Barba, Cura).
 
-### 0082 · Avvisi
+### 0083, 0084 e 0085 · Avvisi: tabelle e campanella, motore, onomastici
 
 ```
 public.avvisi_automatici
@@ -267,7 +270,7 @@ impostazioni_salone.avvisi_per_cliente smallint (1–2, 2) · email_promozionali
 - `private.esporta_miei_dati_base` aggiunge `avvisi_ricevuti` e `auguri_il`.
 - Testi con caratteri di controllo o invisibili rifiutati, come il testo del premio (0066). Il segnaposto si sostituisce una volta sola: un cliente che si chiama "[nome]" non manda in giro niente.
 
-### 0083 · Avvisi nella coda
+### 0086 · Avvisi nella coda
 
 - Tipo nuovo `avviso` in `private.tipo_notifica`, colonna `avviso_ricevuto_id → avvisi_ricevuti on delete cascade` in `private.coda_notifiche`, unica. Canale `push`, oppure `push_o_email` se l'avviso ha l'email accesa. Il valore nuovo dell'enum si confronta come testo nella stessa migrazione (come nella 0065).
 - Si allungano i vincoli `oggetto_del_messaggio` e `solo_push_promemoria_e_staff`; i tipi di oggi restano identici.
@@ -282,13 +285,13 @@ impostazioni_salone.avvisi_per_cliente smallint (1–2, 2) · email_promozionali
 
 **Postino.** Chiama `accoda_avvisi` accanto al promemoria di fine giornata. Notifica: priorità normale, canale Android `novita`, `collapseId` dell'avviso, scadenza uguale a `scade_il`; nei dati solo tipo e id. Email: oggetto uguale al titolo, testo, pulsante, "Ricevi questa email perché hai scelto offerte e sorprese dal salone", collegamento "Non riceverne più", nome e indirizzo del salone; intestazione `List-Unsubscribe` con lo stesso indirizzo. Migrazione e postino si rilasciano insieme.
 
-### 0084 · Numeri
+### 0087 · Numeri
 
 - `numeri_salone(periodo text, giorno date)` → `jsonb`, solo proprietario: `da`, `a`, `finito`, `totali`, `confronto`, `per_giorno` o `per_mese`, `per_barbiere`, `per_servizio`, `primo_giorno` (il primo appuntamento del salone: fin dove si va indietro).
 - Una lettura sola di `appuntamenti` per i due periodi insieme, sull'indice della data; il primo appuntamento svolto di una persona si cerca solo per chi compare nel periodo.
 - Settimane, mesi e confronto si calcolano sulle date locali del salone, poi si passa agli istanti: le settimane con il cambio dell'ora durano 167 o 169 ore.
 
-### 0085 · Calendari collegati
+### 0088 · Calendari collegati
 
 ```
 private.calendari_collegati

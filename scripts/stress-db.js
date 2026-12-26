@@ -21,7 +21,8 @@
 // aveva scritto (revisione finale della tappa 3) in scripts/stress-fine-tappa-3.js, la carta fedeltà
 // (tappa 4) in scripts/stress-fedelta.js, la conferma di fine giornata in scripts/stress-conferma.js, i codici
 // dello sconto in scripts/stress-premio.js, il collegamento di una scheda in
-// scripts/stress-collegamento.js.
+// scripts/stress-collegamento.js, i consensi (tappa 5) in scripts/stress-consensi.js,
+// lavori e vetrina in scripts/stress-contenuti.js.
 // Lavora solo su dati suoi (barbieri "Stress …", utenti @stress.test) e li cancella alla fine.
 // Mentre si lavora su uno scenario: STRESS_SOLO=<parti del nome della funzione, con la virgola>, per esempio
 // STRESS_SOLO=fedelta npm run db:stress. Prima del push si lancia sempre tutto.
@@ -43,6 +44,8 @@ const { dispositiviInParallelo } = require('./stress-dispositivi');
 const { codaInParallelo } = require('./stress-notifiche');
 const { notificheFedelta } = require('./stress-notifiche-fedelta');
 const { registrazioneConAuth } = require('./stress-registrazione');
+const { consensiSottoCarico } = require('./stress-consensi');
+const { prestazioniContenuti } = require('./stress-contenuti');
 const { ordineLockTelefoni } = require('./stress-revisione');
 const { inattiviInParallelo } = require('./stress-inattivi');
 const { periodiSottoCarico, prestazioniPeriodi } = require('./stress-periodi');
@@ -572,7 +575,8 @@ select count(*) from public.appuntamenti where cliente_id is null and cliente_se
 function congedaBarbieriFedelta() {
   query(`
 create temporary table congedati as select id from public.barbieri
-where nome like 'Stress Fedeltà%' or nome like 'Stress Conferma%' or nome like 'Stress Collega%';
+where nome like 'Stress Fedeltà%' or nome like 'Stress Conferma%' or nome like 'Stress Collega%'
+   or nome like 'Stress Poltrona%';
 update public.barbieri set attivo = false where id in (select id from congedati);
 delete from public.orari_settimanali where barbiere_id in (select id from congedati);`);
 }
@@ -616,7 +620,7 @@ async function main() {
   console.log(
     `Prova di robustezza del database (${CONTAINER}), ${SESSIONI} sessioni × ${GIRI} operazioni\n`,
   );
-  const dati = prepara(172);
+  const dati = prepara(176);
   // Il limite contro gli abusi (T2-06) fermerebbe i clienti che prenotano centinaia di volte
   // nelle prove: si alza al massimo e si rimette com'era alla fine. Lo scenario del limite lo
   // riabbassa da sé.
@@ -663,6 +667,7 @@ async function main() {
       avvisiSottoCarico,
       staffEliminatoInCorsa,
       registrazioneConAuth,
+      consensiSottoCarico,
       fedeltaSottoCarico,
       confermaSottoCarico,
       premioSottoCarico,
@@ -680,6 +685,7 @@ async function main() {
       prestazioniPremio,
       prestazioniCollegamento,
       prestazioniFedelta,
+      prestazioniContenuti,
     ];
     const scelti = scenari.filter(
       (s) => !SOLO || SOLO.some((parte) => s.name.toLowerCase().includes(parte)),

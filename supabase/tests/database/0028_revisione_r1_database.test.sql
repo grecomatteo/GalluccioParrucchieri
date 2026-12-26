@@ -151,8 +151,8 @@ select is(
    where n.nspname = 'public' and c.relkind in ('r', 'v', 'm', 'p')
      and (has_any_column_privilege('anon', c.oid, 'select')
           or has_any_column_privilege('authenticated', c.oid, 'select'))),
-  array['appuntamenti', 'barbieri', 'barbieri_servizi', 'chiusure', 'dispositivi_notifiche',
-        'impostazioni_salone', 'orari_settimanali', 'periodi_orario', 'profili', 'ruoli_utente',
+  array['appuntamenti', 'barbieri', 'barbieri_servizi', 'categorie', 'chiusure', 'dispositivi_notifiche',
+        'impostazioni_salone', 'lavori', 'orari_settimanali', 'periodi_orario', 'prodotti', 'profili', 'ruoli_utente',
         'servizi'],
   'Le tabelle lette dall''API sono quelle con un limite noto (guida, "Elenchi lunghi")');
 
