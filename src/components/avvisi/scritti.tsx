@@ -10,6 +10,8 @@ import { GruppoRighe, RigaDiElenco } from '@/components/riga';
 import { Etichetta, Testo } from '@/components/testo';
 import {
   alleOre,
+  quandoParte,
+  quantiClienti,
   erroreScritto,
   staPerPartire,
   testoGruppo,
@@ -57,20 +59,28 @@ export function InPartenza({
           }}
         >
           <View style={{ gap: tema.spazio.xxs }}>
-            <Testo stile="riga">{`Parte ${alleOre(new Date(a.inviaIl), orologio.fuso as string)}`}</Testo>
+            <Testo stile="riga">{testoPartenza(a, orologio)}</Testo>
             <Testo stile="secondario">{`“${a.titolo}”, ${testoGruppo(a)}`}</Testo>
           </View>
           <Pulsante
             titolo="Annulla l’invio"
             variante="secondario"
-            inCaricamento={annulla.isPending}
+            inCaricamento={annulla.isPending && annulla.variables.id === a.id}
             disattivato={soloLettura}
             onPress={() => {
               if (occupato.current) return;
               occupato.current = true;
               onEsito(null);
               annulla.mutate(a, {
-                onSuccess: () => onEsito({ tipo: 'informazione', testo: 'Annullato: non parte.' }),
+                onSuccess: ({ inviati }) =>
+                  onEsito({
+                    tipo: 'informazione',
+                    // L'elenco può essere indietro di qualche secondo: intanto era partito.
+                    testo:
+                      inviati > 0
+                        ? `Fermato: ${quantiClienti(inviati)} ${inviati === 1 ? 'l’aveva' : 'l’avevano'} già ricevuto.`
+                        : 'Annullato: non parte.',
+                  }),
                 onError: (e) => onEsito({ tipo: 'errore', testo: testoErroreAnnulla(e) }),
                 onSettled: () => {
                   occupato.current = false;
@@ -83,6 +93,17 @@ export function InPartenza({
       ))}
     </View>
   );
+}
+
+/** Il motore passa ogni pochi minuti: solo oltre è un ritardo da dire. */
+const tolleranza = 6 * 60_000;
+
+function testoPartenza(a: AvvisoScritto, { adesso, fuso }: Orologio): string {
+  const quando = quandoParte(a);
+  const passati = adesso.getTime() - quando.getTime();
+  if (passati < 0) return `Parte ${alleOre(quando, fuso as string)}`;
+  if (passati < tolleranza) return 'Sta partendo';
+  return `Doveva partire ${alleOre(quando, fuso as string)}: parte appena possibile`;
 }
 
 /** Annullando, un avviso cambiato intanto si rilegge da solo: basta riguardarlo. */
@@ -120,7 +141,7 @@ export function AvvisiScritti({
   return (
     <>
       <View style={{ gap: tema.spazio.xs }}>
-        <Etichetta>Programmati da te</Etichetta>
+        <Etichetta>Programmati</Etichetta>
         {dati.programmati.length > 0 ? (
           <GruppoRighe testID="avvisi-programmati">{dati.programmati.map(riga)}</GruppoRighe>
         ) : (

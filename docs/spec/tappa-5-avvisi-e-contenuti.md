@@ -346,7 +346,7 @@ Motore: serratura del motore → `avvisi` → `profili` (`key share`) → `avvis
 ### Avvisi (33, 34)
 
 - La scheda Avvisi diventa una pila: elenco, modifica di un avviso pronto, avviso nuovo o programmato, riepilogo di uno concluso.
-- Il modulo segue l'ordine dell'anteprima 34: "Come lo vede il cliente" in alto che cambia mentre si scrive, poi testo, quando, a chi, email. Sotto "a chi", i numeri veri: "Lo ricevono 212 clienti. 7 ne hanno già avuti due questo mese. 90 non hanno acceso le offerte".
+- Il modulo segue l'ordine dell'anteprima 34: "Come lo vede il cliente" in alto che cambia mentre si scrive, poi testo, a chi, quando, email. Sotto "a chi", i numeri veri: "Lo ricevono 212 clienti. 7 ne hanno già avuti due questo mese. 90 non hanno acceso le offerte".
 - Per i gruppi scelti dagli appuntamenti la riga aggiunge "Solo chi ha accettato gli avvisi in base ai suoi appuntamenti, guardando gli ultimi 12 mesi", altrimenti un numero basso sembra un errore.
 - Con zero destinatari si può programmare lo stesso, con un avviso.
 - "Invia adesso" chiede conferma con il numero di persone; nei cinque minuti prima resta in cima "Parte alle 15:42 · Annulla".

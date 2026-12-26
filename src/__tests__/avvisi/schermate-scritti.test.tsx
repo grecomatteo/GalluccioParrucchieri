@@ -12,6 +12,7 @@ import { creaClientDati } from '@/lib/dati/client';
 import { azzeraStatoRete, chiaviGestionale, segnaEsitoLettura } from '@/lib/gestionale';
 import { supabase } from '@/lib/supabase';
 
+const mockVista = { si: true };
 const mockNavigazione = { isFocused: jest.fn(() => true) };
 const mockUscita: { ferma: boolean; prova: (o: { repeat: () => void }) => void } = {
   ferma: false,
@@ -19,7 +20,7 @@ const mockUscita: { ferma: boolean; prova: (o: { repeat: () => void }) => void }
 };
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => true) },
-  useIsFocused: () => true,
+  useIsFocused: () => mockVista.si,
   useNavigation: () => mockNavigazione,
   usePreventRemove: (ferma: boolean, prova: (o: { repeat: () => void }) => void) => {
     mockUscita.ferma = ferma;
@@ -76,6 +77,8 @@ const caduta = () => {
 type Valori = Record<string, unknown>;
 const salva = jest.fn<Esito, [Valori]>();
 const annulla = jest.fn<Esito, [Valori]>();
+/** Se risponde qualcosa, l'elenco è quello. */
+const lettura = jest.fn<Esito | undefined, []>();
 const conta = jest.fn<Esito, [Valori]>();
 let righe: Valori[] = [];
 let emailAlGiorno = 0;
@@ -109,9 +112,11 @@ beforeEach(() => {
   jest.useFakeTimers({ now: new Date('2026-12-26T10:00:00Z') });
   jest.clearAllMocks();
   mockAttivi.si = true;
+  mockVista.si = true;
   azzeraStatoRete();
   righe = [riga()];
   emailAlGiorno = 0;
+  lettura.mockReset();
   salva.mockReset().mockImplementation(salvaDavvero);
   annulla.mockReset().mockImplementation((v) => {
     const prima = righe.find((r) => r.id === v.avviso);
@@ -128,16 +133,17 @@ beforeEach(() => {
   });
   const inCorso = (r: Valori) => r.stato === 'programmato' || r.stato === 'in_invio';
   const finto = clientFinto({
-    'rpc:salone_avvisi': () => ({
-      data: {
-        pronti: [],
-        programmati: righe.filter(inCorso),
-        conclusi: righe.filter((r) => !inCorso(r)),
-        email_al_giorno: emailAlGiorno,
-        avvisi_per_cliente: 2,
+    'rpc:salone_avvisi': () =>
+      lettura() ?? {
+        data: {
+          pronti: [],
+          programmati: righe.filter(inCorso),
+          conclusi: righe.filter((r) => !inCorso(r)),
+          email_al_giorno: emailAlGiorno,
+          avvisi_per_cliente: 2,
+        },
+        error: null,
       },
-      error: null,
-    }),
     'rpc:salva_avviso': (r: Richiesta) => salva(r.valori as Valori),
     'rpc:annulla_avviso': (r: Richiesta) => annulla(r.valori as Valori),
     'rpc:anteprima_avviso': (r: Richiesta) => conta(r.valori as Valori),
@@ -258,6 +264,92 @@ describe('un avviso nuovo', () => {
     expect(screen.getByTestId('campo-titolo')).not.toBeDisabled();
   });
 
+  it('risposta persa e poi un errore tecnico: resta il dubbio, i campi non si riaprono', async () => {
+    let volta = 0;
+    salva.mockImplementation((v) => {
+      if (volta++ === 0) salvaDavvero(v);
+      return { data: null, error: { code: '57014', message: 'tempo scaduto' } };
+    });
+    await apri(<SchermataAvvisoScritto id={null} />);
+    await scrivi();
+    await premi('salva-avviso');
+    await passa(60_000);
+    expect(screen.getByText(/Non sappiamo se è arrivato/)).toBeTruthy();
+    expect(screen.getByTestId('campo-titolo')).toBeDisabled();
+  });
+
+  it('se torna l’avviso di un tentativo di prima, non finge di aver salvato il testo nuovo', async () => {
+    await apri(<SchermataAvvisoScritto id={null} />);
+    await scrivi();
+    salva.mockImplementationOnce((v) => {
+      const { data } = salvaDavvero({ ...v, titolo: 'Titolo di prima' });
+      return { data, error: null };
+    });
+    await premi('salva-avviso');
+    await passa(0);
+    expect(router.back).not.toHaveBeenCalled();
+    expect(screen.getByText(/Il primo invio era arrivato/)).toBeTruthy();
+    expect(screen.getByTestId('campo-titolo').props.value).toBe('Due posti liberi');
+    await premi('salva-avviso');
+    await passa(0);
+    expect(righe.at(-1)).toMatchObject({ titolo: 'Due posti liberi' });
+    expect(righe).toHaveLength(2);
+    expect(router.back).toHaveBeenCalledTimes(1);
+  });
+
+  it('salvato: torna subito, anche se l’elenco non si rilegge', async () => {
+    await apri(<SchermataAvvisoScritto id={null} />);
+    await scrivi();
+    lettura.mockReturnValue(new Promise(() => {}) as never);
+    await premi('salva-avviso');
+    await passa(0);
+    expect(router.back).toHaveBeenCalledTimes(1);
+  });
+
+  it('cambiando gruppo la frase di prima resta intera finché arriva il conto nuovo', async () => {
+    await apri(<SchermataAvvisoScritto id={null} />);
+    await scrivi();
+    await passa(400);
+    conta.mockReturnValue({
+      data: { destinatari: 9, con_notifica: 9, senza_consenso: 3 },
+      error: null,
+    });
+    await premi('gruppo-barbiere');
+    await premi('barbiere-b1');
+    expect(screen.queryByText(/questi avvisi/)).toBeNull();
+    await passa(400);
+    await passa(0);
+    expect(screen.getByTestId('conto-destinatari')).toHaveTextContent(
+      'Adesso lo ricevono 9 clienti. 3 non hanno acceso questi avvisi.',
+    );
+  });
+
+  it('"Adesso" di sera propone le 9 di domani', async () => {
+    jest.setSystemTime(new Date('2026-12-26T20:00:00Z'));
+    await apri(<SchermataAvvisoScritto id={null} />);
+    await scrivi();
+    await premi('quando-subito');
+    await premi('prima-mattina');
+    await premi('salva-avviso');
+    await passa(0);
+    expect(salva.mock.calls[0]?.[0].invia_il).toBe('2026-12-27T08:00:00.000Z');
+  });
+
+  it('riprende il testo di uno annullato, da programmare per domani', async () => {
+    righe = [riga({ stato: 'annullato', concluso_il: '2026-12-20T09:00:00Z' })];
+    await apri(<SchermataAvvisoScritto id={null} da="a1" />);
+    await screen.findByTestId('campo-titolo');
+    await premi('salva-avviso');
+    await passa(0);
+    expect(salva).toHaveBeenCalledWith(
+      expect.objectContaining({
+        avviso: null,
+        titolo: 'Novità in vetrina',
+        invia_il: '2026-12-27T09:00:00.000Z',
+      }),
+    );
+  });
+
   it('senza barbiere scelto non parte e non conta', async () => {
     await apri(<SchermataAvvisoScritto id={null} />);
     await scrivi();
@@ -330,6 +422,15 @@ describe('uno programmato', () => {
     expect(righe[0]).toMatchObject({ titolo: 'Titolo mio', testo: 'Testo scritto dall’altro.' });
   });
 
+  it('finché la spedizione non è pronta non si salva nemmeno una modifica', async () => {
+    mockAttivi.si = false;
+    await apri(<SchermataAvvisoScritto id="a1" />);
+    await fireEvent.changeText(await screen.findByTestId('campo-titolo'), 'Titolo mio');
+    await premi('salva-avviso');
+    await passa(0);
+    expect(salva).not.toHaveBeenCalled();
+  });
+
   it('partito mentre lo si cambiava: lo dice e mostra il riepilogo', async () => {
     await apri(<SchermataAvvisoScritto id="a1" />);
     await fireEvent.changeText(await screen.findByTestId('campo-titolo'), 'Titolo mio');
@@ -337,6 +438,7 @@ describe('uno programmato', () => {
     await premi('salva-avviso');
     await passa(0);
     expect(screen.getByText('In invio.')).toBeTruthy();
+    expect(screen.getByText(/È partito prima delle tue modifiche/)).toBeTruthy();
     expect(screen.getByText('80 clienti finora')).toBeTruthy();
     expect(screen.queryByTestId('salva-avviso')).toBeNull();
   });
@@ -375,6 +477,26 @@ describe('elenco', () => {
     expect(annulla).toHaveBeenCalledTimes(1);
     expect(screen.getByText('Annullato: non parte.')).toBeTruthy();
     expect(screen.getByText('Annullato · Sab 26 dicembre')).toBeTruthy();
+  });
+
+  it('annullato quando era già partito per alcuni: dice quanti', async () => {
+    righe = [riga({ invia_il: '2026-12-26T10:01:00Z' })];
+    await apri(<ElencoAvvisi />);
+    await screen.findByTestId('annulla-a1');
+    righe = [riga({ stato: 'in_invio', inviati: 80 })];
+    await premi('annulla-a1');
+    await passa(0);
+    expect(screen.getByText('Fermato: 80 clienti l’avevano già ricevuto.')).toBeTruthy();
+  });
+
+  it('non rilegge di continuo quando non è in vista', async () => {
+    righe = [riga({ stato: 'in_invio' })];
+    mockVista.si = false;
+    await apri(<ElencoAvvisi />);
+    await screen.findByTestId('scritto-a1');
+    lettura.mockClear();
+    await passa(120_000);
+    expect(lettura).not.toHaveBeenCalled();
   });
 
   it('annullato nell’istante in cui è partito per tutti: lo dice', async () => {

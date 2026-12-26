@@ -3,8 +3,8 @@
 // e chiede conferma con il numero di persone. Una risposta persa si ripete senza mandarne due.
 import * as Crypto from 'expo-crypto';
 import { router, useIsFocused, useNavigation, usePreventRemove } from 'expo-router';
-import { useRef, useState } from 'react';
-import { View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, Platform, View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
 import { Campo } from '@/components/campo';
@@ -20,6 +20,11 @@ import { Skeleton } from '@/components/skeleton';
 import { Testo, Titolo } from '@/components/testo';
 import {
   aChiDa,
+  conUnaNotifica,
+  primaMattina,
+  staPerPartire,
+  testoEsclusi,
+  testoGruppo,
   alleOre,
   erroreScritto,
   giaSalvato,
@@ -54,7 +59,7 @@ import { tema } from '@/theme';
 
 import { AnteprimaAvviso } from './anteprima';
 import { CampoConNome, PannelloUscita, SceltaAzione, SceltaPillole, useFuochi } from './campi';
-import { AnnullaAvviso } from './scritto';
+import { AnnullaAvviso, maiuscola } from './scritto';
 
 const gruppi: readonly { valore: GruppoAvviso; titolo: string }[] = [
   { valore: 'tutti', titolo: 'Tutti' },
@@ -66,6 +71,8 @@ const momenti = [
   { valore: 'subito', titolo: 'Adesso' },
 ] as const;
 const testoNonAttivi = 'Si potrà inviare con il prossimo aggiornamento.';
+const testoGiaArrivato =
+  'Il primo invio era arrivato, con il testo di prima. Le tue modifiche sono ancora qui: salva per cambiarlo.';
 /** I campi scritti: il primo con un errore prende il fuoco. */
 const conFuoco = ['titolo', 'testo', 'settimane'] as const;
 
@@ -74,11 +81,27 @@ type Props = {
   fuso: string;
   emailAccese: boolean;
   perCliente: number;
+  /** Il testo di un avviso già concluso, da usare per uno nuovo. */
+  modello?: AvvisoScritto | null;
+  /** Se l'avviso parte intanto, chi sta sopra dice che le modifiche non sono arrivate. */
+  onModificato?: (modificato: boolean) => void;
 };
 
-export function ModuloScritto({ letto, fuso, emailAccese, perCliente }: Props) {
+export function ModuloScritto({
+  letto,
+  fuso,
+  emailAccese,
+  perCliente,
+  modello = null,
+  onModificato,
+}: Props) {
   const [base, setBase] = useState(letto);
-  const [partenza, setPartenza] = useState(() => valoriScritto(letto, fuso, adessoServer()));
+  const [partenza, setPartenza] = useState(() => {
+    const vuoti = valoriScritto(letto, fuso, adessoServer());
+    if (!modello) return vuoti;
+    const { giorno, ora } = vuoti;
+    return { ...valoriScritto(modello, fuso, adessoServer()), giorno, ora };
+  });
   const [valori, setValori] = useState(partenza);
   const [errori, setErrori] = useState<ErroriScritto>({});
   const [avviso, setAvviso] = useState<{ testo: string; tipo: 'errore' | 'informazione' } | null>(
@@ -95,6 +118,7 @@ export function ModuloScritto({ letto, fuso, emailAccese, perCliente }: Props) {
   const cambiato = (Object.keys(partenza) as (keyof ValoriScritto)[]).some(
     (k) => valori[k] !== partenza[k],
   );
+  useEffect(() => onModificato?.(cambiato), [cambiato, onModificato]);
   // Cambiato altrove mentre qui non si è toccato niente: si vede com'è adesso.
   if (!cambiato && !inCorso && letto && base && letto.versione !== base.versione) {
     riparti(letto);
@@ -114,6 +138,10 @@ export function ModuloScritto({ letto, fuso, emailAccese, perCliente }: Props) {
   });
 
   const aChi = aChiDa(valori);
+  const barbieri = useBarbieri().data;
+  const nomeBarbiere =
+    barbieri?.find((b) => b.id === valori.barbiere)?.nome ?? base?.nomeBarbiere ?? null;
+  const mattina = valori.subito ? primaMattina(adesso, fuso) : null;
   const conto = useAnteprimaAvviso(aChi, emailAccese && valori.email);
 
   function riparti(a: AvvisoScritto) {
@@ -166,8 +194,11 @@ export function ModuloScritto({ letto, fuso, emailAccese, perCliente }: Props) {
       return;
     }
     setErrori({});
-    if (esito.dati.inviaIl === null) setDaConfermare(esito.dati);
-    else if (!avvisiAttivi) setAvviso({ testo: testoNonAttivi, tipo: 'informazione' });
+    if (esito.dati.inviaIl === null) {
+      // Il numero della conferma è di adesso, non di quando si è scelto il gruppo.
+      conto.riprova();
+      setDaConfermare(esito.dati);
+    } else if (!avvisiAttivi) setAvviso({ testo: testoNonAttivi, tipo: 'informazione' });
     else void invia(esito.dati);
   }
 
@@ -176,7 +207,16 @@ export function ModuloScritto({ letto, fuso, emailAccese, perCliente }: Props) {
     occupato.current = true;
     setInCorso(true);
     try {
-      await salvataggio.mutateAsync(dati);
+      const salvato = await salvataggio.mutateAsync(dati);
+      if (dati.id === null && salvato.stato === 'programmato' && !giaSalvato(salvato, dati)) {
+        // Un tentativo di prima, creduto perso, era arrivato con il testo di allora.
+        const nuovi = valoriScritto(salvato, fuso, adessoServer());
+        setMandato(null);
+        setBase(salvato);
+        setPartenza(nuovi);
+        setAvviso({ testo: testoGiaArrivato, tipo: 'informazione' });
+        return;
+      }
       torna();
     } catch (errore) {
       const e = erroreScritto(errore);
@@ -185,8 +225,9 @@ export function ModuloScritto({ letto, fuso, emailAccese, perCliente }: Props) {
         setAvviso({ testo: e.testo, tipo: 'errore' });
         return;
       }
-      // Un rifiuto vuol dire che nemmeno i tentativi di prima erano arrivati. Senza rete, il dubbio resta.
-      if ((errore as { code?: unknown } | null)?.code !== 'senza_rete') setMandato(null);
+      // La richiesta già arrivata il database la riconosce prima di controllare il resto: un suo
+      // rifiuto vuol dire che nessun tentativo era passato. Ogni altro errore lascia il dubbio.
+      if ((errore as { code?: unknown } | null)?.code === 'P0001') setMandato(null);
       if (e.azione === 'campo') {
         mostraErrori({ [e.campo]: e.testo });
         return;
@@ -246,6 +287,12 @@ export function ModuloScritto({ letto, fuso, emailAccese, perCliente }: Props) {
       }
     >
       <Titolo livello="m">{base ? 'Avviso.' : 'Nuovo avviso.'}</Titolo>
+      {avvisiAttivi ? null : (
+        <AvvisoInLinea tipo="informazione">
+          Per ora puoi solo provare: il testo non si salva e non parte niente. Si potrà inviare con
+          il prossimo aggiornamento.
+        </AvvisoInLinea>
+      )}
       <AnteprimaAvviso avviso={mostrato} />
       <CampoConNome
         rif={rif('titolo')}
@@ -312,16 +359,14 @@ export function ModuloScritto({ letto, fuso, emailAccese, perCliente }: Props) {
           <Testo colore="testoSecondario">Non riusciamo a contare quanti lo ricevono.</Testo>
           <Pulsante titolo="Conta di nuovo" variante="secondario" onPress={conto.riprova} />
         </View>
-      ) : conto.ultimo ? (
-        <Testo
-          testID="conto-destinatari"
-          accessibilityLiveRegion="polite"
-          style={{ opacity: conto.conto ? 1 : tema.opacita.disattivato }}
-        >
-          {testoDestinatari(conto.ultimo, aChi, emailAccese && valori.email, perCliente)}
-        </Testo>
       ) : (
-        <Skeleton larghezza="80%" altezza={tema.spazio.l} />
+        <ContoDestinatari
+          testo={
+            conto.conto
+              ? testoDestinatari(conto.conto, aChi, emailAccese && valori.email, perCliente)
+              : null
+          }
+        />
       )}
 
       <SceltaPillole
@@ -333,9 +378,26 @@ export function ModuloScritto({ letto, fuso, emailAccese, perCliente }: Props) {
         testID="quando"
       />
       {valori.subito ? (
-        <Testo colore="testoSecondario">
-          {`Parte tra ${minutiPerRipensarci} minuti: fino ad allora lo puoi annullare.`}
-        </Testo>
+        mattina ? (
+          <View style={{ gap: tema.spazio.s }}>
+            <Testo colore="testoSecondario">
+              A quest’ora non parte: gli avvisi arrivano tra le 9:00 e le 20:30.
+            </Testo>
+            <Pulsante
+              titolo={mattina.nome}
+              variante="secondario"
+              disattivato={fermo}
+              onPress={() =>
+                cambia({ subito: false, giorno: mattina.giorno, ora: mattina.ora }, 'quando')
+              }
+              testID="prima-mattina"
+            />
+          </View>
+        ) : (
+          <Testo colore="testoSecondario">
+            {`Parte tra ${minutiPerRipensarci} minuti: fino ad allora lo puoi annullare.`}
+          </Testo>
+        )
       ) : (
         <>
           <SceltaDelGiorno
@@ -375,6 +437,12 @@ export function ModuloScritto({ letto, fuso, emailAccese, perCliente }: Props) {
         </Testo>
       )}
 
+      <Testo stile="secondario">{testoEsclusi}</Testo>
+      {base && staPerPartire(base, adesso) ? (
+        <AvvisoInLinea tipo="informazione">
+          Sta per partire: se lo cambi, parte cinque minuti dopo che hai salvato.
+        </AvvisoInLinea>
+      ) : null}
       {soloLettura ? (
         <AvvisoInLinea tipo="informazione">{testoSenzaReteAvvisi}</AvvisoInLinea>
       ) : null}
@@ -397,6 +465,9 @@ export function ModuloScritto({ letto, fuso, emailAccese, perCliente }: Props) {
           <AnteprimaAvviso avviso={mostrato} />
           {conto.conto?.destinatari === 0 ? (
             <AvvisoInLinea tipo="informazione">Adesso non lo riceve nessuno.</AvvisoInLinea>
+          ) : null}
+          {conto.conto && aChi && conto.conto.destinatari > 0 ? (
+            <Testo>{`${maiuscola(testoGruppo({ aChi, nomeBarbiere }))}. ${conUnaNotifica(conto.conto)}`}</Testo>
           ) : null}
           <Testo colore="testoSecondario">
             {`Parte ${alleOre(new Date(adesso.getTime() + minutiPerRipensarci * 60_000), fuso)}. Fino ad allora lo puoi annullare dall’elenco.`}
@@ -438,6 +509,28 @@ export function ModuloScritto({ letto, fuso, emailAccese, perCliente }: Props) {
         }}
       />
     </SchermataModulo>
+  );
+}
+
+/**
+ * Quanti lo ricevono. Mentre si conta di nuovo resta la frase di prima, attenuata: i numeri vecchi
+ * con le parole della scelta nuova direbbero il falso.
+ */
+function ContoDestinatari({ testo }: { testo: string | null }) {
+  const [ultimo, setUltimo] = useState(testo);
+  if (testo && testo !== ultimo) setUltimo(testo);
+  useEffect(() => {
+    if (ultimo && Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(ultimo);
+  }, [ultimo]);
+  if (!ultimo) return <Skeleton larghezza="80%" altezza={tema.spazio.l} />;
+  return (
+    <Testo
+      testID="conto-destinatari"
+      accessibilityLiveRegion="polite"
+      style={{ opacity: testo ? 1 : tema.opacita.disattivato }}
+    >
+      {ultimo}
+    </Testo>
   );
 }
 

@@ -4,6 +4,8 @@
 // database; qui ci sono lettura, controlli prima di partire e parole. Testi, orari e sconti arrivano
 // dal database (regola dei dati di dominio).
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useIsFocused } from 'expo-router';
+import { useEffect, useRef } from 'react';
 
 import { riprovaSeServe } from '@/lib/appuntamenti';
 import { chiaviRuolo } from '@/lib/ruolo';
@@ -140,7 +142,8 @@ export function useAvvisiSalone() {
   const idUtente = useSessione().sessione?.user.id ?? null;
   // Letto qui e non solo nell'intervallo: la rete può cadere durante la lettura di un'altra schermata.
   const senzaRete = useSoloLettura();
-  return useQuery({
+  const inVista = useIsFocused();
+  const lettura = useQuery({
     queryKey: chiaviGestionale.avvisi(idUtente ?? ''),
     queryFn: async () => {
       try {
@@ -161,9 +164,22 @@ export function useAvvisiSalone() {
     // Caduta la rete si può solo guardare: si riprova da soli, altrimenti chi sta scrivendo un testo
     // non potrebbe più salvarlo anche a rete tornata.
     // Con un avviso che sta per partire o in invio si segue com'è andata.
+    // Solo con la schermata in vista: le altre schede restano montate.
     refetchInterval: (q) =>
-      !q.state.data ? false : senzaRete ? intervalloSenzaRete : ritmoAvvisi(q.state.data),
+      !q.state.data || !inVista
+        ? false
+        : senzaRete
+          ? intervalloSenzaRete
+          : ritmoAvvisi(q.state.data),
   });
+  // Tornando alla schermata si vede com'è adesso, senza aspettare il ritmo.
+  const eraInVista = useRef(inVista);
+  const { refetch } = lettura;
+  useEffect(() => {
+    if (inVista && !eraInVista.current) void refetch();
+    eraInVista.current = inVista;
+  }, [inVista, refetch]);
+  return lettura;
 }
 const intervalloSenzaRete = 10_000;
 

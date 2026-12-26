@@ -1,9 +1,10 @@
 // Gli avvisi che il proprietario scrive a mano (migrazioni 0083 e 0084): a chi, quando, quanti li
 // ricevono. Chi li riceve davvero lo decide il database all'invio; qui ci sono lettura, controlli
 // prima di partire e parole. L'app riceve solo numeri, mai i nomi dei clienti.
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
+import { aggiungiGiorni, leggiData, testoData } from '@/components/mini-calendario/mese';
 import { riprovaSeServe } from '@/lib/appuntamenti';
 import { chiaviRuolo } from '@/lib/ruolo';
 import { adessoServer } from '@/lib/orologio';
@@ -12,6 +13,7 @@ import { alleOra, nomeMese, partiNelFuso, siglaGiorno } from '@/lib/salone/fuso'
 import { useSessione } from '@/lib/sessione';
 import { supabase, type ClientSupabase } from '@/lib/supabase';
 
+import type { AvvisiSalone } from './avvisi';
 import { erroreTesto, limitiAvviso, testoDaSalvare, type AzioneAvviso } from './avvisi-testo';
 import { chiaviGestionale } from './chiavi';
 import { numeroDi, oggetto, testoDi } from './contenuti';
@@ -139,11 +141,26 @@ export async function annullaAvvisoScritto(
   return rispostaAvviso(data);
 }
 
-/** Un rifiuto del database è definitivo; il resto può essere arrivato lo stesso. */
+/**
+ * Solo un rifiuto scritto nelle funzioni (o senza rete, prima di partire) è definitivo. Un errore
+ * tecnico, anche con un codice (tempo scaduto, connessioni finite), non dice niente dei tentativi di prima.
+ */
 const esitoIgnoto = (errore: unknown) => {
   const codice = (errore as { code?: unknown } | null)?.code;
-  return !(typeof codice === 'string' && /^([0-9A-Z]{5}|PGRST\d+|senza_rete)$/.test(codice));
+  return !(typeof codice === 'string' && ['P0001', '42501', 'senza_rete'].includes(codice));
 };
+
+/** L'elenco con l'avviso appena salvato al suo posto. */
+function conAvviso(dati: AvvisiSalone, a: AvvisoScritto): AvvisiSalone {
+  const altri = (elenco: AvvisoScritto[]) => elenco.filter((b) => b.id !== a.id);
+  const programmati = altri(dati.programmati);
+  const conclusi = altri(dati.conclusi);
+  if (a.stato !== 'programmato' && a.stato !== 'in_invio') {
+    return { ...dati, programmati, conclusi: [a, ...conclusi] };
+  }
+  const inOrdine = [...programmati, a].sort((x, y) => istante(x).getTime() - istante(y).getTime());
+  return { ...dati, programmati: inOrdine, conclusi };
+}
 
 function useScrittura<P>(chiama: (p: P, segnale: AbortSignal) => Promise<AvvisoScritto>) {
   const client = useQueryClient();
@@ -153,13 +170,20 @@ function useScrittura<P>(chiama: (p: P, segnale: AbortSignal) => Promise<AvvisoS
       if (soloLettura()) throw rifiutoLocale('senza_rete', 'Senza rete');
       return insisti((segnale) => chiama(p, segnale), esitoIgnoto);
     },
-    // Si aspetta la rilettura: l'elenco a cui si torna ha già l'avviso com'è adesso.
-    onSettled: async (_r, errore) => {
+    // L'elenco a cui si torna ha già l'avviso com'è adesso, senza aspettare la rilettura.
+    onSuccess: (salvato) => {
+      if (!idUtente) return;
+      client.setQueryData<AvvisiSalone>(
+        chiaviGestionale.avvisi(idUtente),
+        (dati) => dati && conAvviso(dati, salvato),
+      );
+    },
+    onSettled: (_r, errore) => {
       if (!idUtente) return;
       if ((errore as { code?: unknown } | null)?.code === '42501') {
         void client.invalidateQueries({ queryKey: chiaviRuolo.ruolo(idUtente) });
       }
-      await client.invalidateQueries({ queryKey: chiaviGestionale.avvisi(idUtente) });
+      void client.invalidateQueries({ queryKey: chiaviGestionale.avvisi(idUtente) });
     },
   });
 }
@@ -219,7 +243,7 @@ const attesaConto = 300;
 
 /**
  * Quanti riceverebbero l'avviso adesso. Si conta 300 ms dopo l'ultima modifica; una risposta di una
- * scelta superata si annulla. Finché arriva la nuova resta quella di prima (`isPlaceholderData`).
+ * scelta superata si annulla.
  */
 export function useAnteprimaAvviso(aChi: AChi | null, email: boolean) {
   const idUtente = useSessione().sessione?.user.id ?? null;
@@ -243,13 +267,10 @@ export function useAnteprimaAvviso(aChi: AChi | null, email: boolean) {
     enabled: idUtente !== null && ferma !== '',
     staleTime: 0,
     retry: riprovaSeServe,
-    placeholderData: keepPreviousData,
   });
   return {
     /** Di questa scelta, o `undefined` mentre si conta. */
-    conto: scelta === ferma && !conto.isPlaceholderData ? conto.data : undefined,
-    /** L'ultimo contato, anche di una scelta di prima: tiene il posto. */
-    ultimo: conto.data,
+    conto: scelta === ferma ? conto.data : undefined,
     errore: scelta === ferma && conto.isError && !conto.isFetching,
     riprova: () => void conto.refetch(),
   };
@@ -260,7 +281,9 @@ export function useAnteprimaAvviso(aChi: AChi | null, email: boolean) {
 /** "Subito" parte dopo cinque minuti: il tempo per ripensarci (0083). */
 export const minutiPerRipensarci = 5;
 
-const istante = (a: Pick<AvvisoScritto, 'inviaIl'>) => new Date(a.inviaIl);
+/** `leggiIstante` taglia i microsecondi, che non tutti i motori leggono; la riga è già controllata. */
+const istante = (a: Pick<AvvisoScritto, 'inviaIl'>) => leggiIstante(a.inviaIl) as Date;
+export const quandoParte = istante;
 
 /** Sta per partire: si mostra in cima all'elenco con "Annulla". */
 export function staPerPartire(a: AvvisoScritto, adesso: Date): boolean {
@@ -268,12 +291,20 @@ export function staPerPartire(a: AvvisoScritto, adesso: Date): boolean {
   return a.stato === 'programmato' && mancano <= (minutiPerRipensarci + 1) * 60_000;
 }
 
-/** Ogni quanto rileggere l'elenco: spesso solo se qualcosa si sta muovendo. */
+/**
+ * Tra quanto rileggere l'elenco: spesso mentre un avviso parte, ogni minuto se l'invio va per le
+ * lunghe (le email aspettano il loro turno), altrimenti quando il prossimo sta per partire.
+ */
 export function ritmoAvvisi(dati: { programmati: AvvisoScritto[] }): number | false {
   const adesso = adessoServer();
-  return dati.programmati.some((a) => a.stato === 'in_invio' || staPerPartire(a, adesso))
-    ? 15_000
-    : false;
+  const minuto = 60_000;
+  const attese = dati.programmati.map((a) => {
+    const mancano = istante(a).getTime() - adesso.getTime();
+    if (mancano < -10 * minuto) return minuto;
+    if (a.stato === 'in_invio' || staPerPartire(a, adesso)) return 15_000;
+    return Math.min(mancano - (minutiPerRipensarci + 1) * minuto, 60 * minuto) + 1000;
+  });
+  return attese.length > 0 ? Math.min(...attese) : false;
 }
 
 const oraDi = (d: Date, fuso: string) => {
@@ -323,17 +354,21 @@ export function testoRigaScritto(a: AvvisoScritto, fuso: string, adesso: Date): 
     : `Annullato · ${giorno}`;
 }
 
+/** "180 con una notifica." */
+export const conUnaNotifica = (c: ContoAvviso) =>
+  `${c.conNotifica === 0 ? 'Nessuno' : c.conNotifica} con una notifica.`;
+
 /** Quanti lo ricevono, detto a parole: una frase per motivo, solo se conta qualcosa. */
 export function testoDestinatari(c: ContoAvviso, aChi: AChi, email: boolean, perCliente: number) {
   const uno = c.destinatari === 1;
   const frasi = [
     c.destinatari === 0
       ? 'Adesso non lo riceve nessuno: puoi programmarlo lo stesso, si conta di nuovo quando parte.'
-      : `${uno ? 'Lo riceve' : 'Lo ricevono'} ${quantiClienti(c.destinatari)}.`,
+      : `Adesso ${uno ? 'lo riceve' : 'lo ricevono'} ${quantiClienti(c.destinatari)}.`,
   ];
   const nellApp = c.destinatari - c.conNotifica - (email ? c.soloEmail : 0);
   if (c.destinatari > 0) {
-    if (c.conNotifica < c.destinatari) frasi.push(`${c.conNotifica} con una notifica.`);
+    if (c.conNotifica < c.destinatari) frasi.push(conUnaNotifica(c));
     if (email && c.soloEmail > 0) {
       frasi.push(
         c.emailInTempo < c.soloEmail
@@ -384,6 +419,36 @@ export type ValoriScritto = {
 export type CampoScrittoAvviso = 'titolo' | 'testo' | 'settimane' | 'barbiere' | 'quando';
 export type ErroriScritto = Partial<Record<CampoScrittoAvviso, string>>;
 
+/** Il giorno dopo sul calendario: sommando 24 ore si sbaglia nelle notti del cambio dell'ora. */
+function giornoDopo(giorno: string): string {
+  const data = leggiData(giorno);
+  return data ? testoData(aggiungiGiorni(data, 1)) : '';
+}
+
+/** Questo momento, spostato avanti di cinque minuti se è più vicino, cade nell'orario degli avvisi? */
+function inOrario(quando: Date, fuso: string, adesso: Date): boolean {
+  const davvero = new Date(
+    Math.max(quando.getTime(), adesso.getTime() + minutiPerRipensarci * 60_000),
+  );
+  const p = partiNelFuso(davvero, fuso);
+  const ora = p.ore * 60 + p.minuti + (davvero.getTime() % 60_000) / 60_000;
+  return ora >= limitiAvviso.ora.min && ora <= limitiAvviso.ora.max;
+}
+
+/** "Adesso" fuori orario non parte: il primo momento buono, o `null` se si può. */
+export function primaMattina(
+  adesso: Date,
+  fuso: string,
+): { giorno: string; ora: number; nome: string } | null {
+  if (inOrario(adesso, fuso, adesso)) return null;
+  const p = partiNelFuso(adesso, fuso);
+  const oggi = giornoNelSalone(adesso, fuso) ?? '';
+  const ora = limitiAvviso.ora.min;
+  return p.ore * 60 + p.minuti < ora
+    ? { giorno: oggi, ora, nome: 'Programma per le 9:00' }
+    : { giorno: giornoDopo(oggi), ora, nome: 'Programma per domani alle 9:00' };
+}
+
 export function valoriScritto(a: AvvisoScritto | null, fuso: string, adesso: Date): ValoriScritto {
   if (a) {
     const p = partiNelFuso(istante(a), fuso);
@@ -401,7 +466,7 @@ export function valoriScritto(a: AvvisoScritto | null, fuso: string, adesso: Dat
     };
   }
   // Di partenza domani alle 10: niente parte per sbaglio appena aperto il modulo.
-  const domani = giornoNelSalone(new Date(adesso.getTime() + 86_400_000), fuso) ?? '';
+  const domani = giornoDopo(giornoNelSalone(adesso, fuso) ?? '');
   return {
     titolo: '',
     testo: '',
@@ -453,16 +518,19 @@ export function validaScritto(
   let inviaIl: string | null = null;
   const { min, max } = limitiAvviso.ora;
   if (v.subito) {
-    const p = partiNelFuso(new Date(adesso.getTime() + minutiPerRipensarci * 60_000), fuso);
-    const ora = p.ore * 60 + p.minuti;
-    if (ora < min || ora > max) errori.quando = `A quest’ora no: ${testoOrario.toLowerCase()}`;
+    if (!inOrario(adesso, fuso, adesso))
+      errori.quando = `A quest’ora no: ${testoOrario.toLowerCase()}`;
   } else if (partenza && base && partenza.giorno === v.giorno && partenza.ora === v.ora) {
     // Momento non toccato: torna quello di prima, secondi compresi.
     inviaIl = base.inviaIl;
+    if (!inOrario(istante(base), fuso, adesso)) {
+      errori.quando = 'È troppo tardi per cambiarlo: puoi solo annullarlo.';
+    }
   } else {
     const quando = istanteNelFuso(v.giorno, v.ora, fuso);
     if (v.ora < min || v.ora > max || !quando) errori.quando = testoOrario;
     else if (quando <= adesso) errori.quando = 'Quel momento è già passato: scegline un altro.';
+    else if (!inOrario(quando, fuso, adesso)) errori.quando = 'Per oggi è troppo tardi.';
     else inviaIl = quando.toISOString();
   }
   if (!aChi || Object.keys(errori).length > 0) return { dati: null, errori };
@@ -485,7 +553,7 @@ export function validaScritto(
 /** Quello che è nel database è già quello che si voleva salvare: la risposta si era persa. */
 export function giaSalvato(a: AvvisoScritto, d: DaSalvare): boolean {
   const salvato = istante(a).getTime();
-  const voluto = d.inviaIl === null ? null : new Date(d.inviaIl).getTime();
+  const voluto = d.inviaIl === null ? null : (leggiIstante(d.inviaIl)?.getTime() ?? null);
   return (
     a.stato === 'programmato' &&
     a.titolo === d.titolo &&
@@ -538,14 +606,11 @@ export function erroreScritto(errore: unknown): ErroreScritto {
   const rifiuto = rifiuti[hint];
   if (rifiuto) return { azione: 'avviso', testo: rifiuto };
   if (e.code === 'senza_rete') {
-    return { azione: 'avviso', testo: 'Senza rete non si salva. Riprova quando torna.' };
+    return { azione: 'avviso', testo: 'Senza rete non si può fare. Riprova quando torna.' };
   }
   const generico = erroreDelSalone(errore);
   if (generico.azione === 'ruolo' || generico.azione === 'accesso') {
     return { azione: 'avviso', testo: `${generico.titolo}. ${generico.testo}` };
-  }
-  if (!esitoIgnoto(errore)) {
-    return { azione: 'avviso', testo: 'Non è riuscito. Riprova tra poco.' };
   }
   return {
     azione: 'incerto',

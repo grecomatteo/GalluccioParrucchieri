@@ -4,6 +4,7 @@ import {
   daRigaScritto,
   erroreScritto,
   giaSalvato,
+  primaMattina,
   programmatiDa,
   ritmoAvvisi,
   staPerPartire,
@@ -123,6 +124,32 @@ describe('controlli prima di partire', () => {
     expect(valida({ subito: true }).dati?.inviaIl).toBeNull();
   });
 
+  it('alle 20:30 contano anche i secondi, e un avviso ormai vicino non si cambia più', () => {
+    const tardi = new Date('2026-12-26T19:25:12Z');
+    expect(valida({ subito: true }, null, tardi).errori?.quando).toMatch(/A quest’ora no/);
+    const ultimo = letto({ invia_il: '2026-12-26T19:30:00Z' });
+    expect(valida({ titolo: 'Altro titolo' }, ultimo, tardi).errori?.quando).toMatch(
+      /troppo tardi per cambiarlo/,
+    );
+    const prima = new Date('2026-12-26T19:24:00Z');
+    expect(valida({ titolo: 'Altro titolo' }, ultimo, prima).errori).toBeNull();
+  });
+
+  it.each([
+    ['2026-12-26T06:00:00Z', '2026-12-26'],
+    ['2026-12-26T20:00:00Z', '2026-12-27'],
+    ['2026-12-31T22:30:00Z', '2027-01-01'],
+  ])('fuori orario propone le 9 del primo giorno buono (%s)', (ora, giorno) => {
+    expect(primaMattina(new Date(ora), fuso)).toMatchObject({ giorno, ora: 540 });
+    expect(primaMattina(adesso, fuso)).toBeNull();
+  });
+
+  it('"domani" è giusto anche nelle notti del cambio dell’ora', () => {
+    const domani = (iso: string) => valoriScritto(null, fuso, new Date(iso)).giorno;
+    expect(domani('2027-03-27T22:30:00Z')).toBe('2027-03-28');
+    expect(domani('2026-10-24T22:15:00Z')).toBe('2026-10-26');
+  });
+
   it('segue l’ora legale: le 10 dopo il cambio sono le 8 UTC', () => {
     expect(valida({ giorno: '2027-03-29' }).dati?.inviaIl).toBe('2027-03-29T08:00:00.000Z');
     expect(valida({ giorno: '2027-03-27' }).dati?.inviaIl).toBe('2027-03-27T09:00:00.000Z');
@@ -193,23 +220,31 @@ describe('parole', () => {
     const tutti = { gruppo: 'tutti', settimane: null, barbiere: null } as const;
     expect(testoDestinatari(conto, tutti, false, 2)).toMatch(/^Adesso non lo riceve nessuno/);
     expect(testoDestinatari({ ...conto, destinatari: 1, conNotifica: 1 }, tutti, false, 2)).toBe(
-      'Lo riceve 1 cliente.',
+      'Adesso lo riceve 1 cliente.',
     );
     expect(testoDestinatari({ ...conto, giaAlLimite: 40 }, tutti, false, 2)).toMatch(
       /40 hanno già avuto 2 avvisi in 30 giorni e lo saltano\.$/,
     );
     const email = { ...conto, destinatari: 100, conNotifica: 40, soloEmail: 50, emailInTempo: 20 };
     expect(testoDestinatari(email, tutti, true, 2)).toBe(
-      'Lo ricevono 100 clienti. 40 con una notifica. 50 solo per email, ma ne partono in tempo 20. 10 solo aprendo l’app.',
+      'Adesso lo ricevono 100 clienti. 40 con una notifica. 50 solo per email, ma ne partono in tempo 20. 10 solo aprendo l’app.',
     );
   });
 
   it('rilegge spesso solo quando qualcosa si muove', () => {
-    expect(ritmoAvvisi({ programmati: [letto()] })).toBe(false);
+    expect(ritmoAvvisi({ programmati: [] })).toBe(false);
+    expect(ritmoAvvisi({ programmati: [letto()] })).toBeGreaterThanOrEqual(3_600_000);
+    // Tra venti minuti: si rilegge quando comincia a essere vicino.
+    const dopo = letto({ invia_il: '2026-12-26T10:20:00Z' });
+    expect(ritmoAvvisi({ programmati: [letto(), dopo] })).toBe(14 * 60_000 + 1000);
     const vicino = letto({ invia_il: '2026-12-26T10:06:00Z' });
     expect(staPerPartire(vicino, adesso)).toBe(true);
     expect(ritmoAvvisi({ programmati: [vicino] })).toBe(15_000);
-    expect(ritmoAvvisi({ programmati: [letto({ stato: 'in_invio' })] })).toBe(15_000);
+    expect(
+      ritmoAvvisi({ programmati: [letto({ stato: 'in_invio', invia_il: riga.invia_il })] }),
+    ).toBe(15_000);
+    const lungo = letto({ stato: 'in_invio', invia_il: '2026-12-26T09:00:00Z' });
+    expect(ritmoAvvisi({ programmati: [lungo] })).toBe(60_000);
   });
 
   it('gli errori del database vanno al posto giusto', () => {
@@ -219,5 +254,9 @@ describe('parole', () => {
     expect(e('contenuto_cambiato').azione).toBe('ricarica');
     expect(e('troppi_avvisi').azione).toBe('avviso');
     expect(erroreScritto(new TypeError('Network request failed')).azione).toBe('incerto');
+    // Un errore tecnico con un codice non dice niente dei tentativi di prima.
+    for (const code of ['57014', '40P01', '53300', 'PGRST003']) {
+      expect(erroreScritto({ code }).azione).toBe('incerto');
+    }
   });
 });

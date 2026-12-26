@@ -14,6 +14,7 @@ import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Testo, Titolo } from '@/components/testo';
 import {
   alleOre,
+  quandoParte,
   giornoAvviso,
   quantiClienti,
   testoGruppo,
@@ -32,12 +33,18 @@ import { AnteprimaAvviso } from './anteprima';
 import { ModuloScritto } from './modulo-scritto';
 import { testoErroreAnnulla } from './scritti';
 
-export function SchermataAvvisoScritto({ id }: { id: string | null }) {
+/** `id` nullo: un avviso nuovo, con il testo di `da` se c'è. */
+export function SchermataAvvisoScritto({ id, da }: { id: string | null; da?: string }) {
+  const [modificato, setModificato] = useState(false);
   const lettura = useAvvisiSalone();
   const salone = useSalone();
   const spazioInFondo = useSpazioSottoIlMenu();
   const fuso = salone.data?.fuso;
-  if (lettura.data === undefined || !fuso) {
+  const elenco = lettura.data && [...lettura.data.programmati, ...lettura.data.conclusi];
+  const avviso = id === null ? null : elenco?.find((a) => a.id === id);
+  // Appena creato altrove può non essere ancora nell'elenco letto prima.
+  const inAttesa = avviso === undefined && lettura.isFetching;
+  if (lettura.data === undefined || !fuso || inAttesa) {
     const errore = (lettura.isError && !lettura.data) || (salone.isError && !fuso);
     return errore ? (
       <SchermataModulo spazioInFondo={spazioInFondo}>
@@ -63,8 +70,7 @@ export function SchermataAvvisoScritto({ id }: { id: string | null }) {
       </SchermataModulo>
     );
   }
-  const { programmati, conclusi, emailAlGiorno, perCliente } = lettura.data;
-  const avviso = id === null ? null : [...programmati, ...conclusi].find((a) => a.id === id);
+  const { emailAlGiorno, perCliente } = lettura.data;
   if (avviso === undefined) {
     return (
       <SchermataModulo
@@ -90,10 +96,14 @@ export function SchermataAvvisoScritto({ id }: { id: string | null }) {
         fuso={fuso}
         emailAccese={emailAlGiorno > 0}
         perCliente={perCliente}
+        modello={avviso === null && da ? elenco?.find((a) => a.id === da) : null}
+        onModificato={setModificato}
       />
     );
   }
-  return <Riepilogo avviso={avviso} fuso={fuso} perCliente={perCliente} />;
+  return (
+    <Riepilogo avviso={avviso} fuso={fuso} perCliente={perCliente} modifichePerse={modificato} />
+  );
 }
 
 const titoli: Record<Exclude<StatoAvvisoScritto, 'programmato'>, string> = {
@@ -107,26 +117,48 @@ function Riepilogo({
   avviso: a,
   fuso,
   perCliente,
+  modifichePerse,
 }: {
   avviso: AvvisoScritto;
   fuso: string;
   perCliente: number;
+  /** È partito, o qualcuno l'ha annullato, mentre qui lo si cambiava. */
+  modifichePerse: boolean;
 }) {
   const spazioInFondo = useSpazioSottoIlMenu();
   const { adesso } = useMinutoSalone(false);
-  const quando = a.conclusoIl ?? new Date(a.inviaIl);
+  const quando = a.conclusoIl ?? quandoParte(a);
   const inInvio = a.stato === 'in_invio';
   const partito = a.stato === 'inviato' || inInvio || a.inviati > 0;
   return (
     <SchermataModulo
       spazioInFondo={spazioInFondo}
       soloTesto
-      piede={inInvio ? <AnnullaAvviso avviso={a} /> : undefined}
+      piede={
+        inInvio ? (
+          <AnnullaAvviso avviso={a} />
+        ) : a.stato === 'inviato' ? undefined : (
+          <Pulsante
+            titolo="Usa di nuovo questo testo"
+            variante="secondario"
+            onPress={() => router.replace({ pathname: '/avvisi/nuovo', params: { da: a.id } })}
+            testID="usa-di-nuovo"
+          />
+        )
+      }
     >
       <Titolo livello="m">{titoli[a.stato as keyof typeof titoli]}</Titolo>
+      {modifichePerse ? (
+        <AvvisoInLinea tipo="informazione">
+          {partito
+            ? 'È partito prima delle tue modifiche: ai clienti arriva questo testo.'
+            : 'Non parte più: le tue modifiche non sono state salvate.'}
+        </AvvisoInLinea>
+      ) : null}
       {a.stato === 'non_inviato' ? (
         <AvvisoInLinea tipo="informazione">
-          Non è riuscito a partire entro un giorno e si è fermato, per non arrivare fuori tempo.
+          Non è riuscito a partire entro un giorno e si è fermato, per non arrivare fuori tempo:
+          programmalo di nuovo.
         </AvvisoInLinea>
       ) : null}
       <AnteprimaAvviso avviso={{ ...a, scontoPercento: null, scontoGiorni: null }} />
@@ -139,7 +171,7 @@ function Riepilogo({
         />
         {partito ? (
           <RigaDiElenco
-            titolo="Ricevuto da"
+            titolo="Arrivato nell’app di"
             sottotitolo={inInvio ? `${quantiClienti(a.inviati)} finora` : quantiClienti(a.inviati)}
           />
         ) : null}
@@ -155,7 +187,7 @@ function Riepilogo({
   );
 }
 
-const maiuscola = (testo: string) => testo.slice(0, 1).toUpperCase() + testo.slice(1);
+export const maiuscola = (testo: string) => testo.slice(0, 1).toUpperCase() + testo.slice(1);
 
 /** "Annulla avviso" per uno programmato, "Ferma l'invio" per uno che sta partendo. */
 export function AnnullaAvviso({
@@ -173,6 +205,22 @@ export function AnnullaAvviso({
   const [aperto, setAperto] = useState(false);
   const [errore, setErrore] = useState<string | null>(null);
   const occupato = useRef(false);
+  // Con la promessa e non con le callback di `mutate`: annullato l'avviso, il modulo che contiene
+  // questo pulsante può smontarsi, e quelle non si chiamerebbero.
+  async function conferma() {
+    if (occupato.current) return;
+    occupato.current = true;
+    setErrore(null);
+    try {
+      await annulla.mutateAsync(avviso);
+      setAperto(false);
+      onFatto?.();
+    } catch (e) {
+      setErrore(testoErroreAnnulla(e));
+    } finally {
+      occupato.current = false;
+    }
+  }
   const titolo = inInvio ? 'Ferma l’invio' : 'Annulla avviso';
   return (
     <>
@@ -195,7 +243,7 @@ export function AnnullaAvviso({
         <View style={{ gap: tema.spazio.m }}>
           <Testo colore="testoSecondario">
             {inInvio
-              ? 'Chi non l’ha ancora letto non lo trova più nell’app. Le notifiche già arrivate restano sui telefoni.'
+              ? 'Non arriva a nessun altro. Le notifiche già arrivate restano sui telefoni.'
               : 'Non parte più. Il testo resta tra i conclusi, ma l’avviso non si riattiva.'}
           </Testo>
           {errore ? <AvvisoInLinea>{errore}</AvvisoInLinea> : null}
@@ -203,21 +251,7 @@ export function AnnullaAvviso({
             titolo={titolo}
             variante="pericolo"
             inCaricamento={annulla.isPending}
-            onPress={() => {
-              if (occupato.current) return;
-              occupato.current = true;
-              setErrore(null);
-              annulla.mutate(avviso, {
-                onSuccess: () => {
-                  setAperto(false);
-                  onFatto?.();
-                },
-                onError: (e) => setErrore(testoErroreAnnulla(e)),
-                onSettled: () => {
-                  occupato.current = false;
-                },
-              });
-            }}
+            onPress={() => void conferma()}
             testID="conferma-annulla"
           />
           <Pulsante
