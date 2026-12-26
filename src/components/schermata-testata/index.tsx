@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Testata } from '@/components/testata';
 import { Titolo } from '@/components/testo';
 import { sfumaturaVelo, useMargineInAlto, VeloInFondo } from '@/components/zona-sicura';
-import { larghezzaColonna } from '@/lib/navigazione/colonna-cliente';
+import { larghezzaColonna, type TipoColonna } from '@/lib/navigazione/colonna-cliente';
 import { useMenuInAlto } from '@/lib/navigazione/menu-cliente';
 import { tema, useLarghezza } from '@/theme';
 
@@ -25,6 +25,10 @@ export type PropsSchermataTestata = {
   sopraIlTitolo?: ReactNode;
   children: ReactNode;
   piede?: ReactNode;
+  /** `contenuto` per una griglia di foto: su schermo largo usa tutto il posto. */
+  tipo?: TipoColonna;
+  /** Dove si è arrivati scorrendo e quanto si vede, per chi disegna solo quello che è in vista. */
+  onScorri?: (y: number, altezza: number) => void;
   testID?: string;
 };
 
@@ -36,6 +40,8 @@ export function SchermataTestata({
   sopraIlTitolo,
   children,
   piede,
+  tipo = 'lettura',
+  onScorri,
   testID,
 }: PropsSchermataTestata) {
   const { bottom } = useSafeAreaInsets();
@@ -45,7 +51,7 @@ export function SchermataTestata({
   const margineInAlto = useMargineInAlto();
   const fascia = useLarghezza();
   const [altezzaPiede, setAltezzaPiede] = useState(0);
-  const larghezza = larghezzaColonna(fascia, 'lettura');
+  const larghezza = larghezzaColonna(fascia, tipo);
   const margine = Math.max(bottom, tema.spazio.m);
 
   return (
@@ -58,8 +64,14 @@ export function SchermataTestata({
       }}
     >
       <ScrollView
+        testID={testID && `${testID}-scorre`}
         style={{ flex: 1 }}
         keyboardShouldPersistTaps="handled"
+        scrollEventThrottle={onScorri ? 100 : undefined}
+        onScroll={
+          onScorri &&
+          (({ nativeEvent: e }) => onScorri(e.contentOffset.y, e.layoutMeasurement.height))
+        }
         contentContainerStyle={{
           alignItems: 'center',
           paddingTop: inAlto ? tema.spazio.xl : tema.spazio.xs,
@@ -102,7 +114,9 @@ export function SchermataTestata({
             paddingHorizontal: tema.spazio.margineSchermata,
           }}
         >
-          <View style={{ width: '100%', maxWidth: larghezza }}>{piede}</View>
+          <View style={{ width: '100%', maxWidth: larghezzaColonna(fascia, 'lettura') }}>
+            {piede}
+          </View>
         </View>
       ) : null}
     </View>
