@@ -40,7 +40,7 @@ async function passwordMaiConfermata({ query, q, verifica }) {
     indirizzi.push(email);
     return email;
   };
-  const registra = async (email, password, prova) => {
+  const registra = async (email, password, prova, spunta = false) => {
     // Il minuto tra due codici, passato.
     query(
       `update auth.users set confirmation_sent_at = now() - interval '2 minutes' where email = ${q(email)}`,
@@ -48,7 +48,12 @@ async function passwordMaiConfermata({ query, q, verifica }) {
     const r = await chiama('POST', '/auth/v1/signup', {
       email,
       password,
-      data: { nome: 'Password', ...(prova ? { prova_registrazione: prova } : {}) },
+      data: {
+        nome: 'Password',
+        consenso_promozioni: spunta,
+        testo_consenso: 1,
+        ...(prova ? { prova_registrazione: prova } : {}),
+      },
       // Come l'app (flowType 'pkce' in src/lib/supabase.ts).
       code_challenge: createHash('sha256').update(randomBytes(32)).digest('base64url'),
       code_challenge_method: 's256',
@@ -110,7 +115,7 @@ async function passwordMaiConfermata({ query, q, verifica }) {
 
   const estraneo = async () => {
     const email = nuovoIndirizzo('estraneo');
-    await registra(email, DELL_ESTRANEO, randomUUID());
+    await registra(email, DELL_ESTRANEO, randomUUID(), true);
     await codice(email, 1);
     const prova = randomUUID();
     await registra(email, DEL_TITOLARE, prova);
@@ -174,6 +179,30 @@ async function passwordMaiConfermata({ query, q, verifica }) {
       recupero.stato === 200 && !aperto && righe === '0',
       '"Password dimenticata" su un indirizzo mai confermato: la password di prima non vale',
       `recupero ${recupero.stato}, aperto ${aperto}, righe ${righe}`,
+    );
+  };
+
+  // Come l'app dopo il codice: conta la spunta che il titolare ha davanti, non quella dell'estraneo.
+  const spuntaDellEstraneo = async () => {
+    const email = nuovoIndirizzo('spunta');
+    await registra(email, DELL_ESTRANEO, randomUUID(), true);
+    await codice(email, 1);
+    await registra(email, DEL_TITOLARE, randomUUID(), false);
+    const token = (await conferma(email, await codice(email, 2))).json.access_token;
+    await chiama(
+      'POST',
+      '/rest/v1/rpc/cambia_consenso',
+      { quale: 'promozioni', valore: false, testo: 1 },
+      token,
+    );
+    const [esito] = query(`select p.consenso_promozioni::text || ' ' || (
+        select r.valore::text from private.registro_consensi r
+        where r.profilo_id = p.id and r.consenso = 'promozioni' order by r.id desc limit 1)
+      from public.profili p join auth.users u on u.id = p.id where u.email = ${q(email)}`);
+    verifica(
+      esito === 'false false',
+      'indirizzo registrato da un altro con la spunta accesa: dopo il codice vale quella del titolare',
+      `profilo e ultima riga della storia: ${esito}`,
     );
   };
 
@@ -262,6 +291,7 @@ async function passwordMaiConfermata({ query, q, verifica }) {
       normale(),
       estraneo(),
       estraneoDopo(),
+      spuntaDellEstraneo(),
       reteCaduta(),
       dimenticata(),
       inParallelo(),
