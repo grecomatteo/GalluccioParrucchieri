@@ -20,7 +20,7 @@ const oro = token.colore.oro.valore;
 
 /** Un testo solo per i due usi: i plugin di fotocamera e foto scrivono la stessa chiave di iOS. */
 const testoFotocamera =
-  'Serve per leggere il QR del premio di un cliente e per scattare la foto di un barbiere.';
+  'Serve per leggere il QR del premio di un cliente e per scattare le foto dei barbieri, dei lavori e dei prodotti del salone.';
 
 /**
  * Spegne il lettore di documenti di Google, che expo-camera accende di partenza su Android: l'app
@@ -110,10 +110,10 @@ const config: ExpoConfig = {
     [
       'expo-image-picker',
       {
-        // Solo foto, solo dal gestionale (la foto di un barbiere). Niente microfono: il plugin di
+        // Solo foto, solo dal gestionale (barbieri, lavori, prodotti). Niente microfono: il plugin di
         // partenza aggiunge RECORD_AUDIO su Android, che l'app non usa (dichiarazioni degli store).
         photosPermission:
-          'Serve per scegliere dalla galleria la foto di un barbiere, che i clienti vedono nell’app.',
+          'Serve per scegliere dalla galleria le foto dei barbieri, dei lavori e dei prodotti, che i clienti vedono nell’app.',
         cameraPermission: testoFotocamera,
         microphonePermission: false,
       },
