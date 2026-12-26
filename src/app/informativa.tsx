@@ -29,6 +29,7 @@ export default function Informativa() {
           'Se prenoti in salone o al telefono senza avere l’app: nome, cognome e, se lo lasci, il numero di telefono, insieme ai tuoi appuntamenti e ai timbri della tua carta. Se poi ti registri, puoi chiedere in salone di passarli sul tuo account.',
           'Per le notifiche: un codice del tuo telefono che serve solo a mandargli le notifiche (non contiene il tuo numero), il tipo di telefono, quando l’app l’ha usato l’ultima volta e le tue scelte su promemoria e avvisi. Teniamo anche un registro dei messaggi spediti (tipo, stato e date), senza il testo.',
           'Per le offerte e sorprese: se le hai scelte o no, quando l’hai deciso e da dove (registrazione, app, salone o collegamento in un’email). Ci serve per dimostrare che ti scriviamo solo se l’hai voluto tu.',
+          'Se il salone pubblica la foto di un tuo taglio in cui ti si riconosce: la foto, che eri d’accordo, chi in salone l’ha segnato e quando.',
           'Per la sicurezza: le sessioni aperte (dispositivo e indirizzo IP) e un registro degli accessi al tuo account, tenuto per 90 giorni.',
         ]}
       />
@@ -38,6 +39,7 @@ export default function Informativa() {
           'Per gestire il tuo account e i tuoi appuntamenti, e per mandarti i messaggi su di essi: conferme, spostamenti, disdette, promemoria e avvisi del salone, sul telefono o per email se non ricevi le notifiche, e l’email che ti avvisa prima di eliminare un account non usato da quasi due anni. Fanno parte del servizio, non sono pubblicità; i promemoria si spengono dal profilo. Per proteggere gli orari degli altri clienti contiamo quante prenotazioni e quanti spostamenti fai in un giorno, usando solo le date degli appuntamenti.',
           'Per contare i tagli della carta fedeltà e darti lo sconto quando è piena. Quando si riempie te lo diciamo con una notifica, che puoi spegnere dal profilo. Fa parte del servizio: non usiamo la carta per pubblicità né per studiare le tue abitudini.',
           'Offerte e sorprese dal salone, via email o notifica, solo se lo scegli tu: tra queste gli auguri nel giorno del tuo compleanno, se ci hai dato la data di nascita, che serve solo a questo. Puoi cambiare idea quando vuoi dal profilo.',
+          'Le foto dei tagli servono a far vedere il lavoro del salone, nell’app e sul sito. Se nella foto ti si riconosce, si pubblica solo con il tuo permesso; se hai meno di 18 anni, con quello di un genitore. Prima che il salone abbia detto se ti si riconosce, la foto resta sul suo telefono; viene caricata senza la posizione né il modello del telefono.',
           'Base giuridica, tempi di conservazione e fornitori che ci aiutano (accesso con Google e Apple, invio delle email) saranno indicati nel testo definitivo.',
         ]}
       />
@@ -45,7 +47,7 @@ export default function Informativa() {
         titolo="Chi li vede nel salone"
         paragrafi={[
           'Chi lavora nel salone vede nell’agenda il tuo nome con l’iniziale del cognome, il servizio e l’orario. Aprendo un appuntamento vede nome e cognome, da quando sei cliente, quanti tagli hai fatto e a quanti appuntamenti non sei venuto; il telefono i barbieri lo vedono solo per gli appuntamenti futuri o dell’ultimo mese, per poterti chiamare. Nella tua scheda vede anche i timbri, gli sconti e i tuoi appuntamenti, per tenere la carta e prenotare con te.',
-          'Solo il proprietario può vedere anche gli altri dati del tuo profilo. Gli altri clienti non vedono niente di te.',
+          'Solo il proprietario può vedere anche gli altri dati del tuo profilo. Gli altri clienti non vedono niente di te, tranne una foto se hai accettato che si pubblichi: quella la vede chiunque apra l’app o il sito. Chi ha dato il permesso e quando lo vede solo il proprietario.',
         ]}
       />
       <SezioneLegale
@@ -56,6 +58,7 @@ export default function Informativa() {
           'Se non hai l’app, il salone tiene nome, telefono e appuntamenti fino a 24 mesi dopo l’ultimo appuntamento o l’ultima volta che hai usato la carta fedeltà, o meno se chiedi di toglierli. Un appuntamento fisso si cancella entro 24 mesi dalla fine; il registro di chi ha spostato o annullato un appuntamento, e di chi in salone ti ha dato timbri o sconti, dopo 24 mesi.',
           'La storia delle tue scelte sulle offerte e sorprese quanto il tuo account.',
           'La carta fedeltà, con timbri e sconti, quanto il tuo account; se non hai l’app, quanto i tuoi dati in salone. Sul telefono o nel browser l’app ricorda quanti timbri avevi ricevuto in tutto all’ultima visita, insieme al codice del tuo account, per mostrarti quelli nuovi: quando esci si cancella.',
+          'La foto di un tuo taglio finché il salone la tiene o finché chiedi di toglierla, in ogni momento e senza dire perché: il salone la cancella subito, e una copia può restare al massimo 24 ore sui telefoni e sui server che l’hanno appena mostrata.',
           'Il registro dei messaggi 30 giorni; il codice del telefono finché esci dall’account, disinstalli l’app o per 180 giorni senza uso; il registro degli accessi 90 giorni.',
         ]}
       />
