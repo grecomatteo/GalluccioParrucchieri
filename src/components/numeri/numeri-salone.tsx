@@ -219,7 +219,10 @@ function Contenuto({ numeri, periodo, dal }: PropsContenuto) {
             <BarreOrizzontali barre={perBarbiere} testID="numeri-barbieri" />
           </Gruppo>
           <Gruppo titolo="Servizi più richiesti">
-            <BarreOrizzontali barre={perServizio} testID="numeri-servizi" />
+            <BarreOrizzontali
+              barre={perServizio.filter((v) => v.valore > 0)}
+              testID="numeri-servizi"
+            />
           </Gruppo>
         </>
       )}

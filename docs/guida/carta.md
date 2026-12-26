@@ -81,7 +81,7 @@ Sopra le facce c'è un pulsante trasparente, l'unica cosa che lo screen reader t
 ## Come si prova
 
 - Test in `src/__tests__/carta/`: misure, movimento (valori attesi presi dal prototipo), gesti, giro, riduci movimento; lettura, frasi e schermata; codice (scadenze, rinnovi, sfondo, rete, QR decodificato con `jsqr`).
-- `npm run schermate -- --nomi carta`: vuota, a metà, 4 e 12 timbri, piena davanti e dietro, due sconti, senza rete, codice senza rete, sconto usato, caricamento, errore, su ogni dispositivo. Il QR di `carta-piena-retro` si decodifica dall'immagine della pagina: se non dà il codice, la prova fallisce.
+- `npm run schermate -- --nomi carta`: vuota, a metà, 4 e 12 timbri, piena davanti e dietro, due sconti, senza rete, codice senza rete, sconto usato, caricamento, errore, riaperta con il token scaduto e il server fermo, su ogni dispositivo. Il QR di `carta-piena-retro` si decodifica dall'immagine della pagina: se non dà il codice, la prova fallisce.
 - A mano: `npx expo start --web`, poi `/catalogo`, sezione "Carta fedeltà".
 - Fluidità: `node scripts/fluidita-carta.js` misura mouse, trascinamento e giro su `/prova-carta`, la carta da sola, con il processore rallentato 4 volte. Vale solo con il codice di produzione (`npx expo start --web --no-dev --minify --port 8099`): in sviluppo salta fotogrammi anche la pagina ferma. In produzione `/prova-carta` rimanda alla Home, quindi per la misura si toglie a mano il rimando in `src/app/(sviluppo)/_layout.tsx`, e poi lo si rimette. Chi tocca il movimento rifà la misura; soglie e risultati sono nell'[ADR 0004](../adr/0004-animazioni-dell-apertura.md#carta-fedeltà).
 

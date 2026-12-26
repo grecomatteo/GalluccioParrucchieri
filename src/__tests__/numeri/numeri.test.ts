@@ -52,7 +52,7 @@ describe('lettura', () => {
     const n = daJsonNumeri(rispostaNumeri());
     expect(n.totali).toMatchObject({ appuntamenti: 42, daConfermare: 4, carteUsate: 1 });
     expect(n.nelTempo).toHaveLength(7);
-    expect(n.perServizio.map((v) => v.nome)).toEqual(['Taglio', 'Altri']);
+    expect(n.perServizio.map((v) => v.nome)).toEqual(['Taglio', 'Barba', 'Altri']);
     expect(n.confronto).toMatchObject({ da: '2026-12-14', totali: { appuntamenti: 30 } });
   });
 

@@ -1495,6 +1495,14 @@ const schermate = [
   },
   { nome: 'carta-due-sconti', percorso: '/carta', cliente: true, stato: 'carta-due-sconti' },
   { nome: 'carta-senza-rete', percorso: '/carta', cliente: true, azione: restaSenzaRete },
+  {
+    // Riaperta dopo ore con il server che non risponde: il cliente resta dentro e vede "Riprova".
+    nome: 'carta-token-scaduto',
+    percorso: '/carta',
+    cliente: true,
+    scaduta: true,
+    azione: attendiRiprova,
+  },
   { nome: 'carta-caricamento', percorso: '/carta', cliente: true, stato: 'attesa' },
   { nome: 'carta-errore', percorso: '/carta', cliente: true, stato: 'errore' },
   { nome: 'profilo', percorso: '/profilo', cliente: true },
@@ -2245,6 +2253,31 @@ const schermate = [
     staff: 'proprietario',
     azione: tipoDoppio,
   },
+  { nome: 'gestionale-numeri', percorso: '/salone/numeri', staff: 'proprietario' },
+  {
+    nome: 'gestionale-numeri-anno',
+    percorso: '/salone/numeri',
+    staff: 'proprietario',
+    azione: numeriAnno,
+  },
+  {
+    nome: 'gestionale-numeri-vuoti',
+    percorso: '/salone/numeri',
+    staff: 'proprietario',
+    stato: 'senza-numeri',
+  },
+  {
+    nome: 'gestionale-numeri-caricamento',
+    percorso: '/salone/numeri',
+    staff: 'proprietario',
+    stato: 'attesa-numeri',
+  },
+  {
+    nome: 'gestionale-numeri-errore',
+    percorso: '/salone/numeri',
+    staff: 'proprietario',
+    stato: 'errore-numeri',
+  },
   {
     nome: 'gestionale-calendari',
     percorso: '/salone/calendari',
@@ -2876,6 +2909,10 @@ async function scontoUsato(pagina) {
 async function restaSenzaRete(pagina) {
   await pagina.context().setOffline(true);
   await pagina.getByText('Dati non aggiornati').waitFor();
+}
+
+async function attendiRiprova(pagina) {
+  await pagina.getByText('Non riesco a caricare, riprova.').first().waitFor();
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -3976,9 +4013,14 @@ async function main() {
     const inSospeso = new Set(); // richieste lasciate apposta senza risposta (stati `attesa…`)
     await backendFinto(contesto, schermata.stato, schermata.staff, inSospeso);
     if (schermata.cliente || schermata.staff) {
+      const sessione = sessioneFinta(staff[schermata.staff]?.email);
+      if (schermata.scaduta) {
+        sessione.expires_at = Math.floor(adesso.getTime() / 1000) - 3600;
+        await contesto.route(`${backend}/auth/v1/token**`, (r) => rispondiJson(r, {}, 503));
+      }
       await contesto.addInitScript(
         ([nome, valore]) => localStorage.setItem(nome, valore),
-        [nomeSessione, JSON.stringify(sessioneFinta(staff[schermata.staff]?.email))],
+        [nomeSessione, JSON.stringify(sessione)],
       );
     }
     const pagina = await contesto.newPage();
