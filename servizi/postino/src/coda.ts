@@ -121,7 +121,7 @@ export type Coda = {
   /**
    * Conta l'email nel tetto del giorno subito prima di spedirla (migrazione 0042). 'domani' porta
    * l'ora a cui riprovare; 'rinuncia' vuol dire che il messaggio aspetta da tre giorni, che domani
-   * alle 8 l'appuntamento sarà già iniziato o che domani alle 9 l'avviso sarà scaduto (0086).
+   * alle 8 l'appuntamento sarà già iniziato o che l'avviso scadrà prima di quell'ora (0086, 0092).
    */
   prenotaEmail(id: string, presa: string): Promise<PrenotazioneEmail>;
   ricevuteDaControllare(quante: number): Promise<string[]>;

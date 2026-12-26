@@ -465,6 +465,18 @@ update private.coda_notifiche set invia_dopo = now(), previsto_il = now() where 
       50,
       `insert into private.coda_notifiche (destinatario_id, tipo, canale, giornata, invia_dopo) select id, 'fine_giornata', 'push_e_email', current_date, now() from public.profili where id in ${NOSTRI} limit 100;\n`,
     );
+    // Le statistiche raccolte quando la coda era appena stata svuotata (0092): Postgres la crede vuota,
+    // e un join di troppo in prendi_lotto portava la presa a dieci secondi. Soglia più larga: qui la
+    // tabella porta ancora le 8.000 righe appena cancellate, e conta l'ordine di grandezza.
+    presa(
+      'un lotto di 100, con la coda creduta vuota,',
+      250,
+      `create temp table messi_via on commit drop as table private.coda_notifiche;
+delete from private.coda_notifiche;
+analyze private.coda_notifiche;
+insert into private.coda_notifiche overriding system value select * from messi_via;\n`,
+    );
+    query('analyze private.coda_notifiche;');
     query(
       `update public.impostazioni_salone set fuso_orario = ${q(fuso)}; delete from private.coda_notifiche where avviso_ricevuto_id is not null;`,
     );

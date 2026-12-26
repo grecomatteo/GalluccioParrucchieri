@@ -13,7 +13,7 @@ import * as LayoutAgenda from '@/app/(gestionale)/agenda/_layout';
 import * as Scheda from '@/app/(gestionale)/clienti/[id]';
 import * as LayoutClienti from '@/app/(gestionale)/clienti/_layout';
 import * as Prenota from '@/app/(gestionale)/clienti/prenota';
-import { azzeraStatoRete, chiaviGestionale } from '@/lib/gestionale';
+import { azzeraStatoRete, chiaviGestionale, segnaEsitoLettura } from '@/lib/gestionale';
 
 type Json = Record<string, unknown>;
 type Risposta = { data: unknown; error: unknown };
@@ -423,6 +423,22 @@ describe('timbri e premi a mano', () => {
     await screen.findByText(/Non sappiamo se è arrivato/);
     await fireEvent.press(screen.getByText('Lascia com’è'));
     expect(await screen.findByText(/Prima di riprovare guarda la carta/)).toBeOnTheScreen();
+  });
+
+  it('la rete cade con un pannello aperto: il pulsante spento dice perché', async () => {
+    scheda = { ...scheda, carta: piena() };
+    await apri(`/clienti/${marco}`);
+    await fireEvent.press(await screen.findByTestId('muovi-timbri'));
+    await act(async () => segnaEsitoLettura(new TypeError('Failed to fetch')));
+    expect(screen.getByText('Senza rete i timbri non si possono cambiare.')).toBeOnTheScreen();
+    expect(screen.getByTestId('conferma-timbri')).toBeDisabled();
+    await act(async () => segnaEsitoLettura(null));
+    expect(screen.queryByText('Senza rete i timbri non si possono cambiare.')).toBeNull();
+    await fireEvent.press(screen.getByText('Lascia com’è'));
+    await fireEvent.press(screen.getByTestId('usa-premio'));
+    await act(async () => segnaEsitoLettura(new TypeError('Failed to fetch')));
+    expect(screen.getByText('Senza rete il premio non si può usare.')).toBeOnTheScreen();
+    expect(screen.getByTestId('conferma-premio')).toBeDisabled();
   });
 
   it('a carta piena si può solo togliere; un rifiuto si legge e si può cambiare numero', async () => {
