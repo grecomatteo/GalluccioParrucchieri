@@ -359,6 +359,10 @@ function ProposteFestivita({ anno, dati }: { anno: number; dati: OrariDelSalone 
         <AvvisoInLinea tipo={avviso.tipo === 'errore' ? 'errore' : 'informazione'}>
           {avviso.testo}
         </AvvisoInLinea>
+      ) : soloLettura && !chiusura.isPending ? (
+        <AvvisoInLinea tipo="informazione">
+          Senza rete non si chiude: si può solo guardare.
+        </AvvisoInLinea>
       ) : null}
       <Pulsante
         titolo={

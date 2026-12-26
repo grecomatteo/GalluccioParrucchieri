@@ -414,6 +414,13 @@ const mieiAppuntamenti = [
       : null,
 }));
 
+// Stato `altro-mese`: il prossimo appuntamento è fra più di tre mesi e il titolo dice anche il mese
+// ("Mer 24 mar · 17:30", tra i più larghi che possono capitare).
+const altroMese = { inizio: '2027-03-24T16:30:00Z', fine: '2027-03-24T17:30:00Z' };
+const mieiAltroMese = mieiAppuntamenti.map((a) =>
+  a.stato === 'prenotato' ? { ...a, ...altroMese, modificabile_fino: '2027-03-24T13:30:00Z' } : a,
+);
+
 // La carta fedeltà (mia_carta): `stato` della schermata sceglie quale. Con uno sconto pronto il
 // database dà zero timbri: la carta piena la disegna l'app.
 const scontoPronto = (id) => ({
@@ -461,6 +468,11 @@ const appuntamenti = [
     barbieri: { nome: 'Luigi G.' },
   },
 ];
+
+const appuntamentiAltroMese = appuntamenti.map((a) => ({
+  ...a,
+  periodo: `["${altroMese.inizio}","${altroMese.fine}")`,
+}));
 
 const profilo = {
   nome: 'Marco',
@@ -995,7 +1007,9 @@ const schermate = [
   { nome: 'home-cliente', percorso: '/', cliente: true },
   { nome: 'home-cliente-caricamento', percorso: '/', cliente: true, stato: 'attesa' },
   { nome: 'home-cliente-errore', percorso: '/', cliente: true, stato: 'errore' },
+  { nome: 'home-cliente-altro-mese', percorso: '/', cliente: true, stato: 'altro-mese' },
   { nome: 'prenota', percorso: '/prenota', cliente: true },
+  { nome: 'prenota-altro-mese', percorso: '/prenota', cliente: true, stato: 'altro-mese' },
   { nome: 'prenota-caricamento', percorso: '/prenota', cliente: true, stato: 'attesa' },
   {
     // Il servizio già in programma: il pannello con "Vedi l'appuntamento".
@@ -1021,6 +1035,12 @@ const schermate = [
     cliente: true,
   },
   { nome: 'appuntamenti', percorso: '/appuntamenti', cliente: true },
+  {
+    nome: 'appuntamenti-altro-mese',
+    percorso: '/appuntamenti',
+    cliente: true,
+    stato: 'altro-mese',
+  },
   { nome: 'appuntamenti-caricamento', percorso: '/appuntamenti', cliente: true, stato: 'attesa' },
   { nome: 'appuntamenti-errore', percorso: '/appuntamenti', cliente: true, stato: 'errore' },
   {
@@ -1332,7 +1352,9 @@ const schermate = [
     ['gestionale-leggi-qr-valido', 'ABCD2345', 'premio-letto'],
     ['gestionale-leggi-qr-scaduto', 'WXYZ6789', null],
     ['gestionale-leggi-qr-usato', 'ABCD2345', 'premio-usato'],
-  ].map(([nome, codice, arriva]) => ({
+    // La rete cade a codice già letto: "Applica il premio" si spegne e si legge perché.
+    ['gestionale-leggi-qr-senza-rete', 'ABCD2345', 'premio-letto', true],
+  ].map(([nome, codice, arriva, cadeLaRete]) => ({
     nome,
     percorso: '/clienti/leggi-qr',
     staff: 'proprietario',
@@ -1341,6 +1363,7 @@ const schermate = [
       await pagina.getByTestId('controlla-codice').click();
       if (!arriva) return pagina.getByRole('alert').first().waitFor();
       await pagina.getByTestId('premio-letto').waitFor();
+      if (cadeLaRete) await pagina.context().setOffline(true);
       if (arriva === 'premio-letto') return;
       await pagina.getByTestId('applica-premio').click();
       await pagina.getByTestId(arriva).waitFor();
@@ -2317,7 +2340,7 @@ async function backendFinto(contesto, stato, ruolo, inSospeso) {
     const righe = {
       impostazioni_salone: [impostazioni],
       barbieri,
-      appuntamenti,
+      appuntamenti: stato === 'altro-mese' ? appuntamentiAltroMese : appuntamenti,
       profili: [staff[ruolo]?.profilo ?? profilo],
       servizi,
       barbieri_servizi: barbieriServizi,
@@ -2334,7 +2357,7 @@ async function backendFinto(contesto, stato, ruolo, inSospeso) {
               chat_finale: '4821',
             }
           : { bot: 'GalluccioAllarmiBot', collegato_il: null },
-      'rpc/miei_appuntamenti': mieiAppuntamenti,
+      'rpc/miei_appuntamenti': stato === 'altro-mese' ? mieiAltroMese : mieiAppuntamenti,
       'rpc/orari_liberi': orariLiberi,
       'rpc/primi_posti_liberi': orariLiberi.slice(0, 2),
     }[tabella];

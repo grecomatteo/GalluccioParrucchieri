@@ -74,13 +74,13 @@ Dopo 7 giorni il barbiere non conferma più; il proprietario segna ancora, un ap
 
 ### Clienti e timbri a mano
 
-| Fai                                                              | Deve succedere                                                                                        |
-| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Apri Clienti e cerca il cliente per nome, cognome o ultime cifre | Compare mentre scrivi; del telefono si vedono solo le ultime tre cifre                                |
-| Apri la sua scheda                                               | Prossimo appuntamento, timbri, mancati, la carta e lo storico                                         |
-| "Aggiungi o togli timbri" fino a riempire la carta               | "Premio pronto" nella scheda e nell'elenco; i timbri oltre il decimo si perdono e l'app lo dice prima |
-| Tocca di nuovo il pulsante dei timbri                            | Ora è "Togli timbri": a carta piena non se ne aggiungono                                              |
-| Togline uno                                                      | Il premio sparisce e la carta torna a nove                                                            |
+| Fai                                                              | Deve succedere                                                                                                                                              |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Apri Clienti e cerca il cliente per nome, cognome o ultime cifre | Compare mentre scrivi; del telefono si vedono solo le ultime tre cifre                                                                                      |
+| Apri la sua scheda                                               | Prossimo appuntamento, timbri, mancati, la carta e lo storico                                                                                               |
+| "Aggiungi o togli timbri" fino a riempire la carta               | "Premio pronto" nella scheda e nell'elenco; i timbri oltre il decimo si perdono e l'app lo dice prima                                                       |
+| Tocca di nuovo il pulsante dei timbri                            | Ora è "Togli timbri": a carta piena non se ne aggiungono                                                                                                    |
+| Togline uno                                                      | Il premio sparisce e la carta torna a nove. Se riempiendola qualche timbro si è perso, si tolgono prima quelli persi e il premio resta: l'app lo dice prima |
 
 ### Lo sconto
 

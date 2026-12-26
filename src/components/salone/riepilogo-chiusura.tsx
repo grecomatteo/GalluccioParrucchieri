@@ -170,7 +170,13 @@ function Riepilogo({ dati, r }: { dati: OrariDelSalone; r: RiepilogoChiusura }) 
           </Testo>
         ) : null}
       </View>
-      {avviso ? <AvvisoInLinea tipo="errore">{avviso}</AvvisoInLinea> : null}
+      {avviso ? (
+        <AvvisoInLinea tipo="errore">{avviso}</AvvisoInLinea>
+      ) : daRiaprire && soloLettura && !riapertura.isPending ? (
+        <AvvisoInLinea tipo="informazione">
+          Senza rete non si riapre: si può solo guardare.
+        </AvvisoInLinea>
+      ) : null}
 
       <Numeri r={r} />
 

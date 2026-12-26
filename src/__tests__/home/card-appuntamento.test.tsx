@@ -111,6 +111,12 @@ describe('card del prossimo appuntamento in Home', () => {
     expect(screen.getByLabelText('Martedì 15 dicembre alle 17:30')).toBeTruthy();
   });
 
+  it('un appuntamento del mese dopo dice il mese', async () => {
+    jest.mocked(adessoServer).mockReturnValue(new Date('2026-11-20T09:00:00Z'));
+    await mostra(regole(3));
+    expect(await screen.findByText('Mar 15 dic · 17:30')).toBeTruthy();
+  });
+
   it('oltre il limite per spostare dall’app: "Dettagli" al posto di "Sposta"', async () => {
     jest.mocked(adessoServer).mockReturnValue(new Date('2026-12-15T14:00:00Z'));
     await mostra(regole(3));

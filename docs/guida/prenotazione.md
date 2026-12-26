@@ -6,25 +6,25 @@ Stato: completo nella versione 0.2.0 (tappa 2, chiusa il 12/12/2026): livello da
 
 ## Dove sta il codice
 
-| File                                | Cosa fa                                                                                                                                              |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/lib/prenotazione/catalogo.ts`  | servizi attivi, coppie barbiere-servizio, regole del salone mostrate dall'app (il prezzo si scrive con `src/lib/prezzo.ts`)                          |
-| `src/lib/prenotazione/orari.ts`     | `orari_liberi` e `primi_posti_liberi`, date del calendario del salone, raggruppamento per giorno e mattina/pomeriggio                                |
-| `src/lib/prenotazione/prenota.ts`   | la prenotazione (insert) e "Chiunque" con il passaggio al barbiere successivo                                                                        |
-| `src/lib/prenotazione/errori.ts`    | ogni rifiuto del server tradotto in titolo, testo e azione della schermata                                                                           |
-| `src/lib/prenotazione/index.ts`     | hook di TanStack Query: `useServizi`, `useBarbieriServizi`, `useRegole`, `useOrariLiberi`, `usePrimiPostiLiberi`, `usePrenota`                       |
-| `src/lib/prenotazione/testi.ts`     | "Oggi · 18:15", "domani alle 9:30", le etichette per lo screen reader, i testi del limite e della conferma                                           |
-| `src/lib/prenotazione/parametri.ts` | controllo dei parametri delle rotte: solo uuid o `chiunque`                                                                                          |
-| `src/components/prenotazione/`      | le schermate dei passi: `SchermataPasso`, `PassoServizio`, `PassoOrario`, `PassoConferma`, `PannelloErrore`                                          |
-| `src/app/(cliente)/prenota/`        | le rotte: `index.tsx` (passo 1), `orario.tsx` (passo 2, `/prenota/orario`), `confermato.tsx` (passo 3, `/prenota/confermato`)                        |
-| `src/lib/calendario/`               | "Aggiungi al calendario": evento e file `.ics` (`evento.ts`), modulo di sistema sul telefono, scarico del `.ics` sul sito                            |
-| `src/lib/appuntamenti/lettura.ts`   | `miei_appuntamenti`, prossimi e passati, limite per spostare o disdire, `siPuoSpostare`, servizio già prenotato, appuntamento che blocca             |
-| `src/lib/appuntamenti/azioni.ts`    | disdetta (`annulla_appuntamento`) e spostamento (`sposta_appuntamento`, `spostaConChiunque`, `spostamentoRegistrato` dopo una risposta persa)        |
-| `src/lib/appuntamenti/index.ts`     | `useMieiAppuntamenti`, `useAnnulla`, `useSposta` e l'invalidazione dopo ogni cambio                                                                  |
-| `src/lib/appuntamenti/testi.ts`     | "Gio · 17:30" del dettaglio, "Gio 10 · 17:30" di card, barra e "Ne hai già uno", la tessera "Dic 24", la frase del limite, gli stati, "Liberi il…"   |
-| `src/lib/calendario/usa.ts`         | `useAggiungiAlCalendario`: un tocco al secondo, testo dell'esito, annuncio allo screen reader (conferma, elenco, dettaglio)                          |
-| `src/components/appuntamenti/`      | `ElencoAppuntamenti`, `CardProssimoAppuntamento` (anche in Home), `RigaAppuntamento`, `DettaglioAppuntamento` e la disdetta, `PulsantiContatti`      |
-| `src/app/appuntamenti/`             | le rotte sopra il menu: `index.tsx` (`/appuntamenti`), `[id].tsx` (`/appuntamenti/<id>`), `sposta.tsx` e `spostato.tsx` (spostamento e sua conferma) |
+| File                                | Cosa fa                                                                                                                                                                                                          |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/lib/prenotazione/catalogo.ts`  | servizi attivi, coppie barbiere-servizio, regole del salone mostrate dall'app (il prezzo si scrive con `src/lib/prezzo.ts`)                                                                                      |
+| `src/lib/prenotazione/orari.ts`     | `orari_liberi` e `primi_posti_liberi`, date del calendario del salone, raggruppamento per giorno e mattina/pomeriggio                                                                                            |
+| `src/lib/prenotazione/prenota.ts`   | la prenotazione (insert) e "Chiunque" con il passaggio al barbiere successivo                                                                                                                                    |
+| `src/lib/prenotazione/errori.ts`    | ogni rifiuto del server tradotto in titolo, testo e azione della schermata                                                                                                                                       |
+| `src/lib/prenotazione/index.ts`     | hook di TanStack Query: `useServizi`, `useBarbieriServizi`, `useRegole`, `useOrariLiberi`, `usePrimiPostiLiberi`, `usePrenota`                                                                                   |
+| `src/lib/prenotazione/testi.ts`     | "Oggi · 18:15", "domani alle 9:30", le etichette per lo screen reader, i testi del limite e della conferma                                                                                                       |
+| `src/lib/prenotazione/parametri.ts` | controllo dei parametri delle rotte: solo uuid o `chiunque`                                                                                                                                                      |
+| `src/components/prenotazione/`      | le schermate dei passi: `SchermataPasso`, `PassoServizio`, `PassoOrario`, `PassoConferma`, `PannelloErrore`                                                                                                      |
+| `src/app/(cliente)/prenota/`        | le rotte: `index.tsx` (passo 1), `orario.tsx` (passo 2, `/prenota/orario`), `confermato.tsx` (passo 3, `/prenota/confermato`)                                                                                    |
+| `src/lib/calendario/`               | "Aggiungi al calendario": evento e file `.ics` (`evento.ts`), modulo di sistema sul telefono, scarico del `.ics` sul sito                                                                                        |
+| `src/lib/appuntamenti/lettura.ts`   | `miei_appuntamenti`, prossimi e passati, limite per spostare o disdire, `siPuoSpostare`, servizio già prenotato, appuntamento che blocca                                                                         |
+| `src/lib/appuntamenti/azioni.ts`    | disdetta (`annulla_appuntamento`) e spostamento (`sposta_appuntamento`, `spostaConChiunque`, `spostamentoRegistrato` dopo una risposta persa)                                                                    |
+| `src/lib/appuntamenti/index.ts`     | `useMieiAppuntamenti`, `useAnnulla`, `useSposta` e l'invalidazione dopo ogni cambio                                                                                                                              |
+| `src/lib/appuntamenti/testi.ts`     | "Gio · 17:30" del dettaglio, "Gio 10 · 17:30" di card, barra e "Ne hai già uno" (con il mese, "Mar 23 feb · 15:00", se non è quello in corso), la tessera "Dic 24", la frase del limite, gli stati, "Liberi il…" |
+| `src/lib/calendario/usa.ts`         | `useAggiungiAlCalendario`: un tocco al secondo, testo dell'esito, annuncio allo screen reader (conferma, elenco, dettaglio)                                                                                      |
+| `src/components/appuntamenti/`      | `ElencoAppuntamenti`, `CardProssimoAppuntamento` (anche in Home), `RigaAppuntamento`, `DettaglioAppuntamento` e la disdetta, `PulsantiContatti`                                                                  |
+| `src/app/appuntamenti/`             | le rotte sopra il menu: `index.tsx` (`/appuntamenti`), `[id].tsx` (`/appuntamenti/<id>`), `sposta.tsx` e `spostato.tsx` (spostamento e sua conferma)                                                             |
 
 ## Dati e cache
 

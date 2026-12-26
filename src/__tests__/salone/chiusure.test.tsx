@@ -5,7 +5,7 @@
 // stallo 40P01 ripetuto una volta in silenzio, prenotazioni in arrivo), riepilogo (Chiama solo
 // per chi è da chiamare, riapertura in corso e futura, chiusura sparita).
 import { QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Linking } from 'react-native';
@@ -22,6 +22,7 @@ import {
   festivitaDaProporre,
   messaggioChiusura,
   periodoChiusura,
+  segnaEsitoLettura,
   testoPeriodoChiusura,
   testoRigaChiusura,
   titoloChiudi,
@@ -473,6 +474,20 @@ describe('elenco delle chiusure', () => {
     await fireEvent.press(await pulsanteAcceso('Chiudi 2 giorni di festa'));
     await screen.findByText(/Ne abbiamo chiusi 1: riprova per gli altri\./);
   });
+
+  it('festività: senza rete il pulsante è spento e si legge perché', async () => {
+    backend({
+      festivita_proposte: () => ({
+        data: [{ giorno: '2027-01-01', nome: 'Capodanno' }],
+        error: null,
+      }),
+    });
+    await apri(<Chiusure />);
+    await pulsanteAcceso('Chiudi 1 giorno di festa');
+    await act(async () => segnaEsitoLettura({ message: 'Network request failed' }));
+    expect(screen.getByText('Senza rete non si chiude: si può solo guardare.')).toBeOnTheScreen();
+    expect(screen.getByTestId('chiudi-festivita')).toBeDisabled();
+  });
 });
 
 const anteprima = (righe: unknown[], extra: Record<string, number> = {}) => ({
@@ -765,6 +780,15 @@ describe('riepilogo della chiusura', () => {
     await fireEvent.press(await screen.findByTestId('riapri'));
     await fireEvent.press(await screen.findByTestId('conferma-riapri'));
     await waitFor(() => expect(router.back).toHaveBeenCalled());
+  });
+
+  it('senza rete non si riapre, e si legge perché', async () => {
+    backend({ riepilogo_chiusura: () => riepilogo([]) });
+    await apri(<RiepilogoChiusuraPagina />);
+    await screen.findByTestId('riapri');
+    await act(async () => segnaEsitoLettura({ message: 'Network request failed' }));
+    expect(screen.getByText('Senza rete non si riapre: si può solo guardare.')).toBeOnTheScreen();
+    expect(screen.getByTestId('riapri')).toBeDisabled();
   });
 
   it('finita: niente "riapri"', async () => {

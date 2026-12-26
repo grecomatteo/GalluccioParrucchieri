@@ -23,12 +23,18 @@ export function giornoEOra(inizio: Date, fuso: string): string {
 /**
  * "Gio 10 · 17:30": il titolo della card del prossimo appuntamento (Home ed elenco), la barra di
  * riepilogo e "Ne hai già uno" della prenotazione. Senza il numero, un giovedì fra tre settimane
- * si leggerebbe "questo giovedì". A 320 punti va a capo prima dell'ora ("GIO 10 ·" / "17:30").
+ * si leggerebbe "questo giovedì". Fuori dal mese in corso c'è anche il mese ("Mar 23 feb · 15:00"):
+ * "Mar 23" da solo sembrerebbe marzo. A 320 punti va a capo prima dell'ora ("GIO 10 ·" / "17:30").
  */
-export function giornoNumeroEOra(inizio: Date, fuso: string): string {
+export function giornoNumeroEOra(inizio: Date, fuso: string, adesso: Date): string {
   const p = partiNelFuso(inizio, fuso);
-  return `${siglaGiorno(p.giornoSettimana)} ${p.giorno} · ${formattaOra(p.ore, p.minuti)}`;
+  const oggi = partiNelFuso(adesso, fuso);
+  const mese = p.anno === oggi.anno && p.mese === oggi.mese ? '' : ` ${siglaMese(p.mese)}`;
+  return `${siglaGiorno(p.giornoSettimana)} ${p.giorno}${mese} · ${formattaOra(p.ore, p.minuti)}`;
 }
+
+/** "feb": le sigle italiane dei mesi sono le prime tre lettere (gen, feb, ... dic). */
+const siglaMese = (mese: number) => nomeMese(mese).slice(0, 3);
 
 /**
  * "Giovedì 10 dicembre": sopra il titolo del dettaglio e nell'etichetta delle righe. Con `adesso`,
@@ -59,12 +65,11 @@ export function soloOra(inizio: Date, fuso: string): string {
 /**
  * La tessera della riga, come un foglio di calendario: mese in sigla e numero del giorno
  * ({ mese: "Dic", numero: 24 }), più la sigla del giorno per il testo accanto ("Gio"). Il mese
- * serve nei passati, dove lo stesso numero torna ogni mese. Le sigle italiane dei mesi sono le
- * prime tre lettere (gen, feb, ... dic).
+ * serve nei passati, dove lo stesso numero torna ogni mese.
  */
 export function tesseraData(inizio: Date, fuso: string) {
   const p = partiNelFuso(inizio, fuso);
-  const mese = nomeMese(p.mese).slice(0, 3);
+  const mese = siglaMese(p.mese);
   return {
     giorno: siglaGiorno(p.giornoSettimana),
     numero: p.giorno,

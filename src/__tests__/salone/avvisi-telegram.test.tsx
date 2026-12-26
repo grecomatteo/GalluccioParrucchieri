@@ -249,12 +249,13 @@ describe('schermata Avvisi su Telegram', () => {
     expect(Linking.openURL).not.toHaveBeenCalled();
   });
 
-  it('senza rete i pulsanti sono spenti', async () => {
+  it('senza rete i pulsanti sono spenti e si legge perché', async () => {
     backend([{ bot, collegato_il: null }]);
     await apri();
     await screen.findByTestId('collega-telegram');
-    segnaEsitoLettura({ message: 'Network request failed' });
-    fireEvent.press(screen.getByTestId('collega-telegram'));
+    await act(async () => segnaEsitoLettura({ message: 'Network request failed' }));
+    expect(screen.getByText('Senza rete il collegamento non si può cambiare.')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('collega-telegram'));
     expect(Linking.openURL).not.toHaveBeenCalled();
   });
 
