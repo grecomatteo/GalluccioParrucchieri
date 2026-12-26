@@ -1,6 +1,6 @@
 # Privacy e store: cosa dichiarare
 
-Questa pagina raccoglie in un posto solo quello che l'app fa con i dati, fino alla tappa 3. Serve a chi scrive l'informativa privacy definitiva (ST-09) e a chi compila le schede degli store: "Privacy dell'app" su App Store Connect e "Sicurezza dei dati" su Google Play. Il testo provvisorio dentro l'app (`src/app/informativa.tsx`, `src/app/termini.tsx`) riassume queste stesse cose. Le fonti sono le decisioni citate tra parentesi, in [decisioni aperte](../decisioni-aperte.md). **Ogni PR che cambia dati, fornitori o tempi aggiorna questa pagina.**
+Questa pagina raccoglie in un posto solo quello che l'app fa con i dati, compresi gli avvisi ai clienti della tappa 5. Serve a chi scrive l'informativa privacy definitiva (ST-09) e a chi compila le schede degli store: "Privacy dell'app" su App Store Connect e "Sicurezza dei dati" su Google Play. Il testo provvisorio dentro l'app (`src/app/informativa.tsx`, `src/app/termini.tsx`) riassume queste stesse cose. Le fonti sono le decisioni citate tra parentesi, in [decisioni aperte](../decisioni-aperte.md). **Ogni PR che cambia dati, fornitori o tempi aggiorna questa pagina.**
 
 ## Titolare e base giuridica
 
@@ -8,10 +8,10 @@ Questa pagina raccoglie in un posto solo quello che l'app fa con i dati, fino al
 - Account, appuntamenti e messaggi di servizio: esecuzione del servizio chiesto dal cliente (GDPR art. 6.1.b). Non serve un consenso.
 - Carta fedeltà: esecuzione del servizio chiesto dal cliente (art. 6.1.b); per chi non ha l'app, legittimo interesse del salone (art. 6.1.f), detto nel testo breve da dare in salone. Nessuna profilazione e nessuna pubblicità con questi dati.
 - Offerte e sorprese, compresi gli auguri di compleanno: consenso facoltativo, non preselezionato e revocabile dal profilo (F1-12).
-- Avvisi scelti in base agli appuntamenti (quando la persona viene e da quale barbiere): è profilazione, quindi un secondo consenso, distinto, facoltativo e spento di partenza (T5-01, migrazione 0080). Si chiede nel profilo, in Notifiche (PR 12); nessun avviso di questo tipo parte ancora.
+- Avvisi scelti in base agli appuntamenti (quando la persona viene e da quale barbiere): è profilazione, quindi un secondo consenso, distinto, facoltativo e spento di partenza (T5-01, migrazione 0080). Si chiede nel profilo, in Notifiche (PR 12). **Mai sotto i 18 anni**, nemmeno con il consenso, finché non lo conferma chi segue la privacy (T5-15): lo impone il database, sia nella scelta sia all'invio (migrazione 0092).
 - Storia dei consensi: obbligo di dimostrare il consenso (GDPR art. 7.1, T5-02).
 - Registro degli accessi ed elenco degli account eliminati: legittimo interesse e obbligo di rispettare la cancellazione (T1-10, VPS-05).
-- Età minima: 14 anni (T1-11).
+- Età minima: 14 anni (T1-11); 18 per gli avvisi scelti in base agli appuntamenti (T5-15).
 
 ## Dati raccolti
 

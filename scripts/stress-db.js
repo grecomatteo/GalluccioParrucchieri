@@ -704,10 +704,15 @@ async function main() {
     );
     if (scelti.length === 0)
       throw new Error(`nessuno scenario contiene "${process.env.STRESS_SOLO}"`);
-    for (const scenario of scelti) await scenario(aiuti);
+    for (const scenario of scelti) {
+      // Gli account eliminati dallo scenario prima lasciano le loro email nel conto di oggi (0092).
+      query('delete from private.email_di_righe_tolte;');
+      await scenario(aiuti);
+    }
   } finally {
     query(`update public.impostazioni_salone set max_modifiche_giornaliere = ${Number(limite)};`);
     pulisci(dati);
+    query('delete from private.email_di_righe_tolte;');
   }
   console.log(problemi ? `\n${problemi} controlli falliti` : '\nTutti i controlli sono passati');
   process.exit(problemi ? 1 : 0);

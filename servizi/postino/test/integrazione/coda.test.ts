@@ -144,6 +144,7 @@ before(async () => {
 beforeEach(async () => {
   await q('delete from private.ricevute_push');
   await q('delete from private.coda_notifiche');
+  await q('delete from private.email_di_righe_tolte');
   finto.rispondi(tuttoOk);
   finto.richieste.length = 0;
   smtp.ricevute.length = 0;

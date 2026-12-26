@@ -22,6 +22,7 @@ before(async () => {
   await admin.query(`alter role postino login password '${PASSWORD_LOCALE}'`);
   await admin.query('delete from private.ricevute_push');
   await admin.query('delete from private.coda_notifiche');
+  await admin.query('delete from private.email_di_righe_tolte');
   finto = await avviaServizioFinto();
 });
 

@@ -138,13 +138,16 @@ function messaggiAppuntamento(n: Notifica, adesso: Date): MessaggioPush[] {
 export type EsitoPush =
   | { tipo: 'ticket'; ticket: Ticket[] }
   | { tipo: 'temporaneo'; errore: string }
-  | { tipo: 'definitivo'; errore: string };
+  | { tipo: 'definitivo'; errore: string }
+  /** Non provata: il servizio push non risponde, o il giro è già lungo. Non conta come tentativo. */
+  | { tipo: 'rimandata'; errore: string };
 
 export type EsitoEmail =
   | { tipo: 'non_richiesta' }
   | { tipo: 'inviata' }
   | { tipo: 'temporaneo'; errore: string }
-  | { tipo: 'definitivo'; errore: string }
+  /** `nonProvata`: ci si è rinunciato (tetto pieno e domani è tardi), il server non l'ha mai vista. */
+  | { tipo: 'definitivo'; errore: string; nonProvata?: true }
   /**
    * Non provata in questo giro (tempo finito, server email in difficoltà, chiusura) o oltre il
    * tetto del giorno: allora `dopo` è l'ora a cui riprovare (domani mattina).
@@ -225,13 +228,23 @@ export function decidi(n: Messaggio, push: EsitoPush, email: EsitoEmail): Decisi
       errori.push(`push: ${t.codice ?? t.messaggio}`);
     });
   } else {
-    if (push.tipo === 'temporaneo') temporaneo = true;
+    if (push.tipo !== 'definitivo') temporaneo = true;
     if (/^HTTP 40[13]\b/.test(push.errore)) configurazionePush = true;
     errori.push(`push: ${push.errore}`);
   }
   // Errore temporaneo dalla parte push (quello da riprovare per un avviso su due canali).
   const pushDaRiprovare = n.dispositivi.length > 0 && ricevute.length === 0 && temporaneo;
   const comune = { tokenDaTogliere, configurazionePush };
+
+  // Push non provata, e nessun altro canale che sia andato o fallito: si rimanda senza tentativo.
+  // Tra un minuto anche se l'email aspetta domani: la notifica non ha tetto.
+  const emailNonProvata =
+    email.tipo === 'non_richiesta' ||
+    email.tipo === 'rimandata' ||
+    (email.tipo === 'definitivo' && email.nonProvata === true);
+  if (push.tipo === 'rimandata' && emailNonProvata) {
+    return { azione: 'rimandata', ricevute, pushRiuscita: false, dopo: null, ...comune };
+  }
 
   // Email non provata: se la parte push è andata tutta bene (o non c'era), si rimanda senza
   // contare il tentativo. Con un errore push di mezzo si conta, come ogni altro errore.
