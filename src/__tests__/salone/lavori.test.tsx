@@ -230,7 +230,7 @@ describe('foto nuova', () => {
     });
     await apri(<NuovaFoto />);
     await screen.findByText('Nuova foto.');
-    expect(pulsante()).toHaveTextContent('Scegli una foto');
+    expect(pulsante()).toHaveTextContent('Pubblica');
     expect(pulsante()).toBeDisabled();
     await tocca('scegli-foto');
     await waitFor(() => expect(pulsante()).toHaveTextContent('Rispondi sulla persona'));

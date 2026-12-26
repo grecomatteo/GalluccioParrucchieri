@@ -180,7 +180,8 @@ function Modulo({
   const { persona, categoriaId, barbiereId, visibile } = valori;
   const manca =
     nuovo && !foto
-      ? 'Scegli una foto'
+      ? // Non "Scegli una foto": il pulsante con quel nome è già qui sopra.
+        'Pubblica'
       : persona === null
         ? 'Rispondi sulla persona'
         : categoriaId === null
