@@ -785,7 +785,9 @@ begin
     left join public.avvisi_automatici pronto on pronto.tipo = r.automatico
     where c2.id = any (presi)
   ) v
-  where c.id = v.id and v.scarto is not null;
+  -- Il lotto ripetuto anche qui: senza statistiche (il primo grande invio) Postgres scorreva tutta la
+  -- coda e per ogni riga rifaceva la sottoquery, 4,5 secondi invece di 0,2.
+  where c.id = v.id and c.id = any (presi) and v.scarto is not null;
 
   -- Un canale già fatto e l'altro non più possibile (telefoni tolti, email assente): la riga è
   -- arrivata per la parte che poteva, si chiude come inviata con l'errore che aveva. Una riga solo
@@ -801,7 +803,7 @@ begin
                                         where d.utente_id = c2.destinatario_id))
       and (c2.email_fatta or c2.canale = 'push' or nullif(u.email, '') is null)
   ) v
-  where c.id = v.id;
+  where c.id = v.id and c.id = any (presi);
 
   return query
   select c.id, c.presa, c.tipo, c.appuntamento_id, lower(c.periodo_previsto), upper(c.periodo_previsto),
