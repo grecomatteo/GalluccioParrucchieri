@@ -3,17 +3,14 @@
 // proprietario l'ha cambiato nel frattempo restano le modifiche fatte qui e si salva di nuovo; chi
 // esce con modifiche non salvate lo sa prima. Passare ad acceso chiede conferma, come dall'elenco.
 import { router, useIsFocused, useNavigation, usePreventRemove } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
-import { Campo, type RiferimentoCampo } from '@/components/campo';
-import { GruppoScelte } from '@/components/gruppo-scelte';
+import { Campo } from '@/components/campo';
 import { ErroreSezione } from '@/components/home/sezione';
 import { Interruttore } from '@/components/interruttore';
 import { SchermataModulo } from '@/components/modulo';
-import { PannelloDalBasso } from '@/components/pannello';
-import { Pillola } from '@/components/pillola';
 import { Pulsante } from '@/components/pulsante';
 import { CampoOra } from '@/components/regolatore';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
@@ -21,10 +18,8 @@ import { Etichetta, Testo, Titolo } from '@/components/testo';
 import {
   erroreAvviso,
   limitiAvviso,
-  mettiNome,
   nomePronto,
   prontoDaMostrare,
-  segnaposto,
   stessoAvviso,
   testoAChi,
   testoCambiatoSenzaValori,
@@ -33,7 +28,7 @@ import {
   testoLimiteAvvisi,
   testoQuandoParte,
   testoSenzaReteAvvisi,
-  unisciPronto,
+  unisciValori,
   useAvvisiSalone,
   useMinutoSalone,
   useSalvaAvvisoPronto,
@@ -42,7 +37,6 @@ import {
   validaPronto,
   valoriPronto,
   type AvvisoPronto,
-  type AzioneAvviso,
   type CampoPronto,
   type ErroriPronto,
   type ValoriPronto,
@@ -52,13 +46,13 @@ import { conPunto } from '@/lib/testi-comuni';
 import { tema } from '@/theme';
 
 import { PannelloAccendi } from './accendi';
-import { AnteprimaAvviso, nomeAzione } from './anteprima';
+import { AnteprimaAvviso } from './anteprima';
+import { CampoConNome, PannelloUscita, SceltaAzione, useFuochi } from './campi';
 
 const elencoAvvisi = '/avvisi';
 /** L'ordine sullo schermo: il primo con un errore prende il fuoco (l'ora ha i suoi pulsanti). */
 const ordineCampi = ['titolo', 'testo', 'scontoPercento', 'scontoGiorni', 'settimane'] as const;
 type CampoScritto = (typeof ordineCampi)[number];
-const azioni: readonly (AzioneAvviso | null)[] = [null, 'prenota', 'vetrina'];
 
 export function ModuloAvvisoPronto({ tipo }: { tipo: string }) {
   const lettura = useAvvisiSalone();
@@ -147,7 +141,7 @@ function Modulo({ letto, emailAccese, perCliente }: PropsModulo) {
   const spazioInFondo = useSpazioSottoIlMenu();
   const occupato = useRef(false);
   // Un campo fermo non prende il fuoco: quello con l'errore lo riceve quando si può scrivere.
-  const { rif, fuocoSu } = useFuochi(!inCorso);
+  const { rif, fuocoSu } = useFuochi<CampoScritto>(!inCorso);
   /** L'uscita fermata, da ripetere se si sceglie di perdere le modifiche. */
   const [uscita, setUscita] = useState<{ ripeti: () => void } | null>(null);
   const sbloccaUscita = usePreventRemove(cambiato || inCorso, ({ repeat }) => {
@@ -225,7 +219,7 @@ function Modulo({ letto, emailAccese, perCliente }: PropsModulo) {
         }
         if (adesso) {
           setBase(adesso);
-          setValori(unisciPronto(valori, valoriPronto(base), valoriPronto(adesso)));
+          setValori(unisciValori(valori, valoriPronto(base), valoriPronto(adesso)));
         } else if (e.azione === 'ricarica') {
           setAvviso({ testo: testoCambiatoSenzaValori, tipo: 'errore' });
           return;
@@ -299,26 +293,11 @@ function Modulo({ letto, emailAccese, perCliente }: PropsModulo) {
         fermo={inCorso}
         errore={errori.testo}
       />
-      <View style={{ gap: tema.spazio.xs }}>
-        <Testo stile="secondario" colore="testo" aria-hidden>
-          Pulsante nell’avviso
-        </Testo>
-        <GruppoScelte
-          nome="Pulsante nell’avviso"
-          style={{ flexDirection: 'row', flexWrap: 'wrap', gap: tema.spazio.xs }}
-        >
-          {azioni.map((azione) => (
-            <Pillola
-              key={azione ?? 'nessuno'}
-              titolo={azione ? nomeAzione[azione] : 'Nessuno'}
-              selezionata={valori.azione === azione}
-              onPress={() => cambia({ azione })}
-              disattivata={inCorso}
-              testID={`azione-${azione ?? 'nessuno'}`}
-            />
-          ))}
-        </GruppoScelte>
-      </View>
+      <SceltaAzione
+        azione={valori.azione}
+        onCambia={(azione) => cambia({ azione })}
+        fermo={inCorso}
+      />
 
       <Etichetta>Quando</Etichetta>
       {base.tipo === 'assenza' ? (
@@ -383,106 +362,17 @@ function Modulo({ letto, emailAccese, perCliente }: PropsModulo) {
         onAltro={() => setDaAccendere(null)}
         onChiudi={() => setDaAccendere(null)}
       />
-      <PannelloDalBasso
+      <PannelloUscita
         visibile={uscita !== null}
-        onChiudi={() => setUscita(null)}
-        titolo="Esci senza salvare?"
-      >
-        <View style={{ gap: tema.spazio.m }}>
-          <Testo colore="testoSecondario">Le modifiche a questo avviso si perdono.</Testo>
-          <Pulsante titolo="Resta qui" onPress={() => setUscita(null)} testID="resta-nell-avviso" />
-          <Pulsante
-            titolo="Esci senza salvare"
-            variante="pericolo"
-            onPress={() => {
-              const ripeti = uscita?.ripeti;
-              setUscita(null);
-              setValori(partenza);
-              sbloccaUscita();
-              ripeti?.();
-            }}
-            testID="esci-senza-salvare"
-          />
-        </View>
-      </PannelloDalBasso>
-    </SchermataModulo>
-  );
-}
-
-/** I riferimenti dei campi scritti; il fuoco chiesto con i campi fermi arriva quando si riaprono. */
-function useFuochi(liberi: boolean) {
-  const riferimenti = useRef(new Map<CampoScritto, RiferimentoCampo>());
-  const [chiesto, setChiesto] = useState<{ campo: CampoScritto } | null>(null);
-  useEffect(() => {
-    if (liberi && chiesto) riferimenti.current.get(chiesto.campo)?.focus();
-  }, [liberi, chiesto]);
-  return {
-    rif: (campo: CampoScritto) => (r: RiferimentoCampo | null) => {
-      if (r) riferimenti.current.set(campo, r);
-      else riferimenti.current.delete(campo);
-    },
-    fuocoSu: (campo: CampoScritto) => setChiesto({ campo }),
-  };
-}
-
-/** Titolo o testo, con i caratteri usati e, finché manca, il pulsante che mette [nome] al cursore. */
-function CampoConNome({
-  rif,
-  campo,
-  etichetta,
-  valore,
-  onCambia,
-  onFuoco,
-  fermo,
-  errore,
-}: {
-  rif: (r: RiferimentoCampo | null) => void;
-  campo: 'titolo' | 'testo';
-  etichetta: string;
-  valore: string;
-  onCambia: (valore: string) => void;
-  onFuoco: () => void;
-  fermo: boolean;
-  errore?: string;
-}) {
-  const cursore = useRef<number | null>(null);
-  const { max } = limitiAvviso[campo];
-  return (
-    <View style={{ gap: tema.spazio.xs, alignItems: 'stretch' }}>
-      <Campo
-        ref={rif}
-        etichetta={etichetta}
-        value={valore}
-        onChangeText={onCambia}
-        onSelectionChange={(e) => {
-          cursore.current = e.nativeEvent.selection.end;
+        onResta={() => setUscita(null)}
+        onEsci={() => {
+          const ripeti = uscita?.ripeti;
+          setUscita(null);
+          setValori(partenza);
+          sbloccaUscita();
+          ripeti?.();
         }}
-        errore={errore}
-        aiuto={`${[...valore.trim()].length} di ${max} caratteri. ${segnaposto} diventa il nome del cliente.`}
-        // In unità UTF-16: un'emoji ne vale due, e il limite vero lo dice l'errore.
-        maxLength={max * 2 + 40}
-        disattivato={fermo}
-        multiline={campo === 'testo'}
-        numberOfLines={campo === 'testo' ? 4 : undefined}
-        textAlignVertical={campo === 'testo' ? 'top' : undefined}
-        autoComplete="off"
-        autoCapitalize="sentences"
-        testID={`campo-${campo}`}
       />
-      {valore.includes(segnaposto) ? null : (
-        <Pillola
-          titolo="Metti il nome"
-          etichetta={`Metti il nome del cliente nel ${campo}`}
-          onPress={() => {
-            onCambia(mettiNome(valore, cursore.current ?? valore.length));
-            // Il pulsante sparisce: il fuoco passa al campo.
-            onFuoco();
-          }}
-          disattivata={fermo}
-          style={{ alignSelf: 'flex-start' }}
-          testID={`nome-nel-${campo}`}
-        />
-      )}
-    </View>
+    </SchermataModulo>
   );
 }

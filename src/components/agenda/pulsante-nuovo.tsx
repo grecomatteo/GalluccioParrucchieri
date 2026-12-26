@@ -1,5 +1,5 @@
 // Il "+" dell'agenda (schermate 24 e 25): cerchio oro in basso a destra, sopra il menu, che apre
-// il nuovo appuntamento. Senza rete è spento, come ogni comando che scrive.
+// il nuovo appuntamento; lo stesso negli Avvisi (33) per scriverne uno. Senza rete è spento, come ogni comando che scrive.
 import { Pressable, type PressableStateCallbackType } from 'react-native';
 
 import { spazioSuSito } from '@/components/accessibilita';
@@ -17,6 +17,8 @@ export type PropsPulsanteNuovo = {
   /** Distanza dal fondo (il menu che galleggia) e dal bordo destro. */
   inBasso: number;
   aDestra: number;
+  etichetta?: string;
+  testID?: string;
 };
 
 export function PulsanteNuovo({
@@ -24,15 +26,17 @@ export function PulsanteNuovo({
   disattivato = false,
   inBasso,
   aDestra,
+  etichetta = 'Nuovo appuntamento',
+  testID = 'nuovo-appuntamento',
 }: PropsPulsanteNuovo) {
   return (
     <Pressable
-      testID="nuovo-appuntamento"
+      testID={testID}
       onPress={disattivato ? undefined : onPress}
       onKeyDown={disattivato ? undefined : spazioSuSito(onPress)}
       disabled={disattivato}
       accessibilityRole="button"
-      accessibilityLabel="Nuovo appuntamento"
+      accessibilityLabel={etichetta}
       aria-disabled={disattivato}
       style={(stato: StatoPressione) => [
         {

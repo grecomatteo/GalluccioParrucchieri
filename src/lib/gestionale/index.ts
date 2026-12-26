@@ -43,6 +43,8 @@ export * from './apri';
 export * from './annullati';
 export * from './appuntamento';
 export * from './avvisi';
+export * from './avvisi-scritti';
+export * from './avvisi-testo';
 export * from './avvisi-telegram';
 export * from './barbieri';
 export * from './carta';
