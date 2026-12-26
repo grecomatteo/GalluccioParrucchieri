@@ -23,6 +23,7 @@ export type VoceSalone = {
     | '/salone/barbieri'
     | '/salone/carta'
     | '/salone/foto'
+    | '/salone/vetrina'
     | null;
   /** Anche il barbiere la vede. */
   barbiere: boolean;
@@ -111,7 +112,7 @@ const gruppi: readonly (readonly VoceSalone[])[] = [
       titolo: 'Vetrina',
       descrizione: 'I prodotti del salone',
       icona: 'vetrina',
-      rotta: null,
+      rotta: '/salone/vetrina',
       barbiere: false,
     },
     {
