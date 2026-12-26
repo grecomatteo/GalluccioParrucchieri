@@ -9,9 +9,9 @@ import {
   leggiLavoro,
   testoPrenotaCon,
   unisciPagine,
-  vociFiltro,
   type Lavoro,
 } from '@/lib/salone/lavori';
+import { vociFiltro } from '@/lib/salone/righe';
 
 const riga = (altro: Record<string, unknown> = {}) => ({
   id: 'l1',

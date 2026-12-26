@@ -11,8 +11,9 @@ import {
 import type { Json } from '@/lib/database.types';
 import { supabase, type ClientSupabase } from '@/lib/supabase';
 
-import { chiaveContenuti } from './chiavi-contenuti';
+import { chiaveContenuti, chiaveContenutiHome } from './chiavi-contenuti';
 import { nomeMese, partiNelFuso } from './fuso';
+import { oggettoDa, positivoDa, testoDa, vociFiltro, type VoceFiltro } from './righe';
 
 export type Lavoro = {
   id: string;
@@ -26,7 +27,6 @@ export type Lavoro = {
   creatoIl: string;
 };
 
-export type VoceFiltro = { id: string; nome: string };
 export type FiltroLavori = { categoria: string | null; barbiere: string | null };
 export type PaginaLavoriPubblici = {
   lavori: Lavoro[];
@@ -36,24 +36,17 @@ export type PaginaLavoriPubblici = {
   barbieri: VoceFiltro[];
 };
 
-type Riga = Record<string, unknown>;
-const oggetto = (v: unknown): Riga | null =>
-  typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Riga) : null;
-const testo = (v: unknown): string | null => (typeof v === 'string' && v ? v : null);
-const misura = (v: unknown): number | null =>
-  typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null;
-
 /** Una riga del database; saltata se manca qualcosa senza cui non si mostra. */
-function daRiga(v: unknown): Lavoro[] {
-  const r = oggetto(v);
-  const id = testo(r?.id);
-  const foto = testo(r?.copertina) ?? testo(r?.file);
-  const larghezza = misura(r?.larghezza);
-  const altezza = misura(r?.altezza);
-  const creatoIl = testo(r?.creato_il);
+export function lavoroDaRiga(v: unknown): Lavoro[] {
+  const r = oggettoDa(v);
+  const id = testoDa(r?.id);
+  const foto = testoDa(r?.copertina) ?? testoDa(r?.file);
+  const larghezza = positivoDa(r?.larghezza);
+  const altezza = positivoDa(r?.altezza);
+  const creatoIl = testoDa(r?.creato_il);
   if (!r || !id || !foto || !larghezza || !altezza || !creatoIl) return [];
-  const barbiereId = testo(r.barbiere_id);
-  const barbiere = testo(r.barbiere);
+  const barbiereId = testoDa(r.barbiere_id);
+  const barbiere = testoDa(r.barbiere);
   return [
     {
       id,
@@ -61,20 +54,10 @@ function daRiga(v: unknown): Lavoro[] {
       larghezza,
       altezza,
       creatoIl,
-      categoria: testo(r.categoria) ?? '',
+      categoria: testoDa(r.categoria) ?? '',
       barbiere: barbiereId && barbiere ? { id: barbiereId, nome: barbiere } : null,
     },
   ];
-}
-
-export function vociFiltro(v: unknown): VoceFiltro[] {
-  if (!Array.isArray(v)) return [];
-  return v.flatMap((x) => {
-    const r = oggetto(x);
-    const id = testo(r?.id);
-    const nome = testo(r?.nome);
-    return id && nome ? [{ id, nome }] : [];
-  });
 }
 
 export async function leggiLavoriPubblici(
@@ -88,10 +71,10 @@ export async function leggiLavoriPubblici(
     ...(dopo !== null && { dopo }),
   });
   if (error) throw error;
-  const r = oggetto(data);
+  const r = oggettoDa(data);
   if (!r || !Array.isArray(r.lavori)) throw new Error('Elenco dei lavori illeggibile');
   return {
-    lavori: r.lavori.flatMap(daRiga),
+    lavori: r.lavori.flatMap(lavoroDaRiga),
     dopo: (r.dopo as Json | undefined) ?? null,
     categorie: vociFiltro(r.categorie),
     barbieri: vociFiltro(r.barbieri),
@@ -120,7 +103,7 @@ export async function leggiLavoro(client: ClientSupabase, id: string): Promise<L
   const { barbieri, categoria_id, ...riga } = lavoro.data;
   const attivo = barbieri?.attivo ? barbieri : null;
   return (
-    daRiga({
+    lavoroDaRiga({
       ...riga,
       categoria: tipi.data.find((t) => t.id === categoria_id)?.nome,
       barbiere_id: attivo?.id,
@@ -140,7 +123,10 @@ export function useLavori(filtro: FiltroLavori) {
   });
 }
 
-/** Tolto o nascosto: sparisce subito anche dagli elenchi già letti, senza rileggere le pagine. */
+/**
+ * Tolto o nascosto: sparisce subito anche dagli elenchi già letti, senza rileggere le pagine. La Home
+ * si rilegge, così cambia anche la sua copia sul telefono.
+ */
 function dimenticaLavoro(client: QueryClient, id: string) {
   client.setQueriesData<InfiniteData<PaginaLavoriPubblici>>(
     { queryKey: chiaveLavori },
@@ -150,6 +136,7 @@ function dimenticaLavoro(client: QueryClient, id: string) {
         pages: dati.pages.map((p) => ({ ...p, lavori: p.lavori.filter((l) => l.id !== id) })),
       },
   );
+  void client.invalidateQueries({ queryKey: chiaveContenutiHome });
 }
 
 /** Dall'elenco la foto si vede subito; si rilegge comunque, perché può essere stata tolta. */
@@ -227,7 +214,10 @@ export function giornoInFrase(istante: string, fuso: string | null): string | nu
 }
 
 /** "Sfumature, Andrea, 12 dicembre 2026": quello che lo screen reader dice al posto della foto. */
-export function descrizioneFoto(l: Lavoro, fuso: string | null): string {
+export function descrizioneFoto(
+  l: Pick<Lavoro, 'categoria' | 'creatoIl'> & { barbiere: { nome: string } | null },
+  fuso: string | null,
+): string {
   return [l.categoria, l.barbiere?.nome, giornoInFrase(l.creatoIl, fuso)]
     .filter(Boolean)
     .join(', ');

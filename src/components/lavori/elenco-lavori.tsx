@@ -10,13 +10,8 @@ import { Pulsante } from '@/components/pulsante';
 import { SchermataTestata } from '@/components/schermata-testata';
 import { Testo } from '@/components/testo';
 import { useSalone } from '@/lib/salone';
-import {
-  testoPrenotaCon,
-  unisciPagine,
-  useLavori,
-  type FiltroLavori,
-  type VoceFiltro,
-} from '@/lib/salone/lavori';
+import { testoPrenotaCon, unisciPagine, useLavori, type FiltroLavori } from '@/lib/salone/lavori';
+import type { VoceFiltro } from '@/lib/salone/righe';
 import { tema } from '@/theme';
 
 import { GrigliaSfalsata, GrigliaSfalsataSkeleton, type Vista } from './griglia-sfalsata';
