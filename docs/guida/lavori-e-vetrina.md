@@ -1,6 +1,6 @@
 # Lavori e vetrina (lato clienti)
 
-"I nostri lavori", le foto dei tagli dall'elenco alla foto intera fino a "Prenota con Andrea", e "In salone", i prodotti da guardare. Sono pagine aperte a tutti. Specifica in [`../spec/tappa-5-avvisi-e-contenuti.md`](../spec/tappa-5-avvisi-e-contenuti.md), tabelle e funzioni in [backend](backend.md), pubblicazione dal [gestionale](gestionale.md). I caroselli in Home arrivano con la prossima PR della tappa 5.
+"I nostri lavori", le foto dei tagli dall'elenco alla foto intera fino a "Prenota con Andrea", e "In salone", i prodotti da guardare. Sono pagine aperte a tutti. Specifica in [`../spec/tappa-5-avvisi-e-contenuti.md`](../spec/tappa-5-avvisi-e-contenuti.md), tabelle e funzioni in [backend](backend.md), pubblicazione dal [gestionale](gestionale.md). I due caroselli in Home sono in [home](home.md).
 
 ## Dove sta il codice
 

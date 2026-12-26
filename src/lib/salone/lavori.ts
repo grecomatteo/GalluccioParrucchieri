@@ -11,7 +11,7 @@ import {
 import type { Json } from '@/lib/database.types';
 import { supabase, type ClientSupabase } from '@/lib/supabase';
 
-import { chiaveContenuti } from './chiavi-contenuti';
+import { chiaveContenuti, chiaveContenutiHome } from './chiavi-contenuti';
 import { nomeMese, partiNelFuso } from './fuso';
 import { oggettoDa, positivoDa, testoDa, vociFiltro, type VoceFiltro } from './righe';
 
@@ -124,7 +124,10 @@ export function useLavori(filtro: FiltroLavori) {
 }
 
 /** Dall'elenco la foto si vede subito; si rilegge comunque, perché può essere stata tolta. */
-/** Tolto o nascosto: sparisce subito anche dagli elenchi già letti, senza rileggere le pagine. */
+/**
+ * Tolto o nascosto: sparisce subito anche dagli elenchi già letti, senza rileggere le pagine. La Home
+ * si rilegge, così cambia anche la sua copia sul telefono.
+ */
 function dimenticaLavoro(client: QueryClient, id: string) {
   client.setQueriesData<InfiniteData<PaginaLavoriPubblici>>(
     { queryKey: chiaveLavori },
@@ -134,6 +137,7 @@ function dimenticaLavoro(client: QueryClient, id: string) {
         pages: dati.pages.map((p) => ({ ...p, lavori: p.lavori.filter((l) => l.id !== id) })),
       },
   );
+  void client.invalidateQueries({ queryKey: chiaveContenutiHome });
 }
 
 export function useLavoro(id: string | null) {
@@ -210,7 +214,10 @@ export function giornoInFrase(istante: string, fuso: string | null): string | nu
 }
 
 /** "Sfumature, Andrea, 12 dicembre 2026": quello che lo screen reader dice al posto della foto. */
-export function descrizioneFoto(l: Lavoro, fuso: string | null): string {
+export function descrizioneFoto(
+  l: Pick<Lavoro, 'categoria' | 'creatoIl'> & { barbiere: { nome: string } | null },
+  fuso: string | null,
+): string {
   return [l.categoria, l.barbiere?.nome, giornoInFrase(l.creatoIl, fuso)]
     .filter(Boolean)
     .join(', ');

@@ -115,7 +115,7 @@ const TesseraLavoro = memo(function TesseraLavoro({
             alignItems: 'flex-start',
           }}
         >
-          <Targhetta testo={lavoro.barbiere.nome} />
+          <Targhetta testo={lavoro.barbiere.nome} righe={2} />
         </View>
       ) : null}
     </Pressable>

@@ -7,7 +7,16 @@ import { tema } from '@/theme';
 import { scalaMassimaControlli } from '@/theme/scala-sito';
 
 /** Una scritta sopra una foto: ha un fondo pieno suo, così si legge su qualunque foto. */
-export function Targhetta({ testo, icona }: { testo: string; icona?: NomeIcona }) {
+export function Targhetta({
+  testo,
+  icona,
+  righe = 1,
+}: {
+  testo: string;
+  icona?: NomeIcona;
+  /** Due dove una tessera stretta taglierebbe il cognome: due barbieri si chiamano Vincenzo. */
+  righe?: number;
+}) {
   return (
     <View
       style={{
@@ -23,7 +32,7 @@ export function Targhetta({ testo, icona }: { testo: string; icona?: NomeIcona }
       {icona ? <Icona nome={icona} misura="blocco" colore="testoSecondario" decorativa /> : null}
       <Testo
         stile="bloccoDettaglio"
-        numberOfLines={1}
+        numberOfLines={righe}
         maxFontSizeMultiplier={scalaMassimaControlli}
         style={{ flexShrink: 1 }}
       >
