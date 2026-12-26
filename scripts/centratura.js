@@ -26,6 +26,14 @@ function preparaTesti() {
   const inFinestra = (r) =>
     r.width > 0 && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth;
   const centro = (r) => r.top + r.height / 2;
+  /** Il centro di quello che sta dentro i bordi: una linea solo sotto (la barra in alto) non conta. */
+  const centroDentro = (el) => {
+    const { borderTopWidth, borderBottomWidth } = getComputedStyle(el);
+    return (
+      centro(el.getBoundingClientRect()) +
+      (parseFloat(borderTopWidth) - parseFloat(borderBottomWidth)) / 2
+    );
+  };
   const nodiDi = (el) => {
     const nodi = [];
     const giro = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
@@ -45,6 +53,11 @@ function preparaTesti() {
     if (!righe.length || new Set(righe.map((r) => Math.round(r.bottom))).size > 1) return null;
     const misure = new Set(nodi.map((n) => getComputedStyle(n.parentElement).fontSize));
     return misure.size === 1 ? { nodi, misura: parseFloat([...misure][0]) } : null;
+  };
+  /** Il primo testo di un blocco allineato in alto: conta la sua prima riga. */
+  const primaRiga = (el) => {
+    const nodo = nodiDi(el)[0];
+    return { nodi: [nodo], misura: parseFloat(getComputedStyle(nodo.parentElement).fontSize) };
   };
 
   const trovati = [];
@@ -69,16 +82,20 @@ function preparaTesti() {
     aggiungi('campo', campo, { campo, misura }, campo);
   }
 
-  // Accanto a un'icona: la riga più vicina che le contiene tutte e due, con le cose centrate.
+  // Accanto a un'icona: la riga più vicina che le contiene tutte e due. Se le cose sono
+  // centrate si guarda il testo di una riga sola; se sono allineate in alto, la prima riga.
   for (const icona of document.querySelectorAll('[data-testid^="icona-"]')) {
     if (!visibile(icona)) continue;
     for (let figlio = icona, riga = icona.parentElement; riga; riga = riga.parentElement) {
       const vicini = [...riga.children].filter((c) => c !== figlio && nodiDi(c).length > 0);
       if (vicini.length > 0) {
         const { flexDirection, alignItems } = getComputedStyle(riga);
-        if (flexDirection.startsWith('row') && alignItems === 'center')
+        if (flexDirection.startsWith('row'))
           for (const vicino of vicini) {
-            const testo = unaRiga(vicino);
+            const testo =
+              alignItems === 'center'
+                ? unaRiga(vicino)
+                : alignItems === 'flex-start' && primaRiga(vicino);
             if (testo) aggiungi('icona', vicino, testo, icona);
           }
         break;
@@ -115,7 +132,11 @@ function preparaTesti() {
     if (testo.misura < 12) return false;
     const riga = testo.campo ? el.getBoundingClientRect() : righeDi(testo.nodi[0])[0];
     const atteso = riferimento.getBoundingClientRect();
-    return Math.abs(centro(riga) - centro(atteso)) <= 2 && scoperto(el, riga) && inFinestra(atteso);
+    return (
+      Math.abs(centro(riga) - centroDentro(riferimento)) <= 2 &&
+      scoperto(el, riga) &&
+      inFinestra(atteso)
+    );
   });
   for (const { testo } of daMisurare) {
     if (testo.campo) {
@@ -134,7 +155,7 @@ function preparaTesti() {
       tipo,
       nome,
       misura: testo.misura,
-      atteso: centro(riferimento.getBoundingClientRect()),
+      atteso: centroDentro(riferimento),
       r: r && { x: r.left, y: r.top, larga: r.width, alta: r.height },
     };
   });
@@ -146,25 +167,27 @@ async function misuraDifferenze({ prima, dopo, posti, scala }) {
     const byte = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
     const immagine = await createImageBitmap(new Blob([byte], { type: 'image/png' }));
     const tela = new OffscreenCanvas(immagine.width, immagine.height);
-    const disegno = tela.getContext('2d');
+    const disegno = tela.getContext('2d', { willReadFrequently: true });
     disegno.drawImage(immagine, 0, 0);
-    return disegno.getImageData(0, 0, immagine.width, immagine.height);
+    return { larga: immagine.width, alta: immagine.height, disegno };
   };
   const [a, b] = await Promise.all([pixel(prima), pixel(dopo)]);
   return posti.map((r) => {
     if (!r) return null;
     const x0 = Math.max(0, Math.floor(r.x * scala));
-    const x1 = Math.min(a.width, Math.ceil((r.x + r.larga) * scala));
+    const x1 = Math.min(a.larga, Math.ceil((r.x + r.larga) * scala));
     const y0 = Math.max(0, Math.floor(r.y * scala));
-    const y1 = Math.min(a.height, Math.ceil((r.y + r.alta) * scala));
+    const y1 = Math.min(a.alta, Math.ceil((r.y + r.alta) * scala));
+    if (x1 <= x0 || y1 <= y0) return null;
+    const larga = x1 - x0;
+    const [primaDi, dopoDi] = [a, b].map(
+      (i) => i.disegno.getImageData(x0, y0, larga, y1 - y0).data,
+    );
     const righe = [];
-    for (let y = y0; y < y1; y++) {
+    for (let y = 0; y < y1 - y0; y++) {
       let massima = 0;
-      for (let x = x0; x < x1; x++) {
-        const i = (y * a.width + x) * 4;
-        for (let c = 0; c < 3; c++)
-          massima = Math.max(massima, Math.abs(a.data[i + c] - b.data[i + c]));
-      }
+      for (let i = y * larga * 4; i < (y + 1) * larga * 4; i++)
+        massima = Math.max(massima, Math.abs(primaDi[i] - dopoDi[i]));
       righe.push(massima);
     }
     const piena = Math.max(0, ...righe);
@@ -184,23 +207,43 @@ async function misuraDifferenze({ prima, dopo, posti, scala }) {
 async function misuraCentratura(pagina, scala) {
   const testi = await pagina.evaluate(preparaTesti);
   if (testi.length === 0) return [];
-  const foto = async () => (await pagina.screenshot({ caret: 'hide' })).toString('base64');
+  // Senza comprimere: le due immagini servono solo qui, e su un tablet costavano mezzo secondo l'una.
+  const cdp = await pagina.context().newCDPSession(pagina);
+  // Solo la fascia con i testi, alla densità del dispositivo. Comincia a un multiplo di 8 punti: con
+  // tutte le densità dell'elenco (anche 2,625) è un pixel intero, e l'immagine non si ricampiona.
+  const righe = testi.flatMap(({ r }) => (r ? [r] : []));
+  const alto = Math.max(0, Math.floor(Math.min(...righe.map((r) => r.y)) / 8) * 8);
+  const basso = Math.ceil(Math.max(...righe.map((r) => r.y + r.alta)) / 8) * 8;
+  const { width } = pagina.viewportSize();
+  const clip = { x: 0, y: alto, width, height: basso - alto, scale: scala };
+  const foto = async () => {
+    // Il cambio appena fatto deve essere già sullo schermo.
+    await pagina.evaluate(
+      () => new Promise((fatto) => requestAnimationFrame(() => requestAnimationFrame(fatto))),
+    );
+    const { data } = await cdp.send('Page.captureScreenshot', {
+      format: 'png',
+      optimizeForSpeed: true,
+      clip,
+    });
+    return data;
+  };
   const prima = await foto();
   await pagina.addStyleTag({
     content:
-      '*, *::placeholder { color: transparent !important; -webkit-text-fill-color: transparent !important; transition: none !important }',
+      '*, *::placeholder { caret-color: transparent !important; color: transparent !important; -webkit-text-fill-color: transparent !important; transition: none !important }',
   });
   const dopo = await foto();
   const centri = await pagina.evaluate(misuraDifferenze, {
     prima,
     dopo,
-    posti: testi.map((t) => t.r),
+    posti: testi.map(({ r }) => r && { ...r, y: r.y - alto }),
     scala,
   });
   return testi.flatMap(({ tipo, nome, misura, atteso }, i) =>
     centri[i] === null
       ? []
-      : [{ tipo, nome, misura, scarto: Math.round((centri[i] - atteso) * 100) / 100 }],
+      : [{ tipo, nome, misura, scarto: Math.round((centri[i] + alto - atteso) * 100) / 100 }],
   );
 }
 

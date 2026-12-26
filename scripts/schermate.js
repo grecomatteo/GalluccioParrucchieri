@@ -3734,7 +3734,11 @@ async function main() {
   fs.mkdirSync(cartellaUscita, { recursive: true });
   const server = await servi(cartellaExport);
   const indirizzo = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch();
+  // Le lettere aggiustate ai pixel, come in CI: con un'altra impostazione del computer la centratura
+  // cambia di mezzo punto, e una prova verde qui sarebbe rossa là.
+  const browser = await chromium.launch({
+    args: [`--font-render-hinting=${process.env.LETTERE ?? 'full'}`],
+  });
   const rapporto = [];
   const centraturaCieca = await provaCentratura(browser);
 

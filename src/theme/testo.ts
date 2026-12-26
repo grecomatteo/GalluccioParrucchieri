@@ -6,6 +6,7 @@ import { Platform, type TextStyle } from 'react-native';
 
 import { emInPunti, inCammello, type InCammello } from './conversioni';
 import { fontTesto, fontTitoli, type PesoTesto } from './font';
+import { misureVerticali } from './riga-stretta';
 import { token } from './token';
 
 type VoceTesto = {
@@ -85,6 +86,14 @@ const voci = token.testo as unknown as Record<NomeStileToken, VoceTesto>;
 export const testo = Object.fromEntries(
   nomiStili.map((nome) => [inCammello(nome), definizioneTesto(voci[nome])]),
 ) as Record<NomeStile, DefinizioneTesto>;
+
+/** Quanto è alta una riga dello stile `nome`, in punti, con il testo di sistema normale. */
+export function altezzaRiga(nome: NomeStile): number {
+  const { fontFamily, fontSize = 0, lineHeight } = testo[nome].stile;
+  const { ascendente, discendente } =
+    misureVerticali[fontFamily === fontTitoli ? 'titoli' : 'testo'];
+  return lineHeight ?? fontSize * (ascendente + discendente);
+}
 
 /** Misura minima del testo: nessuno stile scende sotto. */
 export const misuraMinimaTesto = token.testo.minimo.misura;
