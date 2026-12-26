@@ -13,6 +13,9 @@ export type Profilo = {
   telefono: string | null;
   consensoPromozioni: boolean;
   consensoPromozioniIl: string | null;
+  /** Il secondo consenso, facoltativo: avvisi scelti guardando gli appuntamenti (T5-01). */
+  consensoAbitudini: boolean;
+  consensoAbitudiniIl: string | null;
   /** Promemoria del giorno prima e di poco prima, accesi di partenza (schermata "Notifiche"). */
   promemoriaGiornoPrima: boolean;
   promemoriaOraPrima: boolean;
@@ -27,6 +30,7 @@ export type Profilo = {
 };
 
 export const chiaviProfilo = {
+  tutti: ['profilo'] as const,
   profilo: (idUtente: string) => ['profilo', idUtente] as const,
 };
 
@@ -38,7 +42,7 @@ export async function leggiProfilo(
   const { data, error } = await client
     .from('profili')
     .select(
-      'nome, cognome, data_nascita, telefono, consenso_promozioni, consenso_promozioni_il, promemoria_giorno_prima, promemoria_ora_prima, avviso_premio, avvisi_staff_prenotazioni, avvisi_staff_modifiche, avvisi_staff_fine_giornata, creato_il',
+      'nome, cognome, data_nascita, telefono, consenso_promozioni, consenso_promozioni_il, consenso_abitudini, consenso_abitudini_il, promemoria_giorno_prima, promemoria_ora_prima, avviso_premio, avvisi_staff_prenotazioni, avvisi_staff_modifiche, avvisi_staff_fine_giornata, creato_il',
     )
     .eq('id', idUtente)
     .maybeSingle();
@@ -51,6 +55,8 @@ export async function leggiProfilo(
     telefono: data.telefono,
     consensoPromozioni: data.consenso_promozioni,
     consensoPromozioniIl: data.consenso_promozioni_il,
+    consensoAbitudini: data.consenso_abitudini,
+    consensoAbitudiniIl: data.consenso_abitudini_il,
     promemoriaGiornoPrima: data.promemoria_giorno_prima,
     promemoriaOraPrima: data.promemoria_ora_prima,
     avvisoPremio: data.avviso_premio,

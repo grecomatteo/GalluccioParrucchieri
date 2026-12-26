@@ -469,6 +469,8 @@ const profilo = {
   telefono: '+39 333 1234567',
   consenso_promozioni: true,
   consenso_promozioni_il: '2026-11-02T10:00:00+00:00',
+  consenso_abitudini: true,
+  consenso_abitudini_il: '2026-12-02T10:00:00+00:00',
   promemoria_giorno_prima: true,
   promemoria_ora_prima: false,
   avviso_premio: true,
@@ -1057,6 +1059,19 @@ const schermate = [
   { nome: 'password-nuova', percorso: '/accesso/password', azione: chiediCodicePassword },
   { nome: 'informativa', percorso: '/informativa' },
   { nome: 'termini', percorso: '/termini' },
+  { nome: 'disiscrizione', percorso: `/disiscrizione#g=${idCliente}` },
+  {
+    nome: 'disiscrizione-fatta',
+    percorso: `/disiscrizione#g=${idCliente}`,
+    azione: smettiOfferte,
+  },
+  {
+    nome: 'disiscrizione-senza-rete',
+    percorso: `/disiscrizione#g=${idCliente}`,
+    stato: 'disiscrizione-senza-rete',
+    azione: smettiSenzaRete,
+  },
+  { nome: 'disiscrizione-incompleta', percorso: '/disiscrizione' },
   { nome: 'pagina-non-trovata', percorso: '/pagina/che-non-esiste' },
   { nome: 'home-cliente', percorso: '/', cliente: true },
   { nome: 'home-cliente-caricamento', percorso: '/', cliente: true, stato: 'attesa' },
@@ -1147,6 +1162,13 @@ const schermate = [
   { nome: 'profilo-elimina', percorso: '/profilo', cliente: true, azione: apriEliminazione },
   { nome: 'dati-personali', percorso: '/profilo/dati', cliente: true },
   { nome: 'profilo-notifiche', percorso: '/profilo/notifiche', cliente: true },
+  {
+    // Spento il primo consenso, il secondo sparisce e lo dice.
+    nome: 'profilo-notifiche-spente',
+    percorso: '/profilo/notifiche',
+    cliente: true,
+    azione: spegniOfferte,
+  },
   // Gestionale (tappa 3): `staff` dice con che ruolo si entra.
   { nome: 'gestionale-agenda', percorso: '/agenda', staff: 'proprietario' },
   {
@@ -1856,6 +1878,21 @@ async function codiceForseConfermato(pagina) {
   await pagina.getByText(/Forse la tua email è già confermata/).waitFor();
 }
 
+async function smettiOfferte(pagina) {
+  await pagina.getByRole('button', { name: 'Non riceverne più' }).click();
+  await pagina.getByText('Fatto.').waitFor();
+}
+
+async function smettiSenzaRete(pagina) {
+  await pagina.getByRole('button', { name: 'Non riceverne più' }).click();
+  await pagina.getByRole('button', { name: 'Riprova' }).waitFor();
+}
+
+async function spegniOfferte(pagina) {
+  await pagina.getByTestId('consenso').click();
+  await pagina.getByText(/Abbiamo spento anche/).waitFor();
+}
+
 async function chiediCodicePassword(pagina) {
   await campo(pagina, 'Email').fill(emailCliente);
   await pagina.getByRole('button', { name: 'Mandami il codice' }).click();
@@ -2191,6 +2228,7 @@ async function backendFinto(contesto, stato, ruolo, inSospeso) {
   const lasciaInSospeso = (richiesta) => void inSospeso.add(richiesta);
   let confermata = false; // dopo `conferma_giornata` la rilettura trova la giornata confermata
   let codiceChiesto = false;
+  let consensi = { promozioni: true, abitudini: true };
   let confermaPersa = false;
   await contesto.route(`${backend}/**`, async (route) => {
     const richiesta = route.request();
@@ -2271,6 +2309,16 @@ async function backendFinto(contesto, stato, ruolo, inSospeso) {
     if (tabella === 'rpc/conferma_registrazione') {
       if (stato === 'password-non-salvata') return route.abort('internetdisconnected');
       return rispondiJson(route, true);
+    }
+    if (tabella === 'rpc/disiscrivi') {
+      if (stato === 'disiscrizione-senza-rete') return route.abort('internetdisconnected');
+      return rispondiJson(route, { fatto: true });
+    }
+    if (tabella === 'rpc/cambia_consenso') {
+      const { quale, valore } = richiesta.postDataJSON();
+      consensi = { ...consensi, [quale]: valore };
+      if (!consensi.promozioni) consensi.abitudini = false;
+      return rispondiJson(route, { ...consensi, promozioni_il: null, abitudini_il: null });
     }
     if (tabella === 'rpc/mia_carta') {
       const usata = stato === 'carta-usata' && codiceChiesto;
@@ -2506,7 +2554,13 @@ async function backendFinto(contesto, stato, ruolo, inSospeso) {
       impostazioni_salone: [impostazioni],
       barbieri,
       appuntamenti,
-      profili: [staff[ruolo]?.profilo ?? profilo],
+      profili: [
+        {
+          ...(staff[ruolo]?.profilo ?? profilo),
+          consenso_promozioni: consensi.promozioni,
+          consenso_abitudini: consensi.abitudini,
+        },
+      ],
       servizi,
       barbieri_servizi: barbieriServizi,
       orari_settimanali: orariSettimanali,
