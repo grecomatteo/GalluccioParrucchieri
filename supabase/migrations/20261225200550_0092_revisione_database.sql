@@ -601,6 +601,8 @@ declare
   questa_presa uuid := gen_random_uuid();
   presi bigint[];
   avvisi bigint[];
+  scartati bigint[];
+  motivi text[];
   ora_buona timestamptz := private.fuori_silenzio(now());
   -- Chi è nato dopo ha meno di 18 anni. In una variabile: con un join Postgres, che di quella tabella
   -- non ha statistiche, a coda appena svuotata sceglieva un piano da 10 secondi.
@@ -637,7 +639,9 @@ begin
     );
   end if;
 
-  with scelti as (
+  -- Prima si scelgono e poi si segnano, in due passi: con un join, senza statistiche (il primo grande
+  -- invio, o la coda appena svuotata) Postgres scorreva la coda una volta per ogni riga scelta.
+  presi := array(
     select x.id from private.coda_notifiche x
     where x.stato = 'in_attesa' and x.invia_dopo <= now() and x.avviso_ricevuto_id is null
     -- 0042: a parità di ora (i messaggi di una chiusura nascono tutti insieme) prima chi non ha
@@ -647,48 +651,33 @@ begin
              x.push_fatta or exists (select 1 from public.dispositivi_notifiche d where d.utente_id = x.destinatario_id),
              lower(x.periodo_previsto), x.id
     limit quanti
-    for update skip locked
-  ), aggiornati as (
-    update private.coda_notifiche c
-    set stato = 'in_invio', preso_il = now(), presa = questa_presa
-    from scelti
-    where c.id = scelti.id
-    returning c.id
-  )
-  select coalesce(array_agg(aggiornati.id), '{}') into presi from aggiornati;
+    for update skip locked);
 
   -- Gli avvisi solo nei posti che restano (0086): mille avvisi delle 9:00 non passano davanti alla
   -- conferma di chi prenota alle 9:01.
   if cardinality(presi) < quanti then
-    with scelti as (
+    avvisi := array(
       select x.id from private.coda_notifiche x
       where x.stato = 'in_attesa' and x.invia_dopo <= now() and x.avviso_ricevuto_id is not null
       -- Prima chi scade prima (0092): gli auguri valgono fino a stasera, e un avviso scritto a mano
       -- arrivato un minuto prima si prendeva tutte le email del giorno.
       order by x.scade_il, x.invia_dopo, x.id
       limit quanti - cardinality(presi)
-      for update skip locked
-    ), aggiornati as (
-      update private.coda_notifiche c
-      set stato = 'in_invio', preso_il = now(), presa = questa_presa
-      from scelti
-      where c.id = scelti.id
-      returning c.id
-    )
-    select coalesce(array_agg(aggiornati.id), '{}') into avvisi from aggiornati;
+      for update skip locked);
     presi := presi || avvisi;
   end if;
 
   if cardinality(presi) = 0 then
     return;
   end if;
+  update private.coda_notifiche c
+  set stato = 'in_invio', preso_il = now(), presa = questa_presa
+  where c.id = any (presi);
 
   -- Se un canale era già arrivato (0068), il messaggio il destinatario l'ha avuto: si rinuncia solo
   -- all'altro canale, e la riga resta "inviata" anche nello scarico dei suoi dati.
-  update private.coda_notifiche c
-  set stato = case when c.push_fatta or c.email_fatta then 'inviata'::private.stato_notifica
-                   else 'annullata' end,
-      preso_il = null, presa = null, chiuso_il = now(), errore = v.scarto
+  -- Due passi anche qui, per lo stesso motivo: rifaceva la sottoquery per ogni riga, fino a dieci secondi.
+  select array_agg(v.id), array_agg(v.scarto) into scartati, motivi
   from (
     select c2.id,
       case
@@ -785,16 +774,19 @@ begin
     left join public.avvisi_automatici pronto on pronto.tipo = r.automatico
     where c2.id = any (presi)
   ) v
-  -- Il lotto ripetuto anche qui: senza statistiche (il primo grande invio) Postgres scorreva tutta la
-  -- coda e per ogni riga rifaceva la sottoquery, 4,5 secondi invece di 0,2.
-  where c.id = v.id and c.id = any (presi) and v.scarto is not null;
+  where v.scarto is not null;
+  update private.coda_notifiche c
+  set stato = case when c.push_fatta or c.email_fatta then 'inviata'::private.stato_notifica
+                   else 'annullata' end,
+      preso_il = null, presa = null, chiuso_il = now(), errore = motivi[array_position(scartati, c.id)]
+  where c.id = any (scartati);
 
   -- Un canale già fatto e l'altro non più possibile (telefoni tolti, email assente): la riga è
   -- arrivata per la parte che poteva, si chiude come inviata con l'errore che aveva. Una riga solo
   -- push già arrivata non ha altro da fare, anche se la persona ha un indirizzo (0086).
   update private.coda_notifiche c
   set stato = 'inviata', preso_il = null, presa = null, chiuso_il = now()
-  from (
+  where c.id = any (array(
     select c2.id from private.coda_notifiche c2
     left join auth.users u on u.id = c2.destinatario_id
     where c2.id = any (presi) and c2.stato = 'in_invio' and c2.presa = questa_presa
@@ -802,8 +794,7 @@ begin
       and (c2.push_fatta or not exists (select 1 from public.dispositivi_notifiche d
                                         where d.utente_id = c2.destinatario_id))
       and (c2.email_fatta or c2.canale = 'push' or nullif(u.email, '') is null)
-  ) v
-  where c.id = v.id and c.id = any (presi);
+  ));
 
   return query
   select c.id, c.presa, c.tipo, c.appuntamento_id, lower(c.periodo_previsto), upper(c.periodo_previsto),
