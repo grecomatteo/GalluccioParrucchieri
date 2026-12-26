@@ -41,6 +41,8 @@ export const rispostaNumeri = (campi: Record<string, unknown> = {}): Record<stri
   ],
   per_servizio: [
     { servizio_id: 's1', nome: 'Taglio', appuntamenti: 25, prima: 22 },
+    // Solo nel periodo prima: il database lo manda, la schermata non lo elenca.
+    { servizio_id: 's2', nome: 'Barba', appuntamenti: 0, prima: 4 },
     { servizio_id: null, nome: null, appuntamenti: 17, prima: 8 },
   ],
   ...campi,

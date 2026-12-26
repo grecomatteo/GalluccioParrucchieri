@@ -18,7 +18,7 @@ select functions_are('public', array[
   'crea_serie', 'disiscrivi', 'elenco_clienti', 'elenco_lavori', 'elenco_vetrina', 'elimina_account', 'elimina_cliente_senza_app', 'elimina_periodo',
   'elimina_servizio',
   'esporta_miei_dati', 'ferma_serie', 'festivita_proposte', 'fine_giornata', 'giornate_da_confermare', 'mia_carta', 'miei_appuntamenti', 'miei_avvisi',
-  'mio_codice_premio', 'mio_ruolo', 'orari_liberi', 'orari_liberi_salone', 'orari_salone', 'ordina_categorie', 'ordina_prodotti', 'primi_posti_liberi',
+  'mio_codice_premio', 'mio_ruolo', 'numeri_salone', 'orari_liberi', 'orari_liberi_salone', 'orari_salone', 'ordina_categorie', 'ordina_prodotti', 'primi_posti_liberi',
   'registra_dispositivo', 'riapri_chiusura', 'riepilogo_chiusura', 'riordina_barbieri', 'riordina_servizi', 'ripeti_periodo', 'salone_annulla_appuntamento',
   'salone_avvisi', 'salone_categorie', 'salone_collega_cliente', 'salone_correggi_presenza', 'salone_lavori', 'salone_leggi_codice',
   'salone_modifica_appuntamento', 'salone_muovi_timbri', 'salone_nuovo_appuntamento', 'salone_rimetti_premio', 'salone_segna_mancato', 'salone_usa_codice',

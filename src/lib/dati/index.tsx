@@ -17,6 +17,7 @@ export function DatiProvider({ children, client = clientDati }: Props) {
   return (
     <QueryClientProvider client={client}>
       <SvuotaAlCambioDiAccount client={client} />
+      <RileggiConIlTokenNuovo client={client} />
       {children}
     </QueryClientProvider>
   );
@@ -57,6 +58,26 @@ function SvuotaAlCambioDiAccount({ client }: { client: QueryClient }) {
     }
     void client.invalidateQueries({ predicate: (q) => !personale(q) });
   }, [caricamento, client, utente]);
+
+  return null;
+}
+
+/**
+ * Riaperta senza rete dopo più di un'ora, l'app non ha un token buono e le letture falliscono. Quando
+ * il token nuovo arriva si rifanno da sole: sul telefono nessun altro avvisa che la rete è tornata.
+ */
+function RileggiConIlTokenNuovo({ client }: { client: QueryClient }) {
+  const { sessione } = useSessione();
+  const token = sessione?.access_token ?? null;
+  const utente = sessione?.user.id ?? null;
+  const precedente = useRef({ token, utente });
+
+  useEffect(() => {
+    const prima = precedente.current;
+    precedente.current = { token, utente };
+    if (!token || !prima.token || prima.token === token || prima.utente !== utente) return;
+    void client.refetchQueries({ type: 'active', predicate: (q) => q.state.status === 'error' });
+  }, [client, token, utente]);
 
   return null;
 }

@@ -84,6 +84,7 @@ it('mostra le quattro tessere, le barre e con che cosa si confronta', async () =
   expect(screen.getByLabelText('Sabato, 15 appuntamenti')).toBeOnTheScreen();
   expect(screen.getByLabelText('Dario, 1 appuntamento')).toBeOnTheScreen();
   expect(screen.getByLabelText('Altri, 17 appuntamenti')).toBeOnTheScreen();
+  expect(screen.queryByText('Barba')).toBeNull();
   expect(screen.getByText(/gli incassi non sono/)).toBeOnTheScreen();
   expect(richieste()).toEqual(['settimana 2026-12-21']);
 });
