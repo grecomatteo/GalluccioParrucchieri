@@ -68,6 +68,7 @@ export default function LayoutSalone() {
       <Stack.Screen name="carta" {...sottopagina('Carta fedeltà')} />
       <Stack.Screen name="foto/index" {...sottopagina('Foto dei lavori')} />
       <Stack.Screen name="foto/nuova" {...sottopagina('Nuova foto', foto)} />
+      <Stack.Screen name="foto/tipi" {...sottopagina('Tipi di taglio', foto)} />
       <Stack.Screen name="foto/[id]" {...sottopagina('Foto', foto)} />
       <Stack.Screen name="servizi/index" {...sottopagina('Servizi e prezzi')} />
       <Stack.Screen name="servizi/nuovo" {...sottopagina('Nuovo servizio', servizi)} />

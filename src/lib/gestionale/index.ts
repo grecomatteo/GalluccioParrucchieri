@@ -44,6 +44,7 @@ export * from './appuntamento';
 export * from './avvisi-telegram';
 export * from './barbieri';
 export * from './carta';
+export * from './categorie';
 export * from './codice-premio';
 export * from './collega';
 export * from './dettaglio';

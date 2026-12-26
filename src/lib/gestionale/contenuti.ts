@@ -67,7 +67,7 @@ export function categorieSceglibili(
 // ---------------------------------------------------------------------------------------------
 // Errori
 
-export type CampoContenuto = 'permesso' | 'foto' | 'categoria' | 'barbiere';
+export type CampoContenuto = 'permesso' | 'foto' | 'categoria' | 'barbiere' | 'nome';
 
 /**
  * Cosa fa il modulo dopo un errore:
@@ -114,6 +114,20 @@ const perCodice: Record<string, ErroreContenuto> = {
   troppi_lavori: {
     azione: 'avviso',
     testo: 'Il salone ha già 500 foto, il massimo. Togline qualcuna e riprova.',
+  },
+  nome_non_valido: { azione: 'campo', campo: 'nome', testo: 'Scrivi un nome da 2 a 30 caratteri.' },
+  nome_doppio: { azione: 'campo', campo: 'nome', testo: 'C’è già una voce con questo nome.' },
+  troppe_categorie: {
+    azione: 'avviso',
+    testo: 'Sono già 30, il massimo. Eliminane una vuota, o rinominane una.',
+  },
+  categoria_usata: {
+    azione: 'ricarica',
+    testo: 'Intanto qualcuno l’ha usata: non si può più eliminare, ma si può spegnere.',
+  },
+  elenco_cambiato: {
+    azione: 'ricarica',
+    testo: 'L’elenco è cambiato intanto. Adesso vedi quello nuovo: rimettilo in ordine da lì.',
   },
   contenuto_cambiato: {
     azione: 'ricarica',
