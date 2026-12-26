@@ -1,6 +1,6 @@
 // Un avviso ricevuto. Un id che non è un uuid riporta all'elenco; uno di un altro account lo gestisce
 // il dettaglio: `miei_avvisi` restituisce solo quelli di chi è entrato.
-import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect } from 'react';
 
 import { DettaglioAvvisoSkeleton, DettaglioMioAvviso } from '@/components/miei-avvisi/dettaglio';
@@ -36,9 +36,7 @@ export default function MioAvviso() {
             // Prenota è una scheda del menu: si torna alle schede che ci sono, senza impilarne
             // altre. La vetrina è una pagina a sé e si apre sopra.
             onAzione={(azione) =>
-              azione === 'prenota'
-                ? router.dismissTo('/prenota')
-                : router.navigate('/vetrina' as Href)
+              azione === 'prenota' ? router.dismissTo('/prenota') : router.navigate('/vetrina')
             }
           />
         )}
