@@ -19,6 +19,8 @@ const servizi: Sopra = { titolo: 'Servizi e prezzi', rotta: '/salone/servizi' };
 const barbieri: Sopra = { titolo: 'Barbieri', rotta: '/salone/barbieri' };
 const orari: Sopra = { titolo: 'Orari', rotta: '/salone/orari' };
 const chiusure: Sopra = { titolo: 'Chiusure', rotta: '/salone/chiusure' };
+const foto: Sopra = { titolo: 'Foto dei lavori', rotta: '/salone/foto' };
+const vetrina: Sopra = { titolo: 'Vetrina', rotta: '/salone/vetrina' };
 const accessi: Sopra = { titolo: 'Chi può entrare', rotta: '/salone/accessi' };
 
 /**
@@ -65,6 +67,15 @@ export default function LayoutSalone() {
       <Stack.Screen name="contatti" {...sottopagina('Contatti e mappa')} />
       <Stack.Screen name="regole" {...sottopagina('Regole delle prenotazioni')} />
       <Stack.Screen name="carta" {...sottopagina('Carta fedeltà')} />
+      <Stack.Screen name="foto/index" {...sottopagina('Foto dei lavori')} />
+      <Stack.Screen name="foto/nuova" {...sottopagina('Nuova foto', foto)} />
+      <Stack.Screen name="foto/tipi" {...sottopagina('Tipi di taglio', foto)} />
+      <Stack.Screen name="foto/[id]" {...sottopagina('Foto', foto)} />
+      <Stack.Screen name="vetrina/index" {...sottopagina('Vetrina')} />
+      <Stack.Screen name="vetrina/nuovo" {...sottopagina('Nuovo prodotto', vetrina)} />
+      <Stack.Screen name="vetrina/ordine" {...sottopagina('Ordine della vetrina', vetrina)} />
+      <Stack.Screen name="vetrina/reparti" {...sottopagina('Reparti', vetrina)} />
+      <Stack.Screen name="vetrina/[id]" {...sottopagina('Prodotto', vetrina)} />
       <Stack.Screen name="servizi/index" {...sottopagina('Servizi e prezzi')} />
       <Stack.Screen name="servizi/nuovo" {...sottopagina('Nuovo servizio', servizi)} />
       <Stack.Screen name="servizi/[id]" {...sottopagina('Servizio', servizi)} />
