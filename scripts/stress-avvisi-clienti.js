@@ -117,6 +117,40 @@ async function avvisiClientiSottoCarico({ dati, psql, query, come, q, verifica, 
       'avvisi: il motore mentre 200 account si eliminano e altri spengono il consenso: nessuno stallo, l’invio finisce',
       JSON.stringify(corsa.errori),
     );
+    // 2b. Compleanni in tanti lotti, mentre elimina l'account chi gli auguri li ha già avuti (0092): il
+    // motore tocca solo i clienti del suo lotto, e un account che sparisce non ne fa fallire nessuno.
+    query(`delete from public.avvisi where titolo like 'Stress %'`);
+    query(`${crea(1000).replace("i || '@", "'festa' || i || '@")}
+update public.profili set data_nascita = (${MEZZOGIORNO})::date - interval '30 years'
+where id in (select id from auth.users where email like 'festa%@avvisi.stress.test');
+update public.avvisi_automatici set attivo = true, attivo_da = '2020-01-01', ora = '09:00' where tipo = 'compleanno';`);
+    // Ognuno elimina uno che gli auguri li ha già, dai lotti di prima, e resta un attimo a metà: è lì
+    // che il motore incontrava la sua riga.
+    const vattene = `begin;
+delete from auth.users where id = (
+      select r.cliente_id from public.avvisi_ricevuti r where r.automatico = 'compleanno' and r.cliente_id in ${NOSTRI}
+      order by random() limit 1);
+select pg_sleep(0.01) \\g /dev/null
+commit;
+`;
+    const auguri = await insieme([
+      motore(10).repeat(120),
+      ...Array.from({ length: 4 }, () => vattene.repeat(60)),
+    ]);
+    query(motore(2000));
+    const [ricevuti, segnati, rimasti] = query(`select
+      (select count(*) from public.avvisi_ricevuti where automatico = 'compleanno' and cliente_id in ${NOSTRI}) || ' ' ||
+      (select count(*) from private.auguri_compleanno where cliente_id in ${NOSTRI}) || ' ' ||
+      (select count(*) from auth.users where email like 'festa%@avvisi.stress.test')`)[0]
+      .split(' ')
+      .map(Number);
+    verifica(
+      soli(auguri.errori, []) && ricevuti === rimasti && segnati === rimasti && rimasti < 1000,
+      'avvisi: auguri in tanti lotti mentre si eliminano account che li hanno già: nessun errore, li ricevono tutti gli altri',
+      `rimasti ${rimasti}, auguri ${ricevuti}, segnati ${segnati}; ${JSON.stringify(auguri.errori)}`,
+    );
+    query(`delete from auth.users where email like 'festa%@avvisi.stress.test';
+update public.avvisi_automatici set attivo = false, attivo_da = null where tipo = 'compleanno';`);
     // Il quattro ha contato anche chi poi ha eliminato l'account: i suoi totali non tornano per forza.
     query(`delete from public.avvisi where titolo = 'Stress quattro'`);
     query(scritto('quinto') + motore(1000).repeat(3));
@@ -431,6 +465,18 @@ update private.coda_notifiche set invia_dopo = now(), previsto_il = now() where 
       50,
       `insert into private.coda_notifiche (destinatario_id, tipo, canale, giornata, invia_dopo) select id, 'fine_giornata', 'push_e_email', current_date, now() from public.profili where id in ${NOSTRI} limit 100;\n`,
     );
+    // Le statistiche raccolte quando la coda era appena stata svuotata (0092): Postgres la crede vuota,
+    // e un join di troppo in prendi_lotto portava la presa a dieci secondi. Soglia più larga: qui la
+    // tabella porta ancora le 8.000 righe appena cancellate, e conta l'ordine di grandezza.
+    presa(
+      'un lotto di 100, con la coda creduta vuota,',
+      250,
+      `create temp table messi_via on commit drop as table private.coda_notifiche;
+delete from private.coda_notifiche;
+analyze private.coda_notifiche;
+insert into private.coda_notifiche overriding system value select * from messi_via;\n`,
+    );
+    query('analyze private.coda_notifiche;');
     query(
       `update public.impostazioni_salone set fuso_orario = ${q(fuso)}; delete from private.coda_notifiche where avviso_ricevuto_id is not null;`,
     );

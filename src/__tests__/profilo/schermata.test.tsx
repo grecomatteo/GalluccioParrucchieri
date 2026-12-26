@@ -578,7 +578,7 @@ describe('notifiche del profilo', () => {
     expect(finto.chiamate).toContainEqual({
       tabella: 'rpc:cambia_consenso',
       metodo: 'rpc',
-      argomenti: [{ quale: 'abitudini', valore: true, testo: 1 }],
+      argomenti: [{ quale: 'abitudini', valore: true, testo: 2 }],
     });
   });
 
