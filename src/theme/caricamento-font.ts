@@ -19,10 +19,10 @@ if (__DEV__) {
   if (Constants.executionEnvironment === ExecutionEnvironment.StoreClient) {
     const file: Record<string, FontSource> = {
       SairaSemiCondensed_900Black: require('@expo-google-fonts/saira-semi-condensed/900Black/SairaSemiCondensed_900Black.ttf'),
-      Barlow_500Medium: require('@expo-google-fonts/barlow/500Medium/Barlow_500Medium.ttf'),
-      Barlow_600SemiBold: require('@expo-google-fonts/barlow/600SemiBold/Barlow_600SemiBold.ttf'),
-      Barlow_700Bold: require('@expo-google-fonts/barlow/700Bold/Barlow_700Bold.ttf'),
-      Barlow_800ExtraBold: require('@expo-google-fonts/barlow/800ExtraBold/Barlow_800ExtraBold.ttf'),
+      Barlow_500Medium: require('../../assets/font/Barlow_500Medium.ttf'),
+      Barlow_600SemiBold: require('../../assets/font/Barlow_600SemiBold.ttf'),
+      Barlow_700Bold: require('../../assets/font/Barlow_700Bold.ttf'),
+      Barlow_800ExtraBold: require('../../assets/font/Barlow_800ExtraBold.ttf'),
     };
     const pesi = [...Object.values(fileFont.titoli.pesi), ...Object.values(fileFont.testo.pesi)];
     fontExpoGo = Object.fromEntries(

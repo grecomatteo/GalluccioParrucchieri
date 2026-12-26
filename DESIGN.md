@@ -96,7 +96,7 @@ In tutta l'app ci sono **due font**. Le differenze dentro il testo piccolo sono 
 | Font dei titoli | Saira Semi Condensed | Titoli, prezzi, numeri grandi. Sempre peso 900 e maiuscolo             |
 | Font del testo  | Barlow               | Nomi, descrizioni, orari, pulsanti, etichette. Pesi 500, 600, 700, 800 |
 
-Entrambi hanno licenza SIL Open Font 1.1 e si possono includere nell'app.
+Entrambi hanno licenza SIL Open Font 1.1 e si possono includere nell'app. Barlow è una nostra copia, in `assets/font/`, con le lettere al centro della riga (perché e come: [guida al design system](docs/guida/design-system.md#il-testo-al-centro)).
 
 Stili di testo (misure in punti, token `testo`):
 
@@ -121,6 +121,7 @@ Regole:
 
 - Un solo titolo grande per schermata. Interlinea stretta (0,86 – 0,92): se una lettera accentata tocca la riga sopra, si allarga l'interlinea di quel titolo.
 - Il testo piccolo non scende sotto i 12 pt.
+- Accanto a un'icona, o da solo in un campo, un pulsante o una pillola, il centro delle lettere alte e delle cifre sta sul centro dell'icona o del riquadro, entro un punto. Non si corregge con spazi a mano nei componenti: lo fa il font, e una prova lo misura.
 - Orari, prezzi e contatori usano le cifre a larghezza fissa, così le colonne restano allineate.
 - L'`etichetta` in maiuscolo si usa con parsimonia: una per gruppo, non su ogni riga.
 - Un titolo non va mai a capo in modo imprevisto: se non entra, si accorcia il testo, non la misura.
@@ -130,7 +131,7 @@ Regole:
 Il font del testo è una voce sola (`font.testo.famiglia`), quello dei titoli un'altra (`font.titoli.famiglia`). Nessun componente nomina un font. Per passare, per esempio, da Barlow a Inter:
 
 1. si cambia la voce in `design/tokens.json` e nel tema dell'app;
-2. si aggiungono i file del nuovo font tra quelli caricati dall'app;
+2. si aggiungono i file del nuovo font tra quelli caricati dall'app, dopo aver controllato che le sue lettere stiano al centro della riga;
 3. si riguardano le schermate di riferimento: un font più largo o più stretto sposta gli a capo. Barlow è stretto, quindi le misure qui sopra sono tarate su di lui; con un font più largo `riga`, `corpo` e `secondario` scendono di circa 1 pt.
 
 Il cambio arriva agli utenti con un normale aggiornamento dell'app.
