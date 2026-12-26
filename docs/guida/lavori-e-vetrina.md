@@ -1,6 +1,6 @@
 # Lavori e vetrina (lato clienti)
 
-"I nostri lavori": le foto dei tagli del salone, aperte a tutti, dall'elenco alla foto intera fino a "Prenota con Andrea". Specifica in [`../spec/tappa-5-avvisi-e-contenuti.md`](../spec/tappa-5-avvisi-e-contenuti.md), tabelle e funzioni in [backend](backend.md), pubblicazione dal [gestionale](gestionale.md). La pagina della vetrina e i caroselli in Home arrivano con le PR successive della tappa 5.
+"I nostri lavori", le foto dei tagli dall'elenco alla foto intera fino a "Prenota con Andrea", e "In salone", i prodotti da guardare. Sono pagine aperte a tutti. Specifica in [`../spec/tappa-5-avvisi-e-contenuti.md`](../spec/tappa-5-avvisi-e-contenuti.md), tabelle e funzioni in [backend](backend.md), pubblicazione dal [gestionale](gestionale.md). I caroselli in Home arrivano con la prossima PR della tappa 5.
 
 ## Dove sta il codice
 
@@ -31,6 +31,13 @@ Apre `/prenota?barbiere=<uuid>`: il passo 1 dice "Con Andrea" e offre "Va bene c
 
 Prenota si apre in schede nuove sopra la foto, con sotto la Home: la freccia del passo 1 e il tasto indietro di Android chiudono quelle schede e riportano alla foto (`useTornaDaPrenota`, `src/lib/navigazione/prenota.ts`). Se in mezzo c'è stato l'accesso la foto sotto non c'è più, e la freccia porta alla Home. Passando a un'altra scheda del menu la scelta del barbiere si scorda (`useScordaCambiandoScheda`).
 
+## Vetrina (`/vetrina`)
+
+- `src/app/vetrina/`, `src/components/vetrina/`, letture e testi in `src/lib/salone/vetrina.ts` (`elenco_vetrina`: i prodotti sono al massimo 100 e arrivano insieme, quindi il reparto si sceglie senza altre richieste).
+- **Si guarda e basta**: nessun pulsante che sembri un acquisto (niente regole dei negozi online né degli acquisti in app degli store). La pagina lo dice sotto il titolo.
+- **Prezzo per unità** accanto al prezzo ("140 €/l", "240 €/kg"; Codice del consumo, art. 14). Un prodotto a millilitri o a grammi senza la quantità non si mostra, perché non si potrebbe scrivere. Mai prezzi barrati né "in offerta".
+- Se ne disegnano 12 alla volta, gli altri si aggiungono scorrendo. 2 colonne, 3 da 600 punti, 4 da 900; una con il testo grande.
+
 ## Dati personali
 
 Nell'elenco pubblico non c'è chi compare né se ha dato il permesso: quei campi li legge solo il gestionale. Le foto arrivano ridotte e senza dati nascosti (posizione, telefono).
@@ -39,5 +46,6 @@ Nell'elenco pubblico non c'è chi compare né se ha dato il permesso: quei campi
 
 - `src/__tests__/lavori/`: letture con righe rovinate, griglia con misure impossibili, filtro cambiato durante una lettura, errore a metà elenco, 200 foto, foto tolta, id inventato.
 - `src/__tests__/navigazione/prenota.test.tsx`: andata e ritorno da una foto, con il router vero.
-- `npm run schermate -- --nomi lavori,lavoro,prenota-con`.
 - Con il database vero, `STRESS_SOLO=contenuti npm run db:stress`: ripete da visitatore e da cliente, contro l'API, le letture dirette di `src/lib/salone`, scritte in `scripts/letture-pubbliche.json` (un test controlla che siano quelle del codice). Il backend finto delle schermate accetta qualunque colonna e non si accorge di un permesso mancante.
+- `src/__tests__/lavori/vetrina.test.tsx`: righe rovinate, prezzo per unità, reparti, 100 prodotti.
+- `npm run schermate -- --nomi lavori,lavoro,prenota-con,vetrina`.

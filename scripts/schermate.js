@@ -1082,6 +1082,11 @@ const schermate = [
   { nome: 'lavoro', percorso: `/lavori/${lavoriClienti[0].id}`, cliente: true },
   { nome: 'lavoro-largo', percorso: `/lavori/${lavoriClienti[1].id}` },
   { nome: 'lavoro-tolto', percorso: `/lavori/${lavoriClienti[0].id}`, stato: 'senza-lavori' },
+  { nome: 'vetrina', percorso: '/vetrina', cliente: true },
+  { nome: 'vetrina-visitatore', percorso: '/vetrina', azione: scegliReparto },
+  { nome: 'vetrina-caricamento', percorso: '/vetrina', cliente: true, stato: 'attesa-prodotti' },
+  { nome: 'vetrina-errore', percorso: '/vetrina', cliente: true, stato: 'errore-prodotti' },
+  { nome: 'vetrina-vuota', percorso: '/vetrina', stato: 'senza-prodotti' },
   { nome: 'benvenuto', percorso: '/accesso' },
   { nome: 'accesso-email', percorso: '/accesso/email' },
   { nome: 'accesso-email-errore', percorso: '/accesso/email', azione: accessoSbagliato },
@@ -2322,6 +2327,11 @@ async function datiSbagliati(pagina) {
   await pagina.evaluate(() => document.activeElement?.blur());
 }
 
+async function scegliReparto(pagina) {
+  const { nome } = categorieSalone.vetrina[1];
+  await pagina.getByRole('radio', { name: nome, exact: true }).click();
+}
+
 async function scegliBarbiereLavori(pagina) {
   await pagina.getByRole('radio', { name: barbieri[1].nome, exact: true }).click();
   await pagina.getByRole('button', { name: `Prenota con ${barbieri[1].nome}` }).waitFor();
@@ -2623,6 +2633,14 @@ async function backendFinto(contesto, stato, ruolo, inSospeso) {
         return rispondiJson(route, { message: 'non disponibile' }, 503);
       const lavori = stato === 'senza-lavori' ? [] : lavoriSalone;
       return rispondiJson(route, { lavori, dopo: null, totale: lavori.length, orfani: [] });
+    }
+    if (tabella === 'rpc/elenco_vetrina') {
+      if (stato === 'attesa-prodotti') return lasciaInSospeso(richiesta);
+      if (stato === 'errore-prodotti')
+        return rispondiJson(route, { message: 'non disponibile' }, 503);
+      if (stato === 'senza-prodotti') return rispondiJson(route, { reparti: [], prodotti: [] });
+      const reparti = categorieSalone.vetrina.slice(0, 2).map(({ id, nome }) => ({ id, nome }));
+      return rispondiJson(route, { reparti, prodotti: prodottiSalone });
     }
     if (tabella === 'rpc/elenco_lavori') {
       if (stato === 'attesa-lavori') return lasciaInSospeso(richiesta);
