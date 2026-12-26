@@ -209,7 +209,7 @@ function Modulo({
     occupato.current = true;
     setAvviso(null);
     try {
-      await cancellazione.mutateAsync(prodotto.id);
+      await cancellazione.mutateAsync(prodotto);
       setTogliere(false);
       torna();
     } catch (errore) {
