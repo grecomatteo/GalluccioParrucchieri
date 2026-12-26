@@ -60,15 +60,15 @@ Le schermate nuove su un telefono di 390 punti (giro di `npm run schermate`, dat
 
 ### Fine giornata
 
-| Fai                                                        | Deve succedere                                                                       |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Con il proprietario apri l'agenda                          | In cima, il giorno di ieri con "3 da confermare"; "Apri" porta a "Chi è venuto?"     |
-| Con il barbiere apri la stessa pagina                      | Vede solo il suo appuntamento                                                        |
-| Con il proprietario segna la croce su uno e conferma       | L'esito dice "2 timbri · 1 non venuto"; un doppio tocco non dà timbri doppi          |
-| Con il cliente apri Carta                                  | Due timbri, che si posano uno dopo l'altro; più sotto "I tuoi tagli" con "Riprenota" |
-| Tocca "Correggi" su chi non è venuto e segnalo come venuto | "…segnato come venuto, timbro dato."; sulla carta i timbri diventano tre             |
-| Correggi ancora, al contrario                              | "…segnato come non venuto, timbro tolto."                                            |
-| Spegni la rete e apri la pagina                            | Si guarda e basta: niente parte più tardi da solo                                    |
+| Fai                                                        | Deve succedere                                                                                                                                      |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Con il proprietario apri l'agenda                          | In cima, il giorno di ieri con "3 da confermare"; "Apri" porta a "Chi è venuto?". Con più giorni da confermare porta a quello scelto nella striscia |
+| Con il barbiere apri la stessa pagina                      | Vede solo il suo appuntamento                                                                                                                       |
+| Con il proprietario segna la croce su uno e conferma       | L'esito dice "2 timbri · 1 non venuto"; un doppio tocco non dà timbri doppi                                                                         |
+| Con il cliente apri Carta                                  | Due timbri, che si posano uno dopo l'altro; più sotto "I tuoi tagli" con "Riprenota"                                                                |
+| Tocca "Correggi" su chi non è venuto e segnalo come venuto | "…segnato come venuto, timbro dato."; sulla carta i timbri diventano tre                                                                            |
+| Correggi ancora, al contrario                              | "…segnato come non venuto, timbro tolto."                                                                                                           |
+| Spegni la rete e apri la pagina                            | Si guarda e basta: niente parte più tardi da solo                                                                                                   |
 
 Dopo 7 giorni il barbiere non conferma più; il proprietario segna ancora, un appuntamento alla volta, da "Oltre il limite".
 
