@@ -987,6 +987,20 @@ const schermate = [
     rotte: ['/accesso/codice'],
     azione: registrazioneRiuscita,
   },
+  {
+    nome: 'codice-senza-password',
+    percorso: '/accesso/registrazione',
+    rotte: ['/accesso/codice'],
+    stato: 'password-non-salvata',
+    azione: codiceSenzaPassword,
+  },
+  {
+    nome: 'codice-forse-confermato',
+    percorso: '/accesso/registrazione',
+    rotte: ['/accesso/codice'],
+    stato: 'conferma-senza-risposta',
+    azione: codiceForseConfermato,
+  },
   { nome: 'password-dimenticata', percorso: '/accesso/password' },
   { nome: 'password-nuova', percorso: '/accesso/password', azione: chiediCodicePassword },
   { nome: 'informativa', percorso: '/informativa' },
@@ -1737,6 +1751,22 @@ async function registrazioneRiuscita(pagina) {
   await pagina.getByText('Controlla la mail').waitFor();
 }
 
+/** Il codice è giusto, ma la rete cade prima che la password torni sull'account (T5-13). */
+async function codiceSenzaPassword(pagina) {
+  await registrazioneRiuscita(pagina);
+  await campo(pagina, 'Codice di 6 cifre').fill('123456');
+  await pagina.getByText('Manca la password.').waitFor();
+}
+
+// La risposta alla conferma si perde e il codice risulta già usato (T5-13).
+async function codiceForseConfermato(pagina) {
+  await registrazioneRiuscita(pagina);
+  await campo(pagina, 'Codice di 6 cifre').fill('123456');
+  await pagina.getByText(/Connessione assente/).waitFor();
+  await pagina.getByRole('button', { name: 'Conferma' }).click();
+  await pagina.getByText(/Forse la tua email è già confermata/).waitFor();
+}
+
 async function chiediCodicePassword(pagina) {
   await campo(pagina, 'Email').fill(emailCliente);
   await pagina.getByRole('button', { name: 'Mandami il codice' }).click();
@@ -2040,6 +2070,7 @@ async function backendFinto(contesto, stato, ruolo, inSospeso) {
   const lasciaInSospeso = (richiesta) => void inSospeso.add(richiesta);
   let confermata = false; // dopo `conferma_giornata` la rilettura trova la giornata confermata
   let codiceChiesto = false;
+  let confermaPersa = false;
   await contesto.route(`${backend}/**`, async (route) => {
     const richiesta = route.request();
     const url = new URL(richiesta.url());
@@ -2076,6 +2107,13 @@ async function backendFinto(contesto, stato, ruolo, inSospeso) {
         400,
       );
     }
+    if (url.pathname === '/auth/v1/verify' && stato === 'conferma-senza-risposta') {
+      if (!confermaPersa) {
+        confermaPersa = true;
+        return route.abort('internetdisconnected');
+      }
+      return rispondiJson(route, { error_code: 'otp_expired', msg: 'Token has expired' }, 403);
+    }
     if (url.pathname === '/auth/v1/recover') return rispondiJson(route, {});
     if (url.pathname.startsWith('/auth/v1/')) return rispondiJson(route, {});
 
@@ -2092,6 +2130,10 @@ async function backendFinto(contesto, stato, ruolo, inSospeso) {
     }
 
     const tabella = url.pathname.replace('/rest/v1/', '');
+    if (tabella === 'rpc/conferma_registrazione') {
+      if (stato === 'password-non-salvata') return route.abort('internetdisconnected');
+      return rispondiJson(route, true);
+    }
     if (tabella === 'rpc/mia_carta') {
       const usata = stato === 'carta-usata' && codiceChiesto;
       return rispondiJson(route, miaCarta(usata ? 'carta-appena-usata' : stato));
