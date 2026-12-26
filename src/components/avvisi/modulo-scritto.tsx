@@ -24,6 +24,7 @@ import {
   primaMattina,
   staPerPartire,
   testoEsclusi,
+  testoEsclusiAppuntamenti,
   testoGruppo,
   alleOre,
   erroreScritto,
@@ -428,7 +429,9 @@ export function ModuloScritto({
         </Testo>
       )}
 
-      <Testo stile="secondario">{testoEsclusi}</Testo>
+      <Testo stile="secondario">
+        {valori.gruppo === 'tutti' ? testoEsclusi : testoEsclusiAppuntamenti}
+      </Testo>
       {base && staPerPartire(base, adesso) ? (
         <AvvisoInLinea tipo="informazione">
           Sta per partire: se lo cambi, parte cinque minuti dopo che hai salvato.

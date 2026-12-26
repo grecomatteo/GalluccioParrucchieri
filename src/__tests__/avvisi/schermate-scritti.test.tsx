@@ -161,6 +161,15 @@ async function scrivi(
 }
 
 describe('un avviso nuovo', () => {
+  it('dice chi non lo riceve: sotto i 18 anni se guarda gli appuntamenti', async () => {
+    await apri(<SchermataAvvisoScritto id={null} />);
+    expect(await screen.findByText(/chi ha meno di 14 anni non ricevono avvisi/)).toBeTruthy();
+    for (const gruppo of ['gruppo-assenti', 'gruppo-barbiere']) {
+      await premi(gruppo);
+      expect(screen.getByText(/chi ha meno di 18 anni non ricevono questi avvisi/)).toBeTruthy();
+    }
+  });
+
   it('si programma per domani alle 10 e torna all’elenco', async () => {
     await apri(<SchermataAvvisoScritto id={null} />);
     await scrivi();
@@ -295,7 +304,7 @@ describe('un avviso nuovo', () => {
     });
     await premi('gruppo-barbiere');
     await premi('barbiere-b1');
-    expect(screen.queryByText(/questi avvisi/)).toBeNull();
+    expect(screen.queryByText(/acceso questi avvisi/)).toBeNull();
     await passa(400);
     await passa(0);
     expect(screen.getByTestId('conto-destinatari')).toHaveTextContent(

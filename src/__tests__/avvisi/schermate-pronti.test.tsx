@@ -449,10 +449,11 @@ describe('modulo', () => {
   it('dice a chi non arriva e quanti al mese, come nel database', async () => {
     await apriModulo('assenza');
     expect(screen.getByText(/chi manca già da più tempo non lo riceve/)).toBeTruthy();
-    expect(screen.getByText(/Lo staff e chi ha meno di 14 anni.*al massimo 2 avvisi/)).toBeTruthy();
+    expect(screen.getByText(/Lo staff e chi ha meno di 18 anni.*al massimo 2 avvisi/)).toBeTruthy();
     await screen.unmount();
     perCliente = 1;
-    await apriModulo('assenza');
+    await apriModulo('compleanno');
+    expect(screen.getByText(/Lo staff e chi ha meno di 14 anni/)).toBeTruthy();
     expect(screen.getByText(/al massimo un avviso in 30 giorni/)).toBeTruthy();
   });
 

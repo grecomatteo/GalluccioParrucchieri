@@ -497,7 +497,7 @@ Compleanno, onomastico, Natale, Pasqua, "Non ti vediamo da un po'". Nascono spen
 - **Cambiato intanto da un altro**: il salvataggio porta la versione letta; se è vecchia l'app rilegge, tiene ciò che si stava scrivendo e lo dice.
 - **Risposta persa**: l'app rilegge una volta, al massimo 5 secondi (`useVerificaAvviso`), e dice com'è andata davvero; solo se non ci riesce scrive "Non sappiamo se è arrivato".
 - **Email**: la levetta "Anche per email" c'è solo se il salone ha un tetto delle email sopra zero (T5-04); altrimenti si legge che per ora sono spente.
-- **Chi lo riceve** è scritto nel modulo, con chi resta escluso (staff, meno di 14 anni) e il limite in 30 giorni (`impostazioni_salone.avvisi_per_cliente`). Non si vedono mai i nomi.
+- **Chi lo riceve** è scritto nel modulo, con chi resta escluso (staff, meno di 14 anni; meno di 18 per l'assenza) e il limite in 30 giorni (`impostazioni_salone.avvisi_per_cliente`). Non si vedono mai i nomi.
 - **Stati**: skeleton mentre legge, "Riprova" se non riesce, senza rete si guarda e basta, e l'app riprova da sola ogni 10 secondi: chi stava scrivendo salva appena torna. Doppio tocco: una richiesta sola.
 - **Privacy**: gli avvisi vanno solo a chi ha acceso "Offerte e sorprese"; l'assenza chiede anche il secondo consenso (T5-01). La regola sta nel database, non nell'app.
 
@@ -505,7 +505,7 @@ Compleanno, onomastico, Natale, Pasqua, "Non ti vediamo da un po'". Nascono spen
 
 Il "+" dell'elenco apre `/avvisi/nuovo`. Lo stesso modulo (`modulo-scritto.tsx`) cambia un avviso finché è `programmato`; dopo, `/avvisi/<id>` diventa un riepilogo (`scritto.tsx`).
 
-- **A chi**: tutti; chi manca da N settimane (3-40); i clienti di un barbiere. Gli ultimi due valgono solo per chi ha dato il secondo consenso (T5-01), e il modulo lo scrive. Un barbiere disattivato dopo resta scelto, con il suo nome.
+- **A chi**: tutti; chi manca da N settimane (3-40); i clienti di un barbiere. Gli ultimi due valgono solo per chi ha dato il secondo consenso (T5-01) e non per chi ha meno di 18 anni (0092), e il modulo lo scrive. Un barbiere disattivato dopo resta scelto, con il suo nome.
 - **Quanti lo ricevono**: `anteprima_avviso` 300 ms dopo l'ultima modifica (`useAnteprimaAvviso`); la richiesta superata si annulla e intanto resta la frase di prima, attenuata; aprendo la conferma di "Adesso" si conta di nuovo. Dice quanti con una notifica, quanti solo aprendo l'app, chi è al limite dei 30 giorni e chi non ha il consenso. Sono solo numeri, mai nomi. Se il conto non arriva si può inviare lo stesso.
 - **Quando**: un giorno e un'ora (9:00-20:30, fino a 12 mesi), di partenza domani alle 10; oppure **"Adesso"**, che parte dopo cinque minuti e chiede conferma con il numero di persone; fuori orario propone le prime 9:00 buone (`primaMattina`). In quei minuti l'avviso è in cima all'elenco con "Annulla l'invio", e l'elenco si rilegge ogni 15 secondi, ogni minuto se l'invio dura (`ritmoAvvisi`), solo con la schermata in vista. Cambiare un avviso che sta per partire lo rimanda di cinque minuti, e il modulo lo scrive.
 - **Mai due volte**: un avviso nuovo porta un id di richiesta, uno per modulo. Se la risposta si perde i campi si fermano e "Riprova" manda la stessa richiesta: il database risponde con l'avviso già salvato. Solo un rifiuto delle funzioni (`P0001`) riapre i campi: un errore tecnico, anche con un codice, lascia il dubbio. Se il database risponde con un testo diverso da quello mandato, l'app lo dice e salva come modifica.
