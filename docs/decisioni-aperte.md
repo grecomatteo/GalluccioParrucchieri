@@ -895,3 +895,9 @@ Dalla [specifica](spec/tappa-5-avvisi-e-contenuti.md) e dal [piano](piano/tappa-
 - **Origine:** schermate 33 e 34, PR 13 della tappa 5. Nel disegno la levetta accende subito; ma da quel momento l'app scrive da sola a molte persone.
 - **Opzioni:** accendere subito · mostrare prima il messaggio e chiedere conferma.
 - **Stato:** Deciso (tecnico, 26/12/2026) con la seconda, sia dall'elenco sia salvando dal modulo; spegnere resta immediato. Natale e Pasqua sono due righe, perché hanno testo e giorno diversi. "Promemoria" non è tra gli avvisi: è un messaggio di servizio, si riceve senza consenso e non conta nei due in 30 giorni.
+
+### T5-15 · Avvisi scelti dagli appuntamenti a chi ha meno di 18 anni
+
+- **Origine:** revisione critica del database della tappa 5 (26/12/2026). L'app si usa dai 14 anni (T1-11), e da quell'età in Italia si può dare il consenso ai servizi online. Ma "non ti vediamo", "chi manca da" e "i clienti di un barbiere" scelgono le persone guardando le loro visite: è profilazione per pubblicità, e il considerando 71 del GDPR chiede di non farla sui minori.
+- **Opzioni:** dai 14 anni con il secondo consenso · solo dai 18 anni.
+- **Stato:** Per ora la seconda, la più prudente (migrazione 0092): sotto i 18 anni quegli avvisi non partono, nemmeno con il consenso. Il giorno del compleanno conta già come 18 anni. Auguri, feste e avvisi a tutti restano dai 14. **Aperto, per chi segue la privacy (con ST-09):** 1) si può scendere sotto i 18 con il consenso? 2) chi non ha scritto la data di nascita (è facoltativa) oggi li riceve se ha acceso il secondo consenso: basta, o va chiesta l'età?
