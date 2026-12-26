@@ -25,9 +25,11 @@ import {
   registrazioneRicordata,
 } from '@/lib/accesso/email-in-attesa';
 import { RigaNuovoCodice } from '@/lib/accesso/riga-nuovo-codice';
+import { clientDati } from '@/lib/dati/client';
 import { metadatiNascosti } from '@/lib/navigazione/metadati';
 import { useEsciDallAccesso } from '@/lib/navigazione/dopo-accesso';
 import { tornaIndietro } from '@/lib/navigazione/indietro';
+import { chiaviProfilo } from '@/lib/profilo';
 import { useSessione } from '@/lib/sessione';
 
 // Nell'HTML statico: titolo e niente motori di ricerca (src/lib/navigazione/metadati.ts).
@@ -112,6 +114,8 @@ export default function Codice() {
     setInUscita(true);
     sbloccaUscita();
     dimenticaRegistrazione();
+    // Le schermate sotto possono averlo letto appena confermato il codice, prima degli ultimi salvataggi.
+    void clientDati.invalidateQueries({ queryKey: chiaviProfilo.tutti });
     return esciDallAccesso();
   }
 
