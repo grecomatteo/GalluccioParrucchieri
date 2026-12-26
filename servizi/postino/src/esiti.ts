@@ -4,6 +4,7 @@
 import type {
   Messaggio,
   Notifica,
+  NotificaAvviso,
   NotificaGiornata,
   NotificaPremio,
   RicevutaDaSalvare,
@@ -16,6 +17,9 @@ export const CANALE_APPUNTAMENTI = 'appuntamenti';
 export const CANALE_PROMEMORIA = 'promemoria';
 /** Gli avvisi ai barbieri: canale che l'app crea solo per lo staff (tappa 3, PR 15). */
 export const CANALE_SALONE = 'salone';
+
+/** Gli avvisi del salone: chi non li vuole spegne questo canale e tiene gli altri (tappa 5). */
+export const CANALE_NOVITA = 'novita';
 
 const TTL_MINIMO_S = 60;
 /** Quanto vale un messaggio senza appuntamento per un telefono spento (migrazione 0065). */
@@ -41,7 +45,45 @@ function messaggiFedelta(n: NotificaPremio | NotificaGiornata, adesso: Date): Me
   }));
 }
 
+/** Secondi da adesso alle 21, ora del salone. Tra le 9 e le 21 l'ora legale non cambia. */
+function secondiAlSilenzio(adesso: Date, fusoOrario: string): number {
+  const parti = new Intl.DateTimeFormat('en-GB', {
+    timeZone: fusoOrario,
+    hour: 'numeric',
+    minute: 'numeric',
+    second: 'numeric',
+    hourCycle: 'h23',
+  }).formatToParts(adesso);
+  const n = (tipo: string) => Number(parti.find((p) => p.type === tipo)?.value ?? 0);
+  return 21 * 3600 - n('hour') * 3600 - n('minute') * 60 - n('second');
+}
+
+/**
+ * Un avviso ai clienti: può aspettare il risparmio energetico. Vale fino alle 21: un telefono
+ * riacceso di notte non deve suonare per una promozione, che resta nella campanella.
+ */
+function messaggiAvviso(n: NotificaAvviso, adesso: Date): MessaggioPush[] {
+  const ttl = Math.min(
+    Math.floor((n.scadeIl.getTime() - adesso.getTime()) / 1000),
+    secondiAlSilenzio(adesso, n.fusoOrario),
+  );
+  return n.dispositivi.map((d) => ({
+    to: d.token,
+    title: n.titolo,
+    body: n.testo,
+    // Solo tipo e id: il resto l'app lo legge dalla campanella.
+    data: { tipo: n.tipo, avviso_id: n.avvisoId },
+    sound: 'default',
+    channelId: CANALE_NOVITA,
+    collapseId: n.avvisoId,
+    tag: n.avvisoId,
+    priority: 'normal',
+    ttl: Math.max(TTL_MINIMO_S, ttl),
+  }));
+}
+
 export function messaggiPush(n: Messaggio, adesso: Date): MessaggioPush[] {
+  if (n.tipo === 'avviso') return messaggiAvviso(n, adesso);
   if (n.tipo === 'premio_pronto' || n.tipo === 'fine_giornata') return messaggiFedelta(n, adesso);
   return messaggiAppuntamento(n, adesso);
 }

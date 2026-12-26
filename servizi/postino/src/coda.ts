@@ -56,8 +56,22 @@ export type NotificaGiornata = RigaPresa & {
   daConfermare: number;
 };
 
+/** Un avviso del salone al cliente che ha detto sì a offerte e sorprese (migrazione 0086). */
+export type NotificaAvviso = RigaPresa & {
+  tipo: 'avviso';
+  avvisoId: string;
+  /** Già con il nome del cliente. */
+  titolo: string;
+  testo: string;
+  azione: 'prenota' | 'vetrina' | null;
+  /** Dopo quest'ora non serve più. */
+  scadeIl: Date;
+  /** Per il collegamento "Non riceverne più": senza, l'email non parte. */
+  gettone: string | null;
+};
+
 /** Una riga presa con prendi_lotto. */
-export type Messaggio = Notifica | NotificaPremio | NotificaGiornata;
+export type Messaggio = Notifica | NotificaPremio | NotificaGiornata | NotificaAvviso;
 
 export type RicevutaDaSalvare = { dispositivo_id: string; ticket: string };
 export type StatoNotifica = 'in_attesa' | 'in_invio' | 'inviata' | 'fallita' | 'annullata';
@@ -106,8 +120,8 @@ export type Coda = {
   ): Promise<StatoNotifica | null>;
   /**
    * Conta l'email nel tetto del giorno subito prima di spedirla (migrazione 0042). 'domani' porta
-   * l'ora a cui riprovare; 'rinuncia' vuol dire che il messaggio aspetta da tre giorni o che
-   * domani alle 8 l'appuntamento sarà già iniziato.
+   * l'ora a cui riprovare; 'rinuncia' vuol dire che il messaggio aspetta da tre giorni, che domani
+   * alle 8 l'appuntamento sarà già iniziato o che domani alle 9 l'avviso sarà scaduto (0086).
    */
   prenotaEmail(id: string, presa: string): Promise<PrenotazioneEmail>;
   ricevuteDaControllare(quante: number): Promise<string[]>;
@@ -119,7 +133,7 @@ type RigaLotto = {
   id: string;
   presa: string;
   tipo: string;
-  // Vuoti nei messaggi senza appuntamento, come gli ultimi quattro negli altri.
+  // Vuoti nei messaggi senza appuntamento, come quelli da premio_id in poi negli altri.
   appuntamento_id: string | null;
   inizio: Date | null;
   fine: Date | null;
@@ -138,6 +152,12 @@ type RigaLotto = {
   premio_timbri: number | null;
   giornata_testo: string | null;
   da_confermare: number | null;
+  avviso_ricevuto_id: string | null;
+  titolo: string | null;
+  testo: string | null;
+  azione: string | null;
+  scade_il: Date | null;
+  gettone: string | null;
 };
 
 function serie(valore: unknown): Serie | null {
@@ -200,6 +220,18 @@ function messaggio(r: RigaLotto): Messaggio | RigaSconosciuta {
       daConfermare: Number(r.da_confermare),
     };
   }
+  if (r.tipo === 'avviso') {
+    return {
+      ...riga,
+      tipo: 'avviso',
+      avvisoId: r.avviso_ricevuto_id!,
+      titolo: r.titolo!,
+      testo: r.testo!,
+      azione: r.azione === 'prenota' || r.azione === 'vetrina' ? r.azione : null,
+      scadeIl: r.scade_il!,
+      gettone: r.gettone,
+    };
+  }
   const tipo = TIPI_NOTIFICA.find((t) => t === r.tipo);
   if (!tipo) return { id: riga.id, presa: riga.presa, tipoSconosciuto: r.tipo };
   return {
@@ -225,6 +257,29 @@ export async function accodaPromemoriaConferma(pool: Pick<Pool, 'query'>): Promi
     'select private.accoda_promemoria_conferma() as quanti',
   );
   return Number(rows[0]?.quanti ?? 0);
+}
+
+/** Lotti del motore degli avvisi in un giro: 10.000 clienti. Il resto al giro dopo. */
+const LOTTI_AVVISI = 20;
+
+/**
+ * Fa lavorare il motore degli avvisi finché ha clienti da guardare (migrazioni 0084 e 0086); ogni
+ * lotto è una transazione. Restituisce quanti clienti ha guardato.
+ */
+export async function accodaAvvisi(
+  pool: Pick<Pool, 'query'>,
+  fermato: () => boolean = () => false,
+): Promise<number> {
+  let totale = 0;
+  for (let lotto = 0; lotto < LOTTI_AVVISI && !fermato(); lotto += 1) {
+    const { rows } = await pool.query<{ quanti: number }>(
+      'select private.accoda_avvisi() as quanti',
+    );
+    const quanti = Number(rows[0]?.quanti ?? 0);
+    if (quanti === 0) break;
+    totale += quanti;
+  }
+  return totale;
 }
 
 export function creaCoda(pool: Pick<Pool, 'query'>): Coda {

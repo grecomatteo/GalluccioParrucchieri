@@ -266,6 +266,13 @@ suPosix('controlli.sh', () => {
     expect(messaggi()[0]).toMatch(/tetto giornaliero delle email del postino è pieno/);
   });
 
+  test('tetto degli avvisi pieno (tetto_email_avvisi): nessun allarme', () => {
+    lancia({
+      FINTO_LOGS: '{"ora":"x","livello":"info","evento":"tetto_email_avvisi","rimandate":4}',
+    });
+    expect(messaggi()).toHaveLength(0);
+  });
+
   test('il token non è mai sulla riga di comando di curl: arriva dallo standard input', () => {
     lancia({ FINTO_PS: 'exited ' });
     expect(fs.readFileSync(path.join(dir, 'argomenti-curl'), 'utf8')).not.toContain(TOKEN);

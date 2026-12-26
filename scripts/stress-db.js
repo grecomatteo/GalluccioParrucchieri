@@ -48,7 +48,11 @@ const { registrazioneConAuth } = require('./stress-registrazione');
 const { consensiSottoCarico } = require('./stress-consensi');
 const { contenutiSottoCarico, prestazioniContenuti } = require('./stress-contenuti');
 const { passwordMaiConfermata } = require('./stress-password');
-const { avvisiClientiSottoCarico, prestazioniAvvisiClienti } = require('./stress-avvisi-clienti');
+const {
+  avvisiClientiSottoCarico,
+  avvisiInCodaSottoCarico,
+  prestazioniAvvisiClienti,
+} = require('./stress-avvisi-clienti');
 const { ordineLockTelefoni } = require('./stress-revisione');
 const { inattiviInParallelo } = require('./stress-inattivi');
 const { periodiSottoCarico, prestazioniPeriodi } = require('./stress-periodi');
@@ -674,6 +678,7 @@ async function main() {
       contenutiSottoCarico,
       passwordMaiConfermata,
       avvisiClientiSottoCarico,
+      avvisiInCodaSottoCarico,
       fedeltaSottoCarico,
       confermaSottoCarico,
       premioSottoCarico,
