@@ -618,7 +618,7 @@ La risposta conta i clienti guardati, **compresi i saltati** di un avviso scritt
 - **Carte completate**: premi nati nel periodo e non disfatti, e quanti di questi usati. Spariscono con l'account di chi lo elimina, quindi un numero del passato può calare.
 - `per_servizio` ha i primi otto e una riga senza nome con tutti gli altri.
 - Il conto vero è in `private.numeri_salone_alle(periodo, giorno, adesso)`, a un'ora scelta, per le prove. È `stable`: tutta la risposta è una fotografia sola anche mentre si conferma una giornata.
-- **Tempi** con 30.000 appuntamenti in due anni: settimana 5 ms, mese 20, anno 90 (soglie 40, 60 e 150). Servono l'indice parziale `appuntamenti_inizio_idx` sulla data di inizio (senza, la settimana scorreva tutta la tabella) e la prima visita letta in ordine dall'indice, non con `min()`, che sull'anno costava cinque volte.
+- **Tempi** con 30.000 appuntamenti in due anni: settimana 5 ms, mese 20, anno 66 (soglie 40, 60 e 150). Servono l'indice parziale `appuntamenti_inizio_idx` sulla data di inizio (senza, la settimana scorreva tutta la tabella) e la prima visita letta in ordine dall'indice, non con `min()`, che sull'anno costava cinque volte. Gli appuntamenti si scorrono una volta sola: si contano per gruppi (stato, barbiere, servizio, mese o giorno) e ogni totale somma i gruppi.
 
 ### Elenchi lunghi (oltre 1000 righe)
 
