@@ -12,6 +12,7 @@ import { supabase, type ClientSupabase } from '@/lib/supabase';
 
 import { chiaveContenuti } from './chiavi-contenuti';
 import { nomeMese, partiNelFuso } from './fuso';
+import { oggettoDa, positivoDa, testoDa, vociFiltro, type VoceFiltro } from './righe';
 
 export type Lavoro = {
   id: string;
@@ -25,7 +26,6 @@ export type Lavoro = {
   creatoIl: string;
 };
 
-export type VoceFiltro = { id: string; nome: string };
 export type FiltroLavori = { categoria: string | null; barbiere: string | null };
 export type PaginaLavoriPubblici = {
   lavori: Lavoro[];
@@ -35,24 +35,17 @@ export type PaginaLavoriPubblici = {
   barbieri: VoceFiltro[];
 };
 
-type Riga = Record<string, unknown>;
-const oggetto = (v: unknown): Riga | null =>
-  typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Riga) : null;
-const testo = (v: unknown): string | null => (typeof v === 'string' && v ? v : null);
-const misura = (v: unknown): number | null =>
-  typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null;
-
 /** Una riga del database; saltata se manca qualcosa senza cui non si mostra. */
-function daRiga(v: unknown): Lavoro[] {
-  const r = oggetto(v);
-  const id = testo(r?.id);
-  const foto = testo(r?.copertina) ?? testo(r?.file);
-  const larghezza = misura(r?.larghezza);
-  const altezza = misura(r?.altezza);
-  const creatoIl = testo(r?.creato_il);
+export function lavoroDaRiga(v: unknown): Lavoro[] {
+  const r = oggettoDa(v);
+  const id = testoDa(r?.id);
+  const foto = testoDa(r?.copertina) ?? testoDa(r?.file);
+  const larghezza = positivoDa(r?.larghezza);
+  const altezza = positivoDa(r?.altezza);
+  const creatoIl = testoDa(r?.creato_il);
   if (!r || !id || !foto || !larghezza || !altezza || !creatoIl) return [];
-  const barbiereId = testo(r.barbiere_id);
-  const barbiere = testo(r.barbiere);
+  const barbiereId = testoDa(r.barbiere_id);
+  const barbiere = testoDa(r.barbiere);
   return [
     {
       id,
@@ -60,20 +53,10 @@ function daRiga(v: unknown): Lavoro[] {
       larghezza,
       altezza,
       creatoIl,
-      categoria: testo(r.categoria) ?? '',
+      categoria: testoDa(r.categoria) ?? '',
       barbiere: barbiereId && barbiere ? { id: barbiereId, nome: barbiere } : null,
     },
   ];
-}
-
-export function vociFiltro(v: unknown): VoceFiltro[] {
-  if (!Array.isArray(v)) return [];
-  return v.flatMap((x) => {
-    const r = oggetto(x);
-    const id = testo(r?.id);
-    const nome = testo(r?.nome);
-    return id && nome ? [{ id, nome }] : [];
-  });
 }
 
 export async function leggiLavoriPubblici(
@@ -87,10 +70,10 @@ export async function leggiLavoriPubblici(
     ...(dopo !== null && { dopo }),
   });
   if (error) throw error;
-  const r = oggetto(data);
+  const r = oggettoDa(data);
   if (!r || !Array.isArray(r.lavori)) throw new Error('Elenco dei lavori illeggibile');
   return {
-    lavori: r.lavori.flatMap(daRiga),
+    lavori: r.lavori.flatMap(lavoroDaRiga),
     dopo: (r.dopo as Json | undefined) ?? null,
     categorie: vociFiltro(r.categorie),
     barbieri: vociFiltro(r.barbieri),
@@ -111,7 +94,7 @@ export async function leggiLavoro(client: ClientSupabase, id: string): Promise<L
   const { categorie, barbieri, ...riga } = data;
   const attivo = barbieri?.attivo ? barbieri : null;
   return (
-    daRiga({
+    lavoroDaRiga({
       ...riga,
       categoria: categorie?.nome,
       barbiere_id: attivo?.id,
