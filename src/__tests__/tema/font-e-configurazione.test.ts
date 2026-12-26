@@ -107,7 +107,9 @@ describe('fotocamera', () => {
 
   it('iPhone: un testo solo con i due usi, niente microfono', () => {
     const { infoPlist } = nativa.ios;
-    expect(infoPlist.NSCameraUsageDescription).toMatch(/QR del premio.*foto di un barbiere/);
+    expect(infoPlist.NSCameraUsageDescription).toMatch(
+      /QR del premio.*foto dei barbieri, dei lavori e dei prodotti/,
+    );
     expect(infoPlist.NSMicrophoneUsageDescription).toBeUndefined();
   });
 
