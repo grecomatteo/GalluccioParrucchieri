@@ -218,6 +218,12 @@ export function useGiornateDaConfermare({ attiva }: OpzioniLettura) {
 }
 
 /**
+ * Ogni quanto si rileggono i numeri aperti. Non seguono i segnali del tempo reale
+ * (`chiaveContieneGiorno` li salta): il conto di un anno a ogni prenotazione sarebbe lavoro sprecato.
+ */
+const intervalloNumeri = 5 * 60 * 1000;
+
+/**
  * I numeri del salone in un periodo; `dal` è il suo primo giorno (`confiniPeriodo`). Cambiando
  * periodo resta la risposta di prima (`isPlaceholderData`): la schermata ne usa solo il primo
  * giorno del salone, per fermare le frecce, mai i conti sotto il titolo di un altro periodo.
@@ -237,6 +243,7 @@ export function useNumeriSalone(
       ),
     enabled: idUtente !== null && dal !== null && attiva,
     staleTime: intervalloAgenda,
+    refetchInterval: attiva ? intervalloNumeri : false,
     refetchOnWindowFocus: attiva ? 'always' : false,
     retry: riprovaSeServe,
     placeholderData: (prima: NumeriSalone | undefined, letturaPrima) =>

@@ -174,7 +174,7 @@ Schermata 47, `salone/numeri.tsx`, solo il proprietario. Il contenuto è in `src
 - **Clienti nuovi**: nei primi tre mesi con l'app una riga avvisa che tra i nuovi c'è chi veniva già prima.
 - **Da confermare**: una riga porta alla fine giornata, perché finché ce ne sono non venuti e clienti nuovi possono crescere.
 - **Per barbiere** solo quanti appuntamenti (T5-10). Mancati e clienti nuovi per persona sarebbero una misura del lavoro, e il database non li manda.
-- **Dati**: la chiave sta sotto quelle dell'agenda, quindi ogni modifica e ogni segnale del tempo reale rilegge anche i numeri. Mentre arriva un altro periodo si vede lo skeleton, mai i numeri di prima sotto il titolo nuovo. Un conteggio che manca nella risposta è un errore, non uno zero.
+- **Dati**: la chiave sta sotto quelle dell'agenda, quindi ogni modifica fatta da questo telefono rilegge anche i numeri. I segnali del tempo reale no: con la schermata aperta si rileggono ogni 5 minuti e al ritorno in primo piano. Mentre arriva un altro periodo si vede lo skeleton, mai i numeri di prima sotto il titolo nuovo. Un conteggio che manca nella risposta è un errore, non uno zero.
 
 ### Orari
 
