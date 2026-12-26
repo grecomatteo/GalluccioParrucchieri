@@ -79,7 +79,9 @@ select is(pg_temp.storia(:'ivo'), 'promozioni sì registrazione v1, promozioni n
 -- consenso della registrazione (0090); lui lo riaccende.
 select tests.crea_utente('rita@example.com') as rita \gset
 update auth.users set email_confirmed_at = now() where id = :'rita';
-update public.profili set consenso_promozioni = true where id = :'rita';
+select tests.come(:'rita');
+select public.cambia_consenso('promozioni', true) \g /dev/null
+select tests.come_amministratore();
 insert into auth.identities (provider_id, user_id, identity_data, provider, created_at, updated_at)
 values ('g-rita', :'rita', '{"sub": "g-rita"}', 'google', now(), now());
 select is(pg_temp.consensi(:'rita'), 't f', 'indirizzo confermato: collegare Google non cambia il consenso');
