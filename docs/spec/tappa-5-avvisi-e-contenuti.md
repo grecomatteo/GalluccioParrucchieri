@@ -107,8 +107,8 @@ Fuori:
 ### Lavori
 
 - Un lavoro è una foto (o un video breve, sotto) con il tipo di taglio e, se si vuole, il barbiere che l'ha fatto. Li pubblica solo il proprietario.
-- **Permesso di chi compare (F1-15, T5-08).** Prima di pubblicare si sceglie tra "Non si riconosce nessuno" e "Si riconosce, ed è d'accordo". Nessuna delle due è già scelta. Con la seconda l'app ricorda che per un minorenne serve il sì di un genitore, e resta scritto chi l'ha segnato e quando.
-- Si toglie in due tocchi, subito. "Nascosto" leva il lavoro dagli elenchi ma non il file dal suo indirizzo, e l'app lo dice: se una persona chiede di non comparire più, si toglie. Il file sparisce dal server nello stesso momento; una copia può restare al massimo 24 ore nella cache di chi serve le immagini.
+- **Permesso di chi compare (F1-15, T5-08).** Prima di pubblicare si sceglie tra "Non si riconosce nessuno" e "Si riconosce, ed è d'accordo". Nessuna delle due è già scelta. Con la seconda l'app ricorda che per un minorenne serve il sì di tutti e due i genitori, e resta scritto chi l'ha segnato e quando.
+- Si toglie in due tocchi, subito. "Nascosto" leva il lavoro dagli elenchi ma non il file dal suo indirizzo, e l'app lo dice: se una persona chiede di non comparire più, si toglie. Il file sparisce dal server nello stesso momento; una copia può restare al massimo 24 ore nella cache di chi serve le immagini, e più a lungo sui telefoni che l'hanno già mostrata.
 - **Da ogni lavoro si prenota**: con il suo barbiere già scelto, se è attivo e prende prenotazioni; altrimenti "Prenota un taglio".
 - Al massimo 500 lavori.
 
@@ -398,7 +398,7 @@ Tutte le schermate nuove entrano in `npm run schermate` su ogni voce di `scripts
 - **Minimizzazione.** Il proprietario vede quanti, mai chi. Nessuna misura delle letture. La data di nascita non compare a nessuno dello staff. L'informativa dice che la data serve agli auguri di compleanno, il nome a quelli di onomastico, e che per scegliere si guardano al più 12 mesi di appuntamenti.
 - **Fornitori.** Expo, Apple e Google ricevono il testo degli avvisi; Sweego ricevimento e testo delle email. La [politica d'uso di Sweego](https://www.sweego.io/?p=4529) ammette le email di marketing con consenso e disiscrizione, e chiede reclami sotto lo 0,08%: con i nostri numeri **una sola segnalazione come spam supera la soglia**, e l'account è lo stesso che manda i codici di accesso. Da qui email spente di partenza, tetto basso, solo a chi non ha notifiche e ha confermato l'indirizzo (T5-04).
 - **Sconto di compleanno.** Uno sconto in percentuale sul servizio stesso: per noi non è un'operazione a premio, come T4-09. Entra nella stessa verifica prima della pubblicazione.
-- **Foto delle persone.** Consenso alla pubblicazione (GDPR art. 6.1.a, art. 7; legge 633/1941, art. 96), con revoca. La spunta dell'app dice quando, non prova chi: al salone serve un foglio da firmare, con il genitore per i minorenni. Il testo va scritto con l'informativa (T5-08, ST-09).
+- **Foto delle persone.** Consenso alla pubblicazione (GDPR art. 6.1.a, art. 7; legge 633/1941, art. 96), con revoca. La spunta dell'app dice quando, non prova chi: al salone serve un foglio da firmare, con tutti e due i genitori per i minorenni. Il testo va scritto con l'informativa (T5-08, ST-09).
 - **Prezzi in vetrina.** Il prezzo per unità di misura va scritto anche dove si pubblicizza un prodotto con il suo prezzo (Codice del consumo, art. 14, comma 4). Tra le esenzioni dell'art. 16 c'è il prodotto non alimentare venduto solo a pezzo, non il negozio piccolo; l'art. 17 prevede sanzioni. Per questo la scelta nel modulo è obbligatoria (T5-09).
 - **Numeri per barbiere.** Solo quanti appuntamenti. Vanno comunque nell'informativa dello staff e nella verifica con il consulente del lavoro (T3-08).
 - **Calendari.** Scegliendo Google, Apple o Outlook lo staff porta fuori dal nostro server orario e servizio, e il nome breve se lo accende: la schermata lo dice prima.

@@ -81,9 +81,14 @@ const categoria = (id: string, nome: string, attiva = true) => ({
   usata: 0,
 });
 
-type Risposte = { lavori?: (r: Richiesta) => Esito; salva?: jest.Mock; upload?: jest.Mock };
+type Risposte = {
+  lavori?: (r: Richiesta) => Esito;
+  salva?: jest.Mock;
+  upload?: jest.Mock;
+  remove?: () => unknown;
+};
 
-function backend({ lavori, salva, upload }: Risposte = {}) {
+function backend({ lavori, salva, upload, remove }: Risposte = {}) {
   const finto = clientFinto({
     'rpc:salone_lavori': (r: Richiesta) =>
       lavori?.(r) ?? {
@@ -127,7 +132,7 @@ function backend({ lavori, salva, upload }: Risposte = {}) {
       },
     'rpc:togli_lavoro': { data: { file: ['lavori/a.webp'] }, error: null },
     'storage:upload': () => (upload?.() as Esito) ?? { data: {}, error: null },
-    'storage:remove': { data: [], error: null },
+    'storage:remove': () => (remove?.() as Esito) ?? { data: [], error: null },
   });
   jest.mocked(supabase).mockReturnValue(finto.client);
   const quante = (tabella: string) => finto.chiamate.filter((c) => c.tabella === tabella);
@@ -233,7 +238,9 @@ describe('foto nuova', () => {
     expect(screen.getByTestId('persona-consenso')).not.toBeChecked();
     expect(quante('storage:upload')).toHaveLength(0);
     await tocca('persona-consenso');
-    expect(screen.getByText(/meno di 18 anni serve il sì di un genitore/)).toBeOnTheScreen();
+    expect(
+      screen.getByText(/meno di 18 anni serve il sì di tutti e due i genitori/),
+    ).toBeOnTheScreen();
     await waitFor(() => expect(quante('storage:upload')).toHaveLength(1));
     expect(pulsante()).toHaveTextContent('Scegli il tipo di taglio');
     // Una categoria spenta e un barbiere che non lavora più non si scelgono.
@@ -389,6 +396,39 @@ describe('foto pubblicata', () => {
     await tocca('conferma-togli');
     await waitFor(() => expect(router.back).toHaveBeenCalledTimes(1));
     expect(quante('storage:remove')[0]?.argomenti[1]).toEqual(['lavori/a.webp']);
+  });
+
+  it('tolta: mentre la pagina si chiude non dice "non trovata" e non legge le altre pagine', async () => {
+    const { quante } = backend({
+      lavori: () => ({ data: { lavori: [riga()], dopo: { id: 'l1' }, totale: 30 }, error: null }),
+    });
+    await apri(<FotoDelLavoro />);
+    await tocca('togli-lavoro');
+    const lette = quante('rpc:salone_lavori').length;
+    await tocca('conferma-togli');
+    await waitFor(() => expect(router.back).toHaveBeenCalledTimes(1));
+    expect(screen.queryByTestId('lavoro-non-trovato')).toBeNull();
+    expect(quante('rpc:salone_lavori')).toHaveLength(lette);
+  });
+
+  it('se il file non si cancella lo dice, e si riprova solo con il file', async () => {
+    let funziona = false;
+    const { quante } = backend({
+      remove: () =>
+        funziona ? { data: [], error: null } : { data: null, error: new Error('storage fermo') },
+    });
+    await apri(<FotoDelLavoro />);
+    await tocca('togli-lavoro');
+    await tocca('conferma-togli');
+    expect(await screen.findByTestId('file-rimasto')).toBeOnTheScreen();
+    expect(router.back).not.toHaveBeenCalled();
+    await tocca('cancella-file-rimasto');
+    await waitFor(() => expect(quante('storage:remove')).toHaveLength(4));
+    expect(screen.getByTestId('file-rimasto')).toBeOnTheScreen();
+    funziona = true;
+    await tocca('cancella-file-rimasto');
+    await waitFor(() => expect(router.back).toHaveBeenCalledTimes(1));
+    expect(quante('rpc:togli_lavoro')).toHaveLength(1);
   });
 
   it('aperta da un indirizzo la cerca nelle pagine dopo; se non c’è lo dice', async () => {

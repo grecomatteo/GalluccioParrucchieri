@@ -205,14 +205,27 @@ export async function pubblicaLavoro(
   }
 }
 
-export async function togliLavoro(client: ClientSupabase, id: string): Promise<void> {
+/**
+ * Toglie il lavoro e poi il suo file. Risponde i file rimasti: il lavoro non si vede più, ma il loro
+ * indirizzo è ancora aperto, e chi compare può averne chiesto la cancellazione.
+ */
+export async function togliLavoro(client: ClientSupabase, id: string): Promise<string[]> {
   const { data, error } = await client.rpc('togli_lavoro', { lavoro: id });
   if (error) throw error;
   const file = oggetto(data)?.file;
   const percorsi = Array.isArray(file) ? file.filter((f) => typeof f === 'string') : [];
-  // Il file va tolto adesso: chi compare può averlo chiesto. Se non riesce nemmeno la seconda volta
-  // lo toglie la pulizia degli orfani.
-  if (!(await cancellaFoto(client, percorsi))) await cancellaFoto(client, percorsi);
+  return cancellaFileRimasti(client, percorsi);
+}
+
+/** Due tentativi. Se non bastano lo si dice, e li riprova anche la pulizia degli orfani. */
+export async function cancellaFileRimasti(
+  client: ClientSupabase,
+  percorsi: string[],
+): Promise<string[]> {
+  for (let volta = 0; volta < 2; volta++) {
+    if (await cancellaFoto(client, percorsi)) return [];
+  }
+  return percorsi;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -312,12 +325,20 @@ export function useTogliLavoro() {
   const client = useQueryClient();
   const idUtente = useSessione().sessione?.user.id ?? null;
   return useMutation({
-    mutationFn: async (id: string) => {
+    /** `rimasti`: il lavoro è già tolto, mancano solo questi file. */
+    mutationFn: async ({ id, rimasti }: { id: string; rimasti: string[] }) => {
       controllaRete();
-      return togliLavoro(supabase(), id);
+      return rimasti.length > 0
+        ? cancellaFileRimasti(supabase(), rimasti)
+        : togliLavoro(supabase(), id);
     },
-    onSettled: (_r, errore, id) =>
-      dopoLaScrittura(client, idUtente, errore, (pagine) => senzaLavoro(pagine, id)),
+    onSettled: (rimasti, errore, { id }) => {
+      dopoLaScrittura(client, idUtente, errore, (pagine) => senzaLavoro(pagine, id));
+      // Rileggendo l'elenco parte anche la pulizia degli orfani.
+      if (rimasti && rimasti.length > 0 && idUtente) {
+        void client.invalidateQueries({ queryKey: chiaviGestionale.lavori(idUtente) });
+      }
+    },
   });
 }
 

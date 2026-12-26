@@ -52,10 +52,14 @@ export function ModuloLavoro({ id }: { id: string | null }) {
   const lavori = useLavoriSalone();
   const categorie = useCategorie();
   const salone = useServiziDelSalone();
-  const lavoro =
+  const trovato =
     id === null || !lavori.data
       ? null
       : (unisciLavori(lavori.data.pages).find((l) => l.id === id) ?? null);
+  // Una volta aperta resta quella: appena tolta sparisce dall'elenco mentre la pagina si chiude, e
+  // non va cercata nelle altre pagine né detta "non trovata".
+  const [lavoro, setLavoro] = useState(trovato);
+  if (trovato && trovato !== lavoro) setLavoro(trovato);
 
   // Aperta da un indirizzo, la foto può stare in una pagina più indietro.
   const { hasNextPage, isFetching, isError, fetchNextPage } = lavori;
@@ -124,6 +128,8 @@ function Modulo({
   const [errori, setErrori] = useState<Partial<Record<CampoContenuto, string>>>({});
   const [avviso, setAvviso] = useState<string | null>(null);
   const [togliere, setTogliere] = useState(false);
+  /** Il lavoro è tolto ma questi file no. */
+  const [rimasti, setRimasti] = useState<string[]>([]);
   // Non si sa se la foto è arrivata: si può solo riprovare con la stessa.
   const [incerto, setIncerto] = useState(false);
   const { invio, stato } = useInvioFoto('lavori');
@@ -204,9 +210,10 @@ function Modulo({
     occupato.current = true;
     setAvviso(null);
     try {
-      await cancellazione.mutateAsync(lavoro.id);
+      const ancora = await cancellazione.mutateAsync({ id: lavoro.id, rimasti });
       setTogliere(false);
-      torna();
+      setRimasti(ancora);
+      if (ancora.length === 0) torna();
     } catch (errore) {
       setTogliere(false);
       mostraErrore(errore);
@@ -218,6 +225,17 @@ function Modulo({
   const inCorso = salvataggio.isPending || cancellazione.isPending;
   const segnato = lavoro ? testoPermesso(lavoro, fuso) : null;
   const nomiBarbieri = barbieri.filter((b) => b.attivo || b.id === lavoro?.barbiereId);
+
+  if (rimasti.length > 0) {
+    return (
+      <FileRimasto
+        avviso={avviso}
+        inCorso={cancellazione.isPending}
+        onRiprova={() => void togli()}
+        onTorna={torna}
+      />
+    );
+  }
 
   return (
     <Contenitore
@@ -274,8 +292,8 @@ function Modulo({
             </GruppoScelte>
             {persona === 'consenso' ? (
               <AvvisoInLinea tipo="informazione">
-                Se ha meno di 18 anni serve il sì di un genitore. Chi cambia idea può chiedere di
-                togliere la foto in ogni momento.
+                Se ha meno di 18 anni serve il sì di tutti e due i genitori. Chi cambia idea può
+                chiedere di togliere la foto in ogni momento.
               </AvvisoInLinea>
             ) : null}
             {segnato && persona === 'consenso' ? (
@@ -341,8 +359,8 @@ function Modulo({
       >
         <View style={{ gap: tema.spazio.m }}>
           <Testo colore="testoSecondario">
-            Sparisce subito dall’app e dal sito, e il file si cancella. Chi l’ha appena vista può
-            averne una copia sul telefono fino a domani.
+            Sparisce subito dall’app e dal sito, e il file si cancella. Sui telefoni di chi l’ha già
+            vista può restarne una copia.
           </Testo>
           <Pulsante
             titolo="Sì, togli"
@@ -486,6 +504,50 @@ function Pillole<Id extends string | null>({
         />
       ))}
     </GruppoScelte>
+  );
+}
+
+/** Tolta a metà: non si può chiudere come se fosse andata bene, perché il file è ancora pubblico. */
+function FileRimasto({
+  avviso,
+  inCorso,
+  onRiprova,
+  onTorna,
+}: {
+  avviso: string | null;
+  inCorso: boolean;
+  onRiprova: () => void;
+  onTorna: () => void;
+}) {
+  return (
+    <Contenitore
+      avviso={avviso}
+      piede={
+        <View style={{ gap: tema.spazio.s }}>
+          <Pulsante
+            titolo="Cancella il file"
+            inCaricamento={inCorso}
+            onPress={onRiprova}
+            testID="cancella-file-rimasto"
+          />
+          <Pulsante
+            titolo="Torna alle foto"
+            variante="secondario"
+            disattivato={inCorso}
+            onPress={onTorna}
+          />
+        </View>
+      }
+    >
+      <View style={{ gap: tema.spazio.xs }} testID="file-rimasto">
+        <Titolo livello="m">Manca un passo.</Titolo>
+        <Testo colore="testoSecondario">
+          La foto non si vede più nell’app e sul sito, ma il suo file non si è ancora cancellato:
+          chi ha l’indirizzo può aprirlo. Riprova adesso. Se esci, ci riproviamo quando riapri “Foto
+          dei lavori”.
+        </Testo>
+      </View>
+    </Contenitore>
   );
 }
 

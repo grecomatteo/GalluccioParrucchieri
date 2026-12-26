@@ -234,7 +234,7 @@ describe('togliere', () => {
       'rpc:togli_lavoro': { data: { file: ['lavori/a.webp', 'lavori/b.webp'] }, error: null },
       'storage:remove': () => (++volta === 1 ? reteCaduta : { data: [], error: null }),
     });
-    await togliLavoro(client, 'l1');
+    expect(await togliLavoro(client, 'l1')).toEqual([]);
     const rimossi = chiamate.filter((c) => c.tabella === 'storage:remove');
     expect(rimossi.map((c) => c.argomenti[1])).toEqual([
       ['lavori/a.webp', 'lavori/b.webp'],
@@ -246,8 +246,16 @@ describe('togliere', () => {
     const { client, chiamate } = clientFinto({
       'rpc:togli_lavoro': { data: { file: [] }, error: null },
     });
-    await togliLavoro(client, 'l1');
+    expect(await togliLavoro(client, 'l1')).toEqual([]);
     expect(chiamate).toHaveLength(1);
+  });
+
+  it('se i file non si cancellano dice quali restano', async () => {
+    const { client } = clientFinto({
+      'rpc:togli_lavoro': { data: { file: ['lavori/a.webp'] }, error: null },
+      'storage:remove': reteCaduta,
+    });
+    expect(await togliLavoro(client, 'l1')).toEqual(['lavori/a.webp']);
   });
 });
 
