@@ -2,7 +2,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
-import { backendConfigurato, supabase } from './supabase';
+import { backendConfigurato, sessioneSalvata, supabase } from './supabase';
 
 type StatoSessione = {
   sessione: Session | null;
@@ -26,14 +26,26 @@ export function SessioneProvider({ children }: { children: ReactNode }) {
     if (!configurato) return;
     // Sul web, creare il client legge anche il ritorno da Google/Apple nell'indirizzo.
     const sb = supabase();
-    // Se la lettura fallisce (archivio locale illeggibile) si parte come non collegati,
-    // mai con la sagoma di caricamento per sempre.
+    // Se il token è scaduto e il server non risponde vale la sessione salvata: il cliente resta
+    // dentro e le letture dicono che manca la rete. Se non si legge nemmeno quella (archivio
+    // illeggibile) si parte come non collegati, mai con la sagoma di caricamento per sempre.
+    let finita = false;
     void sb.auth
       .getSession()
       .then(({ data }) => setSessione(data.session))
-      .catch(() => setSessione(null))
+      .catch(async () => {
+        const salvata = await sessioneSalvata();
+        // Intanto può essere arrivata la risposta vera, o il cliente può essere uscito.
+        if (!finita) setSessione((adesso) => adesso ?? salvata);
+      })
       .finally(() => setCaricamento(false));
-    const { data } = sb.auth.onAuthStateChange((_evento, nuova) => setSessione(nuova));
+    const { data } = sb.auth.onAuthStateChange((evento, nuova) => {
+      // All'avvio "nessuna sessione" può voler dire solo che il rinnovo non è riuscito: lo decide la
+      // lettura qui sopra. Una sessione finita davvero arriva con `SIGNED_OUT`.
+      if (evento === 'INITIAL_SESSION' && !nuova) return;
+      finita = nuova === null;
+      setSessione(nuova);
+    });
     return () => data.subscription.unsubscribe();
   }, [configurato]);
 
