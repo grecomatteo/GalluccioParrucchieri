@@ -858,7 +858,7 @@ Dalla [specifica](spec/tappa-5-avvisi-e-contenuti.md) e dal [piano](piano/tappa-
 
 - **Origine:** F1-15, GDPR art. 7, legge 633/1941 art. 96.
 - **Opzioni:** una spunta "è d'accordo" · una scelta obbligatoria tra "non si riconosce nessuno" e "si riconosce, ed è d'accordo".
-- **Stato:** Deciso (25/12/2026) con la seconda: con una spunta sola la foto di una nuca costringerebbe a dichiarare un permesso mai chiesto. Resta scritto chi l'ha segnato e quando. **Prima della pubblicazione (ST-09):** un foglio da firmare in salone, con il genitore per i minorenni, e la frase nell'informativa: la foto non lascia il telefono prima della scelta, si toglie su richiesta, una copia può restare 24 ore nella cache.
+- **Stato:** Deciso (25/12/2026) con la seconda: con una spunta sola la foto di una nuca costringerebbe a dichiarare un permesso mai chiesto. Resta scritto chi l'ha segnato e quando. Fatto nel gestionale (PR 7 della tappa 5), con la frase nell'informativa: la foto non lascia il telefono prima della scelta, si toglie su richiesta, una copia può restare 24 ore nella cache. **Prima della pubblicazione (ST-09):** un foglio da firmare in salone, con il genitore per i minorenni.
 
 ### T5-09 · Prezzi in vetrina
 

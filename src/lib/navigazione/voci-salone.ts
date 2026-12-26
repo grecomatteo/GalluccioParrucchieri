@@ -22,6 +22,7 @@ export type VoceSalone = {
     | '/salone/servizi'
     | '/salone/barbieri'
     | '/salone/carta'
+    | '/salone/foto'
     | null;
   /** Anche il barbiere la vede. */
   barbiere: boolean;
@@ -100,9 +101,9 @@ const gruppi: readonly (readonly VoceSalone[])[] = [
     {
       chiave: 'foto',
       titolo: 'Foto dei lavori',
-      descrizione: 'Le foto in Home',
+      descrizione: 'I tagli che vedono i clienti',
       icona: 'immagine',
-      rotta: null,
+      rotta: '/salone/foto',
       barbiere: false,
     },
     {
