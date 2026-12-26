@@ -13,6 +13,7 @@ import { supabase, type ClientSupabase } from '@/lib/supabase';
 
 import { chiaviGestionale } from './chiavi';
 import { erroreDelSalone, rifiutoLocale, type ErroreSalone } from './errori';
+import { bucketFoto, cancellaFoto, caricaFoto, type FotoScelta } from './file-foto';
 import { soloLettura } from './operazioni';
 import {
   pulisciNome,
@@ -24,18 +25,6 @@ import {
 
 /** Il nome di un barbiere: da 1 a 60 caratteri (`barbieri.nome`, migrazione 0003). */
 export const lunghezzaNomeBarbiere = 60;
-
-export const bucketFoto = 'salone-pubblico';
-
-/** Lato della foto caricata, in pixel: le misure ridotte le fa poi il server (`urlFoto`). */
-export const latoFotoCaricata = 1024;
-
-export type FotoScelta = {
-  /** Indirizzo locale della foto pronta (quadrata, 1024), per l'anteprima e il caricamento. */
-  uri: string;
-  /** WebP; JPEG solo dove il browser non sa scrivere WebP (Safari). */
-  formato: 'webp' | 'jpeg';
-};
 
 /** Un servizio che il barbiere fa, con la sua durata (vuota = quella del servizio). */
 export type ServizioDelBarbiere = { id: string; durataMinuti: number | null };
@@ -186,49 +175,6 @@ function stessiServizi(a: readonly ServizioDelBarbiere[], b: readonly ServizioDe
 // ---------------------------------------------------------------------------------------------
 // Foto nello Storage
 
-/** `barbieri/<32 cifre esadecimali>.webp` (o `.jpg`): un nome che non c'è mai stato. */
-export function percorsoNuovo(formato: FotoScelta['formato'] = 'webp'): string {
-  const estensione = formato === 'jpeg' ? 'jpg' : 'webp';
-  return `barbieri/${Crypto.randomUUID().replace(/-/g, '')}.${estensione}`;
-}
-
-/**
- * Carica la foto preparata con un nome nuovo e restituisce il percorso. Mai sovrascrivere: il
- * bucket non lo permette e lo Storage risponde 409 se il nome c'è già.
- */
-export async function caricaFoto(client: ClientSupabase, foto: FotoScelta): Promise<string> {
-  let dati: ArrayBuffer;
-  try {
-    dati = await (await fetch(foto.uri)).arrayBuffer();
-  } catch {
-    throw rifiutoLocale('foto_non_letta', 'La foto non si apre');
-  }
-  const percorso = percorsoNuovo(foto.formato);
-  const { error } = await client.storage.from(bucketFoto).upload(percorso, dati, {
-    contentType: foto.formato === 'jpeg' ? 'image/jpeg' : 'image/webp',
-    upsert: false,
-    // Il nome non cambia mai contenuto, ma una foto tolta deve sparire anche dalle cache
-    // pubbliche (dato personale del barbiere): un giorno, non un anno. Sul telefono la tiene
-    // comunque la cache di expo-image.
-    cacheControl: '86400',
-  });
-  if (error) throw error;
-  return percorso;
-}
-
-/**
- * Cancella un file del bucket. Fallire non è grave (resta un file che nessuno indica): non si
- * ferma il salvataggio, ma l'errore torna a chi chiama per saperlo.
- */
-export async function cancellaFoto(client: ClientSupabase, percorso: string): Promise<boolean> {
-  try {
-    const { error } = await client.storage.from(bucketFoto).remove([percorso]);
-    return !error;
-  } catch {
-    return false;
-  }
-}
-
 /** Un file più giovane di così può essere un caricamento in corso da un altro dispositivo. */
 export const etaMinimaOrfana = 60 * 60 * 1000;
 
@@ -318,7 +264,7 @@ export async function salvaBarbiere(
   opzioni: { conferma: boolean; ordine: number; idNuovo: string },
 ): Promise<EsitoSalvataggioBarbiere> {
   let caricata: string | null = null;
-  if (dati.foto.tipo === 'nuova') caricata = await caricaFoto(client, dati.foto.foto);
+  if (dati.foto.tipo === 'nuova') caricata = await caricaFoto(client, 'barbieri', dati.foto.foto);
   const fotoPercorso =
     dati.foto.tipo === 'nuova' ? caricata : dati.foto.tipo === 'tolta' ? null : dati.foto.percorso;
 
