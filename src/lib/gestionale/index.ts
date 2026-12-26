@@ -45,6 +45,7 @@ export * from './avvisi-telegram';
 export * from './barbieri';
 export * from './carta';
 export * from './codice-premio';
+export * from './collega';
 export * from './dettaglio';
 export * from './chiavi';
 export * from './chiusure';

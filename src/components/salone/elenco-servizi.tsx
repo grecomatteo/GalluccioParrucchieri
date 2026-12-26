@@ -174,14 +174,22 @@ export function Contenitore({
   children,
   piede,
   soloTesto,
+  avviso,
 }: {
   children: ReactNode;
   piede?: ReactNode;
+  /** L'avviso in fondo alla pagina: quando compare ci si va. */
+  avviso?: unknown;
   /** Lo skeleton: niente da toccare, la zona che scorre si raggiunge con Tab sul sito. */
   soloTesto?: boolean;
 }) {
   return (
-    <SchermataModulo spazioInFondo={useSpazioSottoIlMenu()} piede={piede} soloTesto={soloTesto}>
+    <SchermataModulo
+      spazioInFondo={useSpazioSottoIlMenu()}
+      piede={piede}
+      soloTesto={soloTesto}
+      inFondoQuando={avviso}
+    >
       {children}
     </SchermataModulo>
   );

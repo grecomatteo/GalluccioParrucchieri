@@ -353,6 +353,7 @@ function Dettaglio({
         versione={d.versione}
         giorno={giornoNelSalone(d.inizio, fuso) ?? oggi}
         cliente={nome}
+        senzaCliente={d.cliente.tipo === 'anonimo'}
         confermato
         eraVenuto={d.stato === 'svolto'}
         conTitolo
