@@ -1,8 +1,10 @@
-// Copia sul dispositivo dei dati pubblici del salone (impostazioni, orari, barbieri): dalla seconda
+// Copia sul dispositivo dei dati pubblici del salone (impostazioni, orari, barbieri,
+// ultimi lavori e prodotti della Home): dalla seconda
 // apertura la Home li mostra subito, senza skeleton, e intanto li rilegge dal server (docs/guida/
 // apertura.md, "Dati già pronti"). Solo dati pubblici, uguali per tutti i clienti: mai orari liberi,
 // appuntamenti o dati dell'account. Qui le regole pure; dove si salva è in archivio(.web).ts.
 import type { Contatti } from './contatti';
+import type { ContenutiHome } from './contenuti-home';
 import type { Barbiere, DatiSalone } from './lettura';
 import type { RigaOrario } from './orari';
 
@@ -10,7 +12,7 @@ import type { RigaOrario } from './orari';
 export const etaMassimaCopiaMs = 30 * 24 * 60 * 60 * 1000;
 
 /** Cambia se cambia la forma dei dati salvati: le copie vecchie si ignorano. */
-export const versioneCopia = 1;
+export const versioneCopia = 2;
 
 type Copia<T> = { versione: number; salvataIl: number; dati: T };
 
@@ -95,6 +97,29 @@ export function eBarbieri(v: unknown): v is Barbiere[] {
         typeof b.nome === 'string' &&
         b.nome.length > 0 &&
         testoONull(b.fotoPercorso),
+    )
+  );
+}
+
+const positivo = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v > 0;
+
+export function eContenutiHome(v: unknown): v is ContenutiHome {
+  return (
+    oggetto(v) &&
+    Array.isArray(v.lavori) &&
+    v.lavori.every(
+      (l) =>
+        oggetto(l) &&
+        ['id', 'foto', 'categoria', 'creatoIl'].every((k) => typeof l[k] === 'string') &&
+        (l.barbiere === null || (oggetto(l.barbiere) && typeof l.barbiere.nome === 'string')),
+    ) &&
+    Array.isArray(v.prodotti) &&
+    v.prodotti.every(
+      (p) =>
+        oggetto(p) &&
+        ['id', 'foto', 'nome', 'descrizione'].every((k) => typeof p[k] === 'string') &&
+        positivo(p.prezzoCentesimi) &&
+        (p.unita === 'pezzo' || ((p.unita === 'ml' || p.unita === 'g') && positivo(p.quantita))),
     )
   );
 }

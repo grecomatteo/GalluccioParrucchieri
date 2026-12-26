@@ -185,7 +185,10 @@ export function giornoInFrase(istante: string, fuso: string | null): string | nu
 }
 
 /** "Sfumature, Andrea, 12 dicembre 2026": quello che lo screen reader dice al posto della foto. */
-export function descrizioneFoto(l: Lavoro, fuso: string | null): string {
+export function descrizioneFoto(
+  l: Pick<Lavoro, 'categoria' | 'creatoIl'> & { barbiere: { nome: string } | null },
+  fuso: string | null,
+): string {
   return [l.categoria, l.barbiere?.nome, giornoInFrase(l.creatoIl, fuso)]
     .filter(Boolean)
     .join(', ');

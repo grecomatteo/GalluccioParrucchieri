@@ -2544,6 +2544,12 @@ async function backendFinto(contesto, stato, ruolo, inSospeso) {
       const lavori = stato === 'senza-lavori' ? [] : lavoriSalone;
       return rispondiJson(route, { lavori, dopo: null, totale: lavori.length, orfani: [] });
     }
+    if (tabella === 'rpc/contenuti_home') {
+      return rispondiJson(route, {
+        lavori: lavoriClienti.slice(0, 10),
+        prodotti: prodottiSalone,
+      });
+    }
     if (tabella === 'rpc/elenco_vetrina') {
       if (stato === 'attesa-prodotti') return lasciaInSospeso(richiesta);
       if (stato === 'errore-prodotti')

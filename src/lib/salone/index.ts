@@ -10,7 +10,9 @@ import { useSessione } from '@/lib/sessione';
 import { supabase } from '@/lib/supabase';
 
 import { leggiArchivio, scriviArchivio } from './archivio';
-import { eBarbieri, eDatiSalone, leggiCopia, scriviCopia } from './copia';
+import { chiaveContenuti } from './chiavi-contenuti';
+import { leggiContenutiHome } from './contenuti-home';
+import { eBarbieri, eContenutiHome, eDatiSalone, leggiCopia, scriviCopia } from './copia';
 import { leggiBarbieri, leggiProssimoAppuntamento, leggiSalone } from './lettura';
 
 export * from './appuntamento';
@@ -28,6 +30,8 @@ export * from './sito';
 export const chiaviSalone = {
   salone: ['salone', 'impostazioni'] as const,
   barbieri: ['salone', 'barbieri'] as const,
+  // Con le altre letture dei contenuti: pubblicando una foto dal gestionale si rilegge.
+  contenutiHome: [...chiaveContenuti, 'home'] as const,
   prossimoAppuntamento: (idUtente: string) => ['appuntamenti', 'prossimo', idUtente] as const,
 };
 
@@ -35,6 +39,7 @@ export const chiaviSalone = {
 export const chiaviCopia = {
   salone: 'galluccio.salone.copia.impostazioni',
   barbieri: 'galluccio.salone.copia.barbieri',
+  contenutiHome: 'galluccio.salone.copia.contenuti',
 };
 
 /**
@@ -74,6 +79,13 @@ export function useSalone() {
 export function useBarbieri() {
   return useConCopia(chiaviSalone.barbieri, chiaviCopia.barbieri, eBarbieri, () =>
     leggiBarbieri(supabase()),
+  );
+}
+
+/** Gli ultimi lavori e i primi prodotti della Home, in una richiesta sola. */
+export function useContenutiHome() {
+  return useConCopia(chiaviSalone.contenutiHome, chiaviCopia.contenutiHome, eContenutiHome, () =>
+    leggiContenutiHome(supabase()),
   );
 }
 

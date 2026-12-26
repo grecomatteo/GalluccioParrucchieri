@@ -27,7 +27,7 @@ const spazio = tema.spazio.s;
 /** 2 colonne, 3 da 600 punti, 4 da 900; una con il testo grande, o i nomi si spezzano a metà. */
 function useTessere() {
   const finestra = useFinestra().larghezza;
-  const inColonna = useInColonna();
+  const inColonna = useInColonna() && finestra !== null;
   const [misurata, setMisurata] = useState<number | null>(null);
   // Nell'HTML statico del sito la finestra non si conosce: vale un telefono.
   const larghezza = misurata ?? (finestra ?? 390) - 2 * tema.spazio.margineSchermata;
