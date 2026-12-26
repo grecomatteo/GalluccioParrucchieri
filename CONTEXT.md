@@ -36,6 +36,10 @@ _Avoid_: parrucchiere, operatore, staff
 I dati personali di un account (nome, cognome, data di nascita, telefono, consenso alle promozioni), creati alla registrazione.
 _Avoid_: anagrafica, utente
 
+**Storia dei consensi**:
+Ogni scelta di un cliente su offerte e sorprese, dalla registrazione in poi: quale consenso, acceso o spento, quando, da dove e con quale testo davanti. Serve a dimostrare che il consenso c'era il giorno di un invio; il cliente la ritrova nello scarico dei dati.
+_Avoid_: log dei consensi, preferenze
+
 **Staff**:
 Il proprietario e i barbieri insieme, cioè chi ha un ruolo e vede il gestionale. Parola dei documenti e del codice; nei testi dell'app si dice "il salone".
 _Avoid_: personale, admin

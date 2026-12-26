@@ -5,14 +5,14 @@
 begin;
 \ir ../aiuti.psql
 
-select plan(147);
+select plan(157);
 
 select tables_are('public', array[
   'appuntamenti', 'barbieri', 'barbieri_servizi', 'carte', 'chiusure', 'clienti_senza_app', 'dispositivi_notifiche', 'impostazioni_salone',
   'orari_settimanali', 'periodi_orario', 'premi', 'profili', 'ruoli_utente', 'serie_appuntamenti', 'servizi'
 ], 'le tabelle esposte dall''API sono solo queste');
 select functions_are('public', array['agenda_salone', 'aggiungi_staff', 'annulla_appuntamento', 'annullati_salone', 'anteprima_carta_fedelta', 'anteprima_chiusura', 'anteprima_serie',
-  'appuntamenti_fuori_orario', 'appuntamento_salone', 'avvisi_telegram', 'cambia_serie', 'cerca_clienti', 'chiudi_e_annulla', 'chiusure_salone', 'collega_avvisi_telegram', 'conferma_giornata', 'crea_serie', 'elenco_clienti', 'elimina_account',
+  'appuntamenti_fuori_orario', 'appuntamento_salone', 'avvisi_telegram', 'cambia_consenso', 'cambia_serie', 'cerca_clienti', 'chiudi_e_annulla', 'chiusure_salone', 'collega_avvisi_telegram', 'conferma_giornata', 'crea_serie', 'disiscrivi', 'elenco_clienti', 'elimina_account',
   'elimina_cliente_senza_app', 'elimina_periodo', 'elimina_servizio', 'esporta_miei_dati', 'ferma_serie', 'festivita_proposte', 'fine_giornata', 'giornate_da_confermare', 'mia_carta', 'miei_appuntamenti', 'mio_codice_premio', 'mio_ruolo',
   'orari_liberi', 'orari_liberi_salone', 'orari_salone', 'primi_posti_liberi', 'registra_dispositivo',
   'riapri_chiusura', 'riepilogo_chiusura', 'riordina_barbieri', 'riordina_servizi', 'ripeti_periodo', 'salone_annulla_appuntamento', 'salone_collega_cliente', 'salone_correggi_presenza', 'salone_leggi_codice', 'salone_modifica_appuntamento', 'salone_muovi_timbri', 'salone_nuovo_appuntamento', 'salone_rimetti_premio', 'salone_segna_mancato', 'salone_usa_codice', 'salone_usa_premio', 'salva_carta_fedelta', 'salva_orario',
@@ -37,6 +37,18 @@ select table_privs_are('public', 'ruoli_utente', 'anon', array[]::text[]);
 select function_privs_are('public', 'annulla_appuntamento', array['uuid'], 'anon', array[]::text[]);
 select function_privs_are('public', 'elimina_account', array[]::text[], 'anon', array[]::text[]);
 select function_privs_are('public', 'esporta_miei_dati', array[]::text[], 'anon', array[]::text[]);
+-- Consensi (0080): il visitatore può solo smettere, dal collegamento di un'email. Il consenso nuovo e
+-- le date non si scrivono direttamente; registro e gettoni non li legge nessun ruolo dell'API.
+select function_privs_are('public', 'cambia_consenso', array['text', 'boolean', 'smallint'], 'anon', array[]::text[]);
+select function_privs_are('public', 'cambia_consenso', array['text', 'boolean', 'smallint'], 'authenticated', array['EXECUTE']);
+select function_privs_are('public', 'disiscrivi', array['uuid'], 'anon', array['EXECUTE']);
+select function_privs_are('public', 'disiscrivi', array['uuid'], 'authenticated', array['EXECUTE']);
+select column_privs_are('public', 'profili', 'consenso_abitudini', 'authenticated', array['SELECT']);
+select column_privs_are('public', 'profili', 'consenso_abitudini_il', 'authenticated', array['SELECT']);
+select table_privs_are('private', 'registro_consensi', 'authenticated', array[]::text[]);
+select table_privs_are('private', 'registro_consensi', 'service_role', array[]::text[]);
+select table_privs_are('private', 'disiscrizioni', 'authenticated', array[]::text[]);
+select table_privs_are('private', 'disiscrizioni', 'anon', array[]::text[]);
 -- Orari liberi solo con un account (T2-10).
 select function_privs_are('public', 'orari_liberi', array['uuid', 'uuid', 'date', 'integer', 'uuid'], 'anon', array[]::text[]);
 select function_privs_are('public', 'primi_posti_liberi', array['uuid', 'uuid', 'uuid'], 'anon', array[]::text[]);

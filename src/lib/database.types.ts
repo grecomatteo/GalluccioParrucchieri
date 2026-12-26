@@ -558,6 +558,8 @@ export type Database = {
           avviso_premio: boolean;
           cognome: string;
           cognome_normalizzato: string | null;
+          consenso_abitudini: boolean;
+          consenso_abitudini_il: string | null;
           consenso_promozioni: boolean;
           consenso_promozioni_il: string | null;
           creato_il: string;
@@ -579,6 +581,8 @@ export type Database = {
           avviso_premio?: boolean;
           cognome?: string;
           cognome_normalizzato?: never;
+          consenso_abitudini?: boolean;
+          consenso_abitudini_il?: string | null;
           consenso_promozioni?: boolean;
           consenso_promozioni_il?: string | null;
           creato_il?: string;
@@ -599,6 +603,8 @@ export type Database = {
           avviso_premio?: boolean;
           cognome?: string;
           cognome_normalizzato?: never;
+          consenso_abitudini?: boolean;
+          consenso_abitudini_il?: string | null;
           consenso_promozioni?: boolean;
           consenso_promozioni_il?: string | null;
           creato_il?: string;
@@ -806,6 +812,7 @@ export type Database = {
       };
       appuntamento_salone: { Args: { appuntamento_id: string }; Returns: Json };
       avvisi_telegram: { Args: Record<PropertyKey, never>; Returns: Json };
+      cambia_consenso: { Args: { quale: string; testo?: number; valore: boolean }; Returns: Json };
       cambia_serie: {
         Args: {
           barbiere_id: string;
@@ -856,6 +863,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      disiscrivi: { Args: { gettone: string }; Returns: Json };
       elenco_clienti: {
         Args: { dopo: Json; filtro: string; quanti?: number; testo: string };
         Returns: Json;
