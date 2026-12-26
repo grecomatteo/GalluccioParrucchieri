@@ -180,7 +180,7 @@ Il servizio `postino` del compose spedisce push ed email dei messaggi di servizi
    - `configurazione_non_valida`: manca un segreto o una variabile (il messaggio dice quale); si corregge il file dei segreti e si rilancia `compose.sh up -d postino`.
    - `collegamento_perso` o `ascolto_non_riuscito` che si ripetono: il database non risponde o la password del ruolo non coincide (rilanciare `migrazioni.sh`).
    - `tetto_email` (livello `avviso`): il tetto giornaliero delle email è pieno e alcune email partono domani alle 8. Una chiusura grande lo fa scattare; se succede spesso senza chiusure, il tetto o il piano di Sweego vanno alzati.
-   - `tetto_email_avvisi` (livello `info`): è pieno il tetto degli avvisi ai clienti, basso apposta; gli altri partono domani alle 9. Non è un problema.
+   - `tetto_email_avvisi` (livello `info`): è pieno il tetto degli avvisi ai clienti, basso apposta; gli altri partono domani, dopo gli avvisi pronti (o oggi, se aspettavano quelli). Non è un problema.
    - `avvisi_senza_email` (livello `avviso`, all'avvio): manca `POSTINO_SITO_URL`, quindi le email degli avvisi non partono. È normale finché il sito non è online.
    - `avvisi_non_accodati` (livello `errore`): il motore degli avvisi non è riuscito; riprova dopo 5 minuti, e le altre notifiche continuano. **Uno durante il rilascio della 0086 è normale**: il postino nuovo parte prima della migrazione (è l'ordine giusto) e per quei minuti la funzione non c'è ancora. Se si ripete dopo la fine delle migrazioni, è un guasto vero.
    - `smtp_configurazione` (livello `errore`): Sweego rifiuta credenziali, mittente o dominio. Le email restano in coda e si riprovano dopo 1, 5 e 15 minuti, poi si perdono: si corregge subito su Sweego o nel file dei segreti.

@@ -2,6 +2,7 @@
 --
 -- 1. Auguri di compleanno in più lotti: un account eliminato nel mezzo non ferma più il motore.
 -- 2. Nella corsia degli avvisi parte prima chi scade prima.
+--    Le email a mano rimaste dai giorni prima aspettano gli avvisi pronti di oggi.
 -- 3. Le email spedite restano nel conto del giorno anche se la riga sparisce con l'account.
 -- 4. Un avviso fermato mentre partiva, e mai arrivato, si toglie anche dalla campanella.
 -- 5. L'anteprima toglie le email già in fila da quelle che partono in tempo.
@@ -432,6 +433,119 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------------------------------
+-- Le email degli avvisi a mano rimaste dai giorni prima
+
+-- Le email rimandate ripartivano alle 9 in punto, prima che il motore (ogni cinque minuti) scrivesse gli
+-- auguri: prendevano tutti i posti del giorno, e gli auguri, che valgono solo oggi, si perdevano.
+create function private.email_a_mano_dalle(giorno date)
+returns timestamptz
+language sql
+stable
+set search_path = ''
+as $$
+  select private.istante_locale(
+    giorno + coalesce((select max(a.ora) + interval '10 minutes' from public.avvisi_automatici a
+                       where a.attivo and a.email
+                         and (a.tipo <> 'natale' or to_char(giorno, 'MM-DD') = '12-25')
+                         and (a.tipo <> 'pasqua' or giorno = private.pasqua(extract(year from giorno)::integer))),
+                      time '09:00'), i.fuso_orario)
+  from public.impostazioni_salone i
+$$;
+revoke all on function private.email_a_mano_dalle(date) from public, anon, authenticated;
+comment on function private.email_a_mano_dalle(date) is
+  'Da che ora, quel giorno, partono le email degli avvisi a mano rimaste dai giorni prima: dieci minuti dopo l''ultimo avviso pronto acceso con email (0092).';
+
+-- Come nella 0086, più l'attesa dei pronti.
+create or replace function private.prenota_email(notifica_id bigint, presa uuid)
+returns TABLE(esito text, riprova_il timestamp with time zone)
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  imp public.impostazioni_salone;
+  oggi date;
+  inizio_oggi timestamptz;
+  domani timestamptz;
+  dalle timestamptz;
+  riga record;
+  tutte integer;
+begin
+  -- Un postino per volta conta e prenota: il conteggio e la scrittura stanno sotto lo stesso lock.
+  -- Nessun'altra funzione prende questo lock, e qui si blocca solo la riga della coda: niente stalli
+  -- con l'ordine telefoni → coda di segna_inviata e simili.
+  perform pg_advisory_xact_lock(hashtext('private.prenota_email'));
+
+  select * into imp from public.impostazioni_salone;
+  oggi := (now() at time zone imp.fuso_orario)::date;
+  inizio_oggi := oggi::timestamp at time zone imp.fuso_orario;
+
+  select c.email_inviata_il, c.previsto_il, lower(c.periodo_previsto) as inizio,
+         c.avviso_ricevuto_id, r.scade_il, r.creato_il, r.automatico
+  into riga
+  from private.coda_notifiche c
+  left join public.avvisi_ricevuti r on r.id = c.avviso_ricevuto_id
+  where c.id = prenota_email.notifica_id and c.stato = 'in_invio' and c.presa = prenota_email.presa
+    and not c.email_fatta
+  for update of c;
+  if not found then
+    return query select 'presa_non_valida'::text, null::timestamptz;
+    return;
+  end if;
+
+  -- Nuovo tentativo dello stesso messaggio oggi: è già contato.
+  if riga.email_inviata_il >= inizio_oggi then
+    return query select 'invia'::text, null::timestamptz;
+    return;
+  end if;
+
+  -- Gli avvisi hanno il loro tetto, e si fermano anche quando è pieno quello di tutti (0086, T5-04).
+  if riga.avviso_ricevuto_id is not null then
+    if imp.email_promozionali_al_giorno = 0 then
+      return query select 'rinuncia'::text, null::timestamptz;
+      return;
+    end if;
+    tutte := private.email_inviate_il(oggi);
+    if tutte >= imp.email_al_giorno
+       or tutte - private.email_di_servizio_il(oggi) >= imp.email_promozionali_al_giorno then
+      -- Domani alle 9 e non alle 8: prima è ora di silenzio.
+      dalle := case when riga.automatico is null then private.email_a_mano_dalle(oggi + 1)
+                    else ((oggi + 1)::timestamp + time '09:00') at time zone imp.fuso_orario end;
+    -- Un avviso a mano rimasto da ieri lascia i posti di oggi ai pronti, che oggi scadono (0092).
+    elsif riga.automatico is null and riga.creato_il < inizio_oggi then
+      dalle := private.email_a_mano_dalle(oggi);
+    end if;
+    if dalle > now() then
+      if riga.scade_il <= dalle then
+        return query select 'rinuncia'::text, null::timestamptz;
+      else
+        return query select 'domani'::text, dalle;
+      end if;
+      return;
+    end if;
+  elsif private.email_di_servizio_il(oggi) >= imp.email_al_giorno then
+    -- Domani alle 8, ora del salone (le 8 esistono anche nei giorni del cambio dell'ora).
+    domani := ((oggi + 1)::timestamp + time '08:00') at time zone imp.fuso_orario;
+    -- Si rinuncia all'email (il postino la chiude come non spedita e la riga per quello che è
+    -- riuscito) se aspetta da tre giorni (tetto a zero, coda enorme), o se domani alle 8
+    -- l'appuntamento sarà già iniziato: arriverebbe tardi, e consumerebbe il tetto di domani
+    -- prima degli avvisi che servono. Senza telefoni la riga finisce fallita e il riepilogo della
+    -- chiusura mette il cliente fra quelli da chiamare.
+    -- Il promemoria di fine giornata non ha appuntamento: domani non serve più (0065).
+    if riga.inizio is null or riga.previsto_il < now() - interval '3 days' or riga.inizio <= domani then
+      return query select 'rinuncia'::text, null::timestamptz;
+      return;
+    end if;
+    return query select 'domani'::text, domani;
+    return;
+  end if;
+
+  update private.coda_notifiche c set email_inviata_il = now() where c.id = prenota_email.notifica_id;
+  return query select 'invia'::text, null::timestamptz;
+end;
+$$;
+
+-- ---------------------------------------------------------------------------------------------
 -- La scadenza anche nella coda: leggerla dall'avviso voleva dire ordinare tutti quelli in attesa a ogni
 -- presa (50 ms con 8.000)
 
@@ -486,6 +600,9 @@ declare
   presi bigint[];
   avvisi bigint[];
   ora_buona timestamptz := private.fuori_silenzio(now());
+  -- Chi è nato dopo ha meno di 18 anni. In una variabile: con un join Postgres, che di quella tabella
+  -- non ha statistiche, a coda appena svuotata sceglieva un piano da 10 secondi.
+  nati_entro date := (select ((now() at time zone i.fuso_orario)::date - interval '18 years')::date from public.impostazioni_salone i);
 begin
   quanti := least(greatest(coalesce(quanti, 100), 1), 500);
 
@@ -638,7 +755,7 @@ begin
           then 'consenso tolto'
         -- La data di nascita può cambiare mentre l'avviso è in coda (T5-15).
         when c2.tipo = 'avviso' and coalesce(r.automatico = 'assenza' or v.a_chi <> 'tutti', false)
-             and p.data_nascita > ((now() at time zone salone.fuso_orario)::date - interval '18 years')::date
+             and p.data_nascita > nati_entro
           then 'età'
         when c2.tipo = 'avviso' and u.email_confirmed_at is null then 'indirizzo non confermato'
         when c2.tipo = 'avviso' and r.letto_il is not null then 'avviso già letto'
@@ -664,7 +781,6 @@ begin
     left join public.avvisi_ricevuti r on r.id = c2.avviso_ricevuto_id
     left join public.avvisi v on v.id = r.avviso_id
     left join public.avvisi_automatici pronto on pronto.tipo = r.automatico
-    cross join public.impostazioni_salone salone
     where c2.id = any (presi)
   ) v
   where c.id = v.id and v.scarto is not null;
