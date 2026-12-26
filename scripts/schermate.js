@@ -928,13 +928,44 @@ const categorieSalone = {
     id: `ca000001-0000-4000-8000-00000000000${i}`,
     ambito: 'lavori',
     nome,
+    attiva: i !== 3,
+    ordine: i + 1,
+    versione: versioneFinta,
+    usata: [12, 1, 0, 3][i],
+  })),
+  vetrina: ['Capelli', 'Barba', 'Cura'].map((nome, i) => ({
+    id: `ca000002-0000-4000-8000-00000000000${i}`,
+    ambito: 'vetrina',
+    nome,
     attiva: true,
     ordine: i + 1,
     versione: versioneFinta,
-    usata: 3,
+    usata: [3, 2, 0][i],
   })),
-  vetrina: [],
 };
+// Vetrina: a millilitri, a grammi e a pezzo, un nome lungo e un prodotto nascosto.
+const prodottiSalone = [
+  ['Cera opaca a tenuta forte', 'Tenuta forte, finitura opaca.', 1400, 100, 'ml', 0],
+  ['Olio da barba', 'Ammorbidisce e profuma.', 1250, 30, 'ml', 1],
+  ['Polvere volumizzante', '', 990, 20.5, 'g', 0],
+  ['Pettine in legno', 'Fatto a mano.', 550, null, 'pezzo', 0],
+  ['Balsamo per barba e baffi al sandalo e cedro', '', 1800, 75, 'g', 1],
+].map(([nome, descrizione, prezzo, quantita, unita, c], i) => ({
+  id: `50000001-0000-4000-8000-00000000000${i}`,
+  foto: `prodotti/prodotto${i}.webp`,
+  larghezza: 1200,
+  altezza: 1200,
+  nome,
+  descrizione,
+  prezzo_centesimi: prezzo,
+  quantita,
+  unita,
+  categoria_id: categorieSalone.vetrina[c].id,
+  categoria: categorieSalone.vetrina[c].nome,
+  visibile: i !== 2,
+  ordine: i + 1,
+  versione: versioneFinta,
+}));
 const lavoriSalone = Array.from({ length: 11 }, (_, i) => {
   const categoria = categorieSalone.lavori[i % 4];
   const barbiere = i === 4 ? null : barbieri[i % barbieri.length];
@@ -1809,6 +1840,80 @@ const schermate = [
     staff: 'proprietario',
     azione: apriTogliFoto,
   },
+  { nome: 'gestionale-foto-tipi', percorso: '/salone/foto/tipi', staff: 'proprietario' },
+  {
+    nome: 'gestionale-foto-tipi-caricamento',
+    percorso: '/salone/foto/tipi',
+    staff: 'proprietario',
+    stato: 'attesa-categorie',
+  },
+  {
+    nome: 'gestionale-foto-tipi-errore',
+    percorso: '/salone/foto/tipi',
+    staff: 'proprietario',
+    stato: 'errore-categorie',
+  },
+  {
+    nome: 'gestionale-foto-tipi-spento',
+    percorso: '/salone/foto/tipi',
+    staff: 'proprietario',
+    azione: spegniTipo,
+  },
+  {
+    nome: 'gestionale-foto-tipi-nuovo',
+    percorso: '/salone/foto/tipi',
+    staff: 'proprietario',
+    azione: tipoDoppio,
+  },
+  {
+    nome: 'gestionale-vetrina',
+    percorso: '/salone/vetrina',
+    staff: 'proprietario',
+  },
+  {
+    nome: 'gestionale-vetrina-vuota',
+    percorso: '/salone/vetrina',
+    staff: 'proprietario',
+    stato: 'senza-prodotti',
+  },
+  {
+    nome: 'gestionale-vetrina-caricamento',
+    percorso: '/salone/vetrina',
+    staff: 'proprietario',
+    stato: 'attesa-prodotti',
+  },
+  {
+    nome: 'gestionale-vetrina-errore',
+    percorso: '/salone/vetrina',
+    staff: 'proprietario',
+    stato: 'errore-prodotti',
+  },
+  {
+    nome: 'gestionale-vetrina-nuovo',
+    percorso: '/salone/vetrina/nuovo',
+    staff: 'proprietario',
+  },
+  {
+    nome: 'gestionale-vetrina-nuovo-pronto',
+    percorso: '/salone/vetrina/nuovo',
+    staff: 'proprietario',
+    azione: compilaProdotto,
+  },
+  {
+    nome: 'gestionale-vetrina-prodotto',
+    percorso: `/salone/vetrina/${prodottiSalone[0].id}`,
+    staff: 'proprietario',
+  },
+  {
+    nome: 'gestionale-vetrina-ordine',
+    percorso: '/salone/vetrina/ordine',
+    staff: 'proprietario',
+  },
+  {
+    nome: 'gestionale-vetrina-reparti',
+    percorso: '/salone/vetrina/reparti',
+    staff: 'proprietario',
+  },
   {
     nome: 'gestionale-account-elimina',
     percorso: '/salone/account',
@@ -2063,8 +2168,8 @@ async function barbiereVuoto(pagina) {
   await pagina.evaluate(() => document.activeElement?.blur());
 }
 
-/** Una foto scelta dal computer, la risposta sulla persona e il tipo di taglio: manca "Pubblica". */
-async function scegliFotoLavoro(pagina) {
+/** Una foto scelta dal computer, come quella di un telefono. */
+async function scegliUnaFoto(pagina) {
   const base64 = await pagina.evaluate(() => {
     const tela = document.createElement('canvas');
     tela.width = 900;
@@ -2083,15 +2188,48 @@ async function scegliFotoLavoro(pagina) {
   const buffer = Buffer.concat([jpeg.subarray(0, 2), testa, exif, jpeg.subarray(2)]);
   const scelta = pagina.waitForEvent('filechooser');
   await pagina.locator('[data-testid="scegli-foto"]:visible').click();
-  await (await scelta).setFiles({ name: 'taglio.jpg', mimeType: 'image/jpeg', buffer });
+  await (await scelta).setFiles({ name: 'foto.jpg', mimeType: 'image/jpeg', buffer });
+}
+
+/** La foto, la risposta sulla persona e il tipo di taglio: manca "Pubblica". */
+async function scegliFotoLavoro(pagina) {
+  await scegliUnaFoto(pagina);
   await pagina.locator('[data-testid="persona-consenso"]').click();
   await pagina.getByRole('radio', { name: categorieSalone.lavori[0].nome }).click();
   await pagina.getByText('Foto pronta.').waitFor();
 }
 
+/** Un prodotto a grammi con tutto scritto: si legge il prezzo al chilo e manca "Metti in vetrina". */
+async function compilaProdotto(pagina) {
+  await scegliUnaFoto(pagina);
+  await pagina.getByText('Foto pronta.').waitFor();
+  await pagina.getByLabel('Nome', { exact: true }).fill('Balsamo per barba');
+  await pagina.getByLabel('Prezzo', { exact: true }).fill('9,90');
+  await pagina.getByRole('radio', { name: 'Grammi' }).click();
+  await pagina.getByLabel('Quanti grammi contiene').fill('75');
+  await pagina.getByRole('radio', { name: categorieSalone.vetrina[1].nome }).click();
+  await pagina.getByText(/132/).waitFor();
+}
+
 async function apriTogliFoto(pagina) {
   await pagina.locator('[data-testid="togli-lavoro"]:visible').click();
   await pagina.locator('[data-testid="conferma-togli"]').waitFor();
+  await pagina.waitForTimeout(600);
+}
+
+/** Un tipo di taglio con delle foto: spento, e il pannello dice che cosa succede. */
+async function spegniTipo(pagina) {
+  await pagina.locator(`[data-testid="categoria-${categorieSalone.lavori[0].id}"]:visible`).click();
+  await pagina.locator('[data-testid="interruttore-categoria"]').click();
+  await pagina.waitForTimeout(600);
+}
+
+/** Un tipo nuovo con un nome che c'è già. */
+async function tipoDoppio(pagina) {
+  await pagina.locator('[data-testid="aggiungi-categoria"]:visible').click();
+  await pagina.getByLabel('Nome', { exact: true }).fill('Sfumature');
+  await pagina.locator('[data-testid="salva-categoria"]').click();
+  await pagina.getByText('C’è già una voce con questo nome.').waitFor();
   await pagina.waitForTimeout(600);
 }
 
@@ -2436,7 +2574,22 @@ async function backendFinto(contesto, stato, ruolo, inSospeso) {
           : chiusureSalone,
       );
     }
-    if (tabella === 'rpc/salone_categorie') return rispondiJson(route, categorieSalone);
+    if (tabella === 'rpc/salone_categorie') {
+      if (stato === 'attesa-categorie') return lasciaInSospeso(richiesta);
+      if (stato === 'errore-categorie')
+        return rispondiJson(route, { message: 'non disponibile' }, 503);
+      return rispondiJson(route, categorieSalone);
+    }
+    if (tabella === 'rpc/salva_categoria') {
+      return rispondiJson(route, { code: 'P0001', hint: 'nome_doppio', message: 'doppio' }, 400);
+    }
+    if (tabella === 'rpc/salone_vetrina') {
+      if (stato === 'attesa-prodotti') return lasciaInSospeso(richiesta);
+      if (stato === 'errore-prodotti')
+        return rispondiJson(route, { message: 'non disponibile' }, 503);
+      const prodotti = stato === 'senza-prodotti' ? [] : prodottiSalone;
+      return rispondiJson(route, { prodotti, orfani: [] });
+    }
     if (tabella === 'rpc/salone_lavori') {
       if (stato === 'attesa-lavori') return lasciaInSospeso(richiesta);
       if (stato === 'errore-lavori')

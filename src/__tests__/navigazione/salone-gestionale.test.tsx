@@ -103,6 +103,7 @@ describe('righe di Salone', () => {
       'avvisi-telegram',
       'carta',
       'foto',
+      'vetrina',
       'account',
     ]);
   });
