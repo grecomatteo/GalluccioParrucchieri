@@ -371,11 +371,11 @@ analyze public.profili; analyze public.appuntamenti; analyze auth.users; analyze
     query(
       `update public.avvisi_automatici set attivo = true, email = true, attivo_da = '2020-01-01' where tipo = 'natale'`,
     );
-    // Qualcuno col consenso che oggi non può riceverlo c'è sempre (al limite, indirizzo da confermare):
-    // finché resta, ogni passaggio del motore rilegge chi è ammesso. Senza, si misurava il caso facile.
-    query(
-      `update auth.users set email_confirmed_at = null where id in (select id from ${NOSTRI} x order by id limit 100)`,
-    );
+    // Qualcuno col consenso che oggi non può riceverlo c'è sempre, qui cento clienti già al limite:
+    // finché restano, ogni passaggio del motore rilegge chi è ammesso. Senza, si misurava il caso facile.
+    query(`insert into public.avvisi_ricevuti (cliente_id, automatico, occorrenza, titolo, testo, scade_il, creato_il)
+select c.id, 'pasqua', date '2019-01-01' + g, 'Stress al limite', 'Un testo qualunque.', ${natale}, ${natale} - interval '1 day'
+from (select id from ${NOSTRI} x order by id limit 100) c, generate_series(1, 2) g`);
     // Dodici lotti sulla stessa connessione, come il postino: dal sesto Postgres può cambiare piano.
     prova('un lotto da 500', 400, `select private.accoda_avvisi_alle(500, ${natale})`, null, {
       volte: 11,
@@ -384,9 +384,11 @@ analyze public.profili; analyze public.appuntamenti; analyze auth.users; analyze
     query('analyze public.avvisi_ricevuti;');
     prova(
       'il motore il giorno di Natale, dopo l’invio,',
-      50,
+      100,
       `select private.accoda_avvisi_alle(500, ${natale})`,
     );
+    query(`delete from public.avvisi_ricevuti where titolo = 'Stress al limite'`);
+    query(`select private.accoda_avvisi_alle(20000, ${natale})`);
     // La presa del postino con gli 8.000 avvisi tutti pronti (0086): prima e con le conferme in mezzo.
     // Ogni misura in una transazione annullata, così le righe restano; senza riscaldamento, come il
     // postino appena partito.
