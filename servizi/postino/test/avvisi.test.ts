@@ -289,3 +289,216 @@ test('tetto degli avvisi pieno: un evento suo, l’allarme delle conferme non su
     [['info', 'tetto_email_avvisi', { rimandate: 2 }]],
   );
 });
+
+/**
+ * Una coda che si comporta come quella vera (prima il servizio, poi gli avvisi, chi si rimanda torna
+ * dopo un minuto) e un Expo guasto o sano, con un orologio che va avanti solo quando si aspetta lui.
+ */
+function codaConExpo(righe: Messaggio[], email?: (n: Messaggio) => Promise<EsitoEmail>) {
+  let ora = 0;
+  const pronta = new Map(righe.map((n) => [n.id, 0]));
+  const tutte = new Map(righe.map((n) => [n.id, n]));
+  const tentativi = new Map<string, number>();
+  const inviate: string[] = [];
+  const richieste: string[][] = [];
+  const eventi: string[] = [];
+  const allarmi: [string, number][] = [];
+  let prese = 0;
+  let prima = () => {};
+  const stato = { guasto: true, attesa: 15_000, sano: 100 };
+  const riprova = (id: string, ms: number) => pronta.set(id, ora + ms);
+  const coda = {
+    prendiLotto: async (quanti: number) => {
+      prima();
+      prese += 1;
+      const lotto = [...pronta]
+        .filter(([, quando]) => quando <= ora)
+        .map(([id]) => ({ ...tutte.get(id)!, tentativi: tentativi.get(id) ?? 0 }))
+        .sort((a, b) => Number(a.tipo === 'avviso') - Number(b.tipo === 'avviso'))
+        .slice(0, quanti);
+      for (const n of lotto) pronta.delete(n.id);
+      return lotto;
+    },
+    segnaInviata: async (id: string) => (inviate.push(id), true),
+    segnaFallita: async (id: string) => {
+      tentativi.set(id, (tentativi.get(id) ?? 0) + 1);
+      riprova(id, 60_000);
+      return 'in_attesa';
+    },
+    rimanda: async (id: string) => (riprova(id, 60_000), 'in_attesa'),
+    prenotaEmail: async () => ({ esito: 'invia' }),
+  } as unknown as Coda;
+  const postino = creaPostino({
+    coda,
+    ...(email ? { email } : {}),
+    push: {
+      invia: async (messaggi) => {
+        richieste.push(messaggi.map((m) => m.to));
+        ora += stato.guasto ? stato.attesa : stato.sano;
+        return stato.guasto
+          ? { tipo: 'temporaneo', errore: 'rete: tempo scaduto' }
+          : { tipo: 'ok', ticket: messaggi.map((m) => ({ stato: 'ok', id: `t-${m.to}` })) };
+      },
+      ricevute: async () => ({ tipo: 'errore', errore: '' }),
+    },
+    log: (livello, evento) => {
+      eventi.push(evento);
+      if (livello === 'errore') allarmi.push([evento, ora]);
+    },
+    orologio: () => ora,
+  });
+  return {
+    postino,
+    stato,
+    inviate,
+    richieste,
+    eventi,
+    allarmi,
+    tentativi,
+    aggiungi: (n: Messaggio) => (tutte.set(n.id, n), pronta.set(n.id, ora)),
+    avanti: (ms: number) => (ora += ms),
+    adesso: () => ora,
+    /** Quante prese da quando si guarda. */
+    lotti: () => prese,
+    primaDellaPresa: (f: () => void) => ((prima = f), (prese = 0)),
+  };
+}
+const conTelefoni = (n: Messaggio, quanti = 1): Messaggio => ({
+  ...n,
+  email: null,
+  dispositivi: Array.from({ length: quanti }, (_, i) => ({
+    dispositivoId: `d-${n.id}-${i}`,
+    token: `ExponentPushToken[${n.id}-${i}]`,
+  })),
+});
+const conta = (m: Map<string, number>) => [...m.values()].reduce((a, b) => a + b, 0);
+
+test('Expo non risponde: un giro con 500 avvisi si ferma al primo errore e non consuma gli altri', async () => {
+  const f = codaConExpo(
+    Array.from({ length: 500 }, (_, i) => conTelefoni(avviso({ id: `a${i}` }), 3)),
+  );
+  const giro = await f.postino.giro();
+  assert.equal(f.richieste.length, 1, 'una richiesta sola');
+  assert.equal(f.adesso(), 15_000);
+  assert.ok(conta(f.tentativi) <= 34, 'tentano solo quelli della prima richiesta');
+  assert.equal(giro.ancora, false, 'il giro dopo aspetta il timer');
+  assert.equal(f.eventi.filter((e) => e === 'push_rimandate').length, 1);
+});
+
+test('Expo non risponde per un’ora: gli avvisi provano con uno solo ogni cinque minuti, poi partono tutti', async () => {
+  const f = codaConExpo(
+    Array.from({ length: 500 }, (_, i) => conTelefoni(avviso({ id: `a${i}` }))),
+  );
+  await f.postino.giro();
+  const primi = conta(f.tentativi);
+  while (f.adesso() < 3_600_000) {
+    f.avanti(30_000);
+    const prima = f.adesso();
+    await f.postino.giro();
+    assert.ok(f.adesso() - prima <= 15_000);
+  }
+  assert.equal(primi, 100);
+  assert.ok(conta(f.tentativi) - primi <= 12, `${conta(f.tentativi) - primi} tentativi in un'ora`);
+  assert.ok(Math.max(...f.tentativi.values()) < 4, 'nessuno arriva al quarto');
+  // Dopo dieci minuti di guasto è un allarme, prima no.
+  assert.equal(f.allarmi[0]?.[0], 'push_rimandate');
+  assert.ok(f.allarmi[0]![1] >= 600_000 && f.allarmi[0]![1] < 700_000);
+  // Una conferma appena nata: al ritorno di Expo parte per prima e porta con sé gli avvisi.
+  f.stato.guasto = false;
+  f.avanti(60_000);
+  f.aggiungi(conTelefoni(conferma('c1')));
+  await f.postino.giro();
+  assert.equal(f.inviate[0], 'c1');
+  assert.equal(f.inviate.length, 501);
+});
+
+test('Expo non risponde: anche una coda di soli messaggi di servizio tiene il giro entro 45 secondi', async () => {
+  const f = codaConExpo(Array.from({ length: 300 }, (_, i) => conTelefoni(conferma(`c${i}`), 10)));
+  const giro = await f.postino.giro();
+  assert.ok(f.adesso() <= 45_000, `${f.adesso()} ms`);
+  assert.equal(giro.ancora, false);
+  assert.ok(conta(f.tentativi) <= 30, 'chi non è stato provato non perde un tentativo');
+});
+
+test('Expo lento ma sano: il giro finisce in tempo e il seguente riparte subito', async () => {
+  const f = codaConExpo(Array.from({ length: 1000 }, (_, i) => conTelefoni(conferma(`c${i}`))));
+  f.stato.guasto = false;
+  f.stato.sano = 10_000;
+  // Dieci secondi a richiesta: due stanno nel tempo del giro.
+  const giro = await f.postino.giro();
+  assert.ok(f.adesso() <= 45_000);
+  assert.equal(giro.ancora, true);
+  assert.equal(conta(f.tentativi), 0);
+  assert.ok(f.inviate.length === 200, `${f.inviate.length} inviate`);
+});
+
+test('Expo non risponde: le email degli avvisi e delle conferme partono lo stesso', async () => {
+  const prenotate: string[] = [];
+  const righe = [avviso({ id: 'a1' }), conTelefoni(avviso({ id: 'a2' })), avviso({ id: 'a3' })];
+  const { postino, esiti } = giroFinto(
+    [righe],
+    async (n) => (prenotate.push(n.id), { tipo: 'inviata' }),
+  );
+  await postino({
+    push: {
+      invia: async () => ({ tipo: 'temporaneo', errore: 'HTTP 503' }),
+      ricevute: async () => ({ tipo: 'errore', errore: '' }),
+    },
+  }).giro();
+  assert.deepEqual(prenotate, ['a1', 'a3']);
+  assert.deepEqual(Object.fromEntries(esiti), { a1: 'inviata', a2: 'fallita', a3: 'inviata' });
+});
+
+test('Expo non risponde con una conferma sola: dopo dieci minuti è un allarme; due errori lontani no', async () => {
+  const f = codaConExpo([conTelefoni(conferma('c1'))]);
+  const passa = async (fino: number) => {
+    while (f.adesso() < fino) {
+      await f.postino.giro();
+      f.avanti(30_000);
+    }
+  };
+  await passa(9 * 60_000);
+  assert.deepEqual(f.allarmi, []);
+  await passa(30 * 60_000);
+  assert.ok(f.allarmi.length > 0);
+  // Ore senza niente da spedire, poi un errore isolato: non è lo stesso guasto.
+  f.avanti(4 * 3_600_000);
+  f.allarmi.length = 0;
+  f.aggiungi(conTelefoni(conferma('c2')));
+  f.aggiungi(conTelefoni(conferma('c3')));
+  await f.postino.giro();
+  assert.deepEqual(f.allarmi, []);
+});
+
+test('Expo in pausa per gli avvisi: una conferma nel lotto dopo prova lo stesso', async () => {
+  const f = codaConExpo(
+    Array.from({ length: 150 }, (_, i) => conTelefoni(avviso({ id: `a${i}` }))),
+  );
+  await f.postino.giro();
+  f.stato.guasto = false;
+  f.avanti(60_000);
+  // Arriva mentre il giro sta già lavorando il primo lotto, di soli avvisi.
+  let arrivata = false;
+  f.primaDellaPresa(() => {
+    if (!arrivata && f.lotti() === 1) {
+      arrivata = true;
+      f.aggiungi(conTelefoni(conferma('c1')));
+    }
+  });
+  await f.postino.giro();
+  assert.ok(f.inviate.includes('c1'));
+});
+
+test('email lente ed Expo sano: le notifiche del gruppo dopo partono nello stesso giro', async () => {
+  const conEmail = Array.from({ length: 6 }, (_, i) => ({
+    ...conferma(`e${i}`),
+    email: 'anna@example.com',
+  }));
+  const f = codaConExpo(
+    [...conEmail, ...Array.from({ length: 60 }, (_, i) => conTelefoni(conferma(`c${i}`), 2))],
+    async () => (f.avanti(4_000), { tipo: 'inviata' }),
+  );
+  f.stato.guasto = false;
+  await f.postino.giro();
+  assert.equal(f.inviate.filter((id) => id.startsWith('c')).length, 60);
+});
