@@ -149,6 +149,7 @@ Le email di Auth (codice di registrazione, recupero password, avvisi) partono da
 - **Dominio**: nel pannello di Sweego si aggiunge il dominio del salone e si mettono nel DNS i record che Sweego mostra (SPF, DKIM, DMARC). Finché il dominio non è verificato, le email non partono.
 - **Credenziali**: nel pannello, sezione Credentials, si creano utente e password SMTP legati al dominio; vanno in `SMTP_USER` e `SMTP_PASS` del file dei segreti, mai altrove. La password si vede una volta sola: copia subito nel gestore di password di Matteo.
 - **Server**: `smtp.sweego.io`, porta 587 con STARTTLS (la 25 è chiusa sulla VPS). L'host è quello indicato dalle integrazioni pubbliche di Sweego: si ricontrolla nel pannello quando si creano le credenziali.
+- **Tracciamento spento**: nella pagina del dominio Sweego ha due interruttori, uno per le aperture e uno per i clic ([annuncio](https://www.sweego.io/product/new-email-sms-tracking)). Devono restare **spenti tutti e due** (T5-16). Quello delle aperture mette in ogni email un'immagine invisibile, che per il Garante vuole un consenso a parte ([linee guida del 17 aprile 2026](https://www.garanteprivacy.it/garante/doc.jsp?ID=10241943), da rispettare dal 29 ottobre 2026). Quello dei clic riscrive i collegamenti facendoli passare da Sweego, compreso "Non riceverne più". Si controlla così: si apre l'originale di un'email arrivata davvero (su Gmail "Mostra originale") e si verifica che non ci siano immagini da `http` e che i collegamenti portino al sito del salone.
 - **Mittente**: `SMTP_ADMIN_EMAIL`, per esempio `noreply@<dominio>.it`, con nome "Galluccio Parrucchieri".
 - **Clienti Apple con email nascosta**: chi entra con Apple può scegliere "Nascondi la mia email"; le email verso `@privaterelay.appleid.com` arrivano solo se il dominio e l'indirizzo mittente sono registrati presso Apple (passo in [accesso](accesso.md#accendere-apple)).
 
@@ -199,7 +200,8 @@ Il servizio `postino` del compose spedisce push ed email dei messaggi di servizi
 Gli avvisi ai clienti partono come notifica. Le loro email sono **spente** (`impostazioni_salone.email_promozionali_al_giorno` a 0) finché il sito non è online: ogni email promozionale porta il collegamento per smettere, che deve funzionare. Prima di accenderle si controlla che:
 
 1. `POSTINO_SITO_URL` sia impostato e che `https://<sito>/disiscrizione` si apra da un telefono senza accesso;
-2. il piano di Sweego regga `email_al_giorno` più il nuovo tetto, con almeno 30 email libere per i codici di accesso.
+2. il piano di Sweego regga `email_al_giorno` più il nuovo tetto, con almeno 30 email libere per i codici di accesso;
+3. il tracciamento di aperture e clic sia spento per il dominio, guardando l'originale di un'email vera ([Email: Sweego](#email-sweego)).
 
 Poi, dal database: `update public.impostazioni_salone set email_promozionali_al_giorno = 10;` (da 0 a 30). Per spegnerle si rimette 0: quelle in attesa si chiudono da sole, senza partire.
 
@@ -327,10 +329,11 @@ Il sito non è ancora online: il tunnel oggi lascia passare solo l'API, e dove s
 8. **Backup** provato con un ripristino, con la stessa conservazione scritta nell'informativa privacy (ST-09).
 9. **GDPR**: accordi sul trattamento dei dati firmati o accettati con tutti i fornitori della tabella [GDPR e regole degli store](#gdpr-e-regole-degli-store), e gli stessi fornitori elencati nell'informativa.
 10. **Postino**: `healthy`, token di Expo con "Enhanced Security for Push Notifications" accesa, una prenotazione di prova arriva come notifica sul telefono e come email a un account senza telefono.
-11. **Email**: dominio verificato su Sweego, mittente registrato presso Apple per l'email nascosta, testi in italiano collegati e provati (anche verso un indirizzo `@privaterelay.appleid.com`).
+11. **Email**: dominio verificato su Sweego, mittente registrato presso Apple per l'email nascosta, testi in italiano collegati e provati (anche verso un indirizzo `@privaterelay.appleid.com`), tracciamento di aperture e clic spento ([Email: Sweego](#email-sweego)).
 12. **Controlli automatici sul database vero**: i lint di Studio senza avvisi, come `npm run db:controlli` in CI.
 13. **Agenda in tempo reale**: con il gestionale aperto, una prenotazione fatta dall'app compare entro un paio di secondi; il barbiere collegato riceve la notifica "Nuova prenotazione" (Realtime 2.181.0, vedi [Aggiornamenti](#aggiornamenti)).
 14. **Sito**: aprendo direttamente l'indirizzo di una rotta dinamica (per esempio `/appuntamenti/<un id vero>`) il server risponde 200 e la console del browser non mostra errori ([Sito web](#sito-web)).
+15. **Calendari collegati**: "Usa sempre HTTPS" e HSTS accesi su Cloudflare, `curl` in HTTP riceve il rinvio a HTTPS, nel registro di `cloudflared` non restano gettoni e un calendario vero si collega da un iPhone e da Outlook (come: [Ingresso](#ingresso-cloudflare-tunnel)). La schermata Calendari non ha un interruttore: con questa versione è visibile allo staff appena si va online.
 
 ## Come si aggiorna questa pagina
 

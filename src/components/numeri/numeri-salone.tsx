@@ -27,7 +27,7 @@ import {
   type PeriodoNumeri,
 } from '@/lib/gestionale';
 import { tema, useLarghezza } from '@/theme';
-import { useInColonna } from '@/theme/scala-sito';
+import { useFinestraPiccola, useInColonna } from '@/theme/scala-sito';
 
 import { BarreAColonne, BarreOrizzontali, type Barra } from './barre';
 import { TesseraNumero } from './tessera-numero';
@@ -134,6 +134,8 @@ function Contenuto({ numeri, periodo, dal }: PropsContenuto) {
   const { totali: t, confronto, nelTempo, perBarbiere, perServizio, primoGiorno } = numeri;
   const prima = confronto?.totali;
   const inColonna = useInColonna();
+  // Due tessere per riga su un telefono piccolo spezzavano "1.748" e "Appuntamenti".
+  const tessereInColonna = useFinestraPiccola() || inColonna;
   const compatta = useLarghezza() === 'compatta';
   // Dodici colonne su un telefono, o sette con il testo grande, non hanno posto per i numeri.
   const aColonne = !inColonna && (periodo !== 'anno' || !compatta);
@@ -144,7 +146,7 @@ function Contenuto({ numeri, periodo, dal }: PropsContenuto) {
   return (
     <>
       <View style={{ gap: tema.spazio.dentroUnGruppo }}>
-        <Coppia inColonna={inColonna}>
+        <Coppia inColonna={tessereInColonna}>
           <TesseraNumero
             oro
             valore={t.appuntamenti}
@@ -159,7 +161,7 @@ function Contenuto({ numeri, periodo, dal }: PropsContenuto) {
             testID="numeri-nuovi"
           />
         </Coppia>
-        <Coppia inColonna={inColonna}>
+        <Coppia inColonna={tessereInColonna}>
           <TesseraNumero
             valore={t.mancati}
             nome={t.mancati === 1 ? 'Non venuto' : 'Non venuti'}
@@ -243,7 +245,7 @@ function Gruppo({ titolo, children }: { titolo: string; children: React.ReactNod
   );
 }
 
-/** Due tessere affiancate, alte uguali; una sotto l'altra con il testo grande. */
+/** Due tessere affiancate, alte uguali; una sotto l'altra con il testo grande o su un telefono piccolo. */
 function Coppia({ inColonna, children }: { inColonna: boolean; children: React.ReactNode }) {
   return (
     <View style={{ flexDirection: inColonna ? 'column' : 'row', gap: tema.spazio.s }}>

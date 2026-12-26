@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { Dimensions, StyleSheet } from 'react-native';
 
 import { Casella } from '@/components/casella';
 import { Interruttore } from '@/components/interruttore';
@@ -50,6 +50,20 @@ describe('Casella', () => {
 });
 
 describe('Interruttore', () => {
+  it.each([
+    [2, 'row'],
+    // Accanto alla levetta "appuntamenti" si spezzava.
+    [3.1, 'column'],
+  ] as const)('con il testo a %d volte va in %s', async (fontScale, flexDirection) => {
+    const vera = Dimensions.get('window');
+    Dimensions.set({ window: { ...vera, width: 375, fontScale }, screen: vera });
+    await render(
+      <Interruttore testID="riga" etichetta="Appuntamenti" acceso onCambia={() => {}} />,
+    );
+    expect(screen.getByTestId('riga')).toHaveStyle({ flexDirection });
+    await act(async () => Dimensions.set({ window: vera, screen: vera }));
+  });
+
   it('un solo elemento per lo screen reader, con scritta, descrizione e stato', async () => {
     await render(
       <Interruttore

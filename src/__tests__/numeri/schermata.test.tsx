@@ -2,6 +2,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Slot } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { Dimensions } from 'react-native';
 
 import * as Pagina from '@/app/(gestionale)/salone/numeri';
 import { Testo } from '@/components/testo';
@@ -87,6 +88,22 @@ it('mostra le quattro tessere, le barre e con che cosa si confronta', async () =
   expect(screen.queryByText('Barba')).toBeNull();
   expect(screen.getByText(/gli incassi non sono/)).toBeOnTheScreen();
   expect(richieste()).toEqual(['settimana 2026-12-21']);
+});
+
+it.each([
+  // Due tessere per riga su un telefono piccolo spezzavano "1.748" e "Appuntamenti".
+  [320, 'column'],
+  [390, 'row'],
+] as const)('larga %d le tessere vanno in %s', async (width, flexDirection) => {
+  const vera = Dimensions.get('window');
+  Dimensions.set({ window: { ...vera, width, fontScale: 1 }, screen: vera });
+  try {
+    await apri();
+    const tessera = await screen.findByTestId('numeri-appuntamenti');
+    expect(tessera.parent).toHaveStyle({ flexDirection });
+  } finally {
+    await act(async () => Dimensions.set({ window: vera, screen: vera }));
+  }
 });
 
 it('porta alla fine giornata finché c’è da confermare', async () => {

@@ -74,3 +74,26 @@ export function useInColonna(): boolean {
   const strettissima = useFinestraStrettissima();
   return scala > scalaTestoInColonna || strettissima;
 }
+
+/**
+ * Vero quando anche una riga con solo un'icona o un'ora accanto va messa in colonna: testo oltre il
+ * 200% (le dimensioni di accessibilità di iPhone) o finestra strettissima. Lì una parola come
+ * "appuntamenti" occupa tutta la riga, e accanto a qualcosa si spezzava.
+ */
+export function useInColonnaAlMassimo(): boolean {
+  const scala = useScalaTesto();
+  const strettissima = useFinestraStrettissima();
+  return scala > scalaMassimaControlli || strettissima;
+}
+
+/**
+ * Sotto questa larghezza (punti) due riquadri affiancati, o un nome con una foto e dei comandi, non
+ * hanno posto per una parola intera: pieghevole chiuso (280), iPhone piccolo o con "Zoom schermo"
+ * (320).
+ */
+export const larghezzaPiccola = 340;
+
+/** Vero sotto `larghezzaPiccola`. */
+export function useFinestraPiccola(): boolean {
+  return useWindowDimensions().width < larghezzaPiccola;
+}

@@ -14,7 +14,7 @@ import type { LavoroInHome } from '@/lib/salone/contenuti-home';
 import { descrizioneFoto } from '@/lib/salone/lavori';
 import { etichettaProdotto, prezzoPerUnita, type Prodotto } from '@/lib/salone/vetrina';
 import { tema, useFinestra, useLarghezza } from '@/theme';
-import { useInColonna, useScalaTesto } from '@/theme/scala-sito';
+import { useFinestraPiccola, useInColonna, useScalaTesto } from '@/theme/scala-sito';
 
 import { Sezione } from './sezione';
 
@@ -27,7 +27,7 @@ const scalaTessereLarghe = 1.15;
 
 /**
  * Sul telefono due tessere e un pezzo della successiva, che dice che si scorre; una e un pezzo con
- * il testo ingrandito. Si misura il posto vero: in orizzontale ci sono anche i margini del telefono.
+ * il testo ingrandito o su un telefono piccolo. Si misura il posto vero: in orizzontale ci sono anche i margini del telefono.
  */
 function useTessereHome() {
   const fascia = useLarghezza();
@@ -35,7 +35,8 @@ function useTessereHome() {
   const scala = useScalaTesto();
   const inColonna = useInColonna();
   // Anche la scala del testo si conosce solo nel browser: prima, le sagome dell'HTML.
-  const larghe = finestra !== null && (scala > scalaTessereLarghe || inColonna);
+  const piccola = useFinestraPiccola();
+  const larghe = finestra !== null && (scala > scalaTessereLarghe || inColonna || piccola);
   const [misurata, setMisurata] = useState<number | null>(null);
   // Nell'HTML statico del sito la finestra non si conosce: vale un telefono.
   const colonna = misurata ?? (finestra ?? 390) - 2 * tema.spazio.margineSchermata;

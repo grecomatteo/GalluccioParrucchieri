@@ -21,6 +21,7 @@ import {
   type SceltaChi,
 } from '@/lib/gestionale';
 import { tema } from '@/theme';
+import { useFinestraPiccola, useInColonna } from '@/theme/scala-sito';
 
 export type { SceltaChi };
 
@@ -100,12 +101,15 @@ function CardScelta({
   onCambia: () => void;
   testID: string;
 }) {
+  // Con il testo grande o su un telefono piccolo, tra la spunta e "Cambia" il nome si spezzava.
+  const testoGrande = useInColonna();
+  const inColonna = useFinestraPiccola() || testoGrande;
   return (
     <View
       testID={testID}
       style={{
-        flexDirection: 'row',
-        alignItems: 'center',
+        flexDirection: inColonna ? 'column' : 'row',
+        alignItems: inColonna ? 'flex-start' : 'center',
         gap: tema.spazio.m,
         padding: tema.spazio.m,
         borderRadius: tema.raggio.card,
@@ -127,7 +131,11 @@ function CardScelta({
         <Icona nome="spunta" colore="suOro" peso="bold" decorativa />
       </View>
       <View
-        style={{ flex: 1, minWidth: 0, gap: tema.spazio.xxs }}
+        style={{
+          ...(inColonna ? { alignSelf: 'stretch' } : { flex: 1 }),
+          minWidth: 0,
+          gap: tema.spazio.xxs,
+        }}
         accessible
         accessibilityLabel={`Per ${nome}, ${riga}`}
       >

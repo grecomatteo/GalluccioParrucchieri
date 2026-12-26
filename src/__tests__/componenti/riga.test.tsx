@@ -1,10 +1,27 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { Dimensions, StyleSheet } from 'react-native';
 
 import { RigaDiElenco } from '@/components/riga';
 import { tema } from '@/theme';
 
+const vera = Dimensions.get('window');
+const finestra = (width: number, fontScale: number) =>
+  Dimensions.set({ window: { ...vera, width, fontScale }, screen: vera });
+afterEach(() => Dimensions.set({ window: vera, screen: vera }));
+
 describe('RigaDiElenco', () => {
+  it.each([
+    [375, 1, 'row'],
+    [375, 2, 'row'],
+    // Le dimensioni di accessibilità di iPhone: accanto all'icona "Informativa" si spezzava.
+    [375, 3.1, 'column'],
+    [195, 1, 'column'],
+  ] as const)('larga %d con il testo a %d volte: %s', async (larghezza, scala, verso) => {
+    finestra(larghezza, scala);
+    await render(<RigaDiElenco testID="riga" titolo="Informativa" icona="data" />);
+    expect(screen.getByTestId('riga')).toHaveStyle({ flexDirection: verso });
+  });
+
   it('nome, riga sotto e valore a cifre fisse, letti insieme dallo screen reader', async () => {
     await render(<RigaDiElenco titolo="Marco Rossi" sottotitolo="12 tagli" valore="17:30" />);
     expect(screen.getByLabelText('Marco Rossi, 12 tagli, 17:30')).toBeTruthy();

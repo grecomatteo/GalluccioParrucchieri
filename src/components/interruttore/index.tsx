@@ -7,6 +7,7 @@ import { Platform, Pressable, Switch, View, type StyleProp, type ViewStyle } fro
 
 import { Testo } from '@/components/testo';
 import { tema } from '@/theme';
+import { useInColonnaAlMassimo } from '@/theme/scala-sito';
 
 export type PropsInterruttore = {
   etichetta: string;
@@ -29,6 +30,8 @@ export function Interruttore({
 }: PropsInterruttore) {
   const nome = descrizione ? `${etichetta}, ${descrizione}` : etichetta;
   const sulSito = Platform.OS === 'web';
+  // Con il testo al massimo o lo zoom al 200% la levetta va sotto: accanto, "appuntamenti" si spezzava.
+  const inColonna = useInColonnaAlMassimo();
 
   return (
     <Pressable
@@ -45,8 +48,8 @@ export function Interruttore({
           })}
       style={[
         {
-          flexDirection: 'row',
-          alignItems: 'center',
+          flexDirection: inColonna ? 'column' : 'row',
+          alignItems: inColonna ? 'flex-start' : 'center',
           gap: tema.spazio.s,
           minHeight: tema.misura.areaToccabileMinima,
           paddingVertical: tema.spazio.xs,
@@ -55,7 +58,9 @@ export function Interruttore({
         style,
       ]}
     >
-      <View style={{ flex: 1, gap: tema.spazio.xxs }}>
+      <View
+        style={{ ...(inColonna ? { alignSelf: 'stretch' } : { flex: 1 }), gap: tema.spazio.xxs }}
+      >
         <Testo stile="riga">{etichetta}</Testo>
         {descrizione ? <Testo stile="secondario">{descrizione}</Testo> : null}
       </View>

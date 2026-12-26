@@ -355,8 +355,17 @@ export function testoRigaScritto(a: AvvisoScritto, fuso: string, adesso: Date): 
 }
 
 /** "180 con una notifica." */
-export const conUnaNotifica = (c: ContoAvviso) =>
+const conUnaNotifica = (c: ContoAvviso) =>
   `${c.conNotifica === 0 ? 'Nessuno' : c.conNotifica} con una notifica.`;
+
+const perEmail = (c: ContoAvviso) =>
+  c.emailInTempo < c.soloEmail
+    ? `${c.soloEmail} solo per email, ma ne partono in tempo ${c.emailInTempo}.`
+    : `${c.soloEmail} per email.`;
+
+/** Nella conferma prima di inviare: con che cosa arriva, comprese le email se sono accese. */
+export const comeArriva = (c: ContoAvviso, email: boolean) =>
+  [conUnaNotifica(c), email && c.soloEmail > 0 ? perEmail(c) : null].filter(Boolean).join(' ');
 
 /** Quanti lo ricevono, detto a parole: una frase per motivo, solo se conta qualcosa. */
 export function testoDestinatari(c: ContoAvviso, aChi: AChi, email: boolean, perCliente: number) {
@@ -369,13 +378,7 @@ export function testoDestinatari(c: ContoAvviso, aChi: AChi, email: boolean, per
   const nellApp = c.destinatari - c.conNotifica - (email ? c.soloEmail : 0);
   if (c.destinatari > 0) {
     if (c.conNotifica < c.destinatari) frasi.push(conUnaNotifica(c));
-    if (email && c.soloEmail > 0) {
-      frasi.push(
-        c.emailInTempo < c.soloEmail
-          ? `${c.soloEmail} solo per email, ma ne partono in tempo ${c.emailInTempo}.`
-          : `${c.soloEmail} per email.`,
-      );
-    }
+    if (email && c.soloEmail > 0) frasi.push(perEmail(c));
     if (nellApp > 0) frasi.push(`${nellApp} solo aprendo l’app.`);
   }
   if (c.giaAlLimite > 0) {

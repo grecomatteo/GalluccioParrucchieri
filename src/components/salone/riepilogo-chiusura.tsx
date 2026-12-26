@@ -39,7 +39,7 @@ import { partiNelFuso, siglaGiorno } from '@/lib/salone/fuso';
 import { conPunto } from '@/lib/testi-comuni';
 import { tema } from '@/theme';
 import type { NomeColore } from '@/theme';
-import { useFinestraStrettissima } from '@/theme/scala-sito';
+import { useInColonna, useInColonnaAlMassimo } from '@/theme/scala-sito';
 
 export function RiepilogoDellaChiusura({ id }: { id: string }) {
   const orari = useOrariDelSalone();
@@ -236,10 +236,11 @@ function Riepilogo({ dati, r }: { dati: OrariDelSalone; r: RiepilogoChiusura }) 
 }
 
 /**
- * Tre riquadri uno accanto all'altro; con il testo grande vanno a capo. "Da chiamare" ha il bordo
+ * Tre riquadri uno accanto all'altro; con il testo grande uno sotto l'altro, con parole intere. "Da chiamare" ha il bordo
  * rosso finché c'è qualcuno da chiamare (anteprima 42): è l'unico che chiede di fare qualcosa.
  */
 function Numeri({ r }: { r: RiepilogoChiusura }) {
+  const inColonna = useInColonna();
   const voci = [
     {
       n: r.conteggi.avvisati,
@@ -273,7 +274,7 @@ function Numeri({ r }: { r: RiepilogoChiusura }) {
           testID={`numero-${v.id}`}
           style={{
             flexGrow: 1,
-            flexBasis: 88,
+            flexBasis: inColonna ? '100%' : 88,
             gap: tema.spazio.xxs,
             padding: tema.spazio.m,
             borderRadius: tema.raggio.card,
@@ -303,7 +304,7 @@ function RigaAnnullato({
   salone: boolean;
   ultima: boolean;
 }) {
-  const inColonna = useFinestraStrettissima();
+  const inColonna = useInColonnaAlMassimo();
   const p = partiNelFuso(a.inizio, fuso);
   const giorno = `${siglaGiorno(p.giornoSettimana)} ${p.giorno}`;
   const ora = `${p.ore}:${String(p.minuti).padStart(2, '0')}`;

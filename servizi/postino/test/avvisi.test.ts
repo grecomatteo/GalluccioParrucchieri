@@ -122,6 +122,15 @@ test('email: oggetto, pulsante, motivo e collegamento per smettere nel testo e n
   }
 });
 
+test('email: niente tracciamento (T5-16), nessuna immagine da scaricare e collegamenti solo al sito', () => {
+  const e = componiEmail(avviso(), { ...CONFIG, sito: 'https://galluccio.example/' }, ADESSO);
+  const immagini = [...e.html.matchAll(/<img\b[^>]*\bsrc="([^"]*)"/g)].map((m) => m[1]);
+  assert.deepEqual(immagini, ['cid:logo@galluccio-parrucchieri']);
+  const dove = [...e.html.matchAll(/href="([^"]*)"/g)].map((m) => m[1] ?? '');
+  assert.equal(dove.length, 2);
+  for (const d of dove) assert.match(d, /^https:\/\/galluccio\.example\//);
+});
+
 test('email: senza azione niente pulsante; i caratteri speciali non diventano HTML', () => {
   const e = componiEmail(
     avviso({

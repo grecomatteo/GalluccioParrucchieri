@@ -62,6 +62,17 @@ test('conferma: oggetto, testo con data completa e contatti del salone, allegato
   assert.match(e.html, /src="cid:logo@galluccio-parrucchieri"/);
 });
 
+test('niente tracciamento (T5-16): nessuna immagine da scaricare, collegamenti solo al sito', () => {
+  for (const tipo of TIPI_NOTIFICA) {
+    const { html } = componiEmail(n({ tipo }), CONFIG, ADESSO);
+    const immagini = [...html.matchAll(/<img\b[^>]*\bsrc="([^"]*)"/g)].map((m) => m[1]);
+    assert.deepEqual(immagini, ['cid:logo@galluccio-parrucchieri'], tipo);
+    assert.doesNotMatch(html, /url\(|background=|<(link|script|iframe)\b/);
+    for (const [, dove] of html.matchAll(/href="([^"]*)"/g))
+      assert.match(dove ?? '', /^(https:\/\/galluccio\.example|tel:|mailto:)/, tipo);
+  }
+});
+
 test('ogni tipo ha il suo testo; .ics che aggiunge per conferme e modifiche, che toglie per disdette e annullamenti', () => {
   const aggiunge = ['confermata', 'spostata', 'modificata_dal_salone'];
   const toglie = ['disdetta', 'annullata_dal_salone', 'annullata_per_chiusura'];

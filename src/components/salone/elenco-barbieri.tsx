@@ -30,7 +30,7 @@ import {
 } from '@/lib/gestionale';
 import { urlFoto } from '@/lib/salone';
 import { tema } from '@/theme';
-import { useFinestraStrettissima } from '@/theme/scala-sito';
+import { useFinestraPiccola, useFinestraStrettissima } from '@/theme/scala-sito';
 
 import { Contenitore } from './elenco-servizi';
 import { useOrdineScelto } from './ordine-scelto';
@@ -139,6 +139,8 @@ function RigaBarbiere({
 }) {
   // Con lo zoom al 200% la foto va sopra: accanto, il nome si spezzava a metà.
   const inColonna = useFinestraStrettissima();
+  // Su un telefono piccolo, tra la foto e le frecce, "Vincenzo V." andava a capo a metà parola.
+  const senzaFoto = useFinestraPiccola() && !inColonna;
   const dettagli = testoServiziDelBarbiere(barbiere.id, servizi);
   const motivo = motivoNonPrenotabile(barbiere, servizi);
   const foto = urlFoto(barbiere.fotoPercorso, PixelRatio.getPixelSizeForLayoutSize(latoFotoRiga));
@@ -159,9 +161,11 @@ function RigaBarbiere({
         opacity: pressed ? tema.opacita.premuto : 1,
       })}
     >
-      <View style={{ opacity: barbiere.attivo ? 1 : tema.opacita.disattivato }}>
-        <Avatar nome={barbiere.nome} foto={foto} misura={latoFotoRiga} decorativo />
-      </View>
+      {senzaFoto ? null : (
+        <View style={{ opacity: barbiere.attivo ? 1 : tema.opacita.disattivato }}>
+          <Avatar nome={barbiere.nome} foto={foto} misura={latoFotoRiga} decorativo />
+        </View>
+      )}
       <View
         style={{ ...(inColonna ? { alignSelf: 'stretch' } : { flex: 1 }), gap: tema.spazio.xxs }}
       >

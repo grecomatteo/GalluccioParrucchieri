@@ -6,7 +6,7 @@ import { Icona, type NomeIcona } from '@/components/icona';
 import { Marchio } from '@/components/marchio';
 import { Testo } from '@/components/testo';
 import { tema } from '@/theme';
-import { useFinestraStrettissima, useInColonna } from '@/theme/scala-sito';
+import { useInColonna, useInColonnaAlMassimo } from '@/theme/scala-sito';
 
 export type PropsRiga = {
   titolo: string;
@@ -56,9 +56,10 @@ export function RigaDiElenco({
 }: PropsRiga) {
   // Con lo zoom al 200% icona e testo vanno uno sotto l'altro: accanto, le parole si spezzavano.
   // Con il testo grande succede anche accanto a un valore di parole ("Non venuto").
-  const strettissima = useFinestraStrettissima();
+  // Con il testo oltre il 200% basta l'icona o la freccia a spezzare "Informativa".
+  const alMassimo = useInColonnaAlMassimo();
   const testoGrande = useInColonna();
-  const inColonna = strettissima || (testoGrande && valore !== undefined);
+  const inColonna = alMassimo || (testoGrande && valore !== undefined);
   const nome = etichetta ?? [titolo, sottotitolo, valore].filter(Boolean).join(', ');
   const contenuto = (
     <>
