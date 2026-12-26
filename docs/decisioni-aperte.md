@@ -894,4 +894,4 @@ Dalla [specifica](spec/tappa-5-avvisi-e-contenuti.md) e dal [piano](piano/tappa-
 
 - **Origine:** schermate 33 e 34, PR 13 della tappa 5. Nel disegno la levetta accende subito; ma da quel momento l'app scrive da sola a molte persone.
 - **Opzioni:** accendere subito · mostrare prima il messaggio e chiedere conferma.
-- **Stato:** Deciso (tecnico, 26/12/2026) con la seconda; spegnere resta immediato. Natale e Pasqua sono due righe, perché hanno testo e giorno diversi. "Promemoria" non è tra gli avvisi: è un messaggio di servizio, si riceve senza consenso e non conta nei due in 30 giorni.
+- **Stato:** Deciso (tecnico, 26/12/2026) con la seconda, sia dall'elenco sia salvando dal modulo; spegnere resta immediato. Natale e Pasqua sono due righe, perché hanno testo e giorno diversi. "Promemoria" non è tra gli avvisi: è un messaggio di servizio, si riceve senza consenso e non conta nei due in 30 giorni.

@@ -1,9 +1,9 @@
 // Un avviso pronto da cambiare (schermata 34): in alto come lo vede il cliente, poi acceso o spento,
 // testo, pulsante, quando, sconto o settimane, a chi. Si salva tutto insieme. Se un altro
 // proprietario l'ha cambiato nel frattempo restano le modifiche fatte qui e si salva di nuovo; chi
-// esce con modifiche non salvate lo sa prima.
-import { router, useNavigation, usePreventRemove } from 'expo-router';
-import { useRef, useState } from 'react';
+// esce con modifiche non salvate lo sa prima. Passare ad acceso chiede conferma, come dall'elenco.
+import { router, useIsFocused, useNavigation, usePreventRemove } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
@@ -27,7 +27,9 @@ import {
   segnaposto,
   stessoAvviso,
   testoAChi,
+  testoCambiatoSenzaValori,
   testoDaQuando,
+  testoEsclusi,
   testoLimiteAvvisi,
   testoQuandoParte,
   testoSenzaReteAvvisi,
@@ -36,9 +38,9 @@ import {
   useMinutoSalone,
   useSalvaAvvisoPronto,
   useSoloLettura,
+  useVerificaAvviso,
   validaPronto,
   valoriPronto,
-  type AvvisiSalone,
   type AvvisoPronto,
   type AzioneAvviso,
   type CampoPronto,
@@ -49,6 +51,7 @@ import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
 import { conPunto } from '@/lib/testi-comuni';
 import { tema } from '@/theme';
 
+import { PannelloAccendi } from './accendi';
 import { AnteprimaAvviso, nomeAzione } from './anteprima';
 
 const elencoAvvisi = '/avvisi';
@@ -102,7 +105,7 @@ export function ModuloAvvisoPronto({ tipo }: { tipo: string }) {
       key={avviso.tipo}
       letto={avviso}
       emailAccese={lettura.data.emailAlGiorno > 0}
-      rileggi={lettura.refetch}
+      perCliente={lettura.data.perCliente}
     />
   );
 }
@@ -110,10 +113,10 @@ export function ModuloAvvisoPronto({ tipo }: { tipo: string }) {
 type PropsModulo = {
   letto: AvvisoPronto;
   emailAccese: boolean;
-  rileggi: () => Promise<{ data?: AvvisiSalone; isError: boolean }>;
+  perCliente: number;
 };
 
-function Modulo({ letto, emailAccese, rileggi }: PropsModulo) {
+function Modulo({ letto, emailAccese, perCliente }: PropsModulo) {
   const [base, setBase] = useState(letto);
   const [valori, setValori] = useState(() => valoriPronto(letto));
   const [errori, setErrori] = useState<ErroriPronto>({});
@@ -124,22 +127,33 @@ function Modulo({ letto, emailAccese, rileggi }: PropsModulo) {
   const cambiato = (Object.keys(partenza) as (keyof ValoriPronto)[]).some(
     (k) => valori[k] !== partenza[k],
   );
+  /** La versione appena salvata sopra: una lettura partita prima può ancora riportarla. */
+  const [superata, setSuperata] = useState<string | null>(null);
   // Una lettura più nuova prende il posto della base finché non si è cambiato niente.
-  if (!cambiato && letto.versione !== base.versione && letto !== base) {
+  if (!cambiato && letto.versione !== base.versione && letto.versione !== superata) {
     setBase(letto);
     setValori(valoriPronto(letto));
   }
 
   const salvataggio = useSalvaAvvisoPronto();
+  const verifica = useVerificaAvviso();
+  /** Dal tocco all'esito, verifica compresa: i campi sono fermi e non si esce. */
+  const [inCorso, setInCorso] = useState(false);
+  /** Pronto da salvare, in attesa del sì nel pannello "Lo accendo?". */
+  const [daAccendere, setDaAccendere] = useState<AvvisoPronto | null>(null);
   const soloLettura = useSoloLettura();
-  const orologio = useMinutoSalone();
+  const orologio = useMinutoSalone(useIsFocused());
   const navigazione = useNavigation();
   const spazioInFondo = useSpazioSottoIlMenu();
   const occupato = useRef(false);
-  const { rif, fuocoSu } = useFuochi();
+  // Un campo fermo non prende il fuoco: quello con l'errore lo riceve quando si può scrivere.
+  const { rif, fuocoSu } = useFuochi(!inCorso);
   /** L'uscita fermata, da ripetere se si sceglie di perdere le modifiche. */
   const [uscita, setUscita] = useState<{ ripeti: () => void } | null>(null);
-  const sbloccaUscita = usePreventRemove(cambiato, ({ repeat }) => setUscita({ ripeti: repeat }));
+  const sbloccaUscita = usePreventRemove(cambiato || inCorso, ({ repeat }) => {
+    // Mentre salva non si può promettere che le modifiche si perdono: la richiesta è già partita.
+    if (!inCorso) setUscita({ ripeti: repeat });
+  });
 
   const mostrato = prontoDaMostrare(base, valori);
   const riparte = valori.attivo && (!base.attivo || valori.ora !== base.ora);
@@ -165,7 +179,7 @@ function Modulo({ letto, emailAccese, rileggi }: PropsModulo) {
     else router.replace(elencoAvvisi);
   }
 
-  async function salva() {
+  function salva() {
     if (occupato.current) return;
     setAvviso(null);
     const { dati, errori: trovati } = validaPronto(base, valori);
@@ -178,10 +192,24 @@ function Modulo({ letto, emailAccese, rileggi }: PropsModulo) {
       torna();
       return;
     }
+    if (dati.attivo && !base.attivo) setDaAccendere(dati);
+    else void invia(dati);
+  }
+
+  /** Salvato: il modulo riparte da qui, così chi è già su un'altra scheda non lo ritrova "da salvare". */
+  function fatto(salvato: AvvisoPronto) {
+    setSuperata(base.versione);
+    setBase(salvato);
+    setValori(valoriPronto(salvato));
+    torna();
+  }
+
+  async function invia(dati: AvvisoPronto) {
+    if (occupato.current) return;
     occupato.current = true;
+    setInCorso(true);
     try {
-      await salvataggio.mutateAsync(dati);
-      torna();
+      fatto(await salvataggio.mutateAsync(dati));
     } catch (errore) {
       const e = erroreAvviso(errore);
       if (e.azione === 'campo') {
@@ -189,21 +217,25 @@ function Modulo({ letto, emailAccese, rileggi }: PropsModulo) {
         return;
       }
       if (e.azione === 'ricarica' || e.azione === 'incerto') {
-        const { data, isError } = await rileggi();
-        const adesso = isError ? undefined : data?.pronti.find((p) => p.tipo === base.tipo);
+        const adesso = await verifica(base.tipo);
         // Era arrivato il nostro salvataggio, con la risposta persa.
         if (adesso && stessoAvviso(adesso, dati)) {
-          torna();
+          fatto(adesso);
           return;
         }
         if (adesso) {
           setBase(adesso);
           setValori(unisciPronto(valori, valoriPronto(base), valoriPronto(adesso)));
+        } else if (e.azione === 'ricarica') {
+          setAvviso({ testo: testoCambiatoSenzaValori, tipo: 'errore' });
+          return;
         }
       }
       setAvviso({ testo: e.testo, tipo: e.azione === 'ricarica' ? 'informazione' : 'errore' });
     } finally {
       occupato.current = false;
+      setInCorso(false);
+      setDaAccendere(null);
     }
   }
 
@@ -214,6 +246,7 @@ function Modulo({ letto, emailAccese, rileggi }: PropsModulo) {
     errore: errori[campo],
     aiuto: `Da ${limitiAvviso[campo].min} a ${limitiAvviso[campo].max}.`,
     keyboardType: 'number-pad' as const,
+    disattivato: inCorso,
     testID: `campo-${campo}`,
   });
 
@@ -224,8 +257,8 @@ function Modulo({ letto, emailAccese, rileggi }: PropsModulo) {
       piede={
         <Pulsante
           titolo="Salva avviso"
-          onPress={() => void salva()}
-          inCaricamento={salvataggio.isPending}
+          onPress={salva}
+          inCaricamento={inCorso}
           disattivato={soloLettura}
           testID="salva-avviso"
         />
@@ -242,6 +275,7 @@ function Modulo({ letto, emailAccese, rileggi }: PropsModulo) {
         }
         acceso={valori.attivo}
         onCambia={(attivo) => cambia({ attivo })}
+        disattivato={inCorso}
         testID="interruttore-attivo"
       />
 
@@ -251,6 +285,8 @@ function Modulo({ letto, emailAccese, rileggi }: PropsModulo) {
         etichetta="Titolo"
         valore={valori.titolo}
         onCambia={(titolo) => cambia({ titolo }, 'titolo')}
+        onFuoco={() => fuocoSu('titolo')}
+        fermo={inCorso}
         errore={errori.titolo}
       />
       <CampoConNome
@@ -259,6 +295,8 @@ function Modulo({ letto, emailAccese, rileggi }: PropsModulo) {
         etichetta="Testo"
         valore={valori.testo}
         onCambia={(testo) => cambia({ testo }, 'testo')}
+        onFuoco={() => fuocoSu('testo')}
+        fermo={inCorso}
         errore={errori.testo}
       />
       <View style={{ gap: tema.spazio.xs }}>
@@ -275,6 +313,7 @@ function Modulo({ letto, emailAccese, rileggi }: PropsModulo) {
               titolo={azione ? nomeAzione[azione] : 'Nessuno'}
               selezionata={valori.azione === azione}
               onPress={() => cambia({ azione })}
+              disattivata={inCorso}
               testID={`azione-${azione ?? 'nessuno'}`}
             />
           ))}
@@ -289,6 +328,7 @@ function Modulo({ letto, emailAccese, rileggi }: PropsModulo) {
         etichetta="A che ora parte"
         valore={valori.ora}
         onCambia={(ora) => cambia({ ora }, 'ora')}
+        disattivato={inCorso}
         minimo={limitiAvviso.ora.min}
         massimo={limitiAvviso.ora.max}
         errore={errori.ora}
@@ -311,7 +351,7 @@ function Modulo({ letto, emailAccese, rileggi }: PropsModulo) {
       <View style={{ gap: tema.spazio.xs }}>
         <Etichetta>A chi arriva</Etichetta>
         <Testo>{testoAChi[base.tipo]}</Testo>
-        <Testo stile="secondario">{testoLimiteAvvisi}</Testo>
+        <Testo stile="secondario">{`${testoEsclusi} ${testoLimiteAvvisi(perCliente)}`}</Testo>
       </View>
       {emailAccese ? (
         <Interruttore
@@ -319,6 +359,7 @@ function Modulo({ letto, emailAccese, rileggi }: PropsModulo) {
           descrizione="Solo a chi non riceve le notifiche sul telefono."
           acceso={valori.email}
           onCambia={(email) => cambia({ email })}
+          disattivato={inCorso}
           testID="interruttore-email"
         />
       ) : (
@@ -332,6 +373,16 @@ function Modulo({ letto, emailAccese, rileggi }: PropsModulo) {
       ) : null}
       {avviso ? <AvvisoInLinea tipo={avviso.tipo}>{avviso.testo}</AvvisoInLinea> : null}
 
+      <PannelloAccendi
+        avviso={daAccendere}
+        orologio={orologio}
+        inCorso={inCorso}
+        fermo={soloLettura}
+        altro="Rivedi il testo"
+        onAccendi={(dati) => void invia(dati)}
+        onAltro={() => setDaAccendere(null)}
+        onChiudi={() => setDaAccendere(null)}
+      />
       <PannelloDalBasso
         visibile={uscita !== null}
         onChiudi={() => setUscita(null)}
@@ -358,15 +409,19 @@ function Modulo({ letto, emailAccese, rileggi }: PropsModulo) {
   );
 }
 
-/** I riferimenti dei campi scritti, per portare il fuoco su quello con l'errore. */
-function useFuochi() {
+/** I riferimenti dei campi scritti; il fuoco chiesto con i campi fermi arriva quando si riaprono. */
+function useFuochi(liberi: boolean) {
   const riferimenti = useRef(new Map<CampoScritto, RiferimentoCampo>());
+  const [chiesto, setChiesto] = useState<{ campo: CampoScritto } | null>(null);
+  useEffect(() => {
+    if (liberi && chiesto) riferimenti.current.get(chiesto.campo)?.focus();
+  }, [liberi, chiesto]);
   return {
     rif: (campo: CampoScritto) => (r: RiferimentoCampo | null) => {
       if (r) riferimenti.current.set(campo, r);
       else riferimenti.current.delete(campo);
     },
-    fuocoSu: (campo: CampoScritto) => riferimenti.current.get(campo)?.focus(),
+    fuocoSu: (campo: CampoScritto) => setChiesto({ campo }),
   };
 }
 
@@ -377,6 +432,8 @@ function CampoConNome({
   etichetta,
   valore,
   onCambia,
+  onFuoco,
+  fermo,
   errore,
 }: {
   rif: (r: RiferimentoCampo | null) => void;
@@ -384,6 +441,8 @@ function CampoConNome({
   etichetta: string;
   valore: string;
   onCambia: (valore: string) => void;
+  onFuoco: () => void;
+  fermo: boolean;
   errore?: string;
 }) {
   const cursore = useRef<number | null>(null);
@@ -400,7 +459,9 @@ function CampoConNome({
         }}
         errore={errore}
         aiuto={`${[...valore.trim()].length} di ${max} caratteri. ${segnaposto} diventa il nome del cliente.`}
-        maxLength={max + 40}
+        // In unità UTF-16: un'emoji ne vale due, e il limite vero lo dice l'errore.
+        maxLength={max * 2 + 40}
+        disattivato={fermo}
         multiline={campo === 'testo'}
         numberOfLines={campo === 'testo' ? 4 : undefined}
         textAlignVertical={campo === 'testo' ? 'top' : undefined}
@@ -412,7 +473,12 @@ function CampoConNome({
         <Pillola
           titolo="Metti il nome"
           etichetta={`Metti il nome del cliente nel ${campo}`}
-          onPress={() => onCambia(mettiNome(valore, cursore.current ?? valore.length))}
+          onPress={() => {
+            onCambia(mettiNome(valore, cursore.current ?? valore.length));
+            // Il pulsante sparisce: il fuoco passa al campo.
+            onFuoco();
+          }}
+          disattivata={fermo}
           style={{ alignSelf: 'flex-start' }}
           testID={`nome-nel-${campo}`}
         />

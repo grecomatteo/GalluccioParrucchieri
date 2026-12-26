@@ -461,14 +461,15 @@ Solo il proprietario: `avvisi/_layout.tsx` porta il barbiere all'agenda. Scherma
 
 Compleanno, onomastico, Natale, Pasqua, "Non ti vediamo da un po'". Nascono spenti, con un testo di partenza; tutti i valori arrivano da `salone_avvisi()`.
 
-- **Accendere** scrive a molte persone: la levetta apre "Lo accendo?" con il messaggio come lo vede il cliente e da quando parte. Se l'ora di oggi è già passata lo dice: "comincia domani". **Spegnere** è subito.
-- **Cambiare**: la riga apre il modulo con l'anteprima che si aggiorna mentre si scrive, titolo (3-40), testo (10-160), pulsante facoltativo, ora (9:00-20:30, a mezz'ore), sconto e giorni per il compleanno, settimane per l'assenza. Uscendo con qualcosa di cambiato l'app chiede prima.
-- **`[nome]`** diventa il nome del cliente. `conNome` fa quello che fa `private.con_nome` nel database, e un test prova gli stessi casi scritti nel pgTAP della 0083: se le due regole si allontanano, si vede.
+- **Accendere** scrive a molte persone: la levetta dell'elenco, e "Salva avviso" quando il modulo passa ad acceso, aprono "Lo accendo?" (`PannelloAccendi`) con il messaggio come lo vede il cliente e da quando parte. Se l'ora di oggi è già passata lo dice: "comincia domani". **Spegnere** è subito.
+- **Cambiare**: la riga apre il modulo con l'anteprima che si aggiorna mentre si scrive, titolo (3-40), testo (10-160), pulsante facoltativo, ora (9:00-20:30, a quarti d'ora), sconto e giorni per il compleanno, settimane per l'assenza. Uscendo con qualcosa di cambiato l'app chiede prima. Mentre salva i campi sono fermi e non si esce: la richiesta è già partita e non si può promettere che le modifiche si perdono.
+- **`[nome]`** diventa il nome del cliente. `conNome` fa quello che fa `private.con_nome` nel database, e un test prova gli stessi casi scritti nel pgTAP della 0083: se le due regole si allontanano, si vede. Una parentesi quadra rimasta a metà ("[nome") non si salva. Il database non accetta caratteri invisibili, quindi un'emoji composta come "uomo dal barbiere" diventa quella semplice.
 - **Limiti**: gli stessi del database, controllati prima di salvare; l'errore si legge sotto il campo e il fuoco ci va da solo. Il database li ricontrolla.
 - **Cambiato intanto da un altro**: il salvataggio porta la versione letta; se è vecchia l'app rilegge, tiene ciò che si stava scrivendo e lo dice.
+- **Risposta persa**: l'app rilegge una volta, al massimo 5 secondi (`useVerificaAvviso`), e dice com'è andata davvero; solo se non ci riesce scrive "Non sappiamo se è arrivato".
 - **Email**: la levetta "Anche per email" c'è solo se il salone ha un tetto delle email sopra zero (T5-04); altrimenti si legge che per ora sono spente.
-- **Chi lo riceve** è scritto nel modulo, con il limite di due avvisi in 30 giorni. Non si vedono mai i nomi.
-- **Stati**: skeleton mentre legge, "Riprova" se non riesce, senza rete si guarda e basta. Doppio tocco: una richiesta sola.
+- **Chi lo riceve** è scritto nel modulo, con chi resta escluso (staff, meno di 14 anni) e il limite in 30 giorni (`impostazioni_salone.avvisi_per_cliente`). Non si vedono mai i nomi.
+- **Stati**: skeleton mentre legge, "Riprova" se non riesce, senza rete si guarda e basta, e l'app riprova da sola ogni 10 secondi: chi stava scrivendo salva appena torna. Doppio tocco: una richiesta sola.
 - **Privacy**: gli avvisi vanno solo a chi ha acceso "Offerte e sorprese"; l'assenza chiede anche il secondo consenso (T5-01). La regola sta nel database, non nell'app.
 
 ## Come si prova

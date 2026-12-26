@@ -104,8 +104,11 @@ export function useAdessoDelGiorno(
   return letto;
 }
 
-/** Il fuso del salone e l'ora del server, al minuto: per dire se un'ora di oggi è già passata. */
-export function useMinutoSalone(): { fuso: string | undefined; adesso: Date } {
+/**
+ * Il fuso del salone e l'ora del server, al minuto: per dire se un'ora di oggi è già passata. Fermo
+ * se la schermata non è in vista.
+ */
+export function useMinutoSalone(attiva: boolean): { fuso: string | undefined; adesso: Date } {
   const fuso = useSalone().data?.fuso;
-  return { fuso, adesso: new Date(useMinuto(true)) };
+  return { fuso, adesso: new Date(useMinuto(attiva)) };
 }

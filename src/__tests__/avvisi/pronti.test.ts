@@ -65,6 +65,10 @@ describe('il nome nel testo', () => {
     expect(testoDaSalvare('  Ciao   [ Nome ], come va? ')).toBe('Ciao [nome], come va?');
   });
 
+  it('un’emoji composta resta un segno solo', () => {
+    expect(testoDaSalvare('Taglio \u{1F487}\u200D\u2642\uFE0F oggi')).toBe('Taglio \u{1F487} oggi');
+  });
+
   it('si mette dove c’è il cursore, staccato dalle parole', () => {
     expect(mettiNome('Ciao', 4)).toBe('Ciao [nome]');
     expect(mettiNome('Ciao come va', 5)).toBe('Ciao [nome] come va');
@@ -86,6 +90,8 @@ describe('controlli prima di partire', () => {
     [{ titolo: '[nome]!' }, 'titolo'],
     [{ titolo: '   ' }, 'titolo'],
     [{ titolo: 'Ciao [cognome]' }, 'titolo'],
+    [{ titolo: 'Ciao [nome come stai' }, 'titolo'],
+    [{ titolo: 'Ciao nome], auguri' }, 'titolo'],
     [{ testo: 'b'.repeat(160) }, undefined],
     [{ testo: 'b'.repeat(161) }, 'testo'],
     [{ testo: 'Corto' }, 'testo'],
@@ -121,6 +127,7 @@ describe('da quando parte', () => {
     ['natale', '2026-12-24T12:00:00Z', null],
     ['natale', '2026-12-25T12:00:00Z', 'Oggi le 9:00 sono già passate: parte l’anno prossimo.'],
     ['pasqua', '2026-04-04T12:00:00Z', null],
+    ['pasqua', '2026-05-03T12:00:00Z', null],
     [
       'pasqua',
       '2026-04-05T12:00:00Z',

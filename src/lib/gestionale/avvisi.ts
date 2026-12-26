@@ -9,11 +9,12 @@ import { chiaviRuolo } from '@/lib/ruolo';
 import { partiNelFuso } from '@/lib/salone/fuso';
 import { useSessione } from '@/lib/sessione';
 import { supabase, type ClientSupabase } from '@/lib/supabase';
+import { entro, secondiVerifica } from '@/lib/tempo-massimo';
 
 import { chiaviGestionale } from './chiavi';
 import { numeroDi, oggetto, testoDi } from './contenuti';
 import { erroreDelSalone, rifiutoLocale } from './errori';
-import { segnaEsitoLettura, soloLettura } from './operazioni';
+import { segnaEsitoLettura, soloLettura, useSoloLettura } from './operazioni';
 import { intero, rigaPulita } from './valori-salone';
 
 export const tipiPronti = ['compleanno', 'onomastico', 'natale', 'pasqua', 'assenza'] as const;
@@ -42,6 +43,8 @@ export type AvvisiSalone = {
   pronti: AvvisoPronto[];
   /** A zero le email degli avvisi sono spente e non si propongono (T5-04). */
   emailAlGiorno: number;
+  /** Quanti ne riceve al massimo un cliente in 30 giorni. */
+  perCliente: number;
 };
 
 export const nomePronto: Record<TipoPronto, string> = {
@@ -83,9 +86,18 @@ export function conNome(testo: string, nome: string | null): string {
   return prima.toUpperCase() + altre.join('');
 }
 
-/** Il testo come si salva: una riga pulita, con "[Nome]" o "[ nome ]" scritti nel modo giusto. */
+/** Il segno di uomo o donna unito a un'emoji ("💇‍♂️"), con il carattere invisibile che li unisce. */
+const GENERE_EMOJI = /\u200d[\u2640\u2642]\ufe0f?/g;
+
+/**
+ * Il testo come si salva: una riga pulita, con "[Nome]" o "[ nome ]" scritti nel modo giusto. Il
+ * database non accetta caratteri invisibili: "💇‍♂️" diventa "💇", non due segni staccati.
+ */
 export function testoDaSalvare(testo: string): string {
-  return (rigaPulita(testo) ?? '').replace(/\[\s*nome\s*\]/gi, segnaposto);
+  return (rigaPulita(testo.replace(GENERE_EMOJI, '')) ?? '').replace(
+    /\[\s*nome\s*\]/gi,
+    segnaposto,
+  );
 }
 
 /** Mette [nome] dove c'è il cursore, staccato da quello che ha intorno. */
@@ -100,7 +112,8 @@ const lungo = (testo: string) => [...testo].length;
 function erroreTesto(testo: string, campo: 'titolo' | 'testo'): string | null {
   const { min, max } = limitiAvviso[campo];
   const pulito = testoDaSalvare(testo);
-  if (/\[[^\]]*\]/.test(pulito.split(segnaposto).join(''))) {
+  // Anche una parentesi sola: "[nome" lasciato a metà arriverebbe così a tutti.
+  if (/[[\]]/.test(pulito.split(segnaposto).join(''))) {
     return `Tra parentesi quadre si può scrivere solo ${segnaposto}.`;
   }
   if (lungo(pulito) > max) return `Al massimo ${max} caratteri.`;
@@ -152,6 +165,9 @@ export async function leggiAvvisiSalone(client: ClientSupabase): Promise<AvvisiS
     // Un avviso pronto di una versione futura del database si salta: l'app non saprebbe spiegarlo.
     pronti: r.pronti.flatMap((v) => daRigaPronto(v) ?? []),
     emailAlGiorno: numeroDi(r.email_al_giorno) ?? 0,
+    // Il database lo manda dalla prossima versione della lettura: fino ad allora vale il suo valore
+    // di partenza.
+    perCliente: numeroDi(r.avvisi_per_cliente) ?? 2,
   };
 }
 
@@ -184,6 +200,8 @@ export async function salvaAvvisoPronto(
 export function useAvvisiSalone() {
   const client = useQueryClient();
   const idUtente = useSessione().sessione?.user.id ?? null;
+  // Letto qui e non solo nell'intervallo: la rete può cadere durante la lettura di un'altra schermata.
+  const senzaRete = useSoloLettura();
   return useQuery({
     queryKey: chiaviGestionale.avvisi(idUtente ?? ''),
     queryFn: async () => {
@@ -202,7 +220,29 @@ export function useAvvisiSalone() {
     enabled: idUtente !== null,
     staleTime: 0,
     retry: riprovaSeServe,
+    // Caduta la rete si può solo guardare: si riprova da soli, altrimenti chi sta scrivendo un testo
+    // non potrebbe più salvarlo anche a rete tornata.
+    refetchInterval: (q) => (q.state.data && senzaRete ? intervalloSenzaRete : false),
   });
+}
+const intervalloSenzaRete = 10_000;
+
+/**
+ * Dopo un salvataggio di cui non si sa l'esito: com'è adesso l'avviso nel database, o `null` se non
+ * si riesce a saperlo in fretta. Un tentativo solo: chi ha toccato il pulsante sta aspettando.
+ */
+export function useVerificaAvviso() {
+  const client = useQueryClient();
+  const idUtente = useSessione().sessione?.user.id ?? null;
+  return async (tipo: TipoPronto): Promise<AvvisoPronto | null> => {
+    try {
+      const dati = await entro(secondiVerifica, () => leggiAvvisiSalone(supabase()));
+      if (idUtente) client.setQueryData(chiaviGestionale.avvisi(idUtente), dati);
+      return dati.pronti.find((p) => p.tipo === tipo) ?? null;
+    } catch {
+      return null;
+    }
+  };
 }
 
 export function useSalvaAvvisoPronto() {
@@ -263,11 +303,16 @@ export const testoAChi: Record<TipoPronto, string> = {
   natale: 'A tutti quelli che hanno acceso “Offerte e sorprese”.',
   pasqua: 'A tutti quelli che hanno acceso “Offerte e sorprese”.',
   assenza:
-    'A chi ha acceso anche “Avvisi in base ai tuoi appuntamenti” e non ha già un appuntamento.',
+    'A chi ha acceso anche “Avvisi in base ai tuoi appuntamenti” e non ha già un appuntamento. Parte quando le settimane passano: chi manca già da più tempo non lo riceve.',
 };
 
-export const testoLimiteAvvisi =
-  'Ogni cliente riceve al massimo due avvisi in 30 giorni: chi ne ha già avuti due salta questo.';
+/** Le esclusioni che valgono per tutti: chi lo prova su se stesso deve sapere perché non arriva. */
+export const testoEsclusi = 'Lo staff e chi ha meno di 14 anni non ricevono avvisi.';
+
+export const testoLimiteAvvisi = (perCliente: number) =>
+  perCliente === 1
+    ? 'Ogni cliente riceve al massimo un avviso in 30 giorni: chi l’ha già avuto salta questo.'
+    : `Ogni cliente riceve al massimo ${perCliente} avvisi in 30 giorni: chi li ha già avuti salta questo.`;
 
 /**
  * Acceso (o spostato) dopo l'ora di oggi, comincia la volta dopo: lo dice prima. `null` se oggi può
@@ -409,6 +454,10 @@ export type ErroreAvviso =
 
 export const testoSenzaReteAvvisi =
   'Senza rete gli avvisi si possono solo guardare. Le modifiche si fanno quando torna la connessione.';
+
+/** Un altro l'ha cambiato e i valori nuovi non si sono potuti rileggere. */
+export const testoCambiatoSenzaValori =
+  'Qualcuno l’ha cambiato intanto, ma i valori nuovi non si leggono. Le tue modifiche sono ancora qui: riprova tra poco.';
 
 const sulCampo: Record<string, [CampoPronto, string]> = {
   titolo_non_valido: ['titolo', 'Il titolo va da 3 a 40 caratteri, oltre al nome.'],

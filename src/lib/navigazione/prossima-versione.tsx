@@ -1,5 +1,4 @@
-// Schermata delle schede che arrivano con la prossima versione (oggi Clienti e Avvisi del
-// gestionale).
+// Schermata delle schede che arrivano con la prossima versione (vedi chi la usa).
 import { View } from 'react-native';
 
 import { Etichetta, Testo, Titolo } from '@/components/testo';

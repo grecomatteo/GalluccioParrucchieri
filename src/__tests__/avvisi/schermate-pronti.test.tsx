@@ -10,6 +10,7 @@ import { ElencoAvvisi } from '@/components/avvisi/elenco';
 import { ModuloAvvisoPronto } from '@/components/avvisi/modulo-pronto';
 import { creaClientDati } from '@/lib/dati/client';
 import { azzeraStatoRete, segnaEsitoLettura } from '@/lib/gestionale';
+import { chiaviRuolo } from '@/lib/ruolo';
 import { supabase } from '@/lib/supabase';
 
 const mockNavigazione = { isFocused: jest.fn(() => true) };
@@ -20,6 +21,7 @@ const mockUscita: { ferma: boolean; prova: (o: { repeat: () => void }) => void }
 };
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => true) },
+  useIsFocused: () => true,
   useNavigation: () => mockNavigazione,
   usePreventRemove: (ferma: boolean, prova: (o: { repeat: () => void }) => void) => {
     mockUscita.ferma = ferma;
@@ -67,12 +69,17 @@ const errore = (hint: string): Esito => ({
 const salva = jest.fn<Esito | Promise<Esito>, [Record<string, unknown>]>();
 let pronti: Record<string, unknown>[] = [];
 let emailAlGiorno = 0;
+let perCliente: number | undefined;
+/** Se c'è, la lettura fallisce così. */
+let erroreLettura: unknown = null;
 
 beforeEach(() => {
   jest.useFakeTimers({ now: new Date('2026-12-26T17:00:00Z') });
   jest.clearAllMocks();
   azzeraStatoRete();
   emailAlGiorno = 0;
+  perCliente = undefined;
+  erroreLettura = null;
   pronti = [
     compleanno,
     riga('onomastico'),
@@ -89,10 +96,19 @@ beforeEach(() => {
     return { data: dopo, error: null };
   });
   const finto = clientFinto({
-    'rpc:salone_avvisi': () => ({
-      data: { pronti, programmati: [], conclusi: [], email_al_giorno: emailAlGiorno },
-      error: null,
-    }),
+    'rpc:salone_avvisi': () => {
+      if (erroreLettura instanceof Error) throw erroreLettura;
+      return {
+        data: {
+          pronti,
+          programmati: [],
+          conclusi: [],
+          email_al_giorno: emailAlGiorno,
+          avvisi_per_cliente: perCliente,
+        },
+        error: erroreLettura as never,
+      };
+    },
     'rpc:salva_avviso_automatico': (r: Richiesta) =>
       salva(r.valori as Record<string, unknown>) as Esito,
   });
@@ -175,12 +191,76 @@ describe('elenco', () => {
     expect(levetta('natale').props.value).toBe(true);
   });
 
-  it('senza rete le levette sono ferme', async () => {
+  it('risposta persa ma arrivata: dice com’è andata davvero', async () => {
+    await apri(<ElencoAvvisi />);
+    await screen.findByTestId('avvisi-pronti');
+    salva.mockImplementationOnce((v) => {
+      pronti = pronti.map((p) => (p.tipo === v.tipo ? { ...p, ...v, versione: 'v2' } : p));
+      throw new TypeError('Network request failed');
+    });
+    await fireEvent(levetta('natale'), 'valueChange', false);
+    expect(await screen.findByText('“Natale” è spento.')).toBeTruthy();
+    expect(screen.queryByText(/Non sappiamo/)).toBeNull();
+  });
+
+  it('mentre salva mostra già la scelta nuova e un secondo tocco non conta', async () => {
+    await apri(<ElencoAvvisi />);
+    await screen.findByTestId('avvisi-pronti');
+    let rispondi: (e: Esito) => void = () => {};
+    salva.mockImplementationOnce(() => new Promise<Esito>((r) => (rispondi = r)));
+    await fireEvent(levetta('natale'), 'valueChange', false);
+    expect(levetta('natale').props.value).toBe(false);
+    await fireEvent(levetta('pasqua'), 'valueChange', true);
+    expect(screen.queryByTestId('pannello-accendi')).toBeNull();
+    await act(async () => rispondi(errore('mai_visto')));
+    expect(await screen.findByText(/Riprova tra poco/)).toBeTruthy();
+    expect(levetta('natale').props.value).toBe(true);
+    expect(salva).toHaveBeenCalledTimes(1);
+  });
+
+  it('aprendo un avviso l’esito di prima sparisce', async () => {
+    await apri(<ElencoAvvisi />);
+    await screen.findByTestId('avvisi-pronti');
+    await fireEvent(levetta('natale'), 'valueChange', false);
+    await screen.findByText('“Natale” è spento.');
+    await fireEvent.press(screen.getByTestId('avviso-natale'));
+    expect(screen.queryByText('“Natale” è spento.')).toBeNull();
+  });
+
+  it('se non si legge propone "Riprova"', async () => {
+    erroreLettura = { code: 'P0001', message: 'no' };
+    await apri(<ElencoAvvisi />);
+    await screen.findByTestId('errore-avvisi');
+    erroreLettura = null;
+    await fireEvent.press(screen.getByText('Riprova'));
+    expect(await screen.findByTestId('avvisi-pronti')).toBeTruthy();
+  });
+
+  it.each(['lettura', 'scrittura'])('ruolo tolto in %s: si rilegge il ruolo', async (dove) => {
+    if (dove === 'lettura') erroreLettura = { code: '42501', message: 'no' };
+    const client = await apri(<ElencoAvvisi />);
+    const rilegge = jest.spyOn(client, 'invalidateQueries');
+    if (dove === 'lettura') {
+      await screen.findByTestId('errore-avvisi');
+      await fireEvent.press(screen.getByText('Riprova'));
+    } else {
+      await screen.findByTestId('avvisi-pronti');
+      salva.mockReturnValue({ data: null, error: { code: '42501', message: 'no' } });
+      await fireEvent(levetta('natale'), 'valueChange', false);
+    }
+    await waitFor(() =>
+      expect(rilegge).toHaveBeenCalledWith({ queryKey: chiaviRuolo.ruolo('u1') }),
+    );
+  });
+
+  it('senza rete le levette sono ferme, e ripartono da sole quando torna', async () => {
     await apri(<ElencoAvvisi />);
     await screen.findByTestId('avvisi-pronti');
     await act(async () => segnaEsitoLettura(new TypeError('Network request failed')));
     expect(levetta('natale').props.disabled).toBe(true);
     expect(screen.getByText(/si possono solo guardare/)).toBeTruthy();
+    await act(async () => jest.advanceTimersByTimeAsync(11_000));
+    expect(levetta('natale').props.disabled).toBe(false);
   });
 });
 
@@ -252,6 +332,128 @@ describe('modulo', () => {
         versione: 'v2',
       }),
     );
+  });
+
+  it('passare ad acceso chiede conferma con il testo nuovo; "Rivedi il testo" non salva', async () => {
+    await apriModulo();
+    await scrivi('titolo', 'Auguri nuovi');
+    await fireEvent.press(screen.getByTestId('interruttore-attivo'));
+    await premiSalva();
+    const pannello = within(screen.getByTestId('pannello-accendi'));
+    expect(pannello.getByText('Auguri nuovi')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('torna-al-testo'));
+    expect(salva).not.toHaveBeenCalled();
+    await premiSalva();
+    const conferma = screen.getByTestId('conferma-accendi');
+    await act(async () => {
+      void fireEvent.press(conferma);
+      void fireEvent.press(conferma);
+    });
+    await waitFor(() => expect(router.back).toHaveBeenCalled());
+    expect(salva).toHaveBeenCalledTimes(1);
+    expect(salva).toHaveBeenCalledWith(
+      expect.objectContaining({ attivo: true, titolo: 'Auguri nuovi' }),
+    );
+  });
+
+  it('un avviso già acceso si salva senza conferma, con ora ed email nuove', async () => {
+    emailAlGiorno = 10;
+    await apriModulo('natale');
+    expect(screen.queryByText(/anno prossimo/)).toBeNull();
+    await fireEvent.press(
+      screen.getByLabelText(/^A che ora parte.*15 minuti|15 minuti.*[Pp]iù|^Più/),
+    );
+    await fireEvent.press(screen.getByTestId('interruttore-email'));
+    await premiSalva();
+    await waitFor(() => expect(router.back).toHaveBeenCalled());
+    expect(salva).toHaveBeenCalledWith(expect.objectContaining({ ora: '09:15', email: true }));
+  });
+
+  it('mentre salva: un tocco solo, campi fermi e l’uscita non promette niente', async () => {
+    await apriModulo();
+    await scrivi('titolo', 'Un altro titolo');
+    let rispondi: (e: Esito) => void = () => {};
+    salva.mockImplementationOnce(() => new Promise<Esito>((r) => (rispondi = r)));
+    const pulsante = screen.getByTestId('salva-avviso');
+    await act(async () => {
+      void fireEvent.press(pulsante);
+      void fireEvent.press(pulsante);
+    });
+    expect(salva).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('campo-titolo').props.editable).toBe(false);
+    expect(mockUscita.ferma).toBe(true);
+    await act(async () => mockUscita.prova({ repeat: jest.fn() }));
+    expect(screen.queryByTestId('esci-senza-salvare')).toBeNull();
+    await act(async () => rispondi(errore('mai_visto')));
+    expect(screen.getByTestId('campo-titolo').props.editable).toBe(true);
+    expect(screen.getByTestId('campo-titolo').props.value).toBe('Un altro titolo');
+  });
+
+  it('salvato mentre si guarda un’altra scheda: resta qui e non è più "da salvare"', async () => {
+    await apriModulo();
+    await scrivi('titolo', 'Un altro titolo');
+    mockNavigazione.isFocused.mockReturnValueOnce(false);
+    await premiSalva();
+    await waitFor(() => expect(mockUscita.ferma).toBe(false));
+    expect(router.back).not.toHaveBeenCalled();
+    expect(screen.getByTestId('campo-titolo').props.value).toBe('Un altro titolo');
+  });
+
+  it.each([
+    ['compleanno', 'titolo_non_valido', /^Il titolo va da 3/],
+    ['compleanno', 'testo_non_valido', /^Il testo va da 10/],
+    ['compleanno', 'ora_non_valida', /^Gli avvisi partono tra/],
+    ['compleanno', 'sconto_non_valido', /^Dal 5 al 50 per cento/],
+    ['assenza', 'settimane_non_valide', 'Un numero da 3 a 26.'],
+  ])('%s: %s dal server va sotto il campo', async (tipo, hint, testo) => {
+    await apriModulo(tipo);
+    await scrivi('titolo', 'Un altro titolo');
+    salva.mockReturnValueOnce(errore(hint));
+    await premiSalva();
+    expect(await screen.findByText(testo)).toBeTruthy();
+    expect(router.back).not.toHaveBeenCalled();
+  });
+
+  it('cambiato da un altro e non si riesce a rileggere: non dice di mostrare i valori nuovi', async () => {
+    await apriModulo();
+    await scrivi('titolo', 'Il mio titolo');
+    salva.mockReturnValueOnce(errore('contenuto_cambiato'));
+    erroreLettura = { code: 'P0001', message: 'no' };
+    await premiSalva();
+    expect(await screen.findByText(/i valori nuovi non si leggono/)).toBeTruthy();
+    expect(screen.queryByText(/Adesso vedi/)).toBeNull();
+    expect(screen.getByTestId('campo-titolo').props.value).toBe('Il mio titolo');
+  });
+
+  it('caduta la rete non si salva; quando torna si salva quello che era scritto', async () => {
+    await apriModulo();
+    await scrivi('titolo', 'Un altro titolo');
+    erroreLettura = new TypeError('Network request failed');
+    await act(async () => segnaEsitoLettura(erroreLettura));
+    await premiSalva();
+    expect(salva).not.toHaveBeenCalled();
+    erroreLettura = null;
+    await act(async () => jest.advanceTimersByTimeAsync(11_000));
+    await premiSalva();
+    await waitFor(() => expect(router.back).toHaveBeenCalled());
+    expect(salva).toHaveBeenCalledWith(expect.objectContaining({ titolo: 'Un altro titolo' }));
+  });
+
+  it('una lettura più nuova si vede, se qui non si è cambiato niente', async () => {
+    const client = await apriModulo();
+    pronti = pronti.map((p) => ({ ...p, titolo: 'Di un altro', versione: 'v2' }));
+    await act(async () => client.invalidateQueries());
+    await waitFor(() => expect(screen.getByTestId('campo-titolo').props.value).toBe('Di un altro'));
+  });
+
+  it('dice a chi non arriva e quanti al mese, come nel database', async () => {
+    await apriModulo('assenza');
+    expect(screen.getByText(/chi manca già da più tempo non lo riceve/)).toBeTruthy();
+    expect(screen.getByText(/Lo staff e chi ha meno di 14 anni.*al massimo 2 avvisi/)).toBeTruthy();
+    await screen.unmount();
+    perCliente = 1;
+    await apriModulo('assenza');
+    expect(screen.getByText(/al massimo un avviso in 30 giorni/)).toBeTruthy();
   });
 
   it('risposta persa ma salvataggio arrivato: torna indietro', async () => {

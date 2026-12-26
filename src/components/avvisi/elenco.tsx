@@ -1,7 +1,7 @@
 // Avvisi (schermata 33): i cinque avvisi pronti. Toccando la riga si cambiano; la levetta li accende
 // e li spegne. Accendere scrive a molte persone, quindi prima si rilegge il testo in un pannello;
 // spegnere è subito. Senza rete si guarda e basta.
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -9,14 +9,13 @@ import { AvvisoInLinea } from '@/components/avviso';
 import { ErroreSezione } from '@/components/home/sezione';
 import { Icona, type NomeIcona } from '@/components/icona';
 import { Levetta } from '@/components/interruttore';
-import { PannelloDalBasso } from '@/components/pannello';
-import { Pulsante } from '@/components/pulsante';
 import { GruppoRighe } from '@/components/riga';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Etichetta, Testo, Titolo } from '@/components/testo';
 import {
   erroreAvviso,
   nomePronto,
+  stessoAvviso,
   testoDaQuando,
   testoQuandoParte,
   testoSenzaReteAvvisi,
@@ -24,6 +23,7 @@ import {
   useMinutoSalone,
   useSalvaAvvisoPronto,
   useSoloLettura,
+  useVerificaAvviso,
   type AvvisoPronto,
   type TipoPronto,
 } from '@/lib/gestionale';
@@ -31,7 +31,7 @@ import { ColonnaGestionale } from '@/lib/navigazione/colonna-gestionale';
 import { tema } from '@/theme';
 import { useInColonna } from '@/theme/scala-sito';
 
-import { AnteprimaAvviso } from './anteprima';
+import { PannelloAccendi } from './accendi';
 
 const icona: Record<TipoPronto, NomeIcona> = {
   compleanno: 'compleanno',
@@ -41,31 +41,27 @@ const icona: Record<TipoPronto, NomeIcona> = {
   assenza: 'orario',
 };
 
-const apri = (tipo: TipoPronto) =>
-  router.push({ pathname: '/avvisi/pronti/[tipo]', params: { tipo } });
-
 export function ElencoAvvisi() {
   const lettura = useAvvisiSalone();
   const soloLettura = useSoloLettura();
   const salvataggio = useSalvaAvvisoPronto();
-  const orologio = useMinutoSalone();
+  const orologio = useMinutoSalone(useIsFocused());
+  const verifica = useVerificaAvviso();
   const [daAccendere, setDaAccendere] = useState<AvvisoPronto | null>(null);
-  // Mentre il pannello si chiude resta il contenuto di prima.
-  const [ultimo, setUltimo] = useState<AvvisoPronto | null>(null);
-  if (daAccendere && daAccendere !== ultimo) setUltimo(daAccendere);
   const [esito, setEsito] = useState<{ testo: string; tipo: 'errore' | 'informazione' } | null>(
     null,
   );
   const occupato = useRef(false);
-  const inCorso = salvataggio.isPending ? salvataggio.variables.tipo : null;
+  /** Dal tocco all'esito, verifica compresa. */
+  const [inCorso, setInCorso] = useState<{ tipo: TipoPronto; attivo: boolean } | null>(null);
 
   async function cambia(avviso: AvvisoPronto, attivo: boolean) {
     if (occupato.current) return;
     occupato.current = true;
+    setInCorso({ tipo: avviso.tipo, attivo });
     setEsito(null);
-    try {
-      await salvataggio.mutateAsync({ ...avviso, attivo });
-      const nome = `“${nomePronto[avviso.tipo]}”`;
+    const nome = `“${nomePronto[avviso.tipo]}”`;
+    const riuscito = () =>
       setEsito({
         tipo: 'informazione',
         testo: attivo
@@ -77,8 +73,19 @@ export function ElencoAvvisi() {
               .join(' ')
           : `${nome} è spento.`,
       });
+    try {
+      await salvataggio.mutateAsync({ ...avviso, attivo });
+      riuscito();
     } catch (errore) {
       const e = erroreAvviso(errore);
+      if (e.azione === 'incerto') {
+        // La risposta si è persa, ma il salvataggio può essere arrivato.
+        const adesso = await verifica(avviso.tipo);
+        if (adesso && stessoAvviso(adesso, { ...avviso, attivo })) {
+          riuscito();
+          return;
+        }
+      }
       setEsito({
         tipo: 'errore',
         testo:
@@ -88,11 +95,16 @@ export function ElencoAvvisi() {
       });
     } finally {
       occupato.current = false;
+      setInCorso(null);
       setDaAccendere(null);
     }
   }
 
-  const daQuando = ultimo && testoDaQuando(ultimo.tipo, ultimo.ora, orologio.adesso, orologio.fuso);
+  function apri(tipo: TipoPronto) {
+    // Al ritorno l'esito di prima potrebbe non essere più vero.
+    setEsito(null);
+    router.push({ pathname: '/avvisi/pronti/[tipo]', params: { tipo } });
+  }
 
   return (
     <ColonnaGestionale testID="avvisi" soloTesto={lettura.data === undefined && !lettura.isError}>
@@ -115,10 +127,14 @@ export function ElencoAvvisi() {
               key={avviso.tipo}
               avviso={avviso}
               // Mentre si salva la levetta mostra già la scelta nuova.
-              acceso={inCorso === avviso.tipo ? salvataggio.variables!.attivo : avviso.attivo}
-              ferma={soloLettura || inCorso !== null}
+              acceso={inCorso?.tipo === avviso.tipo ? inCorso.attivo : avviso.attivo}
+              // Mentre se ne salva uno le altre restano attive (sul sito perderebbero il fuoco): il
+              // secondo tocco lo ferma `occupato`.
+              ferma={soloLettura}
               separatore={i < tutti.length - 1}
+              onApri={() => apri(avviso.tipo)}
               onCambia={(attivo) => {
+                if (occupato.current) return;
                 if (attivo) setDaAccendere(avviso);
                 else void cambia(avviso, false);
               }}
@@ -136,40 +152,19 @@ export function ElencoAvvisi() {
           </View>
         </GruppoSkeleton>
       )}
-      <PannelloDalBasso
-        visibile={daAccendere !== null}
+      <PannelloAccendi
+        avviso={daAccendere}
+        orologio={orologio}
+        inCorso={inCorso !== null}
+        fermo={soloLettura}
+        altro="Cambia il testo"
+        onAccendi={(avviso) => void cambia(avviso, true)}
+        onAltro={(avviso) => {
+          setDaAccendere(null);
+          apri(avviso.tipo);
+        }}
         onChiudi={() => setDaAccendere(null)}
-        chiudibile={!salvataggio.isPending}
-        titolo="Lo accendo?"
-      >
-        {ultimo ? (
-          <View style={{ gap: tema.spazio.m }} testID="pannello-accendi">
-            <AnteprimaAvviso avviso={ultimo} />
-            <Testo colore="testoSecondario">
-              {[`${testoQuandoParte(ultimo)}.`, daQuando].filter(Boolean).join(' ')}
-            </Testo>
-            <Pulsante
-              titolo="Sì, accendi"
-              inCaricamento={salvataggio.isPending}
-              disattivato={soloLettura}
-              onPress={() => {
-                if (daAccendere) void cambia(daAccendere, true);
-              }}
-              testID="conferma-accendi"
-            />
-            <Pulsante
-              titolo="Cambia il testo"
-              variante="secondario"
-              disattivato={salvataggio.isPending}
-              onPress={() => {
-                if (!daAccendere) return;
-                setDaAccendere(null);
-                apri(daAccendere.tipo);
-              }}
-            />
-          </View>
-        ) : null}
-      </PannelloDalBasso>
+      />
     </ColonnaGestionale>
   );
 }
@@ -179,12 +174,14 @@ function RigaAvviso({
   acceso,
   ferma,
   separatore,
+  onApri,
   onCambia,
 }: {
   avviso: AvvisoPronto;
   acceso: boolean;
   ferma: boolean;
   separatore: boolean;
+  onApri: () => void;
   onCambia: (attivo: boolean) => void;
 }) {
   // Con il testo grande o lo zoom icona, testo e levetta vanno uno sotto l'altro: accanto spezzavano
@@ -210,7 +207,7 @@ function RigaAvviso({
     >
       <Pressable
         testID={`avviso-${avviso.tipo}`}
-        onPress={() => apri(avviso.tipo)}
+        onPress={onApri}
         accessibilityRole="button"
         accessibilityLabel={`${nome}, ${quando}`}
         accessibilityHint="Apre testo e orario"
