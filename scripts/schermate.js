@@ -991,6 +991,19 @@ const lavoriSalone = Array.from({ length: 11 }, (_, i) => {
   };
 });
 
+/** "I nostri lavori" come li vedono i clienti: più foto di quelle che stanno in uno schermo. */
+const lavoriClienti = Array.from({ length: 24 }, (_, i) => ({
+  ...lavoriSalone[i % 3],
+  id: `1a000002-0000-4000-8000-0000000000${String(i).padStart(2, '0')}`,
+  file: `lavori/pubblico${i}.webp`,
+  larghezza: [1080, 1440, 1200, 1080][i % 4],
+  altezza: [1440, 1080, 1200, 1350][i % 4],
+}));
+const filtriLavori = {
+  categorie: categorieSalone.lavori.map(({ id, nome }) => ({ id, nome })),
+  barbieri: barbieri.map(({ id, nome }) => ({ id, nome })),
+};
+
 /** Scritta nei metadati della foto scelta: il backend finto rifiuta un caricamento che la contiene. */
 const posizioneNellaFoto = 'GPS 40.7812 14.6374 Pixel 9';
 
@@ -1061,6 +1074,14 @@ const schermate = [
   { nome: 'home-visitatore', percorso: '/' },
   { nome: 'home-visitatore-caricamento', percorso: '/', stato: 'attesa' },
   { nome: 'home-visitatore-errore', percorso: '/', stato: 'errore' },
+  { nome: 'lavori-visitatore', percorso: '/lavori' },
+  { nome: 'lavori', percorso: '/lavori', cliente: true, azione: scegliBarbiereLavori },
+  { nome: 'lavori-caricamento', percorso: '/lavori', cliente: true, stato: 'attesa-lavori' },
+  { nome: 'lavori-errore', percorso: '/lavori', cliente: true, stato: 'errore-lavori' },
+  { nome: 'lavori-vuoti', percorso: '/lavori', stato: 'senza-lavori' },
+  { nome: 'lavoro', percorso: `/lavori/${lavoriClienti[0].id}`, cliente: true },
+  { nome: 'lavoro-largo', percorso: `/lavori/${lavoriClienti[1].id}` },
+  { nome: 'lavoro-tolto', percorso: `/lavori/${lavoriClienti[0].id}`, stato: 'senza-lavori' },
   { nome: 'benvenuto', percorso: '/accesso' },
   { nome: 'accesso-email', percorso: '/accesso/email' },
   { nome: 'accesso-email-errore', percorso: '/accesso/email', azione: accessoSbagliato },
@@ -1109,6 +1130,7 @@ const schermate = [
   { nome: 'home-cliente-errore', percorso: '/', cliente: true, stato: 'errore' },
   { nome: 'prenota', percorso: '/prenota', cliente: true },
   { nome: 'prenota-caricamento', percorso: '/prenota', cliente: true, stato: 'attesa' },
+  { nome: 'prenota-con', percorso: `/prenota?barbiere=${barbieri[0].id}`, cliente: true },
   {
     // Il servizio già in programma: il pannello con "Vedi l'appuntamento".
     nome: 'prenota-gia-prenotato',
@@ -2300,6 +2322,11 @@ async function datiSbagliati(pagina) {
   await pagina.evaluate(() => document.activeElement?.blur());
 }
 
+async function scegliBarbiereLavori(pagina) {
+  await pagina.getByRole('radio', { name: barbieri[1].nome, exact: true }).click();
+  await pagina.getByRole('button', { name: `Prenota con ${barbieri[1].nome}` }).waitFor();
+}
+
 async function giraLaCarta(pagina) {
   await pagina.getByRole('button', { name: /^Carta fedeltà/ }).click();
   await pagina.getByRole('button', { name: /^Retro della carta/ }).waitFor();
@@ -2596,6 +2623,33 @@ async function backendFinto(contesto, stato, ruolo, inSospeso) {
         return rispondiJson(route, { message: 'non disponibile' }, 503);
       const lavori = stato === 'senza-lavori' ? [] : lavoriSalone;
       return rispondiJson(route, { lavori, dopo: null, totale: lavori.length, orfani: [] });
+    }
+    if (tabella === 'rpc/elenco_lavori') {
+      if (stato === 'attesa-lavori') return lasciaInSospeso(richiesta);
+      if (stato === 'errore-lavori')
+        return rispondiJson(route, { message: 'non disponibile' }, 503);
+      if (stato === 'senza-lavori') {
+        return rispondiJson(route, { lavori: [], dopo: null, categorie: [], barbieri: [] });
+      }
+      const { barbiere } = richiesta.postDataJSON() ?? {};
+      const lavori = lavoriClienti.filter((l) => !barbiere || l.barbiere_id === barbiere);
+      return rispondiJson(route, { lavori, dopo: null, ...filtriLavori });
+    }
+    if (tabella === 'lavori') {
+      const id = url.searchParams.get('id')?.replace('eq.', '');
+      const l = stato === 'senza-lavori' ? null : lavoriClienti.find((x) => x.id === id);
+      const riga = l && {
+        ...l,
+        categoria_id: categorieSalone.lavori.find((c) => c.nome === l.categoria)?.id ?? null,
+        barbieri: l.barbiere_id && { id: l.barbiere_id, nome: l.barbiere, attivo: true },
+      };
+      return rispondiJson(route, riga ? [riga] : []);
+    }
+    if (tabella === 'categorie') {
+      return rispondiJson(
+        route,
+        categorieSalone.lavori.map(({ id, nome }) => ({ id, nome })),
+      );
     }
     if (tabella === 'rpc/anteprima_carta_fedelta') {
       return rispondiJson(route, { con_app: 11, senza_app: 3, timbri_persi: 9 });
