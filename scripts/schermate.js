@@ -765,7 +765,17 @@ function schedaCliente(id, ruolo) {
           servizio: servizi[0].nome,
         },
     carta: cartaFinta(id),
-    candidati: null,
+    candidati:
+      senzaApp && ruolo !== 'barbiere'
+        ? [
+            {
+              id: schedaPiena,
+              nome: 'Massimiliano',
+              cognome: 'Della Valle Montefusco',
+              telefono_finale: '567',
+            },
+          ]
+        : null,
   };
 }
 // L'elenco dei clienti (elenco_clienti): 412 in tutto, una pagina di 50 con premi, mancati, senza
@@ -798,7 +808,8 @@ function elencoClienti({ testo, filtro }) {
     (c) =>
       `${c.nome} ${c.cognome}`.toLowerCase().includes(cercato) &&
       (filtro !== 'premio_pronto' || c.premi_pronti > 0) &&
-      (filtro !== 'senza_app' || c.tipo === 'senza_app'),
+      (filtro !== 'senza_app' || c.tipo === 'senza_app') &&
+      (filtro !== 'con_app' || c.tipo === 'app'),
   );
   const intero = !cercato && filtro === 'tutti';
   return {
@@ -1384,6 +1395,55 @@ const schermate = [
         .first()
         .click();
       await pagina.getByTestId('conferma-premio').waitFor();
+    },
+  },
+  // Collega a un account: scelta con ricerca, conferma con i timbri che si perdono, sovrapposti, esito.
+  {
+    nome: 'gestionale-collega',
+    percorso: `/clienti/collega?scheda=${schedaSenzaApp}`,
+    staff: 'proprietario',
+    azione: async (pagina) => {
+      await pagina.getByTestId('cerca-account').fill('Esposito');
+      // Non per nome: sotto può esserci l'elenco dei clienti, nascosto, con le stesse persone.
+      await pagina.locator('[data-testid^="account-d2"]').first().waitFor();
+    },
+  },
+  {
+    nome: 'gestionale-collega-conferma',
+    percorso: `/clienti/collega?scheda=${schedaSenzaApp}`,
+    staff: 'proprietario',
+    azione: (pagina) => pagina.getByTestId(`account-${schedaPiena}`).click(),
+  },
+  {
+    nome: 'gestionale-collega-sovrapposti',
+    percorso: `/clienti/collega?scheda=${schedaSenzaApp}`,
+    staff: 'proprietario',
+    stato: 'sovrapposti',
+    azione: async (pagina) => {
+      await pagina.getByTestId(`account-${schedaPiena}`).click();
+      await pagina.getByTestId('collega').click();
+      await pagina.getByText('Apri e sposta').first().waitFor();
+    },
+  },
+  {
+    nome: 'gestionale-collega-presenza',
+    percorso: `/clienti/collega?scheda=${schedaSenzaApp}`,
+    staff: 'proprietario',
+    stato: 'presenza',
+    azione: async (pagina) => {
+      await pagina.getByTestId(`account-${schedaPiena}`).click();
+      await pagina.getByTestId('collega').click();
+      await pagina.getByText('Segna se è venuto').first().waitFor();
+    },
+  },
+  {
+    nome: 'gestionale-collega-fatto',
+    percorso: `/clienti/collega?scheda=${schedaSenzaApp}`,
+    staff: 'proprietario',
+    azione: async (pagina) => {
+      await pagina.getByTestId(`account-${schedaPiena}`).click();
+      await pagina.getByTestId('collega').click();
+      await pagina.getByTestId('collegato').waitFor();
     },
   },
   { nome: 'gestionale-cliente-non-trovato', percorso: '/clienti/boh', staff: 'proprietario' },
@@ -2101,6 +2161,29 @@ async function backendFinto(contesto, stato, ruolo, inSospeso) {
       return scheda
         ? rispondiJson(route, scheda)
         : rispondiJson(route, { code: 'P0001', hint: 'non_trovato', message: 'non trovato' }, 400);
+    }
+    if (tabella === 'rpc/salone_collega_cliente') {
+      return stato === 'sovrapposti' || stato === 'presenza'
+        ? rispondiJson(
+            route,
+            {
+              code: 'P0001',
+              hint: stato === 'presenza' ? 'presenza_da_confermare' : 'appuntamenti_sovrapposti',
+              message: 'Ha due appuntamenti alla stessa ora',
+              details: JSON.stringify([
+                {
+                  scheda: idMarco,
+                  cliente: idMarco,
+                  inizio:
+                    stato === 'presenza'
+                      ? '2026-12-09T08:15:00+00:00'
+                      : '2026-12-16T10:15:00+00:00',
+                },
+              ]),
+            },
+            400,
+          )
+        : rispondiJson(route, { appuntamenti: 3, staccati: 1, timbri: 0, premi: 1, persi: 3 });
     }
     if (tabella === 'rpc/storico_cliente') {
       const { cliente, prima_di: primaDi } = richiesta.postDataJSON() ?? {};

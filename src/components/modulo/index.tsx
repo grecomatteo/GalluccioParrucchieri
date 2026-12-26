@@ -27,6 +27,11 @@ export type PropsModulo = {
   conTestata?: boolean;
   /** Quando cambia (e c'è), la pagina torna in cima: lì è comparso l'esito di un'azione. */
   inCimaQuando?: unknown;
+  /**
+   * Quando cambia (e c'è), la pagina va in fondo: lì è comparso perché il salvataggio non è
+   * riuscito, e chi ha toccato il pulsante da metà pagina non lo vedrebbe.
+   */
+  inFondoQuando?: unknown;
 };
 
 export function SchermataModulo({
@@ -36,11 +41,15 @@ export function SchermataModulo({
   soloTesto,
   conTestata = false,
   inCimaQuando,
+  inFondoQuando,
 }: PropsModulo) {
   const scorrevole = useRef<ComponentRef<typeof KeyboardAwareScrollView>>(null);
   useEffect(() => {
     if (inCimaQuando) scorrevole.current?.scrollTo({ y: 0, animated: false });
   }, [inCimaQuando]);
+  useEffect(() => {
+    if (inFondoQuando) scorrevole.current?.scrollToEnd({ animated: false });
+  }, [inFondoQuando]);
   const margini = useSafeAreaInsets();
   const inFondo = spazioInFondo ?? margini.bottom;
   // I campi scorrono sotto il bordo della barra di stato, non sotto l'ora (src/components/zona-sicura).
@@ -52,6 +61,12 @@ export function SchermataModulo({
         bottomOffset={tema.misura.pulsantePrincipale + tema.spazio.xl}
         keyboardShouldPersistTaps="handled"
         tabIndex={soloTesto && Platform.OS === 'web' ? 0 : undefined}
+        // Sul sito il campo attivo si ferma sopra la barra del menu, che galleggia in basso.
+        style={
+          Platform.OS === 'web' && spazioInFondo && !piede
+            ? ({ scrollPaddingBottom: spazioInFondo } as object)
+            : undefined
+        }
         contentContainerStyle={{
           // Sul sito e sul tablet il modulo resta una colonna da leggere, centrata (DESIGN.md).
           width: '100%',

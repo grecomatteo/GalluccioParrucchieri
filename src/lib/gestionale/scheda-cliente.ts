@@ -33,6 +33,18 @@ export type SchedaCliente = {
   mancati: number;
   prossimo: { id: string; inizio: string; barbiere: string; servizio: string } | null;
   carta: CartaCliente;
+  /**
+   * Gli account con lo stesso telefono, per collegare la scheda. Null quando non si collega: ha già
+   * l'app, o chi guarda non è il proprietario.
+   */
+  candidati: Candidato[] | null;
+};
+
+export type Candidato = {
+  id: string;
+  nome: string;
+  cognome: string | null;
+  telefonoFinale: string | null;
 };
 
 export type RigaStoria = { chiave: string; quando: string } & (
@@ -111,6 +123,23 @@ function prossimo(v: unknown): SchedaCliente['prossimo'] {
   };
 }
 
+function candidati(v: unknown): Candidato[] | null {
+  if (!Array.isArray(v)) return null;
+  return v.flatMap((x): Candidato[] => {
+    const o = oggetto(x);
+    const id = testo(o?.id);
+    if (!o || !id) return [];
+    return [
+      {
+        id,
+        nome: testo(o.nome) ?? 'Cliente',
+        cognome: testo(o.cognome),
+        telefonoFinale: testo(o.telefono_finale),
+      },
+    ];
+  });
+}
+
 export function daJsonScheda(json: unknown): SchedaCliente {
   const o = oggetto(json);
   const id = testo(o?.id);
@@ -129,6 +158,7 @@ export function daJsonScheda(json: unknown): SchedaCliente {
     mancati: intero(o.mancati) ?? 0,
     prossimo: prossimo(o.prossimo),
     carta,
+    candidati: tipo === 'senza_app' ? candidati(o.candidati) : null,
   };
 }
 

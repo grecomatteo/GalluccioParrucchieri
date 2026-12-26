@@ -23,6 +23,7 @@ export default function ClienteDelSalone() {
         attiva={useIsFocused()}
         onIndietro={() => tornaIndietro('/clienti')}
         onPrenota={(cliente) => router.push({ pathname: '/clienti/prenota', params: { cliente } })}
+        onCollega={(scheda) => router.push({ pathname: '/clienti/collega', params: { scheda } })}
         onLeggiQr={() => router.push('/clienti/leggi-qr')}
       />
     </>
