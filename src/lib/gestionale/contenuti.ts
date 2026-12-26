@@ -187,8 +187,12 @@ export class InvioFoto {
     for (const a of this.ascoltatori) a();
   }
 
-  /** Un'altra foto: il file di quella di prima si cancella. Non parte ancora. */
+  /**
+   * Un'altra foto: il file di quella di prima si cancella. Non parte ancora. A modulo chiuso non fa
+   * niente: chi esce mentre la foto si prepara non deve lasciarne una sul server.
+   */
   scegli(foto: FotoScelta) {
+    if (this.chiuso) return;
     this.scarta();
     this.foto = foto;
     this.segna('fermo');
@@ -225,6 +229,7 @@ export class InvioFoto {
 
   /** Comincia a caricare senza aspettare; un errore lo dice lo stato. */
   parti() {
+    if (this.chiuso) return;
     this.arrivata().catch(() => {});
   }
 

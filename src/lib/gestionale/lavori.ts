@@ -205,14 +205,31 @@ export async function pubblicaLavoro(
   }
 }
 
-export async function togliLavoro(client: ClientSupabase, id: string): Promise<void> {
-  const { data, error } = await client.rpc('togli_lavoro', { lavoro: id });
+/**
+ * Toglie il lavoro e poi il suo file. Risponde i file rimasti: il lavoro non si vede più, ma il loro
+ * indirizzo è ancora aperto, e chi compare può averne chiesto la cancellazione.
+ */
+export async function togliLavoro(
+  client: ClientSupabase,
+  lavoro: Pick<LavoroSalone, 'id' | 'file' | 'foto'>,
+): Promise<string[]> {
+  const { data, error } = await client.rpc('togli_lavoro', { lavoro: lavoro.id });
   if (error) throw error;
   const file = oggetto(data)?.file;
-  const percorsi = Array.isArray(file) ? file.filter((f) => typeof f === 'string') : [];
-  // Il file va tolto adesso: chi compare può averlo chiesto. Se non riesce nemmeno la seconda volta
-  // lo toglie la pulizia degli orfani.
-  if (!(await cancellaFoto(client, percorsi))) await cancellaFoto(client, percorsi);
+  const detti = Array.isArray(file) ? file.filter((f) => typeof f === 'string') : [];
+  // Anche i file che l'app conosce già: se la prima risposta si è persa, la seconda è vuota.
+  return cancellaFileRimasti(client, [...new Set([...detti, lavoro.file, lavoro.foto])]);
+}
+
+/** Due tentativi. Se non bastano lo si dice, e li riprova anche la pulizia degli orfani. */
+export async function cancellaFileRimasti(
+  client: ClientSupabase,
+  percorsi: string[],
+): Promise<string[]> {
+  for (let volta = 0; volta < 2; volta++) {
+    if (await cancellaFoto(client, percorsi)) return [];
+  }
+  return percorsi;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -312,12 +329,20 @@ export function useTogliLavoro() {
   const client = useQueryClient();
   const idUtente = useSessione().sessione?.user.id ?? null;
   return useMutation({
-    mutationFn: async (id: string) => {
+    /** `rimasti`: il lavoro è già tolto, mancano solo questi file. */
+    mutationFn: async ({ lavoro, rimasti }: { lavoro: LavoroSalone; rimasti: string[] }) => {
       controllaRete();
-      return togliLavoro(supabase(), id);
+      return rimasti.length > 0
+        ? cancellaFileRimasti(supabase(), rimasti)
+        : togliLavoro(supabase(), lavoro);
     },
-    onSettled: (_r, errore, id) =>
-      dopoLaScrittura(client, idUtente, errore, (pagine) => senzaLavoro(pagine, id)),
+    onSettled: (rimasti, errore, { lavoro }) => {
+      dopoLaScrittura(client, idUtente, errore, (pagine) => senzaLavoro(pagine, lavoro.id));
+      // Rileggendo l'elenco parte anche la pulizia degli orfani (file caricati da più di un'ora).
+      if (rimasti && rimasti.length > 0 && idUtente) {
+        void client.invalidateQueries({ queryKey: chiaviGestionale.lavori(idUtente) });
+      }
+    },
   });
 }
 
