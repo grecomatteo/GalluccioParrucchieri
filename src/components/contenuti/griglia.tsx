@@ -30,6 +30,13 @@ export function useGriglia() {
   };
 }
 
+/** Un'azione nella testata della griglia ("Tipi di taglio"): in riga con i testi. */
+export const stileAzioneTestata = {
+  alignSelf: 'flex-start',
+  maxWidth: '100%',
+  paddingHorizontal: 0,
+} as const;
+
 const stileTessera = {
   aspectRatio: 1,
   borderRadius: tema.raggio.controllo,

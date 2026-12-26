@@ -18,12 +18,23 @@ export type PropsCampoPrezzo = Omit<
   centesimi: number | null;
   /** Centesimi interi, o null se il testo scritto non è un prezzo. */
   onCambia: (centesimi: number | null) => void;
+  /** Da quanti centesimi vale: 0 (anche gratis) se non si dice. */
+  minimo?: number;
+  massimo?: number;
 };
 
-export function CampoPrezzo({ centesimi, onCambia, errore, onBlur, ...props }: PropsCampoPrezzo) {
+export function CampoPrezzo({
+  centesimi,
+  onCambia,
+  minimo,
+  massimo,
+  errore,
+  onBlur,
+  ...props
+}: PropsCampoPrezzo) {
   const [testo, setTesto] = useState(centesimi === null ? '' : testoPrezzo(centesimi));
   const [toccato, setToccato] = useState(false);
-  const letto = leggiPrezzo(testo);
+  const letto = leggiPrezzo(testo, minimo, massimo);
   // Se il prezzo cambia da fuori (arriva dal database, il modulo torna com'era) il testo lo segue;
   // non se è il prezzo che si sta già scrivendo ("22,5" resta com'è, vale 2250).
   const [ricevuto, setRicevuto] = useState(centesimi);
@@ -41,7 +52,7 @@ export function CampoPrezzo({ centesimi, onCambia, errore, onBlur, ...props }: P
       inputMode="decimal"
       onChangeText={(nuovo) => {
         setTesto(nuovo);
-        const risultato = leggiPrezzo(nuovo);
+        const risultato = leggiPrezzo(nuovo, minimo, massimo);
         onCambia(risultato.ok ? risultato.centesimi : null);
       }}
       onBlur={(evento) => {

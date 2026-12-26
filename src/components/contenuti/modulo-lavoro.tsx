@@ -5,22 +5,19 @@
 import * as Crypto from 'expo-crypto';
 import { router, useNavigation } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
-import { Foto } from '@/components/foto';
 import { GruppoScelte } from '@/components/gruppo-scelte';
 import { ErroreSezione } from '@/components/home/sezione';
-import { Icona } from '@/components/icona';
 import { Interruttore } from '@/components/interruttore';
 import { PannelloDalBasso } from '@/components/pannello';
-import { Pillola } from '@/components/pillola';
 import { Pulsante } from '@/components/pulsante';
 import { RigaSelezionabile } from '@/components/riga-selezionabile';
 import { Contenitore } from '@/components/salone/elenco-servizi';
 import { PermessoFotocamera, PulsantiFoto, usePrendiFoto } from '@/components/salone/prendi-foto';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Etichetta, Testo, Titolo } from '@/components/testo';
+import { Testo, Titolo } from '@/components/testo';
 import {
   categorieSceglibili,
   erroreContenuto,
@@ -44,6 +41,8 @@ import {
 import { misuraFotoLavoro } from '@/lib/gestionale/foto';
 import { useSalone } from '@/lib/salone';
 import { tema } from '@/theme';
+
+import { Anteprima, Domanda, Pillole, TestoInvio } from './campi';
 
 const elencoFoto = '/salone/foto';
 
@@ -241,6 +240,8 @@ function Modulo({
           foto={foto ? foto.foto : lavoro}
           locale={foto !== null}
           preparando={preparando}
+          invito="Un taglio appena finito, con una buona luce."
+          descrizione="La foto del lavoro"
         />
         {nuovo && !incerto ? (
           <PulsantiFoto
@@ -374,132 +375,6 @@ function Modulo({
         </View>
       </PannelloDalBasso>
     </Contenitore>
-  );
-}
-
-/** La foto intera, con le sue proporzioni, senza mai prendere più di mezzo schermo. */
-function Anteprima({
-  foto,
-  locale,
-  preparando,
-}: {
-  foto: { larghezza: number; altezza: number; uri?: string; foto?: string } | null;
-  locale: boolean;
-  preparando: boolean;
-}) {
-  const { width, height } = useWindowDimensions();
-  const spazio = Math.min(width, tema.larghezza.lettura) - 2 * tema.spazio.margineSchermata;
-  const alta = Math.max(tema.misura.avatarGrande * 2, height / 2);
-  if (preparando) {
-    return (
-      <GruppoSkeleton etichetta="Preparo la foto">
-        <View testID="foto-in-preparazione">
-          <Skeleton altezza={Math.min(alta, spazio)} raggio="riga" />
-        </View>
-      </GruppoSkeleton>
-    );
-  }
-  if (!foto) {
-    return (
-      <View
-        testID="foto-da-scegliere"
-        style={{
-          minHeight: tema.misura.avatarGrande * 2,
-          borderRadius: tema.raggio.riga,
-          borderWidth: 1,
-          borderStyle: 'dashed',
-          borderColor: tema.colori.oro,
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: tema.spazio.s,
-          padding: tema.spazio.m,
-        }}
-      >
-        <Icona nome="immagine" colore="oro" misura="tessera" decorativa />
-        <Testo colore="testoSecondario" style={{ textAlign: 'center' }}>
-          Un taglio appena finito, con una buona luce.
-        </Testo>
-      </View>
-    );
-  }
-  const proporzione = foto.larghezza / foto.altezza;
-  const larghezza = Math.min(spazio, alta * proporzione);
-  return (
-    <View accessible accessibilityRole="image" accessibilityLabel="La foto del lavoro">
-      <Foto
-        percorso={(locale ? foto.uri : foto.foto) ?? ''}
-        locale={locale}
-        larghezza={larghezza}
-        proporzione={proporzione}
-        style={{ width: larghezza, alignSelf: 'center', borderRadius: tema.raggio.riga }}
-        testID="anteprima-foto"
-      />
-    </View>
-  );
-}
-
-/** Che cosa fa la foto mentre si compila il resto. Il fallimento non blocca: si riprova pubblicando. */
-function TestoInvio({ stato }: { stato: ReturnType<typeof useInvioFoto>['stato'] }) {
-  const testo =
-    stato === 'in_corso'
-      ? 'La foto sta salendo: intanto scegli il resto.'
-      : stato === 'arrivata'
-        ? 'Foto pronta.'
-        : stato === 'fallito'
-          ? 'La foto non è partita: riproviamo quando pubblichi.'
-          : null;
-  if (!testo) return null;
-  return (
-    <Testo stile="secondario" accessibilityLiveRegion="polite" testID="stato-foto">
-      {testo}
-    </Testo>
-  );
-}
-
-function Domanda({
-  titolo,
-  errore,
-  children,
-}: {
-  titolo: string;
-  errore: string | undefined;
-  children: React.ReactNode;
-}) {
-  return (
-    <View style={{ gap: tema.spazio.s }}>
-      <Etichetta>{titolo}</Etichetta>
-      {children}
-      {errore ? <AvvisoInLinea tipo="errore">{errore}</AvvisoInLinea> : null}
-    </View>
-  );
-}
-
-function Pillole<Id extends string | null>({
-  nome,
-  voci,
-  scelta,
-  onScegli,
-}: {
-  nome: string;
-  voci: readonly { id: Id; nome: string }[];
-  scelta: string | null;
-  onScegli: (id: Id) => void;
-}) {
-  return (
-    <GruppoScelte
-      nome={nome}
-      style={{ flexDirection: 'row', flexWrap: 'wrap', gap: tema.spazio.xs }}
-    >
-      {voci.map((v) => (
-        <Pillola
-          key={v.id ?? 'nessuna'}
-          titolo={v.nome}
-          selezionata={v.id === scelta}
-          onPress={() => onScegli(v.id)}
-          testID={`scelta-${v.id ?? 'nessuna'}`}
-        />
-      ))}
-    </GruppoScelte>
   );
 }
 
