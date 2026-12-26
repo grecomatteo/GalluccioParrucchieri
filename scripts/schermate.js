@@ -414,6 +414,45 @@ const mieiAppuntamenti = [
       : null,
 }));
 
+// Per la campanella (miei_avvisi): da leggere, sconto valido, sconto scaduto (l'adesso è il 9 dicembre).
+const mieiAvvisi = [
+  {
+    id: 'b0000001-0000-4000-8000-000000000000',
+    tipo: 'compleanno',
+    titolo: 'Tanti auguri, Marco',
+    testo:
+      'Oggi è il tuo compleanno e in salone ti aspetta un regalo: uno sconto sul prossimo taglio.',
+    azione: 'prenota',
+    sconto_percento: 15,
+    sconto_fino_al: '2027-01-08',
+    creato_il: '2026-12-09T08:00:00+00:00',
+    letto: false,
+  },
+  {
+    id: 'b0000002-0000-4000-8000-000000000000',
+    tipo: 'avviso',
+    titolo: 'Orari di Natale',
+    testo:
+      'Dal 21 al 24 dicembre siamo aperti anche a pranzo.\nScegli il tuo posto dall’app, i sabati si riempiono presto.',
+    azione: null,
+    sconto_percento: null,
+    sconto_fino_al: null,
+    creato_il: '2026-12-08T10:00:00+00:00',
+    letto: false,
+  },
+  {
+    id: 'b0000003-0000-4000-8000-000000000000',
+    tipo: 'non_ti_vediamo',
+    titolo: 'È da un po’ che non passi',
+    testo: 'Se vuoi rimetterti in ordine, ci sono posti liberi anche questa settimana.',
+    azione: 'vetrina',
+    sconto_percento: 10,
+    sconto_fino_al: '2026-11-30',
+    creato_il: '2026-10-28T10:00:00+00:00',
+    letto: true,
+  },
+];
+
 // La carta fedeltà (mia_carta): `stato` della schermata sceglie quale. Con uno sconto pronto il
 // database dà zero timbri: la carta piena la disegna l'app.
 const scontoPronto = (id) => ({
@@ -1276,6 +1315,32 @@ const schermate = [
   { nome: 'appuntamenti', percorso: '/appuntamenti', cliente: true },
   { nome: 'appuntamenti-caricamento', percorso: '/appuntamenti', cliente: true, stato: 'attesa' },
   { nome: 'appuntamenti-errore', percorso: '/appuntamenti', cliente: true, stato: 'errore' },
+  { nome: 'i-tuoi-avvisi', percorso: '/i-tuoi-avvisi', cliente: true },
+  { nome: 'i-tuoi-avvisi-caricamento', percorso: '/i-tuoi-avvisi', cliente: true, stato: 'attesa' },
+  { nome: 'i-tuoi-avvisi-errore', percorso: '/i-tuoi-avvisi', cliente: true, stato: 'errore' },
+  { nome: 'i-tuoi-avvisi-vuoto', percorso: '/i-tuoi-avvisi', cliente: true, stato: 'avvisi-vuoti' },
+  {
+    nome: 'i-tuoi-avvisi-spenti',
+    percorso: '/i-tuoi-avvisi',
+    cliente: true,
+    stato: 'avvisi-spenti',
+  },
+  { nome: 'i-tuoi-avvisi-scelte', percorso: '/i-tuoi-avvisi/scelte', cliente: true },
+  {
+    nome: 'i-tuoi-avvisi-dettaglio',
+    percorso: `/i-tuoi-avvisi/${mieiAvvisi[0].id}`,
+    cliente: true,
+  },
+  {
+    nome: 'i-tuoi-avvisi-dettaglio-scaduto',
+    percorso: `/i-tuoi-avvisi/${mieiAvvisi[2].id}`,
+    cliente: true,
+  },
+  {
+    nome: 'i-tuoi-avvisi-dettaglio-assente',
+    percorso: '/i-tuoi-avvisi/b0000009-0000-4000-8000-000000000000',
+    cliente: true,
+  },
   {
     nome: 'appuntamento',
     percorso: `/appuntamenti/${mieiAppuntamenti[0].id}`,
@@ -2594,7 +2659,8 @@ async function backendFinto(contesto, stato, ruolo, inSospeso) {
   const lasciaInSospeso = (richiesta) => void inSospeso.add(richiesta);
   let confermata = false; // dopo `conferma_giornata` la rilettura trova la giornata confermata
   let codiceChiesto = false;
-  let consensi = { promozioni: true, abitudini: true };
+  const offerte = stato !== 'avvisi-spenti';
+  let consensi = { promozioni: offerte, abitudini: offerte };
   let confermaPersa = false;
   await contesto.route(`${backend}/**`, async (route) => {
     const richiesta = route.request();
@@ -3011,6 +3077,10 @@ async function backendFinto(contesto, stato, ruolo, inSospeso) {
             }
           : { bot: 'GalluccioAllarmiBot', collegato_il: null },
       'rpc/miei_appuntamenti': mieiAppuntamenti,
+      'rpc/miei_avvisi': {
+        adesso: adesso.toISOString(),
+        avvisi: stato === 'avvisi-vuoti' || stato === 'avvisi-spenti' ? [] : mieiAvvisi,
+      },
       'rpc/orari_liberi': orariLiberi,
       'rpc/primi_posti_liberi': orariLiberi.slice(0, 2),
     }[tabella];

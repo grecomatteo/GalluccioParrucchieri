@@ -64,6 +64,11 @@ jest.mock('@/components/carta/schermata', () => {
     SchermataCartaSkeleton: () => <Text>Sagoma della carta</Text>,
   };
 });
+// La campanella legge gli avvisi: qui conta solo che ci sia per chi ha fatto l'accesso.
+jest.mock('@/components/miei-avvisi/campanella', () => {
+  const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
+  return { Campanella: () => <Text>Campanella</Text> };
+});
 jest.mock('@/lib/carta', () => ({ useRegoleCarta: () => ({ data: undefined }) }));
 const mockFascia = jest.fn<Fascia, []>(() => 'compatta');
 jest.mock('@/theme', () => ({
@@ -304,6 +309,7 @@ describe('menu su schermo largo (SW-01)', () => {
     const navigateToTab = await mostraMenu('carta');
 
     expect(screen.queryByRole('button', { name: 'Accedi' })).toBeNull();
+    expect(screen.getByText('Campanella')).toBeOnTheScreen();
     // Il logo è decorativo: il nome lo dice già il collegamento che lo contiene.
     expect(screen.queryByRole('image', { name: 'Galluccio Parrucchieri' })).toBeNull();
     await fireEvent.press(

@@ -16,6 +16,7 @@ const percorsi = {
   carta: '/carta',
   profilo: '/profilo',
   appuntamenti: '/appuntamenti',
+  avvisi: '/i-tuoi-avvisi',
 } as const satisfies Record<string, Href>;
 
 export type ChiaveRitorno = keyof typeof percorsi;
