@@ -169,6 +169,12 @@ jobs:
         run: npm run db:test
       - name: Controlli di sicurezza e prestazioni
         run: npm run db:controlli
+      # I calendari collegati si leggono senza chiave: la strada aperta nel gateway di produzione si
+      # prova con le sue immagini, che il Supabase locale non usa (ADR 0008).
+      - name: Scarica le immagini del gateway di produzione
+        run: node scripts/riprova-infra.js -- sh -c 'grep -oE "image. (postgrest/postgrest|envoyproxy/envoy):[^ ]+" infra/compose.yml | cut -d" " -f2 | xargs -n1 docker pull -q'
+      - name: Calendari collegati attraverso il gateway di produzione
+        run: npm run gateway:prova
       - name: Tipi TypeScript del database aggiornati
         run: |
           npm run db:tipi

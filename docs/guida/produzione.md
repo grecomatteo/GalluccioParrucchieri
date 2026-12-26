@@ -68,6 +68,10 @@ Sulla VPS non si apre nessuna porta: il container `cloudflared` apre un tunnel *
 - `/auth/v1/admin` (gestione degli utenti con la chiave segreta: solo dall'interno);
 - `/realtime/v1/api` (gestione dei tenant di Realtime).
 
+**L'indirizzo dei calendari collegati** (`/rest/v1/rpc/calendario?g=…`, [ADR 0008](../adr/0008-calendari-collegati-file-dal-database.md)) ha una rotta sua nel gateway, senza chiave, solo per `GET` e `HEAD`. Il registro del gateway scrive tutti i percorsi senza parametri, perché lì passano gettoni e codici. Dopo ogni modifica a Envoy o a PostgREST: `npm run gateway:prova`.
+
+Apple e Outlook aprono l'indirizzo con `webcal://`, che non dice se usare HTTPS: alcuni programmi fanno la prima richiesta in HTTP e il gettone viaggerebbe in chiaro. Su Cloudflare, per il dominio, vanno accesi **"Usa sempre HTTPS"** (SSL/TLS → Certificati edge) e **HSTS**. Il primo rimanda a HTTPS, non cancella la richiesta già partita: per questo si prova con un iPhone e un Outlook veri prima di accendere i calendari. Controllo: `curl -sI http://api.<dominio>/rest/v1/rpc/calendario` deve rispondere `301` verso `https://`.
+
 Per controllare una regola senza rete:
 
 ```bash
