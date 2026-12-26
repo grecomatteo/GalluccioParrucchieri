@@ -207,9 +207,10 @@ public.prodotti
 | `salone_lavori(dopo jsonb)`, `salone_vetrina()`, `salone_categorie()` → `jsonb` | proprietario | Anche i nascosti, con permesso e versione                                                                 |
 | `salva_lavoro(...)`, `salva_prodotto(...)`, `salva_categoria(...)` → `jsonb`    | proprietario | Crea (con `richiesta`: ripetere non duplica) o cambia (con `versione`)                                    |
 | `togli_lavoro(id uuid)`, `togli_prodotto(id uuid)` → `jsonb`                    | proprietario | Toglie la riga e risponde quali file cancellare                                                           |
+| `togli_categoria(categoria uuid)`                                               | proprietario | Elimina una voce vuota; una usata si spegne (`categoria_usata`)                                           |
 | `ordina_prodotti(ids uuid[])`, `ordina_categorie(ambito text, ids uuid[])`      | proprietario | Nuovo ordine; rifiuta se l'elenco non è quello di adesso (`elenco_cambiato`)                              |
 
-- **La riga prima, il file dopo** nel togliere; il contrario nel pubblicare. Se la seconda metà fallisce resta un file senza riga, mai una riga senza file. I file orfani di più di un'ora si puliscono quando il proprietario apre l'elenco, come per i barbieri.
+- **La riga prima, il file dopo** nel togliere; il contrario nel pubblicare. Se la seconda metà fallisce resta un file senza riga, mai una riga senza file. I file orfani di più di un'ora si puliscono quando il proprietario apre l'elenco, come per i barbieri. Per questo una riga nuova accetta solo un file caricato da meno di 55 minuti (`file_mancante`).
 - `private.blocca_appuntamenti_cliente` blocca anche le righe di `lavori` con `consenso_da` dell'account che si elimina.
 - La migrazione crea le categorie dell'anteprima come dati di partenza (Sfumature, Barba, Classici, Disegni; Capelli, Barba, Cura).
 

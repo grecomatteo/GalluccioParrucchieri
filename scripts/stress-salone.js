@@ -344,4 +344,11 @@ async function fotoInParallelo({ dati, query, verifica }) {
   }
 }
 
-module.exports = { contattiConcorrenti, salvataggiConVersione, fotoInParallelo, stackLocale };
+module.exports = {
+  contattiConcorrenti,
+  salvataggiConVersione,
+  fotoInParallelo,
+  stackLocale,
+  token,
+  PNG,
+};
