@@ -4,6 +4,7 @@ import { clientFinto } from '@/aiuti-test/client-supabase-finto';
 import {
   cambiaConsenso,
   esciDalDispositivo,
+  primoConsensoSpento,
   profiloNonTrovato,
   salvaDatiPersonali,
 } from '@/lib/profilo/azioni';
@@ -49,42 +50,51 @@ describe('salvataggio dei dati personali', () => {
   });
 });
 
-describe('consenso a offerte e sorprese', () => {
-  it('cambia solo il consenso e restituisce il valore e la data scritti dal database', async () => {
+describe('consensi', () => {
+  const salvati = {
+    promozioni: true,
+    promozioni_il: '2026-12-10T10:00:00Z',
+    abitudini: false,
+    abitudini_il: null,
+  };
+
+  it('manda quale, valore e versione del testo, e restituisce i valori del database', async () => {
     const { client, chiamate } = clientFinto({
-      profili: {
-        data: [{ consenso_promozioni: true, consenso_promozioni_il: '2026-12-10T10:00:00Z' }],
-        error: null,
-      },
+      'rpc:cambia_consenso': { data: salvati, error: null },
     });
-    expect(await cambiaConsenso(client, 'u1', true)).toEqual({
+    expect(await cambiaConsenso(client, 'promozioni', true)).toEqual({
       ok: true,
-      consensoPromozioni: true,
-      consensoPromozioniIl: '2026-12-10T10:00:00Z',
-    });
-    expect(chiamate).toContainEqual({
-      tabella: 'profili',
-      metodo: 'update',
-      argomenti: [{ consenso_promozioni: true }],
-    });
-  });
-
-  it('nessuna riga aggiornata non è un consenso salvato', async () => {
-    const { client } = clientFinto({ profili: { data: [], error: null } });
-    expect(await cambiaConsenso(client, 'u1', true)).toEqual({
-      ok: false,
-      messaggio: profiloNonTrovato,
-    });
-  });
-
-  it('senza rete lo dice', async () => {
-    const { client } = clientFinto({
-      profili: () => {
-        throw new TypeError('Network request failed');
+      consensi: {
+        consensoPromozioni: true,
+        consensoPromozioniIl: '2026-12-10T10:00:00Z',
+        consensoAbitudini: false,
+        consensoAbitudiniIl: null,
       },
     });
-    const esito = await cambiaConsenso(client, 'u1', false);
-    expect(esito.ok).toBe(false);
+    expect(chiamate).toEqual([
+      {
+        tabella: 'rpc:cambia_consenso',
+        metodo: 'rpc',
+        argomenti: [{ quale: 'promozioni', valore: true, testo: 1 }],
+      },
+    ]);
+  });
+
+  it.each([
+    ['il profilo non c’è più', { code: '42501' }, profiloNonTrovato],
+    [
+      'il primo consenso è stato tolto altrove',
+      { code: 'P0001', hint: 'serve_il_primo_consenso' },
+      primoConsensoSpento,
+    ],
+    [
+      'manca la rete',
+      new TypeError('Network request failed'),
+      expect.stringMatching(/Connessione/),
+    ],
+  ])('se %s lo dice', async (_caso, error, messaggio) => {
+    const { client } = clientFinto({ 'rpc:cambia_consenso': { data: null, error } });
+    expect(await cambiaConsenso(client, 'abitudini', true)).toEqual({ ok: false, messaggio });
   });
 });
 

@@ -72,6 +72,8 @@ const profilo = {
   telefono: null,
   consenso_promozioni: false,
   consenso_promozioni_il: null as string | null,
+  consenso_abitudini: false,
+  consenso_abitudini_il: null as string | null,
   promemoria_giorno_prima: true,
   promemoria_ora_prima: true,
   avviso_premio: true,
@@ -79,24 +81,41 @@ const profilo = {
 };
 
 /**
- * Il profilo come nel database: una lettura lo restituisce, un `update` lo cambia e restituisce
- * le righe toccate (con la data del consenso scritta "dal database").
+ * Il profilo come nel database: una lettura lo restituisce, un `update` o `cambia_consenso` lo cambia.
+ * Come il trigger della 0080, spegnere il primo consenso spegne anche il secondo.
  */
-function tabellaProfili(iniziale = profilo) {
+function databaseProfilo(iniziale = profilo) {
   let riga = { ...iniziale };
-  return ({ metodi, valori }: Richiesta): Esito => {
-    if (!metodi.includes('update')) return { data: riga, error: null };
-    riga = { ...riga, ...valori };
-    if (valori && 'consenso_promozioni' in valori) {
-      riga.consenso_promozioni_il = valori.consenso_promozioni ? '2026-12-10T10:00:00Z' : null;
-    }
-    return { data: [riga], error: null };
+  return {
+    profili: ({ metodi, valori }: Richiesta): Esito => {
+      if (!metodi.includes('update')) return { data: riga, error: null };
+      riga = { ...riga, ...valori };
+      return { data: [riga], error: null };
+    },
+    'rpc:cambia_consenso': ({ valori }: Richiesta): Esito => {
+      const { quale, valore } = valori as { quale: 'promozioni' | 'abitudini'; valore: boolean };
+      const il = valore ? '2026-12-10T10:00:00Z' : null;
+      riga = { ...riga, [`consenso_${quale}`]: valore, [`consenso_${quale}_il`]: il };
+      if (!riga.consenso_promozioni) {
+        riga = { ...riga, consenso_abitudini: false, consenso_abitudini_il: null };
+      }
+      return {
+        data: {
+          promozioni: riga.consenso_promozioni,
+          promozioni_il: riga.consenso_promozioni_il,
+          abitudini: riga.consenso_abitudini,
+          abitudini_il: riga.consenso_abitudini_il,
+        },
+        error: null,
+      };
+    },
   };
 }
+const tabellaProfili = (iniziale = profilo) => databaseProfilo(iniziale).profili;
 
 function risposte(sovrascrivi: Record<string, Risposta> = {}) {
   return {
-    profili: tabellaProfili(),
+    ...databaseProfilo(),
     impostazioni_salone: {
       data: {
         fuso_orario: 'Europe/Rome',
@@ -485,30 +504,25 @@ describe('notifiche del profilo', () => {
       }),
     );
     expect(finto.chiamate).toContainEqual({
-      tabella: 'profili',
-      metodo: 'update',
-      argomenti: [{ consenso_promozioni: true }],
-    });
-    expect(finto.chiamate).toContainEqual({
-      tabella: 'profili',
-      metodo: 'select',
-      argomenti: ['consenso_promozioni, consenso_promozioni_il'],
+      tabella: 'rpc:cambia_consenso',
+      metodo: 'rpc',
+      argomenti: [{ quale: 'promozioni', valore: true, testo: 1 }],
     });
     // Acceso il consenso, la card del compleanno compare.
     expect(await screen.findByTestId('card-compleanno')).toBeTruthy();
   });
 
   it('se la rilettura dopo il consenso non riesce, l’interruttore resta giusto', async () => {
-    const tabella = tabellaProfili();
+    const database = databaseProfilo();
     let letture = 0;
     await mostra(
       <NotificheProfilo />,
       risposte({
+        ...database,
         profili: (richiesta) => {
-          if (richiesta.metodi.includes('update')) return tabella(richiesta);
           letture += 1;
           return letture === 1
-            ? tabella(richiesta)
+            ? database.profili(richiesta)
             : { data: null, error: new TypeError('Network request failed') };
         },
       }),
@@ -528,38 +542,58 @@ describe('notifiche del profilo', () => {
     );
   });
 
-  it('se il consenso non si salva lo dice e lascia l’interruttore com’era', async () => {
-    const tabella = tabellaProfili();
-    await mostra(
-      <NotificheProfilo />,
-      risposte({
-        profili: (richiesta) =>
-          richiesta.metodi.includes('update')
-            ? { data: null, error: new TypeError('Network request failed') }
-            : tabella(richiesta),
-      }),
-    );
+  it.each([
+    ['la rete manca', new TypeError('Network request failed'), /Connessione/],
+    ['il profilo non c’è più', { code: '42501' }, /Non trovo il tuo profilo/],
+  ])('se %s lo dice e lascia l’interruttore com’era', async (_caso, error, frase) => {
+    await mostra(<NotificheProfilo />, risposte({ 'rpc:cambia_consenso': { data: null, error } }));
     await fireEvent.press(await screen.findByTestId('consenso'));
-    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(await screen.findByText(frase)).toBeTruthy();
     expect(screen.getByTestId('consenso').props.accessibilityState).toMatchObject({
       checked: false,
     });
   });
 
-  it('se il profilo non c’è più il consenso non risulta salvato', async () => {
-    const tabella = tabellaProfili();
-    await mostra(
-      <NotificheProfilo />,
-      risposte({
-        profili: (richiesta) =>
-          richiesta.metodi.includes('update') ? { data: [], error: null } : tabella(richiesta),
+  it('il secondo consenso si chiede solo con il primo acceso, ed è spento di partenza (T5-01)', async () => {
+    const finto = await mostra(<NotificheProfilo />);
+    const primo = await screen.findByTestId('consenso');
+    expect(screen.queryByTestId('consenso-abitudini')).toBeNull();
+    await fireEvent.press(primo);
+    const secondo = await screen.findByTestId('consenso-abitudini');
+    expect(secondo.props.accessibilityState).toMatchObject({ checked: false });
+    await fireEvent.press(secondo);
+    await waitFor(() =>
+      expect(screen.getByTestId('consenso-abitudini').props.accessibilityState).toMatchObject({
+        checked: true,
       }),
     );
-    await fireEvent.press(await screen.findByTestId('consenso'));
-    expect(await screen.findByText(/Non trovo il tuo profilo/)).toBeTruthy();
-    expect(screen.getByTestId('consenso').props.accessibilityState).toMatchObject({
-      checked: false,
+    expect(finto.chiamate).toContainEqual({
+      tabella: 'rpc:cambia_consenso',
+      metodo: 'rpc',
+      argomenti: [{ quale: 'abitudini', valore: true, testo: 1 }],
     });
+  });
+
+  it('spegnere il primo spegne anche il secondo, e lo dice', async () => {
+    await mostra(
+      <NotificheProfilo />,
+      risposte(
+        databaseProfilo({ ...profilo, consenso_promozioni: true, consenso_abitudini: true }),
+      ),
+    );
+    await fireEvent.press(await screen.findByTestId('consenso'));
+    expect(await screen.findByText(/Abbiamo spento anche “Avvisi in base/)).toBeTruthy();
+    expect(screen.queryByTestId('consenso-abitudini')).toBeNull();
+  });
+
+  it('spegnere il primo quando il secondo era già spento non dice niente in più', async () => {
+    await mostra(
+      <NotificheProfilo />,
+      risposte(databaseProfilo({ ...profilo, consenso_promozioni: true })),
+    );
+    await fireEvent.press(await screen.findByTestId('consenso'));
+    await waitFor(() => expect(screen.queryByTestId('consenso-abitudini')).toBeNull());
+    expect(screen.queryByText(/Abbiamo spento anche/)).toBeNull();
   });
 
   it('due tocchi veloci sul consenso fanno un solo salvataggio', async () => {
@@ -574,7 +608,7 @@ describe('notifiche del profilo', () => {
         checked: true,
       }),
     );
-    expect(finto.chiamate.filter((c) => c.metodo === 'update')).toHaveLength(1);
+    expect(finto.chiamate.filter((c) => c.tabella === 'rpc:cambia_consenso')).toHaveLength(1);
   });
 });
 

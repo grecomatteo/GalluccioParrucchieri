@@ -1,5 +1,5 @@
 // Informativa privacy, pagina pubblica. Testo provvisorio (ST-09): riassume ciò che l'app fa oggi
-// (tappe 1, 2 e 3: account, prenotazioni, notifiche, agenda del salone); l'elenco completo dei dati da dichiarare è in
+// (account, prenotazioni, notifiche, agenda del salone, carta fedeltà, consensi); l'elenco completo dei dati da dichiarare è in
 // docs/guida/privacy-e-store.md. Quello definitivo lo scrive il salone con chi lo assiste e
 // sostituisce questo prima di qualsiasi invio agli store. Questo testo non va usato come
 // informativa nella scheda degli store.
@@ -28,7 +28,7 @@ export default function Informativa() {
           'Per la carta fedeltà: il numero della carta, i timbri presi, aggiunti o tolti con la data, e gli sconti guadagnati e usati. Non teniamo importi né prodotti.',
           'Se prenoti in salone o al telefono senza avere l’app: nome, cognome e, se lo lasci, il numero di telefono, insieme ai tuoi appuntamenti e ai timbri della tua carta. Se poi ti registri, puoi chiedere in salone di passarli sul tuo account.',
           'Per le notifiche: un codice del tuo telefono che serve solo a mandargli le notifiche (non contiene il tuo numero), il tipo di telefono, quando l’app l’ha usato l’ultima volta e le tue scelte su promemoria e avvisi. Teniamo anche un registro dei messaggi spediti (tipo, stato e date), senza il testo.',
-          'Per le offerte e sorprese: se le hai scelte o no, quando l’hai deciso e da dove (registrazione, app, salone o collegamento in un’email). Ci serve per dimostrare che ti scriviamo solo se l’hai voluto tu.',
+          'Per le offerte e sorprese e per gli avvisi in base ai tuoi appuntamenti: se le hai scelte o no, quando l’hai deciso e da dove (registrazione, app, salone o collegamento in un’email), e quale testo avevi davanti. Ci serve per dimostrare che ti scriviamo solo se l’hai voluto tu.',
           'Per la sicurezza: le sessioni aperte (dispositivo e indirizzo IP) e un registro degli accessi al tuo account, tenuto per 90 giorni.',
         ]}
       />
@@ -37,7 +37,9 @@ export default function Informativa() {
         paragrafi={[
           'Per gestire il tuo account e i tuoi appuntamenti, e per mandarti i messaggi su di essi: conferme, spostamenti, disdette, promemoria e avvisi del salone, sul telefono o per email se non ricevi le notifiche, e l’email che ti avvisa prima di eliminare un account non usato da quasi due anni. Fanno parte del servizio, non sono pubblicità; i promemoria si spengono dal profilo. Per proteggere gli orari degli altri clienti contiamo quante prenotazioni e quanti spostamenti fai in un giorno, usando solo le date degli appuntamenti.',
           'Per contare i tagli della carta fedeltà e darti lo sconto quando è piena. Quando si riempie te lo diciamo con una notifica, che puoi spegnere dal profilo. Fa parte del servizio: non usiamo la carta per pubblicità né per studiare le tue abitudini.',
-          'Offerte e sorprese dal salone, via email o notifica, solo se lo scegli tu: tra queste gli auguri nel giorno del tuo compleanno, se ci hai dato la data di nascita, che serve solo a questo. Puoi cambiare idea quando vuoi dal profilo.',
+          'Offerte e sorprese dal salone, via email o notifica, solo se lo scegli tu: tra queste gli auguri nel giorno del tuo compleanno, se ci hai dato la data di nascita, che serve solo a questo, e del tuo onomastico, che ricaviamo dal nome.',
+          'Avvisi in base ai tuoi appuntamenti, solo se li scegli tu con una seconda spunta nel profilo, separata dalla prima e facoltativa: il salone può scegliere a chi scrivere guardando quando sei venuto e con quale barbiere negli ultimi 12 mesi, per esempio se non ti vede da un po’. Non guardiamo più indietro, e da questo non dipende nient’altro: prenoti e usi l’app allo stesso modo.',
+          'Puoi cambiare idea quando vuoi: dal profilo, in Notifiche, spegni gli avvisi in base agli appuntamenti oppure tutte le offerte e sorprese, e con loro anche gli altri. Per smettere del tutto basta anche il collegamento in fondo a ogni email di offerte, senza password, oppure dirlo in salone. Vale da subito, tranne per un messaggio già in partenza.',
           'Base giuridica, tempi di conservazione e fornitori che ci aiutano (accesso con Google e Apple, invio delle email) saranno indicati nel testo definitivo.',
         ]}
       />
@@ -78,7 +80,7 @@ export default function Informativa() {
       <SezioneLegale
         titolo="I tuoi diritti"
         paragrafi={[
-          'Dal profilo puoi vedere e correggere i tuoi dati, scaricarli in un file e cancellare l’account. Hai anche diritto di limitare il trattamento o di opporti, e di revocare il consenso a offerte e sorprese. Per ogni richiesta puoi scrivere al salone; puoi anche rivolgerti al Garante per la protezione dei dati personali.',
+          'Dal profilo puoi vedere e correggere i tuoi dati, scaricarli in un file e cancellare l’account. Hai anche diritto di limitare il trattamento o di opporti, e di revocare in ogni momento il consenso a offerte e sorprese e quello agli avvisi in base ai tuoi appuntamenti. Per ogni richiesta puoi scrivere al salone; puoi anche rivolgerti al Garante per la protezione dei dati personali.',
         ]}
       />
     </PaginaLegale>

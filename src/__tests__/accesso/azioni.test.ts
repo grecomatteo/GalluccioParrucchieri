@@ -66,6 +66,7 @@ describe('registrati', () => {
           cognome: 'Rossi',
           data_nascita: '1990-05-12',
           consenso_promozioni: true,
+          testo_consenso: 1,
         },
       },
     });
@@ -122,13 +123,19 @@ describe('completaRegistrazione (T5-13)', () => {
   const scritto = {
     password: 'forbici2026',
     prova: 'prova-1',
-    profilo: { nome: 'Anna', cognome: 'Rossi', dataNascita: null },
+    profilo: { nome: 'Anna', cognome: 'Rossi', dataNascita: null, consensoPromozioni: true },
   };
   function conEsiti(rimessa: unknown, password: unknown = null, profilo: unknown = null) {
     const eq = jest.fn(async () => ({ error: profilo }));
     const update = jest.fn(() => ({ eq }));
     const updateUser = jest.fn(async () => ({ error: password }));
-    const rpc = jest.fn(async () => rimessa);
+    const consenso = jest.fn(async (): Promise<unknown> => ({
+      data: { promozioni: true, promozioni_il: null, abitudini: false, abitudini_il: null },
+      error: null,
+    }));
+    const rpc = jest.fn(async (nome: string, argomenti: unknown) =>
+      nome === 'cambia_consenso' ? (consenso as jest.Mock)(argomenti) : rimessa,
+    );
     const sb = {
       rpc,
       from: jest.fn(() => ({ update })),
@@ -137,7 +144,7 @@ describe('completaRegistrazione (T5-13)', () => {
         getSession: jest.fn(async () => ({ data: { session: { user: { id: 'u1' } } } })),
       },
     } as unknown as ClientSupabase;
-    return { sb, rpc, updateUser, update, eq };
+    return { sb, rpc, consenso, updateUser, update, eq };
   }
 
   it('con la prova giusta la password torna da sola: niente altro da salvare', async () => {
@@ -174,6 +181,28 @@ describe('completaRegistrazione (T5-13)', () => {
     expect(f.rpc).toHaveBeenCalledWith('conferma_registrazione', {});
     expect(f.updateUser).toHaveBeenCalledTimes(1);
     expect(f.update).not.toHaveBeenCalled();
+  });
+
+  it('salva la spunta che la persona ha appena visto, non quella di chi c’era prima (T5-01)', async () => {
+    const accesa = conEsiti({ data: true, error: null });
+    await completaRegistrazione(scritto, accesa.sb);
+    expect(accesa.consenso).toHaveBeenCalledWith({ quale: 'promozioni', valore: true, testo: 1 });
+
+    const spenta = conEsiti({ data: false, error: null });
+    const profilo = { ...scritto.profilo, consensoPromozioni: false };
+    await completaRegistrazione({ ...scritto, profilo }, spenta.sb);
+    expect(spenta.consenso).toHaveBeenCalledWith(expect.objectContaining({ valore: false }));
+
+    // Rientrato da "Accedi": la casella non l'ha vista, quindi non ha scelto.
+    const rientrato = conEsiti({ data: false, error: null });
+    await completaRegistrazione({ ...scritto, prova: null, profilo: null }, rientrato.sb);
+    expect(rientrato.consenso).toHaveBeenCalledWith(expect.objectContaining({ valore: false }));
+  });
+
+  it('se il consenso non si salva si entra lo stesso: resta spento', async () => {
+    const f = conEsiti({ data: true, error: null });
+    f.consenso.mockRejectedValueOnce(new TypeError('Network request failed'));
+    expect(await completaRegistrazione(scritto, f.sb)).toEqual({ ok: true });
   });
 
   it.each([

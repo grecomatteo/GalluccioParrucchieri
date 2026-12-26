@@ -11,7 +11,12 @@ let emailInAttesa = '';
 export type RegistrazioneInAttesa = {
   password: string;
   prova: string | null;
-  profilo: { nome: string; cognome: string; dataNascita: string | null } | null;
+  profilo: {
+    nome: string;
+    cognome: string;
+    dataNascita: string | null;
+    consensoPromozioni: boolean;
+  } | null;
 };
 let registrazione: RegistrazioneInAttesa | null = null;
 

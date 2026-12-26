@@ -105,6 +105,10 @@ export default function RootLayout() {
                           title: 'Termini',
                         }}
                       />
+                      <Stack.Screen
+                        name="disiscrizione"
+                        options={{ headerShown: false, title: 'Offerte e sorprese' }}
+                      />
                       {/* "Ti avvisiamo noi" dopo il primo accesso. Il gesto indietro di iPhone resta:
                       vale "Non ora" (la schermata lo segna come vista). */}
                       <Stack.Screen

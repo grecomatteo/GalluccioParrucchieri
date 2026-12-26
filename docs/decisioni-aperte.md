@@ -816,13 +816,13 @@ Dalla [specifica](spec/tappa-5-avvisi-e-contenuti.md) e dal [piano](piano/tappa-
 
 - **Origine:** requisiti, "non ti vediamo da 5 settimane" e "clienti di un barbiere". Scegliere le persone da quando vengono e con chi è profilazione: il Garante vuole un consenso specifico, distinto da quello per la pubblicità ([24/2/2005](https://www.garanteprivacy.it/home/docweb/-/docweb-display/docweb/1103045), [linee guida 4/7/2013](https://www.garanteprivacy.it/home/docweb/-/docweb-display/docweb/2542348)). Il testo di oggi non lo copre, di proposito (T1-19).
 - **Opzioni:** un secondo consenso facoltativo · solo avvisi uguali per tutti · un consenso unico più ampio, da richiedere a chi è già iscritto.
-- **Stato:** Deciso da Matteo (25/12/2026) con la prima. Spento di partenza, solo nel profilo, sotto "Offerte e sorprese". Senza, il cliente riceve solo avvisi per tutti e auguri. **Per l'informativa (ST-09):** finalità a parte, base il consenso, dati usati (date degli appuntamenti e barbiere, al più degli ultimi 12 mesi), come si spegne.
+- **Stato:** Deciso da Matteo (25/12/2026) con la prima. Spento di partenza, solo nel profilo, sotto "Offerte e sorprese". Senza, il cliente riceve solo avvisi per tutti e auguri. **Per l'informativa (ST-09):** finalità a parte, base il consenso, dati usati (date degli appuntamenti e barbiere, al più degli ultimi 12 mesi), come si spegne. **Nell'app (PR 12):** seconda riga in Notifiche, visibile solo con la prima accesa; spegnendo la prima l'app dice che si è spenta anche la seconda. Informativa provvisoria aggiornata.
 
 ### T5-02 · Prova dei consensi
 
 - **Origine:** specifica della tappa 5. Oggi il profilo tiene solo la data dell'ultimo cambio; il GDPR (art. 7.1) chiede di poter dimostrare il consenso.
 - **Opzioni:** solo la data, come ora · un registro a cui si aggiunge soltanto.
-- **Stato:** Deciso (tecnico, 25/12/2026) con la seconda, costruita nella PR 1 (migrazione 0080). Chi ha già scelto parte da una riga con la data che c'è. Ogni riga dice anche quale versione del testo era sullo schermo; l'email confermata con il codice lega la scelta a una persona, quindi la spunta si riscrive subito dopo il codice: resta alla PR 12, **prima che parta qualunque avviso**. **Per l'informativa (ST-09):** storia dei consensi (quale, quando, da dove, con quale testo), conservata quanto l'account. Da chiedere a chi segue la privacy: se tenerla per un periodo anche dopo l'eliminazione, a difesa del salone.
+- **Stato:** Deciso (tecnico, 25/12/2026) con la seconda, costruita nella PR 1 (migrazione 0080). Chi ha già scelto parte da una riga con la data che c'è. Ogni riga dice anche quale versione del testo era sullo schermo; l'email confermata con il codice lega la scelta a una persona, quindi la spunta si riscrive subito dopo il codice: resta alla PR 12, **prima che parta qualunque avviso**. **Per l'informativa (ST-09):** storia dei consensi (quale, quando, da dove, con quale testo), conservata quanto l'account. Da chiedere a chi segue la privacy: se tenerla per un periodo anche dopo l'eliminazione, a difesa del salone. **Nell'app (PR 12, fatto):** testi e versioni in `src/lib/consensi/testi.ts`, bloccati da un test; la spunta si riscrive insieme alla conferma del codice.
 
 ### T5-03 · Come si contano i due avvisi al mese
 
@@ -840,7 +840,7 @@ Dalla [specifica](spec/tappa-5-avvisi-e-contenuti.md) e dal [piano](piano/tappa-
 
 - **Origine:** requisiti, "ogni email promozionale ha il collegamento per non riceverne più".
 - **Opzioni:** il collegamento smette appena si apre · il collegamento porta a una pagina con un pulsante · bisogna accedere.
-- **Stato:** Deciso (tecnico, 25/12/2026) con la seconda. I filtri antispam aprono i collegamenti da soli, e con la prima toglierebbero il consenso al posto del cliente; chiedere la password rende la revoca più difficile del consenso (GDPR art. 7.3). Spegne tutti e due i consensi, anche a chi ha l'accesso aperto sul sito.
+- **Stato:** Deciso (tecnico, 25/12/2026) con la seconda. I filtri antispam aprono i collegamenti da soli, e con la prima toglierebbero il consenso al posto del cliente; chiedere la password rende la revoca più difficile del consenso (GDPR art. 7.3). Spegne tutti e due i consensi, anche a chi ha l'accesso aperto sul sito. **Nell'app (PR 12, fatto):** pagina `/disiscrizione`, che non chiama il server finché non si tocca il pulsante.
 
 ### T5-06 · Sconto di compleanno
 

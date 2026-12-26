@@ -8,6 +8,9 @@ import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { Platform } from 'react-native';
 
+import { versioneInUso } from '@/lib/consensi/testi';
+import { cambiaConsenso } from '@/lib/profilo/azioni';
+
 import { supabase, type ClientSupabase } from '../supabase';
 import type { RegistrazioneInAttesa } from './email-in-attesa';
 import { messaggioErrore, problemaDiRete } from './errori';
@@ -78,6 +81,7 @@ export async function registrati(
           cognome: dati.cognome,
           data_nascita: dati.dataNascita,
           consenso_promozioni: dati.consensoPromozioni,
+          testo_consenso: versioneInUso.promozioni,
           ...(dati.prova ? { prova_registrazione: dati.prova } : {}),
         },
       },
@@ -110,15 +114,21 @@ export function confermaEmail(
  * dall'account, perché chiunque può aver registrato prima lo stesso indirizzo (T5-13). La rimette
  * se la prova è quella di questa registrazione; altrimenti si salvano la password e i dati appena
  * scritti, al posto di quelli di chi era arrivato prima. Si può ripetere dopo un errore.
+ *
+ * Insieme si salva la scelta su offerte e sorprese: vale solo la spunta che questa persona ha appena
+ * visto, mai quella di chi aveva registrato prima l'indirizzo. Chi non l'ha vista (accesso con l'email
+ * da confermare) non ha scelto, quindi spento. Se questo passo non riesce resta spento e non ferma
+ * l'ingresso: si accende dal profilo.
  */
 export async function completaRegistrazione(
   scritto: RegistrazioneInAttesa,
   sb: ClientSupabase = supabase(),
 ): Promise<Esito> {
   try {
-    const { data: rimessa, error } = await sb.rpc('conferma_registrazione', {
-      ...(scritto.prova ? { prova: scritto.prova } : {}),
-    });
+    const [{ data: rimessa, error }] = await Promise.all([
+      sb.rpc('conferma_registrazione', { ...(scritto.prova ? { prova: scritto.prova } : {}) }),
+      cambiaConsenso(sb, 'promozioni', scritto.profilo?.consensoPromozioni ?? false),
+    ]);
     if (error) return fallito(error);
     if (rimessa === true) return OK;
 
