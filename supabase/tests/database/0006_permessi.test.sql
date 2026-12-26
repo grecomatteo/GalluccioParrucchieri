@@ -12,10 +12,11 @@ select tables_are('public', array[
   'orari_settimanali', 'periodi_orario', 'premi', 'prodotti', 'profili', 'ruoli_utente', 'serie_appuntamenti', 'servizi'
 ], 'le tabelle esposte dall''API sono solo queste');
 select functions_are('public', array[
-  'agenda_salone', 'aggiungi_staff', 'annulla_appuntamento', 'annulla_avviso', 'annullati_salone', 'anteprima_carta_fedelta', 'anteprima_chiusura',
-  'anteprima_serie', 'appuntamenti_fuori_orario', 'appuntamento_salone', 'avvisi_telegram', 'cambia_consenso', 'cambia_serie', 'cerca_clienti',
-  'chiudi_e_annulla', 'chiusure_salone', 'collega_avvisi_telegram', 'conferma_giornata', 'conferma_registrazione', 'contenuti_home', 'crea_serie',
-  'disiscrivi', 'elenco_clienti', 'elenco_lavori', 'elenco_vetrina', 'elimina_account', 'elimina_cliente_senza_app', 'elimina_periodo', 'elimina_servizio',
+  'agenda_salone', 'aggiungi_staff', 'annulla_appuntamento', 'annulla_avviso', 'annullati_salone', 'anteprima_avviso', 'anteprima_carta_fedelta',
+  'anteprima_chiusura', 'anteprima_serie', 'appuntamenti_fuori_orario', 'appuntamento_salone', 'avvisi_telegram', 'cambia_consenso', 'cambia_serie',
+  'cerca_clienti', 'chiudi_e_annulla', 'chiusure_salone', 'collega_avvisi_telegram', 'conferma_giornata', 'conferma_registrazione', 'contenuti_home',
+  'crea_serie', 'disiscrivi', 'elenco_clienti', 'elenco_lavori', 'elenco_vetrina', 'elimina_account', 'elimina_cliente_senza_app', 'elimina_periodo',
+  'elimina_servizio',
   'esporta_miei_dati', 'ferma_serie', 'festivita_proposte', 'fine_giornata', 'giornate_da_confermare', 'mia_carta', 'miei_appuntamenti', 'miei_avvisi',
   'mio_codice_premio', 'mio_ruolo', 'orari_liberi', 'orari_liberi_salone', 'orari_salone', 'ordina_categorie', 'ordina_prodotti', 'primi_posti_liberi',
   'registra_dispositivo', 'riapri_chiusura', 'riepilogo_chiusura', 'riordina_barbieri', 'riordina_servizi', 'ripeti_periodo', 'salone_annulla_appuntamento',
@@ -285,7 +286,8 @@ select is_empty($$
                       'persi_per', 'controlla_misure', 'controlla_file_nuovo', 'controlla_categoria',
                       'file_orfani', 'controlla_ordine', 'categoria_json', 'lavoro_json', 'prodotto_json',
                       'con_nome', 'testo_avviso_valido', 'avviso_automatico_json', 'avviso_json', 'controlla_testi_avviso',
-                      'pulisci_avvisi_ricevuti')
+                      'pulisci_avvisi_ricevuti', 'giorno_auguri', 'clienti_ammessi', 'ultime_visite', 'destinatari_avviso',
+                      'accoda_automatico', 'accoda_avvisi', 'accoda_avvisi_alle')
     and (case when r.rolname = 'public'
               then exists (select 1 from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
                            where a.grantee = 0 and a.privilege_type = 'EXECUTE')
