@@ -378,7 +378,7 @@ Soglie sul database locale con 30.000 appuntamenti, 8.000 clienti, 500 lavori, 1
 | `contenuti_home`, `elenco_vetrina`, `miei_avvisi`       | 10 ms                                                                                                              |
 | `elenco_lavori`, prima e ventesima pagina, con filtro   | 15 ms                                                                                                              |
 | `accoda_avvisi` quando non c'è niente                   | 5 ms con gli avvisi pronti spenti; 15 ms il giorno di una festa, dopo l'invio (gira ogni 5 minuti)                 |
-| `accoda_avvisi` con tutti i pronti accesi, dopo l'invio | 150 ms (misurato 90–120)                                                                                           |
+| `accoda_avvisi` con tutti i pronti accesi, dopo l'invio | 200 ms nel giorno peggiore, con un onomastico (misurato 140 ms su 8.000 clienti)                                   |
 | `accoda_avvisi`, un lotto da 500                        | 400 ms (misurato 55–130 con gli auguri, 26 con un avviso scritto a mano)                                           |
 | `anteprima_avviso`                                      | 100 ms (prototipo: 107 ms con una lettura per cliente, da qui il raggruppamento)                                   |
 | `prendi_lotto` con 8.000 avvisi in attesa               | invariato: la misura di oggi, con i messaggi di servizio nel primo lotto                                           |
