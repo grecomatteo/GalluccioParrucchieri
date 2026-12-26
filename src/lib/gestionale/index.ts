@@ -37,10 +37,12 @@ import { leggiOrariLiberiSalone } from './orari';
 import { leggiScheda, leggiStoria } from './scheda-cliente';
 
 export * from './accessi';
+export { useMinutoSalone } from './adesso';
 export * from './agenda';
 export * from './apri';
 export * from './annullati';
 export * from './appuntamento';
+export * from './avvisi';
 export * from './avvisi-telegram';
 export * from './barbieri';
 export * from './carta';

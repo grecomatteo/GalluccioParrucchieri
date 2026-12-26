@@ -921,6 +921,63 @@ function annullatiDelGiorno(dal) {
 }
 
 // Chi può entrare (rpc staff, solo proprietario): Luigi con la sua scheda, i barbieri con la loro.
+/** Gli avvisi pronti come li risponde `salone_avvisi`; `lunghi`: titolo e testo al massimo. */
+function avvisiSalone(lunghi) {
+  const pronto = (tipo, titolo, testo, altro = {}) => ({
+    tipo,
+    titolo: lunghi ? 'Torna a trovarci quando vuoi, ti aspettiamo'.slice(0, 40) : titolo,
+    testo: lunghi
+      ? 'Ciao [nome], è passato un po’ di tempo. '.repeat(4).trim().slice(0, 160)
+      : testo,
+    attivo: false,
+    azione: null,
+    ora: '09:00',
+    email: false,
+    sconto_percento: null,
+    sconto_giorni: null,
+    settimane: null,
+    versione: '2026-12-01T08:00:00.123456+00:00',
+    ...altro,
+  });
+  return {
+    pronti: [
+      pronto(
+        'compleanno',
+        'Tanti auguri, [nome]!',
+        'Buon compleanno da tutto il salone. C’è uno sconto che ti aspetta: mostra questo avviso quando vieni.',
+        { azione: 'prenota', sconto_percento: 15, sconto_giorni: 30 },
+      ),
+      pronto(
+        'onomastico',
+        'Buon onomastico, [nome]!',
+        'Oggi è la tua festa: tanti auguri da tutto il salone.',
+      ),
+      pronto(
+        'natale',
+        'Buon Natale, [nome]!',
+        'Tanti auguri di buone feste a te e alla tua famiglia da tutto il salone.',
+        { attivo: true },
+      ),
+      pronto(
+        'pasqua',
+        'Buona Pasqua, [nome]!',
+        'Tanti auguri di buona Pasqua a te e alla tua famiglia da tutto il salone.',
+        { attivo: true },
+      ),
+      pronto(
+        'assenza',
+        'È un po’ che non ti vediamo',
+        'Ciao [nome], ti va di tornare? Scegli il giorno e l’ora che preferisci.',
+        { azione: 'prenota', ora: '11:00', settimane: 5, attivo: lunghi },
+      ),
+    ],
+    programmati: [],
+    conclusi: [],
+    email_al_giorno: lunghi ? 10 : 0,
+    adesso: adesso.toISOString(),
+  };
+}
+
 const personeStaff = [
   ['c0000001', 'Luigi', 'Galluccio', 'luigi@esempio.it', true, 0],
   ['c0000002', 'Vincenzo', 'Vitale', 'vincenzo@esempio.it', false, 1],
@@ -1501,6 +1558,37 @@ const schermate = [
     staff: 'proprietario',
   },
   { nome: 'gestionale-avvisi', percorso: '/avvisi', staff: 'proprietario' },
+  {
+    nome: 'gestionale-avvisi-caricamento',
+    percorso: '/avvisi',
+    staff: 'proprietario',
+    stato: 'attesa-avvisi',
+  },
+  {
+    nome: 'gestionale-avvisi-errore',
+    percorso: '/avvisi',
+    staff: 'proprietario',
+    stato: 'errore-avvisi',
+  },
+  {
+    nome: 'gestionale-avvisi-accendi',
+    percorso: '/avvisi',
+    staff: 'proprietario',
+    azione: accendiCompleanno,
+  },
+  { nome: 'gestionale-avviso', percorso: '/avvisi/pronti/compleanno', staff: 'proprietario' },
+  {
+    nome: 'gestionale-avviso-assenza',
+    percorso: '/avvisi/pronti/assenza',
+    staff: 'proprietario',
+    stato: 'avvisi-lunghi',
+  },
+  {
+    nome: 'gestionale-avviso-errori',
+    percorso: '/avvisi/pronti/natale',
+    staff: 'proprietario',
+    azione: avvisoSbagliato,
+  },
   { nome: 'gestionale-salone', percorso: '/salone', staff: 'proprietario' },
   { nome: 'gestionale-salone-barbiere', percorso: '/salone', staff: 'barbiere' },
   { nome: 'gestionale-caricamento', percorso: '/salone', staff: 'barbiere', stato: 'attesa' },
@@ -1814,6 +1902,21 @@ async function apriGiaPrenotato(pagina) {
   await pagina.getByText('Ne hai già uno:').first().click();
   await pagina.getByText('Ne hai già uno', { exact: true }).waitFor();
   await pagina.waitForTimeout(600);
+}
+
+async function accendiCompleanno(pagina) {
+  await pagina.getByRole('switch', { name: 'Compleanno' }).click();
+  await pagina.locator('[data-testid="conferma-accendi"]').waitFor();
+  await pagina.waitForTimeout(600);
+}
+
+async function avvisoSbagliato(pagina) {
+  await campo(pagina, 'Titolo').fill('Ok');
+  await pagina
+    .locator('textarea:visible[aria-label="Testo"]')
+    .fill(`Auguri a te e a tutta la tua famiglia. ${'Vieni a trovarci. '.repeat(8)}`);
+  await pagina.getByRole('button', { name: 'Salva avviso' }).click();
+  await pagina.getByText('Al massimo 160 caratteri.').waitFor();
 }
 
 async function apriEliminazione(pagina) {
@@ -2181,6 +2284,11 @@ async function backendFinto(contesto, stato, ruolo, inSospeso) {
       consensi = { ...consensi, [quale]: valore };
       if (!consensi.promozioni) consensi.abitudini = false;
       return rispondiJson(route, { ...consensi, promozioni_il: null, abitudini_il: null });
+    }
+    if (tabella === 'rpc/salone_avvisi') {
+      if (stato === 'attesa-avvisi') return lasciaInSospeso(richiesta);
+      if (stato === 'errore-avvisi') return rispondiJson(route, { message: 'errore' }, 503);
+      return rispondiJson(route, avvisiSalone(stato === 'avvisi-lunghi'));
     }
     if (tabella === 'rpc/mia_carta') {
       const usata = stato === 'carta-usata' && codiceChiesto;
