@@ -37,6 +37,8 @@ export type Dipendenze = {
   log: Log;
   /** Spedizione email (PR 4b). Senza, un messaggio che va per email non può partire. */
   email?: (n: Messaggio, adesso: Date) => Promise<EsitoEmail>;
+  /** Perché un'email non può partire, se è così: si guarda prima di contarla nel tetto. */
+  emailImpossibile?: (n: Messaggio) => string | null;
   adesso?: () => Date;
   /** Per i test: tempo massimo delle email di un giro e attesa tra i nuovi tentativi sul database. */
   budgetEmailMs?: number;
@@ -169,8 +171,6 @@ export function creaPostino(dip: Dipendenze) {
     provate: number;
     /** Email rimandate a domani per il tetto del giorno: una riga di registro per giro. */
     oltreTetto: number;
-    /** Lo stesso per gli avvisi ai clienti, che hanno un tetto loro (0086). */
-    avvisiOltreTetto: number;
     fermato: () => boolean;
   };
 
@@ -184,6 +184,8 @@ export function creaPostino(dip: Dipendenze) {
     if (giro.fermato()) return { tipo: 'rimandata', errore: 'email rimandata: chiusura' };
     if (giro.provate > 0 && Date.now() >= giro.scadenza)
       return { tipo: 'rimandata', errore: 'email rimandata: giro lungo' };
+    const impossibile = dip.emailImpossibile?.(n) ?? null;
+    if (impossibile !== null) return { tipo: 'definitivo', errore: impossibile };
     // Il tetto del giorno (0042): l'email si conta subito prima di partire, sotto il lock del
     // database. Se il database non risponde, l'email aspetta il giro dopo senza tentativo.
     let prenotazione: Awaited<ReturnType<Coda['prenotaEmail']>>;
@@ -196,8 +198,7 @@ export function creaPostino(dip: Dipendenze) {
       };
     }
     if (prenotazione.esito === 'domani') {
-      if (n.tipo === 'avviso') giro.avvisiOltreTetto += 1;
-      else giro.oltreTetto += 1;
+      giro.oltreTetto += 1;
       return {
         tipo: 'rimandata',
         errore: 'email rimandata: tetto del giorno',
@@ -216,7 +217,7 @@ export function creaPostino(dip: Dipendenze) {
     return esito;
   }
 
-  async function spedisciGruppo(gruppo: Messaggio[], giro: Email) {
+  async function spedisciGruppo(gruppo: Messaggio[], giro: (n: Messaggio) => Email) {
     const ora = adesso();
     // Un messaggio che non si riesce a comporre (dati strani) non ferma il gruppo: si chiude da
     // solo, senza nuovi tentativi, e gli altri partono.
@@ -268,7 +269,7 @@ export function creaPostino(dip: Dipendenze) {
     }
     // Poi le email, una per volta: sono poche e Sweego ha limiti suoi.
     for (const [i, n] of validi.entries()) {
-      if (n.email !== null) await chiudi(n, esitiPush[i]!, await emailDelGiro(n, ora, giro));
+      if (n.email !== null) await chiudi(n, esitiPush[i]!, await emailDelGiro(n, ora, giro(n)));
     }
   }
 
@@ -277,13 +278,21 @@ export function creaPostino(dip: Dipendenze) {
     async giro(fermato: () => boolean = () => false): Promise<Giro> {
       let totale = 0;
       let pieno = false;
-      const email: Email = {
+      const nuovo = (): Email => ({
         scadenza: Date.now() + budgetEmailMs,
         rimandate: null,
         provate: 0,
         oltreTetto: 0,
-        avvisiOltreTetto: 0,
         fermato,
+      });
+      // Conti separati (0086): un avviso lento o rifiutato non deve rimandare le conferme dei lotti
+      // seguenti. Al contrario sì: con il server in difficoltà sulle conferme, gli avvisi aspettano.
+      const servizio = nuovo();
+      const avvisi = nuovo();
+      const email = (n: Messaggio): Email => {
+        if (n.tipo !== 'avviso') return servizio;
+        avvisi.rimandate ??= servizio.rimandate;
+        return avvisi;
       };
       // Con la chiusura in corso (SIGTERM) non si prendono altri lotti: si finisce solo quello preso.
       for (let presa = 0; presa < PRESE_PER_GIRO && !fermato(); presa += 1) {
@@ -299,10 +308,10 @@ export function creaPostino(dip: Dipendenze) {
         if (lotto.length < LOTTO) break;
       }
       // Un avviso per giro, senza dati personali: dice che il tetto è pieno (allarmi della PR 9).
-      if (email.oltreTetto > 0) log('avviso', 'tetto_email', { rimandate: email.oltreTetto });
+      if (servizio.oltreTetto > 0) log('avviso', 'tetto_email', { rimandate: servizio.oltreTetto });
       // Un evento suo, che non fa suonare l'allarme: il tetto degli avvisi è basso apposta (T5-04).
-      if (email.avvisiOltreTetto > 0)
-        log('info', 'tetto_email_avvisi', { rimandate: email.avvisiOltreTetto });
+      if (avvisi.oltreTetto > 0)
+        log('info', 'tetto_email_avvisi', { rimandate: avvisi.oltreTetto });
       // Coda lunga: il giro dopo parte subito, senza aspettare il timer.
       return { presi: totale, ancora: pieno && !fermato() };
     },

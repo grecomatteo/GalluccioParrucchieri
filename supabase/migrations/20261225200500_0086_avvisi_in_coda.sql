@@ -53,9 +53,13 @@ as $$
            (giorno + 1)::timestamp at time zone i.fuso_orario as a
     from public.impostazioni_salone i
   )
-  select private.email_inviate_il(giorno) - (
-    select count(*) from private.coda_notifiche c, giorno_locale g
-    where c.email_inviata_il >= g.da and c.email_inviata_il < g.a and c.avviso_ricevuto_id is not null)::integer
+  -- "filter" e non una condizione: con le statistiche vecchie Postgres sceglierebbe l'indice degli
+  -- avvisi e li scorrerebbe tutti, a ogni email.
+  select ((select count(*) filter (where c.avviso_ricevuto_id is null)
+           from private.coda_notifiche c, giorno_locale g
+           where c.email_inviata_il >= g.da and c.email_inviata_il < g.a)
+        + (select count(*) from private.avvisi_inattivita v, giorno_locale g
+           where v.email_inviata_il >= g.da and v.email_inviata_il < g.a))::integer
 $$;
 
 comment on function private.email_di_servizio_il(date) is
@@ -786,7 +790,7 @@ begin
     perform private.rifiuta('contenuto_cambiato', 'Qualcuno l''ha cambiato nel frattempo: ricarica');
   end if;
   -- Sparisce per chi non l'ha ancora avuto, che non lo conta tra i due in 30 giorni: non letto, e
-  -- con la spedizione ancora in attesa e nessun canale già arrivato, o senza spedizione. Prima la
+  -- con la spedizione in attesa o non riuscita e nessun canale già arrivato, o senza spedizione. Prima la
   -- campanella e poi la coda, come l'eliminazione di un account. Una riga presa da altri è appena
   -- stata letta o spedita, o è di un account che si elimina: si lascia.
   with non_letti as materialized (
@@ -796,7 +800,7 @@ begin
   ), non_partiti as materialized (
     select c.avviso_ricevuto_id as id from private.coda_notifiche c
     where c.avviso_ricevuto_id in (select n.id from non_letti n)
-      and c.stato = 'in_attesa' and not c.push_fatta and not c.email_fatta
+      and c.stato in ('in_attesa', 'fallita', 'annullata') and not c.push_fatta and not c.email_fatta
     order by c.id for update skip locked
   )
   delete from public.avvisi_ricevuti r

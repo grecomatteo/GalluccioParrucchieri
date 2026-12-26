@@ -383,8 +383,14 @@ analyze public.profili; analyze public.appuntamenti; analyze public.avvisi_ricev
     // Ogni misura in una transazione annullata, così le righe restano; senza riscaldamento, come il
     // postino appena partito.
     query(`update public.impostazioni_salone set fuso_orario = ${FUSO_MEZZOGIORNO};
-update private.coda_notifiche set invia_dopo = now(), previsto_il = now() where avviso_ricevuto_id is not null;
-analyze private.coda_notifiche;`);
+update private.coda_notifiche set invia_dopo = now(), previsto_il = now() where avviso_ricevuto_id is not null;`);
+    // Prima dell'analisi, come subito dopo l'invio: le statistiche dicono ancora che la coda è vuota.
+    prova(
+      'il conto delle email del giorno',
+      5,
+      'select private.email_inviate_il(current_date), private.email_di_servizio_il(current_date)',
+    );
+    query('analyze private.coda_notifiche;');
     const [pronti] = query(
       `select count(*) from private.coda_notifiche where avviso_ricevuto_id is not null and stato = 'in_attesa'`,
     );

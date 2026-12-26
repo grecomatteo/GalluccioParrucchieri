@@ -2,11 +2,23 @@
 // collegamento per smettere, e il motore richiamato finché ha lavoro.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { accodaAvvisi, creaCoda, type Coda, type NotificaAvviso } from '../src/coda.ts';
+import {
+  accodaAvvisi,
+  creaCoda,
+  type Coda,
+  type Messaggio,
+  type Notifica,
+  type NotificaAvviso,
+} from '../src/coda.ts';
 import type { ConfigurazioneEmail } from '../src/configurazione.ts';
-import { componiEmail, creaInvioSmtp, creaSpedizioneEmail } from '../src/email.ts';
-import { CANALE_NOVITA, messaggiPush } from '../src/esiti.ts';
-import { creaPostino } from '../src/postino.ts';
+import {
+  componiEmail,
+  creaInvioSmtp,
+  creaSpedizioneEmail,
+  senzaCollegamento,
+} from '../src/email.ts';
+import { CANALE_NOVITA, messaggiPush, type EsitoEmail } from '../src/esiti.ts';
+import { creaPostino, LOTTO, type Dipendenze } from '../src/postino.ts';
 import { avviaSmtpFinto } from './smtp-finto.ts';
 
 const ADESSO = new Date('2027-01-12T08:00:00Z');
@@ -35,6 +47,42 @@ const CONFIG = {
 };
 const SMETTI = `https://galluccio.example/disiscrizione#g=${GETTONE}`;
 
+const conferma = (id: string): Notifica => ({
+  ...avviso(),
+  id,
+  tipo: 'confermata',
+  appuntamentoId: '7d0c3c4e-0000-4000-8000-0000000000ff',
+  inizio: new Date('2027-01-14T10:00:00Z'),
+  fine: new Date('2027-01-14T10:30:00Z'),
+  servizio: 'Taglio',
+  barbiere: 'Luigi',
+});
+
+/** Un postino con i lotti dati: chi ha prenotato un'email e come si è chiusa ogni riga. */
+function giroFinto(lotti: Messaggio[][], email: (n: Messaggio) => Promise<EsitoEmail>) {
+  const prenotate: string[] = [];
+  const esiti: [string, string][] = [];
+  const coda = {
+    prendiLotto: async () => lotti.shift() ?? [],
+    prenotaEmail: async (id: string) => (prenotate.push(id), { esito: 'invia' }),
+    segnaInviata: async (id: string) => (esiti.push([id, 'inviata']), true),
+    segnaFallita: async (id: string) => (esiti.push([id, 'fallita']), 'fallita'),
+    rimanda: async (id: string) => (esiti.push([id, 'rimandata']), 'in_attesa'),
+  } as unknown as Coda;
+  const postino = (extra: Partial<Dipendenze> = {}) =>
+    creaPostino({
+      coda,
+      push: {
+        invia: async () => ({ tipo: 'ok', ticket: [] }),
+        ricevute: async () => ({ tipo: 'errore', errore: '' }),
+      },
+      log: () => {},
+      email,
+      ...extra,
+    });
+  return { prenotate, esiti, postino };
+}
+
 test('notifica: canale suo, priorità normale, solo tipo e id nei dati, scade con l’avviso', () => {
   const token = 'ExponentPushToken[aaaaaaaaaaaaaaaaaaaa]';
   const n = avviso({ email: null, dispositivi: [{ dispositivoId: 'd1', token }] });
@@ -53,6 +101,10 @@ test('notifica: canale suo, priorità normale, solo tipo e id nei dati, scade co
     },
   ]);
   assert.equal(messaggiPush(n, n.scadeIl)[0]?.ttl, 60);
+  // Vale tre giorni, ma un telefono riacceso di notte non suona: alle 9:00 di Roma restano 12 ore.
+  const lungo = { ...n, scadeIl: new Date('2027-01-15T08:00:00Z') };
+  assert.equal(messaggiPush(lungo, ADESSO)[0]?.ttl, 12 * 3600);
+  assert.equal(messaggiPush(lungo, new Date('2027-01-12T19:59:50Z'))[0]?.ttl, 60);
 });
 
 test('email: oggetto, pulsante, motivo e collegamento per smettere nel testo e nell’HTML', () => {
@@ -85,18 +137,57 @@ test('email: senza azione niente pulsante; i caratteri speciali non diventano HT
   assert.match(e.testo, /<script>alert\(1\)<\/script> & altro/);
 });
 
-test('senza sito o senza gettone l’email non parte, e non ferma quelle degli altri', async () => {
+test('senza sito o senza gettone l’email non parte, e non consuma il tetto', async () => {
   const spedite: string[] = [];
-  const eventi: string[] = [];
   const invia = async (e: { a: string }) => void spedite.push(e.a);
-  const log = (_l: string, evento: string) => void eventi.push(evento);
   const con = (sito: string | null) =>
-    creaSpedizioneEmail({ ...CONFIG, sito } as ConfigurazioneEmail, invia, log);
+    creaSpedizioneEmail({ ...CONFIG, sito } as ConfigurazioneEmail, invia);
   assert.equal((await con(null)(avviso(), ADESSO)).tipo, 'definitivo');
   assert.equal((await con(CONFIG.sito)(avviso({ gettone: null }), ADESSO)).tipo, 'definitivo');
   assert.equal((await con(CONFIG.sito)(avviso(), ADESSO)).tipo, 'inviata');
   assert.deepEqual(spedite, ['anna@example.com']);
-  assert.deepEqual(eventi, ['avviso_senza_disiscrizione', 'avviso_senza_disiscrizione']);
+
+  const g = giroFinto([[avviso()]], async () => assert.fail('non si spedisce'));
+  await g.postino({ emailImpossibile: (n) => senzaCollegamento(n, { sito: null }) }).giro();
+  assert.deepEqual(g.prenotate, []);
+  assert.deepEqual(g.esiti, [['1', 'fallita']]);
+});
+
+test('un avviso lento o rifiutato non rimanda la conferma del lotto dopo', async () => {
+  // Il primo lotto è pieno di avvisi; la conferma arriva mentre partono.
+  const lotti = () => [
+    Array.from({ length: LOTTO }, (_, i) => avviso({ id: `a${i}` })),
+    [conferma('c1')],
+  ];
+  const rifiutati = giroFinto(lotti(), async (n) =>
+    n.tipo === 'avviso' ? { tipo: 'temporaneo', errore: '450' } : { tipo: 'inviata' },
+  );
+  await rifiutati.postino().giro();
+  assert.deepEqual(rifiutati.esiti.at(-1), ['c1', 'inviata']);
+  // Dopo il primo rifiuto gli altri avvisi aspettano senza essere provati.
+  assert.equal(rifiutati.prenotate.length, 2);
+
+  const lenti = giroFinto(lotti(), async (n) => {
+    if (n.tipo === 'avviso') await new Promise((r) => setTimeout(r, 15));
+    return { tipo: 'inviata' };
+  });
+  await lenti.postino({ budgetEmailMs: 10 }).giro();
+  assert.deepEqual(
+    lenti.esiti.filter(([, e]) => e === 'inviata').map(([id]) => id),
+    ['a0', 'c1'],
+  );
+
+  // Al contrario sì: se il server rifiuta una conferma, gli avvisi non insistono.
+  const giu = giroFinto([[conferma('c1'), avviso()]], async () => ({
+    tipo: 'temporaneo',
+    errore: '421',
+  }));
+  await giu.postino().giro();
+  assert.deepEqual(giu.prenotate, ['c1']);
+  assert.deepEqual(giu.esiti, [
+    ['c1', 'fallita'],
+    ['1', 'rimandata'],
+  ]);
 });
 
 test('SMTP: List-Unsubscribe con lo stesso indirizzo, solo negli avvisi', async () => {

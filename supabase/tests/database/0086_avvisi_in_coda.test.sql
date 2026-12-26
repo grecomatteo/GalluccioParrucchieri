@@ -301,14 +301,16 @@ select pg_temp.cliente('fabio', false) as fabio \gset
 select pg_temp.scritto('Da fermare', false) as fermo \gset
 select pg_temp.motore() \g /dev/null
 -- ada l'ha ricevuto, bruno e fabio solo in campanella, carla l'ha letto, dario è in mano al postino, elsa aspetta
--- l'altro canale con la notifica già arrivata.
+-- l'altro canale con la notifica già arrivata, ivo non l'ha mai avuto: spedizione fallita.
 update private.coda_notifiche set stato = 'inviata', chiuso_il = now() where destinatario_id = :'ada';
 update public.avvisi_ricevuti set letto_il = now() where cliente_id = :'carla';
 update private.coda_notifiche set stato = 'in_invio', preso_il = now(), presa = gen_random_uuid() where destinatario_id = :'dario';
 update private.coda_notifiche set push_fatta = true where destinatario_id = :'elsa';
 select pg_temp.cliente('gaia', true) as gaia \gset
-insert into public.avvisi_ricevuti (cliente_id, avviso_id, titolo, testo, scade_il) values (:'gaia', :'fermo', 'Da fermare', 'Un testo qualunque.', now() + interval '3 days');
-select private.accoda_consegna(array(select id from public.avvisi_ricevuti where cliente_id = :'gaia'), false, now());
+select pg_temp.cliente('ivo', true) as ivo \gset
+insert into public.avvisi_ricevuti (cliente_id, avviso_id, titolo, testo, scade_il) values (:'gaia', :'fermo', 'Da fermare', 'Un testo qualunque.', now() + interval '3 days'), (:'ivo', :'fermo', 'Da fermare', 'Un testo qualunque.', now() + interval '3 days');
+select private.accoda_consegna(array(select id from public.avvisi_ricevuti where cliente_id in (:'gaia', :'ivo')), false, now());
+update private.coda_notifiche set stato = 'fallita', chiuso_il = now() where destinatario_id = :'ivo';
 select tests.come(:'luigi');
 select is((select public.annulla_avviso(:'fermo', (select (a ->> 'versione')::timestamptz from jsonb_array_elements(public.salone_avvisi() -> 'programmati') a)) ->> 'inviati'),
   '4', 'restano quelli che l''hanno avuto');

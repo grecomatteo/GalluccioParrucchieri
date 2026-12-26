@@ -45,9 +45,28 @@ function messaggiFedelta(n: NotificaPremio | NotificaGiornata, adesso: Date): Me
   }));
 }
 
-/** Un avviso ai clienti: può aspettare il risparmio energetico, e scade con l'avviso. */
+/** Secondi da adesso alle 21, ora del salone. Tra le 9 e le 21 l'ora legale non cambia. */
+function secondiAlSilenzio(adesso: Date, fusoOrario: string): number {
+  const parti = new Intl.DateTimeFormat('en-GB', {
+    timeZone: fusoOrario,
+    hour: 'numeric',
+    minute: 'numeric',
+    second: 'numeric',
+    hourCycle: 'h23',
+  }).formatToParts(adesso);
+  const n = (tipo: string) => Number(parti.find((p) => p.type === tipo)?.value ?? 0);
+  return 21 * 3600 - n('hour') * 3600 - n('minute') * 60 - n('second');
+}
+
+/**
+ * Un avviso ai clienti: può aspettare il risparmio energetico. Vale fino alle 21: un telefono
+ * riacceso di notte non deve suonare per una promozione, che resta nella campanella.
+ */
 function messaggiAvviso(n: NotificaAvviso, adesso: Date): MessaggioPush[] {
-  const ttl = Math.floor((n.scadeIl.getTime() - adesso.getTime()) / 1000);
+  const ttl = Math.min(
+    Math.floor((n.scadeIl.getTime() - adesso.getTime()) / 1000),
+    secondiAlSilenzio(adesso, n.fusoOrario),
+  );
   return n.dispositivi.map((d) => ({
     to: d.token,
     title: n.titolo,

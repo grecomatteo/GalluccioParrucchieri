@@ -7,7 +7,7 @@ import pg from 'pg';
 import { creaCiclo, senzaGiriMassimoMs } from './ciclo.ts';
 import { accodaAvvisi, accodaPromemoriaConferma, creaCoda } from './coda.ts';
 import { leggiConfigurazione, type Configurazione } from './configurazione.ts';
-import { creaSpedizioneAvvisi, creaSpedizioneEmail } from './email.ts';
+import { creaSpedizioneAvvisi, creaSpedizioneEmail, senzaCollegamento } from './email.ts';
 import { creaServizioExpo } from './expo.ts';
 import { creaAvvisiInattivita, creaCodaAvvisi, TEMPO_AVVISI_MS } from './inattivi.ts';
 import { creaLog, pulisciErrore, type Log } from './log.ts';
@@ -107,13 +107,22 @@ async function main() {
   // Un collegamento inattivo che cade non deve far cadere il processo: il pool ne apre un altro.
   pool.on('error', (e) => log('avviso', 'collegamento_perso', { errore: pulisciErrore(e) }));
 
+  const { email } = config;
   const postino = creaPostino({
     coda: creaCoda(pool),
     push: creaServizioExpo(config.expo.url, config.expo.tokenAccesso),
     log,
-    ...(config.email ? { email: creaSpedizioneEmail(config.email, undefined, log) } : {}),
+    ...(email
+      ? {
+          email: creaSpedizioneEmail(email, undefined, log),
+          emailImpossibile: (n) => senzaCollegamento(n, email),
+        }
+      : {}),
   });
-  if (!config.email) log('avviso', 'email_spente', { motivo: 'POSTINO_SMTP_HOST non impostato' });
+  if (!email) log('avviso', 'email_spente', { motivo: 'POSTINO_SMTP_HOST non impostato' });
+  // Le conferme partono lo stesso; gli avvisi per email no, senza la pagina per smettere (T5-05).
+  else if (!email.sito)
+    log('avviso', 'avvisi_senza_email', { motivo: 'POSTINO_SITO_URL non impostato' });
   // Avvisi agli account inattivi (0029): solo con le email accese. Spente, gli avvisi restano in
   // attesa e quegli account non si eliminano (si eliminano solo quelli con l'indirizzo non
   // confermato, che l'email non la riceverebbero comunque).

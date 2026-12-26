@@ -181,7 +181,7 @@ Il servizio `postino` del compose spedisce push ed email dei messaggi di servizi
    - `collegamento_perso` o `ascolto_non_riuscito` che si ripetono: il database non risponde o la password del ruolo non coincide (rilanciare `migrazioni.sh`).
    - `tetto_email` (livello `avviso`): il tetto giornaliero delle email è pieno e alcune email partono domani alle 8. Una chiusura grande lo fa scattare; se succede spesso senza chiusure, il tetto o il piano di Sweego vanno alzati.
    - `tetto_email_avvisi` (livello `info`): è pieno il tetto degli avvisi ai clienti, basso apposta; gli altri partono domani alle 9. Non è un problema.
-   - `avviso_senza_disiscrizione` (livello `errore`): un avviso doveva andare per email ma manca `POSTINO_SITO_URL`. Non è partito: si imposta il sito, o si rimette a zero il tetto degli avvisi (qui sotto).
+   - `avvisi_senza_email` (livello `avviso`, all'avvio): manca `POSTINO_SITO_URL`, quindi le email degli avvisi non partono. È normale finché il sito non è online.
    - `avvisi_non_accodati` (livello `errore`): il motore degli avvisi non è riuscito; riprova dopo 5 minuti, e le altre notifiche continuano.
    - `smtp_configurazione` (livello `errore`): Sweego rifiuta credenziali, mittente o dominio. Le email restano in coda e si riprovano dopo 1, 5 e 15 minuti, poi si perdono: si corregge subito su Sweego o nel file dei segreti.
    - `push_configurazione` (livello `errore`), o `non_inviata` con errore `401`/`403` da Expo: token di Expo sbagliato o revocato, oppure credenziali FCM o APNs sbagliate su EAS (`InvalidCredentials`, `MismatchSenderId`). I messaggi si riprovano dopo 1, 5 e 15 minuti: si corregge subito.

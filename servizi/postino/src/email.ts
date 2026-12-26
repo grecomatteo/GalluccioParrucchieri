@@ -355,6 +355,16 @@ export function creaInvioSmtp(config: ConfigurazioneEmail): InviaEmail {
   };
 }
 
+/** Un avviso senza il collegamento per smettere non parte (T5-05): il motivo, o null se va bene. */
+export function senzaCollegamento(
+  n: Messaggio,
+  config: Pick<ConfigurazioneEmail, 'sito'>,
+): string | null {
+  return n.tipo === 'avviso' && (!config.sito || !n.gettone)
+    ? 'avviso senza collegamento per smettere'
+    : null;
+}
+
 /**
  * La spedizione che usa il postino: compone, invia, traduce l'errore. Un errore di configurazione
  * (vedi sopra) finisce nel registro come `errore`, così fa scattare un allarme prima che i quattro
@@ -366,11 +376,9 @@ export function creaSpedizioneEmail(
   log: Log = logMuto,
 ) {
   return async (n: Messaggio, adesso: Date): Promise<EsitoEmail> => {
-    // Definitivo, non un errore da riprovare: quello fermerebbe anche le conferme del giro.
-    if (n.tipo === 'avviso' && (!config.sito || !n.gettone)) {
-      log('errore', 'avviso_senza_disiscrizione', { id: n.id });
-      return { tipo: 'definitivo', errore: 'avviso senza collegamento per smettere' };
-    }
+    // Definitivo, non un errore da riprovare: quello fermerebbe anche gli altri avvisi del giro.
+    const impossibile = senzaCollegamento(n, config);
+    if (impossibile !== null) return { tipo: 'definitivo', errore: impossibile };
     try {
       await invia(componiEmail(n, config, adesso));
       return { tipo: 'inviata' };
