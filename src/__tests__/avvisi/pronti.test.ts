@@ -11,7 +11,7 @@ import {
   testoDaQuando,
   testoDaSalvare,
   testoQuandoParte,
-  unisciPronto,
+  unisciValori,
   validaPronto,
   valoriPronto,
   type AvvisoPronto,
@@ -155,7 +155,7 @@ it('una riga che non si capisce si salta', () => {
 it('dopo un conflitto restano solo i campi cambiati qui', () => {
   const base = valoriPronto(compleanno);
   const nuovi = { ...base, testo: 'Testo di un altro', ora: 600 };
-  expect(unisciPronto({ ...base, titolo: 'Mio' }, base, nuovi)).toEqual({
+  expect(unisciValori({ ...base, titolo: 'Mio' }, base, nuovi)).toEqual({
     ...nuovi,
     titolo: 'Mio',
   });

@@ -23,22 +23,25 @@ export default function LayoutAvvisi() {
       }}
     >
       <Stack.Screen name="index" options={{ title: 'Avvisi' }} />
-      <Stack.Screen
-        name="pronti/[tipo]"
-        dangerouslySingular
-        options={{
-          title: 'Avviso',
-          headerShown: true,
-          header: () => (
-            <IntestazionePagina
-              etichetta="Avvisi"
-              altrimenti="/avvisi"
-              gestionale
-              larghezza={tema.larghezza.lettura - tema.spazio.margineSchermata * 2}
-            />
-          ),
-        }}
-      />
+      {['pronti/[tipo]', 'nuovo', '[id]'].map((name) => (
+        <Stack.Screen
+          key={name}
+          name={name}
+          dangerouslySingular
+          options={{
+            title: name === 'nuovo' ? 'Nuovo avviso' : 'Avviso',
+            headerShown: true,
+            header: () => (
+              <IntestazionePagina
+                etichetta="Avvisi"
+                altrimenti="/avvisi"
+                gestionale
+                larghezza={tema.larghezza.lettura - tema.spazio.margineSchermata * 2}
+              />
+            ),
+          }}
+        />
+      ))}
     </Stack>
   );
 }

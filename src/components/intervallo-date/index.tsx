@@ -177,7 +177,8 @@ export function IntervalloDate({
   );
 }
 
-function CampoGiorno({
+/** Un giorno solo, scritto in un campo che apre il calendario: lo usa anche chi ne sceglie uno. */
+export function CampoGiorno({
   etichetta,
   data,
   oggi,
