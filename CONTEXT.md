@@ -214,8 +214,12 @@ Messaggio deciso dal salone, non da un'azione del cliente, per notifica ed email
 _Avoid_: push, campagna, newsletter
 
 **Numeri del salone**:
-I conteggi del gestionale (appuntamenti, clienti nuovi, non venuti), senza importi.
+I conteggi del gestionale (appuntamenti, clienti nuovi, non venuti, carte completate) per settimana, mese o anno, senza importi.
 _Avoid_: incassi, statistiche di vendita, dashboard
+
+**Cliente nuovo**:
+Una persona, con l'app o con la scheda, il cui primo appuntamento svolto cade nel periodo guardato.
+_Avoid_: nuovo iscritto, nuovo utente
 
 **Avviso pronto**:
 Un avviso con testo e regola già preparati (compleanno, Natale, Pasqua, onomastico, "non ti vediamo da un po'") che il proprietario accende, spegne e cambia. Parte da solo nel suo giorno. Nel codice e nel database è un avviso automatico (`avvisi_automatici`).
