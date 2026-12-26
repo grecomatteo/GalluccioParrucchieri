@@ -5,23 +5,25 @@
 begin;
 \ir ../aiuti.psql
 
-select plan(177);
+select plan(178);
 
 select tables_are('public', array[
-  'appuntamenti', 'barbieri', 'barbieri_servizi', 'carte', 'categorie', 'chiusure', 'clienti_senza_app', 'dispositivi_notifiche', 'impostazioni_salone', 'lavori',
+  'appuntamenti', 'avvisi', 'avvisi_automatici', 'avvisi_ricevuti', 'barbieri', 'barbieri_servizi', 'carte', 'categorie', 'chiusure', 'clienti_senza_app', 'dispositivi_notifiche', 'impostazioni_salone', 'lavori',
   'orari_settimanali', 'periodi_orario', 'premi', 'prodotti', 'profili', 'ruoli_utente', 'serie_appuntamenti', 'servizi'
 ], 'le tabelle esposte dall''API sono solo queste');
 select functions_are('public', array[
-  'agenda_salone', 'aggiungi_staff', 'annulla_appuntamento', 'annullati_salone', 'anteprima_carta_fedelta', 'anteprima_chiusura', 'anteprima_serie',
-  'appuntamenti_fuori_orario', 'appuntamento_salone', 'avvisi_telegram', 'cambia_consenso', 'cambia_serie', 'cerca_clienti', 'chiudi_e_annulla',
-  'chiusure_salone', 'collega_avvisi_telegram', 'conferma_giornata', 'conferma_registrazione', 'contenuti_home', 'crea_serie', 'disiscrivi', 'elenco_clienti', 'elenco_lavori',
-  'elenco_vetrina', 'elimina_account', 'elimina_cliente_senza_app', 'elimina_periodo', 'elimina_servizio', 'esporta_miei_dati', 'ferma_serie',
-  'festivita_proposte', 'fine_giornata', 'giornate_da_confermare', 'mia_carta', 'miei_appuntamenti', 'mio_codice_premio', 'mio_ruolo', 'orari_liberi',
-  'orari_liberi_salone', 'orari_salone', 'ordina_categorie', 'ordina_prodotti', 'primi_posti_liberi', 'registra_dispositivo', 'riapri_chiusura',
-  'riepilogo_chiusura', 'riordina_barbieri', 'riordina_servizi', 'ripeti_periodo', 'salone_annulla_appuntamento', 'salone_categorie', 'salone_collega_cliente',
-  'salone_correggi_presenza', 'salone_lavori', 'salone_leggi_codice', 'salone_modifica_appuntamento', 'salone_muovi_timbri', 'salone_nuovo_appuntamento',
-  'salone_rimetti_premio', 'salone_segna_mancato', 'salone_usa_codice', 'salone_usa_premio', 'salone_vetrina', 'salva_carta_fedelta', 'salva_categoria',
-  'salva_lavoro', 'salva_orario', 'salva_periodo', 'salva_prodotto', 'salva_servizi_barbiere', 'salva_servizio', 'scheda_cliente', 'scollega_avvisi_telegram',
+  'agenda_salone', 'aggiungi_staff', 'annulla_appuntamento', 'annulla_avviso', 'annullati_salone', 'anteprima_avviso', 'anteprima_carta_fedelta',
+  'anteprima_chiusura', 'anteprima_serie', 'appuntamenti_fuori_orario', 'appuntamento_salone', 'avvisi_telegram', 'cambia_consenso', 'cambia_serie',
+  'cerca_clienti', 'chiudi_e_annulla', 'chiusure_salone', 'collega_avvisi_telegram', 'conferma_giornata', 'conferma_registrazione', 'contenuti_home',
+  'crea_serie', 'disiscrivi', 'elenco_clienti', 'elenco_lavori', 'elenco_vetrina', 'elimina_account', 'elimina_cliente_senza_app', 'elimina_periodo',
+  'elimina_servizio',
+  'esporta_miei_dati', 'ferma_serie', 'festivita_proposte', 'fine_giornata', 'giornate_da_confermare', 'mia_carta', 'miei_appuntamenti', 'miei_avvisi',
+  'mio_codice_premio', 'mio_ruolo', 'orari_liberi', 'orari_liberi_salone', 'orari_salone', 'ordina_categorie', 'ordina_prodotti', 'primi_posti_liberi',
+  'registra_dispositivo', 'riapri_chiusura', 'riepilogo_chiusura', 'riordina_barbieri', 'riordina_servizi', 'ripeti_periodo', 'salone_annulla_appuntamento',
+  'salone_avvisi', 'salone_categorie', 'salone_collega_cliente', 'salone_correggi_presenza', 'salone_lavori', 'salone_leggi_codice',
+  'salone_modifica_appuntamento', 'salone_muovi_timbri', 'salone_nuovo_appuntamento', 'salone_rimetti_premio', 'salone_segna_mancato', 'salone_usa_codice',
+  'salone_usa_premio', 'salone_vetrina', 'salva_avviso', 'salva_avviso_automatico', 'salva_carta_fedelta', 'salva_categoria', 'salva_lavoro', 'salva_orario',
+  'salva_periodo', 'salva_prodotto', 'salva_servizi_barbiere', 'salva_servizio', 'scheda_cliente', 'scollega_avvisi_telegram', 'segna_avvisi_letti',
   'sposta_appuntamento', 'staff', 'storico_cliente', 'tieni_fuori_orario', 'togli_categoria', 'togli_lavoro', 'togli_prodotto', 'togli_staff'],
   'le funzioni esposte dall''API sono solo queste');
 
@@ -54,6 +56,7 @@ select column_privs_are('public', 'profili', 'consenso_abitudini_il', 'authentic
 select table_privs_are('private', 'registro_consensi', 'authenticated', array[]::text[]);
 select table_privs_are('private', 'registro_consensi', 'service_role', array[]::text[]);
 select table_privs_are('private', 'disiscrizioni', 'authenticated', array[]::text[]);
+select table_privs_are('private', 'auguri_compleanno', 'authenticated', array[]::text[]);
 select table_privs_are('private', 'disiscrizioni', 'anon', array[]::text[]);
 -- Lavori, prodotti e categorie (0081): tutti leggono le colonne da mostrare, nessuno scrive. Il permesso
 -- di chi compare non ha nessun privilegio.
@@ -281,7 +284,10 @@ select is_empty($$
                       'usa_premio', 'blocca_premio', 'pulisci_fedelta',
                       'telefono_per', 'telefono_finale', 'ricerca_cliente', 'carta_salone', 'barbieri_della_scheda',
                       'persi_per', 'controlla_misure', 'controlla_file_nuovo', 'controlla_categoria',
-                      'file_orfani', 'controlla_ordine', 'categoria_json', 'lavoro_json', 'prodotto_json')
+                      'file_orfani', 'controlla_ordine', 'categoria_json', 'lavoro_json', 'prodotto_json',
+                      'con_nome', 'testo_avviso_valido', 'avviso_automatico_json', 'avviso_json', 'controlla_testi_avviso',
+                      'pulisci_avvisi_ricevuti', 'giorno_auguri', 'clienti_ammessi', 'ultime_visite', 'destinatari_avviso',
+                      'accoda_automatico', 'accoda_avvisi', 'accoda_avvisi_alle', 'accoda_consegna', 'email_di_servizio_il')
     and (case when r.rolname = 'public'
               then exists (select 1 from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
                            where a.grantee = 0 and a.privilege_type = 'EXECUTE')

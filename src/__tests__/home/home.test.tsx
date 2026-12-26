@@ -68,6 +68,7 @@ function risposte(sovrascrivi: Record<string, Esito> = {}): Record<string, Esito
       ],
       error: null,
     },
+    'rpc:contenuti_home': { data: { lavori: [], prodotti: [] }, error: null },
     appuntamenti: { data: [], error: null },
     profili: {
       data: {
@@ -136,6 +137,24 @@ beforeEach(() => {
 afterEach(() => {
   clienti.splice(0).forEach((c) => c.clear());
   jest.useRealTimers();
+});
+
+describe('lavori e vetrina', () => {
+  it('se non si leggono lo dicono una volta, e il resto della Home resta', async () => {
+    collegato(false);
+    await mostraHome(risposte({ 'rpc:contenuti_home': rete }));
+    expect(await screen.findByTestId('errore-contenuti')).toBeTruthy();
+    expect(await screen.findByLabelText('Luigi')).toBeTruthy();
+    expect(screen.queryByTestId('sezione-vetrina')).toBeNull();
+  });
+
+  it('vuoti non lasciano niente', async () => {
+    collegato(false);
+    await mostraHome();
+    await screen.findByLabelText('Luigi');
+    expect(screen.queryByTestId('sezione-lavori')).toBeNull();
+    expect(screen.queryByTestId('errore-contenuti')).toBeNull();
+  });
 });
 
 describe('Home del visitatore', () => {
@@ -227,6 +246,24 @@ describe('Home del cliente', () => {
     collegato(true);
     await mostraHome(risposte({ profili: { data: null, error: null } }));
     expect(await screen.findByText('Ciao')).toBeTruthy();
+  });
+});
+
+describe('campanella', () => {
+  const avvisi = { 'rpc:miei_avvisi': { data: { avvisi: [] }, error: null } };
+
+  it('c è per il cliente collegato', async () => {
+    collegato(true);
+    await mostraHome(risposte(avvisi));
+    expect(await screen.findByRole('button', { name: 'Avvisi' })).toBeOnTheScreen();
+  });
+
+  it('il visitatore non la vede e non si legge niente', async () => {
+    collegato(false);
+    const { chiamate } = await mostraHome(risposte(avvisi));
+    await screen.findByText('Luigi');
+    expect(screen.queryByTestId('campanella')).toBeNull();
+    expect(chiamate.some((c) => c.tabella === 'rpc:miei_avvisi')).toBe(false);
   });
 });
 

@@ -72,8 +72,15 @@ export const chiaviGestionale = {
   accessi: (idUtente: string) => ['gestionale', idUtente, 'accessi'] as const,
   /** Le foto dei lavori, a pagine (anche quelle nascoste ai clienti). */
   lavori: (idUtente: string) => ['gestionale', idUtente, 'lavori'] as const,
+  /** I prodotti della vetrina, anche nascosti, nel loro ordine. */
+  vetrina: (idUtente: string) => ['gestionale', idUtente, 'vetrina'] as const,
   /** Tipi di taglio e reparti, anche spenti. */
   categorie: (idUtente: string) => ['gestionale', idUtente, 'categorie'] as const,
+  /** Gli avvisi ai clienti: pronti, programmati e conclusi. */
+  avvisi: (idUtente: string) => ['gestionale', idUtente, 'avvisi'] as const,
+  /** Quanti riceverebbero un avviso, per la scelta di "a chi". */
+  anteprimaAvviso: (idUtente: string, scelta: string) =>
+    ['gestionale', idUtente, 'anteprima-avviso', scelta] as const,
   avvisiTelegram: (idUtente: string) => ['gestionale', idUtente, 'avvisi-telegram'] as const,
   /** "Chi viene?": i clienti trovati per un testo (già pulito con `testoDaCercare`). */
   clienti: (idUtente: string, testo: string) => ['gestionale', idUtente, 'clienti', testo] as const,

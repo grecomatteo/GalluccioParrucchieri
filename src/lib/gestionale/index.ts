@@ -37,13 +37,18 @@ import { leggiOrariLiberiSalone } from './orari';
 import { leggiScheda, leggiStoria } from './scheda-cliente';
 
 export * from './accessi';
+export { useMinutoSalone } from './adesso';
 export * from './agenda';
 export * from './apri';
 export * from './annullati';
 export * from './appuntamento';
+export * from './avvisi';
+export * from './avvisi-scritti';
+export * from './avvisi-testo';
 export * from './avvisi-telegram';
 export * from './barbieri';
 export * from './carta';
+export * from './categorie';
 export * from './codice-premio';
 export * from './collega';
 export * from './dettaglio';
@@ -68,6 +73,7 @@ export * from './settimana';
 export * from './tempo-reale';
 export * from './timbri';
 export * from './valori-salone';
+export * from './vetrina';
 
 /**
  * Ogni quanto si rilegge l'agenda aperta: il ripiego del tempo reale (T3-03, `tempo-reale.ts`),

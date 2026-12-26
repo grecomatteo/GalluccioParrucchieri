@@ -117,6 +117,195 @@ export type Database = {
           },
         ];
       };
+      avvisi: {
+        Row: {
+          a_chi: string;
+          accodati_il: string | null;
+          aggiornato_il: string;
+          azione: string | null;
+          barbiere_id: string | null;
+          concluso_il: string | null;
+          creato_il: string;
+          email: boolean;
+          fatti_fino_a: string | null;
+          id: string;
+          invia_il: string;
+          inviati: number;
+          richiesta: string;
+          saltati: number;
+          settimane: number | null;
+          stato: Database['public']['Enums']['stato_avviso'];
+          testo: string;
+          titolo: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          a_chi: string;
+          accodati_il?: string | null;
+          aggiornato_il?: string;
+          azione?: string | null;
+          barbiere_id?: string | null;
+          concluso_il?: string | null;
+          creato_il?: string;
+          email?: boolean;
+          fatti_fino_a?: string | null;
+          id?: string;
+          invia_il: string;
+          inviati?: number;
+          richiesta: string;
+          saltati?: number;
+          settimane?: number | null;
+          stato?: Database['public']['Enums']['stato_avviso'];
+          testo: string;
+          titolo: string;
+        };
+        Update: {
+          a_chi?: string;
+          accodati_il?: string | null;
+          aggiornato_il?: string;
+          azione?: string | null;
+          barbiere_id?: string | null;
+          concluso_il?: string | null;
+          creato_il?: string;
+          email?: boolean;
+          fatti_fino_a?: string | null;
+          id?: string;
+          invia_il?: string;
+          inviati?: number;
+          richiesta?: string;
+          saltati?: number;
+          settimane?: number | null;
+          stato?: Database['public']['Enums']['stato_avviso'];
+          testo?: string;
+          titolo?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'avvisi_barbiere_id_fkey';
+            columns: ['barbiere_id'];
+            isOneToOne: false;
+            referencedRelation: 'barbieri';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      avvisi_automatici: {
+        Row: {
+          aggiornato_il: string;
+          attivo: boolean;
+          attivo_da: string | null;
+          azione: string | null;
+          email: boolean;
+          ora: string;
+          sconto_giorni: number | null;
+          sconto_percento: number | null;
+          settimane: number | null;
+          testo: string;
+          tipo: string;
+          titolo: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          aggiornato_il?: string;
+          attivo?: boolean;
+          attivo_da?: string | null;
+          azione?: string | null;
+          email?: boolean;
+          ora?: string;
+          sconto_giorni?: number | null;
+          sconto_percento?: number | null;
+          settimane?: number | null;
+          testo: string;
+          tipo: string;
+          titolo: string;
+        };
+        Update: {
+          aggiornato_il?: string;
+          attivo?: boolean;
+          attivo_da?: string | null;
+          azione?: string | null;
+          email?: boolean;
+          ora?: string;
+          sconto_giorni?: number | null;
+          sconto_percento?: number | null;
+          settimane?: number | null;
+          testo?: string;
+          tipo?: string;
+          titolo?: string;
+        };
+        Relationships: [];
+      };
+      avvisi_ricevuti: {
+        Row: {
+          automatico: string | null;
+          avviso_id: string | null;
+          azione: string | null;
+          cliente_id: string;
+          creato_il: string;
+          id: string;
+          letto_il: string | null;
+          occorrenza: string | null;
+          scade_il: string;
+          sconto_fino_al: string | null;
+          sconto_percento: number | null;
+          testo: string;
+          titolo: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          automatico?: string | null;
+          avviso_id?: string | null;
+          azione?: string | null;
+          cliente_id: string;
+          creato_il?: string;
+          id?: string;
+          letto_il?: string | null;
+          occorrenza?: string | null;
+          scade_il: string;
+          sconto_fino_al?: string | null;
+          sconto_percento?: number | null;
+          testo: string;
+          titolo: string;
+        };
+        Update: {
+          automatico?: string | null;
+          avviso_id?: string | null;
+          azione?: string | null;
+          cliente_id?: string;
+          creato_il?: string;
+          id?: string;
+          letto_il?: string | null;
+          occorrenza?: string | null;
+          scade_il?: string;
+          sconto_fino_al?: string | null;
+          sconto_percento?: number | null;
+          testo?: string;
+          titolo?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'avvisi_ricevuti_automatico_fkey';
+            columns: ['automatico'];
+            isOneToOne: false;
+            referencedRelation: 'avvisi_automatici';
+            referencedColumns: ['tipo'];
+          },
+          {
+            foreignKeyName: 'avvisi_ricevuti_avviso_id_fkey';
+            columns: ['avviso_id'];
+            isOneToOne: false;
+            referencedRelation: 'avvisi';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'avvisi_ricevuti_cliente_id_fkey';
+            columns: ['cliente_id'];
+            isOneToOne: false;
+            referencedRelation: 'profili';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       barbieri: {
         Row: {
           attivo: boolean;
@@ -368,11 +557,13 @@ export type Database = {
       impostazioni_salone: {
         Row: {
           aggiornato_il: string;
+          avvisi_per_cliente: number;
           carta_premio_testo: string;
           carta_sconto_percento: number;
           carta_timbri: number;
           citta: string | null;
           email_al_giorno: number;
+          email_promozionali_al_giorno: number;
           fuso_orario: string;
           giorni_conferma: number;
           giorni_prenotabili: number;
@@ -397,11 +588,13 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           aggiornato_il?: string;
+          avvisi_per_cliente?: number;
           carta_premio_testo?: string;
           carta_sconto_percento?: number;
           carta_timbri?: number;
           citta?: string | null;
           email_al_giorno?: number;
+          email_promozionali_al_giorno?: number;
           fuso_orario?: string;
           giorni_conferma?: number;
           giorni_prenotabili?: number;
@@ -425,11 +618,13 @@ export type Database = {
         };
         Update: {
           aggiornato_il?: string;
+          avvisi_per_cliente?: number;
           carta_premio_testo?: string;
           carta_sconto_percento?: number;
           carta_timbri?: number;
           citta?: string | null;
           email_al_giorno?: number;
+          email_promozionali_al_giorno?: number;
           fuso_orario?: string;
           giorni_conferma?: number;
           giorni_prenotabili?: number;
@@ -948,7 +1143,12 @@ export type Database = {
         Returns: string;
       };
       annulla_appuntamento: { Args: { appuntamento_id: string }; Returns: undefined };
+      annulla_avviso: { Args: { avviso: string; versione: string }; Returns: Json };
       annullati_salone: { Args: { dal: string; giorni?: number }; Returns: Json };
+      anteprima_avviso: {
+        Args: { a_chi: string; barbiere: string; email: boolean; settimane: number };
+        Returns: Json;
+      };
       anteprima_carta_fedelta: { Args: { timbri: number }; Returns: Json };
       anteprima_chiusura: {
         Args: { barbiere_id: string; fine: string; inizio: string };
@@ -1071,6 +1271,7 @@ export type Database = {
           stato: Database['public']['Enums']['stato_appuntamento'];
         }[];
       };
+      miei_avvisi: { Args: Record<PropertyKey, never>; Returns: Json };
       mio_codice_premio: { Args: Record<PropertyKey, never>; Returns: Json };
       mio_ruolo: {
         Args: Record<PropertyKey, never>;
@@ -1137,6 +1338,7 @@ export type Database = {
         Args: { appuntamento_id: string; versione: string };
         Returns: undefined;
       };
+      salone_avvisi: { Args: Record<PropertyKey, never>; Returns: Json };
       salone_categorie: { Args: Record<PropertyKey, never>; Returns: Json };
       salone_collega_cliente: { Args: { cliente: string; scheda: string }; Returns: Json };
       salone_correggi_presenza: {
@@ -1180,6 +1382,38 @@ export type Database = {
       salone_usa_codice: { Args: { codice: string }; Returns: Json };
       salone_usa_premio: { Args: { premio_id: string }; Returns: Json };
       salone_vetrina: { Args: Record<PropertyKey, never>; Returns: Json };
+      salva_avviso: {
+        Args: {
+          a_chi: string;
+          avviso: string;
+          azione: string;
+          barbiere: string;
+          email: boolean;
+          invia_il: string;
+          richiesta?: string;
+          settimane: number;
+          testo: string;
+          titolo: string;
+          versione?: string;
+        };
+        Returns: Json;
+      };
+      salva_avviso_automatico: {
+        Args: {
+          attivo: boolean;
+          azione: string;
+          email: boolean;
+          ora: string;
+          sconto_giorni: number;
+          sconto_percento: number;
+          settimane: number;
+          testo: string;
+          tipo: string;
+          titolo: string;
+          versione: string;
+        };
+        Returns: Json;
+      };
       salva_carta_fedelta: {
         Args: {
           giorni_conferma: number;
@@ -1269,6 +1503,7 @@ export type Database = {
       };
       scheda_cliente: { Args: { cliente: string }; Returns: Json };
       scollega_avvisi_telegram: { Args: Record<PropertyKey, never>; Returns: undefined };
+      segna_avvisi_letti: { Args: { ids: string[] }; Returns: undefined };
       sposta_appuntamento: {
         Args: { appuntamento_id: string; nuovo_barbiere?: string; nuovo_inizio: string };
         Returns: string;
@@ -1301,6 +1536,7 @@ export type Database = {
       piattaforma_dispositivo: 'ios' | 'android';
       ruolo_staff: 'proprietario' | 'barbiere';
       stato_appuntamento: 'prenotato' | 'annullato' | 'svolto' | 'mancato';
+      stato_avviso: 'programmato' | 'in_invio' | 'inviato' | 'annullato' | 'non_inviato';
       stato_premio: 'pronto' | 'usato' | 'tolto';
     };
     CompositeTypes: {
@@ -1424,6 +1660,7 @@ export const Constants = {
       piattaforma_dispositivo: ['ios', 'android'],
       ruolo_staff: ['proprietario', 'barbiere'],
       stato_appuntamento: ['prenotato', 'annullato', 'svolto', 'mancato'],
+      stato_avviso: ['programmato', 'in_invio', 'inviato', 'annullato', 'non_inviato'],
       stato_premio: ['pronto', 'usato', 'tolto'],
     },
   },

@@ -321,7 +321,10 @@ select results_eq($$select j #>> '{cliente,nome}', j #>> '{cliente,cognome}', j 
     (j ->> 'prezzo_centesimi')::int from dettaglio_anna$$,
   $$values ('Anna', 'Rossi', '+393331234567', 2, 1, 'Marco', 'Taglio', 1800)$$,
   'dettaglio: Anna, con il telefono, due tagli e un mancato');
-select ok((select j::text !~ 'anna@|1990|consenso|promemoria' from dettaglio_anna),
+-- Senza gli id casuali e con il trattino dell'anno: "1990" da solo capita in un id, nei microsecondi
+-- o nel numero della carta, e la prova falliva a caso.
+select ok((select regexp_replace(j::text, '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}', '', 'g')
+                    !~ 'anna@|1990-|consenso|promemoria' from dettaglio_anna),
   'dettaglio: mai email, data di nascita, consenso o preferenze');
 select results_eq($$select jsonb_array_length(j -> 'storico'), j -> 'storico' -> 0 ->> 'azione',
     j -> 'serie_id', j ? 'aggiornato_il' from dettaglio_anna$$,

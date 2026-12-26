@@ -421,6 +421,45 @@ const mieiAltroMese = mieiAppuntamenti.map((a) =>
   a.stato === 'prenotato' ? { ...a, ...altroMese, modificabile_fino: '2027-03-24T13:30:00Z' } : a,
 );
 
+// Per la campanella (miei_avvisi): da leggere, sconto valido, sconto scaduto (l'adesso è il 9 dicembre).
+const mieiAvvisi = [
+  {
+    id: 'b0000001-0000-4000-8000-000000000000',
+    tipo: 'compleanno',
+    titolo: 'Tanti auguri, Marco',
+    testo:
+      'Oggi è il tuo compleanno e in salone ti aspetta un regalo: uno sconto sul prossimo taglio.',
+    azione: 'prenota',
+    sconto_percento: 15,
+    sconto_fino_al: '2027-01-08',
+    creato_il: '2026-12-09T08:00:00+00:00',
+    letto: false,
+  },
+  {
+    id: 'b0000002-0000-4000-8000-000000000000',
+    tipo: 'avviso',
+    titolo: 'Orari di Natale',
+    testo:
+      'Dal 21 al 24 dicembre siamo aperti anche a pranzo.\nScegli il tuo posto dall’app, i sabati si riempiono presto.',
+    azione: null,
+    sconto_percento: null,
+    sconto_fino_al: null,
+    creato_il: '2026-12-08T10:00:00+00:00',
+    letto: false,
+  },
+  {
+    id: 'b0000003-0000-4000-8000-000000000000',
+    tipo: 'non_ti_vediamo',
+    titolo: 'È da un po’ che non passi',
+    testo: 'Se vuoi rimetterti in ordine, ci sono posti liberi anche questa settimana.',
+    azione: 'vetrina',
+    sconto_percento: 10,
+    sconto_fino_al: '2026-11-30',
+    creato_il: '2026-10-28T10:00:00+00:00',
+    letto: true,
+  },
+];
+
 // La carta fedeltà (mia_carta): `stato` della schermata sceglie quale. Con uno sconto pronto il
 // database dà zero timbri: la carta piena la disegna l'app.
 const scontoPronto = (id) => ({
@@ -932,7 +971,228 @@ function annullatiDelGiorno(dal) {
   };
 }
 
+// Foto dei lavori: tipi di taglio di partenza della migrazione 0081, foto di ogni proporzione, una
+// nascosta, una senza barbiere e una con il permesso.
+const versioneFinta = '2026-12-08T17:05:12.123456+00:00';
+const categorieSalone = {
+  lavori: ['Sfumature', 'Barba', 'Classici', 'Disegni'].map((nome, i) => ({
+    id: `ca000001-0000-4000-8000-00000000000${i}`,
+    ambito: 'lavori',
+    nome,
+    attiva: i !== 3,
+    ordine: i + 1,
+    versione: versioneFinta,
+    usata: [12, 1, 0, 3][i],
+  })),
+  vetrina: ['Capelli', 'Barba', 'Cura'].map((nome, i) => ({
+    id: `ca000002-0000-4000-8000-00000000000${i}`,
+    ambito: 'vetrina',
+    nome,
+    attiva: true,
+    ordine: i + 1,
+    versione: versioneFinta,
+    usata: [3, 2, 0][i],
+  })),
+};
+// Vetrina: a millilitri, a grammi e a pezzo, un nome lungo e un prodotto nascosto.
+const prodottiSalone = [
+  ['Cera opaca a tenuta forte', 'Tenuta forte, finitura opaca.', 1400, 100, 'ml', 0],
+  ['Olio da barba', 'Ammorbidisce e profuma.', 1250, 30, 'ml', 1],
+  ['Polvere volumizzante', '', 990, 20.5, 'g', 0],
+  ['Pettine in legno', 'Fatto a mano.', 550, null, 'pezzo', 0],
+  ['Balsamo per barba e baffi al sandalo e cedro', '', 1800, 75, 'g', 1],
+].map(([nome, descrizione, prezzo, quantita, unita, c], i) => ({
+  id: `50000001-0000-4000-8000-00000000000${i}`,
+  foto: `prodotti/prodotto${i}.webp`,
+  larghezza: 1200,
+  altezza: 1200,
+  nome,
+  descrizione,
+  prezzo_centesimi: prezzo,
+  quantita,
+  unita,
+  categoria_id: categorieSalone.vetrina[c].id,
+  categoria: categorieSalone.vetrina[c].nome,
+  visibile: i !== 2,
+  ordine: i + 1,
+  versione: versioneFinta,
+}));
+const lavoriSalone = Array.from({ length: 11 }, (_, i) => {
+  const categoria = categorieSalone.lavori[i % 4];
+  const barbiere = i === 4 ? null : barbieri[i % barbieri.length];
+  const permesso = i % 3 === 1;
+  return {
+    id: `1a000001-0000-4000-8000-0000000000${String(i).padStart(2, '0')}`,
+    tipo: 'foto',
+    file: `lavori/lavoro${i}.webp`,
+    copertina: null,
+    larghezza: [1080, 1440, 1200][i % 3],
+    altezza: [1440, 1080, 1200][i % 3],
+    durata_secondi: null,
+    categoria_id: categoria.id,
+    categoria: categoria.nome,
+    barbiere_id: barbiere?.id ?? null,
+    barbiere: barbiere?.nome ?? null,
+    persona: permesso ? 'consenso' : 'nessuno',
+    consenso_il: permesso ? versioneFinta : null,
+    consenso_da: permesso ? 'Luigi' : null,
+    visibile: i !== 3,
+    creato_il: versioneFinta,
+    versione: versioneFinta,
+  };
+});
+
+/** "I nostri lavori" come li vedono i clienti: più foto di quelle che stanno in uno schermo. */
+const lavoriClienti = Array.from({ length: 24 }, (_, i) => ({
+  ...lavoriSalone[i % 3],
+  id: `1a000002-0000-4000-8000-0000000000${String(i).padStart(2, '0')}`,
+  file: `lavori/pubblico${i}.webp`,
+  larghezza: [1080, 1440, 1200, 1080][i % 4],
+  altezza: [1440, 1080, 1200, 1350][i % 4],
+}));
+const filtriLavori = {
+  categorie: categorieSalone.lavori.map(({ id, nome }) => ({ id, nome })),
+  barbieri: barbieri.map(({ id, nome }) => ({ id, nome })),
+};
+
+/** Scritta nei metadati della foto scelta: il backend finto rifiuta un caricamento che la contiene. */
+const posizioneNellaFoto = 'GPS 40.7812 14.6374 Pixel 9';
+
+/** Una foto finta: due toni diversi per ogni file, nella misura chiesta. */
+function fotoFinta(url) {
+  const largo = Number(url.searchParams.get('width')) || 480;
+  const alto = Number(url.searchParams.get('height')) || 480;
+  const n = [...url.pathname].reduce((somma, c) => somma + c.charCodeAt(0), 0);
+  const tinta = 20 + (n % 30);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${largo}" height="${alto}" viewBox="0 0 100 100" preserveAspectRatio="none"><rect width="100" height="100" fill="hsl(${tinta} 14% ${22 + (n % 14)}%)"/><ellipse cx="50" cy="58" rx="26" ry="36" fill="hsl(${tinta} 18% ${42 + (n % 16)}%)"/></svg>`;
+}
+
 // Chi può entrare (rpc staff, solo proprietario): Luigi con la sua scheda, i barbieri con la loro.
+const idScritto = (n) => `a10000${String(n).padStart(2, '0')}-0000-4000-8000-000000000000`;
+
+/** Un avviso scritto a mano: 0 sta per partire, 1 e 2 programmati, 3 in invio, dal 4 conclusi. */
+function avvisoScritto(n) {
+  const minuti = 60_000;
+  const giorno = 24 * 60 * minuti;
+  const partenza = [4 * minuti, giorno, 12 * giorno, -2 * minuti][n] ?? -(n - 3) * 9 * giorno;
+  const invio = new Date(adesso.getTime() + partenza);
+  const [titolo, testo, altro] = [
+    ['Due posti liberi oggi', 'Si sono liberati due posti nel pomeriggio: scegli il tuo.', {}],
+    [
+      'Novità in vetrina',
+      'Ciao [nome], sono arrivate le cere nuove. Passa a provarle quando vuoi.',
+      { azione: 'vetrina' },
+    ],
+    [
+      'Ti aspettiamo per le feste',
+      'Ciao [nome], le giornate prima di Natale si riempiono in fretta: prenota adesso.',
+      { a_chi: 'assenti', settimane: 5, azione: 'prenota' },
+    ],
+    [
+      'Luigi torna al lavoro',
+      'Da domani Luigi è di nuovo in salone: puoi prenotare con lui.',
+      {
+        a_chi: 'barbiere',
+        barbiere_id: barbieri[0].id,
+        barbiere: 'Luigi G.',
+        stato: 'in_invio',
+        inviati: 80,
+        saltati: 3,
+      },
+    ],
+    [
+      'Aperti anche lunedì',
+      'Questa settimana siamo aperti anche lunedì mattina: ti aspettiamo.',
+      { stato: 'inviato', inviati: 208, saltati: 6 },
+    ],
+    [
+      'Nuovo orario del sabato',
+      'Da questo mese il sabato apriamo alle 8:30, per chi preferisce venire presto.',
+      { stato: 'annullato' },
+    ],
+  ][Math.min(n, 5)];
+  return {
+    id: idScritto(n),
+    titolo,
+    testo,
+    azione: null,
+    email: false,
+    a_chi: 'tutti',
+    settimane: null,
+    barbiere_id: null,
+    barbiere: null,
+    invia_il: invio.toISOString(),
+    stato: 'programmato',
+    inviati: 0,
+    saltati: 0,
+    concluso_il: n >= 4 ? invio.toISOString() : null,
+    creato_il: '2026-11-01T08:00:00.123456+00:00',
+    versione: '2026-12-01T08:00:00.123456+00:00',
+    ...altro,
+  };
+}
+
+/** Gli avvisi pronti come li risponde `salone_avvisi`; `lunghi`: titolo e testo al massimo. */
+function avvisiSalone(lunghi) {
+  const pronto = (tipo, titolo, testo, altro = {}) => ({
+    tipo,
+    titolo: lunghi ? 'Torna a trovarci quando vuoi, ti aspettiamo'.slice(0, 40) : titolo,
+    testo: lunghi
+      ? 'Ciao [nome], è passato un po’ di tempo. '.repeat(4).trim().slice(0, 160)
+      : testo,
+    attivo: false,
+    azione: null,
+    ora: '09:00',
+    email: false,
+    sconto_percento: null,
+    sconto_giorni: null,
+    settimane: null,
+    versione: '2026-12-01T08:00:00.123456+00:00',
+    ...altro,
+  });
+  return {
+    pronti: [
+      pronto(
+        'compleanno',
+        'Tanti auguri, [nome]!',
+        'Buon compleanno da tutto il salone. C’è uno sconto che ti aspetta: mostra questo avviso quando vieni.',
+        { azione: 'prenota', sconto_percento: 15, sconto_giorni: 30 },
+      ),
+      pronto(
+        'onomastico',
+        'Buon onomastico, [nome]!',
+        'Oggi è la tua festa: tanti auguri da tutto il salone.',
+      ),
+      pronto(
+        'natale',
+        'Buon Natale, [nome]!',
+        'Tanti auguri di buone feste a te e alla tua famiglia da tutto il salone.',
+        { attivo: true },
+      ),
+      pronto(
+        'pasqua',
+        'Buona Pasqua, [nome]!',
+        'Tanti auguri di buona Pasqua a te e alla tua famiglia da tutto il salone.',
+        { attivo: true },
+      ),
+      pronto(
+        'assenza',
+        'È un po’ che non ti vediamo',
+        'Ciao [nome], ti va di tornare? Scegli il giorno e l’ora che preferisci.',
+        { azione: 'prenota', ora: '11:00', settimane: 5, attivo: lunghi },
+      ),
+    ],
+    programmati: lunghi
+      ? [avvisoScritto(0), avvisoScritto(1), avvisoScritto(2), avvisoScritto(3)]
+      : [avvisoScritto(1), avvisoScritto(2)],
+    conclusi: lunghi
+      ? [4, 5, 6, 7, 8, 9, 10].map(avvisoScritto)
+      : [avvisoScritto(4), avvisoScritto(5)],
+    email_al_giorno: lunghi ? 10 : 0,
+    adesso: adesso.toISOString(),
+  };
+}
+
 const personeStaff = [
   ['c0000001', 'Luigi', 'Galluccio', 'luigi@esempio.it', true, 0],
   ['c0000002', 'Vincenzo', 'Vitale', 'vincenzo@esempio.it', false, 1],
@@ -990,6 +1250,19 @@ const schermate = [
   { nome: 'home-visitatore', percorso: '/' },
   { nome: 'home-visitatore-caricamento', percorso: '/', stato: 'attesa' },
   { nome: 'home-visitatore-errore', percorso: '/', stato: 'errore' },
+  { nome: 'lavori-visitatore', percorso: '/lavori' },
+  { nome: 'lavori', percorso: '/lavori', cliente: true, azione: scegliBarbiereLavori },
+  { nome: 'lavori-caricamento', percorso: '/lavori', cliente: true, stato: 'attesa-lavori' },
+  { nome: 'lavori-errore', percorso: '/lavori', cliente: true, stato: 'errore-lavori' },
+  { nome: 'lavori-vuoti', percorso: '/lavori', stato: 'senza-lavori' },
+  { nome: 'lavoro', percorso: `/lavori/${lavoriClienti[0].id}`, cliente: true },
+  { nome: 'lavoro-largo', percorso: `/lavori/${lavoriClienti[1].id}` },
+  { nome: 'lavoro-tolto', percorso: `/lavori/${lavoriClienti[0].id}`, stato: 'senza-lavori' },
+  { nome: 'vetrina', percorso: '/vetrina', cliente: true },
+  { nome: 'vetrina-visitatore', percorso: '/vetrina', azione: scegliReparto },
+  { nome: 'vetrina-caricamento', percorso: '/vetrina', cliente: true, stato: 'attesa-prodotti' },
+  { nome: 'vetrina-errore', percorso: '/vetrina', cliente: true, stato: 'errore-prodotti' },
+  { nome: 'vetrina-vuota', percorso: '/vetrina', stato: 'senza-prodotti' },
   { nome: 'benvenuto', percorso: '/accesso' },
   { nome: 'accesso-email', percorso: '/accesso/email' },
   { nome: 'accesso-email-errore', percorso: '/accesso/email', azione: accessoSbagliato },
@@ -1040,6 +1313,7 @@ const schermate = [
   { nome: 'prenota', percorso: '/prenota', cliente: true },
   { nome: 'prenota-altro-mese', percorso: '/prenota', cliente: true, stato: 'altro-mese' },
   { nome: 'prenota-caricamento', percorso: '/prenota', cliente: true, stato: 'attesa' },
+  { nome: 'prenota-con', percorso: `/prenota?barbiere=${barbieri[0].id}`, cliente: true },
   {
     // Il servizio già in programma: il pannello con "Vedi l'appuntamento".
     nome: 'prenota-gia-prenotato',
@@ -1072,6 +1346,32 @@ const schermate = [
   },
   { nome: 'appuntamenti-caricamento', percorso: '/appuntamenti', cliente: true, stato: 'attesa' },
   { nome: 'appuntamenti-errore', percorso: '/appuntamenti', cliente: true, stato: 'errore' },
+  { nome: 'i-tuoi-avvisi', percorso: '/i-tuoi-avvisi', cliente: true },
+  { nome: 'i-tuoi-avvisi-caricamento', percorso: '/i-tuoi-avvisi', cliente: true, stato: 'attesa' },
+  { nome: 'i-tuoi-avvisi-errore', percorso: '/i-tuoi-avvisi', cliente: true, stato: 'errore' },
+  { nome: 'i-tuoi-avvisi-vuoto', percorso: '/i-tuoi-avvisi', cliente: true, stato: 'avvisi-vuoti' },
+  {
+    nome: 'i-tuoi-avvisi-spenti',
+    percorso: '/i-tuoi-avvisi',
+    cliente: true,
+    stato: 'avvisi-spenti',
+  },
+  { nome: 'i-tuoi-avvisi-scelte', percorso: '/i-tuoi-avvisi/scelte', cliente: true },
+  {
+    nome: 'i-tuoi-avvisi-dettaglio',
+    percorso: `/i-tuoi-avvisi/${mieiAvvisi[0].id}`,
+    cliente: true,
+  },
+  {
+    nome: 'i-tuoi-avvisi-dettaglio-scaduto',
+    percorso: `/i-tuoi-avvisi/${mieiAvvisi[2].id}`,
+    cliente: true,
+  },
+  {
+    nome: 'i-tuoi-avvisi-dettaglio-assente',
+    percorso: '/i-tuoi-avvisi/b0000009-0000-4000-8000-000000000000',
+    cliente: true,
+  },
   {
     nome: 'appuntamento',
     percorso: `/appuntamenti/${mieiAppuntamenti[0].id}`,
@@ -1524,6 +1824,74 @@ const schermate = [
     staff: 'proprietario',
   },
   { nome: 'gestionale-avvisi', percorso: '/avvisi', staff: 'proprietario' },
+  {
+    nome: 'gestionale-avvisi-caricamento',
+    percorso: '/avvisi',
+    staff: 'proprietario',
+    stato: 'attesa-avvisi',
+  },
+  {
+    nome: 'gestionale-avvisi-errore',
+    percorso: '/avvisi',
+    staff: 'proprietario',
+    stato: 'errore-avvisi',
+  },
+  {
+    nome: 'gestionale-avvisi-accendi',
+    percorso: '/avvisi',
+    staff: 'proprietario',
+    azione: accendiCompleanno,
+  },
+  { nome: 'gestionale-avviso', percorso: '/avvisi/pronti/compleanno', staff: 'proprietario' },
+  {
+    nome: 'gestionale-avviso-assenza',
+    percorso: '/avvisi/pronti/assenza',
+    staff: 'proprietario',
+    stato: 'avvisi-lunghi',
+  },
+  {
+    nome: 'gestionale-avviso-errori',
+    percorso: '/avvisi/pronti/natale',
+    staff: 'proprietario',
+    azione: avvisoSbagliato,
+  },
+  {
+    nome: 'gestionale-avvisi-scritti',
+    percorso: '/avvisi',
+    staff: 'proprietario',
+    stato: 'avvisi-lunghi',
+  },
+  { nome: 'gestionale-avviso-nuovo', percorso: '/avvisi/nuovo', staff: 'proprietario' },
+  {
+    nome: 'gestionale-avviso-nuovo-errori',
+    percorso: '/avvisi/nuovo',
+    staff: 'proprietario',
+    stato: 'conto-avviso-giu',
+    azione: scrittoSbagliato,
+  },
+  {
+    nome: 'gestionale-avviso-nuovo-conferma',
+    percorso: '/avvisi/nuovo',
+    staff: 'proprietario',
+    azione: inviaAdesso,
+  },
+  {
+    nome: 'gestionale-avviso-programmato',
+    percorso: `/avvisi/${idScritto(2)}`,
+    staff: 'proprietario',
+    stato: 'avvisi-lunghi',
+  },
+  {
+    nome: 'gestionale-avviso-in-invio',
+    percorso: `/avvisi/${idScritto(3)}`,
+    staff: 'proprietario',
+    stato: 'avvisi-lunghi',
+  },
+  {
+    nome: 'gestionale-avviso-concluso',
+    percorso: `/avvisi/${idScritto(4)}`,
+    staff: 'proprietario',
+  },
   { nome: 'gestionale-salone', percorso: '/salone', staff: 'proprietario' },
   { nome: 'gestionale-salone-barbiere', percorso: '/salone', staff: 'barbiere' },
   { nome: 'gestionale-caricamento', percorso: '/salone', staff: 'barbiere', stato: 'attesa' },
@@ -1743,6 +2111,117 @@ const schermate = [
     staff: 'proprietario',
     azione: disattivaBarbiere,
   },
+  { nome: 'gestionale-foto', percorso: '/salone/foto', staff: 'proprietario' },
+  {
+    nome: 'gestionale-foto-vuota',
+    percorso: '/salone/foto',
+    staff: 'proprietario',
+    stato: 'senza-lavori',
+  },
+  {
+    nome: 'gestionale-foto-caricamento',
+    percorso: '/salone/foto',
+    staff: 'proprietario',
+    stato: 'attesa-lavori',
+  },
+  {
+    nome: 'gestionale-foto-errore',
+    percorso: '/salone/foto',
+    staff: 'proprietario',
+    stato: 'errore-lavori',
+  },
+  { nome: 'gestionale-foto-nuova', percorso: '/salone/foto/nuova', staff: 'proprietario' },
+  {
+    nome: 'gestionale-foto-nuova-pronta',
+    percorso: '/salone/foto/nuova',
+    staff: 'proprietario',
+    azione: scegliFotoLavoro,
+  },
+  {
+    nome: 'gestionale-foto-lavoro',
+    percorso: `/salone/foto/${lavoriSalone[1].id}`,
+    staff: 'proprietario',
+  },
+  {
+    nome: 'gestionale-foto-togli',
+    percorso: `/salone/foto/${lavoriSalone[1].id}`,
+    staff: 'proprietario',
+    azione: apriTogliFoto,
+  },
+  { nome: 'gestionale-foto-tipi', percorso: '/salone/foto/tipi', staff: 'proprietario' },
+  {
+    nome: 'gestionale-foto-tipi-caricamento',
+    percorso: '/salone/foto/tipi',
+    staff: 'proprietario',
+    stato: 'attesa-categorie',
+  },
+  {
+    nome: 'gestionale-foto-tipi-errore',
+    percorso: '/salone/foto/tipi',
+    staff: 'proprietario',
+    stato: 'errore-categorie',
+  },
+  {
+    nome: 'gestionale-foto-tipi-spento',
+    percorso: '/salone/foto/tipi',
+    staff: 'proprietario',
+    azione: spegniTipo,
+  },
+  {
+    nome: 'gestionale-foto-tipi-nuovo',
+    percorso: '/salone/foto/tipi',
+    staff: 'proprietario',
+    azione: tipoDoppio,
+  },
+  {
+    nome: 'gestionale-vetrina',
+    percorso: '/salone/vetrina',
+    staff: 'proprietario',
+  },
+  {
+    nome: 'gestionale-vetrina-vuota',
+    percorso: '/salone/vetrina',
+    staff: 'proprietario',
+    stato: 'senza-prodotti',
+  },
+  {
+    nome: 'gestionale-vetrina-caricamento',
+    percorso: '/salone/vetrina',
+    staff: 'proprietario',
+    stato: 'attesa-prodotti',
+  },
+  {
+    nome: 'gestionale-vetrina-errore',
+    percorso: '/salone/vetrina',
+    staff: 'proprietario',
+    stato: 'errore-prodotti',
+  },
+  {
+    nome: 'gestionale-vetrina-nuovo',
+    percorso: '/salone/vetrina/nuovo',
+    staff: 'proprietario',
+  },
+  {
+    nome: 'gestionale-vetrina-nuovo-pronto',
+    percorso: '/salone/vetrina/nuovo',
+    staff: 'proprietario',
+    azione: compilaProdotto,
+  },
+  {
+    nome: 'gestionale-vetrina-prodotto',
+    percorso: `/salone/vetrina/${prodottiSalone[0].id}`,
+    staff: 'proprietario',
+  },
+  {
+    nome: 'gestionale-vetrina-ordine',
+    percorso: '/salone/vetrina/ordine',
+    staff: 'proprietario',
+  },
+  {
+    nome: 'gestionale-vetrina-reparti',
+    percorso: '/salone/vetrina/reparti',
+    staff: 'proprietario',
+  },
   {
     nome: 'gestionale-account-elimina',
     percorso: '/salone/account',
@@ -1836,6 +2315,44 @@ async function chiediCodicePassword(pagina) {
 async function apriGiaPrenotato(pagina) {
   await pagina.getByText('Ne hai già uno:').first().click();
   await pagina.getByText('Ne hai già uno', { exact: true }).waitFor();
+  await pagina.waitForTimeout(600);
+}
+
+async function accendiCompleanno(pagina) {
+  await pagina.getByRole('switch', { name: 'Compleanno' }).click();
+  await pagina.locator('[data-testid="conferma-accendi"]').waitFor();
+  await pagina.waitForTimeout(600);
+}
+
+async function avvisoSbagliato(pagina) {
+  await campo(pagina, 'Titolo').fill('Ok');
+  await pagina
+    .locator('textarea:visible[aria-label="Testo"]')
+    .fill(`Auguri a te e a tutta la tua famiglia. ${'Vieni a trovarci. '.repeat(8)}`);
+  await pagina.getByRole('button', { name: 'Salva avviso' }).click();
+  await pagina.getByText('Al massimo 160 caratteri.').waitFor();
+}
+
+async function scrittoSbagliato(pagina) {
+  await campo(pagina, 'Titolo').fill('Due posti liberi oggi');
+  await pagina
+    .locator('textarea:visible[aria-label="Testo"]')
+    .fill('Ciao [nome], si sono liberati due posti nel pomeriggio.');
+  await pagina.getByText('Non riusciamo a contare').waitFor({ timeout: 20000 });
+  await pagina.getByRole('radio', { name: 'Clienti di un barbiere' }).click();
+  await pagina.getByRole('button', { name: 'Programma avviso' }).click();
+  await pagina.getByText('Scegli di quale barbiere.').first().waitFor();
+}
+
+async function inviaAdesso(pagina) {
+  await campo(pagina, 'Titolo').fill('Due posti liberi oggi');
+  await pagina
+    .locator('textarea:visible[aria-label="Testo"]')
+    .fill('Ciao [nome], si sono liberati due posti nel pomeriggio.');
+  await pagina.getByRole('radio', { name: 'Adesso' }).click();
+  await pagina.locator('[data-testid="conto-destinatari"]').waitFor();
+  await pagina.getByRole('button', { name: 'Invia adesso' }).click();
+  await pagina.locator('[data-testid="conferma-invia"]').waitFor();
   await pagina.waitForTimeout(600);
 }
 
@@ -1997,6 +2514,71 @@ async function barbiereVuoto(pagina) {
   await pagina.evaluate(() => document.activeElement?.blur());
 }
 
+/** Una foto scelta dal computer, come quella di un telefono. */
+async function scegliUnaFoto(pagina) {
+  const base64 = await pagina.evaluate(() => {
+    const tela = document.createElement('canvas');
+    tela.width = 900;
+    tela.height = 1200;
+    const c = tela.getContext('2d');
+    c.fillStyle = '#4a4038';
+    c.fillRect(0, 0, 900, 1200);
+    c.fillStyle = '#8a7a68';
+    c.fillRect(200, 250, 500, 700);
+    return tela.toDataURL('image/jpeg').split(',')[1];
+  });
+  // Come una foto del telefono: dopo l'inizio del JPEG, un blocco EXIF con la posizione.
+  const jpeg = Buffer.from(base64, 'base64');
+  const exif = Buffer.from(`Exif\0\0${posizioneNellaFoto}`);
+  const testa = Buffer.from([0xff, 0xe1, (exif.length + 2) >> 8, (exif.length + 2) & 0xff]);
+  const buffer = Buffer.concat([jpeg.subarray(0, 2), testa, exif, jpeg.subarray(2)]);
+  const scelta = pagina.waitForEvent('filechooser');
+  await pagina.locator('[data-testid="scegli-foto"]:visible').click();
+  await (await scelta).setFiles({ name: 'foto.jpg', mimeType: 'image/jpeg', buffer });
+}
+
+/** La foto, la risposta sulla persona e il tipo di taglio: manca "Pubblica". */
+async function scegliFotoLavoro(pagina) {
+  await scegliUnaFoto(pagina);
+  await pagina.locator('[data-testid="persona-consenso"]').click();
+  await pagina.getByRole('radio', { name: categorieSalone.lavori[0].nome }).click();
+  await pagina.getByText('Foto pronta.').waitFor();
+}
+
+/** Un prodotto a grammi con tutto scritto: si legge il prezzo al chilo e manca "Metti in vetrina". */
+async function compilaProdotto(pagina) {
+  await scegliUnaFoto(pagina);
+  await pagina.getByText('Foto pronta.').waitFor();
+  await pagina.getByLabel('Nome', { exact: true }).fill('Balsamo per barba');
+  await pagina.getByLabel('Prezzo', { exact: true }).fill('9,90');
+  await pagina.getByRole('radio', { name: 'Grammi' }).click();
+  await pagina.getByLabel('Quanti grammi contiene').fill('75');
+  await pagina.getByRole('radio', { name: categorieSalone.vetrina[1].nome }).click();
+  await pagina.getByText(/132/).waitFor();
+}
+
+async function apriTogliFoto(pagina) {
+  await pagina.locator('[data-testid="togli-lavoro"]:visible').click();
+  await pagina.locator('[data-testid="conferma-togli"]').waitFor();
+  await pagina.waitForTimeout(600);
+}
+
+/** Un tipo di taglio con delle foto: spento, e il pannello dice che cosa succede. */
+async function spegniTipo(pagina) {
+  await pagina.locator(`[data-testid="categoria-${categorieSalone.lavori[0].id}"]:visible`).click();
+  await pagina.locator('[data-testid="interruttore-categoria"]').click();
+  await pagina.waitForTimeout(600);
+}
+
+/** Un tipo nuovo con un nome che c'è già. */
+async function tipoDoppio(pagina) {
+  await pagina.locator('[data-testid="aggiungi-categoria"]:visible').click();
+  await pagina.getByLabel('Nome', { exact: true }).fill('Sfumature');
+  await pagina.locator('[data-testid="salva-categoria"]').click();
+  await pagina.getByText('C’è già una voce con questo nome.').waitFor();
+  await pagina.waitForTimeout(600);
+}
+
 /** Emanuele va disattivato, ma ha appuntamenti da adesso in poi: il database lo ferma. */
 async function disattivaBarbiere(pagina) {
   await pagina.getByRole('switch', { name: /Attivo/ }).click();
@@ -2062,6 +2644,16 @@ async function datiSbagliati(pagina) {
   await pagina.getByRole('button', { name: 'Salva' }).click();
   await pagina.locator('[role=alert]:visible').first().waitFor();
   await pagina.evaluate(() => document.activeElement?.blur());
+}
+
+async function scegliReparto(pagina) {
+  const { nome } = categorieSalone.vetrina[1];
+  await pagina.getByRole('radio', { name: nome, exact: true }).click();
+}
+
+async function scegliBarbiereLavori(pagina) {
+  await pagina.getByRole('radio', { name: barbieri[1].nome, exact: true }).click();
+  await pagina.getByRole('button', { name: `Prenota con ${barbieri[1].nome}` }).waitFor();
 }
 
 async function giraLaCarta(pagina) {
@@ -2130,7 +2722,8 @@ async function backendFinto(contesto, stato, ruolo, inSospeso) {
   const lasciaInSospeso = (richiesta) => void inSospeso.add(richiesta);
   let confermata = false; // dopo `conferma_giornata` la rilettura trova la giornata confermata
   let codiceChiesto = false;
-  let consensi = { promozioni: true, abitudini: true };
+  const offerte = stato !== 'avvisi-spenti';
+  let consensi = { promozioni: offerte, abitudini: offerte };
   let confermaPersa = false;
   await contesto.route(`${backend}/**`, async (route) => {
     const richiesta = route.request();
@@ -2145,6 +2738,23 @@ async function backendFinto(contesto, stato, ruolo, inSospeso) {
           'access-control-allow-methods': '*',
         },
       });
+    }
+
+    // Storage: le foto in misura ridotta, il caricamento e la cancellazione.
+    if (url.pathname.startsWith('/storage/v1/render/image/')) {
+      return route.fulfill({
+        contentType: 'image/svg+xml',
+        headers: { 'access-control-allow-origin': '*' },
+        body: fotoFinta(url),
+      });
+    }
+    if (url.pathname.startsWith('/storage/v1/')) {
+      // La foto non deve portare con sé dove e con quale telefono è stata scattata: rifiutata, la
+      // schermata non arriva mai a "Foto pronta." e la prova fallisce.
+      if (metodo === 'POST' && richiesta.postDataBuffer()?.includes(posizioneNellaFoto)) {
+        return rispondiJson(route, { message: 'la foto contiene la posizione' }, 400);
+      }
+      return rispondiJson(route, metodo === 'DELETE' ? [] : { Key: 'x', Id: 'x' });
     }
 
     // Auth: impostazioni pubbliche, registrazione, accesso, codice.
@@ -2205,6 +2815,24 @@ async function backendFinto(contesto, stato, ruolo, inSospeso) {
       if (!consensi.promozioni) consensi.abitudini = false;
       return rispondiJson(route, { ...consensi, promozioni_il: null, abitudini_il: null });
     }
+    if (tabella === 'rpc/salone_avvisi') {
+      if (stato === 'attesa-avvisi') return lasciaInSospeso(richiesta);
+      if (stato === 'errore-avvisi') return rispondiJson(route, { message: 'errore' }, 503);
+      return rispondiJson(route, avvisiSalone(stato === 'avvisi-lunghi'));
+    }
+    if (tabella === 'rpc/anteprima_avviso') {
+      if (stato === 'conto-avviso-giu') return rispondiJson(route, { message: 'errore' }, 503);
+      const { a_chi: aChi } = richiesta.postDataJSON();
+      return rispondiJson(route, {
+        destinatari: aChi === 'tutti' ? 214 : 12,
+        con_notifica: aChi === 'tutti' ? 180 : 9,
+        solo_email: 0,
+        email_in_tempo: 0,
+        gia_al_limite: 6,
+        senza_consenso: aChi === 'tutti' ? 58 : 31,
+      });
+    }
+    if (tabella === 'rpc/salva_avviso') return rispondiJson(route, avvisoScritto(0));
     if (tabella === 'rpc/mia_carta') {
       const usata = stato === 'carta-usata' && codiceChiesto;
       return rispondiJson(route, miaCarta(usata ? 'carta-appena-usata' : stato));
@@ -2319,6 +2947,70 @@ async function backendFinto(contesto, stato, ruolo, inSospeso) {
         ruolo === 'barbiere'
           ? chiusureSalone.map((c) => ({ ...c, motivo: null, conteggi: null }))
           : chiusureSalone,
+      );
+    }
+    if (tabella === 'rpc/salone_categorie') {
+      if (stato === 'attesa-categorie') return lasciaInSospeso(richiesta);
+      if (stato === 'errore-categorie')
+        return rispondiJson(route, { message: 'non disponibile' }, 503);
+      return rispondiJson(route, categorieSalone);
+    }
+    if (tabella === 'rpc/salva_categoria') {
+      return rispondiJson(route, { code: 'P0001', hint: 'nome_doppio', message: 'doppio' }, 400);
+    }
+    if (tabella === 'rpc/salone_vetrina') {
+      if (stato === 'attesa-prodotti') return lasciaInSospeso(richiesta);
+      if (stato === 'errore-prodotti')
+        return rispondiJson(route, { message: 'non disponibile' }, 503);
+      const prodotti = stato === 'senza-prodotti' ? [] : prodottiSalone;
+      return rispondiJson(route, { prodotti, orfani: [] });
+    }
+    if (tabella === 'rpc/salone_lavori') {
+      if (stato === 'attesa-lavori') return lasciaInSospeso(richiesta);
+      if (stato === 'errore-lavori')
+        return rispondiJson(route, { message: 'non disponibile' }, 503);
+      const lavori = stato === 'senza-lavori' ? [] : lavoriSalone;
+      return rispondiJson(route, { lavori, dopo: null, totale: lavori.length, orfani: [] });
+    }
+    if (tabella === 'rpc/contenuti_home') {
+      return rispondiJson(route, {
+        lavori: lavoriClienti.slice(0, 10),
+        prodotti: prodottiSalone,
+      });
+    }
+    if (tabella === 'rpc/elenco_vetrina') {
+      if (stato === 'attesa-prodotti') return lasciaInSospeso(richiesta);
+      if (stato === 'errore-prodotti')
+        return rispondiJson(route, { message: 'non disponibile' }, 503);
+      if (stato === 'senza-prodotti') return rispondiJson(route, { reparti: [], prodotti: [] });
+      const reparti = categorieSalone.vetrina.slice(0, 2).map(({ id, nome }) => ({ id, nome }));
+      return rispondiJson(route, { reparti, prodotti: prodottiSalone });
+    }
+    if (tabella === 'rpc/elenco_lavori') {
+      if (stato === 'attesa-lavori') return lasciaInSospeso(richiesta);
+      if (stato === 'errore-lavori')
+        return rispondiJson(route, { message: 'non disponibile' }, 503);
+      if (stato === 'senza-lavori') {
+        return rispondiJson(route, { lavori: [], dopo: null, categorie: [], barbieri: [] });
+      }
+      const { barbiere } = richiesta.postDataJSON() ?? {};
+      const lavori = lavoriClienti.filter((l) => !barbiere || l.barbiere_id === barbiere);
+      return rispondiJson(route, { lavori, dopo: null, ...filtriLavori });
+    }
+    if (tabella === 'lavori') {
+      const id = url.searchParams.get('id')?.replace('eq.', '');
+      const l = stato === 'senza-lavori' ? null : lavoriClienti.find((x) => x.id === id);
+      const riga = l && {
+        ...l,
+        categoria_id: categorieSalone.lavori.find((c) => c.nome === l.categoria)?.id ?? null,
+        barbieri: l.barbiere_id && { id: l.barbiere_id, nome: l.barbiere, attivo: true },
+      };
+      return rispondiJson(route, riga ? [riga] : []);
+    }
+    if (tabella === 'categorie') {
+      return rispondiJson(
+        route,
+        categorieSalone.lavori.map(({ id, nome }) => ({ id, nome })),
       );
     }
     if (tabella === 'rpc/anteprima_carta_fedelta') {
@@ -2454,6 +3146,10 @@ async function backendFinto(contesto, stato, ruolo, inSospeso) {
             }
           : { bot: 'GalluccioAllarmiBot', collegato_il: null },
       'rpc/miei_appuntamenti': stato === 'altro-mese' ? mieiAltroMese : mieiAppuntamenti,
+      'rpc/miei_avvisi': {
+        adesso: adesso.toISOString(),
+        avvisi: stato === 'avvisi-vuoti' || stato === 'avvisi-spenti' ? [] : mieiAvvisi,
+      },
       'rpc/orari_liberi': orariLiberi,
       'rpc/primi_posti_liberi': orariLiberi.slice(0, 2),
     }[tabella];

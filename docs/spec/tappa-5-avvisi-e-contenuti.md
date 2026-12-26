@@ -81,7 +81,7 @@ Fuori:
 - **Acceso dopo l'ora di oggi, comincia domani.** Senza questa regola accendere "Compleanno" alle 18 farebbe partire subito gli auguri del mattino.
 - **"Non ti vediamo" guarda una finestra di sette giorni**: l'ultima visita è tra N settimane e N settimane più 7 giorni fa. Così accenderlo il primo giorno non scrive a tutti quelli che mancano da anni, e un giorno di postino fermo non perde nessuno. Una visita, un avviso.
 - È una **visita** ogni appuntamento `svolto` e anche ogni `prenotato` già iniziato: una giornata non ancora confermata non deve far dire "non ti vediamo" a chi è venuto ieri. Chi ha un appuntamento futuro è escluso. Serve almeno uno `svolto`.
-- **Compleanno una volta l'anno**: la data dell'ultimo augurio resta sul profilo (`auguri_il`) e ne blocca un altro per 300 giorni. Senza, chi cambia la data di nascita ogni mese ha uno sconto ogni mese.
+- **Compleanno una volta l'anno**: la data dell'ultimo augurio resta in `private.auguri_compleanno` e ne blocca un altro per 300 giorni. Senza, chi cambia la data di nascita ogni mese ha uno sconto ogni mese.
 - **Onomastico**: si guarda il nome intero, poi la prima parola ("Maria Teresa", poi "Maria"), senza accenti né maiuscole. Un nome che non c'è nell'elenco non riceve niente. L'elenco è una tabella, non codice.
 
 ### Avvisi scritti a mano
@@ -107,8 +107,8 @@ Fuori:
 ### Lavori
 
 - Un lavoro è una foto (o un video breve, sotto) con il tipo di taglio e, se si vuole, il barbiere che l'ha fatto. Li pubblica solo il proprietario.
-- **Permesso di chi compare (F1-15, T5-08).** Prima di pubblicare si sceglie tra "Non si riconosce nessuno" e "Si riconosce, ed è d'accordo". Nessuna delle due è già scelta. Con la seconda l'app ricorda che per un minorenne serve il sì di un genitore, e resta scritto chi l'ha segnato e quando.
-- Si toglie in due tocchi, subito. "Nascosto" leva il lavoro dagli elenchi ma non il file dal suo indirizzo, e l'app lo dice: se una persona chiede di non comparire più, si toglie. Il file sparisce dal server nello stesso momento; una copia può restare al massimo 24 ore nella cache di chi serve le immagini.
+- **Permesso di chi compare (F1-15, T5-08).** Prima di pubblicare si sceglie tra "Non si riconosce nessuno" e "Si riconosce, ed è d'accordo". Nessuna delle due è già scelta. Con la seconda l'app ricorda che per un minorenne serve il sì di tutti e due i genitori, e resta scritto chi l'ha segnato e quando.
+- Si toglie in due tocchi, subito. "Nascosto" leva il lavoro dagli elenchi ma non il file dal suo indirizzo, e l'app lo dice: se una persona chiede di non comparire più, si toglie. Il file sparisce dal server nello stesso momento; una copia può restare al massimo 24 ore nella cache di chi serve le immagini, e più a lungo sui telefoni che l'hanno già mostrata.
 - **Da ogni lavoro si prenota**: con il suo barbiere già scelto, se è attivo e prende prenotazioni; altrimenti "Prenota un taglio".
 - Al massimo 500 lavori.
 
@@ -165,7 +165,7 @@ private.disiscrizioni
 - **Perché il registro.** Oggi si conserva solo la data dell'ultimo cambio. Il GDPR (art. 7.1) chiede di poter dimostrare che il consenso c'era il giorno dell'invio: serve la storia.
 - La scrive un trigger su `profili`, alla nascita e a ogni cambio di valore. L'origine è quella dichiarata dalla funzione che scrive (`set_config('galluccio.origine_consenso', …, true)`, vale solo in quella transazione e l'API non la può impostare); senza, inserimento → `registrazione`, `auth.uid()` uguale alla riga → `app`, altro → `salone`. Un salvataggio che non cambia il valore non scrive.
 - **`cambia_consenso(quale text, valore boolean, testo smallint)`** è la strada dell'app: porta la versione del testo che la persona ha davanti, perché un'app vecchia mostra un testo vecchio. Risponde i due consensi con le loro date. Alla registrazione la versione viaggia nei metadati (`testo_consenso`). Un aggiornamento diretto di `consenso_promozioni` funziona ancora e scrive `null`; `consenso_abitudini` e `auguri_il` non hanno `grant`. I testi di ogni versione stanno in un file solo, `src/lib/consensi/testi.ts`, e non si riscrivono: si aggiunge una versione.
-- **Il consenso scelto prima di confermare l'indirizzo non prova chi l'ha dato**: chi registra l'indirizzo di un altro può accendere la spunta, e quando il titolare si registra davvero Auth non aggiorna l'account, rimanda solo il codice. Quindi l'app, appena il codice è confermato, richiama `cambia_consenso` con la spunta che la persona ha davanti (PR 12); per chi entra con Google o Apple lo spegne il database.
+- **Il consenso scelto prima di confermare l'indirizzo non prova chi l'ha dato**: chi registra l'indirizzo di un altro può accendere la spunta, e quando il titolare si registra davvero Auth non aggiorna l'account, rimanda solo il codice. Quindi alla prima conferma dell'indirizzo il database lo spegne (0090: codice, "Password dimenticata"; 0080 per chi entra con Google o Apple), anche se subito dopo cade la rete. L'app, appena il codice è confermato, lo riaccende con `cambia_consenso` se la persona ha la spunta davanti (PR 12).
 - Chi ha già un account riceve una riga con il valore di oggi, la sua `consenso_promozioni_il` e origine `prima_del_registro`.
 - `private.profilo_prima_di_aggiornare` si estende al consenso nuovo con le stesse regole: lo accende solo il cliente, il salone lo può solo togliere. Spegnere `consenso_promozioni` spegne `consenso_abitudini`; accendere il secondo senza il primo è rifiutato (`serve_il_primo_consenso`).
 - `disiscrivi(gettone uuid)` → `jsonb`, per `anon` **e `authenticated`**: chi ha l'accesso aperto sul sito deve poter smettere lo stesso. Spegne tutti e due i consensi dell'account del gettone, chiunque sia collegato, con origine `link_email`. Risponde sempre `{"fatto": true}`, anche per un gettone inventato: non dice se un account esiste. Il gettone è in chiaro perché serve al postino a ogni email, e l'unica cosa che permette è smettere di ricevere.
@@ -240,7 +240,7 @@ public.avvisi_ricevuti
   unico (avviso_id, cliente_id) · unico (automatico, cliente_id, occorrenza) · indice (cliente_id, creato_il)
 
 private.onomastici (nome text pk, mese smallint, giorno smallint)
-profili.auguri_il date (la scrive solo il motore)
+private.auguri_compleanno (cliente_id pk → profili on delete cascade, il date)   (la scrive solo il motore)
 impostazioni_salone.avvisi_per_cliente smallint (1–2, 2) · email_promozionali_al_giorno smallint (0–30, 0)
 ```
 
@@ -254,7 +254,7 @@ impostazioni_salone.avvisi_per_cliente smallint (1–2, 2) · email_promozionali
 - I profili si prendono con `for key share skip locked`: un account che si sta eliminando si salta, invece di far fallire tutto il lotto sulla chiave esterna.
 - Chi si registra a invio iniziato può restare fuori: accettato.
 - **Da "in invio" a "inviato"** lo porta il motore, all'inizio di ogni giro: quando i clienti sono stati scorsi tutti (`accodati_il` pieno) e l'avviso non ha più righe in coda `in_attesa` o `in_invio`. Fino ad allora resta "in invio" e si può fermare, anche per i tre giorni in cui un'email aspetta il suo turno. Se passasse a "inviato" appena accodato, dopo pochi secondi non si fermerebbe più niente.
-- **Fermare un avviso partito** (`annulla_avviso`): prende la riga dell'avviso, poi le sue `avvisi_ricevuti` non lette e solo dopo le loro righe in coda ancora `in_attesa` e senza nessun canale già arrivato (`not push_fatta and not email_fatta`: con la notifica consegnata e l'email da riprovare l'avviso è già sul telefono), sempre con `skip locked`: una già presa dal postino è partita, una presa dal cliente è letta, una di un account che si elimina va via da sola. Cancella solo quelle prese in tutte e due le tabelle, più quelle non lette che una riga in coda non l'hanno mai avuta, e ricalcola `inviati`.
+- **Fermare un avviso partito** (`annulla_avviso`): prende la riga dell'avviso, poi le sue `avvisi_ricevuti` non lette e solo dopo le loro righe in coda `in_attesa`, `fallita` o `annullata` e senza nessun canale già arrivato (`not push_fatta and not email_fatta`: con la notifica consegnata e l'email da riprovare l'avviso è già sul telefono), sempre con `skip locked`: una già presa dal postino è partita, una presa dal cliente è letta, una di un account che si elimina va via da sola. Cancella solo quelle prese in tutte e due le tabelle, più quelle non lette che una riga in coda non l'hanno mai avuta, e ricalcola `inviati`.
 - Un barbiere con un avviso a suo nome non si elimina, si spegne: in cascata sparirebbero gli avvisi ricevuti, e con loro il conto dei due in 30 giorni.
 
 | Funzione                                                                       | Chi          | Cosa fa                                                                                                       |
@@ -264,11 +264,13 @@ impostazioni_salone.avvisi_per_cliente smallint (1–2, 2) · email_promozionali
 | `salva_avviso(...)`, `annulla_avviso(id uuid, versione timestamptz)`           | proprietario | Crea, cambia, ferma. Un avviso partito non si cambia (`avviso_partito`)                                       |
 | `anteprima_avviso(a_chi text, settimane int, barbiere_id uuid, email boolean)` | proprietario | `destinatari`, `con_notifica`, `solo_email`, `email_in_tempo`, `gia_al_limite`, `senza_consenso`. Solo numeri |
 | `miei_avvisi()` → `jsonb`                                                      | cliente      | Ultimi 90 giorni, al più 50, con `letto` e `adesso` del server                                                |
-| `segna_avvisi_letti(fino_a timestamptz)`                                       | cliente      | Segna letti i propri fino a quel momento: uno arrivato mentre si guarda resta da leggere                      |
+| `segna_avvisi_letti(ids uuid[])`                                               | cliente      | Segna letti quelli mostrati: uno arrivato mentre si guarda resta da leggere                                   |
 
 - L'anteprima usa **la stessa funzione** che sceglie i destinatari nel motore (`private.destinatari_avviso`): due query diverse darebbero prima o poi due numeri diversi. Il conto dei 30 giorni è un raggruppamento solo, non una lettura per ogni cliente: così misurato è già al limite della soglia.
+- **Scelte fatte costruendo la 0084.** Il motore riceve l'ora da fuori (`accoda_avvisi_alle`) per le prove; ancora nessuno lo chiama, e il permesso al postino arriva con la 0086. `senza_consenso` conta tutti quelli senza il consenso che serve, non solo chi rientrerebbe nella scelta: guardare i loro appuntamenti sarebbe usarli senza quel consenso. Chi è nato il 29 febbraio riceve gli auguri il 28 negli anni che non ce l'hanno.
+- **Scelte fatte costruendo la 0083.** `invia_il` vuoto in `salva_avviso` vuol dire tra cinque minuti: un ripensamento non deve inseguire un invio già partito. Accendere un avviso pronto, o cambiarne l'ora, fa ripartire `attivo_da`. La `versione` è `aggiornato_il`, che il motore non tocca. Dalla revisione: l'ultimo augurio non sta sul profilo, che il proprietario legge; gli avvisi si segnano letti per id; uno con lo sconto resta nella campanella finché vale.
 - Pulizia notturna: `avvisi_ricevuti` dopo 90 giorni. Gli `avvisi` non hanno dati personali e restano.
-- `private.esporta_miei_dati_base` aggiunge `avvisi_ricevuti` e `auguri_il`.
+- `esporta_miei_dati` aggiunge `avvisi_ricevuti` e `ultimi_auguri_il`.
 - Testi con caratteri di controllo o invisibili rifiutati, come il testo del premio (0066). Il segnaposto si sostituisce una volta sola: un cliente che si chiama "[nome]" non manda in giro niente.
 
 ### 0086 · Avvisi nella coda
@@ -284,7 +286,7 @@ impostazioni_salone.avvisi_per_cliente smallint (1–2, 2) · email_promozionali
 - **I messaggi di servizio non contano gli avvisi.** Oggi `private.email_inviate_il(giorno)` conta tutta la coda. Nasce `private.email_di_servizio_il(giorno)` (servizio e inattività), e la usano `prenota_email` per il servizio, `anteprima_chiusura` e `prendi_avvisi_inattivita`. `email_inviate_il` resta il conto di tutto: serve agli avvisi e a `controlli.sh`, che misura la quota di Sweego.
 - `infra/scripts/controlli.sh`: "messaggio più vecchio in attesa" guarda solo quelli di servizio, più gli avvisi in ritardo di oltre due ore. Senza, ogni avviso a molti clienti farebbe suonare l'allarme. Il tetto degli avvisi pieno scrive un evento suo (`tetto_email_avvisi`), che non fa partire messaggi a Luigi: `tetto_email` resta per le conferme.
 
-**Postino.** Chiama `accoda_avvisi` accanto al promemoria di fine giornata. Notifica: priorità normale, canale Android `novita`, `collapseId` dell'avviso, scadenza uguale a `scade_il`; nei dati solo tipo e id. Email: oggetto uguale al titolo, testo, pulsante, "Ricevi questa email perché hai scelto offerte e sorprese dal salone", collegamento "Non riceverne più", nome e indirizzo del salone; intestazione `List-Unsubscribe` con lo stesso indirizzo. Migrazione e postino si rilasciano insieme.
+**Postino.** Chiama `accoda_avvisi` accanto al promemoria di fine giornata. Notifica: priorità normale, canale Android `novita`, `collapseId` dell'avviso, scadenza a `scade_il` e comunque alle 21 (un telefono riacceso di notte non suona); nei dati solo tipo e id. Email: oggetto uguale al titolo, testo, pulsante, "Ricevi questa email perché hai scelto offerte e sorprese dal salone", collegamento "Non riceverne più", nome e indirizzo del salone; intestazione `List-Unsubscribe` con lo stesso indirizzo. Migrazione e postino si rilasciano insieme.
 
 ### 0087 · Numeri
 
@@ -344,7 +346,7 @@ Motore: serratura del motore → `avvisi` → `profili` (`key share`) → `avvis
 ### Avvisi (33, 34)
 
 - La scheda Avvisi diventa una pila: elenco, modifica di un avviso pronto, avviso nuovo o programmato, riepilogo di uno concluso.
-- Il modulo segue l'ordine dell'anteprima 34: "Come lo vede il cliente" in alto che cambia mentre si scrive, poi testo, quando, a chi, email. Sotto "a chi", i numeri veri: "Lo ricevono 212 clienti. 7 ne hanno già avuti due questo mese. 90 non hanno acceso le offerte".
+- Il modulo segue l'ordine dell'anteprima 34: "Come lo vede il cliente" in alto che cambia mentre si scrive, poi testo, a chi, quando, email. Sotto "a chi", i numeri veri: "Lo ricevono 212 clienti. 7 ne hanno già avuti due questo mese. 90 non hanno acceso le offerte".
 - Per i gruppi scelti dagli appuntamenti la riga aggiunge "Solo chi ha accettato gli avvisi in base ai suoi appuntamenti, guardando gli ultimi 12 mesi", altrimenti un numero basso sembra un errore.
 - Con zero destinatari si può programmare lo stesso, con un avviso.
 - "Invia adesso" chiede conferma con il numero di persone; nei cinque minuti prima resta in cima "Parte alle 15:42 · Annulla".
@@ -371,21 +373,22 @@ Motore: serratura del motore → `avvisi` → `profili` (`key share`) → `avvis
 
 Soglie sul database locale con 30.000 appuntamenti, 8.000 clienti, 500 lavori, 100 prodotti e 50.000 avvisi ricevuti; in CI il doppio. Le larghezze delle miniature sono fisse perché ogni misura nuova è un'immagine nuova da fare per `imgproxy`, che ha mezza CPU: chiedere i pixel esatti di ogni telefono, come oggi per quattro barbieri, vanificherebbe la cache.
 
-| Cosa                                                  | Soglia                                                                                                             |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `contenuti_home`, `elenco_vetrina`, `miei_avvisi`     | 10 ms                                                                                                              |
-| `elenco_lavori`, prima e ventesima pagina, con filtro | 15 ms                                                                                                              |
-| `accoda_avvisi` quando non c'è niente                 | 5 ms con gli avvisi pronti spenti; 15 ms il giorno di una festa, dopo l'invio (gira ogni 5 minuti)                 |
-| `accoda_avvisi`, un lotto da 500                      | 400 ms (prototipo senza le regole vere: 16 ms)                                                                     |
-| `anteprima_avviso`                                    | 100 ms (prototipo: 107 ms con una lettura per cliente, da qui il raggruppamento)                                   |
-| `prendi_lotto` con 8.000 avvisi in attesa             | invariato: la misura di oggi, con i messaggi di servizio nel primo lotto                                           |
-| Conferma di una prenotazione durante un invio a tutti | parte nel giro dopo, come oggi                                                                                     |
-| `numeri_salone` settimana, anno                       | 40 ms, 150 ms                                                                                                      |
-| `calendario`, un barbiere, 12 mesi                    | 80 ms                                                                                                              |
-| Home, primo contenuto                                 | invariato: lavori e vetrina arrivano dopo e sotto la prima schermata                                               |
-| Griglia dei lavori, processore rallentato 4 volte     | 55 fotogrammi al secondo di media scorrendo 200 foto                                                               |
-| Miniature                                             | cinque larghezze fisse (240, 360, 480, 720, 1080), la prima sopra la misura della tessera; al più 40 kB fino a 480 |
-| Peso del sito                                         | non più di 20 kB compressi in più, video escluso                                                                   |
+| Cosa                                                    | Soglia                                                                                                                                                                                        |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `contenuti_home`, `elenco_vetrina`, `miei_avvisi`       | 10 ms                                                                                                                                                                                         |
+| `elenco_lavori`, prima e ventesima pagina, con filtro   | 15 ms                                                                                                                                                                                         |
+| `accoda_avvisi` quando non c'è niente                   | 5 ms con gli avvisi pronti spenti; 100 ms il giorno di una festa, dopo l'invio, con clienti che non possono riceverlo (misurati da 24 a 45; gira ogni 5 minuti, nessuna schermata lo aspetta) |
+| `accoda_avvisi` con tutti i pronti accesi, dopo l'invio | 250 ms nel giorno peggiore, con 1.000 onomastici (misurato 180 ms su 8.000 clienti)                                                                                                           |
+| `accoda_avvisi`, un lotto da 500                        | 400 ms (misurato 55–130 con gli auguri, 26 con un avviso scritto a mano)                                                                                                                      |
+| `anteprima_avviso`                                      | 100 ms (prototipo: 107 ms con una lettura per cliente, da qui il raggruppamento)                                                                                                              |
+| `prendi_lotto` con 8.000 avvisi in attesa               | invariato: la misura di oggi, con i messaggi di servizio nel primo lotto                                                                                                                      |
+| Conferma di una prenotazione durante un invio a tutti   | parte nel giro dopo, come oggi                                                                                                                                                                |
+| `numeri_salone` settimana, anno                         | 40 ms, 150 ms                                                                                                                                                                                 |
+| `calendario`, un barbiere, 12 mesi                      | 80 ms                                                                                                                                                                                         |
+| Home, primo contenuto                                   | invariato: lavori e vetrina arrivano dopo e sotto la prima schermata                                                                                                                          |
+| Griglia dei lavori, processore rallentato 4 volte       | 55 fotogrammi al secondo di media scorrendo 200 foto                                                                                                                                          |
+| Miniature                                               | cinque larghezze fisse (240, 360, 480, 720, 1080), la prima sopra la misura della tessera; al più 40 kB fino a 480                                                                            |
+| Peso del sito                                           | non più di 20 kB compressi in più, video escluso                                                                                                                                              |
 
 ## Dispositivi (regola 17)
 
@@ -398,7 +401,7 @@ Tutte le schermate nuove entrano in `npm run schermate` su ogni voce di `scripts
 - **Minimizzazione.** Il proprietario vede quanti, mai chi. Nessuna misura delle letture. La data di nascita non compare a nessuno dello staff. L'informativa dice che la data serve agli auguri di compleanno, il nome a quelli di onomastico, e che per scegliere si guardano al più 12 mesi di appuntamenti.
 - **Fornitori.** Expo, Apple e Google ricevono il testo degli avvisi; Sweego ricevimento e testo delle email. La [politica d'uso di Sweego](https://www.sweego.io/?p=4529) ammette le email di marketing con consenso e disiscrizione, e chiede reclami sotto lo 0,08%: con i nostri numeri **una sola segnalazione come spam supera la soglia**, e l'account è lo stesso che manda i codici di accesso. Da qui email spente di partenza, tetto basso, solo a chi non ha notifiche e ha confermato l'indirizzo (T5-04).
 - **Sconto di compleanno.** Uno sconto in percentuale sul servizio stesso: per noi non è un'operazione a premio, come T4-09. Entra nella stessa verifica prima della pubblicazione.
-- **Foto delle persone.** Consenso alla pubblicazione (GDPR art. 6.1.a, art. 7; legge 633/1941, art. 96), con revoca. La spunta dell'app dice quando, non prova chi: al salone serve un foglio da firmare, con il genitore per i minorenni. Il testo va scritto con l'informativa (T5-08, ST-09).
+- **Foto delle persone.** Consenso alla pubblicazione (GDPR art. 6.1.a, art. 7; legge 633/1941, art. 96), con revoca. La spunta dell'app dice quando, non prova chi: al salone serve un foglio da firmare, con tutti e due i genitori per i minorenni. Il testo va scritto con l'informativa (T5-08, ST-09).
 - **Prezzi in vetrina.** Il prezzo per unità di misura va scritto anche dove si pubblicizza un prodotto con il suo prezzo (Codice del consumo, art. 14, comma 4). Tra le esenzioni dell'art. 16 c'è il prodotto non alimentare venduto solo a pezzo, non il negozio piccolo; l'art. 17 prevede sanzioni. Per questo la scelta nel modulo è obbligatoria (T5-09).
 - **Numeri per barbiere.** Solo quanti appuntamenti. Vanno comunque nell'informativa dello staff e nella verifica con il consulente del lavoro (T3-08).
 - **Calendari.** Scegliendo Google, Apple o Outlook lo staff porta fuori dal nostro server orario e servizio, e il nome breve se lo accende: la schermata lo dice prima.

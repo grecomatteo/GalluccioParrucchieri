@@ -2,7 +2,7 @@
 // durata e prezzo; "Continua · 22 €" si accende quando ne è scelto uno. Un servizio per cui il
 // cliente ha già un appuntamento futuro lo dice ("Ne hai già uno: Gio 10 · 17:30") e non porta al
 // passo 2: il server lo rifiuterebbe (`gia_prenotato`).
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { GruppoScelte } from '@/components/gruppo-scelte';
@@ -31,6 +31,8 @@ export type PropsPassoServizio = {
   iniziale?: string | null;
   onContinua: (servizio: string) => void;
   onIndietro: () => void;
+  /** Prima dei servizi: con chi, se il barbiere è già scelto. */
+  sopra?: ReactNode;
   /** "Vedi l'appuntamento" dal pannello "Ne hai già uno". */
   onVediAppuntamento: (id: string) => void;
 };
@@ -42,6 +44,7 @@ export function PassoServizio({
   onContinua,
   onIndietro,
   onVediAppuntamento,
+  sopra,
 }: PropsPassoServizio) {
   const servizi = useServizi();
   const barbieriServizi = useBarbieriServizi();
@@ -80,6 +83,7 @@ export function PassoServizio({
 
   return (
     <SchermataPasso passo={1} titolo="Cosa facciamo?" onIndietro={onIndietro} piede={piede}>
+      {sopra}
       {errore ? (
         <ErroreSezione
           onRiprova={() => {

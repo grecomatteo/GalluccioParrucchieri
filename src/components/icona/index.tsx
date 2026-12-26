@@ -3,6 +3,7 @@
 // Per aggiungerne una: import qui sotto e una voce in `icone`, con un nome che dice il ruolo.
 import { ArrowsClockwiseIcon } from 'phosphor-react-native/src/icons/ArrowsClockwise';
 import { BellIcon } from 'phosphor-react-native/src/icons/Bell';
+import { CakeIcon } from 'phosphor-react-native/src/icons/Cake';
 import { CalendarBlankIcon } from 'phosphor-react-native/src/icons/CalendarBlank';
 import { CalendarPlusIcon } from 'phosphor-react-native/src/icons/CalendarPlus';
 import { CardsIcon } from 'phosphor-react-native/src/icons/Cards';
@@ -16,11 +17,14 @@ import { CheckIcon } from 'phosphor-react-native/src/icons/Check';
 import { ClockIcon } from 'phosphor-react-native/src/icons/Clock';
 import { DotsSixVerticalIcon } from 'phosphor-react-native/src/icons/DotsSixVertical';
 import { CurrencyEurIcon } from 'phosphor-react-native/src/icons/CurrencyEur';
+import { ConfettiIcon } from 'phosphor-react-native/src/icons/Confetti';
 import { DownloadSimpleIcon } from 'phosphor-react-native/src/icons/DownloadSimple';
+import { EggIcon } from 'phosphor-react-native/src/icons/Egg';
 import { EnvelopeSimpleIcon } from 'phosphor-react-native/src/icons/EnvelopeSimple';
 import { EyeIcon } from 'phosphor-react-native/src/icons/Eye';
 import { EyeSlashIcon } from 'phosphor-react-native/src/icons/EyeSlash';
 import { FileTextIcon } from 'phosphor-react-native/src/icons/FileText';
+import { GiftIcon } from 'phosphor-react-native/src/icons/Gift';
 import { HouseIcon } from 'phosphor-react-native/src/icons/House';
 import { ImageIcon } from 'phosphor-react-native/src/icons/Image';
 import { InfoIcon } from 'phosphor-react-native/src/icons/Info';
@@ -95,6 +99,10 @@ export const icone = {
   fotocamera: CameraIcon,
   qr: QrCodeIcon,
   cerca: MagnifyingGlassIcon,
+  compleanno: CakeIcon,
+  onomastico: ConfettiIcon,
+  regalo: GiftIcon,
+  pasqua: EggIcon,
 } as const;
 
 export type NomeIcona = keyof typeof icone;

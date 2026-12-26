@@ -34,6 +34,8 @@
 #   applicato uno sconto. Timbri e sconti restano finché c'è l'account o la scheda.
 # - Registrazioni da completare (private.togli_registrazioni_scadute, T5-13, migrazione 0091): via
 #   le impronte delle password messe da parte alla conferma dell'indirizzo e scadute da un'ora.
+# - Avvisi ricevuti (private.pulisci_avvisi_ricevuti, tappa 5, migrazione 0083): via dopo 90
+#   giorni.
 # Uso: sudo sh infra/scripts/pulizia-registro.sh
 set -eu
 GIORNI="${PULIZIA_GIORNI:-90}"
@@ -107,3 +109,7 @@ echo "Carta fedeltà: $fedelta righe tra codici scaduti e nomi dello staff oltre
 registrazioni="$(sh "$INFRA/scripts/compose.sh" exec -T db psql -U postgres -h localhost -d postgres \
   -v ON_ERROR_STOP=1 -X -q -At -c "select private.togli_registrazioni_scadute()")"
 echo "Registrazioni: tolte $registrazioni password messe da parte e mai riprese."
+
+avvisi="$(sh "$INFRA/scripts/compose.sh" exec -T db psql -U postgres -h localhost -d postgres \
+  -v ON_ERROR_STOP=1 -X -q -At -c "select private.pulisci_avvisi_ricevuti()")"
+echo "Avvisi ricevuti: tolti $avvisi più vecchi di 90 giorni."

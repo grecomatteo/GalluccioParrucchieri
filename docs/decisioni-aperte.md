@@ -858,7 +858,7 @@ Dalla [specifica](spec/tappa-5-avvisi-e-contenuti.md) e dal [piano](piano/tappa-
 
 - **Origine:** F1-15, GDPR art. 7, legge 633/1941 art. 96.
 - **Opzioni:** una spunta "è d'accordo" · una scelta obbligatoria tra "non si riconosce nessuno" e "si riconosce, ed è d'accordo".
-- **Stato:** Deciso (25/12/2026) con la seconda: con una spunta sola la foto di una nuca costringerebbe a dichiarare un permesso mai chiesto. Resta scritto chi l'ha segnato e quando. **Prima della pubblicazione (ST-09):** un foglio da firmare in salone, con il genitore per i minorenni, e la frase nell'informativa: la foto non lascia il telefono prima della scelta, si toglie su richiesta, una copia può restare 24 ore nella cache.
+- **Stato:** Deciso (25/12/2026) con la seconda: con una spunta sola la foto di una nuca costringerebbe a dichiarare un permesso mai chiesto. Resta scritto chi l'ha segnato e quando. Fatto nel gestionale (PR 7 della tappa 5), con la frase nell'informativa: la foto non lascia il telefono prima della scelta, si toglie su richiesta, una copia può restare 24 ore nella cache dei server e più a lungo sui telefoni che l'hanno già vista. Per i minorenni l'app chiede il sì di tutti e due i genitori (Garante, provvedimento del 29/4/2026, doc. web 10251841). **Prima della pubblicazione (ST-09):** un foglio da firmare in salone, da tutti e due i genitori per i minorenni.
 
 ### T5-09 · Prezzi in vetrina
 
@@ -889,3 +889,9 @@ Dalla [specifica](spec/tappa-5-avvisi-e-contenuti.md) e dal [piano](piano/tappa-
 - **Origine:** letta costruendo la PR 12 e provata con Auth vero (2.199.0) il 26/12/2026. Un estraneo registra l'indirizzo di un altro; il titolare si registra e conferma con il codice; nell'account resta la password dell'estraneo, che può entrare e vedere appuntamenti e telefono.
 - **Opzioni:** l'app risalva sempre la password dopo il codice (un'email "password cambiata" a ogni nuovo iscritto, e se la rete cade la porta resta aperta) · l'app controlla la password e la cambia solo se non è la sua (stesso buco se la rete cade) · il database la toglie alla conferma e la rimette solo a chi ha fatto quella registrazione.
 - **Stato:** Fatto con la terza (migrazione 0091), la sola che regge anche se la rete cade, l'app è vecchia o qualcuno chiama l'API a mano: nel caso peggiore l'account resta senza password e si usa "Password dimenticata". **Al rilascio database e app si aggiornano insieme** ([produzione](guida/produzione.md#aggiornamenti)). Con "Password dimenticata", Google e Apple su un indirizzo registrato da altri la password era già al sicuro; può restare il nome scritto dall'estraneo, che il titolare corregge dal profilo. La revisione separata del 26/12 ha confermato la scelta e fatto correggere uno stallo con l'eliminazione dell'account e il caso della risposta persa alla conferma. Scartata anche la strada senza hash da parte (togliere la password solo se è partito più di un codice): più semplice, ma la garanzia dipenderebbe dall'app e dal testo dell'email.
+
+### T5-14 · Come si accende un avviso pronto
+
+- **Origine:** schermate 33 e 34, PR 13 della tappa 5. Nel disegno la levetta accende subito; ma da quel momento l'app scrive da sola a molte persone.
+- **Opzioni:** accendere subito · mostrare prima il messaggio e chiedere conferma.
+- **Stato:** Deciso (tecnico, 26/12/2026) con la seconda, sia dall'elenco sia salvando dal modulo; spegnere resta immediato. Natale e Pasqua sono due righe, perché hanno testo e giorno diversi. "Promemoria" non è tra gli avvisi: è un messaggio di servizio, si riceve senza consenso e non conta nei due in 30 giorni.

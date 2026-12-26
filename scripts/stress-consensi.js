@@ -170,9 +170,9 @@ async function consensiConApi({ query, q, verifica }) {
     const cliente = await entra({ nome: 'Consensi', consenso_promozioni: true, testo_consenso: 2 });
     const altro = await entra({ given_name: 'Altro' });
     verifica(
-      storia(cliente.id) === 'promozioni t registrazione 2' &&
+      storia(cliente.id) === 'promozioni t registrazione 2, promozioni f registrazione -' &&
         storia(altro.id) === 'promozioni f registrazione -',
-      'Auth vero: una riga sola alla registrazione, con la versione del testo se c’è',
+      'Auth vero: la registrazione con la versione del testo se c’è, e la spunta che si spegne alla conferma',
       `${storia(cliente.id)}; ${storia(altro.id)}`,
     );
 
@@ -204,6 +204,55 @@ async function consensiConApi({ query, q, verifica }) {
       `copie rimaste ${rimasti}; ${storia(nuovo)}`,
     );
 
+    // Chi registra l'indirizzo di un altro con la spunta: il titolare lo conferma con il codice o con
+    // "Password dimenticata", e in tutti e due i casi il consenso riparte da spento.
+    const conferme = [];
+    for (const tipo of ['signup', 'recovery']) {
+      const email = `consensi-${randomUUID().slice(0, 8)}@stress.test`;
+      const registrato = await chiama('/auth/v1/signup', {
+        corpo: {
+          email,
+          password: PASSWORD,
+          data: { consenso_promozioni: true, testo_consenso: 2 },
+        },
+      });
+      const id = registrato.json.user?.id ?? registrato.json.id;
+      creati.push(id);
+      const prima = storia(id);
+      const codice = await chiama('/auth/v1/admin/generate_link', {
+        token: stack.SERVICE_ROLE_KEY,
+        corpo: { type: tipo, email, password: PASSWORD },
+      });
+      const verificato = await chiama('/auth/v1/verify', {
+        corpo: { type: tipo, email, token: codice.json.email_otp },
+      });
+      // La stessa conferma toglie anche la password scelta prima (0091): i due trigger insieme.
+      const [senzaPassword] = query(
+        `select coalesce(encrypted_password, '') = '' from auth.users where id = ${q(id)}`,
+      );
+      const riacceso = await chiama('/rest/v1/rpc/cambia_consenso', {
+        token: verificato.json.access_token,
+        corpo: { quale: 'promozioni', valore: true, testo: 2 },
+      });
+      conferme.push({ tipo, prima, senzaPassword, stato: riacceso.stato, dopo: storia(id) });
+    }
+    verifica(
+      conferme.every(
+        (c) =>
+          c.prima === 'promozioni t registrazione 2' &&
+          c.senzaPassword === 't' &&
+          c.stato === 200 &&
+          c.dopo ===
+            'promozioni t registrazione 2, promozioni f registrazione -, promozioni t app 2',
+      ),
+      'Auth vero: la conferma con il codice o con “Password dimenticata” spegne la spunta e toglie la password, l’app riaccende la spunta',
+      JSON.stringify(conferme),
+    );
+
+    await chiama('/rest/v1/rpc/cambia_consenso', {
+      token: cliente.token,
+      corpo: { quale: 'promozioni', valore: true, testo: 2 },
+    });
     const acceso = await chiama('/rest/v1/rpc/cambia_consenso', {
       token: cliente.token,
       corpo: { quale: 'abitudini', valore: true, testo: 3 },

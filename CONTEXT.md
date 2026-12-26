@@ -218,7 +218,7 @@ I conteggi del gestionale (appuntamenti, clienti nuovi, non venuti), senza impor
 _Avoid_: incassi, statistiche di vendita, dashboard
 
 **Avviso pronto**:
-Un avviso con testo e regola già preparati (compleanno, Natale, Pasqua, onomastico, "non ti vediamo da un po'") che il proprietario accende, spegne e cambia. Parte da solo nel suo giorno. Nel codice e nel database è un avviso automatico (`avvisi_automatici`). Specifica della tappa 5, ancora da costruire.
+Un avviso con testo e regola già preparati (compleanno, Natale, Pasqua, onomastico, "non ti vediamo da un po'") che il proprietario accende, spegne e cambia. Parte da solo nel suo giorno. Nel codice e nel database è un avviso automatico (`avvisi_automatici`).
 _Avoid_: automazione, trigger
 
 **Avviso ricevuto**:

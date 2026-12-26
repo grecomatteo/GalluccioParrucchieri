@@ -1,6 +1,7 @@
 // Ritorno dopo l'accesso: chi tocca Prenota, Carta o Profilo (o apre gli appuntamenti) senza essere entrato passa dal
 // benvenuto e, dopo l'accesso o la registrazione, torna alla scheda toccata.
-// Si ricorda solo una chiave da un elenco chiuso, mai un percorso: un indirizzo salvato e poi
+// Si ricorda solo una chiave da un elenco chiuso (con Prenota anche l'id del barbiere toccato in
+// "Prenota con Andrea", solo se è un uuid), mai un percorso: un indirizzo salvato e poi
 // riusato potrebbe diventare un reindirizzamento verso un altro sito.
 // Sul telefono la chiave sta in memoria; sul sito in sessionStorage, perché Google e Apple
 // ricaricano la pagina (e sessionStorage resta della sola scheda del browser).
@@ -8,29 +9,42 @@ import { router, type Href } from 'expo-router';
 import { Platform } from 'react-native';
 
 import { memoriaNotifiche } from '@/lib/notifiche/memoria';
+import { parametroUuid } from '@/lib/prenotazione/parametri';
 
 const percorsi = {
   prenota: '/prenota',
   carta: '/carta',
   profilo: '/profilo',
   appuntamenti: '/appuntamenti',
+  avvisi: '/i-tuoi-avvisi',
 } as const satisfies Record<string, Href>;
 
 export type ChiaveRitorno = keyof typeof percorsi;
+/** Una chiave, o Prenota con un barbiere già scelto. */
+export type Ritorno = ChiaveRitorno | `prenota:${string}`;
 
 const nomeNelSalvataggio = 'galluccio.ritorno';
-let inMemoria: ChiaveRitorno | null = null;
+let inMemoria: Ritorno | null = null;
 
 /** La chiave se è una di quelle ammesse, altrimenti `null`. */
-export function chiaveRitorno(valore: unknown): ChiaveRitorno | null {
-  return typeof valore === 'string' && Object.hasOwn(percorsi, valore)
-    ? (valore as ChiaveRitorno)
-    : null;
+export function chiaveRitorno(valore: unknown): Ritorno | null {
+  if (typeof valore !== 'string') return null;
+  if (Object.hasOwn(percorsi, valore)) return valore as ChiaveRitorno;
+  const barbiere = valore.startsWith('prenota:') ? parametroUuid(valore.slice(8)) : null;
+  return barbiere ? `prenota:${barbiere}` : null;
+}
+
+/** Prenota, con il barbiere già scelto se c'è. */
+export function ritornoPrenota(barbiere: string | null): Ritorno {
+  return barbiere ? `prenota:${barbiere}` : 'prenota';
 }
 
 /** Dove andare dopo l'accesso: la scheda della chiave, oppure la Home. */
-export function percorsoDopoAccesso(chiave: ChiaveRitorno | null): Href {
-  return chiave ? percorsi[chiave] : '/';
+export function percorsoDopoAccesso(ritorno: Ritorno | null): Href {
+  const chiave = chiaveRitorno(ritorno);
+  if (chiave === null) return '/';
+  if (Object.hasOwn(percorsi, chiave)) return percorsi[chiave as ChiaveRitorno];
+  return { pathname: '/prenota', params: { barbiere: chiave.slice(8) } };
 }
 
 function salvataggioDelSito(): Storage | null {
@@ -43,7 +57,7 @@ function salvataggioDelSito(): Storage | null {
   }
 }
 
-export function ricordaRitorno(chiave: ChiaveRitorno): void {
+export function ricordaRitorno(chiave: Ritorno): void {
   inMemoria = chiave;
   try {
     salvataggioDelSito()?.setItem(nomeNelSalvataggio, chiave);
@@ -62,7 +76,7 @@ export function dimenticaRitorno(): void {
 }
 
 /** Legge la chiave ricordata e la cancella: vale per un solo ritorno. */
-export function consumaRitorno(): ChiaveRitorno | null {
+export function consumaRitorno(): Ritorno | null {
   let salvata: unknown = inMemoria;
   try {
     const sito = salvataggioDelSito();
