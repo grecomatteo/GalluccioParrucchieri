@@ -29,7 +29,7 @@ import {
 } from '@/lib/gestionale';
 import { ColonnaGestionale } from '@/lib/navigazione/colonna-gestionale';
 import { tema } from '@/theme';
-import { useFinestraStrettissima, useInColonna } from '@/theme/scala-sito';
+import { useInColonna } from '@/theme/scala-sito';
 
 import { AnteprimaAvviso } from './anteprima';
 
@@ -187,10 +187,9 @@ function RigaAvviso({
   separatore: boolean;
   onCambia: (attivo: boolean) => void;
 }) {
-  // Con il testo grande o lo zoom la levetta va sotto: accanto spezzava le parole.
-  const strettissima = useFinestraStrettissima();
-  const testoGrande = useInColonna();
-  const inColonna = strettissima || testoGrande;
+  // Con il testo grande o lo zoom icona, testo e levetta vanno uno sotto l'altro: accanto spezzavano
+  // le parole.
+  const inColonna = useInColonna();
   const nome = nomePronto[avviso.tipo];
   const quando = [
     testoQuandoParte(avviso),
@@ -217,8 +216,8 @@ function RigaAvviso({
         accessibilityHint="Apre testo e orario"
         style={({ pressed }) => ({
           ...(inColonna ? { alignSelf: 'stretch' as const } : { flex: 1 }),
-          flexDirection: strettissima ? 'column' : 'row',
-          alignItems: strettissima ? 'flex-start' : 'center',
+          flexDirection: inColonna ? 'column' : 'row',
+          alignItems: inColonna ? 'flex-start' : 'center',
           gap: tema.spazio.s,
           minHeight: tema.misura.areaToccabileMinima,
           paddingVertical: tema.spazio.xxs,
@@ -226,7 +225,7 @@ function RigaAvviso({
         })}
       >
         <Icona nome={icona[avviso.tipo]} colore={acceso ? 'oro' : 'testoSecondario'} decorativa />
-        <View style={{ ...(strettissima ? {} : { flex: 1 }), gap: tema.spazio.xxs }}>
+        <View style={{ ...(inColonna ? {} : { flex: 1 }), gap: tema.spazio.xxs }}>
           <Testo stile="riga">{nome}</Testo>
           <Testo stile="secondario">{quando}</Testo>
         </View>

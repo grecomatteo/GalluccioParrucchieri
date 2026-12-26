@@ -6,7 +6,7 @@ import { Icona } from '@/components/icona';
 import { Etichetta, Testo } from '@/components/testo';
 import { conNome, type AvvisoPronto, type AzioneAvviso } from '@/lib/gestionale';
 import { tema } from '@/theme';
-import { useFinestraStrettissima } from '@/theme/scala-sito';
+import { useInColonna } from '@/theme/scala-sito';
 
 const nomeDiProva = 'Marco';
 
@@ -20,7 +20,7 @@ type Props = {
 };
 
 export function AnteprimaAvviso({ avviso }: Props) {
-  const inColonna = useFinestraStrettissima();
+  const inColonna = useInColonna();
   const titolo = conNome(avviso.titolo, nomeDiProva) || 'Titolo';
   const testo = conNome(avviso.testo, nomeDiProva) || 'Testo';
   const sconto =
