@@ -386,6 +386,35 @@ $$;
 comment on function private.accoda_avvisi(integer) is
   'Un lotto del motore degli avvisi, da richiamare finché risponde 0 (0084). Conta i clienti lavorati, compresi i saltati di un avviso scritto a mano: contando solo gli inviati, 500 saltati di fila lo fermerebbero.';
 
+-- Come nella 0083, più il massimo di avvisi per cliente: il gestionale lo dice senza scriverlo nell'app.
+create or replace function public.salone_avvisi()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  perform private.solo_proprietario();
+  return jsonb_build_object(
+    'pronti', (
+      select jsonb_agg(private.avviso_automatico_json(a)
+        order by array_position(array['compleanno', 'onomastico', 'natale', 'pasqua', 'assenza'], a.tipo))
+      from public.avvisi_automatici a),
+    'programmati', (
+      select coalesce(jsonb_agg(private.avviso_json(a) order by a.invia_il, a.id), '[]')
+      from public.avvisi a where a.stato in ('programmato', 'in_invio')),
+    'conclusi', (
+      select coalesce(jsonb_agg(private.avviso_json(a) order by a.concluso_il desc, a.id), '[]')
+      from (select x.* from public.avvisi x where x.concluso_il is not null
+            order by x.concluso_il desc, x.id limit 50) a),
+    -- A zero le email degli avvisi sono spente: l'app non le propone.
+    'email_al_giorno', (select i.email_promozionali_al_giorno from public.impostazioni_salone i),
+    'avvisi_per_cliente', (select i.avvisi_per_cliente from public.impostazioni_salone i),
+    'adesso', now());
+end;
+$$;
+
 -- ---------------------------------------------------------------------------------------------
 -- Permessi
 

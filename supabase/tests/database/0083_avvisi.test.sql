@@ -58,7 +58,7 @@ select is(private.con_nome(t, n), atteso, format('nome_vuoto_senza_buchi: %s con
 select results_eq('select count(*)::int, count(*) filter (where attivo)::int from public.avvisi_automatici', 'values (5, 0)', 'cinque avvisi pronti, tutti spenti');
 select tests.come(:'luigi');
 select is(jsonb_path_query_array(public.salone_avvisi(), '$.pronti[*].tipo'), '["compleanno", "onomastico", "natale", "pasqua", "assenza"]', 'il gestionale li vede in ordine');
-select is(public.salone_avvisi() - 'pronti' - 'adesso', '{"programmati": [], "conclusi": [], "email_al_giorno": 0}'::jsonb, 'elenchi vuoti, email spente di partenza');
+select is(public.salone_avvisi() - 'pronti' - 'adesso', '{"programmati": [], "conclusi": [], "email_al_giorno": 0, "avvisi_per_cliente": 2}'::jsonb, 'elenchi vuoti, email spente di partenza, due avvisi per cliente');
 select tests.come_amministratore();
 select aggiornato_il as v from public.avvisi_automatici where tipo = 'compleanno' \gset
 select tests.come(:'luigi');
