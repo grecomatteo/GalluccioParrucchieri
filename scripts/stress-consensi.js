@@ -45,7 +45,10 @@ async function consensiSottoCarico({ dati, psql, query, come, q, verifica, conta
   let alVia = via();
   const cambi = await Promise.all(
     Array.from({ length: 20 }, (_, i) =>
-      psql(alVia + cambia(indeciso, i % 4 === 3 ? 'abitudini' : 'promozioni', i % 2 === 1, i + 1)),
+      psql(
+        alVia +
+          cambia(indeciso, i % 4 === 3 ? 'abitudini' : 'promozioni', i % 2 === 1, (i % 2) + 1),
+      ),
     ),
   );
   // Il secondo consenso si può trovare senza il primo: è un rifiuto previsto.

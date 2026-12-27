@@ -38,10 +38,10 @@ select is(current_setting('galluccio.origine_consenso', true), '', 'l''origine d
 -- La persona è dentro e ha la spunta davanti: l'app la rimanda.
 select tests.come(:'ivo');
 select is((public.cambia_consenso('promozioni', true, 2::smallint) ->> 'promozioni')::boolean, true, 'l''app lo riaccende');
-select public.cambia_consenso('abitudini', true, 3::smallint) \g /dev/null
+select public.cambia_consenso('abitudini', true, 2::smallint) \g /dev/null
 select tests.come_amministratore();
 select is(pg_temp.storia(:'ivo'),
-  'promozioni sì registrazione v2, promozioni no registrazione -, promozioni sì app v2, abitudini sì app v3',
+  'promozioni sì registrazione v2, promozioni no registrazione -, promozioni sì app v2, abitudini sì app v2',
   'e la prova è la sua scelta, dopo la conferma');
 
 -- Da qui in poi la scelta è sua: riconfermare o cambiare indirizzo non la tocca.
