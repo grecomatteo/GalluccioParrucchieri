@@ -232,7 +232,7 @@ Una sola app e le stesse schermate per telefono, tablet e sito: cambia quante co
 | Media, 600 – 899 | Telefono girato, tablet in verticale | Barra del menu in basso | Barra del menu in basso | Colonne dei barbieri, intestazione ridotta      |
 | Larga, ≥ 900     | iPad in orizzontale, computer, sito  | Barra in alto           | Barra laterale          | Barra laterale con mini calendario, più colonne |
 
-La fascia dipende dalla larghezza della finestra, non dal dispositivo: un iPad in verticale (834) è "media", lo stesso iPad girato (1194) è "larga", un computer con la finestra stretta torna "compatta". Le regole di dettaglio per lo schermo largo sono nella sezione che segue.
+La fascia dipende dalla larghezza della finestra, non dal dispositivo (nell'agenda conta anche il testo di sistema: ingrandito, un tablet mostra una colonna come il telefono): un iPad in verticale (834) è "media", lo stesso iPad girato (1194) è "larga", un computer con la finestra stretta torna "compatta". Le regole di dettaglio per lo schermo largo sono nella sezione che segue.
 
 ### Zone di sistema
 

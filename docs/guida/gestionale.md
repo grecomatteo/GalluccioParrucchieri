@@ -355,7 +355,7 @@ Un "Solo il salone" su una lettura o su una modifica fa rileggere il ruolo: se L
 
 ## Agenda: vista "Settimana"
 
-La settimana di un barbiere (schermata 23), da 600 punti in su: `?vista=settimana`. Sul telefono in verticale non c'è (sette colonne non ci stanno): lo stesso indirizzo mostra il giorno, così un link aperto dal telefono funziona.
+La settimana di un barbiere (schermata 23), da 600 punti in su: `?vista=settimana`. I 600 punti si contano divisi per la scala del testo di sistema (`useCompatta`): su un tablet con il testo al 200% cinque colonne taglierebbero nomi e orari, quindi l'agenda è quella del telefono. Sul telefono in verticale non c'è (sette colonne non ci stanno): lo stesso indirizzo mostra il giorno, così un link aperto dal telefono funziona.
 
 - **Dati**: una lettura sola di `agenda_salone` da lunedì per 7 giorni con tutti i barbieri (circa 19 ms sul server), così cambiare barbiere non rilegge niente; le frecce spostano di sette giorni e preleggono la settimana prima e dopo.
 - **Barbiere**: pillole in alto, come sul telefono (`?barbiere=…`; senza, il proprio, poi il primo).

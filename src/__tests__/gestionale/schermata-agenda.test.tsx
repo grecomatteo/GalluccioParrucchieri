@@ -6,6 +6,7 @@ import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-librar
 import {
   AccessibilityInfo,
   AppState,
+  Dimensions,
   FlatList,
   Platform,
   ScrollView,
@@ -71,6 +72,14 @@ jest.mock('@/lib/ruolo', () => ({
   ...jest.requireActual('@/lib/ruolo'),
   useRuolo: () => ({ stato: 'staff', ruolo: { proprietario: false, barbiereId: 'b2' } }),
 }));
+/** Larghezza della finestra e scala del testo di sistema. */
+function finestraLarga(width: number, fontScale: number) {
+  Dimensions.set({
+    window: { ...Dimensions.get('window'), width, fontScale },
+    screen: Dimensions.get('screen'),
+  });
+}
+
 const mockFascia = jest.fn<Fascia, []>(() => 'compatta');
 jest.mock('@/theme', () => ({
   ...jest.requireActual('@/theme'),
@@ -182,6 +191,7 @@ beforeEach(() => {
     .mockImplementation(() => ({ remove: jest.fn() }) as never);
   mockAdesso = adessoDiProva;
   mockFascia.mockReturnValue('compatta');
+  finestraLarga(744, 1);
   mockSoloLettura = false;
   mockRichieste.length = 0;
   mockLettureAnnullati.length = 0;
@@ -582,6 +592,13 @@ describe('agenda, vista Settimana', () => {
     expect(
       screen.getByText('Nessun orario e nessun appuntamento in questa settimana.'),
     ).toBeOnTheScreen();
+  });
+
+  it('su un tablet con il testo al 200% le colonne non ci stanno: una alla volta, come sul telefono', async () => {
+    finestraLarga(744, 2);
+    await renderRouter(rotte, { initialUrl: '/agenda?vista=settimana' });
+    expect(screen.queryByRole('tab', { name: 'Settimana' })).toBeNull();
+    expect(screen.getByText('Oggi · Giovedì 10 dicembre')).toBeOnTheScreen();
   });
 
   it('sul telefono in verticale la settimana non c è: si vede il giorno', async () => {

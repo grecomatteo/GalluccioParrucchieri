@@ -71,11 +71,18 @@ export function colonneTelefono(
 
 /** Larghezza media di una lettera di Barlow nel peso dei nomi, in frazioni della misura. */
 const larghezzaLettera = 0.53;
+/** Con le lettere larghe ("Emanuele"): nella griglia, dove due colonne costano poco. */
+const larghezzaLetteraLarga = 0.6;
 
 /** Quanto è larga, più o meno, la parola più lunga dei nomi: sotto, si spezzerebbe a metà. */
-function parolaPiuLunga(nomi: readonly string[], misura: number | undefined, scala: number) {
+function parolaPiuLunga(
+  nomi: readonly string[],
+  misura: number | undefined,
+  scala: number,
+  lettera = larghezzaLettera,
+) {
   const lettere = Math.max(0, ...nomi.flatMap((n) => n.split(/\s+/)).map((p) => p.length));
-  return lettere * larghezzaLettera * (misura ?? 0) * scala;
+  return lettere * lettera * (misura ?? 0) * scala;
 }
 
 /**
@@ -88,7 +95,7 @@ export function colonneGriglia(
   colonne: number,
   scala = 1,
 ): number {
-  const parola = parolaPiuLunga(nomi, tema.testo.riga.stile.fontSize, scala);
+  const parola = parolaPiuLunga(nomi, tema.testo.riga.stile.fontSize, scala, larghezzaLetteraLarga);
   return parola <= latoGriglia(larghezza, colonne) ? colonne : Math.min(2, colonne);
 }
 
