@@ -502,6 +502,8 @@ describe('elenco', () => {
   it('il "+" apre il modulo; senza rete è spento', async () => {
     await apri(<ElencoAvvisi />);
     await screen.findByTestId('avvisi-programmati');
+    // Sta accanto al titolo e non galleggia: coprirebbe le levette dell'elenco (0.5.0-P2).
+    expect(screen.getByTestId('nuovo-avviso')).not.toHaveStyle({ position: 'absolute' });
     await premi('nuovo-avviso');
     expect(router.push).toHaveBeenCalledWith('/avvisi/nuovo');
     await act(async () => segnaEsitoLettura(new TypeError('Network request failed')));

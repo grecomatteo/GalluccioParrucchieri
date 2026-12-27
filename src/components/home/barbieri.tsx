@@ -64,14 +64,44 @@ export function colonneTelefono(
 ): number {
   // Sul sito, finché la finestra non si conosce, una riga come nell'HTML statico.
   if (larghezza === null) return barbieriInHome;
-  const lettere = Math.max(0, ...nomi.flatMap((n) => n.split(/\s+/)).map((p) => p.length));
-  const parola = lettere * larghezzaLettera * (tema.testo.nomeInFila.stile.fontSize ?? 0) * scala;
+  const parola = parolaPiuLunga(nomi, tema.testo.nomeInFila.stile.fontSize, scala);
   if (!grande && parola <= colonna(larghezza, barbieriInHome)) return barbieriInHome;
   return parola <= colonna(larghezza, 2) ? 2 : 1;
 }
 
 /** Larghezza media di una lettera di Barlow nel peso dei nomi, in frazioni della misura. */
 const larghezzaLettera = 0.53;
+/** Con le lettere larghe ("Emanuele"): nella griglia, dove due colonne costano poco. */
+const larghezzaLetteraLarga = 0.6;
+
+/** Quanto è larga, più o meno, la parola più lunga dei nomi: sotto, si spezzerebbe a metà. */
+function parolaPiuLunga(
+  nomi: readonly string[],
+  misura: number | undefined,
+  scala: number,
+  lettera = larghezzaLettera,
+) {
+  const lettere = Math.max(0, ...nomi.flatMap((n) => n.split(/\s+/)).map((p) => p.length));
+  return lettere * lettera * (misura ?? 0) * scala;
+}
+
+/**
+ * Quante colonne ha la griglia di foto (da tablet in su) larga `larghezza`: due invece di quattro
+ * quando il testo ingrandito spezzerebbe un nome (0.5.0-P4).
+ */
+export function colonneGriglia(
+  nomi: readonly string[],
+  larghezza: number,
+  colonne: number,
+  scala = 1,
+): number {
+  const parola = parolaPiuLunga(nomi, tema.testo.riga.stile.fontSize, scala, larghezzaLetteraLarga);
+  return parola <= latoGriglia(larghezza, colonne) ? colonne : Math.min(2, colonne);
+}
+
+function latoGriglia(larghezza: number, colonne: number): number {
+  return (larghezza - tema.spazio.xl * (colonne - 1)) / colonne;
+}
 
 function colonna(larghezza: number, colonne: number): number {
   const riga = larghezza - 2 * tema.spazio.margineSchermata;
@@ -147,13 +177,15 @@ function FilaSkeleton() {
 
 function GrigliaFoto({ barbieri, colonne }: { barbieri: readonly Barbiere[]; colonne: number }) {
   const [larghezza, setLarghezza] = useState(0);
-  const spazio = tema.spazio.xl;
-  const lato = larghezza > 0 ? (larghezza - spazio * (colonne - 1)) / colonne : 0;
+  const nomi = barbieri.map((b) => b.nome);
+  const inRiga = colonneGriglia(nomi, larghezza, colonne, useScalaTesto());
+  // Per difetto: un decimo di punto in più manderebbe l'ultima foto a capo.
+  const lato = larghezza > 0 ? Math.floor(latoGriglia(larghezza, inRiga)) : 0;
   return (
     <View
       testID="barbieri"
       onLayout={(e) => setLarghezza(e.nativeEvent.layout.width)}
-      style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spazio }}
+      style={{ flexDirection: 'row', flexWrap: 'wrap', gap: tema.spazio.xl }}
     >
       {lato > 0 ? barbieri.map((b) => <FotoBarbiere key={b.id} barbiere={b} lato={lato} />) : null}
     </View>
@@ -197,9 +229,8 @@ function FotoBarbiere({ barbiere, lato }: { barbiere: Barbiere; lato: number }) 
           </Testo>
         )}
       </View>
-      <Testo stile="riga" numberOfLines={1}>
-        {barbiere.nome}
-      </Testo>
+      {/* Mai tagliato: due barbieri con lo stesso nome si distinguono dall'iniziale in fondo. */}
+      <Testo stile="riga">{barbiere.nome}</Testo>
     </View>
   );
 }

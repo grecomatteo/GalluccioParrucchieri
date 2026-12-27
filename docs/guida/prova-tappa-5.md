@@ -84,7 +84,7 @@ Il cliente ha acceso "Offerte e sorprese" e nel profilo ha come data di nascita 
 
 | Fai                                                            | Deve succedere                                                                                                                      |
 | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Avvisi, il più in basso, scrivi titolo e testo                 | L'anteprima cambia mentre scrivi; "Metti il nome" diventa il nome del cliente                                                       |
+| Avvisi, il più accanto al titolo, scrivi titolo e testo        | L'anteprima cambia mentre scrivi; "Metti il nome" diventa il nome del cliente                                                       |
 | Cambia "Chi lo riceve"                                         | Il conto dice quanti lo ricevono e perché gli altri no                                                                              |
 | Scegli "Adesso" e invia                                        | Chiede conferma, poi resta cinque minuti in cima all'elenco con "Annulla l'invio"                                                   |
 | Tocca due volte in fretta "Sì, invia"                          | Parte un avviso solo                                                                                                                |

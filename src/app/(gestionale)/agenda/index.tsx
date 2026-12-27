@@ -14,7 +14,7 @@ import {
   type ComponentRef,
   type RefObject,
 } from 'react';
-import { Platform, ScrollView, View } from 'react-native';
+import { Platform, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
 import {
@@ -78,6 +78,17 @@ const viste: readonly Segmento<Vista>[] = [
 // Sul telefono in verticale la settimana non sta: "Giorno · Elenco".
 const visteCompatte = viste.filter((v) => v.valore !== 'settimana');
 
+/**
+ * Una colonna alla volta: sul telefono in verticale, e quando il testo ingrandito rende un tablet
+ * stretto come un telefono (le colonne affiancate taglierebbero nomi e orari).
+ */
+function useCompatta(): boolean {
+  const fascia = useLarghezza();
+  const { width } = useWindowDimensions();
+  const scala = useScalaTesto();
+  return fascia === 'compatta' || width / scala < tema.larghezza.mediaDa;
+}
+
 /** La vista dell'indirizzo; senza, l'elenco con lo screen reader acceso, altrimenti il giorno. */
 function vistaDa(valore: string | undefined, compatta: boolean, lettore: boolean | null): Vista {
   if (valore === 'elenco') return 'elenco';
@@ -99,8 +110,7 @@ export default function Agenda() {
   const vistaScorrevole = useRef<ComponentRef<typeof ScrollView>>(null);
   // Da tastiera, chiuso il dettaglio o il nuovo appuntamento, si torna dov'era il fuoco.
   const ricordaFuoco = useRitornoDelFuoco(attiva, vistaScorrevole);
-  const fascia = useLarghezza();
-  const compatta = fascia === 'compatta';
+  const compatta = useCompatta();
   const top = useMargineInAlto();
   const spazioSotto = useSpazioSottoIlMenu();
   const ruolo = useRuolo();
@@ -402,8 +412,7 @@ export default function Agenda() {
         <PulsanteNuovo
           onPress={apriNuovo}
           disattivato={soloLettura}
-          inBasso={spazioSotto + tema.spazio.s}
-          aDestra={margine}
+          galleggia={{ inBasso: spazioSotto + tema.spazio.s, aDestra: margine }}
         />
       </View>
     </>

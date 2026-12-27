@@ -1,5 +1,7 @@
-// Il "+" dell'agenda (schermate 24 e 25): cerchio oro in basso a destra, sopra il menu, che apre
-// il nuovo appuntamento; lo stesso negli Avvisi (33) per scriverne uno. Senza rete è spento, come ogni comando che scrive.
+// Il "+" del gestionale: un cerchio oro. Nell'agenda (schermate 24 e 25) galleggia in basso a destra,
+// sopra il menu, e apre il nuovo appuntamento. Negli Avvisi (33) sta accanto al titolo: lì le righe
+// hanno una levetta a destra e un cerchio che galleggia la coprirebbe (0.5.0-P2). Senza rete è
+// spento, come ogni comando che scrive.
 import { Pressable, type PressableStateCallbackType } from 'react-native';
 
 import { spazioSuSito } from '@/components/accessibilita';
@@ -14,9 +16,8 @@ export const diametroPulsanteNuovo = tema.misura.pulsantePrincipale;
 export type PropsPulsanteNuovo = {
   onPress: () => void;
   disattivato?: boolean;
-  /** Distanza dal fondo (il menu che galleggia) e dal bordo destro. */
-  inBasso: number;
-  aDestra: number;
+  /** Dove galleggia: distanza dal fondo (sopra il menu) e dal bordo destro. Senza, sta dove lo si mette. */
+  galleggia?: { inBasso: number; aDestra: number };
   etichetta?: string;
   testID?: string;
 };
@@ -24,8 +25,7 @@ export type PropsPulsanteNuovo = {
 export function PulsanteNuovo({
   onPress,
   disattivato = false,
-  inBasso,
-  aDestra,
+  galleggia,
   etichetta = 'Nuovo appuntamento',
   testID = 'nuovo-appuntamento',
 }: PropsPulsanteNuovo) {
@@ -40,15 +40,17 @@ export function PulsanteNuovo({
       aria-disabled={disattivato}
       style={(stato: StatoPressione) => [
         {
-          position: 'absolute',
-          bottom: inBasso,
-          right: aDestra,
           width: diametroPulsanteNuovo,
           height: diametroPulsanteNuovo,
           borderRadius: tema.raggio.pillola,
           backgroundColor: stato.hovered ? tema.colori.oroAcceso : tema.colori.oro,
           alignItems: 'center',
           justifyContent: 'center',
+        },
+        galleggia && {
+          position: 'absolute',
+          bottom: galleggia.inBasso,
+          right: galleggia.aDestra,
           boxShadow: tema.ombra.sospeso,
         },
         stato.pressed && { opacity: tema.opacita.premutoPieno },

@@ -45,7 +45,10 @@ async function consensiSottoCarico({ dati, psql, query, come, q, verifica, conta
   let alVia = via();
   const cambi = await Promise.all(
     Array.from({ length: 20 }, (_, i) =>
-      psql(alVia + cambia(indeciso, i % 4 === 3 ? 'abitudini' : 'promozioni', i % 2 === 1, i + 1)),
+      psql(
+        alVia +
+          cambia(indeciso, i % 4 === 3 ? 'abitudini' : 'promozioni', i % 2 === 1, (i % 2) + 1),
+      ),
     ),
   );
   // Il secondo consenso si può trovare senza il primo: è un rifiuto previsto.
@@ -255,8 +258,19 @@ async function consensiConApi({ query, q, verifica }) {
     });
     const acceso = await chiama('/rest/v1/rpc/cambia_consenso', {
       token: cliente.token,
-      corpo: { quale: 'abitudini', valore: true, testo: 3 },
+      corpo: { quale: 'abitudini', valore: true, testo: 2 },
     });
+    // Una versione del testo mai uscita (0093): accendere si rifiuta e non lascia righe.
+    const primaDi = storia(cliente.id);
+    const inventata = await chiama('/rest/v1/rpc/cambia_consenso', {
+      token: cliente.token,
+      corpo: { quale: 'promozioni', valore: true, testo: 999 },
+    });
+    verifica(
+      inventata.stato === 400 && storia(cliente.id) === primaDi,
+      'API: una versione del testo inventata non entra nella storia dei consensi',
+      `${inventata.stato}; ${storia(cliente.id)}`,
+    );
     const [gettone] = query(
       `insert into private.disiscrizioni (cliente_id) values (${q(cliente.id)}) returning gettone`,
     );

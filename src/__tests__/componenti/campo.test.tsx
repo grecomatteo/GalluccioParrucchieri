@@ -1,5 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { createRef, useRef } from 'react';
+import { Dimensions } from 'react-native';
 
 import { Campo, type RiferimentoCampo } from '@/components/campo';
 import { tema } from '@/theme';
@@ -31,6 +32,31 @@ describe('Campo', () => {
     await render(<Campo etichetta="Password" aiuto="Almeno 8 caratteri." password value="" />);
     expect(screen.getByText('Almeno 8 caratteri.')).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('con il testo ingrandito un segnaposto lungo va sotto, uno corto resta (0.5.0-P5)', async () => {
+    const vera = Dimensions.get('window');
+    try {
+      Dimensions.set({ window: { ...vera, width: 390, fontScale: 1 }, screen: vera });
+      await render(
+        <>
+          <Campo etichetta="Chi viene" placeholder="Nome, cognome o telefono" value="" />
+          <Campo etichetta="Data" placeholder="GG/MM/AAAA" value="" />
+          <Campo etichetta="Descrizione" placeholder="Facoltativa: due parole" aiuto="Breve." />
+        </>,
+      );
+      expect(screen.getByPlaceholderText(/Nome, cognome o telefono/)).toBeTruthy();
+      expect(screen.queryByText('Nome, cognome o telefono')).toBeNull();
+      await act(async () =>
+        Dimensions.set({ window: { ...vera, width: 320, fontScale: 2 }, screen: vera }),
+      );
+      expect(screen.getByText('Nome, cognome o telefono')).toBeTruthy();
+      expect(screen.queryByPlaceholderText(/Nome, cognome o telefono/)).toBeNull();
+      expect(screen.getByPlaceholderText(/GG\/MM\/AAAA/)).toBeTruthy();
+      expect(screen.getByText('Breve.')).toBeTruthy();
+    } finally {
+      await act(async () => Dimensions.set({ window: vera, screen: vera }));
+    }
   });
 
   it('attivo: il bordo si schiarisce', async () => {

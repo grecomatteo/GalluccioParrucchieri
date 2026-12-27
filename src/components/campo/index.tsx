@@ -7,8 +7,10 @@ import { Platform, Pressable, TextInput, View, type TextInputProps } from 'react
 import { ariaSito } from '@/components/accessibilita';
 import { Icona, type NomeIcona } from '@/components/icona';
 import { Testo } from '@/components/testo';
-import { conScalaDelSito } from '@/theme/scala-sito';
+import { conScalaDelSito, useInColonna } from '@/theme/scala-sito';
 import { propsTesto, stileCampo, tema } from '@/theme';
+
+import { useSottoFermo } from './sotto-fermo';
 
 /** Riferimento a un campo, per spostare il cursore: `useRef<RiferimentoCampo>(null)`. */
 export type RiferimentoCampo = ComponentRef<typeof TextInput>;
@@ -29,8 +31,8 @@ export type PropsCampo = Omit<TextInputProps, 'style' | 'secureTextEntry' | 'edi
 export function Campo({
   etichetta,
   icona,
-  errore,
-  aiuto,
+  errore: erroreAdesso,
+  aiuto: aiutoAdesso,
   password = false,
   disattivato = false,
   ref,
@@ -40,6 +42,14 @@ export function Campo({
 }: PropsCampo) {
   const [attivo, setAttivo] = useState(false);
   const [mostra, setMostra] = useState(false);
+  // Un segnaposto non va a capo: con il testo ingrandito quello lungo si taglierebbe, e va sotto.
+  const lungo = (props.placeholder?.length ?? 0) > segnapostoCorto;
+  const segnapostoSotto = useInColonna() && lungo && aiutoAdesso === undefined;
+  // L'errore che nasce uscendo dal campo aspetta la fine del tocco: non sposta quello che si preme.
+  const [{ errore, aiuto }, trattieni] = useSottoFermo({
+    errore: erroreAdesso,
+    aiuto: segnapostoSotto ? props.placeholder : aiutoAdesso,
+  });
   const sotto = errore ?? aiuto;
   // Il testo sotto il campo (errore o aiuto) è la sua descrizione: su iPhone e Android come
   // suggerimento, sul sito collegato con aria-describedby, così si risente tornando sul campo.
@@ -76,10 +86,11 @@ export function Campo({
           }}
           onBlur={(evento) => {
             setAttivo(false);
+            trattieni();
             onBlur?.(evento);
           }}
           {...props}
-          placeholder={staccaDalCursore(props.placeholder)}
+          placeholder={segnapostoSotto ? undefined : staccaDalCursore(props.placeholder)}
           style={[
             conScalaDelSito(props.multiline ? propsTesto('corpo').style : stileCampo('corpo')),
             {
@@ -146,6 +157,9 @@ export function Campo({
 function staccaDalCursore(segnaposto: string | undefined): string | undefined {
   return segnaposto && Platform.OS === 'ios' ? `\u200A${segnaposto}` : segnaposto;
 }
+
+/** Fin qui (come "GG/MM/AAAA") un segnaposto sta nel campo anche con il testo ingrandito. */
+const segnapostoCorto = 12;
 
 /** Spazio a sinistra del testo quando c'è l'icona: margine, icona e distacco. */
 const rientroConIcona = tema.spazio.m + tema.misura.icona + tema.spazio.xs;

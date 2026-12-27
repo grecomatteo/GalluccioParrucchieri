@@ -2388,6 +2388,12 @@ const schermate = [
     azione: compilaProdotto,
   },
   {
+    nome: 'gestionale-vetrina-nuovo-prezzo-sbagliato',
+    percorso: '/salone/vetrina/nuovo',
+    staff: 'proprietario',
+    azione: prezzoSbagliatoPoiUnita,
+  },
+  {
     nome: 'gestionale-vetrina-prodotto',
     percorso: `/salone/vetrina/${prodottiSalone[0].id}`,
     staff: 'proprietario',
@@ -2763,6 +2769,19 @@ async function compilaProdotto(pagina) {
   await pagina.getByLabel('Quanti grammi contiene').fill('75');
   await pagina.getByRole('radio', { name: categorieSalone.vetrina[1].nome }).click();
   await pagina.getByText(/132/).waitFor();
+}
+
+/**
+ * Un prezzo fuori limite e subito "Millilitri": l'errore compare uscendo dal campo, ma il primo tocco
+ * deve prendere lo stesso (0.5.0-P3). Si preme e si rilascia come un dito, con una pausa in mezzo.
+ */
+async function prezzoSbagliatoPoiUnita(pagina) {
+  await pagina.getByLabel('Prezzo', { exact: true }).fill('1234,99');
+  const unita = pagina.getByRole('radio', { name: 'Millilitri' });
+  await unita.scrollIntoViewIfNeeded();
+  await unita.click({ delay: 120 });
+  await pagina.getByLabel('Quanti millilitri contiene').waitFor({ timeout: 3000 });
+  await pagina.getByRole('alert').first().waitFor({ timeout: 3000 });
 }
 
 async function apriTogliFoto(pagina) {

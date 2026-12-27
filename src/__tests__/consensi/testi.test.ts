@@ -1,3 +1,6 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { testiConsensi, versioneInUso } from '@/lib/consensi/testi';
 
 // I testi già usciti sono la prova di che cosa ha accettato chi li aveva davanti (GDPR art. 7.1):
@@ -26,6 +29,21 @@ describe('testi dei consensi', () => {
         },
       },
     });
+  });
+
+  // Il database rifiuta di accendere un consenso con una versione che non conosce (0093): un testo
+  // nuovo vuole la sua riga in una migrazione.
+  it('ogni versione è pubblicata anche nel database, e nessuna di più', () => {
+    const cartella = join(__dirname, '../../../supabase/migrations');
+    const nelDatabase = readdirSync(cartella)
+      .map((file) => readFileSync(join(cartella, file), 'utf8'))
+      .flatMap((sql) => [...sql.matchAll(/insert into private\.testi_consensi[^;]*;/g)])
+      .flatMap(([comando]) => [...comando.matchAll(/\('(\w+)', (\d+)\)/g)])
+      .map(([, consenso, versione]) => `${consenso} ${versione}`);
+    const nellApp = Object.entries(testiConsensi).flatMap(([consenso, versioni]) =>
+      Object.keys(versioni).map((versione) => `${consenso} ${versione}`),
+    );
+    expect(nelDatabase.sort()).toEqual(nellApp.sort());
   });
 
   it('la registrazione e l’interruttore hanno parole diverse, quindi versioni diverse', () => {
