@@ -41,7 +41,8 @@ Il salone parla ai suoi clienti, mostra i lavori e i prodotti, e vede come va.
 - Chi riapre l'app dopo ore con poca rete resta dentro: in pochi secondi compare "Riprova", e quando la rete torna la pagina si aggiorna da sola.
 - Se un altro si era registrato con la tua email, la sua password non vale più niente: entra solo chi ha scritto il codice arrivato in quella casella.
 - Un appuntamento di un altro mese dice anche il mese ("Mar 23 feb · 15:00").
-- Con il testo di sistema molto grande e sui telefoni piccoli nomi, numeri e titoli non si spezzano più a metà.
+- Con il testo di sistema molto grande e sui telefoni piccoli nomi, numeri e titoli non si spezzano e non si tagliano più.
+- Sul sito, se uscendo da un campo compare un errore, il primo tocco su un altro pulsante prende lo stesso.
 - In agenda, "Apri" nell'avviso dei giorni da confermare apre il giorno scelto.
 - Senza rete, i pulsanti spenti del gestionale dicono perché.
 - "Riapri" su un'assenza o una chiusura aggiorna subito la pagina.

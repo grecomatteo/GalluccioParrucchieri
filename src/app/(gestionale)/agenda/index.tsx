@@ -402,8 +402,7 @@ export default function Agenda() {
         <PulsanteNuovo
           onPress={apriNuovo}
           disattivato={soloLettura}
-          inBasso={spazioSotto + tema.spazio.s}
-          aDestra={margine}
+          galleggia={{ inBasso: spazioSotto + tema.spazio.s, aDestra: margine }}
         />
       </View>
     </>

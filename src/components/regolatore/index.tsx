@@ -20,6 +20,7 @@ import {
 } from 'react-native';
 
 import { ariaSito } from '@/components/accessibilita';
+import { useSottoFermo } from '@/components/campo/sotto-fermo';
 import { Icona } from '@/components/icona';
 import { Testo } from '@/components/testo';
 import {
@@ -125,20 +126,20 @@ export function Regolatore({
   esempio,
   aiuto,
   etichettaVisibile = true,
-  errore,
+  errore: erroreAdesso,
   disattivato = false,
   testID,
 }: PropsRegolatore) {
   // Il testo mentre si scrive; null quando il campo mostra il valore.
   const [scritto, setScritto] = useState<string | null>(null);
-  const [avviso, setAvviso] = useState<string | null>(null);
+  const [avvisoAdesso, setAvviso] = useState<string | null>(null);
   const [attivo, setAttivo] = useState(false);
   // Mentre si tiene premuto, il valore dell'ultimo passo: chi usa il campo può non aver ancora
   // ridisegnato con il valore nuovo. Ogni tocco singolo riparte invece dal valore ricevuto.
   const ultimo = useRef(valore);
 
   // iPhone non legge da solo il testo sotto il campo quando cambia: si annuncia (come AvvisoInLinea).
-  const daAnnunciare = errore ?? avviso;
+  const daAnnunciare = erroreAdesso ?? avvisoAdesso;
   useEffect(() => {
     if (daAnnunciare && Platform.OS === 'ios') {
       AccessibilityInfo.announceForAccessibility(daAnnunciare);
@@ -183,6 +184,11 @@ export function Regolatore({
     if (sistemato !== valore) onCambia(sistemato);
   }
 
+  // L'avviso che nasce uscendo dal campo aspetta la fine del tocco: non sposta quello che si preme.
+  const [{ errore, avviso }, trattieni] = useSottoFermo({
+    errore: erroreAdesso,
+    avviso: avvisoAdesso,
+  });
   const sotto = errore ?? avviso ?? aiuto;
   const coloreBordo = errore ? 'pericolo' : attivo ? 'testo' : 'bordoForte';
   const valoreScritto = scrivi(valore);
@@ -225,6 +231,7 @@ export function Regolatore({
       onFocus={() => setAttivo(true)}
       onBlur={() => {
         setAttivo(false);
+        trattieni();
         conferma();
       }}
       onSubmitEditing={conferma}

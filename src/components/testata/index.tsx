@@ -1,11 +1,13 @@
 // Testata delle schermate fuori dal menu (accesso, poi le sottopagine del profilo): freccia per
 // tornare indietro a sinistra e, al centro, l'etichetta della schermata in maiuscoletto.
+// L'etichetta non si taglia mai: con il testo ingrandito, se accanto alla freccia non sta, va sotto.
 // Il titolo grande della schermata sta sotto, nel contenuto (`Titolo livello="l"`).
 import { Pressable, View } from 'react-native';
 
 import { Icona } from '@/components/icona';
 import { Etichetta } from '@/components/testo';
 import { tema } from '@/theme';
+import { useInColonna } from '@/theme/scala-sito';
 
 export type PropsTestata = {
   /** "Nuovo account", "Conferma email"… Il maiuscolo lo fa lo stile. */
@@ -17,14 +19,25 @@ export type PropsTestata = {
 
 export function Testata({ etichetta, onIndietro, nomeIndietro }: PropsTestata) {
   const lato = tema.misura.areaToccabileMinima;
+  const inColonna = useInColonna();
   return (
-    <View testID="testata" style={{ flexDirection: 'row', alignItems: 'center', minHeight: lato }}>
+    <View
+      testID="testata"
+      style={{
+        flexDirection: 'row',
+        flexWrap: inColonna ? 'wrap' : 'nowrap',
+        alignItems: 'center',
+        minHeight: lato,
+      }}
+    >
       <PulsanteIndietro onPress={onIndietro} nome={nomeIndietro} />
-      <Etichetta numberOfLines={1} style={{ flex: 1, textAlign: 'center' }}>
+      <Etichetta
+        style={inColonna ? { flexShrink: 1, maxWidth: '100%' } : { flex: 1, textAlign: 'center' }}
+      >
         {etichetta}
       </Etichetta>
       {/* Spazio pari alla freccia, così l'etichetta resta al centro dello schermo. */}
-      <View style={{ width: lato - tema.spazio.s }} />
+      {inColonna ? null : <View style={{ width: lato - tema.spazio.s }} />}
     </View>
   );
 }

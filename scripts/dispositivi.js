@@ -158,12 +158,13 @@ const dispositivi = [
   },
   {
     nome: 'ipad-mini',
-    descrizione: 'iPad mini in verticale',
+    descrizione: 'iPad mini in verticale con il testo di sistema al 200%',
     larghezza: 744,
     altezza: 1133,
     scala: 2,
     telefono: true,
     margini: { alto: 24, basso: 20 },
+    scalaTesto: 2,
   },
   {
     nome: 'tablet',

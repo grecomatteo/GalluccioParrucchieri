@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { Dimensions } from 'react-native';
 
 import { AzioneTesto } from '@/components/azione-testo';
 import { Testata } from '@/components/testata';
@@ -13,6 +14,22 @@ describe('Testata', () => {
 
     expect(indietro).toHaveBeenCalledTimes(1);
     expect(screen.getByText('Nuovo account')).toBeOnTheScreen();
+  });
+
+  it('l’etichetta non si taglia: con il testo ingrandito va sotto la freccia (0.5.0-P5)', async () => {
+    const vera = Dimensions.get('window');
+    try {
+      Dimensions.set({ window: { ...vera, width: 390, fontScale: 1 }, screen: vera });
+      await render(<Testata etichetta="Nuovo appuntamento" onIndietro={() => {}} />);
+      expect(screen.getByText('Nuovo appuntamento').props.numberOfLines).toBeUndefined();
+      expect(screen.getByTestId('testata')).toHaveStyle({ flexWrap: 'nowrap' });
+      await act(async () =>
+        Dimensions.set({ window: { ...vera, width: 320, fontScale: 2 }, screen: vera }),
+      );
+      expect(screen.getByTestId('testata')).toHaveStyle({ flexWrap: 'wrap' });
+    } finally {
+      await act(async () => Dimensions.set({ window: vera, screen: vera }));
+    }
   });
 });
 

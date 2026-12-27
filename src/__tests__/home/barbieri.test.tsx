@@ -4,6 +4,7 @@ import { render, screen } from '@testing-library/react-native';
 import {
   Barbieri,
   barbieriInHome,
+  colonneGriglia,
   colonneTelefono,
   scegliBarbieri,
 } from '@/components/home/barbieri';
@@ -58,5 +59,15 @@ describe('Barbieri in Home', () => {
     expect(colonneTelefono(['Massimiliano R.'], 390)).toBe(2);
     // Sito ancora senza finestra (HTML statico): sempre una riga, o React trova due pagine diverse.
     expect(colonneTelefono(nomi, null, { grande: true, scala: 3.1 })).toBe(4);
+  });
+
+  it('su tablet e computer quattro foto, due se il testo grande spezzerebbe un nome (0.5.0-P4)', () => {
+    for (const larghezza of [680, 720, 1100]) {
+      expect(colonneGriglia(nomi, larghezza, 4)).toBe(4);
+    }
+    expect(colonneGriglia(nomi, 680, 4, 2)).toBe(2);
+    expect(colonneGriglia(nomi, 1100, 4, 2)).toBe(4);
+    expect(colonneGriglia(nomi, 680, 4, 3.1)).toBe(2);
+    expect(colonneGriglia([], 680, 4, 3.1)).toBe(4);
   });
 });
