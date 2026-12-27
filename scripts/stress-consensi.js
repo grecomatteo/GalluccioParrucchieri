@@ -277,7 +277,7 @@ async function consensiConApi({ query, q, verifica }) {
       corpo: { quale: 'promozioni', valore: false, testo: -1 },
     });
     verifica(
-      spenta.stato === 200 && spenta.corpo?.promozioni === false,
+      spenta.stato === 200 && spenta.json.promozioni === false,
       'API: spegnere un consenso passa anche con una versione assurda',
       `${spenta.stato}; ${storia(cliente.id)}`,
     );
