@@ -96,6 +96,16 @@ const dispositivi = [
     scalaTesto: 2,
   },
   {
+    nome: 'piccolo-testo-grande',
+    descrizione: 'telefono da 320 punti con il testo al 200%: il posto più stretto per una parola',
+    larghezza: 320,
+    altezza: 568,
+    scala: 2,
+    telefono: true,
+    margini: { alto: 20 },
+    scalaTesto: 2,
+  },
+  {
     nome: 'testo-massimo',
     descrizione: 'iPhone SE con le dimensioni di accessibilità al massimo (310%)',
     larghezza: 375,

@@ -271,6 +271,24 @@ async function consensiConApi({ query, q, verifica }) {
       'API: una versione del testo inventata non entra nella storia dei consensi',
       `${inventata.stato}; ${storia(cliente.id)}`,
     );
+    // Spegnere invece passa con qualunque numero (0094), e la versione resta non dichiarata.
+    const spenta = await chiama('/rest/v1/rpc/cambia_consenso', {
+      token: cliente.token,
+      corpo: { quale: 'promozioni', valore: false, testo: -1 },
+    });
+    verifica(
+      spenta.stato === 200 && spenta.corpo?.promozioni === false,
+      'API: spegnere un consenso passa anche con una versione assurda',
+      `${spenta.stato}; ${storia(cliente.id)}`,
+    );
+    await chiama('/rest/v1/rpc/cambia_consenso', {
+      token: cliente.token,
+      corpo: { quale: 'promozioni', valore: true, testo: 2 },
+    });
+    await chiama('/rest/v1/rpc/cambia_consenso', {
+      token: cliente.token,
+      corpo: { quale: 'abitudini', valore: true, testo: 2 },
+    });
     const [gettone] = query(
       `insert into private.disiscrizioni (cliente_id) values (${q(cliente.id)}) returning gettone`,
     );

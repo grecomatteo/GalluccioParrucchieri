@@ -55,11 +55,14 @@ export const scalaMassimaControlli = 2;
 
 /**
  * La dimensione del testo scelta nel sistema (1 = normale), anche nella prova delle schermate sul
- * sito. Per i componenti che cambiano disposizione con il testo grande.
+ * sito. Per i componenti che cambiano disposizione con il testo grande: come per la larghezza, sul
+ * sito vale solo a pagina montata, perché l'HTML statico è fatto con il testo normale (errore 418).
  */
 export function useScalaTesto(): number {
   const { fontScale } = useWindowDimensions();
-  return Platform.OS === 'web' ? scalaSito : fontScale;
+  const montata = usePaginaMontata();
+  if (Platform.OS !== 'web') return fontScale;
+  return montata ? scalaSito : 1;
 }
 
 /** Vero sotto `larghezzaInColonna`: il sito su un telefono con lo zoom del browser al 200%. */
@@ -89,14 +92,31 @@ export function useInColonna(): boolean {
 }
 
 /**
+ * Larghezza della finestra divisa per la scala del testo sotto cui una parola come "appuntamenti"
+ * occupa tutta la riga: un telefono da 320 punti con il testo al 200% (160).
+ */
+export const larghezzaPerParola = 180;
+
+/**
+ * Vero quando una parola lunga occupa tutta la riga anche con il testo al tetto dei controlli: lì
+ * due riquadri affiancati, anche solo foto con un nome sopra, diventano uno.
+ */
+export function useUnaParolaPerRiga(): boolean {
+  const scala = Math.min(useScalaTesto(), scalaMassimaControlli);
+  const strettissima = useFinestraStrettissima();
+  const stretta = useFinestraSotto(larghezzaPerParola * scala);
+  return strettissima || stretta;
+}
+
+/**
  * Vero quando anche una riga con solo un'icona o un'ora accanto va messa in colonna: testo oltre il
- * 200% (le dimensioni di accessibilità di iPhone) o finestra strettissima. Lì una parola come
- * "appuntamenti" occupa tutta la riga, e accanto a qualcosa si spezzava.
+ * 200% (le dimensioni di accessibilità di iPhone) o una parola per riga. Lì una parola come
+ * "appuntamenti", accanto a qualcosa, si spezzava.
  */
 export function useInColonnaAlMassimo(): boolean {
   const scala = useScalaTesto();
-  const strettissima = useFinestraStrettissima();
-  return scala > scalaMassimaControlli || strettissima;
+  const unaParola = useUnaParolaPerRiga();
+  return scala > scalaMassimaControlli || unaParola;
 }
 
 /**
@@ -109,4 +129,22 @@ export const larghezzaPiccola = 340;
 /** Vero sotto `larghezzaPiccola`. */
 export function useFinestraPiccola(): boolean {
   return useFinestraSotto(larghezzaPiccola);
+}
+
+/**
+ * Altezza (divisa per la scala del testo) che deve restare sopra il pulsante fisso di un modulo: il
+ * titolo e almeno due righe. Con meno il pulsante scorre insieme al contenuto.
+ */
+export const altezzaSopraIlPiede = 250;
+
+/**
+ * Vero quando un pulsante fisso in basso lascerebbe vedere poco o niente di ciò che conferma:
+ * telefono in orizzontale, telefono piccolo con il testo grande. `occupata` è l'altezza già presa
+ * da barra di stato, menu e pulsante. Falso nell'HTML statico, come `useFinestraSotto`.
+ */
+export function useFinestraBassa(occupata: number): boolean {
+  const { height } = useWindowDimensions();
+  const scala = useScalaTesto();
+  const montata = usePaginaMontata();
+  return montata && (height - occupata) / scala < altezzaSopraIlPiede;
 }

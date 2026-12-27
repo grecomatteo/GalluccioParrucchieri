@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react-native';
-import { ScrollView } from 'react-native';
+import { act, render, screen } from '@testing-library/react-native';
+import { Dimensions, ScrollView } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { SchermataModulo } from '@/components/modulo';
@@ -48,6 +48,48 @@ describe('SchermataModulo', () => {
       </SafeAreaProvider>,
     );
     expect(screen.getByTestId('modulo-piede')).toHaveStyle({ paddingBottom: 120 + tema.spazio.s });
+  });
+
+  describe('schermo basso', () => {
+    const prima = { window: Dimensions.get('window'), screen: Dimensions.get('screen') };
+    afterEach(() => act(() => Dimensions.set(prima)));
+    const disegna = async (width: number, height: number, fontScale: number) => {
+      Dimensions.set({ ...prima, window: { width, height, scale: 2, fontScale } });
+      await render(
+        <SafeAreaProvider
+          initialMetrics={{
+            frame: { x: 0, y: 0, width, height },
+            insets: { top: 20, left: 0, right: 0, bottom: 0 },
+          }}
+        >
+          <SchermataModulo
+            spazioInFondo={110}
+            piede={<Pulsante titolo="Conferma la giornata" onPress={() => {}} />}
+          >
+            <Testo>Chi è venuto</Testo>
+          </SchermataModulo>
+        </SafeAreaProvider>,
+      );
+    };
+
+    it.each([
+      ['telefono in orizzontale', 844, 390, 1],
+      ['telefono piccolo con il testo al 200%', 320, 568, 2],
+    ])('%s: il pulsante scorre in fondo al contenuto', async (_, larghezza, altezza, scala) => {
+      await disegna(larghezza, altezza, scala);
+      expect(screen.queryByTestId('modulo-piede')).toBeNull();
+      expect(screen.getByTestId('modulo-piede-scorre')).toBeTruthy();
+      expect(screen.getAllByRole('button', { name: 'Conferma la giornata' })).toHaveLength(1);
+    });
+
+    it.each([
+      ['telefono piccolo', 320, 568, 1],
+      ['telefono con il testo al 200%', 390, 844, 2],
+    ])('%s: resta fisso', async (_, larghezza, altezza, scala) => {
+      await disegna(larghezza, altezza, scala);
+      expect(screen.getByTestId('modulo-piede')).toBeTruthy();
+      expect(screen.queryByTestId('modulo-piede-scorre')).toBeNull();
+    });
   });
 
   it('quando compare un avviso in fondo ci porta, e di nuovo se lo stesso avviso torna', async () => {

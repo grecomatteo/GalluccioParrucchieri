@@ -1,6 +1,7 @@
 // Schermata con un modulo: i campi scorrono e restano visibili sopra la tastiera, il pulsante
 // principale sta in basso e sale con la tastiera, alla sua stessa velocità (ne segue la posizione
-// fotogramma per fotogramma con react-native-keyboard-controller).
+// fotogramma per fotogramma con react-native-keyboard-controller). Su uno schermo basso (telefono in
+// orizzontale) coprirebbe quello che si conferma: lì scorre in fondo al contenuto.
 import { useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
 import { Platform, View } from 'react-native';
 import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
@@ -8,10 +9,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useMargineInAlto } from '@/components/zona-sicura';
 import { tema } from '@/theme';
+import { useFinestraBassa } from '@/theme/scala-sito';
 
 export type PropsModulo = {
   children: ReactNode;
-  /** Il pulsante principale (ed eventuali azioni secondarie sotto). */
+  /** Il pulsante principale (ed eventuali azioni secondarie sotto): fisso, o in fondo se lo schermo è basso. */
   piede?: ReactNode;
   /**
    * Spazio in fondo occupato da altro (il menu del cliente, che galleggia sopra la pagina), al
@@ -54,6 +56,9 @@ export function SchermataModulo({
   const inFondo = spazioInFondo ?? margini.bottom;
   // I campi scorrono sotto il bordo della barra di stato, non sotto l'ora (src/components/zona-sicura).
   const inAlto = useMargineInAlto();
+  const altezzaPiede = tema.misura.pulsantePrincipale + 2 * tema.spazio.s;
+  const piedeScorre = useFinestraBassa(inAlto + inFondo + altezzaPiede) && Boolean(piede);
+  const piedeFisso = Boolean(piede) && !piedeScorre;
   return (
     <View style={{ flex: 1, backgroundColor: tema.colori.sfondo, paddingTop: inAlto }}>
       <KeyboardAwareScrollView
@@ -63,7 +68,7 @@ export function SchermataModulo({
         tabIndex={soloTesto && Platform.OS === 'web' ? 0 : undefined}
         // Sul sito il campo attivo si ferma sopra la barra del menu, che galleggia in basso.
         style={
-          Platform.OS === 'web' && spazioInFondo && !piede
+          Platform.OS === 'web' && spazioInFondo && !piedeFisso
             ? ({ scrollPaddingBottom: spazioInFondo } as object)
             : undefined
         }
@@ -74,13 +79,19 @@ export function SchermataModulo({
           alignSelf: 'center',
           paddingHorizontal: tema.spazio.margineSchermata,
           paddingTop: conTestata ? tema.spazio.xs : tema.spazio.l,
-          paddingBottom: tema.spazio.xl + (piede ? 0 : (spazioInFondo ?? 0)),
+          paddingBottom:
+            tema.spazio.xl + (piedeFisso ? 0 : piedeScorre ? inFondo : (spazioInFondo ?? 0)),
           gap: tema.spazio.m,
         }}
       >
         {children}
+        {piedeScorre ? (
+          <View testID="modulo-piede-scorre" style={{ gap: tema.spazio.xs }}>
+            {piede}
+          </View>
+        ) : null}
       </KeyboardAwareScrollView>
-      {piede ? (
+      {piedeFisso ? (
         <KeyboardStickyView offset={{ closed: 0, opened: inFondo - tema.spazio.s }}>
           <View
             testID="modulo-piede"

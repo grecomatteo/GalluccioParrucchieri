@@ -112,6 +112,19 @@ it('una lettera non cerca; dalla seconda cerca dopo 150 ms dall’ultima', async
   expect(screen.getByLabelText('Franco D., …000 · 22 tagli')).toBeOnTheScreen();
 });
 
+it('"Usa … come nome nuovo" arriva con la prima risposta: prima si sposterebbe sotto il dito', async () => {
+  prepara(() => [riga('c1', 'Franco', 'Delle Donne')]);
+  await disegna(<Prova />);
+  await scrivi('Fr');
+  expect(screen.getByLabelText('Ricerca in corso')).toBeOnTheScreen();
+  expect(screen.queryByTestId('suggerimento-nuovo')).toBeNull();
+  await aspetta();
+  expect(screen.getByTestId('suggerimento-nuovo')).toBeOnTheScreen();
+  // Con le righe di prima ancora a schermo resta dov'è.
+  await scrivi('Fra');
+  expect(screen.getByTestId('suggerimento-nuovo')).toBeOnTheScreen();
+});
+
 it('nessun risultato: lo dice, e propone il nome nuovo diviso in nome e cognome', async () => {
   prepara(() => []);
   await disegna(<Prova />);
