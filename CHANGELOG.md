@@ -2,6 +2,51 @@
 
 Cosa cambia in ogni versione dell'app, scritto per chi la usa e per chi la prova. Ogni tappa del piano è una versione: la tappa 1 è la 0.1.0, la tappa 2 la 0.2.0, e così via fino alla 1.0.0, la prima pubblicata sugli store. La tabella completa delle versioni è nel [piano](docs/piano/README.md#versioni).
 
+## 0.5.0 · Avvisi e contenuti (26 dicembre 2026)
+
+Il salone parla ai suoi clienti, mostra i lavori e i prodotti, e vede come va.
+
+**Avvisi ai clienti**
+
+- Cinque avvisi pronti (compleanno, onomastico, Natale, Pasqua, "Non ti vediamo da un po'"), spenti finché il proprietario non li accende. Ognuno può portare uno sconto con una data di scadenza.
+- Avvisi scritti a mano, con l'anteprima e il conto di chi li riceve, adesso o a un'ora scelta. Per cinque minuti si annullano ancora.
+- Mai più di due avvisi in 30 giorni allo stesso cliente, mai prima delle 9 o dopo le 21.
+- Il cliente li ritrova dalla campanella in Home, anche senza notifiche.
+
+**Decide il cliente**
+
+- Si parte sempre da "no": le offerte arrivano solo a chi le accende, e per gli avvisi in base agli appuntamenti serve un secondo sì.
+- Si spengono dal profilo con un tocco o dal collegamento in fondo a ogni email, senza password.
+
+**I nostri lavori**
+
+- Le foto dei tagli in Home e in una pagina loro, anche per chi non ha un account. Da una foto si prenota con il barbiere che ha fatto il taglio.
+- Il proprietario le aggiunge dal telefono, con il permesso di chi si riconosce.
+
+**In salone**
+
+- La vetrina dei prodotti, con prezzo e prezzo al litro. Si guarda soltanto: si compra in negozio.
+
+**Numeri del salone**
+
+- Per settimana, mese e anno: appuntamenti, clienti nuovi, non venuti e carte completate, con il confronto con il periodo prima, per barbiere, servizio e giorno. Mai importi in euro.
+
+**Calendari collegati**
+
+- Gli appuntamenti nel calendario di Google, iPhone o Outlook: ogni barbiere i suoi, il proprietario anche tutto il salone. Il nome del cliente c'è solo se si sceglie, e si scollega quando si vuole.
+
+**Correzioni**
+
+- Le scritte stanno al centro accanto alle icone e dentro campi, pulsanti e avvisi.
+- Chi riapre l'app dopo ore con poca rete resta dentro: in pochi secondi compare "Riprova", e quando la rete torna la pagina si aggiorna da sola.
+- Se un altro si era registrato con la tua email, la sua password non vale più niente: entra solo chi ha scritto il codice arrivato in quella casella.
+- Un appuntamento di un altro mese dice anche il mese ("Mar 23 feb · 15:00").
+- Con il testo di sistema molto grande e sui telefoni piccoli nomi, numeri e titoli non si spezzano più a metà.
+- In agenda, "Apri" nell'avviso dei giorni da confermare apre il giorno scelto.
+- Senza rete, i pulsanti spenti del gestionale dicono perché.
+- "Riapri" su un'assenza o una chiusura aggiorna subito la pagina.
+- Uscendo dall'account, "Elimina l'account" non si sposta più sotto il dito.
+
 ## 0.4.0 · Fedeltà (26 dicembre 2026)
 
 Ogni taglio dà un timbro e la carta piena vale uno sconto in salone.

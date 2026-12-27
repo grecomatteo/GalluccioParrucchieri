@@ -116,7 +116,7 @@ select is(pg_temp.errore(format($$select public.chiudi_e_annulla(%L, %L, %L)$$, 
   '42501', 'un barbiere non chiude (nemmeno sé stesso, F1-07)');
 select is(pg_temp.errore($$select public.riepilogo_chiusura(gen_random_uuid())$$) ->> 'codice', '42501', 'né legge un riepilogo');
 select is(pg_temp.errore($$select public.riapri_chiusura(gen_random_uuid())$$) ->> 'codice', '42501', 'né riapre');
-select is(pg_temp.errore(format($$select public.festivita_proposte(%s)$$, extract(year from current_date)::int + 1)) ->> 'codice',
+select is(pg_temp.errore(format($$select public.festivita_proposte(%s)$$, extract(year from now() at time zone 'Europe/Rome')::int + 1)) ->> 'codice',
   '42501', 'né vede le festività da proporre');
 select tests.come_anonimo();
 select is(pg_temp.errore($$select public.riapri_chiusura(gen_random_uuid())$$) ->> 'codice', '42501', 'il visitatore nemmeno');
@@ -328,7 +328,7 @@ select is(private.pasqua(2038), date '2038-04-25', 'Pasqua 2038, il giorno più 
 select is(private.pasqua(2285), date '2285-03-22', 'Pasqua 2285, il giorno più presto possibile');
 
 update public.impostazioni_salone set patrono_giorno = 29, patrono_mese = 2, patrono_nome = 'San Prova';
-select extract(year from current_date)::int + 1 as anno1, extract(year from current_date)::int + 2 as anno2 \gset
+select extract(year from now() at time zone 'Europe/Rome')::int + 1 as anno1, extract(year from now() at time zone 'Europe/Rome')::int + 2 as anno2 \gset
 select to_char(private.pasqua(:anno1) + 1, 'YYYY-MM-DD') as pasquetta \gset
 select tests.come(:'luigi');
 select is(json_array_length(public.festivita_proposte(:anno1)),
@@ -356,11 +356,12 @@ select public.chiudi_e_annulla(:'marco', make_date(:anno1, 5, 1)::timestamp at t
 select ok((select not bool_or((e ->> 'giorno')::date = make_date(:anno1, 1, 6)) and bool_or((e ->> 'giorno')::date = make_date(:anno1, 5, 1))
            from json_array_elements(public.festivita_proposte(:anno1)) e),
   'l''Epifania già chiusa per il salone sparisce; il primo maggio chiuso solo per Marco resta');
-select ok((select bool_and((e ->> 'giorno')::date >= current_date) from json_array_elements(public.festivita_proposte(extract(year from current_date)::int)) e),
+-- Dal 27 dicembre l'elenco dell'anno è vuoto (le feste sono finite), e va bene.
+select ok(not exists (select 1 from json_array_elements(public.festivita_proposte(extract(year from now() at time zone 'Europe/Rome')::int)) e where (e ->> 'giorno')::date < (now() at time zone 'Europe/Rome')::date),
   'quest''anno: solo i giorni da oggi in poi');
-select is(pg_temp.errore(format($$select public.festivita_proposte(%s)$$, extract(year from current_date)::int - 1)) ->> 'hint',
+select is(pg_temp.errore(format($$select public.festivita_proposte(%s)$$, extract(year from now() at time zone 'Europe/Rome')::int - 1)) ->> 'hint',
   'parametri_non_validi', 'un anno passato no');
-select is(pg_temp.errore(format($$select public.festivita_proposte(%s)$$, extract(year from current_date)::int + 3)) ->> 'hint',
+select is(pg_temp.errore(format($$select public.festivita_proposte(%s)$$, extract(year from now() at time zone 'Europe/Rome')::int + 3)) ->> 'hint',
   'parametri_non_validi', 'né oltre due anni');
 
 -- Patrono: il proprietario lo imposta; date e campi a metà rifiutati.
