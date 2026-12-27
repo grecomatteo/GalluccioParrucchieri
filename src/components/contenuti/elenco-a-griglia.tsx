@@ -77,7 +77,8 @@ export function ElencoAGriglia<T extends { id: string }>({
         windowSize={7}
         onEndReached={altre?.carica}
         onEndReachedThreshold={1}
-        columnWrapperStyle={{ gap: tema.spazio.xs }}
+        // Con una colonna sola `FlatList` non lo accetta.
+        columnWrapperStyle={colonne > 1 ? { gap: tema.spazio.xs } : undefined}
         contentContainerStyle={{
           width: '100%',
           maxWidth: tema.larghezza.lettura,

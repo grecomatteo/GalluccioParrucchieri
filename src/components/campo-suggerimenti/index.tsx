@@ -67,10 +67,14 @@ export function CampoSuggerimenti({
     );
   }, [quanti, inAttesa, vuoto]);
 
+  // Prima della prima risposta non si sa quante righe arrivano: la riga "usa questo nome" sotto le
+  // sagome si sposterebbe proprio mentre la si tocca, e il tocco andrebbe a un'altra persona.
+  const primaRisposta = suggerimenti === null && inAttesa && !errore;
+
   let lista: ReactNode = null;
   if (errore && !suggerimenti) {
     lista = <ErroreSezione onRiprova={onRiprova} testID="suggerimenti-errore" />;
-  } else if (suggerimenti === null && inAttesa) {
+  } else if (primaRisposta) {
     lista = (
       <GruppoSkeleton etichetta="Ricerca in corso" style={{ gap: tema.spazio.xs }}>
         {[0, 1, 2].map((n) => (
@@ -124,7 +128,7 @@ export function CampoSuggerimenti({
         maxLength={60}
       />
       {lista}
-      {nuovo ? (
+      {nuovo && !primaRisposta ? (
         <Pressable
           testID="suggerimento-nuovo"
           onPress={nuovo.onPress}

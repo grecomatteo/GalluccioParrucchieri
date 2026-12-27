@@ -14,7 +14,12 @@ import type { LavoroInHome } from '@/lib/salone/contenuti-home';
 import { descrizioneFoto } from '@/lib/salone/lavori';
 import { etichettaProdotto, prezzoPerUnita, type Prodotto } from '@/lib/salone/vetrina';
 import { tema, useFinestra, useLarghezza } from '@/theme';
-import { useFinestraPiccola, useInColonna, useScalaTesto } from '@/theme/scala-sito';
+import {
+  useFinestraPiccola,
+  useInColonna,
+  useScalaTesto,
+  useUnaParolaPerRiga,
+} from '@/theme/scala-sito';
 
 import { Sezione } from './sezione';
 
@@ -36,11 +41,13 @@ function useTessereHome() {
   const inColonna = useInColonna();
   // Anche la scala del testo si conosce solo nel browser: prima, le sagome dell'HTML.
   const piccola = useFinestraPiccola();
+  // Un pezzo più piccolo della tessera dopo: in quella intera deve stare una parola lunga.
+  const una = useUnaParolaPerRiga();
   const larghe = finestra !== null && (scala > scalaTessereLarghe || inColonna || piccola);
   const [misurata, setMisurata] = useState<number | null>(null);
   // Nell'HTML statico del sito la finestra non si conosce: vale un telefono.
   const colonna = misurata ?? (finestra ?? 390) - 2 * tema.spazio.margineSchermata;
-  const quante = fascia === 'larga' ? 4 : fascia === 'media' ? 3 : larghe ? 1.3 : 2.3;
+  const quante = fascia === 'larga' ? 4 : fascia === 'media' ? 3 : una ? 1.1 : larghe ? 1.3 : 2.3;
   const spazi = Math.ceil(quante) - 1;
   return {
     scorre: fascia === 'compatta',

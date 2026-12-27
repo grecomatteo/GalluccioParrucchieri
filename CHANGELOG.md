@@ -2,6 +2,13 @@
 
 Cosa cambia in ogni versione dell'app, scritto per chi la usa e per chi la prova. Ogni tappa del piano è una versione: la tappa 1 è la 0.1.0, la tappa 2 la 0.2.0, e così via fino alla 1.0.0, la prima pubblicata sugli store. La tabella completa delle versioni è nel [piano](docs/piano/README.md#versioni).
 
+## 0.5.1 · Rifiniture (in preparazione)
+
+- Nel nuovo appuntamento, mentre cerchi un cliente, "Usa … come nome nuovo" compare insieme ai risultati e non si sposta più sotto il dito.
+- Con il telefono in orizzontale il pulsante in basso scorre con la pagina: in "Fine giornata" si vede chi c'è prima di confermare.
+- Sui telefoni piccoli con il testo al 200% nomi e parole lunghe restano interi, e le foto stanno una per riga.
+- Spegnere un consenso riesce sempre, da qualunque versione dell'app.
+
 ## 0.5.0 · Avvisi e contenuti (26 dicembre 2026)
 
 Il salone parla ai suoi clienti, mostra i lavori e i prodotti, e vede come va.

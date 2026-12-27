@@ -8,13 +8,19 @@ import { Icona, type NomeIcona } from '@/components/icona';
 import { Skeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
 import { tema } from '@/theme';
-import { scalaMassimaControlli, useInColonna, useScalaTesto } from '@/theme/scala-sito';
+import {
+  scalaMassimaControlli,
+  useInColonna,
+  useScalaTesto,
+  useUnaParolaPerRiga,
+} from '@/theme/scala-sito';
 
 /** Lato (con il testo normale) sotto cui il nome del barbiere e "Nascosto" si taglierebbero. */
 const latoMinimo = 100;
 
 /**
- * Tre tessere per riga; due con il testo grande o sui telefoni stretti, quattro dove c'è posto.
+ * Tre tessere per riga; due con il testo grande o sui telefoni stretti, una se in mezza riga non sta
+ * un nome, quattro dove c'è posto.
  * Si misura il posto vero (`misura`, sulla vista che contiene la griglia): accanto può esserci la
  * barra laterale. Finché non è misurato vale la finestra.
  */
@@ -24,13 +30,19 @@ export function useGriglia() {
   const width = Math.min(misurata ?? finestra, finestra);
   const grande = useInColonna();
   const scala = useScalaTesto();
+  const una = useUnaParolaPerRiga();
   const contenuto =
     Math.min(width, tema.larghezza.lettura) - 2 * tema.spazio.margineSchermata + tema.spazio.xs;
   // Per difetto: un decimo di punto in più manderebbe l'ultima tessera fuori dalla riga.
   const latoCon = (colonne: number) =>
     Math.max(0, Math.floor(contenuto / colonne - tema.spazio.xs));
-  const colonne =
-    grande || latoCon(3) < latoMinimo * scala ? 2 : width >= tema.larghezza.lettura ? 4 : 3;
+  const colonne = una
+    ? 1
+    : grande || latoCon(3) < latoMinimo * scala
+      ? 2
+      : width >= tema.larghezza.lettura
+        ? 4
+        : 3;
   return {
     colonne,
     lato: latoCon(colonne),
@@ -139,7 +151,7 @@ export function TesseraFoto({
           gap: tema.spazio.xxs,
         }}
       >
-        {scritta ? <Targhetta testo={scritta} /> : null}
+        {scritta ? <Targhetta testo={scritta} righe={2} /> : null}
         {nascosta ? <Targhetta testo="Nascosto" icona="nascondi" /> : null}
       </View>
     </Pressable>
