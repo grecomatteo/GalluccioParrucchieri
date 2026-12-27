@@ -13,6 +13,8 @@ import {
   type TextStyle,
 } from 'react-native';
 
+import { usePaginaMontata } from './index';
+
 const scalaSito = Platform.OS === 'web' ? Dimensions.get('window').fontScale : 1;
 
 /** Lo stile `stile` con il testo cresciuto come sul telefono; uguale se la scala è 1. */
@@ -62,7 +64,18 @@ export function useScalaTesto(): number {
 
 /** Vero sotto `larghezzaInColonna`: il sito su un telefono con lo zoom del browser al 200%. */
 export function useFinestraStrettissima(): boolean {
-  return useWindowDimensions().width < larghezzaInColonna;
+  return useFinestraSotto(larghezzaInColonna);
+}
+
+/**
+ * Falso anche mentre React riprende l'HTML statico del sito, generato senza finestra (larga zero):
+ * altrimenti la pagina uscirebbe in colonna per tutti e la ripresa troverebbe un HTML diverso
+ * (errore 418).
+ */
+function useFinestraSotto(larghezza: number): boolean {
+  const { width } = useWindowDimensions();
+  const montata = usePaginaMontata();
+  return montata && width < larghezza;
 }
 
 /**
@@ -95,5 +108,5 @@ export const larghezzaPiccola = 340;
 
 /** Vero sotto `larghezzaPiccola`. */
 export function useFinestraPiccola(): boolean {
-  return useWindowDimensions().width < larghezzaPiccola;
+  return useFinestraSotto(larghezzaPiccola);
 }

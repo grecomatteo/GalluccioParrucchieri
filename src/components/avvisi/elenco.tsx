@@ -1,6 +1,6 @@
-// Avvisi (schermata 33): i cinque pronti, quelli scritti a mano e il "+" per scriverne uno.
-// Toccando la riga si cambiano; la levetta li accende e li spegne. Accendere scrive a molte persone, quindi prima si rilegge il testo in un pannello;
-// spegnere è subito. Senza rete si guarda e basta.
+// Avvisi (schermata 33): i cinque pronti, quelli scritti a mano e il "+" per scriverne uno. Toccando
+// la riga si cambiano; la levetta li accende e li spegne. Accendere scrive a molte persone, quindi
+// prima si rilegge il testo in un pannello; spegnere è subito. Senza rete si guarda e basta.
 import { router, useIsFocused } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
