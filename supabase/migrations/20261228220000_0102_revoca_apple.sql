@@ -164,7 +164,8 @@ grant execute on function public.consegna_accesso_apple(text, text) to authentic
 -- Il postino scambia
 
 -- Toglie i valori in chiaro scaduti e le righe che non servono più a contare. Lo chiamano il
--- postino a ogni giro e la pulizia notturna, per quando il postino non ha la chiave di Apple.
+-- postino a ogni giro e, per quando è fermo o Apple è spento, controlli.sh ogni cinque minuti:
+-- un valore in chiaro resta quindi al massimo dieci minuti.
 create function private.pulisci_consegne_apple()
 returns integer
 language plpgsql
@@ -288,7 +289,7 @@ begin
 end;
 $$;
 
--- Fatta (o inutile: Apple dice che la chiave non vale più): la riga sparisce. Altrimenti si
+-- Fatta, o rifiutata da Apple per quasi un giorno: la riga sparisce. Altrimenti si
 -- riprova dopo 1, 2, 4… minuti, fino a una volta ogni sei ore.
 create function private.segna_revoca_apple(revoca bigint, presa_mia uuid, chiusa boolean)
 returns boolean
@@ -327,7 +328,30 @@ begin
 end;
 $$;
 
+-- Per controlli.sh, ogni cinque minuti: pulisce i valori in chiaro e dice se qualcosa è fermo. Conta
+-- le righe e non gli errori del postino, così vale anche con Apple spento o configurato male.
+-- revoche_ferme: account eliminati da più di un giorno e ancora collegati ad Apple.
+-- senza_chiave: chi è entrato con Apple negli ultimi sette giorni e non potrà essere revocato.
+create function private.stato_accesso_apple()
+returns table (revoche_ferme integer, senza_chiave integer)
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform private.pulisci_consegne_apple();
+  return query select
+    (select count(*)::integer from private.revoche_apple r where r.creata_il < now() - interval '1 day'),
+    (select count(distinct i.user_id)::integer from auth.identities i
+     where i.provider = 'apple'
+       -- Dieci minuti: il tempo dello scambio.
+       and i.last_sign_in_at between now() - interval '7 days' and now() - interval '10 minutes'
+       and not exists (select 1 from private.chiavi_apple k where k.utente_id = i.user_id));
+end;
+$$;
+
 revoke all on function private.pulisci_consegne_apple(),
+  private.stato_accesso_apple(),
   private.prendi_consegne_apple(integer),
   private.chiudi_consegna_apple(uuid, text, uuid, text, boolean),
   private.prendi_revoche_apple(integer),

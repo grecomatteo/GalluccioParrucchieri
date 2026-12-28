@@ -167,6 +167,8 @@ I test usano un Apple finto (`servizi/postino/test/apple-finto.ts`), che segue l
 - su iPhone, entrare ed eliminare: il salone sparisce da Impostazioni → nome → Accedi con Apple;
 - da Android e dal sito, che Auth restituisca `provider_refresh_token` con Apple. Se non lo fa, la strada "browser" si toglie e restano le istruzioni;
 - che Apple accetti il segreto firmato dal postino, con il bundle e con il Services ID;
+- che la risposta di Apple contenga `id_token` (la documentazione lo promette, [nel forum](https://developer.apple.com/forums/thread/675004) c'è chi non lo riceve): se manca, nel registro compare `apple_risposta_strana`;
+- chi è entrato da iPhone **e** dal sito: se revocare una strada toglie anche l'altra. Se no, `elimina_account` deve guardare tutte le strade usate, non se c'è almeno una chiave;
 - che `sub` sia lo stesso dalle due strade e uguale a `provider_id` in `auth.identities`;
 - che la frase con le istruzioni corrisponda alle schermate di Apple in italiano, e al nome dell'app che mostrano.
 
