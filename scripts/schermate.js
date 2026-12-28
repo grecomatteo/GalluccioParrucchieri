@@ -2431,6 +2431,9 @@ const rotteSenzaSchermata = {
     'solo sul telefono, dopo il primo accesso: sul sito porta alla Home (T2-03); test in src/__tests__/notifiche/',
 };
 
+// Quello che ogni schermata dice quando la lettura non riesce (src/components/home/sezione.tsx).
+const testoErrore = /Controlla la connessione\.|Il problema è nostro\./;
+
 function campo(pagina, etichetta) {
   return pagina.locator(`input:visible[aria-label="${etichetta}"]`);
 }
@@ -2935,7 +2938,7 @@ async function restaSenzaRete(pagina) {
 }
 
 async function attendiRiprova(pagina) {
-  await pagina.getByText('Non riesco a caricare, riprova.').first().waitFor();
+  await pagina.getByText(testoErrore).first().waitFor();
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -4112,7 +4115,7 @@ async function main() {
       await pagina.waitForTimeout(800);
       // Gli errori arrivano dopo i nuovi tentativi automatici (src/lib/dati/client.ts).
       if (schermata.stato?.startsWith('errore')) {
-        await pagina.getByText('Non riesco a caricare').first().waitFor({ timeout: 20000 });
+        await pagina.getByText(testoErrore).first().waitFor({ timeout: 20000 });
       }
       if (schermata.azione) await schermata.azione(pagina);
       if (grandezza.tastiera) {
