@@ -36,10 +36,13 @@ export type PropsModulo = {
   inFondoQuando?: unknown;
   /**
    * Fin dove (in punti dall'alto del contenuto) si deve vedere all'apertura: la prima riga di ciò
-   * che il pulsante conferma. Se con il pulsante fisso non ci sta, il pulsante scorre.
+   * che il pulsante conferma. Se con il pulsante fisso non ci sta, il pulsante scorre. `null` finché
+   * non è misurato: il pulsante aspetta invisibile, o si toccherebbe prima che vada al suo posto.
    */
-  daVedere?: number;
+  daVedere?: number | null;
 };
+
+const invisibile = { opacity: 0, pointerEvents: 'none' } as const;
 
 export function SchermataModulo({
   children,
@@ -63,10 +66,13 @@ export function SchermataModulo({
   // I campi scorrono sotto il bordo della barra di stato, non sotto l'ora (src/components/zona-sicura).
   const inAlto = useMargineInAlto();
   // L'altezza vera del piede (con un conto o un avviso sopra il pulsante cresce), uguale fisso o no.
-  const [altezzaPiede, setAltezzaPiede] = useState<number>(tema.misura.pulsantePrincipale);
+  const [altezzaPiede, setAltezzaPiede] = useState<number | null>(null);
   const misuraPiede = (e: LayoutChangeEvent) => setAltezzaPiede(e.nativeEvent.layout.height);
-  const occupata = inAlto + inFondo + altezzaPiede + 2 * tema.spazio.s;
-  const piedeScorre = useFinestraBassa(occupata, daVedere) && Boolean(piede);
+  const occupata =
+    inAlto + inFondo + (altezzaPiede ?? tema.misura.pulsantePrincipale) + 2 * tema.spazio.s;
+  const piedeScorre = useFinestraBassa(occupata, daVedere ?? 0) && Boolean(piede);
+  const daMisurare = daVedere === null || (daVedere !== undefined && altezzaPiede === null);
+  const attesaPiede = daMisurare ? invisibile : undefined;
   const piedeFisso = Boolean(piede) && !piedeScorre;
   return (
     <View style={{ flex: 1, backgroundColor: tema.colori.sfondo, paddingTop: inAlto }}>
@@ -114,7 +120,7 @@ export function SchermataModulo({
               backgroundColor: tema.colori.sfondo,
             }}
           >
-            <View onLayout={misuraPiede} style={{ gap: tema.spazio.xs }}>
+            <View onLayout={misuraPiede} style={[{ gap: tema.spazio.xs }, attesaPiede]}>
               {piede}
             </View>
           </View>

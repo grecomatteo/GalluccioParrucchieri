@@ -58,7 +58,7 @@ Se esiste già, controlla che sia la copia della repo (`git remote -v`) e lavora
 3. **Prendi la versione**:
    ```bash
    git fetch origin --tags
-   git checkout v0.5.0
+   git checkout v0.5.1
    ```
    Se il tag non esiste ancora, usa `git checkout main && git pull` e scrivi nel report il commit provato (`git log -1 --oneline`): `main` può contenere già pezzi della versione dopo, e alcune righe della guida di prova potrebbero non corrispondere (annotalo, non è un errore della versione).
    Poi cancella `.expo/types` (la cartella intera): sono tipi generati per la versione di prima e fanno fallire il controllo dei tipi. Expo li rifà da solo.
