@@ -168,7 +168,7 @@ Come A2. Poi si riprova quello che è cambiato e Matteo riceve **solo** le scher
 ### 6 · `feat(legale): informativa, termini ed eliminazione definitivi` (migrazione 0104)
 
 - **Area:** testi di legge, database, accesso. **Dipende da:** 5, A4; dai dati di Luigi per la pubblicazione, non per scriverla.
-- **Contenuto:** pagine definitive con data e versione, `/elimina-account`, piè di pagina con i dati di legge, sezione sui cookie. Migrazione 0104: i dati del titolare che mancano, e versione e data dei termini accettati per ogni account, anche con Google e Apple (oggi non si salva niente: rimandato qui da [`accesso.md`](../guida/accesso.md)). L'informativa si segna come mostrata. Avviso quando cambiano; voce nello scarico dei dati. `/elimina-account` dice nome dell'app, passi dal sito, cosa si cancella e cosa resta, senza rimandare all'app. Un controllo di rilascio fallisce se un dato obbligatorio manca.
+- **Contenuto:** pagine definitive con data e versione, `/elimina-account`, piè di pagina con i dati di legge, sezione sui cookie. Migrazione 0104: i dati del titolare che mancano, e versione e data dei termini accettati per ogni account, anche con Google e Apple (oggi non si salva niente: rimandato qui da [`accesso.md`](../guida/accesso.md)). L'informativa si segna come mostrata, e nomina **Cloudflare** tra chi riceve i dati: quella provvisoria non lo fa. Avviso quando cambiano; voce nello scarico dei dati. `/elimina-account` dice nome dell'app, passi dal sito, cosa si cancella e cosa resta, senza rimandare all'app. Un controllo di rilascio fallisce se un dato obbligatorio manca.
 - **Test:** ogni dato di `privacy-e-store.md` compare nell'informativa; pagine leggibili senza accesso, senza rete dopo la prima volta, con testo al massimo e da lettore di schermo.
 - **Documentazione:** `privacy-e-store.md`, `accesso.md`, ST-09, SW-04.
 
@@ -176,7 +176,7 @@ Come A2. Poi si riprova quello che è cambiato e Matteo riceve **solo** le scher
 
 Bozze dei documenti elencati nella [specifica](../spec/tappa-6-pubblicazione.md#documenti-del-salone) in `consegne/documenti/`, fuori dalla repo perché avranno nomi e firme veri. Comprendono valutazione d'impatto, autorizzazione ai barbieri e nomina dell'amministratore di sistema: **sono una condizione per aprire**. Una pagina con le sette domande, pronta da inoltrare.
 
-Stato: bozze e pagina pronte dal 28/12/2026 (T6-10). Restano i dati di Luigi, le risposte e le firme; dopo le PR 1-6 si riallineano a ciò che l'app fa in quel momento.
+Stato: bozze e pagina pronte dal 28/12/2026 (T6-10). Restano i dati di Luigi, le risposte, la revisione separata in C1 e solo dopo le firme; dopo le PR 1-6 si riallineano a ciò che l'app fa in quel momento.
 
 ### 7 · `feat(infra): prepara il sito e i testi delle email`
 
@@ -202,6 +202,8 @@ Thread separato, `claude-opus-5-6`, effort alto, dopo le PR 1-7 e 9. Guarda tutt
 - Permessi e librerie dal manifesto di Android generato in locale, configurazione di iPhone, licenze.
 - Paesi, età e pubblico dichiarato. Stato delle riforme europee su registro e violazioni, e dell'accordo UE-USA: per Expo e Cloudflare si tengono anche le clausole standard.
 - Ogni dato: dove nasce, dove va, quando si cancella, dove è dichiarato. Le tre dichiarazioni (informativa, App Store, Google Play) devono dire la stessa cosa.
+- **Revisione separata delle bozze dei documenti del salone** (passo D), prima che qualcuno le firmi, confrontate con ciò che l'app fa quel giorno.
+- Articolo 30 del GDPR: la modifica approvata l'11/12/2026 toglie il registro sotto 1.000 persone salvo rischio alto (T6-10). Si controlla se è in vigore.
 - Prova dei diritti: scarico, correzione, opposizione, eliminazione, anche nei backup.
 
 Report `handoff/tappa-6/REVISIONE-compliance.md`, correzioni in PR normali, poi si ricontrolla solo ciò che era aperto. **Si aprono gli account solo dopo l'esito positivo**, come chiesto da Matteo.
@@ -225,7 +227,7 @@ Ordine: dominio e casella, server (12), sito ed email (13), poi gli account. Goo
 
 Con la scelta di Matteo su VPS-01 e VPS-03 (i prezzi si rileggono quel giorno sul sito del fornitore), e con il suo sì a usare mgvps come **server di prova** sempre acceso, senza toccare gli altri progetti che ospita. Tutti e due si aggiornano con la stessa procedura, prima quello di prova. Lì le registrazioni sono **spente in Auth**: `GOTRUE_DISABLE_SIGNUP`, oggi fisso a `'false'` in `infra/compose.yml`, diventa una variabile (PR 7), e si controlla da fuori che una registrazione venga rifiutata.
 
-Produzione: installazione come da [`produzione.md`](../guida/produzione.md), 16 controlli, dati finti solo per le prove di carico e tolti prima che il sito vada online, scansione da fuori, prova di carico con il doppio del sabato più pieno, spegnimento e riaccensione, ripristino da zero cronometrato, controllo esterno di raggiungibilità. Ogni passo che non corrisponde alla guida corregge la guida.
+Produzione: installazione come da [`produzione.md`](../guida/produzione.md), 16 controlli, dati finti solo per le prove di carico e tolti prima che il sito vada online, scansione da fuori, prova di carico con il doppio del sabato più pieno, spegnimento e riaccensione, ripristino da zero cronometrato, registro degli accessi degli amministratori per almeno sei mesi (controllo 16, da predisporre), controllo esterno di raggiungibilità. Ogni passo che non corrisponde alla guida corregge la guida.
 
 ### Passo 13 · Sito ed email online
 
