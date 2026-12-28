@@ -9,6 +9,8 @@
 #               (SWEEGO_EMAIL_AL_GIORNO nel file dei segreti, predefinito 100)
 #   errori_app  tanti errori dell'app negli ultimi 15 minuti (ERRORI_APP_SOGLIA, predefinita 30;
 #               registro della migrazione 0101, senza quelli dei telefoni senza rete)
+#   segreto_apple  il segreto di Apple per Auth scade entro 30 giorni o è già scaduto
+#               (SUPABASE_AUTH_EXTERNAL_APPLE_SECRET, dura al massimo sei mesi)
 #   disco       spazio libero sotto il 15% (cartella CONTROLLI_DISCO, predefinita /)
 #   errore_*    un evento di livello "errore" nel registro del postino degli ultimi 10 minuti, o
 #               tetto_email (tetto giornaliero delle email del postino pieno)
@@ -380,6 +382,23 @@ else
   presenti="${presenti}errori_app "
 fi
 
+# 2c. Segreto di Apple per Auth: un JWT, la scadenza è nel secondo pezzo. Scaduto, nessuno entra più
+#     con Apple da Android e dal sito. Il postino ne firma uno suo a ogni chiamata e non c'entra.
+segreto_apple="$(valore_env "$ENV_FILE" SUPABASE_AUTH_EXTERNAL_APPLE_SECRET)"
+if [ -n "$segreto_apple" ]; then
+  corpo="$(printf '%s' "$segreto_apple" | cut -d. -f2 | tr '_-' '/+')"
+  while [ $((${#corpo} % 4)) -ne 0 ]; do corpo="$corpo="; done
+  scade="$(printf '%s' "$corpo" | base64 -d 2>/dev/null |
+    sed -n 's/.*"exp"[[:space:]]*:[[:space:]]*\([0-9][0-9]*\).*/\1/p' || true)"
+  if [ -z "$scade" ]; then
+    problema segreto_apple "non riesco a leggere la scadenza del segreto di Apple (SUPABASE_AUTH_EXTERNAL_APPLE_SECRET). Va rifatto: 'Accendere Apple' in docs/guida/accesso.md."
+  elif [ "$scade" -le "$ora" ]; then
+    problema segreto_apple "il segreto di Apple è scaduto: da Android e dal sito non si entra con Apple. Come rifarlo: 'Accendere Apple' in docs/guida/accesso.md."
+  elif [ $((scade - ora)) -lt 2592000 ]; then
+    problema segreto_apple "il segreto di Apple scade tra $(((scade - ora) / 86400)) giorni. Come rifarlo: 'Accendere Apple' in docs/guida/accesso.md."
+  fi
+fi
+
 # 3. Spazio su disco.
 usato="$(df -P "$DISCO" | awk 'NR == 2 { sub("%", "", $5); print $5 }')"
 case "$usato" in
@@ -423,6 +442,7 @@ for file in "$STATO"/*; do
     coda) a_posto "la coda dei messaggi è di nuovo in pari" ;;
     email) a_posto "è cominciato un giorno nuovo per la quota delle email" ;;
     errori_app) a_posto "gli errori dell'app sono tornati pochi" ;;
+    segreto_apple) a_posto "il segreto di Apple è stato rinnovato" ;;
     disco) a_posto "lo spazio su disco è tornato sopra il 15%" ;;
     *) rm -f "$file" ;;
   esac

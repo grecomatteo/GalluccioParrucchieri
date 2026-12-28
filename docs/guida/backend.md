@@ -681,6 +681,24 @@ Quando l'app dice "qualcosa non ha funzionato" lo annota anche qui, per accorger
 
 L'app comincia a leggere la versione minima e a scrivere gli errori con la PR 2 della tappa 6.
 
+### Revoca dell'accesso Apple (migrazione 0102)
+
+Chi entra con Apple ed elimina l'account deve sparire anche dalle app collegate al suo account Apple (App Store 5.1.1(v), T6-05). Per revocare serve una chiave di rinnovo di Apple, che si ottiene solo nel momento dell'accesso. Il giro completo, con l'app e il postino, è in [accesso](accesso.md#revoca-dellaccesso-apple).
+
+| Tabella in `private` | Cosa tiene                                                                                                                                                           | Per quanto                                                              |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `consegne_apple`     | il codice (iPhone) o la chiave (browser) appena arrivati, **in chiaro**. È `unlogged`: non entra nel registro delle transazioni, e `backup.sh` non ne copia le righe | finché il postino non risponde, al massimo cinque minuti dalla consegna |
+| `chiavi_apple`       | la chiave cifrata dal postino, una per strada (`iphone`, `browser`) perché Apple vuole lo stesso `client_id` con cui è nata. Un vincolo rifiuta una chiave in chiaro | finché c'è l'account                                                    |
+| `revoche_apple`      | le chiavi cifrate degli account eliminati, senza niente che dica di chi erano                                                                                        | finché Apple non conferma, al massimo 30 giorni                         |
+
+- **Nessun ruolo legge le tabelle**, nemmeno `postino`, che ha solo quattro funzioni: `prendi_consegne_apple`, `chiudi_consegna_apple`, `prendi_revoche_apple`, `segna_revoca_apple`. La chiave che cifra ce l'ha solo il postino.
+- **`consegna_accesso_apple(origine, valore)`** la chiama l'app appena entrata. Risponde `false` senza errore a chi non ha un'identità Apple, ai valori senza senso e oltre cinque consegne in dieci minuti per strada: l'accesso non deve mai fallire per questo.
+- **La revoca nasce da un trigger** sulla cancellazione di `chiavi_apple`, quindi vale per ogni strada: l'app, gli account inattivi (0029), Studio, l'API di amministrazione di Auth.
+- **Eliminazione durante lo scambio**: `chiudi_consegna_apple` blocca l'account (`for key share`) e, se non c'è più, mette la chiave direttamente tra le revoche.
+- **`elimina_account()`** adesso restituisce `eliminato`, o `apple_a_mano` se l'account entrava con Apple e non c'è una chiave: l'app spiega come fare da sé. L'eliminazione non aspetta mai Apple.
+- **Attese** tra i tentativi di revoca: 1, 2, 4… minuti, al massimo sei ore. La pulizia notturna abbandona quelle di 30 giorni fa e lo scrive.
+- **Chi torna** con lo stesso account Apple mentre una revoca è ancora in coda (Apple giù) entra lo stesso; quando la revoca passa, Apple può solo richiedergli il consenso all'accesso dopo.
+
 ### Elenchi lunghi (oltre 1000 righe)
 
 PostgREST restituisce al più 1000 righe per richiesta (`max_rows`: `supabase/config.jsonc` in locale, `PGRST_DB_MAX_ROWS` in `infra/compose.yml`) e oltre **taglia senza errore**: l'app crederebbe di avere tutto (report di prova 0.2.0, P15; revisione R6). Regola: ogni funzione dell'API che restituisce righe, e ogni tabella che l'API legge, ha un limite più basso scritto qui, oppure si legge a pagine, oppure restituisce un JSON solo (che non si taglia). Il test `0028` elenca le funzioni a righe e le tabelle leggibili da `anon` e `authenticated`: una nuova fa fallire il test finché non si aggiunge lì e in questa tabella.
@@ -732,6 +750,7 @@ Il GDPR (articoli 15 e 20, decisione T1-06) dà a ogni persona il diritto di ric
 | `registro_carte`                      | dalla 0053, per lo staff: le proprie operazioni sulle carte (quando, tipo, quantità), senza dire di chi sono                                                                                                                                                   |
 | `avvisi_telegram`                     | dalla 0049: la chat di Telegram collegata per gli avvisi del salone (`chat`, `collegato_il`), `null` se non c'è. La aggiunge il nuovo `esporta_miei_dati()` attorno a `private.esporta_miei_dati_base()`, che è la funzione di prima                           |
 | `calendari_collegati`                 | dalla 0088, per lo staff: nome, se mostra tutto il salone, se mostra i nomi, quando è stato creato. Mai l'impronta né il gettone                                                                                                                               |
+| `accesso_apple`                       | dalla 0102: per ogni strada (`iphone`, `browser`) da quando teniamo la chiave per revocare l'accesso Apple. Mai la chiave                                                                                                                                      |
 | `consensi`                            | dalla 0080: la storia dei consensi (quale, valore, quando, origine, versione del testo), dal primo all'ultimo. Mai il gettone della disiscrizione                                                                                                              |
 
 Elenchi sempre presenti (vuoti, mai `null`). Mai nel file: `creato_da` degli appuntamenti, password cifrate e token, appuntamenti di altri (anche quelli che un barbiere ha in agenda o che il proprietario ha creato), appuntamenti rimasti senza account. Gli appuntamenti non hanno note: il salone non tiene annotazioni sui clienti (decisione di Matteo, migrazione 0015).

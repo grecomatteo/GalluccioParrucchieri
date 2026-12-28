@@ -118,3 +118,10 @@ echo "Avvisi ricevuti: tolti $avvisi più vecchi di 90 giorni."
 errori="$(sh "$INFRA/scripts/compose.sh" exec -T db psql -U postgres -h localhost -d postgres \
   -v ON_ERROR_STOP=1 -X -q -At -c "select private.pulisci_errori_app()")"
 echo "Errori dell'app: tolti $errori più vecchi di 30 giorni."
+
+apple="$(sh "$INFRA/scripts/compose.sh" exec -T db psql -U postgres -h localhost -d postgres \
+  -v ON_ERROR_STOP=1 -X -q -At \
+  -c "select private.pulisci_consegne_apple() || ' ' || private.pulisci_revoche_apple()")"
+set -- $apple
+echo "Accesso Apple: tolte $1 consegne scadute e $2 revoche mai riuscite in 30 giorni."
+[ "$2" -eq 0 ] || echo "Attenzione: $2 accessi Apple non sono stati revocati. Controlla il postino (eventi apple_revoca e apple_configurazione)." >&2

@@ -318,7 +318,7 @@ services:
 
   # Postino delle notifiche (servizi/postino, guida in docs/guida/notifiche.md): legge la coda nel
   # database con il ruolo "postino", che vede solo le sue funzioni, e spedisce push (Expo) ed
-  # email (Sweego). Nessuna porta: esce verso Expo e Sweego e, sulla rete interna, verso il db.
+  # email (Sweego); revoca anche gli accessi Apple. Nessuna porta: esce verso Expo, Sweego e Apple e, sulla rete interna, verso il db.
   # Si costruisce sulla VPS dal codice del tag scelto: `compose.sh up -d` lo ricostruisce.
   postino:
     <<: *comune
@@ -340,7 +340,7 @@ services:
     depends_on: { db: { condition: service_healthy } }
     # I segreti arrivano come file in /run/secrets, non come variabili: non compaiono in
     # `docker inspect` né nell'ambiente del processo.
-    secrets: [postino_db, expo_token, smtp_password]
+    secrets: [postino_db, expo_token, smtp_password, apple_p8, apple_cifratura]
     healthcheck:
       test: ['CMD', 'node', 'src/salute.ts']
       interval: 30s
@@ -359,6 +359,13 @@ services:
       POSTINO_EMAIL_MITTENTE: ${SMTP_ADMIN_EMAIL}
       POSTINO_EMAIL_NOME: ${SMTP_SENDER_NAME:-Galluccio Parrucchieri}
       POSTINO_SITO_URL: ${SITO_PUBBLICO_URL:-}
+      # Revoca dell'accesso Apple (docs/guida/accesso.md): senza il team resta spenta.
+      POSTINO_APPLE_TEAM_ID: ${APPLE_TEAM_ID:-}
+      POSTINO_APPLE_KEY_ID: ${APPLE_KEY_ID:-}
+      POSTINO_APPLE_BUNDLE_ID: ${APPLE_BUNDLE_ID:-}
+      POSTINO_APPLE_SERVICES_ID: ${APPLE_SERVICES_ID:-}
+      APPLE_CHIAVE_P8_FILE: /run/secrets/apple_p8
+      APPLE_CHIAVE_CIFRATURA_FILE: /run/secrets/apple_cifratura
 
   # --- Profilo "pannello": spento di default, si accende solo quando serve -----------------
   #   sh infra/scripts/compose.sh --profile pannello up -d studio
@@ -425,12 +432,16 @@ secrets:
     file: ${SEGRETI_DIR:-/etc/galluccio/secrets}/expo-token
   smtp_password:
     file: ${SEGRETI_DIR:-/etc/galluccio/secrets}/smtp-password
+  apple_p8:
+    file: ${SEGRETI_DIR:-/etc/galluccio/secrets}/apple-p8
+  apple_cifratura:
+    file: ${SEGRETI_DIR:-/etc/galluccio/secrets}/apple-cifratura
 
 networks:
   # Database e servizi interni: nessuna uscita verso internet.
   interna: { internal: true }
   # Solo per chi deve uscire: Auth (SMTP, Google, Apple), cloudflared (tunnel) e il postino
-  # (Expo e Sweego).
+  # (Expo, Sweego e Apple).
   uscita: {}
   # Solo per pubblicare Studio su 127.0.0.1.
   pannello: {}

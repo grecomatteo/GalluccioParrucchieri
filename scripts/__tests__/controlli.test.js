@@ -286,6 +286,50 @@ suPosix('controlli.sh', () => {
     expect(messaggi().filter((m) => m.includes("errori dell'app"))).toHaveLength(1);
   });
 
+  describe('segreto di Apple per Auth', () => {
+    const conSegreto = (valore) =>
+      fs.appendFileSync(env, `SUPABASE_AUTH_EXTERNAL_APPLE_SECRET=${valore}\n`);
+    // `chi` cambia la lunghezza: il base64 dei JWT non ha il riempimento finale.
+    const jwt = (giorni, chi = 'TEAM') => {
+      const p = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+      const exp = Math.floor(Date.now() / 1000 + giorni * 86400);
+      return `${p({ alg: 'ES256' })}.${p({ iss: chi, iat: 1, exp, sub: 'è?>>~~' })}.firma`;
+    };
+
+    test('oltre 30 giorni, o senza Apple: niente', () => {
+      for (const chi of ['TEAM', 'TEAMA', 'TEAMAA', 'TEAMAAA']) conSegreto(jwt(31, chi));
+      expect(lancia().stderr).toBe('');
+      conSegreto('');
+      lancia();
+      expect(messaggi()).toEqual([]);
+    });
+
+    test.each(['TEAM', 'TEAMA', 'TEAMAA'])(
+      'scade entro 30 giorni (%s): un avviso, poi a posto',
+      (chi) => {
+        conSegreto(jwt(12.5, chi));
+        lancia({ FINTO_CHAT_SALONE: '555' });
+        lancia({ FINTO_CHAT_SALONE: '555' });
+        expect(messaggi()).toEqual([expect.stringMatching(/scade tra 12 giorni/)]);
+        expect(alSalone('555')).toEqual([]);
+        conSegreto(jwt(180));
+        lancia();
+        expect(messaggi()[1]).toMatch(/segreto di Apple è stato rinnovato/);
+      },
+    );
+
+    test.each([
+      [jwt(-1), /è scaduto/],
+      ['non-un-jwt', /non riesco a leggere/],
+      ['a.%%%.c', /non riesco a leggere/],
+    ])('%s: un avviso che non ripete il segreto', (segreto, atteso) => {
+      conSegreto(segreto);
+      expect(lancia().status).toBe(0);
+      expect(messaggi()).toEqual([expect.stringMatching(atteso)]);
+      expect(messaggi()[0]).not.toContain(segreto);
+    });
+  });
+
   test.each(['0', '-5', 'tanti', '3; rm x'])('ERRORI_APP_SOGLIA=%p rifiutata', (soglia) => {
     const esito = lancia({ ERRORI_APP_SOGLIA: soglia });
     expect(esito.status).not.toBe(0);

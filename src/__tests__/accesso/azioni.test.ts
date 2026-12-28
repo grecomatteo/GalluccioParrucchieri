@@ -9,7 +9,14 @@ import {
   verificaCodiceRecupero,
   registrati,
 } from '@/lib/accesso/azioni';
+import { testoApple } from '@/lib/accesso/revoca-apple';
 import { consumaUscitaVoluta } from '@/lib/accesso/uscita';
+import {
+  chiudiAvvisoHome,
+  leggiAvvisoHome,
+  mostraAvvisoHome,
+  testoAccountEliminato,
+} from '@/lib/profilo/avviso-home';
 import type { ClientSupabase } from '@/lib/supabase';
 
 jest.mock('expo-apple-authentication', () => ({
@@ -271,6 +278,28 @@ describe('accediConAppleIos', () => {
     expect(update).toHaveBeenCalledWith({ nome: 'Anna', cognome: 'Rossi' });
   });
 
+  it('consegna il codice di Apple senza far aspettare l’accesso, e solo se si è entrati', async () => {
+    const credenziale = {
+      identityToken: 'token-apple',
+      authorizationCode: 'c.123',
+      fullName: null,
+    };
+    const { sb, auth, rpc } = clientFinto();
+    rpc.mockReturnValueOnce(new Promise(() => {}) as never);
+    jest.mocked(AppleAuthentication.signInAsync).mockResolvedValueOnce(credenziale as never);
+    expect(await accediConAppleIos(sb)).toEqual({ ok: true });
+    expect(rpc).toHaveBeenCalledWith('consegna_accesso_apple', {
+      origine: 'iphone',
+      valore: 'c.123',
+    });
+
+    rpc.mockClear();
+    auth.signInWithIdToken.mockResolvedValueOnce({ data: {}, error: { code: 'x' } } as never);
+    jest.mocked(AppleAuthentication.signInAsync).mockResolvedValueOnce(credenziale as never);
+    expect((await accediConAppleIos(sb)).ok).toBe(false);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
   it('non mostra errori se il cliente chiude la finestra di Apple', async () => {
     const { sb } = clientFinto();
     jest
@@ -291,6 +320,27 @@ describe('eliminaAccount', () => {
     // La guardia della schermata porta alla Home, non all'accesso.
     expect(consumaUscitaVoluta()).toBe(true);
     expect(consumaUscitaVoluta()).toBe(false);
+  });
+
+  it('se manca la chiave per revocare Apple, la Home spiega come fare a mano', async () => {
+    const { sb, rpc, auth } = clientFinto();
+    rpc.mockResolvedValueOnce({ data: 'apple_a_mano', error: null } as never);
+    mostraAvvisoHome(testoAccountEliminato);
+    auth.signOut.mockImplementationOnce(async () => {
+      // La guardia porta alla Home appena la sessione si chiude: la frase deve già esserci.
+      expect(leggiAvvisoHome()).toBe(`${testoAccountEliminato} ${testoApple}`);
+      return { error: null };
+    });
+
+    expect(await eliminaAccount(sb)).toEqual({ ok: true });
+    expect(auth.signOut).toHaveBeenCalled();
+
+    mostraAvvisoHome(testoAccountEliminato);
+    rpc.mockResolvedValueOnce({ data: 'eliminato', error: null } as never);
+    await eliminaAccount(sb);
+    expect(leggiAvvisoHome()).toBe(testoAccountEliminato);
+    chiudiAvvisoHome();
+    consumaUscitaVoluta();
   });
 
   it("non chiude la sessione se il server non ha eliminato l'account", async () => {

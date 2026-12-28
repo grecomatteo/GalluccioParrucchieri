@@ -24,7 +24,7 @@
 // scripts/stress-collegamento.js, i consensi (tappa 5) in scripts/stress-consensi.js,
 // lavori e vetrina in scripts/stress-contenuti.js, avvisi ai clienti in scripts/stress-avvisi-clienti.js,
 // i numeri del salone in scripts/stress-numeri.js, i calendari collegati in scripts/stress-calendari.js, il registro degli errori
-// dell'app in scripts/stress-errori.js, la password scelta prima della conferma in
+// dell'app in scripts/stress-errori.js, la revoca dell'accesso Apple in scripts/stress-apple.js, la password scelta prima della conferma in
 // scripts/stress-password.js.
 // Lavora solo su dati suoi (barbieri "Stress …", utenti @stress.test) e li cancella alla fine.
 // Mentre si lavora su uno scenario: STRESS_SOLO=<parti del nome della funzione, con la virgola>, per esempio
@@ -58,6 +58,7 @@ const {
 const { numeriSottoCarico } = require('./stress-numeri');
 const { calendariSottoCarico } = require('./stress-calendari');
 const { erroriSottoCarico } = require('./stress-errori');
+const { revocheAppleInCorsa } = require('./stress-apple');
 const { ordineLockTelefoni } = require('./stress-revisione');
 const { inattiviInParallelo } = require('./stress-inattivi');
 const { periodiSottoCarico, prestazioniPeriodi } = require('./stress-periodi');
@@ -706,6 +707,7 @@ async function main() {
       numeriSottoCarico,
       calendariSottoCarico,
       erroriSottoCarico,
+      revocheAppleInCorsa,
     ];
     const scelti = scenari.filter(
       (s) => !SOLO || SOLO.some((parte) => s.name.toLowerCase().includes(parte)),

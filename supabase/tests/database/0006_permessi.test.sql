@@ -5,7 +5,7 @@
 begin;
 \ir ../aiuti.psql
 
-select plan(181);
+select plan(182);
 
 select tables_are('public', array[
   'appuntamenti', 'avvisi', 'avvisi_automatici', 'avvisi_ricevuti', 'barbieri', 'barbieri_servizi', 'carte', 'categorie', 'chiusure', 'clienti_senza_app', 'dispositivi_notifiche', 'impostazioni_salone', 'lavori',
@@ -14,7 +14,7 @@ select tables_are('public', array[
 select functions_are('public', array[
   'agenda_salone', 'aggiungi_staff', 'annulla_appuntamento', 'annulla_avviso', 'annullati_salone', 'anteprima_avviso', 'anteprima_carta_fedelta',
   'anteprima_chiusura', 'anteprima_serie', 'appuntamenti_fuori_orario', 'appuntamento_salone', 'avvisi_telegram', 'calendario', 'cambia_calendario', 'cambia_consenso', 'cambia_serie',
-  'cerca_clienti', 'chiudi_e_annulla', 'chiusure_salone', 'collega_avvisi_telegram', 'collega_calendario', 'conferma_giornata', 'conferma_registrazione', 'contenuti_home',
+  'cerca_clienti', 'chiudi_e_annulla', 'chiusure_salone', 'collega_avvisi_telegram', 'collega_calendario', 'conferma_giornata', 'conferma_registrazione', 'consegna_accesso_apple', 'contenuti_home',
   'crea_serie', 'disiscrivi', 'elenco_clienti', 'elenco_lavori', 'elenco_vetrina', 'elimina_account', 'elimina_cliente_senza_app', 'elimina_periodo',
   'elimina_servizio',
   'esporta_miei_dati', 'ferma_serie', 'festivita_proposte', 'fine_giornata', 'giornate_da_confermare', 'mia_carta', 'miei_appuntamenti', 'miei_avvisi', 'miei_calendari',
@@ -44,6 +44,7 @@ select function_privs_are('public', 'registra_dispositivo', array['text', 'piatt
 select table_privs_are('public', 'ruoli_utente', 'anon', array[]::text[]);
 select function_privs_are('public', 'annulla_appuntamento', array['uuid'], 'anon', array[]::text[]);
 select function_privs_are('public', 'elimina_account', array[]::text[], 'anon', array[]::text[]);
+select function_privs_are('public', 'consegna_accesso_apple', array['text', 'text'], 'anon', array[]::text[]);
 select function_privs_are('public', 'esporta_miei_dati', array[]::text[], 'anon', array[]::text[]);
 -- Consensi (0080): il visitatore può solo smettere, dal collegamento di un'email. Il consenso nuovo e
 -- le date non si scrivono direttamente; registro e gettoni non li legge nessun ruolo dell'API.

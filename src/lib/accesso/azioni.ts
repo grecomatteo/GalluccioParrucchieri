@@ -9,11 +9,18 @@ import * as WebBrowser from 'expo-web-browser';
 import { Platform } from 'react-native';
 
 import { versioneInUso } from '@/lib/consensi/testi';
+import { leggiAvvisoHome, mostraAvvisoHome } from '@/lib/profilo/avviso-home';
 import { cambiaConsenso } from '@/lib/profilo/azioni';
 
 import { supabase, type ClientSupabase } from '../supabase';
 import type { RegistrazioneInAttesa } from './email-in-attesa';
 import { messaggioErrore, problemaDiRete } from './errori';
+import {
+  consegnaChiaveApple,
+  consegnaCodiceApple,
+  segnaPartenza,
+  testoApple,
+} from './revoca-apple';
 import { segnaUscitaVoluta } from './uscita';
 import type { DatiRegistrazione } from './validazione';
 
@@ -214,6 +221,7 @@ export async function accediConProvider(
 ): Promise<Esito> {
   try {
     const redirectTo = Linking.createURL('accesso');
+    if (Platform.OS === 'web') segnaPartenza(provider);
     const { data, error } = await sb.auth.signInWithOAuth({
       provider,
       options: { redirectTo, skipBrowserRedirect: Platform.OS !== 'web' },
@@ -226,7 +234,10 @@ export async function accediConProvider(
 
     const codice = new URL(risultato.url).searchParams.get('code');
     if (!codice) return fallito(null);
-    return prova(() => sb.auth.exchangeCodeForSession(codice));
+    const scambio = await sb.auth.exchangeCodeForSession(codice);
+    if (scambio.error) return fallito(scambio.error);
+    if (provider === 'apple') consegnaChiaveApple(sb, scambio.data.session);
+    return OK;
   } catch (errore) {
     return fallito(errore);
   }
@@ -253,6 +264,7 @@ export async function accediConAppleIos(sb: ClientSupabase = supabase()): Promis
       nonce,
     });
     if (error) return fallito(error);
+    consegnaCodiceApple(sb, credenziale.authorizationCode);
 
     // Apple dà il nome solo al primo accesso: lo salviamo nel profilo se c'è.
     const nome = credenziale.fullName?.givenName?.trim();
@@ -276,8 +288,15 @@ export function esci(sb: ClientSupabase = supabase()): Promise<Esito> {
 
 /** Elimina l'account e i dati del cliente sul server, poi chiude la sessione sul dispositivo. */
 export async function eliminaAccount(sb: ClientSupabase = supabase()): Promise<Esito> {
-  const eliminato = await prova(() => sb.rpc('elimina_account'));
+  let daTogliereAMano = false;
+  const eliminato = await prova(async () => {
+    const risposta = await sb.rpc('elimina_account');
+    daTogliereAMano = risposta.data === 'apple_a_mano';
+    return risposta;
+  });
   if (!eliminato.ok) return eliminato;
+  // Prima di chiudere la sessione, che porta alla Home: la frase si aggiunge a quella che c'è.
+  if (daTogliereAMano) mostraAvvisoHome([leggiAvvisoHome(), testoApple].filter(Boolean).join(' '));
   // L'account non esiste più: i suoi telefoni sono spariti in cascata, e basta togliere la sessione
   // da questo dispositivo (e le notifiche già arrivate dallo schermo).
   await dimenticaTelefono();
