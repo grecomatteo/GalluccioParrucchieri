@@ -936,34 +936,46 @@ Dalla [specifica](spec/tappa-6-pubblicazione.md) e dal [piano](piano/tappa-6-pub
 
 - **Origine:** T1-16.
 - **Opzioni:** servizio esterno · registro nostro nel database · solo i rapporti di Apple e Google.
-- **Stato:** Proposta (tecnica) la seconda, più la terza per i blocchi: solo codice, schermata, versione, sistema e ora, per 30 giorni. Nessun fornitore in più. **Per l'informativa (ST-09):** registro tecnico senza dati che riconoscono una persona.
+- **Stato:** Proposta (tecnica) la seconda, più la terza per i blocchi: solo codice, schermata, versione, sistema e ora, per 30 giorni. Tetto globale e per codice, mai per telefono. Nessun fornitore in più. **Per l'informativa (ST-09):** registro tecnico senza dati che riconoscono una persona; negli store si dichiara come diagnostica non collegata.
 
 ### T6-04 · Aggiornamenti dell'app
 
 - **Origine:** specifica della tappa 6. Oggi non c'è modo di correggere in fretta né di obbligare ad aggiornare, e aggiunto dopo la prima pubblicazione non raggiungerebbe chi non aggiorna.
 - **Opzioni:** solo gli store · versione minima dal server · versione minima e correzioni senza store (`expo-updates`).
-- **Stato:** Proposta (tecnica) la terza, senza attese all'avvio. **Per l'informativa (ST-09):** Expo distribuisce anche gli aggiornamenti e ne riceve i dati tecnici della richiesta (indirizzo IP, versione, sistema).
+- **Stato:** Proposta (tecnica) la terza, senza attese all'avvio. Gratis fino a 1.000 installazioni al mese. **Per l'informativa (ST-09):** Expo distribuisce anche gli aggiornamenti e a ogni richiesta riceve indirizzo IP, versione, sistema e un codice casuale dell'installazione.
 
 ### T6-05 · Revoca dell'accesso Apple
 
 - **Origine:** BE-04, regola 5.1.1(v) di Apple.
 - **Opzioni:** Edge Function di Supabase · il postino · solo le istruzioni al cliente.
-- **Stato:** Proposta (tecnica) la seconda: il postino ha già rete, segreti e tentativi ripetuti, e non nasce un indirizzo pubblico in più. L'eliminazione dell'account non aspetta mai Apple.
+- **Stato:** Proposta (tecnica) la seconda: il postino ha già rete, segreti e tentativi ripetuti, e non nasce un indirizzo pubblico in più. L'eliminazione dell'account non aspetta mai Apple. Su iPhone si scambia il codice di Apple; su Android e sul sito il codice lo consuma Auth, quindi si usa la chiave di rinnovo se Auth la restituisce, altrimenti la terza. **Da provare** con l'account Apple vero.
 
 ### T6-06 · Dove sta il sito
 
 - **Origine:** la guida di produzione lo mette sulla VPS, la revisione della VPS consigliava Cloudflare.
 - **Opzioni:** VPS · Cloudflare, come file statici.
-- **Stato:** Proposta (tecnica) la seconda: gratis, vicino ai clienti e nessun peso sul server. Cloudflare è già tra i fornitori per l'API.
+- **Stato:** Proposta (tecnica) la seconda: gratis, vicino ai clienti e nessun peso sul server. Cloudflare è già tra i fornitori per l'API. Le rotte con un codice le serve un piccolo Worker, non `_redirects`: provato con wrangler, quelle regole perdono il codice o coprono le rotte fisse.
 
 ### T6-07 · Account per chi rivede l'app
 
-- **Origine:** regola 2.1(a) di Apple e requisiti di Google Play: credenziali sempre valide che saltano il secondo fattore.
-- **Opzioni:** un account proprietario sempre aperto · solo un account cliente · prima revisione con tutto su dati finti, poi solo cliente e un video del gestionale.
-- **Stato:** Proposta la terza: nessun estraneo vede mai i dati dei clienti. L'account cliente di prova non occupa posti veri per più di 30 minuti.
+- **Origine:** regola 2.1(a) di Apple e requisiti di Google Play: credenziali sempre valide, anche per le parti riservate e a ogni aggiornamento, senza secondo fattore.
+- **Opzioni:** un account proprietario sempre aperto in produzione · dopo l'apertura solo un cliente e un video del gestionale · un server di prova sempre acceso, a cui l'app passa con gli account di prova.
+- **Stato:** Proposta la terza (revisione del piano, 28/12/2026): chi rivede vede tutto e nessun estraneo vede mai i dati dei clienti. La seconda non rispetta le regole di Google, e chiedeva eccezioni in agenda, timbri e numeri. **Aperto, per Matteo all'inizio della fase 3:** il sì a usare mgvps come server di prova.
 
 ### T6-08 · Passaggio dalla vecchia app del salone
 
 - **Origine:** Matteo, 9/12/2026: Luigi ha già un'app da sostituire.
 - **Opzioni:** due agende insieme per un periodo · un giorno solo di passaggio.
-- **Stato:** Proposta la seconda, in un giorno di chiusura: con due agende aperte due clienti possono avere la stessa ora. I clienti della vecchia app non si importano. **Aperto, per Luigi:** quale app è, quanti appuntamenti futuri ci sono, se si esportano, se c'è un contratto da disdire.
+- **Stato:** Proposta la seconda, in un giorno di chiusura: con due agende aperte due clienti possono avere la stessa ora. Si portano solo gli appuntamenti futuri, non tutti i clienti. **Aperto, per Luigi:** quale app è, quanti appuntamenti futuri ci sono, se si esportano, se di là si spengono disdette e promemoria, se c'è un contratto da disdire.
+
+### T6-09 · Paesi ed età negli store
+
+- **Origine:** revisione del piano della tappa 6 (28/12/2026).
+- **Opzioni:** tutto il mondo · Unione europea · solo Italia.
+- **Stato:** Proposta la terza alla 1.0.0: nel mondo valgono anche le regole sull'età di altri stati, inutili per un salone. Chi ha un account dello store di un altro paese usa il sito; aggiungere paesi dopo è facile. L'età dichiarata resta dai 14 anni, uguale in schede, informativa e termini.
+
+### T6-10 · Documenti prima di aprire
+
+- **Origine:** revisione del piano della tappa 6 (28/12/2026), GDPR artt. 28, 29, 30, 33 e 35.
+- **Opzioni:** solo informativa e termini · tutti i documenti del salone, valutazione d'impatto compresa.
+- **Stato:** Proposta la seconda, come condizione per aprire. Le bozze le prepariamo noi; le conferma chi segue il salone. **Aperto, per i consulenti:** se la valutazione d'impatto è dovuta, se serve la nomina dell'amministratore di sistema, se i numeri per barbiere chiedono un accordo per l'art. 4 dello Statuto dei lavoratori.
