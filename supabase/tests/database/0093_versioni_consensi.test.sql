@@ -28,7 +28,7 @@ select tests.crea_utente('ada@example.com', '{"nome": "Ada", "testo_consenso": 1
 select tests.come(:'ada');
 select throws_ok($$select public.cambia_consenso('promozioni', true, 999::smallint)$$, 'P0001', 'Richiesta non valida',
   'versione inventata: non si accende');
-select throws_ok($$select public.cambia_consenso('promozioni', true, 3::smallint)$$, 'P0001', null, 'la prima non ancora uscita');
+select throws_ok($$select public.cambia_consenso('promozioni', true, 4::smallint)$$, 'P0001', null, 'la prima non ancora uscita');
 select throws_ok($$select public.cambia_consenso('promozioni', true, 32767::smallint)$$, 'P0001', null, 'la più grande possibile');
 select tests.come_amministratore();
 select is(pg_temp.storia(:'ada'), 'promozioni no registrazione v1', 'e nella storia non resta niente');
@@ -68,9 +68,10 @@ select throws_ok($$delete from private.testi_consensi where consenso = 'promozio
 select throws_ok($$insert into private.testi_consensi (consenso, versione) values ('promozioni', 0)$$, '23514', null, 'niente versione zero');
 
 -- Eliminando l'account la storia va via, l'elenco resta.
+select count(*) as pubblicati from private.testi_consensi \gset
 delete from auth.users where id = :'ada';
 select is((select count(*)::int from private.registro_consensi where profilo_id = :'ada')
-  || ' ' || (select count(*)::int from private.testi_consensi), '0 6', 'account eliminato: resta solo l''elenco');
+  || ' ' || (select count(*)::int from private.testi_consensi), '0 ' || :'pubblicati', 'account eliminato: resta solo l''elenco');
 
 select * from finish();
 rollback;

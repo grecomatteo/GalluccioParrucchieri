@@ -15,6 +15,10 @@ describe('testi dei consensi', () => {
           descrizione:
             'Dal salone, via email o notifica. Gli avvisi sugli appuntamenti arrivano comunque.',
         },
+        3: {
+          casella: 'Voglio ricevere offerte e sorprese dal salone, via email o notifica.',
+          nota: 'Puoi smettere quando vuoi, dal profilo o da ogni email.',
+        },
       },
       abitudini: {
         1: {

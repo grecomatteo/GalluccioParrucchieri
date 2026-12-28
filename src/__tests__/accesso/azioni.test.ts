@@ -73,7 +73,7 @@ describe('registrati', () => {
           cognome: 'Rossi',
           data_nascita: '1990-05-12',
           consenso_promozioni: true,
-          testo_consenso: 1,
+          testo_consenso: 3,
         },
       },
     });
@@ -193,7 +193,7 @@ describe('completaRegistrazione (T5-13)', () => {
   it('salva la spunta che la persona ha appena visto, non quella di chi c’era prima (T5-01)', async () => {
     const accesa = conEsiti({ data: true, error: null });
     await completaRegistrazione(scritto, accesa.sb);
-    expect(accesa.consenso).toHaveBeenCalledWith({ quale: 'promozioni', valore: true, testo: 1 });
+    expect(accesa.consenso).toHaveBeenCalledWith({ quale: 'promozioni', valore: true, testo: 3 });
 
     const spenta = conEsiti({ data: false, error: null });
     const profilo = { ...scritto.profilo, consensoPromozioni: false };

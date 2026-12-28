@@ -215,13 +215,13 @@ export default function Benvenuto() {
               <AzioneTesto titolo="Dai prima un'occhiata" onPress={daiUnOcchiata} />
 
               {/* Con Google e Apple non c'è la casella della registrazione: si accetta continuando.
-                L'informativa non si "accetta" (GDPR, art. 13): si dichiara di averla letta. */}
+                L'informativa non si "accetta" (GDPR, art. 13): si mostra e basta. */}
               <Testo stile="secondario" style={{ textAlign: 'center' }}>
                 Continuando accetti i{' '}
                 <Link href="/termini" style={stileCollegamento}>
                   termini
-                </Link>{' '}
-                e confermi di aver letto l&apos;
+                </Link>
+                . Come usiamo i tuoi dati è scritto nell&apos;
                 <Link href="/informativa" style={stileCollegamento}>
                   informativa
                 </Link>

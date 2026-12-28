@@ -1,5 +1,6 @@
 import {
   erroreDataNascita,
+  erroreEtaMinima,
   byteUtf8,
   formattaData,
   leggiData,
@@ -58,11 +59,27 @@ describe('validaPassword', () => {
 });
 
 describe('leggiData, confini', () => {
-  it('accetta oggi e rifiuta domani, nel giorno di calendario italiano', () => {
+  it('accetta chi compie 14 anni oggi e non chi li compie domani, nel giorno italiano', () => {
     // 10/12 alle 00:30 in Italia sono ancora le 23:30 del 9/12 in UTC.
     const mezzanotteItaliana = new Date('2026-12-09T23:30:00Z');
-    expect(leggiData('10/12/2026', mezzanotteItaliana, 'Europe/Rome')).toBe('2026-12-10');
-    expect(leggiData('11/12/2026', mezzanotteItaliana, 'Europe/Rome')).toBeNull();
+    expect(leggiData('10/12/2012', mezzanotteItaliana, 'Europe/Rome')).toBe('2012-12-10');
+    expect(leggiData('11/12/2012', mezzanotteItaliana, 'Europe/Rome')).toBeNull();
+    expect(leggiData('10/12/2012', mezzanotteItaliana, 'UTC')).toBeNull();
+  });
+
+  it('nato il 29 febbraio: 14 anni dal primo marzo se l’anno non è bisestile', () => {
+    expect(leggiData('29/02/2012', new Date('2026-02-28T12:00:00Z'))).toBeNull();
+    expect(leggiData('29/02/2012', new Date('2026-03-01T12:00:00Z'))).toBe('2012-02-29');
+    expect(leggiData('28/02/2014', new Date('2028-02-29T12:00:00Z'))).toBe('2014-02-28');
+    expect(leggiData('01/03/2014', new Date('2028-02-29T12:00:00Z'))).toBeNull();
+  });
+
+  it('dice perché: sotto i 14 anni, nel futuro o nata oggi', () => {
+    const errore = (testo: string) => erroreDataNascita(testo, 'formato', oggi);
+    expect(errore('10/12/2016')).toBe(erroreEtaMinima);
+    expect(errore('10/12/2026')).toBe(erroreEtaMinima);
+    expect(errore('11/12/2026')).toMatch(/futuro/);
+    expect(errore('10/12/2012')).toBeNull();
   });
 
   it('accetta il 29 febbraio solo negli anni bisestili', () => {
@@ -147,7 +164,7 @@ describe('validaRegistrazione', () => {
     expect(Object.keys(esito.errori).sort()).toEqual(
       ['accettaTermini', 'cognome', 'dataNascita', 'email', 'nome', 'password'].sort(),
     );
-    expect(esito.errori.accettaTermini).toMatch(/informativa/);
+    expect(esito.errori.accettaTermini).toMatch(/accetta i termini/);
   });
 
   it('la data di nascita non è obbligatoria: vuota (o solo spazi) diventa null', () => {
@@ -186,7 +203,9 @@ describe('erroreDataNascita: dice cosa correggere', () => {
 
   it.each([
     ['09/03/2001', null],
-    ['11/12/2026', null],
+    ['11/12/2012', null],
+    ['12/12/2012', erroreEtaMinima],
+    ['11/12/2026', erroreEtaMinima],
     ['9-3-2001', formato],
     ['', formato],
     ['31/02/2000', 'Questa data non esiste: controlla giorno e mese.'],

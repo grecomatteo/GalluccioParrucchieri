@@ -1416,6 +1416,7 @@ const schermate = [
   },
   { nome: 'registrazione', percorso: '/accesso/registrazione' },
   { nome: 'registrazione-errori', percorso: '/accesso/registrazione', azione: registrazioneVuota },
+  { nome: 'registrazione-eta', percorso: '/accesso/registrazione', azione: registrazioneSottoEta },
   {
     nome: 'codice',
     percorso: '/accesso/registrazione',
@@ -2576,12 +2577,19 @@ async function registrazioneVuota(pagina) {
   await pagina.evaluate(() => document.activeElement?.blur());
 }
 
+async function registrazioneSottoEta(pagina) {
+  await campo(pagina, 'Data di nascita').fill('01012016');
+  await pagina.getByRole('button', { name: 'Crea account' }).click();
+  await pagina.getByText(/almeno 14 anni/).waitFor();
+  await pagina.evaluate(() => document.activeElement?.blur());
+}
+
 async function registrazioneRiuscita(pagina) {
   await campo(pagina, 'Nome').fill('Marco');
   await campo(pagina, 'Cognome').fill('Rossi');
   await campo(pagina, 'Email').fill(emailCliente);
   await campo(pagina, 'Password').fill('password1');
-  await pagina.getByRole('checkbox', { name: /informativa/ }).click();
+  await pagina.getByRole('checkbox', { name: 'Accetto i termini.' }).click();
   await pagina.getByRole('button', { name: 'Crea account' }).click();
   await pagina.getByText('Controlla la mail').waitFor();
 }

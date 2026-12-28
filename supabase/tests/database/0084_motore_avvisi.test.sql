@@ -97,8 +97,11 @@ select pg_temp.cliente('carlo', promozioni => false) \g /dev/null
 select pg_temp.cliente('dina', confermato => false) \g /dev/null
 select pg_temp.cliente('ezio') as ezio \gset
 select pg_temp.cliente('fede') as fede \gset
--- 14 anni il 2 marzo 2030
+-- 14 anni il 2 marzo 2030. Oggi non potrebbe avere un account (0105): qui si prova che gli avvisi lo
+-- escluderebbero comunque.
+alter table public.profili disable trigger controlla_eta_minima;
 select pg_temp.cliente('gino', nascita => date '2016-03-02') \g /dev/null
+alter table public.profili enable trigger controlla_eta_minima;
 select tests.assegna_ruolo(:'ezio', 'proprietario') \g /dev/null
 select tests.collega_barbiere(:'andrea', :'fede') \g /dev/null
 select pg_temp.scritto('Per tutti', '2030-03-01', '12:00') \g /dev/null
