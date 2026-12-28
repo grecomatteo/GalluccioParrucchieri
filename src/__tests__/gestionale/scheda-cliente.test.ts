@@ -1,9 +1,11 @@
 // Le letture e i testi della scheda cliente, con risposte rovinate e casi rari.
 import {
   daJsonCarta,
+  daJsonScheda,
   daJsonStoria,
   quandoScheda,
   testoCarta,
+  testoSenzaCarta,
   testoStoria,
   timbriDellaCarta,
   unisciStoria,
@@ -37,6 +39,27 @@ describe('carta', () => {
     { ...carta, premi_pronti: null },
     { ...carta, premi_pronti: [{ ...premio, sconto_percento: null }] },
   ])('rovinata non si mostra: %j', (json) => expect(daJsonCarta(json)).toBeNull());
+});
+
+describe('senza carta (0106)', () => {
+  const scheda = { id: 'a', tipo: 'senza_app', nome: 'Gino', carta: null, senza_carta_dal: quando };
+
+  it('solo chi non ha l’app può essere senza, e solo se il server dice da quando', () => {
+    expect(daJsonScheda(scheda)).toMatchObject({ carta: null, senzaCartaDal: quando });
+    expect(daJsonScheda({ ...scheda, carta })).toMatchObject({ senzaCartaDal: null });
+    expect(() => daJsonScheda({ ...scheda, tipo: 'app' })).toThrow();
+    expect(() => daJsonScheda({ ...scheda, senza_carta_dal: null })).toThrow();
+    expect(() => daJsonScheda({ ...scheda, senza_carta_dal: 'ieri' })).toThrow();
+  });
+
+  it('lo dice con il giorno, se c’è', () => {
+    expect(testoSenzaCarta(quando, 'Europe/Rome', adesso)).toBe(
+      'Non vuole la carta (mar 1 dic): i suoi tagli non danno timbri.',
+    );
+    expect(testoSenzaCarta(null, 'Europe/Rome', adesso)).toBe(
+      'Non vuole la carta: i suoi tagli non danno timbri.',
+    );
+  });
 });
 
 describe('storico', () => {

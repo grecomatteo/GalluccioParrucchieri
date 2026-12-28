@@ -148,7 +148,7 @@ Un appuntamento prenotato che non sta più dentro l'orario del suo barbiere, per
 ## Fedeltà
 
 **Carta fedeltà**:
-La carta di ogni cliente, che mostra i timbri accumulati. Ce l'ha anche un cliente senza app: la vede solo il salone.
+La carta di ogni cliente, che mostra i timbri accumulati. Ce l'ha anche un cliente senza app, se non dice che non la vuole: la vede solo il salone.
 _Avoid_: tessera, card
 
 **Timbro**:

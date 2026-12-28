@@ -32,7 +32,9 @@ export type SchedaCliente = {
   tagli: number;
   mancati: number;
   prossimo: { id: string; inizio: string; barbiere: string; servizio: string } | null;
-  carta: CartaCliente;
+  /** Null solo per chi non ha l'app e non vuole la carta (0106). */
+  carta: CartaCliente | null;
+  senzaCartaDal: string | null;
   /**
    * Gli account con lo stesso telefono, per collegare la scheda. Null quando non si collega: ha già
    * l'app, o chi guarda non è il proprietario.
@@ -145,7 +147,10 @@ export function daJsonScheda(json: unknown): SchedaCliente {
   const id = testo(o?.id);
   const tipo = unoDi(['app', 'senza_app'] as const, o?.tipo);
   const carta = daJsonCarta(o?.carta);
-  if (!o || !id || !tipo || !carta) throw new Error('scheda_cliente: risposta illeggibile');
+  const senzaCartaDal = tipo === 'senza_app' ? istante(o?.senza_carta_dal) : null;
+  // Senza carta e senza il motivo è una carta che non si legge, non un cliente che non la vuole.
+  if (!o || !id || !tipo || (!carta && !senzaCartaDal))
+    throw new Error('scheda_cliente: risposta illeggibile');
   return {
     id,
     tipo,
@@ -158,6 +163,7 @@ export function daJsonScheda(json: unknown): SchedaCliente {
     mancati: intero(o.mancati) ?? 0,
     prossimo: prossimo(o.prossimo),
     carta,
+    senzaCartaDal: carta ? null : senzaCartaDal,
     candidati: tipo === 'senza_app' ? candidati(o.candidati) : null,
   };
 }
@@ -296,6 +302,12 @@ export function quandoScheda(iso: string, fuso: string, adesso: Date, conOra = f
   const anno = p.anno === partiNelFuso(adesso, fuso).anno ? '' : ` ${p.anno}`;
   const data = `${nomeGiorno(p.giornoSettimana).slice(0, 3)} ${p.giorno} ${nomeMese(p.mese).slice(0, 3)}${anno}`;
   return conOra ? `${data}, ${formattaOra(p.ore, p.minuti)}` : data;
+}
+
+/** "Non vuole la carta (lun 28 dic): i suoi tagli non danno timbri." */
+export function testoSenzaCarta(dal: string | null, fuso: string, adesso: Date): string {
+  const quando = dal ? ` (${quandoScheda(dal, fuso, adesso).toLowerCase()})` : '';
+  return `Non vuole la carta${quando}: i suoi tagli non danno timbri.`;
 }
 
 export type TestoRiga = { titolo: string; dettaglio: string | null; valore?: string };

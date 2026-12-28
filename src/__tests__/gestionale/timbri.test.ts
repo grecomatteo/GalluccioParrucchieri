@@ -1,6 +1,7 @@
 // Timbri e premi a mano: limiti, anteprime, esiti e rifiuti detti a parole.
 import {
   anteprimaRimetti,
+  anteprimaSenzaCarta,
   anteprimaTimbri,
   esitoIncerto,
   massimoDaAggiungere,
@@ -92,4 +93,15 @@ describe('errori', () => {
     expect(dice(rifiuto('oltre_limite'))).toMatch(/solo il proprietario/);
     expect(dice(rifiutoLocale('senza_rete', 'x'))).toMatch(/Senza rete|Connessione/);
   });
+});
+
+it.each([
+  [carta(0), 'La carta si cancella e'],
+  [carta(1), 'Il suo timbro si cancella e'],
+  [carta(3), 'I 3 timbri si cancellano e'],
+  [carta(8), 'Gli 8 timbri si cancellano e'],
+  [carta(0, 1), 'Lo sconto pronto si cancella e'],
+  [carta(0, 2), 'I 2 sconti pronti si cancellano e'],
+])('togliere la carta %j dice cosa si perde', (c, inizio) => {
+  expect(anteprimaSenzaCarta(c).startsWith(inizio)).toBe(true);
 });

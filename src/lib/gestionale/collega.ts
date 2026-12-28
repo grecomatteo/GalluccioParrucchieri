@@ -92,7 +92,12 @@ const persi = (n: number) =>
   n === 0 ? '' : n === 1 ? ' 1 timbro in più si perde.' : ` ${n} timbri in più si perdono.`;
 
 /** Come sarà la carta dell'account, con le regole del database (`regola_premi`). */
-export function anteprimaCollega(scheda: CartaCliente, account: CartaCliente): string {
+export function anteprimaCollega(
+  scheda: CartaCliente | null,
+  account: CartaCliente | null,
+): string {
+  // Non voleva la carta (0106): non c'è niente da sommare. Un account la carta ce l'ha sempre.
+  if (!scheda || !account) return 'La carta resta quella dell’account.';
   const premi = scheda.pronti.length + account.pronti.length;
   const insieme = scheda.timbri + account.timbri;
   if (premi > 0) {

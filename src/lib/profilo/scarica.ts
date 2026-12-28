@@ -4,6 +4,7 @@
 // Il contenuto non va mai nei log né nei messaggi di errore: contiene tutti i dati personali.
 import type { Esito } from '@/lib/accesso/azioni';
 import { messaggioErrore } from '@/lib/accesso/errori';
+import { testiConsensi } from '@/lib/consensi/testi';
 import type { ClientSupabase } from '@/lib/supabase';
 
 import { consegnaFile } from './consegna';
@@ -17,6 +18,9 @@ export function nomeFileDati(oggi: Date = new Date()): string {
   return `galluccio-miei-dati-${data}.json`;
 }
 
+const doveInformativa =
+  'Perché usiamo questi dati, chi li riceve, per quanto tempo li teniamo e i tuoi diritti: nell’app, Profilo, Informativa privacy. È anche sul sito, in fondo alla pagina iniziale.';
+
 export async function scaricaMieiDati(
   client: ClientSupabase,
   consegna: Consegna = consegnaFile,
@@ -29,7 +33,13 @@ export async function scaricaMieiDati(
     if (data === null || typeof data !== 'object') {
       return { ok: false, messaggio: messaggioErrore(new Error('risposta vuota')) };
     }
-    testo = JSON.stringify(data, null, 2);
+    // Il database sa solo il numero del testo accettato: le parole stanno nell'app. Scopi, destinatari
+    // e tempi (art. 15.1) sono quelli dell'informativa: il file dice dove leggerla.
+    testo = JSON.stringify(
+      { ...data, testi_dei_consensi: testiConsensi, informativa: doveInformativa },
+      null,
+      2,
+    );
   } catch (errore) {
     return { ok: false, messaggio: messaggioErrore(errore ?? new Error('errore')) };
   }

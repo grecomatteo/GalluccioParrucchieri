@@ -1,6 +1,7 @@
 import { File } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 
+import { testiConsensi } from '@/lib/consensi/testi';
 import { consegnaFile, svuotaScarichi } from '@/lib/profilo/consegna';
 import { attesaRevoca, consegnaFile as consegnaSito } from '@/lib/profilo/consegna.web';
 import { nomeFileDati, scaricaMieiDati } from '@/lib/profilo/scarica';
@@ -74,8 +75,20 @@ describe('scaricaMieiDati', () => {
     expect(client.rpc).toHaveBeenCalledWith('esporta_miei_dati');
     expect(consegna).toHaveBeenCalledWith(
       'galluccio-miei-dati-2026-12-10.json',
-      JSON.stringify(datiEsportati, null, 2),
+      expect.stringContaining('\n  "'),
     );
+  });
+
+  it('nel file ci sono anche le parole dei consensi e dove leggere l’informativa', async () => {
+    const consegna = jest.fn<Promise<void>, [string, string]>(async () => undefined);
+    await scaricaMieiDati(
+      clientCon(async () => ({ data: datiEsportati, error: null })),
+      consegna,
+    );
+    const { testi_dei_consensi, informativa, ...resto } = JSON.parse(consegna.mock.calls[0]![1]);
+    expect(resto).toEqual(datiEsportati);
+    expect(testi_dei_consensi).toEqual(testiConsensi);
+    expect(informativa).toContain('Informativa privacy');
   });
 
   it('un rifiuto del database diventa una frase, senza consegnare nulla', async () => {

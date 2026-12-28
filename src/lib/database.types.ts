@@ -488,6 +488,7 @@ export type Database = {
           id: string;
           nome: string;
           nome_normalizzato: string | null;
+          senza_carta_dal: string | null;
           telefono: string | null;
           telefono_cifre: string | null;
         };
@@ -501,6 +502,7 @@ export type Database = {
           id?: string;
           nome: string;
           nome_normalizzato?: never;
+          senza_carta_dal?: string | null;
           telefono?: string | null;
           telefono_cifre?: never;
         };
@@ -513,6 +515,7 @@ export type Database = {
           id?: string;
           nome?: string;
           nome_normalizzato?: never;
+          senza_carta_dal?: string | null;
           telefono?: string | null;
           telefono_cifre?: never;
         };
@@ -1381,6 +1384,7 @@ export type Database = {
         Returns: undefined;
       };
       salone_avvisi: { Args: Record<PropertyKey, never>; Returns: Json };
+      salone_carta_senza_app: { Args: { cliente: string; con_carta: boolean }; Returns: Json };
       salone_categorie: { Args: Record<PropertyKey, never>; Returns: Json };
       salone_collega_cliente: { Args: { cliente: string; scheda: string }; Returns: Json };
       salone_correggi_presenza: {

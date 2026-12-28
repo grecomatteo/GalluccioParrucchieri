@@ -233,7 +233,7 @@ Codice: schermate in `src/app/(cliente)/profilo/` (`index.tsx`, `dati.tsx`, `not
 
 ### Scarica i miei dati
 
-Il diritto di accesso e di portabilità (GDPR, articoli 15 e 20) in un tocco. Il database prepara un file JSON con tutti i dati personali dell'account (`esporta_miei_dati()`, formato in [backend](backend.md)); l'app lo chiama `galluccio-miei-dati-AAAA-MM-GG.json` e lo consegna:
+Il diritto di accesso e di portabilità (GDPR, articoli 15 e 20) in un tocco. Il database prepara un file JSON con tutti i dati personali dell'account (`esporta_miei_dati()`, formato in [backend](backend.md)), l'app ci aggiunge le parole dei consensi e dove leggere l'informativa, lo chiama `galluccio-miei-dati-AAAA-MM-GG.json` e lo consegna:
 
 - **sul telefono** lo scrive in una cartella sua nella cache dell'app (`scarico-dati/`) e apre il menu di condivisione del sistema (salva in File, invia per email…) (`src/lib/profilo/consegna.ts`, `expo-file-system` ed `expo-sharing`). Su iPhone il file si **cancella subito dopo**, quando l'altra app l'ha già copiato. Su Android `expo-sharing` risponde appena si sceglie l'app, prima che Gmail o Drive leggano il file: cancellarlo lì farebbe arrivare un allegato vuoto. Il file resta quindi nella cache privata dell'app fino al **prossimo scarico o alla prossima apertura dell'app** (`svuotaScarichi()` da `src/app/_layout.tsx`). Se la condivisione non riesce o non c'è, il file si toglie subito su tutti e due;
 - **sul sito** lo scarica con un Blob in memoria e un collegamento `download`, poi **revoca l'indirizzo del Blob** dopo 30 secondi, il tempo che serve ai browser lenti o alla finestra "salva con nome" (`consegna.web.ts`). Il Blob è raggiungibile solo dalla pagina.

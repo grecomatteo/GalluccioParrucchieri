@@ -25,6 +25,7 @@ import {
   nomeIntero,
   quandoScheda,
   rigaScheda,
+  testoSenzaCarta,
   testoStoria,
   timbriDellaCarta,
   unisciStoria,
@@ -45,6 +46,7 @@ import { useInColonna } from '@/theme/scala-sito';
 import { useColonneClienti } from './colonne';
 import { conFotocamera } from './lettore';
 import { PannelloPremio, PannelloTimbri, type AzionePremio } from './pannelli-carta';
+import { PannelloSenzaCarta } from './senza-carta';
 
 export type PropsSchedaCliente = {
   /** L'id dell'indirizzo già controllato; null se non è un uuid ("Non lo trovo"). */
@@ -280,6 +282,7 @@ type Messaggio = { dove: 'carta' | 'storico'; testo: string; errore: boolean };
 /** Il pannello aperto; `correggi` porta anche il giorno dell'appuntamento. */
 type Aperto =
   | { tipo: 'timbri' }
+  | { tipo: 'senza-carta'; carta: CartaCliente | null }
   | { tipo: 'premio'; premio: AzionePremio }
   | { tipo: 'correggi'; riga: DaCorreggere; giorno: string };
 
@@ -318,12 +321,18 @@ function CartaEStorico({
         {messaggio.testo}
       </AvvisoInLinea>
     ) : null;
-  const daUsare = carta.pronti[0];
+  const daUsare = carta?.pronti[0];
 
   return (
     <>
       <Sezione titolo="Carta fedeltà" testID="scheda-carta">
-        <CartaInPiccolo carta={carta} nome={nomeIntero(scheda)} />
+        {carta ? (
+          <CartaInPiccolo carta={carta} nome={nomeIntero(scheda)} />
+        ) : (
+          <Testo colore="testoSecondario" testID="senza-carta">
+            {testoSenzaCarta(scheda.senzaCartaDal, fuso, adesso)}
+          </Testo>
+        )}
         {avviso('carta')}
         {daUsare && scheda.tipo === 'app' ? (
           <Pulsante
@@ -345,13 +354,24 @@ function CartaEStorico({
             testID="usa-premio"
           />
         ) : null}
-        <Pulsante
-          titolo={daUsare ? 'Togli timbri' : 'Aggiungi o togli timbri'}
-          variante="secondario"
-          disattivato={soloLettura}
-          onPress={() => apriPannello({ tipo: 'timbri' })}
-          testID="muovi-timbri"
-        />
+        {carta ? (
+          <Pulsante
+            titolo={daUsare ? 'Togli timbri' : 'Aggiungi o togli timbri'}
+            variante="secondario"
+            disattivato={soloLettura}
+            onPress={() => apriPannello({ tipo: 'timbri' })}
+            testID="muovi-timbri"
+          />
+        ) : null}
+        {scheda.tipo === 'senza_app' ? (
+          <Pulsante
+            titolo={carta ? 'Non vuole la carta' : 'Ridai la carta'}
+            variante="secondario"
+            disattivato={soloLettura}
+            onPress={() => apriPannello({ tipo: 'senza-carta', carta })}
+            testID="cambia-senza-carta"
+          />
+        ) : null}
       </Sezione>
       <Storia
         id={scheda.id}
@@ -368,25 +388,37 @@ function CartaEStorico({
               }
         }
       />
-      <PannelloTimbri
-        visibile={aperto?.tipo === 'timbri'}
+      {carta ? (
+        <>
+          <PannelloTimbri
+            visibile={aperto?.tipo === 'timbri'}
+            cliente={scheda.id}
+            carta={carta}
+            fuso={fuso}
+            adesso={adesso}
+            onChiudi={chiudi}
+            onEsito={esito('carta')}
+          />
+          <PannelloPremio
+            azione={aperto?.tipo === 'premio' ? aperto.premio : null}
+            nome={scheda.nome}
+            carta={carta}
+            fuso={fuso}
+            adesso={adesso}
+            onChiudi={chiudi}
+            onEsito={esito(
+              aperto?.tipo === 'premio' && aperto.premio.azione === 'rimetti' ? 'storico' : 'carta',
+            )}
+          />
+        </>
+      ) : null}
+      <PannelloSenzaCarta
+        domanda={aperto?.tipo === 'senza-carta' ? aperto : null}
         cliente={scheda.id}
-        carta={carta}
         fuso={fuso}
         adesso={adesso}
         onChiudi={chiudi}
         onEsito={esito('carta')}
-      />
-      <PannelloPremio
-        azione={aperto?.tipo === 'premio' ? aperto.premio : null}
-        nome={scheda.nome}
-        carta={carta}
-        fuso={fuso}
-        adesso={adesso}
-        onChiudi={chiudi}
-        onEsito={esito(
-          aperto?.tipo === 'premio' && aperto.premio.azione === 'rimetti' ? 'storico' : 'carta',
-        )}
       />
       <PannelloCorrezione
         riga={aperto?.tipo === 'correggi' ? aperto.riga : null}

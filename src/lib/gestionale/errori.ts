@@ -159,6 +159,11 @@ const perHint: Record<string, (c: ContestoErrore) => Testo> = {
     titolo: 'La carta è già piena',
     testo: 'Prima va usato lo sconto.',
   }),
+  senza_carta: () => ({
+    azione: 'ricarica',
+    titolo: 'Questo cliente non vuole la carta',
+    testo: 'Ti mostriamo com’è adesso.',
+  }),
   premio_gia_usato: () => ({
     azione: 'ricarica',
     titolo: 'Questo sconto è già stato usato',
