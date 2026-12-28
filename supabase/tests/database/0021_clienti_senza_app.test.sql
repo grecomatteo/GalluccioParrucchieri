@@ -239,7 +239,7 @@ select tests.crea_senza_app('Vuota vecchia') as vuota_vecchia \gset
 select tests.crea_senza_app('Vuota nuova') as vuota_nuova \gset
 insert into public.appuntamenti (cliente_senza_app_id, barbiere_id, servizio_id, periodo, stato)
 values (:'oltre', :'marco', :'taglio', tstzrange(now() - interval '24 months 1 day 30 minutes', now() - interval '24 months 1 day'), 'svolto'),
-       (:'prima', :'marco', :'taglio', tstzrange(now() - interval '23 months 30 days 30 minutes', now() - interval '23 months 30 days'), 'mancato'),
+       (:'prima', :'marco', :'taglio', tstzrange(now() - interval '24 months -1 days 30 minutes', now() - interval '24 months -1 days'), 'mancato'),
        (:'prima', :'marco', :'taglio', tstzrange(now() - interval '30 months', now() - interval '30 months' + interval '30 minutes'), 'svolto'),
        (:'giusta', :'marco', :'taglio', tstzrange(now() - interval '24 months 30 minutes', now() - interval '24 months'), 'svolto'),
        (:'futuro', :'marco', :'taglio', tstzrange(now() - interval '40 months', now() - interval '40 months' + interval '30 minutes'), 'svolto'),

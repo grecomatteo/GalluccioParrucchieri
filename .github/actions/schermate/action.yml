@@ -1,0 +1,59 @@
+name: Schermate di un gruppo di dispositivi
+description: Prepara la macchina e fotografa ogni schermata sui dispositivi del gruppo (serve il checkout già fatto).
+
+inputs:
+  gruppo:
+    description: Il gruppo di dispositivi, da 1 a "gruppi"
+    required: true
+  gruppi:
+    description: Quanti gruppi in tutto
+    required: true
+  passa-se-lenta:
+    description: '"true": se la macchina è troppo lenta non comincia e lo dice nell''uscita "lenta"'
+    default: 'false'
+
+outputs:
+  lenta:
+    description: '"true" se il gruppo NON è stato provato e va rifatto su un''altra macchina, altrimenti "false"'
+    value: ${{ steps.velocita.outputs.lenta }}
+
+runs:
+  using: composite
+  steps:
+    - id: inizio
+      shell: bash
+      run: echo "secondi=$(date +%s)" >> "$GITHUB_OUTPUT"
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version-file: .nvmrc
+        cache: npm
+    # Rilanciato solo per problemi di rete (scripts/riprova-infra.js), mai per altri errori.
+    - shell: bash
+      run: node scripts/riprova-infra.js -- npm ci
+    # Il browser della stessa versione di Playwright bloccata in package.json, solo la versione
+    # senza finestra che usa lo script. Niente --with-deps: le librerie di sistema sono già nella
+    # macchina di GitHub (che ha Chrome installato) e l'apt-get costava più di 10 minuti.
+    - name: Installa Chromium per Playwright
+      shell: bash
+      run: node scripts/riprova-infra.js -- npx playwright install --only-shell chromium
+    - name: La macchina è abbastanza veloce?
+      id: velocita
+      shell: bash
+      env:
+        INIZIO: ${{ steps.inizio.outputs.secondi }}
+        PASSA: ${{ inputs.passa-se-lenta }}
+      run: node scripts/macchina-lenta.js "$INIZIO" "$PASSA" >> "$GITHUB_OUTPUT"
+    # Sito esportato con un backend finto: niente database, niente segreti, nessuna rete esterna.
+    - name: Fotografa ogni schermata e controlla leggibilità, usabilità, accessibilità e privacy
+      if: steps.velocita.outputs.lenta != 'true'
+      shell: bash
+      env:
+        GRUPPO: ${{ inputs.gruppo }}/${{ inputs.gruppi }}
+      run: npm run schermate -- --gruppo "$GRUPPO"
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      if: always()
+      with:
+        name: schermate-${{ inputs.gruppo }}
+        path: schermate/
+        retention-days: 14
+        if-no-files-found: ignore

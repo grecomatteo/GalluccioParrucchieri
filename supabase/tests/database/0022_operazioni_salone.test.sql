@@ -403,7 +403,7 @@ select is((select count(*) from private.storico_appuntamenti where autore = 'sta
   'eliminato l''account di Gino, le sue voci restano senza nome');
 insert into private.storico_appuntamenti (appuntamento_id, autore, azione, dopo, creato_il)
 values (:'app_franco', 'sistema', 'creato', '{}', now() - interval '24 months 1 day'),
-       (:'app_franco', 'sistema', 'creato', '{}', now() - interval '23 months 30 days');
+       (:'app_franco', 'sistema', 'creato', '{}', now() - interval '24 months -1 days');
 select is(private.pulisci_storico_appuntamenti(), 1, 'la pulizia toglie le voci oltre i 24 mesi, non quelle dentro');
 
 select * from finish();
