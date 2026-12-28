@@ -174,14 +174,16 @@ export function finoAl(giorno: string, riferimento: Date, fuso: string): string 
   return `${conElisione(g!) ? "all'" : 'al '}${testo}`;
 }
 
+/** "Taglio con Luigi ogni giovedì alle 12:30. Si comincia domani." La fine sta nell'app e nell'email. */
+function serieBreve(d: DatiTesto, adesso: Date): string {
+  const quando = cadenza(d.inizio, d.fusoOrario, d.serie?.ogniSettimane ?? 1);
+  return `${d.servizio} con ${d.barbiere} ${quando}. Si comincia ${giorno(d.inizio, adesso, d.fusoOrario)}.`;
+}
+
 /** "ogni giovedì alle 12:30 con Luigi (Taglio), fino al 25 giugno", senza la fine se manca. */
 function frase(d: DatiTesto, adesso: Date): string {
   const base = `${cadenza(d.inizio, d.fusoOrario, d.serie?.ogniSettimane ?? 1)} con ${d.barbiere} (${d.servizio})`;
   return d.serie ? `${base}, fino ${finoAl(d.serie.finoAl, adesso, d.fusoOrario)}` : base;
-}
-
-function maiuscola(t: string): string {
-  return `${t.charAt(0).toUpperCase()}${t.slice(1)}`;
 }
 
 function cliente(d: DatiTesto): string {
@@ -200,8 +202,8 @@ export function testoPush(d: DatiTesto, adesso: Date): Testo {
       return { titolo: 'Appuntamento disdetto', corpo: `Hai disdetto: ${chi}, ${q}.` };
     case 'annullata_dal_salone':
       return {
-        titolo: "Il salone ha annullato l'appuntamento",
-        corpo: `${chi}, ${q}. Apri l'app per scegliere un altro orario.`,
+        titolo: 'Appuntamento annullato',
+        corpo: `Ci dispiace, ${q} non possiamo. Apri l'app per scegliere un altro orario.`,
       };
     case 'annullata_per_chiusura': {
       // Chiusura (migrazione 0035): mai il motivo, solo che il barbiere non c'è (spec, T3-02).
@@ -209,7 +211,7 @@ export function testoPush(d: DatiTesto, adesso: Date): Testo {
       const delle = allOra(d.inizio, d.fusoOrario).replace(/^all/, 'dell');
       return {
         titolo: 'Appuntamento annullato',
-        corpo: `${g.charAt(0).toUpperCase()}${g.slice(1)} ${d.barbiere} non c'è: salta il tuo appuntamento ${delle} (${d.servizio}). Riprenota dall'app o chiamaci.`,
+        corpo: `Ci dispiace, ${g} ${d.barbiere} non c'è e il tuo appuntamento ${delle} salta. Apri l'app per scegliere un altro orario.`,
       };
     }
     case 'modificata_dal_salone':
@@ -225,24 +227,24 @@ export function testoPush(d: DatiTesto, adesso: Date): Testo {
     case 'staff_nuova':
       return { titolo: 'Nuova prenotazione', corpo: `${cliente(d)}, ${q}, ${d.servizio}.` };
     case 'staff_spostata':
-      return { titolo: `Spostato da ${cliente(d)}`, corpo: `${d.servizio}, ora è ${q}.` };
+      return { titolo: `${cliente(d)} ha spostato`, corpo: `${d.servizio}, ${q}.` };
     case 'staff_disdetta':
-      return { titolo: `Disdetto da ${cliente(d)}`, corpo: `${d.servizio}, ${q}.` };
+      return { titolo: `${cliente(d)} ha disdetto`, corpo: `${d.servizio}, ${q}.` };
     // Appuntamenti fissi (migrazione 0036): un messaggio per la serie, legato alla prima data.
     case 'serie_creata':
       return {
         titolo: 'Appuntamento fisso',
-        corpo: `${maiuscola(frase(d, adesso))}. Il primo: ${giorno(d.inizio, adesso, d.fusoOrario)}.`,
+        corpo: serieBreve(d, adesso),
       };
     case 'serie_cambiata':
       return {
         titolo: 'Appuntamento fisso cambiato',
-        corpo: `Ora è ${frase(d, adesso)}. Il primo: ${giorno(d.inizio, adesso, d.fusoOrario)}.`,
+        corpo: serieBreve(d, adesso),
       };
     case 'serie_fermata':
       return {
         titolo: 'Appuntamento fisso finito',
-        corpo: `Il salone ha tolto il tuo appuntamento fisso con ${d.barbiere} (${cadenza(d.inizio, d.fusoOrario, d.serie?.ogniSettimane ?? 1)}), da ${giorno(d.inizio, adesso, d.fusoOrario)} in poi. Per prenotare apri l'app o chiamaci.`,
+        corpo: `Da ${giorno(d.inizio, adesso, d.fusoOrario)} non hai più l'appuntamento con ${d.barbiere} ${cadenza(d.inizio, d.fusoOrario, d.serie?.ogniSettimane ?? 1)}. Per prenotare apri l'app.`,
       };
   }
 }
@@ -264,11 +266,14 @@ function appuntamenti(quanti: number): string {
   return `${quanti} ${quanti === 1 ? 'appuntamento' : 'appuntamenti'}`;
 }
 
-/** "La carta è piena": dice subito che i nuovi tagli non danno timbri finché non si usa (T4-01). */
+/**
+ * La carta è piena: cosa fare e perché conviene farlo presto (T4-01). Non nomina mai lo sconto:
+ * sarebbe una notifica promozionale, che vuole un consenso a parte (App Store 4.5.4, T4-06).
+ */
 export function testoPremio(timbri: number): Testo {
   return {
     titolo: 'La carta è piena',
-    corpo: `Hai completato i ${timbri} timbri. Finché non la usi in salone, i nuovi tagli non danno timbri.`,
+    corpo: `Hai completato i ${timbri} timbri. Mostrala in salone: finché non la usi, i nuovi tagli non danno timbri.`,
   };
 }
 
@@ -319,7 +324,12 @@ export type TestoEmail = {
   appuntamento: string;
   quando: string;
   chiusura: string;
+  /** Dove porta il pulsante: c'è solo se si conosce l'indirizzo del sito. */
+  pulsante: Pulsante | null;
 };
+
+/** L'appuntamento dell'email, l'elenco (appuntamenti fissi) o una nuova prenotazione. */
+export type Pulsante = { testo: string; dove: 'appuntamento' | 'appuntamenti' | 'prenota' };
 
 /** "sabato 12 dicembre 2026", nel fuso del salone. */
 export function giornoCompleto(istante: Date, fuso: string): string {
@@ -358,8 +368,12 @@ export function testoEmail(d: DatiEmail, adesso: Date): TestoEmail {
   const data = dataCompleta(d.inizio, d.fusoOrario);
   // Nell'oggetto la data completa, non "domani": l'email si legge anche giorni dopo.
   const breve = data;
-  const app = d.sito ? `dall'app o da ${d.sito}` : "dall'app";
-  const usa = d.sito ? `usa l'app o ${d.sito}` : "usa l'app";
+  // Con il sito c'è il pulsante: il testo non ripete l'indirizzo. Senza, dice di usare l'app.
+  const conPulsante = (testo: string, dove: Pulsante['dove']): Pulsante | null =>
+    d.sito ? { testo, dove } : null;
+  const sposta = conPulsante('Sposta o disdici', 'appuntamento');
+  const prenota = conPulsante('Prenota', 'prenota');
+  const senza = (frase: string): string => (d.sito ? '' : `${frase} `);
   switch (d.tipo) {
     case 'confermata':
       return {
@@ -367,7 +381,8 @@ export function testoEmail(d: DatiEmail, adesso: Date): TestoEmail {
         apertura: 'la tua prenotazione è confermata.',
         appuntamento,
         quando: data,
-        chiusura: `Per spostarla o disdirla ${usa}. In allegato trovi l'evento da aggiungere al calendario.`,
+        chiusura: `${senza("Per spostarla o disdirla usa l'app.")}In allegato trovi l'evento per il calendario.`,
+        pulsante: sposta,
       };
     case 'spostata':
       return {
@@ -375,7 +390,8 @@ export function testoEmail(d: DatiEmail, adesso: Date): TestoEmail {
         apertura: 'il tuo appuntamento ha un nuovo orario.',
         appuntamento,
         quando: data,
-        chiusura: `Se il nuovo orario non ti va bene, cambialo ${app}. In allegato trovi l'evento aggiornato per il calendario.`,
+        chiusura: `${senza("Se non ti va bene, cambialo dall'app.")}In allegato trovi l'evento aggiornato per il calendario.`,
+        pulsante: sposta,
       };
     case 'disdetta':
       return {
@@ -383,7 +399,8 @@ export function testoEmail(d: DatiEmail, adesso: Date): TestoEmail {
         apertura: 'hai disdetto questo appuntamento.',
         appuntamento,
         quando: data,
-        chiusura: `Quando vuoi, prenoti di nuovo ${app}.`,
+        chiusura: `Quando vuoi, prenoti di nuovo${d.sito ? '' : " dall'app"}.`,
+        pulsante: prenota,
       };
     case 'annullata_dal_salone':
       return {
@@ -392,7 +409,8 @@ export function testoEmail(d: DatiEmail, adesso: Date): TestoEmail {
           'purtroppo abbiamo dovuto annullare questo appuntamento. Ci scusiamo per il disagio.',
         appuntamento,
         quando: data,
-        chiusura: `Scegli un altro orario ${app}, oppure contattaci.`,
+        chiusura: `Scegli un altro orario${d.sito ? '' : " dall'app"}, oppure chiamaci.`,
+        pulsante: prenota,
       };
     case 'annullata_per_chiusura':
       return {
@@ -400,7 +418,8 @@ export function testoEmail(d: DatiEmail, adesso: Date): TestoEmail {
         apertura: `purtroppo quel giorno ${d.barbiere} non c'è e abbiamo dovuto annullare questo appuntamento. Ci scusiamo per il disagio.`,
         appuntamento,
         quando: data,
-        chiusura: `Riprenota ${app}, oppure chiamaci.`,
+        chiusura: `Scegli un altro orario${d.sito ? '' : " dall'app"}, oppure chiamaci.`,
+        pulsante: prenota,
       };
     case 'modificata_dal_salone':
       return {
@@ -408,7 +427,8 @@ export function testoEmail(d: DatiEmail, adesso: Date): TestoEmail {
         apertura: "il salone ha cambiato il tuo appuntamento. Ecco com'è adesso.",
         appuntamento,
         quando: data,
-        chiusura: `Se non ti va bene, cambialo ${app} oppure contattaci. In allegato trovi l'evento aggiornato per il calendario.`,
+        chiusura: `Se non ti va bene, cambialo${d.sito ? '' : " dall'app"} o chiamaci. In allegato trovi l'evento aggiornato per il calendario.`,
+        pulsante: sposta,
       };
     case 'staff_nuova':
     case 'staff_spostata':
@@ -421,6 +441,7 @@ export function testoEmail(d: DatiEmail, adesso: Date): TestoEmail {
         appuntamento,
         quando: data,
         chiusura: "Trovi i dettagli nell'agenda dell'app.",
+        pulsante: null,
       };
     case 'serie_creata':
       return {
@@ -428,7 +449,8 @@ export function testoEmail(d: DatiEmail, adesso: Date): TestoEmail {
         apertura: `abbiamo fissato il tuo appuntamento ${frase(d, adesso)}. Prima di ognuno ti mandiamo il promemoria. Ecco il primo.`,
         appuntamento,
         quando: data,
-        chiusura: `Per spostare o disdire una data ${usa}.`,
+        chiusura: `Puoi spostare o disdire una data alla volta${d.sito ? '' : " dall'app"}.`,
+        pulsante: conPulsante('I tuoi appuntamenti', 'appuntamenti'),
       };
     case 'serie_cambiata':
       return {
@@ -436,7 +458,8 @@ export function testoEmail(d: DatiEmail, adesso: Date): TestoEmail {
         apertura: `il salone ha cambiato il tuo appuntamento fisso: ora è ${frase(d, adesso)}. Ecco il primo.`,
         appuntamento,
         quando: data,
-        chiusura: `Se non ti va bene, cambialo ${app} oppure contattaci.`,
+        chiusura: 'Se non ti va bene, chiamaci.',
+        pulsante: conPulsante('I tuoi appuntamenti', 'appuntamenti'),
       };
     case 'serie_fermata':
       return {
@@ -444,7 +467,8 @@ export function testoEmail(d: DatiEmail, adesso: Date): TestoEmail {
         apertura: `il salone ha tolto il tuo appuntamento fisso (${cadenza(d.inizio, d.fusoOrario, d.serie?.ogniSettimane ?? 1)}), da questo in poi.`,
         appuntamento,
         quando: data,
-        chiusura: `Quando vuoi, prenoti di nuovo ${app}, oppure chiamaci.`,
+        chiusura: `Quando vuoi, prenoti di nuovo${d.sito ? '' : " dall'app"}, oppure chiamaci.`,
+        pulsante: prenota,
       };
     case 'promemoria_giorno_prima':
     case 'promemoria_ora_prima':
@@ -454,7 +478,8 @@ export function testoEmail(d: DatiEmail, adesso: Date): TestoEmail {
         apertura: 'ti ricordiamo il tuo appuntamento.',
         appuntamento,
         quando: data,
-        chiusura: `Se hai un imprevisto, avvisaci ${app}.`,
+        chiusura: `Se hai un imprevisto, sposta o disdici${d.sito ? '' : " dall'app"}.`,
+        pulsante: sposta,
       };
   }
 }

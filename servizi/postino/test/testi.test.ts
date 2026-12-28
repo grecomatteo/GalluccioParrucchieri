@@ -78,13 +78,14 @@ test('i testi di ogni tipo', () => {
       corpo: 'Hai disdetto: Taglio con Luigi, domani alle 17:30.',
     },
     annullata_dal_salone: {
-      titolo: "Il salone ha annullato l'appuntamento",
-      corpo: "Taglio con Luigi, domani alle 17:30. Apri l'app per scegliere un altro orario.",
+      titolo: 'Appuntamento annullato',
+      corpo:
+        "Ci dispiace, domani alle 17:30 non possiamo. Apri l'app per scegliere un altro orario.",
     },
     annullata_per_chiusura: {
       titolo: 'Appuntamento annullato',
       corpo:
-        "Domani Luigi non c'è: salta il tuo appuntamento delle 17:30 (Taglio). Riprenota dall'app o chiamaci.",
+        "Ci dispiace, domani Luigi non c'è e il tuo appuntamento delle 17:30 salta. Apri l'app per scegliere un altro orario.",
     },
     modificata_dal_salone: {
       titolo: "Il salone ha cambiato l'appuntamento",
@@ -93,25 +94,25 @@ test('i testi di ogni tipo', () => {
     promemoria_giorno_prima: { titolo: 'Ci vediamo domani', corpo: 'Taglio con Luigi alle 17:30.' },
     promemoria_ora_prima: { titolo: 'Ci vediamo domani', corpo: 'Taglio con Luigi alle 17:30.' },
     staff_nuova: { titolo: 'Nuova prenotazione', corpo: 'Un cliente, domani alle 17:30, Taglio.' },
-    staff_spostata: { titolo: 'Spostato da Un cliente', corpo: 'Taglio, ora è domani alle 17:30.' },
-    staff_disdetta: { titolo: 'Disdetto da Un cliente', corpo: 'Taglio, domani alle 17:30.' },
+    staff_spostata: { titolo: 'Un cliente ha spostato', corpo: 'Taglio, domani alle 17:30.' },
+    staff_disdetta: { titolo: 'Un cliente ha disdetto', corpo: 'Taglio, domani alle 17:30.' },
     serie_creata: {
       titolo: 'Appuntamento fisso',
-      corpo: 'Ogni sabato alle 17:30 con Luigi (Taglio). Il primo: domani.',
+      corpo: 'Taglio con Luigi ogni sabato alle 17:30. Si comincia domani.',
     },
     serie_cambiata: {
       titolo: 'Appuntamento fisso cambiato',
-      corpo: 'Ora è ogni sabato alle 17:30 con Luigi (Taglio). Il primo: domani.',
+      corpo: 'Taglio con Luigi ogni sabato alle 17:30. Si comincia domani.',
     },
     serie_fermata: {
       titolo: 'Appuntamento fisso finito',
       corpo:
-        "Il salone ha tolto il tuo appuntamento fisso con Luigi (ogni sabato alle 17:30), da domani in poi. Per prenotare apri l'app o chiamaci.",
+        "Da domani non hai più l'appuntamento con Luigi ogni sabato alle 17:30. Per prenotare apri l'app.",
     },
   });
 });
 
-test('appuntamento fisso: cadenza, fine nello stesso anno o in un altro, ora legale', () => {
+test('appuntamento fisso: cadenza, prima data nello stesso anno o in un altro, ora legale', () => {
   const adesso = d('2026-12-11T09:00:00Z');
   const base = {
     tipo: 'serie_creata' as const,
@@ -122,14 +123,14 @@ test('appuntamento fisso: cadenza, fine nello stesso anno o in un altro, ora leg
   };
   assert.equal(
     testoPush({ ...base, serie: { ogniSettimane: 1, finoAl: '2027-06-24' } }, adesso).corpo,
-    'Ogni giovedì alle 12:30 con Luigi (Taglio), fino al 24 giugno 2027. Il primo: giovedì 17 dicembre.',
+    'Taglio con Luigi ogni giovedì alle 12:30. Si comincia giovedì 17 dicembre.',
   );
   assert.equal(
     testoPush(
       { ...base, tipo: 'serie_cambiata', serie: { ogniSettimane: 2, finoAl: '2026-12-31' } },
       adesso,
     ).corpo,
-    'Ora è ogni 2 settimane, il giovedì alle 12:30 con Luigi (Taglio), fino al 31 dicembre. Il primo: giovedì 17 dicembre.',
+    'Taglio con Luigi ogni 2 settimane, il giovedì alle 12:30. Si comincia giovedì 17 dicembre.',
   );
   // In estate l'ora UTC è un'altra, quella del salone no.
   assert.equal(
@@ -141,7 +142,7 @@ test('appuntamento fisso: cadenza, fine nello stesso anno o in un altro, ora leg
       },
       adesso,
     ).corpo,
-    'Ogni giovedì alle 12:30 con Luigi (Taglio), fino al 24 giugno 2027. Il primo: giovedì 24 giugno 2027.',
+    'Taglio con Luigi ogni giovedì alle 12:30. Si comincia giovedì 24 giugno 2027.',
   );
 });
 
@@ -174,7 +175,7 @@ test('appuntamento fisso tolto: la frase regge anche ogni più settimane', () =>
       },
       adesso,
     ).corpo,
-    "Il salone ha tolto il tuo appuntamento fisso con Luigi (ogni 2 settimane, il giovedì all'11:00), da giovedì 17 dicembre in poi. Per prenotare apri l'app o chiamaci.",
+    "Da giovedì 17 dicembre non hai più l'appuntamento con Luigi ogni 2 settimane, il giovedì all'11:00. Per prenotare apri l'app.",
   );
 });
 
@@ -193,11 +194,11 @@ test('notifiche ai barbieri: nome breve del cliente, senza il nome del barbiere'
   });
   assert.equal(
     testoPush({ ...base, tipo: 'staff_spostata' }, adesso).titolo,
-    'Spostato da Marco R.',
+    'Marco R. ha spostato',
   );
   assert.equal(
     testoPush({ ...base, tipo: 'staff_disdetta' }, adesso).titolo,
-    'Disdetto da Marco R.',
+    'Marco R. ha disdetto',
   );
   for (const tipo of ['staff_nuova', 'staff_spostata', 'staff_disdetta'] as const) {
     assert.doesNotMatch(JSON.stringify(testoPush({ ...base, tipo }, adesso)), /Luigi/);
@@ -239,16 +240,17 @@ test("chiusura: all'una, giorno lontano, mai il motivo", () => {
   );
   assert.equal(
     t.corpo,
-    "Giovedì 17 dicembre Luigi non c'è: salta il tuo appuntamento dell'1:30 (Sfumatura + barba). Riprenota dall'app o chiamaci.",
+    "Ci dispiace, giovedì 17 dicembre Luigi non c'è e il tuo appuntamento dell'1:30 salta. Apri l'app per scegliere un altro orario.",
   );
 });
 
 // Messaggi senza appuntamento (migrazione 0065). Girano anche con il server in quattro fusi.
-test('la carta è piena: il numero di timbri è quello della carta', () => {
+test('la carta è piena: il numero di timbri è quello della carta, mai la parola sconto (4.5.4)', () => {
+  assert.doesNotMatch(JSON.stringify(testoPremio(10)), /sconto|premio|gratis/i);
   assert.deepEqual(testoPremio(10), {
     titolo: 'La carta è piena',
     corpo:
-      'Hai completato i 10 timbri. Finché non la usi in salone, i nuovi tagli non danno timbri.',
+      'Hai completato i 10 timbri. Mostrala in salone: finché non la usi, i nuovi tagli non danno timbri.',
   });
 });
 

@@ -906,7 +906,7 @@ Dalla [specifica](spec/tappa-5-avvisi-e-contenuti.md) e dal [piano](piano/tappa-
 
 - **Origine:** revisione finale della tappa 5. Le [linee guida del Garante sui pixel di tracciamento](https://www.garanteprivacy.it/garante/doc.jsp?ID=10241943) (17 aprile 2026, da rispettare dal 29 ottobre 2026) chiedono un consenso a parte per sapere se un'email è stata aperta. Le nostre email non hanno pixel, ma Sweego può aggiungerli da solo, e può far passare i collegamenti dai suoi server.
 - **Opzioni:** aperture e clic misurati, con un terzo consenso · nessun tracciamento.
-- **Stato:** Deciso (tecnico, 26/12/2026) con la seconda: al salone non serve sapere chi apre un'email, e un terzo consenso confonderebbe. Gli interruttori di Sweego restano spenti e si controllano prima di accendere le email ([produzione](guida/produzione.md#email-sweego)). Un test del postino impedisce di aggiungere immagini remote. **Per l'informativa (ST-09):** si può scrivere che le email non dicono al salone se sono state aperte.
+- **Stato:** Deciso (tecnico, 26/12/2026) con la seconda: al salone non serve sapere chi apre un'email, e un terzo consenso confonderebbe. Gli interruttori di Sweego restano spenti e si controllano prima di accendere le email ([produzione](guida/produzione.md#email-sweego)). Un test del postino impedisce di aggiungere immagini remote. Le email dell'accesso, spedite da Supabase che non può allegare il logo, portano il nome del salone scritto. **Per l'informativa (ST-09):** si può scrivere che le email non dicono al salone se sono state aperte.
 
 ### T5-17 · Smettere con un tocco dal programma di posta
 

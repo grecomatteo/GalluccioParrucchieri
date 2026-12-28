@@ -344,7 +344,7 @@ test("appuntamento annullato tra la presa e l'invio: il promemoria non risulta i
   assert.equal(n, 0);
   finto.rispondi(tuttoOk);
   await postino().giro();
-  assert.equal(finto.messaggi().at(-1)?.title, "Il salone ha annullato l'appuntamento");
+  assert.equal(finto.messaggi().at(-1)?.title, 'Appuntamento annullato');
 });
 
 test('preferenza spenta dopo la creazione, o promemoria in ritardo: scartato senza spedire', async () => {

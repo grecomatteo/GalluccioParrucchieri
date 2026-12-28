@@ -103,7 +103,7 @@ Solo la chiave **pubblicabile**: i permessi li fa il database. La chiave segreta
 In `supabase/config.jsonc`, sezione `auth`:
 
 - conferma dell'email obbligatoria, codice di 6 cifre valido 10 minuti e al massimo uno ogni 60 secondi, password di almeno 8 caratteri con lettere e numeri;
-- email in italiano (`supabase/templates/`): codice di conferma, codice per la nuova password, codice per cambiare email, codice per confermare che sei tu (chiesto dal cambio password), e due avvisi di sicurezza quando password o email cambiano;
+- email in italiano (`supabase/templates/`): codice di conferma, codice per la nuova password, codice per cambiare email, codice per confermare che sei tu (chiesto dal cambio password), e due avvisi di sicurezza quando password o email cambiano. Hanno l'aspetto delle email del postino (nome del salone in alto, codice grande nel riquadro, nota piccola in fondo), ma il nome è scritto invece del logo: Supabase non può allegare l'immagine, e un'immagine da scaricare è esclusa (T5-16). Un test (`src/__tests__/accesso/email-accesso.test.ts`) lo controlla;
 - indirizzi di ritorno ammessi: `galluccioparrucchieri://**` (app), `exp://**` (Expo Go), `http://localhost:8081/**` (sito in sviluppo). In produzione si aggiunge il dominio del sito;
 - Google e Apple spenti finché non ci sono le credenziali.
 

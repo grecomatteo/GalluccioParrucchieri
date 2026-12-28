@@ -127,8 +127,9 @@ test('email: niente tracciamento (T5-16), nessuna immagine da scaricare e colleg
   const immagini = [...e.html.matchAll(/<img\b[^>]*\bsrc="([^"]*)"/g)].map((m) => m[1]);
   assert.deepEqual(immagini, ['cid:logo@galluccio-parrucchieri']);
   const dove = [...e.html.matchAll(/href="([^"]*)"/g)].map((m) => m[1] ?? '');
-  assert.equal(dove.length, 2);
-  for (const d of dove) assert.match(d, /^https:\/\/galluccio\.example\//);
+  // Pulsante, telefono del salone e "Non riceverne più".
+  assert.equal(dove.length, 3);
+  for (const d of dove) assert.match(d, /^(https:\/\/galluccio\.example\/|tel:\+?\d+$)/);
 });
 
 test('email: senza azione niente pulsante; i caratteri speciali non diventano HTML', () => {

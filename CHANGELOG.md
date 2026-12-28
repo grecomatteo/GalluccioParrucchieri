@@ -6,6 +6,8 @@ Cosa cambia in ogni versione dell'app, scritto per chi la usa e per chi la prova
 
 - Se l'accesso non riesce, l'avviso rosso sta subito sopra "Accedi" e resta in vista anche con la tastiera aperta. Lo stesso in registrazione, codice e password nuova.
 - Senza rete, aggiornando la carta o la Home, la rotella si ferma dopo 5 secondi e l'app dice "Dati non aggiornati: controlla la connessione."
+- Email più comode: dalla conferma "Sposta o disdici" apre proprio quell'appuntamento, e il telefono del salone si tocca per chiamare. I codici dell'accesso arrivano con lo stesso aspetto delle altre email.
+- Notifiche più chiare: quando il salone annulla si scusa e dice cosa fare, l'appuntamento fisso dice quando si comincia.
 
 ## 0.5.1 · Rifiniture (28 dicembre 2026)
 
