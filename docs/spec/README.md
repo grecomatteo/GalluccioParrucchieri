@@ -10,11 +10,11 @@ Ogni specifica dice: obiettivo, utenti coinvolti, cosa è dentro e cosa è fuori
 
 Le specifiche di tappa arrivano una alla volta, prima del piano della tappa.
 
-| Tappa | Specifica                                                    | Stato           |
-| ----- | ------------------------------------------------------------ | --------------- |
-| 1     | [Fondamenta e aspetto](tappa-1-fondamenta.md)                | Proposta, 10/12 |
-| 2     | [Prenotazione](tappa-2-prenotazione.md)                      | Proposta, 10/12 |
-| 3     | [Agenda del salone](tappa-3-agenda.md)                       | Proposta, 13/12 |
-| 4     | [Fedeltà](tappa-4-fedelta.md)                                | Proposta, 23/12 |
-| 5     | [Avvisi e contenuti](tappa-5-avvisi-e-contenuti.md)          | Proposta, 25/12 |
-| 6     | Da scrivere: la mappa è in [`../piano/`](../piano/README.md) | Da fare         |
+| Tappa | Specifica                                           | Stato           |
+| ----- | --------------------------------------------------- | --------------- |
+| 1     | [Fondamenta e aspetto](tappa-1-fondamenta.md)       | Proposta, 10/12 |
+| 2     | [Prenotazione](tappa-2-prenotazione.md)             | Proposta, 10/12 |
+| 3     | [Agenda del salone](tappa-3-agenda.md)              | Proposta, 13/12 |
+| 4     | [Fedeltà](tappa-4-fedelta.md)                       | Proposta, 23/12 |
+| 5     | [Avvisi e contenuti](tappa-5-avvisi-e-contenuti.md) | Proposta, 25/12 |
+| 6     | [Pubblicazione](tappa-6-pubblicazione.md)           | Proposta, 28/12 |
