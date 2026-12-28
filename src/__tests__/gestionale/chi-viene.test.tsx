@@ -112,17 +112,17 @@ it('una lettera non cerca; dalla seconda cerca dopo 150 ms dall’ultima', async
   expect(screen.getByLabelText('Franco D., …000 · 22 tagli')).toBeOnTheScreen();
 });
 
-it('"Usa … come nome nuovo" arriva con la prima risposta: prima si sposterebbe sotto il dito', async () => {
-  prepara(() => [riga('c1', 'Franco', 'Delle Donne')]);
+it('"Usa … come nome nuovo" sta sotto il campo, prima dei risultati: non si sposta quando cambiano', async () => {
+  const persone = [riga('c1', 'Franco', 'Delle Donne'), riga('c2', 'Franca', 'Pace')];
+  prepara(() => persone);
   await disegna(<Prova />);
+  const ordine = () =>
+    screen.getAllByRole('button').map((b) => String(b.props.accessibilityLabel).split(/[.,]/)[0]);
   await scrivi('Fr');
   expect(screen.getByLabelText('Ricerca in corso')).toBeOnTheScreen();
-  expect(screen.queryByTestId('suggerimento-nuovo')).toBeNull();
+  expect(ordine()[0]).toBe('Usa «Fr» come nome nuovo');
   await aspetta();
-  expect(screen.getByTestId('suggerimento-nuovo')).toBeOnTheScreen();
-  // Con le righe di prima ancora a schermo resta dov'è.
-  await scrivi('Fra');
-  expect(screen.getByTestId('suggerimento-nuovo')).toBeOnTheScreen();
+  expect(ordine()).toEqual(['Usa «Fr» come nome nuovo', 'Franco D', 'Franca P']);
 });
 
 it('nessun risultato: lo dice, e propone il nome nuovo diviso in nome e cognome', async () => {

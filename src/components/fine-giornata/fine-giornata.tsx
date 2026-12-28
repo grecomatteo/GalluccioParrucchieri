@@ -84,6 +84,8 @@ export function FineGiornata({ giorno, oggi, fuso, proprietario, attiva }: Props
   const [fatta, setFatta] = useState<Fatta | null>(null);
   const [messaggio, setMessaggio] = useState<Messaggio | null>(null);
   const [aperta, setAperta] = useState<string | null>(null);
+  // Dove finisce il primo cliente: non si conferma una giornata senza averne visto nessuno.
+  const [primoCliente, setPrimoCliente] = useState<number>();
   // Chi c'era alla prima lettura di ogni giorno: chi arriva dopo è segnato "Nuovo".
   const [viste, setViste] = useState<Record<string, readonly string[]>>({});
 
@@ -166,6 +168,7 @@ export function FineGiornata({ giorno, oggi, fuso, proprietario, attiva }: Props
       spazioInFondo={spazioSotto}
       // L'esito sta in cima: chi ha confermato dal fondo di una lista lunga lo vede subito.
       inCimaQuando={esito?.esito}
+      daVedere={daFare ? primoCliente : undefined}
       piede={
         avviso || daFare || prossimo ? (
           <>
@@ -242,7 +245,12 @@ export function FineGiornata({ giorno, oggi, fuso, proprietario, attiva }: Props
             />
           ) : null}
           {mostrate.length > 0 ? (
-            <View testID="fine-giornata-righe">
+            <View
+              testID="fine-giornata-righe"
+              onLayout={({ nativeEvent: { layout } }) =>
+                setPrimoCliente(layout.y + layout.height / mostrate.length)
+              }
+            >
               {mostrate.map((r) => (
                 <RigaPresenza
                   key={r.id}

@@ -159,6 +159,19 @@ describe('chi è venuto', () => {
     ]);
   });
 
+  it('se il primo cliente finirebbe sotto il pulsante, il pulsante sta in fondo alla lista', async () => {
+    await apri();
+    await screen.findByText('Cliente 1');
+    const elenco = screen.getByTestId('fine-giornata-righe');
+    expect(screen.getByTestId('modulo-piede')).toBeOnTheScreen();
+    await fireEvent(elenco, 'layout', { nativeEvent: { layout: { y: 5000, height: 200 } } });
+    expect(screen.queryByTestId('modulo-piede')).toBeNull();
+    expect(screen.getByTestId('modulo-piede-scorre')).toBeOnTheScreen();
+    await confermaTutto();
+    await screen.findByTestId('fine-giornata-esito');
+    expect(chiamate('conferma_giornata')).toHaveLength(1);
+  });
+
   it('la carta piena è scritta sulla riga e non entra nei timbri', async () => {
     righe[oggi] = [riga('1'), riga('2', { prende_timbro: false, carta_piena: true })];
     await apri();

@@ -140,11 +140,12 @@ export const altezzaSopraIlPiede = 250;
 /**
  * Vero quando un pulsante fisso in basso lascerebbe vedere poco o niente di ciò che conferma:
  * telefono in orizzontale, telefono piccolo con il testo grande. `occupata` è l'altezza già presa
- * da barra di stato, menu e pulsante. Falso nell'HTML statico, come `useFinestraSotto`.
+ * da barra di stato, menu e pulsante; `daVedere` quella che la schermata vuole mostrare all'apertura,
+ * in punti già misurati. Falso nell'HTML statico, come `useFinestraSotto`.
  */
-export function useFinestraBassa(occupata: number): boolean {
+export function useFinestraBassa(occupata: number, daVedere = 0): boolean {
   const { height } = useWindowDimensions();
   const scala = useScalaTesto();
   const montata = usePaginaMontata();
-  return montata && (height - occupata) / scala < altezzaSopraIlPiede;
+  return montata && height - occupata < Math.max(altezzaSopraIlPiede * scala, daVedere);
 }
