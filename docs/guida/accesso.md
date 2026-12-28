@@ -107,7 +107,7 @@ In `supabase/config.jsonc`, sezione `auth`:
 - email in italiano (`supabase/templates/`): codice di conferma, codice per la nuova password, codice per cambiare email, codice per confermare che sei tu (chiesto dal cambio password), e due avvisi di sicurezza quando password o email cambiano;
 - indirizzi di ritorno ammessi: `galluccioparrucchieri://**` (app), `exp://**` (Expo Go), `http://localhost:8081/**` (sito in sviluppo). In produzione si aggiunge il dominio del sito;
 - Google e Apple spenti finché non ci sono le credenziali;
-- secondo fattore con un'app di codici (TOTP) attivabile da chiunque abbia un account. Obbligatorio può esserlo solo per lo staff, e lo decide il database: vedi [backend](backend.md#secondo-fattore-dello-staff-migrazione-0103). Le schermate per attivarlo arrivano con la PR 5 della tappa 6.
+- secondo fattore con un'app di codici (TOTP) attivabile da chiunque abbia un account. Obbligatorio può esserlo solo per lo staff, e lo decide il database: vedi [backend](backend.md#secondo-fattore-dello-staff-migrazione-0103). Le schermate per attivarlo arrivano con la PR 5 della tappa 6. `mfa.enroll` vuole sempre `issuer` (il nome del salone, quello che si legge nell'app dei codici): senza, Auth prova a ricavarlo dall'indirizzo di ritorno, che da noi è `galluccioparrucchieri://`, e risponde 500 "Issuer must be set".
 
 In locale le email non partono davvero: si leggono nella casella di prova su <http://127.0.0.1:54324>. In produzione serve un servizio SMTP con il dominio del salone (ST-06), e gli stessi valori vanno ripetuti nelle variabili del server: vedi [messa in produzione](produzione.md).
 

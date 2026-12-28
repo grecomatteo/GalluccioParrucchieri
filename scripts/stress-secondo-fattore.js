@@ -63,7 +63,13 @@ async function secondoFattoreConAuth({ query, q, verifica }) {
   const rinnova = (refresh_token) =>
     chiama('POST', '/auth/v1/token?grant_type=refresh_token', { refresh_token });
   const iscrivi = (gettone, friendly_name) =>
-    chiama('POST', '/auth/v1/factors', { factor_type: 'totp', friendly_name }, gettone);
+    chiama(
+      'POST',
+      '/auth/v1/factors',
+      // Senza issuer Auth risponde 500: lo ricaverebbe dal site_url, che da noi è quello dell'app.
+      { factor_type: 'totp', friendly_name, issuer: 'Galluccio Parrucchieri' },
+      gettone,
+    );
   const supera = async (gettone, fattore, segreto) => {
     const sfida = await chiama('POST', `/auth/v1/factors/${fattore}/challenge`, {}, gettone);
     return chiama(
