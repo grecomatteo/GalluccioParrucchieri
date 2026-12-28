@@ -187,8 +187,8 @@ Bozze dei documenti elencati nella [specifica](../spec/tappa-6-pubblicazione.md#
 ### 9 · `feat(accesso): gli account di prova usano il server di prova`
 
 - **Area:** accesso. **Dipende da:** 5, 6. Si costruisce con due Supabase locali; quello vero arriva al passo 12.
-- **Contenuto:** secondo indirizzo pubblico nella configurazione; la scelta avviene dall'email prima dell'accesso, si conserva con la sessione e finisce all'uscita, svuotando i dati in memoria e su disco; fascia "Ambiente di prova" su ogni schermata; dati finti rigenerati ogni notte con un comando. Vale anche sul sito.
-- **Test:** nessuna richiesta all'altro server, prima e dopo il passaggio (rete registrata); chiusura forzata a metà; scaduta la sessione; stessa email con maiuscole e spazi; notifiche, calendari e collegamenti aperti dal server sbagliato; server di prova spento: chi usa il salone vero non se ne accorge.
+- **Contenuto:** secondo indirizzo pubblico nella configurazione; la scelta avviene dall'email prima dell'accesso, si conserva con la sessione e finisce all'uscita, svuotando i dati in memoria e su disco; fascia "Ambiente di prova" su ogni schermata; dati finti rigenerati ogni notte con un comando che non tocca account e sessioni, e che si sospende nei giorni della prova con lo staff. Un controllo ogni pochi minuti prova l'accesso dei due account dati agli store, li ricrea o rimette la password se servono, e avvisa se non riesce. Account separati per lo staff (un proprietario e i barbieri); quelli degli store non possono attivare il secondo fattore. Vale anche sul sito.
+- **Test:** nessuna richiesta all'altro server, prima e dopo il passaggio (rete registrata); chiusura forzata a metà; scaduta la sessione; stessa email con maiuscole e spazi; notifiche, calendari e collegamenti aperti dal server sbagliato; server di prova spento: chi usa il salone vero non se ne accorge; account degli store eliminato, password cambiata, secondo fattore richiesto a mano dall'API: entro pochi minuti si rientra come prima.
 - **Attenzione:** un cliente vero non deve mai finirci. L'elenco sono indirizzi esatti del dominio del salone, controllati da un test; chiunque altro va alla produzione.
 - **Sostituisce** l'idea di un cliente di prova in produzione, che chiedeva eccezioni in agenda, timbri, numeri e avvisi (T6-07).
 
@@ -221,13 +221,13 @@ Ordine: dominio e casella, server (12), sito ed email (13), poi gli account. Goo
 
 ### Passo 12 · Server
 
-Con la scelta di Matteo su VPS-01 e VPS-03 (i prezzi si rileggono quel giorno sul sito del fornitore), e con il suo sì a usare mgvps come **server di prova** sempre acceso, senza toccare gli altri progetti che ospita. Tutti e due si aggiornano con la stessa procedura, prima quello di prova.
+Con la scelta di Matteo su VPS-01 e VPS-03 (i prezzi si rileggono quel giorno sul sito del fornitore), e con il suo sì a usare mgvps come **server di prova** sempre acceso, senza toccare gli altri progetti che ospita. Tutti e due si aggiornano con la stessa procedura, prima quello di prova. Lì le registrazioni sono **spente in Auth**: `GOTRUE_DISABLE_SIGNUP`, oggi fisso a `'false'` in `infra/compose.yml`, diventa una variabile (PR 7), e si controlla da fuori che una registrazione venga rifiutata.
 
-Produzione: installazione come da [`produzione.md`](../guida/produzione.md), solo dati finti, 15 controlli, scansione da fuori, prova di carico con il doppio del sabato più pieno, spegnimento e riaccensione, ripristino da zero cronometrato, controllo esterno di raggiungibilità. Ogni passo che non corrisponde alla guida corregge la guida.
+Produzione: installazione come da [`produzione.md`](../guida/produzione.md), 15 controlli, dati finti solo per le prove di carico e tolti prima che il sito vada online, scansione da fuori, prova di carico con il doppio del sabato più pieno, spegnimento e riaccensione, ripristino da zero cronometrato, controllo esterno di raggiungibilità. Ogni passo che non corrisponde alla guida corregge la guida.
 
 ### Passo 13 · Sito ed email online
 
-PR 7 accesa: sito sul dominio, email vere verso Gmail e iCloud, SPF, DKIM e DMARC verificati, tracciamento di Sweego spento. Fino all'apertura il sito chiede ai motori di ricerca di non mostrarlo.
+PR 7 accesa: sito sul dominio, email vere verso Gmail e iCloud, SPF, DKIM e DMARC verificati, tracciamento di Sweego spento. Fino all'apertura il sito chiede ai motori di ricerca di non mostrarlo, e in produzione ci sono solo i contatti veri: niente listino e niente orari, quindi non si può prenotare. Le prenotazioni si provano sul server di prova; i controlli 10 e 13 di `produzione.md`, che le vogliono in produzione, si fanno in una finestra breve con un servizio di prova che poi si toglie.
 
 ### 8 · `feat(build): identificativi e profili di EAS`
 
@@ -271,13 +271,13 @@ Thread separato, `claude-opus-5-6`, effort alto: regole 10, 13, 15, 16 e 17 su a
 **Con il sì di Matteo su quella build.** Chi rivede usa gli account del server di prova. Paesi: solo Italia.
 
 - **App Store**: rilascio manuale.
-- **Google Play**: la pubblicazione gestita [non si può usare per un'app mai pubblicata](https://support.google.com/googleplay/android-developer/answer/9859654?hl=en), e senza l'approvazione aprirebbe l'app ai clienti. Quindi: 1) versione approvata sulla **prova chiusa**; 2) si accende la pubblicazione gestita; 3) si **controlla sulla console** che sia accesa; 4) solo allora la versione per tutti. La pagina di Google non dice quale stato basti: se dopo la prova chiusa non si accende, il passo 4 si sposta al giorno dell'apertura.
+- **Google Play**: la pubblicazione gestita [non si può usare per un'app mai pubblicata](https://support.google.com/googleplay/android-developer/answer/9859654?hl=en), e senza l'approvazione aprirebbe l'app ai clienti. Quindi: 1) versione approvata sulla **prova chiusa**; 2) si accende la pubblicazione gestita; 3) si **controlla sulla console** che sia accesa; 4) solo allora la versione per tutti. La pagina di Google non dice quale stato basti: se dopo la prova chiusa non si accende, **si apre con sito e iPhone** e il passo 4 si fa quel giorno: Android segue quando Google approva, e la revisione può durare sette giorni o più. Nel frattempo chi ha Android usa il sito.
 
 In caso di rifiuto: causa, correzione, risposta. Se nel frattempo cambia la build, Matteo dà un nuovo sì.
 
 ### Passo 19 · Prova con lo staff e passaggio
 
-La sequenza della [specifica](../spec/tappa-6-pubblicazione.md#il-passaggio-dalla-vecchia-app), con un foglio orario per il giorno. La prova con lo staff si fa sul server di prova. In produzione, in quest'ordine e con una riga ciascuno nel foglio:
+La sequenza della [specifica](../spec/tappa-6-pubblicazione.md#il-passaggio-dalla-vecchia-app), con un foglio orario per il giorno. La prova con lo staff si fa sul server di prova, con gli account dello staff e mai con quelli degli store, a rigenerazione dei dati sospesa. In produzione, in quest'ordine e con una riga ciascuno nel foglio:
 
 1. database ricreato dalle migrazioni, dati veri ricaricati;
 2. ogni persona dello staff si registra, riceve il ruolo, attiva il secondo fattore; poi si accende l'obbligo e si prova che tutti entrano;

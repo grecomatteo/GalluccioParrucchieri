@@ -960,7 +960,7 @@ Dalla [specifica](spec/tappa-6-pubblicazione.md) e dal [piano](piano/tappa-6-pub
 
 - **Origine:** regola 2.1(a) di Apple e requisiti di Google Play: credenziali sempre valide, anche per le parti riservate e a ogni aggiornamento, senza secondo fattore.
 - **Opzioni:** un account proprietario sempre aperto in produzione · dopo l'apertura solo un cliente e un video del gestionale · un server di prova sempre acceso, a cui l'app passa con gli account di prova.
-- **Stato:** Proposta la terza (revisione del piano, 28/12/2026): chi rivede vede tutto e nessun estraneo vede mai i dati dei clienti. La seconda non rispetta le regole di Google, e chiedeva eccezioni in agenda, timbri e numeri. **Aperto, per Matteo all'inizio della fase 3:** il sì a usare mgvps come server di prova.
+- **Stato:** Proposta la terza (revisione del piano, 28/12/2026): chi rivede vede tutto e nessun estraneo vede mai i dati dei clienti. La seconda non rispetta le regole di Google, e chiedeva eccezioni in agenda, timbri e numeri. Su quel server non ci si registra, e gli account degli store sono separati da quelli con cui prova lo staff. **Aperto, per Matteo all'inizio della fase 3:** il sì a usare mgvps come server di prova.
 
 ### T6-08 · Passaggio dalla vecchia app del salone
 

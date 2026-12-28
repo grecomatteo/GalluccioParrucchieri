@@ -218,7 +218,8 @@ Oggi un errore diventa una frase per il cliente e non lascia traccia (T1-16). Pr
 ### Server
 
 - **Produzione su una macchina separata** da quella che ospita gli altri progetti: è gratuita, Oracle può riprendersela, e un guasto là fermerebbe il salone. Proposta: Hetzner CAX11 in Germania o Finlandia con backup su Storage Box, circa 11 € al mese più IVA (VPS-01, VPS-03). Decide Matteo quando si arriva qui.
-- **Un secondo server, di prova, sempre acceso**, solo con dati inventati. Serve a chi rivede l'app per gli store ([perché](#account-per-chi-rivede-lapp)), alla prova con lo staff e a provare ogni aggiornamento prima della produzione. Basta mgvps, che per le prove va bene; installarci qualcosa chiede il sì di Matteo. I dati finti si rigenerano ogni notte, così gli appuntamenti sono sempre nei prossimi giorni.
+- **Un secondo server, di prova, sempre acceso**, solo con dati inventati. Serve a chi rivede l'app per gli store ([perché](#account-per-chi-rivede-lapp)), alla prova con lo staff e a provare ogni aggiornamento prima della produzione. Basta mgvps, che per le prove va bene; installarci qualcosa chiede il sì di Matteo. I dati finti si rigenerano ogni notte, così gli appuntamenti sono sempre nei prossimi giorni, senza toccare account e sessioni: la nostra notte è pomeriggio in California.
+- **Sul server di prova non ci si registra**: indirizzo e chiave pubblica sono nell'app, e qualcuno potrebbe metterci dati veri. Gli account li crea solo chi gestisce il server.
 - In produzione non entrano mai dati di prova, salvo quelli dei controlli prima dell'apertura: poi il database si ricrea vuoto dalle migrazioni.
 - Backup ogni notte, cifrati, su un altro fornitore o almeno un'altra macchina; un ripristino completo cronometrato prima di aprire. La chiave che cifra quelle di Apple sta solo nel gestore di password: il ripristino si prova con account che hanno il secondo fattore e con quella chiave.
 - Un controllo da fuori avvisa se il server o il sito non rispondono: gli allarmi interni non partono se è spenta la macchina.
@@ -229,6 +230,7 @@ Oggi un errore diventa una frase per il cliente e non lascia traccia (T1-16). Pr
 - File statici su Cloudflare, gratis e senza peso sul server. L'API resta sulla VPS.
 - Una rotta con un codice (`/appuntamenti/…`) risponde 200 con la sua pagina, senza cambiare indirizzo; una rotta fissa accanto (`/appuntamenti/sposta`) resta sé stessa; un indirizzo inesistente risponde 404 con la nostra pagina.
 - Intestazioni di sicurezza: politica dei contenuti senza origini in più, niente inclusione in altri siti, HTTPS obbligatorio.
+- **Prima dell'apertura** il sito è online, perché serve per aprire gli account, ma con contatti veri, nessun prezzo inventato e **prenotazioni chiuse**.
 - I motori di ricerca vedono Home, lavori, vetrina e pagine legali. Gestionale, accesso e profilo no.
 - I testi delle email di Auth si servono dal sito, in italiano e con il nostro aspetto.
 
@@ -281,8 +283,10 @@ Chi rivede deve poter vedere tutto, gestionale compreso, **a ogni aggiornamento 
 - L'app decide dall'indirizzo email, prima di mandare la password. Il passaggio svuota i dati in memoria, dura fino all'uscita e mostra sempre una fascia "Ambiente di prova": nessuno può scambiarlo per il salone vero.
 - Gli indirizzi degli account di prova si trovano dentro l'app, e va bene: chi li scoprisse, anche con la password, vedrebbe solo persone inventate. Nell'app non c'è nessuna password.
 - Si dichiara nelle note per la revisione, perché Apple (2.3.1) non ammette funzioni nascoste.
-- Entrano senza codice via email e senza secondo fattore. Password lunga, usata solo lì.
-- Note in inglese, con i passi per vedere ogni parte. Dicono anche di usare questi account e non registrarne di nuovi: una registrazione vera finisce nel salone vero.
+- Entrano senza codice via email e senza secondo fattore, **e non lo possono attivare**: chi rivede dopo troverebbe un codice. Password lunga, usata solo lì.
+- Chi rivede proverà anche "Elimina account" e il cambio password. Un controllo ogni pochi minuti ricrea l'account o rimette la password, e avvisa se l'accesso non riesce.
+- Lo staff prova l'app con **altri account**, un proprietario e i barbieri: solo lì si impara il secondo fattore.
+- Note in inglese, con i passi per vedere ogni parte. Registrarsi e accedere con Apple si può, e succede sul server vero: si chiede solo di **prenotare con l'account di prova**. Una prenotazione vera fatta per errore si annulla dall'agenda.
 
 ### Schede degli store
 
@@ -296,7 +300,7 @@ Nome, sottotitolo, descrizione, parole chiave, categoria, privacy, contatti e [i
 - L'invio parte solo dopo il sì di Matteo su quella precisa build.
 - L'approvazione non deve aprire l'app ai clienti: lo decidiamo noi.
   - **App Store**: rilascio manuale.
-  - **Google Play**: la pubblicazione gestita [non esiste per un'app mai pubblicata](https://support.google.com/googleplay/android-developer/answer/9859654?hl=en). Quindi prima si pubblica sulla prova chiusa, poi si accende la pubblicazione gestita, poi si manda la versione per tutti. **Prima dell'invio si controlla sulla console che sia accesa.** Se la console non lo permette ancora, la versione per tutti si manda solo quando il salone è pronto ad aprire.
+  - **Google Play**: la pubblicazione gestita [non esiste per un'app mai pubblicata](https://support.google.com/googleplay/android-developer/answer/9859654?hl=en). Quindi prima si pubblica sulla prova chiusa, poi si accende la pubblicazione gestita, poi si manda la versione per tutti. **Prima dell'invio si controlla sulla console che sia accesa.** Se la console non lo permette ancora, si apre con il sito e iPhone, e la versione Android per tutti si manda quel giorno: arriva quando Google approva, anche dopo una settimana o più.
 - Il sito apre per primo: le app possono comparire nei due store in momenti diversi.
 - Se arriva un rifiuto: si legge la regola citata, si corregge la causa, si risponde. Mai aggirare.
 
