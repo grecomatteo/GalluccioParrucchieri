@@ -79,6 +79,10 @@ services:
     environment:
       GOTRUE_API_HOST: 0.0.0.0
       GOTRUE_API_PORT: 9999
+      # Solo gli errori del server. Al livello normale ogni accesso scriverebbe email e indirizzo IP
+      # nei registri di Docker, che non hanno una scadenza a tempo. Gli accessi restano nel database
+      # (auth.audit_log_entries), con i 90 giorni di pulizia-registro.sh.
+      GOTRUE_LOG_LEVEL: error
       API_EXTERNAL_URL: ${API_EXTERNAL_URL}
       GOTRUE_DB_DRIVER: postgres
       GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${POSTGRES_PASSWORD}@db:5432/postgres
@@ -223,6 +227,8 @@ services:
       DATABASE_URL: postgres://supabase_storage_admin:${POSTGRES_PASSWORD}@db:5432/postgres
       STORAGE_PUBLIC_URL: ${SUPABASE_PUBLIC_URL}
       REQUEST_ALLOW_X_FORWARDED_PATH: 'true'
+      # Come Auth: al livello normale ogni foto aperta scriverebbe l'indirizzo IP di chi la guarda.
+      LOG_LEVEL: error
       # 50 MiB come supabase/config.jsonc; i file più grandi passano dagli upload a pezzi (TUS).
       FILE_SIZE_LIMIT: 52428800
       UPLOAD_SIGNED_URL_EXPIRATION_TIME: 7200
