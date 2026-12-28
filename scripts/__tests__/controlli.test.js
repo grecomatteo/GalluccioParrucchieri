@@ -49,6 +49,7 @@ suPosix('controlli.sh', () => {
         '      *database_vivo*) [ -n "$FINTO_PSQL" ] || exit 2; echo database_vivo ;;',
         '      *imposta_bot_avvisi*) [ -n "$FINTO_PSQL" ] || exit 2 ;;',
         '      *picco_errori_app*) [ -n "$FINTO_PSQL" ] || exit 2; printf "%s\\n" "$FINTO_ERRORI" ;;',
+        '      *stato_accesso_apple*) [ -n "$FINTO_PSQL" ] || exit 2; printf "%s\\n" "$FINTO_APPLE" ;;',
         '      *togli_chat_avvisi*) echo 1 ;;',
         '      *collega_chat_avvisi*) [ -n "$FINTO_COLLEGA" ] || exit 2; printf "%s\\n" "$FINTO_COLLEGA" ;;',
         '      *) [ -n "$FINTO_PSQL" ] || exit 2; printf "%s\\n" "$FINTO_PSQL" ;;',
@@ -98,6 +99,7 @@ suPosix('controlli.sh', () => {
         FINTO_CHAT_SALONE: '',
         FINTO_ORA_SALONE: '12',
         FINTO_ERRORI: '0 - 0 0 - no',
+        FINTO_APPLE: '0 0',
         FINTO_LENTO: '',
         FINTO_UPDATES: '{"ok":true,"result":[]}',
         FINTO_COLLEGA: 'collegato',
@@ -328,6 +330,35 @@ suPosix('controlli.sh', () => {
     expect(messaggi().filter((m) => m.includes('tornati pochi'))).toEqual([]);
     lancia({ FINTO_ERRORI: '30 server 30 6 avvio no' });
     expect(messaggi().at(-1)).toMatch(/il conteggio degli errori dell'app funziona di nuovo/);
+  });
+
+  describe('accesso Apple', () => {
+    test('una revoca ferma da un giorno: un avviso al tecnico, poi a posto', () => {
+      lancia({ FINTO_APPLE: '1 0', FINTO_CHAT_SALONE: '555' });
+      lancia({ FINTO_APPLE: '1 0', FINTO_CHAT_SALONE: '555' });
+      expect(messaggi()).toEqual([expect.stringMatching(/ancora collegati ad Apple: 1\./)]);
+      expect(alSalone('555')).toEqual([]);
+      lancia();
+      expect(messaggi()[1]).toMatch(/nessun account eliminato è rimasto collegato/);
+    });
+
+    test('persone senza chiave: due sono un caso, tre un allarme, che si chiude sotto la metà', () => {
+      lancia({ FINTO_APPLE: '0 2' });
+      expect(messaggi()).toEqual([]);
+      for (const n of [3, 2, 3, 2]) lancia({ FINTO_APPLE: `0 ${n}` });
+      expect(messaggi()).toEqual([expect.stringMatching(/3 persone entrate con Apple/)]);
+      lancia({ FINTO_APPLE: '0 1' });
+      expect(messaggi()[1]).toMatch(/ha di nuovo la chiave/);
+    });
+
+    test('il conteggio non risponde: lo dice, senza chiudere gli altri; con il database giù no', () => {
+      lancia({ FINTO_APPLE: '1 0' });
+      lancia({ FINTO_APPLE: '' });
+      expect(messaggi()).toHaveLength(2);
+      expect(messaggi()[1]).toMatch(/il conteggio dell'accesso Apple no/);
+      lancia({ FINTO_PSQL: '' });
+      expect(messaggi().filter((m) => /Apple/.test(m))).toHaveLength(2);
+    });
   });
 
   describe('segreto di Apple per Auth', () => {

@@ -328,7 +328,7 @@ describe('eliminaAccount', () => {
     mostraAvvisoHome(testoAccountEliminato);
     auth.signOut.mockImplementationOnce(async () => {
       // La guardia porta alla Home appena la sessione si chiude: la frase deve già esserci.
-      expect(leggiAvvisoHome()).toBe(`${testoAccountEliminato} ${testoApple}`);
+      expect(leggiAvvisoHome()).toBe(`${testoAccountEliminato}\n\n${testoApple}`);
       return { error: null };
     });
 

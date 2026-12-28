@@ -16,6 +16,14 @@ export const TEMPO_APPLE_MS = 15_000;
 /** Dai cinque tentativi in su Apple non è solo lento: errore nel registro, quindi allarme. */
 export const TENTATIVI_ALLARME = 5;
 
+/**
+ * Dopo quanti rifiuti una revoca si chiude senza un sì di Apple. Un rifiuto può voler dire che la
+ * chiave non esiste più, ma anche che un id sul server è sbagliato (TN3107): dodici tentativi sono
+ * circa venti ore, e dal quinto c'è l'allarme per correggerlo.
+ */
+export const TENTATIVI_CHIUSURA = 12;
+const RIFIUTI = ['invalid_grant', 'invalid_request'];
+
 export type Consegna = {
   utenteId: string;
   origine: Origine;
@@ -134,6 +142,12 @@ export function creaRevocheApple({ coda, apple, chiaveCifratura, log }: Dipenden
       await chiudi('rifiutata', null, r.errore);
       return true;
     }
+    if (r.tipo === 'strano') {
+      // Il codice è consumato: riprovare non serve. Se succede sempre, va cambiato il postino.
+      await chiudi('strana', null, r.errore);
+      log('errore', 'apple_risposta_strana', { origine: c.origine, errore: r.errore });
+      return true;
+    }
     if (r.configurazione)
       log('errore', 'apple_configurazione', { origine: c.origine, errore: r.errore });
     if (c.origine === 'browser') {
@@ -158,26 +172,26 @@ export function creaRevocheApple({ coda, apple, chiaveCifratura, log }: Dipenden
       return true;
     }
     const esito = await apple.revoca(r.origine, chiave);
+    // Per una chiave già revocata Apple risponde 200: un rifiuto non è mai una revoca riuscita.
     const chiusa =
-      esito.tipo !== 'temporaneo' ||
-      // Apple risponde invalid_request anche se il cliente ha già tolto l'app da solo (TN3107).
-      (esito.errore === 'invalid_request' && r.tentativi >= TENTATIVI_ALLARME);
+      esito.tipo === 'ok' || (RIFIUTI.includes(esito.errore) && r.tentativi >= TENTATIVI_CHIUSURA);
     await coda.segnaRevoca(r, chiusa);
     if (esito.tipo === 'ok') {
       log('info', 'apple_revoca', { esito: 'fatta', tentativi: r.tentativi });
       return true;
     }
-    const allarme = !chiusa && r.tentativi >= TENTATIVI_ALLARME;
+    const allarme = r.tentativi >= TENTATIVI_ALLARME;
     log(
       allarme || (esito.tipo === 'temporaneo' && esito.configurazione) ? 'errore' : 'avviso',
       'apple_revoca',
       {
-        esito: chiusa ? 'chiave_non_valida' : 'riprova',
+        esito: chiusa ? 'abbandonata' : 'riprova',
         tentativi: r.tentativi,
         errore: esito.errore,
       },
     );
-    return chiusa;
+    // Un rifiuto riguarda questa chiave: le altre si provano lo stesso.
+    return RIFIUTI.includes(esito.errore);
   }
 
   /**

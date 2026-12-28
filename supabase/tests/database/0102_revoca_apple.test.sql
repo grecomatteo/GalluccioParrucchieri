@@ -207,5 +207,36 @@ select is(private.pulisci_revoche_apple(), 1, 'dopo trenta giorni si abbandona')
 select is((select count(*)::int from private.prendi_consegne_apple(null)), 0, 'quantità mancante: niente');
 select is((select count(*)::int from private.prendi_revoche_apple(-1)), 0, 'o negativa');
 
+-- ---------------------------------------------------------------------------------------------
+-- controlli.sh, ogni cinque minuti, anche con il postino fermo
+delete from private.revoche_apple;
+delete from auth.identities where provider = 'apple';
+select tests.crea_utente('gino@example.com') as gino \gset
+select tests.crea_utente('ivo@example.com') as ivo \gset
+select tests.con_apple(:'gino', 'apple-gino') \g /dev/null
+select tests.con_apple(:'ivo', 'apple-ivo') \g /dev/null
+delete from private.consegne_apple;
+insert into private.consegne_apple (utente_id, origine, valore, consegnata_il)
+values (:'gino', 'browser', 'r.vecchia', now() - interval '5 minutes 1 second'), (:'ivo', 'browser', 'r.fresca', now());
+create function tests.stato_apple() returns text language sql as $$
+  select revoche_ferme || ' ' || senza_chiave from private.stato_accesso_apple() $$;
+select is(tests.stato_apple(), '0 0', 'niente di fermo');
+select results_eq('select valore from private.consegne_apple', array['r.fresca'], 'un valore in chiaro scaduto sparisce senza il postino');
+update auth.identities set last_sign_in_at = now() - interval '9 minutes' where user_id = :'gino';
+select is(tests.stato_apple(), '0 0', 'chi è appena entrato: lo scambio può essere in corso');
+update auth.identities set last_sign_in_at = now() - interval '11 minutes' where user_id = :'gino';
+select is(tests.stato_apple(), '0 1', 'dopo dieci minuti senza chiave si conta');
+insert into private.chiavi_apple (utente_id, origine, chiave_cifrata) values (:'gino', 'browser', tests.cifrata('gino'));
+select is(tests.stato_apple(), '0 0', 'con la chiave no, da qualunque strada sia nata');
+delete from private.chiavi_apple;
+delete from private.revoche_apple;
+update auth.identities set last_sign_in_at = now() - interval '7 days 1 second' where user_id = :'gino';
+select is(tests.stato_apple(), '0 0', 'dopo sette giorni non si conta più');
+insert into private.revoche_apple (origine, chiave_cifrata, creata_il)
+values ('iphone', tests.cifrata('x'), now() - interval '1 day 1 second'), ('iphone', tests.cifrata('y'), now() - interval '23 hours');
+select is(tests.stato_apple(), '1 0', 'una revoca ferma da più di un giorno si conta anche con zero tentativi');
+select is((select count(*)::int from unnest(array['anon', 'authenticated', 'postino']) r
+  where has_function_privilege(r, 'private.stato_accesso_apple()', 'execute')), 0, 'la chiama solo il server');
+
 select * from finish();
 rollback;

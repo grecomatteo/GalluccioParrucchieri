@@ -105,28 +105,31 @@ describe('chiamate ad Apple', () => {
 
   const gettone = (dati: object) =>
     `x.${Buffer.from(JSON.stringify(dati)).toString('base64url')}.y`;
-  for (const [nome, corpo] of [
-    ['senza id_token', { refresh_token: 'r' }],
-    ['id_token rotto', { refresh_token: 'r', id_token: 'niente' }],
+  for (const [nome, corpo, errore] of [
+    ['senza id_token', { refresh_token: 'r' }, 'senza_id_token'],
+    ['id_token rotto', { refresh_token: 'r', id_token: 'niente' }, 'id_token_non_valido'],
     [
       'per un’altra app',
       {
         refresh_token: 'r',
         id_token: gettone({ iss: 'https://appleid.apple.com', aud: 'altra', sub: 'a' }),
       },
+      'id_token_non_valido',
     ],
     [
       'da un altro emittente',
       { refresh_token: 'r', id_token: gettone({ iss: 'https://x', aud: BUNDLE, sub: 'a' }) },
+      'id_token_non_valido',
     ],
     [
       'senza chiave',
       { id_token: gettone({ iss: 'https://appleid.apple.com', aud: BUNDLE, sub: 'a' }) },
+      'senza_refresh_token',
     ],
   ] as const)
     test(`risposta 200 ${nome}: non ci si fida`, async () => {
       finto.guasta(() => ({ stato: 200, corpo }));
-      assert.equal((await apple().scambiaCodice('c')).tipo, 'rifiutato');
+      assert.deepEqual(await apple().scambiaCodice('c'), { tipo: 'strano', errore });
     });
 
   test('segreto rifiutato, server rotto, troppo lento, spento: si riprova, e l’errore non ripete niente', async () => {
@@ -187,6 +190,13 @@ describe('i due passaggi', () => {
     return { ...passi, chiuse, segnate, eventi, consegne, revoche };
   }
 
+  /** Una chiave nata con il bundle, che il Services ID non può usare. */
+  async function codiceIphoneComeChiave() {
+    const r = await apple().scambiaCodice(finto.codice('anna'));
+    assert.ok(r.tipo === 'ok');
+    return r.chiave;
+  }
+
   test('codice e chiave validi si salvano; di un altro, scaduti o già usati si scartano', async () => {
     const usato = finto.codice('anna');
     await apple().scambiaCodice(usato);
@@ -237,8 +247,8 @@ describe('i due passaggi', () => {
     const chiave = finto.chiaveBrowser('anna');
     const p = prepara([], [revoca(chiave, 1, 'browser'), revoca(chiave, 1, 'iphone')]);
     await p.revoca();
-    // La seconda ha il client sbagliato: Apple la rifiuta per sempre, si chiude.
-    assert.deepEqual(p.segnate, [true, true]);
+    // La seconda ha il client sbagliato: può essere un id sbagliato sul server, quindi si riprova.
+    assert.deepEqual(p.segnate, [true, false]);
     assert.ok(finto.revocate.includes(chiave));
 
     finto.guasta(() => ({ stato: 503 }));
@@ -254,15 +264,53 @@ describe('i due passaggi', () => {
     }
   });
 
-  test('invalid_request si riprova, ma non per sempre: il cliente può aver già tolto l’app', async () => {
-    finto.guasta(() => ({ stato: 400, corpo: { error: 'invalid_request' } }));
-    for (const [tentativi, chiusa] of [
-      [4, false],
-      [5, true],
+  test('un rifiuto si riprova per quasi un giorno, e chiudere senza un sì è un errore nel registro', async () => {
+    for (const error of ['invalid_grant', 'invalid_request']) {
+      finto.guasta(() => ({ stato: 400, corpo: { error } }));
+      for (const [tentativi, chiusa, livello] of [
+        [1, false, 'avviso'],
+        [5, false, 'errore'],
+        [11, false, 'errore'],
+        [12, true, 'errore'],
+      ] as const) {
+        const p = prepara([], [revoca('r', tentativi), revoca('altra')]);
+        await p.revoca();
+        assert.deepEqual(p.segnate, [chiusa, false], 'un rifiuto non ferma le altre');
+        assert.equal(p.eventi[0]!.livello, livello);
+      }
+    }
+  });
+
+  test('bundle sbagliato sul server: nessuna revoca persa, e corretto l’id riesce', async () => {
+    const chiave = finto.chiaveBrowser('anna');
+    const scambiata = prepara([], [revoca(chiave, 5, 'iphone')]);
+    await scambiata.revoca();
+    assert.deepEqual(scambiata.segnate, [false]);
+    assert.ok(!finto.revocate.includes(chiave));
+    const corretta = prepara([], [revoca(chiave, 6, 'browser')]);
+    await corretta.revoca();
+    assert.deepEqual(corretta.segnate, [true]);
+    // Nello scambio il codice è perso, ma resta scritto che è stato un rifiuto.
+    const p = prepara([consegna('browser', await codiceIphoneComeChiave())]);
+    await p.scambia();
+    assert.deepEqual(p.chiuse, [{ chiave: null, riprova: false }]);
+    assert.match(JSON.stringify(p.eventi), /"esito":"rifiutata".*invalid_grant/);
+  });
+
+  test('Apple dice sì ma senza dire di chi: si scarta, con un errore riconoscibile', async () => {
+    for (const [corpo, errore] of [
+      [{ refresh_token: 'r' }, 'senza_id_token'],
+      [{ refresh_token: 'r', id_token: 'a.b.c' }, 'id_token_non_valido'],
     ] as const) {
-      const p = prepara([], [revoca('r', tentativi)]);
-      await p.revoca();
-      assert.deepEqual(p.segnate, [chiusa]);
+      finto.guasta(() => ({ stato: 200, corpo }));
+      const p = prepara([consegna('iphone', 'c.1')]);
+      await p.scambia();
+      assert.deepEqual(p.chiuse, [{ chiave: null, riprova: false }]);
+      assert.deepEqual(p.eventi.at(-1), {
+        livello: 'errore',
+        evento: 'apple_risposta_strana',
+        campi: { origine: 'iphone', errore },
+      });
     }
   });
 

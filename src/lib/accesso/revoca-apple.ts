@@ -12,8 +12,9 @@ const SEGNO = 'galluccio.accesso-apple';
 const attesaRiprovaMs = 3000;
 
 /** La frase per chi deve togliere l'accesso da sé (TN3194; passi dal supporto Apple, 102571). */
+// \u200b: con il testo ingrandito l'indirizzo va a capo dopo i punti invece di uscire dallo schermo.
 export const testoApple =
-  'Per togliere il salone anche dal tuo account Apple: Impostazioni dell’iPhone, il tuo nome, Accedi con Apple, scegli Galluccio e tocca Elimina. Senza iPhone: account.apple.com, Accesso e sicurezza.';
+  'Per togliere il salone anche dal tuo account Apple: Impostazioni dell’iPhone, il tuo nome, Accedi con Apple, scegli Galluccio e tocca Elimina. Senza iPhone: account.\u200bapple.\u200bcom, Accesso e sicurezza.';
 
 async function consegna(
   sb: ClientSupabase,

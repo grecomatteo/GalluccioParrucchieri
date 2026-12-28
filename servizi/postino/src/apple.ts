@@ -37,13 +37,16 @@ const DURATA_SEGRETO_S = 5 * 60;
 const TEMPO_MASSIMO_MS = 10_000;
 
 /**
- * Come è andata una chiamata. `rifiutato`: Apple dice che quel codice o quella chiave non vale (o
- * non vale più), e riprovare non cambia niente. `temporaneo`: tutto il resto, anche un segreto
- * sbagliato (`configurazione`), che si corregge sul server e poi si riprova.
+ * Come è andata una chiamata. `rifiutato`: Apple dice che quel codice o quella chiave non vale
+ * (`invalid_grant`): scaduto, già usato, o nato con un altro `client_id` (TN3107), quindi può essere
+ * anche un id sbagliato sul server. `strano`: Apple dice sì, ma non si capisce di chi è.
+ * `temporaneo`: tutto il resto, anche un segreto sbagliato (`configurazione`), che si corregge sul
+ * server e poi si riprova.
  */
 export type EsitoApple<T = unknown> =
   | ({ tipo: 'ok' } & T)
   | { tipo: 'rifiutato'; errore: string }
+  | { tipo: 'strano'; errore: string }
   | { tipo: 'temporaneo'; errore: string; configurazione: boolean };
 
 /** `soggetto` è il codice con cui Apple identifica la persona (`sub`). */
@@ -203,10 +206,16 @@ export function creaApple(
   }
 
   /** Una risposta 200 che non dice di chi è, o che non è per noi: non ci si può fidare. */
-  const strana = {
-    tipo: 'rifiutato',
-    errore: 'risposta di Apple senza una persona riconoscibile',
-  } as const;
+  const strana = (risposta: Record<string, unknown>, di: string | null) =>
+    ({
+      tipo: 'strano',
+      errore:
+        typeof risposta.id_token !== 'string'
+          ? 'senza_id_token'
+          : di
+            ? 'senza_refresh_token'
+            : 'id_token_non_valido',
+    }) as const;
 
   return {
     async scambiaCodice(codice) {
@@ -219,7 +228,7 @@ export function creaApple(
       const chiave = r.risposta.refresh_token;
       return di && typeof chiave === 'string' && chiave
         ? { tipo: 'ok', chiave, soggetto: di }
-        : strana;
+        : strana(r.risposta, di);
     },
     async controllaChiave(chiave) {
       const r = await chiedi('/auth/token', 'browser', {
@@ -228,7 +237,7 @@ export function creaApple(
       });
       if (r.tipo !== 'ok') return r;
       const di = soggetto(r.risposta.id_token, config.client.browser);
-      return di ? { tipo: 'ok', chiave, soggetto: di } : strana;
+      return di ? { tipo: 'ok', chiave, soggetto: di } : strana(r.risposta, di);
     },
     async revoca(origine, chiave) {
       const r = await chiedi('/auth/revoke', origine, {
