@@ -659,14 +659,16 @@ Sei colonne di `impostazioni_salone`, tre per telefono (`ios_…` e `android_…
 
 ### Registro degli errori dell'app (`private.errori_app`, migrazione 0101)
 
-Quando l'app dice "qualcosa non ha funzionato" lo annota anche qui, per accorgersi dei guasti (T1-16, T6-03). Una riga dice **che cosa** (`codice`), **dove** (`schermata`), `versione` dell'app, `sistema` e `minuto`. Non dice mai chi né da quale telefono, e l'ora è arrotondata al minuto: con i secondi si potrebbe accostare al registro degli accessi, che ha email e indirizzo IP.
+Quando l'app dice "qualcosa non ha funzionato" lo annota anche qui, per accorgersi dei guasti (T1-16, T6-03). Una riga dice **che cosa** (`codice`), **dove** (`schermata`), `versione` dell'app, `sistema` e `minuto`. Non contiene dati che dicono chi è e non lo colleghiamo a nessuno, ma **non è anonimo**: chi gestisce il server ha anche il registro degli accessi, con email, indirizzo IP e ora, e in un minuto tranquillo o su una schermata dello staff le due righe potrebbero accostarsi. Per questo l'ora è al minuto e, passate le 24 ore che servono a tetti e allarme, la pulizia notturna tiene solo il giorno.
+
+La `versione` è quella **del codice in esecuzione**, che cresce a ogni aggiornamento rapido: con quella nativa un aggiornamento sbagliato non si distinguerebbe dalla build. La versione minima (0100) si confronta invece con quella nativa.
 
 `registra_errore(codice, schermata, versione, sistema)` la chiama chiunque, anche prima di entrare. Vero se annotato, falso oltre i tetti. È a perdere: l'app non aspetta e non riprova.
 
 - **Niente testi liberi.** Codice e schermata sono tipi con un elenco chiuso (`codice_errore_app`, `schermata_app`): un valore diverso è rifiutato (`22P02`). Versione e sistema hanno un formato fisso (`1.0.0`; `web`, `ios 26`, `android 16`, solo il primo numero): il resto è rifiutato con `parametri_non_validi`.
 - **Schermate**: le rotte di `src/app/` senza i gruppi e con il nome del parametro al posto del valore (`/lavori/[id]`). Una schermata nuova si aggiunge con `alter type public.schermata_app add value` nella prima migrazione utile; fino ad allora l'app manda `altra`.
-- **Tetti**: 20 al minuto per codice, 60 in tutto, 5.000 in 24 ore. Si contano senza lock, quindi tante sessioni insieme possono superarli di qualche riga, ma non si aspettano mai tra loro e non occupano le connessioni che servono a prenotare. Mai per telefono: vorrebbe dire riconoscerlo.
-- **Chi legge**: solo dal server. `private.picco_errori_app(adesso)` conta gli ultimi 15 minuti per l'[allarme](produzione.md#allarmi), senza `rete` (chi è in galleria non è un guasto). `private.pulisci_errori_app()` toglie ogni notte quelli oltre i 30 giorni.
+- **Tetti** (tutti in `private.tetti_errori_app`): 20 al minuto per codice e 60 in tutto; in 24 ore 1.000 per codice, così un guasto che si ripete non toglie posto agli altri, e 5.000 in tutto. Si contano senza lock, quindi tante sessioni insieme possono superarli di qualche riga, ma non si aspettano mai tra loro e non occupano le connessioni che servono a prenotare. Mai per telefono: vorrebbe dire riconoscerlo.
+- **Chi legge**: solo dal server. `private.picco_errori_app(adesso)` risponde alle tre domande dell'[allarme](produzione.md#allarmi): errori degli ultimi 15 minuti, senza `rete` (chi è in galleria non è un guasto); difetti nostri in 24 ore (`avvio`, `schermata_rotta`, `codice`, `risposta_illeggibile`); registro del giorno pieno. `private.pulisci_errori_app()` toglie ogni notte quelli oltre i 30 giorni e riduce al giorno quelli oltre le 24 ore.
 
 | Codice                                                                          | Che cosa è successo                                                                |
 | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |

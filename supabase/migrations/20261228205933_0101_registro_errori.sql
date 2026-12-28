@@ -1,7 +1,7 @@
 -- 0101 · Registro degli errori dell'app (T1-16, T6-03; tappa 6, PR 1).
 --
 -- L'app dice "qualcosa non ha funzionato" al cliente e, da qui, anche a noi: codice, schermata,
--- versione, sistema e minuto. Mai chi, mai da quale telefono, mai un testo libero: codice e schermata
+-- versione, sistema e minuto. Non scrive chi né da quale telefono, mai un testo libero: codice e schermata
 -- sono elenchi chiusi, versione e sistema hanno un formato fisso, e un valore diverso è rifiutato.
 -- È a perdere: se il registro è pieno o non risponde l'app non se ne accorge.
 --
@@ -50,9 +50,22 @@ create index errori_app_minuto_idx on private.errori_app (minuto, codice);
 alter table private.errori_app enable row level security;
 revoke all on table private.errori_app from public, anon, authenticated;
 comment on table private.errori_app is
-  'Errori dell''app (0101): che cosa, dove, con quale versione e sistema, in quale minuto. Nessun dato personale né del telefono. Si cancella dopo 30 giorni (private.pulisci_errori_app).';
+  'Errori dell''app (0101): che cosa, dove, con quale versione e sistema, in quale minuto. Non contiene dati che dicono chi è e non lo colleghiamo a nessuno. Dopo 24 ore resta solo il giorno, dopo 30 giorni si cancella (private.pulisci_errori_app).';
 comment on column private.errori_app.minuto is
-  'Arrotondata al minuto: con i secondi si potrebbe accostare al registro degli accessi, che ha email e indirizzo IP.';
+  'Arrotondata al minuto, e al giorno dopo le prime 24 ore: accostata al registro degli accessi, che ha email e indirizzo IP, potrebbe far capire di chi è un errore.';
+comment on column private.errori_app.versione is
+  'La versione del codice in esecuzione, che cresce anche con un aggiornamento rapido. La versione minima (0100) si confronta invece con quella nativa, scaricata dallo store.';
+
+-- I tetti, in un posto solo: li usano chi scrive e l'allarme. Quello del giorno per codice lascia posto
+-- agli altri quando uno solo si ripete per ore; quello in tutto tiene il registro sotto le 150.000 righe
+-- anche se qualcuno prova a riempirlo per un mese intero.
+create function private.tetti_errori_app(
+  out minuto_codice integer, out minuto_tutti integer, out giorno_codice integer, out giorno_tutti integer)
+language sql
+immutable
+set search_path = ''
+as $$ select 20, 60, 1000, 5000 $$;
+revoke all on function private.tetti_errori_app() from public, anon, authenticated;
 
 create function public.registra_errore(
   codice public.codice_errore_app, schermata public.schermata_app, versione text, sistema text)
@@ -62,12 +75,8 @@ security definer
 set search_path = ''
 as $$
 declare
-  -- Tetti nello stesso minuto e in 24 ore. L'ultimo tiene il registro sotto le 150.000 righe anche se
-  -- qualcuno prova a riempirlo per un mese intero.
-  per_codice constant integer := 20;
-  in_tutto constant integer := 60;
-  al_giorno constant integer := 5000;
   adesso constant timestamptz := date_trunc('minute', now());
+  pieno boolean;
 begin
   if codice is null or schermata is null
      or coalesce(versione !~ '^(0|[1-9][0-9]{0,3})(\.(0|[1-9][0-9]{0,3})){2}$', true)
@@ -78,10 +87,15 @@ begin
 
   -- Senza lock, di proposito: tante sessioni insieme possono superare il tetto di qualche riga, ma non
   -- si aspettano mai tra loro e non tengono occupate le connessioni che servono a prenotare.
-  if (select count(*) from private.errori_app e where e.minuto = adesso) >= in_tutto
-     or (select count(*) from private.errori_app e
-         where e.minuto = adesso and e.codice = registra_errore.codice) >= per_codice
-     or (select count(*) from private.errori_app e where e.minuto > adesso - interval '1 day') >= al_giorno then
+  select count(*) filter (where e.minuto = adesso) >= t.minuto_tutti
+      or count(*) filter (where e.minuto = adesso and e.codice = registra_errore.codice) >= t.minuto_codice
+      or count(*) filter (where e.codice = registra_errore.codice) >= t.giorno_codice
+      or count(*) >= t.giorno_tutti
+    into pieno
+  from private.tetti_errori_app() t
+  left join private.errori_app e on e.minuto > adesso - interval '1 day'
+  group by t.minuto_codice, t.minuto_tutti, t.giorno_codice, t.giorno_tutti;
+  if pieno then
     return false;
   end if;
 
@@ -93,28 +107,42 @@ begin
 end;
 $$;
 comment on function public.registra_errore(public.codice_errore_app, public.schermata_app, text, text) is
-  '0101: annota un errore dell''app senza dire di chi. Vero se annotato, falso oltre i tetti (20 al minuto per codice, 60 in tutto, 5000 in 24 ore). Errore: parametri_non_validi.';
+  '0101: annota un errore dell''app, senza scrivere chi. Vero se annotato, falso oltre i tetti di private.tetti_errori_app. Errore: parametri_non_validi.';
 revoke all on function public.registra_errore(public.codice_errore_app, public.schermata_app, text, text) from public;
 grant execute on function public.registra_errore(public.codice_errore_app, public.schermata_app, text, text) to anon, authenticated;
 
+-- Per l'allarme. Tre domande diverse: un guasto di tanti adesso (15 minuti); un difetto nostro, che in
+-- un salone solo può voler dire pochi errori al giorno (24 ore); il registro pieno, che da lì in poi non
+-- vede più niente e quindi non può mai dire "tutto a posto".
 create function private.picco_errori_app(
-  adesso timestamptz, out quanti integer, out codice public.codice_errore_app, out quanti_codice integer)
+  adesso timestamptz, out quanti integer, out codice public.codice_errore_app, out quanti_codice integer,
+  out difetti integer, out difetto public.codice_errore_app, out pieno text)
 language sql
 stable
 security definer
 set search_path = ''
 as $$
   with gruppi as (
-    select e.codice, count(*)::integer as n
+    select e.codice, count(*)::integer as giorno,
+      (count(*) filter (where e.minuto > adesso - interval '15 minutes'))::integer as ora,
+      e.codice in ('avvio', 'schermata_rotta', 'codice', 'risposta_illeggibile') as nostro
     from private.errori_app e
-    where e.minuto > adesso - interval '15 minutes' and e.codice <> 'rete'
+    where e.minuto > adesso - interval '1 day'
     group by e.codice
   )
-  select coalesce(sum(g.n), 0)::integer, (array_agg(g.codice order by g.n desc, g.codice))[1], coalesce(max(g.n), 0)
-  from gruppi g
+  select
+    coalesce(sum(g.ora) filter (where g.codice <> 'rete'), 0)::integer,
+    (array_agg(g.codice order by g.ora desc, g.codice) filter (where g.codice <> 'rete' and g.ora > 0))[1],
+    coalesce(max(g.ora) filter (where g.codice <> 'rete'), 0),
+    coalesce(sum(g.giorno) filter (where g.nostro), 0)::integer,
+    (array_agg(g.codice order by g.giorno desc, g.codice) filter (where g.nostro))[1],
+    case when sum(g.giorno) >= max(t.giorno_tutti) then 'tutto'
+      else (array_agg(g.codice::text order by g.giorno desc, g.codice)
+        filter (where g.codice <> 'rete' and g.giorno >= t.giorno_codice))[1] end
+  from private.tetti_errori_app() t left join gruppi g on true
 $$;
 comment on function private.picco_errori_app(timestamptz) is
-  '0101: errori dell''app degli ultimi 15 minuti e il più frequente, per l''allarme di controlli.sh. "rete" non conta: è il telefono di chi è in galleria, non un guasto.';
+  '0101: per l''allarme di controlli.sh. Errori degli ultimi 15 minuti con il più frequente ("rete" non conta: è il telefono di chi è in galleria); difetti sicuri dell''app in 24 ore; se il registro del giorno è pieno, "tutto" o il codice che ha finito il suo posto.';
 revoke all on function private.picco_errori_app(timestamptz) from public, anon, authenticated;
 
 create function private.pulisci_errori_app()
@@ -128,9 +156,15 @@ declare
 begin
   delete from private.errori_app where minuto < now() - interval '30 days';
   get diagnostics tolti = row_count;
+  -- Il minuto serve ai tetti e all'allarme, che guardano 24 ore. Dopo resta solo il giorno: così non si
+  -- accosta più al registro degli accessi.
+  update private.errori_app e
+  set minuto = date_trunc('day', e.minuto, i.fuso_orario)
+  from public.impostazioni_salone i
+  where e.minuto < now() - interval '1 day' and e.minuto <> date_trunc('day', e.minuto, i.fuso_orario);
   return tolti;
 end;
 $$;
 comment on function private.pulisci_errori_app() is
-  '0101: toglie gli errori dell''app più vecchi di 30 giorni. La lancia ogni notte pulizia-registro.sh.';
+  '0101: toglie gli errori dell''app più vecchi di 30 giorni e di quelli oltre le 24 ore tiene solo il giorno. La lancia ogni notte pulizia-registro.sh.';
 revoke all on function private.pulisci_errori_app() from public, anon, authenticated;
