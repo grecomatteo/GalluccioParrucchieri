@@ -368,7 +368,7 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** revisione critica di Home e profilo (B5). Oggi un errore nell'app (lettura fallita, salvataggio rifiutato) diventa una frase per il cliente e non lascia traccia: i guasti non si vedono.
 - **Opzioni:** nessun registro · registro locale solo in sviluppo · servizio di raccolta degli errori (per esempio Sentry o EAS Insights), con solo nome e codice dell'errore, mai dati personali né contenuti.
-- **Stato:** In corso. Proposta: la terza, scelta con la messa in produzione (tappa della build di prova). Un servizio di raccolta è un responsabile del trattamento in più da riportare nell'informativa (ST-09) e nella scheda degli store.
+- **Stato:** Deciso (tecnico, 28/12/2026) con un registro nostro nel database, senza fornitori esterni: vedi T6-03.
 
 ### T1-17 · Email già registrata nella registrazione
 
@@ -936,13 +936,13 @@ Dalla [specifica](spec/tappa-6-pubblicazione.md) e dal [piano](piano/tappa-6-pub
 
 - **Origine:** T1-16.
 - **Opzioni:** servizio esterno · registro nostro nel database · solo i rapporti di Apple e Google.
-- **Stato:** Proposta (tecnica) la seconda, più la terza per i blocchi: solo codice, schermata, versione, sistema e ora, per 30 giorni. Tetto globale e per codice, mai per telefono. Nessun fornitore in più. **Per l'informativa (ST-09):** registro tecnico senza dati che riconoscono una persona; negli store si dichiara come diagnostica non collegata.
+- **Stato:** Deciso (tecnico, 28/12/2026) con la seconda, più la terza per i blocchi. Database pronto (migrazione 0101); l'app comincia a scriverci con la PR 2 della tappa 6. Solo codice, schermata, versione, sistema (il primo numero) e minuto, per 30 giorni. Dopo 24 ore resta il giorno e non il minuto. Tetto globale e per codice, mai per telefono. Nessun fornitore in più. **Per l'informativa (ST-09):** registro tecnico per accorgersi dei guasti (legittimo interesse), 30 giorni più la durata delle copie di sicurezza; non contiene dati che dicono chi è e non lo colleghiamo a nessuno, ma non va descritto come anonimo. Negli store si dichiara come diagnostica non collegata. **Ai consulenti:** se l'invio automatico di versione e sistema chieda il consenso ([domanda 8](spec/tappa-6-pubblicazione.md#domande-ai-consulenti)).
 
 ### T6-04 · Aggiornamenti dell'app
 
 - **Origine:** specifica della tappa 6. Oggi non c'è modo di correggere in fretta né di obbligare ad aggiornare, e aggiunto dopo la prima pubblicazione non raggiungerebbe chi non aggiorna.
 - **Opzioni:** solo gli store · versione minima dal server · versione minima e correzioni senza store (`expo-updates`).
-- **Stato:** Proposta (tecnica) la terza, senza attese all'avvio. Gratis fino a 1.000 installazioni al mese. **Per l'informativa (ST-09):** Expo distribuisce anche gli aggiornamenti e a ogni richiesta riceve indirizzo IP, versione, sistema e un codice casuale dell'installazione.
+- **Stato:** Proposta (tecnica) la terza, senza attese all'avvio. Versione minima pronta nel database (migrazione 0100), che ne rifiuta una più alta di quella dichiarata pubblicata. Gratis fino a 1.000 installazioni al mese. **Per l'informativa (ST-09):** Expo distribuisce anche gli aggiornamenti e a ogni richiesta riceve indirizzo IP, versione, sistema e un codice casuale dell'installazione.
 
 ### T6-05 · Revoca dell'accesso Apple
 
