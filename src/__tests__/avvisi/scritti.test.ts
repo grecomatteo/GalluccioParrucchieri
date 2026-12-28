@@ -206,7 +206,7 @@ describe('parole', () => {
       'Fermato dopo 80 clienti · Dom 20 dicembre',
     );
     expect(testo({ ...fine, stato: 'non_inviato' })).toBe('Non inviato · Dom 20 dicembre');
-    expect(alleOre(new Date('2026-12-26T10:00:00Z'), fuso)).toBe('all’11:00');
+    expect(alleOre(new Date('2026-12-26T10:00:00Z'), fuso)).toBe('alle 11:00');
   });
 
   it('conta: nessuno, uno, tutti al limite, email che non bastano', () => {

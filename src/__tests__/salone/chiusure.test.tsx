@@ -627,7 +627,7 @@ describe('nuova chiusura', () => {
     await apri(<NuovaChiusuraPagina />);
     await fireEvent.press(await pulsanteAcceso('Chiudi 2 giorni'));
     await waitFor(() => expect(router.replace).toHaveBeenCalled());
-    expect(screen.queryByText(/Qualcosa non ha funzionato/)).toBeNull();
+    expect(screen.queryByText(/Non è andata a buon fine/)).toBeNull();
   });
 
   it('prenotazioni in arrivo proprio in quei giorni: lo dice, niente è chiuso', async () => {

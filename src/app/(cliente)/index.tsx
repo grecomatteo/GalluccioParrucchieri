@@ -156,7 +156,7 @@ export default function Home() {
         {visitatore ? (
           <PresentazionePubblica />
         ) : (
-          <Titolo livello="l">Non riesco a collegarmi.</Titolo>
+          <Titolo livello="l">La pagina non si carica.</Titolo>
         )}
         <ErroreSezione onRiprova={aggiornamento.onAggiorna} testID="errore-home" />
         <Piede contatti={undefined} />

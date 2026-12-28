@@ -274,7 +274,7 @@ export function oraDaMinuti(minuti: number): string {
   return formattaOra(Math.floor(minuti / ora), minuti % ora);
 }
 
-/** "dalle 9:30", ma "dall'1:00", "dall'8:30", "dall'11:00" (come `alleOra`). */
+/** "dalle 9:30", ma "dall'1:00" (come `alleOra`). */
 function dalleOra(minuti: number): string {
   return `d${alleOra(Math.floor(minuti / ora), minuti % ora)}`;
 }
