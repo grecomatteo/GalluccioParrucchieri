@@ -312,7 +312,7 @@ describe('profilo', () => {
 describe('notifiche del profilo', () => {
   it('promemoria con le ore del salone, avvisi che arrivano sempre, nessun avviso col permesso dato', async () => {
     await mostra(<NotificheProfilo />);
-    expect(await screen.findByText('Alle 18:00 del giorno prima')).toBeTruthy();
+    expect(await screen.findByText('Alle 18:00')).toBeTruthy();
     expect(screen.getByText('Un’ora prima')).toBeTruthy();
     expect(screen.getByText('Conferme, cambi e annullamenti')).toBeTruthy();
     expect(screen.getByText('Sempre')).toBeTruthy();
@@ -329,7 +329,7 @@ describe('notifiche del profilo', () => {
       minuti_promemoria_prima: 30,
     };
     await mostra(<NotificheProfilo />, r);
-    expect(await screen.findByText('Alle 19:30 del giorno prima')).toBeTruthy();
+    expect(await screen.findByText('Alle 19:30')).toBeTruthy();
     expect(screen.getByText('30 minuti prima')).toBeTruthy();
   });
 

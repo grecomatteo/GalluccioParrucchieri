@@ -469,11 +469,7 @@ export function ChiusureNegliOrari({
 // Pezzi comuni
 
 function Intestazione() {
-  return (
-    <View style={{ gap: tema.spazio.xxs }}>
-      <Titolo livello="m">Chiusure.</Titolo>
-    </View>
-  );
+  return <Titolo livello="m">Chiusure.</Titolo>;
 }
 
 export function Sezione({

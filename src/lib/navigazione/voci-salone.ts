@@ -37,7 +37,7 @@ export type GruppoSalone = { nome: string | null; voci: VoceSalone[] };
 
 const gruppi: readonly { nome: string | null; voci: readonly VoceSalone[] }[] = [
   {
-    nome: 'Lavoro di ogni giorno',
+    nome: 'Servizi e orari',
     voci: [
       {
         chiave: 'servizi',
@@ -68,6 +68,11 @@ const gruppi: readonly { nome: string | null; voci: readonly VoceSalone[] }[] = 
         rotta: '/salone/regole',
         barbiere: false,
       },
+    ],
+  },
+  {
+    nome: 'Quello che vedono i clienti',
+    voci: [
       {
         chiave: 'contatti',
         titolo: 'Contatti e mappa',
@@ -75,26 +80,6 @@ const gruppi: readonly { nome: string | null; voci: readonly VoceSalone[] }[] = 
         rotta: '/salone/contatti',
         barbiere: false,
       },
-      {
-        chiave: 'accessi',
-        titolo: 'Chi può entrare',
-        icona: 'scudo',
-        rotta: '/salone/accessi',
-        barbiere: false,
-      },
-      {
-        chiave: 'avvisi-telegram',
-        titolo: 'Avvisi su Telegram',
-        descrizione: 'Se le notifiche ai clienti si fermano',
-        icona: 'campanella',
-        rotta: '/salone/avvisi',
-        barbiere: false,
-      },
-    ],
-  },
-  {
-    nome: 'Clienti e contenuti',
-    voci: [
       {
         chiave: 'carta',
         titolo: 'Carta fedeltà',
@@ -116,11 +101,23 @@ const gruppi: readonly { nome: string | null; voci: readonly VoceSalone[] }[] = 
         rotta: '/salone/vetrina',
         barbiere: false,
       },
+    ],
+  },
+  {
+    nome: 'Gestione',
+    voci: [
       {
         chiave: 'numeri',
         titolo: 'Numeri del salone',
         icona: 'grafico',
         rotta: '/salone/numeri',
+        barbiere: false,
+      },
+      {
+        chiave: 'accessi',
+        titolo: 'Chi può entrare',
+        icona: 'scudo',
+        rotta: '/salone/accessi',
         barbiere: false,
       },
       {
@@ -130,6 +127,14 @@ const gruppi: readonly { nome: string | null; voci: readonly VoceSalone[] }[] = 
         icona: 'sincronizza',
         rotta: '/salone/calendari',
         barbiere: true,
+      },
+      {
+        chiave: 'avvisi-telegram',
+        titolo: 'Avvisi su Telegram',
+        descrizione: 'Se le notifiche ai clienti si fermano',
+        icona: 'campanella',
+        rotta: '/salone/avvisi',
+        barbiere: false,
       },
     ],
   },
@@ -150,7 +155,7 @@ const gruppi: readonly { nome: string | null; voci: readonly VoceSalone[] }[] = 
 
 /**
  * I gruppi di righe per un ruolo, senza gruppi vuoti. Il nome serve a cercare tra tante righe: al
- * barbiere, che ne vede una o due per gruppo, non si mostra.
+ * barbiere, che ne vede una per gruppo, non si mostra.
  */
 export function vociSalone(ruolo: Ruolo): GruppoSalone[] {
   return gruppi

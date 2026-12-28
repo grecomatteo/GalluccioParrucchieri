@@ -227,7 +227,11 @@ describe('testi della griglia', () => {
 
   it('etichette delle zone, con gli apostrofi giusti', () => {
     expect(etichettaZona({ tipo: 'pausa', da: 780, a: 840 })).toBe('Pausa dalle 13:00 alle 14:00');
-    expect(etichettaZona({ tipo: 'assenza', da: 480, a: 660 })).toBe('Assenza dall’8:00 all’11:00');
+    expect(etichettaZona({ tipo: 'assenza', da: 480, a: 660 })).toBe(
+      'Assenza dalle 8:00 alle 11:00',
+    );
+    // Con le ore solo l'una è singolare.
+    expect(etichettaZona({ tipo: 'assenza', da: 60, a: 90 })).toBe('Assenza dall’1:00 all’1:30');
     expect(etichettaZona({ tipo: 'fuori', da: 0, a: 540 })).toBeUndefined();
   });
 
@@ -254,7 +258,7 @@ describe('testi della griglia', () => {
       ],
     }).appuntamenti[0]!;
     expect(etichettaBlocco(a, 'inCorso')).toBe(
-      'Cliente, Taglio, dalle 10:30 all’11:15, in corso, fisso, fuori orario',
+      'Cliente, Taglio, dalle 10:30 alle 11:15, in corso, fisso, fuori orario',
     );
   });
 });

@@ -245,7 +245,7 @@ describe('schermata Avvisi su Telegram', () => {
     backend([{ bot, collegato_il: null }], { data: { bot: 'evil.com', codice }, error: null });
     await apri();
     fireEvent.press(await screen.findByTestId('collega-telegram'));
-    await waitFor(() => expect(screen.getByText(/Riprova/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/Il problema è nostro/)).toBeTruthy());
     expect(Linking.openURL).not.toHaveBeenCalled();
   });
 

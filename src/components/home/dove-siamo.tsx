@@ -111,6 +111,7 @@ function Orari({ salone }: { salone: DatiSalone }) {
       </Testo>
     );
   }
+  const oggi = settimana.find((g) => g.oggi)?.nome.toLowerCase();
   return (
     <View testID="orari">
       <Testo stile="riga" accessibilityRole="header" style={{ paddingBottom: tema.spazio.xs }}>
@@ -118,9 +119,12 @@ function Orari({ salone }: { salone: DatiSalone }) {
       </Testo>
       {raggruppaGiorni(settimana).map((g) => {
         const orario = g.fasce.length > 0 ? g.fasce.join(' · ') : 'Chiuso';
-        // Il gruppo di più giorni resta "Martedì – sabato": lo screen reader sente anche "oggi".
-        const giorno = g.oggi && !g.nome.includes('–') ? `${g.nome}, oggi` : g.nome;
-        const detto = g.oggi ? `${g.nome.replace(' –', ' a')}, oggi` : g.nome.replace(' –', ' a');
+        const gruppo = g.nome.includes('–');
+        const giorno = g.oggi && !gruppo ? `${g.nome}, oggi` : g.nome;
+        // In un gruppo di più giorni il colore non basta a dire quale è oggi: lo dice la riga sotto.
+        const quale = g.oggi && gruppo ? `Oggi, ${oggi}` : null;
+        const nome = gruppo ? `Da ${g.nome.toLowerCase().replace(' –', ' a')}` : giorno;
+        const detto = quale ? `${nome}, oggi è ${oggi}` : nome;
         return (
           <View
             key={g.giorno}
@@ -137,9 +141,15 @@ function Orari({ salone }: { salone: DatiSalone }) {
               borderTopColor: tema.colori.bordo,
             }}
           >
-            <Testo stile={g.oggi ? 'riga' : 'corpo'} colore={g.oggi ? 'testo' : 'testoSecondario'}>
-              {giorno}
-            </Testo>
+            <View>
+              <Testo
+                stile={g.oggi ? 'riga' : 'corpo'}
+                colore={g.oggi ? 'testo' : 'testoSecondario'}
+              >
+                {giorno}
+              </Testo>
+              {quale ? <Testo stile="secondario">{quale}</Testo> : null}
+            </View>
             <Testo
               stile={g.oggi ? 'riga' : 'corpo'}
               colore={g.oggi ? 'testo' : 'testoSecondario'}

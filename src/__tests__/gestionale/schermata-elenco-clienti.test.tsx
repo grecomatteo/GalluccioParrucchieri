@@ -198,6 +198,8 @@ it('la ricerca parte una volta sola, pulita; con una lettera valgono tutti; vuot
   await fireEvent.changeText(campo, ' ma');
   await fireEvent.changeText(campo, ' mar  ');
   expect(await screen.findByText('Nessun cliente con «mar».')).toBeOnTheScreen();
+  // Il conteggio sopra non lo ripete.
+  expect(screen.queryByText('0 clienti')).toBeNull();
   expect(richieste().map((r) => r.testo)).toEqual(['', 'mar']);
   await fireEvent.changeText(campo, '');
   expect(await screen.findByText('Anna Rossi')).toBeOnTheScreen();

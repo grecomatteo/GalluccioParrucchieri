@@ -105,7 +105,7 @@ export function rigaConferma(
   return `${a.servizio} con ${a.barbiere}, ${giornoEOraInFrase(a.inizio, fuso)}.`;
 }
 
-/** "giovedì 10 dicembre alle 17:30", "giovedì 10 dicembre all'8:30": data e ora dentro una frase. */
+/** "giovedì 10 dicembre alle 17:30", "giovedì 10 dicembre all'1:00": data e ora dentro una frase. */
 export function giornoEOraInFrase(inizio: Date, fuso: string): string {
   const p = partiNelFuso(inizio, fuso);
   return `${dataPerEsteso(p).toLowerCase()} ${alleOra(p.ore, p.minuti)}`;

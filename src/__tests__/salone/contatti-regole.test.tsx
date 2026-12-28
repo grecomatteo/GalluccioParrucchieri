@@ -455,13 +455,13 @@ describe('righe di Salone', () => {
       'orari',
       'regole',
       'contatti',
-      'accessi',
-      'avvisi-telegram',
       'carta',
       'foto',
       'vetrina',
       'numeri',
+      'accessi',
       'calendari',
+      'avvisi-telegram',
       'account',
     ]);
   });

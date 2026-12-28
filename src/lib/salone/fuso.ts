@@ -102,9 +102,9 @@ export function formattaOra(ore: number, minuti: number): string {
   return `${ore}:${String(minuti).padStart(2, '0')}`;
 }
 
-/** "alle 17:30", ma "all'1:00", "all'8:30", "all'11:00". */
+/** "alle 17:30", "alle 8:30", "alle 11:00", ma "all'1:00": con le ore solo l'una è singolare. */
 export function alleOra(ore: number, minuti: number): string {
-  return `${[1, 8, 11].includes(ore) ? 'all’' : 'alle '}${formattaOra(ore, minuti)}`;
+  return `${ore === 1 ? 'all’' : 'alle '}${formattaOra(ore, minuti)}`;
 }
 
 /** "Mercoledì 9 dicembre": la data sopra il saluto della Home. */
