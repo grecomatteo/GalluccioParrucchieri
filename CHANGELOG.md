@@ -10,8 +10,9 @@ Cosa cambia in ogni versione dell'app, scritto per chi la usa e per chi la prova
 - Quello che scrive il salone si trova in "Novità dal salone"; in "Notifiche" si sceglie cosa ricevere.
 - Senza rete, aggiornando la carta o la Home, la rotella si ferma dopo 5 secondi e l'app dice "Dati non aggiornati: controlla la connessione."
 - Gestionale: in agenda il titolo è il giorno, il menu Salone è diviso in gruppi, le Regole hanno domande semplici, i Numeri si confrontano "con la settimana prima". Il premio della carta si chiama sempre "sconto", come lo vede il cliente. Le cifre del telefono compaiono solo tra clienti con lo stesso nome.
-- Email più comode: dalla conferma "Sposta o disdici" apre proprio quell'appuntamento, e il telefono del salone si tocca per chiamare. I codici dell'accesso arrivano con lo stesso aspetto delle altre email.
-- Notifiche più chiare: quando il salone annulla si scusa e dice cosa fare, l'appuntamento fisso dice quando si comincia.
+- Email più comode: dalla conferma "Sposta o disdici" apre proprio quell'appuntamento, anche se prima bisogna accedere, e il telefono del salone si tocca per chiamare. I codici dell'accesso arrivano con lo stesso aspetto delle altre email.
+- Un appuntamento spostato ha "Vedi quello nuovo", e negli orari del salone c'è scritto qual è oggi.
+- Notifiche più chiare: al barbiere si dice l'ora nuova ("ora è domani alle 17:30"), quando il salone annulla si scusa e dice cosa fare, l'appuntamento fisso dice quando si comincia.
 
 ## 0.5.1 · Rifiniture (28 dicembre 2026)
 
