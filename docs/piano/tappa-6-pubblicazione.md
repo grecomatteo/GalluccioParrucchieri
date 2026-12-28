@@ -67,15 +67,15 @@ FASE 4   dati veri → ultimo sguardo di Matteo → revisione finale → invio
 
 **Con tempi che non dipendono da noi**
 
-| Attesa                                       | Quanto                                        | Quando conviene chiederlo                                             |
-| -------------------------------------------- | --------------------------------------------- | --------------------------------------------------------------------- |
-| Tipo di azienda e partita IVA, da Luigi      | una telefonata                                | subito: decide il resto                                               |
-| Numero D-U-N-S, gratuito                     | fino a 30 giorni                              | subito dopo. Non apre nessun account e non costa niente               |
-| Risposte dei consulenti                      | settimane                                     | appena pronte le bozze (passo D), durante la fase 1                   |
-| Listino, foto, pausa pranzo                  | dipende da Luigi                              | durante la fase 1: le foto servono alle immagini per gli store        |
-| Verifica dell'identità di Apple e Google     | da un giorno a qualche settimana              | inizio della fase 3                                                   |
-| 12 persone in prova per 14 giorni su Android | almeno 14 giorni                              | solo se l'account di Google è personale: l'account al salone lo evita |
-| Revisione degli store                        | di solito pochi giorni, di più al primo invio | fase 4                                                                |
+| Attesa                                       | Quanto                                        | Quando conviene chiederlo                                                 |
+| -------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------- |
+| Tipo di azienda e partita IVA, da Luigi      | una telefonata                                | subito: decide il resto                                                   |
+| Numero D-U-N-S, gratuito                     | fino a 30 giorni                              | subito dopo. Non apre nessun account e non costa niente                   |
+| Risposte dei consulenti                      | settimane                                     | appena pronte le bozze (passo D), durante la fase 1                       |
+| Listino, foto, pausa pranzo                  | dipende da Luigi                              | durante la fase 1: le foto servono alle immagini per gli store            |
+| Verifica dell'identità di Apple e Google     | da un giorno a qualche settimana              | inizio della fase 3                                                       |
+| 12 persone in prova per 14 giorni su Android | almeno 14 giorni                              | solo se l'account di Google è personale; con quello per organizzazioni no |
+| Revisione degli store                        | di solito pochi giorni, di più al primo invio | fase 4                                                                    |
 
 ## Fase 1: l'app come la vuole Matteo
 
