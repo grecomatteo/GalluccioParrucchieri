@@ -28,7 +28,6 @@ import { GiftIcon } from 'phosphor-react-native/src/icons/Gift';
 import { HouseIcon } from 'phosphor-react-native/src/icons/House';
 import { ImageIcon } from 'phosphor-react-native/src/icons/Image';
 import { InfoIcon } from 'phosphor-react-native/src/icons/Info';
-import { LightningIcon } from 'phosphor-react-native/src/icons/Lightning';
 import { LockSimpleIcon } from 'phosphor-react-native/src/icons/LockSimple';
 import { MagnifyingGlassIcon } from 'phosphor-react-native/src/icons/MagnifyingGlass';
 import { MapPinIcon } from 'phosphor-react-native/src/icons/MapPin';
@@ -81,7 +80,6 @@ export const icone = {
   esci: SignOutIcon,
   elimina: TrashIcon,
   orario: ClockIcon,
-  primoPosto: LightningIcon,
   chiunque: UsersIcon,
   clienti: UsersIcon,
   sincronizza: ArrowsClockwiseIcon,

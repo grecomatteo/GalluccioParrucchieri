@@ -305,8 +305,8 @@ export function erroreDelSalone(errore: unknown, contesto: ContestoErrore = {}):
   }
   return {
     azione: 'generico',
-    titolo: 'Qualcosa non ha funzionato',
-    testo: 'Riprova tra poco.',
+    titolo: 'Non è andata a buon fine',
+    testo: 'Il problema è nostro. Guarda se la modifica c’è già, poi riprova.',
     codice: typeof e.hint === 'string' && e.hint ? e.hint : 'sconosciuto',
   };
 }

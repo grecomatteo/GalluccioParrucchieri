@@ -312,7 +312,7 @@ const oraDi = (d: Date, fuso: string) => {
   return `${p.ore}:${String(p.minuti).padStart(2, '0')}`;
 };
 
-/** "alle 15:42", "all’11:00". */
+/** "alle 15:42", "all’1:00". */
 export function alleOre(d: Date, fuso: string): string {
   const p = partiNelFuso(d, fuso);
   return alleOra(p.ore, p.minuti);

@@ -302,7 +302,7 @@ describe('elenco degli appuntamenti', () => {
       pathname: '/appuntamenti/[id]',
       params: { id: PIU_AVANTI },
     });
-    await fireEvent.press(screen.getByRole('button', { name: 'Nuova prenotazione' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Prenota' }));
     expect(router.navigate).toHaveBeenCalledWith('/prenota');
     await fireEvent.press(screen.getByRole('button', { name: 'Indietro' }));
     expect(router.replace).toHaveBeenCalledWith('/profilo');
@@ -379,8 +379,7 @@ describe('dettaglio e disdetta', () => {
     parametri({ id: PROSSIMO });
     const { Contenitore } = prepara();
     await render(<Appuntamento />, { wrapper: Contenitore });
-    expect(await screen.findByRole('header', { name: 'Gio · 17:30' })).toBeTruthy();
-    expect(screen.getByText('Giovedì 10 dicembre')).toBeTruthy();
+    expect(await screen.findByRole('header', { name: 'Giovedì 10 alle 17:30.' })).toBeTruthy();
     expect(
       screen.getByText('Puoi spostarlo o disdirlo da qui fino alle 14:30 di domani.'),
     ).toBeTruthy();
@@ -587,7 +586,7 @@ describe('dettaglio e disdetta', () => {
     // Elenco letto un attimo fa, prima che l'appuntamento esistesse.
     client.setQueryData(['appuntamenti', 'miei', 'u1'], []);
     await render(<Appuntamento />, { wrapper: Contenitore });
-    expect(await screen.findByRole('header', { name: 'Gio · 17:30' })).toBeTruthy();
+    expect(await screen.findByRole('header', { name: 'Giovedì 10 alle 17:30.' })).toBeTruthy();
     expect(chiamate.filter((c) => c.tabella === 'rpc:miei_appuntamenti')).toHaveLength(1);
   });
 
@@ -762,7 +761,9 @@ describe('dettaglio e disdetta', () => {
       },
     });
     await render(<Appuntamento />, { wrapper: Contenitore });
-    expect(await screen.findByText('Lunedì 1 dicembre 2025')).toBeTruthy();
+    expect(
+      await screen.findByRole('header', { name: /^Lunedì 1 dicembre 2025 alle/ }),
+    ).toBeTruthy();
     expect(screen.getByLabelText('Barbiere: Luigi')).toBeTruthy();
     expect(screen.getByLabelText('Servizio: Sfumatura')).toBeTruthy();
   });

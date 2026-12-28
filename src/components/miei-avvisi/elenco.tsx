@@ -1,4 +1,4 @@
-// Gli avvisi ricevuti, dal più recente. Il testo si legge già qui, quindi aprire l'elenco segna letti
+// "Novità dal salone": gli avvisi ricevuti, dal più recente. Il testo si legge già qui, quindi aprire l'elenco segna letti
 // quelli mostrati; finché si resta sulla schermata tengono il punto oro, per sapere quali erano nuovi.
 import { useIsFocused } from 'expo-router';
 import { useState } from 'react';
@@ -43,9 +43,9 @@ export function ElencoMieiAvvisi({ onIndietro, onApri, onScelte }: Props) {
   return (
     <SchermataTestata
       testID="elenco-avvisi"
-      etichetta="Per te"
+      etichetta="Home"
       onIndietro={onIndietro}
-      titolo="Avvisi."
+      titolo="Novità dal salone."
     >
       {errore ? (
         <ErroreSezione
@@ -159,8 +159,8 @@ function Vuoto({ onScelte }: { onScelte: () => void }) {
     <View style={{ gap: tema.spazio.m }} testID="nessun-avviso">
       <Testo colore="testoSecondario">
         {spento
-          ? 'Qui trovi offerte e sorprese del salone, se vuoi riceverle.'
-          : 'Ancora nessun avviso.'}
+          ? 'Qui trovi le offerte e gli auguri del salone, se vuoi riceverli.'
+          : 'Ancora nessuna novità. Qui trovi le offerte e gli auguri del salone.'}
       </Testo>
       <AzioneTesto
         titolo="Scegli cosa ricevere"
@@ -175,7 +175,7 @@ function Vuoto({ onScelte }: { onScelte: () => void }) {
 /** Mentre si legge la sessione: la stessa testata dell'elenco. */
 export function ElencoAvvisiSkeleton({ onIndietro }: { onIndietro: () => void }) {
   return (
-    <SchermataTestata etichetta="Per te" onIndietro={onIndietro} titolo="Avvisi.">
+    <SchermataTestata etichetta="Home" onIndietro={onIndietro} titolo="Novità dal salone.">
       <Attesa />
     </SchermataTestata>
   );
@@ -183,7 +183,7 @@ export function ElencoAvvisiSkeleton({ onIndietro }: { onIndietro: () => void })
 
 function Attesa({ righe = 3 }: { righe?: number }) {
   return (
-    <GruppoSkeleton etichetta="Caricamento degli avvisi">
+    <GruppoSkeleton etichetta="Caricamento delle novità">
       <View style={{ gap: tema.spazio.s }} testID="attesa-avvisi">
         {Array.from({ length: righe }, (_, i) => (
           <Skeleton key={i} altezza={tema.misura.campo * 2} raggio="card" />

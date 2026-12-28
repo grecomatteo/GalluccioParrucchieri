@@ -113,8 +113,8 @@ export default function Registrazione() {
         messaggio={errore ? <AvvisoInLinea>{errore}</AvvisoInLinea> : null}
         piede={<Pulsante titolo="Crea account" onPress={invia} inCaricamento={inCorso} />}
       >
-        <Testata etichetta="Nuovo account" onIndietro={() => tornaIndietro('/accesso/email')} />
-        <Titolo livello="l">Piacere.</Titolo>
+        <Testata onIndietro={() => tornaIndietro('/accesso/email')} />
+        <Titolo livello="l">Crea il tuo account.</Titolo>
         <View style={{ flexDirection: inColonna ? 'column' : 'row', gap: tema.spazio.s }}>
           <View style={{ flex: inColonna ? undefined : 1 }}>
             <Campo

@@ -99,7 +99,7 @@ describe('testi', () => {
   it('il confronto dice con cosa e fino a quando, nell’ora del salone', () => {
     const c = { da: '2026-12-14', finoA: '2026-12-19T10:30:00+00:00', totali: totali(1, 1) };
     expect(testoConfronto('settimana', c, oggi, 'Europe/Rome')).toBe(
-      'In confronto alla settimana 14 – 20 dicembre, fino a sabato 19 dicembre all’11:30.',
+      'In confronto alla settimana 14 – 20 dicembre, fino a sabato 19 dicembre alle 11:30.',
     );
     const intero = { ...c, finoA: null };
     expect(testoConfronto('mese', { ...intero, da: '2026-10-01' }, oggi, 'Europe/Rome')).toBe(
@@ -115,7 +115,7 @@ describe('testi', () => {
     [
       '2026-04-01',
       '2026-04-10T06:30:00Z',
-      'In confronto ad aprile 2026, fino a venerdì 10 aprile all’8:30.',
+      'In confronto ad aprile 2026, fino a venerdì 10 aprile alle 8:30.',
     ],
     [
       '2026-08-01',

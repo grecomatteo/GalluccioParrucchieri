@@ -22,9 +22,9 @@ export default function LayoutMieiAvvisi() {
           contentStyle: { backgroundColor: tema.colori.sfondo },
         }}
       >
-        <Stack.Screen name="index" options={{ title: 'Avvisi' }} />
+        <Stack.Screen name="index" options={{ title: 'Novità dal salone' }} />
         <Stack.Screen name="scelte" options={{ title: 'Cosa ricevi' }} />
-        <Stack.Screen name="[id]" dangerouslySingular options={{ title: 'Avviso' }} />
+        <Stack.Screen name="[id]" dangerouslySingular options={{ title: 'Novità dal salone' }} />
       </Stack>
     </SoloCliente>
   );

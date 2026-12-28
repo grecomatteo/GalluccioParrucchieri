@@ -14,31 +14,41 @@ import {
 
 import type { Appuntamento } from './lettura';
 
-/** "Gio · 17:30": il titolo grande del dettaglio, sotto la data per esteso. */
-export function giornoEOra(inizio: Date, fuso: string): string {
+/**
+ * "Giovedì 10 alle 17:30.": il titolo grande del dettaglio, che dice tutto da solo. Fuori dal mese
+ * in corso c'è anche il mese ("Mercoledì 24 marzo alle 17:30."), e l'anno se è un altro.
+ */
+export function giornoEOra(inizio: Date, fuso: string, adesso: Date): string {
   const p = partiNelFuso(inizio, fuso);
-  return `${siglaGiorno(p.giornoSettimana)} · ${formattaOra(p.ore, p.minuti)}`;
+  const oggi = partiNelFuso(adesso, fuso);
+  const questoMese = p.anno === oggi.anno && p.mese === oggi.mese;
+  const giorno = questoMese
+    ? `${nomeGiorno(p.giornoSettimana)} ${p.giorno}`
+    : giornoEsteso(inizio, fuso, adesso);
+  return `${giorno} ${alleOra(p.ore, p.minuti)}.`;
 }
 
 /**
  * "Gio 10 · 17:30": il titolo della card del prossimo appuntamento (Home ed elenco), la barra di
  * riepilogo e "Ne hai già uno" della prenotazione. Senza il numero, un giovedì fra tre settimane
- * si leggerebbe "questo giovedì". Fuori dal mese in corso c'è anche il mese ("Mar 23 feb · 15:00"):
- * "Mar 23" da solo sembrerebbe marzo. A 320 punti va a capo prima dell'ora ("GIO 10 ·" / "17:30"):
- * lo spazio prima del puntino non si spezza.
+ * si leggerebbe "questo giovedì". Fuori dal mese in corso c'è anche il mese ("Mar 23 feb, 15:00"):
+ * "Mar 23" da solo sembrerebbe marzo. Lì il titolo va a capo prima dell'ora, e un puntino resterebbe
+ * appeso a fine riga: c'è la virgola.
  */
 export function giornoNumeroEOra(inizio: Date, fuso: string, adesso: Date): string {
   const p = partiNelFuso(inizio, fuso);
   const oggi = partiNelFuso(adesso, fuso);
-  const mese = p.anno === oggi.anno && p.mese === oggi.mese ? '' : ` ${siglaMese(p.mese)}`;
-  return `${siglaGiorno(p.giornoSettimana)} ${p.giorno}${mese}\u00a0· ${formattaOra(p.ore, p.minuti)}`;
+  const giorno = `${siglaGiorno(p.giornoSettimana)} ${p.giorno}`;
+  const ora = formattaOra(p.ore, p.minuti);
+  if (p.anno === oggi.anno && p.mese === oggi.mese) return `${giorno}\u00a0· ${ora}`;
+  return `${giorno} ${siglaMese(p.mese)}, ${ora}`;
 }
 
 /** "feb": le sigle italiane dei mesi sono le prime tre lettere (gen, feb, ... dic). */
 const siglaMese = (mese: number) => nomeMese(mese).slice(0, 3);
 
 /**
- * "Giovedì 10 dicembre": sopra il titolo del dettaglio e nell'etichetta delle righe. Con `adesso`,
+ * "Giovedì 10 dicembre": nell'etichetta delle righe. Con `adesso`,
  * un giorno di un altro anno prende l'anno ("Giovedì 24 dicembre 2025").
  */
 export function giornoEsteso(inizio: Date, fuso: string, adesso?: Date): string {

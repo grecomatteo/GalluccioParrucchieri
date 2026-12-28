@@ -56,9 +56,9 @@ export function useOrePromemoria() {
   });
 }
 
-/** "Alle 18:00 del giorno prima". */
+/** "Alle 18:00": sta sotto "Il giorno prima". */
 export function testoGiornoPrima(ore: OrePromemoria): string {
-  return `Alle ${ore.giornoPrima} del giorno prima`;
+  return `Alle ${ore.giornoPrima}`;
 }
 
 /** "Un’ora prima", "Due ore prima", "30 minuti prima", "1 ora e 30 minuti prima". */

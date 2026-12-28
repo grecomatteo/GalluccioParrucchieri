@@ -27,14 +27,14 @@ type Props = {
   avviso?: ReactNode;
   /** Titolo, carta e frase. Riceve la larghezza della carta. */
   carta: (larghezza: number) => ReactNode;
-  /** Il titolo dell'elenco. */
-  titoloElenco: ReactElement;
+  /** Il titolo dell'elenco; niente se la pagina ha un errore solo, che vale per tutto. */
+  titoloElenco: ReactElement | undefined;
   /** Al posto della carta c'è la sagoma: niente da raggiungere con Tab. */
   inAttesa: boolean;
   tagli: Appuntamento[];
   riga: ListRenderItem<Appuntamento>;
   /** Al posto delle righe: sagome, errore o "nessun taglio". */
-  senzaTagli: ReactElement;
+  senzaTagli: ReactElement | undefined;
   aggiorna?: { inCorso: boolean; onAggiorna: () => void };
 };
 

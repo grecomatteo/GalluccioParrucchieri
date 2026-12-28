@@ -14,7 +14,7 @@ import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
 import { SchermataTestata } from '@/components/schermata-testata';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Etichetta, Testo } from '@/components/testo';
+import { Testo } from '@/components/testo';
 import {
   comeContattare,
   comeRiprenotare,
@@ -22,7 +22,6 @@ import {
   fraseLimite,
   frasePostoLiberato,
   giornoEOra,
-  giornoEsteso,
   modificabile,
   siPuoSpostare,
   statoTesto,
@@ -235,8 +234,7 @@ function Contenuto({
       testID="dettaglio-appuntamento"
       etichetta={etichetta}
       onIndietro={onIndietro}
-      sopraIlTitolo={<Etichetta>{giornoEsteso(a.inizio, fuso, adesso)}</Etichetta>}
-      titolo={giornoEOra(a.inizio, fuso)}
+      titolo={giornoEOra(a.inizio, fuso, adesso)}
       piede={piede}
     >
       {stato ? (
