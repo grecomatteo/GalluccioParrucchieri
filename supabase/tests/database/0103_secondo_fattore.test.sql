@@ -269,6 +269,9 @@ select throws_ok('select public.elimina_account()', '42501', 'Serve il secondo f
 -- Chi ce l'ha e da quando
 select tests.come_amministratore();
 select tests.attiva_fattore(:'bruno') as fattore_bruno \gset
+-- Un'attivazione lasciata a metà non conta.
+insert into auth.mfa_factors (id, user_id, factor_type, status, secret, created_at, updated_at)
+  values (gen_random_uuid(), :'carla', 'totp', 'unverified', 'SEGRETO', now(), now());
 update auth.mfa_factors set created_at = '2026-12-01 10:00+01' where id = :'fattore_bruno';
 select tests.con(:'olga', :'olga2', 'aal2');
 select results_eq('select email, secondo_fattore_dal is not null from public.staff() order by email',
@@ -283,6 +286,9 @@ select tests.come_amministratore();
 update auth.users set encrypted_password = 'vecchia', recovery_token = 'rec', email_change = 'ladro@test.it', email_change_token_new = 'x' where id = :'bruno';
 insert into private.registrazioni_da_completare (utente_id, password_tolta, confermata_il) values (:'bruno', 'vecchia', now());
 insert into auth.one_time_tokens (id, user_id, token_type, token_hash, relates_to) values (gen_random_uuid(), :'bruno', 'recovery_token', 'h', 'bruno@test.it');
+insert into private.destinatari_avvisi (utente_id, chat_id) values (:'bruno', 4242);
+insert into auth.flow_state (id, user_id, provider_type, authentication_method) values (gen_random_uuid(), :'bruno', 'google', 'oauth');
+insert into auth.webauthn_credentials (user_id, credential_id, public_key) values (:'bruno', '\x01', '\x02');
 select tests.con(:'bruno', :'bruno2', 'aal2');
 select throws_ok(format('select public.azzera_secondo_fattore(%L)', :'carla'), '42501', null, 'un barbiere non azzera nessuno');
 select tests.con(:'olga', :'olga2', 'aal2');
@@ -295,8 +301,10 @@ select tests.come_amministratore();
 select is((select count(*)::int from auth.sessions where user_id = :'bruno') + (select count(*)::int from auth.mfa_factors where user_id = :'bruno')
   + (select count(*)::int from auth.one_time_tokens where user_id = :'bruno') + (select count(*)::int from public.dispositivi_notifiche where utente_id = :'bruno')
   + (select count(*)::int from private.calendari_collegati where persona_id = :'bruno')
+  + (select count(*)::int from private.destinatari_avvisi where utente_id = :'bruno')
+  + (select count(*)::int from auth.flow_state where user_id = :'bruno') + (select count(*)::int from auth.webauthn_credentials where user_id = :'bruno')
   + (select count(*)::int from private.registrazioni_da_completare where utente_id = :'bruno'), 0,
-  'non resta niente: sessioni, fattori, codici, telefoni, calendari, password messa da parte');
+  'non resta niente: sessioni, fattori, codici, telefoni, calendari, chat, accessi a metà, password messa da parte');
 select results_eq(format('select encrypted_password::text, recovery_token::text, email_change::text, email_change_token_new::text from auth.users where id = %L', :'bruno'),
   $$values (null::text, '', '', '')$$, 'password da rifare, nessun codice in viaggio');
 select is(tests.poteri(:'bruno', :'bruno2', 'aal2'), false, 'il gettone già emesso non vale più niente');
