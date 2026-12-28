@@ -11,6 +11,10 @@
 #               registro della migrazione 0101, senza quelli dei telefoni senza rete)
 #   segreto_apple  il segreto di Apple per Auth scade entro 30 giorni o è già scaduto
 #               (SUPABASE_AUTH_EXTERNAL_APPLE_SECRET, dura al massimo sei mesi)
+#   errori_difetti   difetti sicuri dell'app nelle ultime 24 ore, anche pochi (ERRORI_APP_DIFETTI,
+#               predefinita 5). Questi due si chiudono sotto la metà della soglia: niente altalena
+#   errori_pieno     il registro degli errori ha finito il posto del giorno e non vede più niente
+#   errori_conteggio il database risponde ma il conteggio degli errori no
 #   disco       spazio libero sotto il 15% (cartella CONTROLLI_DISCO, predefinita /)
 #   errore_*    un evento di livello "errore" nel registro del postino degli ultimi 10 minuti, o
 #               tetto_email (tetto giornaliero delle email del postino pieno)
@@ -39,6 +43,7 @@ STATO="${CONTROLLI_STATO:-/var/lib/galluccio-controlli}"
 DISCO="${CONTROLLI_DISCO:-/}"
 CODA_MINUTI="${CODA_MINUTI:-15}"
 ERRORI_APP_SOGLIA="${ERRORI_APP_SOGLIA:-30}"
+ERRORI_APP_DIFETTI="${ERRORI_APP_DIFETTI:-5}"
 RIPETI_SECONDI=21600
 # Un problema del salone è chiuso dopo 15 minuti di calma: niente raffiche "ferme / ripartite".
 CALMA_SECONDI=900
@@ -57,6 +62,7 @@ SILENZIO_ALLE="${SILENZIO_ALLE:-8}"
 case "$QUOTA" in '' | *[!0-9]* | 0) echo "SWEEGO_EMAIL_AL_GIORNO deve essere un intero positivo: '$QUOTA'" >&2; exit 1 ;; esac
 case "$CODA_MINUTI" in '' | *[!0-9]*) echo "CODA_MINUTI deve essere un intero: '$CODA_MINUTI'" >&2; exit 1 ;; esac
 case "$ERRORI_APP_SOGLIA" in '' | *[!0-9]* | 0) echo "ERRORI_APP_SOGLIA deve essere un intero positivo: '$ERRORI_APP_SOGLIA'" >&2; exit 1 ;; esac
+case "$ERRORI_APP_DIFETTI" in '' | *[!0-9]* | 0) echo "ERRORI_APP_DIFETTI deve essere un intero positivo: '$ERRORI_APP_DIFETTI'" >&2; exit 1 ;; esac
 for _ora in "$SILENZIO_DALLE" "$SILENZIO_ALLE"; do
   printf '%s' "$_ora" | grep -Eqx '[0-9]|1[0-9]|2[0-3]' ||
     { echo "AVVISI_SILENZIO_DALLE e AVVISI_SILENZIO_ALLE devono essere ore da 0 a 23: '$_ora'" >&2; exit 1; }
@@ -335,6 +341,7 @@ case "$salute" in "running healthy" | "running starting") ;; *)
     "le notifiche ai clienti sono ferme. Il tecnico riceve lo stesso avviso. Se hai appuntamenti a breve, conviene avvisare i clienti a voce." ;;
 esac
 
+database_giu=""
 # 2. Coda ed email del giorno, con una sola query. Messaggio più vecchio da spedire: in attesa e
 #    già dovuto, oppure preso e mai chiuso (dopo 10 minuti torna in coda da solo). Gli avvisi ai
 #    clienti partono dopo i messaggi di servizio, anche migliaia per volta: contano solo se sono in
@@ -368,18 +375,40 @@ if printf '%s' "$numeri" | grep -Eqx '[0-9]+ [0-9]+'; then
 else
   # Coda ed email non si sono potute guardare: restano come erano, senza un falso "tutto a posto".
   presenti="${presenti}coda email "
+  database_giu=1
   problema database "il database non risponde ai controlli. Guarda 'compose.sh ps' e 'compose.sh logs db'."
 fi
 
-# 2b. Errori dell'app (0101): "<quanti> <codice più frequente> <quanti di quel codice>". Il codice viene
-#     da un elenco chiuso. Al salone non si dice niente: non può farci nulla.
-if errori_app="$(sql "select quanti || ' ' || coalesce(codice::text, '-') || ' ' || quanti_codice from private.picco_errori_app(now())")" &&
-  printf '%s' "$errori_app" | grep -Eqx '[0-9]+ [a-z_-]+ [0-9]+'; then
+# 2b. Errori dell'app (0101): "<quanti> <il più frequente> <quanti di quello> <difetti in 24 ore> <il
+#     difetto più frequente> <pieno: no, tutto o un codice>". I codici vengono da un elenco chiuso. Al
+#     salone non si dice niente: non può farci nulla.
+# soglia_di <problema> <soglia>: se il problema è già aperto si chiude solo sotto la metà.
+soglia_di() { if [ -f "$STATO/$1" ]; then echo $((($2 + 1) / 2)); else echo "$2"; fi; }
+GUIDA_ERRORI="Cosa fare: 'Se l'app segnala errori' in docs/guida/produzione.md."
+if errori_app="$(sql "select concat_ws(' ', quanti, coalesce(codice::text, '-'), quanti_codice, difetti, coalesce(difetto::text, '-'), coalesce(pieno, 'no')) from private.picco_errori_app(now())")" &&
+  printf '%s' "$errori_app" | grep -Eqx '[0-9]+ [a-z_-]+ [0-9]+ [0-9]+ [a-z_-]+ [a-z_]+'; then
   set -- $errori_app
-  [ "$1" -lt "$ERRORI_APP_SOGLIA" ] ||
-    problema errori_app "$1 errori dell'app negli ultimi 15 minuti, soprattutto '$2' ($3). Cosa fare: 'Se l'app segnala errori' in docs/guida/produzione.md."
+  if [ "$1" -ge "$(soglia_di errori_app "$ERRORI_APP_SOGLIA")" ]; then
+    problema errori_app "$1 errori dell'app negli ultimi 15 minuti, soprattutto '$2' ($3). $GUIDA_ERRORI"
+  elif [ "$6" != no ]; then
+    # Con il registro pieno "pochi errori" vuol dire solo che non se ne scrivono più.
+    presenti="${presenti}errori_app "
+  fi
+  [ "$4" -lt "$(soglia_di errori_difetti "$ERRORI_APP_DIFETTI")" ] ||
+    problema errori_difetti "$4 difetti dell'app nelle ultime 24 ore, soprattutto '$5'. $GUIDA_ERRORI"
+  case "$6" in
+    no) ;;
+    tutto) problema errori_pieno "il registro degli errori dell'app è pieno per oggi: un guasto lungo o un abuso, e finché dura non se ne vedono altri. $GUIDA_ERRORI" ;;
+    *) problema errori_pieno "il registro degli errori dell'app ha finito il posto del giorno per '$6': un guasto lungo o un abuso. $GUIDA_ERRORI" ;;
+  esac
 else
-  presenti="${presenti}errori_app "
+  presenti="${presenti}errori_app errori_difetti errori_pieno "
+  # Con il database giù lo dice già il controllo 2.
+  if [ -n "$database_giu" ]; then
+    presenti="${presenti}errori_conteggio "
+  else
+    problema errori_conteggio "il database risponde ma il conteggio degli errori dell'app no: manca la migrazione 0101 o è cambiata private.picco_errori_app."
+  fi
 fi
 
 # 2c. Segreto di Apple per Auth: un JWT, la scadenza è nel secondo pezzo. Scaduto, nessuno entra più
@@ -443,6 +472,9 @@ for file in "$STATO"/*; do
     email) a_posto "è cominciato un giorno nuovo per la quota delle email" ;;
     errori_app) a_posto "gli errori dell'app sono tornati pochi" ;;
     segreto_apple) a_posto "il segreto di Apple è stato rinnovato" ;;
+    errori_difetti) a_posto "i difetti dell'app nelle ultime 24 ore sono tornati pochi" ;;
+    errori_pieno) a_posto "il registro degli errori dell'app ha di nuovo posto" ;;
+    errori_conteggio) a_posto "il conteggio degli errori dell'app funziona di nuovo" ;;
     disco) a_posto "lo spazio su disco è tornato sopra il 15%" ;;
     *) rm -f "$file" ;;
   esac

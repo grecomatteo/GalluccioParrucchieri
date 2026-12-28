@@ -20,6 +20,7 @@ select tests.come(:'luigi');
 select throws_ok($$select * from private.errori_app$$, '42501', null, 'nemmeno il proprietario legge il registro');
 select throws_ok($$select private.picco_errori_app(now())$$, '42501', null, 'né il conteggio per l''allarme');
 select throws_ok($$select private.pulisci_errori_app()$$, '42501', null, 'né la pulizia');
+select throws_ok($$select * from private.tetti_errori_app()$$, '42501', null, 'né i tetti');
 select tests.come_amministratore();
 
 select results_eq($$select codice::text, schermata::text, versione, sistema from private.errori_app order by id$$,
@@ -28,7 +29,7 @@ select results_eq($$select codice::text, schermata::text, versione, sistema from
 select results_eq($$select attname::text collate "C" from pg_attribute where attrelid = 'private.errori_app'::regclass and attnum > 0 and not attisdropped order by 1$$,
   array['codice', 'id', 'minuto', 'schermata', 'sistema', 'versione'] collate "C", 'e nient''altro: nessuna colonna dice chi');
 select is((select count(*)::int from private.errori_app where minuto <> date_trunc('minute', minuto)), 0,
-  'l''ora è al minuto: con i secondi si potrebbe accostare al registro degli accessi');
+  'l''ora è al minuto, mai più precisa');
 
 -- Testi liberi e valori assurdi: rifiutati, non accorciati né salvati altrove.
 delete from private.errori_app;
@@ -75,32 +76,53 @@ select is((select count(*)::int from private.errori_app), 60, 'nel registro ce n
 update private.errori_app set minuto = minuto - interval '1 minute';
 select is(pg_temp.manda('server', 1), 1, 'il minuto dopo si riparte');
 
--- Tetto del giorno: un abuso che dura ore non riempie il disco.
+-- Tetti del giorno: un guasto o un abuso che dura ore non riempie il disco, e un codice solo non
+-- toglie posto agli altri.
+create function pg_temp.passati(codice text, quante integer, fa interval default '1 hour') returns void language sql as $$
+  insert into private.errori_app (minuto, codice, schermata, versione, sistema)
+  select date_trunc('minute', now()) - fa, codice::public.codice_errore_app, '/', '1.0.0', 'ios 26' from generate_series(1, quante);
+$$;
+create function pg_temp.allarme() returns text language sql as $$
+  select concat_ws(' ', quanti, coalesce(codice::text, '-'), quanti_codice, difetti, coalesce(difetto::text, '-'), coalesce(pieno, 'no'))
+  from private.picco_errori_app(now());
+$$;
 delete from private.errori_app;
-insert into private.errori_app (minuto, codice, schermata, versione, sistema)
-select date_trunc('minute', now()) - interval '1 hour', 'server', '/', '1.0.0', 'ios 26' from generate_series(1, 4999);
-select is(pg_temp.manda('rete', 3), 1, 'il cinquemillesimo in 24 ore passa, quelli dopo no');
+select pg_temp.passati('rete', 999);
+select is(pg_temp.manda('rete', 3), 1, 'il millesimo dello stesso codice in 24 ore passa, quelli dopo no');
+select is(pg_temp.manda('server', 1), 1, 'ma un altro codice entra ancora');
+select is(pg_temp.allarme(), '1 server 1 0 - no', 'allarme: "rete" che ha finito il posto non è un guasto');
+select pg_temp.passati('server', 999);
+select is(pg_temp.manda('server', 1), 0, 'mille di server in un giorno: basta');
+select is(pg_temp.allarme(), '1 server 1 0 - server', 'allarme: server non si scrive più, e l''allarme lo sa');
+select pg_temp.passati(c, 1000) from unnest(array['tempo_scaduto', 'accesso']) c;
+select pg_temp.passati('sessione', 999);
+select is(pg_temp.manda('avvio', 3), 1, 'il cinquemillesimo in tutto passa, quelli dopo no');
+update private.errori_app set minuto = minuto - interval '2 hours';
+select is(pg_temp.allarme(), '0 - 0 1 avvio tutto', 'allarme: pieno e senza righe recenti, zero non vuol dire "a posto"');
 update private.errori_app set minuto = minuto - interval '1 day';
 select is(pg_temp.manda('rete', 1), 1, 'il giorno dopo si riparte');
+select is(pg_temp.allarme(), '0 - 0 0 - no', 'e l''allarme torna libero');
 
--- Conteggio per l'allarme: gli ultimi 15 minuti, senza i telefoni che erano senza rete.
+-- Allarme: gli ultimi 15 minuti senza i telefoni che erano senza rete, e i difetti nostri in 24 ore.
 delete from private.errori_app;
-select results_eq($$select quanti, codice::text, quanti_codice from private.picco_errori_app(now())$$, $$values (0, null::text, 0)$$, 'allarme: registro vuoto');
-insert into private.errori_app (minuto, codice, schermata, versione, sistema)
-select date_trunc('minute', now()) - make_interval(mins => m), c::public.codice_errore_app, '/', '1.0.0', 'ios 26'
-from (values ('server', 0, 7), ('server', 14, 1), ('schermata_rotta', 3, 5), ('rete', 1, 50), ('server', 16, 40)) x (c, m, quante), generate_series(1, x.quante);
-select results_eq($$select quanti, codice::text, quanti_codice from private.picco_errori_app(now())$$, $$values (13, 'server', 8)$$,
-  'allarme: 13 guasti negli ultimi 15 minuti, il più frequente è server; "rete" e i più vecchi non contano');
+select is(pg_temp.allarme(), '0 - 0 0 - no', 'allarme: registro vuoto');
+select pg_temp.passati(c, quante, make_interval(mins => m))
+from (values ('server', 0, 7), ('server', 14, 1), ('schermata_rotta', 3, 5), ('rete', 1, 50), ('server', 15, 40),
+  ('avvio', 600, 6), ('codice', 1439, 2), ('codice', 1440, 100)) x (c, m, quante);
+select is(pg_temp.allarme(), '13 server 8 13 avvio no',
+  'allarme: 13 guasti in 15 minuti, soprattutto server; 13 difetti in 24 ore, soprattutto avvio; i confini esclusi');
 
--- Pulizia: 30 giorni, a cavallo del confine.
+-- Pulizia: 30 giorni, a cavallo del confine; oltre le 24 ore resta solo il giorno del salone.
 delete from private.errori_app;
 insert into private.errori_app (minuto, codice, schermata, versione, sistema)
 select date_trunc('minute', now()) - e, 'server', '/', '1.0.0', 'ios 26'
-from unnest(array[interval '0', interval '29 days 23 hours', interval '30 days 1 minute', interval '400 days']) e;
+from unnest(array[interval '0', interval '23 hours 59 minutes', interval '1 day 1 minute', interval '28 days', interval '30 days 1 minute', interval '400 days']) e;
 select is(private.pulisci_errori_app(), 2, 'pulizia: via quelli oltre i 30 giorni');
-select is((select count(*)::int from private.errori_app), 2, 'pulizia: gli altri restano');
+select results_eq($$select minuto from private.errori_app order by minuto desc$$,
+  $$select date_trunc('minute', now()) - e from unnest(array[interval '0', interval '23 hours 59 minutes']) e
+    union all select date_trunc('day', now() - e, 'Europe/Rome') from unnest(array[interval '1 day 1 minute', interval '28 days']) e
+    order by 1 desc$$, 'pulizia: nelle prime 24 ore il minuto, poi solo il giorno');
 select is(private.pulisci_errori_app(), 0, 'pulizia: la seconda volta non c''è niente');
-
 select is_empty($$select conname from pg_constraint where conrelid = 'private.errori_app'::regclass and contype = 'f'$$,
   'il registro non è collegato a nessun''altra tabella');
 
