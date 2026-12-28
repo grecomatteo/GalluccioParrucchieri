@@ -193,6 +193,12 @@ Le foto stanno nel bucket di Storage **`salone-pubblico`**, cartella `barbieri/`
 
 L'app chiede le foto **in misura ridotta** con `/storage/v1/render/image/public/salone-pubblico/<percorso>?width=…&height=…`: la trasformazione (imgproxy) toglie anche i metadati EXIF. È accesa in produzione (`infra/compose.yml`) e in locale (`supabase/config.jsonc`, `image_transformation`).
 
+**Le foto vere dei barbieri** sono ritratti di persone e stanno fuori dalla repo, dove una foto non si cancella più se qualcuno cambia idea. Matteo ha riferito il loro consenso il 28/12/2026 (T3-22). Sono già ritagliate quadrate, con i visi della stessa grandezza e gli occhi alla stessa altezza (al 47% dall'alto), nella cartella del progetto `foto-barbieri/`: un file per barbiere con il nome mostrato nell'app (`luigi-g.webp`, `vincenzo-v.webp`, `vincenzo-i.webp`, `emanuele-i.webp`).
+
+- **In locale**: `npm run db:foto -- <cartella>` (`scripts/foto-barbieri.js`) le carica nello Storage e le mette nelle schede. Si ripete dopo ogni `npm run db:reset`.
+- **Nelle schermate**: `FOTO_BARBIERI=<cartella> npm run schermate`. Senza, come in CI, tre barbieri hanno una foto finta e uno le iniziali.
+- **In produzione**: le carica il proprietario dal gestionale (Salone, Barbieri), prima di aprire ai clienti ([lista dei controlli](produzione.md#controlli-prima-di-aprire-ai-clienti)). Da lì ognuno si cambia o si toglie, e il file vecchio si cancella davvero.
+
 Il bucket lo crea la **migrazione**, così è uguale in locale, in CI e in produzione. In locale `supabase/config.jsonc` lo dichiara di nuovo solo per caricare le foto di prova (`supabase/foto-di-prova/barbieri/`; dalla 0.2.0 il seed non le assegna a nessun barbiere, si collegano a mano per provarle); limiti e tipi devono restare uguali alla migrazione, e la prova di robustezza lo controlla. La tabella `storage.buckets` la crea il servizio Storage: la CLI la prepara già con `db start`, in produzione le migrazioni si lanciano con lo stack avviato (se manca, la 0013 si ferma con un errore chiaro).
 
 ### `appuntamenti`
@@ -977,6 +983,7 @@ Serve **Docker Desktop** acceso (vedi [sviluppo locale](sviluppo-locale.md)).
 | `npm run db:stress`                        | prova di robustezza: sessioni in parallelo, dati casuali, invarianti                                                                  |
 | `node scripts/controllo-push.js database`  | tutte le prove con il database, come l'hook pre-push; le lunghe già passate sugli stessi file e sullo stesso database non si ripetono |
 | `npm run db:migrazione -- nome`            | crea un nuovo file di migrazione vuoto con il timestamp giusto                                                                        |
+| `npm run db:foto -- cartella`              | in locale: mette le foto dei barbieri, un file per nome (`luigi-g.webp`), nello Storage e nelle schede                                |
 | `npm run db:staff -- email ruolo [scheda]` | in locale: rende un account proprietario, barbiere (collegato alla scheda) o `nessuno`                                                |
 
 Con lo stack avviato: Studio (pannello) su <http://127.0.0.1:54323>, API su <http://127.0.0.1:54321>, Postgres su `127.0.0.1:54322` (utente e password `postgres`), email di prova (casella locale che raccoglie tutte le email inviate) su <http://127.0.0.1:54324>. Sono valori solo locali: in produzione nessuno di questi è pubblico.

@@ -54,6 +54,7 @@ const adesso = new Date('2026-12-09T09:41:00+01:00');
 // tastiera aperta, zoom): ogni schermata si prova su ognuno.
 const { dispositivi: grandezze } = require('./dispositivi');
 const { fuoriCentro, misuraCentratura, provaCentratura } = require('./centratura');
+const { fotoDi, nomeFile } = require('./foto-barbieri');
 
 // ---------------------------------------------------------------------------------------------
 // Dati di prova del backend
@@ -105,6 +106,16 @@ const orariSalone = Array.from({ length: 7 }, (_, i) => {
   return fascia && { giorno: giorno.toISOString().slice(0, 10), ...fascia };
 }).filter(Boolean);
 
+// Le foto vere dei barbieri non stanno nella repo: si danno con FOTO_BARBIERI=<cartella> quando
+// serve guardarle (stessi nomi di `npm run db:foto`). Senza, come in CI, tre hanno una foto finta e
+// l'ultimo le iniziali, così si provano tutti e due i casi.
+const cartellaFoto = process.env.FOTO_BARBIERI;
+function percorsoFoto(nome, i, tutti) {
+  if (!cartellaFoto) return i < tutti.length - 1 ? `barbieri/${nomeFile(nome)}.webp` : null;
+  const file = fotoDi(cartellaFoto, nome);
+  return file ? `barbieri/${path.basename(file)}` : null;
+}
+
 // I barbieri del salone (Matteo, 11/12/2026): nome e iniziale del cognome, senza specialità
 // (decisione T1-20: la colonna resta vuota). Il nome mostrato è quello scritto nel database.
 const barbieri = [
@@ -136,7 +147,7 @@ const barbieri = [
     foto_percorso: null,
     attivo: true,
   },
-];
+].map((b, i, tutti) => ({ ...b, foto_percorso: percorsoFoto(b.nome, i, tutti) }));
 
 // La settimana tipo di base del salone (gli orari di sopra) e dei barbieri, e un periodo del
 // salone per Natale, come li leggono gli orari del gestionale (schermata 38).
@@ -2978,6 +2989,13 @@ async function backendFinto(contesto, stato, ruolo, inSospeso) {
 
     // Storage: le foto in misura ridotta, il caricamento e la cancellazione.
     if (url.pathname.startsWith('/storage/v1/render/image/')) {
+      const barbiere = /\/salone-pubblico\/barbieri\/([\w-]+\.\w+)$/.exec(url.pathname)?.[1];
+      if (cartellaFoto && barbiere) {
+        return route.fulfill({
+          headers: { 'access-control-allow-origin': '*' },
+          path: path.join(cartellaFoto, barbiere),
+        });
+      }
       return route.fulfill({
         contentType: 'image/svg+xml',
         headers: { 'access-control-allow-origin': '*' },
