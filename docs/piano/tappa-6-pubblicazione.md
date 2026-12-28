@@ -41,7 +41,7 @@ Due PR vanno in parallelo solo se non toccano la stessa area.
 | Build           | `eas.json`, `app.config.ts`                                                        | 8              |
 | Immagini store  | `scripts/immagini-store.js`, `design/store/`                                       | I              |
 
-File condivisi, in quest'ordine: `src/lib/database.types.ts` e i test dei permessi 1 → 3 → 4 → 6-bis → 6 (generati, mai fusi a mano); `app.config.ts` 2 → 8 → 10; `infra/compose.yml` 3 → 4 → 7 → 10; `scripts/schermate.js` A → I → 2 → 5 → 6 → 9; `src/lib/accesso/azioni.ts` 3 → 5 → 6 → 9 → 10.
+File condivisi, in quest'ordine: `src/lib/database.types.ts` e i test dei permessi 1 → 3 → 4 → 6-bis → correzioni privacy → 6 (generati, mai fusi a mano); `app.config.ts` 2 → 8 → 10; `infra/compose.yml` 3 → 4 → 7 → 10; `scripts/schermate.js` A → I → 2 → 5 → 6 → 9; `src/lib/accesso/azioni.ts` 3 → 5 → 6 → 9 → 10.
 
 ## Ordine
 
@@ -54,7 +54,7 @@ FASE 1   test nostri → revisione e proposte → Matteo sceglie → correzioni 
   │      in parallelo, senza toccare schermate: PR 1 → 3 → 4 · PR 7 · passo D
   │
   ├──────▶ immagini per gli store (I)
-FASE 2   PR 2 · PR 5 → PR 6-bis → PR 6 → PR 9 → controllo App Store, Google Play, GDPR (C1) → correzioni
+FASE 2   PR 2 · PR 5 → PR 6-bis → correzioni privacy → PR 6 → PR 9 → controllo App Store, Google Play, GDPR (C1) → correzioni
   │
 FASE 3   dominio, server vero e di prova → sito ed email → account → PR 8 → PR 10
   │        → secondo controllo sulle build (C2) → prove su telefoni veri → correzioni
@@ -166,17 +166,17 @@ Come A2. Poi si riprova quello che è cambiato e Matteo riceve **solo** le scher
 - **Test:** codice sbagliato, vecchio, orologio del telefono sbagliato, uscita a metà attivazione, lettore di schermo, tutti i dispositivi.
 - **Anteprima a Matteo** prima del merge (regola 5).
 
-### 6 · `feat(legale): informativa, termini ed eliminazione definitivi` (migrazione 0105)
+### 6 · `feat(legale): informativa, termini ed eliminazione definitivi` (migrazione 0107)
 
 - **Area:** testi di legge, database, accesso. **Dipende da:** 5, A4; dai dati di Luigi per la pubblicazione, non per scriverla.
-- **Contenuto:** pagine definitive con data e versione, `/elimina-account`, piè di pagina con i dati di legge, sezione sui cookie. Migrazione 0105: i dati del titolare che mancano, e versione e data dei termini accettati per ogni account, anche con Google e Apple (oggi non si salva niente: rimandato qui da [`accesso.md`](../guida/accesso.md)). L'informativa si segna come mostrata, e nomina **Cloudflare** tra chi riceve i dati: quella provvisoria non lo fa. Avviso quando cambiano; voce nello scarico dei dati. `/elimina-account` dice nome dell'app, passi dal sito, cosa si cancella e cosa resta, senza rimandare all'app. Un controllo di rilascio fallisce se un dato obbligatorio manca.
+- **Contenuto:** pagine definitive con data e versione, `/elimina-account`, piè di pagina con i dati di legge, sezione sui cookie. Migrazione 0107: i dati del titolare che mancano, e versione e data dei termini accettati per ogni account, anche con Google e Apple (oggi non si salva niente: rimandato qui da [`accesso.md`](../guida/accesso.md)). L'informativa si segna come mostrata, e nomina **Cloudflare** tra chi riceve i dati: quella provvisoria non lo fa. Avviso quando cambiano; voce nello scarico dei dati. `/elimina-account` dice nome dell'app, passi dal sito, cosa si cancella e cosa resta, senza rimandare all'app. Un controllo di rilascio fallisce se un dato obbligatorio manca.
 - **Test:** ogni dato di `privacy-e-store.md` compare nell'informativa; pagine leggibili senza accesso, senza rete dopo la prima volta, con testo al massimo e da lettore di schermo.
 - **Documentazione:** `privacy-e-store.md`, `accesso.md`, ST-09, SW-04.
 
 ### 6-bis · Maggiore età per gli avvisi scelti dagli appuntamenti (migrazione 0104)
 
 - **Thread:** "Rafforzare accessi e versioni dell'app". PR a sé, non dentro la 6. **Condizione per aprire** (T5-15).
-- **Area:** consensi, motore degli avvisi, database. **Dipende da:** 4 (migrazione 0103). **Entra prima della 6**, che usa la 0105.
+- **Area:** consensi, motore degli avvisi, database. **Dipende da:** 4 (migrazione 0103). **Entra prima delle correzioni della revisione privacy** (0105 e 0106) e della 6 (0107).
 - **Contenuto:** oggi chi non ha scritto la data di nascita e accende il secondo consenso riceve questi avvisi. Il consenso chiederà una data da 18 anni in su o la dichiarazione "Ho almeno 18 anni"; senza nessuna delle due il database esclude la persona, sia nella scelta sia all'invio. Cambiano testo e versione del consenso, informativa, gestionale e scarico dei dati; chi ha già dato il consenso senza data lo conferma di nuovo.
 - **Test:** data mancante, con e senza dichiarazione; data che contraddice la dichiarazione; compleanno dei 18 anni nel giorno esatto; consenso dato con il testo vecchio.
 - **Documentazione:** T5-15, `privacy-e-store.md`, `backend.md`; documenti 5 e 8 del salone (passo D).
@@ -185,7 +185,7 @@ Come A2. Poi si riprova quello che è cambiato e Matteo riceve **solo** le scher
 
 Bozze dei documenti elencati nella [specifica](../spec/tappa-6-pubblicazione.md#documenti-del-salone) in `consegne/documenti/`, fuori dalla repo perché avranno nomi e firme veri. Comprendono valutazione d'impatto, autorizzazione ai barbieri e nomina dell'amministratore di sistema: **sono una condizione per aprire**. Una pagina con quattro domande, tre per il commercialista e una per il consulente del lavoro, pronta da inoltrare. Il salone non ha un consulente per la privacy: a quelle domande rispondiamo noi, sulle fonti ufficiali ([risposte](../guida/privacy-e-store.md#risposte-che-ci-siamo-dati-da-soli)).
 
-Stato: bozze e pagina pronte dal 28/12/2026 (T6-10). La **revisione critica separata, in due giri**, chiesta da Matteo, parte subito e non aspetta C1. Restano le sue correzioni, i dati di Luigi e le risposte. Dopo le PR 1-6 i documenti si riallineano a ciò che l'app fa in quel momento, C1 lo ricontrolla, e solo allora Luigi firma come titolare.
+Stato: bozze e pagina pronte dal 28/12/2026 (T6-10). La **revisione critica separata, in due giri**, chiesta da Matteo, non aspetta C1: primo giro fatto e documenti corretti il 28/12/2026 (`handoff/tappa-6/REVISIONE-privacy.md`), poi il secondo. Le sue correzioni all'app usano le migrazioni 0105 e 0106; i suoi punti A1, A5 e A12 completano la PR 6-bis e la PR 6. Restano i dati di Luigi e le risposte. Dopo le PR 1-6 i documenti si riallineano a ciò che l'app fa in quel momento, C1 lo ricontrolla, e solo allora Luigi firma come titolare.
 
 ### 7 · `feat(infra): prepara il sito e i testi delle email`
 
@@ -211,7 +211,7 @@ Thread separato, `claude-opus-5-6`, effort alto, dopo le PR 1-7 e 9. Guarda tutt
 - Permessi e librerie dal manifesto di Android generato in locale, configurazione di iPhone, licenze.
 - Paesi, età e pubblico dichiarato. Stato delle riforme europee su registro e violazioni, e dell'accordo UE-USA: per Expo e Cloudflare si tengono anche le clausole standard.
 - Ogni dato: dove nasce, dove va, quando si cancella, dove è dichiarato. Le tre dichiarazioni (informativa, App Store, Google Play) devono dire la stessa cosa.
-- **Documenti del salone** (passo D), già passati dalla revisione critica in due giri: qui si controlla che dicano ciò che l'app fa quel giorno e che i punti rimasti aperti siano chiusi (accordo di Expo, ruolo di Apple, elenco ufficiale del Data Privacy Framework). È l'ultima verifica nostra prima della firma di Luigi come titolare.
+- **Documenti del salone** (passo D), già passati dalla revisione critica in due giri: qui si controlla che dicano ciò che l'app fa quel giorno e che i punti rimasti aperti siano chiusi (copia dei termini di Expo, fornitore della casella email, elenco ufficiale del Data Privacy Framework). È l'ultima verifica nostra prima della firma di Luigi come titolare.
 - Articolo 30 del GDPR: la modifica approvata l'11/12/2026 toglie il registro sotto 1.000 persone salvo rischio alto (T6-10). Si controlla se è in vigore.
 - Prova dei diritti: scarico, correzione, opposizione, eliminazione, anche nei backup.
 
