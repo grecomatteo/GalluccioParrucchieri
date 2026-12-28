@@ -230,7 +230,7 @@ Oggi un errore diventa una frase per il cliente e non lascia traccia (T1-16). Pr
 - File statici su Cloudflare, gratis e senza peso sul server. L'API resta sulla VPS.
 - Una rotta con un codice (`/appuntamenti/…`) risponde 200 con la sua pagina, senza cambiare indirizzo; una rotta fissa accanto (`/appuntamenti/sposta`) resta sé stessa; un indirizzo inesistente risponde 404 con la nostra pagina.
 - Intestazioni di sicurezza: politica dei contenuti senza origini in più, niente inclusione in altri siti, HTTPS obbligatorio.
-- **Prima dell'apertura** il sito è online, perché serve per aprire gli account, ma con contatti veri, nessun prezzo inventato e **prenotazioni chiuse**.
+- **Prima dell'apertura** il sito è online, perché serve per aprire gli account, ma con contatti veri, nessun prezzo inventato e **prenotazioni chiuse**. Dall'invio agli store ci sono anche listino e orari veri: chi rivede non deve trovare un salone vuoto.
 - I motori di ricerca vedono Home, lavori, vetrina e pagine legali. Gestionale, accesso e profilo no.
 - I testi delle email di Auth si servono dal sito, in italiano e con il nostro aspetto.
 

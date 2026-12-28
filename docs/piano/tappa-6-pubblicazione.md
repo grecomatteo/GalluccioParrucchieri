@@ -227,7 +227,7 @@ Produzione: installazione come da [`produzione.md`](../guida/produzione.md), 15 
 
 ### Passo 13 · Sito ed email online
 
-PR 7 accesa: sito sul dominio, email vere verso Gmail e iCloud, SPF, DKIM e DMARC verificati, tracciamento di Sweego spento. Fino all'apertura il sito chiede ai motori di ricerca di non mostrarlo, e in produzione ci sono solo i contatti veri: niente listino e niente orari, quindi non si può prenotare. Le prenotazioni si provano sul server di prova; i controlli 10 e 13 di `produzione.md`, che le vogliono in produzione, si fanno in una finestra breve con un servizio di prova che poi si toglie.
+PR 7 accesa: sito sul dominio, email vere verso Gmail e iCloud, SPF, DKIM e DMARC verificati, tracciamento di Sweego spento. Fino all'apertura il sito chiede ai motori di ricerca di non mostrarlo. Fino al passo 15 in produzione ci sono solo i contatti veri: niente listino e niente orari, quindi non si può prenotare. Le prenotazioni si provano sul server di prova; i controlli 10 e 13 di `produzione.md`, che le vogliono in produzione, si fanno in una finestra breve con un servizio di prova che poi si toglie.
 
 ### 8 · `feat(build): identificativi e profili di EAS`
 
@@ -258,6 +258,8 @@ Budget: apertura fino alla Home entro 2 secondi sull'Android economico, scorrime
 
 Un foglio solo da compilare con Luigi, con quello che già sappiamo scritto. Comprende le sue decisioni in sospeso: mancate presentazioni (F1-06), chi usa i calendari (F1-08), giorni per confermare (F1-14), testi degli avvisi e onomastici. Si inseriscono dal gestionale e Luigi li rilegge sullo schermo. Restano fuori dalla repo; si salvano come esportazione da ricaricare all'apertura.
 
+Da qui in produzione ci sono listino e orari veri, perché chi rivede apre l'app prima di entrare con l'account di prova e un salone vuoto sembrerebbe un'app incompleta (Apple 2.1). Le prenotazioni restano chiuse con una **chiusura del salone** lunga quanto tutto il periodo prenotabile, spostata in avanti finché non si apre.
+
 ### Passo 16 · Schede degli store e ultimo sguardo di Matteo
 
 Testi delle schede, questionari su età e privacy, note per chi rivede in inglese con gli account del server di prova, immagini rigenerate se una schermata è cambiata. Matteo guarda: le schermate nuove o cambiate dopo la 0.6.0, l'app vera sul suo telefono, le due schede come le vedrà un cliente.
@@ -279,11 +281,11 @@ In caso di rifiuto: causa, correzione, risposta. Se nel frattempo cambia la buil
 
 La sequenza della [specifica](../spec/tappa-6-pubblicazione.md#il-passaggio-dalla-vecchia-app), con un foglio orario per il giorno. La prova con lo staff si fa sul server di prova, con gli account dello staff e mai con quelli degli store, a rigenerazione dei dati sospesa. In produzione, in quest'ordine e con una riga ciascuno nel foglio:
 
-1. database ricreato dalle migrazioni, dati veri ricaricati;
+1. database ricreato dalle migrazioni, dati veri ricaricati, chiusura del salone compresa;
 2. ogni persona dello staff si registra, riceve il ruolo, attiva il secondo fattore; poi si accende l'obbligo e si prova che tutti entrano;
 3. Sweego al piano da 10 € per un mese e limite dei codici a 100 all'ora, provato: con quello gratuito dalla ventunesima registrazione in un'ora il codice non arriva;
 4. di là prenotazioni spente, e disdette e promemoria se si può; altrimenti la vecchia agenda si guarda mattina e sera finché restano appuntamenti;
-5. appuntamenti futuri inseriti, contati e confrontati;
+5. tolta la chiusura, che farebbe saltare gli appuntamenti fissi, poi subito appuntamenti futuri inseriti, contati e confrontati. Il sito non è ancora annunciato e le app non sono pubblicate;
 6. messaggio ai clienti dal salone, senza offerte.
 
 Serve un giorno di chiusura del salone: il lunedì è già libero.
