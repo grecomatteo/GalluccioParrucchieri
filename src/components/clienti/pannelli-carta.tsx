@@ -262,7 +262,7 @@ function DomandaPremio({
         onSuccess: () =>
           onEsito(
             siUsa
-              ? `Sconto usato: applica lo sconto a ${nome}.`
+              ? `Segnato come usato: applica lo sconto a ${nome}.`
               : 'Sconto rimesso: la carta è di nuovo piena.',
             false,
           ),

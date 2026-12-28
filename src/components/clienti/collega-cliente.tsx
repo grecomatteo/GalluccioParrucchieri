@@ -20,6 +20,7 @@ import {
   anteprimaCollega,
   erroreDelSalone,
   esitoIncerto,
+  finaleTelefono,
   giornoNelSalone,
   lunghezzaMassimaRicerca,
   nomeIntero,
@@ -261,7 +262,7 @@ function Scelta({
               <RigaDiElenco
                 key={c.id}
                 titolo={nomeIntero(c)}
-                sottotitolo={c.telefonoFinale ? `…${c.telefonoFinale}` : undefined}
+                sottotitolo={finaleTelefono(c.telefonoFinale) ?? undefined}
                 separatore={i < candidati.length - 1}
                 onPress={() => onScegli(c.id)}
                 testID={`account-${c.id}`}
