@@ -5,7 +5,7 @@
 begin;
 \ir ../aiuti.psql
 
-select plan(178);
+select plan(181);
 
 select tables_are('public', array[
   'appuntamenti', 'avvisi', 'avvisi_automatici', 'avvisi_ricevuti', 'barbieri', 'barbieri_servizi', 'carte', 'categorie', 'chiusure', 'clienti_senza_app', 'dispositivi_notifiche', 'impostazioni_salone', 'lavori',
@@ -19,7 +19,7 @@ select functions_are('public', array[
   'elimina_servizio',
   'esporta_miei_dati', 'ferma_serie', 'festivita_proposte', 'fine_giornata', 'giornate_da_confermare', 'mia_carta', 'miei_appuntamenti', 'miei_avvisi', 'miei_calendari',
   'mio_codice_premio', 'mio_ruolo', 'numeri_salone', 'orari_liberi', 'orari_liberi_salone', 'orari_salone', 'ordina_categorie', 'ordina_prodotti', 'primi_posti_liberi',
-  'registra_dispositivo', 'riapri_chiusura', 'rigenera_calendario', 'riepilogo_chiusura', 'riordina_barbieri', 'riordina_servizi', 'ripeti_periodo', 'salone_annulla_appuntamento',
+  'registra_dispositivo', 'registra_errore', 'riapri_chiusura', 'rigenera_calendario', 'riepilogo_chiusura', 'riordina_barbieri', 'riordina_servizi', 'ripeti_periodo', 'salone_annulla_appuntamento',
   'salone_avvisi', 'salone_categorie', 'salone_collega_cliente', 'salone_correggi_presenza', 'salone_lavori', 'salone_leggi_codice',
   'salone_modifica_appuntamento', 'salone_muovi_timbri', 'salone_nuovo_appuntamento', 'salone_rimetti_premio', 'salone_segna_mancato', 'salone_usa_codice',
   'salone_usa_premio', 'salone_vetrina', 'salva_avviso', 'salva_avviso_automatico', 'salva_carta_fedelta', 'salva_categoria', 'salva_lavoro', 'salva_orario',
@@ -88,6 +88,10 @@ select function_privs_are('public', 'conferma_registrazione', array['uuid'], 'au
 select table_privs_are('private', 'registrazioni_da_completare', 'anon', array[]::text[]);
 select table_privs_are('private', 'registrazioni_da_completare', 'authenticated', array[]::text[]);
 select table_privs_are('private', 'registrazioni_da_completare', 'service_role', array[]::text[]);
+-- Registro degli errori dell'app (0101): tutti ci scrivono, anche prima di entrare; nessuno lo legge.
+select function_privs_are('public', 'registra_errore', array['codice_errore_app', 'schermata_app', 'text', 'text'], r, array['EXECUTE']) from unnest(array['anon', 'authenticated']) r;
+select is((select count(*)::int from unnest(array['anon', 'authenticated', 'service_role']) r where has_table_privilege(r, 'private.errori_app', 'select, insert, update, delete')),
+  0, 'registro degli errori: nessun ruolo dell''API lo tocca');
 -- Orari liberi solo con un account (T2-10).
 select function_privs_are('public', 'orari_liberi', array['uuid', 'uuid', 'date', 'integer', 'uuid'], 'anon', array[]::text[]);
 select function_privs_are('public', 'primi_posti_liberi', array['uuid', 'uuid', 'uuid'], 'anon', array[]::text[]);
