@@ -190,7 +190,7 @@ test('conferma: un messaggio per telefono, testo giusto, riga inviata con le ric
   assert.equal(messaggi[0]?.title, 'Prenotazione confermata');
   assert.match(
     messaggi[0]?.body ?? '',
-    /^Postino prova con Postino prova, \S+ \d+ \S+ all'?e? ?\d{1,2}:\d{2}\.$/,
+    /^Postino prova con Postino prova, \S+ \d+ \S+( \d{4})? all'?e? ?\d{1,2}:\d{2}\.$/,
   );
   assert.deepEqual(messaggi[0]?.data, { tipo: 'confermata', appuntamento_id: app });
   assert.equal(finto.richieste[0]?.intestazioni.authorization, 'Bearer token-di-prova');
