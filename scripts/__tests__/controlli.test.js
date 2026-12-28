@@ -48,6 +48,7 @@ suPosix('controlli.sh', () => {
         '      *chat_avvisi_salone*) [ -n "$FINTO_PSQL" ] || exit 2; printf "%s %s\\n" "$FINTO_ORA_SALONE" "$FINTO_CHAT_SALONE" ;;',
         '      *database_vivo*) [ -n "$FINTO_PSQL" ] || exit 2; echo database_vivo ;;',
         '      *imposta_bot_avvisi*) [ -n "$FINTO_PSQL" ] || exit 2 ;;',
+        '      *picco_errori_app*) [ -n "$FINTO_PSQL" ] || exit 2; printf "%s\\n" "$FINTO_ERRORI" ;;',
         '      *togli_chat_avvisi*) echo 1 ;;',
         '      *collega_chat_avvisi*) [ -n "$FINTO_COLLEGA" ] || exit 2; printf "%s\\n" "$FINTO_COLLEGA" ;;',
         '      *) [ -n "$FINTO_PSQL" ] || exit 2; printf "%s\\n" "$FINTO_PSQL" ;;',
@@ -96,6 +97,7 @@ suPosix('controlli.sh', () => {
         FINTO_GETME: '{"ok":true,"result":{"id":1,"is_bot":true,"username":"GalluccioAllarmiBot"}}',
         FINTO_CHAT_SALONE: '',
         FINTO_ORA_SALONE: '12',
+        FINTO_ERRORI: '0 - 0 0 - no',
         FINTO_LENTO: '',
         FINTO_UPDATES: '{"ok":true,"result":[]}',
         FINTO_COLLEGA: 'collegato',
@@ -264,6 +266,68 @@ suPosix('controlli.sh', () => {
     lancia({ FINTO_LOGS: logs });
     expect(messaggi()).toHaveLength(1);
     expect(messaggi()[0]).toMatch(/tetto giornaliero delle email del postino è pieno/);
+  });
+
+  test("tanti errori dell'app: un avviso al tecnico, mai al salone, e uno quando tornano pochi", () => {
+    lancia({ FINTO_ERRORI: '29 server 29 0 - no', FINTO_CHAT_SALONE: '555' });
+    expect(messaggi()).toEqual([]);
+    lancia({ FINTO_ERRORI: '30 server 21 0 - no', FINTO_CHAT_SALONE: '555' });
+    lancia({ FINTO_ERRORI: '45 server 30 0 - no', FINTO_CHAT_SALONE: '555' });
+    expect(messaggi()).toEqual([expect.stringMatching(/30 errori dell'app .* 'server' \(21\)/)]);
+    lancia({ FINTO_ERRORI: '2 server 2 0 - no', FINTO_CHAT_SALONE: '555' });
+    expect(messaggi()[1]).toMatch(/tutto a posto, gli errori dell'app sono tornati pochi/);
+    expect(alSalone('555')).toEqual([]);
+  });
+
+  test("errori dell'app intorno alla soglia: un avviso solo, si chiude sotto la metà", () => {
+    for (const n of [31, 29, 31, 15]) lancia({ FINTO_ERRORI: `${n} server ${n} 0 - no` });
+    expect(messaggi()).toHaveLength(1);
+    lancia({ FINTO_ERRORI: '14 server 14 0 - no' });
+    expect(messaggi()[1]).toMatch(/tornati pochi/);
+  });
+
+  test("pochi difetti sicuri dell'app in un giorno: un avviso, chiuso sotto la metà", () => {
+    lancia({ FINTO_ERRORI: '1 avvio 1 4 avvio no' });
+    expect(messaggi()).toEqual([]);
+    for (const n of [5, 4, 5, 3]) lancia({ FINTO_ERRORI: `0 - 0 ${n} avvio no` });
+    expect(messaggi()).toEqual([
+      expect.stringMatching(/5 difetti dell'app nelle ultime 24 ore, soprattutto 'avvio'/),
+    ]);
+    lancia({ FINTO_ERRORI: '0 - 0 2 avvio no' });
+    expect(messaggi()[1]).toMatch(/difetti dell'app nelle ultime 24 ore sono tornati pochi/);
+  });
+
+  test("registro degli errori pieno: lo dice, e finché dura gli errori non sono mai 'tornati pochi'", () => {
+    lancia({ FINTO_ERRORI: '60 server 20 0 - no' });
+    lancia({ FINTO_ERRORI: '0 - 0 0 - tutto' });
+    lancia({ FINTO_ERRORI: '0 - 0 0 - server' });
+    expect(messaggi()).toEqual([
+      expect.stringMatching(/60 errori dell'app/),
+      expect.stringMatching(/registro degli errori dell'app è pieno per oggi/),
+    ]);
+    lancia({ FINTO_ERRORI: '0 - 0 0 - no' });
+    expect(messaggi().slice(2).sort()).toEqual([
+      expect.stringMatching(/gli errori dell'app sono tornati pochi/),
+      expect.stringMatching(/ha di nuovo posto/),
+    ]);
+  });
+
+  test('registro pieno per un codice solo: dice quale', () => {
+    lancia({ FINTO_ERRORI: '0 - 0 0 - tempo_scaduto' });
+    expect(messaggi()).toEqual([expect.stringMatching(/posto del giorno per 'tempo_scaduto'/)]);
+  });
+
+  test('conteggio degli errori rotto a database vivo: un problema suo, niente falso "tutto a posto"', () => {
+    lancia({ FINTO_ERRORI: '30 server 30 6 avvio no' });
+    lancia({ FINTO_ERRORI: '' });
+    lancia({ FINTO_ERRORI: 'qualcosa; di strano' });
+    lancia({ FINTO_PSQL: '' });
+    expect(messaggi().filter((m) => m.includes('conteggio'))).toEqual([
+      expect.stringMatching(/il database risponde ma il conteggio degli errori dell'app no/),
+    ]);
+    expect(messaggi().filter((m) => m.includes('tornati pochi'))).toEqual([]);
+    lancia({ FINTO_ERRORI: '30 server 30 6 avvio no' });
+    expect(messaggi().at(-1)).toMatch(/il conteggio degli errori dell'app funziona di nuovo/);
   });
 
   test('tetto degli avvisi pieno (tetto_email_avvisi): nessun allarme', () => {

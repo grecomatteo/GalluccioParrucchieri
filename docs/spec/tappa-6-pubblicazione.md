@@ -153,6 +153,7 @@ Una pagina sola, da girare così com'è. Finché non arriva la risposta resta la
 5. Lavoro: per l'art. 4 dello Statuto dei lavoratori i numeri per barbiere (solo il conteggio degli appuntamenti), il registro delle modifiche e quello degli accessi chiedono un accordo o un'autorizzazione, o basta l'informativa allo staff? (T3-08)
 6. Privacy: serve la valutazione d'impatto, e Matteo va nominato amministratore di sistema?
 7. Conti: il salone è una microimpresa? In quel caso le regole europee di accessibilità dei servizi non lo obbligano; l'app le segue comunque.
+8. Privacy: quando qualcosa si rompe l'app manda da sola un codice di errore, la schermata, la versione dell'app e del sistema. Serve il consenso (art. 122 del Codice privacy) o rientra negli usi tecnici? (T6-03; oggi: senza consenso, spiegato nell'informativa)
 
 ### Regole degli store
 
