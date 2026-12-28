@@ -174,7 +174,9 @@ Come A2. Poi si riprova quello che è cambiato e Matteo riceve **solo** le scher
 
 ### Passo D · Documenti del salone e domande ai consulenti
 
-Bozze dei documenti elencati nella [specifica](../spec/tappa-6-pubblicazione.md#documenti-del-salone) in `consegne/documenti/`, fuori dalla repo perché avranno nomi e firme veri. Comprendono valutazione d'impatto, autorizzazione ai barbieri e nomina dell'amministratore di sistema: **sono una condizione per aprire**. Una pagina con le sette domande, pronta da inoltrare. Può partire subito.
+Bozze dei documenti elencati nella [specifica](../spec/tappa-6-pubblicazione.md#documenti-del-salone) in `consegne/documenti/`, fuori dalla repo perché avranno nomi e firme veri. Comprendono valutazione d'impatto, autorizzazione ai barbieri e nomina dell'amministratore di sistema: **sono una condizione per aprire**. Una pagina con le sette domande, pronta da inoltrare.
+
+Stato: bozze e pagina pronte dal 28/12/2026 (T6-10). Restano i dati di Luigi, le risposte e le firme; dopo le PR 1-6 si riallineano a ciò che l'app fa in quel momento.
 
 ### 7 · `feat(infra): prepara il sito e i testi delle email`
 
@@ -223,7 +225,7 @@ Ordine: dominio e casella, server (12), sito ed email (13), poi gli account. Goo
 
 Con la scelta di Matteo su VPS-01 e VPS-03 (i prezzi si rileggono quel giorno sul sito del fornitore), e con il suo sì a usare mgvps come **server di prova** sempre acceso, senza toccare gli altri progetti che ospita. Tutti e due si aggiornano con la stessa procedura, prima quello di prova. Lì le registrazioni sono **spente in Auth**: `GOTRUE_DISABLE_SIGNUP`, oggi fisso a `'false'` in `infra/compose.yml`, diventa una variabile (PR 7), e si controlla da fuori che una registrazione venga rifiutata.
 
-Produzione: installazione come da [`produzione.md`](../guida/produzione.md), 15 controlli, dati finti solo per le prove di carico e tolti prima che il sito vada online, scansione da fuori, prova di carico con il doppio del sabato più pieno, spegnimento e riaccensione, ripristino da zero cronometrato, controllo esterno di raggiungibilità. Ogni passo che non corrisponde alla guida corregge la guida.
+Produzione: installazione come da [`produzione.md`](../guida/produzione.md), 16 controlli, dati finti solo per le prove di carico e tolti prima che il sito vada online, scansione da fuori, prova di carico con il doppio del sabato più pieno, spegnimento e riaccensione, ripristino da zero cronometrato, controllo esterno di raggiungibilità. Ogni passo che non corrisponde alla guida corregge la guida.
 
 ### Passo 13 · Sito ed email online
 
