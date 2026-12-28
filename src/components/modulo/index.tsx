@@ -16,6 +16,11 @@ export type PropsModulo = {
   /** Il pulsante principale (ed eventuali azioni secondarie sotto): fisso, o in fondo se lo schermo è basso. */
   piede?: ReactNode;
   /**
+   * L'esito dell'invio (`AvvisoInLinea`), o niente: sta nel piede, sopra il pulsante. Sotto i campi,
+   * con la tastiera aperta, il pulsante lo coprirebbe.
+   */
+  messaggio?: ReactNode;
+  /**
    * Spazio in fondo occupato da altro (il menu del cliente, che galleggia sopra la pagina), al
    * posto del solo margine di sistema. Con la tastiera aperta il menu è coperto e non conta.
    */
@@ -47,6 +52,7 @@ const invisibile = { opacity: 0, pointerEvents: 'none' } as const;
 export function SchermataModulo({
   children,
   piede,
+  messaggio,
   spazioInFondo,
   soloTesto,
   conTestata = false,
@@ -74,11 +80,20 @@ export function SchermataModulo({
   const daMisurare = daVedere === null || (daVedere !== undefined && altezzaPiede === null);
   const attesaPiede = daMisurare ? invisibile : undefined;
   const piedeFisso = Boolean(piede) && !piedeScorre;
+  // Il messaggio si vede da solo nel piede fisso; se il piede scorre, è in fondo al contenuto.
+  const messaggioInFondo = Boolean(messaggio) && piedeScorre;
+  useEffect(() => {
+    if (messaggioInFondo) scorrevole.current?.scrollToEnd({ animated: false });
+  }, [messaggioInFondo]);
   return (
     <View style={{ flex: 1, backgroundColor: tema.colori.sfondo, paddingTop: inAlto }}>
       <KeyboardAwareScrollView
         ref={scorrevole}
-        bottomOffset={tema.misura.pulsantePrincipale + tema.spazio.xl}
+        // Il campo attivo sta sopra tutto il piede fisso, anche con un avviso o un secondo pulsante.
+        bottomOffset={
+          Math.max(tema.misura.pulsantePrincipale, piedeFisso ? (altezzaPiede ?? 0) : 0) +
+          tema.spazio.xl
+        }
         keyboardShouldPersistTaps="handled"
         tabIndex={soloTesto && Platform.OS === 'web' ? 0 : undefined}
         // Sul sito il campo attivo si ferma sopra la barra del menu, che galleggia in basso.
@@ -102,6 +117,7 @@ export function SchermataModulo({
         {children}
         {piedeScorre ? (
           <View testID="modulo-piede-scorre" onLayout={misuraPiede} style={{ gap: tema.spazio.xs }}>
+            {messaggio}
             {piede}
           </View>
         ) : null}
@@ -121,6 +137,7 @@ export function SchermataModulo({
             }}
           >
             <View onLayout={misuraPiede} style={[{ gap: tema.spazio.xs }, attesaPiede]}>
+              {messaggio}
               {piede}
             </View>
           </View>

@@ -176,6 +176,9 @@ export default function Codice() {
       <TitoloPagina titolo="Conferma email" />
       <SchermataModulo
         conTestata
+        messaggio={
+          informazione ? <AvvisoInLinea tipo="informazione">{informazione}</AvvisoInLinea> : null
+        }
         piede={
           <>
             <Pulsante
@@ -215,7 +218,6 @@ export default function Codice() {
           disattivato={inCorso}
         />
         <RigaNuovoCodice rimasti={rimasti} onInvia={inviaDiNuovo} disattivata={inCorso} />
-        {informazione ? <AvvisoInLinea tipo="informazione">{informazione}</AvvisoInLinea> : null}
         {forseConfermata ? (
           <AvvisoInLinea tipo="informazione">
             Forse la tua email è già confermata: prima la connessione è caduta a metà. Se non arriva

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
 import Codice from '@/app/accesso/codice';
 import AccessoEmail from '@/app/accesso/email';
@@ -107,6 +107,9 @@ describe('Accesso con email', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Accedi' }));
 
     expect(await screen.findByText('Email o password non corrette.')).toBeOnTheScreen();
+    // Nel piede, sopra il pulsante: con la tastiera aperta resta in vista (prova 0.5.1, P7).
+    const piede = within(screen.getByTestId('modulo-piede'));
+    expect(piede.getByText('Email o password non corrette.')).toBeOnTheScreen();
     expect(vaiDopoAccesso).not.toHaveBeenCalled();
   });
 

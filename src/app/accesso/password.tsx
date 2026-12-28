@@ -114,17 +114,18 @@ export default function PasswordDimenticata() {
       />
     </>
   );
-  const messaggi = (
-    <>
-      {errore ? <AvvisoInLinea>{errore}</AvvisoInLinea> : null}
-      {informazione ? <AvvisoInLinea tipo="informazione">{informazione}</AvvisoInLinea> : null}
-    </>
-  );
+  // Mai tutti e due: ogni invio li azzera.
+  const messaggio = errore ? (
+    <AvvisoInLinea>{errore}</AvvisoInLinea>
+  ) : informazione ? (
+    <AvvisoInLinea tipo="informazione">{informazione}</AvvisoInLinea>
+  ) : null;
 
   if (!codiceInviato) {
     return (
       <SchermataModulo
         conTestata
+        messaggio={messaggio}
         piede={
           <Pulsante titolo="Mandami il codice" onPress={inviaCodice} inCaricamento={inCorso} />
         }
@@ -152,7 +153,6 @@ export default function PasswordDimenticata() {
           returnKeyType="send"
           onSubmitEditing={inviaCodice}
         />
-        {messaggi}
       </SchermataModulo>
     );
   }
@@ -160,6 +160,7 @@ export default function PasswordDimenticata() {
   return (
     <SchermataModulo
       conTestata
+      messaggio={messaggio}
       piede={<Pulsante titolo="Salva la nuova password" onPress={salva} inCaricamento={inCorso} />}
     >
       {testata}
@@ -204,7 +205,6 @@ export default function PasswordDimenticata() {
       {codiceVerificato ? null : (
         <AzioneTesto titolo="Usa un'altra email" onPress={cambiaEmail} disattivata={inCorso} />
       )}
-      {messaggi}
     </SchermataModulo>
   );
 }
