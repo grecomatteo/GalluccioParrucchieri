@@ -53,7 +53,7 @@ it('nome breve e riga: app, senza app, nuovo, senza telefono', () => {
   expect(nomeBreve(franco)).toBe('Franco D.');
   expect(nomeBreve({ nome: 'Antonio', cognome: null })).toBe('Antonio');
   expect(rigaTrovato(franco)).toBe('22 tagli');
-  expect(rigaTrovato(franco, true)).toBe('telefono che finisce con 000, 22 tagli');
+  expect(rigaTrovato(franco, true)).toBe('tel. …000, 22 tagli');
   expect(rigaTrovato({ ...franco, tipo: 'senza_app', telefonoFinale: null, tagli: 1 })).toBe(
     'Senza app, 1 taglio',
   );

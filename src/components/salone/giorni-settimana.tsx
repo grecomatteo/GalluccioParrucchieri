@@ -289,7 +289,7 @@ function FasceDelGiorno({
               justifyContent: 'space-between',
             }}
           >
-            <Testo stile="etichetta">{fasce.length > 1 ? `Fascia ${i + 1}` : 'Fascia'}</Testo>
+            <Testo stile="secondario">{fasce.length > 1 ? `Fascia ${i + 1}` : 'Fascia'}</Testo>
             <Pressable
               onPress={() => onCambia(fasce.filter((x) => x.id !== f.id))}
               accessibilityRole="button"

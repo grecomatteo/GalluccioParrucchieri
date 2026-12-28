@@ -1747,7 +1747,7 @@ const schermate = [
     percorso: '/clienti',
     staff: 'proprietario',
     azione: async (pagina) => {
-      await pagina.getByRole('radio', { name: 'Premio pronto' }).click();
+      await pagina.getByRole('radio', { name: 'Sconto pronto' }).click();
       await pagina.getByText('1 cliente', { exact: true }).waitFor();
     },
   },
@@ -1770,7 +1770,7 @@ const schermate = [
     ['gestionale-leggi-qr-valido', 'ABCD2345', 'premio-letto'],
     ['gestionale-leggi-qr-scaduto', 'WXYZ6789', null],
     ['gestionale-leggi-qr-usato', 'ABCD2345', 'premio-usato'],
-    // La rete cade a codice già letto: "Applica il premio" si spegne e si legge perché.
+    // La rete cade a codice già letto: "Applica lo sconto" si spegne e si legge perché.
     ['gestionale-leggi-qr-senza-rete', 'ABCD2345', 'premio-letto', true],
   ].map(([nome, codice, arriva, cadeLaRete]) => ({
     nome,
@@ -1797,7 +1797,7 @@ const schermate = [
     percorso: `/clienti/${schedaSenzaApp}`,
     staff: 'proprietario',
   },
-  // I pannelli della carta: timbri a mano (che la riempiono), solo togliere, usa e rimetti il premio.
+  // I pannelli della carta: timbri a mano (che la riempiono), solo togliere, usa e rimetti lo sconto.
   {
     nome: 'gestionale-cliente-timbri',
     percorso: `/clienti/${schedaMarco}`,
@@ -1832,7 +1832,7 @@ const schermate = [
     staff: 'proprietario',
     azione: async (pagina) => {
       await pagina
-        .getByRole('button', { name: /Rimetti il premio$/ })
+        .getByRole('button', { name: /Rimetti lo sconto$/ })
         .first()
         .click();
       await pagina.getByTestId('conferma-premio').waitFor();
@@ -2431,6 +2431,9 @@ const rotteSenzaSchermata = {
     'solo sul telefono, dopo il primo accesso: sul sito porta alla Home (T2-03); test in src/__tests__/notifiche/',
 };
 
+// Quello che ogni schermata dice quando la lettura non riesce (src/components/home/sezione.tsx).
+const testoErrore = /Controlla la connessione\.|Il problema è nostro\./;
+
 function campo(pagina, etichetta) {
   return pagina.locator(`input:visible[aria-label="${etichetta}"]`);
 }
@@ -2935,7 +2938,7 @@ async function restaSenzaRete(pagina) {
 }
 
 async function attendiRiprova(pagina) {
-  await pagina.getByText('Non riesco a caricare, riprova.').first().waitFor();
+  await pagina.getByText(testoErrore).first().waitFor();
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -4112,7 +4115,7 @@ async function main() {
       await pagina.waitForTimeout(800);
       // Gli errori arrivano dopo i nuovi tentativi automatici (src/lib/dati/client.ts).
       if (schermata.stato?.startsWith('errore')) {
-        await pagina.getByText('Non riesco a caricare').first().waitFor({ timeout: 20000 });
+        await pagina.getByText(testoErrore).first().waitFor({ timeout: 20000 });
       }
       if (schermata.azione) await schermata.azione(pagina);
       if (grandezza.tastiera) {

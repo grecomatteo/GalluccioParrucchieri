@@ -66,9 +66,8 @@ function tagli(n: number): string {
   return n === 1 ? '1 taglio' : `${n} tagli`;
 }
 
-/** "telefono che finisce con 000": del numero l'elenco conosce solo le ultime cifre. */
-export const finaleTelefono = (cifre: string | null) =>
-  cifre ? `telefono che finisce con ${cifre}` : null;
+/** "tel. …000": del numero l'elenco conosce solo le ultime cifre. Corto, perché la riga non vada a capo. */
+export const finaleTelefono = (cifre: string | null) => (cifre ? `tel. …${cifre}` : null);
 
 /**
  * Quando servono le cifre del telefono: se nell'elenco c'è un altro con lo stesso nome (maiuscole e
@@ -91,7 +90,7 @@ const chiaveNome = (nome: string) =>
 
 /**
  * La riga sotto il nome: "22 tagli", "Senza app, 1 taglio", "Nuovo"; con `conTelefono` anche
- * "telefono che finisce con 000".
+ * "tel. …000".
  */
 export function rigaTrovato(c: ClienteTrovato, conTelefono = false): string {
   const parti = [

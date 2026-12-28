@@ -156,7 +156,7 @@ Una riga del registro della carta: un timbro dato o tolto, a mano o da un appunt
 _Avoid_: transazione, operazione
 
 **Premio pronto**:
-Un premio guadagnato riempiendo la carta e non ancora usato: finché c'è, la **carta è piena** e i tagli non contano; usato il premio si riparte da zero. Tiene lo sconto promesso quando è nato. Una correzione può disfarlo (**premio tolto**): i suoi timbri tornano sulla carta.
+Un premio guadagnato riempiendo la carta e non ancora usato: finché c'è, la **carta è piena** e i tagli non contano; usato il premio si riparte da zero. Tiene lo sconto promesso quando è nato. Una correzione può disfarlo (**premio tolto**): i suoi timbri tornano sulla carta. Sullo schermo, per clienti e salone, si scrive sempre **"sconto"** ("Sconto pronto", "Usa lo sconto"): "premio" resta il nome nel database, nel codice e in queste pagine.
 
 **Codice del premio**:
 Gli 8 caratteri, nel QR e scritti sotto, con cui il cliente usa un premio pronto. Vale due minuti e una volta sola; aprirne uno nuovo spegne quello di prima.

@@ -468,7 +468,9 @@ describe('timbri e premi a mano', () => {
     await fireEvent.press(await screen.findByTestId('usa-premio'));
     expect(screen.getByText('20% di sconto su un prodotto a scelta.')).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('conferma-premio'));
-    expect(await screen.findByText('Sconto usato: applica lo sconto a Marco.')).toBeOnTheScreen();
+    expect(
+      await screen.findByText('Segnato come usato: applica lo sconto a Marco.'),
+    ).toBeOnTheScreen();
     expect(chiamate('salone_usa_premio')).toEqual([{ premio_id: 'premio1' }]);
   });
 
