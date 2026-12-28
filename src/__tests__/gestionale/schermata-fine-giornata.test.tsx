@@ -136,7 +136,20 @@ async function apri(indirizzo = `/agenda/fine-giornata?giorno=${oggi}`) {
 afterEach(() => client?.clear());
 
 const conto = () => screen.getByTestId('fine-giornata-conto');
-const confermaTutto = () => fireEvent.press(screen.getByTestId('fine-giornata-conferma'));
+type Elemento = Parameters<typeof fireEvent>[0];
+/** Nei test nessuno misura la pagina: l'elenco finisce a `finoA` punti, il piede è alto 90. */
+async function misura(finoA = 200) {
+  const alto = (y: number, height: number) => ({ nativeEvent: { layout: { y, height } } });
+  const elenco = screen.queryByTestId('fine-giornata-righe');
+  if (elenco) await fireEvent(elenco, 'layout', alto(finoA, 0));
+  const fisso = screen.queryByTestId('modulo-piede')?.children[0] as unknown as Elemento;
+  await fireEvent(fisso ?? screen.getByTestId('modulo-piede-scorre'), 'layout', alto(0, 90));
+}
+const premiConferma = () => fireEvent.press(screen.getByTestId('fine-giornata-conferma'));
+async function confermaTutto() {
+  await misura();
+  await premiConferma();
+}
 
 describe('chi è venuto', () => {
   it('tutti venuti, se ne toglie uno, si conferma: parte una lista sola e si vede l esito', async () => {
@@ -162,12 +175,13 @@ describe('chi è venuto', () => {
   it('se il primo cliente finirebbe sotto il pulsante, il pulsante sta in fondo alla lista', async () => {
     await apri();
     await screen.findByText('Cliente 1');
-    const elenco = screen.getByTestId('fine-giornata-righe');
-    expect(screen.getByTestId('modulo-piede')).toBeOnTheScreen();
-    await fireEvent(elenco, 'layout', { nativeEvent: { layout: { y: 5000, height: 200 } } });
+    // Finché il suo posto non si conosce il pulsante non si vede e non si tocca.
+    await premiConferma();
+    expect(chiamate('conferma_giornata')).toHaveLength(0);
+    await misura(5000);
     expect(screen.queryByTestId('modulo-piede')).toBeNull();
     expect(screen.getByTestId('modulo-piede-scorre')).toBeOnTheScreen();
-    await confermaTutto();
+    await premiConferma();
     await screen.findByTestId('fine-giornata-esito');
     expect(chiamate('conferma_giornata')).toHaveLength(1);
   });
@@ -195,6 +209,7 @@ describe('chi è venuto', () => {
     await apri();
     await fireEvent.press(await screen.findByText('Luigi · 1'));
     expect(screen.queryByText('Cliente 2')).toBeNull();
+    await misura();
     await fireEvent.press(screen.getByText('Conferma Luigi'));
     const esito = await screen.findByTestId('fine-giornata-esito');
     expect(chiamate('conferma_giornata')).toEqual([

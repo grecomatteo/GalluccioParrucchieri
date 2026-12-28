@@ -2,7 +2,7 @@
 // le lettere cercate in oro; prima, tratteggiata, la riga "usa questo nome". Mentre arriva la
 // prima risposta, righe skeleton; una risposta nuova non svuota la lista (restano le righe di
 // prima finché arriva). Lo screen reader sente quante persone ci sono a ogni risposta.
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 import { AccessibilityInfo, Pressable, View } from 'react-native';
 
 import { spazioSuSito } from '@/components/accessibilita';
@@ -39,7 +39,10 @@ export type PropsCampoSuggerimenti = Pick<
   errore: boolean;
   onRiprova: () => void;
   onScegli: (id: string) => void;
-  /** La riga tratteggiata sotto il campo: "Usa «Fr» come nome nuovo". */
+  /**
+   * La riga tratteggiata sotto il campo: "Usa «Fr» come nome nuovo". Il sottotitolo lo sente solo lo
+   * screen reader.
+   */
   nuovo?: { titolo: string; sottotitolo: string; onPress: () => void } | null;
   /** Quando non c'è nessuno: "Nessun cliente con questo nome." */
   vuoto: string;
@@ -66,6 +69,8 @@ export function CampoSuggerimenti({
       quanti === 0 ? vuoto : quanti === 1 ? '1 persona trovata' : `${quanti} persone trovate`,
     );
   }, [quanti, inAttesa, vuoto]);
+
+  const appenaArrivata = useAppenaArrivate(suggerimenti);
 
   let lista: ReactNode = null;
   if (errore && !suggerimenti) {
@@ -103,6 +108,7 @@ export function CampoSuggerimenti({
             key={s.id}
             suggerimento={s}
             ultima={i === suggerimenti.length - 1}
+            appenaArrivata={appenaArrivata}
             onPress={() => onScegli(s.id)}
           />
         ))}
@@ -133,23 +139,23 @@ export function CampoSuggerimenti({
           accessibilityRole="button"
           accessibilityLabel={`${nuovo.titolo}. ${nuovo.sottotitolo}`}
           style={({ pressed }) => ({
+            // Bassa: con la tastiera aperta sotto deve restare posto per chi è già cliente.
             flexDirection: 'row',
             alignItems: 'center',
-            gap: tema.spazio.m,
+            gap: tema.spazio.s,
             minHeight: tema.misura.areaToccabileMinima,
-            padding: tema.spazio.m,
-            borderRadius: tema.raggio.card,
+            paddingHorizontal: tema.spazio.m,
+            borderRadius: tema.raggio.controllo,
             borderWidth: 1,
             borderStyle: 'dashed',
             borderColor: tema.colori.bordoForte,
             opacity: pressed ? tema.opacita.premuto : 1,
           })}
         >
-          <Avatar nome="+" icona="piu" decorativo misura={tema.misura.avatarPiccolo} />
-          <View style={{ flex: 1, minWidth: 0, gap: tema.spazio.xxs }}>
-            <Testo stile="riga">{nuovo.titolo}</Testo>
-            <Testo stile="secondario">{nuovo.sottotitolo}</Testo>
-          </View>
+          <Icona nome="piu" misura="riga" decorativa />
+          <Testo stile="corpo" style={{ flex: 1, minWidth: 0 }}>
+            {nuovo.titolo}
+          </Testo>
         </Pressable>
       ) : null}
       {lista}
@@ -157,21 +163,54 @@ export function CampoSuggerimenti({
   );
 }
 
+/** Per quanto (ms) una persona arrivata al posto di un'altra non si può scegliere. */
+const attesaTocco = 300;
+
+/**
+ * Dice se la persona è arrivata in quel punto della lista da meno di `attesaTocco`: chi stava già
+ * toccando mirava a quella di prima. Chi è rimasto al suo posto si sceglie subito.
+ */
+function useAppenaArrivate(suggerimenti: Suggerimento[] | null): (id: string) => boolean {
+  const posti = useRef<readonly string[]>([]);
+  const arrivi = useRef<ReadonlyMap<string, number>>(new Map());
+  useEffect(() => {
+    const prima = posti.current;
+    const adesso = (suggerimenti ?? []).map((s) => s.id);
+    if (adesso.length === prima.length && adesso.every((id, n) => id === prima[n])) return;
+    const ora = Date.now();
+    arrivi.current = new Map(
+      adesso.map((id, n) => [id, id === prima[n] ? (arrivi.current.get(id) ?? 0) : ora]),
+    );
+    posti.current = adesso;
+  }, [suggerimenti]);
+  return useCallback((id) => Date.now() - (arrivi.current.get(id) ?? 0) < attesaTocco, []);
+}
+
 function RigaSuggerimento({
   suggerimento: s,
   ultima,
+  appenaArrivata,
   onPress,
 }: {
   suggerimento: Suggerimento;
   ultima: boolean;
+  appenaArrivata: (id: string) => boolean;
   onPress: () => void;
 }) {
   // Con il testo al massimo o lo zoom al 200% resta il nome: tra avatar e freccia si spezzava.
   const soloTesto = useInColonnaAlMassimo();
+  // Conta quando il dito si appoggia, non quando si alza. Lo screen reader non passa da qui.
+  const daIgnorare = useRef(false);
   return (
     <Pressable
       testID={`suggerimento-${s.id}`}
-      onPress={onPress}
+      onPressIn={() => {
+        daIgnorare.current = appenaArrivata(s.id);
+      }}
+      onPress={() => {
+        if (!daIgnorare.current) onPress();
+        daIgnorare.current = false;
+      }}
       onKeyDown={spazioSuSito(onPress)}
       accessibilityRole="button"
       accessibilityLabel={`${s.nome}, ${s.sottotitolo}`}

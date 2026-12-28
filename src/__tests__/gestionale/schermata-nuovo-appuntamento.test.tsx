@@ -4,7 +4,7 @@
 // spazio libero (anche manipolato), ora a mano, cambio di servizio, senza rete.
 import { Slot, useLocalSearchParams } from 'expo-router';
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
-import { Text } from 'react-native';
+import { Dimensions, Text } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import * as LayoutAgenda from '@/app/(gestionale)/agenda/_layout';
@@ -266,6 +266,19 @@ it('senza tutti i pezzi non salva e dice cosa manca', async () => {
   await salva();
   expect(screen.getByText('Scegli il servizio.')).toBeOnTheScreen();
   expect(screen.getByLabelText('Giorno e ora: Prima scegli servizio e barbiere')).toBeDisabled();
+});
+
+it('mentre si cerca chi viene il pulsante lascia il posto ai clienti, e torna con la scelta', async () => {
+  const prima = Dimensions.get('window');
+  Dimensions.set({ window: { width: 390, height: 844, scale: 3, fontScale: 1 } });
+  await apri();
+  // Anche dopo un "Scegli chi viene.": chi scrive sta già rimediando.
+  await salva();
+  await fireEvent.changeText(screen.getByLabelText('Chi viene'), 'Fr');
+  expect(screen.queryByTestId('salva-appuntamento')).toBeNull();
+  await fireEvent.press(screen.getByTestId('suggerimento-app:cliente-franco'));
+  expect(screen.getByTestId('salva-appuntamento')).toBeOnTheScreen();
+  await act(async () => Dimensions.set({ window: prima }));
 });
 
 it('un doppio tocco salva una volta sola', async () => {

@@ -2,7 +2,7 @@
 // terza cifra di un telefono) i clienti che corrispondono, dell'app o senza app, con le lettere in
 // oro; subito sotto il campo "Usa «Antonio Ferrante» come nome nuovo", che apre nome, cognome e telefono.
 // Scelto qualcuno, resta la sua card con "Cambia": il riepilogo dice sempre per chi è.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { AzioneTesto } from '@/components/azione-testo';
@@ -30,13 +30,17 @@ export type PropsChiViene = {
   onCambia: (scelta: SceltaChi | null) => void;
   /** Dopo un tocco su "Salva": gli errori del nome nuovo si vedono anche nei campi non toccati. */
   mostraErrori: boolean;
+  /** Vero mentre si guardano i risultati e non si è ancora scelto. */
+  onCerca?: (cercando: boolean) => void;
 };
 
-export function ChiViene({ scelta, onCambia, mostraErrori }: PropsChiViene) {
+export function ChiViene({ scelta, onCambia, mostraErrori, onCerca }: PropsChiViene) {
   const [testo, setTesto] = useState('');
   const ricerca = useCercaClienti(scelta ? '' : testo);
   const trovati = ricerca.attiva ? (ricerca.lettura.data ?? null) : null;
   const cercato = ricerca.cercato ?? '';
+  const cercando = !scelta && ricerca.attiva;
+  useEffect(() => onCerca?.(cercando), [cercando, onCerca]);
 
   if (scelta?.tipo === 'nuovo') {
     return <NomeNuovoCampi campi={scelta.campi} onCambia={onCambia} mostraErrori={mostraErrori} />;

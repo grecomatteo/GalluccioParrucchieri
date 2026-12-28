@@ -125,6 +125,48 @@ it('"Usa … come nome nuovo" sta sotto il campo, prima dei risultati: non si sp
   expect(ordine()).toEqual(['Usa «Fr» come nome nuovo', 'Franco D', 'Franca P']);
 });
 
+it('chi arriva al posto di un altro non si sceglie subito, chi resta al suo posto sì', async () => {
+  const aldo = riga('c1', 'Aldo', 'Marra');
+  const alba = riga('c2', 'Alba', 'Neri');
+  const alda = riga('c3', 'Alda', 'Pace');
+  let persone = [aldo, alda];
+  prepara(() => persone);
+  await disegna(<Prova />);
+  await scrivi('Ald');
+  await aspetta();
+  await avanza(400);
+  persone = [aldo, alba, alda];
+  await scrivi('Al');
+  await aspetta();
+  const tocca = async (nome: RegExp) => {
+    const r = screen.getByRole('button', { name: nome });
+    await fireEvent(r, 'pressIn');
+    await fireEvent.press(r);
+  };
+  await tocca(/^Alba N/);
+  expect(ultimaScelta).toBeNull();
+  await avanza(400);
+  await tocca(/^Alba N/);
+  expect(ultimaScelta).toMatchObject({ id: 'c2' });
+  await fireEvent.press(screen.getByRole('button', { name: /Cambia cliente/ }));
+});
+
+it('chi non si è mosso si sceglie anche appena cambiata la lista', async () => {
+  let persone = [riga('c1', 'Aldo', 'Marra')];
+  prepara(() => persone);
+  await disegna(<Prova />);
+  await scrivi('Ald');
+  await aspetta();
+  await avanza(400);
+  persone = [...persone, riga('c2', 'Alba', 'Neri')];
+  await scrivi('Al');
+  await aspetta();
+  const primo = screen.getByRole('button', { name: /^Aldo M/ });
+  await fireEvent(primo, 'pressIn');
+  await fireEvent.press(primo);
+  expect(ultimaScelta).toMatchObject({ id: 'c1' });
+});
+
 it('nessun risultato: lo dice, e propone il nome nuovo diviso in nome e cognome', async () => {
   prepara(() => []);
   await disegna(<Prova />);

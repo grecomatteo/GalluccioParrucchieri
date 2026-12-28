@@ -64,7 +64,7 @@ import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
 import { adessoServer } from '@/lib/orologio';
 import { formattaOra, partiNelFuso } from '@/lib/salone/fuso';
 import { useSalone } from '@/lib/salone';
-import { tema } from '@/theme';
+import { tema, useLarghezza } from '@/theme';
 
 import { ChiViene } from './chi-viene';
 import { SceltaBarbiere, SceltaQuando, SceltaServizio } from './scelte-nuovo';
@@ -182,10 +182,12 @@ export function NuovoAppuntamento({
   const sbloccaUscita = usePreventRemove(salvataggio.isPending);
   // Il pulsante sta sopra il menu del gestionale, che galleggia in basso.
   const spazioSotto = useSpazioSottoIlMenu();
+  const compatta = useLarghezza() === 'compatta';
 
   const [chi, setChi] = useState<SceltaChi | null>(() =>
     fisso ? chiDelFisso(fisso.d) : (cliente ?? null),
   );
+  const [cercando, setCercando] = useState(false);
   const [servizioId, setServizioId] = useState<string | null>(
     partenza?.servizioId ?? spostando?.servizioId ?? null,
   );
@@ -562,6 +564,9 @@ export function NuovoAppuntamento({
   // Il pulsante della serie dice quanti appuntamenti nascono, a date lette (mai le vecchie).
   const anteprimaPronta = serie && anteprima.data && !anteprima.isPlaceholderData;
   const daCreare = anteprimaPronta && anteprima.data ? quantiDaCreare(anteprima.data, true) : null;
+  // Sul telefono, con la tastiera aperta, sotto il campo resta posto per poche righe: mentre si cerca
+  // vanno ai clienti trovati, e il pulsante torna appena se ne sceglie uno.
+  const lasciaPosto = compatta && cercando && !soloLettura;
   const titoloSalva = spostando
     ? 'Sposta appuntamento'
     : cambiando && daCreare !== null
@@ -579,53 +584,55 @@ export function NuovoAppuntamento({
       conTestata
       spazioInFondo={spazioSotto}
       piede={
-        <View style={{ gap: tema.spazio.s }}>
-          {avviso ? (
-            <View style={{ gap: tema.spazio.xs }}>
-              <AvvisoInLinea>
-                {avviso.testo ? `${avviso.titolo}. ${avviso.testo}` : `${avviso.titolo}.`}
+        lasciaPosto ? undefined : (
+          <View style={{ gap: tema.spazio.s }}>
+            {avviso ? (
+              <View style={{ gap: tema.spazio.xs }}>
+                <AvvisoInLinea>
+                  {avviso.testo ? `${avviso.titolo}. ${avviso.testo}` : `${avviso.titolo}.`}
+                </AvvisoInLinea>
+                {avviso.tornaAgenda ? (
+                  <AzioneTesto
+                    titolo="Torna all’agenda"
+                    etichetta="Torna all’agenda"
+                    onPress={() => tornaIndietro('/agenda')}
+                    testID="torna-agenda"
+                  />
+                ) : null}
+                {avviso.vedi ? (
+                  <AzioneTesto
+                    titolo="Vedi"
+                    etichetta="Vedi l’altro appuntamento nell’elenco del giorno"
+                    onPress={() => {
+                      const giorno = avviso.vedi as string;
+                      const agenda = {
+                        pathname: '/agenda',
+                        params: { giorno, vista: 'elenco' },
+                      } as const;
+                      // Dalla scheda di un cliente l'agenda è un'altra scheda del menu.
+                      if (cliente) router.navigate(agenda);
+                      else router.dismissTo(agenda);
+                    }}
+                    testID="vedi-occupato"
+                  />
+                ) : null}
+              </View>
+            ) : soloLettura ? (
+              <AvvisoInLinea tipo="informazione">
+                Senza rete l’agenda si può solo guardare.
               </AvvisoInLinea>
-              {avviso.tornaAgenda ? (
-                <AzioneTesto
-                  titolo="Torna all’agenda"
-                  etichetta="Torna all’agenda"
-                  onPress={() => tornaIndietro('/agenda')}
-                  testID="torna-agenda"
-                />
-              ) : null}
-              {avviso.vedi ? (
-                <AzioneTesto
-                  titolo="Vedi"
-                  etichetta="Vedi l’altro appuntamento nell’elenco del giorno"
-                  onPress={() => {
-                    const giorno = avviso.vedi as string;
-                    const agenda = {
-                      pathname: '/agenda',
-                      params: { giorno, vista: 'elenco' },
-                    } as const;
-                    // Dalla scheda di un cliente l'agenda è un'altra scheda del menu.
-                    if (cliente) router.navigate(agenda);
-                    else router.dismissTo(agenda);
-                  }}
-                  testID="vedi-occupato"
-                />
-              ) : null}
-            </View>
-          ) : soloLettura ? (
-            <AvvisoInLinea tipo="informazione">
-              Senza rete l’agenda si può solo guardare.
-            </AvvisoInLinea>
-          ) : null}
-          <Pulsante
-            titolo={titoloSalva}
-            onPress={() => void salva()}
-            inCaricamento={salvataggio.isPending && pannello === null}
-            disattivato={
-              soloLettura || !pronto || (serie && daCreare === 0) || Boolean(avviso?.tornaAgenda)
-            }
-            testID="salva-appuntamento"
-          />
-        </View>
+            ) : null}
+            <Pulsante
+              titolo={titoloSalva}
+              onPress={() => void salva()}
+              inCaricamento={salvataggio.isPending && pannello === null}
+              disattivato={
+                soloLettura || !pronto || (serie && daCreare === 0) || Boolean(avviso?.tornaAgenda)
+              }
+              testID="salva-appuntamento"
+            />
+          </View>
+        )
       }
     >
       <Intestazione spostando={Boolean(spostando)} fisso={fisso?.modo} />
@@ -634,7 +641,12 @@ export function NuovoAppuntamento({
       ) : fisso && fuso ? (
         <StaiSpostando d={fisso.d} fuso={fuso} adesso={adesso} modo={fisso.modo} />
       ) : (
-        <ChiViene scelta={chi} onCambia={setChi} mostraErrori={mostraErrori} />
+        <ChiViene
+          scelta={chi}
+          onCambia={setChi}
+          mostraErrori={mostraErrori}
+          onCerca={setCercando}
+        />
       )}
 
       {!pronto ? (
