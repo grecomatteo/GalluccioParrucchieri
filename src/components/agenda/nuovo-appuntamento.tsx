@@ -65,6 +65,7 @@ import { adessoServer } from '@/lib/orologio';
 import { formattaOra, partiNelFuso } from '@/lib/salone/fuso';
 import { useSalone } from '@/lib/salone';
 import { tema, useLarghezza } from '@/theme';
+import { useFinestraBassa } from '@/theme/scala-sito';
 
 import { ChiViene } from './chi-viene';
 import { SceltaBarbiere, SceltaQuando, SceltaServizio } from './scelte-nuovo';
@@ -183,6 +184,8 @@ export function NuovoAppuntamento({
   // Il pulsante sta sopra il menu del gestionale, che galleggia in basso.
   const spazioSotto = useSpazioSottoIlMenu();
   const compatta = useLarghezza() === 'compatta';
+  // Telefono girato: il titolo, che ripete il nome del campo, lascia il posto al primo cliente.
+  const bassa = useFinestraBassa(spazioSotto ?? 0, altezzaPrimoCliente);
 
   const [chi, setChi] = useState<SceltaChi | null>(() =>
     fisso ? chiDelFisso(fisso.d) : (cliente ?? null),
@@ -564,9 +567,9 @@ export function NuovoAppuntamento({
   // Il pulsante della serie dice quanti appuntamenti nascono, a date lette (mai le vecchie).
   const anteprimaPronta = serie && anteprima.data && !anteprima.isPlaceholderData;
   const daCreare = anteprimaPronta && anteprima.data ? quantiDaCreare(anteprima.data, true) : null;
-  // Sul telefono, con la tastiera aperta, sotto il campo resta posto per poche righe: mentre si cerca
+  // Sul telefono, girato o con la tastiera aperta, sotto il campo resta posto per poche righe: mentre si cerca
   // vanno ai clienti trovati, e il pulsante torna appena se ne sceglie uno.
-  const lasciaPosto = compatta && cercando && !soloLettura;
+  const lasciaPosto = (compatta || bassa) && cercando && !soloLettura;
   const titoloSalva = spostando
     ? 'Sposta appuntamento'
     : cambiando && daCreare !== null
@@ -635,7 +638,11 @@ export function NuovoAppuntamento({
         )
       }
     >
-      <Intestazione spostando={Boolean(spostando)} fisso={fisso?.modo} />
+      <Intestazione
+        spostando={Boolean(spostando)}
+        fisso={fisso?.modo}
+        senzaTitolo={bassa && !spostando && !fisso}
+      />
       {base && fuso ? (
         <StaiSpostando d={base} fuso={fuso} adesso={adesso} />
       ) : fisso && fuso ? (
@@ -932,7 +939,18 @@ export function NuovoAppuntamento({
   );
 }
 
-function Intestazione({ spostando, fisso }: { spostando: boolean; fisso?: ModoFisso }) {
+/** Quanto serve (punti) per titolo, campo, nome nuovo, primo cliente trovato e pulsante. */
+const altezzaPrimoCliente = 440;
+
+function Intestazione({
+  spostando,
+  fisso,
+  senzaTitolo,
+}: {
+  spostando: boolean;
+  fisso?: ModoFisso;
+  senzaTitolo?: boolean;
+}) {
   const [etichetta, titolo] = spostando
     ? ['Sposta appuntamento', 'Dove lo sposti?']
     : fisso === 'cambia'
@@ -943,7 +961,7 @@ function Intestazione({ spostando, fisso }: { spostando: boolean; fisso?: ModoFi
   return (
     <View style={{ gap: tema.spazio.s }}>
       <Testata etichetta={etichetta} onIndietro={() => tornaIndietro('/agenda')} />
-      <Titolo livello="l">{titolo}</Titolo>
+      {senzaTitolo ? null : <Titolo livello="l">{titolo}</Titolo>}
     </View>
   );
 }
