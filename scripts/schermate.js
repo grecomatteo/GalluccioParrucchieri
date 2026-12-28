@@ -2440,6 +2440,8 @@ async function accessoSbagliato(pagina) {
   await campo(pagina, 'Password').fill('sbagliata1');
   await pagina.getByRole('button', { name: 'Accedi' }).click();
   await pagina.locator('[role=alert]:visible').first().waitFor();
+  // Se con l'avviso il piede passa in fondo al contenuto, la pagina ci scorre un attimo dopo.
+  await pagina.waitForTimeout(300);
 }
 
 async function registrazioneVuota(pagina) {
