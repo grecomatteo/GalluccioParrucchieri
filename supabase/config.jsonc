@@ -402,8 +402,9 @@
 
       // Control MFA via App Authenticator (TOTP)
       "totp": {
-        "enroll_enabled": false,
-        "verify_enabled": false,
+        // Serve allo staff (migrazione 0103): l'obbligo sta nel database, private.secondo_fattore.
+        "enroll_enabled": true,
+        "verify_enabled": true,
       },
 
       // Configure MFA via Phone Messaging

@@ -979,3 +979,9 @@ Dalla [specifica](spec/tappa-6-pubblicazione.md) e dal [piano](piano/tappa-6-pub
 - **Origine:** revisione del piano della tappa 6 (28/12/2026), GDPR artt. 28, 29, 30, 33 e 35.
 - **Opzioni:** solo informativa e termini · tutti i documenti del salone, valutazione d'impatto compresa.
 - **Stato:** Proposta la seconda, come condizione per aprire. Le bozze le prepariamo noi; le conferma chi segue il salone. **Aperto, per i consulenti:** se la valutazione d'impatto è dovuta, se serve la nomina dell'amministratore di sistema, se i numeri per barbiere chiedono un accordo per l'art. 4 dello Statuto dei lavoratori.
+
+### T6-11 · Secondo fattore dello staff
+
+- **Origine:** GDPR art. 32, specifica della tappa 6: un account dello staff vede i dati di tutti i clienti.
+- **Opzioni:** controllo solo nell'app · controllo ripetuto in ogni funzione · controllo nelle funzioni di ruolo del database.
+- **Stato:** Deciso (tecnico, 28/12/2026) con la terza, migrazione 0103: un solo punto, e con la sola password lo staff vale quanto un cliente. Nasce spento e **si accende solo dopo la PR 5** (schermate) e dopo che tutti lo hanno attivato. Rispetto al piano, in più: accendendolo si tolgono anche i calendari collegati, che uscirebbero ancora dal salone; l'azzeramento toglie anche calendari e chat di Telegram; chi riceve o cambia ruolo riregistra il telefono. **Limite noto:** dopo un azzeramento, chi controlla anche l'email della persona può rifare la password e attivare un fattore suo: per questo prima si toglie l'accesso ([produzione](guida/produzione.md#secondo-fattore-dello-staff)). **Per l'informativa dello staff:** il segreto del secondo fattore, finché è attivo, base art. 6.1.f.
