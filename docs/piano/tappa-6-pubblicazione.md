@@ -16,7 +16,8 @@ Controllato su `main` (`9de5622`), decisioni aperte e handoff. Tutto ha un posto
 | Accesso con Google e Apple, revoca Apple                    | BE-04                         | PR 3 e 10                      |
 | Informativa e termini, piè di pagina                        | ST-09, SW-04                  | PR 6                           |
 | Informativa dello staff, foglio foto, testo in salone       | T3-08, T5-08, T3-06           | passo D                        |
-| Minorenni, sconto della carta, prezzi in vetrina            | T5-15, T4-09, T5-09           | domande ai consulenti, passo D |
+| Avvisi scelti dagli appuntamenti: solo da 18 anni           | T5-15                         | PR 6-bis                       |
+| Sconto della carta, prezzi in vetrina                       | T4-09, T5-09                  | domande ai consulenti, passo D |
 | Registro degli errori                                       | T1-16                         | PR 1 e 2                       |
 | Dati veri, onomastici e testi degli avvisi                  | F1-10, F1-06, F1-08, F1-14    | passo 15                       |
 | Server, backup, dominio                                     | ST-05, VPS-01, VPS-03, VPS-04 | passi 11 e 12                  |
@@ -53,7 +54,7 @@ FASE 1   test nostri → revisione e proposte → Matteo sceglie → correzioni 
   │      in parallelo, senza toccare schermate: PR 1 → 3 → 4 · PR 7 · passo D
   │
   ├──────▶ immagini per gli store (I)
-FASE 2   PR 2 · PR 5 → PR 6 → PR 9 → controllo App Store, Google Play, GDPR (C1) → correzioni
+FASE 2   PR 2 · PR 5 → PR 6 → PR 6-bis → PR 9 → controllo App Store, Google Play, GDPR (C1) → correzioni
   │
 FASE 3   dominio, server vero e di prova → sito ed email → account → PR 8 → PR 10
   │        → secondo controllo sulle build (C2) → prove su telefoni veri → correzioni
@@ -168,9 +169,17 @@ Come A2. Poi si riprova quello che è cambiato e Matteo riceve **solo** le scher
 ### 6 · `feat(legale): informativa, termini ed eliminazione definitivi` (migrazione 0104)
 
 - **Area:** testi di legge, database, accesso. **Dipende da:** 5, A4; dai dati di Luigi per la pubblicazione, non per scriverla.
-- **Contenuto:** pagine definitive con data e versione, `/elimina-account`, piè di pagina con i dati di legge, sezione sui cookie. Migrazione 0104: i dati del titolare che mancano, e versione e data dei termini accettati per ogni account, anche con Google e Apple (oggi non si salva niente: rimandato qui da [`accesso.md`](../guida/accesso.md)). **Avvisi scelti dagli appuntamenti (T5-15):** il secondo consenso chiede una data di nascita da 18 anni in su o la dichiarazione "Ho almeno 18 anni"; senza, il database esclude la persona sia nella scelta sia all'invio. Cambiano testo e versione del consenso, informativa, gestionale e scarico dei dati; chi ha già dato il consenso senza data lo conferma di nuovo. L'informativa si segna come mostrata, e nomina **Cloudflare** tra chi riceve i dati: quella provvisoria non lo fa. Avviso quando cambiano; voce nello scarico dei dati. `/elimina-account` dice nome dell'app, passi dal sito, cosa si cancella e cosa resta, senza rimandare all'app. Un controllo di rilascio fallisce se un dato obbligatorio manca.
-- **Test:** ogni dato di `privacy-e-store.md` compare nell'informativa; avvisi scelti dagli appuntamenti con data mancante, con e senza dichiarazione, con data che la contraddice, compleanno dei 18 anni nel giorno esatto, consenso dato con il testo vecchio; pagine leggibili senza accesso, senza rete dopo la prima volta, con testo al massimo e da lettore di schermo.
+- **Contenuto:** pagine definitive con data e versione, `/elimina-account`, piè di pagina con i dati di legge, sezione sui cookie. Migrazione 0104: i dati del titolare che mancano, e versione e data dei termini accettati per ogni account, anche con Google e Apple (oggi non si salva niente: rimandato qui da [`accesso.md`](../guida/accesso.md)). L'informativa si segna come mostrata, e nomina **Cloudflare** tra chi riceve i dati: quella provvisoria non lo fa. Avviso quando cambiano; voce nello scarico dei dati. `/elimina-account` dice nome dell'app, passi dal sito, cosa si cancella e cosa resta, senza rimandare all'app. Un controllo di rilascio fallisce se un dato obbligatorio manca.
+- **Test:** ogni dato di `privacy-e-store.md` compare nell'informativa; pagine leggibili senza accesso, senza rete dopo la prima volta, con testo al massimo e da lettore di schermo.
 - **Documentazione:** `privacy-e-store.md`, `accesso.md`, ST-09, SW-04.
+
+### 6-bis · Maggiore età per gli avvisi scelti dagli appuntamenti (migrazione 0105)
+
+- **Thread:** "Rafforzare accessi e versioni dell'app". PR a sé, non dentro la 6. **Condizione per aprire** (T5-15).
+- **Area:** consensi, motore degli avvisi, database. **Dipende da:** la numerazione, cioè entra dopo la migrazione 0104.
+- **Contenuto:** oggi chi non ha scritto la data di nascita e accende il secondo consenso riceve questi avvisi. Il consenso chiederà una data da 18 anni in su o la dichiarazione "Ho almeno 18 anni"; senza nessuna delle due il database esclude la persona, sia nella scelta sia all'invio. Cambiano testo e versione del consenso, informativa, gestionale e scarico dei dati; chi ha già dato il consenso senza data lo conferma di nuovo.
+- **Test:** data mancante, con e senza dichiarazione; data che contraddice la dichiarazione; compleanno dei 18 anni nel giorno esatto; consenso dato con il testo vecchio.
+- **Documentazione:** T5-15, `privacy-e-store.md`, `backend.md`; documenti 5 e 8 del salone (passo D).
 
 ### Passo D · Documenti del salone e domande ai consulenti
 
