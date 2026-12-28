@@ -60,9 +60,9 @@ function ora(istante: Date, fuso: string): string {
   return formattaOra(p.ore, p.minuti);
 }
 
-/** "Oggi · 17:30 – 18:30". */
+/** "Oggi, 17:30 – 18:30". */
 export function quandoTesto(inizio: Date, fine: Date, fuso: string, adesso: Date): string {
-  return `${giornoBreve(inizio, fuso, adesso)} · ${ora(inizio, fuso)} – ${ora(fine, fuso)}`;
+  return `${giornoBreve(inizio, fuso, adesso)}, ${ora(inizio, fuso)} – ${ora(fine, fuso)}`;
 }
 
 /** "Ogni giovedì", "Ogni 2 settimane, il giovedì". */

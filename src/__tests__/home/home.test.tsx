@@ -173,6 +173,28 @@ describe('Home del visitatore', () => {
     ).toBe(false);
   });
 
+  it('in un gruppo di giorni "oggi" è scritto, non solo in chiaro', async () => {
+    collegato(false);
+    // L'orologio della prova è fermo a mercoledì.
+    await mostraHome(
+      risposte({
+        'rpc:orari_salone': {
+          data: [2, 3, 4].map((giorno_settimana) => ({
+            giorno_settimana,
+            inizio: '09:00:00',
+            fine: '19:00:00',
+          })),
+          error: null,
+        },
+      }),
+    );
+    expect(await screen.findByText('Oggi, mercoledì')).toBeTruthy();
+    expect(
+      screen.getByLabelText('Da martedì a giovedì, oggi è mercoledì: 9:00 – 19:00'),
+    ).toBeTruthy();
+    expect(screen.getByLabelText('Da venerdì a domenica: chiuso')).toBeTruthy();
+  });
+
   it('"Prenota" porta al benvenuto e ricorda di tornare su Prenota', async () => {
     collegato(false);
     await mostraHome();

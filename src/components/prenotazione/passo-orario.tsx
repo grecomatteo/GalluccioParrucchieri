@@ -590,7 +590,7 @@ export function PassoOrario({
             style={{ marginHorizontal: -tema.spazio.margineSchermata }}
             contentContainerStyle={{ paddingHorizontal: tema.spazio.margineSchermata }}
           >
-            <GruppoScelte nome="Barbiere" style={{ flexDirection: 'row', gap: tema.spazio.xs }}>
+            <GruppoScelte nome="Barbiere" style={{ flexDirection: 'row', gap: tema.spazio.xxs }}>
               <SceltaBarbiere
                 nome="Chiunque"
                 chiunque
@@ -1019,7 +1019,7 @@ function GrigliaOrari({
 function PassoOrarioSkeleton() {
   return (
     <GruppoSkeleton etichetta="Caricamento" style={{ gap: tema.spazio.traGruppi }}>
-      <View style={{ flexDirection: 'row', gap: tema.spazio.xs }}>
+      <View style={{ flexDirection: 'row', gap: tema.spazio.xxs }}>
         {[0, 1, 2, 3].map((i) => (
           <SceltaBarbiereSkeleton key={i} />
         ))}

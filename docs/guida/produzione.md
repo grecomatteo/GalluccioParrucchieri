@@ -334,7 +334,8 @@ Il sito non è ancora online: il tunnel oggi lascia passare solo l'API, e dove s
 13. **Agenda in tempo reale**: con il gestionale aperto, una prenotazione fatta dall'app compare entro un paio di secondi; il barbiere collegato riceve la notifica "Nuova prenotazione" (Realtime 2.181.0, vedi [Aggiornamenti](#aggiornamenti)).
 14. **Sito**: aprendo direttamente l'indirizzo di una rotta dinamica (per esempio `/appuntamenti/<un id vero>`) il server risponde 200 e la console del browser non mostra errori ([Sito web](#sito-web)).
 15. **Calendari collegati**: "Usa sempre HTTPS" e HSTS accesi su Cloudflare, `curl` in HTTP riceve il rinvio a HTTPS, nel registro di `cloudflared` non restano gettoni e un calendario vero si collega da un iPhone e da Outlook (come: [Ingresso](#ingresso-cloudflare-tunnel)). La schermata Calendari non ha un interruttore: con questa versione è visibile allo staff appena si va online.
-16. **Foto dei barbieri** caricate dal gestionale, dai file già ritagliati ([Foto dei barbieri](backend.md#foto-dei-barbieri-storage-migrazione-0013)), e consenso di ognuno conservato per iscritto dal salone.
+16. **Accessi degli amministratori**: ogni entrata e uscita dal server come amministratore resta registrata per almeno sei mesi in un posto che non si può modificare ([provvedimento del Garante del 27/11/2008](https://www.garanteprivacy.it/home/docweb/-/docweb-display/docweb/1577499)), salvo parere scritto che non serve. **Da predisporre**: gli script di `infra/` non lo fanno (T6-10).
+17. **Foto dei barbieri** caricate dal gestionale, dai file già ritagliati ([Foto dei barbieri](backend.md#foto-dei-barbieri-storage-migrazione-0013)), e consenso di ognuno conservato per iscritto dal salone.
 
 ## Come si aggiorna questa pagina
 

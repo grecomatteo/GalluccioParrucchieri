@@ -115,9 +115,9 @@ export function ElencoClienti({ attiva, scelto = null, onApri, onLeggiQr }: Prop
             >
               <View style={{ gap: tema.spazio.xxs }}>
                 <Titolo livello="m">Clienti.</Titolo>
-                {/* Lo spazio tiene il posto del conteggio mentre si legge. */}
+                {/* Lo spazio tiene il posto del conteggio mentre si legge; senza nessuno lo dice già l'elenco. */}
                 <Testo stile="secondario" accessibilityLiveRegion="polite" testID="clienti-totale">
-                  {totale === null ? '\u00a0' : testoTotale(totale)}
+                  {totale === null || totale === 0 ? '\u00a0' : testoTotale(totale)}
                 </Testo>
               </View>
               <Pillola

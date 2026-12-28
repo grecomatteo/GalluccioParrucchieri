@@ -112,10 +112,7 @@ function giorniDiDistanza(da: Date, a: Date, fuso: string): number {
   );
 }
 
-/** Ore e giorni che in italiano si leggono con una vocale davanti: l'una, l'otto, l'undici. */
-const conElisione = (n: number): boolean => n === 1 || n === 8 || n === 11;
-
-/** "alle 17:30", "all'1:30", "all'8:00", "all'11:15" (come `alleOra` nell'app). */
+/** "alle 17:30", "alle 8:00", "alle 11:15", ma "all'1:30": solo l'una è singolare (come `alleOra` nell'app). */
 export function allOra(istante: Date, fuso: string): string {
   const parti = new Intl.DateTimeFormat('it-IT', {
     timeZone: fuso,
@@ -125,7 +122,7 @@ export function allOra(istante: Date, fuso: string): string {
   }).formatToParts(istante);
   const ora = Number(parti.find((p) => p.type === 'hour')?.value);
   const minuti = parti.find((p) => p.type === 'minute')?.value ?? '00';
-  return `${conElisione(ora) ? "all'" : 'alle '}${ora}:${minuti}`;
+  return `${ora === 1 ? "all'" : 'alle '}${ora}:${minuti}`;
 }
 
 /** "oggi", "domani", "lunedì 14 dicembre" o, in un altro anno, "lunedì 4 gennaio 2027". */
@@ -159,6 +156,9 @@ export function cadenza(inizio: Date, fuso: string, ogni: number): string {
     ? `ogni ${giornoSettimana} ${ora}`
     : `ogni ${ogni} settimane, il ${giornoSettimana} ${ora}`;
 }
+
+/** I giorni che si leggono con una vocale davanti: l'uno, l'otto, l'undici. */
+const conElisione = (n: number): boolean => n === 1 || n === 8 || n === 11;
 
 /** "al 25 giugno", "all'11 giugno", con l'anno se non è quello di `riferimento`. */
 export function finoAl(giorno: string, riferimento: Date, fuso: string): string {
@@ -227,7 +227,7 @@ export function testoPush(d: DatiTesto, adesso: Date): Testo {
     case 'staff_nuova':
       return { titolo: 'Nuova prenotazione', corpo: `${cliente(d)}, ${q}, ${d.servizio}.` };
     case 'staff_spostata':
-      return { titolo: `${cliente(d)} ha spostato`, corpo: `${d.servizio}, ${q}.` };
+      return { titolo: `${cliente(d)} ha spostato`, corpo: `${d.servizio}, ora è ${q}.` };
     case 'staff_disdetta':
       return { titolo: `${cliente(d)} ha disdetto`, corpo: `${d.servizio}, ${q}.` };
     // Appuntamenti fissi (migrazione 0036): un messaggio per la serie, legato alla prima data.

@@ -978,4 +978,10 @@ Dalla [specifica](spec/tappa-6-pubblicazione.md) e dal [piano](piano/tappa-6-pub
 
 - **Origine:** revisione del piano della tappa 6 (28/12/2026), GDPR artt. 28, 29, 30, 33 e 35.
 - **Opzioni:** solo informativa e termini · tutti i documenti del salone, valutazione d'impatto compresa.
-- **Stato:** Proposta la seconda, come condizione per aprire. Le bozze le prepariamo noi; le conferma chi segue il salone. **Aperto, per i consulenti:** se la valutazione d'impatto è dovuta, se serve la nomina dell'amministratore di sistema, se i numeri per barbiere chiedono un accordo per l'art. 4 dello Statuto dei lavoratori.
+- **Stato:** In corso, con la seconda, come condizione per aprire. Bozze e foglio delle domande pronti dal 28/12/2026 (passo D), in `consegne/documenti/` nella cartella del progetto; li conferma chi segue il salone. **Aperto, per i consulenti:** se la valutazione d'impatto è dovuta, se serve la nomina dell'amministratore di sistema, se i numeri per barbiere chiedono un accordo per l'art. 4 dello Statuto dei lavoratori. **Aperto, per Luigi:** dati dell'azienda. **Da fare prima di aprire:** registro degli accessi al server per sei mesi ([produzione](guida/produzione.md#controlli-prima-di-aprire-ai-clienti), punto 16); Cloudflare nell'informativa definitiva (ST-09). **Da ricontrollare in C1:** la modifica dell'articolo 30 del GDPR, [approvata l'11/12/2026](https://pitch.law/academy/news/2026-12-omnibus-iv-gdpr-records-exemption) e non ancora in vigore quel giorno, toglie il registro sotto 1.000 persone salvo rischio alto. Lo teniamo comunque.
+
+### T6-11 · Pulsante delle email e app installata
+
+- **Origine:** revisione critica della grafica (28/12/2026): il pulsante "Sposta o disdici" delle email apre il sito anche a chi ha l'app.
+- **Opzioni:** restare sul sito · collegamenti universali (iOS) e App Links (Android), che aprono l'app se c'è.
+- **Stato:** Aperto. Oggi il sito, che dopo l'accesso porta all'appuntamento. La seconda è meglio per chi ha l'app, ma chiede il dominio definitivo e gli identificativi degli account Apple e Google: si fa quando ci sono, prima di aprire.

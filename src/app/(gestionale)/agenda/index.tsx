@@ -244,7 +244,10 @@ export default function Agenda() {
   // colonna, nell'elenco filtrato quel barbiere, con "Annullati" gli annullati del giorno.
   const contato = elenco ? (filtro === 'tutti' ? null : filtro) : compatta ? scelto : null;
   const quanti = !agenda
-    ? null
+    ? // Con la lettura fallita non arriva nessun numero: niente sagoma che aspetta.
+      lettura.isError
+      ? undefined
+      : null
     : settimana
       ? agenda.appuntamenti.filter((a) => a.barbiereId === scelto && giorni.includes(a.giorno))
           .length

@@ -14,8 +14,12 @@ import { Skeleton } from '@/components/skeleton';
 import { Testo, Titolo } from '@/components/testo';
 import { conMeseBreve, settimanaDi, titoloGiorno, titoloSettimana } from '@/lib/gestionale/giorni';
 import { tema } from '@/theme';
+import { useScalaTesto } from '@/theme/scala-sito';
 
 import { StrisciaGiorni } from './striscia-giorni';
+
+/** Fino a questa scala del testo il titolo sta su una riga sola. */
+const scalaSuUnaRiga = 1.3;
 
 export type PropsTestataAgenda = {
   giorno: string;
@@ -54,11 +58,12 @@ export function TestataAgenda({
     oggi === null || oggi.slice(0, 4) === ultimo.slice(0, 4) ? '' : ` ${ultimo.slice(0, 4)}`;
   const esteso = `${giorni ? titoloSettimana(giorni) : titoloGiorno(giorno)}${anno}`;
   // Lo spazio che non si spezza fa stare il titolo su una riga: se non ci sta si rimpicciolisce. Sul
-  // telefono il mese è la sigla, e l'agenda resta alta quanto prima.
-  const titolo = `${compatta ? conMeseBreve(giorni ?? [giorno]) + anno : esteso}.`.replace(
-    / /g,
-    '\u00a0',
-  );
+  // telefono il mese è la sigla, e l'agenda resta alta quanto prima. Con il testo ingrandito invece il
+  // titolo cresce come gli altri, va a capo e dice il mese per intero.
+  const ingrandito = useScalaTesto() > scalaSuUnaRiga;
+  const titolo = ingrandito
+    ? `${esteso}.`
+    : `${compatta ? conMeseBreve(giorni ?? [giorno]) + anno : esteso}.`.replace(/ /g, '\u00a0');
   const passo = settimana ? 'Settimana' : 'Giorno';
   const conteggio =
     typeof quanti === 'number'
@@ -69,11 +74,9 @@ export function TestataAgenda({
   useAnnuncioSuIphone(conteggio);
   return (
     <View style={{ gap: tema.spazio.s }}>
-      <View style={{ gap: tema.spazio.xxs }}>
-        <Titolo livello="m" accessibilityLabel={esteso}>
-          {titolo}
-        </Titolo>
-      </View>
+      <Titolo livello="m" accessibilityLabel={esteso}>
+        {titolo}
+      </Titolo>
       {/* Conteggio a sinistra, comandi a destra; con il testo grande i comandi vanno sotto. */}
       <View
         style={{

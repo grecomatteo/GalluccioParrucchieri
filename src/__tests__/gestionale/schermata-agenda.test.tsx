@@ -226,7 +226,9 @@ describe('agenda, vista Giorno', () => {
     expect(screen.getByRole('radio', { name: 'Dario' })).toBeChecked();
     // Oggi: la linea dell'ora e il blocco in corso.
     expect(screen.getByLabelText('Adesso, 11:40')).toBeTruthy();
-    expect(screen.getByLabelText('Paolo G., Taglio, dall’11:30 alle 12:00, in corso')).toBeTruthy();
+    expect(
+      screen.getByLabelText('Paolo G., Taglio, dalle 11:30 alle 12:00, in corso'),
+    ).toBeTruthy();
   });
 
   it('un tocco su un blocco apre il suo dettaglio', async () => {
@@ -338,6 +340,19 @@ describe('agenda, vista Giorno', () => {
     await renderRouter(rotte, { initialUrl: '/agenda' });
     await fireEvent.press(screen.getByRole('button', { name: 'Riprova' }));
     expect(refetch).toHaveBeenCalled();
+    // Nessun numero in arrivo: né conteggio né la sua sagoma.
+    expect(screen.queryByText(/appuntament/)).toBeNull();
+    expect(screen.queryByTestId('skeleton', { includeHiddenElements: true })).toBeNull();
+  });
+
+  it('il titolo sta su una riga; con il testo ingrandito va a capo e dice il mese per intero', async () => {
+    mockFascia.mockReturnValue('compatta');
+    await renderRouter(rotte, { initialUrl: '/agenda' });
+    const titolo = () => screen.getByRole('header', { name: 'Giovedì 10 dicembre' });
+    const cosiCome = { normalizer: (t: string) => t };
+    expect(titolo()).toHaveTextContent('Giovedì\u00a010\u00a0dic.', cosiCome);
+    await act(async () => finestraLarga(390, 2));
+    expect(titolo()).toHaveTextContent('Giovedì 10 dicembre.', cosiCome);
   });
 
   it('giorno senza orari né appuntamenti: il salone è chiuso', async () => {

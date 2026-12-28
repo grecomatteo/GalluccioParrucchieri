@@ -192,6 +192,24 @@ export function comeRiprenotare(
   };
 }
 
+/**
+ * Quello che vale adesso al posto di uno spostato, anche dopo più spostamenti di fila; `null` se
+ * non è stato spostato o se chi lo sostituisce non c'è.
+ */
+export function appuntamentoNuovo(
+  a: Pick<Appuntamento, 'id'>,
+  miei: Appuntamento[],
+): Appuntamento | null {
+  let ultimo: Appuntamento | null = null;
+  // Al massimo un passo per appuntamento: dati rovinati che girano in tondo non bloccano la pagina.
+  for (let passi = 0; passi < miei.length; passi += 1) {
+    const dopo = miei.find((x) => x.sostituisceId === (ultimo ?? a).id);
+    if (!dopo || dopo.id === a.id) break;
+    ultimo = dopo;
+  }
+  return ultimo;
+}
+
 /** I tagli fatti, dal più recente: lo storico sotto la carta fedeltà. */
 export function tagliFatti(appuntamenti: Appuntamento[]): Appuntamento[] {
   return appuntamenti

@@ -44,7 +44,7 @@ test('un altro anno si scrive per intero', () => {
 
 test("all'una, alle undici, a mezzanotte", () => {
   assert.equal(allOra(d('2026-12-11T00:30:00Z'), ROMA), "all'1:30");
-  assert.equal(allOra(d('2026-12-11T10:00:00Z'), ROMA), "all'11:00");
+  assert.equal(allOra(d('2026-12-11T10:00:00Z'), ROMA), 'alle 11:00');
   assert.equal(allOra(d('2026-12-10T23:00:00Z'), ROMA), 'alle 0:00');
 });
 
@@ -94,7 +94,7 @@ test('i testi di ogni tipo', () => {
     promemoria_giorno_prima: { titolo: 'Ci vediamo domani', corpo: 'Taglio con Luigi alle 17:30.' },
     promemoria_ora_prima: { titolo: 'Ci vediamo domani', corpo: 'Taglio con Luigi alle 17:30.' },
     staff_nuova: { titolo: 'Nuova prenotazione', corpo: 'Un cliente, domani alle 17:30, Taglio.' },
-    staff_spostata: { titolo: 'Un cliente ha spostato', corpo: 'Taglio, domani alle 17:30.' },
+    staff_spostata: { titolo: 'Un cliente ha spostato', corpo: 'Taglio, ora è domani alle 17:30.' },
     staff_disdetta: { titolo: 'Un cliente ha disdetto', corpo: 'Taglio, domani alle 17:30.' },
     serie_creata: {
       titolo: 'Appuntamento fisso',
@@ -146,12 +146,12 @@ test('appuntamento fisso: cadenza, prima data nello stesso anno o in un altro, o
   );
 });
 
-test("elisioni: all'8, all'11, all'1, anche nella fine dell'appuntamento fisso", () => {
+test("con le ore solo l'una vuole l'apostrofo; con le date anche l'8 e l'11", () => {
   const adesso = d('2026-12-11T09:00:00Z');
   const ora = (iso: string) => allOra(d(iso), ROMA);
   assert.equal(ora('2026-12-17T00:30:00Z'), "all'1:30");
-  assert.equal(ora('2026-12-17T07:00:00Z'), "all'8:00");
-  assert.equal(ora('2026-12-17T10:15:00Z'), "all'11:15");
+  assert.equal(ora('2026-12-17T07:00:00Z'), 'alle 8:00');
+  assert.equal(ora('2026-12-17T10:15:00Z'), 'alle 11:15');
   assert.equal(ora('2026-12-17T08:00:00Z'), 'alle 9:00');
   assert.equal(ora('2026-12-17T17:00:00Z'), 'alle 18:00');
   assert.equal(finoAl('2027-06-11', adesso, ROMA), "all'11 giugno 2027");
@@ -175,7 +175,7 @@ test('appuntamento fisso tolto: la frase regge anche ogni più settimane', () =>
       },
       adesso,
     ).corpo,
-    "Da giovedì 17 dicembre non hai più l'appuntamento con Luigi ogni 2 settimane, il giovedì all'11:00. Per prenotare apri l'app.",
+    "Da giovedì 17 dicembre non hai più l'appuntamento con Luigi ogni 2 settimane, il giovedì alle 11:00. Per prenotare apri l'app.",
   );
 });
 

@@ -16,6 +16,7 @@ import { SchermataTestata } from '@/components/schermata-testata';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
 import {
+  appuntamentoNuovo,
   comeContattare,
   comeRiprenotare,
   durataTesto,
@@ -53,6 +54,8 @@ export type PropsDettaglioAppuntamento = {
   onAccesso: () => void;
   /** "Sposta": al passo 2 da solo, con servizio e barbiere dell'appuntamento. */
   onSposta: (id: string) => void;
+  /** "Vedi quello nuovo" da uno spostato: l'id di quello che vale adesso. */
+  onNuovo: (id: string) => void;
   /**
    * "Riprenota" da un passato: al passo 2 con servizio e barbiere (`servizio` vuoto: al passo 1,
    * perché il servizio non c'è più o ce n'è già uno in programma).
@@ -66,6 +69,7 @@ export function DettaglioAppuntamento({
   onDisdetto,
   onAccesso,
   onSposta,
+  onNuovo,
   onRiprenota,
 }: PropsDettaglioAppuntamento) {
   const miei = useMieiAppuntamenti();
@@ -103,6 +107,7 @@ export function DettaglioAppuntamento({
       </SchermataTestata>
     );
   }
+  const nuovo = appuntamentoNuovo(trovato, miei.data ?? []);
   return (
     <Contenuto
       appuntamento={trovato}
@@ -113,6 +118,7 @@ export function DettaglioAppuntamento({
       onDisdetto={onDisdetto}
       onAccesso={onAccesso}
       onSposta={() => onSposta(trovato.id)}
+      onNuovo={nuovo ? () => onNuovo(nuovo.id) : null}
       onRiprenota={() => onRiprenota(comeRiprenotare(trovato, miei.data ?? [], adessoServer()))}
     />
   );
@@ -131,6 +137,7 @@ function Contenuto({
   onDisdetto,
   onAccesso,
   onSposta,
+  onNuovo,
   onRiprenota,
 }: {
   appuntamento: Appuntamento;
@@ -142,6 +149,8 @@ function Contenuto({
   onDisdetto: () => void;
   onAccesso: () => void;
   onSposta: () => void;
+  /** null se non è uno spostato, o se quello nuovo non è tra i suoi. */
+  onNuovo: (() => void) | null;
   onRiprenota: () => void;
 }) {
   // Con il testo grande "Calendario" e "Indicazioni" vanno uno sotto l'altro se non stanno.
@@ -201,7 +210,8 @@ function Contenuto({
   );
   // Un passato che si può rifare: fatto, "Concluso" (finito ma non ancora segnato dal salone, il
   // caso di quasi tutti finché il gestionale non c'è), non presentato, disdetto o annullato. Non
-  // il vecchio di uno spostamento: c'è già il nuovo.
+  // il vecchio di uno spostamento: c'è già il nuovo, e ci si va con un tocco (chi arriva dall'email
+  // della prima conferma lo trova così).
   const siRiprenota =
     a.stato === 'svolto' ||
     a.stato === 'mancato' ||
@@ -227,6 +237,13 @@ function Contenuto({
     ) : null
   ) : siRiprenota ? (
     <Pulsante titolo="Riprenota" variante="secondario" onPress={onRiprenota} testID="riprenota" />
+  ) : a.motivo === 'spostato' ? (
+    <Pulsante
+      titolo={onNuovo ? 'Vedi quello nuovo' : 'I tuoi appuntamenti'}
+      variante="secondario"
+      onPress={onNuovo ?? onIndietro}
+      testID="vedi-nuovo"
+    />
   ) : null;
 
   return (

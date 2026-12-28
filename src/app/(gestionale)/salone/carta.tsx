@@ -26,7 +26,6 @@ import {
   cartaDaMostrare,
   grezziCarta,
   leggiCampiCarta,
-  limitiCarta,
   testoAnteprimaCarta,
   testoEsitoCarta,
   useAnteprimaCarta,
@@ -59,9 +58,6 @@ const timbriDiProva = 3;
 
 const contoNonRiuscito =
   'Non riesco a contare i clienti. Chi ha già abbastanza timbri riceve subito lo sconto, e i timbri in più si perdono.';
-
-const daA = (campo: keyof typeof limitiCarta) =>
-  `Da ${limitiCarta[campo].min} a ${limitiCarta[campo].max}.`;
 
 export default function CartaSalone() {
   return (
@@ -149,7 +145,7 @@ function Modulo({ iniziali, rileggi }: PropsModulo) {
       </View>
 
       <Titoletto>Lo sconto</Titoletto>
-      <Campo {...numero('timbri')} etichetta="Timbri per riempire la carta" aiuto={daA('timbri')} />
+      <Campo {...numero('timbri')} etichetta="Timbri per riempire la carta" />
       {/* L'avviso si annuncia da solo allo screen reader, anche quando il conto arriva dopo. */}
       {abbassati && conseguenze ? (
         <AvvisoInLinea tipo="informazione">{conseguenze}</AvvisoInLinea>
@@ -161,7 +157,7 @@ function Modulo({ iniziali, rileggi }: PropsModulo) {
           arrivare al numero nuovo.
         </AvvisoInLinea>
       ) : null}
-      <Campo {...numero('sconto')} etichetta="Sconto, in percentuale" aiuto={daA('sconto')} />
+      <Campo {...numero('sconto')} etichetta="Sconto, in percentuale" />
       <Campo
         {...numero('premio')}
         etichetta="Su cosa vale lo sconto"
@@ -180,7 +176,7 @@ function Modulo({ iniziali, rileggi }: PropsModulo) {
       <Campo
         {...numero('giorniConferma')}
         etichetta="Per quanti giorni i barbieri possono confermare"
-        aiuto={`${daA('giorniConferma')} Dopo, chi è venuto e chi no lo cambi solo tu.`}
+        aiuto="Dopo, chi è venuto e chi no lo cambi solo tu."
       />
       <Campo
         {...numero('oraPromemoria')}

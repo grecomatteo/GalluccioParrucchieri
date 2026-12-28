@@ -311,7 +311,7 @@ describe('Con il testo grande', () => {
     // L'ambiente dei test di React Native ha già il testo di sistema al 200%.
     const { fontScale } = ReactNative.Dimensions.get('window');
     expect(fontScale).toBeGreaterThan(1);
-    const larghezzaVoce = tema.misura.avatar + tema.spazio.s;
+    const larghezzaVoce = tema.misura.avatar + tema.spazio.l;
     await render(
       <SceltaBarbiere nome="Vincenzo V." selezionato={false} onPress={() => undefined} />,
     );
