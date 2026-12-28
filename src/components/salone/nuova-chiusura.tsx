@@ -198,7 +198,7 @@ function Modulo({ dati, parametri }: { dati: OrariDelSalone; parametri: Parametr
       />
       <Interruttore
         etichetta="Solo alcune ore"
-        descrizione="Per una mezza giornata: dalle del primo giorno alle dell’ultimo."
+        descrizione="Scegli da che ora e fino a che ora."
         acceso={ore !== null}
         onCambia={cambiaOre}
         testID="solo-alcune-ore"

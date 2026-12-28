@@ -269,11 +269,7 @@ function FuoriOrarioInCima({ dati, ruolo }: { dati: OrariDelSalone; ruolo: Ruolo
 }
 
 function Intestazione() {
-  return (
-    <View style={{ gap: tema.spazio.xxs }}>
-      <Titolo livello="m">Orari.</Titolo>
-    </View>
-  );
+  return <Titolo livello="m">Orari.</Titolo>;
 }
 
 function PilloleOrari({

@@ -239,7 +239,6 @@ function Modulo({ letto, emailAccese, perCliente }: PropsModulo) {
     value: valori[campo],
     onChangeText: (v: string) => cambia({ [campo]: v }, campo),
     errore: errori[campo],
-    aiuto: `Da ${limitiAvviso[campo].min} a ${limitiAvviso[campo].max}.`,
     keyboardType: 'number-pad' as const,
     disattivato: inCorso,
     testID: `campo-${campo}`,

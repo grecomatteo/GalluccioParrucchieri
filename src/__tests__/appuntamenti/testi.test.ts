@@ -95,7 +95,7 @@ describe('giorni e ore', () => {
       'Giovedì 10 dicembre alle 17:30',
     );
     expect(giornoEstesoEOra(new Date('2027-01-01T07:00:00Z'), fuso, adesso)).toBe(
-      'Venerdì 1 gennaio 2027 all’8:00',
+      'Venerdì 1 gennaio 2027 alle 8:00',
     );
   });
 
@@ -110,9 +110,9 @@ describe('fraseLimite', () => {
   it.each([
     ['2026-12-09T13:30:00Z', 'Puoi spostarlo o disdirlo da qui fino alle 14:30 di oggi.'],
     ['2026-12-10T13:30:00Z', 'Puoi spostarlo o disdirlo da qui fino alle 14:30 di domani.'],
-    ['2026-12-12T07:30:00Z', 'Puoi spostarlo o disdirlo da qui fino all’8:30 di sabato.'],
-    ['2026-12-15T10:00:00Z', 'Puoi spostarlo o disdirlo da qui fino all’11:00 di martedì.'],
-    ['2026-12-16T10:00:00Z', 'Puoi spostarlo o disdirlo da qui fino all’11:00 del 16 dicembre.'],
+    ['2026-12-12T07:30:00Z', 'Puoi spostarlo o disdirlo da qui fino alle 8:30 di sabato.'],
+    ['2026-12-15T10:00:00Z', 'Puoi spostarlo o disdirlo da qui fino alle 11:00 di martedì.'],
+    ['2026-12-16T10:00:00Z', 'Puoi spostarlo o disdirlo da qui fino alle 11:00 del 16 dicembre.'],
     ['2027-01-01T00:00:00Z', 'Puoi spostarlo o disdirlo da qui fino all’1:00 dell’1 gennaio.'],
     ['2026-12-08T13:30:00Z', null],
     ['2026-12-09T10:00:00Z', null],
@@ -161,7 +161,7 @@ describe('frasePostoLiberato', () => {
     );
     expect(
       frasePostoLiberato(app({ inizio: new Date('2026-12-11T07:00:00Z') }), fuso, adesso),
-    ).toBe('Liberi il posto di venerdì all’8:00 con Luigi. Qualcun altro potrà prenderlo.');
+    ).toBe('Liberi il posto di venerdì alle 8:00 con Luigi. Qualcun altro potrà prenderlo.');
     expect(
       frasePostoLiberato(
         app({ barbiere: { id: 'b', nome: 'Luigi G.', attivo: true } }),

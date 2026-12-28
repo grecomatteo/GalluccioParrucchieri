@@ -79,6 +79,12 @@ describe('righe di Salone', () => {
       expect.arrayContaining(['servizi', 'barbieri', 'orari', 'contatti', 'regole', 'accessi']),
     );
     expect(gruppi.at(-1)?.voci.map((v) => v.chiave)).toEqual(['account']);
+    expect(gruppi.map((g) => g.nome)).toEqual([
+      'Servizi e orari',
+      'Quello che vedono i clienti',
+      'Gestione',
+      null,
+    ]);
   });
 
   it('il barbiere vede solo gli orari e il suo account', () => {
@@ -99,13 +105,13 @@ describe('righe di Salone', () => {
       'orari',
       'regole',
       'contatti',
-      'accessi',
-      'avvisi-telegram',
       'carta',
       'foto',
       'vetrina',
       'numeri',
+      'accessi',
       'calendari',
+      'avvisi-telegram',
       'account',
     ]);
   });

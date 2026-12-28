@@ -223,7 +223,7 @@ Oggi un errore diventa una frase per il cliente e non lascia traccia (T1-16). Pr
 - In produzione non entrano mai dati di prova, salvo quelli dei controlli prima dell'apertura: poi il database si ricrea vuoto dalle migrazioni.
 - Backup ogni notte, cifrati, su un altro fornitore o almeno un'altra macchina; un ripristino completo cronometrato prima di aprire. La chiave che cifra quelle di Apple sta solo nel gestore di password: il ripristino si prova con account che hanno il secondo fattore e con quella chiave.
 - Un controllo da fuori avvisa se il server o il sito non rispondono: gli allarmi interni non partono se è spenta la macchina.
-- Valgono i 15 [controlli prima di aprire](../guida/produzione.md#controlli-prima-di-aprire-ai-clienti).
+- Valgono i 16 [controlli prima di aprire](../guida/produzione.md#controlli-prima-di-aprire-ai-clienti).
 
 ### Sito
 
@@ -352,7 +352,7 @@ I clienti della vecchia app **non si importano**: basta portare chi ha un appunt
 
 **Uscita dalla fase 3**
 
-- [ ] I 15 controlli di `produzione.md` sono spuntati con la prova.
+- [ ] I 16 controlli di `produzione.md` sono spuntati con la prova.
 - [ ] Un backup è stato ripristinato da zero su una macchina vuota, con il tempo misurato.
 - [ ] Ogni voce delle prove su telefoni veri ha un esito; nessun problema alto o medio aperto.
 - [ ] Una notifica arriva con l'app chiusa su iPhone e su Android.

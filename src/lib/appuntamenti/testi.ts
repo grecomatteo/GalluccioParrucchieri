@@ -45,8 +45,6 @@ export function giornoNumeroEOra(inizio: Date, fuso: string, adesso: Date): stri
   return `${giorno} ${siglaMese(p.mese)}, ${ora}`;
 }
 
-/** "feb": le sigle italiane dei mesi sono le prime tre lettere (gen, feb, ... dic). */
-
 /**
  * "Giovedì 10 dicembre": nell'etichetta delle righe. Con `adesso`,
  * un giorno di un altro anno prende l'anno ("Giovedì 24 dicembre 2025").

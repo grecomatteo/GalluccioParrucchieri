@@ -157,7 +157,7 @@ export function ProssimeDate({ lettura, barbiere, ora, anno }: PropsProssimeDate
           <View>
             {(tutte ? a.date : a.date.slice(0, dateVisibili)).map((d, i, righe) => {
               const esito = testoEsito(d, barbiere);
-              const quando = `${testoGiornoBreve(d.giorno, anno)} · ${ora}`;
+              const quando = `${testoGiornoBreve(d.giorno, anno)}, ${ora}`;
               return (
                 <View
                   key={d.giorno}
