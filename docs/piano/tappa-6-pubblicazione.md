@@ -168,15 +168,15 @@ Come A2. Poi si riprova quello che è cambiato e Matteo riceve **solo** le scher
 ### 6 · `feat(legale): informativa, termini ed eliminazione definitivi` (migrazione 0104)
 
 - **Area:** testi di legge, database, accesso. **Dipende da:** 5, A4; dai dati di Luigi per la pubblicazione, non per scriverla.
-- **Contenuto:** pagine definitive con data e versione, `/elimina-account`, piè di pagina con i dati di legge, sezione sui cookie. Migrazione 0104: i dati del titolare che mancano, e versione e data dei termini accettati per ogni account, anche con Google e Apple (oggi non si salva niente: rimandato qui da [`accesso.md`](../guida/accesso.md)). L'informativa si segna come mostrata, e nomina **Cloudflare** tra chi riceve i dati: quella provvisoria non lo fa. Avviso quando cambiano; voce nello scarico dei dati. `/elimina-account` dice nome dell'app, passi dal sito, cosa si cancella e cosa resta, senza rimandare all'app. Un controllo di rilascio fallisce se un dato obbligatorio manca.
-- **Test:** ogni dato di `privacy-e-store.md` compare nell'informativa; pagine leggibili senza accesso, senza rete dopo la prima volta, con testo al massimo e da lettore di schermo.
+- **Contenuto:** pagine definitive con data e versione, `/elimina-account`, piè di pagina con i dati di legge, sezione sui cookie. Migrazione 0104: i dati del titolare che mancano, e versione e data dei termini accettati per ogni account, anche con Google e Apple (oggi non si salva niente: rimandato qui da [`accesso.md`](../guida/accesso.md)). **Avvisi scelti dagli appuntamenti (T5-15):** il secondo consenso chiede una data di nascita da 18 anni in su o la dichiarazione "Ho almeno 18 anni"; senza, il database esclude la persona sia nella scelta sia all'invio. Cambiano testo e versione del consenso, informativa, gestionale e scarico dei dati; chi ha già dato il consenso senza data lo conferma di nuovo. L'informativa si segna come mostrata, e nomina **Cloudflare** tra chi riceve i dati: quella provvisoria non lo fa. Avviso quando cambiano; voce nello scarico dei dati. `/elimina-account` dice nome dell'app, passi dal sito, cosa si cancella e cosa resta, senza rimandare all'app. Un controllo di rilascio fallisce se un dato obbligatorio manca.
+- **Test:** ogni dato di `privacy-e-store.md` compare nell'informativa; avvisi scelti dagli appuntamenti con data mancante, con e senza dichiarazione, con data che la contraddice, compleanno dei 18 anni nel giorno esatto, consenso dato con il testo vecchio; pagine leggibili senza accesso, senza rete dopo la prima volta, con testo al massimo e da lettore di schermo.
 - **Documentazione:** `privacy-e-store.md`, `accesso.md`, ST-09, SW-04.
 
 ### Passo D · Documenti del salone e domande ai consulenti
 
-Bozze dei documenti elencati nella [specifica](../spec/tappa-6-pubblicazione.md#documenti-del-salone) in `consegne/documenti/`, fuori dalla repo perché avranno nomi e firme veri. Comprendono valutazione d'impatto, autorizzazione ai barbieri e nomina dell'amministratore di sistema: **sono una condizione per aprire**. Una pagina con le sette domande, pronta da inoltrare.
+Bozze dei documenti elencati nella [specifica](../spec/tappa-6-pubblicazione.md#documenti-del-salone) in `consegne/documenti/`, fuori dalla repo perché avranno nomi e firme veri. Comprendono valutazione d'impatto, autorizzazione ai barbieri e nomina dell'amministratore di sistema: **sono una condizione per aprire**. Una pagina con quattro domande, tre per il commercialista e una per il consulente del lavoro, pronta da inoltrare. Il salone non ha un consulente per la privacy: a quelle domande rispondiamo noi, sulle fonti ufficiali ([risposte](../guida/privacy-e-store.md#risposte-che-ci-siamo-dati-da-soli)).
 
-Stato: bozze e pagina pronte dal 28/12/2026 (T6-10). Restano i dati di Luigi, le risposte, la revisione separata in C1 e solo dopo le firme; dopo le PR 1-6 si riallineano a ciò che l'app fa in quel momento.
+Stato: bozze e pagina pronte dal 28/12/2026 (T6-10). La **revisione critica separata, in due giri**, chiesta da Matteo, parte subito e non aspetta C1. Restano le sue correzioni, i dati di Luigi e le risposte. Dopo le PR 1-6 i documenti si riallineano a ciò che l'app fa in quel momento, C1 lo ricontrolla, e solo allora Luigi firma come titolare.
 
 ### 7 · `feat(infra): prepara il sito e i testi delle email`
 
@@ -202,7 +202,7 @@ Thread separato, `claude-opus-5-6`, effort alto, dopo le PR 1-7 e 9. Guarda tutt
 - Permessi e librerie dal manifesto di Android generato in locale, configurazione di iPhone, licenze.
 - Paesi, età e pubblico dichiarato. Stato delle riforme europee su registro e violazioni, e dell'accordo UE-USA: per Expo e Cloudflare si tengono anche le clausole standard.
 - Ogni dato: dove nasce, dove va, quando si cancella, dove è dichiarato. Le tre dichiarazioni (informativa, App Store, Google Play) devono dire la stessa cosa.
-- **Revisione separata delle bozze dei documenti del salone** (passo D), prima che qualcuno le firmi, confrontate con ciò che l'app fa quel giorno.
+- **Documenti del salone** (passo D), già passati dalla revisione critica in due giri: qui si controlla che dicano ciò che l'app fa quel giorno e che i punti rimasti aperti siano chiusi (accordo di Expo, ruolo di Apple, elenco ufficiale del Data Privacy Framework). È l'ultima verifica nostra prima della firma di Luigi come titolare.
 - Articolo 30 del GDPR: la modifica approvata l'11/12/2026 toglie il registro sotto 1.000 persone salvo rischio alto (T6-10). Si controlla se è in vigore.
 - Prova dei diritti: scarico, correzione, opposizione, eliminazione, anche nei backup.
 
@@ -311,7 +311,7 @@ Verificato nella repo e negli handoff del progetto: di queste cose non c'è anco
 | Listino con durate e prezzi, pausa pranzo, foto con permesso                                              | Luigi          | durante la fase 1             | giorni e orari, quattro barbieri, telefono, Instagram |
 | Scelta delle proposte e giro dell'app                                                                     | Matteo         | fase 1                        |                                                       |
 | Impostazione delle immagini per gli store                                                                 | Matteo         | dopo la fase 1                | logo e design system                                  |
-| Inoltro delle domande a chi segue privacy, conti e lavoro, poi firma dei documenti                        | Matteo, Luigi  | fase 1, firme prima di aprire |                                                       |
+| Inoltro delle domande a commercialista e consulente del lavoro, poi firma dei documenti                   | Matteo, Luigi  | fase 1, firme prima di aprire |                                                       |
 | Nome del dominio e spesa                                                                                  | Matteo         | inizio fase 3                 | deciso che è un `.it` del salone (VPS-04)             |
 | Server e backup, spesa; sì a mgvps come server di prova                                                   | Matteo         | inizio fase 3                 | installazione e ripristino pronti e provati in locale |
 | Account Apple, Google Play, Expo, Firebase, Sweego                                                        | Luigi, Matteo  | fase 3                        | deciso che gli store sono del salone (ST-07)          |
@@ -342,19 +342,19 @@ Verificato nella repo e negli handoff del progetto: di queste cose non c'è anco
 
 ## Rischi
 
-| Rischio                                               | Come lo teniamo basso                                                                                                                  |
-| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Due agende aperte e clienti alla stessa ora           | giorno unico di passaggio, di là si chiude prima di aprire di qua, conteggio e confronto a due                                         |
-| Rifiuto degli store                                   | C1 prima degli account, C2 sulle build; chi rivede vede tutta l'app; tempo per una seconda revisione prima della data di apertura      |
-| Google apre l'app ai clienti appena la approva        | prova chiusa, poi pubblicazione gestita, controllata sulla console prima dell'invio                                                    |
-| Il server di prova è spento quando Google ricontrolla | controllo da fuori anche su quello, e si aggiorna con la stessa procedura                                                              |
-| Un cliente vero finisce sul server di prova           | indirizzi esatti del dominio del salone, fascia sempre visibile, test sulla rete                                                       |
-| I clienti continuano a disdire dalla vecchia app      | si spengono le disdette di là, o si controlla due volte al giorno finché serve                                                         |
-| Identificativo o dominio scelti in fretta             | si fissano dopo la registrazione del dominio; prima solo build di sviluppo                                                             |
-| Lo staff resta fuori per il secondo fattore           | si impara sul server di prova, si attiva in produzione prima di accendere l'obbligo; secondo telefono, azzeramento provato             |
-| Segreto di Apple o account scaduti                    | allarmi e promemoria con anticipo                                                                                                      |
-| L'Android economico scatta                            | si misura nella fase 3, con il tempo per alleggerire; niente sfocatura dove pesa (HB-02)                                               |
-| Un aggiornamento rapido rompe l'app                   | prima al gruppo di prova, poi a una parte dei clienti; ritorno alla versione precedente provato prima dell'apertura                    |
-| Le risposte dei consulenti arrivano tardi             | nel codice c'è già la scelta più prudente; bloccano l'apertura informativa e documenti del salone, quindi le domande partono in fase 1 |
-| Le regole cambiano prima dell'invio                   | si rileggono in C1 e di nuovo al passo 16                                                                                              |
-| Si apre a ridosso di un periodo pieno                 | non si apre nelle due settimane prima di Pasqua o Natale; la data la scelgono Matteo e Luigi                                           |
+| Rischio                                               | Come lo teniamo basso                                                                                                                 |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Due agende aperte e clienti alla stessa ora           | giorno unico di passaggio, di là si chiude prima di aprire di qua, conteggio e confronto a due                                        |
+| Rifiuto degli store                                   | C1 prima degli account, C2 sulle build; chi rivede vede tutta l'app; tempo per una seconda revisione prima della data di apertura     |
+| Google apre l'app ai clienti appena la approva        | prova chiusa, poi pubblicazione gestita, controllata sulla console prima dell'invio                                                   |
+| Il server di prova è spento quando Google ricontrolla | controllo da fuori anche su quello, e si aggiorna con la stessa procedura                                                             |
+| Un cliente vero finisce sul server di prova           | indirizzi esatti del dominio del salone, fascia sempre visibile, test sulla rete                                                      |
+| I clienti continuano a disdire dalla vecchia app      | si spengono le disdette di là, o si controlla due volte al giorno finché serve                                                        |
+| Identificativo o dominio scelti in fretta             | si fissano dopo la registrazione del dominio; prima solo build di sviluppo                                                            |
+| Lo staff resta fuori per il secondo fattore           | si impara sul server di prova, si attiva in produzione prima di accendere l'obbligo; secondo telefono, azzeramento provato            |
+| Segreto di Apple o account scaduti                    | allarmi e promemoria con anticipo                                                                                                     |
+| L'Android economico scatta                            | si misura nella fase 3, con il tempo per alleggerire; niente sfocatura dove pesa (HB-02)                                              |
+| Un aggiornamento rapido rompe l'app                   | prima al gruppo di prova, poi a una parte dei clienti; ritorno alla versione precedente provato prima dell'apertura                   |
+| Le risposte dei consulenti arrivano tardi             | nel codice c'è già la scelta più prudente; blocca l'apertura la risposta sul lavoro dei barbieri, quindi le domande partono in fase 1 |
+| Le regole cambiano prima dell'invio                   | si rileggono in C1 e di nuovo al passo 16                                                                                             |
+| Si apre a ridosso di un periodo pieno                 | non si apre nelle due settimane prima di Pasqua o Natale; la data la scelgono Matteo e Luigi                                          |

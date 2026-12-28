@@ -194,7 +194,7 @@ Il collegamento vero con Google, iPhone e Outlook si prova quando il server è o
 
 - **Video dei lavori**: dopo la messa online.
 - **Email degli avvisi**: quando il sito è online, perché ogni email deve avere il collegamento per smettere.
-- **Avvisi in base agli appuntamenti sotto i 18 anni**: non partono, finché chi segue la privacy non dice altro (T5-15).
+- **Avvisi in base agli appuntamenti sotto i 18 anni**: non partono, nemmeno con il consenso (T5-15).
 - **Carta nel wallet del telefono**: più avanti.
 - **Google e Apple** per entrare: quando ci sono gli account sviluppatore del salone.
 - **Conferma sugli sconti** (carta e compleanno) da chi segue la contabilità del salone (T4-09) e **informativa definitiva** (ST-09): prima della pubblicazione.
