@@ -2,7 +2,7 @@
 // visitatore la presentazione pubblica del salone (SW-02). Ogni sezione ha il suo skeleton e il
 // suo errore con "Riprova"; trascinando in giù si ricarica tutto (docs/guida/home.md).
 import { useIsFocused } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { Platform, View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
@@ -17,6 +17,7 @@ import { PresentazionePubblica, SalutoCliente } from '@/components/home/saluto';
 import { ErroreSezione, Sezione } from '@/components/home/sezione';
 import { Logo } from '@/components/logo';
 import { Campanella } from '@/components/miei-avvisi/campanella';
+import { useAggiornamento, useLetturaLenta } from '@/lib/dati/lettura-lenta';
 import { useSenzaRete } from '@/lib/dati/rete';
 import { useMieiAvvisi } from '@/lib/miei-avvisi';
 import { ColonnaCliente } from '@/lib/navigazione/colonna-cliente';
@@ -53,7 +54,6 @@ export default function Home() {
   const appuntamento = useProssimoAppuntamento();
   const profilo = useProfilo();
   const rileggiAvvisi = useMieiAvvisi().refetch;
-  const [aggiornando, setAggiornando] = useState(false);
 
   // Sul sito l'HTML statico (quello che legge Google) è la pagina pubblica: la sessione salvata si
   // conosce solo dopo. Sull'app, mentre la si legge, c'è lo skeleton del saluto.
@@ -64,8 +64,11 @@ export default function Home() {
   const saloneMancante = salone.isError && !salone.data;
   // Sul sito lo dice anche il browser, senza aspettare una rilettura (report di prova 0.3.0, P2).
   const senzaRete = useSenzaRete();
+  const lenta = useLetturaLenta(
+    salone.isFetching || (Boolean(sessione) && appuntamento.isFetching),
+  );
   const nonAggiornati =
-    (senzaRete && Boolean(salone.data)) ||
+    ((senzaRete || lenta) && Boolean(salone.data)) ||
     salone.isRefetchError ||
     barbieri.isRefetchError ||
     contenuti.isRefetchError ||
@@ -84,16 +87,12 @@ export default function Home() {
     if (ritorno && collegato) void rileggiAppuntamento({ cancelRefetch: false });
   }, [inVista, collegato, rileggiAppuntamento]);
 
-  async function aggiorna() {
-    setAggiornando(true);
-    await Promise.allSettled([
-      salone.refetch(),
-      barbieri.refetch(),
-      contenuti.refetch(),
-      ...(sessione ? [appuntamento.refetch(), profilo.refetch(), rileggiAvvisi()] : []),
-    ]);
-    setAggiornando(false);
-  }
+  const aggiornamento = useAggiornamento(() => [
+    salone.refetch(),
+    barbieri.refetch(),
+    contenuti.refetch(),
+    ...(sessione ? [appuntamento.refetch(), profilo.refetch(), rileggiAvvisi()] : []),
+  ]);
 
   const inCima = visitatore ? (
     <PresentazionePubblica />
@@ -140,7 +139,7 @@ export default function Home() {
 
   return (
     <ColonnaCliente
-      aggiorna={{ inCorso: aggiornando, onAggiorna: () => void aggiorna() }}
+      aggiorna={aggiornamento}
       sezioni={visitatore ? 'pubblica' : 'cliente'}
       testID="home"
     >

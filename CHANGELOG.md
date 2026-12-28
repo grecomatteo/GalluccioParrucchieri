@@ -2,6 +2,11 @@
 
 Cosa cambia in ogni versione dell'app, scritto per chi la usa e per chi la prova. Ogni tappa del piano è una versione: la tappa 1 è la 0.1.0, la tappa 2 la 0.2.0, e così via fino alla 1.0.0, la prima pubblicata sugli store. La tabella completa delle versioni è nel [piano](docs/piano/README.md#versioni).
 
+## 0.5.2 · Rifiniture (in preparazione)
+
+- Se l'accesso non riesce, l'avviso rosso sta subito sopra "Accedi" e resta in vista anche con la tastiera aperta. Lo stesso in registrazione, codice e password nuova.
+- Senza rete, aggiornando la carta o la Home, la rotella si ferma dopo 5 secondi e l'app dice "Dati non aggiornati: controlla la connessione."
+
 ## 0.5.1 · Rifiniture (28 dicembre 2026)
 
 - Nel nuovo appuntamento, mentre cerchi un cliente, "Usa … come nome nuovo" sta subito sotto il campo, basso, e non si sposta più sotto il dito. Sul telefono, mentre cerchi, "Salva" lascia il posto ai clienti trovati; con il telefono girato il primo sta sopra il menu, e un cliente comparso al posto di un altro non si prende per sbaglio.

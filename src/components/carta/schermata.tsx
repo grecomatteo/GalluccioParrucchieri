@@ -29,6 +29,7 @@ import {
   type Carta,
   type StatoCodice,
 } from '@/lib/carta';
+import { useAggiornamento, useLetturaLenta } from '@/lib/dati/lettura-lenta';
 import { useSenzaRete } from '@/lib/dati/rete';
 import { adessoServer } from '@/lib/orologio';
 import { useProfilo } from '@/lib/profilo';
@@ -66,7 +67,6 @@ export function SchermataCarta({ idUtente, onRiprenota }: PropsSchermataCarta) {
   const mostrata = useCartaInVista(idUtente, carta.data, inVista && profiloLetto);
   // Qui e non nella carta: girando il tablet la disposizione cambia e la carta si rimonta.
   const [lato, setLato] = useState<Lato>('fronte');
-  const [aggiornando, setAggiornando] = useState(false);
 
   // I timbri arrivano quando il salone conferma la giornata: a ogni ritorno sulla scheda si
   // rilegge, anche se sono passati meno di 5 minuti. Quello che c'è resta in vista.
@@ -111,16 +111,13 @@ export function SchermataCarta({ idUtente, onRiprenota }: PropsSchermataCarta) {
     setLato(nuovo);
   }
 
-  async function aggiorna() {
-    setAggiornando(true);
-    await Promise.allSettled([
-      carta.refetch(),
-      miei.refetch(),
-      profilo.refetch(),
-      salone.refetch(),
-    ]);
-    setAggiornando(false);
-  }
+  const aggiornamento = useAggiornamento(() => [
+    carta.refetch(),
+    miei.refetch(),
+    profilo.refetch(),
+    salone.refetch(),
+  ]);
+  const lenta = useLetturaLenta(carta.isFetching || miei.isFetching);
 
   const fuso = salone.data?.fuso;
   const appuntamenti = miei.data;
@@ -138,7 +135,9 @@ export function SchermataCarta({ idUtente, onRiprenota }: PropsSchermataCarta) {
   const senzaCarta = carta.isError && !carta.data;
   const senzaStorico = (miei.isError && !miei.data) || (salone.isError && !salone.data);
   const nonAggiornati =
-    (senzaRete && Boolean(carta.data ?? miei.data)) || carta.isRefetchError || miei.isRefetchError;
+    ((senzaRete || lenta) && Boolean(carta.data ?? miei.data)) ||
+    carta.isRefetchError ||
+    miei.isRefetchError;
   const pronti = appuntamenti !== undefined && fuso !== undefined;
 
   return (
@@ -193,7 +192,7 @@ export function SchermataCarta({ idUtente, onRiprenota }: PropsSchermataCarta) {
           <TagliSkeleton />
         )
       }
-      aggiorna={{ inCorso: aggiornando, onAggiorna: () => void aggiorna() }}
+      aggiorna={aggiornamento}
     />
   );
 }

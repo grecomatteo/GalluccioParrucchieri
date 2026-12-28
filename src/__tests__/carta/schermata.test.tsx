@@ -211,6 +211,28 @@ describe('la carta', () => {
     expect(await screen.findByText(/Dati non aggiornati/)).toBeTruthy();
     expect(screen.getByTestId('carta-frase')).toBeTruthy();
   });
+
+  it('se la rilettura resta appesa lo dice dopo 5 secondi, e smette quando arriva', async () => {
+    const { client: finto } = await apri();
+    const appesa = Promise.withResolvers<ReturnType<typeof ok>>();
+    finto.rpc = (() => appesa.promise) as never;
+    jest.useFakeTimers();
+    try {
+      await act(async () => void client.refetchQueries({ queryKey: ['carta'] }));
+      await act(async () => void (await jest.advanceTimersByTimeAsync(4900)));
+      expect(screen.queryByText(/Dati non aggiornati/)).toBeNull();
+      await act(async () => void (await jest.advanceTimersByTimeAsync(200)));
+      expect(screen.getByText(/Dati non aggiornati/)).toBeTruthy();
+      expect(screen.getByTestId('carta-frase')).toBeTruthy();
+      await act(async () => {
+        appesa.resolve(ok(mia()));
+        await jest.advanceTimersByTimeAsync(10);
+      });
+      expect(screen.queryByText(/Dati non aggiornati/)).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 });
 
 describe('timbri nuovi', () => {

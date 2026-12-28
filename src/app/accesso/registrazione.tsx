@@ -110,6 +110,7 @@ export default function Registrazione() {
       <TitoloPagina titolo="Nuovo account" />
       <SchermataModulo
         conTestata
+        messaggio={errore ? <AvvisoInLinea>{errore}</AvvisoInLinea> : null}
         piede={<Pulsante titolo="Crea account" onPress={invia} inCaricamento={inCorso} />}
       >
         <Testata etichetta="Nuovo account" onIndietro={() => tornaIndietro('/accesso/email')} />
@@ -220,7 +221,6 @@ export default function Registrazione() {
           selezionata={dati.consensoPromozioni}
           onCambia={cambia('consensoPromozioni')}
         />
-        {errore ? <AvvisoInLinea>{errore}</AvvisoInLinea> : null}
       </SchermataModulo>
     </>
   );
