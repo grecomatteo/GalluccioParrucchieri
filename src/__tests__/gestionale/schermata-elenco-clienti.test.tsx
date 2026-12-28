@@ -134,11 +134,9 @@ it('totale, righe con premio e mancati, e il tocco apre la scheda', async () => 
     });
   await apri();
   expect(await screen.findByText('412 clienti')).toBeOnTheScreen();
-  expect(screen.getByLabelText('Anna Rossi, Premio pronto, …567 · 14 tagli')).toBeOnTheScreen();
-  expect(
-    screen.getByLabelText('Bruno Rossi, 2 mancati, …567 · 14 tagli · 8 timbri'),
-  ).toBeOnTheScreen();
-  await fireEvent.press(screen.getByLabelText('Piero, Senza app · 1 taglio · 8 timbri'));
+  expect(screen.getByLabelText('Anna Rossi, Sconto pronto, 14 tagli')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Bruno Rossi, 2 mancati, 14 tagli, 8 timbri')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByLabelText('Piero, Senza app, 1 taglio, 8 timbri'));
   expect(screen).toHavePathname(`/clienti/${uuid(3)}`);
 });
 
@@ -179,7 +177,7 @@ describe('pagine', () => {
     await apri();
     await screen.findByText('Anna Rossi');
     await inFondo();
-    await fireEvent.press(screen.getByText('Premio pronto'));
+    await fireEvent.press(screen.getByText('Sconto pronto'));
     expect(await screen.findByText('Zeno Rossi')).toBeOnTheScreen();
     await act(async () => arriva(ok({ clienti: [cliente(2, 'Bruno')], dopo: null })));
     expect(screen.queryByText('Bruno Rossi')).toBeNull();
@@ -286,11 +284,11 @@ describe('lettura e testi', () => {
     const [c] = daJsonElenco({
       clienti: [cliente(1, 'A', { tagli: 0, timbri: 1, mancati: 1, telefono_finale: null })],
     }).clienti;
-    expect(rigaElenco(c!)).toBe('nessun taglio · 1 timbro');
+    expect(rigaElenco(c!)).toBe('nessun taglio, 1 timbro');
     expect(segnoElenco(c!)).toEqual({ testo: '1 mancato', colore: 'pericolo' });
     expect(segnoElenco({ ...c!, mancati: 0 })).toBeNull();
     expect([testoTotale(0), testoTotale(1)]).toEqual(['0 clienti', '1 cliente']);
     expect(testoElencoVuoto('x', 'senza_app')).toBe('Nessun cliente con «x» in questo filtro.');
-    expect(testoElencoVuoto(null, 'premio_pronto')).toBe('Nessuno ha un premio da usare.');
+    expect(testoElencoVuoto(null, 'premio_pronto')).toBe('Nessuno ha uno sconto da usare.');
   });
 });

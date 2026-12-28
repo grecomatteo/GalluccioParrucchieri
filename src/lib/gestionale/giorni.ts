@@ -4,7 +4,7 @@
 import { leggiData, testoData } from '@/components/mini-calendario/mese';
 import { aggiungiGiorni } from '@/lib/prenotazione/orari';
 import { adessoServer } from '@/lib/orologio';
-import { nomeGiorno, nomeMese, partiNelFuso, type Giorno } from '@/lib/salone/fuso';
+import { nomeGiorno, nomeMese, partiNelFuso, siglaMese, type Giorno } from '@/lib/salone/fuso';
 
 /** Il giorno di un istante nel fuso del salone; `null` se il fuso non si legge. */
 export function giornoNelSalone(istante: Date, fuso: string): string | null {
@@ -43,6 +43,18 @@ export function settimanaDi(giorno: string): string[] {
 export function titoloGiorno(giorno: string): string {
   const [, m, g] = giorno.split('-').map(Number);
   return `${nomeGiorno(giornoSettimana(giorno))} ${g ?? ''} ${nomeMese(m ?? 0)}`;
+}
+
+/** "Giovedì 10 dic" o "28 dic – 3 gen": il titolo dell'agenda sul telefono, su una riga. */
+export function conMeseBreve(giorni: readonly string[]): string {
+  const primo = giorni[0] ?? '';
+  const ultimo = giorni.at(-1) ?? primo;
+  const mese = (g: string) => siglaMese(Number(g.slice(5, 7)));
+  if (giorni.length < 2) {
+    return `${nomeGiorno(giornoSettimana(primo))} ${numeroGiorno(primo)} ${mese(primo)}`;
+  }
+  const inizio = mese(primo) === mese(ultimo) ? '' : ` ${mese(primo)}`;
+  return `${numeroGiorno(primo)}${inizio} – ${numeroGiorno(ultimo)} ${mese(ultimo)}`;
 }
 
 /** Il numero del giorno del mese: 10. */

@@ -74,24 +74,24 @@ function ruolo(r: typeof luigi) {
 describe('righe di Salone', () => {
   it('il proprietario le vede tutte, con il suo account in fondo', () => {
     const gruppi = vociSalone(luigi);
-    const tutte = gruppi.flat().map((v) => v.chiave);
+    const tutte = gruppi.flatMap((g) => g.voci).map((v) => v.chiave);
     expect(tutte).toEqual(
       expect.arrayContaining(['servizi', 'barbieri', 'orari', 'contatti', 'regole', 'accessi']),
     );
-    expect(gruppi.at(-1)?.map((v) => v.chiave)).toEqual(['account']);
+    expect(gruppi.at(-1)?.voci.map((v) => v.chiave)).toEqual(['account']);
   });
 
   it('il barbiere vede solo gli orari e il suo account', () => {
     expect(
       vociSalone(dario)
-        .flat()
+        .flatMap((g) => g.voci)
         .map((v) => v.chiave),
     ).toEqual(['orari', 'calendari', 'account']);
   });
 
   it('le righe senza schermata sono spente: arrivano con le prossime PR', () => {
     const accese = vociSalone(luigi)
-      .flat()
+      .flatMap((g) => g.voci)
       .filter((v) => v.rotta);
     expect(accese.map((v) => v.chiave)).toEqual([
       'servizi',

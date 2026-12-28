@@ -18,7 +18,7 @@ import { ErroreSezione } from '@/components/home/sezione';
 import { Pulsante } from '@/components/pulsante';
 import { SchermataTestata } from '@/components/schermata-testata';
 import { Segmenti } from '@/components/segmenti';
-import { Testo } from '@/components/testo';
+import { Testo, Titoletto } from '@/components/testo';
 import { dividiAppuntamenti, useMieiAppuntamenti, type Appuntamento } from '@/lib/appuntamenti';
 import { adessoServer } from '@/lib/orologio';
 import { useRegole } from '@/lib/prenotazione';
@@ -128,9 +128,7 @@ function Prossimi({
       />
       {altri.length > 0 ? (
         <View style={{ gap: tema.spazio.s }}>
-          <Testo stile="riga" accessibilityRole="header">
-            Più avanti
-          </Testo>
+          <Titoletto>Più avanti</Titoletto>
           {altri.map((a) => (
             <RigaAppuntamento
               key={a.id}

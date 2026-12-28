@@ -128,18 +128,18 @@ beforeEach(() => {
 it('riga "Fisso" con cadenza e fine, "Ferma" e niente rinnovo a sei mesi dalla fine', async () => {
   await apri();
   expect(
-    screen.getByLabelText('Fisso: Ogni 2 settimane, il giovedì · fino al Gio 27 mag 2027'),
+    screen.getByLabelText('Fisso: Ogni 2 settimane, il giovedì, fino a gio 27 mag 2027'),
   ).toBeOnTheScreen();
   expect(screen.getByTestId('ferma-serie')).toBeOnTheScreen();
   expect(screen.queryByTestId('rinnova')).toBeNull();
 });
 
 it.each([
-  ['fermata', { fermata_il: '2026-12-01T10:00:00+00:00', prossimi: 0 }, '· fermato'],
-  ['cambiata', { sostituita_da: 'a1b2c3d4-0000-4000-8000-000000000001' }, '· cambiato'],
+  ['fermata', { fermata_il: '2026-12-01T10:00:00+00:00', prossimi: 0 }, 'fermato'],
+  ['cambiata', { sostituita_da: 'a1b2c3d4-0000-4000-8000-000000000001' }, 'cambiato'],
 ])('serie %s: solo la riga, niente azioni sulla serie', async (_nome, campi, coda) => {
   await apri({ serie: serie(campi) });
-  expect(screen.getByLabelText(`Fisso: Ogni 2 settimane, il giovedì ${coda}`)).toBeOnTheScreen();
+  expect(screen.getByLabelText(`Fisso: Ogni 2 settimane, il giovedì, ${coda}`)).toBeOnTheScreen();
   expect(screen.queryByTestId('ferma-serie')).toBeNull();
   expect(screen.queryByTestId('rinnova')).toBeNull();
   // "Sposta" sposta solo questo, senza domanda.
@@ -270,7 +270,7 @@ it('rinnovo anche dopo l’ultima data, se non è stata fermata', async () => {
     stato: 'svolto',
     serie: serie({ prossimi: 0 }),
   });
-  expect(screen.getByLabelText('Fisso: Ogni 2 settimane, il giovedì · finito')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Fisso: Ogni 2 settimane, il giovedì, finito')).toBeOnTheScreen();
   expect(screen.getByText('È finito il 27 maggio.')).toBeOnTheScreen();
   // Finita: non c'è più niente da fermare.
   expect(screen.queryByTestId('ferma-serie')).toBeNull();
@@ -282,9 +282,7 @@ it('già rinnovato: la riga lo dice e il rinnovo non si offre più', async () =>
     ...ultimoMaggio,
     serie: serie({ prossimi: 1, rinnovata_da: 'a1b2c3d4-0000-4000-8000-000000000009' }),
   });
-  expect(
-    screen.getByLabelText('Fisso: Ogni 2 settimane, il giovedì · rinnovato'),
-  ).toBeOnTheScreen();
+  expect(screen.getByLabelText('Fisso: Ogni 2 settimane, il giovedì, rinnovato')).toBeOnTheScreen();
   expect(screen.queryByTestId('rinnova-serie')).toBeNull();
   // Fermare resta possibile: ferma anche il rinnovo.
   expect(screen.getByTestId('ferma-serie')).toBeOnTheScreen();

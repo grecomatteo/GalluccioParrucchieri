@@ -16,7 +16,7 @@ import { SchermataModulo } from '@/components/modulo';
 import { Pillola } from '@/components/pillola';
 import { ChiusureNegliOrari } from '@/components/salone/chiusure';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Etichetta, Testo, Titolo } from '@/components/testo';
+import { Testo, Titoletto, Titolo } from '@/components/testo';
 import {
   chiave,
   erroreDelSalone,
@@ -214,7 +214,7 @@ function FuoriOrarioInCima({ dati, ruolo }: { dati: OrariDelSalone; ruolo: Ruolo
         {righe.map((r, i) => {
           const { data, ore, giorno } = testoFuoriOrario(r, fuso);
           const chi = nomi.get(r.barbiereId) ?? 'Barbiere non attivo';
-          const origine = r.dalSalone ? 'Segnato dal salone' : 'Prenotato dall’app';
+          const origine = r.dalSalone ? 'segnato dal salone' : 'prenotato dall’app';
           return (
             <View
               key={r.id}
@@ -233,7 +233,7 @@ function FuoriOrarioInCima({ dati, ruolo }: { dati: OrariDelSalone; ruolo: Ruolo
                   router.push({ pathname: '/agenda', params: { giorno, barbiere: r.barbiereId } })
                 }
                 accessibilityRole="button"
-                accessibilityLabel={`${data}, ${ore}, ${chi}, ${origine}. Apri nell’agenda`}
+                accessibilityLabel={`${data}, ${ore} con ${chi}, ${origine}. Apri nell’agenda`}
                 testID={`fuori-orario-${r.id}`}
                 style={({ pressed }) => ({
                   flex: inColonna ? undefined : 1,
@@ -243,7 +243,7 @@ function FuoriOrarioInCima({ dati, ruolo }: { dati: OrariDelSalone; ruolo: Ruolo
                 })}
               >
                 <Testo stile="riga">{data}</Testo>
-                <Testo stile="secondario" cifreFisse>{`${ore} · ${chi} · ${origine}`}</Testo>
+                <Testo stile="secondario" cifreFisse>{`${ore} con ${chi}, ${origine}`}</Testo>
               </Pressable>
               <Pillola
                 titolo="Tieni"
@@ -271,7 +271,6 @@ function FuoriOrarioInCima({ dati, ruolo }: { dati: OrariDelSalone; ruolo: Ruolo
 function Intestazione() {
   return (
     <View style={{ gap: tema.spazio.xxs }}>
-      <Etichetta>Salone</Etichetta>
       <Titolo livello="m">Orari.</Titolo>
     </View>
   );
@@ -330,7 +329,7 @@ function Sezione({
           minHeight: azione ? tema.misura.areaToccabileMinima : undefined,
         }}
       >
-        <Etichetta>{titolo}</Etichetta>
+        <Titoletto>{titolo}</Titoletto>
         {azione}
       </View>
       {children}

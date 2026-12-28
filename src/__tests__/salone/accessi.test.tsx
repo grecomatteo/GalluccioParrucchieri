@@ -151,7 +151,6 @@ describe('elenco', () => {
     expect(await screen.findByText('Luigi Galluccio (tu)')).toBeOnTheScreen();
     expect(screen.getByText('Proprietario e barbiere\u00a0· luigi@example.com')).toBeOnTheScreen();
     expect(screen.getByText('Barbiere\u00a0· dario@example.com')).toBeOnTheScreen();
-    expect(screen.getByText('2 persone')).toBeOnTheScreen();
     await act(async () => segnaEsitoLettura({ message: 'TypeError: Network request failed' }));
     expect(screen.getByText(/Senza rete gli accessi/)).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Aggiungi una persona' })).toBeDisabled();

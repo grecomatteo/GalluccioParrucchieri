@@ -159,14 +159,14 @@ describe('chi è venuto', () => {
     await screen.findByText('Cliente 1');
     expect(conto()).toHaveTextContent('2 timbri');
     await fireEvent.press(screen.getByTestId('scelta-2-nonVenuto'));
-    expect(conto()).toHaveTextContent('1 timbro · 1 non venuto');
+    expect(conto()).toHaveTextContent('1 timbro, 1 non venuto');
     await confermaTutto();
     await confermaTutto(); // doppio tocco
     await act(async () =>
       rispondi(ok({ ...esitoVuoto, venuti: 1, non_venuti: 1, timbri: 1, premi: 1 })),
     );
     const esito = await screen.findByTestId('fine-giornata-esito');
-    expect(esito).toHaveTextContent(/Giornata confermata\..*1 premio pronto · 1 non venuto/);
+    expect(esito).toHaveTextContent(/Giornata confermata\..*1 sconto pronto, 1 non venuto/);
     expect(chiamate('conferma_giornata')).toEqual([
       { giorno: oggi, venuti: ['1'], non_venuti: ['2'] },
     ]);
@@ -191,7 +191,7 @@ describe('chi è venuto', () => {
     await apri();
     await screen.findByText('Cliente 1');
     expect(screen.getByText('Carta piena')).toBeOnTheScreen();
-    expect(conto()).toHaveTextContent('1 timbro · 1 carta piena');
+    expect(conto()).toHaveTextContent('1 timbro, 1 carta piena');
   });
 
   it('sessanta righe: ci sono tutte e partono tutte', async () => {
@@ -229,7 +229,7 @@ describe('chi è venuto', () => {
     await screen.findByText('Cliente 3');
     expect(within(screen.getByTestId('presenza-3')).getByText('Nuovo')).toBeOnTheScreen();
     expect(within(screen.getByTestId('presenza-1')).queryByText(/Nuovo/)).toBeNull();
-    expect(conto()).toHaveTextContent('2 timbri · 1 non venuto');
+    expect(conto()).toHaveTextContent('2 timbri, 1 non venuto');
   });
 
   it('chi è stato saltato si vede con il motivo', async () => {
@@ -249,7 +249,7 @@ describe('chi è venuto', () => {
     await fireEvent.press(screen.getByTestId('scelta-1-nonVenuto'));
     await confermaTutto();
     expect(await screen.findByText(/se la conferma era già arrivata/)).toBeOnTheScreen();
-    expect(conto()).toHaveTextContent('1 timbro · 1 non venuto');
+    expect(conto()).toHaveTextContent('1 timbro, 1 non venuto');
     conferma = () =>
       ok({
         ...esitoVuoto,
@@ -299,7 +299,7 @@ describe('giorni', () => {
     await screen.findByText('Cliente v');
     // Le frecce passano tra i giorni da confermare.
     await fireEvent.press(screen.getByTestId('fine-giornata-avanti'));
-    expect(await screen.findByText('Oggi · Giovedì 10 dicembre')).toBeOnTheScreen();
+    expect(await screen.findByText('Oggi, giovedì 10 dicembre')).toBeOnTheScreen();
     await screen.findByText('Cliente 1');
     expect(chiamate('fine_giornata')).toEqual([{ giorno: '2026-12-08' }, { giorno: oggi }]);
   });

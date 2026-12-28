@@ -15,7 +15,7 @@ import {
   useModuloImpostazioni,
   type ConfigModulo,
 } from '@/components/salone/modulo-impostazioni';
-import { Etichetta, Testo, Titolo } from '@/components/testo';
+import { Testo, Titoletto, Titolo } from '@/components/testo';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import {
   salvataggioDi,
@@ -170,7 +170,7 @@ function Modulo({ iniziali, rileggi }: PropsModulo) {
         onSubmitEditing={() => avanti('posizione')}
       />
       <View style={{ gap: tema.spazio.xs }}>
-        <Etichetta>Santo patrono</Etichetta>
+        <Titoletto>Santo patrono</Titoletto>
         <Testo colore="testoSecondario">
           Facoltativo. Ogni anno lo trovi tra le festività da chiudere, insieme alle feste
           nazionali.

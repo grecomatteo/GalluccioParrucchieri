@@ -32,16 +32,16 @@ it.each([
 it.each([
   [carta(8), 1, 'La carta passa da 8 a 9 su 10.'],
   [carta(8), -8, 'La carta passa da 8 a 0 su 10.'],
-  [carta(8), 2, 'La carta si riempie e il premio è pronto.'],
-  [carta(8), 3, 'La carta si riempie e il premio è pronto. 1 timbro in più si perde.'],
-  [carta(8), 5, 'La carta si riempie e il premio è pronto. 3 timbri in più si perdono.'],
+  [carta(8), 2, 'La carta si riempie e lo sconto è pronto.'],
+  [carta(8), 3, 'La carta si riempie e lo sconto è pronto. 1 timbro in più si perde.'],
+  [carta(8), 5, 'La carta si riempie e lo sconto è pronto. 3 timbri in più si perdono.'],
 ])('anteprima di %j con %i', (c, quanti, atteso) => {
   expect(anteprimaTimbri(c, quanti)).toBe(atteso);
 });
 
 it('anteprime a carta piena e per rimettere un premio', () => {
   expect(anteprimaTimbri(carta(0, 1), -1)).toMatch(/^La carta è piena\./);
-  const inizio = 'Il premio torna da usare e la carta torna piena.';
+  const inizio = 'Lo sconto torna da usare e la carta torna piena.';
   expect(anteprimaRimetti(carta(0))).toBe(inizio);
   expect(anteprimaRimetti(carta(0, 1))).toBe(inizio);
   expect(anteprimaRimetti(carta(1))).toBe(`${inizio} Il timbro preso dopo si perde.`);
@@ -55,7 +55,7 @@ it.each([
   [
     5,
     { timbri: 0, pronti: 1, persi: 3 },
-    '5 timbri aggiunti. La carta è piena e il premio è pronto. 3 timbri in più si perdono.',
+    '5 timbri aggiunti. La carta è piena e lo sconto è pronto. 3 timbri in più si perdono.',
   ],
   [3, null, '3 timbri aggiunti.'],
 ])('esito di %i', (quanti, esito, atteso) => {
@@ -79,11 +79,11 @@ describe('errori', () => {
 
   it('premio già usato: dice quando, nel fuso del salone; dettagli rovinati non rompono', () => {
     const quando = JSON.stringify({ usato_il: '2026-12-10T08:05:00.123456+00:00' });
-    expect(dice(rifiuto('premio_gia_usato', quando))).toBe('Premio già usato oggi alle 9:05.');
+    expect(dice(rifiuto('premio_gia_usato', quando))).toBe('Sconto già usato oggi alle 9:05.');
     const ieri = JSON.stringify({ usato_il: '2026-12-09T22:59:00+00:00' });
-    expect(dice(rifiuto('premio_gia_usato', ieri))).toBe('Premio già usato mer 9 dic alle 23:59.');
+    expect(dice(rifiuto('premio_gia_usato', ieri))).toBe('Sconto già usato mer 9 dic alle 23:59.');
     for (const d of [undefined, '{', 'null', '{"usato_il":7}', '{"usato_il":"boh"}']) {
-      expect(dice(rifiuto('premio_gia_usato', d))).toBe('Questo premio è già stato usato.');
+      expect(dice(rifiuto('premio_gia_usato', d))).toBe('Questo sconto è già stato usato.');
     }
   });
 

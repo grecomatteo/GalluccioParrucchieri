@@ -22,7 +22,7 @@ import { Pulsante } from '@/components/pulsante';
 import { CampoOra, useLarghezzaRegolatore } from '@/components/regolatore';
 import { Sezione } from '@/components/salone/chiusure';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Etichetta, Testo, Titolo } from '@/components/testo';
+import { Testo, Titoletto, Titolo } from '@/components/testo';
 import {
   chiave,
   erroreDelSalone,
@@ -170,7 +170,6 @@ function Modulo({ dati, parametri }: { dati: OrariDelSalone; parametri: Parametr
       }
     >
       <View style={{ gap: tema.spazio.xs }}>
-        <Etichetta>Chiusure</Etichetta>
         <Titolo livello="m">{chi === null ? 'Chiusura.' : 'Assenza.'}</Titolo>
       </View>
       {soloLettura ? (
@@ -180,7 +179,7 @@ function Modulo({ dati, parametri }: { dati: OrariDelSalone; parametri: Parametr
       ) : null}
 
       <View style={{ gap: tema.spazio.xs }}>
-        <Etichetta>Chi manca</Etichetta>
+        <Titoletto>Chi manca</Titoletto>
         <SceltaChi dati={dati} scelto={chi} onScegli={setChi} />
       </View>
 
@@ -365,7 +364,7 @@ function Anteprima({
               const p = partiNelFuso(x.inizio, fuso);
               const ora = `${p.ore}:${String(p.minuti).padStart(2, '0')}`;
               const quando = `${giornoBreve({ anno: p.anno, mese: p.mese, giorno: p.giorno })}, ${ora}`;
-              const dettagli = [x.servizio, salone ? x.barbiere : null].filter(Boolean).join(' · ');
+              const dettagli = salone ? `${x.servizio} con ${x.barbiere}` : x.servizio;
               return (
                 <View
                   key={x.id}

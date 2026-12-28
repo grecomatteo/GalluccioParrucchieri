@@ -61,16 +61,16 @@ function dettaglio(campi: Partial<DettaglioAppuntamento> = {}): DettaglioAppunta
 describe('cliente', () => {
   it('nome e riga per un cliente dell’app, uno senza app e uno anonimo', () => {
     expect(nomeCliente(app)).toBe('Marco Rossi');
-    expect(rigaCliente(app, fuso)).toBe('Cliente dal 2023 · 14 tagli · mai mancato');
+    expect(rigaCliente(app, fuso)).toBe('Cliente dal 2023, 14 tagli, mai mancato');
     expect(rigaCliente({ ...app, tagli: 1, mancati: 2 }, fuso)).toBe(
-      'Cliente dal 2023 · 1 taglio · mancato 2 volte',
+      'Cliente dal 2023, 1 taglio, mancato 2 volte',
     );
     expect(rigaCliente({ ...app, clienteDal: null, tagli: 0, mancati: 1 }, fuso)).toBe(
-      'Cliente · nessun taglio · mancato 1 volta',
+      'Cliente, nessun taglio, mancato 1 volta',
     );
     const senza: ClienteDettaglio = { ...app, tipo: 'senza_app', cognome: null, tagli: 3 };
     expect(nomeCliente(senza)).toBe('Marco');
-    expect(rigaCliente(senza, fuso)).toBe('Senza app · 3 tagli');
+    expect(rigaCliente(senza, fuso)).toBe('Senza app, 3 tagli');
     expect(nomeCliente({ tipo: 'anonimo' })).toBe('Cliente');
     expect(rigaCliente({ tipo: 'anonimo' }, fuso)).toBe('Dati del cliente non più disponibili');
   });
