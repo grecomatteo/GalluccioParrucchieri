@@ -2,8 +2,8 @@
 // principale sta in basso e sale con la tastiera, alla sua stessa velocità (ne segue la posizione
 // fotogramma per fotogramma con react-native-keyboard-controller). Su uno schermo basso (telefono in
 // orizzontale) coprirebbe quello che si conferma: lì scorre in fondo al contenuto.
-import { useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
-import { Platform, View } from 'react-native';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { Platform, View, type LayoutChangeEvent } from 'react-native';
 import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -34,6 +34,11 @@ export type PropsModulo = {
    * riuscito, e chi ha toccato il pulsante da metà pagina non lo vedrebbe.
    */
   inFondoQuando?: unknown;
+  /**
+   * Fin dove (in punti dall'alto del contenuto) si deve vedere all'apertura: la prima riga di ciò
+   * che il pulsante conferma. Se con il pulsante fisso non ci sta, il pulsante scorre.
+   */
+  daVedere?: number;
 };
 
 export function SchermataModulo({
@@ -44,6 +49,7 @@ export function SchermataModulo({
   conTestata = false,
   inCimaQuando,
   inFondoQuando,
+  daVedere,
 }: PropsModulo) {
   const scorrevole = useRef<ComponentRef<typeof KeyboardAwareScrollView>>(null);
   useEffect(() => {
@@ -56,8 +62,11 @@ export function SchermataModulo({
   const inFondo = spazioInFondo ?? margini.bottom;
   // I campi scorrono sotto il bordo della barra di stato, non sotto l'ora (src/components/zona-sicura).
   const inAlto = useMargineInAlto();
-  const altezzaPiede = tema.misura.pulsantePrincipale + 2 * tema.spazio.s;
-  const piedeScorre = useFinestraBassa(inAlto + inFondo + altezzaPiede) && Boolean(piede);
+  // L'altezza vera del piede (con un conto o un avviso sopra il pulsante cresce), uguale fisso o no.
+  const [altezzaPiede, setAltezzaPiede] = useState<number>(tema.misura.pulsantePrincipale);
+  const misuraPiede = (e: LayoutChangeEvent) => setAltezzaPiede(e.nativeEvent.layout.height);
+  const occupata = inAlto + inFondo + altezzaPiede + 2 * tema.spazio.s;
+  const piedeScorre = useFinestraBassa(occupata, daVedere) && Boolean(piede);
   const piedeFisso = Boolean(piede) && !piedeScorre;
   return (
     <View style={{ flex: 1, backgroundColor: tema.colori.sfondo, paddingTop: inAlto }}>
@@ -86,7 +95,7 @@ export function SchermataModulo({
       >
         {children}
         {piedeScorre ? (
-          <View testID="modulo-piede-scorre" style={{ gap: tema.spazio.xs }}>
+          <View testID="modulo-piede-scorre" onLayout={misuraPiede} style={{ gap: tema.spazio.xs }}>
             {piede}
           </View>
         ) : null}
@@ -102,11 +111,12 @@ export function SchermataModulo({
               paddingHorizontal: tema.spazio.margineSchermata,
               paddingTop: tema.spazio.s,
               paddingBottom: inFondo + tema.spazio.s,
-              gap: tema.spazio.xs,
               backgroundColor: tema.colori.sfondo,
             }}
           >
-            {piede}
+            <View onLayout={misuraPiede} style={{ gap: tema.spazio.xs }}>
+              {piede}
+            </View>
           </View>
         </KeyboardStickyView>
       ) : null}

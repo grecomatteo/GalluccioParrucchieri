@@ -1,5 +1,5 @@
 // Campo con suggerimenti (DESIGN.md): un campo di ricerca e sotto le righe che corrispondono, con
-// le lettere cercate in oro; in fondo, tratteggiata, la riga "usa questo nome". Mentre arriva la
+// le lettere cercate in oro; prima, tratteggiata, la riga "usa questo nome". Mentre arriva la
 // prima risposta, righe skeleton; una risposta nuova non svuota la lista (restano le righe di
 // prima finché arriva). Lo screen reader sente quante persone ci sono a ogni risposta.
 import { useEffect, useRef, type ReactNode } from 'react';
@@ -39,7 +39,7 @@ export type PropsCampoSuggerimenti = Pick<
   errore: boolean;
   onRiprova: () => void;
   onScegli: (id: string) => void;
-  /** La riga tratteggiata in fondo: "Usa «Fr» come nome nuovo". */
+  /** La riga tratteggiata sotto il campo: "Usa «Fr» come nome nuovo". */
   nuovo?: { titolo: string; sottotitolo: string; onPress: () => void } | null;
   /** Quando non c'è nessuno: "Nessun cliente con questo nome." */
   vuoto: string;
@@ -67,14 +67,10 @@ export function CampoSuggerimenti({
     );
   }, [quanti, inAttesa, vuoto]);
 
-  // Prima della prima risposta non si sa quante righe arrivano: la riga "usa questo nome" sotto le
-  // sagome si sposterebbe proprio mentre la si tocca, e il tocco andrebbe a un'altra persona.
-  const primaRisposta = suggerimenti === null && inAttesa && !errore;
-
   let lista: ReactNode = null;
   if (errore && !suggerimenti) {
     lista = <ErroreSezione onRiprova={onRiprova} testID="suggerimenti-errore" />;
-  } else if (primaRisposta) {
+  } else if (suggerimenti === null && inAttesa) {
     lista = (
       <GruppoSkeleton etichetta="Ricerca in corso" style={{ gap: tema.spazio.xs }}>
         {[0, 1, 2].map((n) => (
@@ -127,8 +123,9 @@ export function CampoSuggerimenti({
         returnKeyType="search"
         maxLength={60}
       />
-      {lista}
-      {nuovo && !primaRisposta ? (
+      {/* Prima dei risultati, che cambiano di numero a ogni lettera: sotto si sposterebbe mentre la
+          si tocca, e al suo posto arriverebbe un'altra persona. */}
+      {nuovo ? (
         <Pressable
           testID="suggerimento-nuovo"
           onPress={nuovo.onPress}
@@ -155,6 +152,7 @@ export function CampoSuggerimenti({
           </View>
         </Pressable>
       ) : null}
+      {lista}
     </View>
   );
 }

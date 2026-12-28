@@ -1,6 +1,6 @@
 // "Chi viene?" del nuovo appuntamento (schermata 46). Un campo solo: dalla seconda lettera (dalla
 // terza cifra di un telefono) i clienti che corrispondono, dell'app o senza app, con le lettere in
-// oro; in fondo "Usa «Antonio Ferrante» come nome nuovo", che apre nome, cognome e telefono.
+// oro; subito sotto il campo "Usa «Antonio Ferrante» come nome nuovo", che apre nome, cognome e telefono.
 // Scelto qualcuno, resta la sua card con "Cambia": il riepilogo dice sempre per chi è.
 import { useState } from 'react';
 import { View } from 'react-native';

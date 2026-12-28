@@ -3457,7 +3457,7 @@ function seguiRete(pagina, inSospeso, { caricamento = false, ferma = 500, limite
 // ---------------------------------------------------------------------------------------------
 // Controlli sulla pagina, eseguiti nel browser
 
-function controllaPagina({ telefono, testoMassimo }) {
+function controllaPagina({ telefono, testoMassimo, testoMinimo }) {
   const visibile = (el) =>
     el.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true }) ?? true;
   const larghezza = document.documentElement.clientWidth;
@@ -3544,6 +3544,16 @@ function controllaPagina({ telefono, testoMassimo }) {
         piccole.push(`${descrivi(el)} (${Math.round(r.width)}×${Math.round(r.height)})`);
       }
     }
+  }
+
+  // Con il testo ingrandito nessuna scritta resta della misura normale: vorrebbe dire che la prova
+  // non sta ingrandendo la pagina, e il resto dei controlli sarebbe verde per errore.
+  const nonIngranditi = [];
+  for (const el of document.querySelectorAll('[dir]')) {
+    if (!testoMinimo || !visibile(el) || decorativo(el)) continue;
+    const scritto = [...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim());
+    const misura = parseFloat(getComputedStyle(el).fontSize);
+    if (scritto && misura < testoMinimo) nonIngranditi.push(`${descrivi(el)} (${misura})`);
   }
 
   const tagliati = [];
@@ -3637,7 +3647,15 @@ function controllaPagina({ telefono, testoMassimo }) {
         sovrapposti.add(`controlli "${descrivi(a.el)}" e "${descrivi(b.el)}"`);
     }
   }
-  return { fuori, spezzate, quasiSpezzate, piccole, tagliati, sovrapposti: [...sovrapposti] };
+  return {
+    fuori,
+    spezzate,
+    quasiSpezzate,
+    piccole,
+    tagliati,
+    nonIngranditi,
+    sovrapposti: [...sovrapposti],
+  };
 }
 
 // Margini di sistema e testo ingrandito finti. Sul sito Expo Router dà sempre margini di sistema
@@ -3648,6 +3666,10 @@ function controllaPagina({ telefono, testoMassimo }) {
 // react-native-web cambiati) la schermata fallisce: meglio che un controllo che non controlla.
 const marginiZeroNelCodice = 'Object.freeze({top:0,right:0,bottom:0,left:0})';
 const scalaTestoNelCodice = 'fontScale:1,';
+// La scritta più piccola dell'app (`minimo` nei token) e la crescita che hanno tutte con il testo al
+// 200%: le cifre del mini calendario si fermano al 150%.
+const misuraPiuPiccola = 12;
+const crescitaDiTutte = 1.5;
 function margini(grandezza) {
   return { alto: 0, basso: 0, sinistra: 0, destra: 0, ...grandezza.margini };
 }
@@ -4106,6 +4128,7 @@ async function main() {
     const controlli = await pagina.evaluate(controllaPagina, {
       telefono: grandezza.telefono,
       testoMassimo: (grandezza.scalaTesto ?? 1) > 2,
+      testoMinimo: grandezza.scalaTesto ? misuraPiuPiccola * crescitaDiTutte : 0,
     });
     controlli.zoneDiSistema =
       grandezza.margini && !grandezza.tastiera
@@ -4178,6 +4201,7 @@ async function main() {
     for (const p of voce.quasiSpezzate) righe.push(`  avviso, parola spezzata: ${p}`);
     for (const z of voce.zoneDiSistema)
       righe.push(`  ERRORE contenuto che scorre visibile nella ${z}`);
+    for (const t of voce.nonIngranditi) righe.push(`  ERRORE testo rimasto piccolo: ${t}`);
     for (const t of voce.sovrapposti) righe.push(`  ERRORE si sovrappongono: ${t}`);
     for (const t of voce.tastiera) righe.push(`  ERRORE con la tastiera aperta: ${t}`);
     for (const a of voce.accessibilita) righe.push(`  ERRORE di accessibilità: ${a}`);
@@ -4192,6 +4216,7 @@ async function main() {
       voce.fuori.length +
       voce.spezzate.length +
       voce.zoneDiSistema.length +
+      voce.nonIngranditi.length +
       voce.sovrapposti.length +
       voce.tastiera.length +
       voce.accessibilita.length +

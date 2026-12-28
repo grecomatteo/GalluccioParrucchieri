@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Dimensions, ScrollView } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -53,7 +53,7 @@ describe('SchermataModulo', () => {
   describe('schermo basso', () => {
     const prima = { window: Dimensions.get('window'), screen: Dimensions.get('screen') };
     afterEach(() => act(() => Dimensions.set(prima)));
-    const disegna = async (width: number, height: number, fontScale: number) => {
+    const disegna = async (width: number, height: number, fontScale: number, daVedere?: number) => {
       Dimensions.set({ ...prima, window: { width, height, scale: 2, fontScale } });
       await render(
         <SafeAreaProvider
@@ -64,6 +64,7 @@ describe('SchermataModulo', () => {
         >
           <SchermataModulo
             spazioInFondo={110}
+            daVedere={daVedere}
             piede={<Pulsante titolo="Conferma la giornata" onPress={() => {}} />}
           >
             <Testo>Chi è venuto</Testo>
@@ -89,6 +90,27 @@ describe('SchermataModulo', () => {
       await disegna(larghezza, altezza, scala);
       expect(screen.getByTestId('modulo-piede')).toBeTruthy();
       expect(screen.queryByTestId('modulo-piede-scorre')).toBeNull();
+    });
+
+    it('scorre se la prima cosa da vedere finirebbe sotto il pulsante, altrimenti no', async () => {
+      // 568 meno 20 di barra di stato, 110 di menu e il pulsante: restano meno di 380 punti.
+      await disegna(320, 568, 1, 380);
+      expect(screen.getByTestId('modulo-piede-scorre')).toBeTruthy();
+      await screen.unmount();
+      await disegna(390, 844, 1, 380);
+      expect(screen.getByTestId('modulo-piede')).toBeTruthy();
+    });
+
+    it('conta l’altezza vera del pulsante, con quello che ha sopra', async () => {
+      await disegna(320, 568, 1);
+      const dentro = screen.getByTestId('modulo-piede').children[0] as unknown as Parameters<
+        typeof fireEvent
+      >[0];
+      await fireEvent(dentro, 'layout', { nativeEvent: { layout: { height: 190 } } });
+      const scorre = screen.getByTestId('modulo-piede-scorre');
+      // La stessa altezza, misurata lì: non torna fisso.
+      await fireEvent(scorre, 'layout', { nativeEvent: { layout: { height: 190 } } });
+      expect(screen.getByTestId('modulo-piede-scorre')).toBeTruthy();
     });
   });
 
