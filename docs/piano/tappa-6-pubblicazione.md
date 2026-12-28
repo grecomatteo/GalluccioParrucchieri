@@ -1,0 +1,314 @@
+# Piano della tappa 6: pubblicazione
+
+Come si costruisce la [specifica della tappa 6](../spec/tappa-6-pubblicazione.md), versione **1.0.0**. Quattro fasi nell'ordine deciso da Matteo il 28/12/2026: l'app come la vuole lui, le regole, l'accensione, la pubblicazione. Le regole di lavoro sono quelle di [`../flusso-git.md`](../flusso-git.md) e di [`../../AGENTS.md`](../../AGENTS.md).
+
+Stato: scritto il 28/12/2026 con effort alto (regola 18). Da rivedere in un thread separato prima di partire (regola 10, report `handoff/tappa-6/REVISIONE-piano.md` nella cartella del progetto). Migrazioni riservate dal coordinatore: blocco **0100–0119**; la 0089 resta ai video.
+
+## Cosa resta delle tappe 1-5
+
+Controllato su `main` (`9de5622`), decisioni aperte e handoff. Tutto ha un posto qui sotto o è fuori di proposito.
+
+| Resta                                                       | Codice                        | Dove finisce                   |
+| ----------------------------------------------------------- | ----------------------------- | ------------------------------ |
+| Correzioni dopo la 0.5.1                                    | PR 274                        | si unisce prima di tutto       |
+| Build e sito di prova, mai fatti                            | PR 17 della tappa 1           | PR 7 e 8                       |
+| Prove su telefono vero: notifiche, calendari, foto, Android | T1-03, HB-02, prova tappa 5   | passo 14                       |
+| Accesso con Google e Apple, revoca Apple                    | BE-04                         | PR 3 e 10                      |
+| Informativa e termini, piè di pagina                        | ST-09, SW-04                  | PR 6                           |
+| Informativa dello staff, foglio foto, testo in salone       | T3-08, T5-08, T3-06           | passo D                        |
+| Minorenni, sconto della carta, prezzi in vetrina            | T5-15, T4-09, T5-09           | domande ai consulenti, passo D |
+| Registro degli errori                                       | T1-16                         | PR 1 e 2                       |
+| Dati veri, onomastici e testi degli avvisi                  | F1-10, F1-06, F1-08, F1-14    | passo 15                       |
+| Server, backup, dominio                                     | ST-05, VPS-01, VPS-03, VPS-04 | passi 11 e 12                  |
+| Mappa in Home                                               | T1-01                         | non si fa: resta "Indicazioni" |
+| Video dei lavori                                            | T5-07, migrazione 0089        | 1.1.0                          |
+| Annulla iscrizione dalla posta, wallet                      | T5-17, ST-04                  | dopo l'apertura                |
+
+## Mappa delle aree
+
+Due PR vanno in parallelo solo se non toccano la stessa area.
+
+| Area            | Cartelle e file                                                                | PR         |
+| --------------- | ------------------------------------------------------------------------------ | ---------- |
+| Aspetto e testi | tutte le schermate                                                             | A          |
+| Database        | `supabase/`, `scripts/stress-*.js`, `src/lib/database.types.ts`                | 1, 3, 4, 9 |
+| Avvio dell'app  | `src/app/_layout.tsx`, `src/lib/versione/`, `src/lib/errori/`, `app.config.ts` | 2, 8       |
+| Accesso         | `src/lib/accesso/`, `src/app/accesso/`, `infra/compose.yml`                    | 3, 5, 10   |
+| Postino         | `servizi/postino/`                                                             | 3          |
+| Testi di legge  | `src/app/{informativa,termini,elimina-account}.tsx`, piè di pagina             | 6          |
+| Sito            | `infra/sito/`, `.github/workflows/`                                            | 7          |
+| Build           | `eas.json`, `app.config.ts`                                                    | 8          |
+| Immagini store  | `scripts/immagini-store.js`, `design/store/`                                   | I          |
+
+File condivisi, in quest'ordine: `src/lib/database.types.ts` e i test dei permessi 1 → 3 → 4 → 9 (generati, mai fusi a mano); `app.config.ts` 2 → 8 → 10; `infra/compose.yml` 3 → 4 → 10; `scripts/schermate.js` A → 2 → 5 → 6 → I.
+
+## Ordine
+
+```
+PR 274
+  │
+FASE 1   test nostri → revisione e proposte → Matteo sceglie → correzioni (A)
+  │        → giro di Matteo → correzioni (A) → Matteo riguarda → 0.6.0
+  │
+  │      in parallelo, senza toccare schermate: PR 1 → 3 (server) → 4 → 9 · PR 7 · passo D
+  │
+  ├──────▶ immagini per gli store (I)
+FASE 2   PR 2 · PR 5 · PR 6 → controllo App Store, Google Play, GDPR → correzioni
+  │
+FASE 3   account, dominio, server → sito → PR 8 → PR 10 → prove su telefoni veri → correzioni
+  │
+FASE 4   dati veri → ultimo sguardo di Matteo → revisione finale → invio
+           → prova con lo staff → passaggio → apertura → 1.0.0
+```
+
+- Le PR in parallelo alla fase 1 passano in coda **dopo** le correzioni di Matteo, se arrivano insieme.
+- Le PR 2, 5 e 6 aggiungono schermate: partono dopo il suo giro, così non guarda cose a metà. Le rivede nell'ultimo sguardo.
+- Dalla 0.6.0 le schermate esistenti cambiano solo per un problema trovato.
+
+**Con tempi che non dipendono da noi**
+
+| Attesa                                       | Quanto                                        | Quando conviene chiederlo                                             |
+| -------------------------------------------- | --------------------------------------------- | --------------------------------------------------------------------- |
+| Tipo di azienda e partita IVA, da Luigi      | una telefonata                                | subito: decide il resto                                               |
+| Numero D-U-N-S, gratuito                     | fino a 30 giorni                              | subito dopo. Non apre nessun account e non costa niente               |
+| Risposte dei consulenti                      | settimane                                     | appena pronte le bozze (passo D), durante la fase 1                   |
+| Listino, foto, pausa pranzo                  | dipende da Luigi                              | durante la fase 1: le foto servono alle immagini per gli store        |
+| Verifica dell'identità di Apple e Google     | da un giorno a qualche settimana              | inizio della fase 3                                                   |
+| 12 persone in prova per 14 giorni su Android | almeno 14 giorni                              | solo se l'account di Google è personale: l'account al salone lo evita |
+| Revisione degli store                        | di solito pochi giorni, di più al primo invio | fase 4                                                                |
+
+## Fase 1: l'app come la vuole Matteo
+
+### A0 · Test completi nostri
+
+`main` con la PR 274 dentro: `npm run verify`, prove del database e del carico, tutte le schermate sui 25 dispositivi, percorsi interi della guida [`prova-tappa-5.md`](../guida/prova-tappa-5.md) e delle precedenti. I problemi si correggono prima di far guardare l'app a Matteo.
+
+### A1 · Revisione di aspetto e testi, solo proposte
+
+Thread già avviato il 28/12. Skill: `unslop-anything`, `impeccable`, `mobile-design-review`, `no-ai-slop` e `humanizer` come elenco di controllo per l'italiano. Consegna un elenco numerato: schermata, prima, dopo, motivo, gravità. Non apre PR.
+
+Deve coprire **tutte** le rotte di `src/app/` (89 file, meno i layout), gli stati vuoti, gli errori, le email e i testi delle notifiche. L'elenco delle schermate è la lista di `scripts/schermate.js`: se una rotta non c'è, prima si aggiunge.
+
+### A2 · Correzioni scelte
+
+PR `fix(...)` per area: cliente, gestionale, testi condivisi. Una proposta che tocca il design system va prima e da sola, perché cambia tutte le altre. Test: schermate fotografate prima e dopo su tutti i dispositivi, contrasto, testo al massimo.
+
+### A3 · Il giro di Matteo
+
+Matteo riceve l'app sul telefono come nelle prove precedenti e un elenco di schermate da spuntare, in ordine di percorso: primo avvio, registrazione, Home, prenotazione, appuntamenti, carta, lavori, vetrina, avvisi, profilo; poi il gestionale. Gli appunti si raccolgono in `handoff/tappa-6/appunti-matteo.md` con stato: corretto, spiegato, da decidere.
+
+### A4 · Correzioni, riprova, secondo sguardo
+
+Come A2. Poi si riprova quello che è cambiato e Matteo riceve **solo** le schermate cambiate. Si ripete finché dice che va bene. Chiusura della **0.6.0** come da [regola delle versioni](README.md#versioni).
+
+## Immagini per gli store
+
+### I · `feat(store): genera le immagini delle schede`
+
+- **Area:** immagini store. **Dipende da:** A4; dalle foto di Luigi per la serie definitiva.
+- **Decisione di Matteo:** quale delle due impostazioni grafiche; poi l'approvazione della serie.
+- **Contenuto:** `npm run store:immagini` parte dal meccanismo di `scripts/schermate.js`, con dati finti dedicati e le misure della [tabella della specifica](../spec/tappa-6-pubblicazione.md#immagini-per-gli-store). Frasi e testi alternativi in un solo file. Immagine in evidenza e icona di Google dal logo vettoriale. I file finiti vanno nella cartella del progetto, `consegne/store/`, divisi per store e misura e con un nome che dice l'ordine: si caricano così come sono. Nella repo restano solo comando, testi e impostazione.
+- **Attenzione:** le schermate vengono dal sito dell'app. Prima di approvare la serie si confrontano con quelle dell'app vera (caratteri, sfocatura, barre): se differiscono, quelle immagini si rifanno dal telefono o dal simulatore nel passo 14.
+- **Test:** misure, numero, formato, peso, trasparenza, testi alternativi entro 140 caratteri, frasi entro lo spazio a ogni misura.
+- **Documentazione:** `guida/privacy-e-store.md`, sezione nuova sulle schede.
+
+## Fase 2: in regola
+
+### 1 · `feat(backend): versione minima e registro degli errori` (migrazioni 0100 e 0101)
+
+- **Area:** database. **Dipende da:** niente.
+- **Contenuto:** 0100, versione minima e indirizzo dello store per iPhone e Android, letti nella stessa risposta dei dati pubblici del salone; li cambia solo chi gestisce il server. 0101, `registra_errore` con codice e schermata da elenchi chiusi, versione e sistema con formato controllato, tetto al minuto per dispositivo e globale, pulizia a 30 giorni con quella notturna, conteggio per l'allarme di `controlli.sh`.
+- **Test:** pgTAP su permessi, valori assurdi, versioni come `1.10.0` e `1.9.0` (confronto per numeri, non per testo); stress con molte sessioni che scrivono errori mentre altre prenotano: le prenotazioni non rallentano.
+- **Documentazione:** `backend.md`, `produzione.md`, `privacy-e-store.md`, T1-16.
+
+### 2 · `feat(app): chiede di aggiornare e riceve le correzioni`
+
+- **Area:** avvio dell'app. **Dipende da:** 1, A4.
+- **Contenuto:** `expo-updates` con versione nativa a impronta (`fingerprint`) e nessuna attesa all'avvio; schermata "Aggiorna l'app"; invio degli errori in sottofondo, a perdere. Da spento (sviluppo, sito) tutto resta com'è.
+- **Test:** sotto, uguale e sopra il minimo; senza rete; risposta rotta; prova che nessun testo libero entra nel registro. Misura del tempo di avvio prima e dopo: nessun peggioramento.
+- **Da tenere d'occhio:** una versione minima sbagliata chiude fuori tutti. Il server rifiuta un minimo più alto dell'ultima versione dichiarata pubblicata.
+- **Documentazione:** guida nuova `guida/rilascio.md`, `architettura.md`, `CONTEXT.md`.
+
+### 3 · `feat(accesso): revoca l'accesso Apple quando si elimina l'account` (migrazione 0102)
+
+- **Area:** database, postino, accesso. **Dipende da:** 1. Si costruisce con un Apple finto; quello vero nel passo 14.
+- **Contenuto:** l'app consegna il codice di autorizzazione con una funzione del database; il postino, che ha già rete verso l'esterno, segreti e tentativi ripetuti, lo scambia entro i cinque minuti di validità e conserva la chiave cifrata in `private`. `elimina_account` mette la revoca in coda nella stessa transazione, senza dati del cliente. Vale per iPhone e per il giro dal browser, che hanno identificativi diversi: si salva quale. Allarme 30 giorni prima della scadenza del segreto.
+- **Perché il postino e non una Edge Function:** le funzioni di Supabase oggi sono spente; accenderle vorrebbe dire un servizio in più da tenere aggiornato e un indirizzo pubblico in più.
+- **Test:** codice scaduto, usato due volte, di un altro cliente; Apple lento, che rifiuta, spento per un giorno; eliminazione durante lo scambio; nessun ruolo legge le chiavi; riuso della stessa email dopo l'eliminazione.
+- **Documentazione:** `accesso.md`, `backend.md`, `produzione.md`, `privacy-e-store.md`, BE-04.
+
+### 4 · `feat(backend): il gestionale vuole il secondo fattore` (migrazione 0103)
+
+- **Area:** database. **Dipende da:** 3.
+- **Contenuto:** TOTP acceso in `config.jsonc` e nel compose; il controllo entra in `private.e_proprietario`, `private.e_staff` e `private.barbiere_corrente`, da cui passano tutte le regole, con una scorsa di ogni funzione che non le usa; interruttore per renderlo obbligatorio; il proprietario azzera quello di un barbiere, con traccia; comando sul server per il proprietario.
+- **Test:** ogni tabella e funzione del gestionale con sessione a un solo fattore: rifiuto. Cliente: nessun cambiamento. Sessioni già aperte quando si accende l'interruttore. Tempo reale, scarico dei dati, foto. Misura delle letture dell'agenda prima e dopo.
+- **Da tenere d'occhio:** un barbiere è anche un possibile cliente; con un solo fattore deve poter fare solo quello che serve ad attivare il secondo. La sessione che perde il secondo fattore vale fino alla scadenza del gettone: un'ora.
+- **Documentazione:** `accesso.md`, `backend.md`, `gestionale.md`, `produzione.md`, punto 4 dei controlli.
+
+**Dopo la 4: revisione critica del database e degli accessi (R1).** Thread separato, `claude-opus-5-6`, effort alto: chiavi Apple, secondo fattore, registro degli errori. Skill `insecure-defaults` e `differential-review`. Report `handoff/tappa-6/REVISIONE-accessi.md`.
+
+### 5 · `feat(accesso): attiva e chiede il codice dello staff`
+
+- **Area:** accesso, gestionale. **Dipende da:** 4, A4.
+- **Contenuto:** attivazione con QR e codice da copiare (chi usa il telefono non può inquadrare sé stesso), richiesta all'accesso, secondo dispositivo, "Ho perso il telefono", azzeramento per un barbiere.
+- **Test:** codice sbagliato, vecchio, orologio del telefono sbagliato, uscita a metà attivazione, lettore di schermo, tutti i dispositivi.
+- **Anteprima a Matteo** prima del merge (regola 5).
+
+### 6 · `feat(legale): informativa, termini ed eliminazione definitivi`
+
+- **Area:** testi di legge. **Dipende da:** A4; dai dati di Luigi per la pubblicazione, non per scriverla.
+- **Contenuto:** pagine definitive con data e versione, `/elimina-account`, piè di pagina con i dati di legge, sezione sui cookie. I dati del titolare vengono dal database (migrazione 0104 se mancano i campi). Un controllo di rilascio fallisce se un dato obbligatorio manca.
+- **Test:** ogni dato di `privacy-e-store.md` compare nell'informativa; pagine leggibili senza accesso, senza rete dopo la prima volta, con testo al massimo e da lettore di schermo.
+- **Documentazione:** `privacy-e-store.md`, ST-09, SW-04.
+
+### Passo D · Documenti del salone e domande ai consulenti
+
+Bozze dei documenti elencati nella [specifica](../spec/tappa-6-pubblicazione.md#documenti-del-salone) in `consegne/documenti/`, fuori dalla repo perché avranno nomi e firme veri. Una pagina con le sei domande, pronta da inoltrare. Può partire subito.
+
+### 7 · `feat(infra): prepara il sito e i testi delle email`
+
+- **Area:** sito. **Dipende da:** niente; si prova in locale. La messa online è il passo 13.
+- **Contenuto:** configurazione di Cloudflare per file statici: rotte con un codice riscritte con stato 200 ([regole](https://developers.cloudflare.com/workers/static-assets/redirects/), generate dai file `[...]` di `dist/`), 404 con la nostra pagina, intestazioni di sicurezza, cache lunga solo per i file con l'impronta nel nome. `robots` per le parti private. Testi delle email di Auth in italiano, serviti dal sito, collegati nel compose. Flusso di pubblicazione avviato a mano, spento finché mancano le chiavi.
+- **Test:** ogni rotta aperta direttamente, indirizzi inventati, nessun errore della politica dei contenuti su tutte le schermate, peso del sito; email provate nella casella locale. Le regole di riscrittura valgono anche quando esiste un file con quel nome: un test controlla che non coprano le rotte fisse.
+- **Documentazione:** `produzione.md`, `docs/skill.md`, ADR breve sul sito fuori dalla VPS.
+
+### 9 · `feat(backend): un cliente di prova che non toglie posti` (migrazione 0105)
+
+- **Area:** database. **Dipende da:** 4.
+- **Contenuto:** elenco privato degli account di prova. Le loro prenotazioni si annullano da sole dopo 30 minuti, non avvisano lo staff e restano fuori da fine giornata, timbri, numeri e avvisi. In agenda si riconoscono.
+- **Test:** la prenotazione scade mentre un cliente vero aspetta quell'orario; spostamento; l'account non può diventare staff; nessun cliente può mettersi nell'elenco.
+
+### C1 · Controllo di App Store, Google Play e GDPR
+
+Thread separato, `claude-opus-5-6`, effort alto, dopo le PR 1-7 e 9. Skill `mjmirza/app-store-compliance` (riletta e bloccata prima di installarla), `supply-chain-risk-auditor`, `static-analysis`.
+
+- Ogni regola che ci riguarda, con esito e prova: codice, schermata o documento. Regole rilette quel giorno sulle pagine ufficiali.
+- Permessi e librerie della build vera di Android, manifesti della privacy di iPhone, licenze.
+- Ogni dato: dove nasce, dove va, quando si cancella, dove è dichiarato. Le tre dichiarazioni (informativa, App Store, Google Play) devono dire la stessa cosa.
+- Prova dei diritti: scarico, correzione, opposizione, eliminazione, anche nei backup.
+
+Report `handoff/tappa-6/REVISIONE-compliance.md`, correzioni in PR normali, poi si ricontrolla solo ciò che era aperto. **Si aprono gli account solo dopo l'esito positivo**, come chiesto da Matteo.
+
+## Fase 3: accesa
+
+Qui iniziano spese e azioni su servizi veri: ognuna ha il suo sì.
+
+### Passo 11 · Dominio e account
+
+1. **Matteo sceglie** il nome del dominio, con la disponibilità controllata quel giorno (proposta: `galluccioparrucchieri.it`), e dà il sì alla spesa.
+2. Dominio intestato al salone, DNS su Cloudflare, casella email del salone.
+3. Luigi apre gli account con una guida passo passo, una schermata per volta (skill `wizard`); password e codici non passano da noi. Ordine: Apple, Google Play, Firebase e Google Cloud, Expo, Sweego.
+4. Accordi sul trattamento dei dati accettati e salvati.
+
+Per una società l'iscrizione ad Apple chiede il sito funzionante: in quel caso i passi 12 e 13 vengono prima.
+
+### Passo 12 · Server
+
+Con la scelta di Matteo su VPS-01 e VPS-03. Installazione come da [`produzione.md`](../guida/produzione.md), solo dati finti, 15 controlli, scansione da fuori, prova di carico con il doppio del sabato più pieno, spegnimento e riaccensione, ripristino da zero cronometrato, controllo esterno di raggiungibilità. Ogni passo che non corrisponde alla guida corregge la guida.
+
+### Passo 13 · Sito ed email online
+
+PR 7 accesa: sito sul dominio, email vere verso Gmail e iCloud, SPF, DKIM e DMARC verificati, tracciamento di Sweego spento. Fino all'apertura il sito chiede ai motori di ricerca di non mostrarlo.
+
+### 8 · `feat(build): identificativi e profili di EAS`
+
+- **Area:** build. **Dipende da:** passo 11 (dominio registrato), 2.
+- **Contenuto:** `ios.bundleIdentifier` e `android.package`, `usesAppleSignIn`, `eas.json` con i tre profili, numeri di build tenuti da EAS, variabili per ambiente, esclusione dei file riservati dall'archivio che va ai server di Expo. CLI alla versione bloccata in `AGENTS.md`.
+- **Test:** configurazione risolta per ogni profilo; nessun segreto nell'archivio; permessi nel manifest finale confrontati con quelli dichiarati; `expo-doctor`.
+- **Documentazione:** `rilascio.md`, `produzione.md`, `README.md`.
+
+### 10 · `feat(accesso): accende Google e Apple`
+
+- **Area:** accesso, infra. **Dipende da:** 3, 8, passo 12.
+- **Contenuto:** variabili dei due fornitori nel compose, indirizzi di ritorno, email nascosta di Apple registrata presso Apple. Su iPhone Google compare solo se c'è Apple.
+- **Test:** guida [`accesso.md`](../guida/accesso.md) sui telefoni veri: stessa email con due modi di entrare, email nascosta, annullo a metà, eliminazione con revoca verificata nelle impostazioni Apple.
+
+### Passo 14 · Prove su telefoni veri
+
+Tutte le voci della [specifica](../spec/tappa-6-pubblicazione.md#prove-su-telefoni-veri). Prima Android, che dà una build da installare senza attese, poi iPhone con TestFlight. Noi prepariamo la guida, `guida/prova-tappa-6.md`: cosa toccare, cosa deve succedere, dove scrivere l'esito. Le prove che chiedono solo un comando le facciamo noi; a Matteo resta ciò che si può vedere solo con il telefono in mano.
+
+Budget: apertura fino alla Home entro 2 secondi sull'Android economico, scorrimento senza scatti visibili, notifica entro 10 secondi dalla prenotazione. Problemi corretti e riprovati prima della fase 4.
+
+## Fase 4: pubblicata
+
+### Passo 15 · Dati veri
+
+Un foglio solo da compilare con Luigi, con quello che già sappiamo scritto. Comprende le sue decisioni in sospeso: mancate presentazioni (F1-06), chi usa i calendari (F1-08), giorni per confermare (F1-14), testi degli avvisi e onomastici. Si inseriscono dal gestionale e Luigi li rilegge sullo schermo. Restano fuori dalla repo; si salvano come esportazione da ricaricare all'apertura.
+
+### Passo 16 · Schede degli store e ultimo sguardo di Matteo
+
+Testi delle schede, questionari su età e privacy, note per chi rivede in inglese con gli account di prova e il video del gestionale, immagini rigenerate se una schermata è cambiata. Matteo guarda: le schermate nuove o cambiate dopo la 0.6.0, l'app vera sul suo telefono, le due schede come le vedrà un cliente.
+
+### Passo 17 · Revisione critica finale
+
+Thread separato, `claude-opus-5-6`, effort alto: regole 10, 13, 15, 16 e 17 su app installata, server e sito veri. Report `REVISIONE-finale.md`, correzioni, riprova.
+
+### Passo 18 · Invio
+
+**Con il sì di Matteo su quella build.** Prima revisione con il server ancora a dati finti, pubblicazione manuale in tutti e due gli store. In caso di rifiuto: causa, correzione, risposta. Se nel frattempo cambia la build, Matteo dà un nuovo sì.
+
+### Passo 19 · Prova con lo staff e passaggio
+
+La sequenza della [specifica](../spec/tappa-6-pubblicazione.md#il-passaggio-dalla-vecchia-app), con un foglio orario per il giorno. Il database si ricrea dalle migrazioni, si ricaricano i dati veri, si rifanno account dello staff e cliente di prova, si accende il secondo fattore obbligatorio, si inseriscono gli appuntamenti futuri e si contano. Serve un giorno di chiusura del salone: il lunedì è già libero.
+
+**L'apertura ha il suo sì**, separato dall'invio.
+
+### Passo 20 · Apertura e chiusura della 1.0.0
+
+Pubblicazione nei due store, sito visibile ai motori di ricerca, tetto delle email promozionali a 10 al giorno dopo la prova di `/disiscrizione`. `1.0.0` è la versione delle build inviate: il numero cambia nella PR di rilascio prima del passo 18; tag e release su GitHub all'apertura. Due settimane di controllo quotidiano, poi handoff e piano della 1.1.0 (video, annulla iscrizione dalla posta, collegamenti che aprono l'app).
+
+## Cosa serve da Matteo e da Luigi
+
+Verificato nella repo e negli handoff del progetto: di queste cose non c'è ancora traccia, tranne dove indicato.
+
+| Cosa                                                                | Da chi         | Quando            | Già c'è                                               |
+| ------------------------------------------------------------------- | -------------- | ----------------- | ----------------------------------------------------- |
+| Tipo di azienda, nome legale, partita IVA                           | Luigi          | subito            | nome del titolare e indirizzo                         |
+| Quale app usa oggi, quanti appuntamenti futuri, eventuale contratto | Luigi          | subito            | si sa solo che c'è                                    |
+| Listino con durate e prezzi, pausa pranzo, foto con permesso        | Luigi          | durante la fase 1 | giorni e orari, quattro barbieri, telefono, Instagram |
+| Scelta delle proposte e giro dell'app                               | Matteo         | fase 1            |                                                       |
+| Impostazione delle immagini per gli store                           | Matteo         | dopo la fase 1    | logo e design system                                  |
+| Inoltro delle domande a chi segue privacy, conti e lavoro           | Matteo, Luigi  | fase 1            |                                                       |
+| Nome del dominio e spesa                                            | Matteo         | inizio fase 3     | deciso che è un `.it` del salone (VPS-04)             |
+| Server e backup, spesa                                              | Matteo         | inizio fase 3     | installazione e ripristino pronti e provati in locale |
+| Account Apple, Google Play, Expo, Firebase, Sweego                  | Luigi, Matteo  | fase 3            | deciso che gli store sono del salone (ST-07)          |
+| Un Android economico per le prove                                   | Matteo o staff | fase 3            |                                                       |
+| Sì all'invio, sì all'apertura                                       | Matteo         | fase 4            |                                                       |
+
+**Spese previste** (prezzi letti il 28/12/2026, IVA esclusa): Apple 99 USD all'anno, Google 25 USD una volta sola, [server](https://costgoat.com/pricing/hetzner) circa 7,70 € al mese con i suoi backup, [spazio per le copie](https://www.hetzner.com/storage/storage-box/bx11/) 3,20 € al mese, dominio da verificare alla registrazione (di solito una decina di euro all'anno). Expo, Cloudflare, Firebase e Sweego si usano nel piano gratuito; il primo che potrebbe non bastare è Sweego, con 100 email al giorno.
+
+## Dalla specifica alle PR
+
+| Specifica                                  | Dove             |
+| ------------------------------------------ | ---------------- |
+| L'app come la vuole Matteo                 | A0-A4, passo 16  |
+| Immagini per gli store                     | I, passo 16      |
+| Informativa, termini, eliminazione via web | 6                |
+| Documenti e domande ai consulenti          | passo D          |
+| Regole degli store                         | C1, passo 16     |
+| Google e Apple, revoca                     | 3, 10            |
+| Secondo fattore                            | 4, 5             |
+| Versione minima, correzioni rapide         | 1, 2             |
+| Registro degli errori                      | 1, 2             |
+| Server, sito, email                        | 7, passi 12 e 13 |
+| App da installare, account degli store     | passo 11, 8      |
+| Prove su telefoni veri                     | passo 14         |
+| Dati veri                                  | passo 15         |
+| Account per chi rivede                     | 9, passi 16 e 18 |
+| Invio, passaggio, apertura                 | passi 18, 19, 20 |
+
+## Rischi
+
+| Rischio                                              | Come lo teniamo basso                                                                                                           |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Due agende aperte e clienti alla stessa ora          | giorno unico di passaggio, di là si chiude prima di aprire di qua, conteggio e confronto a due                                  |
+| Rifiuto degli store                                  | C1 prima degli account; prima revisione con l'app intera visibile; tempo per una seconda revisione prima della data di apertura |
+| Apple chiede di vedere il gestionale dopo l'apertura | video e nota; se non basta, un server di prova acceso solo per la revisione. Mai dati veri                                      |
+| Identificativo o dominio scelti in fretta            | si fissano dopo la registrazione del dominio; prima solo build di sviluppo                                                      |
+| Lo staff resta fuori per il secondo fattore          | attivazione durante la prova con lo staff, secondo telefono, azzeramento provato                                                |
+| Segreto di Apple o account scaduti                   | allarmi e promemoria con anticipo                                                                                               |
+| L'Android economico scatta                           | si misura nella fase 3, con il tempo per alleggerire; niente sfocatura dove pesa (HB-02)                                        |
+| Un aggiornamento rapido rompe l'app                  | prima al gruppo di prova, poi a una parte dei clienti; ritorno alla versione precedente provato prima dell'apertura             |
+| Le risposte dei consulenti arrivano tardi            | nel codice c'è già la scelta più prudente; blocca l'apertura solo l'informativa                                                 |
+| Le regole cambiano prima dell'invio                  | si rileggono in C1 e di nuovo al passo 16                                                                                       |
+| Si apre a ridosso di un periodo pieno                | non si apre nelle due settimane prima di Pasqua o Natale; la data la scelgono Matteo e Luigi                                    |

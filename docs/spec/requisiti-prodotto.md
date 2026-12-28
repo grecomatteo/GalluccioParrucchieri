@@ -284,7 +284,7 @@ Da trasformare in piani in [`../piano/`](../piano/). Ogni tappa è una versione 
 3. **Agenda del salone.** Calendario adattivo, nuovo appuntamento (anche senza app), appuntamento fisso, chiusure con avviso, permessi dei barbieri, schermate del salone per servizi, barbieri, orari e contatti.
 4. **Fedeltà.** Conferma di fine giornata, carta animata, premio e QR, scheda cliente. Specifica: [`tappa-4-fedelta.md`](tappa-4-fedelta.md).
 5. **Avvisi e contenuti.** Avvisi pronti e personalizzati, lavori e vetrina dal telefono, numeri del salone, calendari collegati. Specifica: [`tappa-5-avvisi-e-contenuti.md`](tappa-5-avvisi-e-contenuti.md).
-6. **Pubblicazione.** Informativa e termini, controlli degli store, dati veri del salone (F1-10), prova completa, poi la revisione di tutta l'app da parte di Matteo prima dell'invio ([passaggio obbligatorio](../piano/README.md#tappa-6-passaggio-obbligatorio-prima-dellinvio)).
+6. **Pubblicazione.** Prima la revisione di tutta l'app da parte di Matteo ([passaggio obbligatorio](../piano/README.md#tappa-6-passaggio-obbligatorio-prima-dellinvio)), poi informativa, termini e controlli degli store, poi account, server e prove su telefoni veri, infine dati veri del salone (F1-10) e invio. Specifica: [tappa 6](tappa-6-pubblicazione.md).
 
 ## Ancora aperto
 

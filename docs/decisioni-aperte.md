@@ -40,7 +40,7 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** documento dello stack, punti aperti.
 - **Opzioni:** configurazione consigliata da Supabase (8 GB RAM, 4 core, 80 GB SSD) presso un fornitore UE.
-- **Stato:** Aperto.
+- **Stato:** Aperto, ripreso da VPS-01: si decide all'inizio della fase 3 della [tappa 6](piano/tappa-6-pubblicazione.md).
 
 ### ST-06 · Fornitore delle email e dominio del salone
 
@@ -52,7 +52,7 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** documento dello stack, punti aperti.
 - **Opzioni:** al salone · a Matteo.
-- **Stato:** Aperto.
+- **Stato:** Deciso da Matteo (28/12/2026): al salone. La forma (Luigi come persona o l'azienda) dipende dal tipo di azienda, ancora da sapere: [specifica della tappa 6](spec/tappa-6-pubblicazione.md#account-degli-store). Si aprono solo dopo il controllo di App Store, Google Play e GDPR.
 
 ### ST-08 · Disdetta, mancata presentazione e sconto fedeltà
 
@@ -276,7 +276,7 @@ Stati: **Aperto** · **In corso** · **Deciso** · **Annullato**.
 
 - **Origine:** specifica della tappa 1. Una mappa disegnata nell'app chiede un servizio di mappe (Apple Maps su iPhone, Google Maps su Android con una chiave, altro sul sito), e oggi l'indirizzo è un segnaposto (F1-10).
 - **Opzioni:** card con indirizzo e pulsante "Indicazioni" che apre l'app delle mappe · mappa disegnata subito con `expo-maps` · immagine statica della mappa.
-- **Stato:** In corso. Nella tappa 1 la card con indirizzo e "Indicazioni"; la mappa disegnata si sceglie nella tappa 6, quando arriva l'indirizzo vero. È un cambio visibile rispetto alla schermata 7: prima del merge della Home, Matteo vede il prima e dopo (regola 5).
+- **Stato:** In corso. Nella tappa 1 la card con indirizzo e "Indicazioni"; la mappa disegnata si sceglie nella tappa 6, quando arriva l'indirizzo vero. Proposta della [specifica della tappa 6](spec/tappa-6-pubblicazione.md#dentro-e-fuori): restare così, senza un fornitore di mappe in più. È un cambio visibile rispetto alla schermata 7: prima del merge della Home, Matteo vede il prima e dopo (regola 5).
 
 ### T1-02 · Come Matteo prova la tappa
 
@@ -913,3 +913,57 @@ Dalla [specifica](spec/tappa-5-avvisi-e-contenuti.md) e dal [piano](piano/tappa-
 - **Origine:** prove della 0.5.0 (27/12/2026). Le email degli avvisi hanno `List-Unsubscribe` ma non `List-Unsubscribe-Post`: il pulsante "Annulla iscrizione" di Gmail porta alla nostra pagina invece di togliere il consenso da solo. [Google](https://support.google.com/mail/answer/14229414) lo chiede per le email promozionali a chi scrive a circa 5.000 indirizzi Gmail al giorno; il salone resta molto sotto.
 - **Opzioni:** aggiungerlo subito · aggiungerlo dopo la messa online · non aggiungerlo.
 - **Stato:** Deciso (tecnico, 27/12/2026) con la seconda. Serve un indirizzo del sito in HTTPS che accetti la richiesta del programma di posta senza chiave dell'API, e oggi il sito non è online. Fino ad allora si smette in un tocco dalla pagina `/disiscrizione`, senza password. Le email degli avvisi restano spente (tetto a zero) finché il sito non c'è.
+
+---
+
+## Tappa 6 (pubblicazione)
+
+Dalla [specifica](spec/tappa-6-pubblicazione.md) e dal [piano](piano/tappa-6-pubblicazione.md) del 28/12/2026.
+
+### T6-01 · Ordine della pubblicazione
+
+- **Origine:** messaggio di Matteo del 28/12/2026.
+- **Opzioni:** aprire subito gli account e lavorare in parallelo · prima l'app, poi le regole, poi gli account.
+- **Stato:** Deciso da Matteo (28/12/2026) con la seconda: revisione nostra di aspetto e testi con le proposte, il suo giro, le correzioni; poi controllo di App Store, Google Play e GDPR con le informative; solo dopo Apple Developer, build e prova delle notifiche. In parallelo solo ciò che non cambia schermate e non chiede account.
+
+### T6-02 · Immagini per gli store
+
+- **Origine:** richiesta di Matteo del 28/12/2026.
+- **Opzioni:** composte a mano · generate da un comando dalle schermate dell'app.
+- **Stato:** Deciso (tecnico, 28/12/2026) con la seconda: se una schermata cambia si rifanno tutte uguali. Si fanno a schermate ferme, dopo il giro di Matteo. **Aperto:** l'impostazione grafica, che Matteo sceglie tra due; servono foto del salone con il permesso.
+
+### T6-03 · Registro degli errori
+
+- **Origine:** T1-16.
+- **Opzioni:** servizio esterno · registro nostro nel database · solo i rapporti di Apple e Google.
+- **Stato:** Proposta (tecnica) la seconda, più la terza per i blocchi: solo codice, schermata, versione, sistema e ora, per 30 giorni. Nessun fornitore in più. **Per l'informativa (ST-09):** registro tecnico senza dati che riconoscono una persona.
+
+### T6-04 · Aggiornamenti dell'app
+
+- **Origine:** specifica della tappa 6. Oggi non c'è modo di correggere in fretta né di obbligare ad aggiornare, e aggiunto dopo la prima pubblicazione non raggiungerebbe chi non aggiorna.
+- **Opzioni:** solo gli store · versione minima dal server · versione minima e correzioni senza store (`expo-updates`).
+- **Stato:** Proposta (tecnica) la terza, senza attese all'avvio. **Per l'informativa (ST-09):** Expo distribuisce anche gli aggiornamenti e ne riceve i dati tecnici della richiesta (indirizzo IP, versione, sistema).
+
+### T6-05 · Revoca dell'accesso Apple
+
+- **Origine:** BE-04, regola 5.1.1(v) di Apple.
+- **Opzioni:** Edge Function di Supabase · il postino · solo le istruzioni al cliente.
+- **Stato:** Proposta (tecnica) la seconda: il postino ha già rete, segreti e tentativi ripetuti, e non nasce un indirizzo pubblico in più. L'eliminazione dell'account non aspetta mai Apple.
+
+### T6-06 · Dove sta il sito
+
+- **Origine:** la guida di produzione lo mette sulla VPS, la revisione della VPS consigliava Cloudflare.
+- **Opzioni:** VPS · Cloudflare, come file statici.
+- **Stato:** Proposta (tecnica) la seconda: gratis, vicino ai clienti e nessun peso sul server. Cloudflare è già tra i fornitori per l'API.
+
+### T6-07 · Account per chi rivede l'app
+
+- **Origine:** regola 2.1(a) di Apple e requisiti di Google Play: credenziali sempre valide che saltano il secondo fattore.
+- **Opzioni:** un account proprietario sempre aperto · solo un account cliente · prima revisione con tutto su dati finti, poi solo cliente e un video del gestionale.
+- **Stato:** Proposta la terza: nessun estraneo vede mai i dati dei clienti. L'account cliente di prova non occupa posti veri per più di 30 minuti.
+
+### T6-08 · Passaggio dalla vecchia app del salone
+
+- **Origine:** Matteo, 9/12/2026: Luigi ha già un'app da sostituire.
+- **Opzioni:** due agende insieme per un periodo · un giorno solo di passaggio.
+- **Stato:** Proposta la seconda, in un giorno di chiusura: con due agende aperte due clienti possono avere la stessa ora. I clienti della vecchia app non si importano. **Aperto, per Luigi:** quale app è, quanti appuntamenti futuri ci sono, se si esportano, se c'è un contratto da disdire.
