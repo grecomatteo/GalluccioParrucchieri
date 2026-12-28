@@ -141,7 +141,7 @@ function Orari({ salone }: { salone: DatiSalone }) {
               borderTopColor: tema.colori.bordo,
             }}
           >
-            <View>
+            <View style={{ flexShrink: 1 }}>
               <Testo
                 stile={g.oggi ? 'riga' : 'corpo'}
                 colore={g.oggi ? 'testo' : 'testoSecondario'}
