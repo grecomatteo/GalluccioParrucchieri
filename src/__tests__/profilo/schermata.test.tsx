@@ -160,7 +160,8 @@ describe('profilo', () => {
     expect(screen.getByText('marco@example.com')).toBeTruthy();
     expect(screen.getByText('Cliente dal 2026')).toBeTruthy();
     expect(await screen.findByText('Via di Prova 1')).toBeTruthy();
-    expect(screen.getByText('Orari non disponibili.')).toBeTruthy();
+    // Gli orari del salone stanno in "Dove siamo", nella Home.
+    expect(screen.queryByText(/Orari/)).toBeNull();
     // Il numero si legge come nel piede della Home, con lo spazio dopo il prefisso.
     expect(screen.getByText('+39 0000000000')).toBeTruthy();
   });

@@ -11,7 +11,7 @@ import { StatoDelTelefono } from '@/components/notifiche/stato-telefono';
 import { InterruttoriConsensi } from '@/components/profilo/consenso';
 import { RigaDiElenco } from '@/components/riga';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Testo, Titolo } from '@/components/testo';
+import { Titolo } from '@/components/testo';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import { ColonnaCliente } from '@/lib/navigazione/colonna-cliente';
 import { RichiedeAccesso } from '@/lib/navigazione/richiede-accesso';
@@ -99,7 +99,7 @@ function Contenuto() {
         </Sezione>
       ) : null}
 
-      <Sezione titolo="Avvisi sul tuo appuntamento">
+      <Sezione titolo="Sul tuo appuntamento">
         <View>
           <RigaDiElenco
             titolo="Conferme, cambi e annullamenti"
@@ -123,10 +123,6 @@ function Contenuto() {
           <InterruttoriConsensi idUtente={idUtente} dati={dati} />
         </Sezione>
       ) : null}
-
-      <Testo stile="secondario">
-        Gli avvisi sul tuo appuntamento arrivano sempre: servono a non farti venire a vuoto.
-      </Testo>
     </ColonnaCliente>
   );
 }

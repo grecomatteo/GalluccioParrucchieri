@@ -36,8 +36,20 @@ function app(p: Partial<Appuntamento> = {}): Appuntamento {
 
 describe('giorni e ore', () => {
   it('scrive giorno e ora nel fuso del salone', () => {
-    expect(giornoEOra(new Date('2026-12-10T16:30:00Z'), fuso)).toBe('Gio · 17:30');
+    expect(giornoEOra(new Date('2026-12-10T16:30:00Z'), fuso, adesso)).toBe(
+      'Giovedì 10 alle 17:30.',
+    );
     expect(giornoEsteso(new Date('2026-12-10T16:30:00Z'), fuso)).toBe('Giovedì 10 dicembre');
+  });
+
+  it('il titolo del dettaglio dice il mese se non è quello in corso, e l’anno se è un altro', () => {
+    const quando = (inizio: string, ora = adesso) => giornoEOra(new Date(inizio), fuso, ora);
+    expect(quando('2027-01-01T12:00:00Z')).toBe('Venerdì 1 gennaio 2027 alle 13:00.');
+    // Lo stesso mese dell'anno dopo non è quello in corso.
+    expect(quando('2027-12-10T16:30:00Z')).toBe('Venerdì 10 dicembre 2027 alle 17:30.');
+    // A Roma è già novembre anche se in UTC è ancora ottobre.
+    const fineMese = new Date('2026-10-30T09:00:00Z');
+    expect(quando('2026-10-31T23:30:00Z', fineMese)).toBe('Domenica 1 novembre alle 0:30.');
   });
 
   it('la card del prossimo ha anche il numero del giorno', () => {
@@ -49,17 +61,17 @@ describe('giorni e ore', () => {
   it('un appuntamento di un altro mese dice il mese, o "Mar 23" sembrerebbe marzo', () => {
     const quando = (inizio: string, ora: string) =>
       giornoNumeroEOra(new Date(inizio), fuso, new Date(ora));
-    expect(quando('2027-02-23T14:00:00Z', '2026-12-26T09:00:00Z')).toBe('Mar 23 feb\u00a0· 15:00');
+    expect(quando('2027-02-23T14:00:00Z', '2026-12-26T09:00:00Z')).toBe('Mar 23 feb, 15:00');
     // Lo stesso mese di un altro anno non è quello in corso.
-    expect(quando('2027-12-10T16:30:00Z', '2026-12-10T09:00:00Z')).toBe('Ven 10 dic\u00a0· 17:30');
+    expect(quando('2027-12-10T16:30:00Z', '2026-12-10T09:00:00Z')).toBe('Ven 10 dic, 17:30');
     // Il mese cambia a mezzanotte nel fuso del salone, non in UTC.
-    expect(quando('2027-01-02T08:30:00Z', '2026-12-31T22:59:00Z')).toBe('Sab 2 gen\u00a0· 9:30');
+    expect(quando('2027-01-02T08:30:00Z', '2026-12-31T22:59:00Z')).toBe('Sab 2 gen, 9:30');
     expect(quando('2027-01-02T08:30:00Z', '2026-12-31T23:00:00Z')).toBe('Sab 2\u00a0· 9:30');
   });
 
   it('a capo va l’ora, mai il puntino: lo spazio prima non si spezza', () => {
     const inizio = new Date('2027-02-23T14:00:00Z');
-    expect(giornoNumeroEOra(inizio, fuso, adesso)).toContain('feb\u00a0· 15:00');
+    expect(giornoNumeroEOra(inizio, fuso, adesso)).toContain('feb, 15:00');
     expect(giornoNumeroEOra(inizio, fuso, inizio)).toContain('23\u00a0· 15:00');
   });
 
@@ -88,7 +100,9 @@ describe('giorni e ore', () => {
   });
 
   it('un appuntamento a mezzanotte e mezza è del giorno dopo, non di quello prima', () => {
-    expect(giornoEOra(new Date('2026-12-10T23:30:00Z'), fuso)).toBe('Ven · 0:30');
+    expect(giornoEOra(new Date('2026-12-10T23:30:00Z'), fuso, adesso)).toBe(
+      'Venerdì 11 alle 0:30.',
+    );
   });
 });
 

@@ -223,7 +223,7 @@ export function descrizioneFoto(
     .join(', ');
 }
 
-/** "Prenota con Andrea", o "Prenota un taglio" se non si sa con chi. */
+/** "Prenota con Andrea", o "Prenota" se non si sa con chi. */
 export function testoPrenotaCon(barbiere: string | null | undefined): string {
-  return barbiere ? `Prenota con ${barbiere}` : 'Prenota un taglio';
+  return barbiere ? `Prenota con ${barbiere}` : 'Prenota';
 }

@@ -1,16 +1,11 @@
 // Fondo della Home: il logo largo 150 e i collegamenti a informativa, termini e Instagram.
-// Su schermo largo anche il nome e i contatti del salone, come il piè di pagina del sito.
+// Indirizzo e telefono stanno appena sopra, in "Dove siamo".
 import { Link } from 'expo-router';
 import { Platform, View } from 'react-native';
 
 import { Logo } from '@/components/logo';
 import { Testo } from '@/components/testo';
-import {
-  collegamentiContatti,
-  indirizzoCompleto,
-  telefonoLeggibile,
-  type Contatti,
-} from '@/lib/salone';
+import { collegamentiContatti, type Contatti } from '@/lib/salone';
 import { tema } from '@/theme';
 
 import { apriCollegamento } from './apri';
@@ -20,15 +15,8 @@ const stileCollegamento = {
   justifyContent: 'center' as const,
 };
 
-export function Piede({
-  contatti,
-  nomeSalone,
-}: {
-  contatti: Contatti | undefined;
-  nomeSalone: string;
-}) {
+export function Piede({ contatti }: { contatti: Contatti | undefined }) {
   const instagram = contatti ? collegamentiContatti(contatti, Platform.OS).instagram : undefined;
-  const indirizzo = contatti ? indirizzoCompleto(contatti) : null;
   return (
     <View
       testID="piede"
@@ -41,17 +29,6 @@ export function Piede({
       }}
     >
       <Logo posto="fondoHome" />
-      {indirizzo || contatti?.telefono ? (
-        <View style={{ alignItems: 'center', gap: tema.spazio.xxs }}>
-          <Testo stile="riga">{nomeSalone}</Testo>
-          {indirizzo ? <Testo colore="testoSecondario">{indirizzo}</Testo> : null}
-          {contatti?.telefono ? (
-            <Testo colore="testoSecondario" cifreFisse>
-              {telefonoLeggibile(contatti.telefono)}
-            </Testo>
-          ) : null}
-        </View>
-      ) : null}
       <View
         style={{
           flexDirection: 'row',

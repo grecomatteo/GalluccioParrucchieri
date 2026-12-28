@@ -60,6 +60,33 @@ export function settimanaOrari(righe: readonly RigaOrario[], oggi: Giorno): Gior
   }));
 }
 
+/** Giorni di fila con lo stesso orario, in una riga sola. */
+export type GruppoOrario = Pick<GiornoOrario, 'giorno' | 'fasce' | 'oggi'> & {
+  /** "Martedì – sabato", "Domenica". */
+  nome: string;
+};
+
+/**
+ * Unisce i giorni vicini con lo stesso orario: "Martedì – sabato" al posto di cinque righe uguali.
+ * `oggi` è vero per il gruppo che lo contiene.
+ */
+export function raggruppaGiorni(settimana: readonly GiornoOrario[]): GruppoOrario[] {
+  const gruppi: { primo: GiornoOrario; ultimo: GiornoOrario; oggi: boolean }[] = [];
+  for (const g of settimana) {
+    const prima = gruppi.at(-1);
+    if (prima && prima.primo.fasce.join() === g.fasce.join()) {
+      prima.ultimo = g;
+      prima.oggi ||= g.oggi;
+    } else gruppi.push({ primo: g, ultimo: g, oggi: g.oggi });
+  }
+  return gruppi.map(({ primo, ultimo, oggi }) => ({
+    giorno: primo.giorno,
+    fasce: primo.fasce,
+    oggi,
+    nome: primo === ultimo ? primo.nome : `${primo.nome} – ${ultimo.nome.toLowerCase()}`,
+  }));
+}
+
 /** Vero se in tutta la settimana non c'è nemmeno una fascia: la Home dice "Orari non disponibili". */
 export function senzaOrari(settimana: readonly GiornoOrario[]): boolean {
   return settimana.every((g) => g.fasce.length === 0);

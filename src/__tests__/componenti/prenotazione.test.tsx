@@ -149,7 +149,7 @@ describe('BarraRiepilogo e PrimoPosto', () => {
   it('il primo posto libero ha "Prendilo" con il contesto per lo screen reader', async () => {
     const prendi = jest.fn();
     await render(<PrimoPosto barbiere="Luigi" quando="domani alle 9:30" onPrendilo={prendi} />);
-    expect(screen.getByText('Luigi · domani alle 9:30')).toBeTruthy();
+    expect(screen.getByText('Luigi, domani alle 9:30')).toBeTruthy();
     await fireEvent.press(
       screen.getByRole('button', { name: 'Prendilo: Luigi, domani alle 9:30' }),
     );

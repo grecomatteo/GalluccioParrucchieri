@@ -23,14 +23,10 @@ function vicinanza(parti: PartiData, fuso: string, adesso: Date): Vicinanza {
   return null;
 }
 
-/** "Oggi · 18:15", "Domani, giovedì · 9:30", "Venerdì 11 · 15:00" (elenco dei primi posti). */
+/** "Oggi alle 18:15", "Domani alle 9:30", "Venerdì 11 alle 15:00" (elenco dei primi posti). */
 export function quandoPostoLibero(inizio: Date, fuso: string, adesso: Date): string {
-  const p = partiNelFuso(inizio, fuso);
-  const ora = formattaOra(p.ore, p.minuti);
-  const vicino = vicinanza(p, fuso, adesso);
-  if (vicino === 'oggi') return `Oggi · ${ora}`;
-  if (vicino === 'domani') return `Domani, ${nomeGiorno(p.giornoSettimana).toLowerCase()} · ${ora}`;
-  return `${nomeGiorno(p.giornoSettimana)} ${p.giorno} · ${ora}`;
+  const frase = quandoInFrase(inizio, fuso, adesso);
+  return frase.charAt(0).toUpperCase() + frase.slice(1);
 }
 
 /** "domani alle 9:30", "oggi alle 18:15", "venerdì 11 alle 15:00" (card "Primo posto libero"). */

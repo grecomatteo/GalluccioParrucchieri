@@ -13,6 +13,7 @@ import { AzioneTesto } from '@/components/azione-testo';
 import { Icona } from '@/components/icona';
 import { Logo } from '@/components/logo';
 import { Marchio } from '@/components/marchio';
+import { Pulsante } from '@/components/pulsante';
 import { PulsanteAccesso } from '@/components/pulsante-accesso';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Etichetta, Testo, Titolo } from '@/components/testo';
@@ -94,10 +95,10 @@ export default function Benvenuto() {
   }
 
   // Mentre si legge la sessione, o si sta già andando via perché c'è, e mentre arrivano i
-  // provider: al posto dei pulsanti le loro sagome, così la schermata non cambia forma.
+  // provider: al posto del pulsante la sua sagoma.
   const inAttesa = caricamento || Boolean(sessione) || (configurato && inLettura);
-  // Sul telefono si tocca, al computer si clicca: il titolo dice "passi" sul sito.
-  const titolo = Platform.OS === 'web' ? 'Prenota in tre passi.' : 'Prenota in tre tocchi.';
+  // Finché ci si entra solo con l'email, una busta da sola non dice che si preme lì.
+  const soloEmail = !provider.apple && !provider.google;
 
   // Mandati qui da una schermata la cui sessione è finita (src/lib/accesso/uscita.ts).
   const sessioneFinita = motivo === 'sessione' && !sessione;
@@ -133,7 +134,7 @@ export default function Benvenuto() {
             </View>
 
             <Titolo livello="xl" style={centrato && { textAlign: 'center' }}>
-              {titolo}
+              Accedi per prenotare.
             </Titolo>
 
             <View style={{ alignItems: 'center', gap: tema.spazio.l }}>
@@ -144,50 +145,59 @@ export default function Benvenuto() {
                       La sessione è terminata: accedi di nuovo per continuare.
                     </AvvisoInLinea>
                   ) : null}
-                  <Etichetta>Entra o registrati con</Etichetta>
                   {inAttesa ? (
-                    <PulsantiInAttesa />
+                    <PulsanteInAttesa />
+                  ) : soloEmail ? (
+                    <Pulsante
+                      titolo="Continua con l'email"
+                      icona="email"
+                      onPress={() => router.push('/accesso/email')}
+                      style={{ alignSelf: 'stretch' }}
+                    />
                   ) : (
-                    <View
-                      testID="modi-di-accesso"
-                      style={{ flexDirection: 'row', gap: tema.spazio.s }}
-                    >
-                      {provider.apple ? (
-                        <PulsanteAccesso
-                          etichetta="Continua con Apple"
-                          fondo="marchi"
-                          inCaricamento={inCorso === 'apple'}
-                          disattivato={inCorso !== null && inCorso !== 'apple'}
-                          onPress={() =>
-                            esegui(
-                              'apple',
-                              appleNativo ? accediConAppleIos : () => accediConProvider('apple'),
-                            )
-                          }
-                        >
-                          <Marchio nome="apple" />
-                        </PulsanteAccesso>
-                      ) : null}
-                      {provider.google ? (
-                        <PulsanteAccesso
-                          etichetta="Continua con Google"
-                          fondo="marchi"
-                          inCaricamento={inCorso === 'google'}
-                          disattivato={inCorso !== null && inCorso !== 'google'}
-                          onPress={() => esegui('google', () => accediConProvider('google'))}
-                        >
-                          <Marchio nome="google" />
-                        </PulsanteAccesso>
-                      ) : null}
-                      <PulsanteAccesso
-                        etichetta="Continua con l'email"
-                        fondo="oro"
-                        disattivato={inCorso !== null}
-                        onPress={() => router.push('/accesso/email')}
+                    <>
+                      <Etichetta>Entra o registrati con</Etichetta>
+                      <View
+                        testID="modi-di-accesso"
+                        style={{ flexDirection: 'row', gap: tema.spazio.s }}
                       >
-                        <Icona nome="email" misura="tessera" colore="suOro" decorativa />
-                      </PulsanteAccesso>
-                    </View>
+                        {provider.apple ? (
+                          <PulsanteAccesso
+                            etichetta="Continua con Apple"
+                            fondo="marchi"
+                            inCaricamento={inCorso === 'apple'}
+                            disattivato={inCorso !== null && inCorso !== 'apple'}
+                            onPress={() =>
+                              esegui(
+                                'apple',
+                                appleNativo ? accediConAppleIos : () => accediConProvider('apple'),
+                              )
+                            }
+                          >
+                            <Marchio nome="apple" />
+                          </PulsanteAccesso>
+                        ) : null}
+                        {provider.google ? (
+                          <PulsanteAccesso
+                            etichetta="Continua con Google"
+                            fondo="marchi"
+                            inCaricamento={inCorso === 'google'}
+                            disattivato={inCorso !== null && inCorso !== 'google'}
+                            onPress={() => esegui('google', () => accediConProvider('google'))}
+                          >
+                            <Marchio nome="google" />
+                          </PulsanteAccesso>
+                        ) : null}
+                        <PulsanteAccesso
+                          etichetta="Continua con l'email"
+                          fondo="oro"
+                          disattivato={inCorso !== null}
+                          onPress={() => router.push('/accesso/email')}
+                        >
+                          <Icona nome="email" misura="tessera" colore="suOro" decorativa />
+                        </PulsanteAccesso>
+                      </View>
+                    </>
                   )}
                   {errore ? <AvvisoInLinea>{errore}</AvvisoInLinea> : null}
                 </>
@@ -227,27 +237,10 @@ const stileCollegamento = {
   textDecorationLine: 'underline',
 } as const;
 
-function PulsantiInAttesa() {
+function PulsanteInAttesa() {
   return (
-    <GruppoSkeleton
-      etichetta="Caricamento dei modi di accesso"
-      style={{ flexDirection: 'row', gap: tema.spazio.s }}
-    >
-      <Skeleton
-        larghezza={tema.misura.pulsanteAccesso}
-        altezza={tema.misura.pulsanteAccesso}
-        raggio="riga"
-      />
-      <Skeleton
-        larghezza={tema.misura.pulsanteAccesso}
-        altezza={tema.misura.pulsanteAccesso}
-        raggio="riga"
-      />
-      <Skeleton
-        larghezza={tema.misura.pulsanteAccesso}
-        altezza={tema.misura.pulsanteAccesso}
-        raggio="riga"
-      />
+    <GruppoSkeleton etichetta="Caricamento dei modi di accesso" style={{ alignSelf: 'stretch' }}>
+      <Skeleton altezza={tema.misura.pulsantePrincipale} raggio="riga" />
     </GruppoSkeleton>
   );
 }

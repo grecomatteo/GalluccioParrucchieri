@@ -11,8 +11,10 @@ import { adessoServer } from '@/lib/orologio';
 import {
   collegamentiContatti,
   partiNelFuso,
+  raggruppaGiorni,
   senzaOrari,
   settimanaOrari,
+  telefonoLeggibile,
   type DatiSalone,
   type GiornoOrario,
 } from '@/lib/salone';
@@ -50,12 +52,19 @@ export function DoveSiamo({ salone }: { salone: DatiSalone }) {
           {indirizzo ?? citta ?? ''}
         </Titolo>
         {indirizzo && citta ? <Testo colore="testoSecondario">{citta}</Testo> : null}
+        {/* Al computer "Chiama" non basta: il numero si legge e si fa dal telefono. */}
+        {larga && salone.contatti.telefono ? (
+          <Testo colore="testoSecondario" cifreFisse>
+            {telefonoLeggibile(salone.contatti.telefono)}
+          </Testo>
+        ) : null}
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: tema.spazio.s }}>
         {collegamenti.mappa ? (
           <Pulsante
             titolo="Indicazioni"
             icona="indicazioni"
+            variante="secondario"
             etichetta="Indicazioni per il salone"
             onPress={() => apriCollegamento(collegamenti.mappa as string)}
           />
@@ -75,7 +84,7 @@ export function DoveSiamo({ salone }: { salone: DatiSalone }) {
 
   return (
     <View style={{ gap: tema.spazio.dentroUnGruppo }} testID="dove-siamo">
-      <Titolo livello="s">Dove siamo.</Titolo>
+      <Titolo livello="s">Dove siamo</Titolo>
       <View
         style={{
           flexDirection: larga ? 'row' : 'column',
@@ -92,8 +101,8 @@ export function DoveSiamo({ salone }: { salone: DatiSalone }) {
   );
 }
 
-/** L'orario della settimana nel fuso del salone, con oggi in chiaro (Home e profilo). */
-export function Orari({ salone }: { salone: DatiSalone }) {
+/** L'orario della settimana nel fuso del salone: i giorni uguali in una riga, quella di oggi in chiaro. */
+function Orari({ salone }: { salone: DatiSalone }) {
   const settimana = settimanaDelSalone(salone);
   if (senzaOrari(settimana)) {
     return (
@@ -107,14 +116,16 @@ export function Orari({ salone }: { salone: DatiSalone }) {
       <Testo stile="riga" accessibilityRole="header" style={{ paddingBottom: tema.spazio.xs }}>
         Orari
       </Testo>
-      {settimana.map((g) => {
+      {raggruppaGiorni(settimana).map((g) => {
         const orario = g.fasce.length > 0 ? g.fasce.join(' · ') : 'Chiuso';
-        const giorno = g.oggi ? `${g.nome}, oggi` : g.nome;
+        // Il gruppo di più giorni resta "Martedì – sabato": lo screen reader sente anche "oggi".
+        const giorno = g.oggi && !g.nome.includes('–') ? `${g.nome}, oggi` : g.nome;
+        const detto = g.oggi ? `${g.nome.replace(' –', ' a')}, oggi` : g.nome.replace(' –', ' a');
         return (
           <View
             key={g.giorno}
             accessible
-            accessibilityLabel={`${giorno}: ${g.fasce.length > 0 ? g.fasce.join(', ') : 'chiuso'}`}
+            accessibilityLabel={`${detto}: ${g.fasce.length > 0 ? g.fasce.join(', ') : 'chiuso'}`}
             testID={g.oggi ? 'orario-oggi' : undefined}
             style={{
               flexDirection: 'row',
@@ -149,7 +160,7 @@ export function DoveSiamoSkeleton() {
       <View style={{ gap: tema.spazio.s }}>
         <Skeleton larghezza="30%" altezza={tema.spazio.l} />
         <Skeleton larghezza="70%" altezza={tema.spazio.xl} />
-        {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+        {[0, 1, 2].map((i) => (
           <Skeleton key={i} altezza={tema.spazio.l} />
         ))}
       </View>
@@ -182,9 +193,12 @@ export function Oggi({ salone }: { salone: DatiSalone }) {
     >
       <View style={{ flexShrink: 1, gap: tema.spazio.xxs }}>
         <Testo stile="riga">Oggi</Testo>
-        <Testo stile="secondario" cifreFisse>
-          {[orario, indirizzo].filter(Boolean).join(' · ')}
-        </Testo>
+        {orario ? (
+          <Testo stile="secondario" cifreFisse>
+            {orario}
+          </Testo>
+        ) : null}
+        {indirizzo ? <Testo stile="secondario">{indirizzo}</Testo> : null}
       </View>
       {mappa ? (
         <Pulsante

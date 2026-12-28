@@ -16,7 +16,6 @@ import { AvvisoAttesaLunga, useAttesaLunga } from '@/components/attesa-lunga';
 import { AvvisoInLinea } from '@/components/avviso';
 import { BarraRiepilogo } from '@/components/barra-riepilogo';
 import { GruppoScelte } from '@/components/gruppo-scelte';
-import { Icona } from '@/components/icona';
 import { ErroreSezione } from '@/components/home/sezione';
 import { Pillola } from '@/components/pillola';
 import { PrimoPosto } from '@/components/primo-posto';
@@ -526,12 +525,8 @@ export function PassoOrario({
         ) : null}
         <BarraRiepilogo
           titolo={giornoNumeroEOra(sceltaValida.inizio, fuso, adessoServer())}
-          sottotitolo={[
-            servizio.nome,
-            nomeScelto || 'Chiunque',
-            // Con la durata di quel barbiere, o "30–45 min" con "Chiunque" e durate diverse.
-            testoDurata(sceltaValida.barbieri, durateScelta, servizio.durataMinuti),
-          ].join(' · ')}
+          // Con la durata di quel barbiere, o "30–45 min" con "Chiunque" e durate diverse.
+          sottotitolo={`${servizio.nome} con ${nomeScelto || 'chiunque'}, ${testoDurata(sceltaValida.barbieri, durateScelta, servizio.durataMinuti)}`}
           azione={spostando ? 'Sposta' : 'Conferma'}
           onAzione={conferma}
           inCaricamento={prenotazione.isPending}
@@ -707,10 +702,9 @@ function PrimiPosti({
   }
   return (
     <View style={{ gap: tema.spazio.s }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: tema.spazio.xs }}>
-        <Icona nome="primoPosto" colore="oro" decorativa />
-        <Etichetta colore="oro">I primi posti liberi</Etichetta>
-      </View>
+      <Testo stile="riga" accessibilityRole="header">
+        I primi posti liberi
+      </Testo>
       {stato.isPending || !fuso ? (
         <GruppoSkeleton etichetta="Caricamento dei posti liberi">
           {[0, 1, 2].map((i) => (

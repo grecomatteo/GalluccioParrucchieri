@@ -172,7 +172,7 @@ export function erroreDiPrenotazione(errore: unknown): ErrorePrenotazione {
   return {
     azione: 'generico',
     titolo: 'Qualcosa non ha funzionato',
-    testo: 'Riprova tra poco.',
+    testo: 'Il problema è nostro. Riprova, o chiama il salone.',
     codice: typeof e.hint === 'string' && e.hint ? e.hint : 'sconosciuto',
   };
 }

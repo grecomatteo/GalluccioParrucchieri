@@ -25,7 +25,7 @@ export default function MioAvviso() {
   const attesa = <DettaglioAvvisoSkeleton onIndietro={indietro} />;
   return (
     <>
-      <TitoloPagina titolo="Avviso" />
+      <TitoloPagina titolo="Novità dal salone" />
       <RichiedeAccesso scheda="avvisi" attesa={attesa}>
         {id === null ? (
           attesa

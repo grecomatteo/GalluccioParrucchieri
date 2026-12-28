@@ -425,7 +425,7 @@ describe('i tuoi tagli', () => {
       'taglio-t2',
       'taglio-t1',
     ]);
-    expect(screen.getByText('con Luigi · Gio 19 nov')).toBeTruthy();
+    expect(screen.getByText('Gio 19 nov con Luigi')).toBeTruthy();
     expect(screen.getAllByText('22 €')).toHaveLength(2);
   });
 

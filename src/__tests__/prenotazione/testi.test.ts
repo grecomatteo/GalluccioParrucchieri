@@ -18,13 +18,15 @@ const adesso = new Date('2026-12-09T22:30:00Z');
 
 describe('testi dei passi', () => {
   it('oggi, domani e gli altri giorni nel calendario del salone', () => {
-    expect(quandoPostoLibero(new Date('2026-12-09T22:45:00Z'), ROMA, adesso)).toBe('Oggi · 23:45');
+    expect(quandoPostoLibero(new Date('2026-12-09T22:45:00Z'), ROMA, adesso)).toBe(
+      'Oggi alle 23:45',
+    );
     // 00:15 a Roma è già giovedì, anche se in UTC è ancora mercoledì.
     expect(quandoPostoLibero(new Date('2026-12-09T23:15:00Z'), ROMA, adesso)).toBe(
-      'Domani, giovedì · 0:15',
+      'Domani alle 0:15',
     );
     expect(quandoPostoLibero(new Date('2026-12-11T14:00:00Z'), ROMA, adesso)).toBe(
-      'Venerdì 11 · 15:00',
+      'Venerdì 11 alle 15:00',
     );
   });
 

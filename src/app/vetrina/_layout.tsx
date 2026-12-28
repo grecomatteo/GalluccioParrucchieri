@@ -19,7 +19,7 @@ export default function LayoutVetrina() {
           contentStyle: { backgroundColor: tema.colori.sfondo },
         }}
       >
-        <Stack.Screen name="index" options={{ title: 'In salone' }} />
+        <Stack.Screen name="index" options={{ title: 'In vetrina' }} />
       </Stack>
     </SoloCliente>
   );
