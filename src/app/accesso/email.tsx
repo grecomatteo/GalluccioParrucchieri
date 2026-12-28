@@ -61,6 +61,7 @@ export default function AccessoEmail() {
       <TitoloPagina titolo="Accedi con l’email" />
       <SchermataModulo
         conTestata
+        messaggio={errore ? <AvvisoInLinea>{errore}</AvvisoInLinea> : null}
         piede={
           <>
             <Pulsante titolo="Accedi" onPress={invia} inCaricamento={inCorso} />
@@ -110,7 +111,6 @@ export default function AccessoEmail() {
           disattivata={inCorso}
           style={{ alignSelf: 'flex-end' }}
         />
-        {errore ? <AvvisoInLinea>{errore}</AvvisoInLinea> : null}
       </SchermataModulo>
     </>
   );

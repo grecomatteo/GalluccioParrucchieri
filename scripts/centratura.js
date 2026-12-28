@@ -60,6 +60,9 @@ function preparaTesti() {
     return { nodi: [nodo], misura: parseFloat(getComputedStyle(nodo.parentElement).fontSize) };
   };
 
+  // Lo stesso "in alto", con il nome che gli dà ogni versione del browser.
+  const inAlto = ['flex-start', 'flow-start'];
+
   const trovati = [];
   const aggiungi = (tipo, el, testo, riferimento) =>
     trovati.push({ tipo, el, testo, riferimento, nome: nomeDi(el) });
@@ -95,7 +98,7 @@ function preparaTesti() {
             const testo =
               alignItems === 'center'
                 ? unaRiga(vicino)
-                : alignItems === 'flex-start' && primaRiga(vicino);
+                : inAlto.includes(alignItems) && primaRiga(vicino);
             if (testo) aggiungi('icona', vicino, testo, icona);
           }
         break;
@@ -145,7 +148,13 @@ function preparaTesti() {
         testo.campo,
         testo.campo.type === 'number' ? '1' : 'H',
       );
-    } else for (const nodo of testo.nodi) nodo.data = 'H';
+    } else {
+      // Un testo su più righe resta alto uguale: se si accorciasse, la pagina potrebbe disporsi in un
+      // altro modo (il pulsante di un modulo torna fisso) e le lettere non sarebbero più lì.
+      const { parentElement: blocco } = testo.nodi[0];
+      blocco.style.minHeight = `${blocco.getBoundingClientRect().height}px`;
+      for (const nodo of testo.nodi) nodo.data = 'H';
+    }
   }
   return daMisurare.map(({ tipo, testo, riferimento, nome }) => {
     let r = testo.campo ? testo.campo.getBoundingClientRect() : righeDi(testo.nodi[0])[0];
