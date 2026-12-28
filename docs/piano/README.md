@@ -19,7 +19,7 @@ Ogni tappa è una versione dell'app, così si sa sempre a che punto siamo (decis
 | 3     | 0.3.0    | Agenda del salone: calendario, appuntamenti anche per chi non ha l'app, chiusure con avviso, permessi dei barbieri, dati del salone                                                                          | Chiusa il 23/12/2026 dopo la revisione finale. Correzioni della prova nella **0.3.1**, 26/12/2026: provata su iPhone, trascinamento dei barbieri compreso; rimandati Android e iPad veri |
 | 4     | 0.4.0    | Fedeltà: conferma di fine giornata, carta animata, premio e QR, scheda cliente                                                                                                                               | Chiusa il 26/12/2026 dopo la revisione finale; rimandate le prove su telefoni veri                                                                                                       |
 | 5     | 0.5.0    | Avvisi e contenuti: avvisi ai clienti, lavori e vetrina, numeri del salone, calendari collegati                                                                                                              | Chiusa il 26/12/2026 dopo la revisione finale; video dopo la messa online, rimandate le prove su telefoni veri                                                                           |
-| 6     | 1.0.0    | Pubblicazione: controlli degli store, dati veri del salone, prova completa, [revisione di tutta l'app da parte di Matteo](#tappa-6-passaggio-obbligatorio-prima-dellinvio), invio ad App Store e Google Play | Da fare                                                                                                                                                                                  |
+| 6     | 1.0.0    | Pubblicazione: controlli degli store, dati veri del salone, prova completa, [revisione di tutta l'app da parte di Matteo](#tappa-6-passaggio-obbligatorio-prima-dellinvio), invio ad App Store e Google Play | Pianificata il 28/12/2026: [piano](tappa-6-pubblicazione.md). La 0.6.0 chiude la revisione di Matteo                                                                                     |
 
 Come si chiude una versione: revisione critica di fine tappa con le correzioni unite, numero aggiornato in `package.json`, `app.config.ts` e `servizi/postino/package.json` (`version`, con i due `package-lock.json`: se ne resta uno indietro un test fallisce), voce nel `CHANGELOG.md`, tabella qui sopra aggiornata, poi tag `v0.<tappa>.0` su `main` con la release su GitHub che riprende il testo del changelog. Il numero di build degli store (`buildNumber`, `versionCode`) lo gestirà EAS con `eas.json` (PR 17 della tappa 1) e non segue questa tabella.
 
@@ -32,6 +32,7 @@ Come si chiude una versione: revisione critica di fine tappa con le correzioni u
 | 3     | [Agenda del salone](tappa-3-agenda.md)              | Chiusa, 23/12, versione 0.3.0; correzioni nella 0.3.1, 26/12 |
 | 4     | [Fedeltà](tappa-4-fedelta.md)                       | Chiusa, 26/12, versione 0.4.0                                |
 | 5     | [Avvisi e contenuti](tappa-5-avvisi-e-contenuti.md) | Chiusa, 26/12, versione 0.5.0; correzioni nella 0.5.1, 28/12 |
+| 6     | [Pubblicazione](tappa-6-pubblicazione.md)           | Scritto il 28/12, da rivedere prima di partire               |
 
 ## Mappa delle tappe
 
@@ -66,4 +67,4 @@ Richiesta di Matteo del 25/12/2026. Prima di mandare l'app agli store, in quest'
 3. si correggono i suoi appunti;
 4. si riprova tutto quello che le correzioni hanno toccato, e Matteo riguarda le schermate cambiate.
 
-Senza questo passaggio non si invia niente. Come organizzarlo si decide con il piano della tappa 6.
+Senza questo passaggio non si invia niente. Il 28/12/2026 Matteo ha precisato l'ordine: prima una revisione nostra di aspetto e testi, di cui sceglie le proposte, poi il suo giro; dopo, il controllo di App Store, Google Play e GDPR; solo allora gli account degli sviluppatori. È organizzato nella [fase 1 del piano](tappa-6-pubblicazione.md#fase-1-lapp-come-la-vuole-matteo).
