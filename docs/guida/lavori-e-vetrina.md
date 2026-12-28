@@ -1,6 +1,6 @@
 # Lavori e vetrina (lato clienti)
 
-"I nostri lavori", le foto dei tagli dall'elenco alla foto intera fino a "Prenota con Andrea", e "In salone", i prodotti da guardare. Sono pagine aperte a tutti. Specifica in [`../spec/tappa-5-avvisi-e-contenuti.md`](../spec/tappa-5-avvisi-e-contenuti.md), tabelle e funzioni in [backend](backend.md), pubblicazione dal [gestionale](gestionale.md). I due caroselli in Home sono in [home](home.md).
+"I nostri lavori", le foto dei tagli dall'elenco alla foto intera fino a "Prenota con Andrea", e "In vetrina", i prodotti da guardare. Sono pagine aperte a tutti. Specifica in [`../spec/tappa-5-avvisi-e-contenuti.md`](../spec/tappa-5-avvisi-e-contenuti.md), tabelle e funzioni in [backend](backend.md), pubblicazione dal [gestionale](gestionale.md). I due caroselli in Home sono in [home](home.md).
 
 ## Dove sta il codice
 
@@ -17,7 +17,7 @@
 - **Griglia sfalsata**: 2 colonne, 3 da 600 punti, 4 da 900. Ogni foto va nella colonna più corta, con le misure scritte nel database: il posto si sa prima che la foto arrivi, quindi niente salta e una pagina in più non sposta quelle già disegnate. Oltre 2:3 e 3:2 la foto si taglia al centro.
 - **24 foto alla volta**: le altre si chiedono uno schermo prima di arrivarci. Un errore a metà lascia quelle che ci sono e aspetta "Riprova".
 - **Si disegnano solo le foto in vista** e uno schermo prima e dopo. La vista avanza a quarti di schermo, così le tessere nuove sono poche per volta. Misurato sul sito con il processore rallentato 4 volte, 216 foto diverse tra loro e scorrimento continuo per 12 secondi: 60 fotogrammi al secondo di media, 95 su 100 entro 20 ms, uno solo oltre i 50 (53-60 ms, quando arriva una pagina), 26 tessere al massimo. Su un telefono vero non è ancora misurato.
-- In fondo un'unica azione: "Prenota un taglio", o "Prenota con Andrea" con il filtro acceso.
+- In fondo un'unica azione: "Prenota", o "Prenota con Andrea" con il filtro acceso.
 
 ## Foto intera (`/lavori/<id>`)
 
