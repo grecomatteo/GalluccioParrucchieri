@@ -195,6 +195,21 @@ describe('la carta', () => {
     expect(await screen.findByTestId('carta-frase')).toBeTruthy();
   });
 
+  it('se non si legge niente l’errore è uno solo e "Riprova" rilegge carta e tagli', async () => {
+    let rotta = true;
+    await apri({
+      'rpc:mia_carta': () => (rotta ? rete : ok(mia())),
+      'rpc:miei_appuntamenti': () => (rotta ? rete : ok([taglio('t1', '2026-11-03')])),
+    });
+    expect(screen.getByTestId('errore-carta')).toBeTruthy();
+    expect(screen.queryByTestId('errore-tagli')).toBeNull();
+    expect(screen.queryByText('I tuoi tagli')).toBeNull();
+    rotta = false;
+    await fireEvent.press(screen.getByRole('button', { name: 'Riprova' }));
+    expect(await screen.findByTestId('carta-frase')).toBeTruthy();
+    expect(await screen.findByTestId('taglio-t1')).toBeTruthy();
+  });
+
   it('senza profilo la carta c’è lo stesso, senza nome', async () => {
     await apri({ profili: rete });
     expect(cartaVista()).toMatchObject({ nome: '', numero: 482 });
@@ -425,7 +440,7 @@ describe('i tuoi tagli', () => {
       'taglio-t2',
       'taglio-t1',
     ]);
-    expect(screen.getByText('con Luigi · Gio 19 nov')).toBeTruthy();
+    expect(screen.getByText('Gio 19 nov con Luigi')).toBeTruthy();
     expect(screen.getAllByText('22 €')).toHaveLength(2);
   });
 

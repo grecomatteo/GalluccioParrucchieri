@@ -1,5 +1,4 @@
-// Card evidenziata: fondo oro, una sola per schermata (prossimo appuntamento). Il numero grande in
-// trasparenza, tagliato dal bordo, è decorativo: lo screen reader legge solo etichetta, titolo e righe.
+// Card evidenziata: fondo oro, una sola per schermata (prossimo appuntamento).
 import type { ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 
@@ -14,8 +13,6 @@ export type PropsCardEvidenziata = {
   /** Come lo screen reader dice il titolo, se scritto per esteso è più chiaro (date abbreviate). */
   etichettaTitolo?: string;
   sottotitolo?: string;
-  /** Numero grande in trasparenza in alto a destra (per esempio il prezzo). */
-  numeroDiSfondo?: string;
   /** Azioni della card (pillole scure). */
   children?: ReactNode;
   style?: StyleProp<ViewStyle>;
@@ -27,7 +24,6 @@ export function CardEvidenziata({
   titolo,
   etichettaTitolo,
   sottotitolo,
-  numeroDiSfondo,
   children,
   style,
   testID,
@@ -41,30 +37,10 @@ export function CardEvidenziata({
           borderRadius: tema.raggio.card,
           padding: tema.spazio.l,
           gap: tema.spazio.xs,
-          overflow: 'hidden',
         },
         style,
       ]}
     >
-      {numeroDiSfondo ? (
-        <Testo
-          testID="numero-di-sfondo"
-          stile="titoloXl"
-          colore="suOro"
-          numberOfLines={1}
-          aria-hidden
-          importantForAccessibility="no-hide-descendants"
-          accessibilityElementsHidden
-          style={{
-            position: 'absolute',
-            top: -tema.spazio.xs,
-            right: -tema.spazio.l,
-            opacity: tema.opacita.numeroDiSfondo,
-          }}
-        >
-          {numeroDiSfondo}
-        </Testo>
-      ) : null}
       <Etichetta colore="suOro">{etichetta}</Etichetta>
       <Testo
         stile="titoloM"

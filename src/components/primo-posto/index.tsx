@@ -2,9 +2,8 @@
 // tocco (DESIGN.md, componente "Primo posto libero"). Con il testo grande la pillola va sotto.
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { Icona } from '@/components/icona';
 import { Pillola } from '@/components/pillola';
-import { Etichetta, Testo } from '@/components/testo';
+import { Testo } from '@/components/testo';
 import { useInColonna } from '@/theme/scala-sito';
 import { tema } from '@/theme';
 
@@ -47,12 +46,9 @@ export function PrimoPosto({
         style,
       ]}
     >
-      <View style={{ flex: inColonna ? undefined : 1, flexDirection: 'row', gap: tema.spazio.s }}>
-        <Icona nome="primoPosto" colore="oro" decorativa />
-        <View style={{ flex: 1, gap: tema.spazio.xxs }} accessible>
-          <Etichetta colore="oro">Primo posto libero</Etichetta>
-          <Testo stile="riga">{`${barbiere} · ${quando}`}</Testo>
-        </View>
+      <View style={{ flex: inColonna ? undefined : 1, gap: tema.spazio.xxs }} accessible>
+        <Testo stile="secondario">Primo posto libero</Testo>
+        <Testo stile="riga">{`${barbiere}, ${quando}`}</Testo>
       </View>
       <Pillola
         titolo="Prendilo"

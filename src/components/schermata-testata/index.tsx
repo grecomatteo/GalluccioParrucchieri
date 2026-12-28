@@ -14,15 +14,13 @@ import { useMenuInAlto } from '@/lib/navigazione/menu-cliente';
 import { tema, useLarghezza } from '@/theme';
 
 export type PropsSchermataTestata = {
-  /** "Passo 1 di 3", "Le tue prenotazioni": il maiuscolo lo fa lo stile. */
-  etichetta: string;
+  /** "Passo 1 di 2", "Home": il maiuscolo lo fa lo stile. Senza, c'è solo la freccia. */
+  etichetta?: string;
   onIndietro: () => void;
   /** Sotto la testata, sopra il titolo (per esempio i trattini dei passi). */
   sottoLaTestata?: ReactNode;
   /** "Cosa facciamo?": il punto finale lo colora il `Titolo`. */
   titolo?: string;
-  /** Sopra il titolo, in piccolo ("Giovedì 10 dicembre"). */
-  sopraIlTitolo?: ReactNode;
   children: ReactNode;
   piede?: ReactNode;
   /** `contenuto` per una griglia di foto: su schermo largo usa tutto il posto. */
@@ -37,7 +35,6 @@ export function SchermataTestata({
   onIndietro,
   sottoLaTestata,
   titolo,
-  sopraIlTitolo,
   children,
   piede,
   tipo = 'lettura',
@@ -84,12 +81,7 @@ export function SchermataTestata({
             <Testata etichetta={etichetta} onIndietro={onIndietro} />
             {sottoLaTestata}
           </View>
-          {titolo || sopraIlTitolo ? (
-            <View style={{ gap: tema.spazio.xs }}>
-              {sopraIlTitolo}
-              {titolo ? <Titolo livello="l">{titolo}</Titolo> : null}
-            </View>
-          ) : null}
+          {titolo ? <Titolo livello="l">{titolo}</Titolo> : null}
           {children}
         </View>
       </ScrollView>

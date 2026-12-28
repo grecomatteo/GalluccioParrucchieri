@@ -38,7 +38,7 @@ export default function MieiAvvisi() {
   );
   return (
     <>
-      <TitoloPagina titolo="Avvisi" />
+      <TitoloPagina titolo="Novità dal salone" />
       <RichiedeAccesso scheda="avvisi" attesa={<ElencoAvvisiSkeleton onIndietro={indietro} />}>
         <ElencoMieiAvvisi
           onIndietro={indietro}

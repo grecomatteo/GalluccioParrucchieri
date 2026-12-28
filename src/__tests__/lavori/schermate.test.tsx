@@ -120,7 +120,7 @@ describe('elenco', () => {
       params: { barbiere: ANDREA },
     });
     await fireEvent.press(screen.getByRole('radio', { name: 'Tutti i barbieri' }));
-    expect(screen.getByRole('button', { name: 'Prenota un taglio' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Prenota' })).toBeOnTheScreen();
   });
 
   it('cambiando filtro durante la lettura restano i filtri e vince l’ultimo', async () => {
@@ -229,7 +229,7 @@ describe('foto intera', () => {
       intera({ barbieri: { id: ANDREA, nome: 'Andrea', attivo: false } }),
     );
     await monta(<LavoroIntero />);
-    expect(await screen.findByRole('button', { name: 'Prenota un taglio' })).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: 'Prenota' })).toBeOnTheScreen();
     expect(screen.queryByText(/Andrea/)).toBeNull();
   });
 

@@ -226,7 +226,9 @@ describe('agenda, vista Giorno', () => {
     expect(screen.getByRole('radio', { name: 'Dario' })).toBeChecked();
     // Oggi: la linea dell'ora e il blocco in corso.
     expect(screen.getByLabelText('Adesso, 11:40')).toBeTruthy();
-    expect(screen.getByLabelText('Paolo G., Taglio, dall’11:30 alle 12:00, in corso')).toBeTruthy();
+    expect(
+      screen.getByLabelText('Paolo G., Taglio, dalle 11:30 alle 12:00, in corso'),
+    ).toBeTruthy();
   });
 
   it('un tocco su un blocco apre il suo dettaglio', async () => {

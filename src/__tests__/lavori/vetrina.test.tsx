@@ -77,7 +77,7 @@ describe('righe', () => {
 
   it('dice tutto in una frase', () => {
     const [p] = prodottoDaRiga(riga());
-    expect(dettagliProdotto(p!)).toBe('Tenuta forte · 100\u00a0ml');
+    expect(dettagliProdotto(p!)).toBe('Tenuta forte, 100\u00a0ml');
     expect(etichettaProdotto(p!).replace(/\u00a0/g, ' ')).toBe(
       'Cera opaca, Tenuta forte, 100 ml, 14 €, 140 € al litro',
     );

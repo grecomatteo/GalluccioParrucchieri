@@ -18,8 +18,8 @@ import { tema } from '@/theme';
 
 type StatoPressione = PressableStateCallbackType & { hovered?: boolean };
 
-/** Larghezza della voce: l'avatar con l'anello; il nome lungo va a capo sotto. */
-const larghezzaVoce = tema.misura.avatar + tema.spazio.s;
+/** Larghezza della voce: ci sta "Emanuele I." su una riga; un nome più lungo va a capo. */
+const larghezzaVoce = tema.misura.avatar + tema.spazio.l;
 
 export type PropsSceltaBarbiere = {
   nome: string;

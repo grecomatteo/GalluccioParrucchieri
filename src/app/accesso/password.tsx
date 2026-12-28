@@ -108,10 +108,7 @@ export default function PasswordDimenticata() {
     <>
       <Stack.Screen options={{ headerShown: false, title: 'Password dimenticata' }} />
       <TitoloPagina titolo="Password dimenticata" />
-      <Testata
-        etichetta="Password dimenticata"
-        onIndietro={() => tornaIndietro('/accesso/email')}
-      />
+      <Testata onIndietro={() => tornaIndietro('/accesso/email')} />
     </>
   );
   // Mai tutti e due: ogni invio li azzera.
@@ -131,7 +128,7 @@ export default function PasswordDimenticata() {
         }
       >
         {testata}
-        <Titolo livello="l">Nessun problema.</Titolo>
+        <Titolo livello="l">Password dimenticata?</Titolo>
         <Testo stile="secondario">
           Scrivi l&apos;email del tuo account: ti mandiamo un codice per scegliere una password
           nuova.

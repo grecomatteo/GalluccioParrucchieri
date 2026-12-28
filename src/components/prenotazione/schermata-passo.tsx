@@ -1,5 +1,5 @@
-// Schermata di un passo della prenotazione (schermate 10 – 12): `SchermataTestata` con
-// "Passo N di 3", i trattini dei passi, il titolo grande e il contenuto che scorre. Il `piede` (il
+// Schermata di un passo della prenotazione (schermate 10 e 11): `SchermataTestata` con
+// "Passo N di 2", i trattini dei passi, il titolo grande e il contenuto che scorre. Il `piede` (il
 // pulsante "Continua" o la barra di riepilogo) galleggia in basso. Sul telefono, durante i passi, il menu in basso
 // non c'è (src/lib/navigazione/menu-cliente.tsx): è un percorso con un inizio e una fine.
 import type { ReactNode } from 'react';
@@ -11,7 +11,7 @@ import { SchermataTestata } from '@/components/schermata-testata';
 import { tornaIndietro } from '@/lib/navigazione/indietro';
 import { tema } from '@/theme';
 
-export const passiPrenotazione = 3;
+export const passiPrenotazione = 2;
 
 export type PropsSchermataPasso = {
   passo: number;
@@ -22,8 +22,8 @@ export type PropsSchermataPasso = {
   piede?: ReactNode;
   testID?: string;
   /**
-   * Al posto di "Passo N di 3" e dei trattini: lo spostamento usa il passo 2 da solo ("Sposta
-   * l'appuntamento"), senza un percorso di tre passi.
+   * Al posto di "Passo N di 2" e dei trattini: lo spostamento usa il passo 2 da solo ("Sposta
+   * l'appuntamento"), senza un percorso a passi.
    */
   etichetta?: string;
 };
