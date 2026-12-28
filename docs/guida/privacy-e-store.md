@@ -36,7 +36,7 @@ Il salone non ha un consulente per la privacy: queste risposte le abbiamo cercat
 - **Google**: si dichiara responsabile per Firebase in generale, senza nominare in modo esplicito Cloud Messaging ([pagina](https://firebase.google.com/support/privacy)).
 - **Cloudflare**: l'accordo è incluso nei termini, ma la pagina non spiega bene il piano gratuito.
 - **Data Privacy Framework**: le adesioni vanno controllate nell'[elenco ufficiale](https://www.dataprivacyframework.gov/list), che da qui non siamo riusciti a leggere.
-- **Carta di chi non ha l'app**: nasce da sola con la scheda e oggi non si può rifiutare senza cancellare tutto. Il legittimo interesse regge solo se l'opposizione funziona: serve una scelta "senza carta" prima di aprire.
+- **Carta di chi non ha l'app**: nasce da sola con la scheda. Il legittimo interesse regge solo se l'opposizione funziona, quindi prima di aprire deve essere in uso il pulsante "Non vuole la carta" (migrazione 0106). Il cartello del documento 2 si appende solo da quel momento.
 - **Lavoro dei barbieri** (art. 4 dello Statuto dei lavoratori): non è una domanda di sola privacy, la gira Matteo al consulente del lavoro (T3-08).
 
 ## Dati raccolti
