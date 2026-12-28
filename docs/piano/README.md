@@ -31,7 +31,7 @@ Come si chiude una versione: revisione critica di fine tappa con le correzioni u
 | 2     | [Prenotazione](tappa-2-prenotazione.md)             | Chiusa, 12/12, versione 0.2.0                                |
 | 3     | [Agenda del salone](tappa-3-agenda.md)              | Chiusa, 23/12, versione 0.3.0; correzioni nella 0.3.1, 26/12 |
 | 4     | [Fedeltà](tappa-4-fedelta.md)                       | Chiusa, 26/12, versione 0.4.0                                |
-| 5     | [Avvisi e contenuti](tappa-5-avvisi-e-contenuti.md) | Chiusa, 26/12, versione 0.5.0                                |
+| 5     | [Avvisi e contenuti](tappa-5-avvisi-e-contenuti.md) | Chiusa, 26/12, versione 0.5.0; correzioni nella 0.5.1, 28/12 |
 
 ## Mappa delle tappe
 

@@ -2,9 +2,9 @@
 
 Cosa cambia in ogni versione dell'app, scritto per chi la usa e per chi la prova. Ogni tappa del piano è una versione: la tappa 1 è la 0.1.0, la tappa 2 la 0.2.0, e così via fino alla 1.0.0, la prima pubblicata sugli store. La tabella completa delle versioni è nel [piano](docs/piano/README.md#versioni).
 
-## 0.5.1 · Rifiniture (in preparazione)
+## 0.5.1 · Rifiniture (28 dicembre 2026)
 
-- Nel nuovo appuntamento, mentre cerchi un cliente, "Usa … come nome nuovo" sta subito sotto il campo e non si sposta più sotto il dito.
+- Nel nuovo appuntamento, mentre cerchi un cliente, "Usa … come nome nuovo" sta subito sotto il campo, basso, e non si sposta più sotto il dito. Sul telefono, mentre cerchi, "Salva" lascia il posto ai clienti trovati, e un cliente comparso al posto di un altro non si prende per sbaglio.
 - Con il telefono in orizzontale, piccolo o con il testo grande, il pulsante in basso scorre con la pagina: in "Fine giornata" si vede chi c'è prima di confermare.
 - Sui telefoni piccoli con il testo al 200% nomi e parole lunghe restano interi, e le foto stanno una per riga.
 - Spegnere un consenso riesce sempre, da qualunque versione dell'app.

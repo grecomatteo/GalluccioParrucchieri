@@ -1,4 +1,4 @@
-# Provare la versione 0.5.0 (tappa 5)
+# Provare la versione 0.5.1 (tappa 5)
 
 Come provare avvisi ai clienti, foto dei lavori, vetrina, numeri del salone e calendari collegati: cosa toccare e cosa deve succedere. È scritta per Matteo e per Luigi, ma va bene per chiunque. La preparazione del computer è quella della [prova della 0.1.0](prova-tappa-1.md) e della [0.4.0](prova-tappa-4.md): qui ci sono le differenze e le prove nuove.
 
@@ -9,7 +9,7 @@ Il server di produzione non è ancora acceso: l'app si prova **con il backend su
 ```bash
 cd GalluccioParrucchieri
 git fetch --tags
-git checkout v0.5.0      # la versione da provare
+git checkout v0.5.1      # la versione da provare
 npm ci                   # installa le dipendenze nuove
 npm run db:avvia         # se non è già acceso
 npm run db:reset         # ricarica il database con le migrazioni e i dati di prova
@@ -136,7 +136,7 @@ Le email degli avvisi sono spente finché il sito non è online: il gestionale l
 
 ## 5. Da provare su un telefono vero
 
-La 0.5.0 ha bisogno di una **build nuova** dell'app: usa un modulo di sistema in più, quello per copiare l'indirizzo del calendario. Una build fatta con la 0.4.0 non basta.
+La tappa 5 (0.5.0 e 0.5.1) ha bisogno di una **build nuova** dell'app: usa un modulo di sistema in più, quello per copiare l'indirizzo del calendario. Una build fatta con la 0.4.0 non basta.
 
 ### Il testo al centro
 
@@ -148,6 +148,17 @@ Controllato finora solo con calcoli e test.
 | Sbaglia la password                                | Nell'avviso rosso l'icona è all'altezza della prima riga                                             |
 | Guarda pulsanti, menu in basso e righe del profilo | Le scritte sono al centro                                                                            |
 | Rifai tutto con il testo di sistema al massimo     | Come sopra, e nessuna parola lunga una lettera per riga. Se c'è, prova anche su un Android economico |
+
+### Chi viene e fine giornata
+
+Correzioni della 0.5.1, provate nel browser e nei test, non ancora con una tastiera vera.
+
+| Cosa fare                                                             | Cosa guardare                                                                                               |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| In agenda tocca "+" e scrivi due lettere di un cliente già registrato | Sopra la tastiera si vedono "Usa … come nome nuovo" e almeno il primo cliente; "Salva appuntamento" non c'è |
+| Scegli il cliente                                                     | "Salva appuntamento" torna in basso                                                                         |
+| Scrivi ancora una lettera e tocca subito una persona                  | Si apre quella che hai toccato, mai quella accanto                                                          |
+| Apri Fine giornata con il telefono dritto, poi girato                 | Prima del pulsante si vede sempre almeno un cliente                                                         |
 
 ### Aprire l'app con poca rete
 
