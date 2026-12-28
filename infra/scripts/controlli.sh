@@ -7,6 +7,8 @@
 #   coda        un messaggio da spedire aspetta da più di CODA_MINUTI minuti (predefinito 15)
 #   email       email del giorno (postino + codici di Auth) all'80% della quota di Sweego
 #               (SWEEGO_EMAIL_AL_GIORNO nel file dei segreti, predefinito 100)
+#   errori_app  tanti errori dell'app negli ultimi 15 minuti (ERRORI_APP_SOGLIA, predefinita 30;
+#               registro della migrazione 0101, senza quelli dei telefoni senza rete)
 #   disco       spazio libero sotto il 15% (cartella CONTROLLI_DISCO, predefinita /)
 #   errore_*    un evento di livello "errore" nel registro del postino degli ultimi 10 minuti, o
 #               tetto_email (tetto giornaliero delle email del postino pieno)
@@ -34,6 +36,7 @@ ENV_FILE="${GALLUCCIO_ENV:-/etc/galluccio/secrets/supabase.env}"
 STATO="${CONTROLLI_STATO:-/var/lib/galluccio-controlli}"
 DISCO="${CONTROLLI_DISCO:-/}"
 CODA_MINUTI="${CODA_MINUTI:-15}"
+ERRORI_APP_SOGLIA="${ERRORI_APP_SOGLIA:-30}"
 RIPETI_SECONDI=21600
 # Un problema del salone è chiuso dopo 15 minuti di calma: niente raffiche "ferme / ripartite".
 CALMA_SECONDI=900
@@ -51,6 +54,7 @@ SILENZIO_ALLE="$(valore_env "$ENV_FILE" AVVISI_SILENZIO_ALLE)"
 SILENZIO_ALLE="${SILENZIO_ALLE:-8}"
 case "$QUOTA" in '' | *[!0-9]* | 0) echo "SWEEGO_EMAIL_AL_GIORNO deve essere un intero positivo: '$QUOTA'" >&2; exit 1 ;; esac
 case "$CODA_MINUTI" in '' | *[!0-9]*) echo "CODA_MINUTI deve essere un intero: '$CODA_MINUTI'" >&2; exit 1 ;; esac
+case "$ERRORI_APP_SOGLIA" in '' | *[!0-9]* | 0) echo "ERRORI_APP_SOGLIA deve essere un intero positivo: '$ERRORI_APP_SOGLIA'" >&2; exit 1 ;; esac
 for _ora in "$SILENZIO_DALLE" "$SILENZIO_ALLE"; do
   printf '%s' "$_ora" | grep -Eqx '[0-9]|1[0-9]|2[0-3]' ||
     { echo "AVVISI_SILENZIO_DALLE e AVVISI_SILENZIO_ALLE devono essere ore da 0 a 23: '$_ora'" >&2; exit 1; }
@@ -365,6 +369,17 @@ else
   problema database "il database non risponde ai controlli. Guarda 'compose.sh ps' e 'compose.sh logs db'."
 fi
 
+# 2b. Errori dell'app (0101): "<quanti> <codice più frequente> <quanti di quel codice>". Il codice viene
+#     da un elenco chiuso. Al salone non si dice niente: non può farci nulla.
+if errori_app="$(sql "select quanti || ' ' || coalesce(codice::text, '-') || ' ' || quanti_codice from private.picco_errori_app(now())")" &&
+  printf '%s' "$errori_app" | grep -Eqx '[0-9]+ [a-z_-]+ [0-9]+'; then
+  set -- $errori_app
+  [ "$1" -lt "$ERRORI_APP_SOGLIA" ] ||
+    problema errori_app "$1 errori dell'app negli ultimi 15 minuti, soprattutto '$2' ($3). Cosa fare: 'Se l'app segnala errori' in docs/guida/produzione.md."
+else
+  presenti="${presenti}errori_app "
+fi
+
 # 3. Spazio su disco.
 usato="$(df -P "$DISCO" | awk 'NR == 2 { sub("%", "", $5); print $5 }')"
 case "$usato" in
@@ -407,6 +422,7 @@ for file in "$STATO"/*; do
     database) a_posto "il database risponde di nuovo" ;;
     coda) a_posto "la coda dei messaggi è di nuovo in pari" ;;
     email) a_posto "è cominciato un giorno nuovo per la quota delle email" ;;
+    errori_app) a_posto "gli errori dell'app sono tornati pochi" ;;
     disco) a_posto "lo spazio su disco è tornato sopra il 15%" ;;
     *) rm -f "$file" ;;
   esac
