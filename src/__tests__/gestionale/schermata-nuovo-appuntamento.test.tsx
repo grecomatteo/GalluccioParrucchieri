@@ -281,6 +281,20 @@ it('mentre si cerca chi viene il pulsante lascia il posto ai clienti, e torna co
   await act(async () => Dimensions.set({ window: prima }));
 });
 
+it('con il telefono girato il titolo lascia il posto al primo cliente', async () => {
+  const prima = Dimensions.get('window');
+  Dimensions.set({ window: { width: 390, height: 844, scale: 3, fontScale: 1 } });
+  await apri();
+  expect(screen.getByRole('header', { name: 'Chi viene?' })).toBeOnTheScreen();
+  await act(async () =>
+    Dimensions.set({ window: { width: 844, height: 390, scale: 3, fontScale: 1 } }),
+  );
+  expect(screen.queryByRole('header', { name: 'Chi viene?' })).toBeNull();
+  await fireEvent.changeText(screen.getByLabelText('Chi viene'), 'Fr');
+  expect(screen.queryByTestId('salva-appuntamento')).toBeNull();
+  await act(async () => Dimensions.set({ window: prima }));
+});
+
 it('un doppio tocco salva una volta sola', async () => {
   let finisci: (id: string) => void = () => undefined;
   mockSalva.mockImplementation(() => new Promise((r) => (finisci = r)));

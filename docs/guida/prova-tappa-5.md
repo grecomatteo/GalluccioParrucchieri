@@ -153,12 +153,13 @@ Controllato finora solo con calcoli e test.
 
 Correzioni della 0.5.1, provate nel browser e nei test, non ancora con una tastiera vera.
 
-| Cosa fare                                                             | Cosa guardare                                                                                               |
-| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| In agenda tocca "+" e scrivi due lettere di un cliente già registrato | Sopra la tastiera si vedono "Usa … come nome nuovo" e almeno il primo cliente; "Salva appuntamento" non c'è |
-| Scegli il cliente                                                     | "Salva appuntamento" torna in basso                                                                         |
-| Scrivi ancora una lettera e tocca subito una persona                  | Si apre quella che hai toccato, mai quella accanto                                                          |
-| Apri Fine giornata con il telefono dritto, poi girato                 | Prima del pulsante si vede sempre almeno un cliente                                                         |
+| Cosa fare                                                             | Cosa guardare                                                                                                                               |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| In agenda tocca "+" e scrivi due lettere di un cliente già registrato | Sopra la tastiera si vedono "Usa … come nome nuovo" e almeno il primo cliente; "Salva appuntamento" non c'è                                 |
+| Scegli il cliente                                                     | "Salva appuntamento" torna in basso                                                                                                         |
+| Scrivi ancora una lettera e tocca subito una persona                  | Si sceglie quella che hai toccato, mai quella accanto. Se l'elenco è appena cambiato il tocco può non fare niente: è voluto, tocca di nuovo |
+| Gira il telefono e cerca di nuovo un cliente                          | Il titolo grande sparisce e il primo cliente sta tutto sopra il menu                                                                        |
+| Apri Fine giornata con il telefono dritto, poi girato                 | Prima del pulsante si vede sempre almeno un cliente                                                                                         |
 
 ### Aprire l'app con poca rete
 
