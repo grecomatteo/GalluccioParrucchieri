@@ -4,6 +4,7 @@
 // sessione passa da `aal1` (sola password) ad `aal2`. Guida: docs/guida/accesso.md.
 import { isAuthApiError, type Factor, type Session } from '@supabase/supabase-js';
 
+import { registraTelefono } from '@/lib/notifiche/telefono';
 import { nomeSalone } from '@/lib/salone/sito';
 import { supabase, type ClientSupabase } from '@/lib/supabase';
 
@@ -119,6 +120,9 @@ export async function superaCodice(
     // supabase-js non passa al tempo reale il gettone nato dal codice: con quello di prima il
     // canale dell'agenda resterebbe rifiutato fino al rinnovo, un'ora dopo.
     await sb.realtime.setAuth(data.access_token).catch(() => undefined);
+    // Al primo telefono collegato il database toglie le notifiche registrate prima (0107): questo
+    // dispositivo si rimette subito, senza aspettare la prossima apertura.
+    void registraTelefono(sb);
     return OK;
   } catch (errore) {
     return fallito(errore);

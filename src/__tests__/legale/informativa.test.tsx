@@ -21,7 +21,9 @@ describe('informativa privacy', () => {
       screen.getByText(/Se per 24 mesi non usi l’app e non hai appuntamenti, l’account si elimina/),
     ).toBeTruthy();
     expect(screen.getByText(/se rientri entro quel giorno, l’account resta/)).toBeTruthy();
-    expect(screen.getByText(/non è mai stato confermato o non esiste più/)).toBeTruthy();
+    expect(
+      screen.getByText(/non confermi l’indirizzo, togliamo tutto dopo 30 giorni/),
+    ).toBeTruthy();
   });
 
   // Tappa 3: lo staff lavora sull'agenda e riceve gli avvisi delle prenotazioni (T3-05, T3-11).

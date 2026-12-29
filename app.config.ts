@@ -67,6 +67,9 @@ const config: ExpoConfig = {
     // App vera per iPad, non quella dell'iPhone ingrandita. Per l'App Store servono anche le
     // schermate dell'iPad.
     supportsTablet: true,
+    // Solo la cifratura di iOS (CryptoKit per la sessione salvata, HTTPS): niente dichiarazione
+    // sull'esportazione. Senza, App Store Connect lo chiede a mano a ogni build di TestFlight.
+    config: { usesNonExemptEncryption: false },
     infoPlist: {
       // L'app è solo in italiano: anche i testi di sistema dentro l'app (il tasto "Fine" sopra la
       // tastiera dei numeri, i menu di copia e incolla) in italiano, non in inglese (prova 0.2.0, P14).

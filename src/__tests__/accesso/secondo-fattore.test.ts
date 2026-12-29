@@ -11,6 +11,11 @@ import {
   togliTelefono,
 } from '@/lib/accesso/secondo-fattore';
 import { accessoDopoLaFine } from '@/lib/accesso/uscita';
+import { registraTelefono } from '@/lib/notifiche/telefono';
+
+jest.mock('@/lib/notifiche/telefono', () => ({
+  registraTelefono: jest.fn(async () => 'registrato'),
+}));
 
 const gettone = (aal: unknown) =>
   `testa.${Buffer.from(JSON.stringify({ aal, nome: 'Niccolò' })).toString('base64url')}.firma`;
@@ -111,13 +116,17 @@ describe('superare il codice', () => {
     expect(mfa.challengeAndVerify).toHaveBeenCalledWith({ factorId: 'f1', code: '123456' });
     // Senza, l'agenda in tempo reale resta con il gettone di prima e il database la rifiuta.
     expect(realtime.setAuth).toHaveBeenCalledWith('nuovo');
+    // Al primo telefono collegato il database ha tolto le notifiche: questo dispositivo si rimette.
+    expect(registraTelefono).toHaveBeenCalledWith(sb);
   });
 
   it('sbagliato: si resta qui e si riprova', async () => {
+    jest.mocked(registraTelefono).mockClear();
     const { sb, auth } = finto({ verifica: errore('mfa_verification_failed') });
     const esito = await superaCodice('f1', '000000', sb);
     expect(esito).toMatchObject({ ok: false, codice: 'mfa_verification_failed' });
     expect(esito).not.toHaveProperty('uscito');
+    expect(registraTelefono).not.toHaveBeenCalled();
     expect(auth.signOut).not.toHaveBeenCalled();
   });
 

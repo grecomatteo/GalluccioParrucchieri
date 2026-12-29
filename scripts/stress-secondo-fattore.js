@@ -115,6 +115,46 @@ async function secondoFattoreConAuth({ query, q, verifica }) {
 
   query(PULIZIA);
   await conObbligo(query, async () => {
+    // 0. Con l'obbligo spento: chi ha collegato un telefono non entra più con la sola password, e
+    // un azzeramento ferma subito anche il gettone già emesso (0107).
+    query('update private.secondo_fattore set obbligatorio = false');
+    const primo = await nuovo('spento');
+    query(
+      `insert into public.ruoli_utente (utente_id, ruolo) values (${q(primo.id)}, 'proprietario')`,
+    );
+    const inTasca = (await entra(primo.email)).json;
+    const daSola = [await poteri(inTasca.access_token), await agenda(inTasca.access_token)].join(
+      ' ',
+    );
+    const registrato = await rpc('registra_dispositivo', inTasca.access_token, {
+      token: 'ExponentPushToken[ladroladro]',
+      piattaforma: 'android',
+    });
+    const f = (await iscrivi(inTasca.access_token, 'Telefono')).json;
+    const conCodice = (await supera(inTasca.access_token, f.id, f.totp.secret)).json?.access_token;
+    const [notifiche] = query(
+      `select count(*) from public.dispositivi_notifiche where utente_id = ${q(primo.id)}`,
+    );
+    const nuovaSola = (await entra(primo.email)).json?.access_token;
+    const dopoIlCodice = [
+      await poteri(nuovaSola),
+      await agenda(nuovaSola),
+      await foto(nuovaSola),
+      await poteri(conCodice),
+      await agenda(conCodice),
+    ].join(' ');
+    query(`select private.azzera_secondo_fattore_dal_server(${q(primo.email)})`);
+    const azzerata = [await agenda(conCodice), await agenda(nuovaSola)].join(' ');
+    verifica(
+      daSola === 'true false false 200' &&
+        registrato.stato === 204 &&
+        notifiche === '0' &&
+        /^false false true 403 4\d\d true false false 200$/.test(dopoIlCodice) &&
+        azzerata === '403 403',
+      'secondo fattore non obbligatorio: collegato un telefono la sola password non basta, e l’azzeramento vale subito',
+      `prima ${daSola}, notifiche rimaste ${notifiche}, dopo ${dopoIlCodice}, azzerata ${azzerata}`,
+    );
+
     const capo = await nuovo('capo');
     const barbiere = await nuovo('barbiere');
     query(`insert into public.ruoli_utente (utente_id, ruolo) values (${q(capo.id)}, 'proprietario'), (${q(barbiere.id)}, 'barbiere');
@@ -356,6 +396,42 @@ delete from public.dispositivi_notifiche d where d.utente_id in ${NOSTRI} and pr
       'secondo fattore: chi diventa staff mentre registra il telefono con la sola password non lo tiene, nemmeno se l’obbligo si accende in quell’istante',
       `rimasti ${rimasti} ${primi.slice(0, 3).join(' | ')}`,
     );
+
+    // 1b. Obbligo spento: la persona conferma il suo primo telefono dei codici mentre altri, con la
+    // sola password, registrano notifiche per lei (0107). Nessuna deve restare.
+    const incerti = clienti.slice(0, 24);
+    query(`update private.secondo_fattore set obbligatorio = false;
+insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, secret, created_at, updated_at)
+select gen_random_uuid(), id, 'Telefono', 'totp', 'unverified', 'S', now(), now() from unnest(array[${incerti.map((p) => q(p.id)).join(',')}]::uuid[]) id;`);
+    const via1b = alVia(q, tra(1200));
+    const conferme = errori(
+      await Promise.all([
+        ...[0, 1, 2].map((s) =>
+          psql(
+            via1b +
+              incerti.map((p) => come(p, 'aal1', telefono({ id: `${p.id}-${s}` }))).join('\n'),
+          ),
+        ),
+        psql(
+          via1b +
+            incerti
+              .map(
+                (p) =>
+                  `update auth.mfa_factors set status = 'verified' where user_id = ${q(p.id)};${pausa(0.01)}`,
+              )
+              .join('\n'),
+        ),
+      ]),
+    );
+    const [portate] = query(
+      `select count(*) from public.dispositivi_notifiche where utente_id in (${incerti.map((p) => q(p.id)).join(',')})`,
+    );
+    verifica(
+      conferme.length === 0 && portate === '0',
+      'secondo fattore: chi conferma il primo telefono mentre altri registrano notifiche con la password non ne lascia nessuna',
+      `rimaste ${portate} ${conferme.slice(0, 3).join(' | ')}`,
+    );
+    query(`delete from auth.mfa_factors where user_id in ${NOSTRI};\n${accendi}`);
 
     // 2. Account azzerati mentre registrano telefoni, collegano calendari, si eliminano.
     const staff = persone.slice(40);

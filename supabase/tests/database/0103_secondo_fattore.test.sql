@@ -236,7 +236,7 @@ select set_eq(
     'private.accoda_promemoria_conferma_alle', 'private.calendario_alle', 'private.chat_avvisi_salone',
     'private.collega_chat_avvisi', 'private.gestisci_account_inattivi', 'private.prendi_avvisi_inattivita',
     'private.prendi_lotto', 'private.imposta_secondo_fattore', 'private.stato_secondo_fattore',
-    'private.blocca_accesso_dal_server'],
+    'private.blocca_accesso_dal_server', 'private.togli_account_mai_confermati'],
   'ogni funzione che guarda i ruoli è stata letta e classificata');
 select is((select count(*)::int from pg_policies where coalesce(qual, '') || coalesce(with_check, '') ~ 'ruoli_utente|account_barbieri|account_staff'),
   0, 'nessuna policy guarda i ruoli da sola');

@@ -140,3 +140,14 @@ describe('ogni schermo', () => {
     expect(config.ios?.supportsTablet).toBe(true);
   });
 });
+
+describe('App Store', () => {
+  // Vero finché si cifra solo con i moduli di sistema: una libreria con algoritmi suoi va dichiarata.
+  it('dichiara che usa solo la cifratura del sistema', () => {
+    expect(config.ios?.config?.usesNonExemptEncryption).toBe(false);
+    const librerie = Object.keys(pacchetto.dependencies);
+    expect(librerie.filter((l) => /aes|cipher|sodium|nacl|quick-crypto|forge/i.test(l))).toEqual(
+      [],
+    );
+  });
+});
