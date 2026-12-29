@@ -40,7 +40,7 @@ runs:
       id: velocita
       shell: bash
       env:
-        INIZIO: ${{ steps.inizio.outputs.secondi }}
+        INIZIO: ${{ (inputs.gruppo == '2' || inputs.gruppo == '5') && '1' || steps.inizio.outputs.secondi }}
         PASSA: ${{ inputs.passa-se-lenta }}
       run: node scripts/macchina-lenta.js "$INIZIO" "$PASSA" >> "$GITHUB_OUTPUT"
     # Sito esportato con un backend finto: niente database, niente segreti, nessuna rete esterna.
