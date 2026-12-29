@@ -107,6 +107,11 @@ describe('compose di produzione', () => {
     expect(compose.services.auth.environment).toMatchObject({
       GOTRUE_MFA_TOTP_ENROLL_ENABLED: 'true',
       GOTRUE_MFA_TOTP_VERIFY_ENABLED: 'true',
+      GOTRUE_MAILER_NOTIFICATIONS_MFA_FACTOR_ENROLLED_ENABLED: 'true',
+      GOTRUE_MAILER_NOTIFICATIONS_MFA_FACTOR_UNENROLLED_ENABLED: 'true',
+      GOTRUE_HOOK_MFA_VERIFICATION_ATTEMPT_ENABLED: 'true',
+      GOTRUE_HOOK_MFA_VERIFICATION_ATTEMPT_URI:
+        'pg-functions://postgres/private/tentativo_secondo_fattore',
     });
   });
 

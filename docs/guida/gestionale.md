@@ -243,7 +243,7 @@ Solo il proprietario (`SoloProprietario`): l'elenco (`salone/accessi.tsx`) e la 
 - **Togliere**: "Togli l'accesso" chiede conferma in un pannello dal basso. L'account resta, come cliente; la scheda di barbiere resta al salone (decisione T3-15). Chi toglie il proprio accesso ("Togli il mio accesso") esce dal gestionale appena il ruolo si rilegge.
 - **Ultimo proprietario**: il database non lo toglie né lo fa diventare solo barbiere (`ultimo_proprietario`); l'app spiega di dare prima il ruolo a un'altra persona.
 - **Dopo ogni cambio** si rileggono l'elenco e il proprio ruolo. Una persona tolta nel frattempo da un altro proprietario (`non_trovato`) fa rileggere l'elenco; la sua pagina dice che non ha più un accesso e riporta all'elenco. Doppio tocco: una richiesta sola. Senza rete l'elenco si guarda e i pulsanti sono spenti.
-- **Privacy**: le email dello staff le vede solo il proprietario (`staff()` controlla il ruolo nel database); ogni aggiunta, cambio, rimozione e azzeramento del secondo fattore finisce nel registro `private.storico_staff` (24 mesi, decisione T3-13).
+- **Privacy**: le email dello staff le vede solo il proprietario (`staff()` controlla il ruolo nel database); ogni aggiunta, cambio, rimozione, azzeramento del secondo fattore e blocco finisce nel registro `private.storico_staff` (24 mesi, decisione T3-13).
 
 ### Avvisi su Telegram
 

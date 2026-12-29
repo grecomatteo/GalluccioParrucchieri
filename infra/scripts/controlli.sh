@@ -16,6 +16,9 @@
 #               (APPLE_SENZA_CHIAVE persone, predefinita 3; si chiude sotto la metà)
 #   apple_conteggio  il database risponde ma il conteggio di Apple no. Questo giro toglie anche i
 #               valori di Apple in chiaro scaduti, che con il postino fermo resterebbero
+#   fattore_codici   qualcuno ha sbagliato 10 volte in un giorno il codice del secondo fattore (0103):
+#               la sua password è probabilmente in mano a un altro
+#   fattore_conteggio  il database risponde ma il conteggio dei codici sbagliati no
 #   errori_difetti   difetti sicuri dell'app nelle ultime 24 ore, anche pochi (ERRORI_APP_DIFETTI,
 #               predefinita 5). Questi due si chiudono sotto la metà della soglia: niente altalena
 #   errori_pieno     il registro degli errori ha finito il posto del giorno e non vede più niente
@@ -454,6 +457,21 @@ else
   fi
 fi
 
+# 2e. Codici sbagliati del secondo fattore (0103): quante persone sono arrivate alla soglia nelle
+#     ultime 24 ore. La stessa funzione toglie le righe più vecchie.
+if codici="$(sql "select private.stato_codici_sbagliati()")" &&
+  printf '%s' "$codici" | grep -Eqx '[0-9]+'; then
+  [ "$codici" -eq 0 ] ||
+    problema fattore_codici "$codici persone dello staff hanno 10 o più codici di accesso sbagliati nelle ultime 24 ore: la loro password è probabilmente in mano a un altro. Cosa fare: 'Tanti codici sbagliati' in docs/guida/produzione.md."
+else
+  presenti="${presenti}fattore_codici "
+  if [ -n "$database_giu" ]; then
+    presenti="${presenti}fattore_conteggio "
+  else
+    problema fattore_conteggio "il database risponde ma il conteggio dei codici sbagliati no: manca la migrazione 0103 o è cambiata private.stato_codici_sbagliati."
+  fi
+fi
+
 # 3. Spazio su disco.
 usato="$(df -P "$DISCO" | awk 'NR == 2 { sub("%", "", $5); print $5 }')"
 case "$usato" in
@@ -500,6 +518,8 @@ for file in "$STATO"/*; do
     apple_revoche) a_posto "nessun account eliminato è rimasto collegato ad Apple" ;;
     apple_senza_chiave) a_posto "chi entra con Apple ha di nuovo la chiave per scollegarlo" ;;
     apple_conteggio) a_posto "il conteggio dell'accesso Apple funziona di nuovo" ;;
+    fattore_codici) a_posto "nessuno ha più tanti codici di accesso sbagliati nelle ultime 24 ore" ;;
+    fattore_conteggio) a_posto "il conteggio dei codici sbagliati funziona di nuovo" ;;
     segreto_apple) a_posto "il segreto di Apple è stato rinnovato" ;;
     errori_difetti) a_posto "i difetti dell'app nelle ultime 24 ore sono tornati pochi" ;;
     errori_pieno) a_posto "il registro degli errori dell'app ha di nuovo posto" ;;

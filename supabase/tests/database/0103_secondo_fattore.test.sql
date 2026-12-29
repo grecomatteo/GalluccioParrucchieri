@@ -58,9 +58,12 @@ insert into auth.mfa_factors (id, user_id, factor_type, status, secret, created_
   values (gen_random_uuid(), :'olga', 'totp', 'unverified', 'SEGRETO', now(), now());
 select throws_ok('select private.imposta_secondo_fattore(true)', 'P0001', null, 'un fattore mai confermato non conta');
 select tests.attiva_fattore(:'olga') as fattore_olga \gset
-select is(private.imposta_secondo_fattore(true),
+select throws_ok('select private.imposta_secondo_fattore(true)', 'P0001', null, 'manca a Bruno: non si accende per sbaglio');
+select throws_ok('select private.imposta_secondo_fattore(true, null)', 'P0001', null, 'nemmeno con una conferma vuota');
+select is((select obbligatorio from private.secondo_fattore), false, 'ed è rimasto spento');
+select is(private.imposta_secondo_fattore(true, true),
   '{"obbligatorio": true, "staff": 2, "senza_secondo_fattore": 1, "telefoni_tolti": 2, "calendari_tolti": 1}'::jsonb,
-  'acceso: via telefoni e calendari dello staff, e dice a chi manca');
+  'acceso dicendolo: via telefoni e calendari dello staff, e dice a chi manca');
 select results_eq('select utente_id from public.dispositivi_notifiche', array[:'carla'::uuid], 'il telefono del cliente resta');
 
 -- ---------------------------------------------------------------------------------------------
@@ -228,16 +231,20 @@ select set_eq(
     -- altri: usate dopo un controllo, o dai trigger
     'private.account_staff', 'private.accesso_staff', 'private.resta_un_proprietario', 'private.azzera_accesso',
     'private.clienti_ammessi', 'private.accoda_avviso_staff', 'private.togli_calendari_senza_permesso',
+    'private.fattore_solo_staff',
     -- server
     'private.accoda_promemoria_conferma_alle', 'private.calendario_alle', 'private.chat_avvisi_salone',
     'private.collega_chat_avvisi', 'private.gestisci_account_inattivi', 'private.prendi_avvisi_inattivita',
-    'private.prendi_lotto', 'private.imposta_secondo_fattore', 'private.stato_secondo_fattore'],
+    'private.prendi_lotto', 'private.imposta_secondo_fattore', 'private.stato_secondo_fattore',
+    'private.blocca_accesso_dal_server'],
   'ogni funzione che guarda i ruoli è stata letta e classificata');
 select is((select count(*)::int from pg_policies where coalesce(qual, '') || coalesce(with_check, '') ~ 'ruoli_utente|account_barbieri|account_staff'),
   0, 'nessuna policy guarda i ruoli da sola');
 select is((select count(*)::int from unnest(array['anon', 'authenticated', 'service_role', 'postino']) r,
-    unnest(array['private.sessione_piena()', 'private.richiedi_sessione_piena()', 'private.imposta_secondo_fattore(boolean)',
+    unnest(array['private.sessione_piena()', 'private.richiedi_sessione_piena()', 'private.imposta_secondo_fattore(boolean, boolean)',
       'private.stato_secondo_fattore()', 'private.azzera_accesso(uuid, uuid)', 'private.azzera_secondo_fattore_dal_server(text)',
+      'private.blocca_accesso_dal_server(text, boolean)', 'private.account_da_email(text)', 'private.tentativo_secondo_fattore(jsonb)',
+      'private.stato_codici_sbagliati()', 'private.fattore_solo_staff()',
       'private.esporta_miei_dati_base()']) f
   where has_function_privilege(r, f, 'execute')), 0, 'le funzioni del server e quella senza guardia non sono di nessun ruolo dell''API');
 select ok(not has_function_privilege('anon', 'public.azzera_secondo_fattore(uuid)', 'execute')
@@ -281,6 +288,65 @@ select is(public.esporta_miei_dati() -> 'secondo_fattore' @> '[{"tipo": "totp", 
 select ok(public.esporta_miei_dati()::text !~ 'SEGRETO', 'senza il segreto');
 
 -- ---------------------------------------------------------------------------------------------
+-- Lo attiva solo chi lavora nel salone, e chi esce lo perde
+select tests.come_amministratore();
+select throws_ok(format('select tests.attiva_fattore(%L)', :'dario'), '42501', null, 'un cliente non lo attiva');
+select throws_ok($$insert into auth.mfa_factors (id, user_id, factor_type, status, secret, created_at, updated_at)
+  values (gen_random_uuid(), tests.crea_utente('elsa@test.it'), 'totp', 'unverified', 'S', now(), now())$$, '42501', null, 'nemmeno a metà');
+update auth.users set email_confirmed_at = now() where id = :'bruno';
+select tests.con(:'olga', :'olga2', 'aal2');
+select lives_ok(format('select public.togli_staff(%L)', :'carla'), 'Carla esce dal salone');
+select tests.come_amministratore();
+select is((select count(*)::int from auth.mfa_factors where user_id = :'carla'), 0, 'e il suo fattore non resta');
+select is((select count(*)::int from auth.mfa_factors where user_id = :'bruno'), 1, 'quello degli altri sì');
+select tests.con(:'olga', :'olga2', 'aal2');
+select lives_ok($$select public.aggiungi_staff('bruno@test.it', true, '00000000-0000-0000-0000-0000000b0001')$$, 'Bruno cambia ruolo');
+select lives_ok($$select public.aggiungi_staff('bruno@test.it', false, '00000000-0000-0000-0000-0000000b0001')$$, 'e torna barbiere');
+select lives_ok($$select public.aggiungi_staff('carla@test.it', false, '00000000-0000-0000-0000-0000000b0002')$$, 'Carla torna');
+select tests.come_amministratore();
+select is((select count(*)::int from auth.mfa_factors where user_id = :'bruno'), 1, 'cambiare ruolo non lo toglie');
+
+-- ---------------------------------------------------------------------------------------------
+-- I codici sbagliati, come li racconta Auth
+create function tests.codice(utente uuid, giusto boolean, volte integer default 1) returns text language plpgsql as $$
+declare r jsonb;
+begin
+  for i in 1..volte loop
+    r := private.tentativo_secondo_fattore(jsonb_build_object('user_id', utente, 'factor_id', gen_random_uuid(), 'factor_type', 'totp', 'valid', giusto));
+  end loop;
+  return r ->> 'decision';
+end $$;
+create function tests.invecchia(utente uuid, di interval) returns void language sql as $$
+  update private.codici_sbagliati set il = il - di where utente_id = utente
+$$;
+select ok(has_schema_privilege('supabase_auth_admin', 'private', 'usage')
+  and has_function_privilege('supabase_auth_admin', 'private.tentativo_secondo_fattore(jsonb)', 'execute')
+  and not has_table_privilege('supabase_auth_admin', 'private.codici_sbagliati', 'select, insert, delete'), 'Auth chiama la funzione e non tocca la tabella');
+select is(tests.codice(:'bruno', false, 10), 'continue', 'dieci sbagliati: Auth risponde da sé');
+select is(tests.codice(:'bruno', true), 'reject', 'poi si rifiuta anche quello giusto');
+select is(tests.codice(:'bruno', false, 5), 'reject', 'e quelli sbagliati');
+select is((select count(*)::int from private.codici_sbagliati), 10, 'i rifiutati non allungano il blocco');
+select is(tests.codice(:'olga', true), 'continue', 'gli altri entrano');
+select is(private.stato_codici_sbagliati(), 1, 'l''allarme conta una persona');
+select tests.invecchia(:'bruno', interval '14 minutes');
+select is(tests.codice(:'bruno', true), 'reject', 'dopo 14 minuti ancora no');
+select tests.invecchia(:'bruno', interval '2 minutes');
+select is(tests.codice(:'bruno', true), 'continue', 'dopo 16 minuti sì');
+select tests.codice(:'bruno', false, 10);
+select tests.invecchia(:'bruno', interval '16 minutes');
+select tests.codice(:'bruno', false, 10);
+select tests.invecchia(:'bruno', interval '16 minutes');
+select is(tests.codice(:'bruno', true), 'reject', 'trenta in un giorno: fermo fino a domani');
+select tests.invecchia(:'bruno', interval '24 hours');
+select is(tests.codice(:'bruno', true), 'continue', 'il giorno dopo si ricomincia');
+select is(private.stato_codici_sbagliati(), 0, 'l''allarme si chiude');
+select is((select count(*)::int from private.codici_sbagliati), 0, 'e le righe vecchie spariscono');
+select tests.codice(:'bruno', null);
+select is((select count(*)::int from private.codici_sbagliati), 1, 'un esito mancante vale sbagliato');
+select throws_ok($$select private.tentativo_secondo_fattore('{"valid": false}')$$, '23502', null, 'senza persona: errore, e Auth rifiuta');
+insert into private.codici_sbagliati (utente_id) select :'bruno' from generate_series(1, 10);
+
+-- ---------------------------------------------------------------------------------------------
 -- Telefono perso
 select tests.come_amministratore();
 update auth.users set encrypted_password = 'vecchia', recovery_token = 'rec', email_change = 'ladro@test.it', email_change_token_new = 'x' where id = :'bruno';
@@ -303,7 +369,8 @@ select is((select count(*)::int from auth.sessions where user_id = :'bruno') + (
   + (select count(*)::int from private.calendari_collegati where persona_id = :'bruno')
   + (select count(*)::int from private.destinatari_avvisi where utente_id = :'bruno')
   + (select count(*)::int from auth.flow_state where user_id = :'bruno') + (select count(*)::int from auth.webauthn_credentials where user_id = :'bruno')
-  + (select count(*)::int from private.registrazioni_da_completare where utente_id = :'bruno'), 0,
+  + (select count(*)::int from private.registrazioni_da_completare where utente_id = :'bruno')
+  + (select count(*)::int from private.codici_sbagliati where utente_id = :'bruno'), 0,
   'non resta niente: sessioni, fattori, codici, telefoni, calendari, chat, accessi a metà, password messa da parte');
 select results_eq(format('select encrypted_password::text, recovery_token::text, email_change::text, email_change_token_new::text from auth.users where id = %L', :'bruno'),
   $$values (null::text, '', '', '')$$, 'password da rifare, nessun codice in viaggio');
@@ -323,6 +390,25 @@ select is(tests.poteri(:'olga', :'olga2', 'aal2'), false, 'e anche lei è fuori'
 select throws_ok($$select private.azzera_secondo_fattore_dal_server('nessuno@test.it')$$, 'P0001', null, 'email sconosciuta');
 select throws_ok('select private.azzera_secondo_fattore_dal_server(null)', 'P0001', null, 'email mancante');
 select is((select count(*)::int from private.storico_staff where azione = 'secondo_fattore_azzerato' and fatto_da is null), 1, 'scritto anche questo');
+-- Un cliente: si può, ma nel registro dello staff non ci finisce.
+select tests.crea_utente('fabio@test.it') as fabio \gset
+select tests.apri_sessione(:'fabio', 'aal1') as fabio1 \gset
+select lives_ok($$select private.azzera_secondo_fattore_dal_server('fabio@test.it')$$, 'dal server anche un cliente');
+select is((select count(*)::int from auth.sessions where user_id = :'fabio'), 0, 'ed è fuori');
+select is((select count(*)::int from private.storico_staff where utente_id = :'fabio'), 0, 'nel registro dello staff no');
+
+-- Telefono rubato con l'email aperta: bloccato finché non si sblocca.
+select tests.attiva_fattore(:'olga') \g /dev/null
+select tests.apri_sessione(:'olga', 'aal2') as olga3 \gset
+select throws_ok($$select private.blocca_accesso_dal_server('olga@test.it', null)$$, 'P0001', null, 'né bloccare né sbloccare');
+select throws_ok($$select private.blocca_accesso_dal_server('nessuno@test.it', true)$$, 'P0001', null, 'email sconosciuta');
+select lives_ok($$select private.blocca_accesso_dal_server(' Olga@test.it', true)$$, 'bloccata');
+select is((select count(*)::int from auth.sessions where user_id = :'olga') + (select count(*)::int from auth.mfa_factors where user_id = :'olga'), 0, 'fuori da tutto');
+select ok((select banned_until > now() + interval '50 years' from auth.users where id = :'olga'), 'e Auth non la fa rientrare');
+select ok(exists (select 1 from public.ruoli_utente where utente_id = :'olga' and ruolo = 'proprietario'), 'il ruolo resta: può essere l''unica');
+select lives_ok($$select private.blocca_accesso_dal_server('olga@test.it', false)$$, 'sbloccata');
+select is((select banned_until from auth.users where id = :'olga'), null, 'può rientrare');
+select is((select string_agg(azione, ',' order by id) from private.storico_staff where utente_id = :'olga' and azione like '%bloccato'), 'bloccato,sbloccato', 'resta scritto');
 
 -- Si spegne.
 select is(private.imposta_secondo_fattore(false) ->> 'obbligatorio', 'false', 'si spegne sempre, anche senza nessuno pronto');

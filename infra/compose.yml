@@ -118,6 +118,12 @@ services:
       # (migrazione 0103, infra/scripts/secondo-fattore.sh).
       GOTRUE_MFA_TOTP_ENROLL_ENABLED: 'true'
       GOTRUE_MFA_TOTP_VERIFY_ENABLED: 'true'
+      # Un'email quando un fattore si attiva o si toglie, così chi non è stato se ne accorge.
+      GOTRUE_MAILER_NOTIFICATIONS_MFA_FACTOR_ENROLLED_ENABLED: 'true'
+      GOTRUE_MAILER_NOTIFICATIONS_MFA_FACTOR_UNENROLLED_ENABLED: 'true'
+      # Il limite dei codici sbagliati per persona: quelli di Auth sono solo per indirizzo.
+      GOTRUE_HOOK_MFA_VERIFICATION_ATTEMPT_ENABLED: 'true'
+      GOTRUE_HOOK_MFA_VERIFICATION_ATTEMPT_URI: pg-functions://postgres/private/tentativo_secondo_fattore
       GOTRUE_RATE_LIMIT_EMAIL_SENT: ${RATE_LIMIT_EMAIL_SENT:-20}
       GOTRUE_RATE_LIMIT_VERIFY: 30
       GOTRUE_SMTP_ADMIN_EMAIL: ${SMTP_ADMIN_EMAIL}
