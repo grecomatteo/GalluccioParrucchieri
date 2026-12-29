@@ -30,6 +30,8 @@ suPosix('secondo-fattore.sh', () => {
         `echo "risposta del database"\n`,
       { mode: 0o755 },
     );
+    // Sul server lo script gira da root e dà i segreti all'utente del postino; in CI non si può.
+    fs.writeFileSync(path.join(dir, 'chown'), '#!/bin/sh\n', { mode: 0o755 });
   });
   afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
 
