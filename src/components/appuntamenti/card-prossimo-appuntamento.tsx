@@ -58,8 +58,6 @@ export function CardProssimoAppuntamento({
       adesso,
     );
 
-  // Il prezzo grande in trasparenza è decorativo: scritto anche accanto al servizio, così si
-  // legge e lo screen reader lo dice.
   const prezzo = prezzoSeCe(a.prezzoCentesimi);
   const cosa = cosaAppuntamento(a);
   return (
@@ -70,8 +68,6 @@ export function CardProssimoAppuntamento({
         titolo={giornoNumeroEOra(a.inizio, fuso, adesso)}
         etichettaTitolo={giornoEstesoEOra(a.inizio, fuso, adesso)}
         sottotitolo={prezzo ? `${cosa} · ${prezzo}` : cosa}
-        // Grande e tagliato dal bordo: senza lo spazio, o il simbolo uscirebbe tutto.
-        numeroDiSfondo={prezzo?.replace(/\s/, '')}
       >
         <Pillola
           titolo="Aggiungi al calendario"

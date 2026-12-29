@@ -217,7 +217,7 @@ function Contatti({ scheda }: { scheda: Scheda }) {
 }
 
 function Riquadri({ scheda, fuso, adesso }: { scheda: Scheda; fuso: string; adesso: Date }) {
-  const { prossimo, carta, mancati } = scheda;
+  const { prossimo, mancati } = scheda;
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: tema.spazio.xs }}>
       <Riquadro
@@ -226,11 +226,6 @@ function Riquadri({ scheda, fuso, adesso }: { scheda: Scheda; fuso: string; ades
         sotto={prossimo ? `${prossimo.servizio} con ${prossimo.barbiere}` : undefined}
         largo
         testID="riquadro-prossimo"
-      />
-      <Riquadro
-        nome="Timbri"
-        valore={`${timbriDellaCarta(carta)} di ${carta.totale}`}
-        testID="riquadro-timbri"
       />
       <Riquadro
         nome="Non venuto"
@@ -251,7 +246,7 @@ function Riquadro({
   nome: string;
   valore: string;
   sotto?: string;
-  /** Il prossimo appuntamento ha più da dire: prende la riga, i due numeri stanno sotto. */
+  /** Il prossimo appuntamento ha più da dire: prende la riga. */
   largo?: boolean;
   testID: string;
 }) {
@@ -332,7 +327,7 @@ function CartaEStorico({
         {avviso('carta')}
         {daUsare && scheda.tipo === 'app' ? (
           <Pulsante
-            titolo={conFotocamera ? 'Leggi il suo QR' : 'Scrivi il suo codice'}
+            titolo={conFotocamera ? 'Leggi il suo QR' : 'Scrivi il codice'}
             variante="secondario"
             disattivato={soloLettura}
             onPress={onLeggiQr}
@@ -341,7 +336,7 @@ function CartaEStorico({
         ) : null}
         {daUsare ? (
           <Pulsante
-            titolo="Usa il premio senza QR"
+            titolo="Usa lo sconto senza codice"
             variante="secondario"
             disattivato={soloLettura}
             onPress={() =>
@@ -437,7 +432,7 @@ function CartaInPiccolo({ carta, nome }: { carta: CartaCliente; nome: string }) 
       />
       {pronto ? (
         <Testo testID="premio-pronto">
-          {`Premio pronto: ${fraseSconto(pronto)} Finché non lo usa, i tagli non danno timbri.`}
+          {`Sconto pronto: ${fraseSconto(pronto)} Finché non lo usa, i tagli non danno timbri.`}
         </Testo>
       ) : null}
     </>
@@ -475,7 +470,7 @@ function Storia({
               const quando = quandoScheda(r.quando, fuso, adesso, r.tipo === 'appuntamento');
               const sotto = [quando, t.dettaglio].filter(Boolean).join(' · ');
               const siTocca = onRiga && daRiga(r, '', fuso) !== null;
-              const cosaFa = r.tipo === 'premio_usato' ? 'Rimetti il premio' : 'Correggi';
+              const cosaFa = r.tipo === 'premio_usato' ? 'Rimetti lo sconto' : 'Correggi';
               return (
                 <RigaDiElenco
                   key={r.chiave}

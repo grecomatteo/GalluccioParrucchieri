@@ -124,8 +124,8 @@ it('cliente dell’app: nome, conteggi, righe, contatti, sposta e storico', asyn
   await apri({ serie_id: 'serie1', serie: { ogni_settimane: 1, giorno_settimana: 4 } });
   expect(mockLetti).toContain(id);
   expect(screen.getByText('Marco Rossi')).toBeOnTheScreen();
-  expect(screen.getByText('Cliente dal 2023 · 14 tagli · mai mancato')).toBeOnTheScreen();
-  expect(screen.getByLabelText('Quando: Oggi · 17:30 – 18:30')).toBeOnTheScreen();
+  expect(screen.getByText('Cliente dal 2023, 14 tagli, mai mancato')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Quando: Oggi, 17:30 – 18:30')).toBeOnTheScreen();
   expect(screen.getByLabelText('Servizio: Sfumatura + barba · 28 €')).toBeOnTheScreen();
   expect(screen.getByLabelText('Barbiere: Luigi')).toBeOnTheScreen();
   expect(screen.getByLabelText('Fisso: Ogni giovedì')).toBeOnTheScreen();
@@ -145,9 +145,7 @@ it('annulla: la conferma dice che lo avvisiamo, e passa la versione letta', asyn
   await apri();
   await fireEvent.press(screen.getByRole('button', { name: 'Annulla l’appuntamento' }));
   expect(
-    screen.getByText(
-      'Oggi · 17:30 – 18:30 con Luigi. Avvisiamo Marco con una notifica e un’email.',
-    ),
+    screen.getByText('Oggi, 17:30 – 18:30 con Luigi. Avvisiamo Marco con una notifica e un’email.'),
   ).toBeOnTheScreen();
   // "No, lo tengo" torna al dettaglio senza chiamare niente.
   await fireEvent.press(screen.getByRole('button', { name: 'No, lo tengo' }));
@@ -192,7 +190,7 @@ it('senza app senza telefono: niente contatti, e la conferma dice di chiamarlo',
     },
   });
   expect(screen.getByText('Antonio')).toBeOnTheScreen();
-  expect(screen.getByText('Senza app · 3 tagli')).toBeOnTheScreen();
+  expect(screen.getByText('Senza app, 3 tagli')).toBeOnTheScreen();
   expect(screen.queryByTestId('chiama-cliente')).toBeNull();
   expect(screen.queryByTestId('whatsapp-cliente')).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Annulla l’appuntamento' }));

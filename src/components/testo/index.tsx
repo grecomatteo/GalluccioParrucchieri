@@ -1,4 +1,4 @@
-// Testo, Titolo ed Etichetta: gli unici modi di scrivere nell'app. Stile e colore vengono dal tema.
+// Testo, Titolo, Titoletto ed Etichetta: gli unici modi di scrivere nell'app. Stile e colore vengono dal tema.
 import { Platform, StyleSheet, Text, useWindowDimensions, type TextProps } from 'react-native';
 
 import { ariaSito } from '@/components/accessibilita';
@@ -83,6 +83,15 @@ export function Etichetta({ style, ...props }: Omit<PropsTesto, 'stile'>) {
   const scala = Math.max(Platform.OS === 'web' ? scalaTestoSito : scalaTesto, 1);
   const stretta = larghezza !== null && larghezza / scala < larghezzaInColonna;
   return <Testo {...props} stile="etichetta" style={[stretta && senzaSpaziatura, style]} />;
+}
+
+/**
+ * Il nome di un gruppo di righe o di campi, scritto come si parla: "Prenotare", "Già conclusi".
+ * È un'intestazione, così lo screen reader ci salta. Il maiuscoletto (`Etichetta`) resta una scritta
+ * sola, sopra il titolo della schermata o sulla card oro.
+ */
+export function Titoletto(props: Omit<PropsTesto, 'stile'>) {
+  return <Testo accessibilityRole="header" {...props} stile="riga" />;
 }
 
 const stiliTitolo = { xl: 'titoloXl', l: 'titoloL', m: 'titoloM', s: 'titoloS' } as const;

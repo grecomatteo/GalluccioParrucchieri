@@ -181,7 +181,7 @@ function ContenutoProfilo() {
         />
         <RigaDiElenco
           titolo="Notifiche"
-          sottotitolo="Promemoria, avvisi, offerte e sorprese"
+          sottotitolo="Promemoria, offerte e sorprese"
           icona="campanella"
           onPress={() => router.push('/profilo/notifiche')}
           separatore={false}

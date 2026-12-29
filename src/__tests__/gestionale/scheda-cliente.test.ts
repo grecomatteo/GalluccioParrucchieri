@@ -23,7 +23,7 @@ describe('carta', () => {
     expect([piena.numero, timbriDellaCarta(piena)]).toEqual([7, 10]);
     expect(testoCarta(piena)).toBe('Piena: 20% da usare');
     const due = daJsonCarta({ ...carta, premi_pronti: [premio, { ...premio, id: 'q' }] })!;
-    expect(testoCarta(due)).toBe('Piena: 2 premi da usare');
+    expect(testoCarta(due)).toBe('Piena: 2 sconti da usare');
     // Il salone ha abbassato i timbri necessari: mai "12 di 10".
     expect(testoCarta(daJsonCarta({ ...carta, timbri: 12 })!)).toBe('10 di 10');
   });
@@ -93,12 +93,12 @@ describe('storico', () => {
       'Taglio | Dario | Venuto',
       'Timbri aggiunti a mano | da Luigi G. | +2 timbri',
       'Timbri tolti a mano | −1 timbro',
-      'Carta piena: premio pronto | già usato | 20%',
-      'Premio usato | con il QR da Luigi G. | 20%',
-      'Premio usato | senza QR | 20%',
-      'Premio tolto | da Dario R. | 20%',
-      'Premio usato | senza QR da Dario R., poi rimesso | 20%',
-      'Premio rimesso | da Luigi G. | 20%',
+      'Carta piena: sconto pronto | già usato | 20%',
+      'Sconto usato | con il QR da Luigi G. | 20%',
+      'Sconto usato | senza QR | 20%',
+      'Sconto tolto | da Dario R. | 20%',
+      'Sconto usato | senza QR da Dario R., poi rimesso | 20%',
+      'Sconto rimesso | da Luigi G. | 20%',
       'Scheda collegata all’account | da Luigi G.',
     ]);
     expect(new Set(lette.map((r) => r.chiave)).size).toBe(righe.length);
@@ -128,7 +128,7 @@ describe('storico', () => {
 
 it('la data è quella del salone, con l’anno solo se è un altro', () => {
   expect(quandoScheda('2026-12-31T22:59:00Z', 'Europe/Rome', adesso, true)).toBe(
-    'Gio 31 dic · 23:59',
+    'Gio 31 dic, 23:59',
   );
   expect(quandoScheda('2026-12-31T23:00:00Z', 'Europe/Rome', adesso)).toBe('Ven 1 gen 2027');
 });

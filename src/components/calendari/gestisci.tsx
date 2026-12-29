@@ -24,7 +24,7 @@ const conferme = {
   rigenera: {
     testo:
       'L’indirizzo di adesso smette subito di funzionare. Nel tuo calendario dovrai togliere quello vecchio e aggiungere quello nuovo.',
-    titolo: 'Rigenera l’indirizzo',
+    titolo: 'Crea un indirizzo nuovo',
   },
   scollega: {
     testo:
@@ -112,7 +112,7 @@ export function GestisciCalendario({
         testID="calendario-salva"
       />
       <Pulsante
-        titolo="Rigenera l’indirizzo"
+        titolo="Crea un indirizzo nuovo"
         variante="secondario"
         disattivato={occupato}
         onPress={() => chiedi('rigenera')}

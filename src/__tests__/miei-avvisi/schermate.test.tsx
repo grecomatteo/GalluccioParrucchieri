@@ -110,7 +110,9 @@ afterEach(() => cache.clear());
 describe('campanella', () => {
   it('dice quanti sono da leggere e porta all’elenco', async () => {
     await mostra(<Campanella />);
-    await fireEvent.press(await screen.findByRole('button', { name: 'Avvisi, 1 da leggere' }));
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Novità dal salone, 1 da leggere' }),
+    );
     expect(screen.getByTestId('campanella-punto')).toBeOnTheScreen();
     expect(router.navigate).toHaveBeenCalledWith('/i-tuoi-avvisi');
   });
@@ -119,7 +121,7 @@ describe('campanella', () => {
     prepara({ 'rpc:miei_avvisi': { data: null, error: rifiuto } });
     await mostra(<Campanella />);
     await waitFor(() => expect(letture()).toBe(1));
-    expect(screen.getByRole('button', { name: 'Avvisi' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Novità dal salone' })).toBeOnTheScreen();
     expect(screen.queryByTestId('campanella-punto')).toBeNull();
   });
 });
@@ -171,8 +173,8 @@ describe('elenco', () => {
   });
 
   it.each([
-    [false, 'Qui trovi offerte e sorprese del salone, se vuoi riceverle.'],
-    [true, 'Ancora nessun avviso.'],
+    [false, 'Qui trovi le offerte e gli auguri del salone, se vuoi riceverli.'],
+    [true, 'Ancora nessuna novità. Qui trovi le offerte e gli auguri del salone.'],
   ])('vuoto, con le offerte accese = %s', async (consensoPromozioni, testo) => {
     righe = [];
     mockProfilo.mockReturnValue({ data: { consensoPromozioni }, isError: false });
@@ -322,7 +324,7 @@ describe('dettaglio', () => {
     await mostra(<MioAvviso />);
     expect(await screen.findByText('15%')).toBeOnTheScreen();
     expect(
-      screen.getByText('Mostra questo avviso in salone entro il 9 dicembre.'),
+      screen.getByText('Mostra questa pagina in salone entro il 9 dicembre.'),
     ).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Prenota' }));
     expect(router.dismissTo).toHaveBeenCalledWith('/prenota');
@@ -341,17 +343,17 @@ describe('dettaglio', () => {
   it('un avviso di un altro account non c’è, e non si segna', async () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({ id: ALTRUI });
     await mostra(<MioAvviso />);
-    expect(await screen.findByText(/Questo avviso non c’è più/)).toBeOnTheScreen();
+    expect(await screen.findByText(/Questo messaggio non c’è più/)).toBeOnTheScreen();
     // Appena letto: non si rilegge, e non gira a vuoto.
     await act(async () => undefined);
     expect(letture()).toBe(1);
-    await fireEvent.press(screen.getByRole('button', { name: 'I tuoi avvisi' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Vedi le altre novità' }));
     expect(segnati()).toEqual([]);
   });
 
   it('aperto da una notifica con la cache vecchia rilegge una volta e lo trova', async () => {
     await mostra(<Campanella />);
-    await screen.findByRole('button', { name: 'Avvisi, 1 da leggere' });
+    await screen.findByRole('button', { name: 'Novità dal salone, 1 da leggere' });
     righe = [avviso(ALTRUI), ...righe];
     jest.mocked(useLocalSearchParams).mockReturnValue({ id: ALTRUI });
     await screen.unmount();
@@ -362,11 +364,11 @@ describe('dettaglio', () => {
 
   it('se anche rileggendo non c’è, si ferma', async () => {
     const vista = await mostra(<Campanella />);
-    await screen.findByRole('button', { name: 'Avvisi, 1 da leggere' });
+    await screen.findByRole('button', { name: 'Novità dal salone, 1 da leggere' });
     await vista.unmount();
     jest.mocked(useLocalSearchParams).mockReturnValue({ id: ALTRUI });
     await mostra(<MioAvviso />);
-    expect(await screen.findByText(/Questo avviso non c’è più/)).toBeOnTheScreen();
+    expect(await screen.findByText(/Questo messaggio non c’è più/)).toBeOnTheScreen();
     await act(async () => undefined);
     expect(letture()).toBe(2);
   });
@@ -387,7 +389,9 @@ describe('dettaglio', () => {
       </>,
     );
     await waitFor(() => expect(segnati()).toEqual([{ ids: [A] }]));
-    expect(await screen.findByRole('button', { name: 'Avvisi, 1 da leggere' })).toBeOnTheScreen();
+    expect(
+      await screen.findByRole('button', { name: 'Novità dal salone, 1 da leggere' }),
+    ).toBeOnTheScreen();
     prepara({ 'rpc:miei_avvisi': { data: null, error: rifiuto } });
     await act(async () => cache.invalidateQueries());
     expect(screen.getByText('Testo 1')).toBeOnTheScreen();

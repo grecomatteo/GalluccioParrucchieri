@@ -16,6 +16,7 @@ import {
   nomeNuovoDa,
   pezziEvidenziati,
   rigaTrovato,
+  servonoLeCifre,
   useCercaClienti,
   type NomeNuovo,
   type SceltaChi,
@@ -55,6 +56,7 @@ export function ChiViene({ scelta, onCambia, mostraErrori, onCerca }: PropsChiVi
       />
     );
   }
+  const conTelefono = servonoLeCifre(trovati ?? [], nomeBreve, cercato);
   const pulito = testo.replace(/\s+/g, ' ').trim();
   return (
     <CampoSuggerimenti
@@ -69,7 +71,7 @@ export function ChiViene({ scelta, onCambia, mostraErrori, onCerca }: PropsChiVi
             id: `${c.tipo}:${c.id}`,
             nome,
             pezzi: pezziEvidenziati(nome, cercato),
-            sottotitolo: rigaTrovato(c),
+            sottotitolo: rigaTrovato(c, conTelefono(c)),
           };
         }) ?? null
       }
@@ -78,7 +80,13 @@ export function ChiViene({ scelta, onCambia, mostraErrori, onCerca }: PropsChiVi
       onRiprova={() => void ricerca.lettura.refetch()}
       onScegli={(chiave) => {
         const c = trovati?.find((x) => `${x.tipo}:${x.id}` === chiave);
-        if (c) onCambia({ tipo: c.tipo, id: c.id, nome: nomeBreve(c), riga: rigaTrovato(c) });
+        if (c)
+          onCambia({
+            tipo: c.tipo,
+            id: c.id,
+            nome: nomeBreve(c),
+            riga: rigaTrovato(c, conTelefono(c)),
+          });
       }}
       vuoto="Nessun cliente con questo nome."
       nuovo={

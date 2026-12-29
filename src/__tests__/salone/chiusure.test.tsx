@@ -161,7 +161,7 @@ describe('periodi e testi', () => {
       conteggi: { avvisati: 6, riprenotato: 3, daChiamare: 2, anonimi: 0 },
     };
     expect(testoRigaChiusura(base, 'Luigi')).toBe(
-      'Luigi assente · 9 clienti avvisati, 2 da chiamare',
+      'Luigi assente: 9 clienti avvisati, 2 da chiamare',
     );
     expect(
       testoRigaChiusura(
@@ -173,7 +173,7 @@ describe('periodi e testi', () => {
         },
         null,
       ),
-    ).toBe('Salone chiuso · Natale · nessun appuntamento annullato');
+    ).toBe('Salone chiuso: Natale, nessun appuntamento annullato');
     expect(testoRigaChiusura({ ...base, motivo: null, conteggi: null }, 'Luigi')).toBe(
       'Luigi assente',
     );
@@ -397,7 +397,7 @@ describe('elenco delle chiusure', () => {
     await apri(<Chiusure />);
     await screen.findByText('Gio 10 – ven 11 dicembre');
     expect(
-      screen.getByText('Luigi assente · Visita · 7 clienti avvisati, 2 da chiamare'),
+      screen.getByText('Luigi assente: Visita, 7 clienti avvisati, 2 da chiamare'),
     ).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('chiusura-c-luigi'));
     expect(router.push).toHaveBeenCalledWith({
@@ -627,7 +627,7 @@ describe('nuova chiusura', () => {
     await apri(<NuovaChiusuraPagina />);
     await fireEvent.press(await pulsanteAcceso('Chiudi 2 giorni'));
     await waitFor(() => expect(router.replace).toHaveBeenCalled());
-    expect(screen.queryByText(/Qualcosa non ha funzionato/)).toBeNull();
+    expect(screen.queryByText(/Non è andata a buon fine/)).toBeNull();
   });
 
   it('prenotazioni in arrivo proprio in quei giorni: lo dice, niente è chiuso', async () => {

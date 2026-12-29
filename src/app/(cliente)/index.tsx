@@ -17,6 +17,7 @@ import { PresentazionePubblica, SalutoCliente } from '@/components/home/saluto';
 import { ErroreSezione, Sezione } from '@/components/home/sezione';
 import { Logo } from '@/components/logo';
 import { Campanella } from '@/components/miei-avvisi/campanella';
+import { Titolo } from '@/components/testo';
 import { useAggiornamento, useLetturaLenta } from '@/lib/dati/lettura-lenta';
 import { useSenzaRete } from '@/lib/dati/rete';
 import { useMieiAvvisi } from '@/lib/miei-avvisi';
@@ -26,7 +27,6 @@ import { useProfilo } from '@/lib/profilo';
 import { chiudiAvvisoHome, useAvvisoHome } from '@/lib/profilo/avviso-home';
 import {
   metadatiHome,
-  nomeSalone,
   useBarbieri,
   useContenutiHome,
   useProssimoAppuntamento,
@@ -62,6 +62,9 @@ export default function Home() {
   // Senza rete una rilettura fallita lascia sullo schermo i dati che ci sono (anche la copia sul
   // telefono) e lo dice; l'errore con "Riprova" solo dove un dato manca del tutto.
   const saloneMancante = salone.isError && !salone.data;
+  // Non si è letto proprio niente: un messaggio solo, invece dello stesso in ogni sezione.
+  const mancaTutto =
+    saloneMancante && barbieri.isError && !barbieri.data && contenuti.isError && !contenuti.data;
   // Sul sito lo dice anche il browser, senza aspettare una rilettura (report di prova 0.3.0, P2).
   const senzaRete = useSenzaRete();
   const lenta = useLetturaLenta(
@@ -94,10 +97,22 @@ export default function Home() {
     ...(sessione ? [appuntamento.refetch(), profilo.refetch(), rileggiAvvisi()] : []),
   ]);
 
+  const testata = inAlto ? null : (
+    <View style={{ alignItems: 'center', justifyContent: 'center' }}>
+      <Logo posto="intestazioneHome" arrivoApertura />
+      {/* A destra, senza spostare il logo dal centro. */}
+      {sessione ? (
+        <View style={{ position: 'absolute', right: 0 }}>
+          <Campanella />
+        </View>
+      ) : null}
+    </View>
+  );
+
   const inCima = visitatore ? (
     <PresentazionePubblica />
   ) : (
-    <View style={{ gap: tema.spazio.dentroUnGruppo }}>
+    <View style={{ gap: tema.spazio.l }}>
       <SalutoCliente
         nome={
           !sessione
@@ -129,6 +144,26 @@ export default function Home() {
     </View>
   );
 
+  const avviso = avvisoHome ? (
+    <AvvisoInLinea tipo="informazione">{avvisoHome}</AvvisoInLinea>
+  ) : null;
+
+  if (mancaTutto) {
+    return (
+      <ColonnaCliente sezioni={visitatore ? 'pubblica' : 'cliente'} testID="home">
+        {avviso}
+        {testata}
+        {visitatore ? (
+          <PresentazionePubblica />
+        ) : (
+          <Titolo livello="l">La pagina non si carica.</Titolo>
+        )}
+        <ErroreSezione onRiprova={aggiornamento.onAggiorna} testID="errore-home" />
+        <Piede contatti={undefined} />
+      </ColonnaCliente>
+    );
+  }
+
   const contatti = saloneMancante ? (
     <ErroreSezione onRiprova={() => void salone.refetch()} testID="errore-salone" />
   ) : salone.data ? (
@@ -144,23 +179,13 @@ export default function Home() {
       testID="home"
     >
       <DatiStrutturati salone={salone.data} />
-      {avvisoHome ? <AvvisoInLinea tipo="informazione">{avvisoHome}</AvvisoInLinea> : null}
+      {avviso}
       {nonAggiornati ? (
         <AvvisoInLinea tipo="informazione">
           Dati non aggiornati: controlla la connessione.
         </AvvisoInLinea>
       ) : null}
-      {inAlto ? null : (
-        <View style={{ alignItems: 'center', justifyContent: 'center' }}>
-          <Logo posto="intestazioneHome" arrivoApertura />
-          {/* A destra, senza spostare il logo dal centro. */}
-          {sessione ? (
-            <View style={{ position: 'absolute', right: 0 }}>
-              <Campanella />
-            </View>
-          ) : null}
-        </View>
-      )}
+      {testata}
 
       {larga ? (
         <View style={{ flexDirection: 'row', gap: tema.spazio.xxl, alignItems: 'flex-end' }}>
@@ -180,20 +205,20 @@ export default function Home() {
       )}
 
       {barbieri.isError && !barbieri.data ? (
-        <Sezione titolo="I barbieri.">
+        <Sezione titolo="I barbieri">
           <ErroreSezione onRiprova={() => void barbieri.refetch()} testID="errore-barbieri" />
         </Sezione>
       ) : !barbieri.data ? (
         <BarbieriSkeleton />
       ) : barbieri.data.length > 0 ? (
-        <Sezione titolo="I barbieri.">
+        <Sezione titolo="I barbieri">
           <Barbieri barbieri={barbieri.data} />
         </Sezione>
       ) : null}
 
       {/* Una lettura sola per le due sezioni: se fallisce lo dice una volta, e il resto resta. */}
       {contenuti.isError && !contenuti.data ? (
-        <Sezione titolo="I nostri lavori.">
+        <Sezione titolo="I nostri lavori">
           <ErroreSezione onRiprova={() => void contenuti.refetch()} testID="errore-contenuti" />
         </Sezione>
       ) : (
@@ -209,7 +234,7 @@ export default function Home() {
         <DoveSiamoSkeleton />
       )}
 
-      <Piede contatti={salone.data?.contatti} nomeSalone={nomeSalone} />
+      <Piede contatti={salone.data?.contatti} />
     </ColonnaCliente>
   );
 }

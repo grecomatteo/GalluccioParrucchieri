@@ -70,8 +70,8 @@ describe('lettura', () => {
 
 describe('parole', () => {
   it('la campanella dice quanti sono da leggere', () => {
-    expect(nomeCampanella(0)).toBe('Avvisi');
-    expect(nomeCampanella(2)).toBe('Avvisi, 2 da leggere');
+    expect(nomeCampanella(0)).toBe('Novità dal salone');
+    expect(nomeCampanella(2)).toBe('Novità dal salone, 2 da leggere');
   });
 
   it.each([

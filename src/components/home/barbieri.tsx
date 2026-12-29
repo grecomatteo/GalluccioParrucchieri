@@ -201,7 +201,10 @@ function FotoBarbiere({ barbiere, lato }: { barbiere: Barbiere; lato: number }) 
       accessibilityLabel={barbiere.nome}
       style={{ width: lato, gap: tema.spazio.xs }}
     >
+      {/* Il nome lo dice il riquadro: foto e iniziali non si leggono una seconda volta. */}
       <View
+        aria-hidden
+        importantForAccessibility="no-hide-descendants"
         style={{
           width: lato,
           height: lato,

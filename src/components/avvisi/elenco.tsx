@@ -12,7 +12,7 @@ import { Icona, type NomeIcona } from '@/components/icona';
 import { Levetta } from '@/components/interruttore';
 import { GruppoRighe } from '@/components/riga';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Etichetta, Testo, Titolo } from '@/components/testo';
+import { Testo, Titoletto, Titolo } from '@/components/testo';
 import {
   erroreAvviso,
   nomePronto,
@@ -111,7 +111,6 @@ export function ElencoAvvisi() {
   return (
     <ColonnaGestionale testID="avvisi" soloTesto={lettura.data === undefined && !lettura.isError}>
       <View style={{ gap: tema.spazio.xs }}>
-        <Etichetta>Notifiche ai clienti</Etichetta>
         {/* Il "+" va a capo se il titolo ingrandito prende tutta la riga. */}
         <View
           style={{
@@ -144,7 +143,7 @@ export function ElencoAvvisi() {
       ) : null}
       {lettura.data ? (
         <View style={{ gap: tema.spazio.xs }}>
-          <Etichetta>Partono da soli</Etichetta>
+          <Titoletto>Partono da soli</Titoletto>
           <GruppoRighe testID="avvisi-pronti">
             {lettura.data.pronti.map((avviso, i, tutti) => (
               <RigaAvviso

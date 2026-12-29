@@ -14,12 +14,13 @@ import { Pulsante } from '@/components/pulsante';
 import { GruppoRighe, RigaDiElenco } from '@/components/riga';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Testata } from '@/components/testata';
-import { Etichetta, Testo, Titolo } from '@/components/testo';
+import { Testo, Titolo } from '@/components/testo';
 import { TestoVivo } from '@/components/testo/vivo';
 import {
   anteprimaCollega,
   erroreDelSalone,
   esitoIncerto,
+  finaleTelefono,
   giornoNelSalone,
   lunghezzaMassimaRicerca,
   nomeIntero,
@@ -251,7 +252,7 @@ function Scelta({
       <View style={{ gap: tema.spazio.xs }}>
         <Titolo livello="m">Chi è nell’app?</Titolo>
         <Testo colore="testoSecondario">
-          {`Appuntamenti, timbri e premi di ${nomeIntero(scheda)} passano sul suo account.`}
+          {`Appuntamenti, timbri e sconti di ${nomeIntero(scheda)} passano sul suo account.`}
         </Testo>
       </View>
       {candidati.length > 0 ? (
@@ -261,7 +262,7 @@ function Scelta({
               <RigaDiElenco
                 key={c.id}
                 titolo={nomeIntero(c)}
-                sottotitolo={c.telefonoFinale ? `…${c.telefonoFinale}` : undefined}
+                sottotitolo={finaleTelefono(c.telefonoFinale) ?? undefined}
                 separatore={i < candidati.length - 1}
                 onPress={() => onScegli(c.id)}
                 testID={`account-${c.id}`}
@@ -292,7 +293,8 @@ function Scelta({
               <RigaDiElenco
                 key={c.id}
                 titolo={c.nome}
-                sottotitolo={rigaElenco(c)}
+                // Collegare all'account sbagliato non si disfa da qui: le cifre si vedono sempre.
+                sottotitolo={rigaElenco(c, true)}
                 separatore={i < righe.length - 1}
                 onPress={() => onScegli(c.id)}
                 testID={`account-${c.id}`}
@@ -387,7 +389,7 @@ function Conferma({
         <Persona cliente={account} etichetta="Nell’app" testID="collega-a" />
       </View>
       <Testo testID="anteprima-collega">
-        {`Appuntamenti, timbri e premi passano sull’account di ${nomeIntero(account)}. ${anteprimaCollega(scheda.carta, account.carta)}`}
+        {`Appuntamenti, timbri e sconti passano sull’account di ${nomeIntero(account)}. ${anteprimaCollega(scheda.carta, account.carta)}`}
       </Testo>
       <AvvisoInLinea tipo="informazione">
         Non si può annullare. Fallo solo con la persona davanti: il telefono uguale da solo non
@@ -457,10 +459,12 @@ function Persona({
         backgroundColor: tema.colori.superficie,
       }}
     >
-      <Etichetta>{etichetta}</Etichetta>
+      <Testo stile="secondario">{etichetta}</Testo>
       <Testo stile="riga">{nomeIntero(cliente)}</Testo>
       <Testo stile="secondario">
-        {cliente.telefonoFinale ? `Telefono …${cliente.telefonoFinale}` : 'Senza telefono'}
+        {cliente.telefonoFinale
+          ? `Telefono che finisce con ${cliente.telefonoFinale}`
+          : 'Senza telefono'}
       </Testo>
       <Testo stile="secondario">
         {cliente.tagli === 1 ? '1 taglio' : `${cliente.tagli} tagli`}

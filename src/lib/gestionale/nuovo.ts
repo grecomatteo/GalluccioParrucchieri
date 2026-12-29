@@ -5,7 +5,7 @@
 import { leggiData, testoData } from '@/components/mini-calendario/mese';
 import { prezzoDiListino } from '@/lib/prezzo';
 import { leggiIstante } from '@/lib/salone/appuntamento';
-import { formattaOra, nomeGiorno, nomeMese, partiNelFuso } from '@/lib/salone/fuso';
+import { alleOra, nomeGiorno, nomeMese, partiNelFuso } from '@/lib/salone/fuso';
 import { testoDurata } from '@/components/regolatore/valori';
 import { parametroUuid } from '@/lib/prenotazione/parametri';
 
@@ -138,16 +138,16 @@ export function parametriNuovo(p: { barbiere?: unknown; inizio?: unknown }): {
   return { barbiereId, inizio };
 }
 
-/** "Taglio · 30 min · 18 €": la durata è quella del barbiere scelto, se ne ha una sua. */
+/** "Taglio, 30 min, 18 €": la durata è quella del barbiere scelto, se ne ha una sua. */
 export function testoServizio(nome: string, durataMinuti: number, prezzoCentesimi: number): string {
-  return `${nome} · ${testoDurata(durataMinuti)} · ${prezzoDiListino(prezzoCentesimi)}`;
+  return `${nome}, ${testoDurata(durataMinuti)}, ${prezzoDiListino(prezzoCentesimi)}`;
 }
 
-/** "Giovedì 17 dicembre · 17:30" nel fuso del salone; con l'anno se non è quello di adesso. */
+/** "Giovedì 17 dicembre alle 17:30" nel fuso del salone; con l'anno se non è quello di adesso. */
 export function testoQuando(inizio: Date, fuso: string, adesso: Date): string {
   const p = partiNelFuso(inizio, fuso);
   const anno = p.anno === partiNelFuso(adesso, fuso).anno ? '' : ` ${p.anno}`;
-  return `${nomeGiorno(p.giornoSettimana)} ${p.giorno} ${nomeMese(p.mese)}${anno} · ${formattaOra(p.ore, p.minuti)}`;
+  return `${nomeGiorno(p.giornoSettimana)} ${p.giorno} ${nomeMese(p.mese)}${anno} ${alleOra(p.ore, p.minuti)}`;
 }
 
 /** Uno spazio toccato nella griglia: la colonna (barbiere e giorno) e il quarto d'ora. */
