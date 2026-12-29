@@ -263,7 +263,7 @@ export function nomeIntero(c: Pick<SchedaCliente, 'nome' | 'cognome'>): string {
   return c.cognome ? `${c.nome} ${c.cognome}` : c.nome;
 }
 
-/** "Cliente dal 2023 · 14 tagli", "Senza app · 1 taglio". */
+/** "Cliente dal 2023, 14 tagli", "Senza app, 1 taglio". */
 export function rigaScheda(s: SchedaCliente, fuso: string): string {
   const dal = s.clienteDal ? leggiIstante(s.clienteDal) : null;
   const chi =
@@ -273,7 +273,7 @@ export function rigaScheda(s: SchedaCliente, fuso: string): string {
         ? `Cliente dal ${partiNelFuso(dal, fuso).anno}`
         : 'Cliente';
   const tagli = s.tagli === 0 ? 'nessun taglio' : s.tagli === 1 ? '1 taglio' : `${s.tagli} tagli`;
-  return `${chi} · ${tagli}`;
+  return `${chi}, ${tagli}`;
 }
 
 /** Con un premio pronto la carta è piena: il database ha già tolto i timbri che lo hanno dato. */
@@ -286,7 +286,7 @@ export function testoCarta(c: CartaCliente): string {
   const primo = c.pronti[0];
   if (!primo) return `${timbriDellaCarta(c)} di ${c.totale}`;
   return c.pronti.length > 1
-    ? `Piena: ${c.pronti.length} premi da usare`
+    ? `Piena: ${c.pronti.length} sconti da usare`
     : `Piena: ${primo.sconto}% da usare`;
 }
 
@@ -295,7 +295,7 @@ export function quandoScheda(iso: string, fuso: string, adesso: Date, conOra = f
   const p = partiNelFuso(leggiIstante(iso) ?? adesso, fuso);
   const anno = p.anno === partiNelFuso(adesso, fuso).anno ? '' : ` ${p.anno}`;
   const data = `${nomeGiorno(p.giornoSettimana).slice(0, 3)} ${p.giorno} ${nomeMese(p.mese).slice(0, 3)}${anno}`;
-  return conOra ? `${data} · ${formattaOra(p.ore, p.minuti)}` : data;
+  return conOra ? `${data}, ${formattaOra(p.ore, p.minuti)}` : data;
 }
 
 export type TestoRiga = { titolo: string; dettaglio: string | null; valore?: string };
@@ -334,22 +334,22 @@ export function testoStoria(r: RigaStoria, adesso: Date): TestoRiga {
     }
     case 'premio_pronto':
       return {
-        titolo: 'Carta piena: premio pronto',
+        titolo: 'Carta piena: sconto pronto',
         dettaglio: { pronto: 'da usare', usato: 'già usato', tolto: 'poi tolto' }[r.stato],
         valore: `${r.sconto}%`,
       };
     case 'premio_usato':
       return {
-        titolo: 'Premio usato',
+        titolo: 'Sconto usato',
         dettaglio:
           [r.modo === 'qr' ? 'con il QR' : 'senza QR', da(r.chi)].filter(Boolean).join(' ') +
           (r.rimesso ? ', poi rimesso' : ''),
         valore: `${r.sconto}%`,
       };
     case 'premio_tolto':
-      return { titolo: 'Premio tolto', dettaglio: da(r.chi), valore: `${r.sconto}%` };
+      return { titolo: 'Sconto tolto', dettaglio: da(r.chi), valore: `${r.sconto}%` };
     case 'premio_rimesso':
-      return { titolo: 'Premio rimesso', dettaglio: da(r.chi), valore: `${r.sconto}%` };
+      return { titolo: 'Sconto rimesso', dettaglio: da(r.chi), valore: `${r.sconto}%` };
     case 'scheda_collegata':
       return { titolo: 'Scheda collegata all’account', dettaglio: da(r.chi) };
   }

@@ -2,7 +2,7 @@
 // "Oggi", striscia dei giorni, pillole dei barbieri, colonne affiancate su schermo largo,
 // settimana di un barbiere, caricamento, errore, giorno chiuso, dati non aggiornati.
 import { router, Slot } from 'expo-router';
-import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen, within } from 'expo-router/testing-library';
 import {
   AccessibilityInfo,
   AppState,
@@ -216,9 +216,9 @@ const misuraFila = () =>
 describe('agenda, vista Giorno', () => {
   it('si apre su oggi nel fuso del salone, con il mio barbiere', async () => {
     await renderRouter(rotte, { initialUrl: '/agenda' });
-    expect(screen.getByText('Oggi · Giovedì 10 dicembre')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Giovedì 10 dicembre' })).toBeOnTheScreen();
     // Il numero è quello della colonna, non di tutto il salone (0.3.0-P16).
-    expect(screen.getByText('1 appuntamento')).toBeOnTheScreen();
+    expect(screen.getByText('Oggi, 1 appuntamento')).toBeOnTheScreen();
     expect(mockRichieste).toContainEqual({ dal: '2026-12-10', giorni: 1 });
     // Sul telefono una colonna sola: quella del barbiere che usa l'app.
     expect(screen.getByTestId('blocco-a2')).toBeOnTheScreen();
@@ -278,13 +278,13 @@ describe('agenda, vista Giorno', () => {
       return { remove: jest.fn() };
     });
     await renderRouter(rotte, { initialUrl: '/agenda' });
-    expect(screen.getByText('Oggi · Giovedì 10 dicembre')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Giovedì 10 dicembre' })).toBeOnTheScreen();
     // Venerdì alle 8 a Roma: il tablet del salone torna acceso.
     mockAdesso = '2026-12-11T07:00:00Z';
     await act(async () => {
       ascolta?.('active');
     });
-    expect(screen.getByText('Oggi · Venerdì 11 dicembre')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Venerdì 11 dicembre' })).toBeOnTheScreen();
     expect(mockRichieste).toContainEqual({ dal: '2026-12-11', giorni: 1 });
   });
 
@@ -301,7 +301,7 @@ describe('agenda, vista Giorno', () => {
     await misuraFila();
     await fireEvent.press(screen.getByRole('button', { name: 'Giorno dopo' }));
     expect(screen).toHaveSearchParams({ giorno: '2026-12-11' });
-    expect(screen.getByText('Venerdì 11 dicembre')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Venerdì 11 dicembre' })).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('radio', { name: 'Lunedì 7 dicembre' }));
     expect(screen).toHaveSearchParams({ giorno: '2026-12-07' });
@@ -314,7 +314,7 @@ describe('agenda, vista Giorno', () => {
   it('un giorno scritto male nell indirizzo apre oggi, senza chiederlo al server', async () => {
     await renderRouter(rotte, { initialUrl: '/agenda?giorno=2026-02-31' });
     expect(mockRichieste).not.toContainEqual({ dal: '2026-02-31' });
-    expect(screen.getByText('Oggi · Giovedì 10 dicembre')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Giovedì 10 dicembre' })).toBeOnTheScreen();
   });
 
   it('su schermo largo una colonna per barbiere con "libero alle"', async () => {
@@ -340,6 +340,19 @@ describe('agenda, vista Giorno', () => {
     await renderRouter(rotte, { initialUrl: '/agenda' });
     await fireEvent.press(screen.getByRole('button', { name: 'Riprova' }));
     expect(refetch).toHaveBeenCalled();
+    // Nessun numero in arrivo: né conteggio né la sua sagoma.
+    expect(screen.queryByText(/appuntament/)).toBeNull();
+    expect(screen.queryByTestId('skeleton', { includeHiddenElements: true })).toBeNull();
+  });
+
+  it('il titolo sta su una riga; con il testo ingrandito va a capo e dice il mese per intero', async () => {
+    mockFascia.mockReturnValue('compatta');
+    await renderRouter(rotte, { initialUrl: '/agenda' });
+    const titolo = () => screen.getByRole('header', { name: 'Giovedì 10 dicembre' });
+    const cosiCome = { normalizer: (t: string) => t };
+    expect(titolo()).toHaveTextContent('Giovedì\u00a010\u00a0dic.', cosiCome);
+    await act(async () => finestraLarga(390, 2));
+    expect(titolo()).toHaveTextContent('Giovedì 10 dicembre.', cosiCome);
   });
 
   it('giorno senza orari né appuntamenti: il salone è chiuso', async () => {
@@ -352,7 +365,7 @@ describe('agenda, vista Giorno', () => {
   it('su schermo largo, con tutte le colonne, conta gli appuntamenti di tutti', async () => {
     mockFascia.mockReturnValue('media');
     await renderRouter(rotte, { initialUrl: '/agenda' });
-    expect(screen.getByText('2 appuntamenti')).toBeOnTheScreen();
+    expect(screen.getByText('Oggi, 2 appuntamenti')).toBeOnTheScreen();
   });
 
   it('senza rete: dati vecchi con l avviso', async () => {
@@ -461,18 +474,15 @@ describe('agenda, striscia dei giorni', () => {
     expect(screen).toHaveSearchParams({ giorno: '2026-12-14' });
   });
 
-  it('scorrere non cambia giorno, ma il mese scritto sopra segue i giorni in vista', async () => {
+  it('il primo del mese porta il nome del mese, e lo screen reader sente la data intera', async () => {
     await renderRouter(rotte, { initialUrl: '/agenda' });
-    expect(screen.getByText('dicembre')).toBeOnTheScreen();
-    const vedi = (posto: number) =>
-      act(() =>
-        screen
-          .getByTestId('agenda-striscia')
-          .props.onViewableItemsChanged?.({ viewableItems: [{ item: posto }], changed: [] }),
-      );
-    await vedi(371 + 40);
-    expect(screen.getByText('gennaio 2027')).toBeOnTheScreen();
-    expect(screen).toHaveSearchParams({});
+    await act(async () => router.setParams({ giorno: '2027-01-03' }));
+    const primo = screen.getByTestId('agenda-giorno-2027-01-01');
+    expect(within(primo).getByText('gen')).toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: 'Venerdì 1 gennaio' })).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId('agenda-giorno-2027-01-02')).getByText('Sab'),
+    ).toBeOnTheScreen();
   });
 
   it('cambiando giorno con le frecce la fila torna al giorno aperto', async () => {
@@ -506,10 +516,10 @@ describe('agenda, striscia dei giorni', () => {
     vai.mockRestore();
   });
 
-  it('il mese segue subito il giorno aperto, anche se la fila non può ancora scorrere', async () => {
+  it('il titolo segue subito il giorno aperto, anche se la fila non può ancora scorrere', async () => {
     await renderRouter(rotte, { initialUrl: '/agenda' });
     await act(async () => router.setParams({ giorno: '2027-01-15' }));
-    expect(screen.getByText('gennaio 2027')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Venerdì 15 gennaio 2027' })).toBeOnTheScreen();
   });
 
   it('con lo screen reader resta la settimana: due anni di giorni in fila non finirebbero mai', async () => {
@@ -532,7 +542,7 @@ describe('agenda, striscia dei giorni', () => {
     await renderRouter(rotte, { initialUrl: '/agenda' });
     await act(async () => router.setParams({ giorno: '2030-02-28' }));
     expect(screen.getByRole('radio', { name: 'Giovedì 28 febbraio' })).toBeChecked();
-    expect(screen.getByText('febbraio 2030')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Giovedì 28 febbraio 2030' })).toBeOnTheScreen();
   });
 });
 
@@ -544,10 +554,10 @@ describe('agenda, vista Settimana', () => {
     await fireEvent.press(screen.getByRole('tab', { name: 'Settimana' }));
     expect(screen).toHaveSearchParams({ vista: 'settimana' });
     expect(mockRichieste).toContainEqual({ dal: '2026-12-07', giorni: 7 });
-    expect(screen.getByText('Questa settimana · 7 – 13 dicembre')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: '7 – 13 dicembre' })).toBeOnTheScreen();
     expect(screen.getByRole('tab', { name: 'Settimana' })).toBeSelected();
     // Solo Dario, solo i giorni in cui lavora: martedì, giovedì e sabato.
-    expect(screen.getByText('3 appuntamenti')).toBeOnTheScreen();
+    expect(screen.getByText('Questa settimana, 3 appuntamenti')).toBeOnTheScreen();
     expect(screen.getByRole('radio', { name: 'Dario' })).toBeChecked();
     expect(screen.getByTestId('settimana-giorno-2026-12-08')).toBeOnTheScreen();
     expect(screen.queryByTestId('settimana-giorno-2026-12-09')).toBeNull();
@@ -566,12 +576,12 @@ describe('agenda, vista Settimana', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Settimana dopo' }));
     expect(screen).toHaveSearchParams({ giorno: '2026-12-17', vista: 'settimana', barbiere: 'b1' });
-    expect(screen.getByText('Settimana · 14 – 20 dicembre')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: '14 – 20 dicembre' })).toBeOnTheScreen();
     expect(screen.queryByLabelText('Adesso, 11:40')).toBeNull();
 
     await fireEvent.press(screen.getByTestId('settimana-giorno-2026-12-17'));
     expect(screen).toHaveSearchParams({ giorno: '2026-12-17', vista: 'giorno', barbiere: 'b1' });
-    expect(screen.getByText('Giovedì 17 dicembre')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Giovedì 17 dicembre' })).toBeOnTheScreen();
   });
 
   it('la lettura di un giorno solo non vale come settimana', async () => {
@@ -600,14 +610,14 @@ describe('agenda, vista Settimana', () => {
     finestraLarga(744, 2);
     await renderRouter(rotte, { initialUrl: '/agenda?vista=settimana' });
     expect(screen.queryByRole('tab', { name: 'Settimana' })).toBeNull();
-    expect(screen.getByText('Oggi · Giovedì 10 dicembre')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Giovedì 10 dicembre' })).toBeOnTheScreen();
   });
 
   it('sul telefono in verticale la settimana non c è: si vede il giorno', async () => {
     mockFascia.mockReturnValue('compatta');
     await renderRouter(rotte, { initialUrl: '/agenda?vista=settimana' });
     expect(screen.queryByRole('tab', { name: 'Settimana' })).toBeNull();
-    expect(screen.getByText('Oggi · Giovedì 10 dicembre')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Giovedì 10 dicembre' })).toBeOnTheScreen();
     expect(mockRichieste).not.toContainEqual({ dal: '2026-12-07', giorni: 7 });
   });
 });
@@ -649,7 +659,7 @@ describe('agenda, vista Elenco', () => {
     expect(screen.getByTestId('elenco-a1')).toBeOnTheScreen();
     expect(screen.queryByTestId('elenco-a2')).toBeNull();
     // La testata conta quelli mostrati, non tutto il salone.
-    expect(screen.getByText('1 appuntamento')).toBeOnTheScreen();
+    expect(screen.getByText('Oggi, 1 appuntamento')).toBeOnTheScreen();
   });
 
   it('un filtro sconosciuto nell indirizzo vale come "Tutti"', async () => {
@@ -678,7 +688,7 @@ describe('agenda, vista Elenco', () => {
     ).toBeTruthy();
     expect(screen.getByLabelText('12:00, Sara P., Barba, con Luigi, Annullato')).toBeTruthy();
     expect(screen.queryByTestId('elenco-a1')).toBeNull();
-    expect(screen.getByText('2 annullati')).toBeOnTheScreen();
+    expect(screen.getByText('Oggi, 2 annullati')).toBeOnTheScreen();
   });
 
   it('annullati: nessuno, poi errore con "Riprova"', async () => {
@@ -751,7 +761,7 @@ describe('agenda, vista Elenco', () => {
 
 it('chiuso un dettaglio aperto da un indirizzo, quello dell’agenda resta pulito (prova 0.3.0, P5)', async () => {
   await renderRouter(rotte, { initialUrl: '/agenda?id=c0000000-0000-4000-8000-000000000001' });
-  expect(await screen.findByRole('header', { name: 'Agenda.' })).toBeOnTheScreen();
+  expect(await screen.findByRole('header', { name: 'Giovedì 10 dicembre' })).toBeOnTheScreen();
   expect(screen).toHaveSearchParams({});
 });
 

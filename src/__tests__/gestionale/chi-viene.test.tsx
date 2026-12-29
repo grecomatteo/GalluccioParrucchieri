@@ -106,10 +106,10 @@ it('una lettera non cerca; dalla seconda cerca dopo 150 ms dall’ultima', async
   await avanza(100);
   expect(ricerche).toEqual(['Fra']);
   await aspetta();
-  expect(screen.getByText('…000 · 22 tagli')).toBeOnTheScreen();
+  expect(screen.getByText('22 tagli')).toBeOnTheScreen();
   // Le lettere cercate in oro, il resto no.
   expect(screen.getByText('Fra')).toHaveStyle({ color: tema.colori.oro });
-  expect(screen.getByLabelText('Franco D., …000 · 22 tagli')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Franco D., 22 tagli')).toBeOnTheScreen();
 });
 
 it('"Usa … come nome nuovo" sta sotto il campo, prima dei risultati: non si sposta quando cambiano', async () => {
@@ -207,14 +207,14 @@ it('sceglie un cliente: resta la card "Per …" con Cambia', async () => {
   await disegna(<Prova />);
   await scrivi('franco');
   await aspetta();
-  await fireEvent.press(screen.getByLabelText('Franco P., Senza app · …000 · 1 taglio'));
+  await fireEvent.press(screen.getByLabelText('Franco P., Senza app, 1 taglio'));
   expect(ultimaScelta).toEqual({
     tipo: 'senza_app',
     id: 'k1',
     nome: 'Franco P.',
-    riga: 'Senza app · …000 · 1 taglio',
+    riga: 'Senza app, 1 taglio',
   });
-  expect(screen.getByLabelText('Per Franco P., Senza app · …000 · 1 taglio')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Per Franco P., Senza app, 1 taglio')).toBeOnTheScreen();
   expect(screen.queryByLabelText('Chi viene')).toBeNull();
 });
 
@@ -260,5 +260,5 @@ it('errore della ricerca: "Riprova" rilegge', async () => {
   expect(volte).toBe(1);
   await fireEvent.press(screen.getByRole('button', { name: 'Riprova' }));
   await aspetta();
-  expect(screen.getByText('…000 · 22 tagli')).toBeOnTheScreen();
+  expect(screen.getByText('22 tagli')).toBeOnTheScreen();
 });

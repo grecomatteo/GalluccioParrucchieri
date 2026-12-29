@@ -378,20 +378,20 @@ describe('Santo patrono nei contatti', () => {
 });
 
 describe('Regole delle prenotazioni', () => {
-  it('mostra i valori, i limiti del database e il fuso in sola lettura', async () => {
+  it('mostra i valori, con i limiti solo quando si sbaglia', async () => {
     backend(() => ({ data: [], error: null }));
     await apri(<RegolePrenotazioni />);
-    expect(await screen.findByText('Europe/Rome')).toBeOnTheScreen();
+    await screen.findByText('Prenotare');
     expect(campo('Un orario ogni quanti minuti').props.value).toBe('15');
     expect(campo('Il giorno prima, a che ora').props.value).toBe('18:00');
-    expect(screen.getByText(/Da 5 a 60\./)).toBeOnTheScreen();
-    expect(screen.getByText(/Da 0 a 168\./)).toBeOnTheScreen();
+    expect(screen.queryByText(/Da 5 a 60/)).toBeNull();
+    expect(screen.queryByText('Europe/Rome')).toBeNull();
   });
 
   it('cambiare il passo avvisa che gli appuntamenti presi restano dove sono', async () => {
     backend(() => ({ data: [], error: null }));
     await apri(<RegolePrenotazioni />);
-    await screen.findByText('Europe/Rome');
+    await screen.findByText('Prenotare');
     expect(screen.queryByText(/restano dove sono/)).toBeNull();
     await fireEvent.changeText(campo('Un orario ogni quanti minuti'), '30');
     expect(screen.getByText(/restano dove sono/)).toBeOnTheScreen();
@@ -400,7 +400,7 @@ describe('Regole delle prenotazioni', () => {
   it('cambiare i promemoria avvisa che quelli già programmati restano', async () => {
     backend(() => ({ data: [], error: null }));
     await apri(<RegolePrenotazioni />);
-    await screen.findByText('Europe/Rome');
+    await screen.findByText('Prenotare');
     expect(screen.queryByText(/promemoria già/)).toBeNull();
     await fireEvent.changeText(campo('Il giorno prima, a che ora'), '19:00');
     expect(screen.getByText(/promemoria già/)).toBeOnTheScreen();
@@ -417,8 +417,8 @@ describe('Regole delle prenotazioni', () => {
     }));
     backend(update);
     await apri(<RegolePrenotazioni />);
-    await screen.findByText('Europe/Rome');
-    await fireEvent.changeText(campo('Fino a quante ore prima'), '24');
+    await screen.findByText('Prenotare');
+    await fireEvent.changeText(campo('Fino a quante ore prima, dall’app'), '24');
     await fireEvent.changeText(campo('Il giorno prima, a che ora'), '19');
     await fireEvent.press(screen.getByRole('button', { name: 'Salva' }));
     await waitFor(() => expect(router.back).toHaveBeenCalled());
@@ -432,10 +432,10 @@ describe('Regole delle prenotazioni', () => {
     const update = jest.fn(() => ({ data: [], error: null }));
     backend(update);
     await apri(<RegolePrenotazioni />);
-    await screen.findByText('Europe/Rome');
+    await screen.findByText('Prenotare');
     await fireEvent.changeText(campo('Un orario ogni quanti minuti'), '90');
-    await fireEvent.changeText(campo('Si prenota fino a quanti giorni avanti'), '1');
-    await fireEvent.changeText(campo('Almeno quanti minuti prima'), '2000');
+    await fireEvent.changeText(campo('Quanti giorni avanti si può prenotare'), '1');
+    await fireEvent.changeText(campo('Con quanti minuti di anticipo, almeno'), '2000');
     await fireEvent.press(screen.getByRole('button', { name: 'Salva' }));
     expect(await screen.findByText('Un numero da 5 a 60 minuti.')).toBeOnTheScreen();
     expect(screen.getByText(/meno dei giorni in cui si prenota/)).toBeOnTheScreen();
@@ -446,7 +446,7 @@ describe('Regole delle prenotazioni', () => {
 describe('righe di Salone', () => {
   it('Contatti, Regole e Chi può entrare si aprono', () => {
     const accese = vociSalone({ proprietario: true, barbiereId: null })
-      .flat()
+      .flatMap((g) => g.voci)
       .filter((v) => v.rotta)
       .map((v) => v.chiave);
     expect(accese).toEqual([
@@ -455,13 +455,13 @@ describe('righe di Salone', () => {
       'orari',
       'regole',
       'contatti',
-      'accessi',
-      'avvisi-telegram',
       'carta',
       'foto',
       'vetrina',
       'numeri',
+      'accessi',
       'calendari',
+      'avvisi-telegram',
       'account',
     ]);
   });

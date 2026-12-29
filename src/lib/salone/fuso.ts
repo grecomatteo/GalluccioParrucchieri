@@ -91,6 +91,12 @@ export function nomeMese(mese: number): string {
   return nomiMesi[mese - 1] ?? '';
 }
 
+/** "dic": le prime tre lettere del mese. */
+export const siglaMese = (mese: number) => nomeMese(mese).slice(0, 3);
+
+/** "Dicembre": per i nomi di giorni e mesi all'inizio di una riga. */
+export const conMaiuscola = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 /** "9:00", "17:30": 24 ore, ore senza zero davanti. */
 export function formattaOra(ore: number, minuti: number): string {
   return `${ore}:${String(minuti).padStart(2, '0')}`;

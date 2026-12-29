@@ -11,7 +11,7 @@ import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
 import { GruppoRighe, RigaDiElenco } from '@/components/riga';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Etichetta, Testo } from '@/components/testo';
+import { Testo, Titoletto } from '@/components/testo';
 import {
   descrizioneCalendario,
   tipiCalendario,
@@ -88,7 +88,7 @@ export function Calendari() {
       ) : null}
       {calendari.length > 0 ? (
         <View style={{ gap: tema.spazio.dentroUnGruppo }}>
-          <Etichetta accessibilityRole="header">Collegati</Etichetta>
+          <Titoletto>Collegati</Titoletto>
           <GruppoRighe testID="calendari-collegati">
             {calendari.map((c, i) => (
               <RigaDiElenco
@@ -105,9 +105,9 @@ export function Calendari() {
         </View>
       ) : null}
       <View style={{ gap: tema.spazio.dentroUnGruppo }}>
-        <Etichetta accessibilityRole="header">
+        <Titoletto>
           {calendari.length > 0 ? 'Collegane un altro' : 'Quale calendario usi?'}
-        </Etichetta>
+        </Titoletto>
         {!siPuo ? (
           <AvvisoInLinea tipo="informazione">
             Il tuo account non è collegato a un barbiere, quindi non ha appuntamenti da mostrare. Lo
@@ -140,9 +140,9 @@ export function Calendari() {
         )}
       </View>
       <Testo stile="secondario">
-        È di sola lettura: per spostare o annullare un appuntamento si usa l’agenda. Quando
-        aggiornarsi lo decide il calendario, e può passare anche un giorno: per gli orari di oggi
-        guarda l’agenda dell’app.
+        Nel calendario gli appuntamenti si guardano soltanto: per spostarli o annullarli usa
+        l’agenda. Il calendario può aggiornarsi anche il giorno dopo, quindi per gli orari di oggi
+        guarda l’agenda.
       </Testo>
 
       <PannelloDalBasso

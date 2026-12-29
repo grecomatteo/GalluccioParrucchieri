@@ -330,7 +330,6 @@ export function ModuloScritto({
           value={valori.settimane}
           onChangeText={(settimane) => cambia({ settimane }, 'settimane')}
           errore={errori.settimane}
-          aiuto={`Da ${limitiAvviso.settimaneAMano.min} a ${limitiAvviso.settimaneAMano.max}.`}
           keyboardType="number-pad"
           disattivato={fermo}
           testID="campo-settimane"

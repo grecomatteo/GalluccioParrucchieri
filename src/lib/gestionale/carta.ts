@@ -150,12 +150,12 @@ const una = (n: number, singolare: string, plurale: string) =>
 /** "14 clienti hanno già abbastanza timbri e ricevono subito il premio. 9 timbri in più…" */
 export function testoAnteprimaCarta({ conApp, senzaApp, persi }: AnteprimaCarta): string {
   const premi = conApp + senzaApp;
-  if (premi === 0) return 'Nessun cliente ha già abbastanza timbri: nessun premio nasce subito.';
+  if (premi === 0) return 'Nessun cliente ha già abbastanza timbri: nessuno sconto nasce subito.';
   const frasi = [
     una(
       premi,
-      'cliente ha già abbastanza timbri e riceve subito il premio.',
-      'clienti hanno già abbastanza timbri e ricevono subito il premio.',
+      'cliente ha già abbastanza timbri e riceve subito lo sconto.',
+      'clienti hanno già abbastanza timbri e ricevono subito lo sconto.',
     ),
   ];
   if (persi > 0) frasi.push(una(persi, 'timbro in più si perde.', 'timbri in più si perdono.'));
@@ -184,8 +184,8 @@ export function testoEsitoCarta(
   if (nati === attesi.conApp + attesi.senzaApp && persi === attesi.persi) return null;
   const premi =
     nati === 0
-      ? 'nessun cliente ha ricevuto il premio.'
-      : una(nati, 'cliente ha ricevuto il premio.', 'clienti hanno ricevuto il premio.');
+      ? 'nessun cliente ha ricevuto lo sconto.'
+      : una(nati, 'cliente ha ricevuto lo sconto.', 'clienti hanno ricevuto lo sconto.');
   const timbri = persi > 0 ? ` ${una(persi, 'timbro si è perso.', 'timbri si sono persi.')}` : '';
   return `Carta cambiata: ${premi}${timbri}`;
 }

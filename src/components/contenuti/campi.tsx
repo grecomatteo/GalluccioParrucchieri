@@ -9,7 +9,7 @@ import { GruppoScelte } from '@/components/gruppo-scelte';
 import { Icona } from '@/components/icona';
 import { Pillola } from '@/components/pillola';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Etichetta, Testo } from '@/components/testo';
+import { Testo, Titoletto } from '@/components/testo';
 import type { StatoInvio } from '@/lib/gestionale';
 import { tema } from '@/theme';
 
@@ -109,7 +109,7 @@ export function Domanda({
 }) {
   return (
     <View style={{ gap: tema.spazio.s }}>
-      <Etichetta>{titolo}</Etichetta>
+      <Titoletto>{titolo}</Titoletto>
       {children}
       {errore ? <AvvisoInLinea tipo="errore">{errore}</AvvisoInLinea> : null}
     </View>

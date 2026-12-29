@@ -98,15 +98,15 @@ export function anteprimaCollega(scheda: CartaCliente, account: CartaCliente): s
   if (premi > 0) {
     const inizio =
       account.pronti.length === 0
-        ? `Passa anche ${quanti(premi, 'premio pronto', 'premi pronti')}: la carta diventa piena.`
+        ? `Passa anche ${quanti(premi, 'sconto pronto', 'sconti pronti')}: la carta diventa piena.`
         : scheda.pronti.length === 0
           ? 'La sua carta è già piena.'
-          : `Le due carte sono piene: avrà ${premi} premi da usare, uno alla volta.`;
+          : `Le due carte sono piene: avrà ${premi} sconti da usare, uno alla volta.`;
     if (insieme === 0) return inizio;
     return `${inizio} ${insieme === 1 ? '1 timbro si perde.' : `${insieme} timbri si perdono.`}`;
   }
   if (insieme >= account.totale) {
-    return `La carta si riempie e il premio è pronto.${persi(insieme - account.totale)}`;
+    return `La carta si riempie e lo sconto è pronto.${persi(insieme - account.totale)}`;
   }
   return scheda.timbri === 0
     ? `La carta resta a ${insieme} su ${account.totale}.`
@@ -133,8 +133,8 @@ export function testoEsitoCollega(e: EsitoCollega | null, totale: number): strin
     e.premi === 0
       ? ` La carta è a ${e.timbri} su ${totale}.`
       : e.premi === 1
-        ? ' La carta è piena e il premio è pronto.'
-        : ` La carta è piena, con ${e.premi} premi da usare.`;
+        ? ' La carta è piena e lo sconto è pronto.'
+        : ` La carta è piena, con ${e.premi} sconti da usare.`;
   const andati =
     e.persi === 0
       ? ''
