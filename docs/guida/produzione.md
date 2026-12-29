@@ -162,9 +162,9 @@ Le email di Auth (codice di registrazione, recupero password, avvisi) partono da
 Le regole stanno nel database ([backend](backend.md#secondo-fattore-dello-staff-migrazione-0103)); qui i comandi, tutti con `sudo sh infra/scripts/secondo-fattore.sh`:
 
 - `stato`: se è obbligatorio e a quante persone dello staff manca.
-- `accendi`: **solo quando l'app ha la schermata che chiede il codice** (PR 5 della tappa 6) e tutti lo hanno attivato. Chi non lo ha si ritrova come un cliente finché non lo attiva. Se manca a qualcuno si rifiuta; `accendi anche-se-manca` lo accende lo stesso, ma finché quella persona non lo attiva può farlo al suo posto chi conosce la sua password. Toglie i telefoni e i calendari collegati dello staff: i telefoni tornano alla prossima apertura dell'app con il codice, i calendari si ricollegano a mano. Rifiuta se nessun proprietario lo ha attivato.
+- `accendi`: **solo quando tutti hanno sul telefono una versione dell'app con la schermata del codice** (dalla 0.6.0) e lo hanno attivato da Salone → Il mio account → Codice di accesso, meglio con un secondo telefono. Chi non lo ha si ritrova come un cliente finché non lo attiva. Se manca a qualcuno si rifiuta; `accendi anche-se-manca` lo accende lo stesso, ma finché quella persona non lo attiva può farlo al suo posto chi conosce la sua password. Toglie i telefoni e i calendari collegati dello staff: i telefoni tornano alla prossima apertura dell'app con il codice, i calendari si ricollegano a mano. Rifiuta se nessun proprietario lo ha attivato.
 - `spegni`: torna a bastare la password. È la via d'uscita se qualcosa va storto; vale subito.
-- `azzera <email>`: telefono perso o rubato. Vale per qualsiasi account, anche un proprietario. Per un barbiere lo farà il proprietario dal gestionale.
+- `azzera <email>`: telefono perso o rubato. Vale per qualsiasi account, anche un proprietario. Per un barbiere lo fa il proprietario dal gestionale (Chi può entrare → la persona → "Ha perso il telefono").
 - `blocca <email>`: come `azzera`, e in più nessuno può rientrare in quell'account, nemmeno con Google o Apple.
 - `sblocca <email>`: la persona può rientrare.
 

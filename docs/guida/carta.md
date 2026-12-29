@@ -20,12 +20,12 @@ Le stesse letture servono altrove: la riga nella [conferma della prenotazione](p
 
 A carta piena il cliente gira la carta e mostra il QR in salone. Le regole del database sono in [Backend](backend.md); qui c'è cosa fa l'app.
 
-| File                              | Cosa fa                                                                          |
-| --------------------------------- | -------------------------------------------------------------------------------- |
-| `src/lib/carta/codice.ts`         | Legge `mio_codice_premio()`, testo del QR, codice a gruppi e lettera per lettera |
-| `src/lib/carta/codice-premio.ts`  | `useCodicePremio(premio, rileggiCarta)`: quando chiedere, rinnovare e smettere   |
-| `src/components/carta/qr.tsx`     | Il QR: `uqr` calcola i quadratini, il disegno è un solo tracciato                |
-| `src/components/carta/codice.tsx` | Sotto la carta: codice, tempo che resta, "Riprova", "Mostra di nuovo"            |
+| File                              | Cosa fa                                                                           |
+| --------------------------------- | --------------------------------------------------------------------------------- |
+| `src/lib/carta/codice.ts`         | Legge `mio_codice_premio()`, testo del QR, codice a gruppi e lettera per lettera  |
+| `src/lib/carta/codice-premio.ts`  | `useCodicePremio(premio, rileggiCarta)`: quando chiedere, rinnovare e smettere    |
+| `src/components/carta/qr.tsx`     | Il QR sulla carta; il disegno è `src/components/qr/`, comune al codice di accesso |
+| `src/components/carta/codice.tsx` | Sotto la carta: codice, tempo che resta, "Riprova", "Mostra di nuovo"             |
 
 - **Si chiede solo con la carta girata e la scheda in vista**, non all'apertura. Ogni giro chiede un codice nuovo, che spegne quello di prima. Non si salva da nessuna parte (T1-22). Rigirandola in fretta vale la richiesta già partita: due insieme potrebbero arrivare al server in ordine inverso e lasciare a schermo un codice spento.
 - **Il tempo che resta** è `scade_il` meno `adesso`, tutte e due del server, contato da quando parte la richiesta. L'ora del telefono può essere sbagliata di un giorno; se viene corretta a codice aperto, al ritorno nell'app se ne prende uno nuovo. Con la rete lenta il codice sparisce un po' prima di scadere, mai dopo. Non si usa `src/lib/orologio.ts` perché sul sito non vede l'ora del server.

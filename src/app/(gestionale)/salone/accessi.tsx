@@ -12,10 +12,15 @@ import { GruppoRighe, RigaDiElenco } from '@/components/riga';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Testo, Titolo } from '@/components/testo';
 import { TitoloPagina } from '@/components/titolo-pagina';
-import { descrizionePersona, useAccessi, useSoloLettura } from '@/lib/gestionale';
+import {
+  descrizioneCodice,
+  descrizionePersona,
+  useAccessi,
+  useSoloLettura,
+} from '@/lib/gestionale';
 import { ColonnaGestionale } from '@/lib/navigazione/colonna-gestionale';
 import { SoloProprietario } from '@/lib/ruolo/guardie';
-import { metadatiPrivati } from '@/lib/salone';
+import { metadatiPrivati, useSalone } from '@/lib/salone';
 import { useSessione } from '@/lib/sessione';
 import { tema } from '@/theme';
 
@@ -45,6 +50,7 @@ export default function ChiPuoEntrare() {
 
 function Elenco() {
   const accessi = useAccessi();
+  const fuso = useSalone().data?.fuso;
   const soloLettura = useSoloLettura();
   const io = useSessione().sessione?.user.id ?? null;
 
@@ -72,7 +78,7 @@ function Elenco() {
               key={p.utenteId}
               testID={`persona-${p.utenteId}`}
               titolo={p.utenteId === io ? `${p.nome} (tu)` : p.nome}
-              sottotitolo={descrizionePersona(p)}
+              sottotitolo={`${descrizionePersona(p)}\n${descrizioneCodice(p, fuso)}`}
               icona={p.proprietario ? 'scudo' : 'forbici'}
               onPress={() =>
                 router.push({ pathname: '/salone/persona', params: { utente: p.utenteId } })

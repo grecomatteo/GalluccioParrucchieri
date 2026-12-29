@@ -40,6 +40,11 @@ describe('lettura del ruolo', () => {
       { proprietario: false, barbiere_id: 'b-dario' },
       { proprietario: false, barbiereId: 'b-dario' },
     ],
+    [
+      'staff che deve ancora scrivere il codice',
+      { proprietario: false, barbiere_id: null, manca_secondo_fattore: true },
+      { ...nessunRuolo, mancaCodice: true },
+    ],
     // Il database dice "nessuna scheda" anche per un barbiere disattivato o senza scheda.
     ['cliente o barbiere disattivato', { proprietario: false, barbiere_id: null }, nessunRuolo],
   ])('%s', async (_nome, riga, atteso) => {
@@ -90,6 +95,16 @@ describe('stato del ruolo', () => {
     expect(stato.stato).toBe('errore');
     if (stato.stato === 'errore') stato.riprova();
     expect(refetch).toHaveBeenCalled();
+  });
+
+  it('staff senza il codice: lo dice il database o la sessione, anche senza rete', () => {
+    const pronta = { ...lettura, data: { ...nessunRuolo, mancaCodice: true as const } };
+    const collegata = { caricamento: false, collegato: true };
+    expect(statoDelRuolo(collegata, pronta).stato).toBe('codice');
+    const senzaRete = { ...lettura, isError: true };
+    expect(statoDelRuolo({ ...collegata, serveCodice: true }, senzaRete).stato).toBe('codice');
+    // Uscito: niente codice da chiedere.
+    expect(statoDelRuolo({ ...collegata, collegato: false }, pronta).stato).toBe('visitatore');
   });
 
   it('una lettura di prima vale anche se la rilettura fallisce', () => {

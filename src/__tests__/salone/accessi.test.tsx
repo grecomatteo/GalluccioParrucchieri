@@ -9,11 +9,14 @@ import PersonaStaffPagina from '@/app/(gestionale)/salone/persona';
 import { creaClientDati } from '@/lib/dati/client';
 import {
   azzeraStatoRete,
+  dalGiorno,
+  descrizioneCodice,
   descrizionePersona,
   erroreAccessi,
   leggiAccessi,
   nomeAccesso,
   segnaEsitoLettura,
+  type PersonaStaff,
 } from '@/lib/gestionale';
 import { chiaviRuolo, useRuolo, type StatoRuolo } from '@/lib/ruolo';
 import { supabase } from '@/lib/supabase';
@@ -51,6 +54,7 @@ const staff = [
     proprietario: true,
     barbiere_id: 'b-luigi',
     barbiere: 'Luigi',
+    secondo_fattore_dal: '2027-01-02T23:30:00Z' as string | null,
   },
   {
     utente_id: 'u-dario',
@@ -60,6 +64,7 @@ const staff = [
     proprietario: false,
     barbiere_id: 'b-dario',
     barbiere: 'Dario',
+    secondo_fattore_dal: null,
   },
 ];
 const barbieri = [
@@ -70,11 +75,12 @@ const barbieri = [
 
 type Rpc = (r: Richiesta) => { data: unknown; error: unknown } | Promise<unknown>;
 
-function backend(rpc: { aggiungi?: Rpc; togli?: Rpc } = {}, persone = staff) {
+function backend(rpc: { aggiungi?: Rpc; togli?: Rpc; azzera?: Rpc } = {}, persone = staff) {
   const finto = clientFinto({
     'rpc:staff': { data: persone, error: null },
     barbieri: { data: barbieri, error: null },
     'rpc:aggiungi_staff': (rpc.aggiungi ?? (() => ({ data: 'u-nuovo', error: null }))) as never,
+    'rpc:azzera_secondo_fattore': (rpc.azzera ?? (() => ({ data: null, error: null }))) as never,
     'rpc:togli_staff': (rpc.togli ?? (() => ({ data: null, error: null }))) as never,
   });
   jest.mocked(supabase).mockReturnValue(finto.client);
@@ -149,11 +155,23 @@ describe('elenco', () => {
     backend();
     await apri(<ChiPuoEntrare />);
     expect(await screen.findByText('Luigi Galluccio (tu)')).toBeOnTheScreen();
-    expect(screen.getByText('Proprietario e barbiere\nluigi@example.com')).toBeOnTheScreen();
-    expect(screen.getByText('Barbiere\ndario@example.com')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Proprietario e barbiere\nluigi@example.com\nCon il codice di accesso'),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByText('Barbiere\ndario@example.com\nSenza codice di accesso'),
+    ).toBeOnTheScreen();
     await act(async () => segnaEsitoLettura({ message: 'TypeError: Network request failed' }));
     expect(screen.getByText(/Senza rete gli accessi/)).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Aggiungi una persona' })).toBeDisabled();
+  });
+
+  it('da quando c’è il codice, nel giorno del salone', () => {
+    const p = { codiceDal: '2027-01-02T23:30:00Z' } as PersonaStaff;
+    expect(descrizioneCodice(p, 'Europe/Rome')).toBe('Codice di accesso dal 3 gennaio 2027');
+    expect(dalGiorno('2027-03-01T10:00:00Z', 'Europe/Rome')).toBe('dal 1° marzo 2027');
+    expect(dalGiorno('2027-03-08T10:00:00Z', 'Europe/Rome')).toBe('dall’8 marzo 2027');
+    expect(dalGiorno('2027-03-11T10:00:00Z', 'Europe/Rome')).toBe('dall’11 marzo 2027');
   });
 
   it('la scheda si dice solo se ha un nome diverso', () => {
@@ -164,6 +182,7 @@ describe('elenco', () => {
       proprietario: false,
       barbiereId: 'b',
       barbiere: 'Enzo',
+      codiceDal: null,
     };
     expect(descrizionePersona(p)).toBe('Barbiere (scheda: Enzo)\nv@example.com');
     // "Luigi G." è la scheda di Luigi Galluccio; "Emanuele I." di "Emanuele" no.
@@ -440,5 +459,43 @@ describe('cambiare e togliere un accesso', () => {
     expect(await screen.findByText(/non ha più un accesso/)).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Torna a Chi può entrare' }));
     expect(router.replace).toHaveBeenCalledWith('/salone/accessi');
+  });
+});
+
+describe('un barbiere ha perso il telefono', () => {
+  it('si conferma, parte una richiesta sola e dice cosa fare dopo', async () => {
+    const azzera = jest.fn(() => ({ data: null, error: null }));
+    const { chiamate } = backend({ azzera });
+    await apriPersona('u-dario');
+    await fireEvent.press(await screen.findByTestId('telefono-perso'));
+    expect(azzera).not.toHaveBeenCalled();
+    const conferma = screen.getByTestId('conferma-telefono-perso');
+    await fireEvent.press(conferma);
+    await fireEvent.press(conferma);
+    expect(
+      await screen.findByText(/Rientra da “Password dimenticata” e collega/),
+    ).toBeOnTheScreen();
+    expect(azzera).toHaveBeenCalledTimes(1);
+    expect(chiamate).toContainEqual(
+      expect.objectContaining({
+        tabella: 'rpc:azzera_secondo_fattore',
+        argomenti: [{ utente: 'u-dario' }],
+      }),
+    );
+  });
+
+  it('diventato proprietario intanto: il database rifiuta e si legge chi chiamare', async () => {
+    backend({ azzera: rifiuto('proprietario_dal_server') });
+    await apriPersona('u-dario');
+    await fireEvent.press(await screen.findByTestId('telefono-perso'));
+    await fireEvent.press(screen.getByTestId('conferma-telefono-perso'));
+    expect(await screen.findByText(/lo fa chi gestisce l’app/)).toBeOnTheScreen();
+  });
+
+  it('per un proprietario il pulsante non c’è', async () => {
+    backend();
+    await apriPersona('u-luigi');
+    await screen.findByTestId('togli-accesso');
+    expect(screen.queryByTestId('telefono-perso')).toBeNull();
   });
 });

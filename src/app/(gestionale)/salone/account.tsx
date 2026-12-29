@@ -22,6 +22,7 @@ import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Testo, Titolo } from '@/components/testo';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import { eliminaAccount, type Esito } from '@/lib/accesso/azioni';
+import { telefoniDi } from '@/lib/accesso/secondo-fattore';
 import { ColonnaGestionale } from '@/lib/navigazione/colonna-gestionale';
 import { useProfilo, type Profilo } from '@/lib/profilo';
 import {
@@ -46,6 +47,12 @@ export function generateMetadata() {
 export function nomeRuolo(ruolo: Ruolo): string {
   if (ruolo.proprietario && ruolo.barbiereId) return 'Proprietario e barbiere';
   return ruolo.proprietario ? 'Proprietario' : 'Barbiere';
+}
+
+/** Dalla sessione, senza una lettura in più: l'elenco vero è nella sua pagina. */
+function statoCodice(telefoni: number): string {
+  if (telefoni === 0) return 'Non attivo: collega il telefono';
+  return telefoni === 1 ? 'Attivo su un telefono' : `Attivo su ${telefoni} telefoni`;
 }
 
 export default function IlMioAccount() {
@@ -127,6 +134,13 @@ export default function IlMioAccount() {
         ) : null}
 
         <GruppoRighe>
+          <RigaDiElenco
+            titolo="Codice di accesso"
+            sottotitolo={statoCodice(telefoniDi(sessione).length)}
+            icona="lucchetto"
+            onPress={() => router.push('/salone/codice')}
+            testID="codice-di-accesso"
+          />
           <RigaDiElenco
             titolo="Scarica i miei dati"
             sottotitolo={scarico ? 'Preparo il file…' : 'Un file con i tuoi dati salvati nell’app'}

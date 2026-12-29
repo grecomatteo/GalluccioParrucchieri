@@ -16,7 +16,7 @@ Il ruolo lo dice il database, con `mio_ruolo()` (migrazione 0030): se l'account 
 
 Il ruolo nell'app decide solo cosa mostrare: i permessi restano nel database (ADR 0002), che rilegge il ruolo a ogni richiesta. Un cliente che forzasse le schermate del gestionale non riceverebbe comunque nessun dato dello staff.
 
-Con il secondo fattore obbligatorio (migrazione 0103, spento finché non lo si accende dal server) uno dello staff entrato con la sola password riceve le stesse risposte di un cliente, e `mio_ruolo()` lo segnala con `manca_secondo_fattore`. L'app non usa ancora quella colonna: finché non c'è la schermata che chiede il codice (PR 5 della tappa 6) l'obbligo non va acceso, altrimenti lo staff vedrebbe solo il menu del cliente.
+Con il secondo fattore obbligatorio (migrazione 0103, spento finché non lo si accende dal server) uno dello staff entrato con la sola password riceve le stesse risposte di un cliente, e `mio_ruolo()` lo segnala con `manca_secondo_fattore`. L'app allora apre la schermata del [codice di accesso](accesso.md#codice-di-accesso-dello-staff) invece del gestionale.
 
 ### Quando si legge il ruolo
 
@@ -74,7 +74,7 @@ Una riga senza schermata è spenta: niente freccia e, sotto il titolo, "Arriva n
 
 ### Il mio account
 
-Nome e ruolo ("Proprietario e barbiere" per Luigi), notifiche dello staff, scarica i miei dati, informativa, termini, esci, elimina l'account.
+Nome e ruolo ("Proprietario e barbiere" per Luigi), notifiche dello staff, [codice di accesso](accesso.md#codice-di-accesso-dello-staff) (la riga dice se è attivo e con quanti telefoni), scarica i miei dati, informativa, termini, esci, elimina l'account.
 
 - **Notifiche** (PR 15b, T3-11): chi ha una colonna in agenda vede i due avvisi sui suoi clienti (vanno all'account collegato a un barbiere); il proprietario, anche senza scheda, vede "Promemoria di fine giornata" (`avvisi_staff_fine_giornata`, tappa 4). Stato del permesso del telefono (`StatoDelTelefono`, lo stesso componente del profilo del cliente, con testi suoi) e gli interruttori, accesi di partenza: "Nuove prenotazioni" (`avvisi_staff_prenotazioni`) e "Spostamenti e disdette" (`avvisi_staff_modifiche`). Si salvano con `useCambiaPreferenza` (un salvataggio alla volta, il valore mostrato è quello restituito dal database). Sul sito una nota: gli avvisi arrivano solo sull'app. Al proprietario i testi ricordano che il promemoria di fine giornata arriva anche per email. I due sui clienti sono solo notifica, mai email; il promemoria di fine giornata è notifica ed email. Come arrivano e cosa apre il tocco: [notifiche](notifiche.md).
 
@@ -241,6 +241,8 @@ Solo il proprietario (`SoloProprietario`): l'elenco (`salone/accessi.tsx`) e la 
 - **Conferme**: dare il ruolo di proprietario (a una persona nuova o a un barbiere) e smettere di esserlo da soli si confermano in un pannello dal basso, che dice cosa cambia (il proprietario può anche togliere l'accesso a chi glielo ha dato; chi lascia il ruolo lo riavrà solo da un altro proprietario).
 - **Una pagina per persona**: nel layout di Salone `persona` è singola per utente (`dangerouslySingular` con l'id), e il modulo ha la persona come chiave. Da "Collegata a Dario" si apre la pagina di Dario con i suoi valori, non quella di prima con le scelte fatte per un altro.
 - **Togliere**: "Togli l'accesso" chiede conferma in un pannello dal basso. L'account resta, come cliente; la scheda di barbiere resta al salone (decisione T3-15). Chi toglie il proprio accesso ("Togli il mio accesso") esce dal gestionale appena il ruolo si rilegge.
+- **Codice di accesso**: l'elenco e la pagina dicono da quando ogni persona lo ha ("Codice di accesso dal 3 dicembre 2026", "Senza codice di accesso"). Una data che la persona non riconosce vuol dire che lo ha attivato qualcun altro.
+- **"Ha perso il telefono"**, solo per un barbiere che ha il codice: dopo una conferma chiama `azzera_secondo_fattore`. La persona esce da tutti i dispositivi, la password non vale più e rientra da "Password dimenticata", poi collega il telefono nuovo. La conferma avverte di chiamare chi gestisce l'app se sul telefono perso c'è anche l'email aperta. Per un proprietario si fa dal server ([produzione](produzione.md#secondo-fattore-dello-staff)).
 - **Ultimo proprietario**: il database non lo toglie né lo fa diventare solo barbiere (`ultimo_proprietario`); l'app spiega di dare prima il ruolo a un'altra persona.
 - **Dopo ogni cambio** si rileggono l'elenco e il proprio ruolo. Una persona tolta nel frattempo da un altro proprietario (`non_trovato`) fa rileggere l'elenco; la sua pagina dice che non ha più un accesso e riporta all'elenco. Doppio tocco: una richiesta sola. Senza rete l'elenco si guarda e i pulsanti sono spenti.
 - **Privacy**: le email dello staff le vede solo il proprietario (`staff()` controlla il ruolo nel database); ogni aggiunta, cambio, rimozione, azzeramento del secondo fattore e blocco finisce nel registro `private.storico_staff` (24 mesi, decisione T3-13).

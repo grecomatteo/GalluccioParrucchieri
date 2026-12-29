@@ -30,6 +30,13 @@ type ModoInCorso = 'apple' | 'google' | null;
 
 const erroreDiRitorno = 'Accesso non completato. Riprova o scegli un altro modo.';
 
+/** Perché si è rimasti fuori: una parola fissa nell'indirizzo, mai un testo. */
+const motiviDiUscita: Partial<Record<string, string>> = {
+  sessione: 'La sessione è terminata: accedi di nuovo per continuare.',
+  codici:
+    'Troppi codici sbagliati. Per sicurezza ti abbiamo fatto uscire: riprova tra un quarto d’ora.',
+};
+
 // Nell'HTML statico: titolo e niente motori di ricerca (src/lib/navigazione/metadati.ts).
 export function generateMetadata() {
   return metadatiNascosti('Accedi');
@@ -101,7 +108,7 @@ export default function Benvenuto() {
   const soloEmail = !provider.apple && !provider.google;
 
   // Mandati qui da una schermata la cui sessione è finita (src/lib/accesso/uscita.ts).
-  const sessioneFinita = motivo === 'sessione' && !sessione;
+  const perche = !sessione && motivo ? motiviDiUscita[motivo] : undefined;
 
   return (
     <>
@@ -140,11 +147,7 @@ export default function Benvenuto() {
             <View style={{ alignItems: 'center', gap: tema.spazio.l }}>
               {configurato ? (
                 <>
-                  {sessioneFinita ? (
-                    <AvvisoInLinea tipo="informazione">
-                      La sessione è terminata: accedi di nuovo per continuare.
-                    </AvvisoInLinea>
-                  ) : null}
+                  {perche ? <AvvisoInLinea tipo="informazione">{perche}</AvvisoInLinea> : null}
                   {inAttesa ? (
                     <PulsanteInAttesa />
                   ) : soloEmail ? (
