@@ -36,10 +36,10 @@ export type Esito =
       rete?: true;
     };
 
-const OK: Esito = { ok: true };
+export const OK: Esito = { ok: true };
 const ANNULLATO: Esito = { ok: false, annullato: true, messaggio: '' };
 
-function fallito(errore: unknown): Esito {
+export function fallito(errore: unknown): Extract<Esito, { ok: false }> {
   const codice = (errore as { code?: unknown } | null)?.code;
   return {
     ok: false,

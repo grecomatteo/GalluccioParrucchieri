@@ -6,7 +6,8 @@ import { AccessibilityInfo } from 'react-native';
 
 import { clientFinto, type Esito } from '@/aiuti-test/client-supabase-finto';
 import { useAnnuncioCodice } from '@/components/carta/codice';
-import { QrSconto, tracciatoQr } from '@/components/carta/qr';
+import { QrSconto } from '@/components/carta/qr';
+import { tracciatoQr } from '@/components/qr';
 import {
   codiceAGruppi,
   codiceLetteraPerLettera,

@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { riprovaSeServe } from '@/lib/appuntamenti';
 import { chiaviRuolo } from '@/lib/ruolo';
+import { nomeMese, partiNelFuso } from '@/lib/salone/fuso';
 import { useSessione } from '@/lib/sessione';
 import { supabase, type ClientSupabase } from '@/lib/supabase';
 
@@ -23,6 +24,8 @@ export type PersonaStaff = {
   /** La scheda di barbiere collegata (anche per il proprietario che è anche barbiere). */
   barbiereId: string | null;
   barbiere: string | null;
+  /** Da quando entra con il codice di accesso (istante ISO); vuoto se non lo ha attivato. */
+  codiceDal: string | null;
 };
 
 export type SchedaBarbiere = { id: string; nome: string; attivo: boolean };
@@ -52,6 +55,19 @@ export function descrizionePersona(p: PersonaStaff): string {
   return `${ruolo}${scheda}\n${p.email}`;
 }
 
+/** "dal 3 gennaio 2027", "dall’8 gennaio 2027", "dal 1° gennaio 2027", nel calendario del salone. */
+export function dalGiorno(istante: string, fuso: string): string {
+  const { giorno, mese, anno } = partiNelFuso(new Date(istante), fuso);
+  const preposizione = giorno === 8 || giorno === 11 ? 'dall’' : 'dal ';
+  return `${preposizione}${giorno === 1 ? '1°' : giorno} ${nomeMese(mese)} ${anno}`;
+}
+
+/** Il codice di accesso di una persona. Senza il fuso (salone non ancora letto) manca la data. */
+export function descrizioneCodice(p: PersonaStaff, fuso: string | undefined): string {
+  if (!p.codiceDal) return 'Senza codice di accesso';
+  return fuso ? `Codice di accesso ${dalGiorno(p.codiceDal, fuso)}` : 'Con il codice di accesso';
+}
+
 export async function leggiAccessi(client: ClientSupabase): Promise<DatiAccessi> {
   const [staff, barbieri] = await Promise.all([
     client.rpc('staff'),
@@ -77,6 +93,7 @@ export async function leggiAccessi(client: ClientSupabase): Promise<DatiAccessi>
         proprietario: r.proprietario,
         barbiereId: r.barbiere_id,
         barbiere: r.barbiere,
+        codiceDal: r.secondo_fattore_dal ?? null,
       };
     }),
     schede: (barbieri.data ?? []).map((b) => ({ id: b.id, nome: b.nome.trim(), attivo: b.attivo })),
@@ -102,6 +119,15 @@ export async function aggiungiStaff(client: ClientSupabase, a: NuovoAccesso): Pr
 
 export async function togliStaff(client: ClientSupabase, utenteId: string): Promise<void> {
   const { error } = await client.rpc('togli_staff', { utente: utenteId });
+  if (error) throw error;
+}
+
+/**
+ * Per un barbiere che ha perso il telefono: via i telefoni dei codici, tutti gli accessi aperti e la
+ * password, tutto insieme. Rientra da "Password dimenticata".
+ */
+export async function azzeraCodice(client: ClientSupabase, utenteId: string): Promise<void> {
+  const { error } = await client.rpc('azzera_secondo_fattore', { utente: utenteId });
   if (error) throw error;
 }
 
@@ -147,6 +173,12 @@ export function erroreAccessi(
         null,
         'È l’unico proprietario.',
         'Prima dai il ruolo di proprietario a un’altra persona, poi cambia o togli questo.',
+      );
+    case 'proprietario_dal_server':
+      return testo(
+        null,
+        'Questa persona è un proprietario.',
+        'Per un proprietario lo fa chi gestisce l’app: chiamalo.',
       );
     case 'non_trovato':
       return {
@@ -223,4 +255,8 @@ export function useAggiungiStaff() {
 
 export function useTogliStaff() {
   return useModificaAccessi(togliStaff);
+}
+
+export function useAzzeraCodice() {
+  return useModificaAccessi(azzeraCodice);
 }

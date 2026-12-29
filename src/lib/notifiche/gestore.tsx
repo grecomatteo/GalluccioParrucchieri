@@ -87,7 +87,7 @@ export function GestoreNotifiche() {
   const staff =
     statoRuolo === 'staff'
       ? true
-      : statoRuolo === 'attesa' || statoRuolo === 'errore'
+      : statoRuolo === 'attesa' || statoRuolo === 'errore' || statoRuolo === 'codice'
         ? null
         : false;
 
@@ -104,8 +104,10 @@ export function GestoreNotifiche() {
   // altrimenti il postino crede attivo un telefono spento e non manda l'email (T2-11).
   const ultima = useRef<{ utente: string; quando: number } | null>(null);
   const permesso = useRef<StatoPermesso | null>(null);
+  // Prima del codice il database rifiuta il telefono dello staff: si registra appena scritto.
+  const aspettaCodice = statoRuolo === 'codice';
   useEffect(() => {
-    if (idUtente === null) {
+    if (idUtente === null || aspettaCodice) {
       ultima.current = null;
       return;
     }
@@ -137,7 +139,7 @@ export function GestoreNotifiche() {
       void client.invalidateQueries({ queryKey: chiaviMieiAvvisi.tutti }, { cancelRefetch: false });
     });
     return () => sotto.remove();
-  }, [idUtente, client]);
+  }, [idUtente, client, aspettaCodice]);
 
   useEffect(() => {
     const sotto = Notifications.addNotificationReceivedListener((notifica) => {

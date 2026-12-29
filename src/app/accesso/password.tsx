@@ -1,6 +1,7 @@
 // Password dimenticata: prima l'email, poi il codice arrivato per email e la nuova password.
 // Il codice vale una volta sola: dopo averlo verificato, un nuovo tentativo salva solo la password.
-import { Stack } from 'expo-router';
+// Allo staff con il codice di accesso attivo, tra i due passi si chiede anche quello.
+import { router, Stack } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 
 import { AvvisoInLinea } from '@/components/avviso';
@@ -9,6 +10,7 @@ import { Campo, type RiferimentoCampo } from '@/components/campo';
 import { CampoCodice, cifreCodice } from '@/components/campo-codice';
 import { SchermataModulo } from '@/components/modulo';
 import { Pulsante } from '@/components/pulsante';
+import { RichiestaCodice } from '@/components/secondo-fattore/richiesta';
 import { Testata } from '@/components/testata';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import { Testo, Titolo } from '@/components/testo';
@@ -19,6 +21,8 @@ import {
   emailPassataAllaRegistrazione,
 } from '@/lib/accesso/email-in-attesa';
 import { RigaNuovoCodice } from '@/lib/accesso/riga-nuovo-codice';
+import { telefoniDaChiedere, type TelefonoDeiCodici } from '@/lib/accesso/secondo-fattore';
+import { accessoDopoLaFine } from '@/lib/accesso/uscita';
 import { validaEmail, validaPassword } from '@/lib/accesso/validazione';
 import { useEsciDallAccesso } from '@/lib/navigazione/dopo-accesso';
 import { metadatiNascosti } from '@/lib/navigazione/metadati';
@@ -43,6 +47,8 @@ export default function PasswordDimenticata() {
   const [errore, setErrore] = useState<string | null>(null);
   const [informazione, setInformazione] = useState<string | null>(null);
   const [inCorso, setInCorso] = useState(false);
+  // I telefoni dei codici, quando prima di salvare serve anche quello (solo lo staff).
+  const [telefoni, setTelefoni] = useState<TelefonoDeiCodici[] | null>(null);
   const { rimasti, riparti } = useAttesa();
   const esciDallAccesso = useEsciDallAccesso();
   const campoPassword = useRef<RiferimentoCampo>(null);
@@ -98,10 +104,37 @@ export default function PasswordDimenticata() {
       }
       setCodiceVerificato(true);
     }
+    // Chi lavora in salone con il codice attivo: Auth cambia la password solo dopo quel codice.
+    const collegati = await telefoniDaChiedere();
+    if (collegati.length > 0) {
+      setInCorso(false);
+      return setTelefoni(collegati);
+    }
+    await salvaPassword();
+  }
+
+  async function salvaPassword() {
+    setInCorso(true);
     const esito = await cambiaPassword(password);
     if (esito.ok) return esciDallAccesso();
+    setTelefoni(null);
     setInCorso(false);
     setErrore(esito.messaggio);
+  }
+
+  if (telefoni) {
+    return (
+      <>
+        <Stack.Screen options={{ headerShown: false, title: 'Codice di accesso' }} />
+        <TitoloPagina titolo="Codice di accesso" />
+        <RichiestaCodice
+          telefoni={telefoni}
+          onSuperato={salvaPassword}
+          onUscito={() => router.replace(accessoDopoLaFine())}
+          altraAzione={{ titolo: 'Torna alla password', onPress: () => setTelefoni(null) }}
+        />
+      </>
+    );
   }
 
   const testata = (

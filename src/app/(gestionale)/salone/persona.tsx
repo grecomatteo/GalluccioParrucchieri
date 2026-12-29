@@ -22,7 +22,9 @@ import { TitoloPagina } from '@/components/titolo-pagina';
 import {
   erroreAccessi,
   useAccessi,
+  descrizioneCodice,
   useAggiungiStaff,
+  useAzzeraCodice,
   useSoloLettura,
   useTogliStaff,
   type DatiAccessi,
@@ -30,7 +32,7 @@ import {
 } from '@/lib/gestionale';
 import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
 import { SoloProprietario } from '@/lib/ruolo/guardie';
-import { metadatiPrivati } from '@/lib/salone';
+import { metadatiPrivati, useSalone } from '@/lib/salone';
 import { useSessione } from '@/lib/sessione';
 import { conPunto } from '@/lib/testi-comuni';
 import { tema } from '@/theme';
@@ -126,6 +128,10 @@ function Modulo({
   const [confermaRuolo, setConfermaRuolo] = useState<CambioDaConfermare | null>(null);
   const aggiungi = useAggiungiStaff();
   const togli = useTogliStaff();
+  const azzera = useAzzeraCodice();
+  const fuso = useSalone().data?.fuso;
+  const [telefonoPerso, setTelefonoPerso] = useState(false);
+  const [azzerato, setAzzerato] = useState(false);
   const soloLettura = useSoloLettura();
   const navigazione = useNavigation();
   // "Salva" e "Togli" si bloccano subito: un doppio tocco non manda due richieste.
@@ -238,11 +244,28 @@ function Modulo({
     }
   }
 
+  async function azzeraAccesso() {
+    // Anche mentre il pannello si chiude: un secondo tocco non ripete.
+    if (occupato.current || !persona || !telefonoPerso) return;
+    occupato.current = true;
+    setAvviso(null);
+    try {
+      await azzera.mutateAsync(persona.utenteId);
+      setAzzerato(true);
+    } catch (errore) {
+      const e = erroreAccessi(errore);
+      setAvviso(e.testo ? `${e.titolo} ${e.testo}` : e.titolo);
+    } finally {
+      setTelefonoPerso(false);
+      occupato.current = false;
+    }
+  }
+
   const titolo = persona ? conPunto(persona.nome) : 'Aggiungi una persona.';
   return (
     <SchermataModulo
       spazioInFondo={useSpazioSottoIlMenu()}
-      inFondoQuando={avviso ?? (cambiatoDaAltri || null)}
+      inFondoQuando={avviso ?? (cambiatoDaAltri || azzerato || null)}
       piede={
         <Pulsante
           titolo={persona ? 'Salva' : 'Dai l’accesso'}
@@ -255,7 +278,12 @@ function Modulo({
     >
       <View style={{ gap: tema.spazio.xs }}>
         <Titolo livello="m">{titolo}</Titolo>
-        {persona ? <Testo colore="testoSecondario">{persona.email}</Testo> : null}
+        {persona ? (
+          <View>
+            <Testo colore="testoSecondario">{persona.email}</Testo>
+            <Testo colore="testoSecondario">{descrizioneCodice(persona, fuso)}</Testo>
+          </View>
+        ) : null}
       </View>
 
       {persona ? null : (
@@ -361,7 +389,22 @@ function Modulo({
         </AvvisoInLinea>
       ) : null}
       {avviso ? <AvvisoInLinea>{avviso}</AvvisoInLinea> : null}
+      {azzerato && persona ? (
+        <AvvisoInLinea tipo="informazione">
+          {`Fatto: ${persona.nome} è fuori da ogni telefono. Rientra da “Password dimenticata” e collega il telefono nuovo.`}
+        </AvvisoInLinea>
+      ) : null}
 
+      {/* Per un proprietario lo fa chi gestisce il server: lo dice il database (0103). */}
+      {persona && !persona.proprietario && !sonoIo ? (
+        <Pulsante
+          titolo="Ha perso il telefono"
+          variante="secondario"
+          disattivato={soloLettura || aggiungi.isPending || togli.isPending}
+          onPress={() => setTelefonoPerso(true)}
+          testID="telefono-perso"
+        />
+      ) : null}
       {persona ? (
         <Pulsante
           titolo={sonoIo ? 'Togli il mio accesso' : 'Togli l’accesso'}
@@ -400,6 +443,37 @@ function Modulo({
           </View>
         </PannelloDalBasso>
       ) : null}
+
+      <PannelloDalBasso
+        visibile={telefonoPerso}
+        onChiudi={() => !azzera.isPending && setTelefonoPerso(false)}
+        chiudibile={!azzera.isPending}
+        titolo={`${persona?.nome ?? ''} ha perso il telefono?`}
+      >
+        <View style={{ gap: tema.spazio.m }}>
+          <Testo colore="testoSecondario">
+            Esce subito da tutti i telefoni e la sua password non vale più. Rientra da “Password
+            dimenticata”, poi collega il telefono nuovo. Appuntamenti e agenda restano come sono.
+          </Testo>
+          <Testo colore="testoSecondario">
+            Se sul telefono perso c’è anche la sua email aperta, prima chiama chi gestisce l’app:
+            chi lo trova potrebbe rifare la password.
+          </Testo>
+          <Pulsante
+            titolo="Sì, fallo uscire"
+            variante="pericolo"
+            inCaricamento={azzera.isPending}
+            onPress={() => void azzeraAccesso()}
+            testID="conferma-telefono-perso"
+          />
+          <Pulsante
+            titolo="No, torna indietro"
+            variante="secondario"
+            disattivato={azzera.isPending}
+            onPress={() => setTelefonoPerso(false)}
+          />
+        </View>
+      </PannelloDalBasso>
 
       <PannelloDalBasso
         visibile={confermaRuolo !== null}

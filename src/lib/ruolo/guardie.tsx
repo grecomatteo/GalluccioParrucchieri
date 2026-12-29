@@ -5,12 +5,14 @@
 import { Redirect, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState, type ReactNode } from 'react';
 
-import { accessoPerSessioneFinita, consumaUscitaVoluta } from '@/lib/accesso/uscita';
+import { accessoDopoLaFine, consumaUscitaVoluta } from '@/lib/accesso/uscita';
 
 import { useRuolo, type Ruolo } from './index';
 
 /** Dove arriva lo staff che apre una schermata del cliente (la Home, un appuntamento). */
 export const inizioGestionale = '/agenda';
+/** Dove lo staff scrive il codice, prima di tutto il resto. */
+export const paginaDelCodice = '/accesso/verifica';
 
 /**
  * Schermate del cliente: lo staff va all'agenda. Mentre il ruolo si legge, e se non si legge,
@@ -19,6 +21,7 @@ export const inizioGestionale = '/agenda';
 export function SoloCliente({ children }: { children: ReactNode }) {
   const ruolo = useRuolo();
   if (ruolo.stato === 'staff') return <Redirect href={inizioGestionale} />;
+  if (ruolo.stato === 'codice') return <Redirect href={paginaDelCodice} />;
   return children;
 }
 
@@ -33,7 +36,8 @@ type PropsSoloStaff = {
 /**
  * Il gestionale: chi non ha un ruolo (cliente, visitatore, account uscito o eliminato, barbiere
  * disattivato, ruolo tolto mentre l'app era aperta) va alla Home. Se la sessione dello staff
- * finisce da sola mentre lavora, va all'accesso, che dice perché.
+ * finisce da sola mentre lavora, va all'accesso, che dice perché. Chi deve ancora scrivere il
+ * codice va a scriverlo.
  */
 export function SoloStaff({ attesa, errore, children }: PropsSoloStaff) {
   const ruolo = useRuolo();
@@ -46,6 +50,8 @@ export function SoloStaff({ attesa, errore, children }: PropsSoloStaff) {
       return errore(ruolo.riprova);
     case 'staff':
       return children(ruolo.ruolo);
+    case 'codice':
+      return <Redirect href={paginaDelCodice} />;
     case 'visitatore':
       return eraDentro ? <SessioneFinita /> : <Redirect href="/" />;
     default:
@@ -54,13 +60,13 @@ export function SoloStaff({ attesa, errore, children }: PropsSoloStaff) {
 }
 
 /** Lo staff era dentro e la sessione non c'è più: alla Home se è uscito, se no all'accesso. */
-function SessioneFinita() {
+export function SessioneFinita() {
   const router = useRouter();
   // Come `Redirect`, solo quando il gestionale è in vista: chi sta leggendo una pagina pubblica
   // aperta sopra (l'informativa) ci resta, e trova l'accesso tornando indietro.
   useFocusEffect(
     useCallback(() => {
-      router.replace(consumaUscitaVoluta() ? '/' : accessoPerSessioneFinita);
+      router.replace(consumaUscitaVoluta() ? '/' : accessoDopoLaFine());
     }, [router]),
   );
   return null;
