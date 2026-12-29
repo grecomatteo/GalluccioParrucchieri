@@ -28,8 +28,11 @@ schemi=""
 for s in $NOSTRI; do schemi="$schemi --schema=$s"; done
 # Niente pipe: con /bin/sh l'esito di "a | b" è quello di b, e un dump interrotto
 # sembrerebbe riuscito. I file si comprimono solo dopo il controllo.
+# Le tabelle unlogged restano fuori: private.consegne_apple (0102) tiene per pochi minuti codici di
+# Apple in chiaro, che dopo un ripristino non servirebbero a niente.
 # shellcheck disable=SC2086
 $COMPOSE exec -T db pg_dump -U supabase_admin -h localhost -d postgres --data-only $schemi \
+  --no-unlogged-table-data \
   --exclude-table=auth.schema_migrations --exclude-table=storage.migrations > "$DEST/dati.sql"
 $COMPOSE exec -T db pg_dump -U supabase_admin -h localhost -d postgres --schema-only > "$DEST/schema.sql"
 # Lo schema da cui vengono i dati: ripristina.sh accetta solo un database con le stesse migrazioni.

@@ -41,14 +41,14 @@ export type ConfigurazioneEmail = {
   sito: string | null;
 };
 
-type Ambiente = Record<string, string | undefined>;
+export type Ambiente = Record<string, string | undefined>;
 
 export class ErroreConfigurazione extends Error {
   override name = 'ErroreConfigurazione';
 }
 
 /** Legge un segreto da NOME_FILE (preferito) o da NOME. */
-function segreto(env: Ambiente, nome: string, leggi: (percorso: string) => string): string {
+export function segreto(env: Ambiente, nome: string, leggi: (percorso: string) => string): string {
   const percorso = env[`${nome}_FILE`];
   let valore: string | undefined;
   if (percorso) {

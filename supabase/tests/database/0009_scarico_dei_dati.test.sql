@@ -73,7 +73,7 @@ select tests.come(:'nuova');
 create temp table scarico_nuova as select public.esporta_miei_dati() as j;
 select tests.come_amministratore();
 select is((select array_agg(k order by k) from scarico_nuova, jsonb_object_keys(j) k),
-  array['account', 'appuntamenti', 'appuntamenti_fissi', 'avvisi_ricevuti', 'avvisi_telegram', 'avviso_inattivita', 'calendari_collegati', 'carta', 'consensi', 'dispositivi', 'fuso_orario', 'generato_il', 'messaggi',
+  array['accesso_apple', 'account', 'appuntamenti', 'appuntamenti_fissi', 'avvisi_ricevuti', 'avvisi_telegram', 'avviso_inattivita', 'calendari_collegati', 'carta', 'consensi', 'dispositivi', 'fuso_orario', 'generato_il', 'messaggi',
         'modi_di_accesso', 'permessi_segnati', 'profilo', 'registro_accessi', 'registro_accessi_staff', 'registro_carte', 'registro_modifiche', 'ruoli_nel_salone', 'scheda_barbiere', 'sessioni_aperte',
         'ultimi_auguri_il', 'versione'],
   'le sezioni del file sono sempre queste (formato versione 3, migrazioni 0022, 0023, 0029, 0030, 0032, 0036, 0037, 0049, 0053, 0080, 0082, 0083 e 0088)');

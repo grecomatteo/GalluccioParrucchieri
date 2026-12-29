@@ -1528,6 +1528,8 @@ const schermate = [
   { nome: 'profilo', percorso: '/profilo', cliente: true },
   { nome: 'profilo-caricamento', percorso: '/profilo', cliente: true, stato: 'attesa' },
   { nome: 'profilo-elimina', percorso: '/profilo', cliente: true, azione: apriEliminazione },
+  // Chi entrava con Apple senza che si possa revocare: l'avviso più lungo della Home.
+  { nome: 'home-eliminato-apple', percorso: '/profilo', cliente: true, azione: eliminaConApple },
   { nome: 'dati-personali', percorso: '/profilo/dati', cliente: true },
   { nome: 'profilo-notifiche', percorso: '/profilo/notifiche', cliente: true },
   {
@@ -2572,6 +2574,13 @@ async function apriEliminazione(pagina) {
   await pagina.waitForTimeout(600);
 }
 
+async function eliminaConApple(pagina) {
+  await apriEliminazione(pagina);
+  await pagina.getByRole('button', { name: /^Sì/ }).click();
+  await pagina.getByText(/Accedi con Apple/).waitFor();
+  await pagina.waitForTimeout(600);
+}
+
 async function confermaProprietario(pagina) {
   await pagina.getByRole('radio', { name: /Proprietario/ }).click();
   await pagina.getByRole('button', { name: 'Salva' }).click();
@@ -3390,6 +3399,7 @@ async function backendFinto(contesto, stato, ruolo, inSospeso) {
         400,
       );
     }
+    if (tabella === 'rpc/elimina_account') return rispondiJson(route, 'apple_a_mano');
     if (tabella === 'rpc/salva_servizio') {
       return rispondiJson(
         route,

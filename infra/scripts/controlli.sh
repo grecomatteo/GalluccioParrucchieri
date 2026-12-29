@@ -10,6 +10,13 @@
 #   errori_app  tanti errori dell'app negli ultimi 15 minuti (ERRORI_APP_SOGLIA, predefinita 5:
 #               arrivano solo se la persona tocca "Segnala il problema", quindi cinque sono tante;
 #               registro della migrazione 0101, senza quelli dei telefoni senza rete)
+#   segreto_apple  il segreto di Apple per Auth scade entro 30 giorni o è già scaduto
+#               (SUPABASE_AUTH_EXTERNAL_APPLE_SECRET, dura al massimo sei mesi)
+#   apple_revoche    un account eliminato da più di un giorno è ancora collegato ad Apple (0102)
+#   apple_senza_chiave  chi è entrato con Apple negli ultimi sette giorni non si potrà revocare
+#               (APPLE_SENZA_CHIAVE persone, predefinita 3; si chiude sotto la metà)
+#   apple_conteggio  il database risponde ma il conteggio di Apple no. Questo giro toglie anche i
+#               valori di Apple in chiaro scaduti, che con il postino fermo resterebbero
 #   errori_difetti   difetti sicuri dell'app nelle ultime 24 ore, anche pochi (ERRORI_APP_DIFETTI,
 #               predefinita 5). Questi due si chiudono sotto la metà della soglia: niente altalena
 #   errori_pieno     il registro degli errori ha finito il posto del giorno e non vede più niente
@@ -43,6 +50,7 @@ DISCO="${CONTROLLI_DISCO:-/}"
 CODA_MINUTI="${CODA_MINUTI:-15}"
 ERRORI_APP_SOGLIA="${ERRORI_APP_SOGLIA:-5}"
 ERRORI_APP_DIFETTI="${ERRORI_APP_DIFETTI:-5}"
+APPLE_SENZA_CHIAVE="${APPLE_SENZA_CHIAVE:-3}"
 RIPETI_SECONDI=21600
 # Un problema del salone è chiuso dopo 15 minuti di calma: niente raffiche "ferme / ripartite".
 CALMA_SECONDI=900
@@ -62,6 +70,7 @@ case "$QUOTA" in '' | *[!0-9]* | 0) echo "SWEEGO_EMAIL_AL_GIORNO deve essere un 
 case "$CODA_MINUTI" in '' | *[!0-9]*) echo "CODA_MINUTI deve essere un intero: '$CODA_MINUTI'" >&2; exit 1 ;; esac
 case "$ERRORI_APP_SOGLIA" in '' | *[!0-9]* | 0) echo "ERRORI_APP_SOGLIA deve essere un intero positivo: '$ERRORI_APP_SOGLIA'" >&2; exit 1 ;; esac
 case "$ERRORI_APP_DIFETTI" in '' | *[!0-9]* | 0) echo "ERRORI_APP_DIFETTI deve essere un intero positivo: '$ERRORI_APP_DIFETTI'" >&2; exit 1 ;; esac
+case "$APPLE_SENZA_CHIAVE" in '' | *[!0-9]* | 0) echo "APPLE_SENZA_CHIAVE deve essere un intero positivo: '$APPLE_SENZA_CHIAVE'" >&2; exit 1 ;; esac
 for _ora in "$SILENZIO_DALLE" "$SILENZIO_ALLE"; do
   printf '%s' "$_ora" | grep -Eqx '[0-9]|1[0-9]|2[0-3]' ||
     { echo "AVVISI_SILENZIO_DALLE e AVVISI_SILENZIO_ALLE devono essere ore da 0 a 23: '$_ora'" >&2; exit 1; }
@@ -410,6 +419,42 @@ else
   fi
 fi
 
+# 2c. Segreto di Apple per Auth: un JWT, la scadenza è nel secondo pezzo. Scaduto, nessuno entra più
+#     con Apple da Android e dal sito. Il postino ne firma uno suo a ogni chiamata e non c'entra.
+segreto_apple="$(valore_env "$ENV_FILE" SUPABASE_AUTH_EXTERNAL_APPLE_SECRET)"
+if [ -n "$segreto_apple" ]; then
+  corpo="$(printf '%s' "$segreto_apple" | cut -d. -f2 | tr '_-' '/+')"
+  while [ $((${#corpo} % 4)) -ne 0 ]; do corpo="$corpo="; done
+  scade="$(printf '%s' "$corpo" | base64 -d 2>/dev/null |
+    sed -n 's/.*"exp"[[:space:]]*:[[:space:]]*\([0-9][0-9]*\).*/\1/p' || true)"
+  if [ -z "$scade" ]; then
+    problema segreto_apple "non riesco a leggere la scadenza del segreto di Apple (SUPABASE_AUTH_EXTERNAL_APPLE_SECRET). Va rifatto: 'Accendere Apple' in docs/guida/accesso.md."
+  elif [ "$scade" -le "$ora" ]; then
+    problema segreto_apple "il segreto di Apple è scaduto: da Android e dal sito non si entra con Apple. Come rifarlo: 'Accendere Apple' in docs/guida/accesso.md."
+  elif [ $((scade - ora)) -lt 2592000 ]; then
+    problema segreto_apple "il segreto di Apple scade tra $(((scade - ora) / 86400)) giorni. Come rifarlo: 'Accendere Apple' in docs/guida/accesso.md."
+  fi
+fi
+
+# 2d. Accesso Apple (0102): "<revoche ferme> <persone senza chiave>". Si contano le righe e non gli
+#     errori del postino, che con Apple spento non ne scrive. La stessa funzione toglie i valori in
+#     chiaro scaduti.
+GUIDA_APPLE="Cosa fare: 'Se la revoca Apple non riesce' in docs/guida/produzione.md."
+if apple="$(sql "select revoche_ferme || ' ' || senza_chiave from private.stato_accesso_apple()")" &&
+  printf '%s' "$apple" | grep -Eqx '[0-9]+ [0-9]+'; then
+  [ "${apple% *}" -eq 0 ] ||
+    problema apple_revoche "account eliminati da più di un giorno e ancora collegati ad Apple: ${apple% *}. Dopo 30 giorni non si potranno più scollegare. $GUIDA_APPLE"
+  [ "${apple#* }" -lt "$(soglia_di apple_senza_chiave "$APPLE_SENZA_CHIAVE")" ] ||
+    problema apple_senza_chiave "${apple#* } persone entrate con Apple in sette giorni senza la chiave per scollegarle quando eliminano l'account. $GUIDA_APPLE"
+else
+  presenti="${presenti}apple_revoche apple_senza_chiave "
+  if [ -n "$database_giu" ]; then
+    presenti="${presenti}apple_conteggio "
+  else
+    problema apple_conteggio "il database risponde ma il conteggio dell'accesso Apple no: manca la migrazione 0102 o è cambiata private.stato_accesso_apple."
+  fi
+fi
+
 # 3. Spazio su disco.
 usato="$(df -P "$DISCO" | awk 'NR == 2 { sub("%", "", $5); print $5 }')"
 case "$usato" in
@@ -453,6 +498,10 @@ for file in "$STATO"/*; do
     coda) a_posto "la coda dei messaggi è di nuovo in pari" ;;
     email) a_posto "è cominciato un giorno nuovo per la quota delle email" ;;
     errori_app) a_posto "gli errori dell'app sono tornati pochi" ;;
+    apple_revoche) a_posto "nessun account eliminato è rimasto collegato ad Apple" ;;
+    apple_senza_chiave) a_posto "chi entra con Apple ha di nuovo la chiave per scollegarlo" ;;
+    apple_conteggio) a_posto "il conteggio dell'accesso Apple funziona di nuovo" ;;
+    segreto_apple) a_posto "il segreto di Apple è stato rinnovato" ;;
     errori_difetti) a_posto "i difetti dell'app nelle ultime 24 ore sono tornati pochi" ;;
     errori_pieno) a_posto "il registro degli errori dell'app ha di nuovo posto" ;;
     errori_conteggio) a_posto "il conteggio degli errori dell'app funziona di nuovo" ;;
