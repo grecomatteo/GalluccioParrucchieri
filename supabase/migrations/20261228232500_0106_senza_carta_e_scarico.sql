@@ -8,6 +8,11 @@
 -- Una persona senza carta è una scheda senza riga in public.carte: le funzioni qui sotto non la danno
 -- più per scontata. Chi ha l'app ha sempre la carta: fa parte del servizio, e va via con l'account.
 
+-- Tre schermate nate dopo la 0101, che nel registro degli errori finivano in "altra".
+alter type public.schermata_app add value if not exists '/accesso/verifica';
+alter type public.schermata_app add value if not exists '/salone/codice';
+alter type public.schermata_app add value if not exists '/salone/codice/nuovo';
+
 alter table public.clienti_senza_app add column senza_carta_dal timestamptz;
 comment on column public.clienti_senza_app.senza_carta_dal is
   '0106: da quando la persona non vuole la carta fedeltà; vuota = ha la carta.';
@@ -556,9 +561,12 @@ security definer
 set search_path = ''
 as $$
 declare
-  dati jsonb := private.esporta_miei_dati_base();
+  dati jsonb;
   utente uuid := (select auth.uid());
 begin
+  -- Per lo staff il file contiene anche il lavoro nel salone (0103).
+  perform private.richiedi_sessione_piena();
+  dati := private.esporta_miei_dati_base();
   return dati || jsonb_build_object(
     'modifiche_ai_miei_appuntamenti', coalesce((
       select jsonb_agg(jsonb_build_object(
@@ -590,6 +598,15 @@ begin
       from public.avvisi_ricevuti r where r.cliente_id = utente), '[]'),
     'calendari_collegati', coalesce((
       select jsonb_agg(private.calendario_json(c) - 'id' order by c.creato_il, c.id)
-      from private.calendari_collegati c where c.persona_id = utente), '[]'));
+      from private.calendari_collegati c where c.persona_id = utente), '[]'),
+    'accesso_apple', coalesce((
+      select jsonb_agg(jsonb_build_object('da', k.origine, 'chiave_per_revocare_dal', k.salvata_il)
+        order by k.origine)
+      from private.chiavi_apple k where k.utente_id = utente), '[]'),
+    -- Mai il segreto: è una credenziale.
+    'secondo_fattore', coalesce((
+      select jsonb_agg(jsonb_build_object('nome', f.friendly_name, 'tipo', f.factor_type,
+          'attivo', f.status = 'verified', 'creato_il', f.created_at) order by f.created_at, f.id)
+      from auth.mfa_factors f where f.user_id = utente), '[]'));
 end;
 $$;

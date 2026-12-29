@@ -1677,7 +1677,10 @@ export type Database = {
         | '/salone/vetrina/ordine'
         | '/salone/vetrina/reparti'
         | '/termini'
-        | '/vetrina';
+        | '/vetrina'
+        | '/accesso/verifica'
+        | '/salone/codice'
+        | '/salone/codice/nuovo';
       stato_appuntamento: 'prenotato' | 'annullato' | 'svolto' | 'mancato';
       stato_avviso: 'programmato' | 'in_invio' | 'inviato' | 'annullato' | 'non_inviato';
       stato_premio: 'pronto' | 'usato' | 'tolto';
@@ -1898,6 +1901,9 @@ export const Constants = {
         '/salone/vetrina/reparti',
         '/termini',
         '/vetrina',
+        '/accesso/verifica',
+        '/salone/codice',
+        '/salone/codice/nuovo',
       ],
       stato_appuntamento: ['prenotato', 'annullato', 'svolto', 'mancato'],
       stato_avviso: ['programmato', 'in_invio', 'inviato', 'annullato', 'non_inviato'],

@@ -5,7 +5,7 @@
 begin;
 \ir ../aiuti.psql
 
-select plan(185);
+select plan(186);
 
 select tables_are('public', array[
   'appuntamenti', 'avvisi', 'avvisi_automatici', 'avvisi_ricevuti', 'barbieri', 'barbieri_servizi', 'carte', 'categorie', 'chiusure', 'clienti_senza_app', 'dispositivi_notifiche', 'impostazioni_salone', 'lavori',
