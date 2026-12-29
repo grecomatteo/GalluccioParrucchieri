@@ -231,7 +231,7 @@ Oggi un errore diventa una frase per il cliente e non lascia traccia (T1-16). Pr
 - Intestazioni di sicurezza: politica dei contenuti senza origini in più, niente inclusione in altri siti, HTTPS obbligatorio.
 - **Prima dell'apertura** il sito è online, perché serve per aprire gli account, ma con contatti veri, nessun prezzo inventato e **prenotazioni chiuse**. Dall'invio agli store ci sono anche listino e orari veri: chi rivede non deve trovare un salone vuoto.
 - I motori di ricerca vedono Home, lavori, vetrina e pagine legali. Gestionale, accesso e profilo no.
-- I testi delle email di Auth si servono dal sito, in italiano e con il nostro aspetto.
+- I testi delle email di Auth, in italiano e con il nostro aspetto, si servono dal gateway interno: se dipendessero dal sito, un suo guasto fermerebbe registrazioni e password dimenticate.
 
 ### App da installare
 
