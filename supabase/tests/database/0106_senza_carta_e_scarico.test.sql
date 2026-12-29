@@ -7,7 +7,7 @@ select tests.svuota_salone();
 delete from public.clienti_senza_app;
 update public.impostazioni_salone set carta_timbri = 4, giorni_conferma = 7, fuso_orario = 'Europe/Rome';
 
-select plan(39);
+select plan(44);
 
 create function pg_temp.errore(comando text)
 returns text
@@ -130,6 +130,33 @@ select ok((select (j #>> '{carta,timbri}')::int = 0 and j -> 'senza_carta_dal' =
            from public.salone_carta_senza_app(:'gino', true) j), 'la carta riparte da zero');
 select public.salone_muovi_timbri(:'gino', 1, gen_random_uuid());
 select is((public.salone_carta_senza_app(:'gino', true) #>> '{carta,timbri}')::int, 1, 'dirlo due volte non la azzera');
+
+-- Riempire le carte non ridà i tagli di prima a una carta ripartita da zero (la scheda è più vecchia
+-- della carta), ma quelli mancanti di una carta normale sì.
+select tests.come_amministratore();
+update public.clienti_senza_app set creato_il = now() - interval '10 days' where id = :'gino';
+insert into public.appuntamenti (barbiere_id, cliente_senza_app_id, servizio_id, periodo, prezzo_centesimi, stato, confermato_il)
+values (:'marco', :'piero', :'taglio', tstzrange(now() - interval '4 days', now() - interval '4 days' + interval '30 minutes'), 1800, 'svolto', now())
+returning id as di_piero \gset
+delete from private.movimenti_carta where appuntamento_id = :'di_piero';
+update public.carte set timbri = 0 where cliente_senza_app_id = :'piero';
+select private.riempi_carte();
+select is((select timbri::int from public.carte where cliente_senza_app_id = :'gino'), 1, 'riempire le carte non ridà i timbri di prima del no');
+select is((select timbri::int from public.carte where cliente_senza_app_id = :'piero'), 1, 'e dà quelli che mancano agli altri');
+
+-- Tre persone di tre anni fa, senza appuntamenti: chi ha appena detto di no resta, con il suo no.
+insert into public.clienti_senza_app (nome, creato_il) values ('Detto di no', now() - interval '3 years') returning id as no_oggi \gset
+insert into public.clienti_senza_app (nome, creato_il, senza_carta_dal)
+values ('No vecchio', now() - interval '3 years', now() - interval '25 months') returning id as no_vecchio \gset
+insert into public.clienti_senza_app (nome, creato_il) values ('Mai tornato', now() - interval '3 years') returning id as mai \gset
+select tests.come(:'luigi');
+select public.salone_carta_senza_app(:'no_oggi', false);
+select tests.come_amministratore();
+select private.pulisci_clienti_senza_app();
+select ok((select senza_carta_dal is not null from public.clienti_senza_app where id = :'no_oggi'), 'la pulizia tiene chi ha detto di no da poco');
+select ok(not exists (select 1 from public.clienti_senza_app where id = :'no_vecchio'), 'dopo 24 mesi dal no va via');
+select ok(not exists (select 1 from public.clienti_senza_app where id = :'mai'), 'gli altri vanno via come prima');
+select tests.come(:'luigi');
 
 -- Toglie la carta e poi arriva sull'app: il collegamento riesce, con la carta dell'account.
 select public.salone_carta_senza_app(:'gino', false);

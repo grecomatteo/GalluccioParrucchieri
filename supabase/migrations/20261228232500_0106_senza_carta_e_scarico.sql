@@ -105,7 +105,8 @@ begin
 end;
 $$;
 
--- Riempire le carte non la ridà a chi non la vuole.
+-- Riempire le carte non la ridà a chi non la vuole, e non ridà i timbri vecchi a una carta che è
+-- ripartita da zero: quella nasce dopo la scheda, le altre nello stesso istante.
 create or replace function private.riempi_carte()
 returns integer
 language plpgsql
@@ -114,18 +115,25 @@ set search_path = ''
 as $$
 declare
   a record;
+  nuove uuid[];
   dati integer := 0;
 begin
   insert into public.carte (cliente_id)
   select p.id from public.profili p order by p.creato_il, p.id on conflict do nothing;
-  insert into public.carte (cliente_senza_app_id)
-  select k.id from public.clienti_senza_app k where k.senza_carta_dal is null order by k.creato_il, k.id on conflict do nothing;
+  with create_ora as (
+    insert into public.carte (cliente_senza_app_id)
+    select k.id from public.clienti_senza_app k where k.senza_carta_dal is null order by k.creato_il, k.id
+    on conflict do nothing returning id
+  )
+  select coalesce(array_agg(n.id), '{}') into nuove from create_ora n;
 
   for a in
     select x.id, c.id as carta
     from public.appuntamenti x
     join public.carte c on c.cliente_id = x.cliente_id or c.cliente_senza_app_id = x.cliente_senza_app_id
+    left join public.clienti_senza_app k on k.id = c.cliente_senza_app_id
     where x.stato = 'svolto'
+      and (k.id is null or c.id = any (nuove) or c.creata_il <= k.creato_il or upper(x.periodo) > c.creata_il)
       and not exists (select 1 from private.movimenti_carta m
                       where m.appuntamento_id = x.id and m.tipo = 'taglio' and m.annullato_il is null)
     order by lower(x.periodo), x.id
@@ -134,6 +142,92 @@ begin
     dati := dati + 1;
   end loop;
   return dati;
+end;
+$$;
+
+-- Chi dice di no alla carta è venuto in salone: conta come ultima visita. I timbri che lo dicevano
+-- sono appena stati cancellati, e senza questo la pulizia della notte toglierebbe la persona con il
+-- suo no. Il resto è dalla 0068.
+create or replace function private.pulisci_clienti_senza_app()
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  tolte integer;
+  candidate uuid[];
+begin
+  -- La prima istruzione sceglie e blocca le candidate, con una passata sola sugli appuntamenti
+  -- raggruppati (una lettura per scheda costava secondi quando una scheda ne ha migliaia). La
+  -- seconda ricontrolla con una fotografia nuova: un appuntamento confermato tra la fotografia
+  -- della prima e il suo lock non si vedrebbe, e la scheda sparirebbe lasciandolo senza nome.
+  -- Dopo il lock nessun nuovo appuntamento può più agganciarsi (la chiave esterna aspetta).
+  with ultimi as (
+    select a.cliente_senza_app_id as id, max(upper(a.periodo)) as fine
+    from public.appuntamenti a
+    where a.cliente_senza_app_id is not null
+    group by a.cliente_senza_app_id
+  ), vive as (
+    select c.cliente_senza_app_id as id
+    from public.carte c join private.movimenti_carta m on m.carta_id = c.id
+    where c.cliente_senza_app_id is not null
+      and m.tipo in ('a_mano', 'premio_usato') and m.creato_il >= now() - interval '24 months'
+    union all
+    select c.cliente_senza_app_id
+    from public.carte c join public.premi r on r.carta_id = c.id
+    where c.cliente_senza_app_id is not null and r.usato_il >= now() - interval '24 months'
+    union all
+    select k.id from public.clienti_senza_app k where k.senza_carta_dal >= now() - interval '24 months'
+  )
+  select coalesce(array_agg(v.id), '{}') into candidate
+  from (
+    select s.id
+    from public.clienti_senza_app s
+    left join ultimi u on u.id = s.id
+    where coalesce(u.fine, s.creato_il) < now() - interval '24 months'
+      and not exists (select 1 from vive v where v.id = s.id)
+    order by s.id
+    limit 1000
+    for update of s skip locked
+  ) v;
+
+  with ultimi as (
+    select a.cliente_senza_app_id as id, max(upper(a.periodo)) as fine
+    from public.appuntamenti a
+    where a.cliente_senza_app_id = any (candidate)
+    group by a.cliente_senza_app_id
+  ), vive as (
+    select c.cliente_senza_app_id as id
+    from public.carte c join private.movimenti_carta m on m.carta_id = c.id
+    where c.cliente_senza_app_id = any (candidate)
+      and m.tipo in ('a_mano', 'premio_usato') and m.creato_il >= now() - interval '24 months'
+    union all
+    select c.cliente_senza_app_id
+    from public.carte c join public.premi r on r.carta_id = c.id
+    where c.cliente_senza_app_id = any (candidate) and r.usato_il >= now() - interval '24 months'
+    union all
+    select k.id from public.clienti_senza_app k
+    where k.id = any (candidate) and k.senza_carta_dal >= now() - interval '24 months'
+  )
+  select coalesce(array_agg(s.id order by s.id), '{}') into candidate
+  from public.clienti_senza_app s
+  where s.id = any (candidate)
+    and coalesce((select u.fine from ultimi u where u.id = s.id), s.creato_il)
+        < now() - interval '24 months'
+    and not exists (select 1 from vive v where v.id = s.id);
+
+  -- Gli appuntamenti si staccano tutti insieme: lasciarlo fare alla chiave esterna, una scheda per
+  -- volta, ripete per ognuna anche l'avviso all'agenda e raddoppia il tempo.
+  update public.appuntamenti a set cliente_senza_app_id = null
+  where a.cliente_senza_app_id = any (candidate);
+
+  -- Le carte spariscono con le schede, in un ordine qualsiasi. Chi intanto cambia il numero di
+  -- timbri le blocca tutte: la serratura fa aspettare uno dei due, invece dello stallo (0068).
+  perform private.blocca_numero_timbri();
+  delete from public.clienti_senza_app s where s.id = any (candidate);
+  get diagnostics tolte = row_count;
+  return tolte;
 end;
 $$;
 

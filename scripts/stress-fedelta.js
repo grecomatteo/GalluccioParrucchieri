@@ -401,6 +401,10 @@ from (select date_trunc('day', now()) - make_interval(days => ${giorni} + g) + i
   );
   invariantiFedelta(aiuti, 'dopo la carta tolta e ridata');
 
+  // Gli scenari prima lasciano 4 timbri per premio: quattro tagli darebbero un premio e zero timbri,
+  // e i due ordini sembrerebbero uguali.
+  query('update public.impostazioni_salone set carta_timbri = 10;');
+  const attesa = (dopo) => (dopo ? 0.3 : 0);
   const giri = [];
   for (let giro = 0; giro < 6; giro += 1) {
     const altra = nuovaScheda(1310 + 10 * giro);
@@ -412,15 +416,16 @@ from (select date_trunc('day', now()) - make_interval(days => ${giorni} + g) + i
     const corsa = await Promise.all([
       psql(
         alVia(q, via2) +
+          `select pg_sleep(${attesa(giro % 3 === 1)}) \\g /dev/null\n` +
           come(
             dati.proprietario,
             `select public.salone_collega_cliente(${q(altra.scheda)}, ${q(account)}) \\g /dev/null`,
           ),
       ),
-      // Un giro sì e uno no parte un attimo dopo: si provano i due ordini.
+      // Un giro insieme, uno con la carta tolta per prima, uno con il collegamento per primo.
       psql(
         alVia(q, via2) +
-          `select pg_sleep(${giro % 2 ? 0.02 : 0}) \\g /dev/null\n` +
+          `select pg_sleep(${attesa(giro % 3 === 2)}) \\g /dev/null\n` +
           cambia(altra.scheda, false),
       ),
     ]);
@@ -435,8 +440,10 @@ from (select date_trunc('day', now()) - make_interval(days => ${giorni} + g) + i
   const storti = giri.flatMap((g) => g.errori);
   verifica(
     // I quattro timbri passano se il collegamento arriva prima, si perdono se la carta era già tolta.
-    storti.length === 0 && giri.every((g) => ['0', '4'].includes(g.timbri)),
-    'carta tolta mentre la scheda si collega a un account: nessuno stallo, i timbri passano tutti o nessuno',
+    storti.length === 0 &&
+      giri.every((g) => ['0', '4'].includes(g.timbri)) &&
+      ['0', '4'].every((t) => giri.some((g) => g.timbri === t)),
+    'carta tolta mentre la scheda si collega a un account: nessuno stallo, visti i due ordini, i timbri passano tutti o nessuno',
     storti.slice(0, 3).join(' | ') || giri.map((g) => g.timbri).join(', '),
   );
   query(`delete from public.clienti_senza_app where id = ${q(scheda)};`);
