@@ -227,7 +227,8 @@ select is(private.segna_avviso_inattivita(:'anna', :'presa_anna', 'inviato'), nu
 update private.avvisi_inattivita set tentativi = 8 where utente_id = :'carla';
 select is(private.segna_avviso_inattivita(:'carla', :'presa_carla', 'temporaneo', '535 Authentication failed'),
   'in_attesa', 'all''ottavo errore nostro l''avviso resta aperto');
-select ok((select invia_dopo = now() + interval '1 day' and chiuso_il is null
+-- 24 ore esatte, anche nel giorno di 23 o 25 ore.
+select ok((select invia_dopo = now() + interval '24 hours' and chiuso_il is null
   from private.avvisi_inattivita where utente_id = :'carla'), 'e si riprova una volta al giorno');
 -- Presa scaduta (postino caduto a metà): torna prendibile, a ogni tentativo.
 update private.avvisi_inattivita set stato = 'in_invio', preso_il = now() - interval '11 minutes',
