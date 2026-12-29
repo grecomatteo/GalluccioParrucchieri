@@ -146,6 +146,8 @@ Studio self-hosted non ha ruoli: chi lo apre è amministratore del database. Per
 
 `<TIPO>` è `CONFIRMATION`, `RECOVERY`, `EMAIL_CHANGE`, `REAUTHENTICATION` per i codici e `PASSWORD_CHANGED_NOTIFICATION`, `EMAIL_CHANGED_NOTIFICATION`, `MFA_FACTOR_ENROLLED_NOTIFICATION`, `MFA_FACTOR_UNENROLLED_NOTIFICATION` per gli avvisi.
 
+**Pulizia di Auth** (`GOTRUE_DB_CLEANUP_ENABLED`): dopo le richieste riuscite Auth toglie gli accessi rimasti a metà da più di 24 ore (`auth.flow_state`, che per Google e Apple contiene anche i loro gettoni), i rinnovi già usati e i fattori mai confermati. È spenta di suo: senza, quelle righe restavano per sempre, anche dopo l'eliminazione dell'account.
+
 #### Testi delle email di Auth
 
 Auth non legge i testi da un file, solo da un indirizzo. Senza, manda i suoi: in inglese e **con un collegamento al posto del codice**, quindi nessuno potrebbe registrarsi o rifare la password. Per questo non dipendono dal sito pubblico: li dà il gateway (`api-gw`) sulla porta 8088, che risponde solo sulla rete interna e che il tunnel non raggiunge. Sono gli stessi file che si usano in locale (`supabase/templates/`), montati in sola lettura; gli oggetti stanno in `infra/compose.yml` e devono essere uguali a `supabase/config.jsonc` (un test lo controlla, insieme al peso: al massimo 4096 byte per file, il limite di Envoy).
@@ -158,6 +160,7 @@ Auth non legge i testi da un file, solo da un indirizzo. Senza, manda i suoi: in
 Le email di Auth (codice di registrazione, recupero password, avvisi) partono da **Sweego** (VPS-02), fornitore francese con dati in Francia, dal `.it` del salone. Chi entra con Google o Apple non riceve il codice di conferma, quindi ogni accesso social è un'email in meno.
 
 - **Piano**: gratuito, 100 email al giorno, senza logo di Sweego nelle email. Se all'apertura le registrazioni superano la quota, si passa per un mese al piano da 10 € (20.000 al mese) e si alza `RATE_LIMIT_EMAIL_SENT` a 100.
+- **Chi può esaurirle**: il limite all'ora è di tutto il servizio, e una registrazione con un indirizzo inventato conta. Una persona sola può quindi finirle, e per un'ora nessuno riceve un codice (Google e Apple continuano a funzionare). La regola di Cloudflare per IP lo rallenta e basta; l'allarme sulla quota avvisa. Se succede: si alza `RATE_LIMIT_EMAIL_SENT`, si blocca l'IP su Cloudflare e, se torna, si mette la verifica antirobot di Auth (Turnstile), che chiede anche una modifica all'app.
 - **Dominio**: nel pannello di Sweego si aggiunge il dominio del salone e si mettono nel DNS i record che Sweego mostra (SPF, DKIM, DMARC). Finché il dominio non è verificato, le email non partono.
 - **Credenziali**: nel pannello, sezione Credentials, si creano utente e password SMTP legati al dominio; vanno in `SMTP_USER` e `SMTP_PASS` del file dei segreti, mai altrove. La password si vede una volta sola: copia subito nel gestore di password di Matteo.
 - **Server**: `smtp.sweego.io`, porta 587 con STARTTLS (la 25 è chiusa sulla VPS). L'host è quello indicato dalle integrazioni pubbliche di Sweego: si ricontrolla nel pannello quando si creano le credenziali.

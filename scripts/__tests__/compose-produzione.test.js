@@ -67,6 +67,8 @@ describe('compose di produzione', () => {
       ),
     );
     expect(messi).toEqual(attesi);
+    // Senza, i resti degli accessi restano per sempre, anche di chi si è eliminato.
+    expect(auth.environment.GOTRUE_DB_CLEANUP_ENABLED).toBe('true');
     // Auth parte quando il gateway che li serve risponde già.
     expect(auth.depends_on['api-gw'].condition).toBe('service_healthy');
 

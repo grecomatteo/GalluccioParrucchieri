@@ -97,6 +97,10 @@ services:
       GOTRUE_JWT_ADMIN_ROLES: service_role
       GOTRUE_JWT_AUD: authenticated
       GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      # Auth toglie ciò che non serve più: accessi a metà, con gli eventuali gettoni di Google e Apple,
+      # rinnovi già usati, fattori mai confermati. Senza questa riga restano per sempre, anche dopo
+      # l'eliminazione dell'account.
+      GOTRUE_DB_CLEANUP_ENABLED: 'true'
       GOTRUE_JWT_EXP: ${JWT_EXPIRY:-3600}
       GOTRUE_JWT_SECRET: ${JWT_SECRET}
       GOTRUE_JWT_KEYS: ${JWT_KEYS}
