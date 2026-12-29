@@ -21,6 +21,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # Il commit della PR, non l'unione con main che GitHub prepara: se la PR viene unita mentre il
+          # job sta per partire, quell'unione e il ramo non ci sono più e il commit non si trovava.
+          ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
           persist-credentials: false
       - name: Controlla commit, autori, titolo, descrizione e branch

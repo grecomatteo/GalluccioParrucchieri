@@ -151,10 +151,10 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       # Le porte del Supabase locale (54321-54324) cadono tra quelle che Linux assegna a caso alle
-      # connessioni in uscita: l'11/12/2026 la 54322 era già presa e l'avvio è fallito su main.
-      # Riservarle prima di scaricare le immagini toglie il caso alla radice.
+      # connessioni in uscita: l'11 e il 26/12/2026 la 54322 era già presa e l'avvio è fallito. Lo
+      # script le riserva e chiude la connessione che ne tiene già una (scripts/riserva-porte.js).
       - name: Riserva le porte del Supabase locale
-        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+        run: node scripts/riserva-porte.js
       # Rilanciato solo per problemi di rete (scripts/riprova-infra.js), mai per altri errori.
       - run: node scripts/riprova-infra.js -- npm ci
       # Postgres più API e Storage (con la trasformazione delle immagini): la prova di robustezza
@@ -196,7 +196,7 @@ jobs:
           cache: npm
       # Stesse precauzioni del job Database: porte riservate, rilanci solo per problemi di rete.
       - name: Riserva le porte del Supabase locale
-        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+        run: node scripts/riserva-porte.js
       - run: node scripts/riprova-infra.js -- npm ci
       # Con lo Storage: la prova carica le foto del salone via HTTP.
       # Con mailpit: la registrazione vera (/signup) manda il codice via email e senza posta risponde 500.
@@ -226,7 +226,7 @@ jobs:
             servizi/postino/package-lock.json
       # Stesse precauzioni del job Database: porte riservate, rilanci solo per problemi di rete.
       - name: Riserva le porte del Supabase locale
-        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+        run: node scripts/riserva-porte.js
       - run: node scripts/riprova-infra.js -- npm ci
       - run: node scripts/riprova-infra.js -- npm ci --prefix servizi/postino --ignore-scripts
       # Lo Storage serve alle migrazioni (bucket delle foto); il resto dello stack no.
@@ -283,31 +283,57 @@ jobs:
       fail-fast: false
       matrix:
         gruppo: [1, 2, 3, 4, 5, 6, 7, 8]
+    # Un'uscita per gruppo: "true" se la macchina era troppo lenta e il gruppo non è stato provato.
+    outputs:
+      lenta_1: ${{ steps.gruppo.outputs.lenta_1 }}
+      lenta_2: ${{ steps.gruppo.outputs.lenta_2 }}
+      lenta_3: ${{ steps.gruppo.outputs.lenta_3 }}
+      lenta_4: ${{ steps.gruppo.outputs.lenta_4 }}
+      lenta_5: ${{ steps.gruppo.outputs.lenta_5 }}
+      lenta_6: ${{ steps.gruppo.outputs.lenta_6 }}
+      lenta_7: ${{ steps.gruppo.outputs.lenta_7 }}
+      lenta_8: ${{ steps.gruppo.outputs.lenta_8 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - id: prova
+        uses: ./.github/actions/schermate
         with:
-          node-version-file: .nvmrc
-          cache: npm
-      # Rilanciato solo per problemi di rete (scripts/riprova-infra.js), mai per altri errori.
-      - run: node scripts/riprova-infra.js -- npm ci
-      # Il browser della stessa versione di Playwright bloccata in package.json, solo la versione
-      # senza finestra che usa lo script. Niente --with-deps: le librerie di sistema sono già nella
-      # macchina di GitHub (che ha Chrome installato) e l'apt-get costava più di 10 minuti.
-      - name: Installa Chromium per Playwright
-        run: node scripts/riprova-infra.js -- npx playwright install --only-shell chromium
-      # Sito esportato con un backend finto: niente database, niente segreti, nessuna rete esterna.
-      - name: Fotografa ogni schermata e controlla leggibilità, usabilità, accessibilità e privacy
-        run: npm run schermate -- --gruppo ${{ matrix.gruppo }}/${{ strategy.job-total }}
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
+          gruppo: ${{ matrix.gruppo }}
+          gruppi: ${{ strategy.job-total }}
+          passa-se-lenta: 'true'
+      - id: gruppo
+        name: Il gruppo è stato provato o passa alla macchina di riserva?
+        env:
+          GRUPPO: ${{ matrix.gruppo }}
+          LENTA: ${{ steps.prova.outputs.lenta }}
+        run: |
+          case "$LENTA" in true|false) ;; *) echo "Esito mancante: '$LENTA'"; exit 1 ;; esac
+          echo "lenta_$GRUPPO=$LENTA" >> "$GITHUB_OUTPUT"
+
+  schermate-riserva:
+    # Solo se una macchina di `schermate` era molto più lenta del normale (scripts/macchina-lenta.js):
+    # il suo gruppo si prova qui per intero, su un'altra macchina e con più tempo. I gruppi già
+    # provati escono subito. CI ok vuole questo job passato ogni volta che un gruppo ha passato la mano.
+    name: Schermate, macchina di riserva (${{ matrix.gruppo }}/${{ strategy.job-total }})
+    needs: schermate
+    if: contains(join(needs.schermate.outputs.*, ' '), 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        gruppo: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          name: schermate-${{ matrix.gruppo }}
-          path: schermate/
-          retention-days: 14
-          if-no-files-found: ignore
+          persist-credentials: false
+      - uses: ./.github/actions/schermate
+        if: needs.schermate.outputs[format('lenta_{0}', matrix.gruppo)] != 'false'
+        with:
+          gruppo: ${{ matrix.gruppo }}
+          gruppi: ${{ strategy.job-total }}
 
   ci-ok:
     name: CI ok
@@ -328,6 +354,7 @@ jobs:
         postino,
         aspetto,
         schermate,
+        schermate-riserva,
       ]
     runs-on: ubuntu-latest
     timeout-minutes: 2
@@ -348,6 +375,11 @@ jobs:
           SERVE_POSTINO: ${{ needs.changes.outputs.postino }}
           ESITO_ASPETTO: ${{ needs.aspetto.result }}
           ESITO_SCHERMATE: ${{ needs.schermate.result }}
+          # Un esito per gruppo: "false" provato, "true" passato alla macchina di riserva. Quanti
+          # devono essere lo confronta con la matrice scripts/__tests__/ci-workflow.test.js.
+          GRUPPI: 8
+          GRUPPI_LENTI: ${{ join(needs.schermate.outputs.*, ' ') }}
+          ESITO_RISERVA: ${{ needs.schermate-riserva.result }}
           ESITO_DATABASE: ${{ needs.database.result }}
           ESITO_STRESS: ${{ needs.database-stress.result }}
           ESITO_POSTINO: ${{ needs.postino.result }}
@@ -399,7 +431,22 @@ jobs:
               fi
             }
             richiesto "Aspetto" "$ESITO_ASPETTO"
-            if [ "$SERVE_SCHERMATE" = "true" ]; then richiesto "Schermate" "$ESITO_SCHERMATE"; fi
+            if [ "$SERVE_SCHERMATE" = "true" ]; then
+              richiesto "Schermate" "$ESITO_SCHERMATE"
+              esiti=0
+              for lento in $GRUPPI_LENTI; do
+                case "$lento" in
+                  false) ;;
+                  true) richiesto "Schermate, macchina di riserva" "$ESITO_RISERVA" ;;
+                  *) echo "Esito di un gruppo di schermate non valido: '$lento'"; exit 1 ;;
+                esac
+                esiti=$((esiti + 1))
+              done
+              if [ "$esiti" -ne "$GRUPPI" ]; then
+                echo "Hanno dato un esito $esiti gruppi di schermate su $GRUPPI: rilancia tutta la CI."
+                exit 1
+              fi
+            fi
             if [ "$SERVE_DATABASE" = "true" ]; then
               richiesto "Database" "$ESITO_DATABASE"
               richiesto "Database (prova di robustezza)" "$ESITO_STRESS"

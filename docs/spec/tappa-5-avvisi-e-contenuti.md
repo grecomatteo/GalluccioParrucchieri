@@ -51,7 +51,7 @@ Fuori:
 - Gli avvisi **scelti in base agli appuntamenti** ("non ti vediamo da un po'", "clienti di un barbiere") vanno solo a chi ha acceso anche **"Avvisi in base ai tuoi appuntamenti"** (T5-01, scelta di Matteo). È una spunta facoltativa, spenta di partenza, solo nel profilo; senza la prima non si può accendere, e spegnere la prima spegne anche lei.
 - **Mai a un indirizzo email non confermato.** Il profilo nasce alla registrazione, prima del codice, con il consenso già dentro: chiunque può iscrivere l'indirizzo di un altro. Il codice confermato è anche ciò che lega il consenso a una persona (linee guida del Garante del 2013, §2.6.4).
 - Mai allo staff, mai a chi ha una data di nascita sotto i 14 anni (T1-14), mai a chi non ha l'app.
-- Gli avvisi **scelti in base agli appuntamenti** non vanno a chi ha meno di **18 anni**, nemmeno con il consenso, finché non risponde chi segue la privacy (T5-15). Vale per il motore, per l'anteprima dei destinatari e di nuovo subito prima di spedire. Chi non ha scritto la data di nascita li riceve.
+- Gli avvisi **scelti in base agli appuntamenti** non vanno a chi ha meno di **18 anni**, nemmeno con il consenso (T5-15, confermato il 28/12/2026). Vale per il motore, per l'anteprima dei destinatari e di nuovo subito prima di spedire. Chi non ha scritto la data di nascita li riceve; dalla tappa 6 (PR 6-bis) servirà la data o la dichiarazione di avere almeno 18 anni.
 - I destinatari si calcolano **quando l'avviso parte**, non quando si scrive. Consenso, indirizzo confermato, avviso fermato e scadenza si ricontrollano subito prima di spedire.
 
 ### Quanti

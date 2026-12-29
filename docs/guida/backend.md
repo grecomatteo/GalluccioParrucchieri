@@ -11,13 +11,13 @@ Come è fatto il backend, dove sta ogni pezzo e come si lavora sul database. Il 
 
 ## Cartelle e file
 
-| Percorso                    | Contenuto                                                                |
-| --------------------------- | ------------------------------------------------------------------------ |
-| `supabase/config.jsonc`     | configurazione dello stack locale (porte, Auth, Storage, servizi attivi) |
-| `supabase/migrations/`      | migrazioni SQL, una per file, applicate in ordine                        |
-| `supabase/tests/aiuti.psql` | aiuti per i test: creare utenti, agire come un utente o come visitatore  |
-| `supabase/tests/database/`  | test pgTAP, un file per area                                             |
-| `scripts/supabase.js`       | lancia la CLI di Supabase del progetto con la telemetria spenta          |
+| Percorso                    | Contenuto                                                                                            |
+| --------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `supabase/config.jsonc`     | configurazione dello stack locale (porte, Auth, Storage, servizi attivi)                             |
+| `supabase/migrations/`      | migrazioni SQL, una per file, applicate in ordine                                                    |
+| `supabase/tests/aiuti.psql` | aiuti per i test: creare utenti, agire come un utente o come visitatore, il prossimo cambio dell'ora |
+| `supabase/tests/database/`  | test pgTAP, un file per area                                                                         |
+| `scripts/supabase.js`       | lancia la CLI di Supabase del progetto con la telemetria spenta                                      |
 
 La CLI di Supabase è una dipendenza di sviluppo con versione bloccata (`supabase` in `package.json`), aggiornata da Renovate. Non serve installarla a parte.
 

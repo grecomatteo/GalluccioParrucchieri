@@ -70,14 +70,17 @@ select throws_ok(format('select pg_temp.prenota(%L, %L, %L)', :'marco', :'barba'
 select tests.come_amministratore();
 
 -- ---------------------------------------------------------------------------------------------
--- Ora legale (Europe/Rome). Si allarga la finestra di prenotazione per arrivare alle date vere.
-update public.impostazioni_salone set giorni_prenotabili = 365;
+-- Ora legale (Europe/Rome). Le due domeniche sono le prossime, mai date scritte a mano; da una alla
+-- stessa dell'anno dopo passano anche 371 giorni, quindi il limite di 365 prenotabili qui si toglie.
+alter table public.impostazioni_salone drop constraint impostazioni_salone_giorni_prenotabili_check;
+update public.impostazioni_salone set giorni_prenotabili = 400;
+select tests.cambio_ora(3, :'giorno'::date + 5) as legale, tests.cambio_ora(10, :'giorno'::date + 5) as solare \gset
 select tests.crea_utente('carla@example.com') as carla \gset
 select tests.come(:'carla');
--- 28/3/2027: le 2:00 diventano le 3:00. Alle 10:00 locali l'offset è già +02.
-select lives_ok(format('select pg_temp.prenota(%L, %L, %L)', :'marco', :'taglio', timestamptz '2027-03-28 10:00:00+02'),
+-- Marzo: le 2:00 diventano le 3:00. Alle 10:00 locali l'offset è già +02.
+select lives_ok(format('select pg_temp.prenota(%L, %L, %L)', :'marco', :'taglio', (:'legale' || ' 10:00:00+02')::timestamptz),
   'il giorno del passaggio all''ora legale le 10:00 locali sono prenotabili');
-select throws_ok(format('select pg_temp.prenota(%L, %L, %L)', :'marco', :'barba', timestamptz '2027-03-28 07:00:00+01'),
+select throws_ok(format('select pg_temp.prenota(%L, %L, %L)', :'marco', :'barba', (:'legale' || ' 07:00:00+01')::timestamptz),
   'P0001', 'Il barbiere non lavora in questo orario',
   'un orario calcolato con l''offset dell''ora solare (le 8:00 locali) è fuori orario');
 select is((select (lower(periodo) at time zone 'Europe/Rome')::time from public.appuntamenti where cliente_id = :'carla'),
@@ -85,14 +88,16 @@ select is((select (lower(periodo) at time zone 'Europe/Rome')::time from public.
 select tests.come_amministratore();
 select tests.crea_utente('dario@example.com') as dario \gset
 select tests.come(:'dario');
--- 31/10/2027: le 3:00 tornano le 2:00. Alle 10:00 locali l'offset è +01.
-select lives_ok(format('select pg_temp.prenota(%L, %L, %L)', :'marco', :'taglio', timestamptz '2027-10-31 10:00:00+01'),
+-- Ottobre: le 3:00 tornano le 2:00. Alle 10:00 locali l'offset è +01.
+select lives_ok(format('select pg_temp.prenota(%L, %L, %L)', :'marco', :'taglio', (:'solare' || ' 10:00:00+01')::timestamptz),
   'il giorno del ritorno all''ora solare le 10:00 locali sono prenotabili');
-select throws_ok(format('select pg_temp.prenota(%L, %L, %L)', :'marco', :'barba', timestamptz '2027-10-31 09:00:00+02'),
+select throws_ok(format('select pg_temp.prenota(%L, %L, %L)', :'marco', :'barba', (:'solare' || ' 09:00:00+02')::timestamptz),
   'P0001', 'Il barbiere non lavora in questo orario',
   'un orario calcolato con l''offset dell''ora legale (le 8:00 locali) è fuori orario');
 select tests.come_amministratore();
 update public.impostazioni_salone set giorni_prenotabili = 60;
+alter table public.impostazioni_salone
+  add constraint impostazioni_salone_giorni_prenotabili_check check (giorni_prenotabili between 1 and 365);
 
 -- ---------------------------------------------------------------------------------------------
 -- Valori assurdi nel periodo.

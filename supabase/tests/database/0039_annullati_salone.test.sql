@@ -144,22 +144,24 @@ select throws_ok('select public.annullati_salone(''9999-01-01'')', 'P0001', 'Ric
   'annullati: un anno assurdo');
 
 -- ---------------------------------------------------------------------------------------------
--- Cambio dell'ora (2027): il 28 marzo dura 23 ore, il 31 ottobre 25. Annullati alle 0:30 e alle
--- 23:30 locali di quei giorni: tutti e quattro dentro il loro giorno, nessuno nel vicino.
+-- Cambio dell'ora: l'ultima domenica di marzo dura 23 ore, quella di ottobre 25. Annullati alle 0:30 e
+-- alle 23:30 locali di quei giorni: tutti e quattro dentro il loro giorno, nessuno nel vicino. Le due
+-- domeniche vengono dopo gli annullati di sopra, che altrimenti si conterebbero insieme.
 
 select tests.come_amministratore();
+select tests.cambio_ora(3, :'giorno'::date + 10) as legale, tests.cambio_ora(10, :'giorno'::date + 10) as solare \gset
 insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo, stato)
 select :'anna', :'marco', :'taglio', tstzrange(t, t + interval '30 minutes'), 'annullato'
-from (values (timestamp '2027-03-28 00:30'), (timestamp '2027-03-28 23:30'),
-             (timestamp '2027-10-31 00:30'), (timestamp '2027-10-31 23:30')) v (l),
+from (values (:'legale'::date + time '00:30'), (:'legale'::date + time '23:30'),
+             (:'solare'::date + time '00:30'), (:'solare'::date + time '23:30')) v (l),
      lateral (select l at time zone 'Europe/Rome' as t) x;
 select tests.come(:'marco_utente');
-select is(jsonb_array_length(public.annullati_salone('2027-03-28')::jsonb -> 'annullati'), 2,
+select is(jsonb_array_length(public.annullati_salone(:'legale')::jsonb -> 'annullati'), 2,
   'ora legale: il giorno di 23 ore ha i suoi due annullati');
-select is(jsonb_array_length(public.annullati_salone('2027-10-31')::jsonb -> 'annullati'), 2,
+select is(jsonb_array_length(public.annullati_salone(:'solare')::jsonb -> 'annullati'), 2,
   'ora solare: il giorno di 25 ore ha i suoi due annullati');
-select is(jsonb_array_length(public.annullati_salone('2027-03-29')::jsonb -> 'annullati'), 0,
-  'ora legale: il giorno dopo non prende il 23:30 del 28');
+select is(jsonb_array_length(public.annullati_salone(:'legale'::date + 1)::jsonb -> 'annullati'), 0,
+  'ora legale: il giorno dopo non prende il 23:30 della domenica');
 
 -- ---------------------------------------------------------------------------------------------
 -- Tetto di 1000 righe (regola R6): 1005 annullati nello stesso giorno (i vincoli di sovrapposizione

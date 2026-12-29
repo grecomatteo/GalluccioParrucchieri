@@ -46,8 +46,8 @@ example
 .claude/skills/**/.cache/
 
 # Schermate (npm run schermate)
-dist-schermate/
-schermate/
+/dist-schermate/
+/schermate/
 
 # Firebase per le notifiche push su Android: variabile di tipo file su EAS, mai in git.
 google-services.json

@@ -8,6 +8,11 @@ jest.mock('@/lib/gestionale', () => ({
   useOrariLiberiSalone: () => mockLettura(),
 }));
 jest.mock('@/lib/gestionale/adesso', () => ({ useOggiNelSalone: () => '2026-12-24' }));
+// Anche l'ora, non solo il giorno: con quella vera, dal 3 gennaio "19" sarebbe già passata.
+jest.mock('@/lib/orologio', () => ({
+  ...jest.requireActual('@/lib/orologio'),
+  adessoServer: () => new Date('2026-12-24T09:00:00Z'),
+}));
 
 // Sette orari: con il testo a 2 (il valore delle prove) due per riga, quindi quattro righe.
 const orari = Array.from({ length: 7 }, (_, i) => ({
