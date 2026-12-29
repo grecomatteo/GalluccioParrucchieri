@@ -217,7 +217,7 @@ export function PannelloPremio({
       visibile={azione !== null}
       onChiudi={comuni.onChiudi}
       chiudibile={!occupato}
-      titolo={azione?.azione === 'rimetti' ? 'Rimetti il premio?' : 'Usa il premio?'}
+      titolo={azione?.azione === 'rimetti' ? 'Rimetti lo sconto?' : 'Usa lo sconto?'}
     >
       {azione ? (
         <DomandaPremio {...comuni} azione={azione} nome={nome} onOccupato={setOccupato} />
@@ -262,8 +262,8 @@ function DomandaPremio({
         onSuccess: () =>
           onEsito(
             siUsa
-              ? `Premio usato: applica lo sconto a ${nome}.`
-              : 'Premio rimesso: la carta è di nuovo piena.',
+              ? `Segnato come usato: applica lo sconto a ${nome}.`
+              : 'Sconto rimesso: la carta è di nuovo piena.',
             false,
           ),
         onError: (e) => {
@@ -298,12 +298,12 @@ function DomandaPremio({
       {spento && !operazione.isPending ? (
         <AvvisoInLinea tipo="informazione">
           {siUsa
-            ? 'Senza rete il premio non si può usare.'
-            : 'Senza rete il premio non si può rimettere.'}
+            ? 'Senza rete lo sconto non si può usare.'
+            : 'Senza rete lo sconto non si può rimettere.'}
         </AvvisoInLinea>
       ) : null}
       <Pulsante
-        titolo={siUsa ? 'Sì, usa il premio' : 'Sì, rimetti il premio'}
+        titolo={siUsa ? 'Sì, usa lo sconto' : 'Sì, rimetti lo sconto'}
         onPress={manda}
         inCaricamento={operazione.isPending}
         disattivato={spento}

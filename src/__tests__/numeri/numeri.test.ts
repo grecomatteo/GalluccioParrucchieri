@@ -96,17 +96,17 @@ describe('testi', () => {
     expect(testoNonVenuti(totali(300, 0))).toBe('0% su 300');
   });
 
-  it('il confronto dice con cosa e fino a quando, nell’ora del salone', () => {
+  it('il confronto dice con cosa e fino a quando', () => {
     const c = { da: '2026-12-14', finoA: '2026-12-19T10:30:00+00:00', totali: totali(1, 1) };
     expect(testoConfronto('settimana', c, oggi, 'Europe/Rome')).toBe(
-      'In confronto alla settimana 14 – 20 dicembre, fino a sabato 19 dicembre alle 11:30.',
+      'Confronto con la settimana prima, fino alla stessa ora.',
     );
     const intero = { ...c, finoA: null };
     expect(testoConfronto('mese', { ...intero, da: '2026-10-01' }, oggi, 'Europe/Rome')).toBe(
-      'In confronto a ottobre 2026.',
+      'Confronto con ottobre.',
     );
     expect(testoConfronto('anno', { ...intero, da: '2025-01-01' }, oggi, 'Europe/Rome')).toBe(
-      'In confronto al 2025.',
+      'Confronto con il 2025.',
     );
     expect(testoConfronto('anno', null, oggi, 'Europe/Rome')).toMatch(/^Prima non c’erano/);
   });
@@ -115,15 +115,21 @@ describe('testi', () => {
     [
       '2026-04-01',
       '2026-04-10T06:30:00Z',
-      'In confronto ad aprile 2026, fino a venerdì 10 aprile alle 8:30.',
+      'Confronto con aprile, fino allo stesso giorno e alla stessa ora.',
     ],
     [
       '2026-08-01',
       '2026-08-04T13:00:00Z',
-      'In confronto ad agosto 2026, fino a martedì 4 agosto alle 15:00.',
+      'Confronto con agosto, fino allo stesso giorno e alla stessa ora.',
     ],
     // Il 31 marzo si confronta con tutto febbraio.
-    ['2026-02-01', '2026-02-28T23:00:00Z', 'In confronto a febbraio 2026.'],
+    ['2026-02-01', '2026-02-28T23:00:00Z', 'Confronto con febbraio.'],
+    // Dicembre dell'anno prima: qui l'anno serve.
+    [
+      '2025-12-01',
+      '2025-12-04T13:00:00Z',
+      'Confronto con dicembre 2025, fino allo stesso giorno e alla stessa ora.',
+    ],
   ])('il mese di confronto %s', (da, finoA, atteso) => {
     const c = { da, finoA, totali: totali(1, 1) };
     expect(testoConfronto('mese', c, oggi, 'Europe/Rome')).toBe(atteso);

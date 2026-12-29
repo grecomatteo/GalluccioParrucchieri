@@ -209,9 +209,9 @@ export function daMandare(
 
 const quanti = (n: number, uno: string, molti: string): string | null =>
   n === 0 ? null : n === 1 ? `1 ${uno}` : `${n} ${molti}`;
-const unisci = (parti: (string | null)[]): string => parti.filter(Boolean).join(' · ');
+const unisci = (parti: (string | null)[]): string => parti.filter(Boolean).join(', ');
 
-/** "24 timbri · 1 carta piena · 1 non venuto", senza gli zeri. */
+/** "24 timbri, 1 carta piena, 1 non venuto", senza gli zeri. */
 export function testoConto(c: ContoFineGiornata): string {
   return unisci([
     quanti(c.timbri, 'timbro', 'timbri'),
@@ -333,7 +333,7 @@ export async function confermaGiornata(
 export function testoEsitoConferma(e: EsitoConferma): string {
   return unisci([
     quanti(e.timbri, 'timbro', 'timbri'),
-    quanti(e.premi, 'premio pronto', 'premi pronti'),
+    quanti(e.premi, 'sconto pronto', 'sconti pronti'),
     quanti(e.cartaPiena, 'carta piena', 'carte piene'),
     quanti(e.nonVenuti, 'non venuto', 'non venuti'),
   ]);
@@ -399,7 +399,7 @@ export function testoCorrezione(
     case 'tolto':
       return `${inizio}, timbro tolto.`;
     case 'consumato':
-      return `${inizio}. Il timbro resta: il premio è già stato usato.`;
+      return `${inizio}. Il timbro resta: lo sconto è già stato usato.`;
     case 'carta_piena':
       return `${inizio}. La carta è piena, niente timbro.`;
     case 'nessuno':

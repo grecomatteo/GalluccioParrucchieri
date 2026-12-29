@@ -2,7 +2,7 @@
 // Prenota, anche oltre la settimana. Scorrerla non cambia giorno: lo fa il tocco su una tessera. Il
 // giorno aperto resta sempre in vista: se la sua tessera e le due vicine si vedono già la fila sta
 // ferma (0.3.0-P28), altrimenti torna al centro, anche da "Oggi", dalle frecce o trascinando la
-// griglia; sopra c'è il mese dei giorni in vista, che scorrendo può non essere più quello aperto.
+// griglia. Il mese lo dice il titolo dell'agenda; il primo di ogni mese ne porta la sigla.
 // Le tessere hanno tutte la stessa larghezza: la lista sa dove sta ogni giorno senza misurarlo e
 // disegna solo quelli vicini, quindi un anno avanti e uno indietro non pesano.
 import { useIsFocused } from 'expo-router';
@@ -12,11 +12,10 @@ import { useReducedMotion } from 'react-native-reanimated';
 
 import { GruppoScelte } from '@/components/gruppo-scelte';
 import { TesseraGiorno } from '@/components/tessera-giorno';
-import { Etichetta } from '@/components/testo';
 import { giornoSettimana, numeroGiorno, settimanaDi, titoloGiorno } from '@/lib/gestionale/giorni';
 import { useLettoreSchermo } from '@/lib/lettore-schermo';
 import { aggiungiGiorni, giorniTra } from '@/lib/prenotazione/orari';
-import { nomeMese, siglaGiorno } from '@/lib/salone/fuso';
+import { siglaGiorno, siglaMese } from '@/lib/salone/fuso';
 import { tema } from '@/theme';
 import { useScalaTesto } from '@/theme/scala-sito';
 
@@ -99,29 +98,11 @@ function Fila({
     lista.current?.scrollToIndex({ index: centro, animated: !riduciMovimento });
   }, [centro, scelto, aSchermo, misurata, riduciMovimento]);
 
-  // Il mese del giorno aperto finché si vede, poi quello al centro della fila.
-  const aperto = useRef(scelto);
-  useEffect(() => {
-    aperto.current = scelto;
-  }, [scelto]);
-  const [mese, setMese] = useState(() => meseDi(giorno));
-  const [giornoDelMese, setGiornoDelMese] = useState(giorno);
-  if (giornoDelMese !== giorno) {
-    setGiornoDelMese(giorno);
-    setMese(meseDi(giorno));
-  }
-  const suVista = useCallback(
-    ({ viewableItems }: { viewableItems: ListViewToken[] }) => {
-      const visti = viewableItems.map((v) => v.item as number);
-      const [da, a] = [visti[0], visti.at(-1)];
-      if (da !== undefined && a !== undefined) vista.current = { da, a };
-      const posto = visti.includes(aperto.current)
-        ? aperto.current
-        : visti[Math.floor(visti.length / 2)];
-      if (posto !== undefined) setMese(meseDi(aggiungiGiorni(primo, posto)));
-    },
-    [primo],
-  );
+  const suVista = useCallback(({ viewableItems }: { viewableItems: ListViewToken[] }) => {
+    const visti = viewableItems.map((v) => v.item as number);
+    const [da, a] = [visti[0], visti.at(-1)];
+    if (da !== undefined && a !== undefined) vista.current = { da, a };
+  }, []);
 
   const misura = useCallback(
     (_: unknown, indice: number) => ({ length: passo, offset: passo * indice, index: indice }),
@@ -131,7 +112,6 @@ function Fila({
 
   return (
     <View style={{ gap: tema.spazio.xs }}>
-      <Etichetta>{titoloMese(mese, oggi)}</Etichetta>
       <GruppoScelte nome="Giorno">
         <FlatList
           ref={lista}
@@ -188,7 +168,12 @@ const Giorno = memo(function Giorno({
   return (
     <TesseraGiorno
       testID={`agenda-giorno-${giorno}`}
-      sigla={siglaGiorno(giornoSettimana(giorno))}
+      // Il primo del mese porta il nome del mese: scorrendo lontano dal giorno del titolo si sa dove si è.
+      sigla={
+        numeroGiorno(giorno) === 1
+          ? siglaMese(Number(giorno.slice(5, 7)))
+          : siglaGiorno(giornoSettimana(giorno))
+      }
       numero={numeroGiorno(giorno)}
       selezionato={selezionato}
       onPress={() => onGiorno(giorno)}
@@ -197,13 +182,3 @@ const Giorno = memo(function Giorno({
     />
   );
 });
-
-/** "2026-12": il mese di un giorno. */
-const meseDi = (giorno: string) => giorno.slice(0, 7);
-
-/** "dicembre" (il maiuscolo lo fa lo stile), o "gennaio 2027" se non è l'anno di oggi. */
-function titoloMese(mese: string, oggi: string | null): string {
-  const [anno, numero] = mese.split('-');
-  const nome = nomeMese(Number(numero));
-  return oggi?.startsWith(`${anno}-`) ? nome : `${nome} ${anno}`;
-}

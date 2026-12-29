@@ -79,8 +79,10 @@ it('mostra le quattro tessere, le barre e con che cosa si confronta', async () =
   expect(await screen.findByLabelText('42 appuntamenti, 12 in più')).toBeOnTheScreen();
   expect(screen.getByLabelText('5 clienti nuovi, 1 in meno')).toBeOnTheScreen();
   expect(screen.getByLabelText('2 non venuti, 5% su 37, Come prima')).toBeOnTheScreen();
-  expect(screen.getByLabelText('3 carte completate, 1 premio usato, 3 in più')).toBeOnTheScreen();
-  expect(screen.getByTestId('numeri-confronto')).toHaveTextContent(/fino a sabato 19.*alle 11:30/);
+  expect(screen.getByLabelText('3 carte completate, 1 sconto usato, 3 in più')).toBeOnTheScreen();
+  expect(screen.getByTestId('numeri-confronto')).toHaveTextContent(
+    'Confronto con la settimana prima, fino alla stessa ora.',
+  );
   // Ogni barra si legge da sola.
   expect(screen.getByLabelText('Sabato, 15 appuntamenti')).toBeOnTheScreen();
   expect(screen.getByLabelText('Dario, 1 appuntamento')).toBeOnTheScreen();

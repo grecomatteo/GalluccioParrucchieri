@@ -14,7 +14,7 @@ import { Icona } from '@/components/icona';
 import { SchermataModulo } from '@/components/modulo';
 import { Pulsante } from '@/components/pulsante';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Etichetta, Testo, Titolo } from '@/components/testo';
+import { Testo, Titoletto, Titolo } from '@/components/testo';
 import {
   chiusuraFinita,
   dividiChiusure,
@@ -469,12 +469,7 @@ export function ChiusureNegliOrari({
 // Pezzi comuni
 
 function Intestazione() {
-  return (
-    <View style={{ gap: tema.spazio.xxs }}>
-      <Etichetta>Salone</Etichetta>
-      <Titolo livello="m">Chiusure.</Titolo>
-    </View>
-  );
+  return <Titolo livello="m">Chiusure.</Titolo>;
 }
 
 export function Sezione({
@@ -498,7 +493,7 @@ export function Sezione({
         }}
       >
         {/* Con il testo al massimo il titolo va a capo invece di uscire dallo schermo. */}
-        <Etichetta style={{ flexShrink: 1 }}>{titolo}</Etichetta>
+        <Titoletto style={{ flexShrink: 1 }}>{titolo}</Titoletto>
         {azione}
       </View>
       {children}

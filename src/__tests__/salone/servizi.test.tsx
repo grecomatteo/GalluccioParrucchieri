@@ -122,12 +122,12 @@ beforeEach(() => {
 describe('la riga di Salone', () => {
   it('Servizi e prezzi porta all’elenco, solo per il proprietario', () => {
     const voce = vociSalone({ proprietario: true, barbiereId: null })
-      .flat()
+      .flatMap((g) => g.voci)
       .find((v) => v.chiave === 'servizi');
     expect(voce?.rotta).toBe('/salone/servizi');
     expect(
       vociSalone({ proprietario: false, barbiereId: 'b2' })
-        .flat()
+        .flatMap((g) => g.voci)
         .some((v) => v.chiave === 'servizi'),
     ).toBe(false);
   });
@@ -138,8 +138,8 @@ describe('elenco dei servizi', () => {
     backend();
     await apri(<ServiziSalone />);
     // Taglio e Trattamento (nascosto) hanno gli stessi dettagli.
-    expect(await screen.findAllByText('30 min – 45 min · 18 € · Tutti')).toHaveLength(2);
-    expect(screen.getByText('20 min · 12 € · Nessun barbiere')).toBeOnTheScreen();
+    expect(await screen.findAllByText('30 min – 45 min, 18 €, Tutti')).toHaveLength(2);
+    expect(screen.getByText('20 min, 12 €, Nessun barbiere')).toBeOnTheScreen();
     expect(screen.getByText('Nessuno lo fa: i clienti non lo vedono')).toBeOnTheScreen();
     expect(screen.getByText('Nascosto ai clienti')).toBeOnTheScreen();
     expect(nomiInOrdine()).toEqual(['servizio-s1', 'servizio-s2', 'servizio-s3']);

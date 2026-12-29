@@ -1747,7 +1747,7 @@ const schermate = [
     percorso: '/clienti',
     staff: 'proprietario',
     azione: async (pagina) => {
-      await pagina.getByRole('radio', { name: 'Premio pronto' }).click();
+      await pagina.getByRole('radio', { name: 'Sconto pronto' }).click();
       await pagina.getByText('1 cliente', { exact: true }).waitFor();
     },
   },
@@ -1770,7 +1770,7 @@ const schermate = [
     ['gestionale-leggi-qr-valido', 'ABCD2345', 'premio-letto'],
     ['gestionale-leggi-qr-scaduto', 'WXYZ6789', null],
     ['gestionale-leggi-qr-usato', 'ABCD2345', 'premio-usato'],
-    // La rete cade a codice già letto: "Applica il premio" si spegne e si legge perché.
+    // La rete cade a codice già letto: "Applica lo sconto" si spegne e si legge perché.
     ['gestionale-leggi-qr-senza-rete', 'ABCD2345', 'premio-letto', true],
   ].map(([nome, codice, arriva, cadeLaRete]) => ({
     nome,
@@ -1797,7 +1797,7 @@ const schermate = [
     percorso: `/clienti/${schedaSenzaApp}`,
     staff: 'proprietario',
   },
-  // I pannelli della carta: timbri a mano (che la riempiono), solo togliere, usa e rimetti il premio.
+  // I pannelli della carta: timbri a mano (che la riempiono), solo togliere, usa e rimetti lo sconto.
   {
     nome: 'gestionale-cliente-timbri',
     percorso: `/clienti/${schedaMarco}`,
@@ -1832,7 +1832,7 @@ const schermate = [
     staff: 'proprietario',
     azione: async (pagina) => {
       await pagina
-        .getByRole('button', { name: /Rimetti il premio$/ })
+        .getByRole('button', { name: /Rimetti lo sconto$/ })
         .first()
         .click();
       await pagina.getByTestId('conferma-premio').waitFor();

@@ -7,6 +7,7 @@ import {
   nomeBreve,
   pezziEvidenziati,
   rigaTrovato,
+  servonoLeCifre,
   testoDaCercare,
   type ClienteTrovato,
 } from '@/lib/gestionale';
@@ -51,11 +52,21 @@ const franco: ClienteTrovato = {
 it('nome breve e riga: app, senza app, nuovo, senza telefono', () => {
   expect(nomeBreve(franco)).toBe('Franco D.');
   expect(nomeBreve({ nome: 'Antonio', cognome: null })).toBe('Antonio');
-  expect(rigaTrovato(franco)).toBe('…000 · 22 tagli');
+  expect(rigaTrovato(franco)).toBe('22 tagli');
+  expect(rigaTrovato(franco, true)).toBe('tel. …000, 22 tagli');
   expect(rigaTrovato({ ...franco, tipo: 'senza_app', telefonoFinale: null, tagli: 1 })).toBe(
-    'Senza app · 1 taglio',
+    'Senza app, 1 taglio',
   );
   expect(rigaTrovato({ ...franco, telefonoFinale: null, tagli: 0 })).toBe('Nuovo');
+});
+
+it('le cifre del telefono solo tra omonimi, o se si cerca un numero', () => {
+  const nomi = ['Anna Rossi', 'anna  ROSSI', 'Ànna Rossi', 'Bruno Neri'];
+  const serve = (cercato: string | null) => nomi.filter(servonoLeCifre(nomi, (n) => n, cercato));
+  expect(serve(null)).toEqual(nomi.slice(0, 3));
+  expect(serve('anna')).toEqual(nomi.slice(0, 3));
+  expect(serve('333 12')).toEqual(nomi);
+  expect([].filter(servonoLeCifre([], String, ''))).toEqual([]);
 });
 
 describe('pezziEvidenziati', () => {

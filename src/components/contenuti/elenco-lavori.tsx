@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { memo, useCallback, useMemo } from 'react';
 
 import { AzioneTesto } from '@/components/azione-testo';
-import { Etichetta, Testo, Titolo } from '@/components/testo';
+import { Testo, Titolo } from '@/components/testo';
 import {
   descrizioneLavoro,
   testoTotaleLavori,
@@ -54,10 +54,8 @@ export function ElencoLavori() {
       }}
       testata={
         <>
-          {totale ? (
-            <Etichetta testID="totale-lavori">{testoTotaleLavori(totale)}</Etichetta>
-          ) : null}
           <Titolo livello="m">Foto dei lavori.</Titolo>
+          {totale ? <Testo testID="totale-lavori">{testoTotaleLavori(totale)}</Testo> : null}
           <Testo colore="testoSecondario">
             {totale === 0
               ? 'Ancora nessuna foto. Aggiungi la prima: i clienti vedono i vostri tagli prima di prenotare.'

@@ -22,7 +22,7 @@ import { Pulsante } from '@/components/pulsante';
 import { GruppoRighe, RigaDiElenco } from '@/components/riga';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { RigaAzioni, TesseraAzione } from '@/components/tessera/azione';
-import { Etichetta, Testo, Titolo } from '@/components/testo';
+import { Testo, Titoletto, Titolo } from '@/components/testo';
 import { useAdessoAl } from '@/lib/appuntamenti';
 import {
   anticipoNonVenuto,
@@ -558,7 +558,7 @@ function Dettaglio({
       ) : null}
       {d.storico.length > 0 ? (
         <View style={{ gap: tema.spazio.xs }} testID="storico">
-          <Etichetta>Storico</Etichetta>
+          <Titoletto>Storico</Titoletto>
           {[...d.storico].reverse().map((v) => (
             <Testo key={`${v.quando.getTime()}-${v.azione}`} stile="secondario">
               {fraseStorico(v, fuso, adesso)}

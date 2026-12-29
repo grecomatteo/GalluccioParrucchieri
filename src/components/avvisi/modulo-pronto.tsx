@@ -14,7 +14,7 @@ import { SchermataModulo } from '@/components/modulo';
 import { Pulsante } from '@/components/pulsante';
 import { CampoOra } from '@/components/regolatore';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Etichetta, Testo, Titolo } from '@/components/testo';
+import { Testo, Titoletto, Titolo } from '@/components/testo';
 import {
   erroreAvviso,
   limitiAvviso,
@@ -239,7 +239,6 @@ function Modulo({ letto, emailAccese, perCliente }: PropsModulo) {
     value: valori[campo],
     onChangeText: (v: string) => cambia({ [campo]: v }, campo),
     errore: errori[campo],
-    aiuto: `Da ${limitiAvviso[campo].min} a ${limitiAvviso[campo].max}.`,
     keyboardType: 'number-pad' as const,
     disattivato: inCorso,
     testID: `campo-${campo}`,
@@ -300,7 +299,7 @@ function Modulo({ letto, emailAccese, perCliente }: PropsModulo) {
         fermo={inCorso}
       />
 
-      <Etichetta>Quando</Etichetta>
+      <Titoletto>Quando</Titoletto>
       {base.tipo === 'assenza' ? (
         <Campo {...numero('settimane')} etichetta="Dopo quante settimane senza venire" />
       ) : null}
@@ -318,7 +317,7 @@ function Modulo({ letto, emailAccese, perCliente }: PropsModulo) {
 
       {base.tipo === 'compleanno' ? (
         <>
-          <Etichetta>Lo sconto</Etichetta>
+          <Titoletto>Lo sconto</Titoletto>
           <Campo {...numero('scontoPercento')} etichetta="Sconto, in percentuale" />
           <Campo {...numero('scontoGiorni')} etichetta="Per quanti giorni vale" />
           <Testo stile="secondario">
@@ -329,7 +328,7 @@ function Modulo({ letto, emailAccese, perCliente }: PropsModulo) {
       ) : null}
 
       <View style={{ gap: tema.spazio.xs }}>
-        <Etichetta>A chi arriva</Etichetta>
+        <Titoletto>A chi arriva</Titoletto>
         <Testo>{testoAChi[base.tipo]}</Testo>
         <Testo stile="secondario">{`${base.tipo === 'assenza' ? testoEsclusiAppuntamenti : testoEsclusi} ${testoLimiteAvvisi(perCliente)}`}</Testo>
       </View>

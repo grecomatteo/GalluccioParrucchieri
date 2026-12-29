@@ -10,6 +10,7 @@ import {
   nomeMese,
   partiNelFuso,
   siglaGiorno,
+  siglaMese,
 } from '@/lib/salone/fuso';
 
 import type { Appuntamento } from './lettura';
@@ -43,9 +44,6 @@ export function giornoNumeroEOra(inizio: Date, fuso: string, adesso: Date): stri
   if (p.anno === oggi.anno && p.mese === oggi.mese) return `${giorno}\u00a0· ${ora}`;
   return `${giorno} ${siglaMese(p.mese)}, ${ora}`;
 }
-
-/** "feb": le sigle italiane dei mesi sono le prime tre lettere (gen, feb, ... dic). */
-const siglaMese = (mese: number) => nomeMese(mese).slice(0, 3);
 
 /**
  * "Giovedì 10 dicembre": nell'etichetta delle righe. Con `adesso`,

@@ -80,12 +80,12 @@ const siPerdono = (n: number) =>
 export function anteprimaTimbri(c: CartaCliente, quanti: number): string {
   if (c.pronti.length > 0) {
     // Quanti timbri sono già andati persi a carta piena l'app non lo sa: dice l'ordine del server.
-    return 'La carta è piena. Se dopo l’ultimo timbro ne sono andati persi altri, si tolgono prima quelli. Poi il premio sparisce e i timbri che restano tornano sulla carta.';
+    return 'La carta è piena. Se dopo l’ultimo timbro ne sono andati persi altri, si tolgono prima quelli. Poi lo sconto sparisce e i timbri che restano tornano sulla carta.';
   }
   const dopo = c.timbri + quanti;
   if (dopo < c.totale) return `La carta passa da ${c.timbri} a ${dopo} su ${c.totale}.`;
   const persi = dopo - c.totale;
-  return `La carta si riempie e il premio è pronto.${persi > 0 ? siPerdono(persi) : ''}`;
+  return `La carta si riempie e lo sconto è pronto.${persi > 0 ? siPerdono(persi) : ''}`;
 }
 
 export function testoEsitoTimbri(quanti: number, e: EsitoTimbri | null, totale: number): string {
@@ -94,12 +94,12 @@ export function testoEsitoTimbri(quanti: number, e: EsitoTimbri | null, totale: 
   if (!e) return fatto;
   if (e.pronti === 0) return `${fatto} La carta è a ${e.timbri} su ${totale}.`;
   if (quanti < 0) return `${fatto} La carta resta piena.`;
-  return `${fatto} La carta è piena e il premio è pronto.${e.persi > 0 ? siPerdono(e.persi) : ''}`;
+  return `${fatto} La carta è piena e lo sconto è pronto.${e.persi > 0 ? siPerdono(e.persi) : ''}`;
 }
 
 /** Cosa si perde a rimettere un premio: i timbri presi dopo averlo usato. */
 export function anteprimaRimetti(c: CartaCliente): string {
-  const inizio = 'Il premio torna da usare e la carta torna piena.';
+  const inizio = 'Lo sconto torna da usare e la carta torna piena.';
   if (c.pronti.length > 0 || c.timbri === 0) return inizio;
   return c.timbri === 1
     ? `${inizio} Il timbro preso dopo si perde.`
@@ -129,11 +129,11 @@ export function testoErroreCarta(errore: unknown, fuso: string, adesso: Date): s
   }
   if (e.codice === 'premio_gia_usato') {
     const quando = usatoIl(errore);
-    if (!quando) return 'Questo premio è già stato usato.';
+    if (!quando) return 'Questo sconto è già stato usato.';
     const p = partiNelFuso(quando, fuso);
     const oggi = giornoNelSalone(quando, fuso) === giornoNelSalone(adesso, fuso);
     const giorno = oggi ? 'oggi' : quandoScheda(quando.toISOString(), fuso, adesso).toLowerCase();
-    return `Premio già usato ${giorno} alle ${formattaOra(p.ore, p.minuti)}.`;
+    return `Sconto già usato ${giorno} alle ${formattaOra(p.ore, p.minuti)}.`;
   }
   return `${e.titolo}. ${e.testo}`;
 }

@@ -1008,7 +1008,7 @@ function StaiSpostando({
     >
       <Testo stile="secondario">{cosa}</Testo>
       <Testo stile="riga">{nome}</Testo>
-      <Testo stile="secondario">{`${quando} · ${d.servizio} con ${d.barbiere}`}</Testo>
+      <Testo stile="secondario">{`${quando}, ${d.servizio} con ${d.barbiere}`}</Testo>
     </View>
   );
 }

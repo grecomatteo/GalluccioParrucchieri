@@ -27,7 +27,7 @@ function mancati(n: number): string {
 }
 
 /**
- * La riga sotto il nome: "Cliente dal 2023 · 14 tagli · mai mancato", "Senza app · 3 tagli".
+ * La riga sotto il nome: "Cliente dal 2023, 14 tagli, mai mancato", "Senza app, 3 tagli".
  * Solo conteggi: niente email né date di nascita (specifica, schermata 26).
  */
 export function rigaCliente(c: ClienteDettaglio, fuso: string): string {
@@ -35,10 +35,10 @@ export function rigaCliente(c: ClienteDettaglio, fuso: string): string {
   if (c.tipo === 'senza_app') {
     return ['Senza app', tagli(c.tagli), c.mancati > 0 ? mancati(c.mancati) : null]
       .filter(Boolean)
-      .join(' · ');
+      .join(', ');
   }
   const dal = c.clienteDal ? `Cliente dal ${partiNelFuso(c.clienteDal, fuso).anno}` : 'Cliente';
-  return [dal, tagli(c.tagli), mancati(c.mancati)].join(' · ');
+  return [dal, tagli(c.tagli), mancati(c.mancati)].join(', ');
 }
 
 /** "Oggi", "Domani", "Ieri", "Gio 10 dic", "Gio 10 dic 2025" (un altro anno). */
@@ -60,9 +60,9 @@ function ora(istante: Date, fuso: string): string {
   return formattaOra(p.ore, p.minuti);
 }
 
-/** "Oggi · 17:30 – 18:30". */
+/** "Oggi, 17:30 – 18:30". */
 export function quandoTesto(inizio: Date, fine: Date, fuso: string, adesso: Date): string {
-  return `${giornoBreve(inizio, fuso, adesso)} · ${ora(inizio, fuso)} – ${ora(fine, fuso)}`;
+  return `${giornoBreve(inizio, fuso, adesso)}, ${ora(inizio, fuso)} – ${ora(fine, fuso)}`;
 }
 
 /** "Ogni giovedì", "Ogni 2 settimane, il giovedì". */

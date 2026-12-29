@@ -40,9 +40,8 @@ export function nomeAccesso(p: { proprietario: boolean; barbiereId: string | nul
 }
 
 /**
- * "Proprietario e barbiere · luigi@…", con la scheda solo se non si capisce dal nome: "Luigi G." è
- * la scheda di Luigi Galluccio, "Emanuele I." di "Emanuele" va scritta. Lo spazio prima del punto
- * non va a capo: il punto non apre mai una riga.
+ * "Proprietario e barbiere" e sotto l'email, con la scheda solo se non si capisce dal nome: "Luigi G." è
+ * la scheda di Luigi Galluccio, "Emanuele I." di "Emanuele" va scritta.
  */
 export function descrizionePersona(p: PersonaStaff): string {
   const ruolo = nomeAccesso(p);
@@ -50,7 +49,7 @@ export function descrizionePersona(p: PersonaStaff): string {
   const ovvia =
     radice !== '' && p.nome.toLocaleLowerCase('it').startsWith(radice.toLocaleLowerCase('it'));
   const scheda = p.barbiere && !ovvia ? ` (scheda: ${p.barbiere})` : '';
-  return `${ruolo}${scheda}\u00a0· ${p.email}`;
+  return `${ruolo}${scheda}\n${p.email}`;
 }
 
 export async function leggiAccessi(client: ClientSupabase): Promise<DatiAccessi> {

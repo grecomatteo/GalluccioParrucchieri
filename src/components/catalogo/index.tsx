@@ -398,7 +398,7 @@ export function Catalogo() {
                 { testo: 'Fr', evidenza: true },
                 { testo: 'anco D.', evidenza: false },
               ],
-              sottotitolo: '…000 · 22 tagli',
+              sottotitolo: 'tel. …000, 22 tagli',
             },
             {
               id: 'k1',

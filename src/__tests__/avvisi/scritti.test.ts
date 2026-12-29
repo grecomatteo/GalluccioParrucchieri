@@ -192,9 +192,9 @@ describe('risposta persa su una modifica', () => {
 describe('parole', () => {
   it('ogni stato ha la sua riga', () => {
     const testo = (p: object) => testoRigaScritto(letto(p), fuso, adesso);
-    expect(testo({})).toBe('Lun 28 dicembre, 10:00 · a tutti');
+    expect(testo({})).toBe('Lun 28 dicembre, 10:00, a tutti');
     expect(testo({ invia_il: '2027-01-04T09:00:00Z', a_chi: 'assenti', settimane: 5 })).toBe(
-      'Lun 4 gennaio 2027, 10:00 · a chi manca da 5 settimane',
+      'Lun 4 gennaio 2027, 10:00, a chi manca da 5 settimane',
     );
     expect(testo({ stato: 'in_invio' })).toBe('In invio · a tutti');
     const fine = { concluso_il: '2026-12-20T09:00:00Z' };
@@ -228,7 +228,7 @@ describe('parole', () => {
     );
     const email = { ...conto, destinatari: 100, conNotifica: 40, soloEmail: 50, emailInTempo: 20 };
     expect(testoDestinatari(email, tutti, true, 2)).toBe(
-      'Adesso lo ricevono 100 clienti. 40 con una notifica. 50 solo per email, ma ne partono in tempo 20. 10 solo aprendo l’app.',
+      'Adesso lo ricevono 100 clienti: 40 con una notifica, 50 solo per email (ne partono in tempo 20), 10 solo aprendo l’app.',
     );
   });
 
@@ -241,9 +241,9 @@ describe('parole', () => {
       giaAlLimite: 0,
       senzaConsenso: 1,
     };
-    expect(comeArriva(conto, true)).toBe('3 con una notifica. 2 per email.');
+    expect(comeArriva(conto, true)).toBe('3 con una notifica, 2 per email.');
     expect(comeArriva({ ...conto, emailInTempo: 1 }, true)).toBe(
-      '3 con una notifica. 2 solo per email, ma ne partono in tempo 1.',
+      '3 con una notifica, 2 solo per email (ne partono in tempo 1).',
     );
     expect(comeArriva(conto, false)).toBe('3 con una notifica.');
     expect(comeArriva({ ...conto, conNotifica: 0, soloEmail: 0 }, true)).toBe(

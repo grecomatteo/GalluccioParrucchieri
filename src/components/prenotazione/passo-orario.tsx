@@ -25,7 +25,7 @@ import { SceltaBarbiere, SceltaBarbiereSkeleton } from '@/components/scelta-barb
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { GiorniSkeleton, TesseraGiorno } from '@/components/tessera-giorno';
 import { OrariSkeleton, PostoVuoto, TesseraOrario } from '@/components/tessera-orario';
-import { Etichetta, Testo } from '@/components/testo';
+import { Testo, Titoletto } from '@/components/testo';
 import { TestoVivo } from '@/components/testo/vivo';
 import {
   appuntamentoCheBlocca,
@@ -63,7 +63,7 @@ import {
   type OrarioDelGiorno,
 } from '@/lib/prenotazione';
 import { collegamentiContatti, urlFoto, useBarbieri, useSalone, type Barbiere } from '@/lib/salone';
-import { formattaOra, nomeMese, partiNelFuso, siglaGiorno } from '@/lib/salone/fuso';
+import { conMaiuscola, formattaOra, nomeMese, partiNelFuso, siglaGiorno } from '@/lib/salone/fuso';
 import { conPunto } from '@/lib/testi-comuni';
 import { tema } from '@/theme';
 import { useInColonna } from '@/theme/scala-sito';
@@ -702,9 +702,7 @@ function PrimiPosti({
   }
   return (
     <View style={{ gap: tema.spazio.s }}>
-      <Testo stile="riga" accessibilityRole="header">
-        I primi posti liberi
-      </Testo>
+      <Titoletto>I primi posti liberi</Titoletto>
       {stato.isPending || !fuso ? (
         <GruppoSkeleton etichetta="Caricamento dei posti liberi">
           {[0, 1, 2].map((i) => (
@@ -887,7 +885,7 @@ function StrisciaGiorni({
             flexWrap: 'wrap',
           }}
         >
-          <Etichetta>{nomeMese(aperto.parti.mese)}</Etichetta>
+          <Titoletto>{conMaiuscola(nomeMese(aperto.parti.mese))}</Titoletto>
           <Testo stile="secondario">{postiDelGiorno(aperto.parti, aperto.totale)}</Testo>
         </View>
       ) : null}
