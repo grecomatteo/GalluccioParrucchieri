@@ -90,7 +90,7 @@ select is((select raw_user_meta_data from auth.users where email = 'annidata@exa
 select tests.crea_utente('carla@example.com', '{"nome": "Carla", "consenso_promozioni": true, "testo_consenso": 3}') as carla \gset
 select is((select testo from private.registro_consensi where profilo_id = :'carla' order by id desc limit 1), 3::smallint,
   'la storia ricorda la versione 3');
-select is(private.testo_pubblicato('abitudini', 3::smallint), null, 'solo per le promozioni');
+select is(private.testo_pubblicato('abitudini', 4::smallint), null, 'la 0105 non aggiunge versioni al secondo consenso');
 
 -- Nessuno chiama le funzioni dei trigger.
 select ok(not has_function_privilege('authenticated', 'private.controlla_eta_minima()', 'execute'), 'controlla_eta_minima non si chiama dall''app');
