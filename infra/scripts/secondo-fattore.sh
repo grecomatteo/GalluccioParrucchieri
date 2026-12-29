@@ -10,6 +10,8 @@
 #                    fattori, telefoni, calendari, chat degli avvisi e password. Per qualsiasi account
 #   blocca <email>   come azzera, e in più nessuno entra finché non si sblocca: quando chi ha il
 #                    telefono può leggere anche l'email della persona
+#                    Con l'obbligo spento il gettone già in mano vale ancora fino a un'ora: poi
+#                    azzera o blocca si ripetono
 #   sblocca <email>  la persona ha messo al sicuro la sua email: può rientrare
 # Uso: sudo sh infra/scripts/secondo-fattore.sh <comando>
 set -eu
@@ -22,6 +24,7 @@ sql() { # istruzione [email]
 RIGHE="select 'Obbligatorio: ' || case when (s->>'obbligatorio')::boolean then 'sì' else 'no' end || '. Staff: '
   || (s->>'staff') || ', senza secondo fattore: ' || (s->>'senza_secondo_fattore') || '.'
   || coalesce(' Tolti ' || (s->>'telefoni_tolti') || ' telefoni e ' || (s->>'calendari_tolti') || ' calendari.', '')"
+ORA="Se il secondo fattore non è obbligatorio, ripeti il comando tra un'ora: fino ad allora un accesso già aperto può resistere."
 case "${1:-}:$#" in
   stato:1) sql "$RIGHE from private.stato_secondo_fattore() s;" ;;
   accendi:1) sql "$RIGHE from private.imposta_secondo_fattore(true) s;" ;;
@@ -33,7 +36,7 @@ case "${1:-}:$#" in
     case "$2" in *@*) ;; *) echo "Serve l'email dell'account: '$2'" >&2; exit 1 ;; esac
     if [ "$1" = blocca ]; then
       sql "select private.blocca_accesso_dal_server(:'email', true);" "$2" >/dev/null
-      echo "Bloccato: $2 è fuori da tutti i dispositivi e non può rientrare. Quando la sua email è al sicuro: sblocca."
+      echo "Bloccato: $2 è fuori da tutti i dispositivi e non può rientrare. Quando la sua email è al sicuro: sblocca. $ORA"
       exit 0
     elif [ "$1" = sblocca ]; then
       sql "select private.blocca_accesso_dal_server(:'email', false);" "$2" >/dev/null
@@ -41,6 +44,6 @@ case "${1:-}:$#" in
       exit 0
     fi
     sql "select private.azzera_secondo_fattore_dal_server(:'email');" "$2" >/dev/null
-    echo "Azzerato: $2 è fuori da tutti i dispositivi. Rientra con 'Password dimenticata' e riattiva il secondo fattore." ;;
+    echo "Azzerato: $2 è fuori da tutti i dispositivi. Rientra con 'Password dimenticata' e riattiva il secondo fattore. $ORA" ;;
   *) echo "Uso: secondo-fattore.sh stato | accendi [anche-se-manca] | spegni | azzera <email> | blocca <email> | sblocca <email>" >&2; exit 1 ;;
 esac

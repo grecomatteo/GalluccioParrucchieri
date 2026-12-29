@@ -174,9 +174,11 @@ Le regole stanno nel database ([backend](backend.md#secondo-fattore-dello-staff-
 2. Altrimenti si azzera. Escono tutti i dispositivi e la password non vale più.
 3. La persona rientra con "Password dimenticata" e attiva di nuovo il fattore. "Da quando" in `staff()` deve essere di quel momento: una data che la persona non riconosce vuol dire che lo ha attivato qualcun altro.
 
+**Con l'obbligo spento** `azzera` e `blocca` non fermano subito il gettone già in mano a chi ha il telefono: fino alla sua scadenza, al massimo un'ora, apre ancora l'agenda e può registrare un telefono per le notifiche. Prima si toglie l'accesso da "Chi può entrare", oppure si ripete il comando dopo un'ora. Con l'obbligo acceso si ferma tutto subito.
+
 **Tanti codici sbagliati** (allarme `fattore_codici`): qualcuno conosce la password di una persona dello staff e prova i codici. Dopo dieci errori in un quarto d'ora, o trenta in un giorno, non passa più nessuno. Chi è: `select u.email, count(*) from private.codici_sbagliati c join auth.users u on u.id = c.utente_id group by 1`. Si chiede alla persona se è stata lei; se no, `azzera`: la password vecchia non vale più, il conto riparte e la persona rientra con "Password dimenticata" e una password mai usata altrove.
 
-**Dopo un ripristino** l'interruttore torna com'era nel backup: si controlla con `stato`.
+**Dopo un ripristino** l'interruttore torna com'era nel backup: si controlla con `stato`. Tornano anche sessioni, fattori e password di quel momento: gli azzeramenti e i blocchi fatti dopo il backup si rifanno.
 
 ## Backup e ripristino
 
