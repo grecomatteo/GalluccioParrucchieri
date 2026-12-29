@@ -399,13 +399,15 @@ const mieiAppuntamenti = [
   ['a0000006', '2026-09-26T08:00:00Z', 20, 'svolto', null, 2, 0],
   ['a0000007', '2026-09-05T16:00:00Z', 60, 'svolto', null, 3, 0],
   ['a0000008', '2025-12-23T10:00:00Z', 40, 'svolto', null, 1, 0],
+  // Il vecchio del prossimo, che è stato spostato: negli elenchi non c'è, si apre da un'email.
+  ['a0000009', '2026-12-11T09:00:00Z', 60, 'annullato', 'spostato', 3, 0],
 ].map(([id, inizio, minuti, stato, motivo, s, b]) => ({
   id: `${id}-0000-4000-8000-000000000000`,
   inizio,
   fine: new Date(new Date(inizio).getTime() + minuti * 60_000).toISOString(),
   stato,
   motivo_annullamento: motivo,
-  sostituisce_id: null,
+  sostituisce_id: id === 'a0000001' ? 'a0000009-0000-4000-8000-000000000000' : null,
   prezzo_centesimi: servizi[s].prezzo_centesimi,
   servizio_id: servizi[s].id,
   servizio_nome: servizi[s].nome,
@@ -1454,6 +1456,11 @@ const schermate = [
   {
     nome: 'appuntamento-passato',
     percorso: `/appuntamenti/${mieiAppuntamenti[1].id}`,
+    cliente: true,
+  },
+  {
+    nome: 'appuntamento-vecchio',
+    percorso: `/appuntamenti/${mieiAppuntamenti[8].id}`,
     cliente: true,
   },
   {

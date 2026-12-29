@@ -5,7 +5,14 @@ Cosa cambia in ogni versione dell'app, scritto per chi la usa e per chi la prova
 ## 0.5.2 · Rifiniture (in preparazione)
 
 - Se l'accesso non riesce, l'avviso rosso sta subito sopra "Accedi" e resta in vista anche con la tastiera aperta. Lo stesso in registrazione, codice e password nuova.
+- Meno scritte e più dirette in tutta l'app: si prenota in due passi, "Accedi" e "Continua con l'email" dicono cosa succede, gli errori dicono cosa fare e le pagine vuote spiegano cosa ci troverai.
+- La Home è più ariosa e "Dove siamo" ha l'indirizzo in grande con Indicazioni e Chiama. Senza rete il messaggio è uno solo.
+- Quello che scrive il salone si trova in "Novità dal salone"; in "Notifiche" si sceglie cosa ricevere.
 - Senza rete, aggiornando la carta o la Home, la rotella si ferma dopo 5 secondi e l'app dice "Dati non aggiornati: controlla la connessione."
+- Gestionale: in agenda il titolo è il giorno, il menu Salone è diviso in gruppi, le Regole hanno domande semplici, i Numeri si confrontano "con la settimana prima". Il premio della carta si chiama sempre "sconto", come lo vede il cliente. Le cifre del telefono compaiono solo tra clienti con lo stesso nome.
+- Email più comode: dalla conferma "Sposta o disdici" apre proprio quell'appuntamento, anche se prima bisogna accedere, e il telefono del salone si tocca per chiamare. I codici dell'accesso arrivano con lo stesso aspetto delle altre email.
+- Un appuntamento spostato ha "Vedi quello nuovo", e negli orari del salone c'è scritto qual è oggi.
+- Notifiche più chiare: al barbiere si dice l'ora nuova ("ora è domani alle 17:30"), quando il salone annulla si scusa e dice cosa fare, l'appuntamento fisso dice quando si comincia.
 
 ## 0.5.1 · Rifiniture (28 dicembre 2026)
 
