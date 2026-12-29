@@ -143,7 +143,7 @@ export default function Benvenuto() {
               <Logo posto="benvenuto" />
             </View>
 
-            <Titolo livello="xl" style={centrato && { textAlign: 'center' }}>
+            <Titolo livello="xl" style={{ textAlign: 'center' }}>
               Accedi per prenotare.
             </Titolo>
 
@@ -215,7 +215,7 @@ export default function Benvenuto() {
                 </AvvisoInLinea>
               )}
 
-              <AzioneTesto titolo="Dai prima un'occhiata" onPress={daiUnOcchiata} />
+              <AzioneTesto titolo="Dai prima un'occhiata" centrata onPress={daiUnOcchiata} />
 
               {/* Con Google e Apple non c'è la casella della registrazione: si accetta continuando.
                 L'informativa non si "accetta" (GDPR, art. 13): si mostra e basta. */}
