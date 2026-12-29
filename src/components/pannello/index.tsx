@@ -287,12 +287,15 @@ export function PannelloDalBasso({
               mode="layout"
               bottomOffset={sottoAlCampo}
               keyboardShouldPersistTaps="handled"
-              style={{ flexShrink: 1 }}
+              // Lo spazio per l'accento di una maiuscola (È, À) nel titolo: esce sopra la riga e la
+              // zona che scorre lo taglierebbe. Il margine negativo lascia tutto dov'era.
+              style={{ flexShrink: 1, marginTop: -tema.spazio.xs }}
               // I margini ai lati stanno dentro la zona che scorre, non intorno: così un contenuto
               // che va fino ai bordi (il calendario sotto i 240 punti) non viene tagliato. Col
               // telefono girato il testo resta fuori dalla tacca e dai tasti ai lati.
               contentContainerStyle={{
                 gap: tema.spazio.m,
+                paddingTop: tema.spazio.xs,
                 paddingLeft: finestra ? 0 : margini.left + tema.spazio.margineSchermata,
                 paddingRight: finestra ? 0 : margini.right + tema.spazio.margineSchermata,
               }}

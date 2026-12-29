@@ -2,7 +2,7 @@
 
 Cosa cambia in ogni versione dell'app, scritto per chi la usa e per chi la prova. Ogni tappa del piano è una versione: la tappa 1 è la 0.1.0, la tappa 2 la 0.2.0, e così via fino alla 1.0.0, la prima pubblicata sugli store. La tabella completa delle versioni è nel [piano](docs/piano/README.md#versioni).
 
-## 0.5.2 · Rifiniture (in preparazione)
+## 0.5.2 · Rifiniture (29 dicembre 2026)
 
 - Se l'accesso non riesce, l'avviso rosso sta subito sopra "Accedi" e resta in vista anche con la tastiera aperta. Lo stesso in registrazione, codice e password nuova.
 - Meno scritte e più dirette in tutta l'app: si prenota in due passi, "Accedi" e "Continua con l'email" dicono cosa succede, gli errori dicono cosa fare e le pagine vuote spiegano cosa ci troverai.
@@ -17,6 +17,7 @@ Cosa cambia in ogni versione dell'app, scritto per chi la usa e per chi la prova
 - Se qualcosa si rompe per colpa nostra, accanto a "Riprova" c'è "Segnala il problema": al salone arriva solo che cosa non ha funzionato e dove, niente su di te, e solo se lo tocchi.
 - Se la versione dell'app è troppo vecchia per il salone, compare "Aggiorna l'app" con il pulsante dello store. Senza rete non blocca nessuno.
 - Gestionale più protetto: chi lavora in salone può aggiungere alla password un codice che trova solo sul suo telefono (Il mio account → Codice di accesso). Si collega una volta, meglio con un secondo telefono di riserva; se un barbiere perde il telefono, il proprietario lo fa uscire ovunque da "Chi può entrare".
+- Sul sito, con una rete lenta, aprendo l'accesso non si legge più per un attimo "accesso/email" in alto. Nei pannelli gli accenti dei titoli ("C'È GIÀ") si vedono interi.
 
 ## 0.5.1 · Rifiniture (28 dicembre 2026)
 

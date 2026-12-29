@@ -19,6 +19,7 @@
 //   sistema") → errore;
 // - le lettere di campi, pulsanti, pillole e righe con un'icona stanno al centro, misurate dai pixel
 //   (scripts/centratura.js) → errore;
+// - gli accenti delle maiuscole nei titoli (È, À) non sono ritagliati da chi li contiene → errore;
 // - aree toccabili sotto i 44 punti (DESIGN.md) e testi tagliati con i puntini → avviso.
 // Il riepilogo va in console e in `schermate/rapporto.json`; con un errore il comando esce con 1.
 //
@@ -1383,6 +1384,7 @@ const schermate = [
   { nome: 'vetrina-errore', percorso: '/vetrina', cliente: true, stato: 'errore-prodotti' },
   { nome: 'vetrina-vuota', percorso: '/vetrina', stato: 'senza-prodotti' },
   { nome: 'benvenuto', percorso: '/accesso' },
+  { nome: 'benvenuto-motivo', percorso: '/accesso?motivo=sessione' },
   { nome: 'accesso-email', percorso: '/accesso/email' },
   { nome: 'accesso-email-errore', percorso: '/accesso/email', azione: accessoSbagliato },
   // Lo staff con la sola password: un telefono, due (con un codice sbagliato), nessuno.
@@ -1694,6 +1696,12 @@ const schermate = [
     percorso: `/agenda/nuovo?barbiere=${barbieri[0].id}&inizio=2026-12-10T11:30:00.000Z`,
     staff: 'proprietario',
     azione: nomeNuovoCompilato,
+  },
+  {
+    nome: 'gestionale-nuovo-telefono',
+    percorso: `/agenda/nuovo?barbiere=${barbieri[0].id}&inizio=2026-12-10T11:30:00.000Z`,
+    staff: 'proprietario',
+    azione: telefonoGiaPresente,
   },
   {
     nome: 'gestionale-nuovo-ora',
@@ -2774,6 +2782,14 @@ async function nomeNuovoCompilato(pagina) {
   await pagina.evaluate(() => document.activeElement?.blur());
 }
 
+/** Un nome nuovo con il telefono di un altro: il salone chiede se è la stessa persona. */
+async function telefonoGiaPresente(pagina) {
+  await nomeNuovoCompilato(pagina);
+  await pagina.getByTestId('salva-appuntamento').click();
+  await pagina.getByTestId('altra-persona').waitFor();
+  await pagina.waitForTimeout(600);
+}
+
 /** Tocca il pulsante e aspetta il testo che compare al suo posto. */
 async function toccaEAttendi(pagina, pulsante, testo) {
   await pagina.getByText(/Storico/).waitFor();
@@ -3388,6 +3404,14 @@ async function backendFinto(contesto, stato, ruolo, inSospeso, telefoni = 0) {
       const { cliente, prima_di: primaDi } = richiesta.postDataJSON() ?? {};
       return rispondiJson(route, storicoCliente(cliente, primaDi));
     }
+    if (tabella === 'rpc/salone_nuovo_appuntamento') {
+      const details = JSON.stringify([{ tipo: 'app', id: schedaMarco, nome: 'Marco R.' }]);
+      return rispondiJson(
+        route,
+        { code: 'P0001', message: 'Telefono già presente', details, hint: 'telefono_esistente' },
+        400,
+      );
+    }
     if (tabella === 'rpc/cerca_clienti') {
       const { testo } = richiesta.postDataJSON() ?? {};
       const t = String(testo ?? '').toLowerCase();
@@ -3796,6 +3820,31 @@ function controllaPagina({ telefono, testoMassimo, testoMinimo }) {
       el.scrollHeight > el.clientHeight + parseFloat(stile.lineHeight || '0') / 2;
     if (riga || righe) tagliati.push(descrivi(el));
   }
+  // Gli accenti delle maiuscole nei titoli (È, À) escono sopra la riga, più bassa delle lettere: se
+  // il titolo è la prima cosa di una zona che ritaglia, l'accento si perde (il pannello dal basso).
+  // Il disegno delle lettere si misura davvero, dal font.
+  const accenti = [];
+  const righello = document.createElement('canvas').getContext('2d');
+  for (const el of document.querySelectorAll('[dir]')) {
+    const stile = getComputedStyle(el);
+    if (stile.textTransform !== 'uppercase' || !visibile(el) || decorativo(el)) continue;
+    const nodo = [...el.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.data.trim());
+    if (!nodo || !/[À-Ý]/.test(nodo.data.toUpperCase())) continue;
+    const intervallo = document.createRange();
+    intervallo.selectNodeContents(nodo);
+    const prima = intervallo.getClientRects()[0];
+    righello.font = `${stile.fontWeight} ${stile.fontSize} ${stile.fontFamily}`;
+    const { fontBoundingBoxAscent, actualBoundingBoxAscent } = righello.measureText('È');
+    const cima = prima.top + fontBoundingBoxAscent - actualBoundingBoxAscent;
+    for (let a = el; a && a !== document.body; a = a.parentElement) {
+      if (getComputedStyle(a).overflowY === 'visible') continue;
+      // In una zona già scorsa il titolo può essere uscito di sopra: lì non è tagliato.
+      if (a.scrollTop === 0 && cima < a.getBoundingClientRect().top - 0.5) {
+        accenti.push(descrivi(el));
+      }
+      break;
+    }
+  }
   // Sovrapposizioni (testo ingrandito, telefono girato, finestre strette): due testi che si
   // coprono, o due controlli uno sopra l'altro (un tocco andrebbe a quello sbagliato). Si
   // confrontano solo elementi nella stessa zona che scorre: ciò che galleggia sopra (la barra del
@@ -3881,6 +3930,7 @@ function controllaPagina({ telefono, testoMassimo, testoMinimo }) {
     quasiSpezzate,
     piccole,
     tagliati,
+    accenti,
     nonIngranditi,
     sovrapposti: [...sovrapposti],
   };
@@ -4429,6 +4479,7 @@ async function main() {
     for (const p of voce.quasiSpezzate) righe.push(`  avviso, parola spezzata: ${p}`);
     for (const z of voce.zoneDiSistema)
       righe.push(`  ERRORE contenuto che scorre visibile nella ${z}`);
+    for (const t of voce.accenti) righe.push(`  ERRORE accento tagliato: ${t}`);
     for (const t of voce.nonIngranditi) righe.push(`  ERRORE testo rimasto piccolo: ${t}`);
     for (const t of voce.sovrapposti) righe.push(`  ERRORE si sovrappongono: ${t}`);
     for (const t of voce.tastiera) righe.push(`  ERRORE con la tastiera aperta: ${t}`);
@@ -4444,6 +4495,7 @@ async function main() {
       voce.fuori.length +
       voce.spezzate.length +
       voce.zoneDiSistema.length +
+      voce.accenti.length +
       voce.nonIngranditi.length +
       voce.sovrapposti.length +
       voce.tastiera.length +
