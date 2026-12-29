@@ -1,9 +1,10 @@
-import { Stack, ThemeProvider, type ErrorBoundaryProps } from 'expo-router';
+import { Stack, ThemeProvider, useSegments, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 
+import { ControlloVersione } from '@/components/aggiorna-app';
 import { Apertura } from '@/components/apertura';
 import { ErroreApp } from '@/components/errore-app';
 import { TitoloDelSito } from '@/components/titolo-pagina';
@@ -14,6 +15,7 @@ import { DatiProvider } from '@/lib/dati';
 import { areaPrincipale } from '@/lib/navigazione/area-principale';
 import { GestoreNotifiche } from '@/lib/notifiche/gestore';
 import { svuotaScarichi } from '@/lib/profilo/consegna';
+import { ricordaSchermata } from '@/lib/segnalazioni';
 import { SessioneProvider } from '@/lib/sessione';
 import { tema } from '@/theme';
 import { useFontPronti } from '@/theme/caricamento-font';
@@ -40,6 +42,13 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
     void SplashScreen.hideAsync().catch(() => undefined);
   }, []);
   return <ErroreApp retry={retry} />;
+}
+
+/** Tiene a mente la schermata in vista, per "Segnala il problema". */
+function SeguiSchermata() {
+  const segmenti = useSegments();
+  useEffect(() => ricordaSchermata(segmenti), [segmenti]);
+  return null;
 }
 
 export default function RootLayout() {
@@ -72,7 +81,8 @@ export default function RootLayout() {
                 <TitoloDelSito />
                 {/* Sul sito i font si scaricano: finché mancano (al massimo l'attesa massima) c'è solo l'apertura, che non ha testi. */}
                 {fontPronti || fontInRitardo ? (
-                  <>
+                  <ControlloVersione>
+                    <SeguiSchermata />
                     {/* Registrazione del telefono e tocco sulle notifiche (sul sito niente). */}
                     <GestoreNotifiche />
                     <Stack screenLayout={areaPrincipale}>
@@ -136,7 +146,7 @@ export default function RootLayout() {
                         options={{ headerShown: false, title: 'Pagina non trovata' }}
                       />
                     </Stack>
-                  </>
+                  </ControlloVersione>
                 ) : null}
                 {/* Sopra tutto, finché non si posa sul logo della Home (o svanisce). */}
                 <Apertura />

@@ -665,7 +665,7 @@ Sei colonne di `impostazioni_salone`, tre per telefono (`ios_…` e `android_…
 
 ### Registro degli errori dell'app (`private.errori_app`, migrazione 0101)
 
-Quando l'app dice "qualcosa non ha funzionato" lo annota anche qui, per accorgersi dei guasti (T1-16, T6-03). Una riga dice **che cosa** (`codice`), **dove** (`schermata`), `versione` dell'app, `sistema` e `minuto`. Non contiene dati che dicono chi è e non lo colleghiamo a nessuno, ma **non è anonimo**: chi gestisce il server ha anche il registro degli accessi, con email, indirizzo IP e ora, e in un minuto tranquillo o su una schermata dello staff le due righe potrebbero accostarsi. Per questo l'ora è al minuto e, passate le 24 ore che servono a tetti e allarme, la pulizia notturna tiene solo il giorno.
+Quando una persona tocca "Segnala il problema" l'app lo annota qui, per accorgersi dei guasti (T1-16, T6-03). Una riga dice **che cosa** (`codice`), **dove** (`schermata`), `versione` dell'app, `sistema` e `minuto`. Non contiene dati che dicono chi è e non lo colleghiamo a nessuno, ma **non è anonimo**: chi gestisce il server ha anche il registro degli accessi, con email, indirizzo IP e ora, e in un minuto tranquillo o su una schermata dello staff le due righe potrebbero accostarsi. Per questo l'ora è al minuto e, passate le 24 ore che servono a tetti e allarme, la pulizia notturna tiene solo il giorno.
 
 La `versione` è quella **del codice in esecuzione**, che cresce a ogni aggiornamento rapido: con quella nativa un aggiornamento sbagliato non si distinguerebbe dalla build. La versione minima (0100) si confronta invece con quella nativa.
 
@@ -687,7 +687,7 @@ La `versione` è quella **del codice in esecuzione**, che cresce a ogni aggiorna
 | `foto`, `fotocamera`, `calendario`, `notifiche`, `scarico_dati`, `collegamento` | la funzione del telefono che non ha risposto                                       |
 | `sconosciuto`                                                                   | nessuno dei precedenti                                                             |
 
-L'app comincia a leggere la versione minima e a scrivere gli errori con la PR 2 della tappa 6.
+Come l'app legge la versione minima e quando scrive qui: [versioni e aggiornamenti](rilascio.md).
 
 ### Elenchi lunghi (oltre 1000 righe)
 

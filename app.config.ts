@@ -36,10 +36,23 @@ const senzaLettoreDocumenti: ConfigPlugin = (c) =>
     return g;
   });
 
+// Aggiornamenti rapidi (docs/guida/rilascio.md): solo con il progetto EAS. Senza, come in sviluppo e
+// sul sito, sono spenti e l'app usa sempre il codice della build. L'app parte con quello che ha,
+// scarica in sottofondo e lo usa all'apertura dopo: l'avvio non aspetta mai la rete.
+const idProgetto = process.env.EAS_PROJECT_ID;
+
 const config: ExpoConfig = {
   name: 'Galluccio Parrucchieri',
   slug: 'galluccio-parrucchieri',
   version: '0.5.1',
+  runtimeVersion: { policy: 'fingerprint' },
+  updates: idProgetto
+    ? {
+        url: `https://u.expo.dev/${idProgetto}`,
+        checkAutomatically: 'ON_LOAD',
+        fallbackToCacheTimeout: 0,
+      }
+    : { enabled: false },
   // Verticale e orizzontale, su telefono e tablet: le schermate si adattano a ogni larghezza
   // (DESIGN.md, "Larghezze") e bloccarle in verticale toglierebbe l'agenda larga all'iPad.
   orientation: 'default',

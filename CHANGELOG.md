@@ -13,6 +13,8 @@ Cosa cambia in ogni versione dell'app, scritto per chi la usa e per chi la prova
 - Email più comode: dalla conferma "Sposta o disdici" apre proprio quell'appuntamento, anche se prima bisogna accedere, e il telefono del salone si tocca per chiamare. I codici dell'accesso arrivano con lo stesso aspetto delle altre email.
 - Un appuntamento spostato ha "Vedi quello nuovo", e negli orari del salone c'è scritto qual è oggi.
 - Notifiche più chiare: al barbiere si dice l'ora nuova ("ora è domani alle 17:30"), quando il salone annulla si scusa e dice cosa fare, l'appuntamento fisso dice quando si comincia.
+- Se qualcosa si rompe per colpa nostra, accanto a "Riprova" c'è "Segnala il problema": al salone arriva solo che cosa non ha funzionato e dove, niente su di te, e solo se lo tocchi.
+- Se la versione dell'app è troppo vecchia per il salone, compare "Aggiorna l'app" con il pulsante dello store. Senza rete non blocca nessuno.
 
 ## 0.5.1 · Rifiniture (28 dicembre 2026)
 

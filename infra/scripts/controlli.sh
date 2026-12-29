@@ -7,7 +7,8 @@
 #   coda        un messaggio da spedire aspetta da più di CODA_MINUTI minuti (predefinito 15)
 #   email       email del giorno (postino + codici di Auth) all'80% della quota di Sweego
 #               (SWEEGO_EMAIL_AL_GIORNO nel file dei segreti, predefinito 100)
-#   errori_app  tanti errori dell'app negli ultimi 15 minuti (ERRORI_APP_SOGLIA, predefinita 30;
+#   errori_app  tanti errori dell'app negli ultimi 15 minuti (ERRORI_APP_SOGLIA, predefinita 5:
+#               arrivano solo se la persona tocca "Segnala il problema", quindi cinque sono tante;
 #               registro della migrazione 0101, senza quelli dei telefoni senza rete)
 #   errori_difetti   difetti sicuri dell'app nelle ultime 24 ore, anche pochi (ERRORI_APP_DIFETTI,
 #               predefinita 5). Questi due si chiudono sotto la metà della soglia: niente altalena
@@ -40,7 +41,7 @@ ENV_FILE="${GALLUCCIO_ENV:-/etc/galluccio/secrets/supabase.env}"
 STATO="${CONTROLLI_STATO:-/var/lib/galluccio-controlli}"
 DISCO="${CONTROLLI_DISCO:-/}"
 CODA_MINUTI="${CODA_MINUTI:-15}"
-ERRORI_APP_SOGLIA="${ERRORI_APP_SOGLIA:-30}"
+ERRORI_APP_SOGLIA="${ERRORI_APP_SOGLIA:-5}"
 ERRORI_APP_DIFETTI="${ERRORI_APP_DIFETTI:-5}"
 RIPETI_SECONDI=21600
 # Un problema del salone è chiuso dopo 15 minuti di calma: niente raffiche "ferme / ripartite".

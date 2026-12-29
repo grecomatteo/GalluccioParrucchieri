@@ -4,10 +4,12 @@ import { View } from 'react-native';
 
 import { AzioneTesto } from '@/components/azione-testo';
 import { Pulsante } from '@/components/pulsante';
+import { SegnalaProblema } from '@/components/segnala';
 import { Titolo } from '@/components/testo';
 import { TestoVivo } from '@/components/testo/vivo';
 import { problemaDiRete } from '@/lib/accesso/errori';
 import { clientDati } from '@/lib/dati/client';
+import { codiceDi } from '@/lib/segnalazioni';
 import { tema } from '@/theme';
 
 export function Sezione({
@@ -49,23 +51,23 @@ export function Sezione({
  * Perché una lettura non riesce: senza rete lo si dice, così si guarda la connessione; se invece la
  * rete c'è, il problema è del server. Si guarda l'ultimo errore di ogni lettura della pagina.
  */
-function motivoErrore(): string {
-  const senzaRete = clientDati
+function erroriDellaPagina(): Error[] {
+  return clientDati
     .getQueryCache()
     .getAll()
-    .some((q) => q.isActive() && q.state.status === 'error' && problemaDiRete(q.state.error));
-  return senzaRete ? 'Controlla la connessione.' : 'Il problema è nostro. Riprova tra poco.';
+    .flatMap((q) => (q.isActive() && q.state.status === 'error' ? [q.state.error as Error] : []));
 }
 
 /** Una sezione che non si carica lo dice e offre "Riprova"; le altre restano come sono. */
 export function ErroreSezione({ onRiprova, testID }: { onRiprova: () => void; testID?: string }) {
+  const senzaRete = erroriDellaPagina().some(problemaDiRete);
   return (
     <View
       testID={testID}
       style={{
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        alignItems: 'center',
+        flexDirection: senzaRete ? 'row' : 'column',
+        flexWrap: senzaRete ? 'wrap' : 'nowrap',
+        alignItems: senzaRete ? 'center' : 'stretch',
         justifyContent: 'space-between',
         gap: tema.spazio.s,
         padding: tema.spazio.m,
@@ -74,9 +76,26 @@ export function ErroreSezione({ onRiprova, testID }: { onRiprova: () => void; te
       }}
     >
       <TestoVivo colore="testoSecondario" style={{ flexShrink: 1 }}>
-        {motivoErrore()}
+        {senzaRete ? 'Controlla la connessione.' : 'Il problema è nostro. Riprova tra poco.'}
       </TestoVivo>
-      <Pulsante titolo="Riprova" variante="secondario" onPress={onRiprova} />
+      {senzaRete ? (
+        <Pulsante titolo="Riprova" variante="secondario" onPress={onRiprova} />
+      ) : (
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            columnGap: tema.spazio.m,
+            rowGap: tema.spazio.xs,
+          }}
+        >
+          <Pulsante titolo="Riprova" variante="secondario" onPress={onRiprova} />
+          <View style={{ flexShrink: 1 }}>
+            <SegnalaProblema codice={() => codiceDi(erroriDellaPagina()[0])} />
+          </View>
+        </View>
+      )}
     </View>
   );
 }

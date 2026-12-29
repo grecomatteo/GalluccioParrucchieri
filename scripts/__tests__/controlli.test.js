@@ -269,20 +269,20 @@ suPosix('controlli.sh', () => {
   });
 
   test("tanti errori dell'app: un avviso al tecnico, mai al salone, e uno quando tornano pochi", () => {
-    lancia({ FINTO_ERRORI: '29 server 29 0 - no', FINTO_CHAT_SALONE: '555' });
+    lancia({ FINTO_ERRORI: '4 server 4 0 - no', FINTO_CHAT_SALONE: '555' });
     expect(messaggi()).toEqual([]);
-    lancia({ FINTO_ERRORI: '30 server 21 0 - no', FINTO_CHAT_SALONE: '555' });
+    lancia({ FINTO_ERRORI: '5 server 3 0 - no', FINTO_CHAT_SALONE: '555' });
     lancia({ FINTO_ERRORI: '45 server 30 0 - no', FINTO_CHAT_SALONE: '555' });
-    expect(messaggi()).toEqual([expect.stringMatching(/30 errori dell'app .* 'server' \(21\)/)]);
+    expect(messaggi()).toEqual([expect.stringMatching(/5 errori dell'app .* 'server' \(3\)/)]);
     lancia({ FINTO_ERRORI: '2 server 2 0 - no', FINTO_CHAT_SALONE: '555' });
     expect(messaggi()[1]).toMatch(/tutto a posto, gli errori dell'app sono tornati pochi/);
     expect(alSalone('555')).toEqual([]);
   });
 
   test("errori dell'app intorno alla soglia: un avviso solo, si chiude sotto la metà", () => {
-    for (const n of [31, 29, 31, 15]) lancia({ FINTO_ERRORI: `${n} server ${n} 0 - no` });
+    for (const n of [6, 4, 6, 3]) lancia({ FINTO_ERRORI: `${n} server ${n} 0 - no` });
     expect(messaggi()).toHaveLength(1);
-    lancia({ FINTO_ERRORI: '14 server 14 0 - no' });
+    lancia({ FINTO_ERRORI: '2 server 2 0 - no' });
     expect(messaggi()[1]).toMatch(/tornati pochi/);
   });
 

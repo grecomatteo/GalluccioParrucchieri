@@ -240,3 +240,15 @@ _Avoid_: profilazione (nei testi dell'app), consenso personalizzato
 **Calendario collegato**:
 Un indirizzo privato, in sola lettura, che mostra gli appuntamenti di un barbiere (o del salone) in Google Calendar, Calendario Apple o Outlook. È altra cosa da "Aggiungi al calendario" del cliente, che copia un appuntamento solo.
 _Avoid_: sincronizzazione, integrazione
+
+**Versione minima**:
+La versione dell'app più vecchia che il salone accetta ancora, una per iPhone e una per Android. Chi è sotto vede solo "Aggiorna l'app". Si confronta con la versione scaricata dallo store.
+_Avoid_: aggiornamento forzato
+
+**Aggiornamento rapido**:
+Una correzione di codice o testi che arriva ai telefoni senza passare dallo store e si usa dall'apertura dopo.
+_Avoid_: OTA, hotfix
+
+**Segnalazione**:
+Un errore dell'app annotato perché la persona ha toccato "Segnala il problema": che cosa, dove, con che versione e sistema. Non dice chi.
+_Avoid_: log, crash report
