@@ -5,6 +5,7 @@ import {
   cambiaConsenso,
   esciDalDispositivo,
   primoConsensoSpento,
+  soloMaggiorenni,
   profiloNonTrovato,
   salvaDatiPersonali,
 } from '@/lib/profilo/azioni';
@@ -86,6 +87,11 @@ describe('consensi', () => {
       'il primo consenso è stato tolto altrove',
       { code: 'P0001', hint: 'serve_il_primo_consenso' },
       primoConsensoSpento,
+    ],
+    [
+      'la data di nascita dice meno di 18 anni',
+      { code: 'P0001', hint: 'serve_maggiore_eta' },
+      soloMaggiorenni,
     ],
     [
       'manca la rete',

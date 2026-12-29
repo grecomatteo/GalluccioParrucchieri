@@ -16,6 +16,8 @@ update public.impostazioni_salone set email_al_giorno = 60, email_promozionali_a
 alter table public.appuntamenti disable trigger user;
 
 select no_plan();
+-- La difesa del motore e dell'invio da sola, senza il trigger della 0104 che spegne già il consenso.
+alter table public.profili disable trigger avvisi_dai_18_anni;
 
 create function pg_temp.sono_le(ore integer) returns void language plpgsql as $$
 declare

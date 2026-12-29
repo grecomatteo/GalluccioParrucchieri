@@ -36,12 +36,54 @@ comment on view private.maggiorenni_dichiarati is
   'Chi, con l''ultima scelta del secondo consenso, ha dichiarato di avere almeno 18 anni (0104). Conta solo per chi non ha scritto la data di nascita.';
 revoke all on private.maggiorenni_dichiarati from public, anon, authenticated, service_role;
 
--- Chi l'aveva acceso con un testo vecchio e non ha scritto la data non riceverebbe niente con
--- l'interruttore acceso: si spegne, così lo ritrova spento e può riaccenderlo leggendo il testo nuovo.
--- La storia lo segna come cambio del salone.
+-- Chi l'aveva acceso con un testo vecchio e non ha scritto la data, o ha scritto una data sotto i 18
+-- anni, non riceverebbe niente con l'interruttore acceso: si spegne, così lo ritrova spento e può
+-- riaccenderlo leggendo il testo nuovo. La storia lo segna come cambio del salone.
 update public.profili p
 set consenso_abitudini = false
-where p.consenso_abitudini and p.data_nascita is null;
+where p.consenso_abitudini
+  and (p.data_nascita is null
+       or p.data_nascita > (select ((now() at time zone i.fuso_orario)::date - interval '18 years')::date
+                            from public.impostazioni_salone i));
+
+-- L'interruttore segue la data di nascita. Una data sotto i 18 anni smentisce la dichiarazione: il
+-- consenso si spegne e la dichiarazione cade, anche se poi la data si toglie, e finché c'è quella data
+-- non si riaccende. Tolta una data da maggiorenne, resta acceso solo se c'è la dichiarazione: mai un
+-- interruttore acceso senza che arrivi niente.
+-- security definer: legge la storia, che chi scrive il profilo non può leggere.
+create function private.consenso_segue_eta()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not new.consenso_abitudini then
+    return new;
+  end if;
+  if new.data_nascita > (select ((now() at time zone i.fuso_orario)::date - interval '18 years')::date
+                         from public.impostazioni_salone i) then
+    if not old.consenso_abitudini then
+      perform private.rifiuta('serve_maggiore_eta', 'Questi avvisi sono per chi ha almeno 18 anni');
+    end if;
+    new.consenso_abitudini := false;
+  elsif new.data_nascita is null and old.data_nascita is not null and old.consenso_abitudini
+        and not exists (select 1 from private.maggiorenni_dichiarati m where m.cliente_id = new.id) then
+    new.consenso_abitudini := false;
+  end if;
+  return new;
+end;
+$$;
+revoke all on function private.consenso_segue_eta() from public, anon, authenticated, service_role;
+
+-- Il nome viene prima di profilo_prima_di_aggiornare: i trigger vanno in ordine alfabetico, e la data
+-- del consenso la scrive quello.
+create trigger avvisi_dai_18_anni
+before update on public.profili
+for each row
+when (new.data_nascita is distinct from old.data_nascita
+      or new.consenso_abitudini is distinct from old.consenso_abitudini)
+execute function private.consenso_segue_eta();
 
 -- ---------------------------------------------------------------------------------------------
 -- Chi può ricevere un avviso: come nella 0092, ma senza data serve la dichiarazione
