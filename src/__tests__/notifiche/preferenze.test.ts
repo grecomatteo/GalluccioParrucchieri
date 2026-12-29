@@ -26,9 +26,7 @@ describe('ore dei promemoria', () => {
     expect(titoloPrimaDellInizio(360)).toBe('6 ore prima');
     expect(titoloPrimaDellInizio(61)).toBe('1 ora e 1 minuto prima');
     expect(titoloPrimaDellInizio(1)).toBe('1 minuto prima');
-    expect(testoGiornoPrima({ giornoPrima: '18:00', minutiPrima: 60 })).toBe(
-      'Alle 18:00 del giorno prima',
-    );
+    expect(testoGiornoPrima({ giornoPrima: '18:00', minutiPrima: 60 })).toBe('Alle 18:00');
   });
 
   it('dal database: valori validi, oppure un errore (mai ore inventate)', async () => {

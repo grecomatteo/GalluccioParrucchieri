@@ -12,7 +12,7 @@ import { ErroreSezione } from '@/components/home/sezione';
 import { GruppoRighe, RigaDiElenco } from '@/components/riga';
 import { Segmenti, type Segmento } from '@/components/segmenti';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Etichetta, Testo } from '@/components/testo';
+import { Testo, Titoletto } from '@/components/testo';
 import {
   clientiNuoviGonfi,
   confiniPeriodo,
@@ -175,8 +175,8 @@ function Contenuto({ numeri, periodo, dal }: PropsContenuto) {
               t.carteCompletate === 0
                 ? null
                 : t.carteUsate === 1
-                  ? '1 premio usato'
-                  : `${t.carteUsate} premi usati`,
+                  ? '1 sconto usato'
+                  : `${t.carteUsate} sconti usati`,
               testoDifferenza(t.carteCompletate, prima?.carteCompletate),
             ]}
             testID="numeri-carte"
@@ -239,7 +239,7 @@ function Contenuto({ numeri, periodo, dal }: PropsContenuto) {
 function Gruppo({ titolo, children }: { titolo: string; children: React.ReactNode }) {
   return (
     <View style={{ gap: tema.spazio.dentroUnGruppo }}>
-      <Etichetta accessibilityRole="header">{titolo}</Etichetta>
+      <Titoletto>{titolo}</Titoletto>
       {children}
     </View>
   );

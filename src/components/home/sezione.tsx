@@ -6,6 +6,8 @@ import { AzioneTesto } from '@/components/azione-testo';
 import { Pulsante } from '@/components/pulsante';
 import { Titolo } from '@/components/testo';
 import { TestoVivo } from '@/components/testo/vivo';
+import { problemaDiRete } from '@/lib/accesso/errori';
+import { clientDati } from '@/lib/dati/client';
 import { tema } from '@/theme';
 
 export function Sezione({
@@ -43,6 +45,18 @@ export function Sezione({
   );
 }
 
+/**
+ * Perché una lettura non riesce: senza rete lo si dice, così si guarda la connessione; se invece la
+ * rete c'è, il problema è del server. Si guarda l'ultimo errore di ogni lettura della pagina.
+ */
+function motivoErrore(): string {
+  const senzaRete = clientDati
+    .getQueryCache()
+    .getAll()
+    .some((q) => q.isActive() && q.state.status === 'error' && problemaDiRete(q.state.error));
+  return senzaRete ? 'Controlla la connessione.' : 'Il problema è nostro. Riprova tra poco.';
+}
+
 /** Una sezione che non si carica lo dice e offre "Riprova"; le altre restano come sono. */
 export function ErroreSezione({ onRiprova, testID }: { onRiprova: () => void; testID?: string }) {
   return (
@@ -60,7 +74,7 @@ export function ErroreSezione({ onRiprova, testID }: { onRiprova: () => void; te
       }}
     >
       <TestoVivo colore="testoSecondario" style={{ flexShrink: 1 }}>
-        Non riesco a caricare, riprova.
+        {motivoErrore()}
       </TestoVivo>
       <Pulsante titolo="Riprova" variante="secondario" onPress={onRiprova} />
     </View>

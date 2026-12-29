@@ -39,7 +39,7 @@ import {
 import { giornoNelSalone, titoloGiorno } from '@/lib/gestionale/giorni';
 import { tornaIndietro } from '@/lib/navigazione/indietro';
 import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
-import { formattaOra, partiNelFuso } from '@/lib/salone/fuso';
+import { alleOra, partiNelFuso } from '@/lib/salone/fuso';
 import { tema } from '@/theme';
 
 import { PannelloCorrezione, testoErroreConferma } from './domanda-presenza';
@@ -328,7 +328,7 @@ function GiornoConFrecce({
         soloSeCambia
         testID="fine-giornata-giorno"
       >
-        {giorno === oggi ? `Oggi · ${titoloGiorno(giorno)}` : titoloGiorno(giorno)}
+        {giorno === oggi ? `Oggi, ${titoloGiorno(giorno).toLowerCase()}` : titoloGiorno(giorno)}
       </TestoVivo>
       {prima || dopo ? (
         <View style={{ flexDirection: 'row', gap: tema.spazio.xs }}>
@@ -488,7 +488,7 @@ function OltreIlLimite({ righe, fuso }: { righe: readonly OltreLimite[]; fuso: s
               key={r.id}
               titolo={r.cliente ?? 'Cliente'}
               sottotitolo={
-                giorno ? `${titoloGiorno(giorno)} · ${formattaOra(p.ore, p.minuti)}` : undefined
+                giorno ? `${titoloGiorno(giorno)} ${alleOra(p.ore, p.minuti)}` : undefined
               }
               onPress={giorno ? () => apriGiorno(giorno) : undefined}
               separatore={i < mostrate.length - 1}

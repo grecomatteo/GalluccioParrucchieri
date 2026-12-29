@@ -30,7 +30,7 @@ import {
   useSettimanaModulo,
 } from '@/components/salone/giorni-settimana';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Etichetta, Testo, Titolo } from '@/components/testo';
+import { Testo, Titoletto, Titolo } from '@/components/testo';
 import {
   chiave,
   controllaNomePeriodo,
@@ -223,10 +223,9 @@ function Modulo({
       }
     >
       <View style={{ gap: tema.spazio.xs }}>
-        <Etichetta>{`Periodo · ${nomeDiChi}`}</Etichetta>
         <Titolo livello="m">{periodo ? conPunto(periodo.nome) : 'Nuovo periodo.'}</Titolo>
         <Testo colore="testoSecondario">
-          Nei giorni del periodo vale questa settimana al posto dell’orario base.
+          {`${nomeDiChi}: nei giorni del periodo vale questa settimana al posto dell’orario base.`}
         </Testo>
       </View>
       {soloLettura ? (
@@ -265,7 +264,7 @@ function Modulo({
       />
 
       <View style={{ gap: tema.spazio.xxs }}>
-        <Etichetta>Settimana</Etichetta>
+        <Titoletto>Settimana</Titoletto>
         <GiorniSettimana stato={stato} chiuso={chi === null ? 'Chiuso' : 'Riposo'} />
       </View>
       {avviso ? <AvvisoInLinea tipo="errore">{avviso}</AvvisoInLinea> : null}

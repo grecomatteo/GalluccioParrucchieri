@@ -302,7 +302,7 @@ describe('elenco degli appuntamenti', () => {
       pathname: '/appuntamenti/[id]',
       params: { id: PIU_AVANTI },
     });
-    await fireEvent.press(screen.getByRole('button', { name: 'Nuova prenotazione' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Prenota' }));
     expect(router.navigate).toHaveBeenCalledWith('/prenota');
     await fireEvent.press(screen.getByRole('button', { name: 'Indietro' }));
     expect(router.replace).toHaveBeenCalledWith('/profilo');
@@ -379,8 +379,7 @@ describe('dettaglio e disdetta', () => {
     parametri({ id: PROSSIMO });
     const { Contenitore } = prepara();
     await render(<Appuntamento />, { wrapper: Contenitore });
-    expect(await screen.findByRole('header', { name: 'Gio · 17:30' })).toBeTruthy();
-    expect(screen.getByText('Giovedì 10 dicembre')).toBeTruthy();
+    expect(await screen.findByRole('header', { name: 'Giovedì 10 alle 17:30.' })).toBeTruthy();
     expect(
       screen.getByText('Puoi spostarlo o disdirlo da qui fino alle 14:30 di domani.'),
     ).toBeTruthy();
@@ -587,7 +586,7 @@ describe('dettaglio e disdetta', () => {
     // Elenco letto un attimo fa, prima che l'appuntamento esistesse.
     client.setQueryData(['appuntamenti', 'miei', 'u1'], []);
     await render(<Appuntamento />, { wrapper: Contenitore });
-    expect(await screen.findByRole('header', { name: 'Gio · 17:30' })).toBeTruthy();
+    expect(await screen.findByRole('header', { name: 'Giovedì 10 alle 17:30.' })).toBeTruthy();
     expect(chiamate.filter((c) => c.tabella === 'rpc:miei_appuntamenti')).toHaveLength(1);
   });
 
@@ -742,6 +741,32 @@ describe('dettaglio e disdetta', () => {
     const { Contenitore } = prepara();
     await render(<Appuntamento />, { wrapper: Contenitore });
     expect(await screen.findByTestId('stato')).toHaveTextContent('Spostato');
+    // Qui il nuovo non è tra i suoi: almeno l'elenco, mai un vicolo cieco.
+    expect(screen.getByTestId('vedi-nuovo')).toHaveTextContent('I tuoi appuntamenti');
+  });
+
+  it('dall’email della prima conferma si passa a quello che vale adesso, anche dopo due spostamenti', async () => {
+    const TERZO = '99999999-9999-4999-8999-999999999999';
+    parametri({ id: SPOSTATO });
+    const { Contenitore } = prepara({
+      'rpc:miei_appuntamenti': {
+        data: [
+          ...tutti.map((a) => (a.id === DISDETTO ? { ...a, sostituisce_id: SPOSTATO } : a)),
+          app(TERZO, {
+            inizio: '2026-12-22T09:00:00+00:00',
+            fine: '2026-12-22T09:40:00+00:00',
+            sostituisce_id: DISDETTO,
+          }),
+        ],
+        error: null,
+      },
+    });
+    await render(<Appuntamento />, { wrapper: Contenitore });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Vedi quello nuovo' }));
+    expect(router.replace).toHaveBeenCalledWith({
+      pathname: '/appuntamenti/[id]',
+      params: { id: TERZO },
+    });
   });
 
   it('un passato dell’anno scorso, con il barbiere e il servizio disattivati, si legge con l’anno', async () => {
@@ -762,7 +787,9 @@ describe('dettaglio e disdetta', () => {
       },
     });
     await render(<Appuntamento />, { wrapper: Contenitore });
-    expect(await screen.findByText('Lunedì 1 dicembre 2025')).toBeTruthy();
+    expect(
+      await screen.findByRole('header', { name: /^Lunedì 1 dicembre 2025 alle/ }),
+    ).toBeTruthy();
     expect(screen.getByLabelText('Barbiere: Luigi')).toBeTruthy();
     expect(screen.getByLabelText('Servizio: Sfumatura')).toBeTruthy();
   });

@@ -1,13 +1,20 @@
 // Prova il ritorno con il router vero: dal menu al benvenuto, accesso, e ritorno alla scheda.
 import { Tabs } from 'expo-router/js-tabs';
-import { router, Stack } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import { Pressable, Text } from 'react-native';
 
 import { segnaUscitaVoluta } from '@/lib/accesso/uscita';
 import { MenuCliente } from '@/lib/navigazione/menu-cliente';
 import { RichiedeAccesso } from '@/lib/navigazione/richiede-accesso';
-import { consumaRitorno, dimenticaRitorno, ricordaRitorno, vaiDopoAccesso } from '@/lib/ritorno';
+import { parametroUuid } from '@/lib/prenotazione/parametri';
+import {
+  consumaRitorno,
+  dimenticaRitorno,
+  ricordaRitorno,
+  ritornoAppuntamento,
+  vaiDopoAccesso,
+} from '@/lib/ritorno';
 import { useSessione } from '@/lib/sessione';
 
 jest.mock('@/lib/sessione', () => ({ useSessione: jest.fn() }));
@@ -64,6 +71,14 @@ const app = {
     );
   },
   '(cliente)/profilo': schermata('schermata Profilo'),
+  'appuntamenti/[id]': function Appuntamento() {
+    const id = parametroUuid(useLocalSearchParams<{ id: string }>().id);
+    return (
+      <RichiedeAccesso scheda={ritornoAppuntamento(id)} attesa={<Text>attesa</Text>}>
+        <Text>{`appuntamento ${id}`}</Text>
+      </RichiedeAccesso>
+    );
+  },
   'accesso/index': schermata('schermata Benvenuto'),
   'accesso/email': Accedi,
 };
@@ -95,6 +110,21 @@ it("arrivati direttamente all'accesso (ritorno da Google o Apple sul sito) si to
   expect(screen).toHavePathname('/profilo');
   const pila = vista.getRouterState()?.routes[0]?.state;
   expect(pila?.routes.map((rotta) => rotta.name)).toEqual(['(cliente)']);
+});
+
+it('dal pulsante di un’email, senza essere entrati: accesso e poi proprio quell’appuntamento', async () => {
+  collegato(false);
+  const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const vista = await renderRouter(app, { initialUrl: `/appuntamenti/${id}` });
+  expect(screen).toHavePathname('/accesso');
+
+  await act(() => router.push('/accesso/email'));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Accedi' }));
+
+  expect(screen).toHavePathname(`/appuntamenti/${id}`);
+  expect(await screen.findByText(`appuntamento ${id}`)).toBeOnTheScreen();
+  const pila = vista.getRouterState()?.routes[0]?.state;
+  expect(pila?.routes.map((rotta) => rotta.name)).toEqual(['appuntamenti/[id]']);
 });
 
 it('senza scheda da ricordare, dopo l’accesso si arriva alla Home', async () => {

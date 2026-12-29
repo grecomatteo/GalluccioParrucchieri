@@ -108,4 +108,4 @@ function main([email, ruolo, scheda]) {
 
 if (require.main === module) process.exit(main(process.argv.slice(2)));
 
-module.exports = { copione };
+module.exports = { container, copione, testo };

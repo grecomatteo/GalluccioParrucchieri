@@ -413,7 +413,7 @@ Il sito non è ancora online: il tunnel oggi lascia passare solo l'API, e dove s
 1. **Segreti nuovi** generati con `genera-segreti.sh`, mai quelli d'esempio; copia nel gestore di password.
 2. **Solo l'API è pubblica**: dall'esterno `/`, `/pg/`, `/mcp` e `/auth/v1/admin/users` rispondono 404.
 3. **Impostazioni di Cloudflare** fatte: cache e limite dei login (sopra).
-4. **Secondo fattore per lo staff** acceso (T6-11): ogni persona lo attiva dall'app, poi `secondo-fattore.sh accendi`; `secondo-fattore.sh stato` deve dire "Obbligatorio: sì" e "senza secondo fattore: 0" ([come si fa](#secondo-fattore-dello-staff)).
+4. **Secondo fattore per lo staff** acceso (T6-12): ogni persona lo attiva dall'app, poi `secondo-fattore.sh accendi`; `secondo-fattore.sh stato` deve dire "Obbligatorio: sì" e "senza secondo fattore: 0" ([come si fa](#secondo-fattore-dello-staff)).
 5. **Migrazioni senza seed.**
 6. **Allarmi** attivi: `controlli.sh --prova` arriva su Telegram e `systemctl list-timers galluccio-controlli.timer galluccio-collega-telegram.timer` mostra il prossimo giro di entrambi; il proprietario ha collegato la sua chat dal gestionale e ha ricevuto "Fatto" con le stesse ultime cifre del gestionale; il bot ha `/setjoingroups` su Disable; il controllo dei permessi di `/opt/apps/galluccio` non stampa niente ([Allarmi](#allarmi)).
 7. **Pulizia dei registri** attiva: `systemctl list-timers galluccio-pulizia.timer` mostra la prossima notte (sopra). I log dei container ruotano da soli (10 MB × 3 per servizio).
@@ -426,6 +426,7 @@ Il sito non è ancora online: il tunnel oggi lascia passare solo l'API, e dove s
 14. **Sito**: aprendo direttamente l'indirizzo di una rotta dinamica (per esempio `/appuntamenti/<un id vero>`) il server risponde 200 e la console del browser non mostra errori ([Sito web](#sito-web)).
 15. **Calendari collegati**: "Usa sempre HTTPS" e HSTS accesi su Cloudflare, `curl` in HTTP riceve il rinvio a HTTPS, nel registro di `cloudflared` non restano gettoni e un calendario vero si collega da un iPhone e da Outlook (come: [Ingresso](#ingresso-cloudflare-tunnel)). La schermata Calendari non ha un interruttore: con questa versione è visibile allo staff appena si va online.
 16. **Accessi degli amministratori**: ogni entrata e uscita dal server come amministratore resta registrata per almeno sei mesi in un posto che non si può modificare ([provvedimento del Garante del 27/11/2008](https://www.garanteprivacy.it/home/docweb/-/docweb-display/docweb/1577499)), salvo parere scritto che non serve. **Da predisporre**: gli script di `infra/` non lo fanno (T6-10).
+17. **Foto dei barbieri** caricate dal gestionale, dai file già ritagliati ([Foto dei barbieri](backend.md#foto-dei-barbieri-storage-migrazione-0013)), e consenso di ognuno conservato per iscritto dal salone.
 
 ## Come si aggiorna questa pagina
 

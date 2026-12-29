@@ -77,8 +77,8 @@ export default function AccessoEmail() {
           </>
         }
       >
-        <Testata etichetta="Accedi" onIndietro={() => tornaIndietro('/accesso')} />
-        <Titolo livello="l">Rieccoti.</Titolo>
+        <Testata onIndietro={() => tornaIndietro('/accesso')} />
+        <Titolo livello="l">Accedi.</Titolo>
         <Campo
           etichetta="Email"
           icona="email"

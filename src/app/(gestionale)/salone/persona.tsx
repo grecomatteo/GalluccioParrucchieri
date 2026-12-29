@@ -17,7 +17,7 @@ import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
 import { RigaSelezionabile } from '@/components/riga-selezionabile';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Etichetta, Testo, Titolo } from '@/components/testo';
+import { Testo, Titoletto, Titolo } from '@/components/testo';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import {
   erroreAccessi,
@@ -280,7 +280,7 @@ function Modulo({
       )}
 
       <GruppoScelte nome="Ruolo" style={{ gap: tema.spazio.s }}>
-        <Etichetta>Ruolo</Etichetta>
+        <Titoletto>Ruolo</Titoletto>
         <RigaSelezionabile
           titolo="Barbiere"
           sottotitolo="L’agenda di tutti, i suoi appuntamenti, i clienti. Niente prezzi né impostazioni."
@@ -310,7 +310,7 @@ function Modulo({
       {serveScheda ? (
         <View style={{ gap: tema.spazio.s }}>
           <GruppoScelte nome="Scheda del barbiere" style={{ gap: tema.spazio.s }}>
-            <Etichetta>Scheda del barbiere</Etichetta>
+            <Titoletto>Scheda del barbiere</Titoletto>
             {dati.schede.map((s) => {
               const altro = collegata.get(s.id);
               return (

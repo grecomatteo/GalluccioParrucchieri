@@ -11,11 +11,10 @@ import {
   useModuloImpostazioni,
   type ConfigModulo,
 } from '@/components/salone/modulo-impostazioni';
-import { Etichetta, Testo, Titolo } from '@/components/testo';
+import { Testo, Titoletto, Titolo } from '@/components/testo';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import {
   salvataggioDi,
-  limitiRegole,
   validaRegole,
   type CampoRegole,
   type ImpostazioniSalone,
@@ -51,12 +50,6 @@ const config: ConfigModulo<CampoRegole, ValoriRegole> = {
   daScrivere: (valori, d) => salvataggioDi(d.versione, d.regole, valori),
   valida: validaRegole,
 };
-
-/** "Da 5 a 60." sotto il campo, dai limiti del database. */
-function limiti(nome: keyof typeof limitiRegole, dopo = '') {
-  const { min, max } = limitiRegole[nome];
-  return `Da ${min} a ${max}.${dopo ? ` ${dopo}` : ''}`;
-}
 
 export default function RegolePrenotazioni() {
   return (
@@ -108,57 +101,48 @@ function Modulo({ iniziali, rileggi }: PropsModulo) {
         </Testo>
       </View>
 
-      <Etichetta>Prenotare</Etichetta>
+      <Titoletto>Prenotare</Titoletto>
       <Campo
         {...numero('passoMinuti')}
         etichetta="Un orario ogni quanti minuti"
-        aiuto={limiti('passoMinuti', 'Con 15: 9:00, 9:15, 9:30.')}
+        aiuto="Con 15: 9:00, 9:15, 9:30."
       />
       {passoCambiato ? (
         <AvvisoInLinea tipo="informazione">
           Gli appuntamenti già presi restano dove sono.
         </AvvisoInLinea>
       ) : null}
-      <Campo
-        {...numero('giorniPrenotabili')}
-        etichetta="Si prenota fino a quanti giorni avanti"
-        aiuto={limiti('giorniPrenotabili')}
-      />
+      <Campo {...numero('giorniPrenotabili')} etichetta="Quanti giorni avanti si può prenotare" />
       <Campo
         {...numero('minutiPreavviso')}
-        etichetta="Almeno quanti minuti prima"
-        aiuto={limiti('minutiPreavviso', '0: fino all’ultimo momento.')}
+        etichetta="Con quanti minuti di anticipo, almeno"
+        aiuto="Con 0 si prenota fino all’ultimo momento."
       />
 
-      <Etichetta>Spostare e disdire</Etichetta>
+      <Titoletto>Spostare e disdire</Titoletto>
       <Campo
         {...numero('oreLimiteModifica')}
-        etichetta="Fino a quante ore prima"
+        etichetta="Fino a quante ore prima, dall’app"
         placeholder="0"
-        aiuto={limiti(
-          'oreLimiteModifica',
-          '0 o vuoto: fino all’inizio. Dopo, il cliente chiama il salone.',
-        )}
+        aiuto="Dopo, il cliente chiama il salone. Con 0 può farlo fino all’inizio."
       />
       <Campo
         {...numero('maxModificheGiornaliere')}
-        etichetta="Prenotazioni, spostamenti e disdette al giorno per cliente"
-        aiuto={limiti('maxModificheGiornaliere', 'Ferma chi prenota e disdice di continuo.')}
+        etichetta="Quante volte al giorno un cliente può prenotare, spostare o disdire"
+        aiuto="Ferma chi prenota e disdice di continuo."
       />
 
-      <Etichetta>Promemoria</Etichetta>
+      <Titoletto>Promemoria</Titoletto>
       <Campo
         {...numero('oraPromemoriaGiornoPrima')}
         etichetta="Il giorno prima, a che ora"
         keyboardType="numbers-and-punctuation"
         placeholder="18:00"
-        aiuto="Un’ora del giorno, per esempio 18:00."
       />
       <Campo
         {...numero('minutiPromemoriaPrima')}
         etichetta="Quanti minuti prima dell’appuntamento"
         returnKeyType="done"
-        aiuto={limiti('minutiPromemoriaPrima')}
       />
       {promemoriaCambiati ? (
         <AvvisoInLinea tipo="informazione">
@@ -166,14 +150,6 @@ function Modulo({ iniziali, rileggi }: PropsModulo) {
           programmati.
         </AvvisoInLinea>
       ) : null}
-
-      <View style={{ gap: tema.spazio.xxs }}>
-        <Etichetta>Fuso orario</Etichetta>
-        <Testo>{dati.fuso}</Testo>
-        <Testo stile="secondario" colore="testoSecondario">
-          Tutti gli orari dell’app sono in questo fuso. Non si cambia dall’app.
-        </Testo>
-      </View>
     </PaginaImpostazioni>
   );
 }

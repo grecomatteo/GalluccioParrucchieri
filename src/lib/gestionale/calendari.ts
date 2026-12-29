@@ -104,7 +104,7 @@ export const tipiCalendario: readonly {
   { tipo: 'google', titolo: 'Google Calendar', nome: 'Google', dove: 'Si aggiunge dal computer' },
   { tipo: 'apple', titolo: 'Calendario Apple', nome: 'iPhone', dove: 'iPhone, iPad, Mac' },
   { tipo: 'outlook', titolo: 'Outlook', nome: 'Outlook', dove: 'Con l’indirizzo da incollare' },
-  { tipo: 'altro', titolo: 'Un altro calendario', nome: '', dove: 'Se accetta un indirizzo iCal' },
+  { tipo: 'altro', titolo: 'Un altro calendario', nome: '', dove: 'Con l’indirizzo da incollare' },
 ];
 
 const webcal = (indirizzo: string) => indirizzo.replace(/^https?:/, 'webcal:');
@@ -147,15 +147,16 @@ export function comeAggiungere(
       'Copia l’indirizzo e aprilo sull’iPhone: in Calendario aggiungi un calendario con iscrizione e incollalo.',
     outlook:
       'Copia l’indirizzo: in Outlook sul web scegli Aggiungi calendario, poi quello dal web, e incollalo.',
-    altro: 'Copia l’indirizzo e incollalo dove il tuo calendario chiede un indirizzo iCal.',
+    altro:
+      'Copia l’indirizzo e incollalo dove il tuo calendario fa aggiungere un altro calendario.',
   };
   return { apri: null, spiegazione: spiegazioni[tipo] };
 }
 
-/** "Solo i tuoi appuntamenti · nome del cliente nascosto". */
+/** "Solo i tuoi appuntamenti, senza i nomi dei clienti". */
 export function descrizioneCalendario(c: CalendarioCollegato): string {
   const cosa = c.tutto ? 'Tutto il salone' : 'Solo i tuoi appuntamenti';
-  return `${cosa} · nome del cliente ${c.mostraNome ? 'visibile' : 'nascosto'}`;
+  return `${cosa}, ${c.mostraNome ? 'con' : 'senza'} i nomi dei clienti`;
 }
 
 /** Il nome proposto, con un numero se c'è già: "iPhone 2". */

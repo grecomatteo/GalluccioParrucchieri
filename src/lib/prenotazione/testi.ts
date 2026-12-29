@@ -23,14 +23,10 @@ function vicinanza(parti: PartiData, fuso: string, adesso: Date): Vicinanza {
   return null;
 }
 
-/** "Oggi · 18:15", "Domani, giovedì · 9:30", "Venerdì 11 · 15:00" (elenco dei primi posti). */
+/** "Oggi alle 18:15", "Domani alle 9:30", "Venerdì 11 alle 15:00" (elenco dei primi posti). */
 export function quandoPostoLibero(inizio: Date, fuso: string, adesso: Date): string {
-  const p = partiNelFuso(inizio, fuso);
-  const ora = formattaOra(p.ore, p.minuti);
-  const vicino = vicinanza(p, fuso, adesso);
-  if (vicino === 'oggi') return `Oggi · ${ora}`;
-  if (vicino === 'domani') return `Domani, ${nomeGiorno(p.giornoSettimana).toLowerCase()} · ${ora}`;
-  return `${nomeGiorno(p.giornoSettimana)} ${p.giorno} · ${ora}`;
+  const frase = quandoInFrase(inizio, fuso, adesso);
+  return frase.charAt(0).toUpperCase() + frase.slice(1);
 }
 
 /** "domani alle 9:30", "oggi alle 18:15", "venerdì 11 alle 15:00" (card "Primo posto libero"). */
@@ -109,7 +105,7 @@ export function rigaConferma(
   return `${a.servizio} con ${a.barbiere}, ${giornoEOraInFrase(a.inizio, fuso)}.`;
 }
 
-/** "giovedì 10 dicembre alle 17:30", "giovedì 10 dicembre all'8:30": data e ora dentro una frase. */
+/** "giovedì 10 dicembre alle 17:30", "giovedì 10 dicembre all'1:00": data e ora dentro una frase. */
 export function giornoEOraInFrase(inizio: Date, fuso: string): string {
   const p = partiNelFuso(inizio, fuso);
   return `${dataPerEsteso(p).toLowerCase()} ${alleOra(p.ore, p.minuti)}`;

@@ -1,9 +1,8 @@
-// "Il salone" nel profilo: indirizzo, telefono, WhatsApp, Instagram e orari, dallo stesso dato
-// della Home (src/lib/salone/, stessa cache). Ogni riga c'è solo se il dato c'è.
+// "Il salone" nel profilo: indirizzo, telefono, WhatsApp e Instagram, dallo stesso dato della
+// Home (src/lib/salone/, stessa cache). Gli orari stanno in Home, in "Dove siamo". Ogni riga c'è solo se il dato c'è.
 import { Platform, View } from 'react-native';
 
 import { apriCollegamento } from '@/components/home/apri';
-import { Orari } from '@/components/home/dove-siamo';
 import { GruppoRighe, RigaDiElenco } from '@/components/riga';
 import {
   collegamentiContatti,
@@ -69,7 +68,6 @@ export function SaloneNelProfilo({ salone }: { salone: DatiSalone }) {
           ))}
         </GruppoRighe>
       ) : null}
-      <Orari salone={salone} />
     </View>
   );
 }

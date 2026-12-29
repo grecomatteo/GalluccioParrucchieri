@@ -1,9 +1,34 @@
-<h2>Codice di accesso attivato</h2>
-<p>
-  Da adesso, per entrare nel gestionale con l'account {{ .Email }}, serve anche il codice dell'app
-  appena collegata.
-</p>
-<p>
-  Se sei stato tu, non devi fare niente. Se non sei stato tu, qualcuno conosce la tua password:
-  avvisa subito il salone, che chiude tutti gli accessi al tuo account.
-</p>
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Codice di accesso attivato</title>
+  </head>
+  <body
+    style="
+      margin: 0;
+      padding: 24px;
+      background: #ffffff;
+      color: #1a1a1a;
+      font-family: Helvetica, Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+    "
+  >
+    <div style="max-width: 520px; margin: 0 auto">
+      <p style="margin: 0 0 24px; font-size: 20px; font-weight: bold; line-height: 1.2">
+        Galluccio Parrucchieri
+      </p>
+      <p style="margin: 0 0 16px">
+        Ciao,<br />
+        da adesso, per entrare nel gestionale con l'account {{ .Email }}, serve anche il codice
+        dell'app appena collegata.
+      </p>
+      <p style="margin: 0 0 24px">
+        Se non sei stato tu, qualcuno conosce la tua password: avvisa subito il salone, che chiude
+        tutti gli accessi al tuo account.
+      </p>
+    </div>
+  </body>
+</html>

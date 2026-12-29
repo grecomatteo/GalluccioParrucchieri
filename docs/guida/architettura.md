@@ -7,7 +7,7 @@ Come è fatto il sistema e dove sta ogni cosa. Le ragioni delle scelte sono negl
 Tre tappe chiuse, una sola base di codice per iOS, Android e sito:
 
 - **Tappa 1**: design system, [accesso](accesso.md), [Home del salone](home.md), profilo con scarico ed eliminazione dei dati.
-- **Tappa 2**: [prenotazione](prenotazione.md) in tre passi, appuntamenti del cliente, [notifiche](notifiche.md) push ed email spedite dal postino.
+- **Tappa 2**: [prenotazione](prenotazione.md) in due passi, appuntamenti del cliente, [notifiche](notifiche.md) push ed email spedite dal postino.
 - **Tappa 3**: [gestionale](gestionale.md) per proprietario e barbieri, con agenda in tempo reale, nuovo appuntamento e Sposta, appuntamenti fissi, chiusure con avviso ai clienti, servizi, barbieri, orari, contatti, accessi e avvisi su Telegram.
 
 Le tabelle, le funzioni e i permessi sono in [backend](backend.md). Non è ancora in produzione: come ci si arriva è in [messa in produzione](produzione.md). Le tappe che mancano (fedeltà, contenuti, pubblicazione) sono nel [piano](../piano/README.md#versioni).

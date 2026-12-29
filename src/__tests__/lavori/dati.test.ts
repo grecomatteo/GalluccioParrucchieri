@@ -198,6 +198,6 @@ describe('testi', () => {
 
   it('"Prenota con" solo se si sa con chi', () => {
     expect(testoPrenotaCon('Andrea')).toBe('Prenota con Andrea');
-    expect(testoPrenotaCon(null)).toBe('Prenota un taglio');
+    expect(testoPrenotaCon(null)).toBe('Prenota');
   });
 });

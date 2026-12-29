@@ -1,4 +1,4 @@
--- Il gestionale vuole il secondo fattore (tappa 6, T6-11).
+-- Il gestionale vuole il secondo fattore (tappa 6, T6-12).
 --
 -- Con l'obbligo acceso, un account dello staff che è entrato con la sola password vale quanto un
 -- cliente: le funzioni di ruolo rispondono "nessun ruolo" e quindi policy, foto, tempo reale e
