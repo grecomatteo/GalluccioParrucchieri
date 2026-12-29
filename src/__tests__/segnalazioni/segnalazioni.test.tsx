@@ -37,6 +37,11 @@ it.each([
   ['rifiuto_inatteso', { code: 'P0001', message: 'x' }],
   ['troppe_richieste', { status: 429 }],
   ['server', { status: 503 }],
+  // Un guasto davanti al server, come lo consegna il client del database: solo il testo.
+  ['server', { message: '<html><head><title>502 Bad Gateway</title>' }],
+  ['server', { message: 'error code: 530' }],
+  ['troppe_richieste', { message: 'error code: 1015' }],
+  ['troppe_richieste', { message: 'API rate limit exceeded' }],
   ['risposta_illeggibile', new Error('appuntamenti illeggibili')],
   ['codice', new TypeError('undefined is not a function')],
   ['sconosciuto', undefined],
@@ -54,7 +59,7 @@ it('la schermata è la rotta, mai il valore', () => {
 
 it('manda quattro parole e nient’altro, senza la sessione di chi è entrato', async () => {
   ricordaSchermata(['lavori', '[id]']);
-  expect(await segnala('server')).toBe(true);
+  expect(await segnala('server')).toBe('arrivata');
   const [indirizzo, { headers, body }] = richiesta.mock.calls[0];
   expect(indirizzo).toBe('https://api.prova/rest/v1/rpc/registra_errore');
   expect(headers.Authorization).toBe('Bearer pubblica');
@@ -69,7 +74,7 @@ it('manda quattro parole e nient’altro, senza la sessione di chi è entrato', 
 it('lo stesso errore non riparte per dieci minuti; un altro sì', async () => {
   const adesso = jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
   await segnala('server');
-  expect(await segnala('server')).toBe(true);
+  expect(await segnala('server')).toBe('arrivata');
   expect(richiesta).toHaveBeenCalledTimes(1);
   await segnala('codice');
   expect(richiesta).toHaveBeenCalledTimes(2);
@@ -79,18 +84,18 @@ it('lo stesso errore non riparte per dieci minuti; un altro sì', async () => {
 });
 
 it.each([
-  ['senza rete', () => Promise.reject(new TypeError('Network request failed'))],
+  ['non-partita', () => Promise.reject(new TypeError('Network request failed'))],
   ['rifiutata', () => Promise.resolve({ ok: false })],
-])('%s: non è partita, e si può riprovare', async (_nome, risposta) => {
+])('%s: si può riprovare', async (esito, risposta) => {
   richiesta.mockImplementationOnce(risposta);
-  expect(await segnala('server')).toBe(false);
-  expect(await segnala('server')).toBe(true);
+  expect(await segnala('server')).toBe(esito);
+  expect(await segnala('server')).toBe('arrivata');
   expect(richiesta).toHaveBeenCalledTimes(2);
 });
 
 it('senza backend configurato non parte niente', async () => {
   delete process.env.EXPO_PUBLIC_SUPABASE_URL;
-  expect(await segnala('server')).toBe(false);
+  expect(await segnala('server')).toBe('non-partita');
   expect(richiesta).not.toHaveBeenCalled();
 });
 
@@ -103,11 +108,14 @@ it('niente parte da solo: solo al tocco, una volta', async () => {
   expect(richiesta).toHaveBeenCalledTimes(1);
 });
 
-it('se non parte lo dice e il pulsante resta', async () => {
-  richiesta.mockResolvedValue({ ok: false });
+it.each([
+  ['senza rete', () => Promise.reject(new TypeError('Network request failed')), /la connessione/],
+  ['il server rifiuta', () => Promise.resolve({ ok: false }), /Riprova più tardi/],
+])('%s: lo dice con la causa giusta e il pulsante resta', async (_nome, risposta, frase) => {
+  richiesta.mockImplementation(risposta);
   await render(<SegnalaProblema codice={() => 'server'} />);
   await fireEvent.press(screen.getByRole('button', { name: 'Segnala il problema' }));
-  expect(await screen.findByText(/Non è partita/)).toBeOnTheScreen();
+  expect(await screen.findByText(frase)).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Segnala il problema' })).toBeOnTheScreen();
 });
 

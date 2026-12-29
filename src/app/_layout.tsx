@@ -1,4 +1,4 @@
-import { Stack, ThemeProvider, useSegments, type ErrorBoundaryProps } from 'expo-router';
+import { Stack, ThemeProvider, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -15,7 +15,7 @@ import { DatiProvider } from '@/lib/dati';
 import { areaPrincipale } from '@/lib/navigazione/area-principale';
 import { GestoreNotifiche } from '@/lib/notifiche/gestore';
 import { svuotaScarichi } from '@/lib/profilo/consegna';
-import { ricordaSchermata } from '@/lib/segnalazioni';
+import { SeguiSchermata } from '@/lib/segnalazioni/segui-schermata';
 import { SessioneProvider } from '@/lib/sessione';
 import { tema } from '@/theme';
 import { useFontPronti } from '@/theme/caricamento-font';
@@ -42,13 +42,6 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
     void SplashScreen.hideAsync().catch(() => undefined);
   }, []);
   return <ErroreApp retry={retry} />;
-}
-
-/** Tiene a mente la schermata in vista, per "Segnala il problema". */
-function SeguiSchermata() {
-  const segmenti = useSegments();
-  useEffect(() => ricordaSchermata(segmenti), [segmenti]);
-  return null;
 }
 
 export default function RootLayout() {

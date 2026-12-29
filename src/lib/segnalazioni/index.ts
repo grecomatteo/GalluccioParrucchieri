@@ -32,6 +32,11 @@ export function codiceDi(errore: unknown): CodiceErrore {
   if (codice === 'P0001') return 'rifiuto_inatteso';
   if (/^([0-9A-Z]{5}|PGRST\d+)$/.test(codice)) return 'server';
   if (typeof e.status === 'number' && e.status >= 500) return 'server';
+  // Le letture del database non portano lo stato HTTP: un guasto davanti al server (gateway, Cloudflare)
+  // si riconosce dalla risposta, che è una pagina o "error code: 5xx" invece di un JSON.
+  if (/^\s*error code: (1015|429)\b|rate limit exceeded/i.test(messaggio))
+    return 'troppe_richieste';
+  if (/^\s*(<|error code:)/i.test(messaggio)) return 'server';
   if (problemaDiRete(e as Parameters<typeof problemaDiRete>[0])) return 'rete';
   if (e.name === 'BackendNonConfigurato') return 'avvio';
   // Le nostre letture rilanciano un Error semplice quando la risposta non ha la forma attesa.
@@ -63,19 +68,22 @@ export function dimenticaSegnalazioni(): void {
   segmentiAdesso = null;
 }
 
-/** Vero se è arrivata (o se la stessa è partita da poco); falso se non è partita. */
+/** `rifiutata`: il server ha risposto di no, quindi la connessione c'è. */
+export type Esito = 'arrivata' | 'rifiutata' | 'non-partita';
+
+/** `arrivata` anche se la stessa è partita da poco. */
 export async function segnala(
   codice: CodiceErrore,
   richiesta: typeof fetch = fetchConTempoMassimo(secondiInvioSegnalazione),
-): Promise<boolean> {
+): Promise<Esito> {
   const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
   const chiave = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !chiave) return false;
+  if (!url || !chiave) return 'non-partita';
   const schermata = segmentiAdesso ? schermataDa(segmentiAdesso) : 'altra';
   const quale = `${codice} ${schermata}`;
   const adesso = Date.now();
   const prima = mandate.get(quale);
-  if (prima !== undefined && adesso >= prima && adesso - prima < attesaTraUguali) return true;
+  if (prima !== undefined && adesso >= prima && adesso - prima < attesaTraUguali) return 'arrivata';
   try {
     const risposta = await richiesta(`${url}/rest/v1/rpc/registra_errore`, {
       method: 'POST',
@@ -92,9 +100,10 @@ export async function segnala(
       }),
     });
     // Anche "falso" (registro pieno) è una risposta: insistere non serve.
-    if (risposta.ok) mandate.set(quale, adesso);
-    return risposta.ok;
+    if (!risposta.ok) return 'rifiutata';
+    mandate.set(quale, adesso);
+    return 'arrivata';
   } catch {
-    return false;
+    return 'non-partita';
   }
 }

@@ -49,13 +49,16 @@ export function Sezione({
 
 /**
  * Perché una lettura non riesce: senza rete lo si dice, così si guarda la connessione; se invece la
- * rete c'è, il problema è del server. Si guarda l'ultimo errore di ogni lettura della pagina.
+ * rete c'è, il problema è del server. Si guarda l'ultimo errore di ogni lettura della pagina, dal più
+ * recente: sotto può esserci un'altra schermata, ancora attiva, con un errore suo.
  */
 function erroriDellaPagina(): Error[] {
   return clientDati
     .getQueryCache()
     .getAll()
-    .flatMap((q) => (q.isActive() && q.state.status === 'error' ? [q.state.error as Error] : []));
+    .filter((q) => q.isActive() && q.state.status === 'error')
+    .sort((a, b) => b.state.errorUpdatedAt - a.state.errorUpdatedAt)
+    .map((q) => q.state.error as Error);
 }
 
 /** Una sezione che non si carica lo dice e offre "Riprova"; le altre restano come sono. */

@@ -6,7 +6,7 @@ import { View } from 'react-native';
 import { AzioneTesto } from '@/components/azione-testo';
 import { Testo } from '@/components/testo';
 import { TestoVivo } from '@/components/testo/vivo';
-import { segnala, type CodiceErrore } from '@/lib/segnalazioni';
+import { segnala, type CodiceErrore, type Esito } from '@/lib/segnalazioni';
 import { tema } from '@/theme';
 
 const cosaParte = 'il tipo di errore, la schermata e le versioni di app e sistema';
@@ -19,19 +19,19 @@ export function SegnalaProblema({
   /** Dove c'è posto, dice prima del tocco che cosa si manda. */
   spiega?: boolean;
 }) {
-  const [stato, setStato] = useState<'pronta' | 'invio' | 'fatta' | 'fallita'>('pronta');
+  const [stato, setStato] = useState<'pronta' | 'invio' | Esito>('pronta');
   const occupato = useRef(false);
 
   async function manda() {
     if (occupato.current) return;
     occupato.current = true;
     setStato('invio');
-    const arrivata = await segnala(codice());
+    const esito = await segnala(codice());
     occupato.current = false;
-    setStato(arrivata ? 'fatta' : 'fallita');
+    setStato(esito);
   }
 
-  if (stato === 'fatta') {
+  if (stato === 'arrivata') {
     return (
       <TestoVivo colore="testoSecondario" testID="segnalazione-fatta">
         {spiega ? 'Segnalato, grazie.' : `Segnalato, grazie. Abbiamo ricevuto solo ${cosaParte}.`}
@@ -48,9 +48,11 @@ export function SegnalaProblema({
         style={{ alignSelf: 'flex-start', marginLeft: -tema.spazio.s }}
         testID="segnala-problema"
       />
-      {stato === 'fallita' ? (
+      {stato === 'non-partita' || stato === 'rifiutata' ? (
         <TestoVivo colore="testoSecondario">
-          Non è partita. Controlla la connessione e riprova.
+          {stato === 'rifiutata'
+            ? 'Non è partita. Riprova più tardi.'
+            : 'Non è partita. Controlla la connessione e riprova.'}
         </TestoVivo>
       ) : spiega ? (
         <Testo stile="secondario">{`Ci manda solo ${cosaParte}.`}</Testo>
