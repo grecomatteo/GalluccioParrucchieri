@@ -151,7 +151,8 @@ async function registrazioneConAuth({ query, q, verifica }) {
       `creati ${rimasti}, esiti ${esiti.map((e) => e.status).join(', ')}`,
     );
 
-    // 6. La foto che manda Google non resta nell'account e non viaggia nel token (0105).
+    // 6. La foto che manda Google non resta nell'account (0105). Il gettone si prova con la password:
+    // quello di un accesso appena fatto con Google ha ancora la foto, fino al primo rinnovo.
     const conFoto = `foto-${randomUUID().slice(0, 8)}@stress.test`;
     const google = await chiama('POST', '/admin/users', admin, {
       email: conFoto,
@@ -185,7 +186,7 @@ async function registrazioneConAuth({ query, q, verifica }) {
         metadati(google.id).full_name === 'Foto Stress' &&
         senzaFoto(nelToken) &&
         identita.every(senzaFoto),
-      'la foto del profilo non resta nell’account, nell’identità né nel token; il nome sì',
+      'la foto del profilo non resta nell’account né nell’identità, e i gettoni dopo non la hanno; il nome sì',
       `account ${JSON.stringify(metadati(google.id))}, token ${JSON.stringify(nelToken)}, identità ${JSON.stringify(identita)}`,
     );
   } finally {
