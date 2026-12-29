@@ -40,6 +40,11 @@ it.each([
   // Un guasto davanti al server, come lo consegna il client del database: solo il testo.
   ['server', { message: '<html><head><title>502 Bad Gateway</title>' }],
   ['server', { message: 'error code: 530' }],
+  ['server', { message: 'no healthy upstream' }],
+  [
+    'server',
+    { message: 'upstream connect error or disconnect/reset before headers. reset reason: x' },
+  ],
   ['troppe_richieste', { message: 'error code: 1015' }],
   ['troppe_richieste', { message: 'API rate limit exceeded' }],
   ['risposta_illeggibile', new Error('appuntamenti illeggibili')],

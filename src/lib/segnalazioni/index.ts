@@ -14,6 +14,10 @@ type Schermata = Database['public']['Enums']['schermata_app'];
 export const attesaTraUguali = 10 * 60 * 1000;
 const secondiInvioSegnalazione = 10;
 
+/** Una pagina d'errore, Cloudflare, o il nostro gateway (Envoy) con il servizio dietro spento. */
+const guastoDavanti =
+  /^\s*(<|error code:|no healthy upstream|upstream (connect error|request timeout))/i;
+
 /** Che errore è, dal suo tipo e dal suo codice. Il messaggio serve solo a riconoscere la rete. */
 export function codiceDi(errore: unknown): CodiceErrore {
   const e = (typeof errore === 'object' && errore !== null ? errore : {}) as {
@@ -36,7 +40,7 @@ export function codiceDi(errore: unknown): CodiceErrore {
   // si riconosce dalla risposta, che è una pagina o "error code: 5xx" invece di un JSON.
   if (/^\s*error code: (1015|429)\b|rate limit exceeded/i.test(messaggio))
     return 'troppe_richieste';
-  if (/^\s*(<|error code:)/i.test(messaggio)) return 'server';
+  if (guastoDavanti.test(messaggio)) return 'server';
   if (problemaDiRete(e as Parameters<typeof problemaDiRete>[0])) return 'rete';
   if (e.name === 'BackendNonConfigurato') return 'avvio';
   // Le nostre letture rilanciano un Error semplice quando la risposta non ha la forma attesa.
