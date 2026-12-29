@@ -8,7 +8,7 @@ import { router, useNavigation } from 'expo-router';
 import { useCallback } from 'react';
 import { Platform } from 'react-native';
 
-import { serveCodice } from '@/lib/accesso/secondo-fattore';
+import { codiceGiaScritto, serveCodice } from '@/lib/accesso/secondo-fattore';
 import { clientDati } from '@/lib/dati/client';
 import { dimenticaRitorno, vaiDopoAccesso } from '@/lib/ritorno';
 import { chiaviRuolo, eStaff, leggiRuolo } from '@/lib/ruolo';
@@ -28,14 +28,16 @@ export async function chiEEntrato(): Promise<'cliente' | 'staff' | 'codice'> {
   try {
     return await entro(secondiRuolo, async () => {
       const { data } = await supabase().auth.getSession();
-      const id = data.session?.user.id;
-      if (!id) return 'cliente';
-      if (serveCodice(data.session)) return 'codice';
+      const sessione = data.session;
+      if (!sessione) return 'cliente';
+      const id = sessione.user.id;
+      if (serveCodice(sessione)) return 'codice';
       const ruolo = await clientDati.fetchQuery({
         queryKey: chiaviRuolo.ruolo(id),
         queryFn: () => leggiRuolo(supabase()),
-        // Quella appena arrivata alla guardia va bene: non si rilegge.
-        staleTime: 10_000,
+        // Quella appena arrivata alla guardia va bene, tranne dopo il codice: se è di un attimo
+        // prima dice ancora che manca, e lo si chiederebbe due volte.
+        staleTime: codiceGiaScritto(sessione) ? 0 : 10_000,
       });
       if (ruolo.mancaCodice) return 'codice';
       return eStaff(ruolo) ? 'staff' : 'cliente';

@@ -70,6 +70,20 @@ describe('quando serve il codice', () => {
     ['nessuna sessione', null, false],
   ])('%s', (_nome, s, atteso) => expect(serveCodice(s)).toBe(atteso));
 
+  it('il gettone si legge anche con un decodificatore che vuole gli "=" finali', () => {
+    const vero = globalThis.atob;
+    const severo = jest.spyOn(globalThis, 'atob').mockImplementation((testo) => {
+      if (testo.length % 4 !== 0) throw new Error('lunghezza');
+      return vero(testo);
+    });
+    for (const nome of ['', 'a', 'ab', 'abc']) {
+      const testo = Buffer.from(JSON.stringify({ aal: 'aal2', nome })).toString('base64url');
+      const entrato = { access_token: `t.${testo}.f`, user: { id: 'u1', factors: [uno] } };
+      expect(serveCodice(entrato as never)).toBe(false);
+    }
+    severo.mockRestore();
+  });
+
   it('i telefoni sono solo quelli confermati, dal più vecchio', () => {
     const due = fattore('f2', 'Secondo telefono', 'verified', '2027-02-01');
     const meta = fattore('f3', 'Terzo telefono', 'unverified');

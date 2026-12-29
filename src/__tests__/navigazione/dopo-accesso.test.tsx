@@ -76,6 +76,20 @@ it.each([
   expect(vaiDopoAccesso).not.toHaveBeenCalled();
 });
 
+it('codice appena scritto: il ruolo letto un attimo prima, che lo chiedeva, si rilegge', async () => {
+  const access_token = `t.${Buffer.from('{"aal":"aal2"}').toString('base64url')}.f`;
+  mockSessione.mockResolvedValue({ data: { session: { access_token, user: { id: 'u1' } } } });
+  clientDati.setQueryData(['ruolo', 'u1'], {
+    proprietario: false,
+    barbiereId: null,
+    mancaCodice: true,
+  });
+  mockRpc.mockResolvedValue(ruolo(true));
+  await esci();
+  expect(vaiDopoAccesso).toHaveBeenCalledWith('/agenda');
+  expect(router.replace).not.toHaveBeenCalled();
+});
+
 it('cliente: torna alla scheda di prima, con la sua animazione', async () => {
   mockRpc.mockResolvedValue(ruolo(false));
   await esci();

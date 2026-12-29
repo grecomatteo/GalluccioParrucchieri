@@ -76,7 +76,7 @@ I testi d'errore restano quelli di `errori.ts`. L'errore dell'invio sta nel pied
 
 ## Codice di accesso dello staff
 
-Chi lavora nel salone, dopo email e password (o Google e Apple), scrive sei cifre che trova in un'app dei codici sul suo telefono: su iPhone c'è già (l'app Password di Apple), su Android va bene Google Authenticator. Se è obbligatorio lo decide il database ([backend](backend.md#secondo-fattore-dello-staff-migrazione-0103)); chi ha collegato un telefono lo scrive comunque, anche a obbligo spento. I clienti non lo vedono mai. Il codice serve a ogni accesso nuovo, non a ogni apertura dell'app.
+Chi lavora nel salone, dopo email e password (o Google e Apple), scrive sei cifre che trova in un'app dei codici sul suo telefono: su iPhone c'è già (l'app Password di Apple; prima di iOS 18 la stessa cosa sta in Impostazioni, Password), su Android va bene Google Authenticator. Se è obbligatorio lo decide il database ([backend](backend.md#secondo-fattore-dello-staff-migrazione-0103)); chi ha collegato un telefono lo scrive comunque, anche a obbligo spento. I clienti non lo vedono mai. Il codice serve a ogni accesso nuovo, non a ogni apertura dell'app.
 
 | File                                  | Cosa fa                                                                                                      |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------ |

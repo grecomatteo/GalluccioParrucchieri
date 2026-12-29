@@ -41,7 +41,9 @@ export function telefoniDi(sessione: Session | null): TelefonoDeiCodici[] {
 export function codiceGiaScritto(sessione: Session): boolean {
   try {
     const corpo = sessione.access_token.split('.')[1] ?? '';
-    const dati = atob(corpo.replace(/-/g, '+').replace(/_/g, '/'));
+    const testo = corpo.replace(/-/g, '+').replace(/_/g, '/');
+    // Il gettone è senza gli "=" finali; non tutti i motori JavaScript li perdonano.
+    const dati = atob(testo.padEnd(Math.ceil(testo.length / 4) * 4, '='));
     return (JSON.parse(dati) as { aal?: unknown }).aal === 'aal2';
   } catch {
     return false;

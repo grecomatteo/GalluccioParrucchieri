@@ -28,7 +28,7 @@ import { testoErrore } from './richiesta';
 const latoQr = tema.misura.finestra / 2;
 
 const qualeApp = {
-  ios: 'Su iPhone c’è già: è l’app Password di Apple.',
+  ios: 'Su iPhone c’è già: è l’app Password di Apple (prima di iOS 18, in Impostazioni).',
   android: 'Su Android va bene Google Authenticator, gratis sul Play Store.',
 };
 
