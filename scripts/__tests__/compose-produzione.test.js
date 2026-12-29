@@ -41,6 +41,55 @@ describe('compose di produzione', () => {
     for (const porta of studio.ports) expect(porta).toMatch(/^127\.0\.0\.1:/);
   });
 
+  // Senza questi testi Auth manda i suoi, con un collegamento e senza codice: nessuno si registra.
+  test('email di Auth: ogni testo di config.jsonc ha oggetto e file, dati dal gateway interno', () => {
+    const progetto = path.join(infra, '..');
+    const { email } = YAML.parse(
+      fs
+        .readFileSync(path.join(progetto, 'supabase/config.jsonc'), 'utf8')
+        .replace(/^\s*\/\/.*$/gm, ''),
+    ).auth;
+    const attesi = {};
+    const file = [];
+    const aggiungi = (tipo, testo) => {
+      const nome = path.basename(testo.content_path);
+      file.push(nome);
+      attesi[`GOTRUE_MAILER_TEMPLATES_${tipo}`] = `http://api-gw:8088/${nome}`;
+      attesi[`GOTRUE_MAILER_SUBJECTS_${tipo}`] = testo.subject;
+    };
+    for (const [nome, t] of Object.entries(email.template)) aggiungi(nome.toUpperCase(), t);
+    for (const [nome, t] of Object.entries(email.notification))
+      aggiungi(`${nome.toUpperCase()}_NOTIFICATION`, t);
+    const auth = compose.services.auth;
+    const messi = Object.fromEntries(
+      Object.entries(auth.environment).filter(([k]) =>
+        /^GOTRUE_MAILER_(TEMPLATES|SUBJECTS)_/.test(k),
+      ),
+    );
+    expect(messi).toEqual(attesi);
+    // Senza, i resti degli accessi restano per sempre, anche di chi si è eliminato.
+    expect(auth.environment.GOTRUE_DB_CLEANUP_ENABLED).toBe('true');
+    // Auth parte quando il gateway che li serve risponde già.
+    expect(auth.depends_on['api-gw'].condition).toBe('service_healthy');
+
+    const gateway = leggi('supabase/api/envoy/lds.template.yaml').resources;
+    const testi = gateway.find((r) => r.name === 'testi_email');
+    expect(testi.address.socket_address.port_value).toBe(8088);
+    const { routes } = testi.filter_chains[0].filters[0].typed_config.route_config.virtual_hosts[0];
+    expect(routes.map((r) => r.match.path).sort()).toEqual(file.map((f) => `/${f}`).sort());
+    for (const r of routes) {
+      expect(r.direct_response.body.filename).toBe(`/etc/envoy/email${r.match.path}`);
+      // Envoy non parte se una risposta diretta supera i 4096 byte.
+      const peso = fs.statSync(path.join(progetto, 'supabase/templates', r.match.path)).size;
+      expect(peso).toBeLessThanOrEqual(4096);
+    }
+    expect(compose.services['api-gw'].volumes).toContain(
+      '../supabase/templates:/etc/envoy/email:ro',
+    );
+    // Il tunnel porta fuori solo l'API, mai questa porta.
+    expect(JSON.stringify(leggi('cloudflared/config.yml'))).not.toContain('8088');
+  });
+
   test('Studio e postgres-meta spenti di default', () => {
     expect(compose.services.meta.profiles).toEqual(['pannello']);
   });

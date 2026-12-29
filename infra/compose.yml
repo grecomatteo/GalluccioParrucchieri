@@ -70,7 +70,9 @@ services:
     cap_drop: [ALL]
     # "uscita": Auth deve raggiungere il server SMTP e, quando si accendono, Google e Apple.
     networks: [interna, uscita]
-    depends_on: { db: { condition: service_healthy } }
+    depends_on:
+      db: { condition: service_healthy }
+      api-gw: { condition: service_healthy }
     healthcheck:
       test: ['CMD', 'wget', '--no-verbose', '--tries=1', '--spider', 'http://localhost:9999/health']
       interval: 5s
@@ -95,6 +97,10 @@ services:
       GOTRUE_JWT_ADMIN_ROLES: service_role
       GOTRUE_JWT_AUD: authenticated
       GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      # Auth toglie ciò che non serve più: accessi a metà, con gli eventuali gettoni di Google e Apple,
+      # rinnovi già usati, fattori mai confermati. Senza questa riga restano per sempre, anche dopo
+      # l'eliminazione dell'account.
+      GOTRUE_DB_CLEANUP_ENABLED: 'true'
       GOTRUE_JWT_EXP: ${JWT_EXPIRY:-3600}
       GOTRUE_JWT_SECRET: ${JWT_SECRET}
       GOTRUE_JWT_KEYS: ${JWT_KEYS}
@@ -129,6 +135,25 @@ services:
       # Il limite dei codici sbagliati per persona: quelli di Auth sono solo per indirizzo.
       GOTRUE_HOOK_MFA_VERIFICATION_ATTEMPT_ENABLED: 'true'
       GOTRUE_HOOK_MFA_VERIFICATION_ATTEMPT_URI: pg-functions://postgres/private/tentativo_secondo_fattore
+      # Testi e oggetti delle email, uguali a supabase/config.jsonc. Senza questi indirizzi Auth manda i
+      # suoi, in inglese e con un collegamento al posto del codice: nell'app non si entrerebbe. Li dà il
+      # gateway sulla rete interna, così non dipendono dal sito pubblico.
+      GOTRUE_MAILER_TEMPLATES_CONFIRMATION: http://api-gw:8088/conferma.html
+      GOTRUE_MAILER_SUBJECTS_CONFIRMATION: Il tuo codice per Galluccio Parrucchieri
+      GOTRUE_MAILER_TEMPLATES_RECOVERY: http://api-gw:8088/recupero-password.html
+      GOTRUE_MAILER_SUBJECTS_RECOVERY: Codice per scegliere una nuova password
+      GOTRUE_MAILER_TEMPLATES_EMAIL_CHANGE: http://api-gw:8088/cambio-email.html
+      GOTRUE_MAILER_SUBJECTS_EMAIL_CHANGE: Codice per cambiare email
+      GOTRUE_MAILER_TEMPLATES_REAUTHENTICATION: http://api-gw:8088/riautenticazione.html
+      GOTRUE_MAILER_SUBJECTS_REAUTHENTICATION: Codice per confermare che sei tu
+      GOTRUE_MAILER_TEMPLATES_PASSWORD_CHANGED_NOTIFICATION: http://api-gw:8088/avviso-password-cambiata.html
+      GOTRUE_MAILER_SUBJECTS_PASSWORD_CHANGED_NOTIFICATION: La tua password è stata cambiata
+      GOTRUE_MAILER_TEMPLATES_EMAIL_CHANGED_NOTIFICATION: http://api-gw:8088/avviso-email-cambiata.html
+      GOTRUE_MAILER_SUBJECTS_EMAIL_CHANGED_NOTIFICATION: "L'email del tuo account è stata cambiata"
+      GOTRUE_MAILER_TEMPLATES_MFA_FACTOR_ENROLLED_NOTIFICATION: http://api-gw:8088/avviso-fattore-attivato.html
+      GOTRUE_MAILER_SUBJECTS_MFA_FACTOR_ENROLLED_NOTIFICATION: Codice di accesso attivato sul tuo account
+      GOTRUE_MAILER_TEMPLATES_MFA_FACTOR_UNENROLLED_NOTIFICATION: http://api-gw:8088/avviso-fattore-tolto.html
+      GOTRUE_MAILER_SUBJECTS_MFA_FACTOR_UNENROLLED_NOTIFICATION: Codice di accesso tolto dal tuo account
       GOTRUE_RATE_LIMIT_EMAIL_SENT: ${RATE_LIMIT_EMAIL_SENT:-20}
       GOTRUE_RATE_LIMIT_VERIFY: 30
       GOTRUE_SMTP_ADMIN_EMAIL: ${SMTP_ADMIN_EMAIL}
@@ -299,6 +324,7 @@ services:
       - ./supabase/api/envoy/cds.yaml:/etc/envoy/cds.yaml:ro
       - ./supabase/api/envoy/lds.template.yaml:/etc/envoy/lds.template.yaml:ro
       - ./supabase/api/envoy/docker-entrypoint.sh:/docker-entrypoint.sh:ro
+      - ../supabase/templates:/etc/envoy/email:ro
     environment:
       ANON_KEY: ${ANON_KEY}
       SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY}

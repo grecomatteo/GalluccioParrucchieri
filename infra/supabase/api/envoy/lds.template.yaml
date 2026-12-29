@@ -1409,3 +1409,67 @@ resources:
                   typed_config:
                     '@type': >-
                       type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
+
+  # Galluccio: i testi delle email di Auth (supabase/templates/), che Auth sa leggere solo da un
+  # indirizzo. Porta a parte, che il tunnel non raggiunge: qui arriva solo la rete interna.
+  # Ogni file sta sotto i 4096 byte, il massimo di Envoy per una risposta diretta: lo controlla
+  # scripts/__tests__/compose-produzione.test.js.
+  - '@type': type.googleapis.com/envoy.config.listener.v3.Listener
+    name: testi_email
+    address:
+      socket_address:
+        address: 0.0.0.0
+        port_value: 8088
+    filter_chains:
+      - filters:
+          - name: envoy.filters.network.http_connection_manager
+            typed_config:
+              '@type': >-
+                type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+              stat_prefix: testi_email
+              route_config:
+                name: testi_email
+                virtual_hosts:
+                  - name: testi_email
+                    domains: ['*']
+                    response_headers_to_add:
+                      - header: { key: Content-Type, value: text/html; charset=utf-8 }
+                        append_action: OVERWRITE_IF_EXISTS_OR_ADD
+                    routes:
+                      - match: { path: /conferma.html }
+                        direct_response:
+                          status: 200
+                          body: { filename: /etc/envoy/email/conferma.html }
+                      - match: { path: /recupero-password.html }
+                        direct_response:
+                          status: 200
+                          body: { filename: /etc/envoy/email/recupero-password.html }
+                      - match: { path: /cambio-email.html }
+                        direct_response:
+                          status: 200
+                          body: { filename: /etc/envoy/email/cambio-email.html }
+                      - match: { path: /riautenticazione.html }
+                        direct_response:
+                          status: 200
+                          body: { filename: /etc/envoy/email/riautenticazione.html }
+                      - match: { path: /avviso-password-cambiata.html }
+                        direct_response:
+                          status: 200
+                          body: { filename: /etc/envoy/email/avviso-password-cambiata.html }
+                      - match: { path: /avviso-email-cambiata.html }
+                        direct_response:
+                          status: 200
+                          body: { filename: /etc/envoy/email/avviso-email-cambiata.html }
+                      - match: { path: /avviso-fattore-attivato.html }
+                        direct_response:
+                          status: 200
+                          body: { filename: /etc/envoy/email/avviso-fattore-attivato.html }
+                      - match: { path: /avviso-fattore-tolto.html }
+                        direct_response:
+                          status: 200
+                          body: { filename: /etc/envoy/email/avviso-fattore-tolto.html }
+              http_filters:
+                - name: envoy.filters.http.router
+                  typed_config:
+                    '@type': >-
+                      type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
