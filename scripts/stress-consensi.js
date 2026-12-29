@@ -106,6 +106,56 @@ async function consensiSottoCarico({ dati, psql, query, come, q, verifica, conta
     'dopo la disiscrizione tutti e due i consensi sono spenti',
   );
 
+  // 2 bis. La data di nascita cambia (minorenne, maggiorenne, tolta) mentre si accende il secondo
+  // consenso (0104). Un testimone salva ogni combinazione sbagliata, anche se dura un istante.
+  // Si parte da spento: i venti cambi di prima possono lasciarlo acceso con un testo senza dichiarazione.
+  query(
+    come(
+      indeciso,
+      `select public.cambia_consenso('abitudini', false);
+select public.cambia_consenso('promozioni', true, 2::smallint);`,
+    ),
+  );
+  alVia = via();
+  const nascite = [`date '${new Date().getFullYear() - 15}-01-01'`, 'null', `date '1990-01-01'`];
+  const contraddizioni = `select count(*) from public.profili p where p.id = ${q(indeciso)} and p.consenso_abitudini
+    and (p.data_nascita > current_date - interval '17 years' or (p.data_nascita is null
+         and not exists (select 1 from private.maggiorenni_dichiarati m where m.cliente_id = p.id)))`;
+  const eta = await Promise.all([
+    ...Array.from({ length: 4 }, (_, s) =>
+      psql(
+        alVia +
+          Array.from({ length: 20 }, (_, i) =>
+            come(
+              indeciso,
+              `update public.profili set data_nascita = ${nascite[(i + s) % 3]} where id = ${q(indeciso)};`,
+            ),
+          ).join(''),
+      ),
+    ),
+    ...Array.from({ length: 4 }, (_, s) =>
+      psql(
+        alVia +
+          Array.from({ length: 20 }, (_, i) =>
+            cambia(indeciso, 'abitudini', (i + s) % 4 !== 0, 3),
+          ).join(''),
+      ),
+    ),
+    psql(alVia + `${contraddizioni};\nselect pg_sleep(0.005) \\g /dev/null\n`.repeat(60), ['-tA']),
+  ]);
+  const erroriEta = Object.keys(conta(eta.map((e) => e.err).join('\n'))).filter(
+    (m) => m !== 'Questi avvisi sono per chi ha almeno 18 anni',
+  );
+  const viste = (eta.at(-1).out.match(/^[1-9]\d*$/gm) ?? []).length;
+  verifica(
+    erroriEta.length === 0 &&
+      viste === 0 &&
+      Number(query(contraddizioni)[0]) === 0 &&
+      Number(query(violazioni(q(indeciso)))[0]) === 0,
+    'data di nascita e secondo consenso insieme: mai acceso con una data da minorenne o senza dichiarazione',
+    `${viste} viste; ${erroriEta.join(' | ')}`,
+  );
+
   // 3. L'account si elimina mentre i consensi cambiano.
   alVia = via();
   const uscita = await Promise.all(

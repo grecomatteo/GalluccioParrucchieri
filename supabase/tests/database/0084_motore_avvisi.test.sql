@@ -12,6 +12,8 @@ delete from auth.users;
 alter table public.appuntamenti disable trigger user;
 
 select no_plan();
+-- Qui è il 2030: il trigger della 0104 guarda la data vera e spegnerebbe il consenso a chi oggi è minorenne.
+alter table public.profili disable trigger avvisi_dai_18_anni;
 
 create function pg_temp.errore(comando text)
 returns text
@@ -48,7 +50,7 @@ begin
   if nascita is not null then update public.profili set data_nascita = nascita where profili.id = nuovo; end if;
   if promozioni and abitudini then
     perform tests.come(nuovo);
-    perform public.cambia_consenso('abitudini', true);
+    perform public.cambia_consenso('abitudini', true, 3::smallint);
     perform tests.come_amministratore();
   end if;
   insert into persone values (chi, nuovo);

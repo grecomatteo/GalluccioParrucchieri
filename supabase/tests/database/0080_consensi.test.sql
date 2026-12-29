@@ -8,7 +8,8 @@ select plan(82);
 
 -- Oltre alle versioni uscite (0093), qualcuna in più per distinguere ogni riga della storia.
 insert into private.testi_consensi (consenso, versione)
-select c, v from unnest(array['promozioni', 'abitudini']) c, generate_series(3, 5) v;
+select c, v from unnest(array['promozioni', 'abitudini']) c, generate_series(3, 5) v
+on conflict do nothing;
 
 -- La storia di un account, dal primo cambio all'ultimo: consenso, valore, origine, testo.
 create function pg_temp.storia(utente uuid)

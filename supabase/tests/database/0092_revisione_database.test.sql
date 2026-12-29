@@ -16,6 +16,8 @@ update public.impostazioni_salone set email_al_giorno = 60, email_promozionali_a
 alter table public.appuntamenti disable trigger user;
 
 select no_plan();
+-- La difesa del motore e dell'invio da sola, senza il trigger della 0104 che spegne già il consenso.
+alter table public.profili disable trigger avvisi_dai_18_anni;
 
 create function pg_temp.sono_le(ore integer) returns void language plpgsql as $$
 declare
@@ -35,7 +37,7 @@ begin
   -- La conferma spegne il consenso della registrazione (0090): come fa l'app, si riaccende dopo.
   perform tests.come(nuovo);
   perform public.cambia_consenso('promozioni', true);
-  perform public.cambia_consenso('abitudini', true);
+  perform public.cambia_consenso('abitudini', true, 3::smallint);
   perform tests.come_amministratore();
   if telefono then
     insert into public.dispositivi_notifiche (utente_id, token, piattaforma) values (nuovo, 'ExponentPushToken[' || chi || '-0086-aaaaaaaa]', 'ios');
@@ -283,7 +285,7 @@ insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo, 
   from persone p, public.impostazioni_salone i,
     lateral (select (pg_temp.oggi() - 36 + case p.chi when 'ada' then time '09:00' when 'bruno' then time '10:00' else time '11:00' end) at time zone i.fuso_orario as da) x
   where p.chi <> 'dora';
--- ada compie 18 anni oggi, bruno domani, carla non ha detto quando è nata.
+-- ada compie 18 anni oggi, bruno domani, carla non ha detto quando è nata ma ha dichiarato di averli (0104).
 select pg_temp.nato('ada', (pg_temp.oggi() - interval '18 years')::date);
 select pg_temp.nato('bruno', (pg_temp.oggi() - interval '18 years')::date + 1);
 create function pg_temp.anteprima(a_chi text) returns text language plpgsql as $$
@@ -299,7 +301,7 @@ $$;
 select is(pg_temp.anteprima('assenti') || ' ' || pg_temp.anteprima('barbiere') || ' ' || pg_temp.anteprima('tutti'), '2 2 3', 'l''anteprima non conta chi ha meno di 18 anni, tranne che per "tutti"');
 select pg_temp.scritto('Assenti', 'assenti') \g /dev/null
 select pg_temp.motore() \g /dev/null
-select is(pg_temp.ricevuto('Assenti'), 'ada,carla', 'a chi manca: 18 anni compiuti oggi sì, domani no, senza data sì');
+select is(pg_temp.ricevuto('Assenti'), 'ada,carla', 'a chi manca: 18 anni compiuti oggi sì, domani no, senza data ma dichiarati sì');
 select pg_temp.pulito();
 select pg_temp.scritto('Di Marco', 'barbiere') \g /dev/null
 select pg_temp.motore() \g /dev/null
@@ -333,6 +335,26 @@ end;
 $$;
 select is(pg_temp.corretta('assenti'), '2 età', 'minorenne scoperto mentre l''avviso è in coda: non parte');
 select is(pg_temp.corretta('tutti'), '3 -', 'un avviso a tutti parte');
+-- Lo stesso senza più né data né dichiarazione (0104).
+create function pg_temp.senza_data(a_chi text) returns text language plpgsql as $$
+declare
+  presi integer;
+begin
+  perform pg_temp.pulito();
+  perform pg_temp.nato('bruno', '1990-01-01');
+  perform tests.come(pg_temp.di('bruno'));
+  perform public.cambia_consenso('abitudini', false);
+  perform public.cambia_consenso('abitudini', true, 2::smallint);
+  perform tests.come_amministratore();
+  perform pg_temp.scritto('Coda', a_chi);
+  perform pg_temp.motore();
+  perform pg_temp.nato('bruno', null);
+  select count(*) into presi from private.prendi_lotto(100);
+  return presi || ' ' || coalesce((select string_agg(errore, ',') from private.coda_notifiche where stato = 'annullata'), '-');
+end;
+$$;
+select is(pg_temp.senza_data('assenti'), '2 età', 'data tolta mentre l''avviso è in coda, senza dichiarazione: non parte');
+select is(pg_temp.senza_data('tutti'), '3 -', 'a tutti parte lo stesso');
 -- Nato il 29 febbraio: 18 anni il primo marzo negli anni che il 29 non ce l'hanno.
 select pg_temp.nato('bruno', '2008-02-29');
 select results_eq(format($$select x.quando, exists (select 1 from private.clienti_ammessi(true, (x.quando + time '12:00') at time zone fuso_orario) c where c.cliente_id = %L)

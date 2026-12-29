@@ -24,6 +24,10 @@ export const profiloNonTrovato =
 export const primoConsensoSpento =
   '“Offerte e sorprese” risulta spento: senza, gli avvisi in base ai tuoi appuntamenti non si accendono.';
 
+/** La data di nascita nel profilo dice meno di 18 anni (T5-15): lo sa il database, con la data del salone. */
+export const soloMaggiorenni =
+  'Questi avvisi sono per chi ha almeno 18 anni, e la tua data di nascita dice di meno.';
+
 export async function salvaDatiPersonali(
   client: ClientSupabase,
   idUtente: string,
@@ -79,6 +83,7 @@ export async function cambiaConsenso(
     if (error?.hint === 'serve_il_primo_consenso') {
       return { ok: false, messaggio: primoConsensoSpento };
     }
+    if (error?.hint === 'serve_maggiore_eta') return { ok: false, messaggio: soloMaggiorenni };
     if (error) return { ok: false, messaggio: messaggioErrore(error) };
     const salvati = data as {
       promozioni: boolean;

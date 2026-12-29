@@ -274,7 +274,7 @@ export const testoEsclusi = 'Lo staff e chi ha meno di 14 anni non ricevono avvi
 
 /** Per gli avvisi che guardano gli appuntamenti: ai minorenni non si fa profilazione (T5-01). */
 export const testoEsclusiAppuntamenti =
-  'Lo staff e chi ha meno di 18 anni non ricevono questi avvisi.';
+  'Lo staff e chi non ha detto di avere almeno 18 anni non ricevono questi avvisi.';
 
 export const testoLimiteAvvisi = (perCliente: number) =>
   perCliente === 1

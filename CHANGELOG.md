@@ -12,6 +12,7 @@ Cosa cambia in ogni versione dell'app, scritto per chi la usa e per chi la prova
 - Gestionale: in agenda il titolo è il giorno, il menu Salone è diviso in gruppi, le Regole hanno domande semplici, i Numeri si confrontano "con la settimana prima". Il premio della carta si chiama sempre "sconto", come lo vede il cliente. Le cifre del telefono compaiono solo tra clienti con lo stesso nome.
 - Email più comode: dalla conferma "Sposta o disdici" apre proprio quell'appuntamento, anche se prima bisogna accedere, e il telefono del salone si tocca per chiamare. I codici dell'accesso arrivano con lo stesso aspetto delle altre email.
 - Un appuntamento spostato ha "Vedi quello nuovo", e negli orari del salone c'è scritto qual è oggi.
+- "Avvisi in base ai tuoi appuntamenti" è solo per chi ha almeno 18 anni: accendendolo lo dichiari, e senza data di nascita né dichiarazione non arrivano.
 - Notifiche più chiare: al barbiere si dice l'ora nuova ("ora è domani alle 17:30"), quando il salone annulla si scusa e dice cosa fare, l'appuntamento fisso dice quando si comincia.
 - Se qualcosa si rompe per colpa nostra, accanto a "Riprova" c'è "Segnala il problema": al salone arriva solo che cosa non ha funzionato e dove, niente su di te, e solo se lo tocchi.
 - Se la versione dell'app è troppo vecchia per il salone, compare "Aggiorna l'app" con il pulsante dello store. Senza rete non blocca nessuno.

@@ -70,7 +70,7 @@ select throws_ok($$insert into private.testi_consensi (consenso, versione) value
 -- Eliminando l'account la storia va via, l'elenco resta.
 delete from auth.users where id = :'ada';
 select is((select count(*)::int from private.registro_consensi where profilo_id = :'ada')
-  || ' ' || (select count(*)::int from private.testi_consensi), '0 5', 'account eliminato: resta solo l''elenco');
+  || ' ' || (select count(*)::int from private.testi_consensi), '0 6', 'account eliminato: resta solo l''elenco');
 
 select * from finish();
 rollback;
