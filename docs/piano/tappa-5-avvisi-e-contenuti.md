@@ -273,14 +273,14 @@ Per ognuna: titolo (diventa il commit su `main`), area, dipendenze, contenuto, p
 
 ## Cosa serve da fuori
 
-| Serve                                                                     | Per                                  | Chi                                                                 |
-| ------------------------------------------------------------------------- | ------------------------------------ | ------------------------------------------------------------------- |
-| Fine della tappa 4 (revisione finale)                                     | 4                                    | thread della tappa 4                                                |
-| Dove vive il sito, e se i file passano da Cloudflare                      | 11, email degli avvisi               | tappa 6 (T5-07); non blocca il resto                                |
-| Testi degli avvisi pronti come li direbbe Luigi                           | niente: si parte da testi nostri     | Luigi, quando capita                                                |
-| Foto vere di lavori e prodotti                                            | prova più credibile, tappa 6 (F1-10) | Luigi                                                               |
-| Foglio per il permesso delle foto, prezzo per unità, sconto di compleanno | pubblicazione, tappa 6               | chi segue privacy e contabilità del salone; non blocca questa tappa |
-| Account Google e iPhone per provare i calendari                           | 17                                   | come nelle tappe prima; senza, vale il lettore iCalendar nei test   |
+| Serve                                                                     | Per                                  | Chi                                                               |
+| ------------------------------------------------------------------------- | ------------------------------------ | ----------------------------------------------------------------- |
+| Fine della tappa 4 (revisione finale)                                     | 4                                    | thread della tappa 4                                              |
+| Dove vive il sito, e se i file passano da Cloudflare                      | 11, email degli avvisi               | tappa 6 (T5-07); non blocca il resto                              |
+| Testi degli avvisi pronti come li direbbe Luigi                           | niente: si parte da testi nostri     | Luigi, quando capita                                              |
+| Foto vere di lavori e prodotti                                            | prova più credibile, tappa 6 (F1-10) | Luigi                                                             |
+| Foglio per il permesso delle foto, prezzo per unità, sconto di compleanno | pubblicazione, tappa 6               | noi per il foglio, il commercialista per il resto; non blocca     |
+| Account Google e iPhone per provare i calendari                           | 17                                   | come nelle tappe prima; senza, vale il lettore iCalendar nei test |
 
 ## Rischi
 

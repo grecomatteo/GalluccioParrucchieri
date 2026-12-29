@@ -2,7 +2,9 @@
 -- prima la fascia diventava un intervallo rovesciato e orari_liberi andava in errore. Fusi provati:
 -- Europe/Rome (salto di un'ora alle 2), America/Santiago (salto a mezzanotte) e
 -- Australia/Lord_Howe (salto di mezz'ora alle 2). I giorni del salto si calcolano dalla tabella dei
--- fusi di Postgres, entro i 365 giorni prenotabili: il test non dipende dalla data in cui gira.
+-- fusi di Postgres: il test non dipende dalla data in cui gira. Fra un salto e il prossimo passano
+-- anche 371 giorni: le conversioni si provano sempre, gli orari liberi (al più 366 giorni da oggi)
+-- si saltano nei pochi giorni in cui il salto di quel fuso è più lontano.
 begin;
 \ir ../aiuti.psql
 select tests.svuota_salone();
@@ -12,17 +14,21 @@ select plan(18);
 update public.impostazioni_salone
 set giorni_prenotabili = 365, passo_minuti = 15, minuti_preavviso = 60, fuso_orario = 'Europe/Rome';
 
--- Il primo giorno (fra due giorni e un anno) in cui l'orologio salta avanti, per ogni fuso.
+-- Il primo giorno (da dopodomani in poi) in cui l'orologio salta avanti, per ogni fuso.
 create temp table salti as
 select distinct on (fuso) fuso, g as giorno
 from unnest(array['Europe/Rome', 'America/Santiago', 'Australia/Lord_Howe']) fuso,
-     generate_series(current_date + 2, current_date + 364, interval '1 day') d,
+     generate_series(current_date + 2, current_date + 380, interval '1 day') d,
      lateral (select d::date as g) gg
 where ((g + 1)::timestamp at time zone fuso) - (g::timestamp at time zone fuso) < interval '24 hours'
 order by fuso, g;
 select giorno as roma from salti where fuso = 'Europe/Rome' \gset
 select giorno as santiago from salti where fuso = 'America/Santiago' \gset
 select giorno as lord_howe from salti where fuso = 'Australia/Lord_Howe' \gset
+select bool_or(giorno <= current_date + 363) filter (where fuso = 'Europe/Rome') as vicino_roma,
+       bool_or(giorno <= current_date + 363) filter (where fuso = 'America/Santiago') as vicino_santiago,
+       bool_or(giorno <= current_date + 363) filter (where fuso = 'Australia/Lord_Howe') as vicino_lord_howe
+from salti \gset
 grant select on salti to authenticated;
 
 select is((select count(*) from salti), 3::bigint, 'c''è un giorno del salto per ognuno dei tre fusi');
@@ -113,6 +119,7 @@ end;
 $$;
 grant execute on all functions in schema pg_temp to authenticated;
 
+\if :vicino_santiago
 update public.impostazioni_salone set fuso_orario = 'America/Santiago';
 select tests.come(:'anna');
 select is(pg_temp.ore(:'santiago', 'America/Santiago'), '01:00 01:30 02:15 02:45 03:00 03:30',
@@ -120,7 +127,11 @@ select is(pg_temp.ore(:'santiago', 'America/Santiago'), '01:00 01:30 02:15 02:45
 select is_empty(format($$select * from pg_temp.equivalenza(%L, 'America/Santiago')$$, :'santiago'),
   'Santiago: equivalenza con il trigger nel giorno del salto');
 select tests.come_amministratore();
+\else
+select skip('il salto di America/Santiago è oltre i giorni prenotabili', 2);
+\endif
 
+\if :vicino_lord_howe
 update public.impostazioni_salone set fuso_orario = 'Australia/Lord_Howe';
 select tests.come(:'anna');
 -- La fascia 0:30–2:00 finisce proprio all'ora saltata: le 1:30 non escono perché la fine (le 2:00)
@@ -130,7 +141,11 @@ select is(pg_temp.ore(:'lord_howe', 'Australia/Lord_Howe'), '00:30 01:00 02:30 0
 select is_empty(format($$select * from pg_temp.equivalenza(%L, 'Australia/Lord_Howe')$$, :'lord_howe'),
   'Lord Howe: equivalenza con il trigger nel giorno del salto');
 select tests.come_amministratore();
+\else
+select skip('il salto di Australia/Lord_Howe è oltre i giorni prenotabili', 2);
+\endif
 
+\if :vicino_roma
 update public.impostazioni_salone set fuso_orario = 'Europe/Rome';
 select tests.come(:'anna');
 select is(pg_temp.ore(:'roma', 'Europe/Rome'), '00:30 01:00 03:00 03:30',
@@ -138,6 +153,9 @@ select is(pg_temp.ore(:'roma', 'Europe/Rome'), '00:30 01:00 03:00 03:30',
 select is_empty(format($$select * from pg_temp.equivalenza(%L, 'Europe/Rome')$$, :'roma'),
   'Roma: equivalenza con il trigger nel giorno del salto');
 select tests.come_amministratore();
+\else
+select skip('il salto di Europe/Rome è oltre i giorni prenotabili', 2);
+\endif
 
 select * from finish();
 rollback;
