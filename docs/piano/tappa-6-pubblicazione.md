@@ -256,6 +256,8 @@ Tutte le voci della [specifica](../spec/tappa-6-pubblicazione.md#prove-su-telefo
 
 Budget: apertura fino alla Home entro 2 secondi sull'Android economico, scorrimento senza scatti visibili, notifica entro 10 secondi dalla prenotazione. Problemi corretti e riprovati prima della fase 4.
 
+Tra le prove, **il codice dello staff su un iPhone e su un Android**: attivazione dal telefono, uscita, rientro con password e codice, app chiusa e riaperta. Il sito l'ha già provato con l'accesso vero; sui telefoni mancano solo l'app dei codici e la sessione salvata.
+
 ## Fase 4: pubblicata
 
 ### Passo 15 · Dati veri
@@ -286,7 +288,7 @@ In caso di rifiuto: causa, correzione, risposta. Se nel frattempo cambia la buil
 La sequenza della [specifica](../spec/tappa-6-pubblicazione.md#il-passaggio-dalla-vecchia-app), con un foglio orario per il giorno. La prova con lo staff si fa sul server di prova, con gli account dello staff e mai con quelli degli store, a rigenerazione dei dati sospesa. In produzione, in quest'ordine e con una riga ciascuno nel foglio:
 
 1. database ricreato dalle migrazioni, dati veri ricaricati, chiusura del salone compresa;
-2. ogni persona dello staff si registra, riceve il ruolo, attiva il secondo fattore; poi si accende l'obbligo e si prova che tutti entrano;
+2. ogni persona dello staff si registra, riceve il ruolo, attiva il secondo fattore; poi si accende l'obbligo e si prova che tutti entrano. **Prima di accenderlo**: un accesso di prova con il codice su un iPhone e uno su un Android, con l'app installata;
 3. Sweego al piano da 10 € per un mese e limite dei codici a 100 all'ora, provato: con quello gratuito dalla ventunesima registrazione in un'ora il codice non arriva;
 4. di là prenotazioni spente, e disdette e promemoria se si può; altrimenti la vecchia agenda si guarda mattina e sera finché restano appuntamenti;
 5. tolta la chiusura, che farebbe saltare gli appuntamenti fissi, poi subito appuntamenti futuri inseriti, contati e confrontati. Il sito non è ancora annunciato e le app non sono pubblicate;
