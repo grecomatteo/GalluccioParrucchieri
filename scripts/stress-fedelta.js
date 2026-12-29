@@ -6,6 +6,7 @@
 // - Pulizia notturna delle schede vecchie durante un cambio del numero di timbri.
 // - Account dello staff eliminato mentre un altro muove le carte che aveva toccato, con l'incrocio
 //   forzato a ogni giro; cliente che elimina l'account mentre riceve timbri.
+// - Carta tolta e ridata a chi non ha l'app mentre si timbra o la scheda si collega (0106).
 // Le invarianti (invariantiFedelta) valgono dopo ogni scenario, anche per le PR successive.
 'use strict';
 
@@ -69,14 +70,16 @@ where c.timbri + coalesce(p.spesi, 0) <> coalesce(m.ricevuti, 0)`,
 select count(*) from (select premio_id from private.movimenti_carta where tipo in ('premio_usato', 'premio_rimesso')
                       group by premio_id having count(*) filter (where tipo = 'premio_usato')
                                             <> count(*) filter (where tipo = 'premio_rimesso')) x`,
-    'uno svolto con un cliente ha sempre il suo movimento, uno solo': `
+    'uno svolto con un cliente che ha la carta ha sempre il suo movimento, uno solo': `
 select count(*) from public.appuntamenti a
 where a.stato = 'svolto' and num_nonnulls(a.cliente_id, a.cliente_senza_app_id) = 1
+  and not exists (select 1 from public.clienti_senza_app k
+                  where k.id = a.cliente_senza_app_id and k.senza_carta_dal is not null)
   and (select count(*) from private.movimenti_carta m
        where m.appuntamento_id = a.id and m.tipo = 'taglio' and m.annullato_il is null) <> 1`,
-    'ogni persona ha la sua carta': `
+    'ogni persona ha la sua carta, tranne chi non la vuole': `
 select (select count(*) from public.profili p where not exists (select 1 from public.carte c where c.cliente_id = p.id))
-     + (select count(*) from public.clienti_senza_app k where not exists (select 1 from public.carte c where c.cliente_senza_app_id = k.id))`,
+     + (select count(*) from public.clienti_senza_app k where (k.senza_carta_dal is null) <> exists (select 1 from public.carte c where c.cliente_senza_app_id = k.id))`,
   };
   const violate = Object.entries(controlli)
     .map(([nome, sql]) => [nome, Number(query(sql)[0])])
@@ -304,6 +307,7 @@ async function puliziaDuranteIlCambio(aiuti) {
     const schede = query(`insert into public.clienti_senza_app (nome, creato_il)
 select 'Stress vecchia ' || g, now() - interval '30 months' from generate_series(1, 2) g returning id;`);
     const suaCarta = `cliente_senza_app_id in (${schede.map(q).join(',')})`;
+    query(`update public.carte set creata_il = now() - interval '30 months' where ${suaCarta};`);
     const [prima, dopo] = query(
       `select id from public.carte where ${suaCarta} order by cliente_senza_app_id ${verso};`,
     );
@@ -338,6 +342,115 @@ commit;`,
   );
 }
 
+/**
+ * "Non vuole la carta" (0106) mentre altri timbrano la stessa carta: dodici sessioni la tolgono e la
+ * ridanno, danno timbri a mano e segnano i tagli. Poi il collegamento a un account contro chi la
+ * toglie: uno dei due arriva secondo e lo sa, mai uno stallo né una carta di troppo.
+ */
+async function senzaCartaInCorsa(aiuti) {
+  const { dati, psql, query, come, q, verifica } = aiuti;
+  const previsti =
+    /già piena|abbastanza timbri|non vuole la carta|Carta non trovata|Cliente non trovato/;
+  const nuovaScheda = (giorni) => {
+    const [scheda] = query(
+      `insert into public.clienti_senza_app (nome) values ('Stress senza carta') returning id;`,
+    );
+    const [barbiere] = query(
+      `insert into public.barbieri (nome, attivo) values ('Stress Fedeltà', true) returning id;`,
+    );
+    const app =
+      query(`insert into public.appuntamenti (cliente_senza_app_id, barbiere_id, servizio_id, periodo)
+select ${q(scheda)}, ${q(barbiere)}, ${q(dati.servizi[0])}, tstzrange(t, t + interval '15 minutes', '[)')
+from (select date_trunc('day', now()) - make_interval(days => ${giorni} + g) + interval '3 hours' as t
+      from generate_series(1, 4) g) x returning id;`);
+    return { scheda, app };
+  };
+  const cambia = (scheda, conCarta) =>
+    come(
+      dati.proprietario,
+      `select public.salone_carta_senza_app(${q(scheda)}, ${conCarta}) \\g /dev/null`,
+    );
+
+  const { scheda, app } = nuovaScheda(1300);
+  const via = tra(1500);
+  const esiti = await Promise.all(
+    Array.from({ length: 12 }, (_, i) =>
+      psql(
+        alVia(q, via) +
+          Array.from({ length: 15 }, (__, giro) => {
+            if (i % 3 === 0) return cambia(scheda, (giro + i) % 2 === 1);
+            if (i % 3 === 1) {
+              return come(
+                dati.proprietario,
+                `select public.salone_muovi_timbri(${q(scheda)}, ${giro % 3 === 2 ? -2 : 3}, gen_random_uuid()) \\g /dev/null`,
+              );
+            }
+            return `update public.appuntamenti set stato = '${giro % 2 ? 'mancato' : 'svolto'}' where id = ${q(app[(i - 2) / 3])};`;
+          }).join('\n'),
+      ),
+    ),
+  );
+  const errori = righeErrore(esiti).filter((e) => !previsti.test(e));
+  query(cambia(scheda, false));
+  const [resti] =
+    query(`select (select count(*) from public.carte where cliente_senza_app_id = ${q(scheda)})
+  + (select count(*) from private.movimenti_carta where appuntamento_id in (${app.map(q).join(',')}));`);
+  verifica(
+    errori.length === 0 && Number(resti) === 0,
+    'carta tolta e ridata mentre si timbra (12 sessioni): solo rifiuti previsti, e alla fine non resta niente',
+    errori.slice(0, 3).join(' | ') || `resti ${resti}`,
+  );
+  invariantiFedelta(aiuti, 'dopo la carta tolta e ridata');
+
+  // Gli scenari prima lasciano 4 timbri per premio: quattro tagli darebbero un premio e zero timbri,
+  // e i due ordini sembrerebbero uguali.
+  query('update public.impostazioni_salone set carta_timbri = 10;');
+  const attesa = (dopo) => (dopo ? 0.3 : 0);
+  const giri = [];
+  for (let giro = 0; giro < 6; giro += 1) {
+    const altra = nuovaScheda(1310 + 10 * giro);
+    const account = nuovoAccount(query, q, `senza-carta-${giro}`);
+    query(
+      `update public.appuntamenti set stato = 'svolto' where cliente_senza_app_id = ${q(altra.scheda)};`,
+    );
+    const via2 = tra(500);
+    const corsa = await Promise.all([
+      psql(
+        alVia(q, via2) +
+          `select pg_sleep(${attesa(giro % 3 === 1)}) \\g /dev/null\n` +
+          come(
+            dati.proprietario,
+            `select public.salone_collega_cliente(${q(altra.scheda)}, ${q(account)}) \\g /dev/null`,
+          ),
+      ),
+      // Un giro insieme, uno con la carta tolta per prima, uno con il collegamento per primo.
+      psql(
+        alVia(q, via2) +
+          `select pg_sleep(${attesa(giro % 3 === 2)}) \\g /dev/null\n` +
+          cambia(altra.scheda, false),
+      ),
+    ]);
+    const [timbri] = query(
+      `select timbri from public.carte where cliente_id = ${q(account)} and not exists (select 1 from public.clienti_senza_app where id = ${q(altra.scheda)});`,
+    );
+    giri.push({ errori: righeErrore(corsa).filter((e) => !previsti.test(e)), timbri });
+    // I tagli di chi non voleva la carta restano senza movimento anche sull'account: giusto così, ma
+    // l'invariante non può distinguerli.
+    query(`delete from public.appuntamenti where cliente_id = ${q(account)};`);
+  }
+  const storti = giri.flatMap((g) => g.errori);
+  verifica(
+    // I quattro timbri passano se il collegamento arriva prima, si perdono se la carta era già tolta.
+    storti.length === 0 &&
+      giri.every((g) => ['0', '4'].includes(g.timbri)) &&
+      ['0', '4'].every((t) => giri.some((g) => g.timbri === t)),
+    'carta tolta mentre la scheda si collega a un account: nessuno stallo, visti i due ordini, i timbri passano tutti o nessuno',
+    storti.slice(0, 3).join(' | ') || giri.map((g) => g.timbri).join(', '),
+  );
+  query(`delete from public.clienti_senza_app where id = ${q(scheda)};`);
+  invariantiFedelta(aiuti, 'dopo i collegamenti senza carta');
+}
+
 async function fedeltaSottoCarico(aiuti) {
   const { query, q } = aiuti;
   const [numero] = query('select carta_timbri from public.impostazioni_salone');
@@ -348,6 +461,7 @@ async function fedeltaSottoCarico(aiuti) {
     await puliziaDuranteIlCambio(aiuti);
     await ottomilaCarte(aiuti);
     await accountEliminati(aiuti);
+    await senzaCartaInCorsa(aiuti);
   } finally {
     // Il numero torna quello di prima, con i premi di chi intanto ci arriva.
     query(`update public.impostazioni_salone set carta_timbri = ${Number(numero)}, carta_premio_testo = ${q(testo)};
@@ -378,6 +492,7 @@ module.exports = {
   tra,
   righeErrore,
   fedeltaSottoCarico,
+  senzaCartaInCorsa,
   prestazioniFedelta,
   invariantiFedelta,
   nuovoAccount,

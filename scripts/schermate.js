@@ -1879,6 +1879,32 @@ const schermate = [
     percorso: `/clienti/${schedaSenzaApp}`,
     staff: 'proprietario',
   },
+  // Non vuole la carta fedeltà (0106): la scheda senza, la domanda per toglierla e per ridarla.
+  {
+    nome: 'gestionale-cliente-senza-carta',
+    percorso: `/clienti/${schedaSenzaApp}`,
+    staff: 'barbiere',
+    stato: 'senza-carta',
+  },
+  {
+    nome: 'gestionale-cliente-togli-carta',
+    percorso: `/clienti/${schedaSenzaApp}`,
+    staff: 'proprietario',
+    azione: async (pagina) => {
+      await pagina.getByTestId('cambia-senza-carta').click();
+      await pagina.getByTestId('conferma-senza-carta').waitFor();
+    },
+  },
+  {
+    nome: 'gestionale-cliente-ridai-carta',
+    percorso: `/clienti/${schedaSenzaApp}`,
+    staff: 'proprietario',
+    stato: 'senza-carta',
+    azione: async (pagina) => {
+      await pagina.getByTestId('cambia-senza-carta').click();
+      await pagina.getByTestId('conferma-senza-carta').waitFor();
+    },
+  },
   // I pannelli della carta: timbri a mano (che la riempiono), solo togliere, usa e rimetti lo sconto.
   {
     nome: 'gestionale-cliente-timbri',
@@ -3328,6 +3354,9 @@ async function backendFinto(contesto, stato, ruolo, inSospeso, telefoni = 0) {
         return rispondiJson(route, { message: 'non disponibile' }, 503);
       }
       const scheda = schedaCliente(richiesta.postDataJSON()?.cliente, ruolo);
+      if (scheda && stato === 'senza-carta') {
+        Object.assign(scheda, { carta: null, senza_carta_dal: '2026-11-20T09:00:00+00:00' });
+      }
       return scheda
         ? rispondiJson(route, scheda)
         : rispondiJson(route, { code: 'P0001', hint: 'non_trovato', message: 'non trovato' }, 400);

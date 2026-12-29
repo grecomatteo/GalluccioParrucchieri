@@ -103,6 +103,7 @@ Riempi di nuovo la carta e tieni aperte tutte e due le finestre.
 | Fai                                                                                    | Deve succedere                                                                                                 |
 | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | Dall'agenda segna un appuntamento a un nome nuovo, poi dagli 3 timbri dalla sua scheda | Ha una carta anche senza app                                                                                   |
+| Su una scheda senza app di prova tocca "Non vuole la carta" e conferma                 | La carta sparisce con i timbri, lo storico resta. "Ridai la carta" la rimette da zero                          |
 | Dalla scheda tocca "Collega a un account" e scegli il cliente                          | "È la stessa persona?" mostra le due carte e cosa succede ai timbri; avverte che non si può annullare          |
 | "Sì, collega"                                                                          | I timbri si sommano, gli appuntamenti passano, la scheda sparisce dall'elenco e il cliente vede tutto nell'app |
 | Prova a collegare chi è in poltrona alla stessa ora di un altro suo appuntamento       | "Segna prima se è venuto, poi riprova": il timbro non si perde                                                 |

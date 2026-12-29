@@ -1,6 +1,6 @@
 // Timbri e premi mossi a mano dalla scheda del cliente (migrazione 0055): aggiungere o togliere
-// timbri, usare il premio senza QR, rimetterlo se è stato usato per sbaglio. Le regole le applica
-// il server; qui le anteprime e i testi.
+// timbri, usare il premio senza QR, rimetterlo se è stato usato per sbaglio; e togliere la carta a
+// chi non ha l'app e non la vuole (0106). Le regole le applica il server; qui le anteprime e i testi.
 import type { ClientSupabase } from '@/lib/supabase';
 import { formattaOra, partiNelFuso } from '@/lib/salone/fuso';
 import { leggiIstante } from '@/lib/salone/appuntamento';
@@ -50,6 +50,21 @@ export async function rimettiPremio(client: ClientSupabase, p: { premio: string 
   if (error) throw error;
 }
 
+/** Toglie o ridà la carta a chi non ha l'app. Ripeterlo è sicuro: la scelta è già quella. */
+export async function cambiaCartaSenzaApp(
+  client: ClientSupabase,
+  p: { cliente: string; conCarta: boolean },
+): Promise<void> {
+  const { error } = await client.rpc('salone_carta_senza_app', {
+    cliente: p.cliente,
+    con_carta: p.conCarta,
+  });
+  if (error) throw error;
+}
+
+export function useCambiaCartaSenzaApp() {
+  return useOperazione(cambiaCartaSenzaApp, { id: () => null });
+}
 export function useMuoviTimbri() {
   return useOperazione(muoviTimbri, { id: () => null });
 }
@@ -95,6 +110,22 @@ export function testoEsitoTimbri(quanti: number, e: EsitoTimbri | null, totale: 
   if (e.pronti === 0) return `${fatto} La carta è a ${e.timbri} su ${totale}.`;
   if (quanti < 0) return `${fatto} La carta resta piena.`;
   return `${fatto} La carta è piena e lo sconto è pronto.${e.persi > 0 ? siPerdono(e.persi) : ''}`;
+}
+
+/** Cosa si cancella con la carta: si dice prima, perché non torna. */
+export function anteprimaSenzaCarta(c: CartaCliente): string {
+  const { length: sconti } = c.pronti;
+  const perde =
+    sconti > 0
+      ? sconti === 1
+        ? 'Lo sconto pronto si cancella'
+        : `I ${sconti} sconti pronti si cancellano`
+      : c.timbri === 0
+        ? 'La carta si cancella'
+        : c.timbri === 1
+          ? 'Il suo timbro si cancella'
+          : `${[8, 11].includes(c.timbri) ? 'Gli' : 'I'} ${c.timbri} timbri si cancellano`;
+  return `${perde} e i prossimi tagli non danno timbri. Gli appuntamenti restano. Se cambia idea, la carta riparte da zero.`;
 }
 
 /** Cosa si perde a rimettere un premio: i timbri presi dopo averlo usato. */

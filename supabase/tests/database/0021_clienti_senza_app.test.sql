@@ -245,6 +245,8 @@ values (:'oltre', :'marco', :'taglio', tstzrange(now() - interval '24 months 1 d
        (:'futuro', :'marco', :'taglio', tstzrange(now() - interval '40 months', now() - interval '40 months' + interval '30 minutes'), 'svolto'),
        (:'futuro', :'marco', :'taglio', tstzrange(now() + interval '10 days', now() + interval '10 days 30 minutes'), 'prenotato');
 update public.clienti_senza_app set creato_il = now() - interval '25 months' where id = :'vuota_vecchia';
+-- Le carte nascono con le schede: qui si invecchiano insieme (0106).
+update public.carte set creata_il = now() - interval '40 months' where cliente_senza_app_id in (:'oltre', :'prima', :'giusta', :'futuro', :'vuota_vecchia');
 select is(private.pulisci_clienti_senza_app(), 2, 'la pulizia toglie due schede');
 select results_eq($$select nome from public.clienti_senza_app order by nome$$,
   $$values ('Futuro'), ('Giusta'), ('Prima'), ('Vuota nuova')$$,

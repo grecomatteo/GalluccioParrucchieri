@@ -364,6 +364,94 @@ describe('dal dettaglio di un appuntamento', () => {
   });
 });
 
+describe('chi non ha l’app e non vuole la carta', () => {
+  const senzaApp = (campi: Json = {}) => ({
+    ...scheda,
+    tipo: 'senza_app',
+    candidati: [],
+    ...campi,
+  });
+  const tolta = { carta: null, senza_carta_dal: '2026-12-10T09:00:00+00:00' };
+
+  it('dice cosa si cancella, la toglie una volta sola e la scheda resta', async () => {
+    scheda = senzaApp();
+    risposte.salone_carta_senza_app = () => {
+      scheda = { ...scheda, ...tolta };
+      return ok({ carta: null, senza_carta_dal: tolta.senza_carta_dal });
+    };
+    await apri(`/clienti/${marco}`);
+    await fireEvent.press(await screen.findByText('Non vuole la carta'));
+    expect(screen.getByTestId('anteprima-senza-carta')).toHaveTextContent(
+      'Gli 8 timbri si cancellano e i prossimi tagli non danno timbri. Gli appuntamenti restano. Se cambia idea, la carta riparte da zero.',
+    );
+    const conferma = screen.getByTestId('conferma-senza-carta');
+    await fireEvent.press(conferma);
+    await fireEvent.press(conferma);
+    expect(await screen.findByText('Carta tolta, con i suoi timbri.')).toBeOnTheScreen();
+    expect(chiamate('salone_carta_senza_app')).toEqual([{ cliente: marco, con_carta: false }]);
+    expect(await screen.findByTestId('senza-carta')).toHaveTextContent(
+      'Non vuole la carta (gio 10 dic): i suoi tagli non danno timbri.',
+    );
+    expect(screen.queryByTestId('muovi-timbri')).toBeNull();
+    expect(screen.getByTestId('scheda-storia')).toBeOnTheScreen();
+  });
+
+  it('cambia idea: la carta torna da zero', async () => {
+    scheda = senzaApp(tolta);
+    risposte.salone_carta_senza_app = () => {
+      scheda = { ...scheda, carta: { ...carta, timbri: 0 }, senza_carta_dal: null };
+      return ok({});
+    };
+    await apri(`/clienti/${marco}`);
+    await fireEvent.press(await screen.findByText('Ridai la carta'));
+    expect(screen.getByTestId('anteprima-senza-carta')).toHaveTextContent(/riparte da zero/);
+    await fireEvent.press(screen.getByTestId('conferma-senza-carta'));
+    expect(await screen.findByText('Ha di nuovo la carta, da zero timbri.')).toBeOnTheScreen();
+    expect(chiamate('salone_carta_senza_app')).toEqual([{ cliente: marco, con_carta: true }]);
+    expect(await screen.findByTestId('muovi-timbri')).toBeOnTheScreen();
+  });
+
+  it('risposta persa: la domanda non si capovolge e si può ripetere', async () => {
+    scheda = senzaApp();
+    let persa = true;
+    risposte.salone_carta_senza_app = () => {
+      scheda = { ...scheda, ...tolta };
+      return persa ? { data: null, error: new TypeError('Failed to fetch') } : ok({});
+    };
+    await apri(`/clienti/${marco}`);
+    await fireEvent.press(await screen.findByText('Non vuole la carta'));
+    await fireEvent.press(screen.getByTestId('conferma-senza-carta'));
+    expect(await screen.findByText(/Non sappiamo se è arrivato/)).toBeOnTheScreen();
+    expect(screen.getByText('Sì, togli la carta')).toBeOnTheScreen();
+    persa = false;
+    await fireEvent.press(screen.getByTestId('conferma-senza-carta'));
+    expect(await screen.findByText('Carta tolta, con i suoi timbri.')).toBeOnTheScreen();
+    expect(chiamate('salone_carta_senza_app')).toEqual([
+      { cliente: marco, con_carta: false },
+      { cliente: marco, con_carta: false },
+    ]);
+  });
+
+  it('la scheda sparita nel frattempo: lo dice; senza rete non parte', async () => {
+    scheda = senzaApp();
+    risposte.salone_carta_senza_app = () => ({ data: null, error: rifiuto('non_trovato') });
+    await apri(`/clienti/${marco}`);
+    await fireEvent.press(await screen.findByText('Non vuole la carta'));
+    await act(async () => segnaEsitoLettura(new TypeError('Failed to fetch')));
+    expect(screen.getByText('Senza rete la carta non si può cambiare.')).toBeOnTheScreen();
+    expect(screen.getByTestId('conferma-senza-carta')).toBeDisabled();
+    await act(async () => segnaEsitoLettura(null));
+    await fireEvent.press(screen.getByTestId('conferma-senza-carta'));
+    expect(await screen.findByText(/Questo cliente non c’è più/)).toBeOnTheScreen();
+  });
+
+  it('chi ha l’app non ha il pulsante', async () => {
+    await apri(`/clienti/${marco}`);
+    await screen.findByTestId('muovi-timbri');
+    expect(screen.queryByTestId('cambia-senza-carta')).toBeNull();
+  });
+});
+
 describe('timbri e premi a mano', () => {
   const rete = { data: null, error: new TypeError('Failed to fetch') };
   const piena = () => ({ ...carta, timbri: 0, premi_pronti: [premio] });

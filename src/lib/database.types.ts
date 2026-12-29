@@ -488,6 +488,7 @@ export type Database = {
           id: string;
           nome: string;
           nome_normalizzato: string | null;
+          senza_carta_dal: string | null;
           telefono: string | null;
           telefono_cifre: string | null;
         };
@@ -501,6 +502,7 @@ export type Database = {
           id?: string;
           nome: string;
           nome_normalizzato?: never;
+          senza_carta_dal?: string | null;
           telefono?: string | null;
           telefono_cifre?: never;
         };
@@ -513,6 +515,7 @@ export type Database = {
           id?: string;
           nome?: string;
           nome_normalizzato?: never;
+          senza_carta_dal?: string | null;
           telefono?: string | null;
           telefono_cifre?: never;
         };
@@ -1381,6 +1384,7 @@ export type Database = {
         Returns: undefined;
       };
       salone_avvisi: { Args: Record<PropertyKey, never>; Returns: Json };
+      salone_carta_senza_app: { Args: { cliente: string; con_carta: boolean }; Returns: Json };
       salone_categorie: { Args: Record<PropertyKey, never>; Returns: Json };
       salone_collega_cliente: { Args: { cliente: string; scheda: string }; Returns: Json };
       salone_correggi_presenza: {
@@ -1673,7 +1677,10 @@ export type Database = {
         | '/salone/vetrina/ordine'
         | '/salone/vetrina/reparti'
         | '/termini'
-        | '/vetrina';
+        | '/vetrina'
+        | '/accesso/verifica'
+        | '/salone/codice'
+        | '/salone/codice/nuovo';
       stato_appuntamento: 'prenotato' | 'annullato' | 'svolto' | 'mancato';
       stato_avviso: 'programmato' | 'in_invio' | 'inviato' | 'annullato' | 'non_inviato';
       stato_premio: 'pronto' | 'usato' | 'tolto';
@@ -1894,6 +1901,9 @@ export const Constants = {
         '/salone/vetrina/reparti',
         '/termini',
         '/vetrina',
+        '/accesso/verifica',
+        '/salone/codice',
+        '/salone/codice/nuovo',
       ],
       stato_appuntamento: ['prenotato', 'annullato', 'svolto', 'mancato'],
       stato_avviso: ['programmato', 'in_invio', 'inviato', 'annullato', 'non_inviato'],

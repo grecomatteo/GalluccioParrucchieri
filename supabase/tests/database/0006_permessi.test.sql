@@ -5,7 +5,7 @@
 begin;
 \ir ../aiuti.psql
 
-select plan(184);
+select plan(186);
 
 select tables_are('public', array[
   'appuntamenti', 'avvisi', 'avvisi_automatici', 'avvisi_ricevuti', 'barbieri', 'barbieri_servizi', 'carte', 'categorie', 'chiusure', 'clienti_senza_app', 'dispositivi_notifiche', 'impostazioni_salone', 'lavori',
@@ -20,7 +20,7 @@ select functions_are('public', array[
   'esporta_miei_dati', 'ferma_serie', 'festivita_proposte', 'fine_giornata', 'giornate_da_confermare', 'mia_carta', 'miei_appuntamenti', 'miei_avvisi', 'miei_calendari',
   'mio_codice_premio', 'mio_ruolo', 'numeri_salone', 'orari_liberi', 'orari_liberi_salone', 'orari_salone', 'ordina_categorie', 'ordina_prodotti', 'primi_posti_liberi',
   'registra_dispositivo', 'registra_errore', 'riapri_chiusura', 'rigenera_calendario', 'riepilogo_chiusura', 'riordina_barbieri', 'riordina_servizi', 'ripeti_periodo', 'salone_annulla_appuntamento',
-  'salone_avvisi', 'salone_categorie', 'salone_collega_cliente', 'salone_correggi_presenza', 'salone_lavori', 'salone_leggi_codice',
+  'salone_avvisi', 'salone_carta_senza_app', 'salone_categorie', 'salone_collega_cliente', 'salone_correggi_presenza', 'salone_lavori', 'salone_leggi_codice',
   'salone_modifica_appuntamento', 'salone_muovi_timbri', 'salone_nuovo_appuntamento', 'salone_rimetti_premio', 'salone_segna_mancato', 'salone_usa_codice',
   'salone_usa_premio', 'salone_vetrina', 'salva_avviso', 'salva_avviso_automatico', 'salva_carta_fedelta', 'salva_categoria', 'salva_lavoro', 'salva_orario',
   'salva_periodo', 'salva_prodotto', 'salva_servizi_barbiere', 'salva_servizio', 'scheda_cliente', 'scollega_avvisi_telegram', 'scollega_calendario', 'segna_avvisi_letti',
@@ -246,6 +246,8 @@ select function_privs_are('public', 'salone_rimetti_premio', array['uuid'], 'ano
 select function_privs_are('public', 'salone_rimetti_premio', array['uuid'], 'authenticated', array['EXECUTE']);
 select function_privs_are('public', 'salone_muovi_timbri', array['uuid', 'integer', 'uuid'], 'anon', array[]::text[]);
 select function_privs_are('public', 'salone_muovi_timbri', array['uuid', 'integer', 'uuid'], 'authenticated', array['EXECUTE']);
+select function_privs_are('public', 'salone_carta_senza_app', array['uuid', 'boolean'], 'anon', array[]::text[]);
+select function_privs_are('public', 'salone_carta_senza_app', array['uuid', 'boolean'], 'authenticated', array['EXECUTE']);
 -- Elenco e scheda dei clienti (0056).
 select function_privs_are('public', 'elenco_clienti', array['text', 'text', 'jsonb', 'integer'], 'anon', array[]::text[]);
 select function_privs_are('public', 'elenco_clienti', array['text', 'text', 'jsonb', 'integer'], 'authenticated', array['EXECUTE']);
@@ -289,7 +291,7 @@ select is_empty($$
                       'crea_carta', 'riempi_carte', 'giorni_per_confermare', 'puo_confermare',
                       'rifiuta_conferma', 'nome_breve_scheda',
                       'codice_casuale', 'codice_pulito', 'blocca_carta', 'rifiuta_premio_usato', 'blocca_codice',
-                      'usa_premio', 'blocca_premio', 'pulisci_fedelta',
+                      'usa_premio', 'blocca_premio', 'pulisci_fedelta', 'stato_per_lo_scarico',
                       'telefono_per', 'telefono_finale', 'ricerca_cliente', 'carta_salone', 'barbieri_della_scheda',
                       'persi_per', 'controlla_misure', 'controlla_file_nuovo', 'controlla_categoria',
                       'file_orfani', 'controlla_ordine', 'categoria_json', 'lavoro_json', 'prodotto_json',

@@ -172,7 +172,7 @@ export function venuto(r: RigaFineGiornata, scelte: Scelte): boolean {
 export type ContoFineGiornata = {
   timbri: number;
   cartaPiena: number;
-  /** Venuti senza cliente (account eliminato) o con il timbro di quel taglio già consumato. */
+  /** Venuti senza cliente (account eliminato), senza carta (0106) o con il timbro di quel taglio già consumato. */
   senzaTimbro: number;
   nonVenuti: number;
   totale: number;

@@ -59,6 +59,8 @@ it('la schermata è la rotta, mai il valore', () => {
   expect(schermataDa(['(cliente)'])).toBe('/');
   expect(schermataDa(['lavori', '[id]'])).toBe('/lavori/[id]');
   expect(schermataDa(['(gestionale)', 'agenda', 'index'])).toBe('/agenda');
+  expect(schermataDa(['accesso', 'verifica'])).toBe('/accesso/verifica');
+  expect(schermataDa(['(gestionale)', 'salone', 'codice', 'nuovo'])).toBe('/salone/codice/nuovo');
   expect(schermataDa(['lavori', 'c0ffee'])).toBe('altra');
 });
 

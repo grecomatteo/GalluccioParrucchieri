@@ -125,7 +125,7 @@ export function CollegaCliente(props: PropsCollegaCliente) {
         <View style={{ gap: tema.spazio.xs }}>
           <Testo stile="riga">{nomeIntero(fatto.account)}</Testo>
           <TestoVivo colore="testoSecondario">
-            {testoEsitoCollega(fatto.esito, fatto.account.carta.totale)}
+            {testoEsitoCollega(fatto.esito, fatto.account.carta?.totale ?? 0)}
           </TestoVivo>
         </View>
         <Pulsante
@@ -470,7 +470,11 @@ function Persona({
         {cliente.tagli === 1 ? '1 taglio' : `${cliente.tagli} tagli`}
       </Testo>
       <Testo stile="secondario">
-        {cliente.carta.pronti.length > 0 ? 'Carta piena' : `Timbri: ${testoCarta(cliente.carta)}`}
+        {!cliente.carta
+          ? 'Senza carta fedeltà'
+          : cliente.carta.pronti.length > 0
+            ? 'Carta piena'
+            : `Timbri: ${testoCarta(cliente.carta)}`}
       </Testo>
     </View>
   );
