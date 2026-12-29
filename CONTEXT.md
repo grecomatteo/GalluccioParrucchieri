@@ -33,7 +33,7 @@ Chi esegue i servizi; ogni appuntamento è assegnato a un solo barbiere. Ha un p
 _Avoid_: parrucchiere, operatore, staff
 
 **Profilo**:
-I dati personali di un account (nome, cognome, data di nascita, telefono, consenso alle promozioni), creati alla registrazione.
+I dati personali di un account (nome, cognome, data di nascita, telefono, consensi), creati alla registrazione.
 _Avoid_: anagrafica, utente
 
 **Storia dei consensi**:
@@ -226,8 +226,8 @@ Una persona, con l'app o con la scheda, il cui primo appuntamento svolto cade ne
 _Avoid_: nuovo iscritto, nuovo utente
 
 **Calendario collegato**:
-Un indirizzo privato da cui Google, Apple o Outlook leggono gli appuntamenti di un barbiere o di tutto il salone, in sola lettura. Il gettone nell'indirizzo si vede una volta sola.
-_Avoid_: sincronizzazione, feed, export
+Un indirizzo privato da cui Google, Apple o Outlook leggono gli appuntamenti di un barbiere o di tutto il salone, in sola lettura. Il gettone nell'indirizzo si vede una volta sola. È altra cosa da "Aggiungi al calendario" del cliente, che copia un appuntamento solo.
+_Avoid_: sincronizzazione, integrazione, feed, export
 
 **Avviso pronto**:
 Un avviso con testo e regola già preparati (compleanno, Natale, Pasqua, onomastico, "non ti vediamo da un po'") che il proprietario accende, spegne e cambia. Parte da solo nel suo giorno. Nel codice e nel database è un avviso automatico (`avvisi_automatici`).
@@ -238,12 +238,8 @@ La copia di un avviso arrivata a un cliente, con il suo nome dentro: è ciò che
 _Avoid_: notifica, consegna
 
 **Consenso sugli appuntamenti**:
-La seconda spunta facoltativa, accanto a "Offerte e sorprese": permette al salone di scegliere a chi scrivere guardando quando viene e con quale barbiere (T5-01). Senza, il cliente riceve solo gli avvisi per tutti e gli auguri.
+La seconda spunta facoltativa, accanto a "Offerte e sorprese": permette al salone di scegliere a chi scrivere guardando quando viene e con quale barbiere (T5-01). Vale solo dai 18 anni. Senza, il cliente riceve solo gli avvisi per tutti e gli auguri.
 _Avoid_: profilazione (nei testi dell'app), consenso personalizzato
-
-**Calendario collegato**:
-Un indirizzo privato, in sola lettura, che mostra gli appuntamenti di un barbiere (o del salone) in Google Calendar, Calendario Apple o Outlook. È altra cosa da "Aggiungi al calendario" del cliente, che copia un appuntamento solo.
-_Avoid_: sincronizzazione, integrazione
 
 **Versione minima**:
 La versione dell'app più vecchia che il salone accetta ancora, una per iPhone e una per Android. Chi è sotto vede solo "Aggiorna l'app". Si confronta con la versione scaricata dallo store.
