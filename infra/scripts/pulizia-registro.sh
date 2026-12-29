@@ -15,6 +15,8 @@
 #   ACCOUNT_INATTIVI_ELIMINA=no gli avvisi vanno avanti ma nessun account si elimina (per esempio
 #   mentre si indaga su un guasto delle email). Se un avviso non parte da più di un giorno lo
 #   script lo scrive sull'errore standard (finisce nel journal del servizio come avviso).
+# - Registrazioni mai confermate (private.togli_account_mai_confermati, migrazione 0107): via dopo
+#   30 giorni dall'ultimo codice chiesto. Anche questa si ferma con ACCOUNT_INATTIVI_ELIMINA=no.
 # - Schede dei clienti senza app (private.pulisci_clienti_senza_app, T2-12, migrazione 0031): via
 #   quelle il cui appuntamento più lontano nel tempo è finito da più di 24 mesi; mai con un
 #   appuntamento futuro, né con timbri a mano o premi usati negli ultimi 24 mesi (0061). Al massimo
@@ -85,6 +87,11 @@ else
   echo "Account inattivi: $1 avvisi nuovi, $2 avvisi tolti (clienti tornati); eliminazioni sospese (ACCOUNT_INATTIVI_ELIMINA=no)."
 fi
 [ "$5" -eq 0 ] || echo "Attenzione: $5 avvisi di inattività non partono da più di un giorno. Controlla il postino e Sweego (registro del postino, evento avviso_inattivita)." >&2
+if [ "$ELIMINA" = true ]; then
+  confermati="$(sh "$INFRA/scripts/compose.sh" exec -T db psql -U postgres -h localhost -d postgres \
+    -v ON_ERROR_STOP=1 -X -q -At -c "select private.togli_account_mai_confermati()")"
+  echo "Registrazioni mai confermate: tolti $confermati account oltre i 30 giorni."
+fi
 schede="$(sh "$INFRA/scripts/compose.sh" exec -T db psql -U postgres -h localhost -d postgres \
   -v ON_ERROR_STOP=1 -X -q -At -c "select private.pulisci_clienti_senza_app()")"
 echo "Clienti senza app: tolte $schede schede con l'ultimo appuntamento oltre i 24 mesi."
