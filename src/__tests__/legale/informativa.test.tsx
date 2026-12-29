@@ -37,7 +37,7 @@ describe('informativa privacy', () => {
     expect(screen.getByText(/Se prenoti in salone o al telefono senza avere l’app/)).toBeTruthy();
     expect(
       screen.getByText(
-        /fino a 24 mesi dopo l’ultimo appuntamento o l’ultima volta che hai usato la carta/,
+        /fino a 24 mesi dopo l’ultimo appuntamento o l’ultima volta che hai usato la carta fedeltà, l’hai rifiutata o l’hai ripresa/,
       ),
     ).toBeTruthy();
     expect(screen.getByText(/Se hai un appuntamento fisso/)).toBeTruthy();

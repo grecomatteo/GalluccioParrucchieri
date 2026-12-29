@@ -7,7 +7,7 @@ select tests.svuota_salone();
 delete from public.clienti_senza_app;
 update public.impostazioni_salone set carta_timbri = 4, giorni_conferma = 7, fuso_orario = 'Europe/Rome';
 
-select plan(44);
+select plan(47);
 
 create function pg_temp.errore(comando text)
 returns text
@@ -149,10 +149,22 @@ insert into public.clienti_senza_app (nome, creato_il) values ('Detto di no', no
 insert into public.clienti_senza_app (nome, creato_il, senza_carta_dal)
 values ('No vecchio', now() - interval '3 years', now() - interval '25 months') returning id as no_vecchio \gset
 insert into public.clienti_senza_app (nome, creato_il) values ('Mai tornato', now() - interval '3 years') returning id as mai \gset
+insert into public.clienti_senza_app (nome, creato_il) values ('Ripensato', now() - interval '3 years') returning id as ripensato \gset
+insert into public.clienti_senza_app (nome, creato_il) values ('Ripensato tempo fa', now() - interval '3 years') returning id as ripensato_tempo_fa \gset
+insert into public.clienti_senza_app (nome, creato_il) values ('Ripensato al limite', now() - interval '3 years') returning id as ripensato_limite \gset
+-- La carta nasce con la scheda, quindi ha la sua età.
+update public.carte c set creata_il = k.creato_il from public.clienti_senza_app k
+where k.id = c.cliente_senza_app_id and k.creato_il < now() - interval '2 years';
 select tests.come(:'luigi');
 select public.salone_carta_senza_app(:'no_oggi', false);
+select public.salone_carta_senza_app(k, si) from unnest(array[:'ripensato', :'ripensato_tempo_fa', :'ripensato_limite']::uuid[]) k, unnest(array[false, true]) with ordinality u (si, n) order by k, n;
 select tests.come_amministratore();
+update public.carte set creata_il = now() - interval '24 months 1 second' where cliente_senza_app_id = :'ripensato_tempo_fa';
+update public.carte set creata_il = now() - interval '24 months' where cliente_senza_app_id = :'ripensato_limite';
 select private.pulisci_clienti_senza_app();
+select ok(exists (select 1 from public.carte where cliente_senza_app_id = :'ripensato'), 'resta anche chi ha appena rivoluto la carta, senza timbri');
+select ok(not exists (select 1 from public.clienti_senza_app where id = :'ripensato_tempo_fa'), 'se la carta è ripartita da più di 24 mesi va via');
+select ok(exists (select 1 from public.clienti_senza_app where id = :'ripensato_limite'), 'al giorno esatto resta');
 select ok((select senza_carta_dal is not null from public.clienti_senza_app where id = :'no_oggi'), 'la pulizia tiene chi ha detto di no da poco');
 select ok(not exists (select 1 from public.clienti_senza_app where id = :'no_vecchio'), 'dopo 24 mesi dal no va via');
 select ok(not exists (select 1 from public.clienti_senza_app where id = :'mai'), 'gli altri vanno via come prima');

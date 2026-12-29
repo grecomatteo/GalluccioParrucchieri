@@ -48,7 +48,8 @@ create function pg_temp.serratura() returns text language sql as $$
   where l.locktype = 'advisory' and l.pid = pg_backend_pid()
     and (l.classid::bigint << 32 | l.objid::bigint) = hashtextextended('carta_timbri', 0)
 $$;
-insert into public.clienti_senza_app (nome, creato_il) values ('Franco', now() - interval '25 months');
+insert into public.clienti_senza_app (nome, creato_il) values ('Franco', now() - interval '25 months') returning id as franco \gset
+update public.carte set creata_il = now() - interval '25 months' where cliente_senza_app_id = :'franco';
 select is(pg_temp.serratura(), null, 'prima della pulizia nessuna serratura');
 select is(private.pulisci_clienti_senza_app(), 1, 'la scheda ferma da 25 mesi sparisce');
 select is(pg_temp.serratura(), 'ShareLock', 'con la serratura del numero di timbri condivisa, come chi muove una carta');

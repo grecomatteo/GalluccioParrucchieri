@@ -141,6 +141,10 @@ insert into public.clienti_senza_app (nome, cognome, creato_il)
 select 'Stress Vecchia', 'Pulizia ' || i, now() - interval '25 months'
 from generate_series(1, ${SCHEDE}) i
 returning id;`);
+      // La carta nasce con la scheda: si invecchia con lei (0106).
+      query(
+        `update public.carte set creata_il = now() - interval '25 months' where cliente_senza_app_id = any (array[${schede.map(q).join(',')}]::uuid[]);`,
+      );
       const via = new Date(Date.now() + 800).toISOString();
       const alVia = `select pg_sleep(greatest(0, extract(epoch from (${q(via)}::timestamptz - clock_timestamp())))) \\g /dev/null\n`;
       const esiti = await Promise.all([
@@ -214,9 +218,12 @@ select s, ${q(dati.barbieri[0])}, ${q(dati.servizi[1])},
        'svolto'
 from unnest(array[${schede.map(q).join(',')}]::uuid[]) with ordinality x (s, n)
 where n % 10 = 0;
+-- Le carte hanno l'età delle schede ferme, o la pulizia non ne toglierebbe nessuna (0106).
+update public.carte set creata_il = now() - interval '2000 days' where cliente_senza_app_id = any (array[${schede.map(q).join(',')}]::uuid[]);
 -- Come farebbe l'autovacuum in esercizio: statistiche e mappa di visibilità aggiornate.
 vacuum (analyze) public.profili;
 vacuum (analyze) public.clienti_senza_app;
+vacuum (analyze) public.carte;
 vacuum (analyze) public.appuntamenti;`);
     const misura = (testo) =>
       misuraEntro(soglia(20), () =>

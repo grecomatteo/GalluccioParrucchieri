@@ -307,6 +307,7 @@ async function puliziaDuranteIlCambio(aiuti) {
     const schede = query(`insert into public.clienti_senza_app (nome, creato_il)
 select 'Stress vecchia ' || g, now() - interval '30 months' from generate_series(1, 2) g returning id;`);
     const suaCarta = `cliente_senza_app_id in (${schede.map(q).join(',')})`;
+    query(`update public.carte set creata_il = now() - interval '30 months' where ${suaCarta};`);
     const [prima, dopo] = query(
       `select id from public.carte where ${suaCarta} order by cliente_senza_app_id ${verso};`,
     );

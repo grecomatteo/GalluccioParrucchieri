@@ -139,6 +139,7 @@ select tests.come(:'luigi');
 select public.salone_rimetti_premio(:'da_rimettere');
 select tests.come_amministratore();
 update public.clienti_senza_app set creato_il = now() - interval '30 months' where id in (:'timbri', :'premio', :'rimesso', :'ferma', :'mai');
+update public.carte set creata_il = now() - interval '30 months' where cliente_senza_app_id in (:'timbri', :'premio', :'rimesso', :'ferma', :'mai');
 -- Di tre schede resta un segno solo: i timbri di ieri, il premio usato, il premio usato e rimesso.
 update private.movimenti_carta set creato_il = now() - interval '25 months'
 where carta_id in (pg_temp.carta(:'premio'), pg_temp.carta(:'ferma'))

@@ -184,6 +184,9 @@ begin
     where c.cliente_senza_app_id is not null and r.usato_il >= now() - interval '24 months'
     union all
     select k.id from public.clienti_senza_app k where k.senza_carta_dal >= now() - interval '24 months'
+    union all
+    select c.cliente_senza_app_id from public.carte c
+    where c.cliente_senza_app_id is not null and c.creata_il >= now() - interval '24 months'
   )
   select coalesce(array_agg(v.id), '{}') into candidate
   from (
@@ -214,6 +217,9 @@ begin
     union all
     select k.id from public.clienti_senza_app k
     where k.id = any (candidate) and k.senza_carta_dal >= now() - interval '24 months'
+    union all
+    select c.cliente_senza_app_id from public.carte c
+    where c.cliente_senza_app_id = any (candidate) and c.creata_il >= now() - interval '24 months'
   )
   select coalesce(array_agg(s.id order by s.id), '{}') into candidate
   from public.clienti_senza_app s
