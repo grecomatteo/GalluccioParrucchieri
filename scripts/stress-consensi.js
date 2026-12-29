@@ -194,7 +194,10 @@ async function consensiConApi({ query, q, verifica }) {
       },
     });
     if (iscritto.stato !== 200)
-      throw new Error(`Registrazione: ${iscritto.stato} ${JSON.stringify(iscritto.json)}`);
+      throw new Error(
+        `Registrazione: ${iscritto.stato} ${JSON.stringify(iscritto.json)}. ` +
+          'Se non parte l’email di conferma, Supabase è acceso senza mailpit: va riavviato con.',
+      );
     const nuovo = iscritto.json.user?.id ?? iscritto.json.id;
     creati.push(nuovo);
     const [rimasti] = query(`select count(*) from (
