@@ -105,7 +105,8 @@
     "icone": "node scripts/icone-app.js",
     "font": "node scripts/font.js",
     "apertura": "node scripts/apertura-png.js",
-    "schermate": "node scripts/schermate.js"
+    "schermate": "node scripts/schermate.js",
+    "giro": "node scripts/giro.js"
   },
   "private": true,
   "engines": {

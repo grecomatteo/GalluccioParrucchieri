@@ -81,7 +81,9 @@ describe('hookMancante', () => {
     expect(hookMancante(hook, { CI: 'true' })).toBe(false);
   });
 
-  it('c’è solo se git può eseguirlo', () => {
+  // Windows non ha il permesso di esecuzione: lì git esegue l'hook comunque.
+  const suPosix = process.platform === 'win32' ? it.skip : it;
+  suPosix('c’è solo se git può eseguirlo', () => {
     fs.writeFileSync(hook, '#!/bin/sh\n', { mode: 0o644 });
     expect(hookMancante(hook, {})).toBe(true);
     fs.chmodSync(hook, 0o755);
