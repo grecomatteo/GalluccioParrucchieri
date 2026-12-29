@@ -61,6 +61,7 @@ import {
 import { useAdessoDelGiorno } from '@/lib/gestionale/adesso';
 import { tornaIndietro } from '@/lib/navigazione/indietro';
 import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
+import { nomeIntero } from '@/lib/nome-intero';
 import { adessoServer } from '@/lib/orologio';
 import { formattaOra, partiNelFuso } from '@/lib/salone/fuso';
 import { useSalone } from '@/lib/salone';
@@ -1008,7 +1009,7 @@ function StaiSpostando({
     >
       <Testo stile="secondario">{cosa}</Testo>
       <Testo stile="riga">{nome}</Testo>
-      <Testo stile="secondario">{`${quando}, ${d.servizio} con ${d.barbiere}`}</Testo>
+      <Testo stile="secondario">{`${quando}, ${d.servizio} con ${nomeIntero(d.barbiere)}`}</Testo>
     </View>
   );
 }

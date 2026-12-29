@@ -322,8 +322,8 @@ function Dettaglio({
           : 'I posti si liberano subito.';
     const annullati =
       quanti === 1
-        ? 'Annullo l’appuntamento che resta da fare.'
-        : `Annullo ${conArticolo(quanti)} appuntamenti che restano da fare.`;
+        ? 'Annulliamo l’appuntamento che resta da fare.'
+        : `Annulliamo ${conArticolo(quanti)} appuntamenti che restano da fare.`;
     return (
       <View style={{ gap: tema.spazio.m }} testID="conferma-ferma">
         <Titolo livello="s">Fermare l’appuntamento fisso?</Titolo>

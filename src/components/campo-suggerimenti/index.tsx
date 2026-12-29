@@ -28,7 +28,7 @@ export type Suggerimento = {
 
 export type PropsCampoSuggerimenti = Pick<
   PropsCampo,
-  'etichetta' | 'placeholder' | 'autoFocus' | 'ref' | 'onSubmitEditing'
+  'etichetta' | 'senzaScritta' | 'placeholder' | 'autoFocus' | 'ref' | 'onSubmitEditing'
 > & {
   valore: string;
   onCambia: (testo: string) => void;

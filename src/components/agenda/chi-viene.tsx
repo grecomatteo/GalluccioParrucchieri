@@ -61,6 +61,7 @@ export function ChiViene({ scelta, onCambia, mostraErrori, onCerca }: PropsChiVi
   return (
     <CampoSuggerimenti
       etichetta="Chi viene"
+      senzaScritta
       placeholder="Nome, cognome o telefono"
       valore={testo}
       onCambia={setTesto}

@@ -12,6 +12,7 @@ import {
   type PressableStateCallbackType,
 } from 'react-native';
 
+import { ErroreCampo } from '@/components/errore-campo';
 import { Icona } from '@/components/icona';
 import {
   aggiungiGiorni,
@@ -137,17 +138,7 @@ export function IntervalloDate({
         />
       </View>
       {errore ? (
-        <View
-          accessible
-          accessibilityRole="alert"
-          accessibilityLiveRegion="assertive"
-          style={{ flexDirection: 'row', gap: tema.spazio.xs, alignItems: 'center' }}
-        >
-          <Icona nome="errore" colore="pericolo" decorativa />
-          <Testo stile="secondario" colore="pericolo" style={{ flex: 1 }}>
-            {errore}
-          </Testo>
-        </View>
+        <ErroreCampo>{errore}</ErroreCampo>
       ) : (
         <Testo stile="secondario" cifreFisse accessibilityLiveRegion="polite" aria-live="polite">
           {testoGiorni}

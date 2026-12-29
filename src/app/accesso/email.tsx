@@ -109,6 +109,7 @@ export default function AccessoEmail() {
           titolo="Password dimenticata?"
           onPress={() => router.push('/accesso/password')}
           disattivata={inCorso}
+          aFilo="destra"
           style={{ alignSelf: 'flex-end' }}
         />
       </SchermataModulo>

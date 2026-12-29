@@ -197,7 +197,7 @@ it('"Ferma": conferma con il numero e chi viene avvisato, poi una richiesta sola
     await fireEvent.press(screen.getByTestId('ferma-serie'));
     expect(
       screen.getByText(
-        'Ogni 2 settimane, il giovedì. Annullo i 13 appuntamenti che restano da fare. Quelli passati restano nello storico. Avvisiamo Marco con un messaggio solo.',
+        'Ogni 2 settimane, il giovedì. Annulliamo i 13 appuntamenti che restano da fare. Quelli passati restano nello storico. Avvisiamo Marco con un messaggio solo.',
       ),
     ).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'No, lo tengo' }));
@@ -234,7 +234,7 @@ it('senza app: la conferma dice di chiamarlo; un appuntamento solo al singolare'
   await fireEvent.press(screen.getByTestId('ferma-serie'));
   expect(
     screen.getByText(
-      'Ogni 2 settimane, il giovedì. Annullo l’appuntamento che resta da fare. Quelli passati restano nello storico. Antonio non ha l’app: per avvisare, chiama tu.',
+      'Ogni 2 settimane, il giovedì. Annulliamo l’appuntamento che resta da fare. Quelli passati restano nello storico. Antonio non ha l’app: per avvisare, chiama tu.',
     ),
   ).toBeOnTheScreen();
 });

@@ -8,6 +8,7 @@ import { AccessibilityInfo, Platform, View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
 import { Campo } from '@/components/campo';
+import { ErroreCampo } from '@/components/errore-campo';
 import { CampoGiorno } from '@/components/intervallo-date';
 import { Interruttore } from '@/components/interruttore';
 import { confrontaDate, MiniCalendario, type Mese } from '@/components/mini-calendario';
@@ -564,11 +565,7 @@ function SceltaDelBarbiere({
         fermo={fermo}
         testID="barbiere"
       />
-      {errore ? (
-        <Testo stile="secondario" colore="pericolo">
-          {errore}
-        </Testo>
-      ) : null}
+      {errore ? <ErroreCampo>{errore}</ErroreCampo> : null}
     </View>
   );
 }

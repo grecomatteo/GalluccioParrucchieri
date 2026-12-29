@@ -127,7 +127,7 @@ describe('elenco', () => {
   it('mostra i cinque avvisi con il giorno e chi è acceso', async () => {
     await apri(<ElencoAvvisi />);
     expect(
-      await screen.findByText('Il giorno del compleanno, alle 9:00 · 15% di sconto'),
+      await screen.findByText('Il giorno del compleanno, alle 9:00, 15% di sconto'),
     ).toBeTruthy();
     expect(screen.getByText('Dopo 5 settimane senza venire, alle 9:00')).toBeTruthy();
     expect(levetta('natale').props.value).toBe(true);

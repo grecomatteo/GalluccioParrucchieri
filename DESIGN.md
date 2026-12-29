@@ -410,7 +410,7 @@ Copre il caricamento e finisce con il logo già al suo posto in Home. Fondo `sfo
 
 - **Segue il dito.** Mentre la si trascina si sposta con il dito (fino a circa 120 pt in orizzontale e 90 in verticale, con freno morbido) e si inclina verso il punto toccato (fino a 15° e 13°). Il riflesso scorre con l'inclinazione, l'ombra si sposta dalla parte opposta.
 - **Torna al suo posto.** Al rilascio una molla la riporta dritta con un rimbalzo appena accennato (rigidità 170, smorzamento 13).
-- **Si gira con un tocco.** Sul retro, nero con filo oro: quanti timbri mancano allo sconto oppure, a carta piena, lo sconto e il QR. Il tempo che resta sta sotto la carta.
+- **Si gira con un tocco.** Sul retro, nero con filo oro: quanti timbri mancano allo sconto oppure, a carta piena, lo sconto e il QR. Il tempo che resta sta sotto la carta. Con uno sconto pronto sotto la carta c'è anche "Mostra il codice", l'azione principale: in salone nessuno deve scoprire da solo che la carta si gira.
 - **Timbro.** Un nuovo timbro entra ruotato e "batte" sulla carta, che ha un piccolo contraccolpo.
 - Con "riduci movimento": nessuna inclinazione né molla, la carta si gira con una dissolvenza.
 - **Sul sito (SW-03).** Col mouse la carta segue il puntatore: mentre ci passa sopra si inclina verso di lui con gli stessi limiti del dito (15° e 13°), il riflesso e l'ombra si spostano allo stesso modo, e quando il mouse esce torna dritta con la stessa molla. Un clic, Invio o lo spazio la girano. Sul browser del telefono segue il dito come nell'app. Il QR del premio c'è anche sul sito, con le stesse regole.

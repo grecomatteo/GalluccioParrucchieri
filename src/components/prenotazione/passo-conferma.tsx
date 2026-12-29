@@ -173,6 +173,7 @@ function FondoOro({
               colore="suOro"
               etichetta={spostamento ? 'Fine, torna ai tuoi appuntamenti' : 'Fine, torna alla Home'}
               onPress={onFine}
+              aFilo="destra"
               style={{ alignSelf: 'auto' }}
               testID="conferma-fine"
             />

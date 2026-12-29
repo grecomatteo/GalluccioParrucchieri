@@ -261,11 +261,11 @@ function Modulo({ letto, emailAccese, perCliente }: PropsModulo) {
       <Titolo livello="m">{conPunto(nomePronto[base.tipo])}</Titolo>
       <AnteprimaAvviso avviso={mostrato} />
       <Interruttore
-        etichetta="Acceso"
+        etichetta="Parte da solo"
         descrizione={
           valori.attivo
             ? [`${testoQuandoParte(mostrato)}.`, daQuando].filter(Boolean).join(' ')
-            : 'Spento: non parte.'
+            : 'Spento: non arriva a nessuno.'
         }
         acceso={valori.attivo}
         onCambia={(attivo) => cambia({ attivo })}

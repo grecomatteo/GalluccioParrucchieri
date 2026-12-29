@@ -31,7 +31,6 @@ import {
 import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
 import { prezzoDiListino } from '@/lib/prezzo';
 import { tema } from '@/theme';
-import { useFinestraPiccola } from '@/theme/scala-sito';
 
 import { useOrdineScelto } from './ordine-scelto';
 
@@ -133,8 +132,6 @@ function RigaServizio({
     testoChiLoFa(servizio, barbieri),
   ].join(', ');
   const nascosto = motivoNascosto(servizio, barbieri);
-  // Su un telefono piccolo la freccia toglie posto al nome ("Trattamento" si spezzava).
-  const piccola = useFinestraPiccola();
   return (
     <Pressable
       onPress={() => router.push({ pathname: '/salone/servizi/[id]', params: { id: servizio.id } })}
@@ -164,7 +161,6 @@ function RigaServizio({
           </View>
         ) : null}
       </View>
-      {piccola ? null : <Icona nome="avanti" colore="testoSecondario" decorativa />}
     </Pressable>
   );
 }

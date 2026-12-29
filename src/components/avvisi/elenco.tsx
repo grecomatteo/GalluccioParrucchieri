@@ -220,7 +220,7 @@ function RigaAvviso({
     avviso.scontoPercento === null ? null : `${avviso.scontoPercento}% di sconto`,
   ]
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
   return (
     <View
       style={{
