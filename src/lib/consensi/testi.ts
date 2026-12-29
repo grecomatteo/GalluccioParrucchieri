@@ -27,6 +27,12 @@ export const testiConsensi = {
       descrizione:
         'Il salone può scriverti, via email o notifica, guardando quando vieni e da quale barbiere, per esempio se non ti vede da un po’. Facoltativo. Chi ha meno di 18 anni non li riceve.',
     },
+    // Contiene la dichiarazione dei 18 anni: il database la legge dalla versione (0104, T5-15).
+    3: {
+      etichetta: 'Avvisi in base ai tuoi appuntamenti',
+      descrizione:
+        'Il salone può scriverti, via email o notifica, guardando quando vieni e da quale barbiere, per esempio se non ti vede da un po’. Facoltativo. Accendendolo dichiari di avere almeno 18 anni.',
+    },
   },
 } as const;
 
@@ -36,7 +42,7 @@ export const versioneInUso = {
   registrazione: 1,
   /** I due interruttori di "Notifiche". */
   promozioni: 2,
-  abitudini: 2,
+  abitudini: 3,
 } as const;
 
 export const testoRegistrazione = testiConsensi.promozioni[versioneInUso.registrazione];

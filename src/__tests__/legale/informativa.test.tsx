@@ -53,7 +53,9 @@ describe('informativa privacy', () => {
     await render(<Informativa />);
     expect(screen.getByText(/seconda spunta nel profilo, separata dalla prima/)).toBeTruthy();
     expect(screen.getByText(/negli ultimi 12 mesi/)).toBeTruthy();
-    expect(screen.getByText(/hai meno di 18 anni, questi avvisi non te li mandiamo/)).toBeTruthy();
+    expect(
+      screen.getByText(/solo per chi ha almeno 18 anni: lo dichiari quando li accendi/),
+    ).toBeTruthy();
     expect(screen.getByText(/onomastico, che ricaviamo dal nome/)).toBeTruthy();
     expect(screen.getByText(/collegamento in fondo a ogni email di offerte/)).toBeTruthy();
   });

@@ -352,7 +352,10 @@ async function prestazioniAvvisiClienti({ dati, query, come, q, verifica }) {
 ${crea(8000)}
 -- Il secondo consenso lo dà solo il cliente: qui si scrive senza trigger, sono dati di prova.
 set local session_replication_role = replica;
-update public.profili set consenso_abitudini = true, data_nascita = date '1990-01-01' + (random() * 5000)::int where id in ${NOSTRI};
+-- Metà con la data di nascita, metà con la sola dichiarazione dei 18 anni (0104).
+update public.profili set consenso_abitudini = true, data_nascita = case when id::text < '8' then date '1990-01-01' + (random() * 5000)::int end where id in ${NOSTRI};
+insert into private.registro_consensi (profilo_id, consenso, valore, quando, origine, testo)
+select id, 'abitudini', true, now(), 'app', 3 from ${NOSTRI} x where id::text >= '8';
 -- Un barbiere solo per questi dati, uno ogni quarto d'ora all'indietro: niente sovrapposizioni.
 insert into public.barbieri (nome, attivo) values ('Stress avvisi', false);
 insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo, prezzo_centesimi, stato)

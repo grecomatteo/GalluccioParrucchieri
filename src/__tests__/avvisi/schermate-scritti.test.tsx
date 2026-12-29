@@ -166,7 +166,9 @@ describe('un avviso nuovo', () => {
     expect(await screen.findByText(/chi ha meno di 14 anni non ricevono avvisi/)).toBeTruthy();
     for (const gruppo of ['gruppo-assenti', 'gruppo-barbiere']) {
       await premi(gruppo);
-      expect(screen.getByText(/chi ha meno di 18 anni non ricevono questi avvisi/)).toBeTruthy();
+      expect(
+        screen.getByText(/chi non ha detto di avere almeno 18 anni non ricevono questi avvisi/),
+      ).toBeTruthy();
     }
   });
 

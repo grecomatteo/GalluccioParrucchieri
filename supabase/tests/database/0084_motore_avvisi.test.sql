@@ -48,7 +48,7 @@ begin
   if nascita is not null then update public.profili set data_nascita = nascita where profili.id = nuovo; end if;
   if promozioni and abitudini then
     perform tests.come(nuovo);
-    perform public.cambia_consenso('abitudini', true);
+    perform public.cambia_consenso('abitudini', true, 3::smallint);
     perform tests.come_amministratore();
   end if;
   insert into persone values (chi, nuovo);
