@@ -115,7 +115,7 @@ it('trenta letture dello stesso QR sono una richiesta; poi si applica una volta 
   const applica = screen.getByTestId('applica-premio');
   await fireEvent.press(applica);
   await fireEvent.press(applica);
-  expect(await screen.findByText('Premio applicato.')).toBeOnTheScreen();
+  expect(await screen.findByText('Sconto applicato.')).toBeOnTheScreen();
   expect(chiamate('salone_usa_codice')).toEqual([{ codice: 'ABCD2345' }]);
   await fireEvent.press(screen.getByTestId('leggi-un-altro'));
   expect(screen.getByTestId('inquadratura')).toBeOnTheScreen();
@@ -166,7 +166,7 @@ it('premio già usato: dice quando e torna a leggere', async () => {
   await render(pagina());
   await inquadra('galluccio:ABCD2345');
   await fireEvent.press(await screen.findByTestId('applica-premio'));
-  expect(await screen.findByText('Premio già usato oggi alle 17:32.')).toBeOnTheScreen();
+  expect(await screen.findByText('Sconto già usato oggi alle 17:32.')).toBeOnTheScreen();
   expect(screen.getByTestId('inquadratura')).toBeOnTheScreen();
 });
 
@@ -176,7 +176,7 @@ it('esito perso: riprova da sola la stessa chiamata', async () => {
   await render(pagina());
   await inquadra('galluccio:ABCD2345');
   await fireEvent.press(await screen.findByTestId('applica-premio'));
-  expect(await screen.findByText('Premio applicato.', {}, { timeout: 5000 })).toBeOnTheScreen();
+  expect(await screen.findByText('Sconto applicato.', {}, { timeout: 5000 })).toBeOnTheScreen();
   expect(chiamate('salone_usa_codice')).toEqual(Array(3).fill({ codice: 'ABCD2345' }));
 });
 
@@ -190,7 +190,7 @@ it('esito perso anche dopo i tentativi: resta lì e si ripete a mano', async () 
   ).toBeOnTheScreen();
   risposte.salone_usa_codice = () => ok({ ripetuta: true });
   await fireEvent.press(screen.getByTestId('applica-premio'));
-  expect(await screen.findByText('Premio applicato.')).toBeOnTheScreen();
+  expect(await screen.findByText('Sconto applicato.')).toBeOnTheScreen();
 });
 
 it('mentre applica non si esce: l’esito si legge sempre', async () => {
@@ -203,7 +203,7 @@ it('mentre applica non si esce: l’esito si legge sempre', async () => {
   await fireEvent.press(screen.getByTestId('applica-premio'));
   expect(mockBloccaUscita).toHaveBeenLastCalledWith(true);
   await act(async () => rispondi(ok({ ripetuta: false })));
-  expect(await screen.findByText('Premio applicato.')).toBeOnTheScreen();
+  expect(await screen.findByText('Sconto applicato.')).toBeOnTheScreen();
   expect(mockBloccaUscita).toHaveBeenLastCalledWith(false);
 });
 
@@ -220,7 +220,7 @@ it('esito incerto, poi senza rete: non dice che non è partito', async () => {
 });
 
 it('la rete cade a codice già letto: il pulsante spento dice perché, e torna da solo', async () => {
-  const motivo = 'Senza rete il premio non si può usare.';
+  const motivo = 'Senza rete lo sconto non si può usare.';
   await render(pagina());
   await inquadra('galluccio:ABCD2345');
   await screen.findByText('Marco R.');
@@ -238,7 +238,7 @@ it('con «senza rete» acceso la lettura parte lo stesso e, riuscita, lo spegne'
   await render(pagina());
   await inquadra('galluccio:ABCD2345');
   await fireEvent.press(await screen.findByTestId('applica-premio'));
-  expect(await screen.findByText('Premio applicato.')).toBeOnTheScreen();
+  expect(await screen.findByText('Sconto applicato.')).toBeOnTheScreen();
 });
 
 it('dopo un QR estraneo torna il motivo del codice rifiutato', async () => {

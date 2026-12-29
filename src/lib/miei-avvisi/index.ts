@@ -134,7 +134,7 @@ export function useSegnaLetti(ids: readonly string[], inVista: boolean): void {
 
 /** "Avvisi, 2 da leggere": il punto oro da solo non si sente. */
 export function nomeCampanella(daLeggere: number): string {
-  return daLeggere > 0 ? `Avvisi, ${daLeggere} da leggere` : 'Avvisi';
+  return daLeggere > 0 ? `Novità dal salone, ${daLeggere} da leggere` : 'Novità dal salone';
 }
 
 const giornoEMese = (giorno: number, mese: number) =>

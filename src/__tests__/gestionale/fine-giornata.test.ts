@@ -114,14 +114,14 @@ describe('chi è venuto', () => {
     );
     const conto = contoFineGiornata(r, {});
     expect(conto).toEqual({ timbri: 2, cartaPiena: 1, senzaTimbro: 1, nonVenuti: 1, totale: 5 });
-    expect(testoConto(conto)).toBe('2 timbri · 1 carta piena · 1 senza timbro · 1 non venuto');
+    expect(testoConto(conto)).toBe('2 timbri, 1 carta piena, 1 senza timbro, 1 non venuto');
   });
 
   it('testi al singolare, al plurale e senza zeri inutili', () => {
     const zero = { timbri: 0, cartaPiena: 0, senzaTimbro: 0, nonVenuti: 0, totale: 0 };
     expect(testoConto({ ...zero, timbri: 1, totale: 1 })).toBe('1 timbro');
     expect(testoConto({ ...zero, cartaPiena: 2, nonVenuti: 3, totale: 5 })).toBe(
-      '2 carte piene · 3 non venuti',
+      '2 carte piene, 3 non venuti',
     );
     expect(testoConto(zero)).toBe('');
   });
@@ -240,7 +240,7 @@ describe('conferma e correzione', () => {
       saltati: [{ id: 'z', motivo: 'annullato' }],
     });
     expect(testoEsitoConferma(esito)).toBe(
-      '1 timbro · 1 premio pronto · 1 carta piena · 1 non venuto',
+      '1 timbro, 1 sconto pronto, 1 carta piena, 1 non venuto',
     );
   });
 
@@ -282,7 +282,7 @@ describe('conferma e correzione', () => {
       'Paolo G.: segnato come non venuto, timbro tolto.',
     );
     expect(testoCorrezione('Paolo G.', false, 'consumato')).toBe(
-      'Paolo G.: segnato come non venuto. Il timbro resta: il premio è già stato usato.',
+      'Paolo G.: segnato come non venuto. Il timbro resta: lo sconto è già stato usato.',
     );
     expect(testoCorrezione('Paolo G.', true, 'carta_piena')).toBe(
       'Paolo G.: segnato come venuto. La carta è piena, niente timbro.',

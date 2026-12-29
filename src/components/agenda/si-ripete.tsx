@@ -17,7 +17,7 @@ import { leggiData, testoData } from '@/components/mini-calendario/mese';
 import { Pillola } from '@/components/pillola';
 import { RigaSelezionabile } from '@/components/riga-selezionabile';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Etichetta, Testo } from '@/components/testo';
+import { Testo, Titoletto } from '@/components/testo';
 import {
   cadenze,
   finoMassimo,
@@ -134,7 +134,7 @@ export function ProssimeDate({ lettura, barbiere, ora, anno }: PropsProssimeDate
   const a = lettura.data;
   return (
     <View style={{ gap: tema.spazio.s }} testID="prossime-date">
-      <Etichetta>Le prossime date</Etichetta>
+      <Titoletto>Le prossime date</Titoletto>
       {lettura.isError && !a ? (
         <ErroreSezione onRiprova={() => void lettura.refetch()} testID="anteprima-errore" />
       ) : !a ? (
@@ -157,7 +157,7 @@ export function ProssimeDate({ lettura, barbiere, ora, anno }: PropsProssimeDate
           <View>
             {(tutte ? a.date : a.date.slice(0, dateVisibili)).map((d, i, righe) => {
               const esito = testoEsito(d, barbiere);
-              const quando = `${testoGiornoBreve(d.giorno, anno)} · ${ora}`;
+              const quando = `${testoGiornoBreve(d.giorno, anno)}, ${ora}`;
               return (
                 <View
                   key={d.giorno}

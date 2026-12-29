@@ -49,7 +49,7 @@ export const RigaTaglio = memo(function RigaTaglio({ taglio, fuso, onRiprenota }
       >
         <Testo stile="riga">{taglio.servizio.nome}</Testo>
         <Testo stile="secondario" colore="testoSecondario">
-          {`con ${taglio.barbiere.nome} · ${quandoTaglio(taglio.inizio, fuso, adesso)}`}
+          {`${quandoTaglio(taglio.inizio, fuso, adesso)} con ${taglio.barbiere.nome}`}
         </Testo>
       </View>
       <View

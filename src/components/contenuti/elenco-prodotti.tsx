@@ -5,7 +5,7 @@ import { memo, useCallback } from 'react';
 import { View } from 'react-native';
 
 import { AzioneTesto } from '@/components/azione-testo';
-import { Etichetta, Testo, Titolo } from '@/components/testo';
+import { Testo, Titolo } from '@/components/testo';
 import {
   descrizioneProdotto,
   testoTotaleProdotti,
@@ -44,10 +44,8 @@ export function ElencoProdotti() {
       onRiprova={() => void lettura.refetch()}
       testata={
         <>
-          {quanti ? (
-            <Etichetta testID="totale-prodotti">{testoTotaleProdotti(quanti)}</Etichetta>
-          ) : null}
           <Titolo livello="m">Vetrina.</Titolo>
+          {quanti ? <Testo testID="totale-prodotti">{testoTotaleProdotti(quanti)}</Testo> : null}
           <Testo colore="testoSecondario">
             {quanti === 0
               ? 'Ancora nessun prodotto. Aggiungi il primo: i clienti vedono che cosa trovano in salone.'

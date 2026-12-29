@@ -1,4 +1,4 @@
-// "In salone" (schermata 9): i prodotti che il salone usa e vende, da guardare e basta. Nessun
+// "In vetrina" (schermata 9): i prodotti che il salone usa e vende, da guardare e basta. Nessun
 // pulsante che sembri un acquisto; accanto al prezzo c'è quello al litro o al chilo.
 import { memo, useRef, useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
@@ -78,7 +78,7 @@ export function Vetrina({ onIndietro }: { onIndietro: () => void }) {
       testID="vetrina"
       etichetta="Home"
       onIndietro={onIndietro}
-      titolo="In salone."
+      titolo="In vetrina."
       tipo="contenuto"
       onScorri={(y, altezza) => {
         vista.current = { ...vista.current, y, altezza };
@@ -86,7 +86,7 @@ export function Vetrina({ onIndietro }: { onIndietro: () => void }) {
       }}
     >
       <Testo colore="testoSecondario">
-        I prodotti che usiamo e vendiamo. Si comprano in salone: qui li guardi e basta.
+        I prodotti che usiamo e vendiamo. Si comprano in salone.
       </Testo>
       {data ? (
         <FilaPillole

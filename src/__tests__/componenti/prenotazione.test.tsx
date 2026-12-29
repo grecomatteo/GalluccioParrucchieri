@@ -149,7 +149,7 @@ describe('BarraRiepilogo e PrimoPosto', () => {
   it('il primo posto libero ha "Prendilo" con il contesto per lo screen reader', async () => {
     const prendi = jest.fn();
     await render(<PrimoPosto barbiere="Luigi" quando="domani alle 9:30" onPrendilo={prendi} />);
-    expect(screen.getByText('Luigi · domani alle 9:30')).toBeTruthy();
+    expect(screen.getByText('Luigi, domani alle 9:30')).toBeTruthy();
     await fireEvent.press(
       screen.getByRole('button', { name: 'Prendilo: Luigi, domani alle 9:30' }),
     );
@@ -311,7 +311,7 @@ describe('Con il testo grande', () => {
     // L'ambiente dei test di React Native ha già il testo di sistema al 200%.
     const { fontScale } = ReactNative.Dimensions.get('window');
     expect(fontScale).toBeGreaterThan(1);
-    const larghezzaVoce = tema.misura.avatar + tema.spazio.s;
+    const larghezzaVoce = tema.misura.avatar + tema.spazio.l;
     await render(
       <SceltaBarbiere nome="Vincenzo V." selezionato={false} onPress={() => undefined} />,
     );

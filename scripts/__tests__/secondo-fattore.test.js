@@ -30,6 +30,8 @@ suPosix('secondo-fattore.sh', () => {
         `echo "risposta del database"\n`,
       { mode: 0o755 },
     );
+    // Sul server lo script gira da root e dà i segreti all'utente del postino; in CI non si può.
+    fs.writeFileSync(path.join(dir, 'chown'), '#!/bin/sh\n', { mode: 0o755 });
   });
   afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
 
@@ -51,9 +53,10 @@ suPosix('secondo-fattore.sh', () => {
   test.each([
     ['stato', 'private.stato_secondo_fattore()'],
     ['accendi', 'private.imposta_secondo_fattore(true)'],
+    ['accendi anche-se-manca', 'private.imposta_secondo_fattore(true, true)'],
     ['spegni', 'private.imposta_secondo_fattore(false)'],
   ])('%s chiama %s e mostra la risposta', (comando, funzione) => {
-    const esito = lancia([comando]);
+    const esito = lancia(comando.split(' '));
     expect(esito.stderr).toBe('');
     expect(esito.status).toBe(0);
     expect(letto('sql')).toContain(`from ${funzione} s;`);
@@ -69,6 +72,18 @@ suPosix('secondo-fattore.sh', () => {
     expect(esito.stdout).toContain('Password dimenticata');
   });
 
+  test.each([
+    ['blocca', 'true', 'Bloccato'],
+    ['sblocca', 'false', 'Sbloccato'],
+  ])('%s passa %s, e l’email come variabile', (comando, valore, risposta) => {
+    const esito = lancia([comando, 'a@example.com']);
+    expect(esito.status).toBe(0);
+    expect(letto('sql')).toBe(`select private.blocca_accesso_dal_server(:'email', ${valore});\n`);
+    expect(letto('argomenti').split('\n')).toContain('email=a@example.com');
+    expect(esito.stdout).toContain(risposta);
+    expect(lancia([comando, 'a@example.com'], { FINTO_ERRORE: 'ERROR: no' }).stdout).toBe('');
+  });
+
   test('se il database rifiuta, esce con errore e non dice di aver azzerato', () => {
     const esito = lancia(['azzera', 'a@example.com'], { FINTO_ERRORE: 'ERROR: non lavora' });
     expect(esito.status).not.toBe(0);
@@ -81,6 +96,9 @@ suPosix('secondo-fattore.sh', () => {
     [['boh']],
     [['azzera']],
     [['azzera', '']],
+    [['blocca']],
+    [['sblocca', 'marco']],
+    [['spegni', 'anche-se-manca']],
     [['azzera', 'marco']],
     [['accendi', 'marco@example.com']],
     [['azzera', 'a@example.com', 'b@example.com']],

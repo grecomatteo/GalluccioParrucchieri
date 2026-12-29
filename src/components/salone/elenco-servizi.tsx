@@ -119,7 +119,7 @@ function Intestazione() {
   );
 }
 
-/** Nome, poi "durata · prezzo · chi lo fa", e sotto perché i clienti non lo vedono, se è così. */
+/** Nome, poi "durata, prezzo, chi lo fa", e sotto perché i clienti non lo vedono, se è così. */
 function RigaServizio({
   servizio,
   barbieri,
@@ -131,7 +131,7 @@ function RigaServizio({
     testoDurataServizio(servizio, barbieri),
     prezzoDiListino(servizio.prezzoCentesimi),
     testoChiLoFa(servizio, barbieri),
-  ].join(' · ');
+  ].join(', ');
   const nascosto = motivoNascosto(servizio, barbieri);
   // Su un telefono piccolo la freccia toglie posto al nome ("Trattamento" si spezzava).
   const piccola = useFinestraPiccola();

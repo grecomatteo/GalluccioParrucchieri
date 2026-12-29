@@ -4,9 +4,11 @@
 import type { ClientSupabase } from '@/lib/supabase';
 import type { Json } from '@/lib/database.types';
 
+import { finaleTelefono } from './clienti';
+
 export const filtriClienti = [
   { id: 'tutti', nome: 'Tutti' },
-  { id: 'premio_pronto', nome: 'Premio pronto' },
+  { id: 'premio_pronto', nome: 'Sconto pronto' },
   { id: 'senza_app', nome: 'Senza app' },
 ] as const;
 /** `con_app` non è una pillola: serve a scegliere l'account a cui collegare una scheda. */
@@ -97,23 +99,23 @@ export async function leggiElenco(
 
 const quanti = (n: number, uno: string, molti: string) => (n === 1 ? `1 ${uno}` : `${n} ${molti}`);
 
-/** "Senza app · …567 · 14 tagli · 8 timbri". Le cifre distinguono due clienti con lo stesso nome. */
-export function rigaElenco(c: ClienteInElenco): string {
+/** "Senza app, 14 tagli, 8 timbri"; le cifre del telefono solo se servono (`servonoLeCifre`). */
+export function rigaElenco(c: ClienteInElenco, conTelefono = false): string {
   return [
     c.senzaApp ? 'Senza app' : null,
-    c.telefonoFinale ? `…${c.telefonoFinale}` : null,
+    conTelefono ? finaleTelefono(c.telefonoFinale) : null,
     c.tagli === 0 ? 'nessun taglio' : quanti(c.tagli, 'taglio', 'tagli'),
     c.premi === 0 && c.timbri > 0 ? quanti(c.timbri, 'timbro', 'timbri') : null,
   ]
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
 }
 
 /** La scritta a destra: prima il premio, che si usa adesso; poi le volte che non è venuto. */
 export function segnoElenco(
   c: ClienteInElenco,
 ): { testo: string; colore: 'oro' | 'pericolo' } | null {
-  if (c.premi > 0) return { testo: 'Premio pronto', colore: 'oro' };
+  if (c.premi > 0) return { testo: 'Sconto pronto', colore: 'oro' };
   if (c.mancati > 0) {
     return { testo: quanti(c.mancati, 'mancato', 'mancati'), colore: 'pericolo' };
   }
@@ -128,7 +130,7 @@ export function testoTotale(n: number): string {
 export function testoElencoVuoto(cercato: string | null, filtro: FiltroClienti): string {
   if (cercato)
     return `Nessun cliente con «${cercato}»${filtro === 'tutti' ? '' : ' in questo filtro'}.`;
-  if (filtro === 'premio_pronto') return 'Nessuno ha un premio da usare.';
+  if (filtro === 'premio_pronto') return 'Nessuno ha uno sconto da usare.';
   if (filtro === 'senza_app') return 'Nessun cliente senza app.';
   return 'Ancora nessun cliente: compaiono qui quando si registrano o quando segni un appuntamento.';
 }

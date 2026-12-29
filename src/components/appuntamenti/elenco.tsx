@@ -18,7 +18,7 @@ import { ErroreSezione } from '@/components/home/sezione';
 import { Pulsante } from '@/components/pulsante';
 import { SchermataTestata } from '@/components/schermata-testata';
 import { Segmenti } from '@/components/segmenti';
-import { Etichetta, Testo } from '@/components/testo';
+import { Testo, Titoletto } from '@/components/testo';
 import { dividiAppuntamenti, useMieiAppuntamenti, type Appuntamento } from '@/lib/appuntamenti';
 import { adessoServer } from '@/lib/orologio';
 import { useRegole } from '@/lib/prenotazione';
@@ -59,10 +59,9 @@ export function ElencoAppuntamenti({
   return (
     <SchermataTestata
       testID="elenco-appuntamenti"
-      etichetta="I tuoi appuntamenti"
       onIndietro={onIndietro}
       titolo="Appuntamenti."
-      piede={<Pulsante titolo="Nuova prenotazione" icona="prenota" onPress={onNuova} />}
+      piede={<Pulsante titolo="Prenota" icona="prenota" onPress={onNuova} />}
     >
       {avviso ? <AvvisoInLinea tipo="informazione">{avviso}</AvvisoInLinea> : null}
       <Segmenti voci={voci} scelto={vista} onCambia={setVista} etichetta="Appuntamenti" />
@@ -104,7 +103,7 @@ function Prossimi({
   if (!primo) {
     return (
       <Testo colore="testoSecondario" testID="nessun-prossimo">
-        Non hai appuntamenti in programma.
+        Non hai appuntamenti in programma. Quando prenoti, lo trovi qui.
       </Testo>
     );
   }
@@ -129,7 +128,7 @@ function Prossimi({
       />
       {altri.length > 0 ? (
         <View style={{ gap: tema.spazio.s }}>
-          <Etichetta>Più avanti</Etichetta>
+          <Titoletto>Più avanti</Titoletto>
           {altri.map((a) => (
             <RigaAppuntamento
               key={a.id}
@@ -190,11 +189,7 @@ export function ElencoAppuntamentiSkeleton({
   onIndietro,
 }: Pick<PropsElencoAppuntamenti, 'onIndietro'>) {
   return (
-    <SchermataTestata
-      etichetta="I tuoi appuntamenti"
-      onIndietro={onIndietro}
-      titolo="Appuntamenti."
-    >
+    <SchermataTestata onIndietro={onIndietro} titolo="Appuntamenti.">
       <ElencoSkeleton />
     </SchermataTestata>
   );

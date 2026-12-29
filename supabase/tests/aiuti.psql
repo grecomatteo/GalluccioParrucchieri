@@ -80,6 +80,16 @@ as $$
   delete from public.servizi;
 $$;
 
+-- La prossima domenica del cambio dell'ora in Italia, da `dal` in poi: `mese` 3 (23 ore) o 10 (25 ore).
+-- Mai una data scritta a mano: passata quella, il test si romperebbe da solo (scripts/prova-date.js).
+create function tests.cambio_ora(mese integer, dal date)
+returns date
+language sql
+as $$
+  select min(d)::date from generate_series(dal, dal + 400, interval '1 day') d
+  where extract(month from d) = mese and extract(isodow from d) = 7 and extract(day from d) > 24;
+$$;
+
 -- Torna amministratore (utente postgres, senza account): niente RLS, nessun auth.uid().
 create function tests.come_amministratore()
 returns void

@@ -89,18 +89,21 @@ export function useVetrina() {
   });
 }
 
-/** "Tenuta forte · 100 ml": il punto finale di chi scrive la descrizione non resta in mezzo. */
+/**
+ * "Tenuta forte, 100 ml": il punto finale di chi scrive la descrizione non resta in mezzo. La virgola
+ * e non il puntino, che con una descrizione lunga resterebbe appeso a fine riga.
+ */
 export function dettagliProdotto(p: Prodotto): string {
   const quantita = testoQuantita(p.quantita, p.unita);
   const descrizione = quantita ? p.descrizione.replace(/\.\s*$/, '') : p.descrizione;
-  return [descrizione, quantita].filter(Boolean).join(' · ');
+  return [descrizione, quantita].filter(Boolean).join(', ');
 }
 
 /** Tutto quello che c'è scritto, in una frase per lo screen reader. */
 export function etichettaProdotto(p: Prodotto): string {
   return [
     p.nome,
-    dettagliProdotto(p).replace(' · ', ', '),
+    dettagliProdotto(p),
     prezzoInEuro(p.prezzoCentesimi),
     prezzoPerUnita(p.prezzoCentesimi, p.quantita, p.unita)
       ?.replace('/l', ' al litro')

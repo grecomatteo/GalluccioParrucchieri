@@ -171,7 +171,7 @@ describe('griglia', () => {
   it('la riga di Salone è accesa solo per il proprietario; il barbiere viene deviato', async () => {
     const rotta = (si: boolean) =>
       vociSalone({ proprietario: si, barbiereId: 'b2' })
-        .flat()
+        .flatMap((g) => g.voci)
         .find((v) => v.chiave === 'vetrina')?.rotta;
     expect(rotta(true)).toBe('/salone/vetrina');
     expect(rotta(false)).toBeUndefined();

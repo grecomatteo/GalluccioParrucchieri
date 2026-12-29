@@ -40,20 +40,23 @@ insert into public.orari_settimanali (barbiere_id, giorno_settimana, inizio, fin
 values (:'lento', 7, '01:00', '04:00');
 
 -- Il primo lunedì fra almeno tre giorni, e le prossime domeniche del cambio dell'ora a Roma
--- (sempre entro un anno, dentro i 365 giorni prenotabili).
+-- (entro i 365 giorni prenotabili: fra una e la stessa dell'anno dopo ne passano anche 371, e in quei
+-- pochi giorni la prova si salta).
 create temp table rif as
 select current_date + 3 + (8 - extract(isodow from current_date + 3)::int) % 7 as giorno;
 select giorno from rif \gset
 create temp table cambi_ora as
 select distinct on (tipo) tipo, g as giorno
-from generate_series(0, 365) n, lateral (select current_date + 2 + n as g) gg,
+from generate_series(0, 362) n, lateral (select current_date + 2 + n as g) gg,
      lateral (select g::timestamp - (g::timestamp at time zone 'Europe/Rome' at time zone 'UTC') as prima,
                      (g + 1)::timestamp - ((g + 1)::timestamp at time zone 'Europe/Rome' at time zone 'UTC') as dopo) o,
      lateral (select case when dopo > prima then 'legale' else 'solare' end as tipo) t
 where prima <> dopo
 order by tipo, g;
-select giorno as legale from cambi_ora where tipo = 'legale' \gset
-select giorno as solare from cambi_ora where tipo = 'solare' \gset
+select max(giorno) filter (where tipo = 'legale') as legale, max(giorno) filter (where tipo = 'solare') as solare,
+       count(*) filter (where tipo = 'legale') > 0 as prova_legale,
+       count(*) filter (where tipo = 'solare') > 0 as prova_solare
+from cambi_ora \gset
 grant select on rif, cambi_ora to authenticated;
 
 create function pg_temp.alle(ore text, giorni int default 0) returns timestamptz language sql as
@@ -330,6 +333,7 @@ select is_empty(format($$select * from pg_temp.equivalenza(%L, %L, 1)$$, :'tagli
   'equivalenza con il trigger con una chiusura come bordo');
 
 -- Il cambio dell'ora: la notte di Lento, dalle 1 alle 4, il giorno dell'ora legale dura due ore.
+\if :prova_legale
 select ok(pg_temp.ore(:'taglio', :'lento', :'legale') like '01:00 03:15 %',
   'ora legale: 1:00 e 3:15 (45 minuti veri), niente buchi nella notte accorciata');
 select is((select o.fine - o.inizio from public.orari_liberi(:'taglio', :'lento', :'legale', 1) o
@@ -337,8 +341,15 @@ select is((select o.fine - o.inizio from public.orari_liberi(:'taglio', :'lento'
   'ora legale: la fine è 45 minuti dopo, anche se l''orologio salta un''ora');
 select is_empty(format($$select * from pg_temp.equivalenza(%L, %L, 1)$$, :'taglio', :'legale'),
   'equivalenza con il trigger nel giorno dell''ora legale');
+\else
+select skip('la prossima ora legale è oltre i giorni prenotabili', 3);
+\endif
+\if :prova_solare
 select is_empty(format($$select * from pg_temp.equivalenza(%L, %L, 1)$$, :'taglio', :'solare'),
   'equivalenza con il trigger nel giorno dell''ora solare');
+\else
+select skip('la prossima ora solare è oltre i giorni prenotabili', 1);
+\endif
 select tests.come_amministratore();
 
 -- ---------------------------------------------------------------------------------------------

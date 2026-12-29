@@ -1,3 +1,30 @@
-<h2>Email cambiata</h2>
-<p>L'email del tuo account Galluccio Parrucchieri è passata da {{ .OldEmail }} a {{ .Email }}.</p>
-<p>Se non sei stato tu, avvisa subito il salone.</p>
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Email cambiata</title>
+  </head>
+  <body
+    style="
+      margin: 0;
+      padding: 24px;
+      background: #ffffff;
+      color: #1a1a1a;
+      font-family: Helvetica, Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+    "
+  >
+    <div style="max-width: 520px; margin: 0 auto">
+      <p style="margin: 0 0 24px; font-size: 20px; font-weight: bold; line-height: 1.2">
+        Galluccio Parrucchieri
+      </p>
+      <p style="margin: 0 0 16px">
+        Ciao,<br />
+        l'email del tuo account è passata da {{ .OldEmail }} a {{ .Email }}.
+      </p>
+      <p style="margin: 0 0 24px">Se non sei stato tu, chiama subito il salone.</p>
+    </div>
+  </body>
+</html>

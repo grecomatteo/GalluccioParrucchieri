@@ -196,7 +196,7 @@ describe('un avviso nuovo', () => {
     expect(salva).not.toHaveBeenCalled();
     expect(screen.getByText('Lo mando a 214 clienti?')).toBeTruthy();
     expect(
-      within(screen.getByTestId('pannello-invia')).getByText(/^Parte all’11:05\./),
+      within(screen.getByTestId('pannello-invia')).getByText(/^Parte alle 11:05\./),
     ).toBeTruthy();
     const conferma = screen.getByTestId('conferma-invia');
     await act(async () => {
@@ -448,7 +448,7 @@ describe('elenco', () => {
   it('in cima quello che parte tra poco, da annullare con un tocco', async () => {
     righe = [riga({ invia_il: '2026-12-26T10:04:00Z' })];
     await apri(<ElencoAvvisi />);
-    expect(await screen.findByText('Parte all’11:04')).toBeTruthy();
+    expect(await screen.findByText('Parte alle 11:04')).toBeTruthy();
     const pulsante = screen.getByTestId('annulla-a1');
     await act(async () => {
       void fireEvent.press(pulsante);

@@ -23,7 +23,7 @@ import {
 import { useSalone } from '@/lib/salone';
 import { tema } from '@/theme';
 
-const etichetta = 'Avviso';
+const etichetta = 'Novità dal salone';
 const nomeAzione: Record<AzioneRicevuta, string> = {
   prenota: 'Prenota',
   vetrina: 'Guarda la vetrina',
@@ -60,8 +60,8 @@ export function DettaglioMioAvviso({ id, onIndietro, onAzione }: Props) {
   if (!avviso) {
     return (
       <SchermataTestata etichetta={etichetta} onIndietro={onIndietro} titolo="Non c’è più.">
-        <Testo colore="testoSecondario">Questo avviso non c’è più, o non è tra i tuoi.</Testo>
-        <Pulsante titolo="I tuoi avvisi" variante="secondario" onPress={onIndietro} />
+        <Testo colore="testoSecondario">Questo messaggio non c’è più, o non è tra i tuoi.</Testo>
+        <Pulsante titolo="Vedi le altre novità" variante="secondario" onPress={onIndietro} />
       </SchermataTestata>
     );
   }
@@ -90,7 +90,7 @@ export function DettaglioMioAvviso({ id, onIndietro, onAzione }: Props) {
           testID="sconto-valido"
           etichetta="Sconto sul prossimo taglio"
           titolo={`${sconto.percento}%`}
-          sottotitolo={`Mostra questo avviso in salone ${giornoSconto(sconto.finoAl, 'entro')}.`}
+          sottotitolo={`Mostra questa pagina in salone ${giornoSconto(sconto.finoAl, 'entro')}.`}
         />
       ) : (
         <Testo colore="testoSecondario" testID="sconto-scaduto">
@@ -104,7 +104,7 @@ export function DettaglioMioAvviso({ id, onIndietro, onAzione }: Props) {
 export function DettaglioAvvisoSkeleton({ onIndietro }: { onIndietro: () => void }) {
   return (
     <SchermataTestata etichetta={etichetta} onIndietro={onIndietro}>
-      <GruppoSkeleton etichetta="Caricamento dell’avviso">
+      <GruppoSkeleton etichetta="Caricamento della novità">
         <View style={{ gap: tema.spazio.m }} testID="attesa-avviso">
           <Skeleton larghezza="70%" altezza={tema.spazio.xl} />
           <Skeleton altezza={tema.misura.campo} />

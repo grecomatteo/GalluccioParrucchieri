@@ -44,3 +44,4 @@ set indirizzo = 'Via Vanvitelli 2', citta = 'Mercato San Severino',
 -- le iniziali finché il salone non carica le foto vere dal gestionale. I file di prova restano in
 -- supabase/foto-di-prova/ (li carica la CLI nel bucket salone-pubblico, config.jsonc) per provare
 -- le foto a mano: update public.barbieri set foto_percorso = 'barbieri/prova-1.webp' where …
+-- Le foto vere si mettono con npm run db:foto (docs/guida/backend.md, "Foto dei barbieri").

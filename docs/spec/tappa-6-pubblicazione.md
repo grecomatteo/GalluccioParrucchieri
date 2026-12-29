@@ -24,14 +24,14 @@ Ogni fase ha un'uscita, scritta nei [criteri](#criteri-di-accettazione): la succ
 
 ## Chi è coinvolto
 
-| Chi                                 | Cosa fa in questa tappa                                                                                         |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Matteo                              | sceglie le proposte, rivede l'app, dà il sì a spese, server, invio agli store e apertura                        |
-| Luigi                               | conferma i dati veri, apre gli account degli store a nome del salone (ST-07), firma i documenti, prova l'agenda |
-| Barbieri                            | provano l'agenda prima dell'apertura e accendono il secondo fattore                                             |
-| Consulenti (privacy, conti, lavoro) | rispondono alle poche domande che non possiamo chiudere noi ([elenco](#domande-ai-consulenti))                  |
-| Chi rivede l'app per gli store      | installa, entra con un account di prova, guarda ogni parte                                                      |
-| Clienti                             | dall'apertura                                                                                                   |
+| Chi                            | Cosa fa in questa tappa                                                                                         |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| Matteo                         | sceglie le proposte, rivede l'app, dà il sì a spese, server, invio agli store e apertura                        |
+| Luigi                          | conferma i dati veri, apre gli account degli store a nome del salone (ST-07), firma i documenti, prova l'agenda |
+| Barbieri                       | provano l'agenda prima dell'apertura e accendono il secondo fattore                                             |
+| Consulenti (conti, lavoro)     | rispondono alle poche domande che non possiamo chiudere noi ([elenco](#domande-ai-consulenti))                  |
+| Chi rivede l'app per gli store | installa, entra con un account di prova, guarda ogni parte                                                      |
+| Clienti                        | dall'apertura                                                                                                   |
 
 ## Dentro e fuori
 
@@ -126,34 +126,32 @@ Tutto ciò che dipende dal salone (nome legale, partita IVA, contatto) sta nel d
 
 ### Documenti del salone
 
-Non stanno nell'app, ma **senza non si apre**. Li prepariamo noi come bozze; li controlla e li firma chi segue il salone. È la nostra lettura delle regole, non un parere legale.
+Non stanno nell'app, ma **senza non si apre**. Li prepariamo e li verifichiamo noi, sulle fonti ufficiali, perché il salone non ha un consulente per la privacy (Matteo, 28/12/2026); li firma Luigi, che come titolare ne risponde. È la nostra lettura delle regole, non un parere legale.
 
-| Documento                                                                | Perché                                                                                                                                                                                                                                                                          |
-| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Informativa per lo staff                                                 | i barbieri usano un account e il proprietario vede quanti appuntamenti ha avuto ognuno (T3-08, T5-10)                                                                                                                                                                           |
-| Testo breve da tenere in salone                                          | per chi prenota a voce e finisce in agenda senza avere l'app (T3-06)                                                                                                                                                                                                            |
-| Foglio di permesso per le foto                                           | lavori in cui si riconosce qualcuno; per i minorenni firmano i genitori (T5-08)                                                                                                                                                                                                 |
-| Consenso scritto dei barbieri alle loro foto                             | stesso motivo. Vale solo se possono dire di no senza conseguenze: il foglio lo dice, e l'alternativa sono le iniziali                                                                                                                                                           |
-| Valutazione d'impatto (DPIA), o la verifica scritta che non serve        | art. 35 GDPR: l'[elenco del Garante](https://www.garanteprivacy.it/home/docweb/-/docweb-display/docweb/9058979) comprende i dati non occasionali di minori (qui dai 14 anni) e gli strumenti da cui può nascere un controllo a distanza dei dipendenti. Per prudenza si prepara |
-| Autorizzazione e istruzioni ai barbieri                                  | art. 29 GDPR e art. 2-quaterdecies del Codice privacy: chi vede i dati deve essere autorizzato e sapere cosa può fare                                                                                                                                                           |
-| Nomina dell'amministratore di sistema, o il parere scritto che non serve | se Matteo gestisce il server: nomina individuale, registro degli accessi per almeno sei mesi, verifica ogni anno ([provvedimento del 27/11/2008](https://www.garanteprivacy.it/home/docweb/-/docweb-display/docweb/1577499))                                                    |
-| Registro dei trattamenti                                                 | art. 30 GDPR: i dati dei clienti non sono trattati in modo occasionale                                                                                                                                                                                                          |
-| Accordo tra il salone e chi gestisce il server                           | art. 28 GDPR: se è Matteo a gestirlo, tratta dati per conto del salone                                                                                                                                                                                                          |
-| Accordi con i fornitori                                                  | art. 28: server, backup, Cloudflare, Sweego, Expo (elenco in [`produzione.md`](../guida/produzione.md))                                                                                                                                                                         |
-| Procedura in caso di violazione dei dati                                 | art. 33: il Garante va avvisato entro 72 ore, quindi si decide prima chi fa cosa                                                                                                                                                                                                |
+| Documento                                      | Perché                                                                                                                                                                                                                                                                         |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Informativa per lo staff                       | i barbieri usano un account e il proprietario vede quanti appuntamenti ha avuto ognuno (T3-08, T5-10)                                                                                                                                                                          |
+| Testo breve da tenere in salone                | per chi prenota a voce e finisce in agenda senza avere l'app (T3-06)                                                                                                                                                                                                           |
+| Foglio di permesso per le foto                 | lavori in cui si riconosce qualcuno; per i minorenni firmano i genitori (T5-08)                                                                                                                                                                                                |
+| Consenso scritto dei barbieri alle loro foto   | stesso motivo. Vale solo se possono dire di no senza conseguenze: il foglio lo dice, e l'alternativa sono le iniziali                                                                                                                                                          |
+| Valutazione d'impatto (DPIA)                   | art. 35 GDPR: l'[elenco del Garante](https://www.garanteprivacy.it/home/docweb/-/docweb-display/docweb/9058979) comprende i dati non occasionali di minori (qui dai 14 anni) e gli strumenti da cui può nascere un controllo a distanza dei dipendenti. La consideriamo dovuta |
+| Autorizzazione e istruzioni ai barbieri        | art. 29 GDPR e art. 2-quaterdecies del Codice privacy: chi vede i dati deve essere autorizzato e sapere cosa può fare                                                                                                                                                          |
+| Nomina dell'amministratore di sistema          | se Matteo gestisce il server: nomina individuale, registro degli accessi per almeno sei mesi, verifica ogni anno ([provvedimento del 27/11/2008](https://www.garanteprivacy.it/home/docweb/-/docweb-display/docweb/1577499))                                                   |
+| Registro dei trattamenti                       | art. 30 GDPR: i dati dei clienti non sono trattati in modo occasionale                                                                                                                                                                                                         |
+| Accordo tra il salone e chi gestisce il server | art. 28 GDPR: se è Matteo a gestirlo, tratta dati per conto del salone                                                                                                                                                                                                         |
+| Accordi con i fornitori                        | art. 28: server, backup, Cloudflare, Sweego, Expo (elenco in [`produzione.md`](../guida/produzione.md))                                                                                                                                                                        |
+| Procedura in caso di violazione dei dati       | art. 33: il Garante va avvisato entro 72 ore, quindi si decide prima chi fa cosa                                                                                                                                                                                               |
 
 ### Domande ai consulenti
 
 Una pagina sola, da girare così com'è. Finché non arriva la risposta resta la scelta più prudente, che è già nel codice.
 
-1. Privacy: gli avvisi scelti dagli appuntamenti possono andare sotto i 18 anni con il consenso? E a chi non ha scritto la data di nascita? (T5-15; oggi: mai sotto i 18)
-2. Privacy: informativa, termini e documenti qui sopra vanno bene?
-3. Conti: lo sconto della carta resta fuori dalle operazioni a premio? (T4-09; oggi: percentuale su un prodotto scelto dal cliente)
-4. Conti: i prodotti in vetrina con prezzo e quantità sono esposti nel modo giusto? (T5-09)
-5. Lavoro: per l'art. 4 dello Statuto dei lavoratori i numeri per barbiere (solo il conteggio degli appuntamenti), il registro delle modifiche e quello degli accessi chiedono un accordo o un'autorizzazione, o basta l'informativa allo staff? (T3-08)
-6. Privacy: serve la valutazione d'impatto, e Matteo va nominato amministratore di sistema?
-7. Conti: il salone è una microimpresa? In quel caso le regole europee di accessibilità dei servizi non lo obbligano; l'app le segue comunque.
-8. Privacy: quando qualcosa si rompe l'app manda da sola un codice di errore, la schermata, la versione dell'app e del sistema. Serve il consenso (art. 122 del Codice privacy) o rientra negli usi tecnici? (T6-03; oggi: senza consenso, spiegato nell'informativa)
+1. Conti: lo sconto della carta resta fuori dalle operazioni a premio? (T4-09; oggi: percentuale su un prodotto scelto dal cliente)
+2. Conti: i prodotti in vetrina con prezzo e quantità sono esposti nel modo giusto? (T5-09)
+3. Conti: il salone è una microimpresa? In quel caso le regole europee di accessibilità dei servizi non lo obbligano; l'app le segue comunque.
+4. Lavoro: per l'art. 4 dello Statuto dei lavoratori i numeri per barbiere (solo il conteggio degli appuntamenti), il registro delle modifiche e quello degli accessi chiedono un accordo o un'autorizzazione, o basta l'informativa allo staff? (T3-08)
+
+Alle domande sulla privacy rispondiamo noi: [risposte, fonti e punti non risolti](../guida/privacy-e-store.md#risposte-che-ci-siamo-dati-da-soli).
 
 ### Regole degli store
 

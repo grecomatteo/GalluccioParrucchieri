@@ -221,6 +221,76 @@ insert into private.account_barbieri (barbiere_id, utente_id) select id, ${q(bar
       'secondo fattore tolto: la sessione torna subito a valere una password',
       `tolto ${tolto}, ${senza}`,
     );
+
+    // 6. Un cliente non lo può attivare: chi ne ha la password lo chiuderebbe fuori per sempre.
+    const cliente = await nuovo('cliente');
+    const daCliente = (await entra(cliente.email)).json;
+    const rifiutato = await iscrivi(daCliente.access_token, 'Del ladro');
+    const [fattoriCliente] = query(
+      `select count(*) from auth.mfa_factors where user_id = ${q(cliente.id)}`,
+    );
+    verifica(
+      rifiutato.stato >= 400 && fattoriCliente === '0',
+      'secondo fattore: un cliente non lo attiva',
+      `${rifiutato.stato}, fattori ${fattoriCliente}`,
+    );
+
+    // 7. Codici provati a raffica: contano tutti, anche insieme, e dopo la soglia non passa
+    // nemmeno quello giusto.
+    const raffica = (await entra(capo.email)).json;
+    const suo = await attiva(raffica.access_token);
+    const sbagliato = (n) =>
+      String((Number(codiceTotp(suo.segreto)) + 1000 + n) % 1e6).padStart(6, '0');
+    // Una sfida sola e tanti codici: sfide nuove insieme sullo stesso fattore le rallenta già Auth.
+    const sfida = (
+      await chiama('POST', `/auth/v1/factors/${suo.id}/challenge`, {}, suo.json?.access_token)
+    ).json;
+    const provati = (
+      await Promise.all(
+        Array.from({ length: 40 }, (_, n) =>
+          chiama(
+            'POST',
+            `/auth/v1/factors/${suo.id}/verify`,
+            { challenge_id: sfida?.id, code: sbagliato(n) },
+            suo.json?.access_token,
+          ),
+        ),
+      )
+    ).map((r) => r.stato);
+    const [contati] = query(
+      `select count(*) from private.codici_sbagliati where utente_id = ${q(capo.id)}`,
+    );
+    const ancora = (await entra(capo.email)).json;
+    const giusto = await supera(ancora?.access_token, suo.id, suo.segreto);
+    query(`delete from private.codici_sbagliati where utente_id = ${q(capo.id)}`);
+    const passata = (await entra(capo.email)).json;
+    const poi = await supera(passata?.access_token, suo.id, suo.segreto);
+    verifica(
+      suo.stato === 200 &&
+        provati.every((s) => s >= 400 && s < 500) &&
+        contati === '10' &&
+        giusto.stato === 403 &&
+        poi.stato === 200,
+      'secondo fattore: dopo dieci codici sbagliati, anche insieme, non passa più nemmeno quello giusto',
+      `attivato ${suo.stato}, contati ${contati} su 40 (${[...new Set(provati)].join(' ')}), giusto ${giusto.stato}, passata l’attesa ${poi.stato}`,
+    );
+
+    // 8. Bloccato dal server: non entra in nessun modo, sbloccato sì.
+    query(
+      `select private.blocca_accesso_dal_server(${q(capo.email)}, true);
+update auth.users set encrypted_password = extensions.crypt(${q(PASSWORD)}, extensions.gen_salt('bf')) where id = ${q(capo.id)};`,
+    );
+    const bloccato = [
+      (await entra(capo.email)).stato,
+      (await rinnova(poi.json?.refresh_token)).stato,
+    ];
+    query(`select private.blocca_accesso_dal_server(${q(capo.email)}, false)`);
+    const sbloccato = (await entra(capo.email)).stato;
+    verifica(
+      bloccato.every((s) => s >= 400 && s < 500) && sbloccato === 200,
+      'secondo fattore: un account bloccato non rientra nemmeno con la password giusta, sbloccato sì',
+      `bloccato ${bloccato.join(' ')}, sbloccato ${sbloccato}`,
+    );
   });
 }
 
@@ -337,7 +407,7 @@ select private.azzera_secondo_fattore_dal_server('${p.id}@fattore.stress.test') 
     });
     // Chi si è già eliminato non c'è più: anche questo è giusto.
     const secondi = errori(await Promise.all(seconda)).filter(
-      (r) => !/non lavora nel salone|Solo il salone|Account non trovato/.test(r),
+      (r) => !/Nessun account con questa email|Solo il salone|Account non trovato/.test(r),
     );
     const [resto] = query(`select
       (select count(*) from public.dispositivi_notifiche where utente_id in ${NOSTRI}) || ' ' ||
@@ -347,6 +417,48 @@ select private.azzera_secondo_fattore_dal_server('${p.id}@fattore.stress.test') 
       secondi.length === 0 && resto === '0 0 0',
       'secondo fattore azzerato mentre l’account si usa: nessuno stallo, non restano telefoni, calendari o sessioni',
       `telefoni, calendari, sessioni: ${resto} ${secondi.slice(0, 3).join(' | ')}`,
+    );
+
+    // 3. Chi esce dal salone mentre attiva il fattore: da cliente non deve restargli.
+    const [capo, ...escono] = clienti;
+    query(`update public.ruoli_utente set ruolo = 'proprietario' where utente_id = ${q(capo.id)};
+update auth.sessions set aal = 'aal2' where id = ${q(capo.sessione)};`);
+    const via3 = alVia(q, tra(1200));
+    const terza = [0, 1, 2, 3].flatMap((s) => {
+      const miei = escono.filter((_, i) => i % 4 === s);
+      return [
+        psql(
+          via3 +
+            miei
+              .map(
+                (
+                  p,
+                ) => `insert into auth.mfa_factors (id, user_id, factor_type, status, secret, created_at, updated_at)
+values (gen_random_uuid(), ${q(p.id)}, 'totp', 'verified', 'S', now(), now());${pausa(0.03)}`,
+              )
+              .join('\n'),
+        ),
+        psql(
+          via3 +
+            miei
+              .map(
+                (p) =>
+                  come(capo, 'aal2', `select public.togli_staff(${q(p.id)}) \\g /dev/null`) +
+                  pausa(0.03),
+              )
+              .join('\n'),
+        ),
+      ];
+    });
+    const righe3 = errori(await Promise.all(terza));
+    const terzi = righe3.filter((r) => !/solo per chi lavora nel salone/.test(r));
+    const [orfani] = query(`select
+      (select count(*) from auth.mfa_factors where user_id in (${escono.map((p) => q(p.id)).join(',')})) || ' ' ||
+      (select count(*) from public.ruoli_utente where utente_id in (${escono.map((p) => q(p.id)).join(',')}))`);
+    verifica(
+      terzi.length === 0 && orfani === '0 0' && righe3.length < escono.length,
+      'secondo fattore: chi esce dal salone mentre lo attiva non se lo tiene',
+      `fattori e ruoli rimasti ${orfani}, attivazioni rifiutate ${righe3.length} su ${escono.length} ${terzi.slice(0, 3).join(' | ')}`,
     );
   });
 }

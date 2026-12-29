@@ -172,10 +172,10 @@ describe('regole della carta', () => {
 
   it('dice chi riceve subito il premio, al singolare e al plurale', () => {
     expect(testoAnteprimaCarta({ conApp: 11, senzaApp: 3, persi: 9 })).toBe(
-      '14 clienti hanno già abbastanza timbri e ricevono subito il premio. 9 timbri in più si perdono. 3 non hanno l’app e non ricevono la notifica: diglielo tu.',
+      '14 clienti hanno già abbastanza timbri e ricevono subito lo sconto. 9 timbri in più si perdono. 3 non hanno l’app e non ricevono la notifica: diglielo tu.',
     );
     expect(testoAnteprimaCarta({ conApp: 0, senzaApp: 1, persi: 1 })).toBe(
-      '1 cliente ha già abbastanza timbri e riceve subito il premio. 1 timbro in più si perde. 1 non ha l’app e non riceve la notifica: diglielo tu.',
+      '1 cliente ha già abbastanza timbri e riceve subito lo sconto. 1 timbro in più si perde. 1 non ha l’app e non riceve la notifica: diglielo tu.',
     );
     expect(testoAnteprimaCarta({ conApp: 0, senzaApp: 0, persi: 0 })).toMatch(/^Nessun cliente/);
   });
@@ -199,7 +199,7 @@ describe('Salone → Carta fedeltà', () => {
   it('la riga è accesa per il proprietario; un barbiere non entra', async () => {
     const voce = (p: boolean) =>
       vociSalone({ proprietario: p, barbiereId: 'b' })
-        .flat()
+        .flatMap((g) => g.voci)
         .find((v) => v.chiave === 'carta');
     expect(voce(true)?.rotta).toBe('/salone/carta');
     expect(voce(false)).toBeUndefined();
@@ -311,7 +311,7 @@ describe('Salone → Carta fedeltà', () => {
     await fireEvent.press(await screen.findByTestId('conferma-carta'));
     expect(
       await screen.findByText(
-        'Carta cambiata: 3 clienti hanno ricevuto il premio. 1 timbro si è perso.',
+        'Carta cambiata: 3 clienti hanno ricevuto lo sconto. 1 timbro si è perso.',
       ),
     ).toBeOnTheScreen();
     expect(router.back).not.toHaveBeenCalled();

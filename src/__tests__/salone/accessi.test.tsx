@@ -149,9 +149,8 @@ describe('elenco', () => {
     backend();
     await apri(<ChiPuoEntrare />);
     expect(await screen.findByText('Luigi Galluccio (tu)')).toBeOnTheScreen();
-    expect(screen.getByText('Proprietario e barbiere\u00a0· luigi@example.com')).toBeOnTheScreen();
-    expect(screen.getByText('Barbiere\u00a0· dario@example.com')).toBeOnTheScreen();
-    expect(screen.getByText('2 persone')).toBeOnTheScreen();
+    expect(screen.getByText('Proprietario e barbiere\nluigi@example.com')).toBeOnTheScreen();
+    expect(screen.getByText('Barbiere\ndario@example.com')).toBeOnTheScreen();
     await act(async () => segnaEsitoLettura({ message: 'TypeError: Network request failed' }));
     expect(screen.getByText(/Senza rete gli accessi/)).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Aggiungi una persona' })).toBeDisabled();
@@ -166,7 +165,7 @@ describe('elenco', () => {
       barbiereId: 'b',
       barbiere: 'Enzo',
     };
-    expect(descrizionePersona(p)).toBe('Barbiere (scheda: Enzo)\u00a0· v@example.com');
+    expect(descrizionePersona(p)).toBe('Barbiere (scheda: Enzo)\nv@example.com');
     // "Luigi G." è la scheda di Luigi Galluccio; "Emanuele I." di "Emanuele" no.
     const conScheda = (nome: string, barbiere: string) =>
       descrizionePersona({ ...p, nome, barbiere }).includes('scheda');

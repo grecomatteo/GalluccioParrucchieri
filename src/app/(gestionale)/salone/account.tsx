@@ -19,7 +19,7 @@ import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
 import { GruppoRighe, RigaDiElenco } from '@/components/riga';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Etichetta, Testo, Titolo } from '@/components/testo';
+import { Testo, Titolo } from '@/components/testo';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import { eliminaAccount, type Esito } from '@/lib/accesso/azioni';
 import { ColonnaGestionale } from '@/lib/navigazione/colonna-gestionale';
@@ -115,8 +115,8 @@ export default function IlMioAccount() {
           <View style={{ gap: tema.spazio.m }}>
             <Avatar nome={nome} selezionato decorativo />
             <View style={{ gap: tema.spazio.xxs }}>
-              {ruolo.stato === 'staff' ? <Etichetta>{nomeRuolo(ruolo.ruolo)}</Etichetta> : null}
               <Titolo livello="m">{nome}</Titolo>
+              {ruolo.stato === 'staff' ? <Testo>{nomeRuolo(ruolo.ruolo)}</Testo> : null}
               {email && email !== nome ? <Testo colore="testoSecondario">{email}</Testo> : null}
             </View>
           </View>

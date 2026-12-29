@@ -10,7 +10,7 @@ import { ErroreSezione } from '@/components/home/sezione';
 import { Pulsante } from '@/components/pulsante';
 import { GruppoRighe, RigaDiElenco } from '@/components/riga';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Etichetta, Testo, Titolo } from '@/components/testo';
+import { Testo, Titolo } from '@/components/testo';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import { descrizionePersona, useAccessi, useSoloLettura } from '@/lib/gestionale';
 import { ColonnaGestionale } from '@/lib/navigazione/colonna-gestionale';
@@ -66,7 +66,6 @@ function Elenco() {
   return (
     <>
       <View style={{ gap: tema.spazio.s }}>
-        <Etichetta>{persone.length === 1 ? '1 persona' : `${persone.length} persone`}</Etichetta>
         <GruppoRighe testID="elenco-accessi">
           {persone.map((p, i) => (
             <RigaDiElenco

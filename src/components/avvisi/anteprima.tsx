@@ -3,7 +3,7 @@
 import { View } from 'react-native';
 
 import { Icona } from '@/components/icona';
-import { Etichetta, Testo } from '@/components/testo';
+import { Testo, Titoletto } from '@/components/testo';
 import { conNome, type AvvisoPronto, type AzioneAvviso } from '@/lib/gestionale';
 import { tema } from '@/theme';
 import { useInColonna } from '@/theme/scala-sito';
@@ -30,7 +30,7 @@ export function AnteprimaAvviso({ avviso }: Props) {
   const azione = avviso.azione ? nomeAzione[avviso.azione] : null;
   return (
     <View style={{ gap: tema.spazio.s }}>
-      <Etichetta>Come lo vede il cliente</Etichetta>
+      <Titoletto>Come lo vede il cliente</Titoletto>
       <View
         testID="anteprima-avviso"
         accessible

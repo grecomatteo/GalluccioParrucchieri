@@ -131,7 +131,7 @@ describe('schermata degli orari', () => {
       { proprietario: false, barbiereId: 'b-dario' },
     ]) {
       const voce = vociSalone(r)
-        .flat()
+        .flatMap((g) => g.voci)
         .find((v) => v.chiave === 'orari');
       expect(voce?.rotta).toBe('/salone/orari');
     }
@@ -612,8 +612,8 @@ describe('fuori orario', () => {
     await apri(<Orari />);
     expect(await screen.findByText('Fuori orario · 2')).toBeOnTheScreen();
     expect(screen.getByText('Sabato 19 dicembre')).toBeOnTheScreen();
-    expect(screen.getByText('19:45 – 20:15 · Luigi G. · Prenotato dall’app')).toBeOnTheScreen();
-    expect(screen.getByText('8:30 – 9:00 · Dario · Segnato dal salone')).toBeOnTheScreen();
+    expect(screen.getByText('19:45 – 20:15 con Luigi G., prenotato dall’app')).toBeOnTheScreen();
+    expect(screen.getByText('8:30 – 9:00 con Dario, segnato dal salone')).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('fuori-orario-a2'));
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/agenda',

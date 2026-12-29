@@ -16,7 +16,6 @@ import { AvvisoAttesaLunga, useAttesaLunga } from '@/components/attesa-lunga';
 import { AvvisoInLinea } from '@/components/avviso';
 import { BarraRiepilogo } from '@/components/barra-riepilogo';
 import { GruppoScelte } from '@/components/gruppo-scelte';
-import { Icona } from '@/components/icona';
 import { ErroreSezione } from '@/components/home/sezione';
 import { Pillola } from '@/components/pillola';
 import { PrimoPosto } from '@/components/primo-posto';
@@ -26,7 +25,7 @@ import { SceltaBarbiere, SceltaBarbiereSkeleton } from '@/components/scelta-barb
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { GiorniSkeleton, TesseraGiorno } from '@/components/tessera-giorno';
 import { OrariSkeleton, PostoVuoto, TesseraOrario } from '@/components/tessera-orario';
-import { Etichetta, Testo } from '@/components/testo';
+import { Testo, Titoletto } from '@/components/testo';
 import { TestoVivo } from '@/components/testo/vivo';
 import {
   appuntamentoCheBlocca,
@@ -64,7 +63,7 @@ import {
   type OrarioDelGiorno,
 } from '@/lib/prenotazione';
 import { collegamentiContatti, urlFoto, useBarbieri, useSalone, type Barbiere } from '@/lib/salone';
-import { formattaOra, nomeMese, partiNelFuso, siglaGiorno } from '@/lib/salone/fuso';
+import { conMaiuscola, formattaOra, nomeMese, partiNelFuso, siglaGiorno } from '@/lib/salone/fuso';
 import { conPunto } from '@/lib/testi-comuni';
 import { tema } from '@/theme';
 import { useInColonna } from '@/theme/scala-sito';
@@ -526,12 +525,8 @@ export function PassoOrario({
         ) : null}
         <BarraRiepilogo
           titolo={giornoNumeroEOra(sceltaValida.inizio, fuso, adessoServer())}
-          sottotitolo={[
-            servizio.nome,
-            nomeScelto || 'Chiunque',
-            // Con la durata di quel barbiere, o "30–45 min" con "Chiunque" e durate diverse.
-            testoDurata(sceltaValida.barbieri, durateScelta, servizio.durataMinuti),
-          ].join(' · ')}
+          // Con la durata di quel barbiere, o "30–45 min" con "Chiunque" e durate diverse.
+          sottotitolo={`${servizio.nome} con ${nomeScelto || 'chiunque'}, ${testoDurata(sceltaValida.barbieri, durateScelta, servizio.durataMinuti)}`}
           azione={spostando ? 'Sposta' : 'Conferma'}
           onAzione={conferma}
           inCaricamento={prenotazione.isPending}
@@ -595,7 +590,7 @@ export function PassoOrario({
             style={{ marginHorizontal: -tema.spazio.margineSchermata }}
             contentContainerStyle={{ paddingHorizontal: tema.spazio.margineSchermata }}
           >
-            <GruppoScelte nome="Barbiere" style={{ flexDirection: 'row', gap: tema.spazio.xs }}>
+            <GruppoScelte nome="Barbiere" style={{ flexDirection: 'row', gap: tema.spazio.xxs }}>
               <SceltaBarbiere
                 nome="Chiunque"
                 chiunque
@@ -707,10 +702,7 @@ function PrimiPosti({
   }
   return (
     <View style={{ gap: tema.spazio.s }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: tema.spazio.xs }}>
-        <Icona nome="primoPosto" colore="oro" decorativa />
-        <Etichetta colore="oro">I primi posti liberi</Etichetta>
-      </View>
+      <Titoletto>I primi posti liberi</Titoletto>
       {stato.isPending || !fuso ? (
         <GruppoSkeleton etichetta="Caricamento dei posti liberi">
           {[0, 1, 2].map((i) => (
@@ -893,7 +885,7 @@ function StrisciaGiorni({
             flexWrap: 'wrap',
           }}
         >
-          <Etichetta>{nomeMese(aperto.parti.mese)}</Etichetta>
+          <Titoletto>{conMaiuscola(nomeMese(aperto.parti.mese))}</Titoletto>
           <Testo stile="secondario">{postiDelGiorno(aperto.parti, aperto.totale)}</Testo>
         </View>
       ) : null}
@@ -1027,7 +1019,7 @@ function GrigliaOrari({
 function PassoOrarioSkeleton() {
   return (
     <GruppoSkeleton etichetta="Caricamento" style={{ gap: tema.spazio.traGruppi }}>
-      <View style={{ flexDirection: 'row', gap: tema.spazio.xs }}>
+      <View style={{ flexDirection: 'row', gap: tema.spazio.xxs }}>
         {[0, 1, 2, 3].map((i) => (
           <SceltaBarbiereSkeleton key={i} />
         ))}

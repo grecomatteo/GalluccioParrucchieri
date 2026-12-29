@@ -7,7 +7,7 @@ import { metadatiPagina } from '@/lib/salone/sito';
 export function generateMetadata() {
   return metadatiPagina(
     '/vetrina',
-    'In salone',
+    'In vetrina',
     'I prodotti per capelli e barba che usiamo e vendiamo in salone, con i prezzi.',
   );
 }
@@ -15,7 +15,7 @@ export function generateMetadata() {
 export default function PaginaVetrina() {
   return (
     <>
-      <TitoloPagina titolo="In salone" />
+      <TitoloPagina titolo="In vetrina" />
       <Vetrina onIndietro={() => tornaIndietro('/')} />
     </>
   );

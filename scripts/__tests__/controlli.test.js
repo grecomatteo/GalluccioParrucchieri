@@ -50,6 +50,7 @@ suPosix('controlli.sh', () => {
         '      *imposta_bot_avvisi*) [ -n "$FINTO_PSQL" ] || exit 2 ;;',
         '      *picco_errori_app*) [ -n "$FINTO_PSQL" ] || exit 2; printf "%s\\n" "$FINTO_ERRORI" ;;',
         '      *stato_accesso_apple*) [ -n "$FINTO_PSQL" ] || exit 2; printf "%s\\n" "$FINTO_APPLE" ;;',
+        '      *stato_codici_sbagliati*) [ -n "$FINTO_PSQL" ] || exit 2; printf "%s\\n" "$FINTO_CODICI" ;;',
         '      *togli_chat_avvisi*) echo 1 ;;',
         '      *collega_chat_avvisi*) [ -n "$FINTO_COLLEGA" ] || exit 2; printf "%s\\n" "$FINTO_COLLEGA" ;;',
         '      *) [ -n "$FINTO_PSQL" ] || exit 2; printf "%s\\n" "$FINTO_PSQL" ;;',
@@ -100,6 +101,7 @@ suPosix('controlli.sh', () => {
         FINTO_ORA_SALONE: '12',
         FINTO_ERRORI: '0 - 0 0 - no',
         FINTO_APPLE: '0 0',
+        FINTO_CODICI: '0',
         FINTO_LENTO: '',
         FINTO_UPDATES: '{"ok":true,"result":[]}',
         FINTO_COLLEGA: 'collegato',
@@ -358,6 +360,26 @@ suPosix('controlli.sh', () => {
       expect(messaggi()[1]).toMatch(/il conteggio dell'accesso Apple no/);
       lancia({ FINTO_PSQL: '' });
       expect(messaggi().filter((m) => /Apple/.test(m))).toHaveLength(2);
+    });
+  });
+
+  describe('codici sbagliati del secondo fattore', () => {
+    test('una persona alla soglia: un avviso al tecnico, poi a posto', () => {
+      lancia({ FINTO_CODICI: '1', FINTO_CHAT_SALONE: '555' });
+      lancia({ FINTO_CODICI: '1', FINTO_CHAT_SALONE: '555' });
+      expect(messaggi()).toEqual([expect.stringMatching(/10 o più codici di accesso sbagliati/)]);
+      expect(alSalone('555')).toEqual([]);
+      lancia();
+      expect(messaggi()[1]).toMatch(/nessuno ha più tanti codici/);
+    });
+
+    test('il conteggio non risponde: lo dice, senza chiudere l’altro; con il database giù no', () => {
+      lancia({ FINTO_CODICI: '1' });
+      lancia({ FINTO_CODICI: '' });
+      expect(messaggi()).toHaveLength(2);
+      expect(messaggi()[1]).toMatch(/il conteggio dei codici sbagliati no/);
+      lancia({ FINTO_PSQL: '' });
+      expect(messaggi().filter((m) => /codici/.test(m))).toHaveLength(2);
     });
   });
 

@@ -11,7 +11,7 @@ import { apriCollegamento } from '@/components/home/apri';
 import { ErroreSezione } from '@/components/home/sezione';
 import { Pulsante } from '@/components/pulsante';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Etichetta, Testo, Titolo } from '@/components/testo';
+import { Testo, Titoletto, Titolo } from '@/components/testo';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import {
   apreDaSolo,
@@ -33,9 +33,9 @@ export function generateMetadata() {
 }
 
 const quando = [
-  'le notifiche ai clienti si fermano o sono in ritardo;',
-  'le email del giorno stanno per finire;',
-  'le email delle notifiche di oggi sono finite.',
+  'le notifiche ai clienti si fermano o arrivano in ritardo;',
+  'stanno per finire le email che il salone può mandare in un giorno;',
+  'le email di oggi sono finite.',
 ];
 
 export default function AvvisiTelegram() {
@@ -47,12 +47,12 @@ export default function AvvisiTelegram() {
           <View style={{ gap: tema.spazio.xs }}>
             <Titolo livello="m">Avvisi su Telegram.</Titolo>
             <Testo colore="testoSecondario">
-              Un messaggio sul telefono quando c’è qualcosa da sapere sul salone. Il tecnico li
-              riceve comunque tutti.
+              Un messaggio sul telefono quando qualcosa si ferma. Chi segue l’app li riceve comunque
+              tutti.
             </Testo>
           </View>
           <View style={{ gap: tema.spazio.xxs }}>
-            <Etichetta>Ti scriviamo quando</Etichetta>
+            <Titoletto>Ti scriviamo quando</Titoletto>
             {quando.map((riga) => (
               <View key={riga} style={{ flexDirection: 'row', gap: tema.spazio.xs }}>
                 {/* Il punto è solo grafico: il lettore di schermo legge la riga e basta. */}
@@ -65,8 +65,8 @@ export default function AvvisiTelegram() {
           </View>
           <Stato />
           <Testo stile="secondario" colore="testoSecondario">
-            Negli avvisi non ci sono mai dati dei clienti. Il numero della tua chat resta sul server
-            del salone finché non scolleghi.
+            Negli avvisi non ci sono mai dati dei clienti. Il numero della tua chat lo teniamo
+            finché non scolleghi.
           </Testo>
         </ColonnaGestionale>
       </SoloProprietario>
@@ -153,8 +153,7 @@ function Stato() {
   if (!bot) {
     return (
       <AvvisoInLinea tipo="informazione">
-        Gli avvisi su Telegram non sono ancora attivi sul server. Quando lo saranno, li colleghi da
-        qui.
+        Gli avvisi su Telegram non sono ancora attivi. Quando lo saranno, li colleghi da qui.
       </AvvisoInLinea>
     );
   }
