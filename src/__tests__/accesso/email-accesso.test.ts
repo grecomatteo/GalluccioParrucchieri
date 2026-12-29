@@ -11,9 +11,14 @@ const conCodice = [
   'recupero-password.html',
   'riautenticazione.html',
 ];
-const avvisi = ['avviso-email-cambiata.html', 'avviso-password-cambiata.html'];
+const avvisi = [
+  'avviso-email-cambiata.html',
+  'avviso-fattore-attivato.html',
+  'avviso-fattore-tolto.html',
+  'avviso-password-cambiata.html',
+];
 
-it('i modelli sono questi sei', () => {
+it('i modelli sono questi otto', () => {
   expect(readdirSync(cartella).sort()).toEqual([...avvisi, ...conCodice].sort());
 });
 

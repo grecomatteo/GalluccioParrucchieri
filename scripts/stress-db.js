@@ -59,6 +59,7 @@ const { numeriSottoCarico } = require('./stress-numeri');
 const { calendariSottoCarico } = require('./stress-calendari');
 const { erroriSottoCarico } = require('./stress-errori');
 const { revocheAppleInCorsa } = require('./stress-apple');
+const { secondoFattoreConAuth, secondoFattoreInCorsa } = require('./stress-secondo-fattore');
 const { ordineLockTelefoni } = require('./stress-revisione');
 const { inattiviInParallelo } = require('./stress-inattivi');
 const { periodiSottoCarico, prestazioniPeriodi } = require('./stress-periodi');
@@ -708,6 +709,8 @@ async function main() {
       calendariSottoCarico,
       erroriSottoCarico,
       revocheAppleInCorsa,
+      secondoFattoreConAuth,
+      secondoFattoreInCorsa,
     ];
     const scelti = scenari.filter(
       (s) => !SOLO || SOLO.some((parte) => s.name.toLowerCase().includes(parte)),

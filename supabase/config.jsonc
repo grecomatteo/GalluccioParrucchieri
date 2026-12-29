@@ -327,6 +327,16 @@
           "subject": "L'email del tuo account è stata cambiata",
           "content_path": "./supabase/templates/avviso-email-cambiata.html",
         },
+        "mfa_factor_enrolled": {
+          "enabled": true,
+          "subject": "Codice di accesso attivato sul tuo account",
+          "content_path": "./supabase/templates/avviso-fattore-attivato.html",
+        },
+        "mfa_factor_unenrolled": {
+          "enabled": true,
+          "subject": "Codice di accesso tolto dal tuo account",
+          "content_path": "./supabase/templates/avviso-fattore-tolto.html",
+        },
       },
 
       // Uncomment to customize email template
@@ -395,6 +405,14 @@
     //   }
     // },
 
+    // Galluccio: il limite dei codici sbagliati per persona (migrazione 0103).
+    "hook": {
+      "mfa_verification_attempt": {
+        "enabled": true,
+        "uri": "pg-functions://postgres/private/tentativo_secondo_fattore",
+      },
+    },
+
     // Multi-factor-authentication is available to Supabase Pro plan.
     "mfa": {
       // Control how many MFA factors can be enrolled at once per user.
@@ -402,8 +420,9 @@
 
       // Control MFA via App Authenticator (TOTP)
       "totp": {
-        "enroll_enabled": false,
-        "verify_enabled": false,
+        // Serve allo staff (migrazione 0103): l'obbligo sta nel database, private.secondo_fattore.
+        "enroll_enabled": true,
+        "verify_enabled": true,
       },
 
       // Configure MFA via Phone Messaging

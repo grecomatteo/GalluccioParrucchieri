@@ -16,6 +16,8 @@ Il ruolo lo dice il database, con `mio_ruolo()` (migrazione 0030): se l'account 
 
 Il ruolo nell'app decide solo cosa mostrare: i permessi restano nel database (ADR 0002), che rilegge il ruolo a ogni richiesta. Un cliente che forzasse le schermate del gestionale non riceverebbe comunque nessun dato dello staff.
 
+Con il secondo fattore obbligatorio (migrazione 0103, spento finché non lo si accende dal server) uno dello staff entrato con la sola password riceve le stesse risposte di un cliente, e `mio_ruolo()` lo segnala con `manca_secondo_fattore`. L'app non usa ancora quella colonna: finché non c'è la schermata che chiede il codice (PR 5 della tappa 6) l'obbligo non va acceso, altrimenti lo staff vedrebbe solo il menu del cliente.
+
 ### Quando si legge il ruolo
 
 - `src/lib/ruolo/` (`useRuolo()`) legge `mio_ruolo()` con TanStack Query, con l'id dell'account nella chiave: un account non vede mai il ruolo di un altro, nemmeno per un attimo dopo un cambio di account.
@@ -241,7 +243,7 @@ Solo il proprietario (`SoloProprietario`): l'elenco (`salone/accessi.tsx`) e la 
 - **Togliere**: "Togli l'accesso" chiede conferma in un pannello dal basso. L'account resta, come cliente; la scheda di barbiere resta al salone (decisione T3-15). Chi toglie il proprio accesso ("Togli il mio accesso") esce dal gestionale appena il ruolo si rilegge.
 - **Ultimo proprietario**: il database non lo toglie né lo fa diventare solo barbiere (`ultimo_proprietario`); l'app spiega di dare prima il ruolo a un'altra persona.
 - **Dopo ogni cambio** si rileggono l'elenco e il proprio ruolo. Una persona tolta nel frattempo da un altro proprietario (`non_trovato`) fa rileggere l'elenco; la sua pagina dice che non ha più un accesso e riporta all'elenco. Doppio tocco: una richiesta sola. Senza rete l'elenco si guarda e i pulsanti sono spenti.
-- **Privacy**: le email dello staff le vede solo il proprietario (`staff()` controlla il ruolo nel database); ogni aggiunta, cambio e rimozione finisce nel registro `private.storico_staff` (24 mesi, decisione T3-13).
+- **Privacy**: le email dello staff le vede solo il proprietario (`staff()` controlla il ruolo nel database); ogni aggiunta, cambio, rimozione, azzeramento del secondo fattore e blocco finisce nel registro `private.storico_staff` (24 mesi, decisione T3-13).
 
 ### Avvisi su Telegram
 

@@ -1197,6 +1197,7 @@ export type Database = {
       };
       appuntamento_salone: { Args: { appuntamento_id: string }; Returns: Json };
       avvisi_telegram: { Args: Record<PropertyKey, never>; Returns: Json };
+      azzera_secondo_fattore: { Args: { utente: string }; Returns: undefined };
       calendario: { Args: { g?: string }; Returns: unknown };
       cambia_calendario: {
         Args: { id: string; mostra_nome: boolean; nome: string };
@@ -1306,6 +1307,7 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: {
           barbiere_id: string;
+          manca_secondo_fattore: boolean;
           proprietario: boolean;
         }[];
       };
@@ -1558,6 +1560,7 @@ export type Database = {
           email: string;
           nome: string;
           proprietario: boolean;
+          secondo_fattore_dal: string;
           utente_id: string;
         }[];
       };
