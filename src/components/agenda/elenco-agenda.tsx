@@ -164,7 +164,7 @@ const RigaAgenda = memo(function RigaAgenda({
       cliente={a.cliente ?? 'Cliente'}
       servizio={a.servizio}
       barbiere={barbiere}
-      stato={[parola.testo, ...segni].filter(Boolean).join(' · ') || null}
+      stato={[parola.testo, ...segni].filter(Boolean).join(', ') || null}
       coloreStato={parola.testo ? parola.colore : 'testoSecondario'}
       attenuata={stato === 'passato'}
       ultima={ultima}
@@ -270,7 +270,7 @@ function Riga({
         <Testo stile="riga" colore={attenuata ? 'testoSecondario' : 'testo'}>
           {cliente}
         </Testo>
-        <Testo stile="secondario">{`${servizio} · ${barbiere}`}</Testo>
+        <Testo stile="secondario">{`${servizio} con ${barbiere}`}</Testo>
         {stato ? (
           <Testo stile="secondario" colore={coloreStato}>
             {stato}

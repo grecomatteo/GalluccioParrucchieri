@@ -67,7 +67,7 @@ export const RigaPresenza = memo(function RigaPresenza({
   const inColonna = useFinestraPiccola() || testoGrande;
   const cliente = r.cliente ?? 'Cliente';
   const stato = statoRiga(r, venuto, modo === 'scegli');
-  const dettaglio = `${r.servizio} · ${r.barbiere}`;
+  const dettaglio = `${r.servizio} con ${r.barbiere}`;
   return (
     <View
       testID={`presenza-${r.id}`}

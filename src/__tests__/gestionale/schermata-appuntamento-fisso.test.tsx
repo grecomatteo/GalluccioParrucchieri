@@ -314,13 +314,13 @@ it('anteprima con ogni esito, il riepilogo e "Mostra tutte"', async () => {
   expect(screen.getByTestId('riepilogo-date')).toHaveTextContent(
     '8 date: 3 libere, 1 fuori orario, 4 saltano.',
   );
-  expect(screen.getByLabelText('Gio 17 dic · 17:30: Libero')).toBeOnTheScreen();
-  expect(screen.getByLabelText('Gio 24 dic · 17:30: Salone chiuso: salta')).toBeOnTheScreen();
-  expect(screen.getByLabelText('Gio 31 dic · 17:30: Luigi assente: salta')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Gio 17 dic, 17:30: Libero')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Gio 24 dic, 17:30: Salone chiuso: salta')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Gio 31 dic, 17:30: Luigi assente: salta')).toBeOnTheScreen();
   expect(
-    screen.getByLabelText('Gio 7 gen 2027 · 17:30: Occupato da Bruno V.: non lo creo'),
+    screen.getByLabelText('Gio 7 gen 2027, 17:30: Occupato da Bruno V.: non lo creo'),
   ).toBeOnTheScreen();
-  expect(screen.getByLabelText('Gio 14 gen 2027 · 17:30: Fuori orario')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Gio 14 gen 2027, 17:30: Fuori orario')).toBeOnTheScreen();
   // Fuori orario è un avviso: in oro, come nel resto del gestionale; le saltate restano nel testo.
   expect(screen.getByText('Fuori orario')).toHaveStyle({ color: tema.colori.oro });
   expect(screen.getByText('Salone chiuso: salta')).toHaveStyle({ color: tema.colori.testo });

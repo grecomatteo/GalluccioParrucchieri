@@ -17,6 +17,8 @@ import {
   testoEmail,
   testoEmailGiornata,
   testoEmailInattivita,
+  type Pulsante,
+  type Salone,
   type TipoNotifica,
 } from './testi.ts';
 
@@ -47,6 +49,29 @@ function html(testo: string): string {
     .replace(/'/g, '&#39;');
 }
 
+/** Il pulsante delle email: scuro come quello dell'app, largo abbastanza per il pollice. */
+function pulsanteHtml(indirizzo: string, testo: string): string {
+  return `
+<p style="margin:24px 0"><a href="${html(indirizzo)}" style="display:inline-block;padding:14px 24px;background:#1a1a1a;color:#ffffff;border-radius:8px;text-decoration:none">${html(testo)}</a></p>`;
+}
+
+/** Indirizzo e telefono del salone, solo quelli scritti nel gestionale. Il telefono si tocca. */
+function contattiSalone(salone: Salone): { testo: string[]; html: string } {
+  const luogo = indirizzoSalone(salone);
+  const telefono = salone.telefono?.trim();
+  const numero = telefono?.replace(/[^\d+]/g, '');
+  const chiama = numero
+    ? `<a href="tel:${numero}" style="color:#1a1a1a">${html(telefono!)}</a>`
+    : null;
+  return {
+    testo: [...(luogo ? [luogo] : []), ...(numero ? [`Telefono ${telefono}`] : [])],
+    html: [luogo ? html(luogo) : null, chiama]
+      .filter((x) => x !== null)
+      .map((x) => `<br>${x}`)
+      .join(''),
+  };
+}
+
 /**
  * Il .ics di ogni tipo: conferma, spostamento e modifica del salone aggiungono o aggiornano
  * l'evento; disdetta e annullamenti lo tolgono (stesso UID). Le notifiche ai barbieri sono solo
@@ -68,6 +93,12 @@ const CALENDARIO: Record<TipoNotifica, 'pubblica' | 'annulla' | null> = {
   serie_cambiata: null,
   serie_fermata: null,
 };
+
+/** La pagina del sito che apre il pulsante di un'email d'appuntamento. */
+function percorso(dove: Pulsante['dove'], appuntamentoId: string): string {
+  if (dove === 'appuntamento') return `/appuntamenti/${encodeURIComponent(appuntamentoId)}`;
+  return dove === 'appuntamenti' ? '/appuntamenti' : '/prenota';
+}
 
 /** Compone l'email di un messaggio della coda. */
 export function componiEmail(
@@ -94,10 +125,11 @@ export function componiEmail(
     adesso,
   );
   const luogo = indirizzoSalone(n.salone);
-  const telefono = n.salone.telefono;
-  const contatti = [luogo, telefono ? `Telefono ${telefono}` : null].filter(
-    (x): x is string => x !== null,
-  );
+  const contatti = contattiSalone(n.salone);
+  const indirizzo =
+    t.pulsante && config.sito
+      ? config.sito.replace(/\/+$/, '') + percorso(t.pulsante.dove, n.appuntamentoId)
+      : null;
   const piede =
     'Ricevi questa email perché hai un appuntamento da noi: è un messaggio di servizio, non pubblicità.';
 
@@ -107,8 +139,9 @@ export function componiEmail(
     '',
     t.appuntamento,
     t.quando,
-    ...contatti,
+    ...contatti.testo,
     '',
+    ...(t.pulsante && indirizzo ? [`${t.pulsante.testo}: ${indirizzo}`, ''] : []),
     t.chiusura,
     '',
     config.nomeMittente,
@@ -123,7 +156,7 @@ export function componiEmail(
 <img src="cid:${LOGO_CID}" width="180" height="118" alt="${html(config.nomeMittente)}" style="display:block;margin:0 0 24px">
 <p style="margin:0 0 16px">Ciao,<br>${html(t.apertura)}</p>
 <p style="margin:0 0 16px;padding:16px;border:1px solid #d9d9d9;border-radius:8px">
-<strong>${html(t.appuntamento)}</strong><br>${html(t.quando)}${contatti.map((c) => `<br>${html(c)}`).join('')}</p>
+<strong>${html(t.appuntamento)}</strong><br>${html(t.quando)}${contatti.html}</p>${t.pulsante && indirizzo ? pulsanteHtml(indirizzo, t.pulsante.testo) : ''}
 <p style="margin:0 0 24px">${html(t.chiusura)}</p>
 <p style="margin:0 0 24px">${html(config.nomeMittente)}</p>
 <p style="margin:0;color:#595959;font-size:13px">${html(piede)}</p>
@@ -195,11 +228,7 @@ function componiEmailAvviso(
   const sito = config.sito.replace(/\/+$/, '');
   const disiscrizione = `${sito}/disiscrizione#g=${n.gettone}`;
   const pulsante = n.azione ? PULSANTI[n.azione] : null;
-  const luogo = indirizzoSalone(n.salone);
-  const telefono = n.salone.telefono;
-  const contatti = [luogo, telefono ? `Telefono ${telefono}` : null].filter(
-    (x): x is string => x !== null,
-  );
+  const contatti = contattiSalone(n.salone);
   const piede = 'Ricevi questa email perché hai scelto offerte e sorprese dal salone.';
   const smetti = 'Non riceverne più';
   const testo = [
@@ -207,7 +236,7 @@ function componiEmailAvviso(
     '',
     ...(pulsante ? [`${pulsante.testo}: ${sito}${pulsante.percorso}`, ''] : []),
     config.nomeMittente,
-    ...contatti,
+    ...contatti.testo,
     '',
     piede,
     `${smetti}: ${disiscrizione}`,
@@ -218,13 +247,8 @@ function componiEmailAvviso(
 <div style="max-width:520px;margin:0 auto">
 <img src="cid:${LOGO_CID}" width="180" height="118" alt="${html(config.nomeMittente)}" style="display:block;margin:0 0 24px">
 <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3">${html(n.titolo)}</h1>
-<p style="margin:0 0 24px">${html(n.testo)}</p>${
-    pulsante
-      ? `
-<p style="margin:0 0 24px"><a href="${html(sito + pulsante.percorso)}" style="display:inline-block;padding:14px 24px;background:#1a1a1a;color:#ffffff;border-radius:8px;text-decoration:none">${html(pulsante.testo)}</a></p>`
-      : ''
-  }
-<p style="margin:0 0 24px">${html(config.nomeMittente)}${contatti.map((c) => `<br>${html(c)}`).join('')}</p>
+<p style="margin:0 0 24px">${html(n.testo)}</p>${pulsante ? pulsanteHtml(sito + pulsante.percorso, pulsante.testo) : ''}
+<p style="margin:0 0 24px">${html(config.nomeMittente)}${contatti.html}</p>
 <p style="margin:0;color:#595959;font-size:13px">${html(piede)}<br><a href="${html(disiscrizione)}" style="color:#595959">${smetti}</a></p>
 </div></body></html>`;
   return { a, oggetto: n.titolo, testo, html: corpo, ics: null, disiscrizione };
@@ -242,18 +266,14 @@ export function componiEmailInattivita(
     fusoOrario: a.fusoOrario,
     nomeSalone: config.nomeMittente,
   });
-  const luogo = indirizzoSalone(a.salone);
-  const telefono = a.salone.telefono;
-  const contatti = [luogo, telefono ? `Telefono ${telefono}` : null].filter(
-    (x): x is string => x !== null,
-  );
+  const contatti = contattiSalone(a.salone);
   const piede =
     "Ricevi questa email perché hai un account nell'app del salone: è un messaggio di servizio, non pubblicità.";
   const testo = [
     t.saluto,
     ...t.paragrafi.flatMap((p) => [p, '']),
     config.nomeMittente,
-    ...contatti,
+    ...contatti.testo,
     '',
     piede,
   ].join('\n');
@@ -267,7 +287,7 @@ ${t.paragrafi
   .slice(1)
   .map((p) => `<p style="margin:0 0 16px">${html(p)}</p>`)
   .join('\n')}
-<p style="margin:8px 0 24px">${html(config.nomeMittente)}${contatti.map((c) => `<br>${html(c)}`).join('')}</p>
+<p style="margin:8px 0 24px">${html(config.nomeMittente)}${contatti.html}</p>
 <p style="margin:0;color:#595959;font-size:13px">${html(piede)}</p>
 </div></body></html>`;
   return { a: a.email, oggetto: t.oggetto, testo, html: corpo, ics: null };

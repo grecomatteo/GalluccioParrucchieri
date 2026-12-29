@@ -123,9 +123,9 @@ function Riga({ prodotto: p }: { prodotto: ProdottoSalone }) {
           {p.nome}
         </Testo>
         <Testo stile="secondario">
-          {[prezzoInEuro(p.prezzoCentesimi), p.categoria, p.visibile ? null : 'Nascosto']
+          {[prezzoInEuro(p.prezzoCentesimi), p.categoria, p.visibile ? null : 'nascosto']
             .filter(Boolean)
-            .join(' · ')}
+            .join(', ')}
         </Testo>
       </View>
     </View>

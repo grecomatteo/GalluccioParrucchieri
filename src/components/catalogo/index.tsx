@@ -128,7 +128,6 @@ export function Catalogo() {
           etichetta="Prossimo appuntamento"
           titolo="Gio · 17:30"
           sottotitolo="Sfumatura e barba con Luigi"
-          numeroDiSfondo="28 €"
         >
           <Pulsante titolo="Aggiungi al calendario" variante="secondario" onPress={nulla} />
         </CardEvidenziata>
@@ -258,9 +257,14 @@ export function Catalogo() {
         <PrimoPosto barbiere="Luigi" quando="domani alle 9:30" onPrendilo={nulla} />
         <PrimoPosto barbiere="Luigi" quando="domani alle 9:30" onPrendilo={nulla} inCaricamento />
         <View>
-          <RigaPostoLibero quando="Oggi · 18:15" barbiere="Dario" onPrendilo={nulla} principale />
           <RigaPostoLibero
-            quando="Domani, giovedì · 9:30"
+            quando="Oggi alle 18:15"
+            barbiere="Dario"
+            onPrendilo={nulla}
+            principale
+          />
+          <RigaPostoLibero
+            quando="Domani alle 9:30"
             barbiere="Luigi"
             onPrendilo={nulla}
             separatore={false}
@@ -333,7 +337,7 @@ export function Catalogo() {
       </Sezione>
 
       <Sezione nome="Testata e azioni scritte">
-        <Testata etichetta="Nuovo account" onIndietro={nulla} />
+        <Testata etichetta="Home" onIndietro={nulla} />
         <AzioneTesto titolo="Password dimenticata?" onPress={nulla} />
         <AzioneTesto titolo="Invia di nuovo" colore="oro" onPress={nulla} />
       </Sezione>
@@ -394,7 +398,7 @@ export function Catalogo() {
                 { testo: 'Fr', evidenza: true },
                 { testo: 'anco D.', evidenza: false },
               ],
-              sottotitolo: '…000 · 22 tagli',
+              sottotitolo: 'tel. …000, 22 tagli',
             },
             {
               id: 'k1',

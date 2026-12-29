@@ -119,7 +119,8 @@ function larghezzaParola(parola: string): number {
 
 /**
  * Di quanto ridurre un titolo perché la sua parola più lunga stia nella larghezza disponibile:
- * 1 se ci sta già. `scala` è la crescita del testo di sistema che il titolo subirà (con il tetto).
+ * 1 se ci sta già. Le parole unite da uno spazio che non si spezza (il giorno dell'agenda) sono una
+ * sola, che altrimenti andrebbe a capo a metà. `scala` è la crescita del testo di sistema che il titolo subirà (con il tetto).
  */
 export function riduzioneTitolo(
   titolo: string,
@@ -127,7 +128,7 @@ export function riduzioneTitolo(
   disponibile: number,
   scala = 1,
 ): number {
-  const parola = Math.max(0, ...titolo.split(/\s+/).map(larghezzaParola));
+  const parola = Math.max(0, ...titolo.split(/[^\S\u00a0]+/).map(larghezzaParola));
   const necessaria = parola * misura * Math.max(scala, 1);
   if (necessaria <= 0 || disponibile <= 0 || necessaria <= disponibile) return 1;
   return disponibile / necessaria;

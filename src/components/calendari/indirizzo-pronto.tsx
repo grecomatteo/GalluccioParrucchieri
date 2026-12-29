@@ -64,7 +64,7 @@ export function IndirizzoPronto({
       </View>
       <Testo stile="secondario">
         Lo vedi solo adesso, e chi ce l’ha può leggere questi appuntamenti: non darlo a nessuno. Se
-        lo perdi, ne fai un altro da Rigenera l’indirizzo.
+        lo perdi, ne fai un altro da “Crea un indirizzo nuovo”.
       </Testo>
       {esito ? (
         <AvvisoInLinea tipo={esito === 'copiato' ? 'informazione' : 'errore'}>

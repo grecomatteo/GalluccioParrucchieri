@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { GruppoRighe, RigaDiElenco } from '@/components/riga';
-import { Etichetta, Titolo } from '@/components/testo';
+import { Titoletto, Titolo } from '@/components/testo';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import { ColonnaGestionale } from '@/lib/navigazione/colonna-gestionale';
 import { useSenzaIdDiTroppo } from '@/lib/navigazione/id-di-troppo';
@@ -27,27 +27,27 @@ export default function Salone() {
     <>
       <TitoloPagina titolo="Salone" />
       <ColonnaGestionale testID="salone">
-        <View style={{ gap: tema.spazio.xxs }}>
-          <Etichetta>Impostazioni del salone</Etichetta>
-          <Titolo livello="m">Salone.</Titolo>
-        </View>
-        {gruppi.map((gruppo) => (
-          <GruppoRighe key={gruppo[0]?.chiave}>
-            {gruppo.map((voce, i) => {
-              const rotta = voce.rotta;
-              return (
-                <RigaDiElenco
-                  key={voce.chiave}
-                  testID={`salone-${voce.chiave}`}
-                  titolo={voce.titolo}
-                  sottotitolo={rotta ? voce.descrizione : testoProssimaVersione}
-                  icona={voce.icona}
-                  onPress={rotta ? () => router.push(rotta) : undefined}
-                  separatore={i < gruppo.length - 1}
-                />
-              );
-            })}
-          </GruppoRighe>
+        <Titolo livello="m">Salone.</Titolo>
+        {gruppi.map(({ nome, voci }) => (
+          <View key={voci[0]?.chiave} style={{ gap: tema.spazio.dentroUnGruppo }}>
+            {nome ? <Titoletto>{nome}</Titoletto> : null}
+            <GruppoRighe>
+              {voci.map((voce, i) => {
+                const rotta = voce.rotta;
+                return (
+                  <RigaDiElenco
+                    key={voce.chiave}
+                    testID={`salone-${voce.chiave}`}
+                    titolo={voce.titolo}
+                    sottotitolo={rotta ? voce.descrizione : testoProssimaVersione}
+                    icona={voce.icona}
+                    onPress={rotta ? () => router.push(rotta) : undefined}
+                    separatore={i < voci.length - 1}
+                  />
+                );
+              })}
+            </GruppoRighe>
+          </View>
         ))}
       </ColonnaGestionale>
     </>

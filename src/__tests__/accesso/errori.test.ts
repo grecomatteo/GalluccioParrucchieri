@@ -20,10 +20,10 @@ describe('messaggioErrore', () => {
 
   it('dà un messaggio generico per tutto il resto, senza dettagli tecnici', () => {
     expect(messaggioErrore({ code: 'boh', message: 'relation "x" does not exist' })).toBe(
-      'Qualcosa non ha funzionato. Riprova tra poco.',
+      'Il problema è nostro. Riprova, o chiama il salone.',
     );
     expect(messaggioErrore(new Error('Network request failed'))).toMatch(/Connessione/);
-    expect(messaggioErrore(undefined)).toBe('Qualcosa non ha funzionato. Riprova tra poco.');
+    expect(messaggioErrore(undefined)).toBe('Il problema è nostro. Riprova, o chiama il salone.');
   });
 });
 

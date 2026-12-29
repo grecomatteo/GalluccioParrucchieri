@@ -43,7 +43,7 @@ test('carta piena: un messaggio per telefono, chiave dal premio, vale un giorno'
   assert.deepEqual(m[0], {
     to: 'ExponentPushToken[aaaaaaaaaaaaaaaaaaaa]',
     title: 'La carta è piena',
-    body: 'Hai completato i 10 timbri. Finché non la usi in salone, i nuovi tagli non danno timbri.',
+    body: 'Hai completato i 10 timbri. Mostrala in salone: finché non la usi, i nuovi tagli non danno timbri.',
     data: { tipo: 'premio_pronto' },
     sound: 'default',
     channelId: CANALE_PROMEMORIA,

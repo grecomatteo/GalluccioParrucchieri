@@ -12,13 +12,14 @@ import { Icona } from '@/components/icona';
 import { ErroreSezione } from '@/components/home/sezione';
 import { Pillola } from '@/components/pillola';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Etichetta, Testo, Titolo } from '@/components/testo';
+import { Testo, Titolo } from '@/components/testo';
 import { useMargineInAlto } from '@/components/zona-sicura';
 import {
   filtriClienti,
   lunghezzaMassimaRicerca,
   rigaElenco,
   segnoElenco,
+  servonoLeCifre,
   testoElencoVuoto,
   testoTotale,
   unisciClienti,
@@ -54,6 +55,10 @@ export function ElencoClienti({ attiva, scelto = null, onApri, onLeggiQr }: Prop
   const spazioSotto = useSpazioSottoIlMenu();
   const pagine = lettura.data?.pages;
   const clienti = useMemo(() => (pagine ? unisciClienti(pagine) : null), [pagine]);
+  const conTelefono = useMemo(
+    () => servonoLeCifre(clienti ?? [], (c) => c.nome, cercato),
+    [clienti, cercato],
+  );
   const totale = pagine?.[0]?.totale ?? null;
   useAnnuncioSuIphone(totale === null ? null : testoTotale(totale));
 
@@ -64,9 +69,14 @@ export function ElencoClienti({ attiva, scelto = null, onApri, onLeggiQr }: Prop
   }, [lettura]);
   const riga = useCallback(
     ({ item }: ListRenderItemInfo<ClienteInElenco>) => (
-      <RigaCliente cliente={item} scelto={item.id === scelto} onApri={onApri} />
+      <RigaCliente
+        cliente={item}
+        conTelefono={conTelefono(item)}
+        scelto={item.id === scelto}
+        onApri={onApri}
+      />
     ),
-    [scelto, onApri],
+    [scelto, onApri, conTelefono],
   );
 
   return (
@@ -104,14 +114,15 @@ export function ElencoClienti({ attiva, scelto = null, onApri, onLeggiQr }: Prop
               }}
             >
               <View style={{ gap: tema.spazio.xxs }}>
-                <Etichetta accessibilityLiveRegion="polite" testID="clienti-totale">
-                  {totale === null ? 'Il salone' : testoTotale(totale)}
-                </Etichetta>
                 <Titolo livello="m">Clienti.</Titolo>
+                {/* Lo spazio tiene il posto del conteggio mentre si legge; senza nessuno lo dice già l'elenco. */}
+                <Testo stile="secondario" accessibilityLiveRegion="polite" testID="clienti-totale">
+                  {totale === null || totale === 0 ? '\u00a0' : testoTotale(totale)}
+                </Testo>
               </View>
               <Pillola
                 titolo={conFotocamera ? 'Leggi QR' : 'Scrivi il codice'}
-                etichetta="Usa il premio di un cliente"
+                etichetta="Usa lo sconto di un cliente"
                 onPress={onLeggiQr}
                 testID="leggi-qr"
               />
@@ -169,17 +180,20 @@ export function ElencoClienti({ attiva, scelto = null, onApri, onLeggiQr }: Prop
 
 const RigaCliente = memo(function RigaCliente({
   cliente,
+  conTelefono,
   scelto,
   onApri,
 }: {
   cliente: ClienteInElenco;
+  /** Un altro cliente ha lo stesso nome: si distinguono dalle ultime cifre del telefono. */
+  conTelefono: boolean;
   scelto: boolean;
   onApri: (id: string) => void;
 }) {
   // Con il testo grande la scritta a destra va sotto e l'avatar sparisce: il posto è del nome.
   const inColonna = useInColonna();
   const segno = segnoElenco(cliente);
-  const sotto = rigaElenco(cliente);
+  const sotto = rigaElenco(cliente, conTelefono);
   const apri = () => onApri(cliente.id);
   return (
     <Pressable

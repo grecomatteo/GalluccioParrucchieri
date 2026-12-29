@@ -297,6 +297,13 @@ describe('fasce di larghezza', () => {
 });
 
 describe('riduzioneTitolo', () => {
+  it('le parole unite da uno spazio che non si spezza si misurano insieme', () => {
+    expect(riduzioneTitolo('Giovedì 10 dic.', 36, 280)).toBe(1);
+    const unite = riduzioneTitolo('Giovedì\u00a010\u00a0dic.', 36, 280);
+    expect(unite).toBeLessThan(1);
+    expect(unite).toBe(riduzioneTitolo('Giovedìx10xdic.', 36, 280));
+  });
+
   it('1 quando la parola più lunga ci sta', () => {
     expect(riduzioneTitolo('Ciao', 40, 300)).toBe(1);
   });

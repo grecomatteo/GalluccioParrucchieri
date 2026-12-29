@@ -18,7 +18,7 @@ import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
 import { CampoDurata, useLarghezzaRegolatore } from '@/components/regolatore';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Etichetta, Testo, Titolo } from '@/components/testo';
+import { Testo, Titoletto, Titolo } from '@/components/testo';
 import {
   erroreServizio,
   limitiServizio,
@@ -257,7 +257,7 @@ function Modulo({
 
       <View style={{ gap: tema.spazio.s }}>
         <View style={{ gap: tema.spazio.xxs }}>
-          <Etichetta>Chi lo fa</Etichetta>
+          <Titoletto>Chi lo fa</Titoletto>
           <Testo stile="secondario">
             Se un barbiere ci mette di più o di meno, cambia solo la sua durata: il prezzo resta lo
             stesso.

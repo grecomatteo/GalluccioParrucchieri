@@ -8,6 +8,7 @@ import { TitoloPagina } from '@/components/titolo-pagina';
 import { tornaIndietro } from '@/lib/navigazione/indietro';
 import { RichiedeAccesso } from '@/lib/navigazione/richiede-accesso';
 import { parametroUuid } from '@/lib/prenotazione/parametri';
+import { ritornoAvviso } from '@/lib/ritorno';
 import { metadatiPrivati } from '@/lib/salone/sito';
 
 export function generateMetadata() {
@@ -25,8 +26,8 @@ export default function MioAvviso() {
   const attesa = <DettaglioAvvisoSkeleton onIndietro={indietro} />;
   return (
     <>
-      <TitoloPagina titolo="Avviso" />
-      <RichiedeAccesso scheda="avvisi" attesa={attesa}>
+      <TitoloPagina titolo="Novità dal salone" />
+      <RichiedeAccesso scheda={ritornoAvviso(id)} attesa={attesa}>
         {id === null ? (
           attesa
         ) : (

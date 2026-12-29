@@ -75,7 +75,7 @@ export default function Codice() {
             <Pulsante titolo="Vai all'accesso" onPress={() => router.replace('/accesso/email')} />
           }
         >
-          <Testata etichetta="Conferma email" onIndietro={indietro} />
+          <Testata onIndietro={indietro} />
           <Titolo livello="l">Ricominciamo.</Titolo>
           <Testo stile="secondario">
             Non sappiamo più a quale email è arrivato il codice. Accedi con email e password: se
@@ -138,11 +138,11 @@ export default function Codice() {
             </>
           }
         >
-          <Testata etichetta="Conferma email" onIndietro={() => void entra()} />
+          <Testata onIndietro={() => void entra()} />
           <Titolo livello="l">Manca la password.</Titolo>
           <Testo stile="secondario">
-            La tua email è confermata, ma non siamo riusciti a salvare la password. Se continui
-            senza, la prossima volta che accedi tocca “Password dimenticata?” per sceglierne una.
+            L’email è confermata, ma la password non si è salvata. Se continui senza, al prossimo
+            accesso tocca “Password dimenticata?”.
           </Testo>
           {errore ? <AvvisoInLinea>{errore}</AvvisoInLinea> : null}
         </SchermataModulo>
@@ -198,7 +198,7 @@ export default function Codice() {
           </>
         }
       >
-        <Testata etichetta="Conferma email" onIndietro={indietro} />
+        <Testata onIndietro={indietro} />
         <Titolo livello="l">Controlla la mail.</Titolo>
         <Testo stile="secondario">
           Abbiamo mandato un codice di {cifreCodice} cifre a{' '}
@@ -220,8 +220,7 @@ export default function Codice() {
         <RigaNuovoCodice rimasti={rimasti} onInvia={inviaDiNuovo} disattivata={inCorso} />
         {forseConfermata ? (
           <AvvisoInLinea tipo="informazione">
-            Forse la tua email è già confermata: prima la connessione è caduta a metà. Se non arriva
-            un codice nuovo, scegli di nuovo la password ed entri da lì.
+            Forse la tua email è già confermata. Se il codice non arriva, scegli una password nuova.
           </AvvisoInLinea>
         ) : null}
       </SchermataModulo>

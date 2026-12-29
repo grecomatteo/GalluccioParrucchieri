@@ -138,6 +138,12 @@ export function SchermataCarta({ idUtente, onRiprenota }: PropsSchermataCarta) {
     ((senzaRete || lenta) && Boolean(carta.data ?? miei.data)) ||
     carta.isRefetchError ||
     miei.isRefetchError;
+  // Se non si legge niente l'errore è uno solo e "Riprova" rilegge tutto.
+  const senzaNiente = senzaCarta && senzaStorico;
+  const rileggiTagli = () => {
+    void miei.refetch();
+    if (!salone.data) void salone.refetch();
+  };
   const pronti = appuntamenti !== undefined && fuso !== undefined;
 
   return (
@@ -153,7 +159,13 @@ export function SchermataCarta({ idUtente, onRiprenota }: PropsSchermataCarta) {
         senzaCarta ? (
           <View style={{ gap: tema.spazio.m }}>
             {titoloCarta}
-            <ErroreSezione onRiprova={() => void carta.refetch()} testID="errore-carta" />
+            <ErroreSezione
+              onRiprova={() => {
+                void carta.refetch();
+                if (senzaNiente) rileggiTagli();
+              }}
+              testID="errore-carta"
+            />
           </View>
         ) : mostrata ? (
           <LaCarta
@@ -171,19 +183,13 @@ export function SchermataCarta({ idUtente, onRiprenota }: PropsSchermataCarta) {
           <CartaSkeleton />
         )
       }
-      titoloElenco={titoloTagli}
+      titoloElenco={senzaNiente ? undefined : titoloTagli}
       inAttesa={!senzaCarta && !mostrata}
       tagli={pronti ? tagliFatti(appuntamenti) : []}
       riga={riga}
       senzaTagli={
-        senzaStorico ? (
-          <ErroreSezione
-            onRiprova={() => {
-              void miei.refetch();
-              if (!salone.data) void salone.refetch();
-            }}
-            testID="errore-tagli"
-          />
+        senzaNiente ? undefined : senzaStorico ? (
+          <ErroreSezione onRiprova={rileggiTagli} testID="errore-tagli" />
         ) : pronti ? (
           <Testo colore="testoSecondario" testID="nessun-taglio">
             Qui trovi i tagli fatti in salone. Ognuno vale un timbro.

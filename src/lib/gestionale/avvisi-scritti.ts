@@ -312,7 +312,7 @@ const oraDi = (d: Date, fuso: string) => {
   return `${p.ore}:${String(p.minuti).padStart(2, '0')}`;
 };
 
-/** "alle 15:42", "all’11:00". */
+/** "alle 15:42", "all’1:00". */
 export function alleOre(d: Date, fuso: string): string {
   const p = partiNelFuso(d, fuso);
   return alleOra(p.ore, p.minuti);
@@ -343,7 +343,7 @@ export const quantiClienti = (n: number) => (n === 1 ? '1 cliente' : `${n} clien
 export function testoRigaScritto(a: AvvisoScritto, fuso: string, adesso: Date): string {
   const quando = istante(a);
   if (a.stato === 'programmato') {
-    return `${giornoAvviso(quando, fuso, adesso)}, ${oraDi(quando, fuso)} · ${testoGruppo(a)}`;
+    return `${giornoAvviso(quando, fuso, adesso)}, ${oraDi(quando, fuso)}, ${testoGruppo(a)}`;
   }
   if (a.stato === 'in_invio') return `In invio · ${testoGruppo(a)}`;
   const giorno = giornoAvviso(a.conclusoIl ?? quando, fuso, adesso);
@@ -354,33 +354,36 @@ export function testoRigaScritto(a: AvvisoScritto, fuso: string, adesso: Date): 
     : `Annullato · ${giorno}`;
 }
 
-/** "180 con una notifica." */
+/** "180 con una notifica" */
 const conUnaNotifica = (c: ContoAvviso) =>
-  `${c.conNotifica === 0 ? 'Nessuno' : c.conNotifica} con una notifica.`;
+  `${c.conNotifica === 0 ? 'nessuno' : c.conNotifica} con una notifica`;
 
 const perEmail = (c: ContoAvviso) =>
   c.emailInTempo < c.soloEmail
-    ? `${c.soloEmail} solo per email, ma ne partono in tempo ${c.emailInTempo}.`
-    : `${c.soloEmail} per email.`;
+    ? `${c.soloEmail} solo per email (ne partono in tempo ${c.emailInTempo})`
+    : `${c.soloEmail} per email`;
 
 /** Nella conferma prima di inviare: con che cosa arriva, comprese le email se sono accese. */
-export const comeArriva = (c: ContoAvviso, email: boolean) =>
-  [conUnaNotifica(c), email && c.soloEmail > 0 ? perEmail(c) : null].filter(Boolean).join(' ');
+export const comeArriva = (c: ContoAvviso, email: boolean) => {
+  const modi = [conUnaNotifica(c), email && c.soloEmail > 0 ? perEmail(c) : null];
+  return `${modi.filter(Boolean).join(', ').replace(/^n/, 'N')}.`;
+};
 
-/** Quanti lo ricevono, detto a parole: una frase per motivo, solo se conta qualcosa. */
+/** Quanti lo ricevono e come, in una frase; poi una frase per motivo di chi resta fuori. */
 export function testoDestinatari(c: ContoAvviso, aChi: AChi, email: boolean, perCliente: number) {
   const uno = c.destinatari === 1;
+  const nellApp = c.destinatari - c.conNotifica - (email ? c.soloEmail : 0);
+  // Se lo ricevono tutti con una notifica, il numero basta.
+  const modi = [
+    c.conNotifica < c.destinatari ? conUnaNotifica(c) : null,
+    email && c.soloEmail > 0 ? perEmail(c) : null,
+    nellApp > 0 ? `${nellApp} solo aprendo l’app` : null,
+  ].filter(Boolean);
   const frasi = [
     c.destinatari === 0
       ? 'Adesso non lo riceve nessuno: puoi programmarlo lo stesso, si conta di nuovo quando parte.'
-      : `Adesso ${uno ? 'lo riceve' : 'lo ricevono'} ${quantiClienti(c.destinatari)}.`,
+      : `Adesso ${uno ? 'lo riceve' : 'lo ricevono'} ${quantiClienti(c.destinatari)}${modi.length > 0 ? `: ${modi.join(', ')}` : ''}.`,
   ];
-  const nellApp = c.destinatari - c.conNotifica - (email ? c.soloEmail : 0);
-  if (c.destinatari > 0) {
-    if (c.conNotifica < c.destinatari) frasi.push(conUnaNotifica(c));
-    if (email && c.soloEmail > 0) frasi.push(perEmail(c));
-    if (nellApp > 0) frasi.push(`${nellApp} solo aprendo l’app.`);
-  }
   if (c.giaAlLimite > 0) {
     const quanti = perCliente === 1 ? 'un avviso' : `${perCliente} avvisi`;
     frasi.push(

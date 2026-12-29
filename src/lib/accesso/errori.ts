@@ -4,7 +4,7 @@
 type ErroreLike =
   { code?: unknown; hint?: unknown; message?: unknown; name?: unknown } | null | undefined;
 
-const GENERICO = 'Qualcosa non ha funzionato. Riprova tra poco.';
+const GENERICO = 'Il problema è nostro. Riprova, o chiama il salone.';
 
 const AUTH: Record<string, string> = {
   invalid_credentials: 'Email o password non corrette.',

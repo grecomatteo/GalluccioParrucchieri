@@ -226,8 +226,8 @@ beforeEach(() => {
 it('scelto tutto, salva con i valori giusti e torna all’agenda di quel giorno sul barbiere', async () => {
   await apri();
   await scegliTutto();
-  expect(screen.getByText('Taglio · 30 min · 18 €')).toBeOnTheScreen();
-  expect(screen.getByText('Giovedì 17 dicembre · 17:30')).toBeOnTheScreen();
+  expect(screen.getByText('Taglio, 30 min, 18 €')).toBeOnTheScreen();
+  expect(screen.getByText('Giovedì 17 dicembre alle 17:30')).toBeOnTheScreen();
   await salva();
   expect(mockSalva).toHaveBeenCalledTimes(1);
   expect(mockSalva.mock.calls[0]?.[0]).toEqual({
@@ -248,7 +248,7 @@ it('la durata è quella del barbiere scelto', async () => {
   await fireEvent.press(screen.getByTestId('servizio-taglio'));
   await fireEvent.press(screen.getByTestId('riga-barbiere'));
   await fireEvent.press(screen.getByTestId(`barbiere-${mockDario}`));
-  expect(screen.getByText('Taglio · 45 min · 18 €')).toBeOnTheScreen();
+  expect(screen.getByText('Taglio, 45 min, 18 €')).toBeOnTheScreen();
 });
 
 it('i servizi spenti non si scelgono', async () => {
@@ -420,7 +420,7 @@ describe('telefono già noto', () => {
 it('dal tocco su uno spazio libero: barbiere e ora già scelti', async () => {
   await apri(`/agenda/nuovo?barbiere=${mockLuigi}&inizio=2026-12-17T16:30:00.000Z`);
   expect(screen.getByLabelText('Barbiere: Luigi')).toBeOnTheScreen();
-  expect(screen.getByText('Giovedì 17 dicembre · 17:30')).toBeOnTheScreen();
+  expect(screen.getByText('Giovedì 17 dicembre alle 17:30')).toBeOnTheScreen();
 });
 
 it('un indirizzo manipolato non sceglie niente', async () => {
@@ -452,7 +452,7 @@ it('ora a mano: rifiuta i minuti storti e accetta un’ora ogni 5 minuti', async
   expect(screen.getByText(/già passata/)).toBeOnTheScreen();
   await fireEvent.changeText(screen.getByLabelText('Un’altra ora'), '18.45');
   await fireEvent.press(screen.getByTestId('usa-ora'));
-  expect(screen.getByText('Lunedì 14 dicembre · 18:45')).toBeOnTheScreen();
+  expect(screen.getByText('Lunedì 14 dicembre alle 18:45')).toBeOnTheScreen();
 });
 
 it('cliente sparito nel frattempo: lo dice e si sceglie di nuovo chi viene', async () => {
@@ -577,7 +577,7 @@ describe('sposta', () => {
     // Spostando si sposta solo questa data: niente "Si ripete".
     expect(screen.queryByTestId('riga-ripete')).toBeNull();
     expect(screen.getByLabelText('Barbiere: Luigi')).toBeOnTheScreen();
-    expect(screen.getByLabelText('Giorno e ora: Giovedì 17 dicembre · 17:30')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Giorno e ora: Giovedì 17 dicembre alle 17:30')).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('riga-quando'));
     // Il suo orario conta come libero.
     expect(mockRichiesteOrari).toContainEqual(expect.objectContaining({ ignora: idApp }));

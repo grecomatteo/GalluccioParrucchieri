@@ -10,6 +10,7 @@ import { chiudiSessioneRifiutata } from '@/lib/accesso/uscita';
 import { tornaIndietro } from '@/lib/navigazione/indietro';
 import { RichiedeAccesso } from '@/lib/navigazione/richiede-accesso';
 import { parametroUuid, rottaRiprenota } from '@/lib/prenotazione/parametri';
+import { ritornoAppuntamento } from '@/lib/ritorno';
 import { metadatiPrivati } from '@/lib/salone/sito';
 
 export function generateMetadata() {
@@ -30,7 +31,7 @@ export default function Appuntamento() {
   return (
     <>
       <TitoloPagina titolo="Appuntamento" />
-      <RichiedeAccesso scheda="appuntamenti" attesa={attesa}>
+      <RichiedeAccesso scheda={ritornoAppuntamento(id)} attesa={attesa}>
         {id === null ? (
           attesa
         ) : (
@@ -43,6 +44,10 @@ export default function Appuntamento() {
             onAccesso={() => void chiudiSessioneRifiutata()}
             onSposta={(daSpostare) =>
               router.push({ pathname: '/appuntamenti/sposta', params: { id: daSpostare } })
+            }
+            // Al posto di questo: "indietro" torna all'elenco, non a quello vecchio.
+            onNuovo={(nuovo) =>
+              router.replace({ pathname: '/appuntamenti/[id]', params: { id: nuovo } })
             }
             onRiprenota={(come) => router.navigate(rottaRiprenota(come))}
           />

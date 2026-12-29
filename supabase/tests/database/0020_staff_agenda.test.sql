@@ -272,27 +272,28 @@ select ok(case when (now() at time zone 'Europe/Rome')::time >= '23:44' then tru
   'liberi: Dario libero entro un quarto d''ora, anche con 24 ore di preavviso per i clienti');
 update public.impostazioni_salone set minuti_preavviso = 30, giorni_prenotabili = 60;
 
--- Giorni del cambio dell'ora (2027): 28 marzo di 23 ore, 31 ottobre di 25 ore. Appuntamenti alle
+-- Giorni del cambio dell'ora: a marzo di 23 ore, a ottobre di 25 ore. Appuntamenti alle
 -- 00:30 e alle 23:30 locali e uno a cavallo della mezzanotte del giorno prima.
+select tests.cambio_ora(3, current_date + 30) as legale, tests.cambio_ora(10, current_date + 30) as solare \gset
 insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo)
 select :'bruno', :'dario', :'taglio', tstzrange(t, t + interval '30 minutes')
-from (values (timestamp '2027-03-28 00:30'), (timestamp '2027-03-28 23:30'),
-             (timestamp '2027-10-31 00:30'), (timestamp '2027-10-31 23:30')) v (l),
+from (values (:'legale'::date + time '00:30'), (:'legale'::date + time '23:30'),
+             (:'solare'::date + time '00:30'), (:'solare'::date + time '23:30')) v (l),
      lateral (select l at time zone 'Europe/Rome' as t) x;
 insert into public.appuntamenti (cliente_id, barbiere_id, servizio_id, periodo)
 values (:'anna', :'dario', :'taglio',
-        tstzrange(timestamp '2027-10-30 23:45' at time zone 'Europe/Rome',
-                  timestamp '2027-10-31 00:15' at time zone 'Europe/Rome')),
+        tstzrange((:'solare'::date - 1 + time '23:45') at time zone 'Europe/Rome',
+                  (:'solare'::date + time '00:15') at time zone 'Europe/Rome')),
        (:'anna', :'dario', :'barba',
-        tstzrange(timestamp '2027-11-01 00:00' at time zone 'Europe/Rome',
-                  timestamp '2027-11-01 00:15' at time zone 'Europe/Rome'));
+        tstzrange((:'solare'::date + 1 + time '00:00') at time zone 'Europe/Rome',
+                  (:'solare'::date + 1 + time '00:15') at time zone 'Europe/Rome'));
 select tests.come(:'marco_utente');
-select is((select jsonb_array_length(public.agenda_salone('2027-03-28', 1, array[:'dario']::uuid[])::jsonb -> 'appuntamenti')),
+select is((select jsonb_array_length(public.agenda_salone(:'legale', 1, array[:'dario']::uuid[])::jsonb -> 'appuntamenti')),
   2, 'ora legale: il giorno di 23 ore ha i suoi due appuntamenti');
-select is((select jsonb_array_length(public.agenda_salone('2027-10-31', 1, array[:'dario']::uuid[])::jsonb -> 'appuntamenti')),
+select is((select jsonb_array_length(public.agenda_salone(:'solare', 1, array[:'dario']::uuid[])::jsonb -> 'appuntamenti')),
   3, 'ora solare: il giorno di 25 ore ha i suoi due appuntamenti più quello iniziato prima della mezzanotte');
 select results_eq($$select (a ->> 'fuori_orario')::boolean from jsonb_array_elements(
-    public.agenda_salone('2027-10-31', 1, array['$$ || :'dario' || $$']::uuid[])::jsonb -> 'appuntamenti') a
+    public.agenda_salone('$$ || :'solare' || $$', 1, array['$$ || :'dario' || $$']::uuid[])::jsonb -> 'appuntamenti') a
   order by a ->> 'inizio'$$,
   $$values (true), (false), (false)$$,
   'a cavallo della mezzanotte: fuori orario (finisce dopo le 24:00 del giorno in cui comincia)');

@@ -7,7 +7,7 @@ import { View } from 'react-native';
 import { AzioneTesto } from '@/components/azione-testo';
 import { Pulsante } from '@/components/pulsante';
 import { GruppoRighe, RigaDiElenco } from '@/components/riga';
-import { Etichetta, Testo } from '@/components/testo';
+import { Testo, Titoletto } from '@/components/testo';
 import {
   alleOre,
   quandoParte,
@@ -141,7 +141,7 @@ export function AvvisiScritti({
   return (
     <>
       <View style={{ gap: tema.spazio.xs }}>
-        <Etichetta>Programmati</Etichetta>
+        <Titoletto>Programmati</Titoletto>
         {dati.programmati.length > 0 ? (
           <GruppoRighe testID="avvisi-programmati">{dati.programmati.map(riga)}</GruppoRighe>
         ) : (
@@ -152,7 +152,7 @@ export function AvvisiScritti({
       </View>
       {dati.conclusi.length > 0 ? (
         <View style={{ gap: tema.spazio.xs }}>
-          <Etichetta>Già conclusi</Etichetta>
+          <Titoletto>Già conclusi</Titoletto>
           <GruppoRighe testID="avvisi-conclusi">{partiti.map(riga)}</GruppoRighe>
           {partiti.length < dati.conclusi.length ? (
             <AzioneTesto

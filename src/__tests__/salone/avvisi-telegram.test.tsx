@@ -120,7 +120,7 @@ describe('dati degli avvisi su Telegram', () => {
   it('la riga in Salone c’è solo per il proprietario', () => {
     const chiavi = (proprietario: boolean) =>
       vociSalone({ proprietario, barbiereId: 'b' })
-        .flat()
+        .flatMap((g) => g.voci)
         .map((v) => v.chiave);
     expect(chiavi(true)).toContain('avvisi-telegram');
     expect(chiavi(false)).not.toContain('avvisi-telegram');
@@ -192,7 +192,7 @@ describe('schermata Avvisi su Telegram', () => {
     for (const punto of screen.getAllByText('·', { includeHiddenElements: true })) {
       expect(punto.props['aria-hidden']).toBe(true);
     }
-    expect(screen.getByText('le email del giorno stanno per finire;')).toBeTruthy();
+    expect(screen.getByText('le email di oggi sono finite.')).toBeTruthy();
   });
 
   it('sul sito il link si apre con un secondo tocco, dentro il tocco', async () => {
@@ -226,7 +226,7 @@ describe('schermata Avvisi su Telegram', () => {
   it('senza bot sul server lo dice, senza pulsante', async () => {
     backend([{ bot: null, collegato_il: null }]);
     await apri();
-    expect(await screen.findByText(/non sono ancora attivi sul server/)).toBeTruthy();
+    expect(await screen.findByText(/non sono ancora attivi/)).toBeTruthy();
     expect(screen.queryByTestId('collega-telegram')).toBeNull();
   });
 
@@ -237,7 +237,7 @@ describe('schermata Avvisi su Telegram', () => {
     });
     await apri();
     fireEvent.press(await screen.findByTestId('collega-telegram'));
-    expect(await screen.findByText(/non sono ancora attivi sul server/)).toBeTruthy();
+    expect(await screen.findByText(/non sono ancora attivi/)).toBeTruthy();
     expect(Linking.openURL).not.toHaveBeenCalled();
   });
 
@@ -245,7 +245,7 @@ describe('schermata Avvisi su Telegram', () => {
     backend([{ bot, collegato_il: null }], { data: { bot: 'evil.com', codice }, error: null });
     await apri();
     fireEvent.press(await screen.findByTestId('collega-telegram'));
-    await waitFor(() => expect(screen.getByText(/Riprova/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/Il problema è nostro/)).toBeTruthy());
     expect(Linking.openURL).not.toHaveBeenCalled();
   });
 

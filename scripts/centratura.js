@@ -156,18 +156,22 @@ function preparaTesti() {
       for (const nodo of testo.nodi) nodo.data = 'H';
     }
   }
-  return daMisurare.map(({ tipo, testo, riferimento, nome }) => {
-    let r = testo.campo ? testo.campo.getBoundingClientRect() : righeDi(testo.nodi[0])[0];
-    // Dentro il bordo: se ha il colore del testo sparisce con lui, e sembrerebbe una lettera.
-    if (testo.campo) r = new DOMRect(r.x + 4, r.y + 4, r.width - 8, r.height - 8);
-    return {
-      tipo,
-      nome,
-      misura: testo.misura,
-      atteso: centroDentro(riferimento),
-      r: r && { x: r.left, y: r.top, larga: r.width, alta: r.height },
-    };
-  });
+  // I posti si rileggono a ogni misura: la pagina può ancora muoversi di qualche punto (una fascia che
+  // arriva, il pulsante fisso che si sistema) e con quelli presi all'inizio ogni misura sbaglierebbe.
+  window.postiCentratura = () =>
+    daMisurare.map(({ tipo, testo, riferimento, nome }) => {
+      let r = testo.campo ? testo.campo.getBoundingClientRect() : righeDi(testo.nodi[0])[0];
+      // Dentro il bordo: se ha il colore del testo sparisce con lui, e sembrerebbe una lettera.
+      if (testo.campo) r = new DOMRect(r.x + 4, r.y + 4, r.width - 8, r.height - 8);
+      return {
+        tipo,
+        nome,
+        misura: testo.misura,
+        atteso: centroDentro(riferimento),
+        r: r && { x: r.left, y: r.top, larga: r.width, alta: r.height },
+      };
+    });
+  return daMisurare.length;
 }
 
 // Nel browser: la riga di pixel più alta e più bassa in cui le due immagini sono diverse.
@@ -214,18 +218,11 @@ async function misuraDifferenze({ prima, dopo, posti, scala }) {
  * (positivo = più in basso). Cambia i testi della pagina: va fatto per ultimo.
  */
 async function misuraCentratura(pagina, scala) {
-  const testi = await pagina.evaluate(preparaTesti);
-  if (testi.length === 0) return [];
+  if ((await pagina.evaluate(preparaTesti)) === 0) return [];
   // Senza comprimere: le due immagini servono solo qui, e su un tablet costavano mezzo secondo l'una.
   const cdp = await pagina.context().newCDPSession(pagina);
-  // Solo la fascia con i testi, alla densità del dispositivo. Comincia a un multiplo di 8 punti: con
-  // tutte le densità dell'elenco (anche 2,625) è un pixel intero, e l'immagine non si ricampiona.
-  const righe = testi.flatMap(({ r }) => (r ? [r] : []));
-  const alto = Math.max(0, Math.floor(Math.min(...righe.map((r) => r.y)) / 8) * 8);
-  const basso = Math.ceil(Math.max(...righe.map((r) => r.y + r.alta)) / 8) * 8;
   const { width } = pagina.viewportSize();
-  const clip = { x: 0, y: alto, width, height: basso - alto, scale: scala };
-  const foto = async () => {
+  const foto = async (clip) => {
     // Il cambio appena fatto deve essere già sullo schermo.
     await pagina.evaluate(
       () => new Promise((fatto) => requestAnimationFrame(() => requestAnimationFrame(fatto))),
@@ -238,12 +235,19 @@ async function misuraCentratura(pagina, scala) {
     return data;
   };
   const misura = async () => {
-    const prima = await foto();
+    const testi = await pagina.evaluate(() => window.postiCentratura());
+    // Solo la fascia con i testi, alla densità del dispositivo. Comincia a un multiplo di 8 punti: con
+    // tutte le densità dell'elenco (anche 2,625) è un pixel intero, e l'immagine non si ricampiona.
+    const righe = testi.flatMap(({ r }) => (r ? [r] : []));
+    const alto = Math.max(0, Math.floor(Math.min(...righe.map((r) => r.y)) / 8) * 8);
+    const basso = Math.ceil(Math.max(...righe.map((r) => r.y + r.alta)) / 8) * 8;
+    const clip = { x: 0, y: alto, width, height: basso - alto, scale: scala };
+    const prima = await foto(clip);
     const trasparenti = await pagina.addStyleTag({
       content:
         '*, *::placeholder { caret-color: transparent !important; color: transparent !important; -webkit-text-fill-color: transparent !important; transition: none !important }',
     });
-    const dopo = await foto();
+    const dopo = await foto(clip);
     await trasparenti.evaluate((stile) => stile.remove());
     const centri = await pagina.evaluate(misuraDifferenze, {
       prima,
@@ -251,7 +255,7 @@ async function misuraCentratura(pagina, scala) {
       posti: testi.map(({ r }) => r && { ...r, y: r.y - alto }),
       scala,
     });
-    return testi.flatMap(({ tipo, nome, misura: punti, atteso }, i) =>
+    const misure = testi.flatMap(({ tipo, nome, misura: punti, atteso }, i) =>
       centri[i] === null
         ? []
         : [
@@ -263,13 +267,19 @@ async function misuraCentratura(pagina, scala) {
             },
           ],
     );
+    return { misure, visti: righe.length };
   };
   // Con il computer carico una foto può arrivare con un pezzo non ancora disegnato, e la differenza
-  // prende il pezzo che manca per una lettera. Uno scarto vero c'è in tutte le misure: prima di dirlo
-  // si rimisura, e basta una misura giusta. Le schermate a posto si misurano una volta sola.
-  let misure = await misura();
-  for (let altre = 0; altre < 5 && fuoriCentro(misure).length > 0; altre++) misure = await misura();
-  return misure;
+  // prende il pezzo che manca per una lettera; oppure la pagina si è mossa tra le due foto. Uno scarto
+  // vero c'è in tutte le misure: prima di dirlo si rimisura, e basta una misura giusta. Una misura a cui
+  // manca un testo (la pagina l'ha tolto) non assolve quelle di prima. Le schermate a posto si misurano
+  // una volta sola.
+  let ultima = await misura();
+  for (let altre = 0; altre < 5 && fuoriCentro(ultima.misure).length > 0; altre++) {
+    const nuova = await misura();
+    if (nuova.visti >= ultima.visti) ultima = nuova;
+  }
+  return ultima.misure;
 }
 
 /** I testi fuori centro oltre lo scarto ammesso, già scritti per il riepilogo. */

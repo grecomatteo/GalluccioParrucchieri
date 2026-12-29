@@ -19,7 +19,7 @@ import {
 import { SchermataModulo } from '@/components/modulo';
 import { Pulsante } from '@/components/pulsante';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Etichetta, Testo, Titolo } from '@/components/testo';
+import { Testo, Titolo } from '@/components/testo';
 import {
   chiave,
   erroreOrario,
@@ -136,7 +136,6 @@ function Modulo({ chi, titolo, dati }: { chi: Chi; titolo: string; dati: OrariDe
       }
     >
       <View style={{ gap: tema.spazio.xs }}>
-        <Etichetta>{chi === null ? 'Orario del salone' : 'Orario'}</Etichetta>
         <Titolo livello="m">{titolo}</Titolo>
         <Testo colore="testoSecondario">
           {chi === null

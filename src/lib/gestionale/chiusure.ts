@@ -471,8 +471,8 @@ export function testoPeriodoChiusura(
 }
 
 /**
- * La seconda riga di una chiusura nell'elenco: "Luigi assente · 9 clienti avvisati, 2 da
- * chiamare", "Salone chiuso · Natale". Il motivo e i conteggi solo per il proprietario (il
+ * La seconda riga di una chiusura nell'elenco: "Luigi assente: 9 clienti avvisati, 2 da
+ * chiamare", "Salone chiuso: Natale". Il motivo e i conteggi solo per il proprietario (il
  * barbiere non li riceve dal server).
  */
 export function testoRigaChiusura(c: Chiusura, nomeBarbiere: string | null): string {
@@ -496,7 +496,9 @@ export function testoRigaChiusura(c: Chiusura, nomeBarbiere: string | null): str
       );
     }
   }
-  return parti.join(' · ');
+  // Un segno solo tra chi e il resto: il motivo lo scrive il salone e può avere le sue virgole.
+  const [primo, ...resto] = parti;
+  return resto.length > 0 ? `${primo}: ${resto.join(', ')}` : (primo ?? '');
 }
 
 /** "delle 17:30", "dell'1:30": come il postino (servizi/postino/src/testi.ts, `allOra`). */
