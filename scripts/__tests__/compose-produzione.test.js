@@ -107,8 +107,9 @@ describe('compose di produzione', () => {
 
   // Al livello normale Auth scrive email e indirizzo IP di ogni accesso, Storage l'indirizzo IP di
   // chi apre una foto: resterebbero nei registri di Docker anche dopo l'eliminazione dell'account.
+  // Auth a "error" non basta: se la posta è ferma la riga del guasto ha ancora l'email.
   test('i registri dei container non tengono email e indirizzi IP dei clienti', () => {
-    expect(compose.services.auth.environment.GOTRUE_LOG_LEVEL).toBe('error');
+    expect(compose.services.auth.environment.GOTRUE_LOG_LEVEL).toBe('fatal');
     expect(compose.services.storage.environment.LOG_LEVEL).toBe('error');
     expect(compose.services.rest.environment.PGRST_LOG_LEVEL).toBe('crit');
     expect(compose.services.db.command).toContain('log_min_messages=fatal');
