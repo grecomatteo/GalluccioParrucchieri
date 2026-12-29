@@ -96,12 +96,16 @@ describe('permessi Android', () => {
 describe('fotocamera', () => {
   // La configurazione nativa come la scriverebbe il prebuild, dopo tutti i plugin.
   const nativa = JSON.parse(
-    execFileSync('npx', ['expo', 'config', '--type', 'introspect', '--json'], {
-      cwd: radice,
-      encoding: 'utf8',
-      maxBuffer: 32 * 1024 * 1024,
-      stdio: ['ignore', 'pipe', 'ignore'],
-    }),
+    execFileSync(
+      process.execPath,
+      [require.resolve('expo/bin/cli'), 'config', '--type', 'introspect', '--json'],
+      {
+        cwd: radice,
+        encoding: 'utf8',
+        maxBuffer: 32 * 1024 * 1024,
+        stdio: ['ignore', 'pipe', 'ignore'],
+      },
+    ),
   );
   const { android } = nativa._internal.modResults;
 

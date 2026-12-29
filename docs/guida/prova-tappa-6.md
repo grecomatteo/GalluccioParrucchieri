@@ -4,6 +4,8 @@ Il giro di Matteo prima della pubblicazione: si passa da ogni schermata, nell'or
 
 **Come usarla.** Un'ora circa: mezz'ora per il cliente, mezz'ora per il salone. Se qualcosa non ti piace o non torna, scrivi il numero della riga e due parole: basta quello. Gli appunti finiscono in `handoff/tappa-6/appunti-matteo.md`, nella cartella del progetto, con cosa ne abbiamo fatto.
 
+**Cosa è già provato da solo.** `npm run giro` fa le righe 1-36 in un browser, con un database separato, e scrive l'esito riga per riga in `prove-locali/giro/esito.md` ([come funziona](controlli-automatici.md#il-giro-della-guida)). Controlla che le cose succedano, non che siano belle o comode: quello lo vede solo una persona. Restano da fare con il telefono in mano le righe 37-39.
+
 ## 1. Preparare il computer
 
 Se il computer lo prepara Claude Code, salta questa parte.
@@ -59,15 +61,15 @@ L'email parte solo con il postino acceso: se la casella resta vuota, salta la ri
 
 ### Carta, lavori, vetrina, avvisi, profilo
 
-| N.  | Fai                                               | Deve succedere                                                                             |
-| --- | ------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| 14  | Apri la Carta e girala                            | Davanti i timbri, dietro come funziona. Quando è piena, dietro c'è il codice per lo sconto |
-| 15  | Dalla Home apri "I nostri lavori" e una foto      | La foto si ingrandisce e si può prenotare con chi ha fatto il taglio                       |
-| 16  | Apri la vetrina                                   | Prodotti e prezzi; non si compra, si guarda                                                |
-| 17  | Tocca la campanella                               | "Novità dal salone": quello che scrive il salone, oppure cosa ci troverai                  |
-| 18  | Profilo → Notifiche, accendi "Offerte e sorprese" | Sotto compare "Avvisi in base ai tuoi appuntamenti", solo per chi ha almeno 18 anni        |
-| 19  | Profilo → "Scarica i miei dati"                   | Si salva un file con tutti i tuoi dati                                                     |
-| 20  | Con un account da buttare: elimina l'account      | Chiede conferma e ti riporta fuori. Con quella email non si entra più                      |
+| N.  | Fai                                               | Deve succedere                                                                                                                       |
+| --- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| 14  | Apri la Carta e girala                            | Davanti i timbri, dietro come funziona. Quando è piena, dietro c'è il codice per lo sconto                                           |
+| 15  | Dalla Home apri "I nostri lavori" e una foto      | La foto si ingrandisce e si può prenotare con chi ha fatto il taglio                                                                 |
+| 16  | Apri la vetrina                                   | Prodotti e prezzi; non si compra, si guarda                                                                                          |
+| 17  | Tocca la campanella                               | "Novità dal salone": quello che scrive il salone, oppure cosa ci troverai                                                            |
+| 18  | Profilo → Notifiche, accendi "Offerte e sorprese" | Sotto compare "Avvisi in base ai tuoi appuntamenti". Chi ha meno di 18 anni lo vede, ma non riesce ad accenderlo e l'app dice perché |
+| 19  | Profilo → "Scarica i miei dati"                   | Si salva un file con tutti i tuoi dati                                                                                               |
+| 20  | Con un account da buttare: elimina l'account      | Chiede conferma e ti riporta fuori. Con quella email non si entra più                                                                |
 
 ## 3. Da salone
 
