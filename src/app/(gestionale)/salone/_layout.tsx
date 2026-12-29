@@ -21,6 +21,8 @@ const orari: Sopra = { titolo: 'Orari', rotta: '/salone/orari' };
 const chiusure: Sopra = { titolo: 'Chiusure', rotta: '/salone/chiusure' };
 const foto: Sopra = { titolo: 'Foto dei lavori', rotta: '/salone/foto' };
 const vetrina: Sopra = { titolo: 'Vetrina', rotta: '/salone/vetrina' };
+const account: Sopra = { titolo: 'Il mio account', rotta: '/salone/account' };
+const codice: Sopra = { titolo: 'Codice di accesso', rotta: '/salone/codice' };
 const accessi: Sopra = { titolo: 'Chi può entrare', rotta: '/salone/accessi' };
 
 /**
@@ -91,6 +93,8 @@ export default function LayoutSalone() {
       <Stack.Screen name="chiusure/nuova" {...sottopagina('Nuova chiusura', chiusure)} />
       <Stack.Screen name="chiusure/[id]" {...sottopagina('Chiusura', chiusure)} />
       <Stack.Screen name="accessi" {...sottopagina('Chi può entrare')} />
+      <Stack.Screen name="codice/index" {...sottopagina('Codice di accesso', account)} />
+      <Stack.Screen name="codice/nuovo" {...sottopagina('Collega un telefono', codice)} />
       <Stack.Screen name="avvisi" {...sottopagina('Avvisi su Telegram')} />
       {/* Una pagina per persona: da "Collegata a Dario" si apre una pagina nuova, non quella di
           prima con i valori scelti per un altro. Il doppio tocco sulla stessa persona resta una. */}

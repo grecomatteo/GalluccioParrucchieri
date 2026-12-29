@@ -5,7 +5,7 @@
 begin;
 \ir ../aiuti.psql
 
-select plan(182);
+select plan(184);
 
 select tables_are('public', array[
   'appuntamenti', 'avvisi', 'avvisi_automatici', 'avvisi_ricevuti', 'barbieri', 'barbieri_servizi', 'carte', 'categorie', 'chiusure', 'clienti_senza_app', 'dispositivi_notifiche', 'impostazioni_salone', 'lavori',
@@ -13,7 +13,7 @@ select tables_are('public', array[
 ], 'le tabelle esposte dall''API sono solo queste');
 select functions_are('public', array[
   'agenda_salone', 'aggiungi_staff', 'annulla_appuntamento', 'annulla_avviso', 'annullati_salone', 'anteprima_avviso', 'anteprima_carta_fedelta',
-  'anteprima_chiusura', 'anteprima_serie', 'appuntamenti_fuori_orario', 'appuntamento_salone', 'avvisi_telegram', 'calendario', 'cambia_calendario', 'cambia_consenso', 'cambia_serie',
+  'anteprima_chiusura', 'anteprima_serie', 'appuntamenti_fuori_orario', 'appuntamento_salone', 'avvisi_telegram', 'azzera_secondo_fattore', 'calendario', 'cambia_calendario', 'cambia_consenso', 'cambia_serie',
   'cerca_clienti', 'chiudi_e_annulla', 'chiusure_salone', 'collega_avvisi_telegram', 'collega_calendario', 'conferma_giornata', 'conferma_registrazione', 'consegna_accesso_apple', 'contenuti_home',
   'crea_serie', 'disiscrivi', 'elenco_clienti', 'elenco_lavori', 'elenco_vetrina', 'elimina_account', 'elimina_cliente_senza_app', 'elimina_periodo',
   'elimina_servizio',
@@ -103,6 +103,8 @@ select function_privs_are('public', 'miei_appuntamenti', array[]::text[], 'anon'
 select table_privs_are('public', 'periodi_orario', 'anon', array[]::text[]);
 select function_privs_are('public', 'orari_salone', array['date', 'integer'], 'anon', array['EXECUTE']);
 select function_privs_are('public', 'appuntamenti_fuori_orario', array['integer', 'timestamp with time zone', 'uuid', 'integer'], 'anon', array[]::text[]);
+-- Azzerare il secondo fattore di un barbiere (0103): dentro, solo il proprietario.
+select function_privs_are('public', 'azzera_secondo_fattore', array['uuid'], 'anon', array[]::text[]);
 -- Agenda del salone (0030): solo con un account; dentro le funzioni controllano lo staff.
 select function_privs_are('public', 'mio_ruolo', array[]::text[], 'anon', array[]::text[]);
 select function_privs_are('public', 'agenda_salone', array['date', 'integer', 'uuid[]'], 'anon', array[]::text[]);
@@ -168,6 +170,7 @@ select results_eq($$
 select function_privs_are('public', 'orari_salone', array['date', 'integer'], 'authenticated', array['EXECUTE']);
 select function_privs_are('public', 'appuntamenti_fuori_orario', array['integer', 'timestamp with time zone', 'uuid', 'integer'], 'authenticated', array['EXECUTE']);
 select function_privs_are('public', 'mio_ruolo', array[]::text[], 'authenticated', array['EXECUTE']);
+select function_privs_are('public', 'azzera_secondo_fattore', array['uuid'], 'authenticated', array['EXECUTE']);
 select function_privs_are('public', 'agenda_salone', array['date', 'integer', 'uuid[]'], 'authenticated', array['EXECUTE']);
 select function_privs_are('public', 'annullati_salone', array['date', 'integer'], 'authenticated', array['EXECUTE']);
 select function_privs_are('public', 'appuntamento_salone', array['uuid'], 'authenticated', array['EXECUTE']);

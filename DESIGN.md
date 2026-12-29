@@ -60,21 +60,21 @@ Sul telefono le altre schermate del cliente non ripetono il logo: lo si vede all
 
 Tema unico scuro. Valori e uso in `design/tokens.json`, gruppo `colore`.
 
-| Token              | Valore    | Contrasto sul fondo | Uso                                                          |
-| ------------------ | --------- | ------------------- | ------------------------------------------------------------ |
-| `sfondo`           | `#0E0E0E` |                     | Fondo delle schermate                                        |
-| `superficie`       | `#1A1A1A` |                     | Card, righe, campi                                           |
-| `superficie-alta`  | `#242424` |                     | Avatar, tessere, blocchi del calendario                      |
-| `bordo`            | `#2B2B2B` | 1,4:1 (decorativo)  | Filo di card e separatori                                    |
-| `bordo-forte`      | `#6B6964` | 3,5:1               | Contorno di campi, radio, caselle                            |
-| `testo`            | `#F4F1EA` | 17,1:1              | Testo principale; fondo del selezionato                      |
-| `testo-secondario` | `#A8A6A0` | 7,9:1               | Descrizioni, etichette, menu non attivo                      |
-| `testo-tenue`      | `#85837D` | 5,1:1               | Segnaposto, ore del calendario                               |
-| `oro`              | `#EBB526` | 10,3:1              | Azione principale e stato "adesso"                           |
-| `pericolo`         | `#FF7A6B` | 7,6:1               | Disdire, eliminare, non venuto                               |
-| `fondo-marchi`     | `#FFFFFF` | 19,3:1              | Solo dietro i marchi di Apple e Google                       |
-| `fondo-qr`         | `#FFFFFF` | 19,3:1              | Solo dietro al QR dello sconto, quadratini `sfondo-profondo` |
-| `bordo-marchi`     | `#747775` | 4,3:1               | Filo dei pulsanti con i marchi di Apple e Google             |
+| Token              | Valore    | Contrasto sul fondo | Uso                                                                         |
+| ------------------ | --------- | ------------------- | --------------------------------------------------------------------------- |
+| `sfondo`           | `#0E0E0E` |                     | Fondo delle schermate                                                       |
+| `superficie`       | `#1A1A1A` |                     | Card, righe, campi                                                          |
+| `superficie-alta`  | `#242424` |                     | Avatar, tessere, blocchi del calendario                                     |
+| `bordo`            | `#2B2B2B` | 1,4:1 (decorativo)  | Filo di card e separatori                                                   |
+| `bordo-forte`      | `#6B6964` | 3,5:1               | Contorno di campi, radio, caselle                                           |
+| `testo`            | `#F4F1EA` | 17,1:1              | Testo principale; fondo del selezionato                                     |
+| `testo-secondario` | `#A8A6A0` | 7,9:1               | Descrizioni, etichette, menu non attivo                                     |
+| `testo-tenue`      | `#85837D` | 5,1:1               | Segnaposto, ore del calendario                                              |
+| `oro`              | `#EBB526` | 10,3:1              | Azione principale e stato "adesso"                                          |
+| `pericolo`         | `#FF7A6B` | 7,6:1               | Disdire, eliminare, non venuto                                              |
+| `fondo-marchi`     | `#FFFFFF` | 19,3:1              | Solo dietro i marchi di Apple e Google                                      |
+| `fondo-qr`         | `#FFFFFF` | 19,3:1              | Solo dietro ai QR (sconto, codice di accesso), quadratini `sfondo-profondo` |
+| `bordo-marchi`     | `#747775` | 4,3:1               | Filo dei pulsanti con i marchi di Apple e Google                            |
 
 Il vetro della barra del menu ha tre colori trasparenti: `vetro` (`#242424` al 55%), la tinta che tiene leggibili le icone (almeno 3:1) anche con l'oro o un titolo chiaro che passa sotto; `vetro-liquido` (`sfondo` al 45%), la tinta del Liquid Glass di iOS 26, che di suo è già grigio; `bordo-vetro` (`testo` al 16%), il filo di luce sul bordo. Le icone non attive hanno lo stesso colore `testo` di quella attiva, che si riconosce perché piena: in `testo-secondario` sopra l'oro sparivano.
 

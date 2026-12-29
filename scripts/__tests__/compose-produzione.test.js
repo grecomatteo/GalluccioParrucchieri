@@ -103,6 +103,18 @@ describe('compose di produzione', () => {
     }
   });
 
+  test('il secondo fattore si può attivare: senza, lo staff resterebbe fuori con l’obbligo acceso', () => {
+    expect(compose.services.auth.environment).toMatchObject({
+      GOTRUE_MFA_TOTP_ENROLL_ENABLED: 'true',
+      GOTRUE_MFA_TOTP_VERIFY_ENABLED: 'true',
+      GOTRUE_MAILER_NOTIFICATIONS_MFA_FACTOR_ENROLLED_ENABLED: 'true',
+      GOTRUE_MAILER_NOTIFICATIONS_MFA_FACTOR_UNENROLLED_ENABLED: 'true',
+      GOTRUE_HOOK_MFA_VERIFICATION_ATTEMPT_ENABLED: 'true',
+      GOTRUE_HOOK_MFA_VERIFICATION_ATTEMPT_URI:
+        'pg-functions://postgres/private/tentativo_secondo_fattore',
+    });
+  });
+
   test('Auth usa l indirizzo vero del cliente per i limiti', () => {
     expect(compose.services.auth.environment.GOTRUE_RATE_LIMIT_HEADER).toBe('CF-Connecting-IP');
   });

@@ -15,6 +15,7 @@ Cosa cambia in ogni versione dell'app, scritto per chi la usa e per chi la prova
 - Notifiche più chiare: al barbiere si dice l'ora nuova ("ora è domani alle 17:30"), quando il salone annulla si scusa e dice cosa fare, l'appuntamento fisso dice quando si comincia.
 - Se qualcosa si rompe per colpa nostra, accanto a "Riprova" c'è "Segnala il problema": al salone arriva solo che cosa non ha funzionato e dove, niente su di te, e solo se lo tocchi.
 - Se la versione dell'app è troppo vecchia per il salone, compare "Aggiorna l'app" con il pulsante dello store. Senza rete non blocca nessuno.
+- Gestionale più protetto: chi lavora in salone può aggiungere alla password un codice che trova solo sul suo telefono (Il mio account → Codice di accesso). Si collega una volta, meglio con un secondo telefono di riserva; se un barbiere perde il telefono, il proprietario lo fa uscire ovunque da "Chi può entrare".
 
 ## 0.5.1 · Rifiniture (28 dicembre 2026)
 
