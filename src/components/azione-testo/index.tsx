@@ -12,6 +12,8 @@ export type PropsAzioneTesto = {
   /** Di base il testo chiaro; `oro` per l'azione che il cliente sta aspettando; `suOro` sul fondo oro. */
   colore?: Extract<NomeColore, 'testo' | 'oro' | 'suOro'>;
   disattivata?: boolean;
+  /** Il titolo resta al centro anche quando, con il testo grande, va su più righe. */
+  centrata?: boolean;
   /** Detto per intero quando il titolo da solo non basta ("Invia di nuovo il codice"). */
   etichetta?: string;
   style?: StyleProp<ViewStyle>;
@@ -23,6 +25,7 @@ export function AzioneTesto({
   onPress,
   colore = 'testo',
   disattivata = false,
+  centrata = false,
   etichetta,
   style,
   testID,
@@ -46,7 +49,7 @@ export function AzioneTesto({
         style,
       ]}
     >
-      <Testo stile="pulsante" colore={colore}>
+      <Testo stile="pulsante" colore={colore} style={centrata && { textAlign: 'center' }}>
         {titolo}
       </Testo>
     </Pressable>
