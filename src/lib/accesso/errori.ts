@@ -17,6 +17,11 @@ const AUTH: Record<string, string> = {
   over_request_rate_limit: 'Troppi tentativi. Aspetta qualche minuto e riprova.',
   same_password: 'La nuova password deve essere diversa da quella di prima.',
   signup_disabled: 'Le registrazioni sono chiuse in questo momento.',
+  mfa_verification_failed:
+    'Il codice non è giusto o è appena cambiato. Scrivi quello che vedi adesso nell’app.',
+  mfa_factor_not_found: 'Questo collegamento non vale più. Ricomincia da capo.',
+  mfa_challenge_expired: 'È passato troppo tempo. Scrivi il codice che vedi adesso nell’app.',
+  mfa_verification_rejected: 'Troppi codici sbagliati. Riprova più tardi.',
   user_banned: 'Questo account è sospeso. Contatta il salone.',
 };
 

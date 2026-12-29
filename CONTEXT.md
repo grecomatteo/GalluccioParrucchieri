@@ -48,6 +48,10 @@ _Avoid_: personale, admin
 Proprietario o barbiere, assegnato solo dal server; chi non ha un ruolo è un cliente.
 _Avoid_: permesso, livello
 
+**Codice di accesso**:
+Le sei cifre che chi lavora nel salone scrive dopo la password, lette in un'app dei codici sul suo telefono. Un **telefono collegato** è quello che le dà; se ne collegano fino a tre. Nel database e nei documenti tecnici è il **secondo fattore**.
+_Avoid_: 2FA, OTP, token, autenticazione a due fattori (nei testi dell'app)
+
 **Account inattivo**:
 L'account di un cliente che da quasi 24 mesi non entra, non apre l'app e non ha appuntamenti. Riceve un avviso per email e, se non rientra entro la data scritta lì (almeno 30 giorni dopo l'invio), si elimina come dall'app. Si elimina solo se l'email è partita, se l'indirizzo è stato rifiutato tre volte o se non è mai stato confermato: un guasto delle nostre email non elimina nessuno. Lo staff non è mai inattivo in questo senso.
 _Avoid_: account dormiente, account scaduto
@@ -240,3 +244,15 @@ _Avoid_: profilazione (nei testi dell'app), consenso personalizzato
 **Calendario collegato**:
 Un indirizzo privato, in sola lettura, che mostra gli appuntamenti di un barbiere (o del salone) in Google Calendar, Calendario Apple o Outlook. È altra cosa da "Aggiungi al calendario" del cliente, che copia un appuntamento solo.
 _Avoid_: sincronizzazione, integrazione
+
+**Versione minima**:
+La versione dell'app più vecchia che il salone accetta ancora, una per iPhone e una per Android. Chi è sotto vede solo "Aggiorna l'app". Si confronta con la versione scaricata dallo store.
+_Avoid_: aggiornamento forzato
+
+**Aggiornamento rapido**:
+Una correzione di codice o testi che arriva ai telefoni senza passare dallo store e si usa dall'apertura dopo.
+_Avoid_: OTA, hotfix
+
+**Segnalazione**:
+Un errore dell'app annotato perché la persona ha toccato "Segnala il problema": che cosa, dove, con che versione e sistema. Non dice chi.
+_Avoid_: log, crash report

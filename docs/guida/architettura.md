@@ -27,7 +27,7 @@ Postgres + Auth + Storage + funzioni server  (rete privata, mai esposti)
 - **App e sito** condividono codice, schermate e design system. Le rotte sono file in `src/app/` (Expo Router).
 - **Supabase self-hosted** fornisce database, login (email con codice, Google, Apple), file e funzioni server. Le regole di accesso stanno nel database (RLS), non solo nell'app.
 - **Dati di dominio** (barbieri, servizi, durate, prezzi, orari) sono tabelle modificabili dal gestionale, mai valori nel codice.
-- **Build e store** passano da EAS di Expo.
+- **Build e store** passano da EAS di Expo. Le correzioni piccole arrivano senza store, e sotto la versione minima l'app chiede di aggiornare: [versioni e aggiornamenti](rilascio.md).
 
 ## Struttura delle cartelle
 

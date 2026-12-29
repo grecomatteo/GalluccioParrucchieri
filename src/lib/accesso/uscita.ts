@@ -31,6 +31,26 @@ export const accessoPerSessioneFinita = {
   params: { motivo: 'sessione' },
 } as const satisfies Href;
 
+/** Troppi codici sbagliati di fila: il server ha chiuso tutte le sessioni della persona. */
+const accessoPerTroppiCodici = {
+  pathname: '/accesso',
+  params: { motivo: 'codici' },
+} as const satisfies Href;
+
+let troppiCodici = false;
+
+/** Da chiamare prima di chiudere la sessione che il server ha rifiutato per i codici sbagliati. */
+export function segnaTroppiCodici(): void {
+  troppiCodici = true;
+}
+
+/** L'accesso con il motivo giusto, per chi è rimasto fuori senza volerlo. Vale per una volta sola. */
+export function accessoDopoLaFine(): Href {
+  const perICodici = troppiCodici;
+  troppiCodici = false;
+  return perICodici ? accessoPerTroppiCodici : accessoPerSessioneFinita;
+}
+
 /**
  * "Accedi di nuovo", quando il server rifiuta la sessione che l'app crede ancora buona. La toglie
  * da questo dispositivo: senza, l'accesso vede un cliente già dentro e lo rimanda indietro. Il

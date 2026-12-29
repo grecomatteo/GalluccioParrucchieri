@@ -234,6 +234,18 @@ describe('avvisi dello staff', () => {
     expect(router.dismissTo).toHaveBeenCalledTimes(1);
   });
 
+  it('prima del codice il telefono dello staff non si registra; appena scritto sì', async () => {
+    jest.mocked(useRuolo).mockReturnValue({ stato: 'codice' } as never);
+    const schermata = await render(<GestoreNotifiche />);
+    await act(async () => undefined);
+    expect(registraTelefono).not.toHaveBeenCalled();
+    expect(preparaCanaleSalone).not.toHaveBeenCalled();
+    jest.mocked(useRuolo).mockReturnValue({ stato: 'staff' } as never);
+    await schermata.rerender(<GestoreNotifiche />);
+    await act(async () => undefined);
+    expect(registraTelefono).toHaveBeenCalledTimes(1);
+  });
+
   it('su un telefono dove ora c è un cliente: niente banner, il tocco non apre niente, canale tolto', async () => {
     jest.mocked(useRuolo).mockReturnValue({ stato: 'cliente' } as never);
     jest.mocked(Notifications.useLastNotificationResponse).mockReturnValue(risposta(avviso));

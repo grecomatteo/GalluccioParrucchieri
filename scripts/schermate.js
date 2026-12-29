@@ -1293,9 +1293,39 @@ const personeStaff = [
   proprietario,
   barbiere_id: barbieri[b].id,
   barbiere: barbieri[b].nome,
+  // Uno non lo ha ancora attivato, il giorno 8 vuole l'apostrofo.
+  secondo_fattore_dal: [
+    '2026-12-01T09:00:00Z',
+    '2026-12-08T09:00:00Z',
+    null,
+    '2026-12-03T09:00:00Z',
+  ][b],
 }));
 
-function tokenFinto(email = emailCliente) {
+/** I telefoni che danno il codice di accesso allo staff, come li tiene Auth. */
+const telefoniCodice = [
+  ['f1', 'Telefono principale', '2026-12-01T09:00:00Z'],
+  ['f2', 'Secondo telefono', '2026-12-08T09:00:00Z'],
+].map(([id, friendly_name, created_at]) => ({
+  id,
+  friendly_name,
+  factor_type: 'totp',
+  status: 'verified',
+  created_at,
+  updated_at: created_at,
+}));
+const telefonoNuovo = {
+  id: 'f9',
+  type: 'totp',
+  friendly_name: 'Telefono principale',
+  totp: {
+    qr_code: '',
+    secret: 'FX2NLPYEOX4GFQMXVJETR7AAXGWYO5M7',
+    uri: 'otpauth://totp/Galluccio%20Parrucchieri:luigi.galluccio@esempio.it?algorithm=SHA1&digits=6&issuer=Galluccio%20Parrucchieri&period=30&secret=FX2NLPYEOX4GFQMXVJETR7AAXGWYO5M7',
+  },
+};
+
+function tokenFinto(email = emailCliente, aal = 'aal1') {
   const base64 = (valore) => Buffer.from(JSON.stringify(valore)).toString('base64url');
   const scadenza = Math.floor(adesso.getTime() / 1000) + 3600 * 24 * 365;
   return `${base64({ alg: 'HS256', typ: 'JWT' })}.${base64({
@@ -1303,14 +1333,15 @@ function tokenFinto(email = emailCliente) {
     email,
     role: 'authenticated',
     aud: 'authenticated',
+    aal,
     exp: scadenza,
   })}.firma-finta`;
 }
 
-function sessioneFinta(email = emailCliente) {
+function sessioneFinta(email = emailCliente, { aal = 'aal1', telefoni = 0 } = {}) {
   const scadenza = Math.floor(adesso.getTime() / 1000) + 3600 * 24 * 365;
   return {
-    access_token: tokenFinto(email),
+    access_token: tokenFinto(email, aal),
     refresh_token: 'rinnovo-finto',
     token_type: 'bearer',
     expires_in: 3600 * 24 * 365,
@@ -1324,6 +1355,7 @@ function sessioneFinta(email = emailCliente) {
       app_metadata: { provider: 'email', providers: ['email'] },
       user_metadata: {},
       identities: [],
+      factors: telefoniCodice.slice(0, telefoni),
       created_at: '2025-03-14T10:00:00Z',
       updated_at: '2026-12-09T08:00:00Z',
     },
@@ -1353,6 +1385,35 @@ const schermate = [
   { nome: 'benvenuto', percorso: '/accesso' },
   { nome: 'accesso-email', percorso: '/accesso/email' },
   { nome: 'accesso-email-errore', percorso: '/accesso/email', azione: accessoSbagliato },
+  // Lo staff con la sola password: un telefono, due (con un codice sbagliato), nessuno.
+  { nome: 'verifica', percorso: '/accesso/verifica', staff: 'barbiere', telefoni: 1 },
+  {
+    nome: 'verifica-due-errore',
+    percorso: '/accesso/verifica',
+    staff: 'proprietario',
+    telefoni: 2,
+    azione: codiciSbagliati,
+  },
+  {
+    nome: 'verifica-telefono-perso',
+    percorso: '/accesso/verifica',
+    staff: 'barbiere',
+    telefoni: 2,
+    azione: telefonoPerso,
+  },
+  {
+    nome: 'verifica-attiva',
+    percorso: '/accesso/verifica',
+    staff: 'barbiere',
+    stato: 'codice-obbligatorio',
+  },
+  {
+    nome: 'verifica-collega',
+    percorso: '/accesso/verifica',
+    staff: 'barbiere',
+    stato: 'codice-obbligatorio',
+    azione: collegaTelefono,
+  },
   { nome: 'registrazione', percorso: '/accesso/registrazione' },
   { nome: 'registrazione-errori', percorso: '/accesso/registrazione', azione: registrazioneVuota },
   {
@@ -2141,6 +2202,44 @@ const schermate = [
     staff: 'proprietario',
     stato: 'attesa',
   },
+  {
+    nome: 'gestionale-accessi-telefono-perso',
+    percorso: `/salone/persona?utente=${personeStaff[1].utente_id}`,
+    staff: 'proprietario',
+    azione: apriTelefonoPerso,
+  },
+  { nome: 'gestionale-codice-spento', percorso: '/salone/codice', staff: 'barbiere' },
+  {
+    nome: 'gestionale-codice-uno',
+    percorso: '/salone/codice',
+    staff: 'proprietario',
+    telefoni: 1,
+    aal: 'aal2',
+  },
+  {
+    nome: 'gestionale-codice-due',
+    percorso: '/salone/codice',
+    staff: 'proprietario',
+    telefoni: 2,
+    aal: 'aal2',
+  },
+  {
+    nome: 'gestionale-codice-togli',
+    percorso: '/salone/codice',
+    staff: 'proprietario',
+    telefoni: 2,
+    aal: 'aal2',
+    azione: apriTogliTelefono,
+  },
+  { nome: 'gestionale-codice-nuovo', percorso: '/salone/codice/nuovo', staff: 'barbiere' },
+  {
+    nome: 'gestionale-codice-nuovo-qr',
+    percorso: '/salone/codice/nuovo',
+    staff: 'proprietario',
+    telefoni: 1,
+    aal: 'aal2',
+    azione: collegaTelefono,
+  },
   { nome: 'gestionale-accessi-nuovo', percorso: '/salone/persona', staff: 'proprietario' },
   {
     nome: 'gestionale-accessi-persona',
@@ -2447,6 +2546,7 @@ const schermate = [
 const rotteSenzaSchermata = {
   '/catalogo': 'catalogo dei componenti, solo in sviluppo: non arriva sul sito né negli store',
   '/prova-carta': 'carta fedeltà da sola per misurarne la fluidità, solo in sviluppo',
+  '/prova-aggiorna': '"Aggiorna l\'app", che sul sito non compare mai: solo in sviluppo',
   '/notifiche':
     'solo sul telefono, dopo il primo accesso: sul sito porta alla Home (T2-03); test in src/__tests__/notifiche/',
 };
@@ -2584,6 +2684,38 @@ async function confermaProprietario(pagina) {
   await pagina.getByRole('radio', { name: /Proprietario/ }).click();
   await pagina.getByRole('button', { name: 'Salva' }).click();
   await pagina.getByText('Sì, dai il ruolo di proprietario').waitFor();
+  await pagina.waitForTimeout(600);
+}
+
+async function codiciSbagliati(pagina) {
+  for (const codice of ['111111', '222222']) {
+    await campo(pagina, 'Codice di 6 cifre').fill(codice);
+    await pagina.locator('[role=alert]:visible').first().waitFor();
+  }
+  await pagina.getByText(/data e ora del telefono/).waitFor();
+  await pagina.waitForTimeout(300);
+}
+
+async function telefonoPerso(pagina) {
+  await pagina.getByRole('button', { name: 'Ho perso il telefono' }).click();
+  await pagina.getByText('Hai perso il telefono?').waitFor();
+  await pagina.waitForTimeout(600);
+}
+
+async function collegaTelefono(pagina) {
+  await pagina.getByRole('button', { name: 'Collega il telefono' }).click();
+  await pagina.locator('[data-testid="chiave-codice"]').waitFor();
+}
+
+async function apriTogliTelefono(pagina) {
+  await pagina.locator('[data-testid="telefono-f2"]').click();
+  await pagina.getByText('Sì, togli il telefono').waitFor();
+  await pagina.waitForTimeout(600);
+}
+
+async function apriTelefonoPerso(pagina) {
+  await pagina.locator('[data-testid="telefono-perso"]').click();
+  await pagina.getByText('Sì, fallo uscire').waitFor();
   await pagina.waitForTimeout(600);
 }
 
@@ -2980,7 +3112,7 @@ function rispondiJson(route, corpo, stato = 200) {
   });
 }
 
-async function backendFinto(contesto, stato, ruolo, inSospeso) {
+async function backendFinto(contesto, stato, ruolo, inSospeso, telefoni = 0) {
   // Negli stati `attesa…` la richiesta resta senza risposta, apposta: la pagina mostra lo skeleton.
   const lasciaInSospeso = (richiesta) => void inSospeso.add(richiesta);
   let confermata = false; // dopo `conferma_giornata` la rilettura trova la giornata confermata
@@ -3055,6 +3187,20 @@ async function backendFinto(contesto, stato, ruolo, inSospeso) {
       }
       return rispondiJson(route, { error_code: 'otp_expired', msg: 'Token has expired' }, 403);
     }
+    // Il codice di accesso dello staff: i telefoni, uno nuovo, un codice sempre sbagliato.
+    if (url.pathname === '/auth/v1/user') {
+      if (stato === 'attesa') return lasciaInSospeso(richiesta);
+      if (stato === 'errore') return rispondiJson(route, { message: 'non disponibile' }, 503);
+      return rispondiJson(route, { id: idCliente, factors: telefoniCodice.slice(0, telefoni) });
+    }
+    if (url.pathname === '/auth/v1/factors') return rispondiJson(route, telefonoNuovo);
+    if (/^\/auth\/v1\/factors\/\w+\/challenge$/.test(url.pathname)) {
+      return rispondiJson(route, { id: 'sfida', type: 'totp', expires_at: 9_999_999_999 });
+    }
+    if (/^\/auth\/v1\/factors\/\w+\/verify$/.test(url.pathname)) {
+      const corpo = { error_code: 'mfa_verification_failed', msg: 'Invalid TOTP code entered' };
+      return rispondiJson(route, corpo, 422);
+    }
     if (url.pathname === '/auth/v1/recover') return rispondiJson(route, {});
     if (url.pathname.startsWith('/auth/v1/')) return rispondiJson(route, {});
 
@@ -3065,6 +3211,11 @@ async function backendFinto(contesto, stato, ruolo, inSospeso) {
     // Il ruolo (mio_ruolo): in caricamento e in errore resta la guardia del gestionale, con lo
     // skeleton o "Riprova"; il cliente non lo aspetta.
     if (url.pathname === '/rest/v1/rpc/mio_ruolo') {
+      if (stato === 'codice-obbligatorio') {
+        return rispondiJson(route, [
+          { proprietario: false, barbiere_id: null, manca_secondo_fattore: true },
+        ]);
+      }
       return rispondiJson(route, [
         staff[ruolo]?.ruolo ?? { proprietario: false, barbiere_id: null },
       ]);
@@ -4108,9 +4259,9 @@ async function main() {
       reducedMotion: 'reduce',
     });
     const inSospeso = new Set(); // richieste lasciate apposta senza risposta (stati `attesa…`)
-    await backendFinto(contesto, schermata.stato, schermata.staff, inSospeso);
+    await backendFinto(contesto, schermata.stato, schermata.staff, inSospeso, schermata.telefoni);
     if (schermata.cliente || schermata.staff) {
-      const sessione = sessioneFinta(staff[schermata.staff]?.email);
+      const sessione = sessioneFinta(staff[schermata.staff]?.email, schermata);
       if (schermata.scaduta) {
         sessione.expires_at = Math.floor(adesso.getTime() / 1000) - 3600;
         await contesto.route(`${backend}/auth/v1/token**`, (r) => rispondiJson(r, {}, 503));

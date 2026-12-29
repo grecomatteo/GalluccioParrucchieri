@@ -3,7 +3,7 @@
   { "tabella": "categorie", "colonne": "id,nome" },
   {
     "tabella": "impostazioni_salone",
-    "colonne": "fuso_orario,indirizzo,citta,telefono,whatsapp,instagram,latitudine,longitudine"
+    "colonne": "fuso_orario,indirizzo,citta,telefono,whatsapp,instagram,latitudine,longitudine,ios_versione_minima,ios_store,android_versione_minima,android_store"
   },
   {
     "tabella": "lavori",

@@ -15,6 +15,7 @@ import {
   verificaCodiceRecupero,
 } from '@/lib/accesso/azioni';
 import { messaggioErrore } from '@/lib/accesso/errori';
+import { superaCodice, telefoniDaChiedere } from '@/lib/accesso/secondo-fattore';
 import { vaiDopoAccesso } from '@/lib/ritorno';
 import {
   emailRicordata,
@@ -39,6 +40,10 @@ jest.mock('@/lib/accesso/azioni', () => ({
   completaRegistrazione: jest.fn(async () => ({ ok: true })),
   nuovaProva: jest.fn(() => 'prova-1'),
   reinviaCodice: jest.fn(async () => ({ ok: true })),
+}));
+jest.mock('@/lib/accesso/secondo-fattore', () => ({
+  telefoniDaChiedere: jest.fn(async () => []),
+  superaCodice: jest.fn(async () => ({ ok: true })),
 }));
 let mockSessione: object | null = null;
 jest.mock('@/lib/sessione', () => ({
@@ -548,6 +553,48 @@ describe('Password dimenticata', () => {
     await waitFor(() => expect(cambiaPassword).toHaveBeenCalledTimes(2));
     expect(verificaCodiceRecupero).toHaveBeenCalledTimes(1);
     expect(vaiDopoAccesso).toHaveBeenCalledTimes(1);
+  });
+
+  it('chi lavora in salone scrive anche il codice di accesso, poi la password si salva', async () => {
+    jest
+      .mocked(telefoniDaChiedere)
+      .mockResolvedValueOnce([{ id: 'f1', nome: 'Telefono principale', dal: '2027-01-03' }]);
+    await render(<PasswordDimenticata />);
+    await compila('Email', 'dario@example.com');
+    await fireEvent.press(screen.getByRole('button', { name: 'Mandami il codice' }));
+    await fireEvent.changeText(await screen.findByLabelText('Codice di 6 cifre'), '123456');
+    await compila('Nuova password', 'nuova2026');
+    await fireEvent.press(screen.getByRole('button', { name: 'Salva la nuova password' }));
+
+    // Auth rifiuterebbe la password: prima il codice dell'app.
+    expect(await screen.findByText('Il tuo codice.')).toBeOnTheScreen();
+    expect(cambiaPassword).not.toHaveBeenCalled();
+    await fireEvent.changeText(screen.getByLabelText('Codice di 6 cifre'), '654321');
+    await waitFor(() => expect(cambiaPassword).toHaveBeenCalledWith('nuova2026'));
+    expect(superaCodice).toHaveBeenCalledWith('f1', '654321');
+    await waitFor(() => expect(vaiDopoAccesso).toHaveBeenCalledTimes(1));
+  });
+
+  it('troppi codici sbagliati mentre si cambia la password: si torna all’accesso', async () => {
+    jest
+      .mocked(telefoniDaChiedere)
+      .mockResolvedValueOnce([{ id: 'f1', nome: 'Telefono principale', dal: '2027-01-03' }]);
+    jest.mocked(superaCodice).mockResolvedValueOnce({ ok: false, messaggio: 'x', uscito: true });
+    await render(<PasswordDimenticata />);
+    await compila('Email', 'dario@example.com');
+    await fireEvent.press(screen.getByRole('button', { name: 'Mandami il codice' }));
+    await fireEvent.changeText(await screen.findByLabelText('Codice di 6 cifre'), '123456');
+    await compila('Nuova password', 'nuova2026');
+    await fireEvent.press(screen.getByRole('button', { name: 'Salva la nuova password' }));
+    await screen.findByText('Il tuo codice.');
+    await fireEvent.changeText(screen.getByLabelText('Codice di 6 cifre'), '000000');
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith({
+        pathname: '/accesso',
+        params: { motivo: 'sessione' },
+      }),
+    );
+    expect(cambiaPassword).not.toHaveBeenCalled();
   });
 
   it('un codice sbagliato resta sotto le caselle e non salva la password', async () => {

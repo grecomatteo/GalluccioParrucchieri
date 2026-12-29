@@ -76,6 +76,8 @@ export const chiaviGestionale = {
     ['gestionale', idUtente, 'chiusure', 'festivita', anno] as const,
   /** Chi può entrare: lo staff con le email, e le schede dei barbieri da collegare. */
   accessi: (idUtente: string) => ['gestionale', idUtente, 'accessi'] as const,
+  /** I telefoni che danno il codice di accesso a chi è entrato. */
+  telefoni: (idUtente: string) => ['gestionale', idUtente, 'telefoni'] as const,
   /** Le foto dei lavori, a pagine (anche quelle nascoste ai clienti). */
   lavori: (idUtente: string) => ['gestionale', idUtente, 'lavori'] as const,
   /** I prodotti della vetrina, anche nascosti, nel loro ordine. */
