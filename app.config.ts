@@ -44,7 +44,7 @@ const idProgetto = process.env.EAS_PROJECT_ID;
 const config: ExpoConfig = {
   name: 'Galluccio Parrucchieri',
   slug: 'galluccio-parrucchieri',
-  version: '0.5.1',
+  version: '0.5.2',
   runtimeVersion: { policy: 'fingerprint' },
   updates: idProgetto
     ? {

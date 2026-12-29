@@ -81,7 +81,7 @@ Due controlli sono obbligatori per la protezione di `main`:
 | Aspetto (detector unslop)     | se la PR tocca codice o configurazione                          |
 | Database (due job)            | come Verify, ma non se la PR tocca solo l'app o solo il postino |
 | Postino                       | come Verify, ma non se la PR tocca solo l'app                   |
-| Schermate (sei job)           | come Verify, ma non se la PR tocca solo il backend              |
+| Schermate (otto job)          | come Verify, ma non se la PR tocca solo il backend              |
 | Controllo leggero (documenti) | se la PR tocca solo documenti, design o skill                   |
 | Configurazione Renovate       | se la PR cambia `renovate.json`                                 |
 

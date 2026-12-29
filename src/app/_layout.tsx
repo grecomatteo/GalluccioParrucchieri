@@ -27,6 +27,7 @@ void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 // Intestazione delle pagine fuori dal menu (informativa, termini) nei colori del tema.
 const paginaLegale = {
+  headerShown: true,
   // Aperta da un collegamento (per esempio dalla scheda dello store) è l'unica pagina della pila:
   // la freccia porta alla Home.
   header: () => (
@@ -78,37 +79,24 @@ export default function RootLayout() {
                     <SeguiSchermata />
                     {/* Registrazione del telefono e tocco sulle notifiche (sul sito niente). */}
                     <GestoreNotifiche />
-                    <Stack screenLayout={areaPrincipale}>
-                      <Stack.Screen name="(cliente)" options={{ headerShown: false }} />
+                    {/* Senza barra in alto se la pagina non la dichiara. Va detto qui: sul sito,
+                    finché il pezzo della pagina si scarica, le sue opzioni non si conoscono e in
+                    alto si leggerebbe il nome della rotta ("accesso/email"). */}
+                    <Stack screenLayout={areaPrincipale} screenOptions={{ headerShown: false }}>
+                      <Stack.Screen name="(cliente)" />
                       {/* Il gestionale, solo per chi ha un ruolo (src/lib/ruolo/guardie.tsx). */}
                       <Stack.Screen
                         name="(gestionale)"
                         // Senza animazione: dentro c'è un'altra pila, che su iPhone montata a metà
                         // di un'animazione può restare vuota (0.3.0-P26).
-                        options={{ headerShown: false, animation: 'none' }}
+                        options={{ animation: 'none' }}
                       />
                       {/* Un solo elenco degli appuntamenti nella pila: un doppio tocco su "I tuoi
                       appuntamenti" non ne apre due uno sopra l'altro. */}
-                      <Stack.Screen
-                        name="appuntamenti"
-                        dangerouslySingular
-                        options={{ headerShown: false }}
-                      />
-                      <Stack.Screen
-                        name="i-tuoi-avvisi"
-                        dangerouslySingular
-                        options={{ headerShown: false }}
-                      />
-                      <Stack.Screen
-                        name="lavori"
-                        dangerouslySingular
-                        options={{ headerShown: false }}
-                      />
-                      <Stack.Screen
-                        name="vetrina"
-                        dangerouslySingular
-                        options={{ headerShown: false }}
-                      />
+                      <Stack.Screen name="appuntamenti" dangerouslySingular />
+                      <Stack.Screen name="i-tuoi-avvisi" dangerouslySingular />
+                      <Stack.Screen name="lavori" dangerouslySingular />
+                      <Stack.Screen name="vetrina" dangerouslySingular />
                       <Stack.Screen
                         name="informativa"
                         options={{
@@ -125,19 +113,13 @@ export default function RootLayout() {
                       />
                       <Stack.Screen
                         name="disiscrizione"
-                        options={{ headerShown: false, title: 'Offerte e sorprese' }}
+                        options={{ title: 'Offerte e sorprese' }}
                       />
                       {/* "Ti avvisiamo noi" dopo il primo accesso. Il gesto indietro di iPhone resta:
                       vale "Non ora" (la schermata lo segna come vista). */}
-                      <Stack.Screen
-                        name="notifiche"
-                        options={{ headerShown: false, title: 'Notifiche' }}
-                      />
-                      <Stack.Screen name="(sviluppo)" options={{ headerShown: false }} />
-                      <Stack.Screen
-                        name="+not-found"
-                        options={{ headerShown: false, title: 'Pagina non trovata' }}
-                      />
+                      <Stack.Screen name="notifiche" options={{ title: 'Notifiche' }} />
+                      <Stack.Screen name="(sviluppo)" />
+                      <Stack.Screen name="+not-found" options={{ title: 'Pagina non trovata' }} />
                     </Stack>
                   </ControlloVersione>
                 ) : null}

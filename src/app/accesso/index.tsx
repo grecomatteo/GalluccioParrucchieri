@@ -24,7 +24,7 @@ import { metadatiNascosti } from '@/lib/navigazione/metadati';
 import { useEsciDallAccesso } from '@/lib/navigazione/dopo-accesso';
 import { dimenticaRitorno, vaiDopoAccesso } from '@/lib/ritorno';
 import { useSessione } from '@/lib/sessione';
-import { tema, useLarghezza } from '@/theme';
+import { tema, useLarghezza, usePaginaMontata } from '@/theme';
 
 type ModoInCorso = 'apple' | 'google' | null;
 
@@ -108,7 +108,10 @@ export default function Benvenuto() {
   const soloEmail = !provider.apple && !provider.google;
 
   // Mandati qui da una schermata la cui sessione è finita (src/lib/accesso/uscita.ts).
-  const perche = !sessione && motivo ? motiviDiUscita[motivo] : undefined;
+  // Questo e l'errore di ritorno, sul sito, solo a pagina montata: l'HTML statico non sa cosa c'è
+  // nell'indirizzo (errore 418).
+  const montata = usePaginaMontata();
+  const perche = montata && !sessione && motivo ? motiviDiUscita[motivo] : undefined;
 
   return (
     <>
@@ -202,7 +205,7 @@ export default function Benvenuto() {
                       </View>
                     </>
                   )}
-                  {errore ? <AvvisoInLinea>{errore}</AvvisoInLinea> : null}
+                  {montata && errore ? <AvvisoInLinea>{errore}</AvvisoInLinea> : null}
                 </>
               ) : (
                 <AvvisoInLinea>
