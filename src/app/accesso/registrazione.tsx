@@ -194,20 +194,21 @@ export default function Registrazione() {
         />
         <View style={{ gap: tema.spazio.xs }}>
           <Casella
-            etichetta="Ho letto l'informativa sulla privacy e accetto i termini."
+            etichetta="Accetto i termini."
             selezionata={dati.accettaTermini}
             onCambia={cambia('accettaTermini')}
             idErrore={errori.accettaTermini ? idErroreTermini : undefined}
           />
-          {/* I testi si aprono da qui prima di spuntare (pagine pubbliche). */}
+          {/* Si accettano solo i termini: l'informativa si mostra (GDPR, art. 13). I testi si aprono
+              da qui prima di spuntare (pagine pubbliche). */}
           <Testo stile="secondario" style={{ paddingLeft: latoCasella + tema.spazio.s }}>
-            Leggi l&apos;
-            <Link href="/informativa" style={stileCollegamento}>
-              informativa
-            </Link>{' '}
-            e i{' '}
+            Leggi i{' '}
             <Link href="/termini" style={stileCollegamento}>
               termini
+            </Link>
+            . Come usiamo i tuoi dati è scritto nell&apos;
+            <Link href="/informativa" style={stileCollegamento}>
+              informativa
             </Link>
             .
           </Testo>
@@ -216,11 +217,17 @@ export default function Registrazione() {
           ) : null}
         </View>
         {/* Consenso facoltativo e separato, mai spuntato in partenza (decisione F1-12). */}
-        <Casella
-          etichetta={testoRegistrazione.casella}
-          selezionata={dati.consensoPromozioni}
-          onCambia={cambia('consensoPromozioni')}
-        />
+        <View style={{ gap: tema.spazio.xs }}>
+          <Casella
+            etichetta={testoRegistrazione.casella}
+            selezionata={dati.consensoPromozioni}
+            onCambia={cambia('consensoPromozioni')}
+          />
+          {/* Che si può smettere si dice prima del sì (GDPR, art. 7.3): fa parte del testo accettato. */}
+          <Testo stile="secondario" style={{ paddingLeft: latoCasella + tema.spazio.s }}>
+            {testoRegistrazione.nota}
+          </Testo>
+        </View>
       </SchermataModulo>
     </>
   );

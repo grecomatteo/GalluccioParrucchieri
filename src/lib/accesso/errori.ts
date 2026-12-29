@@ -1,6 +1,8 @@
 // Traduce gli errori di Supabase (Auth, database) in frasi per il cliente.
 // Mai dettagli tecnici a schermo: quelli restano nei log.
 
+import { erroreEtaMinima } from './validazione';
+
 type ErroreLike =
   { code?: unknown; hint?: unknown; message?: unknown; name?: unknown } | null | undefined;
 
@@ -37,6 +39,7 @@ const PRENOTAZIONE: Record<string, string> = {
   non_trovato: 'Appuntamento non trovato.',
   non_annullabile: 'Questo appuntamento non si può più disdire.',
   oltre_limite: 'Manca troppo poco: chiama o scrivi al salone.',
+  eta_minima: erroreEtaMinima,
   ultimo_proprietario: "Sei l'unico proprietario: prima dai il ruolo a un'altra persona.",
 };
 

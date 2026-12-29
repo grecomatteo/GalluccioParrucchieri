@@ -217,11 +217,36 @@ describe('Registrazione', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Crea account' }));
 
     expect(await screen.findByText('Scrivi il tuo nome.')).toBeOnTheScreen();
-    expect(screen.getByText(/letto l'informativa e accetta i termini/)).toBeOnTheScreen();
+    expect(screen.getByText('Per registrarti accetta i termini.')).toBeOnTheScreen();
     // La data vuota non è un errore.
     expect(screen.queryByText(/GG\/MM\/AAAA, oppure/)).toBeNull();
     expect(registrati).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Crea account' })).toBeEnabled();
+  });
+
+  it('con meno di 14 anni non crea l’account e dice come prenotare', async () => {
+    await render(<Registrazione />);
+
+    await compila('Nome', 'Anna');
+    await compila('Cognome', 'Rossi');
+    await compila('Email', 'anna@example.com');
+    await compila('Password', 'forbici2026');
+    await compila('Data di nascita', `01/01/${new Date().getFullYear() - 10}`);
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Accetto i termini.' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Crea account' }));
+
+    expect(await screen.findByText(/almeno 14 anni. Puoi prenotare in salone/)).toBeOnTheScreen();
+    expect(registrati).not.toHaveBeenCalled();
+  });
+
+  it('accetta solo i termini, e dice prima del sì che dalle offerte si esce', async () => {
+    await render(<Registrazione />);
+
+    expect(screen.getByRole('checkbox', { name: 'Accetto i termini.' })).toBeOnTheScreen();
+    expect(screen.queryByText(/[Hh]o letto/)).toBeNull();
+    expect(
+      screen.getByText('Puoi smettere quando vuoi, dal profilo o da ogni email.'),
+    ).toBeOnTheScreen();
   });
 
   it('l’errore di un campo sparisce appena lo si corregge', async () => {
@@ -244,7 +269,7 @@ describe('Registrazione', () => {
     await compila('Password', 'forbici2026');
     await fireEvent.press(
       screen.getByRole('checkbox', {
-        name: "Ho letto l'informativa sulla privacy e accetto i termini.",
+        name: 'Accetto i termini.',
       }),
     );
     await fireEvent.press(screen.getByRole('button', { name: 'Crea account' }));
@@ -305,7 +330,7 @@ describe('Registrazione', () => {
     await compila('Cognome', 'Rossi');
     await compila('Email', 'anna@example.com');
     await compila('Password', 'forbici2026');
-    await fireEvent.press(screen.getByRole('checkbox', { name: /accetto i termini/ }));
+    await fireEvent.press(screen.getByRole('checkbox', { name: /accetto i termini/i }));
     await fireEvent.press(screen.getByRole('button', { name: 'Crea account' }));
 
     expect(await screen.findByText(/già registrata/)).toBeOnTheScreen();

@@ -456,11 +456,7 @@ export function Catalogo() {
       </Sezione>
 
       <Sezione nome="Controlli">
-        <Casella
-          etichetta="Ho letto l'informativa sulla privacy"
-          selezionata={privacy}
-          onCambia={setPrivacy}
-        />
+        <Casella etichetta="Accetto i termini." selezionata={privacy} onCambia={setPrivacy} />
         <Casella etichetta="Casella disattivata" selezionata onCambia={nulla} disattivata />
         <Interruttore
           etichetta="Promemoria"

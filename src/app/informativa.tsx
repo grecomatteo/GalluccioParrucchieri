@@ -23,7 +23,7 @@ export default function Informativa() {
       <SezioneLegale
         titolo="Quali dati"
         paragrafi={[
-          'Per il tuo account: nome, cognome, email e, se li indichi, la data di nascita e il numero di telefono, che non sono obbligatori. Se entri con Google o Apple, il nome e l’email che ci passano loro.',
+          'Per il tuo account: nome, cognome, email e, se li indichi, la data di nascita e il numero di telefono, che non sono obbligatori. Se entri con Google o Apple, il nome, l’email e il codice del tuo account che ci passano loro; la foto del profilo non la teniamo.',
           'Per gli appuntamenti: servizio, barbiere, giorno, ora, prezzo e stato, e se un appuntamento è stato spostato o disdetto, da chi e quando.',
           'Se hai un appuntamento fisso: ogni quante settimane, giorno, ora, servizio, barbiere e fino a quando.',
           'Per la carta fedeltà: il numero della carta, i timbri presi, aggiunti o tolti con la data, e gli sconti guadagnati e usati. Non teniamo importi né prodotti.',
@@ -39,7 +39,7 @@ export default function Informativa() {
         paragrafi={[
           'Per gestire il tuo account e i tuoi appuntamenti, e per mandarti i messaggi su di essi: conferme, spostamenti, disdette, promemoria e avvisi del salone, sul telefono o per email se non ricevi le notifiche, e l’email che ti avvisa prima di eliminare un account non usato da quasi due anni. Fanno parte del servizio, non sono pubblicità; i promemoria si spengono dal profilo. Per proteggere gli orari degli altri clienti contiamo quante prenotazioni e quanti spostamenti fai in un giorno, usando solo le date degli appuntamenti.',
           'Per contare i tagli della carta fedeltà e darti lo sconto quando è piena. Quando si riempie te lo diciamo con una notifica, che puoi spegnere dal profilo. Fa parte del servizio: non usiamo la carta per pubblicità né per studiare le tue abitudini.',
-          'Offerte e sorprese dal salone, via email o notifica, solo se lo scegli tu: tra queste gli auguri nel giorno del tuo compleanno, se ci hai dato la data di nascita, e del tuo onomastico, che ricaviamo dal nome. La data di nascita serve solo a questo, a non mandare offerte a chi ha meno di 14 anni e a non mandare avvisi in base agli appuntamenti a chi ne ha meno di 18.',
+          'Offerte e sorprese dal salone, via email o notifica, solo se lo scegli tu: tra queste gli auguri nel giorno del tuo compleanno, se ci hai dato la data di nascita, e del tuo onomastico, che ricaviamo dal nome. La data di nascita serve solo a questo, a non aprire un account e non mandare offerte a chi ha meno di 14 anni e a non mandare avvisi in base agli appuntamenti a chi ne ha meno di 18.',
           'Avvisi in base ai tuoi appuntamenti, solo se li scegli tu con una seconda spunta nel profilo, separata dalla prima e facoltativa: il salone può scegliere a chi scrivere guardando quando sei venuto e con quale barbiere negli ultimi 12 mesi, per esempio se non ti vede da un po’. Non guardiamo più indietro, e da questo non dipende nient’altro: prenoti e usi l’app allo stesso modo. Sono solo per chi ha almeno 18 anni: lo dichiari quando li accendi, e se la data di nascita che hai scritto dice altro non te li mandiamo.',
           'Puoi cambiare idea quando vuoi: dal profilo, in Notifiche. Se spegni le offerte e sorprese si spengono anche gli avvisi in base ai tuoi appuntamenti. Per smettere del tutto basta anche il collegamento in fondo a ogni email di offerte, senza password. Vale da subito, tranne per un messaggio già in partenza.',
           'Le foto dei tagli servono a far vedere il lavoro del salone, nell’app e sul sito. Se nella foto ti si riconosce, si pubblica solo con il tuo permesso; se hai meno di 18 anni, con quello di tutti e due i genitori. Prima che il salone abbia detto se ti si riconosce, la foto resta sul suo telefono; viene caricata senza la posizione né il modello del telefono.',
@@ -56,7 +56,7 @@ export default function Informativa() {
       <SezioneLegale
         titolo="Per quanto tempo"
         paragrafi={[
-          'I dati dell’account e lo storico degli appuntamenti finché hai l’account. Quando lo elimini, gli appuntamenti restano solo come dato anonimo per le statistiche del salone, senza nome né telefono.',
+          'I dati dell’account e lo storico degli appuntamenti finché hai l’account. Quando lo elimini, gli appuntamenti restano per le statistiche del salone con giorno, ora, servizio, barbiere e prezzo, senza niente che dica chi sei.',
           'Se per 24 mesi non usi l’app e non hai appuntamenti, l’account si elimina come se lo facessi tu. Circa un mese prima ti scriviamo un’email con la data: se rientri entro quel giorno, l’account resta. Se il tuo indirizzo email non è mai stato confermato o non esiste più, l’account si elimina alla stessa scadenza senza avviso.',
           'Se non hai l’app, il salone tiene nome, telefono e appuntamenti fino a 24 mesi dopo l’ultimo appuntamento o l’ultima volta che hai usato la carta fedeltà, o meno se chiedi di toglierli. Un appuntamento fisso si cancella entro 24 mesi dalla fine; il registro di chi ha spostato o annullato un appuntamento, e di chi in salone ti ha dato timbri o sconti, dopo 24 mesi.',
           'La storia delle tue scelte sulle offerte e sorprese quanto il tuo account.',
@@ -69,7 +69,7 @@ export default function Informativa() {
       <SezioneLegale
         titolo="Età minima"
         paragrafi={[
-          'Per creare un account e scegliere di ricevere offerte e sorprese devi avere almeno 14 anni, l’età da cui in Italia si può acconsentire da soli ai servizi online.',
+          'Per creare un account e scegliere di ricevere offerte e sorprese devi avere almeno 14 anni, l’età da cui in Italia si può acconsentire da soli ai servizi online. Se la data di nascita che scrivi dice di meno, l’account non si apre.',
         ]}
       />
       <SezioneLegale
@@ -86,7 +86,7 @@ export default function Informativa() {
       <SezioneLegale
         titolo="I tuoi diritti"
         paragrafi={[
-          'Dal profilo puoi vedere e correggere i tuoi dati, scaricarli in un file e cancellare l’account. Hai anche diritto di limitare il trattamento o di opporti, e di revocare in ogni momento il consenso a offerte e sorprese e quello agli avvisi in base ai tuoi appuntamenti. Per ogni richiesta puoi scrivere al salone; puoi anche rivolgerti al Garante per la protezione dei dati personali.',
+          'Dal profilo puoi vedere e correggere i tuoi dati, scaricarli in un file e cancellare l’account. L’email dal profilo si vede ma non si cambia: per correggerla scrivi al salone. Hai anche diritto di limitare il trattamento o di opporti, e di revocare in ogni momento il consenso a offerte e sorprese e quello agli avvisi in base ai tuoi appuntamenti. Per ogni richiesta puoi scrivere al salone; puoi anche rivolgerti al Garante per la protezione dei dati personali.',
         ]}
       />
     </PaginaLegale>

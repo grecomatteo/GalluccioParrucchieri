@@ -47,7 +47,8 @@ function giornoDi(istante: Date, fuso?: string): string {
 }
 
 /**
- * Converte GG/MM/AAAA in AAAA-MM-GG; null se la data non esiste, è dopo oggi o prima del 1900.
+ * Converte GG/MM/AAAA in AAAA-MM-GG; null se la data non esiste, è dopo oggi, prima del 1900 o di
+ * chi non ha ancora 14 anni.
  * "Oggi" è il giorno di calendario del telefono (o del fuso dato), non quello di UTC: a mezzanotte e
  * mezza in Italia è già il giorno dopo.
  */
@@ -57,7 +58,14 @@ export function leggiData(testo: string, oggi: Date = new Date(), fuso?: string)
 }
 
 /** Perché una data di nascita scritta non va bene: per dire al cliente cosa correggere. */
-export type ProblemaData = 'formato' | 'inesistente' | 'futura' | 'troppo-vecchia';
+export type ProblemaData = 'formato' | 'inesistente' | 'futura' | 'troppo-vecchia' | 'sotto-eta';
+
+/** Gli anni che servono per avere un account (T1-11). Il database li ricontrolla (migrazione 0105). */
+export const etaMinima = 14;
+
+/** La stessa frase sotto il campo e quando è il server a rifiutare la data. */
+export const erroreEtaMinima =
+  'Per avere un account servono almeno 14 anni. Puoi prenotare in salone, anche con un genitore.';
 
 function esaminaData(
   testo: string,
@@ -76,7 +84,11 @@ function esaminaData(
   if (anno < 1900) return { problema: 'troppo-vecchia' };
   const iso = `${anno}-${String(mese).padStart(2, '0')}-${String(giorno).padStart(2, '0')}`;
   // Le date AAAA-MM-GG si confrontano anche come testo.
-  return iso > giornoDi(oggi, fuso) ? { problema: 'futura' } : { data: iso };
+  const adesso = giornoDi(oggi, fuso);
+  if (iso > adesso) return { problema: 'futura' };
+  // Chi compie gli anni oggi può; chi è nato il 29 febbraio, dal primo marzo se l'anno non è bisestile.
+  const limite = `${Number(adesso.slice(0, 4)) - etaMinima}${adesso.slice(4)}`;
+  return iso > limite ? { problema: 'sotto-eta' } : { data: iso };
 }
 
 /**
@@ -97,6 +109,7 @@ export function erroreDataNascita(
     inesistente: 'Questa data non esiste: controlla giorno e mese.',
     futura: 'La data di nascita non può essere nel futuro.',
     'troppo-vecchia': "Controlla l'anno di nascita.",
+    'sotto-eta': erroreEtaMinima,
   }[esito.problema];
 }
 
@@ -169,8 +182,7 @@ export function validaRegistrazione(
       ) ?? undefined;
   }
   if (!grezzi.accettaTermini) {
-    errori.accettaTermini =
-      "Per registrarti conferma di aver letto l'informativa e accetta i termini.";
+    errori.accettaTermini = 'Per registrarti accetta i termini.';
   }
 
   if (Object.keys(errori).length > 0) return { dati: null, errori };

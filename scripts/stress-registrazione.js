@@ -125,6 +125,70 @@ async function registrazioneConAuth({ query, q, verifica }) {
       'dieci registrazioni insieme da Auth: tutte con il profilo e senza dati nell’account',
       `sbagliate ${sbagliati}`,
     );
+
+    // 5. Sotto i 14 anni Auth non crea l'account, neanche con tante richieste insieme (0105).
+    const anno = new Date().getFullYear() - 10;
+    const bambini = Array.from(
+      { length: 5 },
+      () => `bimbo-${randomUUID().slice(0, 8)}@stress.test`,
+    );
+    const esiti = await Promise.allSettled(
+      bambini.map((email) =>
+        chiama('POST', '/admin/users', admin, {
+          email,
+          password: PASSWORD,
+          email_confirm: true,
+          user_metadata: { nome: 'Bimbo', data_nascita: `${anno}-01-01` },
+        }).then((u) => creati.push(u.id)),
+      ),
+    );
+    const rimasti = query(
+      `select count(*) from auth.users where email in (${bambini.map(q).join(',')})`,
+    )[0];
+    verifica(
+      esiti.every((e) => e.status === 'rejected') && rimasti === '0',
+      'sotto i 14 anni Auth non crea l’account e non resta niente',
+      `creati ${rimasti}, esiti ${esiti.map((e) => e.status).join(', ')}`,
+    );
+
+    // 6. La foto che manda Google non resta nell'account (0105). Il gettone si prova con la password:
+    // quello di un accesso appena fatto con Google ha ancora la foto, fino al primo rinnovo.
+    const conFoto = `foto-${randomUUID().slice(0, 8)}@stress.test`;
+    const google = await chiama('POST', '/admin/users', admin, {
+      email: conFoto,
+      password: PASSWORD,
+      email_confirm: true,
+      user_metadata: {
+        given_name: 'Foto',
+        full_name: 'Foto Stress',
+        picture: 'https://example.com/a.png',
+        avatar_url: 'https://example.com/a.png',
+      },
+    });
+    creati.push(google.id);
+    const dentro = await chiama(
+      'POST',
+      '/token?grant_type=password',
+      { apikey: stack.ANON_KEY, 'content-type': 'application/json' },
+      { email: conFoto, password: PASSWORD },
+    );
+    const nelToken =
+      JSON.parse(Buffer.from(dentro.access_token.split('.')[1], 'base64url').toString())
+        .user_metadata ?? {};
+    const senzaFoto = (m) => !!m && !('picture' in m) && !('avatar_url' in m);
+    const identita = JSON.parse(
+      query(
+        `select coalesce(jsonb_agg(identity_data), '[]') from auth.identities where user_id = ${q(google.id)}`,
+      )[0],
+    );
+    verifica(
+      senzaFoto(metadati(google.id)) &&
+        metadati(google.id).full_name === 'Foto Stress' &&
+        senzaFoto(nelToken) &&
+        identita.every(senzaFoto),
+      'la foto del profilo non resta nell’account né nell’identità, e i gettoni dopo non la hanno; il nome sì',
+      `account ${JSON.stringify(metadati(google.id))}, token ${JSON.stringify(nelToken)}, identità ${JSON.stringify(identita)}`,
+    );
   } finally {
     if (creati.length) {
       const elenco = creati.map(q).join(',');

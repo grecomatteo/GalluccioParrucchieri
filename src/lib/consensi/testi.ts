@@ -15,6 +15,10 @@ export const testiConsensi = {
       descrizione:
         'Dal salone, via email o notifica. Gli avvisi sugli appuntamenti arrivano comunque.',
     },
+    3: {
+      casella: 'Voglio ricevere offerte e sorprese dal salone, via email o notifica.',
+      nota: 'Puoi smettere quando vuoi, dal profilo o da ogni email.',
+    },
   },
   abitudini: {
     1: {
@@ -39,7 +43,7 @@ export const testiConsensi = {
 /** La versione mostrata in ogni punto dell'app. */
 export const versioneInUso = {
   /** La casella "offerte e sorprese" della registrazione. */
-  registrazione: 1,
+  registrazione: 3,
   /** I due interruttori di "Notifiche". */
   promozioni: 2,
   abitudini: 3,
