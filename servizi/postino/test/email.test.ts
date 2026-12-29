@@ -73,6 +73,42 @@ test('niente tracciamento (T5-16): nessuna immagine da scaricare, collegamenti s
   }
 });
 
+test("il pulsante apre proprio quell'appuntamento, l'elenco per i fissi, Prenota per gli annullati", () => {
+  const id = '7d0c3c4e-0000-4000-8000-000000000001';
+  const attesi: Partial<Record<(typeof TIPI_NOTIFICA)[number], [string, string]>> = {
+    confermata: ['Sposta o disdici', `/appuntamenti/${id}`],
+    spostata: ['Sposta o disdici', `/appuntamenti/${id}`],
+    modificata_dal_salone: ['Sposta o disdici', `/appuntamenti/${id}`],
+    disdetta: ['Prenota', '/prenota'],
+    annullata_dal_salone: ['Prenota', '/prenota'],
+    annullata_per_chiusura: ['Prenota', '/prenota'],
+    serie_creata: ['I tuoi appuntamenti', '/appuntamenti'],
+    serie_cambiata: ['I tuoi appuntamenti', '/appuntamenti'],
+    serie_fermata: ['Prenota', '/prenota'],
+  };
+  for (const [tipo, [nome, dove]] of Object.entries(attesi)) {
+    const messaggio = n({ tipo: tipo as (typeof TIPI_NOTIFICA)[number] });
+    // La barra in fondo all'indirizzo del sito non raddoppia.
+    const e = componiEmail(messaggio, { ...CONFIG, sito: `${CONFIG.sito}/` }, ADESSO);
+    assert.ok(e.html.includes(`<a href="${CONFIG.sito}${dove}"`), tipo);
+    assert.ok(e.html.includes(`>${nome}</a>`), tipo);
+    assert.ok(e.testo.includes(`\n${nome}: ${CONFIG.sito}${dove}\n`), tipo);
+    // Senza il sito niente pulsante, e il testo dice cosa fare.
+    const senza = componiEmail(messaggio, { ...CONFIG, sito: null }, ADESSO);
+    assert.doesNotMatch(senza.html, /href="(?!tel:)/, tipo);
+    assert.match(senza.testo, /app|chiamaci/, tipo);
+  }
+});
+
+test('il telefono del salone si tocca; uno senza cifre non si mostra', () => {
+  const con = (telefono: string) =>
+    componiEmail(n({ salone: { indirizzo: null, citta: 'Bari', telefono } }), CONFIG, ADESSO);
+  const e = con('+39 080 123-4567');
+  assert.match(e.html, /<br><a href="tel:\+390801234567"[^>]*>\+39 080 123-4567<\/a>/);
+  assert.match(e.testo, /\nTelefono \+39 080 123-4567\n/);
+  assert.doesNotMatch(con('"><script>').html + con('-').html, /tel:|<script>/);
+});
+
 test('ogni tipo ha il suo testo; .ics che aggiunge per conferme e modifiche, che toglie per disdette e annullamenti', () => {
   const aggiunge = ['confermata', 'spostata', 'modificata_dal_salone'];
   const toglie = ['disdetta', 'annullata_dal_salone', 'annullata_per_chiusura'];
@@ -116,7 +152,7 @@ test('contatti del salone mancanti: niente righe vuote, niente "null"', () => {
   );
   assert.doesNotMatch(e.testo + e.html + (e.ics ?? ''), /null|undefined/);
   assert.doesNotMatch(e.ics ?? '', /LOCATION/);
-  assert.match(e.testo, /usa l'app\./);
+  assert.match(e.testo, /Per spostarla o disdirla usa l'app\. In allegato/);
 });
 
 test('senza indirizzo email non si compone niente', () => {

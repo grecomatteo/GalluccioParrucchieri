@@ -1,6 +1,7 @@
 import {
   annullaAppuntamento,
   appuntamentoCheBlocca,
+  appuntamentoNuovo,
   dividiAppuntamenti,
   leggiMieiAppuntamenti,
   modificabile,
@@ -65,6 +66,19 @@ describe('miei appuntamenti', () => {
       'rpc:miei_appuntamenti': { data: [riga({ inizio: 'boh' })], error: null },
     });
     await expect(leggiMieiAppuntamenti(client)).rejects.toThrow('illeggibili');
+  });
+
+  it('quello nuovo: segue tutti gli spostamenti e non si perde con dati rovinati', () => {
+    const a = (id: string, sostituisceId: string | null = null) =>
+      ({ id, sostituisceId }) as Appuntamento;
+    const miei = [a('c', 'b'), a('solo'), a('b', 'a'), a('a')];
+    expect(appuntamentoNuovo({ id: 'a' }, miei)?.id).toBe('c');
+    expect(appuntamentoNuovo({ id: 'b' }, miei)?.id).toBe('c');
+    expect(appuntamentoNuovo({ id: 'solo' }, miei)).toBeNull();
+    expect(appuntamentoNuovo({ id: 'a' }, [])).toBeNull();
+    // In tondo: si ferma, e non torna mai a quello di partenza.
+    expect(appuntamentoNuovo({ id: 'x' }, [a('x', 'y'), a('y', 'x')])?.id).toBe('y');
+    expect(appuntamentoNuovo({ id: 'x' }, [a('x', 'x')])).toBeNull();
   });
 
   it('nessun appuntamento è un elenco vuoto', async () => {

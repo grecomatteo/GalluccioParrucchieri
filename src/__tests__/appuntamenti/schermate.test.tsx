@@ -741,6 +741,32 @@ describe('dettaglio e disdetta', () => {
     const { Contenitore } = prepara();
     await render(<Appuntamento />, { wrapper: Contenitore });
     expect(await screen.findByTestId('stato')).toHaveTextContent('Spostato');
+    // Qui il nuovo non è tra i suoi: almeno l'elenco, mai un vicolo cieco.
+    expect(screen.getByTestId('vedi-nuovo')).toHaveTextContent('I tuoi appuntamenti');
+  });
+
+  it('dall’email della prima conferma si passa a quello che vale adesso, anche dopo due spostamenti', async () => {
+    const TERZO = '99999999-9999-4999-8999-999999999999';
+    parametri({ id: SPOSTATO });
+    const { Contenitore } = prepara({
+      'rpc:miei_appuntamenti': {
+        data: [
+          ...tutti.map((a) => (a.id === DISDETTO ? { ...a, sostituisce_id: SPOSTATO } : a)),
+          app(TERZO, {
+            inizio: '2026-12-22T09:00:00+00:00',
+            fine: '2026-12-22T09:40:00+00:00',
+            sostituisce_id: DISDETTO,
+          }),
+        ],
+        error: null,
+      },
+    });
+    await render(<Appuntamento />, { wrapper: Contenitore });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Vedi quello nuovo' }));
+    expect(router.replace).toHaveBeenCalledWith({
+      pathname: '/appuntamenti/[id]',
+      params: { id: TERZO },
+    });
   });
 
   it('un passato dell’anno scorso, con il barbiere e il servizio disattivati, si legge con l’anno', async () => {
