@@ -374,7 +374,7 @@ Sono in `design/tokens.json` e nel tema (`tema.colori.oroAcceso`, `tema.larghezz
 - **Retro, sconto pronto:** "Sconto pronto", la percentuale e a destra il QR, mai sotto 132 punti di lato, margine bianco compreso. Sotto i 300 punti la frase lascia il posto al QR; dove nemmeno il QR sta sulla carta (il sito con lo zoom al 200%, carta da 155) va sotto. Il codice scritto e il tempo che resta stanno sotto la carta; senza codice il quadrato del QR sparisce e le scritte prendono il suo spazio.
 - **Parole:** "timbro" e "sconto", mai "punto", "premio" o "regalo". Vale ovunque, gestionale compreso; nel codice e nel database il nome resta `premio`.
 - **"Novità dal salone"** sono i messaggi della campanella, **"Notifiche"** quello che arriva sul telefono: "avvisi" lo dice solo il gestionale, dove si scrivono.
-- **Errori**: dicono cosa fare. Senza rete "Controlla la connessione.", con un guasto del server "Il problema è nostro. Riprova tra poco."; "Riprova" sta sul pulsante. Senza rete il messaggio è uno per schermata, non uno per sezione.
+- **Errori**: dicono cosa fare. Senza rete "Controlla la connessione.", con un guasto del server "Il problema è nostro. Riprova tra poco."; "Riprova" sta sul pulsante, e se il problema è nostro sotto c'è l'azione scritta "Segnala il problema". Senza rete il messaggio è uno per schermata, non uno per sezione.
 - **Pagine vuote**: dicono perché sono vuote e cosa ci comparirà.
 - Lo screen reader legge una frase sola: "Carta fedeltà, 8 timbri su 10. Mancano 2 timbri allo sconto."
 

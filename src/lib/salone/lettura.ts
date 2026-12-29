@@ -2,6 +2,7 @@
 // Nessun valore del salone è scritto qui: contatti, orari, barbieri e foto arrivano tutti dal
 // database e si cambiano dal gestionale (o dal database finché il gestionale non c'è).
 import { adessoServer } from '@/lib/orologio';
+import { daRigaVersioni, type VersioneMinima } from '@/lib/versione';
 import type { ClientSupabase } from '@/lib/supabase';
 
 import { daRigaAppuntamento, type ProssimoAppuntamento } from './appuntamento';
@@ -16,6 +17,8 @@ export type DatiSalone = {
    * periodi di orario già applicati (Natale, estate): lo calcola `orari_salone` nel database.
    */
   orari: RigaOrario[];
+  /** La versione dell'app più vecchia che il server accetta ancora su questo telefono (0100). */
+  versione?: VersioneMinima | null;
 };
 
 export type Barbiere = {
@@ -29,7 +32,7 @@ export async function leggiSalone(client: ClientSupabase): Promise<DatiSalone> {
     client
       .from('impostazioni_salone')
       .select(
-        'fuso_orario, indirizzo, citta, telefono, whatsapp, instagram, latitudine, longitudine',
+        'fuso_orario, indirizzo, citta, telefono, whatsapp, instagram, latitudine, longitudine, ios_versione_minima, ios_store, android_versione_minima, android_store',
       )
       .maybeSingle(),
     client.rpc('orari_salone'),
@@ -40,6 +43,7 @@ export async function leggiSalone(client: ClientSupabase): Promise<DatiSalone> {
   return {
     fuso: impostazioni.data.fuso_orario,
     contatti: daRigaContatti(impostazioni.data),
+    versione: daRigaVersioni(impostazioni.data),
     orari: (orari.data ?? []).map(({ giorno_settimana, inizio, fine }) => ({
       giorno_settimana,
       inizio,
