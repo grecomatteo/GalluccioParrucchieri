@@ -108,7 +108,14 @@ async function consensiSottoCarico({ dati, psql, query, come, q, verifica, conta
 
   // 2 bis. La data di nascita cambia (minorenne, maggiorenne, tolta) mentre si accende il secondo
   // consenso (0104). Un testimone salva ogni combinazione sbagliata, anche se dura un istante.
-  query(come(indeciso, "select public.cambia_consenso('promozioni', true, 2::smallint);"));
+  // Si parte da spento: i venti cambi di prima possono lasciarlo acceso con un testo senza dichiarazione.
+  query(
+    come(
+      indeciso,
+      `select public.cambia_consenso('abitudini', false);
+select public.cambia_consenso('promozioni', true, 2::smallint);`,
+    ),
+  );
   alVia = via();
   const nascite = [`date '${new Date().getFullYear() - 15}-01-01'`, 'null', `date '1990-01-01'`];
   const contraddizioni = `select count(*) from public.profili p where p.id = ${q(indeciso)} and p.consenso_abitudini
