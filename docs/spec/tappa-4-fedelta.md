@@ -203,10 +203,10 @@ Il telefono scritto in un profilo non è verificato: lo stesso numero è un sugg
 - **`fine_giornata`**: `private.accoda_promemoria_conferma()`, chiamata dal postino ogni 5 minuti. Per oggi, dopo il più tardi tra `ora_promemoria_conferma` e la fine dell'ultimo appuntamento, se c'è qualcosa da confermare, una riga per ogni proprietario con `avvisi_staff_fine_giornata` accesa. Guarda anche ieri, entro 3 ore dalla fine: un ultimo appuntamento che passa la mezzanotte non fa saltare il promemoria. Notifica ed email. Un solo messaggio per persona e giorno (indice unico). All'invio si scarta se il giorno è già confermato, se la persona non è più proprietario o dopo 3 ore di ritardo. Con il tetto delle email pieno si rinuncia all'email invece di spostarla a domani. I giorni dimenticati li ricorda l'avviso nell'agenda, non altre email.
 - Un messaggio senza appuntamento porta all'app `tipo` e, per la fine giornata, `giornata`. Le app 0.3 ignorano un tipo che non conoscono: il tocco apre l'app e basta.
 
-| Tipo            | Titolo             | Testo                                                                                            |
-| --------------- | ------------------ | ------------------------------------------------------------------------------------------------ |
-| `premio_pronto` | La carta è piena   | Hai completato i 10 timbri. Finché non la usi in salone, i nuovi tagli non danno timbri.         |
-| `fine_giornata` | Chi è venuto oggi? | Hai 12 appuntamenti da confermare. (email: "Da confermare: martedì 12 gennaio 2027", senza nomi) |
+| Tipo            | Titolo             | Testo                                                                                              |
+| --------------- | ------------------ | -------------------------------------------------------------------------------------------------- |
+| `premio_pronto` | La carta è piena   | Hai completato i 10 timbri. Mostrala in salone: finché non la usi, i nuovi tagli non danno timbri. |
+| `fine_giornata` | Chi è venuto oggi? | Hai 12 appuntamenti da confermare. (email: "Da confermare: martedì 12 gennaio 2027", senza nomi)   |
 
 ### 0066 · Impostazioni della carta
 

@@ -19,7 +19,7 @@ import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
 import { CampoDurata, useLarghezzaRegolatore } from '@/components/regolatore';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Etichetta, Testo, Titolo } from '@/components/testo';
+import { Testo, Titoletto, Titolo } from '@/components/testo';
 import {
   barbiereSalvatoDa,
   erroreBarbiere,
@@ -284,7 +284,7 @@ function Modulo({
 
       <View style={{ gap: tema.spazio.s }}>
         <View style={{ gap: tema.spazio.xxs }}>
-          <Etichetta>Servizi che fa</Etichetta>
+          <Titoletto>Servizi che fa</Titoletto>
           <Testo stile="secondario">
             Se ci mette di più o di meno, cambia solo la sua durata: il prezzo resta lo stesso.
           </Testo>
@@ -409,7 +409,7 @@ function FotoDelBarbiere({
           <Avatar nome={nome} foto={foto} misura={tema.misura.avatarGrande} decorativo />
         )}
         <View style={{ flex: 1, gap: tema.spazio.xxs }}>
-          <Etichetta>Foto</Etichetta>
+          <Titoletto>Foto</Titoletto>
           <Testo stile="secondario">
             Quadrata, la vedono i clienti nella Home e quando prenotano.
           </Testo>

@@ -17,7 +17,7 @@ import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
 import { Sezione } from '@/components/salone/chiusure';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Etichetta, Testo, Titolo } from '@/components/testo';
+import { Testo, Titolo } from '@/components/testo';
 import {
   chiusuraFinita,
   collegamentiCliente,
@@ -155,7 +155,6 @@ function Riepilogo({ dati, r }: { dati: OrariDelSalone; r: RiepilogoChiusura }) 
       }
     >
       <View style={{ gap: tema.spazio.xs }}>
-        <Etichetta>{nome === null ? 'Chiusura' : 'Assenza'}</Etichetta>
         <Titolo livello="m">Avvisati.</Titolo>
         <Testo colore="testoSecondario" testID="riepilogo-frase">
           {frase}
@@ -313,9 +312,12 @@ function RigaAnnullato({
   const ora = `${p.ore}:${String(p.minuti).padStart(2, '0')}`;
   const stato = testiStato[a.stato];
   const nome = a.nome ?? 'Cliente';
-  const dettagli = [a.servizio, salone ? a.barbiere : null, a.conApp ? null : 'senza app']
+  const dettagli = [
+    salone ? `${a.servizio} con ${a.barbiere}` : a.servizio,
+    a.conApp ? null : 'senza app',
+  ]
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
   const daChiamare = a.stato === 'da_chiamare';
   const chiama = daChiamare && a.telefono ? collegamentiCliente(a.telefono) : null;
   // Chi è da chiamare ha il numero sotto il nome (anteprima 42), da leggere o dettare anche senza

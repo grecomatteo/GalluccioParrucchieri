@@ -147,7 +147,7 @@ it('dalla scheda: candidato, conferma, doppio tocco, poi la scheda dell’accoun
   expect(await screen.findByTestId('collega-da')).toHaveTextContent(/Piero Amato.*Timbri: 3 di 10/);
   expect(screen.getByTestId('collega-a')).toHaveTextContent(/Franco Pace.*Timbri: 2 di 10/);
   expect(screen.getByTestId('anteprima-collega')).toHaveTextContent(
-    'Appuntamenti, timbri e premi passano sull’account di Franco Pace. La carta passa da 2 a 5 su 10.',
+    'Appuntamenti, timbri e sconti passano sull’account di Franco Pace. La carta passa da 2 a 5 su 10.',
   );
   const si = screen.getByTestId('collega');
   await fireEvent.press(si);
@@ -195,7 +195,7 @@ it('sovrapposti: non cambia niente e si apre l’appuntamento da spostare', asyn
   await apri();
   await scegli();
   await fireEvent.press(await screen.findByTestId('collega'));
-  expect(await screen.findByText('Gio 17 dic · 17:30')).toBeOnTheScreen();
+  expect(await screen.findByText('Gio 17 dic, 17:30')).toBeOnTheScreen();
   expect(
     screen.getByText(
       'Ha due appuntamenti alla stessa ora. Spostane uno e riprova. Non è cambiato niente.',
@@ -337,7 +337,7 @@ it('l’anteprima aspetta i timbri di adesso, non mostra quelli in memoria', asy
   expect(screen.queryByTestId('collega')).toBeNull();
   await act(async () => lascia());
   expect(await screen.findByTestId('anteprima-collega')).toHaveTextContent(
-    /si riempie e il premio è pronto\. 2 timbri in più si perdono/,
+    /si riempie e lo sconto è pronto\. 2 timbri in più si perdono/,
   );
 });
 
@@ -382,11 +382,11 @@ describe('testi', () => {
   it.each([
     [c(0), c(4), 'La carta resta a 4 su 10.'],
     [c(3), c(6), 'La carta passa da 6 a 9 su 10.'],
-    [c(3), c(7), 'La carta si riempie e il premio è pronto.'],
-    [c(4), c(7), 'La carta si riempie e il premio è pronto. 1 timbro in più si perde.'],
+    [c(3), c(7), 'La carta si riempie e lo sconto è pronto.'],
+    [c(4), c(7), 'La carta si riempie e lo sconto è pronto. 1 timbro in più si perde.'],
     [c(2), c(0, 1), 'La sua carta è già piena. 2 timbri si perdono.'],
-    [c(0, 1), c(1), 'Passa anche 1 premio pronto: la carta diventa piena. 1 timbro si perde.'],
-    [c(0, 1), c(0, 1), 'Le due carte sono piene: avrà 2 premi da usare, uno alla volta.'],
+    [c(0, 1), c(1), 'Passa anche 1 sconto pronto: la carta diventa piena. 1 timbro si perde.'],
+    [c(0, 1), c(0, 1), 'Le due carte sono piene: avrà 2 sconti da usare, uno alla volta.'],
   ])('anteprima %#', (scheda, account, atteso) => {
     expect(anteprimaCollega(scheda, account)).toBe(atteso);
   });
@@ -395,7 +395,7 @@ describe('testi', () => {
     expect(
       testoEsitoCollega({ appuntamenti: 1, staccati: 1, timbri: 0, premi: 2, persi: 3 }, 10),
     ).toBe(
-      'È passato 1 appuntamento. 1 del passato era alla stessa ora di un altro e resta senza cliente. La carta è piena, con 2 premi da usare. 3 timbri in più sono andati persi.',
+      'È passato 1 appuntamento. 1 del passato era alla stessa ora di un altro e resta senza cliente. La carta è piena, con 2 sconti da usare. 3 timbri in più sono andati persi.',
     );
   });
 

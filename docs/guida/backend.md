@@ -11,13 +11,13 @@ Come è fatto il backend, dove sta ogni pezzo e come si lavora sul database. Il 
 
 ## Cartelle e file
 
-| Percorso                    | Contenuto                                                                |
-| --------------------------- | ------------------------------------------------------------------------ |
-| `supabase/config.jsonc`     | configurazione dello stack locale (porte, Auth, Storage, servizi attivi) |
-| `supabase/migrations/`      | migrazioni SQL, una per file, applicate in ordine                        |
-| `supabase/tests/aiuti.psql` | aiuti per i test: creare utenti, agire come un utente o come visitatore  |
-| `supabase/tests/database/`  | test pgTAP, un file per area                                             |
-| `scripts/supabase.js`       | lancia la CLI di Supabase del progetto con la telemetria spenta          |
+| Percorso                    | Contenuto                                                                                            |
+| --------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `supabase/config.jsonc`     | configurazione dello stack locale (porte, Auth, Storage, servizi attivi)                             |
+| `supabase/migrations/`      | migrazioni SQL, una per file, applicate in ordine                                                    |
+| `supabase/tests/aiuti.psql` | aiuti per i test: creare utenti, agire come un utente o come visitatore, il prossimo cambio dell'ora |
+| `supabase/tests/database/`  | test pgTAP, un file per area                                                                         |
+| `scripts/supabase.js`       | lancia la CLI di Supabase del progetto con la telemetria spenta                                      |
 
 La CLI di Supabase è una dipendenza di sviluppo con versione bloccata (`supabase` in `package.json`), aggiornata da Renovate. Non serve installarla a parte.
 
@@ -192,6 +192,12 @@ Le foto stanno nel bucket di Storage **`salone-pubblico`**, cartella `barbieri/`
 **Ogni foto nuova ha un nome nuovo** (per esempio un identificativo casuale): Cloudflare tiene in cache i percorsi pubblici e non li svuota da solo, quindi riusare un nome mostrerebbe a lungo la foto vecchia. Il file vecchio si cancella dopo aver aggiornato `foto_percorso` (lo fa il modulo del barbiere nel gestionale appena salvata la riga, e i file che restano orfani li toglie la pulizia all'apertura dell'elenco dei barbieri, dopo un'ora: [gestionale](gestionale.md#barbieri)); una foto tolta è un file cancellato, non solo un percorso vuoto: una foto ancora indicata da un barbiere, da un lavoro o da un prodotto, anche nascosto, non si può cancellare (policy di cancellazione, `private.file_pubblico_in_uso`), così l'app non resta con un'immagine rotta. Lo Storage si fida del tipo dichiarato dal caricamento (`content-type`): chi carica è solo il proprietario, e l'app mostra le foto attraverso la trasformazione delle immagini, che non apre un file che non è un'immagine.
 
 L'app chiede le foto **in misura ridotta** con `/storage/v1/render/image/public/salone-pubblico/<percorso>?width=…&height=…`: la trasformazione (imgproxy) toglie anche i metadati EXIF. È accesa in produzione (`infra/compose.yml`) e in locale (`supabase/config.jsonc`, `image_transformation`).
+
+**Le foto vere dei barbieri** sono ritratti di persone e stanno fuori dalla repo, dove una foto non si cancella più se qualcuno cambia idea. Matteo ha riferito il loro consenso il 28/12/2026 (T3-22). Sono già ritagliate quadrate, con i visi della stessa grandezza e gli occhi alla stessa altezza (al 47% dall'alto), nella cartella del progetto `foto-barbieri/`: un file per barbiere con il nome mostrato nell'app (`luigi-g.webp`, `vincenzo-v.webp`, `vincenzo-i.webp`, `emanuele-i.webp`).
+
+- **In locale**: `npm run db:foto -- <cartella>` (`scripts/foto-barbieri.js`) le carica nello Storage e le mette nelle schede. Si ripete dopo ogni `npm run db:reset`.
+- **Nelle schermate**: `FOTO_BARBIERI=<cartella> npm run schermate`. Senza, come in CI, tre barbieri hanno una foto finta e uno le iniziali.
+- **In produzione**: le carica il proprietario dal gestionale (Salone, Barbieri), prima di aprire ai clienti ([lista dei controlli](produzione.md#controlli-prima-di-aprire-ai-clienti)). Da lì ognuno si cambia o si toglie, e il file vecchio si cancella davvero.
 
 Il bucket lo crea la **migrazione**, così è uguale in locale, in CI e in produzione. In locale `supabase/config.jsonc` lo dichiara di nuovo solo per caricare le foto di prova (`supabase/foto-di-prova/barbieri/`; dalla 0.2.0 il seed non le assegna a nessun barbiere, si collegano a mano per provarle); limiti e tipi devono restare uguali alla migrazione, e la prova di robustezza lo controlla. La tabella `storage.buckets` la crea il servizio Storage: la CLI la prepara già con `db start`, in produzione le migrazioni si lanciano con lo stack avviato (se manca, la 0013 si ferma con un errore chiaro).
 
@@ -643,6 +649,46 @@ Lo staff legge i propri appuntamenti in Google, Apple o Outlook da un indirizzo 
 - **Lock** di chi collega: serratura `calendari:<persona>` → `auth.users` (`key share`) → `ruoli_utente` (`share`), lo stesso ordine di chi elimina l'account.
 - **Prova attraverso il gateway di produzione**: `npm run gateway:prova`, con Envoy e PostgREST nelle versioni di `infra/compose.yml`. Il Supabase locale ha un gateway diverso.
 
+### Versione minima dell'app (migrazione 0100)
+
+Sei colonne di `impostazioni_salone`, tre per telefono (`ios_…` e `android_…`), che l'app legge con i contatti del salone, senza una richiesta in più. Il sito non ha versione minima.
+
+| Colonna                 | Che cosa dice                                                                         |
+| ----------------------- | ------------------------------------------------------------------------------------- |
+| `…_versione_minima`     | sotto questa versione l'app chiede di aggiornare; vuota (di partenza) = nessuna       |
+| `…_versione_pubblicata` | l'ultima versione scaricabile da quello store, dichiarata da chi pubblica             |
+| `…_store`               | la scheda nello store, aperta dal pulsante: solo `apps.apple.com` o `play.google.com` |
+
+- **Un minimo sbagliato chiude fuori tutti**, quindi il database lo rifiuta (`23514`) se è più alto della versione pubblicata, o se mancano la versione pubblicata o l'indirizzo dello store.
+- Le versioni sono tre numeri senza zeri davanti (`1.10.0`), confrontati come numeri: `1.10.0` viene dopo `1.9.0`.
+- Le legge chiunque; dall'app non le cambia nessuno, nemmeno il proprietario (mancano di proposito dai permessi di colonna). Si cambiano dal server: [come si alza](produzione.md#alzare-la-versione-minima-dellapp).
+
+### Registro degli errori dell'app (`private.errori_app`, migrazione 0101)
+
+Quando l'app dice "qualcosa non ha funzionato" lo annota anche qui, per accorgersi dei guasti (T1-16, T6-03). Una riga dice **che cosa** (`codice`), **dove** (`schermata`), `versione` dell'app, `sistema` e `minuto`. Non contiene dati che dicono chi è e non lo colleghiamo a nessuno, ma **non è anonimo**: chi gestisce il server ha anche il registro degli accessi, con email, indirizzo IP e ora, e in un minuto tranquillo o su una schermata dello staff le due righe potrebbero accostarsi. Per questo l'ora è al minuto e, passate le 24 ore che servono a tetti e allarme, la pulizia notturna tiene solo il giorno.
+
+La `versione` è quella **del codice in esecuzione**, che cresce a ogni aggiornamento rapido: con quella nativa un aggiornamento sbagliato non si distinguerebbe dalla build. La versione minima (0100) si confronta invece con quella nativa.
+
+`registra_errore(codice, schermata, versione, sistema)` la chiama chiunque, anche prima di entrare. Vero se annotato, falso oltre i tetti. È a perdere: l'app non aspetta e non riprova.
+
+- **Niente testi liberi.** Codice e schermata sono tipi con un elenco chiuso (`codice_errore_app`, `schermata_app`): un valore diverso è rifiutato (`22P02`). Versione e sistema hanno un formato fisso (`1.0.0`; `web`, `ios 26`, `android 16`, solo il primo numero): il resto è rifiutato con `parametri_non_validi`.
+- **Schermate**: le rotte di `src/app/` senza i gruppi e con il nome del parametro al posto del valore (`/lavori/[id]`). Una schermata nuova si aggiunge con `alter type public.schermata_app add value` nella prima migrazione utile; fino ad allora l'app manda `altra`.
+- **Tetti** (tutti in `private.tetti_errori_app`): 20 al minuto per codice e 60 in tutto; in 24 ore 1.000 per codice, così un guasto che si ripete non toglie posto agli altri, e 5.000 in tutto. Si contano senza lock, quindi tante sessioni insieme possono superarli di qualche riga, ma non si aspettano mai tra loro e non occupano le connessioni che servono a prenotare. Mai per telefono: vorrebbe dire riconoscerlo.
+- **Chi legge**: solo dal server. `private.picco_errori_app(adesso)` risponde alle tre domande dell'[allarme](produzione.md#allarmi): errori degli ultimi 15 minuti, senza `rete` (chi è in galleria non è un guasto); difetti nostri in 24 ore (`avvio`, `schermata_rotta`, `codice`, `risposta_illeggibile`); registro del giorno pieno. `private.pulisci_errori_app()` toglie ogni notte quelli oltre i 30 giorni e riduce al giorno quelli oltre le 24 ore.
+
+| Codice                                                                          | Che cosa è successo                                                                |
+| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `rete`, `tempo_scaduto`                                                         | telefono senza connessione; server che non risponde in tempo                       |
+| `server`, `risposta_illeggibile`                                                | errore del server; risposta arrivata ma con una forma inattesa                     |
+| `permesso_negato`, `rifiuto_inatteso`                                           | il database ha detto no dove l'app non se l'aspettava; rifiuto senza una frase sua |
+| `troppe_richieste`, `accesso`, `sessione`                                       | limite di Auth; errore inatteso entrando; sessione persa o non rinnovata           |
+| `avvio`, `schermata_rotta`, `codice`                                            | l'app non parte; una schermata si è rotta; errore del codice non previsto          |
+| `archivio`, `aggiornamento`                                                     | memoria del telefono; aggiornamento rapido non riuscito                            |
+| `foto`, `fotocamera`, `calendario`, `notifiche`, `scarico_dati`, `collegamento` | la funzione del telefono che non ha risposto                                       |
+| `sconosciuto`                                                                   | nessuno dei precedenti                                                             |
+
+L'app comincia a leggere la versione minima e a scrivere gli errori con la PR 2 della tappa 6.
+
 ### Elenchi lunghi (oltre 1000 righe)
 
 PostgREST restituisce al più 1000 righe per richiesta (`max_rows`: `supabase/config.jsonc` in locale, `PGRST_DB_MAX_ROWS` in `infra/compose.yml`) e oltre **taglia senza errore**: l'app crederebbe di avere tutto (report di prova 0.2.0, P15; revisione R6). Regola: ogni funzione dell'API che restituisce righe, e ogni tabella che l'API legge, ha un limite più basso scritto qui, oppure si legge a pagine, oppure restituisce un JSON solo (che non si taglia). Il test `0028` elenca le funzioni a righe e le tabelle leggibili da `anon` e `authenticated`: una nuova fa fallire il test finché non si aggiunge lì e in questa tabella.
@@ -977,6 +1023,7 @@ Serve **Docker Desktop** acceso (vedi [sviluppo locale](sviluppo-locale.md)).
 | `npm run db:stress`                        | prova di robustezza: sessioni in parallelo, dati casuali, invarianti                                                                  |
 | `node scripts/controllo-push.js database`  | tutte le prove con il database, come l'hook pre-push; le lunghe già passate sugli stessi file e sullo stesso database non si ripetono |
 | `npm run db:migrazione -- nome`            | crea un nuovo file di migrazione vuoto con il timestamp giusto                                                                        |
+| `npm run db:foto -- cartella`              | in locale: mette le foto dei barbieri, un file per nome (`luigi-g.webp`), nello Storage e nelle schede                                |
 | `npm run db:staff -- email ruolo [scheda]` | in locale: rende un account proprietario, barbiere (collegato alla scheda) o `nessuno`                                                |
 
 Con lo stack avviato: Studio (pannello) su <http://127.0.0.1:54323>, API su <http://127.0.0.1:54321>, Postgres su `127.0.0.1:54322` (utente e password `postgres`), email di prova (casella locale che raccoglie tutte le email inviate) su <http://127.0.0.1:54324>. Sono valori solo locali: in produzione nessuno di questi è pubblico.
@@ -1068,6 +1115,7 @@ I test pgTAP girano dentro una transazione sola, quindi non vedono le corse tra 
 | "Tieni" contro cambi d'orario       | con l'orario 9–19 "Tieni" non segna i 4 appuntamenti della pausa; poi un barbiere preme "Tieni" 24 volte mentre il proprietario alterna 12 volte "senza pausa" e "con la pausa": nessuno stallo né errore, e alla fine ogni appuntamento della pausa è tenuto o elencato tra i fuori orario (revisione R1)                                                                                                                                                                                                                                                                                                                                                                        |
 | servizi contro prenotazioni         | per 10 giri il proprietario spegne un servizio (e per altri 10 lo toglie al barbiere) nello stesso istante in cui tre clienti lo prenotano, partendo prima l'uno o gli altri: o si ferma chiedendo conferma (`tocca_appuntamenti`) o nessuna prenotazione entra; mai un appuntamento futuro lasciato senza conferma, nessuno stallo                                                                                                                                                                                                                                                                                                                                               |
 | servizi con lo stesso nome          | dieci sessioni creano insieme lo stesso servizio scritto con maiuscole e spazi diversi: ne nasce uno, le altre nove ricevono `nome_doppio`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| errori dell'app                     | otto sessioni scrivono errori senza fermarsi mentre un cliente prenota: la prenotazione resta sotto i 40 ms, i tetti al minuto tengono (al più una riga in più per sessione), nessuno stallo                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | riordini in parallelo               | per 5 giri otto sessioni riordinano tutti i servizi mentre un'altra ne aggiunge uno: solo `elenco_cambiato`, nessuno stallo, nessun ordine ripetuto                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
 **Misure dei tempi.** Le soglie di tempo (scarico dei dati, query frequenti, orari liberi) si misurano con `scripts/stress-tempi.js`: la query si lancia prima una volta a vuoto, poi si cronometra 7 volte (5 per il caso dei 365 giorni) nella stessa sessione e conta la **mediana**, così un picco isolato non decide l'esito. Le soglie scritte nella tabella sono quelle della specifica sul database locale; in CI (variabile `CI`, che GitHub Actions imposta da solo) valgono il **doppio**, perché i runner condivisi vanno anche a metà velocità da un lancio all'altro (lo stesso codice ha fatto 560 ms e 1.017 ms sul caso dei 365 giorni). I peggioramenti veri trovati finora valevano molto più del doppio (la sottoquery per candidato: da 50 ms a un secondo; la compilazione JIT: più di mezzo secondo a chiamata), quindi il margine non li nasconde. Le soglie scritte senza `soglia()` (5 ms per il tetto delle email e il promemoria di fine giornata, 50 ms per la coda e `miei_appuntamenti`, 1 secondo per gli account inattivi) non raddoppiano. Una misura nuova usa lo stesso modulo; il margine si cambia solo lì (`MARGINE_CI`).

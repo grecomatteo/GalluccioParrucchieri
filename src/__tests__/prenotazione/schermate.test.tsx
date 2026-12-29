@@ -256,7 +256,7 @@ describe('passo 1: il servizio', () => {
   it('se i servizi non si caricano dice di riprovare', async () => {
     const { Contenitore } = prepara({ servizi: { data: null, error: new Error('rete') } });
     await render(<Prenota />, { wrapper: Contenitore });
-    expect(await screen.findByText('Non riesco a caricare, riprova.')).toBeTruthy();
+    expect(await screen.findByText('Il problema è nostro. Riprova tra poco.')).toBeTruthy();
   });
 });
 
@@ -280,7 +280,7 @@ describe('passo 2: barbiere e orario', () => {
       screen.getByRole('radio', { name: 'Giovedì 10 dicembre, 17:30, libero' }),
     );
     expect(screen.getByText('Gio 10 · 17:30')).toBeTruthy();
-    expect(screen.getByText('Sfumatura · Luigi · 40\u00a0min')).toBeTruthy();
+    expect(screen.getByText('Sfumatura con Luigi, 40\u00a0min')).toBeTruthy();
 
     const conferma = screen.getByRole('button', { name: 'Conferma' });
     await fireEvent.press(conferma);
@@ -554,19 +554,19 @@ describe('passo 2: barbiere e orario', () => {
     await render(<Orario />, { wrapper: Contenitore });
     expect(await screen.findByRole('radio', { name: 'Chiunque' })).toBeChecked();
     const dario = await screen.findByRole('button', {
-      name: 'Prendilo: Domani, giovedì · 17:30, con Dario',
+      name: 'Prendilo: Domani alle 17:30, con Dario',
     });
     expect(
-      screen.getByRole('button', { name: 'Prendilo: Domani, giovedì · 9:30, con Luigi' }),
+      screen.getByRole('button', { name: 'Prendilo: Domani alle 9:30, con Luigi' }),
     ).toBeTruthy();
     await fireEvent.press(dario);
-    expect(screen.getByText('Sfumatura · Dario · 40\u00a0min')).toBeTruthy();
+    expect(screen.getByText('Sfumatura con Dario, 40\u00a0min')).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Scegli tu giorno e ora' }));
     expect(
       await screen.findByRole('radio', { name: 'Giovedì 10 dicembre, 2 orari liberi' }),
     ).toBeTruthy();
-    expect(screen.queryByText('Sfumatura · Dario · 40\u00a0min')).toBeNull();
+    expect(screen.queryByText('Sfumatura con Dario, 40\u00a0min')).toBeNull();
   });
 
   it('la durata è quella del barbiere (0040), e con "Chiunque" l’intervallo se cambia', async () => {
@@ -582,15 +582,15 @@ describe('passo 2: barbiere e orario', () => {
     });
     await render(<Orario />, { wrapper: Contenitore });
     await fireEvent.press(
-      await screen.findByRole('button', { name: 'Prendilo: Domani, giovedì · 17:30, con Dario' }),
+      await screen.findByRole('button', { name: 'Prendilo: Domani alle 17:30, con Dario' }),
     );
-    expect(screen.getByText('Sfumatura · Dario · 55\u00a0min')).toBeTruthy();
+    expect(screen.getByText('Sfumatura con Dario, 55\u00a0min')).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Scegli tu giorno e ora' }));
     await fireEvent.press(
       await screen.findByRole('radio', { name: 'Giovedì 10 dicembre, 17:30, libero' }),
     );
-    expect(screen.getByText('Sfumatura · Chiunque · 40\u2013\u206055\u00a0min')).toBeTruthy();
+    expect(screen.getByText('Sfumatura con chiunque, 40\u2013\u206055\u00a0min')).toBeTruthy();
   });
 
   it('cambiare barbiere aggiorna il parametro della rotta', async () => {
@@ -713,7 +713,7 @@ describe('passo 2: barbiere e orario', () => {
     parametri({ servizio: S_SFUMATURA, barbiere: 'chiunque' });
     const { Contenitore } = prepara({ barbieri: { data: null, error: new Error('rete') } });
     await render(<Orario />, { wrapper: Contenitore });
-    expect(await screen.findByText('Non riesco a caricare, riprova.')).toBeTruthy();
+    expect(await screen.findByText('Il problema è nostro. Riprova tra poco.')).toBeTruthy();
     expect(screen.queryByText(/Nessun posto libero/)).toBeNull();
   });
 

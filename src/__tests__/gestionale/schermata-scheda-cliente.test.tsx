@@ -201,14 +201,13 @@ describe('la scheda', () => {
     const apriLink = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     await apri(`/clienti/${marco}`);
     expect(await screen.findByText('Marco Rossi')).toBeOnTheScreen();
-    expect(screen.getByTestId('scheda-riga')).toHaveTextContent('Cliente dal 2023 · 14 tagli');
+    expect(screen.getByTestId('scheda-riga')).toHaveTextContent('Cliente dal 2023, 14 tagli');
     expect(screen.getByTestId('riquadro-prossimo')).toHaveTextContent(
-      /Gio 17 dic · 17:30.*Taglio con Luigi/,
+      /Gio 17 dic, 17:30.*Taglio con Luigi/,
     );
-    expect(screen.getByTestId('riquadro-timbri')).toHaveTextContent(/8 di 10/);
     expect(screen.getByTestId('riquadro-mancati')).toHaveTextContent(/1 volta/);
     expect(screen.getByLabelText(/Carta fedeltà, 8 timbri su 10/)).toBeOnTheScreen();
-    expect(await screen.findByText('Gio 19 nov · 11:00 · Dario')).toBeOnTheScreen();
+    expect(await screen.findByText('Gio 19 nov, 11:00 · Dario')).toBeOnTheScreen();
     expect(screen.getByText('+1 timbro')).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('chiama-cliente'));
     await fireEvent.press(screen.getByTestId('whatsapp-cliente'));
@@ -223,9 +222,10 @@ describe('la scheda', () => {
     scheda = { ...scheda, carta: { ...carta, timbri: 0, premi_pronti: [premio] } };
     await apri(`/clienti/${marco}`);
     expect(await screen.findByTestId('premio-pronto')).toHaveTextContent(
-      'Premio pronto: 20% di sconto su un prodotto a scelta. Finché non lo usa, i tagli non danno timbri.',
+      'Sconto pronto: 20% di sconto su un prodotto a scelta. Finché non lo usa, i tagli non danno timbri.',
     );
-    expect(screen.getByTestId('riquadro-timbri')).toHaveTextContent(/10 di 10/);
+    // Quanti timbri sono lo dice già la carta: niente riquadro "10 di 10".
+    expect(screen.queryByTestId('riquadro-timbri')).toBeNull();
   });
 
   it('chi non può vedere il numero ha le ultime tre cifre e niente Chiama', async () => {
@@ -249,7 +249,7 @@ describe('la scheda', () => {
     };
     pagine = () => ok({ righe: [], prima_di: null });
     await apri(`/clienti/${marco}`);
-    expect(await screen.findByTestId('scheda-riga')).toHaveTextContent('Senza app · nessun taglio');
+    expect(await screen.findByTestId('scheda-riga')).toHaveTextContent('Senza app, nessun taglio');
     expect(screen.getByTestId('scheda-telefono')).toHaveTextContent('Senza telefono');
     expect(await screen.findByText('Ancora nessun appuntamento.')).toBeOnTheScreen();
   });
@@ -303,7 +303,7 @@ it('lo storico va avanti a pagine; una riga arrivata due volte vale una; un erro
   expect(screen.getAllByText('+1 timbro')).toHaveLength(1);
   rotta = false;
   await fireEvent.press(within(errore).getByText('Riprova'));
-  expect(await screen.findByText('Mer 1 ott 2025 · 11:00 · Dario')).toBeOnTheScreen();
+  expect(await screen.findByText('Mer 1 ott 2025, 11:00 · Dario')).toBeOnTheScreen();
   // Il riquadro dei conteggi e la riga dello storico.
   expect(screen.getAllByText('Non venuto')).toHaveLength(2);
   expect(screen.getAllByText('+1 timbro')).toHaveLength(1);
@@ -387,7 +387,7 @@ describe('timbri e premi a mano', () => {
     const letture = chiamate('scheda_cliente').length;
     await act(async () => arriva(ok({ timbri: 0, premi_pronti: 1, persi: 0 })));
     expect(
-      await screen.findByText('2 timbri aggiunti. La carta è piena e il premio è pronto.'),
+      await screen.findByText('2 timbri aggiunti. La carta è piena e lo sconto è pronto.'),
     ).toBeOnTheScreen();
     expect(chiamate('salone_muovi_timbri')).toEqual([
       { cliente: marco, quanti: 2, richiesta: expect.stringMatching(/^uuid-/) },
@@ -437,7 +437,7 @@ describe('timbri e premi a mano', () => {
     await fireEvent.press(screen.getByText('Lascia com’è'));
     await fireEvent.press(screen.getByTestId('usa-premio'));
     await act(async () => segnaEsitoLettura(new TypeError('Failed to fetch')));
-    expect(screen.getByText('Senza rete il premio non si può usare.')).toBeOnTheScreen();
+    expect(screen.getByText('Senza rete lo sconto non si può usare.')).toBeOnTheScreen();
     expect(screen.getByTestId('conferma-premio')).toBeDisabled();
   });
 
@@ -468,7 +468,9 @@ describe('timbri e premi a mano', () => {
     await fireEvent.press(await screen.findByTestId('usa-premio'));
     expect(screen.getByText('20% di sconto su un prodotto a scelta.')).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('conferma-premio'));
-    expect(await screen.findByText('Premio usato: applica lo sconto a Marco.')).toBeOnTheScreen();
+    expect(
+      await screen.findByText('Segnato come usato: applica lo sconto a Marco.'),
+    ).toBeOnTheScreen();
     expect(chiamate('salone_usa_premio')).toEqual([{ premio_id: 'premio1' }]);
   });
 
@@ -505,7 +507,7 @@ describe('timbri e premi a mano', () => {
     risposte.salone_rimetti_premio = () => ({ data: null, error: rifiuto('oltre_limite') });
     await apri(`/clienti/${marco}`);
     expect(await screen.findByText(/poi rimesso/)).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: /Premio usato.*Rimetti/ }));
+    await fireEvent.press(screen.getByRole('button', { name: /Sconto usato.*Rimetti/ }));
     expect(screen.getByTestId('anteprima-rimetti')).toHaveTextContent(/Gli 8 timbri presi dopo/);
     await fireEvent.press(screen.getByTestId('conferma-premio'));
     expect(await screen.findByText(/può rimetterlo solo il proprietario/)).toBeOnTheScreen();

@@ -19,14 +19,13 @@ import {
   type ConfigModulo,
 } from '@/components/salone/modulo-impostazioni';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Etichetta, Testo, Titolo } from '@/components/testo';
+import { Testo, Titoletto, Titolo } from '@/components/testo';
 import { TestoVivo } from '@/components/testo/vivo';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import {
   cartaDaMostrare,
   grezziCarta,
   leggiCampiCarta,
-  limitiCarta,
   testoAnteprimaCarta,
   testoEsitoCarta,
   useAnteprimaCarta,
@@ -58,10 +57,7 @@ const larghezzaCarta = 240;
 const timbriDiProva = 3;
 
 const contoNonRiuscito =
-  'Non riesco a contare i clienti. Chi ha già abbastanza timbri riceve subito il premio, e i timbri in più si perdono.';
-
-const daA = (campo: keyof typeof limitiCarta) =>
-  `Da ${limitiCarta[campo].min} a ${limitiCarta[campo].max}.`;
+  'Non riesco a contare i clienti. Chi ha già abbastanza timbri riceve subito lo sconto, e i timbri in più si perdono.';
 
 export default function CartaSalone() {
   return (
@@ -133,7 +129,7 @@ function Modulo({ iniziali, rileggi }: PropsModulo) {
       </View>
 
       <View style={{ gap: tema.spazio.s }} testID="anteprima-carta">
-        <Etichetta>Come la vede il cliente</Etichetta>
+        <Titoletto>Come la vede il cliente</Titoletto>
         <CartaFedelta
           larghezza={larghezzaCarta}
           nome="Mario Rossi"
@@ -148,8 +144,8 @@ function Modulo({ iniziali, rileggi }: PropsModulo) {
         </Testo>
       </View>
 
-      <Etichetta>Il premio</Etichetta>
-      <Campo {...numero('timbri')} etichetta="Timbri per riempire la carta" aiuto={daA('timbri')} />
+      <Titoletto>Lo sconto</Titoletto>
+      <Campo {...numero('timbri')} etichetta="Timbri per riempire la carta" />
       {/* L'avviso si annuncia da solo allo screen reader, anche quando il conto arriva dopo. */}
       {abbassati && conseguenze ? (
         <AvvisoInLinea tipo="informazione">{conseguenze}</AvvisoInLinea>
@@ -157,11 +153,11 @@ function Modulo({ iniziali, rileggi }: PropsModulo) {
       {abbassati && !conseguenze ? contando : null}
       {alzati ? (
         <AvvisoInLinea tipo="informazione">
-          I premi già pronti restano. Chi sta riempiendo la carta tiene i suoi timbri e deve
+          Gli sconti già pronti restano. Chi sta riempiendo la carta tiene i suoi timbri e deve
           arrivare al numero nuovo.
         </AvvisoInLinea>
       ) : null}
-      <Campo {...numero('sconto')} etichetta="Sconto, in percentuale" aiuto={daA('sconto')} />
+      <Campo {...numero('sconto')} etichetta="Sconto, in percentuale" />
       <Campo
         {...numero('premio')}
         etichetta="Su cosa vale lo sconto"
@@ -172,15 +168,15 @@ function Modulo({ iniziali, rileggi }: PropsModulo) {
       />
       {premioCambiato ? (
         <AvvisoInLinea tipo="informazione">
-          Vale per i premi che nascono da adesso: quelli già pronti restano com’erano.
+          Vale per gli sconti che nascono da adesso: quelli già pronti restano com’erano.
         </AvvisoInLinea>
       ) : null}
 
-      <Etichetta>Fine giornata</Etichetta>
+      <Titoletto>Fine giornata</Titoletto>
       <Campo
         {...numero('giorniConferma')}
         etichetta="Per quanti giorni i barbieri possono confermare"
-        aiuto={`${daA('giorniConferma')} Dopo, chi è venuto e chi no lo cambi solo tu.`}
+        aiuto="Dopo, chi è venuto e chi no lo cambi solo tu."
       />
       <Campo
         {...numero('oraPromemoria')}

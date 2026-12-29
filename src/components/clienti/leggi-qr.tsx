@@ -46,11 +46,11 @@ type Fase =
 const pausaDopoErrore = 3000;
 
 const nonNostro = 'Non è una carta del salone.';
-const senzaRete = 'Senza rete il premio non si può usare. Riprova quando torna la connessione.';
+const senzaRete = 'Senza rete lo sconto non si può usare. Riprova quando torna la connessione.';
 
 /** La rete è caduta prima di provarci: il motivo dei pulsanti spenti. */
 const avvisoSenzaRete = (
-  <AvvisoInLinea tipo="informazione">Senza rete il premio non si può usare.</AvvisoInLinea>
+  <AvvisoInLinea tipo="informazione">Senza rete lo sconto non si può usare.</AvvisoInLinea>
 );
 
 const codiceErrore = (e: unknown) => (e as { code?: unknown } | null)?.code;
@@ -59,7 +59,7 @@ function esitoDaLeggere(fase: Fase): string | null {
   if (fase.tipo === 'cerca') return null;
   const { cliente } = fase.premio;
   return fase.tipo === 'usato'
-    ? `Premio applicato. ${cliente}`
+    ? `Sconto applicato. ${cliente}`
     : `${cliente}. ${fraseSconto(fase.premio)}`;
 }
 
@@ -224,7 +224,7 @@ export function LeggiQr({ attiva, fuso, onIndietro }: PropsLeggiQr) {
           testID={`premio-${fase.tipo}`}
         >
           <Titolo livello="m">
-            {fase.tipo === 'usato' ? 'Premio applicato.' : fase.premio.cliente}
+            {fase.tipo === 'usato' ? 'Sconto applicato.' : fase.premio.cliente}
           </Titolo>
           <View
             style={{
@@ -250,7 +250,7 @@ export function LeggiQr({ attiva, fuso, onIndietro }: PropsLeggiQr) {
           {fase.tipo === 'letto' ? (
             <>
               <Pulsante
-                titolo="Applica il premio"
+                titolo="Applica lo sconto"
                 onPress={() => applica(fase.premio)}
                 inCaricamento={usa.isPending}
                 disattivato={applicaSpento}

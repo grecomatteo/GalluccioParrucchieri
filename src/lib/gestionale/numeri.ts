@@ -3,12 +3,12 @@
 // puri. I conti li fa il database; l'app calcola solo la quota dei non venuti e le differenze.
 import { aggiungiGiorni } from '@/lib/prenotazione/orari';
 import { leggiIstante } from '@/lib/salone/appuntamento';
-import { alleOra, nomeGiorno, nomeMese, partiNelFuso, type Giorno } from '@/lib/salone/fuso';
+import { conMaiuscola, nomeGiorno, nomeMese, partiNelFuso, type Giorno } from '@/lib/salone/fuso';
 import type { ClientSupabase } from '@/lib/supabase';
 
 import { dataValida } from './agenda';
 import { rifiutoLocale } from './errori';
-import { settimanaDi, titoloGiorno, titoloSettimana } from './giorni';
+import { settimanaDi, titoloSettimana } from './giorni';
 
 export type PeriodoNumeri = 'settimana' | 'mese' | 'anno';
 
@@ -71,8 +71,6 @@ export function titoloPeriodo(periodo: PeriodoNumeri, giorno: string, oggi: stri
   const annoFine = (settimana[6] ?? giorno).slice(0, 4);
   return `${titoloSettimana(settimana)}${annoFine === oggi.slice(0, 4) ? '' : ` ${annoFine}`}`;
 }
-
-const conMaiuscola = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 // --- Lettura ------------------------------------------------------------------------------
 
@@ -190,9 +188,6 @@ export function testoNonVenuti({ svolti, mancati }: TotaliNumeri): string | null
   return `${Math.round(quota)}% su ${testoNumero(base)}`;
 }
 
-/** "a marzo", "ad aprile". */
-const conA = (parola: string) => `${/^a/.test(parola) ? 'ad' : 'a'} ${parola}`;
-
 /** Con che cosa si confronta, detto una volta sola sopra le tessere. */
 export function testoConfronto(
   periodo: PeriodoNumeri,
@@ -202,19 +197,19 @@ export function testoConfronto(
 ): string {
   if (!confronto) return 'Prima non c’erano ancora appuntamenti con cui confrontare.';
   const { da, finoA } = confronto;
+  const prima = titoloPeriodo(periodo, da, oggi);
+  // L'anno si dice solo se non è quello di adesso: "con novembre", "con dicembre 2025".
+  const mese = prima.toLowerCase().replace(` ${oggi.slice(0, 4)}`, '');
   const nome =
-    periodo === 'settimana'
-      ? `alla settimana ${titoloPeriodo(periodo, da, oggi)}`
-      : periodo === 'mese'
-        ? `${conA(titoloPeriodo(periodo, da, oggi).toLowerCase())}`
-        : `al ${titoloPeriodo(periodo, da, oggi)}`;
-  if (!finoA) return `In confronto ${nome}.`;
+    periodo === 'settimana' ? 'la settimana prima' : periodo === 'mese' ? mese : `il ${prima}`;
+  if (!finoA) return `Confronto con ${nome}.`;
   const p = partiNelFuso(new Date(finoA), fuso);
   const data = `${p.anno}-${due(p.mese)}-${due(p.giorno)}`;
-  // Il 31 marzo si confronta con tutto febbraio: "fino al 1 marzo alle 0:00" confonderebbe.
-  if (data > confiniPeriodo(periodo, da).al) return `In confronto ${nome}.`;
-  const giorno = titoloGiorno(data).toLowerCase();
-  return `In confronto ${nome}, fino a ${giorno} ${alleOra(p.ore, p.minuti)}.`;
+  // Il 31 marzo si confronta con tutto febbraio: "fino allo stesso giorno" sarebbe sbagliato.
+  if (data > confiniPeriodo(periodo, da).al) return `Confronto con ${nome}.`;
+  return periodo === 'settimana'
+    ? `Confronto con ${nome}, fino alla stessa ora.`
+    : `Confronto con ${nome}, fino allo stesso giorno e alla stessa ora.`;
 }
 
 /**

@@ -66,14 +66,39 @@ function tagli(n: number): string {
   return n === 1 ? '1 taglio' : `${n} tagli`;
 }
 
-/** La riga sotto il nome: "…000 · 22 tagli", "Senza app · 1 taglio", "Nuovo". */
-export function rigaTrovato(c: ClienteTrovato): string {
+/** "tel. …000": del numero l'elenco conosce solo le ultime cifre. Corto, perché la riga non vada a capo. */
+export const finaleTelefono = (cifre: string | null) => (cifre ? `tel. …${cifre}` : null);
+
+/**
+ * Quando servono le cifre del telefono: se nell'elenco c'è un altro con lo stesso nome (maiuscole e
+ * accenti a parte), o se si sta cercando un numero. Altrimenti sono solo rumore accanto al nome.
+ */
+export function servonoLeCifre<C>(
+  clienti: readonly C[],
+  nome: (c: C) => string,
+  cercato: string | null,
+): (c: C) => boolean {
+  if (/\d/.test(cercato ?? '')) return () => true;
+  const volte = new Map<string, number>();
+  for (const c of clienti)
+    volte.set(chiaveNome(nome(c)), (volte.get(chiaveNome(nome(c))) ?? 0) + 1);
+  return (c) => (volte.get(chiaveNome(nome(c))) ?? 0) > 1;
+}
+
+const chiaveNome = (nome: string) =>
+  nome.normalize('NFD').replace(/\p{M}/gu, '').replace(/\s+/g, ' ').trim().toLowerCase();
+
+/**
+ * La riga sotto il nome: "22 tagli", "Senza app, 1 taglio", "Nuovo"; con `conTelefono` anche
+ * "tel. …000".
+ */
+export function rigaTrovato(c: ClienteTrovato, conTelefono = false): string {
   const parti = [
     c.tipo === 'senza_app' ? 'Senza app' : null,
-    c.telefonoFinale ? `…${c.telefonoFinale}` : null,
+    conTelefono ? finaleTelefono(c.telefonoFinale) : null,
     c.tagli > 0 ? tagli(c.tagli) : 'Nuovo',
   ];
-  return parti.filter(Boolean).join(' · ');
+  return parti.filter(Boolean).join(', ');
 }
 
 export type PezzoTesto = { testo: string; evidenza: boolean };

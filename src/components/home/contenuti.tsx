@@ -138,7 +138,7 @@ export function NostriLavori({
   );
   if (lavori?.length === 0) return null;
   return (
-    <Sezione titolo="I nostri lavori." azione={tuttiILavori} testID="sezione-lavori">
+    <Sezione titolo="I nostri lavori" azione={tuttiILavori} testID="sezione-lavori">
       {lavori ? (
         <Fila voci={lavori} disegna={disegna} testID="lavori-in-home" />
       ) : (
@@ -211,7 +211,7 @@ const disegnaProdotto = (p: Prodotto, lato: number, rimandata: boolean) => (
 export function InVetrina({ prodotti }: { prodotti: readonly Prodotto[] | undefined }) {
   if (prodotti?.length === 0) return null;
   return (
-    <Sezione titolo="In vetrina." azione={tuttiIProdotti} testID="sezione-vetrina">
+    <Sezione titolo="In vetrina" azione={tuttiIProdotti} testID="sezione-vetrina">
       {prodotti ? (
         <Fila voci={prodotti} disegna={disegnaProdotto} testID="prodotti-in-home" />
       ) : (

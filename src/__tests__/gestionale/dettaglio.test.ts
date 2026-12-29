@@ -61,16 +61,16 @@ function dettaglio(campi: Partial<DettaglioAppuntamento> = {}): DettaglioAppunta
 describe('cliente', () => {
   it('nome e riga per un cliente dell’app, uno senza app e uno anonimo', () => {
     expect(nomeCliente(app)).toBe('Marco Rossi');
-    expect(rigaCliente(app, fuso)).toBe('Cliente dal 2023 · 14 tagli · mai mancato');
+    expect(rigaCliente(app, fuso)).toBe('Cliente dal 2023, 14 tagli, mai mancato');
     expect(rigaCliente({ ...app, tagli: 1, mancati: 2 }, fuso)).toBe(
-      'Cliente dal 2023 · 1 taglio · mancato 2 volte',
+      'Cliente dal 2023, 1 taglio, mancato 2 volte',
     );
     expect(rigaCliente({ ...app, clienteDal: null, tagli: 0, mancati: 1 }, fuso)).toBe(
-      'Cliente · nessun taglio · mancato 1 volta',
+      'Cliente, nessun taglio, mancato 1 volta',
     );
     const senza: ClienteDettaglio = { ...app, tipo: 'senza_app', cognome: null, tagli: 3 };
     expect(nomeCliente(senza)).toBe('Marco');
-    expect(rigaCliente(senza, fuso)).toBe('Senza app · 3 tagli');
+    expect(rigaCliente(senza, fuso)).toBe('Senza app, 3 tagli');
     expect(nomeCliente({ tipo: 'anonimo' })).toBe('Cliente');
     expect(rigaCliente({ tipo: 'anonimo' }, fuso)).toBe('Dati del cliente non più disponibili');
   });
@@ -86,22 +86,22 @@ describe('quandoTesto', () => {
   it('oggi, domani, ieri, un giorno della settimana e un altro anno', () => {
     const fine = (d: Date) => new Date(d.getTime() + 60 * 60 * 1000);
     const oggi = new Date('2026-12-10T16:30:00Z');
-    expect(quandoTesto(oggi, fine(oggi), fuso, adesso)).toBe('Oggi · 17:30 – 18:30');
+    expect(quandoTesto(oggi, fine(oggi), fuso, adesso)).toBe('Oggi, 17:30 – 18:30');
     const domani = new Date('2026-12-11T08:00:00Z');
-    expect(quandoTesto(domani, fine(domani), fuso, adesso)).toBe('Domani · 9:00 – 10:00');
+    expect(quandoTesto(domani, fine(domani), fuso, adesso)).toBe('Domani, 9:00 – 10:00');
     const ieri = new Date('2026-12-09T08:00:00Z');
-    expect(quandoTesto(ieri, fine(ieri), fuso, adesso)).toBe('Ieri · 9:00 – 10:00');
+    expect(quandoTesto(ieri, fine(ieri), fuso, adesso)).toBe('Ieri, 9:00 – 10:00');
     const avanti = new Date('2026-12-17T08:00:00Z');
-    expect(quandoTesto(avanti, fine(avanti), fuso, adesso)).toBe('Gio 17 dic · 9:00 – 10:00');
+    expect(quandoTesto(avanti, fine(avanti), fuso, adesso)).toBe('Gio 17 dic, 9:00 – 10:00');
     const anno = new Date('2027-01-07T08:00:00Z');
-    expect(quandoTesto(anno, fine(anno), fuso, adesso)).toBe('Gio 7 gen 2027 · 9:00 – 10:00');
+    expect(quandoTesto(anno, fine(anno), fuso, adesso)).toBe('Gio 7 gen 2027, 9:00 – 10:00');
   });
 
   it('a mezzanotte nel fuso del salone, non in UTC', () => {
     // 23:30 UTC del 10 è già l'11 a Roma: "Domani", non "Oggi".
     const tardi = new Date('2026-12-10T23:30:00Z');
     expect(quandoTesto(tardi, new Date('2026-12-11T00:00:00Z'), fuso, adesso)).toBe(
-      'Domani · 0:30 – 1:00',
+      'Domani, 0:30 – 1:00',
     );
   });
 });

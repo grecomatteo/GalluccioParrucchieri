@@ -167,12 +167,12 @@ beforeEach(() => {
 describe('la riga di Salone', () => {
   it('Barbieri porta all’elenco, solo per il proprietario', () => {
     const voce = vociSalone({ proprietario: true, barbiereId: null })
-      .flat()
+      .flatMap((g) => g.voci)
       .find((v) => v.chiave === 'barbieri');
     expect(voce?.rotta).toBe('/salone/barbieri');
     expect(
       vociSalone({ proprietario: false, barbiereId: 'b2' })
-        .flat()
+        .flatMap((g) => g.voci)
         .some((v) => v.chiave === 'barbieri'),
     ).toBe(false);
   });

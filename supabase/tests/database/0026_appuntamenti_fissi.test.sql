@@ -151,7 +151,8 @@ select is((:'a1')::jsonb -> 'conteggi', '{"libero": 3, "fuori_orario": 1, "salta
 select is((:'a1')::jsonb ->> 'ora', '12:30', 'l''ora locale');
 select is(json_array_length(public.anteprima_serie(:'anna', null, :'taglio', :'marco', :'inizio', 2, (:'d0')::date + 49) -> 'date'),
   4, 'ogni 2 settimane: 4 date in 7 settimane');
--- Sei mesi attraversano sempre un cambio dell'ora: l'ora locale resta 12:30, quella UTC cambia.
+-- L'ora locale resta 12:30, quella UTC cambia se le 27 settimane attraversano un cambio dell'ora:
+-- quasi sempre, ma non da fine marzo a fine aprile, perché l'ora legale dura sette mesi.
 select is((select array_agg(distinct to_char((e ->> 'inizio')::timestamptz at time zone 'Europe/Rome', 'HH24:MI'))
            from json_array_elements(public.anteprima_serie(:'anna', null, :'taglio', :'gino', :'inizio', 1,
                                     (:'d0')::date + 26 * 7) -> 'date') e),
@@ -159,7 +160,8 @@ select is((select array_agg(distinct to_char((e ->> 'inizio')::timestamptz at ti
 select is((select count(distinct to_char((e ->> 'inizio')::timestamptz at time zone 'UTC', 'HH24:MI'))::int
            from json_array_elements(public.anteprima_serie(:'anna', null, :'taglio', :'gino', :'inizio', 1,
                                     (:'d0')::date + 26 * 7) -> 'date') e),
-  2, 'e due ore UTC diverse (ora solare e legale)');
+  (select count(distinct to_char(((:'d0')::date + 7 * s + time '12:30') at time zone 'Europe/Rome' at time zone 'UTC', 'HH24:MI'))::int
+   from generate_series(0, 26) s), 'e in UTC le ore dell''ora solare e di quella legale');
 -- La domenica del passaggio all'ora legale le 2:30 non esistono.
 select (select d from generate_series(current_date + 8, current_date + 400, interval '1 day') d
         where extract(month from d) = 3 and extract(isodow from d) = 7 and extract(day from d) > 24

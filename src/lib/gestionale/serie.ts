@@ -399,22 +399,22 @@ export function statoSerie(s: SerieDelDettaglio): StatoSerie {
   return s.prossimi > 0 ? 'attiva' : 'finita';
 }
 
-/** La riga "Fisso" del dettaglio: "Ogni giovedì · fino al 10 giu", "… · fermato", "… · rinnovato". */
+/** La riga "Fisso" del dettaglio: "Ogni giovedì, fino a gio 10 giu", "…, fermato", "…, rinnovato". */
 export function rigaFisso(s: SerieDelDettaglio, annoDiAdesso: number): string {
   const cadenza = testoCadenza(s.ogniSettimane, s.giornoSettimana);
   // Senza id la risposta è rovinata: conteggi e fine non sono affidabili, solo la cadenza.
   if (!s.id) return cadenza;
   switch (statoSerie(s)) {
     case 'cambiata':
-      return `${cadenza} · cambiato`;
+      return `${cadenza}, cambiato`;
     case 'fermata':
-      return `${cadenza} · fermato`;
+      return `${cadenza}, fermato`;
     case 'finita':
-      return s.rinnovataDa ? `${cadenza} · rinnovato` : `${cadenza} · finito`;
+      return s.rinnovataDa ? `${cadenza}, rinnovato` : `${cadenza}, finito`;
     default:
-      if (s.rinnovataDa) return `${cadenza} · rinnovato`;
+      if (s.rinnovataDa) return `${cadenza}, rinnovato`;
       return s.finoAl
-        ? `${cadenza} · fino al ${testoGiornoBreve(s.finoAl, annoDiAdesso)}`
+        ? `${cadenza}, fino a ${testoGiornoBreve(s.finoAl, annoDiAdesso).toLowerCase()}`
         : cadenza;
   }
 }

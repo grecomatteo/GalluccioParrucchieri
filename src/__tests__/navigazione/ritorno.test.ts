@@ -7,6 +7,8 @@ import {
   dimenticaRitorno,
   percorsoDopoAccesso,
   ricordaRitorno,
+  ritornoAppuntamento,
+  ritornoAvviso,
   ritornoPrenota,
   vaiDopoAccesso,
 } from '@/lib/ritorno';
@@ -103,12 +105,40 @@ describe('percorso dopo l’accesso', () => {
     expect(ritornoPrenota(null)).toBe('prenota');
   });
 
-  it.each(['prenota:', 'prenota:chiunque', 'prenota://cattivo.example', `carta:${andrea}`])(
-    'rifiuta un barbiere che non è un uuid: %s',
-    (valore) => {
-      expect(chiaveRitorno(valore)).toBeNull();
-    },
-  );
+  it('dal pulsante di un’email si torna proprio a quell’appuntamento, da un avviso a quell’avviso', () => {
+    ricordaRitorno(ritornoAppuntamento(andrea));
+    expect(percorsoDopoAccesso(consumaRitorno())).toEqual({
+      pathname: '/appuntamenti/[id]',
+      params: { id: andrea },
+    });
+    ricordaRitorno(ritornoAvviso(andrea));
+    expect(percorsoDopoAccesso(consumaRitorno())).toEqual({
+      pathname: '/i-tuoi-avvisi/[id]',
+      params: { id: andrea },
+    });
+    // Un indirizzo rovinato porta all'elenco.
+    expect(percorsoDopoAccesso(ritornoAppuntamento(null))).toBe('/appuntamenti');
+    expect(percorsoDopoAccesso(ritornoAvviso(null))).toBe('/i-tuoi-avvisi');
+  });
+
+  it.each([
+    'prenota:',
+    'prenota:chiunque',
+    'prenota://cattivo.example',
+    `carta:${andrea}`,
+    'appuntamento:',
+    'appuntamento',
+    'appuntamento:../profilo',
+    'appuntamento:https://cattivo.example',
+    `appuntamento:${andrea}/altro`,
+    `appuntamento:${andrea}:${andrea}`,
+    `appuntamenti:${andrea}`,
+    'avviso:1',
+    `toString:${andrea}`,
+    `:${andrea}`,
+  ])('rifiuta un id che non è un uuid, o una chiave che non lo porta: %s', (valore) => {
+    expect(chiaveRitorno(valore)).toBeNull();
+  });
 });
 
 describe('sul telefono (in memoria)', () => {

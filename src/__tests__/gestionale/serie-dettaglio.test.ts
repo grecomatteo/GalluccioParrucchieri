@@ -132,15 +132,15 @@ describe('lettura della serie', () => {
 
 describe('stato e riga', () => {
   it.each([
-    [{}, 'attiva', 'Ogni 2 settimane, il giovedì · fino al Gio 27 mag 2027'],
-    [{ prossimi: 0 }, 'finita', 'Ogni 2 settimane, il giovedì · finito'],
-    [{ fermata: true, prossimi: 0 }, 'fermata', 'Ogni 2 settimane, il giovedì · fermato'],
+    [{}, 'attiva', 'Ogni 2 settimane, il giovedì, fino a gio 27 mag 2027'],
+    [{ prossimi: 0 }, 'finita', 'Ogni 2 settimane, il giovedì, finito'],
+    [{ fermata: true, prossimi: 0 }, 'fermata', 'Ogni 2 settimane, il giovedì, fermato'],
     // Cambiata vince su fermata: le date nuove sono della serie dopo.
-    [{ fermata: true, sostituitaDa: 'x' }, 'cambiata', 'Ogni 2 settimane, il giovedì · cambiato'],
+    [{ fermata: true, sostituitaDa: 'x' }, 'cambiata', 'Ogni 2 settimane, il giovedì, cambiato'],
     [{ finoAl: null }, 'attiva', 'Ogni 2 settimane, il giovedì'],
     // Rinnovata: le date dopo sono del rinnovo, la fine di questa serie non dice più niente.
-    [{ rinnovataDa: 'r' }, 'attiva', 'Ogni 2 settimane, il giovedì · rinnovato'],
-    [{ rinnovataDa: 'r', prossimi: 0 }, 'finita', 'Ogni 2 settimane, il giovedì · rinnovato'],
+    [{ rinnovataDa: 'r' }, 'attiva', 'Ogni 2 settimane, il giovedì, rinnovato'],
+    [{ rinnovataDa: 'r', prossimi: 0 }, 'finita', 'Ogni 2 settimane, il giovedì, rinnovato'],
   ])('%j → %s', (campi, stato, riga) => {
     const s = { ...base, ...campi };
     expect(statoSerie(s)).toBe(stato);
@@ -149,7 +149,7 @@ describe('stato e riga', () => {
 
   it('fine nello stesso anno senza anno', () => {
     expect(rigaFisso({ ...base, finoAl: '2026-12-31' }, 2026)).toBe(
-      'Ogni 2 settimane, il giovedì · fino al Gio 31 dic',
+      'Ogni 2 settimane, il giovedì, fino a gio 31 dic',
     );
   });
 });

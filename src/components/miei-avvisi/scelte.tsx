@@ -20,7 +20,7 @@ export function SceltaMieiAvvisi({ onIndietro }: { onIndietro: () => void }) {
   return (
     <SchermataTestata
       testID="scelte-avvisi"
-      etichetta="Avvisi"
+      etichetta="Novità dal salone"
       onIndietro={onIndietro}
       titolo="Cosa ricevi."
     >

@@ -126,6 +126,7 @@ Come A2. Poi si riprova quello che è cambiato e Matteo riceve **solo** le scher
 ### 2 · `feat(app): chiede di aggiornare e riceve le correzioni`
 
 - **Area:** avvio dell'app. **Dipende da:** 1, A4.
+- **Da decidere prima:** se gli errori partono da soli o solo quando la persona tocca "Segnala il problema" (T6-03, art. 122 del Codice privacy).
 - **Contenuto:** `expo-updates` con versione nativa a impronta (`fingerprint`) e nessuna attesa all'avvio; schermata "Aggiorna l'app"; invio degli errori in sottofondo, a perdere, con un freno nell'app per lo stesso errore ripetuto. Avviso sulla quota di Expo (1.000 installazioni al mese nel piano gratuito). Da spento (sviluppo, sito) tutto resta com'è.
 - **Test:** sotto, uguale e sopra il minimo; senza rete; risposta rotta; prova che nessun testo libero entra nel registro. Misura del tempo di avvio prima e dopo: nessun peggioramento.
 - **Da tenere d'occhio:** una versione minima sbagliata chiude fuori tutti. Il server rifiuta un minimo più alto dell'ultima versione dichiarata pubblicata.

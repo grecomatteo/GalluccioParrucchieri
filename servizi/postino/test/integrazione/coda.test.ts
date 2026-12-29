@@ -188,9 +188,10 @@ test('conferma: un messaggio per telefono, testo giusto, riga inviata con le ric
   const messaggi = finto.messaggi();
   assert.deepEqual(messaggi.map((m) => m.to).sort(), [...c.token].sort());
   assert.equal(messaggi[0]?.title, 'Prenotazione confermata');
+  // L'anno c'è solo se l'appuntamento cade in un altro anno: succede negli ultimi giorni di dicembre.
   assert.match(
     messaggi[0]?.body ?? '',
-    /^Postino prova con Postino prova, \S+ \d+ \S+ all'?e? ?\d{1,2}:\d{2}\.$/,
+    /^Postino prova con Postino prova, \S+ \d+ \S+(?: \d{4})? all'?e? ?\d{1,2}:\d{2}\.$/,
   );
   assert.deepEqual(messaggi[0]?.data, { tipo: 'confermata', appuntamento_id: app });
   assert.equal(finto.richieste[0]?.intestazioni.authorization, 'Bearer token-di-prova');
@@ -344,7 +345,7 @@ test("appuntamento annullato tra la presa e l'invio: il promemoria non risulta i
   assert.equal(n, 0);
   finto.rispondi(tuttoOk);
   await postino().giro();
-  assert.equal(finto.messaggi().at(-1)?.title, "Il salone ha annullato l'appuntamento");
+  assert.equal(finto.messaggi().at(-1)?.title, 'Appuntamento annullato');
 });
 
 test('preferenza spenta dopo la creazione, o promemoria in ritardo: scartato senza spedire', async () => {

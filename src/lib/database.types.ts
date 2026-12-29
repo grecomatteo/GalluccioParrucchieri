@@ -557,6 +557,9 @@ export type Database = {
       impostazioni_salone: {
         Row: {
           aggiornato_il: string;
+          android_store: string | null;
+          android_versione_minima: string | null;
+          android_versione_pubblicata: string | null;
           avvisi_per_cliente: number;
           carta_premio_testo: string;
           carta_sconto_percento: number;
@@ -570,6 +573,9 @@ export type Database = {
           id: boolean;
           indirizzo: string | null;
           instagram: string | null;
+          ios_store: string | null;
+          ios_versione_minima: string | null;
+          ios_versione_pubblicata: string | null;
           latitudine: number | null;
           longitudine: number | null;
           max_modifiche_giornaliere: number;
@@ -588,6 +594,9 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           aggiornato_il?: string;
+          android_store?: string | null;
+          android_versione_minima?: string | null;
+          android_versione_pubblicata?: string | null;
           avvisi_per_cliente?: number;
           carta_premio_testo?: string;
           carta_sconto_percento?: number;
@@ -601,6 +610,9 @@ export type Database = {
           id?: boolean;
           indirizzo?: string | null;
           instagram?: string | null;
+          ios_store?: string | null;
+          ios_versione_minima?: string | null;
+          ios_versione_pubblicata?: string | null;
           latitudine?: number | null;
           longitudine?: number | null;
           max_modifiche_giornaliere?: number;
@@ -618,6 +630,9 @@ export type Database = {
         };
         Update: {
           aggiornato_il?: string;
+          android_store?: string | null;
+          android_versione_minima?: string | null;
+          android_versione_pubblicata?: string | null;
           avvisi_per_cliente?: number;
           carta_premio_testo?: string;
           carta_sconto_percento?: number;
@@ -631,6 +646,9 @@ export type Database = {
           id?: boolean;
           indirizzo?: string | null;
           instagram?: string | null;
+          ios_store?: string | null;
+          ios_versione_minima?: string | null;
+          ios_versione_pubblicata?: string | null;
           latitudine?: number | null;
           longitudine?: number | null;
           max_modifiche_giornaliere?: number;
@@ -1340,6 +1358,15 @@ export type Database = {
         };
         Returns: undefined;
       };
+      registra_errore: {
+        Args: {
+          codice: Database['public']['Enums']['codice_errore_app'];
+          schermata: Database['public']['Enums']['schermata_app'];
+          sistema: string;
+          versione: string;
+        };
+        Returns: boolean;
+      };
       riapri_chiusura: { Args: { chiusura_id: string }; Returns: string };
       riepilogo_chiusura: { Args: { chiusura_id: string }; Returns: Json };
       rigenera_calendario: { Args: { id: string }; Returns: Json };
@@ -1544,10 +1571,105 @@ export type Database = {
       togli_staff: { Args: { utente: string }; Returns: undefined };
     };
     Enums: {
+      codice_errore_app:
+        | 'rete'
+        | 'tempo_scaduto'
+        | 'server'
+        | 'risposta_illeggibile'
+        | 'permesso_negato'
+        | 'rifiuto_inatteso'
+        | 'troppe_richieste'
+        | 'accesso'
+        | 'sessione'
+        | 'avvio'
+        | 'schermata_rotta'
+        | 'codice'
+        | 'archivio'
+        | 'foto'
+        | 'fotocamera'
+        | 'calendario'
+        | 'notifiche'
+        | 'scarico_dati'
+        | 'collegamento'
+        | 'aggiornamento'
+        | 'sconosciuto';
       motivo_annullamento:
         'disdetta_cliente' | 'spostato' | 'salone' | 'account_eliminato' | 'chiusura' | 'serie';
       piattaforma_dispositivo: 'ios' | 'android';
       ruolo_staff: 'proprietario' | 'barbiere';
+      schermata_app:
+        | 'altra'
+        | '/'
+        | '/accesso'
+        | '/accesso/codice'
+        | '/accesso/email'
+        | '/accesso/password'
+        | '/accesso/registrazione'
+        | '/agenda'
+        | '/agenda/[id]'
+        | '/agenda/fine-giornata'
+        | '/agenda/nuovo'
+        | '/appuntamenti'
+        | '/appuntamenti/[id]'
+        | '/appuntamenti/sposta'
+        | '/appuntamenti/spostato'
+        | '/avvisi'
+        | '/avvisi/[id]'
+        | '/avvisi/nuovo'
+        | '/avvisi/pronti/[tipo]'
+        | '/carta'
+        | '/clienti'
+        | '/clienti/[id]'
+        | '/clienti/collega'
+        | '/clienti/leggi-qr'
+        | '/clienti/prenota'
+        | '/disiscrizione'
+        | '/i-tuoi-avvisi'
+        | '/i-tuoi-avvisi/[id]'
+        | '/i-tuoi-avvisi/scelte'
+        | '/informativa'
+        | '/lavori'
+        | '/lavori/[id]'
+        | '/notifiche'
+        | '/prenota'
+        | '/prenota/confermato'
+        | '/prenota/orario'
+        | '/profilo'
+        | '/profilo/dati'
+        | '/profilo/notifiche'
+        | '/salone'
+        | '/salone/accessi'
+        | '/salone/account'
+        | '/salone/avvisi'
+        | '/salone/barbieri'
+        | '/salone/barbieri/[id]'
+        | '/salone/barbieri/nuovo'
+        | '/salone/calendari'
+        | '/salone/carta'
+        | '/salone/chiusure'
+        | '/salone/chiusure/[id]'
+        | '/salone/chiusure/nuova'
+        | '/salone/contatti'
+        | '/salone/foto'
+        | '/salone/foto/[id]'
+        | '/salone/foto/nuova'
+        | '/salone/foto/tipi'
+        | '/salone/numeri'
+        | '/salone/orari'
+        | '/salone/orari/periodo'
+        | '/salone/orari/settimana'
+        | '/salone/persona'
+        | '/salone/regole'
+        | '/salone/servizi'
+        | '/salone/servizi/[id]'
+        | '/salone/servizi/nuovo'
+        | '/salone/vetrina'
+        | '/salone/vetrina/[id]'
+        | '/salone/vetrina/nuovo'
+        | '/salone/vetrina/ordine'
+        | '/salone/vetrina/reparti'
+        | '/termini'
+        | '/vetrina';
       stato_appuntamento: 'prenotato' | 'annullato' | 'svolto' | 'mancato';
       stato_avviso: 'programmato' | 'in_invio' | 'inviato' | 'annullato' | 'non_inviato';
       stato_premio: 'pronto' | 'usato' | 'tolto';
@@ -1662,6 +1784,29 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      codice_errore_app: [
+        'rete',
+        'tempo_scaduto',
+        'server',
+        'risposta_illeggibile',
+        'permesso_negato',
+        'rifiuto_inatteso',
+        'troppe_richieste',
+        'accesso',
+        'sessione',
+        'avvio',
+        'schermata_rotta',
+        'codice',
+        'archivio',
+        'foto',
+        'fotocamera',
+        'calendario',
+        'notifiche',
+        'scarico_dati',
+        'collegamento',
+        'aggiornamento',
+        'sconosciuto',
+      ],
       motivo_annullamento: [
         'disdetta_cliente',
         'spostato',
@@ -1672,6 +1817,80 @@ export const Constants = {
       ],
       piattaforma_dispositivo: ['ios', 'android'],
       ruolo_staff: ['proprietario', 'barbiere'],
+      schermata_app: [
+        'altra',
+        '/',
+        '/accesso',
+        '/accesso/codice',
+        '/accesso/email',
+        '/accesso/password',
+        '/accesso/registrazione',
+        '/agenda',
+        '/agenda/[id]',
+        '/agenda/fine-giornata',
+        '/agenda/nuovo',
+        '/appuntamenti',
+        '/appuntamenti/[id]',
+        '/appuntamenti/sposta',
+        '/appuntamenti/spostato',
+        '/avvisi',
+        '/avvisi/[id]',
+        '/avvisi/nuovo',
+        '/avvisi/pronti/[tipo]',
+        '/carta',
+        '/clienti',
+        '/clienti/[id]',
+        '/clienti/collega',
+        '/clienti/leggi-qr',
+        '/clienti/prenota',
+        '/disiscrizione',
+        '/i-tuoi-avvisi',
+        '/i-tuoi-avvisi/[id]',
+        '/i-tuoi-avvisi/scelte',
+        '/informativa',
+        '/lavori',
+        '/lavori/[id]',
+        '/notifiche',
+        '/prenota',
+        '/prenota/confermato',
+        '/prenota/orario',
+        '/profilo',
+        '/profilo/dati',
+        '/profilo/notifiche',
+        '/salone',
+        '/salone/accessi',
+        '/salone/account',
+        '/salone/avvisi',
+        '/salone/barbieri',
+        '/salone/barbieri/[id]',
+        '/salone/barbieri/nuovo',
+        '/salone/calendari',
+        '/salone/carta',
+        '/salone/chiusure',
+        '/salone/chiusure/[id]',
+        '/salone/chiusure/nuova',
+        '/salone/contatti',
+        '/salone/foto',
+        '/salone/foto/[id]',
+        '/salone/foto/nuova',
+        '/salone/foto/tipi',
+        '/salone/numeri',
+        '/salone/orari',
+        '/salone/orari/periodo',
+        '/salone/orari/settimana',
+        '/salone/persona',
+        '/salone/regole',
+        '/salone/servizi',
+        '/salone/servizi/[id]',
+        '/salone/servizi/nuovo',
+        '/salone/vetrina',
+        '/salone/vetrina/[id]',
+        '/salone/vetrina/nuovo',
+        '/salone/vetrina/ordine',
+        '/salone/vetrina/reparti',
+        '/termini',
+        '/vetrina',
+      ],
       stato_appuntamento: ['prenotato', 'annullato', 'svolto', 'mancato'],
       stato_avviso: ['programmato', 'in_invio', 'inviato', 'annullato', 'non_inviato'],
       stato_premio: ['pronto', 'usato', 'tolto'],
