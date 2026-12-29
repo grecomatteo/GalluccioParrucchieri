@@ -1243,6 +1243,7 @@ export type Database = {
         Returns: Json;
       };
       conferma_registrazione: { Args: { prova?: string }; Returns: boolean };
+      consegna_accesso_apple: { Args: { origine: string; valore: string }; Returns: boolean };
       contenuti_home: { Args: Record<PropertyKey, never>; Returns: Json };
       crea_serie: {
         Args: {
@@ -1269,7 +1270,7 @@ export type Database = {
         Returns: Json;
       };
       elenco_vetrina: { Args: Record<PropertyKey, never>; Returns: Json };
-      elimina_account: { Args: Record<PropertyKey, never>; Returns: undefined };
+      elimina_account: { Args: Record<PropertyKey, never>; Returns: string };
       elimina_cliente_senza_app: { Args: { cliente_senza_app_id: string }; Returns: undefined };
       elimina_periodo: { Args: { conferma?: boolean; periodo: string }; Returns: number };
       elimina_servizio: { Args: { servizio: string }; Returns: undefined };

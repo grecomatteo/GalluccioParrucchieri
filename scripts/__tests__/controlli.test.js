@@ -49,6 +49,7 @@ suPosix('controlli.sh', () => {
         '      *database_vivo*) [ -n "$FINTO_PSQL" ] || exit 2; echo database_vivo ;;',
         '      *imposta_bot_avvisi*) [ -n "$FINTO_PSQL" ] || exit 2 ;;',
         '      *picco_errori_app*) [ -n "$FINTO_PSQL" ] || exit 2; printf "%s\\n" "$FINTO_ERRORI" ;;',
+        '      *stato_accesso_apple*) [ -n "$FINTO_PSQL" ] || exit 2; printf "%s\\n" "$FINTO_APPLE" ;;',
         '      *togli_chat_avvisi*) echo 1 ;;',
         '      *collega_chat_avvisi*) [ -n "$FINTO_COLLEGA" ] || exit 2; printf "%s\\n" "$FINTO_COLLEGA" ;;',
         '      *) [ -n "$FINTO_PSQL" ] || exit 2; printf "%s\\n" "$FINTO_PSQL" ;;',
@@ -98,6 +99,7 @@ suPosix('controlli.sh', () => {
         FINTO_CHAT_SALONE: '',
         FINTO_ORA_SALONE: '12',
         FINTO_ERRORI: '0 - 0 0 - no',
+        FINTO_APPLE: '0 0',
         FINTO_LENTO: '',
         FINTO_UPDATES: '{"ok":true,"result":[]}',
         FINTO_COLLEGA: 'collegato',
@@ -328,6 +330,79 @@ suPosix('controlli.sh', () => {
     expect(messaggi().filter((m) => m.includes('tornati pochi'))).toEqual([]);
     lancia({ FINTO_ERRORI: '30 server 30 6 avvio no' });
     expect(messaggi().at(-1)).toMatch(/il conteggio degli errori dell'app funziona di nuovo/);
+  });
+
+  describe('accesso Apple', () => {
+    test('una revoca ferma da un giorno: un avviso al tecnico, poi a posto', () => {
+      lancia({ FINTO_APPLE: '1 0', FINTO_CHAT_SALONE: '555' });
+      lancia({ FINTO_APPLE: '1 0', FINTO_CHAT_SALONE: '555' });
+      expect(messaggi()).toEqual([expect.stringMatching(/ancora collegati ad Apple: 1\./)]);
+      expect(alSalone('555')).toEqual([]);
+      lancia();
+      expect(messaggi()[1]).toMatch(/nessun account eliminato è rimasto collegato/);
+    });
+
+    test('persone senza chiave: due sono un caso, tre un allarme, che si chiude sotto la metà', () => {
+      lancia({ FINTO_APPLE: '0 2' });
+      expect(messaggi()).toEqual([]);
+      for (const n of [3, 2, 3, 2]) lancia({ FINTO_APPLE: `0 ${n}` });
+      expect(messaggi()).toEqual([expect.stringMatching(/3 persone entrate con Apple/)]);
+      lancia({ FINTO_APPLE: '0 1' });
+      expect(messaggi()[1]).toMatch(/ha di nuovo la chiave/);
+    });
+
+    test('il conteggio non risponde: lo dice, senza chiudere gli altri; con il database giù no', () => {
+      lancia({ FINTO_APPLE: '1 0' });
+      lancia({ FINTO_APPLE: '' });
+      expect(messaggi()).toHaveLength(2);
+      expect(messaggi()[1]).toMatch(/il conteggio dell'accesso Apple no/);
+      lancia({ FINTO_PSQL: '' });
+      expect(messaggi().filter((m) => /Apple/.test(m))).toHaveLength(2);
+    });
+  });
+
+  describe('segreto di Apple per Auth', () => {
+    const conSegreto = (valore) =>
+      fs.appendFileSync(env, `SUPABASE_AUTH_EXTERNAL_APPLE_SECRET=${valore}\n`);
+    // `chi` cambia la lunghezza: il base64 dei JWT non ha il riempimento finale.
+    const jwt = (giorni, chi = 'TEAM') => {
+      const p = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+      const exp = Math.floor(Date.now() / 1000 + giorni * 86400);
+      return `${p({ alg: 'ES256' })}.${p({ iss: chi, iat: 1, exp, sub: 'è?>>~~' })}.firma`;
+    };
+
+    test('oltre 30 giorni, o senza Apple: niente', () => {
+      for (const chi of ['TEAM', 'TEAMA', 'TEAMAA', 'TEAMAAA']) conSegreto(jwt(31, chi));
+      expect(lancia().stderr).toBe('');
+      conSegreto('');
+      lancia();
+      expect(messaggi()).toEqual([]);
+    });
+
+    test.each(['TEAM', 'TEAMA', 'TEAMAA'])(
+      'scade entro 30 giorni (%s): un avviso, poi a posto',
+      (chi) => {
+        conSegreto(jwt(12.5, chi));
+        lancia({ FINTO_CHAT_SALONE: '555' });
+        lancia({ FINTO_CHAT_SALONE: '555' });
+        expect(messaggi()).toEqual([expect.stringMatching(/scade tra 12 giorni/)]);
+        expect(alSalone('555')).toEqual([]);
+        conSegreto(jwt(180));
+        lancia();
+        expect(messaggi()[1]).toMatch(/segreto di Apple è stato rinnovato/);
+      },
+    );
+
+    test.each([
+      [jwt(-1), /è scaduto/],
+      ['non-un-jwt', /non riesco a leggere/],
+      ['a.%%%.c', /non riesco a leggere/],
+    ])('%s: un avviso che non ripete il segreto', (segreto, atteso) => {
+      conSegreto(segreto);
+      expect(lancia().status).toBe(0);
+      expect(messaggi()).toEqual([expect.stringMatching(atteso)]);
+      expect(messaggi()[0]).not.toContain(segreto);
+    });
   });
 
   test('tetto degli avvisi pieno (tetto_email_avvisi): nessun allarme', () => {

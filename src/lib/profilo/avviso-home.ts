@@ -22,6 +22,10 @@ export function mostraAvvisoHome(testo: string): void {
   avvisa();
 }
 
+export function leggiAvvisoHome(): string | null {
+  return avviso;
+}
+
 export function chiudiAvvisoHome(): void {
   if (avviso === null) return;
   avviso = null;

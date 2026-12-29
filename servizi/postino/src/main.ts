@@ -2,8 +2,10 @@
 // chiusura pulita su SIGTERM. Si collega direttamente a Postgres (non da un pooler a
 // transazioni, che non regge LISTEN) con il ruolo postino.
 
+import { readFileSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import pg from 'pg';
+import { creaApple, leggiApple, type ConfigurazioneApple } from './apple.ts';
 import { creaCiclo, senzaGiriMassimoMs } from './ciclo.ts';
 import { accodaAvvisi, accodaPromemoriaConferma, creaCoda } from './coda.ts';
 import { leggiConfigurazione, type Configurazione } from './configurazione.ts';
@@ -12,6 +14,7 @@ import { creaServizioExpo } from './expo.ts';
 import { creaAvvisiInattivita, creaCodaAvvisi, TEMPO_AVVISI_MS } from './inattivi.ts';
 import { creaLog, pulisciErrore, type Log } from './log.ts';
 import { creaPostino } from './postino.ts';
+import { creaCodaApple, creaRevocheApple } from './revoche-apple.ts';
 
 const CANALE = 'coda_notifiche';
 const ATTESA_CHIUSURA_MS = 25_000;
@@ -134,6 +137,24 @@ async function main() {
       })
     : null;
 
+  // Revoca dell'accesso Apple (0102). Una chiave di Apple sbagliata spegne solo questa parte: le
+  // notifiche dei clienti non devono fermarsi per lei.
+  let configApple: ConfigurazioneApple | null = null;
+  try {
+    configApple = leggiApple(process.env, (p) => readFileSync(p, 'utf8'));
+    if (!configApple) log('info', 'apple_spento', { motivo: 'POSTINO_APPLE_TEAM_ID vuoto' });
+  } catch (e) {
+    log('errore', 'apple_configurazione', { errore: pulisciErrore(e) });
+  }
+  const revocheApple = configApple
+    ? creaRevocheApple({
+        coda: creaCodaApple(pool),
+        apple: creaApple(configApple),
+        chiaveCifratura: configApple.chiaveCifratura,
+        log,
+      })
+    : null;
+
   let ultimeRicevute = 0;
   let ultimiAvvisi = 0;
   let ultimaAccodata = 0;
@@ -184,6 +205,14 @@ async function main() {
   }
 
   ciclo = creaCiclo(lavora, config.intervalloMs);
+  // Apple ha un ciclo suo: un codice dura cinque minuti e non aspetta una coda lunga di notifiche,
+  // che a loro volta non aspettano Apple. Gli errori li registra da sé.
+  const cicloApple =
+    revocheApple &&
+    creaCiclo(async () => {
+      await revocheApple.scambia(() => chiusura);
+      await revocheApple.revoca(() => chiusura);
+    }, config.intervalloMs);
   const senzaGiri = senzaGiriMassimoMs(config.intervalloMs);
   const guardiano = setInterval(() => {
     if (chiusura || Date.now() - ultimoGiroBuono < senzaGiri) return;
@@ -191,7 +220,14 @@ async function main() {
     process.exit(1);
   }, 30_000);
   guardiano.unref();
-  const smettiDiAscoltare = ascolta(config, () => ciclo?.sveglia(), log);
+  const smettiDiAscoltare = ascolta(
+    config,
+    () => {
+      ciclo?.sveglia();
+      cicloApple?.sveglia();
+    },
+    log,
+  );
   log('info', 'avviato', { intervallo_s: config.intervalloMs / 1000 });
 
   async function chiudi(segnale: string) {
@@ -206,7 +242,7 @@ async function main() {
     }, ATTESA_CHIUSURA_MS);
     scadenza.unref();
     clearInterval(guardiano);
-    await ciclo?.ferma();
+    await Promise.all([ciclo?.ferma(), cicloApple?.ferma()]);
     await smettiDiAscoltare();
     await pool.end().catch(() => {});
     log('info', 'chiuso');

@@ -1,7 +1,9 @@
 // Chi è collegato: la sessione di Supabase, condivisa con tutte le schermate.
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { Platform } from 'react-native';
 
+import { consegnaAlRitorno } from './accesso/revoca-apple';
 import { backendConfigurato, sessioneSalvata, supabase } from './supabase';
 
 type StatoSessione = {
@@ -45,6 +47,7 @@ export function SessioneProvider({ children }: { children: ReactNode }) {
       if (evento === 'INITIAL_SESSION' && !nuova) return;
       finita = nuova === null;
       setSessione(nuova);
+      if (Platform.OS === 'web') consegnaAlRitorno(sb, nuova);
     });
     return () => data.subscription.unsubscribe();
   }, [configurato]);

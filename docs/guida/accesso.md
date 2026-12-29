@@ -34,6 +34,7 @@ Password: almeno 8 caratteri, con lettere e numeri. La regola è nel server (`su
 | `src/lib/sessione.tsx`                                                      | `SessioneProvider` e `useSessione()`: chi è collegato, condiviso con tutte le schermate; con il token scaduto e il server che non risponde vale la sessione salvata; se non si legge nemmeno quella, si parte come non collegati         |
 | `src/lib/accesso/email-in-attesa.ts`                                        | l'email a cui è partito il codice, passata alla schermata del codice solo in memoria (mai nell'indirizzo della pagina, che sul web finisce in cronologia e log); se la pagina si ricarica, la schermata chiede di ripartire dall'accesso |
 | `src/lib/accesso/provider.ts`                                               | quali modi di accesso mostrare: legge Google e Apple accesi da `/auth/v1/settings` (sezione "Benvenuto" sotto)                                                                                                                           |
+| `src/lib/accesso/revoca-apple.ts`                                           | consegna al server quello che serve a revocare l'accesso Apple, e la frase per chi deve farlo da sé (sezione [Revoca](#revoca-dellaccesso-apple))                                                                                        |
 | `src/app/accesso/index.tsx`                                                 | il **benvenuto**: logo, titolo, modi di accesso, "Dai prima un'occhiata", informativa e termini; riceve anche il ritorno di Google e Apple                                                                                               |
 | `src/app/accesso/`                                                          | le schermate dell'accesso: email, registrazione, codice, password dimenticata (sezione "Schermate" sotto)                                                                                                                                |
 | `src/lib/accesso/attesa.ts`, `riga-nuovo-codice.tsx`                        | tempi del codice (60 secondi tra due invii, vale 10 minuti, uguali a `supabase/config.jsonc`, con un test che lo controlla) e la riga "Non è arrivato? Invia di nuovo"                                                                   |
@@ -141,9 +142,35 @@ Il token di accesso dura un'ora: chi riapre l'app dopo ne chiede uno nuovo al se
 ### Accendere Apple
 
 1. Serve l'Apple Developer Program (ST-07). Crea l'App ID con "Sign in with Apple", un **Services ID** per il web e Android, e una chiave `.p8`.
-2. `SUPABASE_AUTH_EXTERNAL_APPLE_CLIENT_ID`: gli id separati da virgola, **prima il Services ID**, poi il bundle iOS e, per provare in Expo Go, `host.exp.Exponent`. `SUPABASE_AUTH_EXTERNAL_APPLE_SECRET`: il segreto generato dalla chiave `.p8`, che **scade ogni 6 mesi** e va rigenerato (promemoria da mettere in calendario).
+2. `SUPABASE_AUTH_EXTERNAL_APPLE_CLIENT_ID`: gli id separati da virgola, **prima il Services ID**, poi il bundle iOS e, per provare in Expo Go, `host.exp.Exponent`. `SUPABASE_AUTH_EXTERNAL_APPLE_SECRET`: il segreto generato dalla chiave `.p8`, che **scade ogni 6 mesi** e va rigenerato. Sul server va nel file dei segreti con lo stesso nome: `controlli.sh` avvisa il tecnico 30 giorni prima.
 3. In `app.config.ts` serve `ios.usesAppleSignIn: true` (si aggiunge con il bundle identifier, prima della prima build iOS). Il pulsante nativo funziona solo su un iPhone vero, non nel simulatore.
 4. **Email nascosta.** Il cliente può far vedere al salone un indirizzo `@privaterelay.appleid.com` al posto del suo. Apple inoltra le email a quell'indirizzo solo da mittenti registrati: in Apple Developer, Certificates, Identifiers & Profiles → Services → **Sign in with Apple for Email Communication**, si registrano il dominio del salone e l'indirizzo mittente (`SMTP_ADMIN_EMAIL`, oggi su Sweego, vedi [produzione](produzione.md#email-sweego)). Il dominio deve avere lo SPF valido. Senza questo passo il cliente non riceve il recupero password né gli avvisi.
+5. **Revoca.** Nel file dei segreti del server si compilano `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_BUNDLE_ID`, `APPLE_SERVICES_ID` e `APPLE_CHIAVE_P8` (il file `.p8` su una riga: `base64 -w0 AuthKey_XXXXXXXXXX.p8`), poi `compose.sh up -d --force-recreate postino`. Nel registro non deve comparire `apple_configurazione`. `APPLE_CHIAVE_CIFRATURA` nasce da sola e va copiata nel gestore di password.
+
+### Revoca dell'accesso Apple
+
+Quando chi è entrato con Apple elimina l'account, il salone sparisce anche dalle app collegate al suo account Apple (App Store 5.1.1(v), [TN3194](https://developer.apple.com/documentation/technotes/tn3194-handling-account-deletions-and-revoking-tokens-for-sign-in-with-apple), T6-05).
+
+1. **Appena entrati** l'app consegna al database quello che ha (`src/lib/accesso/revoca-apple.ts`), senza far aspettare né fallire l'accesso; se la rete cade riprova una volta.
+   - _iPhone_: `authorizationCode`, dalla finestra di Apple. Dura cinque minuti e vale una volta.
+   - _Android e sito_: il codice di Apple lo consuma Auth, che può restituire la chiave di rinnovo (`provider_refresh_token`) solo in quel momento. Su Android è nella risposta di `exchangeCodeForSession`; sul sito nel primo evento di accesso, che è uguale per Google e Apple: prima di partire si segna in `sessionStorage` che si va da Apple.
+2. **Il postino** (`servizi/postino/src/apple.ts` e `revoche-apple.ts`) lo prende in un ciclo suo, svegliato dalla stessa segnalazione delle notifiche: una coda lunga non fa scadere il codice, e Apple lento non rallenta le notifiche. Lo scambia presso Apple, controlla che la risposta riguardi proprio quel cliente (`sub` uguale all'identità di Auth) e rimette nel database la chiave cifrata (AES-256-GCM). Se Apple non risponde il codice si riprova ogni venti secondi; la chiave del browser si cifra subito senza controllo, per non lasciarla in chiaro.
+3. **All'eliminazione** la chiave va in coda nella stessa transazione e il postino revoca, riprovando fino a 30 giorni.
+4. **Senza chiave** (scambio non riuscito, chiave non restituita, revoca spenta sul server) l'account si elimina lo stesso e la Home, sotto "Account eliminato", dice come togliere il salone dalle impostazioni di Apple.
+
+Il postino firma da sé, a ogni chiamata, un segreto di cinque minuti con la chiave `.p8`: a scadere è solo quello di Auth. Tabelle, funzioni e tempi sono in [backend](backend.md#revoca-dellaccesso-apple-migrazione-0102); cosa fare se si ferma in [produzione](produzione.md#se-la-revoca-apple-non-riesce).
+
+#### Da provare con l'account vero
+
+I test usano un Apple finto (`servizi/postino/test/apple-finto.ts`), che segue la documentazione ma non è Apple. Con l'account vero (PR 10 e passo 14 della tappa 6):
+
+- su iPhone, entrare ed eliminare: il salone sparisce da Impostazioni → nome → Accedi con Apple;
+- da Android e dal sito, che Auth restituisca `provider_refresh_token` con Apple. Se non lo fa, la strada "browser" si toglie e restano le istruzioni;
+- che Apple accetti il segreto firmato dal postino, con il bundle e con il Services ID;
+- che la risposta di Apple contenga `id_token` (la documentazione lo promette, [nel forum](https://developer.apple.com/forums/thread/675004) c'è chi non lo riceve): se manca, nel registro compare `apple_risposta_strana`;
+- chi è entrato da iPhone **e** dal sito: se revocare una strada toglie anche l'altra. Se no, `elimina_account` deve guardare tutte le strade usate, non se c'è almeno una chiave;
+- che `sub` sia lo stesso dalle due strade e uguale a `provider_id` in `auth.identities`;
+- che la frase con le istruzioni corrisponda alle schermate di Apple in italiano, e al nome dell'app che mostrano.
 
 ## Profilo
 
@@ -197,6 +224,6 @@ Mentre il file si prepara la riga dice "Preparo il file…", è disattivata (lo 
 
 ## Limiti noti
 
-- Quando un cliente entrato con Apple elimina l'account, Apple chiede di revocare anche il suo token presso Apple. Serve una funzione server con la chiave `.p8`: si fa insieme alla configurazione di Apple (BE-04).
+- La revoca dell'accesso Apple è provata solo con un Apple finto ([Da provare con l'account vero](#da-provare-con-laccount-vero)).
 - Un token di accesso già emesso resta valido fino alla sua scadenza (1 ora) anche dopo l'eliminazione dell'account, ma non trova più dati: profilo e appuntamenti non sono più collegati.
 - Uscendo senza rete la sessione si toglie solo da questo dispositivo: il token di rinnovo resta valido sul server fino alla sua scadenza. Per chiudere tutte le sessioni basta uscire di nuovo con la rete.

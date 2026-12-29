@@ -96,8 +96,10 @@ describe('compose di produzione', () => {
     // Nessun segreto nelle variabili, che si leggono con docker inspect.
     const variabili = Object.entries(p.environment);
     for (const [nome, valore] of variabili) {
-      if (/PASSWORD|TOKEN/.test(nome)) expect(nome).toMatch(/_FILE$/);
-      expect(String(valore)).not.toMatch(/SMTP_PASS|POSTINO_DB_PASSWORD|EXPO_ACCESS_TOKEN/);
+      if (/PASSWORD|TOKEN|CHIAVE/.test(nome)) expect(nome).toMatch(/_FILE$/);
+      expect(String(valore)).not.toMatch(
+        /SMTP_PASS|POSTINO_DB_PASSWORD|EXPO_ACCESS_TOKEN|APPLE_CHIAVE|APPLE_SECRET/,
+      );
     }
   });
 
@@ -433,8 +435,10 @@ suPosix('segreti del postino', () => {
       encoding: 'utf8',
     });
 
-  test('scrive i tre file in sola lettura e genera la password del ruolo se manca', () => {
-    const { env, file } = prepara('SMTP_PASS="con spazio"\nEXPO_ACCESS_TOKEN=tok\n');
+  test('scrive i file in sola lettura e genera la password del ruolo e la chiave di Apple se mancano', () => {
+    const { env, file } = prepara(
+      'SMTP_PASS="con spazio"\nEXPO_ACCESS_TOKEN=tok\nAPPLE_CHIAVE_P8=LS0t+/=\n',
+    );
     const esito = lancia(env);
     expect(esito.status).toBe(0);
     const password = /^POSTINO_DB_PASSWORD=([0-9a-f]{64})$/m.exec(fs.readFileSync(env, 'utf8'));
@@ -443,7 +447,12 @@ suPosix('segreti del postino', () => {
     expect(fs.readFileSync(file('postino-db'), 'utf8')).toBe(password[1]);
     expect(fs.readFileSync(file('smtp-password'), 'utf8')).toBe('con spazio');
     expect(fs.readFileSync(file('expo-token'), 'utf8')).toBe('tok');
-    for (const nome of ['postino-db', 'smtp-password', 'expo-token'])
+    const cifratura = /^APPLE_CHIAVE_CIFRATURA=([0-9a-f]{64})$/m.exec(fs.readFileSync(env, 'utf8'));
+    expect(cifratura[1]).not.toBe(password[1]);
+    expect(fs.readFileSync(file('apple-cifratura'), 'utf8')).toBe(cifratura[1]);
+    expect(fs.readFileSync(file('apple-p8'), 'utf8')).toBe('LS0t+/=');
+    expect(esito.stderr).not.toContain(cifratura[1]);
+    for (const nome of ['postino-db', 'smtp-password', 'expo-token', 'apple-p8', 'apple-cifratura'])
       expect(fs.statSync(file(nome)).mode & 0o777).toBe(0o400);
   });
 
@@ -458,7 +467,10 @@ suPosix('segreti del postino', () => {
     expect(fs.statSync(file('postino-db')).ino).toBe(prima);
     expect(fs.readFileSync(file('expo-token'), 'utf8')).toBe('t2');
     expect(fs.readFileSync(env, 'utf8').match(/POSTINO_DB_PASSWORD/g)).toHaveLength(1);
+    expect(fs.readFileSync(env, 'utf8').match(/APPLE_CHIAVE_CIFRATURA/g)).toHaveLength(1);
     expect(fs.readdirSync(path.join(dir, 'segreti')).sort()).toEqual([
+      'apple-cifratura',
+      'apple-p8',
       'expo-token',
       'postino-db',
       'smtp-password',
