@@ -1,6 +1,6 @@
 // La settimana tipo nei moduli degli orari (orario base e periodi): i sette giorni in un elenco
 // breve, un tocco apre il pannello del giorno con le fasce "Dalle – Alle" al quarto d'ora (due
-// fasce = la pausa in mezzo), "Aggiungi una fascia", "Riposo tutto il giorno" e "Copia su altri
+// fasce = la pausa in mezzo), "Aggiungi fascia", "Riposo tutto il giorno" e "Copia su altri
 // giorni…". Solo i regolatori del giorno aperto: leggero anche sui telefoni economici. Lo stato
 // sta in `useSettimanaModulo`; il pannello della conferma degli appuntamenti lasciati fuori è lo
 // stesso per tutti i salvataggi degli orari.
@@ -306,7 +306,7 @@ function FasceDelGiorno({
       <View style={{ gap: tema.spazio.xs }}>
         {fasceDaAggiungere(fasce) ? (
           <Pulsante
-            titolo="Aggiungi una fascia"
+            titolo="Aggiungi fascia"
             variante="secondario"
             icona="piu"
             onPress={onAggiungi}

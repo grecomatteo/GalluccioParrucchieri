@@ -222,11 +222,13 @@ Due controlli che fanno la stessa cosa hanno la stessa altezza, la stessa forma 
 - **Mostrare altre righe** nello stesso posto ("Mostra i più vecchi"): pillola a contorno a sinistra. Aprire un'altra pagina: azione scritta in oro.
 - **Tornare indietro**: una sola testata (`Testata`), con la freccia alla stessa altezza e in linea con il titolo, e al centro da dove si arriva ("Salone", "Profilo", "Clienti"). Se il titolo è una domanda, al centro c'è il nome del percorso: "Passo 1 di 2", "Nuovo appuntamento", "Fine giornata".
 - **Freccia** a destra solo su ciò che apre una pagina o un pannello, mai su un'azione ("Esci").
-- **"Annulla"** vuol dire solo annullare un appuntamento. Per uscire da un pannello senza cambiare niente si dice cosa resta: "Lascia com'è", "No, lo tengo".
+- **"Annulla"** vuol dire solo annullare un appuntamento. Per uscire da un pannello senza cambiare niente si dice "Lascia com'è"; "No, lo tengo" per un appuntamento o per il proprio account, che si perderebbero.
+- **La domanda di un pannello** è all'infinito e dice che cosa cambia: "Eliminare il servizio?", "Togliere la carta?", "Disdire l'appuntamento?". Sotto, in `testo-secondario`, cosa succede; poi il pulsante che ripete il verbo ("Sì, togli la carta") e quello che lascia tutto com'è.
+- **Aggiungere a un elenco**: il pulsante in fondo dice "Aggiungi servizio", senza articolo; la pagina che si apre "Nuovo servizio.", e quella di uno che c'è già il suo nome.
 - **Un solo pulsante oro per pagina**, l'azione per cui ci si va; le altre sono secondarie se contano quanto quella, scritte se sono minori. Largo quanto la colonna, mai a metà.
 - **Errori di un modulo**: quello di un campo o di una scelta sta sotto di lui, in rosso; perché il salvataggio non è riuscito sta sopra il pulsante, nel piede. Un'ora si sceglie sempre con "−" e "+".
 - **Accanto a un comando** (levetta, "Tieni", telefona) la riga non ha la freccia.
-- **Quello che non c'è più**: "Cliente non trovato.", "Foto non trovata.", una frase e un solo pulsante per tornare.
+- **Quello che non c'è più**: "Cliente non trovato.", "Foto non trovata.", "Pagina non trovata.", una frase e un solo pulsante secondario per tornare, subito sotto (`EsitoPagina`).
 - **Icone nelle righe**: a contorno, `testo-secondario`; accanto ai marchi, che sono bianchi, `testo`.
 - **Titoli**: `titolo-m` per le pagine, `titolo-l` per i passi di un percorso (prenotare, accedere, segnare un appuntamento) e per il saluto della Home, sempre con il punto finale o il punto di domanda.
 

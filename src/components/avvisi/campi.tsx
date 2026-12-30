@@ -68,7 +68,7 @@ export function SceltaPillole<V extends string | null>({
   );
 }
 
-/** "Esci senza salvare?", quando si lascia un modulo con qualcosa di cambiato. */
+/** "Uscire senza salvare?", quando si lascia un modulo con qualcosa di cambiato. */
 export function PannelloUscita({
   visibile,
   testo = 'Le modifiche a questo avviso si perdono.',
@@ -81,7 +81,7 @@ export function PannelloUscita({
   onEsci: () => void;
 }) {
   return (
-    <PannelloDalBasso visibile={visibile} onChiudi={onResta} titolo="Esci senza salvare?">
+    <PannelloDalBasso visibile={visibile} onChiudi={onResta} titolo="Uscire senza salvare?">
       <View style={{ gap: tema.spazio.m }}>
         <Testo colore="testoSecondario">{testo}</Testo>
         <Pulsante titolo="Resta qui" onPress={onResta} testID="resta-nell-avviso" />

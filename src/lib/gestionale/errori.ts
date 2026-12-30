@@ -8,7 +8,7 @@ import { vincoloViolato, type ErroreLike } from '@/lib/prenotazione/errori';
 
 /**
  * Cosa fa la schermata dopo l'errore:
- * - `conferma_fuori_orario`: chiede "Lo segno lo stesso?" e riprova con `fuoriOrarioOk`;
+ * - `conferma_fuori_orario`: chiede "Lo segniamo lo stesso?" e riprova con `fuoriOrarioOk`;
  * - `scegli_orario`: l'orario non va (preso, chiuso, passato, non valido): orari riletti, si
  *   sceglie di nuovo;
  * - `cliente_occupato`: il cliente ha già un appuntamento a quell'ora ("Vedi");
@@ -54,7 +54,7 @@ const perHint: Record<string, (c: ContestoErrore) => Testo> = {
   fuori_orario: ({ barbiere }) => ({
     azione: 'conferma_fuori_orario',
     titolo: barbiere ? `È fuori dall’orario di ${barbiere}` : 'È fuori dall’orario del barbiere',
-    testo: 'Lo segno lo stesso?',
+    testo: 'Lo segniamo lo stesso?',
   }),
   chiuso: ({ barbiere }) => ({
     azione: 'scegli_orario',

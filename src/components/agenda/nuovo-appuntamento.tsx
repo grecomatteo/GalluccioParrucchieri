@@ -828,7 +828,9 @@ export function NuovoAppuntamento({
       >
         {pannello?.tipo === 'fuori_orario_serie' ? (
           <View style={{ gap: tema.spazio.m }}>
-            <Testo>Le segno lo stesso? Il barbiere le vede in agenda come fuori orario.</Testo>
+            <Testo colore="testoSecondario">
+              Le segniamo lo stesso? Il barbiere le vede in agenda come fuori orario.
+            </Testo>
             <Pulsante
               titolo={`Sì, segnale tutte (${pannello.libere + pannello.fuori})`}
               onPress={() => void salva({ fuoriOrarioOk: true })}
@@ -859,7 +861,9 @@ export function NuovoAppuntamento({
         titolo={pannello?.tipo === 'fuori_orario' ? pannello.titolo : undefined}
       >
         <View style={{ gap: tema.spazio.m }}>
-          <Testo>Lo segno lo stesso? Il barbiere lo vede in agenda come fuori orario.</Testo>
+          <Testo colore="testoSecondario">
+            Lo segniamo lo stesso? Il barbiere lo vede in agenda come fuori orario.
+          </Testo>
           <Pulsante
             titolo="Sì, segnalo"
             onPress={() => void salva({ fuoriOrarioOk: true })}

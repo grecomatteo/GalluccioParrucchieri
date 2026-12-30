@@ -16,6 +16,7 @@ import { Casella } from '@/components/casella';
 import { ErroreSezione } from '@/components/errore-sezione';
 import { Interruttore } from '@/components/interruttore';
 import { Intestazione } from '@/components/intestazione';
+import { EsitoPagina } from '@/components/intestazione/esito';
 import { ModuloGestionale } from '@/components/modulo/gestionale';
 import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
@@ -484,19 +485,14 @@ function PannelloDelServizio({
 
 function ServizioNonTrovato() {
   return (
-    <ModuloGestionale
-      piede={
-        <Pulsante
-          titolo="Torna ai servizi"
-          variante="secondario"
-          onPress={() => router.replace(elencoServizi)}
-        />
-      }
-    >
-      <Intestazione titolo="Servizio non trovato." testID="servizio-non-trovato">
-        Forse è stato eliminato da un altro dispositivo. Torna all’elenco per vedere i servizi di
-        adesso.
-      </Intestazione>
+    <ModuloGestionale>
+      <EsitoPagina
+        testID="servizio-non-trovato"
+        titolo="Servizio non trovato."
+        azione={{ titolo: 'Torna ai servizi', onPress: () => router.replace(elencoServizi) }}
+      >
+        Forse è stato eliminato da un altro dispositivo.
+      </EsitoPagina>
     </ModuloGestionale>
   );
 }

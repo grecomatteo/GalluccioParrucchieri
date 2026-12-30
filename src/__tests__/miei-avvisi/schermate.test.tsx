@@ -343,7 +343,7 @@ describe('dettaglio', () => {
   it('un avviso di un altro account non c’è, e non si segna', async () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({ id: ALTRUI });
     await mostra(<MioAvviso />);
-    expect(await screen.findByText(/Questo messaggio non c’è più/)).toBeOnTheScreen();
+    expect(await screen.findByText(/Non c’è più, o non è tra le tue/)).toBeOnTheScreen();
     // Appena letto: non si rilegge, e non gira a vuoto.
     await act(async () => undefined);
     expect(letture()).toBe(1);
@@ -368,7 +368,7 @@ describe('dettaglio', () => {
     await vista.unmount();
     jest.mocked(useLocalSearchParams).mockReturnValue({ id: ALTRUI });
     await mostra(<MioAvviso />);
-    expect(await screen.findByText(/Questo messaggio non c’è più/)).toBeOnTheScreen();
+    expect(await screen.findByText(/Non c’è più, o non è tra le tue/)).toBeOnTheScreen();
     await act(async () => undefined);
     expect(letture()).toBe(2);
   });

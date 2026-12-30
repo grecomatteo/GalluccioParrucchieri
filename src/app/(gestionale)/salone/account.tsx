@@ -241,6 +241,7 @@ function AvvisiStaff({ idUtente, dati, ruolo }: { idUtente: string; dati: Profil
           <>
             <Interruttore
               testID="avvisi-prenotazioni"
+              separatore
               etichetta="Nuove prenotazioni"
               descrizione="Quando un cliente prenota con te dall’app"
               acceso={dati.avvisiStaffPrenotazioni}
@@ -249,6 +250,7 @@ function AvvisiStaff({ idUtente, dati, ruolo }: { idUtente: string; dati: Profil
             />
             <Interruttore
               testID="avvisi-modifiche"
+              separatore={ruolo.proprietario}
               etichetta="Spostamenti e disdette"
               descrizione="Quando un cliente sposta o disdice un appuntamento con te"
               acceso={dati.avvisiStaffModifiche}

@@ -40,6 +40,7 @@ const testi = {
     titolo: 'Tipi di taglio.',
     spiegazione: 'Con questi i clienti filtrano le foto, in quest’ordine.',
     vuoto: 'Ancora nessun tipo di taglio. Aggiungi il primo per pubblicare le foto.',
+    aggiungi: 'Aggiungi tipo di taglio',
     nuovo: 'Nuovo tipo di taglio',
     cambia: 'Cambia il tipo di taglio',
     esempio: 'Per esempio “Sfumature”.',
@@ -51,6 +52,7 @@ const testi = {
     titolo: 'Reparti.',
     spiegazione: 'Con questi i clienti filtrano la vetrina, in quest’ordine.',
     vuoto: 'Ancora nessun reparto. Aggiungi il primo per mettere i prodotti in vetrina.',
+    aggiungi: 'Aggiungi reparto',
     nuovo: 'Nuovo reparto',
     cambia: 'Cambia il reparto',
     esempio: 'Per esempio “Capelli”.',
@@ -104,7 +106,7 @@ function Elenco({ ambito, voci }: { ambito: Ambito; voci: readonly Categoria[] }
     <ModuloGestionale
       piede={
         <Pulsante
-          titolo={t.nuovo}
+          titolo={t.aggiungi}
           icona="piu"
           disattivato={soloLettura}
           onPress={() => apri(null)}

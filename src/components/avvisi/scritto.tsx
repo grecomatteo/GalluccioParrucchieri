@@ -7,6 +7,7 @@ import { View } from 'react-native';
 import { AvvisoInLinea } from '@/components/avviso';
 import { ErroreSezione } from '@/components/errore-sezione';
 import { Intestazione } from '@/components/intestazione';
+import { EsitoPagina } from '@/components/intestazione/esito';
 import { SchermataModulo } from '@/components/modulo';
 import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
@@ -74,19 +75,13 @@ export function SchermataAvvisoScritto({ id, da }: { id: string | null; da?: str
   const { emailAlGiorno, perCliente } = lettura.data;
   if (avviso === undefined) {
     return (
-      <SchermataModulo
-        spazioInFondo={spazioInFondo}
-        piede={
-          <Pulsante
-            titolo="Torna agli avvisi"
-            variante="secondario"
-            onPress={() => router.replace('/avvisi')}
-          />
-        }
-      >
-        <Intestazione titolo="Avviso non trovato.">
-          Torna all’elenco per vedere quelli che ci sono.
-        </Intestazione>
+      <SchermataModulo spazioInFondo={spazioInFondo}>
+        <EsitoPagina
+          titolo="Avviso non trovato."
+          azione={{ titolo: 'Torna agli avvisi', onPress: () => router.replace('/avvisi') }}
+        >
+          Forse è stato tolto da un altro dispositivo.
+        </EsitoPagina>
       </SchermataModulo>
     );
   }

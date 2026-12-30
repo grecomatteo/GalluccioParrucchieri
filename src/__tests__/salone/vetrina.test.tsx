@@ -303,7 +303,7 @@ describe('prodotto in vetrina', () => {
   it('un’altra foto: sale quella nuova e la vecchia si cancella', async () => {
     const { mandate, salvati } = backend();
     await apri(<ProdottoInVetrina />);
-    await screen.findByText('Prodotto.');
+    await screen.findByText('Cera opaca.');
     expect(screen.getByLabelText('Nome')).toHaveProp('value', 'Cera opaca');
     expect(screen.getByLabelText('Quanti millilitri contiene')).toHaveProp('value', '100');
     await tocca('scegli-foto');
@@ -328,7 +328,7 @@ describe('prodotto in vetrina', () => {
       },
     });
     await apri(<ProdottoInVetrina />);
-    await screen.findByText('Prodotto.');
+    await screen.findByText('Cera opaca.');
     await fireEvent.press(pulsante());
     expect(await screen.findByText(/Qualcuno l’ha cambiato intanto/)).toBeOnTheScreen();
     await waitFor(() => expect(screen.getByLabelText('Prezzo')).toHaveProp('value', '16,50'));
@@ -337,7 +337,7 @@ describe('prodotto in vetrina', () => {
   it('un rifiuto del database va sotto il suo campo', async () => {
     backend({ salva: () => rifiuto('descrizione_non_valida') });
     await apri(<ProdottoInVetrina />);
-    await screen.findByText('Prodotto.');
+    await screen.findByText('Cera opaca.');
     await fireEvent.press(pulsante());
     expect(await screen.findByText(/al massimo di 140 caratteri/)).toBeOnTheScreen();
     expect(router.back).not.toHaveBeenCalled();
@@ -365,7 +365,7 @@ describe('prodotto in vetrina', () => {
   it('senza rete si guarda e basta', async () => {
     backend();
     await apri(<ProdottoInVetrina />);
-    await screen.findByText('Prodotto.');
+    await screen.findByText('Cera opaca.');
     await act(async () => segnaEsitoLettura(new TypeError('Failed to fetch')));
     expect(pulsante()).toBeDisabled();
     expect(screen.getByTestId('togli-prodotto')).toBeDisabled();
