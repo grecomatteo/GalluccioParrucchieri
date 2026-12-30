@@ -450,6 +450,9 @@ describe('dati parziali e rete assente', () => {
     expect(screen.getByLabelText('Caricamento del prossimo appuntamento')).toBeTruthy();
     expect(screen.getByLabelText('Caricamento dei barbieri')).toBeTruthy();
     expect(screen.getByLabelText('Caricamento di indirizzo e orari')).toBeTruthy();
+    // I titoli si sanno già: all'arrivo dei dati le sezioni non scendono.
+    expect(screen.getByText('I barbieri')).toBeTruthy();
+    expect(screen.getByText('Dove siamo')).toBeTruthy();
   });
 });
 

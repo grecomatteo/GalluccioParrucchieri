@@ -396,8 +396,8 @@ function Conferma({
     <View style={{ gap: tema.spazio.l }} testID="conferma-collega">
       <Intestazione titolo="È la stessa persona?" />
       <View style={{ flexDirection: inColonna ? 'column' : 'row', gap: tema.spazio.xs }}>
-        <Persona cliente={scheda} etichetta="Senza app" testID="collega-da" />
-        <Persona cliente={account} etichetta="Nell’app" testID="collega-a" />
+        <Persona cliente={scheda} etichetta="Senza app" inColonna={inColonna} testID="collega-da" />
+        <Persona cliente={account} etichetta="Nell’app" inColonna={inColonna} testID="collega-a" />
       </View>
       <Testo testID="anteprima-collega">
         {`Appuntamenti, timbri e sconti passano sull’account di ${nomeIntero(account)}. ${anteprimaCollega(scheda.carta, account.carta)}`}
@@ -449,13 +449,15 @@ function Conferma({
 function Persona({
   cliente,
   etichetta,
+  inColonna,
   testID,
 }: {
   cliente: SchedaCliente;
   etichetta: string;
+  /** Come il suo contenitore: in colonna con `flex: 1` le due card si dividevano l'altezza a metà. */
+  inColonna: boolean;
   testID: string;
 }) {
-  const inColonna = useInColonna();
   return (
     <Card testID={testID} style={{ ...(inColonna ? null : { flex: 1 }), minWidth: 0 }}>
       <Testo stile="secondario">{etichetta}</Testo>

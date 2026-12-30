@@ -157,10 +157,13 @@ function FilaAvatar({ barbieri }: { barbieri: readonly Barbiere[] }) {
   );
 }
 
+/** Un nome di lunghezza comune: finché i nomi veri non ci sono, dice quante sagome stanno in fila. */
+const nomeInAttesa = 'x'.repeat(8);
+
 function FilaSkeleton() {
-  const { colonne, misura } = useFila([]);
+  const { colonne, misura } = useFila([nomeInAttesa]);
   return (
-    <View style={{ gap: tema.spazio.m }}>
+    <View style={{ gap: tema.spazio.m }} testID="barbieri-sagome">
       {inRighe([0, 1, 2, 3], colonne).map((riga) => (
         <View key={riga[0]} style={stileRiga}>
           {riga.map((i) => (

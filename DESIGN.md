@@ -8,7 +8,7 @@ Stato: direzione visiva, font, colori, icone, menu e componenti approvati da Mat
 
 - Ogni schermata usa solo token e componenti del design system: niente colori, spazi, font, raggi o durate scritti a mano nel codice.
 - Un componente nuovo nasce nel design system, non dentro una schermata.
-- Durante i caricamenti si usano skeleton con la forma del contenuto in arrivo, mai schermate vuote o spinner generici dove uno skeleton è meglio.
+- Durante i caricamenti si usano skeleton con la forma del contenuto in arrivo, mai schermate vuote o spinner generici dove uno skeleton è meglio. La sagoma sta sotto il titolo vero della sezione, che si sa già, e cambia colonne insieme al contenuto: all'arrivo dei dati non si sposta niente.
 - Accessibilità: contrasto WCAG 2.1 AA, aree toccabili di almeno 44 × 44 pt, testo che segue la dimensione scelta dal sistema, rispetto di "riduci movimento".
 - Icone di una sola famiglia, mai disegnate a mano (vedi [Icone](#icone)).
 - Testi in italiano, chiari e brevi, rivisti contro l'aspetto "scritto da IA".

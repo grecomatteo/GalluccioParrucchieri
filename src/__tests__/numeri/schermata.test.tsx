@@ -2,7 +2,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Slot } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
-import { Dimensions } from 'react-native';
+import { Dimensions, StyleSheet } from 'react-native';
 
 import * as Pagina from '@/app/(gestionale)/salone/numeri';
 import { Testo } from '@/components/testo';
@@ -109,7 +109,12 @@ it.each([
   try {
     await apri();
     const tessera = await screen.findByTestId('numeri-appuntamenti');
-    expect(tessera.parent).toHaveStyle({ flexDirection });
+    const cella = tessera.parent;
+    expect(cella?.parent).toHaveStyle({ flexDirection });
+    // Una sotto l'altra ogni tessera è alta quanto serve: con `flex: 1` l'ultima riga si tagliava.
+    expect(StyleSheet.flatten(cella?.props.style)?.flex).toBe(
+      flexDirection === 'row' ? 1 : undefined,
+    );
   } finally {
     await act(async () => Dimensions.set({ window: vera, screen: vera }));
   }
