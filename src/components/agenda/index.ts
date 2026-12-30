@@ -13,7 +13,6 @@ export {
   GrigliaGiorno,
   GrigliaSettimana,
   GrigliaSkeleton,
-  riassunto,
   type PropsGrigliaGiorno,
   type PropsGrigliaSettimana,
 } from './griglia-giorno';

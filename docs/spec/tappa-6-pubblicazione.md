@@ -143,7 +143,7 @@ Non stanno nell'app, ma **senza non si apre**. Li prepariamo e li verifichiamo n
 
 ### Domande legali
 
-Nessun consulente (Matteo, 28 e 30/12/2026): a tutte rispondiamo noi, sulle fonti ufficiali, scegliendo la strada più prudente. [Risposte, fonti e punti non risolti](../guida/privacy-e-store.md#risposte-che-ci-siamo-dati-da-soli) su privacy, lavoro dei barbieri (T3-08, T5-10), sconti (T4-09), prezzi in vetrina (T5-09) e accessibilità.
+Nessun consulente (Matteo, 28 e 30/12/2026): a tutte rispondiamo noi, sulle fonti ufficiali, scegliendo la strada più prudente; dove resta un margine è scritto. [Risposte, fonti e punti non risolti](../guida/privacy-e-store.md#risposte-che-ci-siamo-dati-da-soli) su privacy, lavoro dei barbieri (T3-08, T5-10), sconti (T4-09), prezzi in vetrina (T5-09) e accessibilità.
 
 ### Regole degli store
 

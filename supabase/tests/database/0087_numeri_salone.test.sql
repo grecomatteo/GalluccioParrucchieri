@@ -191,12 +191,13 @@ select pg_temp.app('2026-06-02 10:00', 'mancato', :'bea'), pg_temp.app('2026-06-
 select is(x.j -> 'totali' ->> 'clienti_nuovi' || (x.j -> 'confronto' -> 'totali' ->> 'clienti_nuovi'), '10', 'nuovo dal primo appuntamento svolto, non dal primo preso')
 from (select pg_temp.alle('settimana', null, '2026-06-10 15:00') as j) x;
 
--- Lo stesso lavoro fatto da uno o diviso tra due dà la stessa risposta: da qui non si risale a chi.
+-- Lo stesso lavoro fatto da uno o diviso tra due dà la stessa risposta: nessun conteggio per persona.
 select pg_temp.app('2026-06-09 12:00', 'svolto', :'anna') as di_marco \gset
 create temp table uno_solo as select pg_temp.alle('settimana', null, '2026-06-10 15:00') as j;
 set local session_replication_role = replica;
 update public.appuntamenti set barbiere_id = :'andrea' where id = :'di_marco';
 set local session_replication_role = origin;
+select is((select b.nome from public.appuntamenti a join public.barbieri b on b.id = a.barbiere_id where a.id = :'di_marco'), 'Andrea', 'il barbiere è cambiato davvero');
 select is(pg_temp.alle('settimana', null, '2026-06-10 15:00'), j, 'cambiare barbiere non cambia nessun numero') from uno_solo;
 
 -- ---------------------------------------------------------------------------------------------
@@ -289,6 +290,9 @@ select is((select count(*)::int from esiti e
   'ingenuo: e anche i confronti');
 select cmp_ok((select count(*)::int from esiti e where e.j -> 'confronto' <> 'null'), '>', 80, 'e i confronti provati sono tanti');
 select cmp_ok((select count(*)::int from ingenuo where prima_volta), '>', 50, 'e i clienti nuovi sono tanti');
+-- Settimana, mese e anno, con e senza confronto: le stesse voci, e mai un barbiere.
+select is((select count(distinct k)::int from esiti e, jsonb_object_keys(e.j) k), 11, 'ogni periodo ha le stesse undici voci');
+select is((select count(*)::int from esiti e where e.j::text ~* 'barbier|Marco|Andrea'), 0, 'nessun barbiere in 200 periodi a caso');
 -- Un elenco per riga: ogni elenco somma al totale del periodo e, con il confronto, al suo.
 select is((select count(*)::int from esiti e
   cross join lateral (values (coalesce(nullif(e.j -> 'per_giorno', 'null'), e.j -> 'per_mese')), (e.j -> 'per_servizio')) l (elenco)

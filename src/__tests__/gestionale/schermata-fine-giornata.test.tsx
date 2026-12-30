@@ -207,7 +207,8 @@ describe('chi è venuto', () => {
   it('con un barbiere scelto il pulsante lo dice e manda solo i suoi', async () => {
     conferma = () => ok({ ...esitoVuoto, venuti: 1, timbri: 1, restano: 1 });
     await apri();
-    await fireEvent.press(await screen.findByText('Luigi · 1'));
+    // Il nome e basta: quanti ne ha fatti ognuno non si conta (art. 4 dello Statuto dei lavoratori).
+    await fireEvent.press(await screen.findByRole('radio', { name: 'Luigi' }));
     expect(screen.queryByText('Cliente 2')).toBeNull();
     await misura();
     await fireEvent.press(screen.getByText('Conferma Luigi'));

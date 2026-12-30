@@ -243,14 +243,19 @@ export default function Agenda() {
   // Il conteggio della testata segue ciò che si vede: nel giorno sul telefono il barbiere della
   // colonna, nell'elenco filtrato quel barbiere, con "Annullati" gli annullati del giorno.
   const contato = elenco ? (filtro === 'tutti' ? null : filtro) : compatta ? scelto : null;
-  const quanti = !agenda
-    ? // Con la lettura fallita non arriva nessun numero: niente sagoma che aspetta.
-      lettura.isError
-      ? undefined
-      : null
-    : settimana
-      ? agenda.appuntamenti.filter((a) => a.barbiereId === scelto && giorni.includes(a.giorno))
-          .length
+  // Il totale di un barbiere solo si dice per oggi e dopo, quando serve a dividersi i clienti: di
+  // giorni passati, o di una settimana, misurerebbe quanto ha lavorato (art. 4 dello Statuto dei
+  // lavoratori, T5-10).
+  const senzaTotale =
+    settimana ||
+    (contato !== null && contato !== 'annullati' && giorno !== null && giorno < (oggi ?? ''));
+  const quanti = senzaTotale
+    ? undefined
+    : !agenda
+      ? // Con la lettura fallita non arriva nessun numero: niente sagoma che aspetta.
+        lettura.isError
+        ? undefined
+        : null
       : elenco && filtro === 'annullati'
         ? annullati.dati
           ? annullati.dati.length
@@ -399,6 +404,7 @@ export default function Agenda() {
                   giorno={giorno}
                   barbieri={mostrati}
                   oggi={giorno === oggi}
+                  passato={giorno < (oggi ?? '')}
                   attiva={attiva}
                   intestazioni={!compatta}
                   onApriAppuntamento={apriAppuntamento}

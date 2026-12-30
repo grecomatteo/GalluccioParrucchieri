@@ -95,6 +95,12 @@ describe('GrigliaGiorno', () => {
     );
     expect(screen.getByText('Marco')).toBeTruthy();
     expect(screen.getByText('0 appuntamenti')).toBeTruthy();
+    // Lo stesso giorno, già passato: i nomi restano, i conteggi per persona no.
+    await screen.rerender(
+      <GrigliaGiorno agenda={agenda} giorno={giorno} oggi={false} passato attiva intestazioni />,
+    );
+    expect(screen.getByText('Marco')).toBeTruthy();
+    expect(screen.queryByText(/appuntament/)).toBeNull();
     expect(screen.getByLabelText('Riposo dalle 9:00 alle 22:00')).toBeTruthy();
   });
 

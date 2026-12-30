@@ -100,14 +100,8 @@ export function FineGiornata({ giorno, oggi, fuso, proprietario, attiva }: Props
 
   const righe = dati?.righe ?? nessuno;
   const barbieri = useMemo(() => {
-    const per = new Map<string, { nome: string; quanti: number }>();
-    for (const r of righe) {
-      per.set(r.barbiereId, {
-        nome: r.barbiere,
-        quanti: (per.get(r.barbiereId)?.quanti ?? 0) + 1,
-      });
-    }
-    return [...per].map(([id, b]) => ({ id, ...b }));
+    const per = new Map(righe.map((r) => [r.barbiereId, r.barbiere]));
+    return [...per].map(([id, nome]) => ({ id, nome }));
   }, [righe]);
   // Un barbiere che in questo giorno non c'è vale "Tutti".
   const scelto = proprietario ? barbieri.find((b) => b.id === filtro) : undefined;
@@ -242,7 +236,8 @@ export function FineGiornata({ giorno, oggi, fuso, proprietario, attiva }: Props
               nome="Barbiere"
               voci={[
                 { id: 'tutti', nome: `Tutti · ${righe.length}` },
-                ...barbieri.map((b) => ({ id: b.id, nome: `${b.nome} · ${b.quanti}` })),
+                // Senza numero: quanti ne ha fatti ognuno non si conta (T5-10).
+                ...barbieri,
               ]}
               scelta={scelto?.id ?? 'tutti'}
               onScegli={setFiltro}
