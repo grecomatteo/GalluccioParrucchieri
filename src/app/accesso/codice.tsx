@@ -77,11 +77,12 @@ export default function Codice() {
           }
         >
           <Testata onIndietro={indietro} />
-          <Intestazione titolo="Ricominciamo." livello="l" />
-          <Testo stile="secondario">
-            Non sappiamo più a quale email è arrivato il codice. Accedi con email e password: se
-            serve, te ne mandiamo uno nuovo.
-          </Testo>
+          <Intestazione titolo="Ricominciamo." livello="l">
+            <Testo colore="testoSecondario">
+              Non sappiamo più a quale email è arrivato il codice. Accedi con email e password: se
+              serve, te ne mandiamo uno nuovo.
+            </Testo>
+          </Intestazione>
         </SchermataModulo>
       </>
     );
@@ -140,11 +141,12 @@ export default function Codice() {
           }
         >
           <Testata onIndietro={() => void entra()} />
-          <Intestazione titolo="Manca la password." livello="l" />
-          <Testo stile="secondario">
-            L’email è confermata, ma la password non si è salvata. Se continui senza, al prossimo
-            accesso tocca “Password dimenticata?”.
-          </Testo>
+          <Intestazione titolo="Manca la password." livello="l">
+            <Testo colore="testoSecondario">
+              L’email è confermata, ma la password non si è salvata. Se continui senza, al prossimo
+              accesso tocca “Password dimenticata?”.
+            </Testo>
+          </Intestazione>
           {errore ? <AvvisoInLinea>{errore}</AvvisoInLinea> : null}
         </SchermataModulo>
       </>
@@ -200,14 +202,12 @@ export default function Codice() {
         }
       >
         <Testata onIndietro={indietro} />
-        <Intestazione titolo="Controlla la mail." livello="l" />
-        <Testo stile="secondario">
-          Abbiamo mandato un codice di {cifreCodice} cifre a{' '}
-          <Testo stile="secondario" colore="testo">
-            {email}
+        <Intestazione titolo="Controlla la mail." livello="l">
+          <Testo colore="testoSecondario">
+            Abbiamo mandato un codice di {cifreCodice} cifre a <Testo colore="testo">{email}</Testo>
+            . Vale {durataCodiceMinuti} minuti.
           </Testo>
-          . Vale {durataCodiceMinuti} minuti.
-        </Testo>
+        </Intestazione>
         <CampoCodice
           valore={codice}
           onCambia={(valore) => {

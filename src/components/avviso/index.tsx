@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { AccessibilityInfo, Platform, View } from 'react-native';
 
 import { IconaPrimaRiga } from '@/components/icona';
+import { useDentroPannello } from '@/components/pannello/tono';
 import { Testo } from '@/components/testo';
 import { tema } from '@/theme';
 
@@ -16,6 +17,8 @@ export type PropsAvviso = {
 
 export function AvvisoInLinea({ tipo = 'errore', children, nativeID }: PropsAvviso) {
   const errore = tipo === 'errore';
+  // Il pannello è già `superficie`: sopra, il riquadro non si vedrebbe.
+  const fondo = useDentroPannello() ? 'superficieAlta' : 'superficie';
 
   // iPhone non legge da solo una zona che cambia: si annuncia il testo quando compare o cambia.
   useEffect(() => {
@@ -36,7 +39,7 @@ export function AvvisoInLinea({ tipo = 'errore', children, nativeID }: PropsAvvi
         gap: tema.spazio.s,
         padding: tema.spazio.s,
         borderRadius: tema.raggio.controllo,
-        backgroundColor: errore ? tema.colori.pericoloSfondo : tema.colori.superficie,
+        backgroundColor: errore ? tema.colori.pericoloSfondo : tema.colori[fondo],
       }}
     >
       <IconaPrimaRiga

@@ -231,6 +231,8 @@ Due controlli che fanno la stessa cosa hanno la stessa altezza, la stessa forma 
 - **Mentre si legge**: il titolo che si sa già ("Servizi e prezzi.") si vede subito, con la sua frase; sotto, la sagoma di campi e righe. Se il titolo è il nome di una cosa da leggere, c'è la sua sagoma, alta uguale. Se la lettura non riesce il titolo resta e sotto c'è "Riprova". Così la pagina non si sposta quando arrivano i dati (`AttesaPagina`).
 - **Quello che non c'è più**: "Cliente non trovato.", "Foto non trovata.", "Pagina non trovata.", una frase e un solo pulsante secondario per tornare, subito sotto (`EsitoPagina`).
 - **Icone nelle righe**: a contorno, `testo-secondario`; accanto ai marchi, che sono bianchi, `testo`.
+- **La frase sotto il titolo** è sempre in `corpo` `testo-secondario`, dentro l'intestazione; in `testo` solo il dato che conta ("marco.rossi@esempio.it").
+- **Un avviso dentro un pannello** ha il fondo `superficie-alta`: sul pannello, che è `superficie`, non si vedrebbe.
 - **Titoli**: `titolo-m` per le pagine, `titolo-l` per i passi di un percorso (prenotare, accedere, segnare un appuntamento) e per il saluto della Home, sempre con il punto finale o il punto di domanda.
 
 ## Schermate che si adattano
@@ -318,14 +320,14 @@ Il gestionale resta come nelle schermate per iPad (barra laterale e calendario a
 
 Sul telefono esiste lo stato "premuto"; dove c'è un mouse si aggiunge lo stato **sotto il mouse**, solo per i dispositivi che lo hanno (`@media (hover: hover)`), così sul telefono non resta acceso dopo un tocco.
 
-| Elemento                                           | Sotto il mouse                                              |
-| -------------------------------------------------- | ----------------------------------------------------------- |
-| Pulsante principale                                | Fondo `oro-acceso`                                          |
-| Pulsante secondario, tessera, riga, orario, giorno | Fondo da `superficie` a `superficie-alta`                   |
-| Pulsante di pericolo                               | Fondo `pericolo-sfondo`                                     |
-| Voce della barra in alto o laterale                | Fondo `superficie`, testo `testo`                           |
-| Azione scritta, collegamento                       | Sottolineato, il colore resta                               |
-| Foto di lavori e prodotti                          | Il riquadro passa a `superficie-alta`; nessun ingrandimento |
+| Elemento                                           | Sotto il mouse                                                                                           |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Pulsante principale                                | Fondo `oro-acceso`                                                                                       |
+| Pulsante secondario, tessera, riga, orario, giorno | Fondo da `superficie` a `superficie-alta` (il secondario in un pannello, da `superficie-alta` a `bordo`) |
+| Pulsante di pericolo                               | Fondo `pericolo-sfondo`                                                                                  |
+| Voce della barra in alto o laterale                | Fondo `superficie`, testo `testo`                                                                        |
+| Azione scritta, collegamento                       | Sottolineato, il colore resta                                                                            |
+| Foto di lavori e prodotti                          | Il riquadro passa a `superficie-alta`; nessun ingrandimento                                              |
 
 - **Fuoco da tastiera**: anello di 2 in `testo`, staccato di 3 dall'elemento, solo quando si arriva con la tastiera (`:focus-visible`). Mai togliere l'anello senza sostituirlo. L'anello non è oro: l'oro resta per l'azione.
 - Ogni schermata si usa tutta con Tab, Invio, spazio ed Esc; l'ordine segue la lettura. Un collegamento "Vai al contenuto" è il primo elemento della pagina.
