@@ -612,7 +612,10 @@ export function erroreScritto(errore: unknown): ErroreScritto {
   const rifiuto = rifiuti[hint];
   if (rifiuto) return { azione: 'avviso', testo: rifiuto };
   if (e.code === 'senza_rete') {
-    return { azione: 'avviso', testo: 'Senza rete non si può fare. Riprova quando torna.' };
+    return {
+      azione: 'avviso',
+      testo: 'Senza rete non si può fare. Riprova quando torna la connessione.',
+    };
   }
   const generico = erroreDelSalone(errore);
   if (generico.azione === 'ruolo' || generico.azione === 'accesso') {

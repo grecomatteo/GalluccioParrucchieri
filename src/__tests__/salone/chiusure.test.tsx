@@ -737,7 +737,7 @@ describe('riepilogo della chiusura', () => {
     const apriUrl = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     backend({ riepilogo_chiusura: () => riepilogo(['riprenotato', 'da_chiamare', 'avvisato']) });
     await apri(<RiepilogoChiusuraPagina />);
-    await screen.findByText('Avvisati.');
+    await screen.findByTestId('riepilogo-frase');
     expect(screen.getByLabelText('1 avvisato')).toBeOnTheScreen();
     expect(screen.getByLabelText('1 ha riprenotato')).toBeOnTheScreen();
     expect(screen.getByLabelText('1 da chiamare')).toBeOnTheScreen();
@@ -761,7 +761,7 @@ describe('riepilogo della chiusura', () => {
     r.data.appuntamenti[0]!.telefono = null as unknown as string;
     backend({ riepilogo_chiusura: () => r });
     await apri(<RiepilogoChiusuraPagina />);
-    await screen.findByText('Avvisati.');
+    await screen.findByTestId('riepilogo-frase');
     expect(screen.getByTestId('recapito-a0')).toHaveTextContent('Nessun telefono');
     expect(screen.queryByTestId('chiama-a0')).toBeNull();
     expect(screen.getByTestId('riepilogo-frase')).toHaveTextContent(

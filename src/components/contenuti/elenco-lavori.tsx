@@ -17,12 +17,11 @@ import { useSalone } from '@/lib/salone';
 
 import { ElencoAGriglia } from './elenco-a-griglia';
 import { TesseraFoto } from '@/components/foto/tessera';
-import { stileAzioneTestata } from './griglia';
 
 const tipi = () => router.push('/salone/foto/tipi');
 const apri = (id: string) => router.push({ pathname: '/salone/foto/[id]', params: { id } });
 const prima = {
-  icona: 'fotocamera',
+  icona: 'piu',
   etichetta: 'Aggiungi una foto',
   onPress: () => router.push('/salone/foto/nuova'),
 } as const;
@@ -57,7 +56,11 @@ export function ElencoLavori() {
       testata={
         <>
           <Intestazione titolo="Foto dei lavori.">
-            {totale ? <Testo testID="totale-lavori">{testoTotaleLavori(totale)}</Testo> : null}
+            {totale ? (
+              <Testo stile="secondario" testID="totale-lavori">
+                {testoTotaleLavori(totale)}
+              </Testo>
+            ) : null}
             <Testo colore="testoSecondario">
               {totale === 0
                 ? 'Ancora nessuna foto. Aggiungi la prima: i clienti vedono i vostri tagli prima di prenotare.'
@@ -68,7 +71,7 @@ export function ElencoLavori() {
             titolo="Tipi di taglio"
             colore="oro"
             onPress={tipi}
-            style={stileAzioneTestata}
+            aFilo="sinistra"
             testID="apri-tipi"
           />
         </>

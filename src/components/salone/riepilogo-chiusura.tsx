@@ -8,9 +8,9 @@ import { router, useNavigation } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
+import { AttesaPagina } from '@/components/attesa-pagina';
 import { AvvisoInLinea } from '@/components/avviso';
 import { Card } from '@/components/card';
-import { ErroreSezione } from '@/components/errore-sezione';
 import { apriCollegamento } from '@/components/home/apri';
 import { Intestazione } from '@/components/intestazione';
 import { EsitoPagina } from '@/components/intestazione/esito';
@@ -20,7 +20,7 @@ import { Pulsante } from '@/components/pulsante';
 import { PulsanteIcona } from '@/components/pulsante-icona';
 import { Riga } from '@/components/riga';
 import { Sezione } from '@/components/sezione';
-import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
+import { Skeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
 import {
   chiusuraFinita,
@@ -56,20 +56,35 @@ export function RiepilogoDellaChiusura({ id }: { id: string }) {
       <Riepilogo dati={orari.data} r={lettura.data} />
     );
   }
-  if (orari.isError || lettura.isError) {
-    return (
-      <ModuloGestionale>
-        <ErroreSezione
-          onRiprova={() => {
-            if (orari.isError) void orari.refetch();
-            if (lettura.isError) void lettura.refetch();
-          }}
-          testID="errore-riepilogo"
-        />
-      </ModuloGestionale>
-    );
-  }
-  return <RiepilogoSkeleton />;
+  const nonRiuscita = orari.isError || lettura.isError;
+  return (
+    <ModuloGestionale soloTesto={!nonRiuscita}>
+      <AttesaPagina
+        etichetta="Caricamento del riepilogo"
+        titolo="Avvisati."
+        descrizione
+        righe={3}
+        testID="attesa-riepilogo"
+        errore={
+          nonRiuscita && {
+            onRiprova: () => {
+              if (orari.isError) void orari.refetch();
+              if (lettura.isError) void lettura.refetch();
+            },
+            testID: 'errore-riepilogo',
+          }
+        }
+      >
+        <View style={{ flexDirection: 'row', gap: tema.spazio.s }}>
+          {[0, 1, 2].map((i) => (
+            <View key={i} style={{ flex: 1 }}>
+              <Skeleton altezza={tema.spazio.xxl * 2} raggio="card" />
+            </View>
+          ))}
+        </View>
+      </AttesaPagina>
+    </ModuloGestionale>
+  );
 }
 
 const testiStato: Record<StatoAvviso, { testo: string; colore: NomeColore }> = {
@@ -226,7 +241,7 @@ function Riepilogo({ dati, r }: { dati: OrariDelSalone; r: RiepilogoChiusura }) 
             testID="conferma-riapri"
           />
           <Pulsante
-            titolo="No, lascia chiuso"
+            titolo="Lascia com’è"
             variante="secondario"
             disattivato={riapertura.isPending}
             onPress={() => setPannello(false)}
@@ -373,29 +388,6 @@ function NonTrovata() {
       >
         Forse è appena stata riaperta, o è finita da più di un anno.
       </EsitoPagina>
-    </ModuloGestionale>
-  );
-}
-
-function RiepilogoSkeleton() {
-  return (
-    <ModuloGestionale>
-      <GruppoSkeleton etichetta="Caricamento del riepilogo">
-        <View style={{ gap: tema.spazio.m }} testID="attesa-riepilogo">
-          <Skeleton larghezza="50%" altezza={tema.spazio.xl} />
-          <Skeleton larghezza="90%" altezza={tema.spazio.m} />
-          <View style={{ flexDirection: 'row', gap: tema.spazio.s }}>
-            {Array.from({ length: 3 }, (_, i) => (
-              <View key={i} style={{ flex: 1 }}>
-                <Skeleton altezza={tema.spazio.xxl * 2} raggio="card" />
-              </View>
-            ))}
-          </View>
-          {Array.from({ length: 3 }, (_, i) => (
-            <Skeleton key={i} altezza={tema.spazio.xl} raggio="riga" />
-          ))}
-        </View>
-      </GruppoSkeleton>
     </ModuloGestionale>
   );
 }

@@ -14,7 +14,7 @@ import { AzioneTesto } from '@/components/azione-testo';
 import { CardValori } from '@/components/card-valori';
 import { Icona } from '@/components/icona';
 import { Pulsante } from '@/components/pulsante';
-import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
+import { GruppoSkeleton, Skeleton, SkeletonTitolo } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
 import { useMargineInAlto } from '@/components/zona-sicura';
 import { useMieiAppuntamenti, useRileggiSeManca, type Appuntamento } from '@/lib/appuntamenti';
@@ -251,7 +251,7 @@ function Contenuto({
           titolo={contatto.titolo}
           colore="suOro"
           onPress={() => void Linking.openURL(contatto.url).catch(() => undefined)}
-          style={{ alignSelf: 'flex-start' }}
+          aFilo="sinistra"
           testID="conferma-contatto"
         />
       ) : null}
@@ -292,7 +292,7 @@ function Contenuto({
         ) : null}
         {esito === 'negato' ? (
           <AzioneTesto
-            titolo="Apri Impostazioni"
+            titolo="Apri le impostazioni"
             colore="suOro"
             onPress={() => void Linking.openSettings().catch(() => undefined)}
           />
@@ -355,11 +355,7 @@ function ConfermaSkeleton() {
   return (
     <GruppoSkeleton etichetta="Caricamento della conferma" style={{ gap: tema.spazio.l }}>
       <View style={{ gap: tema.spazio.s }}>
-        <Skeleton
-          altezza={tema.testo.titoloL.stile.lineHeight ?? tema.spazio.xxl}
-          larghezza="80%"
-          colore="suOroSecondario"
-        />
+        <SkeletonTitolo livello="l" larghezza="80%" colore="suOroSecondario" />
         <Skeleton
           altezza={tema.testo.riga.stile.lineHeight ?? tema.spazio.l}
           larghezza="90%"

@@ -112,8 +112,9 @@ export function AttivaCodice({
         </>
       }
     >
-      <Intestazione titolo={titolo} livello="l" />
-      <Testo>{spiegazione}</Testo>
+      <Intestazione titolo={titolo} livello="l">
+        {spiegazione}
+      </Intestazione>
       <Testo colore="testoSecondario">
         {altroTelefono || dispositivo === 'web' || dispositivo === 'web-telefono'
           ? `Sul telefono serve un’app dei codici. ${qualeApp.ios} ${qualeApp.android}`
@@ -206,49 +207,38 @@ function Collega({
         </>
       }
     >
-      <Intestazione titolo="Collega l’app." />
+      <Intestazione titolo="Collega l’app." livello="l">
+        {mostraQr
+          ? 'Apri l’app dei codici sul telefono, aggiungi un account e inquadra questo QR.'
+          : `Apri l’app dei codici da qui: aggiunge ${nomeSalone} da sola. Poi torna qui e scrivi il codice che ti mostra.`}
+      </Intestazione>
       {mostraQr ? (
-        <>
-          <Testo>
-            Apri l’app dei codici sul telefono, aggiungi un account e inquadra questo QR.
-          </Testo>
-          <Qr
-            testo={pronto.indirizzo}
-            lato={Math.min(latoQr, spazio)}
-            resistenza="M"
-            etichetta="QR da inquadrare con l’app dei codici. Se non puoi, copia la chiave qui sotto."
-            testID="qr-codice"
-          />
-        </>
+        <Qr
+          testo={pronto.indirizzo}
+          lato={Math.min(latoQr, spazio)}
+          resistenza="M"
+          etichetta="QR da inquadrare con l’app dei codici. Se non puoi, copia la chiave qui sotto."
+          testID="qr-codice"
+        />
       ) : (
-        <>
-          <Testo>
-            Apri l’app dei codici da qui: aggiunge {nomeSalone} da sola. Poi torna qui e scrivi il
-            codice che ti mostra.
-          </Testo>
-          <Pulsante
-            titolo="Apri l’app dei codici"
-            variante="secondario"
-            onPress={() => {
-              setEsito(null);
-              Linking.openURL(pronto.indirizzo).catch(() => setEsito('non-aperta'));
-            }}
-          />
-        </>
+        <Pulsante
+          titolo="Apri l’app dei codici"
+          variante="secondario"
+          onPress={() => {
+            setEsito(null);
+            Linking.openURL(pronto.indirizzo).catch(() => setEsito('non-aperta'));
+          }}
+        />
       )}
       <Card forma="riga" spazio="stretto" style={{ gap: tema.spazio.xs }}>
         <Testo stile="secondario">Oppure scrivi tu questa chiave nell’app:</Testo>
         <Testo selectable testID="chiave-codice">
           {pronto.segreto.replace(/(.{4})(?=.)/g, '$1 ')}
         </Testo>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginLeft: -tema.spazio.s }}>
-          <AzioneTesto
-            titolo="Copia la chiave"
-            onPress={() => void copia()}
-            style={{ flexShrink: 1 }}
-          />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: tema.spazio.l }}>
+          <AzioneTesto titolo="Copia la chiave" onPress={() => void copia()} aFilo="sinistra" />
           {mostraQr ? null : (
-            <AzioneTesto titolo="Mostra il QR" onPress={() => setMostraQr(true)} />
+            <AzioneTesto titolo="Mostra il QR" onPress={() => setMostraQr(true)} aFilo="sinistra" />
           )}
         </View>
       </Card>

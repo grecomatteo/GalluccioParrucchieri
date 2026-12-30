@@ -46,7 +46,7 @@ export function IndirizzoPronto({
   };
   return (
     <View style={{ gap: tema.spazio.m }} testID="calendario-pronto">
-      <Testo>{spiegazione}</Testo>
+      <Testo colore="testoSecondario">{spiegazione}</Testo>
       {rigenerato ? (
         <Testo colore="testoSecondario">
           Togli dal calendario quello di prima: non si aggiorna più.

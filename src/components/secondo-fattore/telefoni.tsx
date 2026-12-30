@@ -140,7 +140,7 @@ export function CodiceDiAccesso() {
             onPress={() => void togli()}
           />
           <Pulsante
-            titolo="No, lascialo"
+            titolo="Lascia com’è"
             variante="secondario"
             disattivato={inCorso}
             onPress={() => setAperto(false)}

@@ -5,17 +5,19 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 
-import { AvatarSkeleton } from '@/components/avatar';
 import { AvvisoInLinea } from '@/components/avviso';
+import { CardValoriSkeleton } from '@/components/card-valori';
 import { ErroreSezione } from '@/components/errore-sezione';
-import { IntestazionePersona } from '@/components/intestazione/persona';
+import {
+  IntestazionePersona,
+  IntestazionePersonaSkeleton,
+} from '@/components/intestazione/persona';
 import { PannelloDalBasso } from '@/components/pannello';
 import { CardCompleanno } from '@/components/profilo/compleanno';
 import { SaloneNelProfilo } from '@/components/profilo/salone';
 import { Pulsante } from '@/components/pulsante';
 import { GruppoRighe, RigaDiElenco } from '@/components/riga';
 import { Sezione } from '@/components/sezione';
-import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import { eliminaAccount, type Esito } from '@/lib/accesso/azioni';
@@ -129,7 +131,7 @@ function ContenutoProfilo() {
       {profilo.isError ? (
         <ErroreSezione onRiprova={() => void profilo.refetch()} testID="errore-profilo" />
       ) : profilo.data === undefined ? (
-        <IntestazioneSkeleton />
+        <IntestazionePersonaSkeleton etichetta="Caricamento del profilo" />
       ) : (
         <IntestazionePersona
           nome={nomeCompleto(dati, email)}
@@ -179,13 +181,7 @@ function ContenutoProfilo() {
         ) : salone.data ? (
           <SaloneNelProfilo salone={salone.data} />
         ) : (
-          <GruppoSkeleton etichetta="Caricamento dei contatti del salone">
-            <View style={{ gap: tema.spazio.s }}>
-              {[0, 1, 2].map((i) => (
-                <Skeleton key={i} altezza={tema.misura.campo} raggio="riga" />
-              ))}
-            </View>
-          </GruppoSkeleton>
+          <CardValoriSkeleton righe={3} etichetta="Caricamento dei contatti del salone" />
         )}
       </Sezione>
 
@@ -269,31 +265,12 @@ function ContenutoProfilo() {
   );
 }
 
-function IntestazioneSkeleton() {
-  return (
-    <GruppoSkeleton etichetta="Caricamento del profilo">
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: tema.spazio.m }}>
-        <AvatarSkeleton />
-        <View style={{ flex: 1, gap: tema.spazio.xs }}>
-          <Skeleton larghezza="30%" altezza={tema.spazio.s} />
-          <Skeleton larghezza="70%" altezza={tema.spazio.xl} />
-          <Skeleton larghezza="50%" altezza={tema.spazio.m} />
-        </View>
-      </View>
-    </GruppoSkeleton>
-  );
-}
-
 /** Mentre si legge la sessione salvata: la sagoma dell'intestazione e di qualche riga. */
 function ProfiloSkeleton() {
   return (
     <ColonnaCliente tipo="lettura">
-      <IntestazioneSkeleton />
-      <View style={{ gap: tema.spazio.s }}>
-        {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} altezza={tema.misura.campo} raggio="riga" />
-        ))}
-      </View>
+      <IntestazionePersonaSkeleton etichetta="Caricamento del profilo" />
+      <CardValoriSkeleton />
     </ColonnaCliente>
   );
 }

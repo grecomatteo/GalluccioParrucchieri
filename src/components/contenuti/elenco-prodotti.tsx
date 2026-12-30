@@ -18,7 +18,6 @@ import { tema } from '@/theme';
 
 import { ElencoAGriglia } from './elenco-a-griglia';
 import { TesseraFoto } from '@/components/foto/tessera';
-import { stileAzioneTestata } from './griglia';
 
 const apri = (id: string) => router.push({ pathname: '/salone/vetrina/[id]', params: { id } });
 const prima = {
@@ -47,7 +46,11 @@ export function ElencoProdotti() {
       testata={
         <>
           <Intestazione titolo="Vetrina.">
-            {quanti ? <Testo testID="totale-prodotti">{testoTotaleProdotti(quanti)}</Testo> : null}
+            {quanti ? (
+              <Testo stile="secondario" testID="totale-prodotti">
+                {testoTotaleProdotti(quanti)}
+              </Testo>
+            ) : null}
             <Testo colore="testoSecondario">
               {quanti === 0
                 ? 'Ancora nessun prodotto. Aggiungi il primo: i clienti vedono che cosa trovano in salone.'
@@ -59,7 +62,7 @@ export function ElencoProdotti() {
               titolo="Reparti"
               colore="oro"
               onPress={() => router.push('/salone/vetrina/reparti')}
-              style={stileAzioneTestata}
+              aFilo="sinistra"
               testID="apri-reparti"
             />
             {quanti !== null && quanti > 1 ? (
@@ -67,7 +70,7 @@ export function ElencoProdotti() {
                 titolo="Cambia l’ordine"
                 colore="oro"
                 onPress={() => router.push('/salone/vetrina/ordine')}
-                style={stileAzioneTestata}
+                aFilo="sinistra"
                 testID="apri-ordine"
               />
             ) : null}

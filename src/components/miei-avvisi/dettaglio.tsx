@@ -6,9 +6,10 @@ import { View } from 'react-native';
 
 import { CardEvidenziata } from '@/components/card-evidenziata';
 import { ErroreSezione } from '@/components/errore-sezione';
+import { EsitoPagina } from '@/components/intestazione/esito';
 import { Pulsante } from '@/components/pulsante';
 import { SchermataTestata } from '@/components/schermata-testata';
-import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
+import { GruppoSkeleton, Skeleton, SkeletonTitolo } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
 import { useAdessoDelGiorno } from '@/lib/gestionale/adesso';
 import {
@@ -59,13 +60,13 @@ export function DettaglioMioAvviso({ id, onIndietro, onAzione }: Props) {
   }
   if (!avviso) {
     return (
-      <SchermataTestata
-        etichetta={etichetta}
-        onIndietro={onIndietro}
-        titolo="Messaggio non trovato."
-        frase="Questo messaggio non c’è più, o non è tra i tuoi."
-      >
-        <Pulsante titolo="Vedi le altre novità" variante="secondario" onPress={onIndietro} />
+      <SchermataTestata etichetta={etichetta} onIndietro={onIndietro}>
+        <EsitoPagina
+          titolo="Novità non trovata."
+          azione={{ titolo: 'Vedi le altre novità', onPress: onIndietro }}
+        >
+          Non c’è più, o non è tra le tue.
+        </EsitoPagina>
       </SchermataTestata>
     );
   }
@@ -109,7 +110,7 @@ export function DettaglioAvvisoSkeleton({ onIndietro }: { onIndietro: () => void
     <SchermataTestata etichetta={etichetta} onIndietro={onIndietro}>
       <GruppoSkeleton etichetta="Caricamento della novità">
         <View style={{ gap: tema.spazio.m }} testID="attesa-avviso">
-          <Skeleton larghezza="70%" altezza={tema.spazio.xl} />
+          <SkeletonTitolo larghezza="70%" />
           <Skeleton altezza={tema.misura.campo} />
         </View>
       </GruppoSkeleton>

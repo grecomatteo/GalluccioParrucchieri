@@ -41,11 +41,12 @@ const quando = [
 ];
 
 export default function AvvisiTelegram() {
+  const { data, isError } = useAvvisiTelegram({ inAttesa: false });
   return (
     <>
       <TitoloPagina titolo="Avvisi su Telegram" />
       <SoloProprietario>
-        <ColonnaGestionale testID="avvisi-telegram">
+        <ColonnaGestionale testID="avvisi-telegram" soloTesto={data === undefined && !isError}>
           <Intestazione titolo="Avvisi su Telegram.">
             Un messaggio sul telefono quando qualcosa si ferma. Chi segue l’app li riceve comunque
             tutti.

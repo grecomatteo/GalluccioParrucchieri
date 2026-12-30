@@ -5,6 +5,7 @@ import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { Card } from '@/components/card';
 import { Pillola } from '@/components/pillola';
 import { Testo } from '@/components/testo';
+import { nomeIntero } from '@/lib/nome-intero';
 import { tema } from '@/theme';
 import { useInColonna } from '@/theme/scala-sito';
 
@@ -46,7 +47,7 @@ export function PrimoPosto({
     >
       <View style={{ flex: inColonna ? undefined : 1, gap: tema.spazio.xxs }} accessible>
         <Testo stile="secondario">Primo posto libero</Testo>
-        <Testo stile="riga">{`${barbiere}, ${quando}`}</Testo>
+        <Testo stile="riga">{`${nomeIntero(barbiere)}, ${quando}`}</Testo>
       </View>
       <Pillola
         titolo="Prendilo"

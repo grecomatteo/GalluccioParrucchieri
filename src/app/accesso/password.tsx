@@ -13,7 +13,6 @@ import { SchermataModulo } from '@/components/modulo';
 import { Pulsante } from '@/components/pulsante';
 import { RichiestaCodice } from '@/components/secondo-fattore/richiesta';
 import { Testata } from '@/components/testata';
-import { Testo } from '@/components/testo';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import { durataCodiceMinuti, useAttesa } from '@/lib/accesso/attesa';
 import { cambiaPassword, recuperaPassword, verificaCodiceRecupero } from '@/lib/accesso/azioni';
@@ -162,10 +161,9 @@ export default function PasswordDimenticata() {
         }
       >
         {testata}
-        <Intestazione titolo="Password dimenticata?" livello="l" />
-        <Testo stile="secondario">
+        <Intestazione titolo="Password dimenticata?" livello="l">
           Scrivi l’email del tuo account: ti mandiamo un codice per scegliere una password nuova.
-        </Testo>
+        </Intestazione>
         <Campo
           etichetta="Email"
           icona="email"
@@ -194,13 +192,13 @@ export default function PasswordDimenticata() {
       piede={<Pulsante titolo="Salva la nuova password" onPress={salva} inCaricamento={inCorso} />}
     >
       {testata}
-      <Intestazione titolo="Nuova password." livello="l" />
+      <Intestazione titolo="Nuova password." livello="l">
+        {codiceVerificato
+          ? null
+          : `Se ${email.trim()} è registrata, è arrivato un codice di ${cifreCodice} cifre. Vale ${durataCodiceMinuti} minuti.`}
+      </Intestazione>
       {codiceVerificato ? null : (
         <>
-          <Testo stile="secondario">
-            Se {email.trim()} è registrata, è arrivato un codice di {cifreCodice} cifre. Vale{' '}
-            {durataCodiceMinuti} minuti.
-          </Testo>
           <CampoCodice
             valore={codice}
             onCambia={(valore) => {
@@ -233,7 +231,12 @@ export default function PasswordDimenticata() {
         onSubmitEditing={salva}
       />
       {codiceVerificato ? null : (
-        <AzioneTesto titolo="Usa un’altra email" onPress={cambiaEmail} disattivata={inCorso} />
+        <AzioneTesto
+          titolo="Usa un’altra email"
+          aFilo="sinistra"
+          onPress={cambiaEmail}
+          disattivata={inCorso}
+        />
       )}
     </SchermataModulo>
   );

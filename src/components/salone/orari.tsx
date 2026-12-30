@@ -7,6 +7,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { AttesaPagina } from '@/components/attesa-pagina';
 import { AvvisoInLinea } from '@/components/avviso';
 import { ErroreSezione } from '@/components/errore-sezione';
 import { Intestazione } from '@/components/intestazione';
@@ -17,7 +18,7 @@ import { Riga } from '@/components/riga';
 import { RigaDoppia } from '@/components/riga/doppia';
 import { ChiusureNegliOrari } from '@/components/salone/chiusure';
 import { Sezione } from '@/components/sezione';
-import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
+import { Skeleton, SkeletonPillole } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
 import {
   chiave,
@@ -47,13 +48,24 @@ export function OrariSalone() {
   // La schermata sta dentro la guardia dello staff: il ruolo c'è già.
   const ruolo = stato.stato === 'staff' ? stato.ruolo : nessunRuolo;
   if (lettura.data !== undefined) return <Orari dati={lettura.data} ruolo={ruolo} />;
-  return lettura.isError ? (
-    <ModuloGestionale>
-      <Intestazione titolo="Orari." />
-      <ErroreSezione onRiprova={() => void lettura.refetch()} testID="errore-orari" />
+  return (
+    <ModuloGestionale soloTesto={!lettura.isError}>
+      <AttesaPagina
+        etichetta="Caricamento degli orari"
+        titolo="Orari."
+        righe={5}
+        testID="attesa-orari"
+        errore={
+          lettura.isError && {
+            onRiprova: () => void lettura.refetch(),
+            testID: 'errore-orari',
+          }
+        }
+      >
+        <SkeletonPillole />
+        <Skeleton larghezza="85%" altezza={tema.spazio.m} />
+      </AttesaPagina>
     </ModuloGestionale>
-  ) : (
-    <SettimanaSkeleton />
   );
 }
 
@@ -341,31 +353,5 @@ function RigaPeriodo({
         </Testo>
       ))}
     </Riga>
-  );
-}
-
-function SettimanaSkeleton() {
-  return (
-    <ModuloGestionale>
-      <GruppoSkeleton etichetta="Caricamento degli orari">
-        <View style={{ gap: tema.spazio.m }} testID="attesa-orari">
-          <Skeleton larghezza="40%" altezza={tema.spazio.xl} />
-          <View style={{ flexDirection: 'row', gap: tema.spazio.xs }}>
-            {Array.from({ length: 4 }, (_, i) => (
-              <Skeleton
-                key={i}
-                larghezza={tema.misura.areaToccabileMinima * 1.8}
-                altezza={tema.misura.areaToccabileMinima}
-                raggio="pillola"
-              />
-            ))}
-          </View>
-          <Skeleton larghezza="85%" altezza={tema.spazio.m} />
-          {Array.from({ length: 4 }, (_, i) => (
-            <Skeleton key={i} altezza={tema.spazio.xl} raggio="riga" />
-          ))}
-        </View>
-      </GruppoSkeleton>
-    </ModuloGestionale>
   );
 }

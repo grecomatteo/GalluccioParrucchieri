@@ -26,7 +26,7 @@ export function RichiestaFotocamera({ negata, onChiedi }: PropsRichiestaFotocame
       <Pulsante
         titolo={negata ? 'Apri le impostazioni' : 'Usa la fotocamera'}
         variante="secondario"
-        onPress={negata ? () => void Linking.openSettings() : onChiedi}
+        onPress={negata ? () => void Linking.openSettings().catch(() => undefined) : onChiedi}
         testID={negata ? 'apri-impostazioni' : 'usa-fotocamera'}
       />
     </Card>

@@ -123,6 +123,10 @@ describe('i pezzi già fatti', () => {
     ['const a = <Titolo livello="m">Barbieri.</Titolo>;', 'Titolo di pagina messo a mano'],
     ['const a = <Titoletto>Orari</Titoletto>;', 'Titolo di un gruppo messo a mano'],
     ['const a = <Pillola titolo="Luigi" selezionata />;', 'Scelta tra pillole fatta a mano'],
+    [
+      'const a = <ModuloGestionale><ErroreSezione onRiprova={f} /></ModuloGestionale>;',
+      'Attesa di una pagina fatta a mano',
+    ],
     ['const a = <AvvisoInLinea>{errori.foto}</AvvisoInLinea>;', 'Errore di un campo nel riquadro'],
   ])('fuori dai componenti di base segnala %s', async (codice, atteso) => {
     for (const file of pagine) {

@@ -5,13 +5,12 @@ import { router, useIsFocused } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 
+import { AttesaPagina } from '@/components/attesa-pagina';
 import { AvvisoInLinea } from '@/components/avviso';
 import { Campo, completamentoDataNascita, type RiferimentoCampo } from '@/components/campo';
-import { ErroreSezione } from '@/components/errore-sezione';
 import { Intestazione } from '@/components/intestazione';
 import { SchermataModulo, type PropsModulo } from '@/components/modulo';
 import { Pulsante } from '@/components/pulsante';
-import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
@@ -39,7 +38,7 @@ export default function DatiPersonaliPagina() {
   return (
     <>
       <TitoloPagina titolo="I tuoi dati" />
-      <RichiedeAccesso scheda="profilo" attesa={<ModuloSkeleton />}>
+      <RichiedeAccesso scheda="profilo" attesa={<Attesa />}>
         <Contenuto />
       </RichiedeAccesso>
     </>
@@ -48,14 +47,8 @@ export default function DatiPersonaliPagina() {
 
 function Contenuto() {
   const profilo = useProfilo();
-  if (profilo.isError) {
-    return (
-      <ModuloSopraIlMenu>
-        <ErroreSezione onRiprova={() => void profilo.refetch()} />
-      </ModuloSopraIlMenu>
-    );
-  }
-  if (profilo.data === undefined) return <ModuloSkeleton />;
+  if (profilo.isError) return <Attesa onRiprova={() => void profilo.refetch()} />;
+  if (profilo.data === undefined) return <Attesa />;
   return <Modulo iniziale={profilo.data} />;
 }
 
@@ -211,17 +204,16 @@ function Modulo({ iniziale }: { iniziale: Profilo | null }) {
   );
 }
 
-function ModuloSkeleton() {
+/** Mentre si legge, o con "Riprova" se non riesce. */
+function Attesa({ onRiprova }: { onRiprova?: () => void }) {
   return (
-    <ModuloSopraIlMenu>
-      <GruppoSkeleton etichetta="Caricamento dei tuoi dati">
-        <View style={{ gap: tema.spazio.m }}>
-          <Skeleton larghezza="50%" altezza={tema.spazio.xl} />
-          {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} altezza={tema.misura.campo} raggio="controllo" />
-          ))}
-        </View>
-      </GruppoSkeleton>
+    <ModuloSopraIlMenu soloTesto={!onRiprova}>
+      <AttesaPagina
+        etichetta="Caricamento dei tuoi dati"
+        titolo="I tuoi dati."
+        campi={4}
+        errore={onRiprova && { onRiprova }}
+      />
     </ModuloSopraIlMenu>
   );
 }

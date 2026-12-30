@@ -7,10 +7,10 @@ import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
+import { AttesaPagina } from '@/components/attesa-pagina';
 import { AvvisoInLinea } from '@/components/avviso';
 import { Campo, type RiferimentoCampo } from '@/components/campo';
 import { ErroreCampo } from '@/components/errore-campo';
-import { ErroreSezione } from '@/components/errore-sezione';
 import { GruppoScelte } from '@/components/gruppo-scelte';
 import { Interruttore } from '@/components/interruttore';
 import { Intestazione } from '@/components/intestazione';
@@ -20,7 +20,6 @@ import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
 import { RigaSelezionabile } from '@/components/riga-selezionabile';
 import { Sezione } from '@/components/sezione';
-import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import {
@@ -51,7 +50,7 @@ export default function PersonaStaffPagina() {
   const { utente } = useLocalSearchParams<{ utente?: string }>();
   return (
     <>
-      <TitoloPagina titolo={utente ? 'Accesso di una persona' : 'Aggiungi una persona'} />
+      <TitoloPagina titolo={utente ? 'Accesso di una persona' : 'Nuova persona'} />
       <SoloProprietario>
         <Carica utente={typeof utente === 'string' && utente ? utente : null} />
       </SoloProprietario>
@@ -64,19 +63,19 @@ function Carica({ utente }: { utente: string | null }) {
   const spazio = useSpazioSottoIlMenu();
   if (accessi.data === undefined) {
     return (
-      <SchermataModulo spazioInFondo={spazio}>
-        {accessi.isError ? (
-          <ErroreSezione onRiprova={() => void accessi.refetch()} testID="errore-accessi" />
-        ) : (
-          <GruppoSkeleton etichetta="Caricamento della persona">
-            <View style={{ gap: tema.spazio.m }} testID="attesa-persona">
-              <Skeleton larghezza="50%" altezza={tema.spazio.xl} />
-              {[0, 1, 2].map((i) => (
-                <Skeleton key={i} altezza={tema.misura.campo} raggio="controllo" />
-              ))}
-            </View>
-          </GruppoSkeleton>
-        )}
+      <SchermataModulo spazioInFondo={spazio} soloTesto={!accessi.isError}>
+        <AttesaPagina
+          etichetta="Caricamento della persona"
+          titolo={utente ? undefined : 'Nuova persona.'}
+          campi={3}
+          testID="attesa-persona"
+          errore={
+            accessi.isError && {
+              onRiprova: () => void accessi.refetch(),
+              testID: 'errore-accessi',
+            }
+          }
+        />
       </SchermataModulo>
     );
   }
@@ -267,7 +266,7 @@ function Modulo({
     }
   }
 
-  const titolo = persona ? conPunto(persona.nome) : 'Aggiungi una persona.';
+  const titolo = persona ? conPunto(persona.nome) : 'Nuova persona.';
   return (
     <SchermataModulo
       spazioInFondo={useSpazioSottoIlMenu()}
@@ -406,24 +405,26 @@ function Modulo({
           Senza rete gli accessi si possono solo guardare. Riprova quando torna la connessione.
         </AvvisoInLinea>
       ) : null}
-      {/* Per un proprietario lo fa chi gestisce il server: lo dice il database (0103). */}
-      {persona && !persona.proprietario && !sonoIo ? (
-        <Pulsante
-          titolo="Ha perso il telefono"
-          variante="secondario"
-          disattivato={soloLettura || aggiungi.isPending || togli.isPending}
-          onPress={() => setTelefonoPerso(true)}
-          testID="telefono-perso"
-        />
-      ) : null}
       {persona ? (
-        <Pulsante
-          titolo={sonoIo ? 'Togli il mio accesso' : 'Togli l’accesso'}
-          variante="pericolo"
-          disattivato={soloLettura || aggiungi.isPending}
-          onPress={() => setConferma(true)}
-          testID="togli-accesso"
-        />
+        <View style={{ gap: tema.spazio.xs }}>
+          {/* Per un proprietario lo fa chi gestisce il server: lo dice il database (0103). */}
+          {!persona.proprietario && !sonoIo ? (
+            <Pulsante
+              titolo="Ha perso il telefono"
+              variante="secondario"
+              disattivato={soloLettura || aggiungi.isPending || togli.isPending}
+              onPress={() => setTelefonoPerso(true)}
+              testID="telefono-perso"
+            />
+          ) : null}
+          <Pulsante
+            titolo={sonoIo ? 'Togli il mio accesso' : 'Togli l’accesso'}
+            variante="pericolo"
+            disattivato={soloLettura || aggiungi.isPending}
+            onPress={() => setConferma(true)}
+            testID="togli-accesso"
+          />
+        </View>
       ) : null}
 
       {persona ? (
@@ -446,7 +447,7 @@ function Modulo({
               onPress={() => void togliAccesso()}
             />
             <Pulsante
-              titolo="No, lascialo"
+              titolo="Lascia com’è"
               variante="secondario"
               disattivato={togli.isPending}
               onPress={() => setConferma(false)}
@@ -478,7 +479,7 @@ function Modulo({
             testID="conferma-telefono-perso"
           />
           <Pulsante
-            titolo="No, torna indietro"
+            titolo="Lascia com’è"
             variante="secondario"
             disattivato={azzera.isPending}
             onPress={() => setTelefonoPerso(false)}
@@ -513,7 +514,7 @@ function Modulo({
             testID="conferma-ruolo"
           />
           <Pulsante
-            titolo="No, torna indietro"
+            titolo="Lascia com’è"
             variante="secondario"
             disattivato={aggiungi.isPending}
             onPress={() => setConfermaRuolo(null)}

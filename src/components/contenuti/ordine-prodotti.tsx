@@ -1,18 +1,17 @@
 // L'ordine della vetrina: gli stessi prodotti in riga, da trascinare o spostare con le frecce. Si vede
 // subito e si salva dopo; se intanto l'elenco è cambiato si rilegge e lo si dice.
 import { useMemo, useState } from 'react';
-import { Platform, useWindowDimensions, View } from 'react-native';
+import { Platform, useWindowDimensions } from 'react-native';
 
+import { AttesaPagina } from '@/components/attesa-pagina';
 import { AvvisoInLinea } from '@/components/avviso';
 import { ElencoRiordinabile } from '@/components/elenco-riordinabile';
-import { ErroreSezione } from '@/components/errore-sezione';
 import { Foto } from '@/components/foto';
 import { Intestazione } from '@/components/intestazione';
 import { ModuloGestionale } from '@/components/modulo/gestionale';
 import { Riga } from '@/components/riga';
 import { MotivoNascosto } from '@/components/riga/motivo-nascosto';
 import { useOrdineScelto } from '@/components/salone/ordine-scelto';
-import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
 import {
   erroreContenuto,
@@ -40,22 +39,20 @@ export function OrdineProdotti() {
   if (lettura.data !== undefined) return <Ordine prodotti={lettura.data} />;
   return (
     <ModuloGestionale soloTesto={!lettura.isError}>
-      <Intestazione titolo="Ordine." />
-      {lettura.isError ? (
-        <ErroreSezione onRiprova={() => void lettura.refetch()} testID="errore-ordine" />
-      ) : (
-        <GruppoSkeleton etichetta="Caricamento dei prodotti">
-          <View style={{ gap: tema.spazio.xs }} testID="attesa-ordine">
-            {Array.from({ length: 5 }, (_, i) => (
-              <Skeleton
-                key={i}
-                altezza={tema.misura.pulsanteSecondario + tema.spazio.l}
-                raggio="riga"
-              />
-            ))}
-          </View>
-        </GruppoSkeleton>
-      )}
+      <AttesaPagina
+        etichetta="Caricamento dei prodotti"
+        titolo="Ordine."
+        descrizione={spiegazione}
+        righe={5}
+        altezzaRiga={tema.misura.pulsanteSecondario + tema.spazio.l}
+        testID="attesa-ordine"
+        errore={
+          lettura.isError && {
+            onRiprova: () => void lettura.refetch(),
+            testID: 'errore-ordine',
+          }
+        }
+      />
     </ModuloGestionale>
   );
 }

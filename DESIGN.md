@@ -210,7 +210,7 @@ Ogni componente esiste una volta sola e legge i token. Quale usare per ogni cosa
 | Griglia sfalsata       | "I nostri lavori": 2 colonne, 3 da 600 punti, 4 da 900, spazio 8, raggio `controllo`; ogni foto con la sua proporzione (tra 2:3 e 3:2) nella colonna più corta. Il barbiere in una targhetta su `sfondo`                                                                                                                 | Lavori dei clienti                                                                                                                                                                                                                                                                                                                                            |
 | Tessera prodotto       | Foto quadrata, nome, descrizione e quantità, prezzo `numero` con accanto quello al litro o al chilo. Non si tocca                                                                                                                                                                                                        | Vetrina dei clienti                                                                                                                                                                                                                                                                                                                                           |
 | Fila di filtri         | Pillole a scelta unica, la prima "Tutti"; sul telefono scorre di lato fino ai bordi, da 600 punti va a capo                                                                                                                                                                                                              | Lavori, vetrina                                                                                                                                                                                                                                                                                                                                               |
-| Skeleton               | Sagome in `superficie` con la forma del contenuto (`su-oro-secondario` sul fondo oro)                                                                                                                                                                                                                                    | Al posto di ogni caricamento                                                                                                                                                                                                                                                                                                                                  |
+| Skeleton               | Sagome in `superficie` con la forma e l'altezza del contenuto (`su-oro-secondario` sul fondo oro)                                                                                                                                                                                                                        | Al posto di ogni caricamento                                                                                                                                                                                                                                                                                                                                  |
 
 ### Stessa funzione, stesso aspetto
 
@@ -219,15 +219,21 @@ Due controlli che fanno la stessa cosa hanno la stessa altezza, la stessa forma 
 - **Affiancati** (Chiama e WhatsApp, Fotocamera e Galleria): scritte brevi che stanno su una riga, icone e marchi della stessa misura, stessa altezza.
 - **Aggiungere** a un elenco: pulsante principale con l'icona "+" in fondo alla pagina; dentro una sezione, azione scritta in oro "Aggiungi" accanto al titolo.
 - **Eliminare**: sempre il pulsante di pericolo, e sempre con conferma.
-- **Mostrare altre righe** nello stesso posto ("Mostra i più vecchi"): pillola a contorno a sinistra. Aprire un'altra pagina: azione scritta in oro.
+- **Mostrare altre righe** nello stesso posto ("Mostra i più vecchi", "Mostra tutti (12)"): pillola a contorno a sinistra. Aprire un'altra pagina: azione scritta in oro.
+- **Dove sta l'azione scritta**: a filo a sinistra con il testo o l'avviso che accompagna (`aFilo="sinistra"`); a destra accanto a un titolo o a una riga (`aFilo="destra"`), e se non ci sta va a capo a sinistra; al centro solo sotto un pulsante largo quanto la pagina ("Non ora").
 - **Tornare indietro**: una sola testata (`Testata`), con la freccia alla stessa altezza e in linea con il titolo, e al centro da dove si arriva ("Salone", "Profilo", "Clienti"). Se il titolo è una domanda, al centro c'è il nome del percorso: "Passo 1 di 2", "Nuovo appuntamento", "Fine giornata".
 - **Freccia** a destra solo su ciò che apre una pagina o un pannello, mai su un'azione ("Esci").
-- **"Annulla"** vuol dire solo annullare un appuntamento. Per uscire da un pannello senza cambiare niente si dice cosa resta: "Lascia com'è", "No, lo tengo".
+- **"Annulla"** vuol dire solo annullare un appuntamento. Per uscire da un pannello senza cambiare niente si dice "Lascia com'è"; "No, lo tengo" per un appuntamento o per il proprio account, che si perderebbero.
+- **La domanda di un pannello** è all'infinito e dice che cosa cambia: "Eliminare il servizio?", "Togliere la carta?", "Disdire l'appuntamento?". Sotto, in `testo-secondario`, cosa succede; poi il pulsante che ripete il verbo ("Sì, togli la carta") e quello che lascia tutto com'è.
+- **Aggiungere a un elenco**: il pulsante in fondo dice "Aggiungi servizio", senza articolo; la pagina che si apre "Nuovo servizio.", e quella di uno che c'è già il suo nome.
 - **Un solo pulsante oro per pagina**, l'azione per cui ci si va; le altre sono secondarie se contano quanto quella, scritte se sono minori. Largo quanto la colonna, mai a metà.
 - **Errori di un modulo**: quello di un campo o di una scelta sta sotto di lui, in rosso; perché il salvataggio non è riuscito sta sopra il pulsante, nel piede. Un'ora si sceglie sempre con "−" e "+".
 - **Accanto a un comando** (levetta, "Tieni", telefona) la riga non ha la freccia.
-- **Quello che non c'è più**: "Cliente non trovato.", "Foto non trovata.", una frase e un solo pulsante per tornare.
+- **Mentre si legge**: il titolo che si sa già ("Servizi e prezzi.") si vede subito, con la sua frase; sotto, la sagoma di campi e righe. Se il titolo è il nome di una cosa da leggere, c'è la sua sagoma, alta uguale. Se la lettura non riesce il titolo resta e sotto c'è "Riprova". Così la pagina non si sposta quando arrivano i dati (`AttesaPagina`).
+- **Quello che non c'è più**: "Cliente non trovato.", "Foto non trovata.", "Pagina non trovata.", una frase e un solo pulsante secondario per tornare, subito sotto (`EsitoPagina`).
 - **Icone nelle righe**: a contorno, `testo-secondario`; accanto ai marchi, che sono bianchi, `testo`.
+- **La frase sotto il titolo** è sempre in `corpo` `testo-secondario`, dentro l'intestazione; in `testo` solo il dato che conta ("marco.rossi@esempio.it").
+- **Un avviso dentro un pannello** ha il fondo `superficie-alta`: sul pannello, che è `superficie`, non si vedrebbe.
 - **Titoli**: `titolo-m` per le pagine, `titolo-l` per i passi di un percorso (prenotare, accedere, segnare un appuntamento) e per il saluto della Home, sempre con il punto finale o il punto di domanda.
 
 ## Schermate che si adattano
@@ -309,20 +315,20 @@ Il sito è la stessa app esportata da Expo per il browser (ADR 0001): stesse rot
 | Lavori, vetrina        | Griglia a 4 colonne (3 nella fascia media)                                                                                                                                                                                                        |
 | Pannello dal basso     | Su schermo largo diventa una finestra centrata larga 480, raggio 28, con lo stesso velo dietro; si chiude con Esc e con un clic sul velo                                                                                                          |
 
-Il gestionale resta come nelle schermate per iPad (barra laterale e calendario a colonne). In più, su schermo largo, le schermate fatte di un elenco e di un dettaglio (clienti, avvisi, servizi) li mostrano affiancati: elenco a sinistra largo 380, dettaglio a destra; la riga aperta è selezionata chiara.
+Il gestionale resta come nelle schermate per iPad (barra laterale e calendario a colonne). In più, su schermo largo, le schermate fatte di un elenco e di un dettaglio (clienti, avvisi, servizi) li mostrano affiancati: elenco a sinistra largo 380, dettaglio a destra; la riga aperta ha il fondo `superficie-alta` (`Riga scelta`).
 
 ### Mouse e tastiera
 
 Sul telefono esiste lo stato "premuto"; dove c'è un mouse si aggiunge lo stato **sotto il mouse**, solo per i dispositivi che lo hanno (`@media (hover: hover)`), così sul telefono non resta acceso dopo un tocco.
 
-| Elemento                                           | Sotto il mouse                                              |
-| -------------------------------------------------- | ----------------------------------------------------------- |
-| Pulsante principale                                | Fondo `oro-acceso`                                          |
-| Pulsante secondario, tessera, riga, orario, giorno | Fondo da `superficie` a `superficie-alta`                   |
-| Pulsante di pericolo                               | Fondo `pericolo-sfondo`                                     |
-| Voce della barra in alto o laterale                | Fondo `superficie`, testo `testo`                           |
-| Azione scritta, collegamento                       | Sottolineato, il colore resta                               |
-| Foto di lavori e prodotti                          | Il riquadro passa a `superficie-alta`; nessun ingrandimento |
+| Elemento                                           | Sotto il mouse                                                                                           |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Pulsante principale                                | Fondo `oro-acceso`                                                                                       |
+| Pulsante secondario, tessera, riga, orario, giorno | Fondo da `superficie` a `superficie-alta` (il secondario in un pannello, da `superficie-alta` a `bordo`) |
+| Pulsante di pericolo                               | Fondo `pericolo-sfondo`                                                                                  |
+| Voce della barra in alto o laterale                | Fondo `superficie`, testo `testo`                                                                        |
+| Azione scritta, collegamento                       | Sottolineato, il colore resta                                                                            |
+| Foto di lavori e prodotti                          | Il riquadro passa a `superficie-alta`; nessun ingrandimento                                              |
 
 - **Fuoco da tastiera**: anello di 2 in `testo`, staccato di 3 dall'elemento, solo quando si arriva con la tastiera (`:focus-visible`). Mai togliere l'anello senza sostituirlo. L'anello non è oro: l'oro resta per l'azione.
 - Ogni schermata si usa tutta con Tab, Invio, spazio ed Esc; l'ordine segue la lettura. Un collegamento "Vai al contenuto" è il primo elemento della pagina.

@@ -59,7 +59,7 @@ const aspetto: Record<VariantePulsante, Aspetto> = {
 const secondarioNelPannello: Aspetto = {
   ...aspetto.secondario,
   fondo: 'superficieAlta',
-  sopra: 'bordoForte',
+  sopra: 'bordo',
   premuto: 'bordoForte',
   bordo: 'bordoForte',
 };

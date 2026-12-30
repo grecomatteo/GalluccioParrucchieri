@@ -65,7 +65,9 @@ export function StatoDelTelefono({ daChiedere, negato }: { daChiedere: string; n
     <View style={{ gap: tema.spazio.xs }} testID="permesso-negato">
       <AvvisoInLinea tipo="informazione">{negato}</AvvisoInLinea>
       <AzioneTesto
-        titolo="Apri Impostazioni"
+        titolo="Apri le impostazioni"
+        colore="oro"
+        aFilo="sinistra"
         onPress={() => void Linking.openSettings().catch(() => undefined)}
         testID="apri-impostazioni"
       />

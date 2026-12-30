@@ -2101,7 +2101,19 @@ const schermate = [
     nome: 'gestionale-contatti-caricamento',
     percorso: '/salone/contatti',
     staff: 'proprietario',
-    stato: 'attesa',
+    stato: 'attesa-pagina',
+  },
+  {
+    nome: 'gestionale-chiusura-nuova-caricamento',
+    percorso: '/salone/chiusure/nuova',
+    staff: 'proprietario',
+    stato: 'attesa-pagina',
+  },
+  {
+    nome: 'gestionale-foto-nuova-caricamento',
+    percorso: '/salone/foto/nuova',
+    staff: 'proprietario',
+    stato: 'attesa-pagina',
   },
   { nome: 'gestionale-regole', percorso: '/salone/regole', staff: 'proprietario' },
   {
@@ -2129,7 +2141,7 @@ const schermate = [
     nome: 'gestionale-orari-caricamento',
     percorso: '/salone/orari',
     staff: 'proprietario',
-    stato: 'attesa',
+    stato: 'attesa-pagina',
   },
   {
     nome: 'gestionale-orario',
@@ -2186,7 +2198,7 @@ const schermate = [
     nome: 'gestionale-chiusure-caricamento',
     percorso: '/salone/chiusure',
     staff: 'proprietario',
-    stato: 'attesa',
+    stato: 'attesa-pagina',
   },
   {
     nome: 'gestionale-chiusura-nuova',
@@ -2216,7 +2228,7 @@ const schermate = [
     nome: 'gestionale-accessi-caricamento',
     percorso: '/salone/accessi',
     staff: 'proprietario',
-    stato: 'attesa',
+    stato: 'attesa-pagina',
   },
   { nome: 'gestionale-avvisi-telegram', percorso: '/salone/avvisi', staff: 'proprietario' },
   {
@@ -2229,7 +2241,7 @@ const schermate = [
     nome: 'gestionale-avvisi-telegram-caricamento',
     percorso: '/salone/avvisi',
     staff: 'proprietario',
-    stato: 'attesa',
+    stato: 'attesa-pagina',
   },
   {
     nome: 'gestionale-accessi-telefono-perso',
@@ -3264,6 +3276,8 @@ async function backendFinto(contesto, stato, ruolo, inSospeso, telefoni = 0) {
         staff[ruolo]?.ruolo ?? { proprietario: false, barbiere_id: null },
       ]);
     }
+    // Il ruolo c'è già, i dati della pagina no: la sagoma della pagina, non quella della guardia.
+    if (stato === 'attesa-pagina') return lasciaInSospeso(richiesta);
 
     const tabella = url.pathname.replace('/rest/v1/', '');
     if (tabella === 'rpc/conferma_registrazione') {

@@ -4,7 +4,8 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { Avatar, ingombroAvatar } from '@/components/avatar';
+import { Avatar, AvatarSkeleton, ingombroAvatar } from '@/components/avatar';
+import { GruppoSkeleton, Skeleton, SkeletonTitolo } from '@/components/skeleton';
 import { Etichetta, Titolo } from '@/components/testo';
 import { tema } from '@/theme';
 import { useInColonna } from '@/theme/scala-sito';
@@ -53,5 +54,31 @@ export function IntestazionePersona({
         {children}
       </View>
     </View>
+  );
+}
+
+/** La sagoma, con lo stesso avatar accanto (o sopra, con il testo grande). */
+export function IntestazionePersonaSkeleton({ etichetta }: { etichetta: string }) {
+  const inColonna = useInColonna();
+  return (
+    <GruppoSkeleton
+      etichetta={etichetta}
+      style={{
+        flexDirection: inColonna ? 'column' : 'row',
+        alignItems: inColonna ? 'flex-start' : 'center',
+        gap: tema.spazio.m,
+      }}
+    >
+      <AvatarSkeleton />
+      <View
+        style={{
+          ...(inColonna ? { alignSelf: 'stretch' } : { flex: 1 }),
+          gap: tema.spazio.xs,
+        }}
+      >
+        <SkeletonTitolo larghezza="70%" />
+        <Skeleton larghezza="50%" altezza={tema.spazio.m} />
+      </View>
+    </GruppoSkeleton>
   );
 }

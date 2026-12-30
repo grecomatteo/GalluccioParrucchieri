@@ -8,6 +8,7 @@ import { router, useNavigation } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
+import { AttesaPagina } from '@/components/attesa-pagina';
 import { AvvisoInLinea } from '@/components/avviso';
 import { Campo } from '@/components/campo';
 import { Card } from '@/components/card';
@@ -23,7 +24,7 @@ import { Pulsante } from '@/components/pulsante';
 import { CampoOra, useLarghezzaRegolatore } from '@/components/regolatore';
 import { Riga } from '@/components/riga';
 import { Sezione } from '@/components/sezione';
-import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
+import { GruppoSkeleton, Skeleton, SkeletonPillole } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
 import {
   chiave,
@@ -59,12 +60,23 @@ export function NuovaChiusura(parametri: ParametriNuovaChiusura) {
   if (lettura.data !== undefined && lettura.data.fuso && lettura.data.oggi) {
     return <Modulo dati={lettura.data} parametri={parametri} />;
   }
-  return lettura.isError ? (
-    <ModuloGestionale>
-      <ErroreSezione onRiprova={() => void lettura.refetch()} testID="errore-nuova-chiusura" />
+  return (
+    <ModuloGestionale soloTesto={!lettura.isError}>
+      <AttesaPagina
+        etichetta="Caricamento"
+        titolo="Assenza."
+        campi={2}
+        testID="attesa-nuova-chiusura"
+        errore={
+          lettura.isError && {
+            onRiprova: () => void lettura.refetch(),
+            testID: 'errore-nuova-chiusura',
+          }
+        }
+      >
+        <SkeletonPillole />
+      </AttesaPagina>
     </ModuloGestionale>
-  ) : (
-    <ModuloSkeleton />
   );
 }
 
@@ -371,29 +383,5 @@ function Anteprima({
         </Sezione>
       ) : null}
     </View>
-  );
-}
-
-function ModuloSkeleton() {
-  return (
-    <ModuloGestionale>
-      <GruppoSkeleton etichetta="Caricamento">
-        <View style={{ gap: tema.spazio.m }} testID="attesa-nuova-chiusura">
-          <Skeleton larghezza="50%" altezza={tema.spazio.xl} />
-          <View style={{ flexDirection: 'row', gap: tema.spazio.xs }}>
-            {Array.from({ length: 3 }, (_, i) => (
-              <Skeleton
-                key={i}
-                larghezza={tema.misura.areaToccabileMinima * 1.8}
-                altezza={tema.misura.areaToccabileMinima}
-                raggio="pillola"
-              />
-            ))}
-          </View>
-          <Skeleton altezza={tema.misura.campo} raggio="controllo" />
-          <Skeleton altezza={tema.misura.campo} raggio="controllo" />
-        </View>
-      </GruppoSkeleton>
-    </ModuloGestionale>
   );
 }

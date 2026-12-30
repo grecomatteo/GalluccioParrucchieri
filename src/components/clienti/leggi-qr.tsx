@@ -247,7 +247,7 @@ export function LeggiQr({ attiva, fuso, onIndietro }: PropsLeggiQr) {
                 testID="applica-premio"
               />
               <Pulsante
-                titolo="Non adesso"
+                titolo="Non ora"
                 variante="secondario"
                 onPress={daCapo}
                 disattivato={usa.isPending}

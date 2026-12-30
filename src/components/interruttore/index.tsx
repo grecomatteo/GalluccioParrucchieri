@@ -15,6 +15,8 @@ export type PropsInterruttore = {
   acceso: boolean;
   onCambia: (acceso: boolean) => void;
   disattivato?: boolean;
+  /** Il filo sotto, tra un interruttore e il successivo dello stesso gruppo, come nelle righe. */
+  separatore?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 };
@@ -25,6 +27,7 @@ export function Interruttore({
   acceso,
   onCambia,
   disattivato = false,
+  separatore = false,
   style,
   testID,
 }: PropsInterruttore) {
@@ -54,6 +57,7 @@ export function Interruttore({
           minHeight: tema.misura.areaToccabileMinima,
           paddingVertical: tema.spazio.xs,
         },
+        separatore && { borderBottomWidth: 1, borderBottomColor: tema.colori.bordo },
         disattivato && { opacity: tema.opacita.disattivato },
         style,
       ]}

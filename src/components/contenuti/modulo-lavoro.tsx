@@ -7,19 +7,20 @@ import { router, useNavigation } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 
+import { AttesaPagina } from '@/components/attesa-pagina';
 import { AvvisoInLinea } from '@/components/avviso';
 import { ErroreCampo } from '@/components/errore-campo';
-import { ErroreSezione } from '@/components/errore-sezione';
 import { GruppoScelte } from '@/components/gruppo-scelte';
 import { Interruttore } from '@/components/interruttore';
 import { Intestazione } from '@/components/intestazione';
+import { EsitoPagina } from '@/components/intestazione/esito';
 import { ModuloGestionale } from '@/components/modulo/gestionale';
 import { PannelloDalBasso } from '@/components/pannello';
 import { FilaPillole } from '@/components/pillola/fila';
 import { Pulsante } from '@/components/pulsante';
 import { RigaSelezionabile } from '@/components/riga-selezionabile';
 import { PermessoFotocamera, PulsantiFoto, usePrendiFoto } from '@/components/salone/prendi-foto';
-import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
+import { Skeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
 import {
   categorieSceglibili,
@@ -74,18 +75,16 @@ export function ModuloLavoro({ id }: { id: string | null }) {
   const inErrore = letture.filter((l) => l.isError && (l.data === undefined || cerca));
   if (inErrore.length > 0) {
     return (
-      <ModuloGestionale>
-        <ErroreSezione
-          onRiprova={() => {
-            for (const l of inErrore) void l.refetch();
-          }}
-          testID="errore-lavoro"
-        />
-      </ModuloGestionale>
+      <Attesa
+        id={id}
+        onRiprova={() => {
+          for (const l of inErrore) void l.refetch();
+        }}
+      />
     );
   }
   const inAttesa = !categorie.data || !salone.data || (cerca && (isFetching || hasNextPage));
-  if (inAttesa || (cerca && !lavori.data)) return <ModuloSkeleton />;
+  if (inAttesa || (cerca && !lavori.data)) return <Attesa id={id} />;
   if (cerca) return <LavoroNonTrovato />;
   return (
     <Modulo
@@ -450,39 +449,32 @@ function FileRimasto({
 
 function LavoroNonTrovato() {
   return (
-    <ModuloGestionale
-      piede={
-        <Pulsante
-          titolo="Torna alle foto"
-          variante="secondario"
-          onPress={() => router.replace(elencoFoto)}
-        />
-      }
-    >
-      <Intestazione titolo="Foto non trovata." testID="lavoro-non-trovato">
-        Forse è stata tolta da un altro telefono. Torna all’elenco per vedere quelle di adesso.
-      </Intestazione>
+    <ModuloGestionale>
+      <EsitoPagina
+        testID="lavoro-non-trovato"
+        titolo="Foto non trovata."
+        azione={{ titolo: 'Torna alle foto', onPress: () => router.replace(elencoFoto) }}
+      >
+        Forse è stata tolta da un altro dispositivo.
+      </EsitoPagina>
     </ModuloGestionale>
   );
 }
 
-function ModuloSkeleton() {
+/** Mentre si legge, o con "Riprova" se non riesce. */
+function Attesa({ id, onRiprova }: { id: string | null; onRiprova?: () => void }) {
   return (
-    <ModuloGestionale soloTesto>
-      <GruppoSkeleton etichetta="Caricamento della foto">
-        <View style={{ gap: tema.spazio.m }} testID="attesa-lavoro">
-          <Skeleton larghezza="50%" altezza={tema.spazio.xl} />
-          <Skeleton altezza={tema.misura.avatarGrande * 2} raggio="riga" />
-          {Array.from({ length: 2 }, (_, i) => (
-            <Skeleton
-              key={i}
-              altezza={tema.misura.pulsantePrincipale + tema.spazio.l}
-              raggio="riga"
-            />
-          ))}
-          <Skeleton larghezza="80%" altezza={tema.misura.areaToccabileMinima} />
-        </View>
-      </GruppoSkeleton>
+    <ModuloGestionale soloTesto={!onRiprova}>
+      <AttesaPagina
+        etichetta="Caricamento della foto"
+        titolo={id === null ? 'Nuova foto.' : 'Foto.'}
+        righe={2}
+        altezzaRiga={tema.misura.pulsantePrincipale + tema.spazio.l}
+        testID="attesa-lavoro"
+        errore={onRiprova && { onRiprova, testID: 'errore-lavoro' }}
+      >
+        <Skeleton altezza={tema.misura.avatarGrande * 2} raggio="riga" />
+      </AttesaPagina>
     </ModuloGestionale>
   );
 }

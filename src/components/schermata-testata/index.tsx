@@ -85,8 +85,14 @@ export function SchermataTestata({
         }}
       >
         <View style={{ width: '100%', maxWidth: larghezza, gap: tema.spazio.traGruppi }}>
-          {/* Il titolo sta sotto la testata come nelle altre pagine (`SchermataModulo`). */}
-          <View style={{ gap: tema.spazio.m }}>
+          {/* Il titolo sta sotto la testata come nelle altre pagine (`SchermataModulo`), anche quando
+              arriva dal contenuto: la sua sagoma, o una pagina che non c'è più. */}
+          <View
+            style={{
+              gap: tema.spazio.m,
+              marginBottom: titolo ? 0 : tema.spazio.m - tema.spazio.traGruppi,
+            }}
+          >
             <View style={{ gap: tema.spazio.s }}>
               <Testata etichetta={etichetta} onIndietro={onIndietro} />
               {sottoLaTestata}

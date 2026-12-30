@@ -65,9 +65,16 @@ export function CardValori({ voci, tono = 'superficie', style, testID }: PropsCa
   );
 }
 
-export function CardValoriSkeleton({ righe = 4 }: { righe?: number }) {
+/** La sagoma di un riquadro di righe: questo, o un `GruppoRighe`. */
+export function CardValoriSkeleton({
+  righe = 4,
+  etichetta = 'Caricamento',
+}: {
+  righe?: number;
+  etichetta?: string;
+}) {
   return (
-    <GruppoSkeleton etichetta="Caricamento">
+    <GruppoSkeleton etichetta={etichetta}>
       <Skeleton altezza={righe * tema.misura.campo} raggio="card" />
     </GruppoSkeleton>
   );

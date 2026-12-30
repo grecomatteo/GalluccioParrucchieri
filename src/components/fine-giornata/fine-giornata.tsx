@@ -456,7 +456,7 @@ function OltreIlLimite({ righe, fuso }: { righe: readonly OltreLimite[]; fuso: s
   const [tutte, setTutte] = useState(false);
   const mostrate = tutte ? righe : righe.slice(0, quantiOltreSubito);
   return (
-    <Sezione titolo="Oltre il limite" testID="fine-giornata-oltre">
+    <Sezione misura="gruppo" titolo="Oltre il limite" testID="fine-giornata-oltre">
       <Testo stile="secondario">
         Non si confermano più insieme e sono senza timbro. Apri il giorno per sistemarli uno alla
         volta.

@@ -112,7 +112,8 @@ export function PermessoFotocamera({ permesso }: { permesso: PermessoMancante })
         <AzioneTesto
           titolo="Apri le impostazioni"
           colore="oro"
-          onPress={() => void Linking.openSettings()}
+          aFilo="sinistra"
+          onPress={() => void Linking.openSettings().catch(() => undefined)}
           testID="apri-impostazioni"
         />
       ) : null}

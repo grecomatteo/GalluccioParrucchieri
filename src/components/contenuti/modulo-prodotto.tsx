@@ -6,19 +6,20 @@ import { router, useNavigation } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
+import { AttesaPagina } from '@/components/attesa-pagina';
 import { AvvisoInLinea } from '@/components/avviso';
 import { Campo } from '@/components/campo';
 import { CampoPrezzo } from '@/components/campo-prezzo';
 import { ErroreCampo } from '@/components/errore-campo';
-import { ErroreSezione } from '@/components/errore-sezione';
 import { Interruttore } from '@/components/interruttore';
 import { Intestazione } from '@/components/intestazione';
+import { EsitoPagina } from '@/components/intestazione/esito';
 import { ModuloGestionale } from '@/components/modulo/gestionale';
 import { PannelloDalBasso } from '@/components/pannello';
 import { FilaPillole } from '@/components/pillola/fila';
 import { Pulsante } from '@/components/pulsante';
 import { PermessoFotocamera, PulsantiFoto, usePrendiFoto } from '@/components/salone/prendi-foto';
-import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
+import { Skeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
 import {
   categorieSceglibili,
@@ -39,6 +40,7 @@ import {
 } from '@/lib/gestionale';
 import { misuraFotoProdotto } from '@/lib/gestionale/foto';
 import { prezzoPerUnita, type Unita } from '@/lib/salone/vetrina';
+import { conPunto } from '@/lib/testi-comuni';
 import { tema } from '@/theme';
 
 import { Anteprima, Domanda, TestoInvio } from './campi';
@@ -65,20 +67,18 @@ export function ModuloProdotto({ id }: { id: string | null }) {
   const inErrore = letture.filter((l) => l.isError && l.data === undefined);
   if (inErrore.length > 0) {
     return (
-      <ModuloGestionale>
-        <ErroreSezione
-          onRiprova={() => {
-            for (const l of inErrore) void l.refetch();
-          }}
-          testID="errore-prodotto"
-        />
-      </ModuloGestionale>
+      <Attesa
+        id={id}
+        onRiprova={() => {
+          for (const l of inErrore) void l.refetch();
+        }}
+      />
     );
   }
-  if (!categorie.data || (id !== null && !prodotti.data)) return <ModuloSkeleton />;
+  if (!categorie.data || (id !== null && !prodotti.data)) return <Attesa id={id} />;
   if (id !== null && !prodotto) {
     // Appena aggiunto da un altro telefono, può non essere ancora nell'elenco di qui.
-    return prodotti.isFetching ? <ModuloSkeleton /> : <ProdottoNonTrovato />;
+    return prodotti.isFetching ? <Attesa id={id} /> : <ProdottoNonTrovato />;
   }
   return <Modulo key={id ?? 'nuovo'} prodotto={prodotto} reparti={categorie.data.vetrina} />;
 }
@@ -243,7 +243,7 @@ function Modulo({
         />
       }
     >
-      <Intestazione titolo={nuovo ? 'Nuovo prodotto.' : 'Prodotto.'} />
+      <Intestazione titolo={prodotto ? conPunto(prodotto.nome) : 'Nuovo prodotto.'} />
 
       <View style={{ gap: tema.spazio.s }}>
         <Anteprima
@@ -408,35 +408,31 @@ function Modulo({
 
 function ProdottoNonTrovato() {
   return (
-    <ModuloGestionale
-      piede={
-        <Pulsante
-          titolo="Torna alla vetrina"
-          variante="secondario"
-          onPress={() => router.replace(vetrina)}
-        />
-      }
-    >
-      <Intestazione titolo="Prodotto non trovato." testID="prodotto-non-trovato">
-        Forse è stato tolto da un altro telefono. Torna alla vetrina per vedere quelli di adesso.
-      </Intestazione>
+    <ModuloGestionale>
+      <EsitoPagina
+        testID="prodotto-non-trovato"
+        titolo="Prodotto non trovato."
+        azione={{ titolo: 'Torna alla vetrina', onPress: () => router.replace(vetrina) }}
+      >
+        Forse è stato tolto da un altro dispositivo.
+      </EsitoPagina>
     </ModuloGestionale>
   );
 }
 
-function ModuloSkeleton() {
+/** Mentre si legge, o con "Riprova" se non riesce. */
+function Attesa({ id, onRiprova }: { id: string | null; onRiprova?: () => void }) {
   return (
-    <ModuloGestionale soloTesto>
-      <GruppoSkeleton etichetta="Caricamento del prodotto">
-        <View style={{ gap: tema.spazio.m }} testID="attesa-prodotto">
-          <Skeleton larghezza="50%" altezza={tema.spazio.xl} />
-          <Skeleton altezza={tema.misura.avatarGrande * 2} raggio="riga" />
-          {Array.from({ length: 3 }, (_, i) => (
-            <Skeleton key={i} altezza={tema.misura.pulsantePrincipale} raggio="controllo" />
-          ))}
-          <Skeleton larghezza="80%" altezza={tema.misura.areaToccabileMinima} />
-        </View>
-      </GruppoSkeleton>
+    <ModuloGestionale soloTesto={!onRiprova}>
+      <AttesaPagina
+        etichetta="Caricamento del prodotto"
+        titolo={id === null ? 'Nuovo prodotto.' : undefined}
+        campi={3}
+        testID="attesa-prodotto"
+        errore={onRiprova && { onRiprova, testID: 'errore-prodotto' }}
+      >
+        <Skeleton altezza={tema.misura.avatarGrande * 2} raggio="riga" />
+      </AttesaPagina>
     </ModuloGestionale>
   );
 }

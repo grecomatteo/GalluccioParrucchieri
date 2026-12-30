@@ -229,7 +229,7 @@ describe('foto nuova', () => {
       salva: jest.fn(() => new Promise<Esito>((ok) => (finisci = ok))),
     });
     await apri(<NuovaFoto />);
-    await screen.findByText('Nuova foto.');
+    await screen.findByTestId('salva-lavoro');
     expect(pulsante()).toHaveTextContent('Pubblica');
     expect(pulsante()).toBeDisabled();
     await tocca('scegli-foto');
@@ -348,7 +348,7 @@ describe('foto nuova', () => {
   it('senza rete non si sceglie e non si pubblica', async () => {
     backend();
     await apri(<NuovaFoto />);
-    await screen.findByText('Nuova foto.');
+    await screen.findByTestId('salva-lavoro');
     await act(async () => segnaEsitoLettura(new TypeError('Failed to fetch')));
     expect(screen.getByTestId('scegli-foto')).toBeDisabled();
     expect(screen.getByText(/Senza rete si può solo guardare/)).toBeOnTheScreen();
@@ -395,7 +395,7 @@ describe('foto pubblicata', () => {
       }),
     });
     await apri(<FotoDelLavoro />);
-    await screen.findByText('Foto.');
+    await screen.findByTestId('salva-lavoro');
     await fireEvent.press(pulsante());
     expect(await screen.findByText(/Qualcuno l’ha cambiato intanto/)).toBeOnTheScreen();
     await waitFor(() => expect(screen.getByTestId('scelta-c2')).toBeChecked());
@@ -454,7 +454,7 @@ describe('foto pubblicata', () => {
     backend({ lavori });
     mockParametri.id = 'lontano';
     const { unmount } = await apri(<FotoDelLavoro />);
-    expect(await screen.findByText('Foto.')).toBeOnTheScreen();
+    expect(await screen.findByTestId('salva-lavoro')).toBeOnTheScreen();
     await unmount();
     mockParametri.id = 'inventato';
     await apri(<FotoDelLavoro />);

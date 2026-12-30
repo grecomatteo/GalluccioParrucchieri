@@ -508,7 +508,7 @@ export function scelteOrari(
 export const fasceMassimeAlGiorno = 6;
 
 /**
- * La fascia che "Aggiungi una fascia" propone dopo quelle del giorno: un'ora dopo l'ultima, lunga
+ * La fascia che "Aggiungi fascia" propone dopo quelle del giorno: un'ora dopo l'ultima, lunga
  * fino a quattro ore e mai oltre la mezzanotte; null se non c'è più posto. Un giorno vuoto
  * prende `modello` (le fasce di un altro giorno, già scelte da chi chiama), o una mattina.
  */

@@ -97,7 +97,10 @@ export function erroreAvvisiTelegram(errore: unknown): ErroreSalone {
   }
   const generico = erroreDelSalone(errore);
   return generico.azione === 'rete'
-    ? { ...generico, testo: 'Senza rete non si può collegare Telegram. Riprova quando torna.' }
+    ? {
+        ...generico,
+        testo: 'Senza rete non si può collegare Telegram. Riprova quando torna la connessione.',
+      }
     : generico;
 }
 

@@ -10,16 +10,17 @@ import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Platform, View } from 'react-native';
 
-import { AvatarSkeleton } from '@/components/avatar';
 import { AvvisoInLinea } from '@/components/avviso';
 import { Interruttore } from '@/components/interruttore';
-import { IntestazionePersona } from '@/components/intestazione/persona';
+import {
+  IntestazionePersona,
+  IntestazionePersonaSkeleton,
+} from '@/components/intestazione/persona';
 import { StatoDelTelefono } from '@/components/notifiche/stato-telefono';
 import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
 import { GruppoRighe, RigaDiElenco } from '@/components/riga';
 import { Sezione } from '@/components/sezione';
-import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import { eliminaAccount, type Esito } from '@/lib/accesso/azioni';
@@ -107,19 +108,14 @@ export default function IlMioAccount() {
       <TitoloPagina titolo="Il mio account" />
       <ColonnaGestionale testID="account-staff">
         {profilo.data === undefined && !profilo.isError ? (
-          <GruppoSkeleton etichetta="Caricamento dell’account">
-            <View style={{ gap: tema.spazio.m }}>
-              <AvatarSkeleton />
-              <View style={{ gap: tema.spazio.xs }}>
-                <Skeleton larghezza="30%" altezza={tema.spazio.s} />
-                <Skeleton larghezza="70%" altezza={tema.spazio.xl} />
-              </View>
-            </View>
-          </GruppoSkeleton>
+          <IntestazionePersonaSkeleton etichetta="Caricamento dell’account" />
         ) : (
           // Se il profilo non si legge resta l'email: le azioni sotto funzionano lo stesso.
-          <IntestazionePersona nome={nome} io>
-            {ruolo.stato === 'staff' ? <Testo>{nomeRuolo(ruolo.ruolo)}</Testo> : null}
+          <IntestazionePersona
+            nome={nome}
+            sopra={ruolo.stato === 'staff' ? nomeRuolo(ruolo.ruolo) : null}
+            io
+          >
             {email && email !== nome ? <Testo colore="testoSecondario">{email}</Testo> : null}
           </IntestazionePersona>
         )}
@@ -241,6 +237,7 @@ function AvvisiStaff({ idUtente, dati, ruolo }: { idUtente: string; dati: Profil
           <>
             <Interruttore
               testID="avvisi-prenotazioni"
+              separatore
               etichetta="Nuove prenotazioni"
               descrizione="Quando un cliente prenota con te dall’app"
               acceso={dati.avvisiStaffPrenotazioni}
@@ -249,6 +246,7 @@ function AvvisiStaff({ idUtente, dati, ruolo }: { idUtente: string; dati: Profil
             />
             <Interruttore
               testID="avvisi-modifiche"
+              separatore={ruolo.proprietario}
               etichetta="Spostamenti e disdette"
               descrizione="Quando un cliente sposta o disdice un appuntamento con te"
               acceso={dati.avvisiStaffModifiche}
