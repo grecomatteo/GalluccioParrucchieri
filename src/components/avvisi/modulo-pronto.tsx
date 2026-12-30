@@ -11,6 +11,7 @@ import { Campo } from '@/components/campo';
 import { ErroreSezione } from '@/components/errore-sezione';
 import { Interruttore } from '@/components/interruttore';
 import { Intestazione } from '@/components/intestazione';
+import { EsitoPagina } from '@/components/intestazione/esito';
 import { SchermataModulo } from '@/components/modulo';
 import { Pulsante } from '@/components/pulsante';
 import { CampoOra } from '@/components/regolatore';
@@ -82,19 +83,13 @@ export function ModuloAvvisoPronto({ tipo }: { tipo: string }) {
   const avviso = lettura.data.pronti.find((p) => p.tipo === tipo);
   if (!avviso) {
     return (
-      <SchermataModulo
-        spazioInFondo={spazioInFondo}
-        piede={
-          <Pulsante
-            titolo="Torna agli avvisi"
-            variante="secondario"
-            onPress={() => router.replace(elencoAvvisi)}
-          />
-        }
-      >
-        <Intestazione titolo="Avviso non trovato.">
-          Torna all’elenco per vedere quelli che ci sono.
-        </Intestazione>
+      <SchermataModulo spazioInFondo={spazioInFondo}>
+        <EsitoPagina
+          titolo="Avviso non trovato."
+          azione={{ titolo: 'Torna agli avvisi', onPress: () => router.replace(elencoAvvisi) }}
+        >
+          Forse è stato tolto da un altro dispositivo.
+        </EsitoPagina>
       </SchermataModulo>
     );
   }
@@ -137,7 +132,7 @@ function Modulo({ letto, emailAccese, perCliente }: PropsModulo) {
   const verifica = useVerificaAvviso();
   /** Dal tocco all'esito, verifica compresa: i campi sono fermi e non si esce. */
   const [inCorso, setInCorso] = useState(false);
-  /** Pronto da salvare, in attesa del sì nel pannello "Lo accendo?". */
+  /** Pronto da salvare, in attesa del sì nel pannello "Accendere l’avviso?". */
   const [daAccendere, setDaAccendere] = useState<AvvisoPronto | null>(null);
   const soloLettura = useSoloLettura();
   const orologio = useMinutoSalone(useIsFocused());

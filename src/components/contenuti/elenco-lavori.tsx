@@ -57,7 +57,11 @@ export function ElencoLavori() {
       testata={
         <>
           <Intestazione titolo="Foto dei lavori.">
-            {totale ? <Testo testID="totale-lavori">{testoTotaleLavori(totale)}</Testo> : null}
+            {totale ? (
+              <Testo stile="secondario" testID="totale-lavori">
+                {testoTotaleLavori(totale)}
+              </Testo>
+            ) : null}
             <Testo colore="testoSecondario">
               {totale === 0
                 ? 'Ancora nessuna foto. Aggiungi la prima: i clienti vedono i vostri tagli prima di prenotare.'

@@ -47,6 +47,7 @@ export function InterruttoriConsensi({ idUtente, dati }: { idUtente: string; dat
     <View>
       <Interruttore
         testID="consenso"
+        separatore={dati.consensoPromozioni}
         etichetta={testoPromozioni.etichetta}
         descrizione={testoPromozioni.descrizione}
         acceso={dati.consensoPromozioni}

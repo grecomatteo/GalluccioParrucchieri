@@ -71,14 +71,14 @@ Le schermate nuove su un telefono di 390 punti (giro di `npm run schermate`, dat
 
 Il cliente ha acceso "Offerte e sorprese" e nel profilo ha come data di nascita il giorno di oggi (di vent'anni fa, per esempio).
 
-| Fai                                                             | Deve succedere                                                                                          |
-| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Con il proprietario apri Avvisi                                 | Cinque avvisi pronti (compleanno, onomastico, Natale, Pasqua, "Non ti vediamo da un po'"), tutti spenti |
-| Accendi Compleanno                                              | "Lo accendo?" mostra come lo vede il cliente e da quando parte; finché non confermi resta spento        |
-| Lancia il comando degli avvisi, poi con il cliente apri la Home | La campanella ha un punto                                                                               |
-| Tocca la campanella, poi l'avviso                               | "Tanti auguri" con il nome, lo sconto e la data entro cui vale. Tornando in Home il punto non c'è più   |
-| Lancia di nuovo il comando                                      | Non arriva un secondo augurio, nemmeno cambiando la data di nascita                                     |
-| Con il barbiere apri il gestionale                              | La voce Avvisi non c'è                                                                                  |
+| Fai                                                             | Deve succedere                                                                                           |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Con il proprietario apri Avvisi                                 | Cinque avvisi pronti (compleanno, onomastico, Natale, Pasqua, "Non ti vediamo da un po'"), tutti spenti  |
+| Accendi Compleanno                                              | "Accendere l'avviso?" mostra come lo vede il cliente e da quando parte; finché non confermi resta spento |
+| Lancia il comando degli avvisi, poi con il cliente apri la Home | La campanella ha un punto                                                                                |
+| Tocca la campanella, poi l'avviso                               | "Tanti auguri" con il nome, lo sconto e la data entro cui vale. Tornando in Home il punto non c'è più    |
+| Lancia di nuovo il comando                                      | Non arriva un secondo augurio, nemmeno cambiando la data di nascita                                      |
+| Con il barbiere apri il gestionale                              | La voce Avvisi non c'è                                                                                   |
 
 ### Un avviso scritto a mano
 

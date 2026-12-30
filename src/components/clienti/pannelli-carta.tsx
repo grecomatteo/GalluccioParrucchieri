@@ -217,7 +217,7 @@ export function PannelloPremio({
       visibile={azione !== null}
       onChiudi={comuni.onChiudi}
       chiudibile={!occupato}
-      titolo={azione?.azione === 'rimetti' ? 'Rimetti lo sconto?' : 'Usa lo sconto?'}
+      titolo={azione?.azione === 'rimetti' ? 'Rimettere lo sconto?' : 'Usare lo sconto?'}
     >
       {azione ? (
         <DomandaPremio {...comuni} azione={azione} nome={nome} onOccupato={setOccupato} />
@@ -292,7 +292,9 @@ function DomandaPremio({
           </Testo>
         </>
       ) : (
-        <Testo testID="anteprima-rimetti">{anteprimaRimetti(carta)}</Testo>
+        <Testo colore="testoSecondario" testID="anteprima-rimetti">
+          {anteprimaRimetti(carta)}
+        </Testo>
       )}
       {errore ? <AvvisoInLinea>{errore}</AvvisoInLinea> : null}
       {spento && !operazione.isPending ? (

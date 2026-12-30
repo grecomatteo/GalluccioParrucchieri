@@ -42,7 +42,7 @@ export function PannelloSenzaCarta({
       visibile={domanda !== null}
       onChiudi={resto.onChiudi}
       chiudibile={!occupato}
-      titolo={domanda?.carta === null ? 'Ridai la carta?' : 'Togli la carta?'}
+      titolo={domanda?.carta === null ? 'Ridare la carta?' : 'Togliere la carta?'}
     >
       {domanda ? <Domanda {...resto} carta={domanda.carta} onOccupato={setOccupato} /> : null}
     </PannelloDalBasso>
@@ -94,7 +94,7 @@ function Domanda({
 
   return (
     <View style={{ gap: tema.spazio.m }} testID="domanda-senza-carta">
-      <Testo testID="anteprima-senza-carta">
+      <Testo colore="testoSecondario" testID="anteprima-senza-carta">
         {carta
           ? anteprimaSenzaCarta(carta)
           : 'Solo se te lo chiede. La carta riparte da zero timbri.'}

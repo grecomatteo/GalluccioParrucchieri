@@ -13,6 +13,7 @@ import { ErroreCampo } from '@/components/errore-campo';
 import { ErroreSezione } from '@/components/errore-sezione';
 import { Interruttore } from '@/components/interruttore';
 import { Intestazione } from '@/components/intestazione';
+import { EsitoPagina } from '@/components/intestazione/esito';
 import { ModuloGestionale } from '@/components/modulo/gestionale';
 import { PannelloDalBasso } from '@/components/pannello';
 import { FilaPillole } from '@/components/pillola/fila';
@@ -39,6 +40,7 @@ import {
 } from '@/lib/gestionale';
 import { misuraFotoProdotto } from '@/lib/gestionale/foto';
 import { prezzoPerUnita, type Unita } from '@/lib/salone/vetrina';
+import { conPunto } from '@/lib/testi-comuni';
 import { tema } from '@/theme';
 
 import { Anteprima, Domanda, TestoInvio } from './campi';
@@ -243,7 +245,7 @@ function Modulo({
         />
       }
     >
-      <Intestazione titolo={nuovo ? 'Nuovo prodotto.' : 'Prodotto.'} />
+      <Intestazione titolo={prodotto ? conPunto(prodotto.nome) : 'Nuovo prodotto.'} />
 
       <View style={{ gap: tema.spazio.s }}>
         <Anteprima
@@ -408,18 +410,14 @@ function Modulo({
 
 function ProdottoNonTrovato() {
   return (
-    <ModuloGestionale
-      piede={
-        <Pulsante
-          titolo="Torna alla vetrina"
-          variante="secondario"
-          onPress={() => router.replace(vetrina)}
-        />
-      }
-    >
-      <Intestazione titolo="Prodotto non trovato." testID="prodotto-non-trovato">
-        Forse è stato tolto da un altro telefono. Torna alla vetrina per vedere quelli di adesso.
-      </Intestazione>
+    <ModuloGestionale>
+      <EsitoPagina
+        testID="prodotto-non-trovato"
+        titolo="Prodotto non trovato."
+        azione={{ titolo: 'Torna alla vetrina', onPress: () => router.replace(vetrina) }}
+      >
+        Forse è stato tolto da un altro dispositivo.
+      </EsitoPagina>
     </ModuloGestionale>
   );
 }

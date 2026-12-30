@@ -318,7 +318,7 @@ function Contenuto({
         // trascinamento (l'esito si legge qui).
         chiudibile={!annulla.isPending}
         onChiudi={() => setConferma(false)}
-        titolo="Disdici?"
+        titolo="Disdire l’appuntamento?"
       >
         <View style={{ gap: tema.spazio.m }}>
           <Testo colore="testoSecondario">{frasePostoLiberato(a, fuso, adesso)}</Testo>

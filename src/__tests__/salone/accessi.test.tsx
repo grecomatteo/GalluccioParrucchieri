@@ -163,7 +163,7 @@ describe('elenco', () => {
     ).toBeOnTheScreen();
     await act(async () => segnaEsitoLettura({ message: 'TypeError: Network request failed' }));
     expect(screen.getByText(/Senza rete gli accessi/)).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Aggiungi una persona' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Aggiungi persona' })).toBeDisabled();
   });
 
   it('da quando c’è il codice, nel giorno del salone', () => {
@@ -204,7 +204,7 @@ describe('elenco', () => {
       pathname: '/salone/persona',
       params: { utente: 'u-dario' },
     });
-    await fireEvent.press(screen.getByRole('button', { name: 'Aggiungi una persona' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Aggiungi persona' }));
     expect(router.push).toHaveBeenCalledWith('/salone/persona');
   });
 
@@ -388,7 +388,7 @@ describe('cambiare e togliere un accesso', () => {
     await fireEvent.press(await screen.findByTestId('ruolo-barbiere'));
     await fireEvent.press(screen.getByRole('button', { name: 'Salva' }));
     expect(screen.getByText(/Solo un altro proprietario può ridarti il ruolo/)).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'No, torna indietro' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Lascia com’è' }));
     expect(aggiungi).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByRole('button', { name: 'Salva' }));
     await fireEvent.press(screen.getByTestId('conferma-ruolo'));

@@ -13,6 +13,7 @@ import { ErroreSezione } from '@/components/errore-sezione';
 import { GruppoScelte } from '@/components/gruppo-scelte';
 import { Interruttore } from '@/components/interruttore';
 import { Intestazione } from '@/components/intestazione';
+import { EsitoPagina } from '@/components/intestazione/esito';
 import { ModuloGestionale } from '@/components/modulo/gestionale';
 import { PannelloDalBasso } from '@/components/pannello';
 import { FilaPillole } from '@/components/pillola/fila';
@@ -450,18 +451,14 @@ function FileRimasto({
 
 function LavoroNonTrovato() {
   return (
-    <ModuloGestionale
-      piede={
-        <Pulsante
-          titolo="Torna alle foto"
-          variante="secondario"
-          onPress={() => router.replace(elencoFoto)}
-        />
-      }
-    >
-      <Intestazione titolo="Foto non trovata." testID="lavoro-non-trovato">
-        Forse è stata tolta da un altro telefono. Torna all’elenco per vedere quelle di adesso.
-      </Intestazione>
+    <ModuloGestionale>
+      <EsitoPagina
+        testID="lavoro-non-trovato"
+        titolo="Foto non trovata."
+        azione={{ titolo: 'Torna alle foto', onPress: () => router.replace(elencoFoto) }}
+      >
+        Forse è stata tolta da un altro dispositivo.
+      </EsitoPagina>
     </ModuloGestionale>
   );
 }

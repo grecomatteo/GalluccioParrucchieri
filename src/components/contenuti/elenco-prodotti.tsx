@@ -47,7 +47,11 @@ export function ElencoProdotti() {
       testata={
         <>
           <Intestazione titolo="Vetrina.">
-            {quanti ? <Testo testID="totale-prodotti">{testoTotaleProdotti(quanti)}</Testo> : null}
+            {quanti ? (
+              <Testo stile="secondario" testID="totale-prodotti">
+                {testoTotaleProdotti(quanti)}
+              </Testo>
+            ) : null}
             <Testo colore="testoSecondario">
               {quanti === 0
                 ? 'Ancora nessun prodotto. Aggiungi il primo: i clienti vedono che cosa trovano in salone.'

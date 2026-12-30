@@ -62,8 +62,8 @@ export function DettaglioMioAvviso({ id, onIndietro, onAzione }: Props) {
       <SchermataTestata
         etichetta={etichetta}
         onIndietro={onIndietro}
-        titolo="Messaggio non trovato."
-        frase="Questo messaggio non c’è più, o non è tra i tuoi."
+        titolo="Novità non trovata."
+        frase="Non c’è più, o non è tra le tue."
       >
         <Pulsante titolo="Vedi le altre novità" variante="secondario" onPress={onIndietro} />
       </SchermataTestata>

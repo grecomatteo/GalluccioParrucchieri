@@ -88,7 +88,7 @@ export type NuovoAppuntamentoSalone = {
   servizioId: string;
   barbiereId: string;
   inizio: Date;
-  /** Dopo la conferma "Lo segno lo stesso?" (`fuori_orario`). */
+  /** Dopo la conferma "Lo segniamo lo stesso?" (`fuori_orario`). */
   fuoriOrarioOk?: boolean;
 };
 

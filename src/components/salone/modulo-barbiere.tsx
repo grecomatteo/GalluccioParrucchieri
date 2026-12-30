@@ -18,6 +18,7 @@ import { ErroreCampo } from '@/components/errore-campo';
 import { ErroreSezione } from '@/components/errore-sezione';
 import { Interruttore } from '@/components/interruttore';
 import { Intestazione } from '@/components/intestazione';
+import { EsitoPagina } from '@/components/intestazione/esito';
 import { ModuloGestionale } from '@/components/modulo/gestionale';
 import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
@@ -559,19 +560,14 @@ function PannelloDelBarbiere({
 
 function BarbiereNonTrovato() {
   return (
-    <ModuloGestionale
-      piede={
-        <Pulsante
-          titolo="Torna ai barbieri"
-          variante="secondario"
-          onPress={() => router.replace(elencoBarbieri)}
-        />
-      }
-    >
-      <Intestazione titolo="Barbiere non trovato." testID="barbiere-non-trovato">
-        Forse è stato tolto da un altro dispositivo. Torna all’elenco per vedere i barbieri di
-        adesso.
-      </Intestazione>
+    <ModuloGestionale>
+      <EsitoPagina
+        testID="barbiere-non-trovato"
+        titolo="Barbiere non trovato."
+        azione={{ titolo: 'Torna ai barbieri', onPress: () => router.replace(elencoBarbieri) }}
+      >
+        Forse è stato tolto da un altro dispositivo.
+      </EsitoPagina>
     </ModuloGestionale>
   );
 }

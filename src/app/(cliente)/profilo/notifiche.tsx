@@ -145,6 +145,7 @@ function Promemoria({
     <View>
       <Interruttore
         testID="promemoria-giorno-prima"
+        separatore
         etichetta="Il giorno prima"
         descrizione={descrizioneGiorno}
         acceso={dati.promemoriaGiornoPrima}
@@ -153,6 +154,7 @@ function Promemoria({
       />
       <Interruttore
         testID="promemoria-ora-prima"
+        separatore
         etichetta={titoloOra}
         descrizione="Sul telefono"
         acceso={dati.promemoriaOraPrima}

@@ -91,7 +91,7 @@ function Elenco() {
         </AvvisoInLinea>
       ) : null}
       <Pulsante
-        titolo="Aggiungi una persona"
+        titolo="Aggiungi persona"
         icona="piu"
         disattivato={soloLettura}
         onPress={() => router.push('/salone/persona')}

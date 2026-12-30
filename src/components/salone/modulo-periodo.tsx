@@ -325,7 +325,7 @@ function Modulo({
               testID="conferma-elimina-periodo"
             />
             <Pulsante
-              titolo="No, lo tengo"
+              titolo="Lascia com’è"
               variante="secondario"
               disattivato={eliminazione.isPending}
               onPress={() => setPannello(null)}

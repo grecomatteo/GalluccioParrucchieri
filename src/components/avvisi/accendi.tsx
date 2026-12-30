@@ -1,4 +1,4 @@
-// "Lo accendo?": da qui l'app scrive da sola a molte persone, quindi prima si rilegge il messaggio
+// "Accendere l’avviso?": da qui l'app scrive da sola a molte persone, quindi prima si rilegge il messaggio
 // (T5-14). Lo aprono la levetta dell'elenco e "Salva avviso" quando il modulo passa ad acceso.
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -46,7 +46,7 @@ export function PannelloAccendi({
       visibile={avviso !== null}
       onChiudi={onChiudi}
       chiudibile={!inCorso}
-      titolo="Lo accendo?"
+      titolo="Accendere l’avviso?"
     >
       {ultimo ? (
         <View style={{ gap: tema.spazio.m }} testID="pannello-accendi">
