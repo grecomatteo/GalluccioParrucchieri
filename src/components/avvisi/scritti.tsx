@@ -5,9 +5,11 @@ import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { AzioneTesto } from '@/components/azione-testo';
+import { Card } from '@/components/card';
 import { Pulsante } from '@/components/pulsante';
 import { GruppoRighe, RigaDiElenco } from '@/components/riga';
-import { Testo, Titoletto } from '@/components/testo';
+import { Sezione } from '@/components/sezione';
+import { Testo } from '@/components/testo';
 import {
   alleOre,
   quandoParte,
@@ -46,18 +48,7 @@ export function InPartenza({
   return (
     <View style={{ gap: tema.spazio.s }}>
       {vicini.map((a) => (
-        <View
-          key={a.id}
-          testID={`in-partenza-${a.id}`}
-          style={{
-            gap: tema.spazio.s,
-            padding: tema.spazio.m,
-            borderRadius: tema.raggio.card,
-            borderWidth: 1,
-            borderColor: tema.colori.oro,
-            backgroundColor: tema.colori.superficie,
-          }}
-        >
+        <Card key={a.id} testID={`in-partenza-${a.id}`} filo="oro" style={{ gap: tema.spazio.s }}>
           <View style={{ gap: tema.spazio.xxs }}>
             <Testo stile="riga">{testoPartenza(a, orologio)}</Testo>
             <Testo stile="secondario">{`“${a.titolo}”, ${testoGruppo(a)}`}</Testo>
@@ -89,7 +80,7 @@ export function InPartenza({
             }}
             testID={`annulla-${a.id}`}
           />
-        </View>
+        </Card>
       ))}
     </View>
   );
@@ -140,8 +131,7 @@ export function AvvisiScritti({
   );
   return (
     <>
-      <View style={{ gap: tema.spazio.xs }}>
-        <Titoletto>Programmati</Titoletto>
+      <Sezione misura="gruppo" titolo="Programmati">
         {dati.programmati.length > 0 ? (
           <GruppoRighe testID="avvisi-programmati">{dati.programmati.map(riga)}</GruppoRighe>
         ) : (
@@ -149,10 +139,9 @@ export function AvvisiScritti({
             Nessuno in programma. Con il “+” scrivi una novità ai clienti.
           </Testo>
         )}
-      </View>
+      </Sezione>
       {dati.conclusi.length > 0 ? (
-        <View style={{ gap: tema.spazio.xs }}>
-          <Titoletto>Già conclusi</Titoletto>
+        <Sezione misura="gruppo" titolo="Già conclusi">
           <GruppoRighe testID="avvisi-conclusi">{partiti.map(riga)}</GruppoRighe>
           {partiti.length < dati.conclusi.length ? (
             <AzioneTesto
@@ -161,7 +150,7 @@ export function AvvisiScritti({
               testID="tutti-i-conclusi"
             />
           ) : null}
-        </View>
+        </Sezione>
       ) : null}
     </>
   );

@@ -1,8 +1,9 @@
 // Riga di un appuntamento (schermata 14, "Più avanti" e passati): la tessera con mese e numero del
 // giorno, "Gio 17:30 · Sfumatura", "con Luigi" e lo stato, la freccia. Tutta la riga si
 // tocca e porta al dettaglio; lo screen reader la legge come un pezzo solo.
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
+import { Card } from '@/components/card';
 import { Icona } from '@/components/icona';
 import { Skeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
@@ -29,32 +30,19 @@ export function RigaAppuntamento({ appuntamento: a, fuso, onPress }: PropsRigaAp
   const stato = statoTesto(a, adesso) ?? (a.spostato ? 'Spostato' : null);
   const conChi = `con ${a.barbiere.nome}`;
   return (
-    <Pressable
+    <Card
       testID={`appuntamento-${a.id}`}
       onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={[
-        `${giornoEsteso(a.inizio, fuso, adesso)}, ${ora}`,
-        a.servizio.nome,
-        conChi,
-        stato,
-      ]
+      etichetta={[`${giornoEsteso(a.inizio, fuso, adesso)}, ${ora}`, a.servizio.nome, conChi, stato]
         .filter(Boolean)
         .join(', ')}
-      style={({ pressed }) => ({
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: tema.spazio.m,
-        padding: tema.spazio.s,
-        borderRadius: tema.raggio.riga,
-        borderWidth: 1,
-        borderColor: tema.colori.bordo,
-        backgroundColor: tema.colori.superficie,
-        opacity: pressed ? tema.opacita.premuto : 1,
-      })}
+      forma="riga"
+      spazio="stretto"
+      style={{ flexDirection: 'row', alignItems: 'center', gap: tema.spazio.m }}
     >
       <View
         testID="tessera-data"
+        // eslint-disable-next-line no-restricted-syntax -- la tessera con il giorno, dentro la card
         style={{
           // Minimo e non fisso: con il testo grande la tessera cresce invece di tagliare.
           minWidth: tema.misura.avatar,
@@ -83,7 +71,7 @@ export function RigaAppuntamento({ appuntamento: a, fuso, onPress }: PropsRigaAp
         </Testo>
       </View>
       <Icona nome="avanti" colore="testoSecondario" decorativa />
-    </Pressable>
+    </Card>
   );
 }
 

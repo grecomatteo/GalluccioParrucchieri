@@ -42,7 +42,7 @@ export function StatoDelTelefono({ daChiedere, negato }: { daChiedere: string; n
   if (stato === 'concesso' && nonRegistrato) {
     return (
       <AvvisoInLinea>
-        Permesso dato, ma non riesco a registrare il telefono: riprovo quando riapri l’app.
+        Permesso dato, ma il telefono non si è registrato: ci riproviamo quando riapri l’app.
       </AvvisoInLinea>
     );
   }

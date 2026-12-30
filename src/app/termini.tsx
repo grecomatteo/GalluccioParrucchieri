@@ -12,7 +12,7 @@ export default function Termini() {
   // sito) la sezione rimanda alla carta, dove ci sono sempre: mai un numero scritto qui.
   const carta = useRegoleCarta().data;
   return (
-    <PaginaLegale titoloScheda="Termini d’uso" titolo="Termini d'uso.">
+    <PaginaLegale titoloScheda="Termini d’uso" titolo="Termini d’uso.">
       <SezioneLegale
         titolo="Il servizio"
         paragrafi={[

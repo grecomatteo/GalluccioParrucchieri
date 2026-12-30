@@ -2,20 +2,22 @@
 // stesso ordine. Si aggiungono, si rinominano, si spengono e si spostano; si elimina solo una voce
 // vuota. Tocco su una riga: il pannello per cambiarla. Senza rete si guarda e basta.
 import { useMemo, useRef, useState } from 'react';
-import { Platform, Pressable, View } from 'react-native';
+import { Platform, View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
 import { Campo } from '@/components/campo';
 import { ElencoRiordinabile } from '@/components/elenco-riordinabile';
-import { ErroreSezione } from '@/components/home/sezione';
-import { Icona } from '@/components/icona';
+import { ErroreSezione } from '@/components/errore-sezione';
 import { Interruttore } from '@/components/interruttore';
+import { Intestazione } from '@/components/intestazione';
+import { ModuloGestionale } from '@/components/modulo/gestionale';
 import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
-import { Contenitore } from '@/components/salone/elenco-servizi';
+import { Riga } from '@/components/riga';
+import { MotivoNascosto } from '@/components/riga/motivo-nascosto';
 import { useOrdineScelto } from '@/components/salone/ordine-scelto';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Testo, Titolo } from '@/components/testo';
+import { Testo } from '@/components/testo';
 import {
   erroreContenuto,
   inOrdine,
@@ -68,10 +70,10 @@ export function ElencoCategorie({ ambito }: { ambito: Ambito }) {
   if (lettura.data !== undefined) return <Elenco ambito={ambito} voci={lettura.data[ambito]} />;
   if (!lettura.isError) return <ElencoSkeleton />;
   return (
-    <Contenitore>
-      <Titolo livello="m">{testi[ambito].titolo}</Titolo>
+    <ModuloGestionale>
+      <Intestazione titolo={testi[ambito].titolo} />
       <ErroreSezione onRiprova={() => void lettura.refetch()} testID="errore-categorie" />
-    </Contenitore>
+    </ModuloGestionale>
   );
 }
 
@@ -99,7 +101,7 @@ function Elenco({ ambito, voci }: { ambito: Ambito; voci: readonly Categoria[] }
   }
 
   return (
-    <Contenitore
+    <ModuloGestionale
       piede={
         <Pulsante
           titolo={t.nuovo}
@@ -110,10 +112,7 @@ function Elenco({ ambito, voci }: { ambito: Ambito; voci: readonly Categoria[] }
         />
       }
     >
-      <View style={{ gap: tema.spazio.xs }}>
-        <Titolo livello="m">{t.titolo}</Titolo>
-        <Testo colore="testoSecondario">{`${t.spiegazione} ${comeSiUsa}`}</Testo>
-      </View>
+      <Intestazione titolo={t.titolo}>{`${t.spiegazione} ${comeSiUsa}`}</Intestazione>
       {soloLettura ? (
         <AvvisoInLinea tipo="informazione">{testoSenzaReteContenuti}</AvvisoInLinea>
       ) : null}
@@ -127,7 +126,7 @@ function Elenco({ ambito, voci }: { ambito: Ambito; voci: readonly Categoria[] }
           voci={ordinate}
           chiave={(v) => v.id}
           nome={(v) => v.nome}
-          disegna={(v) => <Riga voce={v} ambito={ambito} onPress={() => apri(v)} />}
+          disegna={(v) => <RigaCategoria voce={v} ambito={ambito} onPress={() => apri(v)} />}
           onRiordina={(nuove) => {
             setAvviso(null);
             scegli(nuove.map((v) => v.id));
@@ -155,38 +154,38 @@ function Elenco({ ambito, voci }: { ambito: Ambito; voci: readonly Categoria[] }
           />
         ) : null}
       </PannelloDalBasso>
-    </Contenitore>
+    </ModuloGestionale>
   );
 }
 
-function Riga({ voce, ambito, onPress }: { voce: Categoria; ambito: Ambito; onPress: () => void }) {
+function RigaCategoria({
+  voce,
+  ambito,
+  onPress,
+}: {
+  voce: Categoria;
+  ambito: Ambito;
+  onPress: () => void;
+}) {
   const uso = testoUso(ambito, voce.usata);
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={[voce.nome, uso, voce.attiva ? null : 'spento']
-        .filter(Boolean)
-        .join(', ')}
+    <Riga
       testID={`categoria-${voce.id}`}
-      style={({ pressed }) => ({
-        minHeight: tema.misura.areaToccabileMinima,
-        justifyContent: 'center',
-        paddingVertical: tema.spazio.xs,
-        gap: tema.spazio.xxs,
-        opacity: pressed ? tema.opacita.premuto : 1,
-      })}
+      etichetta={[voce.nome, uso, voce.attiva ? null : 'spento'].filter(Boolean).join(', ')}
+      onPress={onPress}
+      freccia={false}
+      separatore={false}
+      compatta
     >
       <Testo stile="riga" colore={voce.attiva ? undefined : 'testoSecondario'}>
         {voce.nome}
       </Testo>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: tema.spazio.xxs }}>
-        {voce.attiva ? null : (
-          <Icona nome="nascondi" colore="testoTenue" misura="blocco" decorativa />
-        )}
-        <Testo stile="secondario">{voce.attiva ? uso : `Spento · ${uso}`}</Testo>
-      </View>
-    </Pressable>
+      {voce.attiva ? (
+        <Testo stile="secondario">{uso}</Testo>
+      ) : (
+        <MotivoNascosto>{`Spento · ${uso}`}</MotivoNascosto>
+      )}
+    </Riga>
   );
 }
 
@@ -305,7 +304,7 @@ function ModuloCategoria({
 
 function ElencoSkeleton() {
   return (
-    <Contenitore soloTesto>
+    <ModuloGestionale soloTesto>
       <GruppoSkeleton etichetta="Caricamento dell’elenco">
         <View style={{ gap: tema.spazio.m }} testID="attesa-categorie">
           <Skeleton larghezza="60%" altezza={tema.spazio.xl} />
@@ -321,6 +320,6 @@ function ElencoSkeleton() {
           </View>
         </View>
       </GruppoSkeleton>
-    </Contenitore>
+    </ModuloGestionale>
   );
 }

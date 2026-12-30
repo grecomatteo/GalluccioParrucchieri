@@ -18,13 +18,24 @@ import {
 } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
-import { tema } from '@/theme';
+import { tema, useLarghezza } from '@/theme';
 
 /** Margine in alto per le schermate senza intestazione: l'altezza della barra di stato. */
 export function useMargineInAlto(): number {
   const { top } = useSafeAreaInsets();
   const conIntestazione = useContext(HeaderShownContext) ?? false;
   return conIntestazione ? 0 : top;
+}
+
+/**
+ * Spazio tra la cima della zona che scorre e il titolo, uguale in tutte le pagine del gestionale:
+ * passando da una voce del menu all'altra il titolo resta alla stessa altezza. Un po' più ampio
+ * senza intestazione su schermo medio e largo, dove sopra non c'è niente.
+ */
+export function useSpazioInCima(): number {
+  const conIntestazione = useContext(HeaderShownContext) ?? false;
+  const fascia = useLarghezza();
+  return conIntestazione || fascia === 'compatta' ? tema.spazio.m : tema.spazio.xl;
 }
 
 // I margini veri dello schermo, per ciò che si apre sopra l'app (il pannello dal basso, in un

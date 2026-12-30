@@ -46,6 +46,8 @@ export function AzioneTesto({
           minHeight: tema.misura.areaToccabileMinima,
           justifyContent: 'center',
           alignSelf: 'center',
+          // Con il testo grande va a capo invece di uscire dallo schermo.
+          maxWidth: '100%',
           paddingHorizontal: tema.spazio.s,
           opacity: disattivata ? tema.opacita.disattivato : pressed ? tema.opacita.premuto : 1,
         },

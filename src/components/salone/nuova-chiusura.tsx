@@ -5,24 +5,26 @@
 // l'unica scelta (T3-02). Una transazione sola (`chiudi_e_annulla`), poi il riepilogo (42).
 // Solo il proprietario. `?barbiere=&dal=&al=` la apre già compilata.
 import { router, useNavigation } from 'expo-router';
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
-import { AzioneTesto } from '@/components/azione-testo';
 import { Campo } from '@/components/campo';
+import { Card } from '@/components/card';
+import { ErroreSezione } from '@/components/errore-sezione';
 import { GruppoScelte } from '@/components/gruppo-scelte';
-import { ErroreSezione } from '@/components/home/sezione';
 import { Interruttore } from '@/components/interruttore';
 import { giornoBreve, IntervalloDate } from '@/components/intervallo-date';
+import { Intestazione } from '@/components/intestazione';
 import { leggiData, testoData, type DataCalendario } from '@/components/mini-calendario/mese';
-import { SchermataModulo } from '@/components/modulo';
+import { ModuloGestionale } from '@/components/modulo/gestionale';
 import { Pillola } from '@/components/pillola';
 import { Pulsante } from '@/components/pulsante';
 import { CampoOra, useLarghezzaRegolatore } from '@/components/regolatore';
-import { Sezione } from '@/components/salone/chiusure';
+import { Riga } from '@/components/riga';
+import { Sezione } from '@/components/sezione';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Testo, Titoletto, Titolo } from '@/components/testo';
+import { Testo } from '@/components/testo';
 import {
   chiave,
   erroreDelSalone,
@@ -43,7 +45,7 @@ import {
   type SceltaChiusura,
 } from '@/lib/gestionale';
 import { useMinuto } from '@/lib/gestionale/adesso';
-import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
+import { nomeIntero } from '@/lib/nome-intero';
 import { partiNelFuso } from '@/lib/salone/fuso';
 import { tema } from '@/theme';
 
@@ -58,9 +60,9 @@ export function NuovaChiusura(parametri: ParametriNuovaChiusura) {
     return <Modulo dati={lettura.data} parametri={parametri} />;
   }
   return lettura.isError ? (
-    <Contenitore>
+    <ModuloGestionale>
       <ErroreSezione onRiprova={() => void lettura.refetch()} testID="errore-nuova-chiusura" />
-    </Contenitore>
+    </ModuloGestionale>
   ) : (
     <ModuloSkeleton />
   );
@@ -157,8 +159,8 @@ function Modulo({ dati, parametri }: { dati: OrariDelSalone; parametri: Parametr
   }
 
   return (
-    <Contenitore
-      avviso={avviso}
+    <ModuloGestionale
+      inFondoQuando={avviso}
       piede={
         <Pulsante
           titolo={titoloChiudi(scelta, clienti)}
@@ -169,19 +171,16 @@ function Modulo({ dati, parametri }: { dati: OrariDelSalone; parametri: Parametr
         />
       }
     >
-      <View style={{ gap: tema.spazio.xs }}>
-        <Titolo livello="m">{chi === null ? 'Chiusura.' : 'Assenza.'}</Titolo>
-      </View>
+      <Intestazione titolo={chi === null ? 'Chiusura.' : 'Assenza.'} />
       {soloLettura ? (
         <AvvisoInLinea tipo="informazione">
           Senza rete non si chiude: si può solo guardare.
         </AvvisoInLinea>
       ) : null}
 
-      <View style={{ gap: tema.spazio.xs }}>
-        <Titoletto>Chi manca</Titoletto>
+      <Sezione misura="gruppo" titolo="Chi manca">
         <SceltaChi dati={dati} scelto={chi} onScegli={setChi} />
-      </View>
+      </Sezione>
 
       <IntervalloDate
         dal={date.dal}
@@ -254,7 +253,7 @@ function Modulo({ dati, parametri }: { dati: OrariDelSalone; parametri: Parametr
         />
       ) : null}
       {avviso ? <AvvisoInLinea tipo="errore">{avviso}</AvvisoInLinea> : null}
-    </Contenitore>
+    </ModuloGestionale>
   );
 }
 
@@ -332,7 +331,7 @@ function Anteprima({
   if (a.totale === 0) {
     return (
       <View style={stile} testID="anteprima-vuota">
-        <Sezione titolo="Niente da annullare">
+        <Sezione misura="gruppo" titolo="Niente da annullare">
           <Testo stile="secondario">{`Nessun appuntamento in ${quei}: nessun cliente da avvisare.`}</Testo>
         </Sezione>
       </View>
@@ -343,18 +342,14 @@ function Anteprima({
   return (
     <View style={stile} testID="anteprima">
       <Sezione
+        misura="gruppo"
         titolo={`${a.totale} da annullare`}
-        azione={
-          <AzioneTesto
-            titolo={vediChi ? 'Nascondi' : 'Vedi chi sono'}
-            colore="oro"
-            etichetta={vediChi ? 'Nascondi gli appuntamenti' : 'Vedi chi sono'}
-            onPress={onVediChi}
-            aFilo="destra"
-            style={{ alignSelf: 'auto' }}
-            testID="vedi-chi-sono"
-          />
-        }
+        azione={{
+          titolo: vediChi ? 'Nascondi' : 'Vedi chi sono',
+          etichetta: vediChi ? 'Nascondi gli appuntamenti' : 'Vedi chi sono',
+          onPress: onVediChi,
+          testID: 'vedi-chi-sono',
+        }}
       >
         <Testo stile="secondario" testID="annulla-e-avvisa">
           Li annulliamo e avvisiamo i clienti, con il tasto per riprenotare.
@@ -365,18 +360,12 @@ function Anteprima({
               const p = partiNelFuso(x.inizio, fuso);
               const ora = `${p.ore}:${String(p.minuti).padStart(2, '0')}`;
               const quando = `${giornoBreve({ anno: p.anno, mese: p.mese, giorno: p.giorno })}, ${ora}`;
-              const dettagli = salone ? `${x.servizio} con ${x.barbiere}` : x.servizio;
+              const dettagli = salone ? `${x.servizio} con ${nomeIntero(x.barbiere)}` : x.servizio;
               return (
-                <View
+                <Riga
                   key={x.id}
-                  accessible
-                  accessibilityLabel={`${quando}, ${x.cliente}, ${dettagli}, ${testiAvviso[x.avviso]}`}
-                  style={{
-                    paddingVertical: tema.spazio.s,
-                    gap: tema.spazio.xxs,
-                    borderBottomWidth: i < a.appuntamenti.length - 1 ? 1 : 0,
-                    borderBottomColor: tema.colori.bordo,
-                  }}
+                  etichetta={`${quando}, ${x.cliente}, ${dettagli}, ${testiAvviso[x.avviso]}`}
+                  separatore={i < a.appuntamenti.length - 1}
                 >
                   <Testo stile="riga" cifreFisse>{`${quando} · ${x.cliente}`}</Testo>
                   <Testo stile="secondario">
@@ -388,7 +377,7 @@ function Anteprima({
                       {` · ${testiAvviso[x.avviso]}`}
                     </Testo>
                   </Testo>
-                </View>
+                </Riga>
               );
             })}
           </View>
@@ -405,49 +394,22 @@ function Anteprima({
         </AvvisoInLinea>
       ) : null}
       {messaggio ? (
-        <Sezione titolo="Cosa leggono">
-          <View
-            testID="messaggio-chiusura"
-            style={{
-              backgroundColor: tema.colori.superficie,
-              borderRadius: tema.raggio.card,
-              borderWidth: 1,
-              borderColor: tema.colori.bordo,
-              padding: tema.spazio.m,
-            }}
-          >
+        <Sezione misura="gruppo" titolo="Cosa leggono">
+          <Card testID="messaggio-chiusura">
             <Testo>
               <Testo stile="riga">{`${messaggio.titolo}. `}</Testo>
               {messaggio.corpo}
             </Testo>
-          </View>
+          </Card>
         </Sezione>
       ) : null}
     </View>
   );
 }
 
-/** Il menu del gestionale sotto i 900 punti resta visibile: il pulsante sta sopra di lui. */
-function Contenitore({
-  children,
-  piede,
-  avviso,
-}: {
-  children: ReactNode;
-  piede?: ReactNode;
-  /** L'avviso in fondo alla pagina: quando compare ci si va. */
-  avviso?: unknown;
-}) {
-  return (
-    <SchermataModulo spazioInFondo={useSpazioSottoIlMenu()} piede={piede} inFondoQuando={avviso}>
-      {children}
-    </SchermataModulo>
-  );
-}
-
 function ModuloSkeleton() {
   return (
-    <Contenitore>
+    <ModuloGestionale>
       <GruppoSkeleton etichetta="Caricamento">
         <View style={{ gap: tema.spazio.m }} testID="attesa-nuova-chiusura">
           <Skeleton larghezza="50%" altezza={tema.spazio.xl} />
@@ -465,6 +427,6 @@ function ModuloSkeleton() {
           <Skeleton altezza={tema.misura.campo} raggio="controllo" />
         </View>
       </GruppoSkeleton>
-    </Contenitore>
+    </ModuloGestionale>
   );
 }

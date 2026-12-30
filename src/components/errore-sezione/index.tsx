@@ -1,51 +1,15 @@
-// Pezzi comuni alle sezioni della Home: il titolo di sezione (con "Vedi tutti", se serve) e l'errore con "Riprova".
-import type { ReactNode } from 'react';
+// Una lettura che non riesce: lo dice al posto del contenuto e offre "Riprova". Senza rete lo si dice,
+// altrimenti si può segnalare il problema. È l'unico errore di caricamento dell'app.
 import { View } from 'react-native';
 
-import { AzioneTesto } from '@/components/azione-testo';
+import { Card } from '@/components/card';
 import { Pulsante } from '@/components/pulsante';
 import { SegnalaProblema } from '@/components/segnala';
-import { Titolo } from '@/components/testo';
 import { TestoVivo } from '@/components/testo/vivo';
 import { problemaDiRete } from '@/lib/accesso/errori';
 import { clientDati } from '@/lib/dati/client';
 import { codiceDi } from '@/lib/segnalazioni';
 import { tema } from '@/theme';
-
-export function Sezione({
-  titolo,
-  azione,
-  children,
-  testID,
-}: {
-  titolo: string;
-  /** "Vedi tutti", accanto al titolo; `etichetta` dice allo screen reader tutti cosa. */
-  azione?: { titolo: string; etichetta: string; onPress: () => void; testID?: string };
-  children: ReactNode;
-  testID?: string;
-}) {
-  return (
-    <View testID={testID} style={{ gap: tema.spazio.dentroUnGruppo }}>
-      {azione ? (
-        <View
-          style={{
-            flexDirection: 'row',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            columnGap: tema.spazio.m,
-          }}
-        >
-          <Titolo livello="s">{titolo}</Titolo>
-          <AzioneTesto {...azione} style={{ paddingHorizontal: 0, maxWidth: '100%' }} />
-        </View>
-      ) : (
-        <Titolo livello="s">{titolo}</Titolo>
-      )}
-      {children}
-    </View>
-  );
-}
 
 /**
  * Perché una lettura non riesce: senza rete lo si dice, così si guarda la connessione; se invece la
@@ -65,7 +29,7 @@ function erroriDellaPagina(): Error[] {
 export function ErroreSezione({ onRiprova, testID }: { onRiprova: () => void; testID?: string }) {
   const senzaRete = erroriDellaPagina().some(problemaDiRete);
   return (
-    <View
+    <Card
       testID={testID}
       style={{
         flexDirection: senzaRete ? 'row' : 'column',
@@ -73,9 +37,6 @@ export function ErroreSezione({ onRiprova, testID }: { onRiprova: () => void; te
         alignItems: senzaRete ? 'center' : 'stretch',
         justifyContent: 'space-between',
         gap: tema.spazio.s,
-        padding: tema.spazio.m,
-        borderRadius: tema.raggio.riga,
-        backgroundColor: tema.colori.superficie,
       }}
     >
       <TestoVivo colore="testoSecondario" style={{ flexShrink: 1 }}>
@@ -99,6 +60,6 @@ export function ErroreSezione({ onRiprova, testID }: { onRiprova: () => void; te
           </View>
         </View>
       )}
-    </View>
+    </Card>
   );
 }

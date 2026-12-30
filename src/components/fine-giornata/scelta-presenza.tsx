@@ -1,5 +1,6 @@
 // Venuto o non venuto: due cerchi, spunta e croce, uno solo acceso (schermata 29). Per lo screen
 // reader è un gruppo di due opzioni con il nome del cliente.
+// eslint-disable-next-line no-restricted-imports -- i due cerchi venuto e non venuto ci sono solo qui
 import { Pressable, View, type PressableStateCallbackType } from 'react-native';
 
 import { spazioSuSito } from '@/components/accessibilita';

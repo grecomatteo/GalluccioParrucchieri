@@ -194,7 +194,7 @@ describe('un avviso nuovo', () => {
     await passa(400);
     await premi('salva-avviso');
     expect(salva).not.toHaveBeenCalled();
-    expect(screen.getByText('Lo mando a 214 clienti?')).toBeTruthy();
+    expect(screen.getByText('Mandarlo a 214 clienti?')).toBeTruthy();
     expect(
       within(screen.getByTestId('pannello-invia')).getByText(/^Parte alle 11:05\./),
     ).toBeTruthy();
@@ -218,7 +218,7 @@ describe('un avviso nuovo', () => {
       /non lo riceve nessuno.*40 hanno già avuto 2 avvisi/,
     );
     await premi('salva-avviso');
-    expect(screen.getByText('Lo mando lo stesso?')).toBeTruthy();
+    expect(screen.getByText('Mandarlo lo stesso?')).toBeTruthy();
   });
 
   it('risposta persa: i campi si fermano e si ripete la stessa richiesta, senza doppioni', async () => {

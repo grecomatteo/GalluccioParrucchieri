@@ -4,9 +4,9 @@
 import { useState } from 'react';
 import { Platform, View } from 'react-native';
 
-import { ErroreSezione } from '@/components/home/sezione';
-import { GruppoScelte } from '@/components/gruppo-scelte';
 import { Campo } from '@/components/campo';
+import { ErroreSezione } from '@/components/errore-sezione';
+import { GruppoScelte } from '@/components/gruppo-scelte';
 import {
   aggiungiGiorni,
   confrontaDate,
@@ -16,11 +16,11 @@ import {
 } from '@/components/mini-calendario';
 import { leggiData, testoData } from '@/components/mini-calendario/mese';
 import { Pulsante } from '@/components/pulsante';
+import { testoDurata } from '@/components/regolatore/valori';
 import { RigaSelezionabile } from '@/components/riga-selezionabile';
 import { GruppoSkeleton } from '@/components/skeleton';
 import { OrariSkeleton, PostoVuoto, TesseraOrario } from '@/components/tessera-orario';
 import { Testo } from '@/components/testo';
-import { testoDurata } from '@/components/regolatore/valori';
 import {
   erroriOraAMano,
   giorniAvantiStaff,
@@ -62,14 +62,14 @@ export function SceltaServizio({ servizi, scelto, onScegli }: PropsSceltaServizi
   );
 }
 
-export type PropsSceltaBarbiere = {
+export type PropsRigheBarbiere = {
   /** Chi fa il servizio scelto, con la sua durata; senza servizio tutti gli attivi. */
   barbieri: readonly { barbiere: BarbiereDelSalone; durataMinuti: number | null }[];
   scelto: string | null;
   onScegli: (id: string) => void;
 };
 
-export function SceltaBarbiere({ barbieri, scelto, onScegli }: PropsSceltaBarbiere) {
+export function RigheBarbiere({ barbieri, scelto, onScegli }: PropsRigheBarbiere) {
   if (barbieri.length === 0) {
     return (
       <Testo stile="secondario" testID="nessun-barbiere">

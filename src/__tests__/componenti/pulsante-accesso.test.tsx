@@ -12,11 +12,11 @@ describe('PulsanteAccesso', () => {
     '%s: quadrato di 76, nome per lo screen reader',
     async (fondo) => {
       await render(
-        <PulsanteAccesso etichetta="Continua con l'email" fondo={fondo} onPress={() => {}}>
+        <PulsanteAccesso etichetta="Continua con l’email" fondo={fondo} onPress={() => {}}>
           {busta}
         </PulsanteAccesso>,
       );
-      const pulsante = screen.getByRole('button', { name: "Continua con l'email" });
+      const pulsante = screen.getByRole('button', { name: 'Continua con l’email' });
       expect(StyleSheet.flatten(pulsante.props.style)).toMatchObject({
         width: tema.misura.pulsanteAccesso,
         height: tema.misura.pulsanteAccesso,

@@ -12,14 +12,16 @@ import { AccessibilityInfo, View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
 import { AzioneTesto } from '@/components/azione-testo';
-import { ErroreSezione } from '@/components/home/sezione';
+import { Card } from '@/components/card';
+import { ErroreSezione } from '@/components/errore-sezione';
+import { Intestazione } from '@/components/intestazione';
 import { SchermataModulo } from '@/components/modulo';
 import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
 import { RigaScelta, RigaSceltaSkeleton } from '@/components/riga-scelta';
 import { GruppoSkeleton } from '@/components/skeleton';
 import { Testata } from '@/components/testata';
-import { Testo, Titolo } from '@/components/testo';
+import { Testo } from '@/components/testo';
 import {
   chiLoFa,
   chiPerIlServer,
@@ -63,13 +65,13 @@ import { tornaIndietro } from '@/lib/navigazione/indietro';
 import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
 import { nomeIntero } from '@/lib/nome-intero';
 import { adessoServer } from '@/lib/orologio';
-import { formattaOra, partiNelFuso } from '@/lib/salone/fuso';
 import { useSalone } from '@/lib/salone';
+import { formattaOra, partiNelFuso } from '@/lib/salone/fuso';
 import { tema, useLarghezza } from '@/theme';
 import { useFinestraBassa } from '@/theme/scala-sito';
 
 import { ChiViene } from './chi-viene';
-import { SceltaBarbiere, SceltaQuando, SceltaServizio } from './scelte-nuovo';
+import { RigheBarbiere, SceltaQuando, SceltaServizio } from './scelte-nuovo';
 import { ProssimeDate, SceltaCadenza, SceltaFino } from './si-ripete';
 
 export type PropsNuovoAppuntamento = {
@@ -346,7 +348,7 @@ export function NuovoAppuntamento({
     const serieId = cambiando?.serie?.id ?? null;
     if (cambiando && (!daData || !serieId)) {
       setAvviso({
-        titolo: 'Non riesco a cambiarlo',
+        titolo: 'Non riusciamo a cambiarlo',
         testo: 'Torna all’agenda e riapri l’appuntamento.',
         tornaAgenda: true,
       });
@@ -551,7 +553,7 @@ export function NuovoAppuntamento({
   if ((catalogo.isError && !catalogo.data) || (salone.isError && !fuso)) {
     return (
       <SchermataModulo conTestata spazioInFondo={spazioSotto}>
-        <Intestazione spostando={Boolean(spostando)} fisso={fisso?.modo} />
+        <IntestazioneAppuntamento spostando={Boolean(spostando)} fisso={fisso?.modo} />
         <ErroreSezione
           onRiprova={() => {
             void catalogo.refetch();
@@ -639,7 +641,7 @@ export function NuovoAppuntamento({
         )
       }
     >
-      <Intestazione
+      <IntestazioneAppuntamento
         spostando={Boolean(spostando)}
         fisso={fisso?.modo}
         senzaTitolo={bassa && !spostando && !fisso}
@@ -762,7 +764,7 @@ export function NuovoAppuntamento({
         {sceltaAperta?.tipo === 'servizio' ? (
           <SceltaServizio servizi={servizi} scelto={servizioId} onScegli={scegliServizio} />
         ) : sceltaAperta?.tipo === 'barbiere' ? (
-          <SceltaBarbiere
+          <RigheBarbiere
             barbieri={chiFa}
             scelto={barbiereId}
             onScegli={(id) => {
@@ -943,7 +945,7 @@ export function NuovoAppuntamento({
 /** Quanto serve (punti) per titolo, campo, nome nuovo, primo cliente trovato e pulsante. */
 const altezzaPrimoCliente = 440;
 
-function Intestazione({
+function IntestazioneAppuntamento({
   spostando,
   fisso,
   senzaTitolo,
@@ -960,9 +962,9 @@ function Intestazione({
         ? ['Appuntamento fisso', 'Rinnova.']
         : ['Nuovo appuntamento', 'Chi viene?'];
   return (
-    <View style={{ gap: tema.spazio.s }}>
+    <View style={{ gap: tema.spazio.m }}>
       <Testata etichetta={etichetta} onIndietro={() => tornaIndietro('/agenda')} />
-      {senzaTitolo ? null : <Titolo livello="l">{titolo}</Titolo>}
+      {senzaTitolo ? null : <Intestazione titolo={titolo} livello="l" />}
     </View>
   );
 }
@@ -994,23 +996,15 @@ function StaiSpostando({
         ? 'Rinnovi'
         : 'Stai spostando';
   return (
-    <View
+    <Card
       testID="stai-spostando"
-      accessible
-      accessibilityLabel={`${cosa} l’appuntamento ${modo ? 'fisso ' : ''}di ${nome}, ${quando}, ${d.servizio} con ${d.barbiere}`}
-      style={{
-        gap: tema.spazio.xxs,
-        padding: tema.spazio.m,
-        borderRadius: tema.raggio.card,
-        borderWidth: 1,
-        borderColor: tema.colori.oro,
-        backgroundColor: tema.colori.superficie,
-      }}
+      etichetta={`${cosa} l’appuntamento ${modo ? 'fisso ' : ''}di ${nome}, ${quando}, ${d.servizio} con ${d.barbiere}`}
+      filo="oro"
     >
       <Testo stile="secondario">{cosa}</Testo>
       <Testo stile="riga">{nome}</Testo>
       <Testo stile="secondario">{`${quando}, ${d.servizio} con ${nomeIntero(d.barbiere)}`}</Testo>
-    </View>
+    </Card>
   );
 }
 

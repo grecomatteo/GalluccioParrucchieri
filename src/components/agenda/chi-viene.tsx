@@ -8,6 +8,7 @@ import { View } from 'react-native';
 import { AzioneTesto } from '@/components/azione-testo';
 import { Campo } from '@/components/campo';
 import { CampoSuggerimenti } from '@/components/campo-suggerimenti';
+import { Card } from '@/components/card';
 import { Icona } from '@/components/icona';
 import { Testo } from '@/components/testo';
 import {
@@ -118,17 +119,13 @@ function CardScelta({
   const testoGrande = useInColonna();
   const inColonna = useFinestraPiccola() || testoGrande;
   return (
-    <View
+    <Card
       testID={testID}
+      filo="oro"
       style={{
         flexDirection: inColonna ? 'column' : 'row',
         alignItems: inColonna ? 'flex-start' : 'center',
         gap: tema.spazio.m,
-        padding: tema.spazio.m,
-        borderRadius: tema.raggio.card,
-        borderWidth: 1,
-        borderColor: tema.colori.oro,
-        backgroundColor: tema.colori.superficie,
       }}
     >
       <View
@@ -156,7 +153,7 @@ function CardScelta({
         <Testo stile="secondario">{riga}</Testo>
       </View>
       <AzioneTesto titolo="Cambia" etichetta={`Cambia cliente, ora ${nome}`} onPress={onCambia} />
-    </View>
+    </Card>
   );
 }
 

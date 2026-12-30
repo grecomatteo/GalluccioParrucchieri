@@ -2,15 +2,15 @@
 // venuto, oppure l'azione su un appuntamento solo ("Correggi", "Segna"). `memo` e callback stabili:
 // cambiare una scelta ridisegna una riga, non sessanta.
 import { memo } from 'react';
-import { View } from 'react-native';
 
 import { larghezzaOre } from '@/components/agenda/riga-ora';
 import { Pillola } from '@/components/pillola';
+import { Riga } from '@/components/riga';
 import { Testo } from '@/components/testo';
-import { nomeIntero } from '@/lib/nome-intero';
 import type { RigaFineGiornata } from '@/lib/gestionale';
+import { nomeIntero } from '@/lib/nome-intero';
 import { formattaOra, partiNelFuso } from '@/lib/salone/fuso';
-import { tema, type NomeColore } from '@/theme';
+import { type NomeColore } from '@/theme';
 import {
   useFinestraPiccola,
   useFinestraStrettissima,
@@ -65,35 +65,19 @@ export const RigaPresenza = memo(function RigaPresenza({
   // Stretto o a caratteri grandi l'ora va sopra il nome, che così non si spezza a metà parola.
   const oraSopra = useFinestraStrettissima() || testoGrande;
   // Su un telefono piccolo accanto ai due cerchi un nome non sta intero.
-  const inColonna = useFinestraPiccola() || testoGrande;
+  const comandoSotto = useFinestraPiccola() || testoGrande;
   const cliente = r.cliente ?? 'Cliente';
   const stato = statoRiga(r, venuto, modo === 'scegli');
   const dettaglio = `${r.servizio} con ${nomeIntero(r.barbiere)}`;
+  const azione = modo === 'correggi' ? 'Correggi' : 'Segna';
   return (
-    <View
+    <Riga
       testID={`presenza-${r.id}`}
-      style={{
-        flexDirection: inColonna ? 'column' : 'row',
-        alignItems: inColonna ? 'stretch' : 'center',
-        gap: tema.spazio.s,
-        minHeight: tema.misura.areaToccabileMinima,
-        paddingVertical: tema.spazio.s,
-        borderBottomWidth: 1,
-        borderBottomColor: tema.colori.bordo,
-      }}
-    >
-      <View
-        accessible
-        accessibilityLabel={[ora, cliente, r.servizio, `con ${r.barbiere}`, stato?.testo]
-          .concat(nuova ? ['nuovo'] : [])
-          .filter(Boolean)
-          .join(', ')}
-        style={{
-          ...(inColonna ? {} : { flex: 1 }),
-          flexDirection: oraSopra ? 'column' : 'row',
-          gap: oraSopra ? tema.spazio.xxs : tema.spazio.s,
-        }}
-      >
+      etichetta={[ora, cliente, r.servizio, `con ${r.barbiere}`, stato?.testo]
+        .concat(nuova ? ['nuovo'] : [])
+        .filter(Boolean)
+        .join(', ')}
+      inizio={
         <Testo
           stile="riga"
           cifreFisse
@@ -102,33 +86,36 @@ export const RigaPresenza = memo(function RigaPresenza({
         >
           {ora}
         </Testo>
-        <View style={{ ...(oraSopra ? {} : { flex: 1 }), minWidth: 0, gap: tema.spazio.xxs }}>
-          <Testo stile="riga">{cliente}</Testo>
-          <Testo stile="secondario">{dettaglio}</Testo>
-          {stato || nuova ? (
-            <Testo stile="secondario" colore={stato?.colore ?? 'testoSecondario'}>
-              {[stato?.testo, nuova ? 'Nuovo' : null].filter(Boolean).join(' · ')}
-            </Testo>
-          ) : null}
-        </View>
-      </View>
-      {modo === 'scegli' ? (
-        <SceltaPresenza
-          nome={`${cliente}, ${ora}`}
-          venuto={venuto}
-          onCambia={(v) => onScegli(r.id, v)}
-          testID={`scelta-${r.id}`}
-        />
-      ) : modo === 'leggi' ? null : (
-        <Pillola
-          titolo={modo === 'correggi' ? 'Correggi' : 'Segna'}
-          etichetta={`${modo === 'correggi' ? 'Correggi' : 'Segna'}: ${cliente}, ${ora}`}
-          disattivata={disattivata}
-          onPress={() => onApri(r.id)}
-          style={{ alignSelf: inColonna ? 'flex-start' : 'center' }}
-          testID={`correggi-${r.id}`}
-        />
-      )}
-    </View>
+      }
+      inAlto
+      inColonna={oraSopra}
+      comandoSotto={comandoSotto}
+      comando={
+        modo === 'scegli' ? (
+          <SceltaPresenza
+            nome={`${cliente}, ${ora}`}
+            venuto={venuto}
+            onCambia={(v) => onScegli(r.id, v)}
+            testID={`scelta-${r.id}`}
+          />
+        ) : modo === 'leggi' ? null : (
+          <Pillola
+            titolo={azione}
+            etichetta={`${azione}: ${cliente}, ${ora}`}
+            disattivata={disattivata}
+            onPress={() => onApri(r.id)}
+            testID={`correggi-${r.id}`}
+          />
+        )
+      }
+    >
+      <Testo stile="riga">{cliente}</Testo>
+      <Testo stile="secondario">{dettaglio}</Testo>
+      {stato || nuova ? (
+        <Testo stile="secondario" colore={stato?.colore ?? 'testoSecondario'}>
+          {[stato?.testo, nuova ? 'Nuovo' : null].filter(Boolean).join(' · ')}
+        </Testo>
+      ) : null}
+    </Riga>
   );
 });

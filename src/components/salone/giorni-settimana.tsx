@@ -5,14 +5,16 @@
 // sta in `useSettimanaModulo`; il pannello della conferma degli appuntamenti lasciati fuori è lo
 // stesso per tutti i salvataggi degli orari.
 import { useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
+import { AzioneTesto } from '@/components/azione-testo';
 import { Casella } from '@/components/casella';
-import { Icona } from '@/components/icona';
+import { ErroreCampo } from '@/components/errore-campo';
 import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
 import { CampoOra, useLarghezzaRegolatore } from '@/components/regolatore';
+import { Riga } from '@/components/riga';
 import { Testo } from '@/components/testo';
 import {
   controllaSettimana,
@@ -211,39 +213,20 @@ function RigaGiorno({
   const nome = nomeGiorno(giorno);
   const orario = fasce.length > 0 ? testoFasce(fasce.map((f) => ({ giorno, ...f }))) : chiuso;
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={[nome, orario, errore ? testiErroreGiorno[errore] : null]
+    <Riga
+      testID={`orario-giorno-${giorno}`}
+      etichetta={[nome, orario, errore ? testiErroreGiorno[errore] : null]
         .filter(Boolean)
         .join(', ')}
-      testID={`orario-giorno-${giorno}`}
-      style={({ pressed }) => ({
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: tema.spazio.s,
-        minHeight: tema.misura.areaToccabileMinima,
-        paddingVertical: tema.spazio.s,
-        borderBottomWidth: ultimo ? 0 : 1,
-        borderBottomColor: tema.colori.bordo,
-        opacity: pressed ? tema.opacita.premuto : 1,
-      })}
+      onPress={onPress}
+      separatore={!ultimo}
     >
-      <View style={{ flex: 1, gap: tema.spazio.xxs }}>
-        <Testo stile="riga" colore={errore ? 'pericolo' : undefined}>
-          {nome}
-        </Testo>
-        <Testo stile="secondario" cifreFisse>
-          {orario}
-        </Testo>
-        {errore ? (
-          <Testo stile="secondario" colore="pericolo">
-            {testiErroreGiorno[errore]}
-          </Testo>
-        ) : null}
-      </View>
-      <Icona nome="avanti" colore="testoSecondario" decorativa />
-    </Pressable>
+      <Testo stile="riga">{nome}</Testo>
+      <Testo stile="secondario" cifreFisse>
+        {orario}
+      </Testo>
+      {errore ? <ErroreCampo>{testiErroreGiorno[errore]}</ErroreCampo> : null}
+    </Riga>
   );
 }
 
@@ -290,24 +273,13 @@ function FasceDelGiorno({
             }}
           >
             <Testo stile="secondario">{fasce.length > 1 ? `Fascia ${i + 1}` : 'Fascia'}</Testo>
-            <Pressable
+            <AzioneTesto
+              titolo="Togli"
+              etichetta={`Togli la fascia ${testoFasce([{ giorno, ...f }])}`}
               onPress={() => onCambia(fasce.filter((x) => x.id !== f.id))}
-              accessibilityRole="button"
-              accessibilityLabel={`Togli la fascia ${testoFasce([{ giorno, ...f }])}`}
+              aFilo="destra"
               testID={`fascia-${i}-togli`}
-              hitSlop={tema.spazio.xs}
-              style={({ pressed }) => ({
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: tema.spazio.xxs,
-                minHeight: tema.misura.areaToccabileMinima,
-                paddingLeft: tema.spazio.s,
-                opacity: pressed ? tema.opacita.premuto : 1,
-              })}
-            >
-              <Icona nome="elimina" colore="testoSecondario" misura="blocco" decorativa />
-              <Testo stile="secondario">Togli</Testo>
-            </Pressable>
+            />
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: tema.spazio.s }}>
             <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: larghezzaOra }}>

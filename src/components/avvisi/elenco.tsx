@@ -3,16 +3,19 @@
 // prima si rilegge il testo in un pannello; spegnere è subito. Senza rete si guarda e basta.
 import { router, useIsFocused } from 'expo-router';
 import { useRef, useState } from 'react';
+// eslint-disable-next-line no-restricted-imports -- allarga solo l'area toccabile della levetta
 import { Pressable, View } from 'react-native';
 
-import { PulsanteNuovo } from '@/components/agenda/pulsante-nuovo';
 import { AvvisoInLinea } from '@/components/avviso';
-import { ErroreSezione } from '@/components/home/sezione';
+import { ErroreSezione } from '@/components/errore-sezione';
 import { Icona, type NomeIcona } from '@/components/icona';
 import { Levetta } from '@/components/interruttore';
-import { GruppoRighe } from '@/components/riga';
+import { Intestazione } from '@/components/intestazione';
+import { PulsanteNuovo } from '@/components/pulsante-nuovo';
+import { GruppoRighe, Riga } from '@/components/riga';
+import { Sezione } from '@/components/sezione';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Testo, Titoletto, Titolo } from '@/components/testo';
+import { Testo } from '@/components/testo';
 import {
   erroreAvviso,
   nomePronto,
@@ -110,18 +113,9 @@ export function ElencoAvvisi() {
 
   return (
     <ColonnaGestionale testID="avvisi" soloTesto={lettura.data === undefined && !lettura.isError}>
-      <View style={{ gap: tema.spazio.xs }}>
-        {/* Il "+" va a capo se il titolo ingrandito prende tutta la riga. */}
-        <View
-          style={{
-            flexDirection: 'row',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: tema.spazio.xs,
-          }}
-        >
-          <Titolo livello="m">Avvisi.</Titolo>
+      <Intestazione
+        titolo="Avvisi."
+        azione={
           <PulsanteNuovo
             etichetta="Scrivi un avviso"
             testID="nuovo-avviso"
@@ -131,9 +125,10 @@ export function ElencoAvvisi() {
             }}
             disattivato={soloLettura || lettura.data === undefined}
           />
-        </View>
-        <Testo colore="testoSecondario">Arrivano solo a chi ha acceso “Offerte e sorprese”.</Testo>
-      </View>
+        }
+      >
+        Arrivano solo a chi ha acceso “Offerte e sorprese”.
+      </Intestazione>
       {soloLettura ? (
         <AvvisoInLinea tipo="informazione">{testoSenzaReteAvvisi}</AvvisoInLinea>
       ) : null}
@@ -142,8 +137,7 @@ export function ElencoAvvisi() {
         <InPartenza avvisi={lettura.data.programmati} orologio={orologio} onEsito={setEsito} />
       ) : null}
       {lettura.data ? (
-        <View style={{ gap: tema.spazio.xs }}>
-          <Titoletto>Partono da soli</Titoletto>
+        <Sezione misura="gruppo" titolo="Partono da soli">
           <GruppoRighe testID="avvisi-pronti">
             {lettura.data.pronti.map((avviso, i, tutti) => (
               <RigaAvviso
@@ -164,7 +158,7 @@ export function ElencoAvvisi() {
               />
             ))}
           </GruppoRighe>
-        </View>
+        </Sezione>
       ) : lettura.isError ? (
         <ErroreSezione onRiprova={() => void lettura.refetch()} testID="errore-avvisi" />
       ) : (
@@ -222,58 +216,41 @@ function RigaAvviso({
     .filter(Boolean)
     .join(', ');
   return (
-    <View
-      style={{
-        flexDirection: inColonna ? 'column' : 'row',
-        alignItems: inColonna ? 'flex-start' : 'center',
-        gap: inColonna ? tema.spazio.xxs : tema.spazio.s,
-        paddingVertical: tema.spazio.xs,
-        borderBottomWidth: separatore ? 1 : 0,
-        borderBottomColor: tema.colori.bordo,
-      }}
-    >
-      <Pressable
-        testID={`avviso-${avviso.tipo}`}
-        onPress={onApri}
-        accessibilityRole="button"
-        accessibilityLabel={`${nome}, ${quando}`}
-        accessibilityHint="Apre testo e orario"
-        style={({ pressed }) => ({
-          ...(inColonna ? { alignSelf: 'stretch' as const } : { flex: 1 }),
-          flexDirection: inColonna ? 'column' : 'row',
-          alignItems: inColonna ? 'flex-start' : 'center',
-          gap: tema.spazio.s,
-          minHeight: tema.misura.areaToccabileMinima,
-          paddingVertical: tema.spazio.xxs,
-          opacity: pressed ? tema.opacita.premuto : 1,
-        })}
-      >
+    <Riga
+      testID={`avviso-${avviso.tipo}`}
+      etichetta={`${nome}, ${quando}`}
+      suggerimento="Apre testo e orario"
+      inizio={
         <Icona nome={icona[avviso.tipo]} colore={acceso ? 'oro' : 'testoSecondario'} decorativa />
-        <View style={{ ...(inColonna ? {} : { flex: 1 }), gap: tema.spazio.xxs }}>
-          <Testo stile="riga">{nome}</Testo>
-          <Testo stile="secondario">{quando}</Testo>
-        </View>
-      </Pressable>
-      {/* La levetta è bassa: si tocca anche intorno. Per lo screen reader c'è solo lei. */}
-      <Pressable
-        accessible={false}
-        tabIndex={-1}
-        disabled={ferma}
-        onPress={() => onCambia(!acceso)}
-        style={{
-          minWidth: tema.misura.areaToccabileMinima,
-          minHeight: tema.misura.areaToccabileMinima,
-          justifyContent: 'center',
-        }}
-      >
-        <Levetta
-          testID={`levetta-${avviso.tipo}`}
-          nome={nome}
-          acceso={acceso}
-          disattivato={ferma}
-          onCambia={onCambia}
-        />
-      </Pressable>
-    </View>
+      }
+      onPress={onApri}
+      separatore={separatore}
+      inColonna={inColonna}
+      comando={
+        // La levetta è bassa: si tocca anche intorno. Per lo screen reader c'è solo lei.
+        <Pressable
+          accessible={false}
+          tabIndex={-1}
+          disabled={ferma}
+          onPress={() => onCambia(!acceso)}
+          style={{
+            minWidth: tema.misura.areaToccabileMinima,
+            minHeight: tema.misura.areaToccabileMinima,
+            justifyContent: 'center',
+          }}
+        >
+          <Levetta
+            testID={`levetta-${avviso.tipo}`}
+            nome={nome}
+            acceso={acceso}
+            disattivato={ferma}
+            onCambia={onCambia}
+          />
+        </Pressable>
+      }
+    >
+      <Testo stile="riga">{nome}</Testo>
+      <Testo stile="secondario">{quando}</Testo>
+    </Riga>
   );
 }

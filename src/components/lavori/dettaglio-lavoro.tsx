@@ -3,12 +3,12 @@
 import { useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 
+import { ErroreSezione } from '@/components/errore-sezione';
 import { Foto } from '@/components/foto';
-import { ErroreSezione } from '@/components/home/sezione';
+import { Intestazione } from '@/components/intestazione';
 import { Pulsante } from '@/components/pulsante';
 import { SchermataTestata } from '@/components/schermata-testata';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Testo, Titolo } from '@/components/testo';
 import { useSalone } from '@/lib/salone';
 import {
   descrizioneFoto,
@@ -39,8 +39,12 @@ export function DettaglioLavoro({
   if (lavoro) return <Contenuto lavoro={lavoro} onIndietro={onIndietro} onPrenota={onPrenota} />;
   if (id === null || lavoro === null) {
     return (
-      <SchermataTestata etichetta={etichetta} onIndietro={onIndietro} titolo="Non la trovo.">
-        <Testo colore="testoSecondario">Questa foto non c’è più.</Testo>
+      <SchermataTestata
+        etichetta={etichetta}
+        onIndietro={onIndietro}
+        titolo="Foto non trovata."
+        frase="Questa foto non c’è più."
+      >
         <Pulsante titolo="Vedi le altre" variante="secondario" onPress={onIndietro} />
       </SchermataTestata>
     );
@@ -79,7 +83,10 @@ function Contenuto({
     Math.min(finestra.width - 2 * tema.spazio.margineSchermata, tema.larghezza.lettura),
   );
   const proporzione = lavoro.larghezza / lavoro.altezza;
-  const larghezza = Math.round(Math.min(colonna, finestra.height * parteDiSchermo * proporzione));
+  // Se all'altezza manca poco per riempire la colonna la si riempie: due punti in meno del pulsante
+  // sotto sembrano un errore.
+  const perAltezza = finestra.height * parteDiSchermo * proporzione;
+  const larghezza = perAltezza >= colonna * 0.95 ? colonna : Math.round(perAltezza);
   const giorno = giornoInFrase(lavoro.creatoIl, fuso);
   return (
     <SchermataTestata
@@ -106,14 +113,11 @@ function Contenuto({
         >
           <Foto percorso={lavoro.foto} larghezza={larghezza} proporzione={proporzione} />
         </View>
-        <View style={{ gap: tema.spazio.xxs }}>
-          <Titolo livello="m">{`${lavoro.categoria || 'Un nostro lavoro'}.`}</Titolo>
-          <Testo colore="testoSecondario">
-            {[lavoro.barbiere && `Fatto da ${lavoro.barbiere.nome}`, giorno]
-              .filter(Boolean)
-              .join(' · ')}
-          </Testo>
-        </View>
+        <Intestazione titolo={`${lavoro.categoria || 'Un nostro lavoro'}.`}>
+          {[lavoro.barbiere && `Fatto da ${lavoro.barbiere.nome}`, giorno]
+            .filter(Boolean)
+            .join(' · ')}
+        </Intestazione>
       </View>
     </SchermataTestata>
   );

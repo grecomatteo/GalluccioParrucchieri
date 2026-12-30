@@ -4,7 +4,7 @@
 import { View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
-import { ErroreSezione } from '@/components/home/sezione';
+import { ErroreSezione } from '@/components/errore-sezione';
 import { InterruttoriConsensi } from '@/components/profilo/consenso';
 import { SchermataTestata } from '@/components/schermata-testata';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';

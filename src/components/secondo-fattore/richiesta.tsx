@@ -7,11 +7,13 @@ import { View } from 'react-native';
 import { AzioneTesto } from '@/components/azione-testo';
 import { CampoCodice, cifreCodice } from '@/components/campo-codice';
 import { GruppoScelte } from '@/components/gruppo-scelte';
+import { Intestazione } from '@/components/intestazione';
 import { SchermataModulo } from '@/components/modulo';
 import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
 import { RigaSelezionabile } from '@/components/riga-selezionabile';
-import { Testo, Titoletto, Titolo } from '@/components/testo';
+import { Sezione } from '@/components/sezione';
+import { Testo } from '@/components/testo';
 import {
   superaCodice,
   type EsitoCodice,
@@ -86,26 +88,28 @@ export function RichiestaCodice({ telefoni, onSuperato, onUscito, altraAzione }:
         </>
       }
     >
-      <Titolo livello="l">Il tuo codice.</Titolo>
-      <Testo stile="secondario">
-        Apri l’app dei codici sul tuo telefono e scrivi le {cifreCodice} cifre di {nomeSalone}.
-      </Testo>
+      <Intestazione titolo="Il tuo codice." livello="l">
+        <Testo colore="testoSecondario">
+          Apri l’app dei codici sul tuo telefono e scrivi le {cifreCodice} cifre di {nomeSalone}.
+        </Testo>
+      </Intestazione>
       {telefoni.length > 1 ? (
-        <GruppoScelte nome="Da quale telefono" style={{ gap: tema.spazio.s }}>
-          <Titoletto>Da quale telefono</Titoletto>
-          {telefoni.map((t) => (
-            <RigaSelezionabile
-              key={t.id}
-              titolo={t.nome}
-              selezionata={t.id === telefono?.id}
-              onPress={() => {
-                setScelto(t.id);
-                setErrore(null);
-              }}
-              testID={`telefono-${t.id}`}
-            />
-          ))}
-        </GruppoScelte>
+        <Sezione misura="gruppo" titolo="Da quale telefono">
+          <GruppoScelte nome="Da quale telefono" style={{ gap: tema.spazio.s }}>
+            {telefoni.map((t) => (
+              <RigaSelezionabile
+                key={t.id}
+                titolo={t.nome}
+                selezionata={t.id === telefono?.id}
+                onPress={() => {
+                  setScelto(t.id);
+                  setErrore(null);
+                }}
+                testID={`telefono-${t.id}`}
+              />
+            ))}
+          </GruppoScelte>
+        </Sezione>
       ) : null}
       <CampoCodice
         valore={codice}

@@ -3,6 +3,7 @@
 // e "Indicazioni per il salone". I dati arrivano dagli appuntamenti del cliente (`miei_appuntamenti`),
 // mai dai parametri della rotta: la schermata regge anche un ricaricamento del sito. Il limite per
 // spostare lo dà il server (`modificabile_fino`); le ore del limite servono solo per la frase.
+import { Intestazione } from '@/components/intestazione';
 import { useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import type { ReactNode } from 'react';
@@ -14,7 +15,7 @@ import { CardValori } from '@/components/card-valori';
 import { Icona } from '@/components/icona';
 import { Pulsante } from '@/components/pulsante';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Testo, Titolo } from '@/components/testo';
+import { Testo } from '@/components/testo';
 import { useMargineInAlto } from '@/components/zona-sicura';
 import { useMieiAppuntamenti, useRileggiSeManca, type Appuntamento } from '@/lib/appuntamenti';
 import { useAggiungiAlCalendario } from '@/lib/calendario/usa';
@@ -217,10 +218,12 @@ function Contenuto({
 
   return (
     <>
-      <View style={{ gap: tema.spazio.s }}>
-        <Titolo livello="l" colore="suOro" testID="conferma-titolo">
-          {titoloConferma(a.inizio, fuso, adessoServer())}
-        </Titolo>
+      <Intestazione
+        titolo={titoloConferma(a.inizio, fuso, adessoServer())}
+        livello="l"
+        suOro
+        testID="conferma-titolo"
+      >
         <Testo stile="riga" colore="suOro">
           {rigaConferma(
             { servizio: a.servizio.nome, barbiere: a.barbiere.nome, inizio: a.inizio },
@@ -232,7 +235,7 @@ function Contenuto({
             {rigaSpostamento(vecchio, a, fuso)}
           </Testo>
         ) : null}
-      </View>
+      </Intestazione>
       <CardValori
         tono="suOro"
         voci={[
@@ -310,7 +313,7 @@ function Contenuto({
 const testiNonTrovata = {
   errore: { titolo: 'Non si carica.', testo: 'Controlla la connessione e riprova.' },
   non_trovata: {
-    titolo: 'Non lo trovo.',
+    titolo: 'Appuntamento non trovato.',
     testo: 'Questo appuntamento non è tra i tuoi, o non è più attivo.',
   },
   passato: {
@@ -331,12 +334,9 @@ function NonTrovata({
   const { titolo, testo } = testiNonTrovata[motivo];
   return (
     <View style={{ gap: tema.spazio.m }}>
-      <Titolo livello="l" colore="suOro">
-        {titolo}
-      </Titolo>
-      <Testo stile="riga" colore="suOro">
+      <Intestazione titolo={titolo} livello="l" suOro>
         {testo}
-      </Testo>
+      </Intestazione>
       {motivo === 'errore' ? (
         <Pulsante titolo="Riprova" variante="suOro" onPress={onRiprova} testID="conferma-riprova" />
       ) : (

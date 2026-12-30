@@ -5,13 +5,14 @@ import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
-import { ErroreSezione } from '@/components/home/sezione';
+import { ErroreSezione } from '@/components/errore-sezione';
+import { Intestazione } from '@/components/intestazione';
 import { SchermataModulo } from '@/components/modulo';
 import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
 import { GruppoRighe, RigaDiElenco } from '@/components/riga';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Testo, Titolo } from '@/components/testo';
+import { Testo } from '@/components/testo';
 import {
   alleOre,
   quandoParte,
@@ -83,8 +84,9 @@ export function SchermataAvvisoScritto({ id, da }: { id: string | null; da?: str
           />
         }
       >
-        <Titolo livello="m">Avviso non trovato.</Titolo>
-        <Testo colore="testoSecondario">Torna all’elenco per vedere quelli che ci sono.</Testo>
+        <Intestazione titolo="Avviso non trovato.">
+          Torna all’elenco per vedere quelli che ci sono.
+        </Intestazione>
       </SchermataModulo>
     );
   }
@@ -147,7 +149,7 @@ function Riepilogo({
         )
       }
     >
-      <Titolo livello="m">{titoli[a.stato as keyof typeof titoli]}</Titolo>
+      <Intestazione titolo={titoli[a.stato as keyof typeof titoli]} />
       {modifichePerse ? (
         <AvvisoInLinea tipo="informazione">
           {partito
@@ -238,7 +240,7 @@ export function AnnullaAvviso({
         visibile={aperto}
         onChiudi={() => setAperto(false)}
         chiudibile={!annulla.isPending}
-        titolo={inInvio ? 'Fermo l’invio?' : 'Annullo l’avviso?'}
+        titolo={inInvio ? 'Fermare l’invio?' : 'Annullare l’avviso?'}
       >
         <View style={{ gap: tema.spazio.m }}>
           <Testo colore="testoSecondario">

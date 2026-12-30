@@ -4,19 +4,21 @@
 // periodi. In cima, finché ce n'è uno, gli appuntamenti finiti fuori orario. In fondo le prossime
 // chiusure e assenze (src/components/salone/chiusure.tsx), con l'elenco completo a parte.
 import { router } from 'expo-router';
-import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { useState } from 'react';
+import { ScrollView, View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
-import { AzioneTesto } from '@/components/azione-testo';
+import { ErroreSezione } from '@/components/errore-sezione';
 import { GruppoScelte } from '@/components/gruppo-scelte';
-import { ErroreSezione } from '@/components/home/sezione';
-import { Icona } from '@/components/icona';
-import { SchermataModulo } from '@/components/modulo';
+import { Intestazione } from '@/components/intestazione';
+import { ModuloGestionale } from '@/components/modulo/gestionale';
 import { Pillola } from '@/components/pillola';
+import { Riga } from '@/components/riga';
+import { RigaDoppia } from '@/components/riga/doppia';
 import { ChiusureNegliOrari } from '@/components/salone/chiusure';
+import { Sezione } from '@/components/sezione';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Testo, Titoletto, Titolo } from '@/components/testo';
+import { Testo } from '@/components/testo';
 import {
   chiave,
   erroreDelSalone,
@@ -34,11 +36,10 @@ import {
   type Periodo,
   type Scelta,
 } from '@/lib/gestionale';
-import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
+import { nomeIntero } from '@/lib/nome-intero';
 import { nessunRuolo, useRuolo, type Ruolo } from '@/lib/ruolo';
 import { conPunto } from '@/lib/testi-comuni';
 import { tema } from '@/theme';
-import { useInColonna } from '@/theme/scala-sito';
 
 export function OrariSalone() {
   const lettura = useOrariDelSalone();
@@ -47,12 +48,12 @@ export function OrariSalone() {
   const ruolo = stato.stato === 'staff' ? stato.ruolo : nessunRuolo;
   if (lettura.data !== undefined) return <Orari dati={lettura.data} ruolo={ruolo} />;
   return lettura.isError ? (
-    <Contenitore>
-      <Intestazione />
+    <ModuloGestionale>
+      <Intestazione titolo="Orari." />
       <ErroreSezione onRiprova={() => void lettura.refetch()} testID="errore-orari" />
-    </Contenitore>
+    </ModuloGestionale>
   ) : (
-    <OrariSkeleton />
+    <SettimanaSkeleton />
   );
 }
 
@@ -72,8 +73,8 @@ function Orari({ dati, ruolo }: { dati: OrariDelSalone; ruolo: Ruolo }) {
   const periodi = dati.periodi.filter((p) => p.barbiereId === chi);
 
   return (
-    <Contenitore>
-      <Intestazione />
+    <ModuloGestionale>
+      <Intestazione titolo="Orari." />
       <FuoriOrarioInCima dati={dati} ruolo={ruolo} />
       {scelte.length > 1 ? (
         <PilloleOrari scelte={scelte} scelto={chi} onScegli={setScelto} />
@@ -85,21 +86,21 @@ function Orari({ dati, ruolo }: { dati: OrariDelSalone; ruolo: Ruolo }) {
       </Testo>
 
       <Sezione
+        misura="gruppo"
         titolo="Orario base"
         azione={
-          ruolo.proprietario ? (
-            <AzioneTesto
-              titolo="Cambia"
-              colore="oro"
-              etichetta={salone ? 'Cambia l’orario del salone' : `Cambia l’orario di ${nome}`}
-              onPress={() =>
-                router.push({ pathname: '/salone/orari/settimana', params: { chi: chiave(chi) } })
+          ruolo.proprietario
+            ? {
+                titolo: 'Cambia',
+                etichetta: salone ? 'Cambia l’orario del salone' : `Cambia l’orario di ${nome}`,
+                onPress: () =>
+                  router.push({
+                    pathname: '/salone/orari/settimana',
+                    params: { chi: chiave(chi) },
+                  }),
+                testID: 'cambia-orario',
               }
-              aFilo="destra"
-              style={{ alignSelf: 'auto' }}
-              testID="cambia-orario"
-            />
-          ) : null
+            : null
         }
       >
         <Settimana
@@ -110,23 +111,20 @@ function Orari({ dati, ruolo }: { dati: OrariDelSalone; ruolo: Ruolo }) {
       </Sezione>
 
       <Sezione
+        misura="gruppo"
         titolo="Periodi"
         azione={
-          ruolo.proprietario ? (
-            <AzioneTesto
-              titolo="Aggiungi"
-              colore="oro"
-              etichetta={
-                salone ? 'Aggiungi un periodo del salone' : `Aggiungi un periodo di ${nome}`
+          ruolo.proprietario
+            ? {
+                titolo: 'Aggiungi',
+                etichetta: salone
+                  ? 'Aggiungi un periodo del salone'
+                  : `Aggiungi un periodo di ${nome}`,
+                onPress: () =>
+                  router.push({ pathname: '/salone/orari/periodo', params: { chi: chiave(chi) } }),
+                testID: 'aggiungi-periodo',
               }
-              onPress={() =>
-                router.push({ pathname: '/salone/orari/periodo', params: { chi: chiave(chi) } })
-              }
-              aFilo="destra"
-              style={{ alignSelf: 'auto' }}
-              testID="aggiungi-periodo"
-            />
-          ) : null
+            : null
         }
       >
         {periodi.length === 0 ? (
@@ -156,7 +154,7 @@ function Orari({ dati, ruolo }: { dati: OrariDelSalone; ruolo: Ruolo }) {
       </Sezione>
 
       <ChiusureNegliOrari dati={dati} chi={chi} ruolo={ruolo} />
-    </Contenitore>
+    </ModuloGestionale>
   );
 }
 
@@ -171,13 +169,12 @@ function FuoriOrarioInCima({ dati, ruolo }: { dati: OrariDelSalone; ruolo: Ruolo
   const lettura = useFuoriOrario();
   const tieni = useTieniFuoriOrario();
   const soloLettura = useSoloLettura();
-  const inColonna = useInColonna();
   const [avviso, setAvviso] = useState<string | null>(null);
   // Il tocco su "Tieni" di una riga: le altre restano usabili, la stessa non parte due volte.
   const [inCorso, setInCorso] = useState<string | null>(null);
   if (lettura.isError && lettura.data === undefined) {
     return (
-      <Sezione titolo="Fuori orario">
+      <Sezione misura="gruppo" titolo="Fuori orario">
         <ErroreSezione onRiprova={() => void lettura.refetch()} testID="errore-fuori-orario" />
       </Sezione>
     );
@@ -208,7 +205,10 @@ function FuoriOrarioInCima({ dati, ruolo }: { dati: OrariDelSalone; ruolo: Ruolo
   }
 
   return (
-    <Sezione titolo={`Fuori orario · ${righe.length}${lettura.data?.altri ? '+' : ''}`}>
+    <Sezione
+      misura="gruppo"
+      titolo={`Fuori orario · ${righe.length}${lettura.data?.altri ? '+' : ''}`}
+    >
       <Testo stile="secondario" testID="fuori-orario-spiegazione">
         Restano validi. Toccane uno per spostarlo o annullarlo dall’agenda, oppure tienilo com’è.
       </Testo>
@@ -218,45 +218,32 @@ function FuoriOrarioInCima({ dati, ruolo }: { dati: OrariDelSalone; ruolo: Ruolo
           const chi = nomi.get(r.barbiereId) ?? 'Barbiere non attivo';
           const origine = r.dalSalone ? 'segnato dal salone' : 'prenotato dall’app';
           return (
-            <View
+            <Riga
               key={r.id}
-              // Con il testo grande "Tieni" va sotto: accanto, "dicembre" si spezzava a metà.
-              style={{
-                flexDirection: inColonna ? 'column' : 'row',
-                alignItems: inColonna ? 'stretch' : 'center',
-                gap: inColonna ? 0 : tema.spazio.s,
-                paddingBottom: inColonna ? tema.spazio.s : 0,
-                borderBottomWidth: i < righe.length - 1 ? 1 : 0,
-                borderBottomColor: tema.colori.bordo,
-              }}
+              testID={`fuori-orario-${r.id}`}
+              etichetta={`${data}, ${ore} con ${chi}, ${origine}. Apri nell’agenda`}
+              onPress={() =>
+                router.push({ pathname: '/agenda', params: { giorno, barbiere: r.barbiereId } })
+              }
+              separatore={i < righe.length - 1}
+              comando={
+                <Pillola
+                  titolo="Tieni"
+                  variante="contorno"
+                  etichetta={`Tieni l’appuntamento di ${data}, ${ore}`}
+                  inCaricamento={inCorso === r.id}
+                  disattivata={soloLettura || (inCorso !== null && inCorso !== r.id)}
+                  onPress={() => void tieniUno(r.id)}
+                  testID={`tieni-${r.id}`}
+                />
+              }
             >
-              <Pressable
-                onPress={() =>
-                  router.push({ pathname: '/agenda', params: { giorno, barbiere: r.barbiereId } })
-                }
-                accessibilityRole="button"
-                accessibilityLabel={`${data}, ${ore} con ${chi}, ${origine}. Apri nell’agenda`}
-                testID={`fuori-orario-${r.id}`}
-                style={({ pressed }) => ({
-                  flex: inColonna ? undefined : 1,
-                  gap: tema.spazio.xxs,
-                  paddingVertical: tema.spazio.s,
-                  opacity: pressed ? tema.opacita.premuto : 1,
-                })}
-              >
-                <Testo stile="riga">{data}</Testo>
-                <Testo stile="secondario" cifreFisse>{`${ore} con ${chi}, ${origine}`}</Testo>
-              </Pressable>
-              <Pillola
-                titolo="Tieni"
-                variante="contorno"
-                etichetta={`Tieni l’appuntamento di ${data}, ${ore}`}
-                inCaricamento={inCorso === r.id}
-                disattivata={soloLettura || (inCorso !== null && inCorso !== r.id)}
-                onPress={() => void tieniUno(r.id)}
-                testID={`tieni-${r.id}`}
-              />
-            </View>
+              <Testo stile="riga">{data}</Testo>
+              <Testo
+                stile="secondario"
+                cifreFisse
+              >{`${ore} con ${nomeIntero(chi)}, ${origine}`}</Testo>
+            </Riga>
           );
         })}
       </View>
@@ -268,10 +255,6 @@ function FuoriOrarioInCima({ dati, ruolo }: { dati: OrariDelSalone; ruolo: Ruolo
       {avviso ? <AvvisoInLinea tipo="errore">{avviso}</AvvisoInLinea> : null}
     </Sezione>
   );
-}
-
-function Intestazione() {
-  return <Titolo livello="m">Orari.</Titolo>;
 }
 
 function PilloleOrari({
@@ -306,35 +289,6 @@ function PilloleOrari({
   );
 }
 
-function Sezione({
-  titolo,
-  azione,
-  children,
-}: {
-  titolo: string;
-  azione?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <View style={{ gap: tema.spazio.xs, marginTop: tema.spazio.s }}>
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          // Con "Cambia" la riga è alta quanto l'area da toccare; senza, quanto la scritta.
-          minHeight: azione ? tema.misura.areaToccabileMinima : undefined,
-        }}
-      >
-        <Titoletto>{titolo}</Titoletto>
-        {azione}
-      </View>
-      {children}
-    </View>
-  );
-}
-
 /**
  * I giorni a sinistra, l'orario a destra ("Martedì – venerdì   9:00 – 13:00 · 15:00 – 19:30").
  * Con il testo grande o lo schermo stretto l'orario va a capo sotto i giorni.
@@ -351,34 +305,26 @@ function Settimana({
   return (
     <View testID={testID}>
       {righe.map((r, i) => (
-        <View
+        <RigaDoppia
           key={r.giorni}
-          accessible
-          accessibilityLabel={`${r.giorni}: ${r.orario ?? chiuso.toLowerCase()}`}
-          style={{
-            flexDirection: 'row',
-            flexWrap: 'wrap',
-            alignItems: 'baseline',
-            justifyContent: 'space-between',
-            columnGap: tema.spazio.m,
-            rowGap: tema.spazio.xxs,
-            paddingVertical: tema.spazio.s,
-            borderBottomWidth: i < righe.length - 1 ? 1 : 0,
-            borderBottomColor: tema.colori.bordo,
-          }}
-        >
-          <Testo stile="riga" colore={r.orario ? undefined : 'testoSecondario'}>
-            {r.giorni}
-          </Testo>
-          <Testo
-            stile={r.orario ? 'riga' : 'corpo'}
-            colore={r.orario ? undefined : 'testoSecondario'}
-            cifreFisse
-            style={{ flexShrink: 1, textAlign: 'right', marginLeft: 'auto' }}
-          >
-            {r.orario ?? chiuso}
-          </Testo>
-        </View>
+          etichetta={`${r.giorni}: ${r.orario ?? chiuso.toLowerCase()}`}
+          separatore={i < righe.length - 1}
+          sinistra={
+            <Testo stile="riga" colore={r.orario ? undefined : 'testoSecondario'}>
+              {r.giorni}
+            </Testo>
+          }
+          destra={
+            <Testo
+              stile={r.orario ? 'riga' : 'corpo'}
+              colore={r.orario ? undefined : 'testoSecondario'}
+              cifreFisse
+              style={{ flexShrink: 1, textAlign: 'right', marginLeft: 'auto' }}
+            >
+              {r.orario ?? chiuso}
+            </Testo>
+          }
+        />
       ))}
     </View>
   );
@@ -409,55 +355,24 @@ function RigaPeriodo({
   ]
     .filter(Boolean)
     .join(', ');
-  const contenuto = (
-    <>
-      <View style={{ flex: 1, gap: tema.spazio.xxs }}>
-        <Testo stile="riga">{periodo.nome}</Testo>
-        <Testo stile="secondario" colore={inCorso ? 'oro' : undefined}>
-          {inCorso ? `${date} · in corso` : date}
-        </Testo>
-        {righe.map((r) => (
-          <Testo key={r.giorni} stile="secondario" cifreFisse>
-            {`${r.giorni}: ${r.orario ?? chiuso.toLowerCase()}`}
-          </Testo>
-        ))}
-      </View>
-      {onPress ? <Icona nome="avanti" colore="testoSecondario" decorativa /> : null}
-    </>
-  );
-  const stile = {
-    flexDirection: 'row' as const,
-    alignItems: 'center' as const,
-    gap: tema.spazio.s,
-    paddingVertical: tema.spazio.s,
-    borderBottomWidth: ultima ? 0 : 1,
-    borderBottomColor: tema.colori.bordo,
-  };
-  return onPress ? (
-    <Pressable
-      testID={`periodo-${periodo.id}`}
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={nome}
-      style={({ pressed }) => [stile, pressed && { opacity: tema.opacita.premuto }]}
-    >
-      {contenuto}
-    </Pressable>
-  ) : (
-    <View testID={`periodo-${periodo.id}`} accessible accessibilityLabel={nome} style={stile}>
-      {contenuto}
-    </View>
-  );
-}
-
-/** Il menu del gestionale sotto i 900 punti resta visibile: lo spazio in fondo lo tiene libero. */
-function Contenitore({ children }: { children: ReactNode }) {
-  return <SchermataModulo spazioInFondo={useSpazioSottoIlMenu()}>{children}</SchermataModulo>;
-}
-
-function OrariSkeleton() {
   return (
-    <Contenitore>
+    <Riga testID={`periodo-${periodo.id}`} etichetta={nome} onPress={onPress} separatore={!ultima}>
+      <Testo stile="riga">{periodo.nome}</Testo>
+      <Testo stile="secondario" colore={inCorso ? 'oro' : undefined}>
+        {inCorso ? `${date} · in corso` : date}
+      </Testo>
+      {righe.map((r) => (
+        <Testo key={r.giorni} stile="secondario" cifreFisse>
+          {`${r.giorni}: ${r.orario ?? chiuso.toLowerCase()}`}
+        </Testo>
+      ))}
+    </Riga>
+  );
+}
+
+function SettimanaSkeleton() {
+  return (
+    <ModuloGestionale>
       <GruppoSkeleton etichetta="Caricamento degli orari">
         <View style={{ gap: tema.spazio.m }} testID="attesa-orari">
           <Skeleton larghezza="40%" altezza={tema.spazio.xl} />
@@ -477,6 +392,6 @@ function OrariSkeleton() {
           ))}
         </View>
       </GruppoSkeleton>
-    </Contenitore>
+    </ModuloGestionale>
   );
 }

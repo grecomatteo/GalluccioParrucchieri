@@ -1,6 +1,6 @@
 // Il dettaglio di un appuntamento (schermata 26), sopra l'agenda: `agenda/<id>` si apre dal tocco
 // su un blocco o una riga, da un avviso dello staff e da un indirizzo sul sito. Un id che non è
-// un uuid, o che non c'è, mostra "Non lo trovo" senza chiedere niente al server. "Sposta" apre
+// un uuid, o che non c'è, mostra "Appuntamento non trovato" senza chiedere niente al server. "Sposta" apre
 // `agenda/nuovo?sposta=<id>` al suo posto; per un fisso "Questo e i successivi" e "Rinnova" aprono
 // `agenda/nuovo?fisso=<id>&modo=cambia|rinnova`.
 import { router, useLocalSearchParams } from 'expo-router';

@@ -1,9 +1,9 @@
 // La campanella della Home (schermata 6) e della barra in alto: porta agli avvisi del salone. Il
 // punto oro dice che c'è qualcosa da leggere; quanti, lo dice il nome per lo screen reader.
 import { router } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Icona } from '@/components/icona';
+import { PulsanteIcona } from '@/components/pulsante-icona';
 import { nomeCampanella, useMieiAvvisi } from '@/lib/miei-avvisi';
 import { tema } from '@/theme';
 
@@ -11,26 +11,14 @@ import { tema } from '@/theme';
 export function Campanella() {
   // Se la lettura non riesce la campanella resta, senza punto: l'elenco dice cosa non va.
   const daLeggere = useMieiAvvisi().data?.daLeggere ?? 0;
-  const lato = tema.misura.areaToccabileMinima;
   return (
-    <Pressable
+    <PulsanteIcona
       testID="campanella"
+      icona="campanella"
+      etichetta={nomeCampanella(daLeggere)}
       onPress={() => router.navigate('/i-tuoi-avvisi')}
-      accessibilityRole="button"
-      accessibilityLabel={nomeCampanella(daLeggere)}
-      style={({ pressed }) => ({
-        width: lato,
-        height: lato,
-        borderRadius: lato / 2,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: tema.colori.superficie,
-        borderWidth: 1,
-        borderColor: tema.colori.bordo,
-        opacity: pressed ? tema.opacita.premuto : 1,
-      })}
+      aspetto="pieno"
     >
-      <Icona nome="campanella" misura="riga" decorativa />
       {daLeggere > 0 ? (
         <View
           testID="campanella-punto"
@@ -47,6 +35,6 @@ export function Campanella() {
           }}
         />
       ) : null}
-    </Pressable>
+    </PulsanteIcona>
   );
 }

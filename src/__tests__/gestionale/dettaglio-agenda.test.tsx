@@ -267,13 +267,13 @@ it('senza rete: si guarda e basta', async () => {
   expect(screen.getByTestId('non-venuto')).toBeDisabled();
 });
 
-it('id malformato: "Non lo trovo" senza chiedere niente al server', async () => {
+it('id malformato: "Appuntamento non trovato" senza chiedere niente al server', async () => {
   await renderRouter(rotte, { initialUrl: '/agenda/non-un-id' });
-  expect(screen.getByText('Non lo trovo')).toBeOnTheScreen();
+  expect(screen.getByText('Appuntamento non trovato')).toBeOnTheScreen();
   expect(mockLetti.every((x) => x === null)).toBe(true);
 });
 
-it('un id che non c’è (o di nessuno): "Non lo trovo"; un altro errore: Riprova', async () => {
+it('un id che non c’è (o di nessuno): "Appuntamento non trovato"; un altro errore: Riprova', async () => {
   mockLettura = { isError: true, error: rifiutoLocale('non_trovato', 'Non trovato') };
   await renderRouter(rotte, { initialUrl: `/agenda/${id}` });
   expect(screen.getByTestId('dettaglio-non-trovato')).toBeOnTheScreen();

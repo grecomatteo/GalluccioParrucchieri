@@ -1,5 +1,5 @@
 // La scheda di un cliente (schermata 31): dall'elenco, dalla riga "Carta fedeltà" di un appuntamento
-// e da "Oltre il limite" della fine giornata. Un id che non è un uuid mostra "Non lo trovo" senza
+// e da "Oltre il limite" della fine giornata. Un id che non è un uuid mostra "Cliente non trovato" senza
 // chiedere niente al server. Nell'indirizzo c'è solo l'id, mai il nome.
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 

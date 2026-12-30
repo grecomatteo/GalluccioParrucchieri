@@ -14,11 +14,11 @@ import Profilo, { nomeCompleto } from '@/app/(cliente)/profilo/index';
 import NotificheProfilo from '@/app/(cliente)/profilo/notifiche';
 import { eliminaAccount, type Esito as EsitoAzione } from '@/lib/accesso/azioni';
 import { creaClientDati } from '@/lib/dati/client';
-import { chiaviProfilo } from '@/lib/profilo';
-import { esciDalDispositivo } from '@/lib/profilo/azioni';
-import { useAvvisoHome } from '@/lib/profilo/avviso-home';
-import { dimenticaNonOra, nonOraRicordato, ricordaNonOra } from '@/lib/profilo/memoria';
 import { chiediPermesso, registraTelefono, statoPermesso } from '@/lib/notifiche/telefono';
+import { chiaviProfilo } from '@/lib/profilo';
+import { useAvvisoHome } from '@/lib/profilo/avviso-home';
+import { esciDalDispositivo } from '@/lib/profilo/azioni';
+import { dimenticaNonOra, nonOraRicordato, ricordaNonOra } from '@/lib/profilo/memoria';
 import { scaricaMieiDati } from '@/lib/profilo/scarica';
 import { supabase } from '@/lib/supabase';
 
@@ -219,7 +219,7 @@ describe('profilo', () => {
 
   it("chiede conferma prima di eliminare l'account", async () => {
     await mostra(<Profilo />);
-    await fireEvent.press(await screen.findByRole('button', { name: "Elimina l'account" }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Elimina l’account' }));
     expect(eliminaAccount).not.toHaveBeenCalled();
     // Dice cosa resta: lo storico degli appuntamenti senza nome (private.cancella_account).
     expect(
@@ -239,7 +239,7 @@ describe('profilo', () => {
       .mocked(eliminaAccount)
       .mockImplementationOnce(() => new Promise<EsitoAzione>((r) => (finisci = r)));
     await mostra(<Profilo />);
-    await fireEvent.press(await screen.findByRole('button', { name: "Elimina l'account" }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Elimina l’account' }));
     const si = screen.getByRole('button', { name: 'Sì, elimina il mio account' });
     await fireEvent.press(si);
     await fireEvent.press(si);
@@ -258,7 +258,7 @@ describe('profilo', () => {
       .mocked(eliminaAccount)
       .mockResolvedValueOnce({ ok: false, messaggio: 'Riprova tra poco.' });
     await mostra(<Profilo />);
-    await fireEvent.press(await screen.findByRole('button', { name: "Elimina l'account" }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Elimina l’account' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Sì, elimina il mio account' }));
     expect(await screen.findByText('Riprova tra poco.')).toBeTruthy();
   });
@@ -269,11 +269,11 @@ describe('profilo', () => {
     expect(esciDalDispositivo).toHaveBeenCalled();
   });
 
-  it('mentre esce lo dice nel titolo: sotto non compare una riga che sposta "Elimina l\'account"', async () => {
+  it('mentre esce lo dice nel titolo: sotto non compare una riga che sposta "Elimina l’account"', async () => {
     (esciDalDispositivo as jest.Mock).mockImplementationOnce(() => new Promise(() => {}));
     await mostra(<Profilo />);
     await fireEvent.press(await screen.findByRole('button', { name: 'Esci' }));
-    expect(await screen.findByRole('button', { name: 'Esco…' })).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: 'Usciamo…' })).toBeOnTheScreen();
     expect(screen.queryByText('Esci')).toBeNull();
   });
 
@@ -285,7 +285,7 @@ describe('profilo', () => {
     await mostra(<Profilo />);
     const riga = await screen.findByTestId('scarica-dati');
     await fireEvent.press(riga);
-    expect(await screen.findByText('Preparo il file…')).toBeTruthy();
+    expect(await screen.findByText('Prepariamo il file…')).toBeTruthy();
     await fireEvent.press(riga);
     expect(scaricaMieiDati).toHaveBeenCalledTimes(1);
     await act(async () => finisci({ ok: true }));
@@ -295,12 +295,12 @@ describe('profilo', () => {
   it('se lo scarico non riesce lo dice sotto la riga', async () => {
     (scaricaMieiDati as jest.Mock).mockResolvedValueOnce({
       ok: false,
-      messaggio: 'Non riesco a preparare il file. Riprova tra poco.',
+      messaggio: 'Non riusciamo a preparare il file. Riprova tra poco.',
     });
     await mostra(<Profilo />);
     await fireEvent.press(await screen.findByTestId('scarica-dati'));
     expect(
-      await screen.findByText('Non riesco a preparare il file. Riprova tra poco.'),
+      await screen.findByText('Non riusciamo a preparare il file. Riprova tra poco.'),
     ).toBeTruthy();
   });
 
@@ -446,7 +446,7 @@ describe('notifiche del profilo', () => {
     jest.mocked(registraTelefono).mockResolvedValueOnce('errore');
     await mostra(<NotificheProfilo />);
     await fireEvent.press(await screen.findByTestId('attiva-notifiche'));
-    expect(await screen.findByText(/non riesco a registrare il telefono/)).toBeTruthy();
+    expect(await screen.findByText(/il telefono non si è registrato/)).toBeTruthy();
   });
 
   it('permesso cambiato dalle impostazioni: al ritorno la schermata lo rilegge (il telefono lo registra il gestore)', async () => {
@@ -482,7 +482,7 @@ describe('notifiche del profilo', () => {
 
   it('se il profilo non c’è più lo dice invece di nascondere promemoria e consenso', async () => {
     await mostra(<NotificheProfilo />, risposte({ profili: { data: null, error: null } }));
-    expect(await screen.findByText(/Non trovo il tuo profilo/)).toBeTruthy();
+    expect(await screen.findByText(/Non troviamo il tuo profilo/)).toBeTruthy();
     expect(screen.queryByTestId('consenso')).toBeNull();
   });
 
@@ -553,7 +553,7 @@ describe('notifiche del profilo', () => {
 
   it.each([
     ['la rete manca', new TypeError('Network request failed'), /Connessione/],
-    ['il profilo non c’è più', { code: '42501' }, /Non trovo il tuo profilo/],
+    ['il profilo non c’è più', { code: '42501' }, /Non troviamo il tuo profilo/],
   ])('se %s lo dice e lascia l’interruttore com’era', async (_caso, error, frase) => {
     await mostra(<NotificheProfilo />, risposte({ 'rpc:cambia_consenso': { data: null, error } }));
     await fireEvent.press(await screen.findByTestId('consenso'));
@@ -714,7 +714,7 @@ describe('dati personali', () => {
       }),
     );
     await fireEvent.press(await screen.findByRole('button', { name: 'Salva' }));
-    expect(await screen.findByText(/Non trovo il tuo profilo/)).toBeTruthy();
+    expect(await screen.findByText(/Non troviamo il tuo profilo/)).toBeTruthy();
     expect(router.back).not.toHaveBeenCalled();
   });
 

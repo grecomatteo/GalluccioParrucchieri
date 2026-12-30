@@ -1,6 +1,6 @@
 // Catalogo dei componenti del design system, ognuno in ogni stato. Serve per gli screenshot da
 // mostrare a Matteo e per la revisione; si apre solo in sviluppo (/catalogo).
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -14,49 +14,50 @@ import { BarraMenu, type VoceMenu } from '@/components/barra-menu';
 import { BarraRiepilogo } from '@/components/barra-riepilogo';
 import { Campo } from '@/components/campo';
 import { CampoCodice } from '@/components/campo-codice';
-import { RigaScelta } from '@/components/riga-scelta';
-import { CampoSuggerimenti } from '@/components/campo-suggerimenti';
 import { CampoPrezzo } from '@/components/campo-prezzo';
+import { CampoSuggerimenti } from '@/components/campo-suggerimenti';
+import { Card } from '@/components/card';
+import { CardEvidenziata, CardEvidenziataSkeleton } from '@/components/card-evidenziata';
 import { CartaFedelta } from '@/components/carta-fedelta';
 import { misureCarta } from '@/components/carta-fedelta/disposizione';
 import { QrSconto } from '@/components/carta/qr';
-import { CardEvidenziata, CardEvidenziataSkeleton } from '@/components/card-evidenziata';
 import { Casella } from '@/components/casella';
-import { Icona, icone, type NomeIcona } from '@/components/icona';
 import { ElencoRiordinabile } from '@/components/elenco-riordinabile';
+import { ErroreSezione } from '@/components/errore-sezione';
+import { GruppoScelte } from '@/components/gruppo-scelte';
+import { Icona, icone, type NomeIcona } from '@/components/icona';
 import { Interruttore } from '@/components/interruttore';
 import { IntervalloDate, type Intervallo } from '@/components/intervallo-date';
+import { Intestazione } from '@/components/intestazione';
+import { EsitoPagina } from '@/components/intestazione/esito';
+import { IntestazionePersona } from '@/components/intestazione/persona';
 import { Logo } from '@/components/logo';
 import { Marchio } from '@/components/marchio';
 import { PannelloDalBasso } from '@/components/pannello';
 import { Pillola } from '@/components/pillola';
 import { PrimoPosto } from '@/components/primo-posto';
-import { GruppoScelte } from '@/components/gruppo-scelte';
-import { RigaPostoLibero, RigaPostoLiberoSkeleton } from '@/components/riga-posto-libero';
 import { Pulsante } from '@/components/pulsante';
 import { PulsanteAccesso } from '@/components/pulsante-accesso';
+import { PulsanteIcona } from '@/components/pulsante-icona';
+import { PulsanteNuovo } from '@/components/pulsante-nuovo';
 import { CampoDurata, CampoOra, useLarghezzaRegolatore } from '@/components/regolatore';
-import { RigaDiElenco } from '@/components/riga';
+import { GruppoRighe, Riga, RigaDiElenco } from '@/components/riga';
+import { RigaPostoLibero, RigaPostoLiberoSkeleton } from '@/components/riga-posto-libero';
+import { RigaScelta } from '@/components/riga-scelta';
 import { RigaSelezionabile, RigaSelezionabileSkeleton } from '@/components/riga-selezionabile';
+import { RigaDoppia } from '@/components/riga/doppia';
 import { SceltaBarbiere, SceltaBarbiereSkeleton } from '@/components/scelta-barbiere';
+import { Sezione } from '@/components/sezione';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Testata } from '@/components/testata';
 import { TesseraIcona } from '@/components/tessera';
 import { GiorniSkeleton, TesseraGiorno } from '@/components/tessera-giorno';
+import { TesseraNumero } from '@/components/tessera-numero';
 import { OrariSkeleton, TesseraOrario } from '@/components/tessera-orario';
+import { Testata } from '@/components/testata';
 import { Etichetta, Testo, Titolo } from '@/components/testo';
 import { tema, type NomeStile } from '@/theme';
 
 import { CartaVivaDiProva } from './carta-viva-di-prova';
-
-function Sezione({ nome, children }: { nome: string; children: ReactNode }) {
-  return (
-    <View style={{ gap: tema.spazio.s, marginTop: tema.spazio.sopraUnTitoloDiSezione }}>
-      <Titolo livello="s">{nome}</Titolo>
-      {children}
-    </View>
-  );
-}
 
 // Dati di esempio del catalogo: nell'app nomi e orari arrivano dal database.
 const vociMenu: VoceMenu<'home' | 'prenota' | 'carta' | 'profilo'>[] = [
@@ -91,20 +92,68 @@ export function Catalogo() {
         paddingHorizontal: tema.spazio.margineSchermata,
         paddingTop: margini.top + tema.spazio.l,
         paddingBottom: margini.bottom + tema.spazio.xxl,
-        gap: tema.spazio.s,
+        gap: tema.spazio.xl,
       }}
     >
-      <Etichetta>Design system</Etichetta>
-      <Titolo livello="l">Catalogo.</Titolo>
+      <Intestazione titolo="Catalogo." livello="l">
+        Ogni pezzo dell’app, in ogni stato. Quale usare: docs/guida/componenti.md.
+      </Intestazione>
 
-      <Sezione nome="Titoli">
+      <Sezione titolo="Pagina">
+        <Intestazione
+          titolo="Barbieri."
+          azione={<PulsanteNuovo etichetta="Nuovo barbiere" onPress={nulla} />}
+        >
+          Il titolo e la frase che dice a cosa serve la pagina.
+        </Intestazione>
+        <IntestazionePersona nome="Marco Rossi" sopra="Cliente dal 2025">
+          <Testo stile="secondario">marco.rossi@esempio.it</Testo>
+        </IntestazionePersona>
+        <Sezione
+          misura="gruppo"
+          titolo="Un gruppo"
+          azione={{ titolo: 'Aggiungi', etichetta: 'Aggiungi una voce', onPress: nulla }}
+        >
+          <Testo stile="secondario">Poche righe o campi con un titolo loro.</Testo>
+        </Sezione>
+        <EsitoPagina
+          titolo="Cliente non trovato."
+          azione={{ titolo: 'Torna ai clienti', onPress: nulla }}
+        >
+          Forse è stato tolto. Lo trovi nell’elenco, se c’è ancora.
+        </EsitoPagina>
+        <ErroreSezione onRiprova={nulla} />
+      </Sezione>
+
+      <Sezione titolo="Card">
+        <Card>
+          <Testo stile="riga">Normale</Testo>
+          <Testo stile="secondario">Un riquadro a sé.</Testo>
+        </Card>
+        <Card filo="oro" onPress={nulla} etichetta="Si tocca">
+          <Testo stile="riga">Si tocca</Testo>
+          <Testo stile="secondario">Il filo oro: adesso conta questa.</Testo>
+        </Card>
+        <Card forma="riga" spazio="stretto" filo="scelta">
+          <Testo stile="riga">Stretta e scelta</Testo>
+        </Card>
+        <Card filo="pericolo">
+          <Testo stile="riga">Da guardare</Testo>
+        </Card>
+        <View style={{ flexDirection: 'row', gap: tema.spazio.s }}>
+          <TesseraNumero valore={128} nome="Appuntamenti" righe={['12 in più']} oro />
+          <TesseraNumero valore={9} nome="Non venuti" righe={['2 in meno']} />
+        </View>
+      </Sezione>
+
+      <Sezione titolo="Titoli">
         <Titolo livello="xl">Ci vediamo.</Titolo>
         <Titolo livello="l">È ora?</Titolo>
         <Titolo livello="m">Cosa facciamo?</Titolo>
         <Titolo livello="s">I barbieri</Titolo>
       </Sezione>
 
-      <Sezione nome="Testo">
+      <Sezione titolo="Testo">
         {stili.map((stile) => (
           <Testo key={stile} stile={stile} cifreFisse={stile === 'numero'}>
             {stile === 'numero' ? '17:30 · 22 €' : `Stile ${stile}: Sfumatura con Luigi`}
@@ -113,7 +162,7 @@ export function Catalogo() {
         <Etichetta>Prossimo appuntamento</Etichetta>
       </Sezione>
 
-      <Sezione nome="Pulsanti">
+      <Sezione titolo="Pulsanti">
         <Pulsante titolo="Conferma" onPress={nulla} />
         <Pulsante titolo="Prenota" icona="prenota" grande onPress={nulla} />
         <Pulsante titolo="Conferma" onPress={nulla} inCaricamento />
@@ -121,9 +170,13 @@ export function Catalogo() {
         <Pulsante titolo="Indicazioni" icona="indicazioni" variante="secondario" onPress={nulla} />
         <Pulsante titolo="Esci" variante="secondario" onPress={nulla} disattivato />
         <Pulsante titolo="Elimina account" variante="pericolo" onPress={nulla} />
+        <View style={{ flexDirection: 'row', gap: tema.spazio.s }}>
+          <PulsanteIcona icona="indietro" etichetta="Indietro" onPress={nulla} />
+          <PulsanteIcona icona="telefono" etichetta="Chiama" aspetto="contorno" onPress={nulla} />
+        </View>
       </Sezione>
 
-      <Sezione nome="Card evidenziata">
+      <Sezione titolo="Card evidenziata">
         <CardEvidenziata
           etichetta="Prossimo appuntamento"
           titolo="Gio · 17:30"
@@ -133,7 +186,7 @@ export function Catalogo() {
         </CardEvidenziata>
       </Sezione>
 
-      <Sezione nome="Tessere">
+      <Sezione titolo="Tessere">
         <View style={{ flexDirection: 'row', gap: tema.spazio.s }}>
           <TesseraIcona
             marchio="whatsapp"
@@ -162,7 +215,7 @@ export function Catalogo() {
         </View>
       </Sezione>
 
-      <Sezione nome="Avatar">
+      <Sezione titolo="Avatar">
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
           {barbieri.map((nome) => (
             <Pressable
@@ -180,7 +233,7 @@ export function Catalogo() {
         </View>
       </Sezione>
 
-      <Sezione nome="Righe">
+      <Sezione titolo="Righe">
         <View>
           <RigaDiElenco
             titolo="Marco Rossi"
@@ -194,9 +247,31 @@ export function Catalogo() {
           />
           <RigaDiElenco titolo="Privacy" onPress={nulla} separatore={false} />
         </View>
+        <GruppoRighe>
+          <RigaDiElenco
+            titolo="Telefono"
+            sottotitolo="In una card"
+            icona="telefono"
+            onPress={nulla}
+          />
+          <RigaDiElenco titolo="WhatsApp" marchio="whatsapp" onPress={nulla} />
+          <Riga
+            etichetta="Martedì 15 dicembre"
+            separatore={false}
+            comando={<Pillola titolo="Tieni" onPress={nulla} />}
+          >
+            <Testo stile="riga">Martedì 15 dicembre</Testo>
+            <Testo stile="secondario">Una riga con un comando suo</Testo>
+          </Riga>
+        </GruppoRighe>
+        <RigaDoppia
+          etichetta="Durata: 30 min"
+          sinistra={<Testo colore="testoSecondario">Durata</Testo>}
+          destra={<Testo stile="riga">30 min</Testo>}
+        />
       </Sezione>
 
-      <Sezione nome="Prenotazione">
+      <Sezione titolo="Prenotazione">
         <AvanzamentoPassi passo={2} totale={3} />
         <GruppoScelte nome="Servizio" style={{ gap: tema.spazio.s }}>
           {[
@@ -321,11 +396,11 @@ export function Catalogo() {
         />
       </Sezione>
 
-      <Sezione nome="Barra del menu">
+      <Sezione titolo="Barra del menu">
         <BarraMenu voci={vociMenu} attiva={voceAttiva} onSeleziona={setVoceAttiva} />
       </Sezione>
 
-      <Sezione nome="Barra in alto (schermo largo)">
+      <Sezione titolo="Barra in alto (schermo largo)">
         <BarraAlta
           voci={vociMenu}
           attiva={voceAttiva}
@@ -336,13 +411,13 @@ export function Catalogo() {
         />
       </Sezione>
 
-      <Sezione nome="Testata e azioni scritte">
+      <Sezione titolo="Testata e azioni scritte">
         <Testata etichetta="Home" onIndietro={nulla} />
         <AzioneTesto titolo="Password dimenticata?" onPress={nulla} />
         <AzioneTesto titolo="Invia di nuovo" colore="oro" onPress={nulla} />
       </Sezione>
 
-      <Sezione nome="Campi">
+      <Sezione titolo="Campi">
         <Campo
           etichetta="Email"
           icona="email"
@@ -365,7 +440,7 @@ export function Catalogo() {
         <Campo etichetta="Campo disattivato" value="Non si cambia" disattivato />
       </Sezione>
 
-      <Sezione nome="Riga di scelta">
+      <Sezione titolo="Riga di scelta">
         <View>
           <RigaScelta
             icona="forbici"
@@ -385,7 +460,7 @@ export function Catalogo() {
         </View>
       </Sezione>
 
-      <Sezione nome="Campo con suggerimenti">
+      <Sezione titolo="Campo con suggerimenti">
         <CampoSuggerimenti
           etichetta="Chi viene"
           valore="Fr"
@@ -423,20 +498,20 @@ export function Catalogo() {
         />
       </Sezione>
 
-      <Sezione nome="Elenco riordinabile">
+      <Sezione titolo="Elenco riordinabile">
         <ElencoDiProva />
       </Sezione>
 
-      <Sezione nome="Campi del gestionale">
+      <Sezione titolo="Campi del gestionale">
         <CampiGestionaleDiProva />
       </Sezione>
 
-      <Sezione nome="Codice">
+      <Sezione titolo="Codice">
         <CampoCodice valore={codice} onCambia={setCodice} />
         <CampoCodice valore="111111" onCambia={nulla} errore="Il codice non è giusto." />
       </Sezione>
 
-      <Sezione nome="Accesso">
+      <Sezione titolo="Accesso">
         <View style={{ flexDirection: 'row', gap: tema.spazio.s }}>
           <PulsanteAccesso etichetta="Continua con Apple" fondo="marchi" onPress={nulla}>
             <Marchio nome="apple" />
@@ -444,7 +519,7 @@ export function Catalogo() {
           <PulsanteAccesso etichetta="Continua con Google" fondo="marchi" onPress={nulla}>
             <Marchio nome="google" />
           </PulsanteAccesso>
-          <PulsanteAccesso etichetta="Continua con l'email" fondo="oro" onPress={nulla}>
+          <PulsanteAccesso etichetta="Continua con l’email" fondo="oro" onPress={nulla}>
             <Icona nome="email" misura="tessera" colore="suOro" decorativa />
           </PulsanteAccesso>
         </View>
@@ -455,12 +530,12 @@ export function Catalogo() {
         </View>
       </Sezione>
 
-      <Sezione nome="Controlli">
+      <Sezione titolo="Controlli">
         <Casella etichetta="Accetto i termini." selezionata={privacy} onCambia={setPrivacy} />
         <Casella etichetta="Casella disattivata" selezionata onCambia={nulla} disattivata />
         <Interruttore
           etichetta="Promemoria"
-          descrizione="Il giorno prima dell'appuntamento"
+          descrizione="Il giorno prima dell’appuntamento"
           acceso={promemoria}
           onCambia={setPromemoria}
         />
@@ -472,7 +547,7 @@ export function Catalogo() {
         />
       </Sezione>
 
-      <Sezione nome="Pannello dal basso">
+      <Sezione titolo="Pannello dal basso">
         <Pulsante
           titolo="Apri il pannello"
           variante="secondario"
@@ -481,19 +556,19 @@ export function Catalogo() {
         <PannelloDalBasso
           visibile={pannelloAperto}
           onChiudi={() => setPannelloAperto(false)}
-          titolo="Spostare l'appuntamento?"
+          titolo="Spostare l’appuntamento?"
         >
           <Testo stile="secondario">Giovedì alle 17:30 con Luigi.</Testo>
           <Pulsante titolo="Scegli un altro orario" onPress={() => setPannelloAperto(false)} />
           <Pulsante
-            titolo="Lascia com'è"
+            titolo="Lascia com’è"
             variante="secondario"
             onPress={() => setPannelloAperto(false)}
           />
         </PannelloDalBasso>
       </Sezione>
 
-      <Sezione nome="Logo">
+      <Sezione titolo="Logo">
         <Logo posto="benvenuto" />
         <Logo posto="intestazioneHome" />
         <View
@@ -508,12 +583,12 @@ export function Catalogo() {
         <Logo posto="fondoHome" variante="bianco" />
       </Sezione>
 
-      <Sezione nome="Carta fedeltà">
+      <Sezione titolo="Carta fedeltà">
         <CartaVivaDiProva />
         <CarteDiProva />
       </Sezione>
 
-      <Sezione nome="Icone">
+      <Sezione titolo="Icone">
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: tema.spazio.m }}>
           {(Object.keys(icone) as NomeIcona[]).map((nome) => (
             <View key={nome} style={{ alignItems: 'center', gap: tema.spazio.xxs }}>
@@ -529,16 +604,16 @@ export function Catalogo() {
         </View>
       </Sezione>
 
-      <Sezione nome="Avvisi">
-        <AvvisoInLinea>Il codice non è giusto. Controlla l&apos;email e riprova.</AvvisoInLinea>
+      <Sezione titolo="Avvisi">
+        <AvvisoInLinea>Il codice non è giusto. Controlla l’email e riprova.</AvvisoInLinea>
         <AvvisoInLinea tipo="informazione">Ti abbiamo mandato un codice a 6 cifre.</AvvisoInLinea>
       </Sezione>
 
-      <Sezione nome="Agenda">
+      <Sezione titolo="Agenda">
         <AgendaDiProva />
       </Sezione>
 
-      <Sezione nome="Skeleton">
+      <Sezione titolo="Skeleton">
         <GruppoSkeleton etichetta="Carico il prossimo appuntamento" style={{ gap: tema.spazio.s }}>
           <Skeleton altezza={tema.misura.pulsantePrincipale * 2} raggio="card" />
           <View style={{ flexDirection: 'row', gap: tema.spazio.s }}>

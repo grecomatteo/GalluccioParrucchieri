@@ -3,20 +3,23 @@
 // src/lib/gestionale/fine-giornata.ts, le regole nel database (migrazione 0054).
 import { router } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useAnnuncioSuIphone } from '@/components/accessibilita/annuncio';
 import { PilloleBarbieri } from '@/components/agenda/testata-agenda';
 import { AvvisoInLinea } from '@/components/avviso';
-import { ErroreSezione, Sezione } from '@/components/home/sezione';
-import { Icona } from '@/components/icona';
+import { Card } from '@/components/card';
+import { ErroreSezione } from '@/components/errore-sezione';
+import { Intestazione } from '@/components/intestazione';
 import { SchermataModulo } from '@/components/modulo';
 import { Pillola } from '@/components/pillola';
 import { Pulsante } from '@/components/pulsante';
+import { PulsanteIcona } from '@/components/pulsante-icona';
 import { GruppoRighe, RigaDiElenco } from '@/components/riga';
+import { Sezione } from '@/components/sezione';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Testata } from '@/components/testata';
-import { Testo, Titolo } from '@/components/testo';
+import { Testo } from '@/components/testo';
 import { TestoVivo } from '@/components/testo/vivo';
 import {
   contoFineGiornata,
@@ -203,7 +206,7 @@ export function FineGiornata({ giorno, oggi, fuso, proprietario, attiva }: Props
       }
     >
       <Testata etichetta="Fine giornata" onIndietro={() => tornaIndietro('/agenda')} />
-      <Titolo livello="l">Chi è venuto?</Titolo>
+      <Intestazione titolo="Chi è venuto?" livello="l" />
       <GiornoConFrecce giorno={giorno} oggi={oggi} prima={prima} dopo={dopo} />
 
       {soloLettura && dati ? (
@@ -332,15 +335,16 @@ function GiornoConFrecce({
       </TestoVivo>
       {prima || dopo ? (
         <View style={{ flexDirection: 'row', gap: tema.spazio.xs }}>
-          <Freccia icona="indietro" verso={prima} etichetta="Giorno prima" />
-          <Freccia icona="avanti" verso={dopo} etichetta="Giorno dopo" />
+          <FrecciaGiorno icona="indietro" verso={prima} etichetta="Giorno prima" />
+          <FrecciaGiorno icona="avanti" verso={dopo} etichetta="Giorno dopo" />
         </View>
       ) : null}
     </View>
   );
 }
 
-function Freccia({
+/** Senza un giorno da quella parte la freccia resta, spenta. */
+function FrecciaGiorno({
   icona,
   verso,
   etichetta,
@@ -350,23 +354,13 @@ function Freccia({
   etichetta: string;
 }) {
   return (
-    <Pressable
+    <PulsanteIcona
+      icona={icona}
+      etichetta={verso ? `${etichetta}: ${titoloGiorno(verso)}` : etichetta}
       onPress={() => verso && apriGiorno(verso)}
-      disabled={!verso}
-      accessibilityRole="button"
-      accessibilityLabel={verso ? `${etichetta}: ${titoloGiorno(verso)}` : etichetta}
-      aria-disabled={!verso}
+      spento={!verso}
       testID={`fine-giornata-${icona}`}
-      style={({ pressed }) => ({
-        width: tema.misura.areaToccabileMinima,
-        height: tema.misura.areaToccabileMinima,
-        alignItems: 'center',
-        justifyContent: 'center',
-        opacity: !verso ? tema.opacita.disattivato : pressed ? tema.opacita.premuto : 1,
-      })}
-    >
-      <Icona nome={icona} decorativa />
-    </Pressable>
+    />
   );
 }
 
@@ -444,15 +438,7 @@ function EsitoGiornata({
   const righe = [conto, ...saltati, restano].filter(Boolean);
   useAnnuncioSuIphone([titolo, ...righe].join(' '), { appenaCompare: true });
   return (
-    <View
-      testID="fine-giornata-esito"
-      style={{
-        gap: tema.spazio.s,
-        padding: tema.spazio.m,
-        borderRadius: tema.raggio.card,
-        backgroundColor: tema.colori.superficie,
-      }}
-    >
+    <Card testID="fine-giornata-esito" style={{ gap: tema.spazio.s }}>
       <View accessible accessibilityLiveRegion="polite" style={{ gap: tema.spazio.xxs }}>
         <Testo stile="riga">{titolo}</Testo>
         {righe.map((riga) => (
@@ -464,7 +450,7 @@ function EsitoGiornata({
       {restano ? (
         <Pillola titolo="Rivedi" onPress={onRivedi} style={{ alignSelf: 'flex-start' }} />
       ) : null}
-    </View>
+    </Card>
   );
 }
 

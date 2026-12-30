@@ -5,12 +5,13 @@ import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
-import { ErroreSezione } from '@/components/home/sezione';
+import { ErroreSezione } from '@/components/errore-sezione';
+import { Intestazione } from '@/components/intestazione';
 import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
 import { GruppoRighe, RigaDiElenco } from '@/components/riga';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Testo, Titolo } from '@/components/testo';
+import { Testo } from '@/components/testo';
 import {
   leggiTelefoni,
   massimoTelefoni,
@@ -62,12 +63,9 @@ export function CodiceDiAccesso() {
   const elenco = telefoni.data;
   return (
     <>
-      <View style={{ gap: tema.spazio.xs }}>
-        <Titolo livello="m">Codice di accesso.</Titolo>
-        <Testo colore="testoSecondario">
-          Quando entri con la password ti chiediamo anche il codice che trovi sul tuo telefono.
-        </Testo>
-      </View>
+      <Intestazione titolo="Codice di accesso.">
+        Quando entri con la password ti chiediamo anche il codice che trovi sul tuo telefono.
+      </Intestazione>
       {elenco === undefined ? (
         telefoni.isError ? (
           <ErroreSezione onRiprova={() => void telefoni.refetch()} testID="errore-telefoni" />

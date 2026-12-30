@@ -1,8 +1,9 @@
 // "Mercoledì 9: 2 da confermare": l'avviso in cima all'agenda e la card "Fine giornata" della barra
 // laterale. Leggono da soli i giorni da confermare: il loro orologio non ridisegna l'agenda.
 import { router, useGlobalSearchParams, usePathname } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
+import { Card } from '@/components/card';
 import { Icona } from '@/components/icona';
 import { Pillola } from '@/components/pillola';
 import { Testo } from '@/components/testo';
@@ -24,19 +25,16 @@ export function AvvisoGiornate({ attiva, scelto }: { attiva: boolean; scelto: st
   const senzaIcona = useInColonnaAlMassimo();
   if (!avviso) return null;
   return (
-    <View
+    <Card
       testID="avviso-giornate"
+      filo="oro"
+      forma="riga"
+      spazio="stretto"
       style={{
         flexDirection: inColonna ? 'column' : 'row',
         alignItems: inColonna ? 'stretch' : 'center',
         gap: tema.spazio.s,
-        padding: tema.spazio.s,
         paddingLeft: tema.spazio.m,
-        borderRadius: tema.raggio.riga,
-        borderWidth: 1,
-        borderColor: tema.colori.oro,
-        backgroundColor: tema.colori.superficie,
-        // Come l'elenco: su schermo largo testo e pulsante restano vicini.
         maxWidth: tema.larghezza.colonnaMedia,
       }}
     >
@@ -55,7 +53,7 @@ export function AvvisoGiornate({ attiva, scelto }: { attiva: boolean; scelto: st
         </View>
       </View>
       <Pillola titolo="Apri" etichetta={avviso.apri} onPress={() => apri(avviso.giorno)} />
-    </View>
+    </Card>
   );
 }
 
@@ -69,23 +67,16 @@ export function CardFineGiornata() {
   const avviso = useAvvisoGiornate(useSalone().data?.fuso, true, scelto);
   const testo = avviso?.testo ?? 'Niente da confermare adesso.';
   return (
-    <Pressable
+    <Card
       testID="card-fine-giornata"
       onPress={() => apri(avviso?.giorno)}
-      accessibilityRole="button"
-      accessibilityLabel={['Fine giornata', testo, avviso?.scadenza].filter(Boolean).join('. ')}
-      style={({ pressed }) => ({
-        gap: tema.spazio.xxs,
-        padding: tema.spazio.m,
-        borderRadius: tema.raggio.riga,
-        borderWidth: 1,
-        borderColor: avviso ? tema.colori.oro : tema.colori.bordo,
-        backgroundColor: pressed ? tema.colori.superficie : 'transparent',
-      })}
+      etichetta={['Fine giornata', testo, avviso?.scadenza].filter(Boolean).join('. ')}
+      filo={avviso ? 'oro' : 'normale'}
+      forma="riga"
     >
       <Testo stile="riga">Fine giornata</Testo>
       <Testo stile="secondario">{testo}</Testo>
       {avviso?.scadenza ? <Testo stile="secondario">{avviso.scadenza}</Testo> : null}
-    </Pressable>
+    </Card>
   );
 }

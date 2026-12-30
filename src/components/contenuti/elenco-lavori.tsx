@@ -4,7 +4,8 @@ import { router } from 'expo-router';
 import { memo, useCallback, useMemo } from 'react';
 
 import { AzioneTesto } from '@/components/azione-testo';
-import { Testo, Titolo } from '@/components/testo';
+import { Intestazione } from '@/components/intestazione';
+import { Testo } from '@/components/testo';
 import {
   descrizioneLavoro,
   testoTotaleLavori,
@@ -15,7 +16,8 @@ import {
 import { useSalone } from '@/lib/salone';
 
 import { ElencoAGriglia } from './elenco-a-griglia';
-import { stileAzioneTestata, TesseraFoto } from './griglia';
+import { TesseraFoto } from '@/components/foto/tessera';
+import { stileAzioneTestata } from './griglia';
 
 const tipi = () => router.push('/salone/foto/tipi');
 const apri = (id: string) => router.push({ pathname: '/salone/foto/[id]', params: { id } });
@@ -54,13 +56,14 @@ export function ElencoLavori() {
       }}
       testata={
         <>
-          <Titolo livello="m">Foto dei lavori.</Titolo>
-          {totale ? <Testo testID="totale-lavori">{testoTotaleLavori(totale)}</Testo> : null}
-          <Testo colore="testoSecondario">
-            {totale === 0
-              ? 'Ancora nessuna foto. Aggiungi la prima: i clienti vedono i vostri tagli prima di prenotare.'
-              : 'Le vedono i clienti nell’app e sul sito, dalla più recente. Tocca una foto per cambiarla o toglierla.'}
-          </Testo>
+          <Intestazione titolo="Foto dei lavori.">
+            {totale ? <Testo testID="totale-lavori">{testoTotaleLavori(totale)}</Testo> : null}
+            <Testo colore="testoSecondario">
+              {totale === 0
+                ? 'Ancora nessuna foto. Aggiungi la prima: i clienti vedono i vostri tagli prima di prenotare.'
+                : 'Le vedono i clienti nell’app e sul sito, dalla più recente. Tocca una foto per cambiarla o toglierla.'}
+            </Testo>
+          </Intestazione>
           <AzioneTesto
             titolo="Tipi di taglio"
             colore="oro"

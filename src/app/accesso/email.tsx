@@ -7,16 +7,16 @@ import { Keyboard } from 'react-native';
 import { AvvisoInLinea } from '@/components/avviso';
 import { AzioneTesto } from '@/components/azione-testo';
 import { Campo, type RiferimentoCampo } from '@/components/campo';
+import { Intestazione } from '@/components/intestazione';
 import { SchermataModulo } from '@/components/modulo';
 import { Pulsante } from '@/components/pulsante';
 import { Testata } from '@/components/testata';
 import { TitoloPagina } from '@/components/titolo-pagina';
-import { Titolo } from '@/components/testo';
 import { accedi, reinviaCodice } from '@/lib/accesso/azioni';
 import { passaEmail, ricordaEmail } from '@/lib/accesso/email-in-attesa';
 import { useEsciDallAccesso } from '@/lib/navigazione/dopo-accesso';
-import { metadatiNascosti } from '@/lib/navigazione/metadati';
 import { tornaIndietro } from '@/lib/navigazione/indietro';
+import { metadatiNascosti } from '@/lib/navigazione/metadati';
 
 // Nell'HTML statico: titolo e niente motori di ricerca (src/lib/navigazione/metadati.ts).
 export function generateMetadata() {
@@ -78,7 +78,7 @@ export default function AccessoEmail() {
         }
       >
         <Testata onIndietro={() => tornaIndietro('/accesso')} />
-        <Titolo livello="l">Accedi.</Titolo>
+        <Intestazione titolo="Accedi." livello="l" />
         <Campo
           etichetta="Email"
           icona="email"

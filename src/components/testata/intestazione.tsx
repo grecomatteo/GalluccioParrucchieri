@@ -21,8 +21,6 @@ type Props = {
   nomeAltrimenti?: string;
   /** Dentro il gestionale da 900 punti non c'è la barra in alto: il margine di sistema serve. */
   gestionale?: boolean;
-  /** Quanto è larga la colonna della pagina, margini esclusi. */
-  larghezza?: number;
 };
 
 export function IntestazionePagina({
@@ -31,7 +29,6 @@ export function IntestazionePagina({
   nomeAltrimenti,
   onIndietro = () => tornaIndietro(altrimenti),
   gestionale = false,
-  larghezza = tema.larghezza.lettura,
 }: Props) {
   const puoTornare = useCanGoBack();
   const margine = useMargineInAlto();
@@ -47,7 +44,7 @@ export function IntestazionePagina({
         paddingHorizontal: tema.spazio.margineSchermata,
       }}
     >
-      <View style={{ width: '100%', maxWidth: larghezza }}>
+      <View style={{ width: '100%', maxWidth: tema.larghezza.lettura }}>
         <Testata
           etichetta={etichetta}
           nomeIndietro={puoTornare ? undefined : nomeAltrimenti}

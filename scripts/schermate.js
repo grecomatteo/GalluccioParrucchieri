@@ -2586,7 +2586,7 @@ const rotteSenzaSchermata = {
     'solo sul telefono, dopo il primo accesso: sul sito porta alla Home (T2-03); test in src/__tests__/notifiche/',
 };
 
-// Quello che ogni schermata dice quando la lettura non riesce (src/components/home/sezione.tsx).
+// Quello che ogni schermata dice quando la lettura non riesce (src/components/errore-sezione/index.tsx).
 const testoErrore = /Controlla la connessione\.|Il problema è nostro\./;
 
 function campo(pagina, etichetta) {
@@ -2710,8 +2710,8 @@ async function inviaAdesso(pagina) {
 }
 
 async function apriEliminazione(pagina) {
-  await pagina.getByRole('button', { name: "Elimina l'account" }).click();
-  await pagina.getByText("Eliminare l'account?").waitFor();
+  await pagina.getByRole('button', { name: 'Elimina l’account' }).click();
+  await pagina.getByText('Eliminare l’account?').waitFor();
   await pagina.waitForTimeout(600);
 }
 

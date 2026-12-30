@@ -108,7 +108,7 @@ export function erroreDataNascita(
     formato,
     inesistente: 'Questa data non esiste: controlla giorno e mese.',
     futura: 'La data di nascita non può essere nel futuro.',
-    'troppo-vecchia': "Controlla l'anno di nascita.",
+    'troppo-vecchia': 'Controlla l’anno di nascita.',
     'sotto-eta': erroreEtaMinima,
   }[esito.problema];
 }

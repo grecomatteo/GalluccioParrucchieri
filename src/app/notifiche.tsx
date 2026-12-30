@@ -8,15 +8,16 @@ import { BackHandler, Platform, View } from 'react-native';
 
 import { AzioneTesto } from '@/components/azione-testo';
 import { Icona } from '@/components/icona';
+import { Intestazione } from '@/components/intestazione';
 import { SchermataModulo } from '@/components/modulo';
 import { Pulsante } from '@/components/pulsante';
 import { RigaDiElenco } from '@/components/riga';
-import { Testo, Titolo } from '@/components/testo';
+import { Testo } from '@/components/testo';
 import { TitoloPagina } from '@/components/titolo-pagina';
+import { useEsciDallAccesso } from '@/lib/navigazione/dopo-accesso';
 import { metadatiNascosti } from '@/lib/navigazione/metadati';
 import { memoriaNotifiche } from '@/lib/notifiche/memoria';
 import { chiediPermesso, registraTelefono, statoPermesso } from '@/lib/notifiche/telefono';
-import { useEsciDallAccesso } from '@/lib/navigazione/dopo-accesso';
 import { dimenticaRitorno } from '@/lib/ritorno';
 import { useSessione } from '@/lib/sessione';
 import { supabase } from '@/lib/supabase';
@@ -138,7 +139,7 @@ function SpiegaNotifiche() {
         >
           <Icona nome="campanella" peso="bold" misura="tessera" colore="suOro" decorativa />
         </View>
-        <Titolo livello="l">Ti avvisiamo noi.</Titolo>
+        <Intestazione titolo="Ti avvisiamo noi." livello="l" />
         <View>
           <RigaDiElenco
             icona="orario"

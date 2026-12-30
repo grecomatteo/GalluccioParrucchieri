@@ -30,9 +30,9 @@ const AUTH: Record<string, string> = {
 // Codici nell'hint degli errori P0001 (vedi docs/guida/backend.md).
 const PRENOTAZIONE: Record<string, string> = {
   servizio_non_disponibile: 'Questo servizio non è disponibile con il barbiere scelto.',
-  nel_passato: "L'orario scelto è già passato.",
+  nel_passato: 'L’orario scelto è già passato.',
   troppo_avanti: 'Non si può ancora prenotare così avanti.',
-  orario_non_valido: "L'orario scelto non è valido.",
+  orario_non_valido: 'L’orario scelto non è valido.',
   fuori_orario: 'Il barbiere non lavora in questo orario.',
   chiuso: 'Il salone è chiuso in questo orario.',
   gia_prenotato: 'Hai già un appuntamento per questo servizio.',
@@ -40,7 +40,7 @@ const PRENOTAZIONE: Record<string, string> = {
   non_annullabile: 'Questo appuntamento non si può più disdire.',
   oltre_limite: 'Manca troppo poco: chiama o scrivi al salone.',
   eta_minima: erroreEtaMinima,
-  ultimo_proprietario: "Sei l'unico proprietario: prima dai il ruolo a un'altra persona.",
+  ultimo_proprietario: 'Sei l’unico proprietario: prima dai il ruolo a un’altra persona.',
 };
 
 export function messaggioErrore(errore: unknown): string {

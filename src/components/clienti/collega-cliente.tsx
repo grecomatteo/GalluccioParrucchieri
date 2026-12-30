@@ -8,13 +8,17 @@ import { View } from 'react-native';
 import { AvvisoAttesaLunga, useAttesaLunga } from '@/components/attesa-lunga';
 import { AvvisoInLinea } from '@/components/avviso';
 import { Campo } from '@/components/campo';
-import { ErroreSezione, Sezione } from '@/components/home/sezione';
+import { Card } from '@/components/card';
+import { ErroreSezione } from '@/components/errore-sezione';
+import { Intestazione } from '@/components/intestazione';
+import { EsitoPagina } from '@/components/intestazione/esito';
 import { SchermataModulo } from '@/components/modulo';
 import { Pulsante } from '@/components/pulsante';
 import { GruppoRighe, RigaDiElenco } from '@/components/riga';
+import { Sezione } from '@/components/sezione';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Testata } from '@/components/testata';
-import { Testo, Titolo } from '@/components/testo';
+import { Testo } from '@/components/testo';
 import { TestoVivo } from '@/components/testo/vivo';
 import {
   anteprimaCollega,
@@ -121,7 +125,7 @@ export function CollegaCliente(props: PropsCollegaCliente) {
   if (fatto) {
     contenuto = (
       <View style={{ gap: tema.spazio.l }} testID="collegato">
-        <Titolo livello="m">Collegato.</Titolo>
+        <Intestazione titolo="Collegato." />
         <View style={{ gap: tema.spazio.xs }}>
           <Testo stile="riga">{nomeIntero(fatto.account)}</Testo>
           <TestoVivo colore="testoSecondario">
@@ -138,23 +142,33 @@ export function CollegaCliente(props: PropsCollegaCliente) {
   } else if (nonTrovato && incerto && !collega.isPending) {
     // Con ogni probabilità è passata sull'account del tentativo rimasto senza risposta.
     contenuto = (
-      <View style={{ gap: tema.spazio.m }} testID="scheda-passata">
-        <Titolo livello="m">La scheda non c’è più.</Titolo>
-        <Testo colore="testoSecondario">
-          Se l’hai appena collegata è andata bene: controlla i timbri sul suo account.
-        </Testo>
-        <Pulsante titolo="Apri l’account" onPress={() => onFatto(incerto)} testID="apri-account" />
-      </View>
+      <EsitoPagina
+        testID="scheda-passata"
+        titolo="La scheda non c’è più."
+        azione={{
+          titolo: 'Apri l’account',
+          onPress: () => onFatto(incerto),
+          principale: true,
+          testID: 'apri-account',
+        }}
+      >
+        Se l’hai appena collegata è andata bene: controlla i timbri sul suo account.
+      </EsitoPagina>
     );
   } else if (nonTrovato && scelto && !collega.isPending) {
     contenuto = (
-      <View style={{ gap: tema.spazio.m }} testID="scheda-tolta">
-        <Titolo livello="m">La scheda non c’è più.</Titolo>
-        <Testo colore="testoSecondario">
-          Qualcuno l’ha appena collegata o cancellata. Da qui non è cambiato niente.
-        </Testo>
-        <Pulsante titolo="Torna ai clienti" onPress={onIndietro} testID="torna-ai-clienti" />
-      </View>
+      <EsitoPagina
+        testID="scheda-tolta"
+        titolo="La scheda non c’è più."
+        azione={{
+          titolo: 'Torna ai clienti',
+          onPress: onIndietro,
+          principale: true,
+          testID: 'torna-ai-clienti',
+        }}
+      >
+        Qualcuno l’ha appena collegata o cancellata. Da qui non è cambiato niente.
+      </EsitoPagina>
     );
   } else if (nonTrovato && !collega.isPending) {
     contenuto = <ClienteNonTrovato onIndietro={onIndietro} />;
@@ -166,17 +180,15 @@ export function CollegaCliente(props: PropsCollegaCliente) {
     );
   } else if (scheda.tipo === 'app' || scheda.candidati === null) {
     contenuto = (
-      <View style={{ gap: tema.spazio.m }} testID="non-si-collega">
-        <Titolo livello="m">
-          {scheda.tipo === 'app' ? 'Ha già l’app.' : 'Lo fa il proprietario.'}
-        </Titolo>
-        <Testo colore="testoSecondario">
-          {scheda.tipo === 'app'
-            ? `${nomeIntero(scheda)} ha già il suo account: non c’è niente da collegare.`
-            : 'Può collegare un cliente solo il proprietario.'}
-        </Testo>
-        <Pulsante titolo="Torna indietro" variante="secondario" onPress={onIndietro} />
-      </View>
+      <EsitoPagina
+        testID="non-si-collega"
+        titolo={scheda.tipo === 'app' ? 'Ha già l’app.' : 'Lo fa il proprietario.'}
+        azione={{ titolo: 'Torna indietro', onPress: onIndietro }}
+      >
+        {scheda.tipo === 'app'
+          ? `${nomeIntero(scheda)} ha già il suo account: non c’è niente da collegare.`
+          : 'Può collegare un cliente solo il proprietario.'}
+      </EsitoPagina>
     );
   } else if (scelto) {
     contenuto = (
@@ -249,12 +261,9 @@ function Scelta({
   const mostrati = daCercare && cercato !== null ? trovati : null;
   return (
     <View style={{ gap: tema.spazio.traGruppi }}>
-      <View style={{ gap: tema.spazio.xs }}>
-        <Titolo livello="m">Chi è nell’app?</Titolo>
-        <Testo colore="testoSecondario">
-          {`Appuntamenti, timbri e sconti di ${nomeIntero(scheda)} passano sul suo account.`}
-        </Testo>
-      </View>
+      <Intestazione titolo="Chi è nell’app?">
+        {`Appuntamenti, timbri e sconti di ${nomeIntero(scheda)} passano sul suo account.`}
+      </Intestazione>
       {candidati.length > 0 ? (
         <Sezione titolo="Stesso telefono" testID="collega-candidati">
           <GruppoRighe>
@@ -362,11 +371,13 @@ function Conferma({
 
   if (sparito) {
     return (
-      <View style={{ gap: tema.spazio.m }} testID="account-sparito">
-        <Titolo livello="m">Non lo trovo.</Titolo>
-        <Testo colore="testoSecondario">Questo account non c’è più. Non è cambiato niente.</Testo>
-        <Pulsante titolo="Scegli un altro" onPress={onCambia} />
-      </View>
+      <EsitoPagina
+        testID="account-sparito"
+        titolo="Account non trovato."
+        azione={{ titolo: 'Scegli un altro', onPress: onCambia, principale: true }}
+      >
+        Questo account non c’è più. Non è cambiato niente.
+      </EsitoPagina>
     );
   }
   // I timbri che si perdono si leggono prima di confermare: devono essere quelli di adesso, non
@@ -383,7 +394,7 @@ function Conferma({
   const adesso = adessoServer();
   return (
     <View style={{ gap: tema.spazio.l }} testID="conferma-collega">
-      <Titolo livello="m">È la stessa persona?</Titolo>
+      <Intestazione titolo="È la stessa persona?" />
       <View style={{ flexDirection: inColonna ? 'column' : 'row', gap: tema.spazio.xs }}>
         <Persona cliente={scheda} etichetta="Senza app" testID="collega-da" />
         <Persona cliente={account} etichetta="Nell’app" testID="collega-a" />
@@ -446,19 +457,7 @@ function Persona({
 }) {
   const inColonna = useInColonna();
   return (
-    <View
-      testID={testID}
-      style={{
-        ...(inColonna ? null : { flex: 1 }),
-        minWidth: 0,
-        gap: tema.spazio.xxs,
-        padding: tema.spazio.m,
-        borderRadius: tema.raggio.card,
-        borderWidth: 1,
-        borderColor: tema.colori.bordo,
-        backgroundColor: tema.colori.superficie,
-      }}
-    >
+    <Card testID={testID} style={{ ...(inColonna ? null : { flex: 1 }), minWidth: 0 }}>
       <Testo stile="secondario">{etichetta}</Testo>
       <Testo stile="riga">{nomeIntero(cliente)}</Testo>
       <Testo stile="secondario">
@@ -476,6 +475,6 @@ function Persona({
             ? 'Carta piena'
             : `Timbri: ${testoCarta(cliente.carta)}`}
       </Testo>
-    </View>
+    </Card>
   );
 }

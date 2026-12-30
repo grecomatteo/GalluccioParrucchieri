@@ -213,7 +213,7 @@ describe('erroreDataNascita: dice cosa correggere', () => {
     ['00/01/2000', 'Questa data non esiste: controlla giorno e mese.'],
     ['12/12/2026', 'La data di nascita non può essere nel futuro.'],
     ['01/01/2099', 'La data di nascita non può essere nel futuro.'],
-    ['31/12/1899', "Controlla l'anno di nascita."],
+    ['31/12/1899', 'Controlla l’anno di nascita.'],
   ])('%s → %s', (testo, atteso) => {
     expect(erroreDataNascita(testo, formato, oggi)).toBe(atteso);
   });

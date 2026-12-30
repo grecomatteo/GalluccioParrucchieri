@@ -4,6 +4,7 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
+import { Intestazione } from '@/components/intestazione';
 import { Pulsante } from '@/components/pulsante';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Etichetta, Titolo } from '@/components/testo';
@@ -51,7 +52,7 @@ export function SalutoCliente({ nome, fuso }: PropsSaluto) {
           <Skeleton larghezza="60%" altezza={tema.spazio.xxl} />
         </GruppoSkeleton>
       ) : (
-        <Titolo livello="l">{testoSaluto(nome)}</Titolo>
+        <Intestazione titolo={testoSaluto(nome)} livello="l" />
       )}
     </View>
   );

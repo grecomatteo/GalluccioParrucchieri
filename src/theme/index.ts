@@ -110,6 +110,8 @@ export const tema = {
     colonnaMedia: token.larghezza['colonna-media'].massima,
     contenuto: token.larghezza.contenuto.massima,
     lettura: token.larghezza.lettura.massima,
+    // Per una zona che scorre e ha i margini dentro: la colonna resta larga `lettura`.
+    letturaConMargini: token.larghezza.lettura.massima + 2 * token.spazio['margine-schermata'],
     segmenti: token.larghezza.segmenti.massima,
   },
 } as const;

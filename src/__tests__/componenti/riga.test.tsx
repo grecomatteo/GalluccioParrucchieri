@@ -46,8 +46,7 @@ describe('RigaDiElenco', () => {
     await render(<RigaDiElenco titolo="WhatsApp" marchio="whatsapp" onPress={() => {}} />);
     const marchio = screen.getByTestId('marchio-whatsapp', { includeHiddenElements: true });
     const { width } = StyleSheet.flatten(marchio.props.style);
-    const { margin } = StyleSheet.flatten(marchio.parent?.props.style);
-    expect(width + margin * 2).toBe(tema.misura.icona);
+    expect(width).toBe(tema.misura.icona);
   });
 
   it('con azione: pulsante con freccia decorativa, area toccabile di almeno 44', async () => {

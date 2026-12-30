@@ -2,10 +2,11 @@
 // tocco (DESIGN.md, componente "Primo posto libero"). Con il testo grande la pillola va sotto.
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { Card } from '@/components/card';
 import { Pillola } from '@/components/pillola';
 import { Testo } from '@/components/testo';
-import { useInColonna } from '@/theme/scala-sito';
 import { tema } from '@/theme';
+import { useInColonna } from '@/theme/scala-sito';
 
 export type PropsPrimoPosto = {
   /** "Luigi". */
@@ -30,18 +31,15 @@ export function PrimoPosto({
 }: PropsPrimoPosto) {
   const inColonna = useInColonna();
   return (
-    <View
+    <Card
       testID={testID}
+      filo="oro"
+      forma="riga"
       style={[
         {
           flexDirection: inColonna ? 'column' : 'row',
           alignItems: inColonna ? 'stretch' : 'center',
           gap: tema.spazio.s,
-          padding: tema.spazio.m,
-          borderRadius: tema.raggio.riga,
-          borderWidth: 1,
-          borderColor: tema.colori.oro,
-          backgroundColor: tema.colori.superficie,
         },
         style,
       ]}
@@ -58,6 +56,6 @@ export function PrimoPosto({
         disattivata={disattivato}
         etichetta={`Prendilo: ${barbiere}, ${quando}`}
       />
-    </View>
+    </Card>
   );
 }

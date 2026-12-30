@@ -1,4 +1,5 @@
 // L'indirizzo appena nato: aprirlo nel calendario giusto o copiarlo. È l'unico posto in cui si vede.
+import { Card } from '@/components/card';
 import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
@@ -51,17 +52,11 @@ export function IndirizzoPronto({
           Togli dal calendario quello di prima: non si aggiorna più.
         </Testo>
       ) : null}
-      <View
-        style={{
-          padding: tema.spazio.s,
-          borderRadius: tema.raggio.controllo,
-          backgroundColor: tema.colori.superficieAlta,
-        }}
-      >
+      <Card forma="riga" spazio="stretto">
         <Testo stile="secondario" colore="testo" selectable testID="calendario-indirizzo">
           {indirizzo}
         </Testo>
-      </View>
+      </Card>
       <Testo stile="secondario">
         Lo vedi solo adesso, e chi ce l’ha può leggere questi appuntamenti: non darlo a nessuno. Se
         lo perdi, ne fai un altro da “Crea un indirizzo nuovo”.

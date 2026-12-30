@@ -9,8 +9,9 @@ import { AccessibilityInfo, Platform, View } from 'react-native';
 import { AvvisoInLinea } from '@/components/avviso';
 import { Campo } from '@/components/campo';
 import { ErroreCampo } from '@/components/errore-campo';
-import { CampoGiorno } from '@/components/intervallo-date';
 import { Interruttore } from '@/components/interruttore';
+import { CampoGiorno } from '@/components/intervallo-date';
+import { Intestazione } from '@/components/intestazione';
 import { confrontaDate, MiniCalendario, type Mese } from '@/components/mini-calendario';
 import { aggiungiGiorni, leggiData, testoData } from '@/components/mini-calendario/mese';
 import { SchermataModulo } from '@/components/modulo';
@@ -18,7 +19,7 @@ import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
 import { CampoOra } from '@/components/regolatore';
 import { Skeleton } from '@/components/skeleton';
-import { Testo, Titolo } from '@/components/testo';
+import { Testo } from '@/components/testo';
 import {
   aChiDa,
   comeArriva,
@@ -285,7 +286,7 @@ export function ModuloScritto({
         />
       }
     >
-      <Titolo livello="m">{base ? 'Avviso.' : 'Nuovo avviso.'}</Titolo>
+      <Intestazione titolo={base ? 'Avviso.' : 'Nuovo avviso.'} />
       <AnteprimaAvviso avviso={mostrato} />
       <CampoConNome
         rif={rif('titolo')}
@@ -449,10 +450,10 @@ export function ModuloScritto({
         chiudibile={!inCorso}
         titolo={
           !conto.conto
-            ? 'Lo mando adesso?'
+            ? 'Mandarlo adesso?'
             : conto.conto.destinatari === 0
-              ? 'Lo mando lo stesso?'
-              : `Lo mando a ${quantiClienti(conto.conto.destinatari)}?`
+              ? 'Mandarlo lo stesso?'
+              : `Mandarlo a ${quantiClienti(conto.conto.destinatari)}?`
         }
       >
         <View style={{ gap: tema.spazio.m }} testID="pannello-invia">

@@ -5,7 +5,7 @@ import { useIsFocused } from 'expo-router';
 import { View } from 'react-native';
 
 import { CardEvidenziata } from '@/components/card-evidenziata';
-import { ErroreSezione } from '@/components/home/sezione';
+import { ErroreSezione } from '@/components/errore-sezione';
 import { Pulsante } from '@/components/pulsante';
 import { SchermataTestata } from '@/components/schermata-testata';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
@@ -59,8 +59,12 @@ export function DettaglioMioAvviso({ id, onIndietro, onAzione }: Props) {
   }
   if (!avviso) {
     return (
-      <SchermataTestata etichetta={etichetta} onIndietro={onIndietro} titolo="Non c’è più.">
-        <Testo colore="testoSecondario">Questo messaggio non c’è più, o non è tra i tuoi.</Testo>
+      <SchermataTestata
+        etichetta={etichetta}
+        onIndietro={onIndietro}
+        titolo="Messaggio non trovato."
+        frase="Questo messaggio non c’è più, o non è tra i tuoi."
+      >
         <Pulsante titolo="Vedi le altre novità" variante="secondario" onPress={onIndietro} />
       </SchermataTestata>
     );
@@ -72,6 +76,7 @@ export function DettaglioMioAvviso({ id, onIndietro, onAzione }: Props) {
       etichetta={etichetta}
       onIndietro={onIndietro}
       titolo={avviso.titolo}
+      frase={<Testo stile="secondario">{quandoArrivato(avviso.arrivatoIl, fuso, adesso)}</Testo>}
       piede={
         azione ? (
           <Pulsante
@@ -82,8 +87,6 @@ export function DettaglioMioAvviso({ id, onIndietro, onAzione }: Props) {
         ) : undefined
       }
     >
-      {/* Sotto il titolo: sopra, l'accento di una maiuscola ("È da un po’") la toccherebbe. */}
-      <Testo stile="secondario">{quandoArrivato(avviso.arrivatoIl, fuso, adesso)}</Testo>
       <Testo>{avviso.testo}</Testo>
       {!sconto ? null : scontoValido(sconto.finoAl, fuso, adesso) ? (
         <CardEvidenziata

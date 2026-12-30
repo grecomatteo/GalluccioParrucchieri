@@ -2,9 +2,9 @@
 // src/components/numeri/, i periodi e i testi in src/lib/gestionale/numeri.ts.
 import { useIsFocused } from 'expo-router';
 
-import { ErroreSezione } from '@/components/home/sezione';
+import { ErroreSezione } from '@/components/errore-sezione';
+import { Intestazione } from '@/components/intestazione';
 import { Numeri, NumeriSkeleton } from '@/components/numeri/numeri-salone';
-import { Titolo } from '@/components/testo';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import { useOggiNelSalone } from '@/lib/gestionale/adesso';
 import { ColonnaGestionale } from '@/lib/navigazione/colonna-gestionale';
@@ -26,7 +26,7 @@ export default function NumeriDelSalone() {
       <TitoloPagina titolo="Numeri del salone" />
       <SoloProprietario>
         <ColonnaGestionale testID="numeri">
-          <Titolo livello="m">Numeri.</Titolo>
+          <Intestazione titolo="Numeri." />
           {oggi && fuso ? (
             <Numeri oggi={oggi} fuso={fuso} attiva={attiva} />
           ) : salone.isError ? (

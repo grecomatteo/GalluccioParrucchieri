@@ -10,8 +10,8 @@ import { View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
 import type { RiferimentoCampo } from '@/components/campo';
-import { ErroreSezione } from '@/components/home/sezione';
-import { SchermataModulo } from '@/components/modulo';
+import { ErroreSezione } from '@/components/errore-sezione';
+import { ModuloGestionale } from '@/components/modulo/gestionale';
 import { Pulsante } from '@/components/pulsante';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import {
@@ -26,7 +26,6 @@ import {
   type ImpostazioniSalone,
   type SalvataggioImpostazioni,
 } from '@/lib/gestionale';
-import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
 import { inizioSalone } from '@/lib/ruolo/guardie';
 import { tema } from '@/theme';
 
@@ -60,9 +59,9 @@ export function CaricaImpostazioni({ etichettaCaricamento, campi, children }: Pr
   const impostazioni = useImpostazioniSalone();
   if (impostazioni.data !== undefined) return children(impostazioni.data, impostazioni.refetch);
   return impostazioni.isError ? (
-    <Contenitore>
+    <ModuloGestionale>
       <ErroreSezione onRiprova={() => void impostazioni.refetch()} testID="errore-impostazioni" />
-    </Contenitore>
+    </ModuloGestionale>
   ) : (
     <ModuloSkeleton etichetta={etichettaCaricamento} campi={campi} />
   );
@@ -245,8 +244,8 @@ export function PaginaImpostazioni({
 }) {
   const soloLettura = useSoloLettura();
   return (
-    <Contenitore
-      avviso={avviso}
+    <ModuloGestionale
+      inFondoQuando={avviso}
       piede={
         <Pulsante
           titolo="Salva"
@@ -260,31 +259,13 @@ export function PaginaImpostazioni({
       {children}
       {soloLettura ? <AvvisoInLinea tipo="informazione">{testoSenzaRete}</AvvisoInLinea> : null}
       {avviso ? <AvvisoInLinea tipo={avviso.tipo}>{avviso.testo}</AvvisoInLinea> : null}
-    </Contenitore>
-  );
-}
-
-/** Il menu del gestionale sotto i 900 punti resta visibile: il pulsante Salva sta sopra di lui. */
-function Contenitore({
-  children,
-  piede,
-  avviso,
-}: {
-  children: ReactNode;
-  piede?: ReactNode;
-  /** L'avviso in fondo alla pagina: quando compare ci si va. */
-  avviso?: unknown;
-}) {
-  return (
-    <SchermataModulo spazioInFondo={useSpazioSottoIlMenu()} piede={piede} inFondoQuando={avviso}>
-      {children}
-    </SchermataModulo>
+    </ModuloGestionale>
   );
 }
 
 function ModuloSkeleton({ etichetta, campi }: { etichetta: string; campi: number }) {
   return (
-    <Contenitore>
+    <ModuloGestionale>
       <GruppoSkeleton etichetta={etichetta}>
         <View style={{ gap: tema.spazio.m }} testID="attesa-impostazioni">
           <Skeleton larghezza="50%" altezza={tema.spazio.xl} />
@@ -293,6 +274,6 @@ function ModuloSkeleton({ etichetta, campi }: { etichetta: string; campi: number
           ))}
         </View>
       </GruppoSkeleton>
-    </Contenitore>
+    </ModuloGestionale>
   );
 }

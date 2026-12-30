@@ -4,11 +4,11 @@
 import { useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
+import { ErroreSezione } from '@/components/errore-sezione';
 import { FineGiornata, FineGiornataSkeleton } from '@/components/fine-giornata';
-import { ErroreSezione } from '@/components/home/sezione';
+import { Intestazione } from '@/components/intestazione';
 import { SchermataModulo } from '@/components/modulo';
 import { Testata } from '@/components/testata';
-import { Titolo } from '@/components/testo';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import { useGiornateDaConfermare } from '@/lib/gestionale';
 import { useOggiNelSalone } from '@/lib/gestionale/adesso';
@@ -55,7 +55,7 @@ export default function FineGiornataAgenda() {
       ) : (
         <SchermataModulo conTestata spazioInFondo={spazioSotto}>
           <Testata etichetta="Fine giornata" onIndietro={() => tornaIndietro('/agenda')} />
-          <Titolo livello="l">Chi è venuto?</Titolo>
+          <Intestazione titolo="Chi è venuto?" livello="l" />
           {errore ? (
             <ErroreSezione
               onRiprova={() => {

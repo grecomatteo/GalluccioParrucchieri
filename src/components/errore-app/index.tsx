@@ -8,9 +8,10 @@ import type { ErrorBoundaryProps } from 'expo-router';
 import { useState } from 'react';
 import { Platform, ScrollView, View } from 'react-native';
 
+import { Intestazione } from '@/components/intestazione';
 import { Pulsante } from '@/components/pulsante';
 import { SegnalaProblema } from '@/components/segnala';
-import { Testo, Titolo } from '@/components/testo';
+import { Testo } from '@/components/testo';
 import { tema } from '@/theme';
 
 export function ErroreApp({ retry }: Pick<ErrorBoundaryProps, 'retry'>) {
@@ -49,11 +50,12 @@ export function ErroreApp({ retry }: Pick<ErrorBoundaryProps, 'retry'>) {
         testID="errore-app"
         style={{ width: '100%', maxWidth: tema.larghezza.lettura, gap: tema.spazio.l }}
       >
-        <Titolo livello="l">
-          {senzaRete ? 'Sei senza connessione.' : 'Qualcosa si è inceppato.'}
-        </Titolo>
+        <Intestazione
+          titolo={senzaRete ? 'Sei senza connessione.' : 'Qualcosa si è inceppato.'}
+          livello="l"
+        />
         <Testo colore="testoSecondario" accessibilityLiveRegion="polite">
-          Controlla la connessione e riprova. Se succede ancora, chiudi e riapri l&apos;app.
+          Controlla la connessione e riprova. Se succede ancora, chiudi e riapri l’app.
         </Testo>
         <Pulsante titolo="Riprova" onPress={() => void riprova()} inCaricamento={inCorso} />
         {senzaRete ? null : <SegnalaProblema codice={() => 'schermata_rotta'} spiega />}

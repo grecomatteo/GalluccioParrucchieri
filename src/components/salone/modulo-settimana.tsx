@@ -4,11 +4,15 @@
 // appuntamenti il server lo dice e si chiede conferma. Solo il proprietario; senza rete si guarda
 // e basta.
 import { router, useNavigation } from 'expo-router';
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
-import { ErroreSezione } from '@/components/home/sezione';
+import { ErroreSezione } from '@/components/errore-sezione';
+import { Intestazione } from '@/components/intestazione';
+import { EsitoPagina } from '@/components/intestazione/esito';
+import { ModuloGestionale } from '@/components/modulo/gestionale';
+import { Pulsante } from '@/components/pulsante';
 import {
   GiorniSettimana,
   PannelloConferma,
@@ -16,10 +20,7 @@ import {
   testoSenzaReteOrari,
   useSettimanaModulo,
 } from '@/components/salone/giorni-settimana';
-import { SchermataModulo } from '@/components/modulo';
-import { Pulsante } from '@/components/pulsante';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Testo, Titolo } from '@/components/testo';
 import {
   chiave,
   erroreOrario,
@@ -30,7 +31,6 @@ import {
   type Chi,
   type OrariDelSalone,
 } from '@/lib/gestionale';
-import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
 import { conPunto } from '@/lib/testi-comuni';
 import { tema } from '@/theme';
 
@@ -54,9 +54,9 @@ export function ModuloSettimana({ parametro }: { parametro: string | undefined }
     );
   }
   return lettura.isError ? (
-    <Contenitore>
+    <ModuloGestionale>
       <ErroreSezione onRiprova={() => void lettura.refetch()} testID="errore-orari" />
-    </Contenitore>
+    </ModuloGestionale>
   ) : (
     <ModuloSkeleton />
   );
@@ -123,8 +123,8 @@ function Modulo({ chi, titolo, dati }: { chi: Chi; titolo: string; dati: OrariDe
   }
 
   return (
-    <Contenitore
-      avviso={avviso}
+    <ModuloGestionale
+      inFondoQuando={avviso}
       piede={
         <Pulsante
           titolo="Salva"
@@ -135,14 +135,11 @@ function Modulo({ chi, titolo, dati }: { chi: Chi; titolo: string; dati: OrariDe
         />
       }
     >
-      <View style={{ gap: tema.spazio.xs }}>
-        <Titolo livello="m">{titolo}</Titolo>
-        <Testo colore="testoSecondario">
-          {chi === null
-            ? 'È l’orario che i clienti vedono. Tocca un giorno per cambiarlo.'
-            : 'Vale subito per le nuove prenotazioni. Tocca un giorno per cambiarlo.'}
-        </Testo>
-      </View>
+      <Intestazione titolo={titolo}>
+        {chi === null
+          ? 'È l’orario che i clienti vedono. Tocca un giorno per cambiarlo.'
+          : 'Vale subito per le nuove prenotazioni. Tocca un giorno per cambiarlo.'}
+      </Intestazione>
       {soloLettura ? (
         <AvvisoInLinea tipo="informazione">{testoSenzaReteOrari}</AvvisoInLinea>
       ) : null}
@@ -156,49 +153,27 @@ function Modulo({ chi, titolo, dati }: { chi: Chi; titolo: string; dati: OrariDe
         onConferma={() => void salva(true)}
         onChiudi={() => setPannello(null)}
       />
-    </Contenitore>
+    </ModuloGestionale>
   );
 }
 
 function BarbiereNonTrovato() {
   return (
-    <Contenitore>
-      <View style={{ gap: tema.spazio.s }} testID="orario-non-trovato">
-        <Titolo livello="m">Barbiere non trovato.</Titolo>
-        <Testo colore="testoSecondario">
-          Forse non è più attivo. Gli orari dei barbieri attivi sono nella pagina degli orari.
-        </Testo>
-        <Pulsante
-          titolo="Vai agli orari"
-          variante="secondario"
-          onPress={() => router.replace('/salone/orari')}
-        />
-      </View>
-    </Contenitore>
-  );
-}
-
-/** Il menu del gestionale sotto i 900 punti resta visibile: il pulsante Salva sta sopra di lui. */
-function Contenitore({
-  children,
-  piede,
-  avviso,
-}: {
-  children: ReactNode;
-  piede?: ReactNode;
-  /** L'avviso in fondo alla pagina: quando compare ci si va. */
-  avviso?: unknown;
-}) {
-  return (
-    <SchermataModulo spazioInFondo={useSpazioSottoIlMenu()} piede={piede} inFondoQuando={avviso}>
-      {children}
-    </SchermataModulo>
+    <ModuloGestionale>
+      <EsitoPagina
+        testID="orario-non-trovato"
+        titolo="Barbiere non trovato."
+        azione={{ titolo: 'Vai agli orari', onPress: () => router.replace('/salone/orari') }}
+      >
+        Forse non è più attivo. Gli orari dei barbieri attivi sono nella pagina degli orari.
+      </EsitoPagina>
+    </ModuloGestionale>
   );
 }
 
 function ModuloSkeleton() {
   return (
-    <Contenitore>
+    <ModuloGestionale>
       <GruppoSkeleton etichetta="Caricamento dell’orario">
         <View style={{ gap: tema.spazio.m }} testID="attesa-orario">
           <Skeleton larghezza="60%" altezza={tema.spazio.xl} />
@@ -211,6 +186,6 @@ function ModuloSkeleton() {
           ))}
         </View>
       </GruppoSkeleton>
-    </Contenitore>
+    </ModuloGestionale>
   );
 }

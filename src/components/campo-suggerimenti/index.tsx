@@ -8,8 +8,10 @@ import { AccessibilityInfo, Pressable, View } from 'react-native';
 import { spazioSuSito } from '@/components/accessibilita';
 import { Avatar } from '@/components/avatar';
 import { Campo, type PropsCampo } from '@/components/campo';
-import { ErroreSezione } from '@/components/home/sezione';
+import { Card } from '@/components/card';
+import { ErroreSezione } from '@/components/errore-sezione';
 import { Icona } from '@/components/icona';
+import { Riga } from '@/components/riga';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
 import { tema } from '@/theme';
@@ -91,17 +93,10 @@ export function CampoSuggerimenti({
     );
   } else if (suggerimenti) {
     lista = (
-      <View
+      <Card
         testID="suggerimenti"
-        style={{
-          borderRadius: tema.raggio.card,
-          borderWidth: 1,
-          borderColor: tema.colori.bordo,
-          backgroundColor: tema.colori.superficie,
-          paddingHorizontal: tema.spazio.m,
-          // Una nuova risposta in arrivo: le righe di prima restano, appena attenuate.
-          opacity: inAttesa ? tema.opacita.premutoPieno : 1,
-        }}
+        spazio="righe"
+        style={{ opacity: inAttesa ? tema.opacita.premutoPieno : 1 }}
       >
         {suggerimenti.map((s, i) => (
           <RigaSuggerimento
@@ -112,7 +107,7 @@ export function CampoSuggerimenti({
             onPress={() => onScegli(s.id)}
           />
         ))}
-      </View>
+      </Card>
     );
   }
 
@@ -202,8 +197,9 @@ function RigaSuggerimento({
   // Conta quando il dito si appoggia, non quando si alza. Lo screen reader non passa da qui.
   const daIgnorare = useRef(false);
   return (
-    <Pressable
+    <Riga
       testID={`suggerimento-${s.id}`}
+      etichetta={`${s.nome}, ${s.sottotitolo}`}
       onPressIn={() => {
         daIgnorare.current = appenaArrivata(s.id);
       }}
@@ -211,36 +207,23 @@ function RigaSuggerimento({
         if (!daIgnorare.current) onPress();
         daIgnorare.current = false;
       }}
-      onKeyDown={spazioSuSito(onPress)}
-      accessibilityRole="button"
-      accessibilityLabel={`${s.nome}, ${s.sottotitolo}`}
-      style={({ pressed }) => ({
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: tema.spazio.m,
-        minHeight: tema.misura.areaToccabileMinima,
-        paddingVertical: tema.spazio.s,
-        borderBottomWidth: ultima ? 0 : 1,
-        borderBottomColor: tema.colori.bordo,
-        opacity: pressed ? tema.opacita.premuto : 1,
-      })}
+      inizio={
+        soloTesto ? null : <Avatar nome={s.nome} decorativo misura={tema.misura.avatarPiccolo} />
+      }
+      separatore={!ultima}
     >
-      {soloTesto ? null : <Avatar nome={s.nome} decorativo misura={tema.misura.avatarPiccolo} />}
-      <View style={{ flex: 1, minWidth: 0, gap: tema.spazio.xxs }}>
-        <Testo stile="riga">
-          {s.pezzi.map((p, i) =>
-            p.evidenza ? (
-              <Testo key={i} stile="riga" colore="oro">
-                {p.testo}
-              </Testo>
-            ) : (
-              p.testo
-            ),
-          )}
-        </Testo>
-        <Testo stile="secondario">{s.sottotitolo}</Testo>
-      </View>
-      {soloTesto ? null : <Icona nome="avanti" colore="testoSecondario" decorativa />}
-    </Pressable>
+      <Testo stile="riga">
+        {s.pezzi.map((p, i) =>
+          p.evidenza ? (
+            <Testo key={i} stile="riga" colore="oro">
+              {p.testo}
+            </Testo>
+          ) : (
+            p.testo
+          ),
+        )}
+      </Testo>
+      <Testo stile="secondario">{s.sottotitolo}</Testo>
+    </Riga>
   );
 }

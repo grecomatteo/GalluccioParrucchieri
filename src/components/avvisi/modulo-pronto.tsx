@@ -8,13 +8,15 @@ import { View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
 import { Campo } from '@/components/campo';
-import { ErroreSezione } from '@/components/home/sezione';
+import { ErroreSezione } from '@/components/errore-sezione';
 import { Interruttore } from '@/components/interruttore';
+import { Intestazione } from '@/components/intestazione';
 import { SchermataModulo } from '@/components/modulo';
 import { Pulsante } from '@/components/pulsante';
 import { CampoOra } from '@/components/regolatore';
+import { Sezione } from '@/components/sezione';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Testo, Titoletto, Titolo } from '@/components/testo';
+import { Testo } from '@/components/testo';
 import {
   erroreAvviso,
   limitiAvviso,
@@ -90,8 +92,9 @@ export function ModuloAvvisoPronto({ tipo }: { tipo: string }) {
           />
         }
       >
-        <Titolo livello="m">Avviso non trovato.</Titolo>
-        <Testo colore="testoSecondario">Torna all’elenco per vedere quelli che ci sono.</Testo>
+        <Intestazione titolo="Avviso non trovato.">
+          Torna all’elenco per vedere quelli che ci sono.
+        </Intestazione>
       </SchermataModulo>
     );
   }
@@ -258,7 +261,7 @@ function Modulo({ letto, emailAccese, perCliente }: PropsModulo) {
         />
       }
     >
-      <Titolo livello="m">{conPunto(nomePronto[base.tipo])}</Titolo>
+      <Intestazione titolo={conPunto(nomePronto[base.tipo])} />
       <AnteprimaAvviso avviso={mostrato} />
       <Interruttore
         etichetta="Parte da solo"
@@ -299,39 +302,38 @@ function Modulo({ letto, emailAccese, perCliente }: PropsModulo) {
         fermo={inCorso}
       />
 
-      <Titoletto>Quando</Titoletto>
-      {base.tipo === 'assenza' ? (
-        <Campo {...numero('settimane')} etichetta="Dopo quante settimane senza venire" />
-      ) : null}
-      <CampoOra
-        etichetta="A che ora parte"
-        valore={valori.ora}
-        onCambia={(ora) => cambia({ ora }, 'ora')}
-        disattivato={inCorso}
-        minimo={limitiAvviso.ora.min}
-        massimo={limitiAvviso.ora.max}
-        errore={errori.ora}
-        aiuto="Tra le 9:00 e le 20:30."
-        testID="campo-ora"
-      />
+      <Sezione misura="gruppo" titolo="Quando" campi>
+        {base.tipo === 'assenza' ? (
+          <Campo {...numero('settimane')} etichetta="Dopo quante settimane senza venire" />
+        ) : null}
+        <CampoOra
+          etichetta="A che ora parte"
+          valore={valori.ora}
+          onCambia={(ora) => cambia({ ora }, 'ora')}
+          disattivato={inCorso}
+          minimo={limitiAvviso.ora.min}
+          massimo={limitiAvviso.ora.max}
+          errore={errori.ora}
+          aiuto="Tra le 9:00 e le 20:30."
+          testID="campo-ora"
+        />
+      </Sezione>
 
       {base.tipo === 'compleanno' ? (
-        <>
-          <Titoletto>Lo sconto</Titoletto>
+        <Sezione misura="gruppo" titolo="Lo sconto" campi>
           <Campo {...numero('scontoPercento')} etichetta="Sconto, in percentuale" />
           <Campo {...numero('scontoGiorni')} etichetta="Per quanti giorni vale" />
           <Testo stile="secondario">
             Vale sul prossimo taglio: il cliente ti mostra l’avviso. Chi l’ha già ricevuto tiene lo
             sconto di prima.
           </Testo>
-        </>
+        </Sezione>
       ) : null}
 
-      <View style={{ gap: tema.spazio.xs }}>
-        <Titoletto>A chi arriva</Titoletto>
+      <Sezione misura="gruppo" titolo="A chi arriva">
         <Testo>{testoAChi[base.tipo]}</Testo>
         <Testo stile="secondario">{`${base.tipo === 'assenza' ? testoEsclusiAppuntamenti : testoEsclusi} ${testoLimiteAvvisi(perCliente)}`}</Testo>
-      </View>
+      </Sezione>
       {emailAccese ? (
         <Interruttore
           etichetta="Anche per email"

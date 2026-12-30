@@ -9,14 +9,15 @@ import { View } from 'react-native';
 import { AvvisoInLinea } from '@/components/avviso';
 import { Campo } from '@/components/campo';
 import { CampoPrezzo } from '@/components/campo-prezzo';
-import { ErroreSezione } from '@/components/home/sezione';
+import { ErroreSezione } from '@/components/errore-sezione';
 import { Interruttore } from '@/components/interruttore';
+import { Intestazione } from '@/components/intestazione';
+import { ModuloGestionale } from '@/components/modulo/gestionale';
 import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
-import { Contenitore } from '@/components/salone/elenco-servizi';
 import { PermessoFotocamera, PulsantiFoto, usePrendiFoto } from '@/components/salone/prendi-foto';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Testo, Titolo } from '@/components/testo';
+import { Testo } from '@/components/testo';
 import {
   categorieSceglibili,
   erroreContenuto,
@@ -62,14 +63,14 @@ export function ModuloProdotto({ id }: { id: string | null }) {
   const inErrore = letture.filter((l) => l.isError && l.data === undefined);
   if (inErrore.length > 0) {
     return (
-      <Contenitore>
+      <ModuloGestionale>
         <ErroreSezione
           onRiprova={() => {
             for (const l of inErrore) void l.refetch();
           }}
           testID="errore-prodotto"
         />
-      </Contenitore>
+      </ModuloGestionale>
     );
   }
   if (!categorie.data || (id !== null && !prodotti.data)) return <ModuloSkeleton />;
@@ -227,8 +228,8 @@ function Modulo({
     (quantitaLasciata && quantita === null ? 'Scrivi un numero, come 100 o 75,5.' : null);
 
   return (
-    <Contenitore
-      avviso={avviso}
+    <ModuloGestionale
+      inFondoQuando={avviso}
       piede={
         <Pulsante
           // Il pulsante dice da solo che cosa manca.
@@ -240,7 +241,7 @@ function Modulo({
         />
       }
     >
-      <Titolo livello="m">{nuovo ? 'Nuovo prodotto.' : 'Prodotto.'}</Titolo>
+      <Intestazione titolo={nuovo ? 'Nuovo prodotto.' : 'Prodotto.'} />
 
       <View style={{ gap: tema.spazio.s }}>
         <Anteprima
@@ -397,13 +398,13 @@ function Modulo({
           />
         </View>
       </PannelloDalBasso>
-    </Contenitore>
+    </ModuloGestionale>
   );
 }
 
 function ProdottoNonTrovato() {
   return (
-    <Contenitore
+    <ModuloGestionale
       piede={
         <Pulsante
           titolo="Torna alla vetrina"
@@ -412,19 +413,16 @@ function ProdottoNonTrovato() {
         />
       }
     >
-      <View style={{ gap: tema.spazio.xs }} testID="prodotto-non-trovato">
-        <Titolo livello="m">Prodotto non trovato.</Titolo>
-        <Testo colore="testoSecondario">
-          Forse è stato tolto da un altro telefono. Torna alla vetrina per vedere quelli di adesso.
-        </Testo>
-      </View>
-    </Contenitore>
+      <Intestazione titolo="Prodotto non trovato." testID="prodotto-non-trovato">
+        Forse è stato tolto da un altro telefono. Torna alla vetrina per vedere quelli di adesso.
+      </Intestazione>
+    </ModuloGestionale>
   );
 }
 
 function ModuloSkeleton() {
   return (
-    <Contenitore soloTesto>
+    <ModuloGestionale soloTesto>
       <GruppoSkeleton etichetta="Caricamento del prodotto">
         <View style={{ gap: tema.spazio.m }} testID="attesa-prodotto">
           <Skeleton larghezza="50%" altezza={tema.spazio.xl} />
@@ -435,6 +433,6 @@ function ModuloSkeleton() {
           <Skeleton larghezza="80%" altezza={tema.misura.areaToccabileMinima} />
         </View>
       </GruppoSkeleton>
-    </Contenitore>
+    </ModuloGestionale>
   );
 }

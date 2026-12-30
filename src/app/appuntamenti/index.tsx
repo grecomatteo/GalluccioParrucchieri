@@ -51,7 +51,7 @@ export default function Appuntamenti() {
   }
 
   const conParametro = parametri.disdetto !== undefined;
-  // `id` arriva solo per sbaglio: tornando qui da "Non lo trovo" con `replace`, Expo Router porta
+  // `id` arriva solo per sbaglio: tornando qui da "Appuntamento non trovato" con `replace`, Expo Router porta
   // con sé il parametro del dettaglio e l'indirizzo restava `/appuntamenti?id=…` (report di
   // prova 0.2.0, P11). L'elenco non lo usa: si toglie come `disdetto`.
   const conId = parametri.id !== undefined;

@@ -7,6 +7,7 @@ import { Platform, View, type LayoutChangeEvent } from 'react-native';
 import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { SpazioSopraIlGruppo } from '@/components/sezione/spazio';
 import { useMargineInAlto } from '@/components/zona-sicura';
 import { tema } from '@/theme';
 import { useFinestraBassa } from '@/theme/scala-sito';
@@ -105,16 +106,18 @@ export function SchermataModulo({
         contentContainerStyle={{
           // Sul sito e sul tablet il modulo resta una colonna da leggere, centrata (DESIGN.md).
           width: '100%',
-          maxWidth: tema.larghezza.lettura,
+          maxWidth: tema.larghezza.letturaConMargini,
           alignSelf: 'center',
           paddingHorizontal: tema.spazio.margineSchermata,
-          paddingTop: conTestata ? tema.spazio.xs : tema.spazio.l,
+          paddingTop: conTestata ? tema.spazio.xs : tema.spazio.m,
           paddingBottom:
             tema.spazio.xl + (piedeFisso ? 0 : piedeScorre ? inFondo : (spazioInFondo ?? 0)),
           gap: tema.spazio.m,
         }}
       >
-        {children}
+        <SpazioSopraIlGruppo.Provider value={tema.spazio.traGruppi - tema.spazio.m}>
+          {children}
+        </SpazioSopraIlGruppo.Provider>
         {piedeScorre ? (
           <View testID="modulo-piede-scorre" onLayout={misuraPiede} style={{ gap: tema.spazio.xs }}>
             {messaggio}
@@ -128,7 +131,7 @@ export function SchermataModulo({
             testID="modulo-piede"
             style={{
               width: '100%',
-              maxWidth: tema.larghezza.lettura,
+              maxWidth: tema.larghezza.letturaConMargini,
               alignSelf: 'center',
               paddingHorizontal: tema.spazio.margineSchermata,
               paddingTop: tema.spazio.s,

@@ -1,19 +1,19 @@
 // L'elenco dei clienti (schermata 30): totale, ricerca, filtri e una riga per cliente, virtualizzata.
 // Sul telefono è la schermata; dove c'è posto la colonna a sinistra della scheda (layout di Clienti).
 import { memo, useCallback, useMemo, useState } from 'react';
-import { FlatList, Platform, Pressable, View, type ListRenderItemInfo } from 'react-native';
+import { FlatList, View, type ListRenderItemInfo } from 'react-native';
 
 import { useAnnuncioSuIphone } from '@/components/accessibilita/annuncio';
-import { ariaSito, spazioSuSito } from '@/components/accessibilita';
 import { PilloleBarbieri } from '@/components/agenda/testata-agenda';
 import { Avatar } from '@/components/avatar';
 import { Campo } from '@/components/campo';
-import { Icona } from '@/components/icona';
-import { ErroreSezione } from '@/components/home/sezione';
+import { ErroreSezione } from '@/components/errore-sezione';
+import { Intestazione } from '@/components/intestazione';
 import { Pillola } from '@/components/pillola';
+import { Riga } from '@/components/riga';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Testo, Titolo } from '@/components/testo';
-import { useMargineInAlto } from '@/components/zona-sicura';
+import { Testo } from '@/components/testo';
+import { useMargineInAlto, useSpazioInCima } from '@/components/zona-sicura';
 import {
   filtriClienti,
   lunghezzaMassimaRicerca,
@@ -44,7 +44,6 @@ export type PropsElencoClienti = {
 /** Sotto, un nome lungo si spezza: la scritta a destra va a capo e gli lascia la riga. */
 const nomeMinimo = 140;
 
-const sulSito = Platform.OS === 'web';
 const chiave = (c: ClienteInElenco) => c.id;
 
 export function ElencoClienti({ attiva, scelto = null, onApri, onLeggiQr }: PropsElencoClienti) {
@@ -52,6 +51,7 @@ export function ElencoClienti({ attiva, scelto = null, onApri, onLeggiQr }: Prop
   const [filtro, setFiltro] = useState<FiltroClienti>('tutti');
   const { lettura, cercato } = useElencoClienti(scritto, filtro, { attiva });
   const inAlto = useMargineInAlto();
+  const inCima = useSpazioInCima();
   const spazioSotto = useSpazioSottoIlMenu();
   const pagine = lettura.data?.pages;
   const clienti = useMemo(() => (pagine ? unisciClienti(pagine) : null), [pagine]);
@@ -96,37 +96,30 @@ export function ElencoClienti({ attiva, scelto = null, onApri, onLeggiQr }: Prop
         onEndReachedThreshold={1}
         contentContainerStyle={{
           width: '100%',
-          maxWidth: tema.larghezza.lettura,
+          maxWidth: tema.larghezza.letturaConMargini,
           alignSelf: 'center',
           paddingHorizontal: tema.spazio.margineSchermata,
-          paddingTop: tema.spazio.m,
+          paddingTop: inCima,
           paddingBottom: spazioSotto,
         }}
         ListHeaderComponent={
           <View style={{ gap: tema.spazio.m, paddingBottom: tema.spazio.s }}>
-            <View
-              style={{
-                flexDirection: 'row',
-                flexWrap: 'wrap',
-                alignItems: 'flex-end',
-                justifyContent: 'space-between',
-                gap: tema.spazio.s,
-              }}
+            <Intestazione
+              titolo="Clienti."
+              azione={
+                <Pillola
+                  titolo={conFotocamera ? 'Leggi QR' : 'Scrivi il codice'}
+                  etichetta="Usa lo sconto di un cliente"
+                  onPress={onLeggiQr}
+                  testID="leggi-qr"
+                />
+              }
             >
-              <View style={{ gap: tema.spazio.xxs }}>
-                <Titolo livello="m">Clienti.</Titolo>
-                {/* Lo spazio tiene il posto del conteggio mentre si legge; senza nessuno lo dice già l'elenco. */}
-                <Testo stile="secondario" accessibilityLiveRegion="polite" testID="clienti-totale">
-                  {totale === null || totale === 0 ? '\u00a0' : testoTotale(totale)}
-                </Testo>
-              </View>
-              <Pillola
-                titolo={conFotocamera ? 'Leggi QR' : 'Scrivi il codice'}
-                etichetta="Usa lo sconto di un cliente"
-                onPress={onLeggiQr}
-                testID="leggi-qr"
-              />
-            </View>
+              {/* Lo spazio tiene il posto del conteggio mentre si legge; senza nessuno lo dice già l'elenco. */}
+              <Testo stile="secondario" accessibilityLiveRegion="polite" testID="clienti-totale">
+                {totale === null || totale === 0 ? '\u00a0' : testoTotale(totale)}
+              </Testo>
+            </Intestazione>
             <Campo
               etichetta="Cerca un cliente"
               icona="cerca"
@@ -194,37 +187,21 @@ const RigaCliente = memo(function RigaCliente({
   const inColonna = useInColonna();
   const segno = segnoElenco(cliente);
   const sotto = rigaElenco(cliente, conTelefono);
-  const apri = () => onApri(cliente.id);
   return (
-    <Pressable
-      onPress={apri}
-      onKeyDown={spazioSuSito(apri)}
-      accessibilityRole="button"
-      accessibilityLabel={[cliente.nome, segno?.testo, sotto].filter(Boolean).join(', ')}
-      // Sul sito un pulsante non può avere aria-selected.
-      aria-selected={sulSito ? undefined : scelto}
-      {...ariaSito({ 'aria-current': scelto ? 'page' : undefined })}
+    <Riga
       testID={`cliente-${cliente.id}`}
-      style={({ pressed }) => ({
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: tema.spazio.s,
-        paddingVertical: tema.spazio.s,
-        // Il fondo della riga scelta esce dal margine, così avatar e titolo restano in colonna.
-        paddingHorizontal: tema.spazio.xs,
-        marginHorizontal: -tema.spazio.xs,
-        borderRadius: tema.raggio.riga,
-        backgroundColor: scelto ? tema.colori.superficieAlta : 'transparent',
-        opacity: pressed ? tema.opacita.premuto : 1,
-      })}
+      etichetta={[cliente.nome, segno?.testo, sotto].filter(Boolean).join(', ')}
+      onPress={() => onApri(cliente.id)}
+      scelta={scelto}
+      freccia={!inColonna}
+      inizio={
+        inColonna ? null : (
+          <Avatar nome={cliente.nome} misura={tema.misura.avatarPiccolo} decorativo />
+        )
+      }
     >
-      {inColonna ? null : (
-        <Avatar nome={cliente.nome} misura={tema.misura.avatarPiccolo} decorativo />
-      )}
       <View
         style={{
-          flex: 1,
-          minWidth: 0,
           flexDirection: inColonna ? 'column' : 'row',
           flexWrap: inColonna ? 'nowrap' : 'wrap',
           alignItems: inColonna ? 'stretch' : 'center',
@@ -247,8 +224,7 @@ const RigaCliente = memo(function RigaCliente({
           </Testo>
         ) : null}
       </View>
-      {inColonna ? null : <Icona nome="avanti" colore="testoSecondario" decorativa />}
-    </Pressable>
+    </Riga>
   );
 });
 

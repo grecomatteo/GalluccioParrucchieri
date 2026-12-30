@@ -299,7 +299,7 @@ describe('Salone → Carta fedeltà', () => {
     await screen.findByText(/^Nessun cliente/);
     anteprima.mockReturnValue({ data: null, error: { code: '42501', message: 'rotto' } });
     await premiSalva();
-    expect(await screen.findByTestId('conseguenze-carta')).toHaveTextContent(/^Non riesco/);
+    expect(await screen.findByTestId('conseguenze-carta')).toHaveTextContent(/^Non riusciamo/);
   });
 
   it('se i premi nati non sono quelli confermati lo dice e resta sulla pagina', async () => {
@@ -385,7 +385,7 @@ describe('Salone → Carta fedeltà', () => {
     anteprima.mockReturnValue({ data: null, error: { code: '42501', message: 'rotto' } });
     await apri();
     await timbri('8');
-    expect(await screen.findByText(/Non riesco a contare i clienti/)).toBeOnTheScreen();
+    expect(await screen.findByText(/Non riusciamo a contare i clienti/)).toBeOnTheScreen();
     await premiSalva();
     await fireEvent.press(await screen.findByTestId('conferma-carta'));
     await waitFor(() => expect(salva).toHaveBeenCalledTimes(1));

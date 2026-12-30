@@ -6,7 +6,7 @@ import { TitoloPagina } from '@/components/titolo-pagina';
 export default function ProvaAggiorna() {
   return (
     <>
-      <TitoloPagina titolo="Prova di Aggiorna l'app" />
+      <TitoloPagina titolo="Prova di Aggiorna l’app" />
       <AggiornaApp store="https://play.google.com/store" telefono="tel:+390810000000" />
     </>
   );

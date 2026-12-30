@@ -4,20 +4,25 @@
 import { useState, type ReactNode } from 'react';
 import { Linking, View } from 'react-native';
 
-import { Avatar, AvatarSkeleton, ingombroAvatar } from '@/components/avatar';
+import { AvatarSkeleton } from '@/components/avatar';
 import { AvvisoInLinea } from '@/components/avviso';
+import { AzioneTesto } from '@/components/azione-testo';
+import { Card } from '@/components/card';
 import { CartaFedelta } from '@/components/carta-fedelta';
 import { fraseSconto } from '@/components/carta-fedelta/testi';
+import { ErroreSezione } from '@/components/errore-sezione';
 import { PannelloCorrezione, type DaCorreggere } from '@/components/fine-giornata/domanda-presenza';
-import { ErroreSezione, Sezione } from '@/components/home/sezione';
+import { EsitoPagina } from '@/components/intestazione/esito';
+import { IntestazionePersona } from '@/components/intestazione/persona';
 import { SchermataModulo } from '@/components/modulo';
 import { Pillola } from '@/components/pillola';
 import { Pulsante } from '@/components/pulsante';
 import { GruppoRighe, RigaDiElenco } from '@/components/riga';
+import { Sezione } from '@/components/sezione';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { RigaAzioni, TesseraAzione } from '@/components/tessera/azione';
 import { Testata } from '@/components/testata';
-import { Testo, Titolo } from '@/components/testo';
+import { Testo } from '@/components/testo';
 import { useRegoleCarta } from '@/lib/carta';
 import {
   collegamentiCliente,
@@ -39,6 +44,7 @@ import {
 import { useMinuto } from '@/lib/gestionale/adesso';
 import { giornoNelSalone } from '@/lib/gestionale/giorni';
 import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
+import { nomeIntero as conSpazioFermo } from '@/lib/nome-intero';
 import { telefonoLeggibile, useSalone } from '@/lib/salone';
 import { tema, useFinestra } from '@/theme';
 import { useInColonna } from '@/theme/scala-sito';
@@ -49,7 +55,7 @@ import { PannelloPremio, PannelloTimbri, type AzionePremio } from './pannelli-ca
 import { PannelloSenzaCarta } from './senza-carta';
 
 export type PropsSchedaCliente = {
-  /** L'id dell'indirizzo già controllato; null se non è un uuid ("Non lo trovo"). */
+  /** L'id dell'indirizzo già controllato; null se non è un uuid ("Cliente non trovato"). */
   id: string | null;
   attiva: boolean;
   onIndietro: () => void;
@@ -101,7 +107,7 @@ export function SchedaCliente({
         <ClienteNonTrovato onIndietro={onIndietro} />
       ) : pronta ? (
         <View style={{ gap: tema.spazio.traGruppi }}>
-          <Intestazione scheda={scheda} fuso={fuso} />
+          <TestaScheda scheda={scheda} fuso={fuso} />
           {soloLettura ? (
             <AvvisoInLinea tipo="informazione">
               Senza rete la scheda si può solo guardare.
@@ -145,32 +151,28 @@ export function SchedaCliente({
 
 export function ClienteNonTrovato({ onIndietro }: { onIndietro: () => void }) {
   return (
-    <View style={{ gap: tema.spazio.m }} testID="cliente-non-trovato">
-      <Titolo livello="m">Non lo trovo.</Titolo>
-      <Testo colore="testoSecondario">Questo cliente non c’è, o ha eliminato il suo account.</Testo>
-      <Pulsante titolo="Torna indietro" variante="secondario" onPress={onIndietro} />
-    </View>
+    <EsitoPagina
+      testID="cliente-non-trovato"
+      titolo="Cliente non trovato."
+      azione={{ titolo: 'Torna indietro', onPress: onIndietro }}
+    >
+      Questo cliente non c’è, o ha eliminato il suo account.
+    </EsitoPagina>
   );
 }
 
-function Intestazione({ scheda, fuso }: { scheda: Scheda; fuso: string }) {
+function TestaScheda({ scheda, fuso }: { scheda: Scheda; fuso: string }) {
   const nome = nomeIntero(scheda);
   const { larghezza } = useFinestra();
   const colonne = useColonneClienti();
   // In due colonne il titolo ha solo la sua: il resto della finestra è già occupato.
   const fuori = colonne && larghezza !== null ? larghezza - colonne.scheda : 0;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: tema.spazio.m }}>
-      <Avatar nome={nome} decorativo />
-      <View style={{ flex: 1, minWidth: 0, gap: tema.spazio.xxs }}>
-        <Titolo livello="m" accanto={fuori + ingombroAvatar() + tema.spazio.m}>
-          {nome}
-        </Titolo>
-        <Testo stile="secondario" testID="scheda-riga">
-          {rigaScheda(scheda, fuso)}
-        </Testo>
-      </View>
-    </View>
+    <IntestazionePersona nome={nome} fuori={fuori}>
+      <Testo stile="secondario" testID="scheda-riga">
+        {rigaScheda(scheda, fuso)}
+      </Testo>
+    </IntestazionePersona>
   );
 }
 
@@ -225,7 +227,9 @@ function Riquadri({ scheda, fuso, adesso }: { scheda: Scheda; fuso: string; ades
       <Riquadro
         nome="Prossimo"
         valore={prossimo ? quandoScheda(prossimo.inizio, fuso, adesso, true) : 'Nessuno'}
-        sotto={prossimo ? `${prossimo.servizio} con ${prossimo.barbiere}` : undefined}
+        sotto={
+          prossimo ? `${prossimo.servizio} con ${conSpazioFermo(prossimo.barbiere)}` : undefined
+        }
         largo
         testID="riquadro-prossimo"
       />
@@ -254,27 +258,17 @@ function Riquadro({
 }) {
   const inColonna = useInColonna();
   return (
-    <View
-      accessible
-      accessibilityLabel={[`${nome}: ${valore}`, sotto].filter(Boolean).join(', ')}
+    <Card
+      etichetta={[`${nome}: ${valore}`, sotto].filter(Boolean).join(', ')}
       testID={testID}
-      style={{
-        flexGrow: 1,
-        flexBasis: largo || inColonna ? '100%' : tema.misura.tesseraIcona * 2,
-        gap: tema.spazio.xxs,
-        padding: tema.spazio.m,
-        borderRadius: tema.raggio.card,
-        borderWidth: 1,
-        borderColor: tema.colori.bordo,
-        backgroundColor: tema.colori.superficie,
-      }}
+      style={{ flexGrow: 1, flexBasis: largo || inColonna ? '100%' : tema.misura.tesseraIcona * 2 }}
     >
       <Testo stile="secondario">{nome}</Testo>
       <Testo stile="riga" cifreFisse>
         {valore}
       </Testo>
       {sotto ? <Testo stile="secondario">{sotto}</Testo> : null}
-    </View>
+    </Card>
   );
 }
 
@@ -322,6 +316,19 @@ function CartaEStorico({
       </AvvisoInLinea>
     ) : null;
   const daUsare = carta?.pronti[0];
+  const conQr = daUsare !== undefined && scheda.tipo === 'app';
+  const usaLoSconto = {
+    titolo: 'Usa lo sconto senza codice',
+    onPress: () =>
+      daUsare && apriPannello({ tipo: 'premio', premio: { azione: 'usa', premio: daUsare } }),
+    testID: 'usa-premio',
+  };
+  const timbri = {
+    titolo: daUsare ? 'Togli timbri' : 'Aggiungi o togli timbri',
+    onPress: () => apriPannello({ tipo: 'timbri' }),
+    testID: 'muovi-timbri',
+  };
+  const scritta = { colore: 'oro', aFilo: 'sinistra' } as const;
 
   return (
     <>
@@ -334,7 +341,8 @@ function CartaEStorico({
           </Testo>
         )}
         {avviso('carta')}
-        {daUsare && scheda.tipo === 'app' ? (
+        {/* Un pulsante solo, il passo di tutti i giorni; il resto sono azioni scritte. */}
+        {conQr ? (
           <Pulsante
             titolo={conFotocamera ? 'Leggi il suo QR' : 'Scrivi il codice'}
             variante="secondario"
@@ -342,36 +350,24 @@ function CartaEStorico({
             onPress={onLeggiQr}
             testID="leggi-qr-scheda"
           />
+        ) : daUsare ? (
+          <Pulsante {...usaLoSconto} variante="secondario" disattivato={soloLettura} />
+        ) : carta ? (
+          <Pulsante {...timbri} variante="secondario" disattivato={soloLettura} />
         ) : null}
-        {daUsare ? (
-          <Pulsante
-            titolo="Usa lo sconto senza codice"
-            variante="secondario"
-            disattivato={soloLettura}
-            onPress={() =>
-              apriPannello({ tipo: 'premio', premio: { azione: 'usa', premio: daUsare } })
-            }
-            testID="usa-premio"
-          />
-        ) : null}
-        {carta ? (
-          <Pulsante
-            titolo={daUsare ? 'Togli timbri' : 'Aggiungi o togli timbri'}
-            variante="secondario"
-            disattivato={soloLettura}
-            onPress={() => apriPannello({ tipo: 'timbri' })}
-            testID="muovi-timbri"
-          />
-        ) : null}
-        {scheda.tipo === 'senza_app' ? (
-          <Pulsante
-            titolo={carta ? 'Non vuole la carta' : 'Ridai la carta'}
-            variante="secondario"
-            disattivato={soloLettura}
-            onPress={() => apriPannello({ tipo: 'senza-carta', carta })}
-            testID="cambia-senza-carta"
-          />
-        ) : null}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: tema.spazio.l }}>
+          {conQr ? <AzioneTesto {...usaLoSconto} {...scritta} disattivata={soloLettura} /> : null}
+          {daUsare ? <AzioneTesto {...timbri} {...scritta} disattivata={soloLettura} /> : null}
+          {scheda.tipo === 'senza_app' ? (
+            <AzioneTesto
+              {...scritta}
+              titolo={carta ? 'Non vuole la carta' : 'Ridai la carta'}
+              disattivata={soloLettura}
+              onPress={() => apriPannello({ tipo: 'senza-carta', carta })}
+              testID="cambia-senza-carta"
+            />
+          ) : null}
+        </View>
       </Sezione>
       <Storia
         id={scheda.id}

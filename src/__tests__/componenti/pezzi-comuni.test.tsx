@@ -1,0 +1,205 @@
+// I pezzi con cui si compongono le pagine: riquadro, righe, intestazione, sezione, pulsante a icona,
+// tessera con la foto. Qui si prova quello che ogni pagina dà per scontato.
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet, Text } from 'react-native';
+
+import { Card } from '@/components/card';
+import { TesseraFoto } from '@/components/foto/tessera';
+import { Intestazione } from '@/components/intestazione';
+import { EsitoPagina } from '@/components/intestazione/esito';
+import { Pillola } from '@/components/pillola';
+import { PulsanteIcona } from '@/components/pulsante-icona';
+import { Riga } from '@/components/riga';
+import { RigaDoppia } from '@/components/riga/doppia';
+import { Sezione } from '@/components/sezione';
+import { tema } from '@/theme';
+
+const nascosti = { includeHiddenElements: true };
+const stileDi = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style);
+
+describe('Card', () => {
+  it('ferma non è un pulsante; con un nome si legge tutta insieme', async () => {
+    await render(
+      <>
+        <Card testID="ferma">
+          <Text>Uno</Text>
+        </Card>
+        <Card etichetta="Due di due">
+          <Text>Due</Text>
+        </Card>
+      </>,
+    );
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.getByTestId('ferma').props.accessible).toBeUndefined();
+    expect(screen.getByLabelText('Due di due').props.accessible).toBe(true);
+  });
+
+  it('che si tocca è un pulsante con il suo nome', async () => {
+    const tocco = jest.fn();
+    await render(
+      <Card onPress={tocco} etichetta="Apri">
+        <Text>Uno</Text>
+      </Card>,
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Apri' }));
+    expect(tocco).toHaveBeenCalledTimes(1);
+  });
+
+  it('chi la usa decide la disposizione, non il fondo e il filo', async () => {
+    await render(
+      <Card testID="card" filo="oro" forma="riga" spazio="stretto" style={{ gap: tema.spazio.m }}>
+        <Text>Uno</Text>
+      </Card>,
+    );
+    expect(stileDi('card')).toMatchObject({
+      padding: tema.spazio.s,
+      gap: tema.spazio.m,
+      borderRadius: tema.raggio.riga,
+      borderColor: tema.colori.oro,
+      backgroundColor: tema.colori.superficie,
+    });
+  });
+});
+
+describe('Riga', () => {
+  it('accanto a un comando non c’è la freccia, e i due si toccano da soli', async () => {
+    const apri = jest.fn();
+    const tieni = jest.fn();
+    await render(
+      <Riga
+        etichetta="Martedì 15"
+        onPress={apri}
+        comando={<Pillola titolo="Tieni" onPress={tieni} />}
+      >
+        <Text>Martedì 15</Text>
+      </Riga>,
+    );
+    expect(screen.queryByTestId('icona-avanti', nascosti)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Tieni' }));
+    expect(apri).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Martedì 15' }));
+    expect([apri.mock.calls.length, tieni.mock.calls.length]).toEqual([1, 1]);
+  });
+
+  it('spenta o in corso non si tocca', async () => {
+    const tocco = jest.fn();
+    await render(
+      <>
+        <Riga etichetta="Spenta" spenta onPress={tocco}>
+          <Text>Spenta</Text>
+        </Riga>
+        <Riga etichetta="In corso" inCorso onPress={tocco}>
+          <Text>In corso</Text>
+        </Riga>
+      </>,
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Spenta' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'In corso' }));
+    expect(tocco).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'In corso' })).toBeBusy();
+  });
+
+  it('RigaDoppia si legge come un pezzo solo', async () => {
+    await render(
+      <RigaDoppia
+        etichetta="Durata: 30 min"
+        sinistra={<Text>Durata</Text>}
+        destra={<Text>30</Text>}
+      />,
+    );
+    expect(screen.getByLabelText('Durata: 30 min').props.accessible).toBe(true);
+  });
+});
+
+describe('Intestazione e Sezione', () => {
+  it('un testo semplice è la frase sotto il titolo; il titolo abbreviato si legge per esteso', async () => {
+    await render(
+      <Intestazione titolo="Gio 10 dic." etichetta="Giovedì 10 dicembre">
+        Sei appuntamenti
+      </Intestazione>,
+    );
+    expect(screen.getByRole('header', { name: 'Giovedì 10 dicembre' })).toBeOnTheScreen();
+    expect(screen.getByText('Sei appuntamenti')).toHaveStyle({
+      color: tema.colori.testoSecondario,
+    });
+  });
+
+  it('la pagina che finisce lì ha un solo pulsante', async () => {
+    const torna = jest.fn();
+    await render(
+      <EsitoPagina
+        titolo="Cliente non trovato."
+        azione={{ titolo: 'Torna ai clienti', onPress: torna }}
+      >
+        Forse è stato tolto.
+      </EsitoPagina>,
+    );
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+    await fireEvent.press(screen.getByRole('button', { name: 'Torna ai clienti' }));
+    expect(torna).toHaveBeenCalled();
+  });
+
+  it('la sezione è un’intestazione, e la sua azione dice di cosa', async () => {
+    const tutti = jest.fn();
+    await render(
+      <Sezione
+        titolo="I nostri lavori"
+        azione={{ titolo: 'Vedi tutti', etichetta: 'Tutti i lavori', onPress: tutti }}
+      >
+        <Text>Foto</Text>
+      </Sezione>,
+    );
+    expect(screen.getByRole('header', { name: 'I nostri lavori' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Tutti i lavori' }));
+    expect(tutti).toHaveBeenCalled();
+  });
+});
+
+describe('PulsanteIcona', () => {
+  it('ha il nome e 44 punti; spento resta al suo posto e non si tocca', async () => {
+    const tocco = jest.fn();
+    await render(<PulsanteIcona icona="avanti" etichetta="Giorno dopo" spento onPress={tocco} />);
+    const pulsante = screen.getByRole('button', { name: 'Giorno dopo' });
+    expect(pulsante).toBeDisabled();
+    expect(StyleSheet.flatten(pulsante.props.style)).toMatchObject({
+      width: tema.misura.areaToccabileMinima,
+      height: tema.misura.areaToccabileMinima,
+    });
+    await fireEvent.press(pulsante);
+    expect(tocco).not.toHaveBeenCalled();
+  });
+});
+
+describe('TesseraFoto', () => {
+  it('mostra chi l’ha fatta e se è nascosta', async () => {
+    const tocco = jest.fn();
+    await render(
+      <TesseraFoto
+        foto="a.jpg"
+        lato={100}
+        scritta="Luigi G."
+        nascosta
+        etichetta="Sfumatura di Luigi G., nascosta"
+        onPress={tocco}
+        testID="foto"
+      />,
+    );
+    expect(screen.getByText('Luigi G.')).toBeOnTheScreen();
+    expect(screen.getByText('Nascosto')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByLabelText('Sfumatura di Luigi G., nascosta'));
+    expect(tocco).toHaveBeenCalled();
+  });
+
+  it('senza scritte c’è solo la foto', async () => {
+    await render(
+      <TesseraFoto
+        foto="a.jpg"
+        lato={100}
+        etichetta="Una foto"
+        onPress={jest.fn()}
+        testID="foto"
+      />,
+    );
+    expect(screen.queryByText('Nascosto')).toBeNull();
+  });
+});

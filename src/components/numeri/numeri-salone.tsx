@@ -7,12 +7,13 @@ import { View } from 'react-native';
 
 import { useAnnuncioSuIphone } from '@/components/accessibilita/annuncio';
 import { AvvisoInLinea } from '@/components/avviso';
-import { Freccia } from '@/components/freccia';
-import { ErroreSezione } from '@/components/home/sezione';
+import { ErroreSezione } from '@/components/errore-sezione';
+import { PulsanteIcona } from '@/components/pulsante-icona';
 import { GruppoRighe, RigaDiElenco } from '@/components/riga';
 import { Segmenti, type Segmento } from '@/components/segmenti';
+import { Sezione } from '@/components/sezione';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Testo, Titoletto } from '@/components/testo';
+import { Testo } from '@/components/testo';
 import {
   clientiNuoviGonfi,
   confiniPeriodo,
@@ -30,7 +31,7 @@ import { tema, useLarghezza } from '@/theme';
 import { useFinestraPiccola, useInColonna } from '@/theme/scala-sito';
 
 import { BarreAColonne, BarreOrizzontali, type Barra } from './barre';
-import { TesseraNumero } from './tessera-numero';
+import { TesseraNumero } from '@/components/tessera-numero';
 
 const viste: readonly Segmento<PeriodoNumeri>[] = [
   { valore: 'settimana', titolo: 'Settimana' },
@@ -86,18 +87,18 @@ export function Numeri({ oggi, fuso, attiva }: PropsNumeri) {
             {titolo}
           </Testo>
           <View style={{ flexDirection: 'row' }}>
-            <Freccia
+            <PulsanteIcona
               icona="indietro"
               etichetta={`${nomi[periodo]} prima`}
               onPress={() => sposta(-1)}
-              spenta={primoGiorno === null || dal <= primoGiorno}
+              spento={primoGiorno === null || dal <= primoGiorno}
               testID="numeri-prima"
             />
-            <Freccia
+            <PulsanteIcona
               icona="avanti"
               etichetta={`${nomi[periodo]} dopo`}
               onPress={() => sposta(1)}
-              spenta={al >= oggi}
+              spento={al >= oggi}
               testID="numeri-dopo"
             />
           </View>
@@ -238,10 +239,9 @@ function Contenuto({ numeri, periodo, dal }: PropsContenuto) {
 
 function Gruppo({ titolo, children }: { titolo: string; children: React.ReactNode }) {
   return (
-    <View style={{ gap: tema.spazio.dentroUnGruppo }}>
-      <Titoletto>{titolo}</Titoletto>
+    <Sezione misura="gruppo" titolo={titolo}>
       {children}
-    </View>
+    </Sezione>
   );
 }
 

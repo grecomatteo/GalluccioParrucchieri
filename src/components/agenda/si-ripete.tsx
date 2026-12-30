@@ -5,8 +5,8 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { ErroreSezione } from '@/components/errore-sezione';
 import { GruppoScelte } from '@/components/gruppo-scelte';
-import { ErroreSezione } from '@/components/home/sezione';
 import {
   confrontaDate,
   MiniCalendario,
@@ -16,8 +16,10 @@ import {
 import { leggiData, testoData } from '@/components/mini-calendario/mese';
 import { Pillola } from '@/components/pillola';
 import { RigaSelezionabile } from '@/components/riga-selezionabile';
+import { RigaDoppia } from '@/components/riga/doppia';
+import { Sezione } from '@/components/sezione';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Testo, Titoletto } from '@/components/testo';
+import { Testo } from '@/components/testo';
 import {
   cadenze,
   finoMassimo,
@@ -133,8 +135,7 @@ export function ProssimeDate({ lettura, barbiere, ora, anno }: PropsProssimeDate
   const [tutte, setTutte] = useState(false);
   const a = lettura.data;
   return (
-    <View style={{ gap: tema.spazio.s }} testID="prossime-date">
-      <Titoletto>Le prossime date</Titoletto>
+    <Sezione misura="gruppo" titolo="Le prossime date" testID="prossime-date">
       {lettura.isError && !a ? (
         <ErroreSezione onRiprova={() => void lettura.refetch()} testID="anteprima-errore" />
       ) : !a ? (
@@ -159,38 +160,31 @@ export function ProssimeDate({ lettura, barbiere, ora, anno }: PropsProssimeDate
               const esito = testoEsito(d, barbiere);
               const quando = `${testoGiornoBreve(d.giorno, anno)}, ${ora}`;
               return (
-                <View
+                <RigaDoppia
                   key={d.giorno}
-                  accessible
-                  accessibilityLabel={`${quando}: ${esito.testo}`}
+                  etichetta={`${quando}: ${esito.testo}`}
                   testID={`data-${d.giorno}`}
-                  style={{
-                    flexDirection: 'row',
-                    flexWrap: 'wrap',
-                    justifyContent: 'space-between',
-                    columnGap: tema.spazio.m,
-                    rowGap: tema.spazio.xxs,
-                    paddingVertical: tema.spazio.s,
-                    borderBottomWidth: i < righe.length - 1 ? 1 : 0,
-                    borderBottomColor: tema.colori.bordo,
-                  }}
-                >
-                  <Testo stile="riga" cifreFisse>
-                    {quando}
-                  </Testo>
-                  <Testo
-                    stile="secondario"
-                    colore={
-                      esito.tono === 'libero'
-                        ? 'testoSecondario'
-                        : esito.tono === 'avviso'
-                          ? 'oro'
-                          : 'testo'
-                    }
-                  >
-                    {esito.testo}
-                  </Testo>
-                </View>
+                  separatore={i < righe.length - 1}
+                  sinistra={
+                    <Testo stile="riga" cifreFisse>
+                      {quando}
+                    </Testo>
+                  }
+                  destra={
+                    <Testo
+                      stile="secondario"
+                      colore={
+                        esito.tono === 'libero'
+                          ? 'testoSecondario'
+                          : esito.tono === 'avviso'
+                            ? 'oro'
+                            : 'testo'
+                      }
+                    >
+                      {esito.testo}
+                    </Testo>
+                  }
+                />
               );
             })}
           </View>
@@ -204,6 +198,6 @@ export function ProssimeDate({ lettura, barbiere, ora, anno }: PropsProssimeDate
           ) : null}
         </View>
       )}
-    </View>
+    </Sezione>
   );
 }

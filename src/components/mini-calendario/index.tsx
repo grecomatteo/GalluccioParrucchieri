@@ -12,7 +12,7 @@ import {
 
 import { spazioSuSito } from '@/components/accessibilita';
 import { GruppoScelte } from '@/components/gruppo-scelte';
-import { Icona } from '@/components/icona';
+import { PulsanteIcona } from '@/components/pulsante-icona';
 import { Testo } from '@/components/testo';
 import { nomeGiorno, nomeMese, type Giorno } from '@/lib/salone/fuso';
 import { tema } from '@/theme';
@@ -105,12 +105,12 @@ export function MiniCalendario({
         >
           {titolo}
         </Testo>
-        <FrecciaMese
+        <PulsanteIcona
           icona="indietro"
           etichetta="Mese precedente"
           onPress={() => onCambiaMese(meseVicino(mese, -1))}
         />
-        <FrecciaMese
+        <PulsanteIcona
           icona="avanti"
           etichetta="Mese successivo"
           onPress={() => onCambiaMese(meseVicino(mese, 1))}
@@ -211,34 +211,6 @@ function CellaGiorno({
       >
         {String(data.giorno)}
       </Testo>
-    </Pressable>
-  );
-}
-
-function FrecciaMese({
-  icona,
-  etichetta,
-  onPress,
-}: {
-  icona: 'indietro' | 'avanti';
-  etichetta: string;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={etichetta}
-      style={({ pressed }) => ({
-        width: tema.misura.areaToccabileMinima,
-        height: tema.misura.areaToccabileMinima,
-        borderRadius: tema.raggio.controllo,
-        alignItems: 'center',
-        justifyContent: 'center',
-        opacity: pressed ? tema.opacita.premuto : 1,
-      })}
-    >
-      <Icona nome={icona} colore="testoSecondario" decorativa />
     </Pressable>
   );
 }

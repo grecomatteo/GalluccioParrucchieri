@@ -51,7 +51,6 @@ function TestataSalone({ back, sopra }: NativeStackHeaderProps & { sopra?: Sopra
       altrimenti="/salone"
       onIndietro={mancaQuellaSopra ? () => router.replace(sopra.rotta) : undefined}
       gestionale
-      larghezza={tema.larghezza.lettura - tema.spazio.margineSchermata * 2}
     />
   );
 }

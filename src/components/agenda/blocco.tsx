@@ -2,6 +2,7 @@
 // l'altezza (minuti × quarto); qui si sceglie il colore dallo stato e quante righe ci stanno.
 // Alto abbastanza per due righe: nome, poi "9:30 · Taglio". Più basso: tutto su una riga.
 import { memo } from 'react';
+// eslint-disable-next-line no-restricted-imports -- il blocco dell'agenda: posto e altezza li dà l'orario
 import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { spazioSuSito } from '@/components/accessibilita';

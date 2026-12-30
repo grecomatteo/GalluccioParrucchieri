@@ -10,6 +10,7 @@ import { AvvisoInLinea } from '@/components/avviso';
 import { Campo } from '@/components/campo';
 import { CartaFedelta } from '@/components/carta-fedelta';
 import { contaTimbri, fraseSconto } from '@/components/carta-fedelta/testi';
+import { Intestazione } from '@/components/intestazione';
 import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
 import {
@@ -18,8 +19,9 @@ import {
   useModuloImpostazioni,
   type ConfigModulo,
 } from '@/components/salone/modulo-impostazioni';
+import { Sezione } from '@/components/sezione';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Testo, Titoletto, Titolo } from '@/components/testo';
+import { Testo } from '@/components/testo';
 import { TestoVivo } from '@/components/testo/vivo';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import {
@@ -57,7 +59,7 @@ const larghezzaCarta = 240;
 const timbriDiProva = 3;
 
 const contoNonRiuscito =
-  'Non riesco a contare i clienti. Chi ha già abbastanza timbri riceve subito lo sconto, e i timbri in più si perdono.';
+  'Non riusciamo a contare i clienti. Chi ha già abbastanza timbri riceve subito lo sconto, e i timbri in più si perdono.';
 
 export default function CartaSalone() {
   return (
@@ -121,15 +123,11 @@ function Modulo({ iniziali, rileggi }: PropsModulo) {
 
   return (
     <PaginaImpostazioni avviso={avviso} inCorso={inCorso} onSalva={salvaOChiedi}>
-      <View style={{ gap: tema.spazio.xs }}>
-        <Titolo livello="m">Carta fedeltà.</Titolo>
-        <Testo colore="testoSecondario">
-          Un taglio fatto, un timbro. A carta piena il cliente ha uno sconto da usare in salone.
-        </Testo>
-      </View>
+      <Intestazione titolo="Carta fedeltà.">
+        Un taglio fatto, un timbro. A carta piena il cliente ha uno sconto da usare in salone.
+      </Intestazione>
 
-      <View style={{ gap: tema.spazio.s }} testID="anteprima-carta">
-        <Titoletto>Come la vede il cliente</Titoletto>
+      <Sezione misura="gruppo" titolo="Come la vede il cliente" testID="anteprima-carta">
         <CartaFedelta
           larghezza={larghezzaCarta}
           nome="Mario Rossi"
@@ -142,51 +140,53 @@ function Modulo({ iniziali, rileggi }: PropsModulo) {
         <Testo>
           {`Con ${contaTimbri(carta.timbri)}: ${fraseSconto({ sconto: carta.sconto, testo: carta.premio })}`}
         </Testo>
-      </View>
+      </Sezione>
 
-      <Titoletto>Lo sconto</Titoletto>
-      <Campo {...numero('timbri')} etichetta="Timbri per riempire la carta" />
-      {/* L'avviso si annuncia da solo allo screen reader, anche quando il conto arriva dopo. */}
-      {abbassati && conseguenze ? (
-        <AvvisoInLinea tipo="informazione">{conseguenze}</AvvisoInLinea>
-      ) : null}
-      {abbassati && !conseguenze ? contando : null}
-      {alzati ? (
-        <AvvisoInLinea tipo="informazione">
-          Gli sconti già pronti restano. Chi sta riempiendo la carta tiene i suoi timbri e deve
-          arrivare al numero nuovo.
-        </AvvisoInLinea>
-      ) : null}
-      <Campo {...numero('sconto')} etichetta="Sconto, in percentuale" />
-      <Campo
-        {...numero('premio')}
-        etichetta="Su cosa vale lo sconto"
-        keyboardType="default"
-        autoComplete="off"
-        placeholder="su un prodotto a scelta"
-        aiuto="Scrivi “a scelta”: uno sconto su un prodotto solo segue altre regole."
-      />
-      {premioCambiato ? (
-        <AvvisoInLinea tipo="informazione">
-          Vale per gli sconti che nascono da adesso: quelli già pronti restano com’erano.
-        </AvvisoInLinea>
-      ) : null}
+      <Sezione misura="gruppo" titolo="Lo sconto" campi>
+        <Campo {...numero('timbri')} etichetta="Timbri per riempire la carta" />
+        {/* L'avviso si annuncia da solo allo screen reader, anche quando il conto arriva dopo. */}
+        {abbassati && conseguenze ? (
+          <AvvisoInLinea tipo="informazione">{conseguenze}</AvvisoInLinea>
+        ) : null}
+        {abbassati && !conseguenze ? contando : null}
+        {alzati ? (
+          <AvvisoInLinea tipo="informazione">
+            Gli sconti già pronti restano. Chi sta riempiendo la carta tiene i suoi timbri e deve
+            arrivare al numero nuovo.
+          </AvvisoInLinea>
+        ) : null}
+        <Campo {...numero('sconto')} etichetta="Sconto, in percentuale" />
+        <Campo
+          {...numero('premio')}
+          etichetta="Su cosa vale lo sconto"
+          keyboardType="default"
+          autoComplete="off"
+          placeholder="su un prodotto a scelta"
+          aiuto="Scrivi “a scelta”: uno sconto su un prodotto solo segue altre regole."
+        />
+        {premioCambiato ? (
+          <AvvisoInLinea tipo="informazione">
+            Vale per gli sconti che nascono da adesso: quelli già pronti restano com’erano.
+          </AvvisoInLinea>
+        ) : null}
+      </Sezione>
 
-      <Titoletto>Fine giornata</Titoletto>
-      <Campo
-        {...numero('giorniConferma')}
-        etichetta="Per quanti giorni i barbieri possono confermare"
-        aiuto="Dopo, chi è venuto e chi no lo cambi solo tu."
-      />
-      <Campo
-        {...numero('oraPromemoria')}
-        etichetta="A che ora ricordarti di confermare"
-        keyboardType="numbers-and-punctuation"
-        placeholder="19:30"
-        returnKeyType="done"
-        onSubmitEditing={salvaOChiedi}
-        aiuto="Se l’ultimo appuntamento finisce più tardi, il promemoria aspetta. Lo spegni da “Il mio account”."
-      />
+      <Sezione misura="gruppo" titolo="Fine giornata" campi>
+        <Campo
+          {...numero('giorniConferma')}
+          etichetta="Per quanti giorni i barbieri possono confermare"
+          aiuto="Dopo, chi è venuto e chi no lo cambi solo tu."
+        />
+        <Campo
+          {...numero('oraPromemoria')}
+          etichetta="A che ora ricordarti di confermare"
+          keyboardType="numbers-and-punctuation"
+          placeholder="19:30"
+          returnKeyType="done"
+          onSubmitEditing={salvaOChiedi}
+          aiuto="Se l’ultimo appuntamento finisce più tardi, il promemoria aspetta. Lo spegni da “Il mio account”."
+        />
+      </Sezione>
 
       <PannelloDalBasso
         visibile={conferma}

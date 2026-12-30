@@ -196,10 +196,10 @@ describe('griglia', () => {
     await apri(<FotoDeiLavori />);
     expect(await screen.findByText('2 foto')).toBeOnTheScreen();
     expect(
-      screen.getByRole('button', { name: 'Sfumature, Andrea, 12 dicembre 2026' }),
+      screen.getByRole('link', { name: 'Sfumature, Andrea, 12 dicembre 2026' }),
     ).toBeOnTheScreen();
     expect(
-      screen.getByRole('button', { name: 'Sfumature, 12 dicembre 2026, nascosto' }),
+      screen.getByRole('link', { name: 'Sfumature, 12 dicembre 2026, nascosto' }),
     ).toBeOnTheScreen();
     await tocca('tessera-aggiungi');
     expect(router.push).toHaveBeenCalledWith('/salone/foto/nuova');

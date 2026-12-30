@@ -330,7 +330,7 @@ describe('agenda, vista Giorno', () => {
     // Il segnaposto della lettura di ieri non vale per oggi.
     mockLettura = () => ({ data: agendaDel('2026-12-09'), isError: false, refetch: jest.fn() });
     await renderRouter(rotte, { initialUrl: '/agenda' });
-    expect(screen.getByLabelText("Caricamento dell'agenda")).toBeOnTheScreen();
+    expect(screen.getByLabelText('Caricamento dell’agenda')).toBeOnTheScreen();
     expect(screen.queryByTestId('blocco-a1')).toBeNull();
   });
 
@@ -591,7 +591,7 @@ describe('agenda, vista Settimana', () => {
       refetch: jest.fn(),
     });
     await renderRouter(rotte, { initialUrl: '/agenda?vista=settimana' });
-    expect(screen.getByLabelText("Caricamento dell'agenda")).toBeOnTheScreen();
+    expect(screen.getByLabelText('Caricamento dell’agenda')).toBeOnTheScreen();
   });
 
   it('una settimana senza orari né appuntamenti del barbiere lo dice', async () => {
@@ -716,7 +716,7 @@ describe('agenda, vista Elenco', () => {
       refetch: jest.fn(),
     });
     await renderRouter(rotte, { initialUrl: '/agenda?vista=elenco&filtro=annullati' });
-    expect(screen.getByLabelText("Caricamento dell'elenco")).toBeOnTheScreen();
+    expect(screen.getByLabelText('Caricamento dell’elenco')).toBeOnTheScreen();
     expect(screen.queryByTestId('elenco-x1')).toBeNull();
   });
 

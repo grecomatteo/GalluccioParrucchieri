@@ -8,8 +8,9 @@ import { Foto } from '@/components/foto';
 import { GruppoScelte } from '@/components/gruppo-scelte';
 import { Icona } from '@/components/icona';
 import { Pillola } from '@/components/pillola';
+import { Sezione } from '@/components/sezione';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Testo, Titoletto } from '@/components/testo';
+import { Testo } from '@/components/testo';
 import type { StatoInvio } from '@/lib/gestionale';
 import { tema } from '@/theme';
 
@@ -30,11 +31,12 @@ export function Anteprima({
   descrizione: string;
 }) {
   const { width, height } = useWindowDimensions();
-  const spazio = Math.min(width, tema.larghezza.lettura) - 2 * tema.spazio.margineSchermata;
+  const spazio =
+    Math.min(width, tema.larghezza.letturaConMargini) - 2 * tema.spazio.margineSchermata;
   const alta = Math.max(tema.misura.avatarGrande * 2, height / 2);
   if (preparando) {
     return (
-      <GruppoSkeleton etichetta="Preparo la foto">
+      <GruppoSkeleton etichetta="Preparazione della foto">
         <View testID="foto-in-preparazione">
           <Skeleton altezza={Math.min(alta, spazio)} raggio="riga" />
         </View>
@@ -108,11 +110,10 @@ export function Domanda({
   children: ReactNode;
 }) {
   return (
-    <View style={{ gap: tema.spazio.s }}>
-      <Titoletto>{titolo}</Titoletto>
+    <Sezione misura="gruppo" titolo={titolo}>
       {children}
       {errore ? <AvvisoInLinea tipo="errore">{errore}</AvvisoInLinea> : null}
-    </View>
+    </Sezione>
   );
 }
 

@@ -10,16 +10,17 @@ import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Platform, View } from 'react-native';
 
-import { Avatar, AvatarSkeleton } from '@/components/avatar';
+import { AvatarSkeleton } from '@/components/avatar';
 import { AvvisoInLinea } from '@/components/avviso';
-import { Sezione } from '@/components/home/sezione';
 import { Interruttore } from '@/components/interruttore';
+import { IntestazionePersona } from '@/components/intestazione/persona';
 import { StatoDelTelefono } from '@/components/notifiche/stato-telefono';
 import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
 import { GruppoRighe, RigaDiElenco } from '@/components/riga';
+import { Sezione } from '@/components/sezione';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Testo, Titolo } from '@/components/testo';
+import { Testo } from '@/components/testo';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import { eliminaAccount, type Esito } from '@/lib/accesso/azioni';
 import { telefoniDi } from '@/lib/accesso/secondo-fattore';
@@ -106,7 +107,7 @@ export default function IlMioAccount() {
       <TitoloPagina titolo="Il mio account" />
       <ColonnaGestionale testID="account-staff">
         {profilo.data === undefined && !profilo.isError ? (
-          <GruppoSkeleton etichetta="Caricamento dell'account">
+          <GruppoSkeleton etichetta="Caricamento dell’account">
             <View style={{ gap: tema.spazio.m }}>
               <AvatarSkeleton />
               <View style={{ gap: tema.spazio.xs }}>
@@ -117,16 +118,10 @@ export default function IlMioAccount() {
           </GruppoSkeleton>
         ) : (
           // Se il profilo non si legge resta l'email: le azioni sotto funzionano lo stesso.
-          // Il nome sta sotto l'avatar, su tutta la larghezza: "Galluccio" con il testo al
-          // massimo non sta accanto all'avatar senza spezzarsi.
-          <View style={{ gap: tema.spazio.m }}>
-            <Avatar nome={nome} selezionato decorativo />
-            <View style={{ gap: tema.spazio.xxs }}>
-              <Titolo livello="m">{nome}</Titolo>
-              {ruolo.stato === 'staff' ? <Testo>{nomeRuolo(ruolo.ruolo)}</Testo> : null}
-              {email && email !== nome ? <Testo colore="testoSecondario">{email}</Testo> : null}
-            </View>
-          </View>
+          <IntestazionePersona nome={nome} io>
+            {ruolo.stato === 'staff' ? <Testo>{nomeRuolo(ruolo.ruolo)}</Testo> : null}
+            {email && email !== nome ? <Testo colore="testoSecondario">{email}</Testo> : null}
+          </IntestazionePersona>
         )}
 
         {ruolo.stato === 'staff' && dati ? (
@@ -143,7 +138,9 @@ export default function IlMioAccount() {
           />
           <RigaDiElenco
             titolo="Scarica i miei dati"
-            sottotitolo={scarico ? 'Preparo il file…' : 'Un file con i tuoi dati salvati nell’app'}
+            sottotitolo={
+              scarico ? 'Prepariamo il file…' : 'Un file con i tuoi dati salvati nell’app'
+            }
             icona="scarica"
             onPress={() => void scarica()}
             inCorso={scarico}
@@ -167,7 +164,7 @@ export default function IlMioAccount() {
           <GruppoRighe>
             <RigaDiElenco
               // Nel titolo, non sotto: la riga non cresce e quel che segue non si sposta sotto il dito.
-              titolo={inCorso === 'esci' ? 'Esco…' : 'Esci'}
+              titolo={inCorso === 'esci' ? 'Usciamo…' : 'Esci'}
               inCorso={inCorso !== null}
               icona="esci"
               onPress={() => void esegui('esci', () => esciDalDispositivo(supabase()))}
@@ -176,7 +173,7 @@ export default function IlMioAccount() {
             />
           </GruppoRighe>
           <Pulsante
-            titolo="Elimina l'account"
+            titolo="Elimina l’account"
             variante="pericolo"
             onPress={() => setConferma(true)}
             disattivato={inCorso !== null}
@@ -187,13 +184,13 @@ export default function IlMioAccount() {
         <PannelloDalBasso
           visibile={conferma}
           onChiudi={() => inCorso === null && setConferma(false)}
-          titolo="Eliminare l'account?"
+          titolo="Eliminare l’account?"
         >
           <View style={{ gap: tema.spazio.m }}>
             <Testo colore="testoSecondario">
               Cancelliamo il tuo account e i tuoi dati personali, annulliamo i tuoi appuntamenti
-              personali futuri e togliamo il tuo accesso al gestionale. L&apos;agenda del salone
-              resta com&apos;è. Non si può tornare indietro.
+              personali futuri e togliamo il tuo accesso al gestionale. L’agenda del salone resta
+              com’è. Non si può tornare indietro.
             </Testo>
             <Pulsante
               titolo="Sì, elimina il mio account"

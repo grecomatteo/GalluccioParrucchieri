@@ -186,8 +186,8 @@ describe('griglia', () => {
     backend();
     await apri(<VetrinaDelSalone />);
     expect(await screen.findByText('3 prodotti')).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: /^Cera opaca, 14\s€, Capelli$/ })).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: /^Olio.*nascosto$/ })).toBeOnTheScreen();
+    expect(screen.getByRole('link', { name: /^Cera opaca, 14\s€, Capelli$/ })).toBeOnTheScreen();
+    expect(screen.getByRole('link', { name: /^Olio.*nascosto$/ })).toBeOnTheScreen();
     await tocca('tessera-aggiungi');
     expect(router.push).toHaveBeenCalledWith('/salone/vetrina/nuovo');
     await tocca('apri-ordine');

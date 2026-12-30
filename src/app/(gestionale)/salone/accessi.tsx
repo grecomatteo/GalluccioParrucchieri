@@ -6,11 +6,11 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
-import { ErroreSezione } from '@/components/home/sezione';
+import { ErroreSezione } from '@/components/errore-sezione';
+import { Intestazione } from '@/components/intestazione';
 import { Pulsante } from '@/components/pulsante';
 import { GruppoRighe, RigaDiElenco } from '@/components/riga';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Testo, Titolo } from '@/components/testo';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import {
   descrizioneCodice,
@@ -34,13 +34,10 @@ export default function ChiPuoEntrare() {
       <TitoloPagina titolo="Chi può entrare" />
       <SoloProprietario>
         <ColonnaGestionale testID="accessi">
-          <View style={{ gap: tema.spazio.xs }}>
-            <Titolo livello="m">Chi può entrare.</Titolo>
-            <Testo colore="testoSecondario">
-              Per dare l’accesso a un barbiere: si registra nell’app come un cliente e conferma
-              l’email, poi tu scrivi qui la sua email.
-            </Testo>
-          </View>
+          <Intestazione titolo="Chi può entrare.">
+            Per dare l’accesso a un barbiere: si registra nell’app come un cliente e conferma
+            l’email, poi tu scrivi qui la sua email.
+          </Intestazione>
           <Elenco />
         </ColonnaGestionale>
       </SoloProprietario>

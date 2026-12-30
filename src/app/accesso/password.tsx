@@ -8,14 +8,15 @@ import { AvvisoInLinea } from '@/components/avviso';
 import { AzioneTesto } from '@/components/azione-testo';
 import { Campo, type RiferimentoCampo } from '@/components/campo';
 import { CampoCodice, cifreCodice } from '@/components/campo-codice';
+import { Intestazione } from '@/components/intestazione';
 import { SchermataModulo } from '@/components/modulo';
 import { Pulsante } from '@/components/pulsante';
 import { RichiestaCodice } from '@/components/secondo-fattore/richiesta';
 import { Testata } from '@/components/testata';
+import { Testo } from '@/components/testo';
 import { TitoloPagina } from '@/components/titolo-pagina';
-import { Testo, Titolo } from '@/components/testo';
-import { cambiaPassword, recuperaPassword, verificaCodiceRecupero } from '@/lib/accesso/azioni';
 import { durataCodiceMinuti, useAttesa } from '@/lib/accesso/attesa';
+import { cambiaPassword, recuperaPassword, verificaCodiceRecupero } from '@/lib/accesso/azioni';
 import {
   dimenticaEmailPassata,
   emailPassataAllaRegistrazione,
@@ -25,8 +26,8 @@ import { telefoniDaChiedere, type TelefonoDeiCodici } from '@/lib/accesso/second
 import { accessoDopoLaFine } from '@/lib/accesso/uscita';
 import { validaEmail, validaPassword } from '@/lib/accesso/validazione';
 import { useEsciDallAccesso } from '@/lib/navigazione/dopo-accesso';
-import { metadatiNascosti } from '@/lib/navigazione/metadati';
 import { tornaIndietro } from '@/lib/navigazione/indietro';
+import { metadatiNascosti } from '@/lib/navigazione/metadati';
 
 // Nell'HTML statico: titolo e niente motori di ricerca (src/lib/navigazione/metadati.ts).
 export function generateMetadata() {
@@ -161,10 +162,9 @@ export default function PasswordDimenticata() {
         }
       >
         {testata}
-        <Titolo livello="l">Password dimenticata?</Titolo>
+        <Intestazione titolo="Password dimenticata?" livello="l" />
         <Testo stile="secondario">
-          Scrivi l&apos;email del tuo account: ti mandiamo un codice per scegliere una password
-          nuova.
+          Scrivi l’email del tuo account: ti mandiamo un codice per scegliere una password nuova.
         </Testo>
         <Campo
           etichetta="Email"
@@ -194,7 +194,7 @@ export default function PasswordDimenticata() {
       piede={<Pulsante titolo="Salva la nuova password" onPress={salva} inCaricamento={inCorso} />}
     >
       {testata}
-      <Titolo livello="l">Nuova password.</Titolo>
+      <Intestazione titolo="Nuova password." livello="l" />
       {codiceVerificato ? null : (
         <>
           <Testo stile="secondario">
@@ -233,7 +233,7 @@ export default function PasswordDimenticata() {
         onSubmitEditing={salva}
       />
       {codiceVerificato ? null : (
-        <AzioneTesto titolo="Usa un'altra email" onPress={cambiaEmail} disattivata={inCorso} />
+        <AzioneTesto titolo="Usa un’altra email" onPress={cambiaEmail} disattivata={inCorso} />
       )}
     </SchermataModulo>
   );

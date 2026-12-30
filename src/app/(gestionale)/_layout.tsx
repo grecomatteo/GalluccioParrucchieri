@@ -5,7 +5,7 @@
 import { Tabs } from 'expo-router/js-tabs';
 import { View } from 'react-native';
 
-import { ErroreSezione } from '@/components/home/sezione';
+import { ErroreSezione } from '@/components/errore-sezione';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { schedaSottoIlMenu } from '@/lib/navigazione/area-principale';
 import { ColonnaGestionale } from '@/lib/navigazione/colonna-gestionale';

@@ -11,14 +11,18 @@ import { View } from 'react-native';
 import { AvvisoInLinea } from '@/components/avviso';
 import { Campo, type RiferimentoCampo } from '@/components/campo';
 import { CampoPrezzo } from '@/components/campo-prezzo';
+import { Card } from '@/components/card';
 import { Casella } from '@/components/casella';
-import { ErroreSezione } from '@/components/home/sezione';
+import { ErroreSezione } from '@/components/errore-sezione';
 import { Interruttore } from '@/components/interruttore';
+import { Intestazione } from '@/components/intestazione';
+import { ModuloGestionale } from '@/components/modulo/gestionale';
 import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
 import { CampoDurata, useLarghezzaRegolatore } from '@/components/regolatore';
+import { Sezione } from '@/components/sezione';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Testo, Titoletto, Titolo } from '@/components/testo';
+import { Testo } from '@/components/testo';
 import {
   erroreServizio,
   limitiServizio,
@@ -38,7 +42,7 @@ import {
 import { conPunto } from '@/lib/testi-comuni';
 import { tema } from '@/theme';
 
-import { Contenitore, testoSenzaReteServizi } from './elenco-servizi';
+import { testoSenzaReteServizi } from './elenco-servizi';
 
 const elencoServizi = '/salone/servizi';
 
@@ -47,9 +51,9 @@ export function ModuloServizio({ id }: { id: string | null }) {
   const lettura = useServiziDelSalone();
   if (lettura.data === undefined) {
     return lettura.isError ? (
-      <Contenitore>
+      <ModuloGestionale>
         <ErroreSezione onRiprova={() => void lettura.refetch()} testID="errore-servizio" />
-      </Contenitore>
+      </ModuloGestionale>
     ) : (
       <ModuloSkeleton />
     );
@@ -187,8 +191,8 @@ function Modulo({
   const senzaBarbieri = valori.attivo && attivi.every((b) => !valori.barbieri.has(b.id));
 
   return (
-    <Contenitore
-      avviso={avviso}
+    <ModuloGestionale
+      inFondoQuando={avviso}
       piede={
         <Pulsante
           titolo={nuovo ? 'Aggiungi servizio' : 'Salva'}
@@ -199,14 +203,13 @@ function Modulo({
         />
       }
     >
-      <View style={{ gap: tema.spazio.xs }}>
-        <Titolo livello="m">{nuovo ? 'Nuovo servizio.' : conPunto(servizio.nome)}</Titolo>
+      <Intestazione titolo={nuovo ? 'Nuovo servizio.' : conPunto(servizio.nome)}>
         {nuovo ? (
           <Testo colore="testoSecondario">
             I clienti lo vedono appena lo aggiungi, alla fine dell’elenco.
           </Testo>
         ) : null}
-      </View>
+      </Intestazione>
 
       <Campo
         ref={campoNome}
@@ -256,13 +259,12 @@ function Modulo({
       />
 
       <View style={{ gap: tema.spazio.s }}>
-        <View style={{ gap: tema.spazio.xxs }}>
-          <Titoletto>Chi lo fa</Titoletto>
+        <Sezione misura="gruppo" titolo="Chi lo fa">
           <Testo stile="secondario">
             Se un barbiere ci mette di più o di meno, cambia solo la sua durata: il prezzo resta lo
             stesso.
           </Testo>
-        </View>
+        </Sezione>
         {attivi.length === 0 ? (
           <Testo colore="testoSecondario">
             Nessun barbiere attivo: aggiungine uno in Barbieri.
@@ -331,7 +333,7 @@ function Modulo({
           void salva(da, false);
         }}
       />
-    </Contenitore>
+    </ModuloGestionale>
   );
 }
 
@@ -359,19 +361,17 @@ function BarbiereDelServizio({
 }) {
   const larghezza = useLarghezzaRegolatore('durata');
   return (
-    <View
+    <Card
       testID={`barbiere-${barbiere.id}`}
+      filo={scelto ? 'scelta' : 'normale'}
+      forma="riga"
+      spazio="stretto"
       style={{
         flexDirection: 'row',
         flexWrap: 'wrap',
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: tema.spazio.s,
-        padding: tema.spazio.s,
-        borderRadius: tema.raggio.riga,
-        borderWidth: 1,
-        borderColor: scelto ? tema.colori.bordoForte : tema.colori.bordo,
-        backgroundColor: tema.colori.superficie,
       }}
     >
       <Casella
@@ -392,7 +392,7 @@ function BarbiereDelServizio({
           />
         </View>
       ) : null}
-    </View>
+    </Card>
   );
 }
 
@@ -486,7 +486,7 @@ function PannelloDelServizio({
 
 function ServizioNonTrovato() {
   return (
-    <Contenitore
+    <ModuloGestionale
       piede={
         <Pulsante
           titolo="Torna ai servizi"
@@ -495,20 +495,17 @@ function ServizioNonTrovato() {
         />
       }
     >
-      <View style={{ gap: tema.spazio.xs }} testID="servizio-non-trovato">
-        <Titolo livello="m">Servizio non trovato.</Titolo>
-        <Testo colore="testoSecondario">
-          Forse è stato eliminato da un altro dispositivo. Torna all’elenco per vedere i servizi di
-          adesso.
-        </Testo>
-      </View>
-    </Contenitore>
+      <Intestazione titolo="Servizio non trovato." testID="servizio-non-trovato">
+        Forse è stato eliminato da un altro dispositivo. Torna all’elenco per vedere i servizi di
+        adesso.
+      </Intestazione>
+    </ModuloGestionale>
   );
 }
 
 function ModuloSkeleton() {
   return (
-    <Contenitore soloTesto>
+    <ModuloGestionale soloTesto>
       <GruppoSkeleton etichetta="Caricamento del servizio">
         <View style={{ gap: tema.spazio.m }} testID="attesa-servizio">
           <Skeleton larghezza="50%" altezza={tema.spazio.xl} />
@@ -520,6 +517,6 @@ function ModuloSkeleton() {
           ))}
         </View>
       </GruppoSkeleton>
-    </Contenitore>
+    </ModuloGestionale>
   );
 }

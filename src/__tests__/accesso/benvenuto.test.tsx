@@ -1,5 +1,5 @@
 // Il benvenuto: modi di accesso secondo i provider accesi, sagome mentre arrivano, errori,
-// "Dai prima un'occhiata", informativa e termini. È anche la pagina a cui tornano Google e Apple:
+// "Dai prima un’occhiata", informativa e termini. È anche la pagina a cui tornano Google e Apple:
 // deve navigare una volta sola.
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Platform } from 'react-native';
@@ -93,7 +93,7 @@ describe('modi di accesso', () => {
   it('con Google e Apple spenti sul server mostra solo l’email', async () => {
     await render(<Benvenuto />);
 
-    expect(pulsante("Continua con l'email")).toBeOnTheScreen();
+    expect(pulsante('Continua con l’email')).toBeOnTheScreen();
     expect(pulsante('Continua con Apple')).toBeNull();
     expect(pulsante('Continua con Google')).toBeNull();
   });
@@ -106,7 +106,7 @@ describe('modi di accesso', () => {
       .getAllByRole('button')
       .map((elemento) => elemento.props.accessibilityLabel as string | undefined)
       .filter((nome) => nome?.startsWith('Continua'));
-    expect(nomi).toEqual(['Continua con Apple', 'Continua con Google', "Continua con l'email"]);
+    expect(nomi).toEqual(['Continua con Apple', 'Continua con Google', 'Continua con l’email']);
   });
 
   it('mentre arrivano i provider mostra le sagome dei pulsanti, non i pulsanti', async () => {
@@ -116,7 +116,7 @@ describe('modi di accesso', () => {
     expect(
       screen.getByRole('progressbar', { name: 'Caricamento dei modi di accesso' }),
     ).toBeTruthy();
-    expect(pulsante("Continua con l'email")).toBeNull();
+    expect(pulsante('Continua con l’email')).toBeNull();
   });
 
   it('mentre legge la sessione mostra le sagome', async () => {
@@ -130,7 +130,7 @@ describe('modi di accesso', () => {
     const { router } = jest.requireMock('expo-router');
     await render(<Benvenuto />);
 
-    await fireEvent.press(pulsante("Continua con l'email")!);
+    await fireEvent.press(pulsante('Continua con l’email')!);
 
     expect(router.push).toHaveBeenCalledWith('/accesso/email');
   });
@@ -145,13 +145,13 @@ describe('modi di accesso', () => {
 
     const pressione = fireEvent.press(pulsante('Continua con Google')!);
 
-    await waitFor(() => expect(pulsante("Continua con l'email")).toBeDisabled());
+    await waitFor(() => expect(pulsante('Continua con l’email')).toBeDisabled());
     expect(accediConProvider).toHaveBeenCalledWith('google');
     expect(pulsante('Continua con Apple')).toBeDisabled();
     expect(pulsante('Continua con Google')).toBeDisabled();
     finisci({ ok: true });
     await pressione;
-    await waitFor(() => expect(pulsante("Continua con l'email")).toBeEnabled());
+    await waitFor(() => expect(pulsante('Continua con l’email')).toBeEnabled());
   });
 
   it('Apple sul sito e su Android passa dal provider', async () => {
@@ -211,15 +211,15 @@ describe('modi di accesso', () => {
     await render(<Benvenuto />);
 
     expect(screen.getByText(/Backend non configurato/)).toBeOnTheScreen();
-    expect(pulsante("Continua con l'email")).toBeNull();
+    expect(pulsante('Continua con l’email')).toBeNull();
   });
 });
 
 describe('senza account', () => {
-  it('"Dai prima un\'occhiata" va alla Home e dimentica la scheda protetta toccata', async () => {
+  it('"Dai prima un’occhiata" va alla Home e dimentica la scheda protetta toccata', async () => {
     await render(<Benvenuto />);
 
-    await fireEvent.press(pulsante("Dai prima un'occhiata")!);
+    await fireEvent.press(pulsante('Dai prima un’occhiata')!);
 
     expect(dimenticaRitorno).toHaveBeenCalled();
     expect(vaiDopoAccesso).toHaveBeenCalled();

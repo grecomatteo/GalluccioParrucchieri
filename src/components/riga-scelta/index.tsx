@@ -2,16 +2,14 @@
 // l'icona, sopra il nome della scelta piccolo ("Servizio"), sotto il valore grande ("Taglio ·
 // 30 min · 18 €") o, se manca, "Scegli" in grigio; a destra la freccia. Si tocca per aprire il
 // pannello con le scelte. Spenta (`motivo`) dice perché non si può ancora scegliere.
-import { Pressable, View, type PressableStateCallbackType } from 'react-native';
+import { View } from 'react-native';
 
-import { spazioSuSito } from '@/components/accessibilita';
 import { Icona, type NomeIcona } from '@/components/icona';
+import { Riga } from '@/components/riga';
 import { Skeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
 import { tema } from '@/theme';
 import { useFinestraStrettissima } from '@/theme/scala-sito';
-
-type StatoPressione = PressableStateCallbackType & { hovered?: boolean };
 
 /** Il riquadro dell'icona: quadrato, alto come un avatar piccolo. */
 const riquadro = tema.misura.avatarPiccolo;
@@ -47,57 +45,34 @@ export function RigaScelta({
   const testo = valore ?? (spenta ? motivo : 'Scegli');
   const nomeIntero = spenta && valore ? `${nome}: ${valore}. ${motivo}` : `${nome}: ${testo}`;
   return (
-    <Pressable
+    <Riga
       testID={testID}
-      onPress={spenta ? undefined : onPress}
-      onKeyDown={spenta ? undefined : spazioSuSito(onPress)}
-      disabled={spenta}
-      accessibilityRole="button"
-      accessibilityLabel={nomeIntero}
-      accessibilityHint={spenta ? undefined : 'Apre le scelte'}
-      aria-disabled={spenta}
-      style={(stato: StatoPressione) => [
-        {
-          flexDirection: inColonna ? 'column' : 'row',
-          alignItems: inColonna ? 'flex-start' : 'center',
-          gap: inColonna ? tema.spazio.xs : tema.spazio.m,
-          minHeight: tema.misura.areaToccabileMinima,
-          paddingVertical: tema.spazio.s,
-          borderBottomWidth: separatore ? 1 : 0,
-          borderBottomColor: tema.colori.bordo,
-        },
-        // Sul sito il passaggio del mouse schiarisce il fondo, non il testo (contrasto AA).
-        !spenta &&
-          stato.hovered && {
-            backgroundColor: tema.colori.superficieAlta,
+      etichetta={nomeIntero}
+      suggerimento="Apre le scelte"
+      onPress={onPress}
+      spenta={spenta}
+      separatore={separatore}
+      inColonna={inColonna}
+      inizio={
+        <View
+          style={{
+            width: riquadro,
+            height: riquadro,
             borderRadius: tema.raggio.controllo,
-          },
-        !spenta && stato.pressed && { opacity: tema.opacita.premuto },
-        spenta && { opacity: tema.opacita.disattivato },
-      ]}
+            backgroundColor: tema.colori.superficie,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Icona nome={icona} colore="oro" decorativa />
+        </View>
+      }
     >
-      <View
-        style={{
-          width: riquadro,
-          height: riquadro,
-          borderRadius: tema.raggio.controllo,
-          backgroundColor: tema.colori.superficie,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <Icona nome={icona} colore="oro" decorativa />
-      </View>
-      <View
-        style={{ ...(inColonna ? { alignSelf: 'stretch' } : { flex: 1 }), gap: tema.spazio.xxs }}
-      >
-        <Testo stile="secondario">{nome}</Testo>
-        <Testo stile="riga" colore={valore && !spenta ? 'testo' : 'testoSecondario'}>
-          {testo}
-        </Testo>
-      </View>
-      {spenta || inColonna ? null : <Icona nome="avanti" colore="testoSecondario" decorativa />}
-    </Pressable>
+      <Testo stile="secondario">{nome}</Testo>
+      <Testo stile="riga" colore={valore && !spenta ? 'testo' : 'testoSecondario'}>
+        {testo}
+      </Testo>
+    </Riga>
   );
 }
 
