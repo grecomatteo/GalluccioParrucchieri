@@ -362,6 +362,22 @@ describe('agenda, vista Giorno', () => {
     expect(screen.getByText('0 appuntamenti')).toBeOnTheScreen();
   });
 
+  it('di un giorno passato non dice quanti ne ha fatti un barbiere solo', async () => {
+    // Telefono: la colonna di Dario. Domani il conteggio c'è, ieri no.
+    await renderRouter(rotte, { initialUrl: '/agenda?giorno=2026-12-11' });
+    expect(screen.getByText(/^\d+ appuntament[io]$/)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('agenda-oggi'));
+    await fireEvent.press(screen.getByTestId('agenda-indietro'));
+    expect(screen.getByRole('header', { name: 'Mercoledì 9 dicembre' })).toBeOnTheScreen();
+    expect(screen.queryByText(/^\d+ appuntament[io]$/)).toBeNull();
+  });
+
+  it('su schermo largo un giorno passato conta il salone, non le colonne', async () => {
+    mockFascia.mockReturnValue('media');
+    await renderRouter(rotte, { initialUrl: '/agenda?giorno=2026-12-09' });
+    expect(screen.getAllByText(/^\d+ appuntament[io]$/)).toHaveLength(1);
+  });
+
   it('su schermo largo, con tutte le colonne, conta gli appuntamenti di tutti', async () => {
     mockFascia.mockReturnValue('media');
     await renderRouter(rotte, { initialUrl: '/agenda' });
@@ -557,7 +573,13 @@ describe('agenda, vista Settimana', () => {
     expect(screen.getByRole('header', { name: '7 – 13 dicembre' })).toBeOnTheScreen();
     expect(screen.getByRole('tab', { name: 'Settimana' })).toBeSelected();
     // Solo Dario, solo i giorni in cui lavora: martedì, giovedì e sabato.
-    expect(screen.getByText('Questa settimana, 3 appuntamenti')).toBeOnTheScreen();
+    // Il totale della settimana sarebbe di un barbiere solo: non si dice. Dei giorni passati nemmeno
+    // quello del giorno; da oggi in poi sì, serve a dividersi i clienti (art. 4, T5-10).
+    expect(screen.queryByText(/Questa settimana|3 appuntamenti/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Martedì 8 dicembre' })).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: 'Sabato 12 dicembre, 1 appuntamento' }),
+    ).toBeOnTheScreen();
     expect(screen.getByRole('radio', { name: 'Dario' })).toBeChecked();
     expect(screen.getByTestId('settimana-giorno-2026-12-08')).toBeOnTheScreen();
     expect(screen.queryByTestId('settimana-giorno-2026-12-09')).toBeNull();

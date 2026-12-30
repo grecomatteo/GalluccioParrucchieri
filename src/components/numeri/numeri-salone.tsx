@@ -1,6 +1,6 @@
 // Numeri del salone (schermata 47): settimana, mese o anno, anche passati, con il confronto a
-// parità di tempo trascorso. Solo conteggi. Per barbiere si vede solo quanti appuntamenti
-// (T5-10): mancati e clienti nuovi per persona sarebbero una misura del lavoro.
+// parità di tempo trascorso. Solo conteggi, e del salone intero: quanto ha lavorato ogni barbiere
+// non si mostra e il database non lo manda (T5-10, art. 4 dello Statuto dei lavoratori).
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -132,7 +132,7 @@ type PropsContenuto = {
 };
 
 function Contenuto({ numeri, periodo, dal }: PropsContenuto) {
-  const { totali: t, confronto, nelTempo, perBarbiere, perServizio, primoGiorno } = numeri;
+  const { totali: t, confronto, nelTempo, perServizio, primoGiorno } = numeri;
   const prima = confronto?.totali;
   const inColonna = useInColonna();
   // Due tessere per riga su un telefono piccolo spezzavano "1.748" e "Appuntamenti".
@@ -217,9 +217,6 @@ function Contenuto({ numeri, periodo, dal }: PropsContenuto) {
             ) : (
               <BarreOrizzontali barre={barreNelTempo} testID="numeri-barre" />
             )}
-          </Gruppo>
-          <Gruppo titolo="Per barbiere">
-            <BarreOrizzontali barre={perBarbiere} testID="numeri-barbieri" />
           </Gruppo>
           <Gruppo titolo="Servizi più richiesti">
             <BarreOrizzontali

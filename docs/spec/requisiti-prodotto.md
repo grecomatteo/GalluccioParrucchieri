@@ -190,7 +190,7 @@ L'agenda si aggiorna da sola quando un cliente prenota o disdice.
 - **Carta fedeltà:** numero di timbri, premio, testo.
 - **Foto dei lavori:** si scatta o si sceglie dalla galleria, foto o video fino a 30 secondi; si indica chi l'ha fatto e che taglio è; si segna che il cliente è d'accordo a comparire, altrimenti non si pubblica (F1-15).
 - **Vetrina:** foto, nome, descrizione breve, prezzo, reparto, visibile o no.
-- **Numeri del salone:** per settimana, mese o anno: appuntamenti, clienti nuovi, non venuti, carte completate; per giorno della settimana, per barbiere e per servizio. Nessun importo.
+- **Numeri del salone:** per settimana, mese o anno: appuntamenti, clienti nuovi, non venuti, carte completate; per giorno della settimana e per servizio. Nessun importo e niente per singolo barbiere (T5-10).
 - **Contatti e mappa:** indirizzo, telefono, WhatsApp, Instagram.
 - **Chi può entrare:** elenco di chi ha un ruolo; il proprietario lo dà e lo toglie.
 

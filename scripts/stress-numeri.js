@@ -1,4 +1,4 @@
-// Prova di robustezza dei numeri del salone (migrazione 0087, T5-10), chiamata da scripts/stress-db.js:
+// Prova di robustezza dei numeri del salone (migrazioni 0087 e 0108, T5-10), chiamata da scripts/stress-db.js:
 // il proprietario li rilegge di continuo mentre si confermano le giornate, poi i tempi con 30.000
 // appuntamenti in due anni. I casi rari (cambio dell'ora, 31 marzo, periodi vuoti) sono in pgTAP.
 'use strict';
@@ -41,11 +41,11 @@ analyze public.appuntamenti; analyze public.profili;`;
 
 const somma = (righe) => righe.reduce((tot, r) => tot + r.appuntamenti, 0);
 
-/** Ogni lettura è una fotografia sola: i quattro modi di contare danno lo stesso totale. */
+/** Ogni lettura è una fotografia sola: i modi di contare danno lo stesso totale. */
 function torna(n) {
   const t = n.totali;
   return (
-    [n.per_giorno ?? n.per_mese, n.per_barbiere, n.per_servizio].every(
+    [n.per_giorno ?? n.per_mese, n.per_servizio].every(
       (gruppo) => somma(gruppo) === t.appuntamenti,
     ) && t.svolti + t.mancati + t.da_confermare <= t.appuntamenti
   );

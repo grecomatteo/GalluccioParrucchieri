@@ -68,7 +68,7 @@ describe('lettura', () => {
     ['un conteggio che manca', rispostaNumeri({ totali: { appuntamenti: 3 } })],
     [
       'un conteggio negativo',
-      rispostaNumeri({ per_barbiere: [{ nome: 'Luigi', appuntamenti: -1 }] }),
+      rispostaNumeri({ per_servizio: [{ nome: 'Taglio', appuntamenti: -1 }] }),
     ],
     ['sei giorni', rispostaNumeri({ per_giorno: [] })],
     ['un confronto senza date', rispostaNumeri({ confronto: { totali: {} } })],

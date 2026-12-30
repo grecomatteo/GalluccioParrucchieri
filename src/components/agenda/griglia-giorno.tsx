@@ -46,6 +46,8 @@ export type PropsGrigliaGiorno = {
   barbieri?: readonly string[];
   /** Il giorno è oggi nel fuso del salone: linea dell'ora e "libero alle". */
   oggi: boolean;
+  /** Il giorno è già passato: sotto i nomi non si conta (vedi `riassunto`). */
+  passato?: boolean;
   /** Schermata in primo piano: solo allora gira l'orologio. */
   attiva: boolean;
   /** Nome del barbiere sopra ogni colonna (colonne affiancate, non sul telefono in verticale). */
@@ -63,6 +65,7 @@ export function GrigliaGiorno({
   giorno,
   barbieri,
   oggi,
+  passato = false,
   attiva,
   intestazioni,
   vuota = null,
@@ -84,7 +87,11 @@ export function GrigliaGiorno({
       onSpazio={onSpazio}
       intestazioni={
         intestazioni ? (
-          <Intestazioni colonne={griglia.colonne} oggi={oggi} fuso={agenda.fuso} />
+          <Intestazioni
+            colonne={griglia.colonne}
+            quando={oggi ? 'oggi' : passato ? 'passato' : 'futuro'}
+            fuso={agenda.fuso}
+          />
         ) : null
       }
     />
@@ -96,7 +103,7 @@ export type PropsGrigliaSettimana = {
   barbiere: string;
   /** I sette giorni della settimana; va memorizzato da chi lo passa. */
   giorni: readonly string[];
-  /** Oggi nel fuso del salone, se è nella settimana: linea dell'ora e "libero alle". */
+  /** Oggi nel fuso del salone, anche fuori dalla settimana: linea dell'ora, "libero alle" e conteggi. */
   oggi: string | null;
   attiva: boolean;
   /** Tocco sull'intestazione di un giorno: apre la vista "Giorno". */
@@ -240,13 +247,15 @@ function CorpoGriglia({
   );
 }
 
+type Quando = 'passato' | 'oggi' | 'futuro';
+
 function Intestazioni({
   colonne,
-  oggi,
+  quando,
   fuso,
 }: {
   colonne: ColonnaGriglia[];
-  oggi: boolean;
+  quando: Quando;
   fuso: string;
 }) {
   const scala = useScalaTesto();
@@ -264,25 +273,33 @@ function Intestazioni({
           <Testo stile="pulsante" numberOfLines={1} accessibilityRole="header">
             {c.barbiere.nome}
           </Testo>
-          <Testo stile="bloccoDettaglio" colore="testoSecondario" numberOfLines={2}>
-            {riassunto(c, oggi, fuso)}
-          </Testo>
+          {quando === 'passato' ? null : (
+            <Testo stile="bloccoDettaglio" colore="testoSecondario" numberOfLines={2}>
+              {riassunto(c, quando, fuso)}
+            </Testo>
+          )}
         </View>
       ))}
     </View>
   );
 }
 
-/** "7 oggi · libero alle 16:00", "3 appuntamenti", "1 appuntamento". */
-export function riassunto(c: ColonnaGriglia, oggi: boolean, fuso: string): string {
-  if (!oggi) return `${c.quanti} ${c.quanti === 1 ? 'appuntamento' : 'appuntamenti'}`;
+/**
+ * "7 oggi · libero alle 16:00", "3 appuntamenti", "1 appuntamento". Oggi e nei giorni dopo il numero
+ * serve a dividersi i clienti; di un giorno passato direbbe solo quanto ha lavorato uno, e non si
+ * scrive (art. 4 dello Statuto dei lavoratori, T5-10).
+ */
+function riassunto(c: ColonnaGriglia, quando: Quando, fuso: string): string | null {
+  if (quando === 'passato') return null;
+  if (quando === 'futuro') return `${c.quanti} ${c.quanti === 1 ? 'appuntamento' : 'appuntamenti'}`;
   if (!c.libero) return `${c.quanti} oggi`;
   const p = partiNelFuso(c.libero, fuso);
   return `${c.quanti} oggi · libero ${alleOra(p.ore, p.minuti)}`;
 }
 
 /**
- * Sopra le colonne della settimana: "Mar 8" e "5 appuntamenti" (oggi in oro, con "libero alle").
+ * Sopra le colonne della settimana: "Mar 8" e, da oggi in poi, "5 appuntamenti" (oggi in oro, con
+ * "libero alle").
  * Ogni intestazione apre il suo giorno: dalla settimana si passa al dettaglio della giornata.
  */
 function IntestazioniGiorni({
@@ -308,14 +325,15 @@ function IntestazioniGiorni({
     >
       {colonne.map((c) => {
         const eOggi = c.giorno === oggi;
-        const testo = riassunto(c, eOggi, fuso);
+        const quando = eOggi ? 'oggi' : oggi !== null && c.giorno > oggi ? 'futuro' : 'passato';
+        const testo = riassunto(c, quando, fuso);
         return (
           <Pressable
             key={c.chiave}
             testID={`settimana-giorno-${c.giorno}`}
             onPress={() => onApri(c.giorno)}
             accessibilityRole="button"
-            accessibilityLabel={`${titoloGiorno(c.giorno)}${eOggi ? ', oggi' : ''}, ${testo}`}
+            accessibilityLabel={`${titoloGiorno(c.giorno)}${eOggi ? ', oggi' : ''}${testo ? `, ${testo}` : ''}`}
             accessibilityHint="Apre il giorno"
             style={({ pressed }) => ({
               flex: 1,
@@ -329,9 +347,11 @@ function IntestazioniGiorni({
             <Testo stile="pulsante" colore={eOggi ? 'oro' : 'testo'} numberOfLines={1}>
               {`${siglaGiorno(giornoSettimana(c.giorno))} ${numeroGiorno(c.giorno)}`}
             </Testo>
-            <Testo stile="bloccoDettaglio" colore="testoSecondario" numberOfLines={2}>
-              {testo}
-            </Testo>
+            {testo ? (
+              <Testo stile="bloccoDettaglio" colore="testoSecondario" numberOfLines={2}>
+                {testo}
+              </Testo>
+            ) : null}
           </Pressable>
         );
       })}

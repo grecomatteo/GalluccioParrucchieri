@@ -23,8 +23,8 @@ const scalaSuUnaRiga = 1.3;
 export type PropsTestataAgenda = {
   giorno: string;
   oggi: string | null;
-  /** Appuntamenti del giorno; `null` mentre si leggono, `undefined` se la lettura è fallita
-   * (nessun conteggio: l'errore è già nella sezione sotto). */
+  /** Appuntamenti del giorno; `null` mentre si leggono, `undefined` senza conteggio: la lettura è
+   * fallita (l'errore è già nella sezione sotto) o sarebbe il totale di un barbiere solo. */
   quanti: number | null | undefined;
   /** Il conteggio è di appuntamenti annullati ("2 annullati"). */
   annullati?: boolean;

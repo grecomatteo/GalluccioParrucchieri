@@ -182,7 +182,7 @@ Servono l'app installata (build di sviluppo) e il postino acceso, come in [notif
 - **Carta nel wallet del telefono**: più avanti.
 - **Listino ufficiale**: quello sul computer è indicativo (T3-01).
 - **Google e Apple** per entrare: quando ci sono gli account sviluppatore del salone.
-- **Conferma sullo sconto della carta** da chi segue la contabilità del salone (T4-09) e **informativa definitiva** (ST-09): prima della pubblicazione.
+- **Informativa definitiva** (ST-09): prima della pubblicazione. Lo sconto della carta è verificato (T4-09).
 
 ## 7. Come segnalare un problema
 

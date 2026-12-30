@@ -1,4 +1,4 @@
-// Le barre dei numeri del salone (DESIGN.md, "Barra di confronto"): in orizzontale per barbieri e
+// Le barre dei numeri del salone (DESIGN.md, "Barra di confronto"): in orizzontale per i
 // servizi, a colonne per i giorni della settimana e i mesi. Ogni barra ha il suo numero scritto e
 // si legge da sola con lo screen reader; la più alta è in oro, ma il colore non dice niente in più.
 import { View } from 'react-native';

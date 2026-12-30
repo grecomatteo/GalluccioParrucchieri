@@ -85,11 +85,18 @@ it('mostra le quattro tessere, le barre e con che cosa si confronta', async () =
   );
   // Ogni barra si legge da sola.
   expect(screen.getByLabelText('Sabato, 15 appuntamenti')).toBeOnTheScreen();
-  expect(screen.getByLabelText('Dario, 1 appuntamento')).toBeOnTheScreen();
   expect(screen.getByLabelText('Altri, 17 appuntamenti')).toBeOnTheScreen();
   expect(screen.queryByText('Barba')).toBeNull();
   expect(screen.getByText(/gli incassi non sono/)).toBeOnTheScreen();
   expect(richieste()).toEqual(['settimana 2026-12-21']);
+});
+
+it('non dice quanto ha lavorato ognuno, nemmeno se la risposta lo portasse (art. 4)', async () => {
+  campi = { per_barbiere: [{ barbiere_id: 'b2', nome: 'Dario', appuntamenti: 1, prima: 12 }] };
+  await apri();
+  await screen.findByTestId('numeri-appuntamenti');
+  expect(screen.queryByText('Per barbiere')).toBeNull();
+  expect(screen.queryByText('Dario')).toBeNull();
 });
 
 it.each([
@@ -168,7 +175,7 @@ it('un periodo vuoto lo dice, senza grafici a zero', async () => {
   const zero = Object.fromEntries(
     Object.keys(rispostaNumeri().totali as object).map((k) => [k, 0]),
   );
-  campi = { totali: zero, confronto: null, per_barbiere: [], per_servizio: [], primo_giorno: null };
+  campi = { totali: zero, confronto: null, per_servizio: [], primo_giorno: null };
   await apri();
   expect(await screen.findByText('Nessun appuntamento in questo periodo.')).toBeOnTheScreen();
   expect(screen.getByLabelText('0 non venuti')).toBeOnTheScreen();

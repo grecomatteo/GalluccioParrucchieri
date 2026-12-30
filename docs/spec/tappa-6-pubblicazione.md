@@ -29,7 +29,6 @@ Ogni fase ha un'uscita, scritta nei [criteri](#criteri-di-accettazione): la succ
 | Matteo                         | sceglie le proposte, rivede l'app, dà il sì a spese, server, invio agli store e apertura                        |
 | Luigi                          | conferma i dati veri, apre gli account degli store a nome del salone (ST-07), firma i documenti, prova l'agenda |
 | Barbieri                       | provano l'agenda prima dell'apertura e accendono il secondo fattore                                             |
-| Consulenti (conti, lavoro)     | rispondono alle poche domande che non possiamo chiudere noi ([elenco](#domande-ai-consulenti))                  |
 | Chi rivede l'app per gli store | installa, entra con un account di prova, guarda ogni parte                                                      |
 | Clienti                        | dall'apertura                                                                                                   |
 
@@ -126,11 +125,11 @@ Tutto ciò che dipende dal salone (nome legale, partita IVA, contatto) sta nel d
 
 ### Documenti del salone
 
-Non stanno nell'app, ma **senza non si apre**. Li prepariamo e li verifichiamo noi, sulle fonti ufficiali, perché il salone non ha un consulente per la privacy (Matteo, 28/12/2026); li firma Luigi, che come titolare ne risponde. È la nostra lettura delle regole, non un parere legale.
+Non stanno nell'app, ma **senza non si apre**. Li prepariamo e li verifichiamo noi, sulle fonti ufficiali, perché il salone non ha consulenti a cui chiedere (Matteo, 28 e 30/12/2026); li firma Luigi, che come titolare ne risponde. È la nostra lettura delle regole, non un parere legale.
 
 | Documento                                      | Perché                                                                                                                                                                                                                                                                         |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Informativa per lo staff                       | i barbieri usano un account e il proprietario vede quanti appuntamenti ha avuto ognuno (T3-08, T5-10)                                                                                                                                                                          |
+| Informativa per lo staff                       | i barbieri usano un account e il registro segna chi cambia un appuntamento (T3-08)                                                                                                                                                                                             |
 | Testo breve da tenere in salone                | per chi prenota a voce e finisce in agenda senza avere l'app (T3-06)                                                                                                                                                                                                           |
 | Foglio di permesso per le foto                 | lavori in cui si riconosce qualcuno; per i minorenni firmano i genitori (T5-08)                                                                                                                                                                                                |
 | Consenso scritto dei barbieri alle loro foto   | stesso motivo. Vale solo se possono dire di no senza conseguenze: il foglio lo dice, e l'alternativa sono le iniziali                                                                                                                                                          |
@@ -142,16 +141,9 @@ Non stanno nell'app, ma **senza non si apre**. Li prepariamo e li verifichiamo n
 | Accordi con i fornitori                        | art. 28: server, backup, Cloudflare, Sweego, Expo (elenco in [`produzione.md`](../guida/produzione.md))                                                                                                                                                                        |
 | Procedura in caso di violazione dei dati       | art. 33: il Garante va avvisato entro 72 ore, quindi si decide prima chi fa cosa                                                                                                                                                                                               |
 
-### Domande ai consulenti
+### Domande legali
 
-Una pagina sola, da girare così com'è. Finché non arriva la risposta resta la scelta più prudente, che è già nel codice.
-
-1. Conti: lo sconto della carta resta fuori dalle operazioni a premio? (T4-09; oggi: percentuale su un prodotto scelto dal cliente)
-2. Conti: i prodotti in vetrina con prezzo e quantità sono esposti nel modo giusto? (T5-09)
-3. Conti: il salone è una microimpresa? In quel caso le regole europee di accessibilità dei servizi non lo obbligano; l'app le segue comunque.
-4. Lavoro: per l'art. 4 dello Statuto dei lavoratori i numeri per barbiere (solo il conteggio degli appuntamenti), il registro delle modifiche e quello degli accessi chiedono un accordo o un'autorizzazione, o basta l'informativa allo staff? (T3-08)
-
-Alle domande sulla privacy rispondiamo noi: [risposte, fonti e punti non risolti](../guida/privacy-e-store.md#risposte-che-ci-siamo-dati-da-soli).
+Nessun consulente (Matteo, 28 e 30/12/2026): a tutte rispondiamo noi, sulle fonti ufficiali, scegliendo la strada più prudente; dove resta un margine è scritto. [Risposte, fonti e punti non risolti](../guida/privacy-e-store.md#risposte-che-ci-siamo-dati-da-soli) su privacy, lavoro dei barbieri (T3-08, T5-10), sconti (T4-09), prezzi in vetrina (T5-09) e accessibilità.
 
 ### Regole degli store
 
@@ -340,7 +332,7 @@ I clienti della vecchia app **non si importano**: basta portare chi ha un appunt
 
 - [ ] Report del controllo App Store, Google Play e GDPR, voce per voce, senza problemi aperti di gravità alta o media. Ciò che dipende dagli account è elencato a parte.
 - [ ] Informativa e termini completi; se manca un dato obbligatorio il controllo di rilascio fallisce.
-- [ ] I documenti del salone esistono in bozza, valutazione d'impatto compresa, e le domande ai consulenti sono partite.
+- [ ] I documenti del salone esistono in bozza, valutazione d'impatto compresa, e alle domande legali c'è una risposta con le fonti.
 - [ ] Per ogni account si sa quale versione dei termini ha accettato e quando.
 - [ ] Eliminare un account con la chiave di Apple mette in coda la revoca; con Apple irraggiungibile l'account sparisce lo stesso e la revoca si riprova; senza chiave l'app dice come fare a mano.
 - [ ] Con il secondo fattore obbligatorio, una sessione dello staff con la sola password riceve un rifiuto da **ogni** tabella e funzione del gestionale, provato nei test del database, calendari, notifiche, scarico ed eliminazione compresi.
@@ -361,7 +353,7 @@ I clienti della vecchia app **non si importano**: basta portare chi ha un appunt
 **Uscita dalla fase 4, versione 1.0.0**
 
 - [ ] Luigi ha riletto i dati veri. In produzione non c'è nessun dato di prova.
-- [ ] I documenti del salone sono firmati e le risposte dei consulenti sono entrate nell'app.
+- [ ] I documenti del salone sono firmati e coerenti con l'app pubblicata.
 - [ ] Il secondo fattore è obbligatorio e tutto lo staff lo ha acceso.
 - [ ] Tutti gli appuntamenti futuri della vecchia agenda sono nella nuova, contati e confrontati.
 - [ ] App scaricabile da App Store e Google Play, sito raggiungibile sul dominio del salone.
