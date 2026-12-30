@@ -120,10 +120,10 @@ module.exports = (h) => {
         await v.bottone('Password dimenticata?').click();
         await finche(() => v.dove() === '/accesso/password', 'si apre Password dimenticata');
         await v.campo('Email').fill(aiuto.email);
-        const prima = Date.now();
+        const vecchie = await h.giaArrivate(aiuto.email);
         await v.bottone('Mandami il codice').click();
         await v.campo('Nuova password').waitFor();
-        const cifre = await h.codice(aiuto.email, prima);
+        const cifre = await h.codice(aiuto.email, vecchie);
         await v.locator('input:visible').first().pressSequentially(cifre);
         await v.campo('Nuova password').fill('Rientrato-nel-giro-27');
         await v.bottone('Salva la nuova password').click();
@@ -290,10 +290,20 @@ where c.telefono_cifre = '${telefono}'`) === '2',
         verifica(anteprima.includes(titolo), "l'anteprima cambia mentre scrivi");
         await p.id('quando-subito').click();
         await p.id('salva-avviso').click();
-        await p.id('pannello-invia').waitFor();
         const conta = () => psql(`select count(*) from public.avvisi where titolo = '${titolo}'`);
+        const rifiuto = p.testo(/^A quest’ora no/);
+        await p.id('pannello-invia').or(rifiuto).first().waitFor();
+        const orario = psql(
+          "select (now() at time zone 'Europe/Rome')::time between '09:00' and '20:30'",
+        );
         verifica(conta() === '0', 'prima di partire chiede conferma');
-        await p.id('conferma-invia').click();
+        if (orario === 't') await p.id('conferma-invia').click();
+        else {
+          // Presto la mattina o la sera tardi l'app rifiuta e propone la prima ora buona.
+          verifica(await rifiuto.isVisible(), 'fuori orario non parte');
+          await p.testo(/^Programma per/).click();
+          await p.id('salva-avviso').click();
+        }
         await finche(() => conta() === '1', "l'avviso è salvato");
         // L'ora la decide il motore: lo si fa girare a mezzogiorno del giorno scelto.
         psql(`update public.avvisi set invia_il = (current_date + time '11:59') at time zone 'Europe/Rome' where titolo = '${titolo}';
