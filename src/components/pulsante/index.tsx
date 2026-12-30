@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, View, type StyleProp, type ViewStyle } fr
 
 import { Icona, type NomeIcona } from '@/components/icona';
 import { useDentroPannello } from '@/components/pannello/tono';
+import type { StatoPressione } from '@/components/stato-pressione';
 import { Testo } from '@/components/testo';
 import { scalaMassimaControlli } from '@/theme/scala-sito';
 import { tema, type NomeColore } from '@/theme';
@@ -13,6 +14,8 @@ export type VariantePulsante = 'principale' | 'secondario' | 'pericolo' | 'suOro
 
 type Aspetto = {
   fondo: NomeColore | 'trasparente';
+  /** Sotto il mouse, sul sito (DESIGN.md, "Mouse e tastiera"). */
+  sopra: NomeColore;
   premuto: NomeColore;
   bordo?: NomeColore;
   testo: NomeColore;
@@ -22,12 +25,14 @@ type Aspetto = {
 const aspetto: Record<VariantePulsante, Aspetto> = {
   principale: {
     fondo: 'oro',
+    sopra: 'oroAcceso',
     premuto: 'oro',
     testo: 'suOro',
     altezza: tema.misura.pulsantePrincipale,
   },
   secondario: {
     fondo: 'superficie',
+    sopra: 'superficieAlta',
     premuto: 'superficieAlta',
     bordo: 'bordo',
     testo: 'testo',
@@ -35,12 +40,14 @@ const aspetto: Record<VariantePulsante, Aspetto> = {
   },
   suOro: {
     fondo: 'suOro',
+    sopra: 'superficieAlta',
     premuto: 'superficieAlta',
     testo: 'testo',
     altezza: tema.misura.pulsantePrincipale,
   },
   pericolo: {
     fondo: 'trasparente',
+    sopra: 'pericoloSfondo',
     premuto: 'pericoloSfondo',
     bordo: 'pericolo',
     testo: 'pericolo',
@@ -52,6 +59,7 @@ const aspetto: Record<VariantePulsante, Aspetto> = {
 const secondarioNelPannello: Aspetto = {
   ...aspetto.secondario,
   fondo: 'superficieAlta',
+  sopra: 'bordoForte',
   premuto: 'bordoForte',
   bordo: 'bordoForte',
 };
@@ -99,7 +107,7 @@ export function Pulsante({
       accessibilityLabel={etichetta ?? titolo}
       aria-disabled={fermo}
       aria-busy={inCaricamento}
-      style={({ pressed }) => [
+      style={({ pressed, hovered }: StatoPressione) => [
         {
           minHeight: grande ? tema.misura.pulsanteGrande : a.altezza,
           width: grande ? '100%' : undefined,
@@ -111,7 +119,9 @@ export function Pulsante({
           borderRadius: tema.raggio.riga,
           borderWidth: a.bordo ? 1 : 0,
           borderColor: a.bordo ? tema.colori[a.bordo] : undefined,
-          backgroundColor: coloreFondo(pressed && !fermo ? a.premuto : a.fondo),
+          backgroundColor: coloreFondo(
+            fermo ? a.fondo : pressed ? a.premuto : hovered ? a.sopra : a.fondo,
+          ),
           alignItems: 'center',
           justifyContent: 'center',
         },

@@ -2,6 +2,7 @@
 // tessera con la foto. Qui si prova quello che ogni pagina dà per scontato.
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet, Text } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Card } from '@/components/card';
 import { TesseraFoto } from '@/components/foto/tessera';
@@ -9,8 +10,10 @@ import { Intestazione } from '@/components/intestazione';
 import { EsitoPagina } from '@/components/intestazione/esito';
 import { Pillola } from '@/components/pillola';
 import { PulsanteIcona } from '@/components/pulsante-icona';
+import { SchermataPasso } from '@/components/prenotazione/schermata-passo';
 import { Riga } from '@/components/riga';
 import { RigaDoppia } from '@/components/riga/doppia';
+import { SchermataTestata } from '@/components/schermata-testata';
 import { Sezione } from '@/components/sezione';
 import { tema } from '@/theme';
 
@@ -201,5 +204,28 @@ describe('TesseraFoto', () => {
       />,
     );
     expect(screen.queryByText('Nascosto')).toBeNull();
+  });
+});
+
+describe('SchermataTestata', () => {
+  it('le pagine hanno il titolo `m`, solo i passi di un percorso `l`', async () => {
+    await render(
+      <SafeAreaProvider
+        initialMetrics={{
+          frame: { x: 0, y: 0, width: 390, height: 844 },
+          insets: { top: 0, right: 0, bottom: 0, left: 0 },
+        }}
+      >
+        <SchermataTestata titolo="Appuntamenti." onIndietro={jest.fn()}>
+          {null}
+        </SchermataTestata>
+        <SchermataPasso passo={1} titolo="Cosa facciamo?" onIndietro={jest.fn()}>
+          {null}
+        </SchermataPasso>
+      </SafeAreaProvider>,
+    );
+    const misura = (nome: string) =>
+      StyleSheet.flatten(screen.getByRole('header', { name: nome }).props.style).fontSize;
+    expect(misura('Appuntamenti.')).toBeLessThan(misura('Cosa facciamo?'));
   });
 });

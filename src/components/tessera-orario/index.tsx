@@ -1,20 +1,13 @@
 // Orario libero del passo 2: tessera alta almeno 48 (cresce col testo), selezionata in oro (è la
 // scelta che "Conferma" userà). Si mostrano solo orari liberi, divisi in mattina e pomeriggio. È
 // una scelta esclusiva: va dentro un `GruppoScelte` ("Orario").
-import {
-  Pressable,
-  View,
-  type PressableStateCallbackType,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
+import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { spazioSuSito } from '@/components/accessibilita';
 import { Skeleton } from '@/components/skeleton';
+import type { StatoPressione } from '@/components/stato-pressione';
 import { Testo } from '@/components/testo';
 import { tema } from '@/theme';
-
-type StatoPressione = PressableStateCallbackType & { hovered?: boolean };
 
 export type PropsTesseraOrario = {
   /** "17:30". */

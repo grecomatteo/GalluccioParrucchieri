@@ -102,7 +102,7 @@ export function SchedaCliente({
         ) : undefined
       }
     >
-      <Testata etichetta="Cliente" onIndietro={onIndietro} />
+      <Testata etichetta="Clienti" onIndietro={onIndietro} />
       {nonTrovato ? (
         <ClienteNonTrovato onIndietro={onIndietro} />
       ) : pronta ? (

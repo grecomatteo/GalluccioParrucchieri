@@ -3,16 +3,12 @@
 // testo nero (come ogni selezionato), oggi ha il numero in oro. Toccare un giorno lo sceglie; il
 // componente non sa cosa ne fa chi lo usa (l'agenda apre quel giorno).
 // Per lo screen reader è un gruppo di scelte esclusive: ogni giorno si legge per esteso.
-import {
-  Pressable,
-  useWindowDimensions,
-  View,
-  type PressableStateCallbackType,
-} from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 
 import { spazioSuSito } from '@/components/accessibilita';
 import { GruppoScelte } from '@/components/gruppo-scelte';
 import { PulsanteIcona } from '@/components/pulsante-icona';
+import type { StatoPressione } from '@/components/stato-pressione';
 import { Testo } from '@/components/testo';
 import { nomeGiorno, nomeMese, type Giorno } from '@/lib/salone/fuso';
 import { tema } from '@/theme';
@@ -29,8 +25,6 @@ import {
 
 export type { DataCalendario, Mese } from './mese';
 export { aggiungiGiorni, confrontaDate, giornoDellaSettimana, giorniCompresi } from './mese';
-
-type StatoPressione = PressableStateCallbackType & { hovered?: boolean };
 
 export type PropsMiniCalendario = {
   /** Il mese mostrato. */

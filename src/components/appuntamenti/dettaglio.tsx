@@ -12,6 +12,7 @@ import { CardValori, CardValoriSkeleton } from '@/components/card-valori';
 import { ErroreSezione } from '@/components/errore-sezione';
 import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
+import { PulsantiAffiancati } from '@/components/pulsante/affiancati';
 import { SchermataTestata } from '@/components/schermata-testata';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
@@ -39,11 +40,10 @@ import { erroreDiPrenotazione, useRegole, type ErrorePrenotazione } from '@/lib/
 import { prezzoInEuro } from '@/lib/prezzo';
 import { collegamentiContatti, useSalone, type Collegamenti } from '@/lib/salone';
 import { tema } from '@/theme';
-import { useInColonna } from '@/theme/scala-sito';
 
 import { ciSonoContatti, PulsantiContatti } from './pulsanti-contatti';
 
-const etichetta = 'Appuntamento';
+const etichetta = 'Appuntamenti';
 
 export type PropsDettaglioAppuntamento = {
   id: string;
@@ -157,8 +157,6 @@ function Contenuto({
   onNuovo: (() => void) | null;
   onRiprenota: () => void;
 }) {
-  // Con il testo grande "Calendario" e "Indicazioni" vanno uno sotto l'altro se non stanno.
-  const inColonna = useInColonna();
   const collegamenti = contattiLetti ?? {};
   const adesso = useAdessoAl([a.modificabileFino, a.inizio, a.fine]);
   const futuro = a.stato === 'prenotato' && a.fine > adesso;
@@ -282,13 +280,12 @@ function Contenuto({
       />
       {futuro && !iniziato ? (
         <View style={{ gap: tema.spazio.xs }}>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: tema.spazio.xs }}>
+          <PulsantiAffiancati>
             <Pulsante
               titolo="Calendario"
               etichetta="Aggiungi al calendario"
               icona="data"
               variante="secondario"
-              style={{ flexGrow: 1, flexBasis: inColonna ? 'auto' : 0, minWidth: '40%' }}
               onPress={() =>
                 void calendario.aggiungi({
                   id: a.id,
@@ -305,11 +302,10 @@ function Contenuto({
                 etichetta="Indicazioni per il salone"
                 icona="indicazioni"
                 variante="secondario"
-                style={{ flexGrow: 1, flexBasis: inColonna ? 'auto' : 0, minWidth: '40%' }}
                 onPress={() => apri(collegamenti.mappa as string)}
               />
             ) : null}
-          </View>
+          </PulsantiAffiancati>
           {calendario.avviso ? (
             <AvvisoInLinea tipo="informazione">{calendario.avviso}</AvvisoInLinea>
           ) : null}

@@ -59,8 +59,10 @@ Perché c'è questa pagina: colori e misure erano già in comune, ma righe, riqu
 | ------------------------------------------------------------ | -------------------------------------------- | ------------------- |
 | l'azione della pagina (una sola oro)                         | `Pulsante`                                   | `pulsante/`         |
 | le altre azioni della pagina, se contano quanto quella       | `Pulsante variante="secondario"`             | `pulsante/`         |
+| due azioni secondarie una accanto all'altra                  | `PulsantiAffiancati`                         | `pulsante/`         |
 | eliminare, togliere, fermare                                 | `Pulsante variante="pericolo"`, con conferma | `pulsante/`         |
 | un'azione minore, scritta e basta                            | `AzioneTesto`                                | `azione-testo/`     |
+| aprire un'altra pagina che completa questa                   | `AzioneTesto colore="oro" aFilo="sinistra"`  | `azione-testo/`     |
 | un'azione breve in una riga ("Tieni", "Prendilo"), un filtro | `Pillola`                                    | `pillola/`          |
 | solo un'icona (indietro, avanti, telefona)                   | `PulsanteIcona`                              | `pulsante-icona/`   |
 | il "+" oro che crea una cosa nuova                           | `PulsanteNuovo`                              | `pulsante-nuovo/`   |
@@ -90,7 +92,7 @@ Ci sono poi i pezzi che non si usano in una pagina nuova perché stanno intorno 
 
 1. **Cerca la pagina che le somiglia di più** e parti da come è composta: una pagina di elenco da Barbieri, un modulo da Servizio, una scheda dalla scheda del cliente, una lettura da Appuntamento.
 2. **Componi con i pezzi delle tabelle qui sopra.** La pagina decide che cosa c'è e in che ordine; aspetto, spazi interni, stati e lettura ad alta voce li mette il pezzo.
-3. **Manca un aspetto?** Si aggiunge al pezzo, con un nome che dice a cosa serve (`filo="pericolo"`), non un colore o una misura passati da fuori. Vale per tutte le pagine da subito.
+3. **Manca un aspetto?** Si aggiunge al pezzo, con un nome che dice a cosa serve (`filo="oro"`), non un colore o una misura passati da fuori. Vale per tutte le pagine da subito.
 4. **Manca proprio il pezzo?** Si crea in `src/components/<nome>/` solo se serve in almeno due posti o se è un controllo di base. Poi, nella stessa PR: il nome in `componentiDiBase` (`scripts/eslint-design.js`), una riga in questa pagina e una in [design system](design-system.md), un esempio nel catalogo, un test.
 5. **I testi** seguono [`DESIGN.md`](../../DESIGN.md#testi): l'app parla al plurale ("Non riusciamo a…"), l'apostrofo è curvo (’), quello che non c'è più "non è stato trovato" sempre con le stesse parole.
 6. **La schermata nuova entra nelle prove** (`scripts/schermate.js`) in tutte le grandezze, e si riguarda accanto a quelle vicine, non da sola.

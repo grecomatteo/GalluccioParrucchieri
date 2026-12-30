@@ -1,24 +1,16 @@
 // Le righe degli elenchi. `Riga` è la base, per qualunque contenuto; `RigaDiElenco` è quella già
 // pronta: nome, una riga sotto, a destra un numero o la freccia. `GruppoRighe` le raccoglie in una card.
 import type { ReactNode } from 'react';
-import {
-  Platform,
-  Pressable,
-  View,
-  type PressableStateCallbackType,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
+import { Platform, Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { ariaSito } from '@/components/accessibilita';
 import { Card } from '@/components/card';
 import { Icona, type NomeIcona } from '@/components/icona';
 import { Marchio } from '@/components/marchio';
+import type { StatoPressione } from '@/components/stato-pressione';
 import { Testo } from '@/components/testo';
 import { tema } from '@/theme';
 import { useInColonna, useInColonnaAlMassimo } from '@/theme/scala-sito';
-
-type StatoPressione = PressableStateCallbackType & { hovered?: boolean };
 
 export type PropsRiga = {
   /** Ciò che la riga dice, letto tutto insieme dallo screen reader. */

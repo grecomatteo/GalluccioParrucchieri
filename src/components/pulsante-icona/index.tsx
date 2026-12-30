@@ -2,17 +2,11 @@
 // 44 × 44, nome per lo screen reader obbligatorio. Spenta resta al suo posto, così l'altra freccia
 // non si sposta sotto il dito.
 import type { ReactNode } from 'react';
-import {
-  Pressable,
-  type PressableStateCallbackType,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
+import { Pressable, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Icona, type NomeIcona } from '@/components/icona';
+import type { StatoPressione } from '@/components/stato-pressione';
 import { tema } from '@/theme';
-
-type StatoPressione = PressableStateCallbackType & { hovered?: boolean };
 
 export type PropsPulsanteIcona = {
   icona: NomeIcona;

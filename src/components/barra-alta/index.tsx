@@ -5,11 +5,12 @@
 // Per lo screen reader le voci sono schede su iPad e collegamenti con aria-current sul sito, come
 // nella Barra del menu.
 import type { ReactNode } from 'react';
-import { Platform, Pressable, View, type PressableStateCallbackType } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 
 import { ariaSito } from '@/components/accessibilita';
 import type { VoceMenu } from '@/components/barra-menu';
 import { Icona } from '@/components/icona';
+import type { StatoPressione } from '@/components/stato-pressione';
 import { Testo } from '@/components/testo';
 import { tema } from '@/theme';
 
@@ -27,9 +28,6 @@ export type PropsBarraAlta<Chiave extends string> = {
   /** Dopo le voci, a destra: "Accedi" per chi non è entrato. */
   azione?: ReactNode;
 };
-
-/** Sul sito Pressable dice anche se il mouse è sopra; sul telefono `hovered` non arriva mai. */
-type StatoPressione = PressableStateCallbackType & { hovered?: boolean };
 
 export function BarraAlta<Chiave extends string>({
   voci,

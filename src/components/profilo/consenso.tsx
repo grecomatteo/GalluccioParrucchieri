@@ -74,7 +74,6 @@ export function InterruttoriConsensi({ idUtente, dati }: { idUtente: string; dat
         colore="oro"
         aFilo="sinistra"
         onPress={() => router.push('/informativa')}
-        style={{ alignSelf: 'flex-start' }}
       />
     </View>
   );

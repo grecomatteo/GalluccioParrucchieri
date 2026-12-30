@@ -144,6 +144,7 @@ export default function IlMioAccount() {
             icona="scarica"
             onPress={() => void scarica()}
             inCorso={scarico}
+            freccia={false}
             testID="scarica-dati"
           />
           {avvisoScarico ? <AvvisoInLinea>{avvisoScarico}</AvvisoInLinea> : null}

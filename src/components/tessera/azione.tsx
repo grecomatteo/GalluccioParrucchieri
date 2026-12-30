@@ -6,6 +6,7 @@ import { Pressable, useWindowDimensions, View } from 'react-native';
 import { spazioSuSito } from '@/components/accessibilita';
 import { Icona, type NomeIcona } from '@/components/icona';
 import { Marchio } from '@/components/marchio';
+import type { StatoPressione } from '@/components/stato-pressione';
 import { Testo } from '@/components/testo';
 import { tema } from '@/theme';
 import { useInColonna } from '@/theme/scala-sito';
@@ -53,7 +54,7 @@ export function TesseraAzione({
       accessibilityRole="button"
       accessibilityLabel={etichetta}
       aria-disabled={spento}
-      style={({ pressed }) => ({
+      style={({ pressed, hovered }: StatoPressione) => ({
         flexGrow: 1,
         flexBasis: grande ? '100%' : stretta ? '40%' : 0,
         minWidth: tema.misura.tesseraIcona,
@@ -66,7 +67,8 @@ export function TesseraAzione({
         borderRadius: tema.raggio.riga,
         borderWidth: 1,
         borderColor: tema.colori.bordo,
-        backgroundColor: pressed ? tema.colori.superficieAlta : tema.colori.superficie,
+        backgroundColor:
+          pressed || (hovered && !spento) ? tema.colori.superficieAlta : tema.colori.superficie,
         opacity: spento ? tema.opacita.disattivato : 1,
       })}
     >

@@ -432,6 +432,7 @@ export function ChiusureNegliOrari({
       <AzioneTesto
         titolo="Tutte le chiusure"
         colore="oro"
+        aFilo="sinistra"
         etichetta="Apri tutte le chiusure e le assenze"
         onPress={() => router.push('/salone/chiusure')}
         testID="tutte-le-chiusure"

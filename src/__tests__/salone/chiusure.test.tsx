@@ -746,12 +746,12 @@ describe('riepilogo della chiusura', () => {
     expect(screen.queryByTestId('chiama-a2')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Chiama Cliente 1' }));
     expect(apriUrl).toHaveBeenCalledWith('tel:+393331234567');
-    // Il numero sotto il nome solo per chi è da chiamare (anteprima 42), e il riquadro rosso.
+    // Il numero sotto il nome solo per chi è da chiamare (anteprima 42), e il riquadro col filo oro.
     expect(screen.getByTestId('recapito-a1')).toHaveTextContent('+39 333 123 4567');
     expect(screen.queryByTestId('recapito-a0')).toBeNull();
     expect(screen.queryByTestId('recapito-a2')).toBeNull();
     expect(screen.getByTestId('numero-da-chiamare')).toHaveStyle({
-      borderColor: tema.colori.pericolo,
+      borderColor: tema.colori.oro,
     });
     expect(screen.getByTestId('numero-avvisati')).toHaveStyle({ borderColor: tema.colori.bordo });
   });

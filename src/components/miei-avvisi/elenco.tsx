@@ -72,7 +72,7 @@ export function ElencoMieiAvvisi({ onIndietro, onApri, onScelte }: Props) {
               onPress={() => onApri(a.id)}
             />
           ))}
-          <AzioneTesto titolo="Scegli cosa ricevere" onPress={onScelte} testID="scegli-avvisi" />
+          <ScegliCosaRicevere onPress={onScelte} />
         </View>
       )}
     </SchermataTestata>
@@ -154,13 +154,20 @@ function Vuoto({ onScelte }: { onScelte: () => void }) {
           ? 'Qui trovi le offerte e gli auguri del salone, se vuoi riceverli.'
           : 'Ancora nessuna novità. Qui trovi le offerte e gli auguri del salone.'}
       </Testo>
-      <AzioneTesto
-        titolo="Scegli cosa ricevere"
-        onPress={onScelte}
-        style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }}
-        testID="scegli-avvisi"
-      />
+      <ScegliCosaRicevere onPress={onScelte} />
     </View>
+  );
+}
+
+function ScegliCosaRicevere({ onPress }: { onPress: () => void }) {
+  return (
+    <AzioneTesto
+      titolo="Scegli cosa ricevere"
+      colore="oro"
+      aFilo="sinistra"
+      onPress={onPress}
+      testID="scegli-avvisi"
+    />
   );
 }
 

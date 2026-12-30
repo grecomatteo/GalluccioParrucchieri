@@ -3,18 +3,10 @@
 // per lo screen reader). Chi la usa decide solo cosa c'è dentro e come si dispone (`style`), mai
 // fondo, filo o raggio: se manca un aspetto, si aggiunge qui.
 import type { ReactNode } from 'react';
-import {
-  Pressable,
-  View,
-  type PressableStateCallbackType,
-  type StyleProp,
-  type ViewProps,
-  type ViewStyle,
-} from 'react-native';
+import { Pressable, View, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
 
+import type { StatoPressione } from '@/components/stato-pressione';
 import { tema } from '@/theme';
-
-type StatoPressione = PressableStateCallbackType & { hovered?: boolean };
 
 const fili = {
   normale: tema.colori.bordo,
@@ -22,7 +14,6 @@ const fili = {
   oro: tema.colori.oro,
   /** Spuntata, in un elenco di riquadri tra cui si sceglie. */
   scelta: tema.colori.bordoForte,
-  pericolo: tema.colori.pericolo,
 } as const;
 
 export type AspettoCard = {

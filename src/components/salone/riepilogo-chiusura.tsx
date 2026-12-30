@@ -73,10 +73,10 @@ export function RiepilogoDellaChiusura({ id }: { id: string }) {
 }
 
 const testiStato: Record<StatoAvviso, { testo: string; colore: NomeColore }> = {
-  riprenotato: { testo: 'Ha riprenotato', colore: 'oro' },
+  riprenotato: { testo: 'Ha riprenotato', colore: 'testo' },
   avvisato: { testo: 'Avvisato', colore: 'testoSecondario' },
   in_invio: { testo: 'Avviso in partenza', colore: 'testoSecondario' },
-  da_chiamare: { testo: 'Da chiamare', colore: 'pericolo' },
+  da_chiamare: { testo: 'Da chiamare', colore: 'oro' },
   anonimo: { testo: 'Account eliminato', colore: 'testoSecondario' },
 };
 
@@ -242,7 +242,7 @@ const larghezzaRiquadro = 104;
 
 /**
  * Tre riquadri uno accanto all'altro; con il testo grande uno sotto l'altro, con parole intere.
- * "Da chiamare" ha il bordo rosso finché c'è qualcuno da chiamare (anteprima 42): è l'unico che chiede di fare qualcosa.
+ * "Da chiamare" ha il bordo oro finché c'è qualcuno da chiamare (anteprima 42): è l'unico che chiede di fare qualcosa.
  */
 function Numeri({ r }: { r: RiepilogoChiusura }) {
   const inColonna = useInColonna();
@@ -275,7 +275,7 @@ function Numeri({ r }: { r: RiepilogoChiusura }) {
         <Card
           key={v.id}
           etichetta={`${v.n} ${v.testo}`}
-          filo={v.evidenzia ? 'pericolo' : 'normale'}
+          filo={v.evidenzia ? 'oro' : 'normale'}
           testID={`numero-${v.id}`}
           style={{ flexGrow: 1, flexBasis: inColonna ? '100%' : larghezzaRiquadro }}
         >

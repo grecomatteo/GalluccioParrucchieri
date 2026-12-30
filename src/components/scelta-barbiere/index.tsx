@@ -1,22 +1,15 @@
 // Scelta del barbiere al passo 2: avatar con il nome sotto, l'anello oro sul selezionato. La
 // prima voce è "Chiunque", con l'icona delle persone al posto della foto. Va dentro un
 // `GruppoScelte` ("Barbiere"); il nome va a capo invece di tagliarsi con il testo grande.
-import {
-  Pressable,
-  View,
-  type PressableStateCallbackType,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
+import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { spazioSuSito } from '@/components/accessibilita';
 import { Avatar, AvatarSkeleton } from '@/components/avatar';
 import { Skeleton } from '@/components/skeleton';
+import type { StatoPressione } from '@/components/stato-pressione';
 import { Testo } from '@/components/testo';
 import { useScalaTesto } from '@/theme/scala-sito';
 import { tema } from '@/theme';
-
-type StatoPressione = PressableStateCallbackType & { hovered?: boolean };
 
 /** Larghezza della voce: ci sta "Emanuele I." su una riga; un nome più lungo va a capo. */
 const larghezzaVoce = tema.misura.avatar + tema.spazio.l;

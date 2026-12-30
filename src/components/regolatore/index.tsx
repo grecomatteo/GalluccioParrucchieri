@@ -16,12 +16,12 @@ import {
   TextInput,
   useWindowDimensions,
   View,
-  type PressableStateCallbackType,
 } from 'react-native';
 
 import { ariaSito } from '@/components/accessibilita';
 import { useSottoFermo } from '@/components/campo/sotto-fermo';
 import { Icona } from '@/components/icona';
+import type { StatoPressione } from '@/components/stato-pressione';
 import { Testo } from '@/components/testo';
 import { stileCampo, tema } from '@/theme';
 import {
@@ -43,8 +43,6 @@ import {
 } from './valori';
 
 export * from './valori';
-
-type StatoPressione = PressableStateCallbackType & { hovered?: boolean };
 
 /** Dopo quanto, tenendo premuto, il valore comincia a scorrere; poi un passo ogni `ripetizione`. */
 export const attesaRipetizione = 400;

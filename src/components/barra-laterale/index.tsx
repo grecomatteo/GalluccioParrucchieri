@@ -5,17 +5,12 @@
 // toccata. Sta ferma a sinistra; se lo schermo è basso o il testo è grande, scorre da sola.
 // Per lo screen reader le voci sono schede su iPad e collegamenti con aria-current sul sito.
 import type { ReactNode } from 'react';
-import {
-  Platform,
-  Pressable,
-  ScrollView,
-  View,
-  type PressableStateCallbackType,
-} from 'react-native';
+import { Platform, Pressable, ScrollView, View } from 'react-native';
 
 import { ariaSito } from '@/components/accessibilita';
 import type { VoceMenu } from '@/components/barra-menu';
 import { Icona } from '@/components/icona';
+import type { StatoPressione } from '@/components/stato-pressione';
 import { Testo } from '@/components/testo';
 import { tema } from '@/theme';
 
@@ -32,8 +27,6 @@ export type PropsBarraLaterale<Chiave extends string> = {
   /** Margini di sistema (barra di stato, tacca a sinistra con l'iPad girato). */
   margini?: { top: number; bottom: number; left: number };
 };
-
-type StatoPressione = PressableStateCallbackType & { hovered?: boolean };
 
 export function BarraLaterale<Chiave extends string>({
   voci,
