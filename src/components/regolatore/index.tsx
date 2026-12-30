@@ -20,7 +20,7 @@ import {
 
 import { ariaSito } from '@/components/accessibilita';
 import { useSottoFermo } from '@/components/campo/sotto-fermo';
-import { Icona } from '@/components/icona';
+import { IconaPrimaRiga, Icona } from '@/components/icona';
 import type { StatoPressione } from '@/components/stato-pressione';
 import { Testo } from '@/components/testo';
 import { stileCampo, tema } from '@/theme';
@@ -327,10 +327,11 @@ export function Regolatore({
           accessibilityRole={errore ? 'alert' : undefined}
           accessibilityLiveRegion={errore ? 'assertive' : 'polite'}
           aria-live={errore ? 'assertive' : 'polite'}
-          style={{ flexDirection: 'row', gap: tema.spazio.xs, alignItems: 'center' }}
+          style={{ flexDirection: 'row', gap: tema.spazio.xs, alignItems: 'flex-start' }}
         >
           {errore || avviso ? (
-            <Icona
+            <IconaPrimaRiga
+              accanto="secondario"
               nome={errore ? 'errore' : 'informazione'}
               colore={errore ? 'pericolo' : 'testoSecondario'}
               decorativa

@@ -14,6 +14,7 @@ import { AzioneTesto } from '@/components/azione-testo';
 import { Campo, type RiferimentoCampo } from '@/components/campo';
 import { Card } from '@/components/card';
 import { Casella } from '@/components/casella';
+import { ErroreCampo } from '@/components/errore-campo';
 import { ErroreSezione } from '@/components/errore-sezione';
 import { Interruttore } from '@/components/interruttore';
 import { Intestazione } from '@/components/intestazione';
@@ -234,7 +235,7 @@ function Modulo({
 
   return (
     <ModuloGestionale
-      inFondoQuando={avviso}
+      messaggio={avviso ? <AvvisoInLinea tipo="errore">{avviso}</AvvisoInLinea> : null}
       piede={
         <Pulsante
           titolo={nuovo ? 'Aggiungi barbiere' : 'Salva'}
@@ -330,8 +331,6 @@ function Modulo({
       {soloLettura ? (
         <AvvisoInLinea tipo="informazione">{testoSenzaReteBarbieri}</AvvisoInLinea>
       ) : null}
-      {avviso ? <AvvisoInLinea tipo="errore">{avviso}</AvvisoInLinea> : null}
-
       <PannelloDelBarbiere
         pannello={pannello}
         nome={pulisciPerAvatar(valori.nome) || nome}
@@ -426,7 +425,7 @@ function FotoDelBarbiere({
           testID="togli-foto"
         />
       ) : null}
-      {errore ? <AvvisoInLinea tipo="errore">{errore}</AvvisoInLinea> : null}
+      {errore ? <ErroreCampo>{errore}</ErroreCampo> : null}
       <PermessoFotocamera permesso={permesso} />
     </View>
   );

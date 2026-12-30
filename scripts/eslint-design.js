@@ -176,6 +176,15 @@ const regolePezzi = {
       selector: 'JSXOpeningElement[name.name="Titoletto"]',
       message: usaIlPezzo('Titolo di un gruppo messo a mano', '`Sezione misura="gruppo"`'),
     },
+    {
+      selector: 'JSXOpeningElement[name.name="Pillola"] > JSXAttribute[name.name="selezionata"]',
+      message: usaIlPezzo('Scelta tra pillole fatta a mano', '`FilaPillole`'),
+    },
+    {
+      selector:
+        'JSXElement[openingElement.name.name="AvvisoInLinea"] > JSXExpressionContainer > MemberExpression[object.name="errori"]',
+      message: usaIlPezzo('Errore di un campo nel riquadro della pagina', '`ErroreCampo`'),
+    },
   ],
   'no-restricted-imports': [
     'error',

@@ -250,7 +250,7 @@ function Modulo({ letto, emailAccese, perCliente }: PropsModulo) {
   return (
     <SchermataModulo
       spazioInFondo={spazioInFondo}
-      inFondoQuando={avviso}
+      messaggio={avviso ? <AvvisoInLinea tipo={avviso.tipo}>{avviso.testo}</AvvisoInLinea> : null}
       piede={
         <Pulsante
           titolo="Salva avviso"
@@ -352,8 +352,6 @@ function Modulo({ letto, emailAccese, perCliente }: PropsModulo) {
       {soloLettura ? (
         <AvvisoInLinea tipo="informazione">{testoSenzaReteAvvisi}</AvvisoInLinea>
       ) : null}
-      {avviso ? <AvvisoInLinea tipo={avviso.tipo}>{avviso.testo}</AvvisoInLinea> : null}
-
       <PannelloAccendi
         avviso={daAccendere}
         orologio={orologio}

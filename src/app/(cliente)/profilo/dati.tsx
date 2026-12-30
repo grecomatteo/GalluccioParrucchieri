@@ -135,7 +135,7 @@ function Modulo({ iniziale }: { iniziale: Profilo | null }) {
 
   return (
     <ModuloSopraIlMenu
-      inFondoQuando={avviso}
+      messaggio={avviso ? <AvvisoInLinea>{avviso}</AvvisoInLinea> : null}
       piede={
         <View style={{ width: '100%', maxWidth: tema.larghezza.lettura, alignSelf: 'center' }}>
           <Pulsante titolo="Salva" onPress={() => void salva()} inCaricamento={inCorso} />
@@ -206,7 +206,6 @@ function Modulo({ iniziale }: { iniziale: Profilo | null }) {
           </Testo>
           <Testo colore="testoSecondario">{sessione?.user.email ?? ''}</Testo>
         </View>
-        {avviso ? <AvvisoInLinea>{avviso}</AvvisoInLinea> : null}
       </View>
     </ModuloSopraIlMenu>
   );

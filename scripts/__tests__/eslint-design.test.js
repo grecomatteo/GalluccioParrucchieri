@@ -122,6 +122,8 @@ describe('i pezzi già fatti', () => {
     ['const a = <View style={{ borderBottomWidth: 1 }} />;', 'Separatore disegnato a mano'],
     ['const a = <Titolo livello="m">Barbieri.</Titolo>;', 'Titolo di pagina messo a mano'],
     ['const a = <Titoletto>Orari</Titoletto>;', 'Titolo di un gruppo messo a mano'],
+    ['const a = <Pillola titolo="Luigi" selezionata />;', 'Scelta tra pillole fatta a mano'],
+    ['const a = <AvvisoInLinea>{errori.foto}</AvvisoInLinea>;', 'Errore di un campo nel riquadro'],
   ])('fuori dai componenti di base segnala %s', async (codice, atteso) => {
     for (const file of pagine) {
       expect(await errori(codice, file)).toContainEqual(expect.stringContaining(atteso));

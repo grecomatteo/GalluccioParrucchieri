@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 
 import { ErroreSezione } from '@/components/errore-sezione';
-import { FilaPillole } from '@/components/pillola/fila';
+import { FiltroPillole } from '@/components/pillola/fila';
 import { Pulsante } from '@/components/pulsante';
 import { SchermataTestata } from '@/components/schermata-testata';
 import { Testo } from '@/components/testo';
@@ -85,7 +85,7 @@ export function ElencoLavori({
     >
       {filtri && (filtri.categorie.length > 0 || filtri.barbieri.length > 0 || conFiltro) ? (
         <View style={{ gap: tema.spazio.xs }}>
-          <FilaPillole
+          <FiltroPillole
             nome="Tipo di taglio"
             tutti="Tutti"
             voci={filtri.categorie}
@@ -93,7 +93,7 @@ export function ElencoLavori({
             onScegli={(categoria) => setFiltro((f) => ({ ...f, categoria }))}
             testID="filtro-tipo"
           />
-          <FilaPillole
+          <FiltroPillole
             nome="Barbiere"
             tutti="Tutti i barbieri"
             voci={filtri.barbieri}

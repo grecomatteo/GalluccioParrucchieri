@@ -4,12 +4,12 @@ import { memo, useCallback, useMemo, useState } from 'react';
 import { FlatList, View, type ListRenderItemInfo } from 'react-native';
 
 import { useAnnuncioSuIphone } from '@/components/accessibilita/annuncio';
-import { PilloleBarbieri } from '@/components/agenda/testata-agenda';
 import { Avatar } from '@/components/avatar';
 import { Campo } from '@/components/campo';
 import { ErroreSezione } from '@/components/errore-sezione';
 import { Intestazione } from '@/components/intestazione';
 import { Pillola } from '@/components/pillola';
+import { FilaPillole } from '@/components/pillola/fila';
 import { Riga } from '@/components/riga';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
@@ -133,11 +133,12 @@ export function ElencoClienti({ attiva, scelto, onApri, onLeggiQr }: PropsElenco
               maxLength={lunghezzaMassimaRicerca}
               testID="cerca-cliente"
             />
-            <PilloleBarbieri
+            <FilaPillole
               nome="Filtro"
-              barbieri={filtriClienti}
-              scelto={filtro}
-              onScegli={(id) => setFiltro(id as FiltroClienti)}
+              voci={filtriClienti}
+              scelta={filtro}
+              onScegli={setFiltro}
+              testID="filtro-clienti"
             />
             {lettura.isError && clienti && !lettura.isFetchNextPageError ? (
               <ErroreSezione onRiprova={() => void lettura.refetch()} testID="clienti-vecchi" />

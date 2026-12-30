@@ -6,13 +6,13 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { useAnnuncioSuIphone } from '@/components/accessibilita/annuncio';
-import { PilloleBarbieri } from '@/components/agenda/testata-agenda';
 import { AvvisoInLinea } from '@/components/avviso';
 import { Card } from '@/components/card';
 import { ErroreSezione } from '@/components/errore-sezione';
 import { Intestazione } from '@/components/intestazione';
 import { SchermataModulo } from '@/components/modulo';
 import { Pillola } from '@/components/pillola';
+import { FilaPillole } from '@/components/pillola/fila';
 import { Pulsante } from '@/components/pulsante';
 import { PulsanteIcona } from '@/components/pulsante-icona';
 import { GruppoRighe, RigaDiElenco } from '@/components/riga';
@@ -238,13 +238,15 @@ export function FineGiornata({ giorno, oggi, fuso, proprietario, attiva }: Props
             proprietario={proprietario}
           />
           {proprietario && barbieri.length > 1 ? (
-            <PilloleBarbieri
-              barbieri={[
+            <FilaPillole
+              nome="Barbiere"
+              voci={[
                 { id: 'tutti', nome: `Tutti · ${righe.length}` },
                 ...barbieri.map((b) => ({ id: b.id, nome: `${b.nome} · ${b.quanti}` })),
               ]}
-              scelto={scelto?.id ?? 'tutti'}
+              scelta={scelto?.id ?? 'tutti'}
               onScegli={setFiltro}
+              testID="giornata-barbiere"
             />
           ) : null}
           {mostrate.length > 0 ? (

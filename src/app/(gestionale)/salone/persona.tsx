@@ -9,6 +9,7 @@ import { View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
 import { Campo, type RiferimentoCampo } from '@/components/campo';
+import { ErroreCampo } from '@/components/errore-campo';
 import { ErroreSezione } from '@/components/errore-sezione';
 import { GruppoScelte } from '@/components/gruppo-scelte';
 import { Interruttore } from '@/components/interruttore';
@@ -270,7 +271,24 @@ function Modulo({
   return (
     <SchermataModulo
       spazioInFondo={useSpazioSottoIlMenu()}
-      inFondoQuando={avviso ?? (cambiatoDaAltri || azzerato || null)}
+      messaggio={
+        cambiatoDaAltri || avviso || azzerato ? (
+          <>
+            {cambiatoDaAltri ? (
+              <AvvisoInLinea tipo="informazione">
+                Qualcuno ha appena cambiato questo accesso. Ti mostriamo com’è adesso: controlla e,
+                se serve, salva di nuovo.
+              </AvvisoInLinea>
+            ) : null}
+            {avviso ? <AvvisoInLinea>{avviso}</AvvisoInLinea> : null}
+            {azzerato && persona ? (
+              <AvvisoInLinea tipo="informazione">
+                {`Fatto: ${persona.nome} è fuori da ogni telefono. Rientra da “Password dimenticata” e collega il telefono nuovo.`}
+              </AvvisoInLinea>
+            ) : null}
+          </>
+        ) : null
+      }
       piede={
         <Pulsante
           titolo={persona ? 'Salva' : 'Dai l’accesso'}
@@ -379,7 +397,7 @@ function Modulo({
               Barbieri.
             </AvvisoInLinea>
           ) : null}
-          {errori.scheda ? <AvvisoInLinea>{errori.scheda}</AvvisoInLinea> : null}
+          {errori.scheda ? <ErroreCampo>{errori.scheda}</ErroreCampo> : null}
         </View>
       ) : null}
 
@@ -388,19 +406,6 @@ function Modulo({
           Senza rete gli accessi si possono solo guardare. Riprova quando torna la connessione.
         </AvvisoInLinea>
       ) : null}
-      {cambiatoDaAltri ? (
-        <AvvisoInLinea tipo="informazione">
-          Qualcuno ha appena cambiato questo accesso. Ti mostriamo com’è adesso: controlla e, se
-          serve, salva di nuovo.
-        </AvvisoInLinea>
-      ) : null}
-      {avviso ? <AvvisoInLinea>{avviso}</AvvisoInLinea> : null}
-      {azzerato && persona ? (
-        <AvvisoInLinea tipo="informazione">
-          {`Fatto: ${persona.nome} è fuori da ogni telefono. Rientra da “Password dimenticata” e collega il telefono nuovo.`}
-        </AvvisoInLinea>
-      ) : null}
-
       {/* Per un proprietario lo fa chi gestisce il server: lo dice il database (0103). */}
       {persona && !persona.proprietario && !sonoIo ? (
         <Pulsante

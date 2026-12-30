@@ -447,8 +447,8 @@ describe('agenda, pillole dei barbieri', () => {
       await renderRouter(rotte, { initialUrl: '/agenda' });
       const scelta = screen.getByRole('radio', { name: 'Dario' }).props.testID as string;
       scorri.mockClear();
-      await misura('pillole-barbieri', 0, 390);
-      await misura(scelta.replace('agenda-barbiere-', 'posto-'), x, 90);
+      await misura('agenda-barbiere-scorre', 0, 390);
+      await misura(scelta.replace('agenda-barbiere-', 'agenda-barbiere-posto-'), x, 90);
       expect(scorri).toHaveBeenCalledTimes(volte);
       if (volte) expect(scorri).toHaveBeenCalledWith({ x: 350, animated: false });
     } finally {

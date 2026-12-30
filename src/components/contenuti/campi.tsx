@@ -3,11 +3,9 @@
 import type { ReactNode } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 
-import { AvvisoInLinea } from '@/components/avviso';
+import { ErroreCampo } from '@/components/errore-campo';
 import { Foto } from '@/components/foto';
-import { GruppoScelte } from '@/components/gruppo-scelte';
 import { Icona } from '@/components/icona';
-import { Pillola } from '@/components/pillola';
 import { Sezione } from '@/components/sezione';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
@@ -112,36 +110,7 @@ export function Domanda({
   return (
     <Sezione misura="gruppo" titolo={titolo}>
       {children}
-      {errore ? <AvvisoInLinea tipo="errore">{errore}</AvvisoInLinea> : null}
+      {errore ? <ErroreCampo>{errore}</ErroreCampo> : null}
     </Sezione>
-  );
-}
-
-export function Pillole<Id extends string | null>({
-  nome,
-  voci,
-  scelta,
-  onScegli,
-}: {
-  nome: string;
-  voci: readonly { id: Id; nome: string }[];
-  scelta: string | null;
-  onScegli: (id: Id) => void;
-}) {
-  return (
-    <GruppoScelte
-      nome={nome}
-      style={{ flexDirection: 'row', flexWrap: 'wrap', gap: tema.spazio.xs }}
-    >
-      {voci.map((v) => (
-        <Pillola
-          key={v.id ?? 'nessuna'}
-          titolo={v.nome}
-          selezionata={v.id === scelta}
-          onPress={() => onScegli(v.id)}
-          testID={`scelta-${v.id ?? 'nessuna'}`}
-        />
-      ))}
-    </GruppoScelte>
   );
 }

@@ -3,10 +3,11 @@ import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { Campo, type RiferimentoCampo } from '@/components/campo';
-import { GruppoScelte } from '@/components/gruppo-scelte';
 import { PannelloDalBasso } from '@/components/pannello';
 import { Pillola } from '@/components/pillola';
+import { FilaPillole } from '@/components/pillola/fila';
 import { Pulsante } from '@/components/pulsante';
+import { Sezione } from '@/components/sezione';
 import { Testo } from '@/components/testo';
 import { limitiAvviso, mettiNome, segnaposto, type AzioneAvviso } from '@/lib/gestionale';
 import { tema } from '@/theme';
@@ -32,12 +33,11 @@ export function SceltaAzione({
       onCambia={onCambia}
       fermo={fermo}
       testID="azione"
-      nomeVuoto="nessuno"
     />
   );
 }
 
-/** Una scelta sola tra poche voci, con il nome sopra. */
+/** Una scelta sola tra poche voci, con il nome sopra, come le altre domande dei moduli. */
 export function SceltaPillole<V extends string | null>({
   nome,
   voci,
@@ -45,7 +45,6 @@ export function SceltaPillole<V extends string | null>({
   onCambia,
   fermo,
   testID,
-  nomeVuoto = '',
 }: {
   nome: string;
   voci: readonly { valore: V; titolo: string }[];
@@ -53,29 +52,19 @@ export function SceltaPillole<V extends string | null>({
   onCambia: (valore: V) => void;
   fermo: boolean;
   testID: string;
-  nomeVuoto?: string;
 }) {
   return (
-    <View style={{ gap: tema.spazio.xs }}>
-      <Testo stile="secondario" colore="testo" aria-hidden>
-        {nome}
-      </Testo>
-      <GruppoScelte
+    <Sezione misura="gruppo" titolo={nome}>
+      <FilaPillole
         nome={nome}
-        style={{ flexDirection: 'row', flexWrap: 'wrap', gap: tema.spazio.xs }}
-      >
-        {voci.map((v) => (
-          <Pillola
-            key={v.valore ?? nomeVuoto}
-            titolo={v.titolo}
-            selezionata={scelta === v.valore}
-            onPress={() => onCambia(v.valore)}
-            disattivata={fermo}
-            testID={`${testID}-${v.valore ?? nomeVuoto}`}
-          />
-        ))}
-      </GruppoScelte>
-    </View>
+        voci={voci.map((v) => ({ id: v.valore, nome: v.titolo }))}
+        scelta={scelta}
+        onScegli={onCambia}
+        aCapo
+        disattivata={fermo}
+        testID={testID}
+      />
+    </Sezione>
   );
 }
 

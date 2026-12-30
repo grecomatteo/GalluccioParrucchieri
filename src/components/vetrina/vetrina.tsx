@@ -5,7 +5,7 @@ import { useWindowDimensions, View } from 'react-native';
 
 import { ErroreSezione } from '@/components/errore-sezione';
 import { Foto } from '@/components/foto';
-import { FilaPillole } from '@/components/pillola/fila';
+import { FiltroPillole } from '@/components/pillola/fila';
 import { SchermataTestata } from '@/components/schermata-testata';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
@@ -87,7 +87,7 @@ export function Vetrina({ onIndietro }: { onIndietro: () => void }) {
       }}
     >
       {data ? (
-        <FilaPillole
+        <FiltroPillole
           nome="Reparto"
           tutti="Tutti"
           voci={data.reparti}

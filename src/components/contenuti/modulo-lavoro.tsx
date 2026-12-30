@@ -8,12 +8,14 @@ import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
+import { ErroreCampo } from '@/components/errore-campo';
 import { ErroreSezione } from '@/components/errore-sezione';
 import { GruppoScelte } from '@/components/gruppo-scelte';
 import { Interruttore } from '@/components/interruttore';
 import { Intestazione } from '@/components/intestazione';
 import { ModuloGestionale } from '@/components/modulo/gestionale';
 import { PannelloDalBasso } from '@/components/pannello';
+import { FilaPillole } from '@/components/pillola/fila';
 import { Pulsante } from '@/components/pulsante';
 import { RigaSelezionabile } from '@/components/riga-selezionabile';
 import { PermessoFotocamera, PulsantiFoto, usePrendiFoto } from '@/components/salone/prendi-foto';
@@ -43,7 +45,7 @@ import { misuraFotoLavoro } from '@/lib/gestionale/foto';
 import { useSalone } from '@/lib/salone';
 import { tema } from '@/theme';
 
-import { Anteprima, Domanda, Pillole, TestoInvio } from './campi';
+import { Anteprima, Domanda, TestoInvio } from './campi';
 
 const elencoFoto = '/salone/foto';
 
@@ -244,7 +246,7 @@ function Modulo({
 
   return (
     <ModuloGestionale
-      inFondoQuando={avviso}
+      messaggio={avviso ? <AvvisoInLinea tipo="errore">{avviso}</AvvisoInLinea> : null}
       piede={
         <Pulsante
           // Il pulsante dice da solo che cosa manca.
@@ -274,7 +276,7 @@ function Modulo({
             }}
           />
         ) : null}
-        {errori.foto ? <AvvisoInLinea tipo="errore">{errori.foto}</AvvisoInLinea> : null}
+        {errori.foto ? <ErroreCampo>{errori.foto}</ErroreCampo> : null}
         <PermessoFotocamera permesso={permesso} />
       </View>
 
@@ -312,11 +314,13 @@ function Modulo({
           </Domanda>
 
           <Domanda titolo="Che taglio è" errore={errori.categoria}>
-            <Pillole
+            <FilaPillole
               nome="Che taglio è"
               voci={tipi}
               scelta={categoriaId}
               onScegli={(c) => cambia({ categoriaId: c }, 'categoria')}
+              aCapo
+              testID="scelta"
             />
             {tipi.length === 0 ? (
               <>
@@ -334,11 +338,13 @@ function Modulo({
           </Domanda>
 
           <Domanda titolo="Chi l’ha fatto" errore={errori.barbiere}>
-            <Pillole
+            <FilaPillole
               nome="Chi l’ha fatto"
               voci={[...nomiBarbieri, { id: null, nome: 'Non dirlo' }]}
               scelta={barbiereId}
               onScegli={(b) => cambia({ barbiereId: b }, 'barbiere')}
+              aCapo
+              testID="scelta"
             />
           </Domanda>
 
@@ -361,8 +367,6 @@ function Modulo({
       {soloLettura ? (
         <AvvisoInLinea tipo="informazione">{testoSenzaReteContenuti}</AvvisoInLinea>
       ) : null}
-      {avviso ? <AvvisoInLinea tipo="errore">{avviso}</AvvisoInLinea> : null}
-
       {nuovo ? null : (
         <Pulsante
           titolo="Togli la foto"
@@ -417,7 +421,7 @@ function FileRimasto({
 }) {
   return (
     <ModuloGestionale
-      inFondoQuando={avviso}
+      messaggio={avviso ? <AvvisoInLinea tipo="errore">{avviso}</AvvisoInLinea> : null}
       piede={
         <View style={{ gap: tema.spazio.s }}>
           <Pulsante
@@ -440,7 +444,6 @@ function FileRimasto({
         ha l’indirizzo può aprirlo. Riprova adesso. Se esci, ci riproviamo quando riapri “Foto dei
         lavori”, ma non prima di un’ora.
       </Intestazione>
-      {avviso ? <AvvisoInLinea tipo="errore">{avviso}</AvvisoInLinea> : null}
     </ModuloGestionale>
   );
 }

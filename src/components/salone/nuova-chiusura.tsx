@@ -6,19 +6,19 @@
 // Solo il proprietario. `?barbiere=&dal=&al=` la apre già compilata.
 import { router, useNavigation } from 'expo-router';
 import { useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
 import { Campo } from '@/components/campo';
 import { Card } from '@/components/card';
+import { ErroreCampo } from '@/components/errore-campo';
 import { ErroreSezione } from '@/components/errore-sezione';
-import { GruppoScelte } from '@/components/gruppo-scelte';
 import { Interruttore } from '@/components/interruttore';
 import { giornoBreve, IntervalloDate } from '@/components/intervallo-date';
 import { Intestazione } from '@/components/intestazione';
 import { leggiData, testoData, type DataCalendario } from '@/components/mini-calendario/mese';
 import { ModuloGestionale } from '@/components/modulo/gestionale';
-import { Pillola } from '@/components/pillola';
+import { FilaPillole } from '@/components/pillola/fila';
 import { Pulsante } from '@/components/pulsante';
 import { CampoOra, useLarghezzaRegolatore } from '@/components/regolatore';
 import { Riga } from '@/components/riga';
@@ -160,7 +160,7 @@ function Modulo({ dati, parametri }: { dati: OrariDelSalone; parametri: Parametr
 
   return (
     <ModuloGestionale
-      inFondoQuando={avviso}
+      messaggio={avviso ? <AvvisoInLinea tipo="errore">{avviso}</AvvisoInLinea> : null}
       piede={
         <Pulsante
           titolo={titoloChiudi(scelta, clienti)}
@@ -179,7 +179,14 @@ function Modulo({ dati, parametri }: { dati: OrariDelSalone; parametri: Parametr
       ) : null}
 
       <Sezione misura="gruppo" titolo="Chi manca">
-        <SceltaChi dati={dati} scelto={chi} onScegli={setChi} />
+        <FilaPillole
+          nome="Chi manca"
+          voci={[...dati.barbieri, { id: null, nome: 'Tutto il salone' }]}
+          scelta={chi}
+          onScegli={setChi}
+          aCapo
+          testID="manca"
+        />
       </Sezione>
 
       <IntervalloDate
@@ -226,7 +233,7 @@ function Modulo({ dati, parametri }: { dati: OrariDelSalone; parametri: Parametr
               />
             </View>
           </View>
-          {erroreDate ? <AvvisoInLinea tipo="errore">{erroreDate}</AvvisoInLinea> : null}
+          {erroreDate ? <ErroreCampo>{erroreDate}</ErroreCampo> : null}
         </View>
       ) : null}
 
@@ -252,44 +259,7 @@ function Modulo({ dati, parametri }: { dati: OrariDelSalone; parametri: Parametr
           giorni={ore ? null : giorniTra(scelta.dal, scelta.al)}
         />
       ) : null}
-      {avviso ? <AvvisoInLinea tipo="errore">{avviso}</AvvisoInLinea> : null}
     </ModuloGestionale>
-  );
-}
-
-function SceltaChi({
-  dati,
-  scelto,
-  onScegli,
-}: {
-  dati: OrariDelSalone;
-  scelto: Chi;
-  onScegli: (chi: Chi) => void;
-}) {
-  const margine = tema.spazio.margineSchermata;
-  const scelte: { chi: Chi; nome: string }[] = [
-    ...dati.barbieri.map((b) => ({ chi: b.id, nome: b.nome })),
-    { chi: null, nome: 'Tutto il salone' },
-  ];
-  return (
-    <GruppoScelte nome="Chi manca">
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={{ marginHorizontal: -margine }}
-        contentContainerStyle={{ paddingHorizontal: margine, gap: tema.spazio.xs }}
-      >
-        {scelte.map((s) => (
-          <Pillola
-            key={chiave(s.chi)}
-            testID={`manca-${chiave(s.chi)}`}
-            titolo={s.nome}
-            selezionata={s.chi === scelto}
-            onPress={() => onScegli(s.chi)}
-          />
-        ))}
-      </ScrollView>
-    </GruppoScelte>
   );
 }
 

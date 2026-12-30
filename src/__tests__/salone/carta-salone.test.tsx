@@ -321,7 +321,10 @@ describe('Salone → Carta fedeltà', () => {
     anteprima.mockReturnValue(conto(2));
     await apri();
     await timbri('8');
-    await fireEvent(screen.getByLabelText('A che ora ricordarti di confermare'), 'submitEditing');
+    await fireEvent(
+      screen.getByLabelText('Per quanti giorni i barbieri possono confermare'),
+      'submitEditing',
+    );
     expect(await screen.findByText('Passare a 8 timbri?')).toBeOnTheScreen();
     expect(salva).not.toHaveBeenCalled();
   });
