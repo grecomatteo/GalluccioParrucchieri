@@ -51,6 +51,10 @@ const config: ConfigModulo<CampoRegole, ValoriRegole> = {
   valida: validaRegole,
 };
 
+const titolo = 'Regole delle prenotazioni.';
+const spiegazione =
+  'Valgono per le prenotazioni dall’app. Dal gestionale il salone può sempre segnare un appuntamento.';
+
 export default function RegolePrenotazioni() {
   return (
     <>
@@ -58,6 +62,8 @@ export default function RegolePrenotazioni() {
       <SoloProprietario>
         <CaricaImpostazioni
           etichettaCaricamento="Caricamento delle regole"
+          titolo={titolo}
+          spiegazione={spiegazione}
           campi={config.campi.length}
         >
           {(dati, rileggi) => <Modulo iniziali={dati} rileggi={rileggi} />}
@@ -93,10 +99,7 @@ function Modulo({ iniziali, rileggi }: PropsModulo) {
     valori.minutiPromemoriaPrima.trim() !== String(dati.regole.minutiPromemoriaPrima);
   return (
     <PaginaImpostazioni avviso={avviso} inCorso={inCorso} onSalva={salva}>
-      <Intestazione titolo="Regole delle prenotazioni.">
-        Valgono per le prenotazioni dall’app. Dal gestionale il salone può sempre segnare un
-        appuntamento.
-      </Intestazione>
+      <Intestazione titolo={titolo}>{spiegazione}</Intestazione>
 
       <Sezione misura="gruppo" titolo="Prenotare" campi>
         <Campo

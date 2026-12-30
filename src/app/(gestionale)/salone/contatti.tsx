@@ -59,6 +59,9 @@ const config: ConfigModulo<CampoContatti, ValoriContatti> = {
   valida: validaContatti,
 };
 
+const titolo = 'Contatti e mappa.';
+const spiegazione = 'I clienti li vedono nella Home. Un campo vuoto non compare.';
+
 export default function ContattiSalone() {
   return (
     <>
@@ -66,6 +69,8 @@ export default function ContattiSalone() {
       <SoloProprietario>
         <CaricaImpostazioni
           etichettaCaricamento="Caricamento dei contatti"
+          titolo={titolo}
+          spiegazione={spiegazione}
           campi={config.campi.length}
         >
           {(dati, rileggi) => <Modulo iniziali={dati} rileggi={rileggi} />}
@@ -88,9 +93,7 @@ function Modulo({ iniziali, rileggi }: PropsModulo) {
   );
   return (
     <PaginaImpostazioni avviso={avviso} inCorso={inCorso} onSalva={salva}>
-      <Intestazione titolo="Contatti e mappa.">
-        I clienti li vedono nella Home. Un campo vuoto non compare.
-      </Intestazione>
+      <Intestazione titolo={titolo}>{spiegazione}</Intestazione>
       <Campo
         ref={rif('indirizzo')}
         etichetta="Indirizzo"

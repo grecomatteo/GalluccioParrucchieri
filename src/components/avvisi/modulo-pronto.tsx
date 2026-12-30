@@ -4,11 +4,10 @@
 // esce con modifiche non salvate lo sa prima. Passare ad acceso chiede conferma, come dall'elenco.
 import { router, useIsFocused, useNavigation, usePreventRemove } from 'expo-router';
 import { useRef, useState } from 'react';
-import { View } from 'react-native';
 
+import { AttesaPagina } from '@/components/attesa-pagina';
 import { AvvisoInLinea } from '@/components/avviso';
 import { Campo } from '@/components/campo';
-import { ErroreSezione } from '@/components/errore-sezione';
 import { Interruttore } from '@/components/interruttore';
 import { Intestazione } from '@/components/intestazione';
 import { EsitoPagina } from '@/components/intestazione/esito';
@@ -16,7 +15,7 @@ import { SchermataModulo } from '@/components/modulo';
 import { Pulsante } from '@/components/pulsante';
 import { CampoOra } from '@/components/regolatore';
 import { Sezione } from '@/components/sezione';
-import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
+import { Skeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
 import {
   erroreAvviso,
@@ -62,21 +61,23 @@ export function ModuloAvvisoPronto({ tipo }: { tipo: string }) {
   const lettura = useAvvisiSalone();
   const spazioInFondo = useSpazioSottoIlMenu();
   if (lettura.data === undefined) {
-    return lettura.isError ? (
-      <SchermataModulo spazioInFondo={spazioInFondo}>
-        <ErroreSezione onRiprova={() => void lettura.refetch()} testID="errore-avviso" />
-      </SchermataModulo>
-    ) : (
-      <SchermataModulo spazioInFondo={spazioInFondo} soloTesto>
-        <GruppoSkeleton etichetta="Caricamento dell’avviso">
-          <View style={{ gap: tema.spazio.m }} testID="attesa-avviso">
-            <Skeleton larghezza="50%" altezza={tema.spazio.xl} />
-            <Skeleton altezza={tema.misura.campo * 2} raggio="card" />
-            {[0, 1, 2, 3].map((i) => (
-              <Skeleton key={i} altezza={tema.misura.campo} raggio="controllo" />
-            ))}
-          </View>
-        </GruppoSkeleton>
+    const nome: string | undefined = (nomePronto as Record<string, string>)[tipo];
+    return (
+      <SchermataModulo spazioInFondo={spazioInFondo} soloTesto={!lettura.isError}>
+        <AttesaPagina
+          etichetta="Caricamento dell’avviso"
+          titolo={nome && conPunto(nome)}
+          campi={4}
+          testID="attesa-avviso"
+          errore={
+            lettura.isError && {
+              onRiprova: () => void lettura.refetch(),
+              testID: 'errore-avviso',
+            }
+          }
+        >
+          <Skeleton altezza={tema.misura.campo * 2} raggio="card" />
+        </AttesaPagina>
       </SchermataModulo>
     );
   }

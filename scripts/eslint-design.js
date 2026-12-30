@@ -185,6 +185,11 @@ const regolePezzi = {
         'JSXElement[openingElement.name.name="AvvisoInLinea"] > JSXExpressionContainer > MemberExpression[object.name="errori"]',
       message: usaIlPezzo('Errore di un campo nel riquadro della pagina', '`ErroreCampo`'),
     },
+    {
+      selector:
+        'JSXElement[openingElement.name.name="ModuloGestionale"] > JSXElement[openingElement.name.name=/^(ErroreSezione|GruppoSkeleton)$/]',
+      message: usaIlPezzo('Attesa di una pagina fatta a mano', '`AttesaPagina`'),
+    },
   ],
   'no-restricted-imports': [
     'error',

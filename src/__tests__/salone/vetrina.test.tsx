@@ -207,7 +207,7 @@ describe('prodotto nuovo', () => {
   it('il pulsante dice che cosa manca; senza quantità né pezzo non si salva', async () => {
     const { mandate, salvati } = backend();
     await apri(<NuovoProdotto />);
-    await screen.findByText('Nuovo prodotto.');
+    await screen.findByTestId('salva-prodotto');
     const manca = (testo: string) => {
       expect(pulsante()).toHaveTextContent(testo);
       expect(pulsante()).toBeDisabled();
@@ -270,7 +270,7 @@ describe('prodotto nuovo', () => {
   ])('prezzo "%s"', async (scritto, atteso) => {
     backend();
     await apri(<NuovoProdotto />);
-    await screen.findByText('Nuovo prodotto.');
+    await screen.findByTestId('salva-prodotto');
     await tocca('scegli-foto');
     await scrivi('Nome', 'Cera');
     await scrivi('Prezzo', scritto);

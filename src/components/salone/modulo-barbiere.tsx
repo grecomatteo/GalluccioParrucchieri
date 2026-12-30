@@ -8,6 +8,7 @@ import { router, useNavigation } from 'expo-router';
 import { useRef, useState } from 'react';
 import { PixelRatio, View } from 'react-native';
 
+import { AttesaPagina } from '@/components/attesa-pagina';
 import { Avatar, AvatarSkeleton } from '@/components/avatar';
 import { AvvisoInLinea } from '@/components/avviso';
 import { AzioneTesto } from '@/components/azione-testo';
@@ -15,7 +16,6 @@ import { Campo, type RiferimentoCampo } from '@/components/campo';
 import { Card } from '@/components/card';
 import { Casella } from '@/components/casella';
 import { ErroreCampo } from '@/components/errore-campo';
-import { ErroreSezione } from '@/components/errore-sezione';
 import { Interruttore } from '@/components/interruttore';
 import { Intestazione } from '@/components/intestazione';
 import { EsitoPagina } from '@/components/intestazione/esito';
@@ -24,7 +24,7 @@ import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
 import { CampoDurata, useLarghezzaRegolatore } from '@/components/regolatore';
 import { Sezione } from '@/components/sezione';
-import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
+import { Skeleton } from '@/components/skeleton';
 import { Testo, Titoletto } from '@/components/testo';
 import {
   barbiereSalvatoDa,
@@ -69,12 +69,29 @@ const elencoBarbieri = '/salone/barbieri';
 export function ModuloBarbiere({ id }: { id: string | null }) {
   const lettura = useServiziDelSalone();
   if (lettura.data === undefined) {
-    return lettura.isError ? (
-      <ModuloGestionale>
-        <ErroreSezione onRiprova={() => void lettura.refetch()} testID="errore-barbiere" />
+    return (
+      <ModuloGestionale soloTesto={!lettura.isError}>
+        <AttesaPagina
+          etichetta="Caricamento del barbiere"
+          titolo={id === null ? 'Nuovo barbiere.' : undefined}
+          righe={3}
+          altezzaRiga={tema.misura.campo + tema.spazio.l}
+          testID="attesa-barbiere"
+          errore={
+            lettura.isError && {
+              onRiprova: () => void lettura.refetch(),
+              testID: 'errore-barbiere',
+            }
+          }
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: tema.spazio.m }}>
+            <AvatarSkeleton misura={tema.misura.avatarGrande} />
+            <View style={{ flex: 1 }}>
+              <Skeleton altezza={tema.misura.pulsanteSecondario} />
+            </View>
+          </View>
+        </AttesaPagina>
       </ModuloGestionale>
-    ) : (
-      <ModuloSkeleton />
     );
   }
   const barbiere = id === null ? null : (lettura.data.barbieri.find((b) => b.id === id) ?? null);
@@ -568,30 +585,6 @@ function BarbiereNonTrovato() {
       >
         Forse è stato tolto da un altro dispositivo.
       </EsitoPagina>
-    </ModuloGestionale>
-  );
-}
-
-function ModuloSkeleton() {
-  return (
-    <ModuloGestionale soloTesto>
-      <GruppoSkeleton etichetta="Caricamento del barbiere">
-        <View style={{ gap: tema.spazio.m }} testID="attesa-barbiere">
-          <Skeleton larghezza="50%" altezza={tema.spazio.xl} />
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: tema.spazio.m }}>
-            <AvatarSkeleton misura={tema.misura.avatarGrande} />
-            <View style={{ flex: 1, gap: tema.spazio.xs }}>
-              <Skeleton larghezza="30%" altezza={tema.spazio.m} raggio="controllo" />
-              <Skeleton larghezza="80%" altezza={tema.spazio.m} raggio="controllo" />
-            </View>
-          </View>
-          <Skeleton altezza={tema.misura.pulsanteSecondario} raggio="controllo" />
-          <Skeleton altezza={tema.misura.campo} raggio="controllo" />
-          {Array.from({ length: 3 }, (_, i) => (
-            <Skeleton key={i} altezza={tema.misura.campo + tema.spazio.l} raggio="riga" />
-          ))}
-        </View>
-      </GruppoSkeleton>
     </ModuloGestionale>
   );
 }

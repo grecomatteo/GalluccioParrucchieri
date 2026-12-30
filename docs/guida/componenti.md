@@ -30,28 +30,30 @@ Perché c'è questa pagina: colori e misure erano già in comune, ma righe, riqu
 
 ### Quello che si legge
 
-| Ti serve…                                               | Usa                                | Cartella                             |
-| ------------------------------------------------------- | ---------------------------------- | ------------------------------------ |
-| un riquadro, fermo o che si tocca                       | `Card`                             | `card/`                              |
-| il riquadro oro, uno per pagina                         | `CardEvidenziata`                  | `card-evidenziata/`                  |
-| etichetta e valore, uno sotto l'altro                   | `CardValori`                       | `card-valori/`                       |
-| una riga con nome, sottotitolo, freccia o valore        | `RigaDiElenco`                     | `riga/`                              |
-| più righe insieme in un riquadro                        | `GruppoRighe`                      | `riga/`                              |
-| una riga con un contenuto suo o un comando a destra     | `Riga`                             | `riga/`                              |
-| due testi ai lati, che non si toccano ("Durata 30 min") | `RigaDoppia`                       | `riga/`                              |
-| perché una riga è spenta o nascosta                     | `MotivoNascosto`                   | `riga/`                              |
-| un posto libero da prendere                             | `RigaPostoLibero`, `PrimoPosto`    | `riga-posto-libero/`, `primo-posto/` |
-| un numero grande con il confronto                       | `TesseraNumero`                    | `tessera-numero/`                    |
-| una foto, con o senza scritte sopra                     | `TesseraFoto`, `Foto`              | `foto/`                              |
-| una persona                                             | `Avatar`                           | `avatar/`                            |
-| un'icona, un marchio, il logo                           | `Icona`, `Marchio`, `Logo`         | `icona/`, `marchio/`, `logo/`        |
-| un QR da far leggere                                    | `Qr`                               | `qr/`                                |
-| un testo                                                | `Testo`, `Etichetta`               | `testo/`                             |
-| un messaggio o un errore dentro la pagina               | `AvvisoInLinea`                    | `avviso/`                            |
-| "La rete è lenta" sotto un salvataggio che dura         | `AvvisoAttesaLunga`                | `attesa-lunga/`                      |
-| una lettura non riuscita, con "Riprova"                 | `ErroreSezione`                    | `errore-sezione/`                    |
-| "Segnala il problema"                                   | `SegnalaProblema`                  | `segnala/`                           |
-| la sagoma mentre si carica                              | `Skeleton` dentro `GruppoSkeleton` | `skeleton/`                          |
+| Ti serve…                                               | Usa                                                                     | Cartella                             |
+| ------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------ |
+| un riquadro, fermo o che si tocca                       | `Card`                                                                  | `card/`                              |
+| il riquadro oro, uno per pagina                         | `CardEvidenziata`                                                       | `card-evidenziata/`                  |
+| etichetta e valore, uno sotto l'altro                   | `CardValori`                                                            | `card-valori/`                       |
+| una riga con nome, sottotitolo, freccia o valore        | `RigaDiElenco`                                                          | `riga/`                              |
+| più righe insieme in un riquadro                        | `GruppoRighe`                                                           | `riga/`                              |
+| una riga con un contenuto suo o un comando a destra     | `Riga`                                                                  | `riga/`                              |
+| due testi ai lati, che non si toccano ("Durata 30 min") | `RigaDoppia`                                                            | `riga/`                              |
+| perché una riga è spenta o nascosta                     | `MotivoNascosto`                                                        | `riga/`                              |
+| un posto libero da prendere                             | `RigaPostoLibero`, `PrimoPosto`                                         | `riga-posto-libero/`, `primo-posto/` |
+| un numero grande con il confronto                       | `TesseraNumero`                                                         | `tessera-numero/`                    |
+| una foto, con o senza scritte sopra                     | `TesseraFoto`, `Foto`                                                   | `foto/`                              |
+| una persona                                             | `Avatar`                                                                | `avatar/`                            |
+| un'icona, un marchio, il logo                           | `Icona`, `Marchio`, `Logo`                                              | `icona/`, `marchio/`, `logo/`        |
+| un QR da far leggere                                    | `Qr`                                                                    | `qr/`                                |
+| un testo                                                | `Testo`, `Etichetta`                                                    | `testo/`                             |
+| un messaggio o un errore dentro la pagina               | `AvvisoInLinea`                                                         | `avviso/`                            |
+| "La rete è lenta" sotto un salvataggio che dura         | `AvvisoAttesaLunga`                                                     | `attesa-lunga/`                      |
+| una lettura non riuscita, con "Riprova"                 | `ErroreSezione`                                                         | `errore-sezione/`                    |
+| "Segnala il problema"                                   | `SegnalaProblema`                                                       | `segnala/`                           |
+| una pagina che aspetta i dati, o che non li riceve      | `AttesaPagina`                                                          | `attesa-pagina/`                     |
+| la sagoma di una sezione mentre si carica               | `Skeleton`, `SkeletonTitolo`, `SkeletonPillole` dentro `GruppoSkeleton` | `skeleton/`                          |
+| la sagoma di una persona o di un riquadro di righe      | `IntestazionePersonaSkeleton`, `CardValoriSkeleton`                     | `intestazione/`, `card-valori/`      |
 
 ### Quello che si tocca
 

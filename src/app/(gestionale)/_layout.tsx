@@ -6,7 +6,7 @@ import { Tabs } from 'expo-router/js-tabs';
 import { View } from 'react-native';
 
 import { ErroreSezione } from '@/components/errore-sezione';
-import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
+import { GruppoSkeleton, Skeleton, SkeletonTitolo } from '@/components/skeleton';
 import { schedaSottoIlMenu } from '@/lib/navigazione/area-principale';
 import { ColonnaGestionale } from '@/lib/navigazione/colonna-gestionale';
 import { MenuGestionale, useBarraLaterale } from '@/lib/navigazione/menu-gestionale';
@@ -51,8 +51,7 @@ function AttesaGestionale() {
     <ColonnaGestionale soloTesto>
       <GruppoSkeleton etichetta="Caricamento del gestionale">
         <View style={{ gap: tema.spazio.s }} testID="attesa-gestionale">
-          <Skeleton larghezza="30%" altezza={tema.spazio.s} />
-          <Skeleton larghezza="70%" altezza={tema.spazio.xxl} />
+          <SkeletonTitolo larghezza="70%" />
           {[0, 1, 2, 3].map((i) => (
             <Skeleton key={i} altezza={tema.misura.campo} raggio="riga" />
           ))}

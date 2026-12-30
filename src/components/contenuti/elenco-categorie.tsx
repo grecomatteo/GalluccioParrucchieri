@@ -4,10 +4,10 @@
 import { useMemo, useRef, useState } from 'react';
 import { Platform, View } from 'react-native';
 
+import { AttesaPagina } from '@/components/attesa-pagina';
 import { AvvisoInLinea } from '@/components/avviso';
 import { Campo } from '@/components/campo';
 import { ElencoRiordinabile } from '@/components/elenco-riordinabile';
-import { ErroreSezione } from '@/components/errore-sezione';
 import { Interruttore } from '@/components/interruttore';
 import { Intestazione } from '@/components/intestazione';
 import { ModuloGestionale } from '@/components/modulo/gestionale';
@@ -16,7 +16,6 @@ import { Pulsante } from '@/components/pulsante';
 import { Riga } from '@/components/riga';
 import { MotivoNascosto } from '@/components/riga/motivo-nascosto';
 import { useOrdineScelto } from '@/components/salone/ordine-scelto';
-import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
 import {
   erroreContenuto,
@@ -70,11 +69,22 @@ const comeSiUsa =
 export function ElencoCategorie({ ambito }: { ambito: Ambito }) {
   const lettura = useCategorie();
   if (lettura.data !== undefined) return <Elenco ambito={ambito} voci={lettura.data[ambito]} />;
-  if (!lettura.isError) return <ElencoSkeleton />;
   return (
-    <ModuloGestionale>
-      <Intestazione titolo={testi[ambito].titolo} />
-      <ErroreSezione onRiprova={() => void lettura.refetch()} testID="errore-categorie" />
+    <ModuloGestionale soloTesto={!lettura.isError}>
+      <AttesaPagina
+        etichetta="Caricamento dell’elenco"
+        titolo={testi[ambito].titolo}
+        descrizione={`${testi[ambito].spiegazione} ${comeSiUsa}`}
+        righe={4}
+        altezzaRiga={tema.misura.pulsanteSecondario + tema.spazio.m}
+        testID="attesa-categorie"
+        errore={
+          lettura.isError && {
+            onRiprova: () => void lettura.refetch(),
+            testID: 'errore-categorie',
+          }
+        }
+      />
     </ModuloGestionale>
   );
 }
@@ -301,27 +311,5 @@ function ModuloCategoria({
         />
       )}
     </View>
-  );
-}
-
-function ElencoSkeleton() {
-  return (
-    <ModuloGestionale soloTesto>
-      <GruppoSkeleton etichetta="Caricamento dell’elenco">
-        <View style={{ gap: tema.spazio.m }} testID="attesa-categorie">
-          <Skeleton larghezza="60%" altezza={tema.spazio.xl} />
-          <Skeleton larghezza="90%" altezza={tema.spazio.m} />
-          <View style={{ gap: tema.spazio.xs }}>
-            {Array.from({ length: 4 }, (_, i) => (
-              <Skeleton
-                key={i}
-                altezza={tema.misura.pulsanteSecondario + tema.spazio.m}
-                raggio="riga"
-              />
-            ))}
-          </View>
-        </View>
-      </GruppoSkeleton>
-    </ModuloGestionale>
   );
 }

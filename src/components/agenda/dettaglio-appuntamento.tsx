@@ -16,12 +16,14 @@ import { AzioneTesto } from '@/components/azione-testo';
 import { CardValori, CardValoriSkeleton, type VoceValore } from '@/components/card-valori';
 import { ErroreSezione } from '@/components/errore-sezione';
 import { DomandaPresenza } from '@/components/fine-giornata/domanda-presenza';
-import { IntestazionePersona } from '@/components/intestazione/persona';
+import {
+  IntestazionePersona,
+  IntestazionePersonaSkeleton,
+} from '@/components/intestazione/persona';
 import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
 import { GruppoRighe, RigaDiElenco } from '@/components/riga';
 import { Sezione } from '@/components/sezione';
-import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { RigaAzioni, TesseraAzione } from '@/components/tessera/azione';
 import { Testo, Titolo } from '@/components/testo';
 import { useAdessoAl } from '@/lib/appuntamenti';
@@ -590,15 +592,9 @@ function CartaDelCliente({
 
 export function DettaglioAgendaSkeleton() {
   return (
-    <GruppoSkeleton etichetta="Caricamento dell’appuntamento" style={{ gap: tema.spazio.m }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: tema.spazio.m }}>
-        <Skeleton altezza={tema.misura.avatar} larghezza={tema.misura.avatar} raggio="cerchio" />
-        <View style={{ flex: 1, gap: tema.spazio.xs }}>
-          <Skeleton altezza={tema.spazio.l} larghezza="60%" />
-          <Skeleton altezza={tema.spazio.m} larghezza="80%" />
-        </View>
-      </View>
+    <View style={{ gap: tema.spazio.m }}>
+      <IntestazionePersonaSkeleton etichetta="Caricamento dell’appuntamento" />
       <CardValoriSkeleton righe={3} />
-    </GruppoSkeleton>
+    </View>
   );
 }

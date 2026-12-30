@@ -6,15 +6,13 @@
 // guarda e basta.
 import { router, useNavigation } from 'expo-router';
 import { useRef, useState, type ReactNode } from 'react';
-import { View } from 'react-native';
 
+import { AttesaPagina } from '@/components/attesa-pagina';
 import { AvvisoInLinea } from '@/components/avviso';
 import type { RiferimentoCampo } from '@/components/campo';
-import { ErroreSezione } from '@/components/errore-sezione';
 import { ModuloGestionale } from '@/components/modulo/gestionale';
 import { Pulsante } from '@/components/pulsante';
 import { leggiOra, testoOra } from '@/components/regolatore/valori';
-import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import {
   campoDellaCarta,
   campoDelVincolo,
@@ -29,7 +27,6 @@ import {
 } from '@/lib/gestionale';
 import { oraDelGiorno } from '@/lib/gestionale/valori-salone';
 import { inizioSalone } from '@/lib/ruolo/guardie';
-import { tema } from '@/theme';
 
 export const testoSenzaRete =
   'Senza rete le impostazioni si possono solo guardare. Salva quando torna la connessione.';
@@ -49,6 +46,9 @@ export type ConfigModulo<C extends string, V> = {
 
 type PropsCaricamento = {
   etichettaCaricamento: string;
+  /** Titolo e frase della pagina: si vedono subito, prima delle impostazioni. */
+  titolo: string;
+  spiegazione: string;
   campi: number;
   /** Il modulo, quando le impostazioni sono lette. */
   children: (dati: ImpostazioniSalone, rileggi: Rileggi) => ReactNode;
@@ -56,16 +56,32 @@ type PropsCaricamento = {
 
 type Rileggi = () => Promise<{ data?: ImpostazioniSalone }>;
 
-/** Legge le impostazioni: skeleton mentre arrivano, "Riprova" se non arrivano, poi il modulo. */
-export function CaricaImpostazioni({ etichettaCaricamento, campi, children }: PropsCaricamento) {
+/** Legge le impostazioni: la sagoma mentre arrivano, "Riprova" se non arrivano, poi il modulo. */
+export function CaricaImpostazioni({
+  etichettaCaricamento,
+  titolo,
+  spiegazione,
+  campi,
+  children,
+}: PropsCaricamento) {
   const impostazioni = useImpostazioniSalone();
   if (impostazioni.data !== undefined) return children(impostazioni.data, impostazioni.refetch);
-  return impostazioni.isError ? (
-    <ModuloGestionale>
-      <ErroreSezione onRiprova={() => void impostazioni.refetch()} testID="errore-impostazioni" />
+  return (
+    <ModuloGestionale soloTesto={!impostazioni.isError}>
+      <AttesaPagina
+        etichetta={etichettaCaricamento}
+        titolo={titolo}
+        descrizione={spiegazione}
+        campi={campi}
+        testID="attesa-impostazioni"
+        errore={
+          impostazioni.isError && {
+            onRiprova: () => void impostazioni.refetch(),
+            testID: 'errore-impostazioni',
+          }
+        }
+      />
     </ModuloGestionale>
-  ) : (
-    <ModuloSkeleton etichetta={etichettaCaricamento} campi={campi} />
   );
 }
 
@@ -270,21 +286,6 @@ export function PaginaImpostazioni({
     >
       {children}
       {soloLettura ? <AvvisoInLinea tipo="informazione">{testoSenzaRete}</AvvisoInLinea> : null}
-    </ModuloGestionale>
-  );
-}
-
-function ModuloSkeleton({ etichetta, campi }: { etichetta: string; campi: number }) {
-  return (
-    <ModuloGestionale>
-      <GruppoSkeleton etichetta={etichetta}>
-        <View style={{ gap: tema.spazio.m }} testID="attesa-impostazioni">
-          <Skeleton larghezza="50%" altezza={tema.spazio.xl} />
-          {Array.from({ length: campi }, (_, i) => (
-            <Skeleton key={i} altezza={tema.misura.campo} raggio="controllo" />
-          ))}
-        </View>
-      </GruppoSkeleton>
     </ModuloGestionale>
   );
 }

@@ -7,10 +7,10 @@ import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
+import { AttesaPagina } from '@/components/attesa-pagina';
 import { AvvisoInLinea } from '@/components/avviso';
 import { Campo, type RiferimentoCampo } from '@/components/campo';
 import { ErroreCampo } from '@/components/errore-campo';
-import { ErroreSezione } from '@/components/errore-sezione';
 import { GruppoScelte } from '@/components/gruppo-scelte';
 import { Interruttore } from '@/components/interruttore';
 import { Intestazione } from '@/components/intestazione';
@@ -20,7 +20,6 @@ import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
 import { RigaSelezionabile } from '@/components/riga-selezionabile';
 import { Sezione } from '@/components/sezione';
-import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import {
@@ -64,19 +63,19 @@ function Carica({ utente }: { utente: string | null }) {
   const spazio = useSpazioSottoIlMenu();
   if (accessi.data === undefined) {
     return (
-      <SchermataModulo spazioInFondo={spazio}>
-        {accessi.isError ? (
-          <ErroreSezione onRiprova={() => void accessi.refetch()} testID="errore-accessi" />
-        ) : (
-          <GruppoSkeleton etichetta="Caricamento della persona">
-            <View style={{ gap: tema.spazio.m }} testID="attesa-persona">
-              <Skeleton larghezza="50%" altezza={tema.spazio.xl} />
-              {[0, 1, 2].map((i) => (
-                <Skeleton key={i} altezza={tema.misura.campo} raggio="controllo" />
-              ))}
-            </View>
-          </GruppoSkeleton>
-        )}
+      <SchermataModulo spazioInFondo={spazio} soloTesto={!accessi.isError}>
+        <AttesaPagina
+          etichetta="Caricamento della persona"
+          titolo={utente ? undefined : 'Nuova persona.'}
+          campi={3}
+          testID="attesa-persona"
+          errore={
+            accessi.isError && {
+              onRiprova: () => void accessi.refetch(),
+              testID: 'errore-accessi',
+            }
+          }
+        />
       </SchermataModulo>
     );
   }

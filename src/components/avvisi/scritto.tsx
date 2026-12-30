@@ -4,15 +4,15 @@ import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
+import { AttesaPagina } from '@/components/attesa-pagina';
 import { AvvisoInLinea } from '@/components/avviso';
-import { ErroreSezione } from '@/components/errore-sezione';
 import { Intestazione } from '@/components/intestazione';
 import { EsitoPagina } from '@/components/intestazione/esito';
 import { SchermataModulo } from '@/components/modulo';
 import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
 import { GruppoRighe, RigaDiElenco } from '@/components/riga';
-import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
+import { Skeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
 import {
   alleOre,
@@ -48,27 +48,25 @@ export function SchermataAvvisoScritto({ id, da }: { id: string | null; da?: str
   const inAttesa = avviso === undefined && lettura.isFetching;
   if (lettura.data === undefined || !fuso || inAttesa) {
     const errore = (lettura.isError && !lettura.data) || (salone.isError && !fuso);
-    return errore ? (
-      <SchermataModulo spazioInFondo={spazioInFondo}>
-        <ErroreSezione
-          onRiprova={() => {
-            void lettura.refetch();
-            if (!fuso) void salone.refetch();
-          }}
-          testID="errore-avviso"
-        />
-      </SchermataModulo>
-    ) : (
-      <SchermataModulo spazioInFondo={spazioInFondo} soloTesto>
-        <GruppoSkeleton etichetta="Caricamento dell’avviso">
-          <View style={{ gap: tema.spazio.m }} testID="attesa-avviso">
-            <Skeleton larghezza="50%" altezza={tema.spazio.xl} />
-            <Skeleton altezza={tema.misura.campo * 2} raggio="card" />
-            {[0, 1, 2, 3].map((i) => (
-              <Skeleton key={i} altezza={tema.misura.campo} raggio="controllo" />
-            ))}
-          </View>
-        </GruppoSkeleton>
+    return (
+      <SchermataModulo spazioInFondo={spazioInFondo} soloTesto={!errore}>
+        <AttesaPagina
+          etichetta="Caricamento dell’avviso"
+          titolo={id === null ? 'Nuovo avviso.' : undefined}
+          campi={4}
+          testID="attesa-avviso"
+          errore={
+            errore && {
+              onRiprova: () => {
+                void lettura.refetch();
+                if (!fuso) void salone.refetch();
+              },
+              testID: 'errore-avviso',
+            }
+          }
+        >
+          <Skeleton altezza={tema.misura.campo * 2} raggio="card" />
+        </AttesaPagina>
       </SchermataModulo>
     );
   }

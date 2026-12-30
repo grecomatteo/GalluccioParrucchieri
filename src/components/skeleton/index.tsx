@@ -78,6 +78,34 @@ export function Skeleton({
   );
 }
 
+/** La sagoma di un titolo di pagina che dipende dai dati ("Marco Rossi"): alta quanto una sua riga. */
+export function SkeletonTitolo({
+  livello = 'm',
+  larghezza = '60%',
+  colore,
+}: Pick<PropsSkeleton, 'larghezza' | 'colore'> & { livello?: 'm' | 'l' }) {
+  const { stile } = livello === 'l' ? tema.testo.titoloL : tema.testo.titoloM;
+  return (
+    <Skeleton larghezza={larghezza} altezza={stile.lineHeight ?? tema.spazio.xxl} colore={colore} />
+  );
+}
+
+/** La sagoma di `FilaPillole`. */
+export function SkeletonPillole({ quante = 4 }: { quante?: number }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: tema.spazio.xs, overflow: 'hidden' }}>
+      {Array.from({ length: quante }, (_, i) => (
+        <Skeleton
+          key={i}
+          larghezza={tema.misura.areaToccabileMinima * 1.8}
+          altezza={tema.misura.areaToccabileMinima}
+          style={{ flexShrink: 0 }}
+        />
+      ))}
+    </View>
+  );
+}
+
 /**
  * Contiene gli skeleton di una sezione e dice allo screen reader che sta caricando,
  * una volta sola per tutta la sezione.
