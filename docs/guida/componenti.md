@@ -63,7 +63,7 @@ Perché c'è questa pagina: colori e misure erano già in comune, ma righe, riqu
 | le altre azioni della pagina, se contano quanto quella | `Pulsante variante="secondario"`             | `pulsante/`         |
 | due azioni secondarie una accanto all'altra            | `PulsantiAffiancati`                         | `pulsante/`         |
 | eliminare, togliere, fermare                           | `Pulsante variante="pericolo"`, con conferma | `pulsante/`         |
-| un'azione minore, scritta e basta                      | `AzioneTesto`                                | `azione-testo/`     |
+| un'azione minore, scritta sotto un testo               | `AzioneTesto aFilo="sinistra"`               | `azione-testo/`     |
 | aprire un'altra pagina che completa questa             | `AzioneTesto colore="oro" aFilo="sinistra"`  | `azione-testo/`     |
 | un'azione breve in una riga ("Tieni", "Prendilo")      | `Pillola`                                    | `pillola/`          |
 | solo un'icona (indietro, avanti, telefona)             | `PulsanteIcona`                              | `pulsante-icona/`   |

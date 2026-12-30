@@ -111,8 +111,11 @@ export default function IlMioAccount() {
           <IntestazionePersonaSkeleton etichetta="Caricamento dell’account" />
         ) : (
           // Se il profilo non si legge resta l'email: le azioni sotto funzionano lo stesso.
-          <IntestazionePersona nome={nome} io>
-            {ruolo.stato === 'staff' ? <Testo>{nomeRuolo(ruolo.ruolo)}</Testo> : null}
+          <IntestazionePersona
+            nome={nome}
+            sopra={ruolo.stato === 'staff' ? nomeRuolo(ruolo.ruolo) : null}
+            io
+          >
             {email && email !== nome ? <Testo colore="testoSecondario">{email}</Testo> : null}
           </IntestazionePersona>
         )}

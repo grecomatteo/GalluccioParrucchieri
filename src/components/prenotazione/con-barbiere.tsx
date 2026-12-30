@@ -26,7 +26,8 @@ export function ConBarbiere({ id, onChiunque }: { id: string; onChiunque: () => 
       <AzioneTesto
         titolo="Va bene chiunque"
         onPress={onChiunque}
-        style={{ paddingHorizontal: 0, maxWidth: '100%' }}
+        aFilo="destra"
+        style={{ alignSelf: 'auto' }}
         testID="va-bene-chiunque"
       />
     </View>

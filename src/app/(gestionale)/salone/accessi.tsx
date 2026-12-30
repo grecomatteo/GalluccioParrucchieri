@@ -3,14 +3,13 @@
 // si aggiunge una persona o si apre una per cambiarne o toglierne l'accesso. Solo il proprietario:
 // l'email dello staff non la vede nessun altro.
 import { router } from 'expo-router';
-import { View } from 'react-native';
 
+import { AttesaPagina } from '@/components/attesa-pagina';
 import { AvvisoInLinea } from '@/components/avviso';
-import { ErroreSezione } from '@/components/errore-sezione';
 import { Intestazione } from '@/components/intestazione';
+import { ModuloGestionale } from '@/components/modulo/gestionale';
 import { Pulsante } from '@/components/pulsante';
 import { GruppoRighe, RigaDiElenco } from '@/components/riga';
-import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import {
   descrizioneCodice,
@@ -18,28 +17,24 @@ import {
   useAccessi,
   useSoloLettura,
 } from '@/lib/gestionale';
-import { ColonnaGestionale } from '@/lib/navigazione/colonna-gestionale';
 import { SoloProprietario } from '@/lib/ruolo/guardie';
 import { metadatiPrivati, useSalone } from '@/lib/salone';
 import { useSessione } from '@/lib/sessione';
-import { tema } from '@/theme';
 
 export function generateMetadata() {
   return metadatiPrivati;
 }
+
+const titolo = 'Chi può entrare.';
+const spiegazione =
+  'Per dare l’accesso a un barbiere: si registra nell’app come un cliente e conferma l’email, poi tu scrivi qui la sua email.';
 
 export default function ChiPuoEntrare() {
   return (
     <>
       <TitoloPagina titolo="Chi può entrare" />
       <SoloProprietario>
-        <ColonnaGestionale testID="accessi">
-          <Intestazione titolo="Chi può entrare.">
-            Per dare l’accesso a un barbiere: si registra nell’app come un cliente e conferma
-            l’email, poi tu scrivi qui la sua email.
-          </Intestazione>
-          <Elenco />
-        </ColonnaGestionale>
+        <Elenco />
       </SoloProprietario>
     </>
   );
@@ -52,50 +47,58 @@ function Elenco() {
   const io = useSessione().sessione?.user.id ?? null;
 
   if (accessi.data === undefined) {
-    return accessi.isError ? (
-      <ErroreSezione onRiprova={() => void accessi.refetch()} testID="errore-accessi" />
-    ) : (
-      <GruppoSkeleton etichetta="Caricamento di chi può entrare">
-        <View style={{ gap: tema.spazio.s }} testID="attesa-accessi">
-          {[0, 1, 2].map((i) => (
-            <Skeleton key={i} altezza={tema.misura.campo} raggio="riga" />
-          ))}
-        </View>
-      </GruppoSkeleton>
+    return (
+      <ModuloGestionale soloTesto={!accessi.isError}>
+        <AttesaPagina
+          etichetta="Caricamento di chi può entrare"
+          titolo={titolo}
+          descrizione={spiegazione}
+          righe={3}
+          testID="attesa-accessi"
+          errore={
+            accessi.isError && {
+              onRiprova: () => void accessi.refetch(),
+              testID: 'errore-accessi',
+            }
+          }
+        />
+      </ModuloGestionale>
     );
   }
 
   const { persone } = accessi.data;
   return (
-    <>
-      <View style={{ gap: tema.spazio.s }}>
-        <GruppoRighe testID="elenco-accessi">
-          {persone.map((p, i) => (
-            <RigaDiElenco
-              key={p.utenteId}
-              testID={`persona-${p.utenteId}`}
-              titolo={p.utenteId === io ? `${p.nome} (tu)` : p.nome}
-              sottotitolo={`${descrizionePersona(p)}\n${descrizioneCodice(p, fuso)}`}
-              icona={p.proprietario ? 'scudo' : 'forbici'}
-              onPress={() =>
-                router.push({ pathname: '/salone/persona', params: { utente: p.utenteId } })
-              }
-              separatore={i < persone.length - 1}
-            />
-          ))}
-        </GruppoRighe>
-      </View>
+    <ModuloGestionale
+      piede={
+        <Pulsante
+          titolo="Aggiungi persona"
+          icona="piu"
+          disattivato={soloLettura}
+          onPress={() => router.push('/salone/persona')}
+        />
+      }
+    >
+      <Intestazione titolo={titolo}>{spiegazione}</Intestazione>
       {soloLettura ? (
         <AvvisoInLinea tipo="informazione">
           Senza rete gli accessi si possono solo guardare.
         </AvvisoInLinea>
       ) : null}
-      <Pulsante
-        titolo="Aggiungi persona"
-        icona="piu"
-        disattivato={soloLettura}
-        onPress={() => router.push('/salone/persona')}
-      />
-    </>
+      <GruppoRighe testID="elenco-accessi">
+        {persone.map((p, i) => (
+          <RigaDiElenco
+            key={p.utenteId}
+            testID={`persona-${p.utenteId}`}
+            titolo={p.utenteId === io ? `${p.nome} (tu)` : p.nome}
+            sottotitolo={`${descrizionePersona(p)}\n${descrizioneCodice(p, fuso)}`}
+            icona={p.proprietario ? 'scudo' : 'forbici'}
+            onPress={() =>
+              router.push({ pathname: '/salone/persona', params: { utente: p.utenteId } })
+            }
+            separatore={i < persone.length - 1}
+          />
+        ))}
+      </GruppoRighe>
+    </ModuloGestionale>
   );
 }

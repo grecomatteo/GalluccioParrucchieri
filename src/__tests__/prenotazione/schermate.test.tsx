@@ -1001,7 +1001,7 @@ describe('passo 3: la conferma', () => {
     await render(<Confermato />, { wrapper: Contenitore });
     await fireEvent.press(await screen.findByRole('button', { name: 'Aggiungi al calendario' }));
     expect(await screen.findByText(/consenti all’app di usare il calendario/)).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Apri Impostazioni' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Apri le impostazioni' }));
     expect(apri).toHaveBeenCalled();
   });
 

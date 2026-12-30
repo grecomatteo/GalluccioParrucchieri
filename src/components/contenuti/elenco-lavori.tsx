@@ -17,7 +17,6 @@ import { useSalone } from '@/lib/salone';
 
 import { ElencoAGriglia } from './elenco-a-griglia';
 import { TesseraFoto } from '@/components/foto/tessera';
-import { stileAzioneTestata } from './griglia';
 
 const tipi = () => router.push('/salone/foto/tipi');
 const apri = (id: string) => router.push({ pathname: '/salone/foto/[id]', params: { id } });
@@ -72,7 +71,7 @@ export function ElencoLavori() {
             titolo="Tipi di taglio"
             colore="oro"
             onPress={tipi}
-            style={stileAzioneTestata}
+            aFilo="sinistra"
             testID="apri-tipi"
           />
         </>

@@ -5,7 +5,7 @@ import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Testo } from '@/components/testo';
 import { tema } from '@/theme';
-import { scalaMassimaControlli } from '@/theme/scala-sito';
+import { scalaMassimaControlli, useFinestraPiccola } from '@/theme/scala-sito';
 
 export type Segmento<T extends string> = { valore: T; titolo: string };
 
@@ -28,6 +28,10 @@ export function Segmenti<T extends string>({
   inColonna = false,
   style,
 }: PropsSegmenti<T>) {
+  // Tutte larghe uguali. Con tre voci su un telefono strettissimo "Settimana" non ci starebbe: lì
+  // ognuna parte dalla larghezza della sua scritta.
+  const stretta = useFinestraPiccola() && voci.length > 2;
+  const larghezza = { flexGrow: 1, flexShrink: 1, flexBasis: stretta ? 'auto' : 0 } as const;
   return (
     <View
       accessibilityRole="tablist"
@@ -58,7 +62,7 @@ export function Segmenti<T extends string>({
             accessibilityLabel={v.titolo}
             aria-selected={attivo}
             style={({ pressed }) => ({
-              ...(!inColonna && { flex: 1 }),
+              ...(!inColonna && larghezza),
               minHeight: tema.misura.areaToccabileMinima,
               alignItems: 'center',
               justifyContent: 'center',

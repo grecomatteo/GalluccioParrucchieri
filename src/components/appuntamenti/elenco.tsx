@@ -60,6 +60,7 @@ export function ElencoAppuntamenti({
   return (
     <SchermataTestata
       testID="elenco-appuntamenti"
+      etichetta="Profilo"
       onIndietro={onIndietro}
       titolo="Appuntamenti."
       piede={<Pulsante titolo="Prenota" icona="prenota" onPress={onNuova} />}
@@ -189,7 +190,7 @@ export function ElencoAppuntamentiSkeleton({
   onIndietro,
 }: Pick<PropsElencoAppuntamenti, 'onIndietro'>) {
   return (
-    <SchermataTestata onIndietro={onIndietro} titolo="Appuntamenti.">
+    <SchermataTestata etichetta="Profilo" onIndietro={onIndietro} titolo="Appuntamenti.">
       <ElencoSkeleton />
     </SchermataTestata>
   );
