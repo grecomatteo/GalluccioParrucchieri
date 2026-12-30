@@ -7,7 +7,6 @@ import { AzioneTesto } from '@/components/azione-testo';
 import { Testo } from '@/components/testo';
 import { TestoVivo } from '@/components/testo/vivo';
 import { segnala, type CodiceErrore, type Esito } from '@/lib/segnalazioni';
-import { tema } from '@/theme';
 
 const cosaParte = 'il tipo di errore, la schermata e le versioni di app e sistema';
 
@@ -44,8 +43,7 @@ export function SegnalaProblema({
         titolo={stato === 'invio' ? 'Invio…' : 'Segnala il problema'}
         disattivata={stato === 'invio'}
         onPress={() => void manda()}
-        // Il testo in linea con quello sopra: l'area da toccare sporge.
-        style={{ alignSelf: 'flex-start', marginLeft: -tema.spazio.s }}
+        aFilo="sinistra"
         testID="segnala-problema"
       />
       {stato === 'non-partita' || stato === 'rifiutata' ? (

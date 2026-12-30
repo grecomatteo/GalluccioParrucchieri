@@ -574,7 +574,7 @@ export function NuovoAppuntamento({
   // vanno ai clienti trovati, e il pulsante torna appena se ne sceglie uno.
   const lasciaPosto = (compatta || bassa) && cercando && !soloLettura;
   const titoloSalva = spostando
-    ? 'Sposta appuntamento'
+    ? 'Sposta l’appuntamento'
     : cambiando && daCreare !== null
       ? daCreare === 1
         ? 'Cambia: 1 appuntamento'
@@ -600,7 +600,7 @@ export function NuovoAppuntamento({
                 {avviso.tornaAgenda ? (
                   <AzioneTesto
                     titolo="Torna all’agenda"
-                    etichetta="Torna all’agenda"
+                    aFilo="sinistra"
                     onPress={() => tornaIndietro('/agenda')}
                     testID="torna-agenda"
                   />
@@ -608,6 +608,7 @@ export function NuovoAppuntamento({
                 {avviso.vedi ? (
                   <AzioneTesto
                     titolo="Vedi"
+                    aFilo="sinistra"
                     etichetta="Vedi l’altro appuntamento nell’elenco del giorno"
                     onPress={() => {
                       const giorno = avviso.vedi as string;
@@ -959,7 +960,7 @@ function IntestazioneAppuntamento({
   senzaTitolo?: boolean;
 }) {
   const [etichetta, titolo] = spostando
-    ? ['Sposta appuntamento', 'Dove lo sposti?']
+    ? ['Sposta l’appuntamento', 'Dove lo sposti?']
     : fisso === 'cambia'
       ? ['Appuntamento fisso', 'Cosa cambia?']
       : fisso === 'rinnova'

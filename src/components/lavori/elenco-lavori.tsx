@@ -8,6 +8,7 @@ import { ErroreSezione } from '@/components/errore-sezione';
 import { FiltroPillole } from '@/components/pillola/fila';
 import { Pulsante } from '@/components/pulsante';
 import { SchermataTestata } from '@/components/schermata-testata';
+import { SkeletonPillole } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
 import { useSalone } from '@/lib/salone';
 import { testoPrenotaCon, unisciPagine, useLavori, type FiltroLavori } from '@/lib/salone/lavori';
@@ -102,7 +103,12 @@ export function ElencoLavori({
             testID="filtro-barbiere"
           />
         </View>
-      ) : null}
+      ) : filtri || lettura.isError ? null : (
+        <View style={{ gap: tema.spazio.xs }}>
+          <SkeletonPillole />
+          <SkeletonPillole />
+        </View>
+      )}
       {lettura.isError && (!lavori || !lettura.isFetchNextPageError) ? (
         <ErroreSezione onRiprova={() => void lettura.refetch()} testID="errore-lavori" />
       ) : null}

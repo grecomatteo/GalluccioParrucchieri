@@ -7,7 +7,7 @@ import { ErroreSezione } from '@/components/errore-sezione';
 import { Foto } from '@/components/foto';
 import { FiltroPillole } from '@/components/pillola/fila';
 import { SchermataTestata } from '@/components/schermata-testata';
-import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
+import { GruppoSkeleton, Skeleton, SkeletonPillole } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
 import { prezzoInEuro } from '@/lib/prezzo';
 import {
@@ -95,7 +95,9 @@ export function Vetrina({ onIndietro }: { onIndietro: () => void }) {
           onScegli={setScelto}
           testID="filtro-reparto"
         />
-      ) : null}
+      ) : lettura.isError ? null : (
+        <SkeletonPillole />
+      )}
       {lettura.isError ? (
         <ErroreSezione onRiprova={() => void lettura.refetch()} testID="errore-vetrina" />
       ) : null}
@@ -114,7 +116,9 @@ export function Vetrina({ onIndietro }: { onIndietro: () => void }) {
           ))}
         </View>
       ) : prodotti ? (
-        <Testo testID="vetrina-vuota">I prodotti arrivano presto.</Testo>
+        <Testo colore="testoSecondario" testID="vetrina-vuota">
+          I prodotti arrivano presto.
+        </Testo>
       ) : lettura.isError ? null : (
         <GruppoSkeleton etichetta="Caricamento dei prodotti">
           <View testID="attesa-vetrina" onLayout={misura} style={stileGriglia}>

@@ -4,8 +4,8 @@ import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
-import { AzioneTesto } from '@/components/azione-testo';
 import { Card } from '@/components/card';
+import { Pillola } from '@/components/pillola';
 import { Pulsante } from '@/components/pulsante';
 import { GruppoRighe, RigaDiElenco } from '@/components/riga';
 import { Sezione } from '@/components/sezione';
@@ -144,9 +144,10 @@ export function AvvisiScritti({
         <Sezione misura="gruppo" titolo="Già conclusi">
           <GruppoRighe testID="avvisi-conclusi">{partiti.map(riga)}</GruppoRighe>
           {partiti.length < dati.conclusi.length ? (
-            <AzioneTesto
-              titolo={`Mostra tutti e ${dati.conclusi.length}`}
+            <Pillola
+              titolo={`Mostra tutti (${dati.conclusi.length})`}
               onPress={() => setTutti(true)}
+              style={{ alignSelf: 'flex-start' }}
               testID="tutti-i-conclusi"
             />
           ) : null}

@@ -219,7 +219,8 @@ Due controlli che fanno la stessa cosa hanno la stessa altezza, la stessa forma 
 - **Affiancati** (Chiama e WhatsApp, Fotocamera e Galleria): scritte brevi che stanno su una riga, icone e marchi della stessa misura, stessa altezza.
 - **Aggiungere** a un elenco: pulsante principale con l'icona "+" in fondo alla pagina; dentro una sezione, azione scritta in oro "Aggiungi" accanto al titolo.
 - **Eliminare**: sempre il pulsante di pericolo, e sempre con conferma.
-- **Mostrare altre righe** nello stesso posto ("Mostra i più vecchi"): pillola a contorno a sinistra. Aprire un'altra pagina: azione scritta in oro.
+- **Mostrare altre righe** nello stesso posto ("Mostra i più vecchi", "Mostra tutti (12)"): pillola a contorno a sinistra. Aprire un'altra pagina: azione scritta in oro.
+- **Dove sta l'azione scritta**: a filo a sinistra con il testo o l'avviso che accompagna (`aFilo="sinistra"`); a destra accanto a un titolo o a una riga (`aFilo="destra"`), e se non ci sta va a capo a sinistra; al centro solo sotto un pulsante largo quanto la pagina ("Non ora").
 - **Tornare indietro**: una sola testata (`Testata`), con la freccia alla stessa altezza e in linea con il titolo, e al centro da dove si arriva ("Salone", "Profilo", "Clienti"). Se il titolo è una domanda, al centro c'è il nome del percorso: "Passo 1 di 2", "Nuovo appuntamento", "Fine giornata".
 - **Freccia** a destra solo su ciò che apre una pagina o un pannello, mai su un'azione ("Esci").
 - **"Annulla"** vuol dire solo annullare un appuntamento. Per uscire da un pannello senza cambiare niente si dice "Lascia com'è"; "No, lo tengo" per un appuntamento o per il proprio account, che si perderebbero.

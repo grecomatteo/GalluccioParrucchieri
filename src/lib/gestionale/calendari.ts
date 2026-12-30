@@ -230,7 +230,8 @@ export type ErroreCalendario = {
 export function erroreCalendario(errore: unknown, azione: AzioneCalendario): ErroreCalendario {
   const e = (errore ?? {}) as Parameters<typeof problemaDiRete>[0] & { code?: unknown };
   const certo = (testo: string) => ({ testo, incerto: false });
-  if (e?.code === 'senza_rete') return certo('Senza rete non si può. Riprova quando torna.');
+  if (e?.code === 'senza_rete')
+    return certo('Senza rete non si può. Riprova quando torna la connessione.');
   const definitivo = e?.code === 'P0001' || e?.code === '42501';
   if (azione === 'collega' && !definitivo) {
     return {

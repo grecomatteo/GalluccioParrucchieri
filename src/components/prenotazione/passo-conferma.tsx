@@ -251,7 +251,7 @@ function Contenuto({
           titolo={contatto.titolo}
           colore="suOro"
           onPress={() => void Linking.openURL(contatto.url).catch(() => undefined)}
-          style={{ alignSelf: 'flex-start' }}
+          aFilo="sinistra"
           testID="conferma-contatto"
         />
       ) : null}
@@ -292,7 +292,7 @@ function Contenuto({
         ) : null}
         {esito === 'negato' ? (
           <AzioneTesto
-            titolo="Apri Impostazioni"
+            titolo="Apri le impostazioni"
             colore="suOro"
             onPress={() => void Linking.openSettings().catch(() => undefined)}
           />

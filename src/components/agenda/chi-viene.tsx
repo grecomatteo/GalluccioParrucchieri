@@ -152,7 +152,12 @@ function CardScelta({
         <Testo stile="riga">{nome}</Testo>
         <Testo stile="secondario">{riga}</Testo>
       </View>
-      <AzioneTesto titolo="Cambia" etichetta={`Cambia cliente, ora ${nome}`} onPress={onCambia} />
+      <AzioneTesto
+        titolo="Cambia"
+        etichetta={`Cambia cliente, ora ${nome}`}
+        onPress={onCambia}
+        aFilo={inColonna ? 'sinistra' : undefined}
+      />
     </Card>
   );
 }

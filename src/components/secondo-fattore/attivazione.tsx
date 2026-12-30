@@ -235,14 +235,10 @@ function Collega({
         <Testo selectable testID="chiave-codice">
           {pronto.segreto.replace(/(.{4})(?=.)/g, '$1 ')}
         </Testo>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginLeft: -tema.spazio.s }}>
-          <AzioneTesto
-            titolo="Copia la chiave"
-            onPress={() => void copia()}
-            style={{ flexShrink: 1 }}
-          />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: tema.spazio.l }}>
+          <AzioneTesto titolo="Copia la chiave" onPress={() => void copia()} aFilo="sinistra" />
           {mostraQr ? null : (
-            <AzioneTesto titolo="Mostra il QR" onPress={() => setMostraQr(true)} />
+            <AzioneTesto titolo="Mostra il QR" onPress={() => setMostraQr(true)} aFilo="sinistra" />
           )}
         </View>
       </Card>

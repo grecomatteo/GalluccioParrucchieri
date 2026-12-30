@@ -59,6 +59,8 @@ export function Casella({
           alignItems: 'center',
           gap: tema.spazio.s,
           minHeight: tema.misura.areaToccabileMinima,
+          // Una scritta su due righe non tocca la casella sotto.
+          paddingVertical: tema.spazio.xxs,
         },
         disattivata && { opacity: tema.opacita.disattivato },
         style,

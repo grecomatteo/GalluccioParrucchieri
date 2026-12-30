@@ -61,7 +61,7 @@ export default function NuovoAppuntamentoAgenda() {
   if (sposta !== undefined) {
     return (
       <>
-        <TitoloPagina titolo="Sposta appuntamento" />
+        <TitoloPagina titolo="Sposta l’appuntamento" />
         <Spostamento id={sposta} />
       </>
     );
