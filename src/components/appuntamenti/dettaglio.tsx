@@ -9,7 +9,7 @@ import { Linking, Platform, View } from 'react-native';
 import { AvvisoAttesaLunga, useAttesaLunga } from '@/components/attesa-lunga';
 import { AvvisoInLinea } from '@/components/avviso';
 import { CardValori, CardValoriSkeleton } from '@/components/card-valori';
-import { ErroreSezione } from '@/components/home/sezione';
+import { ErroreSezione } from '@/components/errore-sezione';
 import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
 import { SchermataTestata } from '@/components/schermata-testata';
@@ -101,8 +101,12 @@ export function DettaglioAppuntamento({
   if (inAttesa || !fuso) return <DettaglioSkeleton onIndietro={onIndietro} />;
   if (!trovato) {
     return (
-      <SchermataTestata etichetta={etichetta} onIndietro={onIndietro} titolo="Non lo trovo.">
-        <Testo colore="testoSecondario">Questo appuntamento non è tra i tuoi, o non c’è più.</Testo>
+      <SchermataTestata
+        etichetta={etichetta}
+        onIndietro={onIndietro}
+        titolo="Appuntamento non trovato."
+        frase="Questo appuntamento non è tra i tuoi, o non c’è più."
+      >
         <Pulsante titolo="I tuoi appuntamenti" variante="secondario" onPress={onIndietro} />
       </SchermataTestata>
     );
@@ -236,11 +240,11 @@ function Contenuto({
       <View style={{ gap: tema.spazio.xs }}>{contatti}</View>
     ) : null
   ) : siRiprenota ? (
-    <Pulsante titolo="Riprenota" variante="secondario" onPress={onRiprenota} testID="riprenota" />
+    <Pulsante titolo="Riprenota" onPress={onRiprenota} testID="riprenota" />
   ) : a.motivo === 'spostato' ? (
     <Pulsante
       titolo={onNuovo ? 'Vedi quello nuovo' : 'I tuoi appuntamenti'}
-      variante="secondario"
+      variante={onNuovo ? 'principale' : 'secondario'}
       onPress={onNuovo ?? onIndietro}
       testID="vedi-nuovo"
     />
@@ -252,19 +256,19 @@ function Contenuto({
       etichetta={etichetta}
       onIndietro={onIndietro}
       titolo={giornoEOra(a.inizio, fuso, adesso)}
+      frase={
+        stato ? (
+          <Testo stile="riga" colore="testoSecondario" testID="stato">
+            {stato}
+          </Testo>
+        ) : limite ? (
+          limite
+        ) : futuro ? (
+          `Manca poco: da qui non si può più spostare né disdire. Per cambiarlo ${comeContattare(contattiLetti)}.`
+        ) : null
+      }
       piede={piede}
     >
-      {stato ? (
-        <Testo stile="riga" colore="testoSecondario" testID="stato">
-          {stato}
-        </Testo>
-      ) : limite ? (
-        <Testo colore="testoSecondario">{limite}</Testo>
-      ) : futuro ? (
-        <Testo colore="testoSecondario">
-          {`Manca poco: da qui non si può più spostare né disdire. Per cambiarlo ${comeContattare(contattiLetti)}.`}
-        </Testo>
-      ) : null}
       <CardValori
         voci={[
           { etichetta: 'Servizio', valore: a.servizio.nome },

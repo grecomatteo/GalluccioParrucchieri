@@ -3,8 +3,8 @@
 import { memo, useRef, useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 
+import { ErroreSezione } from '@/components/errore-sezione';
 import { Foto } from '@/components/foto';
-import { ErroreSezione } from '@/components/home/sezione';
 import { FilaPillole } from '@/components/pillola/fila';
 import { SchermataTestata } from '@/components/schermata-testata';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
@@ -79,15 +79,13 @@ export function Vetrina({ onIndietro }: { onIndietro: () => void }) {
       etichetta="Home"
       onIndietro={onIndietro}
       titolo="In vetrina."
+      frase="I prodotti che usiamo e vendiamo. Si comprano in salone."
       tipo="contenuto"
       onScorri={(y, altezza) => {
         vista.current = { ...vista.current, y, altezza };
         aggiungiSeServe();
       }}
     >
-      <Testo colore="testoSecondario">
-        I prodotti che usiamo e vendiamo. Si comprano in salone.
-      </Testo>
       {data ? (
         <FilaPillole
           nome="Reparto"

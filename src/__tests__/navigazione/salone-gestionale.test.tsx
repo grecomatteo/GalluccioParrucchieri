@@ -7,9 +7,9 @@ import { router } from 'expo-router';
 import IlMioAccount, { nomeRuolo } from '@/app/(gestionale)/salone/account';
 import { eliminaAccount } from '@/lib/accesso/azioni';
 import { messaggioErrore } from '@/lib/accesso/errori';
+import { creaClientDati } from '@/lib/dati/client';
 import { vociSalone } from '@/lib/navigazione/voci-salone';
 import { chiudiAvvisoHome, useAvvisoHome } from '@/lib/profilo/avviso-home';
-import { creaClientDati } from '@/lib/dati/client';
 import { cambiaPromemoria } from '@/lib/profilo/azioni';
 import { useRuolo, type StatoRuolo } from '@/lib/ruolo';
 
@@ -140,10 +140,10 @@ describe('Il mio account dello staff', () => {
       messaggio: messaggioErrore({ code: 'P0001', hint: 'ultimo_proprietario' }),
     });
     await render(<IlMioAccount />);
-    await fireEvent.press(screen.getByRole('button', { name: "Elimina l'account" }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Elimina l’account' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Sì, elimina il mio account' }));
 
-    expect(await screen.findByText(/prima dai il ruolo a un'altra persona/)).toBeOnTheScreen();
+    expect(await screen.findByText(/prima dai il ruolo a un’altra persona/)).toBeOnTheScreen();
     const { result } = await renderHook(() => useAvvisoHome());
     expect(result.current).toBeNull();
   });
@@ -152,7 +152,7 @@ describe('Il mio account dello staff', () => {
     ruolo(dario);
     jest.mocked(eliminaAccount).mockResolvedValue({ ok: true });
     await render(<IlMioAccount />);
-    await fireEvent.press(screen.getByRole('button', { name: "Elimina l'account" }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Elimina l’account' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Sì, elimina il mio account' }));
     expect(eliminaAccount).toHaveBeenCalledTimes(1);
     const { result } = await renderHook(() => useAvvisoHome());
@@ -164,7 +164,7 @@ describe('Il mio account dello staff', () => {
     let finisci: (v: { ok: true }) => void = () => undefined;
     jest.mocked(eliminaAccount).mockReturnValue(new Promise((r) => (finisci = r)));
     await render(<IlMioAccount />);
-    await fireEvent.press(screen.getByRole('button', { name: "Elimina l'account" }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Elimina l’account' }));
     const si = screen.getByRole('button', { name: 'Sì, elimina il mio account' });
     await fireEvent.press(si);
     await fireEvent.press(si);

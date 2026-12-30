@@ -8,11 +8,13 @@ import { useAnnuncioSuIphone } from '@/components/accessibilita/annuncio';
 import { AvvisoAttesaLunga, useAttesaLunga } from '@/components/attesa-lunga';
 import { AvvisoInLinea } from '@/components/avviso';
 import { Campo } from '@/components/campo';
+import { Card } from '@/components/card';
 import { fraseSconto } from '@/components/carta-fedelta/testi';
+import { Intestazione } from '@/components/intestazione';
 import { SchermataModulo } from '@/components/modulo';
 import { Pulsante } from '@/components/pulsante';
 import { Testata } from '@/components/testata';
-import { Testo, Titolo } from '@/components/testo';
+import { Testo } from '@/components/testo';
 import {
   codiceDalQr,
   codiceScritto,
@@ -23,9 +25,9 @@ import {
   useUsaCodicePremio,
   type PremioLetto,
 } from '@/lib/gestionale';
+import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
 import { adessoServer } from '@/lib/orologio';
 import { TempoScaduto } from '@/lib/tempo-massimo';
-import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
 import { tema } from '@/theme';
 
 import { conFotocamera, Lettore } from './lettore';
@@ -181,14 +183,11 @@ export function LeggiQr({ attiva, fuso, onIndietro }: PropsLeggiQr) {
       <Testata etichetta="Clienti" onIndietro={onIndietro} />
       {fase.tipo === 'cerca' ? (
         <View style={{ gap: tema.spazio.l }}>
-          <View style={{ gap: tema.spazio.xs }}>
-            <Titolo livello="m">{conFotocamera ? 'Leggi il QR.' : 'Scrivi il codice.'}</Titolo>
-            <Testo colore="testoSecondario">
-              {conFotocamera
-                ? 'Il cliente gira la sua carta e ti mostra il retro.'
-                : 'È sul retro della carta del cliente, sotto il QR. Dal telefono puoi anche inquadrarlo.'}
-            </Testo>
-          </View>
+          <Intestazione titolo={conFotocamera ? 'Leggi il QR.' : 'Scrivi il codice.'}>
+            {conFotocamera
+              ? 'Il cliente gira la sua carta e ti mostra il retro.'
+              : 'È sul retro della carta del cliente, sotto il QR. Dal telefono puoi anche inquadrarlo.'}
+          </Intestazione>
           {soloLettura ? avvisoSenzaRete : null}
           {attiva ? <Lettore onLetto={inquadrato} /> : null}
           {errore ? <AvvisoInLinea>{errore}</AvvisoInLinea> : null}
@@ -223,19 +222,10 @@ export function LeggiQr({ attiva, fuso, onIndietro }: PropsLeggiQr) {
           accessibilityLiveRegion="polite"
           testID={`premio-${fase.tipo}`}
         >
-          <Titolo livello="m">
-            {fase.tipo === 'usato' ? 'Sconto applicato.' : fase.premio.cliente}
-          </Titolo>
-          <View
-            style={{
-              gap: tema.spazio.xs,
-              padding: tema.spazio.l,
-              borderRadius: tema.raggio.card,
-              borderWidth: 1,
-              borderColor: tema.colori.oro,
-              backgroundColor: tema.colori.superficie,
-            }}
-          >
+          <Intestazione
+            titolo={fase.tipo === 'usato' ? 'Sconto applicato.' : fase.premio.cliente}
+          />
+          <Card filo="oro" spazio="ampio" style={{ gap: tema.spazio.xs }}>
             {fase.tipo === 'usato' ? <Testo stile="riga">{fase.premio.cliente}</Testo> : null}
             <Testo stile="riga">{fraseSconto(fase.premio)}</Testo>
             <Testo stile="secondario">
@@ -243,7 +233,7 @@ export function LeggiQr({ attiva, fuso, onIndietro }: PropsLeggiQr) {
                 ? 'Fai lo sconto alla cassa. La carta riparte.'
                 : 'Dopo, il codice non vale più.'}
             </Testo>
-          </View>
+          </Card>
           {errore ? <AvvisoInLinea>{errore}</AvvisoInLinea> : null}
           {attesaLunga ? <AvvisoAttesaLunga /> : null}
           {applicaSpento && !usa.isPending ? avvisoSenzaRete : null}

@@ -12,14 +12,18 @@ import { Avatar, AvatarSkeleton } from '@/components/avatar';
 import { AvvisoInLinea } from '@/components/avviso';
 import { AzioneTesto } from '@/components/azione-testo';
 import { Campo, type RiferimentoCampo } from '@/components/campo';
+import { Card } from '@/components/card';
 import { Casella } from '@/components/casella';
-import { ErroreSezione } from '@/components/home/sezione';
+import { ErroreSezione } from '@/components/errore-sezione';
 import { Interruttore } from '@/components/interruttore';
+import { Intestazione } from '@/components/intestazione';
+import { ModuloGestionale } from '@/components/modulo/gestionale';
 import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
 import { CampoDurata, useLarghezzaRegolatore } from '@/components/regolatore';
+import { Sezione } from '@/components/sezione';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Testo, Titoletto, Titolo } from '@/components/testo';
+import { Testo, Titoletto } from '@/components/testo';
 import {
   barbiereSalvatoDa,
   erroreBarbiere,
@@ -50,7 +54,6 @@ import { conPunto } from '@/lib/testi-comuni';
 import { tema } from '@/theme';
 import { useInColonna } from '@/theme/scala-sito';
 
-import { Contenitore } from './elenco-servizi';
 import {
   PermessoFotocamera,
   PulsantiFoto,
@@ -65,9 +68,9 @@ export function ModuloBarbiere({ id }: { id: string | null }) {
   const lettura = useServiziDelSalone();
   if (lettura.data === undefined) {
     return lettura.isError ? (
-      <Contenitore>
+      <ModuloGestionale>
         <ErroreSezione onRiprova={() => void lettura.refetch()} testID="errore-barbiere" />
-      </Contenitore>
+      </ModuloGestionale>
     ) : (
       <ModuloSkeleton />
     );
@@ -230,8 +233,8 @@ function Modulo({
   const senzaServizi = valori.attivo && attivi.every((s) => !valori.servizi.has(s.id));
 
   return (
-    <Contenitore
-      avviso={avviso}
+    <ModuloGestionale
+      inFondoQuando={avviso}
       piede={
         <Pulsante
           titolo={nuovo ? 'Aggiungi barbiere' : 'Salva'}
@@ -242,15 +245,14 @@ function Modulo({
         />
       }
     >
-      <View style={{ gap: tema.spazio.xs }}>
-        <Titolo livello="m">{nuovo ? 'Nuovo barbiere.' : conPunto(nome)}</Titolo>
+      <Intestazione titolo={nuovo ? 'Nuovo barbiere.' : conPunto(nome)}>
         {nuovo ? (
           <Testo colore="testoSecondario">
             Parte con l’orario del salone: lo cambi dopo in Orari. Per entrare nel gestionale gli
             dai l’accesso da Chi può entrare.
           </Testo>
         ) : null}
-      </View>
+      </Intestazione>
 
       <FotoDelBarbiere
         nome={pulisciPerAvatar(valori.nome) || nome || 'Barbiere'}
@@ -283,12 +285,11 @@ function Modulo({
       />
 
       <View style={{ gap: tema.spazio.s }}>
-        <View style={{ gap: tema.spazio.xxs }}>
-          <Titoletto>Servizi che fa</Titoletto>
+        <Sezione misura="gruppo" titolo="Servizi che fa">
           <Testo stile="secondario">
             Se ci mette di più o di meno, cambia solo la sua durata: il prezzo resta lo stesso.
           </Testo>
-        </View>
+        </Sezione>
         {attivi.length === 0 ? (
           <Testo colore="testoSecondario">
             Nessun servizio visibile ai clienti: aggiungine uno in Servizi e prezzi.
@@ -355,7 +356,7 @@ function Modulo({
           });
         }}
       />
-    </Contenitore>
+    </ModuloGestionale>
   );
 }
 
@@ -409,6 +410,7 @@ function FotoDelBarbiere({
           <Avatar nome={nome} foto={foto} misura={tema.misura.avatarGrande} decorativo />
         )}
         <View style={{ flex: 1, gap: tema.spazio.xxs }}>
+          {/* eslint-disable-next-line no-restricted-syntax -- accanto all'avatar, non sopra al gruppo */}
           <Titoletto>Foto</Titoletto>
           <Testo stile="secondario">
             Quadrata, la vedono i clienti nella Home e quando prenotano.
@@ -446,19 +448,17 @@ function ServizioDelBarbiere({
 }) {
   const larghezza = useLarghezzaRegolatore('durata');
   return (
-    <View
+    <Card
       testID={`servizio-${servizio.id}`}
+      filo={scelto ? 'scelta' : 'normale'}
+      forma="riga"
+      spazio="stretto"
       style={{
         flexDirection: 'row',
         flexWrap: 'wrap',
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: tema.spazio.s,
-        padding: tema.spazio.s,
-        borderRadius: tema.raggio.riga,
-        borderWidth: 1,
-        borderColor: scelto ? tema.colori.bordoForte : tema.colori.bordo,
-        backgroundColor: tema.colori.superficie,
       }}
     >
       <Casella
@@ -479,7 +479,7 @@ function ServizioDelBarbiere({
           />
         </View>
       ) : null}
-    </View>
+    </Card>
   );
 }
 
@@ -560,7 +560,7 @@ function PannelloDelBarbiere({
 
 function BarbiereNonTrovato() {
   return (
-    <Contenitore
+    <ModuloGestionale
       piede={
         <Pulsante
           titolo="Torna ai barbieri"
@@ -569,20 +569,17 @@ function BarbiereNonTrovato() {
         />
       }
     >
-      <View style={{ gap: tema.spazio.xs }} testID="barbiere-non-trovato">
-        <Titolo livello="m">Barbiere non trovato.</Titolo>
-        <Testo colore="testoSecondario">
-          Forse è stato tolto da un altro dispositivo. Torna all’elenco per vedere i barbieri di
-          adesso.
-        </Testo>
-      </View>
-    </Contenitore>
+      <Intestazione titolo="Barbiere non trovato." testID="barbiere-non-trovato">
+        Forse è stato tolto da un altro dispositivo. Torna all’elenco per vedere i barbieri di
+        adesso.
+      </Intestazione>
+    </ModuloGestionale>
   );
 }
 
 function ModuloSkeleton() {
   return (
-    <Contenitore soloTesto>
+    <ModuloGestionale soloTesto>
       <GruppoSkeleton etichetta="Caricamento del barbiere">
         <View style={{ gap: tema.spazio.m }} testID="attesa-barbiere">
           <Skeleton larghezza="50%" altezza={tema.spazio.xl} />
@@ -600,6 +597,6 @@ function ModuloSkeleton() {
           ))}
         </View>
       </GruppoSkeleton>
-    </Contenitore>
+    </ModuloGestionale>
   );
 }

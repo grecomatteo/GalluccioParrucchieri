@@ -133,7 +133,7 @@ describe('scaricaMieiDati', () => {
     );
     expect(esito).toEqual({
       ok: false,
-      messaggio: 'Non riesco a preparare il file. Riprova tra poco.',
+      messaggio: 'Non riusciamo a preparare il file. Riprova tra poco.',
     });
   });
 

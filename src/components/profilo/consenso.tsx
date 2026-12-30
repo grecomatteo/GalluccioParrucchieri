@@ -3,18 +3,17 @@
 // versioni in src/lib/consensi/testi.ts. La data la scrive il database; gli interruttori mostrano il
 // valore salvato, anche se la rilettura del profilo dopo non riesce.
 import { useQueryClient } from '@tanstack/react-query';
-import { Link } from 'expo-router';
+import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
+import { AzioneTesto } from '@/components/azione-testo';
 import { Interruttore } from '@/components/interruttore';
-import { Testo } from '@/components/testo';
 import { testoAbitudini, testoPromozioni, type Consenso } from '@/lib/consensi/testi';
 import { chiaviProfilo, type Profilo } from '@/lib/profilo';
 import { cambiaConsenso } from '@/lib/profilo/azioni';
 import { supabase } from '@/lib/supabase';
-import { tema } from '@/theme';
 
 export function InterruttoriConsensi({ idUtente, dati }: { idUtente: string; dati: Profilo }) {
   const client = useQueryClient();
@@ -70,18 +69,13 @@ export function InterruttoriConsensi({ idUtente, dati }: { idUtente: string; dat
           {`Abbiamo spento anche “${testoAbitudini.etichetta}”.`}
         </AvvisoInLinea>
       ) : null}
-      <Link
-        href="/informativa"
-        style={{
-          alignSelf: 'flex-start',
-          minHeight: tema.misura.areaToccabileMinima,
-          justifyContent: 'center',
-        }}
-      >
-        <Testo stile="secondario" colore="oro">
-          Come usiamo i tuoi dati
-        </Testo>
-      </Link>
+      <AzioneTesto
+        titolo="Come usiamo i tuoi dati"
+        colore="oro"
+        aFilo="sinistra"
+        onPress={() => router.push('/informativa')}
+        style={{ alignSelf: 'flex-start' }}
+      />
     </View>
   );
 }

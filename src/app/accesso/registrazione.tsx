@@ -9,11 +9,12 @@ import { AvvisoInLinea } from '@/components/avviso';
 import { Campo, completamentoDataNascita, type RiferimentoCampo } from '@/components/campo';
 import { Casella, latoCasella } from '@/components/casella';
 import { ErroreCampo } from '@/components/errore-campo';
+import { Intestazione } from '@/components/intestazione';
 import { SchermataModulo } from '@/components/modulo';
 import { Pulsante } from '@/components/pulsante';
 import { Testata } from '@/components/testata';
+import { Testo } from '@/components/testo';
 import { TitoloPagina } from '@/components/titolo-pagina';
-import { Testo, Titolo } from '@/components/testo';
 import { nuovaProva, registrati } from '@/lib/accesso/azioni';
 import {
   dimenticaEmailPassata,
@@ -27,8 +28,8 @@ import {
   type DatiRegistrazioneGrezzi,
 } from '@/lib/accesso/validazione';
 import { testoRegistrazione } from '@/lib/consensi/testi';
-import { metadatiNascosti } from '@/lib/navigazione/metadati';
 import { tornaIndietro } from '@/lib/navigazione/indietro';
+import { metadatiNascosti } from '@/lib/navigazione/metadati';
 import { tema } from '@/theme';
 import { useInColonna } from '@/theme/scala-sito';
 
@@ -115,7 +116,7 @@ export default function Registrazione() {
         piede={<Pulsante titolo="Crea account" onPress={invia} inCaricamento={inCorso} />}
       >
         <Testata onIndietro={() => tornaIndietro('/accesso/email')} />
-        <Titolo livello="l">Crea il tuo account.</Titolo>
+        <Intestazione titolo="Crea il tuo account." livello="l" />
         <View style={{ flexDirection: inColonna ? 'column' : 'row', gap: tema.spazio.s }}>
           <View style={{ flex: inColonna ? undefined : 1 }}>
             <Campo
@@ -207,7 +208,7 @@ export default function Registrazione() {
             <Link href="/termini" style={stileCollegamento}>
               termini
             </Link>
-            . Come usiamo i tuoi dati è scritto nell&apos;
+            . Come usiamo i tuoi dati è scritto nell’
             <Link href="/informativa" style={stileCollegamento}>
               informativa
             </Link>

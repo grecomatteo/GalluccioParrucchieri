@@ -11,18 +11,19 @@ import { useIsFocused } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Linking, View } from 'react-native';
 
-import { Avatar, ingombroAvatar } from '@/components/avatar';
 import { AvvisoInLinea } from '@/components/avviso';
 import { AzioneTesto } from '@/components/azione-testo';
 import { CardValori, CardValoriSkeleton, type VoceValore } from '@/components/card-valori';
-import { ErroreSezione } from '@/components/home/sezione';
+import { ErroreSezione } from '@/components/errore-sezione';
 import { DomandaPresenza } from '@/components/fine-giornata/domanda-presenza';
+import { IntestazionePersona } from '@/components/intestazione/persona';
 import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
 import { GruppoRighe, RigaDiElenco } from '@/components/riga';
+import { Sezione } from '@/components/sezione';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { RigaAzioni, TesseraAzione } from '@/components/tessera/azione';
-import { Testo, Titoletto, Titolo } from '@/components/testo';
+import { Testo, Titolo } from '@/components/testo';
 import { useAdessoAl } from '@/lib/appuntamenti';
 import {
   anticipoNonVenuto,
@@ -60,7 +61,7 @@ import { conArticolo, conPunto } from '@/lib/testi-comuni';
 import { tema } from '@/theme';
 
 export type PropsDettaglioAgenda = {
-  /** L'id dell'indirizzo già controllato; null se non è un uuid ("Non lo trovo"). */
+  /** L'id dell'indirizzo già controllato; null se non è un uuid ("Appuntamento non trovato"). */
   id: string | null;
   /** A pannello chiuso e sparito: la schermata torna all'agenda. */
   onChiuso: () => void;
@@ -142,7 +143,7 @@ function Contenuto({
   if (nonTrovato) {
     return (
       <View style={{ gap: tema.spazio.m }} testID="dettaglio-non-trovato">
-        <Titolo livello="s">Non lo trovo</Titolo>
+        <Titolo livello="s">Appuntamento non trovato</Titolo>
         <Testo colore="testoSecondario">Questo appuntamento non c’è, o non c’è più.</Testo>
         <Pulsante titolo="Torna all’agenda" variante="secondario" onPress={onChiudi} />
       </View>
@@ -416,17 +417,11 @@ function Dettaglio({
     azioni.modifica || azioni.nonVenuto || azioni.eraVenuto || azioni.correggi || serieAttiva;
   return (
     <View style={{ gap: tema.spazio.m }} testID="dettaglio-agenda">
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: tema.spazio.m }}>
-        <Avatar nome={nome} decorativo />
-        <View style={{ flex: 1, minWidth: 0, gap: tema.spazio.xxs }}>
-          <Titolo livello="m" accanto={ingombroAvatar() + tema.spazio.m}>
-            {nome}
-          </Titolo>
-          <Testo stile="secondario" testID="riga-cliente">
-            {rigaCliente(d.cliente, fuso)}
-          </Testo>
-        </View>
-      </View>
+      <IntestazionePersona nome={nome}>
+        <Testo stile="secondario" testID="riga-cliente">
+          {rigaCliente(d.cliente, fuso)}
+        </Testo>
+      </IntestazionePersona>
       {stato ? (
         <Testo
           stile="riga"
@@ -557,14 +552,13 @@ function Dettaglio({
         />
       ) : null}
       {d.storico.length > 0 ? (
-        <View style={{ gap: tema.spazio.xs }} testID="storico">
-          <Titoletto>Storico</Titoletto>
+        <Sezione misura="gruppo" titolo="Storico" testID="storico">
           {[...d.storico].reverse().map((v) => (
             <Testo key={`${v.quando.getTime()}-${v.azione}`} stile="secondario">
               {fraseStorico(v, fuso, adesso)}
             </Testo>
           ))}
-        </View>
+        </Sezione>
       ) : null}
     </View>
   );

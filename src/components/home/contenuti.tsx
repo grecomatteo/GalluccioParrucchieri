@@ -3,10 +3,11 @@
 // scorrere di lato è scomodo. Una sezione vuota non c'è, e non lascia uno spazio.
 import { router } from 'expo-router';
 import { memo, useCallback, useState, type ReactElement } from 'react';
+// eslint-disable-next-line no-restricted-imports -- il prodotto ha nome e prezzo sotto la foto
 import { Pressable, ScrollView, View, type LayoutChangeEvent } from 'react-native';
 
 import { Foto } from '@/components/foto';
-import { Targhetta } from '@/components/foto/targhetta';
+import { TesseraFoto } from '@/components/foto/tessera';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
 import { prezzoInEuro } from '@/lib/prezzo';
@@ -21,7 +22,7 @@ import {
   useUnaParolaPerRiga,
 } from '@/theme/scala-sito';
 
-import { Sezione } from './sezione';
+import { Sezione } from '@/components/sezione';
 
 const spazio = tema.spazio.s;
 /** Le foto dei tagli sono quasi sempre in piedi. */
@@ -169,38 +170,16 @@ const TesseraLavoro = memo(function TesseraLavoro({
   fuso: string | null;
 }) {
   return (
-    <Pressable
+    <TesseraFoto
+      foto={lavoro.foto}
+      lato={lato}
+      proporzione={proporzioneLavoro}
+      scritta={lavoro.barbiere?.nome}
+      rimandata={rimandata}
+      etichetta={descrizioneFoto(lavoro, fuso)}
       onPress={() => router.push({ pathname: '/lavori/[id]', params: { id: lavoro.id } })}
-      accessibilityRole="link"
-      accessibilityLabel={descrizioneFoto(lavoro, fuso)}
       testID={`home-lavoro-${lavoro.id}`}
-      style={({ pressed }) => ({
-        width: lato,
-        borderRadius: tema.raggio.controllo,
-        overflow: 'hidden',
-        opacity: pressed ? tema.opacita.premutoPieno : 1,
-      })}
-    >
-      <Foto
-        percorso={lavoro.foto}
-        larghezza={lato}
-        proporzione={proporzioneLavoro}
-        rimandata={rimandata}
-      />
-      {lavoro.barbiere ? (
-        <View
-          style={{
-            position: 'absolute',
-            top: tema.spazio.xs,
-            left: tema.spazio.xs,
-            right: tema.spazio.xs,
-            alignItems: 'flex-start',
-          }}
-        >
-          <Targhetta testo={lavoro.barbiere.nome} righe={2} />
-        </View>
-      ) : null}
-    </Pressable>
+    />
   );
 });
 

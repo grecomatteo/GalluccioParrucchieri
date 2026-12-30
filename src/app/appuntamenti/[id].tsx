@@ -1,5 +1,5 @@
 // Dettaglio di un appuntamento, con la disdetta. Un id che non è un uuid riporta all'elenco; un id
-// valido ma non suo (o inesistente) lo gestisce il dettaglio con "Non lo trovo": la lettura passa
+// valido ma non suo (o inesistente) lo gestisce il dettaglio con "Appuntamento non trovato": la lettura passa
 // da `miei_appuntamenti`, che restituisce solo gli appuntamenti di chi è entrato.
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect } from 'react';

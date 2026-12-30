@@ -2,8 +2,6 @@
 import { Platform, StyleSheet, Text, useWindowDimensions, type TextProps } from 'react-native';
 
 import { ariaSito } from '@/components/accessibilita';
-import { letterePerRiga, spazioRigaStretta } from '@/theme/riga-stretta';
-import { conScalaDelSito, larghezzaInColonna, scalaTestoSito } from '@/theme/scala-sito';
 import {
   propsTesto,
   riduzioneTitolo,
@@ -14,6 +12,8 @@ import {
   type NomeColore,
   type NomeStile,
 } from '@/theme';
+import { letterePerRiga, spazioRigaStretta } from '@/theme/riga-stretta';
+import { conScalaDelSito, larghezzaInColonna, scalaTestoSito } from '@/theme/scala-sito';
 
 export type PropsTesto = TextProps & {
   stile?: NomeStile;
@@ -124,6 +124,10 @@ export function Titolo({
   // uscire dallo schermo né andare a capo a metà: il titolo si rimpicciolisce quanto basta.
   const { larghezza, scalaTesto } = useFinestra();
   const { scalaMassima } = tema.testo[stile];
+  const scala = Math.min(
+    Platform.OS === 'web' ? scalaTestoSito : scalaTesto,
+    scalaMassima ?? Number.POSITIVE_INFINITY,
+  );
   const fattore =
     larghezza === null
       ? 1
@@ -131,11 +135,11 @@ export function Titolo({
           children,
           tema.testo[stile].stile.fontSize ?? 0,
           larghezza - 2 * tema.spazio.margineSchermata - accanto,
-          Math.min(
-            Platform.OS === 'web' ? scalaTestoSito : scalaTesto,
-            scalaMassima ?? Number.POSITIVE_INFINITY,
-          ),
+          scala,
         );
+  // Anche rimpicciolito è alto quanto una riga intera: in agenda "Mercoledì 9 dic." è più stretto di
+  // "Giovedì 10 dic." e, cambiando giorno, tutto quello che c'è sotto si spostava di qualche punto.
+  const altezzaMinima = (tema.testo[stile].stile.lineHeight ?? 0) * scala;
   return (
     <Testo
       accessibilityRole="header"
@@ -143,7 +147,10 @@ export function Titolo({
       {...props}
       stile={stile}
       colore={colore}
-      style={[fattore < 1 && stileTestoRidotto(stile, fattore), style]}
+      style={[
+        fattore < 1 && [stileTestoRidotto(stile, fattore), { minHeight: altezzaMinima }],
+        style,
+      ]}
     >
       {corpo}
       {finale ? (

@@ -7,11 +7,12 @@ import { View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
 import { Campo, completamentoDataNascita, type RiferimentoCampo } from '@/components/campo';
-import { ErroreSezione } from '@/components/home/sezione';
+import { ErroreSezione } from '@/components/errore-sezione';
+import { Intestazione } from '@/components/intestazione';
 import { SchermataModulo, type PropsModulo } from '@/components/modulo';
 import { Pulsante } from '@/components/pulsante';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Testo, Titolo } from '@/components/testo';
+import { Testo } from '@/components/testo';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
 import { RichiedeAccesso } from '@/lib/navigazione/richiede-accesso';
@@ -149,7 +150,7 @@ function Modulo({ iniziale }: { iniziale: Profilo | null }) {
           gap: tema.spazio.m,
         }}
       >
-        <Titolo livello="m">I tuoi dati.</Titolo>
+        <Intestazione titolo="I tuoi dati." />
         <Campo
           ref={refNome}
           etichetta="Nome"

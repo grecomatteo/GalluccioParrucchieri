@@ -14,8 +14,83 @@ const RAGGI =
   '^border(TopLeft|TopRight|BottomLeft|BottomRight|TopStart|TopEnd|BottomStart|BottomEnd)?Radius$';
 const DURATE = '^(duration|delay)$';
 
+// I componenti di base: le sole cartelle di src/components/ dove un pezzo si disegna da zero. Tutto il
+// resto (schermate, src/lib e le cartelle delle funzioni: agenda, clienti, prenotazione...) li usa. Una
+// cartella nuova è una funzione finché non la si aggiunge qui, e il test chiede di spiegarla nella
+// guida docs/guida/componenti.md: così un doppione si nota prima che entri.
+const componentiDiBase = [
+  'accessibilita',
+  'apertura',
+  'attesa-lunga',
+  'avanzamento-passi',
+  'avatar',
+  'avviso',
+  'azione-testo',
+  'barra-alta',
+  'barra-laterale',
+  'barra-menu',
+  'barra-riepilogo',
+  'campo',
+  'campo-codice',
+  'campo-prezzo',
+  'campo-suggerimenti',
+  'card',
+  'card-evidenziata',
+  'card-valori',
+  'carta-fedelta',
+  'casella',
+  'elenco-riordinabile',
+  'errore-campo',
+  'errore-sezione',
+  'foto',
+  'gruppo-scelte',
+  'icona',
+  'interruttore',
+  'intervallo-date',
+  'intestazione',
+  'logo',
+  'marchio',
+  'mini-calendario',
+  'modulo',
+  'pannello',
+  'pillola',
+  'primo-posto',
+  'pulsante',
+  'pulsante-accesso',
+  'pulsante-icona',
+  'pulsante-nuovo',
+  'qr',
+  'regolatore',
+  'riga',
+  'riga-posto-libero',
+  'riga-scelta',
+  'riga-selezionabile',
+  'scelta-barbiere',
+  'schermata-testata',
+  'segmenti',
+  'segnala',
+  'sezione',
+  'skeleton',
+  'tessera',
+  'tessera-giorno',
+  'tessera-numero',
+  'tessera-orario',
+  'testata',
+  'testo',
+  'titolo-pagina',
+  'vetro',
+  'zona-sicura',
+];
+
 const messaggio = (cosa) =>
   `${cosa}: usa il tema (\`import { tema } from '@/theme'\`), vedi docs/guida/design-system.md.`;
+
+const usaIlPezzo = (cosa, pezzo) =>
+  `${cosa}: usa ${pezzo}, vedi "Quale pezzo uso" in docs/guida/componenti.md.`;
+
+// L'apostrofo dei testi è quello curvo. Gli errori per chi sviluppa (`throw`) non si leggono nell'app.
+const DRITTO = '/[a-zà-ùA-ZÀ-Ù](\\u0027|&apos;)([a-zà-ùA-ZÀ-Ù]|\\s|$)/';
+const nonErrore = ':not(ThrowStatement *):not(ImportDeclaration *)';
 
 const regoleDesign = {
   'no-restricted-syntax': [
@@ -56,6 +131,14 @@ const regoleDesign = {
       message:
         'accessibilityState non arriva al sito: usa aria-checked, aria-selected, aria-busy, aria-disabled o aria-expanded (vedi src/components/accessibilita/).',
     },
+    {
+      selector: [
+        `Literal[value=${DRITTO}]${nonErrore}`,
+        `JSXText[raw=${DRITTO}]`,
+        `TemplateElement[value.raw=${DRITTO}]${nonErrore}`,
+      ].join(', '),
+      message: 'Apostrofo dritto in un testo: si scrive ’ (DESIGN.md, Testi).',
+    },
   ],
   'no-restricted-imports': [
     'error',
@@ -71,18 +154,81 @@ const regoleDesign = {
   ],
 };
 
+// Fuori dai componenti di base non si ridisegna un pezzo che c'è già.
+const regolePezzi = {
+  'no-restricted-syntax': [
+    ...regoleDesign['no-restricted-syntax'],
+    {
+      selector:
+        'ObjectExpression:has(Property[key.name="borderRadius"]):has(Property[key.name=/^padding/]):has(Property[key.name="backgroundColor"] MemberExpression[property.name=/^superficie/])',
+      message: usaIlPezzo('Riquadro disegnato a mano', '`Card`'),
+    },
+    {
+      selector: 'Property[key.name=/^border(Bottom|Top)Width$/]',
+      message: usaIlPezzo('Separatore disegnato a mano', '`Riga`, `RigaDiElenco` o `RigaDoppia`'),
+    },
+    {
+      selector:
+        'JSXOpeningElement[name.name="Titolo"] > JSXAttribute[name.name="livello"][value.value=/^(m|l)$/]',
+      message: usaIlPezzo('Titolo di pagina messo a mano', '`Intestazione`'),
+    },
+    {
+      selector: 'JSXOpeningElement[name.name="Titoletto"]',
+      message: usaIlPezzo('Titolo di un gruppo messo a mano', '`Sezione misura="gruppo"`'),
+    },
+  ],
+  'no-restricted-imports': [
+    'error',
+    {
+      patterns: [
+        ...regoleDesign['no-restricted-imports'][1].patterns,
+        {
+          group: ['react-native'],
+          importNames: [
+            'Pressable',
+            'TouchableOpacity',
+            'TouchableHighlight',
+            'TouchableWithoutFeedback',
+            'Button',
+            'Switch',
+            'TextInput',
+            'Modal',
+            'ActivityIndicator',
+          ],
+          message: usaIlPezzo(
+            'Controllo fatto da zero',
+            '`Pulsante`, `PulsanteIcona`, `Pillola`, `AzioneTesto`, `Riga`, `Card`, `Campo`, `Interruttore`, `PannelloDalBasso` o `Skeleton`',
+          ),
+        },
+      ],
+    },
+  ],
+};
+
+const dovunque = {
+  files: ['src/**/*.{js,jsx,ts,tsx}'],
+  ignores: [
+    'src/theme/**',
+    'src/**/__tests__/**',
+    'src/**/*.test.{ts,tsx}',
+    'src/lib/database.types.ts',
+  ],
+};
+
 module.exports = {
   regoleDesign,
+  componentiDiBase,
   // Dove valgono: il codice dell'app, tranne il tema stesso, i test e il componente Icona per le icone.
+  // I componenti di base disegnano i pezzi: per loro valgono solo le regole sui valori.
   configurazioneDesign: [
+    { ...dovunque, rules: regolePezzi },
     {
-      files: ['src/**/*.{js,jsx,ts,tsx}'],
-      ignores: [
-        'src/theme/**',
-        'src/**/__tests__/**',
-        'src/**/*.test.{ts,tsx}',
-        'src/lib/database.types.ts',
-      ],
+      files: componentiDiBase.map((nome) => `src/components/${nome}/**/*.{ts,tsx}`),
+      rules: regoleDesign,
+    },
+    {
+      // Mostra anche i pezzi da soli, senza la pagina intorno.
+      files: ['src/components/catalogo/**'],
       rules: regoleDesign,
     },
     {

@@ -29,7 +29,9 @@ type SenzaCodice = Extract<StatoCodice, { tipo: 'errore' | 'fermo' }>;
 
 function percheManca(stato: SenzaCodice): string {
   if (stato.tipo === 'fermo') return 'Il codice è scaduto.';
-  return stato.rete ? 'Serve la rete per mostrare il codice.' : 'Non riesco a mostrare il codice.';
+  return stato.rete
+    ? 'Serve la rete per mostrare il codice.'
+    : 'Non riusciamo a mostrare il codice.';
 }
 
 /**

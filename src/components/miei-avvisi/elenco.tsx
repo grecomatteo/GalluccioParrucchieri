@@ -2,10 +2,11 @@
 // quelli mostrati; finché si resta sulla schermata tengono il punto oro, per sapere quali erano nuovi.
 import { useIsFocused } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AzioneTesto } from '@/components/azione-testo';
-import { ErroreSezione } from '@/components/home/sezione';
+import { Card } from '@/components/card';
+import { ErroreSezione } from '@/components/errore-sezione';
 import { SchermataTestata } from '@/components/schermata-testata';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
@@ -62,7 +63,7 @@ export function ElencoMieiAvvisi({ onIndietro, onApri, onScelte }: Props) {
       ) : (
         <View style={{ gap: tema.spazio.s }}>
           {avvisi.map((a) => (
-            <Riga
+            <RigaNovita
               key={a.id}
               avviso={a}
               nuovo={nuovi.includes(a.id)}
@@ -93,7 +94,7 @@ function frasi(parti: (string | null)[]): string {
     .join(' ');
 }
 
-function Riga({
+function RigaNovita({
   avviso: a,
   nuovo,
   fuso,
@@ -110,20 +111,11 @@ function Riga({
   const valido = a.sconto !== null && scontoValido(a.sconto.finoAl, fuso, adesso);
   const sconto = a.sconto ? testoSconto(a.sconto, valido) : null;
   return (
-    <Pressable
+    <Card
       testID={`avviso-${a.id}`}
       onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={frasi([nuovo ? 'Nuovo' : null, a.titolo, a.testo, sconto, quando])}
-      style={({ pressed }) => ({
-        gap: tema.spazio.xs,
-        padding: tema.spazio.m,
-        borderRadius: tema.raggio.card,
-        backgroundColor: tema.colori.superficie,
-        borderWidth: 1,
-        borderColor: tema.colori.bordo,
-        opacity: pressed ? tema.opacita.premuto : 1,
-      })}
+      etichetta={frasi([nuovo ? 'Nuovo' : null, a.titolo, a.testo, sconto, quando])}
+      style={{ gap: tema.spazio.xs }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: tema.spazio.xs }}>
         {nuovo ? (
@@ -146,7 +138,7 @@ function Riga({
           {sconto}
         </Testo>
       ) : null}
-    </Pressable>
+    </Card>
   );
 }
 

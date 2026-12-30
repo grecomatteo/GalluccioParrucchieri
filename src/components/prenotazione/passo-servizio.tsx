@@ -5,8 +5,8 @@
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
+import { ErroreSezione } from '@/components/errore-sezione';
 import { GruppoScelte } from '@/components/gruppo-scelte';
-import { ErroreSezione } from '@/components/home/sezione';
 import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
 import { RigaSelezionabile, RigaSelezionabileSkeleton } from '@/components/riga-selezionabile';

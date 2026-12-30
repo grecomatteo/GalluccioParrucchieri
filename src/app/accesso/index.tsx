@@ -20,8 +20,8 @@ import { Etichetta, Testo, Titolo } from '@/components/testo';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import { accediConAppleIos, accediConProvider, type Esito } from '@/lib/accesso/azioni';
 import { useProvider } from '@/lib/accesso/provider';
-import { metadatiNascosti } from '@/lib/navigazione/metadati';
 import { useEsciDallAccesso } from '@/lib/navigazione/dopo-accesso';
+import { metadatiNascosti } from '@/lib/navigazione/metadati';
 import { dimenticaRitorno, vaiDopoAccesso } from '@/lib/ritorno';
 import { useSessione } from '@/lib/sessione';
 import { tema, useLarghezza, usePaginaMontata } from '@/theme';
@@ -155,7 +155,7 @@ export default function Benvenuto() {
                     <PulsanteInAttesa />
                   ) : soloEmail ? (
                     <Pulsante
-                      titolo="Continua con l'email"
+                      titolo="Continua con l’email"
                       icona="email"
                       onPress={() => router.push('/accesso/email')}
                       style={{ alignSelf: 'stretch' }}
@@ -195,7 +195,7 @@ export default function Benvenuto() {
                           </PulsanteAccesso>
                         ) : null}
                         <PulsanteAccesso
-                          etichetta="Continua con l'email"
+                          etichetta="Continua con l’email"
                           fondo="oro"
                           disattivato={inCorso !== null}
                           onPress={() => router.push('/accesso/email')}
@@ -215,7 +215,7 @@ export default function Benvenuto() {
                 </AvvisoInLinea>
               )}
 
-              <AzioneTesto titolo="Dai prima un'occhiata" centrata onPress={daiUnOcchiata} />
+              <AzioneTesto titolo="Dai prima un’occhiata" centrata onPress={daiUnOcchiata} />
 
               {/* Con Google e Apple non c'è la casella della registrazione: si accetta continuando.
                 L'informativa non si "accetta" (GDPR, art. 13): si mostra e basta. */}
@@ -224,7 +224,7 @@ export default function Benvenuto() {
                 <Link href="/termini" style={stileCollegamento}>
                   termini
                 </Link>
-                . Come usiamo i tuoi dati è scritto nell&apos;
+                . Come usiamo i tuoi dati è scritto nell’
                 <Link href="/informativa" style={stileCollegamento}>
                   informativa
                 </Link>

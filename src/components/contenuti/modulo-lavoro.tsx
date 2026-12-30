@@ -8,16 +8,17 @@ import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
+import { ErroreSezione } from '@/components/errore-sezione';
 import { GruppoScelte } from '@/components/gruppo-scelte';
-import { ErroreSezione } from '@/components/home/sezione';
 import { Interruttore } from '@/components/interruttore';
+import { Intestazione } from '@/components/intestazione';
+import { ModuloGestionale } from '@/components/modulo/gestionale';
 import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
 import { RigaSelezionabile } from '@/components/riga-selezionabile';
-import { Contenitore } from '@/components/salone/elenco-servizi';
 import { PermessoFotocamera, PulsantiFoto, usePrendiFoto } from '@/components/salone/prendi-foto';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Testo, Titolo } from '@/components/testo';
+import { Testo } from '@/components/testo';
 import {
   categorieSceglibili,
   erroreContenuto,
@@ -71,14 +72,14 @@ export function ModuloLavoro({ id }: { id: string | null }) {
   const inErrore = letture.filter((l) => l.isError && (l.data === undefined || cerca));
   if (inErrore.length > 0) {
     return (
-      <Contenitore>
+      <ModuloGestionale>
         <ErroreSezione
           onRiprova={() => {
             for (const l of inErrore) void l.refetch();
           }}
           testID="errore-lavoro"
         />
-      </Contenitore>
+      </ModuloGestionale>
     );
   }
   const inAttesa = !categorie.data || !salone.data || (cerca && (isFetching || hasNextPage));
@@ -242,8 +243,8 @@ function Modulo({
   }
 
   return (
-    <Contenitore
-      avviso={avviso}
+    <ModuloGestionale
+      inFondoQuando={avviso}
       piede={
         <Pulsante
           // Il pulsante dice da solo che cosa manca.
@@ -255,7 +256,7 @@ function Modulo({
         />
       }
     >
-      <Titolo livello="m">{nuovo ? 'Nuova foto.' : 'Foto.'}</Titolo>
+      <Intestazione titolo={nuovo ? 'Nuova foto.' : 'Foto.'} />
 
       <View style={{ gap: tema.spazio.s }}>
         <Anteprima
@@ -398,7 +399,7 @@ function Modulo({
           />
         </View>
       </PannelloDalBasso>
-    </Contenitore>
+    </ModuloGestionale>
   );
 }
 
@@ -415,8 +416,8 @@ function FileRimasto({
   onTorna: () => void;
 }) {
   return (
-    <Contenitore
-      avviso={avviso}
+    <ModuloGestionale
+      inFondoQuando={avviso}
       piede={
         <View style={{ gap: tema.spazio.s }}>
           <Pulsante
@@ -434,22 +435,19 @@ function FileRimasto({
         </View>
       }
     >
-      <View style={{ gap: tema.spazio.xs }} testID="file-rimasto">
-        <Titolo livello="m">Manca un passo.</Titolo>
-        <Testo colore="testoSecondario">
-          La foto non si vede più nell’app e sul sito, ma il suo file non si è ancora cancellato:
-          chi ha l’indirizzo può aprirlo. Riprova adesso. Se esci, ci riproviamo quando riapri “Foto
-          dei lavori”, ma non prima di un’ora.
-        </Testo>
-      </View>
+      <Intestazione titolo="Manca un passo." testID="file-rimasto">
+        La foto non si vede più nell’app e sul sito, ma il suo file non si è ancora cancellato: chi
+        ha l’indirizzo può aprirlo. Riprova adesso. Se esci, ci riproviamo quando riapri “Foto dei
+        lavori”, ma non prima di un’ora.
+      </Intestazione>
       {avviso ? <AvvisoInLinea tipo="errore">{avviso}</AvvisoInLinea> : null}
-    </Contenitore>
+    </ModuloGestionale>
   );
 }
 
 function LavoroNonTrovato() {
   return (
-    <Contenitore
+    <ModuloGestionale
       piede={
         <Pulsante
           titolo="Torna alle foto"
@@ -458,19 +456,16 @@ function LavoroNonTrovato() {
         />
       }
     >
-      <View style={{ gap: tema.spazio.xs }} testID="lavoro-non-trovato">
-        <Titolo livello="m">Foto non trovata.</Titolo>
-        <Testo colore="testoSecondario">
-          Forse è stata tolta da un altro telefono. Torna all’elenco per vedere quelle di adesso.
-        </Testo>
-      </View>
-    </Contenitore>
+      <Intestazione titolo="Foto non trovata." testID="lavoro-non-trovato">
+        Forse è stata tolta da un altro telefono. Torna all’elenco per vedere quelle di adesso.
+      </Intestazione>
+    </ModuloGestionale>
   );
 }
 
 function ModuloSkeleton() {
   return (
-    <Contenitore soloTesto>
+    <ModuloGestionale soloTesto>
       <GruppoSkeleton etichetta="Caricamento della foto">
         <View style={{ gap: tema.spazio.m }} testID="attesa-lavoro">
           <Skeleton larghezza="50%" altezza={tema.spazio.xl} />
@@ -485,6 +480,6 @@ function ModuloSkeleton() {
           <Skeleton larghezza="80%" altezza={tema.misura.areaToccabileMinima} />
         </View>
       </GruppoSkeleton>
-    </Contenitore>
+    </ModuloGestionale>
   );
 }

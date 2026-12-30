@@ -1,9 +1,11 @@
 // "Dove siamo": indirizzo con "Indicazioni" e "Chiama" (card indirizzo al posto della mappa,
 // decisione T1-01) e l'orario della settimana nel fuso del salone, con oggi evidenziato.
 // Niente "aperto ora": le chiusure straordinarie le legge solo lo staff (specifica, "Home").
+import { RigaDoppia } from '@/components/riga/doppia';
 import { Platform, View } from 'react-native';
 
 import { ariaSito } from '@/components/accessibilita';
+import { Card } from '@/components/card';
 import { Pulsante } from '@/components/pulsante';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Testo, Titolo } from '@/components/testo';
@@ -117,7 +119,7 @@ function Orari({ salone }: { salone: DatiSalone }) {
       <Testo stile="riga" accessibilityRole="header" style={{ paddingBottom: tema.spazio.xs }}>
         Orari
       </Testo>
-      {raggruppaGiorni(settimana).map((g) => {
+      {raggruppaGiorni(settimana).map((g, i, giorni) => {
         const orario = g.fasce.length > 0 ? g.fasce.join(' · ') : 'Chiuso';
         const gruppo = g.nome.includes('–');
         const giorno = g.oggi && !gruppo ? `${g.nome}, oggi` : g.nome;
@@ -126,38 +128,32 @@ function Orari({ salone }: { salone: DatiSalone }) {
         const nome = gruppo ? `Da ${g.nome.toLowerCase().replace(' –', ' a')}` : giorno;
         const detto = quale ? `${nome}, oggi è ${oggi}` : nome;
         return (
-          <View
+          <RigaDoppia
             key={g.giorno}
-            accessible
-            accessibilityLabel={`${detto}: ${g.fasce.length > 0 ? g.fasce.join(', ') : 'chiuso'}`}
+            etichetta={`${detto}: ${g.fasce.length > 0 ? g.fasce.join(', ') : 'chiuso'}`}
             testID={g.oggi ? 'orario-oggi' : undefined}
-            style={{
-              flexDirection: 'row',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: tema.spazio.s,
-              paddingVertical: tema.spazio.s,
-              borderTopWidth: 1,
-              borderTopColor: tema.colori.bordo,
-            }}
-          >
-            <View style={{ flexShrink: 1 }}>
+            separatore={i < giorni.length - 1}
+            sinistra={
+              <View style={{ flexShrink: 1 }}>
+                <Testo
+                  stile={g.oggi ? 'riga' : 'corpo'}
+                  colore={g.oggi ? 'testo' : 'testoSecondario'}
+                >
+                  {giorno}
+                </Testo>
+                {quale ? <Testo stile="secondario">{quale}</Testo> : null}
+              </View>
+            }
+            destra={
               <Testo
                 stile={g.oggi ? 'riga' : 'corpo'}
                 colore={g.oggi ? 'testo' : 'testoSecondario'}
+                cifreFisse
               >
-                {giorno}
+                {orario}
               </Testo>
-              {quale ? <Testo stile="secondario">{quale}</Testo> : null}
-            </View>
-            <Testo
-              stile={g.oggi ? 'riga' : 'corpo'}
-              colore={g.oggi ? 'testo' : 'testoSecondario'}
-              cifreFisse
-            >
-              {orario}
-            </Testo>
-          </View>
+            }
+          />
         );
       })}
     </View>
@@ -186,19 +182,15 @@ export function Oggi({ salone }: { salone: DatiSalone }) {
   if (!oggi && !indirizzo) return null;
   const orario = oggi ? (oggi.fasce.length > 0 ? oggi.fasce.join(' · ') : 'Chiuso') : null;
   return (
-    <View
+    <Card
       testID="oggi"
+      spazio="ampio"
       style={{
         flexDirection: 'row',
         flexWrap: 'wrap',
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: tema.spazio.s,
-        padding: tema.spazio.l,
-        borderRadius: tema.raggio.card,
-        borderWidth: 1,
-        borderColor: tema.colori.bordo,
-        backgroundColor: tema.colori.superficie,
       }}
     >
       <View style={{ flexShrink: 1, gap: tema.spazio.xxs }}>
@@ -219,6 +211,6 @@ export function Oggi({ salone }: { salone: DatiSalone }) {
           onPress={() => apriCollegamento(mappa)}
         />
       ) : null}
-    </View>
+    </Card>
   );
 }

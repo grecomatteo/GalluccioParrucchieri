@@ -11,13 +11,14 @@ import { useEffect, useState } from 'react';
 
 import { AvvisoInLinea } from '@/components/avviso';
 import { CampoCodice, cifreCodice } from '@/components/campo-codice';
+import { Intestazione } from '@/components/intestazione';
 import { SchermataModulo } from '@/components/modulo';
 import { Pulsante } from '@/components/pulsante';
 import { Testata } from '@/components/testata';
+import { Testo } from '@/components/testo';
 import { TitoloPagina } from '@/components/titolo-pagina';
-import { Testo, Titolo } from '@/components/testo';
-import { completaRegistrazione, confermaEmail, reinviaCodice } from '@/lib/accesso/azioni';
 import { durataCodiceMinuti, useAttesa } from '@/lib/accesso/attesa';
+import { completaRegistrazione, confermaEmail, reinviaCodice } from '@/lib/accesso/azioni';
 import {
   dimenticaRegistrazione,
   emailRicordata,
@@ -26,9 +27,9 @@ import {
 } from '@/lib/accesso/email-in-attesa';
 import { RigaNuovoCodice } from '@/lib/accesso/riga-nuovo-codice';
 import { clientDati } from '@/lib/dati/client';
-import { metadatiNascosti } from '@/lib/navigazione/metadati';
 import { useEsciDallAccesso } from '@/lib/navigazione/dopo-accesso';
 import { tornaIndietro } from '@/lib/navigazione/indietro';
+import { metadatiNascosti } from '@/lib/navigazione/metadati';
 import { chiaviProfilo } from '@/lib/profilo';
 import { useSessione } from '@/lib/sessione';
 
@@ -72,11 +73,11 @@ export default function Codice() {
         <SchermataModulo
           conTestata
           piede={
-            <Pulsante titolo="Vai all'accesso" onPress={() => router.replace('/accesso/email')} />
+            <Pulsante titolo="Vai all’accesso" onPress={() => router.replace('/accesso/email')} />
           }
         >
           <Testata onIndietro={indietro} />
-          <Titolo livello="l">Ricominciamo.</Titolo>
+          <Intestazione titolo="Ricominciamo." livello="l" />
           <Testo stile="secondario">
             Non sappiamo più a quale email è arrivato il codice. Accedi con email e password: se
             serve, te ne mandiamo uno nuovo.
@@ -139,7 +140,7 @@ export default function Codice() {
           }
         >
           <Testata onIndietro={() => void entra()} />
-          <Titolo livello="l">Manca la password.</Titolo>
+          <Intestazione titolo="Manca la password." livello="l" />
           <Testo stile="secondario">
             L’email è confermata, ma la password non si è salvata. Se continui senza, al prossimo
             accesso tocca “Password dimenticata?”.
@@ -199,7 +200,7 @@ export default function Codice() {
         }
       >
         <Testata onIndietro={indietro} />
-        <Titolo livello="l">Controlla la mail.</Titolo>
+        <Intestazione titolo="Controlla la mail." livello="l" />
         <Testo stile="secondario">
           Abbiamo mandato un codice di {cifreCodice} cifre a{' '}
           <Testo stile="secondario" colore="testo">

@@ -28,7 +28,7 @@ html, body { background-color: ${colori.sfondo}; color-scheme: dark; }
 :focus-visible { outline: ${anello}px solid ${colori.testo}; outline-offset: ${distacco}px; }
 ::selection { background-color: ${colori.oro}; color: ${colori.suOro}; }
 * { scrollbar-width: thin; scrollbar-color: ${colori.bordoForte} ${colori.sfondo}; }
-/* Se il JavaScript non parte (rete, browser vecchio, errore), l'apertura si toglie da sola. */
+/* Se il JavaScript non parte (rete, browser vecchio, errore), il marchio iniziale si toglie da sola. */
 [data-testid="apertura"] { animation: via-apertura 0s ${attesaSicurezzaMs}ms forwards; }
 @keyframes via-apertura { to { visibility: hidden; pointer-events: none; } }
 `;

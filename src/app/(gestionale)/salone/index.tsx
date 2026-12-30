@@ -4,15 +4,15 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
+import { Intestazione } from '@/components/intestazione';
 import { GruppoRighe, RigaDiElenco } from '@/components/riga';
-import { Titoletto, Titolo } from '@/components/testo';
+import { Sezione } from '@/components/sezione';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import { ColonnaGestionale } from '@/lib/navigazione/colonna-gestionale';
 import { useSenzaIdDiTroppo } from '@/lib/navigazione/id-di-troppo';
 import { testoProssimaVersione, vociSalone } from '@/lib/navigazione/voci-salone';
 import { nessunRuolo, useRuolo } from '@/lib/ruolo';
 import { metadatiPrivati } from '@/lib/salone/sito';
-import { tema } from '@/theme';
 
 export function generateMetadata() {
   return metadatiPrivati;
@@ -27,10 +27,9 @@ export default function Salone() {
     <>
       <TitoloPagina titolo="Salone" />
       <ColonnaGestionale testID="salone">
-        <Titolo livello="m">Salone.</Titolo>
-        {gruppi.map(({ nome, voci }) => (
-          <View key={voci[0]?.chiave} style={{ gap: tema.spazio.dentroUnGruppo }}>
-            {nome ? <Titoletto>{nome}</Titoletto> : null}
+        <Intestazione titolo="Salone." />
+        {gruppi.map(({ nome, voci }) => {
+          const righe = (
             <GruppoRighe>
               {voci.map((voce, i) => {
                 const rotta = voce.rotta;
@@ -47,8 +46,16 @@ export default function Salone() {
                 );
               })}
             </GruppoRighe>
-          </View>
-        ))}
+          );
+          const chiave = voci[0]?.chiave;
+          return nome ? (
+            <Sezione key={chiave} misura="gruppo" titolo={nome}>
+              {righe}
+            </Sezione>
+          ) : (
+            <View key={chiave}>{righe}</View>
+          );
+        })}
       </ColonnaGestionale>
     </>
   );

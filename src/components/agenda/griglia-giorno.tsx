@@ -4,6 +4,7 @@
 // Prestazioni: un solo timer (`useMinuto`, solo oggi e con l'agenda in primo piano); allo scatto
 // del minuto si ridisegnano le colonne, ma i blocchi (`memo`) solo se il loro stato cambia.
 import { memo, useMemo, type ReactNode } from 'react';
+// eslint-disable-next-line no-restricted-imports -- le ore vuote della griglia, senza aspetto
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Skeleton } from '@/components/skeleton';
@@ -24,8 +25,8 @@ import {
   type ZonaGriglia,
 } from '@/lib/gestionale';
 import { useMinuto } from '@/lib/gestionale/adesso';
-import { quartoToccato, type SpazioToccato } from '@/lib/gestionale/nuovo';
 import { giornoSettimana, numeroGiorno, titoloGiorno } from '@/lib/gestionale/giorni';
+import { quartoToccato, type SpazioToccato } from '@/lib/gestionale/nuovo';
 import { alleOra, partiNelFuso, siglaGiorno } from '@/lib/salone/fuso';
 import { tema } from '@/theme';
 import { useScalaTesto } from '@/theme/scala-sito';

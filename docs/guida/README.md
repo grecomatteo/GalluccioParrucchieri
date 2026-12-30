@@ -24,6 +24,7 @@ Questa guida spiega come funziona Galluccio Parrucchieri senza dover leggere il 
 | sapere cosa fa ogni tappa e come è pianificata                                             | [`../spec/`](../spec/) e [`../piano/`](../piano/)                                                                                                                                   |
 | usare le skill per agenti installate nella repo                                            | [`../skill.md`](../skill.md)                                                                                                                                                        |
 | regole visive dell'app                                                                     | [`../../DESIGN.md`](../../DESIGN.md)                                                                                                                                                |
+| disegnare o cambiare una schermata: quale componente usare                                 | [quale pezzo uso](componenti.md)                                                                                                                                                    |
 | capire come funziona il design system e come si cambia un colore o un font                 | [design system](design-system.md)                                                                                                                                                   |
 
 ## Le funzionalità

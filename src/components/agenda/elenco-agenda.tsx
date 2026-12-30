@@ -4,12 +4,10 @@
 // legge male (specifica, "Elenco"). Una giornata ha al più qualche decina di righe: si disegnano
 // tutte (`memo`), senza una lista virtualizzata dentro la pagina che già scorre.
 import { memo, useMemo } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
-import { spazioSuSito } from '@/components/accessibilita';
-
-import { ErroreSezione } from '@/components/home/sezione';
-import { GruppoRighe } from '@/components/riga';
+import { ErroreSezione } from '@/components/errore-sezione';
+import { GruppoRighe, Riga } from '@/components/riga';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
 import {
@@ -25,7 +23,7 @@ import {
 import { useMinuto } from '@/lib/gestionale/adesso';
 import { nomeIntero } from '@/lib/nome-intero';
 import { tema, type NomeColore } from '@/theme';
-import { useInColonnaAlMassimo, useScalaTesto } from '@/theme/scala-sito';
+import { useScalaTesto } from '@/theme/scala-sito';
 
 import { larghezzaOre } from './riga-ora';
 
@@ -159,7 +157,7 @@ const RigaAgenda = memo(function RigaAgenda({
     (x): x is string => x !== null,
   );
   return (
-    <Riga
+    <RigaAppuntamento
       testID={`elenco-${a.id}`}
       ora={ora}
       cliente={a.cliente ?? 'Cliente'}
@@ -184,7 +182,7 @@ const RigaAnnullato = memo(function RigaAnnullato({
   onApri?: (id: string) => void;
 }) {
   return (
-    <Riga
+    <RigaAppuntamento
       testID={`elenco-${a.id}`}
       ora={a.ora}
       cliente={a.cliente ?? 'Cliente'}
@@ -199,7 +197,7 @@ const RigaAnnullato = memo(function RigaAnnullato({
   );
 });
 
-function Riga({
+function RigaAppuntamento({
   testID,
   ora,
   cliente,
@@ -224,68 +222,43 @@ function Riga({
 }) {
   // Le ore in colonna, larghe come quelle della griglia: "9:00" e "10:30" si allineano.
   const scala = useScalaTesto();
-  const inColonna = useInColonnaAlMassimo();
   const etichetta = [ora, cliente, servizio, `con ${barbiere}`, stato].filter(Boolean).join(', ');
-  const stile = {
-    flexDirection: inColonna ? ('column' as const) : ('row' as const),
-    alignItems: 'flex-start' as const,
-    gap: inColonna ? tema.spazio.xxs : tema.spazio.m,
-    minHeight: tema.misura.areaToccabileMinima,
-    paddingVertical: tema.spazio.s,
-    borderBottomWidth: ultima ? 0 : 1,
-    borderBottomColor: tema.colori.bordo,
-  };
-  const Contenitore = onPress ? Pressable : View;
   return (
-    <Contenitore
+    <Riga
       testID={testID}
-      accessible
-      accessibilityLabel={etichetta}
-      {...(onPress
-        ? {
-            onPress,
-            onKeyDown: spazioSuSito(onPress),
-            accessibilityRole: 'button' as const,
-            style: ({ pressed }: { pressed: boolean }) => [
-              stile,
-              pressed && { opacity: tema.opacita.premuto },
-            ],
-          }
-        : { style: stile })}
-    >
-      <Testo
-        stile="riga"
-        cifreFisse
-        colore={attenuata ? 'testoSecondario' : 'testo'}
-        style={{ minWidth: larghezzaOre(scala) }}
-      >
-        {ora}
-      </Testo>
-      <View
-        style={{
-          ...(inColonna ? { alignSelf: 'stretch' } : { flex: 1 }),
-          minWidth: 0,
-          gap: tema.spazio.xxs,
-        }}
-      >
-        <Testo stile="riga" colore={attenuata ? 'testoSecondario' : 'testo'}>
-          {cliente}
+      etichetta={etichetta}
+      inizio={
+        <Testo
+          stile="riga"
+          cifreFisse
+          colore={attenuata ? 'testoSecondario' : 'testo'}
+          style={{ minWidth: larghezzaOre(scala) }}
+        >
+          {ora}
         </Testo>
-        <Testo stile="secondario">{`${servizio} con ${nomeIntero(barbiere)}`}</Testo>
-        {stato ? (
-          <Testo stile="secondario" colore={coloreStato}>
-            {stato}
-          </Testo>
-        ) : null}
-      </View>
-    </Contenitore>
+      }
+      onPress={onPress}
+      freccia={false}
+      separatore={!ultima}
+      inAlto
+    >
+      <Testo stile="riga" colore={attenuata ? 'testoSecondario' : 'testo'}>
+        {cliente}
+      </Testo>
+      <Testo stile="secondario">{`${servizio} con ${nomeIntero(barbiere)}`}</Testo>
+      {stato ? (
+        <Testo stile="secondario" colore={coloreStato}>
+          {stato}
+        </Testo>
+      ) : null}
+    </Riga>
   );
 }
 
 /** L'elenco in caricamento: qualche riga nella stessa forma. */
 export function ElencoAgendaSkeleton() {
   return (
-    <GruppoSkeleton etichetta="Caricamento dell'elenco">
+    <GruppoSkeleton etichetta="Caricamento dell’elenco">
       <View style={{ gap: tema.spazio.s }}>
         {[0, 1, 2, 3].map((n) => (
           <Skeleton key={n} altezza={tema.misura.areaToccabileMinima + tema.spazio.m} />

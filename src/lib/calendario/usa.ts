@@ -18,8 +18,8 @@ export function testoEsito(esito: EsitoCalendario, piattaforma: string): string 
       return 'Per aggiungerlo, consenti all’app di usare il calendario nelle Impostazioni.';
     case 'errore':
       return sito
-        ? 'Non riesco a scaricare il file del calendario.'
-        : 'Non riesco ad aprire il calendario del telefono.';
+        ? 'Non riusciamo a scaricare il file del calendario.'
+        : 'Non riusciamo ad aprire il calendario del telefono.';
     case 'fatto':
       return sito
         ? 'File scaricato: aprilo per aggiungere l’appuntamento al calendario.'

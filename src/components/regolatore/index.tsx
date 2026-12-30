@@ -23,13 +23,13 @@ import { ariaSito } from '@/components/accessibilita';
 import { useSottoFermo } from '@/components/campo/sotto-fermo';
 import { Icona } from '@/components/icona';
 import { Testo } from '@/components/testo';
+import { stileCampo, tema } from '@/theme';
 import {
   conScalaDelSito,
   larghezzaInColonna,
   scalaMassimaControlli,
   useScalaTesto,
 } from '@/theme/scala-sito';
-import { stileCampo, tema } from '@/theme';
 
 import {
   aPasso,
@@ -434,7 +434,7 @@ export function CampoOra({
       scrivi={testoOra}
       leggi={leggiOra}
       nomePasso={`${passo} minuti`}
-      esempio="Scrivi l'ora come 9:30."
+      esempio="Scrivi l’ora come 9:30."
     />
   );
 }

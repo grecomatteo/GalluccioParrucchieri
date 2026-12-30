@@ -4,16 +4,19 @@
 // senza rete si guarda e basta. Legge gli stessi dati di "Servizi e prezzi".
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { PixelRatio, Platform, Pressable, View } from 'react-native';
+import { PixelRatio, Platform, View } from 'react-native';
 
 import { Avatar, AvatarSkeleton } from '@/components/avatar';
 import { AvvisoInLinea } from '@/components/avviso';
 import { ElencoRiordinabile } from '@/components/elenco-riordinabile';
-import { ErroreSezione } from '@/components/home/sezione';
-import { Icona } from '@/components/icona';
+import { ErroreSezione } from '@/components/errore-sezione';
+import { Intestazione } from '@/components/intestazione';
+import { ModuloGestionale } from '@/components/modulo/gestionale';
 import { Pulsante } from '@/components/pulsante';
+import { Riga } from '@/components/riga';
+import { MotivoNascosto } from '@/components/riga/motivo-nascosto';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Testo, Titolo } from '@/components/testo';
+import { Testo } from '@/components/testo';
 import {
   erroreBarbiere,
   motivoNonPrenotabile,
@@ -32,7 +35,6 @@ import { urlFoto } from '@/lib/salone';
 import { tema } from '@/theme';
 import { useFinestraPiccola, useFinestraStrettissima } from '@/theme/scala-sito';
 
-import { Contenitore } from './elenco-servizi';
 import { useOrdineScelto } from './ordine-scelto';
 
 /** La foto nelle righe: piccola come un'area toccabile, così la riga resta bassa. */
@@ -47,10 +49,10 @@ export function ElencoBarbieri() {
   const lettura = useServiziDelSalone();
   if (lettura.data !== undefined) return <Elenco dati={lettura.data} />;
   return lettura.isError ? (
-    <Contenitore>
-      <Intestazione />
+    <ModuloGestionale>
+      <Intestazione titolo="Barbieri.">{spiegazione}</Intestazione>
       <ErroreSezione onRiprova={() => void lettura.refetch()} testID="errore-barbieri" />
-    </Contenitore>
+    </ModuloGestionale>
   ) : (
     <ElencoSkeleton />
   );
@@ -86,7 +88,7 @@ function Elenco({ dati }: { dati: ServiziDelSalone }) {
   }
 
   return (
-    <Contenitore
+    <ModuloGestionale
       piede={
         <Pulsante
           titolo="Aggiungi barbiere"
@@ -96,7 +98,7 @@ function Elenco({ dati }: { dati: ServiziDelSalone }) {
         />
       }
     >
-      <Intestazione />
+      <Intestazione titolo="Barbieri.">{spiegazione}</Intestazione>
       {soloLettura ? (
         <AvvisoInLinea tipo="informazione">{testoSenzaReteBarbieri}</AvvisoInLinea>
       ) : null}
@@ -116,16 +118,7 @@ function Elenco({ dati }: { dati: ServiziDelSalone }) {
           testID="elenco-barbieri"
         />
       )}
-    </Contenitore>
-  );
-}
-
-function Intestazione() {
-  return (
-    <View style={{ gap: tema.spazio.xs }}>
-      <Titolo livello="m">Barbieri.</Titolo>
-      <Testo colore="testoSecondario">{spiegazione}</Testo>
-    </View>
+    </ModuloGestionale>
   );
 }
 
@@ -145,50 +138,36 @@ function RigaBarbiere({
   const motivo = motivoNonPrenotabile(barbiere, servizi);
   const foto = urlFoto(barbiere.fotoPercorso, PixelRatio.getPixelSizeForLayoutSize(latoFotoRiga));
   return (
-    <Pressable
+    <Riga
+      testID={`barbiere-${barbiere.id}`}
+      etichetta={[barbiere.nome, dettagli, motivo].filter(Boolean).join(', ')}
+      inizio={
+        senzaFoto ? null : (
+          <View style={{ opacity: barbiere.attivo ? 1 : tema.opacita.disattivato }}>
+            <Avatar nome={barbiere.nome} foto={foto} misura={latoFotoRiga} decorativo />
+          </View>
+        )
+      }
       onPress={() =>
         router.push({ pathname: '/salone/barbieri/[id]', params: { id: barbiere.id } })
       }
-      accessibilityRole="button"
-      accessibilityLabel={[barbiere.nome, dettagli, motivo].filter(Boolean).join(', ')}
-      testID={`barbiere-${barbiere.id}`}
-      style={({ pressed }) => ({
-        flexDirection: inColonna ? 'column' : 'row',
-        alignItems: inColonna ? 'flex-start' : 'center',
-        gap: tema.spazio.s,
-        minHeight: tema.misura.areaToccabileMinima,
-        paddingVertical: tema.spazio.xs,
-        opacity: pressed ? tema.opacita.premuto : 1,
-      })}
+      freccia={false}
+      separatore={false}
+      compatta
+      inColonna={inColonna}
     >
-      {senzaFoto ? null : (
-        <View style={{ opacity: barbiere.attivo ? 1 : tema.opacita.disattivato }}>
-          <Avatar nome={barbiere.nome} foto={foto} misura={latoFotoRiga} decorativo />
-        </View>
-      )}
-      <View
-        style={{ ...(inColonna ? { alignSelf: 'stretch' } : { flex: 1 }), gap: tema.spazio.xxs }}
-      >
-        <Testo stile="riga" colore={barbiere.attivo ? undefined : 'testoSecondario'}>
-          {barbiere.nome}
-        </Testo>
-        <Testo stile="secondario">{dettagli}</Testo>
-        {motivo ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: tema.spazio.xxs }}>
-            <Icona nome="nascondi" colore="testoTenue" misura="blocco" decorativa />
-            <Testo stile="secondario" colore="testoTenue" style={{ flexShrink: 1 }}>
-              {motivo}
-            </Testo>
-          </View>
-        ) : null}
-      </View>
-    </Pressable>
+      <Testo stile="riga" colore={barbiere.attivo ? undefined : 'testoSecondario'}>
+        {barbiere.nome}
+      </Testo>
+      <Testo stile="secondario">{dettagli}</Testo>
+      {motivo ? <MotivoNascosto>{motivo}</MotivoNascosto> : null}
+    </Riga>
   );
 }
 
 function ElencoSkeleton() {
   return (
-    <Contenitore soloTesto>
+    <ModuloGestionale soloTesto>
       <GruppoSkeleton etichetta="Caricamento dei barbieri">
         <View style={{ gap: tema.spazio.m }} testID="attesa-barbieri">
           <Skeleton larghezza="40%" altezza={tema.spazio.xl} />
@@ -217,6 +196,6 @@ function ElencoSkeleton() {
           </View>
         </View>
       </GruppoSkeleton>
-    </Contenitore>
+    </ModuloGestionale>
   );
 }

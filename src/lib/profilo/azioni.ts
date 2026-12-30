@@ -1,12 +1,12 @@
 // Azioni del profilo: salvare i dati personali, cambiare il consenso a offerte e sorprese, uscire.
 // Ricevono il client, così i test usano un client finto. Gli errori diventano frasi per il
 // cliente con lo stesso traduttore dell'accesso; i dettagli tecnici non vanno a schermo.
-import { registraTelefono, togliTelefono } from '@/lib/notifiche/telefono';
 import type { Esito } from '@/lib/accesso/azioni';
 import { messaggioErrore } from '@/lib/accesso/errori';
 import { dimenticaUscitaVoluta, segnaUscitaVoluta } from '@/lib/accesso/uscita';
 import { versioneInUso, type Consenso } from '@/lib/consensi/testi';
 import type { CampoPreferenza } from '@/lib/notifiche/preferenze';
+import { registraTelefono, togliTelefono } from '@/lib/notifiche/telefono';
 import type { ClientSupabase } from '@/lib/supabase';
 
 import type { Profilo } from './index';
@@ -18,7 +18,7 @@ function esito(error: unknown): Esito {
 
 /** Quando l'aggiornamento non tocca nessuna riga: profilo assente o account eliminato altrove. */
 export const profiloNonTrovato =
-  'Non trovo il tuo profilo. Esci, rientra e riprova; se succede ancora, scrivi al salone.';
+  'Non troviamo il tuo profilo. Esci, rientra e riprova; se succede ancora, scrivi al salone.';
 
 /** Il primo consenso è stato tolto altrove (dal salone, da un'email) con la schermata aperta. */
 export const primoConsensoSpento =
@@ -183,5 +183,5 @@ export async function esciDalDispositivo(
   dimenticaUscitaVoluta();
   // Ancora dentro: il telefono torna a ricevere le notifiche di questo account.
   void registraTelefono(client);
-  return { ok: false, messaggio: 'Non riesco a uscire. Riprova tra poco.' };
+  return { ok: false, messaggio: 'Non riusciamo a uscire. Riprova tra poco.' };
 }

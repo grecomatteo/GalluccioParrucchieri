@@ -5,7 +5,7 @@
 import type { ReactNode } from 'react';
 import { Platform, ScrollView, View } from 'react-native';
 
-import { useMargineInAlto } from '@/components/zona-sicura';
+import { useMargineInAlto, useSpazioInCima } from '@/components/zona-sicura';
 import { tema, useLarghezza } from '@/theme';
 
 import { larghezzaColonna, spazioTraSezioni, type TipoColonna } from './colonna-cliente';
@@ -29,6 +29,7 @@ export function ColonnaGestionale({
   testID,
 }: Props) {
   const top = useMargineInAlto();
+  const inCima = useSpazioInCima();
   // Sotto i 900 punti il menu in basso è lo stesso del cliente, e chiede lo stesso spazio.
   const spazioSotto = useSpazioSottoIlMenu();
   const fascia = useLarghezza();
@@ -42,7 +43,7 @@ export function ColonnaGestionale({
         contentContainerStyle={{
           flexGrow: 1,
           alignItems: 'center',
-          paddingTop: larga ? tema.spazio.xxl : tema.spazio.m,
+          paddingTop: inCima,
           paddingBottom: spazioSotto,
           paddingHorizontal: larga ? tema.spazio.xxl : tema.spazio.margineSchermata,
         }}

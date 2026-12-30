@@ -26,17 +26,16 @@ import {
   PilloleBarbieri,
   ScorriGiorni,
   TestataAgenda,
-  diametroPulsanteNuovo,
-  PulsanteNuovo,
 } from '@/components/agenda';
 import { AvvisoInLinea } from '@/components/avviso';
+import { ErroreSezione } from '@/components/errore-sezione';
 import { AvvisoGiornate } from '@/components/fine-giornata';
-import { ErroreSezione } from '@/components/home/sezione';
+import { diametroPulsanteNuovo, PulsanteNuovo } from '@/components/pulsante-nuovo';
 import { Segmenti, type Segmento } from '@/components/segmenti';
 import { GruppoSkeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
 import { TitoloPagina } from '@/components/titolo-pagina';
-import { useMargineInAlto } from '@/components/zona-sicura';
+import { useMargineInAlto, useSpazioInCima } from '@/components/zona-sicura';
 import {
   grigliaDelGiorno,
   grigliaDellaSettimana,
@@ -55,10 +54,10 @@ import { useLettoreSchermo } from '@/lib/lettore-schermo';
 import { useSenzaIdDiTroppo } from '@/lib/navigazione/id-di-troppo';
 import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
 import { useRitornoDelFuoco } from '@/lib/navigazione/ritorno-del-fuoco';
-import { parametroUuid } from '@/lib/prenotazione/parametri';
-import { aggiungiGiorni } from '@/lib/prenotazione/orari';
-import { useRuolo } from '@/lib/ruolo';
 import { adessoServer } from '@/lib/orologio';
+import { aggiungiGiorni } from '@/lib/prenotazione/orari';
+import { parametroUuid } from '@/lib/prenotazione/parametri';
+import { useRuolo } from '@/lib/ruolo';
 import { useSalone } from '@/lib/salone';
 import { metadatiPrivati } from '@/lib/salone/sito';
 import { tema, useLarghezza } from '@/theme';
@@ -112,6 +111,7 @@ export default function Agenda() {
   const ricordaFuoco = useRitornoDelFuoco(attiva, vistaScorrevole);
   const compatta = useCompatta();
   const top = useMargineInAlto();
+  const inCima = useSpazioInCima();
   const spazioSotto = useSpazioSottoIlMenu();
   const ruolo = useRuolo();
   const salone = useSalone();
@@ -295,7 +295,7 @@ export default function Agenda() {
           tabIndex={Platform.OS === 'web' ? -1 : undefined}
           contentContainerStyle={{
             gap: tema.spazio.m,
-            paddingTop: compatta ? tema.spazio.m : tema.spazio.xl,
+            paddingTop: inCima,
             // Sotto l'ultima riga c'è posto per il "+", che non copre mai un blocco.
             paddingBottom: spazioSotto + diametroPulsanteNuovo + tema.spazio.m,
             paddingHorizontal: margine,
@@ -317,7 +317,7 @@ export default function Agenda() {
                     voci={compatta ? visteCompatte : viste}
                     scelto={vista}
                     onCambia={cambiaVista}
-                    etichetta="Vista dell'agenda"
+                    etichetta="Vista dell’agenda"
                     style={{ maxWidth: tema.larghezza.segmenti }}
                   />
                 )
@@ -359,7 +359,7 @@ export default function Agenda() {
               elenco ? (
                 <ElencoAgendaSkeleton />
               ) : (
-                <GruppoSkeleton etichetta="Caricamento dell'agenda">
+                <GruppoSkeleton etichetta="Caricamento dell’agenda">
                   <GrigliaSkeleton colonne={compatta ? 1 : settimana ? 5 : 3} />
                 </GruppoSkeleton>
               )

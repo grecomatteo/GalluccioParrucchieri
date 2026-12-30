@@ -6,7 +6,7 @@ import { Redirect, Stack } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 
-import { ErroreSezione } from '@/components/home/sezione';
+import { ErroreSezione } from '@/components/errore-sezione';
 import { SchermataModulo } from '@/components/modulo';
 import { AttivaCodice } from '@/components/secondo-fattore/attivazione';
 import { RichiestaCodice } from '@/components/secondo-fattore/richiesta';

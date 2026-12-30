@@ -4,6 +4,7 @@
 // per sempre su questo dispositivo; la data resta modificabile dai dati personali.
 import { View } from 'react-native';
 
+import { Card } from '@/components/card';
 import { IconaPrimaRiga } from '@/components/icona';
 import { Pulsante } from '@/components/pulsante';
 import { Testo } from '@/components/testo';
@@ -17,17 +18,7 @@ export function CardCompleanno({
   onNonOra: () => void;
 }) {
   return (
-    <View
-      testID="card-compleanno"
-      style={{
-        gap: tema.spazio.m,
-        padding: tema.spazio.l,
-        borderRadius: tema.raggio.card,
-        backgroundColor: tema.colori.superficie,
-        borderWidth: 1,
-        borderColor: tema.colori.bordo,
-      }}
-    >
+    <Card testID="card-compleanno" spazio="ampio" style={{ gap: tema.spazio.m }}>
       <View style={{ flexDirection: 'row', gap: tema.spazio.s, alignItems: 'flex-start' }}>
         <IconaPrimaRiga accanto="riga" nome="data" colore="oro" decorativa />
         <View style={{ flex: 1, gap: tema.spazio.xxs }}>
@@ -44,6 +35,6 @@ export function CardCompleanno({
         <Pulsante titolo="Aggiungi la data" onPress={onAggiungi} />
         <Pulsante titolo="Non ora" variante="secondario" onPress={onNonOra} />
       </View>
-    </View>
+    </Card>
   );
 }

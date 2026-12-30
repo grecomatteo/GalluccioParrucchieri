@@ -7,10 +7,10 @@ import type { ReactNode } from 'react';
 
 import { clientFinto, type Risposta } from '@/aiuti-test/client-supabase-finto';
 import Appuntamento from '@/app/appuntamenti/[id]';
-import { ElencoAppuntamentiSkeleton } from '@/components/appuntamenti/elenco';
 import Appuntamenti from '@/app/appuntamenti/index';
-import { aggiungiAlCalendario } from '@/lib/calendario';
+import { ElencoAppuntamentiSkeleton } from '@/components/appuntamenti/elenco';
 import { daRigaMiei } from '@/lib/appuntamenti';
+import { aggiungiAlCalendario } from '@/lib/calendario';
 import { creaClientDati } from '@/lib/dati/client';
 import { dimenticaEsitiMostrati, mostraInPrimoPiano } from '@/lib/notifiche/tipi';
 import { supabase } from '@/lib/supabase';
@@ -553,11 +553,11 @@ describe('dettaglio e disdetta', () => {
     expect(screen.queryByRole('button', { name: 'Chiama il salone' })).toBeNull();
   });
 
-  it('un id di un altro (o inesistente) dice "Non lo trovo."', async () => {
+  it('un id di un altro (o inesistente) dice "Appuntamento non trovato."', async () => {
     parametri({ id: '99999999-9999-4999-8999-999999999999' });
     const { Contenitore } = prepara();
     await render(<Appuntamento />, { wrapper: Contenitore });
-    expect(await screen.findByRole('header', { name: 'Non lo trovo.' })).toBeTruthy();
+    expect(await screen.findByRole('header', { name: 'Appuntamento non trovato.' })).toBeTruthy();
   });
 
   it.each(['chiunque', 'abc', "1' or '1'='1", ''])(
@@ -590,7 +590,7 @@ describe('dettaglio e disdetta', () => {
     expect(chiamate.filter((c) => c.tabella === 'rpc:miei_appuntamenti')).toHaveLength(1);
   });
 
-  it('con la cache vecchia e la rete giù mostra "Riprova", non "Non lo trovo."', async () => {
+  it('con la cache vecchia e la rete giù mostra "Riprova", non "Appuntamento non trovato."', async () => {
     parametri({ id: PROSSIMO });
     const { Contenitore, client } = prepara({
       'rpc:miei_appuntamenti': { data: null, error: { code: 'P0001', message: 'giù' } },
@@ -598,10 +598,10 @@ describe('dettaglio e disdetta', () => {
     client.setQueryData(['appuntamenti', 'miei', 'u1'], []);
     await render(<Appuntamento />, { wrapper: Contenitore });
     expect(await screen.findByRole('button', { name: 'Riprova' })).toBeTruthy();
-    expect(screen.queryByRole('header', { name: 'Non lo trovo.' })).toBeNull();
+    expect(screen.queryByRole('header', { name: 'Appuntamento non trovato.' })).toBeNull();
   });
 
-  it('"Non lo trovo." porta ai tuoi appuntamenti', async () => {
+  it('"Appuntamento non trovato." porta ai tuoi appuntamenti', async () => {
     jest.mocked(router.canGoBack).mockReturnValue(false);
     parametri({ id: '99999999-9999-4999-8999-999999999999' });
     const { Contenitore } = prepara();

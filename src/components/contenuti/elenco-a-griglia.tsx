@@ -4,10 +4,10 @@ import { useCallback, useMemo, type ReactElement, type ReactNode } from 'react';
 import { FlatList, Platform, View, type ListRenderItemInfo } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
-import { ErroreSezione } from '@/components/home/sezione';
+import { ErroreSezione } from '@/components/errore-sezione';
 import type { NomeIcona } from '@/components/icona';
 import { GruppoSkeleton } from '@/components/skeleton';
-import { useMargineInAlto } from '@/components/zona-sicura';
+import { useMargineInAlto, useSpazioInCima } from '@/components/zona-sicura';
 import { testoSenzaReteContenuti, useSoloLettura } from '@/lib/gestionale';
 import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
 import { tema } from '@/theme';
@@ -48,6 +48,7 @@ export function ElencoAGriglia<T extends { id: string }>({
 }: PropsElencoAGriglia<T>) {
   const soloLettura = useSoloLettura();
   const inAlto = useMargineInAlto();
+  const inCima = useSpazioInCima();
   const spazioSotto = useSpazioSottoIlMenu();
   const { colonne, lato, misura } = useGriglia();
   const righe = useMemo(() => (voci ? [aggiungi, ...voci] : []), [voci]);
@@ -81,10 +82,10 @@ export function ElencoAGriglia<T extends { id: string }>({
         columnWrapperStyle={colonne > 1 ? { gap: tema.spazio.xs } : undefined}
         contentContainerStyle={{
           width: '100%',
-          maxWidth: tema.larghezza.lettura,
+          maxWidth: tema.larghezza.letturaConMargini,
           alignSelf: 'center',
           paddingHorizontal: tema.spazio.margineSchermata,
-          paddingTop: tema.spazio.l,
+          paddingTop: inCima,
           paddingBottom: spazioSotto + tema.spazio.l,
           gap: tema.spazio.xs,
         }}

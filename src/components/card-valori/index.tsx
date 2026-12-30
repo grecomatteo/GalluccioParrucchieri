@@ -1,9 +1,10 @@
 // Card di valori: righe "etichetta · valore" separate da un filo (servizio, barbiere, durata,
 // prezzo), come nel dettaglio dell'appuntamento e nella conferma. `tono="suOro"` per il fondo oro
 // (card scura). Ogni riga è letta come un pezzo solo: "Da pagare in salone: 22 €".
-import type { ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { Card } from '@/components/card';
+import { RigaDoppia } from '@/components/riga/doppia';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
 import { tema } from '@/theme';
@@ -24,48 +25,42 @@ export type PropsCardValori = {
 };
 
 export function CardValori({ voci, tono = 'superficie', style, testID }: PropsCardValori) {
+  const righe = voci.map((v, i) => (
+    <RigaDoppia
+      key={v.etichetta}
+      etichetta={`${v.etichetta}: ${v.valore}`}
+      ampia
+      separatore={i < voci.length - 1}
+      sinistra={<Testo colore="testoSecondario">{v.etichetta}</Testo>}
+      destra={
+        <Testo stile="riga" cifreFisse colore={v.evidenza ? 'oro' : 'testo'}>
+          {v.valore}
+        </Testo>
+      }
+    />
+  ));
+  if (tono === 'superficie') {
+    return (
+      <Card testID={testID} spazio="righe" style={style}>
+        {righe}
+      </Card>
+    );
+  }
   return (
     <View
       testID={testID}
       style={[
         {
-          backgroundColor: tono === 'suOro' ? tema.colori.suOro : tema.colori.superficie,
+          backgroundColor: tema.colori.suOro,
           borderRadius: tema.raggio.card,
-          borderWidth: tono === 'suOro' ? 0 : 1,
-          borderColor: tema.colori.bordo,
+          borderWidth: 0,
           paddingHorizontal: tema.spazio.m,
+          paddingVertical: tema.spazio.xxs,
         },
         style,
       ]}
     >
-      {voci.map((v, i) => (
-        <RigaValore key={v.etichetta} voce={v} ultima={i === voci.length - 1} />
-      ))}
-    </View>
-  );
-}
-
-function RigaValore({ voce, ultima }: { voce: VoceValore; ultima: boolean }): ReactNode {
-  return (
-    <View
-      accessible
-      accessibilityLabel={`${voce.etichetta}: ${voce.valore}`}
-      style={{
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        columnGap: tema.spazio.m,
-        rowGap: tema.spazio.xxs,
-        paddingVertical: tema.spazio.m,
-        borderBottomWidth: ultima ? 0 : 1,
-        borderBottomColor: tema.colori.bordo,
-      }}
-    >
-      <Testo colore="testoSecondario">{voce.etichetta}</Testo>
-      <Testo stile="riga" cifreFisse colore={voce.evidenza ? 'oro' : 'testo'}>
-        {voce.valore}
-      </Testo>
+      {righe}
     </View>
   );
 }

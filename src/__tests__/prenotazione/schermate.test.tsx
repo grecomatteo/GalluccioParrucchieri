@@ -5,8 +5,8 @@ import { router, useLocalSearchParams, usePreventRemove } from 'expo-router';
 import type { ReactNode } from 'react';
 
 import { clientFinto, type Risposta } from '@/aiuti-test/client-supabase-finto';
-import Prenota from '@/app/(cliente)/prenota/index';
 import Confermato from '@/app/(cliente)/prenota/confermato';
+import Prenota from '@/app/(cliente)/prenota/index';
 import Orario from '@/app/(cliente)/prenota/orario';
 import { aggiungiAlCalendario } from '@/lib/calendario';
 import { creaClientDati } from '@/lib/dati/client';
@@ -1015,7 +1015,7 @@ describe('passo 3: la conferma', () => {
     const pulsante = await screen.findByRole('button', { name: 'Aggiungi al calendario' });
     await fireEvent.press(pulsante);
     expect(
-      await screen.findByText('Non riesco ad aprire il calendario del telefono.'),
+      await screen.findByText('Non riusciamo ad aprire il calendario del telefono.'),
     ).toBeTruthy();
     await fireEvent.press(pulsante);
     await waitFor(() => expect(aggiungiAlCalendario).toHaveBeenCalledTimes(2));
@@ -1106,7 +1106,7 @@ describe('passo 3: la conferma', () => {
     });
     await render(<Confermato />, { wrapper: Contenitore });
     await waitFor(() => expect(screen.queryByTestId('skeleton')).toBeNull());
-    expect(await screen.findByRole('header', { name: 'Non lo trovo.' })).toBeTruthy();
+    expect(await screen.findByRole('header', { name: 'Appuntamento non trovato.' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Aggiungi al calendario' })).toBeNull();
     // Nessuna spunta: non c'è niente di confermato da mostrare.
     expect(screen.queryByTestId('icona-spunta')).toBeNull();
@@ -1199,7 +1199,7 @@ describe('passo 3: la conferma', () => {
     });
     client.setQueryData(['appuntamenti', 'miei', 'u1'], []);
     await render(<Confermato />, { wrapper: Contenitore });
-    expect(screen.queryByRole('header', { name: 'Non lo trovo.' })).toBeNull();
+    expect(screen.queryByRole('header', { name: 'Appuntamento non trovato.' })).toBeNull();
     expect(await screen.findByRole('header', { name: 'Ci vediamo domani.' })).toBeTruthy();
   });
 

@@ -14,13 +14,17 @@ Gli hook git sono gestiti da Husky e si attivano con `npm ci`.
 
 ### Il lint del design system
 
-ESLint (`scripts/eslint-design.js`, inclusa in `eslint.config.js`) vieta in `src/`, fuori dal tema e dai test: colori scritti a mano (`#…`, `rgb(…)`, `hsl(…)`), `fontFamily`, `fontSize`, `fontWeight`, `lineHeight`, `letterSpacing`, numeri diversi da 0 per spazi (`margin…`, `padding…`, `gap`), raggi (`border…Radius`) e durate (`duration`, `delay`), opacità tra 0 e 1 (`opacity: 0.4`: gli stati stanno in `tema.opacita`), `accessibilityState` (non arriva al sito) e l'import di `phosphor-react-native` fuori dal componente `Icona`. Il valore giusto arriva dal tema ([design system](design-system.md#il-tema-nel-codice)). Un'eccezione vera si scrive sulla riga, con il motivo dopo `--`:
+ESLint (`scripts/eslint-design.js`, inclusa in `eslint.config.js`) vieta in `src/`, fuori dal tema e dai test: colori scritti a mano (`#…`, `rgb(…)`, `hsl(…)`), `fontFamily`, `fontSize`, `fontWeight`, `lineHeight`, `letterSpacing`, numeri diversi da 0 per spazi (`margin…`, `padding…`, `gap`), raggi (`border…Radius`) e durate (`duration`, `delay`), opacità tra 0 e 1 (`opacity: 0.4`: gli stati stanno in `tema.opacita`), `accessibilityState` (non arriva al sito) e l'import di `phosphor-react-native` fuori dal componente `Icona`. Il valore giusto arriva dal tema ([design system](design-system.md#il-tema-nel-codice)). Vieta ovunque anche l'apostrofo dritto nei testi.
+
+Fuori dalle cartelle dei **componenti di base** (`componentiDiBase`, nello stesso file) vieta inoltre di rifare un pezzo che c'è già: `Pressable`, `TextInput`, `Switch`, `Modal` e simili da `react-native`, un riquadro disegnato a mano, un separatore, un titolo di pagina o di gruppo messo da solo. Il messaggio dice quale componente usare; l'elenco è in [quale pezzo uso](componenti.md#cosa-ferma-chi-rifà-un-pezzo-da-zero).
+
+Un'eccezione vera si scrive sulla riga, con il motivo dopo `--`:
 
 ```tsx
 // eslint-disable-next-line no-restricted-syntax -- colori ufficiali del marchio Google
 ```
 
-Un test (`scripts/__tests__/eslint-design.test.js`) prova ogni regola su esempi e controlla che ogni `eslint-disable` in `src/` abbia il motivo.
+Un test (`scripts/__tests__/eslint-design.test.js`) prova ogni regola su esempi e controlla che ogni `eslint-disable` in `src/` abbia il motivo, che ogni componente di base sia nella guida e che nessun altro componente porti il nome di uno di base.
 
 Gli hook si installano con `npm ci`. In una cartella di `git worktree` vanno aggiunti con `npx husky`: git salta in silenzio quelli che mancano, perciò `npm run verify` li cerca per prima cosa e si ferma se non ci sono.
 

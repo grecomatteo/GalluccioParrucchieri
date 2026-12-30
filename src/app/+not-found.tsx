@@ -5,8 +5,8 @@ import { useRouter } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Intestazione } from '@/components/intestazione';
 import { Pulsante } from '@/components/pulsante';
-import { Testo, Titolo } from '@/components/testo';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import { metadatiNascosti } from '@/lib/navigazione/metadati';
 import { tema } from '@/theme';
@@ -37,10 +37,9 @@ export default function PaginaNonTrovata() {
           }}
         >
           <View style={{ width: '100%', maxWidth: tema.larghezza.lettura, gap: tema.spazio.l }}>
-            <Titolo livello="l">Questa pagina non c’è.</Titolo>
-            <Testo colore="testoSecondario">
+            <Intestazione titolo="Questa pagina non c’è." livello="l">
               L’indirizzo è sbagliato, o la pagina non esiste più.
-            </Testo>
+            </Intestazione>
             <Pulsante titolo="Torna alla Home" onPress={() => router.replace('/')} />
           </View>
         </ScrollView>

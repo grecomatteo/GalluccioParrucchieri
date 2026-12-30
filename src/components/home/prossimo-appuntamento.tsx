@@ -17,7 +17,7 @@ import {
   type ProssimoAppuntamento as Appuntamento,
 } from '@/lib/salone';
 
-import { ErroreSezione } from './sezione';
+import { ErroreSezione } from '@/components/errore-sezione';
 
 type Props = {
   appuntamento: Appuntamento | null | undefined;

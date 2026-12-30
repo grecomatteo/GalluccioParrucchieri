@@ -6,8 +6,8 @@ import { useState, type ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Intestazione } from '@/components/intestazione';
 import { Testata } from '@/components/testata';
-import { Titolo } from '@/components/testo';
 import { sfumaturaVelo, useMargineInAlto, VeloInFondo } from '@/components/zona-sicura';
 import { larghezzaColonna, type TipoColonna } from '@/lib/navigazione/colonna-cliente';
 import { useMenuInAlto } from '@/lib/navigazione/menu-cliente';
@@ -21,6 +21,8 @@ export type PropsSchermataTestata = {
   sottoLaTestata?: ReactNode;
   /** "Cosa facciamo?": il punto finale lo colora il `Titolo`. */
   titolo?: string;
+  /** Sotto il titolo, vicina come nelle altre pagine: a cosa serve la pagina, com'è andata. */
+  frase?: ReactNode;
   children: ReactNode;
   piede?: ReactNode;
   /** `contenuto` per una griglia di foto: su schermo largo usa tutto il posto. */
@@ -35,6 +37,7 @@ export function SchermataTestata({
   onIndietro,
   sottoLaTestata,
   titolo,
+  frase,
   children,
   piede,
   tipo = 'lettura',
@@ -77,11 +80,18 @@ export function SchermataTestata({
         }}
       >
         <View style={{ width: '100%', maxWidth: larghezza, gap: tema.spazio.traGruppi }}>
-          <View style={{ gap: tema.spazio.s }}>
-            <Testata etichetta={etichetta} onIndietro={onIndietro} />
-            {sottoLaTestata}
+          {/* Il titolo sta sotto la testata come nelle altre pagine (`SchermataModulo`). */}
+          <View style={{ gap: tema.spazio.m }}>
+            <View style={{ gap: tema.spazio.s }}>
+              <Testata etichetta={etichetta} onIndietro={onIndietro} />
+              {sottoLaTestata}
+            </View>
+            {titolo ? (
+              <Intestazione titolo={titolo} livello="l">
+                {frase}
+              </Intestazione>
+            ) : null}
           </View>
-          {titolo ? <Titolo livello="l">{titolo}</Titolo> : null}
           {children}
         </View>
       </ScrollView>

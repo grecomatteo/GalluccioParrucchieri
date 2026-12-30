@@ -9,15 +9,18 @@ import { View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
 import { Campo, type RiferimentoCampo } from '@/components/campo';
+import { ErroreSezione } from '@/components/errore-sezione';
 import { GruppoScelte } from '@/components/gruppo-scelte';
-import { ErroreSezione } from '@/components/home/sezione';
 import { Interruttore } from '@/components/interruttore';
+import { Intestazione } from '@/components/intestazione';
+import { EsitoPagina } from '@/components/intestazione/esito';
 import { SchermataModulo } from '@/components/modulo';
 import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
 import { RigaSelezionabile } from '@/components/riga-selezionabile';
+import { Sezione } from '@/components/sezione';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Testo, Titoletto, Titolo } from '@/components/testo';
+import { Testo } from '@/components/testo';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import {
   erroreAccessi,
@@ -81,13 +84,15 @@ function Carica({ utente }: { utente: string | null }) {
     // Tolta nel frattempo (da un altro proprietario) o indirizzo sbagliato.
     return (
       <SchermataModulo spazioInFondo={spazio}>
-        <Titolo livello="m">Nessun accesso.</Titolo>
-        <Testo colore="testoSecondario">Questa persona non ha più un accesso al gestionale.</Testo>
-        <Pulsante
-          titolo="Torna a Chi può entrare"
-          variante="secondario"
-          onPress={() => router.replace(inizioAccessi)}
-        />
+        <EsitoPagina
+          titolo="Nessun accesso."
+          azione={{
+            titolo: 'Torna a Chi può entrare',
+            onPress: () => router.replace(inizioAccessi),
+          }}
+        >
+          Questa persona non ha più un accesso al gestionale.
+        </EsitoPagina>
       </SchermataModulo>
     );
   }
@@ -276,15 +281,14 @@ function Modulo({
         />
       }
     >
-      <View style={{ gap: tema.spazio.xs }}>
-        <Titolo livello="m">{titolo}</Titolo>
+      <Intestazione titolo={titolo}>
         {persona ? (
           <View>
             <Testo colore="testoSecondario">{persona.email}</Testo>
             <Testo colore="testoSecondario">{descrizioneCodice(persona, fuso)}</Testo>
           </View>
         ) : null}
-      </View>
+      </Intestazione>
 
       {persona ? null : (
         <Campo
@@ -307,23 +311,24 @@ function Modulo({
         />
       )}
 
-      <GruppoScelte nome="Ruolo" style={{ gap: tema.spazio.s }}>
-        <Titoletto>Ruolo</Titoletto>
-        <RigaSelezionabile
-          titolo="Barbiere"
-          sottotitolo="L’agenda di tutti, i suoi appuntamenti, i clienti. Niente prezzi né impostazioni."
-          selezionata={ruolo === 'barbiere'}
-          onPress={() => setRuolo('barbiere')}
-          testID="ruolo-barbiere"
-        />
-        <RigaSelezionabile
-          titolo="Proprietario"
-          sottotitolo="Tutto il gestionale, compresi servizi, orari, regole e chi può entrare."
-          selezionata={ruolo === 'proprietario'}
-          onPress={() => setRuolo('proprietario')}
-          testID="ruolo-proprietario"
-        />
-      </GruppoScelte>
+      <Sezione misura="gruppo" titolo="Ruolo">
+        <GruppoScelte nome="Ruolo" style={{ gap: tema.spazio.s }}>
+          <RigaSelezionabile
+            titolo="Barbiere"
+            sottotitolo="L’agenda di tutti, i suoi appuntamenti, i clienti. Niente prezzi né impostazioni."
+            selezionata={ruolo === 'barbiere'}
+            onPress={() => setRuolo('barbiere')}
+            testID="ruolo-barbiere"
+          />
+          <RigaSelezionabile
+            titolo="Proprietario"
+            sottotitolo="Tutto il gestionale, compresi servizi, orari, regole e chi può entrare."
+            selezionata={ruolo === 'proprietario'}
+            onPress={() => setRuolo('proprietario')}
+            testID="ruolo-proprietario"
+          />
+        </GruppoScelte>
+      </Sezione>
 
       {ruolo === 'proprietario' ? (
         <Interruttore
@@ -337,32 +342,33 @@ function Modulo({
 
       {serveScheda ? (
         <View style={{ gap: tema.spazio.s }}>
-          <GruppoScelte nome="Scheda del barbiere" style={{ gap: tema.spazio.s }}>
-            <Titoletto>Scheda del barbiere</Titoletto>
-            {dati.schede.map((s) => {
-              const altro = collegata.get(s.id);
-              return (
-                <RigaSelezionabile
-                  key={s.id}
-                  titolo={s.nome}
-                  selezionata={scheda === s.id}
-                  nota={altro ? `Collegata a ${altro.nome}` : undefined}
-                  onPress={() => {
-                    if (altro) {
-                      router.push({
-                        pathname: '/salone/persona',
-                        params: { utente: altro.utenteId },
-                      });
-                      return;
-                    }
-                    setScheda(s.id);
-                    if (errori.scheda) setErrori((e) => ({ ...e, scheda: undefined }));
-                  }}
-                  testID={`scheda-${s.id}`}
-                />
-              );
-            })}
-          </GruppoScelte>
+          <Sezione misura="gruppo" titolo="Scheda del barbiere">
+            <GruppoScelte nome="Scheda del barbiere" style={{ gap: tema.spazio.s }}>
+              {dati.schede.map((s) => {
+                const altro = collegata.get(s.id);
+                return (
+                  <RigaSelezionabile
+                    key={s.id}
+                    titolo={s.nome}
+                    selezionata={scheda === s.id}
+                    nota={altro ? `Collegata a ${altro.nome}` : undefined}
+                    onPress={() => {
+                      if (altro) {
+                        router.push({
+                          pathname: '/salone/persona',
+                          params: { utente: altro.utenteId },
+                        });
+                        return;
+                      }
+                      setScheda(s.id);
+                      if (errori.scheda) setErrori((e) => ({ ...e, scheda: undefined }));
+                    }}
+                    testID={`scheda-${s.id}`}
+                  />
+                );
+              })}
+            </GruppoScelte>
+          </Sezione>
           {dati.schede.length === 0 ? (
             <AvvisoInLinea tipo="informazione">
               Non c’è ancora nessuna scheda di barbiere attiva: prima creala in Barbieri.

@@ -5,19 +5,23 @@
 // la chiusura (o la accorcia fino ad adesso se è in corso). Si rilegge ogni minuto. Solo il
 // proprietario.
 import { router, useNavigation } from 'expo-router';
-import { useRef, useState, type ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
+import { Card } from '@/components/card';
+import { ErroreSezione } from '@/components/errore-sezione';
 import { apriCollegamento } from '@/components/home/apri';
-import { ErroreSezione } from '@/components/home/sezione';
-import { Icona } from '@/components/icona';
-import { SchermataModulo } from '@/components/modulo';
+import { Intestazione } from '@/components/intestazione';
+import { EsitoPagina } from '@/components/intestazione/esito';
+import { ModuloGestionale } from '@/components/modulo/gestionale';
 import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
-import { Sezione } from '@/components/salone/chiusure';
+import { PulsanteIcona } from '@/components/pulsante-icona';
+import { Riga } from '@/components/riga';
+import { Sezione } from '@/components/sezione';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Testo, Titolo } from '@/components/testo';
+import { Testo } from '@/components/testo';
 import {
   chiusuraFinita,
   collegamentiCliente,
@@ -33,7 +37,7 @@ import {
   type StatoAvviso,
 } from '@/lib/gestionale';
 import { useMinuto } from '@/lib/gestionale/adesso';
-import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
+import { nomeIntero } from '@/lib/nome-intero';
 import { telefonoLeggibile } from '@/lib/salone/contatti';
 import { partiNelFuso, siglaGiorno } from '@/lib/salone/fuso';
 import { conPunto } from '@/lib/testi-comuni';
@@ -54,7 +58,7 @@ export function RiepilogoDellaChiusura({ id }: { id: string }) {
   }
   if (orari.isError || lettura.isError) {
     return (
-      <Contenitore>
+      <ModuloGestionale>
         <ErroreSezione
           onRiprova={() => {
             if (orari.isError) void orari.refetch();
@@ -62,7 +66,7 @@ export function RiepilogoDellaChiusura({ id }: { id: string }) {
           }}
           testID="errore-riepilogo"
         />
-      </Contenitore>
+      </ModuloGestionale>
     );
   }
   return <RiepilogoSkeleton />;
@@ -140,8 +144,8 @@ function Riepilogo({ dati, r }: { dati: OrariDelSalone; r: RiepilogoChiusura }) 
   }
 
   return (
-    <Contenitore
-      avviso={avviso}
+    <ModuloGestionale
+      inCimaQuando={avviso}
       piede={
         daRiaprire ? (
           <Pulsante
@@ -154,8 +158,7 @@ function Riepilogo({ dati, r }: { dati: OrariDelSalone; r: RiepilogoChiusura }) 
         ) : undefined
       }
     >
-      <View style={{ gap: tema.spazio.xs }}>
-        <Titolo livello="m">Avvisati.</Titolo>
+      <Intestazione titolo="Avvisati.">
         <Testo colore="testoSecondario" testID="riepilogo-frase">
           {frase}
         </Testo>
@@ -169,7 +172,7 @@ function Riepilogo({ dati, r }: { dati: OrariDelSalone; r: RiepilogoChiusura }) 
             È finita: gli orari sono di nuovo prenotabili.
           </Testo>
         ) : null}
-      </View>
+      </Intestazione>
       {avviso ? (
         <AvvisoInLinea tipo="errore">{avviso}</AvvisoInLinea>
       ) : daRiaprire && soloLettura && !riapertura.isPending ? (
@@ -180,7 +183,7 @@ function Riepilogo({ dati, r }: { dati: OrariDelSalone; r: RiepilogoChiusura }) 
 
       <Numeri r={r} />
 
-      <Sezione titolo="Annullati">
+      <Sezione misura="gruppo" titolo="Annullati">
         {r.appuntamenti.length === 0 ? (
           <Testo stile="secondario" testID="riepilogo-vuoto">
             Nessuno: in quei giorni non c’erano appuntamenti.
@@ -230,7 +233,7 @@ function Riepilogo({ dati, r }: { dati: OrariDelSalone; r: RiepilogoChiusura }) 
           />
         </View>
       </PannelloDalBasso>
-    </Contenitore>
+    </ModuloGestionale>
   );
 }
 
@@ -269,27 +272,18 @@ function Numeri({ r }: { r: RiepilogoChiusura }) {
       testID="riepilogo-numeri"
     >
       {voci.map((v) => (
-        <View
+        <Card
           key={v.id}
-          accessible
-          accessibilityLabel={`${v.n} ${v.testo}`}
+          etichetta={`${v.n} ${v.testo}`}
+          filo={v.evidenzia ? 'pericolo' : 'normale'}
           testID={`numero-${v.id}`}
-          style={{
-            flexGrow: 1,
-            flexBasis: inColonna ? '100%' : larghezzaRiquadro,
-            gap: tema.spazio.xxs,
-            padding: tema.spazio.m,
-            borderRadius: tema.raggio.card,
-            borderWidth: 1,
-            borderColor: v.evidenzia ? tema.colori.pericolo : tema.colori.bordo,
-            backgroundColor: tema.colori.superficie,
-          }}
+          style={{ flexGrow: 1, flexBasis: inColonna ? '100%' : larghezzaRiquadro }}
         >
           <Testo stile="numero" cifreFisse>
             {String(v.n)}
           </Testo>
           <Testo stile="secondario">{v.testo}</Testo>
-        </View>
+        </Card>
       ))}
     </View>
   );
@@ -313,7 +307,7 @@ function RigaAnnullato({
   const stato = testiStato[a.stato];
   const nome = a.nome ?? 'Cliente';
   const dettagli = [
-    salone ? `${a.servizio} con ${a.barbiere}` : a.servizio,
+    salone ? `${a.servizio} con ${nomeIntero(a.barbiere)}` : a.servizio,
     a.conApp ? null : 'senza app',
   ]
     .filter(Boolean)
@@ -328,29 +322,10 @@ function RigaAnnullato({
       : 'Nessun telefono'
     : null;
   return (
-    <View
+    <Riga
       testID={`annullato-${a.id}`}
-      style={{
-        flexDirection: inColonna ? 'column' : 'row',
-        alignItems: inColonna ? 'flex-start' : 'center',
-        gap: inColonna ? tema.spazio.xs : tema.spazio.m,
-        paddingVertical: tema.spazio.s,
-        borderBottomWidth: ultima ? 0 : 1,
-        borderBottomColor: tema.colori.bordo,
-      }}
-    >
-      <View
-        accessible
-        accessibilityLabel={[giorno, ora, nome, dettagli, stato.testo, recapito]
-          .filter(Boolean)
-          .join(', ')}
-        style={{
-          ...(inColonna ? { alignSelf: 'stretch' } : { flex: 1 }),
-          flexDirection: inColonna ? 'column' : 'row',
-          alignItems: inColonna ? 'flex-start' : 'center',
-          gap: inColonna ? tema.spazio.xxs : tema.spazio.m,
-        }}
-      >
+      etichetta={[giorno, ora, nome, dettagli, stato.testo, recapito].filter(Boolean).join(', ')}
+      inizio={
         <View style={{ minWidth: 48 }}>
           <Testo stile="secondario" cifreFisse>
             {giorno}
@@ -359,83 +334,52 @@ function RigaAnnullato({
             {ora}
           </Testo>
         </View>
-        <View
-          style={{ ...(inColonna ? { alignSelf: 'stretch' } : { flex: 1 }), gap: tema.spazio.xxs }}
-        >
-          <Testo stile="riga">{nome}</Testo>
-          <Testo stile="secondario">
-            {dettagli}
-            <Testo stile="secondario" colore={stato.colore}>{` · ${stato.testo}`}</Testo>
-          </Testo>
-          {recapito ? (
-            <Testo stile="secondario" cifreFisse testID={`recapito-${a.id}`}>
-              {recapito}
-            </Testo>
-          ) : null}
-        </View>
-      </View>
-      {chiama ? (
-        <Pressable
-          onPress={() => apriCollegamento(chiama.chiama)}
-          accessibilityRole="button"
-          accessibilityLabel={`Chiama ${nome}`}
-          testID={`chiama-${a.id}`}
-          style={({ pressed }) => ({
-            width: tema.misura.areaToccabileMinima,
-            height: tema.misura.areaToccabileMinima,
-            borderRadius: tema.raggio.pillola,
-            borderWidth: 1,
-            borderColor: tema.colori.bordoForte,
-            alignItems: 'center',
-            justifyContent: 'center',
-            opacity: pressed ? tema.opacita.premuto : 1,
-          })}
-        >
-          <Icona nome="telefono" decorativa />
-        </Pressable>
+      }
+      separatore={!ultima}
+      comando={
+        chiama ? (
+          <PulsanteIcona
+            icona="telefono"
+            etichetta={`Chiama ${nome}`}
+            aspetto="contorno"
+            onPress={() => apriCollegamento(chiama.chiama)}
+            testID={`chiama-${a.id}`}
+          />
+        ) : null
+      }
+      comandoSotto={inColonna}
+    >
+      <Testo stile="riga">{nome}</Testo>
+      <Testo stile="secondario">
+        {dettagli}
+        <Testo stile="secondario" colore={stato.colore}>{` · ${stato.testo}`}</Testo>
+      </Testo>
+      {recapito ? (
+        <Testo stile="secondario" cifreFisse testID={`recapito-${a.id}`}>
+          {recapito}
+        </Testo>
       ) : null}
-    </View>
+    </Riga>
   );
 }
 
 function NonTrovata() {
   return (
-    <Contenitore>
-      <View style={{ gap: tema.spazio.s }} testID="chiusura-non-trovata">
-        <Titolo livello="m">Chiusura non trovata.</Titolo>
-        <Testo colore="testoSecondario">
-          Forse è appena stata riaperta, o è finita da più di un anno.
-        </Testo>
-        <Pulsante
-          titolo="Vai alle chiusure"
-          variante="secondario"
-          onPress={() => router.replace('/salone/chiusure')}
-        />
-      </View>
-    </Contenitore>
-  );
-}
-
-function Contenitore({
-  children,
-  piede,
-  avviso,
-}: {
-  children: ReactNode;
-  piede?: ReactNode;
-  /** L'avviso in cima alla pagina: quando compare ci si torna. */
-  avviso?: unknown;
-}) {
-  return (
-    <SchermataModulo spazioInFondo={useSpazioSottoIlMenu()} piede={piede} inCimaQuando={avviso}>
-      {children}
-    </SchermataModulo>
+    <ModuloGestionale>
+      <EsitoPagina
+        testID="chiusura-non-trovata"
+        titolo="Chiusura non trovata."
+        azione={{ titolo: 'Vai alle chiusure', onPress: () => router.replace('/salone/chiusure') }}
+      >
+        Forse è appena stata riaperta, o è finita da più di un anno.
+      </EsitoPagina>
+    </ModuloGestionale>
   );
 }
 
 function RiepilogoSkeleton() {
   return (
-    <Contenitore>
+    <ModuloGestionale>
       <GruppoSkeleton etichetta="Caricamento del riepilogo">
         <View style={{ gap: tema.spazio.m }} testID="attesa-riepilogo">
           <Skeleton larghezza="50%" altezza={tema.spazio.xl} />
@@ -452,6 +396,6 @@ function RiepilogoSkeleton() {
           ))}
         </View>
       </GruppoSkeleton>
-    </Contenitore>
+    </ModuloGestionale>
   );
 }

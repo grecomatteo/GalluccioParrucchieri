@@ -1,9 +1,8 @@
 // La griglia di foto del gestionale (lavori e prodotti): tessere quadrate, la prima è "Aggiungi".
 import { useState } from 'react';
+// eslint-disable-next-line no-restricted-imports -- la tessera tratteggiata "Aggiungi" c'è solo qui
 import { Pressable, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 
-import { Foto } from '@/components/foto';
-import { Targhetta } from '@/components/foto/targhetta';
 import { Icona, type NomeIcona } from '@/components/icona';
 import { Skeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
@@ -32,7 +31,9 @@ export function useGriglia() {
   const scala = useScalaTesto();
   const una = useUnaParolaPerRiga();
   const contenuto =
-    Math.min(width, tema.larghezza.lettura) - 2 * tema.spazio.margineSchermata + tema.spazio.xs;
+    Math.min(width, tema.larghezza.letturaConMargini) -
+    2 * tema.spazio.margineSchermata +
+    tema.spazio.xs;
   // Per difetto: un decimo di punto in più manderebbe l'ultima tessera fuori dalla riga.
   const latoCon = (colonne: number) =>
     Math.max(0, Math.floor(contenuto / colonne - tema.spazio.xs));
@@ -102,58 +103,6 @@ export function TesseraAggiungi({
       >
         Aggiungi
       </Testo>
-    </Pressable>
-  );
-}
-
-export function TesseraFoto({
-  lato,
-  foto,
-  scritta,
-  nascosta,
-  etichetta,
-  onPress,
-  testID,
-}: {
-  lato: number;
-  foto: string;
-  /** In alto a sinistra sulla foto (il barbiere, il prezzo). */
-  scritta: string | null;
-  nascosta: boolean;
-  etichetta: string;
-  onPress: () => void;
-  testID: string;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={etichetta}
-      testID={testID}
-      style={({ pressed }) => ({
-        ...stileTessera,
-        width: lato,
-        opacity: pressed ? tema.opacita.premutoPieno : 1,
-      })}
-    >
-      <Foto
-        percorso={foto}
-        larghezza={lato}
-        style={nascosta ? { opacity: tema.opacita.disattivato } : undefined}
-      />
-      <View
-        style={{
-          position: 'absolute',
-          top: tema.spazio.xxs,
-          left: tema.spazio.xxs,
-          right: tema.spazio.xxs,
-          alignItems: 'flex-start',
-          gap: tema.spazio.xxs,
-        }}
-      >
-        {scritta ? <Targhetta testo={scritta} righe={2} /> : null}
-        {nascosta ? <Targhetta testo="Nascosto" icona="nascondi" /> : null}
-      </View>
     </Pressable>
   );
 }

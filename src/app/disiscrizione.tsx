@@ -6,10 +6,10 @@ import { useRef, useState, useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
+import { Intestazione } from '@/components/intestazione';
 import { SchermataModulo } from '@/components/modulo';
 import { Pulsante } from '@/components/pulsante';
 import { Testata } from '@/components/testata';
-import { Testo, Titolo } from '@/components/testo';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import { disiscrivi, gettoneDaFrammento } from '@/lib/consensi/disiscrizione';
 import { clientDati } from '@/lib/dati/client';
@@ -86,11 +86,10 @@ export default function Disiscrizione() {
         <Testata etichetta="Notifiche" onIndietro={() => router.replace('/')} />
         {vista === 'chiede' ? (
           <>
-            <Titolo livello="l">Vuoi smettere?</Titolo>
-            <Testo stile="secondario">
+            <Intestazione titolo="Vuoi smettere?" livello="l">
               Il salone non ti manderà più offerte e sorprese, né per email né sul telefono. I
               messaggi sui tuoi appuntamenti continuano ad arrivare.
-            </Testo>
+            </Intestazione>
             {errore ? (
               <AvvisoInLinea>
                 {`${errore} Puoi farlo anche dal profilo: in “Notifiche” spegni “Offerte e sorprese”.`}
@@ -99,15 +98,14 @@ export default function Disiscrizione() {
           </>
         ) : vista === 'senza' ? (
           <>
-            <Titolo livello="l">Collegamento incompleto.</Titolo>
-            <Testo stile="secondario">
-              Riaprilo dall&apos;email che hai ricevuto. Oppure entra nel tuo profilo: in
-              “Notifiche” spegni “Offerte e sorprese”.
-            </Testo>
+            <Intestazione titolo="Collegamento incompleto." livello="l">
+              Riaprilo dall’email che hai ricevuto. Oppure entra nel tuo profilo: in “Notifiche”
+              spegni “Offerte e sorprese”.
+            </Intestazione>
           </>
         ) : (
           <>
-            <Titolo livello="l">Fatto.</Titolo>
+            <Intestazione titolo="Fatto." livello="l" />
             {/* Un avviso, così lo screen reader dice che è fatta. */}
             <AvvisoInLinea tipo="informazione">
               Non riceverai più offerte e sorprese, nemmeno sul telefono. I messaggi sui tuoi

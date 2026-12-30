@@ -2,10 +2,9 @@
 // (`disponiInColonne`), quindi niente salta quando arriva. Si disegnano solo le foto in vista e uno
 // schermo prima e dopo: con centinaia di foto un telefono economico ne tiene poche alla volta.
 import { memo, useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Foto } from '@/components/foto';
-import { Targhetta } from '@/components/foto/targhetta';
+import { TesseraFoto } from '@/components/foto/tessera';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { descrizioneFoto, disponiInColonne, type Lavoro, type Posto } from '@/lib/salone/lavori';
 import { tema, useFinestra } from '@/theme';
@@ -91,37 +90,16 @@ const TesseraLavoro = memo(function TesseraLavoro({
   altezza,
 }: { lavoro: Lavoro; fuso: string | null; onApri: (id: string) => void } & Posto) {
   return (
-    <Pressable
+    <TesseraFoto
+      foto={lavoro.foto}
+      lato={larghezza}
+      proporzione={larghezza / altezza}
+      scritta={lavoro.barbiere?.nome}
+      etichetta={descrizioneFoto(lavoro, fuso)}
       onPress={() => onApri(lavoro.id)}
-      accessibilityRole="link"
-      accessibilityLabel={descrizioneFoto(lavoro, fuso)}
+      style={{ position: 'absolute', left: x, top: y, height: altezza }}
       testID={`lavoro-${lavoro.id}`}
-      style={({ pressed }) => ({
-        position: 'absolute',
-        left: x,
-        top: y,
-        width: larghezza,
-        height: altezza,
-        borderRadius: tema.raggio.controllo,
-        overflow: 'hidden',
-        opacity: pressed ? tema.opacita.premutoPieno : 1,
-      })}
-    >
-      <Foto percorso={lavoro.foto} larghezza={larghezza} proporzione={larghezza / altezza} />
-      {lavoro.barbiere ? (
-        <View
-          style={{
-            position: 'absolute',
-            top: tema.spazio.xs,
-            left: tema.spazio.xs,
-            right: tema.spazio.xs,
-            alignItems: 'flex-start',
-          }}
-        >
-          <Targhetta testo={lavoro.barbiere.nome} righe={2} />
-        </View>
-      ) : null}
-    </Pressable>
+    />
   );
 });
 

@@ -6,12 +6,13 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
-import { ErroreSezione } from '@/components/home/sezione';
+import { ErroreSezione } from '@/components/errore-sezione';
 import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
 import { GruppoRighe, RigaDiElenco } from '@/components/riga';
+import { Sezione } from '@/components/sezione';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Testo, Titoletto } from '@/components/testo';
+import { Testo } from '@/components/testo';
 import {
   descrizioneCalendario,
   tipiCalendario,
@@ -66,15 +67,13 @@ export function Calendari() {
   const siPuo = puoTutto || puoSuoi;
   const pieno = calendari.length >= massimo;
   const riprova = (
-    <View style={{ alignItems: 'flex-start' }}>
-      <Pulsante
-        titolo="Riprova"
-        variante="secondario"
-        inCaricamento={lettura.isFetching}
-        onPress={() => void lettura.refetch()}
-        testID="calendari-riprova"
-      />
-    </View>
+    <Pulsante
+      titolo="Riprova"
+      variante="secondario"
+      inCaricamento={lettura.isFetching}
+      onPress={() => void lettura.refetch()}
+      testID="calendari-riprova"
+    />
   );
   return (
     <>
@@ -87,8 +86,7 @@ export function Calendari() {
         </View>
       ) : null}
       {calendari.length > 0 ? (
-        <View style={{ gap: tema.spazio.dentroUnGruppo }}>
-          <Titoletto>Collegati</Titoletto>
+        <Sezione misura="gruppo" titolo="Collegati">
           <GruppoRighe testID="calendari-collegati">
             {calendari.map((c, i) => (
               <RigaDiElenco
@@ -102,12 +100,12 @@ export function Calendari() {
               />
             ))}
           </GruppoRighe>
-        </View>
+        </Sezione>
       ) : null}
-      <View style={{ gap: tema.spazio.dentroUnGruppo }}>
-        <Titoletto>
-          {calendari.length > 0 ? 'Collegane un altro' : 'Quale calendario usi?'}
-        </Titoletto>
+      <Sezione
+        misura="gruppo"
+        titolo={calendari.length > 0 ? 'Collegane un altro' : 'Quale calendario usi?'}
+      >
         {!siPuo ? (
           <AvvisoInLinea tipo="informazione">
             Il tuo account non è collegato a un barbiere, quindi non ha appuntamenti da mostrare. Lo
@@ -138,7 +136,7 @@ export function Calendari() {
             ))}
           </GruppoRighe>
         )}
-      </View>
+      </Sezione>
       <Testo stile="secondario">
         Nel calendario gli appuntamenti si guardano soltanto: per spostarli o annullarli usa
         l’agenda. Il calendario può aggiornarsi anche il giorno dopo, quindi per gli orari di oggi

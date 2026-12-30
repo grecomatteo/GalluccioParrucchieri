@@ -6,6 +6,7 @@ import { useEffect, useRef } from 'react';
 import { Platform, View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
+import { ErroreSezione } from '@/components/errore-sezione';
 import { Barbieri, BarbieriSkeleton } from '@/components/home/barbieri';
 import { ContattiRapidi, ContattiRapidiSkeleton } from '@/components/home/contatti-rapidi';
 import { InVetrina, NostriLavori } from '@/components/home/contenuti';
@@ -14,10 +15,10 @@ import { DoveSiamo, DoveSiamoSkeleton, Oggi } from '@/components/home/dove-siamo
 import { Piede } from '@/components/home/piede';
 import { ProssimoAppuntamento } from '@/components/home/prossimo-appuntamento';
 import { PresentazionePubblica, SalutoCliente } from '@/components/home/saluto';
-import { ErroreSezione, Sezione } from '@/components/home/sezione';
+import { Intestazione } from '@/components/intestazione';
 import { Logo } from '@/components/logo';
 import { Campanella } from '@/components/miei-avvisi/campanella';
-import { Titolo } from '@/components/testo';
+import { Sezione } from '@/components/sezione';
 import { useAggiornamento, useLetturaLenta } from '@/lib/dati/lettura-lenta';
 import { useSenzaRete } from '@/lib/dati/rete';
 import { useMieiAvvisi } from '@/lib/miei-avvisi';
@@ -156,7 +157,7 @@ export default function Home() {
         {visitatore ? (
           <PresentazionePubblica />
         ) : (
-          <Titolo livello="l">La pagina non si carica.</Titolo>
+          <Intestazione titolo="La pagina non si carica." livello="l" />
         )}
         <ErroreSezione onRiprova={aggiornamento.onAggiorna} testID="errore-home" />
         <Piede contatti={undefined} />

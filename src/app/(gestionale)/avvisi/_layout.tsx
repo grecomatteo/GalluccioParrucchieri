@@ -31,14 +31,7 @@ export default function LayoutAvvisi() {
           options={{
             title: name === 'nuovo' ? 'Nuovo avviso' : 'Avviso',
             headerShown: true,
-            header: () => (
-              <IntestazionePagina
-                etichetta="Avvisi"
-                altrimenti="/avvisi"
-                gestionale
-                larghezza={tema.larghezza.lettura - tema.spazio.margineSchermata * 2}
-              />
-            ),
+            header: () => <IntestazionePagina etichetta="Avvisi" altrimenti="/avvisi" gestionale />,
           }}
         />
       ))}

@@ -673,7 +673,7 @@ describe('sposta', () => {
 
   it('un id sbagliato, uno che non c’è e uno già iniziato non si spostano', async () => {
     await apri('/agenda/nuovo?sposta=nonunid');
-    expect(screen.getByText('Non lo trovo.')).toBeOnTheScreen();
+    expect(screen.getByText('Appuntamento non trovato.')).toBeOnTheScreen();
   });
 
   it('già iniziato: "Non si sposta più"', async () => {

@@ -8,7 +8,8 @@ import { View, type ListRenderItemInfo } from 'react-native';
 import { AvvisoInLinea } from '@/components/avviso';
 import { CartaViva } from '@/components/carta-fedelta/carta-viva';
 import { misureCarta } from '@/components/carta-fedelta/disposizione';
-import { ErroreSezione } from '@/components/home/sezione';
+import { ErroreSezione } from '@/components/errore-sezione';
+import { Intestazione } from '@/components/intestazione';
 import { Pulsante } from '@/components/pulsante';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Testo, Titolo } from '@/components/testo';
@@ -49,7 +50,7 @@ export type PropsSchermataCarta = {
 
 type Lato = 'fronte' | 'retro';
 const { larga } = tema.cartaFedelta;
-const titoloCarta = <Titolo livello="m">La tua carta.</Titolo>;
+const titoloCarta = <Intestazione titolo="La tua carta." />;
 const titoloTagli = (
   <View style={{ paddingBottom: tema.spazio.xs }}>
     <Titolo livello="s">I tuoi tagli</Titolo>

@@ -6,7 +6,7 @@ import { useState } from 'react';
 
 import { NuovoAppuntamento } from '@/components/agenda';
 import { ClienteNonTrovato, SchedaClienteSkeleton } from '@/components/clienti';
-import { ErroreSezione } from '@/components/home/sezione';
+import { ErroreSezione } from '@/components/errore-sezione';
 import { SchermataModulo } from '@/components/modulo';
 import { Testata } from '@/components/testata';
 import { TitoloPagina } from '@/components/titolo-pagina';

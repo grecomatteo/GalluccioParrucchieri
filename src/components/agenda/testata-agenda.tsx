@@ -2,16 +2,17 @@
 // conteggio degli appuntamenti, frecce per il giorno (o la settimana) prima e dopo, "Oggi" per
 // tornarci, segmenti delle viste. Sul telefono in verticale
 // sotto ci sono anche la striscia dei giorni e le pillole dei barbieri.
+import { Intestazione } from '@/components/intestazione';
 import { useCallback, useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
 import { useAnnuncioSuIphone } from '@/components/accessibilita/annuncio';
-import { Freccia } from '@/components/freccia';
 import { GruppoScelte } from '@/components/gruppo-scelte';
 import { Pillola } from '@/components/pillola';
+import { PulsanteIcona } from '@/components/pulsante-icona';
 import { Skeleton } from '@/components/skeleton';
-import { Testo, Titolo } from '@/components/testo';
+import { Testo } from '@/components/testo';
 import { conMeseBreve, settimanaDi, titoloGiorno, titoloSettimana } from '@/lib/gestionale/giorni';
 import { tema } from '@/theme';
 import { useScalaTesto } from '@/theme/scala-sito';
@@ -74,9 +75,7 @@ export function TestataAgenda({
   useAnnuncioSuIphone(conteggio);
   return (
     <View style={{ gap: tema.spazio.s }}>
-      <Titolo livello="m" accessibilityLabel={esteso}>
-        {titolo}
-      </Titolo>
+      <Intestazione titolo={titolo} etichetta={esteso} />
       {/* Conteggio a sinistra, comandi a destra; con il testo grande i comandi vanno sotto. */}
       <View
         style={{
@@ -98,13 +97,13 @@ export function TestataAgenda({
           {oggi && !eOggi ? (
             <Pillola titolo="Oggi" onPress={() => onGiorno(oggi)} testID="agenda-oggi" />
           ) : null}
-          <Freccia
+          <PulsanteIcona
             icona="indietro"
             etichetta={`${passo} prima`}
             onPress={() => onSposta(-1)}
             testID="agenda-indietro"
           />
-          <Freccia
+          <PulsanteIcona
             icona="avanti"
             etichetta={`${passo} dopo`}
             onPress={() => onSposta(1)}

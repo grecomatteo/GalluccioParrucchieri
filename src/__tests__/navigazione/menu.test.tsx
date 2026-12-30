@@ -271,7 +271,7 @@ describe('guardia delle schede rimaste montate', () => {
 describe('pagine legali', () => {
   it.each([
     ['informativa', Informativa, 'Informativa privacy'],
-    ['termini', Termini, "Termini d'uso"],
+    ['termini', Termini, 'Termini d’uso'],
   ])('%s si legge senza account e dice che il testo è provvisorio', async (_n, Pagina, titolo) => {
     collegato(false);
     await render(<Pagina />);

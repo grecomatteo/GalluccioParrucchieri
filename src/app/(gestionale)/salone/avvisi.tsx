@@ -7,11 +7,13 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
+import { ErroreSezione } from '@/components/errore-sezione';
 import { apriCollegamento } from '@/components/home/apri';
-import { ErroreSezione } from '@/components/home/sezione';
+import { Intestazione } from '@/components/intestazione';
 import { Pulsante } from '@/components/pulsante';
+import { Sezione } from '@/components/sezione';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Testo, Titoletto, Titolo } from '@/components/testo';
+import { Testo } from '@/components/testo';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import {
   apreDaSolo,
@@ -44,15 +46,11 @@ export default function AvvisiTelegram() {
       <TitoloPagina titolo="Avvisi su Telegram" />
       <SoloProprietario>
         <ColonnaGestionale testID="avvisi-telegram">
-          <View style={{ gap: tema.spazio.xs }}>
-            <Titolo livello="m">Avvisi su Telegram.</Titolo>
-            <Testo colore="testoSecondario">
-              Un messaggio sul telefono quando qualcosa si ferma. Chi segue l’app li riceve comunque
-              tutti.
-            </Testo>
-          </View>
-          <View style={{ gap: tema.spazio.xxs }}>
-            <Titoletto>Ti scriviamo quando</Titoletto>
+          <Intestazione titolo="Avvisi su Telegram.">
+            Un messaggio sul telefono quando qualcosa si ferma. Chi segue l’app li riceve comunque
+            tutti.
+          </Intestazione>
+          <Sezione misura="gruppo" titolo="Ti scriviamo quando">
             {quando.map((riga) => (
               <View key={riga} style={{ flexDirection: 'row', gap: tema.spazio.xs }}>
                 {/* Il punto è solo grafico: il lettore di schermo legge la riga e basta. */}
@@ -62,7 +60,7 @@ export default function AvvisiTelegram() {
                 <Testo style={{ flex: 1 }}>{riga}</Testo>
               </View>
             ))}
-          </View>
+          </Sezione>
           <Stato />
           <Testo stile="secondario" colore="testoSecondario">
             Negli avvisi non ci sono mai dati dei clienti. Il numero della tua chat lo teniamo
@@ -131,21 +129,19 @@ function Stato() {
             (chatFinale ? `, alla chat di Telegram che finisce con ${chatFinale}.` : '.')}
         </AvvisoInLinea>
         {avvisoErrore}
-        <View style={{ alignItems: 'flex-start' }}>
-          <Pulsante
-            titolo="Scollega"
-            variante="secondario"
-            disattivato={soloLettura}
-            inCaricamento={scollega.isPending}
-            onPress={() => {
-              setAperto(null);
-              setScaduto(false);
-              collega.reset();
-              scollega.mutate();
-            }}
-            testID="scollega-telegram"
-          />
-        </View>
+        <Pulsante
+          titolo="Scollega"
+          variante="secondario"
+          disattivato={soloLettura}
+          inCaricamento={scollega.isPending}
+          onPress={() => {
+            setAperto(null);
+            setScaduto(false);
+            collega.reset();
+            scollega.mutate();
+          }}
+          testID="scollega-telegram"
+        />
       </View>
     );
   }
@@ -181,34 +177,30 @@ function Stato() {
         </>
       )}
       {avvisoErrore}
-      <View style={{ alignItems: 'flex-start' }}>
-        <Pulsante
-          titolo={
-            link ? (daAprire ? 'Apri Telegram' : 'Apri di nuovo Telegram') : 'Collega Telegram'
+      <Pulsante
+        titolo={link ? (daAprire ? 'Apri Telegram' : 'Apri di nuovo Telegram') : 'Collega Telegram'}
+        icona="campanella"
+        variante={link && !daAprire ? 'secondario' : 'principale'}
+        disattivato={soloLettura}
+        inCaricamento={collega.isPending}
+        onPress={() => {
+          scollega.reset();
+          if (aperto && Date.now() - aperto.il < validitaLinkTelegram) {
+            // Aperto dentro il tocco: sul sito il browser non lo blocca.
+            apriCollegamento(aperto.link);
+            setDaAprire(false);
+            return;
           }
-          icona="campanella"
-          variante={link && !daAprire ? 'secondario' : 'principale'}
-          disattivato={soloLettura}
-          inCaricamento={collega.isPending}
-          onPress={() => {
-            scollega.reset();
-            if (aperto && Date.now() - aperto.il < validitaLinkTelegram) {
-              // Aperto dentro il tocco: sul sito il browser non lo blocca.
-              apriCollegamento(aperto.link);
-              setDaAprire(false);
-              return;
-            }
-            setScaduto(false);
-            collega.mutate(undefined, {
-              onSuccess: (nuovo) => {
-                setAperto({ link: nuovo, il: Date.now() });
-                setDaAprire(!apreDaSolo());
-              },
-            });
-          }}
-          testID="collega-telegram"
-        />
-      </View>
+          setScaduto(false);
+          collega.mutate(undefined, {
+            onSuccess: (nuovo) => {
+              setAperto({ link: nuovo, il: Date.now() });
+              setDaAprire(!apreDaSolo());
+            },
+          });
+        }}
+        testID="collega-telegram"
+      />
     </View>
   );
 }

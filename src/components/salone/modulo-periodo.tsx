@@ -5,13 +5,15 @@
 // `elimina_periodo`); se lascia fuori degli appuntamenti si chiede conferma. Il nome non deve dire
 // il motivo di un'assenza (OR-01): per le assenze ci sono le chiusure. Solo il proprietario.
 import { router, useNavigation } from 'expo-router';
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
 import { Campo, type RiferimentoCampo } from '@/components/campo';
-import { ErroreSezione } from '@/components/home/sezione';
+import { ErroreSezione } from '@/components/errore-sezione';
 import { IntervalloDate } from '@/components/intervallo-date';
+import { Intestazione } from '@/components/intestazione';
+import { EsitoPagina } from '@/components/intestazione/esito';
 import {
   aggiungiGiorni,
   confrontaDate,
@@ -19,7 +21,7 @@ import {
   testoData,
   type DataCalendario,
 } from '@/components/mini-calendario/mese';
-import { SchermataModulo } from '@/components/modulo';
+import { ModuloGestionale } from '@/components/modulo/gestionale';
 import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
 import {
@@ -29,8 +31,9 @@ import {
   testoSenzaReteOrari,
   useSettimanaModulo,
 } from '@/components/salone/giorni-settimana';
+import { Sezione } from '@/components/sezione';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Testo, Titoletto, Titolo } from '@/components/testo';
+import { Testo } from '@/components/testo';
 import {
   chiave,
   controllaNomePeriodo,
@@ -47,7 +50,6 @@ import {
   type OrariDelSalone,
   type Periodo,
 } from '@/lib/gestionale';
-import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
 import { conPunto } from '@/lib/testi-comuni';
 import { tema } from '@/theme';
 
@@ -70,9 +72,9 @@ export function ModuloPeriodo({ id, chi }: { id?: string; chi?: string }) {
     return <Modulo key={chiave(scelto)} dati={dati} chi={scelto} periodo={null} />;
   }
   return lettura.isError ? (
-    <Contenitore>
+    <ModuloGestionale>
       <ErroreSezione onRiprova={() => void lettura.refetch()} testID="errore-orari" />
-    </Contenitore>
+    </ModuloGestionale>
   ) : (
     <ModuloSkeleton />
   );
@@ -210,8 +212,8 @@ function Modulo({
   }
 
   return (
-    <Contenitore
-      avviso={avviso}
+    <ModuloGestionale
+      inFondoQuando={avviso}
       piede={
         <Pulsante
           titolo="Salva"
@@ -222,12 +224,9 @@ function Modulo({
         />
       }
     >
-      <View style={{ gap: tema.spazio.xs }}>
-        <Titolo livello="m">{periodo ? conPunto(periodo.nome) : 'Nuovo periodo.'}</Titolo>
-        <Testo colore="testoSecondario">
-          {`${nomeDiChi}: nei giorni del periodo vale questa settimana al posto dell’orario base.`}
-        </Testo>
-      </View>
+      <Intestazione titolo={periodo ? conPunto(periodo.nome) : 'Nuovo periodo.'}>
+        {`${nomeDiChi}: nei giorni del periodo vale questa settimana al posto dell’orario base.`}
+      </Intestazione>
       {soloLettura ? (
         <AvvisoInLinea tipo="informazione">{testoSenzaReteOrari}</AvvisoInLinea>
       ) : null}
@@ -263,10 +262,9 @@ function Modulo({
         testID="date-periodo"
       />
 
-      <View style={{ gap: tema.spazio.xxs }}>
-        <Titoletto>Settimana</Titoletto>
+      <Sezione misura="gruppo" titolo="Settimana">
         <GiorniSettimana stato={stato} chiuso={chi === null ? 'Chiuso' : 'Riposo'} />
-      </View>
+      </Sezione>
       {avviso ? <AvvisoInLinea tipo="errore">{avviso}</AvvisoInLinea> : null}
 
       {periodo ? (
@@ -337,49 +335,27 @@ function Modulo({
           </View>
         )}
       </PannelloDalBasso>
-    </Contenitore>
+    </ModuloGestionale>
   );
 }
 
 function NonTrovato({ testo }: { testo: string }) {
   return (
-    <Contenitore>
-      <View style={{ gap: tema.spazio.s }} testID="periodo-non-trovato">
-        <Titolo livello="m">{testo}</Titolo>
-        <Testo colore="testoSecondario">
-          Forse è appena stato cambiato o tolto. Gli orari di adesso sono nella pagina degli orari.
-        </Testo>
-        <Pulsante
-          titolo="Vai agli orari"
-          variante="secondario"
-          onPress={() => router.replace('/salone/orari')}
-        />
-      </View>
-    </Contenitore>
-  );
-}
-
-/** Il menu del gestionale sotto i 900 punti resta visibile: il pulsante Salva sta sopra di lui. */
-function Contenitore({
-  children,
-  piede,
-  avviso,
-}: {
-  children: ReactNode;
-  piede?: ReactNode;
-  /** L'avviso in fondo alla pagina: quando compare ci si va. */
-  avviso?: unknown;
-}) {
-  return (
-    <SchermataModulo spazioInFondo={useSpazioSottoIlMenu()} piede={piede} inFondoQuando={avviso}>
-      {children}
-    </SchermataModulo>
+    <ModuloGestionale>
+      <EsitoPagina
+        testID="periodo-non-trovato"
+        titolo={testo}
+        azione={{ titolo: 'Vai agli orari', onPress: () => router.replace('/salone/orari') }}
+      >
+        Forse è appena stato cambiato o tolto. Gli orari di adesso sono nella pagina degli orari.
+      </EsitoPagina>
+    </ModuloGestionale>
   );
 }
 
 function ModuloSkeleton() {
   return (
-    <Contenitore>
+    <ModuloGestionale>
       <GruppoSkeleton etichetta="Caricamento del periodo">
         <View style={{ gap: tema.spazio.m }} testID="attesa-periodo">
           <Skeleton larghezza="60%" altezza={tema.spazio.xl} />
@@ -390,6 +366,6 @@ function ModuloSkeleton() {
           ))}
         </View>
       </GruppoSkeleton>
-    </Contenitore>
+    </ModuloGestionale>
   );
 }

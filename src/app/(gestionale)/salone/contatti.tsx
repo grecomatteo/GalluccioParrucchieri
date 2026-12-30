@@ -6,16 +6,17 @@
 // proporrebbe l'indirizzo di casa del proprietario).
 // La posizione si incolla dalla mappa: niente permesso di localizzazione (vedi
 // docs/guida/gestionale.md, "Contatti e regole").
-import { View } from 'react-native';
 
 import { Campo } from '@/components/campo';
+import { Intestazione } from '@/components/intestazione';
 import {
   CaricaImpostazioni,
   PaginaImpostazioni,
   useModuloImpostazioni,
   type ConfigModulo,
 } from '@/components/salone/modulo-impostazioni';
-import { Testo, Titoletto, Titolo } from '@/components/testo';
+import { Sezione } from '@/components/sezione';
+import { Testo } from '@/components/testo';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import {
   salvataggioDi,
@@ -28,7 +29,6 @@ import {
 } from '@/lib/gestionale';
 import { SoloProprietario } from '@/lib/ruolo/guardie';
 import { metadatiPrivati, telefonoLeggibile } from '@/lib/salone';
-import { tema } from '@/theme';
 
 export function generateMetadata() {
   return metadatiPrivati;
@@ -88,12 +88,9 @@ function Modulo({ iniziali, rileggi }: PropsModulo) {
   );
   return (
     <PaginaImpostazioni avviso={avviso} inCorso={inCorso} onSalva={salva}>
-      <View style={{ gap: tema.spazio.xs }}>
-        <Titolo livello="m">Contatti e mappa.</Titolo>
-        <Testo colore="testoSecondario">
-          I clienti li vedono nella Home. Un campo vuoto non compare.
-        </Testo>
-      </View>
+      <Intestazione titolo="Contatti e mappa.">
+        I clienti li vedono nella Home. Un campo vuoto non compare.
+      </Intestazione>
       <Campo
         ref={rif('indirizzo')}
         etichetta="Indirizzo"
@@ -169,13 +166,12 @@ function Modulo({ iniziali, rileggi }: PropsModulo) {
         returnKeyType="next"
         onSubmitEditing={() => avanti('posizione')}
       />
-      <View style={{ gap: tema.spazio.xs }}>
-        <Titoletto>Santo patrono</Titoletto>
+      <Sezione misura="gruppo" titolo="Santo patrono">
         <Testo colore="testoSecondario">
           Facoltativo. Ogni anno lo trovi tra le festività da chiudere, insieme alle feste
           nazionali.
         </Testo>
-      </View>
+      </Sezione>
       <Campo
         ref={rif('patronoNome')}
         etichetta="Nome del santo"

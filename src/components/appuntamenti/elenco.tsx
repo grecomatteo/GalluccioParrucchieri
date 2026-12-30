@@ -13,12 +13,13 @@ import {
 } from '@/components/appuntamenti/riga-appuntamento';
 import { AvvisoInLinea } from '@/components/avviso';
 import { altezzaSkeletonCard } from '@/components/card-evidenziata';
-import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { ErroreSezione } from '@/components/home/sezione';
+import { ErroreSezione } from '@/components/errore-sezione';
 import { Pulsante } from '@/components/pulsante';
 import { SchermataTestata } from '@/components/schermata-testata';
 import { Segmenti } from '@/components/segmenti';
-import { Testo, Titoletto } from '@/components/testo';
+import { Sezione } from '@/components/sezione';
+import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
+import { Testo } from '@/components/testo';
 import { dividiAppuntamenti, useMieiAppuntamenti, type Appuntamento } from '@/lib/appuntamenti';
 import { adessoServer } from '@/lib/orologio';
 import { useRegole } from '@/lib/prenotazione';
@@ -127,8 +128,7 @@ function Prossimi({
         onDettagli={() => onApri(primo.id)}
       />
       {altri.length > 0 ? (
-        <View style={{ gap: tema.spazio.s }}>
-          <Titoletto>Più avanti</Titoletto>
+        <Sezione misura="gruppo" titolo="Più avanti">
           {altri.map((a) => (
             <RigaAppuntamento
               key={a.id}
@@ -137,7 +137,7 @@ function Prossimi({
               onPress={() => onApri(a.id)}
             />
           ))}
-        </View>
+        </Sezione>
       ) : null}
     </View>
   );

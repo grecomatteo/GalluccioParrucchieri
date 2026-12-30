@@ -15,13 +15,14 @@ import { AccessibilityInfo, FlatList, PixelRatio, Platform, ScrollView, View } f
 import { AvvisoAttesaLunga, useAttesaLunga } from '@/components/attesa-lunga';
 import { AvvisoInLinea } from '@/components/avviso';
 import { BarraRiepilogo } from '@/components/barra-riepilogo';
+import { ErroreSezione } from '@/components/errore-sezione';
 import { GruppoScelte } from '@/components/gruppo-scelte';
-import { ErroreSezione } from '@/components/home/sezione';
 import { Pillola } from '@/components/pillola';
 import { PrimoPosto } from '@/components/primo-posto';
 import { Pulsante } from '@/components/pulsante';
 import { RigaPostoLibero, RigaPostoLiberoSkeleton } from '@/components/riga-posto-libero';
 import { SceltaBarbiere, SceltaBarbiereSkeleton } from '@/components/scelta-barbiere';
+import { Sezione } from '@/components/sezione';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { GiorniSkeleton, TesseraGiorno } from '@/components/tessera-giorno';
 import { OrariSkeleton, PostoVuoto, TesseraOrario } from '@/components/tessera-orario';
@@ -510,18 +511,12 @@ export function PassoOrario({
       : '';
   const piede =
     avviso && !sceltaValida ? (
-      <View style={{ borderRadius: tema.raggio.riga, backgroundColor: tema.colori.superficie }}>
-        <AvvisoInLinea tipo="informazione">{avviso}</AvvisoInLinea>
-      </View>
+      <AvvisoInLinea tipo="informazione">{avviso}</AvvisoInLinea>
     ) : sceltaValida && servizio && fuso ? (
       <View style={{ gap: tema.spazio.xs }}>
         {attesaLunga ? <AvvisoAttesaLunga /> : null}
         {oreLimite != null && dentroIlLimite(sceltaValida.inizio, oreLimite, adessoServer()) ? (
-          <View
-            style={{ borderRadius: tema.raggio.controllo, backgroundColor: tema.colori.superficie }}
-          >
-            <AvvisoInLinea tipo="informazione">{avvisoDentroIlLimite(oreLimite)}</AvvisoInLinea>
-          </View>
+          <AvvisoInLinea tipo="informazione">{avvisoDentroIlLimite(oreLimite)}</AvvisoInLinea>
         ) : null}
         <BarraRiepilogo
           titolo={giornoNumeroEOra(sceltaValida.inizio, fuso, adessoServer())}
@@ -701,8 +696,7 @@ function PrimiPosti({
     return <ErroreSezione onRiprova={() => void stato.refetch()} />;
   }
   return (
-    <View style={{ gap: tema.spazio.s }}>
-      <Titoletto>I primi posti liberi</Titoletto>
+    <Sezione misura="gruppo" titolo="I primi posti liberi">
       {stato.isPending || !fuso ? (
         <GruppoSkeleton etichetta="Caricamento dei posti liberi">
           {[0, 1, 2].map((i) => (
@@ -740,7 +734,7 @@ function PrimiPosti({
         icona="data"
         onPress={onCalendario}
       />
-    </View>
+    </Sezione>
   );
 }
 
@@ -885,6 +879,7 @@ function StrisciaGiorni({
             flexWrap: 'wrap',
           }}
         >
+          {/* eslint-disable-next-line no-restricted-syntax -- accanto c'è il conto dei posti, non un'azione */}
           <Titoletto>{conMaiuscola(nomeMese(aperto.parti.mese))}</Titoletto>
           <Testo stile="secondario">{postiDelGiorno(aperto.parti, aperto.totale)}</Testo>
         </View>

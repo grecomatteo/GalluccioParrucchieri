@@ -2,6 +2,7 @@
 // collegamento e il primo codice. Chi usa l'app dal telefono non può inquadrare il proprio schermo:
 // lì il collegamento apre l'app dei codici, o si copia. Il QR serve dal computer o da un altro
 // telefono. Uscire a metà non lascia niente: conta solo dopo il primo codice giusto.
+import { Card } from '@/components/card';
 import * as Clipboard from 'expo-clipboard';
 import { useRef, useState } from 'react';
 import { Linking, View } from 'react-native';
@@ -10,10 +11,11 @@ import { AvvisoInLinea } from '@/components/avviso';
 import { AzioneTesto } from '@/components/azione-testo';
 import { useDispositivo } from '@/components/calendari/dispositivo';
 import { CampoCodice, cifreCodice } from '@/components/campo-codice';
+import { Intestazione } from '@/components/intestazione';
 import { SchermataModulo } from '@/components/modulo';
 import { Pulsante } from '@/components/pulsante';
 import { Qr } from '@/components/qr';
-import { Testo, Titolo } from '@/components/testo';
+import { Testo } from '@/components/testo';
 import {
   preparaTelefono,
   superaCodice,
@@ -110,7 +112,7 @@ export function AttivaCodice({
         </>
       }
     >
-      <Titolo livello="l">{titolo}</Titolo>
+      <Intestazione titolo={titolo} livello="l" />
       <Testo>{spiegazione}</Testo>
       <Testo colore="testoSecondario">
         {altroTelefono || dispositivo === 'web' || dispositivo === 'web-telefono'
@@ -204,7 +206,7 @@ function Collega({
         </>
       }
     >
-      <Titolo livello="m">Collega l’app.</Titolo>
+      <Intestazione titolo="Collega l’app." />
       {mostraQr ? (
         <>
           <Testo>
@@ -234,14 +236,7 @@ function Collega({
           />
         </>
       )}
-      <View
-        style={{
-          gap: tema.spazio.xs,
-          padding: tema.spazio.s,
-          borderRadius: tema.raggio.controllo,
-          backgroundColor: tema.colori.superficie,
-        }}
-      >
+      <Card forma="riga" spazio="stretto" style={{ gap: tema.spazio.xs }}>
         <Testo stile="secondario">Oppure scrivi tu questa chiave nell’app:</Testo>
         <Testo selectable testID="chiave-codice">
           {pronto.segreto.replace(/(.{4})(?=.)/g, '$1 ')}
@@ -256,7 +251,7 @@ function Collega({
             <AzioneTesto titolo="Mostra il QR" onPress={() => setMostraQr(true)} />
           )}
         </View>
-      </View>
+      </Card>
       {esito ? (
         <AvvisoInLinea tipo={esito === 'copiato' ? 'informazione' : 'errore'}>
           {testiEsito[esito]}

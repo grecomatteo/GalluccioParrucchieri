@@ -49,6 +49,6 @@ export async function scaricaMieiDati(
   } catch {
     // L'errore della piattaforma può citare il percorso del file: al cliente basta sapere che
     // il file non è partito.
-    return { ok: false, messaggio: 'Non riesco a preparare il file. Riprova tra poco.' };
+    return { ok: false, messaggio: 'Non riusciamo a preparare il file. Riprova tra poco.' };
   }
 }

@@ -5,15 +5,13 @@
 // si ignorano. Il barbiere di partenza, senza indirizzo, è quello di chi è collegato.
 import { useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
 
 import { NuovoAppuntamento } from '@/components/agenda';
-import { ErroreSezione } from '@/components/home/sezione';
+import { ErroreSezione } from '@/components/errore-sezione';
+import { EsitoPagina } from '@/components/intestazione/esito';
 import { SchermataModulo } from '@/components/modulo';
-import { Pulsante } from '@/components/pulsante';
 import { RigaSceltaSkeleton } from '@/components/riga-scelta';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Testo, Titolo } from '@/components/testo';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import {
   azioniDettaglio,
@@ -131,23 +129,23 @@ function Spostamento({ id, modo }: { id: string | null; modo?: ModoFisso }) {
   if (nonTrovato || (d && (modo !== 'rinnova' || fuso))) {
     return (
       <SchermataModulo spazioInFondo={spazioSotto}>
-        <View style={{ gap: tema.spazio.m }} testID="sposta-non-possibile">
-          <Titolo livello="m">
-            {nonTrovato ? 'Non lo trovo.' : modo ? 'Non si cambia più.' : 'Non si sposta più.'}
-          </Titolo>
-          <Testo colore="testoSecondario">
-            {nonTrovato
-              ? 'Questo appuntamento non c’è, o non c’è più.'
+        <EsitoPagina
+          testID="sposta-non-possibile"
+          titolo={
+            nonTrovato
+              ? 'Appuntamento non trovato.'
               : modo
-                ? 'L’appuntamento fisso è stato fermato o cambiato, oppure è già finito.'
-                : 'È già iniziato, oppure è stato annullato o segnato.'}
-          </Testo>
-          <Pulsante
-            titolo="Torna all’agenda"
-            variante="secondario"
-            onPress={() => tornaIndietro('/agenda')}
-          />
-        </View>
+                ? 'Non si cambia più.'
+                : 'Non si sposta più.'
+          }
+          azione={{ titolo: 'Torna all’agenda', onPress: () => tornaIndietro('/agenda') }}
+        >
+          {nonTrovato
+            ? 'Questo appuntamento non c’è, o non c’è più.'
+            : modo
+              ? 'L’appuntamento fisso è stato fermato o cambiato, oppure è già finito.'
+              : 'È già iniziato, oppure è stato annullato o segnato.'}
+        </EsitoPagina>
       </SchermataModulo>
     );
   }

@@ -5,6 +5,7 @@ import { Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AvvisoInLinea } from '@/components/avviso';
+import { Intestazione } from '@/components/intestazione';
 import { Testo, Titolo } from '@/components/testo';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import type { ReactNode } from 'react';
@@ -44,10 +45,10 @@ export function PaginaLegale({ titolo, titoloScheda, children }: Props) {
             gap: tema.spazio.traGruppi,
           }}
         >
-          <Titolo livello="m">{titolo}</Titolo>
+          <Intestazione titolo={titolo} />
           <AvvisoInLinea tipo="informazione">
             {
-              "Testo provvisorio, in preparazione. La versione definitiva sarà pubblicata qui prima dell'uscita dell'app sugli store."
+              'Testo provvisorio, in preparazione. La versione definitiva sarà pubblicata qui prima dell’uscita dell’app sugli store.'
             }
           </AvvisoInLinea>
           {children}

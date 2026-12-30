@@ -143,13 +143,14 @@ Il cambio arriva agli utenti con un normale aggiornamento dell'app.
 - Scala degli spazi: 4, 8, 12, 16, 20, 24, 32, 40, 48, 64. Margine laterale delle schermate: 20.
 - Stretto dentro un gruppo (8 – 12), largo tra gruppi (24 – 32). Sopra un titolo di sezione c'è più spazio che sotto.
 - Raggi: 8 i blocchi del calendario, 14 campi, orari e pulsanti piccoli, 18 righe e pulsanti, 24 le card grandi, 28 pannelli; la barra del menu è una pillola piena. Un elemento dentro un altro ha il raggio più piccolo del contenitore.
+- Un titolo di pagina sta 16 sotto la testata o sotto la barra di stato (24 da 600 punti senza testata), la sua frase 8 sotto: cambiando pagina il titolo non si sposta.
 - Area toccabile minima 44 × 44. Unica eccezione gli appuntamenti brevi nella griglia dell'agenda, per scelta: la vista Elenco li apre con righe grandi (T3-29). Pulsante principale alto 54 (68 `pulsante-grande`, a tutta larghezza, quando è l'unica cosa da fare: "Prenota" sulla pagina pubblica; su schermo largo al massimo 480), secondario 48, campo 52, avatar 60 (96 `avatar-grande` per la foto nel modulo di un barbiere, dove si controlla il ritaglio; 72 `avatar-in-fila` per i barbieri in Home, che si stringe perché quattro stiano in una riga; 40 `avatar-piccolo` nelle righe dei suggerimenti, dove la riga intera è l'area toccabile).
 - L'azione principale sta in basso, dove arriva il pollice.
 - Ombre solo per ciò che galleggia sopra la pagina (barra del menu, barra di riepilogo, pulsante "+"). Le card non hanno ombra: si staccano per colore.
 
 ## Componenti
 
-Ogni componente esiste una volta sola e legge i token. Stati da prevedere per tutti i controlli: normale, premuto, selezionato, disabilitato, in caricamento, errore. Premuto e disabilitato attenuano il controllo con le opacità dei token (`opacita`): disabilitato 0,4; premuto 0,6 per righe e voci del menu; 0,85 per i pulsanti con fondo pieno, che schiariti di più perderebbero contrasto.
+Ogni componente esiste una volta sola e legge i token. Quale usare per ogni cosa: [`docs/guida/componenti.md`](docs/guida/componenti.md); il lint ferma chi ne ridisegna uno in una pagina. Stati da prevedere per tutti i controlli: normale, premuto, selezionato, disabilitato, in caricamento, errore. Premuto e disabilitato attenuano il controllo con le opacità dei token (`opacita`): disabilitato 0,4; premuto 0,6 per righe e voci del menu; 0,85 per i pulsanti con fondo pieno, che schiariti di più perderebbero contrasto.
 
 | Componente             | Aspetto                                                                                                                                                                                                                                                                                                                  | Note                                                                                                                                                                                                                                                                                                                                                          |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -222,6 +223,10 @@ Due controlli che fanno la stessa cosa hanno la stessa altezza, la stessa forma 
 - **Tornare indietro**: una sola testata (`Testata`), con la freccia alla stessa altezza e in linea con il titolo, e al centro da dove si arriva ("Salone", "Profilo").
 - **Freccia** a destra solo su ciò che apre una pagina o un pannello, mai su un'azione ("Esci").
 - **"Annulla"** vuol dire solo annullare un appuntamento. Per uscire da un pannello senza cambiare niente si dice cosa resta: "Lascia com'è", "No, lo tengo".
+- **Un solo pulsante oro per pagina**, l'azione per cui ci si va; le altre sono secondarie se contano quanto quella, scritte se sono minori. Largo quanto la colonna, mai a metà.
+- **Accanto a un comando** (levetta, "Tieni", telefona) la riga non ha la freccia.
+- **Quello che non c'è più**: "Cliente non trovato.", "Foto non trovata.", una frase e un solo pulsante per tornare.
+- **Icone nelle righe**: a contorno, `testo-secondario`; accanto ai marchi, che sono bianchi, `testo`.
 - **Titoli**: `titolo-m` per le pagine, `titolo-l` per i passi di un percorso (prenotare, accedere, segnare un appuntamento), sempre con il punto finale o il punto di domanda.
 
 ## Schermate che si adattano
@@ -359,6 +364,8 @@ Sono in `design/tokens.json` e nel tema (`tema.colori.oroAcceso`, `tema.larghezz
 ## Testi
 
 - Si dà del tu. Frasi brevi, parole di tutti i giorni, niente gergo tecnico.
+- L'app parla al plurale, è il salone che parla: "Non riusciamo a caricare", "Prepariamo il file". Mai "Non riesco".
+- L'apostrofo è curvo (’), come le virgolette (“ ”). Il lint segnala quello dritto.
 - Niente punti esclamativi nei testi di sistema e niente emoji.
 - I titoli fanno una domanda o dicono un fatto: "Cosa facciamo?", "Ci vediamo giovedì."
 - Un pulsante dice cosa succede: "Conferma", "Sì, disdici", "No, lo tengo". Mai "OK".

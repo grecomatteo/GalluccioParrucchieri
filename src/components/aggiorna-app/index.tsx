@@ -5,9 +5,9 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { AppState, Linking, Platform } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
+import { Intestazione } from '@/components/intestazione';
 import { SchermataModulo } from '@/components/modulo';
 import { Pulsante } from '@/components/pulsante';
-import { Testo, Titolo } from '@/components/testo';
 import { collegamentiContatti, useSalone } from '@/lib/salone';
 import { sottoIlMinimo, versioneNativa } from '@/lib/versione';
 
@@ -74,11 +74,10 @@ export function AggiornaApp({ store, telefono }: { store: string; telefono: stri
         </>
       }
     >
-      <Titolo livello="l">Aggiorna l’app.</Titolo>
-      <Testo>
+      <Intestazione titolo="Aggiorna l’app." livello="l">
         Questa versione non funziona più con il salone. Quella nuova è gratis e ci vuole un minuto:
         i tuoi appuntamenti e la carta restano dove sono.
-      </Testo>
+      </Intestazione>
     </SchermataModulo>
   );
 }

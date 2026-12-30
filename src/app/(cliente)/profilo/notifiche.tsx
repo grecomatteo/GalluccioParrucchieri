@@ -5,13 +5,14 @@
 import { Platform, View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
-import { ErroreSezione, Sezione } from '@/components/home/sezione';
+import { ErroreSezione } from '@/components/errore-sezione';
 import { Interruttore } from '@/components/interruttore';
+import { Intestazione } from '@/components/intestazione';
 import { StatoDelTelefono } from '@/components/notifiche/stato-telefono';
 import { InterruttoriConsensi } from '@/components/profilo/consenso';
 import { RigaDiElenco } from '@/components/riga';
+import { Sezione } from '@/components/sezione';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Titolo } from '@/components/testo';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import { ColonnaCliente } from '@/lib/navigazione/colonna-cliente';
 import { RichiedeAccesso } from '@/lib/navigazione/richiede-accesso';
@@ -63,7 +64,7 @@ function Contenuto() {
 
   return (
     <ColonnaCliente tipo="lettura" testID="notifiche-profilo">
-      <Titolo livello="m">Notifiche.</Titolo>
+      <Intestazione titolo="Notifiche." />
       {sulSito ? (
         <AvvisoInLinea tipo="informazione">
           Sul sito non arrivano notifiche: i promemoria arrivano solo sull’app del telefono. Se non

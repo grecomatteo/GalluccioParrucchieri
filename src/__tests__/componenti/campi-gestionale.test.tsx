@@ -230,7 +230,7 @@ describe('campo dell’ora', () => {
     expect(screen.getByLabelText('Apre').props.value).toBe('25:00');
     await fireEvent(campo, 'blur');
     expect(screen.getByLabelText('Apre').props.value).toBe('9:00');
-    expect(screen.getByText("Scrivi l'ora come 9:30. Resta 9:00.")).toBeTruthy();
+    expect(screen.getByText('Scrivi l’ora come 9:30. Resta 9:00.')).toBeTruthy();
   });
 
   it('le frecce della tastiera del sito fanno un passo', async () => {

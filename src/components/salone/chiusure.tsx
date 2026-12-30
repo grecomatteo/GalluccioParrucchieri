@@ -4,17 +4,19 @@
 // riepilogo; il barbiere vede chi manca e quando, in sola lettura, senza motivi (F1-07, 0047).
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
 import { AzioneTesto } from '@/components/azione-testo';
 import { Casella } from '@/components/casella';
-import { ErroreSezione } from '@/components/home/sezione';
-import { Icona } from '@/components/icona';
-import { SchermataModulo } from '@/components/modulo';
+import { ErroreSezione } from '@/components/errore-sezione';
+import { Intestazione } from '@/components/intestazione';
+import { ModuloGestionale } from '@/components/modulo/gestionale';
 import { Pulsante } from '@/components/pulsante';
+import { Riga } from '@/components/riga';
+import { Sezione } from '@/components/sezione';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Testo, Titoletto, Titolo } from '@/components/testo';
+import { Testo } from '@/components/testo';
 import {
   chiusuraFinita,
   dividiChiusure,
@@ -35,9 +37,9 @@ import {
   type OrariDelSalone,
 } from '@/lib/gestionale';
 import { useMinuto } from '@/lib/gestionale/adesso';
-import { useSpazioSottoIlMenu } from '@/lib/navigazione/menu-cliente';
-import { nessunRuolo, useRuolo, type Ruolo } from '@/lib/ruolo';
+import { nomeIntero } from '@/lib/nome-intero';
 import { aggiungiGiorni } from '@/lib/prenotazione/orari';
+import { nessunRuolo, useRuolo, type Ruolo } from '@/lib/ruolo';
 import { nomeMese, siglaGiorno, type Giorno } from '@/lib/salone/fuso';
 import { tema } from '@/theme';
 
@@ -53,7 +55,7 @@ function useRuoloStaff(): Ruolo {
 /** Il nome del barbiere di una chiusura; un barbiere disattivato non è tra quelli letti. */
 function nomeDi(dati: OrariDelSalone, id: string | null): string | null {
   if (id === null) return null;
-  return dati.barbieri.find((b) => b.id === id)?.nome ?? 'Un barbiere non attivo';
+  return nomeIntero(dati.barbieri.find((b) => b.id === id)?.nome ?? 'Un barbiere non attivo');
 }
 
 export function RigaChiusura({
@@ -75,44 +77,23 @@ export function RigaChiusura({
     chiusura.inizio.getTime() <= adesso.getTime() && !chiusuraFinita(chiusura.fine, adesso);
   const chi = testoRigaChiusura(chiusura, nomeDi(dati, chiusura.barbiereId));
   const daChiamare = (chiusura.conteggi?.daChiamare ?? 0) > 0;
-  const nome = [quando, inCorso ? 'in corso' : null, chi].filter(Boolean).join(', ');
-  const contenuto = (
-    <>
-      <View style={{ flex: 1, gap: tema.spazio.xxs }}>
-        <Testo stile="riga">{quando}</Testo>
-        <Testo stile="secondario" colore={daChiamare ? 'oro' : undefined}>
-          {inCorso ? `In corso · ${chi}` : chi}
-        </Testo>
-      </View>
-      {proprietario ? <Icona nome="avanti" colore="testoSecondario" decorativa /> : null}
-    </>
-  );
-  const stile = {
-    flexDirection: 'row' as const,
-    alignItems: 'center' as const,
-    gap: tema.spazio.s,
-    paddingVertical: tema.spazio.s,
-    minHeight: tema.misura.areaToccabileMinima,
-    borderBottomWidth: ultima ? 0 : 1,
-    borderBottomColor: tema.colori.bordo,
-  };
-  return proprietario ? (
-    <Pressable
+  return (
+    <Riga
       testID={`chiusura-${chiusura.id}`}
-      onPress={() =>
-        router.push({ pathname: '/salone/chiusure/[id]', params: { id: chiusura.id } })
+      etichetta={[quando, inCorso ? 'in corso' : null, chi].filter(Boolean).join(', ')}
+      onPress={
+        proprietario
+          ? () => router.push({ pathname: '/salone/chiusure/[id]', params: { id: chiusura.id } })
+          : undefined
       }
-      accessibilityRole="button"
-      accessibilityLabel={nome}
-      accessibilityHint="Apre chi è stato avvisato"
-      style={({ pressed }) => [stile, pressed && { opacity: tema.opacita.premuto }]}
+      suggerimento="Apre chi è stato avvisato"
+      separatore={!ultima}
     >
-      {contenuto}
-    </Pressable>
-  ) : (
-    <View testID={`chiusura-${chiusura.id}`} accessible accessibilityLabel={nome} style={stile}>
-      {contenuto}
-    </View>
+      <Testo stile="riga">{quando}</Testo>
+      <Testo stile="secondario" colore={daChiamare ? 'oro' : undefined}>
+        {inCorso ? `In corso · ${chi}` : chi}
+      </Testo>
+    </Riga>
   );
 }
 
@@ -157,8 +138,8 @@ export function ElencoChiusure() {
   }
   if (orari.isError || prossime.isError) {
     return (
-      <Contenitore>
-        <Intestazione />
+      <ModuloGestionale>
+        <Intestazione titolo="Chiusure." />
         <ErroreSezione
           onRiprova={() => {
             if (orari.isError) void orari.refetch();
@@ -166,7 +147,7 @@ export function ElencoChiusure() {
           }}
           testID="errore-chiusure"
         />
-      </Contenitore>
+      </ModuloGestionale>
     );
   }
   return <ChiusureSkeleton />;
@@ -188,7 +169,7 @@ function Elenco({
   const fuso = dati.fuso ?? 'Europe/Rome';
   const anno = proprietario && dati.oggi ? festivitaDaProporre(dati.oggi, chiusure, fuso) : null;
   return (
-    <Contenitore
+    <ModuloGestionale
       piede={
         proprietario ? (
           <Pulsante
@@ -200,13 +181,12 @@ function Elenco({
         ) : undefined
       }
     >
-      <Intestazione />
-      <Testo colore="testoSecondario" testID="chiusure-spiegazione">
+      <Intestazione titolo="Chiusure." testID="chiusure-spiegazione">
         {proprietario
           ? 'Un giorno chiuso o un barbiere assente: chi aveva prenotato riceve l’avviso con il tasto per riprenotare.'
           : 'Le decide il proprietario. Qui vedi quando il salone è chiuso e chi è assente.'}
-      </Testo>
-      <Sezione titolo="In corso e prossime">
+      </Intestazione>
+      <Sezione misura="gruppo" titolo="In corso e prossime">
         {prossime.length === 0 ? (
           <Testo stile="secondario" testID="chiusure-vuote">
             Nessuna chiusura in programma.
@@ -223,7 +203,7 @@ function Elenco({
       </Sezione>
       {anno !== null ? <ProposteFestivita anno={anno} dati={dati} /> : null}
       <Passate dati={dati} proprietario={proprietario} />
-    </Contenitore>
+    </ModuloGestionale>
   );
 }
 
@@ -239,18 +219,14 @@ function Passate({ dati, proprietario }: { dati: OrariDelSalone; proprietario: b
   const passate = dividiChiusure(lettura.data ?? [], adesso).passate;
   return (
     <Sezione
+      misura="gruppo"
       titolo="Passate"
-      azione={
-        <AzioneTesto
-          titolo={aperta ? 'Nascondi' : 'Mostra'}
-          colore="oro"
-          etichetta={aperta ? 'Nascondi le chiusure passate' : 'Mostra le chiusure passate'}
-          onPress={() => setAperta((a) => !a)}
-          aFilo="destra"
-          style={{ alignSelf: 'auto' }}
-          testID="mostra-passate"
-        />
-      }
+      azione={{
+        titolo: aperta ? 'Nascondi' : 'Mostra',
+        etichetta: aperta ? 'Nascondi le chiusure passate' : 'Mostra le chiusure passate',
+        onPress: () => setAperta((a) => !a),
+        testID: 'mostra-passate',
+      }}
     >
       {!aperta ? null : lettura.data !== undefined ? (
         passate.length === 0 ? (
@@ -333,7 +309,7 @@ function ProposteFestivita({ anno, dati }: { anno: number; dati: OrariDelSalone 
   }
 
   return (
-    <Sezione titolo={`Festività del ${anno}`}>
+    <Sezione misura="gruppo" titolo={`Festività del ${anno}`}>
       <Testo stile="secondario" testID="festivita-spiegazione">
         Le chiudiamo per tutto il salone. Togli quelle in cui lavori. Se qualcuno ha già prenotato
         in quei giorni, riceve l’avviso.
@@ -435,24 +411,21 @@ export function ChiusureNegliOrari({
   }
   return (
     <Sezione
+      misura="gruppo"
       titolo="Chiusure e assenze"
       azione={
-        ruolo.proprietario ? (
-          <AzioneTesto
-            titolo="Aggiungi"
-            colore="oro"
-            etichetta="Aggiungi una chiusura o un’assenza"
-            onPress={() =>
-              router.push({
-                pathname: '/salone/chiusure/nuova',
-                params: chi === null ? {} : { barbiere: chi },
-              })
+        ruolo.proprietario
+          ? {
+              titolo: 'Aggiungi',
+              etichetta: 'Aggiungi una chiusura o un’assenza',
+              onPress: () =>
+                router.push({
+                  pathname: '/salone/chiusure/nuova',
+                  params: chi === null ? {} : { barbiere: chi },
+                }),
+              testID: 'aggiungi-chiusura-orari',
             }
-            aFilo="destra"
-            style={{ alignSelf: 'auto' }}
-            testID="aggiungi-chiusura-orari"
-          />
-        ) : null
+          : null
       }
     >
       {contenuto}
@@ -467,54 +440,9 @@ export function ChiusureNegliOrari({
   );
 }
 
-// ---------------------------------------------------------------------------------------------
-// Pezzi comuni
-
-function Intestazione() {
-  return <Titolo livello="m">Chiusure.</Titolo>;
-}
-
-export function Sezione({
-  titolo,
-  azione,
-  children,
-}: {
-  titolo: string;
-  azione?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <View style={{ gap: tema.spazio.xs, marginTop: tema.spazio.s }}>
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          minHeight: azione ? tema.misura.areaToccabileMinima : undefined,
-        }}
-      >
-        {/* Con il testo al massimo il titolo va a capo invece di uscire dallo schermo. */}
-        <Titoletto style={{ flexShrink: 1 }}>{titolo}</Titoletto>
-        {azione}
-      </View>
-      {children}
-    </View>
-  );
-}
-
-/** Il menu del gestionale sotto i 900 punti resta visibile: lo spazio in fondo lo tiene libero. */
-function Contenitore({ children, piede }: { children: ReactNode; piede?: ReactNode }) {
-  return (
-    <SchermataModulo spazioInFondo={useSpazioSottoIlMenu()} piede={piede}>
-      {children}
-    </SchermataModulo>
-  );
-}
-
 function ChiusureSkeleton() {
   return (
-    <Contenitore>
+    <ModuloGestionale>
       <GruppoSkeleton etichetta="Caricamento delle chiusure">
         <View style={{ gap: tema.spazio.m }} testID="attesa-chiusure">
           <Skeleton larghezza="40%" altezza={tema.spazio.xl} />
@@ -527,6 +455,6 @@ function ChiusureSkeleton() {
           ))}
         </View>
       </GruppoSkeleton>
-    </Contenitore>
+    </ModuloGestionale>
   );
 }

@@ -111,6 +111,7 @@ export function BarreAColonne({ barre, testID }: { barre: readonly Barra[]; test
               alignSelf: 'stretch',
               height: tema.misura.graficoColonne,
               justifyContent: 'flex-end',
+              // eslint-disable-next-line no-restricted-syntax -- l'asse del grafico
               borderBottomWidth: 1,
               borderBottomColor: tema.colori.bordoForte,
             }}

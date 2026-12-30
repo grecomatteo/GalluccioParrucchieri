@@ -5,16 +5,18 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 
-import { Avatar, AvatarSkeleton } from '@/components/avatar';
+import { AvatarSkeleton } from '@/components/avatar';
 import { AvvisoInLinea } from '@/components/avviso';
-import { ErroreSezione, Sezione } from '@/components/home/sezione';
+import { ErroreSezione } from '@/components/errore-sezione';
+import { IntestazionePersona } from '@/components/intestazione/persona';
 import { PannelloDalBasso } from '@/components/pannello';
 import { CardCompleanno } from '@/components/profilo/compleanno';
 import { SaloneNelProfilo } from '@/components/profilo/salone';
 import { Pulsante } from '@/components/pulsante';
 import { GruppoRighe, RigaDiElenco } from '@/components/riga';
+import { Sezione } from '@/components/sezione';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
-import { Etichetta, Testo, Titolo } from '@/components/testo';
+import { Testo } from '@/components/testo';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import { eliminaAccount, type Esito } from '@/lib/accesso/azioni';
 import { ColonnaCliente } from '@/lib/navigazione/colonna-cliente';
@@ -32,7 +34,6 @@ import { leggiIstante, useSalone } from '@/lib/salone';
 import { metadatiPrivati } from '@/lib/salone/sito';
 import { useSessione } from '@/lib/sessione';
 import { supabase } from '@/lib/supabase';
-import { useInColonna } from '@/theme/scala-sito';
 import { tema } from '@/theme';
 
 // Pagina personale: fuori dai motori di ricerca (DESIGN.md, "Pagina pubblica").
@@ -123,8 +124,6 @@ function ContenutoProfilo() {
   // Il timestamp del database ha i microsecondi, che `new Date()` su Hermes non legge sempre.
   const anno = dati ? (leggiIstante(dati.creatoIl)?.getFullYear() ?? null) : null;
 
-  const inColonna = useInColonna();
-
   return (
     <ColonnaCliente tipo="lettura" testID="profilo">
       {profilo.isError ? (
@@ -132,28 +131,13 @@ function ContenutoProfilo() {
       ) : profilo.data === undefined ? (
         <IntestazioneSkeleton />
       ) : (
-        // Con il testo grande o lo schermo strettissimo l'avatar va sopra il nome: accanto, il nome
-        // restava in una colonna così stretta da spezzare le parole (prova 0.2.0, P4).
-        <View
-          style={{
-            flexDirection: inColonna ? 'column' : 'row',
-            alignItems: inColonna ? 'flex-start' : 'center',
-            gap: tema.spazio.m,
-          }}
+        <IntestazionePersona
+          nome={nomeCompleto(dati, email)}
+          sopra={anno && Number.isFinite(anno) ? `Cliente dal ${anno}` : null}
+          io
         >
-          <Avatar nome={nomeCompleto(dati, email)} selezionato decorativo />
-          <View
-            style={{
-              flex: inColonna ? undefined : 1,
-              alignSelf: inColonna ? 'stretch' : undefined,
-              gap: tema.spazio.xxs,
-            }}
-          >
-            {anno && Number.isFinite(anno) ? <Etichetta>{`Cliente dal ${anno}`}</Etichetta> : null}
-            <Titolo livello="m">{nomeCompleto(dati, email)}</Titolo>
-            {email ? <Testo colore="testoSecondario">{email}</Testo> : null}
-          </View>
-        </View>
+          {email ? <Testo colore="testoSecondario">{email}</Testo> : null}
+        </IntestazionePersona>
       )}
 
       {mostraCompleanno ? (
@@ -211,7 +195,7 @@ function ContenutoProfilo() {
             titolo="Scarica i miei dati"
             sottotitolo={
               scarico === 'in-corso'
-                ? 'Preparo il file…'
+                ? 'Prepariamo il file…'
                 : 'Un file con i tuoi dati salvati nell’app'
             }
             icona="scarica"
@@ -239,7 +223,7 @@ function ContenutoProfilo() {
         <GruppoRighe>
           <RigaDiElenco
             // Nel titolo, non sotto: la riga non cresce e quel che segue non si sposta sotto il dito.
-            titolo={inCorso === 'esci' ? 'Esco…' : 'Esci'}
+            titolo={inCorso === 'esci' ? 'Usciamo…' : 'Esci'}
             inCorso={inCorso !== null}
             icona="esci"
             onPress={() => void esegui('esci', () => esciDalDispositivo(supabase()))}
@@ -248,7 +232,7 @@ function ContenutoProfilo() {
           />
         </GruppoRighe>
         <Pulsante
-          titolo="Elimina l'account"
+          titolo="Elimina l’account"
           variante="pericolo"
           onPress={() => setConferma(true)}
           disattivato={inCorso !== null}
@@ -259,7 +243,7 @@ function ContenutoProfilo() {
       <PannelloDalBasso
         visibile={conferma}
         onChiudi={() => inCorso === null && setConferma(false)}
-        titolo="Eliminare l'account?"
+        titolo="Eliminare l’account?"
       >
         <View style={{ gap: tema.spazio.m }}>
           <Testo colore="testoSecondario">

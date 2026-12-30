@@ -5,7 +5,8 @@ import { memo, useCallback } from 'react';
 import { View } from 'react-native';
 
 import { AzioneTesto } from '@/components/azione-testo';
-import { Testo, Titolo } from '@/components/testo';
+import { Intestazione } from '@/components/intestazione';
+import { Testo } from '@/components/testo';
 import {
   descrizioneProdotto,
   testoTotaleProdotti,
@@ -16,7 +17,8 @@ import { prezzoInEuro } from '@/lib/prezzo';
 import { tema } from '@/theme';
 
 import { ElencoAGriglia } from './elenco-a-griglia';
-import { stileAzioneTestata, TesseraFoto } from './griglia';
+import { TesseraFoto } from '@/components/foto/tessera';
+import { stileAzioneTestata } from './griglia';
 
 const apri = (id: string) => router.push({ pathname: '/salone/vetrina/[id]', params: { id } });
 const prima = {
@@ -44,13 +46,14 @@ export function ElencoProdotti() {
       onRiprova={() => void lettura.refetch()}
       testata={
         <>
-          <Titolo livello="m">Vetrina.</Titolo>
-          {quanti ? <Testo testID="totale-prodotti">{testoTotaleProdotti(quanti)}</Testo> : null}
-          <Testo colore="testoSecondario">
-            {quanti === 0
-              ? 'Ancora nessun prodotto. Aggiungi il primo: i clienti vedono che cosa trovano in salone.'
-              : 'I clienti li vedono nell’app e sul sito, in quest’ordine. Si comprano solo in salone.'}
-          </Testo>
+          <Intestazione titolo="Vetrina.">
+            {quanti ? <Testo testID="totale-prodotti">{testoTotaleProdotti(quanti)}</Testo> : null}
+            <Testo colore="testoSecondario">
+              {quanti === 0
+                ? 'Ancora nessun prodotto. Aggiungi il primo: i clienti vedono che cosa trovano in salone.'
+                : 'I clienti li vedono nell’app e sul sito, in quest’ordine. Si comprano solo in salone.'}
+            </Testo>
+          </Intestazione>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: tema.spazio.l }}>
             <AzioneTesto
               titolo="Reparti"

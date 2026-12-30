@@ -3,7 +3,8 @@
 import { View } from 'react-native';
 
 import { Icona } from '@/components/icona';
-import { Testo, Titoletto } from '@/components/testo';
+import { Sezione } from '@/components/sezione';
+import { Testo } from '@/components/testo';
 import { conNome, type AvvisoPronto, type AzioneAvviso } from '@/lib/gestionale';
 import { tema } from '@/theme';
 import { useInColonna } from '@/theme/scala-sito';
@@ -29,14 +30,14 @@ export function AnteprimaAvviso({ avviso }: Props) {
       : `${avviso.scontoPercento}% di sconto sul prossimo taglio, per ${avviso.scontoGiorni} giorni`;
   const azione = avviso.azione ? nomeAzione[avviso.azione] : null;
   return (
-    <View style={{ gap: tema.spazio.s }}>
-      <Titoletto>Come lo vede il cliente</Titoletto>
+    <Sezione misura="gruppo" titolo="Come lo vede il cliente">
       <View
         testID="anteprima-avviso"
         accessible
         accessibilityLabel={[titolo, testo, sconto, azione && `Pulsante ${azione}`]
           .filter(Boolean)
           .join('. ')}
+        // eslint-disable-next-line no-restricted-syntax -- imita la notifica del telefono
         style={{
           flexDirection: inColonna ? 'column' : 'row',
           gap: tema.spazio.s,
@@ -79,6 +80,6 @@ export function AnteprimaAvviso({ avviso }: Props) {
           ) : null}
         </View>
       </View>
-    </View>
+    </Sezione>
   );
 }

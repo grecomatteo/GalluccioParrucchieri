@@ -312,7 +312,7 @@ and stato = 'prenotato'`);
       const io = await h.account('Addio');
       const p = await h.pagina(io);
       await p.vai('/profilo');
-      await p.bottone("Elimina l'account").click();
+      await p.bottone('Elimina l’account').click();
       await p.bottone('Sì, elimina il mio account').click();
       await finche(() => p.dove() !== '/profilo', 'riporta fuori');
       const conta = psql(`select count(*) from auth.users where id = '${io.id}'`);

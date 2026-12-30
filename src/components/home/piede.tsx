@@ -24,6 +24,7 @@ export function Piede({ contatti }: { contatti: Contatti | undefined }) {
         alignItems: 'center',
         gap: tema.spazio.m,
         paddingTop: tema.spazio.xl,
+        // eslint-disable-next-line no-restricted-syntax -- il filo sopra il piede della pagina
         borderTopWidth: 1,
         borderTopColor: tema.colori.bordo,
       }}

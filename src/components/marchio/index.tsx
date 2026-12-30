@@ -29,11 +29,14 @@ export function misuraMarchio(nome: NomeMarchio, latoPulsante: number): number {
 export function Marchio({
   nome,
   latoPulsante = tema.misura.pulsanteAccesso,
+  misura,
 }: {
   nome: NomeMarchio;
   latoPulsante?: number;
+  /** Accanto a icone di un'altra misura (le righe di un elenco): grande come loro. */
+  misura?: number;
 }) {
-  const lato = misuraMarchio(nome, latoPulsante);
+  const lato = misura ?? misuraMarchio(nome, latoPulsante);
   return (
     <Image
       testID={`marchio-${nome}`}

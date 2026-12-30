@@ -14,14 +14,14 @@ import {
   reinviaCodice,
   verificaCodiceRecupero,
 } from '@/lib/accesso/azioni';
-import { messaggioErrore } from '@/lib/accesso/errori';
-import { superaCodice, telefoniDaChiedere } from '@/lib/accesso/secondo-fattore';
-import { vaiDopoAccesso } from '@/lib/ritorno';
 import {
   emailRicordata,
   registrazioneRicordata,
   ricordaEmail,
 } from '@/lib/accesso/email-in-attesa';
+import { messaggioErrore } from '@/lib/accesso/errori';
+import { superaCodice, telefoniDaChiedere } from '@/lib/accesso/secondo-fattore';
+import { vaiDopoAccesso } from '@/lib/ritorno';
 
 jest.mock('@/lib/navigazione/dopo-accesso', () => ({
   useEsciDallAccesso: () => jest.requireMock('@/lib/ritorno').vaiDopoAccesso,
@@ -343,7 +343,7 @@ describe('Codice', () => {
     ricordaEmail('');
     await render(<Codice />);
 
-    await fireEvent.press(screen.getByRole('button', { name: "Vai all'accesso" }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Vai all’accesso' }));
     expect(router.replace).toHaveBeenCalledWith('/accesso/email');
   });
 
@@ -541,7 +541,7 @@ describe('Password dimenticata', () => {
     expect(recuperaPassword).toHaveBeenCalledTimes(1);
     expect(screen.queryByLabelText('Email')).toBeNull();
 
-    await fireEvent.press(screen.getByRole('button', { name: "Usa un'altra email" }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Usa un’altra email' }));
     expect(screen.getByLabelText('Email')).toBeOnTheScreen();
   });
 
