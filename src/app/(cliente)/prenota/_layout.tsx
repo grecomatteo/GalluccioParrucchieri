@@ -14,7 +14,7 @@ export default function LayoutPrenota() {
       }}
     >
       <Stack.Screen name="index" options={{ title: 'Prenota' }} />
-      <Stack.Screen name="orario" options={{ title: 'Con chi, quando?' }} />
+      <Stack.Screen name="orario" options={{ title: 'Con chi e quando?' }} />
       {/* Il gesto indietro di iPhone resta: il passo 2 è stato sostituito da questa schermata, quindi
           porta al passo 1, mai a un orario già preso. */}
       <Stack.Screen

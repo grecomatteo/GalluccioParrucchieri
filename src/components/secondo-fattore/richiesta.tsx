@@ -11,7 +11,7 @@ import { SchermataModulo } from '@/components/modulo';
 import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
 import { RigaSelezionabile } from '@/components/riga-selezionabile';
-import { Etichetta, Testo, Titolo } from '@/components/testo';
+import { Testo, Titoletto, Titolo } from '@/components/testo';
 import {
   superaCodice,
   type EsitoCodice,
@@ -92,7 +92,7 @@ export function RichiestaCodice({ telefoni, onSuperato, onUscito, altraAzione }:
       </Testo>
       {telefoni.length > 1 ? (
         <GruppoScelte nome="Da quale telefono" style={{ gap: tema.spazio.s }}>
-          <Etichetta>Da quale telefono</Etichetta>
+          <Titoletto>Da quale telefono</Titoletto>
           {telefoni.map((t) => (
             <RigaSelezionabile
               key={t.id}
@@ -121,8 +121,8 @@ export function RichiestaCodice({ telefoni, onSuperato, onUscito, altraAzione }:
         titolo="Ho perso il telefono"
         onPress={() => setPerso(true)}
         disattivata={inCorso}
-        // Il testo in linea con le caselle: l'area da toccare sporge.
-        style={{ alignSelf: 'flex-start', marginLeft: -tema.spazio.s }}
+        aFilo="sinistra"
+        style={{ alignSelf: 'flex-start' }}
       />
       <PannelloDalBasso
         visibile={perso}

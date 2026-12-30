@@ -182,7 +182,6 @@ function RigaBarbiere({
           </View>
         ) : null}
       </View>
-      {inColonna ? null : <Icona nome="avanti" colore="testoSecondario" decorativa />}
     </Pressable>
   );
 }

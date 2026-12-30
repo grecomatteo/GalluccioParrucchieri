@@ -5,6 +5,7 @@ import { useId, useState, type ComponentRef, type Ref } from 'react';
 import { Platform, Pressable, TextInput, View, type TextInputProps } from 'react-native';
 
 import { ariaSito } from '@/components/accessibilita';
+import { ErroreCampo } from '@/components/errore-campo';
 import { Icona, type NomeIcona } from '@/components/icona';
 import { Testo } from '@/components/testo';
 import { conScalaDelSito, useInColonna } from '@/theme/scala-sito';
@@ -17,6 +18,8 @@ export type RiferimentoCampo = ComponentRef<typeof TextInput>;
 
 export type PropsCampo = Omit<TextInputProps, 'style' | 'secureTextEntry' | 'editable'> & {
   etichetta: string;
+  /** La scritta sopra non si vede perché il titolo della schermata dice già la stessa cosa. */
+  senzaScritta?: boolean;
   /** Icona a sinistra, per riconoscere il campo a colpo d'occhio. */
   icona?: NomeIcona;
   /** Testo dell'errore; c'è solo quando il valore non va. */
@@ -30,6 +33,7 @@ export type PropsCampo = Omit<TextInputProps, 'style' | 'secureTextEntry' | 'edi
 
 export function Campo({
   etichetta,
+  senzaScritta = false,
   icona,
   errore: erroreAdesso,
   aiuto: aiutoAdesso,
@@ -58,9 +62,11 @@ export function Campo({
 
   return (
     <View style={{ gap: tema.spazio.xs, opacity: disattivato ? tema.opacita.disattivato : 1 }}>
-      <Testo stile="secondario" colore="testo" aria-hidden>
-        {etichetta}
-      </Testo>
+      {senzaScritta ? null : (
+        <Testo stile="secondario" colore="testo" aria-hidden>
+          {etichetta}
+        </Testo>
+      )}
       {/* Il campo stesso porta bordo e fondo: sul sito l'anello del fuoco da tastiera (src/app/+html.tsx)
           gira intorno a tutto il campo. Icona e pulsante della password stanno sopra, ai lati. */}
       <View style={{ justifyContent: 'center' }}>
@@ -130,17 +136,7 @@ export function Campo({
         ) : null}
       </View>
       {errore ? (
-        <View
-          accessible
-          accessibilityRole="alert"
-          accessibilityLiveRegion="assertive"
-          style={{ flexDirection: 'row', gap: tema.spazio.xs, alignItems: 'center' }}
-        >
-          <Icona nome="errore" colore="pericolo" decorativa />
-          <Testo nativeID={idSotto} stile="secondario" colore="pericolo" style={{ flex: 1 }}>
-            {errore}
-          </Testo>
-        </View>
+        <ErroreCampo nativeID={idSotto}>{errore}</ErroreCampo>
       ) : aiuto ? (
         <Testo nativeID={idSotto} stile="secondario">
           {aiuto}

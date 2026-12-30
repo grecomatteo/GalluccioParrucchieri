@@ -5,7 +5,7 @@ import { useId, useState, type ComponentRef, type Ref } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
 import { ariaSito } from '@/components/accessibilita';
-import { Icona } from '@/components/icona';
+import { ErroreCampo } from '@/components/errore-campo';
 import { Testo } from '@/components/testo';
 import { tema } from '@/theme';
 
@@ -118,19 +118,7 @@ export function CampoCodice({
           ]}
         />
       </View>
-      {errore ? (
-        <View
-          accessible
-          accessibilityRole="alert"
-          accessibilityLiveRegion="assertive"
-          style={{ flexDirection: 'row', gap: tema.spazio.xs, alignItems: 'center' }}
-        >
-          <Icona nome="errore" colore="pericolo" decorativa />
-          <Testo nativeID={idErrore} stile="secondario" colore="pericolo" style={{ flex: 1 }}>
-            {errore}
-          </Testo>
-        </View>
-      ) : null}
+      {errore ? <ErroreCampo nativeID={idErrore}>{errore}</ErroreCampo> : null}
     </View>
   );
 }

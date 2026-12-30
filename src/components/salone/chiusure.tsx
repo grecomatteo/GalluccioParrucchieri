@@ -246,6 +246,7 @@ function Passate({ dati, proprietario }: { dati: OrariDelSalone; proprietario: b
           colore="oro"
           etichetta={aperta ? 'Nascondi le chiusure passate' : 'Mostra le chiusure passate'}
           onPress={() => setAperta((a) => !a)}
+          aFilo="destra"
           style={{ alignSelf: 'auto' }}
           testID="mostra-passate"
         />
@@ -447,6 +448,7 @@ export function ChiusureNegliOrari({
                 params: chi === null ? {} : { barbiere: chi },
               })
             }
+            aFilo="destra"
             style={{ alignSelf: 'auto' }}
             testID="aggiungi-chiusura-orari"
           />

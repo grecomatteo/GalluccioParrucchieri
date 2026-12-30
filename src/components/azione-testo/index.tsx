@@ -14,6 +14,8 @@ export type PropsAzioneTesto = {
   disattivata?: boolean;
   /** Il titolo resta al centro anche quando, con il testo grande, va su più righe. */
   centrata?: boolean;
+  /** La scritta finisce sul bordo di quel lato, in linea con il resto: sporge solo l'area da toccare. */
+  aFilo?: 'sinistra' | 'destra';
   /** Detto per intero quando il titolo da solo non basta ("Invia di nuovo il codice"). */
   etichetta?: string;
   style?: StyleProp<ViewStyle>;
@@ -26,6 +28,7 @@ export function AzioneTesto({
   colore = 'testo',
   disattivata = false,
   centrata = false,
+  aFilo,
   etichetta,
   style,
   testID,
@@ -46,6 +49,8 @@ export function AzioneTesto({
           paddingHorizontal: tema.spazio.s,
           opacity: disattivata ? tema.opacita.disattivato : pressed ? tema.opacita.premuto : 1,
         },
+        aFilo === 'destra' && { marginRight: -tema.spazio.s },
+        aFilo === 'sinistra' && { marginLeft: -tema.spazio.s },
         style,
       ]}
     >

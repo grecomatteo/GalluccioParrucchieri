@@ -124,7 +124,7 @@ export function PassoServizio({
         <View style={{ gap: tema.spazio.m }}>
           <Testo colore="testoSecondario">
             {giaPrenotato
-              ? `Hai già un appuntamento per ${giaPrenotato.servizio}${giaPrenotato.quando ? `: ${giaPrenotato.quando}` : ''}. Per cambiare giorno o ora spostalo; un altro si prenota dopo quello.`
+              ? `Hai già un appuntamento per ${giaPrenotato.servizio}${giaPrenotato.quando ? `: ${giaPrenotato.quando}` : ''}. Per cambiare giorno o ora puoi spostarlo. Quando sarà passato potrai prenotarne un altro.`
               : ''}
           </Testo>
           <Pulsante

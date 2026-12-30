@@ -350,6 +350,7 @@ function Anteprima({
             colore="oro"
             etichetta={vediChi ? 'Nascondi gli appuntamenti' : 'Vedi chi sono'}
             onPress={onVediChi}
+            aFilo="destra"
             style={{ alignSelf: 'auto' }}
             testID="vedi-chi-sono"
           />

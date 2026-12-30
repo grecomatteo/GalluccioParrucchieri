@@ -7,6 +7,7 @@ import { View } from 'react-native';
 import { larghezzaOre } from '@/components/agenda/riga-ora';
 import { Pillola } from '@/components/pillola';
 import { Testo } from '@/components/testo';
+import { nomeIntero } from '@/lib/nome-intero';
 import type { RigaFineGiornata } from '@/lib/gestionale';
 import { formattaOra, partiNelFuso } from '@/lib/salone/fuso';
 import { tema, type NomeColore } from '@/theme';
@@ -67,7 +68,7 @@ export const RigaPresenza = memo(function RigaPresenza({
   const inColonna = useFinestraPiccola() || testoGrande;
   const cliente = r.cliente ?? 'Cliente';
   const stato = statoRiga(r, venuto, modo === 'scegli');
-  const dettaglio = `${r.servizio} con ${r.barbiere}`;
+  const dettaglio = `${r.servizio} con ${nomeIntero(r.barbiere)}`;
   return (
     <View
       testID={`presenza-${r.id}`}

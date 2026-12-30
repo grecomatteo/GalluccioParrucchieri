@@ -90,11 +90,9 @@ describe('testi', () => {
     expect(testoEsito({ esito: 'chiuso', con: null }, 'Luigi').testo).toBe('Salone chiuso: salta');
     expect(testoEsito({ esito: 'assente', con: null }, 'Luigi').testo).toBe('Luigi assente: salta');
     expect(testoEsito({ esito: 'occupato', con: 'Bruno V.' }, 'Luigi').testo).toBe(
-      'Occupato da Bruno V.: non lo creo',
+      'Occupato da Bruno V.: salta',
     );
-    expect(testoEsito({ esito: 'occupato', con: null }, 'Luigi').testo).toBe(
-      'Occupato: non lo creo',
-    );
+    expect(testoEsito({ esito: 'occupato', con: null }, 'Luigi').testo).toBe('Occupato: salta');
     expect(testoEsito({ esito: 'fuori_orario', con: null }, 'Luigi')).toEqual({
       testo: 'Fuori orario',
       tono: 'avviso',

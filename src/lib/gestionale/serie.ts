@@ -209,7 +209,7 @@ export type ToniEsito = 'libero' | 'avviso' | 'salta';
 
 /**
  * Come si legge l'esito di una data: "Libero", "Salone chiuso: salta", "Luigi assente: salta",
- * "Occupato da Bruno V.: non lo creo", "Fuori orario". Il tono dice il colore (avviso in oro per
+ * "Occupato da Bruno V.: salta", "Fuori orario". Il tono dice il colore (avviso in oro per
  * il fuori orario, che si crea solo con la conferma; salta in grigio forte).
  */
 export function testoEsito(
@@ -227,7 +227,7 @@ export function testoEsito(
       return { testo: `${barbiere} assente: salta`, tono: 'salta' };
     case 'occupato':
       return {
-        testo: d.con ? `Occupato da ${d.con}: non lo creo` : 'Occupato: non lo creo',
+        testo: d.con ? `Occupato da ${d.con}: salta` : 'Occupato: salta',
         tono: 'salta',
       };
     case 'ora_non_valida':

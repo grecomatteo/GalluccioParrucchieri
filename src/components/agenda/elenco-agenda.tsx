@@ -23,6 +23,7 @@ import {
   type StatoGriglia,
 } from '@/lib/gestionale';
 import { useMinuto } from '@/lib/gestionale/adesso';
+import { nomeIntero } from '@/lib/nome-intero';
 import { tema, type NomeColore } from '@/theme';
 import { useInColonnaAlMassimo, useScalaTesto } from '@/theme/scala-sito';
 
@@ -270,7 +271,7 @@ function Riga({
         <Testo stile="riga" colore={attenuata ? 'testoSecondario' : 'testo'}>
           {cliente}
         </Testo>
-        <Testo stile="secondario">{`${servizio} con ${barbiere}`}</Testo>
+        <Testo stile="secondario">{`${servizio} con ${nomeIntero(barbiere)}`}</Testo>
         {stato ? (
           <Testo stile="secondario" colore={coloreStato}>
             {stato}

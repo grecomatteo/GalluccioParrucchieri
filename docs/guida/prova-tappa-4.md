@@ -88,7 +88,7 @@ Riempi di nuovo la carta e tieni aperte tutte e due le finestre.
 
 | Fai                                                           | Deve succedere                                                                     |
 | ------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Con il cliente apri Carta e toccala                           | Si gira: QR, codice di otto caratteri e il tempo che resta (2 minuti)              |
+| Con il cliente apri Carta e tocca "Mostra il codice"          | Si gira: QR, codice di otto caratteri e il tempo che resta (2 minuti)              |
 | Trascinala di lato senza girarla                              | Segue il dito, la luce si muove, poi torna dritta                                  |
 | Nel gestionale: Clienti, "Scrivi il codice", scrivi il codice | Nome del cliente e sconto; vanno bene minuscole e spazi                            |
 | "Applica il premio"                                           | "Premio applicato."; entro pochi secondi la carta del cliente torna a zero da sola |

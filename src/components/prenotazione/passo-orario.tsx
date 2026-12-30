@@ -1,4 +1,4 @@
-// Passo 2 (schermate 11 e 12): "Con chi, quando?". In alto i barbieri che fanno il servizio, con
+// Passo 2 (schermate 11 e 12): "Con chi e quando?". In alto i barbieri che fanno il servizio, con
 // "Chiunque" per primo. Con un barbiere: la card del primo posto libero, la striscia dei giorni
 // che hanno almeno un orario (14 giorni alla volta, i successivi scorrendo) e gli orari divisi in
 // mattina e pomeriggio. Con "Chiunque": i primi posti liberi di tutti e "Scegli tu giorno e ora".
@@ -553,7 +553,7 @@ export function PassoOrario({
   return (
     <SchermataPasso
       passo={2}
-      titolo="Con chi, quando?"
+      titolo="Con chi e quando?"
       etichetta={spostando ? etichettaSpostamento : undefined}
       onIndietro={onIndietro}
       piede={piede}

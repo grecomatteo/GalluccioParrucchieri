@@ -29,7 +29,7 @@ export function generateMetadata() {
   return metadatiPrivati;
 }
 
-const titolo = 'Con chi, quando?';
+const titolo = 'Con chi e quando?';
 
 export default function Sposta() {
   const router = useRouter();

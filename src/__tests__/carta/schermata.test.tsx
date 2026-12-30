@@ -345,8 +345,20 @@ describe('il codice dello sconto', () => {
     expect(chieste()).toBe(1);
   });
 
+  it('"Mostra il codice" gira la carta; sul retro lo sconto non si ripete e il pulsante sparisce', async () => {
+    await apri({ 'rpc:mia_carta': ok(piena), 'rpc:mio_codice_premio': codice });
+    expect(screen.getByTestId('carta-frase')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Mostra il codice' }));
+    expect(await screen.findByTestId('codice-sconto')).toBeTruthy();
+    expect(cartaVista().lato).toBe('retro');
+    expect(screen.queryByRole('button', { name: 'Mostra il codice' })).toBeNull();
+    expect(screen.queryByTestId('carta-frase')).toBeNull();
+    expect(screen.getByTestId('carta-piena')).toBeTruthy();
+  });
+
   it('a carta non piena girarla non chiede niente', async () => {
     const { chiamate } = await apri();
+    expect(screen.queryByRole('button', { name: 'Mostra il codice' })).toBeNull();
     await gira('retro');
     expect(cartaVista().retro).toBeUndefined();
     expect(chiamate.some((c) => c.tabella === 'rpc:mio_codice_premio')).toBe(false);

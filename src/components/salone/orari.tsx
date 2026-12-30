@@ -95,6 +95,7 @@ function Orari({ dati, ruolo }: { dati: OrariDelSalone; ruolo: Ruolo }) {
               onPress={() =>
                 router.push({ pathname: '/salone/orari/settimana', params: { chi: chiave(chi) } })
               }
+              aFilo="destra"
               style={{ alignSelf: 'auto' }}
               testID="cambia-orario"
             />
@@ -121,6 +122,7 @@ function Orari({ dati, ruolo }: { dati: OrariDelSalone; ruolo: Ruolo }) {
               onPress={() =>
                 router.push({ pathname: '/salone/orari/periodo', params: { chi: chiave(chi) } })
               }
+              aFilo="destra"
               style={{ alignSelf: 'auto' }}
               testID="aggiungi-periodo"
             />

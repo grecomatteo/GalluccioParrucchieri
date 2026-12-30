@@ -8,6 +8,7 @@ import { View } from 'react-native';
 import { AvvisoInLinea } from '@/components/avviso';
 import { Campo, completamentoDataNascita, type RiferimentoCampo } from '@/components/campo';
 import { Casella, latoCasella } from '@/components/casella';
+import { ErroreCampo } from '@/components/errore-campo';
 import { SchermataModulo } from '@/components/modulo';
 import { Pulsante } from '@/components/pulsante';
 import { Testata } from '@/components/testata';
@@ -213,7 +214,7 @@ export default function Registrazione() {
             .
           </Testo>
           {errori.accettaTermini ? (
-            <AvvisoInLinea nativeID={idErroreTermini}>{errori.accettaTermini}</AvvisoInLinea>
+            <ErroreCampo nativeID={idErroreTermini}>{errori.accettaTermini}</ErroreCampo>
           ) : null}
         </View>
         {/* Consenso facoltativo e separato, mai spuntato in partenza (decisione F1-12). */}

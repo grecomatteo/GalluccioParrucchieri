@@ -8,6 +8,7 @@ import { Skeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
 import type { Appuntamento } from '@/lib/appuntamenti';
 import { etichettaRiprenota, quandoTaglio } from '@/lib/carta';
+import { nomeIntero } from '@/lib/nome-intero';
 import { adessoServer } from '@/lib/orologio';
 import { prezzoSeCe } from '@/lib/prezzo';
 import { tema } from '@/theme';
@@ -49,7 +50,7 @@ export const RigaTaglio = memo(function RigaTaglio({ taglio, fuso, onRiprenota }
       >
         <Testo stile="riga">{taglio.servizio.nome}</Testo>
         <Testo stile="secondario" colore="testoSecondario">
-          {`${quandoTaglio(taglio.inizio, fuso, adesso)} con ${taglio.barbiere.nome}`}
+          {`${quandoTaglio(taglio.inizio, fuso, adesso)} con ${nomeIntero(taglio.barbiere.nome)}`}
         </Testo>
       </View>
       <View

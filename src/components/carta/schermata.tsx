@@ -9,6 +9,7 @@ import { AvvisoInLinea } from '@/components/avviso';
 import { CartaViva } from '@/components/carta-fedelta/carta-viva';
 import { misureCarta } from '@/components/carta-fedelta/disposizione';
 import { ErroreSezione } from '@/components/home/sezione';
+import { Pulsante } from '@/components/pulsante';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Testo, Titolo } from '@/components/testo';
 import {
@@ -252,19 +253,29 @@ function LaCarta({
       {mostraCodice ? (
         <CodiceSconto stato={codice} onRiprova={onRiprovaCodice} conQr={latoQr === null} />
       ) : null}
-      <View style={{ gap: tema.spazio.xs }}>
+      {/* Sul retro uno sconto solo è già scritto sulla carta, accanto al codice. */}
+      {mostraCodice && carta.pronti.length === 1 ? null : (
         <Testo testID="carta-frase">{fraseCarta(carta)}</Testo>
-        {carta.pronti.length > 0 ? (
-          <Testo colore="testoSecondario" testID="carta-piena">
-            {frasePiena(carta)}
-          </Testo>
-        ) : null}
-        <Testo stile="secondario" colore="testoSecondario">
-          {piena && lato === 'fronte'
-            ? 'Tocca la carta per girarla e mostrare il codice in salone.'
-            : 'Tocca la carta per girarla.'}
+      )}
+      {piena && lato === 'fronte' ? (
+        <Pulsante
+          titolo="Mostra il codice"
+          onPress={() => onGira('retro')}
+          // In orizzontale e sul tablet la colonna è più larga della carta: il pulsante no.
+          style={{ maxWidth: larghezza }}
+          testID="mostra-codice"
+        />
+      ) : null}
+      {piena ? (
+        <Testo colore="testoSecondario" testID="carta-piena">
+          {frasePiena(carta)}
         </Testo>
-      </View>
+      ) : null}
+      {piena && lato === 'fronte' ? null : (
+        <Testo stile="secondario" colore="testoSecondario">
+          Tocca la carta per girarla.
+        </Testo>
+      )}
     </View>
   );
 }
