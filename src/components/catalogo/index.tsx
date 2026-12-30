@@ -137,9 +137,6 @@ export function Catalogo() {
         <Card forma="riga" spazio="stretto" filo="scelta">
           <Testo stile="riga">Stretta e scelta</Testo>
         </Card>
-        <Card filo="pericolo">
-          <Testo stile="riga">Da guardare</Testo>
-        </Card>
         <View style={{ flexDirection: 'row', gap: tema.spazio.s }}>
           <TesseraNumero valore={128} nome="Appuntamenti" righe={['12 in più']} oro />
           <TesseraNumero valore={9} nome="Non venuti" righe={['2 in meno']} />

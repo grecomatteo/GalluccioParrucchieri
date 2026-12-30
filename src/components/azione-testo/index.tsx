@@ -3,13 +3,17 @@
 // comunque alta almeno 44.
 import { Pressable, type StyleProp, type ViewStyle } from 'react-native';
 
+import type { StatoPressione } from '@/components/stato-pressione';
 import { Testo } from '@/components/testo';
 import { tema, type NomeColore } from '@/theme';
 
 export type PropsAzioneTesto = {
   titolo: string;
   onPress: () => void;
-  /** Di base il testo chiaro; `oro` per l'azione che il cliente sta aspettando; `suOro` sul fondo oro. */
+  /**
+   * Di base il testo chiaro; `oro`, di solito `aFilo="sinistra"`, per aprire un'altra pagina o per
+   * l'azione che il cliente sta aspettando; `suOro` sul fondo oro.
+   */
   colore?: Extract<NomeColore, 'testo' | 'oro' | 'suOro'>;
   disattivata?: boolean;
   /** Il titolo resta al centro anche quando, con il testo grande, va su più righe. */
@@ -52,13 +56,22 @@ export function AzioneTesto({
           opacity: disattivata ? tema.opacita.disattivato : pressed ? tema.opacita.premuto : 1,
         },
         aFilo === 'destra' && { marginRight: -tema.spazio.s },
-        aFilo === 'sinistra' && { marginLeft: -tema.spazio.s },
+        aFilo === 'sinistra' && { alignSelf: 'flex-start', marginLeft: -tema.spazio.s },
         style,
       ]}
     >
-      <Testo stile="pulsante" colore={colore} style={centrata && { textAlign: 'center' }}>
-        {titolo}
-      </Testo>
+      {({ hovered }: StatoPressione) => (
+        <Testo
+          stile="pulsante"
+          colore={colore}
+          style={[
+            centrata && { textAlign: 'center' },
+            hovered && !disattivata && { textDecorationLine: 'underline' },
+          ]}
+        >
+          {titolo}
+        </Testo>
+      )}
     </Pressable>
   );
 }

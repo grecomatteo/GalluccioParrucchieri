@@ -3,22 +3,15 @@
 // in oro (DESIGN.md, "Il selezionato è chiaro"). Va dentro un `GruppoScelte`. Con una `nota` la
 // riga non si sceglie: dice perché ("Ne hai già uno: Gio 10 · 17:30") e porta altrove, con la
 // freccia.
-import {
-  Pressable,
-  View,
-  type PressableStateCallbackType,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
+import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { spazioSuSito } from '@/components/accessibilita';
 import { Icona } from '@/components/icona';
 import { Skeleton } from '@/components/skeleton';
+import type { StatoPressione } from '@/components/stato-pressione';
 import { Testo } from '@/components/testo';
 import { useInColonna } from '@/theme/scala-sito';
 import { tema } from '@/theme';
-
-type StatoPressione = PressableStateCallbackType & { hovered?: boolean };
 
 /** Diametro del cerchio di scelta: come la casella. */
 const cerchio = tema.spazio.l + tema.spazio.xxs;

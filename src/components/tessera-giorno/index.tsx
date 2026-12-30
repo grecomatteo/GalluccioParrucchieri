@@ -1,20 +1,13 @@
 // Giorno della striscia del passo 2: sigla e numero; selezionato chiaro con testo nero. Si mostrano
 // solo i giorni con almeno un orario libero (DESIGN.md, componente "Giorno"). È una scelta
 // esclusiva: va dentro un `GruppoScelte` ("Giorno").
-import {
-  Pressable,
-  View,
-  type PressableStateCallbackType,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
+import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { spazioSuSito } from '@/components/accessibilita';
 import { Skeleton } from '@/components/skeleton';
+import type { StatoPressione } from '@/components/stato-pressione';
 import { Testo } from '@/components/testo';
 import { tema } from '@/theme';
-
-type StatoPressione = PressableStateCallbackType & { hovered?: boolean };
 
 export type PropsTesseraGiorno = {
   /** "Gio": il maiuscolo lo fa lo stile. */

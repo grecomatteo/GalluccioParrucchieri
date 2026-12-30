@@ -6,7 +6,7 @@ import { useState, type ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Intestazione } from '@/components/intestazione';
+import { Intestazione, type PropsIntestazione } from '@/components/intestazione';
 import { Testata } from '@/components/testata';
 import { sfumaturaVelo, useMargineInAlto, VeloInFondo } from '@/components/zona-sicura';
 import { larghezzaColonna, type TipoColonna } from '@/lib/navigazione/colonna-cliente';
@@ -21,6 +21,8 @@ export type PropsSchermataTestata = {
   sottoLaTestata?: ReactNode;
   /** "Cosa facciamo?": il punto finale lo colora il `Titolo`. */
   titolo?: string;
+  /** `l` solo per i passi di un percorso (`SchermataPasso`): le altre pagine hanno il titolo `m`. */
+  livello?: PropsIntestazione['livello'];
   /** Sotto il titolo, vicina come nelle altre pagine: a cosa serve la pagina, com'è andata. */
   frase?: ReactNode;
   children: ReactNode;
@@ -37,6 +39,7 @@ export function SchermataTestata({
   onIndietro,
   sottoLaTestata,
   titolo,
+  livello,
   frase,
   children,
   piede,
@@ -52,6 +55,8 @@ export function SchermataTestata({
   const fascia = useLarghezza();
   const [altezzaPiede, setAltezzaPiede] = useState(0);
   const larghezza = larghezzaColonna(fascia, tipo);
+  // Gli stessi margini delle schede (`ColonnaCliente`): da Home a "In vetrina" il titolo non si sposta.
+  const aiLati = fascia === 'larga' ? tema.spazio.xxl : tema.spazio.margineSchermata;
   const margine = Math.max(bottom, tema.spazio.m);
 
   return (
@@ -76,7 +81,7 @@ export function SchermataTestata({
           alignItems: 'center',
           paddingTop: inAlto ? tema.spazio.xl : tema.spazio.xs,
           paddingBottom: (piede ? altezzaPiede + tema.spazio.m : 0) + margine,
-          paddingHorizontal: tema.spazio.margineSchermata,
+          paddingHorizontal: aiLati,
         }}
       >
         <View style={{ width: '100%', maxWidth: larghezza, gap: tema.spazio.traGruppi }}>
@@ -87,7 +92,7 @@ export function SchermataTestata({
               {sottoLaTestata}
             </View>
             {titolo ? (
-              <Intestazione titolo={titolo} livello="l">
+              <Intestazione titolo={titolo} livello={livello}>
                 {frase}
               </Intestazione>
             ) : null}
@@ -113,7 +118,7 @@ export function SchermataTestata({
             right: 0,
             bottom: margine,
             alignItems: 'center',
-            paddingHorizontal: tema.spazio.margineSchermata,
+            paddingHorizontal: aiLati,
           }}
         >
           <View style={{ width: '100%', maxWidth: larghezzaColonna(fascia, 'lettura') }}>

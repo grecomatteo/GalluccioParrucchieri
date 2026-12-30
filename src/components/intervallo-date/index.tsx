@@ -4,13 +4,7 @@
 // e oltre il massimo sono spenti; se si sposta "Dal" dopo "Al" (o troppo lontano), "Al" lo segue.
 // Lo usano le chiusure (schermata 41) e i periodi degli orari (al massimo 366 giorni).
 import { useEffect, useRef, useState } from 'react';
-import {
-  AccessibilityInfo,
-  Platform,
-  Pressable,
-  View,
-  type PressableStateCallbackType,
-} from 'react-native';
+import { AccessibilityInfo, Platform, Pressable, View } from 'react-native';
 
 import { ErroreCampo } from '@/components/errore-campo';
 import { Icona } from '@/components/icona';
@@ -25,12 +19,11 @@ import {
   type Mese,
 } from '@/components/mini-calendario';
 import { PannelloDalBasso } from '@/components/pannello';
+import type { StatoPressione } from '@/components/stato-pressione';
 import { Testo } from '@/components/testo';
 import { nomeMese, siglaGiorno, type Giorno } from '@/lib/salone/fuso';
 import { tema } from '@/theme';
 import { useScalaTesto } from '@/theme/scala-sito';
-
-type StatoPressione = PressableStateCallbackType & { hovered?: boolean };
 
 export type Intervallo = { dal: DataCalendario; al: DataCalendario };
 

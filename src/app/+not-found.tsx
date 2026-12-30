@@ -37,10 +37,14 @@ export default function PaginaNonTrovata() {
           }}
         >
           <View style={{ width: '100%', maxWidth: tema.larghezza.lettura, gap: tema.spazio.l }}>
-            <Intestazione titolo="Questa pagina non c’è." livello="l">
+            <Intestazione titolo="Pagina non trovata.">
               L’indirizzo è sbagliato, o la pagina non esiste più.
             </Intestazione>
-            <Pulsante titolo="Torna alla Home" onPress={() => router.replace('/')} />
+            <Pulsante
+              titolo="Torna alla Home"
+              variante="secondario"
+              onPress={() => router.replace('/')}
+            />
           </View>
         </ScrollView>
       </View>

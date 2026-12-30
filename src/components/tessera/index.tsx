@@ -5,6 +5,7 @@ import { Pressable, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Icona, type NomeIcona } from '@/components/icona';
 import { Marchio } from '@/components/marchio';
+import type { StatoPressione } from '@/components/stato-pressione';
 import { tema } from '@/theme';
 
 export type PropsTessera = (
@@ -24,12 +25,12 @@ export function TesseraIcona({ icona, marchio, etichetta, onPress, style, testID
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={etichetta}
-      style={({ pressed }) => [
+      style={({ pressed, hovered }: StatoPressione) => [
         {
           minWidth: tema.misura.tesseraIcona,
           minHeight: tema.misura.tesseraIcona,
           borderRadius: tema.raggio.riga,
-          backgroundColor: pressed ? tema.colori.superficieAlta : tema.colori.superficie,
+          backgroundColor: pressed || hovered ? tema.colori.superficieAlta : tema.colori.superficie,
           alignItems: 'center',
           justifyContent: 'center',
         },

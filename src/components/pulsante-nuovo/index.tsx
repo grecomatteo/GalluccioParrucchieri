@@ -2,13 +2,12 @@
 // sopra il menu, e apre il nuovo appuntamento. Negli Avvisi (33) sta accanto al titolo: lì le righe
 // hanno una levetta a destra e un cerchio che galleggia la coprirebbe (0.5.0-P2). Senza rete è
 // spento, come ogni comando che scrive.
-import { Pressable, type PressableStateCallbackType } from 'react-native';
+import { Pressable } from 'react-native';
 
 import { spazioSuSito } from '@/components/accessibilita';
 import { Icona } from '@/components/icona';
+import type { StatoPressione } from '@/components/stato-pressione';
 import { tema } from '@/theme';
-
-type StatoPressione = PressableStateCallbackType & { hovered?: boolean };
 
 /** Diametro del cerchio: come l'altezza del pulsante principale. */
 export const diametroPulsanteNuovo = tema.misura.pulsantePrincipale;

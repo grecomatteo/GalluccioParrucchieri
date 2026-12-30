@@ -35,7 +35,7 @@ import { conFotocamera } from './lettore';
 
 export type PropsElencoClienti = {
   attiva: boolean;
-  /** Il cliente aperto a destra, in due colonne. */
+  /** In due colonne, il cliente aperto a destra (`null`: nessuno). In una colonna non si passa. */
   scelto?: string | null;
   onApri: (id: string) => void;
   onLeggiQr: () => void;
@@ -46,7 +46,7 @@ const nomeMinimo = 140;
 
 const chiave = (c: ClienteInElenco) => c.id;
 
-export function ElencoClienti({ attiva, scelto = null, onApri, onLeggiQr }: PropsElencoClienti) {
+export function ElencoClienti({ attiva, scelto, onApri, onLeggiQr }: PropsElencoClienti) {
   const [scritto, setScritto] = useState('');
   const [filtro, setFiltro] = useState<FiltroClienti>('tutti');
   const { lettura, cercato } = useElencoClienti(scritto, filtro, { attiva });
@@ -72,7 +72,7 @@ export function ElencoClienti({ attiva, scelto = null, onApri, onLeggiQr }: Prop
       <RigaCliente
         cliente={item}
         conTelefono={conTelefono(item)}
-        scelto={item.id === scelto}
+        scelto={scelto === undefined ? undefined : item.id === scelto}
         onApri={onApri}
       />
     ),
@@ -180,7 +180,8 @@ const RigaCliente = memo(function RigaCliente({
   cliente: ClienteInElenco;
   /** Un altro cliente ha lo stesso nome: si distinguono dalle ultime cifre del telefono. */
   conTelefono: boolean;
-  scelto: boolean;
+  /** Assente quando la scheda si apre al posto dell'elenco: le righe hanno il filo tra loro. */
+  scelto?: boolean;
   onApri: (id: string) => void;
 }) {
   // Con il testo grande la scritta a destra va sotto e l'avatar sparisce: il posto è del nome.

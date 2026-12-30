@@ -7,6 +7,7 @@ import { Platform, View } from 'react-native';
 import { ariaSito } from '@/components/accessibilita';
 import { Card } from '@/components/card';
 import { Pulsante } from '@/components/pulsante';
+import { PulsantiAffiancati } from '@/components/pulsante/affiancati';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Testo, Titolo } from '@/components/testo';
 import { adessoServer } from '@/lib/orologio';
@@ -48,7 +49,10 @@ export function DoveSiamo({ salone }: { salone: DatiSalone }) {
   const indirizzoPresente = Boolean(indirizzo || citta);
 
   const bloccoIndirizzo = indirizzoPresente ? (
-    <View style={{ gap: tema.spazio.m, flex: larga ? 1 : undefined }} testID="indirizzo">
+    <View
+      style={{ gap: tema.spazio.m, flex: larga ? 1 : undefined, alignSelf: 'stretch' }}
+      testID="indirizzo"
+    >
       <View style={{ gap: tema.spazio.xxs }}>
         <Titolo livello={larga ? 'l' : 'm'} {...ariaSito({ 'aria-level': 3 })}>
           {indirizzo ?? citta ?? ''}
@@ -61,7 +65,7 @@ export function DoveSiamo({ salone }: { salone: DatiSalone }) {
           </Testo>
         ) : null}
       </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: tema.spazio.s }}>
+      <PulsantiAffiancati>
         {collegamenti.mappa ? (
           <Pulsante
             titolo="Indicazioni"
@@ -80,7 +84,7 @@ export function DoveSiamo({ salone }: { salone: DatiSalone }) {
             onPress={() => apriCollegamento(collegamenti.telefono as string)}
           />
         ) : null}
-      </View>
+      </PulsantiAffiancati>
     </View>
   ) : null;
 

@@ -46,6 +46,7 @@ export function SchermataPasso({
         etichetta ? undefined : <AvanzamentoPassi passo={passo} totale={passiPrenotazione} />
       }
       titolo={titolo}
+      livello="l"
       piede={piede}
     >
       {children}

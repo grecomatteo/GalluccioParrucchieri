@@ -9,13 +9,7 @@
 // - sul sito, dove si usa il mouse o la tastiera, due pulsanti "Sposta su" e "Sposta giù".
 // Il nuovo ordine arriva a chi usa l'elenco con `onRiordina`, che lo salva.
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import {
-  AccessibilityInfo,
-  Platform,
-  Pressable,
-  View,
-  type PressableStateCallbackType,
-} from 'react-native';
+import { AccessibilityInfo, Platform, Pressable, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   Easing,
@@ -31,6 +25,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { Icona } from '@/components/icona';
 import { Pillola } from '@/components/pillola';
+import type { StatoPressione } from '@/components/stato-pressione';
 import { Testo } from '@/components/testo';
 import { tema } from '@/theme';
 import { scalaMassimaControlli, useFinestraStrettissima, useScalaTesto } from '@/theme/scala-sito';
@@ -38,8 +33,6 @@ import { scalaMassimaControlli, useFinestraStrettissima, useScalaTesto } from '@
 import { destinazione, distanza, scostamento, sposta } from './ordine';
 
 export { destinazione, distanza, scostamento, sposta } from './ordine';
-
-type StatoPressione = PressableStateCallbackType & { hovered?: boolean };
 
 /** Quanto tenere premuta la maniglia prima che la riga si sollevi: un tocco che scorre la pagina non la prende. */
 export const attesaPresa = 150;

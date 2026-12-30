@@ -83,7 +83,7 @@ export default function Disiscrizione() {
           )
         }
       >
-        <Testata etichetta="Notifiche" onIndietro={() => router.replace('/')} />
+        <Testata etichetta="Home" onIndietro={() => router.replace('/')} />
         {vista === 'chiede' ? (
           <>
             <Intestazione titolo="Vuoi smettere?" livello="l">

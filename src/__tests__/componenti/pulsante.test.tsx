@@ -1,8 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { Dimensions, StyleSheet } from 'react-native';
 
 import { ProviderDentroPannello } from '@/components/pannello/tono';
 import { Pulsante } from '@/components/pulsante';
+import { PulsantiAffiancati } from '@/components/pulsante/affiancati';
 import { tema } from '@/theme';
 import { scalaMassimaControlli } from '@/theme/scala-sito';
 
@@ -147,5 +148,29 @@ describe('Pulsante', () => {
     await render(<Pulsante titolo="Indicazioni" icona="indicazioni" onPress={() => {}} />);
     expect(screen.getByRole('button', { name: 'Indicazioni' })).toBeOnTheScreen();
     expect(screen.queryByRole('image')).toBeNull();
+  });
+});
+
+describe('PulsantiAffiancati', () => {
+  const vera = Dimensions.get('window');
+  afterEach(() => Dimensions.set({ window: vera, screen: vera }));
+
+  it('larghi uguali, uno sotto l’altro con il testo grande; chi manca lascia il posto', async () => {
+    Dimensions.set({ window: { ...vera, width: 390, fontScale: 1 }, screen: vera });
+    await render(
+      <PulsantiAffiancati>
+        <Pulsante titolo="Calendario" variante="secondario" onPress={() => {}} />
+        {null}
+        <Pulsante titolo="Indicazioni" variante="secondario" onPress={() => {}} />
+      </PulsantiAffiancati>,
+    );
+    expect(screen.getAllByRole('button')).toHaveLength(2);
+    for (const nome of ['Calendario', 'Indicazioni']) {
+      expect(stileDi(nome).stile).toMatchObject({ flexGrow: 1, flexBasis: 0 });
+    }
+    await act(async () =>
+      Dimensions.set({ window: { ...vera, width: 390, fontScale: 2 }, screen: vera }),
+    );
+    expect(stileDi('Calendario').stile.flexBasis).toBe('100%');
   });
 });

@@ -220,14 +220,14 @@ Due controlli che fanno la stessa cosa hanno la stessa altezza, la stessa forma 
 - **Aggiungere** a un elenco: pulsante principale con l'icona "+" in fondo alla pagina; dentro una sezione, azione scritta in oro "Aggiungi" accanto al titolo.
 - **Eliminare**: sempre il pulsante di pericolo, e sempre con conferma.
 - **Mostrare altre righe** nello stesso posto ("Mostra i più vecchi"): pillola a contorno a sinistra. Aprire un'altra pagina: azione scritta in oro.
-- **Tornare indietro**: una sola testata (`Testata`), con la freccia alla stessa altezza e in linea con il titolo, e al centro da dove si arriva ("Salone", "Profilo").
+- **Tornare indietro**: una sola testata (`Testata`), con la freccia alla stessa altezza e in linea con il titolo, e al centro da dove si arriva ("Salone", "Profilo", "Clienti"). Se il titolo è una domanda, al centro c'è il nome del percorso: "Passo 1 di 2", "Nuovo appuntamento", "Fine giornata".
 - **Freccia** a destra solo su ciò che apre una pagina o un pannello, mai su un'azione ("Esci").
 - **"Annulla"** vuol dire solo annullare un appuntamento. Per uscire da un pannello senza cambiare niente si dice cosa resta: "Lascia com'è", "No, lo tengo".
 - **Un solo pulsante oro per pagina**, l'azione per cui ci si va; le altre sono secondarie se contano quanto quella, scritte se sono minori. Largo quanto la colonna, mai a metà.
 - **Accanto a un comando** (levetta, "Tieni", telefona) la riga non ha la freccia.
 - **Quello che non c'è più**: "Cliente non trovato.", "Foto non trovata.", una frase e un solo pulsante per tornare.
 - **Icone nelle righe**: a contorno, `testo-secondario`; accanto ai marchi, che sono bianchi, `testo`.
-- **Titoli**: `titolo-m` per le pagine, `titolo-l` per i passi di un percorso (prenotare, accedere, segnare un appuntamento), sempre con il punto finale o il punto di domanda.
+- **Titoli**: `titolo-m` per le pagine, `titolo-l` per i passi di un percorso (prenotare, accedere, segnare un appuntamento) e per il saluto della Home, sempre con il punto finale o il punto di domanda.
 
 ## Schermate che si adattano
 
@@ -318,8 +318,9 @@ Sul telefono esiste lo stato "premuto"; dove c'è un mouse si aggiunge lo stato 
 | -------------------------------------------------- | ----------------------------------------------------------- |
 | Pulsante principale                                | Fondo `oro-acceso`                                          |
 | Pulsante secondario, tessera, riga, orario, giorno | Fondo da `superficie` a `superficie-alta`                   |
+| Pulsante di pericolo                               | Fondo `pericolo-sfondo`                                     |
 | Voce della barra in alto o laterale                | Fondo `superficie`, testo `testo`                           |
-| Collegamento                                       | Testo `testo`, sottolineato                                 |
+| Azione scritta, collegamento                       | Sottolineato, il colore resta                               |
 | Foto di lavori e prodotti                          | Il riquadro passa a `superficie-alta`; nessun ingrandimento |
 
 - **Fuoco da tastiera**: anello di 2 in `testo`, staccato di 3 dall'elemento, solo quando si arriva con la tastiera (`:focus-visible`). Mai togliere l'anello senza sostituirlo. L'anello non è oro: l'oro resta per l'azione.

@@ -2,20 +2,12 @@
 // `controllo` come nelle schermate approvate. `principale` è oro pieno (l'azione della vista, una
 // sola); `contorno` ha il filo `bordo-forte`. Col mouse sopra: `oro-acceso` o `superficie-alta`.
 // Sulla card oro: `suOro` è scura piena (testo chiaro), `contornoSuOro` ha il filo e il testo scuri.
-import {
-  ActivityIndicator,
-  Pressable,
-  View,
-  type PressableStateCallbackType,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
+import { ActivityIndicator, Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import type { StatoPressione } from '@/components/stato-pressione';
 import { Testo } from '@/components/testo';
 import { scalaMassimaControlli } from '@/theme/scala-sito';
 import { tema, type NomeColore } from '@/theme';
-
-type StatoPressione = PressableStateCallbackType & { hovered?: boolean };
 
 export type VariantePillola = 'principale' | 'contorno' | 'suOro' | 'contornoSuOro';
 

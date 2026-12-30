@@ -126,7 +126,6 @@ export function RichiestaCodice({ telefoni, onSuperato, onUscito, altraAzione }:
         onPress={() => setPerso(true)}
         disattivata={inCorso}
         aFilo="sinistra"
-        style={{ alignSelf: 'flex-start' }}
       />
       <PannelloDalBasso
         visibile={perso}
