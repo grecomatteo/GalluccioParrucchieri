@@ -124,7 +124,7 @@ function Modulo({ chi, titolo, dati }: { chi: Chi; titolo: string; dati: OrariDe
 
   return (
     <ModuloGestionale
-      inFondoQuando={avviso}
+      messaggio={avviso ? <AvvisoInLinea tipo="errore">{avviso}</AvvisoInLinea> : null}
       piede={
         <Pulsante
           titolo="Salva"
@@ -145,8 +145,6 @@ function Modulo({ chi, titolo, dati }: { chi: Chi; titolo: string; dati: OrariDe
       ) : null}
 
       <GiorniSettimana stato={stato} chiuso={chi === null ? 'Chiuso' : 'Riposo'} />
-      {avviso ? <AvvisoInLinea tipo="errore">{avviso}</AvvisoInLinea> : null}
-
       <PannelloConferma
         quanti={pannello?.tipo === 'conferma' ? pannello.quanti : null}
         inCorso={salvataggio.isPending}

@@ -192,7 +192,7 @@ function Modulo({
 
   return (
     <ModuloGestionale
-      inFondoQuando={avviso}
+      messaggio={avviso ? <AvvisoInLinea tipo="errore">{avviso}</AvvisoInLinea> : null}
       piede={
         <Pulsante
           titolo={nuovo ? 'Aggiungi servizio' : 'Salva'}
@@ -303,8 +303,6 @@ function Modulo({
       {soloLettura ? (
         <AvvisoInLinea tipo="informazione">{testoSenzaReteServizi}</AvvisoInLinea>
       ) : null}
-      {avviso ? <AvvisoInLinea tipo="errore">{avviso}</AvvisoInLinea> : null}
-
       {nuovo ? null : (
         <Pulsante
           titolo="Elimina il servizio"

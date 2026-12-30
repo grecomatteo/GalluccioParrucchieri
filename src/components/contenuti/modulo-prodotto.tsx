@@ -9,11 +9,13 @@ import { View } from 'react-native';
 import { AvvisoInLinea } from '@/components/avviso';
 import { Campo } from '@/components/campo';
 import { CampoPrezzo } from '@/components/campo-prezzo';
+import { ErroreCampo } from '@/components/errore-campo';
 import { ErroreSezione } from '@/components/errore-sezione';
 import { Interruttore } from '@/components/interruttore';
 import { Intestazione } from '@/components/intestazione';
 import { ModuloGestionale } from '@/components/modulo/gestionale';
 import { PannelloDalBasso } from '@/components/pannello';
+import { FilaPillole } from '@/components/pillola/fila';
 import { Pulsante } from '@/components/pulsante';
 import { PermessoFotocamera, PulsantiFoto, usePrendiFoto } from '@/components/salone/prendi-foto';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
@@ -39,7 +41,7 @@ import { misuraFotoProdotto } from '@/lib/gestionale/foto';
 import { prezzoPerUnita, type Unita } from '@/lib/salone/vetrina';
 import { tema } from '@/theme';
 
-import { Anteprima, Domanda, Pillole, TestoInvio } from './campi';
+import { Anteprima, Domanda, TestoInvio } from './campi';
 
 const vetrina = '/salone/vetrina';
 
@@ -229,7 +231,7 @@ function Modulo({
 
   return (
     <ModuloGestionale
-      inFondoQuando={avviso}
+      messaggio={avviso ? <AvvisoInLinea tipo="errore">{avviso}</AvvisoInLinea> : null}
       piede={
         <Pulsante
           // Il pulsante dice da solo che cosa manca.
@@ -260,7 +262,7 @@ function Modulo({
           />
         )}
         {foto ? <TestoInvio stato={stato} /> : null}
-        {errori.foto ? <AvvisoInLinea tipo="errore">{errori.foto}</AvvisoInLinea> : null}
+        {errori.foto ? <ErroreCampo>{errori.foto}</ErroreCampo> : null}
         <PermessoFotocamera permesso={permesso} />
       </View>
 
@@ -297,11 +299,13 @@ function Modulo({
       />
 
       <Domanda titolo="Come si vende" errore={unita === 'pezzo' ? errori.quantita : undefined}>
-        <Pillole
+        <FilaPillole
           nome="Come si vende"
           voci={comeSiVende}
           scelta={unita}
           onScegli={(u) => cambia({ unita: u }, 'quantita')}
+          aCapo
+          testID="scelta"
         />
         {unita === null || unita === 'pezzo' ? null : (
           <Campo
@@ -325,11 +329,13 @@ function Modulo({
       </Domanda>
 
       <Domanda titolo="Reparto" errore={errori.categoria}>
-        <Pillole
+        <FilaPillole
           nome="Reparto"
           voci={sceglibili}
           scelta={categoriaId}
           onScegli={(c) => cambia({ categoriaId: c }, 'categoria')}
+          aCapo
+          testID="scelta"
         />
         {sceglibili.length === 0 ? (
           <>
@@ -361,8 +367,6 @@ function Modulo({
       {soloLettura ? (
         <AvvisoInLinea tipo="informazione">{testoSenzaReteContenuti}</AvvisoInLinea>
       ) : null}
-      {avviso ? <AvvisoInLinea tipo="errore">{avviso}</AvvisoInLinea> : null}
-
       {nuovo ? null : (
         <Pulsante
           titolo="Togli dalla vetrina"

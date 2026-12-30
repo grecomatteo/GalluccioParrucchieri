@@ -11,7 +11,6 @@ const radice = join(__dirname, '..', '..');
 /** Perché qui va bene lo stesso. */
 const eccezioni: Record<string, string> = {
   'components/clienti/elenco-clienti.tsx': 'il campo è in cima alla lista, mai sotto la tastiera',
-  'components/salone/nuova-chiusura.tsx': 'scorrono solo le pillole; i campi sono nel modulo',
   'components/catalogo/index.tsx': 'pagina di sviluppo',
 };
 

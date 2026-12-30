@@ -5,6 +5,7 @@
 import { AvvisoInLinea } from '@/components/avviso';
 import { Campo } from '@/components/campo';
 import { Intestazione } from '@/components/intestazione';
+import { CampoOra } from '@/components/regolatore';
 import {
   CaricaImpostazioni,
   PaginaImpostazioni,
@@ -72,7 +73,7 @@ type PropsModulo = {
 };
 
 function Modulo({ iniziali, rileggi }: PropsModulo) {
-  const { dati, valori, errori, cambia, rif, avanti, avviso, inCorso, salva } =
+  const { dati, valori, errori, cambia, ora, rif, avanti, avviso, inCorso, salva } =
     useModuloImpostazioni(config, iniziali, rileggi);
   // Senza nome il campo numerico: le stesse proprietà per tutti.
   const numero = (campo: CampoRegole) => ({
@@ -131,12 +132,7 @@ function Modulo({ iniziali, rileggi }: PropsModulo) {
       </Sezione>
 
       <Sezione misura="gruppo" titolo="Promemoria" campi>
-        <Campo
-          {...numero('oraPromemoriaGiornoPrima')}
-          etichetta="Il giorno prima, a che ora"
-          keyboardType="numbers-and-punctuation"
-          placeholder="18:00"
-        />
+        <CampoOra {...ora('oraPromemoriaGiornoPrima')} etichetta="Il giorno prima, a che ora" />
         <Campo
           {...numero('minutiPromemoriaPrima')}
           etichetta="Quanti minuti prima dell’appuntamento"

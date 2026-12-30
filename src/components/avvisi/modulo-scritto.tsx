@@ -267,7 +267,7 @@ export function ModuloScritto({
   return (
     <SchermataModulo
       spazioInFondo={spazioInFondo}
-      inFondoQuando={avviso}
+      messaggio={avviso ? <AvvisoInLinea tipo={avviso.tipo}>{avviso.testo}</AvvisoInLinea> : null}
       piede={
         <Pulsante
           titolo={
@@ -441,7 +441,6 @@ export function ModuloScritto({
       {soloLettura ? (
         <AvvisoInLinea tipo="informazione">{testoSenzaReteAvvisi}</AvvisoInLinea>
       ) : null}
-      {avviso ? <AvvisoInLinea tipo={avviso.tipo}>{avviso.testo}</AvvisoInLinea> : null}
       {base ? <AnnullaAvviso avviso={letto ?? base} fermo={fermo} onFatto={torna} /> : null}
 
       <PannelloDalBasso

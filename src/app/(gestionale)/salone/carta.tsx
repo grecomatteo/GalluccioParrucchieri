@@ -13,6 +13,7 @@ import { contaTimbri, fraseSconto } from '@/components/carta-fedelta/testi';
 import { Intestazione } from '@/components/intestazione';
 import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
+import { CampoOra } from '@/components/regolatore';
 import {
   CaricaImpostazioni,
   PaginaImpostazioni,
@@ -81,7 +82,7 @@ type PropsModulo = {
 
 function Modulo({ iniziali, rileggi }: PropsModulo) {
   const [conferma, setConferma] = useState(false);
-  const { dati, valori, errori, cambia, rif, avanti, avviso, inCorso, salva } =
+  const { dati, valori, errori, cambia, ora, rif, avanti, avviso, inCorso, salva } =
     useModuloImpostazioni(config, iniziali, rileggi);
   const salvata = dati.carta;
   const letti = leggiCampiCarta(valori);
@@ -175,15 +176,13 @@ function Modulo({ iniziali, rileggi }: PropsModulo) {
         <Campo
           {...numero('giorniConferma')}
           etichetta="Per quanti giorni i barbieri possono confermare"
-          aiuto="Dopo, chi è venuto e chi no lo cambi solo tu."
-        />
-        <Campo
-          {...numero('oraPromemoria')}
-          etichetta="A che ora ricordarti di confermare"
-          keyboardType="numbers-and-punctuation"
-          placeholder="19:30"
           returnKeyType="done"
           onSubmitEditing={salvaOChiedi}
+          aiuto="Dopo, chi è venuto e chi no lo cambi solo tu."
+        />
+        <CampoOra
+          {...ora('oraPromemoria')}
+          etichetta="A che ora ricordarti di confermare"
           aiuto="Se l’ultimo appuntamento finisce più tardi, il promemoria aspetta. Lo spegni da “Il mio account”."
         />
       </Sezione>

@@ -9,6 +9,7 @@ import { TesseraFoto } from '@/components/foto/tessera';
 import { Intestazione } from '@/components/intestazione';
 import { EsitoPagina } from '@/components/intestazione/esito';
 import { Pillola } from '@/components/pillola';
+import { FilaPillole, FiltroPillole } from '@/components/pillola/fila';
 import { PulsanteIcona } from '@/components/pulsante-icona';
 import { SchermataPasso } from '@/components/prenotazione/schermata-passo';
 import { Riga } from '@/components/riga';
@@ -227,5 +228,41 @@ describe('SchermataTestata', () => {
     const misura = (nome: string) =>
       StyleSheet.flatten(screen.getByRole('header', { name: nome }).props.style).fontSize;
     expect(misura('Appuntamenti.')).toBeLessThan(misura('Cosa facciamo?'));
+  });
+});
+
+describe('FilaPillole', () => {
+  const voci = [
+    { id: 'a', nome: 'Luigi' },
+    { id: 'b', nome: 'Dario' },
+  ];
+
+  it('una scelta sola, detta allo screen reader; nei moduli non scorre', async () => {
+    const scegli = jest.fn();
+    await render(
+      <FilaPillole nome="Barbiere" voci={voci} scelta="a" onScegli={scegli} aCapo testID="fila" />,
+    );
+    expect(screen.getByRole('radio', { name: 'Luigi' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Dario' })).not.toBeChecked();
+    expect(screen.queryByTestId('fila-scorre')).toBeNull();
+    await fireEvent.press(screen.getByTestId('fila-b'));
+    expect(scegli).toHaveBeenCalledWith('b');
+  });
+
+  it('il filtro sparisce con una voce sola, salvo se è già scelta', async () => {
+    const filtro = (scelta: string | null) => (
+      <FiltroPillole
+        nome="Reparto"
+        tutti="Tutti"
+        voci={voci.slice(0, 1)}
+        scelta={scelta}
+        onScegli={jest.fn()}
+        testID="filtro"
+      />
+    );
+    const { rerender } = await render(filtro(null));
+    expect(screen.queryByTestId('filtro')).toBeNull();
+    await rerender(filtro('a'));
+    expect(screen.getByRole('radio', { name: 'Tutti' })).not.toBeChecked();
   });
 });

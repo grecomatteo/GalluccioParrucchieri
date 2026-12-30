@@ -23,13 +23,13 @@ import {
   GrigliaGiorno,
   GrigliaSettimana,
   GrigliaSkeleton,
-  PilloleBarbieri,
   ScorriGiorni,
   TestataAgenda,
 } from '@/components/agenda';
 import { AvvisoInLinea } from '@/components/avviso';
 import { ErroreSezione } from '@/components/errore-sezione';
 import { AvvisoGiornate } from '@/components/fine-giornata';
+import { FilaPillole } from '@/components/pillola/fila';
 import { diametroPulsanteNuovo, PulsanteNuovo } from '@/components/pulsante-nuovo';
 import { Segmenti, type Segmento } from '@/components/segmenti';
 import { GruppoSkeleton } from '@/components/skeleton';
@@ -326,23 +326,24 @@ export default function Agenda() {
           ) : null}
           <AvvisoGiornate attiva={attiva} scelto={giornoDallaRotta(parametri.giorno)} />
           {elenco && barbieri ? (
-            <PilloleBarbieri
-              barbieri={filtri}
-              scelto={filtro}
-              onScegli={(id) => router.setParams({ filtro: id })}
-              margine={margine}
+            <FilaPillole
               nome="Filtro"
+              voci={filtri}
+              scelta={filtro}
+              onScegli={(id) => router.setParams({ filtro: id })}
+              testID="agenda-barbiere"
             />
           ) : (compatta || settimana) && barbieri && barbieri.length > 1 ? (
-            <PilloleBarbieri
-              barbieri={settimana ? barbieri : pilloleGiorno}
-              scelto={scelto}
+            <FilaPillole
+              nome="Barbiere"
+              voci={settimana ? barbieri : pilloleGiorno}
+              scelta={scelto ?? undefined}
               onScegli={(id) =>
                 router.setParams(
                   id === 'tutti' ? { vista: 'elenco', filtro: 'tutti' } : { barbiere: id },
                 )
               }
-              margine={margine}
+              testID="agenda-barbiere"
             />
           ) : null}
           {soloLettura && agenda ? (

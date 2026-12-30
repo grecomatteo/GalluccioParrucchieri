@@ -13,6 +13,7 @@ import type { RiferimentoCampo } from '@/components/campo';
 import { ErroreSezione } from '@/components/errore-sezione';
 import { ModuloGestionale } from '@/components/modulo/gestionale';
 import { Pulsante } from '@/components/pulsante';
+import { leggiOra, testoOra } from '@/components/regolatore/valori';
 import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import {
   campoDellaCarta,
@@ -26,6 +27,7 @@ import {
   type ImpostazioniSalone,
   type SalvataggioImpostazioni,
 } from '@/lib/gestionale';
+import { oraDelGiorno } from '@/lib/gestionale/valori-salone';
 import { inizioSalone } from '@/lib/ruolo/guardie';
 import { tema } from '@/theme';
 
@@ -206,6 +208,14 @@ export function useModuloImpostazioni<C extends string, V>(
     avviso,
     inCorso: salvataggio.isPending,
     cambia,
+    /** Le proprietà di un `CampoOra` per un'ora che il modulo tiene scritta ("18:00"). */
+    ora: (campo: C) => ({
+      valore: leggiOra(valori[campo]) ?? 0,
+      onCambia: (minuti: number) => cambia(campo, oraDelGiorno(testoOra(minuti)) ?? ''),
+      massimo: 24 * 60 - 15,
+      errore: errori[campo],
+      testID: campo,
+    }),
     /** Il riferimento di un campo, per portarci il fuoco. */
     rif: (campo: C) => (r: RiferimentoCampo | null) => {
       if (r) riferimenti.current.set(campo, r);
@@ -213,7 +223,9 @@ export function useModuloImpostazioni<C extends string, V>(
     },
     /** "Avanti" sulla tastiera: il campo dopo, o il salvataggio dall'ultimo. */
     avanti: (campo: C) => {
-      const dopo = config.campi[config.campi.indexOf(campo) + 1];
+      const resto = config.campi.slice(config.campi.indexOf(campo) + 1);
+      // Un'ora si sceglie con "−" e "+": la tastiera passa al campo da scrivere dopo.
+      const dopo = resto.find((c) => riferimenti.current.has(c));
       if (dopo) riferimenti.current.get(dopo)?.focus();
       else void salva();
     },
@@ -245,7 +257,7 @@ export function PaginaImpostazioni({
   const soloLettura = useSoloLettura();
   return (
     <ModuloGestionale
-      inFondoQuando={avviso}
+      messaggio={avviso ? <AvvisoInLinea tipo={avviso.tipo}>{avviso.testo}</AvvisoInLinea> : null}
       piede={
         <Pulsante
           titolo="Salva"
@@ -258,7 +270,6 @@ export function PaginaImpostazioni({
     >
       {children}
       {soloLettura ? <AvvisoInLinea tipo="informazione">{testoSenzaRete}</AvvisoInLinea> : null}
-      {avviso ? <AvvisoInLinea tipo={avviso.tipo}>{avviso.testo}</AvvisoInLinea> : null}
     </ModuloGestionale>
   );
 }

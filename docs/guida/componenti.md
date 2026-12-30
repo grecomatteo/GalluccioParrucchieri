@@ -55,36 +55,38 @@ Perché c'è questa pagina: colori e misure erano già in comune, ma righe, riqu
 
 ### Quello che si tocca
 
-| Ti serve…                                                    | Usa                                          | Cartella            |
-| ------------------------------------------------------------ | -------------------------------------------- | ------------------- |
-| l'azione della pagina (una sola oro)                         | `Pulsante`                                   | `pulsante/`         |
-| le altre azioni della pagina, se contano quanto quella       | `Pulsante variante="secondario"`             | `pulsante/`         |
-| due azioni secondarie una accanto all'altra                  | `PulsantiAffiancati`                         | `pulsante/`         |
-| eliminare, togliere, fermare                                 | `Pulsante variante="pericolo"`, con conferma | `pulsante/`         |
-| un'azione minore, scritta e basta                            | `AzioneTesto`                                | `azione-testo/`     |
-| aprire un'altra pagina che completa questa                   | `AzioneTesto colore="oro" aFilo="sinistra"`  | `azione-testo/`     |
-| un'azione breve in una riga ("Tieni", "Prendilo"), un filtro | `Pillola`                                    | `pillola/`          |
-| solo un'icona (indietro, avanti, telefona)                   | `PulsanteIcona`                              | `pulsante-icona/`   |
-| il "+" oro che crea una cosa nuova                           | `PulsanteNuovo`                              | `pulsante-nuovo/`   |
-| Chiama, WhatsApp, Sposta, Annulla in fila                    | `TesseraAzione` in `RigaAzioni`              | `tessera/`          |
-| i contatti rapidi con la sola icona                          | `TesseraIcona`                               | `tessera/`          |
-| entrare con Apple, Google, email                             | `PulsanteAccesso`                            | `pulsante-accesso/` |
+| Ti serve…                                              | Usa                                          | Cartella            |
+| ------------------------------------------------------ | -------------------------------------------- | ------------------- |
+| l'azione della pagina (una sola oro)                   | `Pulsante`                                   | `pulsante/`         |
+| le altre azioni della pagina, se contano quanto quella | `Pulsante variante="secondario"`             | `pulsante/`         |
+| due azioni secondarie una accanto all'altra            | `PulsantiAffiancati`                         | `pulsante/`         |
+| eliminare, togliere, fermare                           | `Pulsante variante="pericolo"`, con conferma | `pulsante/`         |
+| un'azione minore, scritta e basta                      | `AzioneTesto`                                | `azione-testo/`     |
+| aprire un'altra pagina che completa questa             | `AzioneTesto colore="oro" aFilo="sinistra"`  | `azione-testo/`     |
+| un'azione breve in una riga ("Tieni", "Prendilo")      | `Pillola`                                    | `pillola/`          |
+| solo un'icona (indietro, avanti, telefona)             | `PulsanteIcona`                              | `pulsante-icona/`   |
+| il "+" oro che crea una cosa nuova                     | `PulsanteNuovo`                              | `pulsante-nuovo/`   |
+| Chiama, WhatsApp, Sposta, Annulla in fila              | `TesseraAzione` in `RigaAzioni`              | `tessera/`          |
+| i contatti rapidi con la sola icona                    | `TesseraIcona`                               | `tessera/`          |
+| entrare con Apple, Google, email                       | `PulsanteAccesso`                            | `pulsante-accesso/` |
 
 ### Quello che si sceglie o si scrive
 
-| Ti serve…                                         | Usa                                                | Cartella                                                 |
-| ------------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------- |
-| un campo di testo, una ricerca con suggerimenti   | `Campo`, `CampoSuggerimenti`                       | `campo/`, `campo-suggerimenti/`                          |
-| un prezzo, un codice a 6 cifre                    | `CampoPrezzo`, `CampoCodice`                       | `campo-prezzo/`, `campo-codice/`                         |
-| un'ora, una durata, un numero con "−" e "+"       | `CampoOra`, `CampoDurata`, `Regolatore`            | `regolatore/`                                            |
-| un giorno, un periodo                             | `MiniCalendario`, `IntervalloDate`                 | `mini-calendario/`, `intervallo-date/`                   |
-| l'errore di un campo o di una scelta              | `ErroreCampo`                                      | `errore-campo/`                                          |
-| cambiare vista nella stessa pagina                | `Segmenti`                                         | `segmenti/`                                              |
-| una cosa sola tra poche, spiegate                 | `RigaScelta`, `RigaSelezionabile`                  | `riga-scelta/`, `riga-selezionabile/`                    |
-| il barbiere, il giorno, l'orario                  | `SceltaBarbiere`, `TesseraGiorno`, `TesseraOrario` | `scelta-barbiere/`, `tessera-giorno/`, `tessera-orario/` |
-| il nome del gruppo di scelte per lo screen reader | `GruppoScelte`                                     | `gruppo-scelte/`                                         |
-| sì o no: subito, oppure al salvataggio            | `Interruttore`, `Casella`                          | `interruttore/`, `casella/`                              |
-| mettere in ordine                                 | `ElencoRiordinabile`                               | `elenco-riordinabile/`                                   |
+| Ti serve…                                                                                   | Usa                                                   | Cartella                                                 |
+| ------------------------------------------------------------------------------------------- | ----------------------------------------------------- | -------------------------------------------------------- |
+| un campo di testo, una ricerca con suggerimenti                                             | `Campo`, `CampoSuggerimenti`                          | `campo/`, `campo-suggerimenti/`                          |
+| un prezzo, un codice a 6 cifre                                                              | `CampoPrezzo`, `CampoCodice`                          | `campo-prezzo/`, `campo-codice/`                         |
+| un'ora, una durata, un numero con "−" e "+"                                                 | `CampoOra`, `CampoDurata`, `Regolatore`               | `regolatore/`                                            |
+| un giorno, un periodo                                                                       | `MiniCalendario`, `IntervalloDate`                    | `mini-calendario/`, `intervallo-date/`                   |
+| l'errore di un campo o di una scelta                                                        | `ErroreCampo`                                         | `errore-campo/`                                          |
+| perché il salvataggio di un modulo non è riuscito                                           | `messaggio` di `SchermataModulo`, con `AvvisoInLinea` | `modulo/`                                                |
+| cambiare vista nella stessa pagina                                                          | `Segmenti`                                            | `segmenti/`                                              |
+| una cosa sola tra poche voci corte: un barbiere, un filtro, un reparto (`aCapo` nei moduli) | `FilaPillole`, `FiltroPillole`                        | `pillola/`                                               |
+| una cosa sola tra poche, spiegate                                                           | `RigaScelta`, `RigaSelezionabile`                     | `riga-scelta/`, `riga-selezionabile/`                    |
+| il barbiere, il giorno, l'orario                                                            | `SceltaBarbiere`, `TesseraGiorno`, `TesseraOrario`    | `scelta-barbiere/`, `tessera-giorno/`, `tessera-orario/` |
+| il nome del gruppo di scelte per lo screen reader                                           | `GruppoScelte`                                        | `gruppo-scelte/`                                         |
+| sì o no: subito, oppure al salvataggio                                                      | `Interruttore`, `Casella`                             | `interruttore/`, `casella/`                              |
+| mettere in ordine                                                                           | `ElencoRiordinabile`                                  | `elenco-riordinabile/`                                   |
 
 Ci sono poi i pezzi che non si usano in una pagina nuova perché stanno intorno a tutte: `barra-alta/`, `barra-laterale/`, `barra-menu/`, `barra-riepilogo/`, `vetro/`, `apertura/`, `carta-fedelta/`, `accessibilita/`.
 
@@ -108,6 +110,8 @@ Il lint (`scripts/eslint-design.js`, dentro `npm run verify` e in CI) conosce i 
 | `borderBottomWidth` o `borderTopWidth`                           | `Riga`, `RigaDiElenco`, `RigaDoppia` |
 | `<Titolo livello="m">` o `"l"`                                   | `Intestazione`                       |
 | `<Titoletto>`                                                    | `Sezione misura="gruppo"`            |
+| `<Pillola selezionata>`                                          | `FilaPillole`                        |
+| `<AvvisoInLinea>{errori.campo}</AvvisoInLinea>`                  | `ErroreCampo`                        |
 
 Ovunque segnala l'apostrofo dritto in un testo. Un'eccezione vera (il blocco dell'agenda, l'asse di un grafico) si scrive sulla riga, con il motivo:
 

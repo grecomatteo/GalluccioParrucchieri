@@ -7,7 +7,6 @@
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
-import { AvvisoInLinea } from '@/components/avviso';
 import { AzioneTesto } from '@/components/azione-testo';
 import { Casella } from '@/components/casella';
 import { ErroreCampo } from '@/components/errore-campo';
@@ -303,7 +302,7 @@ function FasceDelGiorno({
           </View>
         </View>
       ))}
-      {errore ? <AvvisoInLinea tipo="errore">{testiErroreGiorno[errore]}</AvvisoInLinea> : null}
+      {errore ? <ErroreCampo>{testiErroreGiorno[errore]}</ErroreCampo> : null}
       <View style={{ gap: tema.spazio.xs }}>
         {fasceDaAggiungere(fasce) ? (
           <Pulsante

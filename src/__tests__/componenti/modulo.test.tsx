@@ -164,22 +164,16 @@ describe('SchermataModulo', () => {
     });
   });
 
-  it('quando compare un avviso in fondo ci porta, e di nuovo se lo stesso avviso torna', async () => {
-    const inFondo = jest.spyOn(ScrollView.prototype, 'scrollToEnd').mockImplementation(() => {});
-    const pagina = (avviso: string | null) => (
+  it('l’esito del salvataggio sta nel piede fisso, sopra il pulsante', async () => {
+    await render(
       <SafeAreaProvider initialMetrics={metriche}>
-        <SchermataModulo inFondoQuando={avviso}>
+        <SchermataModulo piede={<Testo>Salva</Testo>} messaggio={<Testo>Senza rete</Testo>}>
           <Testo>Campi</Testo>
         </SchermataModulo>
-      </SafeAreaProvider>
+      </SafeAreaProvider>,
     );
-    const { rerender } = await render(pagina(null));
-    expect(inFondo).not.toHaveBeenCalled();
-    await rerender(pagina('Senza rete'));
-    await rerender(pagina('Senza rete'));
-    expect(inFondo).toHaveBeenCalledTimes(1);
-    await rerender(pagina(null));
-    await rerender(pagina('Senza rete'));
-    expect(inFondo).toHaveBeenCalledTimes(2);
+    const piede = within(screen.getByTestId(/^modulo-piede/));
+    expect(piede.getByText('Senza rete')).toBeOnTheScreen();
+    expect(piede.queryByText('Campi')).toBeNull();
   });
 });

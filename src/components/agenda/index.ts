@@ -18,7 +18,7 @@ export {
   type PropsGrigliaSettimana,
 } from './griglia-giorno';
 export { ScorriGiorni } from './scorri-giorni';
-export { PilloleBarbieri, TestataAgenda, type PropsTestataAgenda } from './testata-agenda';
+export { TestataAgenda, type PropsTestataAgenda } from './testata-agenda';
 export {
   ElencoAgenda,
   ElencoAgendaSkeleton,

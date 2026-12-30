@@ -224,6 +224,7 @@ Due controlli che fanno la stessa cosa hanno la stessa altezza, la stessa forma 
 - **Freccia** a destra solo su ciò che apre una pagina o un pannello, mai su un'azione ("Esci").
 - **"Annulla"** vuol dire solo annullare un appuntamento. Per uscire da un pannello senza cambiare niente si dice cosa resta: "Lascia com'è", "No, lo tengo".
 - **Un solo pulsante oro per pagina**, l'azione per cui ci si va; le altre sono secondarie se contano quanto quella, scritte se sono minori. Largo quanto la colonna, mai a metà.
+- **Errori di un modulo**: quello di un campo o di una scelta sta sotto di lui, in rosso; perché il salvataggio non è riuscito sta sopra il pulsante, nel piede. Un'ora si sceglie sempre con "−" e "+".
 - **Accanto a un comando** (levetta, "Tieni", telefona) la riga non ha la freccia.
 - **Quello che non c'è più**: "Cliente non trovato.", "Foto non trovata.", una frase e un solo pulsante per tornare.
 - **Icone nelle righe**: a contorno, `testo-secondario`; accanto ai marchi, che sono bianchi, `testo`.

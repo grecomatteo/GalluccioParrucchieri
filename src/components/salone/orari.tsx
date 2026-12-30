@@ -5,14 +5,14 @@
 // chiusure e assenze (src/components/salone/chiusure.tsx), con l'elenco completo a parte.
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AvvisoInLinea } from '@/components/avviso';
 import { ErroreSezione } from '@/components/errore-sezione';
-import { GruppoScelte } from '@/components/gruppo-scelte';
 import { Intestazione } from '@/components/intestazione';
 import { ModuloGestionale } from '@/components/modulo/gestionale';
 import { Pillola } from '@/components/pillola';
+import { FilaPillole } from '@/components/pillola/fila';
 import { Riga } from '@/components/riga';
 import { RigaDoppia } from '@/components/riga/doppia';
 import { ChiusureNegliOrari } from '@/components/salone/chiusure';
@@ -77,7 +77,13 @@ function Orari({ dati, ruolo }: { dati: OrariDelSalone; ruolo: Ruolo }) {
       <Intestazione titolo="Orari." />
       <FuoriOrarioInCima dati={dati} ruolo={ruolo} />
       {scelte.length > 1 ? (
-        <PilloleOrari scelte={scelte} scelto={chi} onScegli={setScelto} />
+        <FilaPillole
+          nome="Di chi è l’orario"
+          voci={scelte.map((s) => ({ id: s.chi, nome: s.nome }))}
+          scelta={chi}
+          onScegli={setScelto}
+          testID="orari"
+        />
       ) : null}
       <Testo colore="testoSecondario" testID="orari-spiegazione">
         {salone
@@ -254,38 +260,6 @@ function FuoriOrarioInCima({ dati, ruolo }: { dati: OrariDelSalone; ruolo: Ruolo
       ) : null}
       {avviso ? <AvvisoInLinea tipo="errore">{avviso}</AvvisoInLinea> : null}
     </Sezione>
-  );
-}
-
-function PilloleOrari({
-  scelte,
-  scelto,
-  onScegli,
-}: {
-  scelte: readonly Scelta[];
-  scelto: Chi;
-  onScegli: (chi: Chi) => void;
-}) {
-  const margine = tema.spazio.margineSchermata;
-  return (
-    <GruppoScelte nome="Di chi è l’orario">
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={{ marginHorizontal: -margine }}
-        contentContainerStyle={{ paddingHorizontal: margine, gap: tema.spazio.xs }}
-      >
-        {scelte.map((s) => (
-          <Pillola
-            key={chiave(s.chi)}
-            testID={`orari-${chiave(s.chi)}`}
-            titolo={s.nome}
-            selezionata={s.chi === scelto}
-            onPress={() => onScegli(s.chi)}
-          />
-        ))}
-      </ScrollView>
-    </GruppoScelte>
   );
 }
 

@@ -213,7 +213,7 @@ function Modulo({
 
   return (
     <ModuloGestionale
-      inFondoQuando={avviso}
+      messaggio={avviso ? <AvvisoInLinea tipo="errore">{avviso}</AvvisoInLinea> : null}
       piede={
         <Pulsante
           titolo="Salva"
@@ -265,8 +265,6 @@ function Modulo({
       <Sezione misura="gruppo" titolo="Settimana">
         <GiorniSettimana stato={stato} chiuso={chi === null ? 'Chiuso' : 'Riposo'} />
       </Sezione>
-      {avviso ? <AvvisoInLinea tipo="errore">{avviso}</AvvisoInLinea> : null}
-
       {periodo ? (
         <View style={{ gap: tema.spazio.xs, marginTop: tema.spazio.s }}>
           <Pulsante

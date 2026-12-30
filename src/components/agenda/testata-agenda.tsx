@@ -3,12 +3,10 @@
 // tornarci, segmenti delle viste. Sul telefono in verticale
 // sotto ci sono anche la striscia dei giorni e le pillole dei barbieri.
 import { Intestazione } from '@/components/intestazione';
-import { useCallback, useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
-import { ScrollView, View } from 'react-native';
-import { useReducedMotion } from 'react-native-reanimated';
+import { type ReactNode } from 'react';
+import { View } from 'react-native';
 
 import { useAnnuncioSuIphone } from '@/components/accessibilita/annuncio';
-import { GruppoScelte } from '@/components/gruppo-scelte';
 import { Pillola } from '@/components/pillola';
 import { PulsanteIcona } from '@/components/pulsante-icona';
 import { Skeleton } from '@/components/skeleton';
@@ -116,84 +114,6 @@ export function TestataAgenda({
     </View>
   );
 }
-
-/** Le pillole dei barbieri: sul telefono in verticale una colonna alla volta, e nella settimana. */
-export function PilloleBarbieri({
-  barbieri,
-  scelto,
-  onScegli,
-  margine = tema.spazio.margineSchermata,
-  nome = 'Barbiere',
-}: {
-  barbieri: readonly { id: string; nome: string }[];
-  scelto: string | null;
-  onScegli: (id: string) => void;
-  /** Il margine laterale della schermata: le pillole scorrono fino al bordo. */
-  margine?: number;
-  /** Nome del gruppo per lo screen reader: "Barbiere", o "Filtro" nell'elenco. */
-  nome?: string;
-}) {
-  // Quella scelta si porta in vista (0.3.0-P32): con molti barbieri l'ultimo resta fuori dallo schermo
-  // e sembra che nessuno sia scelto. Se si vede già, la fila sta ferma.
-  const riduciMovimento = useReducedMotion();
-  const fila = useRef<ComponentRef<typeof ScrollView>>(null);
-  const misure = useRef({ larghezza: 0, scorsa: 0, voci: new Map<string, Posto>() });
-  const giaMostrata = useRef(false);
-  const mostraScelta = useCallback(() => {
-    const { larghezza, scorsa, voci } = misure.current;
-    const posto = scelto === null ? undefined : voci.get(scelto);
-    if (!posto || larghezza === 0) return;
-    const animated = giaMostrata.current && !riduciMovimento;
-    giaMostrata.current = true;
-    if (posto.x >= scorsa && posto.x + posto.larghezza <= scorsa + larghezza) return;
-    const x = Math.max(0, posto.x - (larghezza - posto.larghezza) / 2);
-    fila.current?.scrollTo({ x, animated });
-  }, [scelto, riduciMovimento]);
-  useEffect(mostraScelta, [mostraScelta]);
-
-  return (
-    <GruppoScelte nome={nome}>
-      <ScrollView
-        ref={fila}
-        testID="pillole-barbieri"
-        onLayout={(e) => {
-          misure.current.larghezza = e.nativeEvent.layout.width;
-          mostraScelta();
-        }}
-        onScroll={(e) => {
-          misure.current.scorsa = e.nativeEvent.contentOffset.x;
-        }}
-        scrollEventThrottle={64}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={{ marginHorizontal: -margine }}
-        contentContainerStyle={{ paddingHorizontal: margine, gap: tema.spazio.xs }}
-      >
-        {barbieri.map((b) => (
-          <View
-            key={b.id}
-            testID={`posto-${b.id}`}
-            onLayout={(e) => {
-              const { x, width } = e.nativeEvent.layout;
-              misure.current.voci.set(b.id, { x, larghezza: width });
-              if (b.id === scelto) mostraScelta();
-            }}
-          >
-            <Pillola
-              testID={`agenda-barbiere-${b.id}`}
-              titolo={b.nome}
-              selezionata={b.id === scelto}
-              onPress={() => onScegli(b.id)}
-            />
-          </View>
-        ))}
-      </ScrollView>
-    </GruppoScelte>
-  );
-}
-
-/** Dove sta una pillola nella fila. */
-type Posto = { x: number; larghezza: number };
 
 function testoConteggio(quanti: number, annullati: boolean): string {
   if (annullati) return quanti === 1 ? '1 annullato' : `${quanti} annullati`;

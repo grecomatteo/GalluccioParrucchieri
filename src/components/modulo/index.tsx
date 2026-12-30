@@ -36,11 +36,6 @@ export type PropsModulo = {
   /** Quando cambia (e c'è), la pagina torna in cima: lì è comparso l'esito di un'azione. */
   inCimaQuando?: unknown;
   /**
-   * Quando cambia (e c'è), la pagina va in fondo: lì è comparso perché il salvataggio non è
-   * riuscito, e chi ha toccato il pulsante da metà pagina non lo vedrebbe.
-   */
-  inFondoQuando?: unknown;
-  /**
    * Fin dove (in punti dall'alto del contenuto) si deve vedere all'apertura: la prima riga di ciò
    * che il pulsante conferma. Se con il pulsante fisso non ci sta, il pulsante scorre. `null` finché
    * non è misurato: il pulsante aspetta invisibile, o si toccherebbe prima che vada al suo posto.
@@ -58,16 +53,12 @@ export function SchermataModulo({
   soloTesto,
   conTestata = false,
   inCimaQuando,
-  inFondoQuando,
   daVedere,
 }: PropsModulo) {
   const scorrevole = useRef<ComponentRef<typeof KeyboardAwareScrollView>>(null);
   useEffect(() => {
     if (inCimaQuando) scorrevole.current?.scrollTo({ y: 0, animated: false });
   }, [inCimaQuando]);
-  useEffect(() => {
-    if (inFondoQuando) scorrevole.current?.scrollToEnd({ animated: false });
-  }, [inFondoQuando]);
   const margini = useSafeAreaInsets();
   const inFondo = spazioInFondo ?? margini.bottom;
   // I campi scorrono sotto il bordo della barra di stato, non sotto l'ora (src/components/zona-sicura).
