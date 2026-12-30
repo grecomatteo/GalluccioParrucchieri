@@ -1,4 +1,4 @@
--- Numeri del salone (migrazione 0087, T5-10): confronto a parità di tempo, settimane del cambio
+-- Numeri del salone (migrazioni 0087 e 0108, T5-10): confronto a parità di tempo, settimane del cambio
 -- dell'ora, mesi di lunghezza diversa, clienti nuovi, carte, permessi. In fondo gli stessi conti,
 -- scritti in un altro modo, su 200 periodi a caso.
 begin;
@@ -98,10 +98,12 @@ select is((j -> 'confronto' ->> 'fino_a')::timestamptz, '2026-06-03 15:00 Europe
 select is(j ->> 'primo_giorno', '2026-06-03', 'primo giorno del salone') from sett;
 select is((select string_agg((g ->> 'appuntamenti') || '/' || (g ->> 'prima'), ' ' order by (g ->> 'giorno_settimana')::int)
            from jsonb_array_elements(j -> 'per_giorno') g), '1/0 1/0 2/2 0/0 0/0 0/0 0/0', 'per giorno, con il confronto') from sett;
-select is((select string_agg((b ->> 'nome') || ' ' || (b ->> 'appuntamenti'), ', ') from jsonb_array_elements(j -> 'per_barbiere') b),
-          'Marco 3, Andrea 1', 'per barbiere, anche chi non lavora più') from sett;
-select is((select array_agg(distinct k order by k) from sett, jsonb_array_elements(j -> 'per_barbiere') b, jsonb_object_keys(b) k),
-          array['appuntamenti', 'barbiere_id', 'nome', 'prima'], 'per barbiere solo quanti: niente mancati né clienti nuovi');
+-- Art. 4 dello Statuto dei lavoratori (0108): niente che dica quanto ha lavorato ognuno.
+select is((select array_agg(k order by k) from sett, jsonb_object_keys(j) k),
+          array['a', 'adesso', 'confronto', 'da', 'finito', 'per_giorno', 'per_mese', 'per_servizio', 'periodo', 'primo_giorno', 'totali'],
+          'solo queste voci: un elenco nuovo va deciso prima');
+select ok(j::text !~* 'barbier|Marco|Andrea' and strpos(j::text, :'marco') = 0 and strpos(j::text, :'andrea') = 0,
+          'nessun barbiere nella risposta: né nome, né id, né conteggio') from sett;
 select ok(j::text !~* 'prezzo|centesim|incass|euro|1800', 'nessun_importo_nella_risposta') from sett;
 select ok(j::text !~ 'Anna|Bea|Carlo', 'nessun nome di cliente') from sett;
 create temp table finita as select pg_temp.alle('settimana', '2026-06-03', '2026-06-10 15:00') as j;
@@ -189,10 +191,13 @@ select pg_temp.app('2026-06-02 10:00', 'mancato', :'bea'), pg_temp.app('2026-06-
 select is(x.j -> 'totali' ->> 'clienti_nuovi' || (x.j -> 'confronto' -> 'totali' ->> 'clienti_nuovi'), '10', 'nuovo dal primo appuntamento svolto, non dal primo preso')
 from (select pg_temp.alle('settimana', null, '2026-06-10 15:00') as j) x;
 
--- A pari appuntamenti si va per nome, qualunque cosa sia successa nel periodo prima.
-select pg_temp.app('2026-06-09 12:00', 'svolto', :'anna', null, 'Andrea') \g /dev/null
-select is((select string_agg((b ->> 'nome') || ' ' || (b ->> 'appuntamenti') || '/' || (b ->> 'prima'), ', ')
-           from jsonb_array_elements(pg_temp.alle('settimana', null, '2026-06-10 15:00') -> 'per_barbiere') b), 'Andrea 1/0, Marco 1/1', 'barbieri alla pari: per nome');
+-- Lo stesso lavoro fatto da uno o diviso tra due dà la stessa risposta: da qui non si risale a chi.
+select pg_temp.app('2026-06-09 12:00', 'svolto', :'anna') as di_marco \gset
+create temp table uno_solo as select pg_temp.alle('settimana', null, '2026-06-10 15:00') as j;
+set local session_replication_role = replica;
+update public.appuntamenti set barbiere_id = :'andrea' where id = :'di_marco';
+set local session_replication_role = origin;
+select is(pg_temp.alle('settimana', null, '2026-06-10 15:00'), j, 'cambiare barbiere non cambia nessun numero') from uno_solo;
 
 -- ---------------------------------------------------------------------------------------------
 -- Carte completate
@@ -286,12 +291,12 @@ select cmp_ok((select count(*)::int from esiti e where e.j -> 'confronto' <> 'nu
 select cmp_ok((select count(*)::int from ingenuo where prima_volta), '>', 50, 'e i clienti nuovi sono tanti');
 -- Un elenco per riga: ogni elenco somma al totale del periodo e, con il confronto, al suo.
 select is((select count(*)::int from esiti e
-  cross join lateral (values (coalesce(nullif(e.j -> 'per_giorno', 'null'), e.j -> 'per_mese')), (e.j -> 'per_barbiere'), (e.j -> 'per_servizio')) l (elenco)
+  cross join lateral (values (coalesce(nullif(e.j -> 'per_giorno', 'null'), e.j -> 'per_mese')), (e.j -> 'per_servizio')) l (elenco)
   cross join lateral (select coalesce(sum((x ->> 'appuntamenti')::int), 0) as ora, coalesce(sum((x ->> 'prima')::int), 0) as prima
                       from jsonb_array_elements(l.elenco) x) t
   where t.ora <> (e.j -> 'totali' ->> 'appuntamenti')::int
      or t.prima <> coalesce((e.j -> 'confronto' -> 'totali' ->> 'appuntamenti')::int, 0)), 0,
-  'giorni, mesi, barbieri e servizi sommano sempre al totale, adesso e prima');
+  'giorni, mesi e servizi sommano sempre al totale, adesso e prima');
 
 select * from finish();
 rollback;

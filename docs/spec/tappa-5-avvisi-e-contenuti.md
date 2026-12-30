@@ -134,7 +134,7 @@ Fuori:
 - **Non venuti:** mancati diviso svolti più mancati. Sotto i 20 appuntamenti si legge "2 su 14" al posto della percentuale.
 - **Clienti nuovi:** persone (con o senza app) il cui primo appuntamento svolto cade nel periodo. Chi elimina l'account esce dal conto; un collegamento (F1-16) unisce le due storie. Nel primo mese di uso sono tutti nuovi: la schermata lo dice finché il salone usa l'app da meno di tre mesi.
 - **Carte completate:** premi nati nel periodo e non disfatti; accanto, quanti usati.
-- Per giorno della settimana (per mese, nella vista anno), per servizio (i primi 8 e "altri"), per barbiere. **Per barbiere solo il numero di appuntamenti**: mancati e clienti nuovi per persona sarebbero una misura del lavoro (T5-10).
+- Per giorno della settimana (per mese, nella vista anno) e per servizio (i primi 8 e "altri"). **Niente per barbiere**: dal 30/12/2026 il conteggio per persona non c'è più, perché vorrebbe un accordo o un'autorizzazione (T5-10).
 
 ### Calendari collegati
 
@@ -291,7 +291,7 @@ impostazioni_salone.avvisi_per_cliente smallint (1–2, 2) · email_promozionali
 
 ### 0087 · Numeri
 
-- `numeri_salone(periodo text, giorno date)` → `jsonb`, solo proprietario: `da`, `a`, `finito`, `totali`, `confronto`, `per_giorno` o `per_mese`, `per_barbiere`, `per_servizio`, `primo_giorno` (il primo appuntamento del salone: fin dove si va indietro).
+- `numeri_salone(periodo text, giorno date)` → `jsonb`, solo proprietario: `da`, `a`, `finito`, `totali`, `confronto`, `per_giorno` o `per_mese`, `per_servizio`, `primo_giorno` (il primo appuntamento del salone: fin dove si va indietro). `per_barbiere` tolto dalla 0108.
 - Una lettura sola di `appuntamenti` per i due periodi insieme, sull'indice della data; il primo appuntamento svolto di una persona si cerca solo per chi compare nel periodo.
 - Settimane, mesi e confronto si calcolano sulle date locali del salone, poi si passa agli istanti: le settimane con il cambio dell'ora durano 167 o 169 ore.
 
@@ -401,10 +401,10 @@ Tutte le schermate nuove entrano in `npm run schermate` su ogni voce di `scripts
 - **Avvisi in base agli appuntamenti.** Scegliere le persone da quando vengono e con chi è profilazione: il Garante chiede un consenso specifico e distinto da quello per la pubblicità ([provvedimento del 24/2/2005](https://www.garanteprivacy.it/home/docweb/-/docweb-display/docweb/1103045), [linee guida del 4/7/2013](https://www.garanteprivacy.it/home/docweb/-/docweb-display/docweb/2542348)). Nessuna decisione automatica con effetti sulla persona (art. 22).
 - **Minimizzazione.** Il proprietario vede quanti, mai chi. Nessuna misura delle letture. La data di nascita non compare a nessuno dello staff. L'informativa dice che la data serve agli auguri di compleanno, il nome a quelli di onomastico, e che per scegliere si guardano al più 12 mesi di appuntamenti.
 - **Fornitori.** Expo, Apple e Google ricevono il testo degli avvisi; Sweego ricevimento e testo delle email. La [politica d'uso di Sweego](https://www.sweego.io/?p=4529) ammette le email di marketing con consenso e disiscrizione, e chiede reclami sotto lo 0,08%: con i nostri numeri **una sola segnalazione come spam supera la soglia**, e l'account è lo stesso che manda i codici di accesso. Da qui email spente di partenza, tetto basso, solo a chi non ha notifiche e ha confermato l'indirizzo (T5-04).
-- **Sconto di compleanno.** Uno sconto in percentuale sul servizio stesso: per noi non è un'operazione a premio, come T4-09. Entra nella stessa verifica prima della pubblicazione.
+- **Sconto di compleanno.** Uno sconto in percentuale sul servizio stesso: per noi non è un'operazione a premio, come T4-09. Verificato con quello della carta (30/12/2026).
 - **Foto delle persone.** Consenso alla pubblicazione (GDPR art. 6.1.a, art. 7; legge 633/1941, art. 96), con revoca. La spunta dell'app dice quando, non prova chi: al salone serve un foglio da firmare, con tutti e due i genitori per i minorenni. Il testo va scritto con l'informativa (T5-08, ST-09).
 - **Prezzi in vetrina.** Il prezzo per unità di misura va scritto anche dove si pubblicizza un prodotto con il suo prezzo (Codice del consumo, art. 14, comma 4). Tra le esenzioni dell'art. 16 c'è il prodotto non alimentare venduto solo a pezzo, non il negozio piccolo; l'art. 17 prevede sanzioni. Per questo la scelta nel modulo è obbligatoria (T5-09).
-- **Numeri per barbiere.** Solo quanti appuntamenti. Vanno comunque nell'informativa dello staff e nella verifica con il consulente del lavoro (T3-08).
+- **Numeri per barbiere.** Tolti (T5-10): per l'art. 4 dello Statuto dei lavoratori vorrebbero un accordo o un'autorizzazione.
 - **Calendari.** Scegliendo Google, Apple o Outlook lo staff porta fuori dal nostro server orario e servizio, e il nome breve se lo accende: la schermata lo dice prima.
 - **Permessi.** Galleria e fotocamera dicono anche "le foto dei lavori e dei prodotti". Niente microfono, niente accesso a tutta la galleria.
 - **Contenuti caricati.** Li pubblica solo il proprietario: non sono contenuti degli utenti ai sensi della linea guida 1.2.

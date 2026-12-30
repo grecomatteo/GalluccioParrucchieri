@@ -1,4 +1,4 @@
-// I numeri del salone (schermata 47, migrazione 0087): solo conteggi, mai importi. Qui i periodi
+// I numeri del salone (schermata 47, migrazioni 0087 e 0108): solo conteggi, mai importi. Qui i periodi
 // (settimana, mese, anno come date del salone), la lettura di `numeri_salone` e i testi, tutti
 // puri. I conti li fa il database; l'app calcola solo la quota dei non venuti e le differenze.
 import { aggiungiGiorni } from '@/lib/prenotazione/orari';
@@ -31,7 +31,6 @@ export type NumeriSalone = {
   confronto: { da: string; finoA: string | null; totali: TotaliNumeri } | null;
   /** I sette giorni della settimana, o i dodici mesi nella vista anno. */
   nelTempo: { numero: number; valore: number }[];
-  perBarbiere: VoceNumeri[];
   perServizio: VoceNumeri[];
   /** Il giorno del primo appuntamento del salone: più indietro non si va. */
   primoGiorno: string | null;
@@ -100,15 +99,15 @@ function totali(v: unknown): TotaliNumeri {
   };
 }
 
-function voci(v: unknown, campoId: string, senzaNome: string): VoceNumeri[] {
+function perServizio(v: unknown): VoceNumeri[] {
   if (!Array.isArray(v)) throw new Error('numeri_salone: elenco illeggibile');
   return v.map((x, i) => {
     const o = oggetto(x);
-    const id = o?.[campoId];
+    const id = o?.servizio_id;
     const nome = o?.nome;
     return {
       chiave: typeof id === 'string' ? id : `senza-${i}`,
-      nome: typeof nome === 'string' && nome.trim() ? nome.trim() : senzaNome,
+      nome: typeof nome === 'string' && nome.trim() ? nome.trim() : 'Altri',
       valore: obbligatorio(o?.appuntamenti),
     };
   });
@@ -143,8 +142,7 @@ export function daJsonNumeri(json: unknown): NumeriSalone {
         valore: obbligatorio(t?.appuntamenti),
       };
     }),
-    perBarbiere: voci(o.per_barbiere, 'barbiere_id', 'Barbiere'),
-    perServizio: voci(o.per_servizio, 'servizio_id', 'Altri'),
+    perServizio: perServizio(o.per_servizio),
     primoGiorno: dataValida(o.primo_giorno) ? o.primo_giorno : null,
   };
 }

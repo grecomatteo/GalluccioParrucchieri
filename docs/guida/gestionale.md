@@ -168,14 +168,14 @@ I prodotti che si comprano in salone, solo per il proprietario. Rotte in `salone
 
 ### Numeri del salone
 
-Schermata 47, `salone/numeri.tsx`, solo il proprietario. Il contenuto è in `src/components/numeri/`, periodi, lettura e testi in `src/lib/gestionale/numeri.ts`, l'hook `useNumeriSalone` in `index.ts`. I conti li fa il database (`numeri_salone`, migrazione 0087); l'app calcola solo la quota dei non venuti e le differenze. Mai importi.
+Schermata 47, `salone/numeri.tsx`, solo il proprietario. Il contenuto è in `src/components/numeri/`, periodi, lettura e testi in `src/lib/gestionale/numeri.ts`, l'hook `useNumeriSalone` in `index.ts`. I conti li fa il database (`numeri_salone`, migrazioni 0087 e 0108); l'app calcola solo la quota dei non venuti e le differenze. Mai importi.
 
 - **Periodi**: settimana (da lunedì), mese o anno, come date del salone. Le frecce non vanno oltre oggi né prima del primo appuntamento (`primo_giorno`). Cambiando vista resta il periodo che si guarda; sul periodo di oggi la schermata segue il calendario anche dopo mezzanotte.
 - **Confronto**: a parità di tempo trascorso, detto una volta sola sopra le tessere ("fino a sabato 19 dicembre alle 11:30"). Se prima il salone non usava l'app non c'è, e lo dice.
 - **Non venuti**: mancati diviso svolti più mancati; sotto i 20 si legge "2 su 14", perché una percentuale su pochi inganna.
 - **Clienti nuovi**: nei primi tre mesi con l'app una riga avvisa che tra i nuovi c'è chi veniva già prima.
 - **Da confermare**: una riga porta alla fine giornata, perché finché ce ne sono non venuti e clienti nuovi possono crescere.
-- **Per barbiere** solo quanti appuntamenti (T5-10). Mancati e clienti nuovi per persona sarebbero una misura del lavoro, e il database non li manda.
+- **Niente per barbiere** (T5-10, art. 4 dello Statuto dei lavoratori): quanto ha lavorato ognuno non si mostra e il database non lo manda. Non va rimesso senza un accordo sindacale o un'autorizzazione dell'Ispettorato.
 - **Dati**: la chiave sta sotto quelle dell'agenda, quindi ogni modifica fatta da questo telefono, e ogni notifica dello staff, rilegge anche i numeri. I segnali del tempo reale no: con la schermata aperta si rileggono ogni 5 minuti e al ritorno in primo piano. Mentre arriva un altro periodo si vede lo skeleton, mai i numeri di prima sotto il titolo nuovo. Un conteggio che manca nella risposta è un errore, non uno zero.
 
 ### Calendari collegati

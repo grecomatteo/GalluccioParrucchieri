@@ -277,12 +277,12 @@ Per ognuna: titolo (diventa il commit su `main`), area, dipendenze, contenuto, p
 
 ## Cosa serve da fuori
 
-| Serve                                                         | Per                          | Chi                                                          |
-| ------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------ |
-| Prova della 0.3.0                                             | 13, 14                       | Matteo; non blocca, ma prima arriva meno si rifà             |
-| Telefono Android, meglio economico, con una build di sviluppo | movimento (10), QR (16)      | come nella tappa 3; senza, valgono emulatore e sito          |
-| Limite di 7 giorni e nessun blocco per chi manca              | niente: sono già impostabili | Luigi, quando capita (F1-14, F1-06)                          |
-| Conferma sulle operazioni a premio (T4-09)                    | pubblicazione, tappa 6       | chi segue la contabilità del salone; non blocca questa tappa |
+| Serve                                                         | Per                          | Chi                                                 |
+| ------------------------------------------------------------- | ---------------------------- | --------------------------------------------------- |
+| Prova della 0.3.0                                             | 13, 14                       | Matteo; non blocca, ma prima arriva meno si rifà    |
+| Telefono Android, meglio economico, con una build di sviluppo | movimento (10), QR (16)      | come nella tappa 3; senza, valgono emulatore e sito |
+| Limite di 7 giorni e nessun blocco per chi manca              | niente: sono già impostabili | Luigi, quando capita (F1-14, F1-06)                 |
+| Conferma sulle operazioni a premio (T4-09)                    | pubblicazione, tappa 6       | fatto da noi il 30/12/2026                          |
 
 ## Rischi
 

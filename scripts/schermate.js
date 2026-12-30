@@ -593,7 +593,7 @@ const calendariCollegati = [
   creato_il: '2026-12-01T10:00:00+00:00',
 }));
 
-// I numeri del salone (numeri_salone, migrazione 0087), con un nome di servizio lunghissimo.
+// I numeri del salone (numeri_salone, migrazioni 0087 e 0108), con un nome di servizio lunghissimo.
 function numeriSalone({ periodo, giorno }, vuoti) {
   const totali = (n) => ({
     appuntamenti: n,
@@ -627,11 +627,6 @@ function numeriSalone({ periodo, giorno }, vuoti) {
         },
     per_giorno: voci([0, 7, 6, 8, 9, 8, 0]).map((v, i) => ({ giorno_settimana: i + 1, ...v })),
     per_mese: null,
-    per_barbiere: voci([14, 11, 8, 5]).map((v, i) => ({
-      barbiere_id: barbieri[i].id,
-      nome: barbieri[i].nome,
-      ...v,
-    })),
     per_servizio: [
       ...voci([18, 9, 5, 4]).map((v, i) => ({ servizio_id: `s${i}`, nome: nomi[i], ...v })),
       { servizio_id: null, nome: null, appuntamenti: 2 * scala, prima: 0 },
@@ -642,7 +637,6 @@ function numeriSalone({ periodo, giorno }, vuoti) {
     return {
       ...base,
       totali: { ...totali(0), da_confermare: 0 },
-      per_barbiere: [],
       per_servizio: [],
     };
   if (periodo !== 'anno') return base;
