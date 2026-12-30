@@ -23,7 +23,10 @@ export function TesseraNumero({ valore, nome, righe, oro = false, testID }: Prop
       accessible
       accessibilityLabel={[`${testoNumero(valore)} ${nome.toLowerCase()}`, ...scritte].join(', ')}
       style={{
-        flex: 1,
+        // Riempie la sua cella, così due tessere affiancate sono alte uguali. La larghezza la dà la
+        // cella: con `flex: 1` qui, una sotto l'altra, si dividevano l'altezza a metà e la più piena
+        // tagliava l'ultima riga.
+        flexGrow: 1,
         gap: tema.spazio.xxs,
         padding: tema.spazio.m,
         borderRadius: tema.raggio.riga,

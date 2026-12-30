@@ -138,8 +138,12 @@ export function Catalogo() {
           <Testo stile="riga">Stretta e scelta</Testo>
         </Card>
         <View style={{ flexDirection: 'row', gap: tema.spazio.s }}>
-          <TesseraNumero valore={128} nome="Appuntamenti" righe={['12 in più']} oro />
-          <TesseraNumero valore={9} nome="Non venuti" righe={['2 in meno']} />
+          <View style={{ flex: 1 }}>
+            <TesseraNumero valore={128} nome="Appuntamenti" righe={['12 in più']} oro />
+          </View>
+          <View style={{ flex: 1 }}>
+            <TesseraNumero valore={9} nome="Non venuti" righe={['2 in meno']} />
+          </View>
         </View>
       </Sezione>
 

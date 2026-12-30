@@ -166,15 +166,17 @@ function Orari({ salone }: { salone: DatiSalone }) {
 
 export function DoveSiamoSkeleton() {
   return (
-    <GruppoSkeleton etichetta="Caricamento di indirizzo e orari">
-      <View style={{ gap: tema.spazio.s }}>
-        <Skeleton larghezza="30%" altezza={tema.spazio.l} />
-        <Skeleton larghezza="70%" altezza={tema.spazio.xl} />
-        {[0, 1, 2].map((i) => (
-          <Skeleton key={i} altezza={tema.spazio.l} />
-        ))}
-      </View>
-    </GruppoSkeleton>
+    <View style={{ gap: tema.spazio.dentroUnGruppo }}>
+      <Titolo livello="s">Dove siamo</Titolo>
+      <GruppoSkeleton etichetta="Caricamento di indirizzo e orari">
+        <View style={{ gap: tema.spazio.s }}>
+          <Skeleton larghezza="70%" altezza={tema.spazio.xl} />
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} altezza={tema.spazio.l} />
+          ))}
+        </View>
+      </GruppoSkeleton>
+    </View>
   );
 }
 

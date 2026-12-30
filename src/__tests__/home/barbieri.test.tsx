@@ -1,9 +1,11 @@
 // I barbieri in Home: tutti in vista, senza scorrere di lato (Matteo, 24/12/2026).
-import { render, screen } from '@testing-library/react-native';
+import { act, render, screen } from '@testing-library/react-native';
+import { Dimensions } from 'react-native';
 
 import {
   Barbieri,
   barbieriInHome,
+  BarbieriSkeleton,
   colonneGriglia,
   colonneTelefono,
   scegliBarbieri,
@@ -13,8 +15,15 @@ import type { Barbiere } from '@/lib/salone';
 jest.mock('@/theme', () => ({
   ...jest.requireActual('@/theme'),
   useLarghezza: () => 'compatta',
-  useFinestra: () => ({ larghezza: 390, scalaTesto: 1 }),
+  useFinestra: () => ({ larghezza: mockLarghezza, scalaTesto: 1 }),
 }));
+
+let mockLarghezza = 390;
+const vera = Dimensions.get('window');
+afterEach(async () => {
+  mockLarghezza = 390;
+  await act(async () => Dimensions.set({ window: vera, screen: vera }));
+});
 
 const nomi = ['Luigi G.', 'Vincenzo V.', 'Vincenzo I.', 'Emanuele D.', 'Dario', 'Marco', 'Anna'];
 const primi = (quanti: number, prefisso = 'b'): Barbiere[] =>
@@ -59,6 +68,22 @@ describe('Barbieri in Home', () => {
     expect(colonneTelefono(['Massimiliano R.'], 390)).toBe(2);
     // Sito ancora senza finestra (HTML statico): sempre una riga, o React trova due pagine diverse.
     expect(colonneTelefono(nomi, null, { grande: true, scala: 3.1 })).toBe(4);
+  });
+
+  it.each([
+    [280, 2],
+    [320, 1],
+    [390, 1],
+  ])('largo %d le sagome stanno su tante righe quante i barbieri veri (%d)', async (l, righe) => {
+    mockLarghezza = l;
+    // Testo a misura normale: quella finta di Jest è il doppio.
+    Dimensions.set({ window: { ...vera, width: l, fontScale: 1 }, screen: vera });
+    const righeDi = (id: string) =>
+      screen.getByTestId(id, { includeHiddenElements: true }).children.length;
+    await render(<BarbieriSkeleton />);
+    expect(righeDi('barbieri-sagome')).toBe(righe);
+    await screen.rerender(<Barbieri barbieri={primi(4)} />);
+    expect(righeDi('barbieri')).toBe(righe);
   });
 
   it('su tablet e computer quattro foto, due se il testo grande spezzerebbe un nome (0.5.0-P4)', () => {

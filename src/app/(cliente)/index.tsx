@@ -210,7 +210,9 @@ export default function Home() {
           <ErroreSezione onRiprova={() => void barbieri.refetch()} testID="errore-barbieri" />
         </Sezione>
       ) : !barbieri.data ? (
-        <BarbieriSkeleton />
+        <Sezione titolo="I barbieri">
+          <BarbieriSkeleton />
+        </Sezione>
       ) : barbieri.data.length > 0 ? (
         <Sezione titolo="I barbieri">
           <Barbieri barbieri={barbieri.data} />

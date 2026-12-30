@@ -20,6 +20,7 @@
 // - le lettere di campi, pulsanti, pillole e righe con un'icona stanno al centro, misurate dai pixel
 //   (scripts/centratura.js) → errore;
 // - gli accenti delle maiuscole nei titoli (È, À) non sono ritagliati da chi li contiene → errore;
+// - nessun testo esce in altezza dal suo riquadro (card, tessera, pulsante) o ne tocca il bordo → errore;
 // - aree toccabili sotto i 44 punti (DESIGN.md) e testi tagliati con i puntini → avviso.
 // Il riepilogo va in console e in `schermate/rapporto.json`; con un errore il comando esce con 1.
 //
@@ -3871,6 +3872,21 @@ function controllaPagina({ telefono, testoMassimo, testoMinimo }) {
   const incrocio = (a, b) =>
     Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 &&
     Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2;
+  // Il riquadro di un testo: il primo contenitore con gli angoli tondi e un bordo o un fondo suoi. Se
+  // è troppo basso il testo ci esce sotto (due tessere in colonna che si dividevano l'altezza a metà).
+  const riquadroDi = (el) => {
+    for (let a = el; a && a !== document.body; a = a.parentElement) {
+      const stile = getComputedStyle(a);
+      // Oltre una zona che scorre non si guarda: il resto si raggiunge scorrendo.
+      if (['auto', 'scroll'].includes(stile.overflowY)) return null;
+      if (stile.display === 'inline') continue;
+      const conBordo = parseFloat(stile.borderBottomWidth) > 0;
+      const conFondo = !/^(transparent|rgba\(.*, 0\))$/.test(stile.backgroundColor);
+      if (parseFloat(stile.borderBottomLeftRadius) > 0 && (conBordo || conFondo)) return a;
+    }
+    return null;
+  };
+  const debordanti = new Set();
   const righeDiTesto = [];
   for (const el of document.querySelectorAll('body *')) {
     if (!visibile(el) || decorativo(el)) continue;
@@ -3894,6 +3910,14 @@ function controllaPagina({ telefono, testoMassimo, testoMinimo }) {
           bottom: Math.min(g.bottom, box.bottom),
         };
         if (r.right > r.left && r.bottom > r.top) righeDiTesto.push({ el, r, zona: zonaDi(el) });
+      }
+      const riquadro = riquadroDi(blocco);
+      if (riquadro) {
+        const r = riquadro.getBoundingClientRect();
+        const { paddingTop, paddingBottom } = getComputedStyle(riquadro);
+        const cima = r.top + parseFloat(paddingTop) / 2;
+        const fondo = r.bottom - parseFloat(paddingBottom) / 2;
+        if (box.bottom > fondo + 1 || box.top < cima - 1) debordanti.add(descrivi(el));
       }
     }
   }
@@ -3941,6 +3965,7 @@ function controllaPagina({ telefono, testoMassimo, testoMinimo }) {
     accenti,
     nonIngranditi,
     sovrapposti: [...sovrapposti],
+    debordanti: [...debordanti],
   };
 }
 
@@ -4490,6 +4515,7 @@ async function main() {
     for (const t of voce.accenti) righe.push(`  ERRORE accento tagliato: ${t}`);
     for (const t of voce.nonIngranditi) righe.push(`  ERRORE testo rimasto piccolo: ${t}`);
     for (const t of voce.sovrapposti) righe.push(`  ERRORE si sovrappongono: ${t}`);
+    for (const t of voce.debordanti) righe.push(`  ERRORE testo fuori dal riquadro: ${t}`);
     for (const t of voce.tastiera) righe.push(`  ERRORE con la tastiera aperta: ${t}`);
     for (const a of voce.accessibilita) righe.push(`  ERRORE di accessibilità: ${a}`);
     for (const t of voce.sicurezza) righe.push(`  ERRORE di sicurezza: ${t}`);
@@ -4506,6 +4532,7 @@ async function main() {
       voce.accenti.length +
       voce.nonIngranditi.length +
       voce.sovrapposti.length +
+      voce.debordanti.length +
       voce.tastiera.length +
       voce.accessibilita.length +
       voce.sicurezza.length +

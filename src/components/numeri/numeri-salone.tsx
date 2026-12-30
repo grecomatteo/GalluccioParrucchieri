@@ -2,7 +2,7 @@
 // parità di tempo trascorso. Solo conteggi, e del salone intero: quanto ha lavorato ogni barbiere
 // non si mostra e il database non lo manda (T5-10, art. 4 dello Statuto dei lavoratori).
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { Children, useState } from 'react';
 import { View } from 'react-native';
 
 import { useAnnuncioSuIphone } from '@/components/accessibilita/annuncio';
@@ -135,8 +135,7 @@ function Contenuto({ numeri, periodo, dal }: PropsContenuto) {
   const { totali: t, confronto, nelTempo, perServizio, primoGiorno } = numeri;
   const prima = confronto?.totali;
   const inColonna = useInColonna();
-  // Due tessere per riga su un telefono piccolo spezzavano "1.748" e "Appuntamenti".
-  const tessereInColonna = useFinestraPiccola() || inColonna;
+  const tessereInColonna = useTessereInColonna();
   const compatta = useLarghezza() === 'compatta';
   // Dodici colonne su un telefono, o sette con il testo grande, non hanno posto per i numeri.
   const aColonne = !inColonna && (periodo !== 'anno' || !compatta);
@@ -242,26 +241,37 @@ function Gruppo({ titolo, children }: { titolo: string; children: React.ReactNod
   );
 }
 
-/** Due tessere affiancate, alte uguali; una sotto l'altra con il testo grande o su un telefono piccolo. */
+/** Due tessere per riga su un telefono piccolo spezzavano "1.748" e "Appuntamenti". */
+function useTessereInColonna(): boolean {
+  const testoGrande = useInColonna();
+  return useFinestraPiccola() || testoGrande;
+}
+
+/**
+ * Due tessere affiancate, alte uguali; una sotto l'altra con il testo grande o su un telefono
+ * piccolo. Lo stesso spazio che c'è tra una coppia e l'altra: le quattro tessere sono un gruppo solo.
+ */
 function Coppia({ inColonna, children }: { inColonna: boolean; children: React.ReactNode }) {
   return (
-    <View style={{ flexDirection: inColonna ? 'column' : 'row', gap: tema.spazio.s }}>
-      {children}
+    <View style={{ flexDirection: inColonna ? 'column' : 'row', gap: tema.spazio.dentroUnGruppo }}>
+      {Children.map(children, (tessera) => (
+        <View style={inColonna ? undefined : { flex: 1 }}>{tessera}</View>
+      ))}
     </View>
   );
 }
 
 export function NumeriSkeleton() {
-  const tessera = { flex: 1 };
+  const tessereInColonna = useTessereInColonna();
   return (
     <GruppoSkeleton etichetta="Caricamento dei numeri">
       <View style={{ gap: tema.spazio.dentroUnGruppo }}>
         <Skeleton larghezza="70%" altezza={tema.spazio.m} />
         {[0, 1].map((i) => (
-          <View key={i} style={{ flexDirection: 'row', gap: tema.spazio.s }}>
-            <Skeleton altezza={tema.misura.graficoColonne} raggio="riga" style={tessera} />
-            <Skeleton altezza={tema.misura.graficoColonne} raggio="riga" style={tessera} />
-          </View>
+          <Coppia key={i} inColonna={tessereInColonna}>
+            <Skeleton altezza={tema.misura.graficoColonne} raggio="riga" />
+            <Skeleton altezza={tema.misura.graficoColonne} raggio="riga" />
+          </Coppia>
         ))}
         <Skeleton larghezza="50%" altezza={tema.spazio.m} />
         <Skeleton altezza={tema.misura.graficoColonne} />
