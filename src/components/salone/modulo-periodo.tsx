@@ -8,9 +8,9 @@ import { router, useNavigation } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
+import { AttesaPagina } from '@/components/attesa-pagina';
 import { AvvisoInLinea } from '@/components/avviso';
 import { Campo, type RiferimentoCampo } from '@/components/campo';
-import { ErroreSezione } from '@/components/errore-sezione';
 import { IntervalloDate } from '@/components/intervallo-date';
 import { Intestazione } from '@/components/intestazione';
 import { EsitoPagina } from '@/components/intestazione/esito';
@@ -32,7 +32,6 @@ import {
   useSettimanaModulo,
 } from '@/components/salone/giorni-settimana';
 import { Sezione } from '@/components/sezione';
-import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
 import {
   chiave,
@@ -71,12 +70,23 @@ export function ModuloPeriodo({ id, chi }: { id?: string; chi?: string }) {
       return <NonTrovato testo="Barbiere non trovato." />;
     return <Modulo key={chiave(scelto)} dati={dati} chi={scelto} periodo={null} />;
   }
-  return lettura.isError ? (
-    <ModuloGestionale>
-      <ErroreSezione onRiprova={() => void lettura.refetch()} testID="errore-orari" />
+  return (
+    <ModuloGestionale soloTesto={!lettura.isError}>
+      <AttesaPagina
+        etichetta="Caricamento del periodo"
+        titolo={id ? undefined : 'Nuovo periodo.'}
+        descrizione
+        campi={2}
+        righe={4}
+        testID="attesa-periodo"
+        errore={
+          lettura.isError && {
+            onRiprova: () => void lettura.refetch(),
+            testID: 'errore-orari',
+          }
+        }
+      />
     </ModuloGestionale>
-  ) : (
-    <ModuloSkeleton />
   );
 }
 
@@ -347,23 +357,6 @@ function NonTrovato({ testo }: { testo: string }) {
       >
         Forse è appena stato cambiato o tolto. Gli orari di adesso sono nella pagina degli orari.
       </EsitoPagina>
-    </ModuloGestionale>
-  );
-}
-
-function ModuloSkeleton() {
-  return (
-    <ModuloGestionale>
-      <GruppoSkeleton etichetta="Caricamento del periodo">
-        <View style={{ gap: tema.spazio.m }} testID="attesa-periodo">
-          <Skeleton larghezza="60%" altezza={tema.spazio.xl} />
-          <Skeleton altezza={tema.misura.campo} raggio="controllo" />
-          <Skeleton altezza={tema.misura.campo} raggio="controllo" />
-          {Array.from({ length: 4 }, (_, i) => (
-            <Skeleton key={i} altezza={tema.spazio.xl} raggio="riga" />
-          ))}
-        </View>
-      </GruppoSkeleton>
     </ModuloGestionale>
   );
 }

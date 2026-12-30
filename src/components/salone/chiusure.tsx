@@ -6,6 +6,7 @@ import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
+import { AttesaPagina } from '@/components/attesa-pagina';
 import { AvvisoInLinea } from '@/components/avviso';
 import { AzioneTesto } from '@/components/azione-testo';
 import { Casella } from '@/components/casella';
@@ -136,22 +137,30 @@ export function ElencoChiusure() {
   if (orari.data !== undefined && prossime.data !== undefined) {
     return <Elenco dati={orari.data} chiusure={prossime.data} ruolo={ruolo} />;
   }
-  if (orari.isError || prossime.isError) {
-    return (
-      <ModuloGestionale>
-        <Intestazione titolo="Chiusure." />
-        <ErroreSezione
-          onRiprova={() => {
-            if (orari.isError) void orari.refetch();
-            else void prossime.refetch();
-          }}
-          testID="errore-chiusure"
-        />
-      </ModuloGestionale>
-    );
-  }
-  return <ChiusureSkeleton />;
+  const nonRiuscita = orari.isError || prossime.isError;
+  return (
+    <ModuloGestionale soloTesto={!nonRiuscita}>
+      <AttesaPagina
+        etichetta="Caricamento delle chiusure"
+        titolo="Chiusure."
+        descrizione={spiegazione(ruolo)}
+        righe={3}
+        testID="attesa-chiusure"
+        errore={
+          nonRiuscita && {
+            onRiprova: () => void (orari.isError ? orari.refetch() : prossime.refetch()),
+            testID: 'errore-chiusure',
+          }
+        }
+      />
+    </ModuloGestionale>
+  );
 }
+
+const spiegazione = (ruolo: Ruolo) =>
+  ruolo.proprietario
+    ? 'Un giorno chiuso o un barbiere assente: chi aveva prenotato riceve l’avviso con il tasto per riprenotare.'
+    : 'Le decide il proprietario. Qui vedi quando il salone è chiuso e chi è assente.';
 
 function Elenco({
   dati,
@@ -182,9 +191,7 @@ function Elenco({
       }
     >
       <Intestazione titolo="Chiusure." testID="chiusure-spiegazione">
-        {proprietario
-          ? 'Un giorno chiuso o un barbiere assente: chi aveva prenotato riceve l’avviso con il tasto per riprenotare.'
-          : 'Le decide il proprietario. Qui vedi quando il salone è chiuso e chi è assente.'}
+        {spiegazione(ruolo)}
       </Intestazione>
       <Sezione misura="gruppo" titolo="In corso e prossime">
         {prossime.length === 0 ? (
@@ -438,24 +445,5 @@ export function ChiusureNegliOrari({
         testID="tutte-le-chiusure"
       />
     </Sezione>
-  );
-}
-
-function ChiusureSkeleton() {
-  return (
-    <ModuloGestionale>
-      <GruppoSkeleton etichetta="Caricamento delle chiusure">
-        <View style={{ gap: tema.spazio.m }} testID="attesa-chiusure">
-          <Skeleton larghezza="40%" altezza={tema.spazio.xl} />
-          <Skeleton larghezza="85%" altezza={tema.spazio.m} />
-          {Array.from({ length: 3 }, (_, i) => (
-            <View key={i} style={{ gap: tema.spazio.xxs }}>
-              <Skeleton larghezza="55%" altezza={tema.spazio.m} />
-              <Skeleton larghezza="80%" altezza={tema.spazio.s} />
-            </View>
-          ))}
-        </View>
-      </GruppoSkeleton>
-    </ModuloGestionale>
   );
 }

@@ -5,10 +5,9 @@
 // e basta.
 import { router, useNavigation } from 'expo-router';
 import { useRef, useState } from 'react';
-import { View } from 'react-native';
 
+import { AttesaPagina } from '@/components/attesa-pagina';
 import { AvvisoInLinea } from '@/components/avviso';
-import { ErroreSezione } from '@/components/errore-sezione';
 import { Intestazione } from '@/components/intestazione';
 import { EsitoPagina } from '@/components/intestazione/esito';
 import { ModuloGestionale } from '@/components/modulo/gestionale';
@@ -20,7 +19,6 @@ import {
   testoSenzaReteOrari,
   useSettimanaModulo,
 } from '@/components/salone/giorni-settimana';
-import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import {
   chiave,
   erroreOrario,
@@ -32,7 +30,6 @@ import {
   type OrariDelSalone,
 } from '@/lib/gestionale';
 import { conPunto } from '@/lib/testi-comuni';
-import { tema } from '@/theme';
 
 /** Dall'indirizzo: "salone" o l'id di un barbiere. */
 export function ModuloSettimana({ parametro }: { parametro: string | undefined }) {
@@ -53,12 +50,22 @@ export function ModuloSettimana({ parametro }: { parametro: string | undefined }
       />
     );
   }
-  return lettura.isError ? (
-    <ModuloGestionale>
-      <ErroreSezione onRiprova={() => void lettura.refetch()} testID="errore-orari" />
+  return (
+    <ModuloGestionale soloTesto={!lettura.isError}>
+      <AttesaPagina
+        etichetta="Caricamento dell’orario"
+        titolo={parametro === 'salone' ? 'Salone.' : undefined}
+        descrizione
+        righe={7}
+        testID="attesa-orario"
+        errore={
+          lettura.isError && {
+            onRiprova: () => void lettura.refetch(),
+            testID: 'errore-orari',
+          }
+        }
+      />
     </ModuloGestionale>
-  ) : (
-    <ModuloSkeleton />
   );
 }
 
@@ -165,25 +172,6 @@ function BarbiereNonTrovato() {
       >
         Forse non è più attivo. Gli orari dei barbieri attivi sono nella pagina degli orari.
       </EsitoPagina>
-    </ModuloGestionale>
-  );
-}
-
-function ModuloSkeleton() {
-  return (
-    <ModuloGestionale>
-      <GruppoSkeleton etichetta="Caricamento dell’orario">
-        <View style={{ gap: tema.spazio.m }} testID="attesa-orario">
-          <Skeleton larghezza="60%" altezza={tema.spazio.xl} />
-          <Skeleton larghezza="90%" altezza={tema.spazio.m} />
-          {Array.from({ length: 4 }, (_, i) => (
-            <View key={i} style={{ gap: tema.spazio.xs }}>
-              <Skeleton larghezza="40%" altezza={tema.spazio.l} />
-              <Skeleton altezza={tema.misura.campo} raggio="controllo" />
-            </View>
-          ))}
-        </View>
-      </GruppoSkeleton>
     </ModuloGestionale>
   );
 }

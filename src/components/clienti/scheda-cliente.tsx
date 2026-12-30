@@ -4,7 +4,6 @@
 import { useState, type ReactNode } from 'react';
 import { Linking, View } from 'react-native';
 
-import { AvatarSkeleton } from '@/components/avatar';
 import { AvvisoInLinea } from '@/components/avviso';
 import { AzioneTesto } from '@/components/azione-testo';
 import { Card } from '@/components/card';
@@ -13,7 +12,10 @@ import { fraseSconto } from '@/components/carta-fedelta/testi';
 import { ErroreSezione } from '@/components/errore-sezione';
 import { PannelloCorrezione, type DaCorreggere } from '@/components/fine-giornata/domanda-presenza';
 import { EsitoPagina } from '@/components/intestazione/esito';
-import { IntestazionePersona } from '@/components/intestazione/persona';
+import {
+  IntestazionePersona,
+  IntestazionePersonaSkeleton,
+} from '@/components/intestazione/persona';
 import { SchermataModulo } from '@/components/modulo';
 import { Pillola } from '@/components/pillola';
 import { Pulsante } from '@/components/pulsante';
@@ -545,17 +547,11 @@ function Storia({
 
 export function SchedaClienteSkeleton() {
   return (
-    <GruppoSkeleton etichetta="Caricamento del cliente" style={{ gap: tema.spazio.m }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: tema.spazio.m }}>
-        <AvatarSkeleton />
-        <View style={{ flex: 1, gap: tema.spazio.xs }}>
-          <Skeleton altezza={tema.spazio.l} larghezza="60%" />
-          <Skeleton altezza={tema.spazio.m} larghezza="80%" />
-        </View>
-      </View>
+    <View style={{ gap: tema.spazio.m }}>
+      <IntestazionePersonaSkeleton etichetta="Caricamento del cliente" />
       <Skeleton altezza={tema.misura.tesseraIcona} raggio="card" />
       <Skeleton altezza={tema.misura.campo * 2} raggio="card" />
       <Skeleton altezza={tema.misura.campo * 3} larghezza={larghezzaCarta} raggio="card" />
-    </GruppoSkeleton>
+    </View>
   );
 }

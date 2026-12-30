@@ -62,12 +62,21 @@ const timbriDiProva = 3;
 const contoNonRiuscito =
   'Non riusciamo a contare i clienti. Chi ha già abbastanza timbri riceve subito lo sconto, e i timbri in più si perdono.';
 
+const titolo = 'Carta fedeltà.';
+const spiegazione =
+  'Un taglio fatto, un timbro. A carta piena il cliente ha uno sconto da usare in salone.';
+
 export default function CartaSalone() {
   return (
     <>
       <TitoloPagina titolo="Carta fedeltà" />
       <SoloProprietario>
-        <CaricaImpostazioni etichettaCaricamento="Caricamento della carta" campi={campi.length}>
+        <CaricaImpostazioni
+          etichettaCaricamento="Caricamento della carta"
+          titolo={titolo}
+          spiegazione={spiegazione}
+          campi={campi.length}
+        >
           {(dati, rileggi) => <Modulo iniziali={dati} rileggi={rileggi} />}
         </CaricaImpostazioni>
       </SoloProprietario>
@@ -124,9 +133,7 @@ function Modulo({ iniziali, rileggi }: PropsModulo) {
 
   return (
     <PaginaImpostazioni avviso={avviso} inCorso={inCorso} onSalva={salvaOChiedi}>
-      <Intestazione titolo="Carta fedeltà.">
-        Un taglio fatto, un timbro. A carta piena il cliente ha uno sconto da usare in salone.
-      </Intestazione>
+      <Intestazione titolo={titolo}>{spiegazione}</Intestazione>
 
       <Sezione misura="gruppo" titolo="Come la vede il cliente" testID="anteprima-carta">
         <CartaFedelta

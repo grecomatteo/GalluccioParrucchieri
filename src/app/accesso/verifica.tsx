@@ -10,7 +10,7 @@ import { ErroreSezione } from '@/components/errore-sezione';
 import { SchermataModulo } from '@/components/modulo';
 import { AttivaCodice } from '@/components/secondo-fattore/attivazione';
 import { RichiestaCodice } from '@/components/secondo-fattore/richiesta';
-import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
+import { GruppoSkeleton, Skeleton, SkeletonTitolo } from '@/components/skeleton';
 import { TitoloPagina } from '@/components/titolo-pagina';
 import {
   codiceGiaScritto,
@@ -131,7 +131,7 @@ function Attesa() {
     <SchermataModulo soloTesto>
       <GruppoSkeleton etichetta="Caricamento">
         <View style={{ gap: tema.spazio.m }} testID="attesa-codice">
-          <Skeleton larghezza="70%" altezza={tema.spazio.xxl} />
+          <SkeletonTitolo livello="l" larghezza="70%" />
           <Skeleton altezza={tema.spazio.l} />
           <Skeleton altezza={tema.misura.campo} raggio="controllo" />
         </View>

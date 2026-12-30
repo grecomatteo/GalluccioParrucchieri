@@ -22,7 +22,7 @@ import { stileAzioneTestata } from './griglia';
 const tipi = () => router.push('/salone/foto/tipi');
 const apri = (id: string) => router.push({ pathname: '/salone/foto/[id]', params: { id } });
 const prima = {
-  icona: 'fotocamera',
+  icona: 'piu',
   etichetta: 'Aggiungi una foto',
   onPress: () => router.push('/salone/foto/nuova'),
 } as const;

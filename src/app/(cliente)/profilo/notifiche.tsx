@@ -4,8 +4,8 @@
 // Sul sito niente notifiche push (T2-03): una nota dice dove arrivano i messaggi.
 import { Platform, View } from 'react-native';
 
+import { AttesaPagina } from '@/components/attesa-pagina';
 import { AvvisoInLinea } from '@/components/avviso';
-import { ErroreSezione } from '@/components/errore-sezione';
 import { Interruttore } from '@/components/interruttore';
 import { Intestazione } from '@/components/intestazione';
 import { StatoDelTelefono } from '@/components/notifiche/stato-telefono';
@@ -36,7 +36,7 @@ export default function NotificheProfilo() {
   return (
     <>
       <TitoloPagina titolo="Notifiche" />
-      <RichiedeAccesso scheda="profilo" attesa={<NotificheSkeleton />}>
+      <RichiedeAccesso scheda="profilo" attesa={<Attesa />}>
         <Contenuto />
       </RichiedeAccesso>
     </>
@@ -52,14 +52,9 @@ function Contenuto() {
   const sulSito = Platform.OS === 'web';
 
   // Con i dati già in memoria una rilettura fallita non toglie la schermata.
-  if (profilo.isError && profilo.data === undefined) {
-    return (
-      <ColonnaCliente tipo="lettura">
-        <ErroreSezione onRiprova={() => void profilo.refetch()} testID="errore-notifiche" />
-      </ColonnaCliente>
-    );
+  if (profilo.data === undefined) {
+    return <Attesa onRiprova={profilo.isError ? () => void profilo.refetch() : undefined} />;
   }
-  if (profilo.data === undefined) return <NotificheSkeleton />;
   const dati = profilo.data;
 
   return (
@@ -174,17 +169,16 @@ function Promemoria({
   );
 }
 
-function NotificheSkeleton() {
+/** Mentre si legge, o con "Riprova" se non riesce. */
+function Attesa({ onRiprova }: { onRiprova?: () => void }) {
   return (
     <ColonnaCliente tipo="lettura">
-      <GruppoSkeleton etichetta="Caricamento delle notifiche">
-        <View style={{ gap: tema.spazio.s }}>
-          <Skeleton larghezza="50%" altezza={tema.spazio.xl} />
-          {[0, 1, 2, 3, 4, 5].map((i) => (
-            <Skeleton key={i} altezza={tema.misura.campo} raggio="riga" />
-          ))}
-        </View>
-      </GruppoSkeleton>
+      <AttesaPagina
+        etichetta="Caricamento delle notifiche"
+        titolo="Notifiche."
+        righe={6}
+        errore={onRiprova && { onRiprova, testID: 'errore-notifiche' }}
+      />
     </ColonnaCliente>
   );
 }

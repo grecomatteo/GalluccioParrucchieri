@@ -4,6 +4,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { AttesaPagina } from '@/components/attesa-pagina';
 import { Card } from '@/components/card';
 import { TesseraFoto } from '@/components/foto/tessera';
 import { Intestazione } from '@/components/intestazione';
@@ -20,6 +21,51 @@ import { tema } from '@/theme';
 
 const nascosti = { includeHiddenElements: true };
 const stileDi = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style);
+
+describe('AttesaPagina', () => {
+  it('con il titolo: si legge subito, con la sua frase, sopra la sagoma', async () => {
+    await render(
+      <AttesaPagina
+        etichetta="Caricamento dei servizi"
+        titolo="Servizi."
+        descrizione="Li vedono i clienti."
+        campi={1}
+        righe={2}
+      />,
+    );
+    expect(screen.getByRole('header')).toHaveTextContent('Servizi.');
+    expect(screen.getByText('Li vedono i clienti.')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Caricamento dei servizi').props.accessibilityRole).toBe(
+      'progressbar',
+    );
+    expect(screen.getAllByTestId('skeleton', nascosti)).toHaveLength(3);
+  });
+
+  it('senza titolo: la sua sagoma è alta quanto una riga del titolo', async () => {
+    await render(<AttesaPagina etichetta="Caricamento" descrizione />);
+    expect(screen.queryByRole('header')).toBeNull();
+    const [titolo] = screen.getAllByTestId('skeleton', nascosti);
+    expect(StyleSheet.flatten(titolo?.props.style).height).toBe(
+      tema.testo.titoloM.stile.lineHeight,
+    );
+  });
+
+  it('se la lettura non riesce il titolo resta e al posto della sagoma c’è "Riprova"', async () => {
+    const onRiprova = jest.fn();
+    await render(
+      <AttesaPagina
+        etichetta="Caricamento"
+        titolo="Orari."
+        righe={2}
+        errore={{ onRiprova, testID: 'errore' }}
+      />,
+    );
+    expect(screen.getByRole('header')).toHaveTextContent('Orari.');
+    expect(screen.queryAllByTestId('skeleton', nascosti)).toHaveLength(0);
+    await fireEvent.press(screen.getByText('Riprova'));
+    expect(onRiprova).toHaveBeenCalledTimes(1);
+  });
+});
 
 describe('Card', () => {
   it('ferma non è un pulsante; con un nome si legge tutta insieme', async () => {

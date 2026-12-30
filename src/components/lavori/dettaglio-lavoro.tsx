@@ -5,10 +5,11 @@ import { useWindowDimensions, View } from 'react-native';
 
 import { ErroreSezione } from '@/components/errore-sezione';
 import { Foto } from '@/components/foto';
+import { EsitoPagina } from '@/components/intestazione/esito';
 import { Intestazione } from '@/components/intestazione';
 import { Pulsante } from '@/components/pulsante';
 import { SchermataTestata } from '@/components/schermata-testata';
-import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
+import { GruppoSkeleton, Skeleton, SkeletonTitolo } from '@/components/skeleton';
 import { useSalone } from '@/lib/salone';
 import {
   descrizioneFoto,
@@ -39,13 +40,13 @@ export function DettaglioLavoro({
   if (lavoro) return <Contenuto lavoro={lavoro} onIndietro={onIndietro} onPrenota={onPrenota} />;
   if (id === null || lavoro === null) {
     return (
-      <SchermataTestata
-        etichetta={etichetta}
-        onIndietro={onIndietro}
-        titolo="Foto non trovata."
-        frase="Questa foto non c’è più."
-      >
-        <Pulsante titolo="Vedi le altre" variante="secondario" onPress={onIndietro} />
+      <SchermataTestata etichetta={etichetta} onIndietro={onIndietro}>
+        <EsitoPagina
+          titolo="Foto non trovata."
+          azione={{ titolo: 'Vedi le altre', onPress: onIndietro }}
+        >
+          Questa foto non c’è più.
+        </EsitoPagina>
       </SchermataTestata>
     );
   }
@@ -62,7 +63,7 @@ export function DettaglioLavoroSkeleton({ onIndietro }: { onIndietro: () => void
     <SchermataTestata etichetta={etichetta} onIndietro={onIndietro}>
       <GruppoSkeleton etichetta="Caricamento della foto" style={{ gap: tema.spazio.m }}>
         <Skeleton altezza="auto" raggio="riga" style={{ aspectRatio: 4 / 5 }} />
-        <Skeleton larghezza="60%" altezza={tema.spazio.xl} />
+        <SkeletonTitolo />
       </GruppoSkeleton>
     </SchermataTestata>
   );

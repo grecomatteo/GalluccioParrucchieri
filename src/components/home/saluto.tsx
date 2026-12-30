@@ -6,7 +6,7 @@ import { View } from 'react-native';
 
 import { Intestazione } from '@/components/intestazione';
 import { Pulsante } from '@/components/pulsante';
-import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
+import { GruppoSkeleton, Skeleton, SkeletonTitolo } from '@/components/skeleton';
 import { Etichetta, Titolo } from '@/components/testo';
 import { adessoServer } from '@/lib/orologio';
 import { ricordaRitorno } from '@/lib/ritorno';
@@ -49,7 +49,7 @@ export function SalutoCliente({ nome, fuso }: PropsSaluto) {
       ) : null}
       {nome === undefined ? (
         <GruppoSkeleton etichetta="Caricamento del saluto">
-          <Skeleton larghezza="60%" altezza={tema.spazio.xxl} />
+          <SkeletonTitolo livello="l" />
         </GruppoSkeleton>
       ) : (
         <Intestazione titolo={testoSaluto(nome)} livello="l" />

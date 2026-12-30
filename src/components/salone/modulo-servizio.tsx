@@ -8,12 +8,12 @@ import { router, useNavigation } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
+import { AttesaPagina } from '@/components/attesa-pagina';
 import { AvvisoInLinea } from '@/components/avviso';
 import { Campo, type RiferimentoCampo } from '@/components/campo';
 import { CampoPrezzo } from '@/components/campo-prezzo';
 import { Card } from '@/components/card';
 import { Casella } from '@/components/casella';
-import { ErroreSezione } from '@/components/errore-sezione';
 import { Interruttore } from '@/components/interruttore';
 import { Intestazione } from '@/components/intestazione';
 import { EsitoPagina } from '@/components/intestazione/esito';
@@ -22,7 +22,6 @@ import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
 import { CampoDurata, useLarghezzaRegolatore } from '@/components/regolatore';
 import { Sezione } from '@/components/sezione';
-import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
 import {
   erroreServizio,
@@ -51,12 +50,23 @@ const elencoServizi = '/salone/servizi';
 export function ModuloServizio({ id }: { id: string | null }) {
   const lettura = useServiziDelSalone();
   if (lettura.data === undefined) {
-    return lettura.isError ? (
-      <ModuloGestionale>
-        <ErroreSezione onRiprova={() => void lettura.refetch()} testID="errore-servizio" />
+    return (
+      <ModuloGestionale soloTesto={!lettura.isError}>
+        <AttesaPagina
+          etichetta="Caricamento del servizio"
+          titolo={id === null ? 'Nuovo servizio.' : undefined}
+          campi={4}
+          righe={3}
+          altezzaRiga={tema.misura.campo + tema.spazio.l}
+          testID="attesa-servizio"
+          errore={
+            lettura.isError && {
+              onRiprova: () => void lettura.refetch(),
+              testID: 'errore-servizio',
+            }
+          }
+        />
       </ModuloGestionale>
-    ) : (
-      <ModuloSkeleton />
     );
   }
   const servizio = id === null ? null : (lettura.data.servizi.find((s) => s.id === id) ?? null);
@@ -493,24 +503,6 @@ function ServizioNonTrovato() {
       >
         Forse è stato eliminato da un altro dispositivo.
       </EsitoPagina>
-    </ModuloGestionale>
-  );
-}
-
-function ModuloSkeleton() {
-  return (
-    <ModuloGestionale soloTesto>
-      <GruppoSkeleton etichetta="Caricamento del servizio">
-        <View style={{ gap: tema.spazio.m }} testID="attesa-servizio">
-          <Skeleton larghezza="50%" altezza={tema.spazio.xl} />
-          {Array.from({ length: 4 }, (_, i) => (
-            <Skeleton key={i} altezza={tema.misura.campo} raggio="controllo" />
-          ))}
-          {Array.from({ length: 3 }, (_, i) => (
-            <Skeleton key={`b${i}`} altezza={tema.misura.campo + tema.spazio.l} raggio="riga" />
-          ))}
-        </View>
-      </GruppoSkeleton>
     </ModuloGestionale>
   );
 }

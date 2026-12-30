@@ -10,11 +10,12 @@ import { AvvisoAttesaLunga, useAttesaLunga } from '@/components/attesa-lunga';
 import { AvvisoInLinea } from '@/components/avviso';
 import { CardValori, CardValoriSkeleton } from '@/components/card-valori';
 import { ErroreSezione } from '@/components/errore-sezione';
+import { EsitoPagina } from '@/components/intestazione/esito';
 import { PannelloDalBasso } from '@/components/pannello';
 import { Pulsante } from '@/components/pulsante';
 import { PulsantiAffiancati } from '@/components/pulsante/affiancati';
 import { SchermataTestata } from '@/components/schermata-testata';
-import { GruppoSkeleton, Skeleton } from '@/components/skeleton';
+import { GruppoSkeleton, Skeleton, SkeletonTitolo } from '@/components/skeleton';
 import { Testo } from '@/components/testo';
 import {
   appuntamentoNuovo,
@@ -101,13 +102,13 @@ export function DettaglioAppuntamento({
   if (inAttesa || !fuso) return <DettaglioSkeleton onIndietro={onIndietro} />;
   if (!trovato) {
     return (
-      <SchermataTestata
-        etichetta={etichetta}
-        onIndietro={onIndietro}
-        titolo="Appuntamento non trovato."
-        frase="Questo appuntamento non è tra i tuoi, o non c’è più."
-      >
-        <Pulsante titolo="I tuoi appuntamenti" variante="secondario" onPress={onIndietro} />
+      <SchermataTestata etichetta={etichetta} onIndietro={onIndietro}>
+        <EsitoPagina
+          titolo="Appuntamento non trovato."
+          azione={{ titolo: 'I tuoi appuntamenti', onPress: onIndietro }}
+        >
+          Questo appuntamento non è tra i tuoi, o non c’è più.
+        </EsitoPagina>
       </SchermataTestata>
     );
   }
@@ -358,11 +359,7 @@ export function DettaglioSkeleton({ onIndietro }: Pick<PropsDettaglioAppuntament
   return (
     <SchermataTestata etichetta={etichetta} onIndietro={onIndietro}>
       <GruppoSkeleton etichetta="Caricamento dell’appuntamento" style={{ gap: tema.spazio.s }}>
-        <Skeleton altezza={tema.spazio.m} larghezza="40%" />
-        <Skeleton
-          altezza={tema.testo.titoloL.stile.lineHeight ?? tema.spazio.xxl}
-          larghezza="70%"
-        />
+        <SkeletonTitolo larghezza="70%" />
         <Skeleton altezza={tema.spazio.l} larghezza="90%" />
       </GruppoSkeleton>
       <CardValoriSkeleton />
