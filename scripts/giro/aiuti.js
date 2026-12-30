@@ -148,15 +148,19 @@ on conflict (barbiere_id) do update set utente_id = excluded.utente_id;`);
     return passi().conPassi(p);
   }
 
+  const arrivate = async (email) => {
+    const { messages } = await (await fetch(`${POSTA}/api/v1/messages?limit=200`)).json();
+    return messages.filter((m) => m.To.some((t) => t.Address === email));
+  };
+
+  /** Le email che ci sono già. Si contano così e non con l'ora: Docker e il computer non segnano la stessa. */
+  const giaArrivate = async (email) => new Set((await arrivate(email)).map((m) => m.ID));
+
   /** L'ultima email arrivata a un indirizzo, con un oggetto o testo dato. */
-  const posta = (email, cerca, ms = 15000, dopo = 0) =>
+  const posta = (email, cerca, ms = 15000, vecchie = new Set()) =>
     finche(
       async () => {
-        const { messages } = await (await fetch(`${POSTA}/api/v1/messages?limit=200`)).json();
-        const suoi = messages.filter(
-          (m) => m.To.some((t) => t.Address === email) && new Date(m.Created) >= dopo,
-        );
-        for (const m of suoi) {
+        for (const m of (await arrivate(email)).filter((x) => !vecchie.has(x.ID))) {
           const intero = await (await fetch(`${POSTA}/api/v1/message/${m.ID}`)).json();
           if (cerca.test(`${intero.Subject}\n${intero.Text}\n${intero.HTML}`)) return intero;
         }
@@ -166,9 +170,9 @@ on conflict (barbiere_id) do update set utente_id = excluded.utente_id;`);
       ms,
     );
 
-  /** Il codice di sei cifre dell'ultima email arrivata dopo un certo momento. */
-  const codice = async (email, dopo = 0) =>
-    /\b\d{6}\b/.exec((await posta(email, /\b\d{6}\b/, 15000, dopo)).Text)[0];
+  /** Il codice di sei cifre dell'ultima email, senza contare quelle vecchie. */
+  const codice = async (email, vecchie) =>
+    /\b\d{6}\b/.exec((await posta(email, /\b\d{6}\b/, 15000, vecchie)).Text)[0];
 
   /** Accesso dalla schermata, come una persona. */
   async function accedi(p, email, password = PASSWORD) {
@@ -197,6 +201,7 @@ on conflict (barbiere_id) do update set utente_id = excluded.utente_id;`);
     entra,
     fotografa,
     fotografaUltima,
+    giaArrivate,
     pagina,
     posta,
     rpc,
